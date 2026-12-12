@@ -1,16 +1,12 @@
 /**
- * What a typed text sets (renderer/value-text.ts): `Set` takes JSON, so whatever a field's text
+ * What a typed text sets (value-text.ts): `Set` takes JSON, so whatever a field's text
  * encodes to must parse as JSON, to the value the user typed. A number input hands over the text
  * as typed (`.5`, `007`), which are numbers there and not JSON.
  */
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { formBuilder } from './form-builder.ts';
-
-const { jsonOf } = (await import(
-  `${formBuilder}form-builder/renderer/value-text.ts`
-)) as typeof import('../examples/FormBuilder/form-builder/renderer/value-text.ts');
+import { jsonOf } from './value-text.ts';
 
 /** Texts an `<input type=number>` accepts: signs, leading zeros, a bare or trailing dot. */
 const numberText = fc.stringMatching(/^[+-]?[0-9]{0,4}\.?[0-9]{0,3}$/u);

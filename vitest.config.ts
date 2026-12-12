@@ -1,6 +1,6 @@
 /**
- * Unit tests live beside their code, the scripts' too; cross-phase tests and inputs live under
- * test/. The include globs encode that layout; a test file outside them never runs.
+ * Unit tests live beside their code, the scripts' and the FormBuilder example's too; cross-phase
+ * tests and inputs live under test/. The include globs encode that layout; a test file outside them never runs.
  *
  * Two projects split the suite for iterating. A sweep (`*.sweep.test.ts`) runs a check over the
  * whole corpus, every program, document or name, and costs seconds. `quick` is what compiler work
@@ -31,7 +31,18 @@ import { istaTextPlugin } from './scripts/ista-text-plugin.ts';
 import { LimitReporter } from './test/limit-reporter.ts';
 import { testTimeout } from './test/timeouts.ts';
 
-const tests = ['src/**/*.test.ts', 'test/**/*.test.ts', 'scripts/**/*.test.ts'];
+const tests = [
+  'src/**/*.test.ts',
+  'test/**/*.test.ts',
+  'scripts/**/*.test.ts',
+  'examples/FormBuilder/**/*.test.ts',
+];
+
+/**
+ * FormBuilder's schema type tests are checked by tsc, never run: `form-spec.test.ts` holds forms
+ * that must type-check or fail to (test/examples.test.ts).
+ */
+const typeTests = ['examples/FormBuilder/form-builder/schema/**'];
 
 /** What `slow` runs and `quick` leaves out. */
 const slowTests = [
@@ -55,7 +66,7 @@ export default defineConfig({
           name: 'quick',
           isolate: false,
           include: tests,
-          exclude: [...configDefaults.exclude, ...slowTests],
+          exclude: [...configDefaults.exclude, ...slowTests, ...typeTests],
         },
       },
       {

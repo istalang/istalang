@@ -9,11 +9,7 @@
   // A scenario's host module is loaded by its path, as `ista run --host` loads one.
   "ignoreFiles": ["test/golden/scenarios/*.host.mjs"],
   "workspaces": {
-    ".": {
-      // test/form-renderer.test.ts draws FormBuilder's trees with React, FormBuilder's workspace
-      // dependency, hoisted beside the root's.
-      "ignoreDependencies": ["react", "react-dom"]
-    },
+    ".": {},
     "examples/FormBuilder": {
       // The renderer's API to other packages is a served form's session, its view and the tree it
       // shows, so their modules are entries; a demo's host module is loaded by its path, as

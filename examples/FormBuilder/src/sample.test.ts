@@ -11,35 +11,29 @@
  */
 
 import { spawnSync } from 'node:child_process';
-// biome-ignore lint/correctness/noUndeclaredDependencies: React is FormBuilder's workspace dependency.
-import { type ComponentType, createElement } from 'react';
-// biome-ignore lint/correctness/noUndeclaredDependencies: React is FormBuilder's workspace dependency.
+import { fileURLToPath } from 'node:url';
+import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { formBuilder } from './form-builder.ts';
-import { slowTestTimeout } from './timeouts.ts';
+import { slowTestTimeout } from '../../../test/timeouts.ts';
+import {
+  type FormSession,
+  type FormState,
+  serveForm,
+} from '../form-builder/renderer/form-session.ts';
+import { NodeView } from '../form-builder/renderer/node-view.tsx';
+import { type FormEvent, type FormNode, nodesOf } from '../form-builder/renderer/tree.ts';
+import { type Sample, startOf } from './sample.ts';
 
-const renderer = `${formBuilder}form-builder/renderer/`;
+/** FormBuilder's folder, where its scripts run. */
+const formBuilder = fileURLToPath(new URL('..', import.meta.url));
 
-const { serveForm } = (await import(
-  `${renderer}form-session.ts`
-)) as typeof import('../examples/FormBuilder/form-builder/renderer/form-session.ts');
-// The renderer's `.tsx` is imported untyped: the package's own tsconfig checks it (examples.test.ts).
-const { NodeView: nodeView } = (await import(`${renderer}node-view.tsx`)) as {
-  // biome-ignore lint/style/useNamingConvention: the module's export.
-  NodeView: ComponentType<{ node: FormNode; send: () => void }>;
-};
-const { nodesOf } = (await import(
-  `${renderer}tree.ts`
-)) as typeof import('../examples/FormBuilder/form-builder/renderer/tree.ts');
-const { startOf } = (await import(
-  `${formBuilder}src/sample.ts`
-)) as typeof import('../examples/FormBuilder/src/sample.ts');
+/**
+ * The samples by module, loaded only when served: a sample imports its built program, which the
+ * file builds first. They are found as the app finds them (app.tsx).
+ */
+const samples = import.meta.glob<Sample>('./forms/*/*.app.ts', { import: 'sample' });
 
-type FormSession = ReturnType<typeof serveForm>;
-type FormState = ReturnType<FormSession['state']>;
-type FormNode = Extract<FormState, { kind: 'serving' }>['tree'];
-type FormEvent = Parameters<FormSession['send']>[0];
 type Field = Extract<FormNode, { _type: 'Field' }>;
 type Repeat = Extract<FormNode, { _type: 'Repeat' }>;
 type Variant = Extract<FormNode, { _type: 'Variant' }>;
@@ -55,9 +49,11 @@ beforeAll(() => {
 
 /** The sample form `name`, started as the app starts it. */
 async function served(name: string) {
-  const { sample } = (await import(`${formBuilder}src/forms/${name}/${name}.app.ts`)) as {
-    sample: Parameters<typeof startOf>[0];
-  };
+  const load = samples[`./forms/${name}/${name}.app.ts`];
+  if (load === undefined) {
+    throw new Error(`no sample form ${name}`);
+  }
+  const sample = await load();
   return drive(serveForm(sample.program, startOf(sample)));
 }
 
@@ -129,7 +125,7 @@ const errorsOf = (tree: FormNode) => nodesOf(tree).flatMap((node) => node.errors
 
 /** What drawing `tree` gives, as markup. */
 const drawn = (tree: FormNode) =>
-  renderToStaticMarkup(createElement(nodeView, { node: tree, send: () => undefined }));
+  renderToStaticMarkup(createElement(NodeView, { node: tree, send: () => undefined }));
 
 describe('the order form, served to a React renderer', { timeout: slowTestTimeout }, () => {
   it('shows errors on an invalid submit, and ends at a valid one with the value order-demo serves', async () => {
