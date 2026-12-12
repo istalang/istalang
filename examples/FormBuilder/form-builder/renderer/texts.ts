@@ -15,4 +15,5 @@ export const texts = {
   unanswered: '—',
   unsupportedMount: (label: string | null) =>
     `${label ?? 'A dynamic form'}: dynamic forms are not supported by this renderer.`,
+  mountData: 'Its data, as JSON',
 } as const;

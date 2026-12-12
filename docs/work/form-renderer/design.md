@@ -86,7 +86,9 @@ controls and minimal CSS, keyed by node key, and sends `FormEvent`s by key:
 - `Submit`.
 
 Every widget in `forms/tree.ista` draws something usable. `Mount` draws a "dynamic form not
-supported" placeholder. Errors show as the tree gives them.
+supported" placeholder, with a text box that takes the mounted form's data as JSON and sends it as a
+`Set` once it parses, so a form holding a required mount can still be submitted. Errors show as the
+tree gives them.
 
 **The app.** It has a picker for order or supplier. Each form uses the params and user from its
 demo, and the source mocks from `src/sources/`. The demo hosts import the same mocks rather than

@@ -13,13 +13,15 @@
  *   multiselect or checkboxes repeat draws its rows' choices as selects: the tree gives choices per
  *   row only, so there is nothing to draw an unchecked box from.
  * - A table draws its rows' `tablerow` cells as columns, headed by the first row's labels.
- * - A dynamic mount (another form, run by the host) is not supported: it draws a placeholder.
+ * - A dynamic mount (another form, run by the host) is not run: it takes the form's data as JSON
+ *   (mount-view.tsx).
  */
 
 import { type CSSProperties, memo, type ReactNode, useState } from 'react';
 import { type ByType, byType } from './dispatch.ts';
 import { ErrorList } from './error-list.tsx';
 import { FieldView } from './field-view.tsx';
+import { MountView } from './mount-view.tsx';
 import { texts } from './texts.ts';
 import {
   type FormNode,
@@ -70,12 +72,7 @@ const kinds = {
       <ErrorList errors={node.errors} />
     </fieldset>
   ),
-  Mount: (node) => (
-    <div className="fb-mount">
-      <p>{texts.unsupportedMount(node.label)}</p>
-      <ErrorList errors={node.errors} />
-    </div>
-  ),
+  Mount: (node, send) => <MountView node={node} send={send} />,
 } satisfies ByType<FormNode, Send>;
 
 const layouts = {
