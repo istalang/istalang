@@ -135,9 +135,8 @@ source, so every other write copies a bounded number of nodes, recursive types i
   | a future or async frame | where the flow awaits it to its value or releases its last holder of it, unless it escapes; a `select` ends only the futures its own cases made, so a named future losing one lives on (§15.4) | yes, while running |
   | the sequence a `for` or comprehension iterates | when the loop ends (`for (k, v) in m: m.delete(k)` asks for `clone(m)`) | as its source |
   | a read through `->`, of a transient or of a capture | at its last use | yes |
-  | a handle's state, a transient, a context constant, a global, an `esc` argument kept there | at no point the flow can see (**kept**) | yes |
+  | a handle's state (any handle's, an input's or one the function created), a transient, a context constant, a global, an `esc` argument kept there | at no point the flow can see (**kept**): handle state is let go only by reassignment or removal, never when the handle dies | yes |
   | a constant, the constant pool, a pinned result (rule 3) | never: pinned | yes, read-only |
-  | a value read through a handle that is no input of the function (one it created, or a slot's) | at no point the flow can see: handle state is let go only by reassignment or removal, never when the handle dies (rule 3) | yes |
 
 
 - **At most one holder leaves:** the holders that leave the function, kept or in the result, are
@@ -192,7 +191,7 @@ Stage 1, and the base of the rest.
   | one in an enclosing block, or the function's result | later, never earlier |
   | a reassignment of the same variable | where the variable's next value is released |
   | a `mut` argument at its last use, when the same statement reassigns that variable from the call's result (`x = g(…x…)`) | at the callee's end, inside the same statement, a narrow change of order accepted, since the reassignment would release it there anyway |
-  | a `mut` argument at its last use in a tail call, `return g(x)` | at the callee's end, the same narrow change of order |
+  | a `mut` argument at its last use in a tail call, `return g(x)` or a body's last expression `g(x)` | at the callee's end, the same narrow change of order |
 
   So `reduce`'s `result = f(result, item)` copies nothing, and `let b = a;
   b.rows.push(r)` stays legal after `Batch` gains a `done: Future<Unit>` field. A plain parameter is
@@ -218,10 +217,9 @@ Stage 1, and the base of the rest.
   must reach zero to run `dispose`, so §16's cycle rule applies to values reaching one; any other
   value needs its count to read one, never zero, so handle graphs stay legal.
 - **Async frames** hold their by-value arguments until they end.
-- **Handle state** (a shared struct's fields) is let go only by reassignment or removal; a dead handle
-  isn't counted (`lifetimeOf`: behind a seam), so what it held stays held. The holder table says the
-  same (rule 2), so `fn wrapped(): const box = new Shared<…>{…}; box->value` returns state the flow
-  doesn't own, and writes `clone(box->value)`.
+- **Handle state** is not counted through its handle (`lifetimeOf`: behind a seam), which is why the
+  holder table (rule 2) keeps it for good: `fn wrapped(): const box = new Shared<…>{…}; box->value`
+  writes `clone(box->value)`.
 - **Snapshots** keep the sharing of every node that carries a count, so a `clone` before a wait
   stays O(1) across a commit.
 - **Test builds** give each hold a token, released by its let-go, and record its cause, passed to
@@ -251,8 +249,11 @@ A parameter says two independent things about the argument's own value: whether 
   table (a handle's state, a transient, a context constant's state, a `&` parameter's place after
   the call, a closure that outlives it, a cell).
   Returning a parameter or a part of it is not keeping it, and a closure in the result *is* the
-  result, related to what it captures through the input "the closure itself": `iterate`, returning
-  `_cursor(self.length(), fn position: self[position])`, keeps nothing and needs no `esc self`. A plain parameter kept is an error whose
+  result, related to the values it captures through the input "the closure itself", so `iterate`
+  needs no `esc self`. Two things still hold for it: a plain function parameter it captures needs
+  `esc`, since calls through the returned closure come after the call; and its own results follow
+  rule 2, so `iterate`'s lambda returns `clone(self[position])`, an O(1) share per step, since a
+  capture is state the cursor's caller doesn't own. A plain parameter kept is an error whose
   fix writes `esc x`, or `clone(x)`.
 - **For value types** (structs, tuples, enums, arrays, maps, type parameters, and unions with a
   value-type member): adding a field to a struct changes no signature. Primitives, handles, futures,
@@ -385,7 +386,8 @@ A type parameter or `any(Trait)`, at any depth, *contains*, *may share* with and
     write the inner `esc`, and a keeping lambda doesn't fit a plain `fn(T)` there;
   - **packs** (§8.1): a pack standing for a function's arguments carries their words, as `Args`
     does, and a forwarding wrapper's own `...args: A` takes its items' words (`logged`); a
-    destructured parameter (§6.1) takes the words of the value it destructures; one stored as values (`Array<A>` in a recorder) keeps its items, so it stores clones.
+    destructured parameter (§6.1) takes one set of words, written before its pattern, for every
+    part it binds (`mut esc Point{x, y}`); one stored as values (`Array<A>` in a recorder) keeps its items, so it stores clones.
 - **Host externs** (§17) get a fixed summary, since the host gets copies (§17.4) and never holds a
   language value: they open, keep and write nothing, and their result is fresh.
 - **`confined` is the written claim of "no ambient writes":** `confined fn f(…)` makes the body an
@@ -470,7 +472,9 @@ passed by `&` (**lent**):
   under the reference, so no reference dangles. Writes through the lent reference open from the root
   like any other write, the lend's own holds not counted, so a container shared during the lend (a
   callee keeping `clone(state->orders)`) copies before the write instead of changing under the
-  `clone`; the path is bounded, so this costs a few count reads per write. There is one write path.
+  `clone`; the path is bounded, so this costs a few count reads per write. When such a write copies
+  a container on the path, the lend's holds move to the new nodes and its slot to the new container,
+  so the end check follows it. There is one write path.
 - **At its end,** the lend finds its slot again from the root, and panics if it no longer holds the
   node the lend last stored there; a reassignment through the `&` or a copy-on-write copy stores a new
   node, which the check follows. The check stays in production, turning a callee's writes lost to an
@@ -521,6 +525,7 @@ slot.put(order); order.lines.push(l)                  # error: write slot.put(cl
 const items = cart->items; outbox.send(m); log(items)  # fine: send writes through an Outbox only
 const items = h->items; await x; log(items)            # error: write clone(h->items)
 const items = itemsOf(h); await x; log(items)          # error alike: extracting a getter changes nothing
+for o in state->orders: await ship(o)                  # error: write for o in clone(state->orders)
 const ps = inbox.pending(); ps[0].lines.push(l)        # error: pending takes the messages and keeps them again
 state->cart.reset(state)                               # error: reset writes through state, which may alias the root's handle
 f(&u->cart, &w->cart)                                  # error: the handles may alias
@@ -534,7 +539,7 @@ rows.reduce([], fn(acc, r): { acc.push(r); acc })       # fine: reduce declares 
 const lease = acquireLock(a); await record(lease); debit(a)   # fine: lease held to block end
 let p = ORIGIN; p.x = 1                                # fine: pinned, the constant stays
 n->edges.sort()                                        # fine: sort writes through self only
-fn fold<T, A>(xs: Array<T>, mut acc: A, f: fn(A, T)) -> A: { const first = acc; f(acc, xs[0]); first }   # fine: fn(A, T) neither keeps nor opens acc
+fn fold<T, A>(xs: Array<T>, mut acc: A, f: fn(A, T)) -> A: { const first = acc; f(acc, xs[0]); first }   # fine: fn(A, T) neither keeps nor opens acc; warning: mut acc never changed
 fn each(c: Cart, f: fn(Array<Item>)): f(c->items)      # error: f is unseen code and may write c's state while holding it; write f(clone(c->items))
 xs.forEach(fn(x): archive->all.push(x))                # error: the lambda keeps its plain x; write clone(x)
 swapAt(&xs, 0, 1)                                      # fine: holders counted at exit, not per store
@@ -560,6 +565,8 @@ const items = cart->items; rows.map(fn r: r.total); log(items)   # fine: the lam
 - A second holder of a value that a write opens an `Array` or `Map` node through, or that leaves a
   flow beside another, not made by `clone`, is an error on its line.
 - A value written in place stops being copied once its other holders let go.
+- Code that holds handle state across a wait writes `clone`, even when it only reads it, since
+  another execution may write it meanwhile: `for o in clone(state->orders): await ship(o)`.
 - A parameter's own value is read-only by default: a function changing it says `mut`, and one
   keeping it says `esc`, for every value type.
 - Editing a function's body can change what its callers need, since summaries are inferred over the
@@ -624,7 +631,9 @@ const items = cart->items; rows.map(fn r: r.total); log(items)   # fine: the lam
   golden tests pin the std's summaries.
 - **Migration:** `clone` across the std's `.ista`, the examples and the corpus; `mut` on functions
   changing a parameter's own value, `esc` on ones keeping it; `@UnboundedSize`, `mut`, `esc` and
-  `confined` on the std's natives; `testing`'s fakes keeping clones.
+  `confined` on the std's natives; `testing`'s fakes keeping clones; the prelude's `iterate` lambdas
+  returning `clone(self[position])` through `_cursor`, and every `Iterable` witness alike; loops
+  over handle state across waits iterating a `clone`.
 
 ## Left for later
 
