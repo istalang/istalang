@@ -120,28 +120,33 @@ source, so every other write copies a bounded number of nodes, recursive types i
 > A write opens a node with two or more holders only where all but one of them came from `clone`.
 > At most one holder of a value leaves a flow without `clone`.
 
-- **Holders** are a variable, a field or element, a closure's cell, a call in progress, a call's
-  result, a future or async frame, the sequence a `for` or comprehension iterates (until the loop
-  ends: `for (k, v) in m: m.delete(k)` asks for `clone(m)`), a handle's state, a transient, a
-  constant. A place passed by `&` is the same storage, not a second holder. Two holders count against
-  each other only when their types *may share* (rule 5).
-- **Three classes:**
-  - **flow-local:** a variable, a local composite's part, a call in progress; it ends where the flow
-    shows (a variable at its let-go, rule 3; a part when its composite does);
-  - **the result:** handed to the caller, which tracks it through the callee's summary (rule 5);
-  - **kept:** a store into a handle's state (a context constant's included), a transient, an `esc`
-    argument, a capture
-    by a closure that outlives the call; it ends at no point the flow can see. An `esc` argument the
-    callee's summary keeps only in its `&` arguments' places (rule 5, effects) becomes a part of
-    those places' roots instead, flow-local when the root is: `seen.push(o)` into a local `seen` is a
-    part of `seen`, like `[o]`.
-- **At most one holder leaves:** every holder that leaves the function, kept or in the result,
-  counts. So `(xs, xs)` and pushing `o` twice into a returned `batch` need `(xs, clone(xs))` and
-  `batch.push(clone(o))`. Two holders of one value inside the flow's own composites count as two:
-  opening it through one while the other lives is a copy event. A value leaving a flow shares nodes
-  only through `clone` or a relation its summary names, which lets the receiving flow trust "one
-  holder"; `let (l, r) =
-  xs.partition(p)` stays free.
+- **Holders**, the one definition (the model, point 1), as a table; every rule cites it. A place
+  passed by `&` is the same storage, not a second holder. Two holders count against each other only
+  when their types *may share* (rule 5).
+
+  | Holder | Ends | Other code reaches it |
+  |---|---|---|
+  | a variable | at its let-go (rule 3), and not before the last closure capturing it ends | no, unless captured |
+  | a captured `let`'s cell | when the last closure capturing it ends | yes |
+  | a part of a local composite | when its composite ends | as its root |
+  | a `&` parameter's place | flow-local between waits and calls that may write it (rule 6); at a wait, a call that may write it, or the exit, it is the caller's | at those points |
+  | a call in progress, a plain parameter | when the call ends | no |
+  | the result | handed to the caller, which tracks it through the summary (rule 5) | as the caller's |
+  | a future or async frame | where the flow awaits it to its value or releases its last holder of it, unless it escapes; a `select` ends only the futures its own cases made, so a named future losing one lives on (§15.4) | yes, while running |
+  | the sequence a `for` or comprehension iterates | when the loop ends (`for (k, v) in m: m.delete(k)` asks for `clone(m)`) | as its source |
+  | a read through `->`, of a transient or of a capture | at its last use | yes |
+  | a handle's state, a transient, a context constant, a global, an `esc` argument kept there | at no point the flow can see (**kept**) | yes |
+
+- **At most one holder leaves:** the holders that leave the function, kept or in the result, are
+  counted on the state at each wait and at the exit, not at each store, so an in-place `swapAt` or
+  `reverse` over a `&` parameter's place asks for nothing. `(xs, xs)` and pushing `o` twice into a
+  returned `batch` need `(xs, clone(xs))` and `batch.push(clone(o))`. An `esc` argument the callee's
+  summary keeps only in its `&` arguments' places becomes a part of those places' roots, flow-local
+  when the root is: `seen.push(o)` into a local `seen` is a part of `seen`, like `[o]`. Two holders
+  of one value inside the flow's own composites count as two: opening it through one while the other
+  lives is a copy event. A value leaving a flow shares nodes only through `clone` or a relation its
+  summary names, which lets the receiving flow trust "one holder"; `let (l, r) = xs.partition(p)`
+  stays free.
 - **State the flow reads but doesn't own** (a handle's state, a constant, a transient, a pinned
   result, a captured value or a captured `let`'s cell) kept, or passed to a callee that may keep it,
   is a second holder leaving, so the flow writes the `clone`. Through the result it is a relation
@@ -149,13 +154,10 @@ source, so every other write copies a bounded number of nodes, recursive types i
   c->items`): the caller that opens the result, or holds it across code that may open that part,
   writes the `clone`, so it sits in the flow whose write pays, and a caller that only reads pays
   nothing. A function value is checked where it leaves a flow (rule 5), while its body is still
-  seen: it may return input state only through its parameters, so a lambda returning state it reads
-  writes the `clone` inside it. A result of unseen code is then trusted as far as its parameters go:
-  `let rows = src.load(); rows.push(r)` asks for nothing.
-- **Futures** end where the flow awaits one to its value or releases its last holder of it (`drop`,
-  block end), unless it escapes. A `select` ends only the futures its own cases made: a named future
-  losing a `select` lives on (§15.4), and its frame still holds its arguments. A read through `->` or
-  of a transient ends at its last use.
+  seen: it may return only parts of its parameters' values, never state read through `->`, a
+  capture, a cell or a global, so a lambda returning state it reads writes the `clone` inside it. A
+  result of unseen code is then trusted as far as its parameters go: `let rows = src.load();
+  rows.push(r)` asks for nothing.
 - **A `clone` counts only while the value it shares keeps another holder:** a `clone` at its
   source's let-go counts for nothing and gets the "unneeded" warning, so `let a = clone(xs)` at `xs`'s
   last use, then `let b = a; b.push(1); print(a)`, is an error at `let b = a`.
@@ -180,10 +182,16 @@ Stage 1, and the base of the rest.
   on an `Array<Future<…>>` offers `clone(jobs)` or `drop jobs`, naming why `jobs` lives to its
   block's end. Such a variable passed to a `mut` parameter at its last use still holds the value, so
   that call copies. **Handing over at the last use** is a move even for such a type when the receiver
-  is released no earlier: a `let` or `const` in the same or an enclosing block, a reassignment of the
-  same variable, or the function's result. In the same block the receiver takes over the source's
-  place in the release order (§16), so neither timing nor order changes; an enclosing block's
-  variable or the result releases it later, never earlier, and `let b = a;
+  is released no earlier:
+
+  | Receiver | Release |
+  |---|---|
+  | a `let` or `const` in the same block | at the source's place in the block's release order (§16) |
+  | one in an enclosing block, or the function's result | later, never earlier |
+  | a reassignment of the same variable | where the variable's next value is released |
+  | a `mut` argument at its last use, when the same statement reassigns that variable from the call's result (`x = g(…x…)`) | at the callee's end, inside the same statement, a narrow change of order accepted, since the reassignment would release it there anyway |
+
+  So `reduce`'s `result = f(result, item)` copies nothing, and and `let b = a;
   b.rows.push(r)` stays legal after `Batch` gains a `done: Future<Unit>` field. A plain parameter is
   borrowed: the call in progress is the holder, and the
   parameter is never at a let-go of its own, so passing it on to a `mut` parameter always needs
@@ -192,8 +200,9 @@ Stage 1, and the base of the rest.
   `T` may hold a plain closure (`lifetimeOf`'s `reachesDisposable`); the checker's answer, an `inert fn` included, is
   carried into the Definition as a function type's `Send`, and `lifetimeOf` reads it.
 - **Lazy counts.** A value carries a count only once it is shared: the first second holder installs
-  it, a let-go decrements it, and at one it is dropped. A never-shared value pays one check per let-go
-  and no count storage; the count lives inline on the node, replacing today's `WeakMap` counts.
+  it, a let-go decrements it, and at one it is dropped. A never-shared value pays one check per
+  let-go. The count is a field reserved on every counted node, so nodes keep one shape, replacing
+  today's `WeakMap` counts.
 - **Pinned holders.** The constant pool, constants and `json.encode`'s memo (`WrittenJson`) pin their
   values: a pinned count is never dropped, so `let p = ORIGIN; p.x = 1` copies and the constant stays.
   A pinned result is state the flow doesn't own (rule 2). "No count" means exactly one holder on
@@ -234,24 +243,29 @@ A parameter says two independent things about the argument's own value: whether 
 - **`esc`** means reachable after the call by anything but the result: stored in a handle's state, a
   transient, a context constant's handle state or a `&` parameter's place, or captured by a closure that outlives the call.
   Returning a parameter or a part of it is not keeping it. A plain parameter kept is an error whose
-  fix writes `esc x`, or `clone(x)`, except a plain function parameter's argument kept by the lambda
-  passed to it, which substitution charges to the caller (rule 5).
+  fix writes `esc x`, or `clone(x)`.
 - **For value types** (structs, tuples, enums, arrays, maps, type parameters, and unions with a
   value-type member): adding a field to a struct changes no signature. Primitives, handles, futures,
   and optionals and unions of them take neither word, since keeping or sharing them never copies; a
   function type takes `esc` only. Only the caller's `clone` demand depends on the type: it arises
   only where a value *contains* an unbounded node, or is a type parameter.
-- **Checked against the body.** Natives claim them: `push`'s `x`, `op_setIndex`'s `value`, `put`'s
-  `value`, and a map's new key and value are `esc`.
-- **`mut` is never conditional:** a higher-order function is compiled once and its parameters are
-  borrowed, so a callback that changes what it is given must be allowed by the declared type,
-  `reduce(mut initial: A, f: fn(mut A, T) -> A)`, and a lambda with a `mut` parameter fits only such a
-  type. A lambda's parameter takes `mut` from the expected type's item, or writes it
-  (`fn(mut acc, r): …`). `esc` on a callback is substituted instead (rule 5).
+- **Checked against the body,** and claimed by natives: `push`'s `item`, `op_setIndex`'s `value` and
+  a map's new key and value are `esc`; `.ista` functions such as `put` and `send` have them checked.
+- **A function type's words mean what they say, everywhere:** `fn(T)` is a function that neither
+  changes nor keeps its argument, as a plain parameter, a stored type or an alias. A lambda that keeps
+  its parameter where `fn(T)` is expected keeps a plain parameter, so it writes `clone` inside itself:
+  `xs.forEach(fn(x): archive->all.push(clone(x)))`, an O(1) share in the caller's own code. A
+  callback that changes what it is given must be allowed by the declared type,
+  `reduce(mut initial: A, f: fn(mut A, T) -> A)`, since the higher-order function is compiled once
+  and its own parameters are borrowed. A lambda's parameter takes its words from the expected type's
+  item, or writes them (`fn(mut acc, r): …`).
 - **Captured, a `mut` parameter is a cell,** as a captured `let` is (§6.4). §7.1's warning for a
   `let` never changed covers a `mut` parameter never changed, and one for an `esc` parameter never
   kept; `drop` (§16) applies to `mut` and `esc` parameters, which hold their values.
-- **What the caller pays:** a `mut` argument the caller still holds afterwards needs `clone`; an
+- **What the caller pays:** a `mut` argument the caller still holds afterwards needs `clone`, unless
+  the callee opens that parameter only through calls to its function parameters and the lambdas
+  substituted at this call open nothing there (`xs.reduce(seed, fn(acc, x): acc.concat([x]))` keeps
+  `seed` unshared); `mut` still declares what the body may do; an
   `esc` argument is a kept holder (rule 2), so the caller needs `clone` when it later opens its
   variable, or stays live across code that may open the kept value, while the kept holder lives:
   `slot.put(order); order.lines.push(l)` asks for `slot.put(clone(order))`, and `batch.push(order);
@@ -278,8 +292,11 @@ items, and one consequence of the flow analysis refines it: **a relation ends wh
 go.** A result or *gives* relation to an input part ends when the flow writes that part's holder
 with no wait in between so that it no longer holds the value, by the flow's own relations: a
 reassignment to a value not holding it, or a removal (`s->contents = [...s->contents]` still holds
-every element, so nothing moves); the value then *moves*: the input stops holding it, and
-it keeps every other relation it had, the flow's own holders included. So the std's `take`, which
+every element, so nothing moves); the value then *moves*. A move is a relation kind of its own,
+*moved from P*, never a deletion: relative to `P` after the call the result counts as fresh, while in
+the caller it still shares with every holder the caller took of `P` before the call, so every item
+stays a "may" and the fixpoint stays monotone. `const ps = inbox.pending(); const m = await
+inbox.receive(); m.lines.push(l); print(ps)` asks for `clone`, since `ps` took the message before. So the std's `take`, which
 reads `self->contents[0]`, reassigns `self->contents` and settles its future with the value, gives a
 value no longer held by the slot, and `const m = await inbox.receive(); m.lines.push(l)` asks for no
 `clone`, while `s.push(o); let y = s.pop() ?? Order{}; y.lines.push(l); print(o)` still does, since
@@ -321,13 +338,12 @@ A type parameter or `any(Trait)`, at any depth, *contains*, *may share* with and
   there. A plain function parameter has no summary of its own: the summary names its invocations, and each call substitutes the summary of what it passes
   (a lambda judged where it is written, one bound to a local `const`, a named function, or a wrapper
   lambda `fn(x): f(x)` that only calls its capture). So `orders.map(fn(o): o.lines)` has a result
-  from `orders`' elements, `rows.map(fn(r): r.total)` a fresh one. `esc` on a plain function
-  parameter's items means nothing, since substitution decides keeping, so writing it there is an
-  error, and a keeping lambda fits its plain `fn(T)`, its wrapper holding the borrowed argument it
-  keeps; `mut` there stays declared (rule 4). Inner words count, and are required, exactly on `esc`
-  function parameters and stored function types. Inside the higher-order
-  function's own body its function inputs are unseen code: a call to one keeps and writes what it is
-  given for every later opening there, so `f(c->items)` writes `f(clone(c->items))`. A trait's
+  from `orders`' elements, `rows.map(fn(r): r.total)` a fresh one. Substitution carries results,
+  writes and openings; keeping is no part of it, since a function type's words already say whether
+  a callback keeps (rule 4). Inside the higher-order function's own body, a call to a plain function
+  parameter keeps nothing it is given and opens only what its type's `mut` items allow; its writes
+  and results are those of unseen code with that type, so `f(c->items)` passes state the flow doesn't
+  own to a callee that can't keep it, and asks for nothing. A trait's
   witnesses are substituted the same way, per instantiation, through conversions: `n->edges.sort()`
   uses the element type's `compare` summary.
 - **One rule for code whose body isn't seen at the call:** a stored function value, `any(Trait)`
@@ -413,8 +429,9 @@ passed by `&` (**lent**):
 - **Arguments are evaluated first,** then the lend starts: it finds its slot (a missing key panics, as
   `op_index` does), opens the path by copying each shared node down to the slot, and holds every
   container on it.
-- **What the call runs** is judged by rule 6 with the callee's summary: no other argument, in any
-  mode, *contains* a value on an overlapping path; the summary may write through no argument, the lent one
+- **What the call runs** is judged by rule 6 with the callee's summary: no other `&` argument, and no
+  lambda capturing a place, overlaps the lent path; by-value arguments are holders like any other,
+  evaluated before the lend starts, so `m[k].push(m[k][0])` is governed by rule 2; the summary may write through no argument, the lent one
   included, a handle that *may alias* one holding the lent root (`store->cart.checkout(store)` is an
   error; such back-reference lends are rejected by design; `n->edges.push(m)` and a comparator-driven
   `n->edges.sort()` write through no such argument, so recursive handle graphs mutate as today); and
@@ -462,9 +479,9 @@ fn filter<T>(self: Array<T>, keep: fn(T) -> Bool) -> Array<T>    # result: fresh
 fn find<T>(self: Array<T>, f: fn(T) -> Bool) -> T?               # result: from self
 fn reduce<T, A>(self: Array<T>, mut initial: A, f: fn(mut A, T) -> A) -> A   # callbacks may change acc
 fn sort<T: Comparable>(self: &Array<T>)                         # writes through self only
-fn create<T>() -> Inbox<T>                                      # result: fresh, a new handle
-confined extern fn send<T>(self: Inbox<T>, esc m: T)             # writes through self only
-confined extern fn push<T>(self: &Array<T>, esc x: T)            # keeps x in self's place
+fn Inbox.create<T>() -> Inbox<T>                                # result: fresh, a new handle
+ista fn send<T>(self: Inbox<T>, esc message: T)                 # inferred: writes through self only
+confined extern fn push<T>(self: &Array<T>, esc item: T)         # keeps item in self's place
 confined extern fn op_setIndex<K, V>(self: &Map<K, V>, esc key: K, esc value: V)
 ```
 
@@ -492,8 +509,10 @@ rows.reduce([], fn(acc, r): { acc.push(r); acc })       # fine: reduce declares 
 const lease = acquireLock(a); await record(lease); debit(a)   # fine: lease held to block end
 let p = ORIGIN; p.x = 1                                # fine: pinned, the constant stays
 n->edges.sort()                                        # fine: sort writes through self only
-fn fold<T, A>(xs: Array<T>, mut acc: A, f: fn(A, T)) -> A: { const first = acc; f(acc, xs[0]); first }   # error: f may keep acc; clone it
-fn each(c: Cart, f: fn(Array<Item>)): f(c->items)      # error: write f(clone(c->items))
+fn fold<T, A>(xs: Array<T>, mut acc: A, f: fn(A, T)) -> A: { const first = acc; f(acc, xs[0]); first }   # fine: fn(A, T) neither keeps nor opens acc
+fn each(c: Cart, f: fn(Array<Item>)): f(c->items)      # fine: f can't keep it
+xs.forEach(fn(x): archive->all.push(x))                # error: the lambda keeps its plain x; write clone(x)
+swapAt(&xs, 0, 1)                                      # fine: holders counted at exit, not per store
 const items = cart->items; rows.map(fn r: r.total); log(items)   # fine: the lambda writes nothing
 ```
 
@@ -571,7 +590,10 @@ const items = cart->items; rows.map(fn r: r.total); log(items)   # fine: the lam
   recording clones; the language server marking a caller's paying write through a callee's `clone`
   effect, as well as the `clone` itself. The checker's time on the corpus and the sweeps is watched,
   since nearly every summary becomes non-empty.
-- **Testing:** the stress examples first; then the test-build token assertion over fast-check
+- **Testing:** stage 1's exit runs fast-check generated programs twice, once copying on every write
+  and once counted, and requires identical results, since a missed hold writes in place silently
+  where the old sticky mark copied; test builds also audit a sample of in-place `owned()` calls
+  against a walk of the node's referrers. Then the stress examples; then the test-build token assertion over fast-check
   generated programs, since a hole in a fact derivation is cheap to generate and silent otherwise;
   golden tests pin the std's summaries.
 - **Migration:** `clone` across the std's `.ista`, the examples and the corpus; `mut` on functions
@@ -680,8 +702,9 @@ Kept so that later reviews don't reopen them.
   wrapped callbacks, all of which that `Summary` already names.
 - **Mocks and packs with no rule: replaced** by one rule for code whose body isn't seen at a call,
   checked wherever such code stands in for a known function.
-- **`esc` on an only-called function input: an error.** Substitution decides keeping there; `mut`
-  stays declared, since a callback changing its argument is ownership at run time.
+- **Conditional `esc` (a keeping lambda fitting a plain `fn(T)`, charged at the call): reverted.** It
+  gave `fn(T)` two meanings and decided keeping both in the higher-order body and at the caller; a
+  keeping lambda now clones inside itself, in the caller's own code.
 - **Two stages: split into three again,** in a different order: places before the demands. The old
   merge only needed places no later than demands, and the split isolates the one change of meaning.
 - **Getters cloning handle state for their callers: replaced** by a result relation to the input
@@ -694,3 +717,8 @@ Kept so that later reviews don't reopen them.
   relations. The shortcut erased holders the runtime still counted, and missed the `.ista` `take`.
 - **A checker-time budget as stage 3's exit criterion: not taken;** no stage waits on measurements,
   so the checker's time on the corpus and the sweeps is watched instead.
+- **Moves deleting the relation: replaced** by a *moved from P* relation kind, monotone, so a caller's
+  earlier holders of `P` still share the moved value.
+- **"At most one holder leaves" counted per store: replaced** by counting at waits and the exit, with
+  one holder table as the single definition.
+- **A `->` read held across a wait as a copy cause of its own: pending the human.**
