@@ -285,14 +285,17 @@ is copied as today, and sharing isn't preserved there.
   function, is `Scoped`, by §6.4's union of its captures' classes.
   - **One positional default.** A function type that doesn't write its `Send`, in the sugar
     (`fn(T)`) or as `Fn<…>`, admits `Captures | Scoped` where it is a parameter's type, optionally
-    `?`, and `Captures` everywhere else (an `Array` of callbacks, a struct field, a pack item, a
-    result, an alias's body). `escaping` on a parameter (`fn on(handler: escaping fn(Event))`) is
+    `?`, an item of a function type's `Args` (so a parameter of a parameter), or a local `const`'s
+    annotation, and `Captures` everywhere else (an `Array` of callbacks, a struct field, a result, an
+    alias's body). `escaping` on a parameter (`fn on(handler: escaping fn(Event))`) is
     sugar for `Captures`, as in Swift. So the std's `map(f: Fn<(T,), U>)` admits a by-reference
     lambda, and an alias used as a parameter's type takes the parameter default unless it writes
     its `Send`.
-  - **Type arguments never hold `Scoped`.** Every type parameter excludes it, as Swift forbids a
-    non-escaping closure as a generic argument, so `keep<T>(x: T)`, `clone`, and `T: Copyable` can't
-    carry one out of its frame.
+  - **Value type arguments never hold `Scoped`.** A type parameter standing for a value's type
+    excludes it, as Swift forbids a non-escaping closure as a generic argument, so `keep<T>(x: T)`,
+    `clone`, and `T: Copyable` can't carry one out of its frame. A type parameter standing for a
+    function's arguments, `Fn`'s `Args` or a pack of them, keeps the parameter default, so the std's
+    `Setup` and `_joined` still take by-reference lambdas.
   - So a `Scoped` value can only be called (an async one only in a scoped call, rule 4), or passed to
     another parameter that admits it; storing, returning, sending, cloning it, capturing it in an
     escaping closure, passing it to an unscoped call or as a type argument are the fitting errors
@@ -371,9 +374,8 @@ cell, of a transient) are limited to what can't observe an alias:
   trusted std claim as `@Keeps` is, and it counts only where the released values' type may reach a
   disposable, by the element type at the call: `h->items.clear()` on an `Array<Int>` stays in place,
   `h->conns.push(c)` on disposables stays in place, and `h->conns.clear()` is written
-  `const old = replace(&h->conns, [])`. A native's releases are disposed after it returns: the run
-  collects them during the native and disposes them at its return, a small change to natives'
-  release path; no queue or borrow depth spans user code.
+  `const old = replace(&h->conns, [])`. So a `dispose` never runs under a borrow of a shared reach,
+  and releases keep today's timing, with no queue or borrow depth.
 
 This replaces §7.3's copy-in and copy-out for shared structs' values.
 
@@ -500,7 +502,7 @@ fn report(m: Map<Int, Int>, refresh: fn()):
   keyed members and projections. §10.4, §12: branches borrow or yield temporaries.
 - §14, §15: sending and persisting take owned values; snapshots keep shared reaches and lent locals.
   §16: header temporaries move into their bindings; moves hand over disposables; a partly moved rest
-  at its block's end; a release is a call of `dispose`, a native's after it returns; "copying a value that contains a disposable handle
+  at its block's end; a release is a call of `dispose`; "copying a value that contains a disposable handle
   adds a holder" holds for `clone`. §18: mocks may be stateful, under the test-build lent check; `escaping`
   replacements. §19: `clone`, `replace`, `Frozen<T>`, `freeze`, `Sequence`, `Entries`, `@Releases` on natives.
 - `docs/arch/definition.md` Places (cells), the cheat sheet and `docs/guide.md`.
