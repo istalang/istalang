@@ -24,7 +24,7 @@ import {
   type Value,
 } from '../../../../definition/values/values.ts';
 import { pushAll } from '../../../../foundation/structures/stack.ts';
-import { isCountedObject, isNode } from '../../../run/holders/lifetimes/node-counts.ts';
+import { isNode } from '../../../run/holders/lifetimes/node-counts.ts';
 import { RunObject } from '../../../run/objects/run-object.ts';
 import type { Run } from '../../../run/run.ts';
 import { heldBy, heldByRun } from './holdings.ts';
@@ -65,7 +65,7 @@ export function auditCounts(run: Run, written: Written): void {
  */
 function countOf(types: readonly RunType[], held: CompositeValue | RunObject): number | undefined {
   if (held instanceof RunObject) {
-    return isCountedObject(held) && !held.disposed ? held.count : undefined;
+    return held.counted && !held.disposed ? held.count : undefined;
   }
   const plain =
     (held.kind === 'struct' || held.kind === 'variant') &&

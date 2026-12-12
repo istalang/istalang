@@ -55,9 +55,9 @@ export const intLoop = {
 const churnItems = 20_000;
 
 /**
- * Rounds of building an array of composites, taking parts of it through natives (`slice`, an
- * element read) and letting it go: what counting every heap value's holders costs where values
- * are built, shared and released in bulk (proposal 25B, rule 3).
+ * Rounds of building an array of composites and one of ints, taking parts of each through natives
+ * (a range, an element read) and letting them go: what counting every heap value's holders costs
+ * where values are built, shared and released in bulk (proposal 25B, rule 3).
  */
 export const holderChurn = {
   items: churnItems,
@@ -72,12 +72,15 @@ export const holderChurn = {
       '  let round = 0',
       '  while round < 10:',
       '    let items: Array<Item> = []',
+      '    let numbers: Array<Int> = []',
       '    let i = 0',
       '    while i < n:',
       '      items.push(Item{id: i, tags: [i, round]})',
+      '      numbers.push(i)',
       '      i += 1',
       '    const middle = items[div(n, 4)..div(n, 2)]',
-      `    total = (total + middle.length() + items[1].tags[0]) % ${modulus}`,
+      '    const tail = numbers[div(n, 2)..]',
+      `    total = (total + middle.length() + tail.length() + items[1].tags[0]) % ${modulus}`,
       '    round += 1',
       '  total',
       '',
@@ -85,8 +88,8 @@ export const holderChurn = {
     ].join('\n'),
   ),
   start: { function: '/pkg/main.churn(Int)', arguments: [churnItems] },
-  /** What the churn gives: each round, a quarter of the items and the second item's id. */
-  total: 10 * (churnItems / 4 + 1),
+  /** What the churn gives: each round, a quarter of the items, half the ints, the second item's id. */
+  total: 10 * (churnItems / 4 + churnItems / 2 + 1),
 };
 
 /** The loop as written by hand over the same representation. */

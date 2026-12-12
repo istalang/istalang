@@ -61,7 +61,7 @@ function releasedBy(object: RunObject, seams: DisposalSeams): readonly Value[] {
     if (object.disposing !== undefined) {
       disposeAs(seams, object.disposing, object);
     }
-    return object.counted ? [object.value] : [];
+    return object.valueCounted ? [object.value] : [];
   }
   if (object instanceof Future) {
     return releasedByFuture(object, seams);

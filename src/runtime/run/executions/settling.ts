@@ -35,7 +35,7 @@ export class Settler {
   settleTogether(settling: Settling): void {
     for (const [, value] of settling) {
       if (isNode(value) && isFresh(value)) {
-        this.#lifetimes.adoptBuilt(value);
+        this.#lifetimes.adopt(value);
       }
     }
     if (this.#settledByListeners !== undefined) {

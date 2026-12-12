@@ -121,7 +121,7 @@ export function bindNatives(
       try {
         const result = native(values, context);
         const { removed } = current;
-        run.lifetimes.adopt(result, signature.result, removed);
+        run.lifetimes.adopt(result, removed);
         run.lifetimes.letGo(...removed);
         return result;
       } finally {
@@ -165,13 +165,11 @@ function contextOf(
     version: binding.version,
     now: () => binding.clock.now(),
     changes: (position) => {
-      const parameter = signature.parameters[position];
-      const collection = parameter?.kind === 'reference' ? parameter.to : undefined;
-      if (collection === undefined) {
+      if (signature.parameters[position]?.kind !== 'reference') {
         return unreachable(`${name} changes parameter ${position}, which is no reference.`);
       }
       const now = call();
-      return changesOf(run, now.passed[position] as unknown as Reference, collection, now.removed);
+      return changesOf(run, now.passed[position] as unknown as Reference, now.removed);
     },
     trace: () => run.traces.here(),
     callerTrace: () => run.traces.callerHere(),
@@ -179,18 +177,13 @@ function contextOf(
 }
 
 /**
- * The changes a native makes through `reference` to the array or map of `type` at its place: every
- * value on the way to it made its own first (`Lifetimes.opened`); items it adds kept by their own
- * types before it changes, so one read from the very place it changes (`xs.push(xs)`) is the value
+ * The changes a native makes through `reference` to the array or map at its place: every value on
+ * the way to it made its own first (`Lifetimes.opened`); items it adds held before it changes, so
+ * one read from the very place it changes (`xs.push(xs)`) is the value
  * as it was; those it removes handed to its call (`removed`), each still held by the holder the
  * collection had of it.
  */
-function changesOf(
-  run: Run,
-  reference: Reference,
-  type: TypeReference,
-  removed: Value[],
-): ValueChanges {
+function changesOf(run: Run, reference: Reference, removed: Value[]): ValueChanges {
   const unique = (): CompositeValue => {
     const { cell, path } = reference;
     const { root, node } = run.lifetimes.opened(cell.value, path);
@@ -198,7 +191,9 @@ function changesOf(
     return node;
   };
   const kept = (items: readonly Value[]) => {
-    run.lifetimes.keepItems(items, type);
+    for (const item of items) {
+      run.lifetimes.hold(item);
+    }
   };
   const released = (items: readonly (Value | undefined)[]) => {
     for (const item of items) {

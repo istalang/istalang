@@ -25,7 +25,7 @@ import {
 } from '../../../../definition/values/values.ts';
 import { pushAll } from '../../../../foundation/structures/stack.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { isCountedObject, isNode } from '../../../run/holders/lifetimes/node-counts.ts';
+import { isNode } from '../../../run/holders/lifetimes/node-counts.ts';
 import type { Instance } from '../../../run/instances/instances.ts';
 import { Cell } from '../../../run/objects/cell.ts';
 import { Execution } from '../../../run/objects/execution.ts';
@@ -245,11 +245,7 @@ interface Naming {
 
 /** `object` as a snapshot writes it. */
 function objectOf(object: RunObject, naming: Naming): PersistedObject {
-  return {
-    ...fieldsOf(object, naming),
-    ...(isCountedObject(object) ? { holdersCounted: true } : {}),
-    ...(object.disposed ? { disposed: true } : {}),
-  } as PersistedObject;
+  return { ...fieldsOf(object, naming), ...(object.disposed ? { disposed: true } : {}) };
 }
 
 /** What `object` states as its kind's. */
@@ -260,6 +256,7 @@ function fieldsOf(object: RunObject, { named, persisted }: Naming): PersistedObj
       kind: 'cell',
       id,
       value: persisted(object.value),
+      valueCounted: object.valueCounted,
       counted: object.counted,
       ...(object.disposing === undefined ? {} : { disposing: object.disposing }),
     };

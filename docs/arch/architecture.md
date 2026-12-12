@@ -385,9 +385,9 @@ src/
                         and run-primitives.ts (each extern bound to its native, with its capabilities; the run's own
                         primitives, the `run` capability)
       holders/          lifetimes/ (one counted class: counts on nodes and run objects, pins, rounds newest first, natives'
-                          results adopted, writes copying a node another holds), disposal, weak references, resources, and
-                          the JSON each value was written as, which `json.encode` gives again on every runtime
-                          (written-json.ts)
+                          results adopted, writes copying a node another holds, and the JSON each value was written as,
+                          which `json.encode` gives again on every runtime, written-json.ts), disposal, weak references,
+                          resources
       compiled/         what compiled code calls: places, value builders, primitives, closure calls, instantiation, and
                           traces.ts (a JavaScript stack read as the program's frames, and printed as a trace)
       executions/       executions parked on frame records, the ready queue, settling, timers, transients

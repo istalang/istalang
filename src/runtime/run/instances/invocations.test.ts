@@ -15,14 +15,10 @@ import { type Invocation, Invocations } from './invocations.ts';
 /** Invocations of a context, a settled call's future held once, and what its lifetimes disposed. */
 function answering(root: boolean) {
   const disposed: RunObject[] = [];
-  const lifetimes = new Lifetimes(
-    (object) => {
-      disposed.push(object);
-      return [];
-    },
-    [],
-    valueSemanticsOf([]),
-  );
+  const lifetimes = new Lifetimes((object) => {
+    disposed.push(object);
+    return [];
+  }, valueSemanticsOf([]));
   const invocations = new Invocations(new Instance('c', true), lifetimes);
   const future = new Future(1);
   future.count = 1;

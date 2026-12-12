@@ -185,7 +185,7 @@ export function invoking(call: CallInto, answer: (end: InvocationEnd) => void): 
 
 /** A copy of `value`, from outside `run`, held by the call `run` is invoked with. */
 function receivedIn(run: Run, value: Value): Value {
-  return run.lifetimes.adoptBuilt(copied(value));
+  return run.lifetimes.adopt(copied(value));
 }
 
 /** How an instance in `status` ended; undefined while it runs. */

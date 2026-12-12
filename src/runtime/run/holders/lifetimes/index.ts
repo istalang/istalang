@@ -21,7 +21,7 @@
  * - **Pinned holders** never let go: the constant pool, the instances' closures, the JSON the run
  *   wrote values as (`written`). A pinned node is never changed in place.
  * - **Plain** values are neither: `hold` and `letGo` pass over anything that isn't an object, and
- *   a run object whose type reaches no disposable is never counted.
+ *   a run object made uncounted, its type reaching no disposable, is never counted.
  * - A value changed in place forgets what was derived from it (its hash, its map's table, its
  *   depth, the JSON written of it and the host's object of that JSON), so derived data stays
  *   keyed by values that never change under it.
@@ -33,8 +33,6 @@
  *   value semantics can't tell apart; a test may be told of each node a write copies.
  */
 
-import { lifetimeOf } from '../../../../definition/tables/type-facts.ts';
-import type { RunType, TypeReference } from '../../../../definition/tables/types.ts';
 import { forgetDepth } from '../../../../definition/values/depth.ts';
 import type { RuntimeValues } from '../../../../definition/values/equality.ts';
 import { forgetPlainOf } from '../../../../definition/values/json-values.ts';
@@ -52,13 +50,11 @@ import {
   hasOneHolder,
   heldFirst,
   heldOnce,
-  isCountedObject,
   isFresh,
   isNode,
   pinned,
   releasedParts,
 } from './node-counts.ts';
-import { itemTypeOf, typedParts } from './typed-parts.ts';
 import { WrittenJson } from './written-json.ts';
 
 /** What disposing an object that lost its last holder does: its `dispose`, its stop, its contents. */
@@ -81,7 +77,6 @@ export class Lifetimes {
   /** What the run wrote values as (written-json.ts), each `Json` pinned. */
   readonly written = new WrittenJson((json) => this.pin(json));
   readonly #dispose: Disposer;
-  readonly #types: readonly RunType[];
   readonly #values: RuntimeValues;
   /** How its writes treat a node with one holder, and whether its commits audit counts. */
   readonly writes: Writes;
@@ -90,14 +85,8 @@ export class Lifetimes {
   /** Whether a disposal's panic stops none of the others (`disposingPastPanics`). */
   #passesPanics = false;
 
-  constructor(
-    dispose: Disposer,
-    types: readonly RunType[],
-    values: RuntimeValues,
-    writes: Writes = inPlaceWrites,
-  ) {
+  constructor(dispose: Disposer, values: RuntimeValues, writes: Writes = inPlaceWrites) {
     this.#dispose = dispose;
-    this.#types = types;
     this.#values = values;
     this.writes = writes;
   }
@@ -106,79 +95,47 @@ export class Lifetimes {
   readonly hold = holdOnce;
 
   /**
-   * Another holder of `value`, of `type`, which a native gave: a node just built is held once and
-   * holds each of its parts in turn, any other node once more, a run object when its type is
-   * counted. A value in `handedOver`, which the native removed from a collection, takes over the
-   * collection's holder instead, and leaves the list.
+   * Another holder of `value`, which was built here or given by a native or a snapshot: a node
+   * built and held by none yet is held once and holds each of its parts in turn; anything held
+   * already is held once more (`hold`). A value in `handedOver`, which a native removed from a
+   * collection, takes over the collection's holder instead, and leaves the list. Gives `value`.
    */
-  adopt(value: Value | undefined, type: TypeReference, handedOver: Value[] = []): void {
-    const pending: [Value | undefined, TypeReference][] = [[value, type]];
-    for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-      const [part, partType] = next;
-      const handed = handedOver.indexOf(part as Value);
-      if (handed >= 0) {
-        handedOver.splice(handed, 1);
-      } else if (isNode(part) && isFresh(part)) {
-        heldFirst(part);
-        pushAll(pending, typedParts(this.#types, part, partType));
-      } else if (isNode(part) || lifetimeOf(this.#types, partType) === 'counted') {
-        this.hold(part);
-      }
-    }
-  }
-
-  /** Another holder of `value`, of `type`, when values of its type are counted. */
-  keep(value: Value | undefined, type: TypeReference): void {
-    if (lifetimeOf(this.#types, type) === 'counted') {
-      this.hold(value);
-    }
+  adopt<Given extends Value | undefined>(value: Given, handedOver: Value[] = []): Given {
+    this.#held(value, heldFirst, handedOver);
+    return value;
   }
 
   /**
    * Pins `value`: held for good, by a holder that never lets go of it, so it never changes in
    * place. What was built here and held by none yet (a constant, an instance's closure) is pinned
-   * whole, since nothing lets go of any part of it either; a part something holds already is held
-   * once more, by the part pinned around it.
+   * whole, since nothing lets go of any part of it either.
    */
   readonly pin = (value: Value | undefined): void => {
-    if (!isNode(value)) {
-      return;
-    }
-    const pending: Value[] = isFresh(value) ? [...childValues(value)] : [];
-    pinned(value);
-    for (let next = pending.pop(); pending.length > 0 || next !== undefined; next = pending.pop()) {
-      if (isNode(next) && isFresh(next)) {
-        pushAll(pending, childValues(next));
-        pinned(next);
-      } else if (next instanceof RunObject ? isCountedObject(next) : isNode(next)) {
-        this.hold(next);
-      }
+    if (isNode(value) && isFresh(value)) {
+      this.#held(value, pinned, []);
+    } else if (isNode(value)) {
+      pinned(value);
     }
   };
 
   /**
-   * Another holder of `value`, built here of nodes held by none and of values something holds:
-   * each node just built is held once and holds its parts in turn, anything else is held once more;
-   * a run object only where `counts` says its holders are counted. Gives `value` back.
+   * Another holder of `value`, the one walk of adopting and pinning: a node built here and held by
+   * none yet counted as `mark` says, and each of its parts, held by it, in turn; anything held
+   * already held once more; a value in `handedOver` taking over the holder it had (`adopt`).
    */
-  adoptBuilt<Given extends Value | undefined>(
-    value: Given,
-    counts: (object: RunObject) => boolean = isCountedObject,
-  ): Given {
+  #held(value: Value | undefined, mark: (node: CompositeValue) => void, handedOver: Value[]): void {
     const pending: (Value | undefined)[] = [value];
     for (let next = pending.pop(); pending.length > 0 || next !== undefined; next = pending.pop()) {
-      if (next instanceof RunObject) {
-        if (counts(next)) {
-          this.hold(next);
-        }
+      const handed = handedOver.indexOf(next as Value);
+      if (handed >= 0) {
+        handedOver.splice(handed, 1);
       } else if (isNode(next) && isFresh(next)) {
-        heldFirst(next);
+        mark(next);
         pushAll(pending, childValues(next));
-      } else if (isNode(next)) {
-        heldOnce(next);
+      } else {
+        this.hold(next);
       }
     }
-    return value;
   }
 
   /**
@@ -271,9 +228,7 @@ export class Lifetimes {
     const copy =
       node.kind === 'map' ? this.#values.copiedMap(node) : withChildValues(node, childValues(node));
     for (const child of childValues(copy)) {
-      if (child instanceof RunObject ? isCountedObject(child) : isNode(child)) {
-        this.hold(child);
-      }
+      this.hold(child);
     }
     heldFirst(copy);
     this.letGo(node);
@@ -322,26 +277,13 @@ export class Lifetimes {
     return own;
   }
 
-  /**
-   * Another holder of each of `items`, which a native puts into a collection of `type`: each kept
-   * by its own type (`keep`), an array's element type, a map's key and value types in turn.
-   */
-  keepItems(items: readonly Value[], type: TypeReference): void {
-    items.forEach((item, at) => {
-      const itemType = itemTypeOf(this.#types, type, at);
-      if (itemType !== undefined) {
-        this.keep(item, itemType);
-      }
-    });
-  }
-
   /** Disposes `zeros` in rounds, newest first, what each held losing it in the round after. */
   #collect(zeros: RunObject[]): void {
     while (zeros.length > 0) {
       const round = zeros.splice(0).sort((first, second) => second.object - first.object);
       const releasedByRound: Value[] = [];
       for (const object of round) {
-        object.disposed = object.endsWithDisposal;
+        object.disposed = true;
         releasedByRound.push(...this.#dispose(object));
       }
       for (const value of releasedByRound) {
@@ -385,7 +327,7 @@ function pushParts(pending: Value[], parts: readonly Value[]): void {
 /** Another holder of `value`; none of a disposed object, which nothing brings back (§16). */
 function holdOnce(value: Value | undefined): void {
   if (value instanceof RunObject) {
-    if (!value.disposed) {
+    if (value.counted && !value.disposed) {
       value.count += 1;
     }
   } else if (isNode(value)) {
@@ -395,7 +337,7 @@ function holdOnce(value: Value | undefined): void {
 
 /** Lets go of `object`, a counted one into `zeros` once it loses its last holder. */
 function releaseObject(object: RunObject, zeros: RunObject[]): void {
-  if (object.count > 0) {
+  if (object.counted && object.count > 0) {
     object.count -= 1;
     if (object.count === 0) {
       zeros.push(object);

@@ -28,7 +28,7 @@ export function heldBy(run: Run, object: RunObject): readonly (Value | undefined
     return [];
   }
   if (object instanceof Cell) {
-    return object.counted ? [object.value] : [];
+    return object.valueCounted ? [object.value] : [];
   }
   if (object instanceof Future) {
     const { waiting } = object;

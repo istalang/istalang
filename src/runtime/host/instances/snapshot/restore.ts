@@ -7,8 +7,7 @@
  *   an object it doesn't hold, or an execution whose frame its entry couldn't have parked.
  * - Holders are counted again, as the run that wrote the snapshot counted them: what a counted
  *   register, a cell holding a counted value, a future, a call's arguments and a context constant
- *   hold each count once (`Lifetimes.adoptBuilt`), and a run object only where the snapshot says its
- *   holders are counted. A node the snapshot wrote as an object comes back as one node, which each
+ *   hold each count once (`Lifetimes.adopt`), a run object where its holders are counted. A node the snapshot wrote as an object comes back as one node, which each
  *   of its holders counts; any other composite comes back as a tree, under the one holder it is
  *   read under. A disposed object holds nothing, its disposal having let go of it.
  * - **A borrowed register holds nothing:** what it reads comes back as the very node its source
@@ -94,7 +93,7 @@ export function restore(
       };
     }),
   });
-  counted(run, snapshot, objects);
+  counted(run, objects);
 }
 
 /**
@@ -125,18 +124,9 @@ function readingOf(snapshot: Snapshot, objects: ReadonlyMap<number, RunObject>):
   return { object, restored };
 }
 
-/**
- * Counts each holder of `run`, read back, as the run that wrote it counted it (holdings.ts): a run
- * object only where `snapshot` says its holders are counted.
- */
-function counted(run: Run, snapshot: Snapshot, objects: ReadonlyMap<number, RunObject>): void {
-  const countedIds = new Set(
-    snapshot.objects.flatMap((each) =>
-      'holdersCounted' in each && each.holdersCounted === true ? [each.id] : [],
-    ),
-  );
-  const counts = (object: RunObject) => countedIds.has(object.object);
-  const holds = (value: Value | undefined) => run.lifetimes.adoptBuilt(value, counts);
+/** Counts each holder of `run`, read back, as the run that wrote it counted it (holdings.ts). */
+function counted(run: Run, objects: ReadonlyMap<number, RunObject>): void {
+  const holds = (value: Value | undefined) => run.lifetimes.adopt(value);
   for (const each of objects.values()) {
     for (const held of heldBy(run, each)) {
       holds(held);
@@ -185,7 +175,8 @@ const makers: Handlers<
   void
 > = {
   cell: ({ objects }, cell) => {
-    objects.set(cell.id, new Cell(cell.id, null, cell.counted, cell.disposing));
+    const counting = { valueCounted: cell.valueCounted, counted: cell.counted };
+    objects.set(cell.id, new Cell(cell.id, null, counting, cell.disposing));
   },
   future: ({ objects }, future) => {
     if (!objects.has(future.id)) {
