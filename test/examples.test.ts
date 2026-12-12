@@ -22,10 +22,10 @@ import { renderDiagnostics } from '../src/foundation/diagnostics/render.ts';
 import { memo } from '../src/foundation/structures/memo/index.ts';
 import { loadProject, type Project } from '../src/project/project.ts';
 import { findProjectSources } from '../src/project/sources.ts';
+import { formBuilder, sampleForm, sampleForms } from './form-builder.ts';
 import { slowTestTimeout } from './timeouts.ts';
 
 const examples = fileURLToPath(new URL('../examples/', import.meta.url));
-const formBuilder = `${examples}FormBuilder`;
 const tsc = fileURLToPath(new URL('../node_modules/typescript/bin/tsc', import.meta.url));
 
 const projects = readdirSync(examples, { withFileTypes: true })
@@ -83,27 +83,20 @@ describe('the examples', () => {
     });
   });
 
-  it.each(['order', 'supplier'])('FormBuilder generates %s.gen.ista from its JSON', (form) => {
-    const folder = `src/forms/${form}`;
-    const run = spawnSync(
-      execPath,
-      ['form-builder/generator/generate.ts', `${folder}/${form}.form.json`],
-      { cwd: formBuilder, encoding: 'utf8' },
-    );
+  it.each(sampleForms())('FormBuilder generates $generated from its JSON', (form) => {
+    const run = spawnSync(execPath, ['form-builder/generator/generate.ts', form.json], {
+      cwd: formBuilder,
+      encoding: 'utf8',
+    });
     expect({ code: run.status, err: run.stderr }).toEqual({ code: 0, err: '' });
-    expect(run.stdout).toBe(readFileSync(`${formBuilder}/${folder}/${form}.gen.ista`, 'utf8'));
+    expect(run.stdout).toBe(readFileSync(`${formBuilder}${form.generated}`, 'utf8'));
   });
 
   it('FormBuilder serves and validates the order form through its live functions', {
     timeout: slowTestTimeout,
   }, async () => {
-    const run = await ista(
-      formBuilder,
-      'run',
-      '--host',
-      'src/forms/order/order-demo.host.mjs',
-      'src/forms/order/order-demo.ista',
-    );
+    const { demo, host } = sampleForm('order');
+    const run = await ista(formBuilder, 'run', '--host', host, demo);
     expect({ code: run.code, err: run.err }).toEqual({ code: 0, err: '' });
     const [served, empty, hidden] = (JSON.parse(JSON.parse(run.out)) as string[]).map(
       (text) => JSON.parse(text) as unknown,
@@ -131,13 +124,8 @@ describe('the examples', () => {
   it('FormBuilder serves and validates the supplier form through its live functions', {
     timeout: slowTestTimeout,
   }, async () => {
-    const run = await ista(
-      formBuilder,
-      'run',
-      '--host',
-      'src/forms/supplier/supplier-demo.host.mjs',
-      'src/forms/supplier/supplier-demo.ista',
-    );
+    const { demo, host } = sampleForm('supplier');
+    const run = await ista(formBuilder, 'run', '--host', host, demo);
     expect({ code: run.code, err: run.err }).toEqual({ code: 0, err: '' });
     const [served, valid, empty, hidden] = (JSON.parse(JSON.parse(run.out)) as string[]).map(
       (text) => JSON.parse(text) as Record<string, unknown>,

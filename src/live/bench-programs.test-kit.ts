@@ -16,9 +16,9 @@
  */
 
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { brotliCompressSync } from 'node:zlib';
 import { minify } from '@swc/core';
+import { formBuilder, sampleForm } from '../../test/form-builder.ts';
 import { compiledAt } from '../../test/golden/pipeline/index.ts';
 import { builtModule, releaseModule } from '../codegen/build/built-module.ts';
 import { emittedFunction } from '../codegen/emit.ts';
@@ -62,17 +62,16 @@ export function mixByHand(n: bigint): bigint {
   return total;
 }
 
-const formBuilder = fileURLToPath(new URL('../../examples/FormBuilder/', import.meta.url));
-
 /**
  * FormBuilder's supplier demo, compiled when asked, as only its benchmark and test need it: of
  * every start, or only those `starts` names, as `ista build --start` does.
  */
 export function supplierDemo(starts?: readonly string[]): Definition {
+  const { demo } = sampleForm('supplier');
   const compiled = compiledAt(
     formBuilder,
-    'src/forms/supplier/supplier-demo.ista',
-    readFileSync(`${formBuilder}src/forms/supplier/supplier-demo.ista`, 'utf8'),
+    demo,
+    readFileSync(`${formBuilder}${demo}`, 'utf8'),
     starts === undefined ? {} : { starts },
   );
   if ('problem' in compiled) {

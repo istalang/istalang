@@ -13,11 +13,13 @@ tags: [design, form-builder, react]
 ## Layout
 
 `examples/FormBuilder/` is a Node package (`package.json`, private, ESM) and an npm workspace of the
-root package. It stays one Istalang package: no `package.ista`, so `/pkg/` is `examples/FormBuilder/`.
+root package. It is one Istalang package, its manifest `package.ista` at that root, so `/pkg/` is
+`examples/FormBuilder/` wherever an `ista` command starts (a demo run from its own folder included).
 
 ```
 examples/FormBuilder/
-  package.json            scripts: generate, build:forms, dev, build
+  package.json            scripts: generate, check, test (P1); build:forms, dev, build (P2)
+  package.ista            the Istalang manifest
   README.md               layout and scripts, a few lines
   form-builder/           the reusable library: everything another package takes
     docs/                 form-builder-spec.md, ista-alignment.md
@@ -35,7 +37,10 @@ examples/FormBuilder/
   index.html, vite.config.ts (P2)
 ```
 
-A unit used by one sample form lives in that form's folder. A unit both use lives in `src/sources/`.
+The sample forms are the folders of `src/forms/`, each holding `<form>.form.json`, `<form>.gen.ista`
+and its demo, `<form>-demo.ista` with `<form>-demo.host.mjs`. Scripts and tests derive the list from
+the folders (`npm run generate`, `test/form-builder.ts`). A unit used by one sample form lives in
+that form's folder. A unit both use lives in `src/sources/`.
 Nothing under `form-builder/` imports from `src/`.
 
 ## Contracts
@@ -88,5 +93,5 @@ keeping their own copies. After a valid submit, the app shows the submitted valu
 
 ## Out of scope
 
-Styling, a Worker, dynamic mounts, an editor/preview, and publishing `form-builder/` as an Istalang
-package of its own (`package.ista`).
+Styling, a Worker, dynamic mounts, an editor/preview, and splitting `form-builder/` into an Istalang
+package of its own (a manifest of its own, mounted by the app).
