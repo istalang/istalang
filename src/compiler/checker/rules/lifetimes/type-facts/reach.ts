@@ -19,6 +19,7 @@
 
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
+import { anyTypesIn, computedTypesIn, openKeysIn } from '../../../types/parts/type-parts.ts';
 import { isHandleType } from '../../../types/properties/handles.ts';
 import { foldValue, heldView, type ValueFold } from '../../../types/properties/value-walk.ts';
 import { ownRelevance } from '../../../types/traits/derived/sendability.ts';
@@ -303,23 +304,11 @@ function unboundedKind(type: NominalType): string {
   return `${declaration}|${known ? typeKeys.typeKey(type) : unknownType}`;
 }
 
-/** Whether `type` names a type known only per instantiation anywhere in it. */
+/** Whether `type` names a type known only per instantiation, or an `any`, anywhere in it. */
 function mentionsUnknown(type: Type): boolean {
-  if (isUnknown(type)) {
-    return true;
-  }
-  switch (type.kind) {
-    case 'nominal':
-      return type.arguments.some(mentionsUnknown);
-    case 'tuple':
-      return type.elements.some(mentionsUnknown);
-    case 'union':
-      return type.members.some(mentionsUnknown);
-    case 'function':
-      return true;
-    default:
-      return false;
-  }
+  return (
+    openKeysIn(type).length > 0 || anyTypesIn(type).length > 0 || computedTypesIn(type).length > 0
+  );
 }
 
 /** Whether `type` is known only per instantiation, or any value at all. */

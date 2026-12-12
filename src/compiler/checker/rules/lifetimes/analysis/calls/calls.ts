@@ -38,7 +38,7 @@ import {
 } from '../state/bindings.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import type { Owner } from '../state/places.ts';
-import { changeValue, mayReassign } from '../state/value-change.ts';
+import { mayReassign } from '../state/value-change.ts';
 import { openedAndWritten } from './call-items.ts';
 import { instantiated } from './composition.ts';
 import { giveResult, withWatched } from './given.ts';
@@ -57,11 +57,11 @@ interface CallMade {
 export function applySummary(at: At, made: CallMade, summary: Summary, bindings: Bindings): void {
   const { analysis } = at;
   const given = (input: Input) => boundIn(at, bindings, input);
-  const invoked = analysis.reports
-    ? new Map<string, Bound>()
-    : substitutedInvocations(at, { made, summary, bound: given }, runner);
+  const invoked = analysis.context.policy.substitutesCallbacks
+    ? substitutedInvocations(at, { made, summary, bound: given }, runner)
+    : new Map<string, Bound>();
   const bound = (input: Input) => invoked.get(inputKey(input)) ?? given(input);
-  if (analysis.reports) {
+  if (analysis.context.policy.findsCycles) {
     checkCycles(at, made, summary, bound);
   }
   // Opened and written as bound before the call's effects relate what it was given.
@@ -304,7 +304,7 @@ function written(at: At, holder: Bound, value: NodeId, inside: boolean): void {
       placeHolds(at, owner.holder, place, value);
     }
   } else {
-    changeValue(at, owner.variable, { kind: 'mutation', from: value });
+    at.analysis.context.policy.placeWritten(at, owner.variable, { value, inside });
   }
 }
 
@@ -342,7 +342,7 @@ function checkWitnesses(
  * each call instantiating this function checks them (design.md §5.4).
  */
 export function putIntoAny(at: At, { to, member }: Conversion, site: NodeOf<string>): void {
-  if (!at.analysis.reports) {
+  if (!at.analysis.context.policy.findsCycles) {
     return;
   }
   // A union goes in member by member, each with a witness of its own.
@@ -368,7 +368,7 @@ export function checkEscapingCalls(
   site: NodeOf<string>,
   kind: 'witness' | 'closure' = 'witness',
 ): void {
-  if (!at.analysis.reports) {
+  if (!at.analysis.context.policy.findsCycles) {
     return;
   }
   for (const call of calls) {

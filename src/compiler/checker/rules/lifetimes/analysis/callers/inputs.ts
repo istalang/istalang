@@ -17,14 +17,14 @@
  *   in what it gave. A write of handle state ends the paths read through what may be that handle.
  */
 
-import type { Type } from '../../../types/type/index.ts';
-import { type Input, inputKey } from '../input.ts';
-import { nodeItemKey, type Requirement } from '../summaries/summary-items.ts';
-import type { BodyAnalysis } from './body.ts';
-import type { FlowState } from './state/flow-state.ts';
-import type { NodeId } from './state/node-numbering.ts';
-import type { Nodes } from './state/nodes.ts';
-import { endPathsThrough } from './state/paths.ts';
+import type { Type } from '../../../../types/type/index.ts';
+import { type Input, inputKey } from '../../input.ts';
+import { nodeItemKey, type Requirement } from '../../summaries/summary-items.ts';
+import type { BodyAnalysis } from '../body.ts';
+import type { FlowState } from '../state/flow-state.ts';
+import type { NodeId } from '../state/node-numbering.ts';
+import type { Nodes } from '../state/nodes.ts';
+import { endPathsThrough } from '../state/paths.ts';
 
 /** An input, or a part of one, and the node standing for it now. */
 export interface Candidate {
@@ -172,7 +172,7 @@ export function written(at: Located, nodes: readonly NodeId[], type: Type): void
 
 function note(at: Located, into: Items, nodes: readonly NodeId[], type: Type): void {
   const { analysis, state } = at;
-  if (!analysis.recording || analysis.reports) {
+  if (!analysis.recording) {
     return;
   }
   for (const { input } of holdersOf(analysis, state, nodes)) {

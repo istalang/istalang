@@ -14,6 +14,10 @@
  *   value has its own relations, independent of how long the frame lives. Leaks, unseen code and
  *   calls of supplied functions describe which inputs that code can reach. Heap observations can
  *   order a callback even without a write.
+ * - **One shape at both grains** (type-facts/reach.ts): `requirements`, `always`, `conversions` and
+ *   a producer are the `handles` grain's, `opens`, `writes` and `invocations` the `nodes` grain's,
+ *   each empty at the other. One fields table keeps one form, one equality and one composition for
+ *   every summary, which two shapes would each need their own of.
  * - A native's `@Keeps` supplies writes and requirements. Its handle result holds its arguments.
  *   A value result can take their parts and what argument handles hold, including what any
  *   watching handle can give (§6.3–4). Its future settles with what an argument directly holds

@@ -232,7 +232,8 @@ src/
                                                                  static lifetimes, the cycles reaching a disposable it rejects, `checker.reachesDisposable`:
                                                                  lifetimes.ts the entries over functions and their SCC groups, run at two grains (grain-run.ts):
                                                                  `handles`, where cycles are found and reported, and `nodes`, where an unbounded value's node is a
-                                                                 node too, summing up the facts copies are stated over (proposal 25B, `summaryAt`, `summaryOf`); type-facts/ the
+                                                                 node too, summing up the facts copies are stated over (proposal 25B, `summaryAt`, `summaryOf`), what an
+                                                                 analysis does differently at each chosen once as its policy (analysis/grains/policy.ts); type-facts/ the
                                                                  four relations between types (relations.ts), the nodes a type's values hold at each grain (reach.ts), externs and transients (relevance is the one sendability level's, types/traits/derived/sendability.ts), summaries/ the summaries (one table of their fields, summary.ts, which their one form, `summaryOf`, and every whole-summary operation derive from),
                                                                  analysis/calls/composition.ts summaries instantiated and bound at a call, analysis/
                                                                  one body's reach over the flow IR (cycles/reach-pairs.ts: the pairs of reaches the
