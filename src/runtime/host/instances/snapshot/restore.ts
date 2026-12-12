@@ -21,13 +21,13 @@ import {
 } from '../../../../definition/tables/instance-reference.ts';
 import { frameOf, type RunFrame } from '../../../../definition/tables/run-tables.ts';
 import { closureOf } from '../../../../definition/values/kinds.ts';
-import { copied, replacingParts } from '../../../../definition/values/replacing.ts';
+import { replacingParts } from '../../../../definition/values/replacing.ts';
 import type { Value } from '../../../../definition/values/values.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { Refusal } from '../../../refusal.ts';
-import type { InstanceEnd } from '../../../run/instances/instances.ts';
+import { type InstanceEnd, keptOutcome } from '../../../run/instances/instances.ts';
 import type { Invocation } from '../../../run/instances/invocations.ts';
 import { Cell } from '../../../run/objects/cell.ts';
 import { Execution, type Frame } from '../../../run/objects/execution.ts';
@@ -363,8 +363,7 @@ export function rootInvocation(run: Run, encoder: InstanceReference | undefined)
  * How `run`'s instance ends, its root call having returned `outcome`, which `holder` holds: its
  * outcome encoded by `encoder` in the instance (§17.1), as a mock replacing it answers, then the run
  * finished, letting go of `holder` and of all else the instance holds (§16); panicked if encoding
- * or a disposal panics. The end keeps the outcome as returned, a copy no count sees, since a
- * disposal may change in place what it no longer counts as held.
+ * or a disposal panics; the end keeping the outcome as returned (`keptOutcome`).
  */
 function finished(
   run: Run,
@@ -375,7 +374,7 @@ function finished(
   try {
     const encoded =
       encoder === undefined ? {} : { encoded: run.callInstance(encoder, [outcome]) as Value };
-    const kept = copied(outcome);
+    const kept = keptOutcome(outcome);
     run.finish([holder]);
     return { kind: 'finished', outcome: kept, ...encoded };
   } catch (error) {
