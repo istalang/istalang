@@ -23,7 +23,6 @@ import type { ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { membersOf, type Type } from '../../../../types/type/index.ts';
 import type { Violated } from '../../findings/finding.ts';
 import { type Input, sameInput } from '../../input.ts';
-import { instantiated } from '../../summaries/composition.ts';
 import { escapingCycles, typesBreak } from '../../summaries/escaping.ts';
 import { emptySummary, type Summary } from '../../summaries/summary.ts';
 import { type Conversion, mappedCycle, type Requirement } from '../../summaries/summary-items.ts';
@@ -40,6 +39,7 @@ import {
 import type { NodeId } from '../state/node-numbering.ts';
 import type { Owner } from '../state/places.ts';
 import { changeValue, mayReassign } from '../state/value-change.ts';
+import { instantiated } from './composition.ts';
 import { giveResult, withWatched } from './given.ts';
 
 /** How a call is made: where, giving what, of which callee, and whether it gives its future. */
@@ -368,7 +368,7 @@ export function unknownCall(at: At, into: ValueId, given: readonly NodeId[], uns
   for (const node of given) {
     analysis.leak(state, node);
   }
-  if (analysis.nodes.isRelevant(into)) {
+  if (analysis.nodes.isTracked(into)) {
     state.reach.fresh(into);
     state.reach.escape(into);
   }

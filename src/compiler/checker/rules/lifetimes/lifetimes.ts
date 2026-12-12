@@ -36,11 +36,12 @@ import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { functionCallsWithin } from '../../surface/calls/call-walks.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import { callSubstitution } from '../../surface/calls/witness-closing.ts';
+import { referenceParameters } from '../../surface/flow/flow-graph.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import type { Type } from '../../types/type/index.ts';
 import { bodyFlowOf, codeBodiesOf, codeFlowsOf, hasBody } from '../flow/function-code.ts';
 import type { AnalysisContext } from './analysis/body.ts';
-import { type Analysis, analyze, referenceParameters } from './analysis/index.ts';
+import { type Analysis, analyze } from './analysis/index.ts';
 import { Declared, defaultsFound, withDefaults } from './declared.ts';
 import { typeFactsOf } from './facts.ts';
 import type { FindingDeclaration, Violation } from './findings/finding.ts';
@@ -330,7 +331,7 @@ export class Lifetimes {
       recursive ||
       options.isAsync ||
       references.size > 0 ||
-      context.facts.relevanceOf(this.#checker.resultOf(declaration)) !== 'no'
+      context.facts.tracked(this.#checker.resultOf(declaration))
     ) {
       return own;
     }

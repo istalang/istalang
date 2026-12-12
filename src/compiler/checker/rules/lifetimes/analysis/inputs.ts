@@ -31,13 +31,13 @@ export function candidatesIn(analysis: BodyAnalysis, state: FlowState): readonly
   const { nodes } = analysis;
   const inputs = nodes.inputs
     .map((slot) => ({ input: slot.input, node: analysis.inputNodeOf(slot) }))
-    .filter(({ node }) => state.reach.isLive(node) && nodes.isRelevant(node));
+    .filter(({ node }) => state.reach.isLive(node) && nodes.isTracked(node));
   if (!nodes.inputParts) {
     return inputs;
   }
   const paths = nodes.allPaths().flatMap((node) => {
     const input = inputPathOf(nodes, node);
-    return input !== undefined && state.reach.isLive(node) && nodes.isRelevant(node)
+    return input !== undefined && state.reach.isLive(node) && nodes.isTracked(node)
       ? [{ input, node }]
       : [];
   });

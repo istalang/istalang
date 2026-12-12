@@ -10,7 +10,7 @@ import type { Relevance } from '../../../contexts/context.ts';
 import { lessRelevant } from '../../../types/traits/derived/sendability.ts';
 import type { Type } from '../../../types/type/index.ts';
 import type { Input } from '../input.ts';
-import { type HandleReach, mayAlias, mayReach, mayShare } from '../type-facts/type-reach.ts';
+import { type HandleReach, mayHoldOne, mayReach, mayReachOne } from '../type-facts/relations.ts';
 import type { Summary } from './summary.ts';
 import type { Requirement, TypedCycle } from './summary-items.ts';
 
@@ -34,8 +34,8 @@ export function typesBreak(
   const holderReach = facts.reachOf(holder);
   const valueReach = facts.reachOf(value);
   return kind === 'share'
-    ? mayShare(valueReach, holderReach)
-    : mayReach(valueReach, holderReach) || mayAlias(valueReach, holderReach);
+    ? mayReachOne(valueReach, holderReach)
+    : mayReach(valueReach, holderReach) || mayHoldOne(valueReach, holderReach);
 }
 
 /**

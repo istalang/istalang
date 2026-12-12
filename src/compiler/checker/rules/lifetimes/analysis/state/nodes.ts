@@ -27,16 +27,21 @@
 import { memo } from '../../../../../../foundation/structures/memo/index.ts';
 import type { VariableEntity } from '../../../../../binder/entities/variables.ts';
 import type { Relevance } from '../../../../contexts/context.ts';
-import { transientsOf, valuesReadBy } from '../../../../surface/flow/flow-graph.ts';
+import { transientsOf } from '../../../../surface/flow/flow-graph.ts';
 import type { FlowFunction, Operation, ValueId } from '../../../../surface/flow/flow-ir.ts';
+import { lastUsesOf } from '../../../../surface/flow/uses.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { type Input, type InvocationResult, sameInput } from '../../input.ts';
-import { anyReach, type HandleReach } from '../../type-facts/type-reach.ts';
+import { anyReach, type HandleReach } from '../../type-facts/relations.ts';
 import type { NodeId } from './node-numbering.ts';
 import { type NodePart, type PathNode, readKindOf } from './paths.ts';
 
-/** What the analysis reads of types: relevance, the handles a value may hold, a cell's type. */
+/**
+ * What the analysis reads of types: which values it follows (`tracked`), relevance to the cycles it
+ * reports, the handles a value may hold, a cell's type.
+ */
 export interface TypeFacts {
+  readonly tracked: (type: Type) => boolean;
   readonly relevanceOf: (type: Type) => Relevance;
   readonly reachOf: (type: Type) => HandleReach;
   readonly knownReachOf: (type: Type) => HandleReach;
@@ -78,7 +83,7 @@ export class Nodes {
   readonly #globals: InputSlot[] = [];
   readonly #pathNodes = new Map<NodeId, PathNode>();
   readonly #pathsByRoot = new Map<NodeId, NodeId[]>();
-  readonly #relevance = new Map<NodeId, boolean>();
+  readonly #tracked = new Map<NodeId, boolean>();
   /** Each node's reach by its type, which never changes: the analysis asks it of every pair. */
   readonly #reaches = new Map<NodeId, HandleReach>();
   readonly #lastUses: ReadonlyMap<Operation, readonly ValueId[]>;
@@ -267,16 +272,21 @@ export class Nodes {
     return this.#madeTypes.get(node);
   }
 
-  /** Whether `node`'s values may reach a disposable, as some instantiation may have them. */
-  isRelevant(node: NodeId): boolean {
-    const known = this.#relevance.get(node);
-    if (known !== undefined) {
-      return known;
-    }
+  /**
+   * Whether `node`'s values may reach a disposable, as some instantiation may have them: what
+   * decides whether a cycle through them is reported, and whether releasing them runs code.
+   */
+  reachesDisposable(node: NodeId): boolean {
     const type = this.typeOf(node);
-    const relevant = type === undefined || this.#facts.relevanceOf(type) !== 'no';
-    this.#relevance.set(node, relevant);
-    return relevant;
+    return type === undefined || this.#facts.relevanceOf(type) !== 'no';
+  }
+
+  /** Whether the analysis follows `node`'s values, as some instantiation may have them. */
+  isTracked(node: NodeId): boolean {
+    return memo(this.#tracked, node, () => {
+      const type = this.typeOf(node);
+      return type === undefined || this.#facts.tracked(type);
+    });
   }
 
   relevanceOf(type: Type): Relevance {
@@ -346,48 +356,4 @@ function inputSlots(
     cellSlot(value, (entity, type) => ({ kind: 'global', entity, type })),
   );
   return [...own, ...cells, ...transients];
-}
-
-/** For each operation, the temporaries used last there, of those used only in their own block. */
-function lastUsesOf(flow: FlowFunction): ReadonlyMap<Operation, readonly ValueId[]> {
-  const blockOf = new Map<ValueId, number>();
-  const crossing = new Set<ValueId>();
-  const last = new Map<ValueId, Operation>();
-  flow.blocks.forEach((block, index) => {
-    const note = (value: ValueId, at: Operation | undefined) => {
-      if (flow.values[value]?.kind !== 'temporary') {
-        return;
-      }
-      const defined = blockOf.get(value);
-      if (defined === undefined) {
-        blockOf.set(value, index);
-      } else if (defined !== index) {
-        crossing.add(value);
-      }
-      if (at === undefined) {
-        crossing.add(value);
-      } else {
-        last.set(value, at);
-      }
-    };
-    for (const operation of block.operations) {
-      for (const value of valuesReadBy(operation)) {
-        note(value, operation);
-      }
-      if ('into' in operation) {
-        note(operation.into, operation);
-      }
-    }
-    const { exit } = block;
-    if (exit.kind === 'return' && exit.value !== undefined) {
-      note(exit.value, undefined);
-    }
-  });
-  const ending = new Map<Operation, ValueId[]>();
-  for (const [value, at] of last) {
-    if (!crossing.has(value)) {
-      ending.set(at, [...(ending.get(at) ?? []), value]);
-    }
-  }
-  return ending;
 }

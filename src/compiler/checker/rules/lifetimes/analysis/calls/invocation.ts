@@ -28,14 +28,14 @@ function observesSharedState({ analysis }: At, operation: Operation): boolean {
         return true;
       }
       return call.function.isExtern
-        ? nodes.isRelevant(operation.into) ||
-            args.some((arg) => arg.kind === 'place' || nodes.isRelevant(arg.value))
+        ? nodes.reachesDisposable(operation.into) ||
+            args.some((arg) => arg.kind === 'place' || nodes.reachesDisposable(arg.value))
         : analysis.context.calleeSummary(call)?.observesHeap !== false;
     }
     case 'read':
       return operation.part.kind === 'required' || readKindOf(operation.part) === 'through';
     case 'release':
-      return operation.values.some((value) => nodes.isRelevant(value));
+      return operation.values.some((value) => nodes.reachesDisposable(value));
     case 'callValue':
     case 'write':
     case 'suspend':
