@@ -113,8 +113,8 @@ source, so every other write copies a bounded number of nodes, recursive types i
   - **the result:** handed to the caller, which tracks it through the result facts (rule 5);
   - **kept:** a store into a handle's state, a transient or a constant, an `esc` argument, a capture
     by a closure that outlives the call; it ends at no point the flow can see. An `esc` argument of a
-    confined call whose only places to keep it, by reach (rule 5), are the call's `&` arguments
-    becomes a part of those places' roots instead: flow-local when the root is, so `seen.push(o)` into a local `seen` is a
+    confined call whose only places to keep it, by reach (rule 5, not counting the argument's own
+    reach), are the call's `&` arguments becomes a part of those places' roots instead: flow-local when the root is, so `seen.push(o)` into a local `seen` is a
     part of `seen`, like `[o]`.
 - **At most one holder leaves:** every holder that leaves the function, kept or in the result,
   counts. So `(xs, xs)` and pushing `o` twice into a returned `batch` need `(xs, clone(xs))` and
@@ -197,14 +197,16 @@ A parameter says two independent things about the argument's own value: whether 
   for `Array`, so adding a field to a struct changes no signature. Only the caller's `clone` demand
   depends on the type: it arises only where a value reaches an unbounded node, or a type parameter.
   Primitives (`Int`, `String`, …), handles and futures take neither word, since keeping or sharing
-  them never copies; a function type takes `esc` only.
+  them never copies, nor do optionals and unions of them; a union with a value-type member takes
+  the words; a function type takes `esc` only.
 - **Checked against the body,** so a declaration's signature tells callers everything about its
   parameters. Natives claim them: `push`'s `x`, `op_setIndex`'s `value`, `put`'s `value`, and a map's
   new key and value are `esc`. A value-type parameter `@Keeps` names as kept must be `esc`; a
   handle or future it names takes no word, as above.
 - **`esc` is conditional on function arguments that are only called; `mut` is declared.** Whether
   a function parameter is *only called* is read from the signature, with no new word: it is when it
-  isn't `esc` and the result's type can't hold it. Both are checked against the body (a kept
+  isn't `esc` and the result's type can't hold it, a type parameter in the result counting as
+  unable to (§8.1: generics are opaque), so `map`, `reduce` and `find` keep conditional `esc`. Both are checked against the body (a kept
   function value needs `esc`, a returned one is the result fact), and an extern says them too. An
   `esc` function parameter is judged by its declared type, so `fn listen(bus: Bus, esc f: fn(esc
   Array<Int>))` must write the inner `esc`, and a lambda that keeps its parameter doesn't fit a plain
@@ -280,7 +282,9 @@ otherwise.
 - **Inferred from the body within a package,** as a greatest fixpoint over recursive functions, so a
   plain function is free; a caller's error names the write that made a callee unconfined. A lambda
   writing a cell its enclosing function created counts as that function's own write when inferring
-  the enclosing function, but the lambda itself is unconfined at its call. A function writing the
+  the enclosing function, but the lambda itself is unconfined at its call; that call then opens
+  only what the lambda's judged writes reach, the cell, so `xs.forEach(fn x: n += x)` beside
+  `const items = cart->items` asks for no `clone`. A function writing the
   transient its own outermost call made (a memo, §7.1) is confined for callers outside it; only its
   own recursion treats those writes as code that may open.
 - **Written as an explicit claim:** `confined fn f(…)` makes the body an error if it breaks the claim.
@@ -342,7 +346,13 @@ passed by `&` (**lent**):
   any body, a lend rooted at a `&` parameter leaves this back-reference check to each caller, where
   the argument's concrete type is known, so `updateAt<K, V>` and
   `fn press(ws: &Array<Widget>, i: Int): ws[i].mark()` lend. Callers make the check for every `&`
-  argument, read from the signature alone (the `&` mode), so the deferral needs no body fact. For a root the predicate counts reachable by this flow alone (an uncaptured local not
+  argument, read from the signature alone (the `&` mode), so the deferral needs no body fact.
+  The back-reference check is skipped for a callee that touches handle state only through its `&`
+  parameters, reading and writing nothing through any other handle: inferred within a package, and
+  claimed by the std's `&` natives (`push`, `op_setIndex`, `delete`) and trusted for its `.ista`
+  ones (`sort`, its comparator judged at the instantiation). So a recursive handle graph mutates as
+  today: `n->edges.push(m)` and `n->edges.sort()` on `Node{edges: Array<Node>}`, and a generic
+  `q->items.push(x)`. For a root the predicate counts reachable by this flow alone (an uncaptured local not
   passed by `&` to a running async call), that is all: `orders[id].ship(outbox)` lends
   even when `ship` logs to a context constant. For a root in handle state, a cell, a transient or a
   `&` parameter's place, the callee must also be confined. Since every argument overlapping the
@@ -412,7 +422,7 @@ let active = users.filter(isActive); active.push(a)    # fine: filter's top node
 rows.reduce([], fn acc, r: { acc.push(r); acc })       # fine: reduce declares mut initial
 const lease = acquireLock(a); await record(lease); debit(a)   # fine: lease held to block end
 let p = ORIGIN; p.x = 1                                # fine: pinned, the constant stays
-fn fold(xs, mut acc, f): { const first = acc; f(acc, xs[0]); first }   # error: f may keep acc; clone it
+fn fold<T, A>(xs: Array<T>, mut acc: A, f: fn(A, T)) -> A: { const first = acc; f(acc, xs[0]); first }   # error: f may keep acc; clone it
 const items = cart->items; rows.map(fn r: r.total); log(items)   # fine: the lambda writes nothing
 ```
 
@@ -437,6 +447,9 @@ const items = cart->items; rows.map(fn r: r.total); log(items)   # fine: the lam
 - A value written in place stops being copied once its other holders let go.
 - A parameter's own value is read-only by default: a function changing it says `mut`, and one
   keeping it says `esc`, for every value type.
+- A plain `fn` or `any` field reaches every handle type (rule 5), so a call taking a struct that holds
+  one counts as possibly opening any handle's state, and reads through `->` held across it need
+  `clone`; an `inert fn` field, or passing the field's owner apart, avoids it.
 - Adding a field that may reach a disposable (a future, a plain `fn`) to a struct moves its variables
   from last-use to block-end release, so `let b = a; b.push(r)` may start asking for `clone`; the
   error names the field, and offers `inert fn` for a function field.
@@ -601,3 +614,6 @@ Kept so that later reviews don't reopen them.
   fact bounding what lies below; the deep reading was false for `filter`, whose elements are its argument's.
 - **A `select` ending a named future's hold: reverted.** A losing named future lives on (§15.4).
 - **Parameter words on handles and futures: removed.** Keeping them never copies.
+- **The back-reference lend check for every callee: narrowed.** Read by type, it rejected every
+  mutation of a recursive handle graph (`n->edges.push(m)` on `Node{edges: Array<Node>}`); a callee
+  touching handle state only through its `&` parameters skips it.
