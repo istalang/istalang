@@ -219,11 +219,15 @@ parameters or from values it created, not from a context constant, a transient o
 otherwise.
 
 - **Judged at each call by reach,** defined once: a non-function argument reaches the handle types
-  its type can reach; a function argument reaches what its own body writes, a lambda judged where it
-  is written, a stored function value everything. A confined call may write handle state its
-  arguments reach, and nothing else, so `rows.map(fn r: r.total)` writes nothing, so `outbox.send(m)` and `slot.put(v)` are confined, and
-  `const items = cart->items; outbox.send(m); log(items)` needs no `clone`, since an `Outbox` can't
-  reach a cart's items.
+  its type can reach, through handle state too (a handle whose state holds another reaches both); a
+  function argument reaches what its own body writes, a lambda judged where it is written, a stored
+  function value everything. Writer and caller use the same reach. A confined call may write handle
+  state its arguments reach, and nothing else. So `rows.map(fn r: r.total)` writes nothing,
+  `outbox.send(m)` and `slot.put(v)` are confined, and `const items = cart->items; outbox.send(m);
+  log(items)` needs no `clone`, since an `Outbox` can't reach a cart's items.
+- **Where an argument comes from:** a call's result that reaches a handle counts as read from
+  elsewhere, not as the flow's own, unless the flow created it, so `clearCart(current())`, with
+  `current()` returning a handle from a context constant, makes its caller unconfined.
 - **Inferred from the body within a package,** as a greatest fixpoint over recursive functions, so a
   plain function is free; a caller's error names the write that made a callee unconfined. A lambda
   writing a cell its enclosing function created counts as that function's own write.
@@ -241,8 +245,9 @@ otherwise.
 
 - **Copy facts come from signatures:** parameter words (rule 4); a result may hold every argument
   whose type can reach the result's; an async call's future holds every by-value argument until it
-  ends. `confined` is inferred within a package (rule 5), and §16's cycle facts stay read from
-  bodies, as today.
+  ends. Three facts are read from bodies within a package and taken as their worst across one:
+  `confined` (rule 5), whether a `mut` parameter is changed only through calls to function
+  parameters (rule 4; across a package it counts as changed), and §16's cycle facts, as today.
 - **Code that may open a place,** cited by rules 2, 4 and 7, is: a call taking it through a `mut`
   or `&` parameter; for handle state, a call one of whose arguments reaches a handle of that
   state's type (reach as rule 5 defines it, by type, since handles alias), or one that isn't
@@ -315,6 +320,24 @@ confined extern fn op_setIndex<K, V>(self: &Map<K, V>, esc key: K, esc value: V)
 
 `const big = orders.find(isBig); orders.push(o)` needs nothing: `push` opens `orders`' node, which
 `big` doesn't hold.
+
+## Stress examples
+
+Regression cases the prototype's tests start from, each from a review round:
+
+```ista
+let (a, b) = pair([1]); a.push(2)                      # pair returns (xs, clone(xs)): b unaffected
+batch.push(o); batch.push(clone(o)); return batch      # two holders leave: one clone
+const big = orders.find(isBig); orders.push(o)         # no clone: the result holds an element
+slot.put(clone(order)); order.lines.push(l)            # kept holder, then opened: clone
+const items = cart->items; outbox.send(m); log(items)  # send reaches no cart: no clone
+const items = h->items; await x; log(items)            # a wait may open: clone(h->items)
+state->cart.reset(state)                               # argument reaches the lent root: error
+clearCart(current())                                   # a handle from a call isn't the flow's own
+rows.reduce([], fn acc, r: { acc.push(r); acc })       # reduce declares mut initial
+const lease = acquireLock(a); await record(lease); debit(a)   # lease held to block end
+let p = ORIGIN; p.x = 1                                # pinned: the constant stays
+```
 
 ## Why
 
