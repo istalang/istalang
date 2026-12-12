@@ -1,11 +1,11 @@
 /**
  * What compiled code builds values with: a composite, by its one layout
- * (definition/values/builders.ts); a spread's items and a map spread's entries, each held again by the
- * value they are copied into; an array or a `Map` being built, appended to in place where nothing
- * else holds it (holders/lifetimes.ts `owned`); a value put into a union where its placement says,
- * which a shared entry reads from its dictionary, and a literal union's value as its literal, read
- * off its type; and a new cell (§7.3, §6.4), held by the register it lands in when its value is
- * counted.
+ * (definition/values/builders.ts); a spread's items and a map spread's entries, each held again by
+ * the value they are copied into; an array or a `Map` being built, appended to in place where
+ * nothing else holds it (holders/lifetimes/index.ts `owned`); a value put into a union where its
+ * placement says, which a shared entry reads from its dictionary, and a literal union's value as
+ * its literal, read off its type; and a new cell (§7.3, §6.4), held by the register it lands in
+ * when its value is counted.
  */
 
 import type { Placement } from '../../../definition/tables/placement.ts';
@@ -20,7 +20,7 @@ import {
 import type { RuntimeValues } from '../../../definition/values/equality.ts';
 import type { CompositeValue, Value } from '../../../definition/values/values.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { Lifetimes } from '../holders/lifetimes.ts';
+import type { Lifetimes } from '../holders/lifetimes/index.ts';
 import { Cell } from '../objects/cell.ts';
 
 type VariantValue = Extract<CompositeValue, { kind: 'variant' }>;
@@ -141,19 +141,26 @@ export class ValueBuilders {
   };
 
   /**
-   * A new cell holding `value`, held by the register it lands in when `counted`; a shared struct's,
-   * of type entry `disposing`, runs the `dispose` it declares as it is let go of.
+   * A new cell holding `value`, moved in, which it lets go of as it goes when `valueCounted`; held
+   * by the register it lands in when `counted`, its own holders counted. A shared struct's, of type
+   * entry `disposing`, runs the `dispose` it declares as it is let go of.
    */
-  readonly cell = (value: Value, counted: boolean, disposing?: number): Cell => {
-    const made = new Cell(this.#newId(), value, counted, disposing);
+  readonly cell = (
+    value: Value,
+    valueCounted: boolean,
+    counted: boolean,
+    disposing?: number,
+  ): Cell => {
+    const made = new Cell(this.#newId(), value, { valueCounted, counted }, disposing);
     made.count = counted ? 1 : 0;
     return made;
   };
 
   #keptAgain(values: readonly Value[], counted: boolean): void {
-    const keep = counted ? this.#lifetimes.hold : this.#lifetimes.share;
-    for (const value of values) {
-      keep(value);
+    if (counted) {
+      for (const value of values) {
+        this.#lifetimes.hold(value);
+      }
     }
   }
 }

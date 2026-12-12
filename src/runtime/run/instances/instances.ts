@@ -14,6 +14,7 @@
  */
 
 import { arrayValue, tupleValue } from '../../../definition/values/builders.ts';
+import { copied } from '../../../definition/values/replacing.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import type { Persistence } from '../../../foundation/language/well-known/marks.ts';
 import type { Future } from '../objects/future.ts';
@@ -77,6 +78,16 @@ export class Instance {
       watcher.answer(told);
     }
   }
+}
+
+/**
+ * What an instance's end keeps of the outcome its root returned, taken before its run finishes: a
+ * copy no count sees. The end keeps it for good, but holding it would keep the outcome's own
+ * disposables from being disposed as the run finishes, and that finishing may change in place what
+ * it no longer counts as held (proposal 25B, rule 3).
+ */
+export function keptOutcome(outcome: Value): Value {
+  return copied(outcome);
 }
 
 /**

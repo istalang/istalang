@@ -78,9 +78,9 @@ interface NativeLogs {
 }
 
 /**
- * The JSON the running instance wrote values as (runtime/run/holders/written-json.ts), which
- * `json.encode` gives again for a value written as the same type and unchanged since. A test world
- * keeps none.
+ * The JSON the running instance wrote values as (runtime/run/holders/lifetimes/written-json.ts),
+ * which `json.encode` gives again for a value written as the same type and unchanged since. A test
+ * world keeps none.
  */
 export interface NativeEncodings {
   /** The `Json` `value` was written as, a `type`; undefined if it wasn't, or isn't kept. */

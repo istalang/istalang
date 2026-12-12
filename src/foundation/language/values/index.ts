@@ -13,10 +13,10 @@
  *   by the object itself, each table its map's alone.
  * - **Changed in place:** a value is immutable to everything but its builder: `mapOf` sets each
  *   entry in the map it builds, and the runtime changes a value in place only when nothing else
- *   holds it (runtime/run/holders/lifetimes.ts). A map's entries change through `setEntryInPlace`,
- *   which keeps its table, so building a map key by key hashes each key once, and through
- *   `deleteEntryInPlace`; `copiedMap` copies a map with its table; `forget` drops what was derived
- *   from a value that changed otherwise.
+ *   holds it (runtime/run/holders/lifetimes/index.ts). A map's entries change through
+ *   `setEntryInPlace`, which keeps its table, so building a map key by key hashes each key once,
+ *   and through `deleteEntryInPlace`; `copiedMap` copies a map with its table; `forget` drops what
+ *   was derived from a value that changed otherwise.
  * - Setting a key a map holds keeps its place; a new key goes last. So a map literal's later entry
  *   for an equal key replaces the earlier one's value, where the earlier one stood.
  * - Every walk keeps its own stack, so a value of any depth compares and hashes without exhausting
@@ -44,6 +44,8 @@ interface ValueView<Value> {
   readonly sameHead: (first: Value, second: Value) => boolean;
   /** A composite's head as text: heads `sameHead` calls equal give the same text. */
   readonly headKey: (value: Value) => string;
+  /** A new map holding `entries`, as the representation constructs one; a plain object if unsaid. */
+  readonly newMap?: (entries: (readonly [Value, Value])[]) => MapOf<Value>;
 }
 
 /**
@@ -57,6 +59,10 @@ export class ValueSemantics<Value> {
 
   constructor(view: ValueView<Value>) {
     this.#view = view;
+  }
+
+  #newMap(entries: (readonly [Value, Value])[]): MapOf<Value> {
+    return this.#view.newMap?.(entries) ?? { kind: 'map', entries };
   }
 
   readonly equal = (first: Value, second: Value): boolean => {
@@ -148,7 +154,7 @@ export class ValueSemantics<Value> {
    * and a copy of its table, so copying a map hashes no key again.
    */
   readonly copiedMap = (map: MapOf<Value>): MapOf<Value> => {
-    const copy: MapOf<Value> = { kind: 'map', entries: [...map.entries] };
+    const copy = this.#newMap([...map.entries]);
     const table = this.#tables.get(map);
     if (table !== undefined) {
       this.#tables.set(copy, new Map([...table].map(([hash, bucket]) => [hash, [...bucket]])));
@@ -164,7 +170,7 @@ export class ValueSemantics<Value> {
 
   /** A map of `entries` in order, a later entry of an equal key replacing the earlier's value. */
   readonly mapOf = (entries: readonly (readonly [Value, Value])[]): MapOf<Value> => {
-    const map: MapOf<Value> = { kind: 'map', entries: [] };
+    const map = this.#newMap([]);
     for (const [key, value] of entries) {
       this.setEntryInPlace(map, key, value);
     }

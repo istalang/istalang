@@ -12,7 +12,7 @@ import {
   parameterKey,
   referenceKey,
 } from '../../definition/keys/native-keys.ts';
-import { tupleValue } from '../../definition/values/builders.ts';
+import { mapValue, tupleValue } from '../../definition/values/builders.ts';
 import { mapValueOf } from '../../definition/values/kinds.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { operatorFunctions } from '../../foundation/language/well-known/implicit-calls.ts';
@@ -61,5 +61,5 @@ export const mapNatives = (keys: NativeKeys): Natives<NativeContext> => ({
       entries[checkedIndex(int(position), entries.length, 'a map')] ?? [null, null],
     );
   },
-  [keys.ofStatic(wellKnown.map.name, 'default')]: () => ({ kind: 'map', entries: [] }),
+  [keys.ofStatic(wellKnown.map.name, 'default')]: () => mapValue([]),
 });
