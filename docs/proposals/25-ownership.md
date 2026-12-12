@@ -224,7 +224,8 @@ first.
   two can't disagree, and declaring its own is an error. `Array` meets `Sequence`, its `elementAt`
   the same native as `op_index`, and `Map` meets `Entries`; `String`, which has no `elementAt`, keeps
   its cursor. Over a `Copyable` place (`0..n`, a `String`) or a temporary, `for x in` runs the cursor
-  directly; over a temporary, `for x in` and `for let x in` are the same loop, consuming it. Any other `Iterable` runs its cursor, which owns what it runs over, so a loop over it is
+  directly; over a temporary, `for x in` borrows it, its life extended to the loop's end (rule 2),
+  and `for let x in` consumes it where the type allows. Any other `Iterable` runs its cursor, which owns what it runs over, so a loop over it is
   written `for let x in place` (or over `clone(place)`), and `for x in` it is an error whose quick fix
   writes `let`; generic code bounded by `I: Iterable<T>` does the same, and bounds by `Sequence<T>`
   to borrow. A comprehension iterates the same way.
@@ -307,9 +308,10 @@ is copied as today, and sharing isn't preserved there.
     excludes it, as Swift forbids a non-escaping closure as a generic argument, so `keep<T>(x: T)`,
     `clone`, and `T: Copyable` can't carry one out of its frame.
   - **Packs have a written `Send` bound.** A pack (§8.1) is within `Captures` by default, like any
-    type argument, so `mock`'s `...A` and `calls()`'s `Shared<Array<A>>` store and return arguments
-    freely, and mocking a function whose parameters take by-reference lambdas is a fitting error at
-    the `mock` call. A pack that stands only for a function's arguments may opt in, `...A: Captures
+    type argument, so a stored or returned pack value never holds a by-reference lambda. `mock`
+    opts its pack in, so any named function can still be mocked (§18), and records calls only when
+    `A` is within `Captures`, a type condition: `calls()` exists under it, so mocking `retry` or
+    `forEach` works without recording. A pack that stands only for a function's arguments may opt in, `...A: Captures
     | Scoped`, as the std's `Setup` and `_joined` do; then a value whose type mentions it counts as
     `Scoped` wherever `Send` is checked (captured by an escaping closure, passed to an unscoped call,
     stored or returned), so `later<...A: Captures | Scoped>(f: escaping fn(...A), ...args: A)` can't
@@ -381,8 +383,9 @@ cell, of a transient) are limited to what can't observe an alias:
   std function between native and `.ista` changes no caller.
 - **One judgment over regions of code.** A borrow of a shared reach is allowed while the code that
   runs during it is closed: a call's callee, a loop's body, or the statements between a binding and
-  its last use. The std declares its diagnostics `closed` (`log`, `print`, `assert`), so adding a log
-  line to such a region keeps it closed. `for x in h->items` borrows in place when its body would be
+  its last use. The std declares `log.debug`, `info`, `warn` and `error` `closed`, and so the host
+  extern `write` they reach, a trusted claim on a host extern stated in §17 (and `assert` in tests),
+  so adding a log line to such a region keeps it closed when what it logs is closed to format. `for x in h->items` borrows in place when its body would be
   a closed lambda (no
   `->`, cell or transient dereferenced, no `await`, only closed calls), exactly as
   `h->items.forEach(fn x: …)` does, so the std's `_deadlineAt` loop over `clock->deadlines` needs no
@@ -408,6 +411,9 @@ cell, of a transient) are limited to what can't observe an alias:
   isn't closed. `h->sessions[id] = s` and `h->conn = c` both stay one line; inside a borrowing
   region, a release of such a value makes the region not closed, and the error names it. Releases
   keep today's timing, with no queue or borrow depth.
+- **Panic safety.** A native that calls a user callback while it borrows a place (`sort` with a
+  comparator) leaves the place valid at every callback, so a panic there, then termination's
+  disposal (§12), meets a whole heap, never a torn one.
 
 This replaces §7.3's copy-in and copy-out for shared structs' values.
 
@@ -550,7 +556,9 @@ binding order are invisible until an error names them.
 
 ## Implementation notes
 
-- **Prototype first:** run the checker over the std, the corpus and `examples/`, and count the
+- **Prototype first:** run the checker over the std, the corpus and `examples/`, count the mocks of
+  higher-order functions with by-reference callbacks that `mock`'s recording condition leaves
+  without `calls()`, and count the
   `clone`s it demands, the binding-order errors (`render(h->state, time.now())` beside a callee that
   isn't written `closed`), the calls of stored callbacks under a borrow, and the `closed` and
   `borrow` annotations the std needs, before any spec change. Its tests include packs instantiated
