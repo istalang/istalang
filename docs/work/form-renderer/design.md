@@ -79,7 +79,8 @@ A consumer adds its own source externs (mocks here) beside the seam's two.
 **Drawing.** One recursive component dispatches on `Node._type` (Layout, Field, Repeat, Variant,
 Mount) and on each widget's `_type` through typed tables (`satisfies Record<…>`). It uses plain HTML
 controls and minimal CSS, keyed by node key, and sends `FormEvent`s by key:
-- `Set` with JSON-encoded values;
+- `Set` with JSON-encoded values, typed by the value kind the generator puts on each `Field` node
+  (a text input alone can't tell `"10115"` from `10115`);
 - `Search` for autocomplete;
 - `AddRow` and `RemoveRow`;
 - `Submit`.
