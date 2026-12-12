@@ -1,0 +1,48 @@
+---
+status: done
+---
+PHASE p2a — done
+
+SHIPPED:
+- **Release at last use.** A variable whose type reaches no disposable lets go at its last use (`letGo` marked `lastUse`), right after the operation that uses it last, or entering a block it is dead in. Where a copy of it was just made, that copy becomes a move (`functions/code/last-use-moves.ts`). Its scope's end no longer lets go of it a second time (`lowering/flow/life-ends.ts` `LastUses`, over K1's `lifeEndsOf`).
+- **Disposable-reaching variables.** A variable whose type may reach a disposable keeps letting go at its block's end. At its last use it hands its value over only to a receiver that is let go of no earlier: its own next value, the flow's return, or a variable let go of no earlier on every path. This rule is K1's, `checker/surface/flow/hand-overs.ts` `handsOverAt`, which P4a reads too.
+- **`mut` and `esc` parameters are owned.** Their registers own the argument, which the call hands over (`handed` argument; `functions/owned-parameters.ts` `ownsParameter`, `handedArgument`). Direct calls hand over exactly what the callee's entry owns. A call through a function value hands over by the words of its type; `Run.callValue` (`run/compiled/handed-arguments.ts`) then holds what the entry owns but wasn't handed, and lets go after the call of what was handed but borrowed. Async starts hold only borrowed parameters (`given`). P1b's copy at entry is gone. Handed registers are emptied before the call.
+- **Definition.** Format 19: a function type carries `reachesDisposable` (its `Send`); `letGo` can carry `lastUse`; a call argument can be `handed`. Run tables v4 carry each entry's `owns`.
+- **Verifier.**
+  - Owned parameters start out owning, and handed arguments are moved.
+  - It refuses a read past a last use, a borrow read after its source was moved or ended (`borrowSourceOf`, one reading beside `operandsOf`), and a last-use let-go of a disposable-reaching register.
+  - New sweep mutants: an early let-go, and a disposable let go at its last use. A dropped-hold mutant now stops at a let-go.
+- **Variable cells are counted** (role `cell`), so a cell's last holder lets go of its value.
+- **Tests.**
+  - `last-use.test.ts`, counting copies: `let b = a; b.push` with `a` dead, a `reduce`-style accumulator through `fn(mut A, T)`, `x = g(x)`, a value read after a hand-over, and disposable hand-over to the same block and to an enclosing block.
+  - QA's `last-use-paths.test.ts`.
+  - S20: `test/corpus/holders/lease-to-block-end.ista`.
+  - Verifier unit cases.
+- **Docs.** Spec §6.1 and §16; definition.md, runtime.md, codegen.md, architecture.md, docs/reuse.
+- **Structure.** `lowering/functions/code/` (code-writer, written-code, code-entry, last-use-moves).
+
+DEVIATED:
+- **Supplier-form p50 not recovered.** 0.785 ms before P1c, 1.014 ms with P1c merged, 1.02–1.05 ms with P2a. The cost is P1c's exact counting. The tech-lead dropped the criterion; debts.md has the numbers and the candidate optimizations.
+- **Variable cells are counted.** Without that, a local passed by `&` stayed over-counted after its first write, so a later write copied.
+- **The Send check is on the let-go.** The verifier checks release timing through the `lastUse` mark: a last-use let-go may not release a disposable-reaching register. It can't see block ends.
+- **Moved copies are a rewrite.** A copy is turned into a move after it is written, the one exception to append-only code. A field loop whose passes then differ isn't re-rolled.
+- **Some parameters aren't owned.** A `mut` or `esc` parameter that may be left out (it has a default) still copies at entry.
+- **Moving out of a register empty on some path** is now judged like a read: legal where some path owns it and none moved or ended it.
+
+PLAN IMPACT:
+- **P4a:** read `handsOverAt` and `lifeEndsOf`. Lowering's release is concrete per instantiation; a generic `T` counts as reaching a disposable.
+- **P3a/P3b:** a new borrowing instruction (`lend`'s `into`) goes into `borrowSourceOf` alone.
+- **P3c:** natives' `esc`/`mut` words change no convention, since an extern borrows every argument and a value call lets go of a handed one afterwards.
+
+DEFERRED: none
+
+DEBT FILED: docs/work/visible-copies/debts.md — the counting cost on the supplier form (numbers and three candidate optimizations)
+
+QA: "P2a re-check at 9a83c2028: approve recorded. typecheck+depcruise clean; lowering/definition/aliasing tests (245) and test/sweep (2396) pass, incl my last-use-paths tests. One non-spec nit: `biome ci` fails on format in src/compiler/lowering/flow/last-use.test.ts (the "enclosing block" it() ~line 123); run `npm run fix` before verify." (fixed). First run: "VERDICT fail (recorded changes). Only violation: plan P2a last criterion, supplier-form p50 not back within main."
+
+REVIEW: "P2a re-review of 78237c031: APPROVE (recorded). … All 3 must-fix items and the correctness items are done well. (1) hand-overs.ts sits next to liveness in surface/flow, and the path walk now covers receivers in enclosing blocks; a test pins that. (2) There is one borrowSourceOf, read by both the verifier and last-use-moves. (3) Handed registers are emptied before the call through a local, and calledTaking routes a throw through unwound. The nits and architecture.md are fixed, and the banner explains the copy rewrite. One criterion is still unmet: p50 is 1.05ms against main at 0.785ms. … No debt filed." First review: changes required (receiver table in lowering, duplicated borrow list, double let-go of a handed argument on a panic, narrower receivers).
+
+RISK:
+- **Pre-existing cohesion failure.** `keptOutcome` (P1c, `runtime/run/instances/instances.ts`) is a misplaced export, so `npm run verify` fails cohesion until it moves.
+- **Edge let-gos run on every path.** A let-go entering a block runs on every path into it, including paths where the variable already ended (a call on an empty register).
+- **Runtime adaptation.** Value calls whose type has `mut` or `esc` items take the array path (`callValue`).

@@ -7,10 +7,15 @@
  *   more than once (each scope's end and the call's), so taking out one let-go alone may leak
  *   nothing.
  * - **A dropped hold:** a `copy` some path reaches made a `move`, where its source is borrowed or read again on some
- *   path before anything writes it. A source only let go of later is moved correctly, so it is no
- *   mutant.
+ *   path before anything writes it or lets go of it. A source only let go of later is moved
+ *   correctly, as lowering moves one at its last use, so it is no mutant.
  * - **A doubled hold:** such a `copy` made twice into its register. It detours through code appended to
  *   the entry, so no jump target moves.
+ * - **An early let-go:** a let-go at a last use made before the last read of its register, or of a
+ *   register borrowing from it, in the straight code before it: a read past the last use, or a
+ *   borrow outliving its source.
+ * - **A disposable let go at its last use:** a let-go of a register whose values may reach a
+ *   disposable, marked as a last use's, which holds to its block's end (proposal 25B, rule 3).
  */
 
 import { unreachable } from '../../foundation/structures/unreachable.ts';
@@ -18,10 +23,17 @@ import { type Instruction, operandsOf, successorsOf } from '../instructions/inst
 import type { Register } from '../operands.ts';
 import type { CodeFunction } from '../tables/functions.ts';
 import type { Definition } from '../tables/index.ts';
-import { ownershipIssues, owningBefore } from './ownership.ts';
+import { reachesDisposable } from '../tables/type-facts.ts';
+import type { RunType } from '../tables/types.ts';
+import { borrowSources, ownershipIssues, owningBefore } from './ownership.ts';
 
 /** How a mutant breaks the code it was made of. */
-type Breakage = 'dropped let-go' | 'dropped hold' | 'doubled hold';
+type Breakage =
+  | 'dropped let-go'
+  | 'dropped hold'
+  | 'doubled hold'
+  | 'early let-go'
+  | 'disposable let go at its last use';
 
 export interface Mutant {
   readonly breakage: Breakage;
@@ -30,17 +42,94 @@ export interface Mutant {
 
 type Copy = Extract<Instruction, { kind: 'copy' }>;
 
+type LetGo = Extract<Instruction, { kind: 'letGo' }>;
+
 /** Every mutant of each code entry of `definition` the verifier passes. */
 export function brokenMutants(definition: Definition): readonly Mutant[] {
+  const { types } = definition;
   return definition.functions.flatMap((code) =>
-    code.kind !== 'code' || ownershipIssues(code).length > 0
+    code.kind !== 'code' || ownershipIssues(code, types).length > 0
       ? []
-      : [...droppedLetGos(code), ...droppedHolds(code), ...doubledHolds(code)],
+      : [
+          ...droppedLetGos(code, types),
+          ...droppedHolds(code, types),
+          ...doubledHolds(code, types),
+          ...earlyLetGos(code, types),
+          ...disposablesEndedEarly(code, types),
+        ],
   );
 }
 
-function droppedLetGos(code: CodeFunction): Mutant[] {
-  const owning = owningBefore(code);
+function earlyLetGos(code: CodeFunction, types: readonly RunType[]): Mutant[] {
+  const sources = borrowSources(code);
+  const targets = jumpTargets(code);
+  return letGosOf(code, types).flatMap(({ letGo, pc }) => {
+    if (letGo.lastUse !== true) {
+      return [];
+    }
+    const borrowing = (read: Register) =>
+      letGo.registers.some(
+        (register) => read === register || sources.get(read)?.includes(register) === true,
+      );
+    for (let at = pc - 1; at >= 0 && !targets.has(at + 1); at -= 1) {
+      const instruction = code.instructions[at] as Instruction;
+      if (valuesRead(instruction).some(borrowing)) {
+        return [
+          { breakage: 'early let-go' as const, code: replaced(code, at, [letGo, instruction]) },
+        ];
+      }
+    }
+    return [];
+  });
+}
+
+function disposablesEndedEarly(code: CodeFunction, types: readonly RunType[]): Mutant[] {
+  const disposable = (register: Register) => {
+    const entry = code.registers[register];
+    return entry !== undefined && !entry.borrowed && reachesDisposable(types, entry.type);
+  };
+  return letGosOf(code, types).flatMap(({ letGo, pc }) =>
+    letGo.lastUse !== true && letGo.registers.some(disposable)
+      ? [
+          {
+            breakage: 'disposable let go at its last use' as const,
+            code: replaced(code, pc, [{ ...letGo, lastUse: true }]),
+          },
+        ]
+      : [],
+  );
+}
+
+/** The registers whose values `instruction` reads: none it only lets go of. */
+function valuesRead(instruction: Instruction): readonly Register[] {
+  switch (instruction.kind) {
+    case 'letGo':
+      return [];
+    case 'return':
+      return [instruction.value];
+    default:
+      return operandsOf(instruction).read;
+  }
+}
+
+/** The `letGo`s of `code` some path reaches, at their positions: the verifier judges no other code. */
+function letGosOf(
+  code: CodeFunction,
+  types: readonly RunType[],
+): { readonly letGo: LetGo; readonly pc: number }[] {
+  const reached = owningBefore(code, types);
+  return code.instructions.flatMap((instruction, pc) =>
+    instruction.kind === 'letGo' && reached[pc] !== undefined ? [{ letGo: instruction, pc }] : [],
+  );
+}
+
+/** The positions some jump of `code` goes to. */
+function jumpTargets(code: CodeFunction): ReadonlySet<number> {
+  return new Set(code.instructions.flatMap((instruction) => operandsOf(instruction).labels));
+}
+
+function droppedLetGos(code: CodeFunction, types: readonly RunType[]): Mutant[] {
+  const owning = owningBefore(code, types);
   const registers = new Set(
     code.instructions.flatMap((instruction, pc) =>
       endsFrom(code, pc)
@@ -54,24 +143,27 @@ function droppedLetGos(code: CodeFunction): Mutant[] {
   }));
 }
 
-function droppedHolds(code: CodeFunction): Mutant[] {
-  return copiesOf(code).flatMap(({ copy, pc }) =>
+function droppedHolds(code: CodeFunction, types: readonly RunType[]): Mutant[] {
+  return copiesOf(code, types).flatMap(({ copy, pc }) =>
     code.registers[copy.src]?.borrowed === true || readAgain(code, pc, copy.src)
       ? [{ breakage: 'dropped hold', code: replaced(code, pc, [{ ...copy, kind: 'move' }]) }]
       : [],
   );
 }
 
-function doubledHolds(code: CodeFunction): Mutant[] {
-  return copiesOf(code).map(({ copy, pc }) => ({
+function doubledHolds(code: CodeFunction, types: readonly RunType[]): Mutant[] {
+  return copiesOf(code, types).map(({ copy, pc }) => ({
     breakage: 'doubled hold',
     code: replaced(code, pc, [copy, copy]),
   }));
 }
 
 /** The `copy`s of `code` some path reaches: the verifier judges no other code. */
-function copiesOf(code: CodeFunction): { readonly copy: Copy; readonly pc: number }[] {
-  const reached = owningBefore(code);
+function copiesOf(
+  code: CodeFunction,
+  types: readonly RunType[],
+): { readonly copy: Copy; readonly pc: number }[] {
+  const reached = owningBefore(code, types);
   return code.instructions.flatMap((instruction, pc) =>
     instruction.kind === 'copy' && reached[pc] !== undefined ? [{ copy: instruction, pc }] : [],
   );
@@ -102,15 +194,17 @@ function replaced(
   };
 }
 
-/** Whether some path from past `pc` reads `register` before anything writes it; a let-go reads nothing. */
+/**
+ * Whether some path from past `pc` reads `register` before anything writes it or lets go of it; a
+ * let-go reads nothing.
+ */
 function readAgain(code: CodeFunction, pc: number, register: Register): boolean {
   return reaches(code, successorsOf(code.instructions[pc] as Instruction, pc), (instruction) => {
     if (instruction.kind === 'letGo') {
-      return 'goOn';
+      return instruction.registers.includes(register) ? 'stop' : 'goOn';
     }
-    const { read, written } = operandsOf(instruction);
-    const reads = instruction.kind === 'return' ? [instruction.value] : read;
-    if (reads.includes(register)) {
+    const { written } = operandsOf(instruction);
+    if (valuesRead(instruction).includes(register)) {
       return 'found';
     }
     return written.includes(register) ? 'stop' : 'goOn';

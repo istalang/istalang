@@ -8,7 +8,7 @@ import type { Register } from '../../../definition/operands.ts';
 import type { Relation } from '../../syntax/expressions/operators/index.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeContext } from '../context.ts';
-import { boolType } from '../functions/code-writer.ts';
+import { boolType } from '../functions/code/code-writer.ts';
 
 /** Whether `left` and `right` are `==`, or `!=` when `isNegated`. */
 export function equal(

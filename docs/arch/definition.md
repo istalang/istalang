@@ -1,10 +1,10 @@
 ---
-description: the Definition (compiled program, IR v4, persisted as avsc bytes v18) — tables, typed registers, the instruction families, lifetimes as instructions, starts, and how spec constructs lower; read before changing lowering, codegen, the verifier, or anything persisted
+description: the Definition (compiled program, IR v4, persisted as avsc bytes v19) — tables, typed registers, the instruction families, lifetimes as instructions, starts, and how spec constructs lower; read before changing lowering, codegen, the verifier, or anything persisted
 owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-12-10
-last_updated: 2026-12-12
+last_updated: 2026-12-13
 tags: [definition, ir, lowering, avro]
 ---
 
@@ -37,7 +37,7 @@ The toolchain's own output is trusted: encoded once, never read back or validate
 | --- | --- | --- |
 | How code is shaped | **Linear register code**: each function a list of instructions over numbered registers; a frame is `(function, parkedAt, registers)`, the label of the `park` it stands at, the snapshot's own shape. | A tree with an explicit continuation stack, whose shape would have to be persisted. |
 | Types in the code | **Typed registers** (IR v4): every register has a `TypeReference`; every type entry states `disposable` (it may reach a disposable) and `heap`; each pass of a field loop has registers of its own, which a loop run at run time keeps its first pass's of (Field loops). In a shared entry (Dictionaries) a register's type is its least member's, and only its representation holds for every member: a value built from a slot has the type its dictionary names, which validation holds to the register's representation and parts. A backend reads lifetimes off types (`lifetimeOf`: counted or plain). | Untyped instructions with a second runtime type system: a backend couldn't tell what to count. |
-| Lifetimes | **Instructions**: parameters are borrowed and a last use is a move, so most holds never appear; `copy` holds, `letGo` lets go, places write in place where unique. The verifier fails a dropped or doubled hold. | A runtime that discovers holders by walking: it costs as much as the heap is large. |
+| Lifetimes | **Instructions**: parameters are borrowed but a `mut` or `esc` one, which its call hands over, and a last use is a move, so most holds never appear; `copy` holds, `letGo` lets go, places write in place where unique. The verifier fails a dropped or doubled hold, a read past a last use, and a borrow outliving its source. | A runtime that discovers holders by walking: it costs as much as the heap is large. |
 | Generics | **Compiled per instantiation, then folded** (spec §8.1): every instance is lowered concretely, so every call has one target; then instances of one declaration (and their lambdas) whose lowered code is equal up to operands that agree in representation (registers held alike) fold into one shared entry (`lowering/tables/folding/`). Each differing operand reads a slot of the running entry's dictionary (Dictionaries): a type id, a variant number, a switch's order of targets, a constant, a callee instance. Code that differs otherwise doesn't fold, so sharing is correct by construction. A generic extern's instances fold whatever their types (Externs). Test builds (every entry rebindable) and entries named for a purpose don't fold. | Runtime type descriptors and dispatch; an entry per type argument everywhere, which compiled the prelude's waiting code once per awaited type; sharing per JS lifetime class (plain, in-place, counted), which a native backend, holding an `Int`, a `Float` and a handle in registers of their own, couldn't run; sharing before lowering by stand-in types, which needed a checker analysis of what code reads of each parameter and crashed where lowering decided by a stand-in's shape. |
 | Trait objects | **An enum per `any` type**, one variant per type converted into it; a call through a trait switches to that type's function, on the value a `&` receiver refers to. | A vtable carried with each value. |
 | Calls | **One function table**; an extern is an entry naming its native by key and its signature. Natives speak primitives, get every capability the run has (typed by those they use) and hold what they keep themselves: optionals, `Result`s and enums are built by Istalang wrappers. | Separate extern tables and natives knowing program layouts; capabilities and keeps per extern, which no binding read: a native is written per backend, so its holds and needs are its own. |
@@ -64,7 +64,7 @@ passes store their parts into, each at the field a `field` item names. Lowering 
 beside the entry it writes (`lowering/tables/folding/unfolded.ts`), and folding puts them first in
 each of its instances' dictionaries, so no Definition holds them. Re-rolling is a pure step over
 the code written: the loop is written after its passes, and finishing the entry leaves the passes
-out, with the later ones' registers (`lowering/functions/written-code.ts` `DroppedCode`). A loop
+out, with the later ones' registers (`lowering/functions/code/written-code.ts` `DroppedCode`). A loop
 stays unrolled where its passes differ otherwise (a register held differently, a `park`, `rebound`
 or transient, a reference into another pass), and in an entry run with no closure (a start, a
 suite), which has no dictionary.
@@ -88,13 +88,17 @@ refused at load, never midway through an instance. It refuses:
   calls, the job server live code calls). A function type carries no mark, so the run holds every
   async call it starts to the rule: an instance starts code of its own kind alone;
 - code the ownership verifier fails (`ownership.ts`), which judges each instruction on its last
-  visit of a dataflow fixpoint.
+  visit of a dataflow fixpoint: besides every hold let go of once, a register read past its
+  `lastUse` let-go on some path, a borrowed register read once what it borrows from (a part's
+  value, a place's root) was moved out of or let go of at its last use, and a last use letting go
+  of a value whose type may reach a disposable (a function type's `reachesDisposable`, its `Send`).
 
 ## Frames
 
 - An entry is `simple` (a plain call), `live` or `ista` (async, resumable on a frame record). Its
   registers list each register's type and whether it is borrowed; its parameters say which may be
-  left out.
+  left out. A parameter whose register owns (`ownsParameters`) is one its call hands over: a `mut`
+  or `esc` one no call may leave out (proposal 25B, rule 3).
 - `park {dst, stop, waypoint}` is the one suspension: the position its wait was decided for lands in
   `dst`; a call stopping as it is disposed goes to `stop`, its stop landing, which lets go of what
   the frame holds and ends with `stopped`. Lowering emits `_parking(wait)` before it and the cases'
@@ -107,9 +111,16 @@ refused at load, never midway through an instance. It refuses:
 
 ## Holders
 
-Lowering places every hold and let-go (`functions/code-writer.ts`: `take` moves a single-use
+Lowering places every hold and let-go (`functions/code/code-writer.ts`: `take` moves a single-use
 register and copies a pinned or borrowed one; a temporary several paths give gets one owned
 register; a back edge lets go of the loop's temporaries).
+A variable whose type reaches no disposable lets go at its last use (`letGo` marked `lastUse`,
+lowering/flow/life-ends.ts), a copy out of it just before then made a move; one that may reach a
+disposable at its block's end, handing its value over at its last use only to a receiver let go
+of no earlier (proposal 25B, rule 3). A call's `handed` argument is moved in, for a parameter its
+callee owns: a code entry's register holds it; where a function value's entry borrows that
+parameter (an extern, or a function doing less than its type says), the run lets go of it once
+the call returns, and holds one its entry owns that the call didn't hand over (`Run.callValue`).
 A `return` states what it lets go of (`releasing`), its exit's let-gos one batch, which a call
 stopping as it is disposed lets go of its value with. A backend only acts on them, by lifetime class (docs/arch/codegen.md); the run counts counted
 values and disposes what loses its last holder in rounds, newest first (docs/arch/runtime.md).
@@ -162,15 +173,16 @@ A function entry's `name` is for traces to read; names may repeat. It is the dec
 A run reads a projection of the Definition, its **run tables** (`definition/tables/run-tables.ts`,
 `runTablesOf`): modules by id, types with no entry name and no field annotations (`runType`;
 field and variant names stay, natives read fields by name), the starts with each one's arity, the purpose, and per
-function what the run dispatches on: a code entry's module, `body` and `wrapping`, and the
-`frame` (parameters, captures, registers, instructions) only of an entry that starts an execution,
-whose frames the run builds, parks and restores; an extern entry's `body` and key. Constants,
+function what the run dispatches on: a code entry's module, `body` and `wrapping`, the parameters
+it owns (`owns`, which a call through a function value reads), and the `frame` (parameters,
+captures, registers, instructions) only of an entry that starts an execution, whose frames the
+run builds, parks and restores; an extern entry's `body` and key. Constants,
 dictionaries, extern signatures, arities, names, spans, line starts and keys are not in them:
 the code holds them where it uses them (docs/arch/codegen.md), and what only traces read is the
 code's debug information.
 
 A built module (`ista build`) embeds them as a literal of its code (`embeddedOf`), in the envelope
-of format `istalang-run-tables` (v2) with the hash of their canonical JSON text in that format,
+of format `istalang-run-tables` (v4) with the hash of their canonical JSON text in that format,
 which is the program's version. As code, they reach a browser compressed as the rest of the module
 does (binary as base64 text compresses far worse) and are parsed with it: a start runs no decoder of its own (B264: the engine parsing a literal is slower than `JSON.parse`),
 and `embeddedTables` checks their format and version alone. A host
@@ -183,11 +195,11 @@ declared name) are listed, so lowering reaches only what they reach.
 
 ## Types and locations
 
-A type entry is identified by its index; its `name` is a label for traces. A declared type's entry is named by its module-qualified declaration, with its `arguments` (`/std/time.Time`, `/std/prelude.Array` with `[Int]`), which don't identify it either: a `TypeReference` leaves out a function type's `&` parameters, sendability and kind, so `/pkg/main.Box<fn(&Int) -> Int>` and `/pkg/main.Box<fn(Int) -> Int>` are two entries of one name and arguments. Any other entry, a union's, an `any` type's or a recursive type's `alias`, is named by its type's table key, with no arguments. A type's table key is its checker key (`checker/types/identity/type-keys.ts`) with each identity spelled by its qualified name in place of a number, from the same structural walk: canonical, injective over types, and a function of the type alone, never of an alias it was written through or of what else the program declares (`#/std/prelude.Array<Int>`, `|<Int,None>`, `fn<Never,Never>(&Int)->Int`, `any{/pkg/main.Named<>}`). A trait converted from one field of a shape or struct type (proposal 22, Rule 1) has no declaration to qualify: it is spelled by its field in braces, the same in every program, with the field's type as its argument, so `any(Point)` over `struct Point { x: Int, y: Int }` and `any({ x: Int, y: Int })` are one entry, `any{{ x }<Int>&{ y }<Int>}`; no declared name holds a brace, so the spelling stays injective. The runtime recognizes no type by its name, only by its `role` (below). An anonymous struct has no name. A structural function type is what it takes and what its call gives, an async one's result being the future its call gives (spec §6.4).
+A type entry is identified by its index; its `name` is a label for traces. A declared type's entry is named by its module-qualified declaration, with its `arguments` (`/std/time.Time`, `/std/prelude.Array` with `[Int]`), which don't identify it either: a `TypeReference` leaves out a function type's `&` parameters, parameter words, sendability and kind but whether it may reach a disposable (`reachesDisposable`, its `Send`, spec §7.4), so `/pkg/main.Box<fn(&Int) -> Int>` and `/pkg/main.Box<fn(Int) -> Int>` are two entries of one name and arguments. Any other entry, a union's, an `any` type's or a recursive type's `alias`, is named by its type's table key, with no arguments. A type's table key is its checker key (`checker/types/identity/type-keys.ts`) with each identity spelled by its qualified name in place of a number, from the same structural walk: canonical, injective over types, and a function of the type alone, never of an alias it was written through or of what else the program declares (`#/std/prelude.Array<Int>`, `|<Int,None>`, `fn<Never,Never>(&Int)->Int`, `any{/pkg/main.Named<>}`). A trait converted from one field of a shape or struct type (proposal 22, Rule 1) has no declaration to qualify: it is spelled by its field in braces, the same in every program, with the field's type as its argument, so `any(Point)` over `struct Point { x: Int, y: Int }` and `any({ x: Int, y: Int })` are one entry, `any{{ x }<Int>&{ y }<Int>}`; no declared name holds a brace, so the spelling stays injective. The runtime recognizes no type by its name, only by its `role` (below). An anonymous struct has no name. A structural function type is what it takes and what its call gives, an async one's result being the future its call gives (spec §6.4).
 
 A recursive type (spec §4.6) is the entry of what it unfolds to, a union's enum, an anonymous struct type's struct or a declared type's, whose layout refers back to it through the table. Entries are identified by the type's structure, as the checker keys it, so equal recursive types written through different aliases, or written out, share one entry, and adding or renaming an alias changes no entry's identity. Its table key is its minimized graph's, with `~i` where a node is reached again (`~[|<Int,~1>;#prelude.Array<~0>]` for `type Tree = Int | Array<Tree>`, however written and whichever aliases the program declares), so no alias names an entry and a program's Definition is the same whatever modules beside it declare. Every type is spelled from its structure alone, never from the alias, associated type or representation it was reached through, so every spelling of a member orders a union's variants alike. One unfolding to a tuple or a function type, which have no entry of their own, has an `alias` entry, its `type` that structural type, so a reference holding it ends: `type Machine = fn(Int) -> Machine`; the same tuple or function type written out refers to that entry too. One unfolding to a declared type is that type's entry, one per instantiation whether reached through the alias or written out. The `json` role belongs to the enum of the type `json.Json` is, by structure. Extern keys spell a recursive type by the alias the extern's signature writes, else the alias its graph is labelled with, else its table key (`lowering/tables/keys/extern-keys.ts`). No value has an alias entry as its type.
 
-Every type entry states `disposable`, whether a value of it may reach a disposable (the checker's `reachesDisposable`), and `heap`, whether its values are allocations; a backend reads its lifetime class off them (`lifetimeOf`): every heap value is counted, but an extern's allocation other than an array's or a map's, and a shared struct's handle, are plain unless they reach a disposable, since they change only behind their own seams. A type's **representation** (`representationOf`) is an invariant every backend keeps: values of types of one representation are held, passed, stored and let go of alike, so code typed by one runs values of another. A counted value is one representation; a plain one is its primitive (`Int`, `Float`, `Bool`, `String`, `Unit`, `None`, `Never`, each of its own width), an enum's bare tag (`tag`), or a pointer nothing counts, a run object's or host value's handle or a place (`handle`). Its kinds are `struct`, `enum` (`role: json` for the json module's `Json`), `shared` (a shared struct's handle: a cell holding the struct entry `value`), `extern` and `alias` (a recursive alias's tuple or function type). A shared or extern entry's `dispose` is the declared `dispose`'s instance, run as a value loses its last holder.
+Every type entry states `disposable`, whether a value of it may reach a disposable (the checker's `reachesDisposable`), and `heap`, whether its values are allocations; a backend reads its lifetime class off them (`lifetimeOf`): every heap value is counted, but an extern's allocation other than an array's, a map's or a variable's cell (role `cell`, which lowering alone makes and holds), and a shared struct's handle, are plain unless they reach a disposable, since they change only behind their own seams. A type's **representation** (`representationOf`) is an invariant every backend keeps: values of types of one representation are held, passed, stored and let go of alike, so code typed by one runs values of another. A counted value is one representation; a plain one is its primitive (`Int`, `Float`, `Bool`, `String`, `Unit`, `None`, `Never`, each of its own width), an enum's bare tag (`tag`), or a pointer nothing counts, a run object's or host value's handle or a place (`handle`). Its kinds are `struct`, `enum` (`role: json` for the json module's `Json`), `shared` (a shared struct's handle: a cell holding the struct entry `value`), `extern` and `alias` (a recursive alias's tuple or function type). A shared or extern entry's `dispose` is the declared `dispose`'s instance, run as a value loses its last holder.
 
 An extern entry's `role` says what the run makes of its values: `array` and `map`, which natives and JSON read and write as their own; `cell`, a variable's cell; `weakRef`; `instance`, a spawned instance's handle; and `call`, an async call's handle, its execution. An extern entry with no role is a host's type: its values are its host's JSON, or resource objects when it declares a `dispose`.
 

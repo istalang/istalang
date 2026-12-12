@@ -4,7 +4,7 @@ owner: toolchain
 status: active
 applies_to: src/codegen
 last_verified: 2026-12-09
-last_updated: 2026-12-12
+last_updated: 2026-12-13
 tags: [codegen, backend, frames, javascript]
 ---
 
@@ -63,7 +63,7 @@ type; and the instantiated code states each plain entry's arity beside its entri
   than the next instruction, a case at each position one does (`goTo` records them as lines are
   emitted): a jump to the next instruction, ending a line, is nothing, so an entry with no other
   jump is straight-line code. Lowering already leaves out a `jump` to the next instruction
-  (`lowering/functions/written-code.ts`).
+  (`lowering/functions/code/written-code.ts`).
 
 ## Lifetimes per register
 
@@ -97,8 +97,10 @@ the instance frozen as it stood.
 - A call of a known entry is a direct call; a call of a function value of up to
   `directCallArities` arguments (calling-convention.ts) goes through the run's `callValue0` to
   `callValue3`, which run a plain entry taking exactly that many at once, with no array
-  (`run/compiled/closure-calls.ts`), and any other through `callValue`; an async callee starts an execution
-  and gives its future (`Run.start`).
+  (`run/compiled/closure-calls.ts`), and any other through `callValue`, as does one handing an
+  argument over (`callValue(f, [args], [handed])`), whose callee's entry decides what to hold
+  (docs/arch/runtime.md); an async callee starts an execution and gives its future (`Run.start`).
+  A register a call hands over (`handed`) is emptied as it is moved in.
 - `currentCall` is the frame's execution in async code and `currentExecution()` in simple code.
 - `rebound` asks the run (`Slots.rebound`), and writes its register only with an answer, never with
   the run's marker of none (`NOT_REBOUND`); a call that is a start asks nothing, which it learns as

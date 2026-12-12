@@ -2,6 +2,9 @@
  * A `call` as one line of JavaScript (instructions/index.ts): an entry called directly by its
  * function, `f<i>`, given the closure of the instance called, an async one started, an extern's
  * native called, and a function value called through the run.
+ *
+ * A counted register a call hands over (`handed`) is emptied before the call, its value passed from
+ * a local, so a panic the callee passes over lets go of it once, in the callee that owns it.
  */
 
 import type { InstructionOf } from '../../definition/instructions/instruction.ts';
@@ -10,6 +13,7 @@ import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { closureCallHelper, directCallArities } from '../calling-convention.ts';
 import { register } from '../literal.ts';
 import { type InstanceRead, type InstanceScope, instanceRead } from './dictionary-reads.ts';
+import { type HolderScope, lifetime } from './holders.ts';
 
 type Call = InstructionOf<'call'>;
 
@@ -18,31 +22,45 @@ export interface CallScope extends InstanceScope {
   readonly functions: readonly FunctionDefinition[];
 }
 
-/** `call`'s line: its `dst` given what its callee returns. */
-export function callLine(scope: CallScope, call: Call): string {
-  const passed = argumentsOf(call);
-  const { callee } = call;
-  const count = call.arguments.length;
-  if (callee.kind === 'value') {
-    return `${register(call.dst)} = ${closureCall(register(callee.register), count, passed)};`;
+/** `call`'s line: its `dst` given what its callee returns, what it hands over emptied first. */
+export function callLine(scope: CallScope & HolderScope, call: Call): string {
+  const emptied = call.arguments.flatMap((argument, at) =>
+    argument.kind === 'handed' && lifetime(scope, argument.register) === 'counted'
+      ? [{ at, from: register(argument.register) }]
+      : [],
+  );
+  const handed = new Map(emptied.map(({ at }) => [at, `h${at}`]));
+  const line = `${register(call.dst)} = ${calleeCall(scope, call, argumentsOf(call, handed))};`;
+  if (emptied.length === 0) {
+    return line;
   }
-  const instance = instanceRead(scope, callee);
-  const called =
-    instance.kind === 'closure'
-      ? closureCall(instance.carried.closure, count, passed)
-      : entryCall(scope.functions, instance, passed);
-  return `${register(call.dst)} = ${called};`;
+  const taken = emptied.map(({ at, from }) => `const h${at} = ${from}; ${from} = undefined;`);
+  return `{ ${taken.join(' ')} ${line} }`;
 }
 
-/** The arguments of a call, an omitted one `undefined`. */
-function argumentsOf(call: Call): string {
+/** What calls `call`'s callee with `passed`. */
+function calleeCall(scope: CallScope, call: Call, passed: string): string {
+  const { callee } = call;
+  if (callee.kind === 'value') {
+    return closureCall(register(callee.register), call, passed);
+  }
+  const instance = instanceRead(scope, callee);
+  return instance.kind === 'closure'
+    ? closureCall(instance.carried.closure, call, passed)
+    : entryCall(scope.functions, instance, passed);
+}
+
+/** The arguments of a call, an omitted one `undefined`, one handed over from its local in `handed`. */
+function argumentsOf(call: Call, handed: ReadonlyMap<number, string>): string {
   return call.arguments
-    .map((argument) => {
+    .map((argument, at) => {
       switch (argument.kind) {
         case 'omitted':
           return 'undefined';
         case 'value':
           return register(argument.register);
+        case 'handed':
+          return handed.get(at) ?? register(argument.register);
         case 'whenGiven':
           return `${register(argument.condition)} ? ${register(argument.register)} : undefined`;
         default: {
@@ -55,11 +73,17 @@ function argumentsOf(call: Call): string {
 }
 
 /**
- * A call of the function value `callee` with `count` arguments, `passed`: as they are through
- * the run's helper for that many (`closureCallHelper`), which runs a plain entry at once, or in an
- * array past `directCallArities`.
+ * `call` of the function value `callee`, its arguments `passed`: as they are through the run's
+ * helper for their count (`closureCallHelper`), which runs a plain entry at once; in an array past
+ * `directCallArities`, or where it hands one over, which its callee's entry decides how to take
+ * (`Run.callValue`).
  */
-function closureCall(callee: string, count: number, passed: string): string {
+function closureCall(callee: string, call: Call, passed: string): string {
+  const count = call.arguments.length;
+  const handed = call.arguments.flatMap((argument, at) => (argument.kind === 'handed' ? [at] : []));
+  if (handed.length > 0) {
+    return `callValue(${callee}, [${passed}], [${handed.join(', ')}])`;
+  }
   return count <= directCallArities
     ? `${closureCallHelper(count)}(${[callee, passed].filter((part) => part !== '').join(', ')})`
     : `callValue(${callee}, [${passed}])`;

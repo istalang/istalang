@@ -8,9 +8,10 @@
  *
  * - **Parameters and captures are borrowed** (§6.1: a by-value parameter is immutable): the call
  *   and the closure hold them. A `&` parameter's register holds a reference to the caller's place.
+ * - **A `mut` or `esc` parameter is owned** (owned-parameters.ts): its register owns what the call
+ *   handed over, which its changes write and it may keep.
  * - **A parameter a call may leave out** is the callee's own (the prologue): its variable owns a
  *   copy of what the call gave, or the value its default computes, so it is owned on every path.
- *   So does a `mut` parameter, whose changes write its own copy.
  * - Defaults are part of the function, computed at the start of each call leaving them out, in the
  *   function's scope and before its body, never waiting. A default is its flow, as the defaults
  *   were checked apart from the body (`inDefaults`), written inline: it sees the parameters before
@@ -31,8 +32,9 @@ import { writeFlow } from '../flow/writer.ts';
 import type { BodyOwner } from '../tables/instances/index.ts';
 import { parameterTypeOf } from '../tables/parameter-types.ts';
 import { tupleOf } from '../values/struct-values.ts';
+import type { WrittenInstruction } from './code/written-code.ts';
 import type { Frame } from './frames.ts';
-import type { WrittenInstruction } from './written-code.ts';
+import { mayBeLeftOut, ownsParameter } from './owned-parameters.ts';
 
 /** What declaring a frame's variables reads: the entry's context, its frame and what owns it. */
 export interface EntryContext extends FunctionContext {
@@ -82,7 +84,8 @@ export function declareFrame(
       packs.push({ position, elements: packed });
       return packed.map((element) => ({ register: element, hasDefault: false }));
     }
-    const register = code.borrow(parameterType(context, parameter));
+    const arriving = parameterType(context, parameter);
+    const register = ownsParameter(parameter) ? code.allocate(arriving) : code.borrow(arriving);
     arguments_[position] = register;
     return [{ register, hasDefault: mayBeLeftOut(parameter) }];
   });
@@ -115,35 +118,6 @@ function parameterType(context: EntryContext, parameter: NestedParameter) {
     type: concreteType(context, parameter.type),
     passing: parameter.passing,
   });
-}
-
-/**
- * Whether a call may leave `parameter` out, the prologue computing it: one with a default, or an
- * array's rest parameter, empty without its items (§6.1, §6.4).
- */
-function mayBeLeftOut(parameter: NestedParameter): boolean {
-  return (
-    parameter.passing.kind === 'value' &&
-    (parameter.node.defaultValue !== undefined || parameter.rest?.kind === 'array')
-  );
-}
-
-/**
- * The register a `mut` parameter's variable owns, a copy of `argument` its changes write, unseen by
- * the caller (§6.1); `argument` itself for any other parameter, which the call holds.
- */
-function ownedIfChanged(
-  context: EntryContext,
-  parameter: NestedParameter,
-  argument: Register,
-): Register {
-  if (!(parameter.passing.kind === 'value' && parameter.passing.mut)) {
-    return argument;
-  }
-  const { code, tables } = context;
-  const owned = code.allocate(tables.types.reference(concreteType(context, parameter.type)));
-  code.emit({ kind: 'copy', span: parameter.node.span, dst: owned, src: argument });
-  return owned;
 }
 
 /**
@@ -183,7 +157,7 @@ function enterParameters(
     if (argument !== undefined) {
       owned[position] = mayBeLeftOut(parameter)
         ? computeLeftOut(context, parameter, { argument, before: owned.slice(0, position) })
-        : ownedIfChanged(context, parameter, argument);
+        : argument;
     }
   }
   // Defaults read the values before them, so a captured one moves into its cell once all are in.

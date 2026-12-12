@@ -24,7 +24,7 @@ import { unfolded } from '../../checker/types/type/computed-types.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import { isLiteralOrNone } from '../../checker/types/type/literals.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
-import type { CodeWriter } from '../functions/code-writer.ts';
+import type { CodeWriter } from '../functions/code/code-writer.ts';
 import { variantIndexOf } from '../values/variant-values.ts';
 import type { DefinitionTables } from './tables.ts';
 

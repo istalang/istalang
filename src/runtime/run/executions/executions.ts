@@ -14,7 +14,11 @@
  *   starts; a start of the other kind is a lowering bug.
  */
 
-import { frameOf, type RunTables } from '../../../definition/tables/run-tables.ts';
+import {
+  frameOf,
+  ownedParametersOf,
+  type RunTables,
+} from '../../../definition/tables/run-tables.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { mayCall } from '../../../foundation/language/call-rule.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
@@ -68,8 +72,9 @@ export class Executions {
 
   /**
    * Starts async entry `index` with `passed`: runs it until it parks or returns; its future. Its
-   * frame outlives the caller's step, so it holds what it was given, and the transients' cells
-   * visible here, until it ends.
+   * frame outlives the caller's step, so it holds what it was given for a parameter it borrows, and
+   * the transients' cells visible here, until it ends; a parameter it owns, its call handed over
+   * (definition/tables/functions.ts `ownsParameters`), its frame's register holds.
    */
   start(index: number, passed: readonly Value[], closure: Value | undefined): Future {
     const { tables, instance, lifetimes, newId, startedTransients } = this.#seams;
@@ -80,10 +85,14 @@ export class Executions {
       );
     }
     const execution = new Execution(newId(), newId(), instance);
-    for (const value of [...passed, closure]) {
+    const owns = ownedParametersOf(tables, index);
+    execution.given = [
+      ...passed.map((value, at) => (owns.includes(at) ? null : value)),
+      closure ?? null,
+    ];
+    for (const value of execution.given) {
       lifetimes.hold(value);
     }
-    execution.given = [...passed, closure ?? null];
     execution.transients = startedTransients();
     this.#live.add(execution);
     const registers: (Value | undefined)[] = Array.from({ length: entry.registers.length });

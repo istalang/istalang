@@ -248,6 +248,8 @@ function rebuildingIn(code: CodeContext, span: AnchoredSpan): Rebuilding {
         { entry: tables.index({ kind: 'converting', from, to }), captures: [] },
         {
           kind: 'function',
+          // It captures nothing.
+          reachesDisposable: false,
           parameters: [tables.types.reference(from)],
           result: tables.types.reference(to),
         },
