@@ -77,6 +77,7 @@ import type {
 } from './computed-types.ts';
 import type { Condition, FieldSource } from './conditions/conditions.ts';
 import { inFieldOrder } from './fields/field-order.ts';
+import type { Passing } from './functions/passing.ts';
 import type { ConvertedParameter, Trait } from './traits/trait.ts';
 
 /** What every type carries beside its kind: the alias it was written through, if any. */
@@ -154,6 +155,11 @@ export function nominalType(entity: TypeEntity, typeArguments: readonly Type[]):
 export interface TupleType extends WrittenThrough {
   readonly kind: 'tuple';
   readonly elements: readonly Type[];
+  /**
+   * How each item is passed, where the tuple stands for a function's arguments (`Fn`'s `Args`, a
+   * pack's binding, §6.4, §8.1) and one isn't plain by value; only `tupleType` sets it.
+   */
+  readonly passings?: readonly Passing[] | undefined;
 }
 
 /**
@@ -212,10 +218,10 @@ export function anonymousStructType(
   };
 }
 
-/** A parameter of a function type: its type, and whether it takes a reference (§7.3). */
+/** A parameter of a function type: its type, and how it takes its argument (functions/passing.ts). */
 export interface ParameterSlot {
   readonly type: Type;
-  readonly reference: boolean;
+  readonly passing: Passing;
 }
 
 /**

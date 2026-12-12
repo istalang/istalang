@@ -12,7 +12,9 @@
  * builds are built by the program's rules (type/type-rules.ts), so a union reached through it is
  * normalized as one written with its arguments in place: `T | any(Stringable)` with `T = String` is
  * `any(Stringable)`. A recursive type's graph closes again from its parts substituted
- * (algebra/recursion/closing.ts).
+ * (algebra/recursion/closing.ts). A pack bound to a tuple standing for arguments keeps how each is
+ * passed only where it ends a function type, its words forwarded (§8.1); anywhere else it stands
+ * for the tuple of their values, which no word is part of.
  */
 
 import type { Invalid } from '../../../syntax/tree/node.ts';
@@ -21,9 +23,11 @@ import { unionStoodFor } from '../conditions/reading/open-bounds.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { aliasedAs, mappedAsWritten } from '../type/alias-uses.ts';
 import type { ComputedType, MappedParts, RecursiveType } from '../type/computed-types.ts';
+import { functionType } from '../type/functions/function-types.ts';
 import type {
   AnyType,
   DifferenceType,
+  FunctionType,
   MeetType,
   OpenKey,
   ParameterKey,
@@ -31,9 +35,11 @@ import type {
   Type,
   TypeParameterType,
   UnionType,
+  VariableType,
 } from '../type/index.ts';
 import { anyOfTrait, parameterType } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';
+import { tupleType } from '../type/tuples.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import { mapChildren, mapParts } from './type-parts.ts';
 
@@ -64,10 +70,16 @@ export function substitute(type: Type, substitution: Substitution, rules: TypeRu
     const of = substitute(type.alias.of, substitution, rules);
     return rules.associatedType(of, type.alias.name) ?? errorType;
   }
+  if (type.kind === 'function') {
+    const packed = substitutedPack(type, substitution, rules);
+    if (packed !== undefined) {
+      return asWritten(type, packed, substitution, rules);
+    }
+  }
   if (type.kind === 'parameter' || type.kind === 'variable') {
-    const replaced = substitution.get(type.kind === 'parameter' ? type.declaration : type.variable);
+    const replaced = substitution.get(keyOf(type));
     if (replaced !== undefined) {
-      return asWritten(type, replaced, substitution, rules);
+      return asWritten(type, valuesTuple(replaced), substitution, rules);
     }
   }
   if (type.kind === 'any') {
@@ -82,6 +94,38 @@ export function substitute(type: Type, substitution: Substitution, rules: TypeRu
     rules,
     (part) => substituteSpelling(part, substitution, rules),
   );
+}
+
+/**
+ * The function type `type` with `substitution` applied, where it replaces its pack: the pack's
+ * tuple flattens into parameters passed as its items are (§8.1), so a pack forwards its items'
+ * words, which the tuple standing for the same pack as a value drops (`valuesTuple`); undefined
+ * where `substitution` leaves its pack.
+ */
+function substitutedPack(
+  type: FunctionType,
+  substitution: Substitution,
+  rules: TypeRules,
+): FunctionType | undefined {
+  const { pack } = type;
+  const bound =
+    pack?.kind === 'parameter' || pack?.kind === 'variable'
+      ? substitution.get(keyOf(pack))
+      : undefined;
+  if (bound === undefined) {
+    return undefined;
+  }
+  const fixed = substitute(
+    functionType({ ...type, alias: undefined, pack: undefined }),
+    substitution,
+    rules,
+  );
+  return fixed.kind === 'function' ? functionType({ ...fixed, pack: bound }) : undefined;
+}
+
+/** What a type parameter or a variable is keyed by in a substitution. */
+function keyOf(type: TypeParameterType | VariableType): OpenKey {
+  return type.kind === 'parameter' ? type.declaration : type.variable;
 }
 
 /**
@@ -201,4 +245,12 @@ export function traitAsAny(traitBound: TraitBound, on: Type): AnyType {
     sameNormalForm(each, on) ? self : each,
   );
   return anyOfTrait({ trait: traitBound.trait, arguments: typeArguments });
+}
+
+/**
+ * `type` as a value's type: a tuple standing for arguments as the tuple of their values, since how
+ * an argument is passed is no part of a value (§8.1); any other type as it is.
+ */
+function valuesTuple(type: Type): Type {
+  return type.kind === 'tuple' && type.passings !== undefined ? tupleType(type.elements) : type;
 }

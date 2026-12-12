@@ -7,6 +7,7 @@
 
 import type { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
 import { resultFitOf } from '../../type/functions/futures.ts';
+import { wordsWithin } from '../../type/functions/passing.ts';
 import type { FunctionType, Type } from '../../type/index.ts';
 import type { Fitting } from './index.ts';
 import { matchFunctionParts, pairedFitParts, type TypePair } from './paired-parts.ts';
@@ -48,30 +49,34 @@ export function fitsByParts(found: Type, expected: Type, relation: PartsRelation
 }
 
 /**
- * A function's kind and `Send` relate as the sets they are; its values pass exactly through a pack,
- * while an unpacked function may convert its return into a future.
+ * A function's kind and `Send` relate as the sets they are, and its parameters' words as their order
+ * does (`wordsWithin`); its values pass exactly through a pack, while an unpacked function may
+ * convert its return into a future.
  */
 function functionFits(value: FunctionType, place: FunctionType, relation: PartsRelation): boolean {
   const packed = value.pack !== undefined || place.pack !== undefined;
-  return matchFunctionParts(value, place, (part) => {
-    if (part.role === 'mark' || part.role === 'send') {
+  return (
+    wordsWithin(value.parameters, place.parameters) &&
+    matchFunctionParts(value, place, (part) => {
+      if (part.role === 'mark' || part.role === 'send') {
+        return fitsPosition(part, relation);
+      }
+      if (packed) {
+        return fitsPosition(part, { ...relation, fits: relation.same });
+      }
+      if (part.role === 'result') {
+        return (
+          resultFitOf(
+            part.first,
+            part.second,
+            (from, to) => relation.attempt(() => relation.fits(from, to)),
+            relation,
+          ) !== undefined
+        );
+      }
       return fitsPosition(part, relation);
-    }
-    if (packed) {
-      return fitsPosition(part, { ...relation, fits: relation.same });
-    }
-    if (part.role === 'result') {
-      return (
-        resultFitOf(
-          part.first,
-          part.second,
-          (from, to) => relation.attempt(() => relation.fits(from, to)),
-          relation,
-        ) !== undefined
-      );
-    }
-    return fitsPosition(part, relation);
-  });
+    })
+  );
 }
 
 /** Whether each corresponding pair fits in the direction of its own position. */

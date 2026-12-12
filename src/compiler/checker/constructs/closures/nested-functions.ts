@@ -23,10 +23,7 @@ import {
   nestedFunctionSpan,
 } from '../../../syntax/declarations/functions.ts';
 import type { Parameter } from '../../../syntax/expressions/closures/parameters.ts';
-import {
-  parameterSite,
-  writtenByReference,
-} from '../../../syntax/expressions/closures/parameters.ts';
+import { parameterSite } from '../../../syntax/expressions/closures/parameters.ts';
 import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
 import type { Identifier, Invalid } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
@@ -41,13 +38,15 @@ import { kindOfFunction } from '../../types/marks/function-kinds.ts';
 import { isOneKind } from '../../types/marks/marks.ts';
 import { sendType } from '../../types/type/functions/function-qualifiers.ts';
 import { isPack, packRestSlot, type RestSlot } from '../../types/type/functions/function-types.ts';
-import type { FunctionType, Type } from '../../types/type/index.ts';
+import { plainValue } from '../../types/type/functions/passing.ts';
+import type { FunctionType, ParameterSlot, Type } from '../../types/type/index.ts';
 import { errorType, unitType } from '../../types/type/primitives.ts';
 import { blockTail, type Produced } from '../agreement/agreement.ts';
 import {
   checkPatternParameter,
   declaredBodyResult,
   wholeWrittenTypeOf,
+  writtenPassing,
   writtenTypeOf,
 } from '../declarations/functions/signatures.ts';
 import { declareParameter } from '../patterns/targets.ts';
@@ -158,11 +157,12 @@ export function nestedParameters(
     }
     const { checker, module } = context;
     const resolve = (written: TypeNode) => context.resolveType(written);
+    const expected = expectedSlot(node, index, slots);
     const parameter =
-      typedAs(node, wholeWrittenTypeOf(checker, module, node, resolve)) ??
-      expectedSlot(node, index, slots) ??
-      typedAs(node, writtenTypeOf(checker, module, node, resolve));
-    checkPatternParameter(context, node, parameter?.reference === true);
+      typedAs(node, wholeWrittenTypeOf(checker, module, node, resolve), expected) ??
+      withWrittenWords(node, expected) ??
+      typedAs(node, writtenTypeOf(checker, module, node, resolve), expected);
+    checkPatternParameter(context, node, parameter?.passing ?? plainValue);
     if (node.isRest && parameter !== undefined && !fillsRest(parameter.type)) {
       const form = "an array's rest parameter";
       context.report(checkerDiagnostics.nestedFunctionForm(site.span, form));
@@ -170,7 +170,7 @@ export function nestedParameters(
     if (parameter === undefined) {
       const count = slots?.parameters.length;
       context.report(checkerDiagnostics.parameterTypeUnknown(site.span, node.name?.text, count));
-      return [{ node, type: errorType, reference: false, rest: restOf(node) }];
+      return [{ node, type: errorType, passing: plainValue, rest: restOf(node) }];
     }
     return [{ node, ...parameter, rest: restOf(node) }];
   });
@@ -213,19 +213,35 @@ function expectedSlot(
   node: Parameter,
   index: number,
   slots: ParameterSlots | undefined,
-): FunctionType['parameters'][number] | undefined {
+): ParameterSlot | undefined {
   if (!node.isRest) {
     return slots?.parameters[index];
   }
-  return slots?.pack === undefined ? undefined : { type: slots.pack, reference: false };
+  return slots?.pack === undefined ? undefined : { type: slots.pack, passing: plainValue };
 }
 
-/** `node` of the type it is written with, a reference if it writes one; undefined for none. */
+/** The expected slot `expected`, passed as `node` takes it (`writtenPassing`). */
+function withWrittenWords(
+  node: Parameter,
+  expected: ParameterSlot | undefined,
+): ParameterSlot | undefined {
+  return expected === undefined
+    ? undefined
+    : { type: expected.type, passing: writtenPassing(node, expected.passing) };
+}
+
+/**
+ * `node` of the type it is written with, a reference if it writes one, else by value with its words
+ * or the expected slot's; undefined for none.
+ */
 function typedAs(
   node: Parameter,
   written: Type | undefined,
-): { readonly type: Type; readonly reference: boolean } | undefined {
-  return written === undefined ? undefined : { type: written, reference: writtenByReference(node) };
+  expected: ParameterSlot | undefined,
+): ParameterSlot | undefined {
+  return written === undefined
+    ? undefined
+    : { type: written, passing: writtenPassing(node, expected?.passing) };
 }
 
 /**

@@ -12,6 +12,7 @@ import type { FieldsNode } from '../../../syntax/types/conditions.ts';
 import { simpleKind } from '../type/functions/code-kinds.ts';
 import { sendableSend } from '../type/functions/function-qualifiers.ts';
 import { functionType } from '../type/functions/function-types.ts';
+import { plainValue } from '../type/functions/passing.ts';
 import { anonymousStructType, type FieldMember, type Type } from '../type/index.ts';
 import { boolType, intType, stringType, unitType } from '../type/primitives.ts';
 import { tupleType } from '../type/tuples.ts';
@@ -36,7 +37,7 @@ const types: fc.Arbitrary<Type> = fc.letrec<{ type: Type }>((tie) => ({
         functionType({
           send: sendableSend,
           mark: simpleKind,
-          parameters: parameters.map((type) => ({ type, reference: false })),
+          parameters: parameters.map((type) => ({ type, passing: plainValue })),
           result,
         }),
     ),

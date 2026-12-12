@@ -45,9 +45,9 @@ export function checkHostBoundary(
     }
     return;
   }
-  for (const { type, reference, node: parameter } of checker.parametersOf(node)) {
+  for (const { type, passing, node: parameter } of checker.parametersOf(node)) {
     const at = parameter ?? node.name;
-    if (reference) {
+    if (passing.kind === 'reference') {
       checker.report(module, checkerDiagnostics.hostReference(at.span));
     } else {
       crossing(at, type, 'write');

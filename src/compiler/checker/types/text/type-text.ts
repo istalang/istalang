@@ -27,6 +27,7 @@ import { folded } from '../identity/folding.ts';
 import { type AliasUse, namedSpelling } from '../type/alias-uses.ts';
 import { type MappedParts, type RecursiveType, unfoldRecursive } from '../type/computed-types.ts';
 import { modifiersOf } from '../type/functions/function-qualifiers.ts';
+import { passingText, plainValue } from '../type/functions/passing.ts';
 import {
   type AnonymousStructType,
   type AnyType,
@@ -47,6 +48,7 @@ import {
   convertedParameterNameOf,
   traitNameOf,
 } from '../type/traits/trait.ts';
+import { tuplePassings } from '../type/tuples.ts';
 import { holdsRecursion } from '../type/type-children.ts';
 import { ownFutureValue, spelledAsFn, writtenFnSlots } from './function-spellings.ts';
 import {
@@ -167,8 +169,13 @@ const textsOf: Handlers<Printing, Type, [], string> = {
     const label = type.graph.labels[type.node];
     return label === undefined ? unlabelledText(printing, type) : spellingTextIn(printing, label);
   },
-  tuple: (printing, type) =>
-    `(${textsIn(printing, type.elements).join(', ')}${type.elements.length === 1 ? ',' : ''})`,
+  tuple: (printing, type) => {
+    const passings = tuplePassings(type);
+    const items = type.elements.map(
+      (each, index) => `${passingText(passings[index] ?? plainValue)}${textIn(printing, each)}`,
+    );
+    return `(${items.join(', ')}${type.elements.length === 1 ? ',' : ''})`;
+  },
   function: (printing, type) => {
     const { head, parameters, tail } = functionPartsIn(printing, type);
     return `${head}${parameters.join(', ')}${tail}`;
@@ -272,13 +279,13 @@ function fnParts(printing: Printing, type: FunctionType): FunctionTextParts {
   return { head: 'Fn<(', parameters, tail: `${single}), ${rest}>` };
 }
 
-/** A parameter's type as written: `&T` for one passed by reference (§7.3). */
+/** A parameter's type as written: `&T` for one passed by reference (§7.3), `mut T` with words. */
 export function slotText(slot: ParameterSlot): string {
   return slotTextIn(alone, slot);
 }
 
-function slotTextIn(printing: Printing, { type, reference }: ParameterSlot): string {
-  return `${reference ? '&' : ''}${textIn(printing, type)}`;
+function slotTextIn(printing: Printing, { type, passing }: ParameterSlot): string {
+  return `${passingText(passing)}${textIn(printing, type)}`;
 }
 
 /**

@@ -162,6 +162,7 @@ fn toJson(self: Cents, scale: Int = 2) -> json.Json:
   json.encodeText(String(self.value * scale))
 
 fn cents() -> Cents: Cents{value: 5}
+fn kept(esc xs: Array<Int>) -> Int: xs.length()
 
 @Suite{"testing › mock"}
 fn mocks() -> Array<Test>: [
@@ -179,6 +180,11 @@ fn mocks() -> Array<Test>: [
       assertEq(lots.calls(), [(1, 2, 3, 4, 5, 6, 7, "q")])
     }
   )
+  test("gives an untyped replacement its target's words through its pack", async fn(): {
+    const m = mock(kept, fn(xs): xs.length() * 10)
+    assertEq(kept([1, 2]), 20)
+    assertEq(m.calls(), [([1, 2],)])
+  })
   test("keeps an async target's own type and records its calls", async fn(): {
     const m = mock(later, async fn(a: Int): a * 10)
     assertEq(await later(9), 90)

@@ -1,6 +1,7 @@
 /** Reading the flow IR as a graph: a block's successors, the values an operation reads, and the transients a node holds. */
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';
+import type { ParameterSlot } from '../../types/type/index.ts';
 import type {
   Argument,
   BlockId,
@@ -71,7 +72,9 @@ function keyOf(part: Part): readonly ValueId[] {
 /** Flow variables that represent the caller's storage, for declared, nested and default bodies. */
 export function referenceParameters(
   flow: FlowFunction,
-  parameters: readonly { readonly reference: boolean }[],
+  parameters: readonly Pick<ParameterSlot, 'passing'>[],
 ): ReadonlySet<ValueId> {
-  return new Set(flow.parameters.filter((_, index) => parameters[index]?.reference === true));
+  return new Set(
+    flow.parameters.filter((_, index) => parameters[index]?.passing.kind === 'reference'),
+  );
 }

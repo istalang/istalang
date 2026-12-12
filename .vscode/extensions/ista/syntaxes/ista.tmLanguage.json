@@ -113,7 +113,7 @@
     },
     "modifier": {
       "comment": "A head's contextual modifiers, before its other modifiers and its `fn`, `struct` or `const`, in any order (spec §2.2); test/vscode-grammar.test.ts holds them to the parser's.",
-      "match": "\\b(shared|sendable|inert|live|ista)\\b(?=(?:\\s+(?:extern|async|shared|sendable|inert|live|ista))*\\s+(?:fn|struct|const)\\b)",
+      "match": "\\b(confined|shared|sendable|inert|live|ista)\\b(?=(?:\\s+(?:confined|extern|async|shared|sendable|inert|live|ista))*\\s+(?:fn|struct|const)\\b)",
       "captures": { "1": { "name": "storage.modifier.ista" } }
     },
     "contextual": {
@@ -160,6 +160,11 @@
         {
           "comment": "`gives` and `takes` before a type parameter's name or `...` (§8.1).",
           "match": "\\b(gives|takes)\\s+(?=(?:\\.\\.\\.)?[A-Z])",
+          "captures": { "1": { "name": "storage.modifier.ista" } }
+        },
+        {
+          "comment": "A parameter's words before its name, a pattern or a function type's item, in any order (spec §6.1, §6.4); test/vscode-grammar.test.ts holds them to the parser's.",
+          "match": "\\b(mut|esc)\\b(?=(?:\\s+(?:mut|esc))*\\s+(?:[A-Za-z_&]|\\.\\.\\.|[({]))",
           "captures": { "1": { "name": "storage.modifier.ista" } }
         },
         {

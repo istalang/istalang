@@ -289,13 +289,24 @@ export class NaiveTwin {
 
   #functionEmpty(pos: readonly FunctionType[], neg: readonly FunctionType[]): boolean {
     const shape = (type: FunctionType) =>
-      `${type.parameters.map((parameter) => parameter.reference).join()}|${type.pack === undefined}`;
+      `${type.parameters.map((parameter) => parameter.passing.kind).join()}|${type.pack === undefined}`;
     const first = pos[0] as FunctionType;
     if (pos.some((each) => shape(each) !== shape(first))) {
       return true;
     }
+    // A word the meet writes is one every function of `pos` writes; `upper` must write it too.
+    const wordsBelow = (upper: FunctionType) =>
+      upper.parameters.every((parameter, index) =>
+        (['mut', 'esc'] as const).every((word) => {
+          const allWrite = pos.every((each) => {
+            const passing = each.parameters[index]?.passing;
+            return passing?.kind === 'value' && passing[word];
+          });
+          return !allWrite || (parameter.passing.kind === 'value' && parameter.passing[word]);
+        }),
+      );
     return neg
-      .filter((upper) => shape(upper) === shape(first))
+      .filter((upper) => shape(upper) === shape(first) && wordsBelow(upper))
       .some(
         (upper) =>
           upper.parameters.every((parameter, index) =>

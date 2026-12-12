@@ -188,7 +188,7 @@ describe('proposal 8 behaviour table: kinds', () => {
     const source = lines(
       socket,
       'extern live fn dispose(self: Socket)',
-      'fn release<T>(x: T): drop x',
+      'fn release<T>(esc x: T): drop x',
       'live fn main(s: Socket): release(s)',
     );
     expect(codesOf(source)).toEqual([]);

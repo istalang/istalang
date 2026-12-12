@@ -1,8 +1,8 @@
 /**
  * The modifiers a head stacks before its keyword, `fn` or `struct` (§2.2): a function's, a function
  * type's, a lambda's, an extern's or a struct's. They stack in any order, each at most once
- * and one word of each group, and print in one order, the groups': `extern`; what a value may
- * capture or which handle it is; the function's mark; whether it awaits. Parsing, completion and
+ * and one word of each group, and print in one order, the groups': `confined`; `extern`; what a
+ * value may capture or which handle it is; the function's mark; whether it awaits. Parsing, completion and
  * every printer read these tables, so a modifier is added here alone.
  *
  * - A group's words exclude each other: a head is `sendable`, `inert` or neither, `live`, `ista` or
@@ -16,13 +16,15 @@
  * - A form is a head where it stands, with the groups it takes: a function type takes its
  *   sendability, while a lambda's follows from its captures (§6.4).
  * - A function's qualifiers, its sendability, mark and `async`, are what its type keeps of its
- *   head; a declaration's `extern` and an extern struct's handle stay on the declaration.
+ *   head; a declaration's `confined` and `extern`, and an extern struct's handle, stay on the
+ *   declaration.
  */
 
 import type { ContextualWord, Keyword } from './keywords.ts';
 
 /** Each group's words, the groups in the order heads print them. */
 export const modifierGroups = {
+  confined: ['confined'],
   extern: ['extern'],
   handle: ['shared', 'sendable', 'live'],
   shared: ['shared'],

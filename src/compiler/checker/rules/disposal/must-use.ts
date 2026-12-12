@@ -141,8 +141,12 @@ function undroppable(context: BodyContext, entity: VariableEntity): string | und
   if (context.functions.current.captures.has(entity.name)) {
     return 'it is captured, so the closure holds it';
   }
-  if (context.variables.isReference(entity)) {
+  const passing = context.variables.passingOf(entity);
+  if (passing?.kind === 'reference') {
     return "it is a reference parameter, whose value is its caller's";
+  }
+  if (passing !== undefined && !passing.mut && !passing.esc) {
+    return "it is a plain parameter, whose value the call holds: write 'mut' or 'esc' to own it";
   }
   if (entity.owner.kind === 'VariableDeclaration' && entity.owner.isTransient) {
     return 'it is transient, so the calls it is nested in share it';

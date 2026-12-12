@@ -158,3 +158,46 @@ describe('where @Holds and @Keeps stand', () => {
     expect(reportedInStd('')).toEqual(reportedNothing);
   });
 });
+
+describe('where @UnboundedSize and @Takes stand (proposal 25B, rules 1 and 5)', () => {
+  const imports = "import Takes, UnboundedSize from '/std/lifetimes'";
+
+  it('is only the std: neither annotates a program', () => {
+    const text = lines(
+      imports,
+      '@UnboundedSize',
+      'extern struct Rows<T>',
+      '@Takes',
+      'extern fn take(self: Rows<Int>) -> Int',
+    );
+    expect(reported(text).codes).toEqual([5753, 5754]);
+  });
+
+  it("is, for @UnboundedSize, only an extern struct, and for @Takes any of the std's functions", () => {
+    const text = lines(
+      imports,
+      '@UnboundedSize',
+      'struct Rows { n: Int }',
+      '@UnboundedSize',
+      'fn f(): ()',
+      '@Takes',
+      'fn g(): ()',
+      '@Takes',
+      'extern fn h()',
+      '@Takes',
+      'struct S {}',
+    );
+    expect(reportedInStd(text).codes).toEqual([5753, 5903, 5903]);
+  });
+
+  it('is on Array and Map, the std containers whose natives change them in place', () => {
+    for (const name of ['array', 'map'] as const) {
+      const { declaration } = preludeType(name, intType, intType).entity;
+      expect(checker.annotations.namedOn(declaration, wellKnown.unboundedSize)).toBeDefined();
+    }
+    for (const name of ['slot', 'weakRef'] as const) {
+      const { declaration } = preludeType(name, intType).entity;
+      expect(checker.annotations.namedOn(declaration, wellKnown.unboundedSize)).toBeUndefined();
+    }
+  });
+});

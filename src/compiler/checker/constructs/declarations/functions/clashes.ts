@@ -43,8 +43,8 @@ import { searchSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { positionalCounts, takesTrailing } from '../../../resolution/choosing/binding/binding.ts';
 import type {
+  ArgumentPassing,
   CallArgument,
-  Passing,
   SignatureSlot,
 } from '../../../resolution/choosing/binding/call-arguments.ts';
 import type { Candidate } from '../../../resolution/choosing/candidates.ts';
@@ -95,7 +95,7 @@ export function checkClashes(checker: CheckerContext, module: ModuleId): void {
  */
 type Slot =
   | { readonly kind: 'pack' }
-  | { readonly kind: 'type'; readonly type: Type; readonly passing: Passing };
+  | { readonly kind: 'type'; readonly type: Type; readonly passing: ArgumentPassing };
 
 /**
  * What a call by position meets in a function: the function, its type parameters, each fixed
@@ -311,11 +311,11 @@ function slotOf(slot: SignatureSlot): Slot {
 }
 
 /** How a call passes an argument to `slot`: a method's `self` in method notation, either way. */
-function passingOf(slot: SignatureSlot): Passing {
+function passingOf(slot: SignatureSlot): ArgumentPassing {
   if (slot.isReceiver) {
     return 'receiver';
   }
-  return slot.reference ? 'reference' : 'value';
+  return slot.passing.kind;
 }
 
 /** The slot of every item a rest parameter takes: an array's element's, or a pack's. */

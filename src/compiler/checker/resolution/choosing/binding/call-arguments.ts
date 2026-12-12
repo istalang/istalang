@@ -41,7 +41,7 @@ export interface Takes {
  * How an argument is passed: as a value, by `&`, or as a method's receiver, which its `self`
  * takes either way (§6.2).
  */
-export type Passing = 'value' | 'reference' | 'receiver';
+export type ArgumentPassing = 'value' | 'reference' | 'receiver';
 
 /**
  * An argument as choosing sees it: its type, a placeholder of the call's constraint scope for one
@@ -52,7 +52,7 @@ export type Passing = 'value' | 'reference' | 'receiver';
  */
 export interface CallArgument extends Omit<WrittenProducer, 'type'> {
   readonly type: Type | undefined;
-  readonly passing: Passing;
+  readonly passing: ArgumentPassing;
   /**
    * Whether it fits only a parameter of its type exactly, with no conversion: a witness's (§8.2),
    * or a spread's items, which are copied or iterated as they are (§6.1).

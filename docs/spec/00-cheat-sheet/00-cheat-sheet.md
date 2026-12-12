@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-12-05
+last_updated: 2026-12-12
 tags: [language, spec]
 ---
 
@@ -88,6 +88,7 @@ log("info", ...parts)                                  # spread into the rest
 add(1, b: 2)                                           # named argument
 fn call<...A, R>(f: fn(...A) -> R, ...args: A) -> R: ... # a pack: any parameters
 fn push<T>(self: &Stack<T>, item: T): ...             # method, reference receiver
+fn sorted(mut xs: Array<Int>, esc log: Log): ...      # mut: its own copy to change; esc: may keep it
 fn Duration.zero() -> Duration: ...                    # static function
 ista async fn approve(req: Req) -> String: ...         # commits at every await
 live async fn fetch(u: String) -> String: ...         # waits in memory, never commits

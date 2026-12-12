@@ -135,6 +135,8 @@ export const known = {
   aliasFor: wellKnown.aliasFor,
   holds: wellKnown.holds,
   keeps: wellKnown.keeps,
+  unboundedSize: wellKnown.unboundedSize,
+  takes: wellKnown.takes,
 } as const satisfies Record<string, WellKnownDeclaration>;
 
 export type Known = keyof typeof known;

@@ -53,6 +53,7 @@ const writtenTypeKinds = {
   RestType: true,
   Fields: true,
   ReferenceType: true,
+  WordedType: true,
   AnyType: true,
   UnionType: true,
   MeetType: true,

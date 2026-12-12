@@ -126,7 +126,7 @@ export function readsByIndex(checker: CheckerContext, candidate: Candidate): boo
  */
 function takesReceiverAndKey(parameters: readonly SignatureSlot[]): boolean {
   const [self, key, ...later] = parameters;
-  const byValue = (slot: SignatureSlot) => !slot.reference && slot.rest === undefined;
+  const byValue = (slot: SignatureSlot) => slot.passing.kind === 'value' && slot.rest === undefined;
   return (
     self !== undefined &&
     key !== undefined &&

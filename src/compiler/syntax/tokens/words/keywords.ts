@@ -69,6 +69,9 @@ const contextualWords = [
   'within',
   'exactly',
   'shape',
+  'mut',
+  'esc',
+  'confined',
 ] as const;
 
 export type ContextualWord = (typeof contextualWords)[number];

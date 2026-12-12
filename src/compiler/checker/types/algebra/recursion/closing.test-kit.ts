@@ -25,6 +25,7 @@ import { answerFor } from '../../type/answers.ts';
 import { simpleKind } from '../../type/functions/code-kinds.ts';
 import { sendableSend } from '../../type/functions/function-qualifiers.ts';
 import { functionType } from '../../type/functions/function-types.ts';
+import { plainValue } from '../../type/functions/passing.ts';
 import type { Type } from '../../type/index.ts';
 import { baseOf } from '../../type/literals.ts';
 import { boolType, intType, neverType, stringType } from '../../type/primitives.ts';
@@ -281,7 +282,7 @@ export function bodiesOf(
         return functionType({
           send: sendableSend,
           mark: simpleKind,
-          parameters: [{ type: slot(each.parameter), reference: false }],
+          parameters: [{ type: slot(each.parameter), passing: plainValue }],
           result: slot(each.result),
         });
       case 'traits':

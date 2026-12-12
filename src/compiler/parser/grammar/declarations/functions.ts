@@ -63,6 +63,7 @@ export function parseFunction(parser: Parser, place: FunctionPlace): FunctionDec
   const declaration: FunctionDeclaration = {
     kind: 'FunctionDeclaration',
     span: parser.anchor({ start, end: Math.max(start, headerEnd) }),
+    isConfined: modifiers.confined !== undefined,
     isExtern,
     isGetter: getter !== undefined,
     qualifiers: qualifiersOf(modifiers),

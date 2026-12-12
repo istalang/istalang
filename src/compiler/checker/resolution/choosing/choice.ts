@@ -151,11 +151,11 @@ function slotsOf(
   substitution: Substitution,
   rules: TypeRules,
 ): readonly SignatureSlot[] {
-  return parameters.map(({ node, type, reference, rest }, index) => {
+  return parameters.map(({ node, type, passing, rest }, index) => {
     const isReceiver = receives && index === 0;
     return {
       type: substitute(type, substitution, rules),
-      reference,
+      passing,
       name: isReceiver ? undefined : node.name?.text,
       isReceiver,
       hasDefault: node.defaultValue !== undefined,

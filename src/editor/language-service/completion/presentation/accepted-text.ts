@@ -19,7 +19,8 @@ import { kindOfFunction } from '../../../../compiler/checker/types/marks/functio
 import { simpleKind } from '../../../../compiler/checker/types/type/functions/code-kinds.ts';
 import { sendableSend } from '../../../../compiler/checker/types/type/functions/function-qualifiers.ts';
 import { functionType } from '../../../../compiler/checker/types/type/functions/function-types.ts';
-import type { Type } from '../../../../compiler/checker/types/type/index.ts';
+import { plainValue } from '../../../../compiler/checker/types/type/functions/passing.ts';
+import type { ParameterSlot, Type } from '../../../../compiler/checker/types/type/index.ts';
 import { errorType } from '../../../../compiler/checker/types/type/primitives.ts';
 import { typeParametersOf } from '../../../../compiler/syntax/declarations/binders.ts';
 import {
@@ -33,9 +34,7 @@ import type { Variant } from '../../../../compiler/syntax/declarations/type-decl
 import { fitsExpected, type Presenting, type Shown } from './presenting.ts';
 
 /** A parameter as a function value's type binds it (§6.4): its type, and how it may be left. */
-interface ValueParameter {
-  readonly type: Type;
-  readonly reference: boolean;
+interface ValueParameter extends Pick<ParameterSlot, 'type' | 'passing'> {
   readonly hasDefault: boolean;
   readonly isRest: boolean;
 }
@@ -87,7 +86,7 @@ function givenAsValue(
     mark,
     parameters: parameters
       .filter((_parameter, index) => binding[index]?.kind === 'argument')
-      .map(({ type, reference }) => ({ type, reference })),
+      .map(({ type, passing }) => ({ type, passing })),
     result,
   });
   return takesExactly && cursor.checker.fitOf(value, expected) !== undefined ? [expected] : [];
@@ -103,9 +102,9 @@ export function functionGivenAsValue(
     return [];
   }
   const defaults = checker.lookup.parameterDefaultsOf(declaration);
-  const parameters = checker.parametersOf(declaration).map(({ node, type, reference }, index) => ({
+  const parameters = checker.parametersOf(declaration).map(({ node, type, passing }, index) => ({
     type,
-    reference,
+    passing,
     hasDefault: defaults[index] === true,
     isRest: node.isRest,
   }));
@@ -124,7 +123,7 @@ export function variantGivenAsValue(
 ): readonly Type[] {
   const parameters = variant.fields.map(({ type, declared }) => ({
     type,
-    reference: false,
+    passing: plainValue,
     hasDefault: declared !== undefined && hasDefault(declared.node),
     isRest: declared !== undefined && isRestField(declared.node),
   }));

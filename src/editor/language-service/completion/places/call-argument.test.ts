@@ -75,7 +75,7 @@ function callSites(main: MainProgram): readonly CallSite[] {
     const body = checker.lookup.bodyHolding(module, node);
     const [resolved, ...others] = body?.callsAt(node) ?? [];
     const takesReference =
-      resolved && checker.parametersOf(resolved.function).some((p) => p.reference);
+      resolved && checker.parametersOf(resolved.function).some((p) => p.passing);
     if (
       resolved === undefined ||
       others.length > 0 ||

@@ -87,6 +87,20 @@ export const placements: Record<
     }
     return isStd ? undefined : (at) => checkerDiagnostics.keepsOutsideStd(at);
   },
+  unboundedSize: (place, { isStd }) => {
+    if (place.kind !== 'struct') {
+      return 'elsewhere';
+    }
+    return place.isExtern && isStd
+      ? undefined
+      : (at) => checkerDiagnostics.unboundedSizeOutsideStd(at);
+  },
+  takes: (place, { isStd }) => {
+    if (place.kind !== 'function') {
+      return 'elsewhere';
+    }
+    return isStd ? undefined : (at) => checkerDiagnostics.takesOutsideStd(at);
+  },
   any: (place) =>
     place.kind === 'field' || place.kind === 'function' || place.kind === 'struct'
       ? undefined

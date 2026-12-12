@@ -37,6 +37,7 @@ import { callCandidate } from '../../../surface/calls/resolved-call.ts';
 import { constructorField } from '../../../surface/fields/named-variants.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import { mentionsOnlyPlaceholders } from '../../../types/inference/variables.ts';
+import { plainValue } from '../../../types/type/functions/passing.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { checkKeyArguments } from '../../../types/written/keys/key-types.ts';
@@ -270,7 +271,7 @@ function completeResolved(
     instantiation: applied.instantiation,
     receiver,
   });
-  if (receiver !== undefined && signature.parameters[0]?.reference === true) {
+  if (receiver !== undefined && signature.parameters[0]?.passing.kind === 'reference') {
     changeReceiver(context, receiver);
   }
   recordWrittenNames(context, request, applied);
@@ -279,7 +280,7 @@ function completeResolved(
     name: request.name,
     // A function giving a future may run on past its call: it is async (§6.4).
     isAsync: context.checker.fitting.awaitedOf(signature.result())?.value !== undefined,
-    slots: written.map((_, index) => slots.get(index) ?? { reference: false }),
+    slots: written.map((_, index) => slots.get(index) ?? { passing: plainValue }),
   });
   return applied.result;
 }

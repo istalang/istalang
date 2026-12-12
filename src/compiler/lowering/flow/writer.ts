@@ -39,7 +39,7 @@ import type {
 } from '../../checker/surface/flow/flow-ir.ts';
 import { heldReads, readFactsOf } from '../../checker/surface/flow/held-reads.ts';
 import { type FlowUses, usesOf, writeCountOf } from '../../checker/surface/flow/uses.ts';
-import type { Type } from '../../checker/types/type/index.ts';
+import type { ParameterSlot, Type } from '../../checker/types/type/index.ts';
 import type { NumericSource } from '../../syntax/expressions/literals/numbers.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { FunctionContext, TypedValue } from '../context.ts';
@@ -74,7 +74,7 @@ export function writeFlow(
     end,
   }: {
     readonly parameters: readonly Register[];
-    readonly slots: readonly { readonly reference: boolean }[];
+    readonly slots: readonly Pick<ParameterSlot, 'passing'>[];
     readonly end: FlowEnd;
   },
 ): void {

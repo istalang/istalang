@@ -47,7 +47,7 @@ export function sameAliasSignature(
       const other = targetParameters[index];
       return (
         other !== undefined &&
-        parameter.reference === other.reference &&
+        parameter.passing === other.passing &&
         parameter.rest?.kind === other.rest?.kind &&
         same(parameter.type, other.type)
       );

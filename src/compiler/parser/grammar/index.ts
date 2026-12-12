@@ -21,9 +21,10 @@ import {
 import { parseValue } from './expressions/literals/indented-values.ts';
 import { parseCommittedTypeApplication } from './expressions/postfix.ts';
 import { nested } from './nesting.ts';
+import { parseParameterType } from './parts/types/parameter-types.ts';
 import { parseParameterPattern, parsePattern } from './patterns.ts';
 import { parseStatement } from './statements/statement.ts';
-import { parseParameterType, parseType, parseTypeArguments } from './types.ts';
+import { parseType, parseTypeArguments } from './types.ts';
 
 /** Every entry that can recurse descends one level of nesting first (nesting.ts). */
 const grammar: Grammar = {

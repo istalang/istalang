@@ -53,8 +53,15 @@ const scenarios: readonly Scenario[] = [
     id: 'CO-05',
     place: 'declaredName',
     title: 'Lambda parameters',
-    src: ['  const f = fn(‸', '  const f = fn ‸'],
+    src: ['  const f = fn ‸'],
     expect: { none: true },
+  },
+  {
+    id: 'CO-05b',
+    place: 'declaredName',
+    title: 'Lambda parameters in parentheses',
+    src: ['  const f = fn(‸', '  const f = fn(a, ‸', '  const f = fn(mut ‸'],
+    expect: { has: ['esc'] },
   },
   {
     id: 'CO-06',

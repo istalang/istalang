@@ -123,10 +123,10 @@ export const concurrencyTemplates = {
     message: (written: string) =>
       `'Fn' takes its parameters as a tuple, '(A,)' for one, or a pack, not '${written}' (§6.4).`,
   },
-  misplacedReferenceItem: {
+  misplacedItemPassing: {
     code: 5691,
     message: () =>
-      "'&' stands only on a parameter's type, or on an item of the tuple of an 'Fn''s parameters (§6.4).",
+      "'&', 'mut' and 'esc' stand only on a parameter, or on an item of the tuple of an 'Fn''s parameters (§6.4).",
   },
   unknownMark: {
     code: 5692,

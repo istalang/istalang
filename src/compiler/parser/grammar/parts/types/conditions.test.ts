@@ -27,27 +27,27 @@ describe('conditions in the new spellings (proposal 22)', () => {
     ],
     [
       'fn f<T: Point, U extends Point and Named>(t: T): t',
-      `(FunctionDeclaration _ f [${typeBinder('T', condition(part('_', point)))} ${typeBinder('U', condition(part('extends', point), part('_', named('Named'))))}] [(Parameter t _ ${named('T')} _)] _ (Block [(ExpressionStatement t)]))`,
+      `(FunctionDeclaration _ f [${typeBinder('T', condition(part('_', point)))} ${typeBinder('U', condition(part('extends', point), part('_', named('Named'))))}] [(Parameter _ t _ ${named('T')} _)] _ (Block [(ExpressionStatement t)]))`,
     ],
     [
       'fn f<T: None or extends Point>(t: T): t',
-      `(FunctionDeclaration _ f [${typeBinder('T', `(Condition [[${part('_', named('None'))}] [${part('extends', point)}]])`)}] [(Parameter t _ ${named('T')} _)] _ (Block [(ExpressionStatement t)]))`,
+      `(FunctionDeclaration _ f [${typeBinder('T', `(Condition [[${part('_', named('None'))}] [${part('extends', point)}]])`)}] [(Parameter _ t _ ${named('T')} _)] _ (Block [(ExpressionStatement t)]))`,
     ],
     [
       'fn f<T: (None or extends Point) and Named>(t: T): t',
-      `(FunctionDeclaration _ f [${typeBinder('T', condition(`(ConditionGroup (Condition [[${part('_', named('None'))}] [${part('extends', point)}]]))`, part('_', named('Named'))))}] [(Parameter t _ ${named('T')} _)] _ (Block [(ExpressionStatement t)]))`,
+      `(FunctionDeclaration _ f [${typeBinder('T', condition(`(ConditionGroup (Condition [[${part('_', named('None'))}] [${part('extends', point)}]]))`, part('_', named('Named'))))}] [(Parameter _ t _ ${named('T')} _)] _ (Block [(ExpressionStatement t)]))`,
     ],
     [
       'fn f<T: (Int | None)?>(t: T): t',
-      `(FunctionDeclaration _ f [${typeBinder('T', condition(part('_', `(OptionalType (ParenthesizedType (UnionType [${int} ${named('None')}])))`)))}] [(Parameter t _ ${named('T')} _)] _ (Block [(ExpressionStatement t)]))`,
+      `(FunctionDeclaration _ f [${typeBinder('T', condition(part('_', `(OptionalType (ParenthesizedType (UnionType [${int} ${named('None')}])))`)))}] [(Parameter _ t _ ${named('T')} _)] _ (Block [(ExpressionStatement t)]))`,
     ],
     [
       'fn f<T: Box<within Int?>>(t: T): t',
-      `(FunctionDeclaration _ f [${typeBinder('T', condition(part('_', `(NamedType [Box] [${conditionType(part('within', `(OptionalType ${int})`))}])`)))}] [(Parameter t _ ${named('T')} _)] _ (Block [(ExpressionStatement t)]))`,
+      `(FunctionDeclaration _ f [${typeBinder('T', condition(part('_', `(NamedType [Box] [${conditionType(part('within', `(OptionalType ${int})`))}])`)))}] [(Parameter _ t _ ${named('T')} _)] _ (Block [(ExpressionStatement t)]))`,
     ],
     [
       'fn f<T: (exactly Int, in Status)>(t: T): t',
-      `(FunctionDeclaration _ f [${typeBinder('T', condition(part('_', `(TupleType [${conditionType(part('exactly', int))} ${conditionType(part('in', named('Status')))}])`)))}] [(Parameter t _ ${named('T')} _)] _ (Block [(ExpressionStatement t)]))`,
+      `(FunctionDeclaration _ f [${typeBinder('T', condition(part('_', `(TupleType [${conditionType(part('exactly', int))} ${conditionType(part('in', named('Status')))}])`)))}] [(Parameter _ t _ ${named('T')} _)] _ (Block [(ExpressionStatement t)]))`,
     ],
   ])('parses %s', (text, tree) => {
     expect(dumpOf(parseAs('module', text))).toBe(moduleOf(tree));

@@ -72,7 +72,7 @@ export function nestedTypeOf(
   const rest = parameters.find((parameter) => parameter.rest !== undefined);
   const slots = parameters
     .filter((parameter) => parameter !== rest)
-    .map((parameter) => ({ type: parameter.type, reference: parameter.reference }));
+    .map((parameter) => ({ type: parameter.type, passing: parameter.passing }));
   return (produces, send, mark) =>
     functionType({
       send,

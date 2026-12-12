@@ -23,11 +23,7 @@
 import { sameItems } from '../../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import {
-  defaultValuesOf,
-  writesType,
-  writtenByReference,
-} from '../../../../syntax/expressions/closures/parameters.ts';
+import { defaultValuesOf, writesType } from '../../../../syntax/expressions/closures/parameters.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
@@ -40,7 +36,12 @@ import { childrenRunning } from '../../../surface/body/sugars.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import type { RestSlot } from '../../../types/type/functions/function-types.ts';
 import type { Type } from '../../../types/type/index.ts';
-import { type DefaultValues, declaredParameters, writtenParameters } from './signatures.ts';
+import {
+  type DefaultValues,
+  declaredParameters,
+  writtenParameters,
+  writtenPassing,
+} from './signatures.ts';
 
 /** A body in which a function's defaults are checked, and what checking `values` found. */
 export interface DefaultsBody extends DefaultValues {
@@ -69,7 +70,7 @@ export function defaultsBody(checking: DefaultsChecking): DefaultsBody {
     declare: (node, type) => {
       // A rest parameter before a default, which only a callback may follow (§6.1), is read as
       // the array it collected.
-      const parameter = { node, type, reference: writtenByReference(node), rest: undefined };
+      const parameter = { node, type, passing: writtenPassing(node), rest: undefined };
       declared.push(parameter);
       checking.declare(parameter);
     },
@@ -96,7 +97,7 @@ interface Checked {
 const sameParameters = sameItems<SignatureParameter>(
   (first, second) =>
     first.node === second.node &&
-    first.reference === second.reference &&
+    first.passing === second.passing &&
     sameNormalFormSpelled(first.type, second.type) &&
     sameRest(first.rest, second.rest),
 );

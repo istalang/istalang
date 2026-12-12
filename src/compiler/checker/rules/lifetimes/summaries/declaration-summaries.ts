@@ -39,7 +39,9 @@ export function nativeSummary(
   return summaryOf({
     ...emptySummary,
     observesHeap: true,
-    reassigns: parameters.flatMap((slot, index) => (slot.reference ? [parameter(index)] : [])),
+    reassigns: parameters.flatMap((slot, index) =>
+      slot.passing.kind === 'reference' ? [parameter(index)] : [],
+    ),
     effects: kept.flatMap(({ holder, kept: values }) =>
       values.map((value) => ({
         from: parameter(holder),
@@ -59,7 +61,9 @@ export function nativeSummary(
             holderType,
             valueType: parameters[value]?.type,
             lands:
-              parameters[holder]?.reference === true ? ('place' as const) : ('behind' as const),
+              parameters[holder]?.passing.kind === 'reference'
+                ? ('place' as const)
+                : ('behind' as const),
           }));
     }),
     result: { relations: nativeResult(checker, native), reachesItself: false },

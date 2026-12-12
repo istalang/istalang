@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-12-05
+last_updated: 2026-12-12
 tags: [language, spec]
 ---
 
@@ -42,7 +42,7 @@ A bare expression of a must-use type is an error (5025). Consume it with `await`
 
 The check uses what the type guarantees. A plain closure may capture a future, an unconstrained type parameter may stand for one, and a `Holder` stores values behind closures. Discarding such an opaque value releases its actual holdings at runtime. A last reference discarded this way can cancel a future.
 
-`drop x` releases an owned variable early when its type may reach a disposable. A holder, closure with unknown captures, or unconstrained type parameter qualifies. Definitely inert variables, references to a caller’s place, outer captures, transients and top-level constants cannot be dropped. A use reached from a drop is an error (5704) until the variable is assigned again. Other references continue to own the value.
+`drop x` releases an owned variable early when its type may reach a disposable. A holder, closure with unknown captures, or unconstrained type parameter qualifies. Definitely inert variables, references to a caller’s place, plain parameters, whose value the call holds (only a `mut` or `esc` one holds its own, §6.1), outer captures, transients and top-level constants cannot be dropped. A use reached from a drop is an error (5704) until the variable is assigned again. Other references continue to own the value.
 
 In the common case nothing is stored anywhere else, so a disposable lives exactly as long as the function that created it. That isn't forced, though: storing, returning or sending a disposable keeps it alive, and doing so is the developer's choice.
 

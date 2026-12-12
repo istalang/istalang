@@ -3,8 +3,8 @@
  * one relation. The types themselves are type/index.ts's.
  *
  * - `functionType` is the only way a function type is built, written, inferred or substituted
- *   alike, so its pack is flattened wherever a tuple fills it: into parameters by value, `Unit`
- *   into none.
+ *   alike, so its pack is flattened wherever a tuple fills it: into parameters passed as the
+ *   tuple's items are (`Fn<(&A, mut B), R>`), `Unit` into none.
  * - A function type is `Fn<Args, Result, Kind, Send>` (proposal 8, Rule 4), whatever spelling wrote
  *   it: its mark and sendability are type slots (function-qualifiers.ts).
  * - An async head is no part of the type (§6.4): `async fn(A) -> R` is `fn(A) -> Future<R>`,
@@ -28,8 +28,9 @@ import {
   type WrittenThrough,
 } from '../index.ts';
 import { errorType } from '../primitives.ts';
-import { tupleElements } from '../tuples.ts';
+import { tupleElements, tuplePassings } from '../tuples.ts';
 import type { Futures } from './futures.ts';
+import { plainValue, sharedWords } from './passing.ts';
 
 /** What `functionType` builds a function type of; its pack may be any type bound to one. */
 interface FunctionParts extends WrittenThrough {
@@ -42,8 +43,8 @@ interface FunctionParts extends WrittenThrough {
 
 /**
  * The function type of `parts`, ending in its pack: a pack it keeps, a tuple it flattens into
- * parameters by value, `Unit` into none (§8.1); anything else was refused where it was bound to a
- * pack, so it leaves the error type.
+ * parameters passed as its items are, `Unit` into none (§8.1); anything else was refused where it
+ * was bound to a pack, so it leaves the error type.
  */
 export function functionType({ pack, ...parts }: FunctionParts): FunctionType {
   return { kind: 'function', ...parts, ...packed(parts.parameters, pack) } as FunctionType;
@@ -61,28 +62,49 @@ function packed(
   if (elements === undefined) {
     return { parameters, pack: errorType };
   }
-  const flattened = elements.map((element) => ({ type: element, reference: false }));
+  const passings = tuplePassings(pack);
+  const flattened = elements.map((element, index) => ({
+    type: element,
+    passing: passings[index] ?? plainValue,
+  }));
   return { parameters: [...parameters, ...flattened], pack: undefined };
 }
 
 /**
  * The function type `Fn<Args, Result, Kind, Send>` names (§6.4), given its arguments in that
- * order: `Args`, a tuple, gives its parameters, each by value unless `byReference` says its written
- * item is a `&T`; a pack, or anything else, ends it as `functionType` takes a pack.
+ * order: `Args`, a tuple, gives its parameters, each passed as its item is (`&T`, `mut T`); a
+ * pack, or anything else, ends it as `functionType` takes a pack.
  */
-export function fnType(
-  [args = errorType, result = errorType, mark = errorType, send = errorType]: readonly Type[],
-  byReference: readonly boolean[],
-): FunctionType {
-  const items = tupleElements(args);
-  return items === undefined
-    ? functionType({ mark, send, parameters: [], pack: args, result })
-    : functionType({
-        mark,
-        send,
-        parameters: items.map((type, index) => ({ type, reference: byReference[index] === true })),
-        result,
-      });
+export function fnType([
+  args = errorType,
+  result = errorType,
+  mark = errorType,
+  send = errorType,
+]: readonly Type[]): FunctionType {
+  return functionType({ mark, send, parameters: [], pack: args, result });
+}
+
+/**
+ * `met`, a function type rebuilt from a meet with `other` part by part, each by-value parameter
+ * writing only the words both write (passing.ts): a function serving as both does no more than
+ * either. Anything but a function type stays as it is.
+ */
+export function passingsMet<Met extends Type | undefined>(
+  met: Met,
+  other: FunctionType,
+): Met | FunctionType {
+  if (met?.kind !== 'function') {
+    return met;
+  }
+  return functionType({
+    ...met,
+    parameters: met.parameters.map((slot, index) => {
+      const passing = other.parameters[index]?.passing;
+      return slot.passing.kind === 'value' && passing?.kind === 'value'
+        ? { ...slot, passing: sharedWords([slot.passing, passing]) }
+        : slot;
+    }),
+  });
 }
 
 /** A rest parameter: an array's (§6.1), whose arguments are its `item`s, or a pack's (§8.1). */
