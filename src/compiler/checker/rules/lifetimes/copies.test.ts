@@ -162,3 +162,34 @@ fn stored(rows: Array<Array<Int>>) -> Array<Array<Int>>: store(rows)`;
     expect(copiesOf(main, 'stored')).toEqual([]);
   });
 });
+
+describe('what a function keeps of its parameters, whatever part of them it reads', () => {
+  const archive = `shared struct Archive { all: Array<Array<Int>> = [], one: Array<Int> = [] }
+struct Holder { rows: Array<Int> }
+`;
+
+  it('keeps a whole parameter in a handle it is stored into (the baseline)', () => {
+    const main = `${archive}fn store(rows: Array<Array<Int>>, into: Archive): into->all = rows`;
+    expect(copiesOf(main, 'store')).toContain('keeps rows in into');
+  });
+
+  it.each([
+    ['pushed', 'into->all.push(rows[0])'],
+    ['assigned', 'into->one = rows[0]'],
+    ['stored in a literal', 'into->all = [rows[0]]'],
+    ['pushed from a loop', 'for row in rows: into->all.push(row)'],
+  ])('keeps the parameter an element of it is %s into a handle', (_how, statement) => {
+    const main = `${archive}fn store(rows: Array<Array<Int>>, into: Archive): ${statement}`;
+    expect(copiesOf(main, 'store')).toContain('keeps rows in into');
+  });
+
+  it('keeps the parameter a field of it is pushed into a handle (the baseline)', () => {
+    const main = `${archive}fn store(h: Holder, into: Archive): into->one = h.rows`;
+    expect(copiesOf(main, 'store')).toContain('keeps h in into');
+  });
+
+  it("keeps a value pushed into a `&` parameter's place, in that parameter", () => {
+    const main = `fn add(xs: &Array<Array<Int>>, row: Array<Int>): xs.push(row)`;
+    expect(copiesOf(main, 'add')).toContain('keeps row in xs');
+  });
+});
