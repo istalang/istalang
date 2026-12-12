@@ -21,7 +21,8 @@ tags: [proposal, language, values, ownership, borrowing, copy]
   writes `clone`, and each read lowering holds today gets a static rule (rule 11).
 
 **The result: a write to a mutable value never copies, and every deep copy is written in the
-source.** A variable owns its value uniquely, so nothing else can see a write, and no runtime
+source,** with one documented exception: generic `Iterable` code consuming a user `Sequence`
+copies each element in the std's derived `iterate` (rule 5). A variable owns its value uniquely, so nothing else can see a write, and no runtime
 check is needed. State shared on purpose is reached through a **shared reach**: a handle
 (`Shared<T>`), a capture cell the compiler makes for a variable an escaping closure writes
 (rule 8), or a transient (rule 10). Whatever a caller's checking depends on is written in the
@@ -223,7 +224,7 @@ first.
   two can't disagree, and declaring its own is an error. `Array` meets `Sequence`, its `elementAt`
   the same native as `op_index`, and `Map` meets `Entries`; `String`, which has no `elementAt`, keeps
   its cursor. Over a `Copyable` place (`0..n`, a `String`) or a temporary, `for x in` runs the cursor
-  directly. Any other `Iterable` runs its cursor, which owns what it runs over, so a loop over it is
+  directly; over a temporary, `for x in` and `for let x in` are the same loop, consuming it. Any other `Iterable` runs its cursor, which owns what it runs over, so a loop over it is
   written `for let x in place` (or over `clone(place)`), and `for x in` it is an error whose quick fix
   writes `let`; generic code bounded by `I: Iterable<T>` does the same, and bounds by `Sequence<T>`
   to borrow. A comprehension iterates the same way.
@@ -304,13 +305,15 @@ is copied as today, and sharing isn't preserved there.
     an error, and no written type carries a by-reference closure out of its frame.
   - **Value type arguments never hold `Scoped`.** A type parameter standing for a value's type
     excludes it, as Swift forbids a non-escaping closure as a generic argument, so `keep<T>(x: T)`,
-    `clone`, and `T: Copyable` can't carry one out of its frame. A type parameter standing for a
-    function's arguments, `Fn`'s `Args` or a pack of them, keeps the parameter default, so the std's
-    `Setup` and `_joined` still take by-reference lambdas.
-  - **A value whose type mentions such a pack counts as `Scoped`** wherever `Send` is checked:
-    captured by an escaping closure, passed to an unscoped call, stored or returned. So
-    `later<...A>(f: escaping fn(...A), ...args: A)` can't capture `args`, nor spread them into an
-    unscoped call, and carry a by-reference lambda out of its frame.
+    `clone`, and `T: Copyable` can't carry one out of its frame.
+  - **Packs have a written `Send` bound.** A pack (§8.1) is within `Captures` by default, like any
+    type argument, so `mock`'s `...A` and `calls()`'s `Shared<Array<A>>` store and return arguments
+    freely, and mocking a function whose parameters take by-reference lambdas is a fitting error at
+    the `mock` call. A pack that stands only for a function's arguments may opt in, `...A: Captures
+    | Scoped`, as the std's `Setup` and `_joined` do; then a value whose type mentions it counts as
+    `Scoped` wherever `Send` is checked (captured by an escaping closure, passed to an unscoped call,
+    stored or returned), so `later<...A: Captures | Scoped>(f: escaping fn(...A), ...args: A)` can't
+    capture `args` or spread them into an unscoped call.
   - So a `Scoped` value can only be called (an async one only in a scoped call, rule 4), or passed to
     another parameter that admits it; storing, returning, sending, cloning it, capturing it in an
     escaping closure, passing it to an unscoped call or as a type argument are the fitting errors
@@ -378,7 +381,9 @@ cell, of a transient) are limited to what can't observe an alias:
   std function between native and `.ista` changes no caller.
 - **One judgment over regions of code.** A borrow of a shared reach is allowed while the code that
   runs during it is closed: a call's callee, a loop's body, or the statements between a binding and
-  its last use. `for x in h->items` borrows in place when its body would be a closed lambda (no
+  its last use. The std declares its diagnostics `closed` (`log`, `print`, `assert`), so adding a log
+  line to such a region keeps it closed. `for x in h->items` borrows in place when its body would be
+  a closed lambda (no
   `->`, cell or transient dereferenced, no `await`, only closed calls), exactly as
   `h->items.forEach(fn x: …)` does, so the std's `_deadlineAt` loop over `clock->deadlines` needs no
   `clone`; `const v = h->items` followed by closed code borrows too. When one call breaks a region
@@ -395,7 +400,8 @@ cell, of a transient) are limited to what can't observe an alias:
   `let v = replace(&h->v, empty)` avoids the copy where a cheap empty value exists, and code running
   meanwhile sees the empty one.
 - **Releases are calls.** A release runs its `dispose` (§9.1), an implicit call. A native that
-  replaces or removes values (`@Releases` on `op_setIndex` and `delete`, a trusted std claim as
+  replaces or removes values (`@Releases`: every native that replaces or removes elements, such as
+  `op_setIndex`, `delete` and range splicing, a trusted std claim as
   `@Keeps` is) hands what it released back to its caller, which drops it right after the call. So the
   `dispose` never runs under the native's own borrow, and is the caller's implicit call: it counts in
   the caller's region only where the released values' type may reach a disposable whose `dispose`
@@ -465,7 +471,8 @@ fn report(m: Map<Int, Int>, refresh: fn()):
 - **New facts join existing lattices:** non-escaping is a `Send` class, so its fitting and threading
   are `Send`'s, with one positional default (a parameter's function type admits `Scoped`).
 - **One mechanism for access:** projections and indexed loops borrow, so the std's `.ista` and user
-  types pay what built-ins pay.
+  types pay what built-ins pay, except generic consumption of a user `Sequence`, the one copy not
+  written at its call (the headline's exception).
 - **Less runtime machinery:** no uniqueness check before a write, and no copy-on-write in a native
   runtime (`docs/work/linker/native-binary.md` lists it as required today). Counts remain only on
   immutable shared values (`Copyable`, `Frozen`, frozen captures) and shared reaches.
@@ -566,7 +573,8 @@ binding order are invisible until an error names them.
   natives, and `closed` on its functions used under borrows; `for let` where loops move; `elementAt`, `keyAt` and `valueAt` on `Array` and `Map`, whose hand-written
   `iterate` go; one-name loops and comprehensions over maps rewritten to `key, value`; every user `iterate(self)`,
 whose cursor captures `self`, takes `let self` or clones; a `Send` parameter of a higher-order
-function that only calls its argument (`twice<S: Captures>`) widens its bound to `Captures | Scoped`.
+function that only calls its argument (`twice<S: Captures>`) widens its bound to `Captures | Scoped`;
+`Setup` and `_joined` opt their packs in; the prototype's pack tests include `mock` and `calls()`.
 
 ## Left for later
 
