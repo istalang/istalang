@@ -1,7 +1,9 @@
 /** Reading the flow IR as a graph: a block's successors, the values an operation reads, and the transients a node holds. */
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';
-import type { ParameterSlot } from '../../types/type/index.ts';
+import type { CheckerContext } from '../../contexts/context.ts';
+import { awaitedOf } from '../../types/type/functions/futures.ts';
+import type { ParameterSlot, Type } from '../../types/type/index.ts';
 import type {
   Argument,
   BlockId,
@@ -62,6 +64,32 @@ export function valuesReadBy(operation: Operation): readonly ValueId[] {
       return unhandled;
     }
   }
+}
+
+/** The values `operation` writes, whole or in part, by `&` or by ending them. */
+export function valuesWrittenBy(operation: Operation): readonly ValueId[] {
+  switch (operation.op) {
+    case 'write':
+      return [operation.place.root];
+    case 'call':
+    case 'callValue':
+      return [
+        operation.into,
+        ...operation.arguments.flatMap((each) => (each.kind === 'place' ? [each.place.root] : [])),
+      ];
+    case 'release':
+      return operation.values;
+    default:
+      return 'into' in operation ? [operation.into] : [];
+  }
+}
+
+/** Whether a call giving a value of `type` gives a future: an async call's (§6.4). */
+export function givesFuture(
+  checker: Pick<CheckerContext, 'wellKnownType'>,
+  type: Type | undefined,
+): boolean {
+  return type !== undefined && awaitedOf(checker, type) !== undefined;
 }
 
 /** The key `part` is read by: of a field a key of several names names, or of an element. */

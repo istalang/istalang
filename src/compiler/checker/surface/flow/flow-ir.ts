@@ -74,8 +74,8 @@ export type FlowValue =
  * several names, names, the field a trait requires of a value of `on`, whose own type meets it with
  * a field it stores or a getter (§8.2): on an `any` value read through its dispatch, on a type
  * known only per instantiation as each instantiation reads it; the next item of an array or `Map`
- * being built, which a write appends; or the element of an `@UnboundedSize` container at `key`, a
- * place of its own (proposal 25B, rule 7), whose container kind its consumers read off the
+ * being built, which a write appends; or the element of an `Array` or a `Map` at `key`, a place of
+ * its own (proposal 25B, rule 7; `elementSlotOf`), whose container kind its consumers read off the
  * container's type.
  */
 export type Part =

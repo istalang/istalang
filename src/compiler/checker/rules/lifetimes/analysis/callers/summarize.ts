@@ -68,6 +68,8 @@ export function summarize(
     opens: [...analysis.opens.values()],
     writes: [...analysis.writes.values()],
     invocations: [...analysis.invocations.values()],
+    lendsToAsync: [...analysis.lendsToAsync.values()],
+    lendsToCalls: [...analysis.lendsToCalls.values()],
   });
 }
 

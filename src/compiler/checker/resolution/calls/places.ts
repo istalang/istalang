@@ -16,7 +16,7 @@
  *   A reference marks its root as referenced, which lowering gives storage a reference can reach,
  *   and so does an element written, which is lent from there or written by an `op_setIndex` taking
  *   its container by `&`.
- * - An element of an `Array` or a `Map` is a place of its own (`isElementSlot`; proposal 25B, rule
+ * - An element of an `Array` or a `Map` is a place of its own (`elementSlotOf`; proposal 25B, rule
  *   7): `&m[k]` refers to it, and a write through it (`a[i].b = v`, `m[k] += 1`) writes it where
  *   it is. Which `&` arguments of a call may overlap, and what a call may do to a place it is lent,
  *   is the lend rule's (rules/lends/), which reads what the callee does.
@@ -54,7 +54,7 @@ import { typeText } from '../../types/text/type-text.ts';
 import { keyMembers } from '../../types/traits/fields/struct-keys.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
-import { isElementSlot } from '../../types/type/well-known.ts';
+import { elementSlotOf } from '../../types/type/well-known.ts';
 import { runsAtOnce, writeElement } from './collection-functions.ts';
 import { fieldWriteOf, itemWriteOf, type PartWrite } from './part-writes.ts';
 
@@ -272,10 +272,12 @@ function elementsOf(context: BodyContext, steps: readonly PlaceStep[]): readonly
 
 /** Whether `element` is a slot of an `Array` or a `Map`, a place of its own (the banner). */
 function isSlot(context: BodyContext, element: Index): boolean {
-  return isElementSlot(
-    context.checker,
-    context.typeOf(element.target),
-    context.typeOf(element.index),
+  return (
+    elementSlotOf(
+      context.checker,
+      context.typeOf(element.target),
+      context.typeOf(element.index),
+    ) !== undefined
   );
 }
 

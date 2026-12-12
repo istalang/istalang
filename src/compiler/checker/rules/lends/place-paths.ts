@@ -21,11 +21,6 @@ export function placePathOf(flow: FlowFunction, place: Place): OverlapPath<Value
   return { root: place.root, steps: place.path.flatMap(({ part }) => stepsOf(flow, part)) };
 }
 
-/** Whether `place` reaches through an element or a handle: a slot something else may move. */
-export function isLent(place: Place): boolean {
-  return place.path.some(({ part }) => part.kind === 'element' || part.kind === 'behind');
-}
-
 const element: OverlapStep = { kind: 'element' };
 
 function stepsOf(flow: FlowFunction, part: Part): readonly OverlapStep[] {

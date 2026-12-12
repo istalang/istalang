@@ -3,6 +3,10 @@
  * other or a part of it (surface/flow/place-overlap.ts), read by the variable each roots in and
  * the steps from it. A place reaching through an element, whose key is known only when running, is
  * never one written twice.
+ *
+ * It reads the places off the syntax, as the lend rule reads a call's off its flow (rules/lends/
+ * place-paths.ts): the assignment is checked before its body's flow exists, and asks only whether
+ * two places are surely one, which names decide. Both meet at `overlaps`, through its own path.
  */
 
 import type { VariableEntity } from '../../../binder/entities/variables.ts';

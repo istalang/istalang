@@ -358,7 +358,7 @@ function called(writer: FlowWriter, operation: OperationOf<'call'>): void {
   const { context } = writer;
   const { span } = site;
   const closed = context.closed(call);
-  const passed = passedArguments(writer, given, site);
+  const passed = passedArguments(writer, given);
   // A case hands its resolver to what it waits on, which keeps it if it is to decide the wait.
   const done =
     role === 'onAwait'
@@ -396,7 +396,7 @@ function calledValue(writer: FlowWriter, operation: OperationOf<'callValue'>): v
   const { into, callee, arguments: given, spreads, site } = operation;
   const { context } = writer;
   const { span } = site;
-  const passed = passedArguments(writer, given, site);
+  const passed = passedArguments(writer, given);
   const parameters = calleeParameters(writer.typeOf(callee));
   const arguments_ = passed.arguments.flatMap((argument, index): DefinitionArgument[] => {
     const value = given[index];

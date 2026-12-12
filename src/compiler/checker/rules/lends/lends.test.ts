@@ -27,7 +27,7 @@ const codes = {
   alias: checkerDiagnostics.handlesMayAlias.code,
   async: checkerDiagnostics.lentToAsync.code,
   throughAsync: checkerDiagnostics.lentThroughAsync.code,
-  captured: checkerDiagnostics.lentPlaceCaptured.code,
+  closure: checkerDiagnostics.lentPlaceWritten.code,
   written: checkerDiagnostics.lentRootWritten.code,
   toFunction: checkerDiagnostics.lentToFunction.code,
   noPlace: checkerDiagnostics.elementNoPlace.code,
@@ -101,7 +101,7 @@ fn setThenPeek(value: &Int, peek: fn() -> Int) -> Int:
     const writing =
       'let m = ["a": 1]\nconst peek = fn() -> Int: { m = [:]; 0 }\n_ = setThenPeek(&m["a"], peek)';
     expect(reported(module(declarations, writing))).toEqual({
-      codes: [codes.captured],
+      codes: [codes.closure],
       spanTexts: ['m["a"]'],
     });
   });
@@ -130,6 +130,39 @@ fn updateAt(m: &Map<String, Array<Int>>, key: String, f: fn(&Array<Int>)): f(&m[
     });
     const pushing = 'let m = ["a": [0]]\nupdateAt(&m, "a", fn(v): v.push(1))';
     expect(reported(module(declarations, pushing))).toEqual(reportedNothing);
+  });
+});
+
+describe('a closure given to a call that lends a place behind a handle', () => {
+  const declarations = `
+struct Cart { items: Array<Int>, n: Int }
+shared struct User { cart: Cart }
+fn viaClosure(x: &Int, f: fn()): f()
+fn viaClosureOf(x: &Int, user: User, f: fn(User)): f(user)
+`;
+  const resetting = 'u->cart = Cart{items: [], n: 0}';
+
+  it('may not write, through a handle it captures, the handle the place is behind', () => {
+    const body = `const u = new User{cart: Cart{n: 1, items: [1]}}\nviaClosure(&u->cart.items[0], fn(): { ${resetting}; })`;
+    expect(reported(module(declarations, body))).toEqual({
+      codes: [codes.closure],
+      spanTexts: ['u->cart.items[0]'],
+    });
+  });
+
+  it('may not write it through a handle passed on to the closure', () => {
+    const body =
+      'const u = new User{cart: Cart{n: 1, items: [1]}}\nviaClosureOf(&u->cart.items[0], u, fn(v): { v->cart = Cart{items: [], n: 0}; })';
+    expect(reported(module(declarations, body))).toEqual({
+      codes: [codes.closure],
+      spanTexts: ['u->cart.items[0]'],
+    });
+  });
+
+  it('may read through the handle', () => {
+    const body =
+      'const u = new User{cart: Cart{n: 1, items: [1]}}\nviaClosure(&u->cart.items[0], fn(): { _ = u->cart.n; })';
+    expect(reported(module(declarations, body))).toEqual(reportedNothing);
   });
 });
 
