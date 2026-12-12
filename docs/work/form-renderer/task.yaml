@@ -1,6 +1,0 @@
-phases:
-  - id: p1
-    title: Reorganize into library and app
-  - id: p2
-    title: React renderer
-    needs: [p1]
