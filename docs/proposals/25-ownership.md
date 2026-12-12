@@ -106,7 +106,8 @@ Frozen<Node>? }` is `Copyable`.
 ### 2. Ownership and moves
 
 - Every variable, field and element owns its value, and nothing else holds it. Only `Copyable`
-  values and shared reaches are shared.
+  values (`Frozen` among them, and a `let` frozen at an escaping capture, rule 8) and shared reaches
+  are shared.
 - **One principle:** a value expression's result is owned: a temporary. A *place* read where an
   owned value is needed moves at its variable's last use, and otherwise is a compile error: "`x` is
   used later (line 12); write `clone(x)`", pointing at the later use. Owned positions are a `let`'s
@@ -221,13 +222,18 @@ first.
   and `valueAt`. A type meeting one gets its `iterate` (§8.4) from the std, derived from it, so the
   two can't disagree, and declaring its own is an error. `Array` meets `Sequence`, its `elementAt`
   the same native as `op_index`, and `Map` meets `Entries`; `String`, which has no `elementAt`, keeps
-  its cursor. Any other `Iterable` runs its cursor, which owns what it runs over, so a loop over it
-  is written `for let x in place` (or over `clone(place)`), and `for x in` it is an error whose
-  quick fix writes `let`; generic code bounded by `I: Iterable<T>` does the same, and bounds by
-  `Sequence<T>` to borrow. A comprehension iterates the same way.
-- **Syntax picks borrow or move, never liveness.** `for x in place` always borrows. `for let x in
-  place` consumes: it iterates the type's `iterate`, which takes `let self`, so the place must be at
-  its last use or the error asks for `clone`: `for let row in rows: out.push(row)` and
+  its cursor. Over a `Copyable` place (`0..n`, a `String`) or a temporary, `for x in` runs the cursor
+  directly. Any other `Iterable` runs its cursor, which owns what it runs over, so a loop over it is
+  written `for let x in place` (or over `clone(place)`), and `for x in` it is an error whose quick fix
+  writes `let`; generic code bounded by `I: Iterable<T>` does the same, and bounds by `Sequence<T>`
+  to borrow. A comprehension iterates the same way.
+- **Syntax picks borrow or move in loops.** `for x in place` always borrows. `for let x in place`
+  consumes: it iterates the type's `iterate`, which takes `let self`, so the place must be at its
+  last use or the error asks for `clone`. It is allowed where that `iterate` hands elements out by
+  moving them: `Array`, `Map`, and a user type that isn't a `Sequence` and declares its own
+  `iterate(let self)`; over a user `Sequence` it is an error ("borrow with `for x in`, and `clone`
+  what you keep"), since the derived `iterate`, which generic code uses, clones each element, as
+  §8.4 says where generic authors read it: `for let row in rows: out.push(row)` and
   `for let r in rows: if keep(r): out.push(r)` copy nothing. Elements a `break` leaves untaken go
   with the consumed collection, released when the loop ends. A one-name loop over `Entries` has no
   borrowing form, since no borrowed `(K, V)` tuple exists: `for e in m` is an error whose quick fix
@@ -291,14 +297,20 @@ is copied as today, and sharing isn't preserved there.
     sugar for `Captures`, as in Swift. So the std's `map(f: Fn<(T,), U>)` admits a by-reference
     lambda, and an alias used as a parameter's type takes the parameter default unless it writes
     its `Send`.
+  - **`Scoped` lives only in parameter positions.** Written `Scoped`, and a `Send` type parameter
+    bounded to admit it (`fn twice<S: Captures | Scoped>(f: Fn<(), Unit, Never, S>)`), may appear
+    only where the positional default admits it; anywhere else, a result, a field, a value's type,
+    the `Send` is within `Captures`. So `fn id<S: Captures | Scoped>(f: Fn<…, S>) -> Fn<…, S>` is
+    an error, and no written type carries a by-reference closure out of its frame.
   - **Value type arguments never hold `Scoped`.** A type parameter standing for a value's type
     excludes it, as Swift forbids a non-escaping closure as a generic argument, so `keep<T>(x: T)`,
     `clone`, and `T: Copyable` can't carry one out of its frame. A type parameter standing for a
     function's arguments, `Fn`'s `Args` or a pack of them, keeps the parameter default, so the std's
-    `Setup` and `_joined` still take by-reference lambdas. A closure capturing a value whose type
-    mentions such a pack counts as `Captures | Scoped` (§6.4's union of its captures' classes), so
-    `later<...A>(f: escaping fn(...A), ...args: A)` can't capture `args` in an escaping closure and
-    carry a by-reference lambda out of its frame.
+    `Setup` and `_joined` still take by-reference lambdas.
+  - **A value whose type mentions such a pack counts as `Scoped`** wherever `Send` is checked:
+    captured by an escaping closure, passed to an unscoped call, stored or returned. So
+    `later<...A>(f: escaping fn(...A), ...args: A)` can't capture `args`, nor spread them into an
+    unscoped call, and carry a by-reference lambda out of its frame.
   - So a `Scoped` value can only be called (an async one only in a scoped call, rule 4), or passed to
     another parameter that admits it; storing, returning, sending, cloning it, capturing it in an
     escaping closure, passing it to an unscoped call or as a type argument are the fitting errors
@@ -314,10 +326,13 @@ is copied as today, and sharing isn't preserved there.
   borrowed parameter is the usual error, pointing at the capture; the fix is `const c = clone(x)`
   before the lambda, or `clone(x)` inside it.
 - **After an escaping capture,** a `let` the function still uses is shared, never copied:
-  - **only read after it:** the closure and the function share it immutably, as a `Frozen` is
-    shared; neither may write it, the closure's body is unrestricted, and an owned position after
-    the capture (`rows.push(cfg)`) needs `clone`, as for a borrow;
-  - **written after it, by the closure or by its function:** it lives in a **capture cell**, an
+  - **only read after it:** the capture is an implicit `freeze` (rule 1): one representation, with
+    `Frozen`'s `==`, snapshot and memo rules. Neither may write it, the closure's body is
+    unrestricted, and an owned position after the capture (`rows.push(cfg)`) needs `clone`, as for a
+    borrow;
+  - **written after it, by the closure or by its function,** "after" decided by control flow, back
+    edges included, so a loop writing the variable before a capture on a later iteration counts: it
+    lives in a **capture cell**, an
     implicit `Shared<T>` read and written with plain syntax; an error the cell causes (rule 9)
     points at the write that made it one.
 
@@ -346,6 +361,11 @@ cell, of a transient) are limited to what can't observe an alias:
     concrete instantiation (§8.1, §9.2), the caller getting the error, naming the witness:
     `closed fn findIndex<T>(self: Array<T>, f: fn(T) -> Bool)` is closed under `indexOf`'s
     `fn each: each == item`, and `h->items.sort()` is closed when `T`'s comparison is.
+  - **A call through `any(Trait)`** (§8.3) has no instantiation to judge, so it is opaque, unless
+    the requirement itself is declared `closed`, which every witness must then meet.
+  - **A generic closed body that releases `T` values** (`closed fn reset<T>(self: &Array<T>): self =
+    []`) runs `T`'s `dispose`, judged like a witness: at the instantiation, the caller getting the
+    error when `T` may reach a disposable whose `dispose` isn't closed.
   - **A local `const` bound to a lambda, or a local `fn`,** counts as that lambda, judged as a region
     where it is called or passed, so naming a lambda is a pure refactor.
   - **Function values from anywhere else are opaque:** a callback read from a field, a `let`, a
@@ -361,24 +381,27 @@ cell, of a transient) are limited to what can't observe an alias:
   its last use. `for x in h->items` borrows in place when its body would be a closed lambda (no
   `->`, cell or transient dereferenced, no `await`, only closed calls), exactly as
   `h->items.forEach(fn x: …)` does, so the std's `_deadlineAt` loop over `clock->deadlines` needs no
-  `clone`; `const v = h->items` followed by closed code borrows too.
+  `clone`; `const v = h->items` followed by closed code borrows too. When one call breaks a region
+  (`log(x)` added inside that loop), the error names that call and offers `clone(h->items)`, or
+  `closed` on it if it is local, as witness errors name the witness.
 - **Mocks.** A replacement for a closed function may dereference shared reaches, so stateful fakes (`FakeClock.now`, recording fakes) stay possible. In test builds
-  only, every borrow of a shared reach marks it lent until the borrow ends, and touching a lent reach
-  panics; programs keep no runtime exclusivity check (§18).
+  only, every borrow of a shared reach marks it lent until the borrow ends, and writing a lent reach
+  panics, as does any access while it is lent by `&` or to a call that changes it in place; reads
+  beside a read-only borrow don't. Programs keep no runtime exclusivity check (§18).
 - **Anything else needs a written copy or swap:** passing `h->v` to a call that isn't closed
   (`clone(h->reads).some(...)`, `await http.post(url, clone(h->body))`), binding it, or looping
   over it, while code that isn't closed runs; an owned position (`return clone(h->value)`); or a
   method taking `&self` that isn't closed. The documented form keeps today's semantics, `let v = clone(h->v); v.f(); h->v = v`;
   `let v = replace(&h->v, empty)` avoids the copy where a cheap empty value exists, and code running
   meanwhile sees the empty one.
-- **Releases are calls.** A release runs its `dispose` (§9.1), so a region that may release a value
-  whose `dispose` isn't closed isn't closed, and needs the swap form. A native declares whether it
-  releases (`@Releases` on `clear`, `op_setIndex`, `delete`, `pop`; not on `push` or `length`), a
-  trusted std claim as `@Keeps` is, and it counts only where the released values' type may reach a
-  disposable, by the element type at the call: `h->items.clear()` on an `Array<Int>` stays in place,
-  `h->conns.push(c)` on disposables stays in place, and `h->conns.clear()` is written
-  `const old = replace(&h->conns, [])`. So a `dispose` never runs under a borrow of a shared reach,
-  and releases keep today's timing, with no queue or borrow depth.
+- **Releases are calls.** A release runs its `dispose` (§9.1), an implicit call. A native that
+  replaces or removes values (`@Releases` on `op_setIndex` and `delete`, a trusted std claim as
+  `@Keeps` is) hands what it released back to its caller, which drops it right after the call. So the
+  `dispose` never runs under the native's own borrow, and is the caller's implicit call: it counts in
+  the caller's region only where the released values' type may reach a disposable whose `dispose`
+  isn't closed. `h->sessions[id] = s` and `h->conn = c` both stay one line; inside a borrowing
+  region, a release of such a value makes the region not closed, and the error names it. Releases
+  keep today's timing, with no queue or borrow depth.
 
 This replaces §7.3's copy-in and copy-out for shared structs' values.
 
@@ -414,7 +437,8 @@ at an `await` (§15). Rust's rules guard against two hazards, and this removes o
 | Re-entrancy: code a call runs writes what the call borrowed (`xs.forEach { xs.push(1) }`) | remains |
 | Interleaving: another execution runs while one is suspended | only at `await` |
 
-- **The invariant:** other executions reach a frame only through shared reaches, never its locals.
+- **The invariant:** other executions reach a frame only through shared reaches and immutable shared
+  values (`Copyable` ones, `Frozen` and frozen captures), never its mutable locals.
   A local borrowed or lent across a scoped `await` is safe for that reason, and every borrow of a
   shared reach ends before any suspension, since closed calls can't suspend (rule 9).
 - **Rule 9 relies on it.** With threads, `h->items.length()` could race a `push`, and every handle
@@ -436,15 +460,15 @@ fn report(m: Map<Int, Int>, refresh: fn()):
 - **A visible cost model:** a write to a mutable value never copies, and every deep copy is
   `clone`, a spread or a slice.
 - **Signatures carry what callers rely on:** modes, `borrow` results, `escaping` and `closed` are
-  written, so no caller depends on a body it doesn't read; syntax, never liveness, picks borrow or
-  move (`for` vs `for let`).
+  written, so no caller depends on a body it doesn't read. Bindings and loops never move by
+  themselves (`for` vs `for let`); only an owned position moves, at the last use.
 - **New facts join existing lattices:** non-escaping is a `Send` class, so its fitting and threading
   are `Send`'s, with one positional default (a parameter's function type admits `Scoped`).
 - **One mechanism for access:** projections and indexed loops borrow, so the std's `.ista` and user
   types pay what built-ins pay.
 - **Less runtime machinery:** no uniqueness check before a write, and no copy-on-write in a native
   runtime (`docs/work/linker/native-binary.md` lists it as required today). Counts remain only on
-  immutable `Copyable` values and shared reaches.
+  immutable shared values (`Copyable`, `Frozen`, frozen captures) and shared reaches.
 - **Most of it exists already:** the IR's borrowed parameters, last-use moves and held reads
   become the language's rules. The front end gains errors; the back end loses the `owned` check.
 
@@ -526,8 +550,8 @@ binding order are invisible until an error names them.
   by by-reference lambdas wherever the checker assumes a type parameter holds no `Scoped`.
 
 - **Checker:** owned positions, last-use moves and maybe-moved errors, scoped calls, borrowing
-  consts', branches' and projections' liveness, exclusivity over bindings, non-escaping function
-  functions as `Send`'s `Scoped` class, captures and capture cells, `closed` (checked beside
+  consts', branches' and projections' liveness, exclusivity over bindings, non-escaping functions
+  as `Send`'s `Scoped` class, captures and capture cells, `closed` (checked beside
   `inert`), `Copyable` derivation, and modes in `Fn`. They share the body data flow
   (`docs/reuse/types-and-fitting.md`).
 - **Lowering:** binding order (only `&` places last, rule 6); moves and borrows map onto the
@@ -541,7 +565,8 @@ binding order are invisible until an error names them.
   corpus; `escaping` on stored callbacks; `let`, `borrow`, `closed` and `@Releases` on the std's
   natives, and `closed` on its functions used under borrows; `for let` where loops move; `elementAt`, `keyAt` and `valueAt` on `Array` and `Map`, whose hand-written
   `iterate` go; one-name loops and comprehensions over maps rewritten to `key, value`; every user `iterate(self)`,
-whose cursor captures `self`, takes `let self` or clones.
+whose cursor captures `self`, takes `let self` or clones; a `Send` parameter of a higher-order
+function that only calls its argument (`twice<S: Captures>`) widens its bound to `Captures | Scoped`.
 
 ## Left for later
 
