@@ -9,7 +9,7 @@
  */
 
 import { memo } from '../../../../../../foundation/structures/memo/index.ts';
-import { mayAlias, mayReach, mayShare } from '../../type-facts/type-reach.ts';
+import { mayHoldOne, mayReach, mayReachOne } from '../../type-facts/relations.ts';
 import type { BodyAnalysis } from '../body.ts';
 import type { ReachPairs } from '../cycles/reach-pairs.ts';
 import { isInputRooted } from '../inputs.ts';
@@ -28,7 +28,7 @@ export function entryState(analysis: BodyAnalysis): FlowState {
   const { nodes } = analysis;
   const reach = new ReachState(allowedBy(nodes, analysis.context.facts.pairs));
   const relevant = nodes.inputs.filter(
-    (slot) => slot.input.kind !== 'invocation' && nodes.isRelevant(slot.node),
+    (slot) => slot.input.kind !== 'invocation' && nodes.isTracked(slot.node),
   );
   for (const slot of relevant) {
     reach.fresh(slot.node);
@@ -110,8 +110,8 @@ function allowedBy(nodes: Nodes, pairs: ReachPairs): Allowed {
   const wholes = new Map<NodeId, boolean>();
   return {
     reach: (from, to) => pairs.allows(mayReach, numberOf(from), numberOf(to)),
-    alias: (first, second) => pairs.allows(mayAlias, numberOf(first), numberOf(second)),
-    share: (first, second) => pairs.allows(mayShare, numberOf(first), numberOf(second)),
+    alias: (first, second) => pairs.allows(mayHoldOne, numberOf(first), numberOf(second)),
+    share: (first, second) => pairs.allows(mayReachOne, numberOf(first), numberOf(second)),
     whole: (node) =>
       memo(
         wholes,

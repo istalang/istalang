@@ -17,15 +17,16 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { ContextConstantDeclaration } from '../../../syntax/declarations/index.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import { referenceParameters } from '../../surface/flow/flow-graph.ts';
 import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
 import { isDisposeFunction } from '../disposal/disposal.ts';
 import { defaultsFlows } from '../flow/function-code.ts';
 import type { AnalysisContext } from './analysis/body.ts';
-import { type Analysis, analyze, referenceParameters } from './analysis/index.ts';
+import { type Analysis, analyze } from './analysis/index.ts';
 import type { FindingDeclaration, Violation } from './findings/finding.ts';
-import { joinedSummaries } from './summaries/composition.ts';
 import { cycleRelevance, escapingCycles } from './summaries/escaping.ts';
 import type { GivenValue, Summary } from './summaries/summary.ts';
+import { joinedSummaries } from './summaries/summary.ts';
 
 /** What a function's defaults find. */
 export interface DefaultsFound {

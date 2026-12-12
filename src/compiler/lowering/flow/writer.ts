@@ -8,7 +8,7 @@
  *   so each pass has its own. A read of a variable at a name is the variable's register, which
  *   nothing releases. Any other value gets the register its operation gave: owning what it made, or
  *   borrowing the part it read. A read something may change before its last use holds a copy of
- *   its own instead (reads/held-reads.ts).
+ *   its own instead (checker surface/flow/held-reads.ts).
  * - **Ownership** (docs/arch/definition.md, "Holders"). A value used once is moved where an
  *   instruction takes it (`CodeWriter.take`); a variable, or a value used twice, is copied. Writing
  *   a variable lets go of what it held first. A value's release lets go of its register and of
@@ -28,6 +28,7 @@ import type { Register } from '../../../definition/operands.ts';
 import { handlerBy } from '../../../foundation/structures/kind-table.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
+import { referenceParameters } from '../../checker/surface/flow/flow-graph.ts';
 import type {
   BlockId,
   FlowBlock,
@@ -36,6 +37,8 @@ import type {
   Operation,
   ValueId,
 } from '../../checker/surface/flow/flow-ir.ts';
+import { heldReads, readFactsOf } from '../../checker/surface/flow/held-reads.ts';
+import { type FlowUses, usesOf, writeCountOf } from '../../checker/surface/flow/uses.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import type { NumericSource } from '../../syntax/expressions/literals/numbers.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
@@ -46,8 +49,6 @@ import { FieldLoops } from './field-loops/index.ts';
 import { type FlowEnd, givenInline } from './flow-end.ts';
 import { type FlowLayout, layoutOf } from './layout.ts';
 import { operationWriters } from './operations.ts';
-import { heldReads, readFactsOf } from './reads/held-reads.ts';
-import { type FlowUses, usesOf } from './reads/uses.ts';
 import {
   concreteType,
   declaringWrites,
@@ -60,13 +61,24 @@ import {
 } from './variables.ts';
 import { FlowWaits } from './waits/index.ts';
 
-/** Writes `flow`, its parameters in `parameters`, its root's value given as `end` says. */
+/**
+ * Writes `flow`, its parameters in `parameters`, which its signature's `slots` say how each is
+ * passed, its root's value given as `end` says.
+ */
 export function writeFlow(
   context: FunctionContext,
   flow: FlowFunction,
-  { parameters, end }: { readonly parameters: readonly Register[]; readonly end: FlowEnd },
+  {
+    parameters,
+    slots,
+    end,
+  }: {
+    readonly parameters: readonly Register[];
+    readonly slots: readonly { readonly reference: boolean }[];
+    readonly end: FlowEnd;
+  },
 ): void {
-  const writer = new FlowWriter(context, flow, end);
+  const writer = new FlowWriter(context, flow, end, referenceParameters(flow, slots));
   for (const [index, register] of parameters.entries()) {
     writer.bind(flow.parameters[index] ?? unreachable(`No parameter ${index}.`), register);
   }
@@ -93,8 +105,8 @@ export class FlowWriter {
   readonly #started = new Map<BlockId, number>();
   readonly #uses: FlowUses;
   readonly waits: FlowWaits;
-  /** The reads that hold their value (reads/held-reads.ts), decided before the flow is written. */
-  #held: ReadonlySet<ValueId> = new Set();
+  /** The reads that hold their value (checker surface/flow/held-reads.ts). */
+  readonly #held: ReadonlySet<ValueId>;
   /** The writes of a variable living in a cell that make its cell (variables.ts). */
   readonly declaring: ReadonlySet<Operation>;
   /** A value converted into the field a key of several names names, by the value it converts. */
@@ -106,10 +118,16 @@ export class FlowWriter {
   #next: BlockId | undefined;
   readonly #after: Label;
 
-  constructor(context: FunctionContext, flow: FlowFunction, end: FlowEnd) {
+  constructor(
+    context: FunctionContext,
+    flow: FlowFunction,
+    end: FlowEnd,
+    references: ReadonlySet<ValueId>,
+  ) {
     this.#context = context;
     this.flow = flow;
     this.end = end;
+    this.#held = heldReads(flow, readFactsOf(flow, context.checker, references));
     this.#after = context.code.newLabel();
     this.#layout = layoutOf(flow);
     this.declaring = declaringWrites(flow);
@@ -143,7 +161,6 @@ export class FlowWriter {
     const { code } = this.#context;
     const first = code.registerCount;
     const { order } = this.#layout;
-    this.#held = heldReads(this.flow, readFactsOf(this));
     for (const [position, block] of order.entries()) {
       this.loops.leaving(order[position - 1], block);
       this.#block = block;
@@ -270,7 +287,7 @@ export class FlowWriter {
     }
   }
 
-  /** Whether the read into `value` holds what it reads (reads/held-reads.ts). */
+  /** Whether the read into `value` holds what it reads (checker surface/flow/held-reads.ts). */
   holds(value: ValueId): boolean {
     return this.#held.has(value);
   }
@@ -321,7 +338,7 @@ export class FlowWriter {
     if (known === produced) {
       return;
     }
-    const shared = (this.#uses.writes.get(value) ?? 0) > 1;
+    const shared = writeCountOf(this.flow, value) > 1;
     if (known === undefined && !shared && this.#held.has(value) && code.isBorrowed(produced)) {
       this.bind(value, code.copy(produced, span));
       return;

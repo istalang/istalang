@@ -67,3 +67,11 @@ export function valuesReadBy(operation: Operation): readonly ValueId[] {
 function keyOf(part: Part): readonly ValueId[] {
   return part.kind === 'keyed' ? [part.key] : [];
 }
+
+/** Flow variables that represent the caller's storage, for declared, nested and default bodies. */
+export function referenceParameters(
+  flow: FlowFunction,
+  parameters: readonly { readonly reference: boolean }[],
+): ReadonlySet<ValueId> {
+  return new Set(flow.parameters.filter((_, index) => parameters[index]?.reference === true));
+}

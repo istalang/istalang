@@ -15,9 +15,9 @@
 
 import type { Type } from '../../../../types/type/index.ts';
 import type { Violation } from '../../findings/finding.ts';
-import { composedEffects } from '../../summaries/composition.ts';
+import { sameInput } from '../../input.ts';
 import { type Summary, sameSummary, summaryOf } from '../../summaries/summary.ts';
-import type { Requirement } from '../../summaries/summary-items.ts';
+import { type Effect, effectKey, type Requirement } from '../../summaries/summary-items.ts';
 
 /** What an analysis finds: what its callers apply, and what it reports. */
 interface Findings {
@@ -82,4 +82,27 @@ function sameStrings(first: ReadonlySet<string>, second: ReadonlySet<string> | u
     first.size === second.size &&
     [...first].every((each) => second.has(each))
   );
+}
+
+/**
+ * `summary`, its effects with what applying them makes of each other: a caller applying `a ⇝ b`
+ * and `b ⇝ c` comes to `a ⇝ c` too, in either order. `a` reaching only what `b` reaches composes
+ * with nothing: what `b` comes to reach after it stays apart from it.
+ */
+function composedEffects(summary: Summary): Summary {
+  const effects = new Map(summary.effects.map((each) => [effectKey(each), each] as const));
+  let grown = true;
+  while (grown) {
+    grown = false;
+    for (const first of [...effects.values()].filter(({ inside }) => !inside)) {
+      for (const second of [...effects.values()].filter(({ from }) => sameInput(from, first.to))) {
+        const composed: Effect = { from: first.from, to: second.to, inside: second.inside };
+        if (!effects.has(effectKey(composed))) {
+          effects.set(effectKey(composed), composed);
+          grown = true;
+        }
+      }
+    }
+  }
+  return summaryOf({ ...summary, effects: [...effects.values()] });
 }

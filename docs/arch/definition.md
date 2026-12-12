@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-12-10
-last_updated: 2026-12-10
+last_updated: 2026-12-12
 tags: [definition, ir, lowering, avro]
 ---
 
@@ -118,7 +118,7 @@ values and disposes what loses its last holder in rounds, newest first (docs/arc
 
 A place is a root, a register, a cell (a variable a closure captures or a `&` passes, a shared struct's state) or a reference a `&` parameter holds, and a path of tuple, field and variant steps. `load` reads a place (into a borrowed register, a borrow, or into an owned one, another holder), `store` writes one, changing in place where the value is unique, and `reference` makes the `&` argument a call passes; following a path never runs code.
 
-A borrow, of a register's value or of a part of it (`tupleItem`, `structField`, `variantField`, a borrowing `load`), holds nothing: it reads what it was read from only while that stays as it was. Lowering decides, per flow, which reads something may change before their last use (a write of their variable or of a part of it, a `&` argument, a release; where other code reaches it, a cell a closure shares, a `&` parameter's place, a handle's state, anything running code but a native given values alone), and makes those hold their value instead (`flow/reads/held-reads.ts`), so a value read never changes and outlives its replacement.
+A borrow, of a register's value or of a part of it (`tupleItem`, `structField`, `variantField`, a borrowing `load`), holds nothing: it reads what it was read from only while that stays as it was. Lowering decides, per flow, which reads something may change before their last use (a write of their variable or of a part of it, a `&` argument, a release; where other code reaches it, a cell a closure or a nested call shares, a `&` parameter's place or a place lent to a call giving a future, a handle's state, anything running code: a call, a native's included, a conversion, a getter, a wait, a write or a release), and makes those hold their value instead, so a value read never changes and outlives its replacement. The decision is the checker's flow-IR held reads (`checker/surface/flow/held-reads.ts`), trusting no fact of what a call does, from the flow and the function's signature alone.
 
 An indexed element is no step of a place, so every element read and write is a call: `op_index` and `op_setIndex(&container, key, value)`, as the checker resolved them for its container.
 
