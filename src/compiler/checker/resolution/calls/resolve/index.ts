@@ -37,7 +37,6 @@ import { callCandidate } from '../../../surface/calls/resolved-call.ts';
 import { constructorField } from '../../../surface/fields/named-variants.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import { mentionsOnlyPlaceholders } from '../../../types/inference/variables.ts';
-import { plainValue } from '../../../types/type/functions/passing.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { checkKeyArguments } from '../../../types/written/keys/key-types.ts';
@@ -264,7 +263,7 @@ function completeResolved(
     return errorType;
   }
   const { site, receiver } = request;
-  const { signature, slots } = applied.application;
+  const { signature } = applied.application;
   recordChosen(context, {
     site,
     application: applied.application,
@@ -275,7 +274,6 @@ function completeResolved(
     changeReceiver(context, receiver);
   }
   recordWrittenNames(context, request, applied);
-  const written = request.arguments;
   return applied.result;
 }
 

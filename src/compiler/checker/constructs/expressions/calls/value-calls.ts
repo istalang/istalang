@@ -271,7 +271,7 @@ function completeValueCall(
   given: readonly WrittenArgument[],
   taken: Taken | Inapplicability,
 ): Type | undefined {
-  const { node, name, typeArguments, callee } = call;
+  const { node, name, typeArguments } = call;
   if (!('inference' in taken)) {
     explain(context, { site: node, name, arguments: given, typeArguments }, taken);
     return undefined;

@@ -12,8 +12,11 @@
  * - A field a key of several names names is read in each case of a switch on the key (§10.2).
  */
 
+import type { Place as DefinitionPlace } from '../../../../definition/instructions/places.ts';
 import type { Register } from '../../../../definition/operands.ts';
+import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import type { Checker } from '../../../checker/check.ts';
 import { structFieldOf } from '../../../checker/surface/fields/checked-field.ts';
 import { variantNamedIn } from '../../../checker/surface/fields/named-variants.ts';
 import type { Part, ValueId } from '../../../checker/surface/flow/flow-ir.ts';
@@ -23,6 +26,7 @@ import { unfolded } from '../../../checker/types/type/computed-types.ts';
 import type { FieldMember, Type } from '../../../checker/types/type/index.ts';
 import { isPrimitive } from '../../../checker/types/type/primitives.ts';
 import { tupleElements } from '../../../checker/types/type/tuples.ts';
+import { arrayElement, wellKnownArguments } from '../../../checker/types/type/well-known.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { emitCall } from '../../calls/emit-call.ts';
@@ -37,6 +41,7 @@ import { rebuiltAs } from '../../values/struct-values.ts';
 import { concreteType } from '../variables.ts';
 import type { FlowWriter } from '../writer.ts';
 import { readKeyed } from './keyed-fields.ts';
+import { loadAt } from './locations.ts';
 
 /** The part `part` of `from`, read at `site` into `into`. */
 export function partRead(
@@ -92,11 +97,36 @@ export function partRead(
       );
     case 'item':
       return unreachable('An item is only ever appended.');
+    case 'element':
+      return elementRead(writer, { container: value, key: part.key, into }, span);
     default: {
       const unhandled: never = part;
       return unhandled;
     }
   }
+}
+
+/**
+ * The element of `container` at `key`, read where it stands (§10.2): a key no element stands at
+ * panics, as `op_index` does.
+ */
+function elementRead(
+  writer: FlowWriter,
+  {
+    container,
+    key,
+    into,
+  }: { readonly container: TypedValue; readonly key: ValueId; readonly into: ValueId },
+  span: AnchoredSpan,
+): Register {
+  const { context } = writer;
+  const place: DefinitionPlace = {
+    root: { kind: 'register', register: container.register },
+    path: [{ kind: 'element', key: writer.registerOf(key) }],
+  };
+  const element = slotElementType(context.checker, container.type);
+  const read = loadAt(writer, { kind: 'place', place, behind: false }, element, span);
+  return fittedIn(context, { register: read, type: element }, writer.typeOf(into), span);
 }
 
 /**
@@ -360,4 +390,10 @@ export function globalRead(
       : undefined) ??
     unreachable(`'${entity.name.text}' has no value; the checker should have said so.`);
   return context.constant(constantValue(context.tables, form), known, span);
+}
+
+/** The type of the elements a slot of `container` holds (`isElementSlot`): a `Map`'s values or an `Array`'s items. */
+export function slotElementType(checker: Pick<Checker, 'wellKnownType'>, container: Type): Type {
+  const [, value] = wellKnownArguments(checker, wellKnown.map, container) ?? [];
+  return value ?? arrayElement(checker, container) ?? unreachable('A slot of no Array or Map.');
 }

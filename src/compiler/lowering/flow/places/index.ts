@@ -1,7 +1,8 @@
 /**
  * Places (§7.3, §10.2; docs/arch/definition.md, "Places") as a flow names them (`Place`): a value
- * and the parts into it, which a `write` writes and a call passes by `&`. An element of a container
- * is no part: the flow reads and writes it back through its container's accessors.
+ * and the parts into it, which a `write` writes and a call passes by `&`. An `Array`'s or a `Map`'s
+ * element is an `element` step by its key; any other container's the flow reads and writes back
+ * through its accessors.
  *
  * - A Definition place is a root, how it is reached, and the steps into its value: a variable's
  *   register, the cell a captured or `&`-passed variable lives in, the cell behind a shared struct's
@@ -10,9 +11,10 @@
  * - A field a key of several names reaches is the one the key's value names: a switch on it, each
  *   case reaching its field and the steps past it, the value converted into that field's own type
  *   (`intoKeyedField`), as it is where an instantiation left the key one name.
- * - A place passed by `&` that no cell or reference roots, or that is behind a handle and passed to
- *   code, is copied into a cell of its own and written back once the call returns (copy-in/copy-
- *   out, §7.3): code could read the handle's value meanwhile, which still holds the old one.
+ * - A place passed by `&` is a reference to it. One reaching through an element is lent (`lend`),
+ *   its containers held until the call returns (`endLend`), since its container may move the slot
+ *   (proposal 25B, rule 7). One no cell or reference roots, or that a switch reaches, is copied
+ *   into a cell of its own and written back once the call returns.
  * - A narrowed variable's place steps into the member its union holds; a member with one value, a
  *   literal or `none`, holds nothing there, so its place is a temporary of that value, which is all
  *   a write through it can write. Where several `any` members may hold it, the union's variant
@@ -55,7 +57,7 @@ import {
   loadAt,
   writeAt,
 } from './locations.ts';
-import { laidOutFieldOf } from './parts.ts';
+import { laidOutFieldOf, slotElementType } from './parts.ts';
 
 /** Writes `value` at `place`, or appends it to the array or `Map` being built there. */
 export function writePlace(writer: FlowWriter, operation: OperationOf<'write'>): void {
@@ -113,44 +115,26 @@ function appended(writer: FlowWriter, root: ValueId, item: Register, span: Ancho
 }
 
 /**
- * The arguments `given` passes at `site` to a native or to code: a value as it is, a place by `&`
- * as a reference, copied into a cell where no cell or reference roots it, or where it is behind a
- * handle and passed to code; and what writes those copies back, the last first, once the call
- * returns.
+ * The arguments `given` passes at `site`: a value as it is, and a place by `&` as a reference to it,
+ * lent where it reaches through an element (proposal 25B, rule 7), the lend ended once the call
+ * returns; and what ends those lends, the last first. A place no cell or reference roots, or one
+ * a switch reaches (a narrowed `any` member, a key of several names), is copied into a cell of its
+ * own and written back once the call returns.
  */
 export function passedArguments(
   writer: FlowWriter,
   given: readonly Argument[],
-  { site, native }: { readonly site: NodeOf<string>; readonly native: boolean },
+  { span }: NodeOf<string>,
 ): { readonly arguments: readonly DefinitionArgument[]; readonly leave: () => void } {
-  const { code, tables } = writer.context;
-  const { span } = site;
   const leaves: (() => void)[] = [];
   const passed = given.map((argument): DefinitionArgument => {
     if (argument.kind === 'value') {
       return { kind: 'value', register: writer.registerOf(argument.value) };
     }
-    const { location, type } = locate(writer, argument.place, span);
-    const reference = tables.types.reference(type);
-    if (
-      location.kind === 'place' &&
-      location.place.root.kind !== 'register' &&
-      (!location.behind || native)
-    ) {
-      const dst = code.borrow({ kind: 'reference', to: reference });
-      code.emit({ kind: 'reference', span, dst, place: location.place });
-      return { kind: 'value', register: dst };
-    }
-    const cellType = tables.types.reference(writer.context.checker.cellOf(type));
-    const cell = code.allocate(cellType);
-    const current = loadAt(writer, location, type, span);
-    code.emit({ kind: 'newCell', span, dst: cell, value: current });
-    leaves.push(() => {
-      const copied = { register: loadAt(writer, cellPlace(cell), type, span), type };
-      writeAt(writer, { location, type }, copied, span);
-      code.letGo([cell], span);
-    });
-    return { kind: 'value', register: referenceTo(writer.context, cell, reference, span) };
+    const located = locate(writer, argument.place, span);
+    const { register, leave } = referenceOf(writer, located, span);
+    leaves.push(leave);
+    return { kind: 'value', register };
   });
   const leave = () => {
     for (const each of leaves.toReversed()) {
@@ -158,6 +142,37 @@ export function passedArguments(
     }
   };
   return { arguments: passed, leave };
+}
+
+/** A reference to the place `located`, and what ends it once the call returns (`passedArguments`). */
+function referenceOf(
+  writer: FlowWriter,
+  { location, type }: Located,
+  span: AnchoredSpan,
+): { readonly register: Register; readonly leave: () => void } {
+  const { code, tables } = writer.context;
+  const reference = tables.types.reference(type);
+  if (location.kind === 'place' && location.place.root.kind !== 'register') {
+    const { place } = location;
+    const dst = code.borrow({ kind: 'reference', to: reference });
+    if (place.path.some((step) => step.kind === 'element')) {
+      code.emit({ kind: 'lend', span, into: dst, place });
+      return { register: dst, leave: () => code.emit({ kind: 'endLend', span, reference: dst }) };
+    }
+    code.emit({ kind: 'reference', span, dst, place });
+    return { register: dst, leave: () => undefined };
+  }
+  const cellType = tables.types.reference(writer.context.checker.cellOf(type));
+  const cell = code.allocate(cellType);
+  code.emit({ kind: 'newCell', span, dst: cell, value: loadAt(writer, location, type, span) });
+  return {
+    register: referenceTo(writer.context, cell, reference, span),
+    leave: () => {
+      const copied = { register: loadAt(writer, cellPlace(cell), type, span), type };
+      writeAt(writer, { location, type }, copied, span);
+      code.letGo([cell], span);
+    },
+  };
 }
 
 /**
@@ -220,6 +235,11 @@ function stepped(
     }
     case 'step':
       return steppedInto(writer, { location, type }, part.step, span);
+    case 'element':
+      return {
+        location: deeper(location, [{ kind: 'element', key: writer.registerOf(part.key) }]),
+        type: slotElementType(checker, type),
+      };
     default:
       return unreachable(`A place reaches a part '${part.kind}' into it.`);
   }
