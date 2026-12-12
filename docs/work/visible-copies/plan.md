@@ -15,12 +15,14 @@ Research: `research.md`, with the full reports in `research-raw/`.
 
 ## Process
 
-Nine phases in four waves, in the proposal's stage order: runtime holders (P1c, P2a), places (P3a,
-P3b), visible copies (P4). Groundwork runs first and in parallel: the shared analyses (P1a), the
-parameter words (P1b, since stage 1's hand-over rows need `mut`), and the counted runtime (P1c).
-Every parallel phase has its own worktree and owns disjoint files (`contracts.md`). Every phase gets
-a reviewer and QA, except P1a, which gets the reviewer only. A merge review runs at the end, since
-no single fork sees every partition. I merge phases one at a time.
+Eleven phases in four waves, in the proposal's stage order: runtime holders (P1c, P2a), places
+(P3a, P3b), visible copies (P3c, P4a, P4b). Groundwork runs first and in parallel: the shared
+analyses (P1a), the parameter words (P1b, since stage 1's hand-over rows need `mut`), and the
+counted runtime (P1c). The word checks (P3c) need only the words and summaries, so they run beside
+places. Every parallel phase has its own worktree and owns disjoint files (`contracts.md`). Every
+phase gets a reviewer and QA, except P1a, which gets the reviewer only. A merge review runs at the
+end, since no single fork sees every partition. I merge phases one at a time, and I run the
+generated-programs guarantee property after P4a and P4b merge.
 
 Development speed comes before working middle states. Ista has no users and no deployed code, so
 formats are bumped freely and no compatibility is kept. A phase may leave the task branch failing
@@ -29,25 +31,35 @@ what fails and which phase fixes it. Each phase's own criteria pass. The task br
 `npm run verify` before `herd review merge`.
 
 Each phase updates the spec sections and `docs/` it changes (the proposal's "Spec changes", by
-rule), and `docs/reuse/` for the units it adds.
+rule): `architecture.md` for each new home (and `dependency-layers.mjs`), `definition.md`,
+`runtime.md`, `codegen.md`, and `docs/reuse/` for the units it adds.
 
-Departures from the proposal, decided by the human (2026-12-12):
-- Stage 1 brings no test-build tokens, since a `clone` cause exists only from P4. Stage 1's safety
+**Oracle.** `S<n>` is the n-th line of the proposal's stress examples. Each phase owns, as tests,
+the lines its mechanism decides: P1c S21; P2a S20; P3b S11, S12, S15, S22; P3c S14, S25 and S23's
+warning; P4a the rest.
+
+Departures from the proposal (2026-12-12; the first nine are the human's):
+- Stage 1 brings no test-build tokens, since a `clone` cause exists only from P4a. Stage 1's safety
   net is the differential test of the two runtime modes.
-- The parameter words' surface lands in wave 1 (P1b), and the checks against bodies land in P4.
-- Summaries track types that may contain an unbounded node, a handle, a type parameter or `any`, or
-  a closure, rather than every heap value. Rule 2's demands arise only for those.
+- The parameter words' surface lands in wave 1 (P1b), and the checks against bodies land in P3c.
+- Summaries track types that may contain an unbounded node, a handle (futures, slots and any
+  `@Holds` extern included), a type parameter or `any`, or a closure, rather than every heap value.
+  Rule 2's demands arise only for a subset of those.
 - The runtime has its own native-result contract (K5): a native result counts as a part of its
-  arguments unless a fresh builder made it, and a removed value is handed over.
-- Releasing a value's last holder walks its children, so counts stay exact.
+  arguments unless a K5 constructor made it fresh, and a `@Takes` native hands over what it removed.
+- Releasing a value's last holder walks the children whose type may hold a counted node, so counts
+  stay exact.
 - A range index (`&xs[1..3]`) and an element of a generic `IndexAssignable` container have no place,
   like a user container's element. A narrowed `any` member is a place.
-- The std's `Comparable.compare`, `Equatable` and `Hashable` requirements are `confined`, so
-  `n->edges.sort()` needs no per-instantiation witness substitution, which is out of scope.
-- The lend end check compares a primitive element by value. A shift in a container that the checker
-  missed may go undetected.
 - A function type's `Send` goes into the Definition (format bump), so the verifier checks the release
   timing that rule 3 sets by type.
+- Witness calls are substituted per instantiation, as rule 5 says, by P2b's one substitution rule: a
+  requirement called on a type parameter is an implicit function input. This replaces the
+  `confined`-requirements default, which left S22 an error, since `confined` allows writes through
+  parameters.
+- The lend end check compares the slot's container node with the one the lend last wrote into. Any
+  write the checker missed copies a held container, so this catches it for primitive elements too,
+  with one mechanism. It replaces the by-value default, which missed shifts silently.
 
 ## P1a · Analysis groundwork
 Structural. The held reads, `usesOf` and last uses get one home beside the flow IR (K1). Path
@@ -63,7 +75,7 @@ Additive surface (K4): `mut`, `esc` and `confined` through parser, formatter, bi
 fitting, packs, lambdas, hover and completion. `mut` parameters are changeable. A captured `mut`
 parameter is a cell. `drop` applies to `mut` and `esc` parameters. `clone` is identity.
 `@UnboundedSize` and `@Takes` are declared, and `Array`/`Map` carry `@UnboundedSize`. No words are
-checked against bodies yet (P4).
+checked against bodies yet (P3c).
 - Every form in the proposal's rule 4 parses and round-trips through the formatter. Each word stays
   an identifier anywhere else, and the VS Code grammar test passes.
 - Fitting follows plain ≤ `esc` ≤ `mut esc` and plain ≤ `mut` ≤ `mut esc`, as properties over the
@@ -72,33 +84,36 @@ checked against bodies yet (P4).
 - A pack forwards its items' words (`logged`, `mock`).
 - Changing a plain parameter is still an error. Changing a `mut` parameter is legal and is invisible
   to the caller.
-- No outcome in any existing program changes.
 
 ## P1c · Counted runtime
 Stage 1's runtime half (K5). Structural first: `holders/` becomes a folder, one constructor per
 composite kind, and the runtime `Step` becomes a kind union. Then:
 - one counted class, with lazy counts and pinned holders;
-- the native-result contract, fixing `pop`'s double hold;
+- the native-result contract, `@Takes` read from the extern facts (stubbed until P1b merges);
 - literals that reach an `Array` or `Map` node are built fresh;
 - in test builds, a sample of in-place `owned()` calls is audited against a walk of the node's
   referrers;
-- release that walks children, so counts stay exact;
+- exact release;
 - snapshots keep the sharing of counted nodes (snapshot format bump);
 - the copy-on-every-write test mode.
+
+Criteria:
 - Goldens and the corpus give the same results in both modes, and the extended aliasing property
   covers branches, loops, async, constants, `json.encode` and natives returning parts.
 - A popped disposable is disposed exactly once.
 - After a snapshot round trip, a value shared before the commit is still one node.
-- Live benchmarks don't get slower.
+- S21.
+- Live benchmarks don't get slower, and new ones cover releasing large arrays of composites and
+  natives returning them.
 
 ## P2a · Last-use release
-Stage 1's lowering half. A function type's `Send` goes into the Definition (format bump). Variables let go at their last use (K1's `livesUntil`), or at block end
-when the checker says their type may reach a disposable. A hand-over at the last use is a move, per
-the receivers in rule 3's table. `mut` and `esc` parameters are owned. The verifier covers borrowed
-registers and reads after a let-go.
+Stage 1's lowering half. A function type's `Send` goes into the Definition (format bump). Variables
+let go at their last use (K1's `livesUntil`), or at block end when their type may reach a disposable.
+A hand-over at the last use is a move, per the receivers in rule 3's table. `mut` and `esc`
+parameters are owned. The verifier covers borrowed registers and reads after a let-go.
 - The copy counter shows in-place writes at last use: `let b = a; b.push(1)` with `a` dead, a
   `reduce` accumulator, `x = g(x)`.
-- `const lease = acquireLock(a); await record(lease); debit(a)` still holds the lease to block end.
+- S20.
 - New verifier mutants are refused: a read after a let-go on one path, a borrow outliving its
   source, and a variable whose type's `Send` says it may reach a disposable let go before its
   block's end.
@@ -112,14 +127,17 @@ Rule 5 over every tracked heap value (K8):
   returns;
 - host externs' fixed summary;
 - `@UnboundedSize` fresh tops and `@Takes`;
-- substitution of lambda results and effects at each call, which deletes `withProducer`.
+- one substitution rule for function inputs (lambda results, effects and openings at each call) and
+  for witnesses per instantiation, which deletes `withProducer`.
 
-Witness calls stay unseen code, and the std's `compare`, `==` and `hash` requirements are `confined`. Cycle findings stay relevance-filtered.
+Cycle findings stay relevance-filtered.
 - All existing lifetimes findings are unchanged.
 - Golden std summaries pin the relations the proposal's worked example states.
 - `orders.map(fn(o): o.lines)` relates the result to `orders`' elements, and `rows.map(fn r: r.total)`
   is fresh.
 - `Slot.take`/`receive` give a moved value, and `pending` doesn't.
+- `n->edges.sort()` over a `compare` that only reads has a summary writing through `self` only. One
+  writing through its arguments has a summary writing `Node` state.
 - Lifetimes time on the corpus and the sweeps is reported against main.
 
 ## P2c · Quick fixes
@@ -130,45 +148,66 @@ reassigned, and P1b's misplaced or repeated words.
 - `alias-fixes.ts` goes through the same table, so there is one code-action path.
 
 ## P3a · Places at run time
-Stage 2's runtime half (K6): element steps, `lend`/`endLend`, slot lookup with the missing-key
-panic, lends holding their containers, one write path from the root (holds move to copies), and the
-end check, which compares a primitive element by value. Definition format bump.
-- Property: a write through a lend equals an in-place write, and a write the checker missed copies
-  or panics at the end check, never losing data silently.
+Stage 2's runtime half (K6): element steps, `lend`/`endLend` with the lifecycle K6 states, slot
+lookup with the missing-key panic, lends holding their containers, one write path from the root
+(holds move to copies), and the container-identity end check. Definition format bump.
+- Property: a write through a lend equals an in-place write. A write the checker missed, to an
+  element of any type (shift, removal, reassignment), copies or panics at the end check, never
+  losing data silently.
 - A missing key panics with today's text.
 - Nested lends (`orders[i].addLine` lending `&self.lines`) write in place.
+- A panic inside a lent call releases the lend's holds.
 
 ## P3b · Places in checker and lowering
 Stage 2's compiler half (K7):
 - `&` to an `Array`/`Map` element or to a handle's value is a place, with no copy-in;
+- `livesUntil` covers lends;
 - rule 7's checks: overlap by path and through may-alias handles, lambdas capturing an overlapping
   place, summary-backed writes to the lent root, lends into function parameters checked at callers,
   the async ban through summaries;
-- user and generic `Indexable` elements have no place.
+- user and generic `Indexable` elements, and range indexes, have no place.
 
 E2e runs only after P3a merges.
-- The stress examples' lend lines give their stated verdicts.
+- S11, S12, S15, S22.
 - `element-references.ista`'s `setThenPeek` sees the change.
+- `f(&m[k], g())` lends after `g` runs and sees its write.
 - `swap(&a, &a)` is an error, while `swap(&points[0].x, &points[0].y)` is fine.
 - A sync function passing its `&` parameter to an async call, then lent an element, is an error.
-- §7.3 and §10.2 are rewritten.
+- §7.3, with the evaluation order, and §10.2 are rewritten.
 
-## P4 · Copy demands and migration
-Stage 3:
-- the holder invariant and its demands (rule 2), with `clone` fixes and "unneeded" warnings;
-- `mut`, `esc` and `confined` checked against bodies;
+## P3c · Words checked against bodies
+Rule 4 checked:
+- `mut`, `esc` and `confined` against bodies, with a plain parameter kept offering `esc` or `clone`;
 - the "never changed" and "never kept" warnings;
-- `mock`'s fit check and the fakes' recorded clones;
+- natives' word claims;
+- `mock`'s fit check, and the fakes' recorded clones;
+- migration of the words across the std, the examples, the corpus, the spec examples and the TS test
+  literals.
+- S14, S25, and S23's warning.
+- Each word's error and warning fires on its smallest case and is silent on the proposal's worked
+  example.
+- `mock(time.at, clock.at)` and a `FakeQueue`'s `send` fit. A replacement opening an argument the
+  target doesn't is an error.
+
+## P4a · Copy demands
+Rule 2:
+- the holder invariant and its demands, with `clone` fixes and "unneeded" warnings;
 - the checker running K1 with summary-backed facts;
 - language-server marks at the `clone` and at the paying write;
-- test-build tokens asserting the guarantee;
-- the migration of the std, the examples, the corpus, the spec examples and the TS test literals
-  (`scripts/rewrite/` reusing P2c's fixes).
-- Every stress example gives its stated verdict, as tests.
-- Over generated programs, no unbounded copy happens in a test build without a `clone` cause.
-- `npm run verify` passes, and the checker's time on the corpus and the sweeps is reported against
-  main.
+- the `clone` migration of the std (`iterate` lambdas included), the examples, the corpus, the spec
+  examples and the TS test literals, with `scripts/rewrite/` reusing P2c's fixes.
+- Every stress line P4a owns gives its stated verdict.
+- Each demand's quick fix removes its error.
+- `npm run verify` passes. The checker's time on the corpus and the sweeps is reported against main.
+
+## P4b · Test-build tokens
+Rule 3's test builds: each hold carries a token and its cause, and a child of a copied node takes
+its cause. `clone` holds with a `clone` cause. `owned()` fails when it copies an unbounded node with
+more than one live holder not made by `clone`.
+- A hand-written copy without a `clone` cause fails in a test build. The same copy with one passes.
+- A native returning a cached array is caught.
+- Production builds carry no tokens.
 
 ## Out of scope
 The proposal's "Left for later": a mutable accessor for user containers, `confined` on function
-types, and skipping holds for registers proven unique. Witness substitution per instantiation.
+types, and skipping holds for registers proven unique.
