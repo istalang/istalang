@@ -179,33 +179,43 @@ A parameter says two independent things about the argument's own value: whether 
 - **Checked against the body,** so a declaration's signature tells callers everything about its
   parameters. Natives claim them: `push`'s `x`, `op_setIndex`'s `value`, `put`'s `value`, and a map's
   new key and value are `esc`. A parameter `@Keeps` names as kept must be `esc`.
-- **Conditional on function arguments,** as `confined` is (rule 5): what a higher-order function's
-  function parameters do with their arguments doesn't decide its own words; each call applies the
-  words of the lambda it passes, read from that lambda's body, as its types are. So
-  `rows.reduce([], fn acc, r: { acc.push(r); acc })` counts `[]` as changed and `rows`' elements as
-  held by the result at that call, and `reduce`'s signature stays plain.
+- **`esc` is conditional on function arguments; `mut` is declared.** In a higher-order function's
+  body, a call to a function parameter counts as keeping its arguments, for that body's own holders,
+  and never as changing them unless the declared type says `mut`. At each call, the `esc` words of the
+  lambda passed, read from its body as its types are, apply to the arguments whose type reaches that
+  lambda parameter's type; so a lambda that keeps its parameter doesn't force `esc` onto the
+  higher-order function. Keeping is a checker fact only, so this changes nothing at run time. `mut`
+  can't be conditional: the higher-order function is compiled once and its own parameters are
+  borrowed, so a callback that changes what it is given must be allowed by the declared type,
+  `reduce(mut initial: A, f: fn(mut A, T) -> A)`, and a lambda with a `mut` parameter fits only such
+  a type. A stored function value is judged by its declared `Fn`.
 - **What the caller pays:** a `mut` argument still used afterwards needs `clone`; an `esc` argument
   is a kept holder (rule 2), so the caller needs `clone` when it later opens its variable, or stays
   live across code that may open the kept value, while the kept holder lives:
   `slot.put(order); order.lines.push(l)` asks for `slot.put(clone(order))`, and `batch.push(order);
   log(order.id)` needs nothing.
 - **For an async function,** "the call" lasts until its future ends.
-- **Function types record both words** where a function value is stored, as `Fn`'s `Args` records
-  `&T` (§6.4). A function doing less with its argument fits where one doing more is expected,
+- **Function types record both words** before each item, as `Fn`'s `Args` records `&T` (§6.4):
+  `fn(mut A, esc T) -> A`, `Fn<(mut A, esc T), A>`. A function doing less with its argument fits where one doing more is expected,
   through §6.4's wrapper: plain ≤ `esc` ≤ `mut esc`, and plain ≤ `mut` ≤ `mut esc`. A witness may do
   less than its requirement.
-- `mut` and `esc` are contextual: keywords only before a parameter's name, so identifiers named
-  `mut` or `esc` stay legal. They, and `confined`, don't tell overloads apart (§6.3).
+- `mut`, `esc` and `confined` are contextual: keywords only before a parameter, a parameter's type
+  item or a function head, so identifiers with those names stay legal. None tells overloads apart
+  (§6.3).
 
 ### 5. `confined`: shared state
 
 Parameters say what a call does to its arguments' values; `confined` says what it does to shared
-state. A function is **confined** when it writes no shared state that existed before the call: no
-handle's state, whether reached through a parameter or not, no context constant, and no transient or
-cell it didn't create; it passes no `&`
+state. A function is **confined** when the only shared state it writes is handle state reachable from
+its arguments: no context constant, no transient or cell it didn't create, and no handle reached
+otherwise; it passes no `&`
 parameter on to an async call, releases nothing whose `dispose` isn't confined, and calls only
 confined functions, §9.1's implicit calls included.
 
+- **Judged at each call by type:** a confined call may write handle state of the types its
+  arguments can reach, and nothing else, so `outbox.send(m)` and `slot.put(v)` are confined, and
+  `const items = cart->items; outbox.send(m); log(items)` needs no `clone`, since an `Outbox` can't
+  reach a cart's items.
 - **Inferred from the body within a package,** as a greatest fixpoint over recursive functions, so a
   plain function is free; a caller's error names the write that made a callee unconfined. A lambda
   writing a cell its enclosing function created counts as that function's own write.
@@ -225,10 +235,10 @@ confined functions, §9.1's implicit calls included.
   whose type can reach the result's; an async call's future holds every by-value argument until it
   ends. `confined` is inferred within a package (rule 5), and §16's cycle facts stay read from
   bodies, as today.
-- **Code that may open a place,** cited by rules 2, 4 and 7, is: a call that may write it, through a
-  `mut` or `&` parameter whose argument can reach it, or, for handle state or other shared state, a
-  call that isn't confined (whether an argument reaches a handle is judged by type); the flow's own
-  opening of it; and a wait (`await`, a `select`), since other executions
+- **Code that may open a place,** cited by rules 2, 4 and 7, is: a call taking it through a `mut`
+  or `&` parameter; for handle state, a call one of whose arguments can reach a handle of that
+  state's type (judged by type, since handles alias), or one that isn't confined; for other shared
+  state, a call that isn't confined; the flow's own opening of it; and a wait (`await`, a `select`), since other executions
   run during one. The held-read predicate (`held-reads.ts`, moving beside `flow-ir.ts`) already lists
   the same three, and lowering uses it trusting no fact or claim.
 - **A write through a `&` parameter** counts as code that may open every held read, in the same body,
@@ -286,7 +296,8 @@ instantiation); `mut` and `esc` on its parameters; what its result holds and kee
 fn map<T, U>(self: Array<T>, f: fn(T) -> U) -> Array<U>           # plain: reads self, builds anew
 fn filter<T>(self: Array<T>, keep: fn(T) -> Bool) -> Array<T>     # plain: parts of self in the result
 fn find<T>(self: Array<T>, f: fn(T) -> Bool) -> T?                # plain: the result fact
-fn reduce<T, A>(self: Array<T>, initial: A, f: fn(A, T) -> A) -> A   # plain: each call applies its lambda's words
+fn reduce<T, A>(self: Array<T>, mut initial: A, f: fn(mut A, T) -> A) -> A   # callbacks may change acc
+confined extern fn send<T>(self: Inbox<T>, esc m: T)              # writes only state reachable from self
 fn sorted<T>(mut self: Array<T>) -> Array<T>                      # changes its own holder
 confined extern fn push<T>(self: &Array<T>, esc x: T)             # keeps x in self's place
 confined extern fn op_setIndex<K, V>(self: &Map<K, V>, esc key: K, esc value: V)
@@ -368,8 +379,8 @@ confined extern fn op_setIndex<K, V>(self: &Map<K, V>, esc key: K, esc value: V)
 - A parameter's own value is read-only by default; `mut` (changes it) and `esc` (reachable after the
   call by anything but the result) are orthogonal copy facts, contextual, scoped to types reaching
   an unbounded node, checked, and conditional on function arguments.
-- `confined` covers shared state (handles' state, context constants, transients, cells), inferred
-  within a package, written as a claim.
+- `confined`: writes no shared state but handle state reachable from its arguments, judged by type at
+  each call; inferred within a package, written as a claim.
 - `@UnboundedSize` stays written; recursive types aren't copy events.
 - `&` is one reference to a place; overlap is by path; a lend opens its path and holds its
   containers; a user container's element has no place.
@@ -427,6 +438,13 @@ Kept so that later reviews don't reopen them.
 - **`esc` including "returned" and stores into local composites: reverted.** It marked every getter's
   and search's argument kept for good (`orders.find(isBig); orders.push(o)` needed `clone`). Returning
   is the result fact; a part of a local composite ends with it.
-- **Parameter words decided unconditionally by the signature: replaced** by `confined`'s
-  conditionality on function arguments, so a lambda that keeps its parameter doesn't force `esc` onto
-  the higher-order function and its caller.
+- **Parameter words decided unconditionally by the signature: replaced for `esc`** by conditionality
+  on function arguments, so a lambda that keeps its parameter doesn't force `esc` onto the
+  higher-order function and its caller.
+- **Conditional `mut`: reverted.** A higher-order function is compiled once and its parameters are
+  borrowed, so a lambda changing what it is given would copy with no `clone` site anywhere
+  (`rows.reduce([], fn acc, r: { acc.push(r); acc })`); `mut` is written in the declared type.
+- **`confined` forbidding every handle write: replaced** by "only handle state reachable from its
+  arguments, judged by type". The strict form made `send`, `put` and `take` unconfined, taxing every
+  read through `->` held across a send and blocking lends like `orders[id].ship(outbox)`. A separate
+  per-type `confined` level was not needed.
