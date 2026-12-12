@@ -39,9 +39,9 @@
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
-import type { VariableEntity, VariableOwner } from '../../../binder/entities/variables.ts';
+import type { VariableOwner } from '../../../binder/entities/variables.ts';
 import { chainStepOf } from '../../../syntax/expressions/access/chains.ts';
-import type { Dereference, Index } from '../../../syntax/expressions/access/index.ts';
+import type { Index } from '../../../syntax/expressions/access/index.ts';
 import { type PlaceStep, placePath } from '../../../syntax/expressions/access/places.ts';
 import { type Expression, unparenthesized } from '../../../syntax/expressions/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
@@ -52,10 +52,9 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { unionStoodFor } from '../../types/conditions/reading/open-bounds.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { keyMembers } from '../../types/traits/fields/struct-keys.ts';
-import type { ParameterSlot, Type } from '../../types/type/index.ts';
+import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import { isElementSlot } from '../../types/type/well-known.ts';
-import type { ArgumentPassing } from '../choosing/binding/call-arguments.ts';
 import { runsAtOnce, writeElement } from './collection-functions.ts';
 import { fieldWriteOf, itemWriteOf, type PartWrite } from './part-writes.ts';
 
@@ -262,12 +261,6 @@ function linkedHandleOf(context: BodyContext, target: Expression): Type | undefi
   return node.kind === 'Dereference' && chainStepOf(node) !== undefined
     ? context.typeOf(node.operand)
     : undefined;
-}
-
-/** The variable `name` names, if it names one. */
-export function variableAt(context: BodyContext, name: Identifier): VariableEntity | undefined {
-  const entity = context.entityOf(name);
-  return entity?.kind === 'variable' ? entity : undefined;
 }
 
 /** The elements `steps` reach, each a step its container's `op_index` reads, not a keyed field. */

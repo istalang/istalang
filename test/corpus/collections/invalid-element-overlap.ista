@@ -6,6 +6,7 @@
 # elements of one container may be one, keys being known only when running; a container and its
 # element, an element and its own container as `&self`, and one variable twice overlap. Parts of
 # one element its path tells apart, and places of different variables, are fine.
+
 import * as runtime from '/std/runtime'
 
 struct Point { x: Int, y: Int }

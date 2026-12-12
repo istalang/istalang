@@ -8,9 +8,9 @@
 import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import { type PlaceStep, placePath } from '../../../syntax/expressions/access/places.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
+import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { variableAt } from '../../resolution/calls/places.ts';
 import type { AssignedPart } from '../../surface/body/checked-fit.ts';
 import { type OverlapPath, overlaps } from '../../surface/flow/place-overlap.ts';
 
@@ -97,4 +97,10 @@ const apart = () => false;
 interface PlaceIdentity {
   readonly path: OverlapPath<VariableEntity>;
   readonly text: string;
+}
+
+/** The variable `name` names, if it names one. */
+function variableAt(context: BodyContext, name: Identifier): VariableEntity | undefined {
+  const entity = context.entityOf(name);
+  return entity?.kind === 'variable' ? entity : undefined;
 }

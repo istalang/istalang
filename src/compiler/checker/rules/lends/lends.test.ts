@@ -156,6 +156,17 @@ fn bump(x: &Int): x += 1
     expect(reported(module(grid, body))).toEqual(reportedNothing);
   });
 
+  it("is no place for a type parameter's, whatever its instantiation", () => {
+    const declarations = `
+fn bump(x: &Int): x += 1
+fn bumpFirst<C: Indexable<Int, Int> & IndexAssignable<Int, Int>>(c: &C): bump(&c[0])
+`;
+    expect(reported(module(declarations, 'let xs = [1]\nbumpFirst(&xs)'))).toEqual({
+      codes: [codes.noPlace],
+      spanTexts: ['c[0]'],
+    });
+  });
+
   it('is no place for a slice of an Array', () => {
     const declarations = 'fn clear(xs: &Array<Int>): xs = []';
     const body = 'const xs = [1, 2, 3]\nclear(&xs[0..2])';
