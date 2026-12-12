@@ -71,9 +71,11 @@ area is the implementer's.
 
 ## K6 · Places in the Definition (owner P3a; P3b emits it)
 - `PlaceStep` gains `{ kind: 'element'; key: Register }`. The container kind is derived from the
-  type table, never stored.
+  type table, never stored. Every place-taking instruction (load, store, reference, lend) accepts
+  element steps: `xs[i].n = v` and `m[k] += 1` go through a `Place` with element steps.
 - One instruction pair:
-  - `lend { root: Register; steps: PlaceStep[]; into: Register }` finds the slot (a missing key
+  - `lend { place: Place; into: Register }`, over the existing `Place` (root register, cell or
+    reference; path with element steps), finds the slot (a missing key
     panics), opens the path by copying each shared node down to the slot, holds every container on
     it, and writes the reference to `into`.
   - `endLend { reference: Register }` re-finds the slot from the root. It panics unless the slot's
