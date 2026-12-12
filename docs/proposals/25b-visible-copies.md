@@ -127,7 +127,7 @@ source, so every other write copies a bounded number of nodes, recursive types i
   | Holder | Ends | Other code reaches it |
   |---|---|---|
   | a variable | at its let-go (rule 3), and not before the last closure capturing it ends | no, unless captured |
-  | a captured `let`'s cell | when the last closure capturing it ends; a lambda storing its argument there keeps it | yes | yes, to code holding a closure over it |
+  | a captured `let`'s cell | when the last closure capturing it ends; a lambda storing its argument there keeps it | yes, to code holding a closure over it |
   | a part of a local composite | when its composite ends | as its root |
   | a `&` parameter's place | flow-local between waits and calls that may write it other than through that `&` parameter itself (rule 6); at those points and at the exit, it is the caller's | at those points |
   | a call in progress, a plain parameter | when the call ends | no |
@@ -250,11 +250,16 @@ A parameter says two independent things about the argument's own value: whether 
   the call, a closure that outlives it, a cell).
   Returning a parameter or a part of it is not keeping it, and a closure in the result *is* the
   result, related to the values it captures through the input "the closure itself", so `iterate`
-  needs no `esc self`. Two things still hold for it: a plain function parameter it captures needs
-  `esc`, since calls through the returned closure come after the call; and its own results follow
-  rule 2, so `iterate`'s lambda returns `clone(self[position])`, an O(1) share per step, since a
-  capture is state the cursor's caller doesn't own. A plain parameter kept is an error whose
+  needs no `esc self`. Its own results follow rule 2, so `iterate`'s lambda returns
+  `clone(self[position])`, an O(1) share per step, since a capture is state the cursor's caller
+  doesn't own. A plain parameter kept is an error whose
   fix writes `esc x`, or `clone(x)`.
+- **`esc` on a function-typed parameter** means *called after the call*, the result included: a
+  closure in the result capturing a plain function parameter needs `esc f`, since calls through
+  the returned closure come after the call. It says nothing of values, which the function's own
+  type's words carry (below).
+- **Destructured parameters** (§6.1) take one set of words, written before the pattern, for every
+  part it binds (`mut esc Point{x, y}`).
 - **For value types** (structs, tuples, enums, arrays, maps, type parameters, and unions with a
   value-type member): adding a field to a struct changes no signature. Primitives, handles, futures,
   and optionals and unions of them take neither word, since keeping or sharing them never copies; a
@@ -385,9 +390,7 @@ A type parameter or `any(Trait)`, at any depth, *contains*, *may share* with and
     and is judged afterwards by its declared type's words, so `fn listen(bus: Bus, esc f: fn(esc Array<Int>))` must
     write the inner `esc`, and a keeping lambda doesn't fit a plain `fn(T)` there;
   - **packs** (§8.1): a pack standing for a function's arguments carries their words, as `Args`
-    does, and a forwarding wrapper's own `...args: A` takes its items' words (`logged`); a
-    destructured parameter (§6.1) takes one set of words, written before its pattern, for every
-    part it binds (`mut esc Point{x, y}`); one stored as values (`Array<A>` in a recorder) keeps its items, so it stores clones.
+    does, and a forwarding wrapper's own `...args: A` takes its items' words (`logged`); one stored as values (`Array<A>` in a recorder) keeps its items, so it stores clones.
 - **Host externs** (§17) get a fixed summary, since the host gets copies (§17.4) and never holds a
   language value: they open, keep and write nothing, and their result is fresh.
 - **`confined` is the written claim of "no ambient writes":** `confined fn f(…)` makes the body an
@@ -470,7 +473,8 @@ passed by `&` (**lent**):
   so a sync function passing its `&` variable to an async call stays legal, as §7.3 allows.
 - **The lend's holds** make a write the checker missed copy the container instead of moving the slot
   under the reference, so no reference dangles. Writes through the lent reference open from the root
-  like any other write, the lend's own holds not counted, so a container shared during the lend (a
+  like any other write, the holds of every lend active on the path not counted (a nested lend, as
+  `orders[i].addLine` lending `&self.lines`, included), so a container shared during the lend (a
   callee keeping `clone(state->orders)`) copies before the write instead of changing under the
   `clone`; the path is bounded, so this costs a few count reads per write. When such a write copies
   a container on the path, the lend's holds move to the new nodes and its slot to the new container,
