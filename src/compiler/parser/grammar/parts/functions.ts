@@ -36,6 +36,9 @@ function parseParameter(parser: Parser): Parameter {
   const { start } = cursor.token.span;
   const words = parseParameterWords(parser);
   const rest = cursor.eat(spreadOpener);
+  if (words !== undefined && rest !== undefined) {
+    parser.report(parserDiagnostics.misplacedParameterWords(parser.textSpanOf(words.span)));
+  }
   const binding =
     rest === undefined && startsPattern(parser)
       ? bindingOf(parser.parameterPattern())

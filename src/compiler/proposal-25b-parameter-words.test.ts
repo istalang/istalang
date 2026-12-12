@@ -28,6 +28,10 @@ describe('a mut parameter', () => {
     'fn summed(mut Point{x, y}) -> Int:',
     '  x += 10',
     '  x + y',
+    'fn countedFrom(base: Int, mut n: Int = base) -> Int:',
+    '  fn add(by: Int): n += by',
+    '  add(2)',
+    '  n',
     'fn counted(mut n: Int) -> Int:',
     '  fn add(by: Int): n += by',
     '  add(2)',
@@ -45,7 +49,13 @@ describe('a mut parameter', () => {
   });
 
   it('lives in a cell a closure capturing it changes', async () => {
-    expect(await runMain('Int', 'return counted(1)', declarations)).toBe(6);
+    expect(
+      await runMain(
+        'Int',
+        'return counted(1) * 100 + countedFrom(3) * 10 + countedFrom(0, 5)',
+        declarations,
+      ),
+    ).toBe(657);
   });
 
   it('checks clean, while a plain one changed is still an error', () => {
@@ -202,6 +212,18 @@ describe('a witness (§8.2) and an overload (§6.3)', () => {
     expect(
       reported(program('fn f(xs: Array<Int>): ()', 'fn f(esc xs: Array<Int>): ()')).codes,
     ).toEqual([checkerDiagnostics.overloadClash.code]);
+  });
+});
+
+describe('a rest parameter or a pack (§6.1)', () => {
+  it('takes no word, being no parameter a caller passes a value to', () => {
+    for (const text of [
+      'fn f(mut ...xs: Array<Int>): ()',
+      'fn f(esc ...xs: Array<Int>): ()',
+      'fn f<...A>(mut esc ...args: A): ()',
+    ]) {
+      expect(reported(text).codes, text).not.toEqual([]);
+    }
   });
 });
 

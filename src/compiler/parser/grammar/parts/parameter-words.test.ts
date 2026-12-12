@@ -82,6 +82,16 @@ describe('parameter words (§6.1)', () => {
     );
   });
 
+  it('report words on a rest parameter, which collects its arguments', () => {
+    expect(reported('module', 'fn f(mut ...xs: Array<Int>): ()')).toEqual(
+      reportedOnce(misplacedParameterWords.code, 'mut'),
+    );
+  });
+
+  it('stand before an array pattern set apart', () => {
+    expect(wordsOf('fn f(mut [a, b]: Array<Int>): ()')).toEqual(['mut ']);
+  });
+
   it('report words on a reference', () => {
     expect(reported('module', 'fn f(mut x: &T): ()')).toEqual(
       reportedOnce(referenceWords.code, 'mut'),

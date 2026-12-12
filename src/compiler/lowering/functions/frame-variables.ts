@@ -130,8 +130,7 @@ function mayBeLeftOut(parameter: NestedParameter): boolean {
 
 /**
  * The register a `mut` parameter's variable owns, a copy of `argument` its changes write, unseen by
- * the caller (§6.1), in a cell of its own where a closure captures it, as a captured `let` is
- * (§6.4); `argument` itself for any other parameter, which the call holds.
+ * the caller (§6.1); `argument` itself for any other parameter, which the call holds.
  */
 function ownedIfChanged(
   context: EntryContext,
@@ -141,16 +140,30 @@ function ownedIfChanged(
   if (!(parameter.passing.kind === 'value' && parameter.passing.mut)) {
     return argument;
   }
-  const { code, tables, checker } = context;
+  const { code, tables } = context;
+  const owned = code.allocate(tables.types.reference(concreteType(context, parameter.type)));
+  code.emit({ kind: 'copy', span: parameter.node.span, dst: owned, src: argument });
+  return owned;
+}
+
+/**
+ * The register `parameter`'s variable lives in: `value` moved into a cell of its own where a
+ * closure captures a `mut` parameter, as a captured `let` is (§6.4), else `value`.
+ */
+function inCellIfCaptured(
+  context: EntryContext,
+  parameter: NestedParameter,
+  value: Register,
+): Register {
   const { name, span } = parameter.node;
-  const type = concreteType(context, parameter.type);
-  const owned = code.allocate(tables.types.reference(type));
-  code.emit({ kind: 'copy', span, dst: owned, src: argument });
-  if (name === undefined || !context.body.inCell(name)) {
-    return owned;
+  const changeable = parameter.passing.kind === 'value' && parameter.passing.mut;
+  if (!changeable || name === undefined || !context.body.inCell(name)) {
+    return value;
   }
+  const { code, tables, checker } = context;
+  const type = concreteType(context, parameter.type);
   const cell = code.allocate(tables.types.reference(checker.cellOf(type)));
-  writeCell(code, { cell, produced: owned, declares: true }, span);
+  writeCell(code, { cell, produced: value, declares: true }, span);
   return cell;
 }
 
@@ -164,18 +177,22 @@ function enterParameters(
   slots: readonly FrameSlot[],
   arguments_: readonly (Register | undefined)[],
 ): Register[] {
-  const values: Register[] = [];
+  const owned: Register[] = [];
   for (const [position, { parameter }] of slots.entries()) {
     const argument = arguments_[position];
     if (argument !== undefined) {
-      const value = mayBeLeftOut(parameter)
-        ? computeLeftOut(context, parameter, { argument, before: values.slice(0, position) })
+      owned[position] = mayBeLeftOut(parameter)
+        ? computeLeftOut(context, parameter, { argument, before: owned.slice(0, position) })
         : ownedIfChanged(context, parameter, argument);
-      declareVariable(context, parameter, value);
-      values[position] = value;
     }
   }
-  return values;
+  // Defaults read the values before them, so a captured one moves into its cell once all are in.
+  return owned.map((value, position) => {
+    const { parameter } = slots[position] as FrameSlot;
+    const variable = inCellIfCaptured(context, parameter, value);
+    declareVariable(context, parameter, variable);
+    return variable;
+  });
 }
 
 /**

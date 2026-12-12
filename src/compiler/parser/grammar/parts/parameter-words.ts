@@ -3,8 +3,8 @@
  * type's item, in any order (syntax/tokens/words/parameter-words.ts).
  *
  * Both are contextual, so a word is one only where what follows can be what it modifies on its line:
- * a name, a keyword starting a type or a pattern (`fn`, `struct`), `...`, `&`, or a `(` or `{` set
- * apart by a space. A parameter or a type named `mut` stays one: `fn f(mut)`, `fn f(mut: Int)`,
+ * a name, a keyword starting a type or a pattern (`fn`, `struct`), `...`, `&`, or a `(`, `{` or `[`
+ * set apart by a space. A parameter or a type named `mut` stays one: `fn f(mut)`, `fn f(mut: Int)`,
  * `fn(mut) -> R`, and `mut(a)` and `mut{a}`, which call or brace it. A repeated word costs one
  * diagnostic, and the node keeps what the words mean.
  */
@@ -26,7 +26,7 @@ const modified: ReadonlySet<CursorKind> = new Set([
 ]);
 
 /** What a word's next token may be when a space sets it apart (the banner). */
-const modifiedApart: ReadonlySet<CursorKind> = new Set(['(', '{']);
+const modifiedApart: ReadonlySet<CursorKind> = new Set(['(', '{', '[']);
 
 /** The words starting at the cursor, read; undefined, reading nothing, where none starts. */
 export function parseParameterWords(parser: Parser): ParameterWords | undefined {

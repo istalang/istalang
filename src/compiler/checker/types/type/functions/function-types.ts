@@ -30,7 +30,7 @@ import {
 import { errorType } from '../primitives.ts';
 import { tupleElements, tuplePassings } from '../tuples.ts';
 import type { Futures } from './futures.ts';
-import { passesWithin, plainValue, sharedWords } from './passing.ts';
+import { plainValue, sharedWords } from './passing.ts';
 
 /** What `functionType` builds a function type of; its pack may be any type bound to one. */
 interface FunctionParts extends WrittenThrough {
@@ -140,16 +140,4 @@ export function headResult(
     return value;
   }
   return futureOf(value, typeof kind === 'function' ? kind() : kind);
-}
-
-/**
- * Whether each fixed by-value parameter of `lower` writes no word `upper`'s doesn't at its
- * position, so a function of `lower` serves where one of `upper` is called (the banner). A pack's
- * items, paired as a tuple, are passed alike or not at all.
- */
-export function wordsWithin(lower: FunctionType, upper: FunctionType): boolean {
-  return lower.parameters.every((parameter, index) => {
-    const other = upper.parameters[index];
-    return other === undefined || passesWithin(parameter.passing, other.passing);
-  });
 }

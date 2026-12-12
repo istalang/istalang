@@ -38,12 +38,12 @@ import { getterResultFor, requiredFunctionsOf } from '../../../types/traits/trai
 import { mustHold } from '../../../types/type/answers.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
 import { isSimpleKind, simpleKind } from '../../../types/type/functions/code-kinds.ts';
-import { passesWithin, plainValue } from '../../../types/type/functions/passing.ts';
+import { plainValue, wordsWithin } from '../../../types/type/functions/passing.ts';
 import type { TraitBound, Type, UnionType } from '../../../types/type/index.ts';
 import { baseOf } from '../../../types/type/literals.ts';
 import { isTrait } from '../../../types/type/traits/trait.ts';
 import { leastMarkMaking } from '../../applying/call-kinds.ts';
-import type { CallArgument, SignatureSlot } from '../../choosing/binding/call-arguments.ts';
+import type { CallArgument } from '../../choosing/binding/call-arguments.ts';
 import {
   type Candidate,
   fieldGetterCandidates,
@@ -239,7 +239,7 @@ export function chooseWitnessAmong(
     const kind = signature.kind();
     return (
       (isMarkVariable(checker, kind) || meetsRequirementKind(checker, required, kind, type)) &&
-      wordsWithinRequired(signature.parameters, required.parameters)
+      wordsWithin(signature.parameters, required.parameters)
     );
   });
   const callArguments = required.parameters.map((slot, index): CallArgument => {
@@ -253,20 +253,6 @@ export function chooseWitnessAmong(
     };
   });
   return chooseAsValue(checker, candidates, callArguments, { boundGoals: goals });
-}
-
-/**
- * Whether each of a witness's `own` by-value parameters writes no word the `required` one at its
- * position doesn't; a reference against a value is the call's to refuse.
- */
-function wordsWithinRequired(
-  own: readonly Pick<SignatureSlot, 'passing'>[],
-  required: readonly Pick<SignatureSlot, 'passing'>[],
-): boolean {
-  return required.every(({ passing }, index) => {
-    const witness = own[index]?.passing;
-    return witness?.kind !== 'value' || passing.kind !== 'value' || passesWithin(witness, passing);
-  });
 }
 
 /**
