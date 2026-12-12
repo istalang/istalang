@@ -20,3 +20,4 @@ tags: [debt, visible-copies, proposal-25b]
   - skip the release walk of a node that no shared part hangs below;
   - count a node as held by its builder at birth, with no separate `hold` call;
   - batch let-gos, or skip the call on a register already empty (~3% faster, +22 KB release module, measured).
+- [ ] P3a: a map written in place forgets its key table. `Lifetimes.owned` calls `ValueSemantics.forget`, which drops a map's hash and its table, so the next lookup hashes every key again: each `setEntry` through a native, and now each write through a lent map element (`m[k].push(x)`, an element step), costs O(n), and a loop of them O(n²). A value replaced in place keeps every key, and `setEntryInPlace`/`deleteEntryInPlace` keep or drop the table themselves, so `owned` could drop only the hash (`foundation/language/values/index.ts`, `runtime/run/holders/lifetimes/index.ts`).

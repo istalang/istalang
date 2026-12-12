@@ -38,9 +38,9 @@ export function isFresh(node: CompositeValue): boolean {
   return holdersOf(node) === 0;
 }
 
-/** Whether a write may change `node` in place: it has one holder at most. */
-export function hasOneHolder(node: CompositeValue): boolean {
-  return holdersOf(node) <= 1;
+/** Whether a write may change `node` in place: one holder at most, not counting `discounted`. */
+export function hasOneHolder(node: CompositeValue, discounted = 0): boolean {
+  return holdersOf(node) - discounted <= 1;
 }
 
 /** One holder more of `node`. */

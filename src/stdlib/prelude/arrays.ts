@@ -20,14 +20,8 @@ import { operatorFunctions } from '../../foundation/language/well-known/implicit
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
-import {
-  atPosition,
-  checkedIndex,
-  selected,
-  selectionOf,
-  sliced,
-  splicesOf,
-} from '../positions.ts';
+import { atPosition, checkedIndex } from '../../runtime/natives/indexing.ts';
+import { selected, selectionOf, sliced, splicesOf } from '../positions.ts';
 import { rangeOf } from '../ranges.ts';
 import { arrayOf, int, optionalInt } from '../values/arguments.ts';
 
