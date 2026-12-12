@@ -1,5 +1,5 @@
 ---
-description: proposal 25B of docs/proposals (25A, ownership, is the alternative) — visible copies over copy-on-write, in three stages: every heap value in one counted class, a variable letting go at its last use, or at its block's end when its type may reach a disposable, counts installed only once a value is shared; `clone` an O(1) share the checker demands for every second holder a later in-place write meets; `&` one reference to a place, lends holding their container; `confined` inferred from bodies and written to pin it; copy facts from signatures; `@Opaque` `let` parameters; `let` parameters; read before changing value semantics, `clone`, `&`, parameters, holders and counting, or how the checker reports copies
+description: proposal 25B of docs/proposals (25A, ownership, is the alternative) — visible copies over copy-on-write, in two stages: every heap value in one counted class, a variable letting go at its last use, or at its block's end when its type may reach a disposable, counts installed only once a value is shared; `clone` an O(1) share the checker demands for every second holder a later in-place write meets; `&` one reference to a place, lends holding their container; `confined` inferred from bodies and written to pin it; copy facts from signatures; `@Opaque` `let` parameters; `let` parameters; read before changing value semantics, `clone`, `&`, parameters, holders and counting, or how the checker reports copies
 owner: tech-lead
 status: active
 applies_to: istalang
@@ -101,7 +101,12 @@ source, so every other write copies a bounded number of nodes, recursive types i
   there.
 - **Holders that outlive the flow** (a handle's state, a transient, a constant, what a call keeps, a
   future) have no end the flow can see: a value reaching an unbounded node, given to one while
-  another keeps it, needs `clone` unconditionally (`b->items = clone(a->items)`).
+  another keeps it, needs `clone` unconditionally (`b->items = clone(a->items)`). One exception: an
+  argument kept by an `@Opaque` parameter (rule 6). The caller's variable and the kept value are then
+  two holders, and the caller needs `clone` only while its variable stays live across a call that
+  isn't confined, or across its own opening of the place it was kept into, as for a read through
+  `->`: `slot.put(order); settle(slot); order.lines.push(l)` asks for `slot.put(clone(order))` when
+  `settle` isn't confined.
 - `clone(x)` returns an equal value as a new holder, a prelude function known by name. A value comes
   from `clone` only when a `clone(…)` call made it. A `clone` the analysis finds unneeded, or of a
   handle, is a warning, outside generic code.
@@ -236,7 +241,10 @@ unbounded node, and the error asks for `clone`. Nothing is "moved".
   `&`, no `&self` call, no passing it to a `let` parameter without `@Opaque`). Checked against the
   body for user code, trusted for natives: `push`'s `x`, `op_setIndex`'s `value`, `put`'s `value` and
   a map's new key and value are `@Opaque`. A caller that only reads the argument afterwards needs
-  nothing: `batch.push(order); log(order.id)`. It is the first annotation on a parameter (§5.5).
+  nothing: `batch.push(order); log(order.id)`; rule 2 says when a later opening does. It is the first
+  annotation on a parameter (§5.5). `Fn`'s `Args` records it as part of a `let` item; a witness
+  matches its requirement's `@Opaque`; and an `@Opaque let T` parameter fits where a plain `let T`
+  is expected, being the stronger promise, not the reverse.
 
 - A borrowed parameter can't change (§6.1), so a callee that changes a value takes `let`; an error
   asking for `clone(xs)` of a borrowed parameter also offers `let xs`.
@@ -257,6 +265,9 @@ only about writes; what a call keeps is `let`'s (rule 4).
 - **Inferred from the body by default.** A plain function is free; whether it is confined is read
   off its body, so a pure helper (`fn total(lines: Array<Line>) -> Int`) takes `order->lines` with
   no `clone`. When an edit makes it unconfined, a caller's error names the write that did it.
+  Recursive functions are inferred as a greatest fixpoint: each is assumed confined until a write
+  shows otherwise. Across a package boundary only a written `confined` counts, so a body edit
+  never changes what another package compiles.
 - **Written as an explicit claim:** `confined fn addLine(…)` makes the body an error if it breaks the
   promise, so callers can rely on it; a trait requirement declared `confined` binds every witness;
   §8.4's requirements aren't, since a computed index or text may track reads through a transient
@@ -326,7 +337,8 @@ No body can check an extern, so its claims are trusted, as `@Keeps` is (§5.5):
   codegen's `holders.ts` emits let-go at last use, or at block end for disposable-reaching types;
   lazy counts, pinned holders, and causes passed to shared children in
   `runtime/run/holders/lifetimes.ts`; lowering skips holds for provably unique registers; literals
-  built fresh.
+  built fresh; a function type's `Send` carried into the Definition for `lifetimeOf` (a format
+  version bump).
 - **Stage 2:** the held-read predicate moves to `checker/surface/flow/`; `checker/rules/lifetimes`
   widens to every heap value and reads callees' signatures, `let` as the kept fact; `confined` on
   declarations, requirements and externs, checked beside `inert`; element place steps in the
@@ -400,7 +412,8 @@ Kept so that later reviews don't reopen them.
 - **Deriving `@UnboundedSize`: rejected;** it stays written.
 - **`confined` from signatures only: reverted.** A free function should be free: whether it is
   confined is inferred from its body, and `confined` is the explicit claim that makes the body an
-  error and lets traits promise it.
+  error and lets traits promise it. Inference stays within a package; across one, only the written
+  claim counts.
 - **Flipping the default (confined unless marked as a writer): rejected.** It moves the same burden
   to the other side; inference from the body removes it instead.
 - **A new parameter mode for "kept, never opened": rejected** in favour of `@Opaque` on a `let`
