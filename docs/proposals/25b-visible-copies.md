@@ -15,8 +15,8 @@ tags: [proposal, language, values, copy-on-write, clone, references, lifetimes, 
 through static ownership (proposal 25A) takes a rule for every feature that can alias a value. This
 proposal keeps copy-on-write as the runtime and makes the checker show where copies come from.
 
-**The guarantee: every copy of an `Array` or `Map` made at a write traces back to a `clone` written
-in the source.** `clone` is an O(1) share, not a deep copy, and marks the *cause*; the copy is paid
+**The guarantee: every copy of an `Array` or `Map` made at a write traces back to a cause written in
+the source: a `clone`, or a read through `->` held across a wait (rule 2).** `clone` is an O(1) share, not a deep copy, and marks the *cause*; the copy is paid
 at the first in-place write after it, on whichever side writes. The language server marks the
 `clone`, and the paying write where the function's own flow shows it. Outside the guarantee: writes
 copying bounded nodes (a struct's fields), so a recursive `&` walk down a shared
@@ -135,6 +135,13 @@ source, so every other write copies a bounded number of nodes, recursive types i
   | a future or async frame | where the flow awaits it to its value or releases its last holder of it, unless it escapes; a `select` ends only the futures its own cases made, so a named future losing one lives on (§15.4) | yes, while running |
   | the sequence a `for` or comprehension iterates | when the loop ends (`for (k, v) in m: m.delete(k)` asks for `clone(m)`) | as its source |
   | a read through `->`, of a transient or of a capture | at its last use | yes |
+
+- **A read through `->` held across a wait, or iterated by a `for` whose body waits, is a cause of
+  its own:** the `->` is written in the source, so a copy another execution makes while it is held
+  traces back to it, and the language server marks it as it marks a `clone`. A flow that only reads
+  writes no `clone` for it: `for o in state->orders: await ship(o)` and `const items = h->items;
+  await x; log(items)` ask for nothing. It covers only waits: opening such a read, or holding it
+  across a call in this flow that may write it, still asks for `clone`.
   | a handle's state, a transient, a context constant, a global, an `esc` argument kept there | at no point the flow can see (**kept**) | yes |
 
 - **At most one holder leaves:** the holders that leave the function, kept or in the result, are
@@ -496,7 +503,7 @@ let seen = []; seen.push(o); seen.push(o); seen[0].lines.push(l)   # error at th
 const big = orders.find(isBig); orders.push(o); print(big)   # fine: big holds an element, not orders' node
 slot.put(order); order.lines.push(l)                  # error: write slot.put(clone(order))
 const items = cart->items; outbox.send(m); log(items)  # fine: send writes through an Outbox only
-const items = h->items; await x; log(items)            # error: write clone(h->items)
+const items = h->items; await x; log(items)            # fine: the held `->` read is the cause
 state->cart.reset(state)                               # error: reset writes through state, which may alias the root's handle
 f(&u->cart, &w->cart)                                  # error: the handles may alias
 clearCart(current())                                   # fine, but the caller writes a global input
@@ -608,7 +615,8 @@ const items = cart->items; rows.map(fn r: r.total); log(items)   # fine: the lam
 ## Decisions (the human's)
 
 - Copy-on-write stays the runtime; the checker makes its unbounded copies visible; `clone` is an O(1)
-  share marking the cause.
+  share marking the cause, and a `->` read held across a wait is a cause of its own, dropped if it
+  grows corner cases.
 - Every heap value is counted with the disposables' machinery, and the sticky mark goes; counts are
   installed only once a value is shared; permanent holders pin; the cycle rule only for disposables.
 - A variable lets go at its last use, or at its block's end when its type may reach a disposable.
@@ -721,4 +729,5 @@ Kept so that later reviews don't reopen them.
   earlier holders of `P` still share the moved value.
 - **"At most one holder leaves" counted per store: replaced** by counting at waits and the exit, with
   one holder table as the single definition.
-- **A `->` read held across a wait as a copy cause of its own: pending the human.**
+- **A `->` read held across a wait as a copy cause of its own: taken** (the human's choice), on the
+  condition that it is dropped if it later needs corner cases of its own.
