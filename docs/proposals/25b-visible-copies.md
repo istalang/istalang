@@ -113,8 +113,8 @@ source, so every other write copies a bounded number of nodes, recursive types i
   - **the result:** handed to the caller, which tracks it through the result facts (rule 5);
   - **kept:** a store into a handle's state, a transient or a constant, an `esc` argument, a capture
     by a closure that outlives the call; it ends at no point the flow can see. An `esc` argument of a
-    confined call whose only places to keep it, by reach (rule 5, not counting the argument's own
-    reach), are the call's `&` arguments becomes a part of those places' roots instead: flow-local when the root is, so `seen.push(o)` into a local `seen` is a
+    call that touches handle state only through its `&` parameters (rule 7's fact, so it can keep
+    the argument nowhere else) becomes a part of those places' roots instead: flow-local when the root is, so `seen.push(o)` into a local `seen` is a
     part of `seen`, like `[o]`.
 - **At most one holder leaves:** every holder that leaves the function, kept or in the result,
   counts. So `(xs, xs)` and pushing `o` twice into a returned `batch` need `(xs, clone(xs))` and
@@ -249,8 +249,8 @@ otherwise.
 
 - **Judged at each call by reach,** defined once: a non-function argument reaches the handle types
   its type can reach, through handle state too (a handle whose state holds another reaches both); a
-  type parameter, an `any(Trait)` type, and a plain function type at any depth of an argument's type
-  reach every handle type; a function argument reaches what its own body writes, a lambda judged
+  type parameter and an `any(Trait)` type, at any depth of an argument's type, reach every handle
+  type (a function field adds nothing: a confined callee never calls a stored function value); a function argument reaches what its own body writes, a lambda judged
   where it is written, a stored function value everything. Writer and caller use the same reach. A confined call may write handle
   state its arguments reach, and nothing else. So `rows.map(fn r: r.total)` writes nothing,
   `outbox.send(m)` and `slot.put(v)` are confined, and `const items = cart->items; outbox.send(m);
@@ -447,9 +447,8 @@ const items = cart->items; rows.map(fn r: r.total); log(items)   # fine: the lam
 - A value written in place stops being copied once its other holders let go.
 - A parameter's own value is read-only by default: a function changing it says `mut`, and one
   keeping it says `esc`, for every value type.
-- A plain `fn` or `any` field reaches every handle type (rule 5), so a call taking a struct that holds
-  one counts as possibly opening any handle's state, and reads through `->` held across it need
-  `clone`; an `inert fn` field, or passing the field's owner apart, avoids it.
+- An `any` field reaches every handle type (rule 5), so a call taking a struct that holds one counts
+  as possibly opening any handle's state, and reads through `->` held across it need `clone`.
 - Adding a field that may reach a disposable (a future, a plain `fn`) to a struct moves its variables
   from last-use to block-end release, so `let b = a; b.push(r)` may start asking for `clone`; the
   error names the field, and offers `inert fn` for a function field.
