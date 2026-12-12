@@ -111,7 +111,7 @@ ista async fn _main():
     ).toEqual(reportedNothing);
   });
 
-  it('refuses passing an element or shared-struct accessor by & to any call returning a future (§7.3, §6.4)', () => {
+  it('refuses lending an element by & to any call returning a future (§7.3, §6.4)', () => {
     expect(
       reported(`
 ista async fn later(x: &Int) -> Int:
@@ -126,7 +126,7 @@ ista async fn _main():
   let xs = [10]
   _ = await starting(&xs[0])
 `),
-    ).toEqual(reportedOnce(checkerDiagnostics.accessorToAsync.code, 'xs[0]'));
+    ).toEqual(reportedOnce(checkerDiagnostics.lentToAsync.code, 'xs[0]'));
 
     expect(
       reported(`
@@ -145,7 +145,7 @@ ista async fn _main():
   const m: any(Mutator) = M
   _ = await m.mutate(&xs[0])
 `),
-    ).toEqual(reportedOnce(checkerDiagnostics.accessorToAsync.code, 'xs[0]'));
+    ).toEqual(reportedOnce(checkerDiagnostics.lentToAsync.code, 'xs[0]'));
   });
 
   it('refuses a collection op_setIndex returning Future<Unit> even when declared with plain fn (§10.2, §6.4)', () => {

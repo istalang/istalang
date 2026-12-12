@@ -55,7 +55,7 @@ import type { Candidate } from '../../choosing/candidates.ts';
 import type { Application } from '../../choosing/choice.ts';
 import type { ChosenInstantiation } from '../../chosen-instantiation.ts';
 import { settlingAt } from '../../conformance/conformance.ts';
-import { changeReceiver, checkReferencedPlaces } from '../places.ts';
+import { changeReceiver } from '../places.ts';
 import { explainNone } from './explanations.ts';
 import { expectWrittenArguments } from './written-expectations.ts';
 
@@ -276,12 +276,6 @@ function completeResolved(
   }
   recordWrittenNames(context, request, applied);
   const written = request.arguments;
-  checkReferencedPlaces(context, written, {
-    name: request.name,
-    // A function giving a future may run on past its call: it is async (§6.4).
-    isAsync: context.checker.fitting.awaitedOf(signature.result())?.value !== undefined,
-    slots: written.map((_, index) => slots.get(index) ?? { passing: plainValue }),
-  });
   return applied.result;
 }
 

@@ -122,6 +122,14 @@ export class Lifetimes {
     return this.#nodes.summaryOf(declaration);
   }
 
+  /**
+   * The members of `declaration`'s recursive group in the call graph, which a bottom-up fact over
+   * functions computes together until none changes.
+   */
+  groupOf(declaration: FunctionDeclaration): readonly FunctionDeclaration[] {
+    return this.#groups.get(declaration);
+  }
+
   /** Reports what the rule finds in `module`, each where the cycle closes (design.md §7). */
   check(module: ModuleId): void {
     for (const declaration of this.#declarationsOf(module)) {

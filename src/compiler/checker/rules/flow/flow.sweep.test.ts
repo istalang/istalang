@@ -5,9 +5,10 @@
  * and each call the body makes, written or implicit, is a call of the flow, or a function it names
  * as a value; and a program checking accepts runs no code of unknown value, tests nothing it can't
  * tell, and computes no value of no type. Its every body is swept: functions', defaults', and
- * constants' initializers. Two calls checking records are never made: the `op_index` of an element
- * an assignment writes with `op_setIndex` alone (build/places.ts), and an array pattern's item or
- * rest no test or binding reads, as a wildcard's.
+ * constants' initializers. Three calls checking records are never made: the `op_index` of an element
+ * an assignment writes with `op_setIndex` alone, the `op_index` of an `Array`'s or a `Map`'s element
+ * a place reaches, a place of its own (build/places.ts), and an array pattern's item or rest no test
+ * or binding reads, as a wildcard's.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -54,6 +55,8 @@ interface Held {
   readonly calls: Set<ResolvedCall>;
   /** The elements written with `op_setIndex`. */
   readonly written: Set<unknown>;
+  /** The elements places reach as places of their own. */
+  readonly slots: Set<unknown>;
   /** Where code checking found a mistake in runs, which a program it accepts has none of. */
   readonly unknown: SyntaxNode[];
   /** Values of no type, which a program checking accepts has none of. */
@@ -115,6 +118,11 @@ function placesOf(operation: Operation): readonly Place[] {
 
 /** A place's nodes: the expression naming it and each target down to its root, parentheses too. */
 function holdPlace(place: Place, held: Held): void {
+  for (const { part, site } of place.path) {
+    if (part.kind === 'element') {
+      held.slots.add(site);
+    }
+  }
   const { root } = placePath(place.site);
   let node: Expression = place.site;
   held.nodes.add(node);
@@ -191,7 +199,8 @@ function arrayReadsUnder(body: CheckedBody, root: SyntaxNode, local: Local) {
 function neverMade(body: CheckedBody, root: SyntaxNode, local: Local, held: Held) {
   const reads = arrayReadsUnder(body, root, local);
   return ({ site, call }: MadeCall) =>
-    (held.written.has(site) && body.resolved.get(site as never) === call) ||
+    ((held.written.has(site) || held.slots.has(site)) &&
+      body.resolved.get(site as never) === call) ||
     (['item', 'rest'] as const).some(
       (role) => body.implicitCallOf(site, role) === call && reads.get(site)?.has(role) !== true,
     );
@@ -228,6 +237,7 @@ function missedBy(
   const held: Held = {
     nodes: new Set(),
     calls: new Set(),
+    slots: new Set(),
     written: new Set(),
     unknown: [],
     untyped: [],

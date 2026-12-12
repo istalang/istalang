@@ -2,14 +2,19 @@
  * Places (§7.3, §10.2, §4.5): what `&` passes and an assignment writes, located once, in source
  * order.
  *
- * - A place is a variable or the value behind a handle (`*x`, `x->`), with fields, tuple elements
- *   and keyed fields read off it: a `Place` of parts.
- * - An indexed element is reached through its container's accessors instead: read with the
- *   container's `op_index` where the place is entered, the read part then the place's root, which a
- *   compound assignment reads and `&` passes. A change to it is made to it as it stands then: read
- *   anew, changed, and written back with `op_setIndex(&container, key, element)` (the implicit
- *   `write`), innermost first, so what changed another part meanwhile stays changed. An assignment
- *   ending at an element writes it with `op_setIndex` alone, never reading it.
+ * - A place is a variable or the value behind a handle (`*x`, `x->`), with fields, tuple elements,
+ *   keyed fields and the elements of an `Array` or a `Map` (`isElementSlot`) read off it: a `Place`
+ *   of parts, an element's key computed where the place is entered. A call lends the place as it
+ *   stands when the call runs, after its other arguments (proposal 25B, rule 7).
+ * - Any other indexed element (a user container's, a type parameter's, a slice) is reached through
+ *   its container's accessors instead: read with the container's `op_index` where the place is
+ *   entered, the read part then the place's root, which a compound assignment reads. A change to it
+ *   is made to it as it stands then: read anew, changed, and written back with
+ *   `op_setIndex(&container, key, element)` (the implicit `write`), innermost first, so what changed
+ *   another part meanwhile stays changed. It is no place to pass by `&`, which checking reports
+ *   (resolution/calls/places.ts).
+ * - An assignment ending at an element writes it with `op_setIndex` alone, never reading it: a
+ *   `Map` may not hold the key yet.
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
@@ -19,6 +24,7 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { FieldRead } from '../../../surface/fields/checked-field.ts';
 import type { Argument, Part, Place, ValueId } from '../../../surface/flow/flow-ir.ts';
 import { errorType } from '../../../types/type/primitives.ts';
+import { isElementSlot } from '../../../types/type/well-known.ts';
 import type { FlowBuilder } from './builder/flow-builder.ts';
 import { implicitCall, resolvedCall, valueAt } from './implicit-calls.ts';
 import { narrowedStep, variantFieldStep } from './parts.ts';
@@ -36,22 +42,11 @@ interface EnteredPlace {
 }
 
 /**
- * Enters the place `node` names, its root and keys computed now, to pass it by `&`; what writes
- * back what the call left in it once the call returns.
+ * Enters the place `node` names, its root and keys computed now, to pass it by `&`. One through an
+ * element that is no slot is no place (resolution/calls/places.ts): it is passed as it was read.
  */
-export function enterPlace(
-  builder: FlowBuilder,
-  node: Expression,
-): { readonly place: Place; readonly leave: () => void } {
-  const entered = enteredAt(builder, node);
-  const { place, changing } = entered;
-  const leave = () => {
-    if (changing !== undefined) {
-      const value = valueAt(builder, place);
-      changing((now) => builder.emit({ op: 'write', site: place.site, place: now, value }));
-    }
-  };
-  return { place, leave };
+export function enterPlace(builder: FlowBuilder, node: Expression): Place {
+  return enteredAt(builder, node).place;
 }
 
 /**
@@ -70,8 +65,8 @@ function enteredAt(builder: FlowBuilder, node: Expression, whole = false): Enter
 
 /**
  * `entered` stepped into by `step`, the place it then names: a part of it, into the member it holds
- * where narrowing narrowed the part's read, unless entered `whole`; or an element its container's
- * `op_index` reads, changed by reading it anew and writing it back.
+ * where narrowing narrowed the part's read, unless entered `whole`; or an element no slot holds,
+ * which its container's `op_index` reads, changed by reading it anew and writing it back.
  */
 function stepInto(
   builder: FlowBuilder,
@@ -80,7 +75,11 @@ function stepInto(
   whole: boolean,
 ): EnteredPlace {
   const { place, changing } = entered;
-  if (step.kind !== 'Index' || builder.body.fieldReadOf(step) !== undefined) {
+  if (
+    step.kind !== 'Index' ||
+    builder.body.fieldReadOf(step) !== undefined ||
+    isSlot(builder, step)
+  ) {
     const member = whole || step.kind === 'Index' ? undefined : narrowedStep(builder, step);
     const parts: readonly Part[] = [
       partAt(builder, step),
@@ -111,7 +110,22 @@ function stepInto(
   };
 }
 
-/** The part `step` reaches: a field, a tuple element or a keyed field, its key computed now. */
+/** Whether `index` reaches an element of an `Array` or a `Map`, a place of its own. */
+function isSlot(builder: FlowBuilder, index: Index): boolean {
+  const { body } = builder;
+  const container = body.typeOf(index.target);
+  const key = body.typeOf(index.index);
+  return (
+    container !== undefined &&
+    key !== undefined &&
+    isElementSlot(builder.inputs.checker, container, key)
+  );
+}
+
+/**
+ * The part `step` reaches: a field, a tuple element, a keyed field, or an element of an `Array` or a
+ * `Map`, its key computed now.
+ */
 function partAt(builder: FlowBuilder, step: PlaceStep): Part {
   if (step.kind === 'TupleElement') {
     return { kind: 'step', step: step.element };
@@ -124,7 +138,7 @@ function partAt(builder: FlowBuilder, step: PlaceStep): Part {
     return read === undefined ? named : partOfField(builder, read);
   }
   return read === undefined
-    ? unreachable('An element is no part of its container.')
+    ? { kind: 'element', key: builder.expression(step.index) }
     : partOfField(builder, read, builder.expression(step.index));
 }
 
@@ -257,11 +271,4 @@ interface Element {
 function writeElement(builder: FlowBuilder, index: Index, { container, key, element }: Element) {
   const place: Argument = { kind: 'place', place: container };
   implicitCall(builder, 'write', { site: index, passed: [place, key, element] });
-}
-
-/** Writes back what accessors read for places, the last entered first. */
-export function leaveAll(leaves: readonly (() => void)[]): void {
-  for (const leave of leaves.toReversed()) {
-    leave();
-  }
 }
