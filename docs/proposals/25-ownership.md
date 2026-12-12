@@ -295,7 +295,10 @@ is copied as today, and sharing isn't preserved there.
     excludes it, as Swift forbids a non-escaping closure as a generic argument, so `keep<T>(x: T)`,
     `clone`, and `T: Copyable` can't carry one out of its frame. A type parameter standing for a
     function's arguments, `Fn`'s `Args` or a pack of them, keeps the parameter default, so the std's
-    `Setup` and `_joined` still take by-reference lambdas.
+    `Setup` and `_joined` still take by-reference lambdas. A closure capturing a value whose type
+    mentions such a pack counts as `Captures | Scoped` (§6.4's union of its captures' classes), so
+    `later<...A>(f: escaping fn(...A), ...args: A)` can't capture `args` in an escaping closure and
+    carry a by-reference lambda out of its frame.
   - So a `Scoped` value can only be called (an async one only in a scoped call, rule 4), or passed to
     another parameter that admits it; storing, returning, sending, cloning it, capturing it in an
     escaping closure, passing it to an unscoped call or as a type argument are the fitting errors
