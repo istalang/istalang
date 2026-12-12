@@ -16,7 +16,7 @@ through static ownership (proposal 25A) takes a rule for every feature that can 
 proposal keeps copy-on-write as the runtime and makes the checker show where copies come from.
 
 **The guarantee: every copy of an `Array` or `Map` made at a write traces back to a cause written in
-the source: a `clone`, or a read through `->` held across a wait (rule 2).** `clone` is an O(1) share, not a deep copy, and marks the *cause*; the copy is paid
+the source: a `clone`, or a held read of state other code reaches, across a wait (rule 2).** `clone` is an O(1) share, not a deep copy, and marks the *cause*; the copy is paid
 at the first in-place write after it, on whichever side writes. The language server marks the
 `clone`, and the paying write where the function's own flow shows it. Outside the guarantee: writes
 copying bounded nodes (a struct's fields), so a recursive `&` walk down a shared
@@ -128,7 +128,7 @@ source, so every other write copies a bounded number of nodes, recursive types i
   | Holder | Ends | Other code reaches it |
   |---|---|---|
   | a variable | at its let-go (rule 3), and not before the last closure capturing it ends | no, unless captured |
-  | a captured `let`'s cell | when the last closure capturing it ends; a cell the enclosing function created is that function's own local, so a lambda storing into it stores a part of that local, as a `for` body would | yes, to code holding a closure over it |
+  | a captured `let`'s cell | when the last closure capturing it ends; a cell the enclosing function created is that function's own local, so a lambda substituted at a call (rule 5) storing into it stores a part of that local, as a `for` body would; a stored or `esc` lambda's store there keeps | yes, to code holding a closure over it |
   | a part of a local composite | when its composite ends | as its root |
   | a `&` parameter's place | flow-local between waits and calls that may write it other than through that `&` parameter itself (rule 6); at those points and at the exit, it is the caller's | at those points |
   | a call in progress, a plain parameter | when the call ends | no |
@@ -137,6 +137,7 @@ source, so every other write copies a bounded number of nodes, recursive types i
   | the sequence a `for` or comprehension iterates | when the loop ends (`for (k, v) in m: m.delete(k)` asks for `clone(m)`) | as its source |
   | a read through `->`, of a transient or of a capture | at its last use | yes |
   | a handle's state, a transient, a context constant, a global, an `esc` argument kept there | at no point the flow can see (**kept**) | yes |
+  | a constant, the constant pool, a pinned result (rule 3) | never: pinned | yes, read-only |
 
 - **A held read of a holder other code reaches** (the table's last column: through `->`, of a
   transient, of a capture or a cell), held across a wait or iterated by a `for` whose body waits, **is
@@ -156,8 +157,7 @@ source, so every other write copies a bounded number of nodes, recursive types i
   lives is a copy event. A value leaving a flow shares nodes only through `clone` or a relation its
   summary names, which lets the receiving flow trust "one holder"; `let (l, r) = xs.partition(p)`
   stays free.
-- **State the flow reads but doesn't own** (a handle's state, a constant, a transient, a pinned
-  result, a captured value or a captured `let`'s cell) kept, or passed to a callee that may keep it,
+- **State the flow reads but doesn't own** (any holder the table marks as reached by other code) kept, or passed to a callee that may keep it,
   is a second holder leaving, so the flow writes the `clone`. Through the result it is a relation
   instead, to the input part it was read from (`c->items` for `fn items(c: Cart) -> Array<Item>:
   c->items`): the caller that opens the result, or holds it across code that may open that part,
@@ -251,7 +251,8 @@ A parameter says two independent things about the argument's own value: whether 
   "a by-value parameter can't be changed or passed by `&`" holds for plain parameters only.
 - **`esc`** means reachable after the call by anything but the result: kept, by rule 2's holder
   table (a handle's state, a transient, a context constant's state, a `&` parameter's place after
-  the call, a closure that outlives it); a cell its caller created is the caller's local, not kept.
+  the call, a closure that outlives it); a store by a lambda substituted at a call into a cell its
+  caller created is the caller's local, not kept, while a stored or `esc` lambda's store there keeps.
   Returning a parameter or a part of it is not keeping it. A plain parameter kept is an error whose
   fix writes `esc x`, or `clone(x)`.
 - **For value types** (structs, tuples, enums, arrays, maps, type parameters, and unions with a
@@ -307,9 +308,9 @@ every element, so nothing moves); the value then *moves*. A move is a relation k
 the caller it still shares with every holder the caller took of `P` before the call, so every item
 stays a "may" and the fixpoint stays monotone. Composed into a caller's summary, it stays *moved
 from P*, never plain fresh, so a recursive `drain` over `popAll` keeps the link. Where the analysis
-can't see a path that hands a value out, it is a std claim: `Slot.read` and `Slot.take` settle
-waiting futures through `_servedOnce`, reached by a `WeakRef`, so their *gives* relations are claimed,
-as `@Keeps` is. `const ps = inbox.pending(); const m = await
+can't see a path that hands a value out, it is a std claim: `Slot.take` settles waiting futures
+through `_servedOnce`, reached by a `WeakRef`, so it claims `@Takes` for its *gives*; `Slot.read`
+hands out a value the slot keeps holding, which the default relation already says. `const ps = inbox.pending(); const m = await
 inbox.receive(); m.lines.push(l); print(ps)` asks for `clone`, since `ps` took the message before. So the std's `take`, which
 reads `self->contents[0]`, reassigns `self->contents` and settles its future with the value, gives a
 value no longer held by the slot, and `const m = await inbox.receive(); m.lines.push(l)` asks for no
@@ -395,8 +396,8 @@ A type parameter or `any(Trait)`, at any depth, *contains*, *may share* with and
   `holder()`, `onExit`) and writes it writes no ambient input; a handle related to a parameter counts
   as reached from that argument, so a getter (`o.cart().clear()`) writes through `o`; any other
   handle is a global input, so `clearCart(current())` writes one.
-- **A lambda writing or storing into a cell its enclosing function created** does so to that
-  function's own local: the enclosing flow treats it as its own store, through the lambda's effect
+- **A lambda substituted at a call (rule 5, never a stored or `esc` one) writing or storing into a
+  cell its enclosing function created** does so to that function's own local: the enclosing flow treats it as its own store, through the lambda's effect
   substituted at the call, so `xs.forEach(fn(x): byId[x.id] = x)` into a local `byId` asks for no
   more than `for x in xs: byId[x.id] = x` does; the lambda keeps nothing beyond its call by it; a function writing the transient its own
   outermost call made (a memo, §7.1) writes a global only for its own recursion.
@@ -479,7 +480,8 @@ passed by `&` (**lent**):
 ### 8. Externs and natives
 
 No body can check a std native, so its claims are trusted, as `@Keeps` is (§5.5): `@UnboundedSize`
-on an extern value struct; `mut` and `esc` on its parameters; `confined`; `@Keeps`; `@Takes`. Host
+on an extern value struct; `mut` and `esc` on its parameters; `confined`; `@Keeps`; `@Takes`, also
+on `.ista` std functions whose hand-out path runs through a `WeakRef` (`Slot.take`). Host
 externs
 (§17) take none: their summary is fixed (rule 5). One more claim is trusted with no annotation: a
 native whose declared result type is `@UnboundedSize` returns a fresh top node (rule 5). Test builds'
@@ -609,7 +611,9 @@ const items = cart->items; rows.map(fn r: r.total); log(items)   # fine: the lam
 - **Testing:** stage 1's exit runs fast-check generated programs twice, once copying on every write
   and once counted, and requires identical results, since a missed hold writes in place silently
   where the old sticky mark copied; test builds also audit a sample of in-place `owned()` calls
-  against a walk of the node's referrers. Then the stress examples; then the test-build token assertion over fast-check
+  against a walk of the node's referrers. The token assertion's held-read case needs lowering to mark
+  held reads at waits, which arrives with the predicate in stage 2, so it joins there. Then the
+  stress examples; then the test-build token assertion over fast-check
   generated programs, since a hole in a fact derivation is cheap to generate and silent otherwise;
   golden tests pin the std's summaries.
 - **Migration:** `clone` across the std's `.ista`, the examples and the corpus; `mut` on functions
