@@ -1,6 +1,9 @@
 /** Only ordinary, uniquely resolved member calls are respelled. The original checked call supplies the target and its label positions. */
+import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
+import type { Span } from '../../foundation/text/span.ts';
 import { checkProgram } from '../checker/check.ts';
+import { checkerDiagnostics } from '../checker/diagnostics/index.ts';
 import { parameterOfWrittenArgument } from '../checker/surface/calls/call-bindings.ts';
 import { type FunctionCall, writtenFunctionOf } from '../checker/surface/calls/resolved-call.ts';
 import type { ModuleId } from '../program/module-ids.ts';
@@ -15,6 +18,7 @@ import { calledName } from '../syntax/expressions/calls/readings.ts';
 import { isOverFields } from '../syntax/statements/readings.ts';
 import type { SyntaxTree } from '../syntax/tree/index.ts';
 import type { Identifier } from '../syntax/tree/node.ts';
+import { spanIn } from '../syntax/tree/positions.ts';
 import { ancestorsOf, nodesUnder } from '../syntax/tree/traversal.ts';
 
 interface AliasOccurrence {
@@ -147,6 +151,14 @@ function translatedLabels(
     }
   }
   return { kind: 'rewrite', replacements };
+}
+
+/** A hint at each call `module` spells through an alias, which its quick fix respells (aliasRewriteOf). */
+export function aliasHintsOf(program: Program, module: ModuleId): readonly Diagnostic[] {
+  const { tree } = programModule(program, module);
+  return aliasOccurrencesOf(program, module).map(({ name, target }) =>
+    checkerDiagnostics.aliasSpelled<Span>(spanIn(tree, name.span), name.text, target.name.text),
+  );
 }
 
 export function aliasReplacementsOf(

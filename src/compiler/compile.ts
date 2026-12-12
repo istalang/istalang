@@ -21,7 +21,7 @@ import { entryFunction } from '../foundation/language/well-known/index.ts';
 import { memo } from '../foundation/structures/memo/index.ts';
 import type { SourceText } from '../foundation/text/source-text.ts';
 import type { Span } from '../foundation/text/span.ts';
-import { aliasReplacementsOf } from './alias-rewrites/index.ts';
+import { aliasHintsOf, aliasReplacementsOf } from './alias-rewrites/index.ts';
 import { bindProgram } from './binder/bind.ts';
 import { type Checker, checkProgram } from './checker/check.ts';
 import { dataOf } from './checker/surface/declared/constant-data.ts';
@@ -74,6 +74,7 @@ export function diagnoseModule(program: Program, id: ModuleId): ModuleDiagnostic
         ...diagnostics,
         ...bindProgram(program).diagnosticsOf(id),
         ...(isStd ? [] : checkProgram(program).diagnosticsOf(id)),
+        ...(isStd ? [] : aliasHintsOf(program, id)),
         ...program.constantChecks.flatMap((check) =>
           check.module === id ? check.check(constantReadingOf(program, id, check.constant)) : [],
         ),

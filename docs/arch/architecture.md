@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-12-05
-last_updated: 2026-12-12
+last_updated: 2026-12-13
 tags: [architecture, compiler, runtime, tooling]
 ---
 
@@ -406,7 +406,8 @@ src/
                         and the program they make through the ProgramLoader seam), one module or folder per feature
                         (outline/: symbols.ts, folding.ts; semantic-tokens/, from syntax alone; over types: hover/,
                         inlay-hints.ts, signatures/, completion/,
-                        navigation/), reading/ (what features read of a module at a spot: a tree's tokens, scanned again
+                        navigation/), quick-fixes/ (the fixes a diagnostic offers, one table by code: quick-fixes.ts,
+                        each fix reading the diagnostic's arguments and the module's tree), reading/ (what features read of a module at a spot: a tree's tokens, scanned again
                         once, brackets paired (tokens.ts), a module and its program's checker (checked-module.ts), the
                         name at a cursor, a namespace's module, docstrings), signatures/: how a function reads
                         (signatures.ts), the call around a cursor and the parameter each written argument gives
@@ -414,7 +415,7 @@ src/
     lsp/                the language server (vscode-languageserver): server.ts (initialize, document sync, the providers),
                         providers/ (one per request; navigation/ holds a declaration, its references and renaming, and
                         outline/ document symbols and folding ranges, as language-service does, and edits/ the
-                        alias fixes and formatting), diagnostics.ts (pushed per
+                        quick fixes and formatting), diagnostics.ts (pushed per
                         open document), served-projects.ts (one project per package root: a document belongs to its file's
                         nearest package root, a copy's folder to the package linking it, else the workspace folder's), project-loader.ts (a project as `ista
                         check` loads it, open documents over it, its package layout read again only when its manifest or
