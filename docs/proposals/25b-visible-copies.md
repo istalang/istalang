@@ -19,8 +19,9 @@ proposal keeps copy-on-write as the runtime and makes the checker show where cop
 in the source.** `clone` is an O(1) share, not a deep copy, and marks the *cause*; the copy is paid
 at the first in-place write after it, on whichever side writes. The language server marks the
 `clone`, and the paying write where the function's own flow shows it. Outside the guarantee: writes
-copying bounded nodes (a struct's fields), and building new values (literals, spreads, slices,
-calls, §6.3's conversions). A wrong fact costs an unmarked copy, never meaning, except under a lend,
+copying bounded nodes (a struct's fields), so a recursive `&` walk down a shared
+`struct Chain { v: Int, next: Chain? }` copies one node per step, unmarked; and building new values
+(literals, spreads, slices, calls, §6.3's conversions). A wrong fact costs an unmarked copy, never meaning, except under a lend,
 where it costs a panic at the lend's end (rule 7). Lowering's holds and let-gos are exact, and the
 verifier checks them (rule 3).
 
@@ -29,13 +30,14 @@ Proposal 25A (ownership) is the alternative that removes copy-on-write. Section 
 
 ## Stages
 
-An implementation order; stage 1 keeps programs' meaning, and stage 2 brings the guarantee and one
-change of meaning, `&` to an element or a handle's value changing it in place (rule 7):
+An implementation order:
 
-1. **Runtime holders** (rule 3): one counted class, release by type, lazy counts.
-2. **Visible copies** (rules 1, 2 and 4 to 7): the checker's demands, parameter words, summaries,
-   and `&` referring to the place, together, since until elements and handle values are places,
-   today's copy-in makes `m[k].push(e)` a copy event no `clone` could fix.
+1. **Runtime holders** (rule 3): one counted class, release by type, lazy counts. Keeps meaning.
+2. **Places** (rule 7, with the widened `Summary` of rule 5 for its checks): `&` to an element or a
+   handle's value refers to the place, the one change of meaning.
+3. **Visible copies** (rules 1, 2, 4 to 6): parameter words and the checker's demands, which bring
+   the guarantee. They come no earlier than places, since until elements and handle values are
+   places, today's copy-in makes `m[k].push(e)` a copy event no `clone` could fix.
 
 ## Example
 
@@ -72,7 +74,9 @@ orders[id].addLine(l)             # refers to orders[id]: in place, no copy
 Normative; every rule below is derived from it.
 
 1. **Holders form a graph:** each node of a value has the holders that reach it. The runtime knows
-   that graph exactly, by counts.
+   that graph exactly, by counts. Statically, a holder is a register or slot of the flow IR that the
+   held-read predicate counts; every list of holders, of state the flow doesn't own and of code that
+   may write a place, below, is examples of that one definition, not a second one.
 2. **One flow analysis** over-approximates it statically: the held-read predicate, moved beside
    `flow-ir.ts`. Lowering runs it trusting no fact, so holds and let-gos are exact; the checker runs
    the same analysis with facts as permissions, so what it accepts is a subset of what the runtime
@@ -105,8 +109,10 @@ source, so every other write copies a bounded number of nodes, recursive types i
   `mut` parameter (rule 4). Writes to bounded nodes, a plain struct's fields, open nothing.
 - **Not opening:** reassigning a variable or a handle's field (`h->items = []`), which lets go of the
   old value; a write to a bounded field opens only the unbounded nodes above it.
-- `@UnboundedSize` says natives change the struct's values in place and that their width has no
-  bound; `String` doesn't carry it. `lifetimeOf` reads it from the type table; the `array` and `map`
+- **Write** means open, reassign or remove; *open* is the one kind that can copy. Rule 2 speaks of
+  openings, rules 6 and 7 of writes.
+- `@UnboundedSize` says, as one fact, that natives change the struct's values in place and that
+  their width has no bound; only the two together exist, and `String` carries neither. `lifetimeOf` reads it from the type table; the `array` and `map`
   roles, which literals and indexing need, stay separate.
 
 ### 2. The holder invariant
@@ -115,8 +121,10 @@ source, so every other write copies a bounded number of nodes, recursive types i
 > At most one holder of a value leaves a flow without `clone`.
 
 - **Holders** are a variable, a field or element, a closure's cell, a call in progress, a call's
-  result, a future or async frame, a handle's state, a transient, a constant. A place passed by `&` is
-  the same storage, not a second holder.
+  result, a future or async frame, the sequence a `for` or comprehension iterates (until the loop
+  ends: `for (k, v) in m: m.delete(k)` asks for `clone(m)`), a handle's state, a transient, a
+  constant. A place passed by `&` is the same storage, not a second holder. Two holders count against
+  each other only when their types *may share* (rule 5).
 - **Three classes:**
   - **flow-local:** a variable, a local composite's part, a call in progress; it ends where the flow
     shows (a variable at its let-go, rule 3; a part when its composite does);
@@ -134,10 +142,12 @@ source, so every other write copies a bounded number of nodes, recursive types i
   only through `clone`, which lets the receiving flow trust "one holder"; `let (l, r) =
   xs.partition(p)` stays free.
 - **State the flow reads but doesn't own** (a handle's state, a constant, a transient, a pinned
-  result, a captured value or a captured `let`'s cell) leaving through the result, kept, or passed to
-  a callee that may keep it is a second holder leaving, so the flow writes the `clone`, once:
-  `fn items(c: Cart) -> Array<Item>: clone(c->items)`. So a result is clean by construction, and
-  callers trust it as far as its relations to the call's arguments say, unseen code's included.
+  result, a captured value or a captured `let`'s cell) kept, or passed to a callee that may keep it,
+  is a second holder leaving, so the flow writes the `clone`. Through the result it is a relation
+  instead, to the input part it was read from (`c->items` for `fn items(c: Cart) -> Array<Item>:
+  c->items`): the caller that opens the result, or holds it across code that may write that part,
+  writes the `clone`, so it sits in the flow whose write pays, and a caller that only reads pays
+  nothing. A result of unseen code (rule 5) may hold any state, so opening it asks for `clone`.
 - **Futures** end where the flow awaits one to its value or releases its last holder of it (`drop`,
   block end), unless it escapes. A `select` ends only the futures its own cases made: a named future
   losing a `select` lives on (§15.4), and its frame still holds its arguments. A read through `->` or
@@ -148,7 +158,7 @@ source, so every other write copies a bounded number of nodes, recursive types i
 - **The demand** is made on the line where the extra holder appears, and the quick fix inserts
   `clone` there. While an extra holder lives, the flow may not open the value, nor stay live across
   **code that may open it** (rule 6).
-- **Generic bodies** are checked once (§8.1), so a type parameter counts as reaching an unbounded
+- **Generic bodies** are checked once (§8.1), so a type parameter counts as *containing* an unbounded
   node, and generic code writes `clone` where `T` might be an array, at O(1). A `clone` the analysis
   finds unneeded, or of a handle, is a warning outside generic code.
 
@@ -165,13 +175,19 @@ Stage 1, and the base of the rest.
   and lend taken from it. The checker mirrors it; the error for `let more = jobs; more.push(next())`
   on an `Array<Future<…>>` offers `clone(jobs)` or `drop jobs`, naming why `jobs` lives to its
   block's end. Such a variable passed to a `mut` parameter at its last use still holds the value, so
-  that call copies. A plain parameter is borrowed: the call in progress is the holder, and the
+  that call copies. **Handing over at the last use** is a move even for such a type when the receiver
+  is released no earlier: a `let` or `const` in the same or an enclosing block, a reassignment of the
+  same variable, or the function's result. Disposal timing doesn't change, and `let b = a;
+  b.rows.push(r)` stays legal after `Batch` gains a `done: Future<Unit>` field. A plain parameter is
+  borrowed: the call in progress is the holder, and the
   parameter is never at a let-go of its own, so passing it on to a `mut` parameter always needs
   `clone`.
-- **One predicate for "may reach a disposable":** the checker's answer, an `inert fn` included, is
+- **One predicate for "may reach a disposable"** (`lifetimeOf`'s `reachesDisposable`, through
+  handles, unlike *contains*): the checker's answer, an `inert fn` included, is
   carried into the Definition as a function type's `Send`, and `lifetimeOf` reads it.
 - **Lazy counts.** A value carries a count only once it is shared: the first second holder installs
-  it, a let-go decrements it, and at one it is dropped. A never-shared value pays nothing.
+  it, a let-go decrements it, and at one it is dropped. A never-shared value pays one check per let-go
+  and no count storage; the count lives inline on the node, replacing today's `WeakMap` counts.
 - **Pinned holders.** The constant pool, constants and `json.encode`'s memo (`WrittenJson`) pin their
   values: a pinned count is never dropped, so `let p = ORIGIN; p.x = 1` copies and the constant stays.
   A pinned result is state the flow doesn't own (rule 2). "No count" means exactly one holder on
@@ -212,12 +228,13 @@ A parameter says two independent things about the argument's own value: whether 
 - **`esc`** means reachable after the call by anything but the result: stored in a handle's state, a
   transient, a context constant's handle state or a `&` parameter's place, or captured by a closure that outlives the call.
   Returning a parameter or a part of it is not keeping it. A plain parameter kept is an error whose
-  fix writes `esc x`, or `clone(x)`.
+  fix writes `esc x`, or `clone(x)`, except a plain function parameter's argument kept by the lambda
+  passed to it, which substitution charges to the caller (rule 5).
 - **For value types** (structs, tuples, enums, arrays, maps, type parameters, and unions with a
   value-type member): adding a field to a struct changes no signature. Primitives, handles, futures,
   and optionals and unions of them take neither word, since keeping or sharing them never copies; a
   function type takes `esc` only. Only the caller's `clone` demand depends on the type: it arises
-  only where a value reaches an unbounded node, or a type parameter.
+  only where a value *contains* an unbounded node, or is a type parameter.
 - **Checked against the body.** Natives claim them: `push`'s `x`, `op_setIndex`'s `value`, `put`'s
   `value`, and a map's new key and value are `esc`.
 - **`mut` is never conditional:** a higher-order function is compiled once and its parameters are
@@ -249,15 +266,18 @@ summaries/summary.ts`), not a second model. It is stated over **inputs**, not ju
 parameters, captures and captured `let`s' cells, the closure itself, globals (context constants,
 transients), what a handle watching values may give, the results of invoking a function input, and
 the parts of any of these, read inside a value or through a handle. 25B widens its relevance from
-values reaching a disposable to every heap value, and adds one item, **opens**: the input parts
-whose unbounded nodes the function may make writable.
+values reaching a disposable to every heap value, and adds two items: **opens**, the input parts
+whose unbounded nodes the function may make writable, and **takes**, a result moved out of an input.
+A summary only grows, a least fixpoint of "may" items; *takes* is the one item that removes a
+relation, and only natives claim it, or the flow derives it where a removing native was the last
+holder, so `const m = await inbox.receive(); m.lines.push(l)` asks for no `clone`.
 
 **Four relations, named once,** by type, and cited by name everywhere:
 
 | Relation | Means |
 |---|---|
 | *contains*(T, U) | a value of `T` can hold a value of `U` by value: through fields, elements and variants, not through a handle |
-| *may share*(T, U) | values of `T` and `U` may share a node: some type reaching an unbounded node is contained by both (symmetric, so a wrapper and a sibling count) |
+| *may share*(T, U) | values of `T` and `U` may share a node: some unbounded-node type is *contained* by both (symmetric, so a wrapper and a sibling count) |
 | *reaches*(T) | the handle types a value of `T` can reach, through handle state too: `type-facts/type-reach.ts`, at its declaration grain |
 | *may alias*(H, K) | two handles may be one: `type-reach.ts`'s grain refined by unifying type arguments, type parameters counting as wildcards |
 
@@ -273,6 +293,7 @@ A type parameter or `any(Trait)`, at any depth, *contains*, *may share* with and
 | reassigns, effects on parts read through a handle | handle state written, named by the input part it is reached from, with its type | a missed write opens a node a caller holds a read of |
 | calls, access, unseen | which function inputs it calls, and what code it can't see may reach | unseen code is assumed to do everything its access allows |
 | conversions | witnesses of an `any` its instantiation names, checked at each call or lifted to its callers | an unchecked witness is unseen code |
+| *takes* (new) | the result holds what an input let go of: removed from its state, so the caller is its only holder (`inbox.receive()`, `pop`, `take`, a `delete` returning the value) | a take the summary claims wrongly leaves a holder the caller doesn't see |
 
 - **Inferred, bottom-up, over the whole program** (packages are compiled together), recursion as the
   least fixpoint starting from the summary that does nothing (`emptySummary`), since every item is
@@ -281,21 +302,25 @@ A type parameter or `any(Trait)`, at any depth, *contains*, *may share* with and
   reached from no parameter is an effect on that input, with its type, so a call writing a counter
   cell or an audit log doesn't count as writing a cart's items: *may alias* decides, as for writes
   through parameters.
-- **Substitution follows `calls`.** A function input the body only calls, or passes on to another
-  function input it only calls, directly or through a lambda that captures it, has no summary of its
-  own: the summary names its invocations, and each call substitutes the summary of what it passes
+- **Substitution follows `calls`.** A plain function parameter may only be called, or passed on to
+  another plain function parameter, directly or through a lambda that captures it and only calls it;
+  storing, returning or capturing it in an outliving closure needs `esc f`. So "only called" is
+  syntactic, and a refactor moving a callback into a struct field (a stored type) asks for its words
+  there. A plain function parameter has no summary of its own: the summary names its invocations, and each call substitutes the summary of what it passes
   (a lambda judged where it is written, one bound to a local `const`, a named function, or a wrapper
   lambda `fn(x): f(x)` that only calls its capture). So `orders.map(fn(o): o.lines)` has a result
-  from `orders`' elements, `rows.map(fn(r): r.total)` a fresh one. `esc` on an only-called
-  function input's items means nothing, since substitution decides keeping, so writing it there is
-  an error, and a keeping lambda fits its plain `fn(T)`; `mut` there stays declared (rule 4). Inside the higher-order
+  from `orders`' elements, `rows.map(fn(r): r.total)` a fresh one. `esc` on a plain function
+  parameter's items means nothing, since substitution decides keeping, so writing it there is an
+  error, and a keeping lambda fits its plain `fn(T)`, its wrapper holding the borrowed argument it
+  keeps; `mut` there stays declared (rule 4). Inner words count, and are required, exactly on `esc`
+  function parameters and stored function types. Inside the higher-order
   function's own body its function inputs are unseen code: a call to one keeps and writes what it is
   given for every later opening there, so `f(c->items)` writes `f(clone(c->items))`. A trait's
   witnesses are substituted the same way, per instantiation, through conversions: `n->edges.sort()`
   uses the element type's `compare` summary.
 - **One rule for code whose body isn't seen at the call:** a stored function value, `any(Trait)`
   without a claim, or a pack item is unseen code, judged by what its declared type states (its
-  parameter words; only-called inputs excluded, as above) and otherwise assumed to do everything its
+  parameter words; plain function parameters excluded, as above) and otherwise assumed to do everything its
   access allows.
   Wherever such a value stands in for a known function, it must fit that function's summary:
   - **mocks** (§18): `mock(target, replacement)` checks at its call that the replacement does no
@@ -331,27 +356,29 @@ A type parameter or `any(Trait)`, at any depth, *contains*, *may share* with and
   arguments; a factory with no arguments is fresh), with one refinement: a native whose *declared*
   result type is `@UnboundedSize` has a fresh top node, its elements parts of its arguments, so
   `xs.slice(1).push(x)` needs no `clone` (a generic `first()` returning `T` is an element, not
-  fresh). They state the rest by claims: the parameter words, `confined`, and `@Keeps`. The
+  fresh). They state the rest by claims: the parameter words, `confined`, `@Keeps`, and `@Takes`
+  for a native returning what it removed. The
   `json.encode` memo belongs to the natives that read and fill it (`_written`, `_remember`): their
   summaries relate their results to a global input, the memo, which pins it (rule 3), and
   `json.encode`, written in `.ista`, clones the pinned result before returning it.
 
-### 6. Code that may open a place
+### 6. Code that may write a place
 
-Derived once, from the flow analysis and the summaries; rules 2, 4 and 7 cite it:
+Derived once, from the flow analysis and the summaries; rules 2, 4 and 7 cite it. Rule 2 asks
+whether it may *open* the place, rules 4 and 7 whether it may *write* it (rule 1):
 
 - a call that may write the place: one taking it through a `mut` or `&` parameter; one whose
   summary writes an input part, through an argument or ambient, whose handle *may alias* the place's
   handle, or which is the place's global or cell;
 - a release (reassigning, `drop`, a block exit, a temporary), judged as the call `dispose(x)`;
-- the flow's own opening of it;
+- the flow's own write of it;
 - a wait (`await`, a `select`), since other executions run during one.
 
 These are the cases the held-read predicate counts; lowering uses it trusting no fact.
 
 ### 7. `&` refers to the place
 
-Part of stage 2. §7.3 changes: `&` on a variable, a field path, an element of an `@UnboundedSize`
+Stage 2. §7.3 changes: `&` on a variable, a field path, an element of an `@UnboundedSize`
 container or a handle's value (`&sigs`, `&p.items`, `&orders[id]`, `&state->cart`) is a reference to
 that place. The callee changes it in place, and code reading the place during the call sees the
 change, as `&` to a variable does today. The copy-in and write-back of elements and handle values go.
@@ -359,7 +386,8 @@ change, as `&` to a variable does today. The copy-in and write-back of elements 
 An element or a handle's value lives in a slot its container can move or remove, so while one is
 passed by `&` (**lent**):
 
-> Nothing the call runs may open the lent place by any path that overlaps it.
+> Nothing the call runs may write the lent place by any path that overlaps it: open it, reassign
+> it, or remove it.
 
 - **Overlap** is by path: two paths overlap when one is a prefix of the other, element steps always
   overlapping, and two paths through handles that *may alias* compare by the path after the handle.
@@ -369,7 +397,7 @@ passed by `&` (**lent**):
   `op_index` does), opens the path by copying each shared node down to the slot, and holds every
   container on it.
 - **What the call runs** is judged by rule 6 with the callee's summary: no other argument, in any
-  mode, may reach an overlapping path; the summary may write through no argument, the lent one
+  mode, *contains* a value on an overlapping path; the summary may write through no argument, the lent one
   included, a handle that *may alias* one holding the lent root (`store->cart.checkout(store)` is an
   error; such back-reference lends are rejected by design; `n->edges.push(m)` and a comparator-driven
   `n->edges.sort()` write through no such argument, so recursive handle graphs mutate as today); and
@@ -402,7 +430,9 @@ passed by `&` (**lent**):
 
 No body can check a std native, so its claims are trusted, as `@Keeps` is (§5.5): `@UnboundedSize`
 on an extern value struct; `mut` and `esc` on its parameters; `confined`; `@Keeps`. Host externs
-(§17) take none: their summary is fixed (rule 5). The `&` natives of an `@UnboundedSize` struct (`push`, `op_setIndex`,
+(§17) take none: their summary is fixed (rule 5). One more claim is trusted with no annotation: a
+native whose declared result type is `@UnboundedSize` returns a fresh top node (rule 5). Test builds'
+token assertion covers natives' results too, so a native returning a cached array is caught. The `&` natives of an `@UnboundedSize` struct (`push`, `op_setIndex`,
 `delete`) write through their `&` parameter only, the `dispose`s of what they release added per
 instantiation.
 
@@ -414,7 +444,6 @@ fn filter<T>(self: Array<T>, keep: fn(T) -> Bool) -> Array<T>    # result: fresh
 fn find<T>(self: Array<T>, f: fn(T) -> Bool) -> T?               # result: from self
 fn reduce<T, A>(self: Array<T>, mut initial: A, f: fn(mut A, T) -> A) -> A   # callbacks may change acc
 fn sort<T: Comparable>(self: &Array<T>)                         # writes through self only
-fn sorted<T>(mut self: Array<T>) -> Array<T>                     # changes its own holder
 fn create<T>() -> Inbox<T>                                      # result: fresh, a new handle
 confined extern fn send<T>(self: Inbox<T>, esc m: T)             # writes through self only
 confined extern fn push<T>(self: &Array<T>, esc x: T)            # keeps x in self's place
@@ -429,18 +458,18 @@ Regression cases the prototype's tests start from, each from a review round:
 let (a, b) = pair([1]); a.push(2)                      # fine: pair returns (xs, clone(xs))
 batch.push(o); batch.push(o); return batch             # error: write batch.push(clone(o))
 let seen = []; seen.push(o); seen.push(o); seen[0].lines.push(l)   # error at the second push
-const big = orders.find(isBig); orders.push(o)         # fine: the result holds an element
+const big = orders.find(isBig); orders.push(o); print(big)   # fine: big holds an element, not orders' node
 slot.put(order); order.lines.push(l)                  # error: write slot.put(clone(order))
 const items = cart->items; outbox.send(m); log(items)  # fine: send writes through an Outbox only
 const items = h->items; await x; log(items)            # error: write clone(h->items)
-state->cart.reset(state)                               # error: an argument reaches the lent root
+state->cart.reset(state)                               # error: reset writes through state, which may alias the root's handle
 f(&u->cart, &w->cart)                                  # error: the handles may alias
 clearCart(current())                                   # fine, but the caller writes a global input
 listen(bus, fn xs: archive->last = xs)                 # error unless listen's f is fn(esc …)
 updateAt(&m, "a", fn(v): { m = [:]; v.push(1) })      # error: updateAt lends to f, which writes m
 const f = render(rows); select: case await f: … case await time.delay(1s): …; rows.push(r)   # error: f may live on; offers drop f after the select
 let active = users.filter(isActive); active.push(a)    # fine: filter's top node is fresh
-let ls = orders.map(fn o: o.lines); ls[0].push(l)      # error: the result holds orders' lines
+let ls = orders.map(fn(o): o.lines); ls[0].push(l); print(orders)   # error: ls holds orders' lines
 rows.reduce([], fn(acc, r): { acc.push(r); acc })       # fine: reduce declares mut initial
 const lease = acquireLock(a); await record(lease); debit(a)   # fine: lease held to block end
 let p = ORIGIN; p.x = 1                                # fine: pinned, the constant stays
@@ -514,10 +543,14 @@ const items = cart->items; rows.map(fn r: r.total); log(items)   # fine: the lam
   `snapshot/format.ts` drops today (a format version bump).
 - **Stage 2:** the held-read predicate beside `flow-ir.ts`, the one flow analysis both lowering and
   the checker run; `checker/rules/lifetimes` widened to every heap value, computing the summaries of
-  rule 5 bottom-up over the whole program, `Summary` gaining *opens* and typed writes, with the four
-  relations as one module; `mock`'s fit check and recording clones; `mut` and `esc`
-  checked against bodies; element place steps in the Definition (a format version bump); lends that
-  open their path and hold its containers; the slot checks.
+  rule 5 bottom-up over the whole program, `Summary` gaining *opens*, *takes* and typed writes, with
+  the four relations as one module (*reaches* being `type-reach.ts`); element place steps in the
+  Definition (a format version bump); lends that open their path and hold its containers; the slot
+  checks.
+- **Stage 3:** `mut` and `esc` checked against bodies; the clone demands; `mock`'s fit check and
+  recording clones; the language server marking a caller's paying write through a callee's `clone`
+  effect, as well as the `clone` itself. The checker's time on the corpus and the sweeps is watched,
+  since nearly every summary becomes non-empty.
 - **Testing:** the stress examples first; then the test-build token assertion over fast-check
   generated programs, since a hole in a fact derivation is cheap to generate and silent otherwise;
   golden tests pin the std's summaries.
@@ -537,8 +570,8 @@ const items = cart->items; rows.map(fn r: r.total); log(items)   # fine: the lam
 - Every heap value is counted with the disposables' machinery, and the sticky mark goes; counts are
   installed only once a value is shared; permanent holders pin; the cycle rule only for disposables.
 - A variable lets go at its last use, or at its block's end when its type may reach a disposable.
-- Two stages: the first keeps meaning, the second brings the guarantee and `&` changing elements in
-  place; no stage waits on
+- Three stages: runtime holders keep meaning; places bring `&` changing elements in place; visible
+  copies bring the guarantee, no earlier than places; no stage waits on
   measurements, since no production code exists to measure.
 - Two written parameter words, `mut` and `esc`, orthogonal copy facts, contextual, for every value
   type (handles, futures and primitives take neither), checked; `mut` is declared, never conditional.
@@ -590,7 +623,7 @@ Kept so that later reviews don't reopen them.
 - **Diagnostics only, with no `clone`: rejected.** It gives up the guarantee in the source.
 - **Deferring user-written `confined` to a std claim: rejected.**
 - **Removing owned parameters: rejected;** `mut esc` keeps them.
-- **Counting only values reaching an unbounded node, keeping the sticky mark for the rest: replaced**
+- **Counting only values containing an unbounded node, keeping the sticky mark for the rest: replaced**
   by one counted class.
 - **Disposing at last use for disposables: rejected.** Guards are held only for their lifetime.
 - **A runtime borrow count instead of static checks: rejected.** Errors would reach users at run
@@ -608,7 +641,7 @@ Kept so that later reviews don't reopen them.
   borrowed, so a lambda changing what it is given would copy with no `clone` site.
 - **`confined` forbidding every handle write: replaced** by typed writes in the summary, through
   arguments or ambient.
-- **Parameter words scoped to types reaching an unbounded node: replaced** by words for every value
+- **Parameter words scoped to types containing an unbounded node: replaced** by words for every value
   type, so adding a collection field breaks no signature.
 - **"A `mut` parameter changed only through callbacks costs callers nothing": dropped.**
 - **Result facts written as `-> fresh T` and `-> from(a) T`: removed** (the human's choice: no new
@@ -629,3 +662,12 @@ Kept so that later reviews don't reopen them.
   checked wherever such code stands in for a known function.
 - **`esc` on an only-called function input: an error.** Substitution decides keeping there; `mut`
   stays declared, since a callback changing its argument is ownership at run time.
+- **Two stages: split into three again,** in a different order: places before the demands. The old
+  merge only needed places no later than demands, and the split isolates the one change of meaning.
+- **Getters cloning handle state for their callers: replaced** by a result relation to the input
+  part, so the caller whose write pays writes the `clone`; the callee-side clone existed for callers
+  that couldn't see the body.
+- **"Only called" inferred from the body: replaced** by a syntactic rule on plain function
+  parameters.
+- **Summaries that only grow: one exception,** *takes*, so a received or popped value isn't still
+  shared with the state it left.
