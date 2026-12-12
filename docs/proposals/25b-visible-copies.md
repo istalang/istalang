@@ -328,11 +328,13 @@ A type parameter or `any(Trait)`, at any depth, *contains*, *may share* with and
   lambda and the enclosing function's own local at once; a function writing the transient its own
   outermost call made (a memo, §7.1) writes a global only for its own recursion.
 - **Natives** take the result relations `nativeSummary` derives (a handle result holds its
-  arguments; a factory with no arguments is fresh), with one refinement: a native's value result of
-  an `@UnboundedSize` type has a fresh top node, its elements parts of its arguments, so
-  `xs.slice(1).push(x)` needs no `clone`. They state the rest by claims: the parameter words,
-  `confined`, and `@Keeps`. `json.encode`'s result is a pinned holder's (rule 3), which its native
-  summary states as a relation to the memo, a global input.
+  arguments; a factory with no arguments is fresh), with one refinement: a native whose *declared*
+  result type is `@UnboundedSize` has a fresh top node, its elements parts of its arguments, so
+  `xs.slice(1).push(x)` needs no `clone` (a generic `first()` returning `T` is an element, not
+  fresh). They state the rest by claims: the parameter words, `confined`, and `@Keeps`. The
+  `json.encode` memo belongs to the natives that read and fill it (`_written`, `_remember`): their
+  summaries relate their results to a global input, the memo, which pins it (rule 3), and
+  `json.encode`, written in `.ista`, clones the pinned result before returning it.
 
 ### 6. Code that may open a place
 
