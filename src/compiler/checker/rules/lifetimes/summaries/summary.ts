@@ -33,7 +33,6 @@ import {
   type Effect,
   effectKey,
   mappedCycle,
-  mappedRequirement,
   type Requirement,
   type ResultRelation,
   relationKey,
@@ -83,7 +82,7 @@ export interface Summary {
 }
 
 /** How a summary is re-expressed: each input it names by `input` (none where it gives none), each type by `type`. */
-export interface SummaryMapping {
+interface SummaryMapping {
   readonly input: (input: Input) => Input | undefined;
   readonly type: (type: Type) => Type;
 }
@@ -243,7 +242,27 @@ export function joinedSummaries(summaries: readonly Summary[]): Summary {
 
 /** `summary` re-expressed by `mapping`. */
 export function mappedSummary(summary: Summary, mapping: SummaryMapping): Summary {
-  return summaryOf(summaryBy((name) => summaryFields[name].mapped(summary[name], mapping)));
+  return summaryOf(summaryBy((name) => mappedField(summary, name, mapping)));
+}
+
+/** The fields `names` of `summary`, re-expressed by `mapping`, each as its row maps it. */
+export function mappedFields<Name extends keyof Summary>(
+  summary: Pick<Summary, Name>,
+  names: readonly Name[],
+  mapping: SummaryMapping,
+): Pick<Summary, Name> {
+  return Object.fromEntries(
+    names.map((name) => [name, mappedField(summary, name, mapping)]),
+  ) as unknown as Pick<Summary, Name>;
+}
+
+/** `summary`'s field `name`, re-expressed by `mapping`. */
+function mappedField<Name extends keyof Summary>(
+  summary: Pick<Summary, Name>,
+  name: Name,
+  mapping: SummaryMapping,
+): Summary[Name] {
+  return summaryFields[name].mapped(summary[name], mapping);
 }
 
 /**
@@ -292,4 +311,26 @@ function oneCycle(whole: Requirement, part: Requirement): boolean {
 /** Whether `part` is `whole`, or a part of it read (design.md §5.7). */
 function isWithin(part: Input, whole: Input): boolean {
   return sameInput(part, whole) || (part.kind === 'path' && isWithin(part.of, whole));
+}
+
+/** `requirement` over mapped inputs and types; none where an input it names maps to none. */
+function mappedRequirement(
+  requirement: Requirement,
+  mapped: (input: Input) => Input | undefined,
+  substitute: (type: Type) => Type,
+): readonly Requirement[] {
+  const holder = mapped(requirement.holder);
+  const value = mapped(requirement.value);
+  return holder === undefined || value === undefined
+    ? []
+    : [
+        {
+          ...requirement,
+          holder,
+          value,
+          holderType: substitute(requirement.holderType),
+          valueType:
+            requirement.valueType === undefined ? undefined : substitute(requirement.valueType),
+        },
+      ];
 }

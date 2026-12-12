@@ -67,7 +67,7 @@ export function analyze(
   return once ?? analyzedToFixpoint(context, nodes, options);
 }
 
-/** Whether no value of `nodes`' function, nor any of its inputs, may reach a disposable. */
+/** Whether the analysis tracks no value of `nodes`' function, nor any of its inputs. */
 function holdsNothingTracked(nodes: Nodes): boolean {
   return (
     nodes.flow.values.every((_, value) => !nodes.isTracked(value)) &&
@@ -86,7 +86,7 @@ function analyzedOnce(
   options: AnalyzeOptions,
 ): Analysis | undefined {
   const nested: NestedAnalyses = new Map();
-  // Holding nothing relevant, it has no input to separate.
+  // Tracking nothing, it has no input to separate.
   const analysis = analysisOf(context, nodes, options, { nested, separates: false });
   analysis.record();
   const entry = entryState(analysis);

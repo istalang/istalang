@@ -272,6 +272,15 @@ export class Nodes {
     return this.#madeTypes.get(node);
   }
 
+  /**
+   * Whether `node`'s values may reach a disposable, as some instantiation may have them: what
+   * decides whether a cycle through them is reported, and whether releasing them runs code.
+   */
+  reachesDisposable(node: NodeId): boolean {
+    const type = this.typeOf(node);
+    return type === undefined || this.#facts.relevanceOf(type) !== 'no';
+  }
+
   /** Whether the analysis follows `node`'s values, as some instantiation may have them. */
   isTracked(node: NodeId): boolean {
     return memo(this.#tracked, node, () => {

@@ -115,15 +115,8 @@ export function heldReads(flow: FlowFunction, facts: ReadFacts): ReadonlySet<Val
   return borrowsOf(flow, facts).held;
 }
 
-const borrowsOfFlows = new WeakMap<FlowFunction, WeakMap<ReadFacts, Borrows>>();
-
 /** What `flow`'s reads borrow (`Borrows`), given `facts`. */
 export function borrowsOf(flow: FlowFunction, facts: ReadFacts): Borrows {
-  const byFacts = memo(borrowsOfFlows, flow, () => new WeakMap<ReadFacts, Borrows>());
-  return memo(byFacts, facts, () => borrowsFound(flow, facts));
-}
-
-function borrowsFound(flow: FlowFunction, facts: ReadFacts): Borrows {
   const reads = readsOf(flow, facts);
   const uses = usesOf(flow).reads;
   const graph = graphOf(flow);

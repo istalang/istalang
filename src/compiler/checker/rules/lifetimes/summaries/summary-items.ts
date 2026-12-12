@@ -112,25 +112,3 @@ export const cycleKey = (cycle: TypedCycle) =>
 /** The identity of a conversion an instantiation names witnesses for. */
 export const conversionKey = (conversion: Conversion) =>
   `${spelled(conversion.to)} ${spelled(conversion.member)}`;
-
-/** `requirement` over mapped inputs and types; none where an input it names maps to none. */
-export function mappedRequirement(
-  requirement: Requirement,
-  mapped: (input: Input) => Input | undefined,
-  substitute: (type: Type) => Type,
-): readonly Requirement[] {
-  const holder = mapped(requirement.holder);
-  const value = mapped(requirement.value);
-  return holder === undefined || value === undefined
-    ? []
-    : [
-        {
-          ...requirement,
-          holder,
-          value,
-          holderType: substitute(requirement.holderType),
-          valueType:
-            requirement.valueType === undefined ? undefined : substitute(requirement.valueType),
-        },
-      ];
-}

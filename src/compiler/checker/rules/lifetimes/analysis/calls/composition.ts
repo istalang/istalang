@@ -7,8 +7,7 @@
 import type { Binding } from '../../../../surface/calls/call-bindings.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import type { Input } from '../../input.ts';
-import { mappedSummary, type Summary } from '../../summaries/summary.ts';
-import { mappedCycle, mappedRequirement } from '../../summaries/summary-items.ts';
+import { mappedFields, mappedSummary, type Summary } from '../../summaries/summary.ts';
 
 /** What a check of a function's writes reads of its summary (../../summaries/escaping.ts). */
 type Checked = Pick<Summary, 'requirements' | 'always'>;
@@ -21,13 +20,8 @@ type Checked = Pick<Summary, 'requirements' | 'always'>;
  * which binds it whole (`boundBy`).
  */
 export function instantiated(summary: Checked, substitute: (type: Type) => Type): Checked {
-  const mapped = mappedInput((index) => ({ kind: 'parameter', index }), substitute);
-  return {
-    requirements: summary.requirements.flatMap((each) =>
-      mappedRequirement(each, mapped, substitute),
-    ),
-    always: summary.always.map((cycle) => mappedCycle(cycle, substitute)),
-  };
+  const input = mappedInput((index) => ({ kind: 'parameter', index }), substitute);
+  return mappedFields(summary, ['requirements', 'always'], { input, type: substitute });
 }
 
 /**

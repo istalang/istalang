@@ -8,7 +8,10 @@
  * - **Handles at the grain of their declarations** (`reaches`, design.md §5.1, §5.5): a value of a
  *   type holds some handles directly, not through another handle (`top`), and may reach others
  *   through their cells (`inner`). Type arguments are not told apart (`Slot<A>` and `Slot<B>` are
- *   one `Slot`), so the graph only ever says more than the types do, never less. What a plain
+ *   one `Slot`), so the graph only ever says more than the types do, never less; the analysis's
+ *   own `mayHoldOne` and `mayReachOne` stay at this grain, stated over reaches folded through
+ *   handles' cells, whose type arguments it never sees, while `mayAlias` unifies a handle's own
+ *   type arguments. What a plain
  *   function, a type parameter or an `any` value holds is any handle at all. Whether a part reaches
  *   a disposable at all, relevance, is the one level Sendable and Inert read
  *   (types/traits/derived/sendability.ts), which this asks of each part it folds over, on the one

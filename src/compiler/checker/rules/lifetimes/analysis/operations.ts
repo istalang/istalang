@@ -1,8 +1,8 @@
 /**
  * What each operation of the flow IR does to the analysis's state (design.md §5.2), by kind.
  *
- * - **Only tracked values are followed** (`isTracked`, those whose type may reach a disposable): a cycle through
- *   a holder reaching one passes only through such values, since each reaches the holder.
+ * - **Only tracked values are followed** (`isTracked`, facts.ts says which): every cycle the
+ *   analysis reports passes through such values only.
  * - **A copy** relates its target as its source; assigning a captured `let` also writes its cell,
  *   a heap write like any (design.md §2), and declaring one makes the cell.
  * - **A read** of a variable's or path's part reads that path, so reading it again names one value
