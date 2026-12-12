@@ -52,22 +52,21 @@ area is the implementer's.
 - `clone<T>(value: T) -> T` in the prelude; `@UnboundedSize` and `@Takes` declared beside `@Keeps`.
 - `confined` is a declaration-level modifier, recorded on the function and on trait requirements.
 
-## K5 · Counted runtime (owner P1c)
-- One counted class: `lifetimeOf` answers `counted` or `behind a seam`; `inPlace` and
-  `Lifetimes.#shared` go.
-- A count is a non-enumerable field, reserved by one constructor per composite kind. Every
-  creation path (lowering's constants, codec decode, std builders, `copiedNode`) builds through
-  those constructors.
-- Native results: `adopt` holds every result as a possible part of the arguments, unless one of the
-  per-kind constructors above built it fresh (no second notion of freshness). A native declared
-  `@Takes` hands over what it removed (a move), so it isn't held twice. The runtime reads `@Takes`
-  from the extern facts, as the checker does (`type-facts/externs.ts`, beside `@Keeps`): one list.
-  P1c stubs the reading until P1b merges.
-- Release of a last holder walks the children whose type may hold a counted node (from the type
-  table), so counts stay exact.
-- Pins: a pinned count is never dropped (constant pool, constants, `WrittenJson`).
-- A test-only mode copies on every write, selected through `testRuntime`, with a copy counter.
-- P2a adds a function type's `Send` to the Definition's type table. `lifetimeOf` and the verifier
+## K5 · Counted runtime (owner P1c, shipped)
+- One counted class: `lifetimeOf` answers `counted` or `plain`; `inPlace` and the sticky mark are
+  gone. Counts are exact (a fresh node counts 0), a private field every builder in
+  `definition/values/builders.ts` reserves; decoded values and constant literals get it lazily.
+- `new Lifetimes(dispose, values, writes)`, no type table. `adopt(value, handedOver?)` is untyped:
+  a fresh node held once and its parts in turn, anything already held once more. What a native
+  removes through `changes` is handed over; the runtime reads no `@Takes` (the checker's alone, P2b).
+- Releasing a last holder walks the node's parts untyped, skipping primitives.
+- Pins: constants whole, instances' closures, written JSON. A plain handle's shared-struct state is
+  never let go (over-counts cost a copy, never a value).
+- Values crossing in (context and remote arguments, invocations, host start arguments, settled
+  futures) are adopted. `holdings.ts` states what holds what, for restore and the audit.
+- Snapshot format v7 keeps sharing. Runtime `Step` is `{kind: 'tuple' | 'field', index}`.
+- Test modes on `HostBinding.writes`: copy every write, copy notification, count audit at each commit.
+- P2a adds a function type's `Send` to the Definition's type table, so the verifier and lowering
   read "may reach a disposable" from it, as not `Inert`.
 
 ## K6 · Places in the Definition (owner P3a; P3b emits it)
