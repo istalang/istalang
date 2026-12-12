@@ -21,12 +21,12 @@
  */
 
 import { type HandlersBy, handlerBy } from '../../../../../foundation/structures/kind-table.ts';
-import type { Operation, OperationOf, Part } from '../../../surface/flow/flow-ir.ts';
+import type { Operation, OperationOf, Part, Place } from '../../../surface/flow/flow-ir.ts';
 import { traitAsAny } from '../../../types/parts/substitution.ts';
 import { isComputed } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { copiedTypes } from '../summaries/dispatch.ts';
-import { type BodyAnalysis, placeHolds } from './body.ts';
+import { type BodyAnalysis, type Holder, placeHolds } from './body.ts';
 import {
   applySummary,
   checkEscapingCalls,
@@ -38,11 +38,13 @@ import { directCall } from './calls/direct-call.ts';
 import { dispatchedCall } from './calls/dispatched.ts';
 import { giveValue } from './calls/given.ts';
 import { suppliesInvocation } from './calls/invocation.ts';
+import { invokedParameter } from './calls/invocations.ts';
 import { captureClosure, writeCell } from './captures.ts';
-import { type At, closureBindings, nodesGiven } from './state/bindings.ts';
-import { type FlowState, materialize } from './state/flow-state.ts';
+import { opened, written } from './inputs.ts';
+import { type At, closureBindings, nodesGiven, parameterBindings } from './state/bindings.ts';
+import { type FlowState, holdItemsOf, materialize, readByKind } from './state/flow-state.ts';
 import type { NodeId } from './state/node-numbering.ts';
-import { readKindOf } from './state/paths.ts';
+import { partReadKindOf } from './state/paths.ts';
 import { placeTarget } from './state/places.ts';
 import { changeValue } from './state/value-change.ts';
 
@@ -77,6 +79,9 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
     }
   },
   write: ({ analysis, state }, { place, value, site }) => {
+    if (!analysis.reports) {
+      nodeWrite({ analysis, state }, place, value);
+    }
     if (!(state.reach.isLive(value) && analysis.nodes.isTracked(value))) {
       return;
     }
@@ -109,16 +114,17 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
     }
     if (made.kind === 'function') {
       checkEscapingCalls(at, [made.call], operation.site, 'closure');
+      if (!analysis.reports && made.call.kind === 'function') {
+        state.callees.set(into, { kind: 'function', call: made.call });
+      }
     }
     if (!analysis.nodes.isTracked(into)) {
       return;
     }
     state.reach.fresh(into);
-    for (const part of parts.filter((each) => state.reach.isLive(each))) {
-      if (made.kind === 'handle') {
-        state.reach.hold(into, part);
-      } else if (made.kind !== 'function') {
-        state.reach.contain(into, part);
+    for (const [index, part] of parts.entries()) {
+      if (state.reach.isLive(part)) {
+        madePart(at, made, { into, part, index });
       }
     }
     if (made.kind === 'struct' || made.kind === 'tuple') {
@@ -152,17 +158,35 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
       cursorOver(at, into, nodesGiven(at, args));
     }
   },
-  callValue: (at, { into, callee, arguments: args, site }) => {
+  callValue: (at, operation) => {
+    const { into, callee, arguments: args, site } = operation;
     const { analysis, state } = at;
     const known = state.callees.get(callee);
     if (known?.kind === 'items') {
       if (analysis.nodes.isTracked(into)) {
         state.reach.fresh(into);
-        state.reach.readThrough(into, callee);
+        itemRead(at, into, { cursor: callee, iterated: known.iterated });
       }
     } else if (known?.kind === 'closure') {
       const made = { site, into, callee: undefined, call: undefined, isAsync: known.isAsync };
       applySummary(at, made, known.summary, closureBindings(at, known, callee, args));
+    } else if (known?.kind === 'function') {
+      const { call } = known;
+      const made = {
+        site,
+        into,
+        callee: call.function,
+        call,
+        isAsync: call.function.qualifiers.async !== undefined,
+      };
+      const summary = analysis.context.calleeSummary(call);
+      if (summary === undefined) {
+        unknownCall(at, into, [callee, ...nodesGiven(at, args)]);
+      } else {
+        applySummary(at, made, summary, parameterBindings(at, args));
+      }
+    } else if (known?.kind === 'parameter' && !analysis.reports) {
+      invokedParameter(at, operation, known.index);
     } else {
       const own = analysis.calledInput(state, callee);
       unknownCall(at, into, [callee, ...nodesGiven(at, args)], own === undefined);
@@ -177,6 +201,84 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
     }
   },
 };
+
+/**
+ * How a value made holds the part at `index`: a handle holds it behind it; at the `nodes` grain an
+ * array or `Map` holds its items behind its node, and the items of a collection spread into it; any
+ * other value holds it directly.
+ */
+function madePart(
+  { analysis, state }: At,
+  made: OperationOf<'make'>['made'],
+  { into, part, index }: { readonly into: NodeId; readonly part: NodeId; readonly index: number },
+): void {
+  const unbounded =
+    analysis.context.facts.grain === 'nodes' && (made.kind === 'array' || made.kind === 'map');
+  if (made.kind === 'handle' || (unbounded && !made.spreads.includes(index))) {
+    state.reach.hold(into, part);
+  } else if (unbounded) {
+    holdItemsOf(state.reach, into, part);
+  } else if (made.kind !== 'function') {
+    state.reach.contain(into, part);
+  }
+}
+
+/**
+ * What a write of `value` into `place` does at the `nodes` grain, whatever it writes: behind a
+ * node, what it moves out of a handle's field, and the handle's state it writes or the node it
+ * opens.
+ */
+function nodeWrite(at: At, place: Place, value: NodeId): void {
+  const { owner } = placeTarget(at.analysis, at.state, place);
+  if (owner.kind === 'heap') {
+    movedOut(at, place, value);
+    heapWritten(at, place, owner.holder);
+  }
+}
+
+/**
+ * What a write replacing a handle's field moves out of it, at the `nodes` grain (proposal 25B,
+ * rule 5): the values read out of the field's old value, with no wait between, which the new
+ * value doesn't hold. The handle no longer holds them: they move. A wait ends the paths read
+ * through a handle, so a value read before one is never moved by a write after it.
+ */
+function movedOut({ analysis, state }: At, place: Place, value: NodeId): void {
+  const root = analysis.canonOf(state, place.root) ?? place.root;
+  let field: NodeId | undefined = root;
+  for (const { part } of place.path) {
+    field = field === undefined ? undefined : analysis.nodes.knownPath(field, part);
+  }
+  if (field === undefined || field === root || !state.reach.isLive(field)) {
+    return;
+  }
+  const replaced = field;
+  const moved = state.reach
+    .live()
+    .filter(
+      (node) =>
+        node !== value &&
+        state.reach.isReadOutOf(node, replaced) &&
+        !state.reach.shares(node, value) &&
+        !state.reach.aliases(node, value),
+    );
+  for (const node of moved) {
+    state.reach.moveOut(node, root);
+  }
+}
+
+/**
+ * A write landing behind a node, at the `nodes` grain (node-items.ts): behind a handle it writes
+ * that handle's state; into an unbounded node's items it opens that node.
+ */
+function heapWritten(at: At, place: Place, holder: Holder): void {
+  const { grain } = at.analysis.context.facts;
+  const last = place.path.findLast(({ part }) => partReadKindOf(part, grain) === 'through');
+  if (last?.part.kind === 'behind' || last?.part.kind === 'given') {
+    written(at, [holder.node], holder.type);
+  } else {
+    opened(at, [holder.node], holder.type);
+  }
+}
 
 /**
  * A value put into an `any`: code nobody sees may call its witnesses, with any values of their
@@ -197,11 +299,31 @@ function convertedIntoAny(at: At, operation: OperationOf<'copy'>): void {
  * an item of each (`KnownFunction`): the iterated value may end before the loop does.
  */
 function cursorOver({ state }: At, cursor: NodeId, iterated: readonly NodeId[]): void {
-  state.callees.set(cursor, { kind: 'items' });
+  state.callees.set(cursor, { kind: 'items', iterated });
   if (state.reach.isLive(cursor)) {
     for (const each of iterated.filter((node) => state.reach.isLive(node))) {
       state.reach.hold(cursor, each);
     }
+  }
+}
+
+/**
+ * An item `into` a cursor gives: read through the cursor, which holds what it iterates; at the
+ * `nodes` grain, an item read through what it iterates while that lives, since the cursor holds
+ * that collection's node, which no item is.
+ */
+function itemRead(
+  { analysis, state }: At,
+  into: NodeId,
+  { cursor, iterated }: { readonly cursor: NodeId; readonly iterated: readonly NodeId[] },
+): void {
+  const live = iterated.filter((node) => state.reach.isLive(node));
+  if (analysis.reports || live.length === 0) {
+    state.reach.readThrough(into, cursor);
+    return;
+  }
+  for (const each of live) {
+    state.reach.readThrough(into, each);
   }
 }
 
@@ -274,7 +396,7 @@ function requiredRead(
 
 /** A part read: of the path a variable's or path's value names, else of the value read. */
 function readOf({ analysis, state }: At, { into, from, part }: OperationOf<'read'>): void {
-  const kind = readKindOf(part);
+  const kind = partReadKindOf(part, analysis.context.facts.grain);
   const root = analysis.canonOf(state, from);
   const type = analysis.nodes.typeOf(into);
   if (root !== undefined && type !== undefined && state.reach.isLive(root)) {
@@ -286,11 +408,7 @@ function readOf({ analysis, state }: At, { into, from, part }: OperationOf<'read
     }
   }
   state.reach.fresh(into);
-  if (kind === 'through') {
-    state.reach.readThrough(into, from);
-  } else {
-    state.reach.readPart(into, from);
-  }
+  readByKind(state.reach, kind, { into, from });
 }
 
 /**

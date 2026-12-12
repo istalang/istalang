@@ -10,6 +10,7 @@
  * one value (`materialize`); one whose root isn't there is left out.
  */
 
+import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
 import type { FlowFunction, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import type { Summary } from '../../summaries/summary.ts';
 import type { ResultRelation } from '../../summaries/summary-items.ts';
@@ -30,13 +31,16 @@ export interface MadeClosure {
 }
 
 /**
- * A function value whose calls the body can tell: a closure it made, or a cursor a native
- * `iterate` gives, which holds what it iterates, each of its calls giving an item of that.
+ * A function value whose calls the body can tell: a closure it made, a function it named as a
+ * value (at the `nodes` grain, ../calls/invocations.ts), or a cursor a native
+ * `iterate` gives, which holds what it iterates (`iterated`), each of its calls giving an item of
+ * that.
  */
 type KnownFunction =
   | MadeClosure
   | { readonly kind: 'parameter'; readonly index: number }
-  | { readonly kind: 'items' };
+  | { readonly kind: 'function'; readonly call: FunctionCall }
+  | { readonly kind: 'items'; readonly iterated: readonly NodeId[] };
 
 /** How a value relates to a node: a call's result to what it was given. */
 export interface Given {
@@ -89,11 +93,7 @@ export function materialize(nodes: Nodes, state: FlowState, node: NodeId): boole
   state.reach.fresh(node);
   const inputRooted = isInputRooted(nodes, path.root);
   const siblings = nodes.inputParts && inputRooted ? siblingsOf(nodes, state, node) : undefined;
-  if (path.kind === 'through') {
-    state.reach.readThrough(node, path.root, siblings);
-  } else {
-    state.reach.readPart(node, path.root, siblings);
-  }
+  readByKind(state.reach, path.kind, { into: node, from: path.root, apart: siblings });
   if (!nodes.inputParts && inputRooted) {
     for (const sibling of siblingsOf(nodes, state, node)) {
       if (state.reach.isLive(sibling)) {
@@ -191,7 +191,48 @@ function sameKnown(first: KnownFunction, second: KnownFunction): boolean {
   if (first.kind === 'closure') {
     return second.kind === 'closure' && first.flow === second.flow && first.value === second.value;
   }
-  return first.kind === 'parameter'
-    ? second.kind === 'parameter' && first.index === second.index
-    : second.kind === 'items';
+  if (first.kind === 'parameter') {
+    return second.kind === 'parameter' && first.index === second.index;
+  }
+  if (first.kind === 'function') {
+    return second.kind === 'function' && first.call === second.call;
+  }
+  return (
+    second.kind === 'items' &&
+    first.iterated.length === second.iterated.length &&
+    first.iterated.every((node, index) => node === second.iterated[index])
+  );
+}
+
+/** `into` read out of `from` as `kind` says (paths.ts), related to none of `apart`. */
+export function readByKind(
+  reach: ReachState,
+  kind: 'through' | 'part' | 'items',
+  {
+    into,
+    from,
+    apart,
+  }: {
+    readonly into: NodeId;
+    readonly from: NodeId;
+    readonly apart?: ReadonlySet<NodeId> | undefined;
+  },
+): void {
+  if (kind === 'through') {
+    reach.readThrough(into, from, apart);
+  } else if (kind === 'part') {
+    reach.readPart(into, from, apart);
+  } else {
+    holdItemsOf(reach, into, from);
+  }
+}
+
+/** `into` holds the items of `from`'s (a spread, a rest): what they reach, never `from`'s node. */
+export function holdItemsOf(reach: ReachState, into: NodeId, from: NodeId): void {
+  for (const each of reach.reachedFrom(from).filter((node) => node !== into)) {
+    reach.addReach(into, each);
+  }
+  for (const each of [from, ...reach.sharesOf(from)]) {
+    reach.addShare(into, each);
+  }
 }

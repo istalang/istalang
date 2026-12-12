@@ -16,7 +16,7 @@
 
 import { isHandleType } from '../../../../types/properties/handles.ts';
 import { exactInputKey } from '../../input.ts';
-import { type HandleReach, mayHoldOne, mayReach, mayReachOne } from '../../type-facts/relations.ts';
+import { type HandleReach, mayHoldOne, mayReach, mayReachOne } from '../../type-facts/reach.ts';
 import type { BodyAnalysis } from '../body.ts';
 import { apart, candidatesIn } from '../inputs.ts';
 import type { FlowState } from '../state/flow-state.ts';

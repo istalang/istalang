@@ -32,7 +32,7 @@ import type { FlowFunction, Operation, ValueId } from '../../../../surface/flow/
 import { lastUsesOf } from '../../../../surface/flow/uses.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { type Input, type InvocationResult, sameInput } from '../../input.ts';
-import { anyReach, type HandleReach } from '../../type-facts/relations.ts';
+import { anyReach, type Grain, type HandleReach } from '../../type-facts/reach.ts';
 import type { NodeId } from './node-numbering.ts';
 import { type NodePart, type PathNode, readKindOf } from './paths.ts';
 
@@ -41,6 +41,7 @@ import { type NodePart, type PathNode, readKindOf } from './paths.ts';
  * reports, the handles a value may hold, a cell's type.
  */
 export interface TypeFacts {
+  readonly grain: Grain;
   readonly tracked: (type: Type) => boolean;
   readonly relevanceOf: (type: Type) => Relevance;
   readonly reachOf: (type: Type) => HandleReach;
@@ -77,6 +78,7 @@ export class Nodes {
   readonly #madeTypes = new Map<NodeId, Type | undefined>();
   readonly #defaults = new Map<Operation, Map<number, NodeId>>();
   readonly #invokedAt = new Map<Operation, NodeId>();
+  readonly #callNodes = new Map<ValueId, Map<string, NodeId>>();
   readonly invocation: InvocationResult | undefined;
   #watchedValue: NodeId | undefined;
   readonly #steps = new Map<object, number>();
@@ -156,6 +158,20 @@ export class Nodes {
     return memo(this.#invokedAt, call, () => this.#allocate(type));
   }
 
+  /**
+   * A value the call giving `into` computes itself as `role` says: a substituted invocation's
+   * result or argument (../calls/invocations.ts), any value, ended with the call.
+   */
+  callNode(into: ValueId, role: string): NodeId {
+    const own = memo(this.#callNodes, into, () => new Map<string, NodeId>());
+    return memo(own, role, () => this.#allocate(undefined));
+  }
+
+  /** The values the call giving `into` computed itself (`callNode`). */
+  callNodesOf(into: ValueId): readonly NodeId[] {
+    return [...(this.#callNodes.get(into)?.values() ?? [])];
+  }
+
   /** A default's value at the call that left its parameter out. */
   defaultOf(call: Operation, index: number, type: Type | undefined): NodeId {
     const defaults = memo(this.#defaults, call, () => new Map<number, NodeId>());
@@ -204,10 +220,15 @@ export class Nodes {
     }
     const node = this.#allocate(type);
     this.#paths.set(key, node);
-    this.#pathNodes.set(node, { root, part, kind: readKindOf(part), type });
+    this.#pathNodes.set(node, { root, part, kind: readKindOf(part, this.#facts.grain), type });
     const siblings = this.#pathsByRoot.get(root) ?? [];
     this.#pathsByRoot.set(root, [...siblings, node]);
     return node;
+  }
+
+  /** The node of the part `part` of `root`'s value, where a read named it already. */
+  knownPath(root: NodeId, part: NodePart): NodeId | undefined {
+    return this.#paths.get(`${root}/${this.partKey(part)}`);
   }
 
   /**

@@ -15,10 +15,11 @@
 
 import type { ValueId } from '../../../surface/flow/flow-ir.ts';
 import { type Input, inputKey, rootInput, sameInput } from '../input.ts';
-import { type GivenValue, type Summary, summaryOf } from '../summaries/summary.ts';
+import { type Summary, summaryOf } from '../summaries/summary.ts';
 import {
   type Effect,
   effectKey,
+  type GivenValue,
   type ResultRelation,
   relationKey,
 } from '../summaries/summary-items.ts';
@@ -64,6 +65,9 @@ export function summarize(
     reassigns: [...analysis.reassigns.values()],
     access: [...analysis.access.values()],
     conversions: [...analysis.conversions.values()],
+    opens: [...analysis.opens.values()],
+    writes: [...analysis.writes.values()],
+    invocations: [...analysis.invocations.values()],
   });
 }
 
@@ -227,7 +231,7 @@ function givenRelations(
     return [given.relation];
   }
   if (state.reach.reaches(node, given.node)) {
-    return ['reachedBy'];
+    return [given.relation === 'movedFrom' ? 'movedFrom' : 'reachedBy'];
   }
   if (state.reach.reaches(given.node, node)) {
     return given.relation === 'reachedBy' ? ['shares'] : ['reaches'];
@@ -235,10 +239,13 @@ function givenRelations(
   return state.reach.shares(given.node, node) ? ['shares'] : [];
 }
 
-/** How the result `value` relates to the input `node`: each relation that may hold. */
-function resultRelations(
+/**
+ * How the value `value` relates to the input `node`: each relation that may hold. One moved out of
+ * the input, or out of what it reaches, is moved from it rather than reached by it.
+ */
+export function resultRelations(
   state: FlowState,
-  value: ValueId,
+  value: NodeId,
   node: NodeId,
 ): readonly ResultRelation['relation'][] {
   const relations: ResultRelation['relation'][] = [];
@@ -248,11 +255,23 @@ function resultRelations(
   if (state.reach.reaches(value, node)) {
     relations.push('reaches');
   }
-  if (state.reach.reaches(node, value)) {
+  if (isMovedOut(state, value, node)) {
+    relations.push('movedFrom');
+  } else if (state.reach.reaches(node, value)) {
     relations.push('reachedBy');
   }
   if (relations.length === 0 && state.reach.shares(value, node)) {
     relations.push('shares');
   }
   return relations;
+}
+
+/** Whether `value` was moved out of the input `node`, or out of what it holds or reaches. */
+function isMovedOut(state: FlowState, value: NodeId, node: NodeId): boolean {
+  return state.reach
+    .movedOutOf(value)
+    .some(
+      (whole) =>
+        whole === node || state.reach.aliases(whole, node) || state.reach.reaches(node, whole),
+    );
 }

@@ -29,18 +29,22 @@ import type { Violated, Violation } from '../findings/finding.ts';
 import { exactInputKey, type Input } from '../input.ts';
 import { cycleRelevance } from '../summaries/escaping.ts';
 import type { CallSummary } from '../summaries/producer.ts';
-import type { GivenValue, Summary } from '../summaries/summary.ts';
+import type { Summary } from '../summaries/summary.ts';
+import type { GivenValue } from '../summaries/summary-items.ts';
 import {
   type Conversion,
   conversionKey,
   cycleKey,
+  type Invocation,
+  type Opening,
   type Requirement,
   requirementPlaceKey,
   type TypedCycle,
+  type Write,
 } from '../summaries/summary-items.ts';
 import { cycleOf } from './cycles/cycles.ts';
 import type { ReachPairs } from './cycles/reach-pairs.ts';
-import { apart, candidatesIn } from './inputs.ts';
+import { liftedPairs } from './inputs.ts';
 import type { At } from './state/bindings.ts';
 import type { FlowState } from './state/flow-state.ts';
 import type { NodeId } from './state/node-numbering.ts';
@@ -117,6 +121,12 @@ export class BodyAnalysis {
   readonly leaks = new Map<string, Input>();
   readonly calls = new Map<string, Input>();
   readonly reassigns = new Map<string, Input>();
+  /** The unbounded nodes it may make writable, at the `nodes` grain (inputs.ts). */
+  readonly opens = new Map<string, Opening>();
+  /** The handles whose state it may write, at the `nodes` grain (inputs.ts). */
+  readonly writes = new Map<string, Write>();
+  /** Its calls of its function parameters, by parameter, at the `nodes` grain (inputs.ts). */
+  readonly invocations = new Map<number, Invocation>();
   /** What it puts into an `any` whose witnesses only its instantiation names. */
   readonly conversions = new Map<string, Conversion>();
   /** Analyses a nested function, its closure made at `site`, its findings joining this one's. */
@@ -151,6 +161,14 @@ export class BodyAnalysis {
     this.references = references;
     this.analyzeNested = nesting.analyze;
     this.separates = nesting.separates;
+  }
+
+  /**
+   * Whether it finds cycles: at the `handles` grain; the `nodes` grain only sums up what holds what
+   * (type-facts/reach.ts).
+   */
+  get reports(): boolean {
+    return this.context.facts.grain === 'handles';
   }
 
   /** Whether findings are made: on the last run, over the fixed point (index.ts). */
@@ -188,6 +206,14 @@ export class BodyAnalysis {
    * a requirement on the inputs that would make it one; then what reaches the holder reaches it.
    */
   write(state: FlowState, holder: Holder, value: NodeId, site: NodeOf<string>): void {
+    if (this.reports) {
+      this.#checkWrite(state, holder, value, site);
+    }
+    this.link(state, holder, value, false);
+  }
+
+  /** Whether writing `value` into `holder`'s cell closes a cycle, or requires its callers it not. */
+  #checkWrite(state: FlowState, holder: Holder, value: NodeId, site: NodeOf<string>): void {
     const closes = holder.exact
       ? state.reach.closes(holder.node, value)
       : state.reach.shares(holder.node, value);
@@ -211,7 +237,6 @@ export class BodyAnalysis {
         lands: 'behind',
       });
     }
-    this.link(state, holder, value, false);
   }
 
   /**
@@ -261,53 +286,12 @@ export class BodyAnalysis {
       readonly valueType?: Type | undefined;
     },
   ): void {
-    if (!this.recording) {
+    if (!(this.recording && this.reports)) {
       return;
     }
-    for (const pair of this.liftedPairs(state, { holder, value, kind, lands })) {
+    for (const pair of liftedPairs(this, state, { holder, value, kind, lands })) {
       this.require({ ...pair, origin, holderType, valueType });
     }
-  }
-
-  /**
-   * The pairs of inputs a write of `value` into `holder` (or, `share`, their separation) would
-   * require apart: the one sharing with `value`, the other holding `holder`; or, where no input
-   * or part read names `holder` (a recursive group's part, one a call read out), each reaching it:
-   * the write lands behind what that input only reaches, so the two may share nothing.
-   */
-  liftedPairs(
-    state: FlowState,
-    {
-      holder,
-      value,
-      kind,
-      lands,
-    }: Pick<Requirement, 'kind' | 'lands'> & { readonly holder: NodeId; readonly value: NodeId },
-  ): readonly InputPair[] {
-    // What a watching handle may give relates by types where a call gives it: a write of it that
-    // may close a cycle is found there, not lifted.
-    const candidates = candidatesIn(this, state).filter(({ input }) => input.kind !== 'watched');
-    const sources = candidates.filter(({ node }) => state.reach.carriedBy(value, node));
-    const holders = candidates.flatMap(({ input, node }): readonly HolderInput[] => {
-      if (kind === 'share') {
-        return state.reach.shares(holder, node) ? [{ input, names: true }] : [];
-      }
-      if (node === holder || state.reach.aliases(node, holder)) {
-        return [{ input, names: true }];
-      }
-      return state.reach.reaches(node, holder) ? [{ input, names: false }] : [];
-    });
-    const named = holders.some((each) => each.names);
-    const closest = named ? holders.filter((each) => each.names) : holders;
-    return sources.flatMap((source) =>
-      closest
-        .filter(({ input }) => apart(input, source.input))
-        .map(({ input, names }) => ({
-          holder: input,
-          value: source.input,
-          ...(names ? { kind, lands } : { kind: 'share' as const, lands: 'behind' as const }),
-        })),
-    );
   }
 
   /**
@@ -351,6 +335,9 @@ export class BodyAnalysis {
    * is no second type.
    */
   #note(into: Map<string, Requirement>, requirement: Requirement): void {
+    if (!this.reports) {
+      return;
+    }
     const { keyOf } = this.context.facts;
     const key = requirementPlaceKey(requirement);
     const known = into.get(key);
@@ -375,7 +362,7 @@ export class BodyAnalysis {
     cycle: TypedCycle,
     callee: FunctionDeclaration | undefined,
   ): void {
-    if (!this.recording) {
+    if (!(this.recording && this.reports)) {
       return;
     }
     const { keyOf } = this.context.facts;
@@ -398,7 +385,7 @@ export class BodyAnalysis {
 
   /** Leaves `conversion`'s witnesses to each call instantiating this function to name and check. */
   liftConversion(conversion: Conversion): void {
-    if (this.recording) {
+    if (this.recording && this.reports) {
       this.conversions.set(conversionKey(conversion), conversion);
     }
   }
@@ -438,13 +425,4 @@ export function placeHolds(at: At, holder: Written, place: NodeId, value: NodeId
   if (place !== holder.node && holder.exact) {
     changeValue(at, place, { kind: 'mutation', from: value });
   }
-}
-
-/** Two inputs a requirement names: what may not come to reach (or share with) what. */
-type InputPair = Pick<Requirement, 'kind' | 'holder' | 'value' | 'lands'>;
-
-/** An input a write's holder is (`names`), or one only reaching it. */
-interface HolderInput {
-  readonly input: Input;
-  readonly names: boolean;
 }

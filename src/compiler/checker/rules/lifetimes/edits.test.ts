@@ -29,7 +29,7 @@ function checkedAfter(previous: ProgramChecker, program: Program) {
   const checker = checkedApart(program, {
     previous,
     observe: (table, key) => {
-      if (table === 'lifetime analyses') {
+      if (table === 'lifetime handles analyses') {
         analysed.push((key as FunctionDeclaration).name.text);
       } else if (table === 'lifetime transients') {
         transientsFound.push(key);

@@ -33,7 +33,10 @@ function observesSharedState({ analysis }: At, operation: Operation): boolean {
         : analysis.context.calleeSummary(call)?.observesHeap !== false;
     }
     case 'read':
-      return operation.part.kind === 'required' || readKindOf(operation.part) === 'through';
+      return (
+        operation.part.kind === 'required' ||
+        readKindOf(operation.part, analysis.context.facts.grain) === 'through'
+      );
     case 'release':
       return operation.values.some((value) => nodes.reachesDisposable(value));
     case 'callValue':

@@ -19,14 +19,17 @@
  *   nothing else.
  * - **Reported per module:** `check` reports each finding where it stands, through the
  *   `lifetime reports` entry (findings/reports.ts).
+ * - **Two grains** (type-facts/reach.ts, grain-run.ts): cycles are found and reported at the
+ *   `handles` grain, where an array is transparent; the facts copies are stated over are summed up
+ *   at the `nodes` grain (`summaryAt`), where an unbounded value's node is a node of its own. One
+ *   analysis runs at both; the cycle findings never pay for the finer grain.
  */
 
-import { sameEntries, sameItems } from '../../../../foundation/structures/equality.ts';
+import { sameItems } from '../../../../foundation/structures/equality.ts';
 import { edgesReachedFrom } from '../../../../foundation/structures/graphs/reachable.ts';
 import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
-import { functionsOf, isFieldsFunction } from '../../../syntax/declarations/field-defaults.ts';
+import { functionsOf } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type {
   ConstantDeclaration,
@@ -35,61 +38,26 @@ import type {
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { functionCallsWithin } from '../../surface/calls/call-walks.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
-import { callSubstitution } from '../../surface/calls/witness-closing.ts';
-import { referenceParameters } from '../../surface/flow/flow-graph.ts';
-import { substitute } from '../../types/parts/substitution.ts';
 import type { Type } from '../../types/type/index.ts';
-import { bodyFlowOf, codeBodiesOf, codeFlowsOf, hasBody } from '../flow/function-code.ts';
-import type { AnalysisContext } from './analysis/body.ts';
-import { type Analysis, analyze } from './analysis/index.ts';
-import { Declared, defaultsFound, withDefaults } from './declared.ts';
-import { typeFactsOf } from './facts.ts';
+import { codeBodiesOf, codeFlowsOf, hasBody } from '../flow/function-code.ts';
+import { Declared } from './declared.ts';
 import type { FindingDeclaration, Violation } from './findings/finding.ts';
 import { diagnosticOf, reportedViolations } from './findings/reports.ts';
-import {
-  type Call,
-  type DefaultResults,
-  doesNothing,
-  type FunctionAnalysis,
-  type GroupAnalyses,
-  groupOf,
-  hasCode,
-  sameGroupAnalyses,
-} from './groups.ts';
-import { type Input, type InvocationResult, sameInput } from './input.ts';
-import { constructorSummary, nativeSummary } from './summaries/declaration-summaries.ts';
-import {
-  conversionsOf,
-  witnessesConvertedIn,
-  witnessesOf,
-  witnessesPutIn,
-} from './summaries/dispatch.ts';
-import { type CallSummary, sameCallSummary, withProducer } from './summaries/producer.ts';
-import {
-  emptySummary,
-  type GivenValue,
-  type Summary,
-  sameValue,
-  unrelatedValue,
-} from './summaries/summary.ts';
-import { summarizedByDeclaration } from './type-facts/externs.ts';
+import { analyzedForCallers, GrainRun } from './grain-run.ts';
+import { type Call, groupOf, hasCode } from './groups.ts';
+import { type Input, sameInput } from './input.ts';
+import { witnessesConvertedIn, witnessesOf } from './summaries/dispatch.ts';
+import type { CallSummary } from './summaries/producer.ts';
 import { transientsIn } from './type-facts/transients.ts';
-
-/**
- * The rounds a recursive group's analyses may take before they settle. Each round's summaries only
- * add to the last's, over a group's finitely many inputs, so real groups settle in a handful; one
- * that doesn't is a summary with two forms, which the limit turns from a hang into a failure.
- */
-const groupRoundLimit = 1000;
 
 export class Lifetimes {
   readonly #checker: CheckerContext;
   readonly #callees: EntryTable<CheckerNote, FunctionDeclaration, readonly FunctionDeclaration[]>;
   readonly #groups: EntryTable<CheckerNote, FunctionDeclaration, readonly FunctionDeclaration[]>;
-  readonly #analyses: EntryTable<CheckerNote, FunctionDeclaration, GroupAnalyses>;
-  readonly #summaries: EntryTable<CheckerNote, FunctionDeclaration, CallSummary>;
-  readonly #defaultResults: EntryTable<CheckerNote, FunctionDeclaration, DefaultResults>;
-  readonly #context: AnalysisContext;
+  /** The grain cycles are reported at. */
+  readonly #handles: GrainRun;
+  /** The grain copies are stated at (proposal 25B, rule 5). */
+  readonly #nodes: GrainRun;
   readonly #declared: Declared;
   readonly #reports: EntryTable<CheckerNote, FindingDeclaration, void, ModuleId>;
   readonly #transients: EntryTable<CheckerNote, ModuleId, readonly Input[]>;
@@ -112,31 +80,18 @@ export class Lifetimes {
       compute: (declaration: FunctionDeclaration) => this.#groupFrom(declaration),
       equal: sameItems(),
     });
-    this.#analyses = checker.entries.table({
-      name: 'lifetime analyses',
-      compute: (first: FunctionDeclaration) => this.#analyzeGroup(this.#groupOf(first)),
-      // Reached again only where a default types its own function, an error of its own (§6.1).
-      cyclic: { standIn: () => new Map() },
-    });
-    this.#summaries = checker.entries.table({
-      name: 'lifetime summaries',
-      compute: (declaration: FunctionDeclaration) => this.#summaryOf(declaration),
-      equal: sameCallSummary,
-      // A fields function's defaults reaching it again build its value as it stands.
-      cyclic: {
-        standIn: (declaration) =>
-          isFieldsFunction(declaration) ? constructorSummary(checker, declaration) : emptySummary,
-      },
-    });
-    this.#defaultResults = checker.entries.table({
-      name: 'lifetime default results',
-      compute: (declaration: FunctionDeclaration) => this.#analysisOf(declaration).defaults.results,
-      equal: sameEntries(sameValue),
-    });
+    const deps = {
+      checker,
+      groupOf: (declaration: FunctionDeclaration) => this.#groups.get(declaration),
+      calleesOf: (caller: FunctionDeclaration) => this.#callees.get(caller),
+      transients: () => checker.inputs.modules().flatMap((module) => this.#transients.get(module)),
+    };
+    this.#handles = new GrainRun('handles', deps);
+    this.#nodes = new GrainRun('nodes', deps);
     this.#declared = new Declared({
       checker,
-      context: () => this.#context,
-      analysisOf: (declaration) => this.#analysisOf(declaration),
+      context: () => this.#handles.context,
+      analysisOf: (declaration) => this.#handles.analysisOf(declaration),
       hasBody,
     });
     this.#reports = checker.entries.table({
@@ -144,28 +99,24 @@ export class Lifetimes {
       compute: (declaration: FindingDeclaration, module: ModuleId) =>
         this.#report(declaration, module),
     });
-    this.#context = this.#contextOf(checker);
-  }
-
-  /** What every function's analysis reads of the program through this rule. */
-  #contextOf(checker: CheckerContext): AnalysisContext {
-    return {
-      facts: typeFactsOf(checker),
-      calleeSummary: (call) => this.#calleeSummary(call, undefined),
-      parametersOf: (declaration) => checker.parametersOf(declaration),
-      defaultResult: (declaration, index) => this.#defaultResult(declaration, index, undefined),
-      substitute: (type, call) => substitutedIn(checker, type, call),
-      readsWhatItIterates: (iterate) => checker.isStd(checker.moduleOf(iterate)),
-      witnessesOf: (call) => witnessesOf(checker, call),
-      conversionsOf: (copied) => conversionsOf(checker, copied),
-      witnessesPutIn: (conversion) => witnessesPutIn(checker, conversion),
-      transients: () => checker.inputs.modules().flatMap((module) => this.#transients.get(module)),
-    };
   }
 
   /** Whether values of `type` may reach a disposable: what decides that the runtime counts them. */
   reachesDisposable(type: Type): boolean {
-    return this.#context.facts.relevanceOf(type) !== 'no';
+    return this.#handles.context.facts.relevanceOf(type) !== 'no';
+  }
+
+  /**
+   * What `call` does to what holds what, at the `nodes` grain (proposal 25B, rule 5): the one
+   * question copies ask of a call.
+   */
+  summaryAt(call: FunctionCall): CallSummary {
+    return this.summaryOf(call.function);
+  }
+
+  /** What calling `declaration` does at the `nodes` grain, before a call instantiates it. */
+  summaryOf(declaration: FunctionDeclaration): CallSummary {
+    return this.#nodes.summaryOf(declaration);
   }
 
   /** Reports what the rule finds in `module`, each where the cycle closes (design.md §7). */
@@ -184,7 +135,7 @@ export class Lifetimes {
   #violationsOf(declaration: FindingDeclaration): readonly Violation[] {
     return reportedViolations([
       ...(declaration.kind === 'FunctionDeclaration' && hasCode(declaration)
-        ? this.#analysisOf(declaration).violations
+        ? this.#handles.analysisOf(declaration).violations
         : []),
       ...this.#declared.violationsOf(declaration),
     ]);
@@ -219,12 +170,7 @@ export class Lifetimes {
         ...flows.flatMap((flow) => witnessesConvertedIn(checker, flow)),
       ].map((each) => each.function),
     );
-    return [...callees].filter((callee) => this.#analyzedForCallers(callee));
-  }
-
-  /** Whether `declaration`'s callers read its body's analysis, rather than its declaration. */
-  #analyzedForCallers(declaration: FunctionDeclaration): boolean {
-    return hasCode(declaration) && !summarizedByDeclaration(this.#checker, declaration);
+    return [...callees].filter((callee) => analyzedForCallers(checker, callee));
   }
 
   /** The members of `declaration`'s recursive group, in the call graph it reaches. */
@@ -240,145 +186,6 @@ export class Lifetimes {
     };
     return groupOf(edges, declaration, position);
   }
-
-  /** The members of `declaration`'s recursive group, the first naming it; itself alone if none. */
-  #groupOf(declaration: FunctionDeclaration): readonly FunctionDeclaration[] {
-    return this.#groups.get(declaration);
-  }
-
-  #analysisOf(declaration: FunctionDeclaration): FunctionAnalysis {
-    const [first] = this.#groupOf(declaration) as [FunctionDeclaration];
-    return this.#analyses.get(first).get(declaration) ?? doesNothing;
-  }
-
-  /**
-   * Analyses a group's members together, bodies and defaults, from analyses doing nothing, until
-   * no summary changes, a default's included: a default may call back into the group.
-   */
-  #analyzeGroup(members: readonly FunctionDeclaration[]): GroupAnalyses {
-    const [first] = members as [FunctionDeclaration];
-    const recursive = members.length > 1 || this.#callees.get(first).includes(first);
-    let current: GroupAnalyses = new Map(members.map((member) => [member, doesNothing] as const));
-    for (let round = 0; round < groupRoundLimit; round += 1) {
-      const next = this.#analyzeRound(members, current, recursive);
-      if (!recursive || sameGroupAnalyses(current, next)) {
-        return next;
-      }
-      current = next;
-    }
-    return unreachable(
-      `The lifetime analyses of ${members.map(({ name }) => name.text).join(', ')} never settled: ` +
-        'a summary built in more than one form tells two rounds apart.',
-    );
-  }
-
-  /** One round of a group's analyses, reading the round before's as `guesses`. */
-  #analyzeRound(
-    members: readonly FunctionDeclaration[],
-    guesses: GroupAnalyses,
-    recursive: boolean,
-  ): GroupAnalyses {
-    return new Map(
-      members.map((member) => [member, this.#analyzeFunction(member, guesses, recursive)]),
-    );
-  }
-
-  /** `declaration`'s analysis, its body's and its defaults', reading `group`'s as guessed. */
-  #analyzeFunction(
-    declaration: FunctionDeclaration,
-    group: GroupAnalyses,
-    recursive: boolean,
-  ): FunctionAnalysis {
-    const context: AnalysisContext = {
-      ...this.#context,
-      calleeSummary: (call) => this.#calleeSummary(call, group),
-      defaultResult: (callee, index) => this.#defaultResult(callee, index, group),
-    };
-    const own = this.#ownAnalysis(declaration, context, recursive);
-    const defaults = defaultsFound(this.#checker, context, declaration, recursive);
-    return {
-      ...own,
-      summary: withDefaults(own.summary, defaults),
-      violations: [...own.violations, ...defaults.violations],
-      defaults,
-    };
-  }
-
-  /** What `declaration` does but for its defaults: its body's analysis, or a native's or fields'. */
-  #ownAnalysis(
-    declaration: FunctionDeclaration,
-    context: AnalysisContext,
-    recursive: boolean,
-  ): Analysis {
-    if (!hasBody(declaration)) {
-      return { ...doesNothing, summary: this.#bodilessSummary(declaration) };
-    }
-    const flow = bodyFlowOf(this.#checker, declaration);
-    if (flow === undefined) {
-      return doesNothing;
-    }
-    const parameters = this.#checker.parametersOf(declaration);
-    const references = referenceParameters(flow, parameters);
-    const options = {
-      isAsync: declaration.qualifiers.async !== undefined,
-      references,
-      recursive,
-    };
-    const analyzeBody = (invocation?: InvocationResult) =>
-      analyze(context, flow, { ...options, invocation });
-    const own = analyzeBody();
-    if (
-      recursive ||
-      options.isAsync ||
-      references.size > 0 ||
-      context.facts.tracked(this.#checker.resultOf(declaration))
-    ) {
-      return own;
-    }
-    return { ...own, summary: withProducer(own.summary, parameters, analyzeBody) };
-  }
-
-  /** What `call`'s function does: a group member's guess, or its summary. */
-  #calleeSummary(call: FunctionCall, group: GroupAnalyses | undefined): CallSummary {
-    return group?.get(call.function)?.summary ?? this.#summaries.get(call.function);
-  }
-
-  /**
-   * What the default of `callee`'s parameter at `index` relates to: a group member's guess, or an
-   * entry of its own, so an edit inside `callee`'s body keeping it stops there, as its summary
-   * does.
-   */
-  #defaultResult(
-    callee: FunctionDeclaration,
-    index: number,
-    group: GroupAnalyses | undefined,
-  ): GivenValue {
-    const results = group?.get(callee)?.defaults.results ?? this.#defaultResults.get(callee);
-    return results.get(index) ?? unrelatedValue;
-  }
-
-  /**
-   * What calling `declaration` does, one entry for every kind of function, so a call reads one: a
-   * body's summary, a native's declaration (design.md §6.4) or a fields function's construction,
-   * each with what its defaults do, since a call may run any of them.
-   */
-  #summaryOf(declaration: FunctionDeclaration): CallSummary {
-    return this.#analyzedForCallers(declaration)
-      ? this.#analysisOf(declaration).summary
-      : this.#bodilessSummary(declaration);
-  }
-
-  /** What a native, a function declaring what it keeps or a fields function does, but for its defaults. */
-  #bodilessSummary(declaration: FunctionDeclaration): Summary {
-    return summarizedByDeclaration(this.#checker, declaration)
-      ? nativeSummary(this.#checker, declaration)
-      : constructorSummary(this.#checker, declaration);
-  }
-}
-
-/** `type`, written in `call`'s function, as `call` instantiates it. */
-function substitutedIn(checker: CheckerContext, type: Type, call: FunctionCall): Type {
-  return substitute(type, callSubstitution(call), checker.typeRules);
 }
 
 /** The constants of a module's `items`: its context constants and its top-level ones. */

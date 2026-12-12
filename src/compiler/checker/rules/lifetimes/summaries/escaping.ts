@@ -10,7 +10,7 @@ import type { Relevance } from '../../../contexts/context.ts';
 import { lessRelevant } from '../../../types/traits/derived/sendability.ts';
 import type { Type } from '../../../types/type/index.ts';
 import type { Input } from '../input.ts';
-import { type HandleReach, mayHoldOne, mayReach, mayReachOne } from '../type-facts/relations.ts';
+import { type HandleReach, mayHoldOne, mayReach, mayReachOne } from '../type-facts/reach.ts';
 import type { Summary } from './summary.ts';
 import type { Requirement, TypedCycle } from './summary-items.ts';
 
