@@ -29,7 +29,8 @@ Proposal 25A (ownership) is the alternative that removes copy-on-write. Section 
 
 ## Stages
 
-An implementation order; each stage keeps programs' meaning, and the guarantee arrives with stage 2:
+An implementation order; stage 1 keeps programs' meaning, and stage 2 brings the guarantee and one
+change of meaning, `&` to an element or a handle's value changing it in place (rule 7):
 
 1. **Runtime holders** (rule 3): one counted class, release by type, lazy counts.
 2. **Visible copies** (rules 1, 2 and 4 to 7): the checker's demands, parameter words, summaries,
@@ -77,8 +78,10 @@ Normative; every rule below is derived from it.
    the same analysis with facts as permissions, so what it accepts is a subset of what the runtime
    does, *given sound facts*.
 3. **Facts are summaries of the graph,** one per function, computed bottom-up over the whole
-   program: packages are compiled together, so no boundary hides a body. Two facts are written,
-   `mut` and `esc`, because they decide ownership at run time; every other fact is inferred. Each
+   program: packages are compiled together, so no boundary hides a body. They are the lifetimes
+   analysis' existing `Summary`, over inputs (rule 5). Two are written, `mut` and `esc`: `mut`
+   because it decides ownership at run time, and both because a signature, and a function type a
+   value is stored as, must show them; every other fact is inferred. Each
    fact has one soundness line (rule 5): what the runtime could do that the fact must not hide. A
    fact may over-state what a function does, never under-state it.
 4. **Generic opacity is pessimistic only.** A type parameter or `any(Trait)` may contain, share and
@@ -118,9 +121,10 @@ source, so every other write copies a bounded number of nodes, recursive types i
   - **flow-local:** a variable, a local composite's part, a call in progress; it ends where the flow
     shows (a variable at its let-go, rule 3; a part when its composite does);
   - **the result:** handed to the caller, which tracks it through the callee's summary (rule 5);
-  - **kept:** a store into a handle's state, a transient or a constant, an `esc` argument, a capture
+  - **kept:** a store into a handle's state (a context constant's included), a transient, an `esc`
+    argument, a capture
     by a closure that outlives the call; it ends at no point the flow can see. An `esc` argument the
-    callee's summary keeps only in its `&` arguments' places (rule 5, *keeps p in*) becomes a part of
+    callee's summary keeps only in its `&` arguments' places (rule 5, effects) becomes a part of
     those places' roots instead, flow-local when the root is: `seen.push(o)` into a local `seen` is a
     part of `seen`, like `[o]`.
 - **At most one holder leaves:** every holder that leaves the function, kept or in the result,
@@ -137,6 +141,9 @@ source, so every other write copies a bounded number of nodes, recursive types i
   block end), unless it escapes. A `select` ends only the futures its own cases made: a named future
   losing a `select` lives on (§15.4), and its frame still holds its arguments. A read through `->` or
   of a transient ends at its last use.
+- **A `clone` counts only while the value it shares keeps another holder:** a `clone` at its
+  source's let-go counts for nothing and gets the "unneeded" warning, so `let a = clone(xs)` at `xs`'s
+  last use, then `let b = a; b.push(1); print(a)`, is an error at `let b = a`.
 - **The demand** is made on the line where the extra holder appears, and the quick fix inserts
   `clone` there. While an extra holder lives, the flow may not open the value, nor stay live across
   **code that may open it** (rule 6).
@@ -151,14 +158,15 @@ Stage 1, and the base of the rest.
 - **One counted class.** Every heap value not behind a seam is counted: `lifetimeOf`'s `inPlace`
   class joins `counted` (`definition/tables/type-facts.ts`), and today's sticky shared mark
   (`Lifetimes.#shared`) goes, so one mechanism answers "may this write happen in place".
-- **Release by type.** A variable, or a `mut` or `esc` parameter (a plain parameter is borrowed and
-  holds nothing), whose type may reach a disposable lets go at its block's end, as today (§16), since
+- **Release by type.** A variable, or a `mut` or `esc` parameter, whose type may reach a disposable lets go at its block's end, as today (§16), since
   `dispose` is observable and guards rely on block scope (`const cleanup = onExit { … }`, a lock, a
   lease). Every other variable lets go at its last use, which includes the last use of every borrow
   and lend taken from it. The checker mirrors it; the error for `let more = jobs; more.push(next())`
   on an `Array<Future<…>>` offers `clone(jobs)` or `drop jobs`, naming why `jobs` lives to its
   block's end. Such a variable passed to a `mut` parameter at its last use still holds the value, so
-  that call copies.
+  that call copies. A plain parameter is borrowed: the call in progress is the holder, and the
+  parameter is never at a let-go of its own, so passing it on to a `mut` parameter always needs
+  `clone`.
 - **One predicate for "may reach a disposable":** the checker's answer, an `inert fn` included, is
   carried into the Definition as a function type's `Send`, and `lifetimeOf` reads it.
 - **Lazy counts.** A value carries a count only once it is shared: the first second holder installs
@@ -215,7 +223,8 @@ A parameter says two independent things about the argument's own value: whether 
   borrowed, so a callback that changes what it is given must be allowed by the declared type,
   `reduce(mut initial: A, f: fn(mut A, T) -> A)`, and a lambda with a `mut` parameter fits only such a
   type. A lambda's parameter takes `mut` from the expected type's item, or writes it
-  (`fn mut acc, r: …`). `esc` on a callback is substituted instead (rule 5).
+  (`fn(mut acc, r): …`). `esc` on a callback is substituted instead (rule 5).
+- **Captured, a `mut` parameter is a cell,** as a captured `let` is (§6.4).
 - **What the caller pays:** a `mut` argument the caller still holds afterwards needs `clone`; an
   `esc` argument is a kept holder (rule 2), so the caller needs `clone` when it later opens its
   variable, or stays live across code that may open the kept value, while the kept holder lives:
@@ -230,7 +239,15 @@ A parameter says two independent things about the argument's own value: whether 
   item or a function head, so identifiers with those names stay legal. None tells overloads apart
   (§6.3).
 
-### 5. Summaries: every other fact, inferred
+### 5. Summaries: the lifetimes analysis' `Summary`, widened
+
+The facts are the `Summary` the lifetimes analysis already computes (`checker/rules/lifetimes/
+summaries/summary.ts`), not a second model. It is stated over **inputs**, not just parameters:
+parameters, captures and captured `let`s' cells, the closure itself, globals (context constants,
+transients), what a handle watching values may give, the results of invoking a function input, and
+the parts of any of these, read inside a value or through a handle. 25B widens its relevance from
+values reaching a disposable to every heap value, and adds one item, **opens**: the input parts
+whose unbounded nodes the function may make writable.
 
 **Four relations, named once,** by type, and cited by name everywhere:
 
@@ -243,65 +260,72 @@ A parameter says two independent things about the argument's own value: whether 
 
 A type parameter or `any(Trait)`, at any depth, *contains*, *may share* with and *reaches* everything.
 
-**One summary per function,** per parameter `p`:
+**What each item means for copies**, with its soundness line:
 
-| Fact | Means | Soundness line |
+| `Summary` item | For copies | Soundness line |
 |---|---|---|
-| *changes p* | `p`'s own value may change | written: `mut` (rule 4) |
-| *keeps p in* | where `p` may be kept: the result, a `&` argument's place, or elsewhere | written: `esc` says whether; the summary says where (natives: `@Keeps`) |
-| *writes through p* | handle state *reached* from `p` may be written | a write the summary misses would open a node a caller holds a read of |
-| *result from* | the result's top nodes are fresh, or not; below them it holds only what the listed parameters *may share* with, and shared state only if marked so | a source the summary misses is a holder the caller doesn't see |
+| *opens* (new) | which input parts the function may open; for a parameter, `mut` writes it | a missed opening is a copy event the caller didn't see coming |
+| effects | an input kept in another: in the result, a `&` argument's place, a handle's state, a global, a cell; `esc` writes whether, the effect where (natives: `@Keeps`) | a missed effect is a holder that outlives the flow unseen |
+| result, gives | what the result, or a future's value, may hold of each input: nothing (fresh), parts below fresh top nodes, or the input itself | a missed relation is a holder the caller doesn't see |
+| reassigns, effects on parts read through a handle | handle state written, named by the input part it is reached from, with its type | a missed write opens a node a caller holds a read of |
+| calls, access, unseen | which function inputs it calls, and what code it can't see may reach | unseen code is assumed to do everything its access allows |
+| conversions | witnesses of an `any` its instantiation names, checked at each call or lifted to its callers | an unchecked witness is unseen code |
 
-and per function:
-
-| Fact | Means | Soundness line |
-|---|---|---|
-| *writes ambient* | it writes shared state not reached from a parameter: a context constant, a transient or cell it didn't create, a handle read elsewhere | a missed ambient write opens a node any flow may hold |
-| *lends to f* | its body lends a place to function parameter `f` | a lend into an unconfined callback could move its own slot |
-
-- **Inferred, bottom-up, over the whole program,** recursion as a greatest fixpoint; a caller's error
-  names the write or keep in the callee that causes it. The defaults, for an unknown callee (a stored
-  function value, `any(Trait)` without a claim, an extern without annotations), are the worst: it
-  changes nothing undeclared, keeps every `esc` argument elsewhere, writes through every argument,
-  writes ambient state, and its result may hold every argument and shared state.
-- **Substitution.** A function parameter used only as a callee in the body (called, or passed on to
-  another such parameter) has no summary of its own: the higher-order function's summary is stated in
-  terms of it, and each call substitutes the summary of what it passes, a lambda judged where it is
-  written, a lambda bound to a local `const`, or a named function. So `orders.map(fn o: o.lines)` has
-  a result from `orders`' elements, `rows.map(fn r: r.total)` a fresh one, and
-  `xs.forEach(fn x: archive->all.push(x))` keeps `xs`' elements elsewhere at that call. Inside the
-  higher-order function's own body, its function parameters take the default: a call to one keeps
-  and writes what it is given for every later opening in that body, so `f(c->items)` passes state
-  the flow doesn't own to a callee that may keep it, and writes `f(clone(c->items))`. A function
-  value that leaves a flow (stored, returned, captured by an outliving closure) is judged by its
-  declared type's words instead, so `fn listen(bus: Bus, esc f: fn(esc Array<Int>))` must write the
-  inner `esc`, and a keeping lambda doesn't fit a plain `fn(T)` there.
-- **`confined` is the written claim of "writes no ambient state":** `confined fn f(…)` makes the body
-  an error if it breaks it. A trait requirement declared `confined` binds every witness, and a call
-  through `any(Trait)` to it is confined; §8.4's requirements aren't, since a computed index or text
-  may track reads through a transient (`examples/FormBuilder`). Without the claim, the fact is
-  inferred like any other.
-- **Who writes what at a call:** the union over arguments of what *writes through p* reaches from
-  each, plus ambient state when the callee *writes ambient*. A lambda writing a cell its enclosing
-  function created counts as that function's own write when inferring the enclosing function; at its
-  call, it writes only that cell. A function writing the transient its own outermost call made (a
-  memo, §7.1) writes ambient state only for its own recursion.
-- **A call's result** is a holder of what *result from* names: a handle among its fresh top nodes
+- **Inferred, bottom-up, over the whole program** (packages are compiled together), recursion as the
+  least fixpoint starting from the summary that does nothing (`emptySummary`), since every item is
+  a "may". A caller's error names the opening, keep or write in the callee that causes it.
+- **Ambient writes are typed.** A write to a global, a cell the function didn't create, or a handle
+  reached from no parameter is an effect on that input, with its type, so a call writing a counter
+  cell or an audit log doesn't count as writing a cart's items: *may alias* decides, as for writes
+  through parameters.
+- **Substitution follows `calls`.** A function input the body only calls, or passes on to another
+  function input it only calls, directly or through a lambda that captures it, has no summary of its
+  own: the summary names its invocations, and each call substitutes the summary of what it passes
+  (a lambda judged where it is written, one bound to a local `const`, a named function, or a wrapper
+  lambda `fn(x): f(x)` that only calls its capture). So `orders.map(fn(o): o.lines)` has a result
+  from `orders`' elements, `rows.map(fn(r): r.total)` a fresh one. Inside the higher-order
+  function's own body its function inputs are unseen code: a call to one keeps and writes what it is
+  given for every later opening there, so `f(c->items)` writes `f(clone(c->items))`. A trait's
+  witnesses are substituted the same way, per instantiation, through conversions: `n->edges.sort()`
+  uses the element type's `compare` summary.
+- **One rule for code whose body isn't seen at the call:** a stored function value, `any(Trait)`
+  without a claim, a pack item, an extern without annotations is unseen code, judged by what its
+  type states (its parameter words) and otherwise assumed to do everything its access allows.
+  Wherever such a value stands in for a known function, it must fit that function's summary:
+  - **mocks** (§18): `mock(target, replacement)` checks at its call that the replacement's summary
+    is at most the target's, and `Mock` records `clone`d arguments, an O(1) share that counts as a
+    `clone` holder, so a recorded call never makes a later write of the argument an unmarked copy;
+  - **a function value leaving a flow** (stored, returned, captured by an outliving closure) is
+    judged by its declared type's words, so `fn listen(bus: Bus, esc f: fn(esc Array<Int>))` must
+    write the inner `esc`, and a keeping lambda doesn't fit a plain `fn(T)` there;
+  - **packs** (§8.1): a pack standing for a function's arguments carries their words, as `Args`
+    does; one stored as values (`Array<A>` in a recorder) keeps its items, so it stores clones.
+- **Host externs** (§17) get a fixed summary, since the host gets copies (§17.4) and never holds a
+  language value: they open, keep and write nothing, and their result is fresh.
+- **`confined` is the written claim of "no ambient writes":** `confined fn f(…)` makes the body an
+  error if it writes any input other than its parameters and their parts. A trait requirement
+  declared `confined` binds every witness, and a call through `any(Trait)` to it is confined; §8.4's
+  requirements aren't, since a computed index or text may track reads through a transient
+  (`examples/FormBuilder`). Without the claim, the fact is inferred like any other.
+- **A call's result** is a holder of what its relations name: a handle among its fresh top nodes
   counts as created by the caller, so a function that creates its own inbox (`Inbox.create`, `Slot`,
-  `holder()`, `onExit`) and writes it doesn't write ambient state; a handle from a listed parameter
-  counts as reached from that argument, so a getter (`o.cart().clear()`) writes through `o`; any
-  other handle counts as read elsewhere, so `clearCart(current())` writes ambient state.
-- **Natives** state the same facts by std annotations beside `@Keeps` (§5.5): `@Fresh` and
+  `holder()`, `onExit`) and writes it writes no ambient input; a handle related to a parameter counts
+  as reached from that argument, so a getter (`o.cart().clear()`) writes through `o`; any other
+  handle is a global input, so `clearCart(current())` writes one.
+- **A lambda writing a cell its enclosing function created** writes that cell, an input of the
+  lambda and the enclosing function's own local at once; a function writing the transient its own
+  outermost call made (a memo, §7.1) writes a global only for its own recursion.
+- **Natives** state the same items by std annotations beside `@Keeps` (§5.5): `@Fresh` and
   `@From(self)` on results, `confined` and the parameter words on the function; `json.encode`'s
-  result is marked as shared state (its memo pins it).
+  result relates to a global input, its memo, which pins it.
 
 ### 6. Code that may open a place
 
 Derived once, from the flow analysis and the summaries; rules 2, 4 and 7 cite it:
 
-- a call that may write the place: one taking it through a `mut` or `&` parameter; for handle state,
-  one that writes through an argument *reaching* a handle that *may alias* the place's handle, or
-  that writes ambient state; for other shared state, one that writes ambient state;
+- a call that may write the place: one taking it through a `mut` or `&` parameter; one whose
+  summary writes an input part, through an argument or ambient, whose handle *may alias* the place's
+  handle, or which is the place's global or cell;
 - a release (reassigning, `drop`, a block exit, a temporary), judged as the call `dispose(x)`;
 - the flow's own opening of it;
 - a wait (`await`, a `select`), since other executions run during one.
@@ -328,19 +352,21 @@ passed by `&` (**lent**):
   `op_index` does), opens the path by copying each shared node down to the slot, and holds every
   container on it.
 - **What the call runs** is judged by rule 6 with the callee's summary: no other argument, in any
-  mode, may reach an overlapping path; no argument, the lent one included, may have *writes through
-  p* reaching a handle that *may alias* one holding the lent root (`store->cart.checkout(store)` is an
+  mode, may reach an overlapping path; the summary may write through no argument, the lent one
+  included, a handle that *may alias* one holding the lent root (`store->cart.checkout(store)` is an
   error; such back-reference lends are rejected by design; `n->edges.push(m)` and a comparator-driven
   `n->edges.sort()` write through no such argument, so recursive handle graphs mutate as today); and
   where the root is reachable by other code (handle state, a cell, a transient, a `&` parameter's
-  place), the callee doesn't *write ambient*. A root reachable by this flow alone (an uncaptured
+  place), the callee writes no ambient input that *may alias* it. A root reachable by this flow alone (an uncaptured
   local not passed by `&` to a running async call) needs only the overlap check, so
   `orders[id].ship(outbox)` lends even when `ship` logs to a context constant.
 - **A lend rooted at a `&` parameter, or into a function parameter,** is checked at each caller,
   where the types are concrete and the passed lambda's summary is known: `updateAt(&m, k, f)` calling
-  `f(&m[k])` has *lends to f*, so a caller passing a lambda that writes ambient state is an error, and
-  `updateAll` calling `updateAt` inherits the fact.
-- **No lends to async functions,** as today; a function lending passes no `&` parameter on to one.
+  `f(&m[k])` lends to its function input, so a caller passing a lambda that writes an aliasing
+  input is an error, and `updateAll` calling `updateAt` inherits the fact through substitution.
+- **No lends to async functions,** as today. A function passing a `&` parameter on to an async call
+  has that effect in its summary, and a caller lending a place into that parameter is the error,
+  so a sync function passing its `&` variable to an async call stays legal, as §7.3 allows.
 - **The lend's holds** make a write the checker missed copy the container instead of moving the slot
   under the reference, so no reference dangles. Writes through the lent reference never open the
   containers the lend holds, only the lent node, so `self = Order{}` stores in place unless a `clone`
@@ -392,13 +418,13 @@ const items = cart->items; outbox.send(m); log(items)  # fine: send writes throu
 const items = h->items; await x; log(items)            # error: write clone(h->items)
 state->cart.reset(state)                               # error: an argument reaches the lent root
 f(&u->cart, &w->cart)                                  # error: the handles may alias
-clearCart(current())                                   # fine, but the caller writes ambient state
+clearCart(current())                                   # fine, but the caller writes a global input
 listen(bus, fn xs: archive->last = xs)                 # error unless listen's f is fn(esc …)
-updateAt(&m, "a", fn v: { log->n += 1; v.push(1) })    # error: updateAt lends to f
-const f = render(rows); select: case await f: … case await time.delay(1s): …; rows.push(r)   # error: f may live on
+updateAt(&m, "a", fn(v): { m = [:]; v.push(1) })      # error: updateAt lends to f, which writes m
+const f = render(rows); select: case await f: … case await time.delay(1s): …; rows.push(r)   # error: f may live on; offers drop f after the select
 let active = users.filter(isActive); active.push(a)    # fine: filter's top node is fresh
 let ls = orders.map(fn o: o.lines); ls[0].push(l)      # error: the result holds orders' lines
-rows.reduce([], fn acc, r: { acc.push(r); acc })       # fine: reduce declares mut initial
+rows.reduce([], fn(acc, r): { acc.push(r); acc })       # fine: reduce declares mut initial
 const lease = acquireLock(a); await record(lease); debit(a)   # fine: lease held to block end
 let p = ORIGIN; p.x = 1                                # fine: pinned, the constant stays
 n->edges.sort()                                        # fine: sort writes through self only
@@ -411,8 +437,9 @@ const items = cart->items; rows.map(fn r: r.total); log(items)   # fine: the lam
 
 - **It fails safe where it can.** A wrong fact costs a copy, and a lend's holds copy a container
   instead of dangling; lowering's holds are exact and verified.
-- **Two written words, one summary.** What decides ownership at run time is written; everything else
-  is one inferred summary, over four named relations, with one substitution rule.
+- **Two written words, one summary.** What a signature must show is written; everything else is the
+  lifetimes analysis' existing `Summary`, over inputs and four named relations, with one
+  substitution rule and one rule for code whose body isn't seen.
 - **One invariant.** A node's extra holders come from `clone`, and one holder at most leaves a flow
   without it.
 - **One machinery.** Every heap value is counted by the disposables' machinery; only values actually
@@ -435,7 +462,7 @@ const items = cart->items; rows.map(fn r: r.total); log(items)   # fine: the lam
   from last-use to block-end release, so `let b = a; b.push(r)` may start asking for `clone`; the
   error names the field, and offers `inert fn` for a function field.
 - `orders[id].ship(outbox)` on a root other code reaches (`state->orders[id]`) is an error when `ship`
-  writes ambient state; the error offers `let o = clone(state->orders[id]); o.ship(outbox);
+  writes an ambient input that may alias it; the error offers `let o = clone(state->orders[id]); o.ship(outbox);
   state->orders[id] = o`.
 - `&` to an element or a handle's value changes it in place; overlapping `&` in one call, by path or
   through handles that may alias, and an argument reaching the lent root are errors. `&` to a user
@@ -468,7 +495,8 @@ const items = cart->items; rows.map(fn r: r.total); log(items)   # fine: the lam
   `snapshot/format.ts` drops today (a format version bump).
 - **Stage 2:** the held-read predicate beside `flow-ir.ts`, the one flow analysis both lowering and
   the checker run; `checker/rules/lifetimes` widened to every heap value, computing the summaries of
-  rule 5 bottom-up over the whole program, with the four relations as one module; `mut` and `esc`
+  rule 5 bottom-up over the whole program, `Summary` gaining *opens* and typed writes, with the four
+  relations as one module; `mock`'s fit check and recording clones; `mut` and `esc`
   checked against bodies; element place steps in the Definition (a format version bump); lends that
   open their path and hold its containers; the slot checks.
 - **Testing:** the stress examples first; then the test-build token assertion over fast-check
@@ -494,8 +522,9 @@ const items = cart->items; rows.map(fn r: r.total); log(items)   # fine: the lam
   measurements, since no production code exists to measure.
 - Two written parameter words, `mut` and `esc`, orthogonal copy facts, contextual, for every value
   type (handles, futures and primitives take neither), checked; `mut` is declared, never conditional.
-- Packages are compiled together, with no boundary: every other fact is one summary inferred over the
-  whole program, with no new syntax; `confined` is its written claim of "no ambient writes".
+- Packages are compiled together, with no boundary: every other fact is the lifetimes analysis'
+  existing `Summary`, over inputs, inferred over the whole program, with no new syntax; `confined` is
+  its written claim of "no ambient writes".
 - `@UnboundedSize` stays written; recursive types aren't copy events.
 - `&` is one reference to a place; overlap is by path and through aliasing handles; a lend opens its
   path and holds its containers; a user container's element has no place.
@@ -524,7 +553,7 @@ Kept so that later reviews don't reopen them.
 - **Merging `@Keeps` into the "kept" parameter word: rejected** (three times proposed). The parameter
   word says a callee *may* keep an argument, which is all a copy needs; `@Keeps` says *which handle
   parameter* holds which parameter, which §16's cycle analysis needs. It is the natives' form of the
-  summary's *keeps p in*.
+  summary's effects.
 - **`let` and `const` as parameter words: replaced** by `mut` and `esc`. They mixed writing and
   keeping, and `const` parameters reaching through handles would have meant something `const`
   locals don't.
@@ -557,8 +586,8 @@ Kept so that later reviews don't reopen them.
   summary; a part of a local composite ends with it.
 - **Conditional `mut`: reverted.** A higher-order function is compiled once and its parameters are
   borrowed, so a lambda changing what it is given would copy with no `clone` site.
-- **`confined` forbidding every handle write: replaced** by *writes through p* per parameter plus
-  *writes ambient*.
+- **`confined` forbidding every handle write: replaced** by typed writes in the summary, through
+  arguments or ambient.
 - **Parameter words scoped to types reaching an unbounded node: replaced** by words for every value
   type, so adding a collection field breaks no signature.
 - **"A `mut` parameter changed only through callbacks costs callers nothing": dropped.**
@@ -572,3 +601,8 @@ Kept so that later reviews don't reopen them.
   so `&` has one meaning, and a mutable accessor is left for later.
 - **Exporting inferred facts in a compiled package interface: not applicable;** no such interface
   exists, since packages are compiled together.
+- **A second summary model in prose: replaced** by the lifetimes analysis' existing `Summary`, over
+  inputs. The per-parameter tables missed captures, witnesses, typed ambient writes, host externs and
+  wrapped callbacks, all of which that `Summary` already names.
+- **Mocks and packs with no rule: replaced** by one rule for code whose body isn't seen at a call,
+  checked wherever such code stands in for a known function.
