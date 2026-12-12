@@ -39,8 +39,7 @@ import type { PartStep } from '../../../checker/surface/patterns/checked-steps.t
 import { isLiteralOrNone } from '../../../checker/types/type/literals.ts';
 import { tupleElements } from '../../../checker/types/type/tuples.ts';
 import { keyedFieldType } from '../../../checker/types/type/type-rules.ts';
-import { wellKnownArguments } from '../../../checker/types/type/well-known.ts';
-import type { NodeOf } from '../../../syntax/tree/node.ts';
+import { elementSlotOf, wellKnownArguments } from '../../../checker/types/type/well-known.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { referenceTo } from '../../calls/emit-call.ts';
 import { heldSteps } from '../../values/members/held-steps.ts';
@@ -57,7 +56,7 @@ import {
   loadAt,
   writeAt,
 } from './locations.ts';
-import { laidOutFieldOf, slotElementType } from './parts.ts';
+import { laidOutFieldOf } from './parts.ts';
 
 /** Writes `value` at `place`, or appends it to the array or `Map` being built there. */
 export function writePlace(writer: FlowWriter, operation: OperationOf<'write'>): void {
@@ -124,15 +123,15 @@ function appended(writer: FlowWriter, root: ValueId, item: Register, span: Ancho
 export function passedArguments(
   writer: FlowWriter,
   given: readonly Argument[],
-  { span }: NodeOf<string>,
 ): { readonly arguments: readonly DefinitionArgument[]; readonly leave: () => void } {
   const leaves: (() => void)[] = [];
   const passed = given.map((argument): DefinitionArgument => {
     if (argument.kind === 'value') {
       return { kind: 'value', register: writer.registerOf(argument.value) };
     }
-    const located = locate(writer, argument.place, span);
-    const { register, leave } = referenceOf(writer, located, span);
+    // A lend panics, for a key no element stands at or a place moved under it, where it is written.
+    const at = argument.place.site.span;
+    const { register, leave } = referenceOf(writer, locate(writer, argument.place, at), at);
     leaves.push(leave);
     return { kind: 'value', register };
   });
@@ -238,7 +237,9 @@ function stepped(
     case 'element':
       return {
         location: deeper(location, [{ kind: 'element', key: writer.registerOf(part.key) }]),
-        type: slotElementType(checker, type),
+        type:
+          elementSlotOf(checker, type, writer.typeOf(part.key)) ??
+          unreachable('An element part steps into a slot of an Array or a Map.'),
       };
     default:
       return unreachable(`A place reaches a part '${part.kind}' into it.`);

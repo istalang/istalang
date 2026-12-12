@@ -14,9 +14,7 @@
 
 import type { Place as DefinitionPlace } from '../../../../definition/instructions/places.ts';
 import type { Register } from '../../../../definition/operands.ts';
-import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { Checker } from '../../../checker/check.ts';
 import { structFieldOf } from '../../../checker/surface/fields/checked-field.ts';
 import { variantNamedIn } from '../../../checker/surface/fields/named-variants.ts';
 import type { Part, ValueId } from '../../../checker/surface/flow/flow-ir.ts';
@@ -26,7 +24,7 @@ import { unfolded } from '../../../checker/types/type/computed-types.ts';
 import type { FieldMember, Type } from '../../../checker/types/type/index.ts';
 import { isPrimitive } from '../../../checker/types/type/primitives.ts';
 import { tupleElements } from '../../../checker/types/type/tuples.ts';
-import { arrayElement, wellKnownArguments } from '../../../checker/types/type/well-known.ts';
+import { elementSlotOf } from '../../../checker/types/type/well-known.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { emitCall } from '../../calls/emit-call.ts';
@@ -124,7 +122,9 @@ function elementRead(
     root: { kind: 'register', register: container.register },
     path: [{ kind: 'element', key: writer.registerOf(key) }],
   };
-  const element = slotElementType(context.checker, container.type);
+  const element =
+    elementSlotOf(context.checker, container.type, writer.typeOf(key)) ??
+    unreachable('An element part reads a slot of an Array or a Map.');
   const read = loadAt(writer, { kind: 'place', place, behind: false }, element, span);
   return fittedIn(context, { register: read, type: element }, writer.typeOf(into), span);
 }
@@ -390,10 +390,4 @@ export function globalRead(
       : undefined) ??
     unreachable(`'${entity.name.text}' has no value; the checker should have said so.`);
   return context.constant(constantValue(context.tables, form), known, span);
-}
-
-/** The type of the elements a slot of `container` holds (`isElementSlot`): a `Map`'s values or an `Array`'s items. */
-export function slotElementType(checker: Pick<Checker, 'wellKnownType'>, container: Type): Type {
-  const [, value] = wellKnownArguments(checker, wellKnown.map, container) ?? [];
-  return value ?? arrayElement(checker, container) ?? unreachable('A slot of no Array or Map.');
 }

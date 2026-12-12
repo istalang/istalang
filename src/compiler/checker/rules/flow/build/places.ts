@@ -3,7 +3,7 @@
  * order.
  *
  * - A place is a variable or the value behind a handle (`*x`, `x->`), with fields, tuple elements,
- *   keyed fields and the elements of an `Array` or a `Map` (`isElementSlot`) read off it: a `Place`
+ *   keyed fields and the elements of an `Array` or a `Map` (`elementSlotOf`) read off it: a `Place`
  *   of parts, an element's key computed where the place is entered. A call lends the place as it
  *   stands when the call runs, after its other arguments (proposal 25B, rule 7).
  * - Any other indexed element (a user container's, a type parameter's, a slice) is reached through
@@ -24,7 +24,7 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { FieldRead } from '../../../surface/fields/checked-field.ts';
 import type { Argument, Part, Place, ValueId } from '../../../surface/flow/flow-ir.ts';
 import { errorType } from '../../../types/type/primitives.ts';
-import { isElementSlot } from '../../../types/type/well-known.ts';
+import { elementSlotOf } from '../../../types/type/well-known.ts';
 import type { FlowBuilder } from './builder/flow-builder.ts';
 import { implicitCall, resolvedCall, valueAt } from './implicit-calls.ts';
 import { narrowedStep, variantFieldStep } from './parts.ts';
@@ -118,7 +118,7 @@ function isSlot(builder: FlowBuilder, index: Index): boolean {
   return (
     container !== undefined &&
     key !== undefined &&
-    isElementSlot(builder.inputs.checker, container, key)
+    elementSlotOf(builder.inputs.checker, container, key) !== undefined
   );
 }
 

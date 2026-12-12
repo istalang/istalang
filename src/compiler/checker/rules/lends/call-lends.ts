@@ -7,42 +7,47 @@
  *   overlap.
  * - **A lent place** (an element, or a handle's value) lives in a slot its container can move or
  *   remove. While the call runs, nothing it runs may write it by another path:
- *   - no closure it is given, nor the closure it calls, writes the variable the place is rooted at
- *     (traced-values.ts): one only reading it sees the place change, as through `&` to a variable;
+ *   - no closure it is given, nor the closure it calls, writes the variable the place is rooted at,
+ *     nor a handle that may be the one it is behind (closure-writes.ts); one only reading sees the
+ *     place change, as through `&` to a variable;
  *   - the callee writes no handle that may hold the place, through an argument or of its own
- *     reaching (`summaryAt`'s writes): a place behind a handle is reached by other code;
- *   - the callee reassigns no global the place is rooted at. A variable's place is reached only
- *     through the flow and the closures capturing it, checked above;
- *   - a callee lending its `&` parameter to a function parameter (lend-facts.ts) is passed no
- *     closure writing what the place is rooted at.
+ *     reaching (`summaryAt`'s writes), nor reassigns the global the place is rooted at;
+ *   - a callee lending its `&` parameter to a function input (`summaryAt`'s `lendsToCalls`) is
+ *     passed for it no closure writing what the place is rooted at or behind.
  * - **A place is lent only while the call runs:** never to an async call, nor to a `&` parameter
- *   its callee passes on to one.
- * - **Unseen calls are checked by their callers:** a requirement's witness, substituted per
- *   instantiation, is the copy demands' (P4a). The runtime's end check (`endLend`) catches what a
- *   rule here misses: a panic, never a write lost.
+ *   its callee passes on to one (`summaryAt`'s `lendsToAsync`).
+ * - **What is left to the runtime:** a requirement's witness and a stored function value are
+ *   checked where P4a substitutes them. A write missed through an element panics at the lend's end
+ *   (`endLend`); one through a handle's value lands in the handle's cell the reference is rooted at,
+ *   as through `&` to a variable, so no write is lost either way.
  */
 
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { CheckerDiagnostic } from '../../contexts/diagnostic-about.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import type { FlowFunction, Place, ValueId } from '../../surface/flow/flow-ir.ts';
+import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
+import { givesFuture } from '../../surface/flow/flow-graph.ts';
+import type { FlowFunction, OperationOf, Place, ValueId } from '../../surface/flow/flow-ir.ts';
 import { type OverlapPath, overlaps } from '../../surface/flow/place-overlap.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
+import { isLentPlace, parameterFilledBy } from '../flow/passed-places.ts';
 import { rootInput } from '../lifetimes/input.ts';
 import type { Lifetimes } from '../lifetimes/lifetimes.ts';
+import type { Summary } from '../lifetimes/summaries/summary.ts';
 import type { TypeRelations } from '../lifetimes/type-facts/relations.ts';
-import { type FlowCall, isAsyncCall, type LendFacts, parameterPositions } from './lend-facts.ts';
-import { isLent, placePathOf } from './place-paths.ts';
-import { writtenBy } from './traced-values.ts';
+import { handlesWrittenBy, writtenBy } from './closure-writes.ts';
+import { placePathOf } from './place-paths.ts';
+
+/** A call of a flow: of a function, or of a function value. */
+export type FlowCall = OperationOf<'call'> | OperationOf<'callValue'>;
 
 /** What checking a call's lends reads. */
 export interface LendReader {
   readonly checker: CheckerContext;
   readonly lifetimes: Pick<Lifetimes, 'summaryAt'>;
   readonly relations: Pick<TypeRelations, 'mayAlias'>;
-  readonly factsOf: (declaration: FunctionDeclaration) => LendFacts;
 }
 
 /** A place a call is passed by `&`: the argument's position and the place. */
@@ -60,16 +65,35 @@ export function callLendDiagnostics(
   const passed = call.arguments.flatMap((argument, index): Passed[] =>
     argument.kind === 'place' ? [{ index, place: argument.place }] : [],
   );
-  const lent = passed.filter(({ place }) => isLent(place));
+  if (passed.length === 0) {
+    return [];
+  }
+  const lent = passed.filter(({ place }) => isLentPlace(place));
+  const callee = calleeOf(reader, flow, call);
   return [
-    ...overlapDiagnostics(reader, flow, call, passed),
+    ...overlapDiagnostics(reader, callee, passed),
     ...lent.flatMap((each) => [
-      ...asyncDiagnostics(reader, flow, call, each),
-      ...captureDiagnostics(flow, call, each),
-      ...writeDiagnostics(reader, flow, call, each),
+      ...asyncDiagnostics(reader, callee, each),
+      ...closureDiagnostics(reader, callee, each),
+      ...writeDiagnostics(reader, callee, each),
     ]),
-    ...lentToFunctionDiagnostics(reader, flow, call, passed),
+    ...lentToCallDiagnostics(reader, callee, passed),
   ];
+}
+
+/** A call as its checks read it: where it is, its callee's name, and its summary where known. */
+interface Callee {
+  readonly flow: FlowFunction;
+  readonly call: FlowCall;
+  readonly name: string;
+  readonly function: FunctionCall | undefined;
+  readonly summary: Summary | undefined;
+}
+
+function calleeOf(reader: LendReader, flow: FlowFunction, call: FlowCall): Callee {
+  const function_ = call.op === 'call' && call.call.kind === 'function' ? call.call : undefined;
+  const summary = function_ === undefined ? undefined : reader.lifetimes.summaryAt(function_);
+  return { flow, call, name: calleeName(flow, call), function: function_, summary };
 }
 
 /** How a message names `call`'s callee. */
@@ -84,23 +108,20 @@ function calleeName(flow: FlowFunction, call: FlowCall): string {
 /** Two `&` arguments that overlap, the later one reported (the banner). */
 function overlapDiagnostics(
   reader: LendReader,
-  flow: FlowFunction,
-  call: FlowCall,
+  { flow, name }: Callee,
   passed: readonly Passed[],
 ): readonly CheckerDiagnostic[] {
   const paths = passed.map(({ place }) => placePathOf(flow, place));
-  const name = calleeName(flow, call);
+  const mayAlias = (
+    first: { place: OverlapPath<ValueId> },
+    second: { place: OverlapPath<ValueId> },
+  ) => handlesMayAlias(reader, handleOf(flow, first.place.root), handleOf(flow, second.place.root));
   return passed.flatMap(({ place }, position) => {
     const path = paths[position] as OverlapPath<ValueId>;
     const earlier = paths.slice(0, position);
     if (earlier.some((other) => overlaps(other, path, apart) !== 'none')) {
       return [checkerDiagnostics.placesOverlap(place.site.span, name)];
     }
-    const mayAlias = (
-      first: { place: OverlapPath<ValueId> },
-      second: { place: OverlapPath<ValueId> },
-    ) =>
-      handlesMayAlias(reader, handleOf(flow, first.place.root), handleOf(flow, second.place.root));
     return earlier.some((other) => overlaps(other, path, mayAlias) !== 'none')
       ? [checkerDiagnostics.handlesMayAlias(place.site.span, name)]
       : [];
@@ -113,6 +134,11 @@ const apart = () => false;
 /** The type of the handle a place reaching through one is rooted at (place-paths.ts). */
 function handleOf(flow: FlowFunction, root: ValueId): Type | undefined {
   return flow.values[root]?.type;
+}
+
+/** The handle a lent place is behind, where it is behind one. */
+function lentHandleOf(flow: FlowFunction, place: Place): Type | undefined {
+  return place.path[0]?.part.kind === 'behind' ? handleOf(flow, place.root) : undefined;
 }
 
 /** Whether handles of `first` and `second` may be one; any handle of a type not known may. */
@@ -129,68 +155,79 @@ function handlesMayAlias(
 /** A place lent to an async call, or to a `&` parameter its callee passes on to one. */
 function asyncDiagnostics(
   reader: LendReader,
-  flow: FlowFunction,
-  call: FlowCall,
+  { flow, call, name, function: function_, summary }: Callee,
   { index, place }: Passed,
 ): readonly CheckerDiagnostic[] {
   const { span } = place.site;
-  const name = calleeName(flow, call);
-  if (isAsyncCall(reader.checker, flow, call)) {
+  if (givesFuture(reader.checker, flow.values[call.into]?.type)) {
     return [checkerDiagnostics.lentToAsync(span, name)];
   }
-  const filled = parameterPositions(call)(index);
-  if (call.op !== 'call' || filled === undefined) {
-    return [];
-  }
-  const { function: callee } = call.call;
-  return reader.factsOf(callee).passedToAsync.has(filled)
-    ? [checkerDiagnostics.lentThroughAsync(span, name, parameterName(callee, filled))]
+  const filled = parameterFilledBy(call, index);
+  const passedOn = summary?.lendsToAsync.some(
+    (input) => input.kind === 'parameter' && input.index === filled,
+  );
+  return function_ !== undefined && filled !== undefined && passedOn === true
+    ? [checkerDiagnostics.lentThroughAsync(span, name, parameterName(function_.function, filled))]
     : [];
 }
 
-/** A closure `call` is given, or calls, that may write the variable a lent place is rooted at. */
-function captureDiagnostics(
-  flow: FlowFunction,
-  call: FlowCall,
-  { place }: Passed,
-): readonly CheckerDiagnostic[] {
-  const root = flow.values[place.root];
-  if (root?.kind !== 'variable') {
-    return [];
-  }
+/** The closures a call is given, and the one it calls: the values that may be closures it runs. */
+function closuresGiven({ call }: Callee): readonly ValueId[] {
   const given = call.arguments.flatMap((argument) =>
     argument.kind === 'value' ? [argument.value] : [],
   );
-  const closures = call.op === 'callValue' ? [call.callee, ...given] : given;
-  return closures.some((closure) => writtenBy(flow, closure).has(place.root))
-    ? [
-        checkerDiagnostics.lentPlaceCaptured(
-          place.site.span,
-          root.entity.name.text,
-          calleeName(flow, call),
-        ),
-      ]
-    : [];
+  return call.op === 'callValue' ? [call.callee, ...given] : given;
+}
+
+/** Whether the closure `value` may write what `place` is rooted at, or the handle it is behind. */
+function closureMayWrite(
+  reader: LendReader,
+  flow: FlowFunction,
+  { value, place }: { readonly value: ValueId; readonly place: Place },
+): boolean {
+  if (writtenBy(flow, value).has(place.root)) {
+    return true;
+  }
+  const handle = lentHandleOf(flow, place);
+  return (
+    handle !== undefined &&
+    handlesWrittenBy(flow, value, (call) => writtenHandles(reader, call)).some((written) =>
+      handlesMayAlias(reader, written, handle),
+    )
+  );
+}
+
+/** The types of the handles `call`'s function may write the state of. */
+function writtenHandles(reader: LendReader, call: FunctionCall): readonly Type[] {
+  return reader.lifetimes.summaryAt(call).writes.map(({ type }) => type);
+}
+
+/** A closure `call` is given, or calls, that may write what a lent place is rooted at or behind. */
+function closureDiagnostics(
+  reader: LendReader,
+  callee: Callee,
+  { place }: Passed,
+): readonly CheckerDiagnostic[] {
+  const writing = closuresGiven(callee).some((value) =>
+    closureMayWrite(reader, callee.flow, { value, place }),
+  );
+  return writing ? [checkerDiagnostics.lentPlaceWritten(place.site.span, callee.name)] : [];
 }
 
 /**
  * A write `call`'s callee may make to what may hold a lent place: a handle that may be the one the
- * place is behind, through an argument or of its own reaching (a place behind a handle is reached
- * by other code); or the global the place is rooted at.
+ * place is behind, through an argument or of its own reaching; or the global the place is rooted at.
  */
 function writeDiagnostics(
   reader: LendReader,
-  flow: FlowFunction,
-  call: FlowCall,
+  { flow, name, function: function_, summary }: Callee,
   { place }: Passed,
 ): readonly CheckerDiagnostic[] {
-  if (call.op !== 'call' || call.call.kind !== 'function') {
+  if (function_ === undefined || summary === undefined) {
     return [];
   }
   const { span } = place.site;
-  const name = calleeName(flow, call);
-  const summary = reader.lifetimes.summaryAt(call.call);
-  const handle = place.path[0]?.part.kind === 'behind' ? handleOf(flow, place.root) : undefined;
+  const handle = lentHandleOf(flow, place);
   const write =
     handle === undefined
       ? undefined
@@ -202,7 +239,7 @@ function writeDiagnostics(
         ? checkerDiagnostics.lentRootWritten(
             span,
             name,
-            parameterName(call.call.function, root.index),
+            parameterName(function_.function, root.index),
           )
         : checkerDiagnostics.lentRootReached(
             span,
@@ -221,35 +258,35 @@ function writeDiagnostics(
 }
 
 /**
- * A closure `call` is given for a function parameter its callee lends one of its `&` parameters to,
- * writing what the place it is passed for that parameter is rooted at.
+ * A closure a call gives for a function input its callee lends one of its `&` parameters' places
+ * to (`lendsToCalls`), that may write what the place it is passed for that parameter is rooted at
+ * or behind.
  */
-function lentToFunctionDiagnostics(
+function lentToCallDiagnostics(
   reader: LendReader,
-  flow: FlowFunction,
-  call: FlowCall,
+  { flow, call, name, function: function_, summary }: Callee,
   passed: readonly Passed[],
 ): readonly CheckerDiagnostic[] {
-  if (call.op !== 'call') {
+  if (function_ === undefined || summary === undefined) {
     return [];
   }
-  const { function: callee } = call.call;
-  const position = parameterPositions(call);
-  const argumentFilling = (parameter: number) =>
-    call.arguments.find((_, index) => position(index) === parameter);
-  return reader.factsOf(callee).lentToFunctions.flatMap((lent) => {
-    const reference = passed.find(({ index }) => position(index) === lent.reference);
-    const given = argumentFilling(lent.function);
+  const fillingOf = (parameter: number) =>
+    call.arguments.findIndex((_, index) => parameterFilledBy(call, index) === parameter);
+  return summary.lendsToCalls.flatMap(({ place, call: invoked }) => {
+    if (place.kind !== 'parameter' || invoked.kind !== 'parameter') {
+      return [];
+    }
+    const reference = passed.find(({ index }) => index === fillingOf(place.index));
+    const given = call.arguments[fillingOf(invoked.index)];
     if (reference === undefined || given?.kind !== 'value') {
       return [];
     }
-    const writes = writtenBy(flow, given.value).has(reference.place.root);
-    return writes
+    return closureMayWrite(reader, flow, { value: given.value, place: reference.place })
       ? [
           checkerDiagnostics.lentToFunction(
             reference.place.site.span,
-            calleeName(flow, call),
-            parameterName(callee, lent.function),
+            name,
+            parameterName(function_.function, invoked.index),
           ),
         ]
       : [];

@@ -65,10 +65,10 @@ export const collectionTemplates = {
     message: (container: string) =>
       `An element of ${container} is no place: its 'op_index' computes it, so it can't be passed by '&' or changed through (§7.3, §10.2). Change a copy, as in 'let e = clone(g[i]); e.f(); g[i] = e'.`,
   },
-  lentPlaceCaptured: {
+  lentPlaceWritten: {
     code: 5312,
-    message: (variable: string, callee: string) =>
-      `A closure passed to '${callee}' may change '${variable}', whose part the call is lent: it could move the place under the lend (§7.3). Pass them in separate calls.`,
+    message: (callee: string) =>
+      `A closure '${callee}' runs may change what holds the place it is lent: the variable it is in, or a handle that may be the one it is behind, could move it under the lend (§7.3). Pass them in separate calls, or change a copy and assign it back.`,
   },
   lentRootWritten: {
     code: 5313,
@@ -88,7 +88,7 @@ export const collectionTemplates = {
   lentToFunction: {
     code: 5316,
     message: (callee: string, parameter: string) =>
-      `'${callee}' lends its '&' place to '${parameter}', and the function passed for it may change what holds that place (§7.3).`,
+      `'${callee}' lends its '&' place to '${parameter}', and the function passed for it may change what holds that place (§7.3). Pass a function that leaves it alone, or change a copy and assign it back.`,
   },
   localUses: {
     code: 5310,
