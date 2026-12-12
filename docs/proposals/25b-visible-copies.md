@@ -230,7 +230,9 @@ otherwise.
   `current()` returning a handle from a context constant, makes its caller unconfined. A call
   returning a fresh handle counts as created by the flow: the std's factories (`Inbox.create`, a new
   `Slot`, `holder()`, `onExit`) carry that claim, and a user function is inferred to within a package
-  when it returns only handles it made.
+  when it returns only handles it made. Likewise a result inferred to hold only handles reached from
+  its arguments counts as coming from them, so a getter (`o.cart().clear()`) keeps its caller
+  confined.
 - **Inferred from the body within a package,** as a greatest fixpoint over recursive functions, so a
   plain function is free; a caller's error names the write that made a callee unconfined. A lambda
   writing a cell its enclosing function created counts as that function's own write.
@@ -340,6 +342,8 @@ clearCart(current())                                   # a handle from a call is
 rows.reduce([], fn acc, r: { acc.push(r); acc })       # reduce declares mut initial
 const lease = acquireLock(a); await record(lease); debit(a)   # lease held to block end
 let p = ORIGIN; p.x = 1                                # pinned: the constant stays
+fn fold(xs, mut acc, f): { const first = acc; f(acc, xs[0]); first }   # body holder: f may keep acc
+const items = cart->items; rows.map(fn r: r.total); log(items)   # the lambda writes nothing: no clone
 ```
 
 ## Why
