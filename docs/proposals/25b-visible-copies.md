@@ -74,7 +74,8 @@ graph exactly, by counts. The checker over-approximates it, statically, in **one
 the held-read predicate moved beside `flow-ir.ts`: lowering runs it trusting no fact, so holds and
 let-gos are exact; the checker runs the same analysis with the facts below as permissions, so what
 it accepts is a subset of what the runtime does by construction. Every fact (parameter words,
-`confined`, result facts) is a summary of that graph, written or inferred; a fact may over-state
+`confined`, result facts) is a summary of that graph, written (parameter words, a `confined`
+claim, a std annotation) or inferred; a fact may over-state
 what a function does, never under-state it.
 
 ## Rules
@@ -109,7 +110,7 @@ source, so every other write copies a bounded number of nodes, recursive types i
 - **Three classes of holder:**
   - **flow-local:** a variable, a local composite's part, a call in progress; it ends where the flow
     shows (a variable at its let-go, rule 3; a part when its composite does);
-  - **the result:** handed to the caller, which tracks it through the result fact (rule 6);
+  - **the result:** handed to the caller, which tracks it through the result facts (rule 5);
   - **kept:** a store into a handle's state, a transient or a constant, an `esc` argument, a capture
     by a closure that outlives the call; it ends at no point the flow can see. An `esc` argument of a
     confined call whose only places to keep it, by reach (rule 5), are the call's `&` arguments
@@ -133,7 +134,8 @@ source, so every other write copies a bounded number of nodes, recursive types i
   **code that may open it** (rule 6).
 - **Generic bodies** are checked once (§8.1), so a type parameter counts as reaching an unbounded
   node, and generic code writes `clone` where `T` might be an array, at O(1). A `clone` the analysis
-  finds unneeded, or of a handle, is a warning outside generic code.
+  finds unneeded, or of a handle, is a warning outside generic code. Lends rooted at a `&` parameter
+  are the one check a body leaves to its callers (rule 7).
 
 ### 3. Runtime holders: one counted class
 
@@ -188,7 +190,7 @@ A parameter says two independent things about the argument's own value: whether 
   caller still uses the value, none when it passes its let-go (`sorted(zs)` sorts in place).
 - **`esc`** means reachable after the call by anything but the result: stored in a handle's state, a
   transient, a constant or a `&` parameter's place, or captured by a closure that outlives the call.
-  Returning a parameter or a part of it is not keeping it; the result fact covers that (rule 6). A
+  Returning a parameter or a part of it is not keeping it; the result facts cover that (rule 5). A
   plain parameter kept is an error whose fix writes `esc x`, or `clone(x)`.
 - **Uniform for every value type** (structs, tuples, enums, arrays, maps, type parameters): `mut`
   governs whether a parameter's value may change and `esc` whether it may be kept, for `Person` as
@@ -264,13 +266,17 @@ otherwise.
     it stays confined;
   - *from* some parameters: what lies below the top nodes may be held only by what those
     parameters reach, so a getter (`o.cart().clear()`) counts as acting on `o` and stays confined,
-    and the language server can mark `cart.items().push(i)` as a possible paying write;
+    and the language server can mark `cart.items().push(i)` as a possible paying write. Fresh but
+    not from any parameter, what lies below may be held by any argument or shared state, by type;
   - `filter` is fresh and from `self`: a new array of `self`'s elements, so `active.push(a)` needs
     no `clone`, and `active[0].lines.push(l)` asks for one.
 
   Within a package they are inferred; the std's are trusted as inferred, since it ships with the
-  toolchain, and golden tests pin them; across user packages a result takes the default. Rule 8's
-  "what an extern's result holds" is a std claim of the same facts.
+  toolchain, and golden tests pin them; across user packages a result takes the default. There a
+  caller that must be confined (a written `confined` claim, a lend on a shared root) gets a hard
+  error from another package's factory or getter, which no word removes; its way out is to create
+  the handle in the calling package, or to read it from its own arguments. The std's natives state
+  the same facts by std-only annotations, `@Fresh` and `@From(self)`, beside `@Keeps` (§5.5).
 - **Inferred from the body within a package,** as a greatest fixpoint over recursive functions, so a
   plain function is free; a caller's error names the write that made a callee unconfined. A lambda
   writing a cell its enclosing function created counts as that function's own write when inferring
@@ -294,7 +300,7 @@ otherwise.
 
 ### 6. Facts, and code that may open a place
 
-- **Copy facts come from signatures:** parameter words (rule 4); an async call's future holds every
+- **Copy facts come from signatures, and three body facts:** parameter words (rule 4); an async call's future holds every
   by-value argument until it ends. Three facts are read from bodies within a package: `confined`,
   which has a written claim for use across one, the result facts (rule 5), which have none and take
   their default across a user package, and §16's cycle facts, as today. The std's are trusted as
@@ -333,8 +339,8 @@ passed by `&` (**lent**):
   in any mode, may reach an overlapping path, and no argument, the lent one included, may reach a
   handle whose state holds the lent root (`store->cart.checkout(store)`, and `state->cart.reset(x)`
   when a `Cart` holds its `Store`, are errors; such back-reference lends are rejected by design). In
-  body, a lend rooted at a `&` parameter leaves this back-reference check to each caller, where the
-  types are concrete, as witnesses are judged at the instantiation, so `updateAt<K, V>` and
+  any body, a lend rooted at a `&` parameter leaves this back-reference check to each caller, where
+  the argument's concrete type is known, so `updateAt<K, V>` and
   `fn press(ws: &Array<Widget>, i: Int): ws[i].mark()` lend. Callers make the check for every `&`
   argument, read from the signature alone (the `&` mode), so the deferral needs no body fact. For a root the predicate counts reachable by this flow alone (an uncaptured local not
   passed by `&` to a running async call), that is all: `orders[id].ship(outbox)` lends
@@ -364,8 +370,8 @@ passed by `&` (**lent**):
 No body can check an extern, so its claims are trusted, as `@Keeps` is (§5.5): `@UnboundedSize` on an
 extern value struct; `confined` on an `extern fn` (the `&` natives of an `@UnboundedSize` struct,
 `push`, `op_setIndex`, `delete`, are confined, the `dispose`s of what they release added per
-instantiation); `mut` and `esc` on its parameters; what its result holds and keeps
-(`declaration-summaries.ts`); and `json.encode`'s keep claim.
+instantiation); `mut` and `esc` on its parameters; what its result holds (`@Fresh`, `@From(self)`)
+and keeps (`@Keeps`, `declaration-summaries.ts`); and `json.encode`'s keep claim.
 
 ## Worked example: prelude signatures
 
@@ -402,7 +408,7 @@ listen(bus, fn xs: archive->last = xs)                 # error unless listen's f
 updateAt(&m, "a", fn v: { m = [:]; v.push(1) })        # error: updateAt's f is written confined
 const f = render(rows); select: case await f: … case await time.delay(1s): …; rows.push(r)   # error: f may live on
 let seen = []; seen.push(o); seen.push(o)              # fine: parts of a local
-let active = users.filter(isActive); active.push(a)    # fine: filter's result is fresh
+let active = users.filter(isActive); active.push(a)    # fine: filter's top node is new
 rows.reduce([], fn acc, r: { acc.push(r); acc })       # fine: reduce declares mut initial
 const lease = acquireLock(a); await record(lease); debit(a)   # fine: lease held to block end
 let p = ORIGIN; p.x = 1                                # fine: pinned, the constant stays
@@ -453,7 +459,7 @@ const items = cart->items; rows.map(fn r: r.total); log(items)   # fine: the lam
 - §8.2: requirements written `confined`. §9: `confined` beside the marks.
 - §16: every heap value counted; release by type; pinned holders; the cycle rule only for
   disposables; a value-type parameter `@Keeps` names is `esc`. §18: test builds assert the guarantee. §5.5:
-  `@UnboundedSize`. §17.2: externs claiming `confined`, `mut` and `esc`. §14: a snapshot keeps the sharing of every node that carries a count, which lazy counts make
+  `@UnboundedSize`, `@Fresh`, `@From`. §17.2: externs claiming `confined`, `mut` and `esc`. §14: a snapshot keeps the sharing of every node that carries a count, which lazy counts make
   cheap to find, so a `clone` before a wait stays O(1) across a commit. §19: `clone`, stated up front
   as an O(1) share.
 
