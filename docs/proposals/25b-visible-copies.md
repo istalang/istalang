@@ -350,7 +350,8 @@ passed by `&` (**lent**):
   The back-reference check is skipped for a callee that touches handle state only through its `&`
   parameters, reading and writing nothing through any other handle: inferred within a package, and
   claimed by the std's `&` natives (`push`, `op_setIndex`, `delete`) and trusted for its `.ista`
-  ones (`sort`, its comparator judged at the instantiation). So a recursive handle graph mutates as
+  ones (`sort`, its comparator judged at the instantiation). Rule 2 uses the same fact together with
+  `confined`, since a call may also keep an argument in a cell; this check uses it alone. So a recursive handle graph mutates as
   today: `n->edges.push(m)` and `n->edges.sort()` on `Node{edges: Array<Node>}`, and a generic
   `q->items.push(x)`. For a root the predicate counts reachable by this flow alone (an uncaptured local not
   passed by `&` to a running async call), that is all: `orders[id].ship(outbox)` lends
