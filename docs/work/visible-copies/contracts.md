@@ -61,13 +61,15 @@ area is the implementer's.
   isn't held twice.
 - Pins: a pinned count is never dropped (constant pool, constants, `WrittenJson`).
 - A test-only mode copies on every write, selected through `testRuntime`, with a copy counter.
+- P2a adds a function type's `Send` to the Definition's type table. `lifetimeOf` and the verifier
+  read "may reach a disposable" from it, as not `Inert`.
 
 ## K6 · Places in the Definition (owner P3a; P3b emits it)
 - `PlaceStep` gains `{ kind: 'element'; key: Register }`. The container kind is derived from the
   type table, never stored.
 - One instruction pair: `lend` starts a lend, `endLend` ends it with the slot check. `lend` takes the
   place and gives the reference; `endLend` takes the lend.
-- One Definition format bump (18 → 19) for the whole task, made by P3a.
+- Each phase that changes the Definition bumps its format version. No compatibility is kept.
 - The runtime `Step` is a kind union with an entry step for map slots. Index and missing-key panics
   move beneath `runtime/`, where both `stdlib` and the runtime read them.
 
