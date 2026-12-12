@@ -50,8 +50,11 @@ fn build(seed: Array<Int>) -> Array<Int>:
 
 closed fn row(self: Grid, i: Int) -> borrow Array<Int>: self.cells[i]   # a written projection
 
-let total = 0
-xs.forEach(fn x: total += x)              # non-escaping: writes total by reference
+fn sum(xs: Array<Int>) -> Int:
+  let acc = 0
+  xs.forEach(fn x: acc += x)              # non-escaping: writes acc by reference
+  acc
+
 fn makeCounter() -> fn() -> Int:
   let count = 0
   fn(): { count += 1; count }             # escaping and written: count is a capture cell
@@ -69,8 +72,10 @@ change what it copied. It is derived, never declared, as `Sendable` is:
   structs (§17.2, immutable payloads), handles (§7.2) and capture cells (rule 8), functions, and the
   std's `Frozen<T>`.
 - **Structs, tuples, unions, enums and packs whose parts are all `Copyable`,** derived as the least
-  fixed point: **a recursive type is never `Copyable`** (`struct Node { value: Int, next: Node? }`
-  is cloned explicitly), since a shallow copy would share its mutable children. A shape entry type
+  fixed point: **a type whose cycle runs only through non-copyable parts is never `Copyable`**
+  (`struct Node { value: Int, next: Node? }` is cloned explicitly), since a shallow copy would share
+  its mutable children; a cycle through `Frozen` or a handle is cut, since sharing there is immutable
+  or deliberate. A shape entry type
   (`S["k"]`) is its entry's type. `Sendable` keeps its own reading of cycles (§7.4).
 - **`any(Trait)`** (§8.3) is `Copyable` when its trait requires `Copyable`.
 
@@ -83,9 +88,10 @@ A copyable value is copied eagerly at owned positions (rule 2) and at a call's b
 borrowed like any value elsewhere; the rules below about moves and borrows don't apply to it,
 except rule 8's captures.
 
-**`Frozen<T>`** is a counted, immutable value, not a handle: it has no identity, `==` compares
-what it holds, it is `Sendable` and `Inert` when `T` is, a snapshot keeps it by value, and
-`clone(f)` shares it. `freeze(let x: T)` makes one; `f.value` borrows its contents anywhere, since
+**`Frozen<T>`** is a counted, immutable value, not a handle: `==` compares what it holds (by pointer
+first, which is sound since it can't change), it is `Sendable` and `Inert` when `T` is, a snapshot
+or a message keeps it by identity as every counted `Copyable` value (rule 7), so a shared DAG stays
+shared, and `clone(f)` shares it. `freeze(let x: T)` makes one; `f.value` borrows its contents anywhere, since
 nothing can change them, and `clone(f.value)` gives an owned copy. It shares one config among many
 closures without a copy each, and makes recursion cheap to copy: `struct Node { value: Int, next:
 Frozen<Node>? }` is `Copyable`.
@@ -101,8 +107,8 @@ Frozen<Node>? }` is `Copyable`.
   a literal's field or element, a comprehension's element, a `return` or a body's last expression,
   a send, a store through a field, element or handle, and a capture by an escaping closure
   (rule 8).
-- **Branches:** an `if`, `match`, `??` or `?:` whose every branch is a place or a projection borrows,
-  as a place does (rule 5): `const a = if c: xs else: ys`, `max(a, b)`. Any other yields a
+- **Branches:** an `if`, `match`, `??` or `?:` whose every branch is a place, a projection or `none`
+  borrows, as a place does (rule 5): `const a = if c: xs else: ys`, `max(a, b)`. Any other yields a
   temporary. §10.4's `?` and `??` need no rule of their own.
 - **Last use** is the last use of the variable's name; a borrow of it (rule 5) is a use while it
   is used, and calling a closure that captures it is a use. Assigning to it (`x = []`) ends its old
@@ -118,7 +124,9 @@ Frozen<Node>? }` is `Copyable`.
   rest stays held by the variable and is released when its block ends, as today. A part of a
   variable that lives on is never moved out; `replace(&place, value) -> T` swaps one out (Rust's
   `mem::replace`). A projection of a temporary (`makeGrid().row(0)`) is a path at the temporary's
-  last use, so it moves that part out.
+  last use, so it moves that part out. A projection that may come from a temporary *or* another
+  source (`max(loadScores(), xs)`) is an error: "bind the argument first". A projection's result
+  carries its sources' reach, so `h->grid.row(0)` is a borrow of a shared reach (rule 9).
 - **Disposal follows the owner.** A move hands the value's disposables to the new owner, which
   releases them at its block's end (§16): moving into a `let` parameter disposes at the callee's
   end, where the caller's copy used to wait for the caller's.
@@ -136,6 +144,7 @@ Frozen<Node>? }` is `Copyable`.
 | `let x: T` | owned | read, change, move | a value at its last use, a temporary, or `clone(...)` |
 | `x: &T` | reference (§7.3) | read, change the caller's place | `&place` |
 | `-> borrow T` | projection result | return a place path of a borrowed parameter | holds a borrow of that argument |
+| `-> borrow T?` | optional projection | return such a path, or `none` | holds a borrow, or `none` |
 
 - **Function types record the modes,** as `Fn`'s `Args` already records `&T` (§6.4): an item is
   `T`, `let T` or `&T`, a function-typed item may be `escaping` (rule 8), and the result is `R` or
@@ -151,9 +160,11 @@ Frozen<Node>? }` is `Copyable`.
   marker for them.
 - **Witnesses** match a requirement's modes and result, with the same fitting (§8.2).
   `Indexable.op_index` returns `borrow V`, and `IndexAssignable.op_setIndex` takes `let value: V`.
+  Lookups project: `get`, `at`, `first`, `last` and `find` return `borrow V?`, so
+  `table.get("users") ?? []` copies nothing.
 - **Externs:** a host extern (§17) takes no `let` parameter, since the host gets copies anyway
   (§17.4). A std native declares `let` where it stores (`push`'s `x`, `op_setIndex`'s `value`, a
-  map's new key and value), and `borrow` where it projects (`op_index`).
+  map's new key and value), and `borrow` where it projects (`op_index`, `keyAt`, `valueAt`).
 
 ### 4. Scoped calls
 
@@ -184,14 +195,19 @@ first.
   caller holds a borrow of every borrowed argument the result may come from (both, for `max(a,
   b)`); an owned position needs their last use or `clone`. `op_index` and getters (proposal 13)
   return `borrow`; built-in indexing is the same rule, not a special case.
-- **Loops.** `for x in place` over an `Indexable<Int, V>` borrows the place for the loop and runs
-  over `length()` and `op_index` projections, with no cursor: `Array`, user indexables, and `Map`,
-  which offers `entryAt(i) -> borrow (K, V)` for iteration in its order. Any other `Iterable` runs
+- **Loops.** Two std traits say how a type is walked without a cursor: `Sequence<T>` requires
+  `length()` and `at(self, i: Int) -> borrow T`, and `Entries<K, V>` requires `length()`,
+  `keyAt(self, i: Int) -> borrow K` and `valueAt(self, i: Int) -> borrow V`, so no layout is
+  dictated. `for x in place` over a `Sequence`, and `for (k, v) in place` over `Entries`, borrow
+  the place for the loop and run over those projections. `Array` meets `Sequence`, `Map` meets
+  `Entries`, and a user type opts in by meeting one. Any other `Iterable`, `String` among them, runs
   its cursor (§8.4), which owns what it runs over, so the loop takes the place's last use or
-  `clone`. A comprehension iterates the same way.
-- **A `for` over a place at its variable's last use moves the elements out instead:**
-  `for row in rows: out.push(row)`. Elements a `break` leaves untaken are released with `rows`, at
-  its block's end, as a partly moved rest (rule 2).
+  `clone`; generic code bounded by `I: Iterable<T>` does the same, and bounds by `Sequence<T>` to
+  borrow. A comprehension iterates the same way.
+- **A `for` over an `Array` or a `Map` at its variable's last use moves the elements out instead:**
+  `for row in rows: out.push(row)`; so does one over a type whose `iterate` takes `let self`.
+  Elements a `break` leaves untaken are released with `rows`, at its block's end, as a partly moved
+  rest (rule 2).
 - **While a borrow is used, its variable can't change or be moved.** This is decided within the
   function, by the same liveness that finds last uses; a borrow never outlives its function, so no
   lifetime is ever written.
@@ -209,6 +225,8 @@ Exclusivity is judged over **bindings**, not over evaluation:
   after every argument is evaluated, as in Rust's two-phase borrows. So `xs.push(xs.length())`,
   `m[k] = m[k] + 1`, `add(&count, count)` and `self->items.push(self->items.length())` are fine,
   and in `h->items.includes(bump(h))`, `bump` runs before `h->items` is borrowed.
+- **A borrow of a local is bound where it is written,** so a later argument may not write it:
+  `f(xs, grow())`, where `grow` writes `xs`, is an error.
 - **An argument still bound to a place while the callee runs** (a borrow, a `&`, or a non-escaping
   closure that reads or writes the place) must not overlap a `&`, nor a borrow overlap a closure that
   writes the place: `f(&x, &x)`, `f(&x, x)`, `f(&x, fn(): x[0])` and `f(x, fn(): x.push(1))` are
@@ -222,10 +240,12 @@ Exclusivity is judged over **bindings**, not over evaluation:
 ### 7. Durable state and persistence
 
 Sending and persisting take owned values (§14, §15). A snapshot keeps identity for handles, capture
-cells, transients and counted `Copyable` values, and for a local lent by `&` to a suspended async
-callee (rule 4), restored as the same place. A borrow of a local held across an `await` is
-read-only, so it is restored as its own copy, owned; that doubles its memory until the borrow ends,
-and a native runtime must know the register is owned.
+cells, transients and counted `Copyable` values `Frozen` included, within one snapshot or message.
+One principle covers frames: **whatever a suspended frame may write in another frame is kept by
+identity**, a local lent by `&` and a local a by-reference capture writes (`await retry {
+attempts += 1 }`) alike, restored as the same place. Only a read-only borrow of a local held across
+an `await` is restored as its own copy, owned; that doubles its memory until the borrow ends, and a
+native runtime must know the register is owned.
 
 ### 8. Closures
 
@@ -239,11 +259,14 @@ and a native runtime must know the register is owned.
 - **A lambda or local `fn` is non-escaping when its function only calls it or passes it
   non-escaping;** otherwise it escapes. This is decided within the enclosing function.
 - **A non-escaping closure captures by reference,** reading and writing its function's variables in
-  place for the call's extent, checked by rules 5 and 6: `xs.forEach(fn x: total += x)` writes
-  `total`, which the function then returns or loops over freely.
+  place for the call's extent, checked by rules 5 and 6: `xs.forEach(fn x: acc += x)` writes `acc`,
+  which the function then returns or loops over freely. **Calling such a closure reads and writes
+  what its body does,** so `const first = xs; const add = fn(): xs.push(1); add(); first.length()`
+  is an error: `add()` writes `xs` while `first` borrows it.
 - **An escaping closure owns what it reads:** each capture is an owned position (rule 2), so a
-  borrowed parameter or a variable used later is the usual error, pointing at the capture; the fix
-  is `const c = clone(x)` before the lambda, or `clone(x)` inside it.
+  borrowed parameter or a variable read later is the usual error, pointing at the capture and
+  naming the later read as the reason; the fix is `const c = clone(x)` before the lambda, or
+  `clone(x)` inside it.
 - **A capture cell:** a `let` that an escaping closure captures and that is written after the
   capture, by the closure or by its function, lives in a cell, an implicit `Shared<T>` read and
   written with plain syntax, for every `let`, copyable or not. `makeCounter`'s `count`,
@@ -267,9 +290,12 @@ cell, of a transient) are limited to what can't observe an alias:
     holds apart from calls to its function parameters and its type parameters' witnesses, so a
     call is closed when the callee is and its function arguments and the instantiation's witnesses
     are. `closed fn findIndex<T>(self: Array<T>, f: fn(T) -> Bool)` is closed under `indexOf`'s
-    `fn each: each == item`, and `h->items.sort()` is closed when `T`'s comparison is;
+    `fn each: each == item`, and `h->items.sort()` is closed when `T`'s comparison is. A generic
+    body's closedness is threaded from its type parameters' witnesses and checked at each
+    instantiation, as marks thread `M`;
   - in `Fn`, a fifth parameter, `gives Opens: Opening = Opening`, covariant like `Kind` and `Send`;
-    `closed fn` is sugar for `Opens = Never`, and wrappers thread it as they thread `M` and `S`.
+    `closed fn` is sugar for `Opens = Never`, and wrappers thread it as they thread `M` and `S`:
+    `mock`, the `logged` pattern, `_cancellable` and `retry` gain the parameter.
 
   So `h->items.push(x)`, `h->items.length()` and `h->items.includes(x)` work in place, and moving a
   std function between native and `.ista` changes no caller. A `mock` of a closed function must be
@@ -280,9 +306,10 @@ cell, of a transient) are limited to what can't observe an alias:
   closed. The documented form keeps today's semantics, `let v = clone(h->v); v.f(); h->v = v`;
   `let v = replace(&h->v, empty)` avoids the copy where a cheap empty value exists, and code running
   meanwhile sees the empty one.
-- **Disposal runs after the write.** A write through a handle may release the last holder of a
-  disposable; its `dispose`, `onExit` callbacks and resolvers run after the native or store
-  returns, as the runtime already collects them apart (`docs/arch/runtime.md`).
+- **Disposal runs after the borrowing call.** A release made during a call that borrows a shared
+  reach, by a native, a store or a closed `.ista` body, runs its `dispose`, `onExit` callbacks and
+  resolvers when that outermost call returns, as the runtime already collects them apart
+  (`docs/arch/runtime.md`); so no user code runs under the borrow.
 
 This replaces §7.3's copy-in and copy-out for shared structs' values.
 
@@ -360,8 +387,8 @@ fn report(m: Map<Int, Int>, refresh: fn()):
   `xs.push(xs.length())` and `add(&count, count)` stay fine.
 - A non-escaping function can't be stored, cloned or passed as a type argument; `start`, `hold`'s
   operator, `mock`'s `replacement` and `_bind` take `escaping` functions.
-- `for` over an indexable place borrows it in the loop's body, or moves its elements at the place's
-  last use; a loop over another `Iterable` takes the place's last use or `clone`.
+- `for` over a `Sequence` or `Entries` place borrows it in the loop's body, or moves its elements at
+  the place's last use; a loop over another `Iterable` takes the place's last use or `clone`.
 - Reads through `->`, of capture cells and of transients follow rule 9 instead of copying; functions
   others rely on for in-place access are written `closed`.
 - Accessors returning part of a borrowed value are written `-> borrow T`; keeping a result past its
@@ -393,13 +420,13 @@ fn report(m: Map<Int, Int>, refresh: fn()):
   `Frozen`, type parameters, `any`, extern value structs and recursive types; `spawn`'s capture
   rules.
 - §8.2, §8.4: witnesses' modes and results; `op_index` returns `borrow V`, `op_setIndex` takes
-  `let value`; getters may be projections; `for` over `Indexable<Int, V>`; `Map`'s `entryAt`. §10.2:
+  `let value`; getters may be projections; `Sequence<T>` and `Entries<K, V>`; lookups returning `borrow T?`. §10.2:
   keyed members and projections. §10.4, §12: branches borrow or yield temporaries.
 - §14, §15: sending and persisting take owned values; snapshots keep shared reaches and lent locals.
   §16: header temporaries move into their bindings; moves hand over disposables; a partly moved rest
   at its block's end; disposal after a write; "copying a value that contains a disposable handle
   adds a holder" holds for `clone`. §18: a mock of a closed function is closed; `escaping`
-  replacements. §19: `clone`, `replace`, `Frozen<T>`, `freeze`, `entryAt`.
+  replacements. §19: `clone`, `replace`, `Frozen<T>`, `freeze`, `Sequence`, `Entries`.
 - `docs/arch/definition.md` Places (cells), the cheat sheet and `docs/guide.md`.
 
 ## Implementation notes
@@ -435,13 +462,14 @@ fn report(m: Map<Int, Int>, refresh: fn()):
   and the error points at the later use.
 - Returning a local that still owns its value moves it out.
 - No runtime exclusivity checks.
-- A recursive type is never `Copyable`; `Frozen<T>` gives cheap immutable sharing.
+- A type recursive only through non-copyable parts is never `Copyable`; `Frozen<T>` gives cheap
+  immutable sharing, kept by identity.
 - Consts of a place borrow; `escaping` is written.
 - Captured variables may be written: by reference while the closure is non-escaping, and through an
   implicit capture cell once it escapes.
 - Projections (`-> borrow T`) and `closed` are written in signatures; `closed` is inferred only for
   functions a module doesn't export.
-- `for` over an `Indexable<Int, V>` borrows through `length()` and `op_index`; other iterables'
-  cursors own.
+- `for` over a `Sequence<T>` or `Entries<K, V>` borrows through their projections; other
+  iterables' cursors own. Lookups return `borrow T?`.
 - Transients are shared reaches of any type, not limited to `Copyable` (this reverses the earlier
   limit); proposal 24's context parameters stay not taken.
