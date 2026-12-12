@@ -80,6 +80,13 @@ area is the implementer's.
     it, and writes the reference to `into`.
   - `endLend { reference: Register }` re-finds the slot from the root. It panics unless the slot's
     container is the node the lend last wrote into. Then it releases the lend's holds.
+- A lend is emitted only for a `&` whose path has an element step; any other `&` (fields, a handle's
+  value) stays a plain `reference`, since its slot can't move. A lend's root is a cell or a
+  reference, as `reference`'s is; validation refuses a register root.
+- Writes through any reference, lent or plain, don't count active lends' holds on nodes strictly
+  above that reference's slot (so `f(&s.a[0], &s.b)` writes in place); holds at and below count.
+- Every access through a lent reference (load, store, a native's `changes`) checks its containers
+  are still the live path's nodes, as `endLend` does, so a missed write panics before a stale write.
 - Lends nest strictly: within one call's arguments, and inner lends (a `&self` method lending
   `&self.lines`) end before outer ones. The verifier requires every path to end each lend exactly once,
   in LIFO order, with the root not let go while the lend is active.
