@@ -17,3 +17,10 @@ slow and duplicated.
 **How to apply:** say it in every implementer brief; after each phase report, run verify before
 forking the next wave. Start the merge review only once the last phase's verify is green (exit-outcomes 2026-12-03: a
 merge review started beside a running verify reviewed a red branch). Related: [[test-iteration]], [[coordination]].
+
+**Scope it to what changed:** the full verify exists for the toolchain (`src/`). When a phase
+touches no toolchain code (examples, docs, tests of examples), run only lint, typecheck, knip and
+the affected tests (the user, 2026-12-12: "the full test suite is for the compiler, you haven't
+edited it"). But a changed dependency graph, such as a new workspace hoisting packages, can break
+toolchain tests too: form-renderer's hoisted `buffer`/`util` broke `browser-bundle.test.ts`,
+unnoticed until a later full run. Run the full suite once before `task done`.
