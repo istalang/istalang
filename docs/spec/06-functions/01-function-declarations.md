@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-12-12
+last_updated: 2026-12-13
 tags: [language, spec]
 ---
 
@@ -28,7 +28,7 @@ extern fn chargeCard(id: String, amount: Int) -> Result<String>  # implemented b
 - When a block ends, including a function's body, it releases everything its variables hold, disposing whatever nothing else holds (§7.1, §16).
 - `extern fn` declares a host function with a typed signature and no body (§17.2).
 - **Parameters are immutable,** as if declared `const` (§7.1): a by-value parameter can't be reassigned, changed in part or passed by `&`, unless it writes `mut` (below). A reference parameter (`&T`, §7.3) changes, and what it changes is the caller's place.
-- **Parameter words.** A by-value parameter may write two words before its name, in any order, which the formatter prints `mut esc`: `mut`, the callee may change its own value, and `esc`, it may keep the value after the call, beyond its result. A `mut` parameter is the callee's own copy, as a `let` it declares would be: its changes never reach the caller, and a closure capturing it shares it through a cell (§6.4). A destructured parameter writes one set of words before its pattern, `mut esc Point{x, y}`, for every name it binds. A `&` parameter takes no word, since it is the caller's place, nor does a rest parameter. A function's or a requirement's head may write `confined`, claiming its body writes no input but its parameters and their parts. `drop` (§16) releases a `mut` or `esc` parameter, which holds its value, never a plain one, whose value the call holds. A function type records the words (§6.4).
+- **Parameter words.** A by-value parameter may write two words before its name, in any order, which the formatter prints `mut esc`: `mut`, the callee may change its own value, and `esc`, it may keep the value after the call, beyond its result. A `mut` parameter is the callee's own copy, as a `let` it declares would be: its changes never reach the caller, and a closure capturing it shares it through a cell (§6.4). A `mut` or `esc` parameter holds its value: a caller passing a variable at its last use hands the value over (§16), so the callee changes it in place, where one still reading it keeps a holder of its own and the callee's change copies (§7.2). A destructured parameter writes one set of words before its pattern, `mut esc Point{x, y}`, for every name it binds. A `&` parameter takes no word, since it is the caller's place, nor does a rest parameter. A function's or a requirement's head may write `confined`, claiming its body writes no input but its parameters and their parts. `drop` (§16) releases a `mut` or `esc` parameter, which holds its value, never a plain one, whose value the call holds. A function type records the words (§6.4).
 - **Parameter types.** A declared function's parameter has a type: written after `:`, named by its pattern (below), or taken from its default. A parameter with none of these is a compile error.
 
 **Parameter patterns.** A parameter may be a declaration target (§4.5) in place of its name: a pattern that can't fail, which takes its argument apart when the body is entered.

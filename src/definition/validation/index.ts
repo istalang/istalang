@@ -64,7 +64,9 @@ export function validationIssues(definition: Definition): readonly string[] {
       issues.push(
         ...codeIssues({ entry, types: definition.types, dictionaries }, where, definition),
       );
-      issues.push(...ownershipIssues(entry).map((issue) => `${entry.name}: ${issue}`));
+      issues.push(
+        ...ownershipIssues(entry, definition.types).map((issue) => `${entry.name}: ${issue}`),
+      );
     }
   });
   return issues;

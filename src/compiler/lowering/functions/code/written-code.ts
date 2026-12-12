@@ -17,11 +17,11 @@
 import {
   type Instruction,
   instruction as instructionSchema,
-} from '../../../definition/instructions/instruction.ts';
-import type { Register } from '../../../definition/operands.ts';
-import { renumbered } from '../../../definition/references.ts';
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
+} from '../../../../definition/instructions/instruction.ts';
+import type { Register } from '../../../../definition/operands.ts';
+import { renumbered } from '../../../../definition/references.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 
 /** A place in the code, known once the code before it has been written. */
 export interface Label {

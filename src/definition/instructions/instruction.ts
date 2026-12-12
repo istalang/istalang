@@ -182,6 +182,7 @@ const operandTable: Handlers<undefined, Instruction, [], Partial<Operands>> = {
           case 'omitted':
             return [];
           case 'value':
+          case 'handed':
             return [argument.register];
           case 'whenGiven':
             return [argument.condition, argument.register];
@@ -192,6 +193,9 @@ const operandTable: Handlers<undefined, Instruction, [], Partial<Operands>> = {
         }
       }),
     ],
+    moved: i.arguments.flatMap((argument) =>
+      argument.kind === 'handed' ? [argument.register] : [],
+    ),
     ...(i.callee.kind === 'value' ? {} : instanceUse(i.callee)),
   }),
   currentCall: (_, i) => ({ written: [i.dst] }),
@@ -217,6 +221,27 @@ function instanceUse(operand: InstanceOperand): Partial<Operands> {
       const unhandled: never = operand;
       return unhandled;
     }
+  }
+}
+
+/**
+ * What `subject` borrows from where it writes a register that may borrow: the value a part is read
+ * out of, or a place's root; undefined for any other instruction. Its `dst` borrows only where its
+ * register is borrowed (a `load` may make another holder instead).
+ */
+export function borrowSourceOf(
+  subject: Instruction,
+): { readonly dst: Register; readonly from: Register } | undefined {
+  switch (subject.kind) {
+    case 'tupleItem':
+    case 'structField':
+    case 'variantField':
+      return { dst: subject.dst, from: subject.src };
+    case 'load':
+    case 'reference':
+      return { dst: subject.dst, from: subject.place.root.register };
+    default:
+      return undefined;
   }
 }
 

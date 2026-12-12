@@ -23,7 +23,7 @@ import { constructedVariant } from '../../syntax/declarations/field-defaults.ts'
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeContext, TypedValue } from '../context.ts';
 import type { DeclaredTypes } from '../declared-types.ts';
-import type { Branch } from '../functions/written-code.ts';
+import type { Branch } from '../functions/code/written-code.ts';
 
 /** A value of an enum to build: its type, its variant's name, and the variant's fields. */
 interface VariantValue {

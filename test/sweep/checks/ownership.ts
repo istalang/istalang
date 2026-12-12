@@ -15,8 +15,9 @@ import { type Check, compiledOf, encodedOf } from '../swept.ts';
 
 function mutantsRefused(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
   expect(() => readDefinition(encodedOf(subject).bytes)).not.toThrow();
-  const mutants = brokenMutants(compiledOf(subject).definition);
-  const passed = mutants.filter(({ code }) => ownershipIssues(code).length === 0);
+  const { definition } = compiledOf(subject);
+  const mutants = brokenMutants(definition);
+  const passed = mutants.filter(({ code }) => ownershipIssues(code, definition.types).length === 0);
   expect(passed.map(({ breakage, code }) => `${breakage}: ${code.name}`)).toEqual([]);
   return mutants.length + 1;
 }

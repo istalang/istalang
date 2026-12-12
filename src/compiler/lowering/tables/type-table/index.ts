@@ -286,6 +286,7 @@ export class TypeTable {
       ? { kind: 'tuple', elements: type.elements.map((element) => this.reference(element)) }
       : {
           kind: 'function',
+          reachesDisposable: this.#checker.reachesDisposable(type),
           parameters: type.parameters.map((parameter) => this.reference(parameter.type)),
           result: this.reference(type.result),
         };

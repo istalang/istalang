@@ -9,7 +9,8 @@
  *   closure's captures, then the rest. A register either owns what it holds or borrows it
  *   (`borrowed`): a parameter, and a part read out of a value another register owns, are borrowed,
  *   so a backend counts no holder for them and no code lets go of them (../instructions/
- *   lifetimes.ts).
+ *   lifetimes.ts). A parameter whose register owns is one its call hands over (`ownsParameters`),
+ *   a `mut` or `esc` one (proposal 25B, rule 3).
  * - **Modes** (proposal 8, Rule 2). A simple entry runs on its caller's execution, never waiting; a
  *   live or ista one runs as an execution of its own, waiting at `park`. Live code waits in memory
  *   and never commits; ista code runs in an instance, every wait committing.
@@ -132,6 +133,21 @@ export function parkAt(entry: FrameCode, label: Label): InstructionOf<'park'> | 
 /** Whether a call of `entry` starts an execution of its own, which may wait: a live or ista one. */
 export function startsExecution(entry: CodeFunction): boolean {
   return entry.mode !== 'simple';
+}
+
+const ownedParameters = new WeakMap<FunctionDefinition, readonly boolean[]>();
+
+/**
+ * Which of `entry`'s parameters it owns, each a value its call hands over (../instructions/
+ * calls.ts): a code entry's whose register owns; an extern's native holds what it keeps itself,
+ * so it borrows each. Memoized, the entry being immutable.
+ */
+export function ownsParameters(entry: FunctionDefinition): readonly boolean[] {
+  return memo(ownedParameters, entry, () =>
+    entry.kind === 'code'
+      ? entry.parameters.map((_, index) => entry.registers[index]?.borrowed === false)
+      : entry.parameters.map(() => false),
+  );
 }
 
 const transientRegisters = new WeakMap<FrameCode, readonly Register[]>();

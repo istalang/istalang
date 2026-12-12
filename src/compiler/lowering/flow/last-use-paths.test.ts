@@ -1,0 +1,228 @@
+/**
+ * Letting go at a last use across control flow (proposal 25B, rule 3): a variable read on any later
+ * path, in a loop's next turn, by a closure or after a branch joins is never let go early, so no
+ * write changes a value something still reads. Each program gives what value semantics gives both
+ * counted and copying on every write; where the write can only be in place, the copy count says so.
+ */
+
+import { describe, expect, it } from 'vitest';
+import { slowTestTimeout } from '../../../../test/timeouts.ts';
+import { decodeJson } from '../../../definition/formats/codec.ts';
+import { startToEnd, testRuntime } from '../../../runtime/runtime.test-kit.ts';
+import { compiledEncoded } from '../../compile.test-kit.ts';
+
+/** What `main` gives and how many nodes its writes copied, in each of the two write modes. */
+async function ranBothWays(main: string) {
+  let copies = 0;
+  const counted = {
+    copiesEveryWrite: false,
+    audits: true,
+    copied: () => {
+      copies += 1;
+    },
+  };
+  const encoded = compiledEncoded(main);
+  const run = async (options: NonNullable<Parameters<typeof testRuntime>[0]>) => {
+    const state = await startToEnd(testRuntime(options), encoded);
+    return state.kind === 'finished' ? decodeJson(state.outcome) : state;
+  };
+  const gives = await run({ writes: counted });
+  const copyingGives = await run({ writes: { copiesEveryWrite: true } });
+  return { gives, copyingGives, copies };
+}
+
+const cases: readonly {
+  readonly name: string;
+  readonly main: string;
+  readonly gives: unknown;
+}[] = [
+  {
+    name: 'a read in the next turn of a loop keeps the value',
+    main: `
+live async fn main() -> Array<Int>:
+  let a = [1]
+  let out: Array<Int> = []
+  for i in [1, 2, 3]:
+    let b = a
+    b.push(i)
+    out.push(b.length())
+  out
+`,
+    gives: [2, 2, 2],
+  },
+  {
+    name: 'a read on one branch only keeps it where that branch ran',
+    main: `
+live async fn main() -> Array<Int>:
+  let a = [1, 2]
+  let b = a
+  b.push(3)
+  if b.length() > 5:
+    []
+  else:
+    a
+`,
+    gives: [1, 2],
+  },
+  {
+    name: 'a read after a branch joins keeps it though one branch read it last',
+    main: `
+live async fn main() -> Array<Int>:
+  let a = [1, 2]
+  let flag = a.length() == 2
+  let b = a
+  if flag:
+    b.push(9)
+  [...a, ...b]
+`,
+    gives: [1, 2, 1, 2, 9],
+  },
+  {
+    name: 'a closure capturing the variable keeps it past the last direct read',
+    main: `
+live async fn main() -> Array<Int>:
+  let a = [1, 2]
+  let read = fn(): a.length()
+  let b = a
+  b.push(3)
+  [read(), b.length()]
+`,
+    gives: [2, 3],
+  },
+  {
+    name: 'a write in a loop to a variable read after it does not touch the original',
+    main: `
+live async fn main() -> Array<Int>:
+  let a = [0]
+  let b = a
+  for i in [1, 2]:
+    b.push(i)
+  [...a, ...b]
+`,
+    gives: [0, 0, 1, 2],
+  },
+  {
+    name: 'a value handed to a mut parameter and read by the loop after keeps the original',
+    main: `
+fn grown(mut xs: Array<Int>, x: Int) -> Array<Int>:
+  xs.push(x)
+  xs
+
+live async fn main() -> Array<Int>:
+  let base = [1]
+  let out: Array<Int> = []
+  for i in [2, 3]:
+    out = [...out, ...grown(base, i)]
+  [...out, ...base]
+`,
+    gives: [1, 2, 1, 3, 1],
+  },
+  {
+    name: 'a tuple part read after the whole is handed over keeps its value',
+    main: `
+live async fn main() -> Array<Int>:
+  let pair = ([1], [2])
+  let first = pair.0
+  let moved = pair
+  moved.0.push(5)
+  first
+`,
+    gives: [1],
+  },
+];
+
+describe('letting go at a last use, across control flow', () => {
+  for (const { name, main, gives } of cases) {
+    it(name, { timeout: slowTestTimeout }, async () => {
+      const ran = await ranBothWays(main);
+      expect(ran.gives).toEqual(gives);
+      expect(ran.copyingGives).toEqual(gives);
+    });
+  }
+});
+
+/** Disposables: what may reach one lets go at its block's end, however its value was handed on. */
+const disposing: readonly {
+  readonly name: string;
+  readonly main: string;
+  readonly gives: string;
+}[] = [
+  {
+    name: 'a handed-over lease is disposed once, at the end of the block holding it',
+    main: `
+fn note(log: Shared<Array<String>>, text: String):
+  log->value.push(text)
+
+shared struct Lease { log: Shared<Array<String>> }
+
+fn dispose(self: Lease): note(self->log, "disposed")
+
+live async fn main() -> String:
+  const empty: Array<String> = []
+  const log = new Shared{value: empty}
+  if true:
+    const a = new Lease{log}
+    const b = a
+    note(log, "used")
+  note(log, "after")
+  log->value.join(", ")
+`,
+    gives: 'used, disposed, after',
+  },
+  {
+    name: 'a lease reassigned from a call on itself is disposed once',
+    main: `
+fn note(log: Shared<Array<String>>, text: String):
+  log->value.push(text)
+
+shared struct Lease { log: Shared<Array<String>> }
+
+fn dispose(self: Lease): note(self->log, "disposed")
+
+fn same(mut l: Lease) -> Lease: l
+
+live async fn main() -> String:
+  const empty: Array<String> = []
+  const log = new Shared{value: empty}
+  if true:
+    let l = new Lease{log}
+    l = same(l)
+    note(log, "used")
+  log->value.join(", ")
+`,
+    gives: 'used, disposed',
+  },
+];
+
+describe('letting go at a last use, of what may reach a disposable', () => {
+  for (const { name, main, gives } of disposing) {
+    it(name, { timeout: slowTestTimeout }, async () => {
+      const ran = await ranBothWays(main);
+      expect(ran.gives).toEqual(gives);
+      expect(ran.copyingGives).toEqual(gives);
+    });
+  }
+});
+
+describe('letting go at a last use, where the write can only be in place', () => {
+  it('reassigning from the variable itself in a loop copies nothing', {
+    timeout: slowTestTimeout,
+  }, async () => {
+    const ran = await ranBothWays(`
+fn grown(mut xs: Array<Int>, x: Int) -> Array<Int>:
+  xs.push(x)
+  xs
+
+live async fn main() -> Array<Int>:
+  let xs = [1]
+  for i in [2, 3, 4]:
+    xs = grown(xs, i)
+  xs
+`);
+    expect({ gives: ran.gives, copyingGives: ran.copyingGives, copies: ran.copies }).toEqual({
+      gives: [1, 2, 3, 4],
+      copyingGives: [1, 2, 3, 4],
+      copies: 0,
+    });
+  });
+});

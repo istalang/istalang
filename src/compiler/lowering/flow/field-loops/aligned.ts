@@ -23,7 +23,7 @@ import { renumbered } from '../../../../definition/references.ts';
 import type { RegisterEntry } from '../../../../definition/tables/functions.ts';
 import type { TypeDefinition } from '../../../../definition/tables/types.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { Label, Written } from '../../functions/written-code.ts';
+import type { Label, Written } from '../../functions/code/written-code.ts';
 import { shapeOf } from '../../tables/folding/classes.ts';
 import { sharedOf } from '../../tables/folding/operands.ts';
 import type { MemberScope, Sharing } from '../../tables/folding/sharing.ts';

@@ -6,8 +6,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { Unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
+import { Unreachable } from '../../../../foundation/structures/unreachable.ts';
+import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { DroppedCode, type Label, placedCode, type Written } from './written-code.ts';
 
 const span: AnchoredSpan = { segment: { kind: 'body' }, from: 0, to: 0 };

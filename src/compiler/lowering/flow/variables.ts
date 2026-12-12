@@ -29,7 +29,7 @@ import type { Type } from '../../checker/types/type/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { FunctionContext } from '../context.ts';
-import type { CodeWriter } from '../functions/code-writer.ts';
+import type { CodeWriter } from '../functions/code/code-writer.ts';
 
 /**
  * The passes a variable is made anew in, of the field loops declaring it, spelled as a key: none

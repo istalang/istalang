@@ -4,7 +4,7 @@ owner: toolchain
 status: active
 applies_to: src/runtime, src/stdlib/prelude (async section)
 last_verified: 2026-12-09
-last_updated: 2026-12-12
+last_updated: 2026-12-13
 tags: [runtime, run, snapshot, durability, lifetimes, futures]
 ---
 
@@ -129,8 +129,9 @@ it as a native, with exactly the summary its extern predecessor had (spec §5.5)
 - A native's result, a value crossing in from another instance or the host, and what a snapshot
   reads back are `adopt`ed: a node just built (held by none) is held once and holds its parts in
   turn; anything held already, a part of an argument, is held once more. A run object is counted
-  where it was made counted (`RunObject.counted`): a future and a host's resource always, a call's
-  handle and a weak reference never, a cell where its type reaches a disposable. One storing an item
+  where it was made counted (`RunObject.counted`): a future, a host's resource and a variable's
+  cell always, a call's handle and a weak reference never, a shared struct's cell where its type
+  reaches a disposable. One storing an item
   through `&` (`push`, `setEntry`, ...) holds it first, so the item, even read from the place it
   changes, keeps its value. What a native removes through `&`
   (`pop`, `splice`, a map entry deleted or replaced) is handed to its call: its result takes the
@@ -138,7 +139,14 @@ it as a native, with exactly the summary its extern predecessor had (spec §5.5)
 - A test may run every write copying (`Writes.copiesEveryWrite`), which keeps value semantics
   whatever the counts say, be told of each copy, or audit every count at each commit against what
   holds it (`host/instances/snapshot/count-audit.ts`).
-- An async call holds what it was given until it ends (`Execution.given`).
+- An async call holds what it was given for a parameter it borrows until it ends
+  (`Execution.given`); one it owns, its call handed over, its frame's register holds.
+- A call hands an argument over to a `mut` or `esc` parameter its callee owns (proposal 25B,
+  rule 3; run tables' `owns`). Through a function value (`Run.callValue`), the callee's entry
+  decides: one it owns that the call didn't hand over is held for it, and one it borrows that the
+  call handed over (an extern's, or a function doing less than its type says) is let go of once
+  the call returns. An entry owning a parameter never takes the direct path
+  (`Run.directArities`).
 - A disposed call stops where it waits, runs no code of its own, and its frame lets go in the round
   after, its `onExit` cleanups (a pending `try`'s handler among them) running then; an ended call is
   never readied again.
