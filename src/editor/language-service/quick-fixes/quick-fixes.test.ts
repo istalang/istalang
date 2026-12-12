@@ -41,14 +41,19 @@ describe('a quick fix', () => {
     ],
   ])('for %i rewrites the text so the diagnostic is gone', (code, text, fixed) => {
     expect(codesOf(text)).toContain(code);
-    // A destructuring `let` warns once per name, each warning offering the one same fix.
     const [fix, ...others] = fixesIn(text);
-    expect(others).toEqual(others.map(() => fix));
+    expect(others).toEqual([]);
     if (fix?.kind !== 'edits') {
       throw new Error(`No fix for ${code}.`);
     }
     expect(applyEdits(text, fix.edits)).toBe(fixed);
     expect(codesOf(fixed)).not.toContain(code);
+  });
+
+  it('declares const a let written after an annotation', () => {
+    const text = 'fn f() -> Int: {\n  @Doc{"x"} let x = 1\n  x\n}\n';
+    const [fix] = fixesIn(text);
+    expect(fix?.kind === 'edits' && applyEdits(text, fix.edits)).toBe(text.replace('let', 'const'));
   });
 
   it("isn't offered for a let some of whose names change", () => {
