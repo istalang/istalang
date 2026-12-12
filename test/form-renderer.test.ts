@@ -29,6 +29,9 @@ const { NodeView: nodeView } = (await import(`${renderer}node-view.tsx`)) as {
   // biome-ignore lint/style/useNamingConvention: the module's export.
   NodeView: ComponentType<{ node: FormNode; send: () => void }>;
 };
+const { nodesOf } = (await import(
+  `${renderer}tree.ts`
+)) as typeof import('../examples/FormBuilder/form-builder/renderer/tree.ts');
 const { startOf } = (await import(
   `${formBuilder}src/sample.ts`
 )) as typeof import('../examples/FormBuilder/src/sample.ts');
@@ -58,84 +61,62 @@ async function served(name: string) {
   return drive(serveForm(sample.program, startOf(sample)));
 }
 
-/** An Int crosses to the host as a bigint. */
-function numbered(_: string, value: unknown): unknown {
-  return typeof value === 'bigint' ? Number(value) : value;
-}
-
-/** What a valid submit gave, as JSON (the app may give it as JSON text already). */
+/** What a valid submit gave: the sample's start gives the form's whole value as JSON text. */
 function submitted(state: FormState): unknown {
   if (state.kind !== 'submitted') {
-    throw new Error(`the form is ${JSON.stringify(state, numbered)}`);
+    throw new Error(`the form is ${state.kind}`);
   }
-  const { value } = state;
-  return JSON.parse(typeof value === 'string' ? value : JSON.stringify(value, numbered));
+  return JSON.parse(String(state.value));
 }
 
-/** How long the form may show nothing for a user's edit to be taken as done. */
-const quiet = 100;
+/** Whether `state` is one an edit ends in: the form waiting for the user, or its run over. */
+const settles = (state: FormState) =>
+  state.kind === 'submitted' ||
+  state.kind === 'failed' ||
+  (state.kind === 'serving' && state.waiting);
 
 /**
- * A session driven by a user: each `send` returns what the form shows once its edit has settled,
- * which may take several trees (a form shows each time its state changes).
+ * A session driven by a user: each `send` returns what the form shows once its edit is done, the
+ * form waiting for the next (it may show several trees on the way).
  */
 function drive(session: FormSession) {
-  const settled = (what: string): Promise<FormState> =>
-    new Promise((resolve, reject) => {
-      let timer = setTimeout(() => {
-        stop();
-        reject(new Error(`the form showed nothing after ${what}`));
-      }, 5000);
+  const settled = (): Promise<FormState> =>
+    new Promise((resolve) => {
       const stop = session.subscribe(() => {
-        clearTimeout(timer);
-        timer = setTimeout(() => {
+        if (settles(session.state())) {
           stop();
           resolve(session.state());
-        }, quiet);
+        }
       });
+      if (settles(session.state())) {
+        stop();
+        resolve(session.state());
+      }
     });
   return {
     session,
     /** The first tree shown. */
-    async started(): Promise<FormNode> {
-      const state = session.state();
-      return treeOf(state.kind === 'starting' ? await settled('start') : state);
-    },
+    started: async (): Promise<FormNode> => treeOf(await settled()),
     /** What the form shows after `event`. */
     send(event: FormEvent): Promise<FormState> {
-      const after = settled(JSON.stringify(event));
       session.send(event);
-      return after;
+      return settled();
     },
     /** The tree the form shows now. */
     tree: () => treeOf(session.state()),
   };
 }
 
-/** Every node of `tree`, a node before the nodes under it. */
-function nodes(tree: FormNode): FormNode[] {
-  switch (tree._type) {
-    case 'Layout':
-      return [tree, ...tree.children.flatMap(nodes)];
-    case 'Repeat':
-      return [tree, ...tree.rows.flatMap((row) => nodes(row.node))];
-    case 'Variant':
-      return [tree, ...(tree.body === null ? [] : nodes(tree.body))];
-    default:
-      return [tree];
-  }
-}
-
 function treeOf(state: FormState): FormNode {
   if (state.kind !== 'serving') {
-    throw new Error(`the form is ${JSON.stringify(state, numbered)}`);
+    throw new Error(`the form is ${state.kind}`);
   }
   return state.tree;
 }
 
 /** The first node of `tree` labelled `label`. */
 function labelled(tree: FormNode, label: string): FormNode {
-  const found = nodes(tree).find((node) => 'label' in node && node.label === label);
+  const found = nodesOf(tree).find((node) => 'label' in node && node.label === label);
   if (found === undefined) {
     throw new Error(`the tree has no node labelled ${label}`);
   }
@@ -144,7 +125,7 @@ function labelled(tree: FormNode, label: string): FormNode {
 
 const text = (value: unknown) => JSON.stringify(value);
 
-const errorsOf = (tree: FormNode) => nodes(tree).flatMap((node) => node.errors);
+const errorsOf = (tree: FormNode) => nodesOf(tree).flatMap((node) => node.errors);
 
 /** What drawing `tree` gives, as markup. */
 const drawn = (tree: FormNode) =>
@@ -170,7 +151,7 @@ describe('the order form, served to a React renderer', { timeout: slowTestTimeou
     const items = labelled(form.tree(), 'Items');
     await form.send({ _type: 'AddRow', key: items.key });
     const [sku, qty] = (labelled(form.tree(), 'Items') as Repeat).rows.flatMap((row) =>
-      nodes(row.node).filter((node) => node._type === 'Field'),
+      nodesOf(row.node).filter((node) => node._type === 'Field'),
     );
     expect([sku?.key, qty?.key]).not.toContain(undefined);
     await form.send({ _type: 'Set', key: sku?.key ?? '', value: text('sku-1') });

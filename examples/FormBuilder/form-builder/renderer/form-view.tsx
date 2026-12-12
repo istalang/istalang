@@ -22,6 +22,7 @@ export function FormView({
     return (
       <form
         className="fb-form"
+        aria-busy={!state.waiting}
         noValidate={true}
         onSubmit={(event) => {
           event.preventDefault();

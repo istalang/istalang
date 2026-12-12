@@ -148,21 +148,23 @@ export type FormEvent =
 export type Send = (event: FormEvent) => void;
 
 /**
- * Whether `node`, or any node it shows, shows errors: its layout's children, its repeat's rows'
- * nodes and its variant's active case, as `shown` in `forms/tree.ista` walks them.
+ * `node` and every node it shows, a node before those under it: its layout's children, its
+ * repeat's rows' nodes and its variant's active case, as `shown` in `forms/tree.ista` walks them.
  */
-export function showsErrors(node: FormNode): boolean {
-  if (node.errors.length > 0) {
-    return true;
-  }
+export function nodesOf(node: FormNode): readonly FormNode[] {
   switch (node._type) {
     case 'Layout':
-      return node.children.some(showsErrors);
+      return [node, ...node.children.flatMap(nodesOf)];
     case 'Repeat':
-      return node.rows.some((row) => showsErrors(row.node));
+      return [node, ...node.rows.flatMap((row) => nodesOf(row.node))];
     case 'Variant':
-      return node.body !== null && showsErrors(node.body);
+      return [node, ...(node.body === null ? [] : nodesOf(node.body))];
     default:
-      return false;
+      return [node];
   }
+}
+
+/** Whether `node`, or any node it shows, shows errors. */
+export function showsErrors(node: FormNode): boolean {
+  return nodesOf(node).some((each) => each.errors.length > 0);
 }
