@@ -7,16 +7,36 @@
  */
 
 import type { VariableEntity } from '../../../binder/entities/variables.ts';
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
+import type { TraitBoundRequirement } from '../../surface/calls/call-requirements.ts';
 import type { Part } from '../../surface/flow/flow-ir.ts';
-import { typeKeys } from '../../types/identity/type-keys.ts';
+import { boundKeyOf, typeKeys } from '../../types/identity/type-keys.ts';
 import type { Type } from '../../types/type/index.ts';
 
-/** The value produced by invoking a parameter, with its result type in the declaring function. */
-export interface InvocationResult {
+/**
+ * A requirement called on one of a generic function's own type parameters (`op_compare(a, b)`
+ * under `T: Comparable`): an implicit function input, which each instantiation's witness stands
+ * for, substituted at each call as a function parameter's argument is (proposal 25B, rule 5).
+ */
+export interface WitnessInput {
+  readonly kind: 'witness';
+  readonly requirement: TraitBoundRequirement & { readonly on: TypeBinder };
+}
+
+/** A function input a body may call: a function parameter, or a witness its instantiation gives. */
+export type InvokedInput = { readonly kind: 'parameter'; readonly index: number } | WitnessInput;
+
+/** The value produced by invoking a function input, with its result type in the declaring function. */
+interface InvocationResult {
   readonly kind: 'invocation';
-  readonly parameter: number;
+  readonly of: InvokedInput;
   readonly type: Type;
 }
+
+/** The result of invoking a function parameter: what a `handles` grain producer supplies. */
+export type ParameterInvocation = InvocationResult & {
+  readonly of: { readonly kind: 'parameter'; readonly index: number };
+};
 
 /** What a call gives a body, by position. */
 export type Input =
@@ -70,7 +90,7 @@ export function inputKey(input: Input): string {
     case 'watched':
       return input.kind;
     case 'invocation':
-      return `invocation:${input.parameter}`;
+      return `invocation:${invokedKey(input.of)}`;
     case 'global':
       return `global:${typeKeys.identityOf(input.entity)}`;
     case 'path':
@@ -78,4 +98,14 @@ export function inputKey(input: Input): string {
     default:
       return `${input.kind}:${input.index}`;
   }
+}
+
+/** A key naming the function input `invoked`: a parameter by position, a witness by its requirement. */
+export function invokedKey(invoked: InvokedInput): string {
+  if (invoked.kind === 'parameter') {
+    return String(invoked.index);
+  }
+  const { on, traitBound, member } = invoked.requirement;
+  const bound = boundKeyOf(traitBound, typeKeys.identityOf, typeKeys.typeKey);
+  return `witness:${typeKeys.identityOf(on)}:${bound}:${member}`;
 }

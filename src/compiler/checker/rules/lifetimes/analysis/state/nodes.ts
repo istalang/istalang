@@ -31,7 +31,7 @@ import { transientsOf } from '../../../../surface/flow/flow-graph.ts';
 import type { FlowFunction, Operation, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { lastUsesOf } from '../../../../surface/flow/uses.ts';
 import type { Type } from '../../../../types/type/index.ts';
-import { type Input, type InvocationResult, sameInput } from '../../input.ts';
+import { type Input, type ParameterInvocation, sameInput } from '../../input.ts';
 import { anyReach, type Grain, type HandleReach } from '../../type-facts/reach.ts';
 import type { NodeId } from './node-numbering.ts';
 import { type NodePart, type PathNode, readKindOf } from './paths.ts';
@@ -79,7 +79,7 @@ export class Nodes {
   readonly #defaults = new Map<Operation, Map<number, NodeId>>();
   readonly #invokedAt = new Map<Operation, NodeId>();
   readonly #callNodes = new Map<ValueId, Map<string, NodeId>>();
-  readonly invocation: InvocationResult | undefined;
+  readonly invocation: ParameterInvocation | undefined;
   #watchedValue: NodeId | undefined;
   readonly #steps = new Map<object, number>();
   readonly #globals: InputSlot[] = [];
@@ -95,7 +95,7 @@ export class Nodes {
     flow: FlowFunction,
     facts: TypeFacts,
     inputParts: boolean,
-    invocation?: InvocationResult,
+    invocation?: ParameterInvocation,
   ) {
     this.invocation = invocation;
     this.flow = flow;

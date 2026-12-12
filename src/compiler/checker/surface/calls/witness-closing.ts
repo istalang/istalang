@@ -272,6 +272,18 @@ function ownWitness(program: Closer, origin: MembersRequirement): ResolvedCall |
 }
 
 /**
+ * The witness `instance` was given for `origin`, a requirement on one of its function's type
+ * parameters, as `instance`'s call meets it; undefined where the parameter is another function's.
+ */
+export function instanceWitness(
+  origin: TraitBoundRequirement & { readonly on: TypeBinder },
+  instance: FunctionInstance,
+  program: Closer,
+): ResolvedCall | undefined {
+  return givenWitness(origin, closingIn(instance), program);
+}
+
+/**
  * The witness `within`'s instance was given for `origin`, a requirement on a type parameter: its
  * witnesses are per trait bound, in the parameter's order; none where the parameter is another
  * function's.

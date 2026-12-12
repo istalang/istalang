@@ -20,7 +20,15 @@ describe("the std's summaries, as the proposal's worked example states them", ()
         'result aliases initial',
       ],
     ],
-    ['sort', 'Array', ['reassigns self']],
+    [
+      'sort',
+      'Array',
+      [
+        'calls T: Comparable<T> #0 with #0 reachedBy self',
+        'calls T: Comparable<T> #0 with #1 reachedBy self',
+        'reassigns self',
+      ],
+    ],
     ['create', 'Inbox', []],
     ['push', 'Array', ['keeps item in self', 'opens self Array<T>', 'reassigns self']],
     [
@@ -83,6 +91,57 @@ fn linesOf(o: Order) -> Array<Line>: o.lines
       'calls f with #0 reachedBy orders',
       'result reaches f()',
     ]);
+  });
+});
+
+describe('a witness, substituted per instantiation', () => {
+  const graph = `shared struct Info { seen: Int = 0 }
+shared struct Node { edges: Array<Node> = [], info: Info = new Info{}, weight: Int = 0 }
+fn sortEdges(n: Node): n->edges.sort()
+`;
+
+  it("writes through sort's self alone where the element type's compare only reads", () => {
+    const main = `${graph}fn op_compare(left: Node, right: Node) -> Int: left->weight - right->weight`;
+    expect(copiesOf(main, 'sortEdges')).toEqual(['writes n Node']);
+  });
+
+  it('writes what the elements reach where their compare writes through its arguments', () => {
+    const main = `${graph}fn op_compare(left: Node, right: Node) -> Int:
+  left->info->seen = 1
+  left->weight - right->weight`;
+    expect(copiesOf(main, 'sortEdges')).toEqual(['writes n Info', 'writes n Node']);
+  });
+
+  const keyed = `trait Keyed { fn key(self: Self) -> Array<Int> }
+struct Row { ids: Array<Int> }
+fn key(self: Row) -> Array<Int>: self.ids
+struct Made { n: Int }
+fn key(self: Made) -> Array<Int>: [self.n]
+fn keyOf<T: Keyed>(x: T) -> Array<Int>: x.key()
+`;
+
+  it("relates a generic call's result to the argument its witness returns a part of", () => {
+    const main = `${keyed}fn rowKey(r: Row) -> Array<Int>: keyOf(r)`;
+    expect(copiesOf(main, 'keyOf')).toEqual([
+      'calls T: Keyed #0 with #0 aliases x',
+      'result aliases T: Keyed #0()',
+    ]);
+    expect(copiesOf(main, 'rowKey')).toEqual(['result aliases r']);
+  });
+
+  it('gives a fresh result where the witness returns a fresh value', () => {
+    const main = `${keyed}fn madeKey(m: Made) -> Array<Int>: keyOf(m)`;
+    expect(copiesOf(main, 'madeKey')).toEqual([]);
+  });
+
+  it('passes a witness for its own type parameter on as its own, for its own callers', () => {
+    const main = `${keyed}fn passOn<U: Keyed>(u: U) -> Array<Int>: keyOf(u)
+fn rowKey(r: Row) -> Array<Int>: passOn(r)`;
+    expect(copiesOf(main, 'passOn')).toEqual([
+      'calls U: Keyed #0 with #0 aliases u',
+      'result aliases U: Keyed #0()',
+    ]);
+    expect(copiesOf(main, 'rowKey')).toEqual(['result aliases r']);
   });
 });
 

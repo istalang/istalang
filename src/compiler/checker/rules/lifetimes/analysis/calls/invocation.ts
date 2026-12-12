@@ -61,7 +61,7 @@ export function suppliesInvocation({ analysis, state }: At, operation: Operation
   const result = nodes.invocation;
   if (result !== undefined && operation.op === 'callValue' && operation.arguments.length === 0) {
     const called = state.callees.get(operation.callee);
-    if (called?.kind === 'parameter' && called.index === result.parameter) {
+    if (called?.kind === 'parameter' && called.index === result.of.index) {
       state.invocation = state.invocation === 'pending' ? 'done' : 'ordered';
       const { node } = nodes.namedInput(result);
       state.reach.fresh(node);

@@ -43,7 +43,7 @@ export function directCall(
   };
   const { producer } = summary;
   if (producer !== undefined) {
-    const source = call.binding[producer.result.parameter];
+    const source = call.binding[producer.result.of.index];
     const type = at.analysis.context.substitute(producer.result.type, call);
     const known = producerAt(at, source?.kind === 'argument' ? args[source.index] : undefined);
     if (known !== undefined) {

@@ -42,7 +42,7 @@ import { mayReassign } from '../state/value-change.ts';
 import { openedAndWritten } from './call-items.ts';
 import { instantiated } from './composition.ts';
 import { giveResult, withWatched } from './given.ts';
-import { type Runner, substitutedInvocations } from './invocations.ts';
+import { type Runner, substitutedInvocations } from './substituted-invocations.ts';
 
 /** How a call is made: where, giving what, of which callee, and whether it gives its future. */
 interface CallMade {
@@ -70,7 +70,9 @@ export function applySummary(at: At, made: CallMade, summary: Summary, bindings:
   const places = [...bindings.values()].flatMap(({ owner }) => ownedBy(owner));
   giveResult(at, made, summary, { bound, places });
   const nodesGiven = [...[...bindings.values()].flatMap(({ nodes }) => nodes), made.into];
-  const substituted = new Set(summary.invocations.map(({ parameter }) => parameter));
+  const substituted = new Set(
+    summary.invocations.flatMap(({ of }) => (of.kind === 'parameter' ? [of.index] : [])),
+  );
   const calledBackInputs = summary.calls.filter(
     (input) => !(input.kind === 'parameter' && substituted.has(input.index)),
   );
@@ -85,7 +87,7 @@ export function applySummary(at: At, made: CallMade, summary: Summary, bindings:
 /** How a substitution runs what a call passed (invocations.ts). */
 const runner: Runner = {
   apply: (at, made, summary, bindings) =>
-    applySummary(at, { ...made, callee: undefined, call: undefined }, summary, bindings),
+    applySummary(at, { ...made, callee: made.call?.function }, summary, bindings),
   unknown: (at, into, given) => unknownCall(at, into, given),
 };
 

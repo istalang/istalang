@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-24
-last_updated: 2026-12-12
+last_updated: 2026-12-13
 tags: [reuse, checker, types, fitting, variance, patterns, flow]
 ---
 
@@ -101,6 +101,7 @@ tags: [reuse, checker, types, fitting, variance, patterns, flow]
 - what a type contains by value, whether two types may share a node, which handles a type reaches, whether two handles may be one (proposal 25B's four relations) → `typeRelations` (`src/compiler/checker/rules/lifetimes/type-facts/relations.ts`); the nodes a type's values hold and reach at a grain, `handles` for cycles or `nodes` for copies (an `@UnboundedSize` value's node a node too) → `reachOf` (`src/compiler/checker/rules/lifetimes/type-facts/reach.ts`); which values the lifetimes analysis follows → `TypeFacts.tracked`, apart from relevance to the cycles it reports
 - ask what a call does to what holds what, opens and writes, for copies (proposal 25B, rule 5) → `Lifetimes.summaryAt(call)` or `summaryOf(declaration)` (`src/compiler/checker/rules/lifetimes/lifetimes.ts`), the `nodes` grain's summary; whether an extern struct is `@UnboundedSize`, or a function claims `@Takes` → `isUnboundedSize`, `takes` (`src/compiler/checker/rules/lifetimes/type-facts/externs.ts`)
 - add a field to a lifetimes `Summary` → one row of its fields' table (`src/compiler/checker/rules/lifetimes/summaries/summary.ts`): `emptySummary`, `summaryOf`, `sameSummary`, `joinedSummaries` and `mappedSummary` derive from it; never list the fields by hand
+- substitute what stands for a function input at a call, at the lifetimes `nodes` grain: a function parameter's passed function or a type parameter's witness (`WitnessInput`) → `invokedParameter`/`invokedWitness` where the body calls it, `substitutedInvocations` where a caller applies its summary (`src/compiler/checker/rules/lifetimes/analysis/calls/{invocations,substituted-invocations}.ts`)
 - analyze a synchronous call that can use its producer's result as a distinct input → `withProducer` and `directCall` (`src/compiler/checker/rules/lifetimes/{producer,analysis/direct-call}.ts`). `suppliesInvocation` proves the invocation's order from the flow. `capturedBindings` reads the closure's saved capture slots for direct and higher-order calls.
 - replace a stored value in lifetime flow → `changeValue` in `src/compiler/checker/rules/lifetimes/analysis/state/value-change.ts`. An exact copy can preserve callable origin and future settlement. A possible mutation invalidates those facts even when it adds no reach edge.
 - derive the summary of a function with no body to analyse (a native, `@Keeps`'s, a host extern's, a fields constructor's) at a grain → `bodilessSummary` (`src/compiler/checker/rules/lifetimes/summaries/declaration-summaries.ts`)

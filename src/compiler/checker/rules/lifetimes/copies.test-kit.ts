@@ -7,9 +7,9 @@ import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import { functionsOf } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import { typeText } from '../../types/text/type-text.ts';
+import { traitBoundText, typeText } from '../../types/text/type-text.ts';
 import { ProgramChecker } from '../../wiring/program/program-checker.ts';
-import type { Input } from './input.ts';
+import type { Input, InvokedInput } from './input.ts';
 import type { GivenValue } from './summaries/summary-items.ts';
 
 /** A checker of `main`, checked, which must check. */
@@ -74,9 +74,9 @@ function summaryLines(
     ...summary.opens.map((each) => `opens ${input(each.input)} ${typeText(each.type)}`),
     ...summary.writes.map((each) => `writes ${input(each.input)} ${typeText(each.type)}`),
     ...summary.reassigns.map((each) => `reassigns ${input(each)}`),
-    ...summary.invocations.flatMap(({ parameter, arguments: given }) =>
+    ...summary.invocations.flatMap(({ of, arguments: given }) =>
       given.flatMap((value, position) =>
-        valueLines(`calls ${names[parameter]} with #${position}`, value, input),
+        valueLines(`calls ${invokedName(of, names)} with #${position}`, value, input),
       ),
     ),
   ].sort((first, second) => first.localeCompare(second));
@@ -96,7 +96,7 @@ function inputName(input: Input, names: readonly string[]): string {
     case 'parameter':
       return names[input.index] ?? `#${input.index}`;
     case 'invocation':
-      return `${names[input.parameter] ?? `#${input.parameter}`}()`;
+      return `${invokedName(input.of, names)}()`;
     case 'path':
       return `${inputName(input.of, names)}${input.key.startsWith('.') ? '' : '/'}${input.key}`;
     case 'global':
@@ -107,4 +107,13 @@ function inputName(input: Input, names: readonly string[]): string {
     default:
       return input.kind;
   }
+}
+
+/** A function input by the names a test reads: a parameter's own, a witness by its function's. */
+function invokedName(of: InvokedInput, names: readonly string[]): string {
+  if (of.kind === 'parameter') {
+    return names[of.index] ?? `#${of.index}`;
+  }
+  const { on, traitBound, member } = of.requirement;
+  return `${on.name.text}: ${traitBoundText(traitBound)} #${member}`;
 }
