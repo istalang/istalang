@@ -9,7 +9,7 @@
  */
 
 import { memo } from '../../../../../../foundation/structures/memo/index.ts';
-import { mayHoldOne, mayReach, mayReachOne } from '../../type-facts/relations.ts';
+import { mayHoldOne, mayReach, mayReachOne } from '../../type-facts/reach.ts';
 import type { BodyAnalysis } from '../body.ts';
 import type { ReachPairs } from '../cycles/reach-pairs.ts';
 import { isInputRooted } from '../inputs.ts';

@@ -12,9 +12,9 @@
 
 import type { OperationOf } from '../../../../surface/flow/flow-ir.ts';
 import { type Input, inputKey } from '../../input.ts';
-import type { GivenValue, Summary } from '../../summaries/summary.ts';
-import type { ResultRelation } from '../../summaries/summary-items.ts';
-import { anyReach } from '../../type-facts/relations.ts';
+import type { Summary } from '../../summaries/summary.ts';
+import type { GivenValue, ResultRelation } from '../../summaries/summary-items.ts';
+import { anyReach } from '../../type-facts/reach.ts';
 import { type At, type Bindings, type Bound, boundIn, ownedBy } from '../state/bindings.ts';
 import type { Given, Settled } from '../state/flow-state.ts';
 import type { NodeId } from '../state/node-numbering.ts';
@@ -50,7 +50,8 @@ export function giveResult(
     reachesItself: value.reachesItself,
   });
   giveValue(at, into, immediateResult(at, summary.result, bound));
-  for (const node of places) {
+  // At the `nodes` grain a sync call's result holds of a place only what its summary says.
+  for (const node of analysis.reports || made.isAsync ? places : []) {
     relate(at, into, { node, relation: 'reaches' });
   }
   // An async call's frames hold what it was given while it waits, a place's owner among it.
@@ -158,6 +159,7 @@ const relating: Readonly<
   reachedBy: (reach, into, node) => reach.readThrough(into, node),
   aliases: (reach, into, node) => reach.contain(into, node),
   shares: (reach, into, node) => reach.share(into, node),
+  movedFrom: (reach, into, node) => reach.readMovedOut(into, node),
 };
 
 /** Relates a result `into` to `node` as the callee's result relates to its input. */

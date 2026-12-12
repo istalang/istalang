@@ -104,7 +104,8 @@ function analyzedOnce(
 /**
  * A function's analysis run to its fixed point, relying on separation where it may: a recursive
  * group's members rely on it whatever they find, since choosing per round could tell a group's
- * rounds apart forever (unseen/separation.ts).
+ * rounds apart forever (unseen/separation.ts). The `nodes` grain requires its callers nothing, so
+ * it relies on no separation: code it can't see reaches everything escaped.
  */
 function analyzedToFixpoint(
   context: AnalysisContext,
@@ -113,6 +114,9 @@ function analyzedToFixpoint(
 ): Analysis {
   const nested: NestedAnalyses = new Map();
   const run = (separates: boolean) => runToFixpoint(context, nodes, options, { nested, separates });
+  if (context.facts.grain === 'nodes') {
+    return run(false).found;
+  }
   const separated = run(options.nested !== true);
   return options.recursive === true
     ? requiringSeparations(separated)

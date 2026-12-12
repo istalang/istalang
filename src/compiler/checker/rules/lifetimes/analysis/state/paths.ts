@@ -5,13 +5,18 @@
 
 import type { Part, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import type { Type } from '../../../../types/type/index.ts';
+import type { Grain } from '../../type-facts/reach.ts';
 import type { Holder } from '../body.ts';
 import type { FlowState } from './flow-state.ts';
 import type { NodeId } from './node-numbering.ts';
 import type { Nodes } from './nodes.ts';
 
-/** How a read reaches its part: through a handle's cell (or a future's value), or inside a value. */
-type ReadKind = 'through' | 'part';
+/**
+ * How a read reaches its part: through a node (a handle's cell, a future's value, and at the
+ * `nodes` grain an unbounded value's items), inside a value, or, at the `nodes` grain, as a new
+ * collection of a collection's items (`items`: an array pattern's rest).
+ */
+type ReadKind = 'through' | 'part' | 'items';
 interface CaptureSlot {
   readonly source: NodeId;
   readonly kind: 'capture';
@@ -24,11 +29,36 @@ interface SettlementSlot {
 }
 export type NodePart = Part | CaptureSlot | SettlementSlot;
 
-export function readKindOf(part: NodePart): ReadKind | 'saved' {
-  if (part.kind === 'capture' || part.kind === 'settlement') {
-    return 'saved';
+export function readKindOf(part: NodePart, grain: Grain): ReadKind | 'saved' {
+  return part.kind === 'capture' || part.kind === 'settlement'
+    ? 'saved'
+    : partReadKindOf(part, grain);
+}
+
+/** How a read of the flow's part `part` reaches it, at `grain`. */
+export function partReadKindOf(part: Part, grain: Grain): ReadKind {
+  if (part.kind === 'behind' || part.kind === 'given') {
+    return 'through';
   }
-  return part.kind === 'behind' || part.kind === 'given' ? 'through' : 'part';
+  return grain === 'nodes' ? itemReadKindOf(part) : 'part';
+}
+
+/** How a read reaches its part at the `nodes` grain, where a collection's items are behind it. */
+function itemReadKindOf(part: Part): ReadKind {
+  if (part.kind === 'item') {
+    return 'through';
+  }
+  if (part.kind !== 'step' || typeof part.step === 'number') {
+    return 'part';
+  }
+  switch (part.step.kind) {
+    case 'item':
+      return 'through';
+    case 'rest':
+      return 'items';
+    default:
+      return 'part';
+  }
 }
 
 /** A path node: the part `part` of what `root` holds. */

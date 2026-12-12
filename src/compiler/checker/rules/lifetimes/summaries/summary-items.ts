@@ -1,6 +1,7 @@
 /**
  * The items a summary lists (summary.ts, design.md §5.3): the effects, result relations,
- * requirements, cycles and conversions a call applies, and each one's identity. Each key is equal
+ * requirements, cycles and conversions a call applies, the openings, writes and invocations the
+ * `nodes` grain sums up (proposal 25B, rule 5), and each one's identity. Each key is equal
  * exactly for items a summary tells alike, its types by spelling (a result taken over keeps every
  * node its types name), so a summary dedupes and orders its lists by them and the analysis
  * collecting a body's items dedupes by them too: one identity per item.
@@ -17,10 +18,43 @@ export interface Effect {
   readonly inside: boolean;
 }
 
-/** How a call's result relates to one of its inputs. */
+/**
+ * How a call's result relates to one of its inputs: holds what it holds (`aliases`), reaches it,
+ * is reached by it, shares with it, or was moved out of it (`movedFrom`, proposal 25B, rule 5): read
+ * out of the input and removed from it with no wait between, so the input no longer holds it,
+ * while what the caller took of it before the call still shares with it.
+ */
 export interface ResultRelation {
   readonly input: Input;
-  readonly relation: 'reaches' | 'reachedBy' | 'aliases' | 'shares';
+  readonly relation: 'reaches' | 'reachedBy' | 'aliases' | 'shares' | 'movedFrom';
+}
+
+/**
+ * An unbounded node of type `type` a call may make writable (proposal 25B, rule 1), held or reached
+ * by `input`: written into, passed by `&` or to a `mut` parameter.
+ */
+export interface Opening {
+  readonly input: Input;
+  readonly type: Type;
+}
+
+/**
+ * A handle of type `type`, held or reached by `input`, whose state a call may write. One whose input
+ * is rooted at no parameter is an ambient write.
+ */
+export interface Write {
+  readonly input: Input;
+  readonly type: Type;
+}
+
+/**
+ * The calls a function makes of its function parameter `parameter`, each argument related to its
+ * inputs as `arguments` says: what a caller knowing the function passed substitutes at each call
+ * (proposal 25B, rule 5).
+ */
+export interface Invocation {
+  readonly parameter: number;
+  readonly arguments: readonly GivenValue[];
 }
 
 /**
@@ -109,6 +143,22 @@ export const cycleKey = (cycle: TypedCycle) =>
   [cycle.kind, spelled(cycle.holder), spelled(cycle.deciding)]
     .concat(cycle.through.map(spelled), '|', cycle.sources.map(spelled))
     .join(' ');
+/** The identity of an opening or a write. */
+export const nodeItemKey = (item: Opening | Write) =>
+  `${exactInputKey(item.input)} ${spelled(item.type)}`;
 /** The identity of a conversion an instantiation names witnesses for. */
 export const conversionKey = (conversion: Conversion) =>
   `${spelled(conversion.to)} ${spelled(conversion.member)}`;
+
+/**
+ * A value a call gives, its result or what a future it gives settles with: how it relates to each
+ * of the call's inputs, what any watching handle may give among them, and whether its parts may
+ * reach each other (a tuple of a handle and what it holds).
+ */
+export interface GivenValue {
+  readonly relations: readonly ResultRelation[];
+  readonly reachesItself: boolean;
+}
+
+/** A value related to no input: a call's fresh, or one that gives nothing a disposable. */
+export const unrelatedValue: GivenValue = { relations: [], reachesItself: false };

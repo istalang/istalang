@@ -9,7 +9,7 @@
 # they say otherwise. `UnboundedSize` marks the containers whose natives change them in place.
 
 import resultOfEnding from '/std/_endings'
-import Holds, Keeps, UnboundedSize from '/std/lifetimes'
+import Holds, Keeps, Takes, UnboundedSize from '/std/lifetimes'
 import Float, Int from '/std/math'
 import String from '/std/strings'
 
@@ -629,8 +629,10 @@ ista fn _keeping<T>(offer: _Offer<T>) -> Fn<(), Unit, Ista>:
   ista fn kept(): const retained = offer
   kept
 
-# Empties the slot once it is full, giving its value.
+# Empties the slot once it is full, giving its value, which the slot no longer holds: its future is
+# settled through the queue's weak references, which the analysis of lifetimes can't follow.
 @Keeps{[:]}
+@Takes
 ista fn take<T>(self: Slot<T>) -> Future<T, Ista>:
   const future = _pendingFuture<T, Ista>()
   if self->contents.length() == 1:
@@ -800,6 +802,7 @@ fn pop<T>(self: &Array<T>) -> T?:
   if self.length() == 0: none else: self._popLast()
 
 # Removes and gives the last item of an array, which has one.
+@Takes
 extern fn _popLast<T>(self: &Array<T>) -> T
 
 @Warn{"write xs[a..b]"}
