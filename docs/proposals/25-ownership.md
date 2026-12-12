@@ -90,10 +90,11 @@ except rule 8's captures.
 
 **`Frozen<T>`** is a counted, immutable value, not a handle: `==` compares what it holds, it is `Sendable` and `Inert` when `T` is, a snapshot
 or a message keeps it by identity as every counted `Copyable` value (rule 7), so a shared DAG stays
-shared, and `clone(f)` shares it. Every walk over values preserves that sharing: `==` and map keys'
-hashing memoize by node identity (a pair of nodes is compared once), so a frozen DAG costs its node
-count, not its path count; the pair memo assumes nothing of a node equal to itself, so `NaN` inside
-stays unequal. `freeze(let x: T)` makes one; `f.value` borrows its contents anywhere, since
+shared, and `clone(f)` shares it. Every walk over values preserves that sharing at `Frozen` nodes,
+the only owned values that share: `==` compares a pair of `Frozen` nodes once, and map keys' hashing
+caches a `Frozen` node's hash in the existing hash memo (`foundation/language/values/`), so a frozen
+DAG costs its node count, not its path count, and a plain tree pays nothing. The pair memo assumes
+nothing of a node equal to itself, so `NaN` inside stays unequal. `freeze(let x: T)` makes one; `f.value` borrows its contents anywhere, since
 nothing can change them, and `clone(f.value)` gives an owned copy. It shares one config among many
 closures without a copy each, and makes recursion cheap to copy: `struct Node { value: Int, next:
 Frozen<Node>? }` is `Copyable`.
@@ -206,15 +207,18 @@ first.
   `valueAt(self, i: Int) -> borrow V`, so no layout is dictated. `for x in place` over a `Sequence`
   runs over `elementAt`, and `for key, value in place` over `Entries` (§8.4's form) over `keyAt`
   and `valueAt`; both borrow the place for the loop. A type meeting one gets its `iterate` (§8.4)
-  from the std, derived from it, so the two can't disagree, and declaring its own is an error.
-  `Array` meets `Sequence` and `Map` meets `Entries`; `String`, which has no `elementAt`, keeps its
-  cursor. One binding over `Entries` (`for e in m`) is an error whose quick fix writes
+  from the std, derived from it, so the two can't disagree, and declaring its own is an error: the
+  derived `iterate` takes `let self` and moves the elements out, which a loop at the place's last use
+  and generic `Iterable` code use, while a loop over a place that lives on borrows through
+  `elementAt` with no `iterate` at all. `Array` meets `Sequence`, its `elementAt` the same native as
+  `op_index`, and `Map` meets `Entries`; `String`, which has no `elementAt`, keeps its cursor. One binding over `Entries` (`for e in m`) is an error whose quick fix writes
   `for key, value in m`. Any other `Iterable` runs its cursor, which owns what it runs over, so the
   loop takes the place's last use or `clone`; generic code bounded by `I: Iterable<T>` does the
   same, and bounds by `Sequence<T>` to borrow. A comprehension iterates the same way.
 - **A `for` over a place at its variable's last use, whose type's `iterate` takes `let self`, moves
-  the elements out instead:** `Array` and `Map` do, so `for row in rows: out.push(row)` copies
-  nothing, and a user type does by declaring it. Elements a `break` leaves untaken are released with
+  the elements out instead:** every `Sequence` and `Entries` type does, `Array` and `Map` among
+  them, so `for row in rows: out.push(row)` copies nothing; another user type does by declaring its
+  `iterate` so. Elements a `break` leaves untaken are released with
   `rows`, at its block's end, as a partly moved rest (rule 2).
 - **While a borrow is used, its variable can't change or be moved.** This is decided within the
   function, by the same liveness that finds last uses; a borrow never outlives its function, so no
@@ -253,7 +257,8 @@ capture cells, transients, counted `Copyable` values `Frozen` included, and what
 frame refers to in another frame (a local lent by `&`, a local a by-reference capture reads or
 writes, as in `await retry { attempts += 1 }`, and a borrow of a local or a part of one held across
 an `await`), encoded as a frame, a root and a path. This changes the snapshot format, versioned as
-formats are (`definition/formats/`).
+formats are (`definition/formats/`). The host boundary (§17) is not such a message: what crosses it
+is copied as today, and sharing isn't preserved there.
 
 ### 8. Closures
 
@@ -415,6 +420,8 @@ fn report(m: Map<Int, Int>, refresh: fn()):
   function disposes later when called under such a borrow. §16 states them in one sentence: a value
   is released when its last owner ends, a variable, a hidden temporary or a callee's parameter.
 - Transients may hold any type again; borrowing one follows rule 9.
+- `for e in m` over a `Map`, and a comprehension binding one name over one, are errors whose quick
+  fix writes `key, value`; the prelude's `Array` and `Map` `iterate` become the derived ones.
 - `examples/FormBuilder/computed.ista` needs `clone(node->reads).some(...)` where `some`'s
   callback isn't closed, and `escaping` on `computed`'s `eval`.
 
@@ -473,7 +480,8 @@ binding order are invisible until an error names them.
   pool's non-copyable literals are built fresh wherever they reach an owned position.
 - **Migration:** `clone` insertions across the std's `.ista` sources, the examples and the test
   corpus; `escaping` on stored callbacks; `let`, `borrow` and `closed` on the std's natives and
-  exported functions.
+  exported functions; `elementAt`, `keyAt` and `valueAt` on `Array` and `Map`, whose hand-written
+  `iterate` go; one-name loops and comprehensions over maps rewritten to `key, value`.
 
 ## Left for later
 
