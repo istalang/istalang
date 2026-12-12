@@ -28,6 +28,15 @@ phases:
     title: Places in checker and lowering
     needs: [p2a, p2b]
     worktree: own
-  - id: p4
-    title: Copy demands and migration
-    needs: [p3a, p3b, p2c]
+  - id: p3c
+    title: Words checked against bodies
+    needs: [p2b]
+    worktree: own
+  - id: p4a
+    title: Copy demands
+    needs: [p3a, p3b, p3c, p2c]
+    worktree: own
+  - id: p4b
+    title: Test-build tokens
+    needs: [p3a]
+    worktree: own
