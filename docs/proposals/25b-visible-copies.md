@@ -181,8 +181,9 @@ Stage 1, and the base of the rest.
   block's end. Such a variable passed to a `mut` parameter at its last use still holds the value, so
   that call copies. **Handing over at the last use** is a move even for such a type when the receiver
   is released no earlier: a `let` or `const` in the same or an enclosing block, a reassignment of the
-  same variable, or the function's result. The receiver takes over the source's place in the block's
-  release order (§16), so neither timing nor order changes, and `let b = a;
+  same variable, or the function's result. In the same block the receiver takes over the source's
+  place in the release order (§16), so neither timing nor order changes; an enclosing block's
+  variable or the result releases it later, never earlier, and `let b = a;
   b.rows.push(r)` stays legal after `Batch` gains a `done: Future<Unit>` field. A plain parameter is
   borrowed: the call in progress is the holder, and the
   parameter is never at a let-go of its own, so passing it on to a `mut` parameter always needs
@@ -274,8 +275,10 @@ the parts of any of these, read inside a value or through a handle. 25B widens i
 values reaching a disposable to every heap value, and adds one item, **opens**: the input parts
 whose unbounded nodes the function may make writable. A summary is a least fixpoint of "may"
 items, and one consequence of the flow analysis refines it: **a relation ends where its holder lets
-go.** A result or *gives* relation to an input part ends when the flow writes (reassigns or removes)
-that part's holder with no wait in between; the value then *moves*: the input stops holding it, and
+go.** A result or *gives* relation to an input part ends when the flow writes that part's holder
+with no wait in between so that it no longer holds the value, by the flow's own relations: a
+reassignment to a value not holding it, or a removal (`s->contents = [...s->contents]` still holds
+every element, so nothing moves); the value then *moves*: the input stops holding it, and
 it keeps every other relation it had, the flow's own holders included. So the std's `take`, which
 reads `self->contents[0]`, reassigns `self->contents` and settles its future with the value, gives a
 value no longer held by the slot, and `const m = await inbox.receive(); m.lines.push(l)` asks for no
@@ -287,7 +290,7 @@ value no longer held by the slot, and `const m = await inbox.receive(); m.lines.
 | Relation | Means |
 |---|---|
 | *contains*(T, U) | a value of `T` can hold a value of `U` by value: through fields, elements and variants, not through a handle |
-| *may share*(T, U) | values of `T` and `U` may share a node: some unbounded-node type is *contained* by both, comparing types after the conversions that keep a node's layout (§8.1: literal types to their base, a function's sendability erased) (symmetric, so a wrapper and a sibling count) |
+| *may share*(T, U) | values of `T` and `U` may share a node: some unbounded-node type is *contained* by both, comparing types after every conversion §8.1 doesn't rebuild a value for (a literal type to its base, a function's sendability erased, and any other it leaves as it is) | (symmetric, so a wrapper and a sibling count) |
 | *reaches*(T) | the handle types a value of `T` can reach, through handle state too: `type-facts/type-reach.ts`, at its declaration grain |
 | *may alias*(H, K) | two handles may be one: `type-reach.ts`'s grain refined by unifying type arguments, type parameters counting as wildcards |
 
@@ -343,6 +346,9 @@ A type parameter or `any(Trait)`, at any depth, *contains*, *may share* with and
     unmarked copy;
   - **a function value leaving a flow** (stored, returned, captured by an outliving closure) is
     checked there, with its body still seen: it returns input state only through its parameters,
+    and where a named function doesn't (a getter returning `c->items` stored as a `fn(Cart) ->
+    Array<Item>`), the quick fix wraps it where it leaves, `fn(c): clone(items(c))`, rather than
+    changing its body,
     and is judged afterwards by its declared type's words, so `fn listen(bus: Bus, esc f: fn(esc Array<Int>))` must
     write the inner `esc`, and a keeping lambda doesn't fit a plain `fn(T)` there;
   - **packs** (§8.1): a pack standing for a function's arguments carries their words, as `Args`
@@ -686,3 +692,5 @@ Kept so that later reviews don't reopen them.
 - ***takes* as a claimed item with "the caller is its only holder": replaced** by a consequence of
   the flow: a relation ends where its holder lets go, and a removed value moves, keeping its other
   relations. The shortcut erased holders the runtime still counted, and missed the `.ista` `take`.
+- **A checker-time budget as stage 3's exit criterion: not taken;** no stage waits on measurements,
+  so the checker's time on the corpus and the sweeps is watched instead.
