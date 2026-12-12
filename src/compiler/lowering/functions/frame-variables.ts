@@ -32,9 +32,9 @@ import { writeFlow } from '../flow/writer.ts';
 import type { BodyOwner } from '../tables/instances/index.ts';
 import { parameterTypeOf } from '../tables/parameter-types.ts';
 import { tupleOf } from '../values/struct-values.ts';
+import type { WrittenInstruction } from './code/written-code.ts';
 import type { Frame } from './frames.ts';
 import { mayBeLeftOut, ownsParameter } from './owned-parameters.ts';
-import type { WrittenInstruction } from './written-code.ts';
 
 /** What declaring a frame's variables reads: the entry's context, its frame and what owns it. */
 export interface EntryContext extends FunctionContext {

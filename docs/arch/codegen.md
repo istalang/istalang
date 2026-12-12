@@ -63,7 +63,7 @@ type; and the instantiated code states each plain entry's arity beside its entri
   than the next instruction, a case at each position one does (`goTo` records them as lines are
   emitted): a jump to the next instruction, ending a line, is nothing, so an entry with no other
   jump is straight-line code. Lowering already leaves out a `jump` to the next instruction
-  (`lowering/functions/written-code.ts`).
+  (`lowering/functions/code/written-code.ts`).
 
 ## Lifetimes per register
 

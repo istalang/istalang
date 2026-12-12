@@ -5,7 +5,7 @@
 
 import type { Register } from '../../../definition/operands.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
-import type { CodeWriter } from '../functions/code-writer.ts';
+import type { CodeWriter } from '../functions/code/code-writer.ts';
 
 /**
  * Where a flow's root gives its value: returning it; or into a register, made the instance's

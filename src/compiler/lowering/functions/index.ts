@@ -60,8 +60,8 @@ import {
   ownerModule,
 } from '../tables/instances/index.ts';
 import type { DefinitionTables } from '../tables/tables.ts';
-import { codeEntry } from './code-entry.ts';
-import { CodeWriter } from './code-writer.ts';
+import { codeEntry } from './code/code-entry.ts';
+import { CodeWriter } from './code/code-writer.ts';
 import { fittedValue } from './fits/index.ts';
 import {
   declareFrame,
