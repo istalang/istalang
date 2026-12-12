@@ -109,7 +109,7 @@ Criteria:
 
 ## P2a · Last-use release
 Stage 1's lowering half. A function type's `Send` goes into the Definition (format bump). Variables
-let go at their last use (K1's `livesUntil`), or at block end when their type may reach a disposable.
+let go at their last use (K1's `lifeEndsOf`), or at block end when their type may reach a disposable.
 A hand-over at the last use is a move, per the receivers in rule 3's table. `mut` and `esc`
 parameters are owned. The verifier covers borrowed registers and reads after a let-go.
 - The copy counter shows in-place writes at last use: `let b = a; b.push(1)` with `a` dead, a
@@ -171,7 +171,7 @@ lookup with the missing-key panic, lends holding their containers, one write pat
 ## P3b · Places in checker and lowering
 Stage 2's compiler half (K7):
 - `&` to an `Array`/`Map` element or to a handle's value is a place, with no copy-in;
-- `livesUntil` covers lends;
+- `lifeEndsOf` covers lends;
 - rule 7's checks: overlap by path and through may-alias handles, lambdas capturing an overlapping
   place, summary-backed writes to the lent root, lends into function parameters checked at callers,
   the async ban through summaries;

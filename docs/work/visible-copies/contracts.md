@@ -14,32 +14,32 @@ Parallel phases code against these. A phase that finds one wrong reports to the 
 amends this file and tells the affected phases. Names are binding; file placement inside the owner's
 area is the implementer's.
 
-## K1 · Held reads (owner P1a)
-- `heldReads(flow, facts: ReadFacts)` lives beside `checker/surface/flow/flow-ir.ts`, with
-  `usesOf` and the last-use computation (one home; the lifetimes analysis' `lastUsesOf` is
-  replaced by it).
-- `ReadFacts { reachable(value): boolean; mayChange(op, value): boolean }` is derived from the flow IR
-  and the signature, never from lowering's registers. Lowering passes the fact-free `mayChange`
-  (today's `runsCode`); the checker passes a summary-backed one (P4a).
-- `livesUntil(flow, variable)`: the last use of a variable, the uses of every borrow and lend taken
-  from it included. P2a's last-use release reads it; P3b extends it to lends (P3b owns that
-  addition in `checker/surface/flow/`).
+## K1 · Held reads (owner P1a, shipped)
+- `checker/surface/flow/` holds `usesOf` (reads, writes, releases), `lastUsesOf`, `heldReads`,
+  `borrowsOf`, `readFactsOf` and `lifeEndsOf`; lowering and the lifetimes analysis both read them.
+- `ReadFacts { reachable, mayChange }` derives from the flow IR and the signature's `&` parameters,
+  never from registers. Lowering passes the fact-free one; the checker a summary-backed one (P4a).
+- `lifeEndsOf(flow, facts) → Map<variable, LifeEnd[]>`, whole-flow: an end is `after` a position or
+  on an `edge` into a block the variable is dead entering; borrows count. P2a's release reads it once
+  per flow (`lifeEndsOf(flow, readFactsOf(flow, checker, references))`); a cell variable's closures
+  aren't seen by it. P3b extends it to lends.
 
-## K2 · Path overlap (owner P1a)
-- One predicate `overlaps(a: Place, b: Place, mayAlias)` over flow-IR places, replacing
-  `constructs/statements/distinct-places.ts`'s own. Element steps always overlap; handles compare by
-  the path after the handle when `mayAlias` says so.
+## K2 · Path overlap (owner P1a, shipped)
+- `overlaps(first, second, mayAlias) → 'none' | 'may' | 'must'` over `OverlapPath<Root>`
+  (`checker/surface/flow/place-overlap.ts`). An assignment rejects `must` only; a lend rejects `may`
+  too. P3b writes the flow-IR adapter `placePathOf` beside its lend rule and passes `mayAlias` from
+  `typeRelations`.
 
-## K3 · Relations (owner P1a)
-- One module of the four relations: `contains(T, U)`, `mayShare(T, U)`, `reaches(T)`,
-  `mayAlias(H, K)`, over a seam `isUnbounded(type)` (P1b's `@UnboundedSize`). A type parameter or
-  `any(Trait)` contains, shares with and reaches everything. Today's `mayAlias`/`mayShare` in
-  `type-reach.ts` are renamed for what they mean, so no two meanings share a name.
-- `Summary`'s fields are one table; composition, canonical form and equality derive from it.
-- Tracking is a seam, `tracked(type)`, separate from cycle reporting (`relevant(type)`, today's
-  relevance). P1a wires `tracked = relevant` (no behaviour change); P2b widens it to: may contain an
-  unbounded node, a handle (a `Future`, a `Slot` and any extern holding values through `@Holds`
-  included), a type parameter or `any`, or a closure.
+## K3 · Relations (owner P1a, shipped)
+- `type-facts/relations.ts`: `typeRelations(checker, { isUnbounded })` gives `contains`, `mayShare`,
+  `reaches`, `mayAlias`; the old handle-reach predicates are `mayHoldOne`/`mayReachOne`.
+  `isUnbounded` has no production wiring until P1b's `@UnboundedSize` is read.
+- `Summary`'s fields are one table in summary.ts; `emptySummary`, `summaryOf`, `sameSummary`,
+  `joinedSummaries`, `mappedSummary` derive from it.
+- `TypeFacts.tracked` is the tracking seam (`Nodes.isTracked`), wired to relevance; cycle reporting
+  and code-running questions ask `Nodes.reachesDisposable`. P2b widens `tracked` and the relevance
+  pruning inside `handleReachOf`'s fold to: may contain an unbounded node, a handle (a `Future`, a
+  `Slot` and any `@Holds` extern included), a type parameter or `any`, or a closure.
 
 ## K4 · Parameter passing (owner P1b)
 - Checker: `ParameterSlot.passing: { kind: 'reference' } | { kind: 'value'; mut: boolean; esc: boolean }`
