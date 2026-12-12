@@ -6,14 +6,16 @@
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { expect, it } from 'vitest';
-import type { TextEdit } from 'vscode-languageserver/node';
 import {
   CodeActionRequest,
   DiagnosticSeverity,
   DocumentFormattingRequest,
   RenameRequest,
 } from 'vscode-languageserver/node';
+import { applyEdits } from '../../../../foundation/text/edits.ts';
+import { createSourceText } from '../../../../foundation/text/source-text.ts';
 import { tempProject } from '../../../../project/project.test-kit.ts';
+import { spanOf } from '../../locations.ts';
 import { connectedClient } from '../../server.test-kit.ts';
 
 it('publishes an alias hint and returns the complete formatter rewrite as a quick fix', async () => {
@@ -120,17 +122,6 @@ it('renames an ordinary declaration, import and call through textDocument/rename
   await expect(rename(1, 4, 'another')).rejects.toThrow('AliasFor');
 });
 
-/** `edits` applied to `line`, a document of one line, which every edit stands on. */
-function editedLine(line: string, edits: readonly TextEdit[]): string {
-  return edits
-    .toSorted((first, second) => second.range.start.character - first.range.start.character)
-    .reduce(
-      (text, { range, newText }) =>
-        text.slice(0, range.start.character) + newText + text.slice(range.end.character),
-      line,
-    );
-}
-
 it.each([
   [2143, 'fn f(mut mut xs: Array<Int>) -> Array<Int>: xs'],
   [2145, 'fn f(esc xs: &Array<Int>): xs.push(1)'],
@@ -159,7 +150,12 @@ it.each([
       throw new Error(`No fix for ${code}.`);
     }
     const republished = client.nextDiagnostics(uri);
-    await client.change(uri, editedLine(text, edits));
+    const source = createSourceText('main.ista', text);
+    const spans = edits.map(({ range, newText }) => ({
+      span: spanOf(source, range),
+      text: newText,
+    }));
+    await client.change(uri, applyEdits(text, spans));
     expect((await republished).map((each) => each.code)).not.toContain(code);
   },
 );

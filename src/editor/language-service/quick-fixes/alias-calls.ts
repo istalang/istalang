@@ -5,18 +5,19 @@
  */
 
 import { aliasOccurrencesOf, aliasRewriteOf } from '../../../compiler/alias-rewrites/index.ts';
-import { checkerDiagnostics } from '../../../compiler/checker/diagnostics/index.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
+import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Fix } from './quick-fix.ts';
 
-export const respellAlias: Fix = (diagnostic, { program, module, tree }) => {
-  const [name, target] = checkerDiagnostics.aliasSpelled.argumentsOf(diagnostic) ?? [];
-  const use = aliasOccurrencesOf(program, module).find(
-    (each) => spanIn(tree, each.name.span).start === diagnostic.span.start,
-  );
-  if (use === undefined) {
-    return [];
-  }
+export const respellAlias: Fix<readonly [string, string]> = (
+  [name, target],
+  { span },
+  { program, module, tree },
+) => {
+  const use =
+    aliasOccurrencesOf(program, module).find(
+      (each) => spanIn(tree, each.name.span).start === span.start,
+    ) ?? unreachable(`An alias hint at ${span.start} names no alias occurrence.`);
   const title = `Use '${target}' for '${name}'`;
   const rewrite = aliasRewriteOf(program, module, use);
   return [
