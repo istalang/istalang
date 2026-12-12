@@ -224,6 +224,27 @@ function instanceUse(operand: InstanceOperand): Partial<Operands> {
   }
 }
 
+/**
+ * What `subject` borrows from where it writes a register that may borrow: the value a part is read
+ * out of, or a place's root; undefined for any other instruction. Its `dst` borrows only where its
+ * register is borrowed (a `load` may make another holder instead).
+ */
+export function borrowSourceOf(
+  subject: Instruction,
+): { readonly dst: Register; readonly from: Register } | undefined {
+  switch (subject.kind) {
+    case 'tupleItem':
+    case 'structField':
+    case 'variantField':
+      return { dst: subject.dst, from: subject.src };
+    case 'load':
+    case 'reference':
+      return { dst: subject.dst, from: subject.place.root.register };
+    default:
+      return undefined;
+  }
+}
+
 /** What an instruction refers to, by table. */
 export function operandsOf(subject: Instruction): Operands {
   const found = handlerOf(operandTable, subject)(undefined, subject);

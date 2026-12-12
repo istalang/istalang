@@ -42,7 +42,7 @@ export function reachesDisposable(types: readonly RunType[], reference: TypeRefe
     case 'tuple':
       return reference.elements.some((element) => reachesDisposable(types, element));
     case 'function':
-      return reference.disposable;
+      return reference.reachesDisposable;
     case 'reference':
       return reachesDisposable(types, reference.to);
     default: {

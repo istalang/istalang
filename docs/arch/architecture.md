@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-12-05
-last_updated: 2026-12-12
+last_updated: 2026-12-13
 tags: [architecture, compiler, runtime, tooling]
 ---
 
@@ -108,7 +108,8 @@ src/
                                                                  IR, the one model of the order its code runs in and where its values go, flow-ir.ts, read
                                                                  as a graph in flow-graph.ts; how each value is used and where a temporary is last used,
                                                                  uses.ts, which reads hold what they read, held-reads.ts, where a variable's life ends,
-                                                                 liveness.ts, which lowering and the checker's rules share; whether two places overlap,
+                                                                 liveness.ts, and where one that may reach a disposable hands its value over at its last use,
+                                                                 hand-overs.ts, which lowering and the checker's rules share; whether two places overlap,
                                                                  place-overlap.ts), declared/ (computed constants, constant-form.ts, and
                                                                  literals as values, derived JSON forms, annotations, declared types as laid out, the
                                                                  externs a host implements), and at its root what tools ask by position, a body read at a
@@ -305,9 +306,12 @@ src/
     lowering/           checked program → Definition; lower.ts is the entry, entry-kinds.ts every kind of function-table entry in one typed table (its identity and its entry), context.ts one function's context. Desugaring the checker and lowering share is derived in syntax/; the rest lives here
       functions/                                                 writing one function: its composition (index.ts), frames and the variables an entry declares,
                                                                  its prologue computing the defaults a call leaves out among them (frame-variables.ts), the
+                                                                 parameters it owns, which its calls hand over (owned-parameters.ts), the
                                                                  entries built from parameters with no body (built-entries.ts), the kind an entry runs in:
                                                                  its function's, concrete per instance, or simple when its body never waits (modes.ts),
-                                                                 fits, its code and labels (code-writer.ts, written-code.ts), and the written body lowering compiles (bodies.ts)
+                                                                 fits, its code and labels (code/: code-writer.ts, written-code.ts, the entry assembled in
+                                                                 code-entry.ts, a copy at a last use made a move in last-use-moves.ts), and the written body
+                                                                 lowering compiles (bodies.ts)
       tables/                                                    the interned tables (functions in function-table.ts, types in type-table/), the std's entries kept per process and taken over by key (std/: std-lowering.ts, kept-entries.ts, std-reuse.ts; what each entry asked of the tables in requests.ts); keys/, beneath instances/, type-table/ and std/: qualified names and table keys
                                                                  (names.ts), extern and start keys (extern-keys.ts), the order keys number a Definition in (key-order.ts); compile-time constants,
                                                                  function instances (one entry per instantiation), and what each instance's

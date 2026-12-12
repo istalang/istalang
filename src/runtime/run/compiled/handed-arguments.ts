@@ -5,7 +5,8 @@
  * (run tables' `owns`). A function doing less with an argument fits where one doing more is
  * expected (§6.4), so the two may differ, and this squares them: an argument the entry owns that
  * the call didn't hand over is held for it, and one the call handed over that the entry borrows,
- * an extern's or a plainer function's, is let go of once the call returns, panicking or not.
+ * an extern's or a plainer function's, is let go of once the call returns; a panic lets go of it as
+ * a frame it unwinds through does (`Lifetimes.unwound`).
  */
 
 import type { Value } from '../../../definition/values/values.ts';
@@ -20,7 +21,7 @@ interface Taking {
 
 /** What `call` gives, `taking`'s arguments held and let go of around it (the banner). */
 export function calledTaking(
-  lifetimes: Pick<Lifetimes, 'hold' | 'letGo'>,
+  lifetimes: Pick<Lifetimes, 'hold' | 'letGo' | 'unwound'>,
   { passed, handed, owns }: Taking,
   call: () => unknown,
 ): unknown {
@@ -33,9 +34,14 @@ export function calledTaking(
   if (borrowed.length === 0) {
     return call();
   }
+  const values = borrowed.map((at) => passed[at]);
+  let given: unknown;
   try {
-    return call();
-  } finally {
-    lifetimes.letGo(...borrowed.map((at) => passed[at]));
+    given = call();
+  } catch (error) {
+    lifetimes.unwound(error, ...values);
+    throw error;
   }
+  lifetimes.letGo(...values);
+  return given;
 }

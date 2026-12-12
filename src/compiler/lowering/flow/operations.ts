@@ -43,7 +43,7 @@ import { emitCall, emitFunctionCall } from '../calls/emit-call.ts';
 import { emitWitnessCallInto } from '../calls/fitted-calls.ts';
 import { packElementsOf } from '../calls/packs.ts';
 import { nestedSpanOf } from '../functions/bodies.ts';
-import { handsOver } from '../functions/owned-parameters.ts';
+import { handedArgument, handsOver } from '../functions/owned-parameters.ts';
 import { constantValue } from '../tables/constants.ts';
 import { ownEntryOf } from '../tables/instances/own-entries.ts';
 import { equal, negated, ordered } from '../values/operators.ts';
@@ -411,7 +411,7 @@ function calledValue(writer: FlowWriter, operation: OperationOf<'callValue'>): v
     }
     const passing = parameters[index]?.passing;
     return argument.kind === 'value' && passing !== undefined && handsOver(passing)
-      ? [{ kind: 'handed', register: context.code.take(argument.register, span) }]
+      ? [handedArgument(context.code, argument.register, span)]
       : [argument];
   });
   const target = { kind: 'value', register: writer.registerOf(callee) } as const;

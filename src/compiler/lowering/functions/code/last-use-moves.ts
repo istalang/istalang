@@ -4,9 +4,18 @@
  * joins and nothing reads it or a borrow of it after, is its last holder, so moving spares a hold
  * and its let-go. What each borrowed register borrows from, a part's value or a place's root, is
  * noted as code is written, so a borrow read after the copy keeps it one.
+ *
+ * The one rewrite of code written (code-writer.ts): a register read twice in one operation
+ * (`f(x, x)`, `[x, x]`) is copied at each take, and only once the operation is written is it known
+ * which copy was the last. A field loop's passes whose copies were made moves unalike compare
+ * unalike, so such a loop is written pass by pass, not re-rolled (flow/field-loops/).
  */
 
-import { endsBlock, operandsOf } from '../../../../definition/instructions/instruction.ts';
+import {
+  borrowSourceOf,
+  endsBlock,
+  operandsOf,
+} from '../../../../definition/instructions/instruction.ts';
 import type { Register } from '../../../../definition/operands.ts';
 import type { Written, WrittenInstruction } from './written-code.ts';
 
@@ -52,22 +61,5 @@ export class LastUseMoves {
       }
     }
     return false;
-  }
-}
-
-/** The borrowed register `instruction` writes, and what it borrows from: a part's value, a place's root. */
-function borrowSourceOf(
-  instruction: WrittenInstruction,
-): { readonly dst: Register; readonly from: Register } | undefined {
-  switch (instruction.kind) {
-    case 'tupleItem':
-    case 'structField':
-    case 'variantField':
-      return { dst: instruction.dst, from: instruction.src };
-    case 'load':
-    case 'reference':
-      return { dst: instruction.dst, from: instruction.place.root.register };
-    default:
-      return undefined;
   }
 }

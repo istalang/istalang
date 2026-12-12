@@ -114,7 +114,7 @@ describe('the ownership verifier', () => {
   it('refuses a last use letting go of what may reach a disposable', () => {
     const disposable: TypeReference = {
       kind: 'function',
-      disposable: true,
+      reachesDisposable: true,
       parameters: [],
       result: unit,
     };

@@ -11,8 +11,12 @@
  *   it keeps itself (§5.5), so its every argument is borrowed.
  */
 
+import type { Argument } from '../../../definition/instructions/calls.ts';
+import type { Register } from '../../../definition/operands.ts';
 import type { NestedParameter } from '../../checker/check.ts';
 import type { Passing } from '../../checker/types/type/functions/passing.ts';
+import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
+import type { CodeWriter } from './code/code-writer.ts';
 
 /** Whether a call passing `passing` hands its argument over (the banner). */
 export function handsOver(passing: Passing): boolean {
@@ -33,4 +37,16 @@ export function mayBeLeftOut(parameter: NestedParameter): boolean {
 /** Whether a code entry owns `parameter`, its call handing its value over (the banner). */
 export function ownsParameter(parameter: NestedParameter): boolean {
   return handsOver(parameter.passing) && parameter.rest === undefined && !mayBeLeftOut(parameter);
+}
+
+/**
+ * `register`'s value handed over to a call (definition/instructions/calls.ts `handed`): moved in
+ * where nothing reads it again, else copied (`CodeWriter.take`).
+ */
+export function handedArgument(
+  code: Pick<CodeWriter, 'take'>,
+  register: Register,
+  span: AnchoredSpan,
+): Argument {
+  return { kind: 'handed', register: code.take(register, span) };
 }
