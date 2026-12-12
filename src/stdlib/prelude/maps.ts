@@ -42,7 +42,7 @@ export const mapNatives = (keys: NativeKeys): Natives<NativeContext> => ({
     context.changes(0).deleteEntry(k ?? null),
   [keys.of(operatorFunctions.index, map, keyType)]: ([m, k], { values }) => {
     const found = mapValueOf(m);
-    return (found.entries[checkedEntry(values.entryPosition(found, k ?? null))] ?? [null, null])[1];
+    return found.entries[checkedEntry(values, found, k ?? null)]?.[1] ?? null;
   },
   [keys.of(operatorFunctions.setIndex, referenceKey(map), keyType, valueType)]: (
     [, k, v],

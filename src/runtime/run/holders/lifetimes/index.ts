@@ -103,7 +103,7 @@ export class Lifetimes {
     this.#dispose = dispose;
     this.#values = values;
     this.writes = writes;
-    this.lends = new Lends(values);
+    this.lends = new Lends(this);
   }
 
   /** Another holder of `value`; none of a disposed object, which nothing brings back (§16). */
@@ -210,26 +210,19 @@ export class Lifetimes {
 
   /**
    * Lets go of `values`, what a frame held as `error` unwinds through it, where its panic is
-   * passed over: a termination disposes everything (§12). Any other panic freezes the instance
-   * as it stood, letting go of nothing.
+   * passed over, ending the lends among them unchecked: a termination disposes everything (§12).
+   * Any other panic freezes the instance as it stood, letting go of nothing.
    */
   readonly unwound = (error: unknown, ...values: (Value | undefined)[]): void => {
     if (this.passesPanics && panicOf(error) !== undefined) {
-      for (const value of values) {
-        this.#unwoundLend(value);
-      }
+      this.lends.unwound(
+        values.flatMap((value) =>
+          value instanceof Reference && value.lend !== undefined ? [value.lend] : [],
+        ),
+      );
       this.letGo(...values);
     }
   };
-
-  /** Ends the lend of `value`, a lent reference whose call a panic unwinds, with no check. */
-  #unwoundLend(value: unknown): void {
-    const lend = value instanceof Reference ? value.lend : undefined;
-    if (lend !== undefined && this.lends.isActive(lend)) {
-      this.lends.end(lend);
-      this.letGo(...lend.held);
-    }
-  }
 
   /**
    * Whether a write may change `node` in place: it has one holder, so no other's value changes, and
@@ -266,6 +259,8 @@ export class Lifetimes {
         this.hold(copy);
         this.letGo(node);
       }
+    } else {
+      this.lends.broke(node);
     }
     return copy;
   }
@@ -314,17 +309,20 @@ export class Lifetimes {
   withPart(root: Value, path: readonly Step[], value: Value, written: PartWrite): Value {
     const last = path.at(-1);
     if (last === undefined) {
-      if (written.counted) {
-        this.letGo(root);
-      }
+      this.#replaced(root, written.counted);
       return value;
     }
     const { root: own, node } = this.opened(root, path.slice(0, -1), written.lentAbove);
-    const replaced = replacedAt(node, last, value, this.#values);
-    if (written.counted) {
+    this.#replaced(replacedAt(node, last, value, this.#values), written.counted);
+    return own;
+  }
+
+  /** `replaced`, a value a write took out of its place: a lend holding it broken, let go of when `counted`. */
+  #replaced(replaced: Value, counted: boolean): void {
+    this.lends.broke(replaced);
+    if (counted) {
       this.letGo(replaced);
     }
-    return own;
   }
 
   /** Disposes `zeros` in rounds, newest first, what each held losing it in the round after. */

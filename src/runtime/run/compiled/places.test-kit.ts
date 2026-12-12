@@ -1,7 +1,7 @@
 /**
  * A run's places over one cell, for the lend tests: the lifetimes counting every write it copies,
- * and the writes a native and a missed write make through a reference, as natives do
- * (../externs.ts `changesOf`).
+ * and the writes a native and a missed write make through a reference, opened as natives open it
+ * (`Places.opened`, which ../externs.ts `changesOf` changes through).
  */
 
 import { holdersOf } from '../../../definition/values/builders.ts';
@@ -38,21 +38,14 @@ export function pushedThrough(
   reference: Reference,
   item: Value,
 ): void {
-  places.checked(reference);
-  const { cell, path } = reference;
-  const { root, node } = lifetimes.opened(cell.value, path, path.length);
-  cell.value = root;
+  const node = places.opened(reference);
   lifetimes.adopt(item);
   (node as { elements: Value[] }).elements.push(item);
 }
 
 /** Removes the first element of the array `reference` refers to, as `removeAt(0)` does. */
 export function shiftedThrough({ places, lifetimes }: PlacesOverCell, reference: Reference): void {
-  places.checked(reference);
-  const { cell, path } = reference;
-  const { root, node } = lifetimes.opened(cell.value, path, path.length);
-  cell.value = root;
-  const [removed] = (node as { elements: Value[] }).elements.splice(0, 1);
+  const [removed] = (places.opened(reference) as { elements: Value[] }).elements.splice(0, 1);
   lifetimes.letGo(removed);
 }
 

@@ -5,6 +5,8 @@
  * slot for a place (§7.3), so both panic alike; it sits beneath both.
  */
 
+import type { MapValue, RuntimeValues } from '../../definition/values/equality.ts';
+import type { Value } from '../../definition/values/values.ts';
 import { Panic } from './panic.ts';
 
 /** The absolute position of a written index or bound: a negative one counts from `size`. */
@@ -28,8 +30,13 @@ export function checkedIndex(key: bigint, length: number, what: string): number 
   return position;
 }
 
-/** `position`, a key's entry in a map, or the panic of a map that holds no such key. */
-export function checkedEntry(position: number | undefined): number {
+/** The position of `key`'s entry in `map`, panicking where the map holds no such key. */
+export function checkedEntry(
+  values: Pick<RuntimeValues, 'entryPosition'>,
+  map: MapValue,
+  key: Value,
+): number {
+  const position = values.entryPosition(map, key);
   if (position === undefined) {
     throw new Panic('The map holds no such key.');
   }
