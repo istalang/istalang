@@ -1,5 +1,5 @@
 ---
-description: proposal 25B of docs/proposals (25A, ownership, is the alternative) — visible copies over copy-on-write, in two stages: every heap value in one counted class, released at last use or, when its type may reach a disposable, at block end, with counts installed only once a value is shared; one holder invariant over nodes, `clone` as an O(1) share marking each extra holder; parameters read-only by default, with two orthogonal words, `mut` (may write through it) and `esc` (may outlive the call); `confined` (writes no ambient shared state) inferred and written to claim it; `&` one reference to a place, lends holding their containers; read before changing value semantics, `clone`, `&`, parameters, holders and counting, or how the checker reports copies
+description: proposal 25B of docs/proposals (25A, ownership, is the alternative) — visible copies over copy-on-write, in two stages: every heap value in one counted class, released at last use or, when its type may reach a disposable, at block end, with counts installed only once a value is shared; one holder invariant over nodes, `clone` as an O(1) share marking each extra holder; a parameter's own value read-only by default, with two orthogonal words, `mut` (its own value may change) and `esc` (reachable after the call by anything but the result); `confined` (writes no shared state: handles, transients, context constants, cells) inferred and written to claim it; `&` one reference to a place, lends holding their containers; read before changing value semantics, `clone`, `&`, parameters, holders and counting, or how the checker reports copies
 owner: tech-lead
 status: active
 applies_to: istalang
@@ -48,12 +48,12 @@ let zs = clone(xs)                # O(1): shares
 zs.push(6)                        # copies here, caused by the clone above
 print(xs)
 
-fn pair(esc xs: Array<Int>) -> (Array<Int>, Array<Int>): (xs, clone(xs))   # two holders leave: one clone
+fn pair(xs: Array<Int>) -> (Array<Int>, Array<Int>): (xs, clone(xs))   # two holders leave: one clone
 
-fn total(lines: Array<Line>) -> Int: …            # read-only: takes order->lines with no clone
-fn rename(mut o: Order): o.owner->name = "x"      # writes through o: says mut
-fn store(esc o: Order, mut into: Archive): into->all.push(o)   # keeps o, never changes it
-fn sorted(mut esc xs: Array<Int>) -> Array<Int>: { xs.sort(); xs }   # keeps and changes xs
+fn total(lines: Array<Line>) -> Int: …            # takes order->lines with no clone
+fn rename(o: Order): o.owner->name = "x"          # writes a handle, not o's value: no word needed
+fn store(esc o: Order, into: Archive): into->all.push(o)   # keeps o, never changes it
+fn sorted(mut xs: Array<Int>) -> Array<Int>: { xs.sort(); xs }   # changes xs; returning isn't keeping
 
 batch.push(order)                 # push's x is esc: kept, never changed
 log(order.id)                     # a read: no clone
@@ -94,15 +94,23 @@ source, so every other write copies a bounded number of nodes, recursive types i
 - **Holders** are a variable, a field or element, a closure's cell, a call in progress, a call's
   result, a future or async frame, a handle's state, a transient, a constant. A place passed by `&` is
   the same storage, not a second holder.
-- **Leaving a flow:** a holder leaves when it becomes part of the result, an `esc` argument, a store
-  into a field, element, handle or transient, or a capture by a closure that outlives the call. So
-  `(xs, xs)` and `batch.push(o); batch.push(o)` each make a second holder that leaves: the demand is
-  `(xs, clone(xs))`, `batch.push(clone(o))`. Every value leaving a flow has disjoint parts, which is
-  what lets the receiving flow trust "one holder"; `let (l, r) = xs.partition(p)` stays free.
-- **When a holder ends:** a variable at its let-go (rule 3); a future or async frame where the flow
-  awaits it, a `select` decides it or it is let go of, unless it escapes; a read through `->` or of a
-  transient at its last use. A holder that leaves the flow, a constant, a handle's state or a
-  transient ends at no point the flow can see.
+- **Three classes of holder:**
+  - **flow-local:** a variable, a local composite's part, a call in progress; it ends where the flow
+    shows (a variable at its let-go, rule 3; a part when its composite does);
+  - **the result:** handed to the caller, which tracks it through the result fact (rule 6);
+  - **kept:** a store into a handle's state, a transient or a constant, an `esc` argument, a capture
+    by a closure that outlives the call; it ends at no point the flow can see.
+- **At most one holder leaves:** every holder that leaves the function, kept or in the result,
+  counts. So `(xs, xs)` and pushing `o` twice into a returned `batch` need `(xs, clone(xs))` and
+  `batch.push(clone(o))`. Two holders of one value inside the flow's own composites count as two:
+  opening it through one while the other lives is a copy event. Every value leaving a flow has
+  disjoint parts, which lets the receiving flow trust "one holder"; `let (l, r) = xs.partition(p)`
+  stays free.
+- **State the flow reads but doesn't own** (a handle's state, a constant, a transient) leaving through
+  the result or kept is a second holder leaving, so the callee writes the `clone`, once:
+  `fn items(c: Cart) -> Array<Item>: clone(c->items)`; callers trust every result.
+- **Futures** end where the flow awaits them, a `select` decides them or they are let go of, unless
+  they escape; a read through `->` or of a transient ends at its last use.
 - **The demand** is made on the line where the extra holder appears, and the quick fix inserts
   `clone` there. While an extra holder lives, the flow may not open the value, nor stay live across
   **code that may open it** (rule 6).
@@ -117,7 +125,8 @@ Stage 1, and the base of the rest.
 - **One counted class.** Every heap value not behind a seam is counted: `lifetimeOf`'s `inPlace`
   class joins `counted` (`definition/tables/type-facts.ts`), and today's sticky shared mark
   (`Lifetimes.#shared`) goes, so one mechanism answers "may this write happen in place".
-- **Release by type.** A variable or parameter whose type may reach a disposable lets go at its
+- **Release by type.** A variable, or a `mut` or `esc` parameter (a plain parameter is borrowed and
+  holds nothing), whose type may reach a disposable lets go at its
   block's end, as today (§16), since `dispose` is observable and guards rely on block scope (`const
   cleanup = onExit { … }`, a lock, a lease). Every other variable lets go at its last use, which
   includes the last use of every borrow and lend taken from it. The checker mirrors it, and the
@@ -144,10 +153,10 @@ Stage 1, and the base of the rest.
 
 ### 4. Parameters: two orthogonal words
 
-A parameter says two independent things: whether the callee may **write** through it, and whether
-it may **outlive** the call.
+A parameter says two independent things about the argument's own value: whether the callee may
+**change** it, and whether it may be **kept** after the call.
 
-| Written | Writes through it | Outlives the call |
+| Written | Changes its own value | Kept after the call |
 |---|---|---|
 | `o: T` | no | no |
 | `mut o: T` | yes | no |
@@ -155,32 +164,45 @@ it may **outlive** the call.
 | `mut esc o: T` | yes | yes |
 | `o: &T` | the caller's place (§7.3) | no |
 
-- **Read-only by default, all the way down.** A plain parameter's value isn't changed, and nothing
-  reachable from it is written either, handles' state included: `fn rename(o: Order):
-  o.owner->name = "x"` is an error whose quick fix writes `mut o`. Locals keep §7.1's meaning of
-  `let` and `const`; these are parameter words.
-- **`mut`** lets the callee write through the parameter: change its own holder of the value (a copy
-  event at the caller when the caller still uses the value), and write handles reachable from it.
-- **`esc`** lets the argument outlive the call: be stored, returned, or captured by a closure that
-  outlives it. A plain parameter stored anywhere is an error whose quick fix writes `esc`.
-- **Checked against the body, never inferred,** so the signature tells callers everything about the
+- **Both are copy facts only.** Writing a handle reachable from a parameter changes no value, as
+  §7.1's immutability stops at handles, so it needs no word: `fn rename(o: Order): o.owner->name =
+  "x"` and `inbox.send(m)` compile as they are, and `confined` (rule 5) tracks such writes.
+- **`mut`** lets the callee change its own holder of the value: a copy event at the caller when the
+  caller still uses the value, none when it passes its last use (`sorted(zs)` sorts in place).
+- **`esc`** means reachable after the call by anything but the result: stored in a handle's state, a
+  transient, a constant or a `&` parameter's place, or captured by a closure that outlives the call.
+  Returning a parameter or a part of it is not keeping it; the result fact covers that (rule 6). A
+  plain parameter kept is an error whose fix writes `esc x`, or `clone(x)`.
+- **Scoped to where sharing matters:** the words are demanded only for a type that reaches an
+  unbounded node, or a type parameter; elsewhere (`fn fullName(p: Person) -> String`) they are
+  allowed and ignored.
+- **Checked against the body,** so a declaration's signature tells callers everything about its
   parameters. Natives claim them: `push`'s `x`, `op_setIndex`'s `value`, `put`'s `value`, and a map's
   new key and value are `esc`. A parameter `@Keeps` names as kept must be `esc`.
+- **Conditional on function arguments,** as `confined` is (rule 5): what a higher-order function's
+  function parameters do with their arguments doesn't decide its own words; each call applies the
+  words of the lambda it passes, read from that lambda's body, as its types are. So
+  `rows.reduce([], fn acc, r: { acc.push(r); acc })` counts `[]` as changed and `rows`' elements as
+  held by the result at that call, and `reduce`'s signature stays plain.
 - **What the caller pays:** a `mut` argument still used afterwards needs `clone`; an `esc` argument
-  is a holder that leaves the flow (rule 2), so the caller needs `clone` when it later opens its
-  variable, or stays live across code that may open the kept value, while the kept holder lives:
+  is a kept holder (rule 2), so the caller needs `clone` when it later opens its variable, or stays
+  live across code that may open the kept value, while the kept holder lives:
   `slot.put(order); order.lines.push(l)` asks for `slot.put(clone(order))`, and `batch.push(order);
   log(order.id)` needs nothing.
-- **Function types record both words,** as `Fn`'s `Args` records `&T` (§6.4). A function doing less
-  with its argument fits where one doing more is expected, through §6.4's wrapper: plain ≤ `esc` ≤
-  `mut esc`, and plain ≤ `mut` ≤ `mut esc`. A witness may do less than its requirement.
-- `mut`, `esc` and `confined` don't tell overloads apart (§6.3). A captured parameter follows §6.4.
+- **For an async function,** "the call" lasts until its future ends.
+- **Function types record both words** where a function value is stored, as `Fn`'s `Args` records
+  `&T` (§6.4). A function doing less with its argument fits where one doing more is expected,
+  through §6.4's wrapper: plain ≤ `esc` ≤ `mut esc`, and plain ≤ `mut` ≤ `mut esc`. A witness may do
+  less than its requirement.
+- `mut` and `esc` are contextual: keywords only before a parameter's name, so identifiers named
+  `mut` or `esc` stay legal. They, and `confined`, don't tell overloads apart (§6.3).
 
-### 5. `confined`: ambient shared state
+### 5. `confined`: shared state
 
-Parameters say what a call writes through its arguments; `confined` says the rest. A function is
-**confined** when it writes no ambient shared state: no context constant, transient or cell it didn't
-create, and no handle reached other than through its `mut` and `&` parameters; it passes no `&`
+Parameters say what a call does to its arguments' values; `confined` says what it does to shared
+state. A function is **confined** when it writes no shared state that existed before the call: no
+handle's state, whether reached through a parameter or not, no context constant, and no transient or
+cell it didn't create; it passes no `&`
 parameter on to an async call, releases nothing whose `dispose` isn't confined, and calls only
 confined functions, §9.1's implicit calls included.
 
@@ -204,8 +226,9 @@ confined functions, §9.1's implicit calls included.
   ends. `confined` is inferred within a package (rule 5), and §16's cycle facts stay read from
   bodies, as today.
 - **Code that may open a place,** cited by rules 2, 4 and 7, is: a call that may write it, through a
-  `mut` or `&` parameter whose argument can reach it, or, for an ambient place, a call that isn't
-  confined; the flow's own opening of it; and a wait (`await`, a `select`), since other executions
+  `mut` or `&` parameter whose argument can reach it, or, for handle state or other shared state, a
+  call that isn't confined (whether an argument reaches a handle is judged by type); the flow's own
+  opening of it; and a wait (`await`, a `select`), since other executions
   run during one. The held-read predicate (`held-reads.ts`, moving beside `flow-ir.ts`) already lists
   the same three, and lowering uses it trusting no fact or claim.
 - **A write through a `&` parameter** counts as code that may open every held read, in the same body,
@@ -257,34 +280,50 @@ extern value struct; `confined` on an `extern fn` (the `&` natives of an `@Unbou
 instantiation); `mut` and `esc` on its parameters; what its result holds and keeps
 (`declaration-summaries.ts`); and `json.encode`'s keep claim.
 
+## Worked example: prelude signatures
+
+```ista
+fn map<T, U>(self: Array<T>, f: fn(T) -> U) -> Array<U>           # plain: reads self, builds anew
+fn filter<T>(self: Array<T>, keep: fn(T) -> Bool) -> Array<T>     # plain: parts of self in the result
+fn find<T>(self: Array<T>, f: fn(T) -> Bool) -> T?                # plain: the result fact
+fn reduce<T, A>(self: Array<T>, initial: A, f: fn(A, T) -> A) -> A   # plain: each call applies its lambda's words
+fn sorted<T>(mut self: Array<T>) -> Array<T>                      # changes its own holder
+confined extern fn push<T>(self: &Array<T>, esc x: T)             # keeps x in self's place
+confined extern fn op_setIndex<K, V>(self: &Map<K, V>, esc key: K, esc value: V)
+```
+
+`const big = orders.find(isBig); orders.push(o)` needs nothing: `push` opens `orders`' node, which
+`big` doesn't hold.
+
 ## Why
 
 - **It fails safe where it can.** A wrong checker fact or std claim costs a copy, and a lend's holds
   copy a container instead of dangling; lowering's holds are exact and verified.
-- **Orthogonal parameter words.** What a call does to an argument is written once, in two independent
-  words, and read by every caller.
+- **Orthogonal parameter words, copy facts only.** What a call does to an argument's value is
+  written once, in two independent words, and read by every caller; writes to shared state are
+  `confined`'s.
 - **One invariant.** A node's extra holders come from `clone`, and one holder at most leaves a flow
   without it.
 - **One machinery.** Every heap value is counted by the disposables' machinery; only values actually
   shared pay for it.
-- **Little to write:** `clone` where a second holder is made, `mut` and `esc` where a parameter is
-  written through or kept, and `confined` only as a claim.
+- **Little to write:** `clone` where a second holder is made, `mut` and `esc` where a parameter's
+  value is changed or kept, and `confined` only as a claim.
 
 ## What changes in behaviour
 
 - A second holder of a value that a write opens an `Array` or `Map` node through, or that leaves a
   flow beside another, not made by `clone`, is an error on its line.
 - A value written in place stops being copied once its other holders let go.
-- Parameters are read-only by default, handles reachable from them included: a function writing
-  through one says `mut`, and one keeping it says `esc`.
+- A parameter's own value is read-only by default: a function changing it says `mut`, and one
+  keeping it says `esc`, for types reaching an unbounded node.
 - `&` to an element or a handle's value changes it in place; a callee that isn't confined, an
   argument reaching the lent path, and overlapping `&` in one call are errors. `&` to a user
   container's element, and assignments opening an unbounded node through one, are errors.
 
 ## Spec changes
 
-- §6.1: parameters read-only by default, all the way down; `mut` and `esc`; the error for storing a
-  borrowed parameter offers `esc`. §6.3: overloads. §6.4: `Args` items with `mut` and `esc`, and
+- §6.1: `mut` and `esc` as contextual parameter words, scoped, conditional on function arguments;
+  the error for keeping a borrowed parameter offers `esc` or `clone`. §6.3: overloads. §6.4: `Args` items with `mut` and `esc`, and
   their fitting. §2.2 and the cheat sheet: `mut`, `esc`, `confined`.
 - §7.2: copy events, the holder invariant, `clone` as the cause. §7.3: one `&`; lends, overlap by
   path, the lend's start, holds, exemption and end check; the async ban; user containers' elements.
@@ -306,8 +345,8 @@ instantiation); `mut` and `esc` on its parameters; what its result holds and kee
   every heap value, reading parameter words and `confined`; `mut` and `esc` checked against bodies;
   `confined` inferred and checked beside `inert`; element place steps in the Definition (a format
   version bump); lends that open their path and hold its containers; the slot checks.
-- **Migration:** `clone` across the std's `.ista`, the examples and the corpus; `mut` on every
-  function writing through a parameter, `esc` on every one keeping it; `@UnboundedSize`, `mut`, `esc`
+- **Migration:** `clone` across the std's `.ista`, the examples and the corpus; `mut` on functions
+  changing a parameter's own value, `esc` on ones keeping it, for types reaching an unbounded node; `@UnboundedSize`, `mut`, `esc`
   and `confined` on the std's natives.
 
 ## Left for later
@@ -326,9 +365,11 @@ instantiation); `mut` and `esc` on its parameters; what its result holds and kee
 - A variable lets go at its last use, or at its block's end when its type may reach a disposable.
 - Two stages, each keeping the guarantee; no stage waits on measurements, since no production code
   exists to measure.
-- Parameters are read-only by default, all the way down; `mut` (writes through it) and `esc` (outlives
-  the call) are orthogonal words, explicit and checked.
-- `confined` covers ambient shared state only, inferred within a package, written as a claim.
+- A parameter's own value is read-only by default; `mut` (changes it) and `esc` (reachable after the
+  call by anything but the result) are orthogonal copy facts, contextual, scoped to types reaching
+  an unbounded node, checked, and conditional on function arguments.
+- `confined` covers shared state (handles' state, context constants, transients, cells), inferred
+  within a package, written as a claim.
 - `@UnboundedSize` stays written; recursive types aren't copy events.
 - `&` is one reference to a place; overlap is by path; a lend opens its path and holds its
   containers; a user container's element has no place.
@@ -345,8 +386,8 @@ Kept so that later reviews don't reopen them.
 - **`let` and `const` as parameter words: replaced** by `mut` and `esc`. They mixed two questions,
   writing and keeping, and `const` parameters reaching through handles would have meant something
   `const` locals don't (`ista const verdicts = Inbox.create(); verdicts.send(v)` writes a handle).
-- **`const fn` as the function-level word: rejected** for the same reason; `confined` stays, now
-  about ambient state only, since parameters say the rest.
+- **`const fn` as the function-level word: rejected** for the same reason; `confined` stays, about
+  shared state, since parameters speak only of their values.
 - **Parameters mutable by default, with a marker to promise read-only: rejected.** Callers would get
   the promise only through inference; read-only by default makes every signature tell callers what
   happens to their arguments, with no inference.
@@ -374,8 +415,18 @@ Kept so that later reviews don't reopen them.
 - **The `Effects` reshape of `Fn`, per-type and per-path `confined`, `isolated`, `op_modify`, and
   `replace`/`takeOut`/`swapAt`:** removed or left for later.
 - **Deriving `@UnboundedSize`: rejected;** it stays written.
-- **`confined` from signatures only: reverted** for ambient state: a free function should be free, so
+- **`confined` from signatures only: reverted** for shared state: a free function should be free, so
   it is inferred within a package, and written as a claim.
 - **Flipping `confined`'s default (writers marked): rejected;** inference removes the burden instead.
 - **`@Opaque let`, then `const` parameters, for "kept, never changed": replaced** by `esc`.
 - **User-written `@Keeps` for cycle facts: not taken;** §16's cycle facts stay read from bodies.
+- **`mut` covering writes to handles reachable from a parameter: reverted** (both reviewers). One word
+  carried a copy fact and an effect, so `rename(mut o)`, which only writes `o.owner->name`, charged
+  callers a `clone`, every inbox send needed `mut`, and it contradicted §7.1's "immutability stops at
+  handles". Handle writes are `confined`'s; `mut` speaks only of the argument's own value.
+- **`esc` including "returned" and stores into local composites: reverted.** It marked every getter's
+  and search's argument kept for good (`orders.find(isBig); orders.push(o)` needed `clone`). Returning
+  is the result fact; a part of a local composite ends with it.
+- **Parameter words decided unconditionally by the signature: replaced** by `confined`'s
+  conditionality on function arguments, so a lambda that keeps its parameter doesn't force `esc` onto
+  the higher-order function and its caller.
