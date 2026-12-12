@@ -43,7 +43,7 @@ describe('a runtime opened over a store', () => {
     let phase = 1n;
     const host: HostExterns = {
       '/pkg/main.phase()': () => phase,
-      '/pkg/main.note(String)': ([text]) => {
+      '/pkg/main.note(String)': (text: unknown) => {
         notes.push(String(text));
         return null;
       },

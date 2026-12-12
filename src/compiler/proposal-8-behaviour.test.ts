@@ -240,7 +240,7 @@ describe('proposal 8 behaviour table: kinds', () => {
       ),
     );
     const host = {
-      '/pkg/main.get(String)': ([u]: readonly unknown[]) => Promise.resolve(`page ${String(u)}`),
+      '/pkg/main.get(String)': (u: string) => Promise.resolve(`page ${u}`),
       '/pkg/main.charge(String)': () => 7n,
     };
     expect(await startToEnd(testRuntime({ externs: host }), delegated)).toEqual({

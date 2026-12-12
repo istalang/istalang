@@ -10,6 +10,7 @@ import { expect, it } from 'vitest';
 import { slowTestTimeout } from '../../test/timeouts.ts';
 import { builtModule, releaseModule } from '../codegen/build/built-module.ts';
 import { compiledEncoded } from '../compiler/compile.test-kit.ts';
+import type { HostCall } from '../runtime/host/boundary/host-natives.ts';
 import { builtProgram } from './built-program.test-kit.ts';
 
 const source = [
@@ -55,9 +56,11 @@ const source = [
 
 const { definition } = compiledEncoded(source);
 const externs = {
-  '/pkg/main.ask(Int, String)': (...given: unknown[]) =>
+  '/pkg/main.ask(Int, String)': (count: bigint, text: string, call: HostCall) =>
     Promise.resolve(
-      JSON.stringify(given, (_, each) => (typeof each === 'bigint' ? `${each}n` : each)),
+      JSON.stringify([[count, text], call], (_, each) =>
+        typeof each === 'bigint' ? `${each}n` : each,
+      ),
     ),
 };
 

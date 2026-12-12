@@ -56,7 +56,7 @@ describe("an instance's context constants", () => {
       const records: string[] = [];
       const test = testRuntime({
         externs: {
-          '/pkg/main.record(String)': ([recordText]) => {
+          '/pkg/main.record(String)': (recordText: unknown) => {
             records.push(String(recordText));
             return null;
           },

@@ -27,7 +27,11 @@ import { moduleIdIn } from '../../../src/project/file-loader.test-kit.ts';
 import { tempProject } from '../../../src/project/project.test-kit.ts';
 import { loadProject } from '../../../src/project/project.ts';
 import { ManualClock } from '../../../src/runtime/clock.ts';
-import type { HostExterns } from '../../../src/runtime/host/boundary/host-natives.ts';
+import {
+  callHostExtern,
+  type HostCall,
+  type HostExterns,
+} from '../../../src/runtime/host/boundary/host-natives.ts';
 import { type Start, startLive } from '../../../src/runtime/program.ts';
 import { compiledInProcess } from '../../../src/runtime/run/compiled/in-process.ts';
 import type { CompiledProgram } from '../../../src/runtime/run/compiled/instantiation.ts';
@@ -103,9 +107,11 @@ export function recording(externs: HostExterns): RecordingHost {
     externs: Object.fromEntries(
       Object.entries(externs).map(([key, extern]) => [
         key,
-        (argumentValues: readonly unknown[], call: Parameters<typeof extern>[1]) => {
+        // The runtime gives every host extern its arguments, then the call (host-natives.ts).
+        (...given: readonly unknown[]) => {
+          const argumentValues = given.slice(0, -1);
           calls.push(hostCallLine(key, argumentValues));
-          return extern(argumentValues, call);
+          return callHostExtern(extern, argumentValues, given.at(-1) as HostCall);
         },
       ]),
     ),

@@ -33,7 +33,7 @@ async function shown({ declarations, key }: Showing, body: readonly string[]): P
   );
   const seen: unknown[] = [];
   const host: HostExterns = {
-    [key]: ([value]) => {
+    [key]: (value: unknown) => {
       seen.push(value);
       return null;
     },
@@ -228,7 +228,7 @@ describe('a value given to a host again', () => {
         encodedItems += 1;
         return null;
       },
-      '/pkg/main.show(/pkg/main.Tree)': ([value]) => {
+      '/pkg/main.show(/pkg/main.Tree)': (value: unknown) => {
         seen.push(value);
         return null;
       },
@@ -277,11 +277,11 @@ describe('a value given to a host again', () => {
     const host: HostExterns = {
       '/pkg/main.open()': () => ({ id: 'a', parts: [1, 2] }),
       '/pkg/main.show(/std/prelude.Array</pkg/main.Lease>, /std/prelude.Optional</pkg/main.Lease>)':
-        ([leases, found]) => {
+        (leases: unknown, found: unknown) => {
           seen.push([leases, found]);
           return null;
         },
-      '/pkg/main.release(/pkg/main.Lease)': ([lease]) => {
+      '/pkg/main.release(/pkg/main.Lease)': (lease: unknown) => {
         released.push(lease);
         return null;
       },
@@ -366,7 +366,7 @@ describe('a value two instances give a host', () => {
     );
     const seen: unknown[] = [];
     const host: HostExterns = {
-      '/pkg/main.show(/pkg/main.Item)': ([value]) => {
+      '/pkg/main.show(/pkg/main.Item)': (value: unknown) => {
         seen.push(value);
         return null;
       },
