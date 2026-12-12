@@ -45,10 +45,10 @@ import type { AnyType as AnyTypeNode } from '../../../syntax/types/any-types.ts'
 import type {
   FunctionType as FunctionTypeNode,
   NamedType,
-  ReferenceType,
   RestType,
   TypeNode,
 } from '../../../syntax/types/index.ts';
+import type { ReferenceType, WordedType } from '../../../syntax/types/passed-types.ts';
 import { unparenthesizedType } from '../../../syntax/types/readings.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
@@ -59,6 +59,7 @@ import { ownAssociatedType } from '../type/computed-types.ts';
 import { isSimpleKind } from '../type/functions/code-kinds.ts';
 import { kindSlotOf, sendSlotOf } from '../type/functions/function-qualifiers.ts';
 import { functionType, headResult, isPack } from '../type/functions/function-types.ts';
+import { byReference, byValueWith, type Passing, plainValue } from '../type/functions/passing.ts';
 import { type NominalDeclaration, type PackType, parameterType, type Type } from '../type/index.ts';
 import { errorType, noneType, unitType } from '../type/primitives.ts';
 import { tupleType } from '../type/tuples.ts';
@@ -104,9 +105,13 @@ const typeHandlers: Handlers<Resolution, TypeNode, [], Type> = {
   OptionalType: (resolution, node) =>
     writtenUnion([resolve(resolution, node.inner), noneType], resolution.checker.typeRules),
   ParenthesizedType: (resolution, node) => resolve(resolution, node.inner),
-  ReferenceType: (resolution, node) => referent(resolution, node),
+  ReferenceType: (resolution, node) => passedItem(resolution, node, node.referent),
+  WordedType: (resolution, node) => passedItem(resolution, node, node.item),
   TupleType: (resolution, node) =>
-    tupleType(node.elements.map((element) => resolve(resolution, element))),
+    tupleType(
+      node.elements.map((element) => resolve(resolution, element)),
+      node.elements.map(writtenItemPassing),
+    ),
   FunctionType: (resolution, node) => writtenFunctionType(resolution, node),
   Fields: (resolution, node) =>
     structWritten(resolution, node, (each) => resolve(resolution, each)),
@@ -211,7 +216,7 @@ function writtenFunctionType(resolution: Resolution, node: FunctionTypeNode): Ty
     mark: kind,
     parameters: fixed.map((parameter) => ({
       type: resolve(resolution, parameter),
-      reference: unparenthesizedType(parameter).kind === 'ReferenceType',
+      passing: writtenItemPassing(parameter),
     })),
     pack: rest === undefined ? undefined : packOf(resolution, rest),
     result: headResult(resolution.checker.fitting, node.qualifiers, kind, written),
@@ -265,12 +270,7 @@ function namedType(resolution: Resolution, node: NamedType): Type {
   if (unreduced !== undefined) {
     return unreduced;
   }
-  const byReference = referenceItems(node);
-  const type = asWrittenInMatch(
-    resolution,
-    node,
-    typeOfEntity(checker, entity, argumentsFor, byReference),
-  );
+  const type = asWrittenInMatch(resolution, node, typeOfEntity(checker, entity, argumentsFor));
   if (type === undefined) {
     reportWritten(resolution, notTypeDiagnostic(node, name.text, entity));
     return errorType;
@@ -421,21 +421,32 @@ function checkFnArguments(resolution: Resolution, node: NamedType, type: Type): 
   }
 }
 
-/** Which items of the tuple `node` writes as its first type argument are `&T`, as `Fn`'s are. */
-function referenceItems(node: NamedType): readonly boolean[] {
-  const [args] = node.typeArguments;
-  const tuple = args === undefined ? undefined : unparenthesizedType(args);
-  return tuple?.kind === 'TupleType'
-    ? tuple.elements.map((item) => unparenthesizedType(item).kind === 'ReferenceType')
-    : [];
+/**
+ * How a function type's item, or a tuple's, `node` passes its argument as written: by reference for
+ * `&T`, by value with the words of `mut T`, else plain by value (§6.4).
+ */
+function writtenItemPassing(node: TypeNode): Passing {
+  const written = unparenthesizedType(node);
+  switch (written.kind) {
+    case 'ReferenceType':
+      return byReference;
+    case 'WordedType':
+      return byValueWith(written.words);
+    default:
+      return plainValue;
+  }
 }
 
 /**
- * The type `&T` denotes: `T`, the reference recorded by what takes it. The parser lets one stand on
- * a parameter's type and on a tuple's item (§7.3); a tuple's is reported here unless the tuple is
- * an `Fn`'s parameters (`fnType`).
+ * The type `&T` or `mut T` denotes: `T`, how it is passed recorded by what takes it
+ * (`writtenItemPassing`). The parser lets one stand on a parameter's type and on a tuple's item
+ * (§7.3, §6.4); a tuple's is reported here unless the tuple is an `Fn`'s parameters (`fnType`).
  */
-function referent(resolution: Resolution, node: ReferenceType): Type {
+function passedItem(
+  resolution: Resolution,
+  node: ReferenceType | WordedType,
+  item: TypeNode,
+): Type {
   const { checker, module } = resolution;
   const tree = checker.inputs.treeOf(module);
   const holder = parentOf(tree, node);
@@ -451,8 +462,8 @@ function referent(resolution: Resolution, node: ReferenceType): Type {
       unparenthesizedType(args) === holder &&
       isFnType(checker, namedPathOf(checker.bindings, module, named).entity);
     if (!isFnItem) {
-      reportWritten(resolution, checkerDiagnostics.misplacedReferenceItem(node.span));
+      reportWritten(resolution, checkerDiagnostics.misplacedItemPassing(node.span));
     }
   }
-  return resolve(resolution, node.referent);
+  return resolve(resolution, item);
 }

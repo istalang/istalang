@@ -45,7 +45,7 @@ const functionStarts = [
 /**
  * What starts a declaration only a module holds (§5.1); a function and `const` start statements
  * too. An extern's and a shared struct's head start with the word a printed head does (`extern`,
- * `shared`). The parser takes a head's modifiers in any order
+ * `shared`); a `confined` one starts a statement's head too. The parser takes a head's modifiers in any order
  * (parser/grammar/declarations/declaration.ts), but completion offers what a printed head starts
  * with.
  */
@@ -64,13 +64,14 @@ export const declarationWords = [
 export type DeclarationWord = (typeof declarationWords)[number];
 
 /**
- * What starts a statement (§7.1, §11.1, §16) other than an expression; where the item each starts
- * may stand is ../../items.ts's.
+ * What starts a statement (§7.1, §11.1, §16) other than an expression, a local function's
+ * `confined` among them; where the item each starts may stand is ../../items.ts's.
  */
 export const statementWords = [
   'let',
   'const',
   ...functionStarts,
+  ...modifierGroups.confined,
   'return',
   'break',
   'continue',

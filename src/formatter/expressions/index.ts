@@ -312,6 +312,7 @@ export const expressionPrinters: Printers<ExpressionKind> = {
       : [printer.print(node.name), opened(printer, ':', node.value)],
   PositionalInitializer: (printer, node) => printer.print(node.value),
   Parameter: (printer, node) => [
+    node.words === undefined ? '' : printer.print(node.words),
     node.isRest ? '...' : '',
     node.pattern === undefined ? '' : printer.print(node.pattern),
     node.name === undefined

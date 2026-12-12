@@ -91,7 +91,10 @@ export function selfInference(
   );
   const self = parameters.slice(0, 1);
   const { writtenTuple, ...given } = receiver;
-  const taking = writtenTuple === undefined || self[0]?.reference ? given : { type: writtenTuple };
+  const taking =
+    writtenTuple === undefined || self[0]?.passing.kind === 'reference'
+      ? given
+      : { type: writtenTuple };
   const taken = takenBy(
     checker,
     { typeParameters, parameters: self },

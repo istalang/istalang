@@ -1,7 +1,8 @@
 /**
- * The parameter list lambdas and function declarations share (§6.1, §6.4): defaults, rest
+ * The parameter list lambdas and function declarations share (§6.1, §6.4): words, defaults, rest
  * parameters, reference types, which only a parameter's type may have (§7.3), and patterns that
- * take an argument apart. Their heads are read by ./heads.ts.
+ * take an argument apart. Their heads are read by ./heads.ts, their words by
+ * ./parameter-words.ts.
  *
  * A parameter is a name, or a declaration target (§4.5) read by the pattern grammar, whose
  * `as name` names the whole. A bare name stays a name, never a one-name pattern: the parameter's
@@ -17,9 +18,13 @@ import type {
 import { spreadOpener } from '../../../syntax/expressions/collections.ts';
 import type { Pattern } from '../../../syntax/patterns/index.ts';
 import type { Invalid } from '../../../syntax/tree/node.ts';
+import type { TypeNode } from '../../../syntax/types/index.ts';
+import { unparenthesizedType } from '../../../syntax/types/readings.ts';
 import type { CursorKind } from '../../cursor/index.ts';
+import { parserDiagnostics } from '../../diagnostics.ts';
 import type { Parser } from '../../parser.ts';
 import { parseDelimited } from '../layout/lists.ts';
+import { parseParameterWords } from './parameter-words.ts';
 
 /** `(a: Int, b = 1, Point{x, y}, ...rest: Array<T>)`, starting at the `(`. */
 export function parseParameters(parser: Parser): readonly (Parameter | Invalid)[] {
@@ -29,15 +34,31 @@ export function parseParameters(parser: Parser): readonly (Parameter | Invalid)[
 function parseParameter(parser: Parser): Parameter {
   const { cursor } = parser;
   const { start } = cursor.token.span;
+  const words = parseParameterWords(parser);
   const rest = cursor.eat(spreadOpener);
   const binding =
     rest === undefined && startsPattern(parser)
       ? bindingOf(parser.parameterPattern())
       : { name: parser.identifier('a parameter name'), pattern: undefined };
-  const type = cursor.eat(':') === undefined ? undefined : parser.parameterType();
+  const type = cursor.eat(':') === undefined ? undefined : parseTypeOfParameter(parser, words);
   const defaultValue = cursor.eat('=') === undefined ? undefined : parser.expression();
   const span = parser.spanFrom(start);
-  return { kind: 'Parameter', span, isRest: rest !== undefined, ...binding, type, defaultValue };
+  const isRest = rest !== undefined;
+  return { kind: 'Parameter', span, words, isRest, ...binding, type, defaultValue };
+}
+
+/**
+ * A parameter's type, after its `:`: words belong before the name, and a `&` parameter takes none,
+ * so either is reported where it stands, keeping what was written in the tree.
+ */
+function parseTypeOfParameter(parser: Parser, words: Parameter['words']): TypeNode {
+  const type = parser.parameterType();
+  if (type.kind === 'WordedType') {
+    parser.report(parserDiagnostics.misplacedParameterWords(parser.textSpanOf(type.words.span)));
+  } else if (words !== undefined && unparenthesizedType(type).kind === 'ReferenceType') {
+    parser.report(parserDiagnostics.referenceWords(parser.textSpanOf(words.span)));
+  }
+  return type;
 }
 
 /**

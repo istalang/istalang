@@ -57,6 +57,7 @@ import type { Inference } from '../../../types/inference/infer.ts';
 import { noSubstitution } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { packRestSlot } from '../../../types/type/functions/function-types.ts';
+import { plainValue } from '../../../types/type/functions/passing.ts';
 import type { FunctionType, Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { insideOptional } from '../access/inside-optional.ts';
@@ -93,7 +94,7 @@ export function valueParameterTypes(
       (argument, index) =>
         argument.kind !== 'NamedArgument' &&
         argument.kind !== 'Spread' &&
-        (argument.kind === 'Reference') === (parameters[index]?.reference ?? false),
+        (argument.kind === 'Reference') === (parameters[index]?.passing.kind === 'reference'),
     );
   return matches ? parameters.map((parameter) => parameter.type) : [];
 }
@@ -283,7 +284,7 @@ function completeValueCall(
     name,
     // A function value is async wherever its call gives a future: its type is all that is known.
     isAsync: context.checker.fitting.awaitedOf(callee.result)?.value !== undefined,
-    slots: given.map((_, index) => taken.slots.get(index) ?? { reference: false }),
+    slots: given.map((_, index) => taken.slots.get(index) ?? { passing: plainValue }),
   });
   context.valueCalls.bind(node, taken.binding);
   return call.type;
@@ -317,6 +318,6 @@ function valueSlotsOf({ parameters, pack }: FunctionType) {
   const unnamed = { name: undefined, isReceiver: false, hasDefault: false };
   const fixed = parameters.map((slot) => ({ ...slot, ...unnamed, rest: undefined }));
   const packed =
-    pack === undefined ? [] : [{ type: pack, reference: false, ...unnamed, rest: packRestSlot }];
+    pack === undefined ? [] : [{ type: pack, passing: plainValue, ...unnamed, rest: packRestSlot }];
   return [...fixed, ...packed];
 }

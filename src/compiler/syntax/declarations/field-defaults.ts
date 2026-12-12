@@ -166,6 +166,7 @@ export function fieldsFunctionOf(
           kind: 'FunctionDeclaration',
           span: owner.span,
           annotations: [],
+          isConfined: false,
           isExtern: false,
           isGetter: false,
           qualifiers: unqualified,
@@ -201,7 +202,16 @@ function fieldParameter(field: DeclaredField | Invalid): Parameter | Invalid {
   }
   const { span, isRest, name, defaultValue } = field;
   const type = field.type === undefined ? undefined : valueType(field.type);
-  return { kind: 'Parameter', span, isRest, name, pattern: undefined, type, defaultValue };
+  return {
+    kind: 'Parameter',
+    span,
+    words: undefined,
+    isRest,
+    name,
+    pattern: undefined,
+    type,
+    defaultValue,
+  };
 }
 
 /** `type` with any `&` before it, parentheses aside, left out. */

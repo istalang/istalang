@@ -47,6 +47,7 @@ function parseLambdaParameters(parser: Parser): readonly (Parameter | Invalid)[]
     {
       kind: 'Parameter',
       span: name.span,
+      words: undefined,
       isRest: false,
       name,
       pattern: undefined,

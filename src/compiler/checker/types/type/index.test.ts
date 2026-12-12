@@ -14,6 +14,7 @@ import { substitute } from '../parts/substitution.ts';
 import { simpleKind } from './functions/code-kinds.ts';
 import { sendableSend } from './functions/function-qualifiers.ts';
 import { functionType } from './functions/function-types.ts';
+import { byReference, plainValue } from './functions/passing.ts';
 import type { FunctionType, Type } from './index.ts';
 import { boolType, intType, stringType, unitType } from './primitives.ts';
 import { tupleType } from './tuples.ts';
@@ -38,7 +39,7 @@ function packed(fixed: readonly Type[]): FunctionType {
   return functionType({
     send: sendableSend,
     mark: simpleKind,
-    parameters: fixed.map((type) => ({ type, reference: false })),
+    parameters: fixed.map((type) => ({ type, passing: plainValue })),
     pack,
     result: unitType,
   });
@@ -88,7 +89,7 @@ describe('a function type ending in a pack', () => {
 
   it('exposes the role and order of fixed function positions, including qualifiers', () => {
     const base = packed([intType]);
-    const first = functionType({ ...base, parameters: [{ type: intType, reference: true }] });
+    const first = functionType({ ...base, parameters: [{ type: intType, passing: byReference }] });
     const fixed = pairedParts(first, first);
     expect(fixed?.map(({ role, variance }) => [role, variance.kind])).toEqual([
       ['reference', 'same'],

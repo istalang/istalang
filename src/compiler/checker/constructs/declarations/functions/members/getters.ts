@@ -27,7 +27,7 @@ export function checkGetter(
     self !== undefined &&
     isMethod(node) &&
     parameters.length === 1 &&
-    self.reference !== true &&
+    self.passing.kind !== 'reference' &&
     self.rest === undefined &&
     !awaits(node.qualifiers);
   if (!readable) {

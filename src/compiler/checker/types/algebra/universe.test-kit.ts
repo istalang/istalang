@@ -3,7 +3,7 @@
  * component of a descriptor: bits, integers and strings finite and cofinite, one-element and longer
  * tuples, a covariant, a contravariant and an invariant nominal type, a struct beside the anonymous
  * struct it converts into, two spellings of one set no merge joins, an enum with an empty variant,
- * an empty struct, extern types, functions differing in passing, arity, marks, sendability and
+ * an empty struct, extern types, functions differing in passing (words too), arity, marks, sendability and
  * packs, `any` types with trait sets and a trait ordering its instances by variance, type
  * parameters (a member one and a struct-constrained one among them), a recursive type, and meets
  * and differences, over tuples and structs too.
@@ -101,6 +101,9 @@ const spellings = [
   'fn(Int?) -> Int',
   'fn(String) -> Int',
   'fn(&Int) -> Int',
+  'fn(esc Int) -> Int',
+  'fn(mut Int) -> Int',
+  'fn(mut esc Int?) -> Int',
   'fn(Int) -> Int?',
   'fn(Int) -> Never',
   'live fn(Int) -> Int',

@@ -22,8 +22,10 @@
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import { unfoldRecursive } from '../../type/computed-types.ts';
+import { passingText } from '../../type/functions/passing.ts';
 import type { LiteralType, NominalEntity, PrimitiveType, Type } from '../../type/index.ts';
 import { literalBase, literalType } from '../../type/literals.ts';
+import { tuplePassings } from '../../type/tuples.ts';
 import { canonical } from '../keys.ts';
 
 /** The values of every atom of `pos` that are of no type of `neg`. */
@@ -135,7 +137,7 @@ export function componentOf(atom: Type): Component | undefined {
     case 'literal':
       return `basic:${baseNameOf(atom)}`;
     case 'tuple':
-      return `tuple:${atom.elements.length}`;
+      return `tuple:${atom.elements.length}:${tuplePassings(atom).map(passingText).join(',')}`;
     case 'anonymous':
       return `anonymousStruct:${atom.fields.map((field) => field.name).join(',')}`;
     case 'nominal':

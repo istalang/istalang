@@ -34,6 +34,7 @@ import {
   type StructuralForm,
   sameArity,
 } from '../../type/form-variance.ts';
+import { passesWithin, sharedWords } from '../../type/functions/passing.ts';
 import type { FunctionType, NominalType, Type } from '../../type/index.ts';
 import { isPrimitive } from '../../type/primitives.ts';
 import { typeChildren } from '../../type/type-children.ts';
@@ -181,7 +182,10 @@ function partsEmpty(question: Question, parts: readonly NominalParts[]): Answer 
   }
 }
 
-/** Whether function types of one arity, but those below one of `neg`, hold no value. */
+/**
+ * Whether function types of one arity, but those below one of `neg`, hold no value. Words never
+ * part them: their meet writes what all allow.
+ */
 export function functionEmpty(question: Question, pos: readonly Type[], neg: readonly Type[]) {
   const functions = pos as readonly FunctionType[];
   const [first] = functions;
@@ -192,9 +196,25 @@ export function functionEmpty(question: Question, pos: readonly Type[], neg: rea
     return yesAnswer;
   }
   return someAnswer(
-    (neg as readonly FunctionType[]).filter((upper) => sameArity(upper, first)),
+    (neg as readonly FunctionType[]).filter(
+      (upper) => sameArity(upper, first) && meetWordsWithin(functions, upper),
+    ),
     (upper) => meetBelow(question, childVariances(upper), functions, upper),
   );
+}
+
+/**
+ * Whether the meet of `functions`, of `upper`'s arity, writes no word `upper` doesn't: at each
+ * by-value position the meet allows only what every one of them allows (type/functions/passing.ts).
+ */
+function meetWordsWithin(functions: readonly FunctionType[], upper: FunctionType): boolean {
+  return upper.parameters.every((slot, index) => {
+    const passings = functions.flatMap(({ parameters }) => {
+      const passing = parameters[index]?.passing;
+      return passing?.kind === 'value' ? [passing] : [];
+    });
+    return passings.length === 0 || passesWithin(sharedWords(passings), slot.passing);
+  });
 }
 
 /**

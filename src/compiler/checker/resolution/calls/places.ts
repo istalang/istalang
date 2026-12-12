@@ -51,9 +51,9 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { unionStoodFor } from '../../types/conditions/reading/open-bounds.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { keyMembers } from '../../types/traits/fields/struct-keys.ts';
-import type { Type } from '../../types/type/index.ts';
+import type { ParameterSlot, Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
-import type { Passing } from '../choosing/binding/call-arguments.ts';
+import type { ArgumentPassing } from '../choosing/binding/call-arguments.ts';
 import { runsAtOnce, writeElement } from './collection-functions.ts';
 import { fieldWriteOf, itemWriteOf, type PartWrite } from './part-writes.ts';
 
@@ -246,7 +246,7 @@ function linkedHandleOf(context: BodyContext, target: Expression): Type | undefi
 interface ReferencingCallee {
   readonly name: string;
   readonly isAsync: boolean;
-  readonly slots: readonly { readonly reference: boolean }[];
+  readonly slots: readonly Pick<ParameterSlot, 'passing'>[];
 }
 
 /**
@@ -256,11 +256,11 @@ interface ReferencingCallee {
  */
 export function checkReferencedPlaces(
   context: BodyContext,
-  written: readonly { readonly node: Expression; readonly passing: Passing }[],
+  written: readonly { readonly node: Expression; readonly passing: ArgumentPassing }[],
   callee: ReferencingCallee,
 ): void {
   const places = written.flatMap((argument, position) => {
-    if (argument.passing === 'value' || callee.slots[position]?.reference !== true) {
+    if (argument.passing === 'value' || callee.slots[position]?.passing.kind !== 'reference') {
       return [];
     }
     return [argument.node.kind === 'Reference' ? argument.node.expression : argument.node];

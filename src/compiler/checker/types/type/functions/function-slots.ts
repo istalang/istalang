@@ -24,7 +24,7 @@ export function functionSlots<Slot>(
 ): FunctionSlots<Slot> {
   return {
     parameters: type.parameters.map((slot) =>
-      read(slot.reference ? 'reference' : 'parameter', slot.type),
+      read(slot.passing.kind === 'reference' ? 'reference' : 'parameter', slot.type),
     ),
     pack: type.pack === undefined ? undefined : read('pack', type.pack),
     result: read('result', type.result),

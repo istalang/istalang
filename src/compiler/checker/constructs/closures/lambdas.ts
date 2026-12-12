@@ -34,6 +34,7 @@ import {
   writtenKindOf,
 } from '../../types/type/functions/function-qualifiers.ts';
 import { functionType } from '../../types/type/functions/function-types.ts';
+import { plainValue } from '../../types/type/functions/passing.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType, expectsError, neverType } from '../../types/type/primitives.ts';
 import { blockTail, type Produced, producedBy } from '../agreement/agreement.ts';
@@ -88,7 +89,7 @@ export function lambdaAccepts(context: BodyContext, node: Lambda): Admits | unde
         const slot = shape.parameters[index];
         const type = written[index];
         return (
-          (parameter.pattern === undefined || slot?.reference !== true) &&
+          (parameter.pattern === undefined || slot?.passing.kind !== 'reference') &&
           (type === undefined ||
             slot === undefined ||
             isOpen(slot.type) ||
@@ -121,7 +122,7 @@ export function writtenInputs(context: BodyContext, node: Lambda): Type | undefi
   return functionType({
     send: sendableSend,
     mark: kindSlotOf(context.checker.typeRules, node.qualifiers),
-    parameters: types.map((type) => ({ type, reference: false })),
+    parameters: types.map((type) => ({ type, passing: plainValue })),
     result: neverType,
   });
 }
@@ -162,7 +163,7 @@ export function checkLambda(context: BodyContext, node: Lambda, expected: Type |
  * would have bounded in its body, a call's type arguments, settles to it, reporting nothing more.
  */
 function errorSlots(node: Lambda): ParameterSlots {
-  const slot = { type: errorType, reference: false };
+  const slot = { type: errorType, passing: plainValue };
   if (isBlockLambda(node)) {
     return { parameters: [slot], pack: undefined };
   }

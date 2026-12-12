@@ -18,6 +18,7 @@ import {
   typeText,
 } from '../../../compiler/checker/types/text/type-text.ts';
 import { outcomeOf } from '../../../compiler/checker/types/type/functions/futures.ts';
+import { plainValue } from '../../../compiler/checker/types/type/functions/passing.ts';
 import { type FunctionType, parameterType } from '../../../compiler/checker/types/type/index.ts';
 import { programModule } from '../../../compiler/program/modules.ts';
 import { typeParametersOf } from '../../../compiler/syntax/declarations/binders.ts';
@@ -25,10 +26,12 @@ import { declaredFunctionName } from '../../../compiler/syntax/declarations/fiel
 import {
   type FunctionDeclaration,
   functionWords,
+  headModifiers,
 } from '../../../compiler/syntax/declarations/functions.ts';
 import { patternNamedType } from '../../../compiler/syntax/expressions/closures/parameters.ts';
 import type { Pattern } from '../../../compiler/syntax/patterns/index.ts';
 import { modifiersText } from '../../../compiler/syntax/tokens/words/modifiers.ts';
+import { parameterWordsText } from '../../../compiler/syntax/tokens/words/parameter-words.ts';
 import { awaits } from '../../../compiler/syntax/tokens/words/qualifiers.ts';
 import type { SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
@@ -54,8 +57,9 @@ export function signatureOf(checker: Checker, declaration: FunctionDeclaration):
     return `${parameter.isPack ? '...' : ''}${bound}${given}`;
   });
   const head = [
+    // A caller sees no difference in an extern, so its signature leaves `extern` out.
     modifiersText(
-      qualifiers,
+      { ...headModifiers(declaration), extern: undefined },
       declaration.mark === undefined ? undefined : namedTypeText(declaration.mark),
     ),
     `${functionWords(declaration)} `,
@@ -91,7 +95,11 @@ function parameterText(
       ? (name?.text ?? '')
       : `${patternText(tree, pattern)}${name === undefined ? '' : ` as ${name.text}`}`;
   const typedByPattern = node.type === undefined && patternNamedType(node) !== undefined;
-  const written = `${isRest ? '...' : ''}${bound}${typedByPattern ? '' : `: ${slotText(parameter)}`}`;
+  // A by-value parameter's words stand before its name, as written (§6.1); a `&` on its type.
+  const { passing, type } = parameter;
+  const words = passing.kind === 'value' ? parameterWordsText(passing) : '';
+  const slot = { type, passing: passing.kind === 'value' ? plainValue : passing };
+  const written = `${words}${isRest ? '...' : ''}${bound}${typedByPattern ? '' : `: ${slotText(slot)}`}`;
   return hasDefault ? `${written} = …` : written;
 }
 

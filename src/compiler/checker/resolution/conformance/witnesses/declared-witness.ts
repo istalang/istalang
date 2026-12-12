@@ -38,11 +38,12 @@ import { getterResultFor, requiredFunctionsOf } from '../../../types/traits/trai
 import { mustHold } from '../../../types/type/answers.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
 import { isSimpleKind, simpleKind } from '../../../types/type/functions/code-kinds.ts';
+import { passesWithin, plainValue } from '../../../types/type/functions/passing.ts';
 import type { TraitBound, Type, UnionType } from '../../../types/type/index.ts';
 import { baseOf } from '../../../types/type/literals.ts';
 import { isTrait } from '../../../types/type/traits/trait.ts';
 import { leastMarkMaking } from '../../applying/call-kinds.ts';
-import type { CallArgument } from '../../choosing/binding/call-arguments.ts';
+import type { CallArgument, SignatureSlot } from '../../choosing/binding/call-arguments.ts';
 import {
   type Candidate,
   fieldGetterCandidates,
@@ -142,7 +143,11 @@ function receivedUnion(
   declaration: FunctionDeclaration,
 ): { readonly union: UnionType; readonly generic: boolean } | undefined {
   const [receiver] = signatureOf(checker, declaration).parameters;
-  if (declaration.owner !== undefined || receiver?.isReceiver !== true || receiver.reference) {
+  if (
+    declaration.owner !== undefined ||
+    receiver?.isReceiver !== true ||
+    receiver.passing.kind === 'reference'
+  ) {
     return undefined;
   }
   const type = unfolded(receiver.type);
@@ -185,7 +190,7 @@ export interface WantedWitness {
  * giving `fieldType`, an unmarked requirement, since any code reads a field.
  */
 export function fieldGetterSignature(self: Type, fieldType: () => Type): RequiredSignature {
-  const receiver = { name: undefined, type: self, reference: false, isReceiver: true };
+  const receiver = { name: undefined, type: self, passing: plainValue, isReceiver: true };
   return {
     owner: 0,
     typeParameters: [],
@@ -218,7 +223,8 @@ export function chooseFieldGetter(
 
 /**
  * `chooseWitness` among `candidates`, as a witness is chosen wherever they come from: only those
- * whose kind may meet the requirement's (`meetsRequirementKind`), each parameter fitting
+ * whose kind may meet the requirement's (`meetsRequirementKind`) and whose by-value parameters
+ * write no word the requirement's don't (a witness may do less, §6.4), each parameter fitting
  * contravariantly but a `&` and the owner's (`ownerSlotOf`), taken exactly. One generic over its
  * mark is judged once its instantiation is chosen (../conformance.ts).
  */
@@ -229,19 +235,38 @@ export function chooseWitnessAmong(
   goals: ArgumentGoals,
 ): Choice {
   const candidates = given.filter((candidate) => {
-    const kind = candidateSignature(checker, candidate).kind();
-    return isMarkVariable(checker, kind) || meetsRequirementKind(checker, required, kind, type);
+    const signature = candidateSignature(checker, candidate);
+    const kind = signature.kind();
+    return (
+      (isMarkVariable(checker, kind) || meetsRequirementKind(checker, required, kind, type)) &&
+      wordsWithinRequired(signature.parameters, required.parameters)
+    );
   });
   const callArguments = required.parameters.map((slot, index): CallArgument => {
-    const { type: each, reference, isReceiver } = slot;
-    const exact = reference || index === required.owner;
+    const { type: each, passing, isReceiver } = slot;
+    const byReference = passing.kind === 'reference';
+    const exact = byReference || index === required.owner;
     return {
-      type: exact && !reference ? baseOf(each) : each,
-      passing: reference ? 'reference' : 'value',
+      type: exact && !byReference ? baseOf(each) : each,
+      passing: passing.kind,
       exact: exact && !(asMember && isReceiver),
     };
   });
   return chooseAsValue(checker, candidates, callArguments, { boundGoals: goals });
+}
+
+/**
+ * Whether each of a witness's `own` by-value parameters writes no word the `required` one at its
+ * position doesn't; a reference against a value is the call's to refuse.
+ */
+function wordsWithinRequired(
+  own: readonly Pick<SignatureSlot, 'passing'>[],
+  required: readonly Pick<SignatureSlot, 'passing'>[],
+): boolean {
+  return required.every(({ passing }, index) => {
+    const witness = own[index]?.passing;
+    return witness?.kind !== 'value' || passing.kind !== 'value' || passesWithin(witness, passing);
+  });
 }
 
 /**

@@ -71,6 +71,16 @@ export const lifetimeTemplates = {
     message: () =>
       "'@Keeps' stands only on a function of the std: any other function shows what it keeps, and a host's keep no language values (§5.5).",
   },
+  unboundedSizeOutsideStd: {
+    code: 5753,
+    message: () =>
+      "'@UnboundedSize' stands only on an extern struct of the std, whose natives say how its values change (§5.5).",
+  },
+  takesOutsideStd: {
+    code: 5754,
+    message: () =>
+      "'@Takes' stands only on a function of the std: any other function shows what it hands over (§5.5).",
+  },
   keepsUnknownParameter: {
     code: 5752,
     message: (name: string, function_: string) =>

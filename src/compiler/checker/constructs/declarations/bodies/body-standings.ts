@@ -65,6 +65,8 @@ export function typeChildrenOf(
       return unguarded([node.inner]);
     case 'ReferenceType':
       return unguarded([node.referent]);
+    case 'WordedType':
+      return unguarded([node.item]);
     case 'UnionType':
       return unguarded(node.members);
     case 'MeetType':

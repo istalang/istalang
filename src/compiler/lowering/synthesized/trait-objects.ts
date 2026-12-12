@@ -72,7 +72,7 @@ export function dispatchEntry(lowering: Lowering, dispatch: Dispatch): FunctionD
   const { on, required } = dispatch;
   const substitution = dispatchSubstitution(checker, dispatch);
   const parameters = tables.declared.parametersOf(required, substitution);
-  const references = parameters.map((parameter) => parameter.reference);
+  const references = parameters.map((parameter) => parameter.passing.kind === 'reference');
   const concrete = (type: Type) => tables.declared.concreteIn(substitution, type);
   const laidOut = concrete(on);
   // What a member gives converts as what its future gives, so a future is awaited, whatever the
@@ -86,7 +86,7 @@ export function dispatchEntry(lowering: Lowering, dispatch: Dispatch): FunctionD
     parameters: parameters.map((parameter, index) =>
       parameterTypeOf(tables.types, {
         type: index === 0 ? laidOut : parameter.type,
-        reference: parameter.reference,
+        passing: parameter.passing,
       }),
     ),
     result: tables.types.reference(result),

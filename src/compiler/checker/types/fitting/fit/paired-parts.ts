@@ -18,7 +18,7 @@ import {
 } from '../../type/form-variance.ts';
 import { type FunctionSlots, functionSlots } from '../../type/functions/function-slots.ts';
 import type { FieldMember, FunctionType, TraitBound, Type } from '../../type/index.ts';
-import { tupleType } from '../../type/tuples.ts';
+import { tuplePassings, tupleType } from '../../type/tuples.ts';
 import { typeChildren } from '../../type/type-children.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 
@@ -135,7 +135,9 @@ const headPairings: {
       ? pairedForms(first, second)
       : undefined,
   tuple: (first, second) =>
-    second.kind === 'tuple' && second.elements.length === first.elements.length
+    second.kind === 'tuple' &&
+    second.elements.length === first.elements.length &&
+    samePassings(first, second)
       ? pairedForms(first, second)
       : undefined,
   primitive: 'unpaired',
@@ -207,8 +209,8 @@ export function matchFunctionParts(
     }
   }
   if (one.pack !== undefined || other.pack !== undefined) {
-    const left = suffixOf(one, fixed);
-    const right = suffixOf(other, fixed);
+    const left = suffixOf(first, one, fixed);
+    const right = suffixOf(second, other, fixed);
     if (
       left === undefined ||
       right === undefined ||
@@ -222,13 +224,29 @@ export function matchFunctionParts(
   return visit(pair(one.result, other.result.type)) && (policy === 'bindPack' || qualifiers());
 }
 
-/** A fixed suffix becomes a tuple of by-value arguments. An open suffix must be the entire pack. */
-function suffixOf(slots: FunctionSlots<FormPosition>, start: number): Type | undefined {
-  const rest = slots.parameters.slice(start);
+/**
+ * A fixed suffix of `type`'s parameters becomes a tuple of by-value arguments, each item passed with
+ * its words (§8.1). An open suffix must be the entire pack.
+ */
+function suffixOf(
+  type: FunctionType,
+  slots: FunctionSlots<FormPosition>,
+  start: number,
+): Type | undefined {
+  const rest = type.parameters.slice(start);
   if (slots.pack !== undefined) {
     return rest.length === 0 ? slots.pack.type : undefined;
   }
-  return rest.some((slot) => slot.role === 'reference')
+  return rest.some((slot) => slot.passing.kind === 'reference')
     ? undefined
-    : tupleType(rest.map((slot) => slot.type));
+    : tupleType(
+        rest.map((slot) => slot.type),
+        rest.map((slot) => slot.passing),
+      );
+}
+
+/** Whether two tuples pass each item alike: tuples passing them otherwise are unrelated. */
+function samePassings(first: Type, second: Type): boolean {
+  const others = tuplePassings(second);
+  return tuplePassings(first).every((passing, index) => passing === others[index]);
 }

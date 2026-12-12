@@ -289,8 +289,9 @@ function judgedArgument(
   if (slot === undefined) {
     unreachable(`Argument ${index} was bound to no parameter.`);
   }
-  if (argument.passing !== 'receiver' && slot.reference !== (argument.passing === 'reference')) {
-    return { kind: 'reference', index, reference: slot.reference };
+  const byReference = slot.passing.kind === 'reference';
+  if (argument.passing !== 'receiver' && byReference !== (argument.passing === 'reference')) {
+    return { kind: 'reference', index, reference: byReference };
   }
   const { inference } = matching;
   const conflicts = inference.conflicts.size;
@@ -328,7 +329,7 @@ export function matchArgumentType(
   if (type === undefined) {
     return true;
   }
-  const exact = slot.reference || argument.exact === true;
+  const exact = slot.passing.kind === 'reference' || argument.exact === true;
   if (
     slot.isReceiver &&
     (exact || (argument.literal === undefined && argument.numeric === undefined))

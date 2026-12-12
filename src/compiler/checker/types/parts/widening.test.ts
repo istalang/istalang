@@ -10,6 +10,7 @@ import { typeText } from '../text/type-text.ts';
 import { simpleKind } from '../type/functions/code-kinds.ts';
 import { sendableSend } from '../type/functions/function-qualifiers.ts';
 import { functionType } from '../type/functions/function-types.ts';
+import { byReference, type Passing, plainValue } from '../type/functions/passing.ts';
 import type { Type } from '../type/index.ts';
 import { literalType } from '../type/literals.ts';
 import { intType } from '../type/primitives.ts';
@@ -19,12 +20,12 @@ import { type WideningOrigin, widened } from './widening.ts';
 const rules = fittingApart;
 const tag = unionOf([literalType('a'), literalType('b')], rules);
 
-/** A sendable function taking a value of `parameter`, by reference when `reference`, giving `result`. */
-function sendableFn(parameter: Type, result: Type, reference = false): Type {
+/** A sendable function taking a value of `parameter`, passed as `passing`, giving `result`. */
+function sendableFn(parameter: Type, result: Type, passing: Passing = plainValue): Type {
   return functionType({
     send: sendableSend,
     mark: simpleKind,
-    parameters: [{ type: parameter, reference }],
+    parameters: [{ type: parameter, passing }],
     result,
   });
 }
@@ -59,7 +60,7 @@ describe('widened', () => {
   });
 
   it('widens an invariant part only in a value built from literals', () => {
-    const takesRef = sendableFn(literalType('a'), intType, true);
+    const takesRef = sendableFn(literalType('a'), intType, byReference);
     expect(widenedText(takesRef, 'joined')).toBe('fn(&"a") -> Int');
     expect(widenedText(takesRef, 'built')).toBe('fn(&String) -> Int');
   });

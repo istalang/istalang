@@ -6,6 +6,7 @@
 import type { Parameter } from '../expressions/closures/parameters.ts';
 import type { Annotatable } from '../items.ts';
 import type { Block } from '../statements/index.ts';
+import type { Modifiers } from '../tokens/words/modifiers.ts';
 import type { FunctionQualifiers } from '../tokens/words/qualifiers.ts';
 import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
 import { type AnchoredSpan, spanAcross } from '../tree/positions.ts';
@@ -22,6 +23,8 @@ export interface FunctionDeclaration
   extends NodeOf<'FunctionDeclaration'>,
     Annotatable,
     Documented {
+  /** Written `confined`: it writes no input but its parameters and their parts (§6.1). */
+  readonly isConfined: boolean;
   readonly isExtern: boolean;
   readonly isGetter: boolean;
   readonly qualifiers: FunctionQualifiers;
@@ -35,6 +38,17 @@ export interface FunctionDeclaration
   readonly typeParameters: TypeParameters;
   readonly parameters: readonly (Parameter | Invalid)[];
   readonly returnType: TypeNode | undefined;
+}
+
+/** The modifiers `declaration`'s head writes: its qualifiers, and its `confined` and `extern`. */
+export function headModifiers(
+  declaration: Pick<FunctionDeclaration, 'isConfined' | 'isExtern' | 'qualifiers'>,
+): Modifiers {
+  return {
+    confined: declaration.isConfined ? 'confined' : undefined,
+    extern: declaration.isExtern ? 'extern' : undefined,
+    ...declaration.qualifiers,
+  };
 }
 
 /** The words a function's head spells before its name: `fn`, or `fn get` for a getter (§5.2). */

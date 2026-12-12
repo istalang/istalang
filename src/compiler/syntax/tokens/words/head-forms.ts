@@ -16,8 +16,16 @@ export interface HeadForm {
 
 export const headForms = {
   /** A defined, local or extern function's. */
-  function: { keyword: 'fn', groups: ['extern', 'kind', 'async'], name: 'a function declaration' },
-  requirement: { keyword: 'fn', groups: ['kind', 'async'], name: "a trait's function" },
+  function: {
+    keyword: 'fn',
+    groups: ['confined', 'extern', 'kind', 'async'],
+    name: 'a function declaration',
+  },
+  requirement: {
+    keyword: 'fn',
+    groups: ['confined', 'kind', 'async'],
+    name: "a trait's function",
+  },
   lambda: { keyword: 'fn', groups: ['kind', 'async'], name: 'a lambda' },
   functionType: { keyword: 'fn', groups: ['send', 'kind', 'async'], name: 'a function type' },
   externStruct: { keyword: 'struct', groups: ['extern', 'handle'], name: 'an extern struct' },

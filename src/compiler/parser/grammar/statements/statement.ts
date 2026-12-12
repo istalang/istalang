@@ -53,6 +53,7 @@ const wordParselets = {
   transient: (parser) => (atTransient(parser) ? parseTransientVariable(parser) : undefined),
   live: parseLocalFunction,
   ista: parseLocalFunction,
+  confined: parseLocalFunction,
 } satisfies WordParselets<StatementWord, (parser: Parser) => Statement | undefined>;
 
 export function parseStatement(parser: Parser): Statement | Invalid {

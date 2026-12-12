@@ -12,6 +12,7 @@ import { z } from 'zod';
 import { headForms } from '../src/compiler/syntax/tokens/words/head-forms.ts';
 import { isKeyword, keywords } from '../src/compiler/syntax/tokens/words/keywords.ts';
 import { modifierGroups } from '../src/compiler/syntax/tokens/words/modifiers.ts';
+import { parameterWords } from '../src/compiler/syntax/tokens/words/parameter-words.ts';
 import { conditionRelations } from '../src/compiler/syntax/tokens/words/type-words.ts';
 import { primitiveNames } from '../src/foundation/language/primitives.ts';
 import { compareOrdered } from '../src/foundation/language/values/order.ts';
@@ -149,4 +150,28 @@ it("highlights a condition's contextual relation words before what they relate, 
     expect(highlighted(`fn f<T ${word} Point, U ${word} { x: Int }>()`)).toEqual([word, word]);
     expect(highlighted(`${word} = ${word}.call(${word})`)).toEqual([]);
   }
+});
+
+it("highlights a parameter's words before what they modify, and the same words elsewhere as names", () => {
+  const rule = grammar.repository.contextual.patterns.find(({ comment }) =>
+    comment?.startsWith("A parameter's words"),
+  );
+  const pattern = new RegExp(rule?.match ?? '$^', 'gu');
+  const highlighted = (text: string) => [...text.matchAll(pattern)].map(([, word]) => word);
+  for (const word of parameterWords) {
+    expect(highlighted(`fn f(${word} x: T, g: fn(${word} A, ${word} Point{x})) -> T: x`)).toEqual([
+      word,
+      word,
+      word,
+    ]);
+    expect(
+      highlighted(`fn f(${word}: Int, other = ${word}) -> Int: ${word}.call(${word})`),
+    ).toEqual([]);
+  }
+  expect(highlighted('fn f(mut esc Point{x, y}, esc mut z: Z)')).toEqual([
+    'mut',
+    'esc',
+    'esc',
+    'mut',
+  ]);
 });

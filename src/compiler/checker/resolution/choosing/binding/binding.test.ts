@@ -11,6 +11,7 @@ import type { Binding } from '../../../surface/calls/call-bindings.ts';
 import { simpleKind } from '../../../types/type/functions/code-kinds.ts';
 import { sendableSend } from '../../../types/type/functions/function-qualifiers.ts';
 import { functionType } from '../../../types/type/functions/function-types.ts';
+import { plainValue } from '../../../types/type/functions/passing.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { intType } from '../../../types/type/primitives.ts';
 import {
@@ -222,7 +223,7 @@ const typeOfKind: Record<SlotKind, Type> = {
   function: functionType({
     send: sendableSend,
     mark: simpleKind,
-    parameters: [{ type: intType, reference: false }],
+    parameters: [{ type: intType, passing: plainValue }],
     result: intType,
   }),
   value: intType,
