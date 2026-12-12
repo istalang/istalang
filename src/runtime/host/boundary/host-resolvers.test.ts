@@ -58,7 +58,7 @@ function trackedRun(run: Promise<Advanced>) {
 /** A host whose `fetch` takes its resolver and hands it out. */
 function handingOut() {
   const handed = Promise.withResolvers<HostResolver>();
-  const fetch = (_arguments: readonly unknown[], call: HostCall) => {
+  const fetch = (_name: string, call: HostCall) => {
     handed.resolve(call.resolver());
   };
   return { fetch, resolver: handed.promise };
@@ -73,7 +73,7 @@ describe("a host's live resolver", () => {
   });
 
   it('resolves it within the call too, the run seeing the value after its segment', async () => {
-    const run = startLive((_arguments, call) => {
+    const run = startLive((_name: string, call: HostCall) => {
       call.resolver().resolve(41n);
     });
     expect((await run).state).toMatchObject({ kind: 'finished', outcome: 42n });
@@ -105,7 +105,7 @@ describe("a host's live resolver", () => {
   });
 
   it('panics its run when misused, even in a segment that finishes it', async () => {
-    const run = startLive((_arguments, call) => {
+    const run = startLive((_name: string, call: HostCall) => {
       const resolver = call.resolver();
       resolver.resolve(1n);
       resolver.resolve(2n);
@@ -136,7 +136,7 @@ describe("a host's live resolver", () => {
 
   it('panics its run, naming the extern, once the host lets go of it unresolved', async () => {
     const run = trackedRun(
-      startLive((_arguments, call) => {
+      startLive((_name: string, call: HostCall) => {
         call.resolver();
       }),
     );
@@ -153,7 +153,7 @@ describe("a host's live resolver", () => {
   it('keeps its run waiting while the host holds only its resolve function', async () => {
     const kept = Promise.withResolvers<HostResolver['resolve']>();
     const run = trackedRun(
-      startLive((_arguments, call) => {
+      startLive((_name: string, call: HostCall) => {
         const { resolve } = call.resolver();
         kept.resolve(resolve);
       }),
@@ -167,8 +167,8 @@ describe("a host's live resolver", () => {
 
   it("is its future's one producer once taken, a promise the extern gives back as well resolving nothing", async () => {
     const host = handingOut();
-    const run = startLive(async (_arguments, call) => {
-      await host.fetch(_arguments, call);
+    const run = startLive(async (name: string, call: HostCall) => {
+      await host.fetch(name, call);
     });
     const resolver = await host.resolver;
     await new Promise((resolve) => setImmediate(resolve));

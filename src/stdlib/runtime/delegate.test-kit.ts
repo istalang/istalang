@@ -12,8 +12,8 @@ export const header = [
   'extern live async fn charge(id: String) -> String',
 ];
 
-/** A host's `charge`, its arguments the call's. */
-type Charge = (arguments_: readonly unknown[]) => Promise<string>;
+/** A host's `charge` of an order's id. */
+type Charge = (id: string) => Promise<string>;
 
 /** A host whose `charge` answers with a receipt naming its id, counting its calls by id. */
 export function countingHost(): {
@@ -22,9 +22,9 @@ export function countingHost(): {
   readonly calls: Map<string, number>;
 } {
   const calls = new Map<string, number>();
-  const charge: Charge = ([id]) => {
-    calls.set(String(id), (calls.get(String(id)) ?? 0) + 1);
-    return Promise.resolve(`receipt for ${String(id)}`);
+  const charge: Charge = (id) => {
+    calls.set(id, (calls.get(id) ?? 0) + 1);
+    return Promise.resolve(`receipt for ${id}`);
   };
   return { host: { [chargeKey]: charge }, charge, calls };
 }

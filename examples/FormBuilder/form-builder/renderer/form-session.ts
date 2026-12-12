@@ -13,9 +13,8 @@
  *   state says so and the queue stops being read.
  * - The two extern keys are spelled here alone (`formExternKeys`), for a demo's host too. They name
  *   the library's modules by their path in the consumer's package, which only the consumer knows.
- * - Sources are written as an `ista run --host` module writes them, each taking its extern's
- *   arguments spread, so one set of mocks serves a demo's host and the app alike. `istalang/live`
- *   passes them as one array; `externsOf` spreads it.
+ * - Sources are written as every host writes externs, an `ista run --host` module's among them, so
+ *   one set of mocks serves a demo's host and the app alike.
  */
 
 import type { LiveEnded, LiveProgram, LiveStart } from 'istalang/live';
@@ -47,27 +46,10 @@ export interface FormSession {
 }
 
 /**
- * A source's implementation: its extern's arguments in, as JSON, its result out. Each source types
- * its own parameters, which only the form's compiled extern guarantees, so any parameters fit.
+ * Sources by extern key, as every host writes externs (§17.3): each takes its extern's arguments
+ * spread, as JSON, and gives its result.
  */
-type Source = (...arguments_: never[]) => unknown;
-
-/** Sources by extern key: `/pkg/src/sources/geo.countries(String)`. */
-export type Sources = Readonly<Record<string, Source>>;
-
-type HostExterns = NonNullable<LiveStart['externs']>;
-
-/** `sources` as `istalang/live` calls them: each with its arguments as one array. */
-function externsOf(sources: Sources): HostExterns {
-  return Object.fromEntries(
-    Object.entries(sources).map(([key, source]) => [
-      key,
-      // The extern's signature, which the compiled program checks its arguments against, is
-      // what the source was written to.
-      (arguments_) => (source as (...given: readonly unknown[]) => unknown)(...arguments_),
-    ]),
-  );
-}
+export type Sources = NonNullable<LiveStart['externs']>;
 
 /** The keys of a served form's two host externs, for the library at `library`. */
 export function formExternKeys(library: string) {
@@ -93,14 +75,14 @@ export function serveForm(program: LiveProgram, start: FormStart): FormSession {
     }
   });
   const keys = formExternKeys(start.library);
-  const externs = externsOf({
+  const externs: Sources = {
     ...start.sources,
     [keys.nextEvent]: events.next,
     [keys.show]: (tree: FormNode) => {
       update({ kind: 'serving', tree, waiting: false });
       return null;
     },
-  });
+  };
   program
     .start({ function: start.function, arguments: start.arguments, externs })
     .then(ended, (error: unknown) => ({ kind: 'failed', message: String(error) }) as const)

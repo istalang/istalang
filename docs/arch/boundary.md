@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-17
-last_updated: 2026-11-28
+last_updated: 2026-12-13
 tags: [boundary, json, externs, host, runtime, lowering]
 ---
 
@@ -128,11 +128,12 @@ its instance is numbered by, so its native sees only JSON:
 - Host natives (`runtime/host/boundary/host-natives.ts`) take and give JavaScript JSON, what
   `JSON.parse` of the text gives but with every integer a `bigint`, so none loses digits; what a
   host gives back is read as `JSON.stringify` would write it, `undefined` as `null` or a field
-  left out (definition/values/json-values.ts). The
-  runtime's API takes them as `(arguments, call)`. A host key the runtime's natives already have,
-  such as `/std/time.now()`, is refused at `createRuntime`, so no host replaces the clock. `ista run
-  --host` loads a module of plain functions instead (`cli/host-module.ts`), each taking the
-  arguments spread, a returned promise resolving its live future as below.
+  left out (definition/values/json-values.ts). Every host writes an extern one way (spec §17.3):
+  its arguments spread, then the call (`HostCall`), which a host needing no resolver leaves off,
+  so a runtime's externs, an `istalang/live` start's and an `ista run --host` module's
+  (`cli/host-module.ts`) are the same objects, never adapted. A host key the runtime's natives
+  already have, such as `/std/time.now()`, is refused at `createRuntime`, so no host replaces the
+  clock.
 - To a live run (spec §14), which waits in memory, an extern returning a live
   future takes the resolver of the live future its call gives, `call.resolver()`, while it runs,
   and resolves it with JSON when it can, from anywhere: the value reaches the run between its
