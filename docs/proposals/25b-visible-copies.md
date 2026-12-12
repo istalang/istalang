@@ -1,5 +1,5 @@
 ---
-description: proposal 25B of docs/proposals (25A, ownership, is the alternative) — visible copies over copy-on-write, in two stages: every heap value in one counted class, a variable letting go at its last use, or at its block's end when its type may reach a disposable, counts installed only once a value is shared; `clone` an O(1) share the checker demands for every second holder a later in-place write meets; `&` one reference to a place, lends holding their container; `confined` inferred from bodies and written to pin it; copy facts from signatures; `@Opaque` `let` parameters; read before changing value semantics, `clone`, `&`, parameters, holders and counting, or how the checker reports copies
+description: proposal 25B of docs/proposals (25A, ownership, is the alternative) — visible copies over copy-on-write, in two stages: every heap value in one counted class, a variable letting go at its last use, or at its block's end when its type may reach a disposable, counts installed only once a value is shared; `clone` an O(1) share the checker demands for every second holder a later in-place write meets; `&` one reference to a place, lends holding their container; `confined` inferred from bodies and written to pin it; copy facts from signatures; `let` and `const` parameters; read before changing value semantics, `clone`, `&`, parameters, holders and counting, or how the checker reports copies
 owner: tech-lead
 status: active
 applies_to: istalang
@@ -60,7 +60,7 @@ rows.push(r)                      # in place: the count dropped back to one
 
 fn mirror(a: Bag, b: Bag): b->items = a->items      # error: both outlive the call; write clone(a->items)
 
-fn addLine(self: &Order, @Opaque let l: Line): self.lines.push(l)   # confined, as its body shows
+fn addLine(self: &Order, const l: Line): self.lines.push(l)   # keeps l, never changes it; confined
 orders[id].addLine(l)             # refers to orders[id]: in place, no copy
 fn reset(self: &Order): state->cart = Order{}
 state->cart.reset()               # error: reset isn't confined, so state->cart can't be lent to it
@@ -79,7 +79,7 @@ source, so every other write copies a bounded number of nodes, recursive types i
 > a second holder.
 
 - **Opening:** assigning into a node (`x.items[0] = 1`), passing it or a place in it by `&`, a `&self`
-  call on it, or passing it to a `let` parameter not marked `@Opaque` (rule 6).
+  call on it, or passing it to a `let` parameter (rule 6); a `const` parameter never opens it.
 - **Not opening:** reassigning a variable or a handle's field (`h->items = []`), which lets go of the
   old value; a write to a bounded field opens only the unbounded nodes above it
   (`xs[0].count += 1` opens `xs`).
@@ -102,7 +102,7 @@ source, so every other write copies a bounded number of nodes, recursive types i
 - **Holders that outlive the flow** (a handle's state, a transient, a constant, what a call keeps, a
   future) have no end the flow can see: a value reaching an unbounded node, given to one while
   another keeps it, needs `clone` unconditionally (`b->items = clone(a->items)`). One exception: an
-  argument kept by an `@Opaque` parameter (rule 6). The caller's variable and the kept value are then
+  argument kept by a `const` parameter (rule 6). The caller's variable and the kept value are then
   two holders, and the caller needs `clone` only while its variable stays live across code that may
   open it, as for a read through `->` (rule 4): `slot.put(order); settle(slot); order.lines.push(l)` asks for `slot.put(clone(order))` when
   `settle` isn't confined.
@@ -157,9 +157,9 @@ Stage 1, and the base of the rest.
   callee's signature, never inferred from its body:
   - a result may hold every argument whose type can reach the result's;
   - an async call's future holds every by-value argument until it settles;
-  - every `&` parameter, and every `let` parameter not marked `@Opaque`, of a type reaching an
+  - every `&` and `let` parameter of a type reaching an
     unbounded node may be opened;
-  - **only a `let` parameter may be kept**, meaning reachable after the call by anything but its
+  - **only a `let` or `const` parameter may be kept**, meaning reachable after the call by anything but its
     result: in shared state, a field, a `&` parameter's place, or a closure that outlives the call.
     A borrowed parameter is never kept, and a callee storing one writes `clone`, checked against its
     body. So `render(rows)` and `validate(order)` keep nothing, and a later write to the argument
@@ -239,16 +239,25 @@ caller it is a holder like any other: passed a variable's last use, it is the on
 changes in place; passed a variable used afterwards, it is a copy event when its type reaches an
 unbounded node, and the error asks for `clone`. Nothing is "moved".
 
-- **`@Opaque let x`**: the callee may keep the argument but never opens it (no in-place write, no
-  `&`, no `&self` call, no passing it to a `let` parameter without `@Opaque`). Checked against the
-  body for user code, trusted for natives: `push`'s `x`, `op_setIndex`'s `value`, `put`'s `value` and
-  a map's new key and value are `@Opaque`. A caller that only reads the argument afterwards needs
-  nothing: `batch.push(order); log(order.id)`; rule 2 says when a later opening does. It is the first
-  annotation on a parameter (§5.5), and it stays on declarations: `Fn` types erase it, so a call
-  through a function value treats a `let` parameter as opened, and parameter modes stay three. A
-  witness must carry its requirement's `@Opaque`. Fitting runs borrowed ≤ `@Opaque let` ≤ `let`: a
-  function promising less about its argument fits where one promising more is expected, through
-  §6.4's wrapper for the borrowed case.
+- **`const x: T`**: the callee owns the argument and may keep it, but never changes it (no in-place
+  write, no `&`, no `&self` call, no passing it to a `let` parameter), as a `const` local is never
+  changed. Checked against the body for user code, trusted for natives: `push`'s `x`,
+  `op_setIndex`'s `value`, `put`'s `value` and a map's new key and value are `const`. A caller that
+  only reads the argument afterwards needs nothing: `batch.push(order); log(order.id)`; rule 2 says
+  when a later opening does.
+
+  | Written | May keep | May change |
+  |---|---|---|
+  | `x: T` | no | no |
+  | `const x: T` | yes | no |
+  | `let x: T` | yes | yes |
+
+  §6.1's "a by-value parameter is immutable, as if declared `const`" is reworded: the default is
+  *borrowed*, and `const` adds ownership. §7.1's warning for a `let` that is never mutated covers
+  `let` parameters too, and its quick fix writes `const`. `Fn` types record `const` beside `let`; a
+  witness matches its requirement's mode; fitting runs borrowed ≤ `const` ≤ `let`, a function
+  promising less about its argument fitting where one promising more is expected, through §6.4's
+  wrapper for the borrowed case.
 
 - A borrowed parameter can't change (§6.1), so a callee that changes a value takes `let`; an error
   asking for `clone(xs)` of a borrowed parameter also offers `let xs`.
@@ -256,7 +265,7 @@ unbounded node, and the error asks for `clone`. Nothing is "moved".
 - Function types record it, as `Fn`'s `Args` records `&T` (§6.4). A function borrowing `T` fits where
   one taking `let T` is expected, through §6.4's wrapper, which lets go of the argument after the
   call; not the reverse.
-- `let` and `confined` don't tell overloads apart (§6.3).
+- `let`, `const` and `confined` don't tell overloads apart (§6.3).
 
 ### 7. `confined`
 
@@ -327,7 +336,7 @@ No body can check an extern, so its claims are trusted, as `@Keeps` is (§5.5):
 - §7.2: copy events, holders, `clone` as the cause. §7.3: one `&`; lends and what they exclude; no
   two overlapping `&` in a call; user containers' elements have no place; the lend holding its
   container; the slot checks; the async ban.
-- §2.2 and the cheat sheet: `confined` and `let`. §6.1: `let` parameters. §6.3: overloads. §6.4:
+- §2.2 and the cheat sheet: `confined`, `let` and `const` parameters. §6.1: `let` and `const` parameters; the default called borrowed. §7.1: the never-mutated warning covers `let` parameters. §6.3: overloads. §6.4:
   `let T` items and their fitting; a captured `let` parameter is a cell. §8.2: requirements written
   `confined`. §9: `confined` beside the marks.
 - §16: every heap value is counted; a variable lets go at its last use, or at its block's end when
@@ -375,7 +384,8 @@ No body can check an extern, so its claims are trusted, as `@Keeps` is (§5.5):
 - Copy facts come from signatures; `confined` is one bit about writes, inferred from bodies by
   default, written as an explicit claim (on declarations, trait requirements, externs), and
   conditional on function arguments; `Fn` is unchanged.
-- `@Opaque` on a `let` parameter: kept, never opened.
+- `const` parameters: owned and kept, never changed, mirroring `const` locals; the never-mutated
+  warning suggests them.
 - `&` is one reference to a place; no two `&` of a call overlap; a lend holds its container's node;
   a user container's element has no place until a mutable accessor exists.
 - `let` parameters are holders like any other; nothing is moved.
@@ -420,7 +430,8 @@ Kept so that later reviews don't reopen them.
   claim counts.
 - **Flipping the default (confined unless marked as a writer): rejected.** It moves the same burden
   to the other side; inference from the body removes it instead.
-- **A new parameter mode for "kept, never opened": rejected** in favour of `@Opaque` on a `let`
-  parameter, which keeps three parameter modes.
+- **`@Opaque let` for "kept, never opened": replaced** by `const` parameters, which reuse an
+  existing keyword with its existing meaning, mirror `const` locals, need no annotation on a
+  parameter, and come with the never-mutated warning's quick fix.
 - **User-written `@Keeps` for cycle facts: not taken;** §16's cycle facts stay read from bodies, as
   today, and `@Keeps` stays std-only.
