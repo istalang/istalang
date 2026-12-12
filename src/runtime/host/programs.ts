@@ -16,6 +16,7 @@
 
 import type { RunTables } from '../../definition/tables/run-tables.ts';
 import { jsonText, jsonTypeOf } from '../../definition/values/json-values.ts';
+import { copied } from '../../definition/values/replacing.ts';
 import type { Value } from '../../definition/values/values.ts';
 import type { Advanced, Finished, LogRecord, StartOptions } from '../instance-state.ts';
 import { Refusal } from '../refusal.ts';
@@ -79,12 +80,14 @@ async function started(
     // A host's misuse in the step its root returned in panics it all the same.
     run.arrivals.raiseMisuse();
     const encoded = run.callInstance(start.encode, [outcome]) as Value;
+    // What the start gives is the outcome as returned, which a disposal finishing it may change.
+    const kept = copied(outcome);
     run.finish([given as Value]);
     world.endLive(run);
     // The instances it reached go on as far as they can without waiting, as a host runs any other.
     world.drain();
     checkJsonOut(tables, encoded);
-    return { state: { kind: 'finished', outcome, encoded }, spawned: [], logs };
+    return { state: { kind: 'finished', outcome: kept, encoded }, spawned: [], logs };
   } catch (error) {
     const { message, trace } = run.traces.panicOf(error);
     return { state: { kind: 'panicked', message, trace }, spawned: [], logs };

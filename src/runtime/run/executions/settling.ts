@@ -5,11 +5,15 @@
  * Then the run's own listeners hear each value, such as a call into a context waiting on its
  * invocation's future; what they settle meanwhile settles together after them, as the answer of a
  * function another instance holds does (../instances/remote-calls.ts).
+ * - A future holds the value it settles with: its settler holds a value something else holds as it
+ *   settles it, and a value built for it, held by none yet (how another instance ended), is taken as
+ *   the future's own (../holders/lifetimes/).
  */
 
 import type { Value } from '../../../definition/values/values.ts';
 import type { Waiting } from '../../natives/run-primitives.ts';
 import type { Lifetimes } from '../holders/lifetimes/index.ts';
+import { isFresh, isNode } from '../holders/lifetimes/node-counts.ts';
 import { type Future, waitingValues } from '../objects/future.ts';
 
 /** Each future with the value it settles with, which it holds. */
@@ -29,6 +33,11 @@ export class Settler {
 
   /** Settles each future with its value, calling what waits on them. */
   settleTogether(settling: Settling): void {
+    for (const [, value] of settling) {
+      if (isNode(value) && isFresh(value)) {
+        this.#lifetimes.adoptBuilt(value);
+      }
+    }
     if (this.#settledByListeners !== undefined) {
       this.#settledByListeners.push(...settling);
       return;

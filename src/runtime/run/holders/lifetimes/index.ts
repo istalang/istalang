@@ -2,29 +2,35 @@
  * Holders, as compiled code keeps them (ir-first design, decision 5; docs/arch/definition.md,
  * "Holders"): lowering places every hold and let-go, so this module only counts and acts.
  *
- * - **Counted** values reach a disposable: each holder is counted, on the object itself for a run
- *   object and in a WeakMap for a composite, and what loses its last holder is disposed. Values
- *   losing it together go in rounds, the newest object first; what a disposed value held loses its
- *   holder only once that disposal is done, in the next round. A let-go during a round joins it
- *   rather than starting one of its own, but for one `apart` from it: code a disposal runs, a
- *   declared `dispose` or a `Deferred`'s function, whose let-gos are disposed as they happen, as a
- *   running call's are, so before its value is gone (§16), and a `select`'s losers before its
- *   winning case's body (§15.4).
+ * - **One counted class.** Every heap value is counted but what lives behind a seam (a handle's
+ *   state, a host's value): a run object on itself, a composite node on the node (node-counts.ts).
+ *   A write changes a node in place only while it has one holder; else it copies it, the copy's
+ *   parts held by the copy too. So one mechanism answers "may this write happen in place".
+ * - **What loses its last holder** lets go of what it held: a run object is disposed, a node
+ *   releases its parts. Objects losing it together go in rounds, the newest first; what a disposed
+ *   object held loses its holder only once that disposal is done, in the next round. A let-go
+ *   during a round joins it rather than starting one of its own, but for one `apart` from it: code
+ *   a disposal runs, a declared `dispose` or a `Deferred`'s function, whose let-gos are disposed as
+ *   they happen, as a running call's are, so before its value is gone (§16), and a `select`'s losers
+ *   before its winning case's body (§15.4).
  * - **A panic passed over** (a termination's, `disposingPastPanics`) lets go of what each frame it
  *   unwinds through held (`unwound`), as its compiled code catches it on the way out.
  * - **Disposal is final.** An object is marked disposed as its round takes it, before its `dispose`
  *   runs, and a hold on it counts nothing from then on: whatever reaches it later (a mock recording
  *   its `dispose` call, §18) neither brings it back nor disposes it again as it lets go.
- * - **Heap** values reach none: nothing is counted, but a value given a second holder is marked
- *   shared, for good. A write changes a value in place only while it is unique: counted once, or
- *   never shared. A shared value is copied, its parts then shared or held by the copy too.
- * - **Plain** values are neither: `hold` and `letGo` pass over anything that isn't an object.
+ * - **Pinned holders** never let go: the constant pool, the instances' closures, the JSON the run
+ *   wrote values as (`written`). A pinned node is never changed in place.
+ * - **Plain** values are neither: `hold` and `letGo` pass over anything that isn't an object, and
+ *   a run object whose type reaches no disposable is never counted.
  * - A value changed in place forgets what was derived from it (its hash, its map's table, its
  *   depth, the JSON written of it and the host's object of that JSON), so derived data stays
- *   keyed by values that never change under it. The JSON the run wrote values as is kept here
- *   (`written`), each held for good: shared, so no part of it changes in place.
- * - A native builds its result around values it borrowed, where compiled code moves each part in:
- *   its taker `adopt`s it, a composite of counted type it built holding each of its parts in turn.
+ *   keyed by values that never change under it.
+ * - **What a native gives** may be a value it built or a part of its arguments: its taker `adopt`s
+ *   it. A node just built (held by none) is held once and holds each of its parts in turn; a node
+ *   something holds already is held once more. What a native removed from a collection is handed
+ *   to its call, and its result takes it over where it holds it, rather than holding it again.
+ * - **Copying on every write**, a test's mode (`Writes`), copies even a node with one holder, which
+ *   value semantics can't tell apart; a test may be told of each node a write copies.
  */
 
 import { lifetimeOf } from '../../../../definition/tables/type-facts.ts';
@@ -35,106 +41,164 @@ import { forgetPlainOf } from '../../../../definition/values/json-values.ts';
 import {
   type CompositeValue,
   childValues,
-  isComposite,
   type Value,
   withChildValues,
 } from '../../../../definition/values/values.ts';
+import { pushAll } from '../../../../foundation/structures/stack.ts';
 import { panicOf } from '../../../natives/panic.ts';
 import { partsAlong, type Step } from '../../objects/reference.ts';
 import { RunObject } from '../../objects/run-object.ts';
-import { WrittenJson } from '../written-json.ts';
+import {
+  hasOneHolder,
+  heldFirst,
+  heldOnce,
+  isCountedObject,
+  isFresh,
+  isNode,
+  pinned,
+  releasedParts,
+} from './node-counts.ts';
 import { itemTypeOf, typedParts } from './typed-parts.ts';
+import { WrittenJson } from './written-json.ts';
 
 /** What disposing an object that lost its last holder does: its `dispose`, its stop, its contents. */
 export type Disposer = (object: RunObject) => readonly Value[];
 
-const composites = new Set(['tuple', 'struct', 'variant', 'array', 'map', 'closure']);
-
-/** Whether `value` is a composite whose holders a count or a shared mark can follow. */
-function isNode(value: Value | undefined): value is CompositeValue {
-  return value !== undefined && isComposite(value) && composites.has(value.kind);
+/** How a run's writes treat a node with one holder (`Lifetimes`), which only a test chooses. */
+export interface Writes {
+  /** Whether every write copies, even a node nothing else holds. */
+  readonly copiesEveryWrite: boolean;
+  /** Told of each node a write copied, since something else held it or every write copies. */
+  readonly copied?: (node: CompositeValue) => void;
+  /** Whether each commit audits every count against what holds it (count-audit.ts). */
+  readonly audits?: boolean;
 }
 
+/** Writes in place where a node has one holder, as every run but a test's does. */
+const inPlaceWrites: Writes = { copiesEveryWrite: false };
+
 export class Lifetimes {
-  readonly #counts = new WeakMap<object, number>();
-  readonly #shared = new WeakSet<object>();
-  /** What the run wrote values as (../written-json.ts), each `Json` held for good. */
-  readonly written = new WrittenJson((json) => this.share(json));
+  /** What the run wrote values as (written-json.ts), each `Json` pinned. */
+  readonly written = new WrittenJson((json) => this.pin(json));
   readonly #dispose: Disposer;
   readonly #types: readonly RunType[];
   readonly #values: RuntimeValues;
+  /** How its writes treat a node with one holder, and whether its commits audit counts. */
+  readonly writes: Writes;
   /** The objects that lost their last holder, waiting for the round collecting them. */
   #zeros: RunObject[] | undefined;
   /** Whether a disposal's panic stops none of the others (`disposingPastPanics`). */
   #passesPanics = false;
 
-  constructor(dispose: Disposer, types: readonly RunType[], values: RuntimeValues) {
+  constructor(
+    dispose: Disposer,
+    types: readonly RunType[],
+    values: RuntimeValues,
+    writes: Writes = inPlaceWrites,
+  ) {
     this.#dispose = dispose;
     this.#types = types;
     this.#values = values;
+    this.writes = writes;
   }
 
   /** Another holder of `value`; none of a disposed object, which nothing brings back (§16). */
-  readonly hold = (value: Value | undefined): void => {
-    if (value instanceof RunObject) {
-      if (!value.disposed) {
-        value.count += 1;
-      }
-    } else if (isNode(value)) {
-      this.#counts.set(value, (this.#counts.get(value) ?? 0) + 1);
-    }
-  };
+  readonly hold = holdOnce;
 
   /**
-   * Another holder of `value`, of `type`, which a native gave: a composite of counted type with no
-   * count yet is one it built, counted once and holding each of its parts; any other part is held,
-   * or shared where it is an in-place value.
+   * Another holder of `value`, of `type`, which a native gave: a node just built is held once and
+   * holds each of its parts in turn, any other node once more, a run object when its type is
+   * counted. A value in `handedOver`, which the native removed from a collection, takes over the
+   * collection's holder instead, and leaves the list.
    */
-  adopt(value: Value | undefined, type: TypeReference): void {
+  adopt(value: Value | undefined, type: TypeReference, handedOver: Value[] = []): void {
     const pending: [Value | undefined, TypeReference][] = [[value, type]];
     for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
       const [part, partType] = next;
-      const lifetime = lifetimeOf(this.#types, partType);
-      if (lifetime === 'inPlace') {
-        this.share(part);
-      } else if (lifetime === 'counted' && isNode(part) && !this.#counts.has(part)) {
-        this.#counts.set(part, 1);
-        pending.push(...typedParts(this.#types, part, partType));
-      } else if (lifetime === 'counted') {
+      const handed = handedOver.indexOf(part as Value);
+      if (handed >= 0) {
+        handedOver.splice(handed, 1);
+      } else if (isNode(part) && isFresh(part)) {
+        heldFirst(part);
+        pushAll(pending, typedParts(this.#types, part, partType));
+      } else if (isNode(part) || lifetimeOf(this.#types, partType) === 'counted') {
         this.hold(part);
       }
     }
   }
 
-  /** Another holder of `value`, of `type`: counted, or marked shared where it is in place. */
+  /** Another holder of `value`, of `type`, when values of its type are counted. */
   keep(value: Value | undefined, type: TypeReference): void {
-    const lifetime = lifetimeOf(this.#types, type);
-    if (lifetime === 'counted') {
+    if (lifetimeOf(this.#types, type) === 'counted') {
       this.hold(value);
-    } else if (lifetime === 'inPlace') {
-      this.share(value);
     }
   }
 
-  /** Marks `value`, an in-place value, as having another holder. */
-  readonly share = (value: Value | undefined): void => {
-    if (isNode(value)) {
-      this.#shared.add(value);
+  /**
+   * Pins `value`: held for good, by a holder that never lets go of it, so it never changes in
+   * place. What was built here and held by none yet (a constant, an instance's closure) is pinned
+   * whole, since nothing lets go of any part of it either; a part something holds already is held
+   * once more, by the part pinned around it.
+   */
+  readonly pin = (value: Value | undefined): void => {
+    if (!isNode(value)) {
+      return;
+    }
+    const pending: Value[] = isFresh(value) ? [...childValues(value)] : [];
+    pinned(value);
+    for (let next = pending.pop(); pending.length > 0 || next !== undefined; next = pending.pop()) {
+      if (isNode(next) && isFresh(next)) {
+        pushAll(pending, childValues(next));
+        pinned(next);
+      } else if (next instanceof RunObject ? isCountedObject(next) : isNode(next)) {
+        this.hold(next);
+      }
     }
   };
+
+  /**
+   * Another holder of `value`, built here of nodes held by none and of values something holds:
+   * each node just built is held once and holds its parts in turn, anything else is held once more;
+   * a run object only where `counts` says its holders are counted. Gives `value` back.
+   */
+  adoptBuilt<Given extends Value | undefined>(
+    value: Given,
+    counts: (object: RunObject) => boolean = isCountedObject,
+  ): Given {
+    const pending: (Value | undefined)[] = [value];
+    for (let next = pending.pop(); pending.length > 0 || next !== undefined; next = pending.pop()) {
+      if (next instanceof RunObject) {
+        if (counts(next)) {
+          this.hold(next);
+        }
+      } else if (isNode(next) && isFresh(next)) {
+        heldFirst(next);
+        pushAll(pending, childValues(next));
+      } else if (isNode(next)) {
+        heldOnce(next);
+      }
+    }
+    return value;
+  }
 
   /**
    * One holder fewer of each of `values`, let go of together; disposes what loses its last one, in
    * rounds, so values losing it at one block exit go newest first.
    */
   readonly letGo = (...values: (Value | undefined)[]): void => {
-    const outermost = this.#zeros === undefined;
-    const zeros = this.#zeros ?? [];
-    this.#zeros = zeros;
-    for (const value of values) {
-      this.#release(value, zeros);
+    const round = this.#zeros;
+    if (round !== undefined) {
+      for (const value of values) {
+        released(value, round);
+      }
+      return;
     }
-    if (outermost) {
+    const zeros: RunObject[] = [];
+    for (const value of values) {
+      released(value, zeros);
+    }
+    if (zeros.length > 0) {
+      this.#zeros = zeros;
       try {
         this.#collect(zeros);
       } finally {
@@ -183,59 +247,36 @@ export class Lifetimes {
     }
   };
 
-  /** Whether `node` has one holder: changing it in place changes no other's value. */
-  isUnique(node: Value): boolean {
-    if (node instanceof RunObject || !isNode(node)) {
-      return true;
-    }
-    const count = this.#counts.get(node);
-    return (count === undefined || count <= 1) && !this.#shared.has(node);
-  }
-
   /**
-   * Another holder of `value`, read back from a snapshot: an object is held once more; a composite,
-   * which comes back held by this holder alone, is counted once and holds each of its parts in turn.
+   * Whether a write may change `node` in place: it has one holder, so no other's value changes, and
+   * writes don't all copy.
    */
-  adoptRestored(value: Value | undefined): void {
-    const pending: (Value | undefined)[] = [value];
-    for (let next = pending.pop(); pending.length > 0 || next !== undefined; next = pending.pop()) {
-      if (isNode(next) && !this.#counts.has(next)) {
-        this.#counts.set(next, 1);
-        pending.push(...childValues(next));
-      } else {
-        this.hold(next);
-      }
-    }
+  changesInPlace(node: Value): boolean {
+    return !this.writes.copiesEveryWrite && (!isNode(node) || hasOneHolder(node));
   }
 
   /**
-   * `node` as its writer may change it: itself when unique; else a copy, whose parts its original
-   * shares, the writer letting go of the original for it.
+   * `node` as its writer may change it: itself when it has one holder; else a copy, whose parts
+   * its original shares, the writer's holder moving from the original to the copy.
    */
   owned(node: CompositeValue): CompositeValue {
-    if (this.isUnique(node)) {
+    if (this.changesInPlace(node)) {
       this.#values.forget(node);
       forgetDepth(node);
       forgetPlainOf(node);
       this.written.forget(node);
       return node;
     }
-    const copy = copiedNode(node, this.#values);
+    this.writes.copied?.(node);
+    const copy =
+      node.kind === 'map' ? this.#values.copiedMap(node) : withChildValues(node, childValues(node));
     for (const child of childValues(copy)) {
-      if (isNode(child) && this.#counts.has(child)) {
+      if (child instanceof RunObject ? isCountedObject(child) : isNode(child)) {
         this.hold(child);
-      } else if (child instanceof RunObject) {
-        if (child.count > 0) {
-          this.hold(child);
-        }
-      } else {
-        this.share(child);
       }
     }
-    if (this.#counts.has(node)) {
-      this.#counts.set(copy, 1);
-      this.letGo(node);
-    }
+    heldFirst(copy);
+    this.letGo(node);
     return copy;
   }
 
@@ -294,45 +335,61 @@ export class Lifetimes {
     });
   }
 
-  /** Lets go of `value` into `zeros`: a counted composite losing its last holder lets go of its parts. */
-  #release(first: Value | undefined, zeros: RunObject[]): void {
-    const pending: (Value | undefined)[] = [first];
-    for (
-      let value = pending.pop();
-      pending.length > 0 || value !== undefined;
-      value = pending.pop()
-    ) {
-      if (value instanceof RunObject) {
-        releaseObject(value, zeros);
-      } else if (isNode(value)) {
-        pending.push(...this.#releasedNode(value));
-      }
-    }
-  }
-
-  /** Lets go of the composite `node`; the parts it held, should that be its last holder. */
-  #releasedNode(node: CompositeValue): readonly Value[] {
-    const count = this.#counts.get(node);
-    if (count === undefined) {
-      return [];
-    }
-    this.#counts.set(node, count - 1);
-    return count === 1 ? childValues(node) : [];
-  }
-
   /** Disposes `zeros` in rounds, newest first, what each held losing it in the round after. */
   #collect(zeros: RunObject[]): void {
     while (zeros.length > 0) {
       const round = zeros.splice(0).sort((first, second) => second.object - first.object);
-      const released: Value[] = [];
+      const releasedByRound: Value[] = [];
       for (const object of round) {
         object.disposed = object.endsWithDisposal;
-        released.push(...this.#dispose(object));
+        releasedByRound.push(...this.#dispose(object));
       }
-      for (const value of released) {
-        this.#release(value, zeros);
+      for (const value of releasedByRound) {
+        released(value, zeros);
       }
     }
+  }
+}
+
+/** Lets go of `value` into `zeros`: a node losing its last holder lets go of its parts. */
+function released(first: Value | undefined, zeros: RunObject[]): void {
+  if (first instanceof RunObject) {
+    releaseObject(first, zeros);
+    return;
+  }
+  // Most let-gos leave their node held by another: no walk, nothing allocated.
+  const parts = isNode(first) ? releasedParts(first) : [];
+  if (parts.length === 0) {
+    return;
+  }
+  const pending: Value[] = [];
+  pushParts(pending, parts);
+  for (let value = pending.pop(); value !== undefined; value = pending.pop()) {
+    if (value instanceof RunObject) {
+      releaseObject(value, zeros);
+    } else if (isNode(value)) {
+      pushParts(pending, releasedParts(value));
+    }
+  }
+}
+
+/** Pushes the composite ones of `parts`: a primitive part has no holders to let go of. */
+function pushParts(pending: Value[], parts: readonly Value[]): void {
+  for (const part of parts) {
+    if (typeof part === 'object' && part !== null) {
+      pending.push(part);
+    }
+  }
+}
+
+/** Another holder of `value`; none of a disposed object, which nothing brings back (§16). */
+function holdOnce(value: Value | undefined): void {
+  if (value instanceof RunObject) {
+    if (!value.disposed) {
+      value.count += 1;
+    }
+  } else if (isNode(value)) {
+    heldOnce(value);
   }
 }
 
@@ -344,9 +401,4 @@ function releaseObject(object: RunObject, zeros: RunObject[]): void {
       zeros.push(object);
     }
   }
-}
-
-/** A shallow copy of `node`, its parts in a list of their own; a map's keeps its table. */
-function copiedNode(node: CompositeValue, values: RuntimeValues): CompositeValue {
-  return node.kind === 'map' ? values.copiedMap(node) : withChildValues(node, childValues(node));
 }

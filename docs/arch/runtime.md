@@ -4,7 +4,7 @@ owner: toolchain
 status: active
 applies_to: src/runtime, src/stdlib/prelude (async section)
 last_verified: 2026-12-09
-last_updated: 2026-12-10
+last_updated: 2026-12-12
 tags: [runtime, run, snapshot, durability, lifetimes, futures]
 ---
 
@@ -109,10 +109,16 @@ it as a native, with exactly the summary its extern predecessor had (spec §5.5)
 
 ## Holders and disposal (`run/holders/lifetimes/index.ts`)
 
-- Lowering places every hold and let-go; the run only counts and acts. **Counted** values (their
-  type reaches a disposable) are counted per holder, on the object for a run object and in a
-  WeakMap for a composite; **in-place** values are marked shared on a second holder, changed in place
-  only while unique; **plain** values are passed over.
+- Lowering places every hold and let-go; the run only counts and acts. **Counted** values, every
+  heap value but what lives behind a seam (proposal 25B, rule 3), are counted per holder: a run
+  object on itself (counted where its type reaches a disposable), a composite node on a private
+  field every constructor reserves (`definition/values/builders.ts`). A write changes a node
+  in place only while it has one holder, else copies it (`owned`); **plain** values are passed over.
+- A node losing its last holder releases its parts, so counts stay exact. **Pinned** holders never
+  let go: the constant pool, the instances' closures and the JSON a run wrote (`written`), so a
+  constant is never changed in place (`let p = ORIGIN; p.x = 1` copies). What a run kept as an
+  instance's outcome is a copy no count sees, since a disposal finishing the run may change what it
+  no longer counts as held.
 - What loses its last holder is disposed in rounds, newest object first; what a disposed value held
   loses its holder in the next round. Code a disposal runs, a declared `dispose` or a `Deferred`'s
   function, is collected `apart` from the round disposing it, each let-go as it happens, so before
@@ -120,9 +126,15 @@ it as a native, with exactly the summary its extern predecessor had (spec §5.5)
 - Disposal is final: an object is marked disposed as its round takes it, and a snapshot keeps the
   mark, so no later hold counts on it, a mock recording its `dispose` call included (§18), and it
   is never disposed twice.
-- A native's result is `adopt`ed by its declared type: a composite it built holds its parts. One
-  storing an item through `&` (`push`, `setEntry`, ...) keeps it by its item type first, so the
-  item, even read from the place it changes, keeps its value (`keepItems`).
+- A native's result is `adopt`ed by its declared type: a node just built (held by none) is held once
+  and holds its parts in turn; a part of an argument, held already, is held once more. One storing
+  an item through `&` (`push`, `setEntry`, ...) keeps it by its item type first, so the item, even
+  read from the place it changes, keeps its value (`keepItems`). What a native removes through `&`
+  (`pop`, `splice`, a map entry deleted or replaced) is handed to its call: its result takes the
+  collection's holder over where it holds the value, the rest is let go of as it returns.
+- A test may run every write copying (`Writes.copiesEveryWrite`), which keeps value semantics
+  whatever the counts say, be told of each copy, or audit every count at each commit against what
+  holds it (`host/instances/snapshot/count-audit.ts`).
 - An async call holds what it was given until it ends (`Execution.given`).
 - A disposed call stops where it waits, runs no code of its own, and its frame lets go in the round
   after, its `onExit` cleanups (a pending `try`'s handler among them) running then; an ended call is
@@ -203,18 +215,22 @@ makes its mocks of it (testing.ista): `mock` binds a replacement recording its c
 
 - `format.ts`: the persisted shape. Objects by id (cells; futures, a pending one with what waits
   on it, `waiting`, as the prelude keeps it; executions; calls that ended, which a handle may
-  outlive and which keep no frame; weak references; resources; mocks); values as trees with run
-  objects as handles; frames as data (function, the
+  outlive and which keep no frame; weak references; resources; mocks), each saying whether its
+  holders are counted; a node reached more than once (two holders, or a holder and a borrow) as an
+  object of its own, `node`, under an id past the serial, every value naming it as a handle; any
+  other value as a tree, with run objects as handles; frames as data (function, the
   label of the `park` it stands at, registers, where a register may hold a `&` reference), each
   execution with the transients' cells it kept where it started, each by instance (an entry or a
   dictionary) and register (its frame's own shares are its transient registers); live executions, timers, watches of other instances' ends, the ready queue,
   the running invocations (the spawned one `root`), context constants, the serial, the seed and
   draws, spawned count, the outcome's encoder (a closure), options and status (a finished one with its outcome
   and, where encoded, its JSON).
-- `write.ts`: a root walk from what the instance keeps. Holders are not written.
+- `write.ts`: a root walk from what the instance keeps, twice: a first pass tallies how often each
+  node is reached, the second writes. Holders are not written.
+- `holdings.ts`: what holds what, the one statement of it, which restoring and the count audit read.
 - `restore.ts`: objects made first, then filled; every holder counted again as the writing run
-  counted it (`Lifetimes.adoptRestored`): a composite comes back held by one holder, so value
-  semantics can't tell it from the shared original. The root invocation ends the instance again as
+  counted it (`Lifetimes.adoptBuilt`, holdings.ts), so a node shared before a commit is one node
+  after it, and a write copies it as it would have. The root invocation ends the instance again as
   it returns; any other is re-answered from the resident's last commit, or dropped when its caller
   is gone. A snapshot naming an object it doesn't hold is refused (`snapshotMismatch`), as are an
   unknown format version or shape (`FormatError`) and a Definition the store lacks

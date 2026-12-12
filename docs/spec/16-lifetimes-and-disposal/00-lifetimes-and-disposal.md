@@ -4,13 +4,15 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-12-05
+last_updated: 2026-12-12
 tags: [language, spec]
 ---
 
 # 16. Lifetimes and disposal
 
 Pending futures, slots and inboxes, and revertible messages are **disposable**: they satisfy the built-in `Disposable` trait, and the runtime calls `dispose` when nothing holds them anymore. Code never calls `dispose`, or names it as a value except as a test's mock target (§18); it releases a value with `drop`. Only a value with an identity of its own can be disposable, so only a shared struct (§5.4) or an extern type may be. That is how user code gets a disposable resource: `fn dispose(self: Lease)` makes the shared struct `Lease` disposable, and a `dispose` declared for an extern type a host provides makes it disposable too. A plain struct that declares `dispose` is a compile error, because copies of a value have no single identity to dispose.
+
+**Every heap value is counted.** The runtime counts the holders of every heap value but what lives behind a handle's seam (§7.2): a disposable's, to dispose it as its count reaches zero, and every other's, so a write changes a value in place only while it has one holder, and copies it while another holds it. A constant, the constant pool and the JSON an instance wrote a value as (§19.2) are held for good: such a value is never changed in place, so `let p = ORIGIN; p.x = 1` copies, and `ORIGIN` stays. The cycle rule below holds only for values reaching a disposable; any other value needs no count of zero to go.
 
 A program's `dispose` is found the way an operator's function is (§13.1), beside the type it disposes: in the module declaring that type. It is plain code: it takes the value as its one parameter, returns unit, and can't be `async`. The value can't outlive its disposal, so inside `dispose` it is used only as `*self` (or `self->field`) or passed to an extern function, or to a std function whose `@Keeps` stands for it (§5.5); storing it, copying it into a variable, capturing it or passing it to any other function is a compile error.
 

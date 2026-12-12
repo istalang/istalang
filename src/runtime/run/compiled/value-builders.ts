@@ -141,19 +141,26 @@ export class ValueBuilders {
   };
 
   /**
-   * A new cell holding `value`, held by the register it lands in when `counted`; a shared struct's,
-   * of type entry `disposing`, runs the `dispose` it declares as it is let go of.
+   * A new cell holding `value`, moved in, which it lets go of as it goes when `valueCounted`; held
+   * by the register it lands in when `counted`, its own holders counted. A shared struct's, of type
+   * entry `disposing`, runs the `dispose` it declares as it is let go of.
    */
-  readonly cell = (value: Value, counted: boolean, disposing?: number): Cell => {
-    const made = new Cell(this.#newId(), value, counted, disposing);
+  readonly cell = (
+    value: Value,
+    valueCounted: boolean,
+    counted: boolean,
+    disposing?: number,
+  ): Cell => {
+    const made = new Cell(this.#newId(), value, valueCounted, disposing);
     made.count = counted ? 1 : 0;
     return made;
   };
 
   #keptAgain(values: readonly Value[], counted: boolean): void {
-    const keep = counted ? this.#lifetimes.hold : this.#lifetimes.share;
-    for (const value of values) {
-      keep(value);
+    if (counted) {
+      for (const value of values) {
+        this.#lifetimes.hold(value);
+      }
     }
   }
 }

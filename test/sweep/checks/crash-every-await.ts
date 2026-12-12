@@ -6,7 +6,9 @@
  * then is what committing and restoring keep, its suspended frames spilled and restored included,
  * whichever build commits and whichever restores (docs/work/done/ir-first/design.md, "Verification").
  * It stands for the cross-check of two backends, gone with the interpreter
- * (docs/work/done/ir-first/coverage.md). What it holds of a program is each run it read back.
+ * (docs/work/done/ir-first/coverage.md). Each commit audits every holder count against what holds
+ * it (runtime/host/instances/snapshot/count-audit.ts), so a count a read-back keeps wrong shows
+ * even where the program's result doesn't. What it holds of a program is each run it read back.
  */
 
 import fc from 'fast-check';
@@ -33,7 +35,7 @@ async function readBacksAlike(_: undefined, { subject }: { readonly subject: Pro
     definition,
     subject,
     { crashEveryAwait: true },
-    shuffledBuild,
+    { readBack: shuffledBuild, writes: { copiesEveryWrite: false, audits: true } },
   );
   expect(crashing).toEqual(await observedOf(subject));
   return readBacks;

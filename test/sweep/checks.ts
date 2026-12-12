@@ -3,6 +3,7 @@
  * a row, with what it holds of each kind of subject it checks (swept.ts).
  */
 
+import { copyEveryWrite } from './checks/copy-every-write.ts';
 import { crashEveryAwait } from './checks/crash-every-await.ts';
 import { folding } from './checks/folding.ts';
 import { formatting } from './checks/formatting.ts';
@@ -16,6 +17,7 @@ import type { Check } from './swept.ts';
 type CheckKind =
   | 'golden'
   | 'crashEveryAwait'
+  | 'copyEveryWrite'
   | 'realTime'
   | 'formatting'
   | 'numbering'
@@ -26,6 +28,7 @@ type CheckKind =
 export const checks = {
   golden,
   crashEveryAwait,
+  copyEveryWrite,
   realTime: realTimeRun,
   formatting,
   numbering,

@@ -3,6 +3,11 @@
  * by value semantics (§7.2): a model where every holder keeps a value of its own, so no shared value
  * observably changes. The aliasing property (aliasing.test.ts) compares a run against the model.
  *
+ * - **Beyond straight lines:** branches and loops, so a value's last holder lets go on one path
+ *   only; commits, so values cross a snapshot (an async case's `await`); a constant written after
+ *   it is bound; natives giving back parts of their arguments (`rows[i]`, `pop`, `slice`); and
+ *   `json.encode`'s memo, written before a value changes and after.
+ *
  * - **One shape of value:** `Outer` of two `Inner`s, each an array, an array of arrays and a map
  *   keyed by arrays, so a write reaches nested paths, items pushed into collections and map keys.
  * - **Steps are generated blind** and rendered through the model, which skips one it can't run (an
@@ -45,6 +50,14 @@ const stepFields = {
   through: { into: anyIndex, side: anySide, from: anyIndex, item: anyItem },
   spread: { from: anyIndex, side: anySide, into: anyIndex, intoSide: anySide, item: anyItem },
   selfSlice: { into: anyIndex, side: anySide, at: anyIndex },
+  commit: {},
+  branch: { into: anyIndex, other: anyIndex, side: anySide, item: anyItem, bound: fc.nat(3) },
+  loop: { from: anyIndex, side: anySide, into: anyIndex, intoSide: anySide },
+  fromConstant: { into: anyIndex, side: anySide },
+  popItem: { into: anyIndex, side: anySide },
+  rowCopy: { from: anyIndex, side: anySide, at: anyIndex, item: anyItem },
+  sliced: { from: anyIndex, side: anySide, item: anyItem },
+  encoded: { from: anyIndex, side: anySide },
 };
 
 type StepKind = keyof typeof stepFields;
@@ -72,7 +85,9 @@ export const caseSteps: fc.Arbitrary<readonly Step[]> = fc.array(step, {
   maxLength: 14,
 });
 
-const declarations = `struct Inner:
+const declarations = `const base: Inner = Inner{items: [7, 8], rows: [[9]], tags: [:]}
+
+struct Inner:
   items: Array<Int>
   rows: Array<Array<Int>>
   tags: Map<Array<Int>, Int>
@@ -118,7 +133,8 @@ export function aliasingProgram(cases: readonly (readonly Step[])[]): {
     at % 2 === 0 ? `  const r${at} = await case${at}()` : `  const r${at} = case${at}()`,
   );
   const shown = rendered.map((_, at) => `...r${at}, -2`).join(', ');
-  const text = `import * as runtime from '/std/runtime'
+  const text = `import * as json from '/std/json'
+import * as runtime from '/std/runtime'
 
 ${declarations}
 ${rendered.map(({ text: body }) => body).join('\n')}
@@ -139,7 +155,7 @@ function renderedCase(
   name: string,
   async: boolean,
 ): { readonly text: string; readonly expected: readonly number[] } {
-  const model = new CaseModel();
+  const model = new CaseModel(async);
   for (const each of steps) {
     (stepWriters[each.kind] as (model: CaseModel, step: Step) => void)(model, each);
   }
@@ -151,6 +167,8 @@ function renderedCase(
 
 /** A case being rendered: its lines, and the model's values they make. */
 class CaseModel {
+  /** Whether the case runs on frames, so it may await. */
+  readonly async: boolean;
   readonly variables: Outer[] = [initial()];
   readonly snapshots: Outer[] = [];
   readonly closures: Outer[] = [];
@@ -161,6 +179,16 @@ class CaseModel {
   /** The line declaring each variable. */
   readonly #declaring = [0];
   readonly #written = new Set<number>();
+
+  constructor(async: boolean) {
+    this.async = async;
+  }
+
+  /** Records `row` as the next result, `r<n>`, which `line` declares a `let` and changes. */
+  result(row: number[], line: (name: string) => string): void {
+    this.lines.push(line(`r${this.results.length}`));
+    this.results.push(row);
+  }
 
   /** The variable `at` names. */
   variable(at: number): number {
@@ -293,6 +321,65 @@ const stepWriters = {
       model.lines.push(`${path}.items[${at}..${at + 1}] = ${path}.items`);
       items.splice(at, 1, ...items);
     }
+  },
+  commit: (model) => {
+    if (model.async) {
+      model.lines.push('await runtime.commit()');
+    }
+  },
+  branch: (model, { into, other, side, item, bound }) => {
+    const taken = model.innerOf(into, side).items.length > bound;
+    const [yes, no] = [model.written(into, side), model.written(other, side)];
+    model.lines.push(
+      `if ${model.read(into, side)}.items.length() > ${bound}: ${yes}.items.push(${item})\n  else: ${no}.items.push(${item})`,
+    );
+    model.innerOf(taken ? into : other, side).items.push(item);
+  },
+  loop: (model, { from, side, into, intoSide }) => {
+    const items = [...model.innerOf(from, side).items];
+    model.lines.push(
+      `for x in ${model.read(from, side)}.items: ${model.written(into, intoSide)}.items.push(x)`,
+    );
+    model.innerOf(into, intoSide).items.push(...items);
+  },
+  fromConstant: (model, { into, side }) => {
+    model.lines.push(`${model.written(into, side)} = base`);
+    (model.variables[model.variable(into)] as Outer)[side] = {
+      items: [7, 8],
+      rows: [[9]],
+      tags: new Map(),
+    };
+  },
+  popItem: (model, { into, side }) => {
+    const { items } = model.innerOf(into, side);
+    const popped = items.pop() ?? -1;
+    model.result(
+      [popped],
+      (name) => `const ${name} = [${model.written(into, side)}.items.pop() ?? -1]`,
+    );
+  },
+  rowCopy: (model, { from, side, at, item }) => {
+    const row = model.innerOf(from, side).rows[at];
+    if (row !== undefined) {
+      model.result(
+        [...row, item],
+        (name) => `let ${name} = ${model.read(from, side)}.rows[${at}]\n  ${name}.push(${item})`,
+      );
+    }
+  },
+  sliced: (model, { from, side, item }) => {
+    const rest = model.innerOf(from, side).items.slice(1);
+    model.result(
+      [...rest, item],
+      (name) => `let ${name} = ${model.read(from, side)}.items.slice(1)\n  ${name}.push(${item})`,
+    );
+  },
+  encoded: (model, { from, side }) => {
+    const { items } = model.innerOf(from, side);
+    model.result(
+      [JSON.stringify(items).length],
+      (name) => `const ${name} = [json.stringify(${model.read(from, side)}.items).length()]`,
+    );
   },
 } satisfies { readonly [Kind in StepKind]: (model: CaseModel, step: StepOf<Kind>) => void };
 

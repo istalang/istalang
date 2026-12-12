@@ -4,7 +4,7 @@ owner: toolchain
 status: active
 applies_to: src/codegen
 last_verified: 2026-12-09
-last_updated: 2026-12-10
+last_updated: 2026-12-12
 tags: [codegen, backend, frames, javascript]
 ---
 
@@ -68,12 +68,15 @@ type; and the instantiated code states each plain entry's arity beside its entri
 ## Lifetimes per register
 
 A register's type gives its lifetime (`definition/tables/type-facts.ts`, `lifetimeOf`): **counted**
-registers get `hold` and `letGo`, **in-place** ones `share` where a value gains a holder, **plain** ones
-nothing. A `letGo` of several registers is one batched call, as is a `return`'s `releasing`, with
-its value too in a frame stopping as its call is disposed (`return STOPPED`); a counted register let
-go of or moved out is emptied (`emptied`), so a register never holds what it gave away; any other
-holds nothing to let go of, so it is left as it is. `newCell` passes its `dispose` entry, run
-as the cell loses its last holder.
+registers, every heap value's, get `hold` where a value gains a holder (a new one included) and
+`letGo`; **plain** ones nothing. A `letGo` of several registers is one batched call, as is a
+`return`'s `releasing`, with its value too in a frame stopping as its call is disposed (`return
+STOPPED`); a counted register let go of or moved out is emptied, so a register never holds what it
+gave away (`a = b = letGo(a, b)`, the runtime's `letGo` giving back nothing); any other holds
+nothing to let go of, so it is left as it is. A composite constant is pinned as the program is
+instantiated (`pin`). `newCell` passes whether its value is counted and whether the cell is (a
+shared struct's handle may be plain while the struct it holds is counted), and its `dispose`
+entry, run as the cell loses its last holder.
 
 An entry with counted registers runs inside a `try` whose `catch` hands them to `unwound` before
 rethrowing: a panic a termination passes over (§12) lets go of what every frame it unwinds

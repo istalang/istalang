@@ -6,8 +6,12 @@
  * - A native takes its arguments as values; one the extern takes by `&` is a reference, whose
  *   changes it makes through its context (`changes`): in place where the value is unique, else in
  *   a copy that takes its place (holders/lifetimes/index.ts).
- * - What a native gives lands in the call's register, which owns it, so a counted result is held:
- *   a native gives back a part of its argument as readily as a value it made.
+ * - What a native gives lands in the call's register, which owns it, so its result is adopted
+ *   (holders/lifetimes/): a native gives back a part of its argument as readily as a value it made.
+ * - **What a native removes** from a collection through `changes` is handed to its call: its result
+ *   takes the collection's holder over where it holds the value (`pop` giving the element it took),
+ *   and the rest is let go of as the native returns. So the runtime knows a native hands over what
+ *   it removed by watching it remove it, with no claim to trust.
  * - The context is built once per extern, as it is first called: what the call is and the
  *   program's types, over the run's capabilities (capabilities.ts), built once. A run binds every
  *   extern as it loads, and calls few of them.
@@ -20,7 +24,6 @@ import {
 } from '../../definition/tables/extern-signature.ts';
 import { rebindsFunctions } from '../../definition/tables/index.ts';
 import type { RunTables } from '../../definition/tables/run-tables.ts';
-import { lifetimeOf } from '../../definition/tables/type-facts.ts';
 import type { TypeReference } from '../../definition/tables/types.ts';
 import type { ClosureOf, CompositeValue, Value } from '../../definition/values/values.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
@@ -37,6 +40,7 @@ import type {
 import { Refusal } from '../refusal.ts';
 import { capabilitiesOf } from './capabilities.ts';
 import { deref } from './compiled/places.ts';
+import type { Writes } from './holders/lifetimes/index.ts';
 import type { Instance } from './instances/instances.ts';
 import type { World } from './instances/world.ts';
 import type { Reference } from './objects/reference.ts';
@@ -54,6 +58,8 @@ export interface RunSeams {
   readonly log: (record: LogRecord) => void;
   /** The program's version, its Definition's content hash, which `runtime.version()` gives (§17.1). */
   readonly version: string;
+  /** How its writes treat a value with one holder: in place, unless a test says otherwise. */
+  readonly writes?: Writes | undefined;
 }
 
 type Entry = (...parameters: never[]) => unknown;
@@ -85,7 +91,7 @@ export function bindNatives(
   return (index, signature) => {
     const { key } = functions[index] as { readonly key: string };
     const native = binding.natives[key] as Native;
-    let current: readonly Value[] = [];
+    let current: Call = { passed: [], removed: [] };
     let context: FullNativeContext | undefined;
     const references = signature.parameters.flatMap((parameter, at) =>
       parameter.kind === 'reference' ? [at] : [],
@@ -99,7 +105,7 @@ export function bindNatives(
         }
       }
       const outer = current;
-      current = given;
+      current = { passed: given, removed: [] };
       // A native reads what a `&` argument refers to, and changes it through `changes`.
       const values =
         references.length === 0
@@ -110,17 +116,25 @@ export function bindNatives(
       context ??= contextOf(run, run.traces.nameOf(index, key), signature, {
         binding,
         capabilities,
-        passed: () => current,
+        call: () => current,
       });
       try {
         const result = native(values, context);
-        run.lifetimes.adopt(result, signature.result);
+        const { removed } = current;
+        run.lifetimes.adopt(result, signature.result, removed);
+        run.lifetimes.letGo(...removed);
         return result;
       } finally {
         current = outer;
       }
     }) as Entry;
   };
+}
+
+/** A native's call in progress: what it was passed, and what it removed from a collection so far. */
+interface Call {
+  readonly passed: readonly Value[];
+  readonly removed: Value[];
 }
 
 /** The context the native named `name` runs in: its own call, and the run's capabilities. */
@@ -131,11 +145,11 @@ function contextOf(
   {
     binding,
     capabilities,
-    passed,
+    call,
   }: {
     readonly binding: Pick<RunSeams, 'clock' | 'version'>;
     readonly capabilities: NativeCapabilities;
-    readonly passed: () => readonly Value[];
+    readonly call: () => Call;
   },
 ): FullNativeContext {
   return {
@@ -156,7 +170,8 @@ function contextOf(
       if (collection === undefined) {
         return unreachable(`${name} changes parameter ${position}, which is no reference.`);
       }
-      return changesOf(run, passed()[position] as unknown as Reference, collection);
+      const now = call();
+      return changesOf(run, now.passed[position] as unknown as Reference, collection, now.removed);
     },
     trace: () => run.traces.here(),
     callerTrace: () => run.traces.callerHere(),
@@ -167,10 +182,15 @@ function contextOf(
  * The changes a native makes through `reference` to the array or map of `type` at its place: every
  * value on the way to it made its own first (`Lifetimes.opened`); items it adds kept by their own
  * types before it changes, so one read from the very place it changes (`xs.push(xs)`) is the value
- * as it was; those it removes let go of, when counted.
+ * as it was; those it removes handed to its call (`removed`), each still held by the holder the
+ * collection had of it.
  */
-function changesOf(run: Run, reference: Reference, type: TypeReference): ValueChanges {
-  const counted = lifetimeOf(run.tables.types, type) === 'counted';
+function changesOf(
+  run: Run,
+  reference: Reference,
+  type: TypeReference,
+  removed: Value[],
+): ValueChanges {
   const unique = (): CompositeValue => {
     const { cell, path } = reference;
     const { root, node } = run.lifetimes.opened(cell.value, path);
@@ -182,8 +202,8 @@ function changesOf(run: Run, reference: Reference, type: TypeReference): ValueCh
   };
   const released = (items: readonly (Value | undefined)[]) => {
     for (const item of items) {
-      if (counted) {
-        run.lifetimes.letGo(item);
+      if (item !== undefined) {
+        removed.push(item);
       }
     }
   };
@@ -195,6 +215,7 @@ function changesOf(run: Run, reference: Reference, type: TypeReference): ValueCh
     },
     pop: () => {
       const popped = elements().pop();
+      released([popped]);
       return popped;
     },
     splice: (start, count, items) => {
@@ -207,9 +228,9 @@ function changesOf(run: Run, reference: Reference, type: TypeReference): ValueCh
       released(replaced === undefined ? [] : [replaced[0], replaced[1]]);
     },
     deleteEntry: (key) => {
-      const removed = run.values.deleteEntryInPlace(unique() as never, key);
-      released(removed === undefined ? [] : [removed[0], removed[1]]);
-      return removed !== undefined;
+      const deleted = run.values.deleteEntryInPlace(unique() as never, key);
+      released(deleted === undefined ? [] : [deleted[0], deleted[1]]);
+      return deleted !== undefined;
     },
   };
 }

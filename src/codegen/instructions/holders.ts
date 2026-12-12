@@ -1,8 +1,8 @@
 /**
  * What keeping a register's value takes in compiled code (docs/arch/definition.md, "Holders"), by
  * its lifetime class (definition/tables/type-facts.ts `lifetimeOf`): a counted value is held and let
- * go of by the runtime, an in-place one marked shared once it has a second holder, a plain one needs
- * neither. Each helper spells a statement an instruction's line ends with (index.ts).
+ * go of by the runtime, a plain one needs neither. Each helper spells a statement an instruction's
+ * line ends with (index.ts).
  */
 
 import { type Instruction, operandsOf } from '../../definition/instructions/instruction.ts';
@@ -34,32 +34,30 @@ export function lifetime(scope: HolderScope, index: Register) {
   return entry === undefined || entry.borrowed ? 'plain' : lifetimeOf(scope.types, entry.type);
 }
 
-/** What keeping another holder of the value in `index` takes, as a statement. */
+/**
+ * What another holder of the value in `index` takes, as a statement: a value read or copied, or a
+ * new one, which its register is the first to hold.
+ */
 export function held(scope: HolderScope, index: Register): string {
-  switch (lifetime(scope, index)) {
-    case 'counted':
-      return ` hold(${register(index)});`;
-    case 'inPlace':
-      return ` share(${register(index)});`;
-    default:
-      return '';
-  }
-}
-
-/** What a new value in `index` takes: its register holds it, when its holders are counted. */
-export function made(scope: HolderScope, index: Register): string {
   return lifetime(scope, index) === 'counted' ? ` hold(${register(index)});` : '';
 }
 
 /**
- * Empties each of `registers` holding a counted value, as it is let go of or moved out, so a panic
- * unwinding lets go of none twice (`countedRegisters`); any other holds nothing to let go of.
+ * Empties each of `registers` holding a counted value, as it is moved out, so a panic unwinding
+ * lets go of none twice (`countedRegisters`); any other holds nothing to let go of.
  */
-export function emptied(scope: HolderScope, registers: readonly Register[]): string {
-  return registers
-    .filter((each) => lifetime(scope, each) === 'counted')
-    .map((each) => ` ${register(each)} = undefined;`)
-    .join('');
+function emptied(scope: HolderScope, registers: readonly Register[]): string {
+  const counted = registers.filter((each) => lifetime(scope, each) === 'counted');
+  return counted.length === 0 ? '' : ` ${counted.map(register).join(' = ')} = undefined;`;
+}
+
+/**
+ * Lets go of each of `registers` holding a counted value, emptying it as `emptied` does: the
+ * runtime's `letGo` gives back nothing, which the registers take.
+ */
+export function letGoOf(scope: HolderScope, registers: readonly Register[]): string {
+  const counted = registers.filter((each) => lifetime(scope, each) === 'counted').map(register);
+  return counted.length === 0 ? '' : `${counted.join(' = ')} = letGo(${counted.join(', ')});`;
 }
 
 /** Empties each register `instruction` moves out of (`operandsOf`) but writes again. */

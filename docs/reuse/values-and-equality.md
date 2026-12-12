@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-12-10
+last_updated: 2026-12-12
 tags: [reuse, values, equality, maps, json, natives, runtime]
 ---
 
@@ -13,7 +13,7 @@ tags: [reuse, values, equality, maps, json, natives, runtime]
 ## Units
 
 - narrow a `Value` to composite, array, map or closure → `isComposite` (`src/definition/values/values.ts`), `elementsOf`, `mapValueOf`, `handleTarget`, `closureOf` (`src/definition/values/kinds.ts`)
-- build a tuple, struct, variant, array or closure, from TypeScript or compiled code (the run's `builders`) → `tupleValue`, `structValue`, `variantValue`, `arrayValue`, `closureValue` (`src/definition/values/builders.ts`), each composite's one layout
+- build a tuple, struct, variant, array, map or closure, from TypeScript or compiled code (the run's `builders`) → `tupleValue`, `structValue`, `variantValue`, `arrayValue`, `mapValue`, `closureValue` (`src/definition/values/builders.ts`), each composite's one layout, its count of holders reserved
 - make a handle to a heap object, or a value of an extern type holding its payload → `handleTo`, `externValue` (`src/definition/values/builders.ts`)
 - read or replace a composite's children or depth, or get the maximum persisted value depth → `childValues`, `withChildValues` (`src/definition/values/values.ts`), `depthOf`, `maximumDepth` (`src/definition/values/depth.ts`)
 - rebuild a value with some of its parts replaced, at any depth, on a stack of its own → `replacingParts` (`src/definition/values/replacing.ts`)
@@ -38,7 +38,7 @@ tags: [reuse, values, equality, maps, json, natives, runtime]
 - order two `bigint`s or UTF-16 `string`s → `compareOrdered` (`src/foundation/language/values/order.ts`)
 - find the `json.Json` type entry, the variant each of its union's members is (found by what the variant holds) → `jsonTypeOf` (`src/definition/values/json-values.ts`)
 - convert between `json.Json` values, JSON text, and host JS values → `jsonText`, `jsonOfText`, `plainOfJson` (deeply frozen, the same object for an array or map it met before; `forgetPlainOf` as one changes in place), `jsonOfPlain` (`src/definition/values/json-values.ts`)
-- give the `Json` an instance wrote a value as before, per type, held for good and forgotten as the value changes in place → `WrittenJson` (`src/runtime/run/holders/written-json.ts`), a run's as `Lifetimes.written`, reached by natives as `NativeEncodings` (`src/runtime/natives/run-capabilities.ts`)
+- give the `Json` an instance wrote a value as before, per type, held for good and forgotten as the value changes in place → `WrittenJson` (`src/runtime/run/holders/lifetimes/written-json.ts`), a run's as `Lifetimes.written`, reached by natives as `NativeEncodings` (`src/runtime/natives/run-capabilities.ts`)
 
 ## One-way rules
 
