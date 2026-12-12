@@ -17,7 +17,8 @@ import {
   codePointsAt,
 } from '../../foundation/text/code-points.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
-import { checkedIndex, selectionOf } from '../positions.ts';
+import { checkedIndex } from '../../runtime/natives/indexing.ts';
+import { selectionOf } from '../positions.ts';
 import { rangeOf } from '../ranges.ts';
 import { int, text } from '../values/arguments.ts';
 

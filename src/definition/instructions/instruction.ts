@@ -154,13 +154,15 @@ const operandTable: Handlers<undefined, Instruction, [], Partial<Operands>> = {
     moved: [i.value],
     slots: slotUse(i.type, 'type'),
   }),
-  load: (_, i) => ({ written: [i.dst], read: [placeRoot(i.place)], ...placeUse(i.place) }),
+  load: (_, i) => ({ written: [i.dst], read: placeReads(i.place), ...placeUse(i.place) }),
   store: (_, i) => ({
-    read: [placeRoot(i.place), i.value],
+    read: [...placeReads(i.place), i.value],
     moved: [i.value],
     ...placeUse(i.place),
   }),
-  reference: (_, i) => ({ written: [i.dst], read: [placeRoot(i.place)], ...placeUse(i.place) }),
+  reference: (_, i) => ({ written: [i.dst], read: placeReads(i.place), ...placeUse(i.place) }),
+  lend: (_, i) => ({ written: [i.into], read: placeReads(i.place), ...placeUse(i.place) }),
+  endLend: (_, i) => ({ read: [i.reference] }),
   transient: (_, i) => ({ written: [i.dst], labels: [i.target] }),
   contextConstant: (_, i) => ({ written: [i.dst], labels: [i.target] }),
   makeContextConstant: (_, i) => ({ read: [i.value] }),
@@ -240,6 +242,8 @@ export function borrowSourceOf(
     case 'load':
     case 'reference':
       return { dst: subject.dst, from: subject.place.root.register };
+    case 'lend':
+      return { dst: subject.into, from: subject.place.root.register };
     default:
       return undefined;
   }
@@ -260,9 +264,12 @@ export function operandsOf(subject: Instruction): Operands {
   };
 }
 
-/** The register a place starts from. */
-function placeRoot(place: Place): Register {
-  return place.root.register;
+/** The registers a place reads: its root's, and each element step's key. */
+function placeReads(place: Place): readonly Register[] {
+  return [
+    place.root.register,
+    ...place.path.flatMap((step) => (step.kind === 'element' ? [step.key] : [])),
+  ];
 }
 
 /** Where control goes from `subject`, at `pc`: its labels, and on to the next unless it ends a block. */

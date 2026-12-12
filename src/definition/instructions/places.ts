@@ -6,8 +6,13 @@
  *   register holds (a variable passed by `&` or captured, a transient, the struct behind a shared
  *   struct's handle), or the place a reference register refers to. Its path steps into a tuple's
  *   element, a struct's field or a known variant's field, each a step of its own kind.
- * - **An indexed element is no step:** lowering reads it with its container's `op_index` and writes it
- *   back with `op_setIndex` (docs/arch/definition.md, "Places"), so following a path never runs code.
+ * - **An `Array`'s or a `Map`'s element is a step** too (proposal 25B, rule 7), by the key a
+ *   register holds; which of the two its container is, the type table says, so the step doesn't.
+ *   Following a path never runs code, but a key no element stands at panics, as indexing does.
+ * - **A lend** is a reference whose path steps into an element, a slot its container can move or
+ *   remove: it holds every container on its path until `endLend`, which panics where the place
+ *   changed under it (docs/arch/definition.md, "Places"). Lends end innermost first, and none is
+ *   open at a wait. Any other `&` is a plain `reference`.
  * - **Writes are in place when unique.** `store` changes each value along its path where nothing
  *   else holds it, and copies it from there down where something does (ir-first design, decision
  *   5); derived data cached for a value changed in place is forgotten with it.
@@ -30,6 +35,7 @@ const step = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('tuple'), index: fieldIndex }),
   z.strictObject({ kind: z.literal('field'), field: orSlot(fieldIndex) }),
   z.strictObject({ kind: z.literal('variant'), variant: variantIndex, field: fieldIndex }),
+  z.strictObject({ kind: z.literal('element'), key: register }),
 ]);
 
 export type PlaceStep = z.output<typeof step>;
@@ -62,6 +68,19 @@ const store = defineInstruction('store', { place, value: register });
 const reference = defineInstruction('reference', { dst: register, place });
 
 /**
+ * `into`, a reference register, refers to `place`, rooted at a cell or a reference, whose path
+ * steps into an element: its path opened down to the place, a key no element stands at panicking,
+ * and every container on it held until `endLend`.
+ */
+const lend = defineInstruction('lend', { into: register, place });
+
+/**
+ * Ends the lend `reference` holds: panics unless the live path from its root still reaches each
+ * container it holds, then lets go of them.
+ */
+const endLend = defineInstruction('endLend', { reference: register });
+
+/**
  * `dst`, a cell register of a transient (§7.1), borrows the cell of the nearest call this one is
  * nested in that runs the same function and has made one, and jumps to `target`; where none has,
  * on to the initializer, which makes it with `newCell` into `dst`, shared from then on with the
@@ -90,6 +109,8 @@ export const placeInstructions = [
   load,
   store,
   reference,
+  lend,
+  endLend,
   transient,
   contextConstant,
   makeContextConstant,

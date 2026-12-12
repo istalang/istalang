@@ -18,8 +18,7 @@ import type { Value } from '../../definition/values/values.ts';
 import { operatorFunctions } from '../../foundation/language/well-known/implicit-calls.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
-import { Panic } from '../../runtime/natives/panic.ts';
-import { checkedIndex } from '../positions.ts';
+import { checkedEntry, checkedIndex } from '../../runtime/natives/indexing.ts';
 import { int } from '../values/arguments.ts';
 
 const keyType = parameterKey('K');
@@ -42,11 +41,8 @@ export const mapNatives = (keys: NativeKeys): Natives<NativeContext> => ({
   [keys.of('delete', referenceKey(map), keyType)]: ([, k], context) =>
     context.changes(0).deleteEntry(k ?? null),
   [keys.of(operatorFunctions.index, map, keyType)]: ([m, k], { values }) => {
-    const found = values.entryValue(mapValueOf(m), k ?? null);
-    if (found === undefined) {
-      throw new Panic('The map holds no such key.');
-    }
-    return found;
+    const found = mapValueOf(m);
+    return (found.entries[checkedEntry(values.entryPosition(found, k ?? null))] ?? [null, null])[1];
   },
   [keys.of(operatorFunctions.setIndex, referenceKey(map), keyType, valueType)]: (
     [, k, v],

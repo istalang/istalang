@@ -115,6 +115,8 @@ const effects: Handlers<CodeFunction, Instruction, [], Partial<Omit<Effect, 'mov
     code.registers[i.dst]?.borrowed === true ? { borrowed: [i.dst] } : { owned: [i.dst] },
   store: () => ({}),
   reference: (_, i) => ({ borrowed: [i.dst] }),
+  lend: (_, i) => ({ borrowed: [i.into] }),
+  endLend: () => ({}),
   transient: (_, i) => ({ borrowed: [i.dst] }),
   contextConstant: (_, i) => ({ taken: { owned: [i.dst], to: i.target } }),
   makeContextConstant: () => ({}),
