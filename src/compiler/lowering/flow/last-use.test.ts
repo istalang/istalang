@@ -120,11 +120,10 @@ live async fn main() -> Array<Int>:
     expect({ gives, copies }).toEqual({ gives: [1, 2], copies: 0 });
   });
 
-  it(
-    'that may reach a disposable hands it to a variable of an enclosing block',
-    { timeout: slowTestTimeout },
-    async () => {
-      const { gives, copies } = await ranCounting(`
+  it('that may reach a disposable hands it to a variable of an enclosing block', {
+    timeout: slowTestTimeout,
+  }, async () => {
+    const { gives, copies } = await ranCounting(`
 fn gathered(nested: Bool) -> Array<Int>:
   if nested:
     let out: Array<fn() -> Int> = []
@@ -138,8 +137,6 @@ fn gathered(nested: Bool) -> Array<Int>:
 live async fn main() -> Array<Int>:
   gathered(true)
 `);
-      expect({ gives, copies }).toEqual({ gives: [1, 2], copies: 0 });
-    },
-  );
+    expect({ gives, copies }).toEqual({ gives: [1, 2], copies: 0 });
+  });
 });
-
