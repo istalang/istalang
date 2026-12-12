@@ -227,7 +227,10 @@ otherwise.
   log(items)` needs no `clone`, since an `Outbox` can't reach a cart's items.
 - **Where an argument comes from:** a call's result that reaches a handle counts as read from
   elsewhere, not as the flow's own, unless the flow created it, so `clearCart(current())`, with
-  `current()` returning a handle from a context constant, makes its caller unconfined.
+  `current()` returning a handle from a context constant, makes its caller unconfined. A call
+  returning a fresh handle counts as created by the flow: the std's factories (`Inbox.create`, a new
+  `Slot`, `holder()`, `onExit`) carry that claim, and a user function is inferred to within a package
+  when it returns only handles it made.
 - **Inferred from the body within a package,** as a greatest fixpoint over recursive functions, so a
   plain function is free; a caller's error names the write that made a callee unconfined. A lambda
   writing a cell its enclosing function created counts as that function's own write.
