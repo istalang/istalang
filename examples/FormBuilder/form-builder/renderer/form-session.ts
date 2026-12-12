@@ -1,0 +1,136 @@
+/**
+ * A served form, as a frontend holds it: the browser's driver (`serve`, forms/form.ista) started
+ * once as a live run, its two host externs bridged to a subscribable state.
+ *
+ * - It runs on the page's main thread, in the page's realm (spec §3): `show` hands the tree
+ *   straight to React, with no message channel between.
+ * - `nextEvent` awaits the next event the frontend sends. Events sent before the run awaits one
+ *   queue in order, so a burst of input is never dropped.
+ * - The run ends at a valid submit, with the form's whole value, or by panicking: either way the
+ *   state says so and the queue stops being read.
+ * - The two extern keys are spelled here alone. They name the library's modules by their path in
+ *   the consumer's package, which is why `library` is a parameter.
+ * - Sources are written as an `ista run --host` module writes them, each taking its extern's
+ *   arguments spread, so one set of mocks serves a demo's host and the app alike. `istalang/live`
+ *   passes them as one array; `externsOf` spreads it.
+ */
+
+import type { LiveEnded, LiveProgram, LiveStart } from 'istalang/live';
+import type { FormEvent, FormNode } from './tree.ts';
+
+/** What a served form shows: the tree, until its run ends. */
+export type FormState =
+  | { readonly kind: 'starting' }
+  | { readonly kind: 'serving'; readonly tree: FormNode }
+  | { readonly kind: 'submitted'; readonly value: unknown }
+  | { readonly kind: 'failed'; readonly message: string };
+
+export interface FormStart {
+  /** The key of the form's browser function, as `program.starts` lists it. */
+  readonly function: string;
+  /** Its params and the user, as JSON. */
+  readonly arguments: readonly unknown[];
+  /** The sources the form imports, by extern key. */
+  readonly sources: Sources;
+  /** The library's module path in the consumer's package. */
+  readonly library?: string;
+}
+
+export interface FormSession {
+  readonly state: () => FormState;
+  /** Calls `listener` on every change of `state`; returns its unsubscribe. */
+  readonly subscribe: (listener: () => void) => () => void;
+  readonly send: (event: FormEvent) => void;
+}
+
+/**
+ * A source's implementation: its extern's arguments in, as JSON, its result out. Its parameters are
+ * `any` because each source types its own, which only the form's compiled extern guarantees.
+ */
+type Source = (...arguments_: any[]) => unknown;
+
+/** Sources by extern key: `/pkg/src/sources/geo.countries(String)`. */
+export type Sources = Readonly<Record<string, Source>>;
+
+type HostExterns = NonNullable<LiveStart['externs']>;
+
+/** `sources` as `istalang/live` calls them: each with its arguments as one array. */
+function externsOf(sources: Sources): HostExterns {
+  return Object.fromEntries(
+    Object.entries(sources).map(([key, source]) => [key, (arguments_) => source(...arguments_)]),
+  );
+}
+
+/** Where `form-builder/` sits in the example app's package. */
+const defaultLibrary = '/pkg/form-builder';
+
+/** Starts the form `start` names on `program`, and serves it. */
+export function serveForm(program: LiveProgram, start: FormStart): FormSession {
+  let state: FormState = { kind: 'starting' };
+  const listeners = new Set<() => void>();
+  const update = (next: FormState) => {
+    state = next;
+    for (const listener of listeners) {
+      listener();
+    }
+  };
+  const events = eventQueue();
+  const library = start.library ?? defaultLibrary;
+  const externs = externsOf({
+    ...start.sources,
+    [`${library}/forms/form.nextEvent()`]: events.next,
+    [`${library}/forms/form.show(${library}/forms/tree.Node)`]: (tree: FormNode) => {
+      update({ kind: 'serving', tree });
+      return null;
+    },
+  });
+  program
+    .start({ function: start.function, arguments: start.arguments, externs })
+    .then(ended, (error: unknown) => ({ kind: 'failed', message: String(error) }) as const)
+    .then(update);
+  return {
+    state: () => state,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    send: events.send,
+  };
+}
+
+/** What a run's end shows. */
+function ended(end: LiveEnded): FormState {
+  switch (end.kind) {
+    case 'finished':
+      return { kind: 'submitted', value: end.outcome };
+    case 'panicked':
+      return { kind: 'failed', message: end.message };
+    case 'unsettled':
+      return { kind: 'failed', message: 'The form stopped before it was submitted' };
+  }
+}
+
+/** Events in the order sent, each taken by one `next`. */
+function eventQueue() {
+  const sent: FormEvent[] = [];
+  let waiting: ((event: FormEvent) => void) | undefined;
+  return {
+    send: (event: FormEvent) => {
+      if (waiting === undefined) {
+        sent.push(event);
+      } else {
+        const take = waiting;
+        waiting = undefined;
+        take(event);
+      }
+    },
+    next: (): Promise<FormEvent> => {
+      const first = sent.shift();
+      return first === undefined
+        ? new Promise((resolve) => {
+            waiting = resolve;
+          })
+        : Promise.resolve(first);
+    },
+  };
+}

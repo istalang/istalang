@@ -150,6 +150,7 @@ const RUNTIME = [
     path: 'forms/tree',
     names: [
       'FieldWidget',
+      'ValueKind',
       'RepeatWidget',
       'VariantWidget',
       'LayoutWidget',
@@ -847,6 +848,7 @@ class UnitGen {
           ['field', field],
           ['hide', node && !writesTag && isHidden(node) ? `${target!.expr}.shown` : undefined],
           ['widget', this.widget(sc, n.widget, n.ui)],
+          ['kind', `${this.uses.name('ValueKind')}.${pascal(n.type)}`],
           ['label', this.prop(sc, n.label)],
           ['help', n.help === undefined ? undefined : this.prop(sc, n.help)],
           ['value', n.computed === undefined ? undefined : this.close(sc, n.computed)],

@@ -13,6 +13,17 @@ enum Orientation { Horizontal, Vertical }
 
 enum Gap { Sm, Md, Lg }
 
+# What a field holds, as its form JSON types it: how a frontend encodes what is typed into it (a
+# text input alone can't tell "10115" from 10115).
+enum ValueKind:
+  Text
+  Number
+  Integer
+  Boolean
+  Date
+  Datetime
+  File
+
 enum FieldWidget:
   Input(placeholder: String?)
   Textarea(rows: Int?)
@@ -72,6 +83,7 @@ enum Node:
   Field(
     key: String
     widget: FieldWidget
+    kind: ValueKind
     parent: ParentUi?
     label: String
     help: String?

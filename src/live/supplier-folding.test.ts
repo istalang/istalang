@@ -27,8 +27,12 @@ const ceilings = {
   '/std/json.toJson': 10,
 } as const;
 
-/** The reached total of code entries P2d leaves. */
-const codeCeiling = 709;
+/**
+ * The reached total of code entries P2d leaves, plus one: the encoder of the field's value kind
+ * (`/std/json._toJson<tree.ValueKind>`), a type the shown tree gained, which crosses to the host as
+ * each of the tree's enums does, with an encoder of its own.
+ */
+const codeCeiling = 710;
 
 it('the supplier form reaches no more entries of a declaration than folding leaves', {
   timeout: slowTestTimeout,

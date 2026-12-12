@@ -3,6 +3,8 @@
  * browser host resolves `nextEvent` when the user acts and draws each tree `show` gets.
  */
 
+import { sourceMocks } from '../../sources/mocks.ts';
+
 const events = [
   { _type: 'Submit' }, // while the form is invalid: it keeps serving
   { _type: 'Set', key: 'n2', value: '"de"' },
@@ -18,7 +20,5 @@ const events = [
 export default {
   '/pkg/form-builder/forms/form.nextEvent()': () => Promise.resolve(events.shift()),
   '/pkg/form-builder/forms/form.show(/pkg/form-builder/forms/tree.Node)': () => null,
-  '/pkg/src/sources/geo.countries(String)': () => [{ id: 'de', name: 'Germany' }],
-  '/pkg/src/sources/geo.cities(String)': () => [{ id: 'ber', name: 'Berlin' }],
-  '/pkg/src/sources/approvals.ask(String, Int)': () => true,
+  ...sourceMocks,
 };

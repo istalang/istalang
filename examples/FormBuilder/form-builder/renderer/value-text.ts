@@ -1,0 +1,77 @@
+/**
+ * A field's value as the text an input edits, by the field's value kind. The tree gives a value as
+ * JSON and `Set` takes JSON, so a typed text is encoded by its kind: `10115` is a number only in a
+ * number field.
+ *
+ * - A text that holds no value of the kind (an empty or half-typed number) encodes to nothing: the
+ *   input keeps it as a draft, and the field keeps its last value.
+ * - A datetime travels as RFC 3339 in UTC, and an input edits it in the browser's local time.
+ */
+
+import type { ValueKind } from './tree.ts';
+
+interface KindText {
+  /** The `<input type>` that edits it. */
+  readonly input: string;
+  /** The text shown for a value. */
+  readonly text: (value: unknown) => string;
+  /** The JSON a typed text sets, or `undefined` when it holds no value. */
+  readonly json: (text: string) => string | undefined;
+}
+
+const plain: KindText = {
+  input: 'text',
+  text: String,
+  json: (text) => JSON.stringify(text),
+};
+
+const kinds = {
+  Text: plain,
+  File: plain,
+  Date: { ...plain, input: 'date' },
+  Number: {
+    input: 'number',
+    text: String,
+    json: (text) =>
+      text.trim() === '' || !Number.isFinite(Number(text)) ? undefined : text.trim(),
+  },
+  Integer: {
+    input: 'number',
+    text: String,
+    json: (text) => (/^\s*-?\d+\s*$/u.test(text) ? text.trim() : undefined),
+  },
+  Boolean: {
+    input: 'checkbox',
+    text: String,
+    json: (text) => (text === 'true' || text === 'false' ? text : undefined),
+  },
+  Datetime: {
+    input: 'datetime-local',
+    text: (value) => localDatetime(new Date(String(value))),
+    json: (text) => {
+      const at = new Date(text);
+      return Number.isNaN(at.getTime()) ? undefined : JSON.stringify(at.toISOString());
+    },
+  },
+} satisfies Record<ValueKind['_type'], KindText>;
+
+/** The `<input type>` that edits a value of `kind`. */
+export function inputTypeOf(kind: ValueKind): string {
+  return kinds[kind._type].input;
+}
+
+/** The text an input shows for `json`, a field's value; empty while unanswered. */
+export function textOf(kind: ValueKind, json: string | null): string {
+  return json === null ? '' : kinds[kind._type].text(JSON.parse(json));
+}
+
+/** The JSON `text` sets on a field of `kind`, or `undefined` when it holds no value. */
+export function jsonOf(kind: ValueKind, text: string): string | undefined {
+  return kinds[kind._type].json(text);
+}
+
+/** `at` as a `datetime-local` input's value, in local time. */
+function localDatetime(at: Date): string {
+  const local = new Date(at.getTime() - at.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
+}

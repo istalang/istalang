@@ -5,7 +5,7 @@
  * through their live functions as their hosts start them (`ista run --host`): a suite's tests are
  * ista code, which calls nothing live. Its generator, run as its users run it (Node's type
  * stripping, the built formatter), gives the generated modules checked in, so they never drift
- * from it, and its schema's types pass the type tests beside them.
+ * from it, its schema's types pass the type tests beside them, and its renderer and app typecheck.
  *
  * Each project is loaded once for the file.
  */
@@ -50,6 +50,14 @@ function checked(name: string) {
 
 const clean = { unloadable: [], errors: [] };
 
+/** How tsc ends, run with `args` in FormBuilder's folder. */
+function tscInFormBuilder(...args: readonly string[]) {
+  const run = spawnSync(execPath, [tsc, ...args], { cwd: formBuilder, encoding: 'utf8' });
+  return { code: run.status, out: run.stdout, err: run.stderr };
+}
+
+const cleanRun = { code: 0, out: '', err: '' };
+
 describe('the examples', () => {
   it.each(projects)('%s checks with no error', { timeout: slowTestTimeout }, (name) => {
     expect(checked(name)).toEqual(clean);
@@ -61,10 +69,8 @@ describe('the examples', () => {
   });
 
   it('FormBuilder schema types (form-spec.ts and its type tests) pass tsc --strict', () => {
-    const run = spawnSync(
-      execPath,
-      [
-        tsc,
+    expect(
+      tscInFormBuilder(
         '--ignoreConfig',
         '--strict',
         '--lib',
@@ -73,14 +79,12 @@ describe('the examples', () => {
         '--noEmit',
         'form-builder/schema/form-spec.ts',
         'form-builder/schema/form-spec.test.ts',
-      ],
-      { cwd: formBuilder, encoding: 'utf8' },
-    );
-    expect({ code: run.status, out: run.stdout, err: run.stderr }).toEqual({
-      code: 0,
-      out: '',
-      err: '',
-    });
+      ),
+    ).toEqual(cleanRun);
+  });
+
+  it('FormBuilder renderer and app (its tsconfig.json) pass tsc', () => {
+    expect(tscInFormBuilder('-p', '.')).toEqual(cleanRun);
   });
 
   it.each(sampleForms())('FormBuilder generates $generated from its JSON', (form) => {
