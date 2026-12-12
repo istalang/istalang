@@ -16,10 +16,10 @@
 
 import type { RunTables } from '../../definition/tables/run-tables.ts';
 import { jsonText, jsonTypeOf } from '../../definition/values/json-values.ts';
+import { copied } from '../../definition/values/replacing.ts';
 import type { Value } from '../../definition/values/values.ts';
 import type { Advanced, Finished, LogRecord, StartOptions } from '../instance-state.ts';
 import { Refusal } from '../refusal.ts';
-import { keptOutcome } from '../run/instances/instances.ts';
 import { Future } from '../run/objects/future.ts';
 import { checkJsonOut, jsonIn, startOf } from './boundary/starts.ts';
 import type { DurableWorld } from './durable-world.ts';
@@ -121,4 +121,14 @@ function plainText(outcome: Value): string {
     return JSON.stringify(outcome);
   }
   throw new Refusal('noJsonForm', "The outcome has no JSON form without its type's codec.");
+}
+
+/**
+ * What an instance's end keeps of the outcome its root returned, taken before its run finishes: a
+ * copy no count sees. The end keeps it for good, but holding it would keep the outcome's own
+ * disposables from being disposed as the run finishes, and that finishing may change in place what
+ * it no longer counts as held (proposal 25B, rule 3).
+ */
+export function keptOutcome(outcome: Value): Value {
+  return copied(outcome);
 }
