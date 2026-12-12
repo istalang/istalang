@@ -225,7 +225,9 @@ A parameter says two independent things about the argument's own value: whether 
   `reduce(mut initial: A, f: fn(mut A, T) -> A)`, and a lambda with a `mut` parameter fits only such a
   type. A lambda's parameter takes `mut` from the expected type's item, or writes it
   (`fn(mut acc, r): …`). `esc` on a callback is substituted instead (rule 5).
-- **Captured, a `mut` parameter is a cell,** as a captured `let` is (§6.4).
+- **Captured, a `mut` parameter is a cell,** as a captured `let` is (§6.4). §7.1's warning for a
+  `let` never changed covers a `mut` parameter never changed, and one for an `esc` parameter never
+  kept; `drop` (§16) applies to `mut` and `esc` parameters, which hold their values.
 - **What the caller pays:** a `mut` argument the caller still holds afterwards needs `clone`; an
   `esc` argument is a kept holder (rule 2), so the caller needs `clone` when it later opens its
   variable, or stays live across code that may open the kept value, while the kept holder lives:
@@ -284,9 +286,9 @@ A type parameter or `any(Trait)`, at any depth, *contains*, *may share* with and
   own: the summary names its invocations, and each call substitutes the summary of what it passes
   (a lambda judged where it is written, one bound to a local `const`, a named function, or a wrapper
   lambda `fn(x): f(x)` that only calls its capture). So `orders.map(fn(o): o.lines)` has a result
-  from `orders`' elements, `rows.map(fn(r): r.total)` a fresh one. Parameter words on an only-called
-  function input mean nothing, since substitution decides, so writing one there is an error, and a
-  keeping lambda fits its plain `fn(T)`. Inside the higher-order
+  from `orders`' elements, `rows.map(fn(r): r.total)` a fresh one. `esc` on an only-called
+  function input's items means nothing, since substitution decides keeping, so writing it there is
+  an error, and a keeping lambda fits its plain `fn(T)`; `mut` there stays declared (rule 4). Inside the higher-order
   function's own body its function inputs are unseen code: a call to one keeps and writes what it is
   given for every later opening there, so `f(c->items)` writes `f(clone(c->items))`. A trait's
   witnesses are substituted the same way, per instantiation, through conversions: `n->edges.sort()`
@@ -299,9 +301,9 @@ A type parameter or `any(Trait)`, at any depth, *contains*, *may share* with and
   - **mocks** (§18): `mock(target, replacement)` checks at its call that the replacement does no
     more to the call's arguments than the target does, comparing only the items relative to
     arguments (openings, keeps, result relations), since the two summaries name different globals
-    and captures. Its other writes are allowed where, by *may alias*, they reach only handle types
-    no code outside test modules reaches (`testing`'s private `_Clock`, `_Inboxes`), so
-    `mock(time.at, clock.at)` and a `FakeQueue`'s `send` fit. `Mock` records `clone`d arguments, and
+    and captures. Its other writes count only where they write handle state (`->`), and are allowed
+    where, by *may alias*, they reach only handle types private to the `testing` module or to test
+    modules (`_Clock`, `_Inboxes`), so `mock(time.at, clock.at)` and a `FakeQueue`'s `send` fit. `Mock` records `clone`d arguments, and
     the std's fakes keep clones (`FakeQueue` stores `clone(message)`), an O(1) share that counts as
     a `clone` holder, so a recorded or faked call never makes a later write of the argument an
     unmarked copy;
@@ -325,10 +327,12 @@ A type parameter or `any(Trait)`, at any depth, *contains*, *may share* with and
 - **A lambda writing a cell its enclosing function created** writes that cell, an input of the
   lambda and the enclosing function's own local at once; a function writing the transient its own
   outermost call made (a memo, §7.1) writes a global only for its own recursion.
-- **Natives** take the result relations `nativeSummary` derives today (a handle result holds its
-  arguments, a value result their parts; a factory with no arguments is fresh), and state the rest
-  by claims: the parameter words, `confined`, and `@Keeps`, whose keep claim on `json.encode` names
-  its memo, a global input that pins the result.
+- **Natives** take the result relations `nativeSummary` derives (a handle result holds its
+  arguments; a factory with no arguments is fresh), with one refinement: a native's value result of
+  an `@UnboundedSize` type has a fresh top node, its elements parts of its arguments, so
+  `xs.slice(1).push(x)` needs no `clone`. They state the rest by claims: the parameter words,
+  `confined`, and `@Keeps`. `json.encode`'s result is a pinned holder's (rule 3), which its native
+  summary states as a relation to the memo, a global input.
 
 ### 6. Code that may open a place
 
@@ -621,5 +625,5 @@ Kept so that later reviews don't reopen them.
   wrapped callbacks, all of which that `Summary` already names.
 - **Mocks and packs with no rule: replaced** by one rule for code whose body isn't seen at a call,
   checked wherever such code stands in for a known function.
-- **Words on an only-called function input: errors.** Substitution decides what such an input does;
-  a written word there would contradict it.
+- **`esc` on an only-called function input: an error.** Substitution decides keeping there; `mut`
+  stays declared, since a callback changing its argument is ownership at run time.
