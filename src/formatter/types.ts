@@ -23,6 +23,7 @@
 import { builders } from 'prettier/doc';
 import { functionWords } from '../compiler/syntax/declarations/functions.ts';
 import { modifiersText } from '../compiler/syntax/tokens/words/modifiers.ts';
+import { parameterWordsText } from '../compiler/syntax/tokens/words/parameter-words.ts';
 import type { AnyType } from '../compiler/syntax/types/any-types.ts';
 import { canonicalRelationOf } from '../compiler/syntax/types/canonical-conditions.ts';
 import {
@@ -99,6 +100,8 @@ export const typePrinters: Printers<TypeKind> = {
       printer.print(node.type),
     ]),
   ReferenceType: (printer, node) => ['&', printer.print(node.referent)],
+  ParameterWords: (_printer, node) => parameterWordsText(node),
+  WordedType: (printer, node) => [printer.print(node.words), printer.print(node.item)],
   UnionType: (printer, node) => joined(printer, ' | ', node.members),
   MeetType: (printer, node) => joined(printer, ' & ', node.parts),
   DifferenceType: (printer, node) => [

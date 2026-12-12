@@ -22,6 +22,7 @@ import { substitute } from '../parts/substitution.ts';
 import { mentions, openKeysIn } from '../parts/type-parts.ts';
 import { typeText } from '../text/type-text.ts';
 import { functionType } from '../type/functions/function-types.ts';
+import { plainValue } from '../type/functions/passing.ts';
 import type { OpenKey, Type } from '../type/index.ts';
 import { noneType } from '../type/primitives.ts';
 import { tupleType } from '../type/tuples.ts';
@@ -57,9 +58,9 @@ const holes: Readonly<Record<string, (type: Type) => Type>> = (() => {
     top: (type) => type,
     'Cell<·>': inCell,
     'Cell<(·,)>': (type) => inCell(tupleType([type])),
-    'fn(·) -> Int': (type) => functionType({ ...fn, parameters: [{ type, reference: false }] }),
+    'fn(·) -> Int': (type) => functionType({ ...fn, parameters: [{ type, passing: plainValue }] }),
     'Cell<fn(·) -> Int>': (type) =>
-      inCell(functionType({ ...fn, parameters: [{ type, reference: false }] })),
+      inCell(functionType({ ...fn, parameters: [{ type, passing: plainValue }] })),
     'Cell<fn(Int) -> ·>': (type) => inCell(functionType({ ...fn, result: type })),
   };
 })();

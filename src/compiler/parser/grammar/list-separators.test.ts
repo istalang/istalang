@@ -79,7 +79,7 @@ describe('every list in §4 separates its items with ","', () => {
       'module' as const,
       'trait Shape { fn area(self: Self) -> Float, type Unit }',
       moduleOf(
-        `(TraitDeclaration Shape [] [(FunctionDeclaration _ area [] [(Parameter self _ ${named('Self')} _)] ${float} _) (RequiredAssociatedType ${typeBinder('Unit')})])`,
+        `(TraitDeclaration Shape [] [(FunctionDeclaration _ area [] [(Parameter _ self _ ${named('Self')} _)] ${float} _) (RequiredAssociatedType ${typeBinder('Unit')})])`,
       ),
     ],
     [
@@ -87,7 +87,7 @@ describe('every list in §4 separates its items with ","', () => {
       'module' as const,
       'fn f<S: { title: String, [_]: Stringable }>(s: S): ()',
       moduleOf(
-        `(FunctionDeclaration _ f [${typeBinder('S', condition(part('_', `(Fields [${fieldEntry('title', string)} (FieldEntry (OtherFields) ${condition(part('_', named('Stringable')))})])`)))}] [(Parameter s _ ${named('S')} _)] _ (Block [(ExpressionStatement (Tuple []))]))`,
+        `(FunctionDeclaration _ f [${typeBinder('S', condition(part('_', `(Fields [${fieldEntry('title', string)} (FieldEntry (OtherFields) ${condition(part('_', named('Stringable')))})])`)))}] [(Parameter _ s _ ${named('S')} _)] _ (Block [(ExpressionStatement (Tuple []))]))`,
       ),
     ],
     [
@@ -110,7 +110,7 @@ describe('every list in §4 separates its items with ","', () => {
       moduleOf(
         `(StructDeclaration Req [] [${declaredField('id', int)} ${declaredField('value', string)}] [])`,
         '(EnumDeclaration Color [] [(Variant Red []) (Variant Green []) (Variant Blue [])] [])',
-        `(TraitDeclaration Shape [] [(FunctionDeclaration _ area [] [(Parameter self _ ${named('Self')} _)] ${float} _) (RequiredAssociatedType ${typeBinder('Unit')})])`,
+        `(TraitDeclaration Shape [] [(FunctionDeclaration _ area [] [(Parameter _ self _ ${named('Self')} _)] ${float} _) (RequiredAssociatedType ${typeBinder('Unit')})])`,
       ),
     ],
   ])('parses %s', (_name, category, text, expectedTree) => {

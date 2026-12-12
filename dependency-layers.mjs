@@ -238,6 +238,7 @@ export const checkerSurface = [
   'types/type/functions/function-qualifiers.ts',
   'types/type/functions/function-types.ts',
   'types/type/functions/futures.ts',
+  'types/type/functions/passing.ts',
   'types/type/index.ts',
   'types/type/literals.ts',
   'types/type/primitives.ts',

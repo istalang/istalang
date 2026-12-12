@@ -49,6 +49,12 @@ import {
   type RestSlot,
 } from '../../../types/type/functions/function-types.ts';
 import { awaitedOf } from '../../../types/type/functions/futures.ts';
+import {
+  byReference,
+  byValueWith,
+  type Passing,
+  plainValue,
+} from '../../../types/type/functions/passing.ts';
 import { nominalType, parameterType, type Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { arrayElement } from '../../../types/type/well-known.ts';
@@ -85,8 +91,8 @@ export function declaredParameters(
       module,
       report: (found: Diagnostic<AnchoredSpan>) => checker.report(module, found),
     };
-    const byReference = writtenByReference(node);
-    checkPatternParameter(site, node, byReference);
+    const passing = writtenPassing(node);
+    checkPatternParameter(site, node, passing);
     const declared = declaredTypes[index];
     if (node.isRest) {
       const isLast =
@@ -96,7 +102,11 @@ export function declaredParameters(
     }
     const { defaultValue } = node;
     const defaultBefore = afterDefault && inOrder && node !== callback;
-    checkGiven(checker, module, node, { declared, defaultBefore, byReference });
+    checkGiven(checker, module, node, {
+      declared,
+      defaultBefore,
+      takesReference: passing.kind === 'reference',
+    });
     afterDefault ||= defaultValue !== undefined;
     const valueType =
       defaultValue === undefined || defaults === undefined
@@ -140,11 +150,11 @@ function checkGiven(
   {
     declared,
     defaultBefore,
-    byReference,
+    takesReference,
   }: {
     readonly declared: Type | undefined;
     readonly defaultBefore: boolean;
-    readonly byReference: boolean;
+    readonly takesReference: boolean;
   },
 ): void {
   const { span } = parameterSite(node);
@@ -155,7 +165,7 @@ function checkGiven(
   if (declared === undefined && node.defaultValue === undefined) {
     checker.report(module, checkerDiagnostics.parameterTypeMissing(span, name));
   }
-  if (node.defaultValue !== undefined && byReference) {
+  if (node.defaultValue !== undefined && takesReference) {
     checker.report(module, checkerDiagnostics.referenceDefault(node.defaultValue.span));
   }
 }
@@ -256,14 +266,14 @@ interface ParameterSite {
 
 /**
  * Reports a type written twice, as an annotation beside a pattern naming it, and a pattern taking
- * apart what `&` passes, a place (§6.1, §7.3), whether the parameter is `byReference` as written or
- * as the function type a lambda is expected as gives it. A declared function's and a nested one's
+ * apart what `&` passes, a place (§6.1, §7.3), whether the parameter takes a reference as written
+ * or as the function type a lambda is expected as gives it. A declared function's and a nested one's
  * parameters are held to both alike.
  */
 export function checkPatternParameter(
   site: ParameterSite,
   node: Parameter,
-  byReference: boolean,
+  passing: Passing,
 ): void {
   const { checker, module } = site;
   const named = namedByPattern(checker, module, node);
@@ -271,7 +281,7 @@ export function checkPatternParameter(
     const type = typeText(checker.resolveType(module, named));
     site.report(checkerDiagnostics.patternTypeTwice(node.type.span, type));
   }
-  if (node.pattern !== undefined && byReference) {
+  if (node.pattern !== undefined && passing.kind === 'reference') {
     site.report(checkerDiagnostics.patternByReference(node.pattern.span));
   }
 }
@@ -281,7 +291,21 @@ function signatureParameter(
   node: Parameter,
   type: Type,
 ): SignatureParameter {
-  return { node, type, reference: writtenByReference(node), rest: restSlotOf(checker, node, type) };
+  return { node, type, passing: writtenPassing(node), rest: restSlotOf(checker, node, type) };
+}
+
+/**
+ * How `node` takes its argument: as it writes it, by reference for `&T` or by value with its words;
+ * else a lambda's as `expected`, its expected item, does, by value where it writes its type (§6.4).
+ */
+export function writtenPassing(node: Parameter, expected?: Passing): Passing {
+  if (writtenByReference(node)) {
+    return byReference;
+  }
+  if (node.words === undefined && expected !== undefined) {
+    return node.type === undefined || expected.kind === 'value' ? expected : plainValue;
+  }
+  return byValueWith(node.words);
 }
 
 /** What a rest parameter of type `type` collects into: a pack's tuple, or an array of its items. */

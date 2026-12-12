@@ -208,6 +208,7 @@ it("offers a module's item words once each, only those a printed head starts wit
     'live',
     'ista',
     'async',
+    'confined',
   ]);
 });
 
@@ -291,16 +292,17 @@ const pair = ['struct Pair:', '  first: Int', ''];
 describe('completion where a name is declared', () => {
   it.each([
     ['a local function', ['fn f():', '  fn ‸', '  1'], []],
-    ["a function's later parameter", ['fn g(a: Int, ‸'], []],
-    ["a lambda's first parameter", ['fn f():', '  const g = fn(‸'], []],
-    ["a function's first parameter", ['fn g(‸'], ['self']],
-    ["a trait's function's first parameter", ['trait T:', '  fn g(‸'], ['self']],
-    ["a local function's first parameter", ['fn f():', '  fn local(‸'], []],
-    ["a static function's first parameter", [...pair, 'fn Pair.zero(‸'], []],
+    ["a function's later parameter", ['fn g(a: Int, ‸'], ['mut', 'esc']],
+    ["a lambda's first parameter", ['fn f():', '  const g = fn(‸'], ['mut', 'esc']],
+    ["a function's first parameter", ['fn g(‸'], ['self', 'mut', 'esc']],
+    ["a trait's function's first parameter", ['trait T:', '  fn g(‸'], ['self', 'mut', 'esc']],
+    ["a local function's first parameter", ['fn f():', '  fn local(‸'], ['mut', 'esc']],
+    ['a parameter after a word', ['fn g(mut ‸'], ['self', 'esc']],
+    ["a static function's first parameter", [...pair, 'fn Pair.zero(‸'], ['mut', 'esc']],
     ["a static function's name, its type written", [...pair, 'fn Pair. ‸'], []],
     ["a trait's function's name", ['trait T:', '  fn ‸'], ['Self']],
     ["a getter's name", ['fn get ‸'], []],
-    ["a getter's first parameter", ['fn get g(‸'], ['self']],
+    ["a getter's first parameter", ['fn get g(‸'], ['self', 'mut', 'esc']],
   ])('%s', (_title, lines, offered) => {
     expect(completionNamesAt(...lines)).toEqual(offered);
   });

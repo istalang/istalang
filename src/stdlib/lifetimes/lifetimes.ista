@@ -1,6 +1,7 @@
-# The lifetimes module (spec §19.2, §5.5, §16): what the std's natives hold and keep, which no code
-# shows the analysis of lifetimes, and `Holder`, which keeps values for as long as it lives. The two
-# annotations stand only on the std's declarations, since a host keeps no language values (§17.3).
+# The lifetimes module (spec §19.2, §5.5, §16): what the std's natives hold, keep and hand over,
+# which no code shows the analysis of lifetimes, and `Holder`, which keeps values for as long as it
+# lives. The annotations stand only on the std's declarations, since a host keeps no language values
+# (§17.3).
 #
 # A `Holder` keeps each value inside a closure capturing it, so one holder keeps values of any type
 # with no `any` type, and the analysis of lifetimes sees what it keeps through its closures: a value
@@ -16,6 +17,16 @@ struct Holds<T>
 # body, it stands for the body, which calls code the analysis can't follow (the prelude's resolvers,
 # deciding through the closures they hold): callers read the function as a native.
 struct Keeps { into: Map<String, Array<String>> }
+
+# On an extern value struct: its natives change its values in place, and a value's width has no
+# bound (`Array`, `Map`), so a write through a value shared with another holder copies unboundedly
+# (proposal 25B, Rule 1).
+struct UnboundedSize
+
+# On a function: it hands its caller a value it removed from an argument, which then no longer holds
+# it (proposal 25B, Rule 5): a native, which has no body, or one whose hand-out runs through a
+# `WeakRef` the analysis can't follow (`Slot.take`).
+struct Takes
 
 # Releases its contents with the last reference to the holder (§16).
 shared struct Holder<M: Persistence>:

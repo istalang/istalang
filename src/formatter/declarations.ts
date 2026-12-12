@@ -14,6 +14,7 @@ import type { TypeParameters } from '../compiler/syntax/declarations/binders.ts'
 import {
   type FunctionDeclaration,
   functionWords,
+  headModifiers,
 } from '../compiler/syntax/declarations/functions.ts';
 import type {
   Declaration,
@@ -91,7 +92,7 @@ function named(printer: Printer, name: Identifier, parameters: TypeParameters): 
 }
 
 function functionDoc(printer: Printer, node: FunctionDeclaration): builders.Doc {
-  const modifiers = { extern: node.isExtern ? 'extern' : undefined, ...node.qualifiers } as const;
+  const modifiers = headModifiers(node);
   const [beforeMark, afterMark] = modifiersAroundMark(modifiers);
   // A named mark is a node whose comments, written before the head, print before all its words,
   // ahead of the group a body may break.

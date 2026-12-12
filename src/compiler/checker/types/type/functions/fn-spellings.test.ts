@@ -23,10 +23,13 @@ import { typeText } from '../../text/type-text.ts';
 /** Types a parameter or a result may be written as. */
 const written = fc.constantFrom('Int', 'String', 'Int?', 'Array<Int>', '(Int, String)');
 
+/** How an item may be passed, as written before its type. */
+const writtenPassings = fc.constantFrom('', '&', 'mut ', 'esc ', 'mut esc ');
+
 /** A function type's parts, from which both of its spellings are written. */
 const parts = fc
   .record({
-    parameters: fc.array(fc.record({ type: written, reference: fc.boolean() }), { maxLength: 3 }),
+    parameters: fc.array(fc.record({ type: written, passing: writtenPassings }), { maxLength: 3 }),
     result: written,
     mark: fc.constantFrom('Never', 'Live', 'Ista'),
     send: fc.constantFrom(
@@ -41,7 +44,7 @@ const parts = fc
 type Parts = typeof parts extends fc.Arbitrary<infer T> ? T : never;
 
 function slots({ parameters }: Parts): readonly string[] {
-  return parameters.map(({ type, reference }) => `${reference ? '&' : ''}${type}`);
+  return parameters.map(({ type, passing }) => `${passing}${type}`);
 }
 
 /** `parts` written with the head's words, `sendable live async fn(A) -> R`. */
@@ -124,7 +127,7 @@ fn main():
 
   it("take & only on an item of an Fn's tuple", () => {
     expect(reported('fn f(pair: (&Int, Int)): ()')).toEqual(
-      reportedOnce(checkerDiagnostics.misplacedReferenceItem.code, '&Int'),
+      reportedOnce(checkerDiagnostics.misplacedItemPassing.code, '&Int'),
     );
   });
 });

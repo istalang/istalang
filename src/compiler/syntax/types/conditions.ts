@@ -169,6 +169,7 @@ const passingKinds = new Set<SyntaxNode['kind']>([
   'TupleType',
   'FunctionType',
   'ReferenceType',
+  'WordedType',
   'DifferenceType',
   'IndexedType',
   'KeyofType',

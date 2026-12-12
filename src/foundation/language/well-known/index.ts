@@ -137,6 +137,12 @@ export const wellKnown = {
    */
   holds: { role: 'lifetimes', name: 'Holds' },
   keeps: { role: 'lifetimes', name: 'Keeps' },
+  /**
+   * A std extern value struct whose natives change its values in place, of unbounded width, and a
+   * std function handing over what it removed (proposal 25B, Rules 1 and 5).
+   */
+  unboundedSize: { role: 'lifetimes', name: 'UnboundedSize' },
+  takes: { role: 'lifetimes', name: 'Takes' },
   /** The annotation of a function returning a suite's tests (§18). */
   suite: { role: 'testing', name: 'Suite' },
   /** What a suite function returns a list of (§18). */

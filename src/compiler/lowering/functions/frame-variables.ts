@@ -10,6 +10,7 @@
  *   and the closure hold them. A `&` parameter's register holds a reference to the caller's place.
  * - **A parameter a call may leave out** is the callee's own (the prologue): its variable owns a
  *   copy of what the call gave, or the value its default computes, so it is owned on every path.
+ *   So does a `mut` parameter, whose changes write its own copy.
  * - Defaults are part of the function, computed at the start of each call leaving them out, in the
  *   function's scope and before its body, never waiting. A default is its flow, as the defaults
  *   were checked apart from the body (`inDefaults`), written inline: it sees the parameters before
@@ -25,7 +26,7 @@ import type { Type } from '../../checker/types/type/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import { packElements } from '../calls/packs.ts';
 import type { FunctionContext } from '../context.ts';
-import { concreteType, variableType } from '../flow/variables.ts';
+import { concreteType, variableType, writeCell } from '../flow/variables.ts';
 import { writeFlow } from '../flow/writer.ts';
 import type { BodyOwner } from '../tables/instances/index.ts';
 import { parameterTypeOf } from '../tables/parameter-types.ts';
@@ -112,7 +113,7 @@ export function declareFrame(
 function parameterType(context: EntryContext, parameter: NestedParameter) {
   return parameterTypeOf(context.tables.types, {
     type: concreteType(context, parameter.type),
-    reference: parameter.reference,
+    passing: parameter.passing,
   });
 }
 
@@ -122,9 +123,48 @@ function parameterType(context: EntryContext, parameter: NestedParameter) {
  */
 function mayBeLeftOut(parameter: NestedParameter): boolean {
   return (
-    !parameter.reference &&
+    parameter.passing.kind === 'value' &&
     (parameter.node.defaultValue !== undefined || parameter.rest?.kind === 'array')
   );
+}
+
+/**
+ * The register a `mut` parameter's variable owns, a copy of `argument` its changes write, unseen by
+ * the caller (§6.1); `argument` itself for any other parameter, which the call holds.
+ */
+function ownedIfChanged(
+  context: EntryContext,
+  parameter: NestedParameter,
+  argument: Register,
+): Register {
+  if (!(parameter.passing.kind === 'value' && parameter.passing.mut)) {
+    return argument;
+  }
+  const { code, tables } = context;
+  const owned = code.allocate(tables.types.reference(concreteType(context, parameter.type)));
+  code.emit({ kind: 'copy', span: parameter.node.span, dst: owned, src: argument });
+  return owned;
+}
+
+/**
+ * The register `parameter`'s variable lives in: `value` moved into a cell of its own where a
+ * closure captures a `mut` parameter, as a captured `let` is (§6.4), else `value`.
+ */
+function inCellIfCaptured(
+  context: EntryContext,
+  parameter: NestedParameter,
+  value: Register,
+): Register {
+  const { name, span } = parameter.node;
+  const changeable = parameter.passing.kind === 'value' && parameter.passing.mut;
+  if (!changeable || name === undefined || !context.body.inCell(name)) {
+    return value;
+  }
+  const { code, tables, checker } = context;
+  const type = concreteType(context, parameter.type);
+  const cell = code.allocate(tables.types.reference(checker.cellOf(type)));
+  writeCell(code, { cell, produced: value, declares: true }, span);
+  return cell;
 }
 
 /**
@@ -137,18 +177,22 @@ function enterParameters(
   slots: readonly FrameSlot[],
   arguments_: readonly (Register | undefined)[],
 ): Register[] {
-  const values: Register[] = [];
+  const owned: Register[] = [];
   for (const [position, { parameter }] of slots.entries()) {
     const argument = arguments_[position];
     if (argument !== undefined) {
-      const value = mayBeLeftOut(parameter)
-        ? computeLeftOut(context, parameter, { argument, before: values.slice(0, position) })
-        : argument;
-      declareVariable(context, parameter, value);
-      values[position] = value;
+      owned[position] = mayBeLeftOut(parameter)
+        ? computeLeftOut(context, parameter, { argument, before: owned.slice(0, position) })
+        : ownedIfChanged(context, parameter, argument);
     }
   }
-  return values;
+  // Defaults read the values before them, so a captured one moves into its cell once all are in.
+  return owned.map((value, position) => {
+    const { parameter } = slots[position] as FrameSlot;
+    const variable = inCellIfCaptured(context, parameter, value);
+    declareVariable(context, parameter, variable);
+    return variable;
+  });
 }
 
 /**

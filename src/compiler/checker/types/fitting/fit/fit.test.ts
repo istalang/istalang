@@ -21,6 +21,8 @@ import { optionalInner } from '../../identity/identity.ts';
 import { kindType, simpleKind } from '../../type/functions/code-kinds.ts';
 import { sendableSend, sendType } from '../../type/functions/function-qualifiers.ts';
 import { functionType } from '../../type/functions/function-types.ts';
+import { passingArbitrary } from '../../type/functions/passing.test-kit.ts';
+import { plainValue } from '../../type/functions/passing.ts';
 import type { Type } from '../../type/index.ts';
 import {
   boolType,
@@ -76,12 +78,12 @@ const types: fc.Arbitrary<Type> = fc.letrec<{ type: Type }>((tie) => ({
     fc
       .array(tie('type'), { minLength: 2, maxLength: 3 })
       .map((elements): Type => ({ kind: 'tuple', elements })),
-    fc.record({ parameter: tie('type'), result: tie('type'), reference: fc.boolean() }).map(
-      ({ parameter, result, reference }): Type =>
+    fc.record({ parameter: tie('type'), result: tie('type'), passing: passingArbitrary }).map(
+      ({ parameter, result, passing }): Type =>
         functionType({
           send: sendableSend,
           mark: simpleKind,
-          parameters: [{ type: parameter, reference }],
+          parameters: [{ type: parameter, passing }],
           result,
         }),
     ),
@@ -147,7 +149,7 @@ function functionOf(
   return functionType({
     send: sendType(fittingApart, send),
     mark: simpleKind,
-    parameters: [{ type: parameter, reference: false }],
+    parameters: [{ type: parameter, passing: plainValue }],
     result: isAsync ? fittingApart.futureOf(result, kindType(fittingApart, 'ista')) : result,
   });
 }

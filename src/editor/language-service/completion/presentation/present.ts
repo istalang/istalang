@@ -139,7 +139,7 @@ const presenters: Handlers<Presenting, Subject, [name: string], Shown> = {
     ...labelled(
       presenting,
       parameter.node.name?.text ?? '',
-      `${name} ${parameter.reference ? '&' : ''}`,
+      `${name} ${parameter.passing.kind === 'reference' ? '&' : ''}`,
     ),
   }),
   fieldArgument: (presenting, { field }, name) => {

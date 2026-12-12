@@ -27,6 +27,7 @@
  */
 
 import type { VariableEntity } from '../../../binder/entities/variables.ts';
+import { parameterNames } from '../../../syntax/expressions/closures/parameters.ts';
 import { targetNames } from '../../../syntax/patterns/readings.ts';
 import type { Assignment, VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { leadsFunctionBody } from '../../../syntax/statements/readings.ts';
@@ -41,6 +42,7 @@ import type { TargetBinding, TargetOwner } from '../../surface/patterns/checked-
 import { openTypeBoundOf } from '../../types/conditions/reading/open-bounds.ts';
 import { Inference } from '../../types/inference/infer.ts';
 import { widened } from '../../types/parts/widening.ts';
+import type { Passing } from '../../types/type/functions/passing.ts';
 import { type Type, variableOf, variableType } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import { declareTargets } from '../patterns/targets.ts';
@@ -72,7 +74,8 @@ export class VariableScope implements Variables {
   readonly #types: PassTable<Identifier, Type>;
   readonly #changed = new Set<Identifier>();
   readonly #inCell = new Set<Identifier>();
-  readonly #references = new Set<Identifier>();
+  /** How each parameter takes its argument: a `&` or `mut` one its own body may change (§6.1). */
+  readonly #passings = new Map<Identifier, Passing>();
   readonly #targets: PassTable<TargetOwner, readonly TargetBinding[]>;
   readonly #assigned: PassTable<Assignment, readonly AssignedPart[]>;
 
@@ -91,7 +94,7 @@ export class VariableScope implements Variables {
   ) {
     const types = passes.table<Identifier, Type>((type, by) => by.type(type));
     const inCell = this.#inCell;
-    const references = this.#references;
+    const passings = this.#passings;
     const targets = passes.table<TargetOwner, readonly TargetBinding[]>((bindings, by) =>
       bindings.map(by.target),
     );
@@ -109,8 +112,10 @@ export class VariableScope implements Variables {
       inCell: (name) => inCell.has(name),
       isChangeable: ({ name, owner }) => {
         switch (owner.kind) {
-          case 'Parameter':
-            return references.has(name);
+          case 'Parameter': {
+            const passing = passings.get(name);
+            return passing?.kind === 'reference' || passing?.mut === true;
+          }
           case 'VariableDeclaration':
             return owner.isMutable;
           default:
@@ -128,20 +133,27 @@ export class VariableScope implements Variables {
     this.#recorded(type, (solved) => this.#types.set(name, solved));
   }
 
-  /** Declares a parameter's name, if it has one; its pattern's are declared as targets are. */
-  declareParameter(parameter: Pick<NestedParameter, 'node' | 'type' | 'reference'>): void {
-    const { name } = parameter.node;
-    if (name === undefined) {
-      return;
+  /**
+   * Declares a parameter's name, if it has one; its pattern's are declared as targets are, each
+   * passed as the parameter is, so a `mut` one's parts change too (§6.1).
+   */
+  declareParameter(parameter: Pick<NestedParameter, 'node' | 'type' | 'passing'>): void {
+    for (const each of parameterNames(parameter.node)) {
+      this.#passings.set(each, parameter.passing);
     }
-    this.declare(name, parameter.type);
-    if (parameter.reference) {
-      this.#references.add(name);
+    const { name } = parameter.node;
+    if (name !== undefined) {
+      this.declare(name, parameter.type);
     }
   }
 
   isReference(variable: VariableEntity): boolean {
-    return this.#references.has(variable.name);
+    return this.#passings.get(variable.name)?.kind === 'reference';
+  }
+
+  /** How the parameter `variable` takes its argument; undefined for any other variable. */
+  passingOf(variable: VariableEntity): Passing | undefined {
+    return this.#passings.get(variable.name);
   }
 
   isChangeable(variable: VariableEntity): boolean {

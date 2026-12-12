@@ -33,6 +33,7 @@ import { persistenceOf } from '../../../checker/types/type/functions/code-kinds.
 import type {
   AnonymousStructType,
   FunctionType,
+  ParameterSlot,
   TupleType,
   Type,
   UnionType,
@@ -45,9 +46,7 @@ import type { LoweringChecker } from '../../declared-types.ts';
 import { declaredNameOf, qualifiedNameOf, qualifiedTraitNameOf, tableKey } from './names.ts';
 
 /** A parameter as a key spells it: its type, whether by `&`, and its node when declared. */
-interface KeyedParameter {
-  readonly type: Type;
-  readonly reference: boolean;
+interface KeyedParameter extends Pick<ParameterSlot, 'type' | 'passing'> {
   readonly node?: Pick<Parameter, 'isRest'>;
 }
 
@@ -77,7 +76,7 @@ export function declaredTypeOf(checker: LoweringChecker, type: Type): string {
 }
 
 function passingOf(parameter: KeyedParameter): 'value' | 'reference' | 'rest' {
-  if (parameter.reference) {
+  if (parameter.passing.kind === 'reference') {
     return 'reference';
   }
   return parameter.node?.isRest === true ? 'rest' : 'value';

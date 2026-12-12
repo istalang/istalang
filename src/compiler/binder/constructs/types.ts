@@ -49,6 +49,7 @@ const typeHandlers: Handlers<LocalBinder, TypeNode, [Scope], void> = {
   OptionalType: (binder, node, scope) => bindType(binder, node.inner, scope),
   ParenthesizedType: (binder, node, scope) => bindType(binder, node.inner, scope),
   ReferenceType: (binder, node, scope) => bindType(binder, node.referent, scope),
+  WordedType: (binder, node, scope) => bindType(binder, node.item, scope),
   TupleType: (binder, node, scope) => bindTypes(binder, node.elements, scope),
   FunctionType: (binder, node, scope) => {
     bindTypes(

@@ -396,7 +396,7 @@ function fittedArguments(
   return code.parameters.map((value, index) => {
     const given = to.parameters[index];
     const taken = from.parameters[index];
-    if (given === undefined || taken === undefined || given.reference) {
+    if (given === undefined || taken === undefined || given.passing.kind === 'reference') {
       return code.passedOn(index);
     }
     return {

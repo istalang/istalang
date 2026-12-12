@@ -123,7 +123,9 @@ function lambdaStartable(
     hasBody: true,
     isStatic: false,
     isGeneric: false,
-    parameters: signature.parameters,
+    parameters: signature.parameters.map(({ passing }) => ({
+      reference: passing.kind === 'reference',
+    })),
     awaits: awaits(constant.form.lambda.qualifiers),
     isIsta: persistenceOf(signature.mark) === 'ista',
   };

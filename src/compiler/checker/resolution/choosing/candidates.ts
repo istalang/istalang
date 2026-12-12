@@ -220,7 +220,9 @@ export function callableThrough(
 ): readonly Candidate[] {
   return isPlace(callee)
     ? methods
-    : methods.filter(({ declaration }) => checker.parametersOf(declaration)[0]?.reference !== true);
+    : methods.filter(
+        ({ declaration }) => checker.parametersOf(declaration)[0]?.passing.kind !== 'reference',
+      );
 }
 
 /** The functions a receiver reaches among some candidates, by how it reaches them. */

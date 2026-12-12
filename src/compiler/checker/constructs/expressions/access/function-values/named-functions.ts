@@ -49,7 +49,6 @@ import {
 } from '../../../../resolution/choosing/binding/applicability.ts';
 import type {
   CallArgument,
-  Passing,
   SignatureSlot,
 } from '../../../../resolution/choosing/binding/call-arguments.ts';
 import { callMade } from '../../../../resolution/choosing/calls-made.ts';
@@ -305,7 +304,7 @@ function valueTypeOf(
     mark,
     parameters: signature.parameters
       .filter((slot, index) => slot !== pack && binding[index]?.kind === 'argument')
-      .map((slot) => ({ type: placed(slot.type), reference: slot.reference })),
+      .map((slot) => ({ type: placed(slot.type), passing: slot.passing })),
     pack: pack === undefined ? undefined : placed(pack.type),
     result: placed(signature.result()),
   });
@@ -376,7 +375,7 @@ function takesCount(context: BodyContext, named: NamedFunctions, shape: Function
   }
   const arguments_ = shape.parameters.map((slot) => ({
     type: undefined,
-    passing: passingOf(slot.reference),
+    passing: slot.passing.kind,
   }));
   const given = {
     written: named.written,
@@ -448,7 +447,7 @@ function ownArguments(
   written: Substitution | undefined,
   rules: TypeRules,
 ): readonly CallArgument[] {
-  const passing = passingOf(slot.reference);
+  const passing = slot.passing.kind;
   if (written === undefined) {
     return [{ type: slot.type, passing }];
   }
@@ -477,7 +476,7 @@ function chosenFor(
   }
   const arguments_ = shape.parameters.map((slot) => ({
     type: slot.type,
-    passing: passingOf(slot.reference),
+    passing: slot.passing.kind,
     exact: true,
   }));
   const candidates = named.candidates(shape);
@@ -486,8 +485,4 @@ function chosenFor(
     site: named.site,
   });
   return choice.kind === 'chosen' ? choice.application : undefined;
-}
-
-function passingOf(reference: boolean): Passing {
-  return reference ? 'reference' : 'value';
 }

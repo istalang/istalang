@@ -6,10 +6,10 @@
 #
 # `Holds` and `Keeps` say what the runtime's handles hold and its natives keep, which no code shows
 # (§5.5): a handle holds its type arguments, and a native keeps nothing but through `&`, unless
-# they say otherwise.
+# they say otherwise. `UnboundedSize` marks the containers whose natives change them in place.
 
 import resultOfEnding from '/std/_endings'
-import Holds, Keeps from '/std/lifetimes'
+import Holds, Keeps, UnboundedSize from '/std/lifetimes'
 import Float, Int from '/std/math'
 import String from '/std/strings'
 
@@ -29,7 +29,9 @@ extern struct Never
 
 # An array's items and a map's values are covariant (§8.1): an `Array<Int>` is an `Array<Int?>`,
 # rebuilt where its layout changes. A map's keys are invariant: widening them would rehash each.
+@UnboundedSize
 extern struct Array<gives T>
+@UnboundedSize
 extern struct Map<K, gives V>
 # A weak reference holds nothing of its referent, which `deref` gives back.
 @Holds<()>
@@ -1127,3 +1129,6 @@ struct AliasFor { name: String }
 # Names the suspension point of the statement it annotates, for tests and operators (§18).
 struct Waypoint { label: String }
 
+# A second holder of `value`, sharing it in O(1): the cause of the copy the first write through
+# either holder pays (proposal 25B). Until the checker demands it, it changes no meaning.
+fn clone<T>(value: T) -> T: value
