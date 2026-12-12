@@ -16,10 +16,10 @@
 
 import type { RunTables } from '../../definition/tables/run-tables.ts';
 import { jsonText, jsonTypeOf } from '../../definition/values/json-values.ts';
-import { copied } from '../../definition/values/replacing.ts';
 import type { Value } from '../../definition/values/values.ts';
 import type { Advanced, Finished, LogRecord, StartOptions } from '../instance-state.ts';
 import { Refusal } from '../refusal.ts';
+import { keptOutcome } from '../run/instances/instances.ts';
 import { Future } from '../run/objects/future.ts';
 import { checkJsonOut, jsonIn, startOf } from './boundary/starts.ts';
 import type { DurableWorld } from './durable-world.ts';
@@ -80,8 +80,7 @@ async function started(
     // A host's misuse in the step its root returned in panics it all the same.
     run.arrivals.raiseMisuse();
     const encoded = run.callInstance(start.encode, [outcome]) as Value;
-    // What the start gives is the outcome as returned, which a disposal finishing it may change.
-    const kept = copied(outcome);
+    const kept = keptOutcome(outcome);
     run.finish([given as Value]);
     world.endLive(run);
     // The instances it reached go on as far as they can without waiting, as a host runs any other.
