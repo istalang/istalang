@@ -61,7 +61,7 @@ const partSteps: Handlers<PartScope, Instruction, [], Reached | undefined> = {
     placeType(scope, partOf(i.src, { kind: 'variant', variant: i.variant, field: i.field })),
   load: (scope, i) => placeType(scope, i.place),
   store: (scope, i) => placeType(scope, i.place),
-  reference: (scope, i) => placeType(scope, i.place),
+  reference: (scope, i) => plainReference(scope, i.place),
   lend: (scope, i) => lentPlace(scope, i.place),
   endLend: noPart,
   constant: noPart,
@@ -268,20 +268,43 @@ function stepped(scope: PartScope, from: TypeReference, step: PlaceStep): Reache
 }
 
 /**
- * The type of an `Array`'s or a `Map`'s element, whose container the type table says: an array's
- * key an `Int`, a position.
+ * The type of an `Array`'s or a `Map`'s element, whose container the type table says, stepped
+ * into by a key of the container's key type: an array's an `Int`, a position, a map's its `K`.
  */
 function elementType(scope: PartScope, from: TypeReference, key: Register): Reached {
   const entry = entryOf(scope, from);
   const role = entry?.kind === 'extern' ? entry.role : undefined;
-  const element = entry?.kind === 'extern' ? entry.arguments[role === 'map' ? 1 : 0] : undefined;
-  if ((role !== 'array' && role !== 'map') || element === undefined) {
+  if (entry?.kind !== 'extern' || (role !== 'array' && role !== 'map')) {
     return { issue: 'it steps into an element of no array or map.' };
   }
-  const keyType = scope.entry.registers[key]?.type;
-  return role === 'array' && (keyType?.kind !== 'primitive' || keyType.name !== 'Int')
-    ? { issue: `it steps into an array's element by register ${String(key)}, which holds no Int.` }
-    : { type: element };
+  const [keyType, element] =
+    role === 'map'
+      ? entry.arguments
+      : [{ kind: 'primitive', name: 'Int' } as const, entry.arguments[0]];
+  const given = scope.entry.registers[key]?.type;
+  if (element === undefined || keyType === undefined) {
+    return { issue: `${entry.name} names no element type.` };
+  }
+  return given !== undefined && sameType(scope, given, keyType)
+    ? { type: element }
+    : {
+        issue: `it steps into an element of ${entry.name} by register ${String(key)}, which holds no key of it.`,
+      };
+}
+
+/** Whether two type references name one type, aliases unfolded. */
+function sameType(scope: PartScope, first: TypeReference, second: TypeReference): boolean {
+  return JSON.stringify(unfolded(scope, first)) === JSON.stringify(unfolded(scope, second));
+}
+
+/**
+ * A plain reference's place: one stepping into no element, which a lend must reach, so the run
+ * holds and checks its containers (../../instructions/places.ts).
+ */
+function plainReference(scope: PartScope, place: Place): Reached | undefined {
+  return place.path.some((step) => step.kind === 'element')
+    ? { issue: 'it refers into an element, which only a lend may.' }
+    : placeType(scope, place);
 }
 
 /** A lend's place: one stepping into an element, rooted at a cell or a reference, as a reference's is. */

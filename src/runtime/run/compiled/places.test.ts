@@ -206,15 +206,65 @@ describe('a lend', () => {
     ]);
   });
 
-  it('ends unchecked, letting go of its holds, as a termination unwinds past it', () => {
-    const over = placesOver(rows());
+  it('nests a thousand deep, each lend made from the one outside it, holding its own containers', () => {
+    const depth = 1000;
+    let tree: Value = arrayValue([0n]);
+    for (let level = 1; level < depth; level += 1) {
+      tree = arrayValue([tree]);
+    }
+    const { places, lifetimes, cell, copied } = placesOver(tree);
+    const lends = [places.lend('cell', cell, [element(0n)])];
+    for (let level = 1; level < depth; level += 1) {
+      lends.push(places.lend('reference', lends.at(-1) as never, [element(0n)]));
+    }
+    places.storeReference(lends.at(-1) as never, [], 7n, false);
+    for (const lent of lends.toReversed()) {
+      places.endLend(lent);
+    }
+    let innermost = cell.value;
+    for (let level = 0; level < depth; level += 1) {
+      innermost = places.load('register', innermost, [element(0n)]);
+    }
+    expect({ innermost, copied: copied.length, open: !lifetimes.lends.isEmpty }).toEqual({
+      innermost: 7n,
+      copied: 0,
+      open: false,
+    });
+  });
+
+  it.each([
+    ['two fields of one element', [element(0n), field(0)], [element(0n), field(1)], [[9n, 8n]]],
+    ['elements of two fields', [field(0), element(0n)], [field(1), element(0n)], [[9n], [8n]]],
+  ])(
+    'lets two lends of one call, sharing a path, write in place: %s',
+    (_, first, second, gives) => {
+      const pair = () => structValue(0, [arrayValue([1n]), arrayValue([2n])]);
+      const { places, cell, copied } = placesOver(
+        first[0]?.kind === 'element' ? arrayValue([pair()]) : pair(),
+      );
+      const one = places.lend('cell', cell, first);
+      const two = places.lend('cell', cell, second);
+      places.storeReference(one, [], 9n, true);
+      places.storeReference(two, [], 8n, true);
+      places.endLend(two);
+      places.endLend(one);
+      expect(copied).toEqual([]);
+      expect(plain(cell.value)).toEqual(gives);
+    },
+  );
+
+  it('ends unchecked, innermost first, letting go of its holds, as a termination unwinds past it', () => {
+    const over = placesOver(arrayValue([rows()]));
     const { places, lifetimes, cell } = over;
-    const lent = places.lend('cell', cell, [element(0n)]);
-    lifetimes.unwound(new Panic('elsewhere'), lent as never);
+    const outer = places.lend('cell', cell, [element(0n)]);
+    const inner = places.lend('reference', outer as never, [element(1n)]);
+    lifetimes.unwound(new Panic('elsewhere'), outer as never, inner as never);
     expect(lifetimes.lends.isEmpty).toBe(false);
-    lifetimes.disposingPastPanics(() => lifetimes.unwound(new Panic('elsewhere'), lent as never));
+    lifetimes.disposingPastPanics(() =>
+      lifetimes.unwound(new Panic('elsewhere'), outer as never, inner as never),
+    );
     expect(lifetimes.lends.isEmpty).toBe(true);
-    expect(holdersOf(cell.value as CompositeValue)).toBe(1);
+    expect(holdersAlong(over, cell.value, [element(0n), element(1n)])).toEqual([1, 1]);
   });
 });
 
@@ -239,6 +289,8 @@ const act: fc.Arbitrary<Act> = fc.oneof(
 interface LentRun {
   readonly over: PlacesOverCell;
   readonly lent: Reference;
+  /** Another lend of the same call, to the next row, ended first; none where the call lends one. */
+  readonly sibling: Reference | undefined;
   readonly at: number;
   /** The rows as writing each act in place gives them. */
   readonly model: bigint[][];
@@ -290,6 +342,9 @@ function missedWrite(over: PlacesOverCell, at: number, how: 'shift' | 'other' | 
 /** How a lent call ends: its end's panic, or the rows and what each share kept. */
 function ended(run: LentRun): unknown {
   try {
+    if (run.sibling !== undefined) {
+      run.over.places.endLend(run.sibling);
+    }
     run.over.places.endLend(run.lent);
   } catch (error) {
     return error;
@@ -302,16 +357,20 @@ function ended(run: LentRun): unknown {
 }
 
 describe('a write through a lend', () => {
-  it('equals the write in place, a missed write panicking and never lost silently', () => {
+  it('equals the write in place, beside a sibling lend or not, a missed write panicking and never lost silently', () => {
     fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 2 }),
         fc.array(act, { maxLength: 8 }),
         fc.boolean(),
-        (at, acts, copiesEveryWrite) => {
+        fc.boolean(),
+        (at, acts, copiesEveryWrite, lendsTwo) => {
           const over = placesOver(rows(), copiesEveryWrite);
           const lent = over.places.lend('cell', over.cell, [element(BigInt(at))]);
-          const run: LentRun = { over, lent, at, model: [[1n], [2n], [3n]], shared: [] };
+          const sibling = lendsTwo
+            ? over.places.lend('cell', over.cell, [element(BigInt((at + 1) % 3))])
+            : undefined;
+          const run: LentRun = { over, lent, sibling, at, model: [[1n], [2n], [3n]], shared: [] };
           const missed = acts.some((each) => done(run, each));
           expect(ended(run)).toEqual(
             missed

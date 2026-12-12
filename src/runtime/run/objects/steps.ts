@@ -11,31 +11,23 @@
  */
 
 import type { RuntimeValues } from '../../../definition/values/equality.ts';
-import type { Value } from '../../../definition/values/values.ts';
+import type { CompositeValue, Value } from '../../../definition/values/values.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { checkedEntry, checkedIndex } from '../../natives/indexing.ts';
 import type { Step } from './reference.ts';
 
-/** What a step may stand on: a composite's parts, by kind. */
-interface Steppable {
-  readonly kind: string;
-  readonly elements?: Value[];
-  readonly fields?: Value[];
-  readonly entries?: (readonly [Value, Value])[];
-}
-
 /** The part of `node` that `step` reaches; a missing element panics. */
 export function partAt(node: Value, step: Step, values: RuntimeValues): Value {
-  const steppable = node as unknown as Steppable;
+  const composite = node as CompositeValue;
   switch (step.kind) {
     case 'tuple':
-      return steppable.elements?.[step.index] ?? null;
+      return partsOf(composite)[step.index] ?? null;
     case 'field':
-      return steppable.fields?.[step.index] ?? null;
+      return partsOf(composite)[step.index] ?? null;
     case 'element':
-      return steppable.entries === undefined
-        ? (steppable.elements?.[positionIn(steppable, step.key)] ?? null)
-        : (steppable.entries[entryIn(steppable, step.key, values)]?.[1] ?? null);
+      return composite.kind === 'map'
+        ? (composite.entries[checkedEntry(values, composite, step.key)]?.[1] ?? null)
+        : (partsOf(composite)[positionIn(composite, step.key)] ?? null);
     default: {
       const unhandled: never = step;
       return unhandled;
@@ -45,18 +37,17 @@ export function partAt(node: Value, step: Step, values: RuntimeValues): Value {
 
 /** Puts `value` in place of the part of `node`, which its writer owns, that `step` reaches: the part replaced. */
 export function replacedAt(node: Value, step: Step, value: Value, values: RuntimeValues): Value {
-  const steppable = node as unknown as Steppable;
+  const composite = node as CompositeValue;
   switch (step.kind) {
     case 'tuple':
-      return swapped(steppable.elements ?? [], step.index, value);
     case 'field':
-      return swapped(steppable.fields ?? [], step.index, value);
+      return swapped(partsOf(composite), step.index, value);
     case 'element': {
-      const { entries } = steppable;
-      if (entries === undefined) {
-        return swapped(steppable.elements ?? [], positionIn(steppable, step.key), value);
+      if (composite.kind !== 'map') {
+        return swapped(partsOf(composite), positionIn(composite, step.key), value);
       }
-      const at = entryIn(steppable, step.key, values);
+      const entries = composite.entries as (readonly [Value, Value])[];
+      const at = checkedEntry(values, composite, step.key);
       const [key, replaced] = entries[at] ?? unreachable('A found entry is gone.');
       entries[at] = [key, value];
       return replaced;
@@ -68,6 +59,20 @@ export function replacedAt(node: Value, step: Step, value: Value, values: Runtim
   }
 }
 
+/** The parts of a composite a tuple, field or array step reaches: its elements, or its fields. */
+function partsOf(composite: CompositeValue): Value[] {
+  switch (composite.kind) {
+    case 'tuple':
+    case 'array':
+      return composite.elements;
+    case 'struct':
+    case 'variant':
+      return composite.fields;
+    default:
+      return unreachable(`A place steps into a ${composite.kind}, which has no such parts.`);
+  }
+}
+
 /** Puts `value` at `at` of `parts`: what stood there. */
 function swapped(parts: Value[], at: number, value: Value): Value {
   const replaced = parts[at] ?? null;
@@ -76,11 +81,6 @@ function swapped(parts: Value[], at: number, value: Value): Value {
 }
 
 /** The position of an array's element that `key` names, from the end when negative. */
-function positionIn(node: Steppable, key: Value): number {
-  return checkedIndex(key as bigint, node.elements?.length ?? 0, 'an array');
-}
-
-/** The position of a map's entry of `key`. */
-function entryIn(node: Steppable, key: Value, values: RuntimeValues): number {
-  return checkedEntry(values.entryPosition(node as never, key));
+function positionIn(array: CompositeValue, key: Value): number {
+  return checkedIndex(key as bigint, partsOf(array).length, 'an array');
 }
