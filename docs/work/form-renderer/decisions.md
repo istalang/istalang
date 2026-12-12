@@ -52,3 +52,25 @@ every checkout needs a second `npm install` inside FormBuilder before verify pas
 
 **Alternatives:** a standalone FormBuilder with its own lockfile. This was rejected when the human
 picked the workspace default at planning.
+
+## Tracker items Q239–Q241 stay open after the task
+
+**Question:** the reviewers filed three debts.
+- Q239: `renderer/tree.ts` restates `tree.ista` by hand.
+- Q240: `ValueKind` restates the field's type, because `Date`, `DateTime` and `FileId` are just
+  `String`.
+- Q241: a built program publishes no manifest of the externs it needs or the types that cross.
+
+Should they be paid before `task done`?
+
+**Decided:** leave them in the tracker and finish the task.
+
+**Why:** all three share one root cause. The toolchain has no machine-readable host contract, and
+fixing that is a toolchain feature: emitting extern and crossing-type declarations from
+`ista build`, plus distinct date and file types in the language. That is not FormBuilder renderer
+work, and doing it here would multiply the task's scope.
+
+**Alternatives:** generate `tree.ts` from `tree.ista` with a one-off script. This was rejected
+because it would be a second, FormBuilder-only answer to the general Q241.
+
+**Shows in:** `docs/work/tracker.md` Q239–Q241.
