@@ -13,6 +13,8 @@
  *   instruction takes it (`CodeWriter.take`); a variable, or a value used twice, is copied. Writing
  *   a variable lets go of what it held first. A value's release lets go of its register and of
  *   what its operation allocated beside it (`extras`), which nothing else took.
+ * - **A variable lets go at its last use** (life-ends.ts), unless its type may reach a disposable,
+ *   which lets go at its block's end (§16); its block's end lets go of it again, of nothing.
  * - **A flow returns** from the entry; a default's or an initializer's written inline gives its
  *   value instead, where its root returns it, then goes on past it (flow-end.ts).
  * - **Each block is written inside the passes of the field loops it is in** (§11.2), so its calls
@@ -48,6 +50,7 @@ import { exitWriters } from './exits.ts';
 import { FieldLoops } from './field-loops/index.ts';
 import { type FlowEnd, givenInline } from './flow-end.ts';
 import { type FlowLayout, layoutOf } from './layout.ts';
+import { LastUses } from './life-ends.ts';
 import { operationWriters } from './operations.ts';
 import {
   concreteType,
@@ -107,6 +110,8 @@ export class FlowWriter {
   readonly waits: FlowWaits;
   /** The reads that hold their value (checker surface/flow/held-reads.ts). */
   readonly #held: ReadonlySet<ValueId>;
+  /** Where variables let go at their last use (life-ends.ts). */
+  readonly #lastUses: LastUses;
   /** The writes of a variable living in a cell that make its cell (variables.ts). */
   readonly declaring: ReadonlySet<Operation>;
   /** A value converted into the field a key of several names names, by the value it converts. */
@@ -127,7 +132,14 @@ export class FlowWriter {
     this.#context = context;
     this.flow = flow;
     this.end = end;
-    this.#held = heldReads(flow, readFactsOf(flow, context.checker, references));
+    const facts = readFactsOf(flow, context.checker, references);
+    this.#held = heldReads(flow, facts);
+    this.#lastUses = new LastUses(flow, facts, {
+      inline: end.kind !== 'return',
+      context: () => this.context,
+      registerOf: (variable) => this.#knownRegister(variable),
+      typeOf: (variable) => this.recordedTypeOf(variable),
+    });
     this.#after = context.code.newLabel();
     this.#layout = layoutOf(flow);
     this.declaring = declaringWrites(flow);
@@ -181,7 +193,8 @@ export class FlowWriter {
   }
 
   #writeBlock({ operations, exit }: FlowBlock): void {
-    for (const operation of operations) {
+    this.#lastUses.entering(this.#block, this.flow.root.span);
+    for (const [index, operation] of operations.entries()) {
       const { code } = this.context;
       const first = code.registerCount;
       writerOf(operation)(this, operation);
@@ -197,6 +210,7 @@ export class FlowWriter {
         const key = this.#extrasKey(own);
         this.#extras.set(key, [...(this.#extras.get(key) ?? []), ...extras]);
       }
+      this.#lastUses.after({ block: this.#block, index }, operation.site.span);
     }
     exitWriters[exit.kind](this, exit as never);
   }
@@ -355,6 +369,14 @@ export class FlowWriter {
     const taken = code.take(produced, span);
     code.letGo([register], span);
     code.emit({ kind: 'move', span, dst: register, src: taken });
+  }
+
+  /**
+   * Of `values`, those a scope's end lets go of: none a last use let go of already, on every path
+   * that gave it a value (life-ends.ts).
+   */
+  endingAtScope(values: readonly ValueId[]): readonly ValueId[] {
+    return values.filter((value) => !this.#lastUses.endsAtLastUse(value));
   }
 
   /** The registers `values` end: each one's register and its extras. */

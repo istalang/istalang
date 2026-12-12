@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-12-12
+last_updated: 2026-12-13
 tags: [language, spec]
 ---
 
@@ -21,7 +21,7 @@ trait Disposable:
     fn dispose(self: Self)
 ```
 
-**Holders.** A disposable value is held by whatever the running instance can still reach it through: named variables, struct fields, array and map elements, closure captures and values waiting in a slot, of the executions that are live, and through other values held so. Copying a value that contains a disposable handle adds a holder, overwriting a variable or field releases the old value, and returning a value hands it to the caller. When a block ends, it releases everything its variables hold, and each disposable losing its last holder is disposed (§7.1). **Temporaries**, such as the result of `parent.deref()` used inside one expression, are released at the end of their statement. The temporaries of a header, such as an `if` or `while` condition or a `match` subject, are released when it has been evaluated, before the body runs.
+**Holders.** A disposable value is held by whatever the running instance can still reach it through: named variables, struct fields, array and map elements, closure captures and values waiting in a slot, of the executions that are live, and through other values held so. Copying a value that contains a disposable handle adds a holder, overwriting a variable or field releases the old value, and returning a value hands it to the caller. When a block ends, it releases everything its variables hold, and each disposable losing its last holder is disposed (§7.1). A variable whose type may reach no disposable (`Inert`, §7.4) releases its value at its last use instead, which no program sees but by what its writes copy (§7.2); one whose type may reach one holds it to its block's end, so a guard such as a lease lasts that long however early its last use. Handing such a value over at its last use is a move where the receiver is released no earlier: a variable of the same or an enclosing block, the function's result, the variable's own next value, or a `mut` parameter of a call whose result the same statement assigns to that variable or returns. **Temporaries**, such as the result of `parent.deref()` used inside one expression, are released at the end of their statement. The temporaries of a header, such as an `if` or `while` condition or a `match` subject, are released when it has been evaluated, before the body runs.
 
 Some holds are implicit:
 

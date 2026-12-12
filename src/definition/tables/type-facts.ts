@@ -30,10 +30,10 @@ export function typesIn(reference: TypeReference): readonly number[] {
 }
 
 /**
- * Whether a value of `reference` may reach a disposable: a function value may, its type not saying
- * what it captured (§16), and a reference reaches what its place holds.
+ * Whether a value of `reference` may reach a disposable: a function value as its type's `Send`
+ * says (§7.4), and a reference what its place holds.
  */
-function reachesDisposable(types: readonly RunType[], reference: TypeReference): boolean {
+export function reachesDisposable(types: readonly RunType[], reference: TypeReference): boolean {
   switch (reference.kind) {
     case 'primitive':
       return false;
@@ -42,7 +42,7 @@ function reachesDisposable(types: readonly RunType[], reference: TypeReference):
     case 'tuple':
       return reference.elements.some((element) => reachesDisposable(types, element));
     case 'function':
-      return true;
+      return reference.disposable;
     case 'reference':
       return reachesDisposable(types, reference.to);
     default: {
@@ -61,7 +61,10 @@ export type Lifetime = 'counted' | 'plain';
  * let go of and a write changes in place only what has one; `plain`, a scalar or a handle reaching
  * no disposable, whose holders nothing counts. A type entry's `heap` says only that its values are
  * allocations: a host value's and a shared struct's change behind their own seams, so they are
- * `plain` unless they reach a disposable, which a counted handle's last holder disposes.
+ * `plain` unless they reach a disposable, which a counted handle's last holder disposes. A
+ * variable's cell (role `cell`) is counted: lowering alone makes and holds one, in the variable's
+ * register and the closures capturing it, so its last holder lets go of its value, which a write
+ * through the next cell holding it then changes in place.
  */
 export function lifetimeOf(types: readonly RunType[], reference: TypeReference): Lifetime {
   if (reachesDisposable(types, reference)) {
@@ -81,7 +84,10 @@ export function lifetimeOf(types: readonly RunType[], reference: TypeReference):
       }
       // A host value and a shared struct's handle change only behind their own seams.
       const behindSeam =
-        (entry.kind === 'extern' && entry.role !== 'array' && entry.role !== 'map') ||
+        (entry.kind === 'extern' &&
+          entry.role !== 'array' &&
+          entry.role !== 'map' &&
+          entry.role !== 'cell') ||
         entry.kind === 'shared';
       return behindSeam ? 'plain' : 'counted';
     }

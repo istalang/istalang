@@ -31,6 +31,7 @@ import type { Type } from '../../checker/types/type/index.ts';
 import { arrayElement } from '../../checker/types/type/well-known.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeContext } from '../context.ts';
+import { ownsParameter } from '../functions/owned-parameters.ts';
 import { ownEntryOf } from '../tables/instances/own-entries.ts';
 import { buildConstructed } from '../values/variant-values.ts';
 import { type ClosedCall, calledParameters, resultOfCall } from './closed-calls.ts';
@@ -100,8 +101,10 @@ export function emitFunctionCall(
   }
   const { instance } = call;
   if (parameters.some(isOmitted)) {
+    // A code entry, computing what the call leaves out (tables/tables.ts `leavingOutIndex`).
     const callee = context.tables.leavingOutIndex(instance);
-    return emitCall(context, { span, callee, arguments: parameters }, result);
+    const handed = handedTo(context, toEmit, parameters);
+    return emitCall(context, { span, callee, arguments: handed }, result);
   }
   const own = ownEntryOf(context, instance);
   switch (own.kind) {
@@ -111,11 +114,36 @@ export function emitFunctionCall(
       const operands = parameters.map(registerOf);
       return emitPrimitive(context, { span, op: own.op, operands }, result);
     }
-    default: {
+    case 'native': {
       const callee = context.tables.index({ kind: 'instance', instance });
       return emitCall(context, { span, callee, arguments: parameters }, result);
     }
+    default: {
+      const callee = context.tables.index({ kind: 'instance', instance });
+      const handed = handedTo(context, toEmit, parameters);
+      return emitCall(context, { span, callee, arguments: handed }, result);
+    }
   }
+}
+
+/**
+ * `parameters`, those `toEmit` passes a code entry's owned parameters (functions/owned-parameters.ts)
+ * handed over: moved in where nothing reads them again, else copied (`CodeWriter.take`).
+ */
+function handedTo(
+  context: CodeContext,
+  { span, call }: FunctionCallToEmit,
+  parameters: readonly (Register | Argument)[],
+): (Register | Argument)[] {
+  const declared = calledParameters(context, call);
+  return parameters.map((argument, index) => {
+    const parameter = declared[index];
+    return parameter !== undefined &&
+      ownsParameter(parameter) &&
+      call.binding[index]?.kind === 'argument'
+      ? { kind: 'handed', register: context.code.take(registerOf(argument), span) }
+      : argument;
+  });
 }
 
 /** Writes the primitive operation `op` over `operands`, inline (primitive-ops.ts); `dst` holds it. */

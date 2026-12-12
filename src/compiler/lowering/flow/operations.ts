@@ -35,7 +35,7 @@ import type {
 } from '../../checker/surface/flow/flow-ir.ts';
 import { mayBeNone } from '../../checker/types/algebra/index.ts';
 import { mayHold } from '../../checker/types/type/answers.ts';
-import type { Type } from '../../checker/types/type/index.ts';
+import type { ParameterSlot, Type } from '../../checker/types/type/index.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
@@ -43,6 +43,7 @@ import { emitCall, emitFunctionCall } from '../calls/emit-call.ts';
 import { emitWitnessCallInto } from '../calls/fitted-calls.ts';
 import { packElementsOf } from '../calls/packs.ts';
 import { nestedSpanOf } from '../functions/bodies.ts';
+import { handsOver } from '../functions/owned-parameters.ts';
 import { constantValue } from '../tables/constants.ts';
 import { ownEntryOf } from '../tables/instances/own-entries.ts';
 import { equal, negated, ordered } from '../values/operators.ts';
@@ -73,8 +74,11 @@ export const operationWriters: HandlersBy<'op', FlowWriter, Operation, [], void>
   call: called,
   callValue: calledValue,
   suspend: awaited,
-  release: (writer, { values, site }) =>
-    writer.context.code.letGo(writer.registersEnding(values), site.span),
+  release: (writer, { values, site, reason }) =>
+    writer.context.code.letGo(
+      writer.registersEnding(reason === 'end' ? writer.endingAtScope(values) : values),
+      site.span,
+    ),
   unknown: ({ context }, { site }) =>
     unreachable(
       `A ${site.kind} at ${site.span.from} of module ${context.module}, which checking found a mistake in, is lowered.`,
@@ -310,6 +314,14 @@ function copied(writer: FlowWriter, operation: OperationOf<'copy'>): void {
 }
 
 /**
+ * The parameters a function value of `type` takes, whose words say which arguments its call hands
+ * over (functions/owned-parameters.ts); none but a function type's.
+ */
+function calleeParameters(type: Type): readonly ParameterSlot[] {
+  return type.kind === 'function' ? type.parameters : [];
+}
+
+/**
  * Compare in one representation. Fits on written expressions already ran in the flow. A fit on
  * an implicit pattern part or determined only by instantiation uses its register here (§10.2).
  */
@@ -388,12 +400,18 @@ function calledValue(writer: FlowWriter, operation: OperationOf<'callValue'>): v
   const { context } = writer;
   const { span } = site;
   const passed = passedArguments(writer, given, { site, native: false });
+  const parameters = calleeParameters(writer.typeOf(callee));
   const arguments_ = passed.arguments.flatMap((argument, index): DefinitionArgument[] => {
     const value = given[index];
-    return spreads.includes(index) && argument.kind === 'value' && value?.kind === 'value'
-      ? packElementsOf(context, argument.register, { type: writer.typeOf(value.value), span }).map(
-          (register) => ({ kind: 'value', register }),
-        )
+    if (spreads.includes(index) && argument.kind === 'value' && value?.kind === 'value') {
+      return packElementsOf(context, argument.register, {
+        type: writer.typeOf(value.value),
+        span,
+      }).map((register) => ({ kind: 'value', register }));
+    }
+    const passing = parameters[index]?.passing;
+    return argument.kind === 'value' && passing !== undefined && handsOver(passing)
+      ? [{ kind: 'handed', register: context.code.take(argument.register, span) }]
       : [argument];
   });
   const target = { kind: 'value', register: writer.registerOf(callee) } as const;
