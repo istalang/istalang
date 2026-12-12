@@ -8,24 +8,17 @@
  * - **Not every variable:** not one in a cell, whose closures hold it too; one the frame borrows, a
  *   parameter or a capture, or a transient's (§7.1); nor a parameter of a flow written inline, a
  *   default's, which the entry holds on past it.
- * - **One whose type may reach a disposable** lets go at its block's end (§16), as its guards rely
- *   on; at its last use, it hands its value over only to a receiver let go of no earlier (rule 3's
- *   table): the value written next into the variable itself (`x = g(x)` through a `mut` parameter,
- *   `s = Wrap{inner: s}`), what its flow returns (`return g(x)`), or a variable its block lets go of
- *   with it, or the function's own block (`let b = a`), its copy into that receiver made a move;
- *   else nothing lets go of it there.
+ * - **One whose type may reach a disposable** lets go at its block's end (§16), handing its value
+ *   over at its last use only where checker surface/flow/hand-overs.ts says, its copy into the
+ *   receiver made a move; else nothing lets go of it there.
  */
 
 import type { Register } from '../../../definition/operands.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { successorsOf } from '../../checker/surface/flow/flow-graph.ts';
-import type {
-  BlockId,
-  FlowFunction,
-  Operation,
-  ValueId,
-} from '../../checker/surface/flow/flow-ir.ts';
+import type { BlockId, FlowFunction, ValueId } from '../../checker/surface/flow/flow-ir.ts';
+import { handsOverAt } from '../../checker/surface/flow/hand-overs.ts';
 import type { ReadFacts } from '../../checker/surface/flow/held-reads.ts';
 import { type LifeEnd, lifeEndsOf } from '../../checker/surface/flow/liveness.ts';
 import { type FlowPosition, positionKey } from '../../checker/surface/flow/uses.ts';
@@ -50,7 +43,6 @@ export class LastUses {
   readonly #flow: FlowFunction;
   readonly #scope: LastUseScope;
   readonly #ends: LifeEnds;
-  readonly #releases = new Map<ValueId, ReadonlySet<Operation>>();
 
   constructor(flow: FlowFunction, facts: ReadFacts, scope: LastUseScope) {
     this.#flow = flow;
@@ -95,7 +87,11 @@ export class LastUses {
       if (this.endsAtLastUse(variable)) {
         return [register];
       }
-      if (at !== undefined && this.#endsHere(variable, register) && this.#handsOver(variable, at)) {
+      if (
+        at !== undefined &&
+        this.#endsHere(variable, register) &&
+        handsOverAt(this.#flow, variable, at)
+      ) {
         code.movedAtLastUse(register);
       }
       return [];
@@ -116,60 +112,6 @@ export class LastUses {
       !code.isBorrowed(register) &&
       !code.isTransient(register)
     );
-  }
-
-  /**
-   * Whether `variable`, dead past the operation at `at`, hands its value over there to a receiver
-   * let go of no earlier than its block's end (the banner).
-   */
-  #handsOver(variable: ValueId, at: FlowPosition): boolean {
-    const { operations, exit } =
-      this.#flow.blocks[at.block] ?? unreachable(`No block ${at.block}.`);
-    const operation = operations[at.index];
-    if (operation === undefined || !('into' in operation)) {
-      return false;
-    }
-    const { into } = operation;
-    const rest = operations.slice(at.index + 1);
-    const [next] = rest;
-    if (next?.op === 'copy' && next.from === into && next.into === variable) {
-      return true;
-    }
-    if (rest.every((each) => each.op === 'release')) {
-      return exit.kind === 'return' && exit.value === into;
-    }
-    return (
-      operation.op === 'copy' &&
-      this.#flow.values[into]?.kind === 'variable' &&
-      this.#releasedNoEarlier(into, variable)
-    );
-  }
-
-  /**
-   * Whether `receiver` is let go of no earlier than `variable`: where its block's end lets go of
-   * both, or `receiver` is the function's own block's, which its return lets go of (checker
-   * rules/flow/build/builder/scopes.ts).
-   */
-  #releasedNoEarlier(receiver: ValueId, variable: ValueId): boolean {
-    const releasing = this.#endsReleasing(receiver);
-    const others = this.#endsReleasing(variable);
-    return (
-      releasing.size === 0 ||
-      (releasing.size === others.size && [...releasing].every((each) => others.has(each)))
-    );
-  }
-
-  /** The block ends letting go of `variable`: on each path out of its block. */
-  #endsReleasing(variable: ValueId): ReadonlySet<Operation> {
-    return memo(this.#releases, variable, () => {
-      const releasing = this.#flow.blocks.flatMap(({ operations }) =>
-        operations.filter(
-          (each) =>
-            each.op === 'release' && each.reason === 'end' && each.values.includes(variable),
-        ),
-      );
-      return new Set(releasing);
-    });
   }
 }
 

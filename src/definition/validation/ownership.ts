@@ -16,8 +16,8 @@
  *   leaves it moved out of; moving out of a borrowed one, or letting go of one, is a
  *   contradiction. Letting go of an empty register does nothing.
  * - A let-go at a last use (`lastUse`) ends its register: no path reads it after, until something
- *   writes it again, not even in a loop's later turn; and its type may reach no disposable (its
- *   `disposable`, a function type's `Send`), which lets go at its block's end (proposal 25B, rule 3).
+ *   writes it again, not even in a loop's later turn; and its type may reach no disposable (a function
+ *   type's `reachesDisposable`, its `Send`), which lets go at its block's end (proposal 25B, rule 3).
  * - A borrowed register is read only while what it borrows from (a part's value, a place's root,
  *   through borrows of borrows) is neither ended nor moved out of on any path.
  * - `return` and `stopped` end the call: nothing may still own anything there but what `return`
@@ -29,7 +29,12 @@
 import { compareOrdered } from '../../foundation/language/values/order.ts';
 import { type Handlers, handlerOf } from '../../foundation/structures/kind-table.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
-import { type Instruction, operandsOf, successorsOf } from '../instructions/instruction.ts';
+import {
+  borrowSourceOf,
+  type Instruction,
+  operandsOf,
+  successorsOf,
+} from '../instructions/instruction.ts';
 import type { Register } from '../operands.ts';
 import type { CodeFunction } from '../tables/functions.ts';
 import { ownsParameters, transientRegistersOf } from '../tables/functions.ts';
@@ -243,24 +248,10 @@ interface Registers {
  */
 export function borrowSources(code: CodeFunction): ReadonlyMap<Register, readonly Register[]> {
   const sources = new Map<Register, Register[]>();
-  const add = (dst: Register, source: Register) => {
-    if (code.registers[dst]?.borrowed === true) {
-      memo(sources, dst, () => []).push(source);
-    }
-  };
   for (const instruction of code.instructions) {
-    switch (instruction.kind) {
-      case 'tupleItem':
-      case 'structField':
-      case 'variantField':
-        add(instruction.dst, instruction.src);
-        break;
-      case 'load':
-      case 'reference':
-        add(instruction.dst, instruction.place.root.register);
-        break;
-      default:
-        break;
+    const source = borrowSourceOf(instruction);
+    if (source !== undefined && code.registers[source.dst]?.borrowed === true) {
+      memo(sources, source.dst, () => []).push(source.from);
     }
   }
   return sources;

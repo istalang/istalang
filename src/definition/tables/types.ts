@@ -35,12 +35,12 @@ const tuple = z.strictObject({
 });
 
 /**
- * A function type, `disposable` where a value of it may reach a disposable: what its `Send` says
- * (§7.4), an `inert fn` reaching none (proposal 25B, rule 3).
+ * A function type, `reachesDisposable` where a value of it may reach a disposable: what its `Send`
+ * says (§7.4), an `inert fn` reaching none (proposal 25B, rule 3).
  */
 const functionType = z.strictObject({
   kind: z.literal('function'),
-  disposable: z.boolean(),
+  reachesDisposable: z.boolean(),
   get parameters() {
     return z.array(typeReference);
   },

@@ -31,7 +31,7 @@ import type { Type } from '../../checker/types/type/index.ts';
 import { arrayElement } from '../../checker/types/type/well-known.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeContext } from '../context.ts';
-import { ownsParameter } from '../functions/owned-parameters.ts';
+import { handedArgument, ownsParameter } from '../functions/owned-parameters.ts';
 import { ownEntryOf } from '../tables/instances/own-entries.ts';
 import { buildConstructed } from '../values/variant-values.ts';
 import { type ClosedCall, calledParameters, resultOfCall } from './closed-calls.ts';
@@ -141,7 +141,7 @@ function handedTo(
     return parameter !== undefined &&
       ownsParameter(parameter) &&
       call.binding[index]?.kind === 'argument'
-      ? { kind: 'handed', register: context.code.take(registerOf(argument), span) }
+      ? handedArgument(context.code, registerOf(argument), span)
       : argument;
   });
 }
