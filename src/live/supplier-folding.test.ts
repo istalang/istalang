@@ -28,9 +28,9 @@ const ceilings = {
 } as const;
 
 /**
- * The reached total of code entries P2d leaves, plus one the form-renderer move added: union
- * members order by type name, so the form's new module paths sort differently against `None` and
- * one `T?` no longer folds with the rest (`/std/json.Optional.fromJson`), with folding unchanged.
+ * The reached total of code entries P2d leaves, one more where folding depends on union member
+ * order, which follows module paths (tracker B265): one `/std/json.Optional.fromJson<_>` instance
+ * folds apart from the rest.
  */
 const codeCeiling = 710;
 

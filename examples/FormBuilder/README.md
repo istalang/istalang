@@ -14,7 +14,7 @@ One Node package and one Istalang package (`package.ista`, so `/pkg/` is this fo
 `ista` command runs in it). It has two parts:
 
 - `form-builder/` is the library another package takes. Nothing in it imports from `src/`.
-  - `docs/`: the spec (`form-builder-spec.md`).
+  - `docs/`: the spec (`form-builder-spec.md`), and how far Istalang carries it (`ista-alignment.md`).
   - `schema/`: the form JSON's TypeScript types, with their type tests.
   - `generator/`: a form's JSON to its Istalang module.
   - `computed/`: the derived-values graph.

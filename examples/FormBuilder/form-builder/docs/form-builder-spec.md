@@ -285,7 +285,7 @@ For the form and for each local def `d`, the generator emits:
 | The view, built at a place | `fn orderView(at: Place, m: OrderModel, ctx: OrderCtx) -> View`; for a def, `fn addressView(at, m, ctx, k: String)`, with `k` prefixing its keys |
 | For the form only, its opening and entry points | `fn openOrder(params, user) -> Form<OrderModel>`, making its model from its type; `live async fn orderForm(params, user)`, giving the value to submit, and `live fn validateOrder(params, user, value)` |
 
-It also emits the `imports` (of the runtime, only what it uses), an import per catalog form (`import * as contactCard from './catalog/contact-card-v1'`, the major version in its name; a catalog form is a module in the shape a local def is generated in, exporting `Model`, `Params`, `Ctx` and `view()`), and the localization table. The Istalang formatter lays the module out, so `node generate.ts order.form.json > order.gen.ista` reproduces the module checked in.
+It also emits the `imports` (of the runtime, only what it uses), an import per catalog form (`import * as contactCard from './catalog/contact-card-v1'`, the major version in its name; a catalog form is a module in the shape a local def is generated in, exporting `Model`, `Params`, `Ctx` and `view()`), and the localization table. It imports the runtime by a relative path from beside the form's JSON, where the module is kept, to the library (`form-builder/`). The Istalang formatter lays the module out, so `node form-builder/generator/generate.ts src/forms/order/order.form.json` reproduces the module checked in.
 
 ### 5.2 Deriving the model
 
@@ -530,8 +530,8 @@ The supplier form (`supplier.form.json`) is the full test. It compiles only if e
   "id": "order",
   "version": "1.4.0",
   "imports": {
-    "geo": "./geo",
-    "approvals": "./approvals",
+    "geo": "../../sources/geo",
+    "approvals": "../../sources/approvals",
     "logic": "./order"
   },
   "params": {
@@ -701,9 +701,9 @@ The supplier form (`supplier.form.json`) is the full test. It compiles only if e
 # a group's read field by field, so every read is tracked. forms/ does the rest.
 # Expressions are pasted from the schema verbatim.
 
-import Graph from './computed'
-import * as checks from './forms/checks'
-import Field, Group, List, Variant, Hidden from './forms/model'
+import Graph from '../../../form-builder/computed/computed'
+import * as checks from '../../../form-builder/forms/checks'
+import Field, Group, List, Variant, Hidden from '../../../form-builder/forms/model'
 import (
   Place
   View
@@ -714,11 +714,11 @@ import (
   VariantView
   CaseView
   LayoutView
-) from './forms/views'
-import FieldWidget, RepeatWidget, VariantWidget, LayoutWidget, ParentUi from './forms/tree'
-import Form, User, Problems from './forms/form'
-import * as geo from './geo'
-import * as approvals from './approvals'
+) from '../../../form-builder/forms/views'
+import FieldWidget, RepeatWidget, VariantWidget, LayoutWidget, ParentUi from '../../../form-builder/forms/tree'
+import Form, User, Problems from '../../../form-builder/forms/form'
+import * as geo from '../../sources/geo'
+import * as approvals from '../../sources/approvals'
 import * as logic from './order'
 
 const translations: Map<String, Map<String, String>> = [

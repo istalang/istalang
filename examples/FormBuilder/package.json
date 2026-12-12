@@ -4,7 +4,7 @@
   "type": "module",
   "description": "The form builder library (form-builder/) and an example app of its forms (src/)",
   "scripts": {
-    "generate": "node form-builder/generator/generate.ts src/forms/order/order.form.json > src/forms/order/order.gen.ista && node form-builder/generator/generate.ts src/forms/supplier/supplier.form.json > src/forms/supplier/supplier.gen.ista",
+    "generate": "for json in src/forms/*/*.form.json; do node form-builder/generator/generate.ts \"$json\" > \"${json%.form.json}.gen.ista\" || exit 1; done",
     "check": "ista check",
     "test": "ista test"
   },
