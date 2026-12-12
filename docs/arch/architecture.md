@@ -363,13 +363,15 @@ src/
                         envelope every persisted text goes through); validation/ (what load checks beyond the shapes: every
                         index the tables hold inside its table and no handle in a constant (references.ts), each code entry's
                         operands, the entries a purpose names held to the call rule (index.ts), every owned register let go of
-                        once on every path (ownership.ts)); instructions/ (the instruction set, one module per family: data,
+                        once on every path (ownership.ts), every lend ended once, innermost first, none open at a wait
+                        (lends.ts)); instructions/ (the instruction set, one module per family: data,
                         control, calls, places (cells, references, call and instance variables), lifetimes, suspension, and the
                         primitive operations every backend inlines: primitive-ops.ts)
   runtime/
     natives/            the Natives seam and the context a native is called with (index.ts), its capabilities (run-capabilities.ts,
                         instance-capabilities.ts), and how it panics: the Panic it throws, `panicOf`, the engine's limits as
-                        panics for every runtime (panic.ts)
+                        panics for every runtime (panic.ts); where an index or a key lands, and its panic where none does,
+                        for natives and the run's element steps alike (indexing.ts)
     store.ts            the InstanceStore seam, and a store in memory
     instance-state.ts   where an instance stands after the runtime advanced it
     refusal.ts          the runtime refusing what a host asked of it, as opposed to failing
@@ -390,14 +392,16 @@ src/
       boundary/         values crossing to the host: host-natives.ts (host externs, against JSON, as natives, and the filling
                           of a host's futures), starts.ts (a start by key, its arguments from JSON),
                           extern-signatures.ts (one name, one type across deploys)
-    run/                one Run per instance (run.ts): the program's code instantiated over it, its objects (objects/); externs.ts
+    run/                one Run per instance (run.ts): the program's code instantiated over it, its objects (objects/: a
+                        reference and its lend, a path's steps, steps.ts); externs.ts
                         and run-primitives.ts (each extern bound to its native, with its capabilities; the run's own
                         primitives, the `run` capability)
       holders/          lifetimes/ (one counted class: counts on nodes and run objects, pins, rounds newest first, natives'
                           results adopted, writes copying a node another holds, and the JSON each value was written as,
-                          which `json.encode` gives again on every runtime, written-json.ts), disposal, weak references,
+                          which `json.encode` gives again on every runtime, written-json.ts; the lends running, whose holds
+                          a write through a reference above them doesn't count, lends.ts), disposal, weak references,
                           resources
-      compiled/         what compiled code calls: places, value builders, primitives, closure calls, instantiation, and
+      compiled/         what compiled code calls: places (lends and their checks included), value builders, primitives, closure calls, instantiation, and
                           traces.ts (a JavaScript stack read as the program's frames, and printed as a trace)
       executions/       executions parked on frame records, the ready queue, settling, timers, transients
       instances/        instances.ts (an instance, and how its end crosses: a plain ending); world.ts (the World seam runs

@@ -13,14 +13,15 @@
  *   (`lines`), which traces read.
  * - **A shared entry** reading its dictionary takes it from its closure as it enters
  *   (dictionaries.ts).
- * - **A panic unwinding** through an entry holding counted values has it let go of them, which
- *   the run does only where it passes the panic over (`unwound`, a termination's disposal).
+ * - **A panic unwinding** through an entry holding counted values, or lends open, has it let go of
+ *   them and end those lends unchecked, which the run does only where it passes the panic over
+ *   (`unwound`, a termination's disposal).
  */
 
 import { endsBlock, operandsOf } from '../definition/instructions/instruction.ts';
 import { unreachable } from '../foundation/structures/unreachable.ts';
 import { dictionaryPrologue } from './dictionaries.ts';
-import { countedRegisters } from './instructions/holders.ts';
+import { unwoundRegisters } from './instructions/holders.ts';
 import {
   type EntryScope,
   emitInstruction,
@@ -59,7 +60,7 @@ export function emitEntry(scope: Omit<EntryScope, 'jumps'>): EmittedEntry {
   for (const opening of openingLines(scope)) {
     line(opening);
   }
-  const counted = countedRegisters(scope);
+  const counted = unwoundRegisters(scope);
   if (counted.length > 0) {
     line('  try {');
   }

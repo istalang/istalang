@@ -284,3 +284,94 @@ describe("validation of code's parts", () => {
     );
   });
 });
+
+describe("validation of an element's place", () => {
+  const string = { kind: 'primitive', name: 'String' } as const;
+  const collections: TypeDefinition[] = [
+    { kind: 'extern', name: 'Array<Int>', ...common, arguments: [int], role: 'array' },
+    { kind: 'extern', name: 'Map<String, Int>', ...common, arguments: [string, int], role: 'map' },
+    {
+      kind: 'extern',
+      name: '_Cell<Array<Int>>',
+      ...common,
+      arguments: [{ kind: 'named', type: 0 }],
+      role: 'cell',
+    },
+  ];
+  /** Registers: 0 an `Array<Int>`, 1 a `Map<String, Int>`, 2 an `Int`, 3 a `String`, 4 a cell of the array. */
+  const held = [
+    { type: { kind: 'named', type: 0 }, borrowed: false },
+    { type: { kind: 'named', type: 1 }, borrowed: false },
+    { type: int, borrowed: false },
+    { type: string, borrowed: false },
+    { type: { kind: 'named', type: 2 }, borrowed: false },
+  ] as const satisfies Parameters<typeof codeEntry>[0];
+  const issuesAt = (instruction: Instruction) =>
+    partIssues(
+      { entry: codeEntry(held, [instruction]), types: collections, dictionaries: [] },
+      () => 'here',
+    );
+  const element = (key: number) => ({ kind: 'element', key }) as const;
+
+  it.each<[string, Instruction]>([
+    [
+      "an array's element by an Int",
+      {
+        kind: 'load',
+        dst: 2,
+        place: { root: { kind: 'register', register: 0 }, path: [element(2)] },
+      },
+    ],
+    [
+      "a map's element by its key",
+      {
+        kind: 'store',
+        value: 2,
+        place: { root: { kind: 'register', register: 1 }, path: [element(3)] },
+      },
+    ],
+    [
+      "a lend of a cell's element",
+      { kind: 'lend', into: 2, place: { root: { kind: 'cell', register: 4 }, path: [element(2)] } },
+    ],
+  ])('passes %s', (_, instruction) => {
+    expect(issuesAt(instruction)).toEqual([]);
+  });
+
+  it.each<[string, Instruction, string]>([
+    [
+      "an array's element by a String",
+      {
+        kind: 'load',
+        dst: 2,
+        place: { root: { kind: 'register', register: 0 }, path: [element(3)] },
+      },
+      "it steps into an array's element by register 3, which holds no Int.",
+    ],
+    [
+      'an element of an Int',
+      {
+        kind: 'load',
+        dst: 2,
+        place: { root: { kind: 'register', register: 2 }, path: [element(2)] },
+      },
+      'it steps into an element of no array or map.',
+    ],
+    [
+      'a lend rooted at a register',
+      {
+        kind: 'lend',
+        into: 2,
+        place: { root: { kind: 'register', register: 0 }, path: [element(2)] },
+      },
+      'it lends a place rooted at a register, which no reference refers into.',
+    ],
+    [
+      'a lend of no element',
+      { kind: 'lend', into: 2, place: { root: { kind: 'cell', register: 4 }, path: [] } },
+      'it lends a place that steps into no element.',
+    ],
+  ])('refuses %s', (_, instruction, issue) => {
+    expect(issuesAt(instruction)).toEqual([`here: ${issue}`]);
+  });
+});
