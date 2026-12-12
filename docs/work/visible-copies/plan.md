@@ -16,21 +16,38 @@ Research: `research.md`, with the full reports in `research-raw/`.
 ## Process
 
 Nine phases in four waves, in the proposal's stage order: runtime holders (P1c, P2a), places (P3a,
-P3b), visible copies (P4). The meaning-neutral groundwork runs first and in parallel: the shared
-analyses (P1a), the parameter words (P1b, since stage 1's hand-over rows need `mut`), and the
-counted runtime (P1c). Every parallel phase has its own worktree and owns disjoint files
-(`contracts.md`). Every phase gets a reviewer and QA, except P1a, which gets the reviewer only. A
-merge review runs at the end, since no single fork sees every partition. I merge phases one at a
-time and run `npm run verify` after each merge.
+P3b), visible copies (P4). Groundwork runs first and in parallel: the shared analyses (P1a), the
+parameter words (P1b, since stage 1's hand-over rows need `mut`), and the counted runtime (P1c).
+Every parallel phase has its own worktree and owns disjoint files (`contracts.md`). Every phase gets
+a reviewer and QA, except P1a, which gets the reviewer only. A merge review runs at the end, since
+no single fork sees every partition. I merge phases one at a time.
+
+Development speed comes before working middle states. Ista has no users and no deployed code, so
+formats are bumped freely and no compatibility is kept. A phase may leave the task branch failing
+tests that a later phase fixes; it builds no scaffolding to keep them passing, and its report names
+what fails and which phase fixes it. Each phase's own criteria pass. The task branch passes
+`npm run verify` before `herd review merge`.
 
 Each phase updates the spec sections and `docs/` it changes (the proposal's "Spec changes", by
 rule), and `docs/reuse/` for the units it adds.
 
-Proposal corrections the plan adopts:
-- No function-type `Send` in the Definition. Lowering asks the checker.
-- Stage 1 brings no test-build tokens, since `clone` causes only exist from P4.
-- The runtime gets a native-result contract of its own (K5).
-- The summary-backed lend rules (rule 7) land in P3b, on P2b's summaries.
+Departures from the proposal, decided by the human (2026-12-12):
+- Stage 1 brings no test-build tokens, since a `clone` cause exists only from P4. Stage 1's safety
+  net is the differential test of the two runtime modes.
+- The parameter words' surface lands in wave 1 (P1b), and the checks against bodies land in P4.
+- Summaries track types that may contain an unbounded node, a handle, a type parameter or `any`, or
+  a closure, rather than every heap value. Rule 2's demands arise only for those.
+- The runtime has its own native-result contract (K5): a native result counts as a part of its
+  arguments unless a fresh builder made it, and a removed value is handed over.
+- Releasing a value's last holder walks its children, so counts stay exact.
+- A range index (`&xs[1..3]`) and an element of a generic `IndexAssignable` container have no place,
+  like a user container's element. A narrowed `any` member is a place.
+- The std's `Comparable.compare`, `Equatable` and `Hashable` requirements are `confined`, so
+  `n->edges.sort()` needs no per-instantiation witness substitution, which is out of scope.
+- The lend end check compares a primitive element by value. A shift in a container that the checker
+  missed may go undetected.
+- A function type's `Send` goes into the Definition (format bump), so the verifier checks the release
+  timing that rule 3 sets by type.
 
 ## P1a · Analysis groundwork
 Structural. The held reads, `usesOf` and last uses get one home beside the flow IR (K1). Path
@@ -65,7 +82,7 @@ composite kind, and the runtime `Step` becomes a kind union. Then:
 - literals that reach an `Array` or `Map` node are built fresh;
 - in test builds, a sample of in-place `owned()` calls is audited against a walk of the node's
   referrers;
-- release that walks children, so counts stay exact (Q1);
+- release that walks children, so counts stay exact;
 - snapshots keep the sharing of counted nodes (snapshot format bump);
 - the copy-on-every-write test mode.
 - Goldens and the corpus give the same results in both modes, and the extended aliasing property
@@ -75,14 +92,16 @@ composite kind, and the runtime `Step` becomes a kind union. Then:
 - Live benchmarks don't get slower.
 
 ## P2a · Last-use release
-Stage 1's lowering half. Variables let go at their last use (K1's `livesUntil`), or at block end
+Stage 1's lowering half. A function type's `Send` goes into the Definition (format bump). Variables let go at their last use (K1's `livesUntil`), or at block end
 when the checker says their type may reach a disposable. A hand-over at the last use is a move, per
 the receivers in rule 3's table. `mut` and `esc` parameters are owned. The verifier covers borrowed
 registers and reads after a let-go.
 - The copy counter shows in-place writes at last use: `let b = a; b.push(1)` with `a` dead, a
   `reduce` accumulator, `x = g(x)`.
 - `const lease = acquireLock(a); await record(lease); debit(a)` still holds the lease to block end.
-- New verifier mutants (read after let-go on one path, a borrow outliving its source) are refused.
+- New verifier mutants are refused: a read after a let-go on one path, a borrow outliving its
+  source, and a variable whose type's `Send` says it may reach a disposable let go before its
+  block's end.
 - Stage 1 exit: the corpus, goldens and generated programs give identical results in both runtime
   modes.
 
@@ -95,7 +114,7 @@ Rule 5 over every tracked heap value (K8):
 - `@UnboundedSize` fresh tops and `@Takes`;
 - substitution of lambda results and effects at each call, which deletes `withProducer`.
 
-Witness calls stay unseen code (Q3). Cycle findings stay relevance-filtered.
+Witness calls stay unseen code, and the std's `compare`, `==` and `hash` requirements are `confined`. Cycle findings stay relevance-filtered.
 - All existing lifetimes findings are unchanged.
 - Golden std summaries pin the relations the proposal's worked example states.
 - `orders.map(fn(o): o.lines)` relates the result to `orders`' elements, and `rows.map(fn r: r.total)`
@@ -113,7 +132,7 @@ reassigned, and P1b's misplaced or repeated words.
 ## P3a · Places at run time
 Stage 2's runtime half (K6): element steps, `lend`/`endLend`, slot lookup with the missing-key
 panic, lends holding their containers, one write path from the root (holds move to copies), and the
-end check, which compares a primitive element by value (Q4). Definition format bump.
+end check, which compares a primitive element by value. Definition format bump.
 - Property: a write through a lend equals an in-place write, and a write the checker missed copies
   or panics at the end check, never losing data silently.
 - A missing key panics with today's text.
@@ -125,7 +144,7 @@ Stage 2's compiler half (K7):
 - rule 7's checks: overlap by path and through may-alias handles, lambdas capturing an overlapping
   place, summary-backed writes to the lent root, lends into function parameters checked at callers,
   the async ban through summaries;
-- user and generic `Indexable` elements have no place (Q2).
+- user and generic `Indexable` elements have no place.
 
 E2e runs only after P3a merges.
 - The stress examples' lend lines give their stated verdicts.
@@ -152,4 +171,4 @@ Stage 3:
 
 ## Out of scope
 The proposal's "Left for later": a mutable accessor for user containers, `confined` on function
-types, and skipping holds for registers proven unique. Witness substitution per instantiation (Q3).
+types, and skipping holds for registers proven unique. Witness substitution per instantiation.
