@@ -90,7 +90,10 @@ except rule 8's captures.
 
 **`Frozen<T>`** is a counted, immutable value, not a handle: `==` compares what it holds, it is `Sendable` and `Inert` when `T` is, a snapshot
 or a message keeps it by identity as every counted `Copyable` value (rule 7), so a shared DAG stays
-shared, and `clone(f)` shares it. `freeze(let x: T)` makes one; `f.value` borrows its contents anywhere, since
+shared, and `clone(f)` shares it. Every walk over values preserves that sharing: `==` and map keys'
+hashing memoize by node identity (a pair of nodes is compared once), so a frozen DAG costs its node
+count, not its path count; the pair memo assumes nothing of a node equal to itself, so `NaN` inside
+stays unequal. `freeze(let x: T)` makes one; `f.value` borrows its contents anywhere, since
 nothing can change them, and `clone(f.value)` gives an owned copy. It shares one config among many
 closures without a copy each, and makes recursion cheap to copy: `struct Node { value: Int, next:
 Frozen<Node>? }` is `Copyable`.
@@ -196,17 +199,19 @@ first.
   caller holds a borrow of every borrowed argument the result may come from (both, for `max(a,
   b)`); an owned position needs their last use or `clone`. `op_index` and getters (proposal 13)
   return `borrow`; built-in indexing is the same rule, not a special case.
-- **Loops.** Two std traits, built on existing ones, say how a type is walked without a cursor:
-  `Sequence<T>` is `Indexable<Int, T>` plus `length()`, and `Entries<K, V>` requires `length()`,
-  `keyAt(self, i: Int) -> borrow K` and `valueAt(self, i: Int) -> borrow V`, so no layout is
-  dictated. `for x in place` over a `Sequence` runs over `op_index` projections, and
-  `for key, value in place` over `Entries` (§8.4's form) over `keyAt` and `valueAt`; both borrow
-  the place for the loop. `Array` meets `Sequence`, `Map` meets `Entries`, and a user type opts in
-  by meeting one; a type meeting one must iterate (§8.4) the same elements, or it is an error. One
-  binding over `Entries` (`for e in m`) runs its cursor. Any other `Iterable`, `String` among them,
-  runs its cursor, which owns what it runs over, so the loop takes the place's last use or `clone`;
-  generic code bounded by `I: Iterable<T>` does the same, and bounds by `Sequence<T>` to borrow. A
-  comprehension iterates the same way.
+- **Loops.** Two std traits say how a type is walked without a cursor, with requirement names
+  of their own, since conformance is structural (§8.2) and a borrowed name would opt types in by
+  accident: `Sequence<T>` requires `length()` and `elementAt(self, i: Int) -> borrow T`, and
+  `Entries<K, V>` requires `size()`, `keyAt(self, i: Int) -> borrow K` and
+  `valueAt(self, i: Int) -> borrow V`, so no layout is dictated. `for x in place` over a `Sequence`
+  runs over `elementAt`, and `for key, value in place` over `Entries` (§8.4's form) over `keyAt`
+  and `valueAt`; both borrow the place for the loop. A type meeting one gets its `iterate` (§8.4)
+  from the std, derived from it, so the two can't disagree, and declaring its own is an error.
+  `Array` meets `Sequence` and `Map` meets `Entries`; `String`, which has no `elementAt`, keeps its
+  cursor. One binding over `Entries` (`for e in m`) is an error whose quick fix writes
+  `for key, value in m`. Any other `Iterable` runs its cursor, which owns what it runs over, so the
+  loop takes the place's last use or `clone`; generic code bounded by `I: Iterable<T>` does the
+  same, and bounds by `Sequence<T>` to borrow. A comprehension iterates the same way.
 - **A `for` over a place at its variable's last use, whose type's `iterate` takes `let self`, moves
   the elements out instead:** `Array` and `Map` do, so `for row in rows: out.push(row)` copies
   nothing, and a user type does by declaring it. Elements a `break` leaves untaken are released with
@@ -226,8 +231,8 @@ Exclusivity is judged over **bindings**, not over evaluation:
   then, never bound.
 - **One binding time:** a borrow is bound where it is written, of a local or a shared reach alike,
   so a later argument may not write it: `f(xs, grow())`, where `grow` writes `xs`, and
-  `log(h->items, refill(h))`, where `refill` may write `h->items`, are errors asking to bind the
-  argument first. Only a place passed by `&` is bound after every argument is evaluated, as in
+  `log(h->items, refill(h))`, where `refill` may write `h->items`, are errors naming the later
+  argument, with a quick fix that binds it first (`const r = refill(h); log(h->items, r)`). Only a place passed by `&` is bound after every argument is evaluated, as in
   Rust's two-phase borrows, so `xs.push(xs.length())`, `m[k] = m[k] + 1`, `add(&count, count)` and
   `self->items.push(self->items.length())` are fine.
 - **An argument still bound to a place while the callee runs** (a borrow, a `&`, or a non-escaping
@@ -242,12 +247,13 @@ Exclusivity is judged over **bindings**, not over evaluation:
 
 ### 7. Durable state and persistence
 
-Sending and persisting take owned values (§14, §15). A snapshot keeps identity for handles, capture
-cells, transients and counted `Copyable` values `Frozen` included, within one snapshot or message.
-One principle covers frames: **whatever a suspended frame refers to in another frame is kept by
-identity**: a local lent by `&`, a local a by-reference capture reads or writes (`await retry {
-attempts += 1 }`), and a borrow held across an `await`, all restored as the same place. This is a
-change of the snapshot format, versioned as formats are (`definition/formats/`).
+Sending and persisting take owned values (§14, §15). **One principle: a snapshot or a message
+preserves sharing.** Whatever is reached twice is written once and restored shared: handles,
+capture cells, transients, counted `Copyable` values `Frozen` included, and whatever a suspended
+frame refers to in another frame (a local lent by `&`, a local a by-reference capture reads or
+writes, as in `await retry { attempts += 1 }`, and a borrow of a local or a part of one held across
+an `await`), encoded as a frame, a root and a path. This changes the snapshot format, versioned as
+formats are (`definition/formats/`).
 
 ### 8. Closures
 
@@ -300,7 +306,8 @@ cell, of a transient) are limited to what can't observe an alias:
     `closed fn` is sugar for `Opens = Never`, and wrappers thread it as they thread `M` and `S`:
     `mock`, the `logged` pattern, `_cancellable` and `retry` gain the parameter. `closed` is opt-in,
     as `inert` is: a function type's default must admit any callback, and a declaration takes the
-    same default as its type, so there is one.
+    same default as its type, so there is one. It is inferred for unexported functions only because
+    all their callers are in the module, so inferring there breaks nothing outside it.
 
   So `h->items.push(x)`, `h->items.length()` and `h->items.includes(x)` work in place, and moving a
   std function between native and `.ista` changes no caller. A `mock` of a closed function must be
@@ -402,9 +409,11 @@ fn report(m: Map<Int, Int>, refresh: fn()):
   offers no mutable place, so `&g[i]` on one is an error offering
   `let v = clone(g[i]); v.f(); g[i] = v`.
 - **Disposal follows moves:** a value moved into a `let` parameter is disposed at the callee's
-  block end; a partly moved variable's rest is released at its own block's end. A release inside a
+  block end; a partly moved variable's rest is released at its own block's end; a temporary a borrow
+  extends is released after the borrow's last use, not at its statement's end. A release inside a
   call that borrows a shared reach waits for that outermost call to return, so the same closed
-  function disposes later when called under such a borrow.
+  function disposes later when called under such a borrow. §16 states them in one sentence: a value
+  is released when its last owner ends, a variable, a hidden temporary or a callee's parameter.
 - Transients may hold any type again; borrowing one follows rule 9.
 - `examples/FormBuilder/computed.ista` needs `clone(node->reads).some(...)` where `some`'s
   callback isn't closed, and `escaping` on `computed`'s `eval`.
@@ -427,7 +436,7 @@ fn report(m: Map<Int, Int>, refresh: fn()):
   `Frozen`, type parameters, `any`, extern value structs and recursive types; `spawn`'s capture
   rules.
 - §8.2, §8.4: witnesses' modes and results; `op_index` returns `borrow V`, `op_setIndex` takes
-  `let value`; getters may be projections; `Sequence<T>` (`Indexable<Int, T>` plus `length()`) and `Entries<K, V>`; lookups returning `borrow T?`. §10.2:
+  `let value`; getters may be projections; `Sequence<T>` (`length()`, `elementAt`) and `Entries<K, V>` (`size()`, `keyAt`, `valueAt`), with derived `iterate`; lookups returning `borrow T?`. §10.2:
   keyed members and projections. §10.4, §12: branches borrow or yield temporaries.
 - §14, §15: sending and persisting take owned values; snapshots keep shared reaches and lent locals.
   §16: header temporaries move into their bindings; moves hand over disposables; a partly moved rest
@@ -436,7 +445,19 @@ fn report(m: Map<Int, Int>, refresh: fn()):
   replacements. §19: `clone`, `replace`, `Frozen<T>`, `freeze`, `Sequence`, `Entries`.
 - `docs/arch/definition.md` Places (cells), the cheat sheet and `docs/guide.md`.
 
+## What an author writes day to day
+
+`clone` where a copy is meant, the occasional `let` parameter where a callee keeps or changes what it
+is given, and `escaping` on stored callbacks. `-> borrow T`, `closed`, `Sequence`, `Entries` and
+`Frozen` are written mostly in the std and in libraries; capture cells, extended temporaries and
+binding order are invisible until an error names them.
+
 ## Implementation notes
+
+- **Prototype first:** run the checker over the std, the corpus and `examples/`, and count the
+  `clone`s it demands, the binding-order errors (`render(h->state, time.now())` beside a callee that
+  isn't written `closed`), and the `closed` and `borrow` annotations the std needs, before any spec
+  change.
 
 - **Checker:** owned positions, last-use moves and maybe-moved errors, scoped calls, borrowing
   consts', branches' and projections' liveness, exclusivity over bindings, non-escaping function
