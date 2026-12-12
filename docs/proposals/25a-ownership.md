@@ -430,3 +430,29 @@ loop hands its elements on, and `escaping` on stored callbacks. `borrow`, `close
 - Transients are shared reaches of any type; proposal 24's context parameters stay not taken.
 - A type recursive only through non-copyable parts is never `Copyable`; `Frozen<T>` shares cheaply.
 - One proposal, rewritten from five principles after nine review rounds.
+
+## Rejected and reverted, with reasons
+
+Kept so that later reviews don't reopen them.
+
+- **Merging `@Keeps` into `let`: rejected.** `let` says a callee owns and may keep an argument;
+  `@Keeps` says *which handle parameter* holds which parameter, which §16's cycle analysis needs.
+  They stay apart.
+- **A runtime borrow count per shared reach instead of `closed`: rejected.** Errors would reach users
+  at run time; exclusivity stays static.
+- **Escaping closures owning a moved `let` as mutable state: reverted.** A function's `Copyable` is per
+  type, its state per value; written captures become capture cells instead.
+- **Read-only captures in non-escaping closures: rejected.** Writing captured variables is ordinary;
+  non-escaping closures write by reference, escaping ones through cells.
+- **Every written capture a cell, non-escaping ones too: reverted.** Accumulating then returning
+  needed `clone`; only escaping captures become cells.
+- **`Opens` in `Fn`, and `closed` inferred for unexported functions: removed.** `closed` is written on
+  declarations only; function values from fields or wrappers are never closed.
+- **Per-lend tags for exact dispose timing: reverted twice.** A tag that disposes at once needs a
+  matching flow-sensitive checker fact; releases through a lent place are calls of `dispose` instead.
+- **Liveness choosing borrow or move in loops and bindings: reverted.** `for` borrows, `for let`
+  consumes, bindings never move by themselves.
+- **Binding `Copyable` reads late with the rest: reverted.** `log(n, bump(&n))` must log the old `n`.
+- **A cloning derived `iterate` as the headline's one exception: removed** by `Traversable`'s internal
+  iteration.
+
