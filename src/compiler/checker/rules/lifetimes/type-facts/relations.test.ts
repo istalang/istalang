@@ -120,7 +120,10 @@ describe('reaches', () => {
   it('reaches the handles a value holds, and what they hold', () => {
     const reach = relations.reaches(types.holder);
     expect(
-      reach.top === 'any' || [...reach.top].map((entity) => entity.declaration.name.text),
+      reach.top === 'any' ||
+        [...reach.top].map((kind) =>
+          typeof kind === 'string' ? kind : kind.declaration.name.text,
+        ),
     ).toEqual(['Box']);
   });
 });

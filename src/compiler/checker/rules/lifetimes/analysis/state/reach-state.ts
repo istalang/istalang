@@ -13,6 +13,7 @@
  *   for a part `b` read out of `a` and for a value `b` written into `a`; only the part's reach is
  *   some of `a`'s (`carriedBy`). A relation by types may be either, so it is both.
  * - **Escaped:** what callers, other executions or unseen code may also reach.
+ * - **Moved out of** (the `nodes` grain's, proposal 25B, rule 5): what a value was removed from.
  * - **Updates are weak.** A node's own relations are replaced only when it is given a new value
  *   (`fresh`); what a write adds to what reaches its holder is only ever added, since the holder's
  *   other paths still stand.
@@ -48,6 +49,7 @@ export class ReachState {
   readonly #alias: NodeRelation;
   readonly #share: NodeRelation;
   readonly #wholes: NodeRelation;
+  readonly #moved: NodeRelation;
   readonly #escaped = new Set<NodeId>();
   readonly #leaked = new Set<NodeId>();
   readonly #live = new Set<NodeId>();
@@ -62,6 +64,7 @@ export class ReachState {
     this.#alias = new NodeRelation(numbering);
     this.#share = new NodeRelation(numbering);
     this.#wholes = new NodeRelation(numbering);
+    this.#moved = new NodeRelation(numbering);
   }
 
   clone(): ReachState {
@@ -77,6 +80,7 @@ export class ReachState {
     this.#alias.join(other.#alias);
     this.#share.join(other.#share);
     this.#wholes.join(other.#wholes);
+    this.#moved.join(other.#moved);
     for (const each of other.#escaped) {
       this.#escaped.add(each);
     }
@@ -96,6 +100,7 @@ export class ReachState {
       this.#alias.size() +
       this.#share.size() +
       this.#wholes.size() +
+      this.#moved.size() +
       this.#escaped.size +
       this.#leaked.size +
       this.#live.size
@@ -186,7 +191,7 @@ export class ReachState {
 
   /** Ends `node`'s value: it relates to nothing, and is no longer live. */
   kill(node: NodeId): void {
-    for (const relation of [this.#reach, this.#alias, this.#share, this.#wholes]) {
+    for (const relation of [this.#reach, this.#alias, this.#share, this.#wholes, this.#moved]) {
       relation.delete(node);
     }
     this.#escaped.delete(node);
@@ -246,6 +251,38 @@ export class ReachState {
     this.#contained(into, from);
   }
 
+  /** Whether `part` was read out of `whole`, or out of what was read out of it. */
+  isReadOutOf(part: NodeId, whole: NodeId): boolean {
+    return this.#wholes.has(part, whole);
+  }
+
+  /** What `value` may have been moved out of (the banner). */
+  movedOutOf(value: NodeId): readonly NodeId[] {
+    return this.#moved.targets(value);
+  }
+
+  moveOut(value: NodeId, whole: NodeId): void {
+    this.#moved.add(value, whole);
+  }
+
+  /**
+   * `into` was read out of `from` and moved out of it: related to what `from` reaches and what
+   * shares with `from` as a part read through it is, while `from` itself no longer reaches it.
+   */
+  readMovedOut(into: NodeId, from: NodeId): void {
+    const reached = this.reachedFrom(from).filter((each) => each !== into);
+    const shared = this.sharesOf(from).filter((each) => each !== into && this.#live.has(each));
+    for (const each of reached) {
+      this.addReach(into, each);
+      this.addAlias(into, each);
+    }
+    for (const each of shared) {
+      this.addReach(each, into);
+      this.addShare(into, each);
+    }
+    this.#moved.add(into, from);
+  }
+
   /** `into` holds directly what `part` holds directly, as a struct or array made of it does. */
   contain(into: NodeId, part: NodeId): void {
     this.addAlias(into, part);
@@ -276,6 +313,7 @@ export class ReachState {
     for (const each of this.sharesOf(part).filter(kept)) {
       this.addShare(into, each);
     }
+    this.#moved.addAllOf(into, part);
     if (this.#escaped.has(part)) {
       this.#escaped.add(into);
     }

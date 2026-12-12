@@ -227,11 +227,14 @@ src/
                                                                  constructs/declarations/module-checks.ts), tests' rules
                                                                  (testing.ts) and the calls a body reaches (reach/) at its root; computation/ (compile-time computation),
                                                                  disposal/ (disposal, must-use, `drop`), boundary/ (what externs may take, derived JSON codecs),
-                                                                 lifetimes/ (what the std's externs hold and keep: `lifetimes`' `@Holds` and `@Keeps`, read
+                                                                 lifetimes/ (what the std's externs hold, keep and take: `lifetimes`' `@Holds`, `@UnboundedSize`, `@Keeps`, `@Takes`, read
                                                                  by what a value holds, types/properties/value-walk.ts, through the checker's `externHeldOf`; and
                                                                  static lifetimes, the cycles reaching a disposable it rejects, `checker.reachesDisposable`:
-                                                                 lifetimes.ts the entries over functions and their SCC groups, type-facts/ the
-                                                                 four relations between types, the declaration graph among them (relations.ts), externs and transients (relevance is the one sendability level's, types/traits/derived/sendability.ts), summaries/ the summaries (one table of their fields, summary.ts, which their one form, `summaryOf`, and every whole-summary operation derive from),
+                                                                 lifetimes.ts the entries over functions and their SCC groups, run at two grains (grain-run.ts):
+                                                                 `handles`, where cycles are found and reported, and `nodes`, where an unbounded value's node is a
+                                                                 node too, summing up the facts copies are stated over (proposal 25B, `summaryAt`, `summaryOf`), what an
+                                                                 analysis does differently at each chosen once as its policy (analysis/grains/policy.ts); type-facts/ the
+                                                                 four relations between types (relations.ts), the nodes a type's values hold at each grain (reach.ts), externs and transients (relevance is the one sendability level's, types/traits/derived/sendability.ts), summaries/ the summaries (one table of their fields, summary.ts, which their one form, `summaryOf`, and every whole-summary operation derive from),
                                                                  analysis/calls/composition.ts summaries instantiated and bound at a call, analysis/
                                                                  one body's reach over the flow IR (cycles/reach-pairs.ts: the pairs of reaches the
                                                                  types allow, answered once for the program; calls/dispatched.ts: a call on a union's

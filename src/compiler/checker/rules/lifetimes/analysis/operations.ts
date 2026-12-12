@@ -38,11 +38,12 @@ import { directCall } from './calls/direct-call.ts';
 import { dispatchedCall } from './calls/dispatched.ts';
 import { giveValue } from './calls/given.ts';
 import { suppliesInvocation } from './calls/invocation.ts';
+import { invokedParameter } from './calls/invocations.ts';
 import { captureClosure, writeCell } from './captures.ts';
-import { type At, closureBindings, nodesGiven } from './state/bindings.ts';
-import { type FlowState, materialize } from './state/flow-state.ts';
+import { type At, closureBindings, nodesGiven, parameterBindings } from './state/bindings.ts';
+import { type FlowState, materialize, readByKind } from './state/flow-state.ts';
 import type { NodeId } from './state/node-numbering.ts';
-import { readKindOf } from './state/paths.ts';
+import { partReadKindOf } from './state/paths.ts';
 import { placeTarget } from './state/places.ts';
 import { changeValue } from './state/value-change.ts';
 
@@ -77,6 +78,7 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
     }
   },
   write: ({ analysis, state }, { place, value, site }) => {
+    analysis.context.policy.written({ analysis, state }, place, value);
     if (!(state.reach.isLive(value) && analysis.nodes.isTracked(value))) {
       return;
     }
@@ -109,16 +111,17 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
     }
     if (made.kind === 'function') {
       checkEscapingCalls(at, [made.call], operation.site, 'closure');
+      if (analysis.context.policy.substitutesCallbacks && made.call.kind === 'function') {
+        state.callees.set(into, { kind: 'function', call: made.call });
+      }
     }
     if (!analysis.nodes.isTracked(into)) {
       return;
     }
     state.reach.fresh(into);
-    for (const part of parts.filter((each) => state.reach.isLive(each))) {
-      if (made.kind === 'handle') {
-        state.reach.hold(into, part);
-      } else if (made.kind !== 'function') {
-        state.reach.contain(into, part);
+    for (const [index, part] of parts.entries()) {
+      if (state.reach.isLive(part)) {
+        analysis.context.policy.madePart(at, made, { into, part, index });
       }
     }
     if (made.kind === 'struct' || made.kind === 'tuple') {
@@ -152,17 +155,35 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
       cursorOver(at, into, nodesGiven(at, args));
     }
   },
-  callValue: (at, { into, callee, arguments: args, site }) => {
+  callValue: (at, operation) => {
+    const { into, callee, arguments: args, site } = operation;
     const { analysis, state } = at;
     const known = state.callees.get(callee);
     if (known?.kind === 'items') {
       if (analysis.nodes.isTracked(into)) {
         state.reach.fresh(into);
-        state.reach.readThrough(into, callee);
+        analysis.context.policy.itemRead(at, into, { cursor: callee, iterated: known.iterated });
       }
     } else if (known?.kind === 'closure') {
       const made = { site, into, callee: undefined, call: undefined, isAsync: known.isAsync };
       applySummary(at, made, known.summary, closureBindings(at, known, callee, args));
+    } else if (known?.kind === 'function') {
+      const { call } = known;
+      const made = {
+        site,
+        into,
+        callee: call.function,
+        call,
+        isAsync: call.function.qualifiers.async !== undefined,
+      };
+      const summary = analysis.context.calleeSummary(call);
+      if (summary === undefined) {
+        unknownCall(at, into, [callee, ...nodesGiven(at, args)]);
+      } else {
+        applySummary(at, made, summary, parameterBindings(at, args));
+      }
+    } else if (known?.kind === 'parameter' && analysis.context.policy.substitutesCallbacks) {
+      invokedParameter(at, operation, known.index);
     } else {
       const own = analysis.calledInput(state, callee);
       unknownCall(at, into, [callee, ...nodesGiven(at, args)], own === undefined);
@@ -197,7 +218,7 @@ function convertedIntoAny(at: At, operation: OperationOf<'copy'>): void {
  * an item of each (`KnownFunction`): the iterated value may end before the loop does.
  */
 function cursorOver({ state }: At, cursor: NodeId, iterated: readonly NodeId[]): void {
-  state.callees.set(cursor, { kind: 'items' });
+  state.callees.set(cursor, { kind: 'items', iterated });
   if (state.reach.isLive(cursor)) {
     for (const each of iterated.filter((node) => state.reach.isLive(node))) {
       state.reach.hold(cursor, each);
@@ -274,7 +295,7 @@ function requiredRead(
 
 /** A part read: of the path a variable's or path's value names, else of the value read. */
 function readOf({ analysis, state }: At, { into, from, part }: OperationOf<'read'>): void {
-  const kind = readKindOf(part);
+  const kind = partReadKindOf(part, analysis.context.facts.grain);
   const root = analysis.canonOf(state, from);
   const type = analysis.nodes.typeOf(into);
   if (root !== undefined && type !== undefined && state.reach.isLive(root)) {
@@ -286,11 +307,7 @@ function readOf({ analysis, state }: At, { into, from, part }: OperationOf<'read
     }
   }
   state.reach.fresh(into);
-  if (kind === 'through') {
-    state.reach.readThrough(into, from);
-  } else {
-    state.reach.readPart(into, from);
-  }
+  readByKind(state.reach, kind, { into, from });
 }
 
 /**

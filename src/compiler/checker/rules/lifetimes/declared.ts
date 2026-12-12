@@ -25,8 +25,9 @@ import type { AnalysisContext } from './analysis/body.ts';
 import { type Analysis, analyze } from './analysis/index.ts';
 import type { FindingDeclaration, Violation } from './findings/finding.ts';
 import { cycleRelevance, escapingCycles } from './summaries/escaping.ts';
-import type { GivenValue, Summary } from './summaries/summary.ts';
+import type { Summary } from './summaries/summary.ts';
 import { joinedSummaries } from './summaries/summary.ts';
+import type { GivenValue } from './summaries/summary-items.ts';
 
 /** What a function's defaults find. */
 export interface DefaultsFound {

@@ -72,11 +72,21 @@ export function closureBindings(
   args: readonly Argument[] = [],
 ): Bindings {
   const bindings = capturedBindings(at, closure, callee);
-  args.forEach((argument, index) => {
-    bindings.set(inputKey({ kind: 'parameter', index }), argumentBound(at, argument));
-  });
+  for (const [key, bound] of parameterBindings(at, args)) {
+    bindings.set(key, bound);
+  }
   bindings.set(inputKey({ kind: 'self' }), nodesBound(at.state, [callee]));
   return bindings;
+}
+
+/** The parameters a call of a function value binds: its arguments, by position. */
+export function parameterBindings(at: At, args: readonly Argument[]): Map<string, Bound> {
+  return new Map(
+    args.map((argument, index) => [
+      inputKey({ kind: 'parameter', index }),
+      argumentBound(at, argument),
+    ]),
+  );
 }
 
 /**

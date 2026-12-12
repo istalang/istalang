@@ -1,7 +1,8 @@
 /**
- * What the std's externs hold and keep (§5.5), which no code shows: `lifetimes`' `@Holds` on an
- * extern struct and `@Keeps` on an extern function, read here for every reader, what a value holds
- * (types/properties/value-walk.ts) among them. Where either may stand is rules/annotations/'s.
+ * What the std's externs hold, keep and take (§5.5), which no code shows: `lifetimes`' `@Holds` and
+ * `@UnboundedSize` on an extern struct, `@Keeps` and `@Takes` on a function, read here for every
+ * reader, what a value holds (types/properties/value-walk.ts) among them. Where each may stand is
+ * rules/annotations/'s.
  *
  * - `@Holds<X>` lists what a value holds as a tuple lists its elements: `X`'s elements, `()` none,
  *   or `X` alone where it is no tuple. Without it, a value holds its type arguments. Like a field's
@@ -58,6 +59,30 @@ export function externHeldOf(checker: Reader, type: NominalType): readonly Type[
 }
 
 /**
+ * Whether values of `type` are unbounded nodes (`@UnboundedSize`, §5.5): an extern value struct
+ * whose natives change it in place and whose width has no bound.
+ */
+export function isUnboundedSize(checker: Pick<Reader, 'annotations'>, type: NominalType): boolean {
+  const { declaration } = type.entity;
+  return (
+    declaration.kind === 'ExternStructDeclaration' &&
+    checker.annotations.namedOn(declaration, wellKnown.unboundedSize) !== undefined
+  );
+}
+
+/**
+ * Whether the function `declaration` claims to give what it removed from its arguments (`@Takes`,
+ * §5.5): a removed value moves (proposal 25B, rule 5). Trusted as `@Keeps` is, on the std alone:
+ * no body is checked against it.
+ */
+export function takes(
+  checker: Pick<Reader, 'annotations'>,
+  declaration: FunctionDeclaration,
+): boolean {
+  return checker.annotations.namedOn(declaration, wellKnown.takes) !== undefined;
+}
+
+/**
  * What each parameter of the extern function `declaration` comes to keep: its `@Keeps`, a name no
  * parameter has keeping nothing (`checkKeeps` reports it); without one, each `&` parameter keeps
  * every other.
@@ -111,7 +136,7 @@ export function checkKeeps(checker: Reader, declaration: FunctionDeclaration): v
  * Whether `declaration`'s callers read what it does off its declaration: a native, or `@Keeps`'s.
  */
 export function summarizedByDeclaration(
-  checker: Reader,
+  checker: Pick<Reader, 'annotations'>,
   declaration: FunctionDeclaration,
 ): boolean {
   return (
