@@ -4,8 +4,8 @@
  * bench-programs.test.ts runs each once, as its benchmark does: a key or a host that no longer
  * fits fails there, not unseen.
  *
- * Start and extern keys are spelled as a host spells them (§17.3), the contract a test holds them
- * to.
+ * Start keys are spelled as a host spells them (§17.3), the contract a test holds them to. The
+ * supplier form's host is the example app's: its source mocks and the renderer's form keys.
  *
  * What a browser receives is measured as docs/work/bundle-shrink/research-raw/
  * stencil-measurements.md measured it, so later numbers compare with its: an entry's bytes are its
@@ -18,6 +18,10 @@
 import { readFileSync } from 'node:fs';
 import { brotliCompressSync } from 'node:zlib';
 import { minify } from '@swc/core';
+import { formExternKeys } from '../../examples/FormBuilder/form-builder/renderer/form-session.ts';
+import { supplierMocks } from '../../examples/FormBuilder/src/forms/supplier/supplier-mocks.ts';
+import { library } from '../../examples/FormBuilder/src/library.ts';
+import { sourceMocks } from '../../examples/FormBuilder/src/sources/mocks.ts';
 import { formBuilder, sampleForm } from '../../test/form-builder.ts';
 import { compiledAt } from '../../test/golden/pipeline/index.ts';
 import { builtModule, releaseModule } from '../codegen/build/built-module.ts';
@@ -98,26 +102,19 @@ function browser(): { readonly externs: HostExterns; readonly change: Change } {
   let next: ((event: unknown) => void) | undefined;
   let shown: ((view: unknown) => void) | undefined;
   let view: unknown;
+  const keys = formExternKeys(library);
   const externs: HostExterns = {
-    '/pkg/form-builder/forms/form.nextEvent()': () =>
+    ...sourceMocks,
+    ...supplierMocks,
+    [keys.nextEvent]: () =>
       new Promise((resolve) => {
         next = resolve;
         shown?.(view);
       }),
-    '/pkg/form-builder/forms/form.show(/pkg/form-builder/forms/tree.Node)': ([tree]) => {
+    [keys.show]: (tree: unknown) => {
       view = tree;
       return null;
     },
-    '/pkg/src/sources/geo.countries(String)': () => [{ id: 'de', name: 'Germany' }],
-    '/pkg/src/sources/geo.cities(String)': () => [{ id: 'ber', name: 'Berlin' }],
-    '/pkg/src/sources/geo.regions()': () => [{ code: 'eu', name: 'Europe' }],
-    '/pkg/src/forms/supplier/crm.users(String)': () => [],
-    '/pkg/src/forms/supplier/crm.user(String)': () => null,
-    '/pkg/src/forms/supplier/crm.creditLimit(String)': () => null,
-    '/pkg/src/forms/supplier/crm.orders(String)': () => [],
-    '/pkg/src/forms/supplier/forms-catalog.list(String)': () => [],
-    '/pkg/src/forms/supplier/forms-catalog.get(String)': () => null,
-    '/pkg/src/sources/approvals.ask(String, String)': () => true,
   };
   const change: Change = (value) => {
     const { promise, resolve } = Promise.withResolvers<unknown>();

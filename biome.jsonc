@@ -168,6 +168,12 @@
       "linter": { "rules": { "style": { "noMagicNumbers": "off" } } }
     },
     {
+      // Biome's resolver doesn't find `StrictMode` among react's exports, which @types/react gives
+      // through `export =`; TypeScript does (`npm run typecheck`).
+      "includes": ["examples/FormBuilder/src/main.tsx"],
+      "linter": { "rules": { "correctness": { "noUnresolvedImports": "off" } } }
+    },
+    {
       // A wildcard module declaration names the modules `ista build` writes, which no resolver
       // finds until they are built.
       "includes": ["examples/FormBuilder/form-builder/renderer/built-program.d.ts"],
