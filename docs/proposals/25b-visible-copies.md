@@ -1,5 +1,5 @@
 ---
-description: proposal 25B of docs/proposals (25A, ownership, is the alternative) — visible copies over copy-on-write, in two stages: every heap value in one counted class, a variable letting go at its last use, or at its block's end when its type may reach a disposable, counts installed only once a value is shared; `clone` an O(1) share the checker demands for every second holder a later in-place write meets; `&` one reference to a place, lends holding their container; `confined` inferred from bodies and written to pin it; copy facts from signatures; `@Opaque` `let` parameters; `let` parameters; read before changing value semantics, `clone`, `&`, parameters, holders and counting, or how the checker reports copies
+description: proposal 25B of docs/proposals (25A, ownership, is the alternative) — visible copies over copy-on-write, in two stages: every heap value in one counted class, a variable letting go at its last use, or at its block's end when its type may reach a disposable, counts installed only once a value is shared; `clone` an O(1) share the checker demands for every second holder a later in-place write meets; `&` one reference to a place, lends holding their container; `confined` inferred from bodies and written to pin it; copy facts from signatures; `@Opaque` `let` parameters; read before changing value semantics, `clone`, `&`, parameters, holders and counting, or how the checker reports copies
 owner: tech-lead
 status: active
 applies_to: istalang
@@ -103,9 +103,8 @@ source, so every other write copies a bounded number of nodes, recursive types i
   future) have no end the flow can see: a value reaching an unbounded node, given to one while
   another keeps it, needs `clone` unconditionally (`b->items = clone(a->items)`). One exception: an
   argument kept by an `@Opaque` parameter (rule 6). The caller's variable and the kept value are then
-  two holders, and the caller needs `clone` only while its variable stays live across a call that
-  isn't confined, or across its own opening of the place it was kept into, as for a read through
-  `->`: `slot.put(order); settle(slot); order.lines.push(l)` asks for `slot.put(clone(order))` when
+  two holders, and the caller needs `clone` only while its variable stays live across code that may
+  open it, as for a read through `->` (rule 4): `slot.put(order); settle(slot); order.lines.push(l)` asks for `slot.put(clone(order))` when
   `settle` isn't confined.
 - `clone(x)` returns an equal value as a new holder, a prelude function known by name. A value comes
   from `clone` only when a `clone(…)` call made it. A `clone` the analysis finds unneeded, or of a
@@ -173,6 +172,9 @@ Stage 1, and the base of the rest.
   for §16's cycles. A parameter `@Keeps` names as kept must be a `let` parameter, checked, so the two
   can't disagree. Bodies are checked against their signatures. The checker extends the lifetimes analysis
   (`checker/rules/lifetimes`) from values reaching a disposable to the counted class.
+- **Code that may open a place,** cited by rules 2 and 5 and the table below, is a call that isn't
+  `confined`, the flow's own opening of that place, or a wait (`await`, a `select`), since other
+  executions run during one; the held-read predicate already lists the same three.
 - **The trust boundary.** Holds trust nothing. Lends trust `confined` and the std's claims (rule 8);
   if one is wrong, the lend's container copies and the lend's end panics (rule 5).
 - **Test builds assert the guarantee:** each hold records its cause, and `owned()` fails when it
@@ -186,7 +188,7 @@ What the checker finds, as illustration:
 | A call's result, or what a call keeps | `clone(firstRow(table))`, `keep(bag, clone(zs))` |
 | A closure, a loop, a `const`, a call's argument, while the source is opened | `for x in clone(xs): xs.push(x)` |
 | A future or async frame, while the source is opened | `const f = render(clone(rows)); rows.push(r)` |
-| A read through `->` or of a transient, kept past a call that isn't `confined` | `notify(clone(h->items))` |
+| A read through `->` or of a transient, kept past code that may open it (rule 4) | `notify(clone(h->items))` |
 | Two holders outliving the flow | `b->items = clone(a->items)` |
 
 ### 5. `&` refers to the place
@@ -242,9 +244,11 @@ unbounded node, and the error asks for `clone`. Nothing is "moved".
   body for user code, trusted for natives: `push`'s `x`, `op_setIndex`'s `value`, `put`'s `value` and
   a map's new key and value are `@Opaque`. A caller that only reads the argument afterwards needs
   nothing: `batch.push(order); log(order.id)`; rule 2 says when a later opening does. It is the first
-  annotation on a parameter (§5.5). `Fn`'s `Args` records it as part of a `let` item; a witness
-  matches its requirement's `@Opaque`; and an `@Opaque let T` parameter fits where a plain `let T`
-  is expected, being the stronger promise, not the reverse.
+  annotation on a parameter (§5.5), and it stays on declarations: `Fn` types erase it, so a call
+  through a function value treats a `let` parameter as opened, and parameter modes stay three. A
+  witness must carry its requirement's `@Opaque`. Fitting runs borrowed ≤ `@Opaque let` ≤ `let`: a
+  function promising less about its argument fits where one promising more is expected, through
+  §6.4's wrapper for the borrowed case.
 
 - A borrowed parameter can't change (§6.1), so a callee that changes a value takes `let`; an error
   asking for `clone(xs)` of a borrowed parameter also offers `let xs`.
