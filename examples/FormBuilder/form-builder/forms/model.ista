@@ -14,7 +14,7 @@
 #   makes its fields by their types (proposal 17), so no form declares how its model is made.
 
 import * as json, Decodable from '/std/json'
-import Computed, Graph, Source from '../computed'
+import Computed, Graph, Source from '../computed/computed'
 
 type Date = String # ISO date
 type DateTime = String # RFC 3339
@@ -309,10 +309,7 @@ struct Variant<C: { [_]: FormNode }>:
   type Seen = { tag: (keyof(C))?, value: { [K in keyof(C)]: C[K].Seen? } }
   type Scope = Variant<C>.Seen # read whole
 
-fn Variant.make<C: { [_]: FormNode }>(
-  graph: Graph
-  data: Variant<C>.Seen?
-) -> Variant<C>:
+fn Variant.make<C: { [_]: FormNode }>(graph: Graph, data: Variant<C>.Seen?) -> Variant<C>:
   Variant{
     tag: Field.make(graph, data?.tag)
     cases: struct{

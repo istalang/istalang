@@ -3,7 +3,7 @@
 # read, never written while a view is read (docs/work/done/computed/design.md).
 
 import assertEq, Suite, Test, test from '/std/testing'
-import Graph from '../computed'
+import Graph from '../computed/computed'
 import Form from './form'
 import Dynamic, Field, Group, Hidden, List, Local, Variant from './model'
 import FieldWidget, FormEvent, LayoutWidget, Node, RepeatWidget, VariantWidget from './tree'

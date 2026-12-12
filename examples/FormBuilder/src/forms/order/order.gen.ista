@@ -5,18 +5,20 @@
 # a group's read field by field, so every read is tracked. forms/ does the rest.
 # Expressions are pasted from the schema verbatim.
 
-import * as approvals from './approvals'
-import * as checks from './forms/checks'
-import * as geo from './geo'
-import * as logic from './order'
-import Graph from './computed'
-import Form, Problems, User from './forms/form'
-import Field, Group, Hidden, List, Variant from './forms/model'
-import FieldWidget, LayoutWidget, ParentUi, RepeatWidget, VariantWidget from './forms/tree'
+import * as checks from '../../../form-builder/forms/checks'
+import Graph from '../../../form-builder/computed/computed'
+import Form, Problems, User from '../../../form-builder/forms/form'
+import Field, Group, Hidden, List, Variant from '../../../form-builder/forms/model'
+import (
+  FieldWidget, LayoutWidget, ParentUi, RepeatWidget, VariantWidget
+) from '../../../form-builder/forms/tree'
 import (
   CaseView, Choice, FieldView, LayoutView, Options, Place
   RepeatView, VariantView, View
-) from './forms/views'
+) from '../../../form-builder/forms/views'
+import * as approvals from '../../sources/approvals'
+import * as geo from '../../sources/geo'
+import * as logic from './order'
 
 const translations: Map<String, Map<String, String>> = [
   "We don't ship to ${data.country}": ["de": "Wir liefern nicht nach $0"]

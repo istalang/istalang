@@ -16,9 +16,9 @@ const events = [
 ];
 
 export default {
-  '/pkg/forms/form.nextEvent()': () => Promise.resolve(events.shift()),
-  '/pkg/forms/form.show(/pkg/forms/tree.Node)': () => null,
-  '/pkg/geo.countries(String)': () => [{ id: 'de', name: 'Germany' }],
-  '/pkg/geo.cities(String)': () => [{ id: 'ber', name: 'Berlin' }],
-  '/pkg/approvals.ask(String, Int)': () => true,
+  '/pkg/form-builder/forms/form.nextEvent()': () => Promise.resolve(events.shift()),
+  '/pkg/form-builder/forms/form.show(/pkg/form-builder/forms/tree.Node)': () => null,
+  '/pkg/src/sources/geo.countries(String)': () => [{ id: 'de', name: 'Germany' }],
+  '/pkg/src/sources/geo.cities(String)': () => [{ id: 'ber', name: 'Berlin' }],
+  '/pkg/src/sources/approvals.ask(String, Int)': () => true,
 };

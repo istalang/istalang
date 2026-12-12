@@ -61,20 +61,23 @@ const users = [
 ];
 
 export default {
-  '/pkg/forms/form.nextEvent()': () => Promise.resolve(events.shift()),
-  '/pkg/forms/form.show(/pkg/forms/tree.Node)': () => null,
-  '/pkg/geo.countries(String)': () => [
+  '/pkg/form-builder/forms/form.nextEvent()': () => Promise.resolve(events.shift()),
+  '/pkg/form-builder/forms/form.show(/pkg/form-builder/forms/tree.Node)': () => null,
+  '/pkg/src/sources/geo.countries(String)': () => [
     { id: 'de', name: 'Germany' },
     { id: 'nl', name: 'Netherlands' },
   ],
-  '/pkg/geo.cities(String)': () => [{ id: 'ber', name: 'Berlin' }],
-  '/pkg/geo.regions()': () => [{ code: 'eu', name: 'Europe' }],
-  '/pkg/crm.users(String)': (search) => users.filter((u) => u.name.includes(search)),
-  '/pkg/crm.user(String)': (id) => users.find((u) => u.id === id) ?? null,
-  '/pkg/crm.creditLimit(String)': (vatId) => (vatId === 'DE123456' ? 5000n : null),
-  '/pkg/crm.orders(String)': (vatId) =>
+  '/pkg/src/sources/geo.cities(String)': () => [{ id: 'ber', name: 'Berlin' }],
+  '/pkg/src/sources/geo.regions()': () => [{ code: 'eu', name: 'Europe' }],
+  '/pkg/src/forms/supplier/crm.users(String)': (search) =>
+    users.filter((u) => u.name.includes(search)),
+  '/pkg/src/forms/supplier/crm.user(String)': (id) => users.find((u) => u.id === id) ?? null,
+  '/pkg/src/forms/supplier/crm.creditLimit(String)': (vatId) =>
+    vatId === 'DE123456' ? 5000n : null,
+  '/pkg/src/forms/supplier/crm.orders(String)': (vatId) =>
     vatId === 'DE123456' ? [{ note: 'first' }, { note: null }] : [],
-  '/pkg/forms-catalog.list(String)': () => [questionnaire],
-  '/pkg/forms-catalog.get(String)': (id) => (id === questionnaire.id ? questionnaire : null),
-  '/pkg/approvals.ask(String, String)': () => true,
+  '/pkg/src/forms/supplier/forms-catalog.list(String)': () => [questionnaire],
+  '/pkg/src/forms/supplier/forms-catalog.get(String)': (id) =>
+    id === questionnaire.id ? questionnaire : null,
+  '/pkg/src/sources/approvals.ask(String, String)': () => true,
 };

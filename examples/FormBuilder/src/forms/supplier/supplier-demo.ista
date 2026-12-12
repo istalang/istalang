@@ -7,10 +7,10 @@
 
 import * as json from '/std/json'
 import replaceAll from '/std/strings'
+import Graph from '../../../form-builder/computed/computed'
+import User from '../../../form-builder/forms/form'
+import Group from '../../../form-builder/forms/model'
 import * as crm from './crm'
-import Graph from './computed'
-import User from './forms/form'
-import Group from './forms/model'
 import supplierForm, SupplierModel, SupplierParams, validateSupplier from './supplier.gen'
 
 live async fn main() -> String:

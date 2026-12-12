@@ -1,0 +1,14 @@
+{
+  "name": "form-builder-example",
+  "private": true,
+  "type": "module",
+  "description": "The form builder library (form-builder/) and an example app of its forms (src/)",
+  "scripts": {
+    "generate": "node form-builder/generator/generate.ts src/forms/order/order.form.json > src/forms/order/order.gen.ista && node form-builder/generator/generate.ts src/forms/supplier/supplier.form.json > src/forms/supplier/supplier.gen.ista",
+    "check": "ista check",
+    "test": "ista test"
+  },
+  "dependencies": {
+    "istalang": "file:../.."
+  }
+}

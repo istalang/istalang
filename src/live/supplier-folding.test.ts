@@ -17,18 +17,22 @@ import { supplierDemo, supplierForm } from './bench-programs.test-kit.ts';
  * parameter runs at run time, so its instances fold whatever fields their struct has.
  */
 const ceilings = {
-  '/pkg/forms/views.build': 22,
-  '/pkg/forms/model.List.make': 7,
-  '/pkg/forms/model.read': 24,
-  '/pkg/forms/model.Group.make': 9,
-  '/pkg/forms/model.seen': 11,
-  '/pkg/forms/model.setJson': 6,
+  '/pkg/form-builder/forms/views.build': 22,
+  '/pkg/form-builder/forms/model.List.make': 7,
+  '/pkg/form-builder/forms/model.read': 24,
+  '/pkg/form-builder/forms/model.Group.make': 9,
+  '/pkg/form-builder/forms/model.seen': 11,
+  '/pkg/form-builder/forms/model.setJson': 6,
   '/std/prelude._cursor': 7,
   '/std/json.toJson': 10,
 } as const;
 
-/** The reached total of code entries P2d leaves. */
-const codeCeiling = 709;
+/**
+ * The reached total of code entries P2d leaves, plus one the form-renderer move added: union
+ * members order by type name, so the form's new module paths sort differently against `None` and
+ * one `T?` no longer folds with the rest (`/std/json.Optional.fromJson`), with folding unchanged.
+ */
+const codeCeiling = 710;
 
 it('the supplier form reaches no more entries of a declaration than folding leaves', {
   timeout: slowTestTimeout,

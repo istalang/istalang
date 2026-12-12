@@ -12,12 +12,14 @@
 //   each scope variable a node's scope (forms/model.ista), a group's read field by field through
 //   its keyed `index`, so every read is tracked;
 //   for the form, its opening on a graph of its own and the entry points its hosts start.
-// The Istalang formatter lays the text out, so the generated module is canonical.
+// The Istalang formatter lays the text out, so the generated module is canonical. It imports the
+// runtime by a relative path from beside its JSON, where it is kept, to this library, wherever
+// the two lie in one Istalang package.
 //
 //   node generate.ts order.form.json > order.gen.ista
 
 import { readFileSync } from 'node:fs';
-import { basename } from 'node:path';
+import { basename, dirname, relative } from 'node:path';
 import { formatText } from 'istalang/formatter';
 
 // ═══════════ The JSON, loosely typed (form-spec.ts has the precise types) ═══════════
@@ -108,12 +110,12 @@ const ENUM_PROPS: Record<string, string> = {
   gap: 'Gap',
 };
 
-// The runtime's modules, each with the names a generated module may import from it, in the order
-// it imports them.
+// The runtime's modules, by their paths in this library, each with the names a generated module may
+// import from it, in the order it imports them.
 const RUNTIME = [
-  { path: './computed', names: ['Graph'] },
+  { path: 'computed/computed', names: ['Graph'] },
   {
-    path: './forms/model',
+    path: 'forms/model',
     names: [
       'Field',
       'Group',
@@ -128,7 +130,7 @@ const RUNTIME = [
     ],
   },
   {
-    path: './forms/views',
+    path: 'forms/views',
     names: [
       'Place',
       'View',
@@ -145,7 +147,7 @@ const RUNTIME = [
     ],
   },
   {
-    path: './forms/tree',
+    path: 'forms/tree',
     names: [
       'FieldWidget',
       'RepeatWidget',
@@ -157,7 +159,7 @@ const RUNTIME = [
       'Gap',
     ],
   },
-  { path: './forms/form', names: ['Form', 'User', 'Problems'] },
+  { path: 'forms/form', names: ['Form', 'User', 'Problems'] },
 ];
 
 // ═══════════ Small helpers ═══════════
@@ -1002,7 +1004,11 @@ class UnitGen {
 
 // ═══════════ The module ═══════════
 
-export function generate(doc: FormDocument, sourceName: string): string {
+/**
+ * The module generated from `doc`, read from the file `sourceName`. `library` is this library's
+ * folder as an import path from the generated module's folder, which imports the runtime through it.
+ */
+export function generate(doc: FormDocument, sourceName: string, library: string): string {
   const units: Unit[] = Object.entries(doc.defs ?? {}).map(
     ([name, def]) => new Unit(name, def, doc),
   );
@@ -1017,12 +1023,12 @@ export function generate(doc: FormDocument, sourceName: string): string {
 
   const runtime = ({ path, names }: { path: string; names: string[] }) => {
     const used = names.filter((n) => uses.names.has(n));
-    return used.length ? [`import ${used.join(', ')} from '${path}'`] : [];
+    return used.length ? [`import ${used.join(', ')} from '${library}/${path}'`] : [];
   };
   const [computed, ...forms] = RUNTIME;
   const imports = [
     ...runtime(computed!),
-    ...(uses.checks ? ["import * as checks from './forms/checks'"] : []),
+    ...(uses.checks ? [`import * as checks from '${library}/forms/checks'`] : []),
     ...forms.flatMap(runtime),
     ...Object.entries(doc.imports ?? {}).map(
       ([alias, path]) => `import * as ${alias} from '${path}'`,
@@ -1108,8 +1114,18 @@ function entries(main: Unit): string {
 
 // ═══════════ CLI: node generate.ts form.json > form.gen.ista ═══════════
 
+/** This library's folder as an import path from `folder`. */
+function libraryFrom(folder: string): string {
+  const path = relative(folder, dirname(import.meta.dirname))
+    .split('\\')
+    .join('/');
+  if (path === '') return '.';
+  return path.startsWith('../') ? path : `./${path}`;
+}
+
 if (process.argv[1] === import.meta.filename) {
   const file = process.argv[2];
   if (file === undefined) throw new Error('usage: node generate.ts <form>.json');
-  process.stdout.write(generate(JSON.parse(readFileSync(file, 'utf8')), basename(file)));
+  const doc = JSON.parse(readFileSync(file, 'utf8'));
+  process.stdout.write(generate(doc, basename(file), libraryFrom(dirname(file))));
 }

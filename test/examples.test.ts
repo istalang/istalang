@@ -60,7 +60,7 @@ describe('the examples', () => {
     expect({ code: run.code, err: run.err }).toEqual({ code: 0, err: '' });
   });
 
-  it('FormBuilder schema types (form-spec.ts and form-spec.test.ts) pass tsc --strict', () => {
+  it('FormBuilder schema types (form-spec.ts and its type tests) pass tsc --strict', () => {
     const run = spawnSync(
       execPath,
       [
@@ -71,8 +71,8 @@ describe('the examples', () => {
         'es2024',
         '--types',
         '--noEmit',
-        'form-spec.ts',
-        'form-spec.test.ts',
+        'form-builder/schema/form-spec.ts',
+        'form-builder/schema/form-spec.test.ts',
       ],
       { cwd: formBuilder, encoding: 'utf8' },
     );
@@ -84,18 +84,26 @@ describe('the examples', () => {
   });
 
   it.each(['order', 'supplier'])('FormBuilder generates %s.gen.ista from its JSON', (form) => {
-    const run = spawnSync(execPath, ['generate.ts', `${form}.form.json`], {
-      cwd: formBuilder,
-      encoding: 'utf8',
-    });
+    const folder = `src/forms/${form}`;
+    const run = spawnSync(
+      execPath,
+      ['form-builder/generator/generate.ts', `${folder}/${form}.form.json`],
+      { cwd: formBuilder, encoding: 'utf8' },
+    );
     expect({ code: run.status, err: run.stderr }).toEqual({ code: 0, err: '' });
-    expect(run.stdout).toBe(readFileSync(`${formBuilder}/${form}.gen.ista`, 'utf8'));
+    expect(run.stdout).toBe(readFileSync(`${formBuilder}/${folder}/${form}.gen.ista`, 'utf8'));
   });
 
   it('FormBuilder serves and validates the order form through its live functions', {
     timeout: slowTestTimeout,
   }, async () => {
-    const run = await ista(formBuilder, 'run', '--host', 'order-demo.host.mjs', 'order-demo.ista');
+    const run = await ista(
+      formBuilder,
+      'run',
+      '--host',
+      'src/forms/order/order-demo.host.mjs',
+      'src/forms/order/order-demo.ista',
+    );
     expect({ code: run.code, err: run.err }).toEqual({ code: 0, err: '' });
     const [served, empty, hidden] = (JSON.parse(JSON.parse(run.out)) as string[]).map(
       (text) => JSON.parse(text) as unknown,
@@ -127,8 +135,8 @@ describe('the examples', () => {
       formBuilder,
       'run',
       '--host',
-      'supplier-demo.host.mjs',
-      'supplier-demo.ista',
+      'src/forms/supplier/supplier-demo.host.mjs',
+      'src/forms/supplier/supplier-demo.ista',
     );
     expect({ code: run.code, err: run.err }).toEqual({ code: 0, err: '' });
     const [served, valid, empty, hidden] = (JSON.parse(JSON.parse(run.out)) as string[]).map(

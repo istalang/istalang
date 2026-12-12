@@ -2,11 +2,11 @@
 # gives a local def: a model, made from its type on its mount's graph, and a view built at its
 # mount's place.
 
-import * as checks from '../forms/checks'
-import User from '../forms/form'
-import Field from '../forms/model'
-import FieldWidget, LayoutWidget from '../forms/tree'
-import FieldView, LayoutView, Place, View from '../forms/views'
+import * as checks from '../../../../form-builder/forms/checks'
+import User from '../../../../form-builder/forms/form'
+import Field from '../../../../form-builder/forms/model'
+import FieldWidget, LayoutWidget from '../../../../form-builder/forms/tree'
+import FieldView, LayoutView, Place, View from '../../../../form-builder/forms/views'
 
 struct Params { name: String }
 

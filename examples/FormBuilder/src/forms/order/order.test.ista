@@ -3,12 +3,12 @@
 # test/examples.test.ts runs them as their hosts do.
 
 import assertEq, mock, Suite, Test, test from '/std/testing'
-import * as approvals from './approvals'
-import * as geo from './geo'
-import Graph from './computed'
-import Form, User, validate from './forms/form'
-import Group from './forms/model'
-import FieldWidget, FormEvent, Node from './forms/tree'
+import Graph from '../../../form-builder/computed/computed'
+import Form, User, validate from '../../../form-builder/forms/form'
+import Group from '../../../form-builder/forms/model'
+import FieldWidget, FormEvent, Node from '../../../form-builder/forms/tree'
+import * as approvals from '../../sources/approvals'
+import * as geo from '../../sources/geo'
 import openOrder, OrderModel, OrderParams from './order.gen'
 
 @Suite{"order"}

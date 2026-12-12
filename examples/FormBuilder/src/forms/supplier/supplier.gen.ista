@@ -5,27 +5,27 @@
 # a group's read field by field, so every read is tracked. forms/ does the rest.
 # Expressions are pasted from the schema verbatim.
 
-import * as approvals from './approvals'
-import * as contactCard from './catalog/contact-card-v1'
-import * as crm from './crm'
-import * as formsCatalog from './forms-catalog'
-import * as checks from './forms/checks'
-import * as geo from './geo'
-import * as logic from './supplier'
-import Graph from './computed'
-import Form, Problems, User from './forms/form'
+import * as checks from '../../../form-builder/forms/checks'
+import Graph from '../../../form-builder/computed/computed'
+import Form, Problems, User from '../../../form-builder/forms/form'
 import (
   Date, DateTime, Dynamic, Field, FileId, Group, Hidden, List
   Local, Variant
-) from './forms/model'
+) from '../../../form-builder/forms/model'
 import (
   FieldWidget, Gap, LabelStyle, LayoutWidget, Orientation
   ParentUi, RepeatWidget, VariantWidget
-) from './forms/tree'
+) from '../../../form-builder/forms/tree'
 import (
   CaseView, Choice, DynamicView, FieldView, Item, LayoutView
   Options, Place, Recompute, RepeatView, VariantView, View
-) from './forms/views'
+) from '../../../form-builder/forms/views'
+import * as approvals from '../../sources/approvals'
+import * as geo from '../../sources/geo'
+import * as contactCard from './catalog/contact-card-v1'
+import * as crm from './crm'
+import * as formsCatalog from './forms-catalog'
+import * as logic from './supplier'
 
 const translations: Map<String, Map<String, String>> = [
   "Company": ["de": "Unternehmen", "fr": "Entreprise"]
