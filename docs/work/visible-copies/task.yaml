@@ -16,6 +16,10 @@ phases:
     title: Widened summaries
     needs: [p1a, p1b]
     worktree: own
+  - id: p2d
+    title: Witness substitution
+    needs: [p2b]
+    worktree: own
   - id: p2c
     title: Quick fixes
     needs: [p1b]
@@ -30,11 +34,11 @@ phases:
     worktree: own
   - id: p3c
     title: Words checked against bodies
-    needs: [p2b]
+    needs: [p2b, p2c]
     worktree: own
   - id: p4a
     title: Copy demands
-    needs: [p3a, p3b, p3c, p2c]
+    needs: [p3a, p3b, p3c, p2d]
     worktree: own
   - id: p4b
     title: Test-build tokens
