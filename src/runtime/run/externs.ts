@@ -183,13 +183,7 @@ function contextOf(
  * collection had of it.
  */
 function changesOf(run: Run, reference: Reference, removed: Value[]): ValueChanges {
-  const unique = (): CompositeValue => {
-    const { cell, path } = reference;
-    run.places.checked(reference);
-    const { root, node } = run.lifetimes.opened(cell.value, path, path.length);
-    cell.value = root;
-    return node;
-  };
+  const unique = (): CompositeValue => run.places.opened(reference);
   const kept = (items: readonly Value[]) => {
     for (const item of items) {
       run.lifetimes.hold(item);

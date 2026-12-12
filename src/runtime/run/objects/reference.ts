@@ -4,9 +4,9 @@
  * - **A step** goes into a tuple's element, a struct's or variant's field, or an `Array`'s or a
  *   `Map`'s element by its key, which the node it steps from tells apart (steps.ts).
  * - **A lent reference** (proposal 25B, rule 7) reaches an element, a slot its container can move
- *   or remove, so it holds every container on its path, its `Lend` (lend.ts); a reference made from it
- *   checks the same lend. A missed write to a held container copies it, so the live path no longer
- *   reaches the node the lend holds, and the next access through it panics (../holders/lifetimes/lends.ts).
+ *   or remove, so its `Lend` (lend.ts) holds the containers on its path; a reference made from it
+ *   checks the same lend. A missed write to a held container copies or replaces it, which breaks
+ *   the lend, and the next access through it panics (../holders/lifetimes/lends.ts).
  */
 
 import type { Value } from '../../../definition/values/values.ts';
