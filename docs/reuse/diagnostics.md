@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-12-03
+last_updated: 2026-12-13
 tags: [reuse, diagnostics, errors, testing]
 ---
 
@@ -14,6 +14,7 @@ tags: [reuse, diagnostics, errors, testing]
 
 - declare a phase's diagnostic catalog with typed message factories and code checks → `defineDiagnostics` (`src/foundation/diagnostics/catalog.ts`)
 - read what a diagnostic's message was made from, typed, in a tool acting on it (a rewrite, a quick fix), never parsing its wording → `<factory>.argumentsOf(diagnostic)` (`src/foundation/diagnostics/catalog.ts`)
+- offer a quick fix for a diagnostic: keep what the fix needs in its arguments, write the fix (`Fix`, `QuickFix`, `src/editor/language-service/quick-fixes/quick-fix.ts`) and list it by code in the one table, which the editor's code actions serve → `quickFixesAt` (`src/editor/language-service/quick-fixes/quick-fixes.ts`)
 - look up a phase's 1000-code block → `codeBlocks`, `codeBlockSize`, `DiagnosticPhase` (`src/foundation/diagnostics/code-blocks.ts`)
 - test whether a `Diagnostic` is an error (stops compilation) vs a warning or a hint (advice on correct code, which editors show and the CLI leaves out) → `isError`, `isProblem`, `Diagnostic`, `Severity` (`src/foundation/diagnostics/diagnostic.ts`)
 - list diagnostics in their one order: position, then code and message → `compareDiagnostics` (`src/foundation/diagnostics/diagnostic.ts`)

@@ -1,7 +1,12 @@
-/** A protocol fix applies the checked call's name and labels together, exactly as document formatting does. */
+/**
+ * Quick fixes through the protocol: each applies through a code action and leaves its diagnostic
+ * gone, and an alias fix applies the checked call's name and labels together, exactly as document
+ * formatting does.
+ */
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { expect, it } from 'vitest';
+import type { TextEdit } from 'vscode-languageserver/node';
 import {
   CodeActionRequest,
   DiagnosticSeverity,
@@ -114,3 +119,47 @@ it('renames an ordinary declaration, import and call through textDocument/rename
   ]);
   await expect(rename(1, 4, 'another')).rejects.toThrow('AliasFor');
 });
+
+/** `edits` applied to `line`, a document of one line, which every edit stands on. */
+function editedLine(line: string, edits: readonly TextEdit[]): string {
+  return edits
+    .toSorted((first, second) => second.range.start.character - first.range.start.character)
+    .reduce(
+      (text, { range, newText }) =>
+        text.slice(0, range.start.character) + newText + text.slice(range.end.character),
+      line,
+    );
+}
+
+it.each([
+  [2143, 'fn f(mut mut xs: Array<Int>) -> Array<Int>: xs'],
+  [2145, 'fn f(esc xs: &Array<Int>): xs.push(1)'],
+  [5009, 'fn f() -> Int: { let x = 1; x }'],
+])(
+  'applies the fix for %i through a code action, and the diagnostic is gone',
+  async (code, text) => {
+    const root = tempProject({ 'main.ista': '' });
+    const uri = pathToFileURL(join(root, 'main.ista')).href;
+    const client = await connectedClient(root);
+    const published = client.nextDiagnostics(uri);
+    await client.open(uri, text);
+    const diagnostic = (await published).find((each) => each.code === code);
+    if (diagnostic === undefined) {
+      throw new Error(`No diagnostic ${code}.`);
+    }
+    const [action] =
+      (await client.connection.sendRequest(CodeActionRequest.type, {
+        textDocument: { uri },
+        range: diagnostic.range,
+        context: { diagnostics: [diagnostic], only: ['quickfix'] },
+      })) ?? [];
+    const edits =
+      action !== undefined && 'edit' in action ? action.edit?.changes?.[uri] : undefined;
+    if (edits === undefined) {
+      throw new Error(`No fix for ${code}.`);
+    }
+    const republished = client.nextDiagnostics(uri);
+    await client.change(uri, editedLine(text, edits));
+    expect((await republished).map((each) => each.code)).not.toContain(code);
+  },
+);
