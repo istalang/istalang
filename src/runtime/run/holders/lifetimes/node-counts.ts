@@ -16,7 +16,6 @@ import {
   childValues,
   type Value,
 } from '../../../../definition/values/values.ts';
-import type { RunObject } from '../../objects/run-object.ts';
 
 /** Whether `value` is a composite node, whose holders its count follows: asked of every let-go. */
 export function isNode(value: Value | undefined): value is CompositeValue {
@@ -54,28 +53,19 @@ export function pinned(node: CompositeValue): void {
   addHolders(node, Number.POSITIVE_INFINITY);
 }
 
-/** One holder fewer of `node`; its parts, which lose their holder in turn, when it had one left. */
+/**
+ * One holder fewer of `node`; its parts, which lose their holder in turn, when it had one left. A
+ * node held by none lets go of nothing: a bare enum tag, which nothing counts, met as a part.
+ */
 export function releasedParts(node: CompositeValue): readonly Value[] {
   const left = addHolders(node, -1);
-  if (left >= 1) {
-    return [];
-  }
   if (left < 0) {
-    // One held by none, let go of: a value built here and dropped, its parts held by it alone.
     addHolders(node, 1);
   }
-  return childValues(node);
+  return left === 0 ? childValues(node) : [];
 }
 
 /** Counts `node`, just built, as held by the one holder it now has. */
 export function heldFirst(node: CompositeValue): void {
   addHolders(node, 1);
-}
-
-/**
- * Whether the run object `object` is counted: one whose type reaches a disposable has at least the
- * holder that made it while it lives; any other is never counted (type-facts.ts `lifetimeOf`).
- */
-export function isCountedObject(object: RunObject): boolean {
-  return object.count > 0;
 }

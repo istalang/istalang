@@ -22,7 +22,7 @@ export class Future extends RunObject {
   readonly execution: Execution | undefined;
 
   constructor(id: number, execution?: Execution) {
-    super(id);
+    super(id, true);
     this.execution = execution;
     this.settled = false;
   }

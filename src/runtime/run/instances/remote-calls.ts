@@ -41,7 +41,7 @@ export function calledIn(
 ): Value {
   const within = holder === caller;
   // What crosses is a copy, which the call holds while it runs, as a caller holds what it passes.
-  const given = passed.map((each) => holder.lifetimes.adoptBuilt(crossing(each, within, hostJson)));
+  const given = passed.map((each) => holder.lifetimes.adopt(crossing(each, within, hostJson)));
   const answer = within
     ? holder.callValue(called, given)
     : holder.asCall(() => holder.callValue(called, given));
@@ -57,7 +57,7 @@ export function calledIn(
     value = arrived(caller, answer as Value, within);
     holder.lifetimes.letGo(answer as Value);
   }
-  caller.lifetimes.adopt(value, type);
+  caller.lifetimes.adopt(value);
   return value;
 }
 
@@ -86,7 +86,7 @@ function followed(
   const settleIn = (run: Run, target: Future, sent: Value) => {
     const owned = arrived(run, sent, within);
     if (type !== undefined) {
-      run.lifetimes.adopt(owned, type);
+      run.lifetimes.adopt(owned);
     }
     run.settle(target, owned);
   };

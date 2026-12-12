@@ -26,7 +26,7 @@ it('the Int loop finishes with what the loop by hand gives', async () => {
   });
 });
 
-it('the holder churn finishes with a quarter of its items and an id each round', async () => {
+it('the holder churn finishes with a quarter of its items, half its ints and an id each round', async () => {
   const built = await builtProgram(builtModule(holderChurn.compiled.definition));
   expect(await built.start(holderChurn.start)).toMatchObject({
     kind: 'finished',

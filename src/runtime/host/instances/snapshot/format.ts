@@ -14,8 +14,8 @@
  *   3). Any other composite is written in place, as a tree.
  * - **Holders are not written**: each object's and node's count is the count of what holds it,
  *   which reading the snapshot back counts again (restore.ts), but of a disposed object, which
- *   nothing holds. Whether an object's holders are counted at all (`holdersCounted`) is written, since
- *   its type says so and a snapshot names no object's type.
+ *   nothing holds. Whether a cell's holders are counted is written beside it, since its type says
+ *   so and a snapshot names no object's type; any other object's kind says it.
  * - **What ended an instance** is its status: its outcome, or its panic with the time its failed
  *   segment started, so a retry sees the same clock (§12), or its termination.
  */
@@ -41,16 +41,8 @@ const register = z.union([
 /** What waits on a pending future, as the prelude keeps it (run/objects/future.ts `Waiting`). */
 const waiting = z.strictObject({ waiters: value, arrived: value, disposed: value });
 
-/**
- * What every object states: its id, whether its holders are counted, as a type reaching a
- * disposable has them (run/holders/lifetimes/), and whether it was disposed, which nothing undoes
- * (§16).
- */
-const identity = {
-  id: objectId,
-  holdersCounted: z.literal(true).optional(),
-  disposed: z.literal(true).optional(),
-};
+/** What every object states: its id, and whether it was disposed, which nothing undoes (§16). */
+const identity = { id: objectId, disposed: z.literal(true).optional() };
 
 const object = z.discriminatedUnion('kind', [
   z.strictObject({
@@ -58,6 +50,8 @@ const object = z.discriminatedUnion('kind', [
     ...identity,
     value,
     /** Whether its value is counted, so it lets go of it as it goes. */
+    valueCounted: z.boolean(),
+    /** Whether its holders are counted, as a cell of a type reaching a disposable has them. */
     counted: z.boolean(),
     /** Its shared struct's type, whose declared `dispose` runs as it goes (§16). */
     disposing: typeId.optional(),
@@ -180,6 +174,6 @@ const body = z.strictObject({
 export type Snapshot = z.output<typeof body>;
 
 /** The format's version, bumped with every change to its shape (definition/formats/format.ts). */
-const version = 6;
+const version = 7;
 
 export const snapshotFormat = defineFormat('istalang-snapshot', version, body);

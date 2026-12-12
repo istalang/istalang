@@ -69,10 +69,10 @@ async function started(
   const logs: LogRecord[] = [];
   const run = world.liveRun(program, name, (record) => logs.push(record), request);
   try {
-    const given = run.callInstance(
-      { kind: 'entry', function: start.function },
-      passed.map((each) => jsonIn(tables, each)),
-    );
+    // What the host passes is built here: the call holds it while it runs, as a caller would.
+    const values = passed.map((each) => run.lifetimes.adopt(jsonIn(tables, each)));
+    const given = run.callInstance({ kind: 'entry', function: start.function }, values);
+    run.lifetimes.letGo(...values);
     const outcome = await settled(world, given);
     if (outcome === undefined) {
       return { state: { kind: 'waiting', until: undefined, watching: [] }, spawned: [], logs };

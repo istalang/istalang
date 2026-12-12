@@ -126,10 +126,13 @@ it as a native, with exactly the summary its extern predecessor had (spec §5.5)
 - Disposal is final: an object is marked disposed as its round takes it, and a snapshot keeps the
   mark, so no later hold counts on it, a mock recording its `dispose` call included (§18), and it
   is never disposed twice.
-- A native's result is `adopt`ed by its declared type: a node just built (held by none) is held once
-  and holds its parts in turn; a part of an argument, held already, is held once more. One storing
-  an item through `&` (`push`, `setEntry`, ...) keeps it by its item type first, so the item, even
-  read from the place it changes, keeps its value (`keepItems`). What a native removes through `&`
+- A native's result, a value crossing in from another instance or the host, and what a snapshot
+  reads back are `adopt`ed: a node just built (held by none) is held once and holds its parts in
+  turn; anything held already, a part of an argument, is held once more. A run object is counted
+  where it was made counted (`RunObject.counted`): a future and a host's resource always, a call's
+  handle and a weak reference never, a cell where its type reaches a disposable. One storing an item
+  through `&` (`push`, `setEntry`, ...) holds it first, so the item, even read from the place it
+  changes, keeps its value. What a native removes through `&`
   (`pop`, `splice`, a map entry deleted or replaced) is handed to its call: its result takes the
   collection's holder over where it holds the value, the rest is let go of as it returns.
 - A test may run every write copying (`Writes.copiesEveryWrite`), which keeps value semantics
@@ -229,7 +232,7 @@ makes its mocks of it (testing.ista): `mock` binds a replacement recording its c
   node is reached, the second writes. Holders are not written.
 - `holdings.ts`: what holds what, the one statement of it, which restoring and the count audit read.
 - `restore.ts`: objects made first, then filled; every holder counted again as the writing run
-  counted it (`Lifetimes.adoptBuilt`, holdings.ts), so a node shared before a commit is one node
+  counted it (`Lifetimes.adopt`, holdings.ts), so a node shared before a commit is one node
   after it, and a write copies it as it would have. The root invocation ends the instance again as
   it returns; any other is re-answered from the resident's last commit, or dropped when its caller
   is gone. A snapshot naming an object it doesn't hold is refused (`snapshotMismatch`), as are an

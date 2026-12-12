@@ -80,13 +80,9 @@ export class Executions {
       );
     }
     const execution = new Execution(newId(), newId(), instance);
-    passed.forEach((value, at) => {
-      const type = entry.registers[at]?.type;
-      if (type !== undefined) {
-        lifetimes.keep(value, type);
-      }
-    });
-    lifetimes.hold(closure);
+    for (const value of [...passed, closure]) {
+      lifetimes.hold(value);
+    }
     execution.given = [...passed, closure ?? null];
     execution.transients = startedTransients();
     this.#live.add(execution);

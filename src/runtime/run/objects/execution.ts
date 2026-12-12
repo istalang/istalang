@@ -30,10 +30,9 @@ export class Execution extends RunObject {
   transients = new TransientScope();
 
   /** A call's handle, which `currentCall` gives out again, ends with its call, not its holders. */
-  override readonly endsWithDisposal = false;
 
   constructor(id: number, futureId: number, instance: Instance) {
-    super(id);
+    super(id, false);
     this.future = new Future(futureId, this);
     this.instance = instance;
     this.ended = false;

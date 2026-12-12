@@ -9,10 +9,9 @@ export class WeakReference extends RunObject {
   whenDisposed: Future | undefined;
 
   /** The one weak reference to its target, which `WeakRef(x)` gives out again (§16). */
-  override readonly endsWithDisposal = false;
 
   constructor(id: number, target: RunObject) {
-    super(id);
+    super(id, false);
     this.target = target;
   }
 }

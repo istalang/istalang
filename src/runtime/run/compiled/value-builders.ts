@@ -151,7 +151,7 @@ export class ValueBuilders {
     counted: boolean,
     disposing?: number,
   ): Cell => {
-    const made = new Cell(this.#newId(), value, valueCounted, disposing);
+    const made = new Cell(this.#newId(), value, { valueCounted, counted }, disposing);
     made.count = counted ? 1 : 0;
     return made;
   };
