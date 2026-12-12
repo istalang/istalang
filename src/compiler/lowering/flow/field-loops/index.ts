@@ -12,7 +12,8 @@
  *   pass's registers own, then counts and goes back while passes are left.
  * - **Re-rolling is a pure step** over the code written: whether the passes are alike is read off
  *   it, the loop is written after them, and the passes it stands for are dropped with the later
- *   ones' registers (functions/written-code.ts), so nothing the flow's writer kept is rolled back.
+ *   ones' registers (functions/code/written-code.ts), so nothing the flow's writer kept is rolled
+ *   back.
  * - **Left as written:** a loop whose passes aren't alike, or whose code isn't one piece per pass,
  *   or a value of whose passes something past the loop reads.
  */
@@ -26,8 +27,8 @@ import { programModule } from '../../../program/modules.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { ancestorsOf, parentOf } from '../../../syntax/tree/traversal.ts';
 import type { FunctionContext } from '../../context.ts';
-import type { CodeWriter } from '../../functions/code-writer.ts';
-import type { Label } from '../../functions/written-code.ts';
+import type { CodeWriter } from '../../functions/code/code-writer.ts';
+import type { Label } from '../../functions/code/written-code.ts';
 import { chainsOf, type FlowLayout, type PassVisit, passKey } from '../layout.ts';
 import type { PassScope } from '../variables.ts';
 import { type AlignedPasses, alignedPasses, instructionOf, type WrittenPass } from './aligned.ts';

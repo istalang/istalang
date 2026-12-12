@@ -45,7 +45,7 @@ import type { ParameterSlot, Type } from '../../checker/types/type/index.ts';
 import type { NumericSource } from '../../syntax/expressions/literals/numbers.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { FunctionContext, TypedValue } from '../context.ts';
-import type { Label } from '../functions/written-code.ts';
+import type { Label } from '../functions/code/written-code.ts';
 import { exitWriters } from './exits.ts';
 import { FieldLoops } from './field-loops/index.ts';
 import { type FlowEnd, givenInline } from './flow-end.ts';

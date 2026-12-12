@@ -22,16 +22,16 @@
  *   per distinct column.
  */
 
-import { encodeJson } from '../../../definition/formats/codec.ts';
-import type { Instruction } from '../../../definition/instructions/instruction.ts';
-import type { Register } from '../../../definition/operands.ts';
-import type { DictionaryItem } from '../../../definition/tables/dictionaries.ts';
-import type { RegisterEntry } from '../../../definition/tables/functions.ts';
-import type { TypeReference } from '../../../definition/tables/types.ts';
-import { memo } from '../../../foundation/structures/memo/index.ts';
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { Span } from '../../../foundation/text/span.ts';
-import { type AnchoredSpan, type SegmentBases, spanIn } from '../../syntax/tree/positions.ts';
+import { encodeJson } from '../../../../definition/formats/codec.ts';
+import type { Instruction } from '../../../../definition/instructions/instruction.ts';
+import type { Register } from '../../../../definition/operands.ts';
+import type { DictionaryItem } from '../../../../definition/tables/dictionaries.ts';
+import type { RegisterEntry } from '../../../../definition/tables/functions.ts';
+import type { TypeReference } from '../../../../definition/tables/types.ts';
+import { memo } from '../../../../foundation/structures/memo/index.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import type { Span } from '../../../../foundation/text/span.ts';
+import { type AnchoredSpan, type SegmentBases, spanIn } from '../../../syntax/tree/positions.ts';
 import { LastUseMoves } from './last-use-moves.ts';
 import {
   type CodeRange,

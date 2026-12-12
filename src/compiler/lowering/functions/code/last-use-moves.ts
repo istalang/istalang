@@ -6,8 +6,8 @@
  * noted as code is written, so a borrow read after the copy keeps it one.
  */
 
-import { endsBlock, operandsOf } from '../../../definition/instructions/instruction.ts';
-import type { Register } from '../../../definition/operands.ts';
+import { endsBlock, operandsOf } from '../../../../definition/instructions/instruction.ts';
+import type { Register } from '../../../../definition/operands.ts';
 import type { Written, WrittenInstruction } from './written-code.ts';
 
 export class LastUseMoves {

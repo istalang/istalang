@@ -64,7 +64,7 @@ passes store their parts into, each at the field a `field` item names. Lowering 
 beside the entry it writes (`lowering/tables/folding/unfolded.ts`), and folding puts them first in
 each of its instances' dictionaries, so no Definition holds them. Re-rolling is a pure step over
 the code written: the loop is written after its passes, and finishing the entry leaves the passes
-out, with the later ones' registers (`lowering/functions/written-code.ts` `DroppedCode`). A loop
+out, with the later ones' registers (`lowering/functions/code/written-code.ts` `DroppedCode`). A loop
 stays unrolled where its passes differ otherwise (a register held differently, a `park`, `rebound`
 or transient, a reference into another pass), and in an entry run with no closure (a start, a
 suite), which has no dictionary.
@@ -111,7 +111,7 @@ refused at load, never midway through an instance. It refuses:
 
 ## Holders
 
-Lowering places every hold and let-go (`functions/code-writer.ts`: `take` moves a single-use
+Lowering places every hold and let-go (`functions/code/code-writer.ts`: `take` moves a single-use
 register and copies a pinned or borrowed one; a temporary several paths give gets one owned
 register; a back edge lets go of the loop's temporaries).
 A variable whose type reaches no disposable lets go at its last use (`letGo` marked `lastUse`,
