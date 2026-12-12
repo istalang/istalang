@@ -221,9 +221,10 @@ first.
   and `valueAt`. A type meeting one gets its `iterate` (§8.4) from the std, derived from it, so the
   two can't disagree, and declaring its own is an error. `Array` meets `Sequence`, its `elementAt`
   the same native as `op_index`, and `Map` meets `Entries`; `String`, which has no `elementAt`, keeps
-  its cursor. Any other `Iterable` runs its cursor, which owns what it runs over, so the loop takes
-  the place's last use or `clone`; generic code bounded by `I: Iterable<T>` does the same, and
-  bounds by `Sequence<T>` to borrow. A comprehension iterates the same way.
+  its cursor. Any other `Iterable` runs its cursor, which owns what it runs over, so a loop over it
+  is written `for let x in place` (or over `clone(place)`), and `for x in` it is an error whose
+  quick fix writes `let`; generic code bounded by `I: Iterable<T>` does the same, and bounds by
+  `Sequence<T>` to borrow. A comprehension iterates the same way.
 - **Syntax picks borrow or move, never liveness.** `for x in place` always borrows. `for let x in
   place` consumes: it iterates the type's `iterate`, which takes `let self`, so the place must be at
   its last use or the error asks for `clone`: `for let row in rows: out.push(row)` and
@@ -281,14 +282,21 @@ is copied as today, and sharing isn't preserved there.
 - **Non-escaping is a `Send` class.** §6.4 already has one axis for how far a function value may
   travel: `sendable` within `inert` within plain, as sets in `Fn`'s `Send`. It gains one class,
   `Scoped`, above `Captures`: a closure capturing a local by reference, or capturing a `Scoped`
-  function, is `Scoped`, by §6.4's union of its captures' classes. A parameter whose type is a
-  function type, optionally `?`, admits `Captures | Scoped` unless declared `escaping`
-  (`fn on(handler: escaping fn(Event))`, sugar for `Send` within `Captures`), as in Swift; a function
-  type anywhere else (an `Array` of callbacks, a struct field, a pack item, a type parameter's
-  `S: Captures`) excludes `Scoped` by its bound. So a `Scoped` value can only be called (an async one
-  only in a scoped call, rule 4), or passed to another parameter that admits it; storing, returning,
-  sending, cloning it, capturing it in an escaping closure, passing it to an unscoped call or to
-  `keep<T>(x: T)` are the fitting errors `Send` already gives, with no rule of their own.
+  function, is `Scoped`, by §6.4's union of its captures' classes.
+  - **One positional default.** A function type that doesn't write its `Send`, in the sugar
+    (`fn(T)`) or as `Fn<…>`, admits `Captures | Scoped` where it is a parameter's type, optionally
+    `?`, and `Captures` everywhere else (an `Array` of callbacks, a struct field, a pack item, a
+    result, an alias's body). `escaping` on a parameter (`fn on(handler: escaping fn(Event))`) is
+    sugar for `Captures`, as in Swift. So the std's `map(f: Fn<(T,), U>)` admits a by-reference
+    lambda, and an alias used as a parameter's type takes the parameter default unless it writes
+    its `Send`.
+  - **Type arguments never hold `Scoped`.** Every type parameter excludes it, as Swift forbids a
+    non-escaping closure as a generic argument, so `keep<T>(x: T)`, `clone`, and `T: Copyable` can't
+    carry one out of its frame.
+  - So a `Scoped` value can only be called (an async one only in a scoped call, rule 4), or passed to
+    another parameter that admits it; storing, returning, sending, cloning it, capturing it in an
+    escaping closure, passing it to an unscoped call or as a type argument are the fitting errors
+    `Send` already gives.
 - **A lambda or local `fn` is non-escaping when its function only calls it or passes it
   non-escaping;** otherwise it escapes. This is decided within the enclosing function.
 - **A non-escaping closure captures by reference,** reading and writing its function's variables in
@@ -301,9 +309,11 @@ is copied as today, and sharing isn't preserved there.
   before the lambda, or `clone(x)` inside it.
 - **After an escaping capture,** a `let` the function still uses is shared, never copied:
   - **only read after it:** the closure and the function share it immutably, as a `Frozen` is
-    shared; neither may write it, and the closure's body is unrestricted;
+    shared; neither may write it, the closure's body is unrestricted, and an owned position after
+    the capture (`rows.push(cfg)`) needs `clone`, as for a borrow;
   - **written after it, by the closure or by its function:** it lives in a **capture cell**, an
-    implicit `Shared<T>` read and written with plain syntax.
+    implicit `Shared<T>` read and written with plain syntax; an error the cell causes (rule 9)
+    points at the write that made it one.
 
   Both hold for every `let`, copyable or not. `makeCounter`'s `count`,
   `_cursor`'s `position` and §16's cleanup flags (`_cancellable`'s `finished`, `hold onExit { if
@@ -330,8 +340,11 @@ cell, of a transient) are limited to what can't observe an alias:
     concrete instantiation (§8.1, §9.2), the caller getting the error, naming the witness:
     `closed fn findIndex<T>(self: Array<T>, f: fn(T) -> Bool)` is closed under `indexOf`'s
     `fn each: each == item`, and `h->items.sort()` is closed when `T`'s comparison is.
-  - **Function values from anywhere else are opaque:** a callback read from a field or a variable, or
-    a wrapper's result (`h->items.forEach(logged(visit))`), isn't closed, and the call needs `clone`.
+  - **A local `const` bound to a lambda, or a local `fn`,** counts as that lambda, judged as a region
+    where it is called or passed, so naming a lambda is a pure refactor.
+  - **Function values from anywhere else are opaque:** a callback read from a field, a `let`, a
+    parameter of a function that isn't closed, or a wrapper's result
+    (`h->items.forEach(logged(visit))`), isn't closed, and the call needs `clone`.
     Function types carry no closedness, so `Fn` gains no parameter and wrappers
     thread nothing new.
 
@@ -355,10 +368,12 @@ cell, of a transient) are limited to what can't observe an alias:
 - **Releases are calls.** A release runs its `dispose` (§9.1), so a region that may release a value
   whose `dispose` isn't closed isn't closed, and needs the swap form. A native declares whether it
   releases (`@Releases` on `clear`, `op_setIndex`, `delete`, `pop`; not on `push` or `length`), a
-  trusted std claim as `@Keeps` is, so `h->conns.push(c)` on disposables stays in place while
-  `h->conns.clear()` is written `const old = replace(&h->conns, [])`. A native's own releases run
-  after it returns, as the runtime already collects them apart (`docs/arch/runtime.md`); no queue
-  or borrow depth is added.
+  trusted std claim as `@Keeps` is, and it counts only where the released values' type may reach a
+  disposable, by the element type at the call: `h->items.clear()` on an `Array<Int>` stays in place,
+  `h->conns.push(c)` on disposables stays in place, and `h->conns.clear()` is written
+  `const old = replace(&h->conns, [])`. A native's releases are disposed after it returns: the run
+  collects them during the native and disposes them at its return, a small change to natives'
+  release path; no queue or borrow depth spans user code.
 
 This replaces §7.3's copy-in and copy-out for shared structs' values.
 
@@ -418,8 +433,8 @@ fn report(m: Map<Int, Int>, refresh: fn()):
 - **Signatures carry what callers rely on:** modes, `borrow` results, `escaping` and `closed` are
   written, so no caller depends on a body it doesn't read; syntax, never liveness, picks borrow or
   move (`for` vs `for let`).
-- **New facts join existing lattices:** non-escaping is a `Send` class, so no new fitting, threading
-  or default exists for it.
+- **New facts join existing lattices:** non-escaping is a `Send` class, so its fitting and threading
+  are `Send`'s, with one positional default (a parameter's function type admits `Scoped`).
 - **One mechanism for access:** projections and indexed loops borrow, so the std's `.ista` and user
   types pay what built-ins pay.
 - **Less runtime machinery:** no uniqueness check before a write, and no copy-on-write in a native
@@ -485,7 +500,7 @@ fn report(m: Map<Int, Int>, refresh: fn()):
   keyed members and projections. §10.4, §12: branches borrow or yield temporaries.
 - §14, §15: sending and persisting take owned values; snapshots keep shared reaches and lent locals.
   §16: header temporaries move into their bindings; moves hand over disposables; a partly moved rest
-  at its block's end; disposal after a write; "copying a value that contains a disposable handle
+  at its block's end; a release is a call of `dispose`, a native's after it returns; "copying a value that contains a disposable handle
   adds a holder" holds for `clone`. §18: mocks may be stateful, under the test-build lent check; `escaping`
   replacements. §19: `clone`, `replace`, `Frozen<T>`, `freeze`, `Sequence`, `Entries`, `@Releases` on natives.
 - `docs/arch/definition.md` Places (cells), the cheat sheet and `docs/guide.md`.
