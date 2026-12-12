@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { subjectFlow } from '../../rules/flow/build/flow.test-kit.ts';
 import type { FlowFunction, Operation } from './flow-ir.ts';
-import { type LifeEnd, livesUntil } from './liveness.ts';
+import { type LifeEnd, lifeEndsOf } from './liveness.ts';
 
 const declarations = [
   'fn take<T>(value: T) -> Int: 1',
@@ -23,7 +23,7 @@ function endsOf(body: string, name: string): readonly string[] {
   const variable = flow.values.findIndex(
     (value) => value.kind === 'variable' && value.entity.name.text === name,
   );
-  return livesUntil(flow, ownFlow, variable).map((end) => described(flow, end));
+  return (lifeEndsOf(flow, ownFlow).get(variable) ?? []).map((end) => described(flow, end));
 }
 
 function described(flow: FlowFunction, end: LifeEnd): string {
@@ -43,7 +43,7 @@ function operationText(flow: FlowFunction, operation: Operation): string {
   return into?.kind === 'variable' ? `${operation.op} into ${into.entity.name.text}` : operation.op;
 }
 
-describe('livesUntil', () => {
+describe('lifeEndsOf', () => {
   it('ends where the variable is last read', () => {
     expect(endsOf('let a = [1]\nlet b = a\ntake(b)', 'a')).toEqual(['copy into b']);
   });

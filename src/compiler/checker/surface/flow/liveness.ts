@@ -14,6 +14,7 @@
  *   as well, which a flow doesn't see.
  */
 
+import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { successorsOf } from './flow-graph.ts';
 import type { BlockId, FlowFunction, ValueId } from './flow-ir.ts';
@@ -28,16 +29,45 @@ export type LifeEnd =
   | { readonly kind: 'after'; readonly at: FlowPosition }
   | { readonly kind: 'edge'; readonly from: BlockId; readonly to: BlockId };
 
-/** Where `variable`'s life ends on each path of `flow` (the banner). */
-export function livesUntil(
+/** Where each variable of `flow` dies on each path (the banner), by variable. */
+export function lifeEndsOf(
   flow: FlowFunction,
   facts: ReadFacts,
-  variable: ValueId,
-): readonly LifeEnd[] {
-  const uses = usesByPosition(flow, facts, variable);
+): ReadonlyMap<ValueId, readonly LifeEnd[]> {
+  const borrows = borrowsOf(flow, facts);
+  const { reads, writes } = usesOf(flow);
+  const borrowing = new Map<ValueId, FlowPosition[]>();
+  for (const [read, root] of borrows.roots) {
+    if (!borrows.held.has(read)) {
+      memo(borrowing, root, () => []).push(...(borrows.used.get(read) ?? []));
+    }
+  }
+  return new Map(
+    flow.values.flatMap((value, variable) =>
+      value.kind === 'variable'
+        ? [
+            [
+              variable,
+              lifeEnds({
+                flow,
+                used: positionsOf([
+                  ...(reads.get(variable) ?? []),
+                  ...(borrowing.get(variable) ?? []),
+                ]),
+                assigned: positionsOf(writes.get(variable) ?? []),
+              }),
+            ] as const,
+          ]
+        : [],
+    ),
+  );
+}
+
+/** Where a variable `uses` speaks of dies on each path. */
+function lifeEnds(uses: Uses): readonly LifeEnd[] {
   const entering = liveEntering(uses);
   const ends: LifeEnd[] = [];
-  for (const [block, { exit }] of flow.blocks.entries()) {
+  for (const [block, { exit }] of uses.flow.blocks.entries()) {
     const successors = successorsOf(exit);
     if (successors.some((each) => entering[each] === true)) {
       for (const to of successors.filter((each) => entering[each] !== true)) {
@@ -61,18 +91,8 @@ interface Uses {
   readonly assigned: ReadonlySet<string>;
 }
 
-/** The positions using `variable`, borrows of it included, and those assigning it whole. */
-function usesByPosition(flow: FlowFunction, facts: ReadFacts, variable: ValueId): Uses {
-  const { reads, writes } = usesOf(flow);
-  const { held, roots, used: borrowed } = borrowsOf(flow, facts);
-  const borrowing = [...roots].flatMap(([read, root]) =>
-    root === variable && !held.has(read) ? (borrowed.get(read) ?? []) : [],
-  );
-  return {
-    flow,
-    used: new Set([...(reads.get(variable) ?? []), ...borrowing].map(positionKey)),
-    assigned: new Set((writes.get(variable) ?? []).map(positionKey)),
-  };
+function positionsOf(positions: readonly FlowPosition[]): ReadonlySet<string> {
+  return new Set(positions.map(positionKey));
 }
 
 /** Whether the variable is alive entering each block: used before assigned on some path on. */

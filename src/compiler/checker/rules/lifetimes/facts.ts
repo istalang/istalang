@@ -1,11 +1,12 @@
 /**
  * What the lifetime rule reads of types (design.md §5.1, §5.5), each kept per type, so every
- * function's analysis asks each once: which values it follows (`tracked`: those that may reach a
- * disposable, as a cycle it reports passes through such values only), apart from whether a type's
- * values may reach a disposable (relevance, which decides what it reports), which the checker
- * keeps with their sendability (types/traits/derived/sendability.ts); and which handles
- * they may hold, surely or as an instantiation decides, kept here; a captured `let`'s cell; and a
- * struct's fields' names, in the order its literals make them.
+ * function's analysis asks each once: which values it follows (`tracked`), a set holding every
+ * value that may reach a disposable, since a cycle it reports passes through such values only,
+ * here exactly those; apart from whether a type's values may reach a disposable (relevance, which
+ * decides what it reports), which the checker keeps with their sendability
+ * (types/traits/derived/sendability.ts); which handles they may hold, surely or as an
+ * instantiation decides, kept here; a captured `let`'s cell; and a struct's fields' names, in the
+ * order its literals make them.
  */
 
 import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';

@@ -27,23 +27,23 @@ import { type Allowed, ReachState } from './reach-state.ts';
 export function entryState(analysis: BodyAnalysis): FlowState {
   const { nodes } = analysis;
   const reach = new ReachState(allowedBy(nodes, analysis.context.facts.pairs));
-  const relevant = nodes.inputs.filter(
+  const tracked = nodes.inputs.filter(
     (slot) => slot.input.kind !== 'invocation' && nodes.isTracked(slot.node),
   );
-  for (const slot of relevant) {
+  for (const slot of tracked) {
     reach.fresh(slot.node);
     reach.markEscaped(slot.node);
   }
-  for (const slot of relevant) {
+  for (const slot of tracked) {
     if (nodes.isCellNode(slot.node)) {
-      holdContent(nodes, reach, { cell: slot, inputs: relevant });
+      holdContent(nodes, reach, { cell: slot, inputs: tracked });
     } else {
       reach.copy(slot.value, slot.node);
     }
   }
-  const own = relevant.find(({ input }) => input.kind === 'self');
+  const own = tracked.find(({ input }) => input.kind === 'self');
   if (own !== undefined) {
-    for (const slot of relevant) {
+    for (const slot of tracked) {
       if (slot.input.kind === 'cell' || slot.input.kind === 'capture') {
         reach.hold(own.node, slot.node);
       }

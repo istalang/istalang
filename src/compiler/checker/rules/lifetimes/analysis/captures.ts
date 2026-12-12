@@ -44,8 +44,8 @@ export function captureClosure(
     isAsync: found.isAsync,
   };
   endPathsFrom(analysis.nodes, state, into);
-  const relevant = analysis.nodes.isTracked(into);
-  if (relevant) {
+  const tracked = analysis.nodes.isTracked(into);
+  if (tracked) {
     state.reach.fresh(into);
   }
   state.callees.set(into, closure);

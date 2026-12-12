@@ -12,7 +12,7 @@ import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { variableAt } from '../../resolution/calls/places.ts';
 import type { AssignedPart } from '../../surface/body/checked-fit.ts';
-import { overlaps, type PlacePath } from '../../surface/flow/place-overlap.ts';
+import { type OverlapPath, overlaps } from '../../surface/flow/place-overlap.ts';
 
 /** Reports a place written twice, or written whole and in part, by one assignment (§4.5). */
 export function checkDistinctPlaces(
@@ -95,6 +95,6 @@ const apart = () => false;
 
 /** A place's path from its root variable, and how it reads. */
 interface PlaceIdentity {
-  readonly path: PlacePath<VariableEntity>;
+  readonly path: OverlapPath<VariableEntity>;
   readonly text: string;
 }

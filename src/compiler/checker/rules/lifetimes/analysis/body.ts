@@ -227,7 +227,7 @@ export class BodyAnalysis {
     ]);
     return held.some(
       (node) =>
-        this.nodes.isTracked(node) &&
+        this.nodes.reachesDisposable(node) &&
         !this.nodes.isCellNode(node) &&
         state.callees.get(node)?.kind !== 'closure',
     );

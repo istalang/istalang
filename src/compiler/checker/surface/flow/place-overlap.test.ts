@@ -8,18 +8,18 @@ import { describe, expect, it } from 'vitest';
 import {
   type MayAlias,
   type Overlap,
+  type OverlapPath,
+  type OverlapStep,
   overlaps,
-  type PlacePath,
-  type PlaceStep,
 } from './place-overlap.ts';
 
 /** Where a place's text splits into steps: before each `.`, `[]` and `->`. */
 const stepBoundary = /(?=\.|\[\]|->)/u;
 
 /** A place written `x.a[]->b`: a root, then `.name`, `[]` for an element and `->` for a handle. */
-function place(text: string): PlacePath<string> {
+function place(text: string): OverlapPath<string> {
   const [root = '', ...rest] = text.split(stepBoundary);
-  const steps = rest.flatMap((token): PlaceStep[] => {
+  const steps = rest.flatMap((token): OverlapStep[] => {
     if (token === '[]') {
       return [{ kind: 'element' }];
     }
