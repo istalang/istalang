@@ -488,8 +488,8 @@ fn report(m: Map<Int, Int>, refresh: fn()):
   at its last use; a loop over another `Iterable` takes the place's last use or `clone`.
 - Reads through `->`, of capture cells and of transients follow rule 9 instead of copying; functions
   others rely on for in-place access are written `closed`. A stored or wrapped callback is never
-  closed, so calling one under such a borrow needs `clone`. Handles holding disposables use the swap
-  form for natives that release.
+  closed, so calling one under such a borrow needs `clone`. A native that releases hands the released values back, dropped
+  after the call.
 - Accessors returning part of a borrowed value are written `-> borrow T`; keeping a result past its
   argument's change needs `clone`.
 - `&xs[i]` on an `Array` or a `Map` changes the element in place in a sync call. A user indexable
