@@ -11,6 +11,7 @@ import {
   arrayValue,
   closureValue,
   externValue,
+  mapValue,
   structValue,
   tupleValue,
   variantValue,
@@ -65,13 +66,12 @@ export function constantValue(tables: DefinitionTables, form: ConstantForm): Val
       return form.kind === 'tuple' ? tupleValue(elements) : arrayValue(elements);
     }
     case 'map':
-      return {
-        kind: 'map',
-        entries: form.entries.map(([key, value]) => [
+      return mapValue(
+        form.entries.map(([key, value]) => [
           constantValue(tables, key),
           constantValue(tables, value),
         ]),
-      };
+      );
     case 'member':
       return unionConstant(tables, form);
     case 'function':

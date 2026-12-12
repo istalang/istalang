@@ -27,21 +27,23 @@
  *   its taker `adopt`s it, a composite of counted type it built holding each of its parts in turn.
  */
 
-import { lifetimeOf } from '../../../definition/tables/type-facts.ts';
-import type { RunType, TypeReference } from '../../../definition/tables/types.ts';
-import { forgetDepth } from '../../../definition/values/depth.ts';
-import type { RuntimeValues } from '../../../definition/values/equality.ts';
-import { forgetPlainOf } from '../../../definition/values/json-values.ts';
+import { lifetimeOf } from '../../../../definition/tables/type-facts.ts';
+import type { RunType, TypeReference } from '../../../../definition/tables/types.ts';
+import { forgetDepth } from '../../../../definition/values/depth.ts';
+import type { RuntimeValues } from '../../../../definition/values/equality.ts';
+import { forgetPlainOf } from '../../../../definition/values/json-values.ts';
 import {
   type CompositeValue,
   childValues,
   isComposite,
   type Value,
-} from '../../../definition/values/values.ts';
-import { panicOf } from '../../natives/panic.ts';
-import type { Step } from '../objects/reference.ts';
-import { RunObject } from '../objects/run-object.ts';
-import { WrittenJson } from './written-json.ts';
+  withChildValues,
+} from '../../../../definition/values/values.ts';
+import { panicOf } from '../../../natives/panic.ts';
+import { partsAlong, type Step } from '../../objects/reference.ts';
+import { RunObject } from '../../objects/run-object.ts';
+import { WrittenJson } from '../written-json.ts';
+import { itemTypeOf, typedParts } from './typed-parts.ts';
 
 /** What disposing an object that lost its last holder does: its `dispose`, its stop, its contents. */
 export type Disposer = (object: RunObject) => readonly Value[];
@@ -56,7 +58,7 @@ function isNode(value: Value | undefined): value is CompositeValue {
 export class Lifetimes {
   readonly #counts = new WeakMap<object, number>();
   readonly #shared = new WeakSet<object>();
-  /** What the run wrote values as (written-json.ts), each `Json` held for good. */
+  /** What the run wrote values as (../written-json.ts), each `Json` held for good. */
   readonly written = new WrittenJson((json) => this.share(json));
   readonly #dispose: Disposer;
   readonly #types: readonly RunType[];
@@ -248,10 +250,10 @@ export class Lifetimes {
   ): { readonly root: CompositeValue; readonly node: CompositeValue } {
     const own = this.owned(root as CompositeValue);
     let node = own;
-    for (const [part, position] of path) {
-      const children = (node as unknown as Record<string, Value[]>)[part] ?? [];
-      const next = this.owned(children[position] as CompositeValue);
-      children[position] = next;
+    for (const step of path) {
+      const children = partsAlong(node, step);
+      const next = this.owned(children[step.index] as CompositeValue);
+      children[step.index] = next;
       node = next;
     }
     return { root: own, node };
@@ -270,10 +272,9 @@ export class Lifetimes {
       return value;
     }
     const { root: own, node } = this.opened(root, path.slice(0, -1));
-    const [part, position] = last;
-    const children = (node as unknown as Record<string, Value[]>)[part] ?? [];
-    const replaced = children[position] ?? null;
-    children[position] = value;
+    const children = partsAlong(node, last);
+    const replaced = children[last.index] ?? null;
+    children[last.index] = value;
     if (counted) {
       this.letGo(replaced);
     }
@@ -345,71 +346,7 @@ function releaseObject(object: RunObject, zeros: RunObject[]): void {
   }
 }
 
-/** The parts of `node`, of `type`, each with its type; a closure's captures, untyped, are held as functions are. */
-function typedParts(
-  types: readonly RunType[],
-  node: CompositeValue,
-  type: TypeReference,
-): [Value, TypeReference][] {
-  const function_: TypeReference = {
-    kind: 'function',
-    parameters: [],
-    result: { kind: 'primitive', name: 'Unit' },
-  };
-  const of = (values: readonly Value[], typeAt: (at: number) => TypeReference | undefined) =>
-    values.map((value, at): [Value, TypeReference] => [value, typeAt(at) ?? function_]);
-  if (type.kind === 'tuple' && node.kind === 'tuple') {
-    return of(node.elements, (at) => type.elements[at]);
-  }
-  const entry = type.kind === 'named' ? types[type.type] : undefined;
-  switch (entry?.kind) {
-    case 'alias':
-      return typedParts(types, node, entry.type);
-    case 'struct':
-      return node.kind === 'struct' ? of(node.fields, (at) => entry.fields[at]?.type) : [];
-    case 'enum':
-      return node.kind === 'variant'
-        ? of(node.fields, (at) => entry.variants[node.variant]?.fields[at]?.type)
-        : [];
-    case 'extern':
-      return node.kind === 'array' || node.kind === 'map'
-        ? of(childValues(node), (at) => itemTypeOf(types, type, at))
-        : [];
-    default:
-      return of(childValues(node), () => undefined);
-  }
-}
-
-/**
- * The type of item `at` of a collection of `type`, an array's or a map's, taking its items in turn:
- * an array's elements, or a map's keys and values alternately.
- */
-function itemTypeOf(
-  types: readonly RunType[],
-  type: TypeReference,
-  at: number,
-): TypeReference | undefined {
-  const entry = type.kind === 'named' ? types[type.type] : undefined;
-  if (entry?.kind === 'alias') {
-    return itemTypeOf(types, entry.type, at);
-  }
-  return entry?.kind === 'extern' ? entry.arguments[at % entry.arguments.length] : undefined;
-}
-
-/** A shallow copy of `node`, its parts in a list of their own. */
+/** A shallow copy of `node`, its parts in a list of their own; a map's keeps its table. */
 function copiedNode(node: CompositeValue, values: RuntimeValues): CompositeValue {
-  switch (node.kind) {
-    case 'tuple':
-    case 'array':
-      return { ...node, elements: [...node.elements] };
-    case 'struct':
-    case 'variant':
-      return { ...node, fields: [...node.fields] };
-    case 'map':
-      return values.copiedMap(node);
-    case 'closure':
-      return { ...node, captures: [...node.captures] };
-    default:
-      return node;
-  }
+  return node.kind === 'map' ? values.copiedMap(node) : withChildValues(node, childValues(node));
 }

@@ -14,7 +14,7 @@
  */
 
 import type { Value } from '../../../definition/values/values.ts';
-import type { Lifetimes } from '../holders/lifetimes.ts';
+import type { Lifetimes } from '../holders/lifetimes/index.ts';
 import type { Future } from '../objects/future.ts';
 import type { Instance, InvocationEnd } from './instances.ts';
 

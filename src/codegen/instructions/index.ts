@@ -61,12 +61,12 @@ function assigned(dst: Register, expression: string, keep: string): string {
   return `${register(dst)} = ${expression};${keep}`;
 }
 
-/** A place's path as the runtime walks it: each step's property and position. */
+/** A place's path as the runtime walks it (runtime/run/objects/reference.ts `Step`). */
 function pathOf(place: Place): string {
   const steps = place.path.map((step) =>
     step.kind === 'tuple'
-      ? `['elements', ${step.index}]`
-      : `['fields', ${operandRead(step.field, String)}]`,
+      ? `{ kind: 'tuple', index: ${step.index} }`
+      : `{ kind: 'field', index: ${operandRead(step.field, String)} }`,
   );
   return `[${steps.join(', ')}]`;
 }

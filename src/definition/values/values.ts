@@ -13,6 +13,14 @@
  */
 
 import type { MapOf } from '../../foundation/language/values/index.ts';
+import {
+  arrayValue,
+  closureValue,
+  mapValue,
+  structValue,
+  tupleValue,
+  variantValue,
+} from './builders.ts';
 
 export const specialFloats = ['NaN', 'Infinity', '-Infinity', '-0'] as const;
 
@@ -128,7 +136,7 @@ export function childValues(composite: CompositeValue): readonly Value[] {
 
 /**
  * `composite` with the values directly inside it replaced by `children`, given in `childValues`'
- * order: the one place that knows how to rebuild them.
+ * order: the one place that knows how to rebuild them, each through its kind's constructor.
  */
 export function withChildValues(
   composite: CompositeValue,
@@ -136,21 +144,22 @@ export function withChildValues(
 ): CompositeValue {
   switch (composite.kind) {
     case 'tuple':
+      return tupleValue([...children]);
     case 'array':
-      return { ...composite, elements: [...children] };
+      return arrayValue([...children]);
     case 'struct':
+      return structValue(composite.type, [...children]);
     case 'variant':
-      return { ...composite, fields: [...children] };
+      return variantValue(composite.type, composite.variant, [...children]);
     case 'map':
-      return {
-        ...composite,
-        entries: composite.entries.map((_, index): [Value, Value] => [
+      return mapValue(
+        composite.entries.map((_, index): [Value, Value] => [
           children[2 * index] as Value,
           children[2 * index + 1] as Value,
         ]),
-      };
+      );
     case 'closure':
-      return { ...composite, captures: [...children] };
+      return closureValue(composite.function, [...children], composite.dictionary);
     case 'extern':
     case 'handle':
       return composite;

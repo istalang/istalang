@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { valueSemanticsOf } from '../../../definition/values/equality.ts';
 import type { Value } from '../../../definition/values/values.ts';
-import { Lifetimes } from '../holders/lifetimes.ts';
+import { Lifetimes } from '../holders/lifetimes/index.ts';
 import { Future } from '../objects/future.ts';
 import type { RunObject } from '../objects/run-object.ts';
 import { Instance } from './instances.ts';

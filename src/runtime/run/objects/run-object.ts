@@ -5,7 +5,7 @@
  *
  * Every object compares by identity as a handle does (definition/values/equality.ts): its `kind`
  * is `handle` and its `object` its id. `count` is kept only for what reaches a disposable
- * (holders/lifetimes.ts).
+ * (holders/lifetimes/index.ts).
  */
 
 /** What every object of a run has: its identity, its holders' count when counted, and its end. */
@@ -13,7 +13,9 @@ export abstract class RunObject {
   readonly kind = 'handle';
   readonly object: number;
   count = 0;
-  /** Whether its disposal began; no holder counts on it from then on (holders/lifetimes.ts). */
+  /**
+   * Whether its disposal began; no holder counts on it from then on (holders/lifetimes/index.ts).
+   */
   disposed: boolean;
 
   /**

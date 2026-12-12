@@ -23,7 +23,8 @@ import { bindingId, functionId, objectId, typeId } from '../../../../definition/
 import { instanceReference } from '../../../../definition/tables/instance-reference.ts';
 import { externPayload, integer, value } from '../../../../definition/values/on-disk.ts';
 
-const step = z.tuple([z.enum(['elements', 'fields']), count]);
+/** A step a reference's path takes (run/objects/reference.ts `Step`). */
+const step = z.strictObject({ kind: z.enum(['tuple', 'field']), index: count });
 
 /** What a register holds: a value, a place a `&` parameter refers to, or nothing. */
 const register = z.union([
@@ -163,6 +164,6 @@ const body = z.strictObject({
 export type Snapshot = z.output<typeof body>;
 
 /** The format's version, bumped with every change to its shape (definition/formats/format.ts). */
-const version = 4;
+const version = 5;
 
 export const snapshotFormat = defineFormat('istalang-snapshot', version, body);

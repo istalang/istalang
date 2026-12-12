@@ -18,6 +18,7 @@ import { type MapOf, ValueSemantics } from '../../foundation/language/values/ind
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { encodeJson } from '../formats/codec.ts';
 import { bodyOf, type FunctionDefinition } from '../tables/functions.ts';
+import { mapValue } from './builders.ts';
 import { type CompositeValue, childValues, isComposite, type Value } from './values.ts';
 
 export type MapValue = MapOf<Value>;
@@ -48,6 +49,7 @@ export function valueSemanticsOf(
       sameHead: (first, second) =>
         isComposite(first) && isComposite(second) && sameHead(first, second, body),
       headKey: (value) => (isComposite(value) ? headKey(value, body) : ''),
+      newMap: mapValue,
     });
   });
 }
