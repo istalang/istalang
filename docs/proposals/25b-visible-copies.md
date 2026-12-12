@@ -3,8 +3,8 @@ description: proposal 25B of docs/proposals (25A, ownership, is the alternative)
 owner: tech-lead
 status: active
 applies_to: istalang
-last_verified: 2026-12-13
-last_updated: 2026-12-13
+last_verified: 2026-12-12
+last_updated: 2026-12-12
 tags: [proposal, language, values, copy-on-write, clone, references, lifetimes, parameters]
 ---
 
@@ -20,7 +20,8 @@ in the source.** `clone` is an O(1) share, not a deep copy, and marks the *cause
 at the first in-place write after it, on whichever side writes. The language server marks the
 `clone`, and the paying write where the function's own flow shows it. Outside the guarantee: writes
 copying bounded nodes (a struct's fields), and building new values (literals, spreads, slices,
-calls, §6.3's conversions). A wrong checker fact or std claim costs an unmarked copy, never meaning;
+calls, §6.3's conversions). A wrong checker fact or std claim costs an unmarked copy, never meaning,
+except under a lend, where it costs a panic at the lend's end (rule 7);
 lowering's holds and let-gos must be exact, and the verifier checks them (rule 3).
 
 Proposal 25A (ownership) is the alternative that removes copy-on-write. Section numbers refer to
@@ -110,7 +111,10 @@ source, so every other write copies a bounded number of nodes, recursive types i
     shows (a variable at its let-go, rule 3; a part when its composite does);
   - **the result:** handed to the caller, which tracks it through the result fact (rule 6);
   - **kept:** a store into a handle's state, a transient or a constant, an `esc` argument, a capture
-    by a closure that outlives the call; it ends at no point the flow can see.
+    by a closure that outlives the call; it ends at no point the flow can see. An `esc` argument of a
+    confined call whose only places to keep it are the call's `&` arguments becomes a part of those
+    places' roots instead: flow-local when the root is, so `seen.push(o)` into a local `seen` is a
+    part of `seen`, like `[o]`.
 - **At most one holder leaves:** every holder that leaves the function, kept or in the result,
   counts. So `(xs, xs)` and pushing `o` twice into a returned `batch` need `(xs, clone(xs))` and
   `batch.push(clone(o))`. Two holders of one value inside the flow's own composites count as two:
@@ -120,8 +124,10 @@ source, so every other write copies a bounded number of nodes, recursive types i
 - **State the flow reads but doesn't own** (a handle's state, a constant, a transient) leaving through
   the result or kept is a second holder leaving, so the callee writes the `clone`, once:
   `fn items(c: Cart) -> Array<Item>: clone(c->items)`; callers trust every result.
-- **Futures** end where the flow awaits them, a `select` decides them or they are let go of, unless
-  they escape; a read through `->` or of a transient ends at its last use.
+- **Futures** end where the flow awaits one to its value or releases its last holder of it (`drop`,
+  block end), unless it escapes. A `select` ends only the futures its own cases made: a named future
+  losing a `select` lives on (§15.4), and its frame still holds its arguments. A read through `->` or
+  of a transient ends at its last use.
 - **The demand** is made on the line where the extra holder appears, and the quick fix inserts
   `clone` there. While an extra holder lives, the flow may not open the value, nor stay live across
   **code that may open it** (rule 6).
@@ -184,22 +190,25 @@ A parameter says two independent things about the argument's own value: whether 
   transient, a constant or a `&` parameter's place, or captured by a closure that outlives the call.
   Returning a parameter or a part of it is not keeping it; the result fact covers that (rule 6). A
   plain parameter kept is an error whose fix writes `esc x`, or `clone(x)`.
-- **Uniform for every non-primitive type:** `mut` governs whether a parameter's value may change
-  and `esc` whether it may be kept, for `Person` as for `Array`, so adding a collection field to a
-  struct changes no signature. Only the caller's `clone` demand depends on the type: it arises only
-  where a value reaches an unbounded node, or a type parameter. Primitives (`Int`, `String`, …) take
-  neither word.
+- **Uniform for every value type** (structs, tuples, enums, arrays, maps, type parameters): `mut`
+  governs whether a parameter's value may change and `esc` whether it may be kept, for `Person` as
+  for `Array`, so adding a field to a struct changes no signature. Only the caller's `clone` demand
+  depends on the type: it arises only where a value reaches an unbounded node, or a type parameter.
+  Primitives (`Int`, `String`, …), handles and futures take neither word, since keeping or sharing
+  them never copies; a function type takes `esc` only.
 - **Checked against the body,** so a declaration's signature tells callers everything about its
   parameters. Natives claim them: `push`'s `x`, `op_setIndex`'s `value`, `put`'s `value`, and a map's
   new key and value are `esc`. A parameter `@Keeps` names as kept must be `esc`.
-- **`esc` is conditional on function arguments that are only called; `mut` is declared.** A
-  function parameter is *only called* when the body calls it or passes it on to a parameter that is
-  itself only called; one stored, returned or captured by an outliving closure is judged by its
-  declared type, so `fn listen(bus: Bus, f: fn(esc Array<Int>))` must say `esc`, and a lambda that
-  keeps its parameter doesn't fit a plain `fn(T)` there. For an only-called parameter: in a higher-order function's
-  body, a call to a function parameter counts as keeping its arguments for that body's own later
-  holders only, never as keeping the body's own parameters (the caller's conditional `esc` covers
-  those), and never as changing them unless the declared type says `mut`. At each call, the `esc` words of the
+- **`esc` is conditional on function arguments that are only called; `mut` is declared.** Whether
+  a function parameter is *only called* is read from the signature, with no new word: it is when it
+  isn't `esc` and the result's type can't hold it. Both are checked against the body (a kept
+  function value needs `esc`, a returned one is the result fact), and an extern says them too. An
+  `esc` function parameter is judged by its declared type, so `fn listen(bus: Bus, esc f: fn(esc
+  Array<Int>))` must write the inner `esc`, and a lambda that keeps its parameter doesn't fit a plain
+  `fn(T)` there. For an only-called parameter: in a higher-order function's body, a call to it
+  counts as keeping its arguments for every later opening in that body (`f(xs); xs.push(1)` on a
+  `mut xs` needs `f(clone(xs))`), puts no `esc` word on the body's own parameters, and never
+  changes them unless the declared type says `mut`. At each call, the `esc` words of the
   lambda passed, read from its body as its types are, apply to the arguments whose type reaches that
   lambda parameter's type; so a lambda that keeps its parameter doesn't force `esc` onto the
   higher-order function. Keeping is a checker fact only, so this changes nothing at run time. `mut`
@@ -235,23 +244,28 @@ otherwise.
 
 - **Judged at each call by reach,** defined once: a non-function argument reaches the handle types
   its type can reach, through handle state too (a handle whose state holds another reaches both); a
-  function argument reaches what its own body writes, a lambda judged where it is written, a stored
-  function value everything. Writer and caller use the same reach. A confined call may write handle
+  type parameter, an `any(Trait)` type, and a plain function type at any depth of an argument's type
+  reach every handle type; a function argument reaches what its own body writes, a lambda judged
+  where it is written, a stored function value everything. Writer and caller use the same reach. A confined call may write handle
   state its arguments reach, and nothing else. So `rows.map(fn r: r.total)` writes nothing,
   `outbox.send(m)` and `slot.put(v)` are confined, and `const items = cart->items; outbox.send(m);
   log(items)` needs no `clone`, since an `Outbox` can't reach a cart's items.
 - **Where an argument comes from:** a call's result that reaches a handle counts as read from
   elsewhere, not as the flow's own, unless the flow created it, so `clearCart(current())`, with
-  `current()` returning a handle from a context constant, makes its caller unconfined. Two result
-  facts, written on the result type, say otherwise:
-  - `-> fresh T`: the result's handles are new, so they count as the caller's own: the std's
-    factories (`Inbox.create`, `Slot`, `holder()`, `onExit`) are written so;
-  - `-> from(o) T`: the result's handles come only from parameter `o`, so they count as coming from
-    the argument: a getter, `fn cart(self: Order) -> from(self) Cart`, keeps `o.cart().clear()`
-    confined.
+  `current()` returning a handle from a context constant, makes its caller unconfined.
+- **Result facts** answer, once, what a result holds, its nodes and its handles alike:
+  - unmarked, a result may hold every argument whose type can reach the result's;
+  - `-> fresh T`: no node or handle of the result is held by an argument or by shared state, so
+    the result is the caller's own: `users.filter(isActive)` builds a new array, so `active.push(a)`
+    needs no `clone`, and the std's factories (`Inbox.create`, `Slot`, `holder()`, `onExit`) are
+    written so;
+  - `-> from(a, b) T`: the result holds only what parameters `a` and `b` reach; `fresh` combines with
+    it for a result partly new (`-> fresh from(self) T`). A getter, `fn cart(self: Order) ->
+    from(self) Cart`, keeps `o.cart().clear()` confined, and the language server can mark
+    `cart.items().push(i)` as a possible paying write.
 
-  Both are inferred within a package and written across one, by the std and by users alike, and
-  checked against the body.
+  They are inferred within a package and written across one, by the std and by users alike, checked
+  against the body; rule 8's "what an extern's result holds" uses the same words.
 - **Inferred from the body within a package,** as a greatest fixpoint over recursive functions, so a
   plain function is free; a caller's error names the write that made a callee unconfined. A lambda
   writing a cell its enclosing function created counts as that function's own write when inferring
@@ -266,31 +280,29 @@ otherwise.
 - **Conditional on function arguments,** as Swift's `rethrows` is: a call is confined when its
   callee is and each function argument is a lambda confined at that call (bound to a local `const` or
   not), a named confined function, or a confined function's own function parameter. A stored
-  function value, or `any(Trait)` otherwise, is never confined. `Fn` carries no `confined`. When a
-  body lends to a function parameter (`updateAt` calling `f(&m[k])`), that parameter being confined
-  is a **requirement** at each call, an error otherwise, not a condition that makes the call
-  unconfined.
+  function value, or `any(Trait)` otherwise, is never confined. `Fn` carries no `confined`.
+- **A function parameter written `confined`** (`fn updateAt(m: &Map<K, V>, k: K, confined f:
+  fn(&V))`) is a requirement at each call: an argument that isn't confined is an error. A body may
+  lend only to a function parameter written so, which the signature then shows, and a body passing
+  it on to another such parameter needs it written too, so `updateAll` calling `updateAt` carries
+  the requirement up to its own callers.
 
 ### 6. Facts, and code that may open a place
 
-- **Copy facts come from signatures:** parameter words (rule 4); a result may hold every argument
-  whose type can reach the result's; an async call's future holds every by-value argument until it
-  ends. Facts read from bodies within a package have a written form for use across one: `confined`
-  (rule 5) and the result facts `fresh` and `from(o)` (rule 5); §16's cycle facts stay read from
+- **Copy facts come from signatures:** parameter words (rule 4) and result facts (rule 5); an async
+  call's future holds every by-value argument until it ends. Facts read from bodies within a package
+  have a written form for use across one: `confined` and the result facts; §16's cycle facts stay read from
   bodies, as today, and taken as their worst across a package.
 - **Code that may open a place,** cited by rules 2, 4 and 7, is what the one flow analysis (the
-  model) counts, with facts as permissions: a release whose `dispose` isn't confined (reassigning,
-  `drop`, a block exit, a temporary), a call taking it through a `mut`
+  model) counts, with facts as permissions: a release (reassigning, `drop`, a block exit, a
+  temporary), judged as the call `dispose(x)` under the reach rules, so even a confined `dispose`
+  opens the handle state `x` reaches; a call taking it through a `mut`
   or `&` parameter; for handle state, a call one of whose arguments reaches a handle of that
   state's type (reach as rule 5 defines it, by type, since handles alias), or one that isn't
   confined; for other shared
   state, a call that isn't confined; the flow's own opening of it; and a wait (`await`, a `select`), since other executions
   run during one. The held-read predicate (`held-reads.ts`, moving beside `flow-ir.ts`) already lists
   the same three, and lowering uses it trusting no fact or claim.
-- **A write through a `&` parameter** counts as code that may open every held read, in the same body,
-  of a type that parameter can reach: reads through `->`, of a transient, and parts of borrowed
-  parameters. So a callee holding `const before = s->cart` while writing `self`, which may be the
-  same node, writes `clone(s->cart)`.
 - **Test builds assert the guarantee** (rule 3).
 
 ### 7. `&` refers to the place
@@ -311,12 +323,16 @@ passed by `&` (**lent**):
 - **Arguments are evaluated first,** then the lend starts: it finds its slot (a missing key panics, as
   `op_index` does), opens the path by copying each shared node down to the slot, and holds every
   container on it.
-- **The callee must be `confined`,** and no argument may be code that may open the lent place
-  (rule 6): none other passed to a `mut` or `&` parameter may reach an overlapping path, and none,
-  the lent argument included, may reach a handle whose state holds the lent root, so
-  `store->cart.checkout(store)` is an error, and so is `state->cart.reset(x)` when a `Cart` holds its
-  `Store`. A confined function's own function parameter is
-  confined where it calls it, so `fn updateAt(m: &Map<K, V>, k: K, f: fn(&V)): f(&m[k])` lends.
+- **Nothing the call runs may open the lent root,** by rule 6's one predicate: no other argument,
+  in any mode, may reach an overlapping path, and no argument, the lent one included, may reach a
+  handle whose state holds the lent root (`store->cart.checkout(store)`, and `state->cart.reset(x)`
+  when a `Cart` holds its `Store`, are errors; such back-reference lends are rejected by design). For
+  a root only this flow reaches, an uncaptured local, that is all: `orders[id].ship(outbox)` lends
+  even when `ship` logs to a context constant. For a root in handle state, a cell, a transient or a
+  `&` parameter's place, the callee must also be confined. Since every argument overlapping the
+  lent place is excluded here, a callee never needs to guard its own reads against its `&`
+  parameter. A body lends to a function parameter only when it is written `confined` (rule 5):
+  `fn updateAt(m: &Map<K, V>, k: K, confined f: fn(&V)): f(&m[k])`.
 - **No lends to async functions,** as today; a confined function passes no `&` parameter on to one.
 - **The lend's holds** make a write the checker missed copy the container instead of moving the slot
   under the reference, so no reference dangles. Writes through the lent reference never open the
@@ -373,7 +389,10 @@ const items = h->items; await x; log(items)            # error: write clone(h->i
 state->cart.reset(state)                               # argument reaches the lent root: error
 clearCart(current())                                   # fine, but the caller is unconfined
 listen(bus, fn xs: archive->last = xs)                 # error unless listen's f is fn(esc …)
-updateAt(&m, "a", fn v: { m = [:]; v.push(1) })        # error: the lambda isn't confined
+updateAt(&m, "a", fn v: { m = [:]; v.push(1) })        # error: updateAt's f is written confined
+const f = render(rows); select: case await f: … case await time.delay(1s): …; rows.push(r)   # error: f may live on
+let seen = []; seen.push(o); seen.push(o)              # fine: parts of a local
+let active = users.filter(isActive); active.push(a)    # fine: filter's result is fresh
 rows.reduce([], fn acc, r: { acc.push(r); acc })       # fine: reduce declares mut initial
 const lease = acquireLock(a); await record(lease); debit(a)   # fine: lease held to block end
 let p = ORIGIN; p.x = 1                                # fine: pinned, the constant stays
@@ -402,8 +421,9 @@ const items = cart->items; rows.map(fn r: r.total); log(items)   # fine: the lam
 - A value written in place stops being copied once its other holders let go.
 - A parameter's own value is read-only by default: a function changing it says `mut`, and one
   keeping it says `esc`, for every non-primitive type.
-- `orders[id].ship(outbox)` is an error when `ship` isn't confined, for example once it logs to a
-  context constant; the error offers `let o = clone(orders[id]); o.ship(outbox); orders[id] = o`.
+- Adding a field that may reach a disposable (a future, a plain `fn`) to a struct moves its variables
+  from last-use to block-end release, so `let b = a; b.push(r)` may start asking for `clone`; the
+  error names the field.
 - `&` to an element or a handle's value changes it in place; a callee that isn't confined, an
   argument reaching the lent path, and overlapping `&` in one call are errors. `&` to a user
   container's element, and assignments opening an unbounded node through one, are errors.
@@ -419,7 +439,8 @@ const items = cart->items; rows.map(fn r: r.total); log(items)   # fine: the lam
 - §8.2: requirements written `confined`. §9: `confined` beside the marks.
 - §16: every heap value counted; release by type; pinned holders; the cycle rule only for
   disposables; a parameter `@Keeps` names is `esc`. §18: test builds assert the guarantee. §5.5:
-  `@UnboundedSize`. §17.2: externs claiming `confined`, `mut` and `esc`. §19: `clone`, stated up front
+  `@UnboundedSize`. §17.2: externs claiming `confined`, `mut` and `esc`. §14: a snapshot keeps the sharing of every node that carries a count, which lazy counts make
+  cheap to find, so a `clone` before a wait stays O(1) across a commit. §19: `clone`, stated up front
   as an O(1) share.
 
 ## Implementation notes
@@ -454,11 +475,13 @@ const items = cart->items; rows.map(fn r: r.total); log(items)   # fine: the lam
 - Every heap value is counted with the disposables' machinery, and the sticky mark goes; counts are
   installed only once a value is shared; permanent holders pin; the cycle rule only for disposables.
 - A variable lets go at its last use, or at its block's end when its type may reach a disposable.
-- Two stages, each keeping the guarantee; no stage waits on measurements, since no production code
+- Two stages, each keeping meaning, the guarantee arriving with the second; no stage waits on
+  measurements, since no production code
   exists to measure.
 - A parameter's own value is read-only by default; `mut` (changes it) and `esc` (reachable after the
   call by anything but the result) are orthogonal copy facts, contextual, for every non-primitive
-  type, checked; `esc` is conditional on only-called function arguments, `mut` is declared.
+  type (handles, futures and primitives take neither), checked; `esc` is conditional on
+  only-called function arguments, read from the signature; `mut` is declared.
 - Inferred facts crossing a package have a written form: `confined`, and the result facts `fresh`
   and `from(o)`, which users write as the std does.
 - `confined`: writes no shared state but handle state reachable from its arguments, judged by type at
@@ -543,3 +566,13 @@ Kept so that later reviews don't reopen them.
 - **Conditional `esc` for every function parameter: narrowed** to parameters that are only called. A
   stored function parameter would let a keeping lambda fit a plain type, and later calls through it
   would copy with no `clone`.
+- **`clone` renamed: not taken.** The name stays settled; its spec entry says up front that it is an
+  O(1) share whose copy lands at the first write on either side.
+- **"The callee must be confined" for every lend: narrowed** to roots other code can reach. For an
+  uncaptured local only overlap matters, so a log line deep in a callee no longer breaks lends.
+- **A callee guarding its reads against its own `&` parameter: removed;** the caller already excludes
+  every argument overlapping the lent place.
+- **"Only called" read from the body: replaced** by a signature reading (not `esc`, not in the result
+  type), and lend requirements written as `confined f`.
+- **A `select` ending a named future's hold: reverted.** A losing named future lives on (§15.4).
+- **Parameter words on handles and futures: removed.** Keeping them never copies.
