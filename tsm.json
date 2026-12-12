@@ -58,6 +58,11 @@
       // needs them. What later phases may import is `checkerSurface` in dependency-layers.mjs.
       // A body's checked models: the records a checked body's facts answer with.
       "src/compiler/checker/surface/fields/checked-field.ts",
+      // How a flow's values are used, held and live, and whether two places overlap: one home
+      // beside the flow IR that lowering and every flow rule share (proposal 25B).
+      "src/compiler/checker/surface/flow/held-reads.ts",
+      "src/compiler/checker/surface/flow/place-overlap.ts",
+      "src/compiler/checker/surface/flow/uses.ts",
       "src/compiler/checker/surface/patterns/checked-pattern.ts",
       "src/compiler/checker/surface/calls/resolved-call.ts",
       "src/compiler/checker/surface/declared/constant-form.ts",
@@ -328,9 +333,6 @@
       // One forward fixpoint over a flow function: every rule run forward, block reachability
       // included, joins paths and loops by it.
       "src/compiler/checker/rules/flow/solve.ts",
-      // One summary algebra (design §5.4): a summary re-expressed over a call's bound inputs, and
-      // several joined into what a call running any does.
-      "src/compiler/checker/rules/lifetimes/summaries/composition.ts",
       // `literalTypeWhileInferring` reduces to `literalOrBase`, so checking and inferring share one
       // §4.3 rule.
       "src/compiler/checker/types/parts/literal-types.ts",

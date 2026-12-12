@@ -19,6 +19,7 @@
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { Lambda } from '../../../../syntax/expressions/closures/lambdas.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
+import { referenceParameters } from '../../../surface/flow/flow-graph.ts';
 import type { FlowBlock, FlowFunction, ValueId } from '../../../surface/flow/flow-ir.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { type ForwardRule, reachedBlocks, runForward } from '../../flow/solve.ts';
@@ -55,14 +56,6 @@ interface AnalyzeOptions {
   readonly recursive?: boolean;
 }
 
-/** Flow variables that represent the caller's storage, for declared, nested and default bodies. */
-export function referenceParameters(
-  flow: FlowFunction,
-  parameters: readonly { readonly reference: boolean }[],
-): ReadonlySet<ValueId> {
-  return new Set(flow.parameters.filter((_, index) => parameters[index]?.reference === true));
-}
-
 /** Analyses `flow`, reading what it calls through `context`. */
 export function analyze(
   context: AnalysisContext,
@@ -70,15 +63,15 @@ export function analyze(
   options: AnalyzeOptions,
 ): Analysis {
   const nodes = new Nodes(flow, context.facts, options.recursive !== true, options.invocation);
-  const once = holdsNothingRelevant(nodes) ? analyzedOnce(context, nodes, options) : undefined;
+  const once = holdsNothingTracked(nodes) ? analyzedOnce(context, nodes, options) : undefined;
   return once ?? analyzedToFixpoint(context, nodes, options);
 }
 
-/** Whether no value of `nodes`' function, nor any of its inputs, may reach a disposable. */
-function holdsNothingRelevant(nodes: Nodes): boolean {
+/** Whether the analysis tracks no value of `nodes`' function, nor any of its inputs. */
+function holdsNothingTracked(nodes: Nodes): boolean {
   return (
-    nodes.flow.values.every((_, value) => !nodes.isRelevant(value)) &&
-    nodes.inputs.every((slot) => !nodes.isRelevant(slot.node))
+    nodes.flow.values.every((_, value) => !nodes.isTracked(value)) &&
+    nodes.inputs.every((slot) => !nodes.isTracked(slot.node))
   );
 }
 
@@ -93,7 +86,7 @@ function analyzedOnce(
   options: AnalyzeOptions,
 ): Analysis | undefined {
   const nested: NestedAnalyses = new Map();
-  // Holding nothing relevant, it has no input to separate.
+  // Tracking nothing, it has no input to separate.
   const analysis = analysisOf(context, nodes, options, { nested, separates: false });
   analysis.record();
   const entry = entryState(analysis);

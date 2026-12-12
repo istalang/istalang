@@ -174,6 +174,7 @@ function computeLeftOut(
     const end = { kind: 'into', into: owned } as const;
     writeFlow(defaults, defaults.tables.declared.flowOf(defaults.body, defaultValue), {
       parameters: before,
+      slots: context.frame.parameters,
       end,
     });
   }

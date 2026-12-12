@@ -48,7 +48,7 @@ export function summarize(
   isAsync: boolean,
 ): Summary {
   const { nodes } = analysis;
-  const slots = nodes.inputs.filter((slot) => nodes.isRelevant(slot.node));
+  const slots = nodes.inputs.filter((slot) => nodes.isTracked(slot.node));
   const { result, gives } = resultsOf(analysis, ends.returns, slots, isAsync);
   return summaryOf({
     effects: effectsOf(analysis, entry, [...ends.returns.map(({ state }) => state), ...ends.seen]),

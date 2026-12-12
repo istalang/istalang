@@ -44,8 +44,8 @@ export function captureClosure(
     isAsync: found.isAsync,
   };
   endPathsFrom(analysis.nodes, state, into);
-  const relevant = analysis.nodes.isRelevant(into);
-  if (relevant) {
+  const tracked = analysis.nodes.isTracked(into);
+  if (tracked) {
     state.reach.fresh(into);
   }
   state.callees.set(into, closure);
@@ -67,7 +67,7 @@ function retainSlot(
   into: NodeId,
   { part, held, cell, slot }: ReturnType<typeof slotsOf>[number],
 ): void {
-  if (cell && !state.reach.isLive(held) && analysis.nodes.isRelevant(held)) {
+  if (cell && !state.reach.isLive(held) && analysis.nodes.isTracked(held)) {
     state.reach.fresh(held);
   }
   if (!state.reach.isLive(held)) {
@@ -83,7 +83,7 @@ function retainSlot(
       state.reach.copy(saved, content);
     }
   }
-  if (analysis.nodes.isRelevant(into)) {
+  if (analysis.nodes.isTracked(into)) {
     state.reach.hold(into, slot);
   }
   analysis.leak(state, held);

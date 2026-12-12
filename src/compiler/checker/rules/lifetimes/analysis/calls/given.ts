@@ -14,7 +14,7 @@ import type { OperationOf } from '../../../../surface/flow/flow-ir.ts';
 import { type Input, inputKey } from '../../input.ts';
 import type { GivenValue, Summary } from '../../summaries/summary.ts';
 import type { ResultRelation } from '../../summaries/summary-items.ts';
-import { anyReach } from '../../type-facts/type-reach.ts';
+import { anyReach } from '../../type-facts/relations.ts';
 import { type At, type Bindings, type Bound, boundIn, ownedBy } from '../state/bindings.ts';
 import type { Given, Settled } from '../state/flow-state.ts';
 import type { NodeId } from '../state/node-numbering.ts';
@@ -40,7 +40,7 @@ export function giveResult(
 ): void {
   const { into } = made;
   const { analysis, state } = at;
-  if (!analysis.nodes.isRelevant(into)) {
+  if (!analysis.nodes.isTracked(into)) {
     return;
   }
   const bind = (value: GivenValue): Settled => ({

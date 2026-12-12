@@ -9,7 +9,7 @@
  */
 
 import { memo } from '../../../../../../foundation/structures/memo/index.ts';
-import { mayAlias, mayReach, mayShare } from '../../type-facts/type-reach.ts';
+import { mayHoldOne, mayReach, mayReachOne } from '../../type-facts/relations.ts';
 import type { BodyAnalysis } from '../body.ts';
 import type { ReachPairs } from '../cycles/reach-pairs.ts';
 import { isInputRooted } from '../inputs.ts';
@@ -27,23 +27,23 @@ import { type Allowed, ReachState } from './reach-state.ts';
 export function entryState(analysis: BodyAnalysis): FlowState {
   const { nodes } = analysis;
   const reach = new ReachState(allowedBy(nodes, analysis.context.facts.pairs));
-  const relevant = nodes.inputs.filter(
-    (slot) => slot.input.kind !== 'invocation' && nodes.isRelevant(slot.node),
+  const tracked = nodes.inputs.filter(
+    (slot) => slot.input.kind !== 'invocation' && nodes.isTracked(slot.node),
   );
-  for (const slot of relevant) {
+  for (const slot of tracked) {
     reach.fresh(slot.node);
     reach.markEscaped(slot.node);
   }
-  for (const slot of relevant) {
+  for (const slot of tracked) {
     if (nodes.isCellNode(slot.node)) {
-      holdContent(nodes, reach, { cell: slot, inputs: relevant });
+      holdContent(nodes, reach, { cell: slot, inputs: tracked });
     } else {
       reach.copy(slot.value, slot.node);
     }
   }
-  const own = relevant.find(({ input }) => input.kind === 'self');
+  const own = tracked.find(({ input }) => input.kind === 'self');
   if (own !== undefined) {
-    for (const slot of relevant) {
+    for (const slot of tracked) {
       if (slot.input.kind === 'cell' || slot.input.kind === 'capture') {
         reach.hold(own.node, slot.node);
       }
@@ -110,8 +110,8 @@ function allowedBy(nodes: Nodes, pairs: ReachPairs): Allowed {
   const wholes = new Map<NodeId, boolean>();
   return {
     reach: (from, to) => pairs.allows(mayReach, numberOf(from), numberOf(to)),
-    alias: (first, second) => pairs.allows(mayAlias, numberOf(first), numberOf(second)),
-    share: (first, second) => pairs.allows(mayShare, numberOf(first), numberOf(second)),
+    alias: (first, second) => pairs.allows(mayHoldOne, numberOf(first), numberOf(second)),
+    share: (first, second) => pairs.allows(mayReachOne, numberOf(first), numberOf(second)),
     whole: (node) =>
       memo(
         wholes,
