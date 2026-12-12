@@ -3,8 +3,10 @@
  * references leads to, for a measurement of what a program narrowed to those starts would ship.
  *
  * References are found by walking each table's schema (references.ts), so a reference a new
- * instruction or table field makes is followed as it is declared. A closure's `body` is followed
- * too, though it only names the entry whose closures `==` reads alike.
+ * instruction or table field makes is followed as it is declared. An entry's `body` is not: it only
+ * names its family's entry of least key, whose closures `==` reads alike (§6.4), and which entry
+ * that is follows the names of its instances' types. Followed, it counts an instance no start runs,
+ * and renaming a type changes the count; a program built for the starts alone names one of its own.
  */
 
 import { nodesReachedFrom } from '../foundation/structures/graphs/reachable.ts';
@@ -60,7 +62,19 @@ const schemas = {
 /** The entries `node`'s entry refers to. */
 function referencedBy(definition: Definition, node: Node): readonly Node[] {
   const [table, at] = node.split(':') as [Table, string];
-  return referencesOf(schemas[table], definition[table][Number(at)]);
+  const index = Number(at);
+  const entry =
+    table === 'functions' ? runOf(definition.functions[index]) : definition[table][index];
+  return referencesOf(schemas[table], entry);
+}
+
+/** `entry` as a run reads it: without the `body` only `==` reads (the banner). */
+function runOf(entry: Definition['functions'][number] | undefined): unknown {
+  if (entry === undefined) {
+    return entry;
+  }
+  const { body: _, ...run } = entry;
+  return run;
 }
 
 /** The entries `part`, of `schema`, refers to; a module is no entry a start reaches. */
