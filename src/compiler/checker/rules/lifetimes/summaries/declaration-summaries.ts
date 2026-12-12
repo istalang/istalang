@@ -38,49 +38,66 @@ export function bodilessSummary(
   declaration: FunctionDeclaration,
   grain: Grain,
 ): Summary {
-  if (!summarizedByDeclaration(checker, declaration)) {
-    return constructorSummary(checker, declaration);
-  }
-  if (grain === 'nodes' && isHostExtern(checker, declaration)) {
-    return emptySummary;
-  }
-  return nativeSummary(checker, declaration, grain);
+  return summarizedByDeclaration(checker, declaration)
+    ? declaredByGrain[grain](checker, declaration)
+    : constructorSummary(checker, declaration);
 }
 
-/** The summary of the extern function `native`, read off its declaration (design.md §6.4). */
+/** What a function's declaration says it does, at each grain (the banner). */
+const declaredByGrain: Readonly<
+  Record<Grain, (checker: DeclarationReader, native: FunctionDeclaration) => Summary>
+> = {
+  handles: (checker, native) => {
+    const parameters = checker.parametersOf(native);
+    const awaited = awaitedOf(checker, checker.resultOf(native))?.value;
+    return nativeSummary(checker, native, {
+      requirements: keptRequirements(parameters, checker.keepsOf(native)),
+      result: givenValueOf(handleResult(checker, native)),
+      gives: givenValueOf(awaited === undefined ? [] : handleGives(checker, native, awaited)),
+    });
+  },
+  nodes: (checker, native) => {
+    if (isHostExtern(checker, native)) {
+      return emptySummary;
+    }
+    const result = checker.resultOf(native);
+    const awaited = awaitedOf(checker, result)?.value;
+    return nativeSummary(checker, native, {
+      ...nodeItems(checker.parametersOf(native)),
+      result: givenValueOf(nodeValues(checker, native, result)),
+      gives: givenValueOf(awaited === undefined ? [] : nodeValues(checker, native, awaited)),
+    });
+  },
+};
+
+/** A value related as `relations` say, reaching no part of itself. */
+function givenValueOf(relations: readonly ResultRelation[]): Summary['result'] {
+  return { relations, reachesItself: false };
+}
+
+/**
+ * The summary of the extern function `native`, read off its declaration (design.md §6.4), alike at
+ * every grain but for what `own` says.
+ */
 function nativeSummary(
   checker: DeclarationReader,
   native: FunctionDeclaration,
-  grain: Grain,
+  own: Partial<Summary>,
 ): Summary {
   const parameters = checker.parametersOf(native);
   const parameter = (index: number): Input => ({ kind: 'parameter', index });
-  const kept = checker.keepsOf(native);
-  const result = checker.resultOf(native);
-  const awaited = awaitedOf(checker, result)?.value;
-  const given = (value: Type) =>
-    grain === 'handles' ? handleGives(checker, native, value) : nodeValues(checker, native, value);
   return summaryOf({
     ...emptySummary,
-    ...(grain === 'nodes' ? nodeItems(parameters) : {}),
     observesHeap: true,
     reassigns: parameters.flatMap((slot, index) =>
       slot.passing.kind === 'reference' ? [parameter(index)] : [],
     ),
-    effects: kept.flatMap(({ holder, kept: values }) =>
-      values.map((value) => ({
-        from: parameter(holder),
-        to: parameter(value),
-        inside: false,
-      })),
-    ),
-    requirements: grain === 'nodes' ? [] : keptRequirements(parameters, kept),
-    result: {
-      relations:
-        grain === 'handles' ? handleResult(checker, native) : nodeValues(checker, native, result),
-      reachesItself: false,
-    },
-    gives: { relations: awaited === undefined ? [] : given(awaited), reachesItself: false },
+    effects: checker
+      .keepsOf(native)
+      .flatMap(({ holder, kept: values }) =>
+        values.map((value) => ({ from: parameter(holder), to: parameter(value), inside: false })),
+      ),
+    ...own,
   });
 }
 

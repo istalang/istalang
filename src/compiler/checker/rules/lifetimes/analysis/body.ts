@@ -42,9 +42,10 @@ import {
   type TypedCycle,
   type Write,
 } from '../summaries/summary-items.ts';
+import { liftedPairs } from './callers/inputs.ts';
 import { cycleOf } from './cycles/cycles.ts';
 import type { ReachPairs } from './cycles/reach-pairs.ts';
-import { liftedPairs } from './inputs.ts';
+import type { GrainPolicy } from './grains/policy.ts';
 import type { At } from './state/bindings.ts';
 import type { FlowState } from './state/flow-state.ts';
 import type { NodeId } from './state/node-numbering.ts';
@@ -60,6 +61,8 @@ export interface AnalysisContext {
     /** The pairs of reaches the declaration graph allows, answered once for the program. */
     readonly pairs: ReachPairs;
   };
+  /** What it does differently at its grain. */
+  readonly policy: GrainPolicy;
   /** What `call`'s function does; undefined where that is code nobody can see. */
   readonly calleeSummary: (call: FunctionCall) => CallSummary | undefined;
   readonly parametersOf: (declaration: FunctionDeclaration) => readonly SignatureParameter[];
@@ -121,11 +124,13 @@ export class BodyAnalysis {
   readonly leaks = new Map<string, Input>();
   readonly calls = new Map<string, Input>();
   readonly reassigns = new Map<string, Input>();
-  /** The unbounded nodes it may make writable, at the `nodes` grain (inputs.ts). */
+  /** The unbounded nodes it may make writable, at the `nodes` grain (callers/inputs.ts). */
   readonly opens = new Map<string, Opening>();
-  /** The handles whose state it may write, at the `nodes` grain (inputs.ts). */
+  /** The handles whose state it may write, at the `nodes` grain (callers/inputs.ts). */
   readonly writes = new Map<string, Write>();
-  /** Its calls of its function parameters, by parameter, at the `nodes` grain (inputs.ts). */
+  /**
+   * Its calls of its function parameters, by parameter, at the `nodes` grain (callers/inputs.ts).
+   */
   readonly invocations = new Map<number, Invocation>();
   /** What it puts into an `any` whose witnesses only its instantiation names. */
   readonly conversions = new Map<string, Conversion>();
@@ -163,14 +168,6 @@ export class BodyAnalysis {
     this.separates = nesting.separates;
   }
 
-  /**
-   * Whether it finds cycles: at the `handles` grain; the `nodes` grain only sums up what holds what
-   * (type-facts/reach.ts).
-   */
-  get reports(): boolean {
-    return this.context.facts.grain === 'handles';
-  }
-
   /** Whether findings are made: on the last run, over the fixed point (index.ts). */
   get recording(): boolean {
     return this.#recording;
@@ -206,7 +203,7 @@ export class BodyAnalysis {
    * a requirement on the inputs that would make it one; then what reaches the holder reaches it.
    */
   write(state: FlowState, holder: Holder, value: NodeId, site: NodeOf<string>): void {
-    if (this.reports) {
+    if (this.context.policy.findsCycles) {
       this.#checkWrite(state, holder, value, site);
     }
     this.link(state, holder, value, false);
@@ -286,7 +283,7 @@ export class BodyAnalysis {
       readonly valueType?: Type | undefined;
     },
   ): void {
-    if (!(this.recording && this.reports)) {
+    if (!(this.recording && this.context.policy.findsCycles)) {
       return;
     }
     for (const pair of liftedPairs(this, state, { holder, value, kind, lands })) {
@@ -335,7 +332,7 @@ export class BodyAnalysis {
    * is no second type.
    */
   #note(into: Map<string, Requirement>, requirement: Requirement): void {
-    if (!this.reports) {
+    if (!this.context.policy.findsCycles) {
       return;
     }
     const { keyOf } = this.context.facts;
@@ -362,7 +359,7 @@ export class BodyAnalysis {
     cycle: TypedCycle,
     callee: FunctionDeclaration | undefined,
   ): void {
-    if (!(this.recording && this.reports)) {
+    if (!(this.recording && this.context.policy.findsCycles)) {
       return;
     }
     const { keyOf } = this.context.facts;
@@ -385,7 +382,7 @@ export class BodyAnalysis {
 
   /** Leaves `conversion`'s witnesses to each call instantiating this function to name and check. */
   liftConversion(conversion: Conversion): void {
-    if (this.recording && this.reports) {
+    if (this.recording && this.context.policy.findsCycles) {
       this.conversions.set(conversionKey(conversion), conversion);
     }
   }

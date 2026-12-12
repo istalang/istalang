@@ -1,14 +1,14 @@
 /**
  * What a call opens and writes at the `nodes` grain (proposal 25B, rule 5), as its summary says:
  * what the callee opens or writes of its inputs, opened or written in what the call bound them to
- * (../inputs.ts). A place given by `&` that lies behind a handle is that handle's state, so opening
- * it writes the handle.
+ * (../callers/inputs.ts). A place given by `&` that lies behind a handle is that handle's state, so
+ * opening it writes the handle.
  */
 
 import type { Type } from '../../../../types/type/index.ts';
 import type { Input } from '../../input.ts';
 import type { Summary } from '../../summaries/summary.ts';
-import { opened, written } from '../inputs.ts';
+import { opened, written } from '../callers/inputs.ts';
 import type { At, Bound } from '../state/bindings.ts';
 
 /** What a call's `summary` opens and writes, in what `bound` binds its inputs to. */

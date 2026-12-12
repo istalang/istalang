@@ -27,11 +27,11 @@ import type { Violation } from '../findings/finding.ts';
 import { type InvocationResult, inputKey } from '../input.ts';
 import type { CallSummary } from '../summaries/producer.ts';
 import { type AnalysisContext, BodyAnalysis } from './body.ts';
+import { type Ends, type Return, summarize } from './callers/summarize.ts';
 import { runOperation } from './operations.ts';
 import { entryState } from './state/entry-state.ts';
 import { clonedState, type FlowState, joinedStates } from './state/flow-state.ts';
 import { Nodes } from './state/nodes.ts';
-import { type Ends, type Return, summarize } from './summarize.ts';
 import { lazilySeparated, requiringSeparations, type Separated } from './unseen/separation.ts';
 
 export interface Analysis {
@@ -50,8 +50,9 @@ interface AnalyzeOptions {
   /** The parameters taken by `&`. */
   readonly references: ReadonlySet<ValueId>;
   /**
-   * Whether it is in a recursive group, whose findings name its inputs whole (inputs.ts): each
-   * round lifts each member's findings into the others', and parts of parts would grow unbounded.
+   * Whether it is in a recursive group, whose findings name its inputs whole (callers/inputs.ts):
+   * each round lifts each member's findings into the others', and parts of parts would grow
+   * unbounded.
    */
   readonly recursive?: boolean;
 }
@@ -114,7 +115,7 @@ function analyzedToFixpoint(
 ): Analysis {
   const nested: NestedAnalyses = new Map();
   const run = (separates: boolean) => runToFixpoint(context, nodes, options, { nested, separates });
-  if (context.facts.grain === 'nodes') {
+  if (!context.policy.separates) {
     return run(false).found;
   }
   const separated = run(options.nested !== true);

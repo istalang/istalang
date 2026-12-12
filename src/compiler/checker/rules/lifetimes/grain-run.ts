@@ -26,6 +26,7 @@ import { substitute } from '../../types/parts/substitution.ts';
 import type { Type } from '../../types/type/index.ts';
 import { bodyFlowOf, hasBody } from '../flow/function-code.ts';
 import type { AnalysisContext } from './analysis/body.ts';
+import { grainPolicies } from './analysis/grains/policy.ts';
 import { type Analysis, analyze } from './analysis/index.ts';
 import { defaultsFound, withDefaults } from './declared.ts';
 import { typeFactsOf } from './facts.ts';
@@ -106,6 +107,7 @@ export class GrainRun {
   #contextOf(checker: CheckerContext): AnalysisContext {
     return {
       facts: typeFactsOf(checker, this.grain),
+      policy: grainPolicies[this.grain],
       calleeSummary: (call) => this.calleeSummary(call),
       parametersOf: (declaration) => checker.parametersOf(declaration),
       defaultResult: (declaration, index) => this.#defaultResult(declaration, index, undefined),
@@ -212,7 +214,7 @@ export class GrainRun {
       analyze(context, flow, { ...options, invocation });
     const own = analyzeBody();
     if (
-      this.grain === 'nodes' ||
+      context.policy.substitutesCallbacks ||
       recursive ||
       options.isAsync ||
       references.size > 0 ||

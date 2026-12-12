@@ -41,6 +41,7 @@ describe("the std's summaries, as the proposal's worked example states them", ()
       'writes self/behind Future<Unit, Ista>',
       'writes self/behind Slot<T>',
       'writes self/behind.queued Future<Unit, Ista>',
+      'writes self/behind.queued/item Future<Unit, Ista>',
       'writes self/behind.slot Slot<T>',
     ]);
   });
@@ -66,6 +67,14 @@ fn linesOf(o: Order) -> Array<Line>: o.lines
   it('substitutes a function named as a value as a lambda', () => {
     const main = `${orders}fn lines(orders: Array<Order>) -> Array<Array<Line>>: orders.map(linesOf)`;
     expect(copiesOf(main, 'lines')).toEqual(['result shares orders']);
+  });
+
+  it('lets a callback change a place the callee reads after it, as the caller code may', () => {
+    // The shape of cyclic-programs' `staleRef`: the callback may reassign the place given by `&`.
+    const main = `fn grab(f: fn() -> Int, place: &Array<Int>, other: Array<Int>) -> Array<Int>:
+  _ = f()
+  place`;
+    expect(copiesOf(main, 'grab')).toContain('result aliases other');
   });
 
   it('names a callback it was given as its own invocation, for its own callers', () => {
@@ -179,8 +188,9 @@ struct Holder { rows: Array<Int> }
     ['stored in a literal', 'into->all = [rows[0]]'],
     ['pushed from a loop', 'for row in rows: into->all.push(row)'],
   ])('keeps the parameter an element of it is %s into a handle', (_how, statement) => {
+    // A part of `rows` is kept, below its own node: `inside`.
     const main = `${archive}fn store(rows: Array<Array<Int>>, into: Archive): ${statement}`;
-    expect(copiesOf(main, 'store')).toContain('keeps rows in into');
+    expect(copiesOf(main, 'store')).toContain('keeps rows in into inside');
   });
 
   it('keeps the parameter a field of it is pushed into a handle (the baseline)', () => {
@@ -189,7 +199,7 @@ struct Holder { rows: Array<Int> }
   });
 
   it("keeps a value pushed into a `&` parameter's place, in that parameter", () => {
-    const main = `fn add(xs: &Array<Array<Int>>, row: Array<Int>): xs.push(row)`;
+    const main = 'fn add(xs: &Array<Array<Int>>, row: Array<Int>): xs.push(row)';
     expect(copiesOf(main, 'add')).toContain('keeps row in xs');
   });
 });

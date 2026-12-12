@@ -47,7 +47,7 @@ import { analyzedForCallers, GrainRun } from './grain-run.ts';
 import { type Call, groupOf, hasCode } from './groups.ts';
 import { type Input, sameInput } from './input.ts';
 import { witnessesConvertedIn, witnessesOf } from './summaries/dispatch.ts';
-import type { CallSummary } from './summaries/producer.ts';
+import { mappedSummary, type Summary } from './summaries/summary.ts';
 import { transientsIn } from './type-facts/transients.ts';
 
 export class Lifetimes {
@@ -107,15 +107,18 @@ export class Lifetimes {
   }
 
   /**
-   * What `call` does to what holds what, at the `nodes` grain (proposal 25B, rule 5): the one
-   * question copies ask of a call.
+   * What `call` does to what holds what, at the `nodes` grain (proposal 25B, rule 5), its types as
+   * the call instantiates them: the one question copies ask of a call.
    */
-  summaryAt(call: FunctionCall): CallSummary {
-    return this.summaryOf(call.function);
+  summaryAt(call: FunctionCall): Summary {
+    return mappedSummary(this.summaryOf(call.function), {
+      input: (input) => input,
+      type: (type) => this.#nodes.context.substitute(type, call),
+    });
   }
 
   /** What calling `declaration` does at the `nodes` grain, before a call instantiates it. */
-  summaryOf(declaration: FunctionDeclaration): CallSummary {
+  summaryOf(declaration: FunctionDeclaration): Summary {
     return this.#nodes.summaryOf(declaration);
   }
 

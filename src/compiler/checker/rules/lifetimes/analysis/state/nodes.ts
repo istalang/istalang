@@ -63,8 +63,8 @@ export interface InputSlot {
 export class Nodes {
   readonly flow: FlowFunction;
   /**
-   * Whether findings may name parts of its inputs, not only its inputs (../inputs.ts): not in a
-   * recursive group, whose members name their inputs whole.
+   * Whether findings may name parts of its inputs, not only its inputs (../callers/inputs.ts): not
+   * in a recursive group, whose members name their inputs whole.
    */
   readonly inputParts: boolean;
   readonly #inputs: InputSlot[];

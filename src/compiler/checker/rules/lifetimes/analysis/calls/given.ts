@@ -15,6 +15,7 @@ import { type Input, inputKey } from '../../input.ts';
 import type { Summary } from '../../summaries/summary.ts';
 import type { GivenValue, ResultRelation } from '../../summaries/summary-items.ts';
 import { anyReach } from '../../type-facts/reach.ts';
+import { inputItem } from '../grains/nodes.ts';
 import { type At, type Bindings, type Bound, boundIn, ownedBy } from '../state/bindings.ts';
 import type { Given, Settled } from '../state/flow-state.ts';
 import type { NodeId } from '../state/node-numbering.ts';
@@ -50,8 +51,7 @@ export function giveResult(
     reachesItself: value.reachesItself,
   });
   giveValue(at, into, immediateResult(at, summary.result, bound));
-  // At the `nodes` grain a sync call's result holds of a place only what its summary says.
-  for (const node of analysis.reports || made.isAsync ? places : []) {
+  for (const node of analysis.context.policy.syncResultHoldsPlaces || made.isAsync ? places : []) {
     relate(at, into, { node, relation: 'reaches' });
   }
   // An async call's frames hold what it was given while it waits, a place's owner among it.
@@ -166,6 +166,14 @@ const relating: Readonly<
 function relate(at: At, into: NodeId, { node, relation }: Given): void {
   const { state } = at;
   if (into === node || !state.reach.isLive(node)) {
+    return;
+  }
+  const item =
+    relation === 'reachedBy' && at.analysis.context.policy.itemsOfInputs
+      ? inputItem(at, node, into)
+      : undefined;
+  if (item !== undefined) {
+    state.reach.contain(into, item);
     return;
   }
   // `into` is given afresh: it may neither reach nor be reached by what a watching handle gives.

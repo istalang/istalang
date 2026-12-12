@@ -14,7 +14,7 @@ import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
 import type { FlowFunction, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import type { Summary } from '../../summaries/summary.ts';
 import type { ResultRelation } from '../../summaries/summary-items.ts';
-import { isInputRooted } from '../inputs.ts';
+import { isInputRooted } from '../callers/inputs.ts';
 import { relateByTypes } from '../unseen/index.ts';
 import type { NodeId } from './node-numbering.ts';
 import type { Nodes } from './nodes.ts';
@@ -75,12 +75,12 @@ export function clonedState(state: FlowState): FlowState {
 }
 
 /**
- * Reads the path `node` names into `state`, as reading it there would (`readThrough`,
- * `readPart`); a part of an input apart from its other parts, whose sharing its caller is required
- * to see to where a finding relies on it (../inputs.ts). Where findings name inputs whole, in a
- * recursive group, no caller is required anything of its parts: they stay related through it,
- * and to each other as their types allow, since two parts of one value of different handle types
- * can't alias through it, yet one may reach the other.
+ * Reads the path `node` names into `state`, as reading it there would (`readThrough`, `readPart`);
+ * a part of an input apart from its other parts, whose sharing its caller is required to see to
+ * where a finding relies on it (../callers/inputs.ts). Where findings name inputs whole, in a
+ * recursive group, no caller is required anything of its parts: they stay related through it, and
+ * to each other as their types allow, since two parts of one value of different handle types can't
+ * alias through it, yet one may reach the other.
  */
 export function materialize(nodes: Nodes, state: FlowState, node: NodeId): boolean {
   const path = nodes.pathOf(node);

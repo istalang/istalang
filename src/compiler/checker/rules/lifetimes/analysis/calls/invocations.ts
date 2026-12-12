@@ -5,10 +5,12 @@
  * caller knowing what it passed for that parameter substitutes it there.
  *
  * - **In the function calling its parameter,** the call keeps nothing it is given, as a plain
- *   function parameter's type says (rule 4), and what else it does is the caller's to substitute:
- *   only the paths read through what it was given end, since it may write that handle state. Its
- *   result is one input however often it is called, related to what it was given only through the
- *   caller's substitution.
+ *   function parameter's type says (rule 4), and what else it does is the caller's to substitute.
+ *   Between this function's own steps it may still change what this function reads afterwards:
+ *   handle state reachable from what it was given, whose paths end, and the storage the caller's
+ *   code may write (a place given by `&`, a cell, a global), which may now hold anything escaped.
+ *   Its result is one input however often it is called, related to what it was given only through
+ *   the caller's substitution.
  * - **At a call,** each invocation's arguments are values of the call's own, related to what the
  *   call bound as the invocation says; the function passed runs over them as its summary says, a
  *   closure this body made or a function named as a value; a function this body was given is its
@@ -21,11 +23,13 @@ import type { Type } from '../../../../types/type/index.ts';
 import { type Input, inputKey } from '../../input.ts';
 import type { Summary } from '../../summaries/summary.ts';
 import type { Invocation } from '../../summaries/summary-items.ts';
+import { resultRelations } from '../callers/summarize.ts';
 import { capturedBindings } from '../captures.ts';
 import { type At, type Bindings, type Bound, nodesGiven } from '../state/bindings.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import { endPathsThrough } from '../state/paths.ts';
-import { resultRelations } from '../summarize.ts';
+import { cellMayChange } from '../state/value-change.ts';
+import { relateByTypes } from '../unseen/index.ts';
 import { giveValue } from './given.ts';
 
 /** How a call is made, as a summary is applied at it (calls.ts). */
@@ -61,7 +65,33 @@ export function invokedParameter(
   for (const node of given.flat()) {
     endPathsThrough(at.analysis.nodes, at.state, { node, exact: false });
   }
+  storageMayChange(at);
   invokedOwn(at, { into, callee, index, given });
+}
+
+/**
+ * What a callback may change of the storage this function sees between its own steps: a place it
+ * was given by `&`, a captured `let`'s cell or a global may now hold anything escaped, as the
+ * caller's code the callback runs may write it; paths read through such a cell end.
+ */
+function storageMayChange(at: At): void {
+  const { analysis, state } = at;
+  const { nodes } = analysis;
+  const storage = nodes.inputs.flatMap((slot) => {
+    if (analysis.references.has(slot.value)) {
+      return [slot.value];
+    }
+    return slot.input.kind === 'cell' || slot.input.kind === 'global' ? [slot.node] : [];
+  });
+  const escaped = state.reach.escaped();
+  for (const node of storage.filter((each) => state.reach.isLive(each))) {
+    if (nodes.isCellNode(node)) {
+      cellMayChange(at, node);
+    }
+    for (const other of escaped.filter((each) => each !== node && state.reach.isLive(each))) {
+      relateByTypes(state, [node, nodes.reachOf(node)], [other, nodes.reachOf(other)]);
+    }
+  }
 }
 
 /**
@@ -125,15 +155,18 @@ function noteInvocation(at: At, index: number, given: readonly (readonly NodeId[
         })),
       ),
     ),
-    reachesItself: false,
+    reachesItself: nodes.some((node) => state.reach.reaches(node, node)),
   }));
   const known = analysis.invocations.get(index);
   const invocation: Invocation = {
     parameter: index,
-    arguments: argumentsGiven.map((value, position) => ({
-      relations: [...(known?.arguments[position]?.relations ?? []), ...value.relations],
-      reachesItself: false,
-    })),
+    arguments: argumentsGiven.map((value, position) => {
+      const before = known?.arguments[position];
+      return {
+        relations: [...(before?.relations ?? []), ...value.relations],
+        reachesItself: before?.reachesItself === true || value.reachesItself,
+      };
+    }),
   };
   analysis.invocations.set(index, invocation);
 }

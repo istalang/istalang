@@ -72,7 +72,8 @@ export function isUnboundedSize(checker: Pick<Reader, 'annotations'>, type: Nomi
 
 /**
  * Whether the function `declaration` claims to give what it removed from its arguments (`@Takes`,
- * §5.5): a removed value moves (proposal 25B, rule 5).
+ * §5.5): a removed value moves (proposal 25B, rule 5). Trusted as `@Keeps` is, on the std alone:
+ * no body is checked against it.
  */
 export function takes(
   checker: Pick<Reader, 'annotations'>,
