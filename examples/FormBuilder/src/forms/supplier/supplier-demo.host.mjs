@@ -4,6 +4,8 @@
  * each tree `show` gets.
  */
 
+import { formExternKeys } from '../../../form-builder/renderer/form-session.ts';
+import { library } from '../../library.ts';
 import { sourceMocks } from '../../sources/mocks.ts';
 import { questionnaire, supplierMocks } from './supplier-mocks.ts';
 
@@ -52,9 +54,11 @@ const events = [
   { _type: 'Submit' },
 ];
 
+const keys = formExternKeys(library);
+
 export default {
-  '/pkg/form-builder/forms/form.nextEvent()': () => Promise.resolve(events.shift()),
-  '/pkg/form-builder/forms/form.show(/pkg/form-builder/forms/tree.Node)': () => null,
+  [keys.nextEvent]: () => Promise.resolve(events.shift()),
+  [keys.show]: () => null,
   ...sourceMocks,
   ...supplierMocks,
 };

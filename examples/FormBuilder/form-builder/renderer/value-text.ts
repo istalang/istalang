@@ -10,6 +10,13 @@
 
 import type { ValueKind } from './tree.ts';
 
+const wholeNumber = /^\s*-?\d+\s*$/u;
+
+const millisecondsPerMinute = 60_000;
+
+/** `yyyy-mm-ddThh:mm`, a `datetime-local` input's value. */
+const localDatetimeLength = 16;
+
 interface KindText {
   /** The `<input type>` that edits it. */
   readonly input: string;
@@ -38,7 +45,7 @@ const kinds = {
   Integer: {
     input: 'number',
     text: String,
-    json: (text) => (/^\s*-?\d+\s*$/u.test(text) ? text.trim() : undefined),
+    json: (text) => (wholeNumber.test(text) ? text.trim() : undefined),
   },
   Boolean: {
     input: 'checkbox',
@@ -72,6 +79,6 @@ export function jsonOf(kind: ValueKind, text: string): string | undefined {
 
 /** `at` as a `datetime-local` input's value, in local time. */
 function localDatetime(at: Date): string {
-  const local = new Date(at.getTime() - at.getTimezoneOffset() * 60_000);
-  return local.toISOString().slice(0, 16);
+  const local = new Date(at.getTime() - at.getTimezoneOffset() * millisecondsPerMinute);
+  return local.toISOString().slice(0, localDatetimeLength);
 }

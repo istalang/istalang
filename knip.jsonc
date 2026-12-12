@@ -11,10 +11,12 @@
   "workspaces": {
     ".": {},
     "examples/FormBuilder": {
-      // The library's renderer modules are its API to other packages, so their exports are entries;
-      // a demo's host module is loaded by its path, as `ista run --host` loads one.
+      // The renderer's API to other packages is a served form's session and its view, so their
+      // modules are entries; a demo's host module is loaded by its path, as `ista run --host`
+      // loads one.
       "entry": [
-        "form-builder/renderer/*.{ts,tsx}",
+        "form-builder/renderer/form-session.ts",
+        "form-builder/renderer/form-view.tsx",
         "form-builder/schema/*.ts",
         "src/forms/*/*.app.ts",
         "src/forms/*/*-demo.host.mjs"

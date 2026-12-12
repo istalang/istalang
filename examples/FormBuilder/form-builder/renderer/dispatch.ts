@@ -6,7 +6,9 @@
 
 import type { ReactNode } from 'react';
 
-type Tagged = { readonly _type: string };
+interface Tagged {
+  readonly _type: string;
+}
 
 /** One handler per variant of `U`, each given its variant and the props `P`, giving an `R`. */
 export type ByType<U extends Tagged, P, R = ReactNode> = {

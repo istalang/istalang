@@ -20,18 +20,20 @@ import { type CSSProperties, memo, type ReactNode, useState } from 'react';
 import { type ByType, byType } from './dispatch.ts';
 import { ErrorList } from './error-list.tsx';
 import { FieldView } from './field-view.tsx';
-import type {
-  FormNode,
-  LabelStyle,
-  LayoutNode,
-  LayoutWidget,
-  ParentUi,
-  RepeatNode,
-  RepeatWidget,
-  Row,
-  Send,
-  VariantNode,
-  VariantWidget,
+import { texts } from './texts.ts';
+import {
+  type FormNode,
+  type LabelStyle,
+  type LayoutNode,
+  type LayoutWidget,
+  type ParentUi,
+  type RepeatNode,
+  type RepeatWidget,
+  type Row,
+  type Send,
+  showsErrors,
+  type VariantNode,
+  type VariantWidget,
 } from './tree.ts';
 
 interface Props<N> {
@@ -40,13 +42,15 @@ interface Props<N> {
 }
 
 /** `node` and what it shows, inside the wrapper its parent lays out. */
-export const NodeView = memo(function NodeView({ node, send }: Props<FormNode>): ReactNode {
+export const NodeView = memo(nodeView);
+
+function nodeView({ node, send }: Props<FormNode>): ReactNode {
   return (
     <div className="fb-node" style={node.parent === null ? undefined : placed(node.parent)}>
       {byType(kinds, node, send)}
     </div>
   );
-});
+}
 
 const kinds = {
   Field: (node, send) => <FieldView node={node} send={send} />,
@@ -68,7 +72,7 @@ const kinds = {
   ),
   Mount: (node) => (
     <div className="fb-mount">
-      <p>{node.label ?? 'A dynamic form'}: dynamic forms are not supported by this renderer.</p>
+      <p>{texts.unsupportedMount(node.label)}</p>
       <ErrorList errors={node.errors} />
     </div>
   ),
@@ -83,7 +87,7 @@ const layouts = {
       </>
     );
     return collapsible === true ? (
-      <details className="fb-section" open>
+      <details className="fb-section" open={true}>
         <summary>{title}</summary>
         {body}
       </details>
@@ -134,12 +138,15 @@ function Children({
           <NodeView key={child.key} node={child} send={send} />
         ))}
       </div>
-      {node.widget._type === 'Errors' ? null : <ErrorList errors={node.errors} />}
+      <ErrorList errors={node.errors} />
     </>
   );
 }
 
-/** A wizard: one step at a time, the others kept in the tree. */
+/**
+ * A wizard: one step at a time, the others kept in the tree. A step showing errors is marked, so
+ * after a submit the user sees which steps hold what stopped it.
+ */
 function WizardView({ node, send }: Props<LayoutNode>): ReactNode {
   const [at, setAt] = useState(0);
   const step = Math.min(at, node.children.length - 1);
@@ -149,7 +156,12 @@ function WizardView({ node, send }: Props<LayoutNode>): ReactNode {
       <ol className="fb-steps">
         {node.children.map((child, index) => (
           <li key={child.key}>
-            <button type="button" aria-current={index === step} onClick={() => setAt(index)}>
+            <button
+              type="button"
+              aria-current={index === step}
+              aria-invalid={showsErrors(child)}
+              onClick={() => setAt(index)}
+            >
               {child._type === 'Layout' && child.widget._type === 'Step'
                 ? child.widget.title
                 : index + 1}
@@ -160,14 +172,14 @@ function WizardView({ node, send }: Props<LayoutNode>): ReactNode {
       {shown === undefined ? null : <NodeView key={shown.key} node={shown} send={send} />}
       <div className="fb-wizard-nav">
         <button type="button" disabled={step === 0} onClick={() => setAt(step - 1)}>
-          Back
+          {texts.back}
         </button>
         <button
           type="button"
           disabled={step === node.children.length - 1}
           onClick={() => setAt(step + 1)}
         >
-          Next
+          {texts.next}
         </button>
       </div>
       <ErrorList errors={node.errors} />
@@ -222,8 +234,8 @@ function RowTable({ node, send, addLabel }: RowsProps): ReactNode {
         <thead>
           <tr>
             {header.map((cell) => (
-              <th key={cell.key} style={cell.parent === null ? undefined : placed(cell.parent)}>
-                {cell._type === 'Mount' ? cell.label : 'label' in cell ? cell.label : null}
+              <th key={cell.key} style={columnStyle(cell)}>
+                {cell.label}
               </th>
             ))}
           </tr>
@@ -266,7 +278,7 @@ function AddRow({
 }): ReactNode {
   return repeat.canAdd ? (
     <button type="button" onClick={() => send({ _type: 'AddRow', key: repeat.key })}>
-      {label ?? 'Add'}
+      {label ?? texts.add}
     </button>
   ) : null;
 }
@@ -284,10 +296,10 @@ function RemoveRow({
     <button
       type="button"
       className="fb-remove"
-      aria-label="Remove"
+      aria-label={texts.remove}
       onClick={() => send({ _type: 'RemoveRow', key: repeat.key, row: row.key })}
     >
-      ×
+      {texts.removeMark}
     </button>
   );
 }
@@ -329,7 +341,15 @@ function placed(parent: ParentUi): CSSProperties {
 }
 
 const placements = {
-  Section: ({ span }) => (span === null ? {} : { gridColumn: `span ${Number(span)}` }),
+  Section: ({ span }) => (span === null ? {} : { gridColumn: `span ${span}` }),
   Hstack: ({ grow }) => (grow === null ? {} : { flexGrow: grow }),
-  Tablerow: ({ width }) => (width === null ? {} : { width: `${Number(width)}%` }),
+  /** A column's width is the table's to draw, on its header (`columnStyle`). */
+  Tablerow: () => ({}),
 } satisfies ByType<ParentUi, undefined, CSSProperties>;
+
+/** A table column's style: its width, as the column's cell's `ui.parent` says. */
+function columnStyle(cell: FormNode): CSSProperties | undefined {
+  return cell.parent?._type === 'Tablerow' && cell.parent.width !== null
+    ? { width: `${cell.parent.width}%` }
+    : undefined;
+}

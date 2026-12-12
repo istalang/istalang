@@ -194,6 +194,7 @@ DRY, double standards, cohesion, layering, dead or misplaced code.
 | Q236 | A `WorldProgram` is assembled by hand in host/index.ts, testing/test-world.ts and runtime/program.ts; host/index.ts re-implements `keyedTablesOf`. (bundle-shrink merge review)
 | Q237 | `validation/references.ts` hand-lists every place a reference sits (bundle-shrink added `itemHoldings`, `instanceAt`), while `definition/references.ts` finds them by walking the schema: two ways to find references; the validator could walk with labels from the path. (bundle-shrink merge review)
 | Q238 | Lowering nits: `PassScope` names a string key (flow/variables.ts) and a registers/types interface (field-loops/aligned.ts); `field-loops/run-time-loop.ts` writes `{kind:'order', relation:'less'}` by hand beside `values/operators.ts` `ordered()`; `MemberPlacement \| null` (values/members/index.ts) uses `null` for "ruled out". (bundle-shrink merge review)
+| Q239 | FormBuilder's `form-builder/renderer/tree.ts` restates `forms/tree.ista`'s `Node`, widgets and `FormEvent` by hand for TypeScript, so every change to the tree is made twice (form-renderer P2 added `ValueKind` to both) and nothing checks they agree. Derive host-side types from the Istalang declarations that cross to the host (`ista build` emitting a `.d.ts` beside `<name>.live.js`, as `built-program.d.ts` now stubs), or until then hold `tree.ts` to the module with a test. | medium | none | form-renderer P2 review 2026-12-12 |
 
 ### Behaviour and correctness (B)
 

@@ -1,5 +1,5 @@
 /**
- * The order form as the app serves it, with its demo's params and user.
+ * The order form as the app serves it: its program, built from its demo, and its sources' mocks.
  */
 
 import program from '../../../build/order.live.js';
@@ -9,9 +9,5 @@ import { sourceMocks } from '../../sources/mocks.ts';
 export const sample: Sample = {
   title: 'Order',
   program,
-  arguments: [
-    { region: 'eu' },
-    { id: 'u1', name: 'Ann', lang: 'en', role: 'buyer', today: '2026-11-15' },
-  ],
   sources: sourceMocks,
 };

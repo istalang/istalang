@@ -4,8 +4,8 @@
  * edit here.
  *
  * - Each sample's session starts the first time it is picked and is kept, outside React, for the
- *   page's life: switching forms keeps what each holds, and a re-render (StrictMode's double one
- *   included) never starts a second run.
+ *   page's life: switching forms keeps what each holds, and a re-render never starts a second
+ *   run.
  */
 
 import { type ReactNode, useState } from 'react';
@@ -19,6 +19,11 @@ const samples = Object.values(
 
 const sessions = new Map<Sample, FormSession>();
 
+const appTexts = {
+  submitted: 'Submitted',
+  noneBuilt: 'No sample form is built: run `npm run build:forms`.',
+} as const;
+
 /** `sample`'s session, started on first use. */
 function sessionOf(sample: Sample): FormSession {
   let session = sessions.get(sample);
@@ -27,6 +32,16 @@ function sessionOf(sample: Sample): FormSession {
     sessions.set(sample, session);
   }
   return session;
+}
+
+/** What a sample's start gives at a valid submit: the form's whole value, as JSON text. */
+function showSubmitted(value: unknown): ReactNode {
+  return (
+    <section>
+      <h3>{appTexts.submitted}</h3>
+      <pre>{JSON.stringify(JSON.parse(String(value)), null, 2)}</pre>
+    </section>
+  );
 }
 
 export function App(): ReactNode {
@@ -46,9 +61,9 @@ export function App(): ReactNode {
         ))}
       </nav>
       {picked === undefined ? (
-        <p>No sample form is built: run `npm run build:forms`.</p>
+        <p>{appTexts.noneBuilt}</p>
       ) : (
-        <FormView key={picked.title} session={sessionOf(picked)} />
+        <FormView key={picked.title} session={sessionOf(picked)} submitted={showSubmitted} />
       )}
     </main>
   );

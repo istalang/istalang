@@ -48,6 +48,10 @@
   gap: 0.25rem;
 }
 
+.fb-label {
+  font-weight: 600;
+}
+
 /* A layout draws its fields' labels: above them, beside them, or for assistive tech only. */
 .fb-labels-Start > .fb-node > .fb-field {
   grid-template-columns: 10rem 1fr;
@@ -63,27 +67,23 @@
   clip-path: inset(50%);
 }
 
-.fb-label {
-  font-weight: 600;
-}
-
 .fb-help,
 .fb-description {
-  color: #555;
+  color: dimgray;
 }
 
 .fb-errors {
   margin: 0;
   padding: 0;
   list-style: none;
-  color: #b00020;
+  color: firebrick;
 }
 
 .fb-section,
 .fb-step,
 .fb-repeat,
 .fb-variant {
-  border: 1px solid #ddd;
+  border: 1px solid lightgray;
   border-radius: 4px;
   padding: 0.75rem;
   margin: 0;
@@ -107,7 +107,7 @@
 
 .fb-cards > li {
   flex-direction: column;
-  border: 1px solid #eee;
+  border: 1px solid gainsboro;
   padding: 0.5rem;
 }
 
@@ -151,4 +151,8 @@
 
 .fb-markdown {
   white-space: pre-wrap;
+}
+
+.fb-steps button[aria-invalid="true"] {
+  color: firebrick;
 }
