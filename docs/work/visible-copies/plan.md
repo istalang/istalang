@@ -120,8 +120,6 @@ parameters are owned. The verifier covers borrowed registers and reads after a l
   block's end.
 - Stage 1 exit: the corpus, goldens and generated programs give identical results in both runtime
   modes.
-- The supplier-form change's p50 is back within main's (P1c left it 27% slower, accepted on this
-  condition).
 
 ## P2b · Widened summaries
 Rule 5 over every tracked heap value (K8):
