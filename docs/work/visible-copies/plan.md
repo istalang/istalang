@@ -15,7 +15,7 @@ Research: `research.md`, with the full reports in `research-raw/`.
 
 ## Process
 
-Eleven phases in four waves, in the proposal's stage order: runtime holders (P1c, P2a), places
+Twelve phases in four waves, in the proposal's stage order: runtime holders (P1c, P2a), places
 (P3a, P3b), visible copies (P3c, P4a, P4b). Groundwork runs first and in parallel: the shared
 analyses (P1a), the parameter words (P1b, since stage 1's hand-over rows need `mut`), and the
 counted runtime (P1c). The word checks (P3c) need only the words and summaries, so they run beside
@@ -28,17 +28,18 @@ Development speed comes before working middle states. Ista has no users and no d
 formats are bumped freely and no compatibility is kept. A phase may leave the task branch failing
 tests that a later phase fixes; it builds no scaffolding to keep them passing, and its report names
 what fails and which phase fixes it. Each phase's own criteria pass. The task branch passes
-`npm run verify` before `herd review merge`.
+`npm run verify` before `herd review merge`. P3b and P3c both edit corpus files and TS test literals
+in parallel; their briefs say so, and I merge P3b first.
 
 Each phase updates the spec sections and `docs/` it changes (the proposal's "Spec changes", by
 rule): `architecture.md` for each new home (and `dependency-layers.mjs`), `definition.md`,
 `runtime.md`, `codegen.md`, and `docs/reuse/` for the units it adds.
 
 **Oracle.** `S<n>` is the n-th line of the proposal's stress examples. Each phase owns, as tests,
-the lines its mechanism decides: P1c S21; P2a S20; P3b S11, S12, S15, S22; P3c S14, S25 and S23's
-warning; P4a the rest.
+the lines its mechanism decides: P1c S21; P2a S20; P3b S11, S12, S15; P3c S14, S25 and S23's
+warning; P4a the rest, S22 included, since it needs P2d and P3b.
 
-Departures from the proposal (2026-12-12; the first nine are the human's):
+Departures from the proposal, decided by the human on 2026-12-12 (the last two after the plan review, which found the defaults he'd accepted unsound):
 - Stage 1 brings no test-build tokens, since a `clone` cause exists only from P4a. Stage 1's safety
   net is the differential test of the two runtime modes.
 - The parameter words' surface lands in wave 1 (P1b), and the checks against bodies land in P3c.
@@ -53,8 +54,8 @@ Departures from the proposal (2026-12-12; the first nine are the human's):
   like a user container's element. A narrowed `any` member is a place.
 - A function type's `Send` goes into the Definition (format bump), so the verifier checks the release
   timing that rule 3 sets by type.
-- Witness calls are substituted per instantiation, as rule 5 says, by P2b's one substitution rule: a
-  requirement called on a type parameter is an implicit function input. This replaces the
+- Witness calls are substituted per instantiation, as rule 5 says, by P2b's one substitution rule
+  (P2d): a requirement called on a type parameter is an implicit function input. This replaces the
   `confined`-requirements default, which left S22 an error, since `confined` allows writes through
   parameters.
 - The lend end check compares the slot's container node with the one the lend last wrote into. Any
@@ -127,8 +128,8 @@ Rule 5 over every tracked heap value (K8):
   returns;
 - host externs' fixed summary;
 - `@UnboundedSize` fresh tops and `@Takes`;
-- one substitution rule for function inputs (lambda results, effects and openings at each call) and
-  for witnesses per instantiation, which deletes `withProducer`.
+- one substitution rule for function inputs (lambda results, effects and openings at each call),
+  which deletes `withProducer`.
 
 Cycle findings stay relevance-filtered.
 - All existing lifetimes findings are unchanged.
@@ -136,9 +137,18 @@ Cycle findings stay relevance-filtered.
 - `orders.map(fn(o): o.lines)` relates the result to `orders`' elements, and `rows.map(fn r: r.total)`
   is fresh.
 - `Slot.take`/`receive` give a moved value, and `pending` doesn't.
-- `n->edges.sort()` over a `compare` that only reads has a summary writing through `self` only. One
-  writing through its arguments has a summary writing `Node` state.
 - Lifetimes time on the corpus and the sweeps is reported against main.
+
+## P2d · Witness substitution
+A requirement called on a type parameter is an implicit function input, and P2b's substitution rule
+closes it per instantiation with the witness's summary: its result relations, writes and openings,
+and how they change the rest of the body. That is the part the reverted attempt missed (`45610cbf`,
+`docs/work/done/static-lifetimes/design.md` §5.4).
+- `n->edges.sort()` over a `compare` that only reads has a call summary writing through `self`
+  only. One whose `compare` writes through its arguments has a summary writing `Node` state.
+- A witness returning a part of its argument relates the generic call's result to that argument,
+  and a witness returning a fresh value doesn't.
+- All existing lifetimes findings are unchanged.
 
 ## P2c · Quick fixes
 The editor's fix seam (K9): a fix table by diagnostic code, one code-action provider, and hint marks
@@ -168,7 +178,7 @@ Stage 2's compiler half (K7):
 - user and generic `Indexable` elements, and range indexes, have no place.
 
 E2e runs only after P3a merges.
-- S11, S12, S15, S22.
+- S11, S12, S15.
 - `element-references.ista`'s `setThenPeek` sees the change.
 - `f(&m[k], g())` lends after `g` runs and sees its write.
 - `swap(&a, &a)` is an error, while `swap(&points[0].x, &points[0].y)` is fine.
@@ -180,6 +190,7 @@ Rule 4 checked:
 - `mut`, `esc` and `confined` against bodies, with a plain parameter kept offering `esc` or `clone`;
 - the "never changed" and "never kept" warnings;
 - natives' word claims;
+- quick fixes for its errors and warnings (`esc`, `clone`, dropping a word), as K9 entries;
 - `mock`'s fit check, and the fakes' recorded clones;
 - migration of the words across the std, the examples, the corpus, the spec examples and the TS test
   literals.

@@ -109,7 +109,7 @@ area is the implementer's.
 ## K9 · Quick fixes (owner P2c)
 - A table keyed by diagnostic code (`satisfies Record<Code, Fix>`) maps a diagnostic's arguments to
   text edits. One code-action provider serves it. A checker diagnostic offers a fix by putting
-  what the fix needs in its arguments.
+  what the fix needs in its arguments. P2c builds the table; P3c and P4a add their entries.
 
 ## File ownership
 | Phase | Owns |
@@ -120,6 +120,7 @@ area is the implementer's.
 | P2a | `lowering/flow/` (release placement, hand-over), `lowering/functions/` (owned `mut`/`esc` parameters), `checker/rules/flow/build/builder/scopes.ts`, `definition/validation/ownership*` |
 | P2b | `checker/rules/lifetimes/` |
 | P2c | `editor/lsp/providers/edits/`, `editor/language-service/` fixes |
+| P2d | witness substitution in `checker/rules/lifetimes/` (after P2b merges) |
 | P3a | `definition/instructions/`, `definition/definition.ts`, `definition/validation/parts/`, `codegen/instructions/`, `runtime/run/compiled/`, `runtime/run/objects/`, `runtime/run/holders/` (lends) |
 | P3b | `checker/rules/flow/build/places.ts`, `checker/resolution/calls/places.ts`, the new lend rule under `checker/rules/`, `lowering/flow/places/`, flow IR `Part` |
 | P3c | word checks under `checker/rules/`, `mock`'s fit check, the words' migration (std, examples, corpus, spec examples, TS literals), `testing` fakes |
