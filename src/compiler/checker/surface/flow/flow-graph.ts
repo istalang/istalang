@@ -64,9 +64,9 @@ export function valuesReadBy(operation: Operation): readonly ValueId[] {
   }
 }
 
-/** The key `part` is read by, if it is a field a key of several names names. */
+/** The key `part` is read by: of a field a key of several names names, or of an element. */
 function keyOf(part: Part): readonly ValueId[] {
-  return part.kind === 'keyed' ? [part.key] : [];
+  return part.kind === 'keyed' || part.kind === 'element' ? [part.key] : [];
 }
 
 /** Flow variables that represent the caller's storage, for declared, nested and default bodies. */

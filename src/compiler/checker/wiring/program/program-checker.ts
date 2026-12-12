@@ -77,6 +77,7 @@ import { programRootGoals } from '../../resolution/conformance/witnesses/root-go
 import { Annotations } from '../../rules/annotations/index.ts';
 import { JsonForms } from '../../rules/boundary/json-forms.ts';
 import { programDisposals } from '../../rules/disposal/disposal-entries.ts';
+import { Lends } from '../../rules/lends/lends.ts';
 import { Lifetimes } from '../../rules/lifetimes/lifetimes.ts';
 import { externHeldOf, keepsOf } from '../../rules/lifetimes/type-facts/externs.ts';
 import { reachedCallsQuery } from '../../rules/reach/index.ts';
@@ -231,6 +232,7 @@ export class ProgramChecker implements CheckerContext {
       expansion: new Expansion(this),
       notedChecks: this.#notedChecks,
       lifetimes: this.lifetimes,
+      lends: new Lends(this, this.lifetimes),
     });
     this.annotations = new Annotations({ checker: this, checkValue: this.#checkValue.bind(this) });
     this.json = new JsonForms({ checker: this, annotations: this.annotations });

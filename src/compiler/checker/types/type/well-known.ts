@@ -106,6 +106,26 @@ export function arrayElement(
   return wellKnownArguments(checker, wellKnown.array, type)?.[0];
 }
 
+/**
+ * Whether indexing a `container` with a `key` reaches one of the values it holds, a slot that is a
+ * place of its own (§7.3, §10.2; proposal 25B, rule 7): an `Array`'s at an index that is no `Range`,
+ * or a `Map`'s at any key. A slice is a value its `op_index` computes, and so is the element of any
+ * other container, a user's `Indexable` or a type parameter's: neither is a place.
+ */
+export function isElementSlot(
+  checker: Pick<Checker, 'wellKnownType'>,
+  container: Type,
+  key: Type,
+): boolean {
+  if (wellKnownArguments(checker, wellKnown.map, container) !== undefined) {
+    return true;
+  }
+  return (
+    arrayElement(checker, container) !== undefined &&
+    wellKnownArguments(checker, wellKnown.range, key) === undefined
+  );
+}
+
 /** Whether `trait` is the well-known trait `declaration` names. */
 export function isWellKnownTrait(
   checker: CheckerContext,

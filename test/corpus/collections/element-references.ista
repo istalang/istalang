@@ -1,8 +1,7 @@
-# outcome: "[3, 2] 3 1 5 [5, 2] [[0, 9]]"
-# An element passed by `&` is copied in: read with `op_index` before the call, and written back with
-# `op_setIndex` when it returns (§7.3). Elements of two containers swap; changes made during the
-# call reach the container only at its end, so a closure sharing the container still sees the old
-# element then. A shared struct's value and its elements are copied in the same way (§10.2).
+# outcome: "[3, 2] 3 5 5 [5, 2] [[0, 9]]"
+# An element passed by `&` is a place of its own, lent to the call (§7.3): changed where it is, so
+# a closure reading the container during the call sees the change. Elements of two containers
+# swap. A shared struct's value and its elements are places in the same way (§10.2).
 
 import * as runtime from '/std/runtime'
 

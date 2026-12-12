@@ -73,8 +73,10 @@ export type FlowValue =
  * it isn't `none` (§10.4), what a future gives once it has settled (§15.4), the field `key`, a key of
  * several names, names, the field a trait requires of a value of `on`, whose own type meets it with
  * a field it stores or a getter (§8.2): on an `any` value read through its dispatch, on a type
- * known only per instantiation as each instantiation reads it; or the next item of an array or
- * `Map` being built, which a write appends.
+ * known only per instantiation as each instantiation reads it; the next item of an array or `Map`
+ * being built, which a write appends; or the element of an `@UnboundedSize` container at `key`, a
+ * place of its own (proposal 25B, rule 7), whose container kind its consumers read off the
+ * container's type.
  */
 export type Part =
   | { readonly kind: 'step'; readonly step: PartStep }
@@ -83,7 +85,8 @@ export type Part =
   | { readonly kind: 'inside' }
   | { readonly kind: 'given' }
   | { readonly kind: 'keyed'; readonly key: ValueId }
-  | { readonly kind: 'item' };
+  | { readonly kind: 'item' }
+  | { readonly kind: 'element'; readonly key: ValueId };
 
 /** A part of a place, and the expression reading it there, whose type it has as stored. */
 interface PlacePart {
