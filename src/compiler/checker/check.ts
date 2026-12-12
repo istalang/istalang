@@ -40,6 +40,7 @@ import type { TypedProducer } from './types/fitting/producer.ts';
 import type { TypeKeys } from './types/identity/type-keys.ts';
 import type { Substitution } from './types/parts/substitution.ts';
 import type { RestSlot } from './types/type/functions/function-types.ts';
+import type { Passing } from './types/type/functions/passing.ts';
 import type {
   AnonymousStructType,
   AnyType,
@@ -322,7 +323,7 @@ export interface SignatureParameter<Node extends Parameter | BlockParameter = Pa
    */
   readonly node: Node;
   readonly type: Type;
-  readonly reference: boolean;
+  readonly passing: Passing;
   /**
    * For a rest parameter, what it collects into: an array of `item` (§6.1), or a pack's tuple
    * (§8.1).

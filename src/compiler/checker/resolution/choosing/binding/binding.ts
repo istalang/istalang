@@ -31,6 +31,7 @@ import {
 } from '../../../surface/calls/call-bindings.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
 import type { RestSlot } from '../../../types/type/functions/function-types.ts';
+import { plainValue } from '../../../types/type/functions/passing.ts';
 import type { ParameterSlot, Type } from '../../../types/type/index.ts';
 
 /**
@@ -329,7 +330,11 @@ export function argumentSlotsOf(
     if (slot !== undefined && binding[parameter]?.kind !== 'rest') {
       slotOfArgument.set(argument, slot);
     } else if (slot?.rest?.kind === 'array') {
-      slotOfArgument.set(argument, { type: slot.rest.item, reference: false, isReceiver: false });
+      slotOfArgument.set(argument, {
+        type: slot.rest.item,
+        passing: plainValue,
+        isReceiver: false,
+      });
     }
   }
   return slotOfArgument;

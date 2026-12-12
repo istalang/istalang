@@ -28,7 +28,9 @@ import {
   argumentVariances,
   childVariances,
   type FormVariance,
+  sameArity,
 } from '../type/form-variance.ts';
+import { passingsMet } from '../type/functions/function-types.ts';
 import {
   type AnyType,
   anyOfTrait,
@@ -174,9 +176,10 @@ function reducedMeet(first: Type, second: Type, rules: AlgebraRules): Type | und
     case 'function':
       // Two packs are type parameters: their meet is one only where they are one.
       return second.kind === 'function' &&
+        sameArity(first, second) &&
         (first.pack === undefined ||
           (second.pack !== undefined && sameNormalForm(first.pack, second.pack)))
-        ? metChildren(first, second, childVariances(first), rules)
+        ? passingsMet(metChildren(first, second, childVariances(first), rules), second)
         : undefined;
     case 'tuple':
     case 'anonymous':

@@ -57,6 +57,7 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { AliasUse } from '../type/alias-uses.ts';
 import type { MappedParts, MappedType, MatchType, RecursiveGraph } from '../type/computed-types.ts';
 import type { FieldSource } from '../type/conditions/conditions.ts';
+import { passingText, plainValue } from '../type/functions/passing.ts';
 import type {
   AnonymousStructType,
   FieldMember,
@@ -72,6 +73,7 @@ import type {
 } from '../type/index.ts';
 import { literalText } from '../type/literals.ts';
 import type { Trait } from '../type/traits/trait.ts';
+import { tuplePassings } from '../type/tuples.ts';
 import { holdsRecursion } from '../type/type-children.ts';
 import { canonicalKey, unionKeyOf } from './recursive-terms.ts';
 
@@ -227,7 +229,10 @@ const structureKeys: Handlers<KeyWalk, Type, [], string> = {
     `#${spelling.entity(type.entity)}<${type.arguments.map(key).join(',')}>`,
   anonymous: ({ key }, type) => anonymousStructKeyOf(type, key),
   recursive: () => unreachable('A recursive type is keyed by its graph.'),
-  tuple: ({ key }, type) => `(${type.elements.map(key).join(',')})`,
+  tuple: ({ key }, type) => {
+    const passings = tuplePassings(type);
+    return `(${type.elements.map((each, index) => `${passingText(passings[index] ?? plainValue)}${key(each)}`).join(',')})`;
+  },
   function: ({ key }, type) => functionKeyOf(type, key),
   any: ({ spelling, key }, type) =>
     `any{${type.traitBounds
@@ -330,13 +335,14 @@ function anonymousStructKeyOf(
 }
 
 /**
- * The key of a function type: its kind, its parameters, by `&` or not, its pack, and its result.
+ * The key of a function type: its kind, its parameters, each with how it is passed, its pack, and
+ * its result.
  * The kind is keyed whole, a variable or either kind as surely as `live`, which its text leaves
  * out.
  */
 function functionKeyOf(type: FunctionType, key: (type: Type) => string): string {
   const parameters = type.parameters.map(
-    (parameter) => `${parameter.reference ? '&' : ''}${key(parameter.type)}`,
+    (parameter) => `${passingText(parameter.passing)}${key(parameter.type)}`,
   );
   if (type.pack !== undefined) {
     parameters.push(`...${key(type.pack)}`);

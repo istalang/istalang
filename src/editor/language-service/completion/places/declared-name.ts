@@ -22,6 +22,7 @@ import { staticOwnerOf } from '../../../../compiler/checker/types/written/names/
 import type { DeclaredField } from '../../../../compiler/syntax/declarations/fields.ts';
 import type { FunctionDeclaration } from '../../../../compiler/syntax/declarations/functions.ts';
 import type { Variant } from '../../../../compiler/syntax/declarations/type-declarations.ts';
+import type { Parameter } from '../../../../compiler/syntax/expressions/closures/parameters.ts';
 import type { Word } from '../../../../compiler/syntax/tokens/words/grammar-words.ts';
 import {
   followersIn,
@@ -29,6 +30,10 @@ import {
   startsOf,
 } from '../../../../compiler/syntax/tokens/words/head-forms.ts';
 import { isModifierWord } from '../../../../compiler/syntax/tokens/words/modifiers.ts';
+import {
+  isParameterWord,
+  parameterWords,
+} from '../../../../compiler/syntax/tokens/words/parameter-words.ts';
 import type { SyntaxNode } from '../../../../compiler/syntax/tree/index.ts';
 import type { FieldDeclaration } from '../../../../compiler/syntax/types/structs.ts';
 import { receiverParameter } from '../../../../foundation/language/well-known/index.ts';
@@ -65,15 +70,30 @@ export function offerDeclaredName(
     case 'FieldDeclaration':
       return declaring.name === name ? wordCandidates(memberWords(declaring, holder)) : [];
     case 'Parameter':
-      return holder?.kind === 'FunctionDeclaration' &&
+      return [
+        ...(holder?.kind === 'FunctionDeclaration' &&
         holder.parameters[0] === declaring &&
         !declaring.isRest &&
         mayTakeSelf(holder, holderIn(chain, holder))
-        ? [receiver]
-        : [];
+          ? [receiver]
+          : []),
+        ...wordCandidates(wordsBefore(cursor, declaring)),
+      ];
     default:
       return [];
   }
+}
+
+/**
+ * The parameter words `parameter` may still take where the cursor writes its name: those it doesn't
+ * write, only where a word may stand, first in a parameter list's item or after another word, never
+ * after `...` nor in a bare lambda's one parameter (`fn x: …`).
+ */
+function wordsBefore({ tree, before }: Cursor, parameter: Parameter): readonly Word[] {
+  const previous = before === undefined ? undefined : textOf(tree.source, before.span);
+  const atItemStart =
+    previous === '(' || previous === ',' || (previous !== undefined && isParameterWord(previous));
+  return atItemStart ? parameterWords.filter((word) => parameter.words?.[word] !== true) : [];
 }
 
 /**

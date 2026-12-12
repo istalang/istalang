@@ -114,7 +114,7 @@ export function passedViews<
       context.narrowing.passWhole(place);
       return { ...argument, type: stored, stored: undefined };
     }
-    if (slot?.reference === true && argument.passing !== 'value') {
+    if (slot?.passing.kind === 'reference' && argument.passing !== 'value') {
       context.narrowing.changedWithin(place);
     }
     return argument;

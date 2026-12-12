@@ -20,7 +20,7 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import type { Lambda } from '../../../../syntax/expressions/closures/lambdas.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { FlowBlock, FlowFunction, ValueId } from '../../../surface/flow/flow-ir.ts';
-import type { Type } from '../../../types/type/index.ts';
+import type { ParameterSlot, Type } from '../../../types/type/index.ts';
 import { type ForwardRule, reachedBlocks, runForward } from '../../flow/solve.ts';
 import type { Violation } from '../findings/finding.ts';
 import { type InvocationResult, inputKey } from '../input.ts';
@@ -58,9 +58,11 @@ interface AnalyzeOptions {
 /** Flow variables that represent the caller's storage, for declared, nested and default bodies. */
 export function referenceParameters(
   flow: FlowFunction,
-  parameters: readonly { readonly reference: boolean }[],
+  parameters: readonly Pick<ParameterSlot, 'passing'>[],
 ): ReadonlySet<ValueId> {
-  return new Set(flow.parameters.filter((_, index) => parameters[index]?.reference === true));
+  return new Set(
+    flow.parameters.filter((_, index) => parameters[index]?.passing.kind === 'reference'),
+  );
 }
 
 /** Analyses `flow`, reading what it calls through `context`. */

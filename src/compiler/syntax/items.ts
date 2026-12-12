@@ -45,6 +45,7 @@ const statementWordPlaces = {
   live: 'both',
   ista: 'both',
   async: 'both',
+  confined: 'both',
   return: 'block',
   break: 'block',
   continue: 'block',

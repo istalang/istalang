@@ -20,12 +20,8 @@
  * `[K]` and `.Name` after it, which bind tighter than the unit, so `any X & T[K]` holds `T[K]`. A
  * `&` before anything but a name ends the unit, and is the meet's.
  *
- * Only a parameter's type may be a reference (§7.3), and `parseParameterType` is the one entry that
- * allows it: a function type's parameters, and a tuple type's items, which `Fn<(&T,), R>` writes a
- * function type's parameters as (§6.4); the checker reports a tuple's anywhere else, since only
- * what the tuple is given to tells. A `&` starting a type anywhere else is still parsed, so the
- * tree shows what was written, but it is reported. Expressions follow the same rule for `&x` in
- * call arguments.
+ * Only a parameter's type may be a reference (§7.3) or write words (§6.4), which
+ * parts/types/parameter-types.ts reads. Expressions follow the same rule for `&x` in call arguments.
  *
  * `T??` arrives as one `??` token and means `T?` twice. Fields of an anonymous struct, as the items
  * of every list in a type, are separated by `,` or line breaks (§2.1). A function type without `->`
@@ -36,13 +32,7 @@ import { spreadOpener } from '../../syntax/expressions/collections.ts';
 import { headForms } from '../../syntax/tokens/words/head-forms.ts';
 import { qualifiersOf } from '../../syntax/tokens/words/qualifiers.ts';
 import type { TypeWord } from '../../syntax/tokens/words/type-words.ts';
-import type {
-  FunctionType,
-  LiteralType,
-  ReferenceType,
-  RestType,
-  TypeNode,
-} from '../../syntax/types/index.ts';
+import type { FunctionType, LiteralType, RestType, TypeNode } from '../../syntax/types/index.ts';
 import { type TypeLevel, typeLevels } from '../../syntax/types/readings.ts';
 import type { CursorKind } from '../cursor/index.ts';
 import { parserDiagnostics } from '../diagnostics.ts';
@@ -56,6 +46,7 @@ import { parseCalledAnyType } from './parts/types/any-types.ts';
 import { parseConditionType, parseTypeBinder } from './parts/types/conditions.ts';
 import { type LeveledParselet, leveledGrammar } from './parts/types/levels.ts';
 import { parseOperands } from './parts/types/operands.ts';
+import { parseMisplacedReferenceType, parseParameterType } from './parts/types/parameter-types.ts';
 import { parseBraces } from './parts/types/structs.ts';
 import { type StartParselets, type WordParselets, wordParseletAt } from './word-parselets.ts';
 
@@ -165,14 +156,6 @@ function parseLiteralType(parser: Parser): TypeNode {
 
 function literalType(value: LiteralType['value']): TypeNode {
   return { kind: 'LiteralType', span: value.span, value };
-}
-
-/**
- * A parameter's or a tuple's item type: the one place where `&T` is allowed, else a whole condition
- * (proposal 22, Rule 3), so a pattern's `(Int or None, String)` holds one.
- */
-export function parseParameterType(parser: Parser): TypeNode {
-  return parser.cursor.at('&') ? parseReferenceType(parser) : parseConditionType(parser);
 }
 
 /** A type a contextual word starts, or else a named type. */
@@ -285,6 +268,10 @@ function parseTupleType(parser: Parser): TypeNode {
     grouped: (span, inner) => {
       if (inner.kind === 'ReferenceType') {
         parser.report(parserDiagnostics.misplacedReference(parser.textSpanOf(inner.span)));
+      } else if (inner.kind === 'WordedType') {
+        parser.report(
+          parserDiagnostics.misplacedParameterWords(parser.textSpanOf(inner.words.span)),
+        );
       }
       return { kind: 'ParenthesizedType', span, inner };
     },
@@ -386,16 +373,4 @@ function unitPostfixAt(parser: Parser): LeveledParselet<TypeLevel, TypeNode> | u
 /** `{ a: A, b: B }`, or the same after `struct`. */
 function parseStructType(parser: Parser): TypeNode {
   return parseBraces(parser);
-}
-
-function parseReferenceType(parser: Parser): ReferenceType {
-  const { start } = parser.cursor.advance().span;
-  const referent = parser.type();
-  return { kind: 'ReferenceType', span: parser.spanFrom(start), referent };
-}
-
-function parseMisplacedReferenceType(parser: Parser): TypeNode {
-  const reference = parseReferenceType(parser);
-  parser.report(parserDiagnostics.misplacedReference(parser.textSpanOf(reference.span)));
-  return reference;
 }

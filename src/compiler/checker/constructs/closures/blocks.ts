@@ -43,11 +43,11 @@ export function blockParameters(
     taken.length === 1
       ? context.checker.bindings.implicitParameterOf(context.module, block)
       : undefined;
-  const parameters = taken.map(({ type, reference }) => ({
+  const parameters = taken.map(({ type, passing }) => ({
     node:
       implicit?.owner.kind === 'BlockParameter' ? implicit.owner : blockParameter(block, undefined),
     type,
-    reference,
+    passing,
     rest: undefined,
   }));
   return { parameters, frame: { implicit, arity: taken.length } };

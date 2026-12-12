@@ -194,6 +194,7 @@ describe('the language service', () => {
     expect(completionNamesAt('trait T:', '  fn f(self: Self) -> Int', '  ‸')).toEqual([
       'type',
       'fn',
+      'confined',
       'live',
       'ista',
       'async',

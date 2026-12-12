@@ -135,7 +135,7 @@ describe('type declarations', () => {
         '    fn op_add(left: Self, right: Self) -> Self',
         '    value: Int',
       ),
-      `(TraitDeclaration Monoid [] [(FunctionDeclaration Self zero [] [] ${named('Self')} _) (FunctionDeclaration _ op_add [] [(Parameter left _ ${named('Self')} _) (Parameter right _ ${named('Self')} _)] ${named('Self')} _) ${field('value', int)}])`,
+      `(TraitDeclaration Monoid [] [(FunctionDeclaration Self zero [] [] ${named('Self')} _) (FunctionDeclaration _ op_add [] [(Parameter _ left _ ${named('Self')} _) (Parameter _ right _ ${named('Self')} _)] ${named('Self')} _) ${field('value', int)}])`,
     ],
     [
       'type Entries<T> = Array<(String, T)>',
@@ -204,7 +204,7 @@ describe('externs and functions', () => {
   it.each([
     [
       'extern fn chargeCard(id: String) -> Result<String>',
-      `(FunctionDeclaration isExtern _ chargeCard [] [(Parameter id _ ${string} _)] (NamedType [Result] [${string}]) _)`,
+      `(FunctionDeclaration isExtern _ chargeCard [] [(Parameter _ id _ ${string} _)] (NamedType [Result] [${string}]) _)`,
     ],
     [
       'extern approvalDeadline: Duration',
@@ -253,7 +253,7 @@ describe('getters (§5.2)', () => {
     ['fn get(self: P) -> Int: 1', '(FunctionDeclaration _ get '],
     ['fn get<T>(self: P<T>) -> T: self.t', '(FunctionDeclaration _ get '],
     ['fn get.zero() -> get: get{}', '(FunctionDeclaration get zero '],
-    ['fn f():\n  const g = fn get: get > 0', '(Lambda _ [(Parameter get '],
+    ['fn f():\n  const g = fn get: get > 0', '(Lambda _ [(Parameter _ get '],
     ['trait T:\n  fn get size(self: Self) -> Int', '(FunctionDeclaration isGetter _ size '],
   ])('reads %s', (text, tree) => {
     expect(dumpClean('module', text)).toContain(tree);

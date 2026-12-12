@@ -14,6 +14,7 @@ import { patternHead, targetNames, unparenthesizedPattern } from '../../patterns
 import type { StructPattern } from '../../patterns/structs.ts';
 import { cutShort, type Identifier, type Invalid, type NodeOf } from '../../tree/node.ts';
 import type { NamedType, TypeNode } from '../../types/index.ts';
+import type { ParameterWords } from '../../types/passed-types.ts';
 import { unparenthesizedType } from '../../types/readings.ts';
 import type { Expression } from '../index.ts';
 
@@ -23,7 +24,9 @@ export function parameterSite(parameter: Parameter): Identifier | Pattern {
 }
 
 /** The names `parameter` binds: its pattern's, then its own, which names the whole argument. */
-export function parameterNames(parameter: Parameter): readonly Identifier[] {
+export function parameterNames(
+  parameter: Pick<Parameter, 'name' | 'pattern'>,
+): readonly Identifier[] {
   const parts = parameter.pattern === undefined ? [] : targetNames(parameter.pattern);
   return parameter.name === undefined ? parts : [...parts, parameter.name];
 }
@@ -77,6 +80,8 @@ export function writtenByReference(node: Parameter): boolean {
 }
 
 interface ParameterParts extends NodeOf<'Parameter'> {
+  /** `mut`, `esc` or both before it, which every part a pattern binds shares (§6.1). */
+  readonly words: ParameterWords | undefined;
   /** `...name`, collecting the remaining arguments. */
   readonly isRest: boolean;
   readonly type: TypeNode | undefined;

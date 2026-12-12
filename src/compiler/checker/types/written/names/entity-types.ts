@@ -26,7 +26,7 @@ import { aliasAtArguments, aliasInstance } from '../matches/type-match.ts';
 /**
  * The type `entity` names, given the arguments `typeArgumentsOf` finds for a generic declaration: a
  * primitive, `Self` or a type parameter, a nominal type, the prelude's `Fn` as the function type it
- * is (`fnType`), its parameters taken by `&` as `byReference` says, or an alias as the type it
+ * is (`fnType`), its parameters passed as its tuple's items are, or an alias as the type it
  * stands for, written through it (§4.6); the error type when `typeArgumentsOf` finds none, and
  * undefined for what names no type, a trait among them. The one dispatch from a name to its type,
  * whether written in a type (`namedType`) or in a value's place (named-types.ts).
@@ -37,7 +37,6 @@ export function typeOfEntity(
   typeArgumentsOf: (
     declaration: NominalDeclaration | TypeAliasDeclaration,
   ) => readonly Type[] | undefined,
-  byReference: readonly boolean[] = [],
 ): Type | undefined {
   switch (entity.kind) {
     case 'primitive':
@@ -77,7 +76,7 @@ export function typeOfEntity(
           if (typeArguments === undefined) {
             return errorType;
           }
-          return declaredType(checker, entity, typeArguments, byReference);
+          return declaredType(checker, entity, typeArguments);
         }
       }
     }
@@ -98,11 +97,10 @@ function declaredType(
   checker: Pick<CheckerContext, 'wellKnownEntity' | 'bindings'>,
   entity: Extract<Entity, { kind: 'type' }>,
   args: readonly Type[],
-  references: readonly boolean[],
 ): Type {
   return (
     intrinsicType(checker, entity) ??
-    (isFnType(checker, entity) ? fnType(args, references) : nominalType(entity, args))
+    (isFnType(checker, entity) ? fnType(args) : nominalType(entity, args))
   );
 }
 

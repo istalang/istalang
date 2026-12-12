@@ -202,7 +202,7 @@ export function checkDisposeDeclaration(
   if (
     parameters.length !== 1 ||
     self === undefined ||
-    self.reference ||
+    self.passing.kind === 'reference' ||
     awaits(declaration.qualifiers) ||
     !returnsUnit
   ) {

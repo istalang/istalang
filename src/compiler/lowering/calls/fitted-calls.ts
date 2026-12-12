@@ -37,7 +37,10 @@ export function emitWitnessCall(
   const converted: Register[] = [];
   for (const [parameter, source] of call.binding.entries()) {
     const to = taken[parameter];
-    const targets = to === undefined || to.reference ? [] : argumentTargets(context, source, to);
+    const targets =
+      to === undefined || to.passing.kind === 'reference'
+        ? []
+        : argumentTargets(context, source, to);
     for (const { index, type } of targets) {
       const passed = { argument: arguments_[index], type: passedAs[index] };
       const fitted = fittedArgument(context, passed, type, span);

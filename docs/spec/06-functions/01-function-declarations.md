@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-12-03
+last_updated: 2026-12-12
 tags: [language, spec]
 ---
 
@@ -27,7 +27,8 @@ extern fn chargeCard(id: String, amount: Int) -> Result<String>  # implemented b
 - Calling an `async fn` starts the callee right away, inside the caller's segment (§14): the callee runs until its first `await`, which doesn't commit but hands the future back to the caller, and what the callee did so far commits or rolls back with the caller's segment. A future is a must-use value (§16), which catches a forgotten `await`; it can also be passed to `select`. A stored future keeps running until it finishes or is disposed (§16).
 - When a block ends, including a function's body, it releases everything its variables hold, disposing whatever nothing else holds (§7.1, §16).
 - `extern fn` declares a host function with a typed signature and no body (§17.2).
-- **Parameters are immutable,** as if declared `const` (§7.1): a by-value parameter can't be reassigned, changed in part or passed by `&`. Only a reference parameter (`&T`, §7.3) changes, and what it changes is the caller's place.
+- **Parameters are immutable,** as if declared `const` (§7.1): a by-value parameter can't be reassigned, changed in part or passed by `&`, unless it writes `mut` (below). A reference parameter (`&T`, §7.3) changes, and what it changes is the caller's place.
+- **Parameter words.** A by-value parameter may write two words before its name, in any order, which the formatter prints `mut esc`: `mut`, the callee may change its own value, and `esc`, it may keep the value after the call, beyond its result. A `mut` parameter is the callee's own copy, as a `let` it declares would be: its changes never reach the caller, and a closure capturing it shares it through a cell (§6.4). A destructured parameter writes one set of words before its pattern, `mut esc Point{x, y}`, for every name it binds. A `&` parameter takes no word, since it is the caller's place, nor does a rest parameter. A function's or a requirement's head may write `confined`, claiming its body writes no input but its parameters and their parts. `drop` (§16) releases a `mut` or `esc` parameter, which holds its value, never a plain one, whose value the call holds. A function type records the words (§6.4).
 - **Parameter types.** A declared function's parameter has a type: written after `:`, named by its pattern (below), or taken from its default. A parameter with none of these is a compile error.
 
 **Parameter patterns.** A parameter may be a declaration target (§4.5) in place of its name: a pattern that can't fail, which takes its argument apart when the body is entered.

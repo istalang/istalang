@@ -10,6 +10,7 @@ import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { Inference } from '../../../types/inference/infer.ts';
 import { substitute } from '../../../types/parts/substitution.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
+import { passesWithin } from '../../../types/type/functions/passing.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
 import { openKeyType } from '../../../types/type/index.ts';
 import { baseOf } from '../../../types/type/literals.ts';
@@ -137,7 +138,9 @@ function bindingAs(
     own.parameters.length >= taken.length &&
     own.parameters.every((slot, index) => {
       const slotTaken = taken[index];
-      return slotTaken === undefined ? slot.hasDefault : slotTaken.reference === slot.reference;
+      return slotTaken === undefined
+        ? slot.hasDefault
+        : passesWithin(slot.passing, slotTaken.passing);
     });
   if (!fits) {
     return undefined;
@@ -156,7 +159,7 @@ function bindingAs(
     const passed = substitute(byValue(slot), openFound, checker.typeRules);
     // The receiver binds exactly, as a method's does wherever it is called (§8.1).
     return slot.isReceiver
-      ? instantiating.matchReceiver(given.type, passed, slot.reference)
+      ? instantiating.matchReceiver(given.type, passed, slot.passing.kind === 'reference')
       : instantiating.match(given.type, passed);
   });
   if (!passes) {
@@ -180,7 +183,7 @@ function bindingAs(
 
 /** What a slot takes, a by-value literal or struct key as its base, as a witness is chosen. */
 function byValue(slot: SignatureSlot): Type {
-  return slot.reference ? slot.type : baseOf(slot.type);
+  return slot.passing.kind === 'reference' ? slot.type : baseOf(slot.type);
 }
 
 /** What a match finds: the parameters `reported`, among all `unknown` to it. */

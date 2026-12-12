@@ -10,6 +10,7 @@ import { type SignatureHelp, SignatureHelpRequest } from 'vscode-languageserver/
 import { checkProgram } from '../../../compiler/checker/check.ts';
 import { parameterOfArgument } from '../../../compiler/checker/surface/calls/call-bindings.ts';
 import { typeText } from '../../../compiler/checker/types/text/type-text.ts';
+import { passingText } from '../../../compiler/checker/types/type/functions/passing.ts';
 import { wellKnownArguments } from '../../../compiler/checker/types/type/well-known.ts';
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';
 import type { Call } from '../../../compiler/syntax/expressions/calls/index.ts';
@@ -91,7 +92,7 @@ function expectedAt(module: ModuleId, call: Call): Expected | undefined {
     label: (label) => label === typeText({ ...type, alias: undefined }),
     parameter: (argument) => {
       const slot = type.parameters[argument];
-      return slot === undefined ? undefined : `${slot.reference ? '&' : ''}${typeText(slot.type)}`;
+      return slot === undefined ? undefined : `${passingText(slot.passing)}${typeText(slot.type)}`;
     },
   };
 }

@@ -100,7 +100,7 @@ function prepared(builder: FlowBuilder, node: Call, call: ResolvedCall | undefin
   const leaves: (() => void)[] = [];
   const pass = (argument: Expression, index: number) => {
     const place = argument.kind === 'Reference' ? argument.expression : undefined;
-    const byReference = parameterAt(index)?.reference === true;
+    const byReference = parameterAt(index)?.passing.kind === 'reference';
     if (place !== undefined || byReference) {
       const entered = enterPlace(builder, place ?? argument);
       passed.push({ kind: 'place', place: entered.place });
@@ -111,7 +111,7 @@ function prepared(builder: FlowBuilder, node: Call, call: ResolvedCall | undefin
   };
   const receiver = call?.receiver;
   if (receiver !== undefined) {
-    if (receiver === calledName(node) && parameterAt(0)?.reference !== true) {
+    if (receiver === calledName(node) && parameterAt(0)?.passing.kind !== 'reference') {
       passed.push({ kind: 'value', value: calleeValue(builder, node) });
     } else if (builder.body.chainOf(node) === undefined) {
       pass(receiver, 0);

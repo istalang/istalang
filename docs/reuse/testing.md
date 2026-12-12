@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-12-09
+last_updated: 2026-12-12
 tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 ---
 
@@ -16,6 +16,7 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - scan source text in tests or list non-`end` tokens → `scanText`, `lexemes`, `kindsAndTexts`, `soleToken` (`src/compiler/scanner/scan.test-kit.ts`)
 - check scanner losslessness or malformed-line recovery → `losslessnessViolations`, `scanMalformed`, `scannedPast` (`src/compiler/scanner/scan.test-kit.ts`)
 - dump a `SyntaxNode` as an S-expression → `dump` (`src/compiler/syntax/tree/tree.test-kit.ts`)
+- draw every way a parameter may take its argument, by reference or by value with each pair of words → `passingArbitrary` (`src/compiler/checker/types/type/functions/passing.test-kit.ts`)
 - make nodes or spans by hand, in a segment that starts the text → `handMadeSpan` (`src/compiler/syntax/tree/tree.test-kit.ts`)
 - read where a node of a program's module stands in its text → `textSpanOf` (`src/compiler/program/program.test-kit.ts`)
 - read every corpus module, programs and module corpora alike → `corpusFiles` (`test/corpus/programs.ts`)

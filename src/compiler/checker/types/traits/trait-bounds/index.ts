@@ -131,7 +131,7 @@ export function requirementType(
   return functionType({
     send: sendType(checker.typeRules, 'plain'),
     mark: kindOfFunction(checker, required),
-    parameters: checker.parametersOf(required).map(({ type, reference }) => ({ type, reference })),
+    parameters: checker.parametersOf(required).map(({ type, passing }) => ({ type, passing })),
     result: checker.resultOf(required),
   });
 }

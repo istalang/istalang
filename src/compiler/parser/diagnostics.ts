@@ -350,4 +350,19 @@ export const parserDiagnostics = defineDiagnostics('parser', {
     message: () =>
       "A condition ends with ':', so this '{ … }' is a trailing lambda given to the call before it: write ':' after the condition (§6.5, §11.1).",
   },
+  repeatedParameterWord: {
+    code: 2143,
+    message: (word: string) =>
+      `'${word}' is written twice: a parameter takes each word once (§6.1).`,
+  },
+  misplacedParameterWords: {
+    code: 2144,
+    message: () =>
+      "'mut' and 'esc' stand before a parameter's name, or before a function type's item (§6.1, §6.4).",
+  },
+  referenceWords: {
+    code: 2145,
+    message: () =>
+      "A '&' parameter takes no 'mut' or 'esc': it passes the caller's place, which the callee changes (§6.1, §7.3).",
+  },
 });

@@ -16,18 +16,19 @@ it.each([
 it.each([
   'fn f(x: Result<Int, String>): _ = x',
   'fn f(x: Instance<Result<Int, String>>): _ = x',
-  'fn f<T>(x: T): { _ = x; drop x }',
-  'fn f<T: Disposable>(x: T): drop x',
-  'fn f(x: Holder<Never>): drop x',
-  'fn f(x: fn()): drop x',
+  'fn f<T>(esc x: T): { _ = x; drop x }',
+  'fn f<T: Disposable>(mut x: T): drop x',
+  'fn f(esc x: Holder<Never>): drop x',
+  'fn f(esc x: fn()): drop x',
   'ista fn f(xs: Array<Future<Int, Ista>>): for _ in xs: ()',
 ])('accepts %s', (source) => {
   expect(reported(source).codes).toEqual([]);
 });
 
 it.each([
-  'fn f(x: Int): drop x',
-  'fn f(x: inert fn()): drop x',
+  'fn f(esc x: Int): drop x',
+  'fn f(x: Holder<Never>): drop x',
+  'fn f(esc x: inert fn()): drop x',
   'fn f<T>(x: &T): drop x',
   'fn f(x: fn()):\n  fn inner(): drop x\n  inner()',
 ])('requires an owned variable that can reach a disposable in %s', (source) => {
@@ -92,7 +93,7 @@ it('reads the type and traits a separate wildcard bound guarantees for a named f
   const source = [
     lease,
     'fn give<T: { item: Stringable } & { [_]: Lease }>(x: T) -> Lease: x.item',
-    'fn keep<T: Disposable>(x: T): drop x',
+    'fn keep<T: Disposable>(esc x: T): drop x',
     'fn release<T: { item: Stringable } & { [_]: Disposable }>(x: T): keep(x.item)',
     'fn use(lease: Lease):',
     '  const item = give(struct{item: lease})',

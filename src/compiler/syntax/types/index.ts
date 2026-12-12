@@ -26,6 +26,7 @@ import type {
   OtherFields,
 } from './conditions.ts';
 import type { ConditionType } from './nested-positions.ts';
+import type { ParameterWords, ReferenceType, WordedType } from './passed-types.ts';
 import type { FieldDeclaration, MappedField } from './structs.ts';
 import type { TypeCase, TypeMatch } from './type-matches.ts';
 
@@ -74,11 +75,6 @@ export interface LiteralType extends NodeOf<'LiteralType'> {
   readonly value: Literal | Unary;
 }
 
-/** `&T`, valid only as a parameter's type (§7.3). */
-export interface ReferenceType extends NodeOf<'ReferenceType'> {
-  readonly referent: TypeNode;
-}
-
 /**
  * `S[K]` (§5.2): the type of the field the key `K` names in `S`, or the union of those its keys
  * name. Binds as tightly as `?` and `.Name`.
@@ -106,6 +102,7 @@ export type TypeNode =
   | FunctionType
   | FieldsNode
   | ReferenceType
+  | WordedType
   | AnyType
   | UnionType
   | MeetType
@@ -145,6 +142,7 @@ export type TypePart =
   | FieldDeclaration
   | MappedField
   | RestType
+  | ParameterWords
   | ConditionNode
   | ConditionGroup
   | ConditionPartNode

@@ -68,8 +68,8 @@ export function keepsOf(checker: Reader, declaration: FunctionDeclaration): read
     const parameters = checker.parametersOf(declaration);
     const others = (position: number) =>
       parameters.flatMap((_, other) => (other === position ? [] : [other]));
-    return parameters.flatMap(({ reference }, holder) =>
-      reference ? [{ holder, kept: others(holder) }] : [],
+    return parameters.flatMap(({ passing }, holder) =>
+      passing.kind === 'reference' ? [{ holder, kept: others(holder) }] : [],
     );
   }
   const positions = positionsOf(checker, declaration);

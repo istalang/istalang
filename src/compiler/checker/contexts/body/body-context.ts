@@ -30,6 +30,7 @@ import type { KeySource } from '../../surface/fields/checked-keys.ts';
 import type { TargetBinding, TargetOwner } from '../../surface/patterns/checked-pattern.ts';
 import type { Admits } from '../../types/fitting/expected.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
+import type { Passing } from '../../types/type/functions/passing.ts';
 import type { FieldMember, FunctionType, Type } from '../../types/type/index.ts';
 import type { CheckedModule } from '../context.ts';
 import type { Narrowing } from '../narrowing.ts';
@@ -235,10 +236,11 @@ export interface CheckedPasses {
 export interface Variables {
   readonly declare: (name: Identifier, type: Type) => void;
   readonly declareParameter: (
-    parameter: Pick<NestedParameter, 'node' | 'type' | 'reference'>,
+    parameter: Pick<NestedParameter, 'node' | 'type' | 'passing'>,
   ) => void;
   /** Whether `variable` is a parameter taking a reference (§7.3). */
   readonly isReference: (variable: VariableEntity) => boolean;
+  readonly passingOf: (variable: VariableEntity) => Passing | undefined;
   /** Whether `variable` may change: a `let`, or a parameter taking a reference. */
   readonly isChangeable: (variable: VariableEntity) => boolean;
   readonly typeOf: (variable: VariableEntity) => Type;

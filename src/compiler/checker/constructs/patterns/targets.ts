@@ -41,7 +41,7 @@ export function declareTargets(
  */
 export function declareParameter(
   context: BodyContext,
-  parameter: Pick<NestedParameter, 'node' | 'type' | 'reference'>,
+  parameter: Pick<NestedParameter, 'node' | 'type' | 'passing'>,
 ): void {
   context.variables.declareParameter(parameter);
   if (parameter.node.pattern !== undefined) {

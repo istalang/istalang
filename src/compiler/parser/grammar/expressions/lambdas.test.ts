@@ -8,7 +8,7 @@ import { reportedOnce } from '../../../../foundation/diagnostics/diagnostic.test
 import { parserDiagnostics } from '../../diagnostics.ts';
 import { dumpClean, int, reported } from '../../parse.test-kit.ts';
 
-const param = (name: string, type = '_', value = '_') => `(Parameter ${name} _ ${type} ${value})`;
+const param = (name: string, type = '_', value = '_') => `(Parameter _ ${name} _ ${type} ${value})`;
 
 describe('lambda forms', () => {
   it.each([
@@ -26,7 +26,7 @@ describe('lambda forms', () => {
     ['fn f(n: Int) -> Int: n', `(Lambda f [${param('n', int)}] ${int} n)`],
     [
       'fn(a, b = 1, ...rest: Array<Int>,): a',
-      `(Lambda _ [${param('a')} ${param('b', '_', '1')} (Parameter isRest rest _ (NamedType [Array] [${int}]) _)] _ a)`,
+      `(Lambda _ [${param('a')} ${param('b', '_', '1')} (Parameter _ isRest rest _ (NamedType [Array] [${int}]) _)] _ a)`,
     ],
     [
       'fn(self: &Stack<T>): self',
