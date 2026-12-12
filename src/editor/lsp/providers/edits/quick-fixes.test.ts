@@ -163,3 +163,26 @@ it.each([
     expect((await republished).map((each) => each.code)).not.toContain(code);
   },
 );
+
+it('offers nothing for a request that asks for another kind of action, or for a range away from the diagnostic', async () => {
+  const root = tempProject({ 'main.ista': '' });
+  const uri = pathToFileURL(join(root, 'main.ista')).href;
+  const client = await connectedClient(root);
+  const text = 'fn f() -> Int: { let x = 1; x }\nfn g() -> Int: 2\n';
+  const published = client.nextDiagnostics(uri);
+  await client.open(uri, text);
+  const diagnostic = (await published).find((each) => each.code === 5009);
+  if (diagnostic === undefined) {
+    throw new Error('No diagnostic 5009.');
+  }
+  const ask = (range: typeof diagnostic.range, only: string[]) =>
+    client.connection.sendRequest(CodeActionRequest.type, {
+      textDocument: { uri },
+      range,
+      context: { diagnostics: [diagnostic], only },
+    });
+  expect(await ask(diagnostic.range, ['refactor'])).toEqual([]);
+  const away = { start: { line: 1, character: 0 }, end: { line: 1, character: 5 } };
+  expect(await ask(away, ['quickfix'])).toEqual([]);
+  expect(await ask(diagnostic.range, ['quickfix'])).toHaveLength(1);
+});

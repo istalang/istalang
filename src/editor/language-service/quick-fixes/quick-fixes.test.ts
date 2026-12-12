@@ -1,6 +1,7 @@
 /** Every fix in the table, applied, leaves its module free of the diagnostic that offered it. */
 import { describe, expect, it } from 'vitest';
 import { diagnoseModule } from '../../../compiler/compile.ts';
+import { isProblem } from '../../../foundation/diagnostics/diagnostic.ts';
 import { applyEdits } from '../../../foundation/text/edits.ts';
 import { mainProgram } from '../language-service.test-kit.ts';
 import { quickFixesAt } from './quick-fixes.ts';
@@ -65,5 +66,23 @@ describe('a quick fix', () => {
     expect(fixes[0]?.kind === 'edits' && fixes[0].edits[0]?.span.start).toBe(
       text.lastIndexOf('let'),
     );
+  });
+});
+
+describe('the alias hint a fix answers', () => {
+  const text = 'fn f(xs: Array<Int>) -> Bool: xs.any(predicate: fn n: n == 2)\n';
+
+  it('is a hint on the alias name alone, so the CLI, which reports problems, leaves it out', () => {
+    const { program, module } = mainProgram(text);
+    const hints = diagnoseModule(program, module).diagnostics.filter(({ code }) => code === 5146);
+    expect(hints.map(({ severity, span }) => [severity, text.slice(span.start, span.end)])).toEqual(
+      [['hint', 'any']],
+    );
+    expect(hints.some(isProblem)).toBe(false);
+  });
+
+  it('is offered no fix away from the call', () => {
+    const { program, module } = mainProgram(text);
+    expect(quickFixesAt(program, module, { start: 0, end: 4 })).toEqual([]);
   });
 });
