@@ -19,7 +19,7 @@
  *   types relate only where they agree on them (`sameArity`). A by-value parameter's words are
  *   ordered (type/functions/passing.ts): a function doing less with its argument serves where one
  *   doing more is called, so words relate as the parameter's own variance does not, covariantly
- *   (functions/function-types.ts `wordsWithin`).
+ *   (functions/passing.ts `wordsWithin`).
  * - Asyncness is no position: an async function's type is the one giving a future (index.ts
  *   `FunctionType`), so its result relates it as any result does.
  *

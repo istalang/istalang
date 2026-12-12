@@ -52,6 +52,22 @@ export function passesWithin(given: Passing, expected: Passing): boolean {
   return (!given.mut || expected.mut) && (!given.esc || expected.esc);
 }
 
+/**
+ * Whether each by-value parameter of `lower` writes no word the by-value one of `upper` at its
+ * position doesn't, so a function taking `lower` serves where one taking `upper` is called: the one
+ * order of words every relation reads. A position either lacks, or one passed by reference against
+ * one by value, is the pairing's to judge, never the words'.
+ */
+export function wordsWithin(
+  lower: readonly { readonly passing: Passing }[],
+  upper: readonly { readonly passing: Passing }[],
+): boolean {
+  return lower.every(({ passing }, index) => {
+    const other = upper[index]?.passing;
+    return passing.kind !== 'value' || other?.kind !== 'value' || passesWithin(passing, other);
+  });
+}
+
 /** What `passings` all allow, by value: each word only where every one writes it. */
 export function sharedWords(passings: readonly ByValue[]): ByValue {
   return byValueWith({

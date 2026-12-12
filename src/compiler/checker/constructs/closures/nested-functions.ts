@@ -38,7 +38,7 @@ import { kindOfFunction } from '../../types/marks/function-kinds.ts';
 import { isOneKind } from '../../types/marks/marks.ts';
 import { sendType } from '../../types/type/functions/function-qualifiers.ts';
 import { isPack, packRestSlot, type RestSlot } from '../../types/type/functions/function-types.ts';
-import { byValueWith, plainValue } from '../../types/type/functions/passing.ts';
+import { plainValue } from '../../types/type/functions/passing.ts';
 import type { FunctionType, ParameterSlot, Type } from '../../types/type/index.ts';
 import { errorType, unitType } from '../../types/type/primitives.ts';
 import { blockTail, type Produced } from '../agreement/agreement.ts';
@@ -220,14 +220,14 @@ function expectedSlot(
   return slots?.pack === undefined ? undefined : { type: slots.pack, passing: plainValue };
 }
 
-/** The expected slot `expected`, with the words `node` writes instead of its own, if any. */
+/** The expected slot `expected`, passed as `node` takes it (`writtenPassing`). */
 function withWrittenWords(
   node: Parameter,
   expected: ParameterSlot | undefined,
 ): ParameterSlot | undefined {
-  return expected === undefined || node.words === undefined
-    ? expected
-    : { type: expected.type, passing: byValueWith(node.words) };
+  return expected === undefined
+    ? undefined
+    : { type: expected.type, passing: writtenPassing(node, expected.passing) };
 }
 
 /**

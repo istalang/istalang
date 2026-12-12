@@ -6,8 +6,8 @@
  */
 
 import type { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
-import { wordsWithin } from '../../type/functions/function-types.ts';
 import { resultFitOf } from '../../type/functions/futures.ts';
+import { wordsWithin } from '../../type/functions/passing.ts';
 import type { FunctionType, Type } from '../../type/index.ts';
 import type { Fitting } from './index.ts';
 import { matchFunctionParts, pairedFitParts, type TypePair } from './paired-parts.ts';
@@ -56,7 +56,7 @@ export function fitsByParts(found: Type, expected: Type, relation: PartsRelation
 function functionFits(value: FunctionType, place: FunctionType, relation: PartsRelation): boolean {
   const packed = value.pack !== undefined || place.pack !== undefined;
   return (
-    wordsWithin(value, place) &&
+    wordsWithin(value.parameters, place.parameters) &&
     matchFunctionParts(value, place, (part) => {
       if (part.role === 'mark' || part.role === 'send') {
         return fitsPosition(part, relation);

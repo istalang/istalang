@@ -194,6 +194,7 @@ DRY, double standards, cohesion, layering, dead or misplaced code.
 | Q236 | A `WorldProgram` is assembled by hand in host/index.ts, testing/test-world.ts and runtime/program.ts; host/index.ts re-implements `keyedTablesOf`. (bundle-shrink merge review)
 | Q237 | `validation/references.ts` hand-lists every place a reference sits (bundle-shrink added `itemHoldings`, `instanceAt`), while `definition/references.ts` finds them by walking the schema: two ways to find references; the validator could walk with labels from the path. (bundle-shrink merge review)
 | Q238 | Lowering nits: `PassScope` names a string key (flow/variables.ts) and a registers/types interface (field-loops/aligned.ts); `field-loops/run-time-loop.ts` writes `{kind:'order', relation:'less'}` by hand beside `values/operators.ts` `ordered()`; `MemberPlacement \| null` (values/members/index.ts) uses `null` for "ruled out". (bundle-shrink merge review)
+| Q239 | A tuple type means two things: a value tuple, and (with `passings`) a function's argument list (`Fn`'s `Args`, a pack's binding). Every tuple consumer now reads passings (type keys, text, emptiness components, tuple pairing) and `substitution.ts` `valuesTuple` converts one meaning into the other. One variant per meaning (an argument-list type, illegal as a value) would make the converter and the per-consumer checks go. | medium | none | visible-copies P1b review 2026-12-13 |
 
 ### Behaviour and correctness (B)
 

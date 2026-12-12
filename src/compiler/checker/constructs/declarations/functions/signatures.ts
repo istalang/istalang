@@ -49,7 +49,12 @@ import {
   type RestSlot,
 } from '../../../types/type/functions/function-types.ts';
 import { awaitedOf } from '../../../types/type/functions/futures.ts';
-import { byReference, byValueWith, type Passing } from '../../../types/type/functions/passing.ts';
+import {
+  byReference,
+  byValueWith,
+  type Passing,
+  plainValue,
+} from '../../../types/type/functions/passing.ts';
 import { nominalType, parameterType, type Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { arrayElement } from '../../../types/type/well-known.ts';
@@ -290,15 +295,15 @@ function signatureParameter(
 }
 
 /**
- * How `node` takes its argument as written: by reference where its type is `&T`, else by value with
- * its words; a lambda's that writes neither takes `expected`'s words, its expected item's (§6.4).
+ * How `node` takes its argument: as it writes it, by reference for `&T` or by value with its words;
+ * else a lambda's as `expected`, its expected item, does, by value where it writes its type (§6.4).
  */
 export function writtenPassing(node: Parameter, expected?: Passing): Passing {
   if (writtenByReference(node)) {
     return byReference;
   }
-  if (node.words === undefined && expected?.kind === 'value') {
-    return expected;
+  if (node.words === undefined && expected !== undefined) {
+    return node.type === undefined || expected.kind === 'value' ? expected : plainValue;
   }
   return byValueWith(node.words);
 }

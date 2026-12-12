@@ -45,7 +45,7 @@ import {
   someAnswer,
   yesAnswer,
 } from '../../../type/answers.ts';
-import { wordsWithin } from '../../../type/functions/function-types.ts';
+import { wordsWithin } from '../../../type/functions/passing.ts';
 import type { AnyType, FunctionType, OpenKey, Type, UnionType } from '../../../type/index.ts';
 import { membersOf } from '../../../type/index.ts';
 import { relatedThroughParts, waitsOnFinding } from './through-parts.ts';
@@ -150,7 +150,12 @@ function equalParts(declared: Type, given: Type, equating: Equating): Answer {
  * shape, paired as `matchFunctionParts` pairs them. Each pair's answer is kept, so one not yet decided stays so.
  */
 function equalFunctions(declared: FunctionType, given: FunctionType, equating: Equating): Answer {
-  if (!(wordsWithin(declared, given) && wordsWithin(given, declared))) {
+  if (
+    !(
+      wordsWithin(declared.parameters, given.parameters) &&
+      wordsWithin(given.parameters, declared.parameters)
+    )
+  ) {
     return noAnswer;
   }
   const answers: Answer[] = [];

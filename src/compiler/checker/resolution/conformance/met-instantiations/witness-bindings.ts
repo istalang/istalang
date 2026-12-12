@@ -10,7 +10,7 @@ import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { Inference } from '../../../types/inference/infer.ts';
 import { substitute } from '../../../types/parts/substitution.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
-import { passesWithin } from '../../../types/type/functions/passing.ts';
+import { wordsWithin } from '../../../types/type/functions/passing.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
 import { openKeyType } from '../../../types/type/index.ts';
 import { baseOf } from '../../../types/type/literals.ts';
@@ -140,9 +140,9 @@ function bindingAs(
       const slotTaken = taken[index];
       return slotTaken === undefined
         ? slot.hasDefault
-        : passesWithin(slot.passing, slotTaken.passing);
+        : slotTaken.passing.kind === slot.passing.kind;
     });
-  if (!fits) {
+  if (!(fits && wordsWithin(own.parameters, taken))) {
     return undefined;
   }
   const instantiating = new Inference([...own.typeParameters, ...found], checker.fitting);

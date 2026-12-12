@@ -34,7 +34,8 @@ import {
   type StructuralForm,
   sameArity,
 } from '../../type/form-variance.ts';
-import { passesWithin, sharedWords } from '../../type/functions/passing.ts';
+import { passingsMet } from '../../type/functions/function-types.ts';
+import { wordsWithin } from '../../type/functions/passing.ts';
 import type { FunctionType, NominalType, Type } from '../../type/index.ts';
 import { isPrimitive } from '../../type/primitives.ts';
 import { typeChildren } from '../../type/type-children.ts';
@@ -204,17 +205,13 @@ export function functionEmpty(question: Question, pos: readonly Type[], neg: rea
 }
 
 /**
- * Whether the meet of `functions`, of `upper`'s arity, writes no word `upper` doesn't: at each
- * by-value position the meet allows only what every one of them allows (type/functions/passing.ts).
+ * Whether the meet of `functions`, of `upper`'s arity, writes no word `upper` doesn't: it allows at
+ * each position only what all of them allow (`passingsMet`).
  */
 function meetWordsWithin(functions: readonly FunctionType[], upper: FunctionType): boolean {
-  return upper.parameters.every((slot, index) => {
-    const passings = functions.flatMap(({ parameters }) => {
-      const passing = parameters[index]?.passing;
-      return passing?.kind === 'value' ? [passing] : [];
-    });
-    return passings.length === 0 || passesWithin(sharedWords(passings), slot.passing);
-  });
+  const [first, ...rest] = functions;
+  const met = rest.reduce<FunctionType | undefined>((meet, each) => passingsMet(meet, each), first);
+  return met === undefined || wordsWithin(met.parameters, upper.parameters);
 }
 
 /**

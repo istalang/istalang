@@ -358,7 +358,7 @@ export const parserDiagnostics = defineDiagnostics('parser', {
   misplacedParameterWords: {
     code: 2144,
     message: () =>
-      "'mut' and 'esc' stand before a parameter's name, or before a function type's item (§6.1, §6.4).",
+      "'mut' and 'esc' stand before a parameter's name, never a rest parameter's, or before a function type's item (§6.1, §6.4).",
   },
   referenceWords: {
     code: 2145,
