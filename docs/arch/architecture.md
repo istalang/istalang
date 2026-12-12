@@ -106,7 +106,10 @@ src/
                                                                  steps and tests), fields/ (how field reads reach their fields, checked-field.ts, the keys
                                                                  they are given, which field a struct item gives, struct-items.ts), flow/ (a body's flow
                                                                  IR, the one model of the order its code runs in and where its values go, flow-ir.ts, read
-                                                                 as a graph in flow-graph.ts), declared/ (computed constants, constant-form.ts, and
+                                                                 as a graph in flow-graph.ts; how each value is used and where a temporary is last used,
+                                                                 uses.ts, which reads hold what they read, held-reads.ts, where a variable's life ends,
+                                                                 liveness.ts, which lowering and the checker's rules share; whether two places overlap,
+                                                                 place-overlap.ts), declared/ (computed constants, constant-form.ts, and
                                                                  literals as values, derived JSON forms, annotations, declared types as laid out, the
                                                                  externs a host implements), and at its root what tools ask by position, a body read at a
                                                                  node among it (denotation.ts); beside it, how arguments fill parameters
@@ -228,8 +231,8 @@ src/
                                                                  by what a value holds, types/properties/value-walk.ts, through the checker's `externHeldOf`; and
                                                                  static lifetimes, the cycles reaching a disposable it rejects, `checker.reachesDisposable`:
                                                                  lifetimes.ts the entries over functions and their SCC groups, type-facts/ the
-                                                                 declaration graph (type-reach.ts), externs and transients (relevance is the one sendability level's, types/traits/derived/sendability.ts), summaries/ the summaries (one form, `summaryOf`),
-                                                                 summaries/composition.ts summaries instantiated, bound and joined, analysis/
+                                                                 four relations between types, the declaration graph among them (relations.ts), externs and transients (relevance is the one sendability level's, types/traits/derived/sendability.ts), summaries/ the summaries (one table of their fields, summary.ts, which their one form, `summaryOf`, and every whole-summary operation derive from),
+                                                                 analysis/calls/composition.ts summaries instantiated and bound at a call, analysis/
                                                                  one body's reach over the flow IR (cycles/reach-pairs.ts: the pairs of reaches the
                                                                  types allow, answered once for the program; calls/dispatched.ts: a call on a union's
                                                                  trait; state/ the flow state, with the reach at one point, reach-state.ts, on rows of
@@ -340,9 +343,8 @@ src/
                                                                  (places/), each exit and branch test (exits.ts), and the blocks' order with each field
                                                                  loop's passes run once per field, a pass's blocks together (layout.ts); a field loop
                                                                  whose passes are alike run at run time over its passes' items (field-loops/); the one place a body's `await`s and
-                                                                 `select`s are lowered (waits/index.ts); which reads hold what they read (reads/held-reads.ts),
-                                                                 how each value is used (reads/uses.ts), and how a
-                                                                 root gives its value (flow-end.ts)
+                                                                 `select`s are lowered (waits/index.ts), the reads that hold what they read being the
+                                                                 checker's (surface/flow/held-reads.ts); and how a root gives its value (flow-end.ts)
     alias-rewrites/     written function aliases and unambiguous identifier replacements for formatting and quick fixes
     compile.ts          pipeline coordinator and public compiler API
   definition/           contract: the compiled program (docs/arch/definition.md): its tables (tables/: their shapes,

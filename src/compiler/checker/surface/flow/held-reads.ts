@@ -26,35 +26,38 @@
 import { nodesReachedFrom } from '../../../../foundation/structures/graphs/reachable.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { isKeyedFit } from '../../../checker/surface/body/checked-fit.ts';
-import { successorsOf, transientsOf } from '../../../checker/surface/flow/flow-graph.ts';
-import type {
-  BlockId,
-  FlowBlock,
-  FlowFunction,
-  Operation,
-  ValueId,
-} from '../../../checker/surface/flow/flow-ir.ts';
-import { awaitedOf } from '../../../checker/types/type/functions/futures.ts';
-import type { Type } from '../../../checker/types/type/index.ts';
-import type { LoweringChecker } from '../../declared-types.ts';
-import type { FlowWriter } from '../writer.ts';
-import { type FlowPosition, usesOf } from './uses.ts';
+import type { CheckerContext } from '../../contexts/context.ts';
+import { awaitedOf } from '../../types/type/functions/futures.ts';
+import type { Type } from '../../types/type/index.ts';
+import { isKeyedFit } from '../body/checked-fit.ts';
+import { successorsOf, transientsOf } from './flow-graph.ts';
+import type { BlockId, FlowBlock, FlowFunction, Operation, ValueId } from './flow-ir.ts';
+import { type FlowPosition, positionKey, usesOf, writeCountOf } from './uses.ts';
 
-/** What deciding a flow's held reads needs to know beyond the flow. */
-interface ReadFacts {
+/**
+ * What deciding a flow's held reads needs to know beyond the flow: which variables code other than
+ * the flow's own reaches, and what may change one. Lowering trusts no fact (`readFactsOf`); the
+ * checker may know more of what a call does.
+ */
+export interface ReadFacts {
   /** Whether code other than the flow's own reaches what variable `value` holds. */
   readonly reachable: (value: ValueId) => boolean;
+  /** Whether `operation` may change what `value`, a root other code reaches, holds. */
+  readonly mayChange: (operation: Operation, value: ValueId) => boolean;
 }
 
 /**
- * What `heldReads` needs to know of the flow `writer` writes: the variables other code reaches. A
- * cell this flow shares with a closure, the function enclosing it or the calls nested in it (a
- * transient's), the place a `&` parameter refers to, and one this flow passes by `&` to a call
- * giving a future, whose execution runs on with it.
+ * What a flow's own signature and operations say of its variables, trusting no fact of what code
+ * does: other code reaches a cell this flow shares with a closure, the function enclosing it or the
+ * calls nested in it (a transient's), the place a `&` parameter (`references`) refers to, and one
+ * this flow passes by `&` to a call giving a future, whose execution runs on with it; and anything
+ * running code may change such a root.
  */
-export function readFactsOf(writer: FlowWriter): ReadFacts {
-  const { flow, context } = writer;
+export function readFactsOf(
+  flow: FlowFunction,
+  checker: Pick<CheckerContext, 'wellKnownType'>,
+  references: ReadonlySet<ValueId>,
+): ReadFacts {
   const operations = flow.blocks.flatMap((block) => block.operations);
   const shared = new Set([
     ...flow.captures,
@@ -66,28 +69,24 @@ export function readFactsOf(writer: FlowWriter): ReadFacts {
   const lent = new Set(
     operations.flatMap((operation) =>
       (operation.op === 'call' || operation.op === 'callValue') &&
-      givesFuture(context.checker, flow.values[operation.into]?.type)
+      givesFuture(checker, flow.values[operation.into]?.type)
         ? operation.arguments.flatMap((each) => (each.kind === 'place' ? [each.place.root] : []))
         : [],
     ),
   );
   const reachable = (value: ValueId) => {
-    const variable = writer.valueOf(value);
-    if (variable.kind !== 'variable') {
+    const variable = flow.values[value];
+    if (variable?.kind !== 'variable') {
       return false;
     }
-    const referred =
-      flow.parameters.includes(value) &&
-      context.code.typeOf(writer.registerOf(value)).kind === 'reference';
-    return referred || lent.has(value) || (variable.inCell && shared.has(value));
+    return references.has(value) || lent.has(value) || (variable.inCell && shared.has(value));
   };
-  return { reachable };
+  const mayChange = (operation: Operation) =>
+    runsCode(operation) || writes(operation).some((value) => isVariableOf(flow, value));
+  return { reachable, mayChange };
 }
 
-function givesFuture(
-  checker: Pick<LoweringChecker, 'wellKnownType'>,
-  type: Type | undefined,
-): boolean {
+function givesFuture(checker: Pick<CheckerContext, 'wellKnownType'>, type: Type | undefined) {
   return type !== undefined && awaitedOf(checker, type) !== undefined;
 }
 
@@ -100,12 +99,34 @@ interface Root {
   readonly reachable: boolean;
 }
 
+/**
+ * What a flow's reads borrow: those that hold their value (`held`); and, by each read, its root and
+ * where it is used, itself or through a part read out of it holding nothing (`used`), which a read
+ * holding nothing keeps its root alive for (liveness.ts).
+ */
+export interface Borrows {
+  readonly held: ReadonlySet<ValueId>;
+  readonly roots: ReadonlyMap<ValueId, ValueId>;
+  readonly used: ReadonlyMap<ValueId, readonly FlowPosition[]>;
+}
+
 /** The reads of `flow` that hold their value, each the value it reads into. */
 export function heldReads(flow: FlowFunction, facts: ReadFacts): ReadonlySet<ValueId> {
+  return borrowsOf(flow, facts).held;
+}
+
+const borrowsOfFlows = new WeakMap<FlowFunction, WeakMap<ReadFacts, Borrows>>();
+
+/** What `flow`'s reads borrow (`Borrows`), given `facts`. */
+export function borrowsOf(flow: FlowFunction, facts: ReadFacts): Borrows {
+  const byFacts = memo(borrowsOfFlows, flow, () => new WeakMap<ReadFacts, Borrows>());
+  return memo(byFacts, facts, () => borrowsFound(flow, facts));
+}
+
+function borrowsFound(flow: FlowFunction, facts: ReadFacts): Borrows {
   const reads = readsOf(flow, facts);
   const uses = usesOf(flow).reads;
   const graph = graphOf(flow);
-  const isVariable = (value: ValueId) => isVariableOf(flow, value);
   const held = new Set<ValueId>();
   /** Where each read is used, itself or through a part of it holding nothing. */
   const lasting = new Map<ValueId, readonly FlowPosition[]>();
@@ -119,7 +140,7 @@ export function heldReads(flow: FlowFunction, facts: ReadFacts): ReadonlySet<Val
           return held.has(part) ? [] : partUsed;
         }),
       ];
-      const changing = (operation: Operation) => changes(operation, read.root, isVariable);
+      const changing = (operation: Operation) => changes(operation, read.root, facts);
       if (changedBeforeUse(graph, { at: read.at, used }, changing)) {
         held.add(value);
       }
@@ -128,7 +149,8 @@ export function heldReads(flow: FlowFunction, facts: ReadFacts): ReadonlySet<Val
   for (const [value, read] of reads) {
     decided(value, read);
   }
-  return held;
+  const roots = new Map([...reads].map(([value, { root }]) => [value, root.value] as const));
+  return { held, roots, used: lasting };
 }
 
 function isVariableOf(flow: FlowFunction, value: ValueId): boolean {
@@ -163,14 +185,13 @@ interface Read {
  * give, an `if`'s or a `??`'s, holds what each gives it (../writer.ts), so it reads nothing.
  */
 function readsOf(flow: FlowFunction, facts: ReadFacts): ReadonlyMap<ValueId, Read> {
-  const writeCounts = usesOf(flow).writes;
   const found = new Map(
     flow.blocks.flatMap(({ operations }, block) =>
       operations.flatMap((operation, index) => {
         const read = readOf(operation);
         return read === undefined ||
           isVariableOf(flow, read.into) ||
-          (writeCounts.get(read.into) ?? 0) > 1
+          writeCountOf(flow, read.into) > 1
           ? []
           : [[read.into, { ...read, at: { block, index } }] as const];
       }),
@@ -223,8 +244,7 @@ function changedBeforeUse(
   { at, used }: { readonly at: FlowPosition; readonly used: readonly FlowPosition[] },
   changing: (operation: Operation) => boolean,
 ): boolean {
-  const key = ({ block, index }: FlowPosition) => `${String(block)}:${String(index)}`;
-  const usedAt = new Set(used.map(key));
+  const usedAt = new Set(used.map(positionKey));
   if (usedAt.size === 0) {
     return false;
   }
@@ -238,12 +258,15 @@ function changedBeforeUse(
   const pending = successors(flow, at).map((position) => ({ position, changed: false }));
   for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
     const { position, changed } = next;
-    const seenKey = `${key(position)}:${String(changed)}`;
-    if (key(position) !== key(at) && !seen.has(seenKey)) {
+    const seenKey = `${positionKey(position)}:${String(changed)}`;
+    if (positionKey(position) !== positionKey(at) && !seen.has(seenKey)) {
       seen.add(seenKey);
       const operation = blockOf(flow, position.block).operations[position.index];
       const changesHere = operation !== undefined && changing(operation);
-      if (usedAt.has(key(position)) && (changed || (changesHere && runsWhileUsing(operation)))) {
+      if (
+        usedAt.has(positionKey(position)) &&
+        (changed || (changesHere && runsWhileUsing(operation)))
+      ) {
         return true;
       }
       const now = changed || changesHere;
@@ -276,17 +299,11 @@ function blockOf(flow: FlowFunction, block: BlockId): FlowBlock {
 }
 
 /** Whether `operation` may change what a read of `root` reads: releasing a computed root ends it. */
-function changes(
-  operation: Operation,
-  root: Root,
-  isVariable: (value: ValueId) => boolean,
-): boolean {
-  const written = writes(operation);
-  if (written.includes(root.value)) {
+function changes(operation: Operation, root: Root, facts: ReadFacts): boolean {
+  if (writes(operation).includes(root.value)) {
     return true;
   }
-  // Writing a variable ends what it held, whose disposal runs code.
-  return root.reachable && (runsCode(operation) || written.some(isVariable));
+  return root.reachable && facts.mayChange(operation, root.value);
 }
 
 /** The variables `operation` writes, whole or in part, by `&` or by ending them. */
@@ -307,7 +324,10 @@ function writes(operation: Operation): readonly ValueId[] {
   }
 }
 
-/** Whether `operation` may run code that reaches what a cell, reference or handle holds. */
+/**
+ * Whether `operation` may run code that reaches what a cell, reference or handle holds. Writing a
+ * variable ends what it held, whose disposal runs code too (`readFactsOf`).
+ */
 function runsCode(operation: Operation): boolean {
   switch (operation.op) {
     case 'copy':

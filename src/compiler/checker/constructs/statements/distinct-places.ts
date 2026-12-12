@@ -1,6 +1,8 @@
 /**
- * Arguments a call passes by `&` name distinct places (§7.3): two places one call passes overlap
- * when one is the other or a part of it, read by the variable each roots in and the steps from it.
+ * An assignment writes distinct places (§4.5): two of its places overlap when one is surely the
+ * other or a part of it (surface/flow/place-overlap.ts), read by the variable each roots in and
+ * the steps from it. A place reaching through an element, whose key is known only when running, is
+ * never one written twice.
  */
 
 import type { VariableEntity } from '../../../binder/entities/variables.ts';
@@ -10,6 +12,7 @@ import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { variableAt } from '../../resolution/calls/places.ts';
 import type { AssignedPart } from '../../surface/body/checked-fit.ts';
+import { overlaps, type PlacePath } from '../../surface/flow/place-overlap.ts';
 
 /** Reports a place written twice, or written whole and in part, by one assignment (§4.5). */
 export function checkDistinctPlaces(
@@ -20,7 +23,9 @@ export function checkDistinctPlaces(
   for (const { target } of parts) {
     const place = placeIdentity(context, target);
     const earlier =
-      place === undefined ? undefined : written.find((other) => placesOverlap(other, place));
+      place === undefined
+        ? undefined
+        : written.find((other) => overlaps(other.path, place.path, apart) === 'must');
     if (place !== undefined && earlier !== undefined) {
       context.report(checkerDiagnostics.assignedTwice(target.span, place.text, earlier.text));
     }
@@ -45,11 +50,12 @@ function placeIdentity(context: BodyContext, target: Expression): PlaceIdentity 
     }
     names.push(name);
   }
+  const named = names.map((name) => ({ kind: 'named', name }) as const);
   if (root.kind === 'Identifier') {
     const variable = variableAt(context, root);
     return variable === undefined
       ? undefined
-      : { variable, dereferenced: false, steps: names, text: [root.text, ...names].join('.') };
+      : { path: { root: variable, steps: named }, text: [root.text, ...names].join('.') };
   }
   if (root.kind !== 'Dereference' || root.operand.kind !== 'Identifier') {
     return undefined;
@@ -60,7 +66,7 @@ function placeIdentity(context: BodyContext, target: Expression): PlaceIdentity 
   }
   const handle = root.operand.text;
   const text = names.length === 0 ? `*${handle}` : `${handle}->${names.join('.')}`;
-  return { variable, dereferenced: true, steps: names, text };
+  return { path: { root: variable, steps: [{ kind: 'behind' }, ...named] }, text };
 }
 
 /**
@@ -84,22 +90,11 @@ function stepName(context: BodyContext, step: PlaceStep): string | undefined {
   }
 }
 
-/** Whether one of two places is the other or a part of it. */
-function placesOverlap(first: PlaceIdentity, second: PlaceIdentity): boolean {
-  if (first.variable !== second.variable || first.dereferenced !== second.dereferenced) {
-    return false;
-  }
-  const shorter = first.steps.length <= second.steps.length ? first : second;
-  const longer = shorter === first ? second : first;
-  return shorter.steps.every((step, index) => longer.steps[index] === step);
-}
+/** Two handles' identities, which an assignment never compares (§4.5). */
+const apart = () => false;
 
-/**
- * A place's root variable, whether dereferenced (`*x`), its field/tuple steps, and how it reads.
- */
+/** A place's path from its root variable, and how it reads. */
 interface PlaceIdentity {
-  readonly variable: VariableEntity;
-  readonly dereferenced: boolean;
-  readonly steps: readonly string[];
+  readonly path: PlacePath<VariableEntity>;
   readonly text: string;
 }

@@ -16,7 +16,7 @@
 
 import { isHandleType } from '../../../../types/properties/handles.ts';
 import { exactInputKey } from '../../input.ts';
-import { type HandleReach, mayAlias, mayReach, mayShare } from '../../type-facts/type-reach.ts';
+import { type HandleReach, mayHoldOne, mayReach, mayReachOne } from '../../type-facts/relations.ts';
 import type { BodyAnalysis } from '../body.ts';
 import { apart, candidatesIn } from '../inputs.ts';
 import type { FlowState } from '../state/flow-state.ts';
@@ -41,7 +41,7 @@ export function runUnseen(analysis: BodyAnalysis, state: FlowState, call?: Unsee
     [
       ...(all ? state.reach.escaped() : []),
       ...(call === undefined ? [] : accessFrom(analysis, state, call.given)),
-    ].filter((node) => analysis.nodes.isRelevant(node) && state.reach.isLive(node)),
+    ].filter((node) => analysis.nodes.isTracked(node) && state.reach.isLive(node)),
   );
   for (const path of analysis.nodes.allPaths()) {
     const read = analysis.nodes.pathOf(path);
@@ -190,9 +190,9 @@ export function relateByTypes(
     state.reach.addReach(second, first);
     state.reach.addWhole(first, second);
   }
-  if (mayAlias(firstReach, secondReach)) {
+  if (mayHoldOne(firstReach, secondReach)) {
     state.reach.addAlias(first, second);
-  } else if (mayShare(firstReach, secondReach)) {
+  } else if (mayReachOne(firstReach, secondReach)) {
     state.reach.addShare(first, second);
   }
 }

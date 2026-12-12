@@ -14,11 +14,11 @@ import type { Register } from '../../../../definition/operands.ts';
 import type { TypeReference } from '../../../../definition/tables/types.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { BlockId, FlowFunction, ValueId } from '../../../checker/surface/flow/flow-ir.ts';
+import type { FlowPosition } from '../../../checker/surface/flow/uses.ts';
 import { inFieldOrder } from '../../../checker/types/type/fields/field-order.ts';
 import type { AnonymousStructType, NominalType } from '../../../checker/types/type/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CodeContext, FunctionContext } from '../../context.ts';
-import type { FlowPosition } from '../reads/uses.ts';
 import { concreteType } from '../variables.ts';
 
 /** What a loop's passes give past it: nothing, a comprehension's parts, or what keeps it as written. */

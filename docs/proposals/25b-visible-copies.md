@@ -330,7 +330,7 @@ value no longer held by the slot, and `const m = await inbox.receive(); m.lines.
 |---|---|
 | *contains*(T, U) | a value of `T` can hold a value of `U` by value: through fields, elements and variants, not through a handle |
 | *may share*(T, U) | values of `T` and `U` may share a node: some unbounded-node type is *contained* by both, comparing types after every conversion §8.1 doesn't rebuild a value for (a literal type to its base, a function's sendability erased, and any other it leaves as it is) | (symmetric, so a wrapper and a sibling count) |
-| *reaches*(T) | the handle types a value of `T` can reach, through handle state too: `type-facts/type-reach.ts`, at its declaration grain |
+| *reaches*(T) | the handle types a value of `T` can reach, through handle state too: `type-facts/relations.ts`, at its declaration grain |
 | *may alias*(H, K) | two handles may be one: `type-reach.ts`'s grain refined by unifying type arguments, type parameters counting as wildcards |
 
 A type parameter or `any(Trait)`, at any depth, *contains*, *may share* with and *reaches* everything.

@@ -9,7 +9,7 @@
  *   comprehension's parts are the fields its passes visit.
  * - A `copy` out of a variable at a name is the variable's value, read in place, and a `read`
  *   borrows a part (places/parts.ts), each held instead where something may change it before its
- *   last use (reads/held-reads.ts); a copy into the field a key of several names names converts as
+ *   last use (checker surface/flow/held-reads.ts); a copy into the field a key of several names names converts as
  *   the place is written (places/index.ts); any other is a move or copy into its own, or the
  *   conversion checking fitted.
  * - A call's `&` arguments are entered as places; a function value's pack spread passes its

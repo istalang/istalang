@@ -1,7 +1,7 @@
 /**
  * What each operation of the flow IR does to the analysis's state (design.md §5.2), by kind.
  *
- * - **Only values whose type may reach a disposable are followed** (`isRelevant`): a cycle through
+ * - **Only tracked values are followed** (`isTracked`, those whose type may reach a disposable): a cycle through
  *   a holder reaching one passes only through such values, since each reaches the holder.
  * - **A copy** relates its target as its source; assigning a captured `let` also writes its cell,
  *   a heap write like any (design.md §2), and declaring one makes the cell.
@@ -64,7 +64,7 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
       requiredRead(at, operation, part);
       return;
     }
-    if (!analysis.nodes.isRelevant(into)) {
+    if (!analysis.nodes.isTracked(into)) {
       return;
     }
     const gives = part.kind === 'given' ? state.gives.get(from) : undefined;
@@ -77,7 +77,7 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
     }
   },
   write: ({ analysis, state }, { place, value, site }) => {
-    if (!(state.reach.isLive(value) && analysis.nodes.isRelevant(value))) {
+    if (!(state.reach.isLive(value) && analysis.nodes.isTracked(value))) {
       return;
     }
     const target = placeTarget(analysis, state, place);
@@ -110,7 +110,7 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
     if (made.kind === 'function') {
       checkEscapingCalls(at, [made.call], operation.site, 'closure');
     }
-    if (!analysis.nodes.isRelevant(into)) {
+    if (!analysis.nodes.isTracked(into)) {
       return;
     }
     state.reach.fresh(into);
@@ -156,7 +156,7 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
     const { analysis, state } = at;
     const known = state.callees.get(callee);
     if (known?.kind === 'items') {
-      if (analysis.nodes.isRelevant(into)) {
+      if (analysis.nodes.isTracked(into)) {
         state.reach.fresh(into);
         state.reach.readThrough(into, callee);
       }
@@ -230,7 +230,7 @@ export function runOperation(analysis: BodyAnalysis, state: FlowState, operation
 
 /** A value computed afresh, holding nothing it was computed from. */
 function fresh({ analysis, state }: At, into: NodeId): void {
-  if (analysis.nodes.isRelevant(into)) {
+  if (analysis.nodes.isTracked(into)) {
     state.reach.fresh(into);
   }
 }
@@ -305,7 +305,7 @@ function madeParts({ analysis, state }: At, { into, made, parts }: OperationOf<'
   const fields = made.kind === 'struct' ? made.fields : undefined;
   for (const [part, node] of partsMade(type, parts, fields)) {
     const partType = analysis.nodes.typeOf(node);
-    if (partType !== undefined && state.reach.isLive(node) && analysis.nodes.isRelevant(node)) {
+    if (partType !== undefined && state.reach.isLive(node) && analysis.nodes.isTracked(node)) {
       const path = analysis.nodes.path(into, part, partType);
       state.reach.copy(path, node);
       state.reach.addAlias(path, into);

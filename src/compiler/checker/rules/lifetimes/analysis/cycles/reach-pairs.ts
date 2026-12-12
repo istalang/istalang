@@ -6,7 +6,7 @@
  * keeps each of its nodes' numbers (../state/entry-state.ts, `allowedBy`).
  */
 
-import type { HandleReach } from '../../type-facts/type-reach.ts';
+import type { HandleReach } from '../../type-facts/relations.ts';
 
 type PairTest = (first: HandleReach, second: HandleReach) => boolean;
 

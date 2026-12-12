@@ -23,6 +23,7 @@
 import { compareOrdered } from '../../../../../foundation/language/values/order.ts';
 import { sameItems } from '../../../../../foundation/structures/equality.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
+import type { Type } from '../../../types/type/index.ts';
 import { cyclePathOf } from '../findings/reports.ts';
 import { exactInputKey, type Input, sameInput } from '../input.ts';
 import {
@@ -31,6 +32,8 @@ import {
   cycleKey,
   type Effect,
   effectKey,
+  mappedCycle,
+  mappedRequirement,
   type Requirement,
   type ResultRelation,
   relationKey,
@@ -79,22 +82,23 @@ export interface Summary {
   readonly conversions: readonly Conversion[];
 }
 
-/** What a function summed up so far, before anything is known: it does nothing. */
-export const emptySummary: Summary = {
-  effects: [],
-  result: unrelatedValue,
-  gives: unrelatedValue,
-  requirements: [],
-  always: [],
-  callReach: [],
-  leaks: [],
-  unseen: false,
-  observesHeap: false,
-  calls: [],
-  reassigns: [],
-  access: [],
-  conversions: [],
-};
+/** How a summary is re-expressed: each input it names by `input` (none where it gives none), each type by `type`. */
+export interface SummaryMapping {
+  readonly input: (input: Input) => Input | undefined;
+  readonly type: (type: Type) => Type;
+}
+
+/**
+ * What a field of a summary is: before anything is known, in its one form, alike another, joined
+ * with others a call may do instead, and over mapped inputs and types.
+ */
+interface SummaryField<Value> {
+  readonly empty: Value;
+  readonly canonical: (value: Value) => Value;
+  readonly same: (first: Value, second: Value) => boolean;
+  readonly joined: (values: readonly Value[]) => Value;
+  readonly mapped: (value: Value, mapping: SummaryMapping) => Value;
+}
 
 /** `items` once each, in their keys' order: the one form a list of a summary takes. */
 function canonical<Item>(items: readonly Item[], key: (item: Item) => string): readonly Item[] {
@@ -106,12 +110,40 @@ function canonical<Item>(items: readonly Item[], key: (item: Item) => string): r
 const sameBy = <Item>(key: (item: Item) => string) =>
   sameItems<Item>((first, second) => key(first) === key(second));
 
-const sameEffects = sameBy(effectKey);
+/**
+ * A field listing items told apart by `key`, each mapped to the items `mapped` gives, its one form
+ * after `reduced` takes out what it needn't say.
+ */
+function listField<Item>(
+  key: (item: Item) => string,
+  mapped: (item: Item, mapping: SummaryMapping) => readonly Item[],
+  reduced: (items: readonly Item[]) => readonly Item[] = (items) => items,
+): SummaryField<readonly Item[]> {
+  return {
+    empty: [],
+    canonical: (items) => canonical(reduced(items), key),
+    same: sameBy(key),
+    joined: (lists) => lists.flat(),
+    mapped: (items, mapping) => items.flatMap((item) => mapped(item, mapping)),
+  };
+}
+
+/** A field listing inputs. */
+const inputsField = listField<Input>(exactInputKey, (input, mapping) => {
+  const mapped = mapping.input(input);
+  return mapped === undefined ? [] : [mapped];
+});
+
+/** A field saying whether the call does something at all. */
+const flagField: SummaryField<boolean> = {
+  empty: false,
+  canonical: (value) => value,
+  same: (first, second) => first === second,
+  joined: (values) => values.some(Boolean),
+  mapped: (value) => value,
+};
+
 const sameRelations = sameBy(relationKey);
-const sameCycles = sameBy(cycleKey);
-const sameRequirements = sameBy(requirementKey);
-const sameConversions = sameBy(conversionKey);
-const sameInputs = sameBy(exactInputKey);
 
 /** Whether two values a call gives say alike. */
 export function sameValue(first: GivenValue, second: GivenValue): boolean {
@@ -120,6 +152,68 @@ export function sameValue(first: GivenValue, second: GivenValue): boolean {
   );
 }
 
+/** A field of a value the call gives. */
+const valueField: SummaryField<GivenValue> = {
+  empty: unrelatedValue,
+  canonical: ({ relations, reachesItself }) => ({
+    relations: canonical(relations, relationKey),
+    reachesItself,
+  }),
+  same: sameValue,
+  joined: (values) => ({
+    relations: values.flatMap(({ relations }) => relations),
+    reachesItself: values.some(({ reachesItself }) => reachesItself),
+  }),
+  mapped: (value, mapping) => ({
+    ...value,
+    relations: value.relations.flatMap((relation) => {
+      const input = mapping.input(relation.input);
+      return input === undefined ? [] : [{ ...relation, input }];
+    }),
+  }),
+};
+
+/**
+ * Every field of a summary, the one place each is listed: empty, canonical, alike, joined and
+ * mapped summaries derive from it. Cheap comparisons come first, as `sameSummary` asks in order.
+ */
+const summaryFields: { readonly [Field in keyof Summary]: SummaryField<Summary[Field]> } = {
+  unseen: flagField,
+  observesHeap: flagField,
+  calls: inputsField,
+  reassigns: inputsField,
+  access: inputsField,
+  effects: listField<Effect>(effectKey, (effect, mapping) => {
+    const from = mapping.input(effect.from);
+    const to = mapping.input(effect.to);
+    return from === undefined || to === undefined ? [] : [{ ...effect, from, to }];
+  }),
+  result: valueField,
+  gives: valueField,
+  requirements: listField<Requirement>(
+    requirementKey,
+    (requirement, mapping) => mappedRequirement(requirement, mapping.input, mapping.type),
+    (requirements) => withoutCoveredShares(requirements),
+  ),
+  always: listField<TypedCycle>(cycleKey, (cycle, mapping) => [mappedCycle(cycle, mapping.type)]),
+  callReach: inputsField,
+  leaks: inputsField,
+  conversions: listField<Conversion>(conversionKey, ({ to, member }, mapping) => {
+    const into = mapping.type(to);
+    return into.kind === 'any' ? [{ to: into, member: mapping.type(member) }] : [];
+  }),
+};
+
+const fieldNames = Object.keys(summaryFields) as readonly (keyof Summary)[];
+
+/** A summary of each field `field` makes. */
+function summaryBy(field: <Field extends keyof Summary>(name: Field) => Summary[Field]): Summary {
+  return Object.fromEntries(fieldNames.map((name) => [name, field(name)])) as unknown as Summary;
+}
+
+/** What a function summed up so far, before anything is known: it does nothing. */
+export const emptySummary: Summary = summaryBy((name) => summaryFields[name].empty);
+
 /**
  * `summary` with each list once each item, in one order: the one form a summary is built in.
  * Joining the summaries of the many witnesses a call through `any` may run repeats most of what
@@ -127,46 +221,29 @@ export function sameValue(first: GivenValue, second: GivenValue): boolean {
  * only once a round's summaries are its last's, which an order alone mustn't tell apart.
  */
 export function summaryOf(summary: Summary): Summary {
-  const inputs = (list: readonly Input[]) => canonical(list, exactInputKey);
-  const value = ({ relations, reachesItself }: GivenValue): GivenValue => ({
-    relations: canonical(relations, relationKey),
-    reachesItself,
-  });
-  return {
-    effects: canonical(summary.effects, effectKey),
-    result: value(summary.result),
-    gives: value(summary.gives),
-    requirements: canonical(withoutCoveredShares(summary.requirements), requirementKey),
-    always: canonical(summary.always, cycleKey),
-    callReach: inputs(summary.callReach),
-    leaks: inputs(summary.leaks),
-    unseen: summary.unseen,
-    observesHeap: summary.observesHeap,
-    calls: inputs(summary.calls),
-    reassigns: inputs(summary.reassigns),
-    access: inputs(summary.access),
-    conversions: canonical(summary.conversions, conversionKey),
-  };
+  return summaryBy((name) => summaryFields[name].canonical(summary[name]));
 }
 
 /** Whether two summaries say alike, so a caller's analysis may stop at an edit keeping it. */
 export function sameSummary(first: Summary, second: Summary): boolean {
-  return (
-    first === second ||
-    (first.unseen === second.unseen &&
-      first.observesHeap === second.observesHeap &&
-      sameInputs(first.calls, second.calls) &&
-      sameInputs(first.reassigns, second.reassigns) &&
-      sameInputs(first.access, second.access) &&
-      sameEffects(first.effects, second.effects) &&
-      sameValue(first.result, second.result) &&
-      sameValue(first.gives, second.gives) &&
-      sameRequirements(first.requirements, second.requirements) &&
-      sameCycles(first.always, second.always) &&
-      sameInputs(first.callReach, second.callReach) &&
-      sameInputs(first.leaks, second.leaks) &&
-      sameConversions(first.conversions, second.conversions))
+  return first === second || fieldNames.every((name) => sameField(name, first, second));
+}
+
+/** Whether `first` and `second` say alike in their field `name`. */
+function sameField<Field extends keyof Summary>(name: Field, first: Summary, second: Summary) {
+  return summaryFields[name].same(first[name], second[name]);
+}
+
+/** What a call that may run any of `summaries`' functions does: what each may. */
+export function joinedSummaries(summaries: readonly Summary[]): Summary {
+  return summaryOf(
+    summaryBy((name) => summaryFields[name].joined(summaries.map((summary) => summary[name]))),
   );
+}
+
+/** `summary` re-expressed by `mapping`. */
+export function mappedSummary(summary: Summary, mapping: SummaryMapping): Summary {
+  return summaryOf(summaryBy((name) => summaryFields[name].mapped(summary[name], mapping)));
 }
 
 /**

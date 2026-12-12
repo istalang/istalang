@@ -285,7 +285,7 @@ class FunctionLowering implements EntryContext {
     this.code.contextConstant(value, name, made, span);
     const flow = this.tables.declared.flowOf(this.body, declaration.initializer);
     const end = { kind: 'contextConstant', into: value, name, span } as const;
-    writeFlow(this, flow, { parameters: [], end });
+    writeFlow(this, flow, { parameters: [], slots: [], end });
     this.code.place(made);
     this.code.return(value, span);
     return this.#entry(listed);
@@ -304,7 +304,11 @@ class FunctionLowering implements EntryContext {
       root.kind === 'Block'
         ? this.tables.declared.flowOf(this.body, root)
         : this.tables.declared.nestedFlowOf(this.body, root);
-    writeFlow(this, flow, { parameters, end: { kind: 'return' } });
+    writeFlow(this, flow, {
+      parameters,
+      slots: this.frame.parameters,
+      end: { kind: 'return' },
+    });
   }
 
   fitted(value: Register, type: Type, fit: Fit, site: NodeOf<string>): Register {
