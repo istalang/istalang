@@ -180,8 +180,9 @@ A parameter says two independent things about the argument's own value: whether 
   parameters. Natives claim them: `push`'s `x`, `op_setIndex`'s `value`, `put`'s `value`, and a map's
   new key and value are `esc`. A parameter `@Keeps` names as kept must be `esc`.
 - **`esc` is conditional on function arguments; `mut` is declared.** In a higher-order function's
-  body, a call to a function parameter counts as keeping its arguments, for that body's own holders,
-  and never as changing them unless the declared type says `mut`. At each call, the `esc` words of the
+  body, a call to a function parameter counts as keeping its arguments for that body's own later
+  holders only, never as keeping the body's own parameters (the caller's conditional `esc` covers
+  those), and never as changing them unless the declared type says `mut`. At each call, the `esc` words of the
   lambda passed, read from its body as its types are, apply to the arguments whose type reaches that
   lambda parameter's type; so a lambda that keeps its parameter doesn't force `esc` onto the
   higher-order function. Keeping is a checker fact only, so this changes nothing at run time. `mut`
@@ -189,7 +190,10 @@ A parameter says two independent things about the argument's own value: whether 
   borrowed, so a callback that changes what it is given must be allowed by the declared type,
   `reduce(mut initial: A, f: fn(mut A, T) -> A)`, and a lambda with a `mut` parameter fits only such
   a type. A stored function value is judged by its declared `Fn`.
-- **What the caller pays:** a `mut` argument still used afterwards needs `clone`; an `esc` argument
+- **What the caller pays:** a `mut` argument still used afterwards needs `clone`, unless the
+  function changes that parameter only through calls to its function parameters and the lambda
+  passed at this call has no `mut` parameter there (`rows.reduce(0, fn a, r: a + r.n)` costs
+  nothing); an `esc` argument
   is a kept holder (rule 2), so the caller needs `clone` when it later opens its variable, or stays
   live across code that may open the kept value, while the kept holder lives:
   `slot.put(order); order.lines.push(l)` asks for `slot.put(clone(order))`, and `batch.push(order);
@@ -208,12 +212,16 @@ A parameter says two independent things about the argument's own value: whether 
 Parameters say what a call does to its arguments' values; `confined` says what it does to shared
 state. A function is **confined** when the only shared state it writes is handle state reachable from
 its arguments: no context constant, no transient or cell it didn't create, and no handle reached
-otherwise; it passes no `&`
-parameter on to an async call, releases nothing whose `dispose` isn't confined, and calls only
-confined functions, §9.1's implicit calls included.
+otherwise; it passes no `&` parameter on to an async call, and releases nothing whose `dispose` isn't
+confined. Its calls compose by reach, §9.1's implicit calls included: a confined call writes only
+what its arguments reach, so the caller stays confined only when those arguments come from its own
+parameters or from values it created, not from a context constant, a transient or a handle read
+otherwise.
 
-- **Judged at each call by type:** a confined call may write handle state of the types its
-  arguments can reach, and nothing else, so `outbox.send(m)` and `slot.put(v)` are confined, and
+- **Judged at each call by reach,** defined once: a non-function argument reaches the handle types
+  its type can reach; a function argument reaches what its own body writes, a lambda judged where it
+  is written, a stored function value everything. A confined call may write handle state its
+  arguments reach, and nothing else, so `rows.map(fn r: r.total)` writes nothing, so `outbox.send(m)` and `slot.put(v)` are confined, and
   `const items = cart->items; outbox.send(m); log(items)` needs no `clone`, since an `Outbox` can't
   reach a cart's items.
 - **Inferred from the body within a package,** as a greatest fixpoint over recursive functions, so a
@@ -236,8 +244,9 @@ confined functions, §9.1's implicit calls included.
   ends. `confined` is inferred within a package (rule 5), and §16's cycle facts stay read from
   bodies, as today.
 - **Code that may open a place,** cited by rules 2, 4 and 7, is: a call taking it through a `mut`
-  or `&` parameter; for handle state, a call one of whose arguments can reach a handle of that
-  state's type (judged by type, since handles alias), or one that isn't confined; for other shared
+  or `&` parameter; for handle state, a call one of whose arguments reaches a handle of that
+  state's type (reach as rule 5 defines it, by type, since handles alias), or one that isn't
+  confined; for other shared
   state, a call that isn't confined; the flow's own opening of it; and a wait (`await`, a `select`), since other executions
   run during one. The held-read predicate (`held-reads.ts`, moving beside `flow-ir.ts`) already lists
   the same three, and lowering uses it trusting no fact or claim.
@@ -265,8 +274,9 @@ passed by `&` (**lent**):
 - **Arguments are evaluated first,** then the lend starts: it finds its slot (a missing key panics, as
   `op_index` does), opens the path by copying each shared node down to the slot, and holds every
   container on it.
-- **The callee must be `confined`,** and no other argument passed to a `mut` or `&` parameter, nor a
-  closure given, may reach an overlapping path. A confined function's own function parameter is
+- **The callee must be `confined`,** and no other argument may be code that may open the lent place
+  (rule 6): none passed to a `mut` or `&` parameter may reach an overlapping path, and none may reach
+  a handle whose state holds the lent root, so `store->cart.checkout(store)` is an error. A confined function's own function parameter is
   confined where it calls it, so `fn updateAt(m: &Map<K, V>, k: K, f: fn(&V)): f(&m[k])` lends.
 - **No lends to async functions,** as today; a confined function passes no `&` parameter on to one.
 - **The lend's holds** make a write the checker missed copy the container instead of moving the slot
@@ -448,3 +458,6 @@ Kept so that later reviews don't reopen them.
   arguments, judged by type". The strict form made `send`, `put` and `take` unconfined, taxing every
   read through `->` held across a send and blocking lends like `orders[id].ship(outbox)`. A separate
   per-type `confined` level was not needed.
+- **A confined call's writes judged without its arguments' origin: replaced** by composition by
+  reach. A confined `clearCart(state)` with `state` read from a context constant made its caller
+  look confined while it wrote the lent slot.
