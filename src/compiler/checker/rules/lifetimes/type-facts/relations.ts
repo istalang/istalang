@@ -11,9 +11,9 @@
  *   one `Slot`), so the graph only ever says more than the types do, never less; the analysis's
  *   own `mayHoldOne` and `mayReachOne` stay at this grain, stated over reaches folded through
  *   handles' cells, whose type arguments it never sees, while `mayAlias` unifies a handle's own
- *   type arguments. What a plain
- *   function, a type parameter or an `any` value holds is any handle at all. Whether a part reaches
- *   a disposable at all, relevance, is the one level Sendable and Inert read
+ *   type arguments. What a plain function, a type parameter or an `any` value holds is any handle
+ *   at all. Whether a part reaches a disposable at all, relevance, is the one level Sendable and
+ *   Inert read
  *   (types/traits/derived/sendability.ts), which this asks of each part it folds over, on the one
  *   walk over what a value holds (types/properties/value-walk.ts).
  * - **Containing is by value:** through fields, elements and variants, never behind a handle.
