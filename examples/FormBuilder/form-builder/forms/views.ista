@@ -24,7 +24,7 @@ import (
 ) from './model'
 import (
   FieldWidget, FormEvent, LayoutWidget, Node, Option, ParentUi
-  RepeatWidget, Row, VariantWidget
+  RepeatWidget, Row, ValueKind, VariantWidget
 ) from './tree'
 
 # Where a view is built: its form's graph and submit flag, and whether its parent is visible.
@@ -113,6 +113,7 @@ struct FieldView<T: Inert>:
   field: Field<T>? = none # none: pathless, shows `value` only
   hide: Shown? = none # the hidden node wrapping `field`, if `when` can hide it
   widget: inert fn() -> FieldWidget
+  kind: ValueKind
   label: Label
   help: Label? = none
   value: (inert fn() -> T?)? = none # a computed value: read-only
@@ -176,6 +177,7 @@ fn build<T: Inert & Encodable & Decodable>(self: FieldView<T>, at: Place) -> Vie
         Node.Field(
           key: self.key
           widget: self.widget()
+          kind: self.kind
           parent: _maybe(self.parent)
           label: self.label.toValue()
           help: _maybe(self.help?.toFn())

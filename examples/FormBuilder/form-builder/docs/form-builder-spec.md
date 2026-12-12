@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: examples/FormBuilder
 last_verified: 2026-11-15
-last_updated: 2026-11-23
+last_updated: 2026-12-12
 tags: [form-builder, specification, istalang]
 ---
 
@@ -99,7 +99,7 @@ They compose through the tree with mapped types, so `OrderData = Group<OrderMode
 
 **Previewing.** The editor's preview restarts the form's browser function on each new version and replays the events recorded so far, so the preview keeps what the user has typed.
 
-**Running.** The form runs in the browser, in the TypeScript interpreter, inside a Web Worker. The host starts the form's browser function once, as a live run, which holds the form for the whole session: the host starts a function with JSON arguments and disposes what it holds when it returns, so the form lives as long as the run. The run waits for each event on a host extern, `nextEvent`, and gives each tree to another, `show` (`forms/form.ista`).
+**Running.** The form runs in the browser, on the page's main thread: its program is built to JavaScript (`ista build`) and started through `istalang/live`, in the page's realm, so the trees it shows reach React directly. The host starts the form's browser function once, as a live run, which holds the form for the whole session: the host starts a function with JSON arguments and disposes what it holds when it returns, so the form lives as long as the run. The run waits for each event on a host extern, `nextEvent`, and gives each tree to another, `show` (`forms/form.ista`).
 - **Rendering:** the frontend renders each tree with React, keyed by node key. The runtime gives a host the same frozen object for a value it gave before, kept unchanged (spec §17.4, "Stable references"), and the computed views keep an unchanged node's object, so a frontend drawing in the interpreter's JavaScript realm gets it again and React's memoization works without a diffing pass. No identity crosses a message channel.
 - **Drafts:** a partly filled form may be saved at any time; drafts are not validated.
 
@@ -391,9 +391,9 @@ The generated code describes each node with a struct, `FieldView`, `RepeatView`,
 A `Node` tree:
 - `Layout`, `Field`, `Repeat` (with `Row`s), `Variant` and `Mount`;
 - each node has its key, its widget enum value with evaluated ui props, `ParentUi`, label and errors;
-- a field's value and options are JSON-encoded.
+- a field's value and options are JSON-encoded, and a field carries its value kind (`ValueKind`, its type as the form JSON declares it), which says how to encode what is typed into it: a text input alone can't tell `"10115"` from `10115`.
 
-The frontend draws it with a generic recursive component and sends events by key. It knows nothing about any particular form.
+The frontend draws it with a generic recursive component and sends events by key. It knows nothing about any particular form. `form-builder/renderer/` is such a frontend, in React.
 
 ## 7. Design decisions
 

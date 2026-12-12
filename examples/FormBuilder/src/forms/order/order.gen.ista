@@ -10,7 +10,8 @@ import Graph from '../../../form-builder/computed/computed'
 import Form, Problems, User from '../../../form-builder/forms/form'
 import Field, Group, Hidden, List, Variant from '../../../form-builder/forms/model'
 import (
-  FieldWidget, LayoutWidget, ParentUi, RepeatWidget, VariantWidget
+  FieldWidget, LayoutWidget, ParentUi, RepeatWidget, ValueKind
+  VariantWidget
 ) from '../../../form-builder/forms/tree'
 import (
   CaseView, Choice, FieldView, LayoutView, Options, Place
@@ -66,6 +67,7 @@ fn orderView(at: Place, m: OrderModel, ctx: OrderCtx) -> View:
         key: "n2"
         field: m.country
         widget: fn(): FieldWidget.Select(none)
+        kind: ValueKind.Text
         label: fn(): "Country"
         checks: [
           checks.answered()
@@ -96,6 +98,7 @@ fn orderView(at: Place, m: OrderModel, ctx: OrderCtx) -> View:
         field: m.city.node
         hide: m.city.shown
         widget: fn(): FieldWidget.Select(none)
+        kind: ValueKind.Text
         label: fn(): "City"
         checks: [checks.answered()]
         options: Options.Rows(
@@ -125,6 +128,7 @@ fn orderView(at: Place, m: OrderModel, ctx: OrderCtx) -> View:
                 key: `n6@${row1}`
                 field: r1.fields.sku
                 widget: fn(): FieldWidget.Input(none)
+                kind: ValueKind.Text
                 label: fn(): "SKU"
                 checks: [checks.required(fn(): true)]
               }.build(at)
@@ -133,6 +137,7 @@ fn orderView(at: Place, m: OrderModel, ctx: OrderCtx) -> View:
                 parent: fn(): ParentUi.Tablerow(80)
                 field: r1.fields.qty
                 widget: fn(): FieldWidget.Input(none)
+                kind: ValueKind.Integer
                 label: fn(): "Qty"
                 checks: [checks.answered(), checks.min(fn(): 1)]
               }.build(at)
@@ -143,6 +148,7 @@ fn orderView(at: Place, m: OrderModel, ctx: OrderCtx) -> View:
       fn at: FieldView{
         key: "n8"
         widget: fn(): FieldWidget.Input(none)
+        kind: ValueKind.Integer
         label: fn(): "Total quantity"
         value: fn(): logic.totalQty(data.items)
       }.build(at)
@@ -161,6 +167,7 @@ fn orderView(at: Place, m: OrderModel, ctx: OrderCtx) -> View:
                 key: "n10"
                 field: m.payment.cases.card.fields.last4
                 widget: fn(): FieldWidget.Input(none)
+                kind: ValueKind.Text
                 label: fn(): "Last 4 digits"
                 checks: [checks.answered(), checks.pattern(fn(): "^[0-9]{4}$")]
               }.build(at)
@@ -174,6 +181,7 @@ fn orderView(at: Place, m: OrderModel, ctx: OrderCtx) -> View:
                 key: "n11"
                 field: m.payment.cases.wire.fields.iban
                 widget: fn(): FieldWidget.Input(none)
+                kind: ValueKind.Text
                 label: fn(): "IBAN"
                 checks: [checks.answered()]
               }.build(at)
@@ -189,6 +197,7 @@ fn orderView(at: Place, m: OrderModel, ctx: OrderCtx) -> View:
         widget: fn(): FieldWidget.Textarea(
           (if logic.totalQty(data.items) > 1000: 6 else: 3)
         )
+        kind: ValueKind.Text
         label: fn(): "Delivery note"
         checks: [checks.answered()]
       }.build(at)

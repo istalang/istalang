@@ -4,11 +4,8 @@
  * each tree `show` gets.
  */
 
-const questionnaire = {
-  id: 'q1',
-  title: 'Questionnaire',
-  schema: { id: 'q1', version: '1.0.0', module: 'q1.gen' },
-};
+import { sourceMocks } from '../../sources/mocks.ts';
+import { questionnaire, supplierMocks } from './supplier-mocks.ts';
 
 const set = (key, value) => ({ _type: 'Set', key, value: JSON.stringify(value) });
 const addRow = (key) => ({ _type: 'AddRow', key });
@@ -55,29 +52,9 @@ const events = [
   { _type: 'Submit' },
 ];
 
-const users = [
-  { id: 'u7', name: 'Anna' },
-  { id: 'u8', name: 'Ben' },
-];
-
 export default {
   '/pkg/form-builder/forms/form.nextEvent()': () => Promise.resolve(events.shift()),
   '/pkg/form-builder/forms/form.show(/pkg/form-builder/forms/tree.Node)': () => null,
-  '/pkg/src/sources/geo.countries(String)': () => [
-    { id: 'de', name: 'Germany' },
-    { id: 'nl', name: 'Netherlands' },
-  ],
-  '/pkg/src/sources/geo.cities(String)': () => [{ id: 'ber', name: 'Berlin' }],
-  '/pkg/src/sources/geo.regions()': () => [{ code: 'eu', name: 'Europe' }],
-  '/pkg/src/forms/supplier/crm.users(String)': (search) =>
-    users.filter((u) => u.name.includes(search)),
-  '/pkg/src/forms/supplier/crm.user(String)': (id) => users.find((u) => u.id === id) ?? null,
-  '/pkg/src/forms/supplier/crm.creditLimit(String)': (vatId) =>
-    vatId === 'DE123456' ? 5000n : null,
-  '/pkg/src/forms/supplier/crm.orders(String)': (vatId) =>
-    vatId === 'DE123456' ? [{ note: 'first' }, { note: null }] : [],
-  '/pkg/src/forms/supplier/forms-catalog.list(String)': () => [questionnaire],
-  '/pkg/src/forms/supplier/forms-catalog.get(String)': (id) =>
-    id === questionnaire.id ? questionnaire : null,
-  '/pkg/src/sources/approvals.ask(String, String)': () => true,
+  ...sourceMocks,
+  ...supplierMocks,
 };

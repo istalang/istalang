@@ -5,7 +5,7 @@
 import * as checks from '../../../../form-builder/forms/checks'
 import User from '../../../../form-builder/forms/form'
 import Field from '../../../../form-builder/forms/model'
-import FieldWidget, LayoutWidget from '../../../../form-builder/forms/tree'
+import FieldWidget, LayoutWidget, ValueKind from '../../../../form-builder/forms/tree'
 import FieldView, LayoutView, Place, View from '../../../../form-builder/forms/views'
 
 struct Params { name: String }
@@ -31,6 +31,7 @@ fn view(at: Place, m: Model, ctx: Ctx, k: String) -> View:
         key: `${k}/n2`
         field: m.phone
         widget: fn(): FieldWidget.Input(none)
+        kind: ValueKind.Text
         label: fn(): "Phone"
         checks: [checks.answered()]
       }.build(at)

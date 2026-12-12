@@ -14,7 +14,7 @@ import (
 ) from '../../../form-builder/forms/model'
 import (
   FieldWidget, Gap, LabelStyle, LayoutWidget, Orientation
-  ParentUi, RepeatWidget, VariantWidget
+  ParentUi, RepeatWidget, ValueKind, VariantWidget
 ) from '../../../form-builder/forms/tree'
 import (
   CaseView, Choice, DynamicView, FieldView, Item, LayoutView
@@ -61,6 +61,7 @@ fn addressView(at: Place, m: AddressModel, ctx: AddressCtx, k: String) -> View:
         key: `${k}/n2`
         field: m.street
         widget: fn(): FieldWidget.Input(none)
+        kind: ValueKind.Text
         label: fn(): "Street"
         checks: [checks.required(fn(): true), checks.maxLength(fn(): 120)]
       }.build(at)
@@ -73,6 +74,7 @@ fn addressView(at: Place, m: AddressModel, ctx: AddressCtx, k: String) -> View:
             parent: fn(): ParentUi.Hstack(1.0)
             field: m.zip
             widget: fn(): FieldWidget.Input(none)
+            kind: ValueKind.Text
             label: fn(): "ZIP"
             checks: [checks.answered(), checks.pattern(fn(): logic.zipPattern(ctx.params.country))]
           }.build(at)
@@ -81,6 +83,7 @@ fn addressView(at: Place, m: AddressModel, ctx: AddressCtx, k: String) -> View:
             parent: fn(): ParentUi.Hstack(3.0)
             field: m.city
             widget: fn(): FieldWidget.Input(none)
+            kind: ValueKind.Text
             label: fn(): "City"
             checks: [checks.answered()]
           }.build(at)
@@ -122,6 +125,7 @@ fn categoryView(at: Place, m: CategoryModel, ctx: CategoryCtx, k: String) -> Vie
         key: `${k}/n2`
         field: m.name
         widget: fn(): FieldWidget.Input(none)
+        kind: ValueKind.Text
         label: fn(): "Category"
         checks: [checks.answered()]
       }.build(at)
@@ -249,6 +253,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
                     parent: fn(): ParentUi.Hstack(2.0)
                     field: m.company.fields.name
                     widget: fn(): FieldWidget.Input("ACME Ltd.")
+                    kind: ValueKind.Text
                     label: fn(): "Name"
                     help: fn(): "As registered"
                     checks: [
@@ -262,6 +267,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
                     parent: fn(): ParentUi.Hstack(1.0)
                     field: m.company.fields.vatId
                     widget: fn(): FieldWidget.Input(none)
+                    kind: ValueKind.Text
                     label: fn(): "VAT ID"
                     checks: [checks.answered(), checks.pattern(fn(): "^[A-Z]{2}[0-9]{6,12}$")]
                   }.build(at)
@@ -271,6 +277,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
                 key: "n8"
                 field: m.company.fields.email
                 widget: fn(): FieldWidget.Input(none)
+                kind: ValueKind.Text
                 label: fn(): "Email"
                 checks: [checks.answered(), checks.format(checks.Format.Email)]
               }.build(at)
@@ -278,6 +285,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
                 key: "n9"
                 field: m.confirmEmail.node
                 widget: fn(): FieldWidget.Input(none)
+                kind: ValueKind.Text
                 label: fn(): "Confirm email"
                 checks: [
                   checks.answered()
@@ -293,6 +301,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
                 widget: fn(): FieldWidget.Textarea(
                   (if ctx.params.tier == "gold": 8 else: 4)
                 )
+                kind: ValueKind.Text
                 label: fn(): "Description"
                 default: fn(): ""
                 checks: [checks.maxLength(fn(): 2000)]
@@ -301,6 +310,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
                 key: "n11"
                 field: m.company.fields.size
                 widget: fn(): FieldWidget.Select(none)
+                kind: ValueKind.Text
                 label: fn(): "Size"
                 default: fn(): "small"
                 options: Options.Items([
@@ -318,6 +328,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
                 key: "n12"
                 field: m.company.fields.legalForm
                 widget: fn(): FieldWidget.Radio(Orientation.Horizontal)
+                kind: ValueKind.Text
                 label: fn(): "Legal form"
                 checks: [checks.answered()]
                 options: Options.Items([
@@ -332,6 +343,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
                 field: m.company.fields.capital.node
                 hide: m.company.fields.capital.shown
                 widget: fn(): FieldWidget.Input(none)
+                kind: ValueKind.Number
                 label: fn(): "Share capital"
                 checks: [checks.answered(), checks.min(fn(): 0.0), checks.multipleOf(fn(): 1000.0)]
               }.build(at)
@@ -339,6 +351,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
                 key: "n14"
                 field: m.company.fields.employees
                 widget: fn(): FieldWidget.Input(none)
+                kind: ValueKind.Integer
                 label: fn(): "Employees"
                 checks: [
                   checks.answered()
@@ -364,6 +377,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
                 key: "n15"
                 field: m.company.fields.founded
                 widget: fn(): FieldWidget.Datepicker
+                kind: ValueKind.Date
                 label: fn(): "Founded"
                 checks: [
                   checks.answered()
@@ -375,6 +389,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
                 key: "n16"
                 field: m.company.fields.logo
                 widget: fn(): FieldWidget.Upload(true)
+                kind: ValueKind.File
                 label: fn(): "Logo"
                 checks: [
                   checks.answered()
@@ -386,6 +401,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
                 key: "n17"
                 field: m.company.fields.country
                 widget: fn(): FieldWidget.Select(none)
+                kind: ValueKind.Text
                 label: fn(): "Country"
                 checks: [checks.answered()]
                 options: Options.Rows(
@@ -417,6 +433,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
                 field: m.company.fields.city.node
                 hide: m.company.fields.city.shown
                 widget: fn(): FieldWidget.Select(none)
+                kind: ValueKind.Text
                 label: fn(): "Main city"
                 checks: [checks.answered()]
                 options: Options.Rows(
@@ -437,6 +454,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
             key: "n20"
             field: m.manager
             widget: fn(): FieldWidget.Autocomplete("Type a name")
+            kind: ValueKind.Text
             label: fn(): "Account manager"
             checks: [checks.answered()]
             options: Options.Search(
@@ -459,6 +477,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
             key: "n21"
             field: m.creditLimit
             widget: fn(): FieldWidget.Input(none)
+            kind: ValueKind.Integer
             label: fn(): "Credit limit"
             default: fn(): crm.creditLimit(data.company.vatId ?? "") ?? 0
           }.build(at)
@@ -494,6 +513,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
                     key: `n25@${row1}`
                     field: r1.fields.sku
                     widget: fn(): FieldWidget.Input(none)
+                    kind: ValueKind.Text
                     label: fn(): "SKU"
                     value: fn(): price.sku ?? ""
                   }.build(at)
@@ -502,6 +522,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
                     parent: fn(): ParentUi.Tablerow(240)
                     field: r1.fields.name
                     widget: fn(): FieldWidget.Input(none)
+                    kind: ValueKind.Text
                     label: fn(): "Product"
                     default: fn(): ""
                   }.build(at)
@@ -510,6 +531,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
                     parent: fn(): ParentUi.Tablerow(100)
                     field: r1.fields.amount
                     widget: fn(): FieldWidget.Input(none)
+                    kind: ValueKind.Number
                     label: fn(): "Price"
                     checks: [checks.answered(), checks.min(fn(): 0.0)]
                   }.build(at)
@@ -524,6 +546,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
                       key: `n29@${row1}@${row2}`
                       field: r2
                       widget: fn(): FieldWidget.Choice
+                      kind: ValueKind.Text
                       label: fn(): "Region"
                       checks: [checks.answered()]
                       options: Options.Rows(
@@ -572,6 +595,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
                     parent: fn(): ParentUi.Section(1)
                     field: r1.fields.name
                     widget: fn(): FieldWidget.Input(none)
+                    kind: ValueKind.Text
                     label: fn(): "Name"
                     checks: [checks.answered()]
                   }.build(at)
@@ -580,6 +604,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
                     parent: fn(): ParentUi.Section(1)
                     field: r1.fields.email
                     widget: fn(): FieldWidget.Input(none)
+                    kind: ValueKind.Text
                     label: fn(): "Email"
                     checks: [checks.answered(), checks.format(checks.Format.Email)]
                   }.build(at)
@@ -587,6 +612,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
                     key: `n34@${row1}`
                     field: r1.fields.primary
                     widget: fn(): FieldWidget.Toggle
+                    kind: ValueKind.Boolean
                     label: fn(): "Primary contact"
                     default: fn(): false
                   }.build(at)
@@ -615,6 +641,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
               key: `n37@${row1}`
               field: r1
               widget: fn(): FieldWidget.Choice
+              kind: ValueKind.Text
               label: fn(): "Certification"
               checks: [checks.answered()]
               options: Options.Items([
@@ -653,6 +680,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
                 key: `n41@${row1}`
                 field: r1.fields.note
                 widget: fn(): FieldWidget.Input(none)
+                kind: ValueKind.Text
                 label: fn(): "Order"
                 value: fn(): h.note ?? ""
               }.build(at)
@@ -668,6 +696,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
             key: "n43"
             field: m.payment.tag
             widget: fn(): FieldWidget.Segmented
+            kind: ValueKind.Text
             label: fn(): "Method"
             checks: [checks.answered()]
             options: Options.Items([
@@ -699,6 +728,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
                         key: "n46"
                         field: m.payment.cases.card.fields.holder
                         widget: fn(): FieldWidget.Input(none)
+                        kind: ValueKind.Text
                         label: fn(): "Card holder"
                         checks: [checks.answered()]
                       }.build(at)
@@ -706,6 +736,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
                         key: "n47"
                         field: m.payment.cases.card.fields.last4
                         widget: fn(): FieldWidget.Input(none)
+                        kind: ValueKind.Text
                         label: fn(): "Last 4 digits"
                         checks: [checks.answered(), checks.pattern(fn(): "^[0-9]{4}$")]
                       }.build(at)
@@ -726,6 +757,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
                         key: "n49"
                         field: m.payment.cases.wire.fields.deposit.fields.amount
                         widget: fn(): FieldWidget.Raw
+                        kind: ValueKind.Number
                         label: fn(): "Amount"
                         checks: [checks.answered(), checks.min(fn(): 0.0)]
                       }.build(at)
@@ -733,6 +765,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
                         key: "n50"
                         field: m.payment.cases.wire.fields.deposit.fields.currency
                         widget: fn(): FieldWidget.Choice
+                        kind: ValueKind.Text
                         label: fn(): "Currency"
                         checks: [checks.answered()]
                         options: Options.Items([
@@ -752,6 +785,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
                     key: "n51"
                     field: m.payment.cases.invoice.fields.terms
                     widget: fn(): FieldWidget.Input(none)
+                    kind: ValueKind.Integer
                     label: fn(): "Payment terms (days)"
                     default: fn(): 30
                     checks: [checks.min(fn(): 7), checks.max(fn(): 90)]
@@ -775,6 +809,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
                     key: "n53"
                     field: m.delivery.cases.standard.fields.window
                     widget: fn(): FieldWidget.Select(none)
+                    kind: ValueKind.Text
                     label: fn(): "Time window"
                     checks: [checks.answered()]
                     options: Options.Items([
@@ -792,6 +827,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
                     key: "n54"
                     field: m.delivery.cases.express.fields.at
                     widget: fn(): FieldWidget.Datepicker
+                    kind: ValueKind.Datetime
                     label: fn(): "Deliver at"
                     checks: [checks.answered()]
                   }.build(at)
@@ -803,6 +839,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
             key: "n55"
             field: m.extraForm
             widget: fn(): FieldWidget.Select(none)
+            kind: ValueKind.Text
             label: fn(): "Additional questionnaire"
             checks: [checks.answered()]
             options: Options.Rows(
@@ -838,6 +875,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
           fn at: FieldView{
             key: "n59"
             widget: fn(): FieldWidget.Input(none)
+            kind: ValueKind.Number
             label: fn(): "Catalog value"
             value: fn(): logic.catalogValue(data.prices)
           }.build(at)
@@ -845,6 +883,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
             key: "n60"
             field: m.score
             widget: fn(): FieldWidget.Input(none)
+            kind: ValueKind.Integer
             label: fn(): "Risk score"
             value: fn(): logic.score(data.company.employees ?? 0, data.certifications.length())
           }.build(at)
@@ -852,6 +891,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
             key: "n61"
             field: m.notes
             widget: fn(): FieldWidget.Textarea(none)
+            kind: ValueKind.Text
             label: fn(): if ctx.params.tier == "gold":
               "Notes for your account manager"
             else: "Notes"
@@ -862,6 +902,7 @@ fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
             key: "n62"
             field: m.agree
             widget: fn(): FieldWidget.Checkbox
+            kind: ValueKind.Boolean
             label: fn(): "I accept the terms"
             checks: [
               checks.answered()

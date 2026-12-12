@@ -19,10 +19,14 @@ One Node package and one Istalang package (`package.ista`, so `/pkg/` is this fo
   - `generator/`: a form's JSON to its Istalang module.
   - `computed/`: the derived-values graph.
   - `forms/`: the runtime.
-- `src/` is the example app.
-  - `forms/<form>/`: a form's JSON, its generated module, logic, suites, demo and demo host. It also
-    holds whatever only that form uses.
-  - `sources/`: the sources both forms import.
+  - `renderer/`: a React frontend for any served form (`serveForm` starts a built form's browser
+    function, `FormView` draws its trees).
+- `src/` is the example app, which serves each sample form with the renderer.
+  - `forms/<form>/`: a form's JSON, its generated module, logic, suites, demo and demo host, and
+    the app's start of it (`<form>.app.ts`). It also holds whatever only that form uses, with its
+    mocks.
+  - `sources/`: the sources both forms import, and their mocks, which the app and the demos'
+    hosts share.
 
 A form's generated module sits beside its JSON, and the generator derives its imports of the
 library from that place. Host extern keys follow module paths (`/pkg/form-builder/forms/form.show(…)`).
@@ -34,5 +38,13 @@ The scripts run the toolchain from the root's `dist`. Build it (`npm run build` 
 
 - `npm run generate` regenerates every `*.gen.ista`.
 - `npm run check` and `npm test` run `ista check` and `ista test`.
+- `npm run build:forms` builds each sample form, from its demo, to `build/<form>.live.js` with its
+  browser function as the one start; `npm run dev` and `npm run build` build them first, then
+  serve or bundle the app (Vite).
+- `npm run typecheck` checks the renderer and the app.
 
-The root's `test/examples.test.ts` runs all of these, plus the schema's `tsc` and both demos.
+A browser runs a built form through `istalang/live`, which needs Node's `buffer` and `util`
+shimmed: `vite.config.ts` aliases their browser ports.
+
+The root's `test/examples.test.ts` runs the checks, suites, generation and typecheck, plus the
+schema's `tsc` and both demos.
