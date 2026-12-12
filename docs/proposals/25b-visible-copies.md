@@ -1,5 +1,5 @@
 ---
-description: proposal 25B of docs/proposals (25A, ownership, is the alternative) — visible copies over copy-on-write, staged: one counted lifetime class for values reaching a disposable or an unbounded node, released at last use or, when a disposable is reachable, at block end, with counts installed only once a value is shared; `clone` an O(1) share the checker demands for every second holder a later in-place write meets; `&` one reference to a place, lends holding their container; one `confined` bit written on declarations; facts from signatures only; `let` parameters; read before changing value semantics, `clone`, `&`, parameters, holders and counting, or how the checker reports copies
+description: proposal 25B of docs/proposals (25A, ownership, is the alternative) — visible copies over copy-on-write, in three stages: every heap value in one counted class, a variable letting go at its last use unless it is the last holder of a disposable, counts installed only once a value is shared; `clone` an O(1) share the checker demands for every second holder a later in-place write meets; `&` one reference to a place, lends holding their container; one `confined` bit written on declarations; facts from signatures only; `let` parameters; read before changing value semantics, `clone`, `&`, parameters, holders and counting, or how the checker reports copies
 owner: tech-lead
 status: active
 applies_to: istalang
@@ -28,15 +28,13 @@ Proposal 25A (ownership) is the alternative that removes copy-on-write. Section 
 
 ## Stages
 
-Each stage stands alone, and the next starts only when the previous one's numbers justify it:
+An implementation order; each stage builds on the one before:
 
 1. **Runtime holders** (rule 3): one counted class, let-go at last use, lazy counts. No program
-   changes meaning; measure the sweeps.
-2. **Visible copies** (rules 1, 2, 4, 6): the checker's demands, first as warnings over the std,
-   the corpus and `examples/`, counting each kind, then as errors.
+   changes meaning.
+2. **Visible copies** (rules 1, 2, 4, 6, 7): the checker's demands, and `confined`, which reads
+   through `->` rely on.
 3. **`&` refers to the place** (rule 5): lends instead of copy-in for elements and handle values.
-4. **`confined`** (rule 7), which stage 3's lends and stage 2's reads through `->` rely on;
-   written before stage 3 starts.
 
 ## Example
 
@@ -74,14 +72,15 @@ state->cart.reset()               # error: reset isn't confined, and writes stat
 
 The runtime copies a shared value one node at a time (`Lifetimes.owned`): a write copies each shared
 node on its path, at that node's width. A node of an extern value struct declared
-**`@UnboundedSize`** (`Array`, `Map`, a future `Set`) has unbounded width; so does a path crossing a
-recursive type's cycle.
+**`@UnboundedSize`** (`Array`, `Map`, a future `Set`) has unbounded width. A path is written in the
+source, so every other write copies a bounded number of nodes, recursive types included.
 
-> A write is a **copy event** when it opens an unbounded node, or crosses a recursive type's cycle,
-> through a path on which some node has a second holder.
+> A write is a **copy event** when it opens an unbounded node through a path on which some node has
+> a second holder.
 
 - **Opening:** assigning into a node (`x.items[0] = 1`), passing it or a place in it by `&`, a `&self`
-  call on it, or passing it to a `let` parameter that is written.
+  call on it, or passing it to a `let` parameter (rule 4: a `let` parameter of an unbounded type may
+  be opened).
 - **Not opening:** reassigning a variable or a handle's field (`h->items = []`), which lets go of the
   old value; a write to a bounded field opens only the unbounded nodes above it
   (`xs[0].count += 1` opens `xs`).
@@ -103,19 +102,21 @@ recursive type's cycle.
   another keeps it, needs `clone` unconditionally (`b->items = clone(a->items)`).
 - `clone(x)` returns an equal value as a new holder, a prelude function known by name. A value comes
   from `clone` only when a `clone(…)` call made it. A `clone` the analysis finds unneeded, or of a
-  handle, is a warning; in generic code, only when unneeded at every instantiation.
+  handle, is a warning, outside generic code.
 
 ### 3. Runtime holders: one counted class
 
 Stage 1, and the base of the rest.
 
-- **One counted class.** A value is counted when its type reaches a disposable or an `@UnboundedSize`
-  node, derived as `lifetimeOf`'s `counted` class is today (`definition/tables/type-facts.ts`), which
-  gains "or reaches an unbounded node". Every other value (a plain struct, a tuple of numbers) keeps
-  today's sticky shared mark: a wrong mark there costs only a bounded copy.
-- **One release point:** a counted value is let go at its last use, extended to its block's end when
-  its type may reach a disposable, since `dispose` is observable and guards rely on block scope
-  (`const cleanup = onExit { … }`, a lock, a lease, §16).
+- **One counted class.** Every heap value not behind a seam is counted: `lifetimeOf`'s `inPlace`
+  class joins `counted` (`definition/tables/type-facts.ts`), and today's sticky shared mark
+  (`Lifetimes.#shared`) goes. One mechanism answers "may this write happen in place", so `p2 = p;
+  p2.x = 1` copies once, and `p` writes in place again after `p2` lets go.
+- **One release rule:** a variable lets go at its last use, unless it is the value's last holder and
+  the value may reach a disposable; that last release waits for the block's end, since `dispose` is
+  observable and guards rely on block scope (`const cleanup = onExit { … }`, a lock, a lease, §16).
+  So a dead variable is never a holder to the checker: `let more = jobs; more.push(next())` needs no
+  `clone`, even for an `Array<Future<…>>`.
 - **Lazy counts.** A value carries a count only once it is shared: the first second holder installs
   it, a let-go decrements it, and at one it is dropped and the value is unique again. A never-shared
   value pays nothing.
@@ -124,10 +125,10 @@ Stage 1, and the base of the rest.
   read): temporaries, locals built and returned, values only borrowed.
 - **The same machinery as disposables.** Counted values already have exact let-go on every path
   (register overwrite, block exit, unwinding, captures, async frames, natives), since disposal
-  depends on it; this class reuses it, its Definition verifier balance and its snapshot restore. One
-  difference stays: a disposable's count must reach zero to run `dispose`, so §16's cycle rule
-  applies to it; a value reaching only an unbounded node needs its count to read one, never zero, so
-  handle graphs (`shared struct Node { edges: Array<Node> }`) stay legal.
+  depends on it; the widened class reuses it, its Definition verifier balance and its snapshot
+  restore. One difference stays: a disposable's count must reach zero to run `dispose`, so §16's
+  cycle rule applies to values reaching one; any other value needs its count to read one, never
+  zero, so handle graphs (`shared struct Node { edges: Array<Node> }`) stay legal.
 - **Async frames** hold their by-value arguments until they end.
 - **Literals reaching an unbounded node** are built fresh each time, so no pool value is shared with
   code that writes it. Holders kept for good are listed with their claims: the constant pool,
@@ -180,9 +181,8 @@ passed by `&` (**lent**):
 - **Arguments are evaluated first,** then the place is lent.
 - **The callee must be `confined`** (rule 7), and no other argument or closure given may write an
   overlapping path. `reset` above isn't; `addLine` is.
-- **Two lends conflict** when their paths may overlap (`swap(&a[0], &a[1])`; `a.swapAt(0, 1)` is the
-  std's answer). Inside a body, lends through two `&` parameters whose types may overlap are
-  treated as overlapping, so callers keep §7.3's "one variable may be passed by `&` twice".
+- **No two `&` of one call overlap:** `f(&x, &x)` and `swap(&a[0], &a[1])` are errors, replacing
+  §7.3's "one variable may be passed by `&` twice", so two `&` parameters are always apart.
 - **No lends to async functions,** as today, and a `confined` function passes no `&` parameter on to
   an async call, so a lent place never outlives its lend.
 - A function value or `any(Trait)` is never `confined`, so only a local's place may be lent to one.
@@ -190,24 +190,26 @@ passed by `&` (**lent**):
   instead of moving the slot under the reference, so no reference dangles, in a native runtime too.
 - **At its start,** a lend finds its slot, so a missing key panics as `op_index` does. **At its end,**
   it panics if the slot no longer holds the node it last stored there; a reassignment through the
-  `&` or a copy-on-write copy stores a new node, which the check follows.
+  `&` or a copy-on-write copy stores a new node, which the check follows. The check stays in
+  production: holding the container prevents a dangling reference, and the check turns a callee's
+  writes lost to an orphaned node, after a wrong std claim, into a panic instead of silent data
+  loss.
 - **Releases run when they happen,** as through `&` to a variable.
-- **A user `Indexable`** keeps §7.3's copy-in and write-back through `op_index` and `op_setIndex`,
-  whose copy-in is a second holder like any other. A mutable accessor for user containers is left
-  for later.
-- `replace(&x, with)` is Rust's `mem::replace`, and `takeOut(&x)` is `replace(&x, T.default())`.
+- **A user `Indexable`'s element has no place:** `&g[i]`, and `g[i].f()` for a `&self` method, are
+  errors that write the steps out (`let e = g[i]; e.f(); g[i] = e`), so `&` has one meaning and
+  §7.3's copy-in and write-back go. Assignments (`g[k].x = v`, `g[k] += 1`, §10.2) stay. A mutable
+  accessor for user containers is left for later.
 
 ### 6. `let` parameters
 
 A parameter written `let x: T` may be changed, stored or returned by the callee, and lets go at its
 last use. To the caller it is a holder like any other: passed a variable's last use, it is the only
-holder and changes in place; passed a variable used afterwards, and written by the callee, it is a
-copy event, and the error asks for `clone`. Nothing is "moved".
+holder and changes in place; passed a variable used afterwards, it is a copy event when its type
+reaches an unbounded node (rule 4), and the error asks for `clone`. Nothing is "moved".
 
 - A borrowed parameter can't change (§6.1), so a callee that changes a value takes `let`; an error
   asking for `clone(xs)` of a borrowed parameter also offers `let xs`.
-- A captured `let` parameter is a cell (§6.4). `spawn` of a `let` at its last use captures it by value;
-  §7.4's `const` workaround goes.
+- A captured `let` parameter is a cell (§6.4); §7.4's `spawn` rules are unchanged.
 - Function types record it, as `Fn`'s `Args` records `&T` (§6.4). A function borrowing `T` fits where
   one taking `let T` is expected, through §6.4's wrapper, which lets go of the argument after the
   call; not the reverse.
@@ -215,7 +217,7 @@ copy event, and the error asks for `clone`. Nothing is "moved".
 
 ### 7. `confined`
 
-Stage 4. A function is **confined** when it writes no shared state that existed before the call
+Part of stage 2. A function is **confined** when it writes no shared state that existed before the call
 (nothing through `->`, no transient, no cell it didn't create), passes no `&` parameter on to an
 async call, releases nothing whose `dispose` writes, and calls only confined functions, §9.1's
 implicit calls included. It may read anything, and write what its signature shows.
@@ -245,9 +247,9 @@ No body can check an extern, so its claims are trusted, as `@Keeps` is (§5.5):
 
 - **It fails safe.** Holds trust nothing, so a wrong analysis or claim costs a copy, and a lend's
   container copies instead of dangling.
-- **It stages.** Stage 1 is useful alone, changes no meaning, and gates the rest on measurements.
-- **One machinery.** Counting reuses the disposables' class, release paths and checks; only values
-  actually shared pay for it.
+- **It stages.** Stage 1 is useful alone and changes no meaning.
+- **One machinery.** Every heap value is counted by the disposables' machinery, release paths and
+  checks; only values actually shared pay for it, and the sticky mark goes.
 - **Local reasoning.** Facts come from signatures, so a body edit never changes what a caller
   compiles.
 - **Little to write:** `clone` where a copy is caused, `let` where a value is handed over, and
@@ -261,52 +263,56 @@ No body can check an extern, so its claims are trusted, as `@Keeps` is (§5.5):
   finished async frame included.
 - **`&` to an element or a handle's value** (stage 3) changes it in place: code reading the place
   during the call sees the callee's changes, and a `dispose` of a value replaced through it runs at
-  once, both as `&` to a variable today. A callee that isn't `confined`, and overlapping lends, are
-  errors.
+  once, both as `&` to a variable today. A callee that isn't `confined`, two overlapping `&` in one
+  call, and `&` to a user container's element are errors.
 - Calls are judged by their callees' signatures and `confined`.
 
 ## Spec changes
 
-- §7.2: copy events, holders, `clone` as the cause. §7.3: one `&`; lends and what they exclude; the
-  lend holding its container; the slot checks; the async ban. §7.4: `spawn` of a `let`.
+- §7.2: copy events, holders, `clone` as the cause. §7.3: one `&`; lends and what they exclude; no
+  two overlapping `&` in a call; user containers' elements have no place; the lend holding its
+  container; the slot checks; the async ban.
 - §2.2 and the cheat sheet: `confined` and `let`. §6.1: `let` parameters. §6.3: overloads. §6.4:
   `let T` items and their fitting; a captured `let` parameter is a cell. §8.2: requirements written
   `confined`. §9: `confined` beside the marks.
-- §16: the counted class gains values reaching an unbounded node; release at last use, at block end
-  when a disposable is reachable; the cycle rule only for disposables. §18: test builds assert the
-  guarantee. §5.5: `@UnboundedSize`. §17.2: externs claiming `confined`. §19: `clone`, `replace`,
-  `takeOut`, `swapAt`.
+- §16: every heap value is counted; a variable lets go at its last use unless it is the last holder
+  of a value that may reach a disposable; the cycle rule only for disposables. §18: test builds assert the
+  guarantee. §5.5: `@UnboundedSize`. §17.2: externs claiming `confined`. §19: `clone`.
 
 ## Implementation notes
 
-- **Stage 1:** `lifetimeOf`'s counted class gains "reaches an unbounded node"; codegen's `holders.ts`
-  emits let-go at last use for it, and block-end release only where a disposable is reachable; lazy
-  counts in `runtime/run/holders/lifetimes.ts`; lowering skips holds for provably unique registers;
-  literals built fresh. Measure the sweeps' time and memory, and the rate of real sharing.
+- **Stage 1:** `lifetimeOf`'s `inPlace` class joins `counted`, and `Lifetimes.#shared` goes;
+  codegen's `holders.ts` emits let-go at last use, a last holder of a disposable-reaching value
+  waiting for the block's end; lazy counts in `runtime/run/holders/lifetimes.ts`; lowering skips
+  holds for provably unique registers; literals built fresh.
 - **Stage 2:** the held-read predicate moves to `checker/surface/flow/`; `checker/rules/lifetimes`
-  widens to the counted class and reads callees' signatures. Run it as warnings over the std, the
-  corpus and `examples/`, and count the `clone`s it demands, precise and conservative, and its time.
+  widens to every heap value and reads callees' signatures; `confined` on declarations,
+  requirements and externs, checked beside `inert`.
 - **Stage 3:** element place steps in the Definition (a format version bump); lends that hold their
-  container's node; the slot checks.
-- **Stage 4:** `confined` on declarations, requirements and externs, checked beside `inert`.
+  container's node; the slot checks; `&` to a user container's element rejected.
 - **Migration:** `clone` across the std's `.ista`, the examples and the corpus; `@UnboundedSize`,
   `let` and `confined` on the std's natives; `confined` on functions callers lend into.
 
 ## Left for later
 
-- Finer `confined` facts (which handle types and paths a call writes), if the counts ask for them.
+- Finer `confined` facts (which handle types and paths a call writes).
 - A `confined` field on `Fn`, so stored callbacks can be lent to.
-- A mutable accessor for user containers (Swift's `_modify`).
+- A mutable accessor for user containers (Swift's `_modify`), giving their elements places.
 
 ## Decisions (the human's)
 
 - Copy-on-write stays the runtime; the checker makes its unbounded copies visible; `clone` marks the
   cause, and the language server marks the paying write.
-- One counted class for values reaching a disposable or an unbounded node, with the disposables'
-  machinery; released at last use, at block end when a disposable is reachable; counts installed only
-  once a value is shared; the cycle rule only for disposables.
-- Staged: runtime holders first, gated on measurements.
+- Every heap value is counted, with the disposables' machinery, and the sticky mark goes; a variable
+  lets go at its last use unless it is the last holder of a disposable-reaching value; counts are
+  installed only once a value is shared; the cycle rule only for disposables.
+- Staged as an implementation order, runtime holders first; no stage waits on measurements, since
+  no production code exists to measure.
+- `@UnboundedSize` stays written; recursive types aren't copy events.
+- `clone`, user-written `confined` and `let` parameters stay; `replace`, `takeOut` and `swapAt` aren't
+  part of the proposal.
 - Facts come from signatures only; `confined` is one bit, written on declarations; `Fn` is unchanged.
-- `&` is one reference to a place; a lend holds its container's node; user containers keep copy-in.
+- `&` is one reference to a place; no two `&` of a call overlap; a lend holds its container's node;
+  a user container's element has no place until a mutable accessor exists.
 - `let` parameters are holders like any other; nothing is moved.
 - Proposal 25A (ownership) is the alternative.
