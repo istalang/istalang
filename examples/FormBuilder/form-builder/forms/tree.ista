@@ -1,0 +1,154 @@
+# The tree the frontend draws, the widgets its nodes name (generated from the widget registry),
+# and the events it sends back.
+#
+# One enum per node kind, one variant per widget, its ui props as fields. A node is a value: the
+# frontend draws it with one generic recursive component and sends events by key, knowing nothing
+# of any particular form.
+
+import FormSnapshot from './model'
+
+enum LabelStyle { Top, Start, Hidden }
+
+enum Orientation { Horizontal, Vertical }
+
+enum Gap { Sm, Md, Lg }
+
+# What a field holds, as its form JSON types it: how a frontend encodes what is typed into it (a
+# text input alone can't tell "10115" from 10115). The generator sets it from the field's JSON type.
+# Rejected: deriving it from the field's value type (a trait giving each primitive its kind), as
+# Date, DateTime and FileId are aliases of String (model.ista), so the type can't tell a date or a
+# file id from text.
+enum ValueKind:
+  Text
+  Number
+  Integer
+  Boolean
+  Date
+  Datetime
+  File
+
+enum FieldWidget:
+  Input(placeholder: String?)
+  Textarea(rows: Int?)
+  Select(placeholder: String?)
+  Autocomplete(placeholder: String?) # provides ctx.search
+  Radio(orientation: Orientation?)
+  Segmented
+  Checkbox # draws its own label
+  Toggle # draws its own label
+  Datepicker
+  Upload(dropzone: Bool?)
+  Choice # drawn by its repeat
+  Raw # drawn by its repeat or control layout
+
+enum RepeatWidget:
+  Multiselect(placeholder: String?)
+  Checkboxes(orientation: Orientation?)
+  List(addLabel: String?, reorderable: Bool?)
+  Table(addLabel: String?)
+  Cards(addLabel: String?, title: String?)
+
+enum VariantWidget:
+  Inline # a case picker that writes the tag, and the case
+  Panel(title: String?) # the active case only
+
+enum LayoutWidget:
+  Section(title: String?, description: String?, collapsible: Bool?, labels: LabelStyle?)
+  Labeled(labels: LabelStyle?)
+  Money # a control: amount and currency as one input
+  Hstack(gap: Gap?, labels: LabelStyle?)
+  Wizard
+  Step(title: String, labels: LabelStyle?)
+  Tablerow
+  Markdown(markdown: String)
+  Errors
+  Divider
+
+# What a parent widget reads about a child (its ui.parent), by parent widget.
+enum ParentUi:
+  Section(span: Int?)
+  Hstack(grow: Float?)
+  Tablerow(width: Int?)
+
+struct Option:
+  value: String
+  label: String # value JSON-encoded
+
+enum Node:
+  Layout(
+    key: String
+    widget: LayoutWidget
+    parent: ParentUi?
+    label: String?
+    errors: Array<String>
+    children: Array<Node>
+  )
+  Field(
+    key: String
+    widget: FieldWidget
+    kind: ValueKind
+    parent: ParentUi?
+    label: String
+    help: String?
+    value: String?
+    options: Array<Option>
+    errors: Array<String>
+    readOnly: Bool
+  )
+  Repeat(
+    key: String
+    widget: RepeatWidget
+    parent: ParentUi?
+    label: String?
+    rows: Array<Row>
+    canAdd: Bool
+    errors: Array<String>
+  )
+  Variant(
+    key: String
+    widget: VariantWidget
+    parent: ParentUi?
+    label: String?
+    cases: Array<Option>
+    active: String?
+    body: Node?
+    errors: Array<String>
+  )
+  Mount(key: String, parent: ParentUi?, label: String?, form: FormSnapshot, errors: Array<String>) # a dynamic ref: the host runs the form it names, and sends its data back as a Set
+
+struct Row { key: String, node: Node }
+
+# The key of the node.
+fn key(self: Node) -> String:
+  match self:
+    case Layout(key: key, ...): key
+    case Field(key: key, ...): key
+    case Repeat(key: key, ...): key
+    case Variant(key: key, ...): key
+    case Mount(key: key, ...): key
+
+# The errors the node shows.
+fn errors(self: Node) -> Array<String>:
+  match self:
+    case Layout(errors: errors, ...): errors
+    case Field(errors: errors, ...): errors
+    case Repeat(errors: errors, ...): errors
+    case Variant(errors: errors, ...): errors
+    case Mount(errors: errors, ...): errors
+
+# The node and every node it shows, depth first: a layout's children, a repeat's rows' nodes and a
+# variant's active case.
+fn shown(self: Node) -> Array<Node>:
+  match self:
+    case Layout(children: children, ...): [self, ...children.flatMap(fn child: child.shown())]
+    case Repeat(rows: rows, ...): [self, ...rows.flatMap(fn row: row.node.shown())]
+    case Variant(body: body, ...): [self, ...(body?.shown() ?? [])]
+    case _: [self]
+
+# What the frontend sends, by the key of the node it acts on.
+enum FormEvent:
+  Set(key: String, value: String) # value JSON; a key names its row: n6@r1
+  Search(key: String, text: String) # typed into a search widget
+  AddRow(key: String)
+  RemoveRow(key: String, row: String)
+  Submit

@@ -3,7 +3,9 @@
  * build's bundler for the browser:
  *
  * - Of Node, every import of a built-in it can't resolve to a browser file is one a host must
- *   shim. The list is exactly what avsc, the Definition's encoding (definition/formats/avro/),
+ *   shim. One resolving to an npm package of the built-in's own name is such a shim, installed
+ *   (FormBuilder's app installs `buffer` and `util`, which its workspace hoists), so it counts
+ *   too. The list is exactly what avsc, the Definition's encoding (definition/formats/avro/),
  *   requires and its own package doesn't map for a browser: `buffer`, whose Buffers it reads and
  *   writes, and `util`, whose `inherits` builds its types. Anything more is a new cost of shipping
  *   the runtime to a browser, which this test makes a decision.
@@ -34,6 +36,9 @@ interface Bundled {
   readonly modules: readonly string[];
 }
 
+/** Whether `id`, what the built-in `name` resolved to, is an npm package standing in for it. */
+const isShim = (id: string, name: string) => id.includes(`/node_modules/${name}/`);
+
 /** Bundles `entry` for a browser; what it reaches. */
 async function bundled(): Promise<Bundled> {
   const reached = new Set<string>();
@@ -51,7 +56,7 @@ async function bundled(): Promise<Bundled> {
             return null;
           }
           const resolved = await this.resolve(source, importer, { skipSelf: true });
-          if (resolved !== null && !resolved.external) {
+          if (resolved !== null && !resolved.external && !isShim(resolved.id, name)) {
             return resolved;
           }
           reached.add(name);

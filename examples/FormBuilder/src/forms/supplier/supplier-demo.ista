@@ -1,0 +1,51 @@
+# The supplier form run as its hosts run it: the browser's driver serves a scripted session that
+# fills every step until a valid submit; then the backend validates values received as JSON: the
+# one served, a fresh model's, with nothing answered, and the served one holding a capital the
+# sole trader's form hides. `served` is the form as a browser serves it, with the demo's params and
+# user: the app's start.
+#
+#   ista run --host supplier-demo.host.mjs supplier-demo.ista
+
+import * as json from '/std/json'
+import replaceAll from '/std/strings'
+import Graph from '../../../form-builder/computed/computed'
+import User from '../../../form-builder/forms/form'
+import Group from '../../../form-builder/forms/model'
+import * as crm from './crm'
+import supplierForm, SupplierModel, SupplierParams, validateSupplier from './supplier.gen'
+
+const params = SupplierParams:
+  region: "eu"
+  tier: "gold"
+  products: [
+    struct{sku: "p1", name: "Widget"}
+    struct{sku: "p2", name: "Gadget"}
+  ]
+  owner: crm.User{id: "o1", name: "Olga"}
+
+const user = User:
+  id: "u1"
+  name: "Ann"
+  lang: "de"
+  role: "buyer"
+  today: "2026-11-15"
+
+# The form served until a valid submit, its whole value as JSON.
+live async fn served() -> String:
+  json.stringify(await supplierForm(params, user))
+
+live async fn main() -> String:
+  const value = await served()
+  json.stringify([
+    value
+    validated(params, user, value)
+    validated(params, user, json.stringify(Group.make<SupplierModel>(new Graph{}, none).seen()))
+    validated(params, user, value.replaceAll(`"capital":null`, `"capital":5000.0`))
+  ])
+
+# What the backend gives for `value`, received as JSON.
+live fn validated(params: SupplierParams, user: User, value: String) -> String:
+  match json.parse<Group<SupplierModel>.Seen>(value):
+    case Ok(received):
+      json.stringify(validateSupplier(params, user, received))
+    case Err(error): error.message

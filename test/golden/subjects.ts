@@ -25,6 +25,7 @@ import { isTestModulePath } from '../../src/foundation/language/well-known/testi
 import { loadProject } from '../../src/project/project.ts';
 import { corpusDirectory, runProgramOf, runPrograms } from '../corpus/programs.ts';
 import { specCode, specExamples } from '../corpus/spec-examples.ts';
+import { formBuilder, sampleForms } from '../form-builder.ts';
 import type { Ending } from './observation.ts';
 import type { ProgramRun, SuiteProject } from './pipeline/index.ts';
 import { type Scenario, scenarios } from './scenarios.ts';
@@ -65,7 +66,6 @@ export function statedEnding({ stated }: ProgramSubject): Partial<Ending> | unde
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const regressions = `${root}test/regressions/`;
 const amended = fileURLToPath(new URL('./amended/', import.meta.url));
-const formBuilder = `${root}examples/FormBuilder/`;
 const stdlib = `${root}src/stdlib/`;
 
 /** A spec example declaring the `main` a host starts. */
@@ -124,13 +124,13 @@ function checksAlone(code: string): boolean {
 }
 
 function formBuilderSubjects(): ProgramSubject[] {
-  return ['order', 'supplier'].map((form) => ({
+  return sampleForms().map(({ name, demo, host }) => ({
     kind: 'program',
-    name: form,
+    name,
     directory: formBuilder,
-    path: `${form}-demo.ista`,
-    text: readFileSync(`${formBuilder}${form}-demo.ista`, 'utf8'),
-    host: `${form}-demo.host.mjs`,
+    path: demo,
+    text: readFileSync(`${formBuilder}${demo}`, 'utf8'),
+    host,
   }));
 }
 

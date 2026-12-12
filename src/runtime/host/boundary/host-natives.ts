@@ -26,8 +26,15 @@
  * - A result JSON can't hold, or a promise that rejects, is a bug in the host, so it panics the run
  *   (§12), as a result of the wrong type does in the wrapper. Every such panic carries the trace
  *   of where the extern was called (runtime/natives/run-capabilities.ts `HostFilling`).
- * - This is the one shape the runtime takes. `ista run --host` loads plain functions taking the
- *   arguments spread and returning promises (cli/host-module.ts), and adapts them to it.
+ * - One shape for every host (§17.3): an extern takes its arguments spread, as JavaScript calls
+ *   any function, then what it is told about the call (`HostCall`), which a host needing no
+ *   resolver or instance leaves off. So an `ista run --host` module's default export, an
+ *   `istalang/live` start's externs and a host runtime's are the same objects, never adapted.
+ *   The call's place is after the arguments, so a host function with an optional or rest last
+ *   parameter receives it there, and a wrapper of externs passes it on as the last argument.
+ *   Rejected: the arguments as one array before the call, which a `--host` module, spec §17.3's
+ *   plain functions, would need adapting to; and the call as `this`, which arrow functions,
+ *   how hosts are written, can't take.
  */
 
 import { hasRole } from '../../../definition/tables/type-facts.ts';
@@ -64,8 +71,19 @@ export interface HostResolver {
   readonly onCancel: (callback: () => void) => void;
 }
 
-/** An extern a host implements, against JSON. */
-type HostExtern = (arguments_: readonly unknown[], call: HostCall) => unknown;
+/**
+ * An extern a host implements, against JSON: the extern's arguments, then the `HostCall`. Each
+ * host types its own parameters, which only the program's compiled extern guarantees, so a
+ * function of any parameters fits.
+ */
+type HostExtern = (...arguments_: never[]) => unknown;
+
+/** `extern` called as the runtime calls every host extern: its arguments, then the `HostCall`. */
+export const callHostExtern = (
+  extern: HostExtern,
+  arguments_: readonly unknown[],
+  call: HostCall,
+): unknown => (extern as (...given: readonly unknown[]) => unknown)(...arguments_, call);
 
 /** A host's externs, by key: `/pkg/purchase.chargeCard(String, Int)`, `/pkg/purchase.approvalDeadline`. */
 export type HostExterns = Readonly<Record<string, HostExtern>>;
@@ -120,7 +138,8 @@ function hostNative(extern: HostExtern): Native<HostContext> {
     };
     let given: unknown;
     try {
-      given = extern(
+      given = callHostExtern(
+        extern,
         passed.map((value) => plainOfJson(value, shape)),
         call,
       );

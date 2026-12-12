@@ -100,7 +100,7 @@ it('restores range cursors and a host-returned inclusive range in a fresh runtim
   );
   const seen: unknown[] = [];
   const externs = {
-    '/pkg/main.echo(/std/prelude.Range)': ([range]: readonly unknown[]) => {
+    '/pkg/main.echo(/std/prelude.Range)': (range: unknown) => {
       seen.push(range);
       return range;
     },

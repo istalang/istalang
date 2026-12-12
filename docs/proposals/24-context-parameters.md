@@ -17,7 +17,7 @@ a transient as a shared reach, whatever its type. Kept for the comparison.
 **Motivation.**
 - `transient let` (§7.1, proposal 13) exists for one need: a value a call shares with every call
   nested in it, such as the view and current reader `Computed` reads report to
-  (`examples/FormBuilder/computed.ista`). React calls it context.
+  (`examples/FormBuilder/form-builder/computed/computed.ista`). React calls it context.
 - A transient is a cell any nested activation may write, outside every signature. So no analysis
   can see who reads or changes it, and proposal 25's borrows can't be checked over it without a
   runtime check.
@@ -151,7 +151,7 @@ survives awaits and commits with no rule of its own.
 - Deleted: the transient machinery across the binder, checker, Definition (`places`, `functions`
   tables, ownership validation), codegen and runtime (`runtime/run/executions/transients.ts`,
   `objects/transient-scope.ts`, transients in snapshots).
-- Ported: `examples/FormBuilder/computed.ista` as in the Example, and its tests.
+- Ported: `examples/FormBuilder/form-builder/computed/computed.ista` as in the Example, and its tests.
 
 ## Open questions
 
