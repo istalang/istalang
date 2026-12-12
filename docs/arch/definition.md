@@ -95,8 +95,7 @@ refused at load, never midway through an instance. It refuses:
 - lends (`lends.ts`, over the forward analysis it shares with ownership, `forward.ts`) that don't
   end innermost first on every path, stay open at a wait or the call's end, are read once ended,
   or outlive their root; a lend rooted at a register or stepping into no element, a plain
-  `reference` stepping into one, and an element stepped into by a key of another type than its
-  container's (an array's `Int`, a map's `K`) (`parts/`).
+  `reference` stepping into one, and an element step into no array or map (`parts/`).
 
 ## Frames
 
