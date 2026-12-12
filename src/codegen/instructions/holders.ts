@@ -19,13 +19,18 @@ export interface HolderScope {
 }
 
 /**
- * The registers of `scope`'s entry holding counted values, which it lets go of as a panic passed
- * over unwinds through it: a register let go of or moved out is emptied, so what one holds then
- * is what it holds.
+ * The registers of `scope`'s entry a panic passed over lets go of as it unwinds through it: those
+ * holding counted values, and those a lend writes, whose lends it ends. A register let go of,
+ * moved out or ended is emptied, so what one holds then is what it holds.
  */
-export function countedRegisters(scope: HolderScope): readonly string[] {
+export function unwoundRegisters(
+  scope: HolderScope & { readonly entry: Pick<CodeFunction, 'instructions'> },
+): readonly string[] {
+  const lends = new Set(
+    scope.entry.instructions.flatMap((each) => (each.kind === 'lend' ? [each.into] : [])),
+  );
   return scope.entry.registers.flatMap((_, index) =>
-    lifetime(scope, index) === 'counted' ? [register(index)] : [],
+    lifetime(scope, index) === 'counted' || lends.has(index) ? [register(index)] : [],
   );
 }
 
@@ -44,7 +49,7 @@ export function held(scope: HolderScope, index: Register): string {
 
 /**
  * Empties each of `registers` holding a counted value, as it is moved out, so a panic unwinding
- * lets go of none twice (`countedRegisters`); any other holds nothing to let go of.
+ * lets go of none twice (`unwoundRegisters`); any other holds nothing to let go of.
  */
 function emptied(scope: HolderScope, registers: readonly Register[]): string {
   const counted = registers.filter((each) => lifetime(scope, each) === 'counted');

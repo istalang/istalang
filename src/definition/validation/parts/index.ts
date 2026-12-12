@@ -62,6 +62,8 @@ const partSteps: Handlers<PartScope, Instruction, [], Reached | undefined> = {
   load: (scope, i) => placeType(scope, i.place),
   store: (scope, i) => placeType(scope, i.place),
   reference: (scope, i) => placeType(scope, i.place),
+  lend: (scope, i) => lentPlace(scope, i.place),
+  endLend: noPart,
   constant: noPart,
   move: noPart,
   copy: noPart,
@@ -256,11 +258,41 @@ function stepped(scope: PartScope, from: TypeReference, step: PlaceStep): Reache
       const { name, fields } = variant.part;
       return within('field', step.field, typesOf(fields), `${entry.name}.${name}`);
     }
+    case 'element':
+      return elementType(scope, type, step.key);
     default: {
       const unhandled: never = step;
       return unhandled;
     }
   }
+}
+
+/**
+ * The type of an `Array`'s or a `Map`'s element, whose container the type table says: an array's
+ * key an `Int`, a position.
+ */
+function elementType(scope: PartScope, from: TypeReference, key: Register): Reached {
+  const entry = entryOf(scope, from);
+  const role = entry?.kind === 'extern' ? entry.role : undefined;
+  const element = entry?.kind === 'extern' ? entry.arguments[role === 'map' ? 1 : 0] : undefined;
+  if ((role !== 'array' && role !== 'map') || element === undefined) {
+    return { issue: 'it steps into an element of no array or map.' };
+  }
+  const keyType = scope.entry.registers[key]?.type;
+  return role === 'array' && (keyType?.kind !== 'primitive' || keyType.name !== 'Int')
+    ? { issue: `it steps into an array's element by register ${String(key)}, which holds no Int.` }
+    : { type: element };
+}
+
+/** A lend's place: one stepping into an element, rooted at a cell or a reference, as a reference's is. */
+function lentPlace(scope: PartScope, place: Place): Reached | undefined {
+  if (place.root.kind === 'register') {
+    return { issue: 'it lends a place rooted at a register, which no reference refers into.' };
+  }
+  if (!place.path.some((step) => step.kind === 'element')) {
+    return { issue: 'it lends a place that steps into no element.' };
+  }
+  return placeType(scope, place);
 }
 
 /** The type of part `index` of `parts`, or why it is outside them. */

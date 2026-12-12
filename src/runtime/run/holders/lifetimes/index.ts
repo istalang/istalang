@@ -43,9 +43,12 @@ import {
   withChildValues,
 } from '../../../../definition/values/values.ts';
 import { pushAll } from '../../../../foundation/structures/stack.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { panicOf } from '../../../natives/panic.ts';
-import { partsAlong, type Step } from '../../objects/reference.ts';
+import { Reference, type Step } from '../../objects/reference.ts';
 import { RunObject } from '../../objects/run-object.ts';
+import { partAt, replacedAt } from '../../objects/steps.ts';
+import { Lends } from './lends.ts';
 import {
   hasOneHolder,
   heldFirst,
@@ -70,12 +73,23 @@ export interface Writes {
   readonly audits?: boolean;
 }
 
+/**
+ * How a part is written (`withPart`): whether the value it replaces is counted, so let go of, and
+ * the length of the reference written through, whose path's running lends' holds don't count.
+ */
+export interface PartWrite {
+  readonly counted: boolean;
+  readonly lentAbove?: number;
+}
+
 /** Writes in place where a node has one holder, as every run but a test's does. */
 const inPlaceWrites: Writes = { copiesEveryWrite: false };
 
 export class Lifetimes {
   /** What the run wrote values as (written-json.ts), each `Json` pinned. */
   readonly written = new WrittenJson((json) => this.pin(json));
+  /** The lends running now, whose holds a write through a reference may not count (lends.ts). */
+  readonly lends: Lends;
   readonly #dispose: Disposer;
   readonly #values: RuntimeValues;
   /** How its writes treat a node with one holder, and whether its commits audit counts. */
@@ -89,6 +103,7 @@ export class Lifetimes {
     this.#dispose = dispose;
     this.#values = values;
     this.writes = writes;
+    this.lends = new Lends(values);
   }
 
   /** Another holder of `value`; none of a disposed object, which nothing brings back (§16). */
@@ -200,24 +215,37 @@ export class Lifetimes {
    */
   readonly unwound = (error: unknown, ...values: (Value | undefined)[]): void => {
     if (this.passesPanics && panicOf(error) !== undefined) {
+      for (const value of values) {
+        this.#unwoundLend(value);
+      }
       this.letGo(...values);
     }
   };
+
+  /** Ends the lend of `value`, a lent reference whose call a panic unwinds, with no check. */
+  #unwoundLend(value: unknown): void {
+    const lend = value instanceof Reference ? value.lend : undefined;
+    if (lend !== undefined && this.lends.isActive(lend)) {
+      this.lends.end(lend);
+      this.letGo(...lend.held);
+    }
+  }
 
   /**
    * Whether a write may change `node` in place: it has one holder, so no other's value changes, and
    * writes don't all copy.
    */
-  changesInPlace(node: Value): boolean {
-    return !this.writes.copiesEveryWrite && (!isNode(node) || hasOneHolder(node));
+  changesInPlace(node: Value, lent = 0): boolean {
+    return !this.writes.copiesEveryWrite && (!isNode(node) || hasOneHolder(node, lent));
   }
 
   /**
-   * `node` as its writer may change it: itself when it has one holder; else a copy, whose parts
-   * its original shares, the writer's holder moving from the original to the copy.
+   * `node` as its writer may change it: itself when it has one holder, not counting `lent` holds of
+   * the running lends (lends.ts); else a copy, whose parts its original shares, the writer's
+   * holder, and those lends', moving from the original to the copy.
    */
-  owned(node: CompositeValue): CompositeValue {
-    if (this.changesInPlace(node)) {
+  owned(node: CompositeValue, lent = 0): CompositeValue {
+    if (this.changesInPlace(node, lent)) {
       this.#values.forget(node);
       forgetDepth(node);
       forgetPlainOf(node);
@@ -232,46 +260,68 @@ export class Lifetimes {
     }
     heldFirst(copy);
     this.letGo(node);
+    if (lent > 0) {
+      this.lends.movedTo(node, copy);
+      for (let moved = 0; moved < lent; moved += 1) {
+        this.hold(copy);
+        this.letGo(node);
+      }
+    }
     return copy;
   }
 
   /**
    * `root` with each value along `path` made its writer's to change (`owned`), from the root down,
    * since a value is unique only while everything above it is: the root its holder takes, and the
-   * value at the path's end.
+   * value at the path's end. A write through a reference whose path is `lentAbove` steps long
+   * doesn't count the running lends' holds on the nodes above its slot (lends.ts).
    */
   opened(
     root: Value,
     path: readonly Step[],
+    lentAbove = 0,
   ): { readonly root: CompositeValue; readonly node: CompositeValue } {
-    const own = this.owned(root as CompositeValue);
-    let node = own;
-    for (const step of path) {
-      const children = partsAlong(node, step);
-      const next = this.owned(children[step.index] as CompositeValue);
-      children[step.index] = next;
+    const nodes = this.openedAlong(root, path, lentAbove);
+    return {
+      root: nodes[0] ?? unreachable('A path opens its root.'),
+      node: nodes.at(-1) ?? unreachable('A path opens its root.'),
+    };
+  }
+
+  /** Each node `opened` makes its writer's, from the root down to the one at the path's end. */
+  openedAlong(root: Value, path: readonly Step[], lentAbove = 0): readonly CompositeValue[] {
+    const lentOn = (stepped: Value, depth: number) =>
+      depth < lentAbove ? this.lends.holdsOn(stepped) : 0;
+    let node = this.owned(root as CompositeValue, lentOn(root, 0));
+    const nodes = [node];
+    for (const [depth, step] of path.entries()) {
+      const part = partAt(node, step, this.#values);
+      const next = this.owned(part as CompositeValue, lentOn(part, depth + 1));
+      if (next !== part) {
+        replacedAt(node, step, next, this.#values);
+      }
+      nodes.push(next);
       node = next;
     }
-    return { root: own, node };
+    return nodes;
   }
 
   /**
    * `root` with the value at `path` replaced by `value`, moved in, each value along the path
-   * changed in place where unique (`opened`); the value replaced let go of when `counted`.
+   * changed in place where unique (`opened`, through a reference `lentAbove` steps long); the value
+   * replaced let go of when `counted`.
    */
-  withPart(root: Value, path: readonly Step[], value: Value, counted: boolean): Value {
+  withPart(root: Value, path: readonly Step[], value: Value, written: PartWrite): Value {
     const last = path.at(-1);
     if (last === undefined) {
-      if (counted) {
+      if (written.counted) {
         this.letGo(root);
       }
       return value;
     }
-    const { root: own, node } = this.opened(root, path.slice(0, -1));
-    const children = partsAlong(node, last);
-    const replaced = children[last.index] ?? null;
-    children[last.index] = value;
-    if (counted) {
+    const { root: own, node } = this.opened(root, path.slice(0, -1), written.lentAbove);
+    const replaced = replacedAt(node, last, value, this.#values);
+    if (written.counted) {
       this.letGo(replaced);
     }
     return own;

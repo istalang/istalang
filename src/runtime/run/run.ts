@@ -125,7 +125,7 @@ export class Run {
     this.values = valueSemanticsOf(tables.functions);
     this.lifetimes = new Lifetimes(this.#disposer(), this.values, seams.writes);
     this.instances = new Instances(this.lifetimes.pin);
-    this.places = new Places(this.lifetimes);
+    this.places = new Places(this.lifetimes, this.values);
     this.builders = new ValueBuilders(this.lifetimes, this.values, tables.types, this.newId);
     this.#settler = new Settler(
       (callback, value) => this.callValue(callback, [value]),

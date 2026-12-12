@@ -91,9 +91,12 @@ the instance frozen as it stood.
   primitive-ops.ts`) compile to inline JavaScript over the run's representation; an extern lowering
   maps to a primitive (`primitiveOfExtern`) has no native: a call of it is the operation, and a
   function value of it runs an entry that is.
-- Places (`load`, `store`, `reference`) go through the run, which writes along a path in place where
-  the value is unique (`Lifetimes.withPart`); a borrowing `load` holds nothing, as lowering loads
-  into an owned register what a write may change before the borrow's last use.
+- Places (`load`, `store`, `reference`, `lend`, `endLend`) go through the run (`run/compiled/
+  places.ts`), which writes along a path in place where the value is unique
+  (`Lifetimes.withPart`); an element step is `{ kind: 'element', key: r<n> }`, built as the line
+  runs. A borrowing `load` holds nothing, as lowering loads into an owned register what a write may
+  change before the borrow's last use. `endLend` empties its register, and an entry's catch passes
+  its lend registers to `unwound` with its counted ones, so a termination ends each open lend once.
 - A call of a known entry is a direct call; a call of a function value of up to
   `directCallArities` arguments (calling-convention.ts) goes through the run's `callValue0` to
   `callValue3`, which run a plain entry taking exactly that many at once, with no array
