@@ -19,6 +19,7 @@ import { jsonText, jsonTypeOf } from '../../definition/values/json-values.ts';
 import type { Value } from '../../definition/values/values.ts';
 import type { Advanced, Finished, LogRecord, StartOptions } from '../instance-state.ts';
 import { Refusal } from '../refusal.ts';
+import { keptOutcome } from '../run/instances/instances.ts';
 import { Future } from '../run/objects/future.ts';
 import { checkJsonOut, jsonIn, startOf } from './boundary/starts.ts';
 import type { DurableWorld } from './durable-world.ts';
@@ -68,10 +69,10 @@ async function started(
   const logs: LogRecord[] = [];
   const run = world.liveRun(program, name, (record) => logs.push(record), request);
   try {
-    const given = run.callInstance(
-      { kind: 'entry', function: start.function },
-      passed.map((each) => jsonIn(tables, each)),
-    );
+    // What the host passes is built here: the call holds it while it runs, as a caller would.
+    const values = passed.map((each) => run.lifetimes.adopt(jsonIn(tables, each)));
+    const given = run.callInstance({ kind: 'entry', function: start.function }, values);
+    run.lifetimes.letGo(...values);
     const outcome = await settled(world, given);
     if (outcome === undefined) {
       return { state: { kind: 'waiting', until: undefined, watching: [] }, spawned: [], logs };
@@ -79,12 +80,13 @@ async function started(
     // A host's misuse in the step its root returned in panics it all the same.
     run.arrivals.raiseMisuse();
     const encoded = run.callInstance(start.encode, [outcome]) as Value;
+    const kept = keptOutcome(outcome);
     run.finish([given as Value]);
     world.endLive(run);
     // The instances it reached go on as far as they can without waiting, as a host runs any other.
     world.drain();
     checkJsonOut(tables, encoded);
-    return { state: { kind: 'finished', outcome, encoded }, spawned: [], logs };
+    return { state: { kind: 'finished', outcome: kept, encoded }, spawned: [], logs };
   } catch (error) {
     const { message, trace } = run.traces.panicOf(error);
     return { state: { kind: 'panicked', message, trace }, spawned: [], logs };

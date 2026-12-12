@@ -18,7 +18,7 @@ import { frameOf, type RunTables } from '../../../definition/tables/run-tables.t
 import type { Value } from '../../../definition/values/values.ts';
 import { mayCall } from '../../../foundation/language/call-rule.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { Lifetimes } from '../holders/lifetimes.ts';
+import type { Lifetimes } from '../holders/lifetimes/index.ts';
 import type { Instance } from '../instances/instances.ts';
 import { Execution, type Frame } from '../objects/execution.ts';
 import type { Future } from '../objects/future.ts';
@@ -80,13 +80,9 @@ export class Executions {
       );
     }
     const execution = new Execution(newId(), newId(), instance);
-    passed.forEach((value, at) => {
-      const type = entry.registers[at]?.type;
-      if (type !== undefined) {
-        lifetimes.keep(value, type);
-      }
-    });
-    lifetimes.hold(closure);
+    for (const value of [...passed, closure]) {
+      lifetimes.hold(value);
+    }
     execution.given = [...passed, closure ?? null];
     execution.transients = startedTransients();
     this.#live.add(execution);

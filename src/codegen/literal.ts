@@ -23,12 +23,12 @@ export function constantExpression(constants: readonly Value[], index: number): 
 }
 
 /**
- * The lines making each composite constant of `constants` a local, once per run, marked shared: a
- * constant is every instance's, so code never changes one in place.
+ * The lines making each composite constant of `constants` a local, once per run, pinned: a
+ * constant is every instance's, held for good, so code never changes one in place.
  */
 export function constantLines(constants: readonly Value[]): readonly string[] {
   return constants.flatMap((value, index) =>
-    isComposite(value) ? [`const k${index} = ${literal(value)}; share(k${index});`] : [],
+    isComposite(value) ? [`const k${index} = ${literal(value)}; pin(k${index});`] : [],
   );
 }
 

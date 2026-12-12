@@ -12,8 +12,8 @@
  *   whose disposal closes it (host/live-runs/open-runtimes.ts).
  * - The test world (inspection, watches) is the world's, in a test only; function slots are the
  *   run's own.
- * - What `json.encode` wrote values as is the run's (holders/lifetimes.ts `written`), but a test
- *   world's, which keeps none (§18).
+ * - What `json.encode` wrote values as is the run's (holders/lifetimes/index.ts `written`), but a
+ *   test world's, which keeps none (§18).
  */
 
 import { outcomeEncoderOf } from '../../definition/tables/type-facts.ts';

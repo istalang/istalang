@@ -8,14 +8,24 @@
  * - A finished instance's outcome is written as any value is, a disposable one naming its object.
  * - A weak reference names its target only while the target lives, which it does only while
  *   something written holds it, so its target is written then anyway.
+ * - A node the snapshot reaches more than once (two holders, or a holder and a borrow) is written
+ *   once, as an object of its own, under an id past the instance's serial (format.ts), parts first,
+ *   so its value names only nodes written before. A first pass tallies what each value reaches.
  */
 
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { handleTo } from '../../../../definition/values/builders.ts';
 import { depthOf, maximumDepth } from '../../../../definition/values/depth.ts';
 import { replacingParts } from '../../../../definition/values/replacing.ts';
-import type { Value } from '../../../../definition/values/values.ts';
+import {
+  type CompositeValue,
+  childValues,
+  type Value,
+  withChildValues,
+} from '../../../../definition/values/values.ts';
+import { pushAll } from '../../../../foundation/structures/stack.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import { isNode } from '../../../run/holders/lifetimes/node-counts.ts';
 import type { Instance } from '../../../run/instances/instances.ts';
 import { Cell } from '../../../run/objects/cell.ts';
 import { Execution } from '../../../run/objects/execution.ts';
@@ -48,25 +58,129 @@ export interface Written {
 
 /** `run`'s instance as a snapshot; throws `TooDeep` for a value too deep to persist. */
 export function snapshotOf(run: Run, written: Written): Snapshot {
-  const objects = new Map<number, PersistedObject | undefined>();
-  const pending: RunObject[] = [];
-  const named = (object: RunObject): number => {
-    if (!objects.has(object.object)) {
-      objects.set(object.object, undefined);
-      pending.push(object);
+  const { reached } = tally(run, written);
+  return writtenWith(run, written, (named, objects, serial) =>
+    sharingWriter({ reached, named, objects, serial }),
+  ).snapshot;
+}
+
+/**
+ * What a snapshot of `run` reaches: how many times it reaches each node, and every run object it
+ * writes.
+ */
+export function tally(
+  run: Run,
+  written: Written,
+): {
+  readonly reached: ReadonlyMap<CompositeValue, number>;
+  readonly objects: readonly RunObject[];
+} {
+  const reached = new Map<CompositeValue, number>();
+  const { objects } = writtenWith(run, written, (named) => (value) => {
+    tallied(value, reached, named);
+    return value;
+  });
+  return { reached, objects };
+}
+
+/**
+ * How a pass writes each value, given how it names an object, the objects it writes and the
+ * instance's serial: as it is, tallying its nodes, or as the snapshot persists it.
+ */
+type Writing = (
+  named: (object: RunObject) => number,
+  objects: Map<number, PersistedObject | undefined>,
+  serial: number,
+) => (value: Value) => Value;
+
+/**
+ * Counts in `reached` each time a node of `value` is reached, the parts of each walked the first
+ * time only, as a written value names a node more than once; each run object it reaches `named`.
+ */
+function tallied(
+  value: Value,
+  reached: Map<CompositeValue, number>,
+  named: (object: RunObject) => number,
+): void {
+  const pending: Value[] = [value];
+  for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+    if (next instanceof RunObject) {
+      named(next);
+    } else if (isNode(next)) {
+      const times = (reached.get(next) ?? 0) + 1;
+      reached.set(next, times);
+      if (times === 1) {
+        pushAll(pending, childValues(next));
+      }
     }
-    return object.object;
+  }
+}
+
+/**
+ * Writes a value as a snapshot persists it: each run object named by id, and each node `reached`
+ * more than once written as an object of its own, once, under an id past `serial`, its parts first.
+ */
+function sharingWriter({
+  reached,
+  named,
+  objects,
+  serial,
+}: {
+  readonly reached: ReadonlyMap<CompositeValue, number>;
+  readonly named: (object: RunObject) => number;
+  readonly objects: Map<number, PersistedObject | undefined>;
+  readonly serial: number;
+}): (value: Value) => Value {
+  const nodes = new Map<CompositeValue, number>();
+  const writtenOf = (value: Value): Value =>
+    replacingParts(value, (part) => {
+      if (part instanceof RunObject) {
+        return handleTo(named(part));
+      }
+      return isNode(part) && (reached.get(part) ?? 0) > 1 ? handleTo(sharedNode(part)) : undefined;
+    });
+  const sharedNode = (node: CompositeValue): number => {
+    const known = nodes.get(node);
+    if (known !== undefined) {
+      return known;
+    }
+    const value = withChildValues(node, childValues(node).map(writtenOf));
+    const id = serial + nodes.size + 1;
+    nodes.set(node, id);
+    objects.set(id, { kind: 'node', id, value });
+    return id;
   };
-  const persisted = (value: Value): Value => {
+  return (value) => {
     const depth = depthOf(value);
     if (depth > maximumDepth) {
       throw new TooDeep(depth);
     }
-    return replacingParts(value, (part) =>
-      part instanceof RunObject ? handleTo(named(part)) : undefined,
-    );
+    return writtenOf(value);
+  };
+}
+
+/**
+ * `run`'s instance as a snapshot, each value written as `writing` writes it, and the run objects it
+ * wrote.
+ */
+function writtenWith(
+  run: Run,
+  written: Written,
+  writing: Writing,
+): { readonly snapshot: Snapshot; readonly objects: readonly RunObject[] } {
+  const objects = new Map<number, PersistedObject | undefined>();
+  const pending: RunObject[] = [];
+  const wrote: RunObject[] = [];
+  const named = (object: RunObject): number => {
+    if (!objects.has(object.object)) {
+      objects.set(object.object, undefined);
+      pending.push(object);
+      wrote.push(object);
+    }
+    return object.object;
   };
   const state = run.persisted();
+  const persisted = writing(named, objects, state.serial);
   const instance: Instance = run.instance;
   const snapshot = {
     ...written,
@@ -101,10 +215,13 @@ export function snapshotOf(run: Run, written: Written): Snapshot {
     objects.set(object.object, objectOf(object, { named, persisted }));
   }
   return {
-    ...snapshot,
-    objects: [...objects.values()]
-      .filter((each): each is PersistedObject => each !== undefined)
-      .toSorted((first, second) => first.id - second.id),
+    snapshot: {
+      ...snapshot,
+      objects: [...objects.values()]
+        .filter((each): each is PersistedObject => each !== undefined)
+        .toSorted((first, second) => first.id - second.id),
+    },
+    objects: wrote,
   };
 }
 
@@ -139,6 +256,7 @@ function fieldsOf(object: RunObject, { named, persisted }: Naming): PersistedObj
       kind: 'cell',
       id,
       value: persisted(object.value),
+      valueCounted: object.valueCounted,
       counted: object.counted,
       ...(object.disposing === undefined ? {} : { disposing: object.disposing }),
     };

@@ -20,6 +20,7 @@ import type { Run } from '../../run/run.ts';
 import type { InstanceStore } from '../../store.ts';
 import type { HostReports } from '../binding.ts';
 import type { Resident } from './resident.ts';
+import { auditCounts } from './snapshot/count-audit.ts';
 import { type PersistedStatus, type Snapshot, snapshotFormat } from './snapshot/format.ts';
 import { restore } from './snapshot/restore.ts';
 import { snapshotOf, TooDeep } from './snapshot/write.ts';
@@ -125,7 +126,11 @@ function header(resident: Resident, status: PersistedStatus) {
 /** The snapshot committing `resident` with `status`: a panicked one as it stood before the segment. */
 function written(resident: Resident, status: PersistedStatus): Snapshot {
   if (status.kind !== 'panicked') {
-    return snapshotOf(resident.run, header(resident, status));
+    const { run } = resident;
+    if (run.lifetimes.writes.audits === true) {
+      auditCounts(run, header(resident, status));
+    }
+    return snapshotOf(run, header(resident, status));
   }
   const before = resident.committed ?? emptySnapshot(resident);
   // A failed segment keeps the call that started it, which a retry runs again.

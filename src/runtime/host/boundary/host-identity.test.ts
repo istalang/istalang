@@ -1,7 +1,8 @@
 /**
  * A value given to a host again, unchanged, is the same JavaScript object, at every depth, and
- * everything a host gets is frozen (§17.3; runtime/run/holders/written-json.ts, json-values.ts
- * `plainOfJson`): on programs the real compiler builds, seen by the host extern `/pkg/main.show`.
+ * everything a host gets is frozen (§17.3; runtime/run/holders/lifetimes/written-json.ts,
+ * json-values.ts `plainOfJson`): on programs the real compiler builds, seen by the host extern
+ * `/pkg/main.show`.
  */
 
 import { describe, expect, it } from 'vitest';

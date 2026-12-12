@@ -6,9 +6,12 @@
  * - A snapshot that doesn't fit its Definition is refused before anything of it resumes: one naming
  *   an object it doesn't hold, or an execution whose frame its entry couldn't have parked.
  * - Holders are counted again, as the run that wrote the snapshot counted them: what a counted
- *   register, a counted cell, a future, a call's arguments and a context constant hold each count
- *   once (`Lifetimes.adoptRestored`). A value comes back as a tree, so each composite has the one
- *   holder it is read under. A disposed object holds nothing, its disposal having let go of it.
+ *   register, a cell holding a counted value, a future, a call's arguments and a context constant
+ *   hold each count once (`Lifetimes.adopt`), a run object where its holders are counted. A node the snapshot wrote as an object comes back as one node, which each
+ *   of its holders counts; any other composite comes back as a tree, under the one holder it is
+ *   read under. A disposed object holds nothing, its disposal having let go of it.
+ * - **A borrowed register holds nothing:** what it reads comes back as the very node its source
+ *   holds, which the snapshot wrote once for both (write.ts).
  */
 
 import { parkAt, transientRegistersOf } from '../../../../definition/tables/functions.ts';
@@ -17,18 +20,18 @@ import {
   instanceRunning,
 } from '../../../../definition/tables/instance-reference.ts';
 import { frameOf, type RunFrame } from '../../../../definition/tables/run-tables.ts';
-import { lifetimeOf } from '../../../../definition/tables/type-facts.ts';
 import { closureOf } from '../../../../definition/values/kinds.ts';
 import { replacingParts } from '../../../../definition/values/replacing.ts';
 import type { Value } from '../../../../definition/values/values.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
+import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { Refusal } from '../../../refusal.ts';
-import type { InstanceEnd } from '../../../run/instances/instances.ts';
+import { type InstanceEnd, keptOutcome } from '../../../run/instances/instances.ts';
 import type { Invocation } from '../../../run/instances/invocations.ts';
 import { Cell } from '../../../run/objects/cell.ts';
 import { Execution, type Frame } from '../../../run/objects/execution.ts';
-import { Future, waitingValues } from '../../../run/objects/future.ts';
+import { Future } from '../../../run/objects/future.ts';
 import { Reference, type Step } from '../../../run/objects/reference.ts';
 import { Resource } from '../../../run/objects/resource.ts';
 import type { RunObject } from '../../../run/objects/run-object.ts';
@@ -36,6 +39,7 @@ import { TransientScope } from '../../../run/objects/transient-scope.ts';
 import { WeakReference } from '../../../run/objects/weak-reference.ts';
 import type { Run } from '../../../run/run.ts';
 import type { PersistedObject, PersistedRegister, Snapshot } from './format.ts';
+import { heldBy, heldByRun } from './holdings.ts';
 
 /**
  * Reads `snapshot` back into `run`, a fresh run of the instance it names. Its root invocation ends
@@ -48,30 +52,17 @@ export function restore(
   answers: ReadonlyMap<number, Invocation> = new Map(),
 ): void {
   const objects = madeObjects(run, snapshot);
-  // A store's snapshot naming an object it doesn't hold doesn't fit its instance: refused, as a
-  // host's, before anything of it resumes.
-  const object = (id: number): RunObject => {
-    const found = objects.get(id);
-    if (found === undefined) {
-      throw new Refusal('snapshotMismatch', `The snapshot names no object ${id}.`);
-    }
-    return found;
-  };
-  const restored = (value: Value): Value =>
-    replacingParts(value, (part) =>
-      part.kind === 'handle' ? (object(part.object) as unknown as Value) : undefined,
-    );
+  const reading = readingOf(snapshot, objects);
+  const { object, restored } = reading;
   for (const persisted of snapshot.objects) {
-    filled(run, persisted, { object, restored });
+    filled(run, persisted, reading);
   }
   run.arrivals.restoredObjects(objects);
-  const { instance, lifetimes } = run;
+  const { instance } = run;
   instance.draws = snapshot.draws;
   instance.spawned = snapshot.spawned;
   for (const [name, value] of snapshot.contextConstants) {
-    const constant = restored(value);
-    instance.contextConstants.made(name, constant);
-    run.lifetimes.adoptRestored(constant);
+    instance.contextConstants.made(name, restored(value));
   }
   run.restored({
     serial: snapshot.serial,
@@ -81,11 +72,10 @@ export function restore(
       future: object(future) as Future,
       ...watched,
     })),
-    bindings: snapshot.bindings.map(({ bound, ...binding }) => {
-      const function_ = restored(bound);
-      lifetimes.adoptRestored(function_);
-      return { ...binding, bound: function_ };
-    }),
+    bindings: snapshot.bindings.map(({ bound, ...binding }) => ({
+      ...binding,
+      bound: restored(bound),
+    })),
     ready: snapshot.ready.map((ready) => {
       if ('execution' in ready) {
         return {
@@ -93,22 +83,58 @@ export function restore(
           decision: restored(ready.decision),
         };
       }
-      const call = restored(ready.call);
-      const passed = ready.arguments.map(restored);
-      for (const held of [call, ...passed]) {
-        lifetimes.adoptRestored(held);
-      }
-      return { call, arguments: passed };
+      return { call: restored(ready.call), arguments: ready.arguments.map(restored) };
     }),
     invocations: snapshot.invocations.map(({ future: id, root }) => {
-      // A call into the instance holds its future while it runs, as the run starting it does, so
-      // its work goes on to its end even with no caller left to answer (§17.3).
-      const future = object(id) as Future;
-      lifetimes.adoptRestored(future as unknown as Value);
       const answer = answers.get(id) ?? unheardInvocation();
-      return { future, invocation: root ? rootInvocation(run, snapshot.encoder) : answer };
+      return {
+        future: object(id) as Future,
+        invocation: root ? rootInvocation(run, snapshot.encoder) : answer,
+      };
     }),
   });
+  counted(run, objects);
+}
+
+/**
+ * How `snapshot`'s values read back over `objects`: a handle names an object, or a node the
+ * snapshot wrote once, read back once for every value naming it.
+ */
+function readingOf(snapshot: Snapshot, objects: ReadonlyMap<number, RunObject>): Reading {
+  const nodes = writtenNodes(snapshot);
+  // A store's snapshot naming an object it doesn't hold doesn't fit its instance: refused, as a
+  // host's, before anything of it resumes.
+  const object = (id: number): RunObject => {
+    const found = objects.get(id);
+    if (found === undefined) {
+      throw new Refusal('snapshotMismatch', `The snapshot names no object ${id}.`);
+    }
+    return found;
+  };
+  const restoredNodes = new Map<number, Value>();
+  const named = (id: number): Value => {
+    const node = nodes.get(id);
+    if (node === undefined) {
+      return object(id) as unknown as Value;
+    }
+    return memo(restoredNodes, id, () => restored(node));
+  };
+  const restored = (value: Value): Value =>
+    replacingParts(value, (part) => (part.kind === 'handle' ? named(part.object) : undefined));
+  return { object, restored };
+}
+
+/** Counts each holder of `run`, read back, as the run that wrote it counted it (holdings.ts). */
+function counted(run: Run, objects: ReadonlyMap<number, RunObject>): void {
+  const holds = (value: Value | undefined) => run.lifetimes.adopt(value);
+  for (const each of objects.values()) {
+    for (const held of heldBy(run, each)) {
+      holds(held);
+    }
+  }
+  for (const held of heldByRun(run)) {
+    holds(held);
+  }
 }
 
 /**
@@ -120,13 +146,21 @@ function madeObjects(run: Run, snapshot: Snapshot): Map<number, RunObject> {
   for (const persisted of snapshot.objects) {
     made(run, persisted, objects);
   }
-  for (const { id, disposed } of snapshot.objects) {
-    const disposedObject = disposed === true ? objects.get(id) : undefined;
+  for (const persisted of snapshot.objects) {
+    const disposed = 'disposed' in persisted && persisted.disposed === true;
+    const disposedObject = disposed ? objects.get(persisted.id) : undefined;
     if (disposedObject !== undefined) {
       disposedObject.disposed = true;
     }
   }
   return objects;
+}
+
+/** The value of each node `snapshot` wrote as an object, by its id, still naming objects by id. */
+function writtenNodes(snapshot: Snapshot): ReadonlyMap<number, Value> {
+  return new Map(
+    snapshot.objects.flatMap((each) => (each.kind === 'node' ? [[each.id, each.value]] : [])),
+  );
 }
 
 /** Makes the object `persisted` describes, empty, under its id; an execution makes its future. */
@@ -141,7 +175,8 @@ const makers: Handlers<
   void
 > = {
   cell: ({ objects }, cell) => {
-    objects.set(cell.id, new Cell(cell.id, null, cell.counted, cell.disposing));
+    const counting = { valueCounted: cell.valueCounted, counted: cell.counted };
+    objects.set(cell.id, new Cell(cell.id, null, counting, cell.disposing));
   },
   future: ({ objects }, future) => {
     if (!objects.has(future.id)) {
@@ -165,6 +200,8 @@ const makers: Handlers<
   resource: ({ objects }, persisted) => {
     objects.set(persisted.id, new Resource(persisted.id, persisted.type, persisted.payload));
   },
+  // A node is no run object: its value comes back as values naming it are read (`restore`).
+  node: () => undefined,
 };
 
 interface Reading {
@@ -172,33 +209,22 @@ interface Reading {
   readonly restored: (value: Value) => Value;
 }
 
-/** What filling an object reads with: counting a value it holds as another holder of it. */
+/** What filling an object reads with. */
 interface Filling extends Reading {
   readonly run: Run;
-  readonly holds: (value: Value | undefined) => void;
 }
 
-/**
- * Fills the object `persisted` describes, counting what it holds: nothing, once disposed, since
- * its disposal let go of what it held, which a value of it read later still names (§16).
- */
+/** Fills the object `persisted` describes; what it holds is counted once every object is filled. */
 function filled(run: Run, persisted: PersistedObject, reading: Reading): void {
-  const holds =
-    persisted.disposed === true
-      ? () => undefined
-      : (value: Value | undefined) => run.lifetimes.adoptRestored(value);
-  handlerOf(fillers, persisted)({ run, ...reading, holds }, persisted);
+  handlerOf(fillers, persisted)({ run, ...reading }, persisted);
 }
 
 const fillers: Handlers<Filling, PersistedObject, [], void> = {
-  cell: ({ object, restored, holds }, persisted) => {
+  cell: ({ object, restored }, persisted) => {
     const cell = object(persisted.id) as Cell;
     cell.value = restored(persisted.value);
-    if (cell.counted) {
-      holds(cell.value);
-    }
   },
-  future: ({ object, restored, holds }, persisted) => {
+  future: ({ object, restored }, persisted) => {
     const future = object(persisted.id) as Future;
     future.settled = persisted.settled;
     future.value = restored(persisted.value);
@@ -208,13 +234,6 @@ const fillers: Handlers<Filling, PersistedObject, [], void> = {
         arrived: restored(persisted.waiting.arrived),
         disposed: restored(persisted.waiting.disposed),
       };
-    }
-    const held = [
-      ...(future.settled ? [future.value] : []),
-      ...(future.waiting === undefined ? [] : waitingValues(future.waiting)),
-    ];
-    for (const each of held) {
-      holds(each);
     }
   },
   execution: (reading, persisted) => {
@@ -233,14 +252,13 @@ const fillers: Handlers<Filling, PersistedObject, [], void> = {
   resource: ({ run, object }, persisted) => {
     run.resources.restored(object(persisted.id) as Resource);
   },
+  // A node is counted by what holds it, as that is filled.
+  node: () => undefined,
 };
 
-/**
- * Fills a persisted execution: its frame, what it was given, the transients' cells it keeps, each
- * counted register held.
- */
+/** Fills a persisted execution: its frame, what it was given, the transients' cells it keeps. */
 function filledExecution(
-  { run, holds, ...reading }: Filling,
+  { run, ...reading }: Filling,
   persisted: Extract<PersistedObject, { readonly kind: 'execution' }>,
 ): void {
   const { object, restored } = reading;
@@ -259,24 +277,6 @@ function filledExecution(
   execution.given = persisted.given.map((given) => registerOf(given, reading) ?? null);
   execution.awaiting = persisted.awaiting.map(restored);
   execution.transients = transientsOf(entry, execution.frame, persisted, object);
-  execution.frame.registers.forEach((register, index) => {
-    const slot = entry.registers[index];
-    if (
-      slot !== undefined &&
-      !slot.borrowed &&
-      lifetimeOf(run.tables.types, slot.type) === 'counted'
-    ) {
-      holds(register as Value | undefined);
-    }
-  });
-  for (const held of [...execution.given, ...execution.awaiting]) {
-    holds(held);
-  }
-  for (const { cell } of execution.transients.kept) {
-    if (cell.counted) {
-      holds(cell);
-    }
-  }
 }
 
 /**
@@ -363,7 +363,7 @@ export function rootInvocation(run: Run, encoder: InstanceReference | undefined)
  * How `run`'s instance ends, its root call having returned `outcome`, which `holder` holds: its
  * outcome encoded by `encoder` in the instance (§17.1), as a mock replacing it answers, then the run
  * finished, letting go of `holder` and of all else the instance holds (§16); panicked if encoding
- * or a disposal panics.
+ * or a disposal panics; the end keeping the outcome as returned (`keptOutcome`).
  */
 function finished(
   run: Run,
@@ -374,8 +374,9 @@ function finished(
   try {
     const encoded =
       encoder === undefined ? {} : { encoded: run.callInstance(encoder, [outcome]) as Value };
+    const kept = keptOutcome(outcome);
     run.finish([holder]);
-    return { kind: 'finished', outcome, ...encoded };
+    return { kind: 'finished', outcome: kept, ...encoded };
   } catch (error) {
     return { kind: 'panicked', ...run.traces.panicOf(error) };
   }

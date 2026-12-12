@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-12-05
+last_updated: 2026-12-12
 tags: [language, spec]
 ---
 
@@ -17,6 +17,7 @@ tags: [language, spec]
 - **Disposal points.** Since segments are atomic, disposing a running execution can only stop it at an `await`.
 - **Determinism.** In ista code, `now()` returns the time its segment started (in live code, the clock), so every call within one segment sees the same time, and so does a re-run of that segment; so do the values it draws from `random` (§19.2).
 - **Memory is reachability-based.** A snapshot persists only what is still reachable from the instance's live state, so unreachable shared structs and closure environments simply disappear. A disposable value is disposed at the point its last holder releases it instead, so that disposal is predictable (§16).
+- **Sharing survives a commit.** A value two holders share before a commit is one value after it: a snapshot keeps the sharing of every value whose holders are counted (§16), so a copy that copy-on-write would make later is made after a resume as it would have been before it.
 - **Persisted values nest at most 256 levels deep.** A deeper value works within a segment, but a segment that would commit one, reachable or as the outcome, panics instead (§12), so the instance stays at its last commit.
 - **Extern effects aren't transactional.** The runtime doesn't make `extern fn` calls atomic with the segment. If a segment is discarded, the effects of extern calls it made remain, and a re-run calls them again. Idempotency is the developer's responsibility; an extern can, for example, return its own commit and abort handles for the workflow to call once it decides. Slot operations are exactly-once; anything the host provides is the host's responsibility.
 - **Effects through `delegate`.** Ista code acts on the world through jobs: `runtime.delegate`, `ista fn delegate<R: Encodable & Decodable>(job: sendable live async fn() -> R) -> Future<R, Ista>`, given its job as a trailing lambda, `await runtime.delegate charge(card, total)` (§6.5), which reads `card` and `total` inside the job. The job is queued when its segment commits, so a discarded segment queues none, and the runtime serving the instance (§17.1) runs it as live code, and again, after a restart, until its result commits into the future: it runs at least once, and only for committed history. Letting go of its future withdraws it (§16): a job not yet run never runs, and a running one is cancelled, so a job whose future loses a `select` stops as a losing call does (§15.4). Its result crosses back as JSON, so `R` needs its codecs (§17.4) rather than sendability; the job itself crosses as a sendable function. A job that panics panics the live code serving it, so it runs again once that code runs again.

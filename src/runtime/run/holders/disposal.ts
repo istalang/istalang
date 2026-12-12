@@ -1,6 +1,6 @@
 /**
- * What disposing an object that lost its last holder does (§16), as lifetimes.ts collects it: the
- * values it held are given back, to lose their holder in the next round.
+ * What disposing an object that lost its last holder does (§16), as lifetimes/index.ts collects it:
+ * the values it held are given back, to lose their holder in the next round.
  *
  * - A **cell** of a shared struct runs its declared `dispose`, then lets go of its value.
  * - A declared `dispose` is code a disposal runs: what it lets go of, its own locals included, is
@@ -22,7 +22,7 @@ import type { Execution } from '../objects/execution.ts';
 import { Future, waitingValues } from '../objects/future.ts';
 import { Resource } from '../objects/resource.ts';
 import type { RunObject } from '../objects/run-object.ts';
-import type { Disposer } from './lifetimes.ts';
+import type { Disposer } from './lifetimes/index.ts';
 import type { Resources } from './resources.ts';
 import type { WeakReferences } from './weak-references.ts';
 
@@ -61,7 +61,7 @@ function releasedBy(object: RunObject, seams: DisposalSeams): readonly Value[] {
     if (object.disposing !== undefined) {
       disposeAs(seams, object.disposing, object);
     }
-    return object.counted ? [object.value] : [];
+    return object.valueCounted ? [object.value] : [];
   }
   if (object instanceof Future) {
     return releasedByFuture(object, seams);

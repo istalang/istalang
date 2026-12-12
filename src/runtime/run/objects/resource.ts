@@ -12,7 +12,7 @@ export class Resource extends RunObject {
   readonly release: (() => void) | undefined;
 
   constructor(id: number, type: number, payload: unknown, release?: () => void) {
-    super(id);
+    super(id, true);
     this.type = type;
     this.payload = payload;
     this.release = release;

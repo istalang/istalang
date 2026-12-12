@@ -178,9 +178,7 @@ export class Arrivals {
           return false;
         }
         settle((run, filled) => {
-          const held = copied(value);
-          run.lifetimes.hold(held);
-          run.settle(filled, held);
+          run.settle(filled, copied(value));
         });
         return true;
       },

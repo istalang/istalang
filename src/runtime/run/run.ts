@@ -2,7 +2,7 @@
  * The one run (ir-first design, decision 2): one instance's program, its objects and the loop
  * driving its executions, with what compiled code calls (codegen/emit.ts `helpers`).
  *
- * - **Parts.** The run composes what it owns: holders (holders/lifetimes.ts), places
+ * - **Parts.** The run composes what it owns: holders (holders/lifetimes/index.ts), places
  *   (compiled/places.ts), value builders, transients, async calls (executions/executions.ts), the
  *   ready queue, timers, arrivals from outside, calls into the instance (instances/invocations.ts),
  *   watches on other instances' ends, weak references, host values (holders/resources.ts) and
@@ -39,8 +39,8 @@ import { Settler, type Settling } from './executions/settling.ts';
 import { type Timer, Timers } from './executions/timers.ts';
 import { Transients } from './executions/transients.ts';
 import { bindNatives, boundPerInstance, type RunSeams, type SignatureTypeOf } from './externs.ts';
-import { type DisposalSeams, disposerOf } from './holders/disposal.ts';
-import { Lifetimes } from './holders/lifetimes.ts';
+import { disposerOf } from './holders/disposal.ts';
+import { type Disposer, Lifetimes } from './holders/lifetimes/index.ts';
 import { Resources } from './holders/resources.ts';
 import { WeakReferences } from './holders/weak-references.ts';
 import { type Arrival, Arrivals } from './instances/arrivals.ts';
@@ -122,8 +122,8 @@ export class Run {
     this.seed = seams.seed;
     this.slots = new Slots(this);
     this.values = valueSemanticsOf(tables.functions);
-    this.lifetimes = new Lifetimes(disposerOf(this.#disposal()), tables.types, this.values);
-    this.instances = new Instances(this.lifetimes.share);
+    this.lifetimes = new Lifetimes(this.#disposer(), this.values, seams.writes);
+    this.instances = new Instances(this.lifetimes.pin);
     this.places = new Places(this.lifetimes);
     this.builders = new ValueBuilders(this.lifetimes, this.values, tables.types, this.newId);
     this.#settler = new Settler(
@@ -155,9 +155,9 @@ export class Run {
     this.#guard = new PanicGuard(this.instance, this.traces, () => this.lifetimes.passesPanics);
   }
 
-  /** What disposing this run's objects needs of it (holders/disposal.ts). */
-  #disposal(): DisposalSeams {
-    return {
+  /** What disposing this run's objects does, over what it needs of the run (holders/disposal.ts). */
+  #disposer(): Disposer {
+    return disposerOf({
       weakReferences: this.weakReferences,
       resources: this.resources,
       disposeOf: (type) => {
@@ -170,7 +170,7 @@ export class Run {
       letGo: (...values) => this.lifetimes.letGo(...values),
       stop: (execution) => this.executions.stop(execution),
       settle: (future, value) => this.settle(future, value),
-    };
+    });
   }
 
   // What compiled code calls besides its parts' helpers.

@@ -8,15 +8,21 @@ import { RunObject } from './run-object.ts';
 
 export class Cell extends RunObject {
   value: Value;
-  /** Whether what it holds is counted: its type reaches a disposable. */
-  readonly counted: boolean;
+  /** Whether what it holds is counted (type-facts.ts `lifetimeOf`), so it lets go of it as it goes. */
+  readonly valueCounted: boolean;
   /** A shared struct's type entry, whose declared `dispose` (§16) runs as it is let go of. */
   readonly disposing: number | undefined;
 
-  constructor(id: number, value: Value, counted: boolean, disposing?: number) {
-    super(id);
+  /** A cell holding `value`, whose holders are counted when `counted`. */
+  constructor(
+    id: number,
+    value: Value,
+    { valueCounted, counted }: { readonly valueCounted: boolean; readonly counted: boolean },
+    disposing?: number,
+  ) {
+    super(id, counted);
     this.value = value;
-    this.counted = counted;
+    this.valueCounted = valueCounted;
     this.disposing = disposing;
   }
 }
