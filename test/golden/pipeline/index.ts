@@ -31,6 +31,7 @@ import type { HostExterns } from '../../../src/runtime/host/boundary/host-native
 import { type Start, startLive } from '../../../src/runtime/program.ts';
 import { compiledInProcess } from '../../../src/runtime/run/compiled/in-process.ts';
 import type { CompiledProgram } from '../../../src/runtime/run/compiled/instantiation.ts';
+import type { Writes } from '../../../src/runtime/run/holders/lifetimes/index.ts';
 import { stdNatives } from '../../../src/stdlib/natives.ts';
 import { hostCallLine, logLine, type Observation, panicEnding } from '../observation.ts';
 
@@ -126,20 +127,30 @@ async function freshHost(path: string): Promise<HostExterns> {
  * A second build of a Definition, which each run read back from a snapshot runs instead of the
  * first (docs/work/done/ir-first/contracts.md, "Typed-IR gate").
  */
-export type ReadBack = (definition: Definition) => CompiledProgram;
+type ReadBack = (definition: Definition) => CompiledProgram;
+
+/**
+ * How a run observed goes beside its start: each read back from a snapshot into `readBack`'s build,
+ * and its writes as `writes` say (runtime/run/holders/lifetimes/).
+ */
+interface Observing {
+  readonly readBack?: ReadBack;
+  readonly writes?: Writes;
+}
 
 /** What running `definition`'s `main` on the run showed, started as `start` says. */
 async function shownByRun(
   definition: Definition,
   host: RecordingHost = recording({}),
   start: Start = {},
-  readBack?: ReadBack,
+  { readBack, writes }: Observing = {},
 ): Promise<Observation> {
   const binding = {
     natives: stdNatives,
     externs: host.externs,
     clock: new ManualClock(),
     seed: new Uint8Array(32),
+    ...(writes === undefined ? {} : { writes }),
   };
   const code = compiledInProcess(definition);
   const live = readBack === undefined ? { code } : { code, readBack: () => readBack(definition) };
@@ -161,17 +172,16 @@ async function shownByRun(
 }
 
 /**
- * What running `definition`, compiled from `program`, showed, each run read back from a snapshot
- * into `readBack`'s build if given.
+ * What running `definition`, compiled from `program`, showed, as `observing` says it runs.
  */
 export async function observeCompiled(
   definition: Definition,
   program: ProgramRun,
   start: Start = {},
-  readBack?: ReadBack,
+  observing: Observing = {},
 ): Promise<Observation> {
   const host = recording(await hostOf(program));
-  return await shownByRun(definition, host, start, readBack);
+  return await shownByRun(definition, host, start, observing);
 }
 
 /**

@@ -9,6 +9,7 @@ import { builtModule, releaseModule } from '../codegen/build/built-module.ts';
 import { reachedFromStarts } from '../definition/reached.test-kit.ts';
 import {
   deliveryOf,
+  holderChurn,
   intLoop,
   mixByHand,
   startedForm,
@@ -22,6 +23,14 @@ it('the Int loop finishes with what the loop by hand gives', async () => {
   expect(await built.start(intLoop.start)).toMatchObject({
     kind: 'finished',
     text: String(mixByHand(BigInt(intLoop.iterations))),
+  });
+});
+
+it('the holder churn finishes with a quarter of its items and an id each round', async () => {
+  const built = await builtProgram(builtModule(holderChurn.compiled.definition));
+  expect(await built.start(holderChurn.start)).toMatchObject({
+    kind: 'finished',
+    text: String(holderChurn.total),
   });
 });
 

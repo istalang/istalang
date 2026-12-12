@@ -1,8 +1,8 @@
 /**
  * What an instance, or a run of compiled code, wrote each value as (proposal 15, stage 1):
  * `json.encode<T>` gives the same `Json` again for a value written before as a `T` and unchanged
- * since, so a host gets the same object for it (stage 2: ../../../definition/values/json-values.ts
- * `plainOfJson`).
+ * since, so a host gets the same object for it (stage 2:
+ * ../../../../definition/values/json-values.ts `plainOfJson`).
  *
  * - **Keyed by the value object and the type it was written as:** one object may be written as
  *   two types whose codecs differ, as a conversion keeping the layout shares it between them.
@@ -18,10 +18,14 @@
  *   another value now, so its JSON is built again.
  */
 
-import { encodeJson } from '../../../definition/formats/codec.ts';
-import type { TypeReference } from '../../../definition/tables/types.ts';
-import { type CompositeValue, isComposite, type Value } from '../../../definition/values/values.ts';
-import { memo } from '../../../foundation/structures/memo/index.ts';
+import { encodeJson } from '../../../../definition/formats/codec.ts';
+import type { TypeReference } from '../../../../definition/tables/types.ts';
+import {
+  type CompositeValue,
+  isComposite,
+  type Value,
+} from '../../../../definition/values/values.ts';
+import { memo } from '../../../../foundation/structures/memo/index.ts';
 
 /** Each type reference's canonical text, which keys a value's JSON whichever entry refers. */
 const typeTexts = new WeakMap<TypeReference, string>();

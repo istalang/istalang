@@ -3,7 +3,7 @@
  * callee's closure, a call through a slot calls, a type's `dispose` and a start's encoder run as.
  *
  * - **One closure per instance, per run,** made the first time code or a table asks for it and
- *   marked shared, as compiled code's constants are: code holds it, never counting or changing it.
+ *   pinned, as compiled code's constants are: code holds it, never changing it.
  * - Compiled code makes its dictionaries' instances itself as it is instantiated (codegen/emit.ts,
  *   `ofDictionaries`), so a closure a table names is the one code holds; a dictionary names its
  *   entry there, and nowhere else.
@@ -19,11 +19,11 @@ import { unreachable } from '../../../foundation/structures/unreachable.ts';
 export class Instances {
   readonly #entries = new Map<FunctionId, Value>();
   #dictionaries: readonly Value[] = [];
-  readonly #share: (value: Value) => void;
+  readonly #pin: (value: Value) => void;
 
-  /** Closures marked by `share` as they are made. */
-  constructor(share: (value: Value) => void) {
-    this.#share = share;
+  /** Closures pinned by `pin` as they are made. */
+  constructor(pin: (value: Value) => void) {
+    this.#pin = pin;
   }
 
   /** The closure entry `entry`, which no instances share, runs as. */
@@ -47,7 +47,7 @@ export class Instances {
   }
 
   #shared(closure: Value): Value {
-    this.#share(closure);
+    this.#pin(closure);
     return closure;
   }
 }

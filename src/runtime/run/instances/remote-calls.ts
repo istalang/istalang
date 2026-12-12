@@ -40,10 +40,12 @@ export function calledIn(
   type: TypeReference,
 ): Value {
   const within = holder === caller;
-  const given = passed.map((each) => crossing(each, within, hostJson));
+  // What crosses is a copy, which the call holds while it runs, as a caller holds what it passes.
+  const given = passed.map((each) => holder.lifetimes.adoptBuilt(crossing(each, within, hostJson)));
   const answer = within
     ? holder.callValue(called, given)
     : holder.asCall(() => holder.callValue(called, given));
+  holder.lifetimes.letGo(...given);
   if (answer === undefined) {
     // The function panicked, ending the holder's instance; the call it answered ends with it.
     throw new Panic(`The instance ${holder.instance.name} holding the called function panicked.`);

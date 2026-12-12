@@ -141,7 +141,7 @@ export class Resident {
   /** The input starting the call it was spawned to run, which its end is what that gives. */
   starting(closure: Value): Input {
     return (run) => {
-      run.invoke(copied(closure), [], rootInvocation(run, this.encoder));
+      run.invoke(receivedIn(run, closure), [], rootInvocation(run, this.encoder));
     };
   }
 
@@ -177,7 +177,15 @@ export interface CallInto {
 /** The input starting `call` in an instance, `answer` told how it ended. */
 export function invoking(call: CallInto, answer: (end: InvocationEnd) => void): Input {
   const { closure, passed, hears } = call;
-  return (run) => run.invoke(copied(closure), passed.map(copied), { answer, root: false, hears });
+  return (run) => {
+    const given = passed.map((each) => receivedIn(run, each));
+    run.invoke(receivedIn(run, closure), given, { answer, root: false, hears });
+  };
+}
+
+/** A copy of `value`, from outside `run`, held by the call `run` is invoked with. */
+function receivedIn(run: Run, value: Value): Value {
+  return run.lifetimes.adoptBuilt(copied(value));
 }
 
 /** How an instance in `status` ended; undefined while it runs. */

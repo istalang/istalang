@@ -5,9 +5,9 @@
  *   (definition/values/values.ts); a handle is the runtime object itself.
  * - **Holders** (docs/arch/definition.md, "Holders"): a register's lifetime class says what keeping
  *   one takes (definition/tables/type-facts.ts `lifetimeOf`): a counted value is held and let go of
- *   by the runtime, which disposes what loses its last holder; an in-place value is marked shared
- *   once it has a second holder, so a write changes it in place only while it has one; a plain
- *   value needs neither. A construction's new value is held by its register.
+ *   by the runtime, which lets go of what loses its last holder, and a write changes it in place
+ *   only while it has one; a plain value needs neither. A construction's new value is held by its
+ *   register.
  * - **Places:** a step into a tuple is its `elements`, into a struct or variant its `fields`; the
  *   runtime writes along a path, copying each value it reaches that something else holds.
  * - Control goes through `pc` where the entry jumps (../entry.ts); an entry running on its frame
@@ -37,7 +37,7 @@ import { constantExpression, literal, register } from '../literal.ts';
 import { callLine } from './calls.ts';
 import { goesThrough, goTo, when } from './control.ts';
 import { closureLiteral, operandRead, slotRead } from './dictionary-reads.ts';
-import { emptied, type HolderScope, held, lifetime, made, movedOut } from './holders.ts';
+import { type HolderScope, held, letGoOf, lifetime, movedOut } from './holders.ts';
 import { primitiveExpressions } from './primitives.ts';
 
 /** What emitting one entry's instructions reads. */
@@ -119,22 +119,22 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
     assigned(
       i.dst,
       `tuple(${listed(i.elements.map(register))})`,
-      made(scope, i.dst) + movedOut(scope, i),
+      held(scope, i.dst) + movedOut(scope, i),
     ),
   struct: (scope, i) =>
     assigned(
       i.dst,
       `struct(${builtType(scope, i)}, ${listed(i.fields.map(register))})`,
-      made(scope, i.dst) + movedOut(scope, i),
+      held(scope, i.dst) + movedOut(scope, i),
     ),
   // Its fields are stored one by one (definition/instructions/data.ts).
   blankStruct: (scope, i) =>
-    assigned(i.dst, `struct(${builtType(scope, i)}, [])`, made(scope, i.dst)),
+    assigned(i.dst, `struct(${builtType(scope, i)}, [])`, held(scope, i.dst)),
   variant: (scope, i) =>
     assigned(
       i.dst,
       variantOf(builtType(scope, i), operandRead(i.variant, String), i.fields),
-      made(scope, i.dst) + movedOut(scope, i),
+      held(scope, i.dst) + movedOut(scope, i),
     ),
   intoUnion: (scope, i) => {
     const { placement } = i;
@@ -145,7 +145,7 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
         return assigned(
           i.dst,
           variantOf(builtType(scope, i), String(placement.variant), [i.src]),
-          made(scope, i.dst) + movedOut(scope, i),
+          held(scope, i.dst) + movedOut(scope, i),
         );
       default: {
         // A union's variants, or a slot's placement, which only the run tells apart.
@@ -165,7 +165,7 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
     const items = i.elements.map((element) =>
       element.spread ? `...items(${register(element.value)}, ${counted})` : register(element.value),
     );
-    return assigned(i.dst, `array(${listed(items)})`, made(scope, i.dst) + movedOut(scope, i));
+    return assigned(i.dst, `array(${listed(items)})`, held(scope, i.dst) + movedOut(scope, i));
   },
   map: (scope, i) => {
     const counted = lifetime(scope, i.dst) === 'counted';
@@ -177,7 +177,7 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
     return assigned(
       i.dst,
       `mapOf([${entries.join(', ')}])`,
-      made(scope, i.dst) + movedOut(scope, i),
+      held(scope, i.dst) + movedOut(scope, i),
     );
   },
   // The collection's holder becomes `dst`'s: the same value, or the copy `owned` made of it.
@@ -193,7 +193,7 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
     assigned(
       i.dst,
       closureLiteral(scope, i.instance, i.captures.map(register).join(', ')),
-      made(scope, i.dst) + movedOut(scope, i),
+      held(scope, i.dst) + movedOut(scope, i),
     ),
   currentClosure: (_, i) => `${register(i.dst)} = cl;`,
   tupleItem: (_, i) => `${register(i.dst)} = ${register(i.src)}.elements[${i.index}];`,
@@ -209,10 +209,12 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
   primitive: (_, i) =>
     `${register(i.dst)} = ${primitiveExpressions[i.op](i.operands.map(register))};`,
   newCell: (scope, i) => {
+    // A shared struct's cell holds a counted struct, though its handle may be plain.
+    const valueCounted = lifetime(scope, i.value) === 'counted';
     const counted = lifetime(scope, i.dst) === 'counted';
     const shared = transientRegistersOf(scope.entry).includes(i.dst);
     const dispose = disposing(scope, i);
-    const made_ = `${register(i.dst)} = cell(${register(i.value)}, ${counted}${dispose});${movedOut(scope, i)}`;
+    const made_ = `${register(i.dst)} = cell(${register(i.value)}, ${valueCounted}, ${counted}${dispose});${movedOut(scope, i)}`;
     return shared
       ? `${made_} shareTransient(${transient(scope, i.dst)}, ${register(i.dst)});`
       : made_;
@@ -293,12 +295,7 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
     return `if (frame.stopping) { ${goTo(scope.jumps, i.stop)} } frame.parkedAt = ${at}; frame.registers = [${saved}]; return PARKED;`;
   },
   stopped: () => 'return STOPPED;',
-  letGo: (scope, i) => {
-    const counted = i.registers.filter((each) => lifetime(scope, each) === 'counted');
-    return counted.length === 0
-      ? ''
-      : `letGo(${counted.map(register).join(', ')});${emptied(scope, counted)}`;
-  },
+  letGo: (scope, i) => letGoOf(scope, i.registers),
 };
 
 /**

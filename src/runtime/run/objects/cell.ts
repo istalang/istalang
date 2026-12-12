@@ -8,7 +8,7 @@ import { RunObject } from './run-object.ts';
 
 export class Cell extends RunObject {
   value: Value;
-  /** Whether what it holds is counted: its type reaches a disposable. */
+  /** Whether what it holds is counted (type-facts.ts `lifetimeOf`), so it lets go of it as it goes. */
   readonly counted: boolean;
   /** A shared struct's type entry, whose declared `dispose` (§16) runs as it is let go of. */
   readonly disposing: number | undefined;

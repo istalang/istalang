@@ -63,7 +63,10 @@ export interface TestRuntime {
   readonly programOf: (instance: string) => DeployedProgram;
 }
 
-/** A runtime on the std natives, a recording store and a manual clock, unless told otherwise. */
+/**
+ * A runtime on the std natives, a recording store and a manual clock, unless told otherwise; its
+ * writes as `writes` says, copying on every write or telling of each copy.
+ */
 export function testRuntime({
   natives = stdNatives,
   store = recordingStore(),
@@ -71,6 +74,7 @@ export function testRuntime({
   externs = {},
   seed = testSeed,
   reports,
+  writes,
 }: TestRuntimeOptions = {}): TestRuntime {
   const inner = createRuntime({
     natives,
@@ -79,6 +83,7 @@ export function testRuntime({
     seed,
     externs,
     ...(reports === undefined ? {} : { reports }),
+    ...(writes === undefined ? {} : { writes }),
   });
   const starters = new Map<string, DeployedProgram>();
   const deploy: Runtime['deploy'] = (encoded) => {

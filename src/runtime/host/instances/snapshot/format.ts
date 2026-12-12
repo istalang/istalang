@@ -7,10 +7,15 @@
  *   Definition it names by hash.
  * - **Objects by id**: cells, futures, executions, calls that ended, weak references and resources,
  *   each under its id from the instance's serial, which a value names as a handle. A call that
- *   ended has no frame left, but a handle to it may outlive it (a wait's, a case's). Values are written as trees: a
- *   composite two holders share comes back as two copies, which value semantics can't tell apart.
- * - **Holders are not written**: each object's count is the count of what holds it, which reading
- *   the snapshot back counts again (restore.ts), but of a disposed object, which nothing holds.
+ *   ended has no frame left, but a handle to it may outlive it (a wait's, a case's).
+ * - **A node two holders share is an object too** (`node`), under an id past the serial, which
+ *   every value holding it names as a handle: it comes back as one node, so a value shared before
+ *   a commit is still shared after it, and a write copies it as it would have (proposal 25B, rule
+ *   3). Any other composite is written in place, as a tree.
+ * - **Holders are not written**: each object's and node's count is the count of what holds it,
+ *   which reading the snapshot back counts again (restore.ts), but of a disposed object, which
+ *   nothing holds. Whether an object's holders are counted at all (`holdersCounted`) is written, since
+ *   its type says so and a snapshot names no object's type.
  * - **What ended an instance** is its status: its outcome, or its panic with the time its failed
  *   segment started, so a retry sees the same clock (§12), or its termination.
  */
@@ -36,14 +41,23 @@ const register = z.union([
 /** What waits on a pending future, as the prelude keeps it (run/objects/future.ts `Waiting`). */
 const waiting = z.strictObject({ waiters: value, arrived: value, disposed: value });
 
-/** What every object states: its id, and whether it was disposed, which nothing undoes (§16). */
-const identity = { id: objectId, disposed: z.literal(true).optional() };
+/**
+ * What every object states: its id, whether its holders are counted, as a type reaching a
+ * disposable has them (run/holders/lifetimes/), and whether it was disposed, which nothing undoes
+ * (§16).
+ */
+const identity = {
+  id: objectId,
+  holdersCounted: z.literal(true).optional(),
+  disposed: z.literal(true).optional(),
+};
 
 const object = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('cell'),
     ...identity,
     value,
+    /** Whether its value is counted, so it lets go of it as it goes. */
     counted: z.boolean(),
     /** Its shared struct's type, whose declared `dispose` runs as it goes (§16). */
     disposing: typeId.optional(),
@@ -91,6 +105,8 @@ const object = z.discriminatedUnion('kind', [
     type: typeId,
     payload: externPayload,
   }),
+  /** A composite node more than one holder shares, its parts written as any value's are. */
+  z.strictObject({ kind: z.literal('node'), id: objectId, value }),
 ]);
 
 export type PersistedObject = z.output<typeof object>;
@@ -164,6 +180,6 @@ const body = z.strictObject({
 export type Snapshot = z.output<typeof body>;
 
 /** The format's version, bumped with every change to its shape (definition/formats/format.ts). */
-const version = 5;
+const version = 6;
 
 export const snapshotFormat = defineFormat('istalang-snapshot', version, body);
