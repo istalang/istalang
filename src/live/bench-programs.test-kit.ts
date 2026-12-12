@@ -71,8 +71,8 @@ const formBuilder = fileURLToPath(new URL('../../examples/FormBuilder/', import.
 export function supplierDemo(starts?: readonly string[]): Definition {
   const compiled = compiledAt(
     formBuilder,
-    'supplier-demo.ista',
-    readFileSync(`${formBuilder}supplier-demo.ista`, 'utf8'),
+    'src/forms/supplier/supplier-demo.ista',
+    readFileSync(`${formBuilder}src/forms/supplier/supplier-demo.ista`, 'utf8'),
     starts === undefined ? {} : { starts },
   );
   if ('problem' in compiled) {
@@ -82,7 +82,7 @@ export function supplierDemo(starts?: readonly string[]): Definition {
 }
 
 export const supplierForm =
-  '/pkg/supplier.gen.supplierForm(/pkg/supplier.gen.SupplierParams, /pkg/forms/form.User)';
+  '/pkg/src/forms/supplier/supplier.gen.supplierForm(/pkg/src/forms/supplier/supplier.gen.SupplierParams, /pkg/form-builder/forms/form.User)';
 const params = {
   region: 'eu',
   tier: 'gold',
@@ -100,25 +100,25 @@ function browser(): { readonly externs: HostExterns; readonly change: Change } {
   let shown: ((view: unknown) => void) | undefined;
   let view: unknown;
   const externs: HostExterns = {
-    '/pkg/forms/form.nextEvent()': () =>
+    '/pkg/form-builder/forms/form.nextEvent()': () =>
       new Promise((resolve) => {
         next = resolve;
         shown?.(view);
       }),
-    '/pkg/forms/form.show(/pkg/forms/tree.Node)': ([tree]) => {
+    '/pkg/form-builder/forms/form.show(/pkg/form-builder/forms/tree.Node)': ([tree]) => {
       view = tree;
       return null;
     },
-    '/pkg/geo.countries(String)': () => [{ id: 'de', name: 'Germany' }],
-    '/pkg/geo.cities(String)': () => [{ id: 'ber', name: 'Berlin' }],
-    '/pkg/geo.regions()': () => [{ code: 'eu', name: 'Europe' }],
-    '/pkg/crm.users(String)': () => [],
-    '/pkg/crm.user(String)': () => null,
-    '/pkg/crm.creditLimit(String)': () => null,
-    '/pkg/crm.orders(String)': () => [],
-    '/pkg/forms-catalog.list(String)': () => [],
-    '/pkg/forms-catalog.get(String)': () => null,
-    '/pkg/approvals.ask(String, String)': () => true,
+    '/pkg/src/sources/geo.countries(String)': () => [{ id: 'de', name: 'Germany' }],
+    '/pkg/src/sources/geo.cities(String)': () => [{ id: 'ber', name: 'Berlin' }],
+    '/pkg/src/sources/geo.regions()': () => [{ code: 'eu', name: 'Europe' }],
+    '/pkg/src/forms/supplier/crm.users(String)': () => [],
+    '/pkg/src/forms/supplier/crm.user(String)': () => null,
+    '/pkg/src/forms/supplier/crm.creditLimit(String)': () => null,
+    '/pkg/src/forms/supplier/crm.orders(String)': () => [],
+    '/pkg/src/forms/supplier/forms-catalog.list(String)': () => [],
+    '/pkg/src/forms/supplier/forms-catalog.get(String)': () => null,
+    '/pkg/src/sources/approvals.ask(String, String)': () => true,
   };
   const change: Change = (value) => {
     const { promise, resolve } = Promise.withResolvers<unknown>();

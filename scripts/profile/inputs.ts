@@ -56,8 +56,8 @@ export function formBuilderEntry(): {
 } {
   const mainId = projectModuleId('main-entry');
   const mainLines = [
-    "import * as sup from './supplier.gen'",
-    "import * as ord from './order.gen'\nimport * as runtime from '/std/runtime'",
+    "import * as sup from './src/forms/supplier/supplier.gen'",
+    "import * as ord from './src/forms/order/order.gen'\nimport * as runtime from '/std/runtime'",
     'live async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int:',
     '  const _f1 = sup.supplierForm',
     '  const _f2 = ord.orderForm',

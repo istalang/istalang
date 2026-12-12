@@ -2,9 +2,9 @@
   "id": "supplier",
   "version": "2.0.0",
   "imports": {
-    "geo": "./geo",
+    "geo": "../../sources/geo",
     "crm": "./crm",
-    "approvals": "./approvals",
+    "approvals": "../../sources/approvals",
     "formsCatalog": "./forms-catalog",
     "logic": "./supplier"
   },

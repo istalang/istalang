@@ -128,9 +128,9 @@ function formBuilderSubjects(): ProgramSubject[] {
     kind: 'program',
     name: form,
     directory: formBuilder,
-    path: `${form}-demo.ista`,
-    text: readFileSync(`${formBuilder}${form}-demo.ista`, 'utf8'),
-    host: `${form}-demo.host.mjs`,
+    path: `src/forms/${form}/${form}-demo.ista`,
+    text: readFileSync(`${formBuilder}src/forms/${form}/${form}-demo.ista`, 'utf8'),
+    host: `src/forms/${form}/${form}-demo.host.mjs`,
   }));
 }
 

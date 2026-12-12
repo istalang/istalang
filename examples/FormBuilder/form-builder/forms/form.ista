@@ -11,7 +11,7 @@
 # - A form's errors by node key are read off its tree, which already holds what each node says
 #   once the form is submitted.
 
-import Graph, Source from '../computed'
+import Graph, Source from '../computed/computed'
 import FormNode, Group from './model'
 import FormEvent, Node from './tree'
 import Place, View from './views'

@@ -16,7 +16,7 @@
 #   repeat's evaluation prunes to the rows it shows.
 
 import * as json, Decodable, Encodable from '/std/json'
-import Computed, Graph, Source from '../computed'
+import Computed, Graph, Source from '../computed/computed'
 import Check from './checks'
 import (
   Derivation, Dynamic, Entry, Field, FormNode, FormSnapshot, List

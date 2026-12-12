@@ -3,14 +3,14 @@
 # whole value gives. supplier-demo.ista runs it through the two live functions.
 
 import assertEq, Mock, mock, Suite, Test, test from '/std/testing'
-import * as approvals from './approvals'
+import Graph from '../../../form-builder/computed/computed'
+import Form, User, validate from '../../../form-builder/forms/form'
+import FormSnapshot, Group from '../../../form-builder/forms/model'
+import FormEvent, LabelStyle, LayoutWidget, Node from '../../../form-builder/forms/tree'
+import * as approvals from '../../sources/approvals'
+import * as geo from '../../sources/geo'
 import * as crm from './crm'
 import * as formsCatalog from './forms-catalog'
-import * as geo from './geo'
-import Graph from './computed'
-import Form, User, validate from './forms/form'
-import FormSnapshot, Group from './forms/model'
-import FormEvent, LabelStyle, LayoutWidget, Node from './forms/tree'
 import openSupplier, SupplierCategoriesRow, SupplierModel, SupplierParams from './supplier.gen'
 
 @Suite{"supplier"}

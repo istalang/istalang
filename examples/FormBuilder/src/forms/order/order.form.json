@@ -2,8 +2,8 @@
   "id": "order",
   "version": "1.4.0",
   "imports": {
-    "geo": "./geo",
-    "approvals": "./approvals",
+    "geo": "../../sources/geo",
+    "approvals": "../../sources/approvals",
     "logic": "./order"
   },
   "params": {
