@@ -1,5 +1,5 @@
 ---
-description: proposal 25B of docs/proposals (25A, ownership, is the alternative) — visible copies over copy-on-write, in two stages: every heap value in one counted class, released at last use or, when its type may reach a disposable, at block end, with counts installed only once a value is shared; one holder invariant over nodes, `clone` as an O(1) share marking each extra holder; a parameter's own value read-only by default, with two orthogonal words, `mut` (its own value may change) and `esc` (reachable after the call by anything but the result); `confined` (writes no shared state: handles, transients, context constants, cells) inferred and written to claim it; `&` one reference to a place, lends holding their containers; read before changing value semantics, `clone`, `&`, parameters, holders and counting, or how the checker reports copies
+description: proposal 25B of docs/proposals (25A, ownership, is the alternative) — visible copies over copy-on-write, in two stages: every heap value in one counted class, released at last use or, when its type may reach a disposable, at block end, with counts installed only once a value is shared; one holder invariant over nodes, `clone` as an O(1) share marking each extra holder; a parameter's own value read-only by default, with two orthogonal words, `mut` (its own value may change) and `esc` (reachable after the call by anything but the result); `confined` (writes no shared state but handle state its arguments reach) inferred and written to claim it; result facts `fresh` and `from(…)`; `&` one reference to a place, lends holding their containers; read before changing value semantics, `clone`, `&`, parameters, holders and counting, or how the checker reports copies
 owner: tech-lead
 status: active
 applies_to: istalang
@@ -112,8 +112,8 @@ source, so every other write copies a bounded number of nodes, recursive types i
   - **the result:** handed to the caller, which tracks it through the result fact (rule 6);
   - **kept:** a store into a handle's state, a transient or a constant, an `esc` argument, a capture
     by a closure that outlives the call; it ends at no point the flow can see. An `esc` argument of a
-    confined call whose only places to keep it are the call's `&` arguments becomes a part of those
-    places' roots instead: flow-local when the root is, so `seen.push(o)` into a local `seen` is a
+    confined call whose only places to keep it, by reach (rule 5), are the call's `&` arguments
+    becomes a part of those places' roots instead: flow-local when the root is, so `seen.push(o)` into a local `seen` is a
     part of `seen`, like `[o]`.
 - **At most one holder leaves:** every holder that leaves the function, kept or in the result,
   counts. So `(xs, xs)` and pushing `o` twice into a returned `batch` need `(xs, clone(xs))` and
@@ -255,14 +255,15 @@ otherwise.
   `current()` returning a handle from a context constant, makes its caller unconfined.
 - **Result facts** answer, once, what a result holds, its nodes and its handles alike:
   - unmarked, a result may hold every argument whose type can reach the result's;
-  - `-> fresh T`: no node or handle of the result is held by an argument or by shared state, so
-    the result is the caller's own: `users.filter(isActive)` builds a new array, so `active.push(a)`
-    needs no `clone`, and the std's factories (`Inbox.create`, `Slot`, `holder()`, `onExit`) are
-    written so;
-  - `-> from(a, b) T`: the result holds only what parameters `a` and `b` reach; `fresh` combines with
-    it for a result partly new (`-> fresh from(self) T`). A getter, `fn cart(self: Order) ->
-    from(self) Cart`, keeps `o.cart().clear()` confined, and the language server can mark
-    `cart.items().push(i)` as a possible paying write.
+  - `-> fresh T`: the result's top nodes, those the result reaches without crossing an element or
+    a handle, are new, so writes to them need no `clone`; the std's factories (`Inbox.create`,
+    `Slot`, `holder()`, `onExit`) are written so;
+  - `-> from(a, b) T`: what lies below may be held only by what parameters `a` and `b` reach; alone,
+    it bounds the whole result. A getter, `fn cart(self: Order) -> from(self) Cart`, keeps
+    `o.cart().clear()` confined, and the language server can mark `cart.items().push(i)` as a
+    possible paying write;
+  - together, `fresh from(self)`: `filter` builds a new array of `self`'s elements, so
+    `active.push(a)` needs no `clone`, and `active[0].lines.push(l)` asks for one.
 
   They are inferred within a package and written across one, by the std and by users alike, checked
   against the body; rule 8's "what an extern's result holds" uses the same words.
@@ -301,8 +302,8 @@ otherwise.
   state's type (reach as rule 5 defines it, by type, since handles alias), or one that isn't
   confined; for other shared
   state, a call that isn't confined; the flow's own opening of it; and a wait (`await`, a `select`), since other executions
-  run during one. The held-read predicate (`held-reads.ts`, moving beside `flow-ir.ts`) already lists
-  the same three, and lowering uses it trusting no fact or claim.
+  run during one. These are the cases the held-read predicate (`held-reads.ts`, moving beside
+  `flow-ir.ts`) counts, and lowering uses it trusting no fact or claim.
 - **Test builds assert the guarantee** (rule 3).
 
 ### 7. `&` refers to the place
@@ -326,8 +327,11 @@ passed by `&` (**lent**):
 - **Nothing the call runs may open the lent root,** by rule 6's one predicate: no other argument,
   in any mode, may reach an overlapping path, and no argument, the lent one included, may reach a
   handle whose state holds the lent root (`store->cart.checkout(store)`, and `state->cart.reset(x)`
-  when a `Cart` holds its `Store`, are errors; such back-reference lends are rejected by design). For
-  a root only this flow reaches, an uncaptured local, that is all: `orders[id].ship(outbox)` lends
+  when a `Cart` holds its `Store`, are errors; such back-reference lends are rejected by design). In
+  a generic body, a lend rooted at a `&` parameter leaves this back-reference check to each caller,
+  where the types are concrete, as witnesses are judged at the instantiation, so `updateAt<K, V>`
+  lends. For a root the predicate counts reachable by this flow alone (an uncaptured local not
+  passed by `&` to a running async call), that is all: `orders[id].ship(outbox)` lends
   even when `ship` logs to a context constant. For a root in handle state, a cell, a transient or a
   `&` parameter's place, the callee must also be confined. Since every argument overlapping the
   lent place is excluded here, a callee never needs to guard its own reads against its `&`
@@ -361,7 +365,7 @@ instantiation); `mut` and `esc` on its parameters; what its result holds and kee
 
 ```ista
 fn map<T, U>(self: Array<T>, f: fn(T) -> U) -> Array<U>           # plain: reads self, builds anew
-fn filter<T>(self: Array<T>, keep: fn(T) -> Bool) -> Array<T>     # plain: parts of self in the result
+fn filter<T>(self: Array<T>, keep: fn(T) -> Bool) -> fresh from(self) Array<T>   # new array, self's elements
 fn find<T>(self: Array<T>, f: fn(T) -> Bool) -> T?                # plain: the result fact
 fn reduce<T, A>(self: Array<T>, mut initial: A, f: fn(mut A, T) -> A) -> A   # callbacks may change acc
 confined fn sort<T: Comparable>(self: &Array<T>)                 # .ista, written: lends need it
@@ -420,17 +424,20 @@ const items = cart->items; rows.map(fn r: r.total); log(items)   # fine: the lam
   flow beside another, not made by `clone`, is an error on its line.
 - A value written in place stops being copied once its other holders let go.
 - A parameter's own value is read-only by default: a function changing it says `mut`, and one
-  keeping it says `esc`, for every non-primitive type.
+  keeping it says `esc`, for every value type.
 - Adding a field that may reach a disposable (a future, a plain `fn`) to a struct moves its variables
   from last-use to block-end release, so `let b = a; b.push(r)` may start asking for `clone`; the
-  error names the field.
+  error names the field, and offers `inert fn` for a function field.
+- `orders[id].ship(outbox)` on a root other code reaches (`state->orders[id]`) is an error when `ship`
+  isn't confined; the error offers `let o = clone(state->orders[id]); o.ship(outbox);
+  state->orders[id] = o`.
 - `&` to an element or a handle's value changes it in place; a callee that isn't confined, an
   argument reaching the lent path, and overlapping `&` in one call are errors. `&` to a user
   container's element, and assignments opening an unbounded node through one, are errors.
 
 ## Spec changes
 
-- §6.1: `mut` and `esc` as contextual parameter words for every non-primitive type, `esc`
+- §6.1: `mut` and `esc` as contextual parameter words for every value type, `esc`
   conditional on only-called function arguments; `fresh` and `from(o)` on result types;
   the error for keeping a borrowed parameter offers `esc` or `clone`. §6.3: overloads. §6.4: `Args` items with `mut` and `esc`, and
   their fitting. §2.2 and the cheat sheet: `mut`, `esc`, `confined`.
@@ -450,7 +457,8 @@ const items = cart->items; rows.map(fn r: r.total); log(items)   # fine: the lam
   emits let-go at last use (borrows and lends included), or at block end for disposable-reaching
   types; lazy counts, pinned holders, test-build tokens and causes in
   `runtime/run/holders/lifetimes.ts`; the Definition verifier extended to borrowed registers;
-  literals built fresh.
+  literals built fresh; the snapshot format keeps the sharing of counted nodes, which
+  `snapshot/format.ts` drops today (a format version bump).
 - **Stage 2:** the held-read predicate beside `flow-ir.ts`, the one flow analysis both lowering and
   the checker run; `checker/rules/lifetimes` widened to
   every heap value, reading parameter words and `confined`; `mut` and `esc` checked against bodies;
@@ -479,8 +487,8 @@ const items = cart->items; rows.map(fn r: r.total); log(items)   # fine: the lam
   measurements, since no production code
   exists to measure.
 - A parameter's own value is read-only by default; `mut` (changes it) and `esc` (reachable after the
-  call by anything but the result) are orthogonal copy facts, contextual, for every non-primitive
-  type (handles, futures and primitives take neither), checked; `esc` is conditional on
+  call by anything but the result) are orthogonal copy facts, contextual, for every value type
+  (handles, futures and primitives take neither), checked; `esc` is conditional on
   only-called function arguments, read from the signature; `mut` is declared.
 - Inferred facts crossing a package have a written form: `confined`, and the result facts `fresh`
   and `from(o)`, which users write as the std does.
@@ -557,7 +565,7 @@ Kept so that later reviews don't reopen them.
   reach. A confined `clearCart(state)` with `state` read from a context constant made its caller
   look confined while it wrote the lent slot.
 - **Parameter words scoped to types reaching an unbounded node: replaced** by words for every
-  non-primitive type. Adding a collection field to a struct would have broken every function keeping
+  value type. Adding a collection field to a struct would have broken every function keeping
   or changing it, in every package, and left `p.name = "x"` ambiguous.
 - **"A `mut` parameter changed only through callbacks costs callers nothing": dropped.** A body fact
   with no written form, which never applied to the prelude's `reduce` across the std's boundary.
@@ -574,5 +582,7 @@ Kept so that later reviews don't reopen them.
   every argument overlapping the lent place.
 - **"Only called" read from the body: replaced** by a signature reading (not `esc`, not in the result
   type), and lend requirements written as `confined f`.
+- **`fresh` meaning no node of the result shared: narrowed** to its top nodes, with `from` bounding
+  what lies below; the deep reading was false for `filter`, whose elements are its argument's.
 - **A `select` ending a named future's hold: reverted.** A losing named future lives on (§15.4).
 - **Parameter words on handles and futures: removed.** Keeping them never copies.
