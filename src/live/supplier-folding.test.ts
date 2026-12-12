@@ -27,12 +27,8 @@ const ceilings = {
   '/std/json.toJson': 10,
 } as const;
 
-/**
- * The reached total of code entries P2d leaves, one more where folding depends on union member
- * order, which follows module paths (tracker B265): one `/std/json.Optional.fromJson<_>` instance
- * folds apart from the rest.
- */
-const codeCeiling = 710;
+/** The reached total of code entries P2d leaves. */
+const codeCeiling = 709;
 
 it('the supplier form reaches no more entries of a declaration than folding leaves', {
   timeout: slowTestTimeout,
