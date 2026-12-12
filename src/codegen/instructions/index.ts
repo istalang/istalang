@@ -278,7 +278,7 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
     return `if (frame.stopping) { ${stopping} } ${returned}`;
   },
   unreachable: () => 'throw unreachableHere();',
-  call: (scope, i) => callLine(scope, i),
+  call: (scope, i) => callLine(scope, i) + movedOut(scope, i),
   currentCall: (scope, i) =>
     `${register(i.dst)} = ${startsExecution(scope.entry) ? 'frame.execution' : 'currentExecution()'};`,
   given: (scope, i, at) =>

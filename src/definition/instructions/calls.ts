@@ -4,8 +4,11 @@
  * - **One call path.** Every call targets a function-table entry, directly or through a function
  *   value, externs included (../tables/functions.ts): rebinding, traces and extern results are seen
  *   in one place.
- * - **Arguments are borrowed.** The callee holds none of them unless it copies one; a `&` argument
- *   is a reference register (./places.ts). A parameter the call leaves out is `omitted`, which the
+ * - **Arguments are borrowed,** but a `handed` one: the callee holds none of them unless it copies
+ *   one; a `&` argument is a reference register (./places.ts). A `handed` argument is moved into the
+ *   call, for a `mut` or `esc` parameter its callee owns (proposal 25B, rule 3): a code entry's
+ *   parameter register owns it, and a callee borrowing that parameter (an extern, or a function
+ *   doing less where a function value's type says more) lets go of it once the call returns. A parameter the call leaves out is `omitted`, which the
  *   callee's prologue computes. A `whenGiven` argument reads its value register only when its
  *   condition holds. Its producer may leave that register empty on the absent path.
  * - **An async callee starts an execution** of its own right away, and `dst` owns the future it
@@ -27,6 +30,7 @@ export type Callee = z.output<typeof callee>;
 
 const argument = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('value'), register }),
+  z.strictObject({ kind: z.literal('handed'), register }),
   z.strictObject({ kind: z.literal('omitted') }),
   z.strictObject({ kind: z.literal('whenGiven'), condition: register, register }),
 ]);

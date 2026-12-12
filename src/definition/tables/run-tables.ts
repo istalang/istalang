@@ -30,6 +30,7 @@ import {
   type CodeFunction,
   codeFunction,
   type FunctionDefinition,
+  ownsParameters,
   startsExecution,
 } from './functions.ts';
 import { type Definition, sourceModule, start, tables } from './index.ts';
@@ -55,6 +56,11 @@ const runCode = z.strictObject({
   wrapping: z.literal(true).optional(),
   /** Its frame, where a call of it starts an execution; absent on a plain entry. */
   frame: frame.optional(),
+  /**
+   * The parameters it owns, whose values its call hands over (tables/functions.ts
+   * `ownsParameters`), by position; absent where it owns none.
+   */
+  owns: z.array(z.int().nonnegative()).min(1).optional(),
 });
 
 const runExtern = z.strictObject({ kind: z.literal('extern'), ...common, key: z.string() });
@@ -136,13 +142,26 @@ function runFunctionOf(entry: FunctionDefinition): RunFunction {
   if (entry.kind === 'extern') {
     return { kind: 'extern', ...body, key: entry.key };
   }
+  const owns = ownsParameters(entry).flatMap((owned, at) => (owned ? [at] : []));
   return {
     kind: 'code',
     ...body,
     module: entry.module,
     ...(entry.wrapping === undefined ? {} : { wrapping: entry.wrapping }),
     ...(startsExecution(entry) ? { frame: projectedFrame(entry) } : {}),
+    ...(owns.length === 0 ? {} : { owns }),
   };
+}
+
+const ownsNone: readonly number[] = [];
+
+/** The parameters of entry `index` of `program` it owns, by position (`RunFunction.owns`). */
+export function ownedParametersOf(
+  program: Pick<RunTables, 'functions'>,
+  index: number,
+): readonly number[] {
+  const entry = program.functions[index];
+  return (entry?.kind === 'code' ? entry.owns : undefined) ?? ownsNone;
 }
 
 function projectedFrame({
@@ -164,7 +183,7 @@ function arityOf(entry: FunctionDefinition | undefined): number {
 }
 
 /** The run tables' format version, bumped with every change to their shape. */
-const runTablesVersion = 3;
+const runTablesVersion = 4;
 
 const runTablesFormat = defineFormat('istalang-run-tables', runTablesVersion, runTables);
 

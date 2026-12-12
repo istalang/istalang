@@ -182,6 +182,7 @@ const operandTable: Handlers<undefined, Instruction, [], Partial<Operands>> = {
           case 'omitted':
             return [];
           case 'value':
+          case 'handed':
             return [argument.register];
           case 'whenGiven':
             return [argument.condition, argument.register];
@@ -192,6 +193,9 @@ const operandTable: Handlers<undefined, Instruction, [], Partial<Operands>> = {
         }
       }),
     ],
+    moved: i.arguments.flatMap((argument) =>
+      argument.kind === 'handed' ? [argument.register] : [],
+    ),
     ...(i.callee.kind === 'value' ? {} : instanceUse(i.callee)),
   }),
   currentCall: (_, i) => ({ written: [i.dst] }),

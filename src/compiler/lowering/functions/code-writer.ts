@@ -14,7 +14,10 @@
  * - **A jump names its label** until finishing, which turns each into the position it is placed at
  *   (written-code.ts).
  * - **Code is only appended to;** what a field loop run at run time drops of it (`drop`), finishing
- *   leaves out (written-code.ts `DroppedCode`).
+ *   leaves out (written-code.ts `DroppedCode`). One rewrite stands apart: a register let go of at
+ *   its last use (`letGoAtLastUse`) right after a `copy` out of it, which no path joins between and
+ *   nothing reads it or a borrow of it in, moves instead, the copy its last holder (proposal 25B,
+ *   rule 3).
  * - **Its own items** are what its field loops run at run time read by pass (`ownSlot`), one slot
  *   per distinct column.
  */
@@ -29,6 +32,7 @@ import { memo } from '../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Span } from '../../../foundation/text/span.ts';
 import { type AnchoredSpan, type SegmentBases, spanIn } from '../../syntax/tree/positions.ts';
+import { LastUseMoves } from './last-use-moves.ts';
 import {
   type CodeRange,
   DroppedCode,
@@ -58,6 +62,7 @@ export class CodeWriter {
   readonly #pinned = new Set<Register>();
   readonly #taken = new Set<Register>();
   readonly #transients = new Set<Register>();
+  readonly #moves = new LastUseMoves();
   readonly #items: DictionaryItem[] = [];
   readonly #slots = new Map<string, number>();
   readonly #dropped = new DroppedCode();
@@ -148,6 +153,7 @@ export class CodeWriter {
   }
 
   emit(instruction: WrittenInstruction): void {
+    this.#moves.noted(instruction, (register) => this.isBorrowed(register));
     this.#code.push(instruction);
   }
 
@@ -192,6 +198,28 @@ export class CodeWriter {
     if (owning.length > 0) {
       this.emit({ kind: 'letGo', span, registers: owning });
     }
+  }
+
+  /**
+   * Lets go of what `registers` own at their last use: nothing reads them after, on any path, until
+   * written again. One just copied out of is moved out of instead (the banner).
+   */
+  letGoAtLastUse(registers: readonly Register[], span: AnchoredSpan): void {
+    const owning = this.#owningOf(registers).filter((register) => !this.movedAtLastUse(register));
+    if (owning.length > 0) {
+      this.emit({ kind: 'letGo', span, registers: owning, lastUse: true });
+    }
+  }
+
+  /** Makes the last `copy` out of `register`, at its last use, a move (last-use-moves.ts); whether it did. */
+  movedAtLastUse(register: Register): boolean {
+    const at = this.#moves.copyToMove(this.#code, register);
+    const copy = at === undefined ? undefined : this.#code[at];
+    if (at === undefined || copy === undefined || 'placed' in copy || copy.kind !== 'copy') {
+      return false;
+    }
+    this.#code[at] = { ...copy, kind: 'move' };
+    return true;
   }
 
   /** Of `registers`, once each, those a let-go lets go of: none borrowed, dropped or a transient's. */

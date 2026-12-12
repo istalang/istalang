@@ -18,7 +18,7 @@
 
 import type { ExternSignature, SharedSignature } from '../../definition/tables/extern-signature.ts';
 import type { InstanceReference } from '../../definition/tables/instance-reference.ts';
-import { frameOf, type RunTables } from '../../definition/tables/run-tables.ts';
+import { ownedParametersOf, type RunTables } from '../../definition/tables/run-tables.ts';
 import { disposeOf } from '../../definition/tables/type-facts.ts';
 import { type RuntimeValues, valueSemanticsOf } from '../../definition/values/equality.ts';
 import type { Value } from '../../definition/values/values.ts';
@@ -26,6 +26,7 @@ import { stackSite } from '../natives/panic.ts';
 import type { HostFilling } from '../natives/run-capabilities.ts';
 import { drawOf } from '../random-draws.ts';
 import { ClosureCalls } from './compiled/closure-calls.ts';
+import { calledTaking } from './compiled/handed-arguments.ts';
 import { Instances } from './compiled/instances.ts';
 import type { CompiledProgram } from './compiled/instantiation.ts';
 import { Places } from './compiled/places.ts';
@@ -199,23 +200,19 @@ export class Run {
     return this.callValue(this.instances.of(instance), passed);
   }
 
-  /** Calls the function value `callee` with `passed`, as its entry is called. */
-  readonly callValue = (callee: Value, passed: readonly Value[]): unknown => {
-    const index = (callee as { readonly function: number }).function;
-    const run = this.entries[index] as (...given: unknown[]) => unknown;
-    const arity = this.directArities[index] ?? -1;
-    if (arity === passed.length) {
-      return run(...passed, callee);
-    }
-    if (frameOf(this.tables, index) !== undefined) {
-      return this.executions.start(index, passed, callee);
-    }
-    if (this.tables.functions[index]?.kind !== 'code') {
-      return run(...passed);
-    }
-    // Invariant: a code entry off frames has a plain arity, never -1 (codegen/calling-convention.ts
-    // `plainArityOf`). Parameters a call leaves out are passed absent; its prologue computes them.
-    return run(...passed, ...Array.from({ length: arity - passed.length }), callee);
+  /**
+   * Calls the function value `callee` with `passed`, as its entry is called, handing over those at
+   * `handed` (compiled/handed-arguments.ts).
+   */
+  readonly callValue = (
+    callee: Value,
+    passed: readonly Value[],
+    handed: readonly number[] = [],
+  ): unknown => {
+    const owns = ownedParametersOf(this.tables, (callee as { readonly function: number }).function);
+    return calledTaking(this.lifetimes, { passed, handed, owns }, () =>
+      this.closureCalls.called(callee, passed),
+    );
   };
 
   /** Starts async entry `index`, as compiled code's call of it does. */

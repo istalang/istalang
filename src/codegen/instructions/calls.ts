@@ -22,14 +22,14 @@ export interface CallScope extends InstanceScope {
 export function callLine(scope: CallScope, call: Call): string {
   const passed = argumentsOf(call);
   const { callee } = call;
-  const count = call.arguments.length;
+  const value = (closure: string) => closureCall(closure, call, passed);
   if (callee.kind === 'value') {
-    return `${register(call.dst)} = ${closureCall(register(callee.register), count, passed)};`;
+    return `${register(call.dst)} = ${value(register(callee.register))};`;
   }
   const instance = instanceRead(scope, callee);
   const called =
     instance.kind === 'closure'
-      ? closureCall(instance.carried.closure, count, passed)
+      ? value(instance.carried.closure)
       : entryCall(scope.functions, instance, passed);
   return `${register(call.dst)} = ${called};`;
 }
@@ -42,6 +42,7 @@ function argumentsOf(call: Call): string {
         case 'omitted':
           return 'undefined';
         case 'value':
+        case 'handed':
           return register(argument.register);
         case 'whenGiven':
           return `${register(argument.condition)} ? ${register(argument.register)} : undefined`;
@@ -55,11 +56,17 @@ function argumentsOf(call: Call): string {
 }
 
 /**
- * A call of the function value `callee` with `count` arguments, `passed`: as they are through
- * the run's helper for that many (`closureCallHelper`), which runs a plain entry at once, or in an
- * array past `directCallArities`.
+ * `call` of the function value `callee`, its arguments `passed`: as they are through the run's
+ * helper for their count (`closureCallHelper`), which runs a plain entry at once; in an array past
+ * `directCallArities`, or where it hands one over, which its callee's entry decides how to take
+ * (`Run.callValue`).
  */
-function closureCall(callee: string, count: number, passed: string): string {
+function closureCall(callee: string, call: Call, passed: string): string {
+  const count = call.arguments.length;
+  const handed = call.arguments.flatMap((argument, at) => (argument.kind === 'handed' ? [at] : []));
+  if (handed.length > 0) {
+    return `callValue(${callee}, [${passed}], [${handed.join(', ')}])`;
+  }
   return count <= directCallArities
     ? `${closureCallHelper(count)}(${[callee, passed].filter((part) => part !== '').join(', ')})`
     : `callValue(${callee}, [${passed}])`;
