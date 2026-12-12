@@ -522,7 +522,8 @@ binding order are invisible until an error names them.
 - **Prototype first:** run the checker over the std, the corpus and `examples/`, and count the
   `clone`s it demands, the binding-order errors (`render(h->state, time.now())` beside a callee that
   isn't written `closed`), the calls of stored callbacks under a borrow, and the `closed` and
-  `borrow` annotations the std needs, before any spec change.
+  `borrow` annotations the std needs, before any spec change. Its tests include packs instantiated
+  by by-reference lambdas wherever the checker assumes a type parameter holds no `Scoped`.
 
 - **Checker:** owned positions, last-use moves and maybe-moved errors, scoped calls, borrowing
   consts', branches' and projections' liveness, exclusivity over bindings, non-escaping function
