@@ -229,6 +229,11 @@ export const callTemplates = {
     message: (parameter: string, name: string) =>
       `'${name}' names its type parameter '${parameter}' only where it declares it, so no call can infer it and no type argument changes what '${name}' does: remove it, or name it where '${name}' takes or gives a value (§8.1).`,
   },
+  aliasSpelled: {
+    code: 5146,
+    severity: 'hint',
+    message: (name: string, target: string) => `'${name}' is an alias for '${target}'.`,
+  },
   severalMembersArgument: {
     code: 5130,
     message: (parameter: string, union: string, found: string) =>

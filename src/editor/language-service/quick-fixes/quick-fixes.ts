@@ -1,0 +1,43 @@
+/**
+ * Quick fixes, by diagnostic code: the one table every fix is listed in, and the one question an
+ * editor asks of it, the fixes of the diagnostics a selection touches. A diagnostic offers a fix by
+ * keeping what the fix needs in its arguments; the table lists the fix with the diagnostic's
+ * factory (quick-fix.ts `fixing`), so adding one is adding an entry, and the code-action path stays
+ * one.
+ *
+ * The diagnostics are the module's own (compile.ts `diagnoseModule`), not the ones a client sends
+ * back, since only those keep their arguments. Several diagnostics may offer one same fix (each name
+ * of a destructuring `let`, which the fix declares `const` together), so it is offered once.
+ */
+
+import { checkerDiagnostics } from '../../../compiler/checker/diagnostics/index.ts';
+import { diagnoseModule } from '../../../compiler/compile.ts';
+import { parserDiagnostics } from '../../../compiler/parser/diagnostics.ts';
+import type { ModuleId } from '../../../compiler/program/module-ids.ts';
+import { programModule } from '../../../compiler/program/modules.ts';
+import type { Program } from '../../../compiler/program/program.ts';
+import type { Span } from '../../../foundation/text/span.ts';
+import { respellAlias } from './alias-calls.ts';
+import { fixing, type ListedFix, type QuickFix } from './quick-fix.ts';
+import { declareConst } from './unchanged-variables.ts';
+import { removeWrittenWords } from './written-words.ts';
+
+const fixes: ReadonlyMap<number, ListedFix> = new Map([
+  fixing(parserDiagnostics.repeatedParameterWord, removeWrittenWords),
+  fixing(parserDiagnostics.misplacedParameterWords, removeWrittenWords),
+  fixing(parserDiagnostics.referenceWords, removeWrittenWords),
+  fixing(checkerDiagnostics.letNeverReassigned, declareConst),
+  fixing(checkerDiagnostics.aliasSpelled, respellAlias),
+]);
+
+/** The fixes of `module`'s diagnostics that touch `selection`, in the diagnostics' order, each once. */
+export function quickFixesAt(program: Program, module: ModuleId, selection: Span): QuickFix[] {
+  const site = { program, module, tree: programModule(program, module).tree };
+  const offered = diagnoseModule(program, module).diagnostics.flatMap((diagnostic) => {
+    const fix = fixes.get(diagnostic.code);
+    const { span } = diagnostic;
+    const touches = span.start <= selection.end && selection.start <= span.end;
+    return fix !== undefined && touches ? fix(diagnostic, site) : [];
+  });
+  return [...new Map(offered.map((fix) => [JSON.stringify(fix), fix])).values()];
+}
