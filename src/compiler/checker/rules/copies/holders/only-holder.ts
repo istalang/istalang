@@ -5,11 +5,13 @@
  *
  * - **Made itself:** every write reaching the opening gives it a value made there (a literal) or a
  *   call's result holding no input's node itself (fresh at the top); never a `clone`'s, which shares.
+ *   A transient made its value in whichever execution ran first, its cell the one holder of it.
  * - **Never handed out:** each read of it before the opening is a place it is written through, or a
  *   borrowing read only a call reads, which neither keeps it nor gives a result holding its node (an
  *   item of it is a node of its own).
  */
 
+import { transientsOf } from '../../../surface/flow/flow-graph.ts';
 import type { Operation, ValueId } from '../../../surface/flow/flow-ir.ts';
 import type { FlowPosition } from '../../../surface/flow/uses.ts';
 import { parameterFilledBy } from '../../flow/passed-places.ts';
@@ -28,7 +30,9 @@ export function isOnlyHolder(
   at: FlowPosition,
 ): boolean {
   const { flow } = copy;
-  if (flow.values[variable]?.kind !== 'variable' || copy.heldThroughout(variable)) {
+  // A transient's cell is one holder, however many executions share it (§7.1).
+  const shared = copy.heldThroughout(variable) && !transientsOf(flow).includes(variable);
+  if (flow.values[variable]?.kind !== 'variable' || shared) {
     return false;
   }
   const writes = copy.writersOf(variable).filter((each) => copy.runsBefore(each.at, at));

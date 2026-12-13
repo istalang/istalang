@@ -3,33 +3,10 @@ import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { diagnoseModule } from '../../../compile.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import { reported } from '../../check.test-kit.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import { codes, demandsOf, none } from './copies.test-kit.ts';
 
 // The copy demands (proposal 25B, rule 2): the proposal's example, and the stress lines the demands
 // decide (S1–S10, S13, S16–S19, S22–S24, S26, S27), each with its stated verdict.
-
-const codes = {
-  extra: checkerDiagnostics.extraHolder.code,
-  uncaused: checkerDiagnostics.uncausedCopy.code,
-  twice: checkerDiagnostics.keptTwice.code,
-  unneeded: checkerDiagnostics.unneededClone.code,
-  causes: checkerDiagnostics.cloneCausesCopy.code,
-  paid: checkerDiagnostics.copyCausedByClone.code,
-};
-
-const demands = new Set([codes.extra, codes.uncaused, codes.twice]);
-
-/** The demands `source` reports, by code and span text, marks and warnings left out. */
-function demandsOf(source: string) {
-  const { codes: found, spanTexts } = reported(source);
-  const kept = found.flatMap((code, index) => (demands.has(code) ? [index] : []));
-  return {
-    codes: kept.map((index) => found[index]),
-    spanTexts: kept.map((index) => spanTexts[index]),
-  };
-}
-
-const none = { codes: [], spanTexts: [] };
 
 const orders = `
 struct Line { n: Int }

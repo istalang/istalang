@@ -144,7 +144,7 @@ ista async fn orderedAcrossCommits() -> Array<String>:
   readAfter.onAwait(after)
   await s.put(1)
   await runtime.commit()
-  order->value
+  clone(order->value)
 
 @Suite{"callbacks"}
 fn suite() -> Array<Test>: [

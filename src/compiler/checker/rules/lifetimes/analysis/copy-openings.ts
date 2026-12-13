@@ -15,34 +15,56 @@
  * - **Code run unseen** (other executions at a wait, a call of a function value nobody sees) may
  *   open what it reaches and doesn't only read (unseen/index.ts), each such node an opening whose
  *   opener is that node's own holder.
+ * - **A disposal** a holder letting go of a value that may reach a disposable may run (proposal
+ *   25B, rule 6: a release, a write replacing a part, a reassignment, the function's end) is code
+ *   nobody sees opening state, its holders the values alive there but one handed into the place or
+ *   variable let go of; the demands decide where one runs, and which of those letting go there
+ *   still hold as it does (../../copies/holders/disposals.ts).
  */
 
-import type { Operation, ValueId } from '../../../surface/flow/flow-ir.ts';
+import type { FlowBlock, Operation, ValueId } from '../../../surface/flow/flow-ir.ts';
 import { isHandleType } from '../../../types/properties/handles.ts';
 import type { BodyAnalysis } from './body.ts';
 import type { FlowState } from './state/flow-state.ts';
 import type { NodeId } from './state/node-numbering.ts';
 import type { Nodes } from './state/nodes.ts';
 
-/** An opening as noted, before the run says which operation made it. */
-type NotedOpening = Omit<CopyOpening, 'operation'>;
+/** An opening as noted, before the run says where it was made. */
+type NotedOpening = Omit<CopyOpening, 'at'>;
+
+/** Where an opening is made: at an operation, or at a returning block's exit. */
+export type OpeningAt =
+  | { readonly kind: 'operation'; readonly operation: Operation }
+  | { readonly kind: 'exit'; readonly block: FlowBlock };
+
+/** What opens: the operation itself, code it runs that nobody sees, or a disposal (the banner). */
+export type OpenedBy = 'operation' | 'unseen' | 'disposal';
 
 /**
- * What a body's recording run notes for the copy demands: the openings each operation made, which
- * the run (index.ts), knowing the operation, settles once it has run.
+ * What a body's recording run notes for the copy demands: the openings each operation, and each
+ * returning exit, made, which the run (index.ts), knowing where, settles once it has run.
  */
 export class CopyRecord {
   readonly openings: CopyOpening[] = [];
   readonly #noted: NotedOpening[] = [];
 
-  /** Notes an opening of the operation running. */
+  /** Notes an opening of the operation or exit running. */
   note(opening: NotedOpening): void {
     this.#noted.push(opening);
   }
 
   /** Records what was noted as `operation`'s openings. */
   ran(operation: Operation): void {
-    this.openings.push(...this.#noted.map((noted) => ({ ...noted, operation })));
+    this.#settle({ kind: 'operation', operation });
+  }
+
+  /** Records what was noted as the openings of `block`'s returning exit. */
+  exited(block: FlowBlock): void {
+    this.#settle({ kind: 'exit', block });
+  }
+
+  #settle(at: OpeningAt): void {
+    this.openings.push(...this.#noted.map((noted) => ({ ...noted, at })));
     this.#noted.length = 0;
   }
 }
@@ -63,9 +85,9 @@ export interface FoundHolder {
   readonly directly: boolean;
 }
 
-/** A node `operation` opens, or code it runs unseen may (`unseen`), with its holders there. */
+/** A node opened where `at` says, by what `by` says, with its holders there. */
 export interface CopyOpening {
-  readonly operation: Operation;
+  readonly at: OpeningAt;
   readonly opener: CopyHolder;
   /**
    * Whether the node opened is its opener's own: the value, or a part inside it; not an item of an
@@ -73,7 +95,7 @@ export interface CopyOpening {
    */
   readonly own: boolean;
   readonly holders: readonly FoundHolder[];
-  readonly unseen: boolean;
+  readonly by: OpenedBy;
 }
 
 /** Where an opening is noted: its analysis, and its state there. */
@@ -96,11 +118,14 @@ export function noteCopyOpenings(
   }
   const { nodes } = analysis;
   const live = state.reach.live();
-  // A handle is opened through its state, which the node behind it stands for where it is named.
-  const values = opened.filter((node) => {
-    const type = nodes.typeOf(node);
-    return type === undefined || !isHandleType(type);
-  });
+  // A handle is opened through its state, which the node behind it stands for where it is named;
+  // a variable's cell through the value the variable names.
+  const values = opened
+    .map((node) => nodes.variableInCell(node) ?? node)
+    .filter((node) => {
+      const type = nodes.typeOf(node);
+      return type === undefined || !isHandleType(type);
+    });
   for (const node of values) {
     const opener = holderOf(nodes, node);
     // Unseen code opens state; a value of the flow it reaches is opened through that state.
@@ -121,7 +146,7 @@ export function noteCopyOpenings(
         opener,
         own: isOwnNode(nodes, node),
         holders: distinct(holders),
-        unseen,
+        by: unseen ? 'unseen' : 'operation',
       });
     }
   }
@@ -209,19 +234,33 @@ function distinct(found: readonly FoundHolder[]): readonly FoundHolder[] {
  * node of it is still named: every value of the flow alive there is a holder it may open past, which
  * the demands narrow to the values read of state.
  */
-export function noteStateOpening({ analysis, state }: Located): void {
+export function noteStateOpening(located: Located): void {
+  noteStateOpened(located, 'unseen', () => false);
+}
+
+/**
+ * Notes that a disposal may run here (the banner), opening state as code nobody sees does, past
+ * every value of the flow alive here but one `handedOn` into what lets go of its old value.
+ */
+export function noteDisposalOpening(located: Located, handedOn: (value: ValueId) => boolean): void {
+  noteStateOpened(located, 'disposal', handedOn);
+}
+
+function noteStateOpened(
+  { analysis, state }: Located,
+  by: OpenedBy,
+  passed: (value: ValueId) => boolean,
+): void {
   if (!(analysis.recording && analysis.context.policy.recordsCopies)) {
     return;
   }
   const size = analysis.nodes.flow.values.length;
   const holders = state.reach
     .live()
-    .filter((node) => node >= 0 && node < size && !analysis.nodes.flow.captures.includes(node))
+    .filter(
+      (node) =>
+        node >= 0 && node < size && !analysis.nodes.flow.captures.includes(node) && !passed(node),
+    )
     .map((value): FoundHolder => ({ holder: { kind: 'value', value }, directly: true }));
-  analysis.copies.note({
-    opener: { kind: 'kept' },
-    own: true,
-    holders,
-    unseen: true,
-  });
+  analysis.copies.note({ opener: { kind: 'kept' }, own: true, holders, by });
 }

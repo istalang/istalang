@@ -10,8 +10,10 @@
  * - A value from `clone` is a holder of its own, so keeping one keeps no second holder.
  */
 
+import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { Operation, OperationOf, Place, ValueId } from '../../surface/flow/flow-ir.ts';
+import type { FlowPosition } from '../../surface/flow/uses.ts';
 import { parameterFilledBy } from '../flow/passed-places.ts';
 import type { Input } from '../lifetimes/input.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
@@ -35,7 +37,7 @@ export interface Keep {
 }
 
 /** A value an operation puts into a holder, read out of a variable or not. */
-export interface KeptValue {
+interface KeptValue {
   readonly into: KeptIn;
   readonly value: ValueId;
 }
@@ -160,5 +162,21 @@ export function isBehind(input: Input): boolean {
   return (
     input.kind === 'path' &&
     (input.part.kind === 'behind' || input.part.kind === 'given' || isBehind(input.of))
+  );
+}
+
+/** Every value the flow's operations keep, with where, once per flow. */
+const keptByPosition = new WeakMap<CopyFlow, readonly (KeptValue & { position: FlowPosition })[]>();
+
+export function keepsByPosition(copy: CopyFlow, summaryAt: SummaryAt) {
+  return memo(keptByPosition, copy, () =>
+    copy.flow.blocks.flatMap(({ operations }, block) =>
+      operations.flatMap((operation, index) =>
+        keptValuesOf(copy, summaryAt, operation).map((kept) => ({
+          ...kept,
+          position: { block, index },
+        })),
+      ),
+    ),
   );
 }

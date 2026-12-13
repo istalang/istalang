@@ -23,6 +23,7 @@
 import type { Register } from '../../../definition/operands.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { NestedParameter } from '../../checker/check.ts';
+import { mayBeLeftOut, ownsParameter } from '../../checker/surface/declared/owned-parameters.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import { packElements } from '../calls/packs.ts';
@@ -34,7 +35,6 @@ import { parameterTypeOf } from '../tables/parameter-types.ts';
 import { tupleOf } from '../values/struct-values.ts';
 import type { WrittenInstruction } from './code/written-code.ts';
 import type { Frame } from './frames.ts';
-import { mayBeLeftOut, ownsParameter } from './owned-parameters.ts';
 
 /** What declaring a frame's variables reads: the entry's context, its frame and what owns it. */
 export interface EntryContext extends FunctionContext {
