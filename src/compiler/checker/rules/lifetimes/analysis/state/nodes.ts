@@ -28,10 +28,10 @@
 import { memo } from '../../../../../../foundation/structures/memo/index.ts';
 import type { VariableEntity } from '../../../../../binder/entities/variables.ts';
 import type { Relevance } from '../../../../contexts/context.ts';
-import { transientsOf } from '../../../../surface/flow/flow-graph.ts';
 import type { FlowFunction, Operation, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { lastUsesOf } from '../../../../surface/flow/uses.ts';
 import type { Type } from '../../../../types/type/index.ts';
+import { entryValuesOf } from '../../../flow/entry-values.ts';
 import { type Input, sameInput } from '../../input.ts';
 import { anyReach, type Grain, type HandleReach } from '../../type-facts/reach.ts';
 import type { NodeId } from './node-numbering.ts';
@@ -375,14 +375,13 @@ function inputSlots(
       slots.push({ input, value, type });
     }
   };
-  for (const [index, value] of flow.parameters.entries()) {
-    slot({ kind: 'parameter', index }, value);
-  }
-  for (const [index, value] of flow.captures.entries()) {
-    slot({ kind: 'capture', index }, value);
-  }
-  if (flow.self !== undefined) {
-    slot({ kind: 'self' }, flow.self);
+  const entries = entryValuesOf(flow);
+  for (const entry of entries) {
+    if (entry.role === 'parameter' || entry.role === 'capture') {
+      slot({ kind: entry.role, index: entry.index }, entry.value);
+    } else if (entry.role === 'self') {
+      slot({ kind: 'self' }, entry.value);
+    }
   }
   const globals = new Set<unknown>();
   flow.values.forEach((value, index) => {
@@ -402,11 +401,15 @@ function inputSlots(
     const type = cellOf(found.type);
     return [{ input: input(found.entity, type), value, type, node: size + value }];
   };
-  const cells = flow.captures.flatMap((value, index) =>
-    cellSlot(value, () => ({ kind: 'cell', index })),
+  const cells = entries.flatMap((entry) =>
+    entry.role === 'capture'
+      ? cellSlot(entry.value, () => ({ kind: 'cell', index: entry.index }))
+      : [],
   );
-  const transients = transientsOf(flow).flatMap((value) =>
-    cellSlot(value, (entity, type) => ({ kind: 'global', entity, type })),
+  const transients = entries.flatMap((entry) =>
+    entry.role === 'transient'
+      ? cellSlot(entry.value, (entity, type) => ({ kind: 'global', entity, type }))
+      : [],
   );
   return [...own, ...cells, ...transients];
 }
