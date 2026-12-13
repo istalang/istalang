@@ -18,6 +18,11 @@ export interface HolderScope {
   readonly types: readonly TypeDefinition[];
 }
 
+/** A holder scope over a whole entry: whether an instruction finds a register empty. */
+export interface EntryHolders extends HolderScope {
+  readonly emptyBefore: (at: number, register: Register) => boolean;
+}
+
 /**
  * The registers of `scope`'s entry a panic passed over lets go of as it unwinds through it: those
  * holding counted values, and those a lend writes, whose lends it ends. A register let go of,
@@ -56,6 +61,19 @@ export function held(scope: HolderScope, index: Register, cause?: 'clone'): stri
 function emptied(scope: HolderScope, registers: readonly Register[]): string {
   const counted = registers.filter((each) => lifetime(scope, each) === 'counted');
   return counted.length === 0 ? '' : ` ${counted.map(register).join(' = ')} = undefined;`;
+}
+
+/**
+ * Those of `registers` a let-go at instruction `at` of `scope`'s entry may find holding a value:
+ * not one every path reaching there emptied (definition/validation/ownership.ts `emptyBefore`).
+ * Most let-gos at a scope's end are of registers a move at their last use emptied already.
+ */
+export function mayHold(
+  scope: EntryHolders,
+  registers: readonly Register[],
+  at: number,
+): readonly Register[] {
+  return registers.filter((each) => !scope.emptyBefore(at, each));
 }
 
 /**

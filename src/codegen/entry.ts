@@ -19,6 +19,7 @@
  */
 
 import { endsBlock, operandsOf } from '../definition/instructions/instruction.ts';
+import { emptyBefore } from '../definition/validation/ownership.ts';
 import { unreachable } from '../foundation/structures/unreachable.ts';
 import { dictionaryPrologue } from './dictionaries.ts';
 import { unwoundRegisters } from './instructions/holders.ts';
@@ -39,9 +40,13 @@ export interface EmittedEntry {
 }
 
 /** The function of the entry `scope` describes. */
-export function emitEntry(scope: Omit<EntryScope, 'jumps'>): EmittedEntry {
+export function emitEntry(scope: Omit<EntryScope, 'jumps' | 'emptyBefore'>): EmittedEntry {
   const { entry, onFrames } = scope;
-  const full: EntryScope = { ...scope, jumps: new Set() };
+  const full: EntryScope = {
+    ...scope,
+    jumps: new Set(),
+    emptyBefore: emptyBefore(entry),
+  };
   const emitted = entry.instructions.map((instruction, pc) => ({
     text: emitInstruction(full, instruction, pc),
     resume:
@@ -100,7 +105,11 @@ export function emitEntry(scope: Omit<EntryScope, 'jumps'>): EmittedEntry {
  * to its slot may replace its call, whether the call is a start, taken as it enters, before its
  * prologue may call the function again.
  */
-function openingLines({ entry, index, onFrames }: Omit<EntryScope, 'jumps'>): string[] {
+function openingLines({
+  entry,
+  index,
+  onFrames,
+}: Pick<EntryScope, 'entry' | 'index' | 'onFrames'>): string[] {
   const registers = entry.registers.map((_, each) => register(each));
   const parameters = entry.parameters.length;
   const lines: string[] = [];

@@ -134,7 +134,9 @@ export class DurableWorld implements World {
     });
     const into = { closure: call, passed: [], hears: () => heard };
     this.invokeIn(caller, key, into, (end) =>
-      caller.arrivals.arrive(future, (run, answered) => run.settle(answered, run.lifetimes.adopt(instanceEnding(end)))),
+      caller.arrivals.arrive(future, (run, answered) =>
+        run.settle(answered, run.lifetimes.adopt(instanceEnding(end))),
+      ),
     );
   };
 

@@ -1,15 +1,17 @@
 /**
- * Control and lends as codegen writes them. A `switch`: a variant past its targets goes to
+ * Control, lends and let-gos as codegen writes them. A `switch`: a variant past its targets goes to
  * `otherwise`, and with no `otherwise`, the targets cover every variant, so one past them breaks an
  * invariant rather than jumping anywhere. A `branch` to the next instruction falls into it, so only
  * where it jumps is a case. A lend steps into an element by its key's register, and an unwinding
- * ends the lends its entry opened.
+ * ends the lends its entry opened. A let-go passes over the registers every path reaching it
+ * emptied.
  */
 
 import { describe, expect, it } from 'vitest';
 import { codeEntry } from '../../definition/definition.test-kit.ts';
 import type { Instruction } from '../../definition/instructions/instruction.ts';
 import type { Place } from '../../definition/instructions/places.ts';
+import type { CodeFunction } from '../../definition/tables/functions.ts';
 import { unwoundRegisters } from './holders.ts';
 import { type EntryScope, emitInstruction } from './index.ts';
 
@@ -22,6 +24,7 @@ const scopeOf = (): EntryScope => ({
   dictionaries: [],
   onFrames: false,
   jumps: new Set(),
+  emptyBefore: () => false,
 });
 
 class Unreachable extends Error {}
@@ -104,5 +107,23 @@ describe('a lend', () => {
       [{ kind: 'lend', into: 2, place }],
     );
     expect(unwoundRegisters({ entry: lent, types: [] })).toEqual(['r2']);
+  });
+});
+
+describe('a let-go', () => {
+  const tuple: CodeFunction['registers'][number] = {
+    type: { kind: 'tuple', elements: [{ kind: 'primitive', name: 'String' }] },
+    borrowed: false,
+  };
+  const emptying = (empty: readonly number[]): EntryScope => ({
+    ...scopeOf(),
+    entry: codeEntry([tuple, tuple], []),
+    emptyBefore: (_, register) => empty.includes(register),
+  });
+  const letGo: Instruction = { kind: 'letGo', registers: [0, 1] };
+
+  it('lets go of only the registers some path reaching it leaves holding a value', () => {
+    expect(emitInstruction(emptying([1]), letGo, 0)).toBe('r0 = letGo(r0);');
+    expect(emitInstruction(emptying([0, 1]), letGo, 0)).toBe('');
   });
 });

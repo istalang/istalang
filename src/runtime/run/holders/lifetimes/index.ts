@@ -97,6 +97,11 @@ export class Lifetimes {
   readonly copyCauses: CopyCauses | undefined;
   /** The objects that lost their last holder, waiting for the round collecting them. */
   #zeros: RunObject[] | undefined;
+  /**
+   * Where a let-go outside every round gathers what lost its last holder, empty between let-gos:
+   * most let-gos dispose nothing, so they allocate nothing either.
+   */
+  readonly #idle: RunObject[] = [];
   /** Whether a disposal's panic stops none of the others (`disposingPastPanics`). */
   #passesPanics = false;
 
@@ -135,7 +140,7 @@ export class Lifetimes {
       untaken.set(each, (untaken.get(each) ?? 0) + 1);
     }
     this.#held(value, heldFirst, untaken);
-    this.letGo(...[...untaken].flatMap(([left, times]) => Array<Value>(times).fill(left)));
+    this.letGo(...[...untaken].flatMap(([left, times]) => new Array(times).fill(left)));
     return value;
   }
 
@@ -186,21 +191,15 @@ export class Lifetimes {
    * rounds, so values losing it at one block exit go newest first.
    */
   readonly letGo = (...values: (Value | undefined)[]): void => {
-    const round = this.#zeros;
-    if (round !== undefined) {
-      for (const value of values) {
-        released(value, round, this.copyCauses);
-      }
-      return;
-    }
-    const zeros: RunObject[] = [];
+    const zeros = this.#zeros ?? this.#idle;
     for (const value of values) {
       released(value, zeros, this.copyCauses);
     }
-    if (zeros.length > 0) {
-      this.#zeros = zeros;
+    if (zeros === this.#idle && zeros.length > 0) {
+      const round = zeros.splice(0);
+      this.#zeros = round;
       try {
-        this.#collect(zeros);
+        this.#collect(round);
       } finally {
         this.#zeros = undefined;
       }
