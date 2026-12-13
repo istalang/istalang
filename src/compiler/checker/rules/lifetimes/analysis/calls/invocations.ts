@@ -1,5 +1,5 @@
 /**
- * One substitution rule for function inputs, at the `nodes` grain (proposal 25B, rule 5), as the
+ * One substitution rule for function inputs, at both grains (proposal 25B, rule 5), as the
  * function calling them sees it: a call of one of its function inputs names the call's result as
  * an input of its own (`invocation`), and how the arguments it passed relate to its other inputs
  * (`Invocation`); a caller knowing what stands for that input substitutes it there
@@ -9,12 +9,14 @@
  *   of its own type parameters (`op_compare(a, b)` under `T: Comparable`) runs whatever witness
  *   each instantiation gives, so it is a parameter only the call instantiating it passes. One rule
  *   for both: the witness's result, writes and openings reach the caller as a lambda's do.
- * - **The call keeps nothing it is given,** as a plain function parameter's type and a
- *   requirement's say (rule 4), and what else it does is the caller's to substitute. Between this
- *   function's own steps it may still change what this function reads afterwards: handle state
- *   reachable from what it was given, whose paths end, and the storage the caller's code may write
- *   (a place given by `&`, a cell, a global), which may now hold anything escaped. Its result is
- *   one input however often it is called, related to what it was given only through the caller's
+ * - **What it is given runs as code nobody sees** (../unseen/index.ts), keeping what the words of
+ *   the function's type let it: the caller substitutes what it does to what it captured, so it
+ *   reaches only what it is given and relies on no separation. Given a value of this function's own,
+ *   relating to none of its inputs, no caller sees what it does to that value: the call runs as an
+ *   unknown function value's does, through the function value, relying on separation.
+ * - **Between this function's own steps** it may still change the storage the caller's code may
+ *   write (a place given by `&`, a cell, a global), which may now hold anything escaped. Its result
+ *   is one input however often it is called, related to what it was given only through the caller's
  *   substitution.
  */
 
@@ -26,10 +28,9 @@ import type { Invocation } from '../../summaries/summary-items.ts';
 import { resultRelations } from '../callers/summarize.ts';
 import { type At, functionBindings, nodesGiven } from '../state/bindings.ts';
 import type { NodeId } from '../state/node-numbering.ts';
-import { endPathsThrough } from '../state/paths.ts';
 import { cellMayChange } from '../state/value-change.ts';
 import { heldByWords, noteUnseenOpenings, relateByTypes } from '../unseen/index.ts';
-import { type GivenArgument, unseenGiven } from './unseen-given.ts';
+import { type GivenArgument, runGiven, unseenGiven } from './unseen-given.ts';
 
 /**
  * A call of the function parameter at `index`: noted with how its arguments relate to the
@@ -42,13 +43,19 @@ export function invokedParameter(
 ): void {
   at.analysis.calledInput(at.state, callee);
   const calleeType = at.analysis.nodes.typeOf(callee);
-  const passings = calleeType?.kind === 'function' ? calleeType.parameters : [];
+  const parameters = calleeType?.kind === 'function' ? calleeType.parameters : [];
   invokedHere(
     at,
-    { into, of: { kind: 'parameter', index }, type: resultOf(calleeType) },
+    {
+      into,
+      of: { kind: 'parameter', index },
+      type: resultOf(calleeType),
+      called: callee,
+      confined: false,
+    },
     args.map((argument, position) => ({
       nodes: nodesGiven(at, [argument]),
-      passing: passings[position]?.passing,
+      parameter: parameters[position],
     })),
   );
 }
@@ -81,33 +88,63 @@ export function invokedWitness(
   const parameters = at.analysis.context.parametersOf(call.function);
   const given = call.binding.map((_, index) => ({
     nodes: bindings.get(inputKey({ kind: 'parameter', index }))?.nodes ?? [],
-    passing: parameters[index]?.passing,
+    parameter: parameters[index],
   }));
-  invokedHere(at, { into, of: witness, type: at.analysis.nodes.typeOf(into) }, given);
+  const type = at.analysis.nodes.typeOf(into);
+  invokedHere(
+    at,
+    {
+      into,
+      of: witness,
+      type,
+      called: undefined,
+      confined: call.function.isConfined,
+    },
+    given,
+  );
+}
+
+/** A call this body makes of one of its function inputs: through the value `called`, if any. */
+interface Invoked {
+  readonly into: NodeId;
+  readonly of: InvokedInput;
+  readonly type: Type | undefined;
+  readonly called: NodeId | undefined;
+  /** Whether the input is a `confined` requirement's witness (unseen/index.ts `UnseenCall`). */
+  readonly confined: boolean;
 }
 
 /**
- * `into`, a call this body makes of its function input `of`, given `given`: the paths it may
- * change ended, the storage it may change changed, and the call noted as the banner says.
+ * `invoked`, given `args`: what it is given run as code nobody sees, the storage it may change
+ * changed, and the call noted as the banner says.
  */
-function invokedHere(
-  at: At,
-  {
-    into,
-    of,
-    type,
-  }: { readonly into: NodeId; readonly of: InvokedInput; readonly type: Type | undefined },
-  args: readonly GivenArgument[],
-): void {
+function invokedHere(at: At, invoked: Invoked, args: readonly GivenArgument[]): void {
+  const { into, of, type, called, confined } = invoked;
   const given = args.map(({ nodes }) => nodes);
-  for (const node of given.flat()) {
-    endPathsThrough(at.analysis.nodes, at.state, { node, exact: false });
+  // A value of this body's own no caller sees: what it passed may keep or change it unseen.
+  const substituted = !given.flat().some((node) => relatesToNoInput(at, node));
+  const whole = unseenGiven(at, called, args);
+  const unseen = substituted
+    ? { ...unseenGiven(at, undefined, args), confined, substituted }
+    : { ...whole, confined };
+  storageMayChange(at, heldByWords(at.analysis, at.state, { ...unseen, unseen: false }));
+  if (substituted && called !== undefined && !whole.readOnly.includes(called)) {
+    // The caller runs what it passed, but code nobody sees may still be handed it later.
+    at.analysis.leak(at.state, called);
   }
-  storageMayChange(
-    at,
-    heldByWords(at.analysis, at.state, { ...unseenGiven(at, undefined, args), unseen: false }),
-  );
+  runGiven(at, unseen, false);
   invokedOwn(at, { into, of, type, given });
+}
+
+/** Whether `node` relates to none of the body's inputs: no caller sees it (unseen/index.ts). */
+function relatesToNoInput({ analysis, state }: At, node: NodeId): boolean {
+  return (
+    state.reach.isLive(node) &&
+    analysis.nodes.isTracked(node) &&
+    analysis.nodes.inputs.every(
+      (slot) => resultRelations(state, node, analysis.inputNodeOf(slot)).length === 0,
+    )
+  );
 }
 
 /**

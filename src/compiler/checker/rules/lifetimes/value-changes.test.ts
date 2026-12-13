@@ -22,7 +22,7 @@ describe('replacement of tracked values', () => {
   });
 
   it.each([
-    ['known', 'fn(x: &fn() -> H): { x = fn(): keep }', '7:separation'],
+    ['known', 'fn(x: &fn() -> H): { x = fn(): keep }', '7:call'],
     [
       'selected',
       'if flag: fn(x: &fn() -> H): { x = fn(): keep } else: fn(x: &fn() -> H): ()',

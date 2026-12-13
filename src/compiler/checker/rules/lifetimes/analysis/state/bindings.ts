@@ -126,8 +126,15 @@ function argumentBound(
   return { ...nodesBound(at.state, [target.value]), owner: target.owner, place: argument.place };
 }
 
+/**
+ * `nodes`, those live: a function value known here counts even holding nothing tracked, as a call
+ * substituting it runs it (calls/substituted-invocations.ts).
+ */
 function nodesBound(state: FlowState, nodes: readonly NodeId[]): Bound {
-  return { nodes: nodes.filter((node) => state.reach.isLive(node)), owner: undefined };
+  return {
+    nodes: nodes.filter((node) => state.reach.isLive(node) || state.callees.has(node)),
+    owner: undefined,
+  };
 }
 
 function globalBound(at: At, input: Input): Bound {

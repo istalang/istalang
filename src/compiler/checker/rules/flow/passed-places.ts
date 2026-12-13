@@ -3,7 +3,7 @@
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import { parameterOfArgument } from '../../surface/calls/call-bindings.ts';
 import type { FlowFunction, OperationOf, Place } from '../../surface/flow/flow-ir.ts';
-import type { Passing } from '../../types/type/functions/passing.ts';
+import type { ParameterSlot } from '../../types/type/index.ts';
 
 /**
  * The parameter the argument at `index` of `call` fills: as checking bound it for a function's call,
@@ -16,30 +16,28 @@ export function parameterFilledBy(
   return call.op === 'callValue' ? index : parameterOfArgument(call.call.binding).get(index);
 }
 
-/** How a function's parameters take their arguments, as checking declared them. */
-export type ParametersOf = (
-  declaration: FunctionDeclaration,
-) => readonly { readonly passing: Passing }[];
+/** A function's parameters, their types and how they take their arguments, as checking declared them. */
+export type ParametersOf = (declaration: FunctionDeclaration) => readonly ParameterSlot[];
 
 /**
- * How the parameter the argument at `index` of `call`, in `flow`, fills takes it: as `parametersOf`
- * says a function's does, as its type says a function value's does.
+ * The parameter the argument at `index` of `call`, in `flow`, fills: as `parametersOf` says a
+ * function's is, as its type says a function value's is.
  */
-export function argumentPassing(
+export function argumentParameter(
   flow: FlowFunction,
   call: OperationOf<'call'> | OperationOf<'callValue'>,
   index: number,
   parametersOf: ParametersOf,
-): Passing | undefined {
+): ParameterSlot | undefined {
   const filled = parameterFilledBy(call, index);
   if (filled === undefined) {
     return undefined;
   }
   if (call.op === 'call') {
-    return parametersOf(call.call.function)[filled]?.passing;
+    return parametersOf(call.call.function)[filled];
   }
   const callee = flow.values[call.callee]?.type;
-  return callee?.kind === 'function' ? callee.parameters[filled]?.passing : undefined;
+  return callee?.kind === 'function' ? callee.parameters[filled] : undefined;
 }
 
 /**

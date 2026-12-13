@@ -24,7 +24,7 @@ import type { Invocation } from '../../summaries/summary-items.ts';
 import { capturedBindings } from '../captures.ts';
 import type { At, Bindings, Bound } from '../state/bindings.ts';
 import type { NodeId } from '../state/node-numbering.ts';
-import { boundBy, type Instantiation } from './composition.ts';
+import { boundBy, calledAs, type Instantiation } from './composition.ts';
 import { giveValue } from './given.ts';
 import { invokedOwn, witnessCalled } from './invocations.ts';
 import { type GivenArgument, type UnseenGiven, unseenGiven } from './unseen-given.ts';
@@ -99,7 +99,11 @@ function invokedAt(
   const { analysis, state } = at;
   const { nodes } = analysis;
   const key = invokedKey(invocation.of);
-  const result = nodes.callNode(made.into, `invocation:${key}`);
+  const resultType =
+    made.instance.kind === 'call'
+      ? analysis.context.substitute(invocation.result, made.instance.call)
+      : invocation.result;
+  const result = nodes.callNode(made.into, `invocation:${key}`, resultType);
   state.reach.fresh(result);
   const argumentsGiven = invocation.arguments.map((value, position) => {
     const node = nodes.callNode(made.into, `argument:${key}:${position}`);
@@ -214,13 +218,8 @@ function runDeclared(
     runner.unknown(at, result, unseenGiven(at, undefined, typedArguments(type, argumentsGiven)));
     return;
   }
-  const isAsync = call.function.qualifiers.async !== undefined;
-  runner.apply(
-    at,
-    { ...made, into: result, instance: { kind: 'call', call }, isAsync },
-    bound(summary),
-    positionalBindings(argumentsGiven),
-  );
+  const called = { ...made, into: result, ...calledAs(call) };
+  runner.apply(at, called, bound(summary), positionalBindings(argumentsGiven));
 }
 
 /** Arguments bound to parameters by position. */
@@ -237,6 +236,6 @@ function positionalBindings(argumentsGiven: readonly NodeId[]): Map<string, Boun
 function typedArguments(type: Type, argumentsGiven: readonly NodeId[]): readonly GivenArgument[] {
   return argumentsGiven.map((node, position) => ({
     nodes: [node],
-    passing: type.kind === 'function' ? type.parameters[position]?.passing : undefined,
+    parameter: type.kind === 'function' ? type.parameters[position] : undefined,
   }));
 }

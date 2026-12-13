@@ -9,17 +9,13 @@
  *   operations open with its holders there, for the copy demands (../copy-openings.ts).
  * - **Lends:** the `nodes` grain sums up what a function does with its `&` parameters' places
  *   (calls/lends.ts).
- * - **Callbacks:** the `nodes` grain substitutes what a caller passes for a function parameter at
- *   each call (calls/invocations.ts); the `handles` grain runs one as unseen code relying on
- *   separations, with its producer where one commutes, its cycle checks resting on that
- *   (../unseen/, summaries/producer.ts).
  * - **Values made and read:** an unbounded value is transparent to the `handles` grain, a node of
  *   its own to the `nodes` grain (nodes.ts).
  * - **A sync call's result** holds of a place given by `&` what owns it at the `handles` grain, as
  *   an async call's does at both; at the `nodes` grain only what its summary says.
- * - **Code it can't see** keeps, at the `nodes` grain, only what the words of the type it is called
- *   through let it keep (proposal 25B, rule 5); the `handles` grain keeps its cycle checks sound for
- *   a lambda keeping a plain value no word stops (rule 4), and lets it keep anything it is given.
+ *
+ * Callbacks are substituted alike at both grains (calls/invocations.ts), and what code it can't see
+ * may keep follows from what a node is at each (type-facts/reach.ts `nodesAreValues`).
  */
 
 import type { OperationOf, Place } from '../../../../surface/flow/flow-ir.ts';
@@ -35,8 +31,6 @@ export interface GrainPolicy {
   readonly findsCycles: boolean;
   /** Whether it records what its operations open, for the copy demands (../copy-openings.ts). */
   readonly recordsCopies: boolean;
-  /** Whether a call substitutes what it passes for a function parameter (calls/invocations.ts). */
-  readonly substitutesCallbacks: boolean;
   /** Whether it sums up what it does with its `&` parameters' places (calls/lends.ts). */
   readonly sumsLends: boolean;
   /** Whether a sync call's result holds what owns each place it was given by `&`. */
@@ -46,12 +40,6 @@ export interface GrainPolicy {
    * (calls/given.ts), rather than a value related to it alone.
    */
   readonly itemsOfInputs: boolean;
-  /** Whether a call of code it can't see may rely on separations (unseen/separation.ts). */
-  readonly separates: boolean;
-  /**
-   * Whether code it can't see keeps only what its type's words let it keep (calls/unseen-given.ts).
-   */
-  readonly keepsByWords: boolean;
   /** How a value made holds a part. */
   readonly madePart: (at: At, made: OperationOf<'make'>['made'], part: MadePart) => void;
   /** An item `into` a cursor gives, which holds what it iterates. */
@@ -93,12 +81,9 @@ export const grainPolicies: Readonly<Record<Grain, GrainPolicy>> = {
   handles: {
     findsCycles: true,
     recordsCopies: false,
-    substitutesCallbacks: false,
     sumsLends: false,
     syncResultHoldsPlaces: true,
     itemsOfInputs: false,
-    separates: true,
-    keepsByWords: false,
     madePart: handleMadePart,
     itemRead: ({ state }, into, { cursor }) => state.reach.readThrough(into, cursor),
     written: () => undefined,
@@ -108,12 +93,9 @@ export const grainPolicies: Readonly<Record<Grain, GrainPolicy>> = {
   nodes: {
     findsCycles: false,
     recordsCopies: true,
-    substitutesCallbacks: true,
     sumsLends: true,
     syncResultHoldsPlaces: false,
     itemsOfInputs: true,
-    separates: false,
-    keepsByWords: true,
     madePart: (at, made, part) => nodeMadePart(at, made, part, handleMadePart),
     itemRead: nodeItemRead,
     written: nodeWrite,

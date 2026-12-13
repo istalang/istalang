@@ -24,8 +24,7 @@ import type { FlowBlock, FlowFunction, ValueId } from '../../../surface/flow/flo
 import type { Type } from '../../../types/type/index.ts';
 import { type ForwardRule, reachedBlocks, runForward } from '../../flow/solve.ts';
 import type { Violation } from '../findings/finding.ts';
-import { inputKey, type ParameterInvocation } from '../input.ts';
-import type { CallSummary } from '../summaries/producer.ts';
+import { inputKey } from '../input.ts';
 import type { Summary } from '../summaries/summary.ts';
 import { BodyAnalysis } from './body.ts';
 import { type Ends, type Return, summarize } from './callers/summarize.ts';
@@ -38,8 +37,7 @@ import { Nodes } from './state/nodes.ts';
 import { lazilySeparated, requiringSeparations, type Separated } from './unseen/separation.ts';
 
 export interface Analysis {
-  readonly summary: CallSummary;
-  readonly suppliedInvocation?: boolean;
+  readonly summary: Summary;
   readonly violations: readonly Violation[];
   /** Its inputs' types, by `inputKey`. */
   readonly inputTypes: ReadonlyMap<string, Type>;
@@ -53,7 +51,6 @@ export interface Analysis {
 }
 
 interface AnalyzeOptions {
-  readonly invocation?: ParameterInvocation | undefined;
   readonly isAsync: boolean;
   /** Whether it is a closure's, whose callers are code nobody sees. */
   readonly nested?: boolean;
@@ -75,7 +72,7 @@ export function analyze(
   flow: FlowFunction,
   options: AnalyzeOptions,
 ): Analysis {
-  const nodes = new Nodes(flow, context.facts, options.recursive !== true, options.invocation);
+  const nodes = new Nodes(flow, context.facts, options.recursive !== true);
   const once = holdsNothingTracked(nodes) ? analyzedOnce(context, nodes, options) : undefined;
   return once ?? analyzedToFixpoint(context, nodes, options);
 }
@@ -127,7 +124,7 @@ function analyzedToFixpoint(
 ): Analysis {
   const nested: NestedAnalyses = new Map();
   const run = (separates: boolean) => runToFixpoint(context, nodes, options, { nested, separates });
-  if (!context.policy.separates) {
+  if (!context.policy.findsCycles) {
     return run(false).found;
   }
   const separated = run(options.nested !== true);
@@ -148,7 +145,6 @@ function runToFixpoint(
   const rule: ForwardRule<FlowState> = {
     join: (states) => joinedStates(nodes, states),
     settled: (earlier, later) =>
-      later.invocation === earlier.invocation &&
       later.reach.size() === earlier.reach.size() &&
       later.canon.size === earlier.canon.size &&
       later.callees.size === earlier.callees.size &&
@@ -209,12 +205,6 @@ function runRecording(
     if (isAsync && operation.op === 'suspend') {
       ends.seen.push(clonedState(state));
     }
-  }
-  if (
-    state.invocation === 'ordered' ||
-    (state.invocation === 'pending' && (block.exit.kind === 'return' || block.exit.kind === 'stop'))
-  ) {
-    analysis.invocationOrdered = true;
   }
   if (block.exit.kind === 'return') {
     ends.returns.push({ state, value: block.exit.value });
@@ -278,10 +268,6 @@ function analysisFound(
   const summary = summarize(analysis, found.entry, found.ends, found.isAsync);
   return {
     summary,
-    suppliedInvocation:
-      analysis.nodes.invocation !== undefined &&
-      !analysis.invocationOrdered &&
-      found.ends.returns.some(({ state }) => state.invocation === 'done'),
     violations: [
       ...[...analysis.violations.values()].flatMap((at) => [...at.values()]),
       ...nestedViolations,
