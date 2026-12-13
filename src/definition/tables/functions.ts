@@ -162,6 +162,20 @@ export function transientRegistersOf(entry: FrameCode): readonly Register[] {
   );
 }
 
+const lendRegisters = new WeakMap<FrameCode, ReadonlySet<Register>>();
+
+/**
+ * The registers `entry`'s `lend` instructions write, each its lend's reference while it runs
+ * (docs/arch/definition.md, "Places"). Memoized, the entry being immutable.
+ */
+export function lendRegistersOf(entry: FrameCode): ReadonlySet<Register> {
+  return memo(
+    lendRegisters,
+    entry,
+    () => new Set(entry.instructions.flatMap((each) => (each.kind === 'lend' ? [each.into] : []))),
+  );
+}
+
 /**
  * Which body entry `index` of `functions` runs, as `==` tells closures apart (§6.4): one per
  * declaration, lambda or local function, however many instances lowering made of it.
