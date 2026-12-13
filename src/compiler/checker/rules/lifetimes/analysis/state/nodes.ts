@@ -28,7 +28,7 @@
 import { memo } from '../../../../../../foundation/structures/memo/index.ts';
 import type { VariableEntity } from '../../../../../binder/entities/variables.ts';
 import type { Relevance } from '../../../../contexts/context.ts';
-import type { FlowFunction, Operation, ValueId } from '../../../../surface/flow/flow-ir.ts';
+import type { FlowFunction, Operation, Part, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { namedReadEndsOf } from '../../../../surface/flow/releases.ts';
 import { lastUsesOf } from '../../../../surface/flow/uses.ts';
 import type { Type } from '../../../../types/type/index.ts';
@@ -406,4 +406,24 @@ function inputSlots(
       : [],
   );
   return [...own, ...cells, ...transients];
+}
+
+/**
+ * The parts a value made of `parts` (a struct of `type`, each the field `fields` names, or a tuple)
+ * has, each as a read names it: a field by its name.
+ */
+export function partsMade(
+  type: Type,
+  parts: readonly NodeId[],
+  fields: readonly (string | undefined)[] | undefined,
+): readonly (readonly [Part, NodeId])[] {
+  return parts.flatMap((part, index): (readonly [Part, NodeId])[] => {
+    if (fields === undefined) {
+      return [[{ kind: 'step', step: index }, part]];
+    }
+    const name = fields[index];
+    return name === undefined
+      ? []
+      : [[{ kind: 'step', step: { kind: 'field', of: type, name } }, part]];
+  });
 }

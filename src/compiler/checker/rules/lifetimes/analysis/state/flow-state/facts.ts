@@ -16,6 +16,7 @@ import type { ResultRelation } from '../../../summaries/summary-items.ts';
 import type { NodeId } from '../node-numbering.ts';
 import type { ReachState } from '../reach-state.ts';
 import { sourcesOf } from '../value-change.ts';
+import { type ClonedFrom, clonedFromBoth } from './cloned-from.ts';
 
 /** A closure this body made: its function, what it does, and the nodes it captured. */
 export interface MadeClosure {
@@ -58,10 +59,11 @@ export interface FlowState {
   /** The values of the flow holding a read of state (../../grains/nodes.ts `nodeOrigins`). */
   readonly stateReads: Set<NodeId>;
   /**
-   * The values of the flow `clone` gave, each with the variables it was cloned from, which share
-   * its node (../../grains/nodes.ts `nodeOrigins`).
+   * The nodes a `clone` gave, or holding what one gave (a copy, a part, a call's result over one,
+   * a place it was written into), each with where that came from (../../grains/nodes.ts
+   * `nodeOrigins`).
    */
-  readonly clones: Map<NodeId, ReadonlySet<NodeId>>;
+  readonly clones: Map<NodeId, ClonedFrom>;
   /**
    * What each value the flow wrote whole of parts it holds directly was made of: through every
    * copy, and every struct, tuple or variant made of parts, the values written into it
@@ -215,8 +217,8 @@ const stateFields: {
     size: (fact) => fact.size,
   },
   clones: unionMap(
-    (found, sources) => new Set([...(found ?? []), ...sources]),
-    (sources) => sources.size,
+    (found, cloned) => clonedFromBoth(found, cloned),
+    (cloned) => [...cloned.values()].reduce((sum, via) => sum + 1 + via.size, 0),
   ),
   // A value absent on one side is its own source there.
   madeOf: {
