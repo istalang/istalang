@@ -11,9 +11,8 @@
  *   layout draws its children's labels: it is handed to each child view (`labels`), and a field
  *   reads it.
  * - A layout's children come and go as the form's rules decide, and animate in and out
- *   (motion.tsx); so do a repeat's rows.
- * - A framed group (section, step, repeat, variant) is drawn as a panel, or, inside another, as a
- *   lighter inner panel (`Frame`), so nesting reads without boxes stacking up.
+ *   (presence.ts); so do a repeat's rows.
+ * - A framed group (section, step, repeat, variant) is drawn by frame.tsx.
  * - A repeat's rows are drawn by repeat-view.tsx, a wizard's steps by wizard-view.tsx.
  * - A markdown layout's text is rendered as markdown (react-markdown, which draws no raw HTML), in
  *   a callout.
@@ -21,18 +20,19 @@
  *   (mount-view.tsx).
  */
 
-import { ChevronDown, Info } from 'lucide-react';
+import { Info } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { createContext, memo, type ReactNode, useContext } from 'react';
+import { memo, type ReactNode } from 'react';
 import Markdown from 'react-markdown';
 import { type ByType, byType } from './dispatch.ts';
 import { ErrorList } from './error-list.tsx';
 import { FieldView } from './field-view.tsx';
+import { Frame } from './frame.tsx';
 import { MountView } from './mount-view.tsx';
 import { reveal } from './presence.ts';
 import { RadioChips } from './radio-chips.tsx';
 import { RepeatRows } from './repeat-view.tsx';
-import { cx, fieldLabel, hint, innerPanel, panel, panelTitle } from './styles.ts';
+import { cx, fieldLabel, panelTitle } from './styles.ts';
 import type {
   FormNode,
   Gap,
@@ -93,79 +93,16 @@ const kinds = {
   Mount: (node, { send }) => <MountView node={node} send={send} />,
 } satisfies ByType<FormNode, { readonly send: Send; readonly labels: Labels }>;
 
-/** Whether a frame is drawn inside another. */
-const Framed = createContext(false);
-
-/**
- * A framed group: a panel, or an inner panel inside another, titled when it has a title. A `bare`
- * one, under a layout that hides its children's labels (a table's cell, whose column header names
- * it), has no frame, and its title is for assistive tech only.
- */
-function Frame({
-  as: Tag,
-  title,
-  description = null,
-  bare = false,
-  children,
-}: {
-  readonly as: 'section' | 'fieldset';
-  readonly title: string | null;
-  readonly description?: string | null;
-  readonly bare?: boolean;
-  readonly children: ReactNode;
-}): ReactNode {
-  const nested = useContext(Framed);
-  const Title = Tag === 'fieldset' ? 'legend' : 'h3';
-  return (
-    <Framed value={true}>
-      <Tag
-        className={cx('grid min-w-0', bare ? 'gap-2' : cx('gap-5', nested ? innerPanel : panel))}
-      >
-        {title === null && description === null ? null : (
-          <div
-            className={cx(
-              'grid gap-1',
-              Tag === 'fieldset' && 'float-left w-full',
-              bare && 'sr-only',
-            )}
-          >
-            {title === null ? null : (
-              <Title className={nested ? panelTitle : cx(panelTitle, 'text-lg')}>{title}</Title>
-            )}
-            {description === null ? null : <p className={hint}>{description}</p>}
-          </div>
-        )}
-        {children}
-      </Tag>
-    </Framed>
-  );
-}
-
 const layouts = {
-  Section: ({ title, description, collapsible, labels }, props) =>
-    collapsible === true ? (
-      <details open={true} className={cx('group', panel)}>
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
-          <span className="grid gap-1">
-            <span className={panelTitle}>{title}</span>
-            {description === null ? null : <span className={hint}>{description}</span>}
-          </span>
-          <ChevronDown
-            aria-hidden={true}
-            className="size-5 text-fb-muted transition-transform duration-200 group-open:rotate-180"
-          />
-        </summary>
-        <div className="pt-5">
-          <Framed value={true}>
-            <Children {...props} labels={labels} />
-          </Framed>
-        </div>
-      </details>
-    ) : (
-      <Frame as="section" title={title} description={description}>
-        <Children {...props} labels={labels} />
-      </Frame>
-    ),
+  Section: ({ title, description, collapsible, labels }, props) => (
+    <Frame
+      as={collapsible === true ? 'collapsible' : 'section'}
+      title={title}
+      description={description}
+    >
+      <Children {...props} labels={labels} />
+    </Frame>
+  ),
   Labeled: ({ labels }, props) => <Children {...props} labels={labels} />,
   Money: (_, props) => (
     <div className="grid gap-1.5">

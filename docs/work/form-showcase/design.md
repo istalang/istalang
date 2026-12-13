@@ -20,6 +20,10 @@
 - `lucide-react` icons are chosen by node and field kind inside the renderer, and by the app for
   its shell.
 
+## Markdown
+- A `markdown` layout's text is rendered as markdown (`react-markdown`, which renders no raw
+  HTML), in a callout; before, the renderer showed its source text.
+
 ## App shell (`src/`)
 - A showcase page: a header, the form picker, the theme toggle, the picked form in a card, and
   the submitted value presented beside or below it.

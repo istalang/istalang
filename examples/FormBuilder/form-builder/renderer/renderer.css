@@ -4,7 +4,8 @@
  * components, which style themselves with utilities.
  *
  * - Every color, radius and shadow the components use is an `--fb-*` variable, mapped to `fb-*`
- *   utilities (`bg-fb-surface`, `rounded-fb`). The variables sit in the base layer, so a consumer
+ *   utilities (`bg-fb-surface`, `rounded-fb`); an inner radius (a pill inside a framed group) is
+ *   derived from the outer one, so the two stay concentric. The variables sit in the base layer, so a consumer
  *   rebrands by setting them in its own (unlayered) CSS, never by editing a component.
  * - Dark mode is a `.dark` class on an ancestor (the consumer's toggle sets it): the variables take
  *   their dark values under it, so components hold no `dark:` utilities of their own. The variant is
@@ -26,7 +27,9 @@
   --color-fb-sunken: var(--fb-sunken);
   --color-fb-danger: var(--fb-danger);
   --color-fb-success: var(--fb-success);
+  --color-fb-knob: var(--fb-knob);
   --radius-fb: var(--fb-radius);
+  --radius-fb-inner: calc(var(--fb-radius) - 0.25rem);
   --shadow-fb: var(--fb-shadow);
 }
 
@@ -41,6 +44,7 @@
     --fb-sunken: oklch(0.975 0.006 270);
     --fb-danger: oklch(0.57 0.21 25);
     --fb-success: oklch(0.6 0.15 160);
+    --fb-knob: oklch(1 0 0);
     --fb-radius: 0.75rem;
     --fb-shadow:
       0 1px 2px oklch(0.22 0.025 270 / 0.06), 0 8px 24px -12px oklch(0.22 0.025 270 / 0.18);
@@ -57,6 +61,7 @@
     --fb-sunken: oklch(0.18 0.02 270);
     --fb-danger: oklch(0.72 0.17 22);
     --fb-success: oklch(0.74 0.14 160);
+    --fb-knob: oklch(0.96 0.01 270);
     --fb-shadow: 0 1px 2px oklch(0 0 0 / 0.3), 0 12px 32px -12px oklch(0 0 0 / 0.6);
   }
 }

@@ -21,7 +21,7 @@ One Node package and one Istalang package (`package.ista`, so `/pkg/` is this fo
   - `forms/`: the runtime.
   - `renderer/`: a React frontend for any served form (`serveForm` starts a built form's browser
     function, `FormView` draws its trees), styled with Tailwind, animated with `motion`, with
-    `lucide-react` icons.
+    `lucide-react` icons, and a markdown layout rendered by `react-markdown`.
 - `src/` is the example app, which serves each sample form with the renderer.
   - `forms/<form>/`: a form's JSON, its generated module, logic, suites, demo and demo host, and
     the app's start of it (`<form>.app.ts`). It also holds whatever only that form uses, with its

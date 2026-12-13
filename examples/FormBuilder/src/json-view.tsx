@@ -1,98 +1,55 @@
 /**
- * A JSON value, drawn as indented, colored source: what a submit gave, for the reader to check.
- * It draws the parsed value, never the text, so its layout is its own and every value is colored
- * by its kind.
+ * A JSON value, drawn as `JSON.stringify` lays it out, its tokens colored by kind (a key, a string,
+ * a number or Boolean, `null`): what a submit gave, for the reader to check. The layout is
+ * stringify's; only the coloring is this module's, one pass of a token pattern over its text.
  */
 
 import type { ReactNode } from 'react';
 
-const indent = '  ';
-/** The text between tokens, as JSON writes it. */
-const punctuation = { newline: '\n', colon: ': ', comma: ',', null: 'null' } as const;
+const indent = 2;
+
+/** A string (a key when a colon follows it), a number, a Boolean or `null`. */
+const token =
+  /(?<string>"(?:\\.|[^"\\])*")(?<colon>\s*:)?|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|\btrue\b|\bfalse\b|\bnull\b/gu;
+
+const looks = {
+  key: 'text-fb-accent',
+  string: 'text-fb-success',
+  literal: 'font-semibold',
+  null: 'text-fb-muted',
+} as const;
 
 export function JsonView({ value }: { readonly value: unknown }): ReactNode {
+  const text = JSON.stringify(value, null, indent);
+  const parts: ReactNode[] = [];
+  let at = 0;
+  for (const match of text.matchAll(token)) {
+    parts.push(text.slice(at, match.index));
+    const [whole] = match;
+    const { string, colon } = match.groups ?? {};
+    parts.push(
+      <span key={match.index} className={looks[kindOf(whole, string, colon)]}>
+        {string ?? whole}
+      </span>,
+      colon ?? '',
+    );
+    at = match.index + whole.length;
+  }
+  parts.push(text.slice(at));
   return (
     <pre className="overflow-x-auto rounded-fb border border-fb-line bg-fb-sunken p-4 font-mono text-xs leading-relaxed text-fb-ink">
-      <code>
-        <Json value={value} depth={0} />
-      </code>
+      <code>{parts}</code>
     </pre>
   );
 }
 
-function Json({ value, depth }: { readonly value: unknown; readonly depth: number }): ReactNode {
-  if (value === null) {
-    return <span className="text-fb-muted">{punctuation.null}</span>;
+function kindOf(
+  whole: string,
+  string: string | undefined,
+  colon: string | undefined,
+): keyof typeof looks {
+  if (string !== undefined) {
+    return colon === undefined ? 'string' : 'key';
   }
-  if (Array.isArray(value)) {
-    return (
-      <Nested open="[" close="]" depth={depth}>
-        {value.map((each, index) => ({ key: String(index), label: null, value: each }))}
-      </Nested>
-    );
-  }
-  switch (typeof value) {
-    case 'object':
-      return (
-        <Nested open="{" close="}" depth={depth}>
-          {Object.entries(value).map(([key, each]) => ({ key, label: key, value: each }))}
-        </Nested>
-      );
-    case 'string':
-      return (
-        <span className="text-emerald-600 dark:text-emerald-400">{JSON.stringify(value)}</span>
-      );
-    case 'number':
-      return <span className="text-amber-600 dark:text-amber-400">{String(value)}</span>;
-    case 'boolean':
-      return <span className="text-sky-600 dark:text-sky-400">{String(value)}</span>;
-    default:
-      return <span>{String(value)}</span>;
-  }
-}
-
-interface Entry {
-  readonly key: string;
-  readonly label: string | null;
-  readonly value: unknown;
-}
-
-/** An array's or object's entries, one per line, indented a level deeper than its brackets. */
-function Nested({
-  open,
-  close,
-  depth,
-  children: entries,
-}: {
-  readonly open: string;
-  readonly close: string;
-  readonly depth: number;
-  readonly children: readonly Entry[];
-}): ReactNode {
-  if (entries.length === 0) {
-    return `${open}${close}`;
-  }
-  const inner = indent.repeat(depth + 1);
-  return (
-    <>
-      {open}
-      {entries.map((entry, index) => (
-        <span key={entry.key}>
-          {punctuation.newline}
-          {inner}
-          {entry.label === null ? null : (
-            <>
-              <span className="text-fb-accent">{JSON.stringify(entry.label)}</span>
-              {punctuation.colon}
-            </>
-          )}
-          <Json value={entry.value} depth={depth + 1} />
-          {index < entries.length - 1 ? punctuation.comma : null}
-        </span>
-      ))}
-      {punctuation.newline}
-      {indent.repeat(depth)}
-      {close}
-    </>
-  );
+  return whole === 'null' ? 'null' : 'literal';
 }

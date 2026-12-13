@@ -15,13 +15,24 @@
  * - An upload has no upload service here: it sets the file's name as its id.
  */
 
-import { ChevronDown, Hash, Search, Upload } from 'lucide-react';
+import { ChevronDown, Hash, type LucideIcon, Search, Upload } from 'lucide-react';
 import { motion } from 'motion/react';
 import { type ReactNode, useState } from 'react';
 import { type ByType, byType } from './dispatch.ts';
 import { ErrorList } from './error-list.tsx';
 import { RadioChips } from './radio-chips.tsx';
-import { chip, cx, fieldLabel, hint, textBox, textBoxIcon, textBoxWithIcon } from './styles.ts';
+import {
+  chip,
+  cx,
+  fieldLabel,
+  focusRing,
+  focusRingPeer,
+  focusRingWithin,
+  hint,
+  textBox,
+  textBoxIcon,
+  textBoxWithIcon,
+} from './styles.ts';
 import { texts } from './texts.ts';
 import type { FieldNode, FieldWidget, LabelStyle, Send, ValueKind } from './tree.ts';
 import { inputTypeOf, jsonOf, textOf } from './value-text.ts';
@@ -119,9 +130,12 @@ const controls = {
       />
       <span
         aria-hidden={true}
-        className="relative h-6 w-11 shrink-0 rounded-full bg-fb-line transition-colors duration-200 peer-checked:bg-fb-accent peer-focus-visible:ring-4 peer-focus-visible:ring-fb-accent/25 peer-checked:[&>span]:translate-x-5"
+        className={cx(
+          'relative h-6 w-11 shrink-0 rounded-full bg-fb-line transition-colors duration-200 peer-checked:bg-fb-accent peer-checked:[&>span]:translate-x-5',
+          focusRingPeer,
+        )}
       >
-        <span className="absolute start-0.5 top-0.5 size-5 rounded-full bg-white shadow-sm transition-transform duration-200" />
+        <span className="absolute start-0.5 top-0.5 size-5 rounded-full bg-fb-knob shadow-sm transition-transform duration-200" />
       </span>
       {node.label}
     </label>
@@ -130,7 +144,8 @@ const controls = {
     <label
       className={cx(
         'flex cursor-pointer items-center gap-3 rounded-fb border border-dashed border-fb-line bg-fb-sunken/60 text-sm text-fb-muted transition-colors duration-150',
-        'hover:border-fb-accent hover:bg-fb-accent/5 hover:text-fb-accent has-focus-visible:ring-4 has-focus-visible:ring-fb-accent/25',
+        'hover:border-fb-accent hover:bg-fb-accent/5 hover:text-fb-accent',
+        focusRingWithin,
         'aria-invalid:border-fb-danger',
         dropzone === true ? 'flex-col justify-center px-6 py-8 text-center' : 'px-4 py-3',
       )}
@@ -174,7 +189,7 @@ const kindIcons = {
   Date: null,
   Datetime: null,
   File: null,
-} as const satisfies Record<ValueKind['_type'], typeof Hash | null>;
+} as const satisfies Record<ValueKind['_type'], LucideIcon | null>;
 
 /** An input or textarea editing the field's value as text, by its value kind. */
 function TextControl({
@@ -269,7 +284,10 @@ function SegmentedControl({ node, send }: ControlProps): ReactNode {
           <button
             key={option.value}
             type="button"
-            className="relative rounded-[calc(var(--fb-radius)-0.25rem)] px-3.5 py-1.5 text-sm font-medium text-fb-muted transition-colors duration-150 outline-none hover:text-fb-ink focus-visible:ring-4 focus-visible:ring-fb-accent/25 aria-pressed:text-fb-ink disabled:opacity-60"
+            className={cx(
+              'relative rounded-fb-inner px-3.5 py-1.5 text-sm font-medium text-fb-muted transition-colors duration-150 hover:text-fb-ink aria-pressed:text-fb-ink disabled:opacity-60',
+              focusRing,
+            )}
             aria-pressed={pressed}
             disabled={node.readOnly}
             onClick={() => send({ _type: 'Set', key: node.key, value: option.value })}

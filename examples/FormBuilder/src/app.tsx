@@ -16,7 +16,7 @@ import { type ReactNode, useState } from 'react';
 import { serveForm } from '../form-builder/renderer/form-session.ts';
 import { FormView } from '../form-builder/renderer/form-view.tsx';
 import { MotionDefaults } from '../form-builder/renderer/motion-defaults.tsx';
-import { cx } from '../form-builder/renderer/styles.ts';
+import { cx, focusRing } from '../form-builder/renderer/styles.ts';
 import { JsonView } from './json-view.tsx';
 import { type Sample, startOf } from './sample.ts';
 import { ThemeToggle } from './theme-toggle.tsx';
@@ -130,7 +130,10 @@ function Picker({
             type="button"
             aria-pressed={pressed}
             onClick={() => pick(each.sample.title)}
-            className="group relative flex items-start gap-4 rounded-2xl border border-fb-line bg-fb-surface/70 p-4 text-start shadow-sm backdrop-blur outline-none transition-colors hover:bg-fb-surface focus-visible:ring-4 focus-visible:ring-fb-accent/25"
+            className={cx(
+              'group relative flex items-start gap-4 rounded-2xl border border-fb-line bg-fb-surface/70 p-4 text-start shadow-sm backdrop-blur transition-colors hover:bg-fb-surface',
+              focusRing,
+            )}
           >
             {pressed ? (
               <motion.span

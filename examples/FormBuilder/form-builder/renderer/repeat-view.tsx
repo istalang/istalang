@@ -1,7 +1,7 @@
 /**
  * A repeat's rows, drawn by its widget: one under another, as cards, or as a table. Each row gets a
  * remove button, and the repeat an add button while `canAdd`; rows animate in and out
- * (motion.tsx).
+ * (presence.ts).
  *
  * - A multiselect or checkboxes repeat draws its rows' choices as selects: the tree gives choices
  *   per row only, so there is nothing to draw an unchecked box from.
@@ -11,7 +11,7 @@
  *   be a cycle.
  */
 
-import { Plus, Trash2, X } from 'lucide-react';
+import { type LucideIcon, Plus, Trash2, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { CSSProperties, ReactNode } from 'react';
 import { type ByType, byType } from './dispatch.ts';
@@ -54,7 +54,7 @@ function RowList({ node, send, draw, addLabel }: RowsProps): ReactNode {
             <motion.li key={row.key} {...reveal}>
               <div className="flex items-start gap-2 pb-2">
                 <div className="min-w-0 flex-1">{draw(row.node, 'Top')}</div>
-                <RemoveRow repeat={node} row={row} send={send} />
+                <RemoveRow repeat={node} row={row} send={send} icon={X} />
               </div>
             </motion.li>
           ))}
@@ -88,7 +88,7 @@ function RowCards({
                 <span className="text-sm font-semibold text-fb-ink">
                   {title ?? texts.card(index + 1)}
                 </span>
-                <RemoveRow repeat={node} row={row} send={send} />
+                <RemoveRow repeat={node} row={row} send={send} icon={Trash2} />
               </div>
               {draw(row.node, 'Top')}
             </motion.li>
@@ -130,7 +130,7 @@ function RowTable({ node, send, draw, addLabel }: RowsProps): ReactNode {
                       </td>
                     ))}
                     <td className="px-2 py-2 align-top">
-                      <RemoveRow repeat={node} row={row} send={send} />
+                      <RemoveRow repeat={node} row={row} send={send} icon={X} />
                     </td>
                   </motion.tr>
                 ))}
@@ -172,14 +172,17 @@ function AddRow({
   ) : null;
 }
 
+/** A row's remove button, its icon chosen by the widget drawing the row. */
 function RemoveRow({
   repeat,
   row,
   send,
+  icon: Icon,
 }: {
   readonly repeat: RepeatNode;
   readonly row: Row;
   readonly send: Send;
+  readonly icon: LucideIcon;
 }): ReactNode {
   return (
     <button
@@ -189,11 +192,7 @@ function RemoveRow({
       title={texts.remove}
       onClick={() => send({ _type: 'RemoveRow', key: repeat.key, row: row.key })}
     >
-      {repeat.widget._type === 'Cards' ? (
-        <Trash2 aria-hidden={true} className="size-4" />
-      ) : (
-        <X aria-hidden={true} className="size-4" />
-      )}
+      <Icon aria-hidden={true} className="size-4" />
     </button>
   );
 }
