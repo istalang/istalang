@@ -35,7 +35,7 @@ async function readBacksAlike(_: undefined, { subject }: { readonly subject: Pro
     definition,
     subject,
     { crashEveryAwait: true },
-    { readBack: shuffledBuild, writes: { copiesEveryWrite: false, audits: true } },
+    { readBack: shuffledBuild, holderTestMode: { audits: true } },
   );
   expect(crashing).toEqual(await observedOf(subject));
   return readBacks;

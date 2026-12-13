@@ -209,16 +209,16 @@ ista async fn _main() -> Array<Array<Int>>:
 `;
 
 const ways = {
-  counted: { writes: { copiesEveryWrite: false, audits: true }, crash: false },
-  'copying every write': { writes: { copiesEveryWrite: true }, crash: false },
-  'crashing at every await': { writes: { copiesEveryWrite: false, audits: true }, crash: true },
+  counted: { holderTestMode: { audits: true }, crash: false },
+  'copying every write': { holderTestMode: { copiesEveryWrite: true }, crash: false },
+  'crashing at every await': { holderTestMode: { audits: true }, crash: true },
 };
 
 describe('what natives give back of their arguments', () => {
-  for (const [way, { writes, crash }] of Object.entries(ways)) {
+  for (const [way, { holderTestMode, crash }] of Object.entries(ways)) {
     it(`reads as value semantics say, run ${way}`, { timeout: slowTestTimeout }, async () => {
       const state = await startToEnd(
-        testRuntime({ writes }),
+        testRuntime({ holderTestMode }),
         compiledEncoded(text),
         crash ? { crashEveryAwait: true } : {},
       );

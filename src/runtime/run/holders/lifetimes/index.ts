@@ -29,8 +29,9 @@
  *   it. A node just built (held by none) is held once and holds each of its parts in turn; a node
  *   something holds already is held once more. What a native removed from a collection is handed
  *   to its call, and its result takes it over where it holds it, rather than holding it again.
- * - **Copying on every write**, a test's mode (`Writes`), copies even a node with one holder, which
- *   value semantics can't tell apart; a test may be told of each node a write copies.
+ * - **A test's holder mode** (`HolderTestMode`) copies on every write, even a node with one
+ *   holder, which value semantics can't tell apart; tells the test of each node a write copies; or
+ *   has each commit audit every count (count-audit.ts).
  * - **A test build checks copies' causes** (copy-causes.ts): `cloned` is `clone`'s hold, and a write
  *   copying an `Array` or `Map` other holders share fails unless `clone` made them.
  */
@@ -59,10 +60,13 @@ import { WrittenJson } from './written-json.ts';
 /** What disposing an object that lost its last holder does: its `dispose`, its stop, its contents. */
 export type Disposer = (object: RunObject) => readonly Value[];
 
-/** How a run's writes treat a node with one holder (`Lifetimes`), which only a test chooses. */
-export interface Writes {
+/**
+ * What a test asks of a run's holders, beyond counting them: how its writes treat a node with one
+ * holder, and what is checked of its counts and copies. Every run but a test's asks nothing.
+ */
+export interface HolderTestMode {
   /** Whether every write copies, even a node nothing else holds. */
-  readonly copiesEveryWrite: boolean;
+  readonly copiesEveryWrite?: boolean;
   /** Told of each node a write copied, since something else held it or every write copies. */
   readonly copied?: (node: CompositeValue) => void;
   /** Whether each commit audits every count against what holds it (count-audit.ts). */
@@ -80,9 +84,6 @@ export interface PartWrite {
   readonly lentAbove?: number;
 }
 
-/** Writes in place where a node has one holder, as every run but a test's does. */
-const inPlaceWrites: Writes = { copiesEveryWrite: false };
-
 export class Lifetimes {
   /** What the run wrote values as (written-json.ts), each `Json` pinned. */
   readonly written = new WrittenJson((json) => this.pin(json));
@@ -90,21 +91,26 @@ export class Lifetimes {
   readonly lends: Lends;
   readonly #dispose: Disposer;
   readonly #values: RuntimeValues;
-  /** How its writes treat a node with one holder, and whether its commits audit counts. */
-  readonly writes: Writes;
+  /** What the test running it asks of its holders, if one does. */
+  readonly testMode: HolderTestMode;
   /** Which holders `clone` made, in a test build checking copies' causes (copy-causes.ts). */
   readonly copyCauses: CopyCauses | undefined;
   /** The objects that lost their last holder, waiting for the round collecting them. */
   #zeros: RunObject[] | undefined;
+  /**
+   * Where a let-go outside every round gathers what lost its last holder, empty between let-gos:
+   * most let-gos dispose nothing, so they allocate nothing either.
+   */
+  readonly #idle: RunObject[] = [];
   /** Whether a disposal's panic stops none of the others (`disposingPastPanics`). */
   #passesPanics = false;
 
-  constructor(dispose: Disposer, values: RuntimeValues, writes: Writes = inPlaceWrites) {
+  constructor(dispose: Disposer, values: RuntimeValues, testMode: HolderTestMode = {}) {
     this.#dispose = dispose;
     this.#values = values;
-    this.writes = writes;
+    this.testMode = testMode;
     this.lends = new Lends(this);
-    this.copyCauses = writes.checksCopyCauses === true ? new CopyCauses() : undefined;
+    this.copyCauses = testMode.checksCopyCauses === true ? new CopyCauses() : undefined;
   }
 
   /** Another holder of `value`; none of a disposed object, which nothing brings back (§16). */
@@ -119,11 +125,22 @@ export class Lifetimes {
   /**
    * Another holder of `value`, which was built here or given by a native or a snapshot: a node
    * built and held by none yet is held once and holds each of its parts in turn; anything held
-   * already is held once more (`hold`). A value in `handedOver`, which a native removed from a
-   * collection, takes over the collection's holder instead, and leaves the list. Gives `value`.
+   * already is held once more (`hold`). What a native removed from a collection is handed over to
+   * it (`handedOver`): each it holds takes over the collection's holder instead, and the rest are
+   * let go of, as nothing holds them now. Gives `value`.
    */
-  adopt<Given extends Value | undefined>(value: Given, handedOver: Value[] = []): Given {
-    this.#held(value, heldFirst, handedOver);
+  adopt<Given extends Value | undefined>(value: Given, handedOver: readonly Value[] = []): Given {
+    if (handedOver.length === 0) {
+      this.#held(value, heldFirst, undefined);
+      return value;
+    }
+    // Counted by value, once, so a walk over many parts with many removed stays linear.
+    const untaken = new Map<Value, number>();
+    for (const each of handedOver) {
+      untaken.set(each, (untaken.get(each) ?? 0) + 1);
+    }
+    this.#held(value, heldFirst, untaken);
+    this.letGo(...[...untaken].flatMap(([left, times]) => new Array(times).fill(left)));
     return value;
   }
 
@@ -134,7 +151,7 @@ export class Lifetimes {
    */
   readonly pin = (value: Value | undefined): void => {
     if (isNode(value) && isFresh(value)) {
-      this.#held(value, pinned, []);
+      this.#held(value, pinned, undefined);
     } else if (isNode(value)) {
       pinned(value);
     }
@@ -143,14 +160,23 @@ export class Lifetimes {
   /**
    * Another holder of `value`, the one walk of adopting and pinning: a node built here and held by
    * none yet counted as `mark` says, and each of its parts, held by it, in turn; anything held
-   * already held once more; a value in `handedOver` taking over the holder it had (`adopt`).
+   * already held once more; a value `handedOver` still counts taking over the holder it had, one
+   * count fewer (`adopt`).
    */
-  #held(value: Value | undefined, mark: (node: CompositeValue) => void, handedOver: Value[]): void {
+  #held(
+    value: Value | undefined,
+    mark: (node: CompositeValue) => void,
+    handedOver: Map<Value, number> | undefined,
+  ): void {
     const pending: (Value | undefined)[] = [value];
     for (let next = pending.pop(); pending.length > 0 || next !== undefined; next = pending.pop()) {
-      const handed = handedOver.indexOf(next as Value);
-      if (handed >= 0) {
-        handedOver.splice(handed, 1);
+      const handed = next === undefined ? undefined : handedOver?.get(next);
+      if (handed !== undefined) {
+        if (handed === 1) {
+          handedOver?.delete(next as Value);
+        } else {
+          handedOver?.set(next as Value, handed - 1);
+        }
       } else if (isNode(next) && isFresh(next)) {
         mark(next);
         pushAll(pending, childValues(next));
@@ -165,21 +191,15 @@ export class Lifetimes {
    * rounds, so values losing it at one block exit go newest first.
    */
   readonly letGo = (...values: (Value | undefined)[]): void => {
-    const round = this.#zeros;
-    if (round !== undefined) {
-      for (const value of values) {
-        released(value, round, this.copyCauses);
-      }
-      return;
-    }
-    const zeros: RunObject[] = [];
+    const zeros = this.#zeros ?? this.#idle;
     for (const value of values) {
       released(value, zeros, this.copyCauses);
     }
-    if (zeros.length > 0) {
-      this.#zeros = zeros;
+    if (zeros === this.#idle && zeros.length > 0) {
+      const round = zeros.splice(0);
+      this.#zeros = round;
       try {
-        this.#collect(zeros);
+        this.#collect(round);
       } finally {
         this.#zeros = undefined;
       }
@@ -236,7 +256,7 @@ export class Lifetimes {
    * writes don't all copy.
    */
   changesInPlace(node: Value, lent = 0): boolean {
-    return !this.writes.copiesEveryWrite && (!isNode(node) || hasOneHolder(node, lent));
+    return this.testMode.copiesEveryWrite !== true && (!isNode(node) || hasOneHolder(node, lent));
   }
 
   /**
@@ -253,7 +273,7 @@ export class Lifetimes {
       return node;
     }
     this.copyCauses?.copying(node, lent);
-    this.writes.copied?.(node);
+    this.testMode.copied?.(node);
     const copy =
       node.kind === 'map' ? this.#values.copiedMap(node) : withChildValues(node, childValues(node));
     for (const child of childValues(copy)) {
