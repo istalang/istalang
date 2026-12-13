@@ -96,7 +96,12 @@ function composedEffects(summary: Summary): Summary {
     grown = false;
     for (const first of [...effects.values()].filter(({ inside }) => !inside)) {
       for (const second of [...effects.values()].filter(({ from }) => sameInput(from, first.to))) {
-        const composed: Effect = { from: first.from, to: second.to, inside: second.inside };
+        const composed: Effect = {
+          from: first.from,
+          to: second.to,
+          inside: second.inside,
+          lands: first.lands === 'behind' ? 'behind' : second.lands,
+        };
         if (!effects.has(effectKey(composed))) {
           effects.set(effectKey(composed), composed);
           grown = true;

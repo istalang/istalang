@@ -213,6 +213,7 @@ export const checkerSurface = [
   'surface/flow/held-reads.ts',
   'surface/flow/hand-overs.ts',
   'surface/flow/liveness.ts',
+  'surface/flow/releases.ts',
   'surface/flow/uses.ts',
   'surface/patterns/checked-pattern.ts',
   'surface/patterns/checked-steps.ts',

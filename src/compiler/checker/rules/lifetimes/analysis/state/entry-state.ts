@@ -13,7 +13,7 @@ import { mayHoldOne, mayReach, mayReachOne } from '../../type-facts/reach.ts';
 import type { BodyAnalysis } from '../body.ts';
 import { isInputRooted } from '../callers/inputs.ts';
 import type { ReachPairs } from '../cycles/reach-pairs.ts';
-import type { FlowState } from './flow-state.ts';
+import { emptyState, type FlowState } from './flow-state/facts.ts';
 import type { NodeId } from './node-numbering.ts';
 import type { InputSlot, Nodes } from './nodes.ts';
 import { type Allowed, ReachState } from './reach-state.ts';
@@ -53,13 +53,7 @@ export function entryState(analysis: BodyAnalysis): FlowState {
 }
 
 function inputsAtEntry(nodes: Nodes, reach: ReachState): FlowState {
-  const state: FlowState = {
-    reach,
-    canon: new Map(),
-    callees: new Map(),
-    gives: new Map(),
-    parts: new Map(),
-  };
+  const state = emptyState(reach);
   for (const { input, value, type } of nodes.inputs) {
     if (input.kind === 'parameter' && type?.kind === 'function') {
       state.callees.set(value, { kind: 'parameter', index: input.index });

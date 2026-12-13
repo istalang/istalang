@@ -18,12 +18,20 @@
  * can't see may keep follows from what a node is at each (type-facts/reach.ts `nodesAreValues`).
  */
 
-import type { OperationOf, Place } from '../../../../surface/flow/flow-ir.ts';
+import type { Operation, OperationOf, Place } from '../../../../surface/flow/flow-ir.ts';
+import type { Effect } from '../../summaries/summary-items.ts';
 import type { Grain } from '../../type-facts/reach.ts';
 import type { At } from '../state/bindings.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import { changeValue } from '../state/value-change.ts';
-import { type MadePart, nodeItemRead, nodeMadePart, nodeWrite } from './nodes.ts';
+import {
+  type MadePart,
+  nodeItemRead,
+  nodeMadePart,
+  nodeOrigins,
+  nodeReassigned,
+  nodeWrite,
+} from './nodes.ts';
 
 /** What an analysis does at one grain (the banner). */
 export interface GrainPolicy {
@@ -33,8 +41,21 @@ export interface GrainPolicy {
   readonly recordsCopies: boolean;
   /** Whether it sums up what it does with its `&` parameters' places (calls/lends.ts). */
   readonly sumsLends: boolean;
-  /** Whether a sync call's result holds what owns each place it was given by `&`. */
-  readonly syncResultHoldsPlaces: boolean;
+  /**
+   * Whether a call's result, an async call's future among them, holds what owns each place it was
+   * given by `&`. A place is its owner's storage, which holds no second time what is in it: only
+   * the `handles` grain, which follows references, says so; at the `nodes` grain a future holds
+   * what its frames hold of a place's value at a wait (../callers/summarize.ts `callReachOf`).
+   */
+  readonly resultHoldsPlaces: boolean;
+  /**
+   * Whether code run at the body's own wait relates two of its inputs, or values one with an input,
+   * by their types (../unseen/index.ts `closeOver`): the `handles` grain does, a write of the body's
+   * own may close a cycle through them past it; the `nodes` grain leaves them to its callers, which
+   * relate at their waits what they gave as its escape there says, so no guess by types becomes an
+   * effect its callers apply.
+   */
+  readonly relatesInputsAtWaits: boolean;
   /**
    * Whether a value a call gives read through an input is that input's item, a part summaries name
    * (calls/given.ts), rather than a value related to it alone.
@@ -49,10 +70,10 @@ export interface GrainPolicy {
     cursor: { readonly cursor: NodeId; readonly iterated: readonly NodeId[] },
   ) => void;
   /**
-   * What a callee writing `value` into a place given by `&` that a variable holds does to it: the
-   * place's value holds it, transparent to the `handles` grain; at the `nodes` grain it is written
-   * behind the place's value, as an unbounded value holds its items; it holds none of `apart`
-   * (ReachState.link).
+   * What a callee writing `value` into a place given by `&` that a variable holds, or its cell,
+   * does to it: the place's value holds it, transparent to the `handles` grain; at the `nodes` grain
+   * it lands where the callee's effect says, in the place's value or behind it, as an unbounded
+   * value holds its items; it holds none of `apart` (ReachState.link).
    */
   readonly placeWritten: (
     at: At,
@@ -61,10 +82,15 @@ export interface GrainPolicy {
       readonly value: NodeId;
       readonly inside: boolean;
       readonly apart?: ReadonlySet<NodeId>;
+      readonly lands: Effect['lands'];
     },
   ) => void;
   /** What a write of `value` into `place` does beyond what every grain does. */
   readonly written: (at: At, place: Place, value: NodeId) => void;
+  /** What a callee reassigning `place`, given by `&`, does beyond what every grain does. */
+  readonly reassigned: (at: At, place: Place) => void;
+  /** Where an operation's value came from, for the copy demands (nodes.ts `nodeOrigins`). */
+  readonly origins: (at: At, operation: Operation) => void;
 }
 
 /** How a value made holds a part at the `handles` grain: behind a handle, else directly. */
@@ -82,11 +108,14 @@ export const grainPolicies: Readonly<Record<Grain, GrainPolicy>> = {
     findsCycles: true,
     recordsCopies: false,
     sumsLends: false,
-    syncResultHoldsPlaces: true,
+    resultHoldsPlaces: true,
+    relatesInputsAtWaits: true,
     itemsOfInputs: false,
     madePart: handleMadePart,
     itemRead: ({ state }, into, { cursor }) => state.reach.readThrough(into, cursor),
     written: () => undefined,
+    reassigned: () => undefined,
+    origins: () => undefined,
     placeWritten: (at, variable, { value }) =>
       changeValue(at, variable, { kind: 'mutation', from: value }),
   },
@@ -94,12 +123,17 @@ export const grainPolicies: Readonly<Record<Grain, GrainPolicy>> = {
     findsCycles: false,
     recordsCopies: true,
     sumsLends: true,
-    syncResultHoldsPlaces: false,
+    resultHoldsPlaces: false,
+    relatesInputsAtWaits: false,
     itemsOfInputs: true,
     madePart: (at, made, part) => nodeMadePart(at, made, part, handleMadePart),
     itemRead: nodeItemRead,
     written: nodeWrite,
-    placeWritten: ({ analysis, state }, variable, written) =>
-      analysis.link(state, { node: variable, exact: true }, written.value, written),
+    reassigned: nodeReassigned,
+    origins: nodeOrigins,
+    placeWritten: (at, variable, written) =>
+      written.lands === 'in'
+        ? changeValue(at, variable, { kind: 'mutation', from: written.value })
+        : at.analysis.link(at.state, { node: variable, exact: true }, written.value, written),
   },
 };

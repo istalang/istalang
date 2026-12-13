@@ -25,31 +25,16 @@
  */
 
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
-import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
-import type {
-  FlowFunction,
-  Operation,
-  OperationOf,
-  ValueId,
-} from '../../../surface/flow/flow-ir.ts';
+import type { FlowFunction, Operation, ValueId } from '../../../surface/flow/flow-ir.ts';
 import { handsOverAt } from '../../../surface/flow/hand-overs.ts';
 import type { LifeEnd } from '../../../surface/flow/liveness.ts';
+import { framesEndedBy, lettingGoOf } from '../../../surface/flow/releases.ts';
 import { type FlowPosition, positionKey, usesOf } from '../../../surface/flow/uses.ts';
 import type { Type } from '../../../types/type/index.ts';
+import { isAsyncCall } from '../../flow/given-values.ts';
 import { type ForwardRule, runForward } from '../../flow/solve.ts';
 import type { CopyFlow } from '../flow-facts.ts';
 import { originOf } from '../flow-values.ts';
-
-/** Whether `operation` calls an async function, whose frame holds what it is given (the banner). */
-export function isAsyncCall(
-  operation: Operation | undefined,
-): operation is OperationOf<'call'> & { readonly call: FunctionCall } {
-  return (
-    operation?.op === 'call' &&
-    operation.call.kind === 'function' &&
-    operation.call.function.qualifiers.async !== undefined
-  );
-}
 
 /** Where `copy`'s holders let go (the banner). */
 export interface HolderEnds {
@@ -198,22 +183,11 @@ function returnedAt(flow: FlowFunction, at: FlowPosition): ValueId | undefined {
  * the frames of futures it drops.
  */
 function endedBy(copy: CopyFlow, operation: Operation): readonly string[] {
-  const frames = (values: readonly ValueId[]) =>
-    values.flatMap((value) => {
-      const future = futureOf(copy, value);
-      return future === undefined ? [] : [frameKey(future)];
-    });
-  switch (operation.op) {
-    case 'release':
-      return [
-        ...[...operation.values, ...operation.namedReads].map(holderKey),
-        ...(operation.reason === 'drop' ? frames(operation.values) : []),
-      ];
-    case 'suspend':
-      return operation.awaited.length === 1 ? frames(operation.awaited) : [];
-    default:
-      return [];
-  }
+  const frames = framesEndedBy(operation).flatMap((value) => {
+    const future = futureOf(copy, value);
+    return future === undefined ? [] : [frameKey(future)];
+  });
+  return [...(operation.op === 'release' ? lettingGoOf(operation).map(holderKey) : []), ...frames];
 }
 
 /**

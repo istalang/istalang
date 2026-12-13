@@ -128,6 +128,75 @@ fn growing(c: Box): grow(c)
   active`),
     ).toEqual(none);
   });
+
+  it('is none of what state holds for an array made here, read again past a loop', () => {
+    expect(
+      demandsOf(`struct Node { n: Int, children: Array<Node> = [] }
+shared struct Group { nodes: Array<Node> = [] }
+const pool = Group{}
+fn draw(tick: fn() -> Int) -> Node:
+  let nodes: Array<Node> = []
+  for i in 0..2: {
+    const got = pool->nodes
+    for node in got: nodes.push(node)
+    _ = tick()
+  }
+  Node{n: 1, children: nodes}`),
+    ).toEqual(none);
+  });
+
+  it('is none of what a weak reference gives for an array made here', () => {
+    expect(
+      demandsOf(`shared struct Job { n: Int }
+fn dispose(self: Job): ()
+fn f(weak: WeakRef<Job>, items: Array<Int>) -> Array<Int>:
+  let kept: Array<Int> = []
+  for i in items:
+    if weak.deref() is Job as job: kept.push(i + job.n)
+  kept`),
+    ).toEqual(none);
+  });
+
+  it('is none of what state holds for an array made here a closure captured, past a call', () => {
+    expect(
+      demandsOf(`struct Node { n: Int, children: Array<Node> = [] }
+shared struct Group { nodes: Array<Node> = [] }
+const pool = Group{}
+fn draw(tick: fn() -> Int) -> Node:
+  let nodes: Array<Node> = []
+  const f = fn() -> Int: nodes.length()
+  for i in 0..2: {
+    const got = pool->nodes
+    for node in got: nodes.push(node)
+    _ = tick()
+  }
+  Node{n: f(), children: nodes}`),
+    ).toEqual(none);
+  });
+});
+
+describe('a lent element a callee reassigns', () => {
+  it('opens what holds it, as a write there does', () => {
+    expect(
+      demandsOf(`fn set(x: &Int): x = 5
+fn f() -> Int:
+  let xs = [1, 2]
+  const ys = xs
+  set(&xs[0])
+  ys[0] + xs[0]`),
+    ).toEqual({ codes: [codes.extra], spanTexts: ['xs'] });
+  });
+
+  it("is no write into a container where it is a captured variable's cell", () => {
+    expect(
+      demandsOf(`struct Acc { items: Array<Int>, seen: Map<String, Int> }
+fn f(next: fn() -> Int) -> Int:
+  let acc = Acc{items: [], seen: [:]}
+  const adder = fn(n: Int): { acc.items.push(n); acc.seen[String(n)] = next() }
+  adder(1)
+  acc.items.length()`),
+    ).toEqual(none);
+  });
 });
 
 describe('a holder lets go by rule 3', () => {
@@ -155,6 +224,52 @@ ista fn f(r: Res) -> Int:
   a[1].push(5)
   _ = b.length()`).codes,
     ).not.toEqual([]);
+  });
+
+  it('two collections one variable is kept in hold an item alike, never each other', () => {
+    expect(
+      demandsOf(`struct Line { n: Int, tags: Array<Int> = [] }
+fn split(xs: Array<Line>, mut left: Array<Line>, mut right: Array<Line>, k: Int):
+  for each in clone(xs):
+    if each.n == k: left.push(each)
+    else: right.push(each)`),
+    ).toEqual(none);
+  });
+
+  it('a held read reaching a disposable holds its old value to its release', () => {
+    expect(
+      demandsOf(`shared struct Lease { name: String }
+ista fn dispose(self: Lease): ()
+ista fn size(xs: Array<Lease>, n: Int) -> Int: n
+fn grown<T>(xs: &Array<T>, esc x: T) -> Int:
+  xs.push(x)
+  xs.length()
+ista fn f() -> Int:
+  let xs = [new Lease{name: "a"}]
+  let ys = xs
+  const n = size(xs, { xs = []; 0 }) + grown(&ys, new Lease{name: "b"})
+  n`),
+    ).toEqual({ codes: [codes.extra], spanTexts: ['xs'] });
+  });
+
+  it('a closure holds what it captured while it lives, a captured cell its own variable', () => {
+    expect(
+      demandsOf(`fn f() -> Int:
+  let xs = [1]
+  let a = xs
+  const g = fn() -> Int: a.length()
+  xs.push(1)
+  g()`),
+    ).toEqual({ codes: [codes.extra], spanTexts: ['xs'] });
+    expect(
+      demandsOf(`fn f() -> Int:
+  let xs = [1]
+  fn g() -> Int:
+    xs.push(2)
+    10
+  xs.push(g())
+  xs.length()`),
+    ).toEqual(none);
   });
 });
 
@@ -224,6 +339,16 @@ fn pair(self: B, xs: Array<Int>) -> (Array<Int>, Array<Int>): kept((clone(xs), x
       );
     expect(written('B')).not.toEqual([]);
     expect(written('A | B')).not.toEqual([]);
+  });
+
+  it('a read of state through a choice, held across code nobody sees, at the read', () => {
+    expect(
+      demandsOf(`${orders}shared struct Box { lines: Array<Line>? = none }
+fn f(b: Box, key: inert fn(Int) -> Int) -> Int:
+  const before = b->lines ?? []
+  const k = key(1)
+  before.length() + k`),
+    ).toEqual({ codes: [codes.extra], spanTexts: ['b->lines ?? []'] });
   });
 
   it('S9: a loop over handle state across a wait', () => {
@@ -337,23 +462,60 @@ fn f():
   });
 });
 
+/** The marks of the copies `main`'s clones cause, by code and span text. */
+function cloneMarksOf(main: string) {
+  const { diagnostics } = diagnoseModule(stdProgramOf({ main }), idOf('main'));
+  return diagnostics.flatMap(({ code, span }) =>
+    code === codes.causes || code === codes.paid ? [[code, main.slice(span.start, span.end)]] : [],
+  );
+}
+
 describe('a clone', () => {
   it('causing a copy is marked at the clone and at the write paying it', () => {
-    const main = `fn f() -> Array<Int>:
+    expect(
+      cloneMarksOf(`fn f() -> Array<Int>:
   const xs = [1, 2, 3]
   let zs = clone(xs)
   zs.push(6)
-  xs`;
-    const { diagnostics } = diagnoseModule(stdProgramOf({ main }), idOf('main'));
-    const marks = diagnostics.flatMap(({ code, span }) =>
-      code === codes.causes || code === codes.paid
-        ? [[code, main.slice(span.start, span.end)]]
-        : [],
-    );
-    expect(marks).toEqual([
+  xs`),
+    ).toEqual([
       [codes.causes, 'clone(xs)'],
       [codes.paid, 'zs.push(6)'],
     ]);
+  });
+
+  it('written into its own source causes the copy of the source', () => {
+    expect(
+      cloneMarksOf(`fn f() -> Array<Int>:
+  let xs = [1, 2, 3]
+  xs[1..2] = clone(xs)
+  xs`),
+    ).toEqual([
+      [codes.paid, 'xs[1..2]'],
+      [codes.causes, 'clone(xs)'],
+    ]);
+  });
+
+  it('of a value at its last use, handing its node on, leaves an earlier holder its demand', () => {
+    expect(
+      demandsOf(`fn f() -> Array<Int>:
+  const xs = [1]
+  const a = xs
+  let b = clone(xs)
+  b.push(2)
+  a`),
+    ).toEqual({ codes: [codes.extra], spanTexts: ['xs'] });
+  });
+
+  it('written later into a parameter leaves what the parameter was given uncloned', () => {
+    expect(
+      demandsOf(`fn f(mut xs: Array<Int>, ys: Array<Int>) -> Array<Int>:
+  let t = xs
+  xs.push(1)
+  xs = clone(ys)
+  t.push(xs.length())
+  t`),
+    ).toEqual({ codes: [codes.extra], spanTexts: ['xs'] });
   });
 
   it('of a value at its last use is a warning', () => {
@@ -363,5 +525,80 @@ describe('a clone', () => {
   const ys = clone(xs)
   ys`).codes,
     ).toEqual([codes.unneeded]);
+  });
+});
+
+const signatures = `
+struct S { n: Int }
+ista async fn tick(): ()
+ista async fn one() -> S: S{n: 1}
+ista async fn later(sigs: &Array<S>):
+  await tick()
+  sigs.push(S{n: 1})
+`;
+
+describe('a future given a place by `&`', () => {
+  it('holds its storage, no second holder of its value', () => {
+    expect(
+      demandsOf(`${signatures}ista async fn collect(sigs: &Array<S>): sigs.push(S{n: 1})
+ista async fn f() -> Array<S>:
+  let sigs: Array<S> = []
+  const a = collect(&sigs)
+  const b = collect(&sigs)
+  await a
+  await b
+  sigs`),
+    ).toEqual(none);
+  });
+
+  it('holds its value where its frame holds a copy at a wait', () => {
+    expect(
+      demandsOf(`${signatures}ista async fn count(sigs: &Array<S>) -> Int:
+  const t = sigs
+  await tick()
+  t.length()
+ista async fn f() -> Array<S>:
+  let sigs: Array<S> = []
+  const a = count(&sigs)
+  sigs.push(S{n: 1})
+  await a
+  sigs`),
+    ).toEqual({ codes: [codes.uncaused], spanTexts: ['sigs.push(S{n: 1})'] });
+  });
+
+  it('opens it where its caller waits until awaited, past holders made since the call', () => {
+    expect(
+      demandsOf(`${signatures}ista async fn f() -> Int:
+  let sigs: Array<S> = []
+  const a = later(&sigs)
+  const t = sigs
+  await a
+  t.length()`),
+    ).toEqual({ codes: [codes.extra], spanTexts: ['sigs'] });
+  });
+
+  it('opens nothing past a drop of the future, which ends its frame', () => {
+    expect(
+      demandsOf(`${signatures}ista async fn f() -> Int:
+  let sigs: Array<S> = []
+  const a = later(&sigs)
+  drop a
+  const t = sigs
+  await tick()
+  t.length()`),
+    ).toEqual(none);
+  });
+
+  it('is related to state by no wait of its callee, which its caller sees itself', () => {
+    expect(
+      demandsOf(`${signatures}ista async fn collect(sigs: &Array<S>): sigs.push(await one())
+ista async fn f() -> Array<S>:
+  let sigs: Array<S> = []
+  const a = collect(&sigs)
+  const b = collect(&sigs)
+  await a
+  await b
+  sigs`),
+    ).toEqual(none);
   });
 });

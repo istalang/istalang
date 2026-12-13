@@ -71,6 +71,7 @@ const declaredByGrain: Readonly<
     const parameters = checker.parametersOf(native);
     const awaited = awaitedOf(checker, checker.resultOf(native))?.value;
     return nativeSummary(checker, native, {
+      leaks: watchedParameters(checker, parameters, checker.resultOf(native)),
       requirements: keptRequirements(parameters, checker.keepsOf(native)),
       result: givenValueOf(handleResult(checker, native)),
       gives: givenValueOf(awaited === undefined ? [] : handleGives(checker, native, awaited)),
@@ -85,6 +86,7 @@ const declaredByGrain: Readonly<
     const parameters = checker.parametersOf(native);
     return nativeSummary(checker, native, {
       ...nodeItems(parameters),
+      leaks: watchedParameters(checker, parameters, result),
       effects: [
         ...keptEffects(checker.keepsOf(native)),
         ...escapingEffects(parameters, checker.keepsOf(native)),
@@ -125,17 +127,23 @@ function nativeSummary(
   });
 }
 
-/** The effects of what `kept` says each parameter keeps. */
+/** The effects of what `kept` says each parameter keeps: behind the handle keeping it (§5.5). */
 function keptEffects(kept: ReturnType<DeclarationReader['keepsOf']>): readonly Effect[] {
   return kept.flatMap(({ holder, kept: values }) =>
-    values.map((value) => ({ from: parameter(holder), to: parameter(value), inside: false })),
+    values.map((value) => ({
+      from: parameter(holder),
+      to: parameter(value),
+      inside: false,
+      lands: 'behind',
+    })),
   );
 }
 
 /**
  * At the `nodes` grain, what a native keeps of each parameter it claims `esc` on that `kept` (its
  * `@Keeps`) doesn't place (proposal 25B, rule 4: the word says whether, `@Keeps` where): kept in
- * each handle and each place by `&` it is given, where it may put it.
+ * each handle and each place by `&` it is given, where it may put it: behind the handle, or behind
+ * the collection a place holds, as its items.
  */
 function escapingEffects(
   parameters: readonly SignatureParameter[],
@@ -153,6 +161,7 @@ function escapingEffects(
             from: { kind: 'parameter', index: holder } as const,
             to: { kind: 'parameter', index: value } as const,
             inside: false,
+            lands: 'behind',
           }))
       : [],
   );
@@ -368,12 +377,30 @@ function watchesIn(
   type: Type,
   result: Type,
 ): boolean {
+  return watchedBy(checker, type).some((argument) => mentions(result, argument));
+}
+
+/** The type arguments a handle of `type` watches: those its `@Holds` leaves out (`watchesIn`). */
+function watchedBy(checker: Pick<CheckerContext, 'externHeldOf'>, type: Type): readonly Type[] {
   if (type.kind !== 'nominal' || type.entity.declaration.kind !== 'ExternStructDeclaration') {
-    return false;
+    return [];
   }
   const held = checker.externHeldOf(type);
-  return type.arguments.some(
-    (argument) => !held.some((each) => mentions(each, argument)) && mentions(result, argument),
+  return type.arguments.filter((argument) => !held.some((each) => mentions(each, argument)));
+}
+
+/**
+ * The parameters a native's result watches whole (`WeakRef.from`): any code holding the handle may
+ * get each back (`deref`), so the call hands it to code nobody sees.
+ */
+function watchedParameters(
+  checker: Pick<CheckerContext, 'externHeldOf'>,
+  parameters: readonly SignatureParameter[],
+  result: Type,
+): readonly Input[] {
+  const watched = watchedBy(checker, result);
+  return parameters.flatMap(({ type }, index) =>
+    watched.some((argument) => sameNormalFormSpelled(type, argument)) ? [parameter(index)] : [],
   );
 }
 

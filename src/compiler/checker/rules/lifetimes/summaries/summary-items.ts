@@ -11,12 +11,20 @@ import { typeKeys } from '../../../types/identity/type-keys.ts';
 import type { AnyType, Type } from '../../../types/type/index.ts';
 import { exactInputKey, type Input, type InvokedInput } from '../input.ts';
 
-/** A call making `from` reach `to`, or only what `to` reaches (`inside`). */
+/**
+ * A call making `from` reach `to`, or only what `to` reaches (`inside`); where it lands in `from`:
+ * in its value, held directly as a field or a whole replacement holds it, or behind it, as an
+ * unbounded value holds its items and a handle its state (`Landing`).
+ */
 export interface Effect {
   readonly from: Input;
   readonly to: Input;
   readonly inside: boolean;
+  readonly lands: Landing;
 }
+
+/** Where an effect's value lands in its holder (`Effect`). */
+type Landing = 'in' | 'behind';
 
 /**
  * How a call's result relates to one of its inputs: holds what it holds (`aliases`), reaches it,
@@ -133,7 +141,7 @@ const spelled = typeKeys.spelledKey;
 
 /** The identity of an effect. */
 export const effectKey = (effect: Effect) =>
-  `${exactInputKey(effect.from)} ${exactInputKey(effect.to)} ${effect.inside}`;
+  `${exactInputKey(effect.from)} ${exactInputKey(effect.to)} ${effect.inside} ${effect.lands}`;
 /** The identity of a result's relation to an input. */
 export const relationKey = (relation: ResultRelation) =>
   `${exactInputKey(relation.input)} ${relation.relation}`;
@@ -170,12 +178,16 @@ export const conversionKey = (conversion: Conversion) =>
  * of the call's inputs, what any watching handle may give among them, and whether its parts may
  * reach each other (a tuple of a handle and what it holds). `parts`, by key (`Nodes.partKey`: `#1`,
  * `.left`), says how each part relates, where whatever the call does gives a value made of those
- * parts apart (proposal 25B, S1); the whole's relations hold what each part's do.
+ * parts apart (proposal 25B, S1); the whole's relations hold what each part's do. `items`, at the
+ * `nodes` grain, says how what the value holds behind its node relates (an array's items), where
+ * that is more than the whole's relations say: an input's state holding them while the whole only
+ * shares with it.
  */
 export interface GivenValue {
   readonly relations: readonly ResultRelation[];
   readonly reachesItself: boolean;
   readonly parts?: ReadonlyMap<string, GivenValue>;
+  readonly items?: GivenValue;
 }
 
 /** A value related to no input: a call's fresh, or one that gives nothing a disposable. */

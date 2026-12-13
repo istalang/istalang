@@ -36,6 +36,8 @@ export interface AnalysisContext {
   readonly substitute: (type: Type, call: FunctionCall) => Type;
   /** Whether `iterate`'s cursor gives the items of what it is given and does nothing else. */
   readonly readsWhatItIterates: (iterate: FunctionDeclaration) => boolean;
+  /** Whether `callee` is the language's `clone` (proposal 25B, rule 2). */
+  readonly isClone: (callee: FunctionDeclaration) => boolean;
   /**
    * The witnesses a call through a requirement runs where they are known (dispatch.ts); undefined
    * where this body can't see them, which it calls as code nobody sees.

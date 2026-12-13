@@ -22,12 +22,14 @@
 
 import { type HandlersBy, handlerBy } from '../../../../../foundation/structures/kind-table.ts';
 import type { Operation, OperationOf, Part, Place } from '../../../surface/flow/flow-ir.ts';
+import { lettingGoOf } from '../../../surface/flow/releases.ts';
 import { traitAsAny } from '../../../types/parts/substitution.ts';
 import { isComputed } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { argumentPassing } from '../../flow/passed-places.ts';
 import { copiedTypes } from '../summaries/dispatch.ts';
 import type { BodyAnalysis } from './body.ts';
+import { endLends, openLentAtWait } from './calls/call-items.ts';
 import { invokedParameter, invokedWitness, witnessCalled } from './calls/callbacks/invocations.ts';
 import { applySummary, unknownCall } from './calls/calls.ts';
 import { calledAs } from './calls/composition.ts';
@@ -37,7 +39,7 @@ import { type LendingCallee, noteLends } from './calls/lends.ts';
 import { type GivenArgument, unseenGiven } from './calls/unseen-given.ts';
 import { checkEscapingCalls, putIntoAny, requiredEscaping } from './calls/witness-checks.ts';
 import { captureClosure, writeCell } from './captures.ts';
-import { noteDisposalOpening } from './copy-openings.ts';
+import { noteDisposalOpening, noteReplacedOpening } from './copy-openings.ts';
 import {
   type At,
   closureBindings,
@@ -45,11 +47,12 @@ import {
   nodesGiven,
   parameterBindings,
 } from './state/bindings.ts';
-import { type FlowState, materialize, readByKind } from './state/flow-state.ts';
+import type { FlowState } from './state/flow-state/facts.ts';
+import { materialize, readByKind } from './state/flow-state/index.ts';
 import type { NodeId } from './state/node-numbering.ts';
 import { partReadKindOf } from './state/paths.ts';
 import { placeHolds, placeNodeOf, placeTarget } from './state/places.ts';
-import { changeValue } from './state/value-change.ts';
+import { changeValue, madeOfParts } from './state/value-change.ts';
 
 const handlers: HandlersBy<'op', At, Operation, [], void> = {
   compute: (at, { into }) => fresh(at, into),
@@ -60,7 +63,7 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
     if (at.analysis.nodes.flow.values[into]?.kind === 'variable') {
       // A reassignment lets go of the value the variable held, `from` handed into it.
       if (at.state.reach.isLive(into) && at.analysis.nodes.reachesDisposable(into)) {
-        noteDisposalOpening(at, (value) => value === from);
+        noteDisposalOpening(at, { handedOn: (value) => value === from, letting: [] });
       }
       assigned(at, operation);
     }
@@ -87,13 +90,9 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
   },
   write: ({ analysis, state }, { place, value, site }) => {
     // A write replacing a part lets go of what the part held, the value written handed into it,
-    // unless a value of the flow still holds that.
-    if (
-      !appends(place) &&
-      analysis.nodes.reachesDisposable(value) &&
-      !replacedStillHeld({ analysis, state }, place)
-    ) {
-      noteDisposalOpening({ analysis, state }, (each) => each === value);
+    // unless another holder still holds that, which the demands decide (../../copies/).
+    if (!appends(place) && analysis.nodes.reachesDisposable(value)) {
+      replacedOpening({ analysis, state }, place, value);
     }
     analysis.context.policy.written({ analysis, state }, place, value);
     if (!(state.reach.isLive(value) && analysis.nodes.isTracked(value))) {
@@ -120,6 +119,7 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
   make: (at, operation) => {
     const { analysis, state } = at;
     const { into, made, parts } = operation;
+    madeOfParts(state, operation);
     if (made.kind === 'closure') {
       for (const conversion of captureClosure(at, operation, made.function)) {
         putIntoAny(at, conversion, operation.site);
@@ -209,12 +209,17 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
       unknownValueCall(at, operation, analysis.calledInput(state, callee) === undefined);
     }
   },
-  suspend: ({ analysis, state }) => {
-    analysis.runUnseen(state);
+  suspend: (at) => {
+    openLentAtWait(at);
+    at.analysis.runUnseen(at.state);
   },
-  release: ({ analysis, state }, { values }) => {
+  release: ({ analysis, state }, release) => {
+    const { values } = release;
     if (values.some((value) => analysis.nodes.reachesDisposable(value))) {
-      noteDisposalOpening({ analysis, state }, () => false);
+      noteDisposalOpening(
+        { analysis, state },
+        { handedOn: () => false, letting: lettingGoOf(release) },
+      );
     }
     for (const value of values) {
       analysis.release(state, value);
@@ -267,7 +272,13 @@ function cursorOver({ state }: At, cursor: NodeId, iterated: readonly NodeId[]):
 /** Runs `operation` on `state`, then ends the temporaries it used last. */
 export function runOperation(analysis: BodyAnalysis, state: FlowState, operation: Operation): void {
   const at = { analysis, state };
+  // A value an operation gives is made here only where a copy or a make says so.
+  if ('into' in operation) {
+    state.madeHere.delete(operation.into);
+  }
   handlerBy('op', handlers, operation)(at, operation);
+  endLends(state, operation);
+  analysis.context.policy.origins(at, operation);
   // A value a future settles with is read where the future is awaited: it lives till then, a
   // temporary and a default a call left out alike; a default ends with its call otherwise.
   const given = new Set(
@@ -415,17 +426,15 @@ function appends(place: Place): boolean {
 }
 
 /**
- * Whether a value of the flow alive here, but the place's root the write changes, holds what
- * `place` holds now, which a write replaces.
+ * Notes the disposal a write of `value` replacing what `place` holds may run: past the other holders
+ * of the place's old value, which the demands judge.
  */
-function replacedStillHeld(at: At, place: Place): boolean {
+function replacedOpening(at: At, place: Place, value: NodeId): void {
   const node = placeNodeOf(at, place, () => false);
   const root = at.analysis.canonOf(at.state, place.root) ?? place.root;
-  const size = at.analysis.nodes.flow.values.length;
-  const held = (other: NodeId) =>
-    other >= 0 && other < size && other !== root && other !== place.root;
-  return (
-    node !== undefined &&
-    at.state.reach.live().some((other) => held(other) && at.state.reach.aliases(other, node))
-  );
+  if (node === undefined) {
+    noteDisposalOpening(at, { handedOn: (each) => each === value, letting: [] });
+  } else {
+    noteReplacedOpening(at, { node, root, written: value });
+  }
 }

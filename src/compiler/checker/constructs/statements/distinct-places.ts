@@ -4,7 +4,7 @@
  * the steps from it. A place reaching through an element, whose key is known only when running, is
  * never one written twice.
  *
- * It reads the places off the syntax, where a flow's are read off the flow (rules/flow/
+ * It reads the places off the syntax, where a flow's are read off the flow (rules/lends/
  * place-paths.ts): the assignment is checked before its body's flow exists, and the flow neither
  * groups writes by assignment nor roots a place behind a handle at its variable (each reads the
  * handle anew). Both meet at `overlaps`, through its own path.
