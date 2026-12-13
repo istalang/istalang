@@ -426,22 +426,37 @@ fn f():
   });
 });
 
+/** The marks of the copies `main`'s clones cause, by code and span text. */
+function cloneMarksOf(main: string) {
+  const { diagnostics } = diagnoseModule(stdProgramOf({ main }), idOf('main'));
+  return diagnostics.flatMap(({ code, span }) =>
+    code === codes.causes || code === codes.paid ? [[code, main.slice(span.start, span.end)]] : [],
+  );
+}
+
 describe('a clone', () => {
   it('causing a copy is marked at the clone and at the write paying it', () => {
-    const main = `fn f() -> Array<Int>:
+    expect(
+      cloneMarksOf(`fn f() -> Array<Int>:
   const xs = [1, 2, 3]
   let zs = clone(xs)
   zs.push(6)
-  xs`;
-    const { diagnostics } = diagnoseModule(stdProgramOf({ main }), idOf('main'));
-    const marks = diagnostics.flatMap(({ code, span }) =>
-      code === codes.causes || code === codes.paid
-        ? [[code, main.slice(span.start, span.end)]]
-        : [],
-    );
-    expect(marks).toEqual([
+  xs`),
+    ).toEqual([
       [codes.causes, 'clone(xs)'],
       [codes.paid, 'zs.push(6)'],
+    ]);
+  });
+
+  it('written into its own source causes the copy of the source', () => {
+    expect(
+      cloneMarksOf(`fn f() -> Array<Int>:
+  let xs = [1, 2, 3]
+  xs[1..2] = clone(xs)
+  xs`),
+    ).toEqual([
+      [codes.paid, 'xs[1..2]'],
+      [codes.causes, 'clone(xs)'],
     ]);
   });
 

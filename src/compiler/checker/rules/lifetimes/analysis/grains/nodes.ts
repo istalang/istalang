@@ -4,13 +4,16 @@
  * it iterates; a write behind a node writes a handle's state or opens a node, and replacing a
  * handle's field moves out what was read out of it (proposal 25B, rule 5).
  *
- * - **A read of state** (`nodeStateRead`, proposal 25B, rule 2), which alone shares a node with
+ * - **A read of state** (`nodeOrigins`, proposal 25B, rule 2), which alone shares a node with
  *   state code run unseen or a disposal opens (../copy-openings.ts): a value read behind a handle,
  *   a call's result holding what is behind an input's handle or an argument that is a read of state,
  *   a cursor over one, a value made with one inside it, and a copy of any. A function value joins
  *   only as a call's result, a cursor: one read of state is state's own, which no write opens. A
  *   result only sharing with what it was given, a `clone`'s, holds no read of state: it is a holder
  *   of its own, made to be held across what may change state.
+ * - **A clone** (`nodeOrigins`): what `clone` gives, and each copy of it, shares its node with the
+ *   variable it was cloned from, a holder of that node the relations don't name, since the clone
+ *   holds no part of it (rule 4).
  */
 
 import type { Operation, OperationOf, Place } from '../../../../surface/flow/flow-ir.ts';
@@ -159,40 +162,64 @@ export function holdsPartsInside(
   return made.kind !== 'array' && made.kind !== 'map';
 }
 
-/** Records whether the value `operation` gives, if any, holds a read of state (the banner). */
-export function nodeStateRead({ analysis, state }: At, operation: Operation): void {
+/** Records where the value `operation` gives, if any, came from (the banner). */
+export function nodeOrigins(at: At, operation: Operation): void {
   const into = 'into' in operation ? operation.into : undefined;
   if (into === undefined) {
     return;
   }
-  const { stateReads } = state;
+  const { state } = at;
+  if (readsState(at, operation, into)) {
+    state.stateReads.add(into);
+  } else {
+    state.stateReads.delete(into);
+  }
+  const sources = clonedFrom(at, operation);
+  if (sources.size > 0) {
+    state.clones.set(into, sources);
+  } else {
+    state.clones.delete(into);
+  }
+}
+
+/** Whether `into`, the value `operation` gives, holds a read of state (the banner). */
+function readsState({ analysis, state }: At, operation: Operation, into: NodeId): boolean {
+  const reads = (value: NodeId) => state.stateReads.has(value);
   const isFunction = analysis.nodes.typeOf(into)?.kind === 'function';
-  const reads = (value: NodeId) => stateReads.has(value);
-  let found = false;
   switch (operation.op) {
     case 'read':
-      found = !isFunction && (operation.part.kind === 'behind' || reads(operation.from));
-      break;
+      return !isFunction && (operation.part.kind === 'behind' || reads(operation.from));
     case 'copy':
-      found = reads(operation.from);
-      break;
+      return reads(operation.from);
     case 'make':
-      found = !isFunction && holdsPartsInside(operation.made) && operation.parts.some(reads);
-      break;
+      return !isFunction && holdsPartsInside(operation.made) && operation.parts.some(reads);
     case 'call': {
       const { call } = operation;
       const summary = call.kind === 'function' ? analysis.context.calleeSummary(call) : undefined;
-      found = summary !== undefined && callReadsState(analysis.nodes, operation, summary, reads);
-      break;
+      return summary !== undefined && callReadsState(analysis.nodes, operation, summary, reads);
     }
     default:
-      break;
+      return false;
   }
-  if (found) {
-    stateReads.add(into);
-  } else {
-    stateReads.delete(into);
+}
+
+/** The variables the value `operation` gives was cloned from (the banner), none if no clone. */
+function clonedFrom({ analysis, state }: At, operation: Operation): ReadonlySet<NodeId> {
+  if (operation.op === 'copy') {
+    return state.clones.get(operation.from) ?? new Set();
   }
+  if (
+    operation.op !== 'call' ||
+    operation.call.kind !== 'function' ||
+    !analysis.context.isClone(operation.call.function)
+  ) {
+    return new Set();
+  }
+  const [argument] = operation.arguments;
+  const source = argument?.kind === 'value' ? analysis.canonOf(state, argument.value) : undefined;
+  return source !== undefined && analysis.nodes.flow.values[source]?.kind === 'variable'
+    ? new Set([source])
+    : new Set();
 }
 
 /** Whether `call`'s result holds state: behind an input's handle, or an argument that does. */

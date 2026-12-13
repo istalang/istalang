@@ -35,7 +35,7 @@ import { lifeEndsOf, liveAfterOf } from '../../surface/flow/liveness.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
 import type { TypeRelations } from '../lifetimes/type-facts/relations.ts';
 import type { SummaryAt } from './blame.ts';
-import { clonePartners, handsItsSourceOn } from './clone-uses.ts';
+import { handsItsSourceOn } from './clone-uses.ts';
 import { type HolderEnds, holderEndsOf } from './holders/holder-ends.ts';
 
 /** What the demands read of one flow (the banner). */
@@ -81,8 +81,6 @@ export interface CopyFlow {
   readonly siteOf: (value: ValueId) => NodeOf<string> | undefined;
   /** The variable temporary `value` copies at a name, if it does. */
   readonly sourceOf: (value: ValueId) => ValueId | undefined;
-  /** The values a `clone` relates to `value` holding at `at` (clone-uses.ts). */
-  readonly clonePartners: (value: ValueId, at: FlowPosition) => readonly ValueId[];
   /** Whether `from` may run before `to`, on some path from one to the other. */
   readonly runsBefore: (from: FlowPosition, to: FlowPosition) => boolean;
 }
@@ -131,7 +129,6 @@ export function copyFlowOf(
   };
   const copy: CopyFlow = {
     flow,
-    clonePartners: (value, at) => clonePartners(checker, copy, value, at),
     positionOf: (operation) => positions.get(operation),
     producerOf: (value) => producers.get(value),
     writersOf: (value) => writers.get(value) ?? [],

@@ -26,6 +26,7 @@ import {
   instanceOf,
   instanceWitness,
 } from '../../surface/calls/witness-closing.ts';
+import { isCloneFunction } from '../../surface/declared/clone-function.ts';
 import { givesFuture, keptParameters, referenceParameters } from '../../surface/flow/flow-graph.ts';
 import { boundKeyOf } from '../../types/identity/type-keys.ts';
 import { substitute } from '../../types/parts/substitution.ts';
@@ -127,6 +128,7 @@ export class GrainRun {
       defaultResult: (declaration, index) => this.#defaultResult(declaration, index, undefined),
       substitute: (type, call) => substitutedIn(checker, type, call),
       readsWhatItIterates: (iterate) => checker.isStd(checker.moduleOf(iterate)),
+      isClone: (callee) => isCloneFunction(checker, callee),
       witnessesOf: (call) => witnessesOf(checker, call),
       witnessFor: (witness, call) => this.#witnessFor(checker, witness, call),
       conversionsOf: (copied) => conversionsOf(checker, copied),

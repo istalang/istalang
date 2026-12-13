@@ -10,14 +10,12 @@
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
-import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { UnneededBy } from '../../diagnostics/copies.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { isCloneCall } from '../../surface/declared/clone-function.ts';
 import type { OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
-import type { FlowPosition } from '../../surface/flow/uses.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
 import type { SummaryAt } from './blame.ts';
@@ -87,54 +85,6 @@ export function cloneSitesOf(
     visit(value);
   }
   return sites;
-}
-
-/**
- * The values a `clone` relates to `value` holding at `at`: what it cloned, where it is a clone,
- * and the clones of it. They share its node, a relation the `nodes` grain keeps only as sharing.
- */
-export function clonePartners(
-  checker: CheckerContext,
-  copy: CopyFlow,
-  value: ValueId,
-  at: FlowPosition,
-): readonly ValueId[] {
-  const clones = memo(clonePairs, copy, () => clonePairsOf(checker, copy));
-  return [
-    ...clones.filter(({ holder }) => holder === value).map(({ source }) => source),
-    ...clones.filter(({ source }) => source === value).map(({ holder }) => holder),
-  ].filter((each) => each !== value && copy.holdsAt(each, at));
-}
-
-/** Each `clone` call's source and every variable its value is copied into, once per flow. */
-const clonePairs = new WeakMap<CopyFlow, readonly ClonePair[]>();
-
-interface ClonePair {
-  readonly source: ValueId;
-  readonly holder: ValueId;
-}
-
-function clonePairsOf(checker: CheckerContext, copy: CopyFlow): readonly ClonePair[] {
-  return copy.flow.blocks.flatMap(({ operations }) =>
-    operations.flatMap((operation) => {
-      if (operation.op !== 'call' || !isCloneCall(checker, operation)) {
-        return [];
-      }
-      const [argument] = operation.arguments;
-      const source = argument?.kind === 'value' ? copy.sourceOf(argument.value) : undefined;
-      const holders = copy.flow.values.flatMap((_, each) =>
-        copy
-          .writersOf(each)
-          .some(
-            (written) =>
-              written.operation.op === 'copy' && written.operation.from === operation.into,
-          )
-          ? [each]
-          : [],
-      );
-      return source === undefined ? [] : holders.map((holder) => ({ source, holder }));
-    }),
-  );
 }
 
 /**
