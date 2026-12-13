@@ -16,14 +16,13 @@ async function ranCounting(
   main: string,
 ): Promise<{ readonly gives: unknown; readonly copies: number }> {
   let copies = 0;
-  const writes = {
-    copiesEveryWrite: false,
+  const holderTestMode = {
     audits: true,
     copied: () => {
       copies += 1;
     },
   };
-  const state = await startToEnd(testRuntime({ writes }), compiledEncoded(main));
+  const state = await startToEnd(testRuntime({ holderTestMode }), compiledEncoded(main));
   return { gives: state.kind === 'finished' ? decodeJson(state.outcome) : state, copies };
 }
 

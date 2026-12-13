@@ -21,14 +21,14 @@ import { aliasingProgram, caseSteps } from './aliasing.test-kit.ts';
 
 /** The ways a program runs, each of which must give what value semantics gives. */
 /** Writes in place where one holder is counted, every count audited at each commit. */
-const audited = { copiesEveryWrite: false, audits: true };
+const audited = { audits: true };
 
 const ways = {
-  counted: () => startToEnd.bind(undefined, testRuntime({ writes: audited })),
+  counted: () => startToEnd.bind(undefined, testRuntime({ holderTestMode: audited })),
   copyingEveryWrite: () =>
-    startToEnd.bind(undefined, testRuntime({ writes: { copiesEveryWrite: true } })),
+    startToEnd.bind(undefined, testRuntime({ holderTestMode: { copiesEveryWrite: true } })),
   crashingEveryAwait: () => {
-    const test = testRuntime({ writes: audited });
+    const test = testRuntime({ holderTestMode: audited });
     return (encoded: Parameters<typeof startToEnd>[1]) =>
       startToEnd(test, encoded, { crashEveryAwait: true });
   },

@@ -123,7 +123,7 @@ export class Run {
     this.seed = seams.seed;
     this.slots = new Slots(this);
     this.values = valueSemanticsOf(tables.functions);
-    this.lifetimes = new Lifetimes(this.#disposer(), this.values, seams.writes);
+    this.lifetimes = new Lifetimes(this.#disposer(), this.values, seams.holderTestMode);
     this.instances = new Instances(this.lifetimes.pin);
     this.places = new Places(this.lifetimes, this.values);
     this.builders = new ValueBuilders(this.lifetimes, this.values, tables.types, this.newId);
@@ -134,7 +134,7 @@ export class Run {
     this.invocations = new Invocations(this.instance, this.lifetimes);
     this.endWatches = new EndWatches(
       ({ future, instance }) => this.world.watchEnd(this, instance, future),
-      (future, value) => this.settle(future, value),
+      (future, value) => this.settle(future, this.lifetimes.adopt(value)),
     );
     this.executions = new Executions({
       tables,

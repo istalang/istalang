@@ -20,7 +20,6 @@
  */
 
 import type { FunctionId } from '../../../definition/table-ids.ts';
-import type { TypeReference } from '../../../definition/tables/types.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Run } from '../run.ts';
@@ -86,9 +85,9 @@ export class Slots {
    * What the function bound to entry `index`, giving values of `result`, gives for `passed`, bound
    * here or in an instance this one was spawned from; `NOT_REBOUND` where none is bound.
    */
-  readonly rebound = (index: number, passed: readonly Value[], result: TypeReference): unknown => {
+  readonly rebound = (index: number, passed: readonly Value[]): unknown => {
     const held = this.#heldFor(index);
-    return held === undefined ? NOT_REBOUND : calledIn(this.#run, held, passed, result);
+    return held === undefined ? NOT_REBOUND : calledIn(this.#run, held, passed);
   };
 
   #heldFor(index: number): HeldFunction | undefined {
