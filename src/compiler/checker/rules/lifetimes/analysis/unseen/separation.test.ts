@@ -2,8 +2,8 @@
  * What an unknown call relies on (design.md §5.5): the inputs it isn't given sharing nothing with
  * those it is, a separation the callee's callers are required to see to only where the callee's
  * findings rely on it (separation.ts), reported as one. A callback the callee was given relies on
- * none: its caller runs the one it passed (calls/substituted-invocations.ts), and finds there what
- * it closes.
+ * none: its caller runs the one it passed (calls/callbacks/substituted-invocations.ts), and finds
+ * there what it closes.
  */
 
 import { describe, expect, it } from 'vitest';

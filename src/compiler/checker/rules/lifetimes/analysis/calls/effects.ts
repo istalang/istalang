@@ -28,7 +28,10 @@ import { readOnlyPositions } from './unseen-given.ts';
 export function plainParametersOf(at: At, instance: Instantiation): ReadonlySet<number> {
   const callees = calleesOf(instance);
   const each = callees.map((callee) =>
-    readOnlyPositions(at, at.analysis.context.parametersOf(callee)),
+    readOnlyPositions(
+      at,
+      at.analysis.context.parametersOf(callee).map(({ passing }) => passing),
+    ),
   );
   const [first = new Set<number>(), ...others] = each;
   return new Set([...first].filter((index) => others.every((positions) => positions.has(index))));

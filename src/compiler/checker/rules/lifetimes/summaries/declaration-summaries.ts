@@ -23,7 +23,7 @@ import type { NominalType, Type } from '../../../types/type/index.ts';
 import { typeChildren } from '../../../types/type/type-children.ts';
 import type { Input } from '../input.ts';
 import { isUnboundedSize, summarizedByDeclaration, takes } from '../type-facts/externs.ts';
-import { type Grain, reachesAnything, reachOf } from '../type-facts/reach.ts';
+import { type Grain, nodesAreValues, reachesAnything, reachOf } from '../type-facts/reach.ts';
 import { emptySummary, type Summary, summaryOf } from './summary.ts';
 import type { Effect, Requirement, ResultRelation } from './summary-items.ts';
 
@@ -38,7 +38,7 @@ export function clonedSummary(
   declaration: FunctionDeclaration,
   grain: Grain,
 ): Summary | undefined {
-  return grain === 'nodes' && isCloneFunction(checker, declaration)
+  return nodesAreValues(grain) && isCloneFunction(checker, declaration)
     ? summaryOf({
         ...emptySummary,
         result: givenValueOf([{ input: { kind: 'parameter', index: 0 }, relation: 'shares' }]),

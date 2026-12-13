@@ -14,8 +14,8 @@
  * - **A sync call's result** holds of a place given by `&` what owns it at the `handles` grain, as
  *   an async call's does at both; at the `nodes` grain only what its summary says.
  *
- * Callbacks are substituted alike at both grains (calls/invocations.ts), and what code it can't see
- * may keep follows from what a node is at each (node-values.ts).
+ * Callbacks are substituted alike at both grains (calls/callbacks/invocations.ts), and what code it
+ * can't see may keep follows from what a node is at each (type-facts/reach.ts `nodesAreValues`).
  */
 
 import type { OperationOf, Place } from '../../../../surface/flow/flow-ir.ts';

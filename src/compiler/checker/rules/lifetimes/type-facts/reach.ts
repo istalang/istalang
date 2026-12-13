@@ -30,6 +30,19 @@ import type { NominalEntity, NominalType, Type } from '../../../types/type/index
 export type Grain = 'handles' | 'nodes';
 
 /**
+ * Whether `grain`'s nodes are values, an unbounded one a node of its own, rather than the handles
+ * values reach: what every reading of a node that differs by grain asks. Where they are, a
+ * collection's items are behind it and a clone is a value of its own sharing its argument's nodes,
+ * and parameter words speak of them (proposal 25B, rule 4): code nobody sees keeps only what words
+ * let it, and a closure's captures go where it goes. Where nodes are handles, a word promises a
+ * value isn't kept, never that its handles aren't, which a kept copy shares: such code may keep
+ * anything it is given, and every capture leaks.
+ */
+export function nodesAreValues(grain: Grain): boolean {
+  return grain === 'nodes';
+}
+
+/**
  * A node's kind: a handle's declaration, or an unbounded node's key, `<declaration>|<type>`, its
  * type `*` where not known yet.
  */
@@ -240,7 +253,7 @@ function bothHeld(first: Held, second: Held): Held {
 function reachFold(checker: CheckerContext, options: ReachOptions): ValueFold<Reached> {
   const { grain, unknown = 'anything' } = options;
   const nodeOf = (part: Type) => nodeKindOf(part, options);
-  const ownOf = grain === 'handles' ? relevantOwn(checker, unknown) : copiedOwn(unknown);
+  const ownOf = nodesAreValues(grain) ? copiedOwn(unknown) : relevantOwn(checker, unknown);
   return {
     // A node reached again through cells is reached still, a parent pointer, its cells walked once.
     again: (part) => {
@@ -260,7 +273,7 @@ function reachFold(checker: CheckerContext, options: ReachOptions): ValueFold<Re
     // reach.
     enters: (part) =>
       nodeOf(part) !== undefined ||
-      (part.kind !== 'function' && (grain === 'nodes' || ownRelevance(checker, part) === 'no')),
+      (part.kind !== 'function' && (nodesAreValues(grain) || ownRelevance(checker, part) === 'no')),
     through: (part, held) =>
       nodeOf(part) === undefined ? held : { top: holdsNone, inner: bothHeld(held.top, held.inner) },
     settled: ({ top }) => top.any,
@@ -275,7 +288,7 @@ function nodeKindOf(type: Type, { grain, isUnbounded }: ReachOptions): NodeKind 
   if (isHandleType(type)) {
     return type.entity;
   }
-  return grain === 'nodes' && isUnbounded(type) ? unboundedKind(type) : undefined;
+  return nodesAreValues(grain) && isUnbounded(type) ? unboundedKind(type) : undefined;
 }
 
 /**

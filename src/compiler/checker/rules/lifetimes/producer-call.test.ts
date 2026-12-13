@@ -1,6 +1,9 @@
 /**
- * A producer's returned value can reach its destination through an argument, capture or weak
- * reference. Two results that share a child can still be stored together across loop iterations.
+ * A callee storing what a function it was passed gives (a producer): the caller runs that function
+ * where it passes it (calls/callbacks/substituted-invocations.ts), so its result reaches the
+ * destination through an argument, capture or weak reference as the caller's state says, past every
+ * write the callee makes. Two results that share a child can still be stored together across loop
+ * iterations.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -70,7 +73,7 @@ describe('a call that stores what its producer gives', () => {
   });
 });
 
-describe('ordering a producer invocation', () => {
+describe('a producer run past the writes around it', () => {
   it.each([
     ['before', ['  _ = 1'], []],
     ['after', [], ['  _ = 1']],

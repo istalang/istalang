@@ -32,7 +32,7 @@ export interface MadeClosure {
 
 /**
  * A function value whose calls the body can tell: a closure it made, a function it named as a
- * value (at the `nodes` grain, ../calls/invocations.ts), or a cursor a native
+ * value (../calls/callbacks/invocations.ts), or a cursor a native
  * `iterate` gives, which holds what it iterates (`iterated`), each of its calls giving an item of
  * that.
  */
