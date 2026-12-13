@@ -37,8 +37,7 @@
 import { transientsOf } from '../../../surface/flow/flow-graph.ts';
 import type { FlowBlock, Operation, ValueId } from '../../../surface/flow/flow-ir.ts';
 import { isHandleType } from '../../../types/properties/handles.ts';
-import type { Type } from '../../../types/type/index.ts';
-import { futuresOf } from '../../flow/given-values.ts';
+import { clonesOf, futuresOf } from '../../flow/given-values.ts';
 import type { BodyAnalysis } from './body.ts';
 import type { FlowState } from './state/flow-state/facts.ts';
 import type { NodeId } from './state/node-numbering.ts';
@@ -194,10 +193,7 @@ function nodeHoldersOf(
   { analysis, state }: Located,
   { node, opener, own }: OpenedNode,
 ): Pick<OpeningBase, 'holders' | 'partners'> {
-  const found = holdersOf(
-    { nodes: analysis.nodes, state, givesFuture: analysis.context.givesFuture },
-    { node, opener, own },
-  );
+  const found = holdersOf({ analysis, state }, { node, opener, own });
   const holders = distinct(found.flatMap(({ holder, via }) => (via === undefined ? [holder] : [])));
   const partners = new Map<CopyHolder, Set<NodeId>>();
   for (const { holder, via } of found) {
@@ -214,17 +210,11 @@ function nodeHoldersOf(
  * `clone`s that gave `via` alone; of the opener's own node, also what shares it through them.
  */
 function holdersOf(
-  {
-    nodes,
-    state,
-    givesFuture,
-  }: {
-    readonly nodes: Nodes;
-    readonly state: FlowState;
-    readonly givesFuture: (type: Type | undefined) => boolean;
-  },
+  { analysis, state }: Located,
   { node, opener, own }: OpenedNode,
 ): readonly FoundHolder[] {
+  const { nodes, context } = analysis;
+  const { givesFuture } = context;
   return state.reach.live().flatMap((other): readonly FoundHolder[] => {
     // A handle holds what it reaches through its state, one holder however many hold the handle;
     // a future's frames hold what its call was given, values of their own, and a variable's cell is
@@ -244,24 +234,32 @@ function holdersOf(
     ) {
       return [];
     }
-    const via = viaOf(state, { other, node, own });
+    const via = viaOf({ analysis, state }, { other, node, opener, own });
     return via === 'none' ? [] : [{ holder, via }];
   });
 }
 
 /**
  * How `other` holds `node`: plainly (no `via`), or through `clone`s alone, or, for the opener's
- * own node, shares it through them; none where neither.
+ * own node (its value or a part inside it), is one with it by a `clone`: shares it through a
+ * `clone` the opener or `other` came from through copies (`clonesOf`), as a `clone` and what it was
+ * cloned from are one node; none where neither. A share through a value a `clone` gave, put into
+ * another, is of what that holds.
  */
 function viaOf(
-  state: FlowState,
-  { other, node, own }: { readonly other: NodeId; readonly node: NodeId; readonly own: boolean },
+  { analysis, state }: Located,
+  { other, node, opener, own }: OpenedNode & { readonly other: NodeId },
 ): FoundHolder['via'] | 'none' {
   const held = state.reach.heldBy(other, node);
   if (held !== false) {
     return held === 'plain' ? undefined : held;
   }
-  return (own ? state.reach.sharedThroughClones(other, node) : undefined) ?? 'none';
+  const shared = own ? state.reach.sharedThroughClones(other, node) : undefined;
+  const cloned = clonesOf(analysis.nodes.flow, analysis.context.isClone);
+  const cameFrom = (value: NodeId) => [value, ...(cloned.get(value) ?? []).map(({ into }) => into)];
+  const opened = opener.kind === 'value' ? cameFrom(opener.value) : [];
+  const oneNode = [...opened, ...cameFrom(other)].some((each) => shared?.has(each));
+  return shared !== undefined && oneNode ? shared : 'none';
 }
 
 /**
