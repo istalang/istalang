@@ -5,30 +5,14 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { idOf } from '../../../program/program.test-kit.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import { bodyOf } from '../../../syntax/tree/index.ts';
-import { checkProgram } from '../../check.ts';
+import { checkedSubject } from '../../rules/flow/build/flow.test-kit.ts';
 import { handsOverAt } from './hand-overs.ts';
 import { readFactsOf } from './held-reads.ts';
 import { lifeEndsOf } from './liveness.ts';
 
 /** The names of `subject`'s variables handing their value over where their life ends. */
 function handingOver(source: string): readonly string[] {
-  const program = stdProgramOf({ main: source });
-  const checker = checkProgram(program);
-  const tree = program.modules.get(idOf('main'))?.tree;
-  const subject = tree?.root.items.find(
-    (item): item is FunctionDeclaration =>
-      item.kind === 'FunctionDeclaration' && item.name.text === 'subject',
-  );
-  const block = tree === undefined || subject === undefined ? undefined : bodyOf(tree, subject);
-  const checked = subject === undefined ? undefined : checker.bodyOf(subject);
-  if (block === undefined || checked === undefined) {
-    throw new Error('The subject was never checked.');
-  }
-  const flow = checked.flowOf(block, checker);
+  const { flow, checker } = checkedSubject(source);
   const ends = lifeEndsOf(flow, readFactsOf(flow, checker, new Set()));
   return [...ends].flatMap(([variable, each]) => {
     const found = flow.values[variable];
