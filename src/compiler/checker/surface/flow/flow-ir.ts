@@ -22,7 +22,8 @@
  * - **Releases** are where the code releases, which lowering writes as said (lowering/flow/): a block
  *   releases its variables at its end and where an exit leaves it. `drop` releases its variable. A
  *   statement releases its temporaries at its end, a header (a condition, a guard, a `match`'s
- *   subject) on each path out of it, a block the temporaries of its value but that value. A
+ *   subject) on each path out of it, an iterable once `iterate` took it, a block the temporaries of
+ *   its value but that value. A
  *   `return` releases everything, a function's own block included. Assigning a variable ends what
  *   it held, with no operation of its own.
  * - **A read of a variable at a name** is the variable's value as it stands, a temporary computed
