@@ -42,6 +42,8 @@ interface LastUseScope {
   readonly registerOf: (variable: ValueId) => Register | undefined;
   /** A variable's type as the block being written reads it; undefined where none was recorded. */
   readonly typeOf: (variable: ValueId) => Type | undefined;
+  /** Whether the read into `value` holds what it reads (checker surface/flow/held-reads.ts). */
+  readonly holds: (value: ValueId) => boolean;
 }
 
 /** Lets go of a flow's holders at their last uses, as its blocks are written (the banner). */
@@ -49,17 +51,11 @@ export class LastUses {
   readonly #flow: FlowFunction;
   readonly #scope: LastUseScope;
   readonly #ends: LifeEnds;
-  /** The held reads, the temporaries `lifeEndsOf` ends. */
-  readonly #heldReads: ReadonlySet<ValueId>;
 
   constructor(flow: FlowFunction, facts: ReadFacts, scope: LastUseScope) {
     this.#flow = flow;
     this.#scope = scope;
-    const ends = lifeEndsOf(flow, facts);
-    this.#ends = lifeEndsBy(flow, ends);
-    this.#heldReads = new Set(
-      [...ends.keys()].filter((value) => flow.values[value]?.kind === 'temporary'),
-    );
+    this.#ends = lifeEndsBy(flow, lifeEndsOf(flow, facts));
   }
 
   /** Lets go of the holders dead entering `block`, at its start. */
@@ -101,7 +97,6 @@ export class LastUses {
       }
       if (
         at !== undefined &&
-        !this.#heldReads.has(holder) &&
         this.#endsHere(holder, register) &&
         handsOverAt(this.#flow, holder, at)
       ) {
@@ -122,7 +117,7 @@ export class LastUses {
       return false;
     }
     if (value?.kind === 'temporary') {
-      return this.#heldReads.has(holder) && !variables.isVariable(register);
+      return this.#scope.holds(holder) && !variables.isVariable(register);
     }
     return (
       value?.kind === 'variable' &&

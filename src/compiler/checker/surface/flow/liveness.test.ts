@@ -27,6 +27,14 @@ function endsOf(body: string, name: string): readonly string[] {
   return (lifeEndsOf(flow, ownFlow).get(variable) ?? []).map((end) => described(flow, end));
 }
 
+/** Where each temporary of the flow of `body` that `lifeEndsOf` ends dies: its held reads. */
+function heldReadEndsOf(body: string): readonly (readonly string[])[] {
+  const flow = subjectFlow(body, declarations);
+  return [...lifeEndsOf(flow, ownFlow)]
+    .filter(([value]) => flow.values[value]?.kind === 'temporary')
+    .map(([, ends]) => ends.map((end) => described(flow, end)));
+}
+
 function described(flow: FlowFunction, end: LifeEnd): string {
   if (end.kind === 'edge') {
     return 'edge';
@@ -81,5 +89,13 @@ describe('lifeEndsOf', () => {
     expect(endsOf('let p = Point{x: 1, y: 2}\nboth(p.x, side())\nside()', 'p')).toEqual([
       'call both',
     ]);
+  });
+
+  it('ends a read holding its value after its last use, a part read out of it too', () => {
+    // `p` and `p.x` each hold, as the block replaces `p` before `both` reads `p.x`.
+    expect(
+      heldReadEndsOf('let p = Point{x: 1, y: 2}\nboth(p.x, { p = Point{x: 3, y: 4}; 5 })\nside()'),
+    ).toEqual([['call both'], ['call both']]);
+    expect(heldReadEndsOf('let p = Point{x: 1, y: 2}\nboth(p.x, side())\nside()')).toEqual([]);
   });
 });

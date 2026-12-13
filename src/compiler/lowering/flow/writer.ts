@@ -139,6 +139,7 @@ export class FlowWriter {
       context: () => this.context,
       registerOf: (variable) => this.#knownRegister(variable),
       typeOf: (variable) => this.recordedTypeOf(variable),
+      holds: (value) => this.holds(value),
     });
     this.#after = context.code.newLabel();
     this.#layout = layoutOf(flow);

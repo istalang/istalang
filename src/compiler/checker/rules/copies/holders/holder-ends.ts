@@ -173,21 +173,22 @@ function endedBy(copy: CopyFlow, operation: Operation): readonly string[] {
 
 /**
  * The variables handing their values over right after each position, by `positionKey`: where a
- * variable's life ends after an operation, and hand-overs.ts says it hands its value over there.
+ * holder's life ends after an operation, and hand-overs.ts says it hands its value over there,
+ * which only a variable does.
  */
 function handOvers(
   flow: FlowFunction,
   lifeEnds: ReadonlyMap<ValueId, readonly LifeEnd[]>,
 ): ReadonlyMap<string, readonly ValueId[]> {
   const found = new Map<string, ValueId[]>();
-  for (const [variable, ends] of lifeEnds) {
+  for (const [holder, ends] of lifeEnds) {
     for (const end of ends) {
       if (
         end.kind === 'after' &&
-        handsOverAt(flow, variable, end.at) &&
-        copiesWhole(flow, variable, end.at)
+        handsOverAt(flow, holder, end.at) &&
+        copiesWhole(flow, holder, end.at)
       ) {
-        memo(found, positionKey(end.at), () => []).push(variable);
+        memo(found, positionKey(end.at), () => []).push(holder);
       }
     }
   }
