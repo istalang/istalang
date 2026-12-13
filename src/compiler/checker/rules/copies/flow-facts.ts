@@ -22,12 +22,7 @@ import type { NestedParameter } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { isCloneCall } from '../../surface/declared/clone-function.ts';
 import { ownsParameter } from '../../surface/declared/owned-parameters.ts';
-import {
-  hasEntryValue,
-  referenceParameters,
-  successorsOf,
-  transientsOf,
-} from '../../surface/flow/flow-graph.ts';
+import { referenceParameters, successorsOf, transientsOf } from '../../surface/flow/flow-graph.ts';
 import type {
   BlockId,
   FlowFunction,
@@ -41,6 +36,7 @@ import type { FlowPosition } from '../../surface/flow/uses.ts';
 import type { TypeRelations } from '../lifetimes/type-facts/relations.ts';
 import type { SummaryAt } from './blame.ts';
 import { handsItsSourceOn } from './clone-uses.ts';
+import { hasEntryValue } from './flow-values.ts';
 import { type HolderEnds, holderEndsOf } from './holders/holder-ends.ts';
 
 /** What the demands read of one flow (the banner). */

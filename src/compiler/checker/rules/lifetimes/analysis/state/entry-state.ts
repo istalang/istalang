@@ -61,6 +61,7 @@ function inputsAtEntry(nodes: Nodes, reach: ReachState): FlowState {
     lends: new Map(),
     stateReads: new Set(),
     clones: new Map(),
+    madeOf: new Map(),
     parts: new Map(),
   };
   for (const { input, value, type } of nodes.inputs) {

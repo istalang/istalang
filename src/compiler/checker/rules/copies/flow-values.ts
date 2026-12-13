@@ -5,8 +5,8 @@
  * (holders/disposals.ts) read calls alike through these.
  */
 
-import { hasEntryValue } from '../../surface/flow/flow-graph.ts';
-import type { Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
+import { transientsOf } from '../../surface/flow/flow-graph.ts';
+import type { FlowFunction, Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import { argumentFilling, parameterFilledBy } from '../flow/passed-places.ts';
 import type { Input } from '../lifetimes/input.ts';
 import type { SummaryAt } from './blame.ts';
@@ -121,4 +121,17 @@ export function rootParameterOf(input: Input): number | undefined {
     return input.index;
   }
   return input.kind === 'path' ? rootParameterOf(input.of) : undefined;
+}
+
+/**
+ * Whether variable `value` holds a value at `flow`'s entry, before any write of the flow's: a
+ * parameter, a capture, `self`, a transient.
+ */
+export function hasEntryValue(flow: FlowFunction, value: ValueId): boolean {
+  return (
+    flow.parameters.includes(value) ||
+    flow.captures.includes(value) ||
+    flow.self === value ||
+    transientsOf(flow).includes(value)
+  );
 }
