@@ -14,7 +14,7 @@
 
 import { argumentsOf } from '../../../../surface/calls/call-bindings.ts';
 import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
-import type { Argument } from '../../../../surface/flow/flow-ir.ts';
+import type { Argument, Place } from '../../../../surface/flow/flow-ir.ts';
 import { type Input, inputKey } from '../../input.ts';
 import type { BodyAnalysis } from '../body.ts';
 import { capturedBindings } from '../captures.ts';
@@ -32,6 +32,8 @@ export interface At {
 export interface Bound {
   readonly nodes: readonly NodeId[];
   readonly owner: Owner | undefined;
+  /** The place it is, where an argument by `&` gives it. */
+  readonly place?: Place;
 }
 
 /** What a call gives each input of its callee, by `inputKey`. */
@@ -121,7 +123,7 @@ function argumentBound(
     return nodesBound(at.state, [named]);
   }
   const target = placeTarget(at.analysis, at.state, argument.place);
-  return { ...nodesBound(at.state, [target.value]), owner: target.owner };
+  return { ...nodesBound(at.state, [target.value]), owner: target.owner, place: argument.place };
 }
 
 function nodesBound(state: FlowState, nodes: readonly NodeId[]): Bound {

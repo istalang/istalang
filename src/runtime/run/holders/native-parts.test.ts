@@ -21,8 +21,8 @@ const cases: readonly { readonly name: string; readonly body: string; readonly g
   let xs = [[1], [2], [3]]
   let out: Array<Int> = []
   if xs is [head, ...tail]:
-    let a = head
-    let rest = tail
+    let a = clone(head)
+    let rest = clone(tail)
     rest[0].push(9)
     a.push(8)
     xs[1].push(7)
@@ -34,7 +34,7 @@ const cases: readonly { readonly name: string; readonly body: string; readonly g
       name: 'an element read and changed, then its array',
       body: `
   let xs = [[1], [2]]
-  let first = xs[0]
+  let first = clone(xs[0])
   first.push(5)
   xs[0].push(6)
   [...first, -1, ...xs[0], -1, ...xs[1]]`,
@@ -44,7 +44,7 @@ const cases: readonly { readonly name: string; readonly body: string; readonly g
       name: 'a slice of arrays',
       body: `
   let xs = [[1], [2], [3]]
-  let ys = xs[1..]
+  let ys = clone(xs)[1..]
   ys[0].push(4)
   xs[2].push(5)
   [...ys[0], -1, ...ys[1], -1, ...xs[1], -1, ...xs[2]]`,
@@ -54,7 +54,7 @@ const cases: readonly { readonly name: string; readonly body: string; readonly g
       name: 'a popped element changed while the array stays',
       body: `
   let xs = [[1], [2]]
-  const ys = xs
+  const ys = clone(xs)
   let last = xs.pop() ?? []
   last.push(3)
   [...last, -1, ...xs[0], -1, ...ys[0], -1, ...ys[1], -1, xs.length(), ys.length()]`,
@@ -65,7 +65,7 @@ const cases: readonly { readonly name: string; readonly body: string; readonly g
       body: `
   let m: Map<Int, Array<Int>> = [:]
   m[1] = [1]
-  let v = m[1]
+  let v = clone(m[1])
   v.push(2)
   m[1].push(3)
   [...v, -1, ...m[1]]`,
@@ -79,7 +79,7 @@ const cases: readonly { readonly name: string; readonly body: string; readonly g
   m[2] = [2]
   let out: Array<Int> = []
   for k, v in m:
-    let w = v
+    let w = clone(v)
     w.push(k * 10)
     out.push(w.length())
   [...out, -1, ...m[1], -1, ...m[2]]`,
@@ -89,7 +89,7 @@ const cases: readonly { readonly name: string; readonly body: string; readonly g
       name: 'an element replaced while another holder keeps it',
       body: `
   let xs = [[1], [2], [3]]
-  let keep = xs[1]
+  let keep = clone(xs[1])
   xs[0] = [7]
   keep.push(8)
   xs[0].push(9)
@@ -101,7 +101,7 @@ const cases: readonly { readonly name: string; readonly body: string; readonly g
       body: `
   let m: Map<Int, Array<Int>> = [:]
   m[1] = [1]
-  let held = m[1]
+  let held = clone(m[1])
   m.delete(1)
   held.push(2)
   [...held, -1, m.size()]`,
@@ -111,7 +111,7 @@ const cases: readonly { readonly name: string; readonly body: string; readonly g
       name: 'an array flattened, then its rows changed',
       body: `
   let rows = [[1], [2]]
-  let all = rows.flat()
+  let all = clone(rows.flat())
   rows[0].push(3)
   all.push(4)
   [...all, -1, ...rows[0], -1, ...rows[1]]`,
@@ -121,7 +121,7 @@ const cases: readonly { readonly name: string; readonly body: string; readonly g
       name: 'an array sorted while another holder keeps it',
       body: `
   let xs = [3, 1, 2]
-  const ys = xs
+  const ys = clone(xs)
   xs.sort()
   [...xs, -1, ...ys]`,
       gives: [1, 2, 3, -1, 3, 1, 2],
@@ -131,7 +131,7 @@ const cases: readonly { readonly name: string; readonly body: string; readonly g
       body: `
   let key = [1]
   let m: Map<Array<Int>, Int> = [:]
-  m[key] = 5
+  m[clone(key)] = 5
   key.push(2)
   [m.get([1]) ?? -3, ...key, m.size()]`,
       gives: [5, 1, 2, 1],
@@ -150,9 +150,9 @@ const cases: readonly { readonly name: string; readonly body: string; readonly g
     {
       name: 'a nested constant taken and changed at depth',
       body: `
-  let g = grid
+  let g = clone(grid)
   g[0].push(5)
-  let h = grid
+  let h = clone(grid)
   h[1][0] = 9
   [...g[0], -1, ...grid[0], -1, ...h[1], -1, ...grid[1]]`,
       gives: [1, 5, -1, 1, -1, 9, -1, 2],
@@ -166,9 +166,9 @@ const cases: readonly { readonly name: string; readonly body: string; readonly g
     {
       name: 'a constant lent by & and then read again',
       body: `
-  let p = grid[0]
+  let p = clone(grid[0])
   grow(&p)
-  let q = grid[0]
+  let q = clone(grid[0])
   grow(&q)
   [...p, -1, ...q, -1, ...grid[0]]`,
       gives: [1, 7, -1, 1, 7, -1, 1],
@@ -193,7 +193,7 @@ const text = `import * as runtime from '/std/runtime'
 const grid: Array<Array<Int>> = [[1], [2]]
 
 fn bumped(xs: Array<Int> = [1]) -> Int:
-  let ys = xs
+  let ys = clone(xs)
   ys.push(2)
   ys.length()
 

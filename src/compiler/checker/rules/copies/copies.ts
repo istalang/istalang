@@ -1,0 +1,203 @@
+/**
+ * The copy demands (§7.2; proposal 25B, rule 2), over one checker's program: every copy of an
+ * `Array` or `Map` a write makes traces back to a `clone` written in the source. A function's flow
+ * and its closures' are read alike, each against the `nodes` grain's record of what its operations
+ * open (lifetimes/analysis/copy-openings.ts).
+ *
+ * - **A copy event with no cause** is an error where its extra holder appeared (blame.ts), whose
+ *   fix wraps that expression in `clone`; where none is found, at the write itself.
+ * - **A value kept twice** in one holder is two holders of it there (kept-twice.ts).
+ * - **A caused copy** is marked: a hint at the write paying it and at each `clone` causing it.
+ * - **A `clone` counting for nothing** is a warning (clone-uses.ts).
+ * - **Reported per function,** after the module's words, whose errors come first.
+ */
+
+import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
+import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
+import { functionsOf } from '../../../syntax/declarations/field-defaults.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
+import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
+import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
+import { bodyFlowOf, codeBodiesOf, codeFlowsOf } from '../flow/function-code.ts';
+import { nestedFlowsOf } from '../lends/closure-writes.ts';
+import type { Lifetimes } from '../lifetimes/lifetimes.ts';
+import { isUnboundedSize } from '../lifetimes/type-facts/externs.ts';
+import { type TypeRelations, typeRelations } from '../lifetimes/type-facts/relations.ts';
+import { copiedOutOf, extraHoldersOf, type SummaryAt } from './blame.ts';
+import { cloneSitesOf, cloneUseDiagnostics } from './clone-uses.ts';
+import { type CopyEvent, copyEventsOf } from './events.ts';
+import { type CopyFlow, copyFlowOf, type FlowParameters } from './flow-facts.ts';
+import { keptTwiceSites } from './kept-twice.ts';
+
+type CopiesLifetimes = Pick<Lifetimes, 'summaryAt' | 'copyOpeningsOf'>;
+
+/** A flow whose copies are checked, with how its parameters take their arguments. */
+interface Subject {
+  readonly flow: FlowFunction;
+  readonly parameters: FlowParameters;
+}
+
+export class Copies {
+  readonly #checker: CheckerContext;
+  readonly #lifetimes: CopiesLifetimes;
+  readonly #relations: TypeRelations;
+  readonly #reports: EntryTable<CheckerNote, FunctionDeclaration, void, ModuleId>;
+
+  constructor(checker: CheckerContext, lifetimes: CopiesLifetimes) {
+    this.#checker = checker;
+    this.#lifetimes = lifetimes;
+    this.#relations = typeRelations(checker, {
+      isUnbounded: (type) => isUnboundedSize(checker, type),
+    });
+    this.#reports = checker.entries.table({
+      name: 'copy reports',
+      compute: (declaration: FunctionDeclaration, module: ModuleId) =>
+        this.#report(declaration, module),
+    });
+  }
+
+  /** Reports what the rule finds in `module`'s functions. */
+  check(module: ModuleId): void {
+    for (const declaration of functionsOf({ items: this.#checker.inputs.itemsOf(module) })) {
+      this.#reports.get(declaration, module);
+    }
+  }
+
+  #report(declaration: FunctionDeclaration, module: ModuleId): void {
+    const found = new Map<string, Diagnostic<AnchoredSpan, ModuleId>>();
+    for (const subject of this.#subjectsOf(declaration)) {
+      const copy = copyFlowOf(this.#checker, subject.flow, {
+        parameters: subject.parameters,
+        summaryAt: this.#summaryAt,
+        relations: this.#relations,
+      });
+      const openings = this.#lifetimes.copyOpeningsOf(declaration, subject.flow);
+      const diagnostics = [
+        ...copyEventsOf(copy, this.#summaryAt, openings).flatMap((event) =>
+          this.#eventDiagnostics(copy, event, module),
+        ),
+        ...keptTwiceSites(copy, { summaryAt: this.#summaryAt }).map((site) =>
+          checkerDiagnostics.keptTwice(site.span, site.span),
+        ),
+        ...cloneUseDiagnostics(this.#checker, copy),
+      ];
+      for (const diagnostic of diagnostics) {
+        found.set(keyOf(diagnostic), diagnostic);
+      }
+    }
+    for (const diagnostic of found.values()) {
+      this.#checker.report(module, diagnostic);
+    }
+  }
+
+  /** `declaration`'s body's flow, and its closures' at any depth, with their parameters. */
+  #subjectsOf(declaration: FunctionDeclaration): readonly Subject[] {
+    const checker = this.#checker;
+    const own = bodyFlowOf(checker, declaration);
+    const bodies = codeBodiesOf(checker, declaration);
+    const nested = codeFlowsOf(checker, declaration).flatMap((flow) =>
+      nestedFlowsOf(flow).map((inner): Subject => {
+        const node = inner.root;
+        const checked =
+          node.kind === 'Lambda' || node.kind === 'FunctionDeclaration'
+            ? bodies.map((body) => body.functionOf(node)).find((each) => each !== undefined)
+            : undefined;
+        return { flow: inner, parameters: checked?.parameters };
+      }),
+    );
+    return [
+      ...(own === undefined ? [] : [{ flow: own, parameters: checker.parametersOf(declaration) }]),
+      ...nested,
+    ];
+  }
+
+  readonly #summaryAt: SummaryAt = (call) => this.#lifetimes.summaryAt(call);
+
+  /** What `event` is reported as: an uncaused copy's demands, a caused one's marks. */
+  #eventDiagnostics(
+    copy: CopyFlow,
+    event: CopyEvent,
+    module: ModuleId,
+  ): readonly Diagnostic<AnchoredSpan, ModuleId>[] {
+    const written = event.opening.operation.site.span;
+    if (event.caused) {
+      return this.#causedMarks(copy, event, module);
+    }
+    const extras =
+      event.keptBy.length > 0
+        ? event.keptBy.map(({ span }) => span)
+        : this.#extraHolders(copy, event);
+    if (extras.length === 0) {
+      return [checkerDiagnostics.uncausedCopy(written, event.by, reboundName(copy, event))];
+    }
+    return extras.map((site) => ({
+      ...checkerDiagnostics.extraHolder(site, site, event.by),
+      related: [{ message: 'The write copying it', module, span: written }],
+    }));
+  }
+
+  /**
+   * Where `event`'s extra holders appeared: the opener's, where it was handed a second holder,
+   * else the other holders'.
+   */
+  #extraHolders(copy: CopyFlow, event: CopyEvent): readonly AnchoredSpan[] {
+    const { opener } = event.opening;
+    const of = (value: number, kept: boolean) =>
+      extraHoldersOf(copy, this.#summaryAt, { value, at: event.at, kept }).map(
+        ({ site }) => site.span,
+      );
+    const own = opener.kind === 'value' ? of(opener.value, false) : [];
+    if (own.length > 0) {
+      return own;
+    }
+    const others = event.values
+      .filter((value) => opener.kind !== 'value' || value !== opener.value)
+      .flatMap((value) => of(value, true));
+    if (others.length > 0 || opener.kind !== 'value') {
+      return others;
+    }
+    // State holds the other holder, which the flow handed what it holds where it copied it out.
+    return copiedOutOf(copy, opener.value, event.at).map(({ site }) => site.span);
+  }
+
+  /** The marks of a caused copy: at the write, and at each `clone` causing it. */
+  #causedMarks(
+    copy: CopyFlow,
+    event: CopyEvent,
+    module: ModuleId,
+  ): readonly Diagnostic<AnchoredSpan, ModuleId>[] {
+    const written = event.opening.operation.site.span;
+    const clones = event.values.flatMap((value) => cloneSitesOf(this.#checker, copy, value));
+    if (clones.length === 0 || event.by === 'unseen') {
+      return [];
+    }
+    return [
+      {
+        ...checkerDiagnostics.copyCausedByClone(written),
+        related: clones.map((span) => ({ message: 'The clone causing it', module, span })),
+      },
+      ...clones.map((span) => ({
+        ...checkerDiagnostics.cloneCausesCopy(span),
+        related: [{ message: 'The write paying it', module, span: written }],
+      })),
+    ];
+  }
+}
+
+/** What tells two diagnostics apart: their code and span. */
+function keyOf({ code, span }: Diagnostic<AnchoredSpan, ModuleId>): string {
+  return `${code}:${String(span.segment)}:${span.from}:${span.to}`;
+}
+
+/**
+ * The variable an uncaused copy's fix rebinds to its clone right before the write, so the write
+ * pays a copy a `clone` caused: the opened variable, where the flow names one.
+ */
+function reboundName(copy: CopyFlow, event: CopyEvent): string | undefined {
+  const { opener } = event.opening;
+  const found = opener.kind === 'value' ? copy.flow.values[opener.value] : undefined;
+  return found?.kind === 'variable' ? found.entity.name.text : undefined;
+}

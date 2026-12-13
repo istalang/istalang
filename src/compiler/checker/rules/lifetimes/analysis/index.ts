@@ -27,8 +27,10 @@ import type { Violation } from '../findings/finding.ts';
 import { inputKey, type ParameterInvocation } from '../input.ts';
 import type { CallSummary } from '../summaries/producer.ts';
 import type { Summary } from '../summaries/summary.ts';
-import { type AnalysisContext, BodyAnalysis } from './body.ts';
+import { BodyAnalysis } from './body.ts';
 import { type Ends, type Return, summarize } from './callers/summarize.ts';
+import type { AnalysisContext } from './context.ts';
+import type { CopyOpening } from './copy-openings.ts';
 import { runOperation } from './operations.ts';
 import { entryState } from './state/entry-state.ts';
 import { clonedState, type FlowState, joinedStates } from './state/flow-state.ts';
@@ -43,6 +45,11 @@ export interface Analysis {
   readonly inputTypes: ReadonlyMap<string, Type>;
   /** The summaries of the closures it makes, at any depth, by their flows. */
   readonly closures: ReadonlyMap<FlowFunction, Summary>;
+  /**
+   * What its flow's operations open, and those of the closures it makes, at any depth, by flow, at
+   * the `nodes` grain (copy-openings.ts).
+   */
+  readonly copyOpenings: ReadonlyMap<FlowFunction, readonly CopyOpening[]>;
 }
 
 interface AnalyzeOptions {
@@ -198,6 +205,7 @@ function runRecording(
 ): void {
   for (const operation of block.operations) {
     runOperation(analysis, state, operation);
+    analysis.copies.ran(operation);
     if (isAsync && operation.op === 'suspend') {
       ends.seen.push(clonedState(state));
     }
@@ -289,6 +297,10 @@ function analysisFound(
         ...inner.closures,
       ]),
     ),
+    copyOpenings: new Map([
+      [analysis.nodes.flow, analysis.copies.openings],
+      ...nested.flatMap((inner) => [...inner.copyOpenings]),
+    ]),
   };
 }
 

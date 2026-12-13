@@ -3,11 +3,27 @@ description: values copied on assignment, passing and sending, and which types a
 owner: tech-lead
 status: active
 applies_to: istalang
-last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_verified: 2026-12-13
+last_updated: 2026-12-13
 tags: [language, spec]
 ---
 
 # 7.2 Value semantics and handles
 
 **Value semantics.** Structs, arrays and maps are values. They are copied structurally, field by field, when assigned, passed to a function, returned or sent. A by-value parameter is immutable (§6.1). The only ways a function can change data its caller holds are an explicit reference (§7.3) and a handle, such as a `Shared` value (§19.1). A **handle** is a value of a type its declaration makes one, never its name: every shared struct (§5.4), such as `Shared<T>`, `Inbox<T>` and `Revertible<T>`, and every extern struct declared `shared`, `sendable` or `live` (§17.2), such as `Slot<T>`, `Future<T, K>`, `WeakRef<T>` and `Instance<T>`. Copying one copies the handle, not the state behind it, and `==` compares handles by identity.
+
+**Visible copies.** Copying a value shares it: an array or a map is copied only when a write changes it while another holder still holds it (a *copy event*). Every such copy is written in the source: of the holders a write finds, all but one must come from `clone` (§19.1), whose holder is made in O(1) and causes the copy the write later pays. The checker demands it where the extra holder appears, with a quick fix writing `clone(…)` there:
+
+```ista
+fn grown(xs: Array<Int>) -> Int:
+  let ys = xs        # error: a second holder of xs, which ys.push(1) copies: write clone(xs)
+  ys.push(1)
+  xs.length()
+```
+
+- **The holders counted** are the flow's own variables and the values it still uses, a collection an element was read out of, what a call keeps of what it was given (its summary, §16), an async call's frame, which holds what it was given until its future is awaited alone or dropped (a `select` ends only the futures its own cases made), and state behind a handle, which code running meanwhile (a call nobody sees, a callback, a wait) may change. Each lets go where §16 says: a variable at its last use, one whose type may reach a disposable at its block's end unless its last use hands its value over. A handle is never copied, so it is never a second holder.
+- **At most one holder leaves:** keeping one value in state twice, in two handles' state or in one, directly or inside a value the function made, writes `clone` at the second keep.
+- **One holder keeping a value twice** (`batch.push(o); batch.push(o)`, `(xs, xs)`) is two holders: the second keep writes `clone`.
+- **A `clone` counting for nothing** warns: one of a handle, and one of a variable at its last use holding only what the function made.
+- **Where the checker can't tell** which part of a call's result came from `clone`, it reports the copy at the write as uncaused, and the fix rebinds the variable to its clone just before it (`a = clone(a)`): it may ask for a `clone` that costs nothing, never miss one. Test builds (§18) fail a write copying an array or a map no `clone` caused.
+

@@ -60,9 +60,6 @@
       "src/compiler/checker/surface/fields/checked-field.ts",
       // How a flow's values are used, held and live: one home beside the flow IR that lowering and
       // every flow rule share (proposal 25B).
-      "src/compiler/checker/surface/flow/hand-overs.ts",
-      "src/compiler/checker/surface/flow/held-reads.ts",
-      "src/compiler/checker/surface/flow/liveness.ts",
       "src/compiler/checker/surface/flow/uses.ts",
       "src/compiler/checker/surface/patterns/checked-pattern.ts",
       "src/compiler/checker/surface/calls/resolved-call.ts",
@@ -508,10 +505,13 @@
       // A call applied: its summary's items and effects, what it gives, its callees and lends, the
       // callbacks it substitutes, and what unseen code it runs is given, one module each.
       "src/compiler/checker/rules/lifetimes/analysis/calls=12",
+      // A body's analysis: its record, its context's contract, its operation table, its captures and
+      // the openings it notes for the copy demands, beside one folder per concern they share.
+      "src/compiler/checker/rules/lifetimes/analysis=12",
       // One catalog split by code block; every part's one user is index.ts.
-      "src/compiler/checker/diagnostics=18",
+      "src/compiler/checker/diagnostics=19",
       // One folder per semantic rule shared by constructs (architecture.md), beside the tests' rules.
-      "src/compiler/checker/rules=11",
+      "src/compiler/checker/rules=12",
       // How each written construct resolves to a type: per-family folders beside the resolver and
       // the checks every written item shares (its literals, its words).
       "src/compiler/checker/types/written=11"

@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-12-12
+last_updated: 2026-12-13
 tags: [reuse, syntax, ast, scanner, parser, operators]
 ---
 
@@ -125,6 +125,6 @@ tags: [reuse, syntax, ast, scanner, parser, operators]
 
 ### Migrate a spelling across every source
 
-1. Write a pass in `scripts/rewrite/passes/<name>/` (`Pass`, `scripts/rewrite/pass.ts`): from a parsed source, its tokens and tree, to the edits each rule groups. List it once in `scripts/rewrite/passes.ts`.
+1. Write a pass in `scripts/rewrite/passes/<name>/` (`Pass`, `scripts/rewrite/pass.ts`): from a parsed source, its tokens and tree, to the edits each rule groups. A pass making the editor's fixes of some checker diagnostics to a fixed point is one call → `checkerFixesPass` (`scripts/rewrite/passes/checker-fixes.ts`). List it once in `scripts/rewrite/passes.ts`.
 2. Run `npm run rewrite -- <name> --check`, then without `--check`. The engine rewrites every `.ista` module, every fenced example of the documents the spec tests read, and every Istalang literal in the TypeScript tests (`scripts/rewrite/repository.ts`). It throws if a pass would rewrite its own output again. Literals built from pieces, such as `[...].join('\n')` or interpolations, are left for a person.
 3. Once the old grammar is gone, delete the pass: it reads what no longer parses.

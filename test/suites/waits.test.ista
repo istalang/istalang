@@ -112,7 +112,7 @@ ista async fn loserRevertibleAtResume() -> (Array<String>, Array<String>):
   const w = workerLoserRevertibleAtResume(a, log)
   await runtime.commit()
   const firstPut = a.put(1)
-  const decided = log.pending()
+  const decided = clone(log.pending())
   _ = await w
   (decided, log.pending())
 

@@ -17,7 +17,7 @@ import type { EntryTable } from '../../../../foundation/structures/memo/entries/
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { relevanceOf } from '../../types/traits/derived/sendability.ts';
 import type { Type } from '../../types/type/index.ts';
-import type { AnalysisContext } from './analysis/body.ts';
+import type { AnalysisContext } from './analysis/context.ts';
 import { ReachPairs } from './analysis/cycles/reach-pairs.ts';
 import { isUnboundedSize } from './type-facts/externs.ts';
 import {
@@ -28,6 +28,7 @@ import {
   reachOf,
   sameHandleReach,
 } from './type-facts/reach.ts';
+import { typeRelations } from './type-facts/relations.ts';
 
 /**
  * What the analysis reads of types at `grain`: whether its values may reach a disposable, and which
@@ -49,6 +50,7 @@ export function typeFactsOf(checker: CheckerContext, grain: Grain): AnalysisCont
   });
   const typeKey = (type: Type) => checker.typeKeys.typeKey(type);
   const reachOfType = (type: Type) => handles.get(typeKey(type), type);
+  const { holdsUnbounded } = typeRelations(checker, { isUnbounded });
   return {
     grain,
     tracked:
@@ -59,6 +61,7 @@ export function typeFactsOf(checker: CheckerContext, grain: Grain): AnalysisCont
     reachOf: reachOfType,
     knownReachOf: (type) => knownHandles.get(typeKey(type), type),
     isOnlyItsParts: (type) => isOnlyItsParts(type, { grain, isUnbounded }),
+    holdsUnbounded,
     cellOf: (type) => checker.cellOf(type),
     keyOf: typeKey,
     pairs: new ReachPairs(),

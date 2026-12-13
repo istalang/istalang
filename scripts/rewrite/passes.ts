@@ -3,6 +3,7 @@
  */
 
 import type { Pass } from './pass.ts';
+import { clones } from './passes/clones/index.ts';
 import { contexts } from './passes/contexts/index.ts';
 import { importPaths } from './passes/import-paths/index.ts';
 import { marksAsSets } from './passes/marks-as-sets/index.ts';
@@ -13,6 +14,7 @@ export const passes = {
   contexts,
   'import-paths': importPaths,
   'parameter-words': parameterWords,
+  clones,
 } satisfies Record<string, Pass>;
 
 export type PassName = keyof typeof passes;
