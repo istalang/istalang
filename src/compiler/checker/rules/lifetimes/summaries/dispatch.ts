@@ -25,15 +25,9 @@ import { functionCallsWithin } from '../../../surface/calls/call-walks.ts';
 import {
   type FunctionCall,
   type RequirementCall,
-  type ResolvedCall,
   witnessCalls,
 } from '../../../surface/calls/resolved-call.ts';
-import {
-  type Closer,
-  instanceOf,
-  instanceWitness,
-  memberWitness,
-} from '../../../surface/calls/witness-closing.ts';
+import { memberWitness } from '../../../surface/calls/witness-closing.ts';
 import type { FlowFunction, OperationOf } from '../../../surface/flow/flow-ir.ts';
 import {
   conversionParts,
@@ -46,7 +40,6 @@ import { UnfoldingPairs } from '../../../types/identity/unfolding-pairs.ts';
 import { isKnown } from '../../../types/parts/knowing.ts';
 import { mentionsError } from '../../../types/parts/type-parts.ts';
 import { anyOfTrait, membersOf, type Type } from '../../../types/type/index.ts';
-import type { WitnessInput } from '../input.ts';
 import type { Conversion } from './summary-items.ts';
 
 type DispatchRules = PartRules & Pick<CheckerContext, 'traitObjects'>;
@@ -71,18 +64,6 @@ export function witnessesOf(
         return witness?.kind === 'function' ? [witness] : [];
       })
     : undefined;
-}
-
-/**
- * The witness `call`'s instantiation gives for `witness`, a requirement on one of its function's
- * type parameters (proposal 25B, rule 5); undefined where the requirement is another function's.
- */
-export function witnessGiven(
-  rules: Closer,
-  witness: WitnessInput,
-  call: FunctionCall,
-): ResolvedCall | undefined {
-  return instanceWitness(witness.requirement, instanceOf(call), rules);
 }
 
 /**

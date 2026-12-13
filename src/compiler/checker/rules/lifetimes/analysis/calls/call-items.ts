@@ -35,7 +35,7 @@ export function openedAndWritten(
   for (const input of summary.reassigns) {
     const { owner } = bound(input);
     if (owner?.kind === 'heap') {
-      at.analysis.context.policy.heapPlaceReassigned(at, owner.holder);
+      written(at, [owner.holder.node], owner.holder.type);
     }
   }
   for (const write of summary.writes) {

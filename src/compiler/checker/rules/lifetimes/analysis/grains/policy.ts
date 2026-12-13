@@ -18,8 +18,6 @@
 
 import type { OperationOf, Place } from '../../../../surface/flow/flow-ir.ts';
 import type { Grain } from '../../type-facts/reach.ts';
-import type { Holder } from '../body.ts';
-import { written } from '../callers/inputs.ts';
 import type { At } from '../state/bindings.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import { changeValue } from '../state/value-change.ts';
@@ -60,11 +58,6 @@ export interface GrainPolicy {
   ) => void;
   /** What a write of `value` into `place` does beyond what every grain does. */
   readonly written: (at: At, place: Place, value: NodeId) => void;
-  /**
-   * What a call reassigning a place given by `&` that lies behind a handle does beyond what every
-   * grain does: at the `nodes` grain it writes that handle's state, as opening it does.
-   */
-  readonly heapPlaceReassigned: (at: At, holder: Holder) => void;
 }
 
 /** How a value made holds a part at the `handles` grain: behind a handle, else directly. */
@@ -87,7 +80,6 @@ export const grainPolicies: Readonly<Record<Grain, GrainPolicy>> = {
     madePart: handleMadePart,
     itemRead: ({ state }, into, { cursor }) => state.reach.readThrough(into, cursor),
     written: () => undefined,
-    heapPlaceReassigned: () => undefined,
     placeWritten: (at, variable, { value }) =>
       changeValue(at, variable, { kind: 'mutation', from: value }),
   },
@@ -100,7 +92,6 @@ export const grainPolicies: Readonly<Record<Grain, GrainPolicy>> = {
     madePart: (at, made, part) => nodeMadePart(at, made, part, handleMadePart),
     itemRead: nodeItemRead,
     written: nodeWrite,
-    heapPlaceReassigned: (at, holder) => written(at, [holder.node], holder.type),
     placeWritten: ({ analysis, state }, variable, { value, inside }) =>
       analysis.link(state, { node: variable, exact: true }, value, inside),
   },

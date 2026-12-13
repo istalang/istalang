@@ -7,10 +7,12 @@
  *   made or a function named as a value; a function this body was given is its own caller's to
  *   substitute, so the call is an invocation of its own; any other is code nobody sees.
  * - **A witness:** the one the call's instantiation gives runs, over the required function's
- *   parameters as its binding takes them; one standing for a requirement on this body's own type
- *   parameter is this body's invocation in turn; a closure's witness, applied in the body that made
- *   it, is that body's own; any other is code nobody sees. So a generic call's result, writes and
- *   openings are its instantiation's, as lowering's closing runs it (witness-closing.ts).
+ *   parameters as its binding takes them; a dispatch's member that declares the requirement's type
+ *   parameter gives it, each such member's running where several share one generic function; one
+ *   standing for a requirement on this body's own type parameter is this body's invocation in turn;
+ *   a closure's witness, applied in the body that made it, is that body's own; any other is code
+ *   nobody sees. So a generic call's result, writes and openings are its instantiation's, as
+ *   lowering's closing runs it (witness-closing.ts).
  */
 
 import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
@@ -22,7 +24,7 @@ import type { Invocation } from '../../summaries/summary-items.ts';
 import { capturedBindings } from '../captures.ts';
 import type { At, Bindings, Bound } from '../state/bindings.ts';
 import type { NodeId } from '../state/node-numbering.ts';
-import { boundBy } from './composition.ts';
+import { boundBy, type Instantiation } from './composition.ts';
 import { giveValue } from './given.ts';
 import { invokedOwn, witnessCalled } from './invocations.ts';
 
@@ -30,8 +32,8 @@ import { invokedOwn, witnessCalled } from './invocations.ts';
 interface Made {
   readonly into: number;
   readonly site: OperationOf<'call'>['site'];
-  /** The call of a declared function, whose instantiation gives the witnesses its summary calls. */
-  readonly call: FunctionCall | undefined;
+  /** What instantiates the summary applied, giving the witnesses it calls. */
+  readonly instance: Instantiation;
 }
 
 /**
@@ -130,7 +132,12 @@ function runPassed(at: At, substituted: Substituted, function_: NodeId, runner: 
       bindings.set(key, value);
     }
     bindings.set(inputKey({ kind: 'self' }), { nodes: [function_], owner: undefined });
-    const closure = { ...made, into: result, call: undefined, isAsync: known.isAsync };
+    const closure = {
+      ...made,
+      into: result,
+      instance: { kind: 'body' },
+      isAsync: known.isAsync,
+    } as const;
     runner.apply(at, closure, known.summary, bindings);
   } else if (known?.kind === 'function') {
     runDeclared(at, substituted, { call: known.call, bound: (summary) => summary }, runner);
@@ -146,29 +153,46 @@ function runPassed(at: At, substituted: Substituted, function_: NodeId, runner: 
 
 /**
  * Runs the witness that stands for `witness` at `made` over its arguments, giving its result: the
- * one the call's instantiation gives, over the required function's parameters as its binding takes
- * them; a closure's, applied in the body that made it, that body's own.
+ * one the instantiating call gives, or each member that declares the requirement's parameter,
+ * over the required function's parameters as its binding takes them; a closure's, applied in the
+ * body that made it, that body's own.
  */
 function runWitness(at: At, substituted: Substituted, witness: WitnessInput, runner: Runner): void {
-  const { made, result, type, argumentsGiven } = substituted;
-  const { analysis } = at;
-  const given = argumentsGiven.map((each) => [each]);
-  if (made.call === undefined) {
-    invokedOwn(at, { into: result, of: witness, type, given });
+  const { made, result, argumentsGiven } = substituted;
+  const { context } = at.analysis;
+  const { instance } = made;
+  if (instance.kind === 'body') {
+    runOwn(at, substituted, witness, runner);
     return;
   }
-  const met = analysis.context.witnessFor(witness, made.call);
-  if (met?.kind === 'function') {
-    const substitute = (each: Type) => analysis.context.substitute(each, met);
-    const bound = (summary: Summary) => boundBy(summary, met.binding, substitute);
-    runDeclared(at, substituted, { call: met, bound }, runner);
-    return;
+  const calls = instance.kind === 'call' ? [instance.call] : instance.calls;
+  const met = calls.flatMap((call) => context.witnessFor(witness, call) ?? []);
+  if (met.length === 0) {
+    runner.unknown(at, result, argumentsGiven);
   }
-  const own = met === undefined ? undefined : witnessCalled(met);
-  if (own === undefined) {
+  for (const each of met) {
+    if (each.kind === 'function') {
+      const substitute = (input: Type) => context.substitute(input, each);
+      const bound = (summary: Summary) => boundBy(summary, each.binding, substitute);
+      runDeclared(at, substituted, { call: each, bound }, runner);
+    } else {
+      runOwn(at, substituted, witnessCalled(each), runner);
+    }
+  }
+}
+
+/** This body's own invocation of `witness`, for its callers to substitute; code nobody sees if none. */
+function runOwn(
+  at: At,
+  { result, type, argumentsGiven }: Substituted,
+  witness: WitnessInput | undefined,
+  runner: Runner,
+): void {
+  if (witness === undefined) {
     runner.unknown(at, result, argumentsGiven);
   } else {
-    invokedOwn(at, { into: result, of: own, type, given });
+    const given = argumentsGiven.map((each) => [each]);
+    invokedOwn(at, { into: result, of: witness, type, given });
   }
 }
 
@@ -191,7 +215,7 @@ function runDeclared(
   const isAsync = call.function.qualifiers.async !== undefined;
   runner.apply(
     at,
-    { ...made, into: result, call, isAsync },
+    { ...made, into: result, instance: { kind: 'call', call }, isAsync },
     bound(summary),
     positionalBindings(argumentsGiven),
   );
