@@ -304,9 +304,11 @@ struct Holder { rows: Array<Int> }
     expect(copiesOf(main, 'store')).toContain('keeps rows in into inside');
   });
 
-  it('keeps the parameter a field of it is pushed into a handle (the baseline)', () => {
+  it('keeps the field of a parameter that is only its parts, pushed into a handle, not the whole', () => {
+    // `Holder` is no node itself: keeping `h.rows` keeps none of its other parts.
     const main = `${archive}fn store(esc h: Holder, into: Archive): into->one = h.rows`;
-    expect(copiesOf(main, 'store')).toContain('keeps h in into');
+    expect(copiesOf(main, 'store')).toContain('keeps h.rows in into');
+    expect(copiesOf(main, 'store')).not.toContain('keeps h in into');
   });
 
   it('keeps none of the other parts of a struct whose handle part a call keeps', () => {
@@ -324,6 +326,31 @@ trait Node { fn seen(self: Self) -> Int }
 struct Hidden<N: Node> { node: N, any: Comp<Bool> }
 fn f<N: Node>(self: Hidden<N>) -> Int: if self.any.read(): self.node.seen() else: 0`;
     expect(copiesOf(main, 'f')).not.toContain('keeps self.node in view');
+  });
+
+  it("keeps none of the other parts of a struct whose handle part the body's own write keeps", () => {
+    // The body writes `self.any.dep`, a part of a struct of handles, where `track` above did.
+    const main = `shared struct Dep { refresh: inert fn() -> Bool }
+struct View { reader: Dep? }
+struct Comp<T> { dep: Dep, cell: Shared<T> }
+trait Node { fn seen(self: Self) -> Int }
+struct Hidden<N: Node> { node: N, any: Comp<Bool> }
+fn f<N: Node>(self: Hidden<N>) -> Int:
+  transient let view: View? = none
+  view = View{reader: self.any.dep}
+  _ = self.any.dep->refresh()
+  self.node.seen()`;
+    expect(copiesOf(main, 'f')).not.toContain('keeps self.node in view');
+  });
+
+  it('keeps the whole parameter a value made of it and of one of its parts holds', () => {
+    const main = `shared struct Dep { refresh: inert fn() -> Bool }
+struct Comp<T> { dep: Dep, cell: Shared<T> }
+struct Both { whole: Comp<Bool>?, dep: Dep? }
+fn f(esc self: Comp<Bool>):
+  transient let both: Both? = none
+  both = Both{whole: self, dep: self.dep}`;
+    expect(copiesOf(main, 'f')).toContain('keeps self in both');
   });
 
   it("keeps a value pushed into a `&` parameter's place, in that parameter", () => {

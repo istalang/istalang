@@ -38,7 +38,7 @@ import {
   type TypedCycle,
   type Write,
 } from '../summaries/summary-items.ts';
-import { liftedPairs } from './callers/inputs.ts';
+import { liftedPairs, partWholes } from './callers/inputs.ts';
 import type { AnalysisContext } from './context.ts';
 import { CopyRecord } from './copy-openings.ts';
 import { cycleOf } from './cycles/cycles.ts';
@@ -178,7 +178,7 @@ export class BodyAnalysis {
     if (this.context.policy.findsCycles) {
       this.#checkWrite(state, holder, value, site);
     }
-    this.link(state, holder, value, { inside: false });
+    this.link(state, holder, value, { inside: false, apart: partWholes(this.nodes, state, value) });
   }
 
   /** Whether writing `value` into `holder`'s cell closes a cycle, or requires its callers it not. */
