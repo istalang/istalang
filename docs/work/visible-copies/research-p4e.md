@@ -202,3 +202,23 @@ result's items (the input's state or items), as K8's openings already lift to `i
 - **Cohesion:** six items reported by `npm run cohesion` predate this (`state/paths.ts`
   `partsApartOf`/`isBehindHandle` used only by `callers/`, `flow/place-paths.ts`, wide
   `summary-items.ts`/`paths.ts`); a new file in `state/` crowds it past 10.
+
+## Paid by pule (fork of koma, after lase)
+
+- **`isOnlyHolder` deleted** (746793a0b); `checker` + `editor/language-service` 7405 green, scan identical.
+  - **A future given a place by `&`** (§7.3 References #1): at the `nodes` grain a place is its owner's
+    storage, no holder (policy `resultHoldsPlaces`, was `syncResultHoldsPlaces`: async calls too). An
+    async callee's frame holds a `&` parameter's value only where a value of its own, unescaped and
+    not through escaped state, holds it at a wait (`callers/summarize.ts callReachOf`, `heldByFrame`).
+    Test: a frame copying its place across a wait now gets its 5231 (`isOnlyHolder` masked it).
+  - **A closure's capture of a made cell** reads the cell's content as the variable's value, like the
+    cell itself (lase's `madeContentOf`, now through `Nodes.cellVariableOf`, which `isCellNode` uses):
+    a join re-read `f`'s capture through `readThrough`, and the global sharing with the cell's items
+    came to reach `nodes`. `withWatched` was not the path (tried; not needed).
+- **Pre-existing, for the human (not paid):** `const a = c(&sigs); let t = sigs; await a; t.length()`
+  with `c` pushing into `sigs` after a wait copies at run time, no demand, before and after (the
+  unseen run at `await a` opens a flow value only through `noteStateOpening`'s `readsState`).
+- **Masked, no test or scan has it:** `sigs.push(await one())` in an async callee given `&sigs` twice:
+  the callee's wait relates the global to the `&` parameter by types (closeOver), the summary carries
+  it as an effect, and the caller's global then reaches `sigs` (made here): 5231 at the second call.
+  The spec example passes (its callee's wait differs). Effects from widening carry no provenance.
