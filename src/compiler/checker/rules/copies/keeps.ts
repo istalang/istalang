@@ -12,9 +12,9 @@
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
-import { isBehindPart } from '../../surface/flow/flow-graph.ts';
 import type { Operation, OperationOf, Place, ValueId } from '../../surface/flow/flow-ir.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
+import { isBehindPart } from '../flow/behind-parts.ts';
 import { parameterFilledBy } from '../flow/passed-places.ts';
 import { isBehind, ownParameterOf } from '../lifetimes/input.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';

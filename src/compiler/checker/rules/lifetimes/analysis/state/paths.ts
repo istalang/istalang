@@ -3,9 +3,9 @@
  * that could change, including the proof that a captured cell is the current lexical instance.
  */
 
-import { isBehindPart } from '../../../../surface/flow/flow-graph.ts';
 import type { Part, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import type { Type } from '../../../../types/type/index.ts';
+import { isBehindPart } from '../../../flow/behind-parts.ts';
 import type { Input } from '../../input.ts';
 import { type Grain, nodesAreValues } from '../../type-facts/reach.ts';
 import type { Holder } from '../body.ts';

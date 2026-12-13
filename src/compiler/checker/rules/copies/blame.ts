@@ -21,10 +21,10 @@
 
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
-import { isBehindPart } from '../../surface/flow/flow-graph.ts';
 import type { Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
+import { isBehindPart } from '../flow/behind-parts.ts';
 import { isAsyncCall } from '../flow/given-values.ts';
 import { argumentFilling } from '../flow/passed-places.ts';
 import type { CopyHolder } from '../lifetimes/analysis/copy-openings.ts';
