@@ -25,7 +25,7 @@
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { ValueId } from '../../../surface/flow/flow-ir.ts';
 import type { FlowPosition } from '../../../surface/flow/uses.ts';
-import type { CopyHolder, CopyOpening } from '../../lifetimes/analysis/copy-openings.ts';
+import type { CopyHolder, DisposalOpening } from '../../lifetimes/analysis/copy-openings.ts';
 import type { SummaryAt } from '../blame.ts';
 import type { CopyFlow } from '../flow-facts.ts';
 import { originOf } from '../flow-values.ts';
@@ -38,7 +38,7 @@ import { keepsByPosition } from '../keeps.ts';
 export function disposesAt(
   copy: CopyFlow,
   summaryAt: SummaryAt,
-  { opening, at }: { readonly opening: CopyOpening; readonly at: FlowPosition },
+  { opening, at }: { readonly opening: DisposalOpening; readonly at: FlowPosition },
 ): boolean {
   const operation = operationAt(copy, at);
   switch (operation?.op) {
@@ -49,7 +49,9 @@ export function disposesAt(
     default:
       // A value the grain has no longer live there was let go of already, where it ended.
       return lettingGoAt(copy, at).some((value) => {
-        const holders = opening.letGo.find((each) => each.value === value)?.holders;
+        const holders = opening.letGo.find(
+          (each) => each.kind === 'value' && each.value === value,
+        )?.holders;
         return holders !== undefined && mayDispose(copy, summaryAt, { value, holders, at });
       });
   }
