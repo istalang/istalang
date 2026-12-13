@@ -36,7 +36,7 @@ import type {
   ValueId,
 } from '../../../checker/surface/flow/flow-ir.ts';
 import type { PartStep } from '../../../checker/surface/patterns/checked-steps.ts';
-import { isLiteralOrNone } from '../../../checker/types/type/literals.ts';
+import { isLiteralOrNone, keyName } from '../../../checker/types/type/literals.ts';
 import { tupleElements } from '../../../checker/types/type/tuples.ts';
 import { keyedFieldType } from '../../../checker/types/type/type-rules.ts';
 import { elementSlotOf, wellKnownArguments } from '../../../checker/types/type/well-known.ts';
@@ -225,12 +225,13 @@ function stepped(
     }
     case 'keyed': {
       const key = writer.typed(part.key);
-      return key.type.kind === 'literal' && typeof key.type.value === 'string'
-        ? fieldOf(writer, { location, type }, key.type.value)
-        : {
+      const name = keyName(key.type);
+      return name === undefined
+        ? {
             location: keyedLocation(writer, location, { on: type, key }, span),
             type: keyedFieldType(checker.typeRules, type, key.type),
-          };
+          }
+        : fieldOf(writer, { location, type }, name);
     }
     case 'step':
       return steppedInto(writer, { location, type }, part.step, span);

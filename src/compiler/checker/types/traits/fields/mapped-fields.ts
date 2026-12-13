@@ -18,9 +18,10 @@ import {
   keyParameter,
   type Type,
 } from '../../type/index.ts';
+import { keyName } from '../../type/literals.ts';
 import { errorType, isPrimitive } from '../../type/primitives.ts';
 import { keyedFieldType } from '../../type/type-rules.ts';
-import { isKeyWithin, keyName, partitionKeys, rowKeys, withoutKeys } from './struct-keys.ts';
+import { isKeyWithin, partitionKeys, rowKeys, withoutKeys } from './struct-keys.ts';
 
 /** Outer arguments and the selected key are substituted together, before resolving any index. */
 function fieldValue(

@@ -13,7 +13,7 @@
  */
 
 import type { FlowFunction, Operation, Place, ValueId } from '../../../surface/flow/flow-ir.ts';
-import { handlesApart, overlaps } from '../../../surface/flow/place-overlap.ts';
+import { overlaps } from '../../../surface/flow/place-overlap.ts';
 import type { FlowPosition } from '../../../surface/flow/uses.ts';
 import { placePathOf } from '../../flow/place-paths.ts';
 import type { CopyFlow } from '../flow-facts.ts';
@@ -64,6 +64,6 @@ function isUnder(flow: FlowFunction, place: Place, part: Place): boolean {
   return (
     over.steps.length > 0 &&
     over.steps.length <= under.steps.length &&
-    overlaps(over, under, handlesApart) === 'must'
+    overlaps(over, under) === 'must'
   );
 }

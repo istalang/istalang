@@ -13,8 +13,9 @@
  */
 
 import type { FlowFunction, Part, Place, ValueId } from '../../surface/flow/flow-ir.ts';
-import { keyStepOf, type OverlapPath, type OverlapStep } from '../../surface/flow/place-overlap.ts';
+import type { OverlapPath, OverlapStep } from '../../surface/flow/place-overlap.ts';
 import type { PartStep } from '../../surface/patterns/checked-steps.ts';
+import { keyName } from '../../types/type/literals.ts';
 
 /** `place` as overlap reads it (the banner). */
 export function placePathOf(flow: FlowFunction, place: Place): OverlapPath<ValueId> {
@@ -30,8 +31,11 @@ function stepsOf(flow: FlowFunction, part: Part): readonly OverlapStep[] {
     case 'element':
     case 'item':
       return [element];
-    case 'keyed':
-      return [keyStepOf(flow.values[part.key]?.type)];
+    case 'keyed': {
+      const key = flow.values[part.key]?.type;
+      const name = key === undefined ? undefined : keyName(key);
+      return name === undefined ? [element] : [{ kind: 'named', name }];
+    }
     case 'required':
       return [{ kind: 'named', name: part.required.getter.name }];
     case 'step':

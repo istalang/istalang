@@ -29,7 +29,7 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import { givesFuture } from '../../surface/flow/flow-graph.ts';
 import type { FlowFunction, OperationOf, Place, ValueId } from '../../surface/flow/flow-ir.ts';
-import { handlesApart, type OverlapPath, overlaps } from '../../surface/flow/place-overlap.ts';
+import { type OverlapPath, overlaps } from '../../surface/flow/place-overlap.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
 import { isLentPlace, parameterFilledBy } from '../flow/passed-places.ts';
@@ -121,7 +121,7 @@ function overlapDiagnostics(
   return passed.flatMap(({ place }, position) => {
     const path = paths[position] as OverlapPath<ValueId>;
     const earlier = paths.slice(0, position);
-    if (earlier.some((other) => overlaps(other, path, handlesApart) !== 'none')) {
+    if (earlier.some((other) => overlaps(other, path) !== 'none')) {
       return [checkerDiagnostics.placesOverlap(place.site.span, name)];
     }
     return earlier.some((other) => overlaps(other, path, mayAlias) !== 'none')

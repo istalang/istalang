@@ -12,12 +12,12 @@ import { guaranteedBy, isMistaken, shapeEntryOf } from '../../conditions/reading
 import { aliasedAs } from '../../type/alias-uses.ts';
 import { isOpaque, outerLayoutOf } from '../../type/computed-types.ts';
 import type { FieldMember, Type } from '../../type/index.ts';
-import { literalType } from '../../type/literals.ts';
+import { keyName, literalType } from '../../type/literals.ts';
 import { errorType, isPrimitive, neverType } from '../../type/primitives.ts';
 import { askLaidOut } from '../../type/value-guarantees.ts';
 import { entryConditionOf, fieldConditionOf, knownShapeOf } from '../conditions/known.ts';
 import { mappedFields } from './mapped-fields.ts';
-import { isKeyWithin, isStructType, keyName, rowKeys } from './struct-keys.ts';
+import { isKeyWithin, isStructType, rowKeys } from './struct-keys.ts';
 
 interface RowValue {
   /** True when the selected key is a single name established in every instance. */
