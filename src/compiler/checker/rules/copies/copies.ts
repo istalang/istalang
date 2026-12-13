@@ -122,7 +122,7 @@ export class Copies {
     event: CopyEvent,
     module: ModuleId,
   ): readonly Diagnostic<AnchoredSpan, ModuleId>[] {
-    const written = event.opening.operation.site.span;
+    const written = event.site.span;
     if (event.caused) {
       return this.#causedMarks(copy, event, module);
     }
@@ -169,9 +169,9 @@ export class Copies {
     event: CopyEvent,
     module: ModuleId,
   ): readonly Diagnostic<AnchoredSpan, ModuleId>[] {
-    const written = event.opening.operation.site.span;
+    const written = event.site.span;
     const clones = event.values.flatMap((value) => cloneSitesOf(this.#checker, copy, value));
-    if (clones.length === 0 || event.by === 'unseen') {
+    if (clones.length === 0 || event.by === 'unseen' || event.by === 'disposal') {
       return [];
     }
     return [
