@@ -25,6 +25,7 @@
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { CopiedBy } from '../../diagnostics/copies.ts';
+import { transientsOf } from '../../surface/flow/flow-graph.ts';
 import type { OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
@@ -134,7 +135,8 @@ function otherHolders(
       (found) =>
         holdsAt(copy, found.holder, at) &&
         (isTrusted(copy, found, opener) || holdsWhatWasReadOut(found.holder)) &&
-        (opener.kind === 'value' || readsState(copy, summaryAt, found.holder)) &&
+        (opener.kind === 'value' ||
+          (readsState(copy, summaryAt, found.holder) && !isState(copy, found.holder))) &&
         !(
           found.holder.kind === 'kept' &&
           opener.kind === 'value' &&
@@ -262,6 +264,26 @@ function stillHolds(copy: CopyFlow, into: KeptIn, at: FlowPosition, opener: Valu
   }
 }
 
+/** Whether `holder` is state itself: a variable a closure shares, or a transient. */
+function isState(copy: CopyFlow, holder: CopyHolder): boolean {
+  return (
+    holder.kind === 'value' &&
+    (capturedByClosure(copy, holder.value) || transientsOf(copy.flow).includes(holder.value))
+  );
+}
+
+/** Whether a closure the flow makes captures `variable`, sharing its cell. */
+function capturedByClosure(copy: CopyFlow, variable: ValueId): boolean {
+  return copy.flow.blocks.some(({ operations }) =>
+    operations.some(
+      (operation) =>
+        operation.op === 'make' &&
+        operation.made.kind === 'closure' &&
+        operation.parts.includes(variable),
+    ),
+  );
+}
+
 /**
  * The future `value` was read out of with an `await`, through the copies handing it on. State the
  * analysis finds reaching such a value reaches it through that future, which holds what it gave
@@ -298,7 +320,12 @@ function readsState(copy: CopyFlow, summaryAt: SummaryAt, holder: CopyHolder): b
       return false;
     }
     seen.add(value);
-    if (copy.flow.values[value]?.kind === 'variable') {
+    const found = copy.flow.values[value];
+    // A variable a closure captures, sharing its cell, and a transient are state other code changes.
+    if (isState(copy, { kind: 'value', value })) {
+      return true;
+    }
+    if (found?.kind === 'variable') {
       return copy
         .writersOf(value)
         .some(({ operation }) => operation.op === 'copy' && reads(operation.from));

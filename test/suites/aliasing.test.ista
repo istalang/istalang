@@ -73,7 +73,7 @@ ista async fn blockValueAfterDefer() -> Array<Int>:
   xs.push(30)
   const before = {
     const cleanup = onExit(fn(): { xs.push(999); xs[0] = 888 })
-    xs
+    clone(xs)
   }
   [...before, ...xs]
 
