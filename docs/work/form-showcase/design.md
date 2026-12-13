@@ -22,7 +22,7 @@
 
 ## Markdown
 - A `markdown` layout's text is rendered as markdown (`react-markdown`, which renders no raw
-  HTML), in a callout; before, the renderer showed its source text.
+  HTML), in a callout.
 
 ## App shell (`src/`)
 - A showcase page: a header, the form picker, the theme toggle, the picked form in a card, and
