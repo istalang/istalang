@@ -3,28 +3,34 @@
  * samples are the `src/forms/<form>/<form>.app.ts` modules, found by glob, so a new sample form needs
  * no edit here.
  *
- * - Every sample's session starts as the module loads and is kept, outside React, for the page's
- *   life: switching forms keeps what each holds, and rendering starts nothing, so it stays pure.
- *   The page's state is the picked sample's title, from which the sample is found.
+ * - Every sample's session starts as the module loads and is kept, outside React: switching forms
+ *   keeps what each holds, and rendering starts nothing, so it stays pure. The page's state is the
+ *   picked sample's title, from which the sample is found, and the sessions started over since.
+ * - Starting over, after a submit, starts a fresh session of the sample in the click's handler; it
+ *   replaces the sample's session for the rest of the page's life. An ended session holds nothing
+ *   to stop.
  * - The page takes the renderer's motion defaults (`MotionDefaults`), so its own animations honor
  *   reduced motion as the forms' do.
  */
 
-import { CircleCheck, Sparkles } from 'lucide-react';
+import { CircleCheck, RotateCcw, Sparkles } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { type ReactNode, useState } from 'react';
-import { serveForm } from '../form-builder/renderer/form-session.ts';
+import { type FormSession, serveForm } from '../form-builder/renderer/form-session.ts';
 import { FormView } from '../form-builder/renderer/form-view.tsx';
 import { MotionDefaults } from '../form-builder/renderer/motion-defaults.tsx';
-import { cx, focusRing } from '../form-builder/renderer/styles.ts';
+import { cx, focusRing, secondaryButton } from '../form-builder/renderer/styles.ts';
 import { JsonView } from './json-view.tsx';
 import { type Sample, startOf } from './sample.ts';
 import { ThemeToggle } from './theme-toggle.tsx';
 
+/** A fresh session of `sample`. */
+const serve = (sample: Sample) => serveForm(sample.program, startOf(sample));
+
 /** Each sample with its session, started. */
 const served = Object.values(
   import.meta.glob<Sample>('./forms/*/*.app.ts', { eager: true, import: 'sample' }),
-).map((sample) => ({ sample, session: serveForm(sample.program, startOf(sample)) }));
+).map((sample) => ({ sample, session: serve(sample) }));
 
 type Served = (typeof served)[number];
 
@@ -38,6 +44,7 @@ const appTexts = {
   picker: 'Sample forms',
   submitted: 'Submitted',
   submittedHint: 'The run ended with the form’s whole value:',
+  startOver: 'Start over',
   noneBuilt: 'No sample form is built: run `npm run build:forms`.',
   footer: 'Built with Istalang, React, Tailwind and Motion.',
 } as const;
@@ -48,6 +55,7 @@ const sink = { opacity: 0, y: -8 } as const;
 export function App(): ReactNode {
   const [pickedTitle, pick] = useState(served[0]?.sample.title);
   const picked = served.find((each) => each.sample.title === pickedTitle);
+  const [restarted, setRestarted] = useState<Readonly<Record<string, FormSession>>>({});
   return (
     <MotionDefaults>
       <div className="relative isolate min-h-screen overflow-hidden">
@@ -87,7 +95,20 @@ export function App(): ReactNode {
               <Picker picked={picked} pick={pick} />
               <AnimatePresence mode="wait">
                 <motion.main key={picked.sample.title} {...rise} exit={sink}>
-                  <FormView session={picked.session} submitted={showSubmitted} />
+                  <FormView
+                    session={restarted[picked.sample.title] ?? picked.session}
+                    submitted={(value) => (
+                      <Submitted
+                        value={value}
+                        startOver={() =>
+                          setRestarted({
+                            ...restarted,
+                            [picked.sample.title]: serve(picked.sample),
+                          })
+                        }
+                      />
+                    )}
+                  />
                 </motion.main>
               </AnimatePresence>
             </>
@@ -164,8 +185,14 @@ function Picker({
 
 const popIn = { initial: { scale: 0.4, opacity: 0 }, animate: { scale: 1, opacity: 1 } } as const;
 
-/** What a sample's start gives at a valid submit: the form's whole value, as JSON text. */
-function showSubmitted(value: unknown): ReactNode {
+/** What a sample's start gives at a valid submit (the form's whole value, as JSON text), with a way back to a fresh form. */
+function Submitted({
+  value,
+  startOver,
+}: {
+  readonly value: unknown;
+  readonly startOver: () => void;
+}): ReactNode {
   return (
     <section className="grid gap-5 rounded-fb border border-fb-line bg-fb-surface p-6 shadow-fb sm:p-8">
       <div className="flex items-center gap-4">
@@ -181,6 +208,12 @@ function showSubmitted(value: unknown): ReactNode {
         </div>
       </div>
       <JsonView value={JSON.parse(String(value))} />
+      <div className="flex justify-end">
+        <button type="button" className={secondaryButton} onClick={startOver}>
+          <RotateCcw aria-hidden={true} className="size-4" />
+          {appTexts.startOver}
+        </button>
+      </div>
     </section>
   );
 }
