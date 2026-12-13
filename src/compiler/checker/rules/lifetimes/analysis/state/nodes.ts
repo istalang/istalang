@@ -197,10 +197,15 @@ export class Nodes {
 
   /** Whether the node stands for a compiler-owned cell, including a saved capture or a related slot. */
   isCellNode(node: NodeId): boolean {
+    return this.cellVariableOf(node) !== undefined;
+  }
+
+  /** The variable whose cell `node` stands for: the cell, a capture of it, or a related slot. */
+  cellVariableOf(node: NodeId): ValueId | undefined {
     const part = this.pathOf(node)?.part;
     return part?.kind === 'capture' || part?.kind === 'related'
-      ? this.isCellNode(part.source)
-      : this.variableInCell(node) !== undefined;
+      ? this.cellVariableOf(part.source)
+      : this.variableInCell(node);
   }
 
   /** The node of the part `part` of `root`'s value, read as `kind`, of type `type`. */

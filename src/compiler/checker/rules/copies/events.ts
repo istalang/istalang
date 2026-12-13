@@ -14,8 +14,6 @@
  *   cursor, what it iterates; a future, what its call was given. Any other holder reaching the
  *   opener's value was handed it, which the flow's keeps say (keeps.ts): a keep of the opener's
  *   variable while the variable lives on, into a holder still holding.
- * - **A variable holding what it made and never handed out** is its value's only holder
- *   (holders/only-holder.ts), whatever the analysis relates to it by types.
  * - **Code run unseen** opens state other code reaches: its opener is that state, one holder, and
  *   its other holders are the values the flow read of state. A disposal is such code, where
  *   holders/disposals.ts says one runs.
@@ -40,7 +38,6 @@ import type { CopyFlow } from './flow-facts.ts';
 import { originOf, producingCall, readOutOf, rootOf } from './flow-values.ts';
 import { disposesAt, lettingGoAt } from './holders/disposals.ts';
 import { isAsyncCall } from './holders/holder-ends.ts';
-import { isOnlyHolder } from './holders/only-holder.ts';
 import { readsState } from './holders/state-reads.ts';
 import { type KeptIn, keepsByPosition } from './keeps.ts';
 
@@ -103,9 +100,6 @@ function eventOf(
 ): readonly CopyEvent[] {
   const { opener } = opening;
   const opened = opener.kind === 'value' ? opener.value : undefined;
-  if (opening.own && opened !== undefined && isOnlyHolder(copy, summaryAt, opened, at)) {
-    return [];
-  }
   const keptBy = opened === undefined ? [] : keptByHolding(copy, summaryAt, opened, at);
   const holders = [opener, ...otherHolders(copy, summaryAt, opening, at)];
   if (holders.length < 2 && keptBy.length === 0) {

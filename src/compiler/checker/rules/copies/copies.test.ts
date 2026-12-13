@@ -144,6 +144,23 @@ fn draw(tick: fn() -> Int) -> Node:
   Node{n: 1, children: nodes}`),
     ).toEqual(none);
   });
+
+  it('is none of what state holds for an array made here a closure captured, past a call', () => {
+    expect(
+      demandsOf(`struct Node { n: Int, children: Array<Node> = [] }
+shared struct Group { nodes: Array<Node> = [] }
+const pool = Group{}
+fn draw(tick: fn() -> Int) -> Node:
+  let nodes: Array<Node> = []
+  const f = fn() -> Int: nodes.length()
+  for i in 0..2: {
+    const got = pool->nodes
+    for node in got: nodes.push(node)
+    _ = tick()
+  }
+  Node{n: f(), children: nodes}`),
+    ).toEqual(none);
+  });
 });
 
 describe('a holder lets go by rule 3', () => {
@@ -425,5 +442,40 @@ describe('a clone', () => {
   const ys = clone(xs)
   ys`).codes,
     ).toEqual([codes.unneeded]);
+  });
+});
+
+const signatures = `
+struct S { n: Int }
+ista async fn tick(): ()
+`;
+
+describe('a future given a place by `&`', () => {
+  it('holds its storage, no second holder of its value', () => {
+    expect(
+      demandsOf(`${signatures}ista async fn collect(sigs: &Array<S>): sigs.push(S{n: 1})
+ista async fn f() -> Array<S>:
+  let sigs: Array<S> = []
+  const a = collect(&sigs)
+  const b = collect(&sigs)
+  await a
+  await b
+  sigs`),
+    ).toEqual(none);
+  });
+
+  it('holds its value where its frame holds a copy at a wait', () => {
+    expect(
+      demandsOf(`${signatures}ista async fn count(sigs: &Array<S>) -> Int:
+  const t = sigs
+  await tick()
+  t.length()
+ista async fn f() -> Array<S>:
+  let sigs: Array<S> = []
+  const a = count(&sigs)
+  sigs.push(S{n: 1})
+  await a
+  sigs`),
+    ).toEqual({ codes: [codes.uncaused], spanTexts: ['sigs.push(S{n: 1})'] });
   });
 });
