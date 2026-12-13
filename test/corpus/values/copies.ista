@@ -1,7 +1,7 @@
-# outcome: "0 -1 7 | 1 2 9 8 | 11 | 5 1 | 29 | 13 8"
+# outcome: "0 -1 7 | 1 2 9 8 | 1 10 | 5 1 | 29 | 13 8"
 # Value semantics beyond a single level (§7.2, §6.2, §4.5): a whole value assigned through a
-# reference replaces the caller's; a field or tuple read into a variable is a copy; one variable
-# passed by `&` twice in a call aliases itself; a reference beside a by-value copy of the same
+# reference replaces the caller's; a field or tuple read into a variable is a copy; two variables
+# passed by `&` to one call each change; a reference beside a by-value copy of the same
 # variable leaves the copy as it was at the call; nested tuples copy deeply; top-level constants
 # destructure into constants of their own.
 
@@ -44,10 +44,11 @@ ista async fn _main():
   let fromField = kept.p
   fromField.y = 8
   let n = 0
-  both(&n, &n)
+  let m = 0
+  both(&n, &m)
   let q = P{x: 1, y: 1}
   setFrom(&q, q)
   const orig = (1, (2, 3))
   let moved = orig
   moved.1.0 = 9
-  "" + p.x + " " + w.p.x + " " + w.n.0 + " | " + kept.p.x + " " + kept.p.y + " " + fromGetter.x + " " + fromField.y + " | " + n + " | " + q.x + " " + q.y + " | " + orig.1.0 + moved.1.0 + " | " + first + last + " " + (base.1.x + 6)
+  "" + p.x + " " + w.p.x + " " + w.n.0 + " | " + kept.p.x + " " + kept.p.y + " " + fromGetter.x + " " + fromField.y + " | " + n + " " + m + " | " + q.x + " " + q.y + " | " + orig.1.0 + moved.1.0 + " | " + first + last + " " + (base.1.x + 6)

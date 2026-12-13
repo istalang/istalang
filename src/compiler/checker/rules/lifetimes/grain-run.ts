@@ -21,7 +21,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import { callSubstitution } from '../../surface/calls/witness-closing.ts';
-import { referenceParameters } from '../../surface/flow/flow-graph.ts';
+import { givesFuture, referenceParameters } from '../../surface/flow/flow-graph.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import type { Type } from '../../types/type/index.ts';
 import { bodyFlowOf, hasBody } from '../flow/function-code.ts';
@@ -117,6 +117,7 @@ export class GrainRun {
       conversionsOf: (copied) => conversionsOf(checker, copied),
       witnessesPutIn: (conversion) => witnessesPutIn(checker, conversion),
       transients: this.#deps.transients,
+      givesFuture: (type) => givesFuture(checker, type),
     };
   }
 

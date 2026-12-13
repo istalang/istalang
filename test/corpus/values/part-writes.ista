@@ -1,9 +1,7 @@
-# outcome: "10 1|10 1|7 5|9 0|10 1|10 1 1|1 5"
+# outcome: "10 1|10 1|10 1|10 1 1|1 5"
 # Writing a part of a value reached through a handle or an element (§7.3, §10.2) changes that part
 # of the value as it is when the write happens, so whatever changed another part meanwhile stays
-# changed: the right side of a compound assignment, the call a part is passed to by `&`, or
-# another execution while an `await` waits. A part passed by `&` to code is a copy: until the call
-# returns, the handle still holds the old value.
+# changed: the right side of a compound assignment, or another execution while an `await` waits.
 
 import * as runtime from '/std/runtime'
 import * as time from '/std/time'
@@ -18,10 +16,6 @@ fn bumpB(c: Counter) -> Int:
   c->b += 1
   10
 
-fn setBoth(x: &Int, c: Counter):
-  c->b = 5
-  x = 7
-
 fn compound() -> String:
   const c = new Counter{a: 0, b: 0}
   c->a += bumpB(c)
@@ -31,20 +25,6 @@ fn desugared() -> String:
   const c = new Counter{a: 0, b: 0}
   c->a = c->a + bumpB(c)
   show(c->a, c->b)
-
-fn referenced() -> String:
-  const c = new Counter{a: 0, b: 0}
-  setBoth(&c->a, c)
-  show(c->a, c->b)
-
-fn writeThenRead(x: &Int, c: Counter) -> Int:
-  x = 9
-  c->a
-
-fn copied() -> String:
-  const c = new Counter{a: 0, b: 0}
-  const seen = writeThenRead(&c->a, c)
-  show(c->a, seen)
 
 fn element() -> String:
   let xs = [P{a: 0, b: 0}]
@@ -88,4 +68,4 @@ live async fn main() -> String:
   await runtime.run(runtime.id()) _main()
 
 ista async fn _main() -> String:
-  [compound(), desugared(), referenced(), copied(), element(), nested(), await awaited()].join("|")
+  [compound(), desugared(), element(), nested(), await awaited()].join("|")

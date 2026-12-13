@@ -1,5 +1,5 @@
 ---
-description: the Definition (compiled program, IR v4, persisted as avsc bytes v19) — tables, typed registers, the instruction families, lifetimes as instructions, starts, and how spec constructs lower; read before changing lowering, codegen, the verifier, or anything persisted
+description: the Definition (compiled program, IR v4, persisted as avsc bytes v20) — tables, typed registers, the instruction families, lifetimes as instructions, starts, and how spec constructs lower; read before changing lowering, codegen, the verifier, or anything persisted
 owner: tech-lead
 status: active
 applies_to: istalang
@@ -91,7 +91,12 @@ refused at load, never midway through an instance. It refuses:
   visit of a dataflow fixpoint: besides every hold let go of once, a register read past its
   `lastUse` let-go on some path, a borrowed register read once what it borrows from (a part's
   value, a place's root) was moved out of or let go of at its last use, and a last use letting go
-  of a value whose type may reach a disposable (a function type's `reachesDisposable`, its `Send`).
+  of a value whose type may reach a disposable (a function type's `reachesDisposable`, its `Send`);
+- lends (`lends.ts`, over the forward analysis it shares with ownership, `forward.ts`) that don't
+  end innermost first on every path, stay open at a wait or the call's end, are read once ended,
+  or outlive their root; a lend rooted at a register or stepping into no element, a plain
+  `reference` stepping into one, and an element stepped into by a key of another type than its
+  container's (an array's `Int`, a map's `K`) (`parts/`).
 
 ## Frames
 
@@ -127,11 +132,11 @@ values and disposes what loses its last holder in rounds, newest first (docs/arc
 
 ## Places
 
-A place is a root, a register, a cell (a variable a closure captures or a `&` passes, a shared struct's state) or a reference a `&` parameter holds, and a path of tuple, field and variant steps. `load` reads a place (into a borrowed register, a borrow, or into an owned one, another holder), `store` writes one, changing in place where the value is unique, and `reference` makes the `&` argument a call passes; following a path never runs code.
+A place is a root, a register, a cell (a variable a closure captures or a `&` passes, a shared struct's state) or a reference a `&` parameter holds, and a path of tuple, field, variant and element steps. An element step is an `Array`'s or a `Map`'s, by the key a register holds; which of the two, the type table says (proposal 25B, rule 7). `load` reads a place (into a borrowed register, a borrow, or into an owned one, another holder), `store` writes one, changing in place where the value is unique, and `reference` makes the `&` argument a call passes. Following a path never runs code, but a key no element stands at panics, as indexing does (`runtime/natives/indexing.ts`).
+
+A `&` whose path steps into an element is a lend: `lend {into, place}`, rooted at a cell or a reference, finds its element, opens its path down to it, copying each shared node, and holds every container on it below the lend it was made from, if any, until `endLend {reference}`; a plain `reference` may step into no element. While it lasts, neither its own opening nor a write through any reference counts the lends' holds on the nodes above that reference's place, so the lent call writes in place, and so do sibling lends and references sharing its path; such a write copying a held container (another holder shares it) moves the holds to the copy. A write the checker missed finds a held container shared and copies it, or replaces it, which breaks every lend holding it: every access through a broken lend or one made from it, and its end, panics rather than write into a slot that moved. Lends end innermost first, none is open at a wait or the call's end, and nothing lets go of a lend's root while it lasts (`validation/lends.ts`); an unwinding termination ends them unchecked, innermost first. So no lend reaches a snapshot.
 
 A borrow, of a register's value or of a part of it (`tupleItem`, `structField`, `variantField`, a borrowing `load`), holds nothing: it reads what it was read from only while that stays as it was. Lowering decides, per flow, which reads something may change before their last use (a write of their variable or of a part of it, a `&` argument, a release; where other code reaches it, a cell a closure or a nested call shares, a `&` parameter's place or a place lent to a call giving a future, a handle's state, anything running code: a call, a native's included, a conversion, a getter, a wait, a write or a release), and makes those hold their value instead, so a value read never changes and outlives its replacement. The decision is the checker's flow-IR held reads (`checker/surface/flow/held-reads.ts`), trusting no fact of what a call does, from the flow and the function's signature alone.
-
-An indexed element is no step of a place, so every element read and write is a call: `op_index` and `op_setIndex(&container, key, value)`, as the checker resolved them for its container.
 
 ## Values
 
@@ -265,16 +270,16 @@ Instruction names are in `code`. A call is always to a function-table entry; for
 | Destructuring `a, b = t`, `const Pair{first} = p`, at any depth (§4.5) | the value once, then `tupleItem`, `structField` or `variantField` reads along each target's path, and a `move` or `store` per target |
 | Tuple element `t.0`, `t.0 = v` (§4.5) | `tupleItem` by position; `store` with a `tuple` step |
 | Generic functions and types (§8.1) | one entry or type per instantiation |
-| `&x` argument, reference parameter (§7.3) | `reference` to the place, passed as the argument; the parameter's register is of a `reference` type; `x` lives in a cell; `&m[k]` copies the element into a cell around the call (Places) |
+| `&x` argument, reference parameter (§7.3) | `reference` to the place, passed as the argument; the parameter's register is of a `reference` type; `x` lives in a cell; `&m[k]`, any `&` whose path steps into an `Array`'s or a `Map`'s element, is a `lend`, ended by `endLend` once the call returns; a narrowed `any` member is copied into a cell around the call (Places) |
 | `new X{…}` (§5.4) | the fields' `struct`, then `newCell` with the shared struct's entry |
-| `*x`, `*x = v`, `x->f = v`, `&x->f` (§7.3, §10.2) | `load` of the cell place reads it; a write is a `store` to it; a `&` passes a `reference` to the place to a native, and copies the part into a cell around a call of code (Places) |
+| `*x`, `*x = v`, `x->f = v`, `&x->f` (§7.3, §10.2) | `load` of the cell place reads it; a write is a `store` to it; a `&` passes a `reference` to the place, rooted at the handle's cell, a native or code alike (Places) |
 | Operators (§10.2) | a `call` to the resolved function; `x in c` calls `includes(c, x)`, and `not in` adds `not` |
 | A chain `a < b == c` (§10.2) | each operand evaluated once, in order; per link, `equal` (and `not` for `!=`) or a `call` to the `op_compare` made at its right operand and `order`, then a `branch` to the chain's end when it fails |
 | `<`, `<=`, `>`, `>=` (§10.2) | an `op_compare` call, then `order` |
 | `==`, `!=` (§10.2) | `equal`, plus `not` for `!=` |
 | `not`, `and`, `or` (§10.2) | `not`; `branch` (short-circuit) |
 | `x[k]`, slicing (§10.2) | a call to the resolved `op_index` |
-| `x[k] = v`, `a[k].b = v`, `x[k] += 1` (§10.2) | an `op_setIndex` call taking the container by `&`; a deeper write reads each element with `op_index` when it writes and writes it back with `op_setIndex` (Places); compound forms call `op_index` and the operator first |
+| `x[k] = v`, `a[k].b = v`, `x[k] += 1` (§10.2) | an `op_setIndex` call taking the container by `&`; a deeper write into an `Array`'s or a `Map`'s element is a `store` through an `element` step, and into any other container's reads each element with `op_index` when it writes and writes it back with `op_setIndex` (Places); compound forms call `op_index` and the operator first |
 | `T(x)` (§8.4) | a call to `T.from` |
 | Trait-constrained calls, `T.zero()` (§8.2) | resolved per instantiation; plain calls |
 | `for x in c` (§8.4, §11.1) | a call to `iterate`, then a loop calling the cursor it gives, a function value, until a `switch` on the `Step` it gives finds `Done`; each `Next`'s value is the item |

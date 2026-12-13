@@ -63,11 +63,16 @@ function assigned(dst: Register, expression: string, keep: string): string {
 
 /** A place's path as the runtime walks it (runtime/run/objects/reference.ts `Step`). */
 function pathOf(place: Place): string {
-  const steps = place.path.map((step) =>
-    step.kind === 'tuple'
-      ? `{ kind: 'tuple', index: ${step.index} }`
-      : `{ kind: 'field', index: ${operandRead(step.field, String)} }`,
-  );
+  const steps = place.path.map((step) => {
+    switch (step.kind) {
+      case 'tuple':
+        return `{ kind: 'tuple', index: ${step.index} }`;
+      case 'element':
+        return `{ kind: 'element', key: ${register(step.key)} }`;
+      default:
+        return `{ kind: 'field', index: ${operandRead(step.field, String)} }`;
+    }
+  });
   return `[${steps.join(', ')}]`;
 }
 
@@ -236,6 +241,9 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
       : `${written};${done}`;
   },
   reference: (_, i) => `${register(i.dst)} = reference(${rootOf(i.place)}, ${pathOf(i.place)});`,
+  // An ended lend's register is emptied, so a panic unwinding past it ends none twice (../entry.ts).
+  lend: (_, i) => `${register(i.into)} = lend(${rootOf(i.place)}, ${pathOf(i.place)});`,
+  endLend: (_, i) => `endLend(${register(i.reference)}); ${register(i.reference)} = undefined;`,
   // A call sharing a transient shares it on too, so each call's `return` unshares its own.
   transient: (scope, i, at) =>
     `${register(i.dst)} = sharedTransient(${transient(scope, i.dst)}); ${when(`${register(i.dst)} !== undefined`, goTo(scope.jumps, i.target, at + 1))}`,
