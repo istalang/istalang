@@ -14,7 +14,7 @@
 
 import { type Instruction, operandsOf } from '../instructions/instruction.ts';
 import type { Register } from '../operands.ts';
-import type { CodeFunction } from '../tables/functions.ts';
+import { type CodeFunction, lendRegistersOf } from '../tables/functions.ts';
 import { borrowSources, forwardAnalysis, ownersOf, owningIn } from './forward.ts';
 
 /** The lends open where control reaches an instruction: their registers, the innermost last. */
@@ -22,9 +22,7 @@ type Open = readonly Register[];
 
 /** Every way `code` breaks the lend rules, each naming the instruction. */
 export function lendIssues(code: CodeFunction): readonly string[] {
-  const lends = new Set(
-    code.instructions.flatMap((each) => (each.kind === 'lend' ? [each.into] : [])),
-  );
+  const lends = lendRegistersOf(code);
   if (lends.size === 0) {
     return [];
   }

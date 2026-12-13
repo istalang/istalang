@@ -8,8 +8,10 @@
  *   by the runtime, which lets go of what loses its last holder, and a write changes it in place
  *   only while it has one; a plain value needs neither. A construction's new value is held by its
  *   register.
- * - **Places:** a step into a tuple is its `elements`, into a struct or variant its `fields`; the
- *   runtime writes along a path, copying each value it reaches that something else holds.
+ * - **Places:** a path is written as the runtime's steps (runtime/run/objects/reference.ts `Step`),
+ *   a tuple's or a field's by its index, an element's by its key register, so the runtime finds the
+ *   part from the node itself; it writes along a path, copying each value it reaches that
+ *   something else holds.
  * - Control goes through `pc` where the entry jumps (../entry.ts); an entry running on its frame
  *   record (async today) saves its registers to it at a `park` and returns.
  * - **Falling through is no jump:** a jump to the next instruction, at the end of an instruction's
