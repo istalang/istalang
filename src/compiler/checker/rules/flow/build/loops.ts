@@ -51,8 +51,7 @@ export function itemLoop(
   iterable: Expression,
   { scope, pass }: Passes<(item: ValueId) => void>,
 ): void {
-  const { result: iterated, made } = builder.madeIn(() => builder.expression(iterable));
-  const header = builder.scopes.claim(made);
+  const { result: iterated, made: header } = builder.claimedIn(() => builder.expression(iterable));
   const cursor = implicitCall(builder, 'iterate', { site: node, passed: [iterated] });
   builder.scopes.releaseMade(header, iterable);
   loop(builder, scope, (top) => {

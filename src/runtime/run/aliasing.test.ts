@@ -20,13 +20,13 @@ import { decodeJson } from '../../definition/formats/codec.ts';
 import { startToEnd, testRuntime } from '../runtime.test-kit.ts';
 import { aliasingProgram, caseSteps } from './aliasing.test-kit.ts';
 
-/** The ways a program runs, each of which must give what value semantics gives. */
 /**
  * Writes in place where one holder is counted, every count audited at each commit and every copy a
  * write pays checked for the `clone` that asked for it (copy-causes.ts).
  */
 const audited = { copiesEveryWrite: false, audits: true, checksCopyCauses: true };
 
+/** The ways a program runs, each of which must give what value semantics gives. */
 const ways = {
   counted: () => startToEnd.bind(undefined, testRuntime({ writes: audited })),
   copyingEveryWrite: () =>
