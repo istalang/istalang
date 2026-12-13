@@ -17,13 +17,21 @@
  *   hands the node on instead, the same node those variables hold.
  */
 
-import type { Operation, OperationOf, Place } from '../../../../surface/flow/flow-ir.ts';
+import { memo } from '../../../../../../foundation/structures/memo/index.ts';
+import type {
+  FlowFunction,
+  Operation,
+  OperationOf,
+  Place,
+  ValueId,
+} from '../../../../surface/flow/flow-ir.ts';
 import { isHandleType } from '../../../../types/properties/handles.ts';
 import type { Type } from '../../../../types/type/index.ts';
+import { clonedValuesOf } from '../../../flow/cloned-values.ts';
 import { argumentFilling } from '../../../flow/passed-places.ts';
 import { isBehind, ownParameterOf } from '../../input.ts';
 import type { Summary } from '../../summaries/summary.ts';
-import type { Holder } from '../body.ts';
+import type { BodyAnalysis, Holder } from '../body.ts';
 import { isInputRooted, opened, written } from '../callers/inputs.ts';
 import type { At } from '../state/bindings.ts';
 import { holdItemsOf, materialize } from '../state/flow-state/index.ts';
@@ -210,26 +218,35 @@ function readsState({ analysis, state }: At, operation: Operation, into: NodeId)
 
 /** The variables the value `operation` gives was cloned from (the banner), none if no clone. */
 function clonedFrom({ analysis, state }: At, operation: Operation): ReadonlySet<NodeId> {
+  const { flow } = analysis.nodes;
+  if (!('into' in operation && clonesOf(analysis).has(operation.into))) {
+    return new Set();
+  }
   if (operation.op === 'copy') {
     return state.clones.get(operation.from) ?? new Set();
   }
-  if (
-    operation.op !== 'call' ||
-    operation.call.kind !== 'function' ||
-    !analysis.context.isClone(operation.call.function)
-  ) {
-    return new Set();
-  }
-  const [argument] = operation.arguments;
+  const [argument] = operation.op === 'call' ? operation.arguments : [];
   const source = argument?.kind === 'value' ? analysis.canonOf(state, argument.value) : undefined;
-  if (source === undefined || analysis.nodes.flow.values[source]?.kind !== 'variable') {
+  if (source === undefined || flow.values[source]?.kind !== 'variable') {
     return new Set();
   }
   // Every variable holding the cloned value's node there shares it with the clone.
-  const variables = analysis.nodes.flow.values.flatMap((value, each) =>
+  const variables = flow.values.flatMap((value, each) =>
     value.kind === 'variable' && each !== source && state.reach.aliases(each, source) ? [each] : [],
   );
   return new Set([source, ...variables]);
+}
+
+const clones = new WeakMap<FlowFunction, ReadonlyMap<ValueId, unknown>>();
+
+/** The values `clone` gives the flow `analysis` runs over (../../../flow/cloned-values.ts). */
+function clonesOf({ nodes, context }: BodyAnalysis): ReadonlyMap<ValueId, unknown> {
+  return memo(clones, nodes.flow, () =>
+    clonedValuesOf(
+      nodes.flow,
+      ({ call }) => call.kind === 'function' && context.isClone(call.function),
+    ),
+  );
 }
 
 /** Whether `call`'s result holds state: behind an input's handle, or an argument that does. */

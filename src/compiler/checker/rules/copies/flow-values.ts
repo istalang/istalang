@@ -124,6 +124,6 @@ export function rootParameterOf(input: Input): number | undefined {
 }
 
 /** Whether variable `value` holds a value at `flow`'s entry (`entryValuesOf`). */
-export function hasEntryValue(flow: FlowFunction, value: ValueId): boolean {
+function hasEntryValue(flow: FlowFunction, value: ValueId): boolean {
   return entryValuesOf(flow).some((each) => each.value === value);
 }
