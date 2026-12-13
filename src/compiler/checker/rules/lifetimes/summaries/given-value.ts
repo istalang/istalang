@@ -1,7 +1,8 @@
 /**
  * A value a call gives (`GivenValue`): its one form, equality, what any of several alternatives
  * gives, and the value over renamed inputs. Its parts known apart (proposal 25B, S1) join as one
- * rule: kept only where every alternative gives the same parts apart.
+ * rule: kept only where every alternative gives the same parts apart. Its items join by union: the
+ * whole's relations still hold for an alternative saying none, so what any says only adds.
  */
 
 import { compareOrdered } from '../../../../../foundation/language/values/order.ts';
@@ -20,15 +21,19 @@ export function sameValue(first: GivenValue, second: GivenValue): boolean {
     [...(first.parts ?? [])].every(([key, part]) => {
       const other = second.parts?.get(key);
       return other !== undefined && sameValue(part, other);
-    })
+    }) &&
+    (first.items === undefined || second.items === undefined
+      ? first.items === second.items
+      : sameValue(first.items, second.items))
   );
 }
 
 /** `value` in its one form: its relations and parts in their keys' order. */
-export function canonicalValue({ relations, reachesItself, parts }: GivenValue): GivenValue {
+export function canonicalValue({ relations, reachesItself, parts, items }: GivenValue): GivenValue {
   return {
     relations: canonical(relations, relationKey),
     reachesItself,
+    ...(items === undefined ? {} : { items: canonicalValue(items) }),
     ...(parts === undefined
       ? {}
       : {
@@ -57,16 +62,18 @@ export function joinedValue(values: readonly GivenValue[]): GivenValue {
           ]),
         )
       : undefined;
+  const items = values.flatMap((value) => (value.items === undefined ? [] : [value.items]));
   return {
     relations: values.flatMap(({ relations }) => relations),
     reachesItself: values.some(({ reachesItself }) => reachesItself),
     ...(apart === undefined ? {} : { parts: apart }),
+    ...(items.length === 0 ? {} : { items: joinedValue(items) }),
   };
 }
 
 /** `value` over inputs renamed by `input` (none where it gives none). */
 export function mappedValue(
-  { relations, reachesItself, parts }: GivenValue,
+  { relations, reachesItself, parts, items }: GivenValue,
   input: (each: Input) => Input | undefined,
 ): GivenValue {
   const value: GivenValue = {
@@ -75,6 +82,7 @@ export function mappedValue(
       return mapped === undefined ? [] : [{ ...relation, input: mapped }];
     }),
     reachesItself,
+    ...(items === undefined ? {} : { items: mappedValue(items, input) }),
   };
   return parts === undefined
     ? value

@@ -265,7 +265,12 @@ function callAppeared(
   if (summary === undefined) {
     return extra;
   }
-  const related = summary.result.relations.filter(({ relation }) => relation !== 'movedFrom');
+  // What the result holds behind its node relates as the result does: an input's state holding
+  // its items holds what the result holds.
+  const { result } = summary;
+  const related = [...result.relations, ...(result.items?.relations ?? [])].filter(
+    ({ relation }) => relation !== 'movedFrom',
+  );
   if (related.length === 0) {
     return [];
   }

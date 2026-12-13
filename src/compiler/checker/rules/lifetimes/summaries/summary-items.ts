@@ -170,12 +170,16 @@ export const conversionKey = (conversion: Conversion) =>
  * of the call's inputs, what any watching handle may give among them, and whether its parts may
  * reach each other (a tuple of a handle and what it holds). `parts`, by key (`Nodes.partKey`: `#1`,
  * `.left`), says how each part relates, where whatever the call does gives a value made of those
- * parts apart (proposal 25B, S1); the whole's relations hold what each part's do.
+ * parts apart (proposal 25B, S1); the whole's relations hold what each part's do. `items`, at the
+ * `nodes` grain, says how what the value holds behind its node relates (an array's items), where
+ * that is more than the whole's relations say: an input's state holding them while the whole only
+ * shares with it.
  */
 export interface GivenValue {
   readonly relations: readonly ResultRelation[];
   readonly reachesItself: boolean;
   readonly parts?: ReadonlyMap<string, GivenValue>;
+  readonly items?: GivenValue;
 }
 
 /** A value related to no input: a call's fresh, or one that gives nothing a disposable. */

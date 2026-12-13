@@ -123,6 +123,11 @@ area is the implementer's.
   too. Joining alternatives (dispatched witnesses) keeps parts only where every one gives the same
   keys (`summaries/given-value.ts`). The caller holds each part in a `related` slot of the result's
   node, read for that part, and the result still holds the part read.
+- `GivenValue.items?` (the `nodes` grain) says how what the result holds behind its node relates to
+  the inputs: each relation of a node the returned value reaches. It says more than the whole's
+  relations where an input's state holds the items while the whole only shares with it
+  (`Inbox.pending`). Alternatives join it by union. The caller holds an `item` path of the result
+  related so, and blame reads it with the result's relations.
 - An opening of a handle's state (`h->items` in a callee, a place given by `&` behind a handle) is
   lifted only to the input path that is that state, at every level; an opening of a value, to the
   inputs that are, hold or reach it. What reaches state shares it through the handle, never copies it.

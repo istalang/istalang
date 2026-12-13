@@ -209,17 +209,30 @@ function resultsOf(
   const settlesSelfReaching = returned.some(
     ({ state, value }) => state.gives.get(value)?.reachesItself === true,
   );
-  const parts = isAsync ? undefined : partsGiven(analysis, returned, slots);
   return {
     result: {
       relations: [...result.values()],
       reachesItself: !isAsync && selfReaching,
-      ...(parts === undefined ? {} : { parts }),
+      ...(isAsync ? {} : insideGiven(analysis, returned, slots)),
     },
     gives: {
       relations: [...gives.values()],
       reachesItself: isAsync ? selfReaching : settlesSelfReaching,
     },
+  };
+}
+
+/** What the returned value's parts apart and items say beyond its relations (`GivenValue`). */
+function insideGiven(
+  analysis: BodyAnalysis,
+  returned: readonly (Return & { readonly value: ValueId })[],
+  slots: readonly InputSlot[],
+): Pick<GivenValue, 'parts' | 'items'> {
+  const parts = partsGiven(analysis, returned, slots);
+  const items = itemsGiven(analysis, returned, slots);
+  return {
+    ...(parts === undefined ? {} : { parts }),
+    ...(items === undefined ? {} : { items }),
   };
 }
 
@@ -254,6 +267,32 @@ function partsGiven(
     return { ...unrelatedValue, ...(parts.size === 0 ? {} : { parts: new Map(values) }) };
   });
   return byReturn.length === 0 ? undefined : joinedValue(byReturn).parts;
+}
+
+/**
+ * How what the returned value holds behind its node relates to each input, at the `nodes` grain:
+ * each relation of a node it reaches (`GivenValue.items`). None where no item relates to an input.
+ */
+function itemsGiven(
+  analysis: BodyAnalysis,
+  returned: readonly (Return & { readonly value: ValueId })[],
+  slots: readonly InputSlot[],
+): GivenValue | undefined {
+  if (!analysis.context.policy.itemsOfInputs) {
+    return undefined;
+  }
+  const items = new Map<string, ResultRelation>();
+  for (const { state, value } of returned) {
+    const reached = state.reach.reachedFrom(value).filter((node) => node !== value);
+    for (const slot of slots) {
+      const input = analysis.inputNodeOf(slot);
+      for (const relation of reached.flatMap((node) => resultRelations(state, node, input))) {
+        const toInput = { input: slot.input, relation };
+        items.set(relationKey(toInput), toInput);
+      }
+    }
+  }
+  return items.size === 0 ? undefined : { relations: [...items.values()], reachesItself: false };
 }
 
 /**
