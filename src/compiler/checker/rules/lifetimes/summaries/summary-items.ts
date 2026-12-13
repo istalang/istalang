@@ -11,12 +11,20 @@ import { typeKeys } from '../../../types/identity/type-keys.ts';
 import type { AnyType, Type } from '../../../types/type/index.ts';
 import { exactInputKey, type Input, type InvokedInput } from '../input.ts';
 
-/** A call making `from` reach `to`, or only what `to` reaches (`inside`). */
+/**
+ * A call making `from` reach `to`, or only what `to` reaches (`inside`); where it lands in `from`:
+ * in its value, held directly as a field or a whole replacement holds it, or behind it, as an
+ * unbounded value holds its items and a handle its state (`Landing`).
+ */
 export interface Effect {
   readonly from: Input;
   readonly to: Input;
   readonly inside: boolean;
+  readonly lands: Landing;
 }
+
+/** Where an effect's value lands in its holder (`Effect`). */
+export type Landing = 'in' | 'behind';
 
 /**
  * How a call's result relates to one of its inputs: holds what it holds (`aliases`), reaches it,
@@ -133,7 +141,7 @@ const spelled = typeKeys.spelledKey;
 
 /** The identity of an effect. */
 export const effectKey = (effect: Effect) =>
-  `${exactInputKey(effect.from)} ${exactInputKey(effect.to)} ${effect.inside}`;
+  `${exactInputKey(effect.from)} ${exactInputKey(effect.to)} ${effect.inside} ${effect.lands}`;
 /** The identity of a result's relation to an input. */
 export const relationKey = (relation: ResultRelation) =>
   `${exactInputKey(relation.input)} ${relation.relation}`;

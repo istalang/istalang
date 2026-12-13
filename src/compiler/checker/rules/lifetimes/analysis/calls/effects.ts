@@ -9,12 +9,11 @@
 import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
 import { type Input, sameInput } from '../../input.ts';
 import type { Summary } from '../../summaries/summary.ts';
-import type { Written } from '../body.ts';
+import type { Effect } from '../../summaries/summary-items.ts';
 import { partWholes } from '../callers/inputs.ts';
 import type { At, Bound } from '../state/bindings.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import { isParameterPart } from '../state/paths.ts';
-import { placeHolds } from '../state/places.ts';
 import { mayReassign } from '../state/value-change.ts';
 import { noteUnseenOpenings, type UnseenCall } from '../unseen/index.ts';
 import type { Instantiation } from './composition.ts';
@@ -70,7 +69,7 @@ export function applyEffects(
       reachesItself(at, from);
     } else {
       for (const value of bound(effect.to).nodes) {
-        withWatched(at, value, (each) => written(at, from, each, effect.inside));
+        withWatched(at, value, (each) => written(at, from, each, effect));
       }
     }
   }
@@ -108,11 +107,17 @@ function reachesItself({ analysis, state }: At, bound: Bound): void {
   }
 }
 
-/** `value` comes to be reached from what `holder` is bound to. */
-function written(at: At, holder: Bound, value: NodeId, inside: boolean): void {
+/** `value` comes to be reached from what `holder` is bound to, landing as `effect` says. */
+function written(
+  at: At,
+  holder: Bound,
+  value: NodeId,
+  { inside, lands }: Pick<Effect, 'inside' | 'lands'>,
+): void {
   const { analysis, state } = at;
   const { owner } = holder;
   const apart = partWholes(analysis.nodes, state, value);
+  const { placeWritten } = analysis.context.policy;
   if (owner === undefined) {
     for (const node of holder.nodes) {
       analysis.link(state, { node, exact: true }, value, { inside, apart });
@@ -120,23 +125,22 @@ function written(at: At, holder: Bound, value: NodeId, inside: boolean): void {
   } else if (owner.kind === 'heap') {
     analysis.link(state, owner.holder, value, { inside, apart });
     for (const place of inside ? [] : holder.nodes) {
-      placeReaches(at, owner.holder, place, value);
+      if (place !== owner.holder.node && owner.holder.exact) {
+        placeWritten(at, place, { value, inside, apart, lands });
+        placeReaches(at, place, value);
+      }
     }
   } else {
-    at.analysis.context.policy.placeWritten(at, owner.variable, { value, inside, apart });
+    placeWritten(at, owner.variable, { value, inside, apart, lands });
   }
 }
 
 /**
- * After a callee's effect keeps `value` in a place `holder`'s own cell holds, the variable `place`
- * naming that place's value holds it (`placeHolds`); a function value there reaches it, as a
- * closure reaches what it captured, never being it. Reaching it for any value was tried: an array
- * in a cell then holds its item twice over, and the copy demands report its next opening again.
+ * After a callee's effect keeps `value` in a place a variable's own cell holds, a function value
+ * there reaches it, as a closure reaches what it captured, never being it.
  */
-function placeReaches(at: At, holder: Written, place: NodeId, value: NodeId): void {
-  placeHolds(at, holder, place, value);
-  const type = at.analysis.nodes.typeOf(place);
-  if (place !== holder.node && holder.exact && type?.kind === 'function') {
+function placeReaches(at: At, place: NodeId, value: NodeId): void {
+  if (at.analysis.nodes.typeOf(place)?.kind === 'function') {
     at.state.reach.hold(place, value);
   }
 }

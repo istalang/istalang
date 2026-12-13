@@ -141,8 +141,9 @@ export class Copies {
   }
 
   /**
-   * Where `event`'s extra holders appeared: the opener's, where it was handed a second holder,
-   * else the other holders'.
+   * Where `event`'s extra holders appeared: the opener's, where it was handed a second holder, kept
+   * in it too where the node opened is an item it holds rather than its own; else the other
+   * holders'.
    */
   #extraHolders(copy: CopyFlow, event: CopyEvent): readonly AnchoredSpan[] {
     const { opener } = event.opening;
@@ -150,7 +151,7 @@ export class Copies {
       extraHoldersOf(copy, this.#summaryAt, { value, at: event.at, kept }).map(
         ({ site }) => site.span,
       );
-    const own = opener.kind === 'value' ? of(opener.value, false) : [];
+    const own = opener.kind === 'value' ? of(opener.value, !event.opening.own) : [];
     if (own.length > 0) {
       return own;
     }
