@@ -60,3 +60,33 @@ BENCHMARKS (base fd19fb8b6 vs branch, quiet machine, two runs each, mean ms or p
 RISK:
 - The form's p50 cost is from holding and letting go of every heap register. P2a's moves at last use should remove most of it, so watch the p50 there.
 - The snapshot writer walks values twice (tally, then write), and three times when auditing. Commits aren't benchmarked.
+
+---
+
+PHASE p1c REOPEN (debts tagged `→ p1c reopen`) — done
+
+SHIPPED:
+- **`HolderTestMode`** replaces `Writes` as the run's holder test mode. The fields are `holderTestMode` on the binding, the run seams and `testRuntime`, and `Lifetimes.testMode`. Every field is optional.
+- **One owner of adoption on arrival.** `Run.settleArrived` settles a future with a value from outside, which the future adopts. Arrivals, end watches, open runtimes, remote answers and the test world all go through it. `Settler` no longer adopts fresh nodes. Calls still adopt what they are passed at their seams. `rebound` lost its now-dead result type, so codegen emits one argument fewer.
+- **`adopt(value, handedOver)`** counts the handed-over values once in a Map and lets go of whatever the result doesn't keep. `externs.ts` calls it alone.
+- **Let-go perf.**
+  - Codegen skips a register that every path reaching the let-go has emptied. This is `codegen/empty-registers.ts` `emptyBefore`, a boolean may-own lattice over the verifier's `effectOf`.
+  - `letGo` allocates only when it disposes something.
+  - Per form change, let-go calls fell from 7.0k to 3.0k and empty values from 14.7k to 0.36k. The form module is 60 KB smaller.
+  - Codegen takes about 22 ms longer on the form (75 ms against main's 55 ms).
+DEVIATED: none
+PLAN IMPACT: Backends must emit let-gos only through `mayHold`, and code that settles a future with an outside value must use `settleArrived`.
+DEFERRED: The form p50 debt stays open (`debts.md`). The numbers below come from one process running main's build and the branch's in alternation, at load 60–100:
+
+  | vs main | wall p50 | wall mean | CPU/change |
+  |---|---|---|---|
+  | before | 1.35× | ≈1.0× | ≈1.0× |
+  | now | 1.13–1.19× | 0.83–0.89× | 0.91–1.00× |
+
+  The branch now does less main-thread work than main. What remains of the p50 gap is the shape of the distribution: main is lower at the median and pays more in its tail. The remaining candidates (a hold at birth, a release walk that skips subtrees) are worth about 3% at most.
+DEBT FILED: none. Debts 1–3 are ticked, and the perf debt is annotated with the measurements.
+QA: lozo: "VERDICT: pass (recorded again with `herd verdict p1c approve`) at `12d3241f7`. VIOLATIONS none … UNCOVERED: The new row's reference is the verifier's states. `emptyBefore` also uses the verifier's `effectOf`, so a wrong `effectOf` entry would be shared by both sides and the row would not catch it. … The six failing `aliasing` suite cases are unchanged, still pre-existing, and assigned to p4c."
+REVIEW: saki, first pass: "changes required": one owner for adoption on arrival, plus a stale comment. Both are fixed in `d40f21319`. The drift risk between `emptyBefore` and the verifier is pinned by the `skippedLetGos` sweep row against `mayOwnBefore`. Re-review: "p1c re-review: APPROVE. Run.settleArrived is the one owner of adoption on arrival; emptyBefore moved to codegen/empty-registers.ts over the shared effectOf; the sweep is held to the verifier (mayOwnBefore), so there is no third copy; slots.ts comment fixed." Its optional nits are applied in `12d3241f7`.
+RISK:
+- `effectOf` is shared by the verifier and `emptyBefore`. A wrong effect entry would fool both, although the ownership sweep's mutants still test the verifier itself.
+- The branch head still has the six `aliasing.test.ista` failures (p4c) and the depcruise violation in `editor/language-service/quick-fixes/clones.ts`. Neither comes from this phase.
