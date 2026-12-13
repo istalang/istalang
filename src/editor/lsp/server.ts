@@ -22,8 +22,8 @@ import { packageRootOf } from '../../project/package-root.ts';
 import { diagnosticsPublisher } from './diagnostics.ts';
 import type { ServedProject } from './locations.ts';
 import { completion } from './providers/completion.ts';
-import { aliasFixes } from './providers/edits/alias-fixes.ts';
 import { formatting } from './providers/edits/formatting.ts';
+import { quickFixes } from './providers/edits/quick-fixes.ts';
 import { hover } from './providers/hover.ts';
 import { inlayHints } from './providers/inlay-hints.ts';
 import { definition } from './providers/navigation/definition.ts';
@@ -42,7 +42,7 @@ const providers: readonly Provider[] = [
   foldingRanges,
   semanticTokens,
   formatting,
-  aliasFixes,
+  quickFixes,
   stdSource,
   definition,
   references,

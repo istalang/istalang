@@ -269,16 +269,16 @@ Instruction names are in `code`. A call is always to a function-table entry; for
 | Destructuring `a, b = t`, `const Pair{first} = p`, at any depth (§4.5) | the value once, then `tupleItem`, `structField` or `variantField` reads along each target's path, and a `move` or `store` per target |
 | Tuple element `t.0`, `t.0 = v` (§4.5) | `tupleItem` by position; `store` with a `tuple` step |
 | Generic functions and types (§8.1) | one entry or type per instantiation |
-| `&x` argument, reference parameter (§7.3) | `reference` to the place, passed as the argument; the parameter's register is of a `reference` type; `x` lives in a cell; `&m[k]` copies the element into a cell around the call (Places) |
+| `&x` argument, reference parameter (§7.3) | `reference` to the place, passed as the argument; the parameter's register is of a `reference` type; `x` lives in a cell; `&m[k]`, any `&` whose path steps into an `Array`'s or a `Map`'s element, is a `lend`, ended by `endLend` once the call returns; a narrowed `any` member is copied into a cell around the call (Places) |
 | `new X{…}` (§5.4) | the fields' `struct`, then `newCell` with the shared struct's entry |
-| `*x`, `*x = v`, `x->f = v`, `&x->f` (§7.3, §10.2) | `load` of the cell place reads it; a write is a `store` to it; a `&` passes a `reference` to the place to a native, and copies the part into a cell around a call of code (Places) |
+| `*x`, `*x = v`, `x->f = v`, `&x->f` (§7.3, §10.2) | `load` of the cell place reads it; a write is a `store` to it; a `&` passes a `reference` to the place, rooted at the handle's cell, a native or code alike (Places) |
 | Operators (§10.2) | a `call` to the resolved function; `x in c` calls `includes(c, x)`, and `not in` adds `not` |
 | A chain `a < b == c` (§10.2) | each operand evaluated once, in order; per link, `equal` (and `not` for `!=`) or a `call` to the `op_compare` made at its right operand and `order`, then a `branch` to the chain's end when it fails |
 | `<`, `<=`, `>`, `>=` (§10.2) | an `op_compare` call, then `order` |
 | `==`, `!=` (§10.2) | `equal`, plus `not` for `!=` |
 | `not`, `and`, `or` (§10.2) | `not`; `branch` (short-circuit) |
 | `x[k]`, slicing (§10.2) | a call to the resolved `op_index` |
-| `x[k] = v`, `a[k].b = v`, `x[k] += 1` (§10.2) | an `op_setIndex` call taking the container by `&`; a deeper write reads each element with `op_index` when it writes and writes it back with `op_setIndex` (Places); compound forms call `op_index` and the operator first |
+| `x[k] = v`, `a[k].b = v`, `x[k] += 1` (§10.2) | an `op_setIndex` call taking the container by `&`; a deeper write into an `Array`'s or a `Map`'s element is a `store` through an `element` step, and into any other container's reads each element with `op_index` when it writes and writes it back with `op_setIndex` (Places); compound forms call `op_index` and the operator first |
 | `T(x)` (§8.4) | a call to `T.from` |
 | Trait-constrained calls, `T.zero()` (§8.2) | resolved per instantiation; plain calls |
 | `for x in c` (§8.4, §11.1) | a call to `iterate`, then a loop calling the cursor it gives, a function value, until a `switch` on the `Step` it gives finds `Done`; each `Next`'s value is the item |

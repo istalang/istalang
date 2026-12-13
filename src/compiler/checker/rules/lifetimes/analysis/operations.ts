@@ -39,6 +39,7 @@ import { dispatchedCall } from './calls/dispatched.ts';
 import { giveValue } from './calls/given.ts';
 import { suppliesInvocation } from './calls/invocation.ts';
 import { invokedParameter } from './calls/invocations.ts';
+import { type LendingCallee, noteLends } from './calls/lends.ts';
 import { captureClosure, writeCell } from './captures.ts';
 import { type At, closureBindings, nodesGiven, parameterBindings } from './state/bindings.ts';
 import { type FlowState, materialize, readByKind } from './state/flow-state.ts';
@@ -131,6 +132,9 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
   call: (at, operation) => {
     const { into, call, role, arguments: args, site } = operation;
     const { analysis } = at;
+    noteLends(at, operation, {
+      summary: call.kind === 'function' ? analysis.context.calleeSummary(call) : undefined,
+    });
     if (call.kind === 'requirement') {
       const witnesses = analysis.context.witnessesOf(call);
       if (witnesses === undefined) {
@@ -159,6 +163,7 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
     const { into, callee, arguments: args, site } = operation;
     const { analysis, state } = at;
     const known = state.callees.get(callee);
+    noteLends(at, operation, lendingCalleeOf(at, known, callee));
     if (known?.kind === 'items') {
       if (analysis.nodes.isTracked(into)) {
         state.reach.fresh(into);
@@ -198,6 +203,21 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
     }
   },
 };
+
+/** What a call of the function value `callee`, known as `known`, runs, as far as its lends go. */
+function lendingCalleeOf(
+  at: At,
+  known: ReturnType<At['state']['callees']['get']>,
+  callee: NodeId,
+): LendingCallee {
+  if (known?.kind === 'closure') {
+    return { summary: known.summary };
+  }
+  if (known?.kind === 'function') {
+    return { summary: at.analysis.context.calleeSummary(known.call) };
+  }
+  return { invoked: at.analysis.functionInputOf(at.state, callee) };
+}
 
 /**
  * A value put into an `any`: code nobody sees may call its witnesses, with any values of their

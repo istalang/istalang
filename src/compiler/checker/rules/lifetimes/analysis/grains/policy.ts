@@ -6,6 +6,8 @@
  * - **Findings:** only the `handles` grain checks writes for cycles, lifts requirements to its
  *   callers and reports; the `nodes` grain records openings, writes and moves instead
  *   (nodes.ts, ../callers/inputs.ts), which no `handles` analysis ever does.
+ * - **Lends:** the `nodes` grain sums up what a function does with its `&` parameters' places
+ *   (calls/lends.ts).
  * - **Callbacks:** the `nodes` grain substitutes what a caller passes for a function parameter at
  *   each call (calls/invocations.ts); the `handles` grain runs one as unseen code relying on
  *   separations, with its producer where one commutes, its cycle checks resting on that
@@ -29,6 +31,8 @@ export interface GrainPolicy {
   readonly findsCycles: boolean;
   /** Whether a call substitutes what it passes for a function parameter (calls/invocations.ts). */
   readonly substitutesCallbacks: boolean;
+  /** Whether it sums up what it does with its `&` parameters' places (calls/lends.ts). */
+  readonly sumsLends: boolean;
   /** Whether a sync call's result holds what owns each place it was given by `&`. */
   readonly syncResultHoldsPlaces: boolean;
   /**
@@ -74,6 +78,7 @@ export const grainPolicies: Readonly<Record<Grain, GrainPolicy>> = {
   handles: {
     findsCycles: true,
     substitutesCallbacks: false,
+    sumsLends: false,
     syncResultHoldsPlaces: true,
     itemsOfInputs: false,
     separates: true,
@@ -86,6 +91,7 @@ export const grainPolicies: Readonly<Record<Grain, GrainPolicy>> = {
   nodes: {
     findsCycles: false,
     substitutesCallbacks: true,
+    sumsLends: true,
     syncResultHoldsPlaces: false,
     itemsOfInputs: true,
     separates: false,

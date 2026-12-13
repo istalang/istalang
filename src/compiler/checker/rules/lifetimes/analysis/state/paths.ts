@@ -45,7 +45,7 @@ export function partReadKindOf(part: Part, grain: Grain): ReadKind {
 
 /** How a read reaches its part at the `nodes` grain, where a collection's items are behind it. */
 function itemReadKindOf(part: Part): ReadKind {
-  if (part.kind === 'item') {
+  if (part.kind === 'item' || part.kind === 'element') {
     return 'through';
   }
   if (part.kind !== 'step' || typeof part.step === 'number') {

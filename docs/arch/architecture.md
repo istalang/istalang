@@ -228,7 +228,9 @@ src/
                                                                  constructs/declarations/module-checks.ts), tests' rules
                                                                  (testing.ts) and the calls a body reaches (reach/) at its root; computation/ (compile-time computation),
                                                                  disposal/ (disposal, must-use, `drop`), boundary/ (what externs may take, derived JSON codecs),
-                                                                 lifetimes/ (what the std's externs hold, keep and take: `lifetimes`' `@Holds`, `@UnboundedSize`, `@Keeps`, `@Takes`, read
+                                                                 lends/ (what a call may do with the places it is passed by `&`, proposal 25B rule 7: overlap, lends to
+                                                                 async calls, writes to a lent place by closures or the callee's summary, lends into function parameters
+                                                                 checked at callers, lends.ts over a module's flows), lifetimes/ (what the std's externs hold, keep and take: `lifetimes`' `@Holds`, `@UnboundedSize`, `@Keeps`, `@Takes`, read
                                                                  by what a value holds, types/properties/value-walk.ts, through the checker's `externHeldOf`; and
                                                                  static lifetimes, the cycles reaching a disposable it rejects, `checker.reachesDisposable`:
                                                                  lifetimes.ts the entries over functions and their SCC groups, run at two grains (grain-run.ts):
@@ -418,7 +420,8 @@ src/
                         and the program they make through the ProgramLoader seam), one module or folder per feature
                         (outline/: symbols.ts, folding.ts; semantic-tokens/, from syntax alone; over types: hover/,
                         inlay-hints.ts, signatures/, completion/,
-                        navigation/), reading/ (what features read of a module at a spot: a tree's tokens, scanned again
+                        navigation/), quick-fixes/ (the fixes a diagnostic offers, one table by code: quick-fixes.ts,
+                        each fix reading the diagnostic's arguments and the module's tree), reading/ (what features read of a module at a spot: a tree's tokens, scanned again
                         once, brackets paired (tokens.ts), a module and its program's checker (checked-module.ts), the
                         name at a cursor, a namespace's module, docstrings), signatures/: how a function reads
                         (signatures.ts), the call around a cursor and the parameter each written argument gives
@@ -426,7 +429,7 @@ src/
     lsp/                the language server (vscode-languageserver): server.ts (initialize, document sync, the providers),
                         providers/ (one per request; navigation/ holds a declaration, its references and renaming, and
                         outline/ document symbols and folding ranges, as language-service does, and edits/ the
-                        alias fixes and formatting), diagnostics.ts (pushed per
+                        quick fixes and formatting), diagnostics.ts (pushed per
                         open document), served-projects.ts (one project per package root: a document belongs to its file's
                         nearest package root, a copy's folder to the package linking it, else the workspace folder's), project-loader.ts (a project as `ista
                         check` loads it, open documents over it, its package layout read again only when its manifest or
