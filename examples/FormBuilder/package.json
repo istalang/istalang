@@ -5,7 +5,7 @@
   "description": "The form builder library (form-builder/) and an example app of its forms (src/)",
   "scripts": {
     "generate": "for json in src/forms/*/*.form.json; do node form-builder/generator/generate.ts \"$json\" > \"${json%.form.json}.gen.ista\" || exit 1; done",
-    "build:forms": "mkdir -p build && for dir in src/forms/*/; do form=$(basename \"$dir\"); ista build \"$dir$form-demo.ista\" --start served --out \"build/$form.live.js\" || exit 1; done",
+    "build:forms": "mkdir -p build && for dir in src/forms/*/; do form=$(basename \"$dir\"); ista build \"$dir$form-demo.ista\" --start served --out \"build/$form.live.js\" --release || exit 1; done",
     "dev": "npm run build:forms && vite",
     "build": "npm run build:forms && vite build",
     "typecheck": "tsc -p .",
