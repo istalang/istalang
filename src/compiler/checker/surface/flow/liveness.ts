@@ -1,10 +1,12 @@
 /**
- * Where a variable's life ends on each path of a flow (proposal 25B, rule 3): past its last use,
- * which is the last use of every read borrowing from it too (held-reads.ts), so a variable let go
- * there leaves no borrow reading a value nothing holds.
+ * Where a holder's life ends on each path of a flow (proposal 25B, rule 3): a variable's, or a
+ * read's that holds its value (held-reads.ts), a holder of its own. It ends past its last use,
+ * which is the last use of every read borrowing from it too, so a holder let go there leaves no
+ * borrow reading a value nothing holds.
  *
  * - **A use** reads the variable (a copy out of it at a name, a place rooted at it, a closure
- *   capturing it, an exit testing or returning it), or is where a read borrowing from it is used.
+ *   capturing it, an exit testing or returning it), or is where a read borrowing from it is used:
+ *   for a held read, a part read out of it that holds nothing itself.
  *   Assigning it whole ends what it held: it is dead just before, unless the assignment reads it.
  *   A release is no use.
  * - **It ends** after a use or an assignment it is dead after, or on an edge into a block it is
@@ -22,21 +24,21 @@ import { borrowsOf, type ReadFacts } from './held-reads.ts';
 import { type FlowPosition, positionKey, usesOf } from './uses.ts';
 
 /**
- * Where a variable's life ends: right after the operation or exit at `at`, or on the edge from
+ * Where a holder's life ends: right after the operation or exit at `at`, or on the edge from
  * block `from` into block `to`.
  */
 export type LifeEnd =
   | { readonly kind: 'after'; readonly at: FlowPosition }
   | { readonly kind: 'edge'; readonly from: BlockId; readonly to: BlockId };
 
-/** Where each variable of `flow` dies on each path (the banner), by variable. */
+/** Where each holder of `flow`, a variable or a held read, dies on each path (the banner). */
 export function lifeEndsOf(
   flow: FlowFunction,
   facts: ReadFacts,
 ): ReadonlyMap<ValueId, readonly LifeEnd[]> {
   return new Map(
-    [...usesByValue(flow, facts, 'variables')].map(
-      ([variable, uses]) => [variable, lifeEnds(uses)] as const,
+    [...usesByValue(flow, facts, 'holders')].map(
+      ([holder, uses]) => [holder, lifeEnds(uses)] as const,
     ),
   );
 }
@@ -67,13 +69,13 @@ export function liveAfterOf(
 }
 
 /**
- * What each variable of `flow`, or each value, is used and assigned at, a read borrowing from it
+ * What each holder of `flow`, or each value, is used and assigned at, a read borrowing from it
  * counted a use.
  */
 function usesByValue(
   flow: FlowFunction,
   facts: ReadFacts,
-  of: 'variables' | 'values',
+  of: 'holders' | 'values',
 ): ReadonlyMap<ValueId, Uses> {
   const borrows = borrowsOf(flow, facts);
   const { reads, writes } = usesOf(flow);
@@ -83,19 +85,21 @@ function usesByValue(
       memo(borrowing, root, () => []).push(...(borrows.used.get(read) ?? []));
     }
   }
+  // A held read's own uses are its parts' that hold nothing too (held-reads.ts `Borrows.used`).
+  const usedBy = (value: ValueId) =>
+    borrows.held.has(value)
+      ? (borrows.used.get(value) ?? [])
+      : [...(reads.get(value) ?? []), ...(borrowing.get(value) ?? [])];
   return new Map(
-    flow.values.flatMap((value, variable) =>
-      of === 'values' || value.kind === 'variable'
+    flow.values.flatMap((found, value) =>
+      of === 'values' || found.kind === 'variable' || borrows.held.has(value)
         ? [
             [
-              variable,
+              value,
               {
                 flow,
-                used: positionsOf([
-                  ...(reads.get(variable) ?? []),
-                  ...(borrowing.get(variable) ?? []),
-                ]),
-                assigned: positionsOf(writes.get(variable) ?? []),
+                used: positionsOf(usedBy(value)),
+                assigned: positionsOf(writes.get(value) ?? []),
               },
             ] as const,
           ]
