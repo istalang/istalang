@@ -156,11 +156,7 @@ export function owningBefore(
   code: CodeFunction,
   types: readonly RunType[],
 ): readonly (ReadonlySet<Register> | undefined)[] {
-  return analyzed(code, types).states.map((state) =>
-    state === undefined
-      ? undefined
-      : new Set(state.flatMap((each, register) => (each === owning ? [register] : []))),
-  );
+  return registersWhere(code, types, (state) => state === owning);
 }
 
 /**
@@ -172,10 +168,19 @@ export function mayOwnBefore(
   code: CodeFunction,
   types: readonly RunType[],
 ): readonly (ReadonlySet<Register> | undefined)[] {
-  return analyzed(code, types).states.map((state) =>
-    state === undefined
+  return registersWhere(code, types, (state) => state.has('owning'));
+}
+
+/** The registers each instruction of `code` finds in a state `holds` of; none where none reach. */
+function registersWhere(
+  code: CodeFunction,
+  types: readonly RunType[],
+  holds: (state: State) => boolean,
+): readonly (ReadonlySet<Register> | undefined)[] {
+  return analyzed(code, types).states.map((states) =>
+    states === undefined
       ? undefined
-      : new Set(state.flatMap((each, register) => (each.has('owning') ? [register] : []))),
+      : new Set(states.flatMap((state, register) => (holds(state) ? [register] : []))),
   );
 }
 
