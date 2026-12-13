@@ -37,11 +37,11 @@ import { constantExpression, literal, register } from '../literal.ts';
 import { callLine } from './calls.ts';
 import { goesThrough, goTo, when } from './control.ts';
 import { closureLiteral, operandRead, slotRead } from './dictionary-reads.ts';
-import { type HolderScope, held, letGoOf, lifetime, movedOut } from './holders.ts';
+import { type EntryHolders, held, letGoOf, lifetime, mayHold, movedOut } from './holders.ts';
 import { primitiveExpressions } from './primitives.ts';
 
 /** What emitting one entry's instructions reads. */
-export interface EntryScope extends HolderScope {
+export interface EntryScope extends EntryHolders {
   readonly index: number;
   readonly entry: CodeFunction;
   readonly functions: readonly FunctionDefinition[];
@@ -272,8 +272,10 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
       ? `pc = ${target}; if (pc === undefined) { throw unreachableHere(); } continue;`
       : `pc = ${target} ?? ${i.otherwise}; continue;`;
   },
-  return: (scope, i) => {
-    const counted = i.releasing.filter((each) => lifetime(scope, each) === 'counted').map(register);
+  return: (scope, i, at) => {
+    const counted = mayHold(scope, i.releasing, at)
+      .filter((each) => lifetime(scope, each) === 'counted')
+      .map(register);
     const value = register(i.value);
     const released = (also: readonly string[]) =>
       counted.length + also.length === 0 ? '' : `letGo(${[...counted, ...also].join(', ')}); `;
@@ -302,7 +304,7 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
     return `if (frame.stopping) { ${goTo(scope.jumps, i.stop)} } frame.parkedAt = ${at}; frame.registers = [${saved}]; return PARKED;`;
   },
   stopped: () => 'return STOPPED;',
-  letGo: (scope, i) => letGoOf(scope, i.registers),
+  letGo: (scope, i, at) => letGoOf(scope, mayHold(scope, i.registers, at)),
 };
 
 /**

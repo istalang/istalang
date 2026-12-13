@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 import { arrayValue, holdersOf, tupleValue } from '../../../../definition/values/builders.ts';
 import { valueSemanticsOf } from '../../../../definition/values/equality.ts';
-import type { CompositeValue, Value } from '../../../../definition/values/values.ts';
+import type { CompositeValue } from '../../../../definition/values/values.ts';
 import { Instance } from '../../instances/instances.ts';
 import { Cell } from '../../objects/cell.ts';
 import { Execution } from '../../objects/execution.ts';
