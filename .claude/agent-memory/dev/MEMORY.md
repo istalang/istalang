@@ -38,3 +38,4 @@
 - [Wait for go after plan](feedback_wait-go-after-plan.md) — reviewed plan ≠ go; fork phases only on the human's explicit go
 - [Record rejections](feedback_record-rejections.md) — proposals keep a rejected/reverted list with reasons; @Keeps ≠ let
 - [herd issues](feedback_herd-issues-report.md) — herd misbehaving → full report in dotfiles/docs/work/; check a lead is recorded before phase start
+- [Serial heavy tests](feedback_serial-heavy-tests.md) — parallel phases: targeted tests only; heavy runs one at a time behind a lockf lock
