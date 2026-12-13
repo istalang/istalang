@@ -33,10 +33,10 @@ import type {
 import { heldReads, readFactsOf } from '../../surface/flow/held-reads.ts';
 import { lifeEndsOf, liveAfterOf } from '../../surface/flow/liveness.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
+import { clonedValuesOf } from '../flow/cloned-values.ts';
 import type { TypeRelations } from '../lifetimes/type-facts/relations.ts';
 import type { SummaryAt } from './blame.ts';
 import { handsItsSourceOn } from './clone-uses.ts';
-import { hasEntryValue } from './flow-values.ts';
 import { type HolderEnds, holderEndsOf } from './holders/holder-ends.ts';
 
 /** What the demands read of one flow (the banner). */
@@ -119,7 +119,7 @@ export function copyFlowOf(
   const givesMade = (operation: Operation) =>
     operation.op === 'copy' && isMade(producers.get(operation.from), summaryAt);
   // Read once the flow is built: whether a clone hands on reads the keeps, which read the flow.
-  let cloned: ReadonlySet<ValueId> | undefined;
+  let cloned: ReadonlyMap<ValueId, readonly OperationOf<'call'>[]> | undefined;
   let ends: HolderEnds | undefined;
   const holderEnds = () => {
     ends ??= holderEndsOf(copy, {
@@ -151,8 +151,9 @@ export function copyFlowOf(
       return (producer?.op === 'copy' || producer?.op === 'read') && !held.has(value);
     },
     fromClone: (value) => {
-      cloned ??= clonedValues(checker, { flow, writers }, (call) => copy.cloneHandsOn(call));
-      return cloned.has(value);
+      cloned ??= clonedValuesOf(flow, (call) => isCloneCall(checker, call));
+      // A `clone` lowering hands its source on through counts as none (`handsItsSourceOn`).
+      return cloned.get(value)?.every((call) => !copy.cloneHandsOn(call)) ?? false;
     },
     cloneHandsOn: (call) => handsItsSourceOn(copy, summaryAt, call),
     givesMade,
@@ -228,44 +229,6 @@ function isHeldThroughout(flow: FlowFunction, value: ValueId, parameters: FlowPa
   }
   const parameter = parameters?.[index];
   return parameter === undefined || !ownsParameter(parameter);
-}
-
-/**
- * The values from `clone` (the banner): what a `clone` call not handing its argument on gives, and
- * the variables only such values are written into, to a fixed point.
- */
-function clonedValues(
-  checker: CheckerContext,
-  {
-    flow,
-    writers,
-  }: {
-    readonly flow: FlowFunction;
-    readonly writers: ReadonlyMap<ValueId, readonly Positioned[]>;
-  },
-  cloneHandsOn: (call: OperationOf<'call'>) => boolean,
-): ReadonlySet<ValueId> {
-  const cloned = new Set<ValueId>();
-  const gives = (operation: Operation): boolean => {
-    if (operation.op === 'copy') {
-      return cloned.has(operation.from);
-    }
-    return operation.op === 'call' && isCloneCall(checker, operation) && !cloneHandsOn(operation);
-  };
-  for (let grew = true; grew; ) {
-    grew = false;
-    for (const [value, written] of writers) {
-      // A variable holding a value at the entry holds it before any write: no `clone`'s alone.
-      if (
-        !(cloned.has(value) || hasEntryValue(flow, value)) &&
-        written.every(({ operation }) => gives(operation))
-      ) {
-        cloned.add(value);
-        grew = true;
-      }
-    }
-  }
-  return cloned;
 }
 
 /** The variable a temporary `value` copies at a name, if it does. */
