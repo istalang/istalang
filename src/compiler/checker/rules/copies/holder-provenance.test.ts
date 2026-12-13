@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { reported } from '../../check.test-kit.ts';
 import { codes, demandsOf, none } from './copies.test-kit.ts';
 
 // Who holds a node, as the `nodes` grain finds it and `rules/copies/` takes it (plan P4e): each
@@ -255,6 +256,17 @@ fn f(base: Array<Array<Int>>) -> Int:
   x[0].push(1)
   base.length() + x.length()`).codes,
     ).toEqual([codes.extra]);
+  });
+
+  it('items a clone gave, kept in arrays made here, leave those arrays nodes of their own', () => {
+    const { codes: found } = reported(`fn f(xs: Array<Array<Int>>) -> Int:
+  let long: Array<Array<Int>> = []
+  let short: Array<Array<Int>> = []
+  for each in clone(xs):
+    if each.length() > 1: long.push(each)
+    else: short.push(each)
+  long.length() + short.length()`);
+    expect(found.filter((code) => code === codes.causes || code === codes.paid)).toEqual([]);
   });
 
   it('a sibling part made of the source itself stays apart from the cloned one', () => {
