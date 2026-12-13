@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-28
+last_updated: 2026-12-13
 tags: [language, spec]
 ---
 
@@ -82,6 +82,8 @@ For the test, `pending(key)` gives the messages waiting in a key's queue, oldest
 **Failures.** The library's `assert` and `assertEq` panic on failure, and a panic in the test or in an instance it spawned fails the test at once, with that instance's message and trace, unless some instance waits for that instance's end through `result()`, which then gives the panic as an `Err`. `assert(condition)` and `assert(condition, message)` take a `Bool`; `assertEq(actual, expected)` takes any `Encodable` type, every struct, enum and tuple deriving it (§17.4), and its message shows both as JSON: `expected "expired", found "approved"`. Other values are compared with `assert(a == b)`.
 
 `await expectPanic(f)` passes only if `f` panics, and gives the panic's message. A panic freezes the instance it happens in (§12), so `f`, a sendable plain or `async` function taking nothing, is spawned as an instance of its own, and `expectPanic` waits for its `result()`, so that panic doesn't fail the test. `expectPanic` panics when `f` returns instead.
+
+**Copies' causes.** A test runs as a test build, which checks the guarantee of visible copies (§7.2): each hold of a value records whether `clone` made it, and a write that copies an `Array` or `Map` panics, failing the test, unless all of that node's holders but one came from `clone`. A copy of a node a `clone` shared holds the parts it shares as that `clone` did, and a commit keeps the record, so it still counts once the instance is read back (§14). A holder can't tell its let-go apart, so a let-go counts against a `clone` holder only once no other is left: the check may miss an unmarked copy, never fail one the source asked for. A production run records nothing.
 
 **Built in versus library.** The runtime provides the `@Suite` runner with a fresh context per test, a function's slot, which a test binds a function value to, run in its place by every call of it from the instance holding the binding and the instances spawned from it, `time.at`, `testing.handle<T>()`, `testing.spawnCrashingEveryAwait` and an `Instance`'s inspection, and the panic capture behind failures. Everything else is written in the language: `mock`, `Mock<F>` and `calls()`, which bind a replacement recording its calls to its target's slot, `test`, `group`, `skip`, `only`, `Setup` and `setups`, `FakeClock`, `FakeQueue`, the assertions and `delay`.
 

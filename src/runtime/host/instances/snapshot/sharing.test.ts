@@ -31,9 +31,13 @@ function waitingWith(held: string) {
   );
 }
 
-/** How `p/1` ends once read back by a fresh runtime, and how many nodes its writes copied. */
-async function readBack(held: string) {
-  const first = testRuntime();
+/**
+ * How `p/1` ends once read back by a fresh runtime, and how many nodes its writes copied; both
+ * runtimes check copies' causes as a test build does where `checked` says so.
+ */
+async function readBack(held: string, checked = false) {
+  const checks = { copiesEveryWrite: false, checksCopyCauses: checked };
+  const first = testRuntime({ writes: checks });
   await startToEnd(first, waitingWith(held), { instance: 'p' });
   const snapshot = snapshotFormat.read(first.store.readSnapshot('p/1') ?? '');
   let copies = 0;
@@ -41,7 +45,7 @@ async function readBack(held: string) {
     store: first.store,
     clock: first.clock,
     writes: {
-      copiesEveryWrite: false,
+      ...checks,
       copied: () => {
         copies += 1;
       },
@@ -54,7 +58,10 @@ async function readBack(held: string) {
       ? [object.value]
       : [],
   );
-  return { state, arrays, copies };
+  const clones = snapshot.objects.flatMap((object) =>
+    object.kind === 'node' && object.clones !== undefined ? [object.clones] : [],
+  );
+  return { state, arrays, copies, clones };
 }
 
 describe('a snapshot', () => {
@@ -70,5 +77,12 @@ describe('a snapshot', () => {
     expect(arrays).toEqual([]);
     expect(state).toMatchObject({ kind: 'finished' });
     expect(copies).toBe(0);
+  });
+
+  it("keeps a test build's record of a holder `clone` made, so the write it causes after reading back passes", async () => {
+    const { state, clones, copies } = await readBack('clone(xs)', true);
+    expect(clones).toEqual([1]);
+    expect(state).toMatchObject({ kind: 'finished' });
+    expect(copies).toBe(1);
   });
 });

@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-12-12
+last_updated: 2026-12-13
 tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 ---
 
@@ -53,7 +53,7 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - test what an instance disposes as it ends: a lease that logs its disposal, the messages a step or the host heard logged → `leases`, `messages`, `heard` (`src/runtime/host/instance-ends.test-kit.ts`)
 - compile and run `main()` for a body of one line or several, written unindented, beside declarations → `mainGives`; for a body as written under `_main`'s head → `mainOutcome` (`src/stdlib/prelude/prelude.test-kit.ts`)
 - probe written types in a black-box test: resolve them, compare identity, keys and assignability, spell one, list a snippet's codes, run one with its declarations as lines, several calls as one String it gives, hover or complete at `‸` → `resolveWrittenTypes`, `compareWrittenTypes`, `spelledTypeOf`, `codesOf`, `runMain`, `joinedCalls`, `definitionOf`, `hoverCodeAt`, `completionNamesAt` (`test/written-types.test-kit.ts`)
-- compile and run an `.ista` test module in memory on a manual clock → `reportsOf`, `outcomesOf`, `testModule` (`src/runtime/testing/testing.test-kit.ts`)
+- compile and run an `.ista` test module in memory on a manual clock, or its Definition edited first → `reportsOf`, `outcomesOf`, `testModule`, `testDefinitionOf`, `reportsOfDefinition` (`src/runtime/testing/testing.test-kit.ts`)
 - run the `ista` CLI in-process without spawning a child process → `runCli` (`src/cli/cli.ts`), `exitCodes`, `CliEnvironment` (`src/cli/command.ts`); with a test's environment → `ista` (`src/cli/cli.test-kit.ts`)
 - generate random token/fragment soup or randomly mutated valid programs → `soupOf` (`test/soup.ts`), `brokenText` (`test/broken.ts`)
 - generate random `Value`s or deeply nested values → `valueArbitrary`, `nested` (`src/definition/values/values.test-kit.ts`)

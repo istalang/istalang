@@ -103,7 +103,9 @@ export function declareFrame(
   const owned = enterParameters(context, slots, arguments_);
   const values = owned.map(({ variable }) => variable);
   const cells = new Map(
-    owned.flatMap(({ value, variable }) => (value === variable ? [] : [[variable, value] as const])),
+    owned.flatMap(({ value, variable }) =>
+      value === variable ? [] : [[variable, value] as const],
+    ),
   );
   const { self } = context.frame;
   if (self !== undefined) {
