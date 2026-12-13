@@ -143,6 +143,58 @@ fn rowKey(r: Row) -> Array<Int>: passOn(r)`;
     ]);
     expect(copiesOf(main, 'rowKey')).toEqual(['result aliases r']);
   });
+
+  it('closes the witnesses a dispatched generic member calls by that member', () => {
+    const main = `${keyed}struct Wrap<T> { inner: T }
+fn key<T: Keyed>(self: Wrap<T>) -> Array<Int>: self.inner.key()
+fn viaUnion(x: Row | Wrap<Row>) -> Array<Int>: x.key()
+fn viaMade(x: Made | Wrap<Made>) -> Array<Int>: x.key()
+`;
+    expect(copiesOf(main, 'viaUnion')).toEqual(['result aliases x']);
+    expect(copiesOf(main, 'viaMade')).toEqual([]);
+  });
+
+  it("keeps each call's instantiation apart where one body calls a generic with two types", () => {
+    const main = `${keyed}fn both(r: Row, m: Made) -> Array<Int>:
+  let fresh = keyOf(m)
+  let part = keyOf(r)
+  fresh.push(1)
+  part
+`;
+    expect(copiesOf(main, 'both')).toEqual(['result aliases r']);
+  });
+
+  it('closes a generic that calls itself or its sibling over the same witness', () => {
+    const main = `${keyed}fn again<T: Keyed>(x: T, n: Int) -> Array<Int>:
+  if n == 0: x.key() else: other(x, n - 1)
+fn other<T: Keyed>(x: T, n: Int) -> Array<Int>: again(x, n)
+fn top(r: Row) -> Array<Int>: again(r, 3)
+fn topMade(m: Made) -> Array<Int>: again(m, 3)
+`;
+    expect(copiesOf(main, 'top')).toEqual(['result aliases r']);
+    expect(copiesOf(main, 'topMade')).toEqual([]);
+  });
+
+  it("relates a witness's writes and kept arguments to the generic call's arguments", () => {
+    const main = `trait Link { fn link(self: Self, other: Self) }
+shared struct C { next: Array<C> = [] }
+fn link(self: C, other: C): self->next.push(other)
+fn linkIt<T: Link>(x: T, y: T): x.link(y)
+fn top(a: C, b: C): linkIt(a, b)
+`;
+    expect(copiesOf(main, 'top')).toEqual(['keeps b in a', 'writes a C']);
+  });
+
+  it("closes a witness called inside a closure of the generic body, as the body's own", () => {
+    const main = `${keyed}fn gen<T: Keyed>(x: T) -> Array<Int>:
+  let f = fn(): x.key()
+  f()
+fn top(r: Row) -> Array<Int>: gen(r)
+fn topMade(m: Made) -> Array<Int>: gen(m)
+`;
+    expect(copiesOf(main, 'top')).toEqual(['result aliases r']);
+    expect(copiesOf(main, 'topMade')).toEqual([]);
+  });
 });
 
 describe('a value moved out of what held it', () => {

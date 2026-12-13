@@ -29,7 +29,7 @@ import { sameItems } from '../../../../../foundation/structures/equality.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { cyclePathOf } from '../findings/reports.ts';
-import { exactInputKey, type Input, invokedKey, sameInput } from '../input.ts';
+import { exactInputKey, type Input, type InvokedInput, invokedKey, sameInput } from '../input.ts';
 import {
   type Conversion,
   conversionKey,
@@ -201,18 +201,22 @@ const invocationsField: SummaryField<readonly Invocation[]> = {
   joined: (lists) => lists.flat(),
   mapped: (invocations, mapping) =>
     invocations.flatMap(({ of, arguments: given, result }) => {
-      const mapped = of.kind === 'witness' ? of : mapping.input(of);
-      return mapped?.kind === 'witness' || mapped?.kind === 'parameter'
-        ? [
-            {
-              of: mapped.kind === 'witness' ? mapped : { kind: 'parameter', index: mapped.index },
-              arguments: given.map((each) => valueField.mapped(each, mapping)),
-              result: mapping.type(result),
-            },
-          ]
-        : [];
+      const mapped = mappedInvoked(of, mapping);
+      const mappedArguments = given.map((each) => valueField.mapped(each, mapping));
+      return mapped === undefined
+        ? []
+        : [{ of: mapped, arguments: mappedArguments, result: mapping.type(result) }];
     }),
 };
+
+/** An invoked function input as `mapping` takes it: a parameter to the one it maps to, if any. */
+function mappedInvoked(of: InvokedInput, mapping: SummaryMapping): InvokedInput | undefined {
+  if (of.kind === 'witness') {
+    return of;
+  }
+  const mapped = mapping.input(of);
+  return mapped?.kind === 'parameter' ? { kind: 'parameter', index: mapped.index } : undefined;
+}
 
 /** `invocations`, one per input, each argument what any of them gives there. */
 function joinedInvocations(invocations: readonly Invocation[]): readonly Invocation[] {

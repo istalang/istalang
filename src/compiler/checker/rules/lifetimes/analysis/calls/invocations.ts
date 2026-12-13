@@ -50,7 +50,9 @@ export function invokedParameter(
 
 /**
  * The witness input `call` stands for, where it is one: a requirement on a type parameter, not on
- * an `any`, and not itself generic, whose own witnesses only its call would close.
+ * an `any`, and not itself generic. A witness input is one per requirement, while each call of a
+ * generic member gives it type arguments and witnesses of its own, which that one input can't
+ * carry; such a call stays code nobody sees.
  */
 export function witnessCalled(call: RequirementCall): WitnessInput | undefined {
   const { requirement } = call;

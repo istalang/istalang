@@ -4,9 +4,10 @@
  * applied, and what it gives related to what it was given (given.ts). What it binds is
  * ../state/bindings.ts's.
  *
- * - **Witnesses** a generic callee is given are called with what its body passes them, which the
- *   caller doesn't see, so each witness's requirements are checked against the declaration graph
- *   for any values of its parameters' types.
+ * - **Witnesses** a generic callee is given run, at the `nodes` grain, as its summary's invocations
+ *   of them say (substituted-invocations.ts). At the `handles` grain they are called with what its
+ *   body passes them, which the caller doesn't see, so each witness's requirements are checked
+ *   against the declaration graph for any values of its parameters' types.
  * - **Code nobody sees** (an unknown function value, a call through `any` or a requirement): what
  *   it is given escapes, it runs as unseen code, and its result may be anything escaped.
  */
@@ -40,16 +41,15 @@ import type { NodeId } from '../state/node-numbering.ts';
 import type { Owner } from '../state/places.ts';
 import { mayReassign } from '../state/value-change.ts';
 import { openedAndWritten } from './call-items.ts';
-import { instantiated } from './composition.ts';
+import { type Instantiation, instantiated } from './composition.ts';
 import { giveResult, withWatched } from './given.ts';
 import { type Runner, substitutedInvocations } from './substituted-invocations.ts';
 
-/** How a call is made: where, giving what, of which callee, and whether it gives its future. */
+/** How a call is made: where, giving what, instantiated by what, and whether it gives its future. */
 interface CallMade {
   readonly site: NodeOf<string>;
   readonly into: ValueId;
-  readonly callee: FunctionDeclaration | undefined;
-  readonly call: FunctionCall | undefined;
+  readonly instance: Instantiation;
   readonly isAsync: boolean;
 }
 
@@ -86,8 +86,7 @@ export function applySummary(at: At, made: CallMade, summary: Summary, bindings:
 
 /** How a substitution runs what a call passed (invocations.ts). */
 const runner: Runner = {
-  apply: (at, made, summary, bindings) =>
-    applySummary(at, { ...made, callee: made.call?.function }, summary, bindings),
+  apply: (at, made, summary, bindings) => applySummary(at, made, summary, bindings),
   unknown: (at, into, given) => unknownCall(at, into, given),
 };
 
@@ -164,10 +163,10 @@ function checkCycles(
   }
   for (const cycle of summary.always) {
     const substituted = mappedCycle(cycle, (type) => substitutedAt(at, made, type));
-    at.analysis.violate({ kind: 'instance' }, made.site, substituted, made.callee);
+    at.analysis.violate({ kind: 'instance' }, made.site, substituted, calleeOf(made));
   }
-  if (made.call !== undefined) {
-    checkEscapingCalls(at, allWitnessCalls(made.call.witnesses), made.site);
+  if (made.instance.kind === 'call') {
+    checkEscapingCalls(at, allWitnessCalls(made.instance.call.witnesses), made.site);
   }
   for (const { to, member } of summary.conversions) {
     const into = substitutedAt(at, made, to);
@@ -177,8 +176,13 @@ function checkCycles(
   }
 }
 
-function substitutedAt(at: At, made: CallMade, type: Type): Type {
-  return made.call === undefined ? type : at.analysis.context.substitute(type, made.call);
+function substitutedAt(at: At, { instance }: CallMade, type: Type): Type {
+  return instance.kind === 'call' ? at.analysis.context.substitute(type, instance.call) : type;
+}
+
+/** The function a call names, which a finding at it blames. */
+function calleeOf({ instance }: CallMade): FunctionDeclaration | undefined {
+  return instance.kind === 'call' ? instance.call.function : undefined;
 }
 
 /** Checks `requirement` where the call binds its inputs, each holder against each value. */
@@ -267,7 +271,7 @@ function checkAt(
               separated: { reached: requirement.value, apart: requirement.holder },
             }
           : { kind: 'call' };
-      analysis.violate(violated, made.site, cycle, made.callee);
+      analysis.violate(violated, made.site, cycle, calleeOf(made));
     }
   } else {
     analysis.lift(state, holder.node, value, {

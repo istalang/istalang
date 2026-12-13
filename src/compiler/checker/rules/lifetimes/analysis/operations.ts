@@ -172,17 +172,16 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
         analysis.context.policy.itemRead(at, into, { cursor: callee, iterated: known.iterated });
       }
     } else if (known?.kind === 'closure') {
-      const made = { site, into, callee: undefined, call: undefined, isAsync: known.isAsync };
+      const made = { site, into, instance: { kind: 'body' }, isAsync: known.isAsync } as const;
       applySummary(at, made, known.summary, closureBindings(at, known, callee, args));
     } else if (known?.kind === 'function') {
       const { call } = known;
       const made = {
         site,
         into,
-        callee: call.function,
-        call,
+        instance: { kind: 'call', call },
         isAsync: call.function.qualifiers.async !== undefined,
-      };
+      } as const;
       const summary = analysis.context.calleeSummary(call);
       if (summary === undefined) {
         unknownCall(at, into, [callee, ...nodesGiven(at, args)]);
