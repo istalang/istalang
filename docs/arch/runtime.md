@@ -148,7 +148,7 @@ it as a native, with exactly the summary its extern predecessor had (spec §5.5)
 - A test may run every write copying (`Writes.copiesEveryWrite`), which keeps value semantics
   whatever the counts say, be told of each copy, or audit every count at each commit against what
   holds it (`host/instances/snapshot/count-audit.ts`).
-- A test build checks copies' causes (`Writes.checksCopyCauses`, set by every test world;
+- A test build checks copies' causes (`HolderTestMode.checksCopyCauses`, set by every test world;
   `run/holders/lifetimes/copy-causes.ts`; spec §18): a node counts the holders `clone` made
   (`Lifetimes.cloned`) beside its holders, at most all of them but one (a `clone` counts only while
   what it shares keeps another holder, rule 2), a let-go taking a `clone` one only past that bound,

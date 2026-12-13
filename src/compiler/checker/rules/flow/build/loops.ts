@@ -1,7 +1,9 @@
 /**
  * Loops (§8.4, §11.1), the way every iterating construct runs:
  *
- * - Over an iterable, through the cursor its `iterate` gives: the top calls the cursor and tests
+ * - Over an iterable, through the cursor its `iterate` gives: the iterable is the loop's header,
+ *   its temporaries released once `iterate` took it, as a variable lets go at its last use, so the
+ *   loop's writes find no holder of it but the cursor. The top calls the cursor and tests
  *   its step for `Next`, going on with the item it holds, or leaving past the loop on `Done`; an
  *   instantiation leaving its items no value (`Array<Never>`) goes past it alone. A
  *   spread a literal copies whole runs no loop (expressions/literals.ts).
@@ -19,6 +21,7 @@ import type {
   FieldHeader,
   Spread,
 } from '../../../../syntax/expressions/collections.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { For, Loop } from '../../../../syntax/statements/loops.ts';
 import type { OverFields } from '../../../../syntax/statements/readings.ts';
 import type { FieldPass } from '../../../surface/body/checked-iteration.ts';
@@ -45,10 +48,12 @@ type Iterating = For | Comprehension | Spread;
 export function itemLoop(
   builder: FlowBuilder,
   node: Iterating,
-  iterable: ValueId,
+  iterable: Expression,
   { scope, pass }: Passes<(item: ValueId) => void>,
 ): void {
-  const cursor = implicitCall(builder, 'iterate', { site: node, passed: [iterable] });
+  const { result: iterated, made: header } = builder.claimedIn(() => builder.expression(iterable));
+  const cursor = implicitCall(builder, 'iterate', { site: node, passed: [iterated] });
+  builder.scopes.releaseMade(header, iterable);
   loop(builder, scope, (top) => {
     const { type } = builder.valueOf(cursor);
     const step = builder.temporary(node, type?.kind === 'function' ? type.result : undefined);
@@ -80,8 +85,7 @@ export function targetsLoop(
   scope: Loop | undefined,
   body: () => void,
 ): void {
-  const iterable = builder.expression(node.iterable);
-  itemLoop(builder, node, iterable, {
+  itemLoop(builder, node, node.iterable, {
     scope,
     pass: (item) =>
       builder.scopes.inScope(node, () => {
