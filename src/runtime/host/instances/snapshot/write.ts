@@ -59,9 +59,8 @@ export interface Written {
 /** `run`'s instance as a snapshot; throws `TooDeep` for a value too deep to persist. */
 export function snapshotOf(run: Run, written: Written): Snapshot {
   const { reached } = tally(run, written);
-  const clonesOf = (node: CompositeValue) => run.lifetimes.copyCauses?.clonesOf(node) ?? 0;
   return writtenWith(run, written, (named, objects, serial) =>
-    sharingWriter({ reached, named, objects, serial, clonesOf }),
+    sharingWriter({ reached, named, objects, serial }),
   ).snapshot;
 }
 
@@ -126,14 +125,11 @@ function sharingWriter({
   named,
   objects,
   serial,
-  clonesOf,
 }: {
   readonly reached: ReadonlyMap<CompositeValue, number>;
   readonly named: (object: RunObject) => number;
   readonly objects: Map<number, PersistedObject | undefined>;
   readonly serial: number;
-  /** How many of a node's holders `clone` made, as a test build records them; 0 for any other. */
-  readonly clonesOf: (node: CompositeValue) => number;
 }): (value: Value) => Value {
   const nodes = new Map<CompositeValue, number>();
   const writtenOf = (value: Value): Value =>
@@ -151,8 +147,7 @@ function sharingWriter({
     const value = withChildValues(node, childValues(node).map(writtenOf));
     const id = serial + nodes.size + 1;
     nodes.set(node, id);
-    const clones = clonesOf(node);
-    objects.set(id, { kind: 'node', id, value, ...(clones > 0 ? { clones } : {}) });
+    objects.set(id, { kind: 'node', id, value });
     return id;
   };
   return (value) => {
