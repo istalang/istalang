@@ -50,3 +50,10 @@ RISK:
 - The unseen-code model now trusts declared words everywhere at the `nodes` grain; a native whose words under-claim (an underscore extern) is trusted silently.
 - calls.ts conflict with P2d at merge (calls.ts was split: effects.ts, unseen-given.ts).
 - Verification: every test passes (`npx vitest run`: 648 files, 24,786 tests), biome ci, depcruise, cohesion, knip, citations, build.
+
+MERGE WITH P2D (after the report above):
+- Task branch merged (1d613305e): `plainParametersOf` takes P2d's `Instantiation` (members: positions every member takes plain); P2d's Runner (substituted-invocations.ts) takes an `UnseenGiven`; P2d's own invocations (`invokedHere`) relate storage only past what words hold (`heldByWords`); the analysis knows its `esc` parameters (`AnalyzeOptions.kept`), which are never held.
+- `witnessFor` memoized per (required parameter, member, trait bound, function, type arguments) by identities, a per-checker memo (an entries table fails the revisions sweeps: identities are numbered per checker), so root-goals' "searched once" holds with the `nodes` grain computed for every function.
+- QA (recheck): VERDICT: pass. I recorded `herd verdict p3c approve` again. After merging P2d's witness substitution (`199d2e9aa`): 947 tests pass across `checker/rules`, the quick fixes, `scripts/rewrite` and `runtime/testing`. Typecheck and biome are clean. The FormBuilder examples still check with no diagnostics on a fresh build.
+- REVIEW (recheck): p3c: approve. a2b20535d keys the memo by identities (identityOf + boundKeyOf + typeKey), so the collision is gone. I accept the per-checker memo: identities are numbered per checker, so an entries table carried across revisions would answer for stale objects, and the field doc records that alternative and why it was rejected.
+- Every test passes (648 files, 24,796 tests); biome ci, depcruise, cohesion, knip, build clean.
