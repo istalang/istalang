@@ -50,7 +50,7 @@ import {
 import type { FlowState } from './state/flow-state/facts.ts';
 import { materialize, readByKind } from './state/flow-state/index.ts';
 import type { NodeId } from './state/node-numbering.ts';
-import { partReadKindOf } from './state/paths.ts';
+import { carryPaths, partReadKindOf } from './state/paths.ts';
 import { placeHolds, placeNodeOf, placeTarget } from './state/places.ts';
 import { changeValue, madeOfParts } from './state/value-change.ts';
 
@@ -364,7 +364,7 @@ function readOf(at: At, { into, from, part }: OperationOf<'read'>): void {
 
 /**
  * The parts of a value made here, each the path a read of it names, so reading one gives that
- * part, apart from the others (design.md §5.7).
+ * part, apart from the others (design.md §5.7), with the paths named in it, as a copy of it has.
  */
 function madeParts({ analysis, state }: At, { into, made, parts }: OperationOf<'make'>): void {
   const type = analysis.nodes.typeOf(into);
@@ -377,6 +377,7 @@ function madeParts({ analysis, state }: At, { into, made, parts }: OperationOf<'
     if (partType !== undefined && state.reach.isLive(node) && analysis.nodes.isTracked(node)) {
       const path = analysis.nodes.path(into, part, partType);
       state.reach.copy(path, node);
+      carryPaths(analysis.nodes, state, path, node);
       state.reach.addAlias(path, into);
     }
   }

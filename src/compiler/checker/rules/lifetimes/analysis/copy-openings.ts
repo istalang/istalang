@@ -16,8 +16,8 @@
  *   it lives, never a second holder of that variable's value.
  * - **Clone partners:** a node `clone` shares holds a holder the relations don't name (rule 4), the
  *   variable cloned from or the clone, as the grain records them (grains/nodes.ts `nodeOrigins`).
- *   They are noted apart from the other holders: a `clone` stands between them and the opener, so
- *   a copy they alone make has that `clone` as its cause (a test build's `clone` copies at once).
+ *   Holders like any other: whether a `clone` stands between one and the opener, so the copy has
+ *   a cause, is the demands' (../../copies/events.ts).
  * - **Against state** only a value of the flow holding a read of state is a holder (`holdsAgainst`).
  * - **The opener's own storage** holds no second time: whatever stands for the same holder as the
  *   node opened (its containers, the parts read out of it, a temporary naming it), and the handle
@@ -108,8 +108,6 @@ interface OpeningBase {
    */
   readonly own: boolean;
   readonly holders: readonly CopyHolder[];
-  /** The clone partners holding it beside `holders`: a `clone` stands between them and the opener. */
-  readonly partners: readonly CopyHolder[];
 }
 
 /** A node opened, by what `by` says (`OpenedBy`). */
@@ -160,14 +158,16 @@ export function noteCopyOpenings(
       analysis.copies.note({
         opener,
         own,
-        ...holdingNode(analysis, nodeHoldersOf({ analysis, state }, { node, opener, own })),
+        holders: nodeHoldersOf({ analysis, state }, { node, opener, own }).filter((holder) =>
+          mayHoldNode(analysis, holder),
+        ),
         by: unseen ? 'unseen' : 'operation',
       });
     }
   }
 }
 
-/** The holders of `node` beside `opener`, its own, and apart its clone partners where `own` (the banner). */
+/** The holders of `node` beside `opener`, its own, and its clone partners where `own` (the banner). */
 function nodeHoldersOf(
   { analysis, state }: Located,
   {
@@ -175,28 +175,12 @@ function nodeHoldersOf(
     opener,
     own,
   }: { readonly node: NodeId; readonly opener: CopyHolder; readonly own: boolean },
-): Pick<OpeningBase, 'holders' | 'partners'> {
+): readonly CopyHolder[] {
   const { nodes } = analysis;
-  const holders = distinct(
-    holdersOf({ nodes, state, givesFuture: analysis.context.givesFuture }, node, opener),
-  );
-  const partners =
-    own && opener.kind === 'value' ? clonePartnersOf(nodes, state, opener.value) : [];
-  return {
-    holders,
-    partners: distinct(partners).filter((each) => !holders.some((held) => sameHolder(held, each))),
-  };
-}
-
-/** `found`'s holders that may hold a node at all (`mayHoldNode`). */
-function holdingNode(
-  analysis: BodyAnalysis,
-  found: Pick<OpeningBase, 'holders' | 'partners'>,
-): Pick<OpeningBase, 'holders' | 'partners'> {
-  return {
-    holders: found.holders.filter((holder) => mayHoldNode(analysis, holder)),
-    partners: found.partners.filter((holder) => mayHoldNode(analysis, holder)),
-  };
+  return distinct([
+    ...holdersOf({ nodes, state, givesFuture: analysis.context.givesFuture }, node, opener),
+    ...(own && opener.kind === 'value' ? clonePartnersOf(nodes, state, opener.value) : []),
+  ]);
 }
 
 /** The holders of `node` beside `opener`, its own, in `state` (the banner). */
@@ -384,8 +368,7 @@ export function noteDisposalOpening(
       return [];
     }
     // A read of state is held by that state, whoever holds what it was read through.
-    const found = nodeHoldersOf(located, { node: value, opener, own: true });
-    const others = [...found.holders, ...found.partners];
+    const others = nodeHoldersOf(located, { node: value, opener, own: true });
     const holders = state.stateReads.has(value) ? [...others, stateHolder] : others;
     return [{ kind: 'value', value, holders }];
   });
@@ -408,7 +391,7 @@ export function noteReplacedOpening(
     return;
   }
   const opener = holderOf(located.analysis.nodes, root, 'storage') ?? stateHolder;
-  const holders = nodeHoldersOf(located, { node, opener, own: false }).holders.filter(
+  const holders = nodeHoldersOf(located, { node, opener, own: false }).filter(
     (holder) => !(holder.kind === 'value' && holder.value === written),
   );
   noteStateOpened(located, (value) => value === written, {
@@ -459,5 +442,5 @@ function noteStateOpened(
     )
     .map((value): CopyHolder => ({ kind: 'value', value }))
     .filter((holder) => mayHoldNode(analysis, holder));
-  analysis.copies.note({ opener: stateHolder, own: true, holders, partners: [], ...opened });
+  analysis.copies.note({ opener: stateHolder, own: true, holders, ...opened });
 }

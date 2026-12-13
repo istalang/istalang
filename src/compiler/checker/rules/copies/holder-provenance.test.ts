@@ -188,6 +188,31 @@ fn f(xs: Array<Int>) -> Int:
     ).toEqual(extra('xs'));
   });
 
+  // A test build shares no cause between a clone's result and a plain copy of it: the write copies
+  // for that second holder with no `clone` between them ("A write copied an array another holder
+  // shares, no `clone` making either").
+  it("a clone's result, shared plain by a second variable, is a holder a write through the clone copies for", () => {
+    expect(
+      demandsOf(`fn f() -> Int:
+  const xs = [1]
+  let b = clone(xs)
+  let d = b
+  b.push(2)
+  xs.length() + d.length() + b.length()`),
+    ).toEqual(extra('b'));
+  });
+
+  it("a global's clone, shared plain by a second variable, is such a holder as well", () => {
+    expect(
+      demandsOf(`const grid: Array<Array<Int>> = [[1], [2]]
+fn f() -> Int:
+  let g = clone(grid)
+  let h = g
+  g.push([7])
+  h.length() + grid[0].length()`),
+    ).toEqual(extra('g'));
+  });
+
   it('a sibling part made of the source itself stays apart from the cloned one', () => {
     expect(
       demandsOf(`struct B { a: Array<Int>, b: Array<Int> }
@@ -234,5 +259,21 @@ describe('a closure', () => {
   xs.push(2)
   g()`),
     ).toEqual(extra('xs'));
+  });
+});
+
+describe('a read of a variable at a name reaching a disposable', () => {
+  const lease = 'shared struct L { n: Int }\nfn dispose(self: L): ()\n';
+
+  it('holds its value to its statement’s end, so a write into it there copies', () => {
+    expect(demandsOf(`${lease}fn poke(row: &Array<L>): row[1] = row[0]`)).toEqual(extra('row'));
+  });
+
+  it('lets go at its own statement’s end, before a later one writes it', () => {
+    expect(
+      demandsOf(`${lease}fn poke(row: &Array<L>):
+  const first = row[0]
+  row[1] = first`),
+    ).toEqual(none);
   });
 });
