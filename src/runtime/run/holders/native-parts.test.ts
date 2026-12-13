@@ -22,7 +22,7 @@ const cases: readonly { readonly name: string; readonly body: string; readonly g
   let out: Array<Int> = []
   if xs is [head, ...tail]:
     let a = clone(head)
-    let rest = tail
+    let rest = clone(tail)
     rest[0].push(9)
     a.push(8)
     xs[1].push(7)
@@ -44,7 +44,7 @@ const cases: readonly { readonly name: string; readonly body: string; readonly g
       name: 'a slice of arrays',
       body: `
   let xs = [[1], [2], [3]]
-  let ys = xs[1..]
+  let ys = clone(xs)[1..]
   ys[0].push(4)
   xs[2].push(5)
   [...ys[0], -1, ...ys[1], -1, ...xs[1], -1, ...xs[2]]`,
@@ -79,7 +79,7 @@ const cases: readonly { readonly name: string; readonly body: string; readonly g
   m[2] = [2]
   let out: Array<Int> = []
   for k, v in m:
-    let w = v
+    let w = clone(v)
     w.push(k * 10)
     out.push(w.length())
   [...out, -1, ...m[1], -1, ...m[2]]`,
@@ -101,7 +101,7 @@ const cases: readonly { readonly name: string; readonly body: string; readonly g
       body: `
   let m: Map<Int, Array<Int>> = [:]
   m[1] = [1]
-  let held = m[1]
+  let held = clone(m[1])
   m.delete(1)
   held.push(2)
   [...held, -1, m.size()]`,

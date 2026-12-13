@@ -28,11 +28,13 @@ import type {
   ValueId,
 } from '../../surface/flow/flow-ir.ts';
 import { heldReads, readFactsOf } from '../../surface/flow/held-reads.ts';
-import { liveAfterOf } from '../../surface/flow/liveness.ts';
+import { lifeEndsOf, liveAfterOf } from '../../surface/flow/liveness.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
 import type { Passing } from '../../types/type/functions/passing.ts';
+import type { TypeRelations } from '../lifetimes/type-facts/relations.ts';
 import type { SummaryAt } from './blame.ts';
 import { clonePartners } from './clone-uses.ts';
+import { type HolderEnds, holderEndsOf } from './holders/holder-ends.ts';
 
 /** What the demands read of one flow (the banner). */
 export interface CopyFlow {
@@ -44,6 +46,13 @@ export interface CopyFlow {
   readonly writersOf: (value: ValueId) => readonly Positioned[];
   /** Whether `value`, a variable, is alive right after `at`. */
   readonly liveAfter: (value: ValueId, at: FlowPosition) => boolean;
+  /**
+   * Whether `value` may hold a node a write opens: its type may hold an unbounded node by value; a
+   * handle holds none, its state being the holder.
+   */
+  readonly mayHoldNodes: (value: ValueId) => boolean;
+  /** Whether `value` still holds at `at`, by rule 3's table (holders/holder-ends.ts). */
+  readonly holdsAt: (value: ValueId, at: FlowPosition) => boolean;
   /** Whether `value` is held for the whole run by what the flow doesn't own (the banner). */
   readonly heldThroughout: (value: ValueId) => boolean;
   /** Whether `value`, a temporary, is a read borrowing what it reads (the banner). */
@@ -83,7 +92,15 @@ export type FlowParameters = readonly { readonly passing: Passing }[] | undefine
 export function copyFlowOf(
   checker: CheckerContext,
   flow: FlowFunction,
-  { parameters, summaryAt }: { readonly parameters: FlowParameters; readonly summaryAt: SummaryAt },
+  {
+    parameters,
+    summaryAt,
+    relations,
+  }: {
+    readonly parameters: FlowParameters;
+    readonly summaryAt: SummaryAt;
+    readonly relations: Pick<TypeRelations, 'holdsUnbounded'>;
+  },
 ): CopyFlow {
   const { positions, producers, writers } = operationsOf(flow);
   const references = referenceParameters(flow, parameters ?? []);
@@ -107,6 +124,7 @@ export function copyFlowOf(
     );
   };
   const cloned = clonedValues(checker, writers, cloneHandsOn);
+  let ends: HolderEnds | undefined;
   const copy: CopyFlow = {
     flow,
     clonePartners: (value, at) => clonePartners(checker, copy, value, at),
@@ -114,6 +132,17 @@ export function copyFlowOf(
     producerOf: (value) => producers.get(value),
     writersOf: (value) => writers.get(value) ?? [],
     liveAfter,
+    mayHoldNodes: (value) => {
+      const type = flow.values[value]?.type;
+      return type === undefined || relations.holdsUnbounded(type);
+    },
+    holdsAt: (value, at) => {
+      ends ??= holderEndsOf(copy, {
+        reachesDisposable: (type) => checker.reachesDisposable(type),
+        lifeEnds: lifeEndsOf(flow, facts),
+      });
+      return ends.holdsAt(value, at);
+    },
     heldThroughout,
     borrows: (value) => {
       const producer = producers.get(value);

@@ -127,7 +127,7 @@ const fragments = [
   'a->watch = w',
   'b->watch = w',
   'b->hook = ista fn(): { _ = w; () }',
-  'for watcher in w->watchers: watcher()',
+  'for watcher in clone(w->watchers): watcher()',
 ];
 
 /** `body`'s statements run in `_main`, after the declarations, then a commit. */
@@ -169,10 +169,10 @@ describe('static lifetimes over fragment soups', () => {
       'wire(m)',
       'a->watch = w',
       'w->watchers = [...w->watchers, fn(): fire(m)]',
-      'for watcher in w->watchers: watcher()',
+      'for watcher in clone(w->watchers): watcher()',
       'await runtime.commit()',
       'drop a',
-      'for watcher in w->watchers: watcher()',
+      'for watcher in clone(w->watchers): watcher()',
     ];
     const text = programOf(body, extra);
     const program = stdProgramOf({ main: text });

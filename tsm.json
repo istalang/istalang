@@ -60,7 +60,6 @@
       "src/compiler/checker/surface/fields/checked-field.ts",
       // How a flow's values are used, held and live: one home beside the flow IR that lowering and
       // every flow rule share (proposal 25B).
-      "src/compiler/checker/surface/flow/hand-overs.ts",
       "src/compiler/checker/surface/flow/uses.ts",
       "src/compiler/checker/surface/patterns/checked-pattern.ts",
       "src/compiler/checker/surface/calls/resolved-call.ts",

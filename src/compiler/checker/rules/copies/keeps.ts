@@ -125,14 +125,29 @@ function holdersKeptIn(
     const parameterRoot = rootParameterOf(from);
     const root = parameterRoot === undefined ? undefined : argumentRoot(copy, call, parameterRoot);
     const key = String(root);
-    // Behind a handle of the root is state the flow doesn't own, whatever else the root keeps.
-    if (isBehind(from) || root === undefined) {
+    // Behind a handle of the root is state the flow doesn't own, whatever else the root keeps; so
+    // is a place passed by `&` lying behind one.
+    if (
+      isBehind(from) ||
+      root === undefined ||
+      (parameterRoot !== undefined && isPlacePassedBehind(call, parameterRoot))
+    ) {
       into.set(key, { kind: 'kept', root });
     } else if (!into.has(key)) {
       into.set(key, { kind: 'value', value: root });
     }
   }
   return [...into.values()];
+}
+
+/** Whether `call` passes for its parameter at `index` a place lying behind a handle. */
+function isPlacePassedBehind(call: OperationOf<'call'>, index: number): boolean {
+  return call.arguments.some(
+    (argument, position) =>
+      argument.kind === 'place' &&
+      parameterFilledBy(call, position) === index &&
+      isBehindPlace(argument.place),
+  );
 }
 
 /** Whether `place` lies behind a handle (or what a future gives), state the flow doesn't own. */

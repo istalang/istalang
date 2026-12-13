@@ -10,8 +10,10 @@
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
+import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import type { UnneededBy } from '../../diagnostics/copies.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { isCloneCall } from '../../surface/declared/clone-function.ts';
 import type { OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
@@ -47,13 +49,11 @@ function unneededCloneOf(
     return [];
   }
   const call = copy.siteOf(operation.into)?.span ?? operation.site.span;
-  const unneeded = (why: string) => [checkerDiagnostics.unneededClone(call, call, site, why)];
+  const unneeded = (why: UnneededBy) => [checkerDiagnostics.unneededClone(call, call, site, why)];
   if (isHandleType(type)) {
-    return unneeded('a handle is shared, never copied, so its clone is the same handle');
+    return unneeded('handle');
   }
-  return copy.cloneHandsOn(operation)
-    ? unneeded('nothing uses what it clones after it, so the value is handed on as it is')
-    : [];
+  return copy.cloneHandsOn(operation) ? unneeded('handedOn') : [];
 }
 
 /** The `clone` calls the value `value` came from, through copies. */
@@ -97,8 +97,23 @@ export function clonePartners(
   value: ValueId,
   at: FlowPosition,
 ): readonly ValueId[] {
-  const holds = (each: ValueId) => copy.heldThroughout(each) || copy.liveAfter(each, at);
-  const clones = copy.flow.blocks.flatMap(({ operations }) =>
+  const clones = memo(clonePairs, copy, () => clonePairsOf(checker, copy));
+  return [
+    ...clones.filter(({ holder }) => holder === value).map(({ source }) => source),
+    ...clones.filter(({ source }) => source === value).map(({ holder }) => holder),
+  ].filter((each) => each !== value && copy.holdsAt(each, at));
+}
+
+/** Each `clone` call's source and every variable its value is copied into, once per flow. */
+const clonePairs = new WeakMap<CopyFlow, readonly ClonePair[]>();
+
+interface ClonePair {
+  readonly source: ValueId;
+  readonly holder: ValueId;
+}
+
+function clonePairsOf(checker: CheckerContext, copy: CopyFlow): readonly ClonePair[] {
+  return copy.flow.blocks.flatMap(({ operations }) =>
     operations.flatMap((operation) => {
       if (operation.op !== 'call' || !isCloneCall(checker, operation)) {
         return [];
@@ -118,8 +133,4 @@ export function clonePartners(
       return source === undefined ? [] : holders.map((holder) => ({ source, holder }));
     }),
   );
-  return [
-    ...clones.filter(({ holder }) => holder === value).map(({ source }) => source),
-    ...clones.filter(({ source }) => source === value).map(({ holder }) => holder),
-  ].filter((each) => each !== value && holds(each));
 }

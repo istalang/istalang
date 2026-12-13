@@ -24,11 +24,27 @@ import type { FlowState } from './state/flow-state.ts';
 import type { NodeId } from './state/node-numbering.ts';
 import type { Nodes } from './state/nodes.ts';
 
-/** What a body's recording run notes for the copy demands: its openings, and where it is. */
+/** An opening as noted, before the run says which operation made it. */
+type NotedOpening = Omit<CopyOpening, 'operation'>;
+
+/**
+ * What a body's recording run notes for the copy demands: the openings each operation made, which
+ * the run (index.ts), knowing the operation, settles once it has run.
+ */
 export class CopyRecord {
   readonly openings: CopyOpening[] = [];
-  /** The operation the recording run is at (index.ts), which an opening is noted at. */
-  running: Operation | undefined;
+  readonly #noted: NotedOpening[] = [];
+
+  /** Notes an opening of the operation running. */
+  note(opening: NotedOpening): void {
+    this.#noted.push(opening);
+  }
+
+  /** Records what was noted as `operation`'s openings. */
+  ran(operation: Operation): void {
+    this.openings.push(...this.#noted.map((noted) => ({ ...noted, operation })));
+    this.#noted.length = 0;
+  }
 }
 
 /** A holder of a node, as a demand reads it (the banner). */
@@ -75,8 +91,7 @@ export function noteCopyOpenings(
   opened: readonly NodeId[],
   unseen: boolean,
 ): void {
-  const operation = analysis.copies.running;
-  if (!(analysis.recording && analysis.context.policy.recordsCopies) || operation === undefined) {
+  if (!(analysis.recording && analysis.context.policy.recordsCopies)) {
     return;
   }
   const { nodes } = analysis;
@@ -102,8 +117,7 @@ export function noteCopyOpenings(
         const directly = state.reach.aliases(other, node);
         return directly || state.reach.reaches(other, node) ? [{ holder, directly }] : [];
       });
-      analysis.copies.openings.push({
-        operation,
+      analysis.copies.note({
         opener,
         own: isOwnNode(nodes, node),
         holders: distinct(holders),
@@ -196,8 +210,7 @@ function distinct(found: readonly FoundHolder[]): readonly FoundHolder[] {
  * the demands narrow to the values read of state.
  */
 export function noteStateOpening({ analysis, state }: Located): void {
-  const operation = analysis.copies.running;
-  if (!(analysis.recording && analysis.context.policy.recordsCopies) || operation === undefined) {
+  if (!(analysis.recording && analysis.context.policy.recordsCopies)) {
     return;
   }
   const size = analysis.nodes.flow.values.length;
@@ -205,8 +218,7 @@ export function noteStateOpening({ analysis, state }: Located): void {
     .live()
     .filter((node) => node >= 0 && node < size && !analysis.nodes.flow.captures.includes(node))
     .map((value): FoundHolder => ({ holder: { kind: 'value', value }, directly: true }));
-  analysis.copies.openings.push({
-    operation,
+  analysis.copies.note({
     opener: { kind: 'kept' },
     own: true,
     holders,

@@ -71,8 +71,7 @@ K fn onAwait<T, K in Persistence>(self: Future<T, K>, done: Resolver<T, K>):
     _awaiting(waiting, holding)
   if _settled(self):
     # The future keeps holding its value, so what `done` decides with is a second holder of it.
-    const value = _valueOf(self)
-    _ = _decides(done, clone(value))
+    _ = _decides(done, clone(_valueOf(self)))
   else: _awaitedBy(_registeredOn(self, done))
 
 # Registers `done` on `future`, dropping those registered that can't decide any more; what waits on
@@ -487,7 +486,7 @@ K fn _parking<K in Persistence>(wait: _Wait<K>):
 # Cancels the resolvers of the cases `wait` wasn't decided for: a `select`'s losers (§15.4), each
 # `onCancel` running right after the waiter.
 K fn _losersCancelled<K in Persistence>(wait: _Wait<K>):
-  const cancels = wait->cancels
+  const cancels = clone(wait->cancels)
   wait->cancels = []
   _cancelledBut(cancels, wait->decided)
 

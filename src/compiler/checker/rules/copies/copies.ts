@@ -72,14 +72,15 @@ export class Copies {
       const copy = copyFlowOf(this.#checker, subject.flow, {
         parameters: subject.parameters,
         summaryAt: this.#summaryAt,
+        relations: this.#relations,
       });
       const openings = this.#lifetimes.copyOpeningsOf(declaration, subject.flow);
       const diagnostics = [
         ...copyEventsOf(copy, this.#summaryAt, openings).flatMap((event) =>
           this.#eventDiagnostics(copy, event, module),
         ),
-        ...keptTwiceSites(copy, { summaryAt: this.#summaryAt, relations: this.#relations }).map(
-          (site) => checkerDiagnostics.keptTwice(site.span, site.span),
+        ...keptTwiceSites(copy, { summaryAt: this.#summaryAt }).map((site) =>
+          checkerDiagnostics.keptTwice(site.span, site.span),
         ),
         ...cloneUseDiagnostics(this.#checker, copy),
       ];
@@ -130,7 +131,7 @@ export class Copies {
         ? event.keptBy.map(({ span }) => span)
         : this.#extraHolders(copy, event);
     if (extras.length === 0) {
-      return [checkerDiagnostics.uncausedCopy(written, event.by)];
+      return [checkerDiagnostics.uncausedCopy(written, event.by, reboundName(copy, event))];
     }
     return extras.map((site) => ({
       ...checkerDiagnostics.extraHolder(site, site, event.by),
@@ -189,4 +190,14 @@ export class Copies {
 /** What tells two diagnostics apart: their code and span. */
 function keyOf({ code, span }: Diagnostic<AnchoredSpan, ModuleId>): string {
   return `${code}:${String(span.segment)}:${span.from}:${span.to}`;
+}
+
+/**
+ * The variable an uncaused copy's fix rebinds to its clone right before the write, so the write
+ * pays a copy a `clone` caused: the opened variable, where the flow names one.
+ */
+function reboundName(copy: CopyFlow, event: CopyEvent): string | undefined {
+  const { opener } = event.opening;
+  const found = opener.kind === 'value' ? copy.flow.values[opener.value] : undefined;
+  return found?.kind === 'variable' ? found.entity.name.text : undefined;
 }

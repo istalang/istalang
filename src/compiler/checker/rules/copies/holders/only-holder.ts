@@ -10,13 +10,15 @@
  *   item of it is a node of its own).
  */
 
-import type { Operation, ValueId } from '../../surface/flow/flow-ir.ts';
-import type { FlowPosition } from '../../surface/flow/uses.ts';
-import { parameterFilledBy } from '../flow/passed-places.ts';
-import { keepsParameter } from '../words/kept.ts';
-import type { SummaryAt } from './blame.ts';
-import type { CopyFlow } from './flow-facts.ts';
-import { ownNodeParameterOf } from './flow-values.ts';
+import type { Operation, ValueId } from '../../../surface/flow/flow-ir.ts';
+import type { FlowPosition } from '../../../surface/flow/uses.ts';
+import { parameterFilledBy } from '../../flow/passed-places.ts';
+import { partReadKindOf } from '../../lifetimes/analysis/state/paths.ts';
+import type { Input } from '../../lifetimes/input.ts';
+import { keepsParameter } from '../../words/kept.ts';
+import type { SummaryAt } from '../blame.ts';
+import type { CopyFlow } from '../flow-facts.ts';
+import { isAsyncCall } from './holder-ends.ts';
 
 /** Whether `variable` alone holds its value at `at` (the banner). */
 export function isOnlyHolder(
@@ -77,11 +79,8 @@ function readsOnly(summaryAt: SummaryAt, operation: Operation, value: ValueId): 
       const parameter = parameterFilledBy(operation, position);
       const summary = operation.call.kind === 'function' ? summaryAt(operation.call) : undefined;
       // An async call's frame holds what it is given until it ends (proposal 25B, rule 3).
-      const async =
-        operation.call.kind === 'function' &&
-        operation.call.function.qualifiers.async !== undefined;
       return (
-        !async &&
+        !isAsyncCall(operation) &&
         parameter !== undefined &&
         summary !== undefined &&
         !keepsParameter(summary, parameter, true) &&
@@ -112,4 +111,17 @@ function readsOnly(summaryAt: SummaryAt, operation: Operation, value: ValueId): 
     default:
       return true;
   }
+}
+
+/**
+ * The parameter whose own node `input` stands for: the parameter, or a part read inside its value
+ * at the `nodes` grain, never an item of an unbounded node, a node of its own.
+ */
+function ownNodeParameterOf(input: Input): number | undefined {
+  if (input.kind === 'parameter') {
+    return input.index;
+  }
+  return input.kind === 'path' && partReadKindOf(input.part, 'nodes') === 'part'
+    ? ownNodeParameterOf(input.of)
+    : undefined;
 }

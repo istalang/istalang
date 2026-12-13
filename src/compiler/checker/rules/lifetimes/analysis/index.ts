@@ -204,9 +204,8 @@ function runRecording(
   },
 ): void {
   for (const operation of block.operations) {
-    analysis.copies.running = operation;
     runOperation(analysis, state, operation);
-    analysis.copies.running = undefined;
+    analysis.copies.ran(operation);
     if (isAsync && operation.op === 'suspend') {
       ends.seen.push(clonedState(state));
     }

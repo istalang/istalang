@@ -2,8 +2,9 @@
  * The checker's diagnostics of copy demands, codes 5230–5249 (§7.2; proposal 25B, rule 2): where a
  * write would copy an `Array` or a `Map` that no `clone` caused, and the `clone`s that cause one or
  * none, a part of the checker's one catalog (index.ts). A demand stands where the extra holder
- * appears and carries the expression a `clone` fix wraps; a `clone` the demands find unneeded
- * carries the call a fix unwraps.
+ * appears and carries the expression a `clone` fix wraps; an uncaused copy with no such expression
+ * names the variable a fix rebinds to its clone before the write; a `clone` the demands find
+ * unneeded carries the call a fix unwraps.
  */
 
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
@@ -16,8 +17,8 @@ export const copyTemplates = {
   },
   uncausedCopy: {
     code: 5231,
-    message: (by: CopiedBy) =>
-      `This copies a value ${copiedBy[by]} while two holders hold it, and no clone causes the copy (§7.2).`,
+    message: (by: CopiedBy, rebound: string | undefined) =>
+      `This copies a value ${copiedBy[by]} while two holders hold it, and no clone causes the copy${rebound === undefined ? '' : `: write ${rebound} = clone(${rebound}) before it`} (§7.2).`,
   },
   keptTwice: {
     code: 5232,
@@ -27,8 +28,8 @@ export const copyTemplates = {
   unneededClone: {
     code: 5233,
     severity: 'warning',
-    message: (_call: AnchoredSpan, _argument: AnchoredSpan, why: string) =>
-      `This clone counts for nothing: ${why} (§7.2).`,
+    message: (_call: AnchoredSpan, _argument: AnchoredSpan, why: UnneededBy) =>
+      `This clone counts for nothing: ${unneededBy[why]} (§7.2).`,
   },
   cloneCausesCopy: {
     code: 5234,
@@ -49,4 +50,12 @@ const copiedBy: Readonly<Record<CopiedBy, string>> = {
   write: 'that a later write copies',
   call: 'that a call it runs copies',
   unseen: 'that code running meanwhile may copy',
+};
+
+/** Why a `clone` counts for nothing. */
+export type UnneededBy = 'handle' | 'handedOn';
+
+const unneededBy: Readonly<Record<UnneededBy, string>> = {
+  handle: 'a handle is shared, never copied, so its clone is the same handle',
+  handedOn: 'nothing uses what it clones after it, so the value is handed on as it is',
 };
