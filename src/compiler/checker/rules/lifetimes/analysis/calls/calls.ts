@@ -35,7 +35,7 @@ import {
 } from '../state/bindings.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import type { Owner } from '../state/places.ts';
-import { openedAndWritten } from './call-items.ts';
+import { lendToFuture, openedAndWritten } from './call-items.ts';
 import { type Runner, substitutedInvocations } from './callbacks/substituted-invocations.ts';
 import type { Instantiation } from './composition.ts';
 import { applyEffects, plainParametersOf } from './effects.ts';
@@ -62,6 +62,9 @@ export function applySummary(at: At, made: CallMade, summary: Summary, bindings:
   }
   // Opened and written as bound before the call's effects relate what it was given.
   openedAndWritten(at, summary, { bound, substitute: (type) => substitutedAt(at, made, type) });
+  if (made.isAsync) {
+    lendToFuture(at, made.into, { summary, bound });
+  }
   applyEffects(at, summary, bound, plainParametersOf(at, made.instance));
   if (invoked.size > 0) {
     // Again, past every write the callee made: its callbacks may run after any of them. A summary's

@@ -9,7 +9,7 @@ fn unwrap(r: Result<Array<Int>>) -> Array<Int>:
     case Ok(xs): xs
     case Err(_): []
 
-ista async fn background(esc onDispose: ista fn() -> Unit):
+ista async fn background(onDispose: ista fn() -> Unit):
   const never = Slot.create<Unit>()
   await try { await never.take() } catch fn e: onDispose()
 

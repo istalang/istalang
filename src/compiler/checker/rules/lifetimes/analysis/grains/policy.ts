@@ -42,6 +42,14 @@ export interface GrainPolicy {
    */
   readonly resultHoldsPlaces: boolean;
   /**
+   * Whether code run at the body's own wait relates two of its inputs, or values one with an input,
+   * by their types (../unseen/index.ts `closeOver`): the `handles` grain does, a write of the body's
+   * own may close a cycle through them past it; the `nodes` grain leaves them to its callers, which
+   * relate at their waits what they gave as its escape there says, so no guess by types becomes an
+   * effect its callers apply.
+   */
+  readonly relatesInputsAtWaits: boolean;
+  /**
    * Whether a value a call gives read through an input is that input's item, a part summaries name
    * (calls/given.ts), rather than a value related to it alone.
    */
@@ -90,6 +98,7 @@ export const grainPolicies: Readonly<Record<Grain, GrainPolicy>> = {
     recordsCopies: false,
     sumsLends: false,
     resultHoldsPlaces: true,
+    relatesInputsAtWaits: true,
     itemsOfInputs: false,
     madePart: handleMadePart,
     itemRead: ({ state }, into, { cursor }) => state.reach.readThrough(into, cursor),
@@ -102,6 +111,7 @@ export const grainPolicies: Readonly<Record<Grain, GrainPolicy>> = {
     recordsCopies: true,
     sumsLends: true,
     resultHoldsPlaces: false,
+    relatesInputsAtWaits: false,
     itemsOfInputs: true,
     madePart: (at, made, part) => nodeMadePart(at, made, part, handleMadePart),
     itemRead: nodeItemRead,

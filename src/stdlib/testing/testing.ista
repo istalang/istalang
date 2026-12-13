@@ -241,7 +241,7 @@ fn assertEq<T: Encodable>(actual: T, expected: T):
 
 # Spawns `f` as an instance of its own, since a panic freezes the instance it happens in (§14), and
 # waits for its end: the message it panics with. Panics if `f` returns instead (§18).
-ista async fn expectPanic<R: Sendable>(esc f: sendable ista async fn() -> R) -> String:
+ista async fn expectPanic<R: Sendable>(f: sendable ista async fn() -> R) -> String:
   await _panicOf(spawn(f))
 
 ista async fn _panicOf<R: Sendable>(instance: Instance<R>) -> String:

@@ -72,6 +72,16 @@ function copyValue(
     state.callees.set(into, known);
   }
   carryGiven(nodes, state, { from: change.from, into, preserves });
+  carryLends(state, change.from, into);
+}
+
+/** `into`, a copy of the future `from`, is the same future: awaiting it ends the same lends. */
+function carryLends(state: FlowState, from: NodeId, into: NodeId): void {
+  for (const [call, lend] of state.lends) {
+    if (lend.futures.has(from) && !lend.futures.has(into)) {
+      state.lends.set(call, { ...lend, futures: new Set([...lend.futures, into]) });
+    }
+  }
 }
 
 /**
