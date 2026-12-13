@@ -38,7 +38,6 @@ import type {
 import type { SummaryAt } from './blame.ts';
 import type { CopyFlow } from './flow-facts.ts';
 import { originOf, producingCall, readOutOf, rootOf } from './flow-values.ts';
-import { opensClonedPart } from './holders/cloned-parts.ts';
 import { disposesAt, lettingGoAt } from './holders/disposals.ts';
 import { isAsyncCall } from './holders/holder-ends.ts';
 import { isOnlyHolder } from './holders/only-holder.ts';
@@ -115,11 +114,7 @@ function eventOf(
   const uncloned = holders.filter(
     (holder) => !(holder.kind === 'value' && copy.fromClone(holder.value)),
   );
-  const caused =
-    uncloned.length + keptBy.length < 2 ||
-    (opened !== undefined &&
-      opening.at.kind === 'operation' &&
-      opensClonedPart(copy, opening.at.operation, { variable: opened, at }));
+  const caused = uncloned.length + keptBy.length < 2;
   const values = holders.flatMap((holder) => (holder.kind === 'value' ? [holder.value] : []));
   const site = siteOf(opening.at);
   return [{ opening, at, site, values, keptBy, caused, by: copiedByOf(opening) }];
@@ -190,7 +185,6 @@ function otherHolders(
   at: FlowPosition,
 ): readonly CopyHolder[] {
   const { opener } = opening;
-  const future = opener.kind === 'value' ? awaitedFuture(copy, opener.value) : undefined;
   // What the opened value was read out of holds it as a part, whatever the relations widen.
   const readOut = opener.kind === 'value' ? readOutOf(copy, summaryAt, opener.value) : new Set();
   const holdsWhatWasReadOut = (holder: CopyHolder) =>
@@ -203,7 +197,6 @@ function otherHolders(
       lettingGoAt(copy, at).includes(holder.value)
     ) && holdsAt(copy, holder, at);
   const others = opening.holders
-    .map((found) => (future === undefined ? found : asFuture(found, future)))
     .filter(
       (found) =>
         holdsThere(found.holder) &&
@@ -325,23 +318,6 @@ function stillHolds(copy: CopyFlow, into: KeptIn, at: FlowPosition, opener: Valu
     default:
       return false;
   }
-}
-
-/**
- * The future `value` was read out of with an `await`, through the copies handing it on. State the
- * analysis finds reaching such a value reaches it through that future, which holds what it gave
- * until let go of: the future is the holder the demands judge.
- */
-function awaitedFuture(copy: CopyFlow, value: ValueId): ValueId | undefined {
-  const origin = originOf(copy, value);
-  return origin?.op === 'read' && origin.part.kind === 'given' ? origin.from : undefined;
-}
-
-/** `found`, state standing for `future` (`awaitedFuture`). */
-function asFuture(found: FoundHolder, future: ValueId): FoundHolder {
-  return found.holder.kind === 'kept'
-    ? { holder: { kind: 'value', value: future }, directly: true }
-    : found;
 }
 
 /** What copies in an opening. */
