@@ -13,12 +13,17 @@
  *   of its own, made to be held across what may change state.
  */
 
+import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
 import type { Operation, OperationOf, Place } from '../../../../surface/flow/flow-ir.ts';
 import { isHandleType } from '../../../../types/properties/handles.ts';
 import type { Type } from '../../../../types/type/index.ts';
-import { argumentFilling } from '../../../flow/passed-places.ts';
-import { isBehind, ownParameterOf } from '../../input.ts';
-import type { Summary } from '../../summaries/summary.ts';
+import { isBehindPart } from '../../../flow/behind-parts.ts';
+import {
+  holdsPartsInside,
+  isOwnInput,
+  type ResultSource,
+  sourcesOf,
+} from '../../summaries/value-sources.ts';
 import type { Holder } from '../body.ts';
 import { isInputRooted, opened, written } from '../callers/inputs.ts';
 import type { At } from '../state/bindings.ts';
@@ -26,9 +31,6 @@ import { holdItemsOf, materialize } from '../state/flow-state/index.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import { partReadKindOf } from '../state/paths.ts';
 import { placeTarget } from '../state/places.ts';
-
-/** What a `make` makes. */
-type Made = OperationOf<'make'>['made'];
 
 /** A part `part` a value `into` made holds, at `index` among its parts. */
 export interface MadePart {
@@ -154,21 +156,11 @@ function movedOut({ analysis, state }: At, place: Place, value: NodeId): void {
 function heapWritten(at: At, place: Place, holder: Holder): void {
   const { grain } = at.analysis.context.facts;
   const last = place.path.findLast(({ part }) => partReadKindOf(part, grain) === 'through');
-  if (last?.part.kind === 'behind' || last?.part.kind === 'given') {
+  if (last !== undefined && isBehindPart(last.part)) {
     written(at, [holder.node], holder.type);
   } else {
     opened(at, [holder.node], holder.type);
   }
-}
-
-/**
- * Whether a value made as `made` holds its parts inside its own node: no collection, whose items
- * are nodes of their own (lifetimes/analysis/grains/nodes.ts).
- */
-export function holdsPartsInside(
-  made: Made,
-): made is Exclude<Made, { readonly kind: 'array' | 'map' }> {
-  return made.kind !== 'array' && made.kind !== 'map';
 }
 
 /** Records whether the value `operation` gives holds a read of state (the banner). */
@@ -188,46 +180,42 @@ export function nodeOrigins(at: At, operation: Operation): void {
 function readsState({ analysis, state }: At, operation: Operation, into: NodeId): boolean {
   const reads = (value: NodeId) => state.stateReads.has(value);
   const isFunction = analysis.nodes.typeOf(into)?.kind === 'function';
-  switch (operation.op) {
-    case 'read':
-      return !isFunction && (operation.part.kind === 'behind' || reads(operation.from));
-    case 'copy':
-      return reads(operation.from);
-    case 'make':
-      return !isFunction && holdsPartsInside(operation.made) && operation.parts.some(reads);
-    case 'call': {
-      const { call } = operation;
-      const summary = call.kind === 'function' ? analysis.context.calleeSummary(call) : undefined;
-      return summary !== undefined && callReadsState(analysis.nodes, operation, summary, reads);
+  const summaryOf = (call: FunctionCall) => analysis.context.calleeSummary(call);
+  return sourcesOf(operation, { summaryOf }).some((source) => {
+    switch (source.kind) {
+      case 'copy':
+        return reads(source.from);
+      case 'part':
+        return !isFunction && (source.part.kind === 'behind' || reads(source.from));
+      case 'made':
+        return !isFunction && reads(source.from);
+      case 'result':
+        return resultReadsState(analysis.nodes, source, reads);
+      default:
+        return false;
     }
-    default:
-      return false;
-  }
+  });
 }
 
-/** Whether `call`'s result holds state: behind an input's handle, or an argument that does. */
-function callReadsState(
+/** Whether a call's result holds state by `source`: behind an input's handle, or an argument that does. */
+function resultReadsState(
   nodes: { readonly typeOf: (node: NodeId) => Type | undefined },
-  call: OperationOf<'call'>,
-  summary: Summary,
+  source: ResultSource,
   reads: (value: NodeId) => boolean,
 ): boolean {
-  return summary.result.relations.some(({ input, relation }) => {
-    // A result only sharing with an input, a `clone`'s, is a holder of its own of what it shares.
-    if (relation === 'movedFrom' || relation === 'shares') {
-      return false;
-    }
-    if (isBehind(input)) {
-      return true;
-    }
-    const index = ownParameterOf(input);
-    const argument = index === undefined ? undefined : argumentFilling(call, index);
-    if (argument === undefined) {
-      return false;
-    }
-    // A handle reaching the result holds it in its state; a result holding the handle holds no
-    // state by that, a handle being no node a write opens. A value holds it as a part.
-    const type = nodes.typeOf(argument);
-    return type !== undefined && isHandleType(type) ? relation === 'reachedBy' : reads(argument);
-  });
+  // A result only sharing with an input, a `clone`'s, is a holder of its own of what it shares.
+  if (source.items || source.relation === 'movedFrom' || source.relation === 'shares') {
+    return false;
+  }
+  if (source.behind) {
+    return true;
+  }
+  const { argument, relation } = source;
+  if (!isOwnInput(source) || argument === undefined) {
+    return false;
+  }
+  // A handle reaching the result holds it in its state; a result holding the handle holds no
+  // state by that, a handle being no node a write opens. A value holds it as a part.
+  const type = nodes.typeOf(argument);
+  return type !== undefined && isHandleType(type) ? relation === 'reachedBy' : reads(argument);
 }

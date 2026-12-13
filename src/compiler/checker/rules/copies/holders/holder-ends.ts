@@ -11,8 +11,7 @@
  * - **A variable** holds while it is alive (liveness.ts `liveAfterOf`); one whose type may reach a
  *   disposable, and a `mut` or `esc` parameter of such a type, lets go only at its block's end,
  *   unless its last use hands its value over (hand-overs.ts `handsOverAt`, asked where liveness.ts
- *   `lifeEndsOf` ends it, as lowering asks, of a copy of its whole value, the one lowering moves),
- *   so it holds until one of the two.
+ *   `lifeEndsOf` ends it, as lowering asks), so it holds until one of the two.
  * - **The function's result** holds past the exit returning it: the caller's.
  * - **An async call's frame** holds what the call was given until the future it made is awaited
  *   alone or dropped: a `select` ends only the futures its own cases made, so a future it awaits
@@ -26,7 +25,7 @@
 
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { FlowFunction, Operation, ValueId } from '../../../surface/flow/flow-ir.ts';
-import { handsOverAt } from '../../../surface/flow/hand-overs.ts';
+import { handsOverAt, type ParametersOf } from '../../../surface/flow/hand-overs.ts';
 import type { LifeEnd } from '../../../surface/flow/liveness.ts';
 import { framesEndedBy, lettingGoOf } from '../../../surface/flow/releases.ts';
 import { type FlowPosition, positionKey, usesOf } from '../../../surface/flow/uses.ts';
@@ -50,6 +49,7 @@ export function holderEndsOf(
   ends: {
     readonly reachesDisposable: (type: Type) => boolean;
     readonly lifeEnds: ReadonlyMap<ValueId, readonly LifeEnd[]>;
+    readonly parametersOf: ParametersOf;
   },
 ): HolderEnds {
   const lingering = lingeringAround(copy, ends);
@@ -106,13 +106,15 @@ function lingeringAround(
   {
     reachesDisposable,
     lifeEnds,
+    parametersOf,
   }: {
     readonly reachesDisposable: (type: Type) => boolean;
     readonly lifeEnds: ReadonlyMap<ValueId, readonly LifeEnd[]>;
+    readonly parametersOf: ParametersOf;
   },
 ): Lingering {
   const { flow } = copy;
-  const handedOver = handOvers(flow, lifeEnds);
+  const handedOver = handOvers(flow, lifeEnds, parametersOf);
   const before = new Map<string, ReadonlySet<string>>();
   const after = new Map<string, ReadonlySet<string>>();
   const lingers = (holder: ValueId) => {
@@ -198,39 +200,18 @@ function endedBy(copy: CopyFlow, operation: Operation): readonly string[] {
 function handOvers(
   flow: FlowFunction,
   lifeEnds: ReadonlyMap<ValueId, readonly LifeEnd[]>,
+  parametersOf: ParametersOf,
 ): ReadonlyMap<string, readonly ValueId[]> {
   const found = new Map<string, ValueId[]>();
   for (const [holder, ends] of lifeEnds) {
     for (const end of ends) {
       if (
         end.kind === 'after' &&
-        handsOverAt(flow, holder, end.at) &&
-        copiesWhole(flow, holder, end.at)
+        handsOverAt(flow, { variable: holder, at: end.at }, parametersOf)
       ) {
         memo(found, positionKey(end.at), () => []).push(holder);
       }
     }
   }
   return found;
-}
-
-/**
- * Whether the operation at `at` hands on `variable`'s whole value, copied out of it with no part
- * read between: only that copy lowering makes a move (`CodeWriter.movedAtLastUse`), so a part
- * read out at its last use leaves the variable holding to its block's end.
- */
-function copiesWhole(flow: FlowFunction, variable: ValueId, at: FlowPosition): boolean {
-  const operations = flow.blocks[at.block]?.operations ?? [];
-  const copied = (value: ValueId, before: number): boolean => {
-    if (value === variable) {
-      return true;
-    }
-    const index = operations
-      .slice(0, before)
-      .findLastIndex((each) => 'into' in each && each.into === value);
-    const producer = operations[index];
-    return producer?.op === 'copy' && copied(producer.from, index);
-  };
-  const operation = operations[at.index];
-  return operation?.op === 'copy' && copied(operation.from, at.index);
 }
