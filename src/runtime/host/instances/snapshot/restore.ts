@@ -27,7 +27,6 @@ import { type Handlers, handlerOf } from '../../../../foundation/structures/kind
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { Refusal } from '../../../refusal.ts';
-import { isNode } from '../../../run/holders/lifetimes/node-counts.ts';
 import type { InstanceEnd } from '../../../run/instances/instances.ts';
 import type { Invocation } from '../../../run/instances/invocations.ts';
 import { Cell } from '../../../run/objects/cell.ts';
@@ -54,7 +53,7 @@ export function restore(
   answers: ReadonlyMap<number, Invocation> = new Map(),
 ): void {
   const objects = madeObjects(run, snapshot);
-  const reading = readingOf(run, snapshot, objects);
+  const reading = readingOf(snapshot, objects);
   const { object, restored } = reading;
   for (const persisted of snapshot.objects) {
     filled(run, persisted, reading);
@@ -102,7 +101,7 @@ export function restore(
  * How `snapshot`'s values read back over `objects`: a handle names an object, or a node the
  * snapshot wrote once, read back once for every value naming it.
  */
-function readingOf(run: Run, snapshot: Snapshot, objects: ReadonlyMap<number, RunObject>): Reading {
+function readingOf(snapshot: Snapshot, objects: ReadonlyMap<number, RunObject>): Reading {
   const nodes = writtenNodes(snapshot);
   // A store's snapshot naming an object it doesn't hold doesn't fit its instance: refused, as a
   // host's, before anything of it resumes.
@@ -115,17 +114,11 @@ function readingOf(run: Run, snapshot: Snapshot, objects: ReadonlyMap<number, Ru
   };
   const restoredNodes = new Map<number, Value>();
   const named = (id: number): Value => {
-    const written = nodes.get(id);
-    if (written === undefined) {
+    const node = nodes.get(id);
+    if (node === undefined) {
       return object(id) as unknown as Value;
     }
-    return memo(restoredNodes, id, () => {
-      const node = restored(written.value);
-      if (written.clones !== undefined && isNode(node)) {
-        run.lifetimes.copyCauses?.restored(node, written.clones);
-      }
-      return node;
-    });
+    return memo(restoredNodes, id, () => restored(node));
   };
   const restored = (value: Value): Value =>
     replacingParts(value, (part) => (part.kind === 'handle' ? named(part.object) : undefined));
@@ -164,15 +157,10 @@ function madeObjects(run: Run, snapshot: Snapshot): Map<number, RunObject> {
   return objects;
 }
 
-/**
- * Each node `snapshot` wrote as an object, by its id: its value, still naming objects by id, and
- * how many of its holders `clone` made, where a test build recorded any.
- */
-function writtenNodes(
-  snapshot: Snapshot,
-): ReadonlyMap<number, { readonly value: Value; readonly clones?: number | undefined }> {
+/** The value of each node `snapshot` wrote as an object, by its id, still naming objects by id. */
+function writtenNodes(snapshot: Snapshot): ReadonlyMap<number, Value> {
   return new Map(
-    snapshot.objects.flatMap((each) => (each.kind === 'node' ? [[each.id, each]] : [])),
+    snapshot.objects.flatMap((each) => (each.kind === 'node' ? [[each.id, each.value]] : [])),
   );
 }
 

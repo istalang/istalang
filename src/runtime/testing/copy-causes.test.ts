@@ -24,6 +24,9 @@ function sharing(body: string): Definition {
   return testDefinitionOf(
     testModule(`
 struct Box { xs: Array<Int> }
+struct Pouch { cell: Shared<Array<Int>> }
+
+fn pair(xs: Array<Int>) -> (Array<Int>, Array<Int>): (xs, clone(xs))
 
 ista async fn written():
 ${indented}
@@ -71,6 +74,10 @@ describe('a test build', () => {
       'const xs = [1]\nlet ys = clone(xs)\nlet zs = clone(xs)\nys.push(2)\nzs.push(3)\nassertEq(xs, [1])',
     ],
     [
+      'an array beside another holder, written through the clone',
+      'const xs = [1]\nconst a = xs\nlet b = clone(xs)\nb.push(2)\nassertEq(xs.length() + a.length(), 2)',
+    ],
+    [
       'a clone of an array',
       'const xs = [1]\nconst ys = clone(xs)\nlet zs = clone(ys)\nzs.push(2)\nassertEq(ys, [1])',
     ],
@@ -99,11 +106,53 @@ describe('a test build', () => {
       'an array across an await',
       'const xs = [1]\nlet ys = clone(xs)\nawait time.delay(10ms)\nys.push(2)\nassertEq(xs, [1])',
     ],
+    [
+      'an array a call gives back beside its source',
+      'const xs = [1]\nlet (a, b) = pair(xs)\nb.push(2)\nassertEq(a.length() + xs.length(), 2)',
+    ],
+    [
+      'an array inside a tuple',
+      'const s = ([1], 0)\nlet t = clone(s)\nt.0.push(2)\nassertEq(s.0, [1])',
+    ],
+    [
+      'a map of arrays, writing one inside',
+      'const m = ["a": [1]]\nlet n = clone(m)\nn["a"].push(2)\nassertEq(m["a"], [1])',
+    ],
   ])('passes a write copying a `clone` of %s, and fails it with no cause', async (_, body) => {
     const definition = sharing(body);
     expect(await outcomeOf(definition)).toBe('copies › written: passed');
     expect(await outcomeOf(withoutCauses(definition))).toContain(
       'copies › written: failed: A write copied',
     );
+  });
+});
+
+describe("a test build's `clone`", () => {
+  it('shares what a handle points at, as a production build does', async () => {
+    const definition = sharing(
+      'const cell = new Shared<Array<Int>>{value: []}\nconst o = Pouch{cell}\nconst p = clone(o)\np.cell->value.push(1)\nassertEq(o.cell->value, [1])',
+    );
+    expect(await outcomeOf(definition)).toBe('copies › written: passed');
+  });
+
+  it('copies at once, so a `clone` across a commit reads back as two arrays', async () => {
+    const definition = testDefinitionOf(
+      testModule(`
+ista async fn scenario() -> Int:
+  const xs = [1]
+  let ys = clone(xs)
+  await time.delay(10ms)
+  ys.push(2)
+  xs.length() + ys.length()
+
+ista async fn readBack():
+  assertEq(await testing.spawnCrashingEveryAwait(scenario).result(), Ok(3))
+
+@Suite{"copies"}
+fn suite() -> Array<Test>: [test("read back", readBack)]
+`),
+    );
+    const [outcome] = outcomesOf(await reportsOfDefinition(definition));
+    expect(outcome).toBe('copies › read back: passed');
   });
 });

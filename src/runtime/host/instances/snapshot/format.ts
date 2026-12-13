@@ -99,17 +99,8 @@ const object = z.discriminatedUnion('kind', [
     type: typeId,
     payload: externPayload,
   }),
-  /**
-   * A composite node more than one holder shares, its parts written as any value's are, and how
-   * many of its holders `clone` made, as a test build records them (run/holders/lifetimes/
-   * copy-causes.ts).
-   */
-  z.strictObject({
-    kind: z.literal('node'),
-    id: objectId,
-    value,
-    clones: z.number().int().positive().optional(),
-  }),
+  /** A composite node more than one holder shares, its parts written as any value's are. */
+  z.strictObject({ kind: z.literal('node'), id: objectId, value }),
 ]);
 
 export type PersistedObject = z.output<typeof object>;
@@ -183,6 +174,6 @@ const body = z.strictObject({
 export type Snapshot = z.output<typeof body>;
 
 /** The format's version, bumped with every change to its shape (definition/formats/format.ts). */
-const version = 8;
+const version = 9;
 
 export const snapshotFormat = defineFormat('istalang-snapshot', version, body);

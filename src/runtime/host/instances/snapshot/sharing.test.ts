@@ -58,10 +58,7 @@ async function readBack(held: string, checked = false) {
       ? [object.value]
       : [],
   );
-  const clones = snapshot.objects.flatMap((object) =>
-    object.kind === 'node' && object.clones !== undefined ? [object.clones] : [],
-  );
-  return { state, arrays, copies, clones };
+  return { state, arrays, copies };
 }
 
 describe('a snapshot', () => {
@@ -79,10 +76,10 @@ describe('a snapshot', () => {
     expect(copies).toBe(0);
   });
 
-  it("keeps a test build's record of a holder `clone` made, so the write it causes after reading back passes", async () => {
-    const { state, clones, copies } = await readBack('clone(xs)', true);
-    expect(clones).toEqual([1]);
+  it("writes a test build's `clone` as a node of its own, so the write after reading back copies nothing", async () => {
+    const { state, arrays, copies } = await readBack('clone(xs)', true);
+    expect(arrays).toEqual([]);
     expect(state).toMatchObject({ kind: 'finished' });
-    expect(copies).toBe(1);
+    expect(copies).toBe(0);
   });
 });
