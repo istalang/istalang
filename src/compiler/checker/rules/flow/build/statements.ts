@@ -47,10 +47,10 @@ function transientVariable(builder: FlowBuilder, node: VariableDeclaration): Val
 function transient(builder: FlowBuilder, node: VariableDeclaration, variable: ValueId): void {
   const [shared, unmade] = builder.branch({ kind: 'transient', variable }) as [BlockId, BlockId];
   builder.resumeIn(unmade);
-  const { temporaries } = builder.temporariesIn(() =>
+  const { made } = builder.madeIn(() =>
     bindTargets(builder, node, builder.expression(node.initializer)),
   );
-  builder.scopes.release(builder.scopes.claim(temporaries), node);
+  builder.scopes.releaseMade(builder.scopes.claim(made), node);
   builder.continueIn(shared);
 }
 
@@ -173,7 +173,13 @@ export const statementFlows: Handlers<FlowBuilder, Statement, [], void> = {
     const entity = name === undefined ? undefined : builder.entityOf(name);
     if (entity !== undefined) {
       const dropped = builder.named(entity, builder.valueOf(value).type);
-      builder.emit({ op: 'release', site: node, values: [dropped], reads: [], reason: 'drop' });
+      builder.emit({
+        op: 'release',
+        site: node,
+        values: [dropped],
+        namedReads: [],
+        reason: 'drop',
+      });
     }
   },
 };

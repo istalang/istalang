@@ -26,7 +26,7 @@
  *   `return` releases everything, a function's own block included. Assigning a variable ends what
  *   it held, with no operation of its own.
  * - **A read of a variable at a name** is the variable's value as it stands, a temporary computed
- *   nothing of, which the construct releases apart (`reads`): it ends nothing unless it held its
+ *   nothing of, which the construct releases apart (`namedReads`): it ends nothing unless it held its
  *   value (held-reads.ts), a holder of its own, which lowering lets go of there or at its last use.
  */
 
@@ -160,7 +160,7 @@ export type Computation =
  *   settles; what each gives is read from it (`given`).
  * - `keep`: what `values` hold, kept past the scope ending here until `until` ends (§16).
  * - `release`: the end of values: a scope's variables, a construct's temporaries, or a `drop`'s;
- *   and of the reads of variables at a name the construct made (`reads`).
+ *   and of the reads of variables at a name the construct made (`namedReads`).
  * - `unknown`: code checking found a mistake in: its operands run, and what it gives is unknown.
  */
 export type Operation = { readonly site: NodeOf<string> } & (
@@ -202,7 +202,7 @@ export type Operation = { readonly site: NodeOf<string> } & (
   | {
       readonly op: 'release';
       readonly values: readonly ValueId[];
-      readonly reads: readonly ValueId[];
+      readonly namedReads: readonly ValueId[];
       readonly reason: 'end' | 'drop';
     }
   | { readonly op: 'unknown'; readonly into: ValueId; readonly operands: readonly ValueId[] }

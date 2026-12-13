@@ -7,7 +7,7 @@
  * - **A temporary** holds from where it is made through its last use, the use at the position
  *   included; a borrowed one holds nothing of its own. A read holding its value whose type may
  *   reach a disposable holds until its construct releases it (§16), a read of a variable at a name
- *   in the release's `reads`.
+ *   in the release's `namedReads`.
  * - **A variable** holds while it is alive (liveness.ts `liveAfterOf`); one whose type may reach a
  *   disposable lets go only at its block's end, unless its last use hands its value over
  *   (hand-overs.ts `handsOverAt`, asked where liveness.ts `lifeEndsOf` ends it, as lowering asks,
@@ -172,7 +172,7 @@ function endedBy(copy: CopyFlow, operation: Operation): readonly string[] {
   switch (operation.op) {
     case 'release':
       return [
-        ...[...operation.values, ...operation.reads].map(holderKey),
+        ...[...operation.values, ...operation.namedReads].map(holderKey),
         ...(operation.reason === 'drop' ? frames(operation.values) : []),
       ];
     case 'suspend':
