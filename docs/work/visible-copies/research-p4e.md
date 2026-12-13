@@ -425,3 +425,30 @@ the targeted runs never saw (runtime and compiler suites compile programs the sc
   moves registers only). `link` moved to `reach-state/link.ts` over the public API.
   Green: the 5 files + checker/rules + lowering + quick-fixes 1180; generator sweep 900 clean; scan
   vs d810cffbf hints only (more 5234/5235 where a `clone` causes the copy).
+
+## Merge-review reopen (soba): findings for the let-go schedule and blame rows
+
+- **isBehind twin:** paid (c81780812): `surface/flow/flow-graph.ts isBehindPart`.
+- **Let-go schedule (must-fix), where the two homes diverge today:**
+  - *Moves:* lowering decides on emitted code: `lowering/flow/life-ends.ts #letGo` asks
+    `handsOverAt` where `#endsHere`, then `CodeWriter.movedAtLastUse` peephole-searches back
+    (`code/last-use-moves.ts copyToMove`) for the last `copy` out of the register in straight code,
+    failing on a label, a block end, a write of the register, or a later read of a borrow of it. The
+    checker imitates it on the flow with `copies/holders/holder-ends.ts copiesWhole`, which accepts
+    only a `copy` op whose `from` chain is the variable, so `x = g(x)` (the call takes `x` whole, the
+    peephole moves the argument copy) is a move to lowering and none to the checker.
+  - *Ends:* lowering's `#endsHere` keeps to the scope's end a variable in a cell, an inline flow's
+    parameters, and borrowed or transient registers; `endsAtLastUse` lets go at the last use only of
+    a register whose type reaches no disposable; `endsAtRelease` the named reads. The checker's
+    `holderEndsOf` re-derives this from `heldThroughout`, `liveAfter`, `lingeringAround`.
+  - *Direction:* one unit in `surface/flow/` (beside hand-overs.ts, liveness.ts, releases.ts) giving
+    each holder its ends and the positions whose operation takes its whole value at a hand-over
+    (operand the variable itself, no other operand of that operation a borrow of it), given
+    `reachesDisposable` and `inline`; lowering lets go and calls `movedAtLastUse` exactly there,
+    asserting the peephole finds the copy (a failure is a divergence, `unreachable`); holder-ends
+    reads the same unit and drops `copiesWhole`.
+- **Blame from edge origins:** `copies/blame.ts` (`appearedIn`, `callAppeared`, `keptInHolders`) and
+  `copies/flow-values.ts` (`readOutOf`, `readFrom`, `originOf`) walk the flow back; the reach state
+  now carries `via` on clone edges (`reach-state/traced-relation.ts`), not yet the position that
+  added an edge. Direction: note on each edge the operation (position) that added it, so blame
+  reads where a holder came to hold the opened node.
