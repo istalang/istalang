@@ -222,3 +222,19 @@ result's items (the input's state or items), as K8's openings already lift to `i
   the callee's wait relates the global to the `&` parameter by types (closeOver), the summary carries
   it as an effect, and the caller's global then reaches `sigs` (made here): 5231 at the second call.
   The spec example passes (its callee's wait differs). Effects from widening carry no provenance.
+- **Step 2 (`readsState`) measured, not paid.** `noteStateOpened` lists every live flow value; the
+  grain would list only those holding a read of state. Tried, with `readsState` bypassed
+  (copies + lifetimes tests, 276):
+  1. sharing with any escaped node: ~40 lifetimes tests gain demands (widening shares everything);
+  2. read out of / aliasing an escaped node: same (`relateByTypes` adds `addWhole` too);
+  3. read out of / aliasing a path read behind a handle (`readsBehindHandle` over `nodes.allPaths()`):
+     8 fail. S9 (`for o in state->orders` across a wait) loses its 5230: the cursor `iterate` gives
+     neither aliases nor is read out of the behind read. Five lifetimes/separation tests gain
+     demands where the grain counts `self` (a parameter), a `.step` read out of a cursor, a
+     variable copied (`first`, `bump`) or a cursor as holding a state read and `readsState` doesn't.
+  The grain lacks the origin `readsState` derives (a value whose producer chain starts at a read
+  behind a handle or a call result related behind an input's handle, `clone` ending it); `wholes`
+  is that relation only where no widening or `#carry` added to it. Next: an origin set on
+  `ReachState` (`#readOfState`, set at a `behind`/`given` read and at a call result related behind
+  an input's handle, carried by copy/contain/readPart/readThrough, dropped by `clone`'s result and
+  never by `relateByTypes`), then filter `noteStateOpened` by it and delete `state-reads.ts`.
