@@ -208,7 +208,7 @@ function runRecording(
     const values = state.reach
       .live()
       .filter((node) => node >= 0 && node < flow.values.length && !flow.captures.includes(node));
-    noteDisposalOpening({ analysis, state }, { handedOn: () => false, letGo: values });
+    noteDisposalOpening({ analysis, state }, { handedOn: () => false, letting: values });
     analysis.copies.exited(block);
     ends.returns.push({ state, value: block.exit.value });
   } else if (isAsync && block.exit.kind === 'stop') {

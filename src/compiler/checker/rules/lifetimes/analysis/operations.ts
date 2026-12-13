@@ -61,7 +61,7 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
     if (at.analysis.nodes.flow.values[into]?.kind === 'variable') {
       // A reassignment lets go of the value the variable held, `from` handed into it.
       if (at.state.reach.isLive(into) && at.analysis.nodes.reachesDisposable(into)) {
-        noteDisposalOpening(at, { handedOn: (value) => value === from, letGo: [] });
+        noteDisposalOpening(at, { handedOn: (value) => value === from, letting: [] });
       }
       assigned(at, operation);
     }
@@ -215,7 +215,7 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
     if (values.some((value) => analysis.nodes.reachesDisposable(value))) {
       noteDisposalOpening(
         { analysis, state },
-        { handedOn: () => false, letGo: [...values, ...namedReads] },
+        { handedOn: () => false, letting: [...values, ...namedReads] },
       );
     }
     for (const value of values) {
@@ -425,7 +425,7 @@ function replacedOpening(at: At, place: Place, value: NodeId): void {
   const node = placeNodeOf(at, place, () => false);
   const root = at.analysis.canonOf(at.state, place.root) ?? place.root;
   if (node === undefined) {
-    noteDisposalOpening(at, { handedOn: (each) => each === value, letGo: [] });
+    noteDisposalOpening(at, { handedOn: (each) => each === value, letting: [] });
   } else {
     noteReplacedOpening(at, { node, root, written: value });
   }
