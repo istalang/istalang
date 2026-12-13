@@ -140,3 +140,50 @@ live async fn main() -> Array<Int>:
     expect({ gives, copies }).toEqual({ gives: [1, 2], copies: 0 });
   });
 });
+
+describe('a held read at its last use', () => {
+  it('lets go of its copy, so a write after it on the same value changes it in place', {
+    timeout: slowTestTimeout,
+  }, async () => {
+    const { gives, copies } = await ranCounting(`
+fn grown(xs: &Array<Int>):
+  const n = xs.length()
+  xs.push(n)
+
+live async fn main() -> Array<Int>:
+  let xs = [7]
+  grown(&xs)
+  grown(&xs)
+  xs
+`);
+    expect({ gives, copies }).toEqual({ gives: [7, 1, 2], copies: 0 });
+  });
+
+  it('lets go before a later write of the same statement', {
+    timeout: slowTestTimeout,
+  }, async () => {
+    const { gives, copies } = await ranCounting(`
+fn grown(xs: &Array<Int>):
+  xs.push(xs.length())
+
+live async fn main() -> Array<Int>:
+  let xs = [7]
+  grown(&xs)
+  xs
+`);
+    expect({ gives, copies }).toEqual({ gives: [7, 1], copies: 0 });
+  });
+
+  it('in a header lets go before the body writes, as pop tests the length first', {
+    timeout: slowTestTimeout,
+  }, async () => {
+    const { gives, copies } = await ranCounting(`
+live async fn main() -> Array<Int?>:
+  let xs = [1, 2, 3]
+  const last = xs.pop()
+  const before = xs.pop()
+  [last, before, xs.pop(), xs.pop()]
+`);
+    expect({ gives, copies }).toEqual({ gives: [3, 2, 1, null], copies: 0 });
+  });
+});

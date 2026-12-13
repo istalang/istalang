@@ -107,7 +107,7 @@ src/
                                                                  they are given, which field a struct item gives, struct-items.ts), flow/ (a body's flow
                                                                  IR, the one model of the order its code runs in and where its values go, flow-ir.ts, read
                                                                  as a graph in flow-graph.ts; how each value is used and where a temporary is last used,
-                                                                 uses.ts, which reads hold what they read, held-reads.ts, where a variable's life ends,
+                                                                 uses.ts, which reads hold what they read, held-reads.ts, where a holder's life ends,
                                                                  liveness.ts, and where one that may reach a disposable hands its value over at its last use,
                                                                  hand-overs.ts, which lowering and the checker's rules share; whether two places overlap,
                                                                  place-overlap.ts), declared/ (computed constants, constant-form.ts, and
