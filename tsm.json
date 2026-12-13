@@ -499,9 +499,6 @@
       "src=12",
       // One folder per std module that has natives, beside the registry and loader files.
       "src/stdlib=22",
-      // A call applied: its summary's items and effects, what it gives, its callees and lends, the
-      // callbacks it substitutes, and what unseen code it runs is given, one module each.
-      "src/compiler/checker/rules/lifetimes/analysis/calls=12",
       // A body's analysis: its record, its context's contract, its operation table, its captures and
       // the openings it notes for the copy demands, beside one folder per concern they share.
       "src/compiler/checker/rules/lifetimes/analysis=12",
@@ -514,9 +511,10 @@
       "src/compiler/checker/types/written=11"
     ],
     "max-exports-for": [
-      // What a type's values reach at a grain, the relations two reaches allow, and whether a type's
-      // values are a node at all or only their parts (`isOnlyItsParts`): one fold, read every way.
-      "src/compiler/checker/rules/lifetimes/type-facts/reach.ts=11",
+      // What a type's values reach at a grain, the relations two reaches allow, whether a type's
+      // values are a node at all or only their parts (`isOnlyItsParts`), and what a node is at each
+      // grain (`nodesAreValues`): one fold, read every way.
+      "src/compiler/checker/rules/lifetimes/type-facts/reach.ts=12",
       // The function table's schema and types, and the readers of an entry that codegen,
       // validation, folding and the run share (where a park, a transient or a built value's type is,
       // which parameters it owns).

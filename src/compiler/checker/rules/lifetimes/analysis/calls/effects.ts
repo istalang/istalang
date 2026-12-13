@@ -9,11 +9,12 @@
 import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
 import { type Input, sameInput } from '../../input.ts';
 import type { Summary } from '../../summaries/summary.ts';
-import { placeHolds } from '../body.ts';
+import type { Written } from '../body.ts';
 import { partWholes } from '../callers/inputs.ts';
 import type { At, Bound } from '../state/bindings.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import { isParameterPart } from '../state/paths.ts';
+import { placeHolds } from '../state/places.ts';
 import { mayReassign } from '../state/value-change.ts';
 import { noteUnseenOpenings, type UnseenCall } from '../unseen/index.ts';
 import type { Instantiation } from './composition.ts';
@@ -119,9 +120,23 @@ function written(at: At, holder: Bound, value: NodeId, inside: boolean): void {
   } else if (owner.kind === 'heap') {
     analysis.link(state, owner.holder, value, { inside, apart });
     for (const place of inside ? [] : holder.nodes) {
-      placeHolds(at, owner.holder, place, value);
+      placeReaches(at, owner.holder, place, value);
     }
   } else {
     at.analysis.context.policy.placeWritten(at, owner.variable, { value, inside, apart });
+  }
+}
+
+/**
+ * After a callee's effect keeps `value` in a place `holder`'s own cell holds, the variable `place`
+ * naming that place's value holds it (`placeHolds`); a function value there reaches it, as a
+ * closure reaches what it captured, never being it. Reaching it for any value was tried: an array
+ * in a cell then holds its item twice over, and the copy demands report its next opening again.
+ */
+function placeReaches(at: At, holder: Written, place: NodeId, value: NodeId): void {
+  placeHolds(at, holder, place, value);
+  const type = at.analysis.nodes.typeOf(place);
+  if (place !== holder.node && holder.exact && type?.kind === 'function') {
+    at.state.reach.hold(place, value);
   }
 }

@@ -24,6 +24,7 @@ import {
   type Grain,
   type HandleReach,
   isOnlyItsParts,
+  nodesAreValues,
   reachesAnything,
   reachOf,
   sameHandleReach,
@@ -53,10 +54,9 @@ export function typeFactsOf(checker: CheckerContext, grain: Grain): AnalysisCont
   const { holdsUnbounded } = typeRelations(checker, { isUnbounded });
   return {
     grain,
-    tracked:
-      grain === 'handles'
-        ? (type) => relevanceOf(checker, type) !== 'no'
-        : (type) => reachesAnything(reachOfType(type)),
+    tracked: nodesAreValues(grain)
+      ? (type) => reachesAnything(reachOfType(type))
+      : (type) => relevanceOf(checker, type) !== 'no',
     relevanceOf: (type) => relevanceOf(checker, type),
     reachOf: reachOfType,
     knownReachOf: (type) => knownHandles.get(typeKey(type), type),
