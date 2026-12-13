@@ -71,6 +71,10 @@ describe('a test build', () => {
       'const xs = [1]\nlet ys = clone(xs)\nlet zs = clone(xs)\nys.push(2)\nzs.push(3)\nassertEq(xs, [1])',
     ],
     [
+      'an array beside another holder, written through the clone',
+      'const xs = [1]\nconst a = xs\nlet b = clone(xs)\nb.push(2)\nassertEq(xs.length() + a.length(), 2)',
+    ],
+    [
       'a clone of an array',
       'const xs = [1]\nconst ys = clone(xs)\nlet zs = clone(ys)\nzs.push(2)\nassertEq(ys, [1])',
     ],

@@ -145,16 +145,13 @@ it as a native, with exactly the summary its extern predecessor had (spec §5.5)
   or replaces a held container and breaks the lends holding it, and the next access through a
   broken lend, or one made from it, or its end, panics. A termination unwinding past open lends
   ends them unchecked, innermost first.
-- A test may run every write copying (`Writes.copiesEveryWrite`), which keeps value semantics
+- A test may run every write copying (`HolderTestMode.copiesEveryWrite`), which keeps value semantics
   whatever the counts say, be told of each copy, or audit every count at each commit against what
   holds it (`host/instances/snapshot/count-audit.ts`).
 - A test build checks copies' causes (`HolderTestMode.checksCopyCauses`, set by every test world;
-  `run/holders/lifetimes/copy-causes.ts`; spec §18): a node counts the holders `clone` made
-  (`Lifetimes.cloned`) beside its holders, at most all of them but one (a `clone` counts only while
-  what it shares keeps another holder, rule 2), a let-go taking a `clone` one only past that bound,
-  and a write copying an `Array` or `Map` panics unless all its holders but one came from `clone`,
-  a pinned one's included. A copy of a node a `clone` shared holds the parts it shares as `clone`'s,
-  and a snapshot writes a shared node's record (`clones`), which reading back restores.
+  `run/holders/lifetimes/copy-causes.ts`; spec §18): `clone` (`Lifetimes.cloned`) gives its holder
+  a copy of the value's nodes, handles still shared, so no node is shared through a `clone`, and a
+  write copying an `Array` or `Map`, a pinned one's included, panics.
 - An async call holds what it was given for a parameter it borrows until it ends
   (`Execution.given`); one it owns, its call handed over, its frame's register holds.
 - A call hands an argument over to a `mut` or `esc` parameter its callee owns (proposal 25B,

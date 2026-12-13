@@ -1,20 +1,32 @@
 /**
- * A test build's copy causes (proposal 25B, rule 3): a write copying an `Array` or `Map` node other
- * holders share fails unless all of them but one came from `clone`; a production run checks none.
+ * A test build's copy causes (proposal 25B, rule 3): its `clone` gives a copy of its own, handles
+ * still shared, so a write copying an `Array` or `Map` another holder shares fails, whichever
+ * holder writes; a production run's `clone` shares, and checks nothing.
  */
 
 import { describe, expect, it } from 'vitest';
-import { arrayValue, structValue } from '../../../../definition/values/builders.ts';
+import { arrayValue, structValue, tupleValue } from '../../../../definition/values/builders.ts';
 import { valueSemanticsOf } from '../../../../definition/values/equality.ts';
-import { type CompositeValue, childValues } from '../../../../definition/values/values.ts';
+import {
+  type CompositeValue,
+  childValues,
+  type Value,
+} from '../../../../definition/values/values.ts';
 import { Panic } from '../../../natives/panic.ts';
+import { Cell } from '../../objects/cell.ts';
+import type { RunObject } from '../../objects/run-object.ts';
 import { Lifetimes } from './index.ts';
 
-/** Lifetimes of a test build, checking copies' causes, or of a production run. */
-function lifetimes(checksCopyCauses = true): Lifetimes {
-  return new Lifetimes(() => [], valueSemanticsOf([]), {
-    checksCopyCauses,
-  });
+/** Lifetimes of a test build, checking copies' causes, or of a production run, noting disposals. */
+function lifetimes(checksCopyCauses = true, disposed: RunObject[] = []): Lifetimes {
+  return new Lifetimes(
+    (object) => {
+      disposed.push(object);
+      return [];
+    },
+    valueSemanticsOf([]),
+    { checksCopyCauses },
+  );
 }
 
 /** A fresh array, held once, as its builder's register holds it. */
@@ -24,65 +36,92 @@ function heldArray(run: Lifetimes): CompositeValue {
   return node;
 }
 
-describe('a write copying a shared array', () => {
-  it('fails where no `clone` made its second holder', () => {
+/** `clone`'s holder of `value`, as compiled code reads it. */
+function cloneOf(run: Lifetimes, value: Value): CompositeValue {
+  return run.cloned(value) as CompositeValue;
+}
+
+describe("a test build's `clone`", () => {
+  it("gives a copy of its own, so its writes and the original holder's change each in place", () => {
     const run = lifetimes();
     const xs = heldArray(run);
-    run.hold(xs);
-    expect(() => run.owned(xs)).toThrow(Panic);
+    const ys = cloneOf(run, xs);
+    expect(ys).not.toBe(xs);
+    expect(ys).toEqual(xs);
+    expect(run.owned(ys)).toBe(ys);
+    expect(run.owned(xs)).toBe(xs);
   });
 
-  it('passes where `clone` made it, whichever holder writes', () => {
+  it('copies the nodes inside, so a write into a part changes it in place', () => {
     const run = lifetimes();
-    const xs = heldArray(run);
-    run.cloned(xs);
-    expect(run.owned(xs)).not.toBe(xs);
+    const order = run.adopt(structValue(0, [arrayValue([1n])]));
+    const copy = cloneOf(run, order);
+    const items = [{ kind: 'field', index: 0 }] as const;
+    expect(run.opened(copy, items).node).toBe(childValues(copy)[0]);
+    expect(childValues(copy)[0]).not.toBe(childValues(order)[0]);
   });
 
-  it('fails where a third holder, no `clone`, shares it too', () => {
-    const run = lifetimes();
-    const xs = heldArray(run);
-    run.cloned(xs);
-    run.hold(xs);
-    expect(() => run.owned(xs)).toThrow(Panic);
-  });
-
-  it('counts a `clone` for nothing once what it shares has no other holder (rule 2)', () => {
-    const run = lifetimes();
-    const xs = heldArray(run);
-    run.cloned(xs);
+  it('shares a handle, which stays until the copy lets go of it too', () => {
+    const disposed: RunObject[] = [];
+    const run = lifetimes(true, disposed);
+    const cell = new Cell(1, null, { valueCounted: false, counted: true });
+    const xs = run.adopt(tupleValue([cell]));
+    const ys = cloneOf(run, xs);
+    expect(childValues(ys)[0]).toBe(cell);
+    expect(cell.count).toBe(2);
     run.letGo(xs);
-    run.hold(xs);
-    expect(() => run.owned(xs)).toThrow(Panic);
+    expect(disposed).toEqual([]);
+    run.letGo(ys);
+    expect(disposed).toEqual([cell]);
   });
 
-  it('counts a `clone` of a value nothing else holds for nothing', () => {
+  it('of a pinned array is an array of its own, which writes in place', () => {
     const run = lifetimes();
-    const xs = arrayValue([1n]);
-    run.cloned(xs);
-    run.hold(xs);
-    expect(() => run.owned(xs)).toThrow(Panic);
+    const constant = arrayValue([1n]);
+    run.pin(constant);
+    const ys = cloneOf(run, constant);
+    expect(run.owned(ys)).toBe(ys);
   });
+});
 
-  it('never fails in a production run, which records no cause', () => {
-    const run = lifetimes(false);
+describe('a write copying a shared array, in a test build', () => {
+  it('fails where its holder shares it with no `clone`', () => {
+    const run = lifetimes();
     const xs = heldArray(run);
     run.hold(xs);
-    expect(run.owned(xs)).not.toBe(xs);
-    expect(run.copyCauses).toBeUndefined();
+    expect(() => run.owned(xs)).toThrow(Panic);
   });
 
-  it('of a pinned array fails unless `clone` shares it', () => {
-    const unmarked = lifetimes();
+  it('passes through a `clone` taken beside another plain holder: `a = xs; b = clone(xs)`', () => {
+    const run = lifetimes();
+    const xs = heldArray(run);
+    run.hold(xs);
+    const b = cloneOf(run, xs);
+    expect(run.owned(b)).toBe(b);
+  });
+
+  it('fails through a plain holder taken beside a `clone`: `ys = clone(xs); zs = xs`', () => {
+    const run = lifetimes();
+    const xs = heldArray(run);
+    cloneOf(run, xs);
+    run.hold(xs);
+    expect(() => run.owned(xs)).toThrow(Panic);
+  });
+
+  it('fails through a plain holder of the `clone` itself, once what it shared is gone', () => {
+    const run = lifetimes();
+    const xs = heldArray(run);
+    const ys = cloneOf(run, xs);
+    run.letGo(xs);
+    run.hold(ys);
+    expect(() => run.owned(ys)).toThrow(Panic);
+  });
+
+  it('of a pinned array fails', () => {
+    const run = lifetimes();
     const constant = arrayValue([1n]);
-    unmarked.pin(constant);
-    unmarked.hold(constant);
-    expect(() => unmarked.owned(constant)).toThrow(Panic);
-    const cloned = lifetimes();
-    const shared = arrayValue([1n]);
-    cloned.pin(shared);
-    cloned.cloned(shared);
-    expect(cloned.owned(shared)).not.toBe(shared);
+    run.pin(constant);
+    expect(() => run.owned(constant)).toThrow(Panic);
   });
 
   it('is caught where a native gives an array something else still holds, as a cache', () => {
@@ -91,28 +130,23 @@ describe('a write copying a shared array', () => {
     const given = run.adopt(cached);
     expect(() => run.owned(given)).toThrow(Panic);
   });
+
+  it('passes where every write copies, as a node with one holder copies for no other', () => {
+    const run = new Lifetimes(() => [], valueSemanticsOf([]), {
+      checksCopyCauses: true,
+      copiesEveryWrite: true,
+    });
+    const xs = heldArray(run);
+    expect(run.owned(xs)).not.toBe(xs);
+  });
 });
 
-describe('a copy of a node `clone` shared', () => {
-  /** A struct holding an array, held once, then held again as `share` holds it. */
-  function sharedOrder(run: Lifetimes, share: (order: CompositeValue) => void): CompositeValue {
-    const order = structValue(0, [arrayValue([1n])]);
-    run.adopt(order);
-    share(order);
-    return order;
-  }
-
-  const items = [{ kind: 'field', index: 0 }] as const;
-
-  it('holds the parts it shares as `clone` did, so a write into one copies it', () => {
-    const run = lifetimes();
-    const order = sharedOrder(run, (each) => run.cloned(each));
-    expect(run.opened(order, items).node).not.toBe(childValues(order)[0]);
-  });
-
-  it('of a struct shared with no `clone` fails at the first array a write opens in it', () => {
-    const run = lifetimes();
-    const order = sharedOrder(run, (each) => run.hold(each));
-    expect(() => run.opened(order, items)).toThrow(Panic);
+describe("a production run's `clone`", () => {
+  it('shares the value, and a write copying it checks nothing', () => {
+    const run = lifetimes(false);
+    const xs = heldArray(run);
+    expect(run.cloned(xs)).toBe(xs);
+    run.hold(xs);
+    expect(run.owned(xs)).not.toBe(xs);
   });
 });

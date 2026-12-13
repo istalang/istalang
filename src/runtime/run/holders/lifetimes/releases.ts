@@ -1,29 +1,21 @@
 /**
  * One holder more or fewer of a value (index.ts `Lifetimes`): a run object counts its own, a node
  * its own on itself (node-counts.ts), and a node losing its last holder lets go of its parts in
- * turn, walked without recursion, each node told to a test build's copy causes (copy-causes.ts).
+ * turn, walked without recursion.
  */
 
-import type { CompositeValue, Value } from '../../../../definition/values/values.ts';
+import type { Value } from '../../../../definition/values/values.ts';
 import { RunObject } from '../../objects/run-object.ts';
-import type { CopyCauses } from './copy-causes.ts';
 import { heldOnce, isNode, releasedParts } from './node-counts.ts';
 
-/**
- * Lets go of `value` into `zeros`: a node losing its last holder lets go of its parts. Each node
- * losing a holder is told to `causes`, a test build's.
- */
-export function released(
-  first: Value | undefined,
-  zeros: RunObject[],
-  causes: CopyCauses | undefined,
-): void {
+/** Lets go of `value` into `zeros`: a node losing its last holder lets go of its parts. */
+export function released(first: Value | undefined, zeros: RunObject[]): void {
   if (first instanceof RunObject) {
     releaseObject(first, zeros);
     return;
   }
   // Most let-gos leave their node held by another: no walk, nothing allocated.
-  const parts = isNode(first) ? releasedNode(first, causes) : [];
+  const parts = isNode(first) ? releasedParts(first) : [];
   if (parts.length === 0) {
     return;
   }
@@ -33,16 +25,9 @@ export function released(
     if (value instanceof RunObject) {
       releaseObject(value, zeros);
     } else if (isNode(value)) {
-      pushParts(pending, releasedNode(value, causes));
+      pushParts(pending, releasedParts(value));
     }
   }
-}
-
-/** One holder fewer of `node` (`releasedParts`), told to `causes`, a test build's. */
-function releasedNode(node: CompositeValue, causes: CopyCauses | undefined): readonly Value[] {
-  const parts = releasedParts(node);
-  causes?.released(node);
-  return parts;
 }
 
 /** Pushes the composite ones of `parts`: a primitive part has no holders to let go of. */
