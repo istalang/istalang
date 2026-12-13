@@ -135,10 +135,14 @@ function giveItems(
   { items }: GivenValue,
   bound: (input: Input) => Bound,
 ): void {
-  if (items === undefined) {
+  const { nodes, context } = at.analysis;
+  // An unbounded node holds its type arguments' values behind it: where none is tracked, nothing.
+  const type = nodes.typeOf(into);
+  const holdsNone =
+    type?.kind === 'nominal' && type.arguments.every((each) => !context.facts.tracked(each));
+  if (items === undefined || holdsNone) {
     return;
   }
-  const { nodes } = at.analysis;
   const item = nodes.path(into, { kind: 'item' }, undefined);
   giveValue(at, item, immediateResult(at, items, bound));
   at.state.reach.hold(into, item);

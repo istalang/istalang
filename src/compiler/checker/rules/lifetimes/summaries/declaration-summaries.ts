@@ -91,8 +91,8 @@ const declaredByGrain: Readonly<
         ...keptEffects(checker.keepsOf(native)),
         ...escapingEffects(parameters, checker.keepsOf(native)),
       ],
-      result: givenValueOf(nodeValues(checker, native, result)),
-      gives: givenValueOf(awaited === undefined ? [] : nodeValues(checker, native, awaited)),
+      result: nodeValues(checker, native, result),
+      gives: awaited === undefined ? givenValueOf([]) : nodeValues(checker, native, awaited),
     });
   },
 };
@@ -189,31 +189,50 @@ function handleGives(
 /**
  * How a native's value of type `value`, its result or what its future settles with, relates to its
  * arguments at the `nodes` grain (the banner): nothing where it holds no node; a new handle
- * holding them; else as each argument's type says (`nodeValueRelations`), moved out of it where
- * the native claims `@Takes`; and what any watching handle may give.
+ * holding them; a fresh unbounded node, the native's own (`arrayOf`), holding behind it items read
+ * through each unbounded argument, sharing with any other (`freshItems`); else as each argument's
+ * type says (`nodeValueRelations`), moved out of it where the native claims `@Takes`; and what any
+ * watching handle may give.
  */
-function nodeValues(
-  checker: DeclarationReader,
-  native: FunctionDeclaration,
-  value: Type,
-): readonly ResultRelation[] {
+function nodeValues(checker: DeclarationReader, native: FunctionDeclaration, value: Type) {
   const isUnbounded = (type: NominalType) => isUnboundedSize(checker, type);
   if (!reachesAnything(reachOf(checker, value, { grain: 'nodes', isUnbounded }))) {
-    return [];
+    return givenValueOf([]);
   }
   const moves = takes(checker, native);
   const parameters = checker.parametersOf(native);
-  return [
+  const watched = watchedValue(checker, parameters, value);
+  if (value.kind === 'nominal' && isUnbounded(value)) {
+    return { ...givenValueOf(watched), items: givenValueOf(freshItems(checker, parameters)) };
+  }
+  return givenValueOf([
     ...parameters.flatMap(({ type }, index) =>
-      (isHandleType(value) ? (['reaches'] as const) : nodeValueRelations(checker)(type, value)).map(
+      (isHandleType(value) ? (['reaches'] as const) : nodeValueRelations(checker)(type)).map(
         (relation) => ({
-          input: { kind: 'parameter', index } as const,
+          input: parameter(index),
           relation: moves && relation === 'reachedBy' ? ('movedFrom' as const) : relation,
         }),
       ),
     ),
-    ...watchedValue(checker, parameters, value),
-  ];
+    ...watched,
+  ]);
+}
+
+/**
+ * How the items of a fresh unbounded node a native gives relate to its arguments: read through
+ * each unbounded one, whose items they may be, and sharing with any other, which they may hold.
+ */
+function freshItems(
+  checker: DeclarationReader,
+  parameters: readonly SignatureParameter[],
+): readonly ResultRelation[] {
+  return parameters.map(({ type }, index) => ({
+    input: parameter(index),
+    relation:
+      type.kind === 'nominal' && isUnboundedSize(checker, type)
+        ? ('reachedBy' as const)
+        : ('shares' as const),
+  }));
 }
 
 /** What any watching handle may give, where a handle an argument is watches a type `value` names. */
@@ -298,20 +317,16 @@ function handleValueRelations(type: Type): readonly ResultRelation['relation'][]
 }
 
 /**
- * How a native's value result relates to an argument of `type` at the `nodes` grain (the banner):
- * a fresh node over its parts where the result is declared `@UnboundedSize`; else a part read
- * through it where it is an unbounded node or a handle, a part of it where it is another value,
- * and either where its type isn't known yet.
+ * How a native's value result, no unbounded node, relates to an argument of `type` at the `nodes`
+ * grain (the banner): a part read through it where it is an unbounded node or a handle, a part of
+ * it where it is another value, and either where its type isn't known yet.
  */
 function nodeValueRelations(
   checker: DeclarationReader,
-): (type: Type, result: Type) => readonly ResultRelation['relation'][] {
+): (type: Type) => readonly ResultRelation['relation'][] {
   const unbounded = (type: Type) => type.kind === 'nominal' && isUnboundedSize(checker, type);
-  return (type, result) => {
+  return (type) => {
     const { kind } = type;
-    if (unbounded(result)) {
-      return ['shares'];
-    }
     if (unbounded(type) || isHandleType(type)) {
       return ['reachedBy'];
     }
