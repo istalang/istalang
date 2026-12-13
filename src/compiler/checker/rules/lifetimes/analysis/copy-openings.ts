@@ -88,17 +88,6 @@ export type CopyHolder =
   | { readonly kind: 'value'; readonly value: ValueId }
   | { readonly kind: 'kept' };
 
-/**
- * A holder of an opened node, and how the analysis finds it holding: directly, as the node itself
- * (`aliases`), or through what it holds (`reaches`), which a holder's own relations read alike for
- * what it keeps and for what an item it gave is kept in, so the demands trust it only where the
- * holder holds nothing but what it was made over (a cursor, a future).
- */
-export interface FoundHolder {
-  readonly holder: CopyHolder;
-  readonly directly: boolean;
-}
-
 /** A node opened where `at` says, by what `by` says, with its holders there. */
 export interface CopyOpening {
   readonly at: OpeningAt;
@@ -108,7 +97,7 @@ export interface CopyOpening {
    * unbounded node it holds, a node of its own.
    */
   readonly own: boolean;
-  readonly holders: readonly FoundHolder[];
+  readonly holders: readonly CopyHolder[];
   readonly by: OpenedBy;
 }
 
@@ -148,10 +137,10 @@ export function noteCopyOpenings(
       analysis.copies.note({
         opener,
         own,
-        holders: [
+        holders: distinct([
           ...holdersOf({ nodes, state, givesFuture: analysis.context.givesFuture }, node, opener),
           ...(own && opener.kind === 'value' ? clonePartnersOf(nodes, state, opener.value) : []),
-        ],
+        ]),
         by: unseen ? 'unseen' : 'operation',
       });
     }
@@ -171,8 +160,8 @@ function holdersOf(
   },
   node: NodeId,
   opener: CopyHolder,
-): readonly FoundHolder[] {
-  const found = state.reach.live().flatMap((other): readonly FoundHolder[] => {
+): readonly CopyHolder[] {
+  const found = state.reach.live().flatMap((other): readonly CopyHolder[] => {
     // A handle holds what it reaches through its state, one holder however many hold the handle;
     // a future's frames hold what its call was given, values of their own, and a variable's cell is
     // that variable.
@@ -190,24 +179,22 @@ function holdersOf(
     ) {
       return [];
     }
-    const directly = state.reach.aliases(other, node);
-    return (directly || state.reach.reaches(other, node)) && holdsAgainst(state, holder, opener)
-      ? [{ holder, directly }]
-      : [];
+    const holds = state.reach.aliases(other, node) || state.reach.reaches(other, node);
+    return holds && holdsAgainst(state, holder, opener) ? [holder] : [];
   });
-  return distinct(found);
+  return found;
 }
 
 /**
  * The holders sharing `value`'s own node by a `clone` (grains/nodes.ts `nodeOrigins`): the variables
  * it was cloned from, and the clones of it, none of which the relations relate to it.
  */
-function clonePartnersOf(nodes: Nodes, state: FlowState, value: ValueId): readonly FoundHolder[] {
+function clonePartnersOf(nodes: Nodes, state: FlowState, value: ValueId): readonly CopyHolder[] {
   const sources = state.clones.get(value) ?? new Set<NodeId>();
   const clones = [...state.clones].flatMap(([clone, from]) => (from.has(value) ? [clone] : []));
   return [...sources, ...clones].flatMap((partner) => {
     const holder = partner === value ? undefined : holderOf(nodes, partner, 'keeper');
-    return holder === undefined || !state.reach.isLive(partner) ? [] : [{ holder, directly: true }];
+    return holder === undefined || !state.reach.isLive(partner) ? [] : [holder];
   });
 }
 
@@ -297,19 +284,10 @@ function sameHolder(first: CopyHolder, second: CopyHolder): boolean {
     : second.kind === 'value' && first.value === second.value;
 }
 
-/** One of each holder, found directly where any finding of it is. */
-function distinct(found: readonly FoundHolder[]): readonly FoundHolder[] {
-  return found.flatMap((each, index) =>
-    found.findIndex((other) => sameHolder(other.holder, each.holder)) === index
-      ? [
-          {
-            holder: each.holder,
-            directly: found.some(
-              (other) => sameHolder(other.holder, each.holder) && other.directly,
-            ),
-          },
-        ]
-      : [],
+/** One of each holder. */
+function distinct(found: readonly CopyHolder[]): readonly CopyHolder[] {
+  return found.filter(
+    (each, index) => found.findIndex((other) => sameHolder(other, each)) === index,
   );
 }
 
@@ -349,6 +327,6 @@ function noteStateOpened(
         !passed(node) &&
         state.stateReads.has(node),
     )
-    .map((value): FoundHolder => ({ holder: { kind: 'value', value }, directly: true }));
+    .map((value): CopyHolder => ({ kind: 'value', value }));
   analysis.copies.note({ opener: { kind: 'kept' }, own: true, holders, by });
 }

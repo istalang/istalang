@@ -7,9 +7,8 @@
  * - **Still holding** at an opening: a variable alive after it or held the whole run, a temporary
  *   holding its value (no borrowing read), state the flow doesn't own; the opener itself, which is
  *   written.
- * - **Holding the node:** what the `nodes` grain finds holding it, as found. A keep of the opener's
- *   variable while the variable lives on, into a holder still holding, is where its demand stands
- *   (keeps.ts).
+ * - **Holding the node:** what the `nodes` grain finds holding it, as found; where the demand stands
+ *   is blame's (blame.ts).
  * - **Code run unseen** opens state other code reaches: its opener is that state, one holder, and
  *   its other holders are the values the flow read of state, as the `nodes` grain finds them. A
  *   disposal is such code, where holders/disposals.ts says one runs.
@@ -22,14 +21,12 @@ import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { CopiedBy } from '../../diagnostics/copies.ts';
 import type { ValueId } from '../../surface/flow/flow-ir.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
-import { isHandleType } from '../../types/properties/handles.ts';
 import type { CopyHolder, CopyOpening, OpeningAt } from '../lifetimes/analysis/copy-openings.ts';
 import type { SummaryAt } from './blame.ts';
 import type { CopyFlow } from './flow-facts.ts';
-import { originOf, readOutOf } from './flow-values.ts';
+import { originOf } from './flow-values.ts';
 import { disposesAt, lettingGoAt } from './holders/disposals.ts';
 import { isAsyncCall } from './holders/holder-ends.ts';
-import { type KeptIn, keepsByPosition } from './keeps.ts';
 
 /** An opening and its holders there, as the demands read it. */
 export interface CopyEvent {
@@ -37,10 +34,8 @@ export interface CopyEvent {
   readonly at: FlowPosition;
   /** The node copying: the write, the call, or where a disposal may run. */
   readonly site: NodeOf<string>;
-  /** The holder values still holding, the opener's among them where it is a value. */
-  readonly values: readonly ValueId[];
-  /** The uses the opener's value was kept by in another holder still holding (the banner). */
-  readonly keptBy: readonly NodeOf<string>[];
+  /** The holders still holding, the opener first. */
+  readonly holders: readonly CopyHolder[];
   /** Whether the copy is caused: all its holders but one came from `clone`. */
   readonly caused: boolean;
   readonly by: CopiedBy;
@@ -59,7 +54,7 @@ export function copyEventsOf(
     const at = positionOf(copy, opening.at);
     return at === undefined || (opening.by === 'disposal' && !disposesAt(copy, summaryAt, at))
       ? []
-      : eventOf(copy, summaryAt, opening, at);
+      : eventOf(copy, opening, at);
   });
 }
 
@@ -82,81 +77,36 @@ function siteOf(at: OpeningAt): NodeOf<string> {
 }
 
 /** The event `opening` makes at `at`, none where it copies nothing. */
-function eventOf(
-  copy: CopyFlow,
-  summaryAt: SummaryAt,
-  opening: CopyOpening,
-  at: FlowPosition,
-): readonly CopyEvent[] {
-  const { opener } = opening;
-  const opened = opener.kind === 'value' ? opener.value : undefined;
-  const keptBy = opened === undefined ? [] : keptByHolding(copy, summaryAt, opened, at);
-  const holders = [opener, ...otherHolders(copy, summaryAt, opening, at)];
-  if (holders.length < 2 && keptBy.length === 0) {
+function eventOf(copy: CopyFlow, opening: CopyOpening, at: FlowPosition): readonly CopyEvent[] {
+  const holders = [opening.opener, ...otherHolders(copy, opening, at)];
+  if (holders.length < 2) {
     return [];
   }
   const uncloned = holders.filter(
     (holder) => !(holder.kind === 'value' && copy.fromClone(holder.value)),
   );
-  const caused = uncloned.length + keptBy.length < 2;
-  const values = holders.flatMap((holder) => (holder.kind === 'value' ? [holder.value] : []));
   const site = siteOf(opening.at);
-  return [{ opening, at, site, values, keptBy, caused, by: copiedByOf(opening) }];
+  return [{ opening, at, site, holders, caused: uncloned.length < 2, by: copiedByOf(opening) }];
 }
 
-/**
- * The other holders given a variable's value by keeps before `at` that `holder` was given too, so
- * they hold one node between them, which reach no longer relates once the variable is gone: an
- * item each holds, never `holder`'s own node. They still hold at `at`.
- */
-function keptAlike(
-  copy: CopyFlow,
-  summaryAt: SummaryAt,
-  holder: ValueId,
-  at: FlowPosition,
-): readonly ValueId[] {
-  const keeps = keepsByPosition(copy, summaryAt).flatMap(({ position, value, into }) => {
-    const variable = copy.sourceOf(value);
-    return into.kind === 'value' &&
-      variable !== undefined &&
-      !copy.fromClone(value) &&
-      copy.runsBefore(position, at)
-      ? [{ variable, into: into.value }]
-      : [];
-  });
-  const given = new Set(keeps.flatMap((keep) => (keep.into === holder ? [keep.variable] : [])));
-  const others = keeps.flatMap(({ variable, into }) =>
-    into !== holder && given.has(variable) && copy.holdsAt(into, at) ? [into] : [],
-  );
-  return [...new Set(others)];
+/** The values among `holders`, the opener's among them where it is one. */
+export function holderValues(holders: readonly CopyHolder[]): readonly ValueId[] {
+  return holders.flatMap((holder) => (holder.kind === 'value' ? [holder.value] : []));
 }
 
-/** The holders of what `opening` opens at `at` beside its opener (the banner). */
+/** The holders of what `opening` opens at `at` beside its opener, still holding there. */
 function otherHolders(
   copy: CopyFlow,
-  summaryAt: SummaryAt,
   opening: CopyOpening,
   at: FlowPosition,
 ): readonly CopyHolder[] {
-  const { opener } = opening;
   // What a disposal's release or exit lets go of holds nothing as it runs.
-  const holdsThere = (holder: CopyHolder) =>
-    !(
-      opening.by === 'disposal' &&
-      holder.kind === 'value' &&
-      lettingGoAt(copy, at).includes(holder.value)
-    ) && holdsAt(copy, holder, at);
-  const others = opening.holders
-    .filter((found) => holdsThere(found.holder))
-    .map(({ holder }) => holder);
-  const partners =
-    opener.kind === 'value' && !opening.own ? keptAlike(copy, summaryAt, opener.value, at) : [];
-  return [
-    ...others,
-    ...partners
-      .filter((value) => !others.some((each) => each.kind === 'value' && each.value === value))
-      .map((value): CopyHolder => ({ kind: 'value', value })),
-  ];
+  const lettingGo = opening.by === 'disposal' ? lettingGoAt(copy, at) : [];
+  return opening.holders.flatMap((holder) =>
+    !(holder.kind === 'value' && lettingGo.includes(holder.value)) && holdsAt(copy, holder, at)
+      ? [holder]
+      : [],
+  );
 }
 
 /**
@@ -175,51 +125,6 @@ function mayHold(copy: CopyFlow, value: ValueId): boolean {
     copy.flow.values[value]?.type?.kind === 'function' ||
     isAsyncCall(originOf(copy, value))
   );
-}
-
-/**
- * The uses keeping `opener`'s value in another holder still holding at `at`: before it, while the
- * variable lived on past the keep (the banner).
- */
-function keptByHolding(
-  copy: CopyFlow,
-  summaryAt: SummaryAt,
-  opener: ValueId,
-  at: FlowPosition,
-): readonly NodeOf<string>[] {
-  // A keep of the opener's value or of a part read out of it, as the opener lives on past it.
-  return keepsByPosition(copy, summaryAt).flatMap(({ position, value, into }) => {
-    const site = copy.siteOf(value);
-    return site !== undefined &&
-      copy.runsBefore(position, at) &&
-      !copy.fromClone(value) &&
-      copy.mayHoldNodes(value) &&
-      readOutOf(copy, summaryAt, value).has(opener) &&
-      copy.liveAfter(opener, position) &&
-      stillHolds(copy, into, at, opener)
-      ? [site]
-      : [];
-  });
-}
-
-/** Whether what a keep kept in still holds at `at`, being no part of the opener's own value. */
-function stillHolds(copy: CopyFlow, into: KeptIn, at: FlowPosition, opener: ValueId): boolean {
-  switch (into.kind) {
-    case 'kept':
-      return true;
-    case 'value': {
-      // What a handle keeps is in its state, which holds it whatever becomes of the handle.
-      const type = copy.flow.values[into.value]?.type;
-      const state = type !== undefined && isHandleType(type);
-      return (
-        into.value !== opener && (state || holdsAt(copy, { kind: 'value', value: into.value }, at))
-      );
-    }
-    case 'made':
-      return false;
-    default:
-      return false;
-  }
 }
 
 /** What copies in an opening. */
