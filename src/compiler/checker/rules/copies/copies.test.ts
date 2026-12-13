@@ -472,6 +472,17 @@ describe('a clone', () => {
     ]);
   });
 
+  it('of a value at its last use, handing its node on, leaves an earlier holder its demand', () => {
+    expect(
+      demandsOf(`fn f() -> Array<Int>:
+  const xs = [1]
+  const a = xs
+  let b = clone(xs)
+  b.push(2)
+  a`),
+    ).toEqual({ codes: [codes.extra], spanTexts: ['xs'] });
+  });
+
   it('of a value at its last use is a warning', () => {
     expect(
       reported(`fn f() -> Array<Int>:
