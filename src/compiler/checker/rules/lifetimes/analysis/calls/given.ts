@@ -53,6 +53,7 @@ export function giveResult(
   const { result } = summary;
   giveValue(at, into, immediateResult(at, result, bound));
   givePartsApart(at, into, result, bound);
+  giveItems(at, into, result, bound);
   for (const node of analysis.context.policy.syncResultHoldsPlaces || made.isAsync ? places : []) {
     relate(at, into, { node, relation: 'reaches' });
   }
@@ -99,6 +100,25 @@ function givePartsApart(
     ];
   });
   at.state.parts.set(into, new Map(settled));
+}
+
+/**
+ * What `into` holds behind its node, where its callee's summary relates it (`GivenValue.items`): an
+ * item node `into` holds, related as the summary says, so what reads an item reads what holds it.
+ */
+function giveItems(
+  at: At,
+  into: NodeId,
+  { items }: GivenValue,
+  bound: (input: Input) => Bound,
+): void {
+  if (items === undefined) {
+    return;
+  }
+  const { nodes } = at.analysis;
+  const item = nodes.path(into, { kind: 'item' }, undefined);
+  giveValue(at, item, immediateResult(at, items, bound));
+  at.state.reach.hold(into, item);
 }
 
 /**
