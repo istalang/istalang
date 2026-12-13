@@ -194,6 +194,71 @@ live async fn main() -> String:
   },
 ];
 
+/** The lease prelude the held-read disposal programs share. */
+const leases = `
+fn note(log: Shared<Array<String>>, text: String):
+  log->value.push(text)
+
+shared struct Lease { log: Shared<Array<String>>, name: String }
+
+fn dispose(self: Lease): note(self->log, "disposed " + self->name)
+
+fn swap(l: &Lease, log: Shared<Array<String>>, name: String) -> Int:
+  l = new Lease{log, name}
+  1
+
+fn size(l: Lease, n: Int) -> Int: n
+`;
+
+/** A read of a disposable-reaching variable a later operand replaces is released at its statement's end (§16). */
+const heldDisposables: readonly {
+  readonly name: string;
+  readonly main: string;
+  readonly gives: string;
+}[] = [
+  {
+    name: 'a replaced lease read earlier in the statement is disposed when the statement ends, in a loop turn',
+    main: `
+live async fn main() -> String:
+  const empty: Array<String> = []
+  const log = new Shared{value: empty}
+  let l = new Lease{log, name: "first"}
+  for i in [1, 2]:
+    const n = size(l, swap(&l, log, "turn " + i))
+    note(log, "after " + i)
+  log->value.join(", ")
+`,
+    gives: 'disposed first, after 1, disposed turn 1, after 2',
+  },
+  {
+    name: 'a replaced lease read on one branch only is disposed at the end of that statement',
+    main: `
+live async fn main() -> String:
+  const empty: Array<String> = []
+  const log = new Shared{value: empty}
+  let l = new Lease{log, name: "first"}
+  if log->value.length() == 0:
+    const n = size(l, swap(&l, log, "second"))
+    note(log, "branch")
+  else:
+    note(log, "other")
+  note(log, "joined")
+  log->value.join(", ")
+`,
+    gives: 'disposed first, branch, joined',
+  },
+];
+
+describe('letting go at a last use, of a held read of what may reach a disposable', () => {
+  for (const { name, main, gives } of heldDisposables) {
+    it(name, { timeout: slowTestTimeout }, async () => {
+      const ran = await ranBothWays(leases + main);
+      expect(ran.gives).toEqual(gives);
+      expect(ran.copyingGives).toEqual(gives);
+    });
+  }
+});
+
 describe('letting go at a last use, of what may reach a disposable', () => {
   for (const { name, main, gives } of disposing) {
     it(name, { timeout: slowTestTimeout }, async () => {

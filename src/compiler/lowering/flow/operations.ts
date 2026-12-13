@@ -73,11 +73,11 @@ export const operationWriters: HandlersBy<'op', FlowWriter, Operation, [], void>
   call: called,
   callValue: calledValue,
   suspend: awaited,
-  release: (writer, { values, reads, site, reason }) =>
+  release: (writer, { values, namedReads, site, reason }) =>
     writer.context.code.letGo(
       writer.registersEnding([
         ...(reason === 'end' ? writer.endingAtScope(values) : values),
-        ...writer.heldReadsEnding(reads),
+        ...writer.heldReadsEnding(namedReads),
       ]),
       site.span,
     ),

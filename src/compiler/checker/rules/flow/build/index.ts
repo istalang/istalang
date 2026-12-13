@@ -169,19 +169,19 @@ const constructs: Constructs = {
     if (node.kind === 'Invalid') {
       return;
     }
-    const { temporaries } = builder.temporariesIn(() =>
+    const { made } = builder.madeIn(() =>
       handlerOf(statementFlows, node as Statement)(builder, node as Statement),
     );
     if (!leaves(node)) {
-      builder.scopes.release(builder.scopes.claim(temporaries), node);
+      builder.scopes.releaseMade(builder.scopes.claim(made), node);
     }
   },
   block: (builder, node) => {
-    const { result: value, temporaries } = builder.temporariesIn(() =>
+    const { result: value, made } = builder.madeIn(() =>
       builder.scopes.inScope(node, () => builder.owned(blockValue(builder, node), node)),
     );
-    const others = temporaries.filter((temporary) => temporary !== value);
-    builder.scopes.release(builder.scopes.claim(others), node);
+    const others = made.temporaries.filter((temporary) => temporary !== value);
+    builder.scopes.releaseMade(builder.scopes.claim({ ...made, temporaries: others }), node);
     return value;
   },
   functionBlock: blockValue,

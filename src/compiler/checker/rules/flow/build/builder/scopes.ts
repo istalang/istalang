@@ -2,12 +2,21 @@
  * A scope releases the locals it owns on normal or early exit (§7.1, §16). A statement owns
  * its temporaries and a loop its header; an early exit releases unclaimed temporaries and
  * the locals in each scope it leaves, innermost first. A release lists the reads of variables at a
- * name apart (flow-ir.ts).
+ * name apart (flow-ir.ts `namedReads`).
  */
 
 import type { Loop } from '../../../../../syntax/statements/loops.ts';
 import type { SyntaxNode } from '../../../../../syntax/tree/index.ts';
 import type { BlockId, Exit, Operation, ValueId } from '../../../../surface/flow/flow-ir.ts';
+
+/**
+ * What a construct made that its end releases: its temporaries, and apart the reads of variables
+ * at a name, which end nothing but a read holding its value (flow-ir.ts `namedReads`).
+ */
+export interface Made {
+  readonly temporaries: readonly ValueId[];
+  readonly namedReads: readonly ValueId[];
+}
 
 /** What releasing needs of the flow being built: adding operations and ending blocks. */
 interface Releasing {
@@ -15,11 +24,11 @@ interface Releasing {
   readonly end: (exit: Exit) => void;
   /** How many values the flow has made so far. */
   readonly made: () => number;
-  /** The temporaries made since value `first`, the reads of variables at a name among them. */
-  readonly temporariesSince: (first: number) => readonly ValueId[];
-  /** Whether `value` is a read of a variable at a name. */
-  readonly isRead: (value: ValueId) => boolean;
+  /** What the flow made since value `first`. */
+  readonly madeSince: (first: number) => Made;
 }
+
+const nothingMade: Made = { temporaries: [], namedReads: [] };
 
 interface Scope {
   readonly node: SyntaxNode;
@@ -58,13 +67,13 @@ export class Scopes {
   }
 
   /**
-   * Ends what the innermost scope declared so far, on a path leaving it early, releasing `also`, a
-   * header's temporaries, with its variables.
+   * Ends what the innermost scope declared so far, on a path leaving it early, releasing `also`,
+   * what a header made, with its variables.
    */
-  leave(site: SyntaxNode, also: readonly ValueId[] = []): void {
+  leave(site: SyntaxNode, also: Made = nothingMade): void {
     const scope = this.#scopes.at(-1);
     if (scope !== undefined) {
-      this.release([...scope.variables, ...also], site);
+      this.releaseMade({ ...also, temporaries: [...scope.variables, ...also.temporaries] }, site);
     }
   }
 
@@ -100,46 +109,53 @@ export class Scopes {
       return;
     }
     const ended = new Set<ValueId>();
+    const pending = (values: readonly ValueId[]) =>
+      values.filter((value) => !(this.#owned.has(value) || ended.has(value)));
     for (const left of this.#scopes.slice(target.depth).toReversed()) {
-      const pending = this.#flow
-        .temporariesSince(left.made)
-        .filter((value) => !(this.#owned.has(value) || ended.has(value)));
-      for (const value of pending) {
+      const made = this.#flow.madeSince(left.made);
+      const unclaimed = {
+        temporaries: pending(made.temporaries),
+        namedReads: pending(made.namedReads),
+      };
+      for (const value of [...unclaimed.temporaries, ...unclaimed.namedReads]) {
         ended.add(value);
       }
-      this.release(pending, site);
+      this.releaseMade(unclaimed, site);
       this.release(left.variables, site);
     }
     this.#flow.end({ kind: 'goto', to });
   }
 
   /**
-   * Of `values`, the temporaries a construct computed, those no scope releases and nothing has
-   * released yet, now released where the construct releases them, each once.
+   * Of what a construct made, what no scope releases and nothing has released yet, now released
+   * where the construct releases it, each once.
    */
-  claim(values: readonly ValueId[]): readonly ValueId[] {
-    const claimed = values.filter((value) => !this.#owned.has(value));
-    for (const value of claimed) {
-      this.#owned.add(value);
-    }
-    return claimed;
-  }
-
-  /** Releases `values` at `site`, if there are any, the reads at a name among them apart. */
-  release(values: readonly ValueId[], site: SyntaxNode): void {
-    if (values.length > 0) {
-      this.#flow.emit(this.#released(values, site));
-    }
-  }
-
-  #released(values: readonly ValueId[], site: SyntaxNode): Operation {
-    const { isRead } = this.#flow;
-    return {
-      op: 'release',
-      site,
-      values: values.filter((value) => !isRead(value)),
-      reads: values.filter(isRead),
-      reason: 'end',
+  claim({ temporaries, namedReads }: Made): Made {
+    const claimed = (values: readonly ValueId[]) => {
+      const unowned = values.filter((value) => !this.#owned.has(value));
+      for (const value of unowned) {
+        this.#owned.add(value);
+      }
+      return unowned;
     };
+    return { temporaries: claimed(temporaries), namedReads: claimed(namedReads) };
+  }
+
+  /** Releases `values`, a scope's variables or temporaries, at `site`, if there are any. */
+  release(values: readonly ValueId[], site: SyntaxNode): void {
+    this.releaseMade({ temporaries: values, namedReads: [] }, site);
+  }
+
+  /** Releases what a construct made at `site`, if it made any. */
+  releaseMade({ temporaries, namedReads }: Made, site: SyntaxNode): void {
+    if (temporaries.length > 0 || namedReads.length > 0) {
+      this.#flow.emit({
+        op: 'release',
+        site,
+        values: [...temporaries],
+        namedReads: [...namedReads],
+        reason: 'end',
+      });
+    }
   }
 }
