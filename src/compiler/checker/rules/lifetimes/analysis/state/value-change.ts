@@ -9,7 +9,7 @@ import { isExact } from '../../../../types/fitting/fit/index.ts';
 import { exactInputKey } from '../../input.ts';
 import type { BodyAnalysis } from '../body.ts';
 import type { At, Bound } from './bindings.ts';
-import type { Settled } from './flow-state.ts';
+import type { FlowState, Settled } from './flow-state.ts';
 import type { NodeId } from './node-numbering.ts';
 import type { InputSlot, Nodes } from './nodes.ts';
 import { carryPaths, endPathsFrom, endPathsThrough } from './paths.ts';
@@ -70,14 +70,30 @@ function copyValue(
   if (known !== undefined) {
     state.callees.set(into, known);
   }
-  const gives = state.gives.get(change.from);
+  carryGiven(nodes, state, { from: change.from, into, preserves });
+}
+
+/**
+ * What a future `from` settles with, and, by an exact copy, the parts of a result it knows apart,
+ * as `into`, its copy, gives them.
+ */
+function carryGiven(
+  nodes: Nodes,
+  state: FlowState,
+  {
+    from,
+    into,
+    preserves,
+  }: { readonly from: NodeId; readonly into: NodeId; readonly preserves: boolean },
+): void {
+  const gives = state.gives.get(from);
   if (gives !== undefined) {
-    state.gives.set(into, carriedSettled(nodes, gives, change.from, into));
+    state.gives.set(into, carriedSettled(nodes, gives, from, into));
   }
-  const parts = preserves ? state.parts.get(change.from) : undefined;
+  const parts = preserves ? state.parts.get(from) : undefined;
   if (parts !== undefined) {
     const carried = [...parts].map(
-      ([key, settled]) => [key, carriedSettled(nodes, settled, change.from, into)] as const,
+      ([key, settled]) => [key, carriedSettled(nodes, settled, from, into)] as const,
     );
     state.parts.set(into, new Map(carried));
   }
