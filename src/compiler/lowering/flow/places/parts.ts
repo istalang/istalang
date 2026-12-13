@@ -276,8 +276,8 @@ function readBehind(
   });
 }
 
-/** The value in the cell of the handle `register` holds, borrowed as a value of `type`. */
-function loadBehind(
+/** The value in the cell `register` holds, a handle's or a variable's, borrowed as a value of `type`. */
+export function loadBehind(
   context: CodeContext,
   register: Register,
   type: Type,

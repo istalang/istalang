@@ -4,9 +4,11 @@
  * one came from `clone`, the guarantee the checker's demands give (rule 2). A production run records
  * none (`Writes.checksCopyCauses`).
  *
- * - **A let-go can't tell which holder left**, since a holder's hold moves with its value: it takes
- *   a `clone` holder only once no other is left. So the record never counts fewer `clone` holders
- *   than the node has, and a check may miss an unmarked copy, never fail one the source asked for.
+ * - **A `clone` counts only while what it shares keeps another holder** (rule 2): a node counts at
+ *   most all its holders but one as `clone`'s, the one being the holder it shares, so `clone(xs)` at
+ *   `xs`'s last let-go counts for nothing. A let-go can't tell which holder left, since a hold moves
+ *   with its value, so it takes a `clone` holder only past that bound: a check may miss an unmarked
+ *   copy, never fail one the source asked for.
  * - **A copy takes its node's cause:** where `clone` made a second holder of the node a write
  *   copies, the copy's holds of the parts it shares are `clone`'s too, so a write through either
  *   into a part pays a copy the same `clone` asked for.
@@ -34,23 +36,35 @@ export class CopyCauses {
     return this.#clones.get(node) ?? 0;
   }
 
-  /** Notes that `clone` made another holder of `value`. */
+  /** Notes that `clone` made another holder of `value`, which it just took. */
   cloned(value: Value | undefined): void {
     if (isNode(value)) {
-      this.#clones.set(value, this.clonesOf(value) + 1);
+      this.#counted(value, this.clonesOf(value) + 1);
     }
   }
 
-  /** Notes `count` more holders `clone` made of `node`, a snapshot's record read back. */
+  /**
+   * Notes `count` of `node`'s holders as `clone`'s, a snapshot's record read back before its
+   * holders are counted again: written within the bound, so kept as written.
+   */
   restored(node: CompositeValue, count: number): void {
-    this.#clones.set(node, this.clonesOf(node) + count);
+    this.#clones.set(node, count);
   }
 
-  /** After `node` lost a holder: no more of its holders came from `clone` than it has. */
+  /** After `node` lost a holder: what it shares no longer counts a `clone` past the bound. */
   released(node: CompositeValue): void {
-    const clones = this.#clones.get(node);
-    if (clones !== undefined && clones > holdersOf(node)) {
-      this.#clones.set(node, holdersOf(node));
+    if (this.#clones.has(node)) {
+      this.#counted(node, this.clonesOf(node));
+    }
+  }
+
+  /** Records `clones` of `node`'s holders as `clone`'s, at most all of them but one. */
+  #counted(node: CompositeValue, clones: number): void {
+    const bounded = Math.min(clones, holdersOf(node) - 1);
+    if (bounded > 0) {
+      this.#clones.set(node, bounded);
+    } else {
+      this.#clones.delete(node);
     }
   }
 

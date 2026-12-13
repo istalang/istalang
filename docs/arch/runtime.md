@@ -149,7 +149,8 @@ it as a native, with exactly the summary its extern predecessor had (spec §5.5)
   holds it (`host/instances/snapshot/count-audit.ts`).
 - A test build checks copies' causes (`Writes.checksCopyCauses`, set by every test world;
   `run/holders/lifetimes/copy-causes.ts`; spec §18): a node counts the holders `clone` made
-  (`Lifetimes.cloned`) beside its holders, a let-go takes a `clone` one only once no other is left,
+  (`Lifetimes.cloned`) beside its holders, at most all of them but one (a `clone` counts only while
+  what it shares keeps another holder, rule 2), a let-go taking a `clone` one only past that bound,
   and a write copying an `Array` or `Map` panics unless all its holders but one came from `clone`,
   a pinned one's included. A copy of a node a `clone` shared holds the parts it shares as `clone`'s,
   and a snapshot writes a shared node's record (`clones`), which reading back restores.

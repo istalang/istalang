@@ -48,13 +48,19 @@ describe('a write copying a shared array', () => {
     expect(() => run.owned(xs)).toThrow(Panic);
   });
 
-  it('counts a `clone` holder only while the node has that many holders', () => {
+  it('counts a `clone` for nothing once what it shares has no other holder (rule 2)', () => {
     const run = lifetimes();
     const xs = heldArray(run);
     run.cloned(xs);
     run.letGo(xs);
-    run.letGo(xs);
     run.hold(xs);
+    expect(() => run.owned(xs)).toThrow(Panic);
+  });
+
+  it('counts a `clone` of a value nothing else holds for nothing', () => {
+    const run = lifetimes();
+    const xs = arrayValue([1n]);
+    run.cloned(xs);
     run.hold(xs);
     expect(() => run.owned(xs)).toThrow(Panic);
   });

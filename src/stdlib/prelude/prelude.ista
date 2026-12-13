@@ -1133,5 +1133,6 @@ struct AliasFor { name: String }
 struct Waypoint { label: String }
 
 # A second holder of `value`, sharing it in O(1): the cause of the copy the first write through
-# either holder pays (proposal 25B). Until the checker demands it, it changes no meaning.
+# either holder pays (proposal 25B). The checker reads this body; the compiler writes its own, one
+# share a test build records as `clone`'s (lowering's own entries).
 fn clone<T>(value: T) -> T: value
