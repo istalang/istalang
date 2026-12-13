@@ -1,11 +1,12 @@
 /** Only ordinary, uniquely resolved member calls are respelled. The original checked call supplies the target and its label positions. */
-import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
-import type { Span } from '../../foundation/text/span.ts';
 import { checkProgram } from '../checker/check.ts';
-import { checkerDiagnostics } from '../checker/diagnostics/index.ts';
 import { parameterOfWrittenArgument } from '../checker/surface/calls/call-bindings.ts';
-import { type FunctionCall, writtenFunctionOf } from '../checker/surface/calls/resolved-call.ts';
+import {
+  aliasSpelledAt,
+  type FunctionCall,
+  writtenFunctionOf,
+} from '../checker/surface/calls/resolved-call.ts';
 import type { ModuleId } from '../program/module-ids.ts';
 import { programModule } from '../program/modules.ts';
 import type { Program } from '../program/program.ts';
@@ -14,11 +15,10 @@ import { importedNames, isModuleDirective } from '../syntax/declarations/module-
 import { isOptionallyChained } from '../syntax/expressions/access/chains.ts';
 import { argumentValue } from '../syntax/expressions/calls/arguments.ts';
 import type { Call } from '../syntax/expressions/calls/index.ts';
-import { calledName } from '../syntax/expressions/calls/readings.ts';
+import { calleeNameOf } from '../syntax/expressions/calls/readings.ts';
 import { isOverFields } from '../syntax/statements/readings.ts';
 import type { SyntaxTree } from '../syntax/tree/index.ts';
 import type { Identifier } from '../syntax/tree/node.ts';
-import { spanIn } from '../syntax/tree/positions.ts';
 import { ancestorsOf, nodesUnder } from '../syntax/tree/traversal.ts';
 
 interface AliasOccurrence {
@@ -48,36 +48,18 @@ export function aliasOccurrencesOf(program: Program, module: ModuleId): readonly
   const modules = memo(occurrences, program, () => new Map<ModuleId, readonly AliasOccurrence[]>());
   return memo(modules, module, () => {
     const { tree } = programModule(program, module);
-    if (tree.diagnostics.length > 0) {
-      return [];
-    }
     const names = memo(
       spellings,
       program,
       () => new Set([...program.modules.values()].flatMap((m) => possibleIn(m.tree))),
     );
     return nodesUnder(tree, tree.root).flatMap((node) => {
-      if (node.kind !== 'Call') {
-        return [];
-      }
-      const callee = calledName(node);
-      const name = callee.kind === 'MemberAccess' ? callee.member : callee;
-      if (name.kind !== 'Identifier' || !names.has(name.text)) {
+      const name = node.kind === 'Call' ? calleeNameOf(node) : undefined;
+      if (node.kind !== 'Call' || name === undefined || !names.has(name.text)) {
         return [];
       }
       const calls = checkProgram(program).lookup.bodyHolding(module, node)?.callsAt(node) ?? [];
-      const targets = new Set(
-        calls.flatMap((call) =>
-          call.kind === 'function' &&
-          call.alias &&
-          call.origins.some(
-            (origin) =>
-              (origin === 'declaration' ? call.alias?.name.text : origin.name.text) === name.text,
-          )
-            ? [call.function]
-            : [],
-        ),
-      );
+      const targets = new Set(calls.flatMap((call) => aliasSpelledAt(call, name) ?? []));
       return [...targets].map((target) => ({ call: node, name, target }));
     });
   });
@@ -86,6 +68,10 @@ const unsupported: Rewrite = {
   kind: 'refused',
   reason:
     'Only a direct method call or namespace-qualified call outside a field loop can be rewritten automatically.',
+};
+const unparsed: Rewrite = {
+  kind: 'refused',
+  reason: 'The file has syntax errors; fix them before respelling.',
 };
 const overloaded: Rewrite = {
   kind: 'refused',
@@ -100,6 +86,9 @@ const hidden: Rewrite = {
 export function aliasRewriteOf(program: Program, module: ModuleId, use: AliasOccurrence): Rewrite {
   const { call, target } = use;
   const { tree } = programModule(program, module);
+  if (tree.diagnostics.length > 0) {
+    return unparsed;
+  }
   if (isOptionallyChained(call) || ancestorsOf(tree, call).some(isOverFields)) {
     return unsupported;
   }
@@ -151,14 +140,6 @@ function translatedLabels(
     }
   }
   return { kind: 'rewrite', replacements };
-}
-
-/** A hint at each call `module` spells through an alias, which its quick fix respells (aliasRewriteOf). */
-export function aliasHintsOf(program: Program, module: ModuleId): readonly Diagnostic[] {
-  const { tree } = programModule(program, module);
-  return aliasOccurrencesOf(program, module).map(({ name, target }) =>
-    checkerDiagnostics.aliasSpelled<Span>(spanIn(tree, name.span), name.text, target.name.text),
-  );
 }
 
 export function aliasReplacementsOf(

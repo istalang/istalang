@@ -153,4 +153,12 @@ describe('the alias hint a fix answers', () => {
     const { program, module } = mainProgram(text);
     expect(quickFixesAt(program, module, { start: 0, end: 4 })).toEqual([]);
   });
+
+  it('stays in a file with a syntax error, its fix refused', () => {
+    const broken = `${text}fn g(\n`;
+    const { program, module } = mainProgram(broken);
+    expect(quickFixesAt(program, module, { start: 0, end: broken.length })).toEqual([
+      expect.objectContaining({ kind: 'refused', title: "Use 'some' for 'any'" }),
+    ]);
+  });
 });
