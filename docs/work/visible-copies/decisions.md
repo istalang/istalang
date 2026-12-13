@@ -33,3 +33,5 @@ tags: [decisions, autopilot]
 | Repo | `docs/work/*/debts.md merge=union` in `.gitattributes`. | Every phase merge conflicted on debts.md. |
 | All | **Overturned:** no phase's debt waits for the end. Each open debt reopens the phase that made it (p1c, p2b, p2c, p3b, p4b) or goes to P4d (P4a's own); see debts.md. | Your rule: a phase pays its own debts. |
 | p3b reopen | The §4.5 check (5217) stays on syntax places; `overlaps` reads `OverlapPath`, one converter per producer. | Moving it onto flow places grows the code: the flow doesn't group writes by assignment, and handle roots are temporaries. |
+| p2a reopen | Held temporaries are let go at their last use. | Until then a read before a write through `&` (prelude `pop`) copies in production. |
+| p4b reopen | The test build's check stays "all holders but one from `clone`". Weakening it to "some `clone` shares the node" is refused. | The weaker check passes two plain holders beside a clone, the hole rule 3 exists for. |
