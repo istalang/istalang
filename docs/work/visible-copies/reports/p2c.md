@@ -1,12 +1,24 @@
 ---
 status: done
 ---
-PHASE p2c — done
-SHIPPED:      K9's fix seam. `editor/language-service/quick-fixes/`: a fix is listed with its diagnostic's factory (`fixing(factory, fix)`, quick-fix.ts), so it reads typed arguments; one table (quick-fixes.ts) maps codes to fixes, and `quickFixesAt(program, module, selection)` gives the fixes of the module's diagnostics a selection touches, each once. One code-action provider (`lsp/providers/edits/quick-fixes.ts`, formerly alias-fixes.ts) serves it; a refused fix is shown disabled with its reason. Entries: 2143/2144/2145 remove the misplaced or repeated words; 5009 declares `const` (the `let` read from tokens; none when other names change); the alias respelling, now hint 5146 (`aliasSpelled`, checker catalog) emitted by `alias-rewrites` `aliasHintsOf` through `diagnoseModule`, so the publisher's ad-hoc alias hints and `alias-spellings.ts` are gone. The checker's catalog joined the checker surface (`dependency-layers.mjs`): tools read arguments through its factories.
-DEVIATED:     "Hint marks with related locations" needed no new code: hints publish with `relatedInformation` already (diagnostics.ts); P4a's marks are checker hint diagnostics with `related`. The spec's alias example (`Function aliases #1`) now lists 5146 in check.test.ts's unchecked examples.
-PLAN IMPACT:  P3c/P4a add entries as `fixing(checkerDiagnostics.x, fix)` in quick-fixes.ts, the diagnostic carrying what the fix needs in its arguments. A rewrite script (P4a, `scripts/rewrite/`) can call `quickFixesAt` over a whole module. Alias hints now appear in `diagnoseModule` (CLI leaves hints out).
+PHASE p2c (reopen) — done
+SHIPPED:
+- The checker emits the alias hint (5146) itself, from committed calls (`hintAliasSpellings` beside `noteFunctionUses`), once per call site. `aliasHintsOf` and its `compile.ts` line are gone.
+- `aliasTargetOf` (resolved-call.ts) is the one predicate for "spelled through an alias". `calleeNameOf` (syntax readings) is the name a call spells.
+- alias-rewrites reads the hinted call: `aliasOccurrenceAt(program, module, offset)`. The quick fix and the formatter share `occurrenceOf`. `aliasOccurrencesOf` is gone.
+- A file with syntax errors keeps its hints. The fix is refused with a reason instead of the editor throwing. The formatter still rewrites nothing there.
+- `checkerSurface` lists the checker catalog's part files (`diagnostics/[^/]+.ts`). This fixes depcruise's `clones.ts` → `diagnostics/copies.ts` error.
+- Debts ticked: "→ p2c reopen" (5146 placement) and "P3b reopen QA" (the depcruise error).
+DEVIATED:     none
+PLAN IMPACT:  A tool that wants alias calls reads the checker's 5146 hints, or `aliasOccurrenceAt` at a hint's offset. Tests that list a module's full checker codes now see 5146 wherever a call goes through an alias (function-aliases.test.ts updated).
 DEFERRED:     none
-DEBT FILED:   docs/work/visible-copies/debts.md — alias hint 5146 declared in the checker's catalog but emitted by alias-rewrites (its occurrence logic is shared with formatting); decide at merge review.
-QA:           "VERDICT: pass. VIOLATIONS none." (added tests: alias hint is a hint on the name alone, no problem for the CLI; code actions honor `only` and range). Re-check on 2522f4a9e: "VERDICT: pass (re-recorded for 2522f4a9e). No violations in 2522f4a9e." Its probe (repeated `mut` with a tab or three times, several `let`s, destructuring, a lambda, two alias calls) ended diagnostic-free; residual: "removeWrittenWords now trims only spaces after a removed word, not tabs. A tab after a removed word stays, and the result is still valid code."
-REVIEW:       movato first pass "changes required" (fix keyed by code re-checked arguments with `?? []`; duplicate actions for destructuring `let`; keyword sliced from text; test re-implemented edit application) — all fixed in 2522f4a9e. Re-review: "approve. Every point is fixed … One nit, no action needed: leadingSpaceCount skips only spaces, so a tab after a removed word now stays."
-RISK:         Tests run: quick-fixes (LS + LSP), compile, alias-rewrites, LSP diagnostics and sweep, check.test (spec examples), corpus-isolation, examples, fmt-corpus, accepted-aliases, flow sweep, navigation — green. Full suite not run.
+DEBT FILED:   none
+QA:           ludu, first pass at 704ecb59f: "VERDICT: fail … `npm test` fails at HEAD `704ecb59f`. Moving 5146 into the checker's `diagnosticsOf` broke an existing test that still expects no codes … `codes: [5146, 5146]` … I made that one-line fix in the worktree." Added e2e: "stands once at each call spelling the alias, wherever it sits, each answered by one fix entry" (11 spellings). Re-check at b028a084e: "VERDICT: pass (recorded `approve`). At `b028a084e`, 67 tests pass across alias-rewrites, quick-fixes and function-aliases. Biome is clean on the touched folders. The formatter tests also pass…"
+REVIEW:       fonu, first pass: "VERDICT: changes required … two independent derivations of 'which calls are spelled through an alias', synced only by a crash … direction: make the checker's hint the only enumeration. Replace `aliasOccurrencesOf` with `aliasOccurrenceAt(program, module, nameSpan)`" plus the multi-target question and nits (`aliasSpelledAt` → `aliasTargetOf`). Re-review at b028a084e: "APPROVE. Mirror resolved: hints are the one enumeration, aliasOccurrenceAt reads the hinted site, occurrenceOf/aliasTargetOf shared by fix and formatter. The prefilter kept in aliasReplacementsOf is justified (formatting must not force checking), documented as a superset, and a miss there only skips a respelling, never crashes. The multi-target question is answered (only field loops, never respelled). Nit, optional: the test helper hardcodes 5146."
+RISK:
+- Formatting keeps a syntactic name gate (`aliasSpellingsOf`, the old superset), because it was measured to matter. Without the gate, `test/condition-rewrites.test.ts` "formats again unchanged" took 42s; with it, 12.5s. On the base it took 22.6s and already went over its 20s limit under load.
+- Failures in `npm test` (run before dara's no-heavy-runs rule) that are unrelated to this change:
+  - `src/live/browser-bundle.test.ts` also fails on the base.
+  - The FormBuilder `tsc --strict` example fails because the cloned node_modules has no `typescript/bin/tsc`.
+  - The other failures were timeouts under load, and they passed alone.
+- Rebased onto feat/visible-copies after p3b merged. Since then: tsc and depcruise ran under the lock, and the targeted tests passed (66).
