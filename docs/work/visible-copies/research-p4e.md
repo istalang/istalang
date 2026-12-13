@@ -1,0 +1,71 @@
+---
+description: P4e working findings — what each copy-rule narrowing guards, the root causes found in the nodes grain, and the parked effect-landing change; read before continuing P4e (holder provenance in the grain)
+owner: tech-lead
+status: active
+applies_to: istalang
+last_verified: 2026-12-13
+last_updated: 2026-12-13
+tags: [visible-copies, proposal-25b, p4e, lifetimes, copies]
+---
+
+# P4e findings
+
+Decision (koma, #72141/#72148): option A, edge provenance in the grain's `ReachState`. Widened
+edges (`relateByTypes`, watched values) still count as holders; provenance lets the copy rule trust
+the edges the flow made instead of re-deriving them. One home for "who holds".
+
+## What each narrowing guards (switched off alone, at 750d4ec45's parent)
+
+Measured over `src/compiler/checker/rules` + quick-fix tests, and every checker diagnostic of the
+std, `test/corpus`, `test/suites`, `test/spec-suites` and `examples/FormBuilder` (a scan script
+diffing `code offset:text` lines; 640 lines at the p4b merge).
+
+| Mechanism (rules/copies) | Turned off, what changes |
+|---|---|
+| `opensClonedPart`, `awaitedFuture` | nothing anywhere (7056 tests too): deleted, 750d4ec45 |
+| `isOnlyHolder` | 26 new demands: std prelude/json/futures/inbox/runtime/testing, FormBuilder `forms/views`, corpus `generics/local-uses`, `closures/transients`; 1 test |
+| `readsState` | ~30 lifetimes tests, many FormBuilder demands |
+| `isTrusted` | std/testing `_entries` (`tests`), corpus `lend-copies` ×2 |
+| `isUnkeptMadeHere` | `test/suites/aliasing.test.ista` ×2 |
+| `heldByWhatItWasReadOutOf` | std inbox/prelude/futures (disposal openings) |
+| `readOutOf` (as trust) | 3 tests; `keptByHolding` 4; `keptAlike` 1 |
+| `clonePartners` | the 5234/5235 marks of corpus `elements`, `span-replace`, `spawn-isolation`, `nested-copies` |
+
+## Root causes found
+
+1. **A callee's keep into a `&` place held in a cell is a containment** (`isOnlyHolder`'s
+   `let xs = []; xs.push(x)` with generic `x`): `calls/effects.ts` `written` → heap owner →
+   `placeHolds` → `changeValue` mutation → `ReachState.contain`, so the array variable *aliases* the
+   item. The same keep into a place not in a cell goes through the nodes policy's `placeWritten`,
+   which links it behind (as an item). `Effect` doesn't say where the value lands; the body lift
+   (`callers/summarize.ts effectOf`) already tells the cases apart (`holds`: the place aliases the
+   value, a field or a whole replacement; `reaches`: behind it).
+2. **`clone` is `shares` at the nodes grain** (`clonedSummary`, rule 4 on purpose), so the grain
+   never relates a clone to its source as one node: copies re-adds them (`clonePartners`).
+3. **Reach mixes directions and origins.** `a ⇝ b` holds for a part `b` read out of `a`, for a value
+   written into `a`, and after widening; copies re-derives which is real from flow patterns. The
+   std/testing `_entries` case: a cursor over `tests` comes to reach `entries` (whose items share the
+   cursor's items' closures) and `isTrusted` drops it.
+
+## Parked: effect landing (branch `wip/p4e-effect-landing`, b9a0ecae7)
+
+`Effect.lands: 'in' | 'behind'`; natives' keeps land behind (every `&` holder a native keeps into is
+a collection, every `@Keeps` holder a handle); the body lift says `in` where the reference parameter
+aliases the value, else `behind`; composed effects land behind if the first does; the nodes policy's
+`placeWritten` contains for `in` and links for `behind`, now also for a place in a cell.
+
+Result: every scanned diagnostic unchanged, but three normative tests move:
+- S3 (`seen.push(o)` ×2, `seen[0].lines.push(l)`) adds a 5231 at the write.
+- S10 (`inbox.pending()` then `ps[0].lines.push(l)`) loses its 5230: `Inbox.pending`'s summary goes
+  from `result reachedBy self` to `result shares self`, and a caller's `share` with the handle
+  doesn't reach its state, where the result's items are. Relating a shared result to the input's
+  item (`given.ts relate`, as `reachedBy` does) broke two more tests (a native's unbounded result,
+  S1's parts): result relations need the item/state path, not the handle.
+
+So the landing is the root fix for cause 1 but needs result relations that name what holds the
+result's items (the input's state or items), as K8's openings already lift to `isBehindHandle`.
+
+## Also measured
+
+- The two P4d std `clone`s (`std/testing _queueOf`, `std/runtime _takeOver`) still report 5230
+  without them: they wait on the provenance.
