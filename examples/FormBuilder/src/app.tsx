@@ -1,14 +1,13 @@
 /**
  * The example app: a showcase page of the sample forms, each served by the generic renderer. The
- * samples are the `src/forms/<form>/<form>.app.ts` modules, found by glob, so a new sample form needs
- * no edit here.
+ * samples are the `src/forms/<form>/<form>.app.ts` modules, found by glob, so a new sample form
+ * needs no edit here.
  *
- * - Every sample's session starts as the module loads and is kept, outside React: switching forms
- *   keeps what each holds, and rendering starts nothing, so it stays pure. The page's state is the
- *   picked sample's title, from which the sample is found, and the sessions started over since.
- * - Starting over, after a submit, starts a fresh session of the sample in the click's handler; it
- *   replaces the sample's session for the rest of the page's life. An ended session holds nothing
- *   to stop.
+ * - The page's state is the picked sample's title and each sample's session, by title. Every
+ *   session first starts as the module loads, so rendering (twice, under StrictMode) starts
+ *   nothing; switching forms keeps what each holds.
+ * - Starting over, after a submit, starts a fresh session of the sample in the click's handler,
+ *   which replaces the sample's entry. An ended session holds nothing to stop.
  * - The page takes the renderer's motion defaults (`MotionDefaults`), so its own animations honor
  *   reduced motion as the forms' do.
  */
@@ -27,12 +26,14 @@ import { ThemeToggle } from './theme-toggle.tsx';
 /** A fresh session of `sample`. */
 const serve = (sample: Sample) => serveForm(sample.program, startOf(sample));
 
-/** Each sample with its session, started. */
-const served = Object.values(
+const samples = Object.values(
   import.meta.glob<Sample>('./forms/*/*.app.ts', { eager: true, import: 'sample' }),
-).map((sample) => ({ sample, session: serve(sample) }));
+);
 
-type Served = (typeof served)[number];
+/** Each sample's first session, by its title. */
+const firstSessions: ReadonlyMap<string, FormSession> = new Map(
+  samples.map((sample) => [sample.title, serve(sample)]),
+);
 
 const appTexts = {
   brand: 'Form Builder',
@@ -53,9 +54,14 @@ const rise = { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 } } a
 const sink = { opacity: 0, y: -8 } as const;
 
 export function App(): ReactNode {
-  const [pickedTitle, pick] = useState(served[0]?.sample.title);
-  const picked = served.find((each) => each.sample.title === pickedTitle);
-  const [restarted, setRestarted] = useState<Readonly<Record<string, FormSession>>>({});
+  const [pickedTitle, pick] = useState(samples[0]?.title);
+  const [sessions, setSessions] = useState(firstSessions);
+  const picked = samples.find((sample) => sample.title === pickedTitle);
+  const session = picked === undefined ? undefined : sessions.get(picked.title);
+  const startOver = (sample: Sample) => {
+    const fresh = serve(sample);
+    setSessions((before) => new Map(before).set(sample.title, fresh));
+  };
   return (
     <MotionDefaults>
       <div className="relative isolate min-h-screen overflow-hidden">
@@ -88,25 +94,17 @@ export function App(): ReactNode {
               {appTexts.pitch}
             </p>
           </motion.section>
-          {picked === undefined ? (
+          {picked === undefined || session === undefined ? (
             <p className="text-center text-fb-muted">{appTexts.noneBuilt}</p>
           ) : (
             <>
               <Picker picked={picked} pick={pick} />
               <AnimatePresence mode="wait">
-                <motion.main key={picked.sample.title} {...rise} exit={sink}>
+                <motion.main key={picked.title} {...rise} exit={sink}>
                   <FormView
-                    session={restarted[picked.sample.title] ?? picked.session}
+                    session={session}
                     submitted={(value) => (
-                      <Submitted
-                        value={value}
-                        startOver={() =>
-                          setRestarted({
-                            ...restarted,
-                            [picked.sample.title]: serve(picked.sample),
-                          })
-                        }
-                      />
+                      <Submitted value={value} startOver={() => startOver(picked)} />
                     )}
                   />
                 </motion.main>
@@ -137,20 +135,20 @@ function Picker({
   picked,
   pick,
 }: {
-  readonly picked: Served;
+  readonly picked: Sample;
   readonly pick: (title: string) => void;
 }): ReactNode {
   return (
     <nav aria-label={appTexts.picker} className="grid gap-3 sm:grid-cols-2">
-      {served.map((each) => {
+      {samples.map((each) => {
         const pressed = each === picked;
-        const Icon = each.sample.icon;
+        const Icon = each.icon;
         return (
           <button
-            key={each.sample.title}
+            key={each.title}
             type="button"
             aria-pressed={pressed}
-            onClick={() => pick(each.sample.title)}
+            onClick={() => pick(each.title)}
             className={cx(
               'group relative flex items-start gap-4 rounded-2xl border border-fb-line bg-fb-surface/70 p-4 text-start shadow-sm backdrop-blur transition-colors hover:bg-fb-surface',
               focusRing,
@@ -173,8 +171,8 @@ function Picker({
               <Icon aria-hidden={true} className="size-5" />
             </span>
             <span className="grid gap-0.5">
-              <span className="font-semibold tracking-tight">{each.sample.title}</span>
-              <span className="text-sm text-fb-muted">{each.sample.summary}</span>
+              <span className="font-semibold tracking-tight">{each.title}</span>
+              <span className="text-sm text-fb-muted">{each.summary}</span>
             </span>
           </button>
         );
@@ -185,7 +183,10 @@ function Picker({
 
 const popIn = { initial: { scale: 0.4, opacity: 0 }, animate: { scale: 1, opacity: 1 } } as const;
 
-/** What a sample's start gives at a valid submit (the form's whole value, as JSON text), with a way back to a fresh form. */
+/**
+ * What a sample's start gives at a valid submit (the form's whole value, as JSON text), with a way
+ * back to a fresh form.
+ */
 function Submitted({
   value,
   startOver,
