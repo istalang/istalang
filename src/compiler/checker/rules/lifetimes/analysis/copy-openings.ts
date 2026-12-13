@@ -14,10 +14,9 @@
  *   `callReachOf`). A closure made here holds what it captured, each capture found on its own, a
  *   captured cell included: the cell is its variable's storage, which the closure keeps alive while
  *   it lives, never a second holder of that variable's value.
- * - **Clone partners:** a node `clone` shares holds a holder the relations don't name (rule 4), the
- *   variable cloned from or the clone, as the grain records them (grains/nodes.ts `nodeOrigins`).
- *   Holders like any other: whether a `clone` stands between one and the opener, so the copy has
- *   a cause, is the demands' (../../copies/events.ts).
+ * - **Clone partners:** what shares a node through `clone`s alone (state/flow-state/cloned-from.ts), noted
+ *   apart with the values those `clone`s gave, whose copying is the demands' to judge
+ *   (../../copies/events.ts); a holder found so is no other one. A disposal waits for them too.
  * - **Against state** only a value of the flow holding a read of state is a holder (`holdsAgainst`).
  * - **The opener's own storage** holds no second time: whatever stands for the same holder as the
  *   node opened (its containers, the parts read out of it, a temporary naming it), and the handle
@@ -40,6 +39,7 @@ import { isHandleType } from '../../../types/properties/handles.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { futuresOf } from '../../flow/given-values.ts';
 import type { BodyAnalysis } from './body.ts';
+import { clonedPartnersOf } from './state/flow-state/cloned-from.ts';
 import type { FlowState } from './state/flow-state/facts.ts';
 import type { NodeId } from './state/node-numbering.ts';
 import type { Nodes } from './state/nodes.ts';
@@ -108,6 +108,14 @@ interface OpeningBase {
    */
   readonly own: boolean;
   readonly holders: readonly CopyHolder[];
+  /** The holders sharing it through `clone`s alone (the banner), none of `holders`. */
+  readonly partners: readonly ClonePartner[];
+}
+
+/** A holder sharing an opened node through `clone`s alone, with the values those `clone`s gave. */
+export interface ClonePartner {
+  readonly holder: CopyHolder;
+  readonly via: readonly ValueId[];
 }
 
 /** A node opened, by what `by` says (`OpenedBy`). */
@@ -120,6 +128,13 @@ export type CopyOpening = OpeningBase & OpenedBy;
 type LetGo =
   | { readonly kind: 'value'; readonly value: ValueId; readonly holders: readonly CopyHolder[] }
   | { readonly kind: 'replaced'; readonly holders: readonly CopyHolder[] };
+
+/** A node opened by `opener`, its own node or not (`CopyOpening.own`). */
+interface OpenedNode {
+  readonly node: NodeId;
+  readonly opener: CopyHolder;
+  readonly own: boolean;
+}
 
 /** Where an opening is noted: its analysis, and its state there. */
 interface Located {
@@ -155,32 +170,35 @@ export function noteCopyOpenings(
     // Unseen code opens state; a value of the flow it reaches is opened through that state.
     if (opener !== undefined && !(unseen && opener.kind === 'value')) {
       const own = isOwnNode(nodes, node);
+      const found = nodeHoldersOf({ analysis, state }, { node, opener, own });
+      const holds = (holder: CopyHolder) => mayHoldNode(analysis, holder);
       analysis.copies.note({
         opener,
         own,
-        holders: nodeHoldersOf({ analysis, state }, { node, opener, own }).filter((holder) =>
-          mayHoldNode(analysis, holder),
-        ),
+        holders: found.holders.filter(holds),
+        partners: found.partners.filter(({ holder }) => holds(holder)),
         by: unseen ? 'unseen' : 'operation',
       });
     }
   }
 }
 
-/** The holders of `node` beside `opener`, its own, and its clone partners where `own` (the banner). */
+/** The holders of `node` beside `opener`, its own, apart from its clone partners (the banner). */
 function nodeHoldersOf(
   { analysis, state }: Located,
-  {
+  { node, opener, own }: OpenedNode,
+): Pick<OpeningBase, 'holders' | 'partners'> {
+  const { nodes } = analysis;
+  const partners = clonePartnersOf(nodes, state, { node, opener, own });
+  const found = holdersOf(
+    { nodes, state, givesFuture: analysis.context.givesFuture },
     node,
     opener,
-    own,
-  }: { readonly node: NodeId; readonly opener: CopyHolder; readonly own: boolean },
-): readonly CopyHolder[] {
-  const { nodes } = analysis;
-  return distinct([
-    ...holdersOf({ nodes, state, givesFuture: analysis.context.givesFuture }, node, opener),
-    ...(own && opener.kind === 'value' ? clonePartnersOf(nodes, state, opener.value) : []),
-  ]);
+  );
+  const holders = distinct(found).filter(
+    (holder) => !partners.some((partner) => sameHolder(partner.holder, holder)),
+  );
+  return { holders, partners };
 }
 
 /** The holders of `node` beside `opener`, its own, in `state` (the banner). */
@@ -221,16 +239,25 @@ function holdersOf(
 }
 
 /**
- * The holders sharing `value`'s own node by a `clone` (grains/nodes.ts `nodeOrigins`): the variables
- * it was cloned from, and the clones of it, none of which the relations relate to it.
+ * The holders sharing `node` through `clone`s alone (the banner, state/cloned-from.ts), each once,
+ * with the values every `clone` it shares through gave. What no longer holds is none.
  */
-function clonePartnersOf(nodes: Nodes, state: FlowState, value: ValueId): readonly CopyHolder[] {
-  const sources = state.clones.get(value) ?? new Set<NodeId>();
-  const clones = [...state.clones].flatMap(([clone, from]) => (from.has(value) ? [clone] : []));
-  return [...sources, ...clones].flatMap((partner) => {
-    const holder = partner === value ? undefined : holderOf(nodes, partner, 'keeper');
-    return holder === undefined || !state.reach.isLive(partner) ? [] : [holder];
-  });
+function clonePartnersOf(
+  nodes: Nodes,
+  state: FlowState,
+  { node, opener, own }: OpenedNode,
+): readonly ClonePartner[] {
+  const value = opener.kind === 'value' ? opener.value : undefined;
+  const found = new Map<CopyHolder, Set<ValueId>>();
+  for (const { partner, via } of clonedPartnersOf(nodes, state, { node, opener: value, own })) {
+    const holder = partner === node ? undefined : holderOf(nodes, partner, 'keeper');
+    const gone = holder?.kind === 'value' && !state.reach.isLive(holder.value);
+    if (holder !== undefined && !gone && !sameHolder(holder, opener)) {
+      const known = [...found.keys()].find((each) => sameHolder(each, holder)) ?? holder;
+      found.set(known, new Set([...(found.get(known) ?? []), ...via]));
+    }
+  }
+  return [...found].map(([holder, via]) => ({ holder, via: [...via] }));
 }
 
 /**
@@ -368,7 +395,8 @@ export function noteDisposalOpening(
       return [];
     }
     // A read of state is held by that state, whoever holds what it was read through.
-    const others = nodeHoldersOf(located, { node: value, opener, own: true });
+    const found = nodeHoldersOf(located, { node: value, opener, own: true });
+    const others = [...found.holders, ...found.partners.map(({ holder }) => holder)];
     const holders = state.stateReads.has(value) ? [...others, stateHolder] : others;
     return [{ kind: 'value', value, holders }];
   });
@@ -391,7 +419,8 @@ export function noteReplacedOpening(
     return;
   }
   const opener = holderOf(located.analysis.nodes, root, 'storage') ?? stateHolder;
-  const holders = nodeHoldersOf(located, { node, opener, own: false }).filter(
+  const found = nodeHoldersOf(located, { node, opener, own: false });
+  const holders = [...found.holders, ...found.partners.map(({ holder }) => holder)].filter(
     (holder) => !(holder.kind === 'value' && holder.value === written),
   );
   noteStateOpened(located, (value) => value === written, {
@@ -442,5 +471,5 @@ function noteStateOpened(
     )
     .map((value): CopyHolder => ({ kind: 'value', value }))
     .filter((holder) => mayHoldNode(analysis, holder));
-  analysis.copies.note({ opener: stateHolder, own: true, holders, ...opened });
+  analysis.copies.note({ opener: stateHolder, own: true, holders, partners: [], ...opened });
 }

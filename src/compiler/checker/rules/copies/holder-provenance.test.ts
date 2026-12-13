@@ -213,6 +213,28 @@ fn f() -> Int:
     ).toEqual(extra('g'));
   });
 
+  it('a part a clone was written into, written through, copies with that clone as its cause', () => {
+    expect(
+      demandsOf(`struct R { rows: Array<Array<Int>> }
+fn f(base: Array<Array<Int>>) -> Int:
+  let v = R{rows: []}
+  v.rows = clone(base)
+  v.rows[0].push(1)
+  v.rows.length() + base.length()`),
+    ).toEqual(none);
+  });
+
+  it('items a call gives out of a clone, and the source’s own, copy with that clone as cause', () => {
+    expect(
+      demandsOf(`fn f() -> Int:
+  let xs = [[1], [2], [3]]
+  let ys = clone(xs)[1..]
+  ys[0].push(4)
+  xs[2].push(5)
+  ys.length() + xs.length()`),
+    ).toEqual(none);
+  });
+
   it('a sibling part made of the source itself stays apart from the cloned one', () => {
     expect(
       demandsOf(`struct B { a: Array<Int>, b: Array<Int> }

@@ -11,16 +11,11 @@
  *   only as a call's result, a cursor: one read of state is state's own, which no write opens. A
  *   result only sharing with what it was given, a `clone`'s, holds no read of state: it is a holder
  *   of its own, made to be held across what may change state.
- * - **A clone** (`nodeOrigins`): what `clone` gives, and each copy of it, shares its node with the
- *   variable it was cloned from and each variable holding that node there, holders the relations
- *   don't name, since the clone holds no part of it (rule 4). At the source's last use lowering
- *   hands the node on instead, the same node those variables hold.
  */
 
 import type { Operation, OperationOf, Place } from '../../../../surface/flow/flow-ir.ts';
 import { isHandleType } from '../../../../types/properties/handles.ts';
 import type { Type } from '../../../../types/type/index.ts';
-import { clonesOf } from '../../../flow/given-values.ts';
 import { argumentFilling } from '../../../flow/passed-places.ts';
 import { isBehind, ownParameterOf } from '../../input.ts';
 import type { Summary } from '../../summaries/summary.ts';
@@ -176,23 +171,16 @@ export function holdsPartsInside(
   return made.kind !== 'array' && made.kind !== 'map';
 }
 
-/** Records where the value `operation` gives, if any, came from (the banner). */
+/** Records whether the value `operation` gives holds a read of state (the banner). */
 export function nodeOrigins(at: At, operation: Operation): void {
   const into = 'into' in operation ? operation.into : undefined;
   if (into === undefined) {
     return;
   }
-  const { state } = at;
   if (readsState(at, operation, into)) {
-    state.stateReads.add(into);
+    at.state.stateReads.add(into);
   } else {
-    state.stateReads.delete(into);
-  }
-  const sources = clonedFrom(at, operation);
-  if (sources.size > 0) {
-    state.clones.set(into, sources);
-  } else {
-    state.clones.delete(into);
+    at.state.stateReads.delete(into);
   }
 }
 
@@ -215,27 +203,6 @@ function readsState({ analysis, state }: At, operation: Operation, into: NodeId)
     default:
       return false;
   }
-}
-
-/** The variables the value `operation` gives was cloned from (the banner), none if no clone. */
-function clonedFrom({ analysis, state }: At, operation: Operation): ReadonlySet<NodeId> {
-  const { flow } = analysis.nodes;
-  if (!('into' in operation && clonesOf(flow, analysis.context.isClone).has(operation.into))) {
-    return new Set();
-  }
-  if (operation.op === 'copy') {
-    return state.clones.get(operation.from) ?? new Set();
-  }
-  const [argument] = operation.op === 'call' ? operation.arguments : [];
-  const source = argument?.kind === 'value' ? analysis.canonOf(state, argument.value) : undefined;
-  if (source === undefined || flow.values[source]?.kind !== 'variable') {
-    return new Set();
-  }
-  // Every variable holding the cloned value's node there shares it with the clone.
-  const variables = flow.values.flatMap((value, each) =>
-    value.kind === 'variable' && each !== source && state.reach.aliases(each, source) ? [each] : [],
-  );
-  return new Set([source, ...variables]);
 }
 
 /** Whether `call`'s result holds state: behind an input's handle, or an argument that does. */

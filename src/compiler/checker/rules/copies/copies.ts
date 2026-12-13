@@ -172,9 +172,8 @@ export class Copies {
     module: ModuleId,
   ): readonly Diagnostic<AnchoredSpan, ModuleId>[] {
     const written = event.site.span;
-    const clones = holderValues(event.holders).flatMap((value) =>
-      cloneSitesOf(this.#checker, copy, value),
-    );
+    const causes = [...new Set([...holderValues(event.holders), ...event.clones])];
+    const clones = causes.flatMap((value) => cloneSitesOf(this.#checker, copy, value));
     if (clones.length === 0 || event.by === 'unseen' || event.by === 'disposal') {
       return [];
     }

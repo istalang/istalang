@@ -25,7 +25,6 @@ import type { Operation, OperationOf, Part, Place } from '../../../surface/flow/
 import { lettingGoOf } from '../../../surface/flow/releases.ts';
 import { traitAsAny } from '../../../types/parts/substitution.ts';
 import { isComputed } from '../../../types/type/computed-types.ts';
-import type { Type } from '../../../types/type/index.ts';
 import { argumentPassing } from '../../flow/passed-places.ts';
 import { copiedTypes } from '../summaries/dispatch.ts';
 import type { BodyAnalysis } from './body.ts';
@@ -50,6 +49,7 @@ import {
 import type { FlowState } from './state/flow-state/facts.ts';
 import { materialize, readByKind } from './state/flow-state/index.ts';
 import type { NodeId } from './state/node-numbering.ts';
+import { partsMade } from './state/nodes.ts';
 import { carryPaths, partReadKindOf } from './state/paths.ts';
 import { placeHolds, placeNodeOf, placeTarget } from './state/places.ts';
 import { changeValue, madeOfParts } from './state/value-change.ts';
@@ -381,26 +381,6 @@ function madeParts({ analysis, state }: At, { into, made, parts }: OperationOf<'
       state.reach.addAlias(path, into);
     }
   }
-}
-
-/**
- * The parts a value made of `parts` (a struct of `type`, each the field `fields` names, or a tuple)
- * has, each as a read names it: a field by its name.
- */
-function partsMade(
-  type: Type,
-  parts: readonly NodeId[],
-  fields: readonly (string | undefined)[] | undefined,
-): readonly (readonly [Part, NodeId])[] {
-  return parts.flatMap((part, index): (readonly [Part, NodeId])[] => {
-    if (fields === undefined) {
-      return [[{ kind: 'step', step: index }, part]];
-    }
-    const name = fields[index];
-    return name === undefined
-      ? []
-      : [[{ kind: 'step', step: { kind: 'field', of: type, name } }, part]];
-  });
 }
 
 /** What `operation` gives code nobody sees: each argument, as the parameter it fills takes it. */
