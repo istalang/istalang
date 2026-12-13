@@ -1,12 +1,44 @@
 ---
 status: done
 ---
-PHASE p2b — done
-SHIPPED:      The lifetimes analysis runs at two grains, picked once as a `GrainPolicy` (`analysis/grains/policy.ts`, run by `grain-run.ts`): `handles` finds and reports cycles, unchanged; `nodes` makes an `@UnboundedSize` value's node a node of its own (`type-facts/reach.ts`) and sums up the copy facts, lazily (`Lifetimes.summaryAt(call)`, types instantiated through the call; `summaryOf(declaration)`). Summary gains `opens: Opening[]`, `writes: Write[]` (typed handle writes) and `invocations`, and `ResultRelation` gains `movedFrom`. Moves come from a replaced handle field read with no wait between, and from `@Takes` claims, now on `Slot.take` and `_popLast` (`pop`), which compose through callers. Host externs get a fixed empty summary; natives with an `@UnboundedSize` result give a fresh node. Callbacks are substituted at each call: a function parameter's call is an invocation input with its arguments' relations; callers run the passed closure or named function; a callback may rewrite visible storage (`&` places, cells, globals). Items read through inputs are named as input parts (`rows/item`). Golden std summaries and criteria tests: `copies.test.ts` (with QA's 7 tests).
-DEVIATED:     `withProducer` is not deleted (tech-lead's option A): the handles grain keeps producer + separation, since its cycle checks rest on them. Substituting there failed 16 findings, among them cyclic-programs' `staleRef`. Its root cause, a callback rewriting storage the callee reads later, was fixed in the substitution for the nodes grain. `Write` has no `ambient` field: ambient = input rooted at no parameter (contracts K8 to amend). `summaryOf(declaration)` beside `summaryAt(call)`.
-PLAN IMPACT:  P2d extends the nodes grain's substitution (`calls/invocations.ts`, `Runner`); natives calling their function arguments (`_sorted`'s comparator) carry no invocations yet, so `sort`'s comparator isn't substituted. P3b/P3c/P4a read `summaryAt`; opens/writes name every input and part holding or reaching the node. `Write.type` is the type the written handle is held or reached by. P3c checks `@Takes` claims if it wants; they're trusted, std-only. Generic bodies (`T`) over-relate (symmetric share on non-exact writes); `send` is precise, others may over-state.
+PHASE p2b (reopen) — done
+SHIPPED:
+- Every "→ p2b reopen" debt is paid (debts.md).
+- `isUnknown` is `isOpaque(type) || type.kind === 'any'`.
+- One callback mechanism at both grains (`analysis/calls/callbacks/`).
+  - A body's call of a function input, a function parameter or a witness of its own type parameter, records the invocation.
+  - Callers run what they passed: once before the callee's effects and once after them. A summary's effects only add what may hold, so the state after all of them covers every state a callback may see.
+  - The callee runs what it passes as unseen code that reaches only that, with no separation. An argument of the callee's own, relating to none of its inputs, is invisible to every caller: there the call runs as an unknown value call does, the function value included, relying on separation.
+  - `withProducer`, `directCall`, `suppliesInvocation`, `observesHeap` and the policy flags `substitutesCallbacks`, `separates` and `keepsByWords` are gone.
+- Witnesses are substituted at both grains. Only the witnesses a callee runs no invocation of are still checked by types (`witness-checks.ts`): a getter meeting a trait's field, or a witness handed to unseen code.
+- Parameter words bind only where nodes are values: `nodesAreValues(grain)` (type-facts/reach.ts), the one fact every by-grain reading now asks (facts, reach, paths, clone summaries, unseen code, captures). A word promises a value isn't kept, never that the handles it reaches aren't.
+- A known function value that holds nothing tracked binds on its own channel (`Bound.known`), so substitution runs it.
+- A callee's effect writing a function value into a captured `let` makes the variable reach what it captured (`placeReaches`).
+DEVIATED:     Approved during the reopen: option 1 (the callee still runs its arguments as unseen code), and the words split, which keeps one fact of the grain rather than removing the difference (decisions.md).
+PLAN IMPACT:
+- Summaries carry `invocations` at both grains.
+- The handles grain's findings for callbacks are now found where the callback is passed, as `call`. `separation` remains for unseen code and for a callee's own values.
+- contracts.md K8 should say that `summaryAt` and the callers substitute at both grains.
 DEFERRED:     none
-DEBT FILED:   debts.md: two callback mechanisms (one per grain), and the reviewer's `isUnknown` vs `isOpaque`.
-QA:           "VERDICT: pass (`herd verdict p2b approve` recorded at 2da3b11ae) — Violations 1 and 2: fixed. My 7 tests in copies.test.ts pass. withProducer (violation 3): it stays at the handles grain, and the tech lead chose that. The nodes grain substitutes callbacks. It is recorded as a debt in debts.md, and the plan's deletion is not met. docs/reuse/types-and-fitting.md:104 still cites withProducer; I did not check whether that was updated. Run: all 181 lifetimes tests pass (17 files) and typecheck is clean. I did not rerun the wider src/compiler/checker suite or the lint after the fixes. Timing: I took the dev's figures (whole check about unchanged against e7ebd6d5c) and did not measure it myself." (first pass: fail — element of a parameter kept in a handle gave no effect; a push into a `&` parameter gave no keep; withProducer kept.)
-REVIEW:       "P2b re-review (2da3b11ae): approve with debt. All 5 items are fixed. The grain is now a GrainPolicy, `reports` is gone, summaryAt instantiates types through the call, mentionsUnknown is built from type-parts, and the timing numbers are in. The two callback mechanisms are kept, with a debt row that names the end condition, which is an acceptable bounded interim. Two nits, not blocking: paths.ts:43 and reach.ts still branch on `grain ===` directly (the read kind could be one more policy field), and calls.ts/body.ts are still a little over 400 lines." (first pass: changes required — one substitution rule, grain flag smeared, summaryAt ignoring the call, timing, DRY of mentionsUnknown.)
-RISK:         Timing (base e7ebd6d5c vs here, two rounds): whole check FormBuilder+std 2035/1828 vs 2043/1670 ms, corpus+std 4943/4322 vs 5054/4467 ms. The nodes grain is lazy, nothing reads it yet; computing it for every function adds about 420 ms (439 functions) and 830 ms (2308). Watch the nodes grain's precision on generic bodies once P4a's demands read it.
+DEBT FILED:   none
+VERDICT CHANGES (tests updated, each judged):
+- Same cycle, found at the call that passes the callback (`separation` → `call`):
+  - separation.test.ts: the relayed read, and the stale-fact cases (a later callback, a local after the call, a part handed on, a generic callback);
+  - the write and separation of another holder type;
+  - value-changes "known function value" (`7:separation` → `7:call`).
+- Same cycle, found at the caller instead of inside the callee: producer-call "a write the callee makes before running the producer" (`6:write` in the callee → `10:call`).
+- Precision gained, no cycle exists:
+  - `install(target, fn(): child)` across iterations: the child is never the target;
+  - recursive `twice` with two callbacks sending on one log: no handle links them.
+- Unchanged:
+  - the field-held callback (code nobody sees): 2 separations;
+  - `try`, witnesses, and the weak-capture producer.
+TIMING (load ~80, under the shared lock, task branch vs here, three rounds each):
+- Std check: 3536 / 3604 / 3302 ms vs 2878 / 3075 ms.
+- Whole-corpus diagnose: 8260 / 6643 / 11349 ms vs 9302 / 7120 / 7439 ms.
+- No change visible above the noise. Producer re-analysis is gone; the second substitution pass runs only for summaries with invocations.
+QA:           pending recheck
+REVIEW:       pending recheck
+RISK:
+- The second pass re-applies substituted callbacks' summaries, which nest with callback depth.
+- A callee passing its own fresh values to a callback leans on separation, which is as conservative as before.
