@@ -380,6 +380,14 @@ export class FlowWriter {
     return values.filter((value) => !this.#lastUses.endsAtLastUse(value));
   }
 
+  /**
+   * Of `reads`, the reads of variables at a name a release lists, those its end lets go of: held,
+   * in a register of their own, and let go of at no last use (life-ends.ts).
+   */
+  heldReadsEnding(reads: readonly ValueId[]): readonly ValueId[] {
+    return reads.filter((read) => this.#lastUses.endsAtRelease(read));
+  }
+
   /** The registers `values` end: each one's register and its extras. */
   registersEnding(values: readonly ValueId[]): readonly Register[] {
     const registers = values.flatMap((value) => {

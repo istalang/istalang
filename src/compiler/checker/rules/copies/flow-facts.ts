@@ -57,6 +57,8 @@ export interface CopyFlow {
   readonly heldThroughout: (value: ValueId) => boolean;
   /** Whether `value`, a temporary, is a read borrowing what it reads (the banner). */
   readonly borrows: (value: ValueId) => boolean;
+  /** Whether `value`, a temporary, is a read holding its value (held-reads.ts). */
+  readonly heldRead: (value: ValueId) => boolean;
   /**
    * Whether a `clone` call hands its source on: a variable at its last use holding only what the
    * flow made, which no other holder shares (the banner).
@@ -133,6 +135,7 @@ export function copyFlowOf(
       return ends.holdsAt(value, at);
     },
     heldThroughout,
+    heldRead: (value) => held.has(value),
     borrows: (value) => {
       const producer = producers.get(value);
       return (producer?.op === 'copy' || producer?.op === 'read') && !held.has(value);

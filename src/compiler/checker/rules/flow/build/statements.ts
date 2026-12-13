@@ -173,7 +173,7 @@ export const statementFlows: Handlers<FlowBuilder, Statement, [], void> = {
     const entity = name === undefined ? undefined : builder.entityOf(name);
     if (entity !== undefined) {
       const dropped = builder.named(entity, builder.valueOf(value).type);
-      builder.emit({ op: 'release', site: node, values: [dropped], reason: 'drop' });
+      builder.emit({ op: 'release', site: node, values: [dropped], reads: [], reason: 'drop' });
     }
   },
 };

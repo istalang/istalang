@@ -1,7 +1,8 @@
 /**
  * A scope releases the locals it owns on normal or early exit (§7.1, §16). A statement owns
  * its temporaries and a loop its header; an early exit releases unclaimed temporaries and
- * the locals in each scope it leaves, innermost first.
+ * the locals in each scope it leaves, innermost first. A release lists the reads of variables at a
+ * name apart (flow-ir.ts).
  */
 
 import type { Loop } from '../../../../../syntax/statements/loops.ts';
@@ -14,8 +15,10 @@ interface Releasing {
   readonly end: (exit: Exit) => void;
   /** How many values the flow has made so far. */
   readonly made: () => number;
-  /** The temporaries made since value `first`. */
+  /** The temporaries made since value `first`, the reads of variables at a name among them. */
   readonly temporariesSince: (first: number) => readonly ValueId[];
+  /** Whether `value` is a read of a variable at a name. */
+  readonly isRead: (value: ValueId) => boolean;
 }
 
 interface Scope {
@@ -122,14 +125,21 @@ export class Scopes {
     return claimed;
   }
 
-  /** Releases `values` at `site`, if there are any. */
+  /** Releases `values` at `site`, if there are any, the reads at a name among them apart. */
   release(values: readonly ValueId[], site: SyntaxNode): void {
     if (values.length > 0) {
-      this.#flow.emit(released(values, site));
+      this.#flow.emit(this.#released(values, site));
     }
   }
-}
 
-function released(values: readonly ValueId[], site: SyntaxNode): Operation {
-  return { op: 'release', site, values: [...values], reason: 'end' };
+  #released(values: readonly ValueId[], site: SyntaxNode): Operation {
+    const { isRead } = this.#flow;
+    return {
+      op: 'release',
+      site,
+      values: values.filter((value) => !isRead(value)),
+      reads: values.filter(isRead),
+      reason: 'end',
+    };
+  }
 }

@@ -120,9 +120,9 @@ register and copies a pinned or borrowed one; a temporary several paths give get
 register; a back edge lets go of the loop's temporaries).
 A variable whose type reaches no disposable lets go at its last use (`letGo` marked `lastUse`,
 lowering/flow/life-ends.ts), a copy out of it just before then made a move, as does a held read's
-copy, which no statement's release lists; one that may reach a
-disposable at its block's end, handing its value over at its last use only to a receiver let go
-of no earlier (proposal 25B, rule 3). A call's `handed` argument is moved in, for a parameter its
+copy; one that may reach a disposable at its block's end, handing its value over at its last use
+only to a receiver let go of no earlier, a held read's copy at its statement's end, as every
+temporary (proposal 25B, rule 3; §16). A call's `handed` argument is moved in, for a parameter its
 callee owns: a code entry's register holds it; where a function value's entry borrows that
 parameter (an extern, or a function doing less than its type says), the run lets go of it once
 the call returns, and holds one its entry owns that the call didn't hand over (`Run.callValue`).

@@ -55,6 +55,7 @@ export class FlowBuilder {
     end: (exit) => this.end(exit),
     made: () => this.#values.length,
     temporariesSince: (first) => this.#temporariesSince(first),
+    isRead: (value) => this.isReadAtName(value),
   });
   readonly #values: FlowValue[] = [];
   readonly #blocks: OpenBlock[] = [];
@@ -240,13 +241,16 @@ export class FlowBuilder {
     return { result, temporaries: this.#temporariesSince(first) };
   }
 
-  /** The temporaries computed since value `first`, those reading a variable at a name left out. */
+  /** Whether `value` is a read of a variable at a name: its value, which it computes nothing of. */
+  isReadAtName(value: ValueId): boolean {
+    return this.#reads.has(value);
+  }
+
+  /** The temporaries computed since value `first`, the reads of variables at a name too. */
   #temporariesSince(first: number): readonly ValueId[] {
     return this.#values
       .slice(first)
-      .flatMap((value, offset) =>
-        value.kind === 'temporary' && !this.#reads.has(first + offset) ? [first + offset] : [],
-      );
+      .flatMap((value, offset) => (value.kind === 'temporary' ? [first + offset] : []));
   }
 
   /** The variable a name of the body declares, one value wherever it is named. */
