@@ -24,16 +24,19 @@ interface CaptureSlot {
   readonly closure: ValueId;
   readonly index: number;
 }
-interface SettlementSlot {
-  readonly kind: 'settlement';
+/**
+ * A node a value keeps standing for `source`, a node what it gives relates to: what a future
+ * settles with, a part of a call's result its callee relates apart. The relation outlives
+ * `source`'s own node, which may end first.
+ */
+interface RelatedSlot {
+  readonly kind: 'related';
   readonly source: NodeId;
 }
-export type NodePart = Part | CaptureSlot | SettlementSlot;
+export type NodePart = Part | CaptureSlot | RelatedSlot;
 
 export function readKindOf(part: NodePart, grain: Grain): ReadKind | 'saved' {
-  return part.kind === 'capture' || part.kind === 'settlement'
-    ? 'saved'
-    : partReadKindOf(part, grain);
+  return part.kind === 'capture' || part.kind === 'related' ? 'saved' : partReadKindOf(part, grain);
 }
 
 /** How a read of the flow's part `part` reaches it, at `grain`. */
@@ -96,6 +99,36 @@ export interface PathNode {
   readonly part: NodePart;
   readonly kind: ReadKind | 'saved';
   readonly type: Type | undefined;
+}
+
+/**
+ * The parts of `value` standing as path nodes of it in `state`, by key (`Nodes.partKey`): the parts
+ * of a tuple or struct made here (operations.ts), or ones read of it.
+ */
+export function partsApartOf(
+  nodes: Nodes,
+  state: FlowState,
+  value: NodeId,
+): ReadonlyMap<string, NodeId> {
+  return new Map(
+    nodes.pathsFrom(value).flatMap((node): (readonly [string, NodeId])[] => {
+      const path = nodes.pathOf(node);
+      return path?.kind === 'part' && path.part.kind === 'step' && state.reach.isLive(node)
+        ? [[nodes.partKey(path.part), node]]
+        : [];
+    }),
+  );
+}
+
+/** Whether `read` reads a handle's state: what is behind a node that is no variable's cell. */
+export function readsBehindHandle(nodes: Nodes, read: PathNode): boolean {
+  return read.part.kind === 'behind' && !nodes.isCellNode(read.root);
+}
+
+/** Whether `node` is a handle's state, or read inside it at any depth. */
+export function isBehindHandle(nodes: Nodes, node: NodeId): boolean {
+  const read = nodes.pathOf(node);
+  return read !== undefined && (readsBehindHandle(nodes, read) || isBehindHandle(nodes, read.root));
 }
 
 /** `into`, a copy of `from`, has the parts read of it read of `into` too: one value. */

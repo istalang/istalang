@@ -6,4 +6,3 @@ test/golden/*.json linguist-generated
 .claude/** linguist-generated
 .vscode/** linguist-generated
 docs/** linguist-documentation
-docs/work/*/debts.md merge=union

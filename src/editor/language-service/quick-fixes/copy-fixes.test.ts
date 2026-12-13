@@ -96,9 +96,9 @@ describe('the quick fix of a copy demand', () => {
   });
 
   it('is offered for the uncaused copy too, or the demand names what to write', () => {
-    // S1 (`let (a, b) = pair([1]); a.push(2)`) reports 5231, where the clone is somewhere the
-    // caller can't see; an error with no fix is a dead end the editor can't resolve.
-    const text = `${prelude}fn pair(xs: Array<Int>) -> (Array<Int>, Array<Int>): (xs, clone(xs))\nfn g():\n  let (a, b) = pair([1])\n  a.push(2)\n  _ = b\n`;
+    // A part either of which may be the argument (`pick`) reports 5231, where the clone is
+    // somewhere the caller can't see; an error with no fix is a dead end the editor can't resolve.
+    const text = `${prelude}fn pick(xs: Array<Int>, f: Bool) -> (Array<Int>, Array<Int>):\n  if f: (xs, clone(xs)) else: (clone(xs), xs)\nfn g():\n  let (a, b) = pick([1], true)\n  a.push(2)\n  _ = b\n`;
     expect(problemsOf(text)).toContain(uncausedCopy.code);
     expect(fixedBy(text, uncausedCopy.code)).not.toEqual([]);
   });

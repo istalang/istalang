@@ -10,7 +10,7 @@
  *   graph lets their types (`watchedValue`), ended after that use.
  */
 
-import type { OperationOf } from '../../../../surface/flow/flow-ir.ts';
+import type { OperationOf, Part } from '../../../../surface/flow/flow-ir.ts';
 import { type Input, inputKey } from '../../input.ts';
 import type { Summary } from '../../summaries/summary.ts';
 import type { GivenValue, ResultRelation } from '../../summaries/summary-items.ts';
@@ -50,7 +50,9 @@ export function giveResult(
     ),
     reachesItself: value.reachesItself,
   });
-  giveValue(at, into, immediateResult(at, summary.result, bound));
+  const { result } = summary;
+  giveValue(at, into, immediateResult(at, result, bound));
+  givePartsApart(at, into, result, bound);
   for (const node of analysis.context.policy.syncResultHoldsPlaces || made.isAsync ? places : []) {
     relate(at, into, { node, relation: 'reaches' });
   }
@@ -66,22 +68,67 @@ export function giveResult(
   const { gives } = summary;
   if (gives.relations.length > 0 || gives.reachesItself) {
     const settled = bind(gives);
-    const relations = settled.relations.map((given) => {
-      // A closure can end before its future settles. Let the future name the captured operand
-      // itself; the node records a settlement dependency, independently of what the future holds.
-      if (analysis.nodes.pathOf(given.node) === undefined) {
-        return given;
-      }
-      const slot = analysis.nodes.path(
-        into,
-        { kind: 'settlement', source: given.node },
-        analysis.nodes.typeOf(given.node),
-      );
-      state.reach.copy(slot, given.node);
-      return { ...given, node: slot };
-    });
+    // A closure can end before its future settles: the future keeps its own node for each path
+    // it settles related to, independently of what the future holds.
+    const relations = settled.relations.map((given) =>
+      analysis.nodes.pathOf(given.node) === undefined ? given : relatedSlot(at, into, given),
+    );
     state.gives.set(into, { ...settled, relations });
   }
+}
+
+/**
+ * The parts of `into` its callee's summary relates apart (`GivenValue.parts`), each as it says,
+ * for a read of one to relate so (proposal 25B, S1).
+ */
+function givePartsApart(
+  at: At,
+  into: NodeId,
+  { parts }: GivenValue,
+  bound: (input: Input) => Bound,
+): void {
+  if (parts === undefined) {
+    return;
+  }
+  const settled = [...parts].map(([key, part]): [string, Settled] => {
+    // Read after the call, a part relates to what the call was given, which may end first.
+    const given = immediateResult(at, part, bound);
+    return [
+      key,
+      { ...given, relations: given.relations.map((each) => relatedSlot(at, into, each)) },
+    ];
+  });
+  at.state.parts.set(into, new Map(settled));
+}
+
+/**
+ * Reads `part` of `from` where a call gave it apart (`givePartsApart`): related as the call said,
+ * and held by the whole, as its variable names it, but not as the whole's other parts relate.
+ * Whether it was given so.
+ */
+export function readGivenPart(
+  at: At,
+  { into, from, part }: { readonly into: NodeId; readonly from: NodeId; readonly part: Part },
+): boolean {
+  const { analysis, state } = at;
+  const apart = state.parts.get(from)?.get(analysis.nodes.partKey(part));
+  if (apart === undefined) {
+    return false;
+  }
+  giveValue(at, into, apart);
+  for (const whole of new Set([from, analysis.canonOf(state, from) ?? from])) {
+    state.reach.addAlias(into, whole);
+    state.reach.addWhole(into, whole);
+  }
+  return true;
+}
+
+/** `given`, its node standing as a node `into` keeps for it (a related slot, paths.ts). */
+function relatedSlot({ analysis, state }: At, into: NodeId, given: Given): Given {
+  const { nodes } = analysis;
+  const slot = nodes.path(into, { kind: 'related', source: given.node }, nodes.typeOf(given.node));
+  state.reach.copy(slot, given.node);
+  return { ...given, node: slot };
 }
 
 /** The immediate result can read an exact captured cell as it stands after the call's effects. */

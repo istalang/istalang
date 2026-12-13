@@ -105,6 +105,9 @@ area is the implementer's.
 
 ## K7 · Places in the flow IR (owner P3b)
 - Flow IR `Part` gains `{ kind: 'element'; key: ValueId }`. Consumers derive the container kind.
+- A place's `PlacePart` carries `type`, the part's type as stored there, which the flow builder
+  decides once (`flow/build/places.ts`): every read of a place, and every node the `nodes` grain
+  makes for one, is of that type.
 
 ## K8 · Summary items (owner P2b)
 - `Summary` gains `opens: Opening[]` (`Opening { input, type }`) and typed writes
@@ -115,6 +118,14 @@ area is the implementer's.
   Witnesses are substituted per instantiation by the lambdas' rule; `Instantiation` is `call |
   members | body`. `summaryAt(call)` leaves invocations symbolic: read a call's effects where the
   caller's analysis applies it, or close `summaryAt` first.
+- `GivenValue.parts?` (by a part's key, `#0` or `.left`) says how each part of the result relates,
+  where every return gives a value its parts were made apart of (S1); the whole's relations stay
+  too. Joining alternatives (dispatched witnesses) keeps parts only where every one gives the same
+  keys (`summaries/given-value.ts`). The caller holds each part in a `related` slot of the result's
+  node, read for that part, and the result still holds the part read.
+- An opening of a handle's state (`h->items` in a callee, a place given by `&` behind a handle) is
+  lifted only to the input path that is that state, at every level; an opening of a value, to the
+  inputs that are, hold or reach it. What reaches state shares it through the handle, never copies it.
 - Lend facts are summary fields: `lendsToAsync`, `lendsToCalls` (`LentToCall { place, call }`).
 - `Lifetimes.summaryAt(call): CallSummary`, instantiated through the call's types, is the one
   question P3b, P3c and P4a ask of a call.

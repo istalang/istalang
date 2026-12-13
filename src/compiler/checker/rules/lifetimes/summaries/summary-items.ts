@@ -168,11 +168,14 @@ export const conversionKey = (conversion: Conversion) =>
 /**
  * A value a call gives, its result or what a future it gives settles with: how it relates to each
  * of the call's inputs, what any watching handle may give among them, and whether its parts may
- * reach each other (a tuple of a handle and what it holds).
+ * reach each other (a tuple of a handle and what it holds). `parts`, by key (`Nodes.partKey`: `#1`,
+ * `.left`), says how each part relates, where whatever the call does gives a value made of those
+ * parts apart (proposal 25B, S1); the whole's relations hold what each part's do.
  */
 export interface GivenValue {
   readonly relations: readonly ResultRelation[];
   readonly reachesItself: boolean;
+  readonly parts?: ReadonlyMap<string, GivenValue>;
 }
 
 /** A value related to no input: a call's fresh, or one that gives nothing a disposable. */

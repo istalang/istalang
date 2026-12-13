@@ -71,8 +71,8 @@ describe('a quick fix', () => {
     ],
     [
       5231,
-      'fn pair(xs: Array<Int>) -> (Array<Int>, Array<Int>): (xs, clone(xs))\nfn g():\n  let (a, b) = pair([1])\n  a.push(2)\n  _ = b\n',
-      'fn pair(xs: Array<Int>) -> (Array<Int>, Array<Int>): (xs, clone(xs))\nfn g():\n  let (a, b) = pair([1])\n  a = clone(a)\n  a.push(2)\n  _ = b\n',
+      'fn pick(xs: Array<Int>, f: Bool) -> (Array<Int>, Array<Int>):\n  if f: (xs, clone(xs)) else: (clone(xs), xs)\nfn g():\n  let (a, b) = pick([1], true)\n  a.push(2)\n  _ = b\n',
+      'fn pick(xs: Array<Int>, f: Bool) -> (Array<Int>, Array<Int>):\n  if f: (xs, clone(xs)) else: (clone(xs), xs)\nfn g():\n  let (a, b) = pick([1], true)\n  a = clone(a)\n  a.push(2)\n  _ = b\n',
     ],
     [
       5232,

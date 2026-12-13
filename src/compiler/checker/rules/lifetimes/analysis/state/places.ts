@@ -78,8 +78,8 @@ export function placeNodeOf(
 ): NodeId | undefined {
   const { nodes } = analysis;
   let node: NodeId = analysis.canonOf(state, place.root) ?? place.root;
-  for (const { part } of place.path) {
-    node = nodes.path(node, part, undefined);
+  for (const { part, type } of place.path) {
+    node = nodes.path(node, part, type);
     if (!(state.reach.isLive(node) || named(node))) {
       return undefined;
     }
