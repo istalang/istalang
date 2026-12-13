@@ -16,7 +16,6 @@
  */
 
 import { isResourceType } from '../../../definition/tables/type-facts.ts';
-import type { TypeReference } from '../../../definition/tables/types.ts';
 import { externValue } from '../../../definition/values/builders.ts';
 import { replacingParts } from '../../../definition/values/replacing.ts';
 import type { ExternValue, Value } from '../../../definition/values/values.ts';
@@ -32,12 +31,11 @@ export interface HeldFunction {
   readonly function: Value;
 }
 
-/** What `held` gives `caller`'s call with `passed`, of type `type`, made the caller's own. */
+/** What `held` gives `caller`'s call with `passed`, made the caller's own. */
 export function calledIn(
   caller: Run,
   { holder, function: called }: HeldFunction,
   passed: readonly Value[],
-  type: TypeReference,
 ): Value {
   const within = holder === caller;
   // What crosses is a copy, which the call holds while it runs, as a caller holds what it passes.
@@ -52,7 +50,7 @@ export function calledIn(
   }
   let value: Value;
   if (answer instanceof Future) {
-    value = followed({ caller, holder }, answer, awaitedIn(caller, type)) as unknown as Value;
+    value = followed({ caller, holder }, answer) as unknown as Value;
   } else {
     value = arrived(caller, answer as Value, within);
     holder.lifetimes.letGo(answer as Value);
@@ -65,7 +63,6 @@ export function calledIn(
 function followed(
   { caller, holder }: { readonly caller: Run; readonly holder: Run },
   answer: Future,
-  type: TypeReference | undefined,
 ): Future {
   const within = holder === caller;
   const future = new Future(caller.newId());
@@ -84,11 +81,7 @@ function followed(
   };
   // Settles the caller's future in whichever run of its instance the answer lands in.
   const settleIn = (run: Run, target: Future, sent: Value) => {
-    const owned = arrived(run, sent, within);
-    if (type !== undefined) {
-      run.lifetimes.adopt(owned);
-    }
-    run.settle(target, owned);
+    run.settleArrived(target, arrived(run, sent, within));
   };
   const settle = (value: Value) => {
     const sent = crossing(value, within, hostJson);
@@ -143,9 +136,4 @@ function crossing(value: Value, within: boolean, hosted: (part: ExternValue) => 
 /** A host value left as its host's JSON. */
 function hostJson(part: ExternValue): Value {
   return part;
-}
-
-/** What a future of type `type` settles with: its first type argument. */
-function awaitedIn(caller: Run, type: TypeReference): TypeReference | undefined {
-  return type.kind === 'named' ? caller.tables.types[type.type]?.arguments[0] : undefined;
 }

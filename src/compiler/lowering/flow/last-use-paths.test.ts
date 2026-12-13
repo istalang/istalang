@@ -15,7 +15,6 @@ import { compiledEncoded } from '../../compile.test-kit.ts';
 async function ranBothWays(main: string) {
   let copies = 0;
   const counted = {
-    copiesEveryWrite: false,
     audits: true,
     copied: () => {
       copies += 1;
@@ -26,8 +25,8 @@ async function ranBothWays(main: string) {
     const state = await startToEnd(testRuntime(options), encoded);
     return state.kind === 'finished' ? decodeJson(state.outcome) : state;
   };
-  const gives = await run({ writes: counted });
-  const copyingGives = await run({ writes: { copiesEveryWrite: true } });
+  const gives = await run({ holderTestMode: counted });
+  const copyingGives = await run({ holderTestMode: { copiesEveryWrite: true } });
   return { gives, copyingGives, copies };
 }
 

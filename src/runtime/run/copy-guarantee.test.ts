@@ -33,7 +33,7 @@ async function fares(body: string) {
   if (problems.codes.length > 0) {
     return { rejected: problems.codes };
   }
-  const test = testRuntime({ writes: { copiesEveryWrite: false, checksCopyCauses: true } });
+  const test = testRuntime({ holderTestMode: { checksCopyCauses: true } });
   const ended = await startToEnd(test, compiledEncoded(text));
   return { ended: ended.kind === 'finished' ? 'finished' : JSON.stringify(ended) };
 }

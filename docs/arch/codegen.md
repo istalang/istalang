@@ -73,8 +73,10 @@ registers, every heap value's, get `hold` where a value gains a holder (a new on
 `return`'s `releasing`, with its value too in a frame stopping as its call is disposed (`return
 STOPPED`); a counted register let go of or moved out is emptied, so a register never holds what it
 gave away (`a = b = letGo(a, b)`, the runtime's `letGo` giving back nothing); any other holds
-nothing to let go of, so it is left as it is. A `copy` that `clone` makes holds through `cloned`,
-which a test build records as the copy's cause (proposal 25B, rule 3). A composite constant is
+nothing to let go of, so it is left as it is. A let-go passes over a register every path reaching
+it emptied (`empty-registers.ts`, over the ownership verifier's effects): most let-gos at a scope's
+end are of registers a move at their last use emptied already. A `copy` that `clone` makes holds
+through `cloned`, which a test build records as the copy's cause (proposal 25B, rule 3). A composite constant is
 pinned as the program is instantiated (`pin`). `newCell` passes whether its value is counted and whether the cell is (a
 shared struct's handle may be plain while the struct it holds is counted), and its `dispose`
 entry, run as the cell loses its last holder.

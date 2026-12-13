@@ -178,7 +178,7 @@ export class Arrivals {
           return false;
         }
         settle((run, filled) => {
-          run.settle(filled, copied(value));
+          run.settleArrived(filled, copied(value));
         });
         return true;
       },
