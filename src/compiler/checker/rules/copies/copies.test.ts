@@ -305,6 +305,16 @@ fn pair(self: B, xs: Array<Int>) -> (Array<Int>, Array<Int>): kept((clone(xs), x
     expect(written('A | B')).not.toEqual([]);
   });
 
+  it('a read of state through a choice, held across code nobody sees, at the read', () => {
+    expect(
+      demandsOf(`${orders}shared struct Box { lines: Array<Line>? = none }
+fn f(b: Box, key: inert fn(Int) -> Int) -> Int:
+  const before = b->lines ?? []
+  const k = key(1)
+  before.length() + k`),
+    ).toEqual({ codes: [codes.extra], spanTexts: ['b->lines ?? []'] });
+  });
+
   it('S9: a loop over handle state across a wait', () => {
     expect(
       demandsOf(`${orders}ista async fn ship(o: Order): ()

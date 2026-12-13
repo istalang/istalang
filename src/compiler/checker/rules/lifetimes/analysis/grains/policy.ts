@@ -18,13 +18,13 @@
  * can't see may keep follows from what a node is at each (type-facts/reach.ts `nodesAreValues`).
  */
 
-import type { OperationOf, Place } from '../../../../surface/flow/flow-ir.ts';
+import type { Operation, OperationOf, Place } from '../../../../surface/flow/flow-ir.ts';
 import type { Effect } from '../../summaries/summary-items.ts';
 import type { Grain } from '../../type-facts/reach.ts';
 import type { At } from '../state/bindings.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import { changeValue } from '../state/value-change.ts';
-import { type MadePart, nodeItemRead, nodeMadePart, nodeWrite } from './nodes.ts';
+import { type MadePart, nodeItemRead, nodeMadePart, nodeStateRead, nodeWrite } from './nodes.ts';
 
 /** What an analysis does at one grain (the banner). */
 export interface GrainPolicy {
@@ -80,6 +80,8 @@ export interface GrainPolicy {
   ) => void;
   /** What a write of `value` into `place` does beyond what every grain does. */
   readonly written: (at: At, place: Place, value: NodeId) => void;
+  /** What an operation's value is a read of, for the copy demands (nodes.ts `nodeStateRead`). */
+  readonly stateRead: (at: At, operation: Operation) => void;
 }
 
 /** How a value made holds a part at the `handles` grain: behind a handle, else directly. */
@@ -103,6 +105,7 @@ export const grainPolicies: Readonly<Record<Grain, GrainPolicy>> = {
     madePart: handleMadePart,
     itemRead: ({ state }, into, { cursor }) => state.reach.readThrough(into, cursor),
     written: () => undefined,
+    stateRead: () => undefined,
     placeWritten: (at, variable, { value }) =>
       changeValue(at, variable, { kind: 'mutation', from: value }),
   },
@@ -116,6 +119,7 @@ export const grainPolicies: Readonly<Record<Grain, GrainPolicy>> = {
     madePart: (at, made, part) => nodeMadePart(at, made, part, handleMadePart),
     itemRead: nodeItemRead,
     written: nodeWrite,
+    stateRead: nodeStateRead,
     placeWritten: (at, variable, written) =>
       written.lands === 'in'
         ? changeValue(at, variable, { kind: 'mutation', from: written.value })

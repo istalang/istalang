@@ -79,6 +79,8 @@ export interface FlowState {
    * (../calls/future-lends.ts): its frames may open them at any wait.
    */
   readonly lends: Map<NodeId, FutureLend>;
+  /** The values of the flow holding a read of state (../grains/nodes.ts `nodeStateRead`). */
+  readonly stateReads: Set<NodeId>;
 }
 
 /** The places an async call was lent and opens, and the copies of its future, which end it. */
@@ -95,6 +97,7 @@ export function clonedState(state: FlowState): FlowState {
     gives: new Map(state.gives),
     parts: new Map(state.parts),
     lends: new Map(state.lends),
+    stateReads: new Set(state.stateReads),
   };
 }
 
@@ -180,6 +183,9 @@ export function joinedStates(nodes: Nodes, states: readonly FlowState[]): FlowSt
     keepAgreeing(joined.gives, other.gives, sameSettled);
     keepAgreeing(joined.parts, other.parts, sameParts);
     joinLends(joined.lends, other.lends);
+    for (const each of other.stateReads) {
+      joined.stateReads.add(each);
+    }
   }
   return joined;
 }
@@ -195,6 +201,7 @@ export function isSettled(earlier: FlowState, later: FlowState): boolean {
     later.canon.size === earlier.canon.size &&
     later.callees.size === earlier.callees.size &&
     later.gives.size === earlier.gives.size &&
+    later.stateReads.size === earlier.stateReads.size &&
     lentCount(later) === lentCount(earlier)
   );
 }

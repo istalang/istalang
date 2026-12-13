@@ -23,9 +23,12 @@ import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import type { Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
+import { argumentFilling } from '../flow/passed-places.ts';
+import { holdsPartsInside } from '../lifetimes/analysis/grains/nodes.ts';
+import { ownParameterOf } from '../lifetimes/input.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
 import type { CopyFlow } from './flow-facts.ts';
-import { argumentFilling, holdsPartsInside, ownParameterOf, rootOf } from './flow-values.ts';
+import { rootOf } from './flow-values.ts';
 import { isAsyncCall } from './holders/holder-ends.ts';
 import { keptValuesOf } from './keeps.ts';
 
@@ -127,8 +130,7 @@ function appearedIn(
 ): readonly ExtraHolder[] {
   // A variable, or a temporary each branch of a choice writes, takes what each write hands it.
   if (copy.flow.values[value]?.kind === 'variable' || copy.writersOf(value).length > 1) {
-    writtenFrom(copy, { value, at, visit });
-    return [];
+    return writtenFrom(copy, { value, at, visit });
   }
   const producer = copy.producerOf(value);
   if (producer === undefined) {
@@ -198,7 +200,11 @@ function readAppeared(
   return readHoldsOn(copy, read, position) ? extra : [];
 }
 
-/** What the writes of `value` running before `at` handed it on from: each copy's source. */
+/**
+ * What the writes of `value` running before `at` handed it on from, each copy's source, and where
+ * a part a write reads into it appeared: a temporary a choice's branch reads into is the holder
+ * there, a variable a pattern binds its subject's.
+ */
 function writtenFrom(
   copy: CopyFlow,
   {
@@ -206,16 +212,24 @@ function writtenFrom(
     at,
     visit,
   }: { readonly value: ValueId; readonly at: FlowPosition | undefined; readonly visit: Visit },
-): void {
-  for (const { operation, at: written } of copy.writersOf(value)) {
+): readonly ExtraHolder[] {
+  const site = copy.flow.values[value]?.kind === 'temporary' ? copy.siteOf(value) : undefined;
+  const extra = site === undefined ? [] : [{ site, value }];
+  return copy.writersOf(value).flatMap(({ operation, at: written }) => {
+    const before = at === undefined || copy.runsBefore(written, at);
     if (
-      operation.op === 'copy' &&
-      operation.into === value &&
-      (at === undefined || copy.runsBefore(written, at))
+      !before ||
+      (operation.op !== 'read' && operation.op !== 'copy') ||
+      operation.into !== value
     ) {
-      visit(operation.from, written);
+      return [];
     }
-  }
+    if (operation.op === 'read') {
+      return readAppeared(copy, operation, { extra, position: written, visit });
+    }
+    visit(operation.from, written);
+    return [];
+  });
 }
 
 /** Whether a part `read` reads stays held by what it was read out of past it (the banner). */
