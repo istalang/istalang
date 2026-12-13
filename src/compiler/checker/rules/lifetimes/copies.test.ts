@@ -353,6 +353,34 @@ fn f(esc self: Comp<Bool>):
     expect(copiesOf(main, 'f')).toContain('keeps self in both');
   });
 
+  it('relates each part of a tuple or struct it makes and returns apart (S1)', () => {
+    const main = `struct P { l: Array<Int>, r: Array<Int> }
+fn pair(xs: Array<Int>) -> (Array<Int>, Array<Int>): (xs, clone(xs))
+fn made(xs: Array<Int>) -> P: P{l: clone(xs), r: xs}`;
+    expect(copiesOf(main, 'pair')).toEqual([
+      'result aliases xs',
+      'result#0 aliases xs',
+      'result#1 shares xs',
+    ]);
+    expect(copiesOf(main, 'made')).toEqual([
+      'result aliases xs',
+      'result.l shares xs',
+      'result.r aliases xs',
+    ]);
+  });
+
+  it('relates each part as any return may give it: one of a value whose parts are unknown, as the whole', () => {
+    // `twice`'s result is no value `pick` made: its parts relate as the whole does.
+    const main = `fn twice(xs: Array<Int>) -> (Array<Int>, Array<Int>): (xs, clone(xs))
+fn pick(xs: Array<Int>, f: Bool) -> (Array<Int>, Array<Int>):
+  if f: (xs, clone(xs)) else: twice(xs)`;
+    expect(copiesOf(main, 'pick')).toEqual([
+      'result aliases xs',
+      'result#0 aliases xs',
+      'result#1 aliases xs',
+    ]);
+  });
+
   it("keeps a value pushed into a `&` parameter's place, in that parameter", () => {
     const main = 'fn add(xs: &Array<Array<Int>>, esc row: Array<Int>): xs.push(row)';
     expect(copiesOf(main, 'add')).toContain('keeps row in xs');

@@ -168,6 +168,7 @@ export class BodyAnalysis {
     state.reach.kill(value);
     state.callees.delete(value);
     state.gives.delete(value);
+    state.parts.delete(value);
   }
 
   /**

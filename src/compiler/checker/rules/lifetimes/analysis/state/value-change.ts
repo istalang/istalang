@@ -9,8 +9,9 @@ import { isExact } from '../../../../types/fitting/fit/index.ts';
 import { exactInputKey } from '../../input.ts';
 import type { BodyAnalysis } from '../body.ts';
 import type { At, Bound } from './bindings.ts';
+import type { Settled } from './flow-state.ts';
 import type { NodeId } from './node-numbering.ts';
-import type { InputSlot } from './nodes.ts';
+import type { InputSlot, Nodes } from './nodes.ts';
 import { carryPaths, endPathsFrom, endPathsThrough } from './paths.ts';
 
 type Change =
@@ -28,6 +29,7 @@ export function changeValue(at: At, into: NodeId, change: Change): void {
   state.canon.delete(into);
   state.callees.delete(into);
   state.gives.delete(into);
+  state.parts.delete(into);
   if (change.kind === 'copy') {
     copyValue(at, into, change);
   } else if (change.from !== undefined) {
@@ -70,14 +72,26 @@ function copyValue(
   }
   const gives = state.gives.get(change.from);
   if (gives !== undefined) {
-    const relations = gives.relations.map((given) => {
-      const path = nodes.pathOf(given.node);
-      return path?.part.kind === 'settlement' && path.root === change.from
-        ? { ...given, node: nodes.path(into, path.part, path.type) }
-        : given;
-    });
-    state.gives.set(into, { ...gives, relations });
+    state.gives.set(into, carriedSettled(nodes, gives, change.from, into));
   }
+  const parts = preserves ? state.parts.get(change.from) : undefined;
+  if (parts !== undefined) {
+    const carried = [...parts].map(
+      ([key, settled]) => [key, carriedSettled(nodes, settled, change.from, into)] as const,
+    );
+    state.parts.set(into, new Map(carried));
+  }
+}
+
+/** `settled` as `into`, a copy of `from`, gives it: each slot of `from`'s, `into`'s (paths.ts). */
+function carriedSettled(nodes: Nodes, settled: Settled, from: NodeId, into: NodeId): Settled {
+  const relations = settled.relations.map((given) => {
+    const path = nodes.pathOf(given.node);
+    return path?.part.kind === 'related' && path.root === from
+      ? { ...given, node: nodes.path(into, path.part, path.type) }
+      : given;
+  });
+  return { ...settled, relations };
 }
 
 /** A write to a variable starting as an input reassigns that input. */
