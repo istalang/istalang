@@ -51,7 +51,9 @@ renderer's `renderer.css` after it (as `src/app.css` does): that file holds the 
 and has Tailwind scan the renderer's components.
 
 - Rebranding is setting the `--fb-*` variables (accent, ink, surface, radius, shadow…) in the
-  consumer's own CSS; the components hold no colors of their own.
+  consumer's own CSS; the components hold no colors of their own. Set each one for `.dark` too
+  (as `src/app.css` does): an unlayered `:root` value beats the renderer's layered dark one, so a
+  variable set on `:root` alone keeps its light value in dark mode.
 - Dark mode is a `.dark` class on an ancestor, which the consumer sets (here, the app's toggle).
 - Fonts are the consumer's; reduced motion turns the renderer's animations off.
 
