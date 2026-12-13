@@ -317,7 +317,8 @@ ista async fn held() -> Array<String>:
   await time.delay(1ms)
   drop inner
   log->value.push("inner dropped")
-  log->value
+  # m lets go at the end, where its disposal runs, so the result holds a clone of the log.
+  clone(log->value)
 
 ista async fn readBack():
   assertEq(await testing.spawnCrashingEveryAwait(held).result(), Ok(["inner disposed", "inner dropped"]))
