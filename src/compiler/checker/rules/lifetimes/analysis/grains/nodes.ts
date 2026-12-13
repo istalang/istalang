@@ -12,8 +12,9 @@
  *   result only sharing with what it was given, a `clone`'s, holds no read of state: it is a holder
  *   of its own, made to be held across what may change state.
  * - **A clone** (`nodeOrigins`): what `clone` gives, and each copy of it, shares its node with the
- *   variable it was cloned from, a holder of that node the relations don't name, since the clone
- *   holds no part of it (rule 4).
+ *   variable it was cloned from and each variable holding that node there, holders the relations
+ *   don't name, since the clone holds no part of it (rule 4). At the source's last use lowering
+ *   hands the node on instead, the same node those variables hold.
  */
 
 import type { Operation, OperationOf, Place } from '../../../../surface/flow/flow-ir.ts';
@@ -217,9 +218,14 @@ function clonedFrom({ analysis, state }: At, operation: Operation): ReadonlySet<
   }
   const [argument] = operation.arguments;
   const source = argument?.kind === 'value' ? analysis.canonOf(state, argument.value) : undefined;
-  return source !== undefined && analysis.nodes.flow.values[source]?.kind === 'variable'
-    ? new Set([source])
-    : new Set();
+  if (source === undefined || analysis.nodes.flow.values[source]?.kind !== 'variable') {
+    return new Set();
+  }
+  // Every variable holding the cloned value's node there shares it with the clone.
+  const variables = analysis.nodes.flow.values.flatMap((value, each) =>
+    value.kind === 'variable' && each !== source && state.reach.aliases(each, source) ? [each] : [],
+  );
+  return new Set([source, ...variables]);
 }
 
 /** Whether `call`'s result holds state: behind an input's handle, or an argument that does. */
