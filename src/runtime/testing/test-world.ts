@@ -69,10 +69,10 @@ export interface TestSeams {
 }
 
 /**
- * How a test's runs write: in place where a node has one holder, and failing a write that copies a
+ * A test build's holder test mode: writes in place where a node has one holder, and failing a write that copies a
  * node other holders share without `clone` (proposal 25B, rule 3), a test build's check.
  */
-const testBuildWrites = { copiesEveryWrite: false, checksCopyCauses: true } as const;
+const testBuildHolders = { checksCopyCauses: true } as const;
 
 /** The key of the test's own context; the instances it spawns are named after it. */
 const testInstance = 'test';
@@ -95,7 +95,7 @@ export async function runInWorld(seams: TestSeams, call: WorldCall): Promise<End
       clock,
       seed,
       reports: { logs: (records) => logs.push(...records), panicked: failed },
-      writes: testBuildWrites,
+      holderTestMode: testBuildHolders,
     },
     () => tested,
     host,

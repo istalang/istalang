@@ -127,7 +127,7 @@ function header(resident: Resident, status: PersistedStatus) {
 function written(resident: Resident, status: PersistedStatus): Snapshot {
   if (status.kind !== 'panicked') {
     const { run } = resident;
-    if (run.lifetimes.writes.audits === true) {
+    if (run.lifetimes.testMode.audits === true) {
       auditCounts(run, header(resident, status));
     }
     return snapshotOf(run, header(resident, status));

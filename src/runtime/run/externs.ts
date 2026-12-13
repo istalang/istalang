@@ -39,7 +39,7 @@ import type {
 } from '../natives/index.ts';
 import { Refusal } from '../refusal.ts';
 import { capabilitiesOf } from './capabilities.ts';
-import type { Writes } from './holders/lifetimes/index.ts';
+import type { HolderTestMode } from './holders/lifetimes/index.ts';
 import type { Instance } from './instances/instances.ts';
 import type { World } from './instances/world.ts';
 import type { Reference } from './objects/reference.ts';
@@ -57,8 +57,8 @@ export interface RunSeams {
   readonly log: (record: LogRecord) => void;
   /** The program's version, its Definition's content hash, which `runtime.version()` gives (§17.1). */
   readonly version: string;
-  /** How its writes treat a value with one holder: in place, unless a test says otherwise. */
-  readonly writes?: Writes | undefined;
+  /** What a test asks of its holders (`HolderTestMode`); nothing, outside a test. */
+  readonly holderTestMode?: HolderTestMode | undefined;
 }
 
 type Entry = (...parameters: never[]) => unknown;
@@ -98,7 +98,7 @@ export function bindNatives(
     const rebindable = rebindsFunctions(run.tables.purpose);
     return ((...given: Value[]) => {
       if (rebindable && !run.slots.startsHere(index)) {
-        const answer = run.slots.rebound(index, given, signature.result);
+        const answer = run.slots.rebound(index, given);
         if (answer !== run.signals.notRebound) {
           return answer;
         }
@@ -119,10 +119,7 @@ export function bindNatives(
       });
       try {
         const result = native(values, context);
-        const { removed } = current;
-        run.lifetimes.adopt(result, removed);
-        run.lifetimes.letGo(...removed);
-        return result;
+        return run.lifetimes.adopt(result, current.removed);
       } finally {
         current = outer;
       }

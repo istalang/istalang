@@ -134,7 +134,7 @@ export class DurableWorld implements World {
     });
     const into = { closure: call, passed: [], hears: () => heard };
     this.invokeIn(caller, key, into, (end) =>
-      caller.arrivals.arrive(future, (run, answered) => run.settle(answered, instanceEnding(end))),
+      caller.arrivals.arrive(future, (run, answered) => run.settle(answered, run.lifetimes.adopt(instanceEnding(end)))),
     );
   };
 
@@ -427,7 +427,10 @@ export class DurableWorld implements World {
   /** A run of `program`, as the instance, on the clock, seed and log `made` gives, of this world. */
   #run(program: WorldProgram, made: Pick<RunSeams, 'instance' | 'clock' | 'seed' | 'log'>): Run {
     const seams = { ...made, natives: this.#natives, world: this, version: program.hash };
-    return new Run(program.tables, program.code, { ...seams, writes: this.binding.writes });
+    return new Run(program.tables, program.code, {
+      ...seams,
+      holderTestMode: this.binding.holderTestMode,
+    });
   }
 
   #residentOfRun(run: Run): Resident | undefined {

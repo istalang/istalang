@@ -294,8 +294,7 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
   rebound: (scope, i, at) => {
     const passed = i.arguments.map(register).join(', ');
     // The register holds an answer only where a bound function gives one, never the marker of none.
-    const result = literal(scope.entry.registers[i.dst]?.type);
-    return `if (!started) { const answer = rebound(${scope.index}, [${passed}], ${result}); if (answer !== NOT_REBOUND) { ${register(i.dst)} = answer; ${goTo(scope.jumps, i.landing, at + 1)} } }`;
+    return `if (!started) { const answer = rebound(${scope.index}, [${passed}]); if (answer !== NOT_REBOUND) { ${register(i.dst)} = answer; ${goTo(scope.jumps, i.landing, at + 1)} } }`;
   },
   // A stop goes on past the line, so it never falls through.
   park: (scope, i, at) => {

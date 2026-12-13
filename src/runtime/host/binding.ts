@@ -7,15 +7,15 @@
 import type { Clock } from '../clock.ts';
 import type { LogRecord } from '../instance-state.ts';
 import type { Natives } from '../natives/index.ts';
-import type { Writes } from '../run/holders/lifetimes/index.ts';
+import type { HolderTestMode } from '../run/holders/lifetimes/index.ts';
 import type { InstanceStore } from '../store.ts';
 import type { HostExterns } from './boundary/host-natives.ts';
 
 /**
  * The natives of the std, the host's externs written against JSON, its clock, its secret seed,
  * which each instance it makes derives its own from (random-draws.ts `instanceSeed`), the store its
- * instances commit to, and what it hears of the instances it doesn't advance itself; how its runs
- * write values, which only a test chooses.
+ * instances commit to, and what it hears of the instances it doesn't advance itself; what a test asks
+ * of its runs' holders (`HolderTestMode`).
  */
 export interface HostBinding {
   readonly natives: Natives;
@@ -24,7 +24,7 @@ export interface HostBinding {
   readonly seed: Uint8Array;
   readonly store: InstanceStore;
   readonly reports?: HostReports;
-  readonly writes?: Writes;
+  readonly holderTestMode?: HolderTestMode;
 }
 
 /** What a host hears of the instances it doesn't advance itself: their log records and panics. */
