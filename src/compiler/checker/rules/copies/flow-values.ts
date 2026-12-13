@@ -33,14 +33,24 @@ export function holdsPartsInside(made: OperationOf<'make'>['made']): boolean {
 
 /**
  * The operation that made `value`, through the copies handing it on: a variable's one write, a
- * temporary's producer; none for a variable written more than once.
+ * temporary's producer; none for a variable written more than once, or for copies going round
+ * (`t = a; a = b; b = t` over places given by `&`), which no operation made.
  */
 export function originOf(copy: CopyFlow, value: ValueId): Operation | undefined {
-  const writes = copy.writersOf(value);
-  const [written] = writes.length === 1 ? writes : [];
-  const producer =
-    copy.flow.values[value]?.kind === 'variable' ? written?.operation : copy.producerOf(value);
-  return producer?.op === 'copy' ? originOf(copy, producer.from) : producer;
+  const seen = new Set<ValueId>();
+  let next: ValueId | undefined = value;
+  while (next !== undefined && !seen.has(next)) {
+    seen.add(next);
+    const writes = copy.writersOf(next);
+    const [written] = writes.length === 1 ? writes : [];
+    const producer =
+      copy.flow.values[next]?.kind === 'variable' ? written?.operation : copy.producerOf(next);
+    if (producer?.op !== 'copy') {
+      return producer;
+    }
+    next = producer.from;
+  }
+  return undefined;
 }
 
 /**
