@@ -6,6 +6,7 @@
  */
 
 import { isKeyedFit, type WrittenFit } from '../../../../surface/body/checked-fit.ts';
+import type { OperationOf } from '../../../../surface/flow/flow-ir.ts';
 import { isExact } from '../../../../types/fitting/fit/index.ts';
 import { exactInputKey } from '../../input.ts';
 import type { BodyAnalysis } from '../body.ts';
@@ -18,6 +19,29 @@ import { carryPaths, endPathsFrom, endPathsThrough } from './paths.ts';
 type Change =
   | { readonly kind: 'copy'; readonly from: NodeId; readonly fit?: WrittenFit | undefined }
   | { readonly kind: 'mutation'; readonly from?: NodeId };
+
+/**
+ * The values `value` holds directly as it was made (`FlowState.madeOf`): itself where it is its own
+ * source.
+ */
+export function sourcesOf(state: Pick<FlowState, 'madeOf'>, value: NodeId): readonly NodeId[] {
+  return state.madeOf.get(value) ?? [value];
+}
+
+/** `into`, made just now, holds `parts` inside its node where it is a struct, a tuple or a variant. */
+export function madeOfParts(
+  state: FlowState,
+  { into, made, parts }: Pick<OperationOf<'make'>, 'into' | 'made' | 'parts'>,
+): void {
+  if (made.kind === 'struct' || made.kind === 'tuple' || made.kind === 'variant') {
+    state.madeOf.set(
+      into,
+      parts.flatMap((part) => sourcesOf(state, part)),
+    );
+  } else {
+    state.madeOf.delete(into);
+  }
+}
 
 export function changeValue(at: At, into: NodeId, change: Change): void {
   const { analysis, state } = at;
@@ -32,6 +56,7 @@ export function changeValue(at: At, into: NodeId, change: Change): void {
   state.gives.delete(into);
   state.parts.delete(into);
   if (change.kind === 'copy') {
+    state.madeOf.set(into, sourcesOf(state, change.from));
     copyValue(at, into, change);
   } else if (change.from !== undefined) {
     state.reach.contain(into, change.from);

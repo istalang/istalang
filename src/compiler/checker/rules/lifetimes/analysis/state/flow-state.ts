@@ -12,7 +12,6 @@
  * through what that value holds, never with it, whatever its type lets it be.
  */
 
-import { memo } from '../../../../../../foundation/structures/memo/index.ts';
 import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
 import type {
   FlowFunction,
@@ -23,11 +22,12 @@ import type {
 import { usesOf } from '../../../../surface/flow/uses.ts';
 import type { Summary } from '../../summaries/summary.ts';
 import type { ResultRelation } from '../../summaries/summary-items.ts';
-import { isInputRooted, madeOf } from '../callers/inputs.ts';
+import { isInputRooted } from '../callers/inputs.ts';
 import { relateByTypes } from '../unseen/index.ts';
 import type { NodeId } from './node-numbering.ts';
 import type { Nodes } from './nodes.ts';
 import type { ReachState } from './reach-state.ts';
+import { sourcesOf } from './value-change.ts';
 
 /** A closure this body made: its function, what it does, and the nodes it captured. */
 export interface MadeClosure {
@@ -86,6 +86,12 @@ export interface FlowState {
    * its node (../grains/nodes.ts `nodeOrigins`).
    */
   readonly clones: Map<NodeId, ReadonlySet<NodeId>>;
+  /**
+   * What each value the flow wrote whole of parts it holds directly was made of: through every
+   * copy, and every struct, tuple or variant made of parts, the values written into it
+   * (value-change.ts, ../operations.ts); absent for a value that is its own source.
+   */
+  readonly madeOf: Map<NodeId, readonly NodeId[]>;
 }
 
 /** The places an async call was lent and opens, and the copies of its future, which end it. */
@@ -104,6 +110,7 @@ export function clonedState(state: FlowState): FlowState {
     lends: new Map(state.lends),
     stateReads: new Set(state.stateReads),
     clones: new Map(state.clones),
+    madeOf: new Map(state.madeOf),
   };
 }
 
@@ -130,7 +137,7 @@ export function materialize(nodes: Nodes, state: FlowState, node: NodeId): boole
     into: node,
     from: path.root,
     apart: siblings,
-    made: path.kind === 'through' ? madeContentOf(nodes, state.reach, path.root) : undefined,
+    made: path.kind === 'through' ? madeContentOf(nodes, state, path.root) : undefined,
   });
   if (!nodes.inputParts && inputRooted) {
     for (const sibling of siblingsOf(nodes, state, node)) {
@@ -195,6 +202,11 @@ export function joinedStates(nodes: Nodes, states: readonly FlowState[]): FlowSt
     for (const [value, sources] of other.clones) {
       joined.clones.set(value, new Set([...(joined.clones.get(value) ?? []), ...sources]));
     }
+    for (const value of new Set([...joined.madeOf.keys(), ...other.madeOf.keys()])) {
+      joined.madeOf.set(value, [
+        ...new Set([...sourcesOf(joined, value), ...sourcesOf(other, value)]),
+      ]);
+    }
   }
   return joined;
 }
@@ -212,8 +224,14 @@ export function isSettled(earlier: FlowState, later: FlowState): boolean {
     later.gives.size === earlier.gives.size &&
     later.stateReads.size === earlier.stateReads.size &&
     cloneCount(later) === cloneCount(earlier) &&
+    madeCount(later) === madeCount(earlier) &&
     lentCount(later) === lentCount(earlier)
   );
+}
+
+/** How much `state` knows of what values were made of. */
+function madeCount(state: FlowState): number {
+  return [...state.madeOf.values()].reduce((count, sources) => count + sources.length, 0);
 }
 
 /** How much `state` knows of clones. */
@@ -346,22 +364,17 @@ export function holdItemsOf(reach: ReachState, into: NodeId, from: NodeId): void
   }
 }
 
-const madeHere = new WeakMap<FlowFunction, Map<NodeId, boolean>>();
-
 /**
- * Whether every value `value` was made of (`madeOf`) is a collection the flow made: a node no input,
- * global or callee had before. A struct, a tuple or a variant holds its parts inside its node, so
- * one made of an input's part is that input's too.
+ * Whether every value `value` was made of (`sourcesOf`) is a collection the flow made: a node no
+ * input, global or callee had before. A struct, a tuple or a variant holds its parts inside its
+ * node, so one made of an input's part is that input's too.
  */
-function isMadeHere(nodes: Nodes, value: NodeId): boolean {
-  const known = memo(madeHere, nodes.flow, () => new Map<NodeId, boolean>());
-  return memo(known, value, () =>
-    madeOf(nodes, value).every((source) =>
-      (usesOf(nodes.flow).writes.get(source) ?? []).every(({ block, index }) => {
-        const operation = nodes.flow.blocks[block]?.operations[index];
-        return operation?.op === 'make' && makesCollection(operation);
-      }),
-    ),
+function isMadeHere(nodes: Nodes, state: FlowState, value: NodeId): boolean {
+  return sourcesOf(state, value).every((source) =>
+    (usesOf(nodes.flow).writes.get(source) ?? []).every(({ block, index }) => {
+      const operation = nodes.flow.blocks[block]?.operations[index];
+      return operation?.op === 'make' && makesCollection(operation);
+    }),
   );
 }
 
@@ -370,14 +383,15 @@ function isMadeHere(nodes: Nodes, value: NodeId): boolean {
  * value the flow made (`isMadeHere`), which nothing outside the flow reaches while neither the cell
  * nor the variable escaped.
  */
-function madeContentOf(nodes: Nodes, reach: ReachState, cell: NodeId): NodeId | undefined {
+function madeContentOf(nodes: Nodes, state: FlowState, cell: NodeId): NodeId | undefined {
+  const { reach } = state;
   const variable = nodes.cellVariableOf(cell);
   return variable !== undefined &&
     reach.isLive(variable) &&
     !reach.isEscaped(cell) &&
     !reach.isEscaped(nodes.cell(variable)) &&
     !reach.isEscaped(variable) &&
-    isMadeHere(nodes, variable)
+    isMadeHere(nodes, state, variable)
     ? variable
     : undefined;
 }

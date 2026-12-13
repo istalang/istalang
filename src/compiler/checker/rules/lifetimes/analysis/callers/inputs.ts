@@ -1,26 +1,3 @@
-/**
- * The inputs a function's findings are lifted to (design.md §5.3), and the parts of them it read
- * (design.md §5.7): a requirement on two fields of one input, `p.a` and
- * `p.b`, is its caller's to check of what it gave, where `p` and `p` would be no requirement.
- *
- * - **An input path** is a part read of an input: of its node as given, or of the parameter that
- *   holds it, where nothing assigns that parameter (`Nodes.isStable`), so the part read is the part
- *   given. A part of an input path is one too.
- * - **A recursive group's members name their inputs whole** (design.md §5.7): a call within the
- *   group maps a parameter to a part of one, so each round would name parts of parts, without
- *   bound. A part shares with its input, so a write behind it requires the value to share nothing
- *   with the input (a `share` pair); field labels, not built, would bring parts back there.
- * - **Pairs** are lifted between inputs on different branches: an input and a part of it are one
- *   value's, so neither may come to reach the other but through a cycle.
- * - **Openings and writes** (the `nodes` grain's, proposal 25B, rule 5) are lifted to every input
- *   and part that is, holds or reaches the node opened or the handle written, so a caller finds them
- *   in what it gave; an opening of a handle's state, only to the input path that is it, which a
- *   caller reads it through. A write of handle state ends the paths read through what may be that
- *   handle.
- */
-
-import type { Operation, ValueId } from '../../../../surface/flow/flow-ir.ts';
-import { usesOf } from '../../../../surface/flow/uses.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { type Input, inputKey } from '../../input.ts';
 import { nodeItemKey, type Requirement } from '../../summaries/summary-items.ts';
@@ -30,6 +7,7 @@ import type { FlowState } from '../state/flow-state.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import type { Nodes } from '../state/nodes.ts';
 import { endPathsThrough, readsBehindHandle } from '../state/paths.ts';
+import { sourcesOf } from '../state/value-change.ts';
 
 /** An input, or a part of one, and the node standing for it now. */
 export interface Candidate {
@@ -89,12 +67,12 @@ function inputAt(nodes: Nodes, node: NodeId): Input | undefined {
 /**
  * What keeping `value` keeps none of: the wholes, only their parts (a struct of handles), that the
  * parts of inputs `value` was made of were read out of, through copies and values made of them
- * (`madeOf`), where nothing else it was made of holds such a whole. A whole aliases each part read
+ * (`sourcesOf`), where nothing else it was made of holds such a whole. A whole aliases each part read
  * out of it but holds its other parts' nodes too, so a holder keeping it would keep each part read
  * out of it later; the part stays to be held as long as the input does.
  */
 export function partWholes(nodes: Nodes, state: FlowState, value: NodeId): ReadonlySet<NodeId> {
-  const sources = madeOf(nodes, value).map((source) => ({
+  const sources = sourcesOf(state, value).map((source) => ({
     source,
     wholes: wholesOfPart(nodes, state, source),
   }));
@@ -124,50 +102,6 @@ function wholesOfPart(nodes: Nodes, state: FlowState, value: NodeId): ReadonlySe
       .aliasesOf(part)
       .filter((each) => state.reach.isReadOutOf(part, each) && nodes.isOnlyItsParts(each)),
   );
-}
-
-/**
- * The values `value` holds directly as it was made: through every copy writing it, and every
- * struct, tuple or variant made of parts, the values copied or made into it; itself where anything
- * else writes it, or nothing in the flow does.
- */
-export function madeOf(nodes: Nodes, value: NodeId): readonly NodeId[] {
-  const { flow } = nodes;
-  const seen = new Set<NodeId>();
-  const sources: NodeId[] = [];
-  const visit = (each: NodeId): void => {
-    if (seen.has(each)) {
-      return;
-    }
-    seen.add(each);
-    const writes = usesOf(flow).writes.get(each) ?? [];
-    const parts = writes.flatMap(({ block, index }) => {
-      const held = heldParts(flow.blocks[block]?.operations[index]);
-      return held === undefined ? [] : [held];
-    });
-    if (writes.length === 0 || parts.length < writes.length) {
-      sources.push(each);
-      return;
-    }
-    for (const part of parts.flat()) {
-      visit(part);
-    }
-  };
-  visit(value);
-  return sources;
-}
-
-/** What `operation` writes its value whole of, as a part it holds directly; none it doesn't. */
-function heldParts(operation: Operation | undefined): readonly ValueId[] | undefined {
-  if (operation?.op === 'copy') {
-    return [operation.from];
-  }
-  return operation?.op === 'make' &&
-    (operation.made.kind === 'struct' ||
-      operation.made.kind === 'tuple' ||
-      operation.made.kind === 'variant')
-    ? operation.parts
-    : undefined;
 }
 
 /**

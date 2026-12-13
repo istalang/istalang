@@ -50,7 +50,7 @@ import { type FlowState, materialize, readByKind } from './state/flow-state.ts';
 import type { NodeId } from './state/node-numbering.ts';
 import { partReadKindOf } from './state/paths.ts';
 import { placeHolds, placeNodeOf, placeTarget } from './state/places.ts';
-import { changeValue } from './state/value-change.ts';
+import { changeValue, madeOfParts } from './state/value-change.ts';
 
 const handlers: HandlersBy<'op', At, Operation, [], void> = {
   compute: (at, { into }) => fresh(at, into),
@@ -121,6 +121,7 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
   make: (at, operation) => {
     const { analysis, state } = at;
     const { into, made, parts } = operation;
+    madeOfParts(state, operation);
     if (made.kind === 'closure') {
       for (const conversion of captureClosure(at, operation, made.function)) {
         putIntoAny(at, conversion, operation.site);
