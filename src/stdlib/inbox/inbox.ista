@@ -68,7 +68,7 @@ ista fn pending<T>(self: Inbox<T>) -> Array<T>:
     select:
       case self->slot.take() as message: messages.push(message)
       else: waiting = false
-  const numbers = [for each in self->queued: each.number]
+  const numbers = [for each in clone(self->queued): each.number]
   self->queued = [
     for index in 0..messages.length(): Queued{
       number: numbers[index]
@@ -99,7 +99,7 @@ ista fn _forgetReceived<T>(self: Inbox<T>):
   while served < self->queued.length() and _settles(self->queued[served].put):
     served += 1
   const inSlot = served > 0 and _settles(self->slot.read())
-  self->queued = self->queued[
+  self->queued = clone(self->queued)[
     (if inSlot: served - 1 else: served)..
   ]
 
@@ -107,7 +107,7 @@ ista fn _forgetReceived<T>(self: Inbox<T>):
 ista fn _retract<T>(inbox: WeakRef<Inbox<T>>, number: Int):
   if inbox.deref() is Inbox as box:
     _forgetReceived(box)
-    const queued = box->queued
+    const queued = clone(box->queued)
     if queued.length() > 0 and queued[0].number == number and _settles(queued[0].put):
       _ = _settles(box->slot.take())
     box->queued = [for each in queued if each.number != number: each]

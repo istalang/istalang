@@ -5,8 +5,9 @@
  * the flow as lowering does, trusting no fact (surface/flow/held-reads.ts `readFactsOf`).
  *
  * - **A holder alive at an operation** is one used after it, or by it as a value: a variable past
- *   its last use has let go (rule 3); a parameter taken plain or by `&`, a capture and a global are
- *   held by what the flow doesn't own the whole time it runs.
+ *   its last use has let go (rule 3); a parameter taken plain or by `&`, a capture, a global and a
+ *   transient (§7.1, its cell shared by every execution) are held by what the flow doesn't own the
+ *   whole time it runs.
  * - **A temporary holds** unless it is a read that borrows (held-reads.ts): a copy out of a value or
  *   a part read, used while nothing changes it.
  * - **From `clone`:** what a `clone` call gives, and a variable only such values are written into.
@@ -19,7 +20,7 @@ import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { isCloneCall } from '../../surface/declared/clone-function.ts';
-import { referenceParameters, successorsOf } from '../../surface/flow/flow-graph.ts';
+import { referenceParameters, successorsOf, transientsOf } from '../../surface/flow/flow-graph.ts';
 import type {
   BlockId,
   FlowFunction,
@@ -34,7 +35,7 @@ import type { Passing } from '../../types/type/functions/passing.ts';
 import type { TypeRelations } from '../lifetimes/type-facts/relations.ts';
 import type { SummaryAt } from './blame.ts';
 import { clonePartners, handsItsSourceOn } from './clone-uses.ts';
-import { type HolderEnds, holderEndsOf } from './holders/holder-ends.ts';
+import { type Disposal, type HolderEnds, holderEndsOf } from './holders/holder-ends.ts';
 
 /** What the demands read of one flow (the banner). */
 export interface CopyFlow {
@@ -53,6 +54,8 @@ export interface CopyFlow {
   readonly mayHoldNodes: (value: ValueId) => boolean;
   /** Whether `value` still holds at `at`, by rule 3's table (holders/holder-ends.ts). */
   readonly holdsAt: (value: ValueId, at: FlowPosition) => boolean;
+  /** Where a disposal may run (holders/holder-ends.ts). */
+  readonly disposals: () => readonly Disposal[];
   /** Whether `value` is held for the whole run by what the flow doesn't own (the banner). */
   readonly heldThroughout: (value: ValueId) => boolean;
   /** Whether `value`, a temporary, is a read borrowing what it reads (the banner). */
@@ -114,6 +117,13 @@ export function copyFlowOf(
   // Read once the flow is built: whether a clone hands on reads the keeps, which read the flow.
   let cloned: ReadonlySet<ValueId> | undefined;
   let ends: HolderEnds | undefined;
+  const holderEnds = () => {
+    ends ??= holderEndsOf(copy, {
+      reachesDisposable: (type) => checker.reachesDisposable(type),
+      lifeEnds: lifeEndsOf(flow, facts),
+    });
+    return ends;
+  };
   const copy: CopyFlow = {
     flow,
     clonePartners: (value, at) => clonePartners(checker, copy, value, at),
@@ -125,13 +135,8 @@ export function copyFlowOf(
       const type = flow.values[value]?.type;
       return type === undefined || relations.holdsUnbounded(type);
     },
-    holdsAt: (value, at) => {
-      ends ??= holderEndsOf(copy, {
-        reachesDisposable: (type) => checker.reachesDisposable(type),
-        lifeEnds: lifeEndsOf(flow, facts),
-      });
-      return ends.holdsAt(value, at);
-    },
+    holdsAt: (value, at) => holderEnds().holdsAt(value, at),
+    disposals: () => holderEnds().disposals,
     heldThroughout,
     borrows: (value) => {
       const producer = producers.get(value);
@@ -202,7 +207,11 @@ function valuesWritten(operation: Operation): readonly ValueId[] {
  */
 function isHeldThroughout(flow: FlowFunction, value: ValueId, parameters: FlowParameters): boolean {
   const found = flow.values[value];
-  if (found?.kind === 'global' || flow.captures.includes(value)) {
+  if (
+    found?.kind === 'global' ||
+    flow.captures.includes(value) ||
+    transientsOf(flow).includes(value)
+  ) {
     return true;
   }
   const index = flow.parameters.indexOf(value);

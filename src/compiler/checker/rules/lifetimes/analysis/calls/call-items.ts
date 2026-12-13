@@ -47,6 +47,10 @@ export function openedAndWritten(
   for (const write of summary.writes) {
     const { nodes, owner } = bound(write.input);
     const holders = owner?.kind === 'heap' ? [...nodes, owner.holder.node] : nodes;
+    // A global's cell written, a transient's among them, may have its value opened in place.
+    if (write.input.kind === 'global') {
+      noteCopyOpenings(at, nodes, false);
+    }
     written(at, holders, substitute(write.type));
   }
 }

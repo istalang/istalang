@@ -117,7 +117,7 @@ ista async fn widenedDisposal() -> Array<String>:
   if true:
     const cleanup = onExit(fn(): log->value.push("earlier defer"))
     const running = widened(log)
-  log->value
+  clone(log->value)
 
 ista async fn later(value: Int) -> Int:
   await runtime.commit()
@@ -156,7 +156,7 @@ ista async fn widenedWatchedFuture() -> (Int?, Array<Int>):
   const widened: ista async fn(Shared<Array<Int>>) -> Int? = watched
   const value = await widened(log)
   await time.delay(1ms)
-  (value, log->value)
+  (value, clone(log->value))
 
 shared struct WeakFuture { weak: WeakRef<Future<Int, Ista>>? }
 
@@ -185,7 +185,7 @@ ista async fn hundredfold(x: Int) -> Int: x * 100
 
 ista async fn mockedGreeting() -> (Result<Int>, Result<Int>, Array<(Int,)>):
   const greetings = mock(greeting, hundredfold)
-  (await spawn(greeting).result(), await runtime.isolate(greeting), greetings.calls())
+  (await spawn(greeting).result(), await runtime.isolate(greeting), clone(greetings.calls()))
 
 @Suite{"functions"}
 fn suite() -> Array<Test>: [

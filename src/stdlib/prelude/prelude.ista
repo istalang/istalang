@@ -112,7 +112,7 @@ K fn _waitersMade<T, K in Persistence>(future: Future<T, K>) -> _Waiters<T, K>:
     for resolver in resolvers: _ = _decides(resolver, clone(value))
 
   K fn disposed():
-    const resolvers = waiters->resolvers
+    const resolvers = clone(waiters->resolvers)
     _emptied(waiters)
     for resolver in resolvers: _cancel(resolver->resolution)
 
@@ -392,7 +392,7 @@ K fn _awaited<K in Persistence>(resolution: _Resolution<K>) -> Bool:
 K fn _cancel<K in Persistence>(resolution: _Resolution<K>, withdrawn: Bool = false):
   if _cancellable(resolution->state):
     resolution->state = if withdrawn: Withdrawn else: Cancelled
-    const callbacks = resolution->cancels
+    const callbacks = clone(resolution->cancels)
     resolution->cancels = []
     for callback in callbacks: _later(callback)
 
@@ -454,7 +454,7 @@ fn _caseInto<T>() -> Shared<Array<T>>:
 # The value a case's resolver put into `into`, taken out: a resolver outliving its wait still
 # reaches `into`, and must not keep the value its waiter moved on with (§16).
 fn _caseTaken<T>(into: Shared<Array<T>>) -> T:
-  const taken = into->value
+  const taken = clone(into->value)
   into->value = []
   taken[0]
 
@@ -642,7 +642,7 @@ ista fn _keeping<T>(offer: _Offer<T>) -> Fn<(), Unit, Ista>:
 ista fn take<T>(self: Slot<T>) -> Future<T, Ista>:
   const future = _pendingFuture<T, Ista>()
   if self->contents.length() == 1:
-    const value = self->contents[0]
+    const value = clone(self->contents[0])
     self->contents = []
     _settle(future, value)
     _serve(self)
@@ -679,7 +679,7 @@ ista fn _serve<T>(slot: Slot<T>):
 # head fills it. An operation no longer held is dropped, one given up on, every case awaiting it
 # lost, passed over (§15.4).
 ista fn _servedOnce<T>(slot: Slot<T>) -> Bool:
-  const waiting = slot->waiting
+  const waiting = clone(slot->waiting)
   const full = slot->contents.length() == 1
   let readers: Array<Future<T, Ista>> = []
   let kept: Array<_SlotOperation<T>> = []
@@ -698,7 +698,7 @@ ista fn _servedOnce<T>(slot: Slot<T>) -> Bool:
         if _waiting(weak) is Future<T, Ista> as future:
           if not full or readers.length() > 0:
             return _readersServed(slot, readers, [...kept, ...waiting[index..]])
-          const value = slot->contents[0]
+          const value = clone(slot->contents[0])
           slot->contents = []
           slot->waiting = [...kept, ...waiting[index + 1..]]
           _settle(future, value)

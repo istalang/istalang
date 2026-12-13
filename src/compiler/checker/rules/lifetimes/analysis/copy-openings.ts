@@ -96,11 +96,14 @@ export function noteCopyOpenings(
   }
   const { nodes } = analysis;
   const live = state.reach.live();
-  // A handle is opened through its state, which the node behind it stands for where it is named.
-  const values = opened.filter((node) => {
-    const type = nodes.typeOf(node);
-    return type === undefined || !isHandleType(type);
-  });
+  // A handle is opened through its state, which the node behind it stands for where it is named;
+  // a variable's cell through the value the variable names.
+  const values = opened
+    .map((node) => nodes.variableInCell(node) ?? node)
+    .filter((node) => {
+      const type = nodes.typeOf(node);
+      return type === undefined || !isHandleType(type);
+    });
   for (const node of values) {
     const opener = holderOf(nodes, node);
     // Unseen code opens state; a value of the flow it reaches is opened through that state.
