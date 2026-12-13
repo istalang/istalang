@@ -82,8 +82,8 @@ export class Slots {
   }
 
   /**
-   * What the function bound to entry `index`, giving values of `result`, gives for `passed`, bound
-   * here or in an instance this one was spawned from; `NOT_REBOUND` where none is bound.
+   * What the function bound to entry `index` gives for `passed`, bound here or in an instance this
+   * one was spawned from; `NOT_REBOUND` where none is bound.
    */
   readonly rebound = (index: number, passed: readonly Value[]): unknown => {
     const held = this.#heldFor(index);

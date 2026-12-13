@@ -19,9 +19,9 @@
  */
 
 import { endsBlock, operandsOf } from '../definition/instructions/instruction.ts';
-import { emptyBefore } from '../definition/validation/ownership.ts';
 import { unreachable } from '../foundation/structures/unreachable.ts';
 import { dictionaryPrologue } from './dictionaries.ts';
+import { emptyBefore } from './empty-registers.ts';
 import { unwoundRegisters } from './instructions/holders.ts';
 import {
   type EntryScope,
