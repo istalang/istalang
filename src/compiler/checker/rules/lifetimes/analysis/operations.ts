@@ -21,7 +21,13 @@
  */
 
 import { type HandlersBy, handlerBy } from '../../../../../foundation/structures/kind-table.ts';
-import type { Operation, OperationOf, Part } from '../../../surface/flow/flow-ir.ts';
+import type {
+  FlowFunction,
+  Operation,
+  OperationOf,
+  Part,
+  ValueId,
+} from '../../../surface/flow/flow-ir.ts';
 import { traitAsAny } from '../../../types/parts/substitution.ts';
 import { isComputed } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -43,6 +49,7 @@ import { invokedParameter, invokedWitness, witnessCalled } from './calls/invocat
 import { type LendingCallee, noteLends } from './calls/lends.ts';
 import { type GivenArgument, unseenGiven } from './calls/unseen-given.ts';
 import { captureClosure, writeCell } from './captures.ts';
+import { noteStateOpening } from './copy-openings.ts';
 import { type At, closureBindings, nodesGiven, parameterBindings } from './state/bindings.ts';
 import { type FlowState, materialize, readByKind } from './state/flow-state.ts';
 import type { NodeId } from './state/node-numbering.ts';
@@ -82,6 +89,10 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
   },
   write: ({ analysis, state }, { place, value, site }) => {
     analysis.context.policy.written({ analysis, state }, place, value);
+    // What the write replaces is disposed of, running code nobody sees here (copy-openings.ts).
+    if (analysis.nodes.reachesDisposable(value)) {
+      noteStateOpening({ analysis, state });
+    }
     if (!(state.reach.isLive(value) && analysis.nodes.isTracked(value))) {
       return;
     }
@@ -206,6 +217,18 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
     analysis.runUnseen(state);
   },
   release: ({ analysis, state }, { values }) => {
+    // A disposal runs code nobody sees here, which may open state (copy-openings.ts): a value let
+    // go of that no copy handed on to another holder is disposed of, but a future the flow
+    // awaited, settled, which runs nothing.
+    if (
+      values.some(
+        (value) =>
+          analysis.nodes.reachesDisposable(value) &&
+          !isHandedOnOrSettled(analysis.nodes.flow, value),
+      )
+    ) {
+      noteStateOpening({ analysis, state });
+    }
     for (const value of values) {
       analysis.release(state, value);
     }
@@ -395,4 +418,17 @@ function givenArguments(
 function unknownValueCall(at: At, operation: OperationOf<'callValue'>, unseen = true): void {
   const given = unseenGiven(at, operation.callee, givenArguments(at, operation));
   unknownCall(at, operation.into, given, unseen);
+}
+
+/** Whether a copy hands `value` on to a variable in `flow`, or a wait settles it there. */
+function isHandedOnOrSettled(flow: FlowFunction, value: ValueId): boolean {
+  return flow.blocks.some(({ operations }) =>
+    operations.some(
+      (operation) =>
+        (operation.op === 'copy' &&
+          operation.from === value &&
+          flow.values[operation.into]?.kind === 'variable') ||
+        (operation.op === 'suspend' && operation.awaited.includes(value)),
+    ),
+  );
 }
