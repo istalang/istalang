@@ -50,7 +50,10 @@ export function giveResult(
     ),
     reachesItself: value.reachesItself,
   });
-  giveValue(at, into, immediateResult(at, summary.result, bound));
+  const { result } = summary;
+  const whole = { ...result, relations: result.relations.filter(({ part }) => part === undefined) };
+  giveValue(at, into, immediateResult(at, whole, bound));
+  givePartsApart(at, into, result, bound);
   for (const node of analysis.context.policy.syncResultHoldsPlaces || made.isAsync ? places : []) {
     relate(at, into, { node, relation: 'reaches' });
   }
@@ -66,22 +69,46 @@ export function giveResult(
   const { gives } = summary;
   if (gives.relations.length > 0 || gives.reachesItself) {
     const settled = bind(gives);
-    const relations = settled.relations.map((given) => {
-      // A closure can end before its future settles. Let the future name the captured operand
-      // itself; the node records a settlement dependency, independently of what the future holds.
-      if (analysis.nodes.pathOf(given.node) === undefined) {
-        return given;
-      }
-      const slot = analysis.nodes.path(
-        into,
-        { kind: 'settlement', source: given.node },
-        analysis.nodes.typeOf(given.node),
-      );
-      state.reach.copy(slot, given.node);
-      return { ...given, node: slot };
-    });
+    // A closure can end before its future settles: the future keeps its own node for each path
+    // it settles related to, independently of what the future holds.
+    const relations = settled.relations.map((given) =>
+      analysis.nodes.pathOf(given.node) === undefined ? given : relatedSlot(at, into, given),
+    );
     state.gives.set(into, { ...settled, relations });
   }
+}
+
+/**
+ * The parts of `into` its callee's summary relates apart (`ResultRelation.part`), each as it says,
+ * for a read of one to relate so (proposal 25B, S1).
+ */
+function givePartsApart(
+  at: At,
+  into: NodeId,
+  result: GivenValue,
+  bound: (input: Input) => Bound,
+): void {
+  const parts = new Map<string, Settled>();
+  for (const { part, ...relation } of result.relations) {
+    if (part !== undefined) {
+      // Read after the call, a part relates to what the call was given, which may end first.
+      const given = immediateResult(at, { relations: [relation], reachesItself: false }, bound);
+      const known = parts.get(part)?.relations ?? [];
+      const slots = given.relations.map((each) => relatedSlot(at, into, each));
+      parts.set(part, { relations: [...known, ...slots], reachesItself: false });
+    }
+  }
+  if (parts.size > 0) {
+    at.state.parts.set(into, parts);
+  }
+}
+
+/** `given`, its node standing as a node `into` keeps for it (a related slot, paths.ts). */
+function relatedSlot({ analysis, state }: At, into: NodeId, given: Given): Given {
+  const { nodes } = analysis;
+  const slot = nodes.path(into, { kind: 'related', source: given.node }, nodes.typeOf(given.node));
+  state.reach.copy(slot, given.node);
+  return { ...given, node: slot };
 }
 
 /** The immediate result can read an exact captured cell as it stands after the call's effects. */

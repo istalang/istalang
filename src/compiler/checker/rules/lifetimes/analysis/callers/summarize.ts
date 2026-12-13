@@ -185,7 +185,16 @@ function resultsOf(
     (exit): exit is Return & { readonly value: ValueId } =>
       exit.value !== undefined && exit.state.reach.isLive(exit.value),
   );
-  for (const { state, value } of returned) {
+  const parts = isAsync ? undefined : partsGiven(analysis, returned);
+  returned.forEach(({ state, value }, index) => {
+    for (const { key, node: part } of parts?.[index] ?? []) {
+      for (const slot of slots) {
+        for (const relation of resultRelations(state, part, analysis.inputNodeOf(slot))) {
+          const toInput = { input: slot.input, relation, part: key };
+          result.set(relationKey(toInput), toInput);
+        }
+      }
+    }
     for (const slot of slots) {
       const node = analysis.inputNodeOf(slot);
       const given = isAsync ? [] : (state.gives.get(value)?.relations ?? []);
@@ -202,7 +211,7 @@ function resultsOf(
         into.set(relationKey(toInput), toInput);
       }
     }
-  }
+  });
   const selfReaching = returned.some(({ state, value }) => state.reach.reaches(value, value));
   const settlesSelfReaching = returned.some(
     ({ state, value }) => state.gives.get(value)?.reachesItself === true,
@@ -214,6 +223,44 @@ function resultsOf(
       reachesItself: isAsync ? selfReaching : settlesSelfReaching,
     },
   };
+}
+
+/** A part of what a return gives: its key, and the node standing for it there. */
+interface GivenPart {
+  readonly key: string;
+  readonly node: NodeId;
+}
+
+/**
+ * The parts of what each return gives known apart, by return: the parts read or made of it that
+ * stand there as paths of it (operations.ts names a tuple's or struct's made here so), where every
+ * return gives the same parts; none where any gives a value with none.
+ */
+function partsGiven(
+  { nodes }: BodyAnalysis,
+  returned: readonly Return[],
+): readonly (readonly GivenPart[])[] | undefined {
+  const byReturn = returned.map(({ state, value }) =>
+    value === undefined
+      ? []
+      : nodes.pathsFrom(value).flatMap((node): readonly GivenPart[] => {
+          const path = nodes.pathOf(node);
+          return path?.kind === 'part' && path.part.kind === 'step' && state.reach.isLive(node)
+            ? [{ key: nodes.partKey(path.part), node }]
+            : [];
+        }),
+  );
+  const keys = (parts: readonly GivenPart[]) =>
+    parts
+      .map(({ key }) => key)
+      .sort()
+      .join(' ');
+  const [first] = byReturn;
+  return first !== undefined &&
+    first.length > 0 &&
+    byReturn.every((parts) => keys(parts) === keys(first))
+    ? byReturn
+    : undefined;
 }
 
 function related(state: FlowState, first: NodeId, second: NodeId): boolean {

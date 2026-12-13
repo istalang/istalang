@@ -24,16 +24,19 @@ interface CaptureSlot {
   readonly closure: ValueId;
   readonly index: number;
 }
-interface SettlementSlot {
-  readonly kind: 'settlement';
+/**
+ * A node a value keeps standing for `source`, a node what it gives relates to: what a future
+ * settles with, a part of a call's result its callee relates apart. The relation outlives
+ * `source`'s own node, which may end first.
+ */
+interface RelatedSlot {
+  readonly kind: 'related';
   readonly source: NodeId;
 }
-export type NodePart = Part | CaptureSlot | SettlementSlot;
+export type NodePart = Part | CaptureSlot | RelatedSlot;
 
 export function readKindOf(part: NodePart, grain: Grain): ReadKind | 'saved' {
-  return part.kind === 'capture' || part.kind === 'settlement'
-    ? 'saved'
-    : partReadKindOf(part, grain);
+  return part.kind === 'capture' || part.kind === 'related' ? 'saved' : partReadKindOf(part, grain);
 }
 
 /** How a read of the flow's part `part` reaches it, at `grain`. */

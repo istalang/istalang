@@ -133,16 +133,30 @@ ista fn f(r: Res) -> Int:
 });
 
 describe('the stress lines', () => {
-  it('S1: a pair of a value and its clone is an uncaused copy, conservatively', () => {
-    // The proposal's verdict is "fine". A summary relates the whole result to its inputs, not each
-    // part, so the caller can't tell `.1` came from `clone` (docs/work/visible-copies/debts.md).
+  it('S1: a pair of a value and its clone', () => {
+    // The summary relates each part of the result apart: `.1` only shares with `xs`.
     expect(
       demandsOf(`fn pair(xs: Array<Int>) -> (Array<Int>, Array<Int>): (xs, clone(xs))
 fn f():
   let (a, b) = pair([1])
   a.push(2)
   _ = b`).codes,
-    ).toEqual([codes.uncaused]);
+    ).toEqual([]);
+  });
+
+  it.each([
+    ['a pair of one value twice', '(xs, xs)', 'let (a, b) = pair([1])\n  a.push(2)\n  _ = b'],
+    [
+      'the whole pair, still held',
+      '(xs, clone(xs))',
+      'let r = pair([1])\n  let a = r.0\n  a.push(2)\n  _ = r.1',
+    ],
+  ])('S1, apart from %s: a second holder of the part written', (_case, made, body) => {
+    expect(
+      demandsOf(`fn pair(xs: Array<Int>) -> (Array<Int>, Array<Int>): ${made}
+fn f():
+  ${body}`).codes.filter((code) => code === codes.extra || code === codes.uncaused),
+    ).not.toEqual([]);
   });
 
   it('S9: a loop over handle state across a wait', () => {

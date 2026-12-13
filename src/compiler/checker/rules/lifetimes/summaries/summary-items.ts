@@ -27,6 +27,12 @@ export interface Effect {
 export interface ResultRelation {
   readonly input: Input;
   readonly relation: 'reaches' | 'reachedBy' | 'aliases' | 'shares' | 'movedFrom';
+  /**
+   * The part of the result it holds of, by its key (`Nodes.partKey`: `#1`, `.left`), where every
+   * return makes the result a tuple or struct (proposal 25B, S1); none, the whole result, which
+   * holds what each of its parts does. A caller reading that part relates it as its part says.
+   */
+  readonly part?: string;
 }
 
 /**
@@ -136,7 +142,7 @@ export const effectKey = (effect: Effect) =>
   `${exactInputKey(effect.from)} ${exactInputKey(effect.to)} ${effect.inside}`;
 /** The identity of a result's relation to an input. */
 export const relationKey = (relation: ResultRelation) =>
-  `${exactInputKey(relation.input)} ${relation.relation}`;
+  `${exactInputKey(relation.input)} ${relation.relation} ${relation.part ?? ''}`;
 /** What two requirements alike but for the type of what is written share. */
 export const requirementPlaceKey = (requirement: Requirement) =>
   [

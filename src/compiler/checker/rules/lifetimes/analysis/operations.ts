@@ -340,7 +340,14 @@ function requiredRead(
 }
 
 /** A part read: of the path a variable's or path's value names, else of the value read. */
-function readOf({ analysis, state }: At, { into, from, part }: OperationOf<'read'>): void {
+function readOf(at: At, { into, from, part }: OperationOf<'read'>): void {
+  const { analysis, state } = at;
+  const apart = state.parts.get(from)?.get(analysis.nodes.partKey(part));
+  if (apart !== undefined) {
+    giveValue(at, into, apart);
+    state.reach.addWhole(into, from);
+    return;
+  }
   const kind = partReadKindOf(part, analysis.context.facts.grain);
   const root = analysis.canonOf(state, from);
   const type = analysis.nodes.typeOf(into);

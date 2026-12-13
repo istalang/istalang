@@ -59,7 +59,7 @@ function inputPathOf(nodes: Nodes, node: NodeId): Input | undefined {
   if (
     read === undefined ||
     read.part.kind === 'capture' ||
-    read.part.kind === 'settlement' ||
+    read.part.kind === 'related' ||
     read.type === undefined
   ) {
     return undefined;
