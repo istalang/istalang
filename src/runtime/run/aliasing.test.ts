@@ -24,15 +24,15 @@ import { aliasingProgram, caseSteps } from './aliasing.test-kit.ts';
  * Writes in place where one holder is counted, every count audited at each commit and every copy a
  * write pays checked for the `clone` that asked for it (copy-causes.ts).
  */
-const audited = { copiesEveryWrite: false, audits: true, checksCopyCauses: true };
+const audited = { audits: true, checksCopyCauses: true };
 
 /** The ways a program runs, each of which must give what value semantics gives. */
 const ways = {
-  counted: () => startToEnd.bind(undefined, testRuntime({ writes: audited })),
+  counted: () => startToEnd.bind(undefined, testRuntime({ holderTestMode: audited })),
   copyingEveryWrite: () =>
-    startToEnd.bind(undefined, testRuntime({ writes: { copiesEveryWrite: true } })),
+    startToEnd.bind(undefined, testRuntime({ holderTestMode: { copiesEveryWrite: true } })),
   crashingEveryAwait: () => {
-    const test = testRuntime({ writes: audited });
+    const test = testRuntime({ holderTestMode: audited });
     return (encoded: Parameters<typeof startToEnd>[1]) =>
       startToEnd(test, encoded, { crashEveryAwait: true });
   },

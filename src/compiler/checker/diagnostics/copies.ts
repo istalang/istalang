@@ -44,12 +44,13 @@ export const copyTemplates = {
 } as const;
 
 /** What copies a value whose second holder a demand is about. */
-export type CopiedBy = 'write' | 'call' | 'unseen';
+export type CopiedBy = 'write' | 'call' | 'unseen' | 'disposal';
 
 const copiedBy: Readonly<Record<CopiedBy, string>> = {
   write: 'that a later write copies',
   call: 'that a call it runs copies',
   unseen: 'that code running meanwhile may copy',
+  disposal: 'that a disposal running meanwhile may copy',
 };
 
 /** Why a `clone` counts for nothing. */

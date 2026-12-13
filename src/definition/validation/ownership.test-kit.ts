@@ -19,6 +19,7 @@
  */
 
 import { unreachable } from '../../foundation/structures/unreachable.ts';
+import { codeEntry } from '../definition.test-kit.ts';
 import { type Instruction, operandsOf, successorsOf } from '../instructions/instruction.ts';
 import type { Register } from '../operands.ts';
 import type { CodeFunction } from '../tables/functions.ts';
@@ -27,6 +28,21 @@ import { reachesDisposable } from '../tables/type-facts.ts';
 import type { RunType } from '../tables/types.ts';
 import { borrowSources } from './forward.ts';
 import { ownershipIssues, owningBefore } from './ownership.ts';
+
+/**
+ * An entry of a borrowed `Bool` parameter, a value, a tuple of it and a `Unit`, running
+ * `instructions`: code written by hand for what the verifiers decide of it.
+ */
+export function handWrittenEntry(instructions: readonly Instruction[]): CodeFunction {
+  const value = { kind: 'primitive', name: 'String' } as const;
+  const registers: CodeFunction['registers'] = [
+    { type: { kind: 'primitive', name: 'Bool' }, borrowed: true },
+    { type: value, borrowed: false },
+    { type: { kind: 'tuple', elements: [value] }, borrowed: false },
+    { type: { kind: 'primitive', name: 'Unit' }, borrowed: false },
+  ];
+  return { ...codeEntry(registers, instructions), parameters: [{ hasDefault: false }] };
+}
 
 /** How a mutant breaks the code it was made of. */
 type Breakage =

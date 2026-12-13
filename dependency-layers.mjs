@@ -201,6 +201,7 @@ export const checkerSurface = [
   'surface/declared/host-externs.ts',
   'surface/declared/json-form.ts',
   'surface/declared/literal-forms.ts',
+  'surface/declared/owned-parameters.ts',
   'surface/denotation.ts',
   'surface/parameter-reads.ts',
   'surface/fields/checked-field.ts',

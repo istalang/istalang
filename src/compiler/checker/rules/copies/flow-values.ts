@@ -24,6 +24,14 @@ export function rootOf(copy: CopyFlow, value: ValueId): ValueId | undefined {
 }
 
 /**
+ * Whether a value made as `made` holds its parts inside its own node: no collection, whose items
+ * are nodes of their own (lifetimes/analysis/grains/nodes.ts).
+ */
+export function holdsPartsInside(made: OperationOf<'make'>['made']): boolean {
+  return made.kind !== 'array' && made.kind !== 'map';
+}
+
+/**
  * The operation that made `value`, through the copies handing it on: a variable's one write, a
  * temporary's producer; none for a variable written more than once.
  */
@@ -134,4 +142,10 @@ export function rootParameterOf(input: Input): number | undefined {
     return input.index;
   }
   return input.kind === 'path' ? rootParameterOf(input.of) : undefined;
+}
+
+/** The call that made `value`, through the copies handing it on. */
+export function producingCall(copy: CopyFlow, value: ValueId): OperationOf<'call'> | undefined {
+  const origin = originOf(copy, value);
+  return origin?.op === 'call' ? origin : undefined;
 }

@@ -11,6 +11,7 @@ import { golden } from './checks/golden.ts';
 import { numbering } from './checks/numbering.ts';
 import { ownership } from './checks/ownership.ts';
 import { realTimeRun } from './checks/real-time.ts';
+import { skippedLetGos } from './checks/skipped-let-gos.ts';
 import { stdReuse } from './checks/std-reuse.ts';
 import type { Check } from './swept.ts';
 
@@ -22,6 +23,7 @@ type CheckKind =
   | 'formatting'
   | 'numbering'
   | 'ownership'
+  | 'skippedLetGos'
   | 'stdReuse'
   | 'folding';
 
@@ -33,6 +35,7 @@ export const checks = {
   formatting,
   numbering,
   ownership,
+  skippedLetGos,
   stdReuse,
   folding,
 } satisfies Record<CheckKind, Check>;

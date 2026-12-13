@@ -71,7 +71,7 @@ const ended = stateOf(['ended']);
  * conditional write (`taken`) owns only on the jump to its label, as a context constant found or a
  * function bound to a slot: going on past it, its register stays empty.
  */
-interface Effect {
+export interface Effect {
   readonly moved: readonly Register[];
   readonly owned: readonly Register[];
   readonly borrowed: readonly Register[];
@@ -130,7 +130,8 @@ const effects: Handlers<CodeFunction, Instruction, [], Partial<Omit<Effect, 'mov
   letGo: (_, i) => ({ letGo: i.registers, lastUse: i.lastUse === true }),
 };
 
-function effectOf(code: CodeFunction, subject: Instruction): Effect {
+/** What `subject` does to ownership (`Effect`), as `code` reads it. */
+export function effectOf(code: CodeFunction, subject: Instruction): Effect {
   const found = handlerOf(effects, subject)(code, subject);
   return {
     moved: operandsOf(subject).moved,
@@ -155,10 +156,31 @@ export function owningBefore(
   code: CodeFunction,
   types: readonly RunType[],
 ): readonly (ReadonlySet<Register> | undefined)[] {
-  return analyzed(code, types).states.map((state) =>
-    state === undefined
+  return registersWhere(code, types, (state) => state === owning);
+}
+
+/**
+ * The registers each instruction of `code` finds owning their value on some path reaching it; none
+ * for an instruction no path reaches. What codegen's `emptyBefore` (codegen/empty-registers.ts) is
+ * held to.
+ */
+export function mayOwnBefore(
+  code: CodeFunction,
+  types: readonly RunType[],
+): readonly (ReadonlySet<Register> | undefined)[] {
+  return registersWhere(code, types, (state) => state.has('owning'));
+}
+
+/** The registers each instruction of `code` finds in a state `holds` of; none where none reach. */
+function registersWhere(
+  code: CodeFunction,
+  types: readonly RunType[],
+  holds: (state: State) => boolean,
+): readonly (ReadonlySet<Register> | undefined)[] {
+  return analyzed(code, types).states.map((states) =>
+    states === undefined
       ? undefined
-      : new Set(state.flatMap((each, register) => (each === owning ? [register] : []))),
+      : new Set(states.flatMap((state, register) => (holds(state) ? [register] : []))),
   );
 }
 

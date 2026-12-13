@@ -2,7 +2,7 @@
  * What a test build records of each hold's cause (proposal 25B, rule 3): how many of a node's
  * holders `clone` made, so a write copying an `Array` or `Map` node fails unless all its holders but
  * one came from `clone`, the guarantee the checker's demands give (rule 2). A production run records
- * none (`Writes.checksCopyCauses`).
+ * none (`HolderTestMode.checksCopyCauses`).
  *
  * - **A `clone` counts only while what it shares keeps another holder** (rule 2): a node counts at
  *   most all its holders but one as `clone`'s, the one being the holder it shares, so `clone(xs)` at

@@ -26,8 +26,7 @@ const running = [
 function counting(): { test: TestRuntime; copied: () => number } {
   let copied = 0;
   const test = testRuntime({
-    writes: {
-      copiesEveryWrite: false,
+    holderTestMode: {
       copied: () => {
         copied += 1;
       },

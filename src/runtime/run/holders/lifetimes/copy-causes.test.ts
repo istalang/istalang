@@ -13,7 +13,6 @@ import { Lifetimes } from './index.ts';
 /** Lifetimes of a test build, checking copies' causes, or of a production run. */
 function lifetimes(checksCopyCauses = true): Lifetimes {
   return new Lifetimes(() => [], valueSemanticsOf([]), {
-    copiesEveryWrite: false,
     checksCopyCauses,
   });
 }

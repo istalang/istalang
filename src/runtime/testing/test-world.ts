@@ -69,10 +69,10 @@ export interface TestSeams {
 }
 
 /**
- * How a test's runs write: in place where a node has one holder, and failing a write that copies a
- * node other holders share without `clone` (proposal 25B, rule 3), a test build's check.
+ * A test build's holder test mode: a write copying a node other holders share fails unless `clone`
+ * made them (proposal 25B, rule 3).
  */
-const testBuildWrites = { copiesEveryWrite: false, checksCopyCauses: true } as const;
+const testBuildHolders = { checksCopyCauses: true } as const;
 
 /** The key of the test's own context; the instances it spawns are named after it. */
 const testInstance = 'test';
@@ -95,7 +95,7 @@ export async function runInWorld(seams: TestSeams, call: WorldCall): Promise<End
       clock,
       seed,
       reports: { logs: (records) => logs.push(...records), panicked: failed },
-      writes: testBuildWrites,
+      holderTestMode: testBuildHolders,
     },
     () => tested,
     host,
@@ -164,7 +164,7 @@ class TestHost implements TestingWorld {
     const holding = this.#watches.filter((watch) => this.#holds(watch));
     this.#watches = this.#watches.filter((watch) => !holding.includes(watch));
     for (const { watcher, future } of holding) {
-      watcher.arrivals.arrive(future, (run, watched) => run.settle(watched, null));
+      watcher.arrivals.arrive(future, (run, watched) => run.settleArrived(watched, null));
     }
     return holding.length > 0;
   }

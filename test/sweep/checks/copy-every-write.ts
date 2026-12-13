@@ -16,7 +16,7 @@ async function copiesAlike(_: undefined, { subject }: { readonly subject: Progra
     compiledOf(subject).definition,
     subject,
     {},
-    { writes: { copiesEveryWrite: true } },
+    { holderTestMode: { copiesEveryWrite: true } },
   );
   expect(copying).toEqual(await observedOf(subject));
   return 1;
