@@ -7,6 +7,7 @@ Inputs that tests across phases share. Unit tests live beside their code (`src/*
 - `broken.ts`: valid texts with lines or tokens deleted, duplicated or swapped, for totality properties.
 - `cyclic-programs/`: programs closing a cycle through a disposable at run time, each across one language construct, which static lifetimes must reject (`lifetimes-soups.sweep.test.ts`).
 - `diagnostic-catalogs.ts`: every phase's diagnostic catalog by path, for tests reading what users read (`spec-cited-codes.test.ts`, `spec-spellings.test.ts`).
+- `form-builder.ts`: FormBuilder's sample forms and their paths, read from its `src/forms/` folders, for the tests and benchmarks that run them.
 - `subset.ts`: the M2.4 subset program and its outcome, which the checker's and `ista run`'s tests share.
 - Hand-written `.ista` cases, valid and invalid, go under `corpus/`. Never copy spec text there.
 - `golden/`: what every program, suite and host scenario showed on the interpreter before the IR-first rewrite, which every pipeline is held to (`golden/golden.md`).

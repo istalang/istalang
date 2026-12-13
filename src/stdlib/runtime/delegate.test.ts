@@ -14,7 +14,7 @@ import { checkerDiagnostics } from '../../compiler/checker/diagnostics/index.ts'
 import { compiledEncoded, encodedDespiteCycles } from '../../compiler/compile.test-kit.ts';
 import { lines } from '../../compiler/parser/parse.test-kit.ts';
 import type { EncodedDefinition, KeyedDefinition } from '../../definition/definition.ts';
-import type { HostExterns } from '../../runtime/host/boundary/host-natives.ts';
+import type { HostCall, HostExterns } from '../../runtime/host/boundary/host-natives.ts';
 import { recordingStore, startToEnd, testRuntime } from '../../runtime/runtime.test-kit.ts';
 import { memoryStore } from '../../runtime/store.ts';
 import { chargeKey, countingHost, header } from './delegate.test-kit.ts';
@@ -118,8 +118,8 @@ describe('delegate', () => {
     const store = memoryStore();
     const { host, charge, calls } = countingHost();
     const failing: HostExterns = {
-      [chargeKey]: async (arguments_) => {
-        await charge(arguments_);
+      [chargeKey]: async (id: string) => {
+        await charge(id);
         throw new Error('the process stops');
       },
     };
@@ -243,7 +243,7 @@ describe('delegate', () => {
     const { host, calls } = countingHost();
     const slowHost: HostExterns = {
       ...host,
-      '/pkg/main.waitCancel(String)': (_arguments, call) => {
+      '/pkg/main.waitCancel(String)': (_id: string, call: HostCall) => {
         const resolver = call.resolver();
         resolver.onCancel(() => {
           cancelled += 1;
@@ -278,7 +278,7 @@ describe('delegate', () => {
   it('cancels the jobs a runtime runs when it is disposed', async () => {
     let cancelled = 0;
     const pendingHost: HostExterns = {
-      '/pkg/main.waitCancel(String)': (_arguments, call) => {
+      '/pkg/main.waitCancel(String)': (_id: string, call: HostCall) => {
         call.resolver().onCancel(() => {
           cancelled += 1;
         });

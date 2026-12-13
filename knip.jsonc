@@ -6,7 +6,25 @@
   // `tsm` (ts-refactor) is a global tool, not a dependency: `npm run cohesion` runs it when it is on
   // PATH and skips the scan otherwise.
   "ignoreBinaries": ["tsm"],
-  // The form builder prototype is run by hand, outside the package's entries, and a scenario's host
-  // module is loaded by its path, as `ista run --host` loads one.
-  "ignoreFiles": ["examples/FormBuilder/**", "test/golden/scenarios/*.host.mjs"]
+  // A scenario's host module is loaded by its path, as `ista run --host` loads one.
+  "ignoreFiles": ["test/golden/scenarios/*.host.mjs"],
+  "workspaces": {
+    ".": {},
+    "examples/FormBuilder": {
+      // The renderer's API to other packages is a served form's session, its view and the tree it
+      // shows, so their modules are entries; a demo's host module is loaded by its path, as
+      // `ista run --host` loads one.
+      "entry": [
+        "form-builder/renderer/form-session.ts",
+        "form-builder/renderer/form-view.tsx",
+        "form-builder/renderer/tree.ts",
+        "form-builder/schema/*.ts",
+        "src/forms/*/*.app.ts",
+        "src/forms/*/*-demo.host.mjs"
+      ],
+      // `buffer` and `util` are the browser ports `istalang/live` needs, which vite.config.ts
+      // aliases by name: no module imports them.
+      "ignoreDependencies": ["buffer", "util"]
+    }
+  }
 }

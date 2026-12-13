@@ -5,7 +5,7 @@
  * through their live functions as their hosts start them (`ista run --host`): a suite's tests are
  * ista code, which calls nothing live. Its generator, run as its users run it (Node's type
  * stripping, the built formatter), gives the generated modules checked in, so they never drift
- * from it, and its schema's types pass the type tests beside them.
+ * from it, its schema's types pass the type tests beside them, and its renderer and app typecheck.
  *
  * Each project is loaded once for the file.
  */
@@ -22,10 +22,10 @@ import { renderDiagnostics } from '../src/foundation/diagnostics/render.ts';
 import { memo } from '../src/foundation/structures/memo/index.ts';
 import { loadProject, type Project } from '../src/project/project.ts';
 import { findProjectSources } from '../src/project/sources.ts';
+import { formBuilder, sampleForm, sampleForms } from './form-builder.ts';
 import { slowTestTimeout } from './timeouts.ts';
 
 const examples = fileURLToPath(new URL('../examples/', import.meta.url));
-const formBuilder = `${examples}FormBuilder`;
 const tsc = fileURLToPath(new URL('../node_modules/typescript/bin/tsc', import.meta.url));
 
 const projects = readdirSync(examples, { withFileTypes: true })
@@ -50,6 +50,14 @@ function checked(name: string) {
 
 const clean = { unloadable: [], errors: [] };
 
+/** How tsc ends, run with `args` in FormBuilder's folder. */
+function tscInFormBuilder(...args: readonly string[]) {
+  const run = spawnSync(execPath, [tsc, ...args], { cwd: formBuilder, encoding: 'utf8' });
+  return { code: run.status, out: run.stdout, err: run.stderr };
+}
+
+const cleanRun = { code: 0, out: '', err: '' };
+
 describe('the examples', () => {
   it.each(projects)('%s checks with no error', { timeout: slowTestTimeout }, (name) => {
     expect(checked(name)).toEqual(clean);
@@ -60,42 +68,39 @@ describe('the examples', () => {
     expect({ code: run.code, err: run.err }).toEqual({ code: 0, err: '' });
   });
 
-  it('FormBuilder schema types (form-spec.ts and form-spec.test.ts) pass tsc --strict', () => {
-    const run = spawnSync(
-      execPath,
-      [
-        tsc,
+  it('FormBuilder schema types (form-spec.ts and its type tests) pass tsc --strict', () => {
+    expect(
+      tscInFormBuilder(
         '--ignoreConfig',
         '--strict',
         '--lib',
         'es2024',
         '--types',
         '--noEmit',
-        'form-spec.ts',
-        'form-spec.test.ts',
-      ],
-      { cwd: formBuilder, encoding: 'utf8' },
-    );
-    expect({ code: run.status, out: run.stdout, err: run.stderr }).toEqual({
-      code: 0,
-      out: '',
-      err: '',
-    });
+        'form-builder/schema/form-spec.ts',
+        'form-builder/schema/form-spec.test.ts',
+      ),
+    ).toEqual(cleanRun);
   });
 
-  it.each(['order', 'supplier'])('FormBuilder generates %s.gen.ista from its JSON', (form) => {
-    const run = spawnSync(execPath, ['generate.ts', `${form}.form.json`], {
+  it('FormBuilder renderer and app (its tsconfig.json) pass tsc', () => {
+    expect(tscInFormBuilder('-p', '.')).toEqual(cleanRun);
+  });
+
+  it.each(sampleForms())('FormBuilder generates $generated from its JSON', (form) => {
+    const run = spawnSync(execPath, ['form-builder/generator/generate.ts', form.json], {
       cwd: formBuilder,
       encoding: 'utf8',
     });
     expect({ code: run.status, err: run.stderr }).toEqual({ code: 0, err: '' });
-    expect(run.stdout).toBe(readFileSync(`${formBuilder}/${form}.gen.ista`, 'utf8'));
+    expect(run.stdout).toBe(readFileSync(`${formBuilder}${form.generated}`, 'utf8'));
   });
 
   it('FormBuilder serves and validates the order form through its live functions', {
     timeout: slowTestTimeout,
   }, async () => {
-    const run = await ista(formBuilder, 'run', '--host', 'order-demo.host.mjs', 'order-demo.ista');
+    const { demo, host } = sampleForm('order');
+    const run = await ista(formBuilder, 'run', '--host', host, demo);
     expect({ code: run.code, err: run.err }).toEqual({ code: 0, err: '' });
     const [served, empty, hidden] = (JSON.parse(JSON.parse(run.out)) as string[]).map(
       (text) => JSON.parse(text) as unknown,
@@ -123,13 +128,8 @@ describe('the examples', () => {
   it('FormBuilder serves and validates the supplier form through its live functions', {
     timeout: slowTestTimeout,
   }, async () => {
-    const run = await ista(
-      formBuilder,
-      'run',
-      '--host',
-      'supplier-demo.host.mjs',
-      'supplier-demo.ista',
-    );
+    const { demo, host } = sampleForm('supplier');
+    const run = await ista(formBuilder, 'run', '--host', host, demo);
     expect({ code: run.code, err: run.err }).toEqual({ code: 0, err: '' });
     const [served, valid, empty, hidden] = (JSON.parse(JSON.parse(run.out)) as string[]).map(
       (text) => JSON.parse(text) as Record<string, unknown>,

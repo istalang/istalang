@@ -176,7 +176,7 @@ describe('a panic', () => {
       const records: string[] = [];
       const test = testRuntime({
         externs: {
-          '/pkg/main.record(String)': ([recordText]) => {
+          '/pkg/main.record(String)': (recordText: unknown) => {
             records.push(String(recordText));
             return null;
           },
@@ -206,12 +206,12 @@ describe('a terminated instance', () => {
     const records: string[] = [];
     const test = testRuntime({
       externs: {
-        '/pkg/main.makeLease(String)': ([name]) => name,
-        '/pkg/main.dispose(/pkg/main.Lease)': ([name]) => {
+        '/pkg/main.makeLease(String)': (name: unknown) => name,
+        '/pkg/main.dispose(/pkg/main.Lease)': (name: unknown) => {
           records.push(`disposed ${String(name)}`);
           return null;
         },
-        '/pkg/main.record(String)': ([recordText]) => {
+        '/pkg/main.record(String)': (recordText: unknown) => {
           records.push(String(recordText));
           return null;
         },

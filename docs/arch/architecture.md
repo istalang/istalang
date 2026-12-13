@@ -13,6 +13,7 @@ tags: [architecture, compiler, runtime, tooling]
 ## Shape
 
 - One npm package, `istalang`: ESM, Node ≥ 22, TypeScript 7.0 (stable), vitest + fast-check, Biome 2. M1.1 pins exact versions.
+- Its root is also an npm workspace root holding one more package, `examples/FormBuilder` (the form builder library and its React example app), which depends on `istalang` by path. One `npm install` installs both, and the root's `npm run verify` checks and tests FormBuilder too (its generator, renderer and sample forms), so no checkout needs a second install. The root lockfile therefore holds the example's React, Vite and Tailwind.
 - The build is tsdown (JavaScript, mirroring `src`). Std `.ista` sources are imported as text and compiled into the package, so nothing reads them from disk at run time. Each subpath export is a tsdown entry; its declarations come from TypeScript itself (`tsconfig.declarations.json`, docs/arch/boundary.md, Packages), and a test holds every export to shipping both its JavaScript and its declarations.
 - One bin, `ista` (commander), with subcommands `build`, `check`, `fmt`, `init`, `lsp`, `run` and `test`, and the package manager's `add`, `remove`, `update`, `vendor` and `verify` (proposal 18).
 - Host projects import subpath exports: `istalang/runtime` (the host API) and `istalang/stdlib` (the std natives) today, `istalang/compiler` and `istalang/language-service` later. Each export maps to a real module, never a re-exporting barrel.

@@ -1,0 +1,46 @@
+# The order form run as its hosts run it: the browser's driver serves the frontend's events until a
+# valid submit, a first one while the form is invalid changing nothing; then the backend validates
+# values received as JSON: the one served, an empty one, and one holding a hidden case's values.
+# `served` is the form as a browser serves it, with the demo's params and user: the app's start.
+#
+#   ista run --host order-demo.host.mjs order-demo.ista
+
+import * as json from '/std/json'
+import User from '../../../form-builder/forms/form'
+import Group from '../../../form-builder/forms/model'
+import orderForm, OrderModel, OrderParams, validateOrder from './order.gen'
+
+const params = OrderParams{region: "eu"}
+
+const user = User:
+  id: "u1"
+  name: "Ann"
+  lang: "en"
+  role: "buyer"
+  today: "2026-11-15"
+
+# The form served until a valid submit, its whole value as JSON.
+live async fn served() -> String:
+  json.stringify(await orderForm(params, user))
+
+live async fn main() -> String:
+  json.stringify([
+    validated(params, user, await served())
+    validated(
+      params
+      user
+      `{"country":null,"city":null,"items":[],"payment":{"tag":null,"value":{"card":null,"wire":null}},"note":null}`
+    )
+    validated(
+      params
+      user
+      `{"country":"de","city":"ber","items":[{"sku":"s","qty":2}],"payment":{"tag":"card","value":{"card":{"last4":"1234"},"wire":{"iban":"DE00"}}},"note":"x"}`
+    )
+  ])
+
+# What the backend gives for `value`, received as JSON.
+live fn validated(params: OrderParams, user: User, value: String) -> String:
+  match json.parse<Group<OrderModel>.Seen>(value):
+    case Ok(received):
+      json.stringify(validateOrder(params, user, received))
+    case Err(error): error.message
