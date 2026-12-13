@@ -13,10 +13,10 @@
  *   of its own, made to be held across what may change state.
  */
 
-import { isBehindPart } from '../../../../surface/flow/flow-graph.ts';
 import type { Operation, OperationOf, Place } from '../../../../surface/flow/flow-ir.ts';
 import { isHandleType } from '../../../../types/properties/handles.ts';
 import type { Type } from '../../../../types/type/index.ts';
+import { isBehindPart } from '../../../flow/behind-parts.ts';
 import { argumentFilling } from '../../../flow/passed-places.ts';
 import { isBehind, ownParameterOf } from '../../input.ts';
 import type { Summary } from '../../summaries/summary.ts';

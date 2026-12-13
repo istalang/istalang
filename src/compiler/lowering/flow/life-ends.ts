@@ -14,9 +14,9 @@
  *   copy, so only where its type reaches no disposable; one that may reach one lets go where its
  *   construct releases it (§16), a read of a variable at a name too, which a release lists apart
  *   (`endsAtRelease`, checker surface/flow/releases.ts).
- * - **One whose type may reach a disposable** lets go at its block's end (§16), handing its value
- *   over at its last use only where checker surface/flow/hand-overs.ts says, its copy into the
- *   receiver made a move; else nothing lets go of it there.
+ * - **One whose type may reach a disposable** lets go at its block's end (§16), or where checker
+ *   surface/flow/hand-overs.ts says its last use hands its whole value over, as the checker reads
+ *   it; a move there where the code just written copies out of it.
  */
 
 import type { Register } from '../../../definition/operands.ts';
@@ -24,11 +24,12 @@ import { memo } from '../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { successorsOf } from '../../checker/surface/flow/flow-graph.ts';
 import type { BlockId, FlowFunction, ValueId } from '../../checker/surface/flow/flow-ir.ts';
-import { handsOverAt } from '../../checker/surface/flow/hand-overs.ts';
+import { handsOverAt, type ParametersOf } from '../../checker/surface/flow/hand-overs.ts';
 import type { ReadFacts } from '../../checker/surface/flow/held-reads.ts';
 import { type LifeEnd, lifeEndsOf } from '../../checker/surface/flow/liveness.ts';
 import { namedReadEndsOf } from '../../checker/surface/flow/releases.ts';
 import { type FlowPosition, positionKey } from '../../checker/surface/flow/uses.ts';
+import { noSubstitution } from '../../checker/types/parts/substitution.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { FunctionContext } from '../context.ts';
@@ -103,27 +104,24 @@ export class LastUses {
     );
   }
 
+  /** How a called function takes its parameters: by its words, the same in every instance. */
+  readonly #declaredParameters: ParametersOf = (declaration) =>
+    this.#scope.context().tables.declared.parametersOf(declaration, noSubstitution);
+
   #letGo(holders: readonly ValueId[] | undefined, span: AnchoredSpan, at?: FlowPosition): void {
-    const { code } = this.#scope.context();
     const ending = (holders ?? []).flatMap((holder) => {
       const register = this.#scope.registerOf(holder);
       if (register === undefined) {
         return [];
       }
-      if (this.endsAtLastUse(holder)) {
-        return [register];
-      }
-      if (
+      const handsOver =
         at !== undefined &&
         this.#endsHere(holder, register) &&
-        handsOverAt(this.#flow, holder, at)
-      ) {
-        code.movedAtLastUse(register);
-      }
-      return [];
+        handsOverAt(this.#flow, { variable: holder, at }, this.#declaredParameters);
+      return this.endsAtLastUse(holder) || handsOver ? [register] : [];
     });
     if (ending.length > 0) {
-      code.letGoAtLastUse(ending, span);
+      this.#scope.context().code.letGoAtLastUse(ending, span);
     }
   }
 

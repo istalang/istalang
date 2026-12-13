@@ -129,6 +129,7 @@ export function copyFlowOf(
     ends ??= holderEndsOf(copy, {
       reachesDisposable: (type) => checker.reachesDisposable(type),
       lifeEnds: lifeEndsOf(flow, facts),
+      parametersOf: (declaration) => checker.parametersOf(declaration),
     });
     return ends;
   };

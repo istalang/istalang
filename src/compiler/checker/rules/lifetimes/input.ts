@@ -9,10 +9,10 @@
 import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { TraitBoundRequirement } from '../../surface/calls/call-requirements.ts';
-import { isBehindPart } from '../../surface/flow/flow-graph.ts';
 import type { Part } from '../../surface/flow/flow-ir.ts';
 import { boundKeyOf, typeKeys } from '../../types/identity/type-keys.ts';
 import type { Type } from '../../types/type/index.ts';
+import { isBehindPart } from '../flow/behind-parts.ts';
 
 /**
  * A requirement called on one of a generic function's own type parameters (`op_compare(a, b)`

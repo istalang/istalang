@@ -15,14 +15,6 @@ import type {
   ValueId,
 } from './flow-ir.ts';
 
-/**
- * Whether `part` lies behind a handle, or is what a future gives: state the flow doesn't own, read
- * through a node rather than inside the value it reads.
- */
-export function isBehindPart(part: Part): boolean {
-  return part.kind === 'behind' || part.kind === 'given';
-}
-
 const transientVariables = new WeakMap<FlowFunction, readonly ValueId[]>();
 
 /** The transients `flow` declares (§7.1): the variables its `transient` branches test. */
