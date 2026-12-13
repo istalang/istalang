@@ -36,7 +36,7 @@ import { holdsNoValue } from '../../../../types/algebra/questions.ts';
 import { isExact } from '../../../../types/fitting/fit/index.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import type { Constructs, FlowInputs, OpenChain } from './flow-inputs.ts';
-import { Scopes } from './scopes.ts';
+import { type Made, Scopes } from './scopes.ts';
 
 interface OpenBlock {
   readonly operations: Operation[];
@@ -54,7 +54,7 @@ export class FlowBuilder {
     emit: (operation) => this.emit(operation),
     end: (exit) => this.end(exit),
     made: () => this.#values.length,
-    temporariesSince: (first) => this.#temporariesSince(first),
+    madeSince: (first) => this.#madeSince(first),
   });
   readonly #values: FlowValue[] = [];
   readonly #blocks: OpenBlock[] = [];
@@ -230,23 +230,22 @@ export class FlowBuilder {
     return this.compute(this.temporary(site, type), site, { kind: 'constant', form });
   }
 
-  /** What `build` gives, and the temporaries it computed, as lowering allocates registers. */
-  temporariesIn<Result>(build: () => Result): {
-    readonly result: Result;
-    readonly temporaries: readonly ValueId[];
-  } {
+  /** What `build` gives, and what it made (`Made`), as lowering allocates registers. */
+  madeIn<Result>(build: () => Result): { readonly result: Result; readonly made: Made } {
     const first = this.#values.length;
     const result = build();
-    return { result, temporaries: this.#temporariesSince(first) };
+    return { result, made: this.#madeSince(first) };
   }
 
-  /** The temporaries computed since value `first`, those reading a variable at a name left out. */
-  #temporariesSince(first: number): readonly ValueId[] {
-    return this.#values
+  /** The temporaries computed since value `first`, the reads of variables at a name apart. */
+  #madeSince(first: number): Made {
+    const made = this.#values
       .slice(first)
-      .flatMap((value, offset) =>
-        value.kind === 'temporary' && !this.#reads.has(first + offset) ? [first + offset] : [],
-      );
+      .flatMap((value, offset) => (value.kind === 'temporary' ? [first + offset] : []));
+    return {
+      temporaries: made.filter((value) => !this.#reads.has(value)),
+      namedReads: made.filter((value) => this.#reads.has(value)),
+    };
   }
 
   /** The variable a name of the body declares, one value wherever it is named. */

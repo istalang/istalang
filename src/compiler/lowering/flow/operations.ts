@@ -27,6 +27,7 @@ import { isKeyedFit } from '../../checker/surface/body/checked-fit.ts';
 import { equalityFit } from '../../checker/surface/body/equality-fit.ts';
 import type { ConstantForm } from '../../checker/surface/declared/constant-form.ts';
 import { literalTypeForm } from '../../checker/surface/declared/literal-forms.ts';
+import { handsOver } from '../../checker/surface/declared/owned-parameters.ts';
 import type {
   Argument,
   Operation,
@@ -43,7 +44,7 @@ import { emitCall, emitFunctionCall } from '../calls/emit-call.ts';
 import { emitWitnessCallInto } from '../calls/fitted-calls.ts';
 import { packElementsOf } from '../calls/packs.ts';
 import { nestedSpanOf } from '../functions/bodies.ts';
-import { handedArgument, handsOver } from '../functions/owned-parameters.ts';
+import { handedArgument } from '../functions/owned-parameters.ts';
 import { constantValue } from '../tables/constants.ts';
 import { equal, negated, ordered } from '../values/operators.ts';
 import { noneOf } from '../values/optionals.ts';
@@ -73,9 +74,12 @@ export const operationWriters: HandlersBy<'op', FlowWriter, Operation, [], void>
   call: called,
   callValue: calledValue,
   suspend: awaited,
-  release: (writer, { values, site, reason }) =>
+  release: (writer, { values, namedReads, site, reason }) =>
     writer.context.code.letGo(
-      writer.registersEnding(reason === 'end' ? writer.endingAtScope(values) : values),
+      writer.registersEnding([
+        ...(reason === 'end' ? writer.endingAtScope(values) : values),
+        ...writer.heldReadsEnding(namedReads),
+      ]),
       site.span,
     ),
   unknown: ({ context }, { site }) =>

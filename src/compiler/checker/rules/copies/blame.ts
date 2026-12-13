@@ -25,7 +25,7 @@ import type { FlowPosition } from '../../surface/flow/uses.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
 import type { CopyFlow } from './flow-facts.ts';
-import { argumentFilling, ownParameterOf, rootOf } from './flow-values.ts';
+import { argumentFilling, holdsPartsInside, ownParameterOf, rootOf } from './flow-values.ts';
 import { isAsyncCall } from './holders/holder-ends.ts';
 import { keptValuesOf } from './keeps.ts';
 
@@ -56,9 +56,10 @@ export function extraHoldersOf(
     }
     seen.add(key);
     for (const extra of appearedIn(copy, summaryAt, { value, at, visit })) {
-      // A handle's clone is the same handle: its state is the holder, which no clone marks.
+      // A handle's clone is the same handle: its state is the holder, which no clone marks; a
+      // value holding no node, a part of a holder made of several, holds none of what is copied.
       const type = copy.flow.values[extra.value]?.type;
-      if (type === undefined || !isHandleType(type)) {
+      if ((type === undefined || !isHandleType(type)) && copy.mayHoldNodes(extra.value)) {
         found.set(extra.value, extra);
       }
     }
@@ -143,9 +144,7 @@ function appearedIn(
     case 'read':
       return readAppeared(copy, producer, from);
     case 'make':
-      // A value made holds its parts inside its own node only where it is no collection, whose
-      // items are nodes of their own (lifetimes/analysis/grains/nodes.ts).
-      if (producer.made.kind !== 'array' && producer.made.kind !== 'map') {
+      if (holdsPartsInside(producer.made)) {
         for (const part of producer.parts) {
           visit(part, position);
         }

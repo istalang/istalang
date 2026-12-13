@@ -105,7 +105,7 @@ fn borrowedBeforeItsDisposal() -> Array<String>:
   let b = Box{res: new Res{id: 1, log}}
   const got = readId(b.res, { b.res = new Res{id: 2, log}; 10 })
   log->value.push("got " + got)
-  log->value
+  clone(log->value)
 
 fn readBehindBeforeItsDisposal() -> Array<String>:
   const log = new Shared<Array<String>>{value: []}
@@ -116,7 +116,7 @@ fn readBehindBeforeItsDisposal() -> Array<String>:
 
   const got = readId(h->value, replace())
   log->value.push("got " + got)
-  log->value
+  clone(log->value)
 
 fn capturedReadBeforeItsWrite() -> (Int, Int):
   let n = 1
@@ -131,7 +131,7 @@ fn transientRead(depth: Int) -> (Array<Int>, Int):
   if depth == 0:
     xs.push(2)
     return ([], 0)
-  (xs, transientRead(depth - 1).1)
+  (clone(xs), transientRead(depth - 1).1)
 
 fn handleOf(h: Shared<Array<Int>>) -> Shared<Array<Int>>: h
 
@@ -152,7 +152,7 @@ fn untupledReads() -> (Array<String>, (Int, Int)):
   )
   log->value.push("got " + got)
   let pair: (Pair,) = (Pair{a: 1, b: 2},)
-  (log->value, takePair(pair, { pair.0.a = 99; 10 }))
+  (clone(log->value), takePair(pair, { pair.0.a = 99; 10 }))
 
 fn tailPartsOutliveTheirTemporaries(first: Bool) -> Array<String>:
   const log = new Shared<Array<String>>{value: []}
@@ -168,7 +168,7 @@ fn tailPartsOutliveTheirTemporaries(first: Bool) -> Array<String>:
     case true: Box{res: new Res{id: 3, log}}.res
     case false: new Res{id: 0, log}
   log->value.push("match gave " + fromMatch->id)
-  log->value
+  clone(log->value)
 
 fn someBox(id: Int, log: Shared<Array<String>>) -> Box?:
   Box{res: new Res{id, log}}
@@ -189,7 +189,7 @@ fn mergedReads(pick: Bool) -> Array<String>:
     { b2.res = new Res{id: 5, log}; 10 }
   )
   log->value.push("got " + got)
-  log->value
+  clone(log->value)
 
 ista async fn changeLater(pair: &Pair, res: &Res) -> Int:
   await time.delay(1ms)
@@ -298,8 +298,8 @@ fn suite() -> Array<Test>: [
     fn(): assertEq(mergedReads(true), ["if gave 2", "?? gave 3", "read 4", "disposed 4", "got 14"])
   )
   test(
-    "a read holds its value when a call running on with a & to its variable changes it before the read's last use"
-    async fn(): assertEq(await readsPastAsyncReferences(), (["read 1", "got 11"], (1, 10)))
+    "a read holds its value when a call running on with a & to its variable changes it before the read's last use, disposed at its statement's end"
+    async fn(): assertEq(await readsPastAsyncReferences(), (["read 1", "disposed 1", "got 11"], (1, 10)))
   )
   test(
     "a read holds its value past a native a test mocks with code that changes it"

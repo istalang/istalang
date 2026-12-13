@@ -5,8 +5,9 @@
  * the flow as lowering does, trusting no fact (surface/flow/held-reads.ts `readFactsOf`).
  *
  * - **A holder alive at an operation** is one used after it, or by it as a value: a variable past
- *   its last use has let go (rule 3); a parameter taken plain or by `&`, a capture and a global are
- *   held by what the flow doesn't own the whole time it runs.
+ *   its last use has let go (rule 3); a parameter taken plain or by `&`, a capture, a global and a
+ *   transient (§7.1, its cell shared by every execution) are held by what the flow doesn't own the
+ *   whole time it runs.
  * - **A temporary holds** unless it is a read that borrows (held-reads.ts): a copy out of a value or
  *   a part read, used while nothing changes it.
  * - **From `clone`:** what a `clone` call gives, and a variable only such values are written into.
@@ -17,9 +18,11 @@
 import { nodesReachedFrom } from '../../../../foundation/structures/graphs/reachable.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
+import type { NestedParameter } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { isCloneCall } from '../../surface/declared/clone-function.ts';
-import { referenceParameters, successorsOf } from '../../surface/flow/flow-graph.ts';
+import { ownsParameter } from '../../surface/declared/owned-parameters.ts';
+import { referenceParameters, successorsOf, transientsOf } from '../../surface/flow/flow-graph.ts';
 import type {
   BlockId,
   FlowFunction,
@@ -30,7 +33,6 @@ import type {
 import { heldReads, readFactsOf } from '../../surface/flow/held-reads.ts';
 import { lifeEndsOf, liveAfterOf } from '../../surface/flow/liveness.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
-import type { Passing } from '../../types/type/functions/passing.ts';
 import type { TypeRelations } from '../lifetimes/type-facts/relations.ts';
 import type { SummaryAt } from './blame.ts';
 import { clonePartners, handsItsSourceOn } from './clone-uses.ts';
@@ -51,12 +53,18 @@ export interface CopyFlow {
    * handle holds none, its state being the holder.
    */
   readonly mayHoldNodes: (value: ValueId) => boolean;
+  /** Whether `value` may reach a disposable, so letting go of it may run `dispose`. */
+  readonly mayReachDisposable: (value: ValueId) => boolean;
   /** Whether `value` still holds at `at`, by rule 3's table (holders/holder-ends.ts). */
   readonly holdsAt: (value: ValueId, at: FlowPosition) => boolean;
+  /** Whether `holder`, a variable or a held read, lingers right before `at` (holders/holder-ends.ts). */
+  readonly lingersBefore: (holder: ValueId, at: FlowPosition) => boolean;
   /** Whether `value` is held for the whole run by what the flow doesn't own (the banner). */
   readonly heldThroughout: (value: ValueId) => boolean;
   /** Whether `value`, a temporary, is a read borrowing what it reads (the banner). */
   readonly borrows: (value: ValueId) => boolean;
+  /** Whether `value`, a temporary, is a read holding its value (held-reads.ts). */
+  readonly heldRead: (value: ValueId) => boolean;
   /**
    * Whether a `clone` call hands its source on: a variable at its last use holding only what the
    * flow made, which no other holder shares (the banner).
@@ -86,7 +94,7 @@ interface Positioned {
 }
 
 /** How a flow's parameters take their arguments, by position; undefined where unknown. */
-export type FlowParameters = readonly { readonly passing: Passing }[] | undefined;
+export type FlowParameters = readonly NestedParameter[] | undefined;
 
 /** What the demands read of `flow`, whose parameters take their arguments as `parameters` say. */
 export function copyFlowOf(
@@ -114,6 +122,13 @@ export function copyFlowOf(
   // Read once the flow is built: whether a clone hands on reads the keeps, which read the flow.
   let cloned: ReadonlySet<ValueId> | undefined;
   let ends: HolderEnds | undefined;
+  const holderEnds = () => {
+    ends ??= holderEndsOf(copy, {
+      reachesDisposable: (type) => checker.reachesDisposable(type),
+      lifeEnds: lifeEndsOf(flow, facts),
+    });
+    return ends;
+  };
   const copy: CopyFlow = {
     flow,
     clonePartners: (value, at) => clonePartners(checker, copy, value, at),
@@ -125,14 +140,14 @@ export function copyFlowOf(
       const type = flow.values[value]?.type;
       return type === undefined || relations.holdsUnbounded(type);
     },
-    holdsAt: (value, at) => {
-      ends ??= holderEndsOf(copy, {
-        reachesDisposable: (type) => checker.reachesDisposable(type),
-        lifeEnds: lifeEndsOf(flow, facts),
-      });
-      return ends.holdsAt(value, at);
+    mayReachDisposable: (value) => {
+      const type = flow.values[value]?.type;
+      return type === undefined || checker.reachesDisposable(type);
     },
+    holdsAt: (value, at) => holderEnds().holdsAt(value, at),
+    lingersBefore: (holder, at) => holderEnds().lingersBefore(holder, at),
     heldThroughout,
+    heldRead: (value) => held.has(value),
     borrows: (value) => {
       const producer = producers.get(value);
       return (producer?.op === 'copy' || producer?.op === 'read') && !held.has(value);
@@ -202,15 +217,19 @@ function valuesWritten(operation: Operation): readonly ValueId[] {
  */
 function isHeldThroughout(flow: FlowFunction, value: ValueId, parameters: FlowParameters): boolean {
   const found = flow.values[value];
-  if (found?.kind === 'global' || flow.captures.includes(value)) {
+  if (
+    found?.kind === 'global' ||
+    flow.captures.includes(value) ||
+    transientsOf(flow).includes(value)
+  ) {
     return true;
   }
   const index = flow.parameters.indexOf(value);
   if (index < 0) {
     return false;
   }
-  const passing = parameters?.[index]?.passing;
-  return passing === undefined || passing.kind === 'reference' || !(passing.mut || passing.esc);
+  const parameter = parameters?.[index];
+  return parameter === undefined || !ownsParameter(parameter);
 }
 
 /**
