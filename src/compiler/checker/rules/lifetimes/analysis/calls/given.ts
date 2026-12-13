@@ -268,7 +268,11 @@ export function withWatched(
   const value = analysis.nodes.watchedValue();
   state.reach.fresh(value);
   state.reach.markEscaped(value);
-  const related = state.reach.live().filter((live) => ![value, node, fresh].includes(live));
+  // What it gives was handed to code nobody sees (a watching handle's maker leaks it,
+  // ../../summaries/declaration-summaries.ts `watchedParameters`), so only what escaped may be it.
+  const related = state.reach
+    .live()
+    .filter((live) => ![value, node, fresh].includes(live) && state.reach.isEscaped(live));
   for (const each of related) {
     relateByTypes(state, [value, anyReach], [each, analysis.nodes.reachOf(each)]);
   }
