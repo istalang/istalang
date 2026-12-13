@@ -35,7 +35,7 @@ const constructs: readonly Reached[] = [
       `fn f<T>(x: T) -> ${merged}:`,
       `  let a: ${merged} = (none,)`,
       `  let b: ${merged} = (none,)`,
-      '  (a, b) = (x, x)',
+      '  (a, b) = (x, clone(x))',
       '  b',
     ],
     body: 'f<Int>(4).0 ?? -1',

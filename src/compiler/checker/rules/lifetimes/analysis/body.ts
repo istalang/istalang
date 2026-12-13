@@ -18,23 +18,14 @@
 
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
-import type { SignatureParameter } from '../../../check.ts';
 import type { Relevance } from '../../../contexts/context.ts';
-import type { WrittenFit } from '../../../surface/body/checked-fit.ts';
-import type {
-  FunctionCall,
-  RequirementCall,
-  ResolvedCall,
-} from '../../../surface/calls/resolved-call.ts';
 import type { FlowFunction, ValueId } from '../../../surface/flow/flow-ir.ts';
 import { moreRelevant } from '../../../types/traits/derived/sendability.ts';
 import type { Type } from '../../../types/type/index.ts';
 import type { Violated, Violation } from '../findings/finding.ts';
-import { exactInputKey, type Input, type WitnessInput } from '../input.ts';
+import { exactInputKey, type Input } from '../input.ts';
 import { cycleRelevance } from '../summaries/escaping.ts';
-import type { CallSummary } from '../summaries/producer.ts';
 import type { Summary } from '../summaries/summary.ts';
-import type { GivenValue } from '../summaries/summary-items.ts';
 import {
   type Conversion,
   conversionKey,
@@ -48,59 +39,16 @@ import {
   type Write,
 } from '../summaries/summary-items.ts';
 import { liftedPairs } from './callers/inputs.ts';
+import type { AnalysisContext } from './context.ts';
+import { CopyRecord } from './copy-openings.ts';
 import { cycleOf } from './cycles/cycles.ts';
-import type { ReachPairs } from './cycles/reach-pairs.ts';
-import type { GrainPolicy } from './grains/policy.ts';
 import type { At } from './state/bindings.ts';
 import type { FlowState } from './state/flow-state.ts';
 import type { NodeId } from './state/node-numbering.ts';
-import type { Nodes, TypeFacts } from './state/nodes.ts';
+import type { Nodes } from './state/nodes.ts';
 import { endPathsFrom, endPathsThrough } from './state/paths.ts';
 import { changeValue } from './state/value-change.ts';
 import { runUnseen, type UnseenCall } from './unseen/index.ts';
-
-/** What an analysis reads beyond its body: types, and what the functions it calls do. */
-export interface AnalysisContext {
-  readonly facts: TypeFacts & {
-    readonly keyOf: (type: Type) => string;
-    /** The pairs of reaches the declaration graph allows, answered once for the program. */
-    readonly pairs: ReachPairs;
-  };
-  /** What it does differently at its grain. */
-  readonly policy: GrainPolicy;
-  /** What `call`'s function does; undefined where that is code nobody can see. */
-  readonly calleeSummary: (call: FunctionCall) => CallSummary | undefined;
-  readonly parametersOf: (declaration: FunctionDeclaration) => readonly SignatureParameter[];
-  /** `type`, written in `call`'s function, as `call` instantiates it. */
-  readonly substitute: (type: Type, call: FunctionCall) => Type;
-  /** Whether `iterate`'s cursor gives the items of what it is given and does nothing else. */
-  readonly readsWhatItIterates: (iterate: FunctionDeclaration) => boolean;
-  /**
-   * The witnesses a call through a requirement runs where they are known (dispatch.ts); undefined
-   * where this body can't see them, which it calls as code nobody sees.
-   */
-  readonly witnessesOf: (call: RequirementCall) => readonly FunctionCall[] | undefined;
-  /**
-   * The witness `call`'s instantiation gives for `witness`, a requirement on one of its function's
-   * type parameters, as the call meets it; undefined where it gives none.
-   */
-  readonly witnessFor: (witness: WitnessInput, call: FunctionCall) => ResolvedCall | undefined;
-  /** What a copy converting a value of `from` as `fit` says puts into an `any` (dispatch.ts). */
-  readonly conversionsOf: (copied: {
-    readonly from: Type;
-    readonly into: Type;
-    readonly fit: WrittenFit;
-  }) => readonly Conversion[];
-  /** The witnesses a conversion puts into its `any`; undefined where only an instantiation names them. */
-  readonly witnessesPutIn: (conversion: Conversion) => readonly FunctionCall[] | undefined;
-
-  /** What the default of `declaration`'s parameter at `index` relates to, of those before it. */
-  readonly defaultResult: (declaration: FunctionDeclaration, index: number) => GivenValue;
-  /** The program's transients (§7.1), each the global its cell is. */
-  readonly transients: () => readonly Input[];
-  /** Whether a call giving a value of `type` gives a future (surface/flow/flow-graph.ts). */
-  readonly givesFuture: (type: Type | undefined) => boolean;
-}
 
 /** What analysing a nested function gives the body making its closure. */
 interface NestedResult {
@@ -152,6 +100,8 @@ export class BodyAnalysis {
   readonly lendsToCalls = new Map<string, LentToCall>();
   /** What it puts into an `any` whose witnesses only its instantiation names. */
   readonly conversions = new Map<string, Conversion>();
+  /** What its recording run notes for the copy demands (copy-openings.ts). */
+  readonly copies = new CopyRecord();
   /** Analyses a nested function, its closure made at `site`, its findings joining this one's. */
   readonly analyzeNested: (
     flow: FlowFunction,

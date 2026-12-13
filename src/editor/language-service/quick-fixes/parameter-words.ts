@@ -19,6 +19,7 @@ import type { ParameterWords } from '../../../compiler/syntax/types/passed-types
 import type { Edit } from '../../../foundation/text/edits.ts';
 import { leadingSpaceCount } from '../../../foundation/text/line-map.ts';
 import type { Span } from '../../../foundation/text/span.ts';
+import { cloneEdit } from './clones.ts';
 import type { Fix, QuickFix } from './quick-fix.ts';
 
 /** Writes `esc` on the parameter the diagnostic spans, beside any word it writes. */
@@ -46,10 +47,7 @@ export const cloneKept: Fix<readonly [string, readonly AnchoredSpan[]]> = (
   if (sites.length === 0) {
     return [];
   }
-  const edits = sites.map((site) => {
-    const kept = spanIn(tree, site);
-    return { span: kept, text: `clone(${tree.source.text.slice(kept.start, kept.end)})` };
-  });
+  const edits = sites.map((site) => cloneEdit(tree, site));
   return [{ kind: 'edits', title: `Keep a clone of '${name}'`, edits }];
 };
 

@@ -19,8 +19,8 @@ import {
   type PrimitiveOp,
   primitiveOfExtern,
 } from '../../../../definition/instructions/primitive-ops.ts';
-import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing.ts';
+import { isCloneFunction } from '../../../checker/surface/declared/clone-function.ts';
 import { isHostExtern } from '../../../checker/surface/declared/host-externs.ts';
 import type { JsonDirection } from '../../../checker/surface/declared/json-form.ts';
 import {
@@ -52,7 +52,7 @@ export function ownEntryOf(lowering: Lowering, instance: FunctionInstance): OwnE
   if (isFieldsFunction(declaration)) {
     return { kind: constructedVariant(declaration) === undefined ? 'struct' : 'constructor' };
   }
-  if (checker.languageFunctions(wellKnown.clone.role, wellKnown.clone.name).includes(declaration)) {
+  if (isCloneFunction(checker, declaration)) {
     return { kind: 'clone' };
   }
   const direction = derivedCodecDirection(checker, instance);

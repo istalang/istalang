@@ -162,7 +162,7 @@ describe('static lifetimes over fragment soups', () => {
       '    m->count += n + bonus',
       '  m->emitter.on(bump)',
       'fn fire(m: Model):',
-      '  for f in m->emitter->listeners: f(2)',
+      '  for f in clone(m->emitter->listeners): f(2)',
     ];
     const body = [
       'const m = new Model{}',

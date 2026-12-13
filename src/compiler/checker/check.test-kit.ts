@@ -7,7 +7,7 @@
  */
 
 import { reportedIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
-import { type Diagnostic, isError } from '../../foundation/diagnostics/diagnostic.ts';
+import { type Diagnostic, isError, isProblem } from '../../foundation/diagnostics/diagnostic.ts';
 import type { Persistence } from '../../foundation/language/well-known/marks.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { type Span, textOf } from '../../foundation/text/span.ts';
@@ -33,6 +33,14 @@ import { type CheckerOptions, ProgramChecker } from './wiring/program/program-ch
 /** Everything reported for `text` as module `main.ista`, beside the std modules and `others`. */
 export function reported(text: string, others: Readonly<Record<string, string>> = {}) {
   return reportedAt('main.ista', { 'main.ista': text, ...others });
+}
+
+/** The problems reported for `text` as module `main.ista`: no hint, which refuses no program. */
+export function reportedProblems(text: string) {
+  const program = stdProgramOf({ 'main.ista': text });
+  checkedAfterStd(program);
+  const { source, diagnostics } = diagnosedAt(program, 'main.ista');
+  return reportedIn(source, diagnostics.filter(isProblem));
 }
 
 /** What each diagnostic reported for `text` as module `main.ista` names beside its span, as text. */

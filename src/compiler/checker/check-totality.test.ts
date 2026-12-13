@@ -109,9 +109,9 @@ describe('checking is total', () => {
       'struct Pixel { x: Int, y: Int }\nconst ps: Array<Pixel> = Pixel{x: 1, y: 2}\nconst qs: Array<{ x: Int, y: Int }> = ps',
       [5001],
     ],
-    ['fn mixed() -> Int:\n  let xs = []\n  xs.push(xs)\n  1', [5300]],
-    ['fn mixed() -> Int:\n  let xs = []\n  xs.push(xs)\n  xs.push(1)\n  1', [5300]],
-    ['fn mixed() -> Int:\n  let xs = []\n  xs.push(1)\n  xs.push(xs)\n  1', [5310]],
+    ['fn mixed() -> Int:\n  let xs = []\n  xs.push(xs)\n  1', [5300, 5230]],
+    ['fn mixed() -> Int:\n  let xs = []\n  xs.push(xs)\n  xs.push(1)\n  1', [5300, 5230]],
+    ['fn mixed() -> Int:\n  let xs = []\n  xs.push(1)\n  xs.push(xs)\n  1', [5310, 5230]],
     ['fn opt() -> Int?: Int?.run(3)', [5011]],
     [fanout, [5007, 2010, 5001]],
     [

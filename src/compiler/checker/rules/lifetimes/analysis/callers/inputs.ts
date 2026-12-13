@@ -21,6 +21,7 @@ import type { Type } from '../../../../types/type/index.ts';
 import { type Input, inputKey } from '../../input.ts';
 import { nodeItemKey, type Requirement } from '../../summaries/summary-items.ts';
 import type { BodyAnalysis } from '../body.ts';
+import { noteCopyOpenings } from '../copy-openings.ts';
 import type { FlowState } from '../state/flow-state.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import type { Nodes } from '../state/nodes.ts';
@@ -190,6 +191,7 @@ type Items = BodyAnalysis['opens'] | BodyAnalysis['writes'];
 /** Notes that the inputs holding or reaching any of `nodes` have an unbounded `type` node opened. */
 export function opened(at: Located, nodes: readonly NodeId[], type: Type): void {
   note(at, at.analysis.opens, nodes, type);
+  noteCopyOpenings(at, nodes, false);
 }
 
 /** Notes that the inputs holding or reaching any of `nodes` have the state of a `type` written. */

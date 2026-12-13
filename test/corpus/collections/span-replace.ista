@@ -12,7 +12,7 @@ live async fn main() -> String:
 
 ista async fn _main() -> String:
   let a = [0, 1, 2, 3, 4, 5, 6]
-  const before = a
+  const before = clone(a)
   a[3..5] = [9, 9, 9, 9]
   const longer = show(a)
   a[1..2] = []

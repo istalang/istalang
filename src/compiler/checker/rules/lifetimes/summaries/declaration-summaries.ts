@@ -11,10 +11,10 @@
  *   keeps and writes nothing, and gives a fresh result: the host gets copies and holds no value.
  */
 
-import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { SignatureParameter } from '../../../check.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
+import { isCloneFunction } from '../../../surface/declared/clone-function.ts';
 import { isHostExtern } from '../../../surface/declared/host-externs.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import { isHandleType } from '../../../types/properties/handles.ts';
@@ -38,10 +38,7 @@ export function clonedSummary(
   declaration: FunctionDeclaration,
   grain: Grain,
 ): Summary | undefined {
-  const isClone = checker
-    .languageFunctions(wellKnown.clone.role, wellKnown.clone.name)
-    .includes(declaration);
-  return grain === 'nodes' && isClone
+  return grain === 'nodes' && isCloneFunction(checker, declaration)
     ? summaryOf({
         ...emptySummary,
         result: givenValueOf([{ input: { kind: 'parameter', index: 0 }, relation: 'shares' }]),

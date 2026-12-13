@@ -10,6 +10,8 @@
  *
  * - **One shape of value:** `Outer` of two `Inner`s, each an array, an array of arrays and a map
  *   keyed by arrays, so a write reaches nested paths, items pushed into collections and map keys.
+ * - **Every second holder a step makes is a `clone`** (proposal 25B, rule 2), so a write copying a
+ *   shared value pays a copy the source asked for, as a test build checks.
  * - **Steps are generated blind** and rendered through the model, which skips one it can't run (an
  *   index past the end), so every rendered program runs to its end.
  * - **What it shows:** every variable, snapshot, closure's capture and call result, flattened to
@@ -213,7 +215,7 @@ class CaseModel {
   /** Declares a new variable holding variable `from`'s value. */
   declare(from: number): void {
     this.#declaring.push(this.lines.length);
-    this.lines.push(`v${this.variables.length} = v${this.variable(from)}`);
+    this.lines.push(`v${this.variables.length} = clone(v${this.variable(from)})`);
     this.variables.push(cloned(this.variables[this.variable(from)] as Outer));
   }
 
@@ -250,12 +252,12 @@ const stepWriters = {
     model.declare(from);
   },
   snapshot: (model, { from }) => {
-    model.lines.push(`const s${model.snapshots.length} = v${model.variable(from)}`);
+    model.lines.push(`const s${model.snapshots.length} = clone(v${model.variable(from)})`);
     model.snapshots.push(cloned(model.variables[model.variable(from)] as Outer));
   },
   closure: (model, { from }) => {
     const at = model.closures.length;
-    model.lines.push(`const k${at} = v${model.variable(from)}`);
+    model.lines.push(`const k${at} = clone(v${model.variable(from)})`);
     model.lines.push(`const c${at} = fn() -> Outer: k${at}`);
     model.closures.push(cloned(model.variables[model.variable(from)] as Outer));
   },
@@ -272,7 +274,9 @@ const stepWriters = {
   },
   pushRow: (model, { into, side, from, fromSide }) => {
     const row = [...model.innerOf(from, fromSide).items];
-    model.lines.push(`${model.written(into, side)}.rows.push(${model.read(from, fromSide)}.items)`);
+    model.lines.push(
+      `${model.written(into, side)}.rows.push(clone(${model.read(from, fromSide)}.items))`,
+    );
     model.innerOf(into, side).rows.push(row);
   },
   rowPush: (model, { into, side, at, item }) => {
@@ -285,7 +289,7 @@ const stepWriters = {
   setTag: (model, { into, side, from, fromSide, item }) => {
     const key = [...model.innerOf(from, fromSide).items];
     model.lines.push(
-      `${model.written(into, side)}.tags[${model.read(from, fromSide)}.items] = ${item}`,
+      `${model.written(into, side)}.tags[clone(${model.read(from, fromSide)}.items)] = ${item}`,
     );
     const { tags } = model.innerOf(into, side);
     const known = tags.get(key.join(','));
@@ -297,19 +301,19 @@ const stepWriters = {
   },
   assignSide: (model, { into, side, from, fromSide }) => {
     const value = clonedInner(model.innerOf(from, fromSide));
-    model.lines.push(`${model.written(into, side)} = ${model.read(from, fromSide)}`);
+    model.lines.push(`${model.written(into, side)} = clone(${model.read(from, fromSide)})`);
     (model.variables[model.variable(into)] as Outer)[side] = value;
   },
   through: (model, { into, side, from, item }) => {
     model.lines.push(
-      `const r${model.results.length} = through(&${model.written(into, side)}.items, v${model.variable(from)}, ${item})`,
+      `const r${model.results.length} = through(&${model.written(into, side)}.items, clone(v${model.variable(from)}), ${item})`,
     );
     model.results.push(flat(model.variables[model.variable(from)] as Outer));
     model.innerOf(into, side).items.push(item);
   },
   spread: (model, { from, side, into, intoSide, item }) => {
     model.lines.push(
-      `const r${model.results.length} = [...${model.read(from, side)}.items, pushed(&${model.written(into, intoSide)}.items, ${item})]`,
+      `const r${model.results.length}: Array<Int> = [...clone(${model.read(from, side)}.items), pushed(&${model.written(into, intoSide)}.items, ${item})]`,
     );
     model.results.push([...model.innerOf(from, side).items, 0]);
     model.innerOf(into, intoSide).items.push(item);
@@ -318,7 +322,7 @@ const stepWriters = {
     const { items } = model.innerOf(into, side);
     if (at < items.length) {
       const path = model.written(into, side);
-      model.lines.push(`${path}.items[${at}..${at + 1}] = ${path}.items`);
+      model.lines.push(`${path}.items[${at}..${at + 1}] = clone(${path}.items)`);
       items.splice(at, 1, ...items);
     }
   },
@@ -338,12 +342,12 @@ const stepWriters = {
   loop: (model, { from, side, into, intoSide }) => {
     const items = [...model.innerOf(from, side).items];
     model.lines.push(
-      `for x in ${model.read(from, side)}.items: ${model.written(into, intoSide)}.items.push(x)`,
+      `for x in clone(${model.read(from, side)}.items): ${model.written(into, intoSide)}.items.push(x)`,
     );
     model.innerOf(into, intoSide).items.push(...items);
   },
   fromConstant: (model, { into, side }) => {
-    model.lines.push(`${model.written(into, side)} = base`);
+    model.lines.push(`${model.written(into, side)} = clone(base)`);
     (model.variables[model.variable(into)] as Outer)[side] = {
       items: [7, 8],
       rows: [[9]],
@@ -363,7 +367,8 @@ const stepWriters = {
     if (row !== undefined) {
       model.result(
         [...row, item],
-        (name) => `let ${name} = ${model.read(from, side)}.rows[${at}]\n  ${name}.push(${item})`,
+        (name) =>
+          `let ${name} = clone(${model.read(from, side)}.rows[${at}])\n  ${name}.push(${item})`,
       );
     }
   },

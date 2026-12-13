@@ -22,14 +22,14 @@ ista async fn _main() -> Array<Int>:
     right: Inner{items: [10], tags: ["b": 2]}
   o.left.items.push(3)
   o.left.tags["c"] = 3
-  const snapConst = o
-  let snapLet = o
+  const snapConst = clone(o)
+  let snapLet = clone(o)
   const readLeft = fn() -> Array<Int>: snapConst.left.items
   o.left.items.push(4)
   o.left.items[0] = 90
   o.left.tags["a"] = 99
   snapLet.left.items.push(5)
-  const fromCall = mutateFirst(&o.left.items, o)
+  const fromCall = mutateFirst(&o.left.items, clone(o))
   [
     ...snapConst.left.items
     snapConst.left.tags["a"]

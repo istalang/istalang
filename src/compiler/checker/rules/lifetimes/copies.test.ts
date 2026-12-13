@@ -228,12 +228,12 @@ shared struct Box { items: Array<Order> = [] }
   b->items = [first]
   first
 ista async fn later(b: Box, other: Future<Unit, Ista>) -> Order:
-  const first = b->items[0]
+  const first = clone(b->items[0])
   await other
   b->items = []
   first`;
     expect(copiesOf(main, 'kept')).toEqual(['result reachedBy b', 'writes b Box']);
-    expect(copiesOf(main, 'later')).toContain('gives reachedBy b');
+    expect(copiesOf(main, 'later')).toContain('gives shares b');
   });
 
   it('stays moved through the functions returning it', () => {

@@ -22,7 +22,7 @@ ista async fn jsonBetweenWrites() -> String:
   o.left.tags["b"] = 2
   _ = o.left.tags.delete("a")
   const third = json.stringify(o)
-  const kept = o
+  const kept = clone(o)
   o.right.items.push(3)
   let written: Json = json.encode(kept.left)
   match written:
@@ -39,9 +39,9 @@ ista async fn sentCopies() -> Array<Int>:
   const box = Inbox.create<Array<Int>>()
   let xs = [1, 2]
   xs.push(3)
-  box.send(xs)
+  box.send(clone(xs))
   xs.push(4)
-  const f = give(xs)
+  const f = give(clone(xs))
   xs.push(5)
   const received = await box.receive()
   const fromFuture1 = await f
@@ -59,7 +59,7 @@ ista async fn spawnCopies() -> Array<Int>:
   let xs = [10, 20]
   xs.push(30)
   # A `let` is shared with what runs later, which can't be sent; a `const` copies it (§17.1).
-  const sent = xs
+  const sent = clone(xs)
   const spawned = spawn echo(sent)
   const isolated = runtime.isolate echo(sent)
   xs.push(400)
@@ -138,8 +138,8 @@ fn handleOf(h: Shared<Array<Int>>) -> Shared<Array<Int>>: h
 fn readBehindComputedHandles() -> (Array<Int>, Array<Int>, Int):
   const boxes = [new Shared<Array<Int>>{value: [1]}]
   (
-    boxes[0]->value
-    handleOf(boxes[0])->value
+    clone(boxes[0]->value)
+    clone(handleOf(boxes[0])->value)
     { boxes[0]->value.push(99); 0 }
   )
 
@@ -207,7 +207,7 @@ ista async fn readsPastAsyncReferences() -> (Array<String>, (Int, Int)):
   let otherPair = Pair{a: 1, b: 2}
   let otherRes = new Res{id: 3, log}
   const changingOther = changeLater(&otherPair, &otherRes)
-  (log->value, takePair(otherPair, await changingOther))
+  (clone(log->value), takePair(otherPair, await changingOther))
 
 fn readsPastMockedNatives() -> (Int, Int, Int):
   const log = new Shared<Array<String>>{value: []}
