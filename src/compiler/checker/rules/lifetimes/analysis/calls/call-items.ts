@@ -5,20 +5,22 @@
  * opening or reassigning it writes the handle.
  *
  * - **What a future opens later** (§7.3, rule 2): a variable lent by `&` to an async call stays lent
- *   until the future is awaited, and its frames run at any wait meanwhile, so the place's value the
+ *   until its frame ends, and its frames run at any wait meanwhile, so the place's value the
  *   callee opens is opened there too, past the holders made of it since the call. Only a variable is
  *   lent so (§7.3), which stays one place however often it is reassigned. An `await` of the future,
- *   or of a copy of it (../state/value-change.ts carries the lend), ends the lend; a `select` ends
- *   none, as only one of what it awaits settles; letting the future go ends nothing, as it runs on.
+ *   or of a copy of it (../state/value-change.ts carries the lend), alone, or a `drop` of it, ends the
+ *   lend, as it ends the future's frame (../../../flow/released.ts `framesEndedBy`).
  */
 
-import type { ValueId } from '../../../../surface/flow/flow-ir.ts';
+import type { Operation } from '../../../../surface/flow/flow-ir.ts';
 import type { Type } from '../../../../types/type/index.ts';
+import { framesEndedBy } from '../../../flow/released.ts';
 import type { Input } from '../../input.ts';
 import type { Summary } from '../../summaries/summary.ts';
 import { opened, written } from '../callers/inputs.ts';
 import { noteCopyOpenings } from '../copy-openings.ts';
 import type { At, Bound } from '../state/bindings.ts';
+import type { FlowState } from '../state/flow-state/facts.ts';
 import { materialize } from '../state/flow-state/index.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import { type Owner, placeNodeOf } from '../state/places.ts';
@@ -110,11 +112,8 @@ export function lendToFuture(
   }
 }
 
-/**
- * Where the caller waits for `awaited`: every future still lent a place may open its value, and an
- * awaited one is lent nothing past the wait.
- */
-export function openLentAtWait(at: At, awaited: readonly ValueId[]): void {
+/** Where the caller waits: every future still lent a place may open its value. */
+export function openLentAtWait(at: At): void {
   const { analysis, state } = at;
   const places = new Set([...state.lends.values()].flatMap((lend) => lend.places));
   const values = [...places].flatMap((place) => {
@@ -124,10 +123,15 @@ export function openLentAtWait(at: At, awaited: readonly ValueId[]): void {
   if (values.length > 0) {
     noteCopyOpenings(at, values, false);
   }
-  const [only] = awaited.length === 1 ? awaited : [];
-  for (const [call, lend] of state.lends) {
-    if (only !== undefined && lend.futures.has(only)) {
-      state.lends.delete(call);
+}
+
+/** Ends the lends of the futures whose frames `operation` ends (../../../flow/released.ts). */
+export function endLends(state: FlowState, operation: Operation): void {
+  for (const future of framesEndedBy(operation)) {
+    for (const [call, lend] of state.lends) {
+      if (lend.futures.has(future)) {
+        state.lends.delete(call);
+      }
     }
   }
 }
