@@ -288,6 +288,8 @@ const programSection = '20.1 Purchase approval';
  */
 const uncheckedExamples = new Map<string, readonly number[]>([
   ['docs/spec › 5.2 Structs #1', [4000]],
+  // A call through an alias is hinted, its fix respelling it (§5.5).
+  ['docs/spec › Function aliases #1', [5146]],
   ['docs/spec › 17.2 Extern declarations #1', [4000]],
   ['docs/spec › 7.3 References #1', [4000, 5103]],
   ['docs/spec › 6.2 Methods and static functions #2', [4000]],
