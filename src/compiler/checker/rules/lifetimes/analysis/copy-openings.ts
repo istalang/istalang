@@ -188,7 +188,7 @@ function holdersOf(
   node: NodeId,
   opener: CopyHolder,
 ): readonly CopyHolder[] {
-  const found = state.reach.live().flatMap((other): readonly CopyHolder[] => {
+  return state.reach.live().flatMap((other): readonly CopyHolder[] => {
     // A handle holds what it reaches through its state, one holder however many hold the handle;
     // a future's frames hold what its call was given, values of their own, and a variable's cell is
     // that variable.
@@ -209,7 +209,6 @@ function holdersOf(
     const holds = state.reach.aliases(other, node) || state.reach.reaches(other, node);
     return holds && holdsAgainst(state, holder, opener) ? [holder] : [];
   });
-  return found;
 }
 
 /**
