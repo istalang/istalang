@@ -5,28 +5,15 @@
 
 import { describe, expect, it } from 'vitest';
 import { codeEntry } from '../definition.test-kit.ts';
-import type { Instruction } from '../instructions/instruction.ts';
-import type { CodeFunction } from '../tables/functions.ts';
 import type { TypeReference } from '../tables/types.ts';
+import { handWrittenEntry } from './ownership.test-kit.ts';
 import { ownershipIssues } from './ownership.ts';
 
 const unit: TypeReference = { kind: 'primitive', name: 'Unit' };
 
-/** An entry of a borrowed `Bool` parameter, a value and a tuple of it, running `instructions`. */
-function entryRunning(instructions: readonly Instruction[]): CodeFunction {
-  const value = { kind: 'primitive', name: 'String' } as const;
-  const registers: CodeFunction['registers'] = [
-    { type: { kind: 'primitive', name: 'Bool' }, borrowed: true },
-    { type: value, borrowed: false },
-    { type: { kind: 'tuple', elements: [value] }, borrowed: false },
-    { type: { kind: 'primitive', name: 'Unit' }, borrowed: false },
-  ];
-  return { ...codeEntry(registers, instructions), parameters: [{ hasDefault: false }] };
-}
-
 describe('the ownership verifier', () => {
   it('refuses a read of a register one path moved out of, a hold dropped there', () => {
-    const code = entryRunning([
+    const code = handWrittenEntry([
       { kind: 'constant', dst: 1, constant: 0 },
       { kind: 'branch', condition: 0, whenTrue: 2, whenFalse: 4 },
       { kind: 'tuple', dst: 2, elements: [1] },
@@ -47,7 +34,7 @@ describe('the ownership verifier', () => {
   });
 
   it('passes a read of a register one path never wrote, where a test tells the paths apart', () => {
-    const code = entryRunning([
+    const code = handWrittenEntry([
       { kind: 'branch', condition: 0, whenTrue: 1, whenFalse: 2 },
       { kind: 'constant', dst: 1, constant: 0 },
       { kind: 'branch', condition: 0, whenTrue: 3, whenFalse: 4 },
@@ -64,7 +51,7 @@ describe('the ownership verifier', () => {
   });
 
   it('refuses a return letting go of the value it returns', () => {
-    const code = entryRunning([
+    const code = handWrittenEntry([
       { kind: 'constant', dst: 2, constant: 1 },
       { kind: 'return', value: 2, releasing: [2] },
     ]);
@@ -74,7 +61,7 @@ describe('the ownership verifier', () => {
   });
 
   it('refuses a read past a last use on one path, where a test tells no paths apart', () => {
-    const code = entryRunning([
+    const code = handWrittenEntry([
       { kind: 'constant', dst: 1, constant: 0 },
       { kind: 'branch', condition: 0, whenTrue: 2, whenFalse: 3 },
       { kind: 'letGo', registers: [1], lastUse: true },

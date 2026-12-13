@@ -9,13 +9,13 @@
 import { describe, expect, it } from 'vitest';
 import { arrayValue, holdersOf, tupleValue } from '../../../../definition/values/builders.ts';
 import { valueSemanticsOf } from '../../../../definition/values/equality.ts';
-import type { CompositeValue, Value } from '../../../../definition/values/values.ts';
+import type { CompositeValue } from '../../../../definition/values/values.ts';
 import { Instance } from '../../instances/instances.ts';
 import { Cell } from '../../objects/cell.ts';
 import { Execution } from '../../objects/execution.ts';
 import type { RunObject } from '../../objects/run-object.ts';
 import { WeakReference } from '../../objects/weak-reference.ts';
-import { Lifetimes, type Writes } from './index.ts';
+import { type HolderTestMode, Lifetimes } from './index.ts';
 
 /** How a cell of a plain value, itself plain, counts. */
 const plainCell = { valueCounted: false, counted: false };
@@ -43,14 +43,14 @@ describe('an object losing its last holder', () => {
   });
 });
 
-/** Lifetimes over no types, disposing nothing of their own, writing as `writes` says. */
-function lifetimesWriting(writes?: Writes): Lifetimes {
-  return new Lifetimes(() => [], valueSemanticsOf([]), writes);
+/** Lifetimes over no types, disposing nothing of their own, in the holder test mode `testMode`. */
+function lifetimesIn(testMode?: HolderTestMode): Lifetimes {
+  return new Lifetimes(() => [], valueSemanticsOf([]), testMode);
 }
 
 describe('a node', () => {
   it("just built is held by none, and its builder's hold makes one", () => {
-    const lifetimes = lifetimesWriting();
+    const lifetimes = lifetimesIn();
     const node = arrayValue([1n]);
     expect(holdersOf(node)).toBe(0);
     lifetimes.hold(node);
@@ -60,7 +60,7 @@ describe('a node', () => {
   });
 
   it('a native built is adopted with its parts, and one it took from an argument held once more', () => {
-    const lifetimes = lifetimesWriting();
+    const lifetimes = lifetimesIn();
     const argumentPart = tupleValue([1n]);
     lifetimes.hold(argumentPart);
     const built = tupleValue([tupleValue([2n]), argumentPart]);
@@ -70,18 +70,20 @@ describe('a node', () => {
     expect(holdersOf(argumentPart)).toBe(2);
   });
 
-  it("a native removed takes the collection's holder over, rather than being held again", () => {
-    const lifetimes = lifetimesWriting();
+  it("a native removed takes the collection's holder over where given, and is let go of where not", () => {
+    const lifetimes = lifetimesIn();
     const popped = tupleValue([1n]);
-    lifetimes.hold(popped);
-    const handedOver: Value[] = [popped];
-    lifetimes.adopt(popped, handedOver);
-    expect(holdersOf(popped)).toBe(1);
-    expect(handedOver).toEqual([]);
+    const dropped = tupleValue([2n]);
+    for (const removed of [popped, popped, dropped]) {
+      lifetimes.hold(removed);
+    }
+    const given = tupleValue([popped]);
+    lifetimes.adopt(given, [popped, dropped, popped]);
+    expect([holdersOf(given), holdersOf(popped), holdersOf(dropped)]).toEqual([1, 1, 0]);
   });
 
   it('losing its last holder releases its parts', () => {
-    const lifetimes = lifetimesWriting();
+    const lifetimes = lifetimesIn();
     const part = tupleValue([1n]);
     lifetimes.hold(part);
     lifetimes.hold(part);
@@ -92,7 +94,7 @@ describe('a node', () => {
   });
 
   it('pinned, built here, is held for good whole, and a write copies it', () => {
-    const lifetimes = lifetimesWriting();
+    const lifetimes = lifetimesIn();
     const inner = arrayValue([1n]);
     const constant = tupleValue([inner]);
     lifetimes.pin(constant);
@@ -107,8 +109,7 @@ describe('a node', () => {
 describe('a write', () => {
   it('changes a node one holder holds in place, and copies one two hold, telling of the copy', () => {
     const copied: CompositeValue[] = [];
-    const lifetimes = lifetimesWriting({
-      copiesEveryWrite: false,
+    const lifetimes = lifetimesIn({
       copied: (node) => copied.push(node),
     });
     const alone = arrayValue([1n]);
@@ -124,7 +125,7 @@ describe('a write', () => {
   });
 
   it('copies even a node one holder holds where every write copies', () => {
-    const lifetimes = lifetimesWriting({ copiesEveryWrite: true });
+    const lifetimes = lifetimesIn({ copiesEveryWrite: true });
     const part = arrayValue([1n]);
     lifetimes.hold(part);
     const alone = tupleValue([part]);

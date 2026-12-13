@@ -65,7 +65,7 @@ export interface TestRuntime {
 
 /**
  * A runtime on the std natives, a recording store and a manual clock, unless told otherwise; its
- * writes as `writes` says, copying on every write or telling of each copy.
+ * holders in the test mode `holderTestMode` says.
  */
 export function testRuntime({
   natives = stdNatives,
@@ -74,7 +74,7 @@ export function testRuntime({
   externs = {},
   seed = testSeed,
   reports,
-  writes,
+  holderTestMode,
 }: TestRuntimeOptions = {}): TestRuntime {
   const inner = createRuntime({
     natives,
@@ -83,7 +83,7 @@ export function testRuntime({
     seed,
     externs,
     ...(reports === undefined ? {} : { reports }),
-    ...(writes === undefined ? {} : { writes }),
+    ...(holderTestMode === undefined ? {} : { holderTestMode }),
   });
   const starters = new Map<string, DeployedProgram>();
   const deploy: Runtime['deploy'] = (encoded) => {

@@ -276,10 +276,10 @@ ista fn _waitUntil(clock: _Clock, deadline: Time) -> Future<Unit, Ista>:
 
 # The slot of `deadline` among the clock's, added in its place when new.
 ista fn _deadlineAt(clock: _Clock, deadline: Time) -> Slot<Unit>:
-  for each in clock->deadlines:
+  for each in clone(clock->deadlines):
     if each.at == deadline: return each.passed
   const passed = Slot.create<Unit>()
-  const (due, later) = _splitDue(clock->deadlines, deadline)
+  const (due, later) = _splitDue(clone(clock->deadlines), deadline)
   clock->deadlines = [
     ...due
     _Deadline{at: deadline, passed}
@@ -303,7 +303,7 @@ ista async fn withClock(body: ista async fn(FakeClock) -> Unit):
 
 # Passes every deadline the clock has reached, earliest first, and lets go of them.
 ista fn _passDue(clock: _Clock):
-  const (due, later) = _splitDue(clock->deadlines, clock->time->value)
+  const (due, later) = _splitDue(clone(clock->deadlines), clock->time->value)
   clock->deadlines = later
   for each in due:
     const signal = each.passed.put(())
@@ -361,7 +361,7 @@ ista fn sendRevertible<Q, T, K>(self: FakeQueue<Q, T, K>, queue: Q, message: T) 
 # The queue of `key`, made the first time.
 fn _queueOf<Q, K>(opened: _Opened<Q, K>, make: fn() -> Q, esc key: K) -> Q:
   for index in 0..opened->keys.length():
-    if opened->keys[index] == key: return opened->queues[index]
+    if opened->keys[index] == key: return clone(opened->queues[index])
   const made = make()
   opened->keys.push(key)
   opened->queues.push(made)
@@ -412,7 +412,7 @@ ista fn revertibleSender<R, Q, T, K>(self: FakeReceipts<R>, queues: FakeQueue<Q,
 ista fn _disposeReceipt<R>(entries: _Receipts<R>, receipt: R):
   let remaining: Array<_Receipt<R>> = []
   let retracted: Array<_Receipt<R>> = []
-  for each in entries->held:
+  for each in clone(entries->held):
     if each.receipt == receipt: retracted.push(each)
     else: remaining.push(each)
   entries->held = remaining

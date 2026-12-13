@@ -456,7 +456,7 @@ fn _caseInto<T>() -> Shared<Array<T>>:
 fn _caseTaken<T>(into: Shared<Array<T>>) -> T:
   const taken = into->value
   into->value = []
-  taken[0]
+  clone(taken[0])
 
 # Decides `wait` for `position`: readies its call to go on with it, the other cases cancelled once
 # every case is known.
@@ -642,7 +642,7 @@ ista fn _keeping<T>(offer: _Offer<T>) -> Fn<(), Unit, Ista>:
 ista fn take<T>(self: Slot<T>) -> Future<T, Ista>:
   const future = _pendingFuture<T, Ista>()
   if self->contents.length() == 1:
-    const value = self->contents[0]
+    const value = clone(self->contents[0])
     self->contents = []
     _settle(future, value)
     _serve(self)
@@ -679,7 +679,7 @@ ista fn _serve<T>(slot: Slot<T>):
 # head fills it. An operation no longer held is dropped, one given up on, every case awaiting it
 # lost, passed over (§15.4).
 ista fn _servedOnce<T>(slot: Slot<T>) -> Bool:
-  const waiting = slot->waiting
+  const waiting = clone(slot->waiting)
   const full = slot->contents.length() == 1
   let readers: Array<Future<T, Ista>> = []
   let kept: Array<_SlotOperation<T>> = []
