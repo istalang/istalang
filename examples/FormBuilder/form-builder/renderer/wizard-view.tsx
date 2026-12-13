@@ -173,7 +173,7 @@ const marks = {
     icon: null,
   },
   done: {
-    className: 'border-fb-accent/40 bg-fb-accent/10 text-fb-accent',
+    className: 'border-fb-accent/40 bg-fb-accent/10 text-fb-accent-text',
     icon: <Check aria-hidden={true} className="size-3.5" />,
   },
   ahead: { className: 'border-fb-line bg-fb-surface', icon: null },

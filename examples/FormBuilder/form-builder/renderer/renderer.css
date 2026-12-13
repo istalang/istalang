@@ -5,8 +5,11 @@
  *
  * - Every color, radius and shadow the components use is an `--fb-*` variable, mapped to `fb-*`
  *   utilities (`bg-fb-surface`, `rounded-fb`); an inner radius (a pill inside a framed group) is
- *   derived from the outer one, so the two stay concentric. The variables sit in the base layer, so a consumer
- *   rebrands by setting them in its own (unlayered) CSS, never by editing a component.
+ *   derived from the outer one, so the two stay concentric. The variables sit in the base layer, so
+ *   a consumer rebrands by setting them in its own (unlayered) CSS, never by editing a component.
+ * - The accent fills (a button, a picked chip) and `--fb-accent-text` is its text on the page: the
+ *   accent itself by default, a darker or lighter shade where the accent is too light or dark to
+ *   read as text (a yellow brand's).
  * - Dark mode is a `.dark` class on an ancestor (the consumer's toggle sets it): the variables take
  *   their dark values under it, so components hold no `dark:` utilities of their own. The variant is
  *   declared here, once, for the consumer's own `dark:` utilities to agree with it.
@@ -20,6 +23,7 @@
 @theme inline {
   --color-fb-accent: var(--fb-accent);
   --color-fb-accent-ink: var(--fb-accent-ink);
+  --color-fb-accent-text: var(--fb-accent-text);
   --color-fb-ink: var(--fb-ink);
   --color-fb-muted: var(--fb-muted);
   --color-fb-line: var(--fb-line);
@@ -37,6 +41,7 @@
   :root {
     --fb-accent: oklch(0.55 0.22 278);
     --fb-accent-ink: oklch(0.99 0 0);
+    --fb-accent-text: var(--fb-accent);
     --fb-ink: oklch(0.22 0.025 270);
     --fb-muted: oklch(0.52 0.025 270);
     --fb-line: oklch(0.9 0.012 270);
@@ -54,6 +59,7 @@
     color-scheme: dark;
     --fb-accent: oklch(0.72 0.17 280);
     --fb-accent-ink: oklch(0.18 0.03 280);
+    --fb-accent-text: var(--fb-accent);
     --fb-ink: oklch(0.95 0.01 270);
     --fb-muted: oklch(0.72 0.02 270);
     --fb-line: oklch(0.34 0.025 270);

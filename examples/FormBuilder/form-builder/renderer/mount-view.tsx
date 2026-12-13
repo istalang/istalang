@@ -27,7 +27,7 @@ export function MountView({
   return (
     <div className="grid gap-4 rounded-fb border border-dashed border-fb-line bg-fb-sunken/60 p-5">
       <p className="flex items-start gap-3 text-sm text-fb-muted">
-        <Puzzle aria-hidden={true} className="mt-0.5 size-4 shrink-0 text-fb-accent" />
+        <Puzzle aria-hidden={true} className="mt-0.5 size-4 shrink-0 text-fb-accent-text" />
         {texts.unsupportedMount(node.label)}
       </p>
       <label className="grid gap-1.5">

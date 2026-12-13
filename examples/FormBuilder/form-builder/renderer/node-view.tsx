@@ -128,8 +128,8 @@ const layouts = {
   Tablerow: (_, props) => <Children {...props} className="flex gap-3 *:min-w-0 *:flex-1" />,
   Markdown: ({ markdown }) => (
     <div className="flex gap-3 rounded-fb border border-fb-accent/20 bg-fb-accent/5 p-4 text-sm leading-relaxed text-fb-ink">
-      <Info aria-hidden={true} className="mt-0.5 size-4 shrink-0 text-fb-accent" />
-      <div className="grid gap-2 [&_a]:text-fb-accent [&_a]:underline [&_code]:font-mono [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:ps-5">
+      <Info aria-hidden={true} className="mt-0.5 size-4 shrink-0 text-fb-accent-text" />
+      <div className="grid gap-2 [&_a]:text-fb-accent-text [&_a]:underline [&_code]:font-mono [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:ps-5">
         <Markdown>{markdown}</Markdown>
       </div>
     </div>

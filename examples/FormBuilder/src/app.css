@@ -1,15 +1,71 @@
 /*
  * The example app's stylesheet: Tailwind, then the renderer's theme (which has Tailwind scan the
- * renderer), then the app's own font and page. The app's shell uses the renderer's `fb-*` colors,
- * so the page and its forms share one palette, light and dark.
+ * renderer), then the app's brand, font and page. The app's shell uses the renderer's `fb-*`
+ * colors, so the page and its forms share one palette, light and dark.
+ *
+ * - The brand is Chysta's (wisdomise/chysta: its brand.json palette, and the shared components'
+ *   tokens.css for how the palette becomes surfaces, ink and lines). It is applied the way any
+ *   consumer rebrands the renderer: by setting the `--fb-*` variables, unlayered, over the
+ *   renderer's defaults.
+ * - Chysta's accent is a yellow that fills (a button, a picked chip) with the brand's base as its
+ *   text, and reads as text only in a darker gold on light and a paler yellow on dark.
+ * - Its dark theme keeps the brand blues' lightness and hue but drops almost all their colour
+ *   (`oklch(from … l 0.012 h)`), so the yellow is the one brand colour on a dark page.
  */
 
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
 @import "../form-builder/renderer/renderer.css";
 
-@theme {
+@theme inline {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-brand-base: var(--chysta-base);
+  --color-brand-primary: var(--chysta-primary);
+  --color-brand-primary-300: var(--chysta-primary-300);
+}
+
+/*
+ * Chysta's palette, as brand.json gives it, and the gold its tokens.css reads accent text in; then
+ * the renderer's theme in its terms.
+ */
+:root {
+  --chysta-base: #000f26;
+  --chysta-base-400: #001a39;
+  --chysta-primary: #003566;
+  --chysta-primary-300: #005fb3;
+  --chysta-accent: #ffc500;
+  --chysta-accent-400: #fcd531;
+  --chysta-accent-text: #8a6a00;
+  --chysta-neutral-300: #f2f7fb;
+
+  --fb-accent: var(--chysta-accent);
+  --fb-accent-ink: var(--chysta-base);
+  --fb-accent-text: var(--chysta-accent-text);
+  --fb-ink: var(--chysta-base);
+  --fb-muted: color-mix(in srgb, var(--chysta-base) 60%, transparent);
+  --fb-line: color-mix(in srgb, var(--chysta-base) 12%, transparent);
+  --fb-surface: white;
+  --fb-sunken: var(--chysta-neutral-300);
+  --fb-danger: oklch(0.58 0.22 27);
+  --fb-success: oklch(0.6 0.13 163);
+  --fb-knob: white;
+  --fb-radius: 10px;
+  --fb-shadow:
+    0 1px 2px color-mix(in srgb, var(--chysta-base) 6%, transparent),
+    0 8px 24px color-mix(in srgb, var(--chysta-base) 12%, transparent);
+}
+
+.dark {
+  --fb-accent-ink: oklch(from var(--chysta-base) l 0.012 h);
+  --fb-accent-text: var(--chysta-accent-400);
+  --fb-ink: white;
+  --fb-muted: rgb(255 255 255 / 0.55);
+  --fb-line: rgb(255 255 255 / 0.12);
+  --fb-surface: oklch(from var(--chysta-base-400) l 0.012 h);
+  --fb-sunken: oklch(from var(--chysta-base) l 0.012 h);
+  --fb-danger: oklch(0.71 0.17 22);
+  --fb-success: oklch(0.77 0.15 163);
+  --fb-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
 }
 
 @layer base {

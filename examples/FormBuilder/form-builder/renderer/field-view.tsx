@@ -144,7 +144,7 @@ const controls = {
     <label
       className={cx(
         'flex cursor-pointer items-center gap-3 rounded-fb border border-dashed border-fb-line bg-fb-sunken/60 text-sm text-fb-muted transition-colors duration-150',
-        'hover:border-fb-accent hover:bg-fb-accent/5 hover:text-fb-accent',
+        'hover:border-fb-accent hover:bg-fb-accent/5 hover:text-fb-accent-text',
         focusRingWithin,
         'aria-invalid:border-fb-danger',
         dropzone === true ? 'flex-col justify-center px-6 py-8 text-center' : 'px-4 py-3',
