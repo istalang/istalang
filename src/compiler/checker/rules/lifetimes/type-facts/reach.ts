@@ -21,6 +21,7 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
 import { anyTypesIn, computedTypesIn, openKeysIn } from '../../../types/parts/type-parts.ts';
 import { isHandleType } from '../../../types/properties/handles.ts';
+import { isOpaque } from '../../../types/type/computed-types.ts';
 import { foldValue, heldView, type ValueFold } from '../../../types/properties/value-walk.ts';
 import { ownRelevance } from '../../../types/traits/derived/sendability.ts';
 import type { NominalEntity, NominalType, Type } from '../../../types/type/index.ts';
@@ -334,16 +335,5 @@ function mentionsUnknown(type: Type): boolean {
 
 /** Whether `type` is known only per instantiation, or any value at all. */
 export function isUnknown(type: Type): boolean {
-  switch (type.kind) {
-    case 'parameter':
-    case 'variable':
-    case 'associated':
-    case 'field':
-    case 'keys':
-    case 'match':
-    case 'any':
-      return true;
-    default:
-      return false;
-  }
+  return isOpaque(type) || type.kind === 'any';
 }
