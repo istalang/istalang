@@ -26,14 +26,11 @@ export function openedAndWritten(
   for (const opening of summary.opens) {
     const given = bound(opening.input);
     const { nodes, owner } = given;
+    const type = substitute(opening.type);
     if (owner?.kind === 'heap') {
-      heapOpened(at, { ...given, owner });
+      heapOpened(at, { ...given, owner }, type);
     } else {
-      opened(
-        at,
-        owner === undefined ? nodes : [...nodes, owner.variable],
-        substitute(opening.type),
-      );
+      opened(at, owner === undefined ? nodes : [...nodes, owner.variable], type);
     }
   }
   for (const input of summary.reassigns) {
@@ -54,17 +51,24 @@ export function openedAndWritten(
 }
 
 /**
- * A place in a cell or a handle's state opened: the state written, and the value opened noted all
- * the same for the demands, a place's own value, an element its root only reaches among them.
+ * A place in a cell or a handle's state opened: the state written, and the value opened all the
+ * same for the demands, a place's own value, an element its root only reaches among them. A
+ * handle's is opened for this function's callers too, in the input paths naming it (`h->items`);
+ * a cell is a variable's, which no caller reads in place.
  */
 function heapOpened(
   at: At,
   { nodes, owner, place }: Bound & { readonly owner: Extract<Owner, { readonly kind: 'heap' }> },
+  type: Type,
 ): void {
   const value =
     place === undefined
       ? undefined
       : placeNodeOf(at, place, (node) => materialize(at.analysis.nodes, at.state, node));
-  noteCopyOpenings(at, value === undefined ? nodes : [value], false);
+  if (value === undefined || at.analysis.nodes.isCellNode(owner.holder.node)) {
+    noteCopyOpenings(at, value === undefined ? nodes : [value], false);
+  } else {
+    opened(at, [value], type);
+  }
   written(at, [owner.holder.node], owner.holder.type);
 }

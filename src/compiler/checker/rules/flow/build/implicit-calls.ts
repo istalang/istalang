@@ -66,19 +66,14 @@ function asArgument(passed: ValueId | Argument): Argument {
 
 /**
  * The value `place` holds now, read: a variable read at its name, then the part its path reaches,
- * each read of the type its site has as stored; a step into the member a narrowed value holds, of
- * that member (places.ts).
+ * each read of the type it has there as stored (places.ts).
  */
 export function valueAt(builder: FlowBuilder, place: Place): ValueId {
   let value = place.root;
   if (builder.valueOf(value).kind === 'variable') {
     value = builder.read(place.root, place.name ?? place.site, builder.valueOf(place.root).type);
   }
-  for (const { part, site } of place.path) {
-    const type =
-      part.kind === 'step' && typeof part.step === 'object' && part.step.kind === 'member'
-        ? part.step.member
-        : (builder.body.narrowedFrom(site) ?? builder.body.typeOf(site));
+  for (const { part, type } of place.path) {
     const read = builder.temporary(place.site, type);
     builder.emit({ op: 'read', site: place.site, into: read, from: value, part });
     value = read;

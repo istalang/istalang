@@ -101,6 +101,17 @@ export interface PathNode {
   readonly type: Type | undefined;
 }
 
+/** Whether `read` reads a handle's state: what is behind a node that is no variable's cell. */
+export function readsState(nodes: Nodes, read: PathNode): boolean {
+  return read.part.kind === 'behind' && !nodes.isCellNode(read.root);
+}
+
+/** Whether `node` is a handle's state, or read inside it at any depth. */
+export function isState(nodes: Nodes, node: NodeId): boolean {
+  const read = nodes.pathOf(node);
+  return read !== undefined && (readsState(nodes, read) || isState(nodes, read.root));
+}
+
 /** `into`, a copy of `from`, has the parts read of it read of `into` too: one value. */
 export function carryPaths(nodes: Nodes, state: FlowState, into: NodeId, from: NodeId): void {
   for (const path of nodes.pathsFrom(from).filter((each) => state.reach.isLive(each))) {

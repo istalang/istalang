@@ -266,7 +266,7 @@ function appendTo(
   item: ValueId,
 ): void {
   const site = node.kind === 'Spread' ? node.expression : node;
-  const path = [{ part: { kind: 'item' }, site }] as const;
+  const path = [{ part: { kind: 'item' }, site, type: builder.valueOf(item).type }] as const;
   const place = { root: result, path, site, name: undefined };
   builder.emit({ op: 'write', site: node, place, value: item });
 }

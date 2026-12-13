@@ -92,10 +92,11 @@ export type Part =
   | { readonly kind: 'item' }
   | { readonly kind: 'element'; readonly key: ValueId };
 
-/** A part of a place, and the expression reading it there, whose type it has as stored. */
+/** A part of a place, the expression reading it there, and the type it has there as stored. */
 interface PlacePart {
   readonly part: Part;
   readonly site: Expression;
+  readonly type: Type | undefined;
 }
 
 /** A place, as an assignment writes it or `&` passes it: a value, and the parts into it. */
