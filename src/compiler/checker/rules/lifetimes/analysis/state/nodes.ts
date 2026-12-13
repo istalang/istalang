@@ -18,7 +18,8 @@
  * - **Paths** are the parts reads name from a variable, interned by root and part, so reading
  *   `self->slot` twice names one value until a write may change it (design.md §5.2).
  * - **Last uses:** a temporary used only in the block computing it ends after its last use there,
- *   so a statement's temporaries don't linger in the state.
+ *   so a statement's temporaries don't linger in the state; a read of a variable at a name that may
+ *   reach a disposable ends where its construct releases it, as lowering lets go of it (§16).
  * - **A value of no recorded type** (a temporary the IR's builder leaves untyped, such as a
  *   pattern's step or a loop's cursor step) is any value: it may reach a disposable, and anything
  *   at all, so the operations making it relate it as they would any other.
@@ -90,7 +91,7 @@ export class Nodes {
   readonly #tracked = new Map<NodeId, boolean>();
   /** Each node's reach by its type, which never changes: the analysis asks it of every pair. */
   readonly #reaches = new Map<NodeId, HandleReach>();
-  readonly #lastUses: ReadonlyMap<Operation, readonly ValueId[]>;
+  #ends: ReadonlyMap<Operation, readonly ValueId[]> | undefined;
   readonly #assigned: ReadonlySet<ValueId>;
 
   constructor(flow: FlowFunction, facts: TypeFacts, inputParts: boolean) {
@@ -100,7 +101,6 @@ export class Nodes {
     this.#size = flow.values.length;
     this.#inputs = [...inputSlots(flow, this.#size, facts.cellOf)];
     this.#owned = this.#inputs.filter((slot) => !this.isCellNode(slot.node)).length;
-    this.#lastUses = lastUsesOf(flow);
     this.#assigned = new Set(
       flow.blocks.flatMap(({ operations }) =>
         operations.flatMap((operation) => ('into' in operation ? [operation.into] : [])),
@@ -319,9 +319,38 @@ export class Nodes {
     return type !== undefined && this.#facts.isOnlyItsParts(type);
   }
 
-  /** The temporaries whose last use `operation` is. */
+  /** The temporaries ending after `operation` (the banner's last uses). */
   endingAfter(operation: Operation): readonly ValueId[] {
-    return this.#lastUses.get(operation) ?? [];
+    this.#ends ??= this.#endsOf();
+    return this.#ends.get(operation) ?? [];
+  }
+
+  /**
+   * Where each temporary ends: after its last use, but a read of a variable at a name that may
+   * reach a disposable at the release listing it, where lowering lets go of it (§16).
+   */
+  #endsOf(): ReadonlyMap<Operation, readonly ValueId[]> {
+    const released = new Map<ValueId, Operation>();
+    for (const { operations } of this.flow.blocks) {
+      for (const operation of operations) {
+        if (operation.op === 'release') {
+          for (const read of operation.namedReads.filter((each) => this.reachesDisposable(each))) {
+            released.set(read, operation);
+          }
+        }
+      }
+    }
+    const ends = new Map<Operation, ValueId[]>();
+    for (const [operation, values] of lastUsesOf(this.flow)) {
+      ends.set(
+        operation,
+        values.filter((value) => !released.has(value)),
+      );
+    }
+    for (const [read, release] of released) {
+      memo(ends, release, () => []).push(read);
+    }
+    return ends;
   }
 }
 
