@@ -8,7 +8,7 @@ import type { Type } from '../../../../types/type/index.ts';
 import type { Input } from '../../input.ts';
 import { type Grain, nodesAreValues } from '../../type-facts/reach.ts';
 import type { Holder } from '../body.ts';
-import type { FlowState } from './flow-state.ts';
+import type { FlowState } from './flow-state/facts.ts';
 import type { NodeId } from './node-numbering.ts';
 import type { Nodes } from './nodes.ts';
 

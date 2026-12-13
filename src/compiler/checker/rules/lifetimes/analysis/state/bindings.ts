@@ -18,7 +18,8 @@ import type { Argument, Place } from '../../../../surface/flow/flow-ir.ts';
 import { type Input, inputKey } from '../../input.ts';
 import type { BodyAnalysis } from '../body.ts';
 import { capturedBindings } from '../captures.ts';
-import { type FlowState, type MadeClosure, materialize } from './flow-state.ts';
+import type { FlowState, MadeClosure } from './flow-state/facts.ts';
+import { materialize } from './flow-state/index.ts';
 import type { NodeId } from './node-numbering.ts';
 import { type Owner, placeTarget } from './places.ts';
 

@@ -26,7 +26,7 @@ import type { Summary } from '../../summaries/summary.ts';
 import type { Holder } from '../body.ts';
 import { isInputRooted, opened, written } from '../callers/inputs.ts';
 import type { At } from '../state/bindings.ts';
-import { holdItemsOf, materialize } from '../state/flow-state.ts';
+import { holdItemsOf, materialize } from '../state/flow-state/index.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import { partReadKindOf } from '../state/paths.ts';
 import { placeTarget } from '../state/places.ts';

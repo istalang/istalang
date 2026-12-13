@@ -1,0 +1,188 @@
+/**
+ * The analysis's state at a point (design.md §5.2): the reach relations
+ * (../reach-state.ts), which temporaries name a variable's or a path's value, so a read
+ * through them names that path, and which nodes hold a function the body can tell the calls of
+ * (`KnownFunction`), and which hold a future whose value is known apart from what the future holds
+ * (`Given`).
+ *
+ * Paths join where they meet. A path read on one side only is read on the others too, as the
+ * read would have found it there, so a part read in a loop's pass and again after the loop stays
+ * one value (`materialize`); one whose root isn't there is left out. A cell's value the flow made
+ * and never let escape is read again as that value (`madeContentOf`): a share with the cell is then
+ * through what that value holds, never with it, whatever its type lets it be.
+ */
+
+import type { OperationOf } from '../../../../../surface/flow/flow-ir.ts';
+import { usesOf } from '../../../../../surface/flow/uses.ts';
+import { isInputRooted } from '../../callers/inputs.ts';
+import { relateByTypes } from '../../unseen/index.ts';
+import type { NodeId } from '../node-numbering.ts';
+import type { Nodes } from '../nodes.ts';
+import type { ReachState } from '../reach-state.ts';
+import { sourcesOf } from '../value-change.ts';
+import { clonedState, type FlowState, joinFacts } from './facts.ts';
+
+/**
+ * Reads the path `node` names into `state`, as reading it there would (`readThrough`, `readPart`);
+ * a part of an input apart from its other parts, whose sharing its caller is required to see to
+ * where a finding relies on it (../../callers/inputs.ts). Where findings name inputs whole, in a
+ * recursive group, no caller is required anything of its parts: they stay related through it, and
+ * to each other as their types allow, since two parts of one value of different handle types can't
+ * alias through it, yet one may reach the other.
+ */
+export function materialize(nodes: Nodes, state: FlowState, node: NodeId): boolean {
+  const path = nodes.pathOf(node);
+  if (path === undefined || path.kind === 'saved') {
+    return false;
+  }
+  if (!(state.reach.isLive(path.root) || materialize(nodes, state, path.root))) {
+    return false;
+  }
+  state.reach.fresh(node);
+  const inputRooted = isInputRooted(nodes, path.root);
+  const siblings = nodes.inputParts && inputRooted ? siblingsOf(nodes, state, node) : undefined;
+  readByKind(state.reach, path.kind, {
+    into: node,
+    from: path.root,
+    apart: siblings,
+    made: path.kind === 'through' ? madeContentOf(nodes, state, path.root) : undefined,
+  });
+  if (!nodes.inputParts && inputRooted) {
+    for (const sibling of siblingsOf(nodes, state, node)) {
+      if (state.reach.isLive(sibling)) {
+        relateByTypes(state, [node, nodes.reachOf(node)], [sibling, nodes.reachOf(sibling)]);
+      }
+    }
+  }
+  return true;
+}
+
+/**
+ * What a part of an input is apart from: its root's other parts, the parts read of those, and
+ * every value standing for one of them (`canon`), as a copy of a sibling does. A copy of the root
+ * itself stays related: it holds the part.
+ */
+function siblingsOf(nodes: Nodes, state: FlowState, node: NodeId): ReadonlySet<NodeId> {
+  const root = nodes.pathOf(node)?.root;
+  const apart = new Set<NodeId>();
+  const pending = root === undefined ? [] : nodes.pathsFrom(root).filter((each) => each !== node);
+  while (pending.length > 0) {
+    const each = pending.pop() as NodeId;
+    if (!apart.has(each)) {
+      apart.add(each);
+      pending.push(...nodes.pathsFrom(each));
+    }
+  }
+  for (const [value, named] of state.canon) {
+    if (apart.has(named)) {
+      apart.add(value);
+    }
+  }
+  return apart;
+}
+
+/** What reaches a point where `states` meet. */
+export function joinedStates(nodes: Nodes, states: readonly FlowState[]): FlowState {
+  const paths = new Set(states.flatMap((state) => livePaths(nodes, state)));
+  const completed = states.map((state) => {
+    const missing = [...paths].filter((node) => !state.reach.isLive(node));
+    if (missing.length === 0) {
+      return state;
+    }
+    const copy = clonedState(state);
+    for (const node of missing) {
+      materialize(nodes, copy, node);
+    }
+    return copy;
+  });
+  const [first, ...rest] = completed as [FlowState, ...FlowState[]];
+  const joined = clonedState(first);
+  for (const other of rest) {
+    joinFacts(joined, other);
+  }
+  return joined;
+}
+
+function livePaths(nodes: Nodes, state: FlowState): readonly NodeId[] {
+  return nodes.allPaths().filter((node) => state.reach.isLive(node));
+}
+
+/**
+ * `into` read out of `from` as `kind` says (../paths.ts), related to none of `apart`; read through
+ * a cell whose value is known to be `made`, that value.
+ */
+export function readByKind(
+  reach: ReachState,
+  kind: 'through' | 'part' | 'items',
+  {
+    into,
+    from,
+    apart,
+    made,
+  }: {
+    readonly into: NodeId;
+    readonly from: NodeId;
+    readonly apart?: ReadonlySet<NodeId> | undefined;
+    readonly made?: NodeId | undefined;
+  },
+): void {
+  if (kind === 'through' && made !== undefined) {
+    // What the cell holds is `made`, which nothing reaches but what reaches the cell
+    // (`madeContentOf`): none of what the cell reaches behind it, which only its type lets it be.
+    reach.addReach(from, into);
+    reach.addWhole(into, from);
+    reach.contain(into, made);
+  } else if (kind === 'through') {
+    reach.readThrough(into, from, apart);
+  } else if (kind === 'part') {
+    reach.readPart(into, from, apart);
+  } else {
+    holdItemsOf(reach, into, from);
+  }
+}
+
+/** `into` holds the items of `from`'s (a spread, a rest): what they reach, never `from`'s node. */
+export function holdItemsOf(reach: ReachState, into: NodeId, from: NodeId): void {
+  for (const each of reach.reachedFrom(from).filter((node) => node !== into)) {
+    reach.addReach(into, each);
+  }
+  for (const each of [from, ...reach.sharesOf(from)]) {
+    reach.addShare(into, each);
+  }
+}
+
+/**
+ * Whether every value `value` was made of (`sourcesOf`) is a collection the flow made: a node no
+ * input, global or callee had before. A struct, a tuple or a variant holds its parts inside its
+ * node, so one made of an input's part is that input's too.
+ */
+function isMadeHere(nodes: Nodes, state: FlowState, value: NodeId): boolean {
+  return sourcesOf(state, value).every((source) =>
+    (usesOf(nodes.flow).writes.get(source) ?? []).every(({ block, index }) => {
+      const operation = nodes.flow.blocks[block]?.operations[index];
+      return operation?.op === 'make' && makesCollection(operation);
+    }),
+  );
+}
+
+/**
+ * The variable whose value `cell` holds, a closure's capture of its cell included, where that is a
+ * value the flow made (`isMadeHere`), which nothing outside the flow reaches while neither the cell
+ * nor the variable escaped.
+ */
+function madeContentOf(nodes: Nodes, state: FlowState, cell: NodeId): NodeId | undefined {
+  const { reach } = state;
+  const variable = nodes.cellVariableOf(cell);
+  return variable !== undefined &&
+    reach.isLive(variable) &&
+    !reach.isEscaped(cell) &&
+    !reach.isEscaped(nodes.cell(variable)) &&
+    !reach.isEscaped(variable) &&
+    isMadeHere(nodes, state, variable)
+    ? variable
+    : undefined;
+}
+
+function makesCollection(operation: OperationOf<'make'>): boolean {
+  return operation.made.kind === 'array' || operation.made.kind === 'map';
+}

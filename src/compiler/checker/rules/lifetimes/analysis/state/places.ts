@@ -13,7 +13,7 @@
 import type { Place } from '../../../../surface/flow/flow-ir.ts';
 import type { BodyAnalysis, Holder, Written } from '../body.ts';
 import type { At } from './bindings.ts';
-import type { FlowState } from './flow-state.ts';
+import type { FlowState } from './flow-state/facts.ts';
 import type { NodeId } from './node-numbering.ts';
 import { readKindOf } from './paths.ts';
 import { changeValue } from './value-change.ts';
