@@ -45,20 +45,50 @@ export const collectionTemplates = {
     message: (name: string) =>
       `'${name}' is async, but a collection runs its '${name}' at once, so it must be a plain function (§10.2).`,
   },
-  accessorToAsync: {
+  lentToAsync: {
     code: 5307,
     message: (callee: string) =>
-      `An element or a shared struct's value can't be passed by '&' to '${callee}', which is async: it is copied in and written back when its call returns (§7.3). Copy it into a 'let', pass that, and assign it back.`,
+      `An element or a handle's value can't be passed by '&' to '${callee}', which is async: such a place is lent to a call only while it runs (§7.3). Copy it into a 'let', pass that, and assign it back.`,
   },
-  elementOverlap: {
+  placesOverlap: {
     code: 5308,
-    message: (variable: string, callee: string) =>
-      `'${callee}' is passed two places of '${variable}' by '&', and one reaches through an element: an element is a copy for the call (§7.3), so the two couldn't change together. Pass them in separate calls.`,
+    message: (callee: string) =>
+      `'${callee}' is passed two places by '&' that may be one, or one a part of the other (§7.3). Pass them in separate calls.`,
   },
-  sharedOverlap: {
+  handlesMayAlias: {
     code: 5309,
     message: (callee: string) =>
-      `'${callee}' is passed two places by '&' that reach through shared structs: each is a copy for the call (§7.3), and two handles may be one, so the two couldn't change together. Pass them in separate calls.`,
+      `'${callee}' is passed two places by '&' behind handles that may be one handle (§7.3). Pass them in separate calls.`,
+  },
+  elementNoPlace: {
+    code: 5311,
+    message: (container: string) =>
+      `An element of ${container} is no place: its 'op_index' computes it, so it can't be passed by '&' or changed through (§7.3, §10.2). Change a copy, as in 'let e = clone(g[i]); e.f(); g[i] = e'.`,
+  },
+  lentPlaceWritten: {
+    code: 5312,
+    message: (callee: string) =>
+      `A closure '${callee}' runs may change what holds the place it is lent: the variable it is in, or a handle that may be the one it is behind, could move it under the lend (§7.3). Pass them in separate calls, or change a copy and assign it back.`,
+  },
+  lentRootWritten: {
+    code: 5313,
+    message: (callee: string, through: string) =>
+      `'${callee}' may write through '${through}', which may be the handle holding the place it is lent (§7.3). Change a copy and assign it back.`,
+  },
+  lentRootReached: {
+    code: 5314,
+    message: (callee: string, type: string) =>
+      `'${callee}' may write ${type} that other code reaches, which may hold the place it is lent (§7.3). Change a copy and assign it back.`,
+  },
+  lentThroughAsync: {
+    code: 5315,
+    message: (callee: string, parameter: string) =>
+      `An element or a handle's value can't be passed by '&' to '${callee}': it passes its '&' parameter '${parameter}' on to an async call, which may run past the lend (§7.3). Copy it into a 'let', pass that, and assign it back.`,
+  },
+  lentToFunction: {
+    code: 5316,
+    message: (callee: string, parameter: string) =>
+      `'${callee}' lends its '&' place to '${parameter}', and the function passed for it may change what holds that place (§7.3). Pass a function that leaves it alone, or change a copy and assign it back.`,
   },
   localUses: {
     code: 5310,

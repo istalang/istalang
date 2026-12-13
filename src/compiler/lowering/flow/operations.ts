@@ -45,7 +45,6 @@ import { packElementsOf } from '../calls/packs.ts';
 import { nestedSpanOf } from '../functions/bodies.ts';
 import { handedArgument, handsOver } from '../functions/owned-parameters.ts';
 import { constantValue } from '../tables/constants.ts';
-import { ownEntryOf } from '../tables/instances/own-entries.ts';
 import { equal, negated, ordered } from '../values/operators.ts';
 import { noneOf } from '../values/optionals.ts';
 import { structValue, tupleOf } from '../values/struct-values.ts';
@@ -359,9 +358,7 @@ function called(writer: FlowWriter, operation: OperationOf<'call'>): void {
   const { context } = writer;
   const { span } = site;
   const closed = context.closed(call);
-  const native =
-    closed.kind !== 'dispatch' && ownEntryOf(context, closed.instance).kind === 'native';
-  const passed = passedArguments(writer, given, { site, native });
+  const passed = passedArguments(writer, given);
   // A case hands its resolver to what it waits on, which keeps it if it is to decide the wait.
   const done =
     role === 'onAwait'
@@ -399,7 +396,7 @@ function calledValue(writer: FlowWriter, operation: OperationOf<'callValue'>): v
   const { into, callee, arguments: given, spreads, site } = operation;
   const { context } = writer;
   const { span } = site;
-  const passed = passedArguments(writer, given, { site, native: false });
+  const passed = passedArguments(writer, given);
   const parameters = calleeParameters(writer.typeOf(callee));
   const arguments_ = passed.arguments.flatMap((argument, index): DefinitionArgument[] => {
     const value = given[index];

@@ -27,10 +27,8 @@ import { nodesReachedFrom } from '../../../../foundation/structures/graphs/reach
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { awaitedOf } from '../../types/type/functions/futures.ts';
-import type { Type } from '../../types/type/index.ts';
 import { isKeyedFit } from '../body/checked-fit.ts';
-import { successorsOf, transientsOf } from './flow-graph.ts';
+import { givesFuture, successorsOf, transientsOf, valuesWrittenBy } from './flow-graph.ts';
 import type { BlockId, FlowBlock, FlowFunction, Operation, ValueId } from './flow-ir.ts';
 import { type FlowPosition, positionKey, usesOf, writeCountOf } from './uses.ts';
 
@@ -82,12 +80,8 @@ export function readFactsOf(
     return references.has(value) || lent.has(value) || (variable.inCell && shared.has(value));
   };
   const mayChange = (operation: Operation) =>
-    runsCode(operation) || writes(operation).some((value) => isVariableOf(flow, value));
+    runsCode(operation) || valuesWrittenBy(operation).some((value) => isVariableOf(flow, value));
   return { reachable, mayChange };
-}
-
-function givesFuture(checker: Pick<CheckerContext, 'wellKnownType'>, type: Type | undefined) {
-  return type !== undefined && awaitedOf(checker, type) !== undefined;
 }
 
 /**
@@ -293,28 +287,10 @@ function blockOf(flow: FlowFunction, block: BlockId): FlowBlock {
 
 /** Whether `operation` may change what a read of `root` reads: releasing a computed root ends it. */
 function changes(operation: Operation, root: Root, facts: ReadFacts): boolean {
-  if (writes(operation).includes(root.value)) {
+  if (valuesWrittenBy(operation).includes(root.value)) {
     return true;
   }
   return root.reachable && facts.mayChange(operation, root.value);
-}
-
-/** The variables `operation` writes, whole or in part, by `&` or by ending them. */
-function writes(operation: Operation): readonly ValueId[] {
-  switch (operation.op) {
-    case 'write':
-      return [operation.place.root];
-    case 'call':
-    case 'callValue':
-      return [
-        operation.into,
-        ...operation.arguments.flatMap((each) => (each.kind === 'place' ? [each.place.root] : [])),
-      ];
-    case 'release':
-      return operation.values;
-    default:
-      return 'into' in operation ? [operation.into] : [];
-  }
 }
 
 /**

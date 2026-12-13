@@ -72,7 +72,10 @@ const helpers = [
     'rt.primitives',
     ['nonZero', 'intPower', 'shiftLeft', 'shiftRight', 'floatCompare', 'intFromFloat'],
   ],
-  ['rt.places', ['load', 'storeRegister', 'storeCell', 'storeReference', 'reference']],
+  [
+    'rt.places',
+    ['load', 'storeRegister', 'storeCell', 'storeReference', 'reference', 'lend', 'endLend'],
+  ],
   ['rt.transients', ['sharedTransient', 'shareTransient', 'unshareTransient']],
   ['rt.instances', ['ofEntry: instance', 'ofDictionaries: instances']],
   ['rt.executions', ['current: currentExecution']],

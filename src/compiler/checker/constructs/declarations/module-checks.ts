@@ -2,10 +2,11 @@
  * A module's check, and the diagnostics derived from it
  * (docs/work/done/m6-m7/incremental-checking.md §5.1). The check reads each top-level item's check,
  * then the rules over the module as a whole: clashes among its functions, overlapping union
- * witnesses, endless expansion, the checks noted for it by everything it read, and the
- * cycles static lifetimes rejects. Each is an entry, so a lookup can read one item's check alone.
+ * witnesses, endless expansion, the checks noted for it by everything it read, the cycles static
+ * lifetimes rejects, and the lends its calls break. Each is an entry, so a lookup can read one
+ * item's check alone.
  *
- * Static lifetimes runs last: it reads only what the items' checks already did of this module, so
+ * Static lifetimes and the lend rule run last: they read only what the items' checks already did of this module, so
  * it notes no check of its own, while it reaches the bodies of every std function this
  * module's functions call, which the walk for noted checks would cross on every edit.
  *
@@ -30,6 +31,7 @@ import {
 } from '../../../syntax/tree/positions.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { Hints } from '../../rules/annotations/hints/index.ts';
+import type { Lends } from '../../rules/lends/lends.ts';
 import type { Lifetimes } from '../../rules/lifetimes/lifetimes.ts';
 import { checkDeclaration } from './declarations.ts';
 import type { Expansion } from './expansion/functions.ts';
@@ -42,6 +44,7 @@ interface ModuleRules {
   readonly expansion: Expansion;
   readonly notedChecks: NotedChecks;
   readonly lifetimes: Pick<Lifetimes, 'check'>;
+  readonly lends: Pick<Lends, 'check'>;
 }
 
 export class ModuleChecks {
@@ -51,6 +54,7 @@ export class ModuleChecks {
   readonly #witnessOverlaps: EntryTable<CheckerNote, ModuleId, void>;
   readonly #expansions: EntryTable<CheckerNote, ModuleId, void>;
   readonly #lifetimes: EntryTable<CheckerNote, ModuleId, void>;
+  readonly #lends: EntryTable<CheckerNote, ModuleId, void>;
   readonly #diagnostics: EntryTable<
     CheckerNote,
     ModuleId,
@@ -71,6 +75,7 @@ export class ModuleChecks {
         this.#expansions.get(module);
         rules.notedChecks.checkNoted(module);
         this.#lifetimes.get(module);
+        this.#lends.get(module);
       },
     });
     this.#items = checker.entries.table({
@@ -92,6 +97,10 @@ export class ModuleChecks {
     this.#lifetimes = checker.entries.table({
       name: 'lifetimes',
       compute: (module) => rules.lifetimes.check(module),
+    });
+    this.#lends = checker.entries.table({
+      name: 'lends',
+      compute: (module) => rules.lends.check(module),
     });
     const hints = new Hints(checker);
     this.#diagnostics = checker.entries.table({

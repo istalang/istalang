@@ -1,8 +1,8 @@
 /**
  * Calls (§6.1, §6.2, §6.4):
  * arguments evaluated in the order written, a method's receiver first; one passed by `&` (written
- * `&x`, or a receiver whose `self` takes a reference) passes its place, and what an accessor read
- * for it is written back once the call returns. A call of a function value calls its callee's
+ * `&x`, or a receiver whose `self` takes a reference) passes its place, lent to the call as it
+ * stands when the call runs (proposal 25B, rule 7). A call of a function value calls its callee's
  * value with its arguments in its parameters' order, as checking bound them; only one written `&x`
  * passes a place. A call naming a variant with no fields is that variant's value (§5.3). A
  * call's trailing lambda (`Call.trailing`, §6.5) is its last argument.
@@ -22,39 +22,30 @@ import { variantOfName } from '../../../../surface/fields/named-variants.ts';
 import type { Argument, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';
 import { resolvedCall, valueAt } from '../implicit-calls.ts';
-import { enterPlace, leaveAll } from '../places.ts';
+import { enterPlace } from '../places.ts';
 import { madeVariant } from '../variants.ts';
 import { stepTarget } from './chains.ts';
 import { spreadValue } from './literals.ts';
 import { memberValue } from './member-values.ts';
-
-/** A call evaluated now: its arguments as passed, and how to write back what they copied in. */
-interface Prepared {
-  readonly arguments: Argument[];
-  readonly leave: () => void;
-}
 
 /** `node`'s call, its value in a temporary of its own. */
 export function callFlow(builder: FlowBuilder, node: Call): ValueId {
   const into = builder.temporaryOf(node);
   if (builder.body.valueCalls.has(node)) {
     const callee = calleeValue(builder, node);
-    const { arguments: passed, leave } = prepared(builder, node, undefined);
+    const passed = prepared(builder, node, undefined);
     const binding = builder.body.valueCalls.get(node)?.binding;
     const order = binding === undefined ? undefined : argumentsInOrder(binding);
     const ordered = order?.flatMap(({ index }) => passed[index] ?? []) ?? passed;
     const spreads = order?.flatMap(({ isSpread }, index) => (isSpread ? [index] : [])) ?? [];
     builder.emit({ op: 'callValue', site: node, into, callee, arguments: ordered, spreads });
-    leave();
     return into;
   }
   const call = builder.body.resolved.get(node);
   if (call === undefined) {
     return unresolved(builder, node, into);
   }
-  const { arguments: passed, leave } = prepared(builder, node, call);
-  resolvedCall(builder, call, { site: node, passed, into });
-  leave();
+  resolvedCall(builder, call, { site: node, passed: prepared(builder, node, call), into });
   return into;
 }
 
@@ -69,8 +60,7 @@ function unresolved(builder: FlowBuilder, node: Call, into: ValueId): ValueId {
     return madeVariant(builder, { site: node, type, name: variant.name.text }, [], into);
   }
   const callee = builder.expression(calledName(node));
-  const { arguments: passed } = prepared(builder, node, undefined);
-  const operands = passed.map((argument) =>
+  const operands = prepared(builder, node, undefined).map((argument) =>
     argument.kind === 'value' ? argument.value : valueAt(builder, argument.place),
   );
   builder.emit({ op: 'unknown', site: node, into, operands: [callee, ...operands] });
@@ -94,17 +84,14 @@ function calleeValue(builder: FlowBuilder, node: Call): ValueId {
 }
 
 /** `node`'s receiver and written arguments, as written: each by `&` where its parameter takes one. */
-function prepared(builder: FlowBuilder, node: Call, call: ResolvedCall | undefined): Prepared {
+function prepared(builder: FlowBuilder, node: Call, call: ResolvedCall | undefined): Argument[] {
   const parameterAt = parametersOf(builder, call);
   const passed: Argument[] = [];
-  const leaves: (() => void)[] = [];
   const pass = (argument: Expression, index: number) => {
     const place = argument.kind === 'Reference' ? argument.expression : undefined;
     const byReference = parameterAt(index)?.passing.kind === 'reference';
     if (place !== undefined || byReference) {
-      const entered = enterPlace(builder, place ?? argument);
-      passed.push({ kind: 'place', place: entered.place });
-      leaves.push(entered.leave);
+      passed.push({ kind: 'place', place: enterPlace(builder, place ?? argument) });
     } else {
       passed.push({ kind: 'value', value: builder.expression(argument) });
     }
@@ -128,7 +115,7 @@ function prepared(builder: FlowBuilder, node: Call, call: ResolvedCall | undefin
       pass(argumentValue(argument), position + offset);
     }
   }
-  return { arguments: passed, leave: () => leaveAll(leaves) };
+  return passed;
 }
 
 /** The parameter of `call`'s function each argument, by number, fills; none for a value call. */

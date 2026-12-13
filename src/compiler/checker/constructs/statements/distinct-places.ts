@@ -3,14 +3,18 @@
  * other or a part of it (surface/flow/place-overlap.ts), read by the variable each roots in and
  * the steps from it. A place reaching through an element, whose key is known only when running, is
  * never one written twice.
+ *
+ * It reads the places off the syntax, as the lend rule reads a call's off its flow (rules/lends/
+ * place-paths.ts): the assignment is checked before its body's flow exists, and asks only whether
+ * two places are surely one, which names decide. Both meet at `overlaps`, through its own path.
  */
 
 import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import { type PlaceStep, placePath } from '../../../syntax/expressions/access/places.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
+import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { variableAt } from '../../resolution/calls/places.ts';
 import type { AssignedPart } from '../../surface/body/checked-fit.ts';
 import { type OverlapPath, overlaps } from '../../surface/flow/place-overlap.ts';
 
@@ -97,4 +101,10 @@ const apart = () => false;
 interface PlaceIdentity {
   readonly path: OverlapPath<VariableEntity>;
   readonly text: string;
+}
+
+/** The variable `name` names, if it names one. */
+function variableAt(context: BodyContext, name: Identifier): VariableEntity | undefined {
+  const entity = context.entityOf(name);
+  return entity?.kind === 'variable' ? entity : undefined;
 }

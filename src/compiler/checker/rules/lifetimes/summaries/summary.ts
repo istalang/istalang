@@ -15,7 +15,8 @@
  *   calls of supplied functions describe which inputs that code can reach. Heap observations can
  *   order a callback even without a write.
  * - **One shape at both grains** (type-facts/reach.ts): `requirements`, `always`, `conversions` and
- *   a producer are the `handles` grain's, `opens`, `writes` and `invocations` the `nodes` grain's,
+ *   a producer are the `handles` grain's, `opens`, `writes`, `invocations` and the lends of its `&`
+ *   parameters (`lendsToAsync`, `lendsToCalls`) the `nodes` grain's,
  *   each empty at the other. One fields table keeps one form, one equality and one composition for
  *   every summary, which two shapes would each need their own of.
  * - A native's `@Keeps` supplies writes and requirements. Its handle result holds its arguments.
@@ -38,6 +39,8 @@ import {
   effectKey,
   type GivenValue,
   type Invocation,
+  type LentToCall,
+  lentToCallKey,
   mappedCycle,
   nodeItemKey,
   type Opening,
@@ -81,6 +84,13 @@ export interface Summary {
   readonly writes: readonly Write[];
   /** Its calls of its function parameters, at the `nodes` grain, which callers substitute. */
   readonly invocations: readonly Invocation[];
+  /**
+   * Its `&` parameters it passes by `&` on to an async call, at the `nodes` grain: a caller may lend
+   * them no element (proposal 25B, rule 7; analysis/calls/lends.ts).
+   */
+  readonly lendsToAsync: readonly Input[];
+  /** Its `&` parameters' places it lends to calls of its function inputs, at the `nodes` grain. */
+  readonly lendsToCalls: readonly LentToCall[];
 }
 
 /** How a summary is re-expressed: each input it names by `input` (none where it gives none), each type by `type`. */
@@ -259,6 +269,12 @@ const summaryFields: { readonly [Field in keyof Summary]: SummaryField<Summary[F
   opens: nodeItemsField<Opening>(),
   writes: nodeItemsField<Write>(),
   invocations: invocationsField,
+  lendsToAsync: inputsField,
+  lendsToCalls: listField<LentToCall>(lentToCallKey, (item, mapping) => {
+    const place = mapping.input(item.place);
+    const call = mapping.input(item.call);
+    return place === undefined || call === undefined ? [] : [{ place, call }];
+  }),
 };
 
 const fieldNames = Object.keys(summaryFields) as readonly (keyof Summary)[];

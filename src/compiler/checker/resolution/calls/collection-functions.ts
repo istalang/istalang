@@ -5,8 +5,9 @@
  *   found like an operator's function, so any type with an `op_setIndex` takes element writes. A
  *   place's element written (`xs[i] = v`, `&m[k]`) and a map literal's entry of a declared type
  *   (§3.3: an entry is `c[k] = v`) both make it here.
- * - They run at once: an element is read with `op_index` and written back with `op_setIndex` around the
- *   change that the statement or call making it needs done there and then, and a map literal of a
+ * - They run at once: an element no slot holds is read with `op_index` and written back with
+ *   `op_setIndex` around the change that the statement making it needs done there and then
+ *   (places.ts), and a map literal of a
  *   declared type assigns its entries with `op_setIndex` before the literal has a value. An async one
  *   would give a future where a value or a finished write is needed, so none may be async.
  */

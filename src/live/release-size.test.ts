@@ -5,7 +5,8 @@
  *
  * Counting every heap value (proposal 25B, rule 3) holds and lets go of every heap register, not
  * only those reaching a disposable: 595,318 raw and 67,954 brotli bytes when it landed. Owned
- * `mut`/`esc` parameters and last-use moves add the handed-argument calls: 600,967 raw.
+ * `mut`/`esc` parameters, last-use moves, element steps and lends add their helpers: 600,953 raw
+ * and 67,863 brotli bytes with all of them.
  */
 
 import { brotliCompressSync } from 'node:zlib';

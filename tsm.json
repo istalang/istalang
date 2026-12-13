@@ -58,13 +58,15 @@
       // needs them. What later phases may import is `checkerSurface` in dependency-layers.mjs.
       // A body's checked models: the records a checked body's facts answer with.
       "src/compiler/checker/surface/fields/checked-field.ts",
-      // How a flow's values are used, held and live, and whether two places overlap: one home
-      // beside the flow IR that lowering and every flow rule share (proposal 25B).
+      // How a flow's values are used, held and live: one home beside the flow IR that lowering and
+      // every flow rule share (proposal 25B).
       "src/compiler/checker/surface/flow/hand-overs.ts",
       "src/compiler/checker/surface/flow/held-reads.ts",
       "src/compiler/checker/surface/flow/liveness.ts",
-      "src/compiler/checker/surface/flow/place-overlap.ts",
       "src/compiler/checker/surface/flow/uses.ts",
+      // The four relations between types (proposal 25B, rule 5): one module beside the reach they
+      // fold, which every rule stating facts over types reads (the lend rule, the copy demands).
+      "src/compiler/checker/rules/lifetimes/type-facts/relations.ts",
       "src/compiler/checker/surface/patterns/checked-pattern.ts",
       "src/compiler/checker/surface/calls/resolved-call.ts",
       "src/compiler/checker/surface/declared/constant-form.ts",
@@ -365,9 +367,6 @@
       // Taking values apart (§6.1, §11.3, §4.5): parameters, targets and patterns bind along one
       // walk of the steps checking recorded.
       "src/compiler/checker/rules/flow/build/parts.ts",
-      // Places (§7.3, §10.2, §4.5): `&` and assignment locate and enter a place one way, an indexed
-      // element through `op_index` and `op_setIndex`.
-      "src/compiler/checker/rules/flow/build/places.ts",
       // Making and testing a variant share one rule (§5.3): its index by `variantNamedIn`, and
       // unknown where the type is no such enum.
       "src/compiler/checker/rules/flow/build/variants.ts",
@@ -584,7 +583,7 @@
       // The witness search's state and outcome unions.
       "src/compiler/checker/resolution/conformance/witnesses/witness-outcomes.ts=13",
       // The items a summary lists, each beside its identity.
-      "src/compiler/checker/rules/lifetimes/summaries/summary-items.ts=18",
+      "src/compiler/checker/rules/lifetimes/summaries/summary-items.ts=20",
       // Fitting's API.
       "src/compiler/checker/types/fitting/fit/index.ts=13",
       // The flow IR's node vocabulary: its ids, values, operations, blocks and function.

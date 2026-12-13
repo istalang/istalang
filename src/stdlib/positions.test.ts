@@ -6,15 +6,9 @@
 
 import fc from 'fast-check';
 import { expect, it } from 'vitest';
+import { atPosition, checkedIndex } from '../runtime/natives/indexing.ts';
 import { Panic } from '../runtime/natives/panic.ts';
-import {
-  atPosition,
-  checkedIndex,
-  selected,
-  selectionOf,
-  sliceBounds,
-  splicesOf,
-} from './positions.ts';
+import { selected, selectionOf, sliceBounds, splicesOf } from './positions.ts';
 import type { RangeValue } from './ranges.ts';
 
 const sizes = fc.integer({ min: 0, max: 20 });

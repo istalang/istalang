@@ -12,6 +12,7 @@ const declarations = [
   'fn take<T>(value: T) -> Int: 1',
   'fn side() -> Int: 2',
   'fn both(first: Int, second: Int) -> Int: first',
+  'fn bump(value: &Int): value += 1',
 ];
 
 /** Lowering's facts: no variable other code reaches. */
@@ -69,6 +70,11 @@ describe('lifeEndsOf', () => {
       'call take',
       'call take',
     ]);
+  });
+
+  it('lives through the call its element is lent to, its key too', () => {
+    expect(endsOf('let xs = [1]\nlet i = 0\nbump(&xs[i])\nside()', 'xs')).toEqual(['call bump']);
+    expect(endsOf('let xs = [1]\nlet i = 0\nbump(&xs[i])\nside()', 'i')).toEqual(['call bump']);
   });
 
   it('lives while a read borrowing from it is used', () => {

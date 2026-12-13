@@ -341,6 +341,10 @@ function registerOf(register: unknown, { named, persisted }: Naming): PersistedR
     return null;
   }
   if (register instanceof Reference) {
+    if (register.lend !== undefined) {
+      // The checker lends to no async call, and a sync one can't wait (proposal 25B, rule 7).
+      return unreachable('A lent reference is open at a wait.');
+    }
     return { reference: { cell: named(register.cell), path: [...register.path] as never } };
   }
   return { value: persisted(register as Value) };

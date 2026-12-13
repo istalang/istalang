@@ -136,6 +136,14 @@ it as a native, with exactly the summary its extern predecessor had (spec §5.5)
   changes, keeps its value. What a native removes through `&`
   (`pop`, `splice`, a map entry deleted or replaced) is handed to its call: its result takes the
   collection's holder over where it holds the value, the rest is let go of as it returns.
+- A lend (`run/holders/lifetimes/lends.ts`, `run/compiled/places.ts`; proposal 25B, rule 7) is a
+  reference to an element holding the containers on its path below the lend it was made from, on
+  the run's stack of lends, which indexes the holds by node. Neither its opening nor a write
+  through any reference counts those holds on the nodes above that reference's place, and such a
+  write moves them to a container it copies; any other write counts them, so a missed write copies
+  or replaces a held container and breaks the lends holding it, and the next access through a
+  broken lend, or one made from it, or its end, panics. A termination unwinding past open lends
+  ends them unchecked, innermost first.
 - A test may run every write copying (`Writes.copiesEveryWrite`), which keeps value semantics
   whatever the counts say, be told of each copy, or audit every count at each commit against what
   holds it (`host/instances/snapshot/count-audit.ts`).

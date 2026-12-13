@@ -1,26 +1,33 @@
-/** A `&` parameter's value (§7.3): no object, but a cell and a path of steps into its value. */
+/**
+ * A `&` parameter's value (§7.3): no object, but a cell and a path of steps into its value.
+ *
+ * - **A step** goes into a tuple's element, a struct's or variant's field, or an `Array`'s or a
+ *   `Map`'s element by its key, which the node it steps from tells apart (steps.ts).
+ * - **A lent reference** (proposal 25B, rule 7) reaches an element, a slot its container can move
+ *   or remove, so its `Lend` (lend.ts) holds the containers on its path; a reference made from it
+ *   checks the same lend. A missed write to a held container copies or replaces it, which breaks
+ *   the lend, and the next access through it panics (../holders/lifetimes/lends.ts).
+ */
 
 import type { Value } from '../../../definition/values/values.ts';
 import type { Cell } from './cell.ts';
+import type { Lend } from './lend.ts';
 
-/** A `&` parameter's value: the place in `cell`'s value at `path`. */
+/** A step into a value: a tuple's element, a struct's or variant's field, or a collection's element. */
+export type Step =
+  | { readonly kind: 'tuple'; readonly index: number }
+  | { readonly kind: 'field'; readonly index: number }
+  | { readonly kind: 'element'; readonly key: Value };
+
+/** A `&` parameter's value: the place in `cell`'s value at `path`, checked by `lend` if lent. */
 export class Reference {
   readonly cell: Cell;
   readonly path: readonly Step[];
+  readonly lend: Lend | undefined;
 
-  constructor(cell: Cell, path: readonly Step[]) {
+  constructor(cell: Cell, path: readonly Step[], lend?: Lend) {
     this.cell = cell;
     this.path = path;
+    this.lend = lend;
   }
-}
-
-/** A step into a value: a tuple's element, or a struct's or variant's field, at `index`. */
-export type Step =
-  | { readonly kind: 'tuple'; readonly index: number }
-  | { readonly kind: 'field'; readonly index: number };
-
-/** The list of parts of `node` that `step` goes into: a tuple's elements, or the fields. */
-export function partsAlong(node: Value, step: Step): Value[] {
-  const composite = node as { elements?: Value[]; fields?: Value[] };
-  return (step.kind === 'tuple' ? composite.elements : composite.fields) ?? [];
 }

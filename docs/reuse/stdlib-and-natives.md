@@ -24,7 +24,7 @@ tags: [reuse, stdlib, natives, ranges, positions, time, decimal]
 - reach a live run's contexts (open a runtime, call into a context, serve its jobs) in a native's context → `WithContexts`, `NativeContexts` (`src/runtime/natives/instance-capabilities.ts`)
 - read or keep the JSON the instance wrote a value as, by type, in a native's context → `WithEncodings`, `NativeEncodings` (`src/runtime/natives/run-capabilities.ts`)
 - hold Istalang numbers or roundings to decimal.js in a test, by `math.Rounding` mode → `decimalJsRoundings`, `roundings`, `Rounding` (`src/stdlib/math/rounding-oracle.test-kit.ts`)
-- validate or compute sequence indices, `at(i)`, or `slice(start, end)` → `checkedIndex`, `atPosition`, `sliceBounds`, `sliced` (`src/stdlib/positions.ts`)
+- validate or compute sequence indices, `at(i)`, or `slice(start, end)` → `checkedIndex`, `atPosition`, `absolutePosition`, and a map's missing key → `checkedEntry` (`src/runtime/natives/indexing.ts`, which the runtime's element steps read too); `sliceBounds`, `sliced` (`src/stdlib/positions.ts`)
 - select or replace sequence items by a prelude `Range` → `selectionOf`, `selected`, `splicesOf` (`src/stdlib/positions.ts`)
 - read a prelude `Range`, require both ends, count steps, or test membership → `rangeOf`, `firstOf`, `exclusiveStop` (after resolving a sequence bound), `bounded`, `countOf`, `reaches`, `textOf` (`src/stdlib/ranges.ts`)
 - format or parse ISO 8601 `Time` and `Duration` texts → `String(t)`, `Time.parse`, `Duration.parse` (`src/stdlib/time/time.ista`); an independent oracle of them in a test → `timeText`, `readTime`, `durationText`, `readDuration` (`src/stdlib/time/iso-oracle.test-kit.ts`)

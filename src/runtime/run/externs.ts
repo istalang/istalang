@@ -39,7 +39,6 @@ import type {
 } from '../natives/index.ts';
 import { Refusal } from '../refusal.ts';
 import { capabilitiesOf } from './capabilities.ts';
-import { deref } from './compiled/places.ts';
 import type { Writes } from './holders/lifetimes/index.ts';
 import type { Instance } from './instances/instances.ts';
 import type { World } from './instances/world.ts';
@@ -111,7 +110,7 @@ export function bindNatives(
         references.length === 0
           ? given
           : given.map((value, at) =>
-              references.includes(at) ? deref(value as unknown as Reference) : value,
+              references.includes(at) ? run.places.deref(value as unknown as Reference) : value,
             );
       context ??= contextOf(run, run.traces.nameOf(index, key), signature, {
         binding,
@@ -184,12 +183,7 @@ function contextOf(
  * collection had of it.
  */
 function changesOf(run: Run, reference: Reference, removed: Value[]): ValueChanges {
-  const unique = (): CompositeValue => {
-    const { cell, path } = reference;
-    const { root, node } = run.lifetimes.opened(cell.value, path);
-    cell.value = root;
-    return node;
-  };
+  const unique = (): CompositeValue => run.places.opened(reference);
   const kept = (items: readonly Value[]) => {
     for (const item of items) {
       run.lifetimes.hold(item);
