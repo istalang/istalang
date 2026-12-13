@@ -520,8 +520,8 @@
       "src/compiler/checker/rules/lifetimes/type-facts/reach.ts=12",
       // The function table's schema and types, and the readers of an entry that codegen,
       // validation, folding and the run share (where a park, a transient or a built value's type is,
-      // which parameters it owns).
-      "src/definition/tables/functions.ts=14",
+      // which parameters it owns, which registers its lends write).
+      "src/definition/tables/functions.ts=15",
       // What a type entry tells lowering, codegen, the runtime and the verifier: its lifetime class,
       // representation, roles, disposal and whether it may reach a disposable.
       "src/definition/tables/type-facts.ts=11",
