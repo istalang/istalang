@@ -14,7 +14,12 @@
 
 import { memo } from '../../../../../../foundation/structures/memo/index.ts';
 import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
-import type { FlowFunction, OperationOf, ValueId } from '../../../../surface/flow/flow-ir.ts';
+import type {
+  FlowFunction,
+  OperationOf,
+  Place,
+  ValueId,
+} from '../../../../surface/flow/flow-ir.ts';
 import { usesOf } from '../../../../surface/flow/uses.ts';
 import type { Summary } from '../../summaries/summary.ts';
 import type { ResultRelation } from '../../summaries/summary-items.ts';
@@ -69,6 +74,17 @@ export interface FlowState {
    * (proposal 25B, S1): a read of such a part relates as it says, not as the whole does.
    */
   readonly parts: Map<NodeId, ReadonlyMap<string, Settled>>;
+  /**
+   * The places each async call not yet awaited was lent by `&` and opens, by the call's result
+   * (../calls/future-lends.ts): its frames may open them at any wait.
+   */
+  readonly lends: Map<NodeId, FutureLend>;
+}
+
+/** The places an async call was lent and opens, and the copies of its future, which end it. */
+interface FutureLend {
+  readonly futures: ReadonlySet<NodeId>;
+  readonly places: readonly Place[];
 }
 
 export function clonedState(state: FlowState): FlowState {
@@ -78,6 +94,7 @@ export function clonedState(state: FlowState): FlowState {
     callees: new Map(state.callees),
     gives: new Map(state.gives),
     parts: new Map(state.parts),
+    lends: new Map(state.lends),
   };
 }
 
@@ -162,12 +179,48 @@ export function joinedStates(nodes: Nodes, states: readonly FlowState[]): FlowSt
     keepAgreeing(joined.callees, other.callees, sameKnown);
     keepAgreeing(joined.gives, other.gives, sameSettled);
     keepAgreeing(joined.parts, other.parts, sameParts);
+    joinLends(joined.lends, other.lends);
   }
   return joined;
 }
 
 function livePaths(nodes: Nodes, state: FlowState): readonly NodeId[] {
   return nodes.allPaths().filter((node) => state.reach.isLive(node));
+}
+
+/** Whether `later`, a pass on from `earlier` at one point, adds nothing to it: states only grow. */
+export function isSettled(earlier: FlowState, later: FlowState): boolean {
+  return (
+    later.reach.size() === earlier.reach.size() &&
+    later.canon.size === earlier.canon.size &&
+    later.callees.size === earlier.callees.size &&
+    later.gives.size === earlier.gives.size &&
+    lentCount(later) === lentCount(earlier)
+  );
+}
+
+/** How much `state` knows of lends. */
+function lentCount(state: FlowState): number {
+  return [...state.lends.values()].reduce(
+    (count, { futures, places }) => count + futures.size + places.length,
+    0,
+  );
+}
+
+/** Adds `other`'s lends to `into`'s: a future may be lent on any path that meets here. */
+function joinLends(into: Map<NodeId, FutureLend>, other: ReadonlyMap<NodeId, FutureLend>): void {
+  for (const [call, lend] of other) {
+    const found = into.get(call);
+    into.set(
+      call,
+      found === undefined
+        ? lend
+        : {
+            futures: new Set([...found.futures, ...lend.futures]),
+            places: [...new Set([...found.places, ...lend.places])],
+          },
+    );
+  }
 }
 
 /** Keeps in `into` only what `other` says alike. */

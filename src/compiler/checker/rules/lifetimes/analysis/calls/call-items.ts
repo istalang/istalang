@@ -3,8 +3,16 @@
  * what the callee opens or writes of its inputs, opened or written in what the call bound them to
  * (../callers/inputs.ts). A place given by `&` that lies behind a handle is that handle's state, so
  * opening or reassigning it writes the handle.
+ *
+ * - **What a future opens later** (§7.3, rule 2): a variable lent by `&` to an async call stays lent
+ *   until the future is awaited, and its frames run at any wait meanwhile, so the place's value the
+ *   callee opens is opened there too, past the holders made of it since the call. Only a variable is
+ *   lent so (§7.3), which stays one place however often it is reassigned. An `await` of the future,
+ *   or of a copy of it (../state/value-change.ts carries the lend), ends the lend; a `select` ends
+ *   none, as only one of what it awaits settles; letting the future go ends nothing, as it runs on.
  */
 
+import type { ValueId } from '../../../../surface/flow/flow-ir.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import type { Input } from '../../input.ts';
 import type { Summary } from '../../summaries/summary.ts';
@@ -12,6 +20,7 @@ import { opened, written } from '../callers/inputs.ts';
 import { noteCopyOpenings } from '../copy-openings.ts';
 import type { At, Bound } from '../state/bindings.ts';
 import { materialize } from '../state/flow-state.ts';
+import type { NodeId } from '../state/node-numbering.ts';
 import { type Owner, placeNodeOf } from '../state/places.ts';
 
 /** What a call's `summary` opens and writes, in what `bound` binds its inputs to. */
@@ -71,4 +80,41 @@ function heapOpened(
     opened(at, [value], type);
   }
   written(at, [owner.holder.node], owner.holder.type);
+}
+
+/** Notes that the future `into` an async call gives may open the places its callee opens. */
+export function lendToFuture(
+  { state }: At,
+  into: NodeId,
+  { summary, bound }: { readonly summary: Summary; readonly bound: (input: Input) => Bound },
+): void {
+  const places = summary.opens.flatMap(({ input }) => {
+    const { place } = bound(input);
+    return place === undefined ? [] : [place];
+  });
+  if (places.length > 0) {
+    state.lends.set(into, { futures: new Set([into]), places: [...new Set(places)] });
+  }
+}
+
+/**
+ * Where the caller waits for `awaited`: every future still lent a place may open its value, and an
+ * awaited one is lent nothing past the wait.
+ */
+export function openLentAtWait(at: At, awaited: readonly ValueId[]): void {
+  const { analysis, state } = at;
+  const places = new Set([...state.lends.values()].flatMap((lend) => lend.places));
+  const values = [...places].flatMap((place) => {
+    const node = placeNodeOf(at, place, (each) => materialize(analysis.nodes, state, each));
+    return node === undefined ? [] : [node];
+  });
+  if (values.length > 0) {
+    noteCopyOpenings(at, values, false);
+  }
+  const [only] = awaited.length === 1 ? awaited : [];
+  for (const [call, lend] of state.lends) {
+    if (only !== undefined && lend.futures.has(only)) {
+      state.lends.delete(call);
+    }
+  }
 }

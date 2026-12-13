@@ -448,6 +448,10 @@ describe('a clone', () => {
 const signatures = `
 struct S { n: Int }
 ista async fn tick(): ()
+ista async fn one() -> S: S{n: 1}
+ista async fn later(sigs: &Array<S>):
+  await tick()
+  sigs.push(S{n: 1})
 `;
 
 describe('a future given a place by `&`', () => {
@@ -477,5 +481,29 @@ ista async fn f() -> Array<S>:
   await a
   sigs`),
     ).toEqual({ codes: [codes.uncaused], spanTexts: ['sigs.push(S{n: 1})'] });
+  });
+
+  it('opens it where its caller waits until awaited, past holders made since the call', () => {
+    expect(
+      demandsOf(`${signatures}ista async fn f() -> Int:
+  let sigs: Array<S> = []
+  const a = later(&sigs)
+  const t = sigs
+  await a
+  t.length()`),
+    ).toEqual({ codes: [codes.extra], spanTexts: ['sigs'] });
+  });
+
+  it('is related to state by no wait of its callee, which its caller sees itself', () => {
+    expect(
+      demandsOf(`${signatures}ista async fn collect(sigs: &Array<S>): sigs.push(await one())
+ista async fn f() -> Array<S>:
+  let sigs: Array<S> = []
+  const a = collect(&sigs)
+  const b = collect(&sigs)
+  await a
+  await b
+  sigs`),
+    ).toEqual(none);
   });
 });

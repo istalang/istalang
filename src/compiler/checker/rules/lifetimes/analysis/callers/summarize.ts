@@ -13,7 +13,7 @@
  *   or stops, since its caller runs on from its first wait with what it did so far.
  */
 
-import type { ValueId } from '../../../../surface/flow/flow-ir.ts';
+import type { FlowFunction, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { type Input, inputKey, rootInput, sameInput } from '../../input.ts';
 import { joinedValue } from '../../summaries/given-value.ts';
 import { type Summary, summaryOf } from '../../summaries/summary.ts';
@@ -83,7 +83,7 @@ export function summarize(
  * value, where something of the frame but the parameter held it as it waited.
  */
 function callReachOf(
-  { context, references }: BodyAnalysis,
+  { context, references, nodes }: BodyAnalysis,
   slots: readonly InputSlot[],
   seen: readonly FlowState[],
 ): readonly Input[] {
@@ -94,7 +94,7 @@ function callReachOf(
   return slots
     .filter((slot) =>
       !context.policy.resultHoldsPlaces && references.has(slot.value)
-        ? heldAtWait(slot.value, heldByFrame)
+        ? heldAtWait(slot.value, heldByFrame(nodes.flow))
         : slot.input.kind !== 'watched' || heldAtWait(slot.node, holdsAny),
     )
     .map(({ input }) => input);
@@ -107,16 +107,20 @@ const holdsAny: Holds = (reach, holder, node) =>
   reach.reaches(holder, node) || reach.aliases(holder, node);
 
 /**
- * Whether `holder`, a value of a frame, holds `node` itself: no escaped value, nor through one it
- * reaches. What state holds the caller sees itself.
+ * Whether `holder` holds `node` as a value of `flow`'s frame, a variable or a temporary but no
+ * capture: being it, or reaching it but through escaped state, which the caller sees itself.
  */
-const heldByFrame: Holds = (reach, holder, node) =>
-  !reach.isEscaped(holder) &&
-  (reach.aliases(holder, node) ||
-    (reach.reaches(holder, node) &&
-      !reach
-        .reachedFrom(holder)
-        .some((each) => reach.isEscaped(each) && holdsAny(reach, each, node))));
+function heldByFrame(flow: FlowFunction): Holds {
+  return (reach, holder, node) =>
+    holder >= 0 &&
+    holder < flow.values.length &&
+    !flow.captures.includes(holder) &&
+    (reach.aliases(holder, node) ||
+      (reach.reaches(holder, node) &&
+        !reach
+          .reachedFrom(holder)
+          .some((each) => reach.isEscaped(each) && holdsAny(reach, each, node))));
+}
 
 /**
  * The pairs of what the summary names that `states` relate and the function's start didn't: each
