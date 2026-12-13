@@ -38,7 +38,7 @@ export type OpeningAt =
   | { readonly kind: 'exit'; readonly block: FlowBlock };
 
 /** What opens: the operation itself, code it runs that nobody sees, or a disposal (the banner). */
-export type OpenedBy = 'operation' | 'unseen' | 'disposal';
+type OpenedBy = 'operation' | 'unseen' | 'disposal';
 
 /**
  * What a body's recording run notes for the copy demands: the openings each operation, and each
