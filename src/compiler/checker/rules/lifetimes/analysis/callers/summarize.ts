@@ -274,7 +274,9 @@ function partsGiven(
 
 /**
  * How what the returned value holds behind its node relates to each input, at the `nodes` grain:
- * each relation of a node it reaches (`GivenValue.items`). None where no item relates to an input.
+ * each relation of a node it reaches (`GivenValue.items`), and `reachedBy` for an input reaching a
+ * node it is, as one does that keeps an item read out of it, whose own node has ended. None where
+ * no item relates to an input.
  */
 function itemsGiven(
   analysis: BodyAnalysis,
@@ -289,7 +291,13 @@ function itemsGiven(
     const reached = state.reach.reachedFrom(value).filter((node) => node !== value);
     for (const slot of slots) {
       const input = analysis.inputNodeOf(slot);
-      for (const relation of reached.flatMap((node) => resultRelations(state, node, input))) {
+      const itemRelations = reached.flatMap((node) => resultRelations(state, node, input));
+      const reachingOwn = state.reach
+        .aliasesOf(value)
+        .some((node) => node !== input && state.reach.reaches(input, node));
+      for (const relation of reachingOwn
+        ? [...itemRelations, 'reachedBy' as const]
+        : itemRelations) {
         const toInput = { input: slot.input, relation };
         items.set(relationKey(toInput), toInput);
       }

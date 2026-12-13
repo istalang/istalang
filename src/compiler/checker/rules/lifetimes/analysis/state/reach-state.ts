@@ -348,8 +348,13 @@ export class ReachState {
     const kept = (each: NodeId) => each !== into && apart?.has(each) !== true;
     const reached = this.reachedFrom(from).filter(kept);
     const shared = this.sharesOf(from).filter(kept);
-    // Share holds only between live values, and both ways.
-    const sharing = [from, ...shared].filter((each) => kept(each) && this.#live.has(each));
+    // Share holds only between live values, and both ways. What `from` only reaches could reach
+    // `into` only through a cycle, which the write closing it relates itself (`link`).
+    const reachedOnly = (each: NodeId) =>
+      this.reaches(from, each) && !this.reaches(each, from) && !this.aliases(each, from);
+    const sharing = [from, ...shared].filter(
+      (each) => kept(each) && this.#live.has(each) && !reachedOnly(each),
+    );
     this.addReach(from, into);
     this.addWhole(into, from);
     for (const each of reached) {
