@@ -64,3 +64,8 @@ export function baseOf(type: Type): Type {
 
 /** The primitive a literal's value is a value of. */
 type LiteralBase = 'Int' | 'String' | 'Bool';
+
+/** The field name a key of type `key` names: a String literal's value; undefined for others. */
+export function keyName(key: Type): string | undefined {
+  return key.kind === 'literal' && typeof key.value === 'string' ? key.value : undefined;
+}
