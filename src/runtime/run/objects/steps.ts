@@ -6,8 +6,8 @@
  *   from the end when negative, a map's a key it holds; either panics where no element stands, as
  *   indexing does (../../natives/indexing.ts). The kind is never stored in the step, so the
  *   Definition says only what a place means (docs/arch/definition.md, "Places").
- * - **A map's entries are replaced, never changed** (foundation/language/values `copiedMap`): a copy
- *   shares them, so replacing an element's value puts a new entry where the old one stood.
+ * - **A map's element is written through `setEntryInPlace`** (foundation/language/values), the one
+ *   way a map's entries change in place, which keeps its key table: a write hashes only its key.
  */
 
 import type { RuntimeValues } from '../../../definition/values/equality.ts';
@@ -46,10 +46,9 @@ export function replacedAt(node: Value, step: Step, value: Value, values: Runtim
       if (composite.kind !== 'map') {
         return swapped(partsOf(composite), positionIn(composite, step.key), value);
       }
-      const entries = composite.entries as (readonly [Value, Value])[];
-      const at = checkedEntry(values, composite, step.key);
-      const [key, replaced] = entries[at] ?? unreachable('A found entry is gone.');
-      entries[at] = [key, value];
+      checkedEntry(values, composite, step.key);
+      const [, replaced] =
+        values.setEntryInPlace(composite, step.key, value) ?? unreachable('A found entry is gone.');
       return replaced;
     }
     default: {

@@ -16,13 +16,12 @@ export class Lend {
   readonly held: CompositeValue[];
   readonly outer: Lend | undefined;
 
+  /** How many steps of a path from the cell down it and its outer lends hold the containers of: those above its place. */
+  readonly reach: number;
+
   constructor(held: CompositeValue[], outer: Lend | undefined) {
     this.held = held;
     this.outer = outer;
-  }
-
-  /** How many steps of a path from the cell down its lends hold the containers of: those above its place. */
-  get reach(): number {
-    return (this.outer?.reach ?? 0) + this.held.length;
+    this.reach = (outer?.reach ?? 0) + held.length;
   }
 }
