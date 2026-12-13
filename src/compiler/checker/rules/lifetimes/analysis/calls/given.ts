@@ -17,7 +17,7 @@ import type { GivenValue, ResultRelation } from '../../summaries/summary-items.t
 import { anyReach } from '../../type-facts/reach.ts';
 import { inputItem } from '../grains/nodes.ts';
 import { type At, type Bindings, type Bound, boundIn, ownedBy } from '../state/bindings.ts';
-import type { Given, Settled } from '../state/flow-state.ts';
+import type { Given, Settled } from '../state/flow-state/facts.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import type { ReachState } from '../state/reach-state.ts';
 import { relateByTypes } from '../unseen/index.ts';
@@ -53,7 +53,9 @@ export function giveResult(
   const { result } = summary;
   giveValue(at, into, immediateResult(at, result, bound));
   givePartsApart(at, into, result, bound);
-  for (const node of analysis.context.policy.syncResultHoldsPlaces || made.isAsync ? places : []) {
+  giveItems(at, into, result, bound);
+  const { resultHoldsPlaces } = analysis.context.policy;
+  for (const node of resultHoldsPlaces ? places : []) {
     relate(at, into, { node, relation: 'reaches' });
   }
   // An async call's frames hold what it was given while it waits, a place's owner among it.
@@ -61,7 +63,7 @@ export function giveResult(
     ? [...summary.callReach, ...analysis.context.transients()]
     : []) {
     const { nodes, owner } = bound(input);
-    for (const node of [...nodes, ...ownedBy(owner)]) {
+    for (const node of [...nodes, ...(resultHoldsPlaces ? ownedBy(owner) : [])]) {
       relate(at, into, { node, relation: 'reaches' });
     }
   }
@@ -99,6 +101,25 @@ function givePartsApart(
     ];
   });
   at.state.parts.set(into, new Map(settled));
+}
+
+/**
+ * What `into` holds behind its node, where its callee's summary relates it (`GivenValue.items`): an
+ * item node `into` holds, related as the summary says, so what reads an item reads what holds it.
+ */
+function giveItems(
+  at: At,
+  into: NodeId,
+  { items }: GivenValue,
+  bound: (input: Input) => Bound,
+): void {
+  if (items === undefined) {
+    return;
+  }
+  const { nodes } = at.analysis;
+  const item = nodes.path(into, { kind: 'item' }, undefined);
+  giveValue(at, item, immediateResult(at, items, bound));
+  at.state.reach.hold(into, item);
 }
 
 /**
@@ -247,7 +268,11 @@ export function withWatched(
   const value = analysis.nodes.watchedValue();
   state.reach.fresh(value);
   state.reach.markEscaped(value);
-  const related = state.reach.live().filter((live) => ![value, node, fresh].includes(live));
+  // What it gives was handed to code nobody sees (a watching handle's maker leaks it,
+  // ../../summaries/declaration-summaries.ts `watchedParameters`), so only what escaped may be it.
+  const related = state.reach
+    .live()
+    .filter((live) => ![value, node, fresh].includes(live) && state.reach.isEscaped(live));
   for (const each of related) {
     relateByTypes(state, [value, anyReach], [each, analysis.nodes.reachOf(each)]);
   }

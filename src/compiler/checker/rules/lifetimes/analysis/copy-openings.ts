@@ -1,14 +1,22 @@
 /**
  * What the `nodes` grain records for the copy demands (proposal 25B, rule 2; ../../copies/): at each
  * node an operation opens, or code it runs unseen may open, the other holders that node has there,
- * as the analysis knows them. It knows only who may hold; the demands decide which of them still
- * hold there (liveness, held reads) and which came from `clone`, off the flow.
+ * as the analysis knows them: each holds the node, directly or through what it holds, and the
+ * demands take them as found, deciding only which still hold there (liveness, held reads) and which
+ * came from `clone`, off the flow.
  *
  * - **A holder** is a value of the flow, a variable or a temporary, or state the flow doesn't own
  *   (`kept`): a capture, a handle's state, a global, all one to the demands, which count the flow's
  *   own holders against state. A parameter as given is its variable. A part
  *   read inside a value, or an item of a value's unbounded node, is held through that value, so the
- *   value stands for it.
+ *   value stands for it. A handle holds what it reaches through its state, one holder however many
+ *   hold the handle; a future's frames hold values of their own (callers/summarize.ts
+ *   `callReachOf`). A closure made here holds what it captured, each capture found on its own, a
+ *   captured cell included: the cell is its variable's storage, which the closure keeps alive while
+ *   it lives, never a second holder of that variable's value.
+ * - **Clone partners:** a node `clone` shares holds a holder the relations don't name (rule 4), the
+ *   variable cloned from or the clone, as the grain records them (grains/nodes.ts `nodeOrigins`).
+ * - **Against state** only a value of the flow holding a read of state is a holder (`holdsAgainst`).
  * - **The opener's own storage** holds no second time: whatever stands for the same holder as the
  *   node opened (its containers, the parts read out of it, a temporary naming it), and the handle
  *   whose state is opened.
@@ -17,30 +25,39 @@
  *   opener is that node's own holder.
  * - **A disposal** a holder letting go of a value that may reach a disposable may run (proposal
  *   25B, rule 6: a release, a write replacing a part, a reassignment, the function's end) is code
- *   nobody sees opening state, its holders the values alive there but one handed into the place or
- *   variable let go of; the demands decide where one runs, and which of those letting go there
- *   still hold as it does (../../copies/holders/disposals.ts).
+ *   nobody sees opening state, its holders the values alive there holding a read of state but one
+ *   handed into the place or variable let go of. It notes what it lets go of (`LetGo`), each value,
+ *   or a place's old value, with the other holders of its node, found as an opening's are, and a
+ *   read of state held by state too; the demands decide where one runs, and which of those still
+ *   hold as it does (../../copies/holders/disposals.ts).
  */
 
 import { transientsOf } from '../../../surface/flow/flow-graph.ts';
 import type { FlowBlock, Operation, ValueId } from '../../../surface/flow/flow-ir.ts';
 import { isHandleType } from '../../../types/properties/handles.ts';
+import type { Type } from '../../../types/type/index.ts';
+import { futuresOf } from '../../flow/given-values.ts';
 import type { BodyAnalysis } from './body.ts';
-import type { FlowState } from './state/flow-state.ts';
+import type { FlowState } from './state/flow-state/facts.ts';
 import type { NodeId } from './state/node-numbering.ts';
 import type { Nodes } from './state/nodes.ts';
 import { readsBehindHandle } from './state/paths.ts';
 
 /** An opening as noted, before the run says where it was made. */
-type NotedOpening = Omit<CopyOpening, 'at'>;
+type NotedOpening = Omit<OpeningBase, 'at'> & OpenedBy;
 
 /** Where an opening is made: at an operation, or at a returning block's exit. */
 export type OpeningAt =
   | { readonly kind: 'operation'; readonly operation: Operation }
   | { readonly kind: 'exit'; readonly block: FlowBlock };
 
-/** What opens: the operation itself, code it runs that nobody sees, or a disposal (the banner). */
-type OpenedBy = 'operation' | 'unseen' | 'disposal';
+/**
+ * What opens: the operation itself, code it runs that nobody sees, or a disposal, with what it lets
+ * go of (the banner).
+ */
+type OpenedBy =
+  | { readonly by: 'operation' | 'unseen' }
+  | { readonly by: 'disposal'; readonly letGo: readonly LetGo[] };
 
 /**
  * What a body's recording run notes for the copy demands: the openings each operation, and each
@@ -71,24 +88,16 @@ export class CopyRecord {
   }
 }
 
+/** State the flow doesn't own, all one holder to the demands (the banner). */
+const stateHolder: CopyHolder = { kind: 'kept' };
+
 /** A holder of a node, as a demand reads it (the banner). */
 export type CopyHolder =
   | { readonly kind: 'value'; readonly value: ValueId }
   | { readonly kind: 'kept' };
 
-/**
- * A holder of an opened node, and how the analysis finds it holding: directly, as the node itself
- * (`aliases`), or through what it holds (`reaches`), which a holder's own relations read alike for
- * what it keeps and for what an item it gave is kept in, so the demands trust it only where the
- * holder holds nothing but what it was made over (a cursor, a future).
- */
-export interface FoundHolder {
-  readonly holder: CopyHolder;
-  readonly directly: boolean;
-}
-
-/** A node opened where `at` says, by what `by` says, with its holders there. */
-export interface CopyOpening {
+/** A node opened where `at` says, with its holders there. */
+interface OpeningBase {
   readonly at: OpeningAt;
   readonly opener: CopyHolder;
   /**
@@ -96,9 +105,19 @@ export interface CopyOpening {
    * unbounded node it holds, a node of its own.
    */
   readonly own: boolean;
-  readonly holders: readonly FoundHolder[];
-  readonly by: OpenedBy;
+  readonly holders: readonly CopyHolder[];
 }
+
+/** A node opened, by what `by` says (`OpenedBy`). */
+export type CopyOpening = OpeningBase & OpenedBy;
+
+/**
+ * A node a disposal may let go of, with the other holders of it there, found as an opening's are: a
+ * value of the flow, or the old value of a place a write replaces.
+ */
+type LetGo =
+  | { readonly kind: 'value'; readonly value: ValueId; readonly holders: readonly CopyHolder[] }
+  | { readonly kind: 'replaced'; readonly holders: readonly CopyHolder[] };
 
 /** Where an opening is noted: its analysis, and its state there. */
 interface Located {
@@ -119,7 +138,6 @@ export function noteCopyOpenings(
     return;
   }
   const { nodes } = analysis;
-  const live = state.reach.live();
   // A handle is opened through its state, which the node behind it stands for where it is named,
   // and so is a cell; a transient's cell, the global every execution shares, through the value the
   // transient names in the flow.
@@ -130,36 +148,104 @@ export function noteCopyOpenings(
       return type === undefined || !isHandleType(type);
     });
   for (const node of values) {
-    const opener = holderOf(nodes, node);
+    const opener = holderOf(nodes, node, 'storage');
     // Unseen code opens state; a value of the flow it reaches is opened through that state.
     if (opener !== undefined && !(unseen && opener.kind === 'value')) {
-      const holders = live.flatMap((other): readonly FoundHolder[] => {
-        const holder = other === node ? undefined : holderOf(nodes, other);
-        if (
-          holder === undefined ||
-          sameHolder(holder, opener) ||
-          (opener.kind === 'kept' && state.reach.isReadOutOf(node, other))
-        ) {
-          return [];
-        }
-        const directly = state.reach.aliases(other, node);
-        return directly || state.reach.reaches(other, node) ? [{ holder, directly }] : [];
-      });
+      const own = isOwnNode(nodes, node);
       analysis.copies.note({
         opener,
-        own: isOwnNode(nodes, node),
-        holders: distinct(holders),
+        own,
+        holders: nodeHoldersOf({ analysis, state }, { node, opener, own }).filter((holder) =>
+          mayHoldNode(analysis, holder),
+        ),
         by: unseen ? 'unseen' : 'operation',
       });
     }
   }
 }
 
+/** The holders of `node` beside `opener`, its own, and its clone partners where `own` (the banner). */
+function nodeHoldersOf(
+  { analysis, state }: Located,
+  {
+    node,
+    opener,
+    own,
+  }: { readonly node: NodeId; readonly opener: CopyHolder; readonly own: boolean },
+): readonly CopyHolder[] {
+  const { nodes } = analysis;
+  return distinct([
+    ...holdersOf({ nodes, state, givesFuture: analysis.context.givesFuture }, node, opener),
+    ...(own && opener.kind === 'value' ? clonePartnersOf(nodes, state, opener.value) : []),
+  ]);
+}
+
+/** The holders of `node` beside `opener`, its own, in `state` (the banner). */
+function holdersOf(
+  {
+    nodes,
+    state,
+    givesFuture,
+  }: {
+    readonly nodes: Nodes;
+    readonly state: FlowState;
+    readonly givesFuture: (type: Type | undefined) => boolean;
+  },
+  node: NodeId,
+  opener: CopyHolder,
+): readonly CopyHolder[] {
+  return state.reach.live().flatMap((other): readonly CopyHolder[] => {
+    // A handle holds what it reaches through its state, one holder however many hold the handle;
+    // a future's frames hold what its call was given, values of their own, and a variable's cell is
+    // that variable.
+    const type = nodes.typeOf(other);
+    const throughState =
+      type !== undefined && isHandleType(type) && !givesFuture(type) && !nodes.isCellNode(other);
+    const holder = throughState ? stateHolder : holderOf(nodes, other, 'keeper');
+    const storage = holderOf(nodes, other, 'storage');
+    if (
+      other === node ||
+      holder === undefined ||
+      (storage !== undefined && sameHolder(storage, opener)) ||
+      (opener.kind === 'kept' && state.reach.isReadOutOf(node, other)) ||
+      state.callees.get(other)?.kind === 'closure'
+    ) {
+      return [];
+    }
+    const holds = state.reach.aliases(other, node) || state.reach.reaches(other, node);
+    return holds && holdsAgainst(state, holder, opener) ? [holder] : [];
+  });
+}
+
+/**
+ * The holders sharing `value`'s own node by a `clone` (grains/nodes.ts `nodeOrigins`): the variables
+ * it was cloned from, and the clones of it, none of which the relations relate to it.
+ */
+function clonePartnersOf(nodes: Nodes, state: FlowState, value: ValueId): readonly CopyHolder[] {
+  const sources = state.clones.get(value) ?? new Set<NodeId>();
+  const clones = [...state.clones].flatMap(([clone, from]) => (from.has(value) ? [clone] : []));
+  return [...sources, ...clones].flatMap((partner) => {
+    const holder = partner === value ? undefined : holderOf(nodes, partner, 'keeper');
+    return holder === undefined || !state.reach.isLive(partner) ? [] : [holder];
+  });
+}
+
+/**
+ * Whether `holder` is one against `opener`: any, for a value of the flow opened; for state, a value
+ * of the flow holding a read of state (grains/nodes.ts `nodeOrigins`), since only such a value
+ * shares a node with it, whatever the relations by types find.
+ */
+function holdsAgainst(state: FlowState, holder: CopyHolder, opener: CopyHolder): boolean {
+  return opener.kind === 'value' || (holder.kind === 'value' && state.stateReads.has(holder.value));
+}
+
 /**
  * The holder `node` stands for (the banner): a flow value (a variable's cell is its variable),
- * `kept` state, or none for a value a call computes itself.
+ * `kept` state, or none for a value a call computes itself. A closure holds what it captured; a
+ * cell it captured is its variable's storage, which the closure keeps alive: as `storage` the
+ * variable stands for it, as `keeper` the closure.
  */
-function holderOf(nodes: Nodes, node: NodeId): CopyHolder | undefined {
+function holderOf(nodes: Nodes, node: NodeId, as: 'storage' | 'keeper'): CopyHolder | undefined {
   if (node < 0) {
     return { kind: 'kept' };
   }
@@ -190,7 +276,14 @@ function holderOf(nodes: Nodes, node: NodeId): CopyHolder | undefined {
     }
   }
   const read = nodes.pathOf(node);
-  if (read === undefined || read.kind === 'saved') {
+  if (read === undefined) {
+    return undefined;
+  }
+  if (read.part.kind === 'capture') {
+    const cell = as === 'storage' && nodes.isCellNode(node);
+    return holderOf(nodes, cell ? read.part.source : read.root, as);
+  }
+  if (read.kind === 'saved') {
     return undefined;
   }
   // Behind a handle is that handle's state; any other part, an item of an unbounded node, what a
@@ -200,7 +293,7 @@ function holderOf(nodes: Nodes, node: NodeId): CopyHolder | undefined {
   if (readsBehindHandle(nodes, read)) {
     return { kind: 'kept' };
   }
-  return holderOf(nodes, read.root);
+  return holderOf(nodes, read.root, as);
 }
 
 /** The transient whose cell `node` is, if it is one. */
@@ -223,54 +316,119 @@ function sameHolder(first: CopyHolder, second: CopyHolder): boolean {
     : second.kind === 'value' && first.value === second.value;
 }
 
-/** One of each holder, found directly where any finding of it is. */
-function distinct(found: readonly FoundHolder[]): readonly FoundHolder[] {
-  return found.flatMap((each, index) =>
-    found.findIndex((other) => sameHolder(other.holder, each.holder)) === index
-      ? [
-          {
-            holder: each.holder,
-            directly: found.some(
-              (other) => sameHolder(other.holder, each.holder) && other.directly,
-            ),
-          },
-        ]
-      : [],
+/** One of each holder. */
+function distinct(found: readonly CopyHolder[]): readonly CopyHolder[] {
+  return found.filter(
+    (each, index) => found.findIndex((other) => sameHolder(other, each)) === index,
   );
 }
 
 /**
  * Notes, where code nobody sees runs, that it may open state the flow holds a read of whatever
- * node of it is still named: every value of the flow alive there is a holder it may open past, which
- * the demands narrow to the values read of state.
+ * node of it is still named: every value of the flow alive there holding a read of state is a
+ * holder it may open past.
  */
 export function noteStateOpening(located: Located): void {
-  noteStateOpened(located, 'unseen', () => false);
+  if (records(located)) {
+    noteStateOpened(located, () => false, { by: 'unseen' });
+  }
 }
 
 /**
  * Notes that a disposal may run here (the banner), opening state as code nobody sees does, past
- * every value of the flow alive here but one `handedOn` into what lets go of its old value.
+ * every value of the flow alive here but one `handedOn` into what lets go of its old value, letting
+ * go of the values of the flow `letting`.
  */
-export function noteDisposalOpening(located: Located, handedOn: (value: ValueId) => boolean): void {
-  noteStateOpened(located, 'disposal', handedOn);
-}
-
-function noteStateOpened(
-  { analysis, state }: Located,
-  by: OpenedBy,
-  passed: (value: ValueId) => boolean,
+export function noteDisposalOpening(
+  located: Located,
+  {
+    handedOn,
+    letting,
+  }: { readonly handedOn: (value: ValueId) => boolean; readonly letting: readonly NodeId[] },
 ): void {
-  if (!(analysis.recording && analysis.context.policy.recordsCopies)) {
+  if (!records(located)) {
     return;
   }
+  const { analysis, state } = located;
+  const letGo = letting.flatMap((value): readonly LetGo[] => {
+    const opener = holderOf(analysis.nodes, value, 'storage');
+    if (opener === undefined || !state.reach.isLive(value)) {
+      return [];
+    }
+    // A read of state is held by that state, whoever holds what it was read through.
+    const others = nodeHoldersOf(located, { node: value, opener, own: true });
+    const holders = state.stateReads.has(value) ? [...others, stateHolder] : others;
+    return [{ kind: 'value', value, holders }];
+  });
+  noteStateOpened(located, handedOn, { by: 'disposal', letGo });
+}
+
+/**
+ * Notes that a write replacing what `node`, a place's value, holds may run a disposal, past the
+ * holders of that value but `root`, the place's, and the value `written` there.
+ */
+export function noteReplacedOpening(
+  located: Located,
+  {
+    node,
+    root,
+    written,
+  }: { readonly node: NodeId; readonly root: NodeId; readonly written: ValueId },
+): void {
+  if (!records(located)) {
+    return;
+  }
+  const opener = holderOf(located.analysis.nodes, root, 'storage') ?? stateHolder;
+  const holders = nodeHoldersOf(located, { node, opener, own: false }).filter(
+    (holder) => !(holder.kind === 'value' && holder.value === written),
+  );
+  noteStateOpened(located, (value) => value === written, {
+    by: 'disposal',
+    letGo: [{ kind: 'replaced', holders }],
+  });
+}
+
+/**
+ * Whether `holder` may hold a node at all: state, or a value of the flow whose type may hold an
+ * unbounded node, a function value, holding what it captured, or an async call's future, whose
+ * frame holds what its call was given.
+ */
+function mayHoldNode({ nodes, context }: BodyAnalysis, holder: CopyHolder): boolean {
+  if (holder.kind === 'kept') {
+    return true;
+  }
+  const type = nodes.flow.values[holder.value]?.type;
+  return (
+    type === undefined ||
+    context.facts.holdsUnbounded(type) ||
+    type.kind === 'function' ||
+    futuresOf(nodes.flow).has(holder.value)
+  );
+}
+
+/** Whether the run `located` is on records the copy demands' openings. */
+function records({ analysis }: Located): boolean {
+  return analysis.recording && analysis.context.policy.recordsCopies;
+}
+
+/** Notes state opened as `opened` says, past every value of the flow alive here but one `passed`. */
+function noteStateOpened(
+  { analysis, state }: Located,
+  passed: (value: ValueId) => boolean,
+  opened: OpenedBy,
+): void {
   const size = analysis.nodes.flow.values.length;
   const holders = state.reach
     .live()
     .filter(
       (node) =>
-        node >= 0 && node < size && !analysis.nodes.flow.captures.includes(node) && !passed(node),
+        node >= 0 &&
+        node < size &&
+        !analysis.nodes.flow.captures.includes(node) &&
+        !passed(node) &&
+        state.stateReads.has(node),
     )
-    .map((value): FoundHolder => ({ holder: { kind: 'value', value }, directly: true }));
-  analysis.copies.note({ opener: { kind: 'kept' }, own: true, holders, by });
+    .map((value): CopyHolder => ({ kind: 'value', value }))
+    .filter((holder) => mayHoldNode(analysis, holder));
+  analysis.copies.note({ opener: stateHolder, own: true, holders, ...opened });
 }

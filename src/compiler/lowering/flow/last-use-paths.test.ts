@@ -82,7 +82,7 @@ live async fn main() -> Array<Int>:
 live async fn main() -> Array<Int>:
   let a = [1, 2]
   let read = fn(): a.length()
-  let b = a
+  let b = clone(a)
   b.push(3)
   [read(), b.length()]
 `,
@@ -121,7 +121,7 @@ live async fn main() -> Array<Int>:
     main: `
 live async fn main() -> Array<Int>:
   let pair = ([1], [2])
-  let first = pair.0
+  let first = clone(pair.0)
   let moved = clone(pair)
   moved.0.push(5)
   first

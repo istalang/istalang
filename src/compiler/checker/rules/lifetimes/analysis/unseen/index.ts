@@ -27,9 +27,9 @@ import {
   nodesAreValues,
 } from '../../type-facts/reach.ts';
 import type { BodyAnalysis } from '../body.ts';
-import { apart, candidatesIn } from '../callers/inputs.ts';
+import { apart, candidatesIn, isInputRooted } from '../callers/inputs.ts';
 import { noteCopyOpenings, noteStateOpening } from '../copy-openings.ts';
-import type { FlowState } from '../state/flow-state.ts';
+import type { FlowState } from '../state/flow-state/facts.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 
 import { endPath } from '../state/paths.ts';
@@ -79,7 +79,7 @@ export function runUnseen(analysis: BodyAnalysis, state: FlowState, call?: Unsee
     analysis,
     state,
     [...reached].filter((node) => state.reach.isLive(node)),
-    held,
+    { held, waits: call === undefined && !analysis.context.policy.relatesInputsAtWaits },
   );
   for (const node of reached) {
     if (analysis.nodes.isCellNode(node) && state.reach.isLive(node)) {
@@ -257,18 +257,23 @@ function separate(
 
 /**
  * What `live` may come to reach of each other, and what reaches them comes to reach too; never a
- * value `held` says the code may only read (`heldByWords`).
+ * value `held` says the code may only read (`heldByWords`). Where the body `waits`, at a grain
+ * leaving its inputs to its callers (grains/policy.ts `relatesInputsAtWaits`), two values each an
+ * input or one with an input are left unrelated.
  */
 function closeOver(
   analysis: BodyAnalysis,
   state: FlowState,
   live: readonly NodeId[],
-  held: ReadonlySet<NodeId>,
+  { held, waits }: { readonly held: ReadonlySet<NodeId>; readonly waits: boolean },
 ): void {
   const reaches = live.map((node) => [node, analysis.nodes.reachOf(node)] as const);
+  const given = (node: NodeId) =>
+    [node, ...state.reach.aliasesOf(node)].some((each) => isInputRooted(analysis.nodes, each));
+  const callers = (pair: readonly NodeId[]) => waits && pair.every(given);
   for (const [index, [first, firstReach]] of reaches.entries()) {
     for (const [second, secondReach] of reaches.slice(index + 1)) {
-      if (!oneHandle(analysis, state, [first, second])) {
+      if (!(oneHandle(analysis, state, [first, second]) || callers([first, second]))) {
         relateByTypes(state, [first, firstReach], [second, secondReach], held);
       }
     }

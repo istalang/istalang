@@ -18,7 +18,8 @@
  * - **Paths** are the parts reads name from a variable, interned by root and part, so reading
  *   `self->slot` twice names one value until a write may change it (design.md §5.2).
  * - **Last uses:** a temporary used only in the block computing it ends after its last use there,
- *   so a statement's temporaries don't linger in the state.
+ *   so a statement's temporaries don't linger in the state; a read of a variable at a name that may
+ *   reach a disposable ends where its construct releases it, as lowering lets go of it (§16).
  * - **A value of no recorded type** (a temporary the IR's builder leaves untyped, such as a
  *   pattern's step or a loop's cursor step) is any value: it may reach a disposable, and anything
  *   at all, so the operations making it relate it as they would any other.
@@ -27,10 +28,11 @@
 import { memo } from '../../../../../../foundation/structures/memo/index.ts';
 import type { VariableEntity } from '../../../../../binder/entities/variables.ts';
 import type { Relevance } from '../../../../contexts/context.ts';
-import { transientsOf } from '../../../../surface/flow/flow-graph.ts';
 import type { FlowFunction, Operation, ValueId } from '../../../../surface/flow/flow-ir.ts';
+import { namedReadEndsOf } from '../../../../surface/flow/releases.ts';
 import { lastUsesOf } from '../../../../surface/flow/uses.ts';
 import type { Type } from '../../../../types/type/index.ts';
+import { entryValuesOf } from '../../../flow/entry-values.ts';
 import { type Input, sameInput } from '../../input.ts';
 import { anyReach, type Grain, type HandleReach } from '../../type-facts/reach.ts';
 import type { NodeId } from './node-numbering.ts';
@@ -90,7 +92,7 @@ export class Nodes {
   readonly #tracked = new Map<NodeId, boolean>();
   /** Each node's reach by its type, which never changes: the analysis asks it of every pair. */
   readonly #reaches = new Map<NodeId, HandleReach>();
-  readonly #lastUses: ReadonlyMap<Operation, readonly ValueId[]>;
+  #ends: ReadonlyMap<Operation, readonly ValueId[]> | undefined;
   readonly #assigned: ReadonlySet<ValueId>;
 
   constructor(flow: FlowFunction, facts: TypeFacts, inputParts: boolean) {
@@ -100,7 +102,6 @@ export class Nodes {
     this.#size = flow.values.length;
     this.#inputs = [...inputSlots(flow, this.#size, facts.cellOf)];
     this.#owned = this.#inputs.filter((slot) => !this.isCellNode(slot.node)).length;
-    this.#lastUses = lastUsesOf(flow);
     this.#assigned = new Set(
       flow.blocks.flatMap(({ operations }) =>
         operations.flatMap((operation) => ('into' in operation ? [operation.into] : [])),
@@ -197,10 +198,15 @@ export class Nodes {
 
   /** Whether the node stands for a compiler-owned cell, including a saved capture or a related slot. */
   isCellNode(node: NodeId): boolean {
+    return this.cellVariableOf(node) !== undefined;
+  }
+
+  /** The variable whose cell `node` stands for: the cell, a capture of it, or a related slot. */
+  cellVariableOf(node: NodeId): ValueId | undefined {
     const part = this.pathOf(node)?.part;
     return part?.kind === 'capture' || part?.kind === 'related'
-      ? this.isCellNode(part.source)
-      : this.variableInCell(node) !== undefined;
+      ? this.cellVariableOf(part.source)
+      : this.variableInCell(node);
   }
 
   /** The node of the part `part` of `root`'s value, read as `kind`, of type `type`. */
@@ -319,9 +325,31 @@ export class Nodes {
     return type !== undefined && this.#facts.isOnlyItsParts(type);
   }
 
-  /** The temporaries whose last use `operation` is. */
+  /** The temporaries ending after `operation` (the banner's last uses). */
   endingAfter(operation: Operation): readonly ValueId[] {
-    return this.#lastUses.get(operation) ?? [];
+    this.#ends ??= this.#endsOf();
+    return this.#ends.get(operation) ?? [];
+  }
+
+  /**
+   * Where each temporary ends: after its last use, but a read of a variable at a name that may
+   * reach a disposable at the release listing it, where lowering lets go of it (§16).
+   */
+  #endsOf(): ReadonlyMap<Operation, readonly ValueId[]> {
+    const released: ReadonlyMap<ValueId, Operation> = namedReadEndsOf(this.flow, (each) =>
+      this.reachesDisposable(each),
+    );
+    const ends = new Map<Operation, ValueId[]>();
+    for (const [operation, values] of lastUsesOf(this.flow)) {
+      ends.set(
+        operation,
+        values.filter((value) => !released.has(value)),
+      );
+    }
+    for (const [read, release] of released) {
+      memo(ends, release, () => []).push(read);
+    }
+    return ends;
   }
 }
 
@@ -341,14 +369,13 @@ function inputSlots(
       slots.push({ input, value, type });
     }
   };
-  for (const [index, value] of flow.parameters.entries()) {
-    slot({ kind: 'parameter', index }, value);
-  }
-  for (const [index, value] of flow.captures.entries()) {
-    slot({ kind: 'capture', index }, value);
-  }
-  if (flow.self !== undefined) {
-    slot({ kind: 'self' }, flow.self);
+  const entries = entryValuesOf(flow);
+  for (const entry of entries) {
+    if (entry.role === 'parameter' || entry.role === 'capture') {
+      slot({ kind: entry.role, index: entry.index }, entry.value);
+    } else if (entry.role === 'self') {
+      slot({ kind: 'self' }, entry.value);
+    }
   }
   const globals = new Set<unknown>();
   flow.values.forEach((value, index) => {
@@ -368,11 +395,15 @@ function inputSlots(
     const type = cellOf(found.type);
     return [{ input: input(found.entity, type), value, type, node: size + value }];
   };
-  const cells = flow.captures.flatMap((value, index) =>
-    cellSlot(value, () => ({ kind: 'cell', index })),
+  const cells = entries.flatMap((entry) =>
+    entry.role === 'capture'
+      ? cellSlot(entry.value, () => ({ kind: 'cell', index: entry.index }))
+      : [],
   );
-  const transients = transientsOf(flow).flatMap((value) =>
-    cellSlot(value, (entity, type) => ({ kind: 'global', entity, type })),
+  const transients = entries.flatMap((entry) =>
+    entry.role === 'transient'
+      ? cellSlot(entry.value, (entity, type) => ({ kind: 'global', entity, type }))
+      : [],
   );
   return [...own, ...cells, ...transients];
 }

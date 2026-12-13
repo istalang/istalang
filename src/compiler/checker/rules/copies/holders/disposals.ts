@@ -1,21 +1,22 @@
 /**
  * Where a disposal runs (proposal 25B, rule 6: a release judged as the call `dispose(x)`): the
  * `nodes` grain notes a disposal's opening wherever a value that may reach a disposable is let go
- * (lifetimes/analysis/copy-openings.ts), and this decides, as lowering lets go, whether a holder's
- * last hold of one ends there, so `dispose` may run, and which holders still hold as it does.
+ * (lifetimes/analysis/copy-openings.ts), with the other holders of each node let go of there, and
+ * this decides, as lowering lets go, whether a holder's last hold of one ends there, so `dispose`
+ * may run, and which holders still hold as it does.
  *
  * - **A release** lets go of its values and the held reads it names; one may dispose that is a
  *   variable still lingering (holder-ends.ts), or a temporary that may reach a disposable, holding
  *   its own value (a held read among them), that no other holder took: a copy of it, or a keep
  *   (keeps.ts: a value made of it, a write of it, a call keeping it), which then disposes it where
- *   it lets go. Neither does if what it was read out of still holds it: an item (a loop's cursor
- *   holds what it iterates), an element, a part, or, for a temporary, a handle's state; a `clone`'s
- *   value shares its argument's node, so what the argument was read out of holds it too.
+ *   it lets go. Neither does where another holder the grain found still holds its node there: a
+ *   value of the flow holding on, a loop's cursor, or, for a temporary, state, which holds a read
+ *   of it through its short life. One the grain has no longer live was let go of where it ended.
  * - **A returning exit** lets go of the variables lingering to the flow's end, but its result and
  *   the variable it is read from at its name, whose value the caller holds on.
- * - **A write replacing a part,** whose old value only the place held (the grain notes none where a
- *   value of the flow still holds it), and **a reassignment** of a variable still lingering, let go
- *   of an old value, never a holder of the flow.
+ * - **A write replacing a part** lets go of the part's old value where no value of the flow still
+ *   holds it, and **a reassignment** of a variable still lingering of the variable's, never a holder
+ *   of the flow.
  * - **Let go together:** what one release or exit lets go of loses its holds at once, before any
  *   disposal runs (runtime `Lifetimes.letGo`), so none of it holds as one runs, nor keeps another
  *   from being disposed.
@@ -23,23 +24,43 @@
 
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { ValueId } from '../../../surface/flow/flow-ir.ts';
+import { lettingGoOf } from '../../../surface/flow/releases.ts';
 import type { FlowPosition } from '../../../surface/flow/uses.ts';
-import { isHandleType } from '../../../types/properties/handles.ts';
+import type { CopyHolder, CopyOpening } from '../../lifetimes/analysis/copy-openings.ts';
 import type { SummaryAt } from '../blame.ts';
 import type { CopyFlow } from '../flow-facts.ts';
-import { originOf, readOutOf } from '../flow-values.ts';
+import { originOf } from '../flow-values.ts';
 import { keepsByPosition } from '../keeps.ts';
 
-/** Whether a disposal runs at `at`, an operation's position or a returning block's exit's. */
-export function disposesAt(copy: CopyFlow, summaryAt: SummaryAt, at: FlowPosition): boolean {
+/**
+ * Whether a disposal runs at `at`, an operation's position or a returning block's exit's, where
+ * `opening` notes what it lets go of and who else holds each (lifetimes/analysis/copy-openings.ts).
+ */
+export function disposesAt(
+  copy: CopyFlow,
+  summaryAt: SummaryAt,
+  {
+    opening,
+    at,
+  }: {
+    readonly opening: Extract<CopyOpening, { readonly by: 'disposal' }>;
+    readonly at: FlowPosition;
+  },
+): boolean {
   const operation = operationAt(copy, at);
   switch (operation?.op) {
     case 'write':
-      return true;
+      return opening.letGo.every(({ holders }) => !heldElsewhere(copy, at, holders, false));
     case 'copy':
       return copy.lingersBefore(operation.into, at);
     default:
-      return lettingGoAt(copy, at).some((value) => mayDispose(copy, summaryAt, value, at));
+      // A value the grain has no longer live there was let go of already, where it ended.
+      return lettingGoAt(copy, at).some((value) => {
+        const holders = opening.letGo.find(
+          (each) => each.kind === 'value' && each.value === value,
+        )?.holders;
+        return holders !== undefined && mayDispose(copy, summaryAt, { value, holders, at });
+      });
   }
 }
 
@@ -47,7 +68,7 @@ export function disposesAt(copy: CopyFlow, summaryAt: SummaryAt, at: FlowPositio
 export function lettingGoAt(copy: CopyFlow, at: FlowPosition): readonly ValueId[] {
   const operation = operationAt(copy, at);
   if (operation !== undefined) {
-    return operation.op === 'release' ? [...operation.values, ...operation.namedReads] : [];
+    return operation.op === 'release' ? lettingGoOf(operation) : [];
   }
   // The flow's result, and the variable it is read from at its name, are the caller's past its end.
   const exit = copy.flow.blocks[at.block]?.exit;
@@ -59,56 +80,47 @@ export function lettingGoAt(copy: CopyFlow, at: FlowPosition): readonly ValueId[
 }
 
 /** Whether letting go of `value` at `at` may end the last hold of one reaching a disposable. */
-function mayDispose(copy: CopyFlow, summaryAt: SummaryAt, value: ValueId, at: FlowPosition) {
-  const holdsOwn =
-    copy.flow.values[value]?.kind === 'temporary'
-      ? reachesDisposable(copy, value) &&
-        (copy.lingersBefore(value, at) || !copy.borrows(value)) &&
-        !takenOf(copy, summaryAt).has(value)
-      : copy.lingersBefore(value, at);
-  return holdsOwn && !heldByWhatItWasReadOutOf(copy, summaryAt, value, at);
-}
-
-/**
- * Whether what `value` was read out of still holds it at `at`: an item, an element or a part of a
- * collection still held is no last hold, nor is a temporary read of a handle's state, through its
- * short life; a variable's read of state is, since a write may replace it there meanwhile.
- */
-function heldByWhatItWasReadOutOf(
+function mayDispose(
   copy: CopyFlow,
   summaryAt: SummaryAt,
-  value: ValueId,
-  at: FlowPosition,
+  {
+    value,
+    holders,
+    at,
+  }: {
+    readonly value: ValueId;
+    readonly holders: readonly CopyHolder[];
+    readonly at: FlowPosition;
+  },
 ): boolean {
   const temporary = copy.flow.values[value]?.kind === 'temporary';
-  const lettingGo = lettingGoAt(copy, at);
-  return sourcesOf(copy, summaryAt, value).some((source) => {
-    if (lettingGo.includes(source)) {
-      return false;
-    }
-    const type = copy.flow.values[source]?.type;
-    if (type !== undefined && isHandleType(type)) {
-      return temporary;
-    }
-    return copy.lingersBefore(source, at) || copy.holdsAt(source, at) || isCursor(copy, source);
-  });
+  const holdsOwn = temporary
+    ? reachesDisposable(copy, value) &&
+      (copy.lingersBefore(value, at) || !copy.borrows(value)) &&
+      !takenOf(copy, summaryAt).has(value)
+    : copy.lingersBefore(value, at);
+  return holdsOwn && !heldElsewhere(copy, at, holders, temporary);
 }
 
 /**
- * What `value` was read out of (flow-values.ts `readOutOf`), and for a `clone`'s value, which
- * shares its argument's node, what that argument was read out of too.
+ * Whether one of `holders`, the other holders of a node let go of at `at`, still holds it there,
+ * being let go of by nothing there: a value of the flow holding on, or a loop's cursor, holding
+ * what it iterates while the loop runs; state only for a `temporary`, a read of it through its
+ * short life, where a variable's may be replaced there meanwhile.
  */
-function sourcesOf(copy: CopyFlow, summaryAt: SummaryAt, value: ValueId): readonly ValueId[] {
-  const origin = copy.fromClone(value) ? originOf(copy, value) : undefined;
-  const [cloned] = origin?.op === 'call' ? origin.arguments : [];
-  const shared =
-    cloned?.kind === 'value' ? [cloned.value, ...readOutOf(copy, summaryAt, cloned.value)] : [];
-  return [...readOutOf(copy, summaryAt, value), ...shared];
-}
-
-/** Whether `value` is a loop's cursor, holding what it iterates while the loop runs. */
-function isCursor(copy: CopyFlow, value: ValueId): boolean {
-  return iteratedBy(copy, value) !== undefined;
+function heldElsewhere(
+  copy: CopyFlow,
+  at: FlowPosition,
+  holders: readonly CopyHolder[],
+  temporary: boolean,
+): boolean {
+  const lettingGo = lettingGoAt(copy, at);
+  return holders.some((holder) =>
+    holder.kind === 'kept'
+      ? temporary
+      : !lettingGo.includes(holder.value) &&
+        (copy.lingersBefore(holder.value, at) || copy.holdsAt(holder.value, at)),
+  );
 }
 
 /** What `value`, a loop's cursor, iterates: the value its `iterate` call was given. */

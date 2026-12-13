@@ -32,7 +32,8 @@ import type { AnalysisContext } from './context.ts';
 import { type CopyOpening, noteDisposalOpening } from './copy-openings.ts';
 import { runOperation } from './operations.ts';
 import { entryState } from './state/entry-state.ts';
-import { clonedState, type FlowState, joinedStates } from './state/flow-state.ts';
+import { clonedState, type FlowState, isSettled } from './state/flow-state/facts.ts';
+import { joinedStates } from './state/flow-state/index.ts';
 import { Nodes } from './state/nodes.ts';
 import { lazilySeparated, requiringSeparations, type Separated } from './unseen/separation.ts';
 
@@ -144,11 +145,7 @@ function runToFixpoint(
   const { nested } = how;
   const rule: ForwardRule<FlowState> = {
     join: (states) => joinedStates(nodes, states),
-    settled: (earlier, later) =>
-      later.reach.size() === earlier.reach.size() &&
-      later.canon.size === earlier.canon.size &&
-      later.callees.size === earlier.callees.size &&
-      later.gives.size === earlier.gives.size,
+    settled: isSettled,
     operation: (operation, state) => {
       runOperation(analysis, state, operation);
       return state;
@@ -208,7 +205,11 @@ function runRecording(
   }
   if (block.exit.kind === 'return') {
     // What the flow holds on to its end lets go there, where a disposal may run.
-    noteDisposalOpening({ analysis, state }, () => false);
+    const { flow } = analysis.nodes;
+    const values = state.reach
+      .live()
+      .filter((node) => node >= 0 && node < flow.values.length && !flow.captures.includes(node));
+    noteDisposalOpening({ analysis, state }, { handedOn: () => false, letting: values });
     analysis.copies.exited(block);
     ends.returns.push({ state, value: block.exit.value });
   } else if (isAsync && block.exit.kind === 'stop') {

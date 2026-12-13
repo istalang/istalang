@@ -289,10 +289,6 @@ export class ReachState {
     this.#contained(into, part);
   }
 
-  #reachersOf(node: NodeId): readonly NodeId[] {
-    return [...this.#live].filter((each) => this.reaches(each, node));
-  }
-
   /** What `into` gets of `part`'s relations when it holds what `part` holds directly. */
   #contained(into: NodeId, part: NodeId, apart?: ReadonlySet<NodeId>): void {
     const kept = (each: NodeId) => apart?.has(each) !== true;
@@ -307,7 +303,7 @@ export class ReachState {
     for (const each of this.reachedFrom(part).filter(kept)) {
       this.addReach(into, each);
     }
-    for (const each of this.#reachersOf(part).filter(kept)) {
+    for (const each of [...this.#live].filter((live) => kept(live) && this.reaches(live, part))) {
       this.addReach(each, into);
     }
     for (const each of this.sharesOf(part).filter(kept)) {
@@ -352,8 +348,13 @@ export class ReachState {
     const kept = (each: NodeId) => each !== into && apart?.has(each) !== true;
     const reached = this.reachedFrom(from).filter(kept);
     const shared = this.sharesOf(from).filter(kept);
-    // Share holds only between live values, and both ways.
-    const sharing = [from, ...shared].filter((each) => kept(each) && this.#live.has(each));
+    // Share holds only between live values, and both ways. What `from` only reaches could reach
+    // `into` only through a cycle, which the write closing it relates itself (`link`).
+    const reachedOnly = (each: NodeId) =>
+      this.reaches(from, each) && !this.reaches(each, from) && !this.aliases(each, from);
+    const sharing = [from, ...shared].filter(
+      (each) => kept(each) && this.#live.has(each) && !reachedOnly(each),
+    );
     this.addReach(from, into);
     this.addWhole(into, from);
     for (const each of reached) {

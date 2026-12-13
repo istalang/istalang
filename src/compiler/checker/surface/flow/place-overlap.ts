@@ -2,7 +2,7 @@
  * Whether two places overlap (§4.5, §7.3; proposal 25B, rule 7), the one predicate over a place's
  * root and steps. Each producer of places has one converter to that path: an assignment's
  * targets, off the syntax (constructs/statements/distinct-places.ts), and a flow's places
- * (rules/flow/place-paths.ts), which the lend rule and the copies a `clone` asks for read.
+ * (rules/lends/place-paths.ts), which the lend rule reads.
  *
  * - **A place is a root and steps** (`OverlapPath`): a field or tuple element by name, an element
  *   whose key is known only when running, or the value behind a handle. A step that is the same

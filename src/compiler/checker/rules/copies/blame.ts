@@ -14,8 +14,9 @@
  *   holder it came from is followed instead.
  * - **Kept in a holder:** a holder reaching the opened node through what it keeps was given it by a
  *   call keeping an argument in it (its summary) or a write into it.
- * - **Held by state:** what state holds the flow gave it out of the opened variable, at a copy out
- *   of it it held on past (`copiedOutOf`).
+ * - **Kept from the opener:** a keep of the opener's value, or a part read out of it, into a holder
+ *   of the opened node while the opener lives on, is where that holder appeared (`keptInHolders`): a
+ *   handle keeps into its state.
  */
 
 import type { NodeOf } from '../../../syntax/tree/node.ts';
@@ -23,11 +24,15 @@ import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import type { Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
+import { isAsyncCall } from '../flow/given-values.ts';
+import { argumentFilling } from '../flow/passed-places.ts';
+import type { CopyHolder } from '../lifetimes/analysis/copy-openings.ts';
+import { holdsPartsInside } from '../lifetimes/analysis/grains/nodes.ts';
+import { ownParameterOf } from '../lifetimes/input.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
 import type { CopyFlow } from './flow-facts.ts';
-import { argumentFilling, holdsPartsInside, ownParameterOf, rootOf } from './flow-values.ts';
-import { isAsyncCall } from './holders/holder-ends.ts';
-import { keptValuesOf } from './keeps.ts';
+import { readOutOf, rootOf } from './flow-values.ts';
+import { type KeptIn, keepsByPosition, keptValuesOf } from './keeps.ts';
 
 /** Where an extra holder appears: the expression a `clone` wraps, computing `value`. */
 export interface ExtraHolder {
@@ -72,44 +77,48 @@ export function extraHoldersOf(
 }
 
 /**
- * Where a second holder of `variable`'s value appeared before `at`, whatever came to hold it: each
- * copy out of it it holds on past, owned rather than borrowed, or written into a variable. For an opening whose other holder
- * is state, which holds what the flow gave it.
+ * Where the flow kept `opener`'s value, or a part read out of it, before `at` in one of `holders`
+ * while the opener lived on past the keep: the second holder's site, as the keep handed it on (a
+ * handle keeps into its state).
  */
-export function copiedOutOf(
+export function keptInHolders(
   copy: CopyFlow,
-  variable: ValueId,
-  at: FlowPosition,
+  summaryAt: SummaryAt,
+  {
+    opener,
+    at,
+    holders,
+  }: {
+    readonly opener: ValueId;
+    readonly at: FlowPosition;
+    readonly holders: readonly CopyHolder[];
+  },
 ): readonly ExtraHolder[] {
-  return copy.flow.blocks.flatMap(({ operations }) =>
-    operations.flatMap((operation) => {
-      const position = copy.positionOf(operation);
-      const site = operation.op === 'copy' ? copy.siteOf(operation.into) : undefined;
-      return operation.op === 'copy' &&
-        operation.from === variable &&
-        site !== undefined &&
-        position !== undefined &&
-        copy.runsBefore(position, at) &&
-        copy.holdsAt(variable, position) &&
-        isOwned(copy, operation.into)
-        ? [{ site, value: operation.into }]
-        : [];
-    }),
-  );
-}
-
-/** Whether `value` is a holder of its own: not borrowed, or written into a variable. */
-function isOwned(copy: CopyFlow, value: ValueId): boolean {
-  return (
-    !copy.borrows(value) ||
-    copy.flow.values.some(
-      (each, variable) =>
-        each.kind === 'variable' &&
-        copy
-          .writersOf(variable)
-          .some(({ operation }) => operation.op === 'copy' && operation.from === value),
-    )
-  );
+  const state = holders.some((holder) => holder.kind === 'kept');
+  const holdsInto = (into: KeptIn): boolean => {
+    if (into.kind === 'kept') {
+      return state;
+    }
+    if (into.kind !== 'value' || into.value === opener) {
+      return false;
+    }
+    const type = copy.flow.values[into.value]?.type;
+    return type !== undefined && isHandleType(type)
+      ? state
+      : holders.some((holder) => holder.kind === 'value' && holder.value === into.value);
+  };
+  return keepsByPosition(copy, summaryAt).flatMap(({ position, value, into }) => {
+    const site = copy.siteOf(value);
+    return site !== undefined &&
+      copy.runsBefore(position, at) &&
+      !copy.fromClone(value) &&
+      copy.mayHoldNodes(value) &&
+      readOutOf(copy, summaryAt, value).has(opener) &&
+      copy.liveAfter(opener, position) &&
+      holdsInto(into)
+      ? [{ site, value }]
+      : [];
+  });
 }
 
 /** How a search goes on from a value, as of a position. */
@@ -127,8 +136,7 @@ function appearedIn(
 ): readonly ExtraHolder[] {
   // A variable, or a temporary each branch of a choice writes, takes what each write hands it.
   if (copy.flow.values[value]?.kind === 'variable' || copy.writersOf(value).length > 1) {
-    writtenFrom(copy, { value, at, visit });
-    return [];
+    return writtenFrom(copy, { value, at, visit });
   }
   const producer = copy.producerOf(value);
   if (producer === undefined) {
@@ -198,7 +206,11 @@ function readAppeared(
   return readHoldsOn(copy, read, position) ? extra : [];
 }
 
-/** What the writes of `value` running before `at` handed it on from: each copy's source. */
+/**
+ * What the writes of `value` running before `at` handed it on from, each copy's source, and where
+ * a part a write reads into it appeared: a temporary a choice's branch reads into is the holder
+ * there, a variable a pattern binds its subject's.
+ */
 function writtenFrom(
   copy: CopyFlow,
   {
@@ -206,16 +218,24 @@ function writtenFrom(
     at,
     visit,
   }: { readonly value: ValueId; readonly at: FlowPosition | undefined; readonly visit: Visit },
-): void {
-  for (const { operation, at: written } of copy.writersOf(value)) {
+): readonly ExtraHolder[] {
+  const site = copy.flow.values[value]?.kind === 'temporary' ? copy.siteOf(value) : undefined;
+  const extra = site === undefined ? [] : [{ site, value }];
+  return copy.writersOf(value).flatMap(({ operation, at: written }) => {
+    const before = at === undefined || copy.runsBefore(written, at);
     if (
-      operation.op === 'copy' &&
-      operation.into === value &&
-      (at === undefined || copy.runsBefore(written, at))
+      !before ||
+      (operation.op !== 'read' && operation.op !== 'copy') ||
+      operation.into !== value
     ) {
-      visit(operation.from, written);
+      return [];
     }
-  }
+    if (operation.op === 'read') {
+      return readAppeared(copy, operation, { extra, position: written, visit });
+    }
+    visit(operation.from, written);
+    return [];
+  });
 }
 
 /** Whether a part `read` reads stays held by what it was read out of past it (the banner). */
@@ -265,7 +285,12 @@ function callAppeared(
   if (summary === undefined) {
     return extra;
   }
-  const related = summary.result.relations.filter(({ relation }) => relation !== 'movedFrom');
+  // What the result holds behind its node relates as the result does: an input's state holding
+  // its items holds what the result holds.
+  const { result } = summary;
+  const related = [...result.relations, ...(result.items?.relations ?? [])].filter(
+    ({ relation }) => relation !== 'movedFrom',
+  );
   if (related.length === 0) {
     return [];
   }

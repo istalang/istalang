@@ -13,7 +13,7 @@
  *   or stops, since its caller runs on from its first wait with what it did so far.
  */
 
-import type { ValueId } from '../../../../surface/flow/flow-ir.ts';
+import type { FlowFunction, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { type Input, inputKey, rootInput, sameInput } from '../../input.ts';
 import { joinedValue } from '../../summaries/given-value.ts';
 import { type Summary, summaryOf } from '../../summaries/summary.ts';
@@ -26,10 +26,11 @@ import {
   unrelatedValue,
 } from '../../summaries/summary-items.ts';
 import type { BodyAnalysis } from '../body.ts';
-import { type FlowState, type Given, joinedStates } from '../state/flow-state.ts';
+import type { FlowState, Given } from '../state/flow-state/facts.ts';
+import { joinedStates } from '../state/flow-state/index.ts';
 import type { NodeId } from '../state/node-numbering.ts';
-import type { InputSlot } from '../state/nodes.ts';
-import { partsApartOf } from '../state/paths.ts';
+import type { InputSlot, Nodes } from '../state/nodes.ts';
+import type { ReachState } from '../state/reach-state.ts';
 import { apart, type Candidate, candidatesIn } from './inputs.ts';
 
 /** A state where the function returns, and the value it returns there. */
@@ -60,7 +61,7 @@ export function summarize(
     gives,
     requirements: [...analysis.requirements.values()],
     always: [...analysis.always.values()],
-    callReach: isAsync ? callReachOf(slots, ends.seen) : [],
+    callReach: isAsync ? callReachOf(analysis, slots, ends.seen) : [],
     leaks: [...analysis.leaks.values()],
     unseen: analysis.unseen,
     calls: [...analysis.calls.values()],
@@ -77,22 +78,48 @@ export function summarize(
 
 /**
  * What an async call's future may come to reach: every input its frames hold at a wait, which,
- * since parameters live until the function ends, is every input; what a watching handle gave it
- * where something held it as it waited.
+ * since parameters live until the function ends, is every input; what a watching handle gave it,
+ * and, where a place is no holder (grains/policy.ts `resultHoldsPlaces`), a `&` parameter's
+ * value, where something of the frame but the parameter held it as it waited.
  */
-function callReachOf(slots: readonly InputSlot[], seen: readonly FlowState[]): readonly Input[] {
-  const heldAtWait = (node: NodeId) =>
-    seen.some((state) =>
-      state.reach
-        .live()
-        .some(
-          (each) =>
-            each !== node && (state.reach.reaches(each, node) || state.reach.aliases(each, node)),
-        ),
+function callReachOf(
+  { context, references, nodes }: BodyAnalysis,
+  slots: readonly InputSlot[],
+  seen: readonly FlowState[],
+): readonly Input[] {
+  const heldAtWait = (node: NodeId, holds: Holds) =>
+    seen.some(({ reach }) =>
+      reach.live().some((each) => each !== node && holds(reach, each, node)),
     );
   return slots
-    .filter((slot) => slot.input.kind !== 'watched' || heldAtWait(slot.node))
+    .filter((slot) =>
+      !context.policy.resultHoldsPlaces && references.has(slot.value)
+        ? heldAtWait(slot.value, heldByFrame(nodes.flow))
+        : slot.input.kind !== 'watched' || heldAtWait(slot.node, holdsAny),
+    )
     .map(({ input }) => input);
+}
+
+/** Whether `holder` may hold `node`, as `reach` relates them. */
+type Holds = (reach: ReachState, holder: NodeId, node: NodeId) => boolean;
+
+const holdsAny: Holds = (reach, holder, node) =>
+  reach.reaches(holder, node) || reach.aliases(holder, node);
+
+/**
+ * Whether `holder` holds `node` as a value of `flow`'s frame, a variable or a temporary but no
+ * capture: being it, or reaching it but through escaped state, which the caller sees itself.
+ */
+function heldByFrame(flow: FlowFunction): Holds {
+  return (reach, holder, node) =>
+    holder >= 0 &&
+    holder < flow.values.length &&
+    !flow.captures.includes(holder) &&
+    (reach.aliases(holder, node) ||
+      (reach.reaches(holder, node) &&
+        !reach
+          .reachedFrom(holder)
+          .some((each) => reach.isEscaped(each) && holdsAny(reach, each, node))));
 }
 
 /**
@@ -145,7 +172,7 @@ function effectOf(
   if (from.node === to.node) {
     // No input reaches itself as given: one that does now holds parts reaching each other.
     return joined.reach.reaches(from.node, from.node)
-      ? { from: from.input, to: from.input, inside: false }
+      ? { from: from.input, to: from.input, inside: false, lands: 'behind' }
       : undefined;
   }
   // Parts of one input start apart; inputs related as given relate their parts as given too.
@@ -161,12 +188,15 @@ function effectOf(
   }
   // A reference parameter is its caller's place: a value it holds that may be `to` holds `to`.
   const holds = analysis.references.has(from.node) && joined.reach.aliases(from.node, to.node);
-  if (holds || joined.reach.reaches(from.node, to.node)) {
-    return { from: from.input, to: to.input, inside: false };
+  if (holds) {
+    return { from: from.input, to: to.input, inside: false, lands: 'in' };
+  }
+  if (joined.reach.reaches(from.node, to.node)) {
+    return { from: from.input, to: to.input, inside: false, lands: 'behind' };
   }
   // `from` comes to reach what `to` holds: something read out of it, or sharing with it.
   return joined.reach.reachedFrom(from.node).some((node) => joined.reach.carriedBy(node, to.node))
-    ? { from: from.input, to: to.input, inside: true }
+    ? { from: from.input, to: to.input, inside: true, lands: 'behind' }
     : undefined;
 }
 
@@ -209,17 +239,30 @@ function resultsOf(
   const settlesSelfReaching = returned.some(
     ({ state, value }) => state.gives.get(value)?.reachesItself === true,
   );
-  const parts = isAsync ? undefined : partsGiven(analysis, returned, slots);
   return {
     result: {
       relations: [...result.values()],
       reachesItself: !isAsync && selfReaching,
-      ...(parts === undefined ? {} : { parts }),
+      ...(isAsync ? {} : insideGiven(analysis, returned, slots)),
     },
     gives: {
       relations: [...gives.values()],
       reachesItself: isAsync ? selfReaching : settlesSelfReaching,
     },
+  };
+}
+
+/** What the returned value's parts apart and items say beyond its relations (`GivenValue`). */
+function insideGiven(
+  analysis: BodyAnalysis,
+  returned: readonly (Return & { readonly value: ValueId })[],
+  slots: readonly InputSlot[],
+): Pick<GivenValue, 'parts' | 'items'> {
+  const parts = partsGiven(analysis, returned, slots);
+  const items = itemsGiven(analysis, returned, slots);
+  return {
+    ...(parts === undefined ? {} : { parts }),
+    ...(items === undefined ? {} : { items }),
   };
 }
 
@@ -254,6 +297,41 @@ function partsGiven(
     return { ...unrelatedValue, ...(parts.size === 0 ? {} : { parts: new Map(values) }) };
   });
   return byReturn.length === 0 ? undefined : joinedValue(byReturn).parts;
+}
+
+/**
+ * How what the returned value holds behind its node relates to each input, at the `nodes` grain:
+ * each relation of a node it reaches (`GivenValue.items`), and `reachedBy` for an input sharing a
+ * node with it that it doesn't hold, as one does that keeps an item read out of it, whose own node
+ * has ended. None where no item relates to an input.
+ */
+function itemsGiven(
+  analysis: BodyAnalysis,
+  returned: readonly (Return & { readonly value: ValueId })[],
+  slots: readonly InputSlot[],
+): GivenValue | undefined {
+  if (!analysis.context.policy.itemsOfInputs) {
+    return undefined;
+  }
+  const items = new Map<string, ResultRelation>();
+  for (const { state, value } of returned) {
+    const reached = state.reach.reachedFrom(value).filter((node) => node !== value);
+    for (const slot of slots) {
+      const input = analysis.inputNodeOf(slot);
+      const itemRelations = reached.flatMap((node) => resultRelations(state, node, input));
+      const reachingOwn =
+        state.reach.shares(input, value) &&
+        !state.reach.reaches(value, input) &&
+        !state.reach.aliases(value, input);
+      for (const relation of reachingOwn
+        ? [...itemRelations, 'reachedBy' as const]
+        : itemRelations) {
+        const toInput = { input: slot.input, relation };
+        items.set(relationKey(toInput), toInput);
+      }
+    }
+  }
+  return items.size === 0 ? undefined : { relations: [...items.values()], reachesItself: false };
 }
 
 /**
@@ -342,4 +420,19 @@ function isMovedOut(state: FlowState, value: NodeId, node: NodeId): boolean {
       (whole) =>
         whole === node || state.reach.aliases(whole, node) || state.reach.reaches(node, whole),
     );
+}
+
+/**
+ * The parts of `value` standing as path nodes of it in `state`, by key (`Nodes.partKey`): the parts
+ * of a tuple or struct made here (operations.ts), or ones read of it.
+ */
+function partsApartOf(nodes: Nodes, state: FlowState, value: NodeId): ReadonlyMap<string, NodeId> {
+  return new Map(
+    nodes.pathsFrom(value).flatMap((node): (readonly [string, NodeId])[] => {
+      const path = nodes.pathOf(node);
+      return path?.kind === 'part' && path.part.kind === 'step' && state.reach.isLive(node)
+        ? [[nodes.partKey(path.part), node]]
+        : [];
+    }),
+  );
 }

@@ -104,3 +104,22 @@ export function invokedKey(invoked: InvokedInput): string {
   const bound = boundKeyOf(traitBound, typeKeys.identityOf, typeKeys.typeKey);
   return `witness:${typeKeys.identityOf(on)}:${bound}:${member}`;
 }
+
+/** Whether `input` lies behind a handle: a handle's state, which the flow doesn't own. */
+export function isBehind(input: Input): boolean {
+  return (
+    input.kind === 'path' &&
+    (input.part.kind === 'behind' || input.part.kind === 'given' || isBehind(input.of))
+  );
+}
+
+/** The parameter whose own value `input` is, or a part inside its value, never behind a handle. */
+export function ownParameterOf(input: Input): number | undefined {
+  if (input.kind === 'parameter') {
+    return input.index;
+  }
+  if (input.kind !== 'path' || input.part.kind === 'behind' || input.part.kind === 'given') {
+    return undefined;
+  }
+  return ownParameterOf(input.of);
+}

@@ -1,7 +1,8 @@
 /**
  * The reach state keeps what a value was read out of through every update that hands it on: a
  * value reaching only what another reaches (`link` inside, `share`) holds some of what that one
- * was read out of, whatever paths in between have ended.
+ * was read out of, whatever paths in between have ended. Reading through a handle keeps reach's
+ * direction: what the handle only reaches doesn't come to reach what is read through it.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -35,5 +36,21 @@ describe('what a value was read out of', () => {
     reach.share(copy, held);
     reach.link(whole, copy, { exact: true, inside: false });
     expect(reach.carriedBy(copy, whole)).toBe(true);
+  });
+});
+
+describe('a value read through a handle', () => {
+  it('is reached by what shares with the handle, never by what the handle only reaches', () => {
+    const [cell, deep, sharer, content] = [0, 1, 2, 3] as const;
+    const reach = new ReachState();
+    for (const node of [cell, deep, sharer]) {
+      reach.fresh(node);
+    }
+    reach.addReach(cell, deep);
+    reach.addReach(sharer, deep);
+    reach.share(sharer, cell);
+    reach.fresh(content);
+    reach.readThrough(content, cell);
+    expect([reach.reaches(deep, content), reach.reaches(sharer, content)]).toEqual([false, true]);
   });
 });

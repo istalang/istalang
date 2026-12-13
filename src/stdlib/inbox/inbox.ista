@@ -107,7 +107,7 @@ ista fn _forgetReceived<T>(self: Inbox<T>):
 ista fn _retract<T>(inbox: WeakRef<Inbox<T>>, number: Int):
   if inbox.deref() is Inbox as box:
     _forgetReceived(box)
-    const queued = box->queued
+    const queued = clone(box->queued)
     if queued.length() > 0 and queued[0].number == number and _settles(queued[0].put):
       _ = _settles(box->slot.take())
     box->queued = [for each in queued if each.number != number: each]

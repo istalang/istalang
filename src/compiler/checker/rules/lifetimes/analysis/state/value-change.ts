@@ -6,11 +6,12 @@
  */
 
 import { isKeyedFit, type WrittenFit } from '../../../../surface/body/checked-fit.ts';
+import type { OperationOf } from '../../../../surface/flow/flow-ir.ts';
 import { isExact } from '../../../../types/fitting/fit/index.ts';
 import { exactInputKey } from '../../input.ts';
 import type { BodyAnalysis } from '../body.ts';
 import type { At, Bound } from './bindings.ts';
-import type { FlowState, Settled } from './flow-state.ts';
+import type { FlowState, Settled } from './flow-state/facts.ts';
 import type { NodeId } from './node-numbering.ts';
 import type { InputSlot, Nodes } from './nodes.ts';
 import { carryPaths, endPathsFrom, endPathsThrough } from './paths.ts';
@@ -18,6 +19,48 @@ import { carryPaths, endPathsFrom, endPathsThrough } from './paths.ts';
 type Change =
   | { readonly kind: 'copy'; readonly from: NodeId; readonly fit?: WrittenFit | undefined }
   | { readonly kind: 'mutation'; readonly from?: NodeId };
+
+/**
+ * The values `value` holds directly as it was made (`FlowState.madeOf`): itself where it is its own
+ * source.
+ */
+export function sourcesOf(state: Pick<FlowState, 'madeOf'>, value: NodeId): readonly NodeId[] {
+  return state.madeOf.get(value) ?? [value];
+}
+
+/**
+ * What `into`, made just now, was made of: `parts`, held inside its node where it is a struct, a
+ * tuple or a variant; and whether it is made here (`FlowState.madeHere`).
+ */
+export function madeOfParts(
+  state: FlowState,
+  { into, made, parts }: Pick<OperationOf<'make'>, 'into' | 'made' | 'parts'>,
+): void {
+  const holdsParts = made.kind === 'struct' || made.kind === 'tuple' || made.kind === 'variant';
+  if (holdsParts) {
+    state.madeOf.set(
+      into,
+      parts.flatMap((part) => sourcesOf(state, part)),
+    );
+  } else {
+    state.madeOf.delete(into);
+  }
+  const collection = made.kind === 'array' || made.kind === 'map';
+  markMadeHere(
+    state,
+    into,
+    collection || (holdsParts && parts.every((part) => state.madeHere.has(part))),
+  );
+}
+
+/** Records whether `into` holds a value the flow made of nothing it was given (`madeHere`). */
+function markMadeHere(state: FlowState, into: NodeId, madeHere: boolean): void {
+  if (madeHere) {
+    state.madeHere.add(into);
+  } else {
+    state.madeHere.delete(into);
+  }
+}
 
 export function changeValue(at: At, into: NodeId, change: Change): void {
   const { analysis, state } = at;
@@ -32,6 +75,8 @@ export function changeValue(at: At, into: NodeId, change: Change): void {
   state.gives.delete(into);
   state.parts.delete(into);
   if (change.kind === 'copy') {
+    state.madeOf.set(into, sourcesOf(state, change.from));
+    markMadeHere(state, into, state.madeHere.has(change.from));
     copyValue(at, into, change);
   } else if (change.from !== undefined) {
     state.reach.contain(into, change.from);
@@ -72,6 +117,16 @@ function copyValue(
     state.callees.set(into, known);
   }
   carryGiven(nodes, state, { from: change.from, into, preserves });
+  carryLends(state, change.from, into);
+}
+
+/** `into`, a copy of the future `from`, is the same future: awaiting it ends the same lends. */
+function carryLends(state: FlowState, from: NodeId, into: NodeId): void {
+  for (const [call, lend] of state.lends) {
+    if (lend.futures.has(from) && !lend.futures.has(into)) {
+      state.lends.set(call, { ...lend, futures: new Set([...lend.futures, into]) });
+    }
+  }
 }
 
 /**

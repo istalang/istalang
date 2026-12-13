@@ -1,12 +1,13 @@
 /**
  * How the copy demands follow values through a flow and a callee's summary: what a value is read
- * out of at its base, what a call passes for a parameter, and which parameter an input of a summary
- * is or is read out of, and what made a value. Blame (blame.ts), keeps (kept-twice.ts) and events
- * (events.ts) read calls alike through these.
+ * out of at its base, what a call passes at the base of a parameter, which parameter an input of a
+ * summary is read out of, and what made a value. Blame (blame.ts), keeps (keeps.ts) and disposals
+ * (holders/disposals.ts) read calls alike through these.
  */
 
-import type { Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
-import { parameterFilledBy } from '../flow/passed-places.ts';
+import type { FlowFunction, Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
+import { entryValuesOf } from '../flow/entry-values.ts';
+import { argumentFilling, parameterFilledBy } from '../flow/passed-places.ts';
 import type { Input } from '../lifetimes/input.ts';
 import type { SummaryAt } from './blame.ts';
 import type { CopyFlow } from './flow-facts.ts';
@@ -24,33 +25,22 @@ export function rootOf(copy: CopyFlow, value: ValueId): ValueId | undefined {
 }
 
 /**
- * Whether a value made as `made` holds its parts inside its own node: no collection, whose items
- * are nodes of their own (lifetimes/analysis/grains/nodes.ts).
- */
-export function holdsPartsInside(made: OperationOf<'make'>['made']): boolean {
-  return made.kind !== 'array' && made.kind !== 'map';
-}
-
-/**
  * The operation that made `value`, through the copies handing it on: a variable's one write, a
- * temporary's producer; none for a variable written more than once, or for copies going round
- * (`t = a; a = b; b = t` over places given by `&`), which no operation made.
+ * temporary's producer; none for a variable written more than once, or one holding a value at the
+ * flow's entry (a parameter, a capture, `self`, a transient), whose one write may come after reads
+ * of what it was given.
  */
 export function originOf(copy: CopyFlow, value: ValueId): Operation | undefined {
-  const seen = new Set<ValueId>();
-  let next: ValueId | undefined = value;
-  while (next !== undefined && !seen.has(next)) {
-    seen.add(next);
-    const writes = copy.writersOf(next);
-    const [written] = writes.length === 1 ? writes : [];
-    const producer: Operation | undefined =
-      copy.flow.values[next]?.kind === 'variable' ? written?.operation : copy.producerOf(next);
-    if (producer?.op !== 'copy') {
-      return producer;
-    }
-    next = producer.from;
+  const { flow } = copy;
+  if (flow.values[value]?.kind !== 'variable') {
+    const producer = copy.producerOf(value);
+    return producer?.op === 'copy' ? originOf(copy, producer.from) : producer;
   }
-  return undefined;
+  const writes = copy.writersOf(value);
+  const [written] = writes.length === 1 && !hasEntryValue(flow, value) ? writes : [];
+  return written?.operation.op === 'copy'
+    ? originOf(copy, written.operation.from)
+    : written?.operation;
 }
 
 /**
@@ -111,16 +101,6 @@ function readFrom(copy: CopyFlow, summaryAt: SummaryAt, value: ValueId): readonl
   }
 }
 
-/** What `call` passes for its parameter at `index`: the value, where it passes one. */
-export function argumentFilling(
-  call: OperationOf<'call'> | OperationOf<'callValue'>,
-  index: number,
-): ValueId | undefined {
-  const position = call.arguments.findIndex((_, each) => parameterFilledBy(call, each) === index);
-  const argument = call.arguments[position];
-  return argument?.kind === 'value' ? argument.value : undefined;
-}
-
 /** The value at the base of what `call` passes for its parameter at `index`, by value or `&`. */
 export function argumentRoot(
   copy: CopyFlow,
@@ -135,17 +115,6 @@ export function argumentRoot(
   return argument.kind === 'place' ? argument.place.root : rootOf(copy, argument.value);
 }
 
-/** The parameter whose own value `input` is, or a part inside its value, never behind a handle. */
-export function ownParameterOf(input: Input): number | undefined {
-  if (input.kind === 'parameter') {
-    return input.index;
-  }
-  if (input.kind !== 'path' || input.part.kind === 'behind' || input.part.kind === 'given') {
-    return undefined;
-  }
-  return ownParameterOf(input.of);
-}
-
 /** The parameter `input` is read out of at its base, through any part. */
 export function rootParameterOf(input: Input): number | undefined {
   if (input.kind === 'parameter') {
@@ -154,8 +123,7 @@ export function rootParameterOf(input: Input): number | undefined {
   return input.kind === 'path' ? rootParameterOf(input.of) : undefined;
 }
 
-/** The call that made `value`, through the copies handing it on. */
-export function producingCall(copy: CopyFlow, value: ValueId): OperationOf<'call'> | undefined {
-  const origin = originOf(copy, value);
-  return origin?.op === 'call' ? origin : undefined;
+/** Whether variable `value` holds a value at `flow`'s entry (`entryValuesOf`). */
+function hasEntryValue(flow: FlowFunction, value: ValueId): boolean {
+  return entryValuesOf(flow).some((each) => each.value === value);
 }

@@ -4,7 +4,8 @@
  *
  * - Inputs name parameters, captures, globals and invocation results without depending on a body's
  *   positions. An edit that preserves the summary lets callers keep their earlier analyses (§8).
- * - An effect makes `from` reach `to`, or only what `to` reaches (`inside`). A self-effect can
+ * - An effect makes `from` reach `to`, or only what `to` reaches (`inside`), landing in `from`'s
+ *   value or behind it (`lands`), as a field or an item holds it. A self-effect can
  *   connect the input's parts. Reassignments name storage that may have a different value even
  *   if no new pair of inputs came to reach each other.
  * - Requirements exclude a value already reaching the holder it will be written into. The holder

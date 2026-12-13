@@ -1,6 +1,7 @@
 # outcome: "1,100,1,77,1 | 3 2 3 | 2 2 2 1 | 2199"
 # A lent element or handle value is changed where it is, while by-value arguments and copies taken
-# before the lend keep what they held (§7.3): an array passed beside its own element, a copy of a
+# before the lend keep what they held (§7.3), the clone written where the lend opens what they share
+# causing that copy (proposal 25B, rule 2): an array passed beside its own element, a copy of a
 # container taken before and after a lend, a clone a callee keeps before it writes another part, an
 # element of an element, and one container's elements lent one at a time.
 
@@ -47,14 +48,14 @@ live async fn main() -> String:
 
 ista async fn _main() -> String:
   let xs = [1, 2]
-  const seen = setAndSee(&xs[0], xs)
+  const seen = setAndSee(&xs[0], clone(xs))
   let items = [Item{n: 1, tags: []}]
-  const seenItem = setItem(&items[0], items)
+  const seenItem = setItem(&items[0], clone(items))
   const box = new Box{v: [0], m: ["k": [1]]}
   grow(&box->v)
   setAll(&box->v)
   grow(&box->m["k"])
-  const before = box->m
+  const before = clone(box->m)
   grow(&box->m["k"])
   let cart = Cart{orders: [Order{lines: [], id: 1}]}
   nested(&cart, 0)

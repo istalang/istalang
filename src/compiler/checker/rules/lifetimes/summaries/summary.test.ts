@@ -38,7 +38,12 @@ const input: fc.Arbitrary<Input> = fc.letrec<{ input: Input }>((tie) => ({
   ),
 })).input;
 const inputs = fc.array(input, { maxLength: 6 });
-const effect: fc.Arbitrary<Effect> = fc.record({ from: input, to: input, inside: fc.boolean() });
+const effect: fc.Arbitrary<Effect> = fc.record({
+  from: input,
+  to: input,
+  inside: fc.boolean(),
+  lands: fc.constantFrom('in', 'behind'),
+});
 const relations = fc.array(
   fc.record({
     input,

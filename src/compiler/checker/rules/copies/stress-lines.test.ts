@@ -38,12 +38,22 @@ ista async fn render(rows: Array<Line>) -> Int: 1
 describe('the stress lines', () => {
   it('S3: the second push of one value into one holder, then an element opened', () => {
     expect(
-      verdictOf(`fn f(o: Order, l: Line):
+      verdictOf(`fn f(l: Line):
+  const o = Order{id: 1}
   let seen: Array<Order> = []
   seen.push(o)
   seen.push(o)
   seen[0].lines.push(l)`),
     ).toEqual([[keptTwice.code, 'o']]);
+  });
+
+  it("S3's push of a value its caller holds is a second holder of it, once pushed", () => {
+    expect(
+      verdictOf(`fn f(o: Order, l: Line):
+  let seen: Array<Order> = []
+  seen.push(o)
+  seen[0].lines.push(l)`),
+    ).toEqual([[extraHolder.code, 'o']]);
   });
 
   it('S5: a value kept by a call, then opened', () => {
