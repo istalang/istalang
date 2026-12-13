@@ -55,7 +55,7 @@ it('warns once at a committed call or function value', () => {
 @AliasFor{"original"} fn alternate(n: Int) -> Int
 fn a() -> Int: alternate(2)
 fn b() -> fn(Int) -> Int: alternate`;
-  expect(reported(main).codes).toEqual([5915, 5915]);
+  expect(reported(main).codes).toEqual([5146, 5915, 5915]);
 });
 
 it('keeps a source spelling out of the host start table', () => {
@@ -122,7 +122,7 @@ struct Meta { f: fn(Int) -> Int }
 @Marker @Meta{fn n: ${callee}(n)} fn real(n: Int) -> Int: n
 ${alias}
 fn caller() -> Int: ${callee}(2)`;
-  expect(reported(main).codes).toEqual([]);
+  expect(reported(main).codes).toEqual(callee === 'old' ? [5146, 5146] : []);
 });
 
 it.each(['real', 'old'])(
@@ -134,7 +134,8 @@ const meta = Meta{fn n: ${callee}(n)}
 @meta fn real(n: Int) -> Int: n
 ${alias}
 fn caller() -> Int: ${callee}(2)`;
-    expect(reported(main).codes).toEqual([]);
+    // Each call spelling the alias is hinted to respell it (5146), nothing else.
+    expect(reported(main).codes).toEqual(callee === 'old' ? [5146, 5146] : []);
   },
 );
 
@@ -154,6 +155,6 @@ const meta${type} = Meta{fn n: old(n)}
 fn real(n: Int) -> Int: n
 @meta @AliasFor{"real"} fn old(n: Int) -> Int
 fn caller() -> Int: old(2)`;
-    expect(reported(main).codes).toEqual([]);
+    expect(reported(main).codes).toEqual([5146, 5146]);
   },
 );
