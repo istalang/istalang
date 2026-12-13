@@ -14,7 +14,9 @@
  *   value's, so neither may come to reach the other but through a cycle.
  * - **Openings and writes** (the `nodes` grain's, proposal 25B, rule 5) are lifted to every input
  *   and part that is, holds or reaches the node opened or the handle written, so a caller finds them
- *   in what it gave. A write of handle state ends the paths read through what may be that handle.
+ *   in what it gave; an opening of a handle's state, only to the input path that is it, which a
+ *   caller reads it through. A write of handle state ends the paths read through what may be that
+ *   handle.
  */
 
 import type { Operation, ValueId } from '../../../../surface/flow/flow-ir.ts';
@@ -27,7 +29,7 @@ import { noteCopyOpenings } from '../copy-openings.ts';
 import type { FlowState } from '../state/flow-state.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import type { Nodes } from '../state/nodes.ts';
-import { endPathsThrough } from '../state/paths.ts';
+import { endPathsThrough, isState } from '../state/paths.ts';
 
 /** An input, or a part of one, and the node standing for it now. */
 export interface Candidate {
@@ -253,26 +255,25 @@ interface Located {
 /** Which of an analysis's items a node's holders are named in. */
 type Items = BodyAnalysis['opens'] | BodyAnalysis['writes'];
 
-/** Notes that the inputs holding or reaching any of `nodes` have an unbounded `type` node opened. */
+/** Notes that the inputs opening any of `nodes` opens (`openersOf`) have an unbounded `type` node opened. */
 export function opened(at: Located, nodes: readonly NodeId[], type: Type): void {
-  note(at, at.analysis.opens, nodes, type);
+  note(at, at.analysis.opens, openersOf(at.analysis, at.state, nodes), type);
   noteCopyOpenings(at, nodes, false);
 }
 
 /** Notes that the inputs holding or reaching any of `nodes` have the state of a `type` written. */
 export function written(at: Located, nodes: readonly NodeId[], type: Type): void {
-  note(at, at.analysis.writes, nodes, type);
+  note(at, at.analysis.writes, holdersOf(at.analysis, at.state, nodes), type);
   for (const node of nodes) {
     endPathsThrough(at.analysis.nodes, at.state, { node, exact: false });
   }
 }
 
-function note(at: Located, into: Items, nodes: readonly NodeId[], type: Type): void {
-  const { analysis, state } = at;
+function note({ analysis }: Located, into: Items, holders: readonly Candidate[], type: Type): void {
   if (!analysis.recording) {
     return;
   }
-  for (const { input } of holdersOf(analysis, state, nodes)) {
+  for (const { input } of holders) {
     const item = { input, type };
     into.set(nodeItemKey(item), item);
   }
@@ -285,4 +286,20 @@ function holdersOf(analysis: BodyAnalysis, state: FlowState, nodes: readonly Nod
       (each) => each === node || state.reach.aliases(node, each) || state.reach.reaches(node, each),
     ),
   );
+}
+
+/**
+ * The inputs, and parts read of them, whose value an opening of `nodes` opens: those that are, hold
+ * or reach one of them; of a handle's state, only the input paths that are it (`h->items`). One
+ * reaching state shares it through the handle, which no copy of it copies, and one relating to it
+ * otherwise may do so only by its type (a generic's), which would open any value its caller gives.
+ */
+function openersOf(analysis: BodyAnalysis, state: FlowState, nodes: readonly NodeId[]) {
+  const values = nodes.filter((each) => !isState(analysis.nodes, each));
+  return [
+    ...holdersOf(analysis, state, values),
+    ...candidatesIn(analysis, state).filter(
+      ({ node }) => nodes.includes(node) && !values.includes(node),
+    ),
+  ];
 }

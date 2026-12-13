@@ -365,7 +365,7 @@ fn _queueOf<Q, K>(opened: _Opened<Q, K>, make: fn() -> Q, esc key: K) -> Q:
   const made = make()
   opened->keys.push(key)
   opened->queues.push(made)
-  made
+  clone(made)
 
 # The inbox of `queue`, one of those `opened` holds, made the first time.
 ista fn _inboxOf<Q, T, K>(inboxes: _Inboxes<Q, T>, opened: _Opened<Q, K>, esc queue: Q) -> Inbox<T>:

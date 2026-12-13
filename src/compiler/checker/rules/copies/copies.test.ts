@@ -74,6 +74,32 @@ ista async fn f(c: Cart):
     ).toEqual({ codes: [codes.extra], spanTexts: ['itemsOf(c)'] });
   });
 
+  it.each([
+    ['a field', 'c->items', 'grow'],
+    ['a field of a field', 'c->inner.items', 'grow'],
+    ['a field, through a call of a call', 'c->items', 'growing'],
+  ])('read out of handle state a call changes in place: %s', (_, read, call) => {
+    const grow = `struct Inner { items: Array<Int> = [] }
+shared struct Box { items: Array<Int> = [], inner: Inner = Inner{} }
+fn grow(c: Box):
+  c->items.push(1)
+  c->inner.items.push(1)
+fn growing(c: Box): grow(c)
+`;
+    expect(
+      demandsOf(`${grow}fn f(c: Box) -> Int:
+  const items = ${read}
+  ${call}(c)
+  items.length()`),
+    ).toEqual({ codes: [codes.extra], spanTexts: [read] });
+    expect(
+      demandsOf(`${grow}fn f(c: Box) -> Int:
+  const items = clone(${read})
+  ${call}(c)
+  items.length()`),
+    ).toEqual(none);
+  });
+
   it('is no error where nothing may open it meanwhile (S6, S27)', () => {
     expect(
       demandsOf(`${orders}fn f(c: Cart, rows: Array<Line>):

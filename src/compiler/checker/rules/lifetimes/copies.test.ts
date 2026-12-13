@@ -40,9 +40,10 @@ describe("the std's summaries, as the proposal's worked example states them", ()
     expect(stdCopiesOf(name, receiver)).toEqual(lines);
   });
 
-  it('pins send, keeping its message in its inbox and writing through it alone', () => {
+  it('pins send, keeping its message in its inbox, opening its queue and writing through it alone', () => {
     expect(stdCopiesOf('send', 'Inbox')).toEqual([
       'keeps message in self',
+      'opens self/behind.queued Array<Queued>',
       'writes self Future<Unit, Ista>',
       'writes self Inbox<T>',
       'writes self Slot<T>',
@@ -261,6 +262,15 @@ struct Order { account: Account, lines: Array<Int> }
   it("writes a handle's state reached from a parameter, opening nothing", () => {
     const main = `${types}fn rename(o: Order): o.account->owner = Owner{name: "x"}`;
     expect(copiesOf(main, 'rename')).toEqual(['writes o Account', 'writes o.account Account']);
+  });
+
+  it("opens a handle's state it changes in place at the path naming it alone", () => {
+    const main = `${types}shared struct Rows { items: Array<Int> }
+fn grow(rows: Rows): rows->items.push(1)`;
+    expect(copiesOf(main, 'grow')).toEqual([
+      'opens rows/behind.items Array<Int>',
+      'writes rows Rows',
+    ]);
   });
 
   it('gives a fresh node where a native declares an unbounded result', () => {

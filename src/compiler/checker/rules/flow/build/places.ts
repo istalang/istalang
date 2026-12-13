@@ -85,7 +85,8 @@ function stepInto(
       partAt(builder, step),
       ...(member === undefined ? [] : [{ kind: 'step', step: member } as const]),
     ];
-    const into = (from: Place) => parts.reduce((at, part) => within(at, part, step), from);
+    const into = (from: Place) =>
+      parts.reduce((at, part) => within(builder, at, { part, site: step }), from);
     return {
       place: into(place),
       changing: changing && ((change) => changing((now) => change(into(now)))),
@@ -213,20 +214,36 @@ function rootPlace(builder: FlowBuilder, root: Expression, whole: boolean): Plac
       return { root: stored, path: [], site: root, name: root };
     }
     const named = builder.named(entity, step.union);
-    const path = [{ part: { kind: 'step', step }, site: root } as const];
+    const path = [placePart(builder, { kind: 'step', step }, root)];
     return { root: named, path, site: root, name: root };
   }
   if (root.kind === 'Dereference') {
     const handle = builder.expression(root.operand);
-    const path = [{ part: { kind: 'behind' }, site: root } as const];
+    const path = [placePart(builder, { kind: 'behind' }, root)];
     return { root: handle, path, site: root, name: undefined };
   }
   return { root: builder.expression(root), path: [], site: root, name: undefined };
 }
 
 /** `place` stepped into its `part`, the place `site` names. */
-function within(place: Place, part: Part, site: Expression): Place {
-  return { ...place, path: [...place.path, { part, site }], site };
+function within(
+  builder: FlowBuilder,
+  place: Place,
+  { part, site }: { readonly part: Part; readonly site: Expression },
+): Place {
+  return { ...place, path: [...place.path, placePart(builder, part, site)], site };
+}
+
+/**
+ * The `part` read at `site`, of the type it has there as stored: the member a step into a narrowed
+ * value's member reaches, else the site's type before any narrowing.
+ */
+function placePart(builder: FlowBuilder, part: Part, site: Expression): Place['path'][number] {
+  const type =
+    part.kind === 'step' && typeof part.step === 'object' && part.step.kind === 'member'
+      ? part.step.member
+      : (builder.body.narrowedFrom(site) ?? builder.body.typeOf(site));
+  return { part, site, type };
 }
 
 /**
