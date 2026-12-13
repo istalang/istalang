@@ -186,6 +186,17 @@ fn f() -> Int:
   ys[0] + xs[0]`),
     ).toEqual({ codes: [codes.extra], spanTexts: ['xs'] });
   });
+
+  it("is no write into a container where it is a captured variable's cell", () => {
+    expect(
+      demandsOf(`struct Acc { items: Array<Int>, seen: Map<String, Int> }
+fn f(next: fn() -> Int) -> Int:
+  let acc = Acc{items: [], seen: [:]}
+  const adder = fn(n: Int): { acc.items.push(n); acc.seen[String(n)] = next() }
+  adder(1)
+  acc.items.length()`),
+    ).toEqual(none);
+  });
 });
 
 describe('a holder lets go by rule 3', () => {
