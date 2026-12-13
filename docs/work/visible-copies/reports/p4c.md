@@ -26,12 +26,16 @@ SHIPPED:
 
 DEVIATED: none.
 
-PLAN IMPACT: P4d moves holder provenance into the `nodes` grain: disposal openings already arrive by
+MERGE (task branch with p2a, p2c reopens): p2a's held reads linger until their construct releases
+them, and release ops name them (`namedReads`); disposals count them as let go there, and a held read
+another holder took (the `if` merge in `deref`) as no last hold.
+
+PLAN IMPACT: P4e moves holder provenance into the `nodes` grain: disposal openings already arrive by
 reach there; `disposals.ts`'s "read out of" narrowing is the part provenance would carry.
 
 DEFERRED: none.
 
-DEBT FILED: debts.md → p4d (review): two tests of "does a live holder still hold what is let go" —
+DEBT FILED: debts.md → p4e (review): two tests of "does a live holder still hold what is let go" —
 the grain's `replacedStillHeld` for writes, `disposals.ts heldByWhatItWasReadOutOf` for releases and exits.
 
 CLONE VERDICTS (each re-added only where the rule still fires after reverting all):
@@ -63,9 +67,9 @@ made (`only-holder.ts`); QA's regression test passes; the corpus isolation sweep
 
 REVIEW: (third round) APPROVE with debt — "let go together" matches runtime `Lifetimes.letGo`; removes the
 ValueId ordering (debt paid) and the two-reads over-rejection; restore the `rs.push(new Res{…})` and
-read-then-reset regression tests (restored); remaining debt (two tests of "still held") → p4d.
+read-then-reset regression tests (restored); remaining debt (two tests of "still held") → p4e.
 (second round) APPROVE with debt — openings from the grain only, exit positions, keeps for hand-over,
-`ownsParameter` shared, std clones 17 → 9 judged; debt: two "still held" tests (→ p4d), release order
+`ownsParameter` shared, std clones 17 → 9 judged; debt: two "still held" tests (→ p4e), release order
 read off ValueIds (paid in the third round). Nit: a block-end release's note points at the release op's
 site (the variable's declaration).
 (first round) changes required — two producers of openings (`disposalOpening` fabricating

@@ -5,7 +5,9 @@
  *
  * - **Held the whole run:** a plain or `&` parameter, a capture, a global (../flow-facts.ts).
  * - **A temporary** holds from where it is made through its last use, the use at the position
- *   included; a borrowed one holds nothing of its own.
+ *   included; a borrowed one holds nothing of its own. A read holding its value whose type may
+ *   reach a disposable holds until its construct releases it (§16), a read of a variable at a name
+ *   in the release's `namedReads`.
  * - **A variable** holds while it is alive (liveness.ts `liveAfterOf`); one whose type may reach a
  *   disposable, and a `mut` or `esc` parameter of such a type, lets go only at its block's end,
  *   unless its last use hands its value over (hand-overs.ts `handsOverAt`, asked where liveness.ts
@@ -16,11 +18,10 @@
  *   alone or dropped: a `select` ends only the futures its own cases made, so a future it awaits
  *   beside others may run on, holding its arguments. It is the future's holder (`frameHolds`).
  *
- * The lingering ones are forward facts over the flow, joined where paths meet (`runForward`): a
- * holder any path may bring still holding holds.
- *
- * Lingering is also what says where a disposal may run (disposals.ts): where such a variable lets
- * go, or outlives the flow's end.
+ * What lingers past its last use (variables and held reads reaching a disposable, frames) is a
+ * forward fact over the flow, joined where paths meet (`runForward`): a holder any path may bring
+ * still holding holds. It is also what says where a disposal may run (disposals.ts): where such a
+ * holder lets go, or outlives the flow's end.
  */
 
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
@@ -54,8 +55,8 @@ export function isAsyncCall(
 export interface HolderEnds {
   /** Whether `value` holds at `at`. */
   readonly holdsAt: (value: ValueId, at: FlowPosition) => boolean;
-  /** Whether `variable` lingers right before `at` (the banner), still holding. */
-  readonly lingersBefore: (variable: ValueId, at: FlowPosition) => boolean;
+  /** Whether `holder`, a variable or a held read, lingers right before `at` (the banner). */
+  readonly lingersBefore: (holder: ValueId, at: FlowPosition) => boolean;
 }
 
 /** `copy`'s holder ends, `reachesDisposable` saying which variables let go at their block's end. */
@@ -70,7 +71,7 @@ export function holderEndsOf(
   const usedAt = (value: ValueId, at: FlowPosition) =>
     (usesOf(copy.flow).reads.get(value) ?? []).some((use) => positionKey(use) === positionKey(at));
   return {
-    lingersBefore: (variable, at) => lingering.before(at).has(variableKey(variable)),
+    lingersBefore: (holder, at) => lingering.before(at).has(holderKey(holder)),
     holdsAt: (value, at) => {
       const found = copy.flow.values[value];
       if (returnedAt(copy.flow, at) === value) {
@@ -83,10 +84,13 @@ export function holderEndsOf(
       if (copy.heldThroughout(value)) {
         return true;
       }
+      const lingers = lingering.after(at).has(holderKey(value));
       if (found?.kind === 'temporary') {
-        return !copy.borrows(value) && (usedAt(value, at) || copy.liveAfter(value, at));
+        return (
+          lingers || (!copy.borrows(value) && (usedAt(value, at) || copy.liveAfter(value, at)))
+        );
       }
-      return copy.liveAfter(value, at) || lingering.after(at).has(variableKey(value));
+      return copy.liveAfter(value, at) || lingers;
     },
   };
 }
@@ -97,7 +101,7 @@ function futureOf(copy: CopyFlow, value: ValueId): ValueId | undefined {
   return isAsyncCall(origin) ? origin.into : undefined;
 }
 
-const variableKey = (variable: ValueId) => `v${variable}`;
+const holderKey = (holder: ValueId) => `v${holder}`;
 const frameKey = (future: ValueId) => `f${future}`;
 
 /** What still holds past its last use around each position, an exit's both after its block's last operation. */
@@ -108,8 +112,9 @@ interface Lingering {
 
 /**
  * What still holds past its last use around each position: variables reaching a disposable, and
- * the `mut` and `esc` parameters of such types, until their block's end or a hand-over, frames
- * until their future is awaited alone or dropped.
+ * the `mut` and `esc` parameters of such types, until their block's end or a hand-over, held reads
+ * reaching one until their construct releases them, frames until their future is awaited alone or
+ * dropped.
  */
 function lingeringAround(
   copy: CopyFlow,
@@ -125,9 +130,13 @@ function lingeringAround(
   const handedOver = handOvers(flow, lifeEnds);
   const before = new Map<string, ReadonlySet<string>>();
   const after = new Map<string, ReadonlySet<string>>();
-  const lingers = (variable: ValueId) => {
-    const found = flow.values[variable];
-    return found?.kind === 'variable' && found.type !== undefined && reachesDisposable(found.type);
+  const lingers = (holder: ValueId) => {
+    const found = flow.values[holder];
+    return (
+      (found?.kind === 'variable' || copy.heldRead(holder)) &&
+      found?.type !== undefined &&
+      reachesDisposable(found.type)
+    );
   };
   const step = (operation: Operation, state: Set<string>) => {
     for (const ended of endedBy(copy, operation)) {
@@ -137,11 +146,11 @@ function lingeringAround(
       state.add(frameKey(operation.into));
     }
     if ('into' in operation && lingers(operation.into)) {
-      state.add(variableKey(operation.into));
+      state.add(holderKey(operation.into));
     }
     const at = copy.positionOf(operation);
     for (const variable of at === undefined ? [] : (handedOver.get(positionKey(at)) ?? [])) {
-      state.delete(variableKey(variable));
+      state.delete(holderKey(variable));
     }
     return state;
   };
@@ -153,7 +162,7 @@ function lingeringAround(
   };
   // A parameter the flow owns is its variable from the start.
   const owned = flow.parameters.filter((value) => !copy.heldThroughout(value) && lingers(value));
-  const reaching = runForward(flow, rule, new Set(owned.map(variableKey)));
+  const reaching = runForward(flow, rule, new Set(owned.map(holderKey)));
   flow.blocks.forEach(({ operations }, block) => {
     const entering = reaching[block];
     if (entering === undefined) {
@@ -185,7 +194,7 @@ function returnedAt(flow: FlowFunction, at: FlowPosition): ValueId | undefined {
 }
 
 /**
- * What `operation` ends: the variables it lets go of, the frame of the one future it awaits alone,
+ * What `operation` ends: the holders it lets go of, the frame of the one future it awaits alone,
  * the frames of futures it drops.
  */
 function endedBy(copy: CopyFlow, operation: Operation): readonly string[] {
@@ -197,7 +206,7 @@ function endedBy(copy: CopyFlow, operation: Operation): readonly string[] {
   switch (operation.op) {
     case 'release':
       return [
-        ...operation.values.map(variableKey),
+        ...[...operation.values, ...operation.namedReads].map(holderKey),
         ...(operation.reason === 'drop' ? frames(operation.values) : []),
       ];
     case 'suspend':
@@ -209,21 +218,22 @@ function endedBy(copy: CopyFlow, operation: Operation): readonly string[] {
 
 /**
  * The variables handing their values over right after each position, by `positionKey`: where a
- * variable's life ends after an operation, and hand-overs.ts says it hands its value over there.
+ * holder's life ends after an operation, and hand-overs.ts says it hands its value over there,
+ * which only a variable does.
  */
 function handOvers(
   flow: FlowFunction,
   lifeEnds: ReadonlyMap<ValueId, readonly LifeEnd[]>,
 ): ReadonlyMap<string, readonly ValueId[]> {
   const found = new Map<string, ValueId[]>();
-  for (const [variable, ends] of lifeEnds) {
+  for (const [holder, ends] of lifeEnds) {
     for (const end of ends) {
       if (
         end.kind === 'after' &&
-        handsOverAt(flow, variable, end.at) &&
-        copiesWhole(flow, variable, end.at)
+        handsOverAt(flow, holder, end.at) &&
+        copiesWhole(flow, holder, end.at)
       ) {
-        memo(found, positionKey(end.at), () => []).push(variable);
+        memo(found, positionKey(end.at), () => []).push(holder);
       }
     }
   }

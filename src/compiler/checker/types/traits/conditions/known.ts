@@ -47,12 +47,13 @@ import { isOpaque } from '../../type/computed-types.ts';
 import type { Condition, ConditionStage, Shape } from '../../type/conditions/conditions.ts';
 import type { TraitBound, Type, TypeParameterType, VariableType } from '../../type/index.ts';
 import { standingTypeParameterOf } from '../../type/index.ts';
+import { keyName } from '../../type/literals.ts';
 import { errorType } from '../../type/primitives.ts';
 import { isTrait } from '../../type/traits/trait.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 import { askGuaranteed, type Guaranteed } from '../../type/value-guarantees.ts';
 import { mappedFields } from '../fields/mapped-fields.ts';
-import { keyMembers, keyName } from '../fields/struct-keys.ts';
+import { keyMembers } from '../fields/struct-keys.ts';
 import { selfBoundOf, traitBoundSubstitution } from '../trait-bounds/index.ts';
 import { requirementsOf } from '../trait-record.ts';
 import {

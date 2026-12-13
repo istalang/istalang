@@ -5,7 +5,7 @@
  */
 
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
-import { noteFunctionUses } from '../../../rules/annotations/uses.ts';
+import { hintAliasSpellings, noteFunctionUses } from '../../../rules/annotations/uses.ts';
 import { checkDisposeUses } from '../../../rules/disposal/disposal.ts';
 import { checkDropped } from '../../../rules/disposal/dropped.ts';
 import type { FlowRoot } from '../../../rules/flow/build/index.ts';
@@ -21,7 +21,9 @@ export function diagnoseBody(
   const calls = context.calls.entries();
   const named = [...calls, ...context.calls.valueEntries()];
   checkDisposeUses(context, named, checkTestingCalls(context, calls));
-  noteFunctionUses(context, body.madeCalls(), context.valueCalls.localUses());
+  const made = body.madeCalls();
+  noteFunctionUses(context, made, context.valueCalls.localUses());
+  hintAliasSpellings(context, made);
   for (const { root } of roots) {
     checkDropped(context, body.flowOf(root, context.checker));
   }

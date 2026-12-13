@@ -46,7 +46,6 @@ export const layers = {
   ],
   'compiler/alias-rewrites': [
     'foundation/text',
-    'foundation/diagnostics',
     'compiler/checker',
     'compiler/program',
     'compiler/syntax',
@@ -182,8 +181,9 @@ export const checkerLayers = [
 export const checkerSurface = [
   // The entry.
   'check.ts',
-  // The catalog, through whose factories a tool reads what a diagnostic was made from.
-  'diagnostics/index.ts',
+  // The catalog and its parts, through whose factories and argument types a tool reads what a
+  // diagnostic was made from.
+  'diagnostics/[^/]+.ts',
   // The checked models.
   'surface/body/checked-body.ts',
   'surface/body/checked-fit.ts',

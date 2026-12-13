@@ -106,7 +106,7 @@ fn caller() -> Int: old(3)`;
     expect(answers[0]).toEqual(answers[1]);
     expect(answers[0]).toEqual(answers[2]);
     const expected = valid
-      ? { target: 'real', codes: [] }
+      ? { target: 'real', codes: [5146, 5146] }
       : { target: undefined, codes: expect.arrayContaining([5916]) };
     expect(answers[0]).toEqual(expected);
   },
