@@ -2,13 +2,13 @@
  * Where a copy's extra holder appears (proposal 25B, rule 2: "the demand is made on the line where
  * the extra holder appears"): the expression handing a value to a second holder while the first
  * keeps it, which a `clone` there marks as the cause. Read off the flow, back from each holder of
- * the opened node to the operations that gave it its value, or kept a value in it.
+ * the opened node to the operations that gave it its value, or kept a value in it, each step back
+ * as `sourcesOf` gives it (../lifetimes/summaries/value-sources.ts), the grain's own.
  *
  * - **A second holder appears** where a value is read out of a holder that holds on after: a copy
  *   out of a variable alive past it, or of one held for the whole run (a plain parameter, a
- *   capture, a global); a
- *   part read out of such a holder, or one a read holds (held-reads.ts), or read through a handle,
- *   whose state holds on; a call whose result holds what one of its inputs holds, where the input
+ *   capture, a global); a part read out of such a holder, or one a read holds (held-reads.ts), or
+ *   read through a handle, whose state holds on; a call whose result holds what one of its inputs holds, where the input
  *   is no argument's own value handing a second holder on itself.
  * - **Handed on** is no second holder: a copy out of a variable at its last use moves it, so the
  *   holder it came from is followed instead. Nor is a `clone`'s value, a holder apart.
@@ -24,12 +24,11 @@ import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import type { Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
+import { isBehindPart } from '../flow/behind-parts.ts';
 import { isAsyncCall } from '../flow/given-values.ts';
-import { argumentFilling } from '../flow/passed-places.ts';
 import type { CopyHolder } from '../lifetimes/analysis/copy-openings.ts';
-import { holdsPartsInside } from '../lifetimes/analysis/grains/nodes.ts';
-import { ownParameterOf } from '../lifetimes/input.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
+import { isOwnInput, sourcesOf, type ValueSource } from '../lifetimes/summaries/value-sources.ts';
 import type { CopyFlow } from './flow-facts.ts';
 import { readOutOf, rootOf } from './flow-values.ts';
 import { type KeptIn, keepsByPosition, keptValuesOf } from './keeps.ts';
@@ -152,9 +151,9 @@ function appearedIn(
     case 'read':
       return readAppeared(copy, producer, from);
     case 'make':
-      if (holdsPartsInside(producer.made)) {
-        for (const part of producer.parts) {
-          visit(part, position);
+      for (const source of sourcesOf(producer, { summaryOf: summaryAt })) {
+        if (source.kind === 'made') {
+          visit(source.from, position);
         }
       }
       return [];
@@ -244,7 +243,7 @@ function readHoldsOn(
   read: OperationOf<'read'>,
   at: FlowPosition | undefined,
 ): boolean {
-  if (read.part.kind === 'behind' || read.part.kind === 'given' || !copy.borrows(read.into)) {
+  if (isBehindPart(read.part) || !copy.borrows(read.into)) {
     return true;
   }
   const root = rootOf(copy, read.from);
@@ -286,28 +285,26 @@ function callAppeared(
     }
     return [];
   }
-  const summary = summaryAt(call.call);
-  if (summary === undefined) {
+  const sources = sourcesOf(call, { summaryOf: summaryAt });
+  if (sources.some(({ kind }) => kind === 'unseen')) {
     return extra;
   }
   // What the result holds behind its node relates as the result does: an input's state holding
   // its items holds what the result holds.
-  const { result } = summary;
-  const related = [...result.relations, ...(result.items?.relations ?? [])].filter(
-    ({ relation }) => relation !== 'movedFrom',
+  const related = sources.filter(
+    (source): source is Extract<ValueSource, { kind: 'result' }> =>
+      source.kind === 'result' && source.relation !== 'movedFrom',
   );
   if (related.length === 0) {
     return [];
   }
   // An input reaching the result holds it through its handles: the call made the second holder.
-  const own = related.flatMap(({ input, relation }) => {
-    const index = relation === 'reachedBy' ? undefined : ownParameterOf(input);
-    if (index === undefined) {
+  // A parameter the call leaves out takes a default the callee computes: no holder of the caller's.
+  const own = related.flatMap((source) => {
+    if (source.relation === 'reachedBy' || !isOwnInput(source)) {
       return [undefined];
     }
-    // A parameter the call leaves out takes a default the callee computes: no holder of the caller's.
-    const argument = argumentFilling(call, index);
-    return argument === undefined ? [] : [argument];
+    return source.argument === undefined ? [] : [source.argument];
   });
   if (own.some((argument) => argument === undefined)) {
     return extra;

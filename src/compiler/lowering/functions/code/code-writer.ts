@@ -209,17 +209,20 @@ export class CodeWriter {
 
   /**
    * Lets go of what `registers` own at their last use: nothing reads them after, on any path, until
-   * written again. One just copied out of is moved out of instead (the banner).
+   * written again. One just copied out of is moved out of instead (the banner); one taken, moved
+   * out already, owns nothing.
    */
   letGoAtLastUse(registers: readonly Register[], span: AnchoredSpan): void {
-    const owning = this.#owningOf(registers).filter((register) => !this.movedAtLastUse(register));
+    const owning = this.#owningOf(registers).filter(
+      (register) => !(this.#taken.has(register) || this.#movedAtLastUse(register)),
+    );
     if (owning.length > 0) {
       this.emit({ kind: 'letGo', span, registers: owning, lastUse: true });
     }
   }
 
   /** Makes the last `copy` out of `register`, at its last use, a move (last-use-moves.ts); whether it did. */
-  movedAtLastUse(register: Register): boolean {
+  #movedAtLastUse(register: Register): boolean {
     const at = this.#moves.copyToMove(this.#code, register);
     const copy = at === undefined ? undefined : this.#code[at];
     if (at === undefined || copy === undefined || 'placed' in copy || copy.kind !== 'copy') {

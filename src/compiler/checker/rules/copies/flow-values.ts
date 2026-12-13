@@ -1,14 +1,14 @@
 /**
- * How the copy demands follow values through a flow and a callee's summary: what a value is read
- * out of at its base, what a call passes at the base of a parameter, which parameter an input of a
- * summary is read out of, and what made a value. Blame (blame.ts), keeps (keeps.ts) and disposals
- * (holders/disposals.ts) read calls alike through these.
+ * How the copy demands follow values through a flow: what a value is read out of at its base, and
+ * through what (each step one `sourcesOf` gives, ../lifetimes/summaries/value-sources.ts), what a
+ * call passes at the base of a parameter, and what made a value. Blame (blame.ts), keeps (keeps.ts)
+ * and disposals (holders/disposals.ts) read calls alike through these.
  */
 
 import type { FlowFunction, Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import { entryValuesOf } from '../flow/entry-values.ts';
-import { argumentFilling, parameterFilledBy } from '../flow/passed-places.ts';
-import type { Input } from '../lifetimes/input.ts';
+import { parameterFilledBy } from '../flow/passed-places.ts';
+import { sourcesOf } from '../lifetimes/summaries/value-sources.ts';
 import type { SummaryAt } from './blame.ts';
 import type { CopyFlow } from './flow-facts.ts';
 
@@ -72,33 +72,32 @@ export function readOutOf(
 /** What `value` was read or copied out of, one step back (`readOutOf`). */
 function readFrom(copy: CopyFlow, summaryAt: SummaryAt, value: ValueId): readonly ValueId[] {
   const writes = copy.writersOf(value);
+  const reading = { summaryOf: summaryAt, cursorOf: (callee: ValueId) => originOf(copy, callee) };
   // A variable, or a temporary each branch of a choice writes, was read out of each source.
-  if (copy.flow.values[value]?.kind === 'variable' || writes.length > 1) {
-    return writes.flatMap(({ operation }) =>
-      operation.op === 'copy' || operation.op === 'read' ? [operation.from] : [],
-    );
-  }
-  const origin = copy.producerOf(value);
-  switch (origin?.op) {
-    case 'copy':
-    case 'read':
-      return [origin.from];
-    case 'callValue': {
-      const cursor = originOf(copy, origin.callee);
-      const [iterated] = cursor?.op === 'call' && cursor.role === 'iterate' ? cursor.arguments : [];
-      return iterated?.kind === 'value' ? [iterated.value] : [];
-    }
-    case 'call': {
-      const summary = origin.call.kind === 'function' ? summaryAt(origin.call) : undefined;
-      return (summary?.result.relations ?? []).flatMap(({ input, relation }) => {
-        const index = relation === 'movedFrom' ? undefined : rootParameterOf(input);
-        const argument = index === undefined ? undefined : argumentFilling(origin, index);
-        return argument === undefined ? [] : [argument];
-      });
-    }
-    default:
-      return [];
-  }
+  const variable = copy.flow.values[value]?.kind === 'variable' || writes.length > 1;
+  const producers = variable
+    ? writes.map(({ operation }) => operation)
+    : [copy.producerOf(value)].filter((each) => each !== undefined);
+  return producers.flatMap((producer) =>
+    sourcesOf(producer, reading).flatMap((source): readonly ValueId[] => {
+      switch (source.kind) {
+        case 'copy':
+        case 'part':
+          return [source.from];
+        case 'iterated':
+          return variable ? [] : [source.from];
+        case 'result':
+          return variable ||
+            source.items ||
+            source.relation === 'movedFrom' ||
+            source.argument === undefined
+            ? []
+            : [source.argument];
+        default:
+          return [];
+      }
+    }),
+  );
 }
 
 /** The value at the base of what `call` passes for its parameter at `index`, by value or `&`. */
@@ -113,14 +112,6 @@ export function argumentRoot(
     return undefined;
   }
   return argument.kind === 'place' ? argument.place.root : rootOf(copy, argument.value);
-}
-
-/** The parameter `input` is read out of at its base, through any part. */
-export function rootParameterOf(input: Input): number | undefined {
-  if (input.kind === 'parameter') {
-    return input.index;
-  }
-  return input.kind === 'path' ? rootParameterOf(input.of) : undefined;
 }
 
 /** Whether variable `value` holds a value at `flow`'s entry (`entryValuesOf`). */

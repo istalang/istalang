@@ -14,13 +14,15 @@ import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { Operation, OperationOf, Place, ValueId } from '../../surface/flow/flow-ir.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
+import { isBehindPart } from '../flow/behind-parts.ts';
 import { parameterFilledBy } from '../flow/passed-places.ts';
-import { isBehind, ownParameterOf } from '../lifetimes/input.ts';
+import { isBehind } from '../lifetimes/input.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
+import { ownParameterOf, rootParameterOf } from '../lifetimes/summaries/value-sources.ts';
 import { keepsParameter } from '../words/kept.ts';
 import type { SummaryAt } from './blame.ts';
 import type { CopyFlow } from './flow-facts.ts';
-import { argumentRoot, rootParameterOf } from './flow-values.ts';
+import { argumentRoot } from './flow-values.ts';
 
 /** What a keep keeps a value in: a value of the flow, state, or the value an operation made. */
 export type KeptIn =
@@ -154,7 +156,7 @@ function isPlacePassedBehind(call: OperationOf<'call'>, index: number): boolean 
 
 /** Whether `place` lies behind a handle (or what a future gives), state the flow doesn't own. */
 function isBehindPlace(place: Place): boolean {
-  return place.path.some(({ part }) => part.kind === 'behind' || part.kind === 'given');
+  return place.path.some(({ part }) => isBehindPart(part));
 }
 
 /** Every value the flow's operations keep, with where, once per flow. */
