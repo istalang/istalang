@@ -17,7 +17,6 @@ import { sameEntries } from '../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import { isFieldsFunction } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
@@ -28,8 +27,8 @@ import {
   instanceWitness,
 } from '../../surface/calls/witness-closing.ts';
 import { givesFuture, keptParameters, referenceParameters } from '../../surface/flow/flow-graph.ts';
+import { boundKeyOf } from '../../types/identity/type-keys.ts';
 import { substitute } from '../../types/parts/substitution.ts';
-import { traitBoundText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
 import { bodyFlowOf, hasBody } from '../flow/function-code.ts';
 import type { AnalysisContext } from './analysis/body.ts';
@@ -80,14 +79,12 @@ export class GrainRun {
   readonly #defaultResults: EntryTable<CheckerNote, FunctionDeclaration, DefaultResults>;
   /**
    * The witness each instance of a function was given for a requirement, asked at every call of it
-   * that substitutes a witness: by the required parameter, the function, then the requirement's
-   * trait and the instance's type arguments, whose witnesses follow from them. A checker is one
-   * revision's, so no entry outlives the program it was asked of.
+   * that substitutes one: keyed by the identities of the required parameter, the function and the
+   * requirement's trait bound, and the instance's type arguments, whose witnesses follow from them.
+   * A memo of this checker's, not an entries table: identities are numbered per checker, so an
+   * entry a later revision took over would answer for another revision's objects.
    */
-  readonly #witnesses = new Map<
-    TypeBinder,
-    Map<FunctionDeclaration, Map<string, { readonly call: ResolvedCall | undefined }>>
-  >();
+  readonly #witnesses = new Map<string, WitnessFound>();
   readonly context: AnalysisContext;
 
   constructor(grain: Grain, deps: GrainDeps) {
@@ -145,11 +142,11 @@ export class GrainRun {
     { requirement }: WitnessInput,
     call: FunctionCall,
   ): ResolvedCall | undefined {
-    const byFunction = memo(this.#witnesses, requirement.on, () => new Map());
-    const byInstance = memo(byFunction, call.function, () => new Map());
-    const instance = call.typeArguments.map((type) => checker.typeKeys.typeKey(type)).join(',');
-    const key = `${requirement.member}:${traitBoundText(requirement.traitBound)}<${instance}>`;
-    return memo(byInstance, key, () => ({
+    const { identityOf, typeKey } = checker.typeKeys;
+    const bound = boundKeyOf(requirement.traitBound, identityOf, typeKey);
+    const instance = call.typeArguments.map(typeKey).join(',');
+    const key = `${identityOf(requirement.on)}.${requirement.member}:${bound} ${identityOf(call.function)}<${instance}>`;
+    return memo(this.#witnesses, key, () => ({
       call: instanceWitness(requirement, instanceOf(call), checker),
     })).call;
   }
@@ -303,4 +300,9 @@ export function analyzedForCallers(
 /** `type`, written in `call`'s function, as `call` instantiates it. */
 function substitutedIn(checker: CheckerContext, type: Type, call: FunctionCall): Type {
   return substitute(type, callSubstitution(call), checker.typeRules);
+}
+
+/** A witness an instance was given, or none (`GrainRun.#witnesses`). */
+interface WitnessFound {
+  readonly call: ResolvedCall | undefined;
 }
