@@ -89,3 +89,20 @@ result's items (the input's state or items), as K8's openings already lift to `i
 
 - The two P4d std `clone`s (`std/testing _queueOf`, `std/runtime _takeOver`) still report 5230
   without them: they wait on the provenance.
+
+## Paid by sila
+
+- **`_serve`'s escaped cell** (8ac7f280f): `ReachState.readThrough` made everything sharing with
+  the handle reach what is read through it, so a node the handle only reaches (the global a pushed
+  future reaches, through `serving`'s cell) came to reach the cell's content whenever it was read
+  again (a join's `materialize`, a later `serving.length()`). The global's own "reaches itself"
+  effect (`reachesItself` → `link`) then escaped the content. A read through now leaves out what
+  the handle only reaches: it could reach the content only through a cycle, which the write
+  closing it relates. Unit test in `reach-state.test.ts` (red before).
+- **What that edge carried:** `messages` in `Inbox.pending` reached its own cell content the
+  same way, and that self-reach was the only way `items reachedBy self` reached the summary (the
+  `messages[index]` put back into the slot has no node left at the return). `itemsGiven` now also
+  says `reachedBy` for an input reaching a node the returned value is. S10 keeps its 5230.
+- Scan unchanged; `checker/rules` (923) and quick-fix tests green. `isOnlyHolder` switched off:
+  8 new demands (was 10), `_serve`/`_serveInstance` paid; left FormBuilder `forms/views` ×6,
+  std/testing `_disposeReceipt` ×2.
