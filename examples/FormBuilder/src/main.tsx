@@ -1,9 +1,9 @@
-/** The app's entry: renders it into the page, with the renderer's styles. */
+/** The app's entry: renders it into the page, with its styles (the renderer's among them). */
 
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '../form-builder/renderer/renderer.css';
 import { App } from './app.tsx';
+import './app.css';
 
 const root = document.querySelector('#root');
 if (root === null) {
