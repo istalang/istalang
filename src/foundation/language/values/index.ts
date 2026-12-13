@@ -17,8 +17,9 @@
  *   `setEntryInPlace` and `deleteEntryInPlace` alone, which keep its table true, so building a map
  *   key by key, or writing its entries in place, hashes each key once; `copiedMap` copies a map
  *   with its table; `forget` drops the hash of a value that changed in place.
- * - Setting a key a map holds keeps its place; a new key goes last. So a map literal's later entry
- *   for an equal key replaces the earlier one's value, where the earlier one stood.
+ * - Setting a key a map holds keeps its place and the key first set, as Python's dict does; a new
+ *   key goes last. So a map literal's later entry for an equal key replaces the earlier one's
+ *   value, where the earlier one stood, under the earlier key (`0.0` stays where `-0.0` is set).
  * - Every walk keeps its own stack, so a value of any depth compares and hashes without exhausting
  *   JavaScript's, maps keyed by maps included.
  */
@@ -107,7 +108,8 @@ export class ValueSemantics<Value> {
 
   /**
    * Sets `key` to `value` in `map` itself, which nothing else holds: a key it holds keeps its
-   * place, a new one goes last. The entry replaced, if any.
+   * place, and its stored key, so an element written by key holds no key it didn't; a new one goes
+   * last. What left the map, if anything: `key`, unused, and the value replaced.
    */
   readonly setEntryInPlace = (
     map: MapOf<Value>,
@@ -118,9 +120,9 @@ export class ValueSemantics<Value> {
     const entries = map.entries as (readonly [Value, Value])[];
     this.#hashes.delete(map);
     if (position !== undefined) {
-      const replaced = entries[position];
-      entries[position] = [key, value];
-      return replaced;
+      const [stored, replaced] = entries[position] as readonly [Value, Value];
+      entries[position] = [stored, value];
+      return [key, replaced];
     }
     entries.push([key, value]);
     const table = this.#tables.get(map);
