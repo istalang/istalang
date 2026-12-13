@@ -145,6 +145,18 @@ fn draw(tick: fn() -> Int) -> Node:
     ).toEqual(none);
   });
 
+  it('is none of what a weak reference gives for an array made here', () => {
+    expect(
+      demandsOf(`shared struct Job { n: Int }
+fn dispose(self: Job): ()
+fn f(weak: WeakRef<Job>, items: Array<Int>) -> Array<Int>:
+  let kept: Array<Int> = []
+  for i in items:
+    if weak.deref() is Job as job: kept.push(i + job.n)
+  kept`),
+    ).toEqual(none);
+  });
+
   it('is none of what state holds for an array made here a closure captured, past a call', () => {
     expect(
       demandsOf(`struct Node { n: Int, children: Array<Node> = [] }

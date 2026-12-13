@@ -140,36 +140,6 @@ function keptAlike(
   return [...new Set(others)];
 }
 
-/**
- * Whether `variable` holds only what the flow made, and the flow put nothing of it in state before
- * `at` but `clone`s: then state holds none of it, whatever reaches the flow's own clones.
- */
-function isUnkeptMadeHere(
-  copy: CopyFlow,
-  summaryAt: SummaryAt,
-  variable: ValueId,
-  at: FlowPosition,
-): boolean {
-  const derives = (value: ValueId): boolean => {
-    if (copy.fromClone(value)) {
-      return false;
-    }
-    const made = copy.producerOf(value);
-    if (made?.op === 'make' && made.made.kind === 'closure') {
-      return made.parts.some(derives);
-    }
-    return value === variable || readOutOf(copy, summaryAt, value).has(variable);
-  };
-  return (
-    copy.flow.values[variable]?.kind === 'variable' &&
-    copy.writersOf(variable).every(({ operation }) => copy.givesMade(operation)) &&
-    !keepsByPosition(copy, summaryAt).some(
-      ({ position, value, into }) =>
-        into.kind === 'kept' && copy.runsBefore(position, at) && derives(value),
-    )
-  );
-}
-
 /** The holders of what `opening` opens at `at` beside its opener (the banner). */
 function otherHolders(
   copy: CopyFlow,
@@ -193,12 +163,7 @@ function otherHolders(
     .filter(
       (found) =>
         holdsThere(found.holder) &&
-        (isTrusted(copy, found, opener) || holdsWhatWasReadOut(found.holder)) &&
-        !(
-          found.holder.kind === 'kept' &&
-          opener.kind === 'value' &&
-          isUnkeptMadeHere(copy, summaryAt, opener.value, at)
-        ),
+        (isTrusted(copy, found, opener) || holdsWhatWasReadOut(found.holder)),
     )
     .map(({ holder }) => holder);
   const partners =
