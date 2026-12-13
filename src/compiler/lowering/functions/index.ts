@@ -225,12 +225,37 @@ class FunctionLowering implements EntryContext {
 
   /** The code entry for a function instance, whose body is `block`. */
   lower(block: Block): CodeFunction {
-    const { listed, values } = declareFrame(this, this.#slots());
+    const { listed, values, cells } = declareFrame(this, this.#slots());
     if (this.tables.rebindable) {
-      this.#rebindable(block.span, values);
+      this.#rebindable(block.span, this.#passedOn(values, cells, block.span));
     }
     this.#write(block, values);
     return this.#entry(listed);
+  }
+
+  /**
+   * The parameters' values as the function bound to its slot takes them (§18): a captured `mut`
+   * parameter's read from the cell it moved into, as it stands past the prologue.
+   */
+  #passedOn(
+    values: readonly Register[],
+    cells: ReadonlyMap<Register, Register>,
+    span: AnchoredSpan,
+  ): readonly Register[] {
+    return values.map((variable) => {
+      const left = cells.get(variable);
+      if (left === undefined) {
+        return variable;
+      }
+      const value = this.code.borrow(this.code.typeOf(left));
+      this.code.emit({
+        kind: 'load',
+        span,
+        dst: value,
+        place: { root: { kind: 'cell', register: variable }, path: [] },
+      });
+      return value;
+    });
   }
 
   /**
@@ -263,9 +288,10 @@ class FunctionLowering implements EntryContext {
     build: (context: FunctionContext, parameters: readonly Register[]) => Register,
     { rebindable }: { readonly rebindable: boolean } = { rebindable: false },
   ): CodeFunction {
-    const { listed, values } = declareFrame(this, this.#slots());
+    const { listed, values, cells } = declareFrame(this, this.#slots());
+    const { span } = this.frame.function;
     if (rebindable && this.tables.rebindable) {
-      this.#rebindable(this.frame.function.span, values);
+      this.#rebindable(span, this.#passedOn(values, cells, span));
     }
     const value = build(this, values);
     this.code.return(value, this.frame.function.span);
