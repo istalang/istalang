@@ -19,7 +19,7 @@ import type { Summary } from '../../summaries/summary.ts';
 import { opened, written } from '../callers/inputs.ts';
 import { noteCopyOpenings } from '../copy-openings.ts';
 import type { At, Bound } from '../state/bindings.ts';
-import { materialize } from '../state/flow-state.ts';
+import { materialize } from '../state/flow-state/index.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import { type Owner, placeNodeOf } from '../state/places.ts';
 

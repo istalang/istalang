@@ -37,7 +37,7 @@ import type { FlowBlock, Operation, ValueId } from '../../../surface/flow/flow-i
 import { isHandleType } from '../../../types/properties/handles.ts';
 import type { Type } from '../../../types/type/index.ts';
 import type { BodyAnalysis } from './body.ts';
-import type { FlowState } from './state/flow-state.ts';
+import type { FlowState } from './state/flow-state/facts.ts';
 import type { NodeId } from './state/node-numbering.ts';
 import type { Nodes } from './state/nodes.ts';
 import { readsBehindHandle } from './state/paths.ts';
@@ -109,9 +109,6 @@ interface OpeningBase {
 
 /** A node opened, by what `by` says (`OpenedBy`). */
 export type CopyOpening = OpeningBase & OpenedBy;
-
-/** A disposal's opening. */
-export type DisposalOpening = Extract<CopyOpening, { readonly by: 'disposal' }>;
 
 /**
  * A node a disposal may let go of, with the other holders of it there, found as an opening's are: a

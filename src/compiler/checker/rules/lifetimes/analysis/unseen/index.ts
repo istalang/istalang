@@ -29,7 +29,7 @@ import {
 import type { BodyAnalysis } from '../body.ts';
 import { apart, candidatesIn, isInputRooted } from '../callers/inputs.ts';
 import { noteCopyOpenings, noteStateOpening } from '../copy-openings.ts';
-import type { FlowState } from '../state/flow-state.ts';
+import type { FlowState } from '../state/flow-state/facts.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 
 import { endPath } from '../state/paths.ts';

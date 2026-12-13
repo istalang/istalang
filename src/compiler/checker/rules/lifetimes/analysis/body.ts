@@ -42,7 +42,7 @@ import { liftedPairs, partWholes } from './callers/inputs.ts';
 import type { AnalysisContext } from './context.ts';
 import { CopyRecord } from './copy-openings.ts';
 import { cycleOf } from './cycles/cycles.ts';
-import type { FlowState } from './state/flow-state.ts';
+import type { FlowState } from './state/flow-state/facts.ts';
 import type { NodeId } from './state/node-numbering.ts';
 import type { Nodes } from './state/nodes.ts';
 import { endPathsFrom, endPathsThrough } from './state/paths.ts';

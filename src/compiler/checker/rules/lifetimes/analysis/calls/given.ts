@@ -17,7 +17,7 @@ import type { GivenValue, ResultRelation } from '../../summaries/summary-items.t
 import { anyReach } from '../../type-facts/reach.ts';
 import { inputItem } from '../grains/nodes.ts';
 import { type At, type Bindings, type Bound, boundIn, ownedBy } from '../state/bindings.ts';
-import type { Given, Settled } from '../state/flow-state.ts';
+import type { Given, Settled } from '../state/flow-state/facts.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import type { ReachState } from '../state/reach-state.ts';
 import { relateByTypes } from '../unseen/index.ts';

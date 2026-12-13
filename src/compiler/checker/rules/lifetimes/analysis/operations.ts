@@ -46,7 +46,8 @@ import {
   nodesGiven,
   parameterBindings,
 } from './state/bindings.ts';
-import { type FlowState, materialize, readByKind } from './state/flow-state.ts';
+import type { FlowState } from './state/flow-state/facts.ts';
+import { materialize, readByKind } from './state/flow-state/index.ts';
 import type { NodeId } from './state/node-numbering.ts';
 import { partReadKindOf } from './state/paths.ts';
 import { placeHolds, placeNodeOf, placeTarget } from './state/places.ts';

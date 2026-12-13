@@ -24,7 +24,7 @@ import { type Input, inputKey } from '../../input.ts';
 import { nodeItemKey, type Requirement } from '../../summaries/summary-items.ts';
 import type { BodyAnalysis } from '../body.ts';
 import { noteCopyOpenings } from '../copy-openings.ts';
-import type { FlowState } from '../state/flow-state.ts';
+import type { FlowState } from '../state/flow-state/facts.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import type { Nodes } from '../state/nodes.ts';
 import { endPathsThrough, readsBehindHandle } from '../state/paths.ts';

@@ -11,7 +11,7 @@ import { isExact } from '../../../../types/fitting/fit/index.ts';
 import { exactInputKey } from '../../input.ts';
 import type { BodyAnalysis } from '../body.ts';
 import type { At, Bound } from './bindings.ts';
-import type { FlowState, Settled } from './flow-state.ts';
+import type { FlowState, Settled } from './flow-state/facts.ts';
 import type { NodeId } from './node-numbering.ts';
 import type { InputSlot, Nodes } from './nodes.ts';
 import { carryPaths, endPathsFrom, endPathsThrough } from './paths.ts';

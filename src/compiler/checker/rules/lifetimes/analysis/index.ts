@@ -32,7 +32,8 @@ import type { AnalysisContext } from './context.ts';
 import { type CopyOpening, noteDisposalOpening } from './copy-openings.ts';
 import { runOperation } from './operations.ts';
 import { entryState } from './state/entry-state.ts';
-import { clonedState, type FlowState, isSettled, joinedStates } from './state/flow-state.ts';
+import { clonedState, type FlowState, isSettled } from './state/flow-state/facts.ts';
+import { joinedStates } from './state/flow-state/index.ts';
 import { Nodes } from './state/nodes.ts';
 import { lazilySeparated, requiringSeparations, type Separated } from './unseen/separation.ts';
 

@@ -26,7 +26,8 @@ import {
   unrelatedValue,
 } from '../../summaries/summary-items.ts';
 import type { BodyAnalysis } from '../body.ts';
-import { type FlowState, type Given, joinedStates } from '../state/flow-state.ts';
+import type { FlowState, Given } from '../state/flow-state/facts.ts';
+import { joinedStates } from '../state/flow-state/index.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import type { InputSlot, Nodes } from '../state/nodes.ts';
 import type { ReachState } from '../state/reach-state.ts';
