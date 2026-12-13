@@ -85,3 +85,16 @@ SHIPPED:      False hints, fixed in the grain: for an opener's own node, a holde
               the opener or the holder came from through copies (`clonesOf`) makes them one node
               (`copy-openings.ts viaOf`). Test in holder-provenance.test.ts (red before). Scan vs
               d810cffbf: std clean; hint marks only added (none lost), no demand moved.
+
+## REOPEN (soba): merge review rows tagged → p4e
+
+SHIPPED:
+- isBehind twin (c81780812, moved in 23a591e18): `rules/flow/behind-parts.ts isBehindPart` is the one test of a part behind a handle or given, read by `input.ts`, `keeps.ts`, `state/paths.ts`, `grains/nodes.ts`, `blame.ts`.
+- Let-go schedule, must-fix (23a591e18): `surface/flow/hand-overs.ts handsOverAt` is the one answer to where a variable hands its whole value over at its last use: a copy with no fit, a non-spread part of a value made, or an argument to a parameter a declared non-extern function owns (`ownsParameter`), to a receiver let go no earlier, and never a variable in a cell. Lowering (`LastUses`) lets go exactly there, as a move where the copy it just wrote allows, and nothing for a register `take` already moved out. The checker's `holder-ends.ts` reads the same answer. `copiesWhole` and the public `CodeWriter.movedAtLastUse` are gone.
+- Blame (f0dbdcce1), direction B per dara: `rules/lifetimes/summaries/value-sources.ts sourcesOf` is one home for where an operation's value comes from, one step back. The grain's `readsState`, copies' `readFrom` and blame's `callAppeared` (and its make step) all read it. `rootParameterOf`, `ownParameterOf` and `argumentFilling` live beside it.
+DEVIATED: blame took direction B rather than edge origins (dara's call); the reason is in debts.md and the value-sources.ts banner.
+PLAN IMPACT: lowering moves at hand-overs only where `handsOverAt` claims one. Before, the peephole also moved values the checker thought stayed held (about 1,500 probe sites, now claimed by the rule), and the checker claimed 4 converting copies lowering never moved (now excluded).
+DEFERRED: none
+DEBT FILED: none (three rows ticked)
+CHECKS: targeted runs green (lowering, std, runtime, codegen, checker rules and surface: 1,763, then 1,247 after f0dbdcce1). The corpus diagnostic scan is identical before and after all three commits. cohesion, citations, knip, tsc, biome and depcruise are clean. `test/examples.test.ts` has 4 FormBuilder failures that fail identically on the base (worktree environment).
+RISK: lowering programs the targeted tests don't reach, where `handsOverAt` claims a hand-over the code can't realize as a move. That shows as a definition validation error ("lets go … though its value may reach a disposable"), loudly, never as silent drift.
