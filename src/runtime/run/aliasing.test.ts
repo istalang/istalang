@@ -8,7 +8,8 @@
  * place where one holder is counted; copying on every write, which keeps value semantics whatever
  * the counts say; and crashing at every await, each segment read back from its snapshot, so the
  * counts and sharing a commit keeps are those the run had. Counted, each commit audits every count
- * against what holds it (host/instances/snapshot/count-audit.ts).
+ * against what holds it (host/instances/snapshot/count-audit.ts), and a write copying an array or a
+ * map no `clone` asked for fails, as in a test build.
  */
 
 import fc from 'fast-check';
@@ -19,10 +20,13 @@ import { decodeJson } from '../../definition/formats/codec.ts';
 import { startToEnd, testRuntime } from '../runtime.test-kit.ts';
 import { aliasingProgram, caseSteps } from './aliasing.test-kit.ts';
 
-/** The ways a program runs, each of which must give what value semantics gives. */
-/** Writes in place where one holder is counted, every count audited at each commit. */
-const audited = { audits: true };
+/**
+ * Writes in place where one holder is counted, every count audited at each commit and every copy a
+ * write pays checked for the `clone` that asked for it (copy-causes.ts).
+ */
+const audited = { audits: true, checksCopyCauses: true };
 
+/** The ways a program runs, each of which must give what value semantics gives. */
 const ways = {
   counted: () => startToEnd.bind(undefined, testRuntime({ holderTestMode: audited })),
   copyingEveryWrite: () =>
