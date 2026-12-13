@@ -83,3 +83,27 @@ RISK:
 - Conservative demands remain where a read of state becomes a replaced array's last holder, and for
   generic `T` values that linger past a write replacing another (commute test).
 - A `mut` parameter reaching a disposable lingers to the callee's exit, as the proposal says.
+
+REOPEN (full verify of the task branch with p4c merged failed 6 files):
+- `let-narrowing.test.ts` RangeError: `originOf` (flow-values.ts) followed copies going round through
+  places given by `&` (`t = a; a = b; b = t`) forever; it stops where they come back. Fix.
+- `test/unions/several-any-members.test.ts` 5230: spurious. p4c mapped every cell to its variable, so a
+  narrowed `any` passed by `&` (`v.bump()`) opened as the union; only a transient's cell, the global every
+  execution shares, now opens as its variable (copy-openings.ts `transientOf`).
+- `runtime/testing/mocks.test.ts`, `proposal-13-transients.test.ts`: genuine. A mock handle, a future let
+  go of at the end, whose disposal runs code, while the result is a read of state: `clone(log->value)`,
+  the reason in the test.
+- `test/regressions/live-disposal-wins.ista` (sweep slice 4): spurious (review). The demand depended on
+  statement position: a block's tail released its temporaries after the block's variables, any other
+  statement before them. The flow builder (flow/build/index.ts `block`) now releases the tail's
+  temporaries, but the block's value, in the block, as any statement's; lowering reads the same order.
+  The regression is unchanged; releases.test.ts and disposals.test.ts state the order.
+- Typecheck (QA): `originOf`'s operation typed in its loop.
+- Debt (review, → p4e): `originOf` flow-insensitive for entry-valued variables.
+- Merges in: p4b (12f5ddb7f), p4d (ed0cd16e8), each rechecked on its touched files.
+
+REOPEN QA: VERDICT: pass — full suite on 1d43140ab: 657 of 658 files pass (25,208 tests); the one failure,
+`src/live/browser-bundle.test.ts`, fails the same way on feat/visible-copies (filed in debts.md). On
+ed0cd16e8 (p4d merged): typecheck clean, 12 touched files (485 tests) pass.
+REOPEN REVIEW: APPROVE with debt — block-tail fix at the root (flow builder); position probes clean;
+debt: `originOf` for entry-valued variables (→ p4e). On ed0cd16e8: p4c code intact, 134/134.

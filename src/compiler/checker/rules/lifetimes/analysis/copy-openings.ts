@@ -22,6 +22,7 @@
  *   still hold as it does (../../copies/holders/disposals.ts).
  */
 
+import { transientsOf } from '../../../surface/flow/flow-graph.ts';
 import type { FlowBlock, Operation, ValueId } from '../../../surface/flow/flow-ir.ts';
 import { isHandleType } from '../../../types/properties/handles.ts';
 import type { BodyAnalysis } from './body.ts';
@@ -119,10 +120,11 @@ export function noteCopyOpenings(
   }
   const { nodes } = analysis;
   const live = state.reach.live();
-  // A handle is opened through its state, which the node behind it stands for where it is named;
-  // a variable's cell through the value the variable names.
+  // A handle is opened through its state, which the node behind it stands for where it is named,
+  // and so is a cell; a transient's cell, the global every execution shares, through the value the
+  // transient names in the flow.
   const values = opened
-    .map((node) => nodes.variableInCell(node) ?? node)
+    .map((node) => transientOf(nodes, node) ?? node)
     .filter((node) => {
       const type = nodes.typeOf(node);
       return type === undefined || !isHandleType(type);
@@ -199,6 +201,14 @@ function holderOf(nodes: Nodes, node: NodeId): CopyHolder | undefined {
     return { kind: 'kept' };
   }
   return holderOf(nodes, read.root);
+}
+
+/** The transient whose cell `node` is, if it is one. */
+function transientOf(nodes: Nodes, node: NodeId): ValueId | undefined {
+  const variable = nodes.variableInCell(node);
+  return variable !== undefined && transientsOf(nodes.flow).includes(variable)
+    ? variable
+    : undefined;
 }
 
 /** Whether `node` is a value's own node: the value, or read inside it, never through a node. */

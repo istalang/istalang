@@ -64,6 +64,22 @@ describe("a body's flow", () => {
     expect(releasesOf(flow, 't')).toEqual(['end', 'end', 'end']);
   });
 
+  it("releases a block's tail temporaries in the block, before its variables, as any statement's", () => {
+    const flow = subjectFlow('const k = {\n  const t = "a"\n  t.length() + n\n}');
+    const releases = operationsOf(flow, 'release');
+    const variable = releases.findIndex(({ values }) =>
+      values.some((value) => {
+        const found = flow.values[value];
+        return found?.kind === 'variable' && found.entity.name.text === 't';
+      }),
+    );
+    const tail = releases.findIndex(({ values }) =>
+      values.some((value) => flow.values[value]?.kind === 'temporary'),
+    );
+    expect(tail).toBeGreaterThanOrEqual(0);
+    expect(tail).toBeLessThan(variable);
+  });
+
   it('releases a dropped variable by its `drop`, and its function block by its return', () => {
     expect(releasesOf(subjectFlow('const t: fn() = fn(): ()\ndrop t'), 't')).toEqual(['drop']);
   });

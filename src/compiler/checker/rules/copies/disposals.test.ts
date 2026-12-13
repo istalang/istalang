@@ -107,6 +107,16 @@ describe('a disposal running where a holder lets go', () => {
     ).toEqual(none);
   });
 
+  it("is none for a read in a block's last statement, which ends before the block's variables", () => {
+    expect(
+      demandsOf(`${resources}fn f(log: Shared<Array<String>>, into: Shared<Array<Res>>):
+  {
+    const r = new Res{id: 1, log}
+    print(into->value[0]->id + r->id)
+  }`),
+    ).toEqual(none);
+  });
+
   it('is none where a temporary is handed on whole: its new holder lets go of it', () => {
     expect(
       demandsOf(`${resources}fn f(log: Shared<Array<String>>, c: Bool) -> Res?:
@@ -144,6 +154,39 @@ describe('a transient', () => {
   if depth > 0: _ = f(depth - 1)
   xs.push(2)
   xs.length()`),
+    ).toEqual(none);
+  });
+});
+
+describe('copies going round places given by `&`', () => {
+  // A regression: tracing a value to the operation that made it looped on `t = a; a = b; b = t`
+  // (a RangeError in the checker), the swap's copies having no operation behind them.
+  it('end where they come back: a swap of two places, then a write, is checked', () => {
+    expect(
+      demandsOf(`fn swap<T>(a: &T, b: &T):
+  const t = a
+  a = b
+  b = t
+fn f() -> Int:
+  let a = [1]
+  let b = [2]
+  swap(&a, &b)
+  a.push(1)
+  a.length() + b.length()`),
+    ).toEqual(none);
+  });
+
+  it('is none for a swap of two places reaching a disposable', () => {
+    expect(
+      demandsOf(`${resources}fn swap<T>(a: &T, b: &T):
+  const t = a
+  a = b
+  b = t
+fn f(log: Shared<Array<String>>) -> Int:
+  let x = new Res{id: 1, log}
+  let y = new Res{id: 2, log}
+  swap(&x, &y)
+  x.id + y.id`),
     ).toEqual(none);
   });
 });
