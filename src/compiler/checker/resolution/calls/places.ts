@@ -14,33 +14,34 @@
  *   or an extern constant (§17.2).
  * - A change counts as the root `let` being changed, so it isn't warned about as never reassigned.
  *   A reference marks its root as referenced, which lowering gives storage a reference can reach,
- *   and so does an element written, since its `op_setIndex` takes the container by `&`.
- * - Writing an indexed element (`xs[i] = v`, `&m[k]`, `a[i].b = v`) reads it with the `op_index`
- *   its indexing resolved and writes it back with `op_setIndex(&container, key, element)`, found like
- *   an operator's function, so any type with an `op_setIndex` takes element writes (§6.2, §10.2). Each
- *   indexed step of a changing place records its `op_setIndex`, and both functions must run at once
- *   (collection-functions.ts).
+ *   and so does an element written, which is lent from there or written by an `op_setIndex` taking
+ *   its container by `&`.
+ * - An element of an `Array` or a `Map` is a place of its own (`elementSlotOf`; proposal 25B, rule
+ *   7): `&m[k]` refers to it, and a write through it (`a[i].b = v`, `m[k] += 1`) writes it where
+ *   it is. Which `&` arguments of a call may overlap, and what a call may do to a place it is lent,
+ *   is the lend rule's (rules/lends/), which reads what the callee does.
+ * - Any other indexed element (a user container's, a type parameter's, a slice) is computed by its
+ *   `op_index` and has no place: it is no `&` argument nor `&self`, and no assignment opens an
+ *   unbounded node through it (`g[k].items[0] = v`), whose `op_setIndex` would write a copy. An
+ *   assignment through it opening none (`g[k].x = v`, `g[k] += 1`) reads it with the `op_index` its
+ *   indexing resolved and writes it back with `op_setIndex(&container, key, element)`, found like an
+ *   operator's function, so any type with an `op_setIndex` takes such writes (§6.2, §10.2).
+ * - An assignment ending at an element (`xs[i] = v`) writes it with `op_setIndex` alone, a slot's
+ *   too: a `Map` may not hold the key yet. Each `op_setIndex` a change makes is recorded, and both
+ *   functions must run at once (collection-functions.ts).
  * - A field a key reads, `s[k]` (§10.2), is a field path, as `s.name` is: no accessor. A key of one
  *   name is one field. A key that may name several is no place to pass by `&`, which would let the
  *   callee write another field's type; a value written to it must fit each field it may name
  *   (`severalKeyedFields`), each through its own conversion.
  * - The value behind a handle, `*x`, is a place too (§10.2): the place starts there, whatever the
  *   handle is read from, since changing it changes what is behind the handle, not the handle.
- *   Changing it (`x->f = v`, `*x += v`, `&*x`) reads it whole and writes it back whole, which
- *   lowering does with the handle's cell, so it needs no call.
- * - An element or a handle's value is an accessor: reached through a pair of reads and writes, it
- *   is a copy for the change. Passed by `&`, it is copied in before its call and written back when
- *   the call returns (§7.3). An async call returns its future before its callee ends, so neither
- *   can be passed by `&` to an async function. And a copy can't change together with another place
- *   it is part of, so two places of one variable passed by `&` to one call may not reach through an
- *   element, keys being known only when the program runs, and two places reaching through handles
- *   may not be passed to one call at all, since two handles may be one.
+ *   Lowering reaches it through the handle's cell, so changing it needs no call.
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
-import type { VariableEntity, VariableOwner } from '../../../binder/entities/variables.ts';
+import type { VariableOwner } from '../../../binder/entities/variables.ts';
 import { chainStepOf } from '../../../syntax/expressions/access/chains.ts';
-import type { Dereference, Index } from '../../../syntax/expressions/access/index.ts';
+import type { Index } from '../../../syntax/expressions/access/index.ts';
 import { type PlaceStep, placePath } from '../../../syntax/expressions/access/places.ts';
 import { type Expression, unparenthesized } from '../../../syntax/expressions/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
@@ -51,9 +52,9 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { unionStoodFor } from '../../types/conditions/reading/open-bounds.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { keyMembers } from '../../types/traits/fields/struct-keys.ts';
-import type { ParameterSlot, Type } from '../../types/type/index.ts';
+import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
-import type { ArgumentPassing } from '../choosing/binding/call-arguments.ts';
+import { elementSlotOf } from '../../types/type/well-known.ts';
 import { runsAtOnce, writeElement } from './collection-functions.ts';
 import { fieldWriteOf, itemWriteOf, type PartWrite } from './part-writes.ts';
 
@@ -95,23 +96,43 @@ function changePlace(context: BodyContext, node: Expression, use: PlaceUse): boo
     );
     return false;
   }
-  const refused = refusedWrite(context, steps);
+  const refused = refusedWrite(context, steps) ?? unplacedElement(context, steps, use);
   if (refused !== undefined) {
     context.report(refused);
     return false;
   }
   if (root.kind === 'Dereference') {
-    return writesAccessors(context, node) && referencesOneField(context, steps, use);
+    return writesElements(context, steps, use) && referencesOneField(context, steps, use);
   }
   if (root.kind !== 'Identifier') {
     return false;
   }
-  const passedByReference = use === 'referenced' || reachesAccessor(context, node);
+  const passedByReference = use === 'referenced' || elementsOf(context, steps).length > 0;
   return (
     requireChangeable(context, root, passedByReference) &&
-    writesAccessors(context, node) &&
+    writesElements(context, steps, use) &&
     referencesOneField(context, steps, use)
   );
+}
+
+/**
+ * The report for the first element of `steps` that is no place (the banner): passed by `&`, or one
+ * an assignment opens an unbounded node through, reaching a further element past it; undefined
+ * where each element is a slot or written back whole.
+ */
+function unplacedElement(
+  context: BodyContext,
+  steps: readonly PlaceStep[],
+  use: PlaceUse,
+): Diagnostic<AnchoredSpan> | undefined {
+  const elements = elementsOf(context, steps);
+  const at = elements.findIndex((element) => !isSlot(context, element));
+  const unplaced = elements[at];
+  if (unplaced === undefined || (use === 'assigned' && at === elements.length - 1)) {
+    return undefined;
+  }
+  const container = typeText(context.typeOf(unplaced.target));
+  return checkerDiagnostics.elementNoPlace(unplaced.span, container);
 }
 
 /**
@@ -242,91 +263,35 @@ function linkedHandleOf(context: BodyContext, target: Expression): Type | undefi
     : undefined;
 }
 
-/** What the places a call passes by `&` are checked against: the callee's parameters and kind. */
-interface ReferencingCallee {
-  readonly name: string;
-  readonly isAsync: boolean;
-  readonly slots: readonly Pick<ParameterSlot, 'passing'>[];
-}
-
-/**
- * Checks the places `written` passes by `&` against copying accessors in and out (§7.3): none
- * reaches through one when the callee is async, no two of one variable when either reaches through
- * an element, and no two reaching through handles.
- */
-export function checkReferencedPlaces(
-  context: BodyContext,
-  written: readonly { readonly node: Expression; readonly passing: ArgumentPassing }[],
-  callee: ReferencingCallee,
-): void {
-  const places = written.flatMap((argument, position) => {
-    if (argument.passing === 'value' || callee.slots[position]?.passing.kind !== 'reference') {
-      return [];
-    }
-    return [argument.node.kind === 'Reference' ? argument.node.expression : argument.node];
-  });
-  places.forEach((place, position) => {
-    if (callee.isAsync && reachesAccessor(context, place)) {
-      context.report(checkerDiagnostics.accessorToAsync(place.span, callee.name));
-    }
-    const earlier = places.slice(0, position);
-    const variable = rootVariable(context, place);
-    const overlapping = earlier.some(
-      (other) =>
-        rootVariable(context, other) === variable &&
-        (reachesAccessor(context, other) || reachesAccessor(context, place)),
-    );
-    if (variable !== undefined && overlapping) {
-      context.report(
-        checkerDiagnostics.elementOverlap(place.span, variable.name.text, callee.name),
-      );
-    }
-    if (throughShared(place) && earlier.some(throughShared)) {
-      context.report(checkerDiagnostics.sharedOverlap(place.span, callee.name));
-    }
-  });
-}
-
-/** Whether the place `node` names starts at the value behind a handle. */
-function throughShared(node: Expression): boolean {
-  return placePath(node).root.kind === 'Dereference';
-}
-
-/** Whether the place `node` names reaches through an accessor: a handle's value or an element. */
-function reachesAccessor(context: BodyContext, node: Expression): boolean {
-  return accessorsOf(context, node).length > 0;
-}
-
-/** The variable at the root of the place `node`, if a variable stands there. */
-function rootVariable(context: BodyContext, node: Expression): VariableEntity | undefined {
-  const { root } = placePath(node);
-  return root.kind === 'Identifier' ? variableAt(context, root) : undefined;
-}
-
-export function variableAt(context: BodyContext, name: Identifier): VariableEntity | undefined {
-  const entity = context.entityOf(name);
-  return entity?.kind === 'variable' ? entity : undefined;
-}
-
-/**
- * The accessors of the place `node`, the parts it reaches through a pair of reads and writes,
- * outermost first: the value behind its handle, then each indexed element. A field a key reads is
- * none.
- */
-function accessorsOf(context: BodyContext, node: Expression): readonly (Dereference | Index)[] {
-  const { root, steps } = placePath(node);
-  const elements = steps.filter(
-    (step): step is Index => step.kind === 'Index' && context.fieldReads.of(step) === undefined,
+/** The elements `steps` reach, each a step its container's `op_index` reads, not a keyed field. */
+function elementsOf(context: BodyContext, steps: readonly PlaceStep[]): readonly Index[] {
+  return steps.filter(
+    (step): step is Index => step.kind === 'Index' && isElementStep(context, step),
   );
-  return root.kind === 'Dereference' ? [root, ...elements] : elements;
+}
+
+/** Whether `element` is a slot of an `Array` or a `Map`, a place of its own (the banner). */
+function isSlot(context: BodyContext, element: Index): boolean {
+  return (
+    elementSlotOf(
+      context.checker,
+      context.typeOf(element.target),
+      context.typeOf(element.index),
+    ) !== undefined
+  );
 }
 
 /**
- * Makes the `op_setIndex` writing back each element the place `node` reaches; false after a report.
+ * Makes the `op_setIndex` of each element the change writes through one (the banner): each element
+ * no slot holds, which is written back, and the element an assignment ends at; false after a report.
  */
-function writesAccessors(context: BodyContext, node: Expression): boolean {
-  return accessorsOf(context, node).every(
-    (accessor) => accessor.kind !== 'Index' || writesElement(context, accessor),
+function writesElements(context: BodyContext, steps: readonly PlaceStep[], use: PlaceUse): boolean {
+  const elements = elementsOf(context, steps);
+  const last = steps.at(-1);
+  return elements.every(
+    (element) =>
+      (isSlot(context, element) && !(use === 'assigned' && element === last)) ||
+      writesElement(context, element),
   );
 }
 

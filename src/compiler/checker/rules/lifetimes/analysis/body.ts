@@ -36,6 +36,7 @@ import {
   conversionKey,
   cycleKey,
   type Invocation,
+  type LentToCall,
   type Opening,
   type Requirement,
   requirementPlaceKey,
@@ -88,6 +89,8 @@ export interface AnalysisContext {
   readonly defaultResult: (declaration: FunctionDeclaration, index: number) => GivenValue;
   /** The program's transients (§7.1), each the global its cell is. */
   readonly transients: () => readonly Input[];
+  /** Whether a call giving a value of `type` gives a future (surface/flow/flow-graph.ts). */
+  readonly givesFuture: (type: Type | undefined) => boolean;
 }
 
 /** What analysing a nested function gives the body making its closure. */
@@ -132,6 +135,10 @@ export class BodyAnalysis {
    * Its calls of its function parameters, by parameter, at the `nodes` grain (callers/inputs.ts).
    */
   readonly invocations = new Map<number, Invocation>();
+  /** Its `&` parameters passed on to async calls, at the `nodes` grain (calls/lends.ts). */
+  readonly lendsToAsync = new Map<string, Input>();
+  /** Its `&` parameters' places lent to calls of its function inputs, at the `nodes` grain. */
+  readonly lendsToCalls = new Map<string, LentToCall>();
   /** What it puts into an `any` whose witnesses only its instantiation names. */
   readonly conversions = new Map<string, Conversion>();
   /** Analyses a nested function, its closure made at `site`, its findings joining this one's. */
@@ -296,19 +303,24 @@ export class BodyAnalysis {
    * calls as it was, which its caller may know (design.md §5.4); noted as called.
    */
   calledInput(state: FlowState, callee: NodeId): Input | undefined {
-    const known = state.callees.get(callee);
-    const named = this.canonOf(state, callee);
-    const input: Input | undefined =
-      known?.kind === 'parameter'
-        ? { kind: 'parameter', index: known.index }
-        : this.nodes.inputs.find(
-            (slot) =>
-              slot.value === named && (slot.input.kind === 'capture' || slot.input.kind === 'self'),
-          )?.input;
+    const input = this.functionInputOf(state, callee);
     if (input !== undefined && this.recording) {
       this.calls.set(exactInputKey(input), input);
     }
     return input;
+  }
+
+  /** The function input `callee` is, as given: a function parameter, a capture or its own closure. */
+  functionInputOf(state: FlowState, callee: NodeId): Input | undefined {
+    const known = state.callees.get(callee);
+    if (known?.kind === 'parameter') {
+      return { kind: 'parameter', index: known.index };
+    }
+    const named = this.canonOf(state, callee);
+    return this.nodes.inputs.find(
+      (slot) =>
+        slot.value === named && (slot.input.kind === 'capture' || slot.input.kind === 'self'),
+    )?.input;
   }
 
   /** The node an input is known by: as given, or a reference parameter's own, its caller's place. */

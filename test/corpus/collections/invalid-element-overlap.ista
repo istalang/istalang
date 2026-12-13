@@ -1,11 +1,11 @@
 # error: 5308 at 28:17
-# error: 5308 at 29:23
 # error: 5308 at 30:18
 # error: 5308 at 31:23
-# An element passed by `&` is a copy for its call (§7.3), so no call may take two places of one
-# variable by `&` when either reaches through an element: two elements, two parts of one element,
-# a container and its element, or an element and its own container as `&self`. Places of different
-# variables, and one variable twice without elements, are fine.
+# error: 5308 at 34:13
+# No two places passed by `&` to one call overlap (§7.3): one may be the other or a part of it. Two
+# elements of one container may be one, keys being known only when running; a container and its
+# element, an element and its own container as `&self`, and one variable twice overlap. Parts of
+# one element its path tells apart, and places of different variables, are fine.
 
 import * as runtime from '/std/runtime'
 

@@ -38,7 +38,6 @@ import {
   withSolvedTypes,
 } from '../../../resolution/applying/argument-fit.ts';
 import { checkCallKind } from '../../../resolution/applying/call-kinds.ts';
-import { checkReferencedPlaces } from '../../../resolution/calls/places.ts';
 import { explain } from '../../../resolution/calls/resolve/explanations.ts';
 import {
   appliedArgumentOf,
@@ -272,7 +271,7 @@ function completeValueCall(
   given: readonly WrittenArgument[],
   taken: Taken | Inapplicability,
 ): Type | undefined {
-  const { node, name, typeArguments, callee } = call;
+  const { node, name, typeArguments } = call;
   if (!('inference' in taken)) {
     explain(context, { site: node, name, arguments: given, typeArguments }, taken);
     return undefined;
@@ -280,12 +279,6 @@ function completeValueCall(
   const { typeRules } = context.checker;
   const viewed = passedViews(context, given.map(appliedArgumentOf), taken);
   fitArguments(context, viewed, filledTypes(typeRules, taken, noSubstitution, given.length));
-  checkReferencedPlaces(context, given, {
-    name,
-    // A function value is async wherever its call gives a future: its type is all that is known.
-    isAsync: context.checker.fitting.awaitedOf(callee.result)?.value !== undefined,
-    slots: given.map((_, index) => taken.slots.get(index) ?? { passing: plainValue }),
-  });
   context.valueCalls.bind(node, taken.binding);
   return call.type;
 }

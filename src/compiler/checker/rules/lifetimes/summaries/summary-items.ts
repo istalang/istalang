@@ -48,6 +48,16 @@ export interface Write {
 }
 
 /**
+ * The place a `&` parameter, `place`, refers to, lent through an element or a handle to a call of
+ * the function input `call` (proposal 25B, rule 7): by the function itself, or by a callee it passes
+ * both to. Its caller, knowing the function passed, checks that function against the place.
+ */
+export interface LentToCall {
+  readonly place: Input;
+  readonly call: Input;
+}
+
+/**
  * The calls a function makes of its function parameter `parameter`, each argument related to its
  * inputs as `arguments` says: what a caller knowing the function passed substitutes at each call
  * (proposal 25B, rule 5).
@@ -146,6 +156,9 @@ export const cycleKey = (cycle: TypedCycle) =>
 /** The identity of an opening or a write. */
 export const nodeItemKey = (item: Opening | Write) =>
   `${exactInputKey(item.input)} ${spelled(item.type)}`;
+/** The identity of a place lent to a call. */
+export const lentToCallKey = ({ place, call }: LentToCall) =>
+  `${exactInputKey(place)} ${exactInputKey(call)}`;
 /** The identity of a conversion an instantiation names witnesses for. */
 export const conversionKey = (conversion: Conversion) =>
   `${spelled(conversion.to)} ${spelled(conversion.member)}`;
