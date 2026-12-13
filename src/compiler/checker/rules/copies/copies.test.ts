@@ -157,6 +157,22 @@ ista fn f(r: Res) -> Int:
     ).not.toEqual([]);
   });
 
+  it('a held read reaching a disposable holds its old value to its release', () => {
+    expect(
+      demandsOf(`shared struct Lease { name: String }
+ista fn dispose(self: Lease): ()
+ista fn size(xs: Array<Lease>, n: Int) -> Int: n
+fn grown<T>(xs: &Array<T>, esc x: T) -> Int:
+  xs.push(x)
+  xs.length()
+ista fn f() -> Int:
+  let xs = [new Lease{name: "a"}]
+  let ys = xs
+  const n = size(xs, { xs = []; 0 }) + grown(&ys, new Lease{name: "b"})
+  n`),
+    ).toEqual({ codes: [codes.extra], spanTexts: ['xs'] });
+  });
+
   it('a closure holds what it captured while it lives, a captured cell its own variable', () => {
     expect(
       demandsOf(`fn f() -> Int:
