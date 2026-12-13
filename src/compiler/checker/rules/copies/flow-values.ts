@@ -7,8 +7,8 @@
 
 import type { Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import { parameterFilledBy } from '../flow/passed-places.ts';
-import { partReadKindOf } from '../lifetimes/analysis/state/paths.ts';
 import type { Input } from '../lifetimes/input.ts';
+import type { SummaryAt } from './blame.ts';
 import type { CopyFlow } from './flow-facts.ts';
 
 /** The variable or computed value `value` is read out of at its base, through copies and reads. */
@@ -33,6 +33,64 @@ export function originOf(copy: CopyFlow, value: ValueId): Operation | undefined 
   const producer =
     copy.flow.values[value]?.kind === 'variable' ? written?.operation : copy.producerOf(value);
   return producer?.op === 'copy' ? originOf(copy, producer.from) : producer;
+}
+
+/**
+ * The values `value` was read out of, which still hold it as a part, and those it was copied from:
+ * through copies, reads, a call
+ * whose result its summary relates to an argument (an element `xs[i]`, a getter), and a cursor's
+ * call, out of what its `iterate` was given.
+ */
+export function readOutOf(
+  copy: CopyFlow,
+  summaryAt: SummaryAt,
+  value: ValueId,
+): ReadonlySet<ValueId> {
+  const found = new Set<ValueId>();
+  const visit = (each: ValueId): void => {
+    // A value from `clone` is a holder of its own, read out of nothing that holds it.
+    if (!found.has(each)) {
+      found.add(each);
+      if (!copy.fromClone(each)) {
+        readFrom(copy, summaryAt, each).forEach(visit);
+      }
+    }
+  };
+  visit(value);
+  found.delete(value);
+  return found;
+}
+
+/** What `value` was read or copied out of, one step back (`readOutOf`). */
+function readFrom(copy: CopyFlow, summaryAt: SummaryAt, value: ValueId): readonly ValueId[] {
+  const writes = copy.writersOf(value);
+  // A variable, or a temporary each branch of a choice writes, was read out of each source.
+  if (copy.flow.values[value]?.kind === 'variable' || writes.length > 1) {
+    return writes.flatMap(({ operation }) =>
+      operation.op === 'copy' || operation.op === 'read' ? [operation.from] : [],
+    );
+  }
+  const origin = copy.producerOf(value);
+  switch (origin?.op) {
+    case 'copy':
+    case 'read':
+      return [origin.from];
+    case 'callValue': {
+      const cursor = originOf(copy, origin.callee);
+      const [iterated] = cursor?.op === 'call' && cursor.role === 'iterate' ? cursor.arguments : [];
+      return iterated?.kind === 'value' ? [iterated.value] : [];
+    }
+    case 'call': {
+      const summary = origin.call.kind === 'function' ? summaryAt(origin.call) : undefined;
+      return (summary?.result.relations ?? []).flatMap(({ input, relation }) => {
+        const index = relation === 'movedFrom' ? undefined : rootParameterOf(input);
+        const argument = index === undefined ? undefined : argumentFilling(origin, index);
+        return argument === undefined ? [] : [argument];
+      });
+    }
+    default:
+      return [];
+  }
 }
 
 /** What `call` passes for its parameter at `index`: the value, where it passes one. */
@@ -76,17 +134,4 @@ export function rootParameterOf(input: Input): number | undefined {
     return input.index;
   }
   return input.kind === 'path' ? rootParameterOf(input.of) : undefined;
-}
-
-/**
- * The parameter whose own node `input` stands for: the parameter, or a part read inside its value
- * at the `nodes` grain, never an item of an unbounded node, a node of its own.
- */
-export function ownNodeParameterOf(input: Input): number | undefined {
-  if (input.kind === 'parameter') {
-    return input.index;
-  }
-  return input.kind === 'path' && partReadKindOf(input.part, 'nodes') === 'part'
-    ? ownNodeParameterOf(input.of)
-    : undefined;
 }

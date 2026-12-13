@@ -26,6 +26,7 @@ import { isHandleType } from '../../types/properties/handles.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
 import type { CopyFlow } from './flow-facts.ts';
 import { argumentFilling, ownParameterOf, rootOf } from './flow-values.ts';
+import { isAsyncCall } from './holders/holder-ends.ts';
 import { keptValuesOf } from './keeps.ts';
 
 /** Where an extra holder appears: the expression a `clone` wraps, computing `value`. */
@@ -220,7 +221,7 @@ function writtenFrom(
 
 /** Whether `holder` holds on past `at`: alive after it, or held the whole run. */
 function holdsOn(copy: CopyFlow, holder: ValueId, at: FlowPosition): boolean {
-  return copy.heldThroughout(holder) || copy.liveAfter(holder, at);
+  return copy.holdsAt(holder, at);
 }
 
 /** Whether a part `read` reads stays held by what it was read out of past it (the banner). */
@@ -258,7 +259,7 @@ function callAppeared(
   }
   const position = copy.positionOf(call);
   // An async call's frame holds what it was given until it ends: its future holds each.
-  if (call.call.function.qualifiers.async !== undefined) {
+  if (isAsyncCall(call)) {
     for (const argument of call.arguments) {
       if (argument.kind === 'value') {
         visit(argument.value, position);

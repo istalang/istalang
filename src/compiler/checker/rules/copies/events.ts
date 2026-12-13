@@ -15,25 +15,27 @@
  *   opener's value was handed it, which the flow's keeps say (keeps.ts): a keep of the opener's
  *   variable while the variable lives on, into a holder still holding.
  * - **A variable holding what it made and never handed out** is its value's only holder
- *   (only-holder.ts), whatever the analysis relates to it by types.
+ *   (holders/only-holder.ts), whatever the analysis relates to it by types.
  * - **Code run unseen** opens state other code reaches: its opener is that state, one holder, and
  *   its other holders are the values the flow read of state.
  * - **Caused:** an opening every holder of which but one came from `clone` copies with a cause, a
  *   copy the language server marks, at the write and at the `clone`s.
  */
 
+import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { CopiedBy } from '../../diagnostics/copies.ts';
 import type { OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
-import { type FlowPosition, positionKey, usesOf } from '../../surface/flow/uses.ts';
+import type { FlowPosition } from '../../surface/flow/uses.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
 import type { CopyHolder, CopyOpening, FoundHolder } from '../lifetimes/analysis/copy-openings.ts';
 import type { SummaryAt } from './blame.ts';
-import { opensClonedPart } from './cloned-parts.ts';
 import type { CopyFlow } from './flow-facts.ts';
-import { argumentFilling, originOf, ownParameterOf, rootOf } from './flow-values.ts';
-import { isBehind, type KeptIn, keepsOf } from './keeps.ts';
-import { isOnlyHolder } from './only-holder.ts';
+import { argumentFilling, originOf, ownParameterOf, readOutOf, rootOf } from './flow-values.ts';
+import { opensClonedPart } from './holders/cloned-parts.ts';
+import { isAsyncCall } from './holders/holder-ends.ts';
+import { isOnlyHolder } from './holders/only-holder.ts';
+import { isBehind, type KeptIn, type KeptValue, keptValuesOf } from './keeps.ts';
 
 /** An opening and its holders there, as the demands read it. */
 export interface CopyEvent {
@@ -83,6 +85,36 @@ function eventOf(copy: CopyFlow, summaryAt: SummaryAt, opening: CopyOpening): re
   return [{ opening, at, values, keptBy, caused, by: copiedByOf(opening) }];
 }
 
+/**
+ * Whether `variable` holds only what the flow made, and the flow put nothing of it in state before
+ * `at` but `clone`s: then state holds none of it, whatever reaches the flow's own clones.
+ */
+function isUnkeptMadeHere(
+  copy: CopyFlow,
+  summaryAt: SummaryAt,
+  variable: ValueId,
+  at: FlowPosition,
+): boolean {
+  const derives = (value: ValueId): boolean => {
+    if (copy.fromClone(value)) {
+      return false;
+    }
+    const made = copy.producerOf(value);
+    if (made?.op === 'make' && made.made.kind === 'closure') {
+      return made.parts.some(derives);
+    }
+    return value === variable || readOutOf(copy, summaryAt, value).has(variable);
+  };
+  return (
+    copy.flow.values[variable]?.kind === 'variable' &&
+    copy.writersOf(variable).every(({ operation }) => copy.givesMade(operation)) &&
+    !keepsByPosition(copy, summaryAt).some(
+      ({ position, value, into }) =>
+        into.kind === 'kept' && copy.runsBefore(position, at) && derives(value),
+    )
+  );
+}
+
 /** The holders of what `opening` opens at `at` beside its opener (the banner). */
 function otherHolders(
   copy: CopyFlow,
@@ -92,13 +124,22 @@ function otherHolders(
 ): readonly CopyHolder[] {
   const { opener } = opening;
   const future = opener.kind === 'value' ? awaitedFuture(copy, opener.value) : undefined;
+  // What the opened value was read out of holds it as a part, whatever the relations widen.
+  const readOut = opener.kind === 'value' ? readOutOf(copy, summaryAt, opener.value) : new Set();
+  const holdsWhatWasReadOut = (holder: CopyHolder) =>
+    holder.kind === 'value' && readOut.has(holder.value);
   const others = opening.holders
     .map((found) => (future === undefined ? found : asFuture(found, future)))
     .filter(
       (found) =>
         holdsAt(copy, found.holder, at) &&
-        isTrusted(copy, found, opener) &&
-        (opener.kind === 'value' || readsState(copy, summaryAt, found.holder)),
+        (isTrusted(copy, found, opener) || holdsWhatWasReadOut(found.holder)) &&
+        (opener.kind === 'value' || readsState(copy, summaryAt, found.holder)) &&
+        !(
+          found.holder.kind === 'kept' &&
+          opener.kind === 'value' &&
+          isUnkeptMadeHere(copy, summaryAt, opener.value, at)
+        ),
     )
     .map(({ holder }) => holder);
   const partners =
@@ -111,20 +152,20 @@ function otherHolders(
   ];
 }
 
-/** Whether `holder`, another than the opener, still holds at `at` (the banner). */
+/**
+ * Whether `holder`, another than the opener, still holds a node at `at` (holders/holder-ends.ts): a
+ * value that may hold one, a function value, holding what it captured (a cursor its items), or a
+ * future, whose frame holds what its call was given.
+ */
 function holdsAt(copy: CopyFlow, holder: CopyHolder, at: FlowPosition): boolean {
   if (holder.kind === 'kept') {
     return true;
   }
-  const { value } = holder;
-  if (copy.flow.values[value]?.kind === 'temporary') {
-    // A temporary holds from where it is made through its last use, the opening's own included.
-    const usedThere = (usesOf(copy.flow).reads.get(value) ?? []).some(
-      (use) => positionKey(use) === positionKey(at),
-    );
-    return !copy.borrows(value) && (usedThere || copy.liveAfter(value, at));
-  }
-  return copy.heldThroughout(value) || copy.liveAfter(value, at);
+  const holds =
+    copy.mayHoldNodes(holder.value) ||
+    copy.flow.values[holder.value]?.type?.kind === 'function' ||
+    isAsyncCall(originOf(copy, holder.value));
+  return holds && copy.holdsAt(holder.value, at);
 }
 
 /** Whether a holder `found` of `opener`'s node holds that node itself (the banner). */
@@ -135,10 +176,7 @@ function isTrusted(copy: CopyFlow, found: FoundHolder, opener: CopyHolder): bool
     return true;
   }
   const producer = producingCall(copy, holder.value);
-  const future =
-    producer?.op === 'call' &&
-    producer.call.kind === 'function' &&
-    producer.call.function.qualifiers.async !== undefined;
+  const future = isAsyncCall(producer);
   // A handle holds what is behind it through its state, one holder however many hold the handle;
   // a future holds what its call was given by value, never state it reaches through a handle.
   const type = copy.flow.values[holder.value]?.type;
@@ -148,7 +186,7 @@ function isTrusted(copy: CopyFlow, found: FoundHolder, opener: CopyHolder): bool
   if (directly) {
     return true;
   }
-  if (producer?.op !== 'call') {
+  if (producer === undefined) {
     return false;
   }
   if (producer.role === 'iterate') {
@@ -173,21 +211,34 @@ function keptByHolding(
   opener: ValueId,
   at: FlowPosition,
 ): readonly NodeOf<string>[] {
-  return copy.flow.blocks.flatMap(({ operations }, block) =>
-    operations.flatMap((operation, index) => {
-      const position = { block, index };
-      if (!copy.runsBefore(position, at)) {
-        return [];
-      }
-      return keepsOf(copy, summaryAt, operation)
-        .filter(
-          (keep) =>
-            keep.variable === opener &&
-            copy.liveAfter(opener, position) &&
-            stillHolds(copy, keep.into, at, opener),
-        )
-        .map(({ site }) => site);
-    }),
+  // A keep of the opener's value or of a part read out of it, as the opener lives on past it.
+  return keepsByPosition(copy, summaryAt).flatMap(({ position, value, into }) => {
+    const site = copy.siteOf(value);
+    return site !== undefined &&
+      copy.runsBefore(position, at) &&
+      !copy.fromClone(value) &&
+      copy.mayHoldNodes(value) &&
+      readOutOf(copy, summaryAt, value).has(opener) &&
+      copy.liveAfter(opener, position) &&
+      stillHolds(copy, into, at, opener)
+      ? [site]
+      : [];
+  });
+}
+
+/** Every value the flow's operations keep, with where, once per flow. */
+const keptByPosition = new WeakMap<CopyFlow, readonly (KeptValue & { position: FlowPosition })[]>();
+
+function keepsByPosition(copy: CopyFlow, summaryAt: SummaryAt) {
+  return memo(keptByPosition, copy, () =>
+    copy.flow.blocks.flatMap(({ operations }, block) =>
+      operations.flatMap((operation, index) =>
+        keptValuesOf(copy, summaryAt, operation).map((kept) => ({
+          ...kept,
+          position: { block, index },
+        })),
+      ),
+    ),
   );
 }
 
@@ -196,8 +247,14 @@ function stillHolds(copy: CopyFlow, into: KeptIn, at: FlowPosition, opener: Valu
   switch (into.kind) {
     case 'kept':
       return true;
-    case 'value':
-      return into.value !== opener && holdsAt(copy, { kind: 'value', value: into.value }, at);
+    case 'value': {
+      // What a handle keeps is in its state, which holds it whatever becomes of the handle.
+      const type = copy.flow.values[into.value]?.type;
+      const state = type !== undefined && isHandleType(type);
+      return (
+        into.value !== opener && (state || holdsAt(copy, { kind: 'value', value: into.value }, at))
+      );
+    }
     case 'made':
       return false;
     default:
