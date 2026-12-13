@@ -11,6 +11,7 @@
  *   keeps and writes nothing, and gives a fresh result: the host gets copies and holds no value.
  */
 
+import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { SignatureParameter } from '../../../check.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
@@ -24,7 +25,29 @@ import type { Input } from '../input.ts';
 import { isUnboundedSize, summarizedByDeclaration, takes } from '../type-facts/externs.ts';
 import { type Grain, reachesAnything, reachOf } from '../type-facts/reach.ts';
 import { emptySummary, type Summary, summaryOf } from './summary.ts';
-import type { Requirement, ResultRelation } from './summary-items.ts';
+import type { Effect, Requirement, ResultRelation } from './summary-items.ts';
+
+/**
+ * What `clone` does at the `nodes` grain (proposal 25B, rule 2): its result is a holder of its own
+ * of what it was given, sharing its nodes, never a part of it, so keeping it keeps no node of the
+ * argument as the argument's holder (rule 4). Undefined for any other function, or grain: at the
+ * `handles` grain its body says it gives its argument, whose handles it shares.
+ */
+export function clonedSummary(
+  checker: Pick<DeclarationReader, 'languageFunctions'>,
+  declaration: FunctionDeclaration,
+  grain: Grain,
+): Summary | undefined {
+  const isClone = checker
+    .languageFunctions(wellKnown.clone.role, wellKnown.clone.name)
+    .includes(declaration);
+  return grain === 'nodes' && isClone
+    ? summaryOf({
+        ...emptySummary,
+        result: givenValueOf([{ input: { kind: 'parameter', index: 0 }, relation: 'shares' }]),
+      })
+    : undefined;
+}
 
 /** What a summary read off a declaration reads of the checker. */
 type DeclarationReader = CheckerContext;
@@ -62,8 +85,13 @@ const declaredByGrain: Readonly<
     }
     const result = checker.resultOf(native);
     const awaited = awaitedOf(checker, result)?.value;
+    const parameters = checker.parametersOf(native);
     return nativeSummary(checker, native, {
-      ...nodeItems(checker.parametersOf(native)),
+      ...nodeItems(parameters),
+      effects: [
+        ...keptEffects(checker.keepsOf(native)),
+        ...escapingEffects(parameters, checker.keepsOf(native)),
+      ],
       result: givenValueOf(nodeValues(checker, native, result)),
       gives: givenValueOf(awaited === undefined ? [] : nodeValues(checker, native, awaited)),
     });
@@ -92,13 +120,43 @@ function nativeSummary(
     reassigns: parameters.flatMap((slot, index) =>
       slot.passing.kind === 'reference' ? [parameter(index)] : [],
     ),
-    effects: checker
-      .keepsOf(native)
-      .flatMap(({ holder, kept: values }) =>
-        values.map((value) => ({ from: parameter(holder), to: parameter(value), inside: false })),
-      ),
+    effects: keptEffects(checker.keepsOf(native)),
     ...own,
   });
+}
+
+/** The effects of what `kept` says each parameter keeps. */
+function keptEffects(kept: ReturnType<DeclarationReader['keepsOf']>): readonly Effect[] {
+  const parameter = (index: number): Input => ({ kind: 'parameter', index });
+  return kept.flatMap(({ holder, kept: values }) =>
+    values.map((value) => ({ from: parameter(holder), to: parameter(value), inside: false })),
+  );
+}
+
+/**
+ * At the `nodes` grain, what a native keeps of each parameter it claims `esc` on that `kept` (its
+ * `@Keeps`) doesn't place (proposal 25B, rule 4: the word says whether, `@Keeps` where): kept in
+ * each handle and each place by `&` it is given, where it may put it.
+ */
+function escapingEffects(
+  parameters: readonly SignatureParameter[],
+  kept: ReturnType<DeclarationReader['keepsOf']>,
+): readonly Effect[] {
+  const placed = new Set(kept.flatMap(({ kept: values }) => values));
+  const holders = parameters.flatMap(({ type, passing }, index) =>
+    passing.kind === 'reference' || isHandleType(type) ? [index] : [],
+  );
+  return parameters.flatMap(({ passing }, value) =>
+    passing.kind === 'value' && passing.esc && !placed.has(value)
+      ? holders
+          .filter((holder) => holder !== value)
+          .map((holder) => ({
+            from: { kind: 'parameter', index: holder } as const,
+            to: { kind: 'parameter', index: value } as const,
+            inside: false,
+          }))
+      : [],
+  );
 }
 
 /**

@@ -43,7 +43,7 @@ const constructs: readonly Reached[] = [
   },
   {
     through: "a field's write through a reference",
-    declarations: [`struct H<T> { h: ${merged} }`, 'fn set<T>(s: &H<T>, x: T): s.h = x'],
+    declarations: [`struct H<T> { h: ${merged} }`, 'fn set<T>(s: &H<T>, esc x: T): s.h = x'],
     body: 'let s = H<Int>{h: (none,)}\nset(&s, 8)\ns.h.0 ?? -1',
     gives: 8,
   },
@@ -116,7 +116,7 @@ const constructs: readonly Reached[] = [
     declarations: [
       'fn inner<U>(x: U) -> (U,) | (Int?,): x',
       `fn outer<T>(x: T) -> ${merged}: inner<T>(x)`,
-      'fn made<T>(g: fn() -> T - None) -> fn() -> T: g',
+      'fn made<T>(esc g: fn() -> T - None) -> fn() -> T: g',
       'fn five() -> Int: 5',
     ],
     body: '(outer<Int>(8).0 ?? -1) + (made<Int?>(five)() ?? -1)',

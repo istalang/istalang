@@ -25,9 +25,13 @@ import type { NodeId } from '../state/node-numbering.ts';
 import { endPath } from '../state/paths.ts';
 import { cellMayChange } from '../state/value-change.ts';
 
-/** A call of code nobody sees: what it was given, and whether nobody can know that code. */
+/**
+ * A call of code nobody sees: what it was given, those of it it may only read (`readOnly`, given
+ * to a plain parameter, calls/calls.ts `readOnlyGiven`), and whether nobody can know that code.
+ */
 export interface UnseenCall {
   readonly given: readonly NodeId[];
+  readonly readOnly?: readonly NodeId[];
   readonly unseen: boolean;
 }
 
@@ -40,9 +44,10 @@ export function runUnseen(analysis: BodyAnalysis, state: FlowState, call?: Unsee
   const reached = new Set(
     [
       ...(all ? state.reach.escaped() : []),
-      ...(call === undefined ? [] : accessFrom(analysis, state, call.given)),
+      ...(call === undefined ? [] : accessFrom(analysis, state, call)),
     ].filter((node) => analysis.nodes.isTracked(node) && state.reach.isLive(node)),
   );
+  const held = heldByWords(analysis, state, call);
   for (const path of analysis.nodes.allPaths()) {
     const read = analysis.nodes.pathOf(path);
     if (read?.kind === 'through' && state.reach.isLive(path) && reached.has(read.root)) {
@@ -56,6 +61,7 @@ export function runUnseen(analysis: BodyAnalysis, state: FlowState, call?: Unsee
     analysis,
     state,
     [...reached].filter((node) => state.reach.isLive(node)),
+    held,
   );
   for (const node of reached) {
     if (analysis.nodes.isCellNode(node) && state.reach.isLive(node)) {
@@ -68,7 +74,7 @@ export function runUnseen(analysis: BodyAnalysis, state: FlowState, call?: Unsee
 function accessFrom(
   analysis: BodyAnalysis,
   state: FlowState,
-  given: readonly NodeId[],
+  { given }: UnseenCall,
 ): readonly NodeId[] {
   const globals = analysis.nodes.inputs
     .filter((slot) => slot.input.kind === 'global')
@@ -83,6 +89,73 @@ function accessFrom(
     }
   }
   return [...reached];
+}
+
+/**
+ * The values code nobody sees may not come to hold, at a grain trusting words (proposal 25B, rule
+ * 5): what it was given to a plain parameter, the values a closure so given captured, and the
+ * function's own by-value parameters it wasn't
+ * handed with `esc` nor leaked before, which their callers hold and its code may only read, with
+ * their parts by value; never a place given by `&`, which code the caller wrote may reassign. Such a
+ * value may still hold what the code writes, since what it reaches is no part of it.
+ */
+function heldByWords(
+  analysis: BodyAnalysis,
+  state: FlowState,
+  call: UnseenCall | undefined,
+): ReadonlySet<NodeId> {
+  if (!analysis.context.policy.keepsByWords) {
+    return new Set();
+  }
+  const readOnly = call?.readOnly ?? [];
+  // A plain parameter stays its caller's whatever was leaked before: a callee keeping one is the
+  // words' error where it does, and a handle a part of it holds leaks as the whole input.
+  const given = (call?.given ?? []).filter((node) => !readOnly.includes(node));
+  const handed = new Set([...given, ...state.reach.leaked()]);
+  const handedHere = new Set(given);
+  const parameters = analysis.nodes.inputs.flatMap(({ input, node, value }) =>
+    input.kind === 'parameter' &&
+    !analysis.references.has(value) &&
+    !isHandleTyped(analysis.nodes.typeOf(value))
+      ? [node, value]
+      : [],
+  );
+  // A closure given to read is read whole: the values it captured are its own.
+  const captured = readOnly.flatMap((node) =>
+    [node, ...state.reach.aliasesOf(node)].flatMap((each) =>
+      analysis.nodes.pathsFrom(each).filter((path) => {
+        const read = analysis.nodes.pathOf(path);
+        return read?.part.kind === 'capture' && !isHandleTyped(read.type);
+      }),
+    ),
+  );
+  const held = new Set<NodeId>();
+  hold([...readOnly, ...captured], handed);
+  hold(parameters, handedHere);
+  return held;
+
+  function hold(roots: readonly NodeId[], away: ReadonlySet<NodeId>): void {
+    const pending = [...roots];
+    while (pending.length > 0) {
+      const node = pending.pop() as NodeId;
+      for (const each of [node, ...state.reach.aliasesOf(node)]) {
+        if (!(away.has(each) || held.has(each))) {
+          held.add(each);
+          // Its parts by value (an array's elements) are its own; a handle's state is not.
+          pending.push(
+            ...state.reach
+              .reachedFrom(each)
+              .filter((part) => !isHandleTyped(analysis.nodes.typeOf(part))),
+          );
+        }
+      }
+    }
+  }
+}
+
+/** Whether a node's type, where it has one, is a handle's. */
+function isHandleTyped(type: Parameters<typeof isHandleType>[0] | undefined): boolean {
+  return type !== undefined && isHandleType(type);
 }
 
 /**
@@ -128,13 +201,21 @@ function separate(
   }
 }
 
-/** What `live` may come to reach of each other, and what reaches them comes to reach too. */
-function closeOver(analysis: BodyAnalysis, state: FlowState, live: readonly NodeId[]): void {
+/**
+ * What `live` may come to reach of each other, and what reaches them comes to reach too; never a
+ * value `held` says the code may only read (`heldByWords`).
+ */
+function closeOver(
+  analysis: BodyAnalysis,
+  state: FlowState,
+  live: readonly NodeId[],
+  held: ReadonlySet<NodeId>,
+): void {
   const reaches = live.map((node) => [node, analysis.nodes.reachOf(node)] as const);
   for (const [index, [first, firstReach]] of reaches.entries()) {
     for (const [second, secondReach] of reaches.slice(index + 1)) {
       if (!oneHandle(analysis, state, [first, second])) {
-        relateByTypes(state, [first, firstReach], [second, secondReach]);
+        relateByTypes(state, [first, firstReach], [second, secondReach], held);
       }
     }
   }
@@ -148,7 +229,9 @@ function closeOver(analysis: BodyAnalysis, state: FlowState, live: readonly Node
       ...state.reach.reachedFrom(each),
       ...state.reach.aliasesOf(each),
     ])) {
-      state.reach.addReach(node, target);
+      if (!held.has(target)) {
+        state.reach.addReach(node, target);
+      }
     }
   }
 }
@@ -176,19 +259,32 @@ function oneHandle(
   );
 }
 
-/** Relates two nodes as the declaration graph says values of their types may come to be. */
+/**
+ * Relates two nodes as the declaration graph says values of their types may come to be; none comes
+ * to hold a value `held` keeps out, nor to be one with it.
+ */
 export function relateByTypes(
   state: Pick<FlowState, 'reach'>,
   [first, firstReach]: readonly [NodeId, HandleReach],
   [second, secondReach]: readonly [NodeId, HandleReach],
+  held: ReadonlySet<NodeId> = new Set(),
 ): void {
-  if (mayReach(firstReach, secondReach)) {
+  // A held value may come to hold what the code writes (a type parameter's may be a handle), but
+  // nothing read back out of it makes its holder hold the held value whole.
+  if (mayReach(firstReach, secondReach) && !held.has(second)) {
     state.reach.addReach(first, second);
-    state.reach.addWhole(second, first);
+    if (!held.has(first)) {
+      state.reach.addWhole(second, first);
+    }
   }
-  if (mayReach(secondReach, firstReach)) {
+  if (mayReach(secondReach, firstReach) && !held.has(first)) {
     state.reach.addReach(second, first);
-    state.reach.addWhole(first, second);
+    if (!held.has(second)) {
+      state.reach.addWhole(first, second);
+    }
+  }
+  if (held.has(first) || held.has(second)) {
+    return;
   }
   if (mayHoldOne(firstReach, secondReach)) {
     state.reach.addAlias(first, second);

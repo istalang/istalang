@@ -213,7 +213,7 @@ export class BodyAnalysis {
     if (this.context.policy.findsCycles) {
       this.#checkWrite(state, holder, value, site);
     }
-    this.link(state, holder, value, false);
+    this.link(state, holder, value, { inside: false });
   }
 
   /** Whether writing `value` into `holder`'s cell closes a cycle, or requires its callers it not. */
@@ -266,8 +266,13 @@ export class BodyAnalysis {
    * What reaches `holder` comes to reach `value` (or only what it reaches, `inside`), written into
    * its cell, or, not `exact`, into one it reaches.
    */
-  link(state: FlowState, holder: Written, value: NodeId, inside: boolean): void {
-    state.reach.link(holder.node, value, { exact: holder.exact, inside });
+  link(
+    state: FlowState,
+    holder: Written,
+    value: NodeId,
+    { inside, apart }: { readonly inside: boolean; readonly apart?: ReadonlySet<NodeId> },
+  ): void {
+    state.reach.link(holder.node, value, { exact: holder.exact, inside, apart });
     endPathsThrough(this.nodes, state, holder);
   }
 

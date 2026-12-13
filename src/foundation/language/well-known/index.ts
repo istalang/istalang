@@ -114,6 +114,8 @@ export const wellKnown = {
   parsable: { role: 'prelude', name: 'Parsable' },
   /** Names an `await` or `select` statement's suspension point (§18). */
   waypoint: { role: 'prelude', name: 'Waypoint' },
+  /** A second holder of a value, the cause of the copy its first write pays (proposal 25B). */
+  clone: { role: 'prelude', name: 'clone' },
   aliasFor: { role: 'prelude', name: 'AliasFor' },
   warn: { role: 'prelude', name: 'Warn' },
   /** Hints (§5.5): what a declaration says about the diagnostics it causes. */

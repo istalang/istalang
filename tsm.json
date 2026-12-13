@@ -64,9 +64,6 @@
       "src/compiler/checker/surface/flow/held-reads.ts",
       "src/compiler/checker/surface/flow/liveness.ts",
       "src/compiler/checker/surface/flow/uses.ts",
-      // The four relations between types (proposal 25B, rule 5): one module beside the reach they
-      // fold, which every rule stating facts over types reads (the lend rule, the copy demands).
-      "src/compiler/checker/rules/lifetimes/type-facts/relations.ts",
       "src/compiler/checker/surface/patterns/checked-pattern.ts",
       "src/compiler/checker/surface/calls/resolved-call.ts",
       "src/compiler/checker/surface/declared/constant-form.ts",
@@ -509,9 +506,17 @@
       // One folder per std module that has natives, beside the registry and loader files.
       "src/stdlib=22",
       // One catalog split by code block; every part's one user is index.ts.
-      "src/compiler/checker/diagnostics=17"
+      "src/compiler/checker/diagnostics=18",
+      // One folder per semantic rule shared by constructs (architecture.md), beside the tests' rules.
+      "src/compiler/checker/rules=11",
+      // How each written construct resolves to a type: per-family folders beside the resolver and
+      // the checks every written item shares (its literals, its words).
+      "src/compiler/checker/types/written=11"
     ],
     "max-exports-for": [
+      // What a type's values reach at a grain, the relations two reaches allow, and whether a type's
+      // values are a node at all or only their parts (`isOnlyItsParts`): one fold, read every way.
+      "src/compiler/checker/rules/lifetimes/type-facts/reach.ts=11",
       // The function table's schema and types, and the readers of an entry that codegen,
       // validation, folding and the run share (where a park, a transient or a built value's type is,
       // which parameters it owns).

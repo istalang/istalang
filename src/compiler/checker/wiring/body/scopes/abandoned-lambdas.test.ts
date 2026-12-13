@@ -10,7 +10,7 @@ import { reported } from '../../../check.test-kit.ts';
 
 const declarations = [
   'struct Caught<E> { handler: fn(E) -> Int }',
-  'fn catching<E>(handler: fn(E) -> Int) -> Caught<E>: Caught{handler}',
+  'fn catching<E>(esc handler: fn(E) -> Int) -> Caught<E>: Caught{handler}',
   'fn go(x: String, c: fn() -> Caught<Int>) -> Int: 0',
   'fn go(x: Bool, c: fn() -> Caught<Int>) -> Int: 0',
 ];

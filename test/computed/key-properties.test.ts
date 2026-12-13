@@ -55,7 +55,7 @@ describe('keys and mapped types of generated structs', () => {
         const declarations = [
           `struct Gen { ${fields.map((f) => `${f.name}: ${f.type}`).join(', ')} }`,
           'fn readAt<S: {}, K in keyof(S)>(s: S, k: K) -> S[K]: s[k]',
-          'fn writeAt<S: {}, K in keyof(S)>(s: &S, k: K, v: S[K]):',
+          'fn writeAt<S: {}, K in keyof(S)>(s: &S, k: K, esc v: S[K]):',
           '  s[k] = v',
         ];
         const init = fields.map((f) => `${f.name}: ${f.value}`).join(', ');

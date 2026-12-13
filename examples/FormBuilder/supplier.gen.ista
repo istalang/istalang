@@ -212,7 +212,7 @@ type SupplierDeliveryCases = {
   express: Group<{ at: Field<DateTime> }>
 }
 
-fn supplierView(at: Place, m: SupplierModel, ctx: SupplierCtx) -> View:
+fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
   const data = Group{fields: m}.scope()
   LayoutView{
     key: "n1"
@@ -910,13 +910,13 @@ fn openSupplier(params: SupplierParams, user: User) -> Form<SupplierModel>:
 # ═══════════ The entry points its hosts start ═══════════
 
 # The browser's: serves the form until a valid submit, and gives the value to submit.
-live async fn supplierForm(params: SupplierParams, user: User) -> Group<SupplierModel>.Seen:
+live async fn supplierForm(esc params: SupplierParams, user: User) -> Group<SupplierModel>.Seen:
   await openSupplier(params, user).serve()
 
 # The backend's: validates a whole value.
 live fn validateSupplier(
-  params: SupplierParams
+  esc params: SupplierParams
   user: User
-  value: Group<SupplierModel>.Seen
+  esc value: Group<SupplierModel>.Seen
 ) -> Result<Group<SupplierModel>.Data, Problems>:
   openSupplier(params, user).validate(value)

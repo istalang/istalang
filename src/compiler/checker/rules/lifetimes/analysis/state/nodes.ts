@@ -46,6 +46,8 @@ export interface TypeFacts {
   readonly relevanceOf: (type: Type) => Relevance;
   readonly reachOf: (type: Type) => HandleReach;
   readonly knownReachOf: (type: Type) => HandleReach;
+  /** Whether a value of `type` is no node itself, only its parts' (type-facts/reach.ts). */
+  readonly isOnlyItsParts: (type: Type) => boolean;
   readonly cellOf: (type: Type) => Type;
 }
 
@@ -319,6 +321,12 @@ export class Nodes {
       const type = this.typeOf(node);
       return type === undefined ? anyReach : this.#facts.reachOf(type);
     });
+  }
+
+  /** Whether `node`'s value is no node itself, only its parts': a struct of handles is. */
+  isOnlyItsParts(node: NodeId): boolean {
+    const type = this.typeOf(node);
+    return type !== undefined && this.#facts.isOnlyItsParts(type);
   }
 
   /** The temporaries whose last use `operation` is. */

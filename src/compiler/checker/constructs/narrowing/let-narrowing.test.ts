@@ -271,7 +271,7 @@ describe('a let narrows', () => {
       // A generic `&T` takes a member of one value whole, as declared: its write lands in the union.
       'a narrowed literal or none member passed to a generic `&T` is written whole',
       '`${f()}`',
-      'fn put<T>(x: &T, v: T): x = v\nfn f() -> String:\n  let x: "draft" | Int = "draft"\n  put(&x, 3)\n  let n: Int? = none\n  put(&n, 4)\n  `${x} ${n ?? 0}`',
+      'fn put<T>(x: &T, esc v: T): x = v\nfn f() -> String:\n  let x: "draft" | Int = "draft"\n  put(&x, 3)\n  let n: Int? = none\n  put(&n, 4)\n  `${x} ${n ?? 0}`',
       '3 4',
     ],
   ])('runs: %s', async (_, body, declarations, result) => {
@@ -347,7 +347,7 @@ describe('writing through a narrowed let acts on its value', () => {
 
   it('passing it by & to a generic parameter infers from the narrowed type, as any narrowed name does', async () => {
     const declarations =
-      'fn add<T>(xs: &Array<T>, v: T):\n  xs.push(v)\nfn idArray(xs: Array<Int>?) -> Array<Int>?:\n  xs';
+      'fn add<T>(xs: &Array<T>, esc v: T):\n  xs.push(v)\nfn idArray(xs: Array<Int>?) -> Array<Int>?:\n  xs';
     expect(
       await gives(
         'let xs: Array<Int>? = idArray([1])\nif xs != none:\n  add(&xs, 2)\n  return `${xs.length()}`\n"none"',

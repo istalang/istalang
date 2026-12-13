@@ -49,7 +49,13 @@ export interface Runner {
     summary: Summary,
     bindings: Bindings,
   ) => void;
-  readonly unknown: (at: At, into: NodeId, given: readonly NodeId[]) => void;
+  /** Code nobody sees, given `given`, of which it may only read `readOnly` (calls.ts `unknownCall`). */
+  readonly unknown: (
+    at: At,
+    into: NodeId,
+    given: readonly NodeId[],
+    readOnly: readonly NodeId[],
+  ) => void;
 }
 
 /**
@@ -271,7 +277,7 @@ function runPassed(
       isAsync: known.call.function.qualifiers.async !== undefined,
     };
     if (summary === undefined) {
-      runner.unknown(at, result, argumentsGiven);
+      runner.unknown(at, result, argumentsGiven, readOnlyOf(at, function_, argumentsGiven));
     } else {
       runner.apply(at, called, summary, parameters);
     }
@@ -279,6 +285,27 @@ function runPassed(
     const given = argumentsGiven.map((each) => [each]);
     invokedOwn(at, { into: result, callee: function_, index: known.index, given });
   } else {
-    runner.unknown(at, result, [function_, ...argumentsGiven]);
+    const readOnly = readOnlyOf(at, function_, argumentsGiven);
+    const called = at.analysis.context.policy.keepsByWords ? [function_] : [];
+    runner.unknown(at, result, [function_, ...argumentsGiven], [...called, ...readOnly]);
   }
+}
+
+/**
+ * The arguments `argumentsGiven` code nobody sees may only read, at a grain trusting words: those
+ * the function value `function_`'s type takes by value with no `esc` (proposal 25B, rule 5).
+ */
+function readOnlyOf(
+  at: At,
+  function_: NodeId,
+  argumentsGiven: readonly NodeId[],
+): readonly NodeId[] {
+  const type = at.analysis.nodes.typeOf(function_);
+  if (!at.analysis.context.policy.keepsByWords || type?.kind !== 'function') {
+    return [];
+  }
+  return argumentsGiven.filter((_, position) => {
+    const passing = type.parameters[position]?.passing;
+    return passing?.kind === 'value' && !passing.esc;
+  });
 }

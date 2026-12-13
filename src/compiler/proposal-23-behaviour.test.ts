@@ -93,7 +93,10 @@ describe('a mark holds one kind at most (Rule 3)', () => {
       'a nested struct',
       'struct Outer<T: Persistence> { b: Box<T> }\nfn f(o: Outer<Persistence>) -> Int: 1',
     ],
-    ['a generic union', 'M fn f<M: Persistence>(g: Fn<(), Int, M>) -> Fn<(), Int, M | Live>: g'],
+    [
+      'a generic union',
+      'M fn f<M: Persistence>(esc g: Fn<(), Int, M>) -> Fn<(), Int, M | Live>: g',
+    ],
     [
       'a mark parameter given both',
       'fn pick<M: Persistence>(a: Box<M>, b: Box<M>) -> Box<M>: a\nfn f() -> Box<Ista>: pick(liveBox(), istaBox())',
@@ -235,7 +238,7 @@ describe('a Send is the set of what tethers a function (Rule 5)', () => {
   it('gives a wrapper of a function of S beside an inert capture S | Tethered, never S', () => {
     const wrapper = (send: string) => [
       'shared struct Model { count: Int = 0 }',
-      `fn wrap<S: Captures>(f: Fn<(), Int, Never, S>, m: Model) -> Fn<(), Int, Never, ${send}>:`,
+      `fn wrap<S: Captures>(esc f: Fn<(), Int, Never, S>, m: Model) -> Fn<(), Int, Never, ${send}>:`,
       '  fn() -> Int: f() + m->count',
     ];
     expect(codesOf(...wrapper('S | Tethered'))).toEqual([]);
@@ -263,9 +266,9 @@ describe('sendability sets through generics, traits and closures (Rule 5)', () =
     'fn needDisposing(f: Fn<(), Int, Never, Disposing>) -> Int: f()',
     'fn isSendable<T: Sendable>(x: T) -> Int: 1',
     'fn isInert<T: Inert>(x: T) -> Int: 1',
-    'fn wrapAll<S: Captures>(f: Fn<(), Int, Never, S>, n: Int) -> Fn<(), Int, Never, S>:',
+    'fn wrapAll<S: Captures>(esc f: Fn<(), Int, Never, S>, n: Int) -> Fn<(), Int, Never, S>:',
     '  fn() -> Int: f() + n',
-    'fn wrapOver<S: Captures>(f: Fn<(), Int, Never, S>, m: Model) -> Fn<(), Int, Never, S | Tethered>:',
+    'fn wrapOver<S: Captures>(esc f: Fn<(), Int, Never, S>, m: Model) -> Fn<(), Int, Never, S | Tethered>:',
     '  fn() -> Int: f() + m->count',
   ];
   const sends: Readonly<Record<string, string>> = {

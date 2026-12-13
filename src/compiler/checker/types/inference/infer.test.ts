@@ -54,8 +54,8 @@ describe('type-argument inference', () => {
 
 describe('a type found where a value must have it exactly', () => {
   const declarations = [
-    'fn setFirst<T>(a: &T, b: T): a = b',
-    'fn setLast<T>(b: T, a: &T): a = b',
+    'fn setFirst<T>(a: &T, esc b: T): a = b',
+    'fn setLast<T>(esc b: T, a: &T): a = b',
     'fn collect<T>(first: T, ...rest: Array<T>) -> Int: rest.length()',
   ];
 

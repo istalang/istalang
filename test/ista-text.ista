@@ -1,7 +1,7 @@
 # A module embedded as text: "quoted" and \ escaped characters survive.
 fn sample() -> String: 'text'
 
-fn wrapper<R>(cb: (fn() -> R)): cb
+fn wrapper<R>(esc cb: (fn() -> R)): cb
 fn sample(x: String): x + ""
 
 fn main(): wrapper sample("")

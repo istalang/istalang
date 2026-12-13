@@ -1,0 +1,108 @@
+/**
+ * What a call's summary does where it is applied (design.md §5.7): each effect relates what its
+ * inputs are bound to, a write into a holder never keeping the wholes a part was read out of
+ * (`partWholes`), and code the callee runs unseen may only read what fills its plain parameters
+ * at a grain trusting words (proposal 25B, rule 5). Both a call's summary and a closure called back
+ * apply it alike.
+ */
+
+import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
+import { type Input, sameInput } from '../../input.ts';
+import type { Summary } from '../../summaries/summary.ts';
+import { placeHolds } from '../body.ts';
+import { partWholes } from '../callers/inputs.ts';
+import type { At, Bound } from '../state/bindings.ts';
+import type { NodeId } from '../state/node-numbering.ts';
+import { mayReassign } from '../state/value-change.ts';
+import { withWatched } from './given.ts';
+
+/**
+ * The parameters of `callee` taken by value without `esc`, at a grain trusting words: the code it
+ * runs unseen holds them as it holds its own (`heldByWords`), so it may only read what fills them.
+ */
+export function plainParametersOf(
+  at: At,
+  callee: FunctionDeclaration | undefined,
+): ReadonlySet<number> {
+  if (callee === undefined || !at.analysis.context.policy.keepsByWords) {
+    return new Set();
+  }
+  const parameters = at.analysis.context.parametersOf(callee);
+  return new Set(
+    parameters.flatMap(({ passing }, index) =>
+      passing.kind === 'value' && !passing.esc ? [index] : [],
+    ),
+  );
+}
+
+/** Whether `input` is a parameter of `plain`, or a part of one by value. */
+function isPlainPart(input: Input, plain: ReadonlySet<number>): boolean {
+  if (input.kind === 'path') {
+    return input.part.kind !== 'behind' && isPlainPart(input.of, plain);
+  }
+  return input.kind === 'parameter' && plain.has(input.index);
+}
+
+/** What `summary` does to what its inputs are bound to: its effects, leaks and unseen code. */
+export function applyEffects(
+  at: At,
+  summary: Summary,
+  bound: (input: Input) => Bound,
+  plain: ReadonlySet<number> = new Set(),
+): void {
+  for (const input of summary.reassigns) {
+    mayReassign(at, bound(input));
+  }
+  for (const effect of summary.effects) {
+    const from = bound(effect.from);
+    if (sameInput(effect.from, effect.to)) {
+      reachesItself(at, from);
+    } else {
+      for (const value of bound(effect.to).nodes) {
+        withWatched(at, value, (each) => written(at, from, each, effect.inside));
+      }
+    }
+  }
+  for (const node of summary.leaks.flatMap((input) => bound(input).nodes)) {
+    at.analysis.leak(at.state, node);
+  }
+  if (summary.unseen) {
+    const given = summary.access.flatMap((input) => bound(input).nodes);
+    const readOnly = summary.access
+      .filter((input) => isPlainPart(input, plain))
+      .flatMap((input) => bound(input).nodes);
+    at.analysis.runUnseen(at.state, { given, readOnly, unseen: true });
+  }
+}
+
+/**
+ * What `bound` is comes to reach itself, its parts each other: each node it was given, and the
+ * variable a place it was given by `&` is; a heap place's holder reaches it already.
+ */
+function reachesItself({ analysis, state }: At, bound: Bound): void {
+  const variable =
+    bound.owner === undefined || bound.owner.kind === 'heap' ? [] : [bound.owner.variable];
+  for (const node of [...bound.nodes, ...variable]) {
+    const apart = partWholes(analysis.nodes, state, node);
+    analysis.link(state, { node, exact: true }, node, { inside: false, apart });
+  }
+}
+
+/** `value` comes to be reached from what `holder` is bound to. */
+function written(at: At, holder: Bound, value: NodeId, inside: boolean): void {
+  const { analysis, state } = at;
+  const { owner } = holder;
+  const apart = partWholes(analysis.nodes, state, value);
+  if (owner === undefined) {
+    for (const node of holder.nodes) {
+      analysis.link(state, { node, exact: true }, value, { inside, apart });
+    }
+  } else if (owner.kind === 'heap') {
+    analysis.link(state, owner.holder, value, { inside, apart });
+    for (const place of inside ? [] : holder.nodes) {
+      placeHolds(at, owner.holder, place, value);
+    }
+  } else {
+    at.analysis.context.policy.placeWritten(at, owner.variable, { value, inside, apart });
+  }
+}

@@ -176,7 +176,7 @@ ista async fn _main():
     expect(
       reported(`
 const diverged: sendable ista async fn(Int) -> Int = async fn(x: Int) -> Never: panic("no")
-fn wrap<...A>(f: ista async fn(...A) -> Never) -> ista async fn(...A) -> Int: f
+fn wrap<...A>(esc f: ista async fn(...A) -> Never) -> ista async fn(...A) -> Int: f
 fn main():
   _ = diverged
 `),
@@ -226,7 +226,7 @@ ista fn main(g: ista async fn() -> Int):
 describe('a pack inferred from a function type taking none', () => {
   it('takes its parameters as their tuple, whichever side the pack is on', () => {
     const text = [
-      'fn logged<...A, R>(f: Fn<A, R>) -> Fn<A, R>: f',
+      'fn logged<...A, R>(esc f: Fn<A, R>) -> Fn<A, R>: f',
       'fn takesZero(f: fn() -> Int) -> Int: f()',
       'fn takesLive(f: fn(Int) -> Int) -> Int: f(1)',
       'fn takesTwo(f: fn(Int, String) -> Int) -> Int: f(1, "a")',

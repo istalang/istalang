@@ -1073,7 +1073,7 @@ function unitSection(u: Unit, doc: FormDocument, uses: Uses): string {
       `fn get params(self: ${P}Ctx) -> ${P}Params: (self.paramsFrom)()`;
   const body = g.view(u.def.root, { lazy: new Map() }, new Map(), 'm', []);
   const sig = u.isForm
-    ? `fn ${c}View(at: Place, m: ${P}Model, ctx: ${P}Ctx) -> View:`
+    ? `fn ${c}View(at: Place, m: ${P}Model, esc ctx: ${P}Ctx) -> View:`
     : `fn ${c}View(at: Place, m: ${P}Model, ctx: ${P}Ctx, k: String) -> View:`;
   const view = `${sig}\n  const data = Group{fields: m}.scope()\n  ${indent(body, 2)}`;
 
@@ -1101,8 +1101,8 @@ function entries(main: Unit): string {
     c = camel(main.name);
   return [
     '# ═══════════ The entry points its hosts start ═══════════',
-    `# The browser's: serves the form until a valid submit, and gives the value to submit.\nlive async fn ${c}Form(params: ${P}Params, user: User) -> Group<${P}Model>.Seen:\n  await open${P}(params, user).serve()`,
-    `# The backend's: validates a whole value.\nlive fn validate${P}(params: ${P}Params, user: User, value: Group<${P}Model>.Seen) -> Result<Group<${P}Model>.Data, Problems>:\n  open${P}(params, user).validate(value)`,
+    `# The browser's: serves the form until a valid submit, and gives the value to submit.\nlive async fn ${c}Form(esc params: ${P}Params, user: User) -> Group<${P}Model>.Seen:\n  await open${P}(params, user).serve()`,
+    `# The backend's: validates a whole value.\nlive fn validate${P}(esc params: ${P}Params, user: User, esc value: Group<${P}Model>.Seen) -> Result<Group<${P}Model>.Data, Problems>:\n  open${P}(params, user).validate(value)`,
   ].join('\n\n');
 }
 

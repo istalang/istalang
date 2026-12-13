@@ -18,6 +18,7 @@ import { programModule } from '../../../compiler/program/modules.ts';
 import type { Program } from '../../../compiler/program/program.ts';
 import type { Span } from '../../../foundation/text/span.ts';
 import { respellAlias } from './alias-calls.ts';
+import { cloneKept, dropWord, escOrClone, writeEsc } from './parameter-words.ts';
 import { fixing, type ListedFix, type QuickFix } from './quick-fix.ts';
 import { declareConst } from './unchanged-variables.ts';
 import { removeWrittenWords } from './written-words.ts';
@@ -28,6 +29,14 @@ const fixes: ReadonlyMap<number, ListedFix> = new Map([
   fixing(parserDiagnostics.referenceWords, removeWrittenWords),
   fixing(checkerDiagnostics.letNeverReassigned, declareConst),
   fixing(checkerDiagnostics.aliasSpelled, respellAlias),
+  fixing(checkerDiagnostics.keptPlainParameter, escOrClone),
+  fixing(checkerDiagnostics.lambdaKeepsParameter, cloneKept),
+  fixing(checkerDiagnostics.functionParameterEscapes, writeEsc),
+  fixing(checkerDiagnostics.escNeverKept, dropWord('esc')),
+  fixing(checkerDiagnostics.mutNeverChanged, dropWord('mut')),
+  fixing(checkerDiagnostics.wordOnType, ([word], diagnostic, site) =>
+    dropWord(word)([], diagnostic, site),
+  ),
 ]);
 
 /** The fixes of `module`'s diagnostics that touch `selection`, in the diagnostics' order, each once. */

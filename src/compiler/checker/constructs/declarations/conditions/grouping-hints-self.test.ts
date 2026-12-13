@@ -99,10 +99,10 @@ describe('a write under a bare entry suggests `exactly` (Rule 5)', () => {
   });
 
   it('suggests it for a value another subject’s entry gives, and not for the entry’s own value', () => {
-    expect(codesOf('fn f<S: { x: Int }, U: { x: Int }>(s: &S, u: U): s.x = u.x')).toEqual([
+    expect(codesOf('fn f<S: { x: Int }, U: { x: Int }>(s: &S, esc u: U): s.x = u.x')).toEqual([
       openEntryGiven.code,
     ]);
-    expect(codesOf('fn f<S: { x: Int }>(s: &S, t: S): s.x = t.x')).toEqual([]);
+    expect(codesOf('fn f<S: { x: Int }>(s: &S, esc t: S): s.x = t.x')).toEqual([]);
   });
 
   it('does not suggest it for a value no `exactly` entry would take', () => {

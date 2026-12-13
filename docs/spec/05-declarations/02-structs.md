@@ -82,7 +82,7 @@ type AnyEntry<S: {}> = { [K in keyof(S)]: Entry<S, K> }[keyof(S)]
 trait Applies<S>:
     fn apply(self: Self, target: &S)
 
-fn apply<S: {}, K in keyof(S)>(self: Entry<S, K>, target: &S):
+fn apply<S: {}, K in keyof(S)>(esc self: Entry<S, K>, target: &S):
     target[self.key] = self.value           # one key per instantiation
 
 fn moved() -> Settings:

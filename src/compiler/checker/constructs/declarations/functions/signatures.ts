@@ -60,6 +60,7 @@ import { errorType } from '../../../types/type/primitives.ts';
 import { arrayElement } from '../../../types/type/well-known.ts';
 import { nominalEntityOf } from '../../../types/written/names/named-types.ts';
 import { patternTypeOf } from '../../../types/written/patterns/pattern-types.ts';
+import { misplacedWords } from '../../../types/written/written-words.ts';
 
 /** Where a function's defaults are checked: one body, seeing each parameter once declared. */
 export interface DefaultValues {
@@ -113,6 +114,10 @@ export function declaredParameters(
         ? undefined
         : defaults.check(defaultValue, declared);
     const type = declared ?? valueType ?? errorType;
+    // A rest parameter's words are the parser's to refuse (2144), whatever its type.
+    for (const misplaced of node.isRest ? [] : misplacedWords(node.words, type)) {
+      site.report(misplaced);
+    }
     defaults?.declare(node, type);
     return [signatureParameter(checker, node, type)];
   });

@@ -122,7 +122,7 @@ describe('a `let` of an entry’s opaque type (decision 27)', () => {
     ],
     [
       'stays the entry’s type written into its place',
-      'fn f<S: { title: String }>(s: &S, t: S) -> Int:\n  let x = t.title\n  s.title = x\n  x = t.title\n  0',
+      'fn f<S: { title: String }>(s: &S, esc t: S) -> Int:\n  let x = t.title\n  s.title = x\n  x = t.title\n  0',
     ],
     [
       'of a type parameter never widens',

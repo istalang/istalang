@@ -230,7 +230,10 @@ src/
                                                                  disposal/ (disposal, must-use, `drop`), boundary/ (what externs may take, derived JSON codecs),
                                                                  lends/ (what a call may do with the places it is passed by `&`, proposal 25B rule 7: overlap, lends to
                                                                  async calls, writes to a lent place by closures or the callee's summary, lends into function parameters
-                                                                 checked at callers, lends.ts over a module's flows), lifetimes/ (what the std's externs hold, keep and take: `lifetimes`' `@Holds`, `@UnboundedSize`, `@Keeps`, `@Takes`, read
+                                                                 checked at callers, lends.ts over a module's flows), words/ (parameter words
+                                                                 checked against what a function does, proposal 25B rule 4: a plain parameter kept, a
+                                                                 function value called after the call, a word never needed, `confined`, and a mock's
+                                                                 replacement fitting its target, words.ts over the `nodes` grain's summaries), lifetimes/ (what the std's externs hold, keep and take: `lifetimes`' `@Holds`, `@UnboundedSize`, `@Keeps`, `@Takes`, read
                                                                  by what a value holds, types/properties/value-walk.ts, through the checker's `externHeldOf`; and
                                                                  static lifetimes, the cycles reaching a disposable it rejects, `checker.reachesDisposable`:
                                                                  lifetimes.ts the entries over functions and their SCC groups, run at two grains (grain-run.ts):
