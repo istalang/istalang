@@ -412,3 +412,16 @@ the targeted runs never saw (runtime and compiler suites compile programs the sc
     as clone-separated; telling the two apart needs per-edge provenance.
   - Scan vs d810cffbf: hints only (5234/5235 now marked where a constant's or a part's `clone`
     causes the copy: corpus constants, pinned-constant, self-insertion, suites/aliasing).
+- **Clone edges (dara #74756; kola's second-dataflow debt; QA muvu's `h = g[0]`):** the records
+  dataflow went; `ReachState`'s reach, alias and share relations remember the pairs only `clone`s
+  made, with the values they gave (`reach-state/traced-relation.ts`, `via.ts`): a `clone` call's
+  share is flagged (`calls/given.ts`), every derivation carries its premises' `via` (`through`), and
+  any plain way of adding a pair makes it plain for good (joins union both; size counts both). An
+  opening's partners are the holders found through such pairs alone, or, for the opener's own
+  node, sharing it so; a holder found plainly is a holder whatever it came from, so the corner
+  (`base.push(x[0])` after `x = clone(base)`) and `h = g[0]` of a clone `g` are demands, and the
+  per-value "clone group" rule is gone. Copies now knows `clone` called as a function value
+  (`given-values.ts calledFunctionOf`), and a variable in a cell never hands its source on (lowering
+  moves registers only). `link` moved to `reach-state/link.ts` over the public API.
+  Green: the 5 files + checker/rules + lowering + quick-fixes 1180; generator sweep 900 clean; scan
+  vs d810cffbf hints only (more 5234/5235 where a `clone` causes the copy).
