@@ -153,4 +153,44 @@ describe('the alias hint a fix answers', () => {
     const { program, module } = mainProgram(text);
     expect(quickFixesAt(program, module, { start: 0, end: 4 })).toEqual([]);
   });
+
+  it('stays in a file with a syntax error, its fix refused', () => {
+    const broken = `${text}fn g(\n`;
+    const { program, module } = mainProgram(broken);
+    expect(quickFixesAt(program, module, { start: 0, end: broken.length })).toEqual([
+      expect.objectContaining({ kind: 'refused', title: "Use 'some' for 'any'" }),
+    ]);
+  });
+
+  it('stands once at each call spelling the alias, wherever it sits, each with one fix entry', () => {
+    const everywhere = `fn original(value: Int) -> Int: value
+@AliasFor{"original"} fn old(item: Int) -> Int
+struct Cell { n: Int = old(1) }
+const top = fn(n: Int) -> Int: old(n)
+fn generic<T>(x: T, xs: Array<Int>) -> Bool: xs.any(fn n: old(n) == 3) and xs.any(fn n: n > 0)
+fn loops(xs: Array<Int>) -> Int: {
+  let total = 0
+  for x in xs: total = total + old(x)
+  while total < 3: total = old(total) + 1
+  total
+}
+fn withDefault(a: Int = old(4)) -> Int: a
+fn nested(xs: Array<Array<Int>>) -> Bool: xs.any(fn row: row.any(fn n: n > 1))
+fn templated(n: Int) -> String: \`a \${old(n)} b \${n}\`\n`;
+    const { program, module } = mainProgram(everywhere);
+    const { diagnostics } = diagnoseModule(program, module);
+    expect(diagnostics.filter(isProblem)).toEqual([]);
+    const hints = diagnostics.filter(({ code }) => code === 5146);
+    // Every `old(` call and `.any(` method call, except the declaration `fn old(`.
+    const written = [...everywhere.matchAll(/(?<!fn )\bold\(|\.any\(/gu)].map(
+      (m) => (m.index ?? 0) + (m[0].startsWith('.') ? 1 : 0),
+    );
+    expect(written).toHaveLength(11);
+    expect(hints.map(({ span }) => span.start).toSorted((a, b) => a - b)).toEqual(written);
+    for (const { span } of hints) {
+      const fixes = quickFixesAt(program, module, span);
+      expect(fixes).toHaveLength(1);
+      expect(fixes[0]?.title).toContain("Use '");
+    }
+  });
 });
