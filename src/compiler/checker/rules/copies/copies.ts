@@ -27,7 +27,7 @@ import { nestedFlowsOf } from '../lends/closure-writes.ts';
 import type { Lifetimes } from '../lifetimes/lifetimes.ts';
 import { isUnboundedSize } from '../lifetimes/type-facts/externs.ts';
 import { type TypeRelations, typeRelations } from '../lifetimes/type-facts/relations.ts';
-import { copiedOutOf, extraHoldersOf, keptInHolders, type SummaryAt } from './blame.ts';
+import { extraHoldersOf, keptInHolders, type SummaryAt } from './blame.ts';
 import { cloneSitesOf, cloneUseDiagnostics } from './clone-uses.ts';
 import { type CopyEvent, copyEventsOf, holderValues } from './events.ts';
 import { type CopyFlow, copyFlowOf, type FlowParameters } from './flow-facts.ts';
@@ -160,14 +160,9 @@ export class Copies {
     if (own.length > 0) {
       return own;
     }
-    const others = holderValues(holders)
+    return holderValues(holders)
       .filter((value) => opener.kind !== 'value' || value !== opener.value)
       .flatMap((value) => of(value, true));
-    if (others.length > 0 || opener.kind !== 'value') {
-      return others;
-    }
-    // State holds the other holder, which the flow handed what it holds where it copied it out.
-    return copiedOutOf(copy, opener.value, event.at).map(({ site }) => site.span);
   }
 
   /** The marks of a caused copy: at the write, and at each `clone` causing it. */
