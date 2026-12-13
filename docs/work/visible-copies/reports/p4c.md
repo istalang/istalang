@@ -83,3 +83,15 @@ RISK:
 - Conservative demands remain where a read of state becomes a replaced array's last holder, and for
   generic `T` values that linger past a write replacing another (commute test).
 - A `mut` parameter reaching a disposable lingers to the callee's exit, as the proposal says.
+
+REOPEN (full verify of the task branch with p4c merged failed 6 files):
+- `let-narrowing.test.ts` RangeError: `originOf` (flow-values.ts) followed copies going round through
+  places given by `&` (`t = a; a = b; b = t`) forever; it stops where they come back. Fix.
+- `test/unions/several-any-members.test.ts` 5230: spurious. p4c mapped every cell to its variable, so a
+  narrowed `any` passed by `&` (`v.bump()`) opened as the union; only a transient's cell, the global every
+  execution shares, now opens as its variable (copy-openings.ts `transientOf`).
+- `runtime/testing/mocks.test.ts`, `proposal-13-transients.test.ts`: genuine. A mock handle, a future let
+  go of at the end, whose disposal runs code, while the result is a read of state: `clone(log->value)`,
+  the reason in the test.
+- `test/regressions/live-disposal-wins.ista` (sweep slice 4): genuine. The block lets go of the future
+  `running` before the statement's held read of `gate.waiting->value`: `clone(…)`, the reason in it.
