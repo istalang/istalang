@@ -21,12 +21,16 @@ import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { SignatureParameter } from '../../../check.ts';
 import type { Relevance } from '../../../contexts/context.ts';
 import type { WrittenFit } from '../../../surface/body/checked-fit.ts';
-import type { FunctionCall, RequirementCall } from '../../../surface/calls/resolved-call.ts';
+import type {
+  FunctionCall,
+  RequirementCall,
+  ResolvedCall,
+} from '../../../surface/calls/resolved-call.ts';
 import type { FlowFunction, ValueId } from '../../../surface/flow/flow-ir.ts';
 import { moreRelevant } from '../../../types/traits/derived/sendability.ts';
 import type { Type } from '../../../types/type/index.ts';
 import type { Violated, Violation } from '../findings/finding.ts';
-import { exactInputKey, type Input } from '../input.ts';
+import { exactInputKey, type Input, type WitnessInput } from '../input.ts';
 import { cycleRelevance } from '../summaries/escaping.ts';
 import type { CallSummary } from '../summaries/producer.ts';
 import type { Summary } from '../summaries/summary.ts';
@@ -76,6 +80,11 @@ export interface AnalysisContext {
    * where this body can't see them, which it calls as code nobody sees.
    */
   readonly witnessesOf: (call: RequirementCall) => readonly FunctionCall[] | undefined;
+  /**
+   * The witness `call`'s instantiation gives for `witness`, a requirement on one of its function's
+   * type parameters, as the call meets it; undefined where it gives none.
+   */
+  readonly witnessFor: (witness: WitnessInput, call: FunctionCall) => ResolvedCall | undefined;
   /** What a copy converting a value of `from` as `fit` says puts into an `any` (dispatch.ts). */
   readonly conversionsOf: (copied: {
     readonly from: Type;
@@ -134,7 +143,7 @@ export class BodyAnalysis {
   /**
    * Its calls of its function parameters, by parameter, at the `nodes` grain (callers/inputs.ts).
    */
-  readonly invocations = new Map<number, Invocation>();
+  readonly invocations = new Map<string, Invocation>();
   /** Its `&` parameters passed on to async calls, at the `nodes` grain (calls/lends.ts). */
   readonly lendsToAsync = new Map<string, Input>();
   /** Its `&` parameters' places lent to calls of its function inputs, at the `nodes` grain. */

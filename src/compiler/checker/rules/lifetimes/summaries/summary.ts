@@ -30,7 +30,7 @@ import { sameItems } from '../../../../../foundation/structures/equality.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { cyclePathOf } from '../findings/reports.ts';
-import { exactInputKey, type Input, sameInput } from '../input.ts';
+import { exactInputKey, type Input, type InvokedInput, invokedKey, sameInput } from '../input.ts';
 import {
   type Conversion,
   conversionKey,
@@ -192,49 +192,54 @@ const nodeItemsField = <Item extends Opening | Write>() =>
   });
 
 /**
- * The invocations of function parameters, one per parameter: a call of it may give any of the
- * arguments its calls give.
+ * The invocations of function inputs, one per input: a call of it may give any of the arguments
+ * its calls give. A witness is the function's own type parameter's, which no mapping renames.
  */
 const invocationsField: SummaryField<readonly Invocation[]> = {
   empty: [],
   canonical: (invocations) =>
-    joinedInvocations(invocations).map(({ parameter, arguments: given }) => ({
-      parameter,
-      arguments: given.map(valueField.canonical),
+    canonical(joinedInvocations(invocations), ({ of }) => invokedKey(of)).map((invocation) => ({
+      ...invocation,
+      arguments: invocation.arguments.map(valueField.canonical),
     })),
   same: sameItems<Invocation>(
     (first, second) =>
-      first.parameter === second.parameter &&
+      invokedKey(first.of) === invokedKey(second.of) &&
+      typeKeys.spelledKey(first.result) === typeKeys.spelledKey(second.result) &&
       sameItems(sameValue)(first.arguments, second.arguments),
   ),
   joined: (lists) => lists.flat(),
   mapped: (invocations, mapping) =>
-    invocations.flatMap(({ parameter, arguments: given }) => {
-      const input = mapping.input({ kind: 'parameter', index: parameter });
-      return input?.kind === 'parameter'
-        ? [
-            {
-              parameter: input.index,
-              arguments: given.map((each) => valueField.mapped(each, mapping)),
-            },
-          ]
-        : [];
+    invocations.flatMap(({ of, arguments: given, result }) => {
+      const mapped = mappedInvoked(of, mapping);
+      const mappedArguments = given.map((each) => valueField.mapped(each, mapping));
+      return mapped === undefined
+        ? []
+        : [{ of: mapped, arguments: mappedArguments, result: mapping.type(result) }];
     }),
 };
 
-/** `invocations`, one per parameter, in its order, each argument what any of them gives there. */
-function joinedInvocations(invocations: readonly Invocation[]): readonly Invocation[] {
-  const byParameter = new Map<number, GivenValue[]>();
-  for (const { parameter, arguments: given } of invocations) {
-    const known = byParameter.get(parameter) ?? [];
-    given.forEach((value, index) => {
-      known[index] = valueField.joined([known[index] ?? unrelatedValue, value]);
-    });
-    byParameter.set(parameter, known);
+/** An invoked function input as `mapping` takes it: a parameter to the one it maps to, if any. */
+function mappedInvoked(of: InvokedInput, mapping: SummaryMapping): InvokedInput | undefined {
+  if (of.kind === 'witness') {
+    return of;
   }
-  return [...byParameter]
-    .sort(([first], [second]) => first - second)
-    .map(([parameter, given]) => ({ parameter, arguments: given }));
+  const mapped = mapping.input(of);
+  return mapped?.kind === 'parameter' ? { kind: 'parameter', index: mapped.index } : undefined;
+}
+
+/** `invocations`, one per input, each argument what any of them gives there. */
+function joinedInvocations(invocations: readonly Invocation[]): readonly Invocation[] {
+  const byInput = new Map<string, Invocation>();
+  for (const invocation of invocations) {
+    const key = invokedKey(invocation.of);
+    const known = byInput.get(key);
+    const given = invocation.arguments.map((value, index) =>
+      valueField.joined([known?.arguments[index] ?? unrelatedValue, value]),
+    );
+    byInput.set(key, { ...invocation, arguments: given });
+  }
+  return [...byInput.values()];
 }
 
 /**
