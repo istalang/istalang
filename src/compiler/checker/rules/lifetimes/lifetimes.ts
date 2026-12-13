@@ -38,6 +38,7 @@ import type {
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { functionCallsWithin } from '../../surface/calls/call-walks.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
+import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
 import type { Type } from '../../types/type/index.ts';
 import { codeBodiesOf, codeFlowsOf, hasBody } from '../flow/function-code.ts';
 import { Declared } from './declared.ts';
@@ -120,6 +121,16 @@ export class Lifetimes {
   /** What calling `declaration` does at the `nodes` grain, before a call instantiates it. */
   summaryOf(declaration: FunctionDeclaration): Summary {
     return this.#nodes.summaryOf(declaration);
+  }
+
+  /**
+   * What calling the closure whose flow is `closure`, made in `declaration`'s code, does at the
+   * `nodes` grain, over its own inputs; undefined for a flow `declaration` makes no closure of.
+   */
+  closureSummaryOf(declaration: FunctionDeclaration, closure: FlowFunction): Summary | undefined {
+    return hasCode(declaration)
+      ? this.#nodes.analysisOf(declaration).closures.get(closure)
+      : undefined;
   }
 
   /** Reports what the rule finds in `module`, each where the cycle closes (design.md §7). */

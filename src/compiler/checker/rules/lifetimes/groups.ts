@@ -69,6 +69,7 @@ export const doesNothing: FunctionAnalysis = {
   summary: emptySummary,
   violations: [],
   inputTypes: new Map(),
+  closures: new Map(),
   defaults: noDefaults,
 };
 

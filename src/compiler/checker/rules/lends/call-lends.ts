@@ -8,8 +8,8 @@
  * - **A lent place** (an element, or a handle's value) lives in a slot its container can move or
  *   remove. While the call runs, nothing it runs may write it by another path:
  *   - no closure it is given, nor the closure it calls, writes the variable the place is rooted at,
- *     nor a handle that may be the one it is behind (closure-writes.ts); one only reading sees the
- *     place change, as through `&` to a variable;
+ *     nor a handle that may be the one it is behind, as its summary says (closure-writes.ts); one
+ *     only reading sees the place change, as through `&` to a variable;
  *   - the callee writes no handle that may hold the place, through an argument or of its own
  *     reaching (`summaryAt`'s writes), nor reassigns the global the place is rooted at;
  *   - a callee lending its `&` parameter to a function input (`summaryAt`'s `lendsToCalls`) is
@@ -37,17 +37,19 @@ import { rootInput } from '../lifetimes/input.ts';
 import type { Lifetimes } from '../lifetimes/lifetimes.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
 import type { TypeRelations } from '../lifetimes/type-facts/relations.ts';
-import { handlesWrittenBy, writtenBy } from './closure-writes.ts';
+import { type ClosureSummaries, closureWrites } from './closure-writes.ts';
 import { placePathOf } from './place-paths.ts';
 
 /** A call of a flow: of a function, or of a function value. */
 export type FlowCall = OperationOf<'call'> | OperationOf<'callValue'>;
 
-/** What checking a call's lends reads. */
+/** What checking a call's lends reads, in one function's code. */
 export interface LendReader {
   readonly checker: CheckerContext;
   readonly lifetimes: Pick<Lifetimes, 'summaryAt'>;
   readonly relations: Pick<TypeRelations, 'mayAlias'>;
+  /** What the closures that function's code makes do. */
+  readonly closureSummaryOf: ClosureSummaries;
 }
 
 /** A place a call is passed by `&`: the argument's position and the place. */
@@ -185,21 +187,15 @@ function closureMayWrite(
   flow: FlowFunction,
   { value, place }: { readonly value: ValueId; readonly place: Place },
 ): boolean {
-  if (writtenBy(flow, value).has(place.root)) {
+  const { captured, handles } = closureWrites(flow, value, reader.closureSummaryOf);
+  if (captured.has(place.root)) {
     return true;
   }
   const handle = lentHandleOf(flow, place);
   return (
     handle !== undefined &&
-    handlesWrittenBy(flow, value, (call) => writtenHandles(reader, call)).some((written) =>
-      handlesMayAlias(reader, written, handle),
-    )
+    (handles === 'anything' || handles.some((written) => handlesMayAlias(reader, written, handle)))
   );
-}
-
-/** The types of the handles `call`'s function may write the state of. */
-function writtenHandles(reader: LendReader, call: FunctionCall): readonly Type[] {
-  return reader.lifetimes.summaryAt(call).writes.map(({ type }) => type);
 }
 
 /** A closure `call` is given, or calls, that may write what a lent place is rooted at or behind. */

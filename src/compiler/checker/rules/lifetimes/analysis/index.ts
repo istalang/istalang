@@ -26,6 +26,7 @@ import { type ForwardRule, reachedBlocks, runForward } from '../../flow/solve.ts
 import type { Violation } from '../findings/finding.ts';
 import { type InvocationResult, inputKey } from '../input.ts';
 import type { CallSummary } from '../summaries/producer.ts';
+import type { Summary } from '../summaries/summary.ts';
 import { type AnalysisContext, BodyAnalysis } from './body.ts';
 import { type Ends, type Return, summarize } from './callers/summarize.ts';
 import { runOperation } from './operations.ts';
@@ -40,6 +41,8 @@ export interface Analysis {
   readonly violations: readonly Violation[];
   /** Its inputs' types, by `inputKey`. */
   readonly inputTypes: ReadonlyMap<string, Type>;
+  /** The summaries of the closures it makes, at any depth, by their flows. */
+  readonly closures: ReadonlyMap<FlowFunction, Summary>;
 }
 
 interface AnalyzeOptions {
@@ -278,6 +281,12 @@ function analysisFound(
       analysis.nodes.inputs.flatMap(({ input, type }) =>
         type === undefined ? [] : [[inputKey(input), type] as const],
       ),
+    ),
+    closures: new Map(
+      [...found.nested].flatMap(([flow, inner]) => [
+        [flow, inner.summary] as const,
+        ...inner.closures,
+      ]),
     ),
   };
 }
