@@ -19,7 +19,7 @@
  */
 
 import type { OperationOf, Place } from '../../../../surface/flow/flow-ir.ts';
-import type { Landing } from '../../summaries/summary-items.ts';
+import type { Effect } from '../../summaries/summary-items.ts';
 import type { Grain } from '../../type-facts/reach.ts';
 import type { At } from '../state/bindings.ts';
 import type { NodeId } from '../state/node-numbering.ts';
@@ -75,7 +75,7 @@ export interface GrainPolicy {
       readonly value: NodeId;
       readonly inside: boolean;
       readonly apart?: ReadonlySet<NodeId>;
-      readonly lands: Landing;
+      readonly lands: Effect['lands'];
     },
   ) => void;
   /** What a write of `value` into `place` does beyond what every grain does. */

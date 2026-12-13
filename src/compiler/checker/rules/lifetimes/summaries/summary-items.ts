@@ -24,7 +24,7 @@ export interface Effect {
 }
 
 /** Where an effect's value lands in its holder (`Effect`). */
-export type Landing = 'in' | 'behind';
+type Landing = 'in' | 'behind';
 
 /**
  * How a call's result relates to one of its inputs: holds what it holds (`aliases`), reaches it,
