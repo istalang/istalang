@@ -1,17 +1,28 @@
 /** Only uniquely named methods and functions in a written namespace are automatically respelled. */
 import fc from 'fast-check';
 import { expect, it } from 'vitest';
+import { isProblem } from '../../foundation/diagnostics/diagnostic.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { checkProgram } from '../checker/check.ts';
 import { writtenFunctionOf } from '../checker/surface/calls/resolved-call.ts';
+import type { ModuleId } from '../program/module-ids.ts';
 import { programModule } from '../program/modules.ts';
 import { idOf } from '../program/program.test-kit.ts';
 import type { Program } from '../program/program.ts';
 import { spanIn } from '../syntax/tree/positions.ts';
 import { nodesUnder } from '../syntax/tree/traversal.ts';
-import { aliasOccurrencesOf, aliasReplacementsOf, aliasRewriteOf } from './index.ts';
+import { aliasOccurrenceAt, aliasReplacementsOf, aliasRewriteOf } from './index.ts';
 
 const id = idOf('main');
+
+/** The occurrence of each alias hint the checker gives `module`, in the hints' order. */
+function occurrencesOf(program: Program, module: ModuleId) {
+  return checkProgram(program)
+    .diagnosticsOf(module)
+    .flatMap(({ code, span }) =>
+      code === 5146 ? (aliasOccurrenceAt(program, module, span.start) ?? []) : [],
+    );
+}
 function inspect(main: string, files: Readonly<Record<string, string>> = {}, previous?: Program) {
   const program = stdProgramOf({ main, ...files }, previous);
   const { tree } = programModule(program, id);
@@ -27,7 +38,7 @@ function inspect(main: string, files: Readonly<Record<string, string>> = {}, pre
         (text, { span, text: word }) => text.slice(0, span.start) + word + text.slice(span.end),
         main,
       ),
-    reasons: aliasOccurrencesOf(program, id).map((use) => {
+    reasons: occurrencesOf(program, id).map((use) => {
       const result = aliasRewriteOf(program, id, use);
       return result.kind === 'refused' ? result.reason : undefined;
     }),
@@ -108,7 +119,9 @@ fn f(pair: fn(Int) -> Int) -> Int: old(2)
 fn g() -> fn(Int, Int) -> Int: old`;
   expect(inspect(source).reasons).toHaveLength(1);
   expect(inspect(source).text).toBe(source);
-  expect(inspect(`${source}\nfn broken(`).reasons).toEqual([]);
+  const broken = inspect(`${source}\nfn broken(`);
+  expect(broken.reasons).toEqual([expect.stringContaining('syntax errors')]);
+  expect(broken.text).toBe(`${source}\nfn broken(`);
 });
 
 it('explains competing overloads from an argument’s home module and private namespace targets', () => {
@@ -188,7 +201,7 @@ it.each([
       const { tree } = programModule(program, id);
       const call = nodesUnder(tree, tree.root).find((node) => node.kind === 'Call');
       const selected = call && checker.lookup.bodyHolding(id, call)?.callsAt(call)[0];
-      expect(checker.diagnosticsOf(id)).toEqual([]);
+      expect(checker.diagnosticsOf(id).filter(isProblem)).toEqual([]);
       expect(selected && checker.moduleOf(selected.function)).toBe(owner);
     }
     expect(original.text).toBe(main);
@@ -208,7 +221,7 @@ it('honors the private namespace access of the importing module', () => {
   for (const file of ['main', 'main.test.ista']) {
     const module = idOf(file);
     const program = stdProgramOf({ [file]: source, lib: provider });
-    const [use] = aliasOccurrencesOf(program, module);
+    const [use] = occurrencesOf(program, module);
     const result = use && aliasRewriteOf(program, module, use);
     const outcome = result?.kind === 'rewrite' ? [...result.replacements.values()] : result?.kind;
     expect(outcome).toEqual(file === 'main' ? 'refused' : ['_real']);

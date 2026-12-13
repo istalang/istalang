@@ -481,9 +481,6 @@
       // A call's spread and a literal's spread take their items through the one `itemsOf` (§3.3),
       // which records the copy lowering reads.
       "src/compiler/checker/constructs/expressions/collections/collections.ts",
-      // The three disjoint keys a call is recorded under (resolved site, function naming, implicit
-      // role), with `isCalling` the `ResolvedSite` guard.
-      "src/compiler/checker/surface/calls/call-sites.ts",
       // The one resolver of written conditions: every site's reading together, though a type
       // match's case is resolved for bodies/ alone.
       "src/compiler/checker/constructs/declarations/conditions/resolve.ts"
@@ -533,8 +530,9 @@
       // its one constructor, and the readers every rule asks instead of reading a trait as syntax.
       "src/compiler/checker/types/type/traits/trait.ts=11",
       // The call model lowering reads, and its witnesses: the `Witness` union beside the readers of
-      // it every walker over calls shares (the call at a position, every call, closing, equality).
-      "src/compiler/checker/surface/calls/resolved-call.ts=13",
+      // it every walker over calls shares (the call at a position, every call, closing, equality),
+      // and how a call was spelled (through an alias).
+      "src/compiler/checker/surface/calls/resolved-call.ts=14",
       // Condition and fields nodes, a group's among a condition's terms, their one parse's derived
       // reading (`fieldsKindOf`), and the peeks a binder's own resolution and completion ask of its
       // syntax (a part's site, `bareSiteOf`; whether a part is a bound, `isBoundPart`; whether it

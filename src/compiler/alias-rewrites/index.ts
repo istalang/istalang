@@ -1,11 +1,12 @@
 /** Only ordinary, uniquely resolved member calls are respelled. The original checked call supplies the target and its label positions. */
-import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
-import type { Span } from '../../foundation/text/span.ts';
 import { checkProgram } from '../checker/check.ts';
-import { checkerDiagnostics } from '../checker/diagnostics/index.ts';
 import { parameterOfWrittenArgument } from '../checker/surface/calls/call-bindings.ts';
-import { type FunctionCall, writtenFunctionOf } from '../checker/surface/calls/resolved-call.ts';
+import {
+  aliasTargetOf,
+  type FunctionCall,
+  writtenFunctionOf,
+} from '../checker/surface/calls/resolved-call.ts';
 import type { ModuleId } from '../program/module-ids.ts';
 import { programModule } from '../program/modules.ts';
 import type { Program } from '../program/program.ts';
@@ -14,12 +15,11 @@ import { importedNames, isModuleDirective } from '../syntax/declarations/module-
 import { isOptionallyChained } from '../syntax/expressions/access/chains.ts';
 import { argumentValue } from '../syntax/expressions/calls/arguments.ts';
 import type { Call } from '../syntax/expressions/calls/index.ts';
-import { calledName } from '../syntax/expressions/calls/readings.ts';
+import { calleeNameOf } from '../syntax/expressions/calls/readings.ts';
 import { isOverFields } from '../syntax/statements/readings.ts';
-import type { SyntaxTree } from '../syntax/tree/index.ts';
 import type { Identifier } from '../syntax/tree/node.ts';
 import { spanIn } from '../syntax/tree/positions.ts';
-import { ancestorsOf, nodesUnder } from '../syntax/tree/traversal.ts';
+import { ancestorsOf, nodesAt, nodesUnder } from '../syntax/tree/traversal.ts';
 
 interface AliasOccurrence {
   readonly call: Call;
@@ -29,63 +29,45 @@ interface AliasOccurrence {
 type Rewrite =
   | { readonly kind: 'rewrite'; readonly replacements: ReadonlyMap<Identifier, string> }
   | { readonly kind: 'refused'; readonly reason: string };
-const occurrences = new WeakMap<Program, Map<ModuleId, readonly AliasOccurrence[]>>();
-const spellings = new WeakMap<Program, ReadonlySet<string>>();
 
-function possibleIn(tree: SyntaxTree): string[] {
-  return tree.root.items.flatMap((item) => {
-    if (isModuleDirective(item)) {
-      return importedNames(item).flatMap(({ alias }) => alias?.text ?? []);
-    }
-    return item.kind === 'FunctionDeclaration' && item.annotations !== undefined
-      ? [item.name.text]
-      : [];
-  });
+/**
+ * `call` where its written name spells its function through an alias, as the checker's hint (5146)
+ * reads its resolved calls (`aliasTargetOf`): the first pass's target.
+ */
+function occurrenceOf(program: Program, module: ModuleId, call: Call): AliasOccurrence | undefined {
+  const name = calleeNameOf(call);
+  if (name === undefined) {
+    return undefined;
+  }
+  const calls = checkProgram(program).lookup.bodyHolding(module, call)?.callsAt(call) ?? [];
+  const [target] = calls.flatMap((each) => aliasTargetOf(each, name) ?? []);
+  return target && { call, name, target };
 }
 
-/** Hints read committed calls. Looking for a replacement overload only happens when an edit is requested. */
-export function aliasOccurrencesOf(program: Program, module: ModuleId): readonly AliasOccurrence[] {
-  const modules = memo(occurrences, program, () => new Map<ModuleId, readonly AliasOccurrence[]>());
-  return memo(modules, module, () => {
-    const { tree } = programModule(program, module);
-    if (tree.diagnostics.length > 0) {
-      return [];
-    }
-    const names = memo(
-      spellings,
-      program,
-      () => new Set([...program.modules.values()].flatMap((m) => possibleIn(m.tree))),
-    );
-    return nodesUnder(tree, tree.root).flatMap((node) => {
-      if (node.kind !== 'Call') {
-        return [];
-      }
-      const callee = calledName(node);
-      const name = callee.kind === 'MemberAccess' ? callee.member : callee;
-      if (name.kind !== 'Identifier' || !names.has(name.text)) {
-        return [];
-      }
-      const calls = checkProgram(program).lookup.bodyHolding(module, node)?.callsAt(node) ?? [];
-      const targets = new Set(
-        calls.flatMap((call) =>
-          call.kind === 'function' &&
-          call.alias &&
-          call.origins.some(
-            (origin) =>
-              (origin === 'declaration' ? call.alias?.name.text : origin.name.text) === name.text,
-          )
-            ? [call.function]
-            : [],
-        ),
-      );
-      return [...targets].map((target) => ({ call: node, name, target }));
+/** The alias call whose name starts at `offset` in `module`'s text, where a hint stands. */
+export function aliasOccurrenceAt(
+  program: Program,
+  module: ModuleId,
+  offset: number,
+): AliasOccurrence | undefined {
+  const { tree } = programModule(program, module);
+  const call = nodesAt(tree, offset)
+    .toReversed()
+    .find((node) => {
+      const name = node.kind === 'Call' ? calleeNameOf(node) : undefined;
+      return name !== undefined && spanIn(tree, name.span).start === offset;
     });
-  });
+  return call?.kind === 'Call' ? occurrenceOf(program, module, call) : undefined;
 }
+
 const unsupported: Rewrite = {
   kind: 'refused',
   reason:
     'Only a direct method call or namespace-qualified call outside a field loop can be rewritten automatically.',
+};
+const unparsed: Rewrite = {
+  kind: 'refused',
+  reason: 'The file has syntax errors; fix them before respelling.',
 };
 const overloaded: Rewrite = {
   kind: 'refused',
@@ -100,6 +82,9 @@ const hidden: Rewrite = {
 export function aliasRewriteOf(program: Program, module: ModuleId, use: AliasOccurrence): Rewrite {
   const { call, target } = use;
   const { tree } = programModule(program, module);
+  if (tree.diagnostics.length > 0) {
+    return unparsed;
+  }
   if (isOptionallyChained(call) || ancestorsOf(tree, call).some(isOverFields)) {
     return unsupported;
   }
@@ -153,22 +138,44 @@ function translatedLabels(
   return { kind: 'rewrite', replacements };
 }
 
-/** A hint at each call `module` spells through an alias, which its quick fix respells (aliasRewriteOf). */
-export function aliasHintsOf(program: Program, module: ModuleId): readonly Diagnostic[] {
-  const { tree } = programModule(program, module);
-  return aliasOccurrencesOf(program, module).map(({ name, target }) =>
-    checkerDiagnostics.aliasSpelled<Span>(spanIn(tree, name.span), name.text, target.name.text),
-  );
+/**
+ * The names a call may spell an alias by: an annotated function's own, or an import's alias, a
+ * superset of what `aliasTargetOf` accepts. Formatting checks the body of no call spelled otherwise,
+ * so a module calling no alias costs it no checking.
+ */
+function aliasSpellingsOf(program: Program): ReadonlySet<string> {
+  return memo(spellings, program, () => {
+    const items = [...program.modules.values()].flatMap(({ tree }) => tree.root.items);
+    return new Set(
+      items.flatMap((item) => {
+        if (isModuleDirective(item)) {
+          return importedNames(item).flatMap(({ alias }) => alias?.text ?? []);
+        }
+        return item.kind === 'FunctionDeclaration' && item.annotations !== undefined
+          ? [item.name.text]
+          : [];
+      }),
+    );
+  });
 }
+const spellings = new WeakMap<Program, ReadonlySet<string>>();
 
+/** Every respelling `module` takes, reading only the calls whose name may spell an alias. */
 export function aliasReplacementsOf(
   program: Program,
   module: ModuleId,
 ): ReadonlyMap<Identifier, string> {
+  const { tree } = programModule(program, module);
+  const names = aliasSpellingsOf(program);
   return new Map(
-    aliasOccurrencesOf(program, module).flatMap((use) => {
-      const fix = aliasRewriteOf(program, module, use);
-      return fix.kind === 'rewrite' ? [...fix.replacements] : [];
+    nodesUnder(tree, tree.root).flatMap((node) => {
+      const name = node.kind === 'Call' ? calleeNameOf(node) : undefined;
+      const use =
+        node.kind === 'Call' && name !== undefined && names.has(name.text)
+          ? occurrenceOf(program, module, node)
+          : undefined;
+      const fix = use && aliasRewriteOf(program, module, use);
+      return fix?.kind === 'rewrite' ? [...fix.replacements] : [];
     }),
   );
 }
