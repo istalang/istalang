@@ -19,11 +19,18 @@ import { successorsOf } from './flow-graph.ts';
 import type { FlowFunction, ValueId } from './flow-ir.ts';
 import type { FlowPosition } from './uses.ts';
 
-/** Whether `variable`, dead past the operation at `at`, hands its value over there (the banner). */
+/**
+ * Whether `variable`, dead past the operation at `at`, hands its value over there (the banner); any
+ * other holder liveness.ts ends, a held read, hands nothing over.
+ */
 export function handsOverAt(flow: FlowFunction, variable: ValueId, at: FlowPosition): boolean {
   const { operations, exit } = flow.blocks[at.block] ?? unreachable(`No block ${at.block}.`);
   const operation = operations[at.index];
-  if (operation === undefined || !('into' in operation)) {
+  if (
+    flow.values[variable]?.kind !== 'variable' ||
+    operation === undefined ||
+    !('into' in operation)
+  ) {
     return false;
   }
   const { into } = operation;
