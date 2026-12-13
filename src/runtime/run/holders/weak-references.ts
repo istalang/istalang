@@ -5,6 +5,7 @@
  * yet to come in its round, so no `dispose` brings a released value back.
  */
 
+import { holdersOf } from '../../../definition/values/builders.ts';
 import type { RunObject } from '../objects/run-object.ts';
 import { WeakReference } from '../objects/weak-reference.ts';
 
@@ -42,5 +43,5 @@ export class WeakReferences {
 /** What `weak` refers to while something holds it. */
 export function referentOf(weak: WeakReference): RunObject | undefined {
   const { target } = weak;
-  return target !== undefined && target.count > 0 ? target : undefined;
+  return target !== undefined && holdersOf(target) > 0 ? target : undefined;
 }

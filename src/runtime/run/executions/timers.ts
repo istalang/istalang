@@ -4,6 +4,7 @@
  * the run waiting, so it never comes due.
  */
 
+import { holdersOf } from '../../../definition/values/builders.ts';
 import type { Future } from '../objects/future.ts';
 
 export interface Timer {
@@ -22,7 +23,7 @@ export class Timers {
   next(): bigint | undefined {
     let earliest: bigint | undefined;
     for (const { at, future } of this.#pending) {
-      if (!future.settled && future.count > 0 && (earliest === undefined || at < earliest)) {
+      if (!future.settled && holdersOf(future) > 0 && (earliest === undefined || at < earliest)) {
         earliest = at;
       }
     }

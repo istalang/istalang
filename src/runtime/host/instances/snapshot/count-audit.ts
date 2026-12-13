@@ -12,40 +12,28 @@
  *   counts exactly its holders, since what holds one is counted itself.
  * - A pinned node is held for good and counts no holder; a disposed object counts nothing; a node
  *   of a plain type (an enum's bare tag) is never counted, as nothing writes into it.
- * - Only what holders reach is audited: a node a stale borrow alone reads is no one's.
+ * - Only what holders reach is audited: a node a stale borrow alone reads is no one's. Holders reach
+ *   a node as a snapshot's values do (write.ts `tallied`), from the holdings alone.
  */
 
 import { lifetimeOf } from '../../../../definition/tables/type-facts.ts';
 import type { RunType } from '../../../../definition/tables/types.ts';
 import { holdersOf } from '../../../../definition/values/builders.ts';
-import {
-  type CompositeValue,
-  childValues,
-  type Value,
-} from '../../../../definition/values/values.ts';
-import { pushAll } from '../../../../foundation/structures/stack.ts';
-import { isNode } from '../../../run/holders/lifetimes/node-counts.ts';
+import { type CompositeValue, childValues } from '../../../../definition/values/values.ts';
 import { RunObject } from '../../../run/objects/run-object.ts';
 import type { Run } from '../../../run/run.ts';
 import { heldBy, heldByRun } from './holdings.ts';
-import { tally, type Written } from './write.ts';
+import { tallied, tally, type Written } from './write.ts';
 
 /** Throws, naming each, where a count of `run`'s differs from what holds it; `written` its header. */
 export function auditCounts(run: Run, written: Written): void {
   const { objects } = tally(run, written);
+  // Holders reach a node as a snapshot's values do, from the holdings rather than all it writes.
   const holders = new Map<CompositeValue | RunObject, number>();
-  const walked = new Set<CompositeValue>();
-  const pending: (Value | undefined)[] = [
-    ...heldByRun(run),
-    ...objects.flatMap((object) => heldBy(run, object)),
-  ];
-  for (let next = pending.pop(); pending.length > 0 || next !== undefined; next = pending.pop()) {
-    if (next instanceof RunObject || isNode(next)) {
-      holders.set(next, (holders.get(next) ?? 0) + 1);
-    }
-    if (isNode(next) && !walked.has(next)) {
-      walked.add(next);
-      pushAll(pending, childValues(next));
+  const heldObject = (object: RunObject) => holders.set(object, (holders.get(object) ?? 0) + 1);
+  for (const held of [...heldByRun(run), ...objects.flatMap((object) => heldBy(run, object))]) {
+    if (held !== undefined) {
+      tallied(held, holders, heldObject);
     }
   }
   const wrong = [...holders].flatMap(([held, count]) => {
@@ -65,7 +53,7 @@ export function auditCounts(run: Run, written: Written): void {
  */
 function countOf(types: readonly RunType[], held: CompositeValue | RunObject): number | undefined {
   if (held instanceof RunObject) {
-    return held.counted && !held.disposed ? held.count : undefined;
+    return held.counted && !held.disposed ? holdersOf(held) : undefined;
   }
   const plain =
     (held.kind === 'struct' || held.kind === 'variant') &&

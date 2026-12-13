@@ -152,7 +152,7 @@ export class ValueBuilders {
     disposing?: number,
   ): Cell => {
     const made = new Cell(this.#newId(), value, { valueCounted, counted }, disposing);
-    made.count = counted ? 1 : 0;
+    this.#lifetimes.hold(made as unknown as Value);
     return made;
   };
 
