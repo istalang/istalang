@@ -33,11 +33,6 @@ interface InvocationResult {
   readonly type: Type;
 }
 
-/** The result of invoking a function parameter: what a `handles` grain producer supplies. */
-export type ParameterInvocation = InvocationResult & {
-  readonly of: { readonly kind: 'parameter'; readonly index: number };
-};
-
 /** What a call gives a body, by position. */
 export type Input =
   | { readonly kind: 'parameter' | 'capture' | 'cell'; readonly index: number }

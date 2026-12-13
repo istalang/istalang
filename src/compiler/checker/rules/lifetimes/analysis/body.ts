@@ -42,12 +42,10 @@ import { liftedPairs } from './callers/inputs.ts';
 import type { AnalysisContext } from './context.ts';
 import { CopyRecord } from './copy-openings.ts';
 import { cycleOf } from './cycles/cycles.ts';
-import type { At } from './state/bindings.ts';
 import type { FlowState } from './state/flow-state.ts';
 import type { NodeId } from './state/node-numbering.ts';
 import type { Nodes } from './state/nodes.ts';
 import { endPathsFrom, endPathsThrough } from './state/paths.ts';
-import { changeValue } from './state/value-change.ts';
 import { runUnseen, type UnseenCall } from './unseen/index.ts';
 
 /** What analysing a nested function gives the body making its closure. */
@@ -59,7 +57,7 @@ interface NestedResult {
 }
 
 /** Where a write lands: in the cell of `node`'s handle, or, not `exact`, of one it reaches. */
-interface Written {
+export interface Written {
   readonly node: NodeId;
   readonly exact: boolean;
 }
@@ -117,8 +115,6 @@ export class BodyAnalysis {
   readonly access = new Map<string, Input>();
   #recording = false;
   unseen = false;
-  invocationOrdered = false;
-  observesHeap = false;
 
   constructor(
     nodes: Nodes,
@@ -393,15 +389,5 @@ export class BodyAnalysis {
   relevance(type: Type, other?: Type): Relevance {
     const own = this.nodes.relevanceOf(type);
     return other === undefined ? own : moreRelevant(own, this.nodes.relevanceOf(other));
-  }
-}
-
-/**
- * After `value` is written into a place `holder`'s own cell holds, the variable `place` naming that
- * place's value holds it too: a captured `let` is its cell's value and a variable at once.
- */
-export function placeHolds(at: At, holder: Written, place: NodeId, value: NodeId): void {
-  if (place !== holder.node && holder.exact) {
-    changeValue(at, place, { kind: 'mutation', from: value });
   }
 }

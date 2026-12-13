@@ -4,30 +4,25 @@
  * applied, and what it gives related to what it was given (given.ts). What it binds is
  * ../state/bindings.ts's.
  *
- * - **Witnesses** a generic callee is given run, at the `nodes` grain, as its summary's invocations
- *   of them say (substituted-invocations.ts). At the `handles` grain they are called with what its
- *   body passes them, which the caller doesn't see, so each witness's requirements are checked
- *   against the declaration graph for any values of its parameters' types.
+ * - **Witnesses** a generic callee is given run as its summary's invocations of them say
+ *   (callbacks/substituted-invocations.ts). One it runs no invocation of, a getter meeting a
+ *   trait's field or one handed to code it can't see, is called with values the caller doesn't see,
+ *   and checked by types (witness-checks.ts).
  * - **Code nobody sees** (an unknown function value, a call through `any` or a requirement): what
  *   it is given escapes, it runs as unseen code, and its result may be anything escaped.
  */
 
 import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
 import type { NodeOf } from '../../../../../syntax/tree/node.ts';
-import {
-  allWitnessCalls,
-  type FunctionCall,
-  type RequirementCall,
-  type ResolvedCall,
-} from '../../../../surface/calls/resolved-call.ts';
+import { allWitnessCalls, type FunctionCall } from '../../../../surface/calls/resolved-call.ts';
 import type { ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { plainValue } from '../../../../types/type/functions/passing.ts';
-import { membersOf, type Type } from '../../../../types/type/index.ts';
+import type { Type } from '../../../../types/type/index.ts';
 import type { Violated } from '../../findings/finding.ts';
 import { type Input, inputKey } from '../../input.ts';
-import { escapingCycles, typesBreak } from '../../summaries/escaping.ts';
-import { emptySummary, type Summary } from '../../summaries/summary.ts';
-import { type Conversion, mappedCycle, type Requirement } from '../../summaries/summary-items.ts';
+import { typesBreak } from '../../summaries/escaping.ts';
+import type { Summary } from '../../summaries/summary.ts';
+import { mappedCycle, type Requirement } from '../../summaries/summary-items.ts';
 import type { Holder } from '../body.ts';
 import { cycleOf } from '../cycles/cycles.ts';
 import {
@@ -41,11 +36,12 @@ import {
 import type { NodeId } from '../state/node-numbering.ts';
 import type { Owner } from '../state/places.ts';
 import { openedAndWritten } from './call-items.ts';
-import { type Instantiation, instantiated } from './composition.ts';
+import { type Runner, substitutedInvocations } from './callbacks/substituted-invocations.ts';
+import type { Instantiation } from './composition.ts';
 import { applyEffects, plainParametersOf } from './effects.ts';
 import { giveResult } from './given.ts';
-import { type Runner, substitutedInvocations } from './substituted-invocations.ts';
 import { keepsNoArgument, runGiven, type UnseenGiven, unseenGiven } from './unseen-given.ts';
+import { checkEscapingCalls, putIntoAny } from './witness-checks.ts';
 
 /** How a call is made: where, giving what, instantiated by what, and whether it gives its future. */
 interface CallMade {
@@ -59,9 +55,7 @@ interface CallMade {
 export function applySummary(at: At, made: CallMade, summary: Summary, bindings: Bindings): void {
   const { analysis } = at;
   const given = (input: Input) => boundIn(at, bindings, input);
-  const invoked = analysis.context.policy.substitutesCallbacks
-    ? substitutedInvocations(at, { made, summary, bound: given }, runner)
-    : new Map<string, Bound>();
+  const invoked = substitutedInvocations(at, { made, summary, bound: given }, runner);
   const bound = (input: Input) => invoked.get(inputKey(input)) ?? given(input);
   if (analysis.context.policy.findsCycles) {
     checkCycles(at, made, summary, bound);
@@ -69,6 +63,16 @@ export function applySummary(at: At, made: CallMade, summary: Summary, bindings:
   // Opened and written as bound before the call's effects relate what it was given.
   openedAndWritten(at, summary, { bound, substitute: (type) => substitutedAt(at, made, type) });
   applyEffects(at, summary, bound, plainParametersOf(at, made.instance));
+  if (invoked.size > 0) {
+    // Again, past every write the callee made: its callbacks may run after any of them. A summary's
+    // effects only add what may hold (value-change.ts), so the state past all of them holds every
+    // state a callback may see between two. The results land on the same nodes (`Nodes.callNode`
+    // is keyed by the call and the input), which `bound` names already.
+    substitutedInvocations(at, { made, summary, bound: given }, runner);
+    if (analysis.context.policy.findsCycles) {
+      checkCycles(at, made, summary, bound);
+    }
+  }
   const places = [...bindings.values()].flatMap(({ owner }) => ownedBy(owner));
   giveResult(at, made, summary, { bound, places });
   const handed = [...[...bindings.values()].flatMap(({ nodes }) => nodes), made.into];
@@ -86,7 +90,7 @@ export function applySummary(at: At, made: CallMade, summary: Summary, bindings:
   }
 }
 
-/** How a substitution runs what a call passed (invocations.ts). */
+/** How a substitution runs what a call passed (callbacks/invocations.ts). */
 const runner: Runner = {
   apply: (at, made, summary, bindings) => applySummary(at, made, summary, bindings),
   unknown: (at, into, given) => unknownCall(at, into, given),
@@ -149,7 +153,12 @@ function checkCycles(
     at.analysis.violate({ kind: 'instance' }, made.site, substituted, calleeOf(made));
   }
   if (made.instance.kind === 'call') {
-    checkEscapingCalls(at, allWitnessCalls(made.instance.call.witnesses), made.site);
+    const { call } = made.instance;
+    const substituted = substitutedWitnesses(at, call, summary);
+    const unseen = allWitnessCalls(call.witnesses).filter(
+      (witness) => !substituted.has(witness.function),
+    );
+    checkEscapingCalls(at, unseen, made.site);
   }
   for (const { to, member } of summary.conversions) {
     const into = substitutedAt(at, made, to);
@@ -157,6 +166,22 @@ function checkCycles(
       putIntoAny(at, { to: into, member: substitutedAt(at, made, member) }, made.site);
     }
   }
+}
+
+/**
+ * The functions of the witnesses `call` gives that `summary`'s invocations run
+ * (callbacks/substituted-invocations.ts).
+ */
+function substitutedWitnesses(
+  at: At,
+  call: FunctionCall,
+  summary: Summary,
+): ReadonlySet<FunctionDeclaration> {
+  return new Set(
+    summary.invocations.flatMap(({ of }) =>
+      of.kind === 'witness' ? (at.analysis.context.witnessFor(of, call)?.function ?? []) : [],
+    ),
+  );
 }
 
 function substitutedAt(at: At, { instance }: CallMade, type: Type): Type {
@@ -264,95 +289,6 @@ function checkAt(
       origin,
       lands: 'behind',
     });
-  }
-}
-
-/**
- * `witnesses`, run with values the caller doesn't see by code its body can't see: the callee a
- * generic call gives them to, code calling through an `any` they were put into, or a function
- * named as a value (`closure`). Each one's writes are checked for any values of its parameters'
- * types, its summary as it instantiates it (design.md §5.4).
- */
-function checkWitnesses(
-  { analysis }: At,
-  witnesses: readonly FunctionCall[],
-  site: NodeOf<string>,
-  kind: 'witness' | 'closure' = 'witness',
-): void {
-  const { context } = analysis;
-  for (const witness of witnesses) {
-    const summary = context.calleeSummary(witness) ?? emptySummary;
-    const substituted = (type: Type) => context.substitute(type, witness);
-    const parameters = context.parametersOf(witness.function);
-    const typeOf = (input: Input) => {
-      const type = input.kind === 'parameter' ? parameters[input.index]?.type : undefined;
-      return type === undefined ? undefined : substituted(type);
-    };
-    const cycles = escapingCycles(context.facts, instantiated(summary, substituted), typeOf);
-    for (const cycle of cycles) {
-      analysis.violate({ kind }, site, cycle, witness.function);
-    }
-  }
-}
-
-/**
- * A value put into an `any` at `site`, or by a function called there: code nobody sees may call
- * the witnesses it puts in, so each is checked here; where only an instantiation names them,
- * each call instantiating this function checks them (design.md §5.4).
- */
-export function putIntoAny(at: At, { to, member }: Conversion, site: NodeOf<string>): void {
-  if (!at.analysis.context.policy.findsCycles) {
-    return;
-  }
-  // A union goes in member by member, each with a witness of its own.
-  for (const each of membersOf(member)) {
-    const conversion = { to, member: each };
-    const witnesses = at.analysis.context.witnessesPutIn(conversion);
-    if (witnesses === undefined) {
-      at.analysis.liftConversion(conversion);
-    } else {
-      checkWitnesses(at, witnesses, site);
-    }
-  }
-}
-
-/**
- * The calls code this body doesn't see may make, with values it doesn't see (design.md §5.4): each
- * function's writes checked by types, and those of the witnesses it is given; a requirement call's
- * as its values put into its trait's `any` would be (`requiredEscaping`).
- */
-export function checkEscapingCalls(
-  at: At,
-  calls: readonly ResolvedCall[],
-  site: NodeOf<string>,
-  kind: 'witness' | 'closure' = 'witness',
-): void {
-  if (!at.analysis.context.policy.findsCycles) {
-    return;
-  }
-  for (const call of calls) {
-    if (call.kind === 'function') {
-      checkWitnesses(at, [call], site, kind);
-      checkEscapingCalls(at, allWitnessCalls(call.witnesses), site);
-    } else {
-      requiredEscaping(at, call, site);
-    }
-  }
-}
-
-/**
- * A requirement call whose witnesses this body can't name: on a union holding a type not known
- * yet, or on a computed type, each member's witness runs on values nobody here sees, as if put
- * into the trait's `any`. A call through an `any` was checked where its values went in, and a
- * type parameter's by the call instantiating it, which gives its witnesses.
- */
-export function requiredEscaping(
-  at: At,
-  { requirement }: RequirementCall,
-  site: NodeOf<string>,
-): void {
-  if (requirement.kind !== 'traitBound') {
-    putIntoAny(at, { to: requirement.through, member: requirement.on }, site);
   }
 }
 
