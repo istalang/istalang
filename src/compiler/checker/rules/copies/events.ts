@@ -202,12 +202,7 @@ function otherHolders(
     )
     .map(({ holder }) => holder);
   const partners =
-    opener.kind === 'value'
-      ? [
-          ...(opening.own ? copy.clonePartners(opener.value, at) : []),
-          ...(opening.own ? [] : keptAlike(copy, summaryAt, opener.value, at)),
-        ]
-      : [];
+    opener.kind === 'value' && !opening.own ? keptAlike(copy, summaryAt, opener.value, at) : [];
   return [
     ...others,
     ...partners

@@ -133,10 +133,14 @@ export function noteCopyOpenings(
     const opener = holderOf(nodes, node, 'storage');
     // Unseen code opens state; a value of the flow it reaches is opened through that state.
     if (opener !== undefined && !(unseen && opener.kind === 'value')) {
+      const own = isOwnNode(nodes, node);
       analysis.copies.note({
         opener,
-        own: isOwnNode(nodes, node),
-        holders: holdersOf({ nodes, state }, node, opener),
+        own,
+        holders: [
+          ...holdersOf({ nodes, state }, node, opener),
+          ...(own && opener.kind === 'value' ? clonePartnersOf(nodes, state, opener.value) : []),
+        ],
         by: unseen ? 'unseen' : 'operation',
       });
     }
@@ -168,8 +172,21 @@ function holdersOf(
 }
 
 /**
+ * The holders sharing `value`'s own node by a `clone` (grains/nodes.ts `nodeOrigins`): the variables
+ * it was cloned from, and the clones of it, none of which the relations relate to it.
+ */
+function clonePartnersOf(nodes: Nodes, state: FlowState, value: ValueId): readonly FoundHolder[] {
+  const sources = state.clones.get(value) ?? new Set<NodeId>();
+  const clones = [...state.clones].flatMap(([clone, from]) => (from.has(value) ? [clone] : []));
+  return [...sources, ...clones].flatMap((partner) => {
+    const holder = partner === value ? undefined : holderOf(nodes, partner, 'keeper');
+    return holder === undefined || !state.reach.isLive(partner) ? [] : [{ holder, directly: true }];
+  });
+}
+
+/**
  * Whether `holder` is one against `opener`: any, for a value of the flow opened; for state, a value
- * of the flow holding a read of state (grains/nodes.ts `nodeStateRead`), since only such a value
+ * of the flow holding a read of state (grains/nodes.ts `nodeOrigins`), since only such a value
  * shares a node with it, whatever the relations by types find.
  */
 function holdsAgainst(state: FlowState, holder: CopyHolder, opener: CopyHolder): boolean {

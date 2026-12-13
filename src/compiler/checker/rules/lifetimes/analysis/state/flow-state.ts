@@ -79,8 +79,13 @@ export interface FlowState {
    * (../calls/future-lends.ts): its frames may open them at any wait.
    */
   readonly lends: Map<NodeId, FutureLend>;
-  /** The values of the flow holding a read of state (../grains/nodes.ts `nodeStateRead`). */
+  /** The values of the flow holding a read of state (../grains/nodes.ts `nodeOrigins`). */
   readonly stateReads: Set<NodeId>;
+  /**
+   * The values of the flow `clone` gave, each with the variables it was cloned from, which share
+   * its node (../grains/nodes.ts `nodeOrigins`).
+   */
+  readonly clones: Map<NodeId, ReadonlySet<NodeId>>;
 }
 
 /** The places an async call was lent and opens, and the copies of its future, which end it. */
@@ -98,6 +103,7 @@ export function clonedState(state: FlowState): FlowState {
     parts: new Map(state.parts),
     lends: new Map(state.lends),
     stateReads: new Set(state.stateReads),
+    clones: new Map(state.clones),
   };
 }
 
@@ -186,6 +192,9 @@ export function joinedStates(nodes: Nodes, states: readonly FlowState[]): FlowSt
     for (const each of other.stateReads) {
       joined.stateReads.add(each);
     }
+    for (const [value, sources] of other.clones) {
+      joined.clones.set(value, new Set([...(joined.clones.get(value) ?? []), ...sources]));
+    }
   }
   return joined;
 }
@@ -202,8 +211,14 @@ export function isSettled(earlier: FlowState, later: FlowState): boolean {
     later.callees.size === earlier.callees.size &&
     later.gives.size === earlier.gives.size &&
     later.stateReads.size === earlier.stateReads.size &&
+    cloneCount(later) === cloneCount(earlier) &&
     lentCount(later) === lentCount(earlier)
   );
+}
+
+/** How much `state` knows of clones. */
+function cloneCount(state: FlowState): number {
+  return [...state.clones.values()].reduce((count, sources) => count + sources.size, 0);
 }
 
 /** How much `state` knows of lends. */
