@@ -128,6 +128,22 @@ fn growing(c: Box): grow(c)
   active`),
     ).toEqual(none);
   });
+
+  it('is none of what state holds for an array made here, read again past a loop', () => {
+    expect(
+      demandsOf(`struct Node { n: Int, children: Array<Node> = [] }
+shared struct Group { nodes: Array<Node> = [] }
+const pool = Group{}
+fn draw(tick: fn() -> Int) -> Node:
+  let nodes: Array<Node> = []
+  for i in 0..2: {
+    const got = pool->nodes
+    for node in got: nodes.push(node)
+    _ = tick()
+  }
+  Node{n: 1, children: nodes}`),
+    ).toEqual(none);
+  });
 });
 
 describe('a holder lets go by rule 3', () => {
