@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { slowTestTimeout } from '../../../test/timeouts.ts';
-import { reportedProblems } from '../../compiler/checker/check.test-kit.ts';
+import { reportedErrorCodes } from '../../compiler/checker/check.test-kit.ts';
 import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
 import { startToEnd, testRuntime } from '../runtime.test-kit.ts';
 
@@ -21,6 +21,8 @@ fn twoRoots() -> (Array<Array<Int>>, Array<Array<Int>>):
   b.push(x)
   (a, b)
 fn keep(h: Hold, esc xs: Array<Int>): h->items = xs
+fn pair(xs: Array<Int>) -> (Array<Int>, Array<Int>): (xs, clone(xs))
+fn grow(h: Hold): h->items.push(1)
 `;
 
 /** How `body` (a `fn main() -> Int`'s body) fares: the checker's problems, or how its run ended. */
@@ -29,9 +31,9 @@ async function fares(body: string) {
     .split('\n')
     .map((line) => `  ${line}`)
     .join('\n')}\n`;
-  const problems = reportedProblems(text);
-  if (problems.codes.length > 0) {
-    return { rejected: problems.codes };
+  const errors = reportedErrorCodes(text);
+  if (errors.length > 0) {
+    return { rejected: errors };
   }
   const test = testRuntime({ holderTestMode: { checksCopyCauses: true } });
   const ended = await startToEnd(test, compiledEncoded(text));
@@ -96,6 +98,16 @@ const programs: Readonly<Record<string, string>> = {
     'const p = Pair{a: [1], b: [2]}\nconst Pair{a, b} = p\nlet c = a\nc.push(3)\np.a.length()',
   'one value leaving a call in two results':
     'let (a, b) = twoRoots()\nb.push([2])\na[1].push(5)\nb.length()',
+  'a part made apart by its callee, read out while the result holds it':
+    'let r = pair([1])\nlet b = r.1\nb.push(2)\nr.1.length()',
+  'a part made apart by its callee, read out by a pattern':
+    'let r = pair([1])\nlet (a, b) = r\nb.push(2)\nr.1.length()',
+  'a part made apart by its callee, written in place while read out':
+    'let r = pair([1])\nlet b = r.1\nr.1.push(2)\nb.length()',
+  'a part made apart by its callee, put in an array then written':
+    'let r = pair([1])\nlet rows = [r.1]\nrows[0].push(2)\nr.1.length()',
+  'a handle field read out, then changed in place by a call':
+    'const h = new Hold{}\nconst items = h->items\ngrow(h)\nitems.length()',
   'a callee keeping an argument in a handle':
     'const h = new Hold{}\nlet xs = [1]\nkeep(h, xs)\nxs.push(2)\nh->items.length()',
 };

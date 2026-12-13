@@ -43,6 +43,15 @@ export function reportedProblems(text: string) {
   return reportedIn(source, diagnostics.filter(isProblem));
 }
 
+/** The error codes reported for `text` as module `main.ista`: what stops a program from compiling. */
+export function reportedErrorCodes(text: string): readonly number[] {
+  const program = stdProgramOf({ 'main.ista': text });
+  checkedAfterStd(program);
+  return diagnosedAt(program, 'main.ista')
+    .diagnostics.filter(isError)
+    .map(({ code }) => code);
+}
+
 /** What each diagnostic reported for `text` as module `main.ista` names beside its span, as text. */
 export function relatedReported(text: string): readonly (readonly string[])[] {
   const program = stdProgramOf({ 'main.ista': text });

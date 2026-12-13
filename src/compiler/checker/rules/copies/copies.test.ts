@@ -190,6 +190,23 @@ fn f():
     ).not.toEqual([]);
   });
 
+  it('S1, apart from parts holding one value the callee made', () => {
+    expect(
+      demandsOf(`fn twoRoots() -> (Array<Array<Int>>, Array<Array<Int>>):
+  const x = [1]
+  let a = [[0]]
+  let b = [[0]]
+  a.push(x)
+  b.push(x)
+  (a, b)
+fn f() -> Int:
+  let (a, b) = twoRoots()
+  b.push([2])
+  a[1].push(5)
+  b.length()`).codes.filter((code) => code === codes.extra || code === codes.uncaused),
+    ).not.toEqual([]);
+  });
+
   it('S1, apart from a witness alternative whose parts are unknown', () => {
     const witnesses = `trait Paired { fn pair(self: Self, xs: Array<Int>) -> (Array<Int>, Array<Int>) }
 struct A { n: Int = 0 }

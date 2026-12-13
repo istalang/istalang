@@ -227,7 +227,8 @@ function resultsOf(
 /**
  * How each part of what the function returns relates to each input, where every return gives its
  * parts apart (`partsApartOf`), each part what any return gives there (`joinedValue`); none where
- * any return gives a value whose parts aren't known.
+ * any return gives a value whose parts aren't known, or two parts holding one node no input
+ * relates to (`shareMadeHere`), which relations to the inputs can't say.
  */
 function partsGiven(
   analysis: BodyAnalysis,
@@ -236,6 +237,9 @@ function partsGiven(
 ): ReadonlyMap<string, GivenValue> | undefined {
   const byReturn = returned.map(({ state, value }): GivenValue => {
     const parts = partsApartOf(analysis.nodes, state, value);
+    if (shareMadeHere(analysis, state, [...parts.values()], slots)) {
+      return unrelatedValue;
+    }
     const values = [...parts].map(([key, node]): [string, GivenValue] => [
       key,
       {
@@ -251,6 +255,32 @@ function partsGiven(
     return { ...unrelatedValue, ...(parts.size === 0 ? {} : { parts: new Map(values) }) };
   });
   return byReturn.length === 0 ? undefined : joinedValue(byReturn).parts;
+}
+
+/**
+ * Whether two of `parts` hold or reach one node no input is, holds or reaches: a caller relating
+ * each part to the inputs alone would hold them apart.
+ */
+function shareMadeHere(
+  analysis: BodyAnalysis,
+  state: FlowState,
+  parts: readonly NodeId[],
+  slots: readonly InputSlot[],
+): boolean {
+  const inputs = slots.map((slot) => analysis.inputNodeOf(slot));
+  const ofInputs = (node: NodeId) =>
+    inputs.some(
+      (input) =>
+        input === node || state.reach.aliases(input, node) || state.reach.reaches(input, node),
+    );
+  const held = (part: NodeId) =>
+    new Set([part, ...state.reach.aliasesOf(part), ...state.reach.reachedFrom(part)]);
+  return parts.some((first, index) => {
+    const ofFirst = held(first);
+    return parts
+      .slice(index + 1)
+      .some((second) => [...held(second)].some((node) => ofFirst.has(node) && !ofInputs(node)));
+  });
 }
 
 function related(state: FlowState, first: NodeId, second: NodeId): boolean {
