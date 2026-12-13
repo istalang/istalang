@@ -1,8 +1,8 @@
 /**
  * Whether two places overlap (§4.5, §7.3; proposal 25B, rule 7), the one predicate over a place's
- * root and steps: an assignment writing two places asks it (constructs/statements/
- * distinct-places.ts); the `&` arguments of one call are checked apart, by syntax
- * (resolution/calls/places.ts).
+ * root and steps. Each producer of places has one converter to that path: an assignment's
+ * targets, off the syntax (constructs/statements/distinct-places.ts), and a flow's places
+ * (rules/flow/place-paths.ts), which the lend rule and the copies a `clone` asks for read.
  *
  * - **A place is a root and steps** (`OverlapPath`): a field or tuple element by name, an element
  *   whose key is known only when running, or the value behind a handle. A step that is the same
@@ -12,9 +12,13 @@
  *   What lies behind a handle is the handle's state, not its holder's storage, so a place and one
  *   reaching past a handle beneath it don't overlap (`x` and `x->a`).
  * - **Through handles:** two places reaching through handles that `mayAlias` says may be one overlap
- *   maybe, by the paths after those handles. Handles known apart (`mayAlias` never) leave paths
+ *   maybe, by the paths after those handles. Handles known apart (`handlesApart`) leave paths
  *   alone to decide.
+ * - **A key** names a field when its type is one string literal, and is an element otherwise
+ *   (`keyStepOf`), whichever producer reads it.
  */
+
+import type { Type } from '../../types/type/index.ts';
 
 /** A step of a place's path, as overlap reads it (the banner). */
 export type OverlapStep =
@@ -39,6 +43,16 @@ interface HandleAt<Root> {
 
 /** Whether two handles places reach through may be one handle. */
 export type MayAlias<Root> = (first: HandleAt<Root>, second: HandleAt<Root>) => boolean;
+
+/** Handles never one: two places overlap by their paths alone. */
+export const handlesApart = (): boolean => false;
+
+/** The step a key of a field read takes: its field, where one string names it (the banner). */
+export function keyStepOf(key: Type | undefined): OverlapStep {
+  return key?.kind === 'literal' && typeof key.value === 'string'
+    ? { kind: 'named', name: key.value }
+    : { kind: 'element' };
+}
 
 /** How `first` and `second` overlap (the banner). */
 export function overlaps<Root>(
