@@ -26,6 +26,7 @@ import { traitAsAny } from '../../../types/parts/substitution.ts';
 import { isComputed } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { argumentPassing } from '../../flow/passed-places.ts';
+import { lettingGoOf } from '../../flow/released.ts';
 import { copiedTypes } from '../summaries/dispatch.ts';
 import type { BodyAnalysis } from './body.ts';
 import { openLentAtWait } from './calls/call-items.ts';
@@ -212,11 +213,12 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
     openLentAtWait(at, awaited);
     at.analysis.runUnseen(at.state);
   },
-  release: ({ analysis, state }, { values, namedReads }) => {
+  release: ({ analysis, state }, release) => {
+    const { values } = release;
     if (values.some((value) => analysis.nodes.reachesDisposable(value))) {
       noteDisposalOpening(
         { analysis, state },
-        { handedOn: () => false, letting: [...values, ...namedReads] },
+        { handedOn: () => false, letting: lettingGoOf(release) },
       );
     }
     for (const value of values) {

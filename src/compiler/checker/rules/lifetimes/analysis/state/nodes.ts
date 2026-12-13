@@ -29,6 +29,7 @@ import { memo } from '../../../../../../foundation/structures/memo/index.ts';
 import type { VariableEntity } from '../../../../../binder/entities/variables.ts';
 import type { Relevance } from '../../../../contexts/context.ts';
 import type { FlowFunction, Operation, ValueId } from '../../../../surface/flow/flow-ir.ts';
+import { namedReadEndsOf } from '../../../../surface/flow/releases.ts';
 import { lastUsesOf } from '../../../../surface/flow/uses.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { entryValuesOf } from '../../../flow/entry-values.ts';
@@ -335,16 +336,9 @@ export class Nodes {
    * reach a disposable at the release listing it, where lowering lets go of it (§16).
    */
   #endsOf(): ReadonlyMap<Operation, readonly ValueId[]> {
-    const released = new Map<ValueId, Operation>();
-    for (const { operations } of this.flow.blocks) {
-      for (const operation of operations) {
-        if (operation.op === 'release') {
-          for (const read of operation.namedReads.filter((each) => this.reachesDisposable(each))) {
-            released.set(read, operation);
-          }
-        }
-      }
-    }
+    const released: ReadonlyMap<ValueId, Operation> = namedReadEndsOf(this.flow, (each) =>
+      this.reachesDisposable(each),
+    );
     const ends = new Map<Operation, ValueId[]>();
     for (const [operation, values] of lastUsesOf(this.flow)) {
       ends.set(

@@ -25,6 +25,7 @@
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { ValueId } from '../../../surface/flow/flow-ir.ts';
 import type { FlowPosition } from '../../../surface/flow/uses.ts';
+import { lettingGoOf } from '../../flow/released.ts';
 import type { CopyHolder, CopyOpening } from '../../lifetimes/analysis/copy-openings.ts';
 import type { SummaryAt } from '../blame.ts';
 import type { CopyFlow } from '../flow-facts.ts';
@@ -67,7 +68,7 @@ export function disposesAt(
 export function lettingGoAt(copy: CopyFlow, at: FlowPosition): readonly ValueId[] {
   const operation = operationAt(copy, at);
   if (operation !== undefined) {
-    return operation.op === 'release' ? [...operation.values, ...operation.namedReads] : [];
+    return operation.op === 'release' ? lettingGoOf(operation) : [];
   }
   // The flow's result, and the variable it is read from at its name, are the caller's past its end.
   const exit = copy.flow.blocks[at.block]?.exit;
