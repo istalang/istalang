@@ -5,8 +5,8 @@
  * fact listed by hand in any of those would let the fixpoint settle early: never list them.
  *
  * - **Agreeing facts** (`canon`, `callees`, `gives`, `parts`) hold only where every path joined
- *   says them alike; **origins** (`lends`, `stateReads`, `clones`, `madeOf`, the `nodes` grain's,
- *   ../../grains/nodes.ts) hold where any path says them.
+ *   says them alike, and so does `madeHere`; **origins** (`lends`, `stateReads`, `clones`, `madeOf`,
+ *   the `nodes` grain's, ../../grains/nodes.ts) hold where any path says them.
  */
 
 import type { FunctionCall } from '../../../../../surface/calls/resolved-call.ts';
@@ -68,6 +68,12 @@ export interface FlowState {
    * (../value-change.ts, ../../operations.ts); absent for a value that is its own source.
    */
   readonly madeOf: Map<NodeId, readonly NodeId[]>;
+  /**
+   * The values the flow made of nothing it was given, on every path here: an array or a map it
+   * made, a copy of one, a struct, tuple or variant made of such (../value-change.ts): a node no
+   * input, global or callee had before.
+   */
+  readonly madeHere: Set<NodeId>;
 }
 
 /** The places an async call was lent and opens, and the copies of its future, which end it. */
@@ -192,6 +198,18 @@ const stateFields: {
     join: (into, other) => {
       for (const each of other) {
         into.add(each);
+      }
+    },
+    size: (fact) => fact.size,
+  },
+  madeHere: {
+    empty: () => new Set(),
+    cloned: (fact) => new Set(fact),
+    join: (into, other) => {
+      for (const each of into) {
+        if (!other.has(each)) {
+          into.delete(each);
+        }
       }
     },
     size: (fact) => fact.size,

@@ -270,6 +270,10 @@ function cursorOver({ state }: At, cursor: NodeId, iterated: readonly NodeId[]):
 /** Runs `operation` on `state`, then ends the temporaries it used last. */
 export function runOperation(analysis: BodyAnalysis, state: FlowState, operation: Operation): void {
   const at = { analysis, state };
+  // A value an operation gives is made here only where a copy or a make says so.
+  if ('into' in operation) {
+    state.madeHere.delete(operation.into);
+  }
   handlerBy('op', handlers, operation)(at, operation);
   analysis.context.policy.origins(at, operation);
   // A value a future settles with is read where the future is awaited: it lives till then, a

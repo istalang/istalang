@@ -12,14 +12,11 @@
  * through what that value holds, never with it, whatever its type lets it be.
  */
 
-import type { OperationOf } from '../../../../../surface/flow/flow-ir.ts';
-import { usesOf } from '../../../../../surface/flow/uses.ts';
 import { isInputRooted } from '../../callers/inputs.ts';
 import { relateByTypes } from '../../unseen/index.ts';
 import type { NodeId } from '../node-numbering.ts';
 import type { Nodes } from '../nodes.ts';
 import type { ReachState } from '../reach-state.ts';
-import { sourcesOf } from '../value-change.ts';
 import { clonedState, type FlowState, joinFacts } from './facts.ts';
 
 /**
@@ -152,22 +149,8 @@ export function holdItemsOf(reach: ReachState, into: NodeId, from: NodeId): void
 }
 
 /**
- * Whether every value `value` was made of (`sourcesOf`) is a collection the flow made: a node no
- * input, global or callee had before. A struct, a tuple or a variant holds its parts inside its
- * node, so one made of an input's part is that input's too.
- */
-function isMadeHere(nodes: Nodes, state: FlowState, value: NodeId): boolean {
-  return sourcesOf(state, value).every((source) =>
-    (usesOf(nodes.flow).writes.get(source) ?? []).every(({ block, index }) => {
-      const operation = nodes.flow.blocks[block]?.operations[index];
-      return operation?.op === 'make' && makesCollection(operation);
-    }),
-  );
-}
-
-/**
  * The variable whose value `cell` holds, a closure's capture of its cell included, where that is a
- * value the flow made (`isMadeHere`), which nothing outside the flow reaches while neither the cell
+ * value the flow made (`FlowState.madeHere`), which nothing outside the flow reaches while neither the cell
  * nor the variable escaped.
  */
 function madeContentOf(nodes: Nodes, state: FlowState, cell: NodeId): NodeId | undefined {
@@ -178,11 +161,7 @@ function madeContentOf(nodes: Nodes, state: FlowState, cell: NodeId): NodeId | u
     !reach.isEscaped(cell) &&
     !reach.isEscaped(nodes.cell(variable)) &&
     !reach.isEscaped(variable) &&
-    isMadeHere(nodes, state, variable)
+    state.madeHere.has(variable)
     ? variable
     : undefined;
-}
-
-function makesCollection(operation: OperationOf<'make'>): boolean {
-  return operation.made.kind === 'array' || operation.made.kind === 'map';
 }
