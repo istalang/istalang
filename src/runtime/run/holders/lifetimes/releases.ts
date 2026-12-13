@@ -1,13 +1,14 @@
 /**
- * One holder more or fewer of a value (index.ts `Lifetimes`): a run object counts its own, a node
- * its own on itself (node-counts.ts), and a node losing its last holder lets go of its parts in
- * turn, walked without recursion.
+ * One holder more or fewer of a value (index.ts `Lifetimes`), counted on the value itself
+ * (definition/values/builders.ts `addHolders`). A run object counts only while `counted` and not
+ * disposed, and one losing its last holder goes to the round disposing it; a node losing its last
+ * holder lets go of its parts in turn, walked without recursion.
  */
 
 import { addHolders, holdersOf } from '../../../../definition/values/builders.ts';
 import type { Value } from '../../../../definition/values/values.ts';
 import { RunObject } from '../../objects/run-object.ts';
-import { heldOnce, isNode, releasedParts } from './node-counts.ts';
+import { isNode, releasedParts } from './node-counts.ts';
 
 /** Lets go of `value` into `zeros`: a node losing its last holder lets go of its parts. */
 export function released(first: Value | undefined, zeros: RunObject[]): void {
@@ -42,12 +43,8 @@ function pushParts(pending: Value[], parts: readonly Value[]): void {
 
 /** Another holder of `value`; none of a disposed object, which nothing brings back (§16). */
 export function holdOnce(value: Value | undefined): void {
-  if (value instanceof RunObject) {
-    if (value.counted && !value.disposed) {
-      addHolders(value, 1);
-    }
-  } else if (isNode(value)) {
-    heldOnce(value);
+  if ((value instanceof RunObject && value.counted && !value.disposed) || isNode(value)) {
+    addHolders(value, 1);
   }
 }
 
