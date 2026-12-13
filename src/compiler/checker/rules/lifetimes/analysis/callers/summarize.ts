@@ -187,13 +187,8 @@ function resultsOf(
   );
   const parts = isAsync ? undefined : partsGiven(analysis, returned);
   returned.forEach(({ state, value }, index) => {
-    for (const { key, node: part } of parts?.[index] ?? []) {
-      for (const slot of slots) {
-        for (const relation of resultRelations(state, part, analysis.inputNodeOf(slot))) {
-          const toInput = { input: slot.input, relation, part: key };
-          result.set(relationKey(toInput), toInput);
-        }
-      }
+    for (const toInput of partRelations(analysis, state, parts?.[index] ?? [], slots)) {
+      result.set(relationKey(toInput), toInput);
     }
     for (const slot of slots) {
       const node = analysis.inputNodeOf(slot);
@@ -223,6 +218,24 @@ function resultsOf(
       reachesItself: isAsync ? selfReaching : settlesSelfReaching,
     },
   };
+}
+
+/** How each of `parts`, of what a return gives in `state`, relates to each input. */
+function partRelations(
+  analysis: BodyAnalysis,
+  state: FlowState,
+  parts: readonly GivenPart[],
+  slots: readonly InputSlot[],
+): readonly ResultRelation[] {
+  return parts.flatMap(({ key, node }) =>
+    slots.flatMap((slot) =>
+      resultRelations(state, node, analysis.inputNodeOf(slot)).map((relation) => ({
+        input: slot.input,
+        relation,
+        part: key,
+      })),
+    ),
+  );
 }
 
 /** A part of what a return gives: its key, and the node standing for it there. */
