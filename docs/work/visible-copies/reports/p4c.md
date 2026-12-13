@@ -100,3 +100,10 @@ REOPEN (full verify of the task branch with p4c merged failed 6 files):
   The regression is unchanged; releases.test.ts and disposals.test.ts state the order.
 - Typecheck (QA): `originOf`'s operation typed in its loop.
 - Debt (review, → p4e): `originOf` flow-insensitive for entry-valued variables.
+- Merges in: p4b (12f5ddb7f), p4d (ed0cd16e8), each rechecked on its touched files.
+
+REOPEN QA: VERDICT: pass — full suite on 1d43140ab: 657 of 658 files pass (25,208 tests); the one failure,
+`src/live/browser-bundle.test.ts`, fails the same way on feat/visible-copies (filed in debts.md). On
+ed0cd16e8 (p4d merged): typecheck clean, 12 touched files (485 tests) pass.
+REOPEN REVIEW: APPROVE with debt — block-tail fix at the root (flow builder); position probes clean;
+debt: `originOf` for entry-valued variables (→ p4e). On ed0cd16e8: p4c code intact, 134/134.
