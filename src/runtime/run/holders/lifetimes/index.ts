@@ -32,13 +32,14 @@
  * - **A test's holder mode** (`HolderTestMode`) copies on every write, even a node with one
  *   holder, which value semantics can't tell apart; tells the test of each node a write copies; or
  *   has each commit audit every count (count-audit.ts).
- * - **A test build checks copies' causes** (copy-causes.ts): `cloned` is `clone`'s hold, and a write
- *   copying an `Array` or `Map` other holders share fails unless `clone` made them.
+ * - **A test build checks copies' causes** (copy-causes.ts): `cloned`, `clone`'s holder, is a copy
+ *   of its own, so a write copying an `Array` or `Map` another holder shares fails.
  */
 
 import { forgetDepth } from '../../../../definition/values/depth.ts';
 import type { RuntimeValues } from '../../../../definition/values/equality.ts';
 import { forgetPlainOf } from '../../../../definition/values/json-values.ts';
+import { copied } from '../../../../definition/values/replacing.ts';
 import {
   type CompositeValue,
   childValues,
@@ -51,7 +52,7 @@ import { panicOf } from '../../../natives/panic.ts';
 import { Reference, type Step } from '../../objects/reference.ts';
 import type { RunObject } from '../../objects/run-object.ts';
 import { partAt, replacedAt } from '../../objects/steps.ts';
-import { CopyCauses } from './copy-causes.ts';
+import { checkCopyCause } from './copy-causes.ts';
 import { Lends } from './lends.ts';
 import { hasOneHolder, heldFirst, isFresh, isNode, pinned } from './node-counts.ts';
 import { holdOnce, released } from './releases.ts';
@@ -93,8 +94,6 @@ export class Lifetimes {
   readonly #values: RuntimeValues;
   /** What the test running it asks of its holders, if one does. */
   readonly testMode: HolderTestMode;
-  /** Which holders `clone` made, in a test build checking copies' causes (copy-causes.ts). */
-  readonly copyCauses: CopyCauses | undefined;
   /** The objects that lost their last holder, waiting for the round collecting them. */
   #zeros: RunObject[] | undefined;
   /**
@@ -110,16 +109,21 @@ export class Lifetimes {
     this.#values = values;
     this.testMode = testMode;
     this.lends = new Lends(this);
-    this.copyCauses = testMode.checksCopyCauses === true ? new CopyCauses() : undefined;
   }
 
   /** Another holder of `value`; none of a disposed object, which nothing brings back (§16). */
   readonly hold = holdOnce;
 
-  /** `clone`'s holder of `value`: another holder, the cause of the copy a write then pays. */
-  readonly cloned = (value: Value | undefined): void => {
+  /**
+   * `clone`'s holder of `value`, given back: another holder of it, the cause of the copy a write
+   * then pays; in a test build checking copies' causes, a copy of its own (copy-causes.ts).
+   */
+  readonly cloned = (value: Value | undefined): Value | undefined => {
+    if (this.testMode.checksCopyCauses === true && value !== undefined) {
+      return this.adopt(copied(value));
+    }
     holdOnce(value);
-    this.copyCauses?.cloned(value);
+    return value;
   };
 
   /**
@@ -193,7 +197,7 @@ export class Lifetimes {
   readonly letGo = (...values: (Value | undefined)[]): void => {
     const zeros = this.#zeros ?? this.#idle;
     for (const value of values) {
-      released(value, zeros, this.copyCauses);
+      released(value, zeros);
     }
     if (zeros === this.#idle && zeros.length > 0) {
       const round = zeros.splice(0);
@@ -272,14 +276,15 @@ export class Lifetimes {
       this.written.forget(node);
       return node;
     }
-    this.copyCauses?.copying(node, lent);
+    if (this.testMode.checksCopyCauses === true) {
+      checkCopyCause(node, lent);
+    }
     this.testMode.copied?.(node);
     const copy =
       node.kind === 'map' ? this.#values.copiedMap(node) : withChildValues(node, childValues(node));
     for (const child of childValues(copy)) {
       this.hold(child);
     }
-    this.copyCauses?.copied(node, copy);
     heldFirst(copy);
     this.letGo(node);
     if (lent > 0) {
@@ -364,7 +369,7 @@ export class Lifetimes {
         releasedByRound.push(...this.#dispose(object));
       }
       for (const value of releasedByRound) {
-        released(value, zeros, this.copyCauses);
+        released(value, zeros);
       }
     }
   }

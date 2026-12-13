@@ -46,12 +46,18 @@ export function lifetime(scope: HolderScope, index: Register) {
 
 /**
  * What another holder of the value in `index` takes, as a statement: a value read or copied, or a
- * new one, which its register is the first to hold; `clone`'s, where `cause` says so, a hold a test
- * build records as the cause of the copy a write then pays (proposal 25B, rule 3).
+ * new one, which its register is the first to hold.
  */
-export function held(scope: HolderScope, index: Register, cause?: 'clone'): string {
-  const helper = cause === 'clone' ? 'cloned' : 'hold';
-  return lifetime(scope, index) === 'counted' ? ` ${helper}(${register(index)});` : '';
+export function held(scope: HolderScope, index: Register): string {
+  return lifetime(scope, index) === 'counted' ? ` hold(${register(index)});` : '';
+}
+
+/**
+ * What `dst` reads as `clone`'s holder of the value in `src`: a counted one through `cloned`, which
+ * gives the value held once more, or in a test build a copy of its own (proposal 25B, rule 3).
+ */
+export function clonedRead(scope: HolderScope, dst: Register, src: Register): string {
+  return lifetime(scope, dst) === 'counted' ? `cloned(${register(src)})` : register(src);
 }
 
 /**
