@@ -76,3 +76,12 @@ RISK:         Full suite not rerun (lead's): the 5 files + checker/rules + lower
               pass (1180), an aliasing-generator sweep of 900 cases through the checker is clean, and
               the scan against d810cffbf moves hint marks only (5234/5235 where a `clone` causes the
               copy: std inbox/testing, FormBuilder forms/model, corpus, suites).
+
+REOPEN (kiru) — the lead's final verify on b0efefe5e: std-modules.test.ts, /std/testing 5234 + 5235 ×2
+SHIPPED:      False hints, fixed in the grain: for an opener's own node, a holder sharing it through
+              `clone`s counted as one node with it whatever value the `clone` gave; in
+              `_disposeReceipt`, items of `clone(entries->held)` pushed into fresh arrays made those
+              arrays share the entries' state "through the clone". Now only a share through a `clone`
+              the opener or the holder came from through copies (`clonesOf`) makes them one node
+              (`copy-openings.ts viaOf`). Test in holder-provenance.test.ts (red before). Scan vs
+              d810cffbf: std clean; hint marks only added (none lost), no demand moved.
