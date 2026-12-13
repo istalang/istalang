@@ -24,12 +24,12 @@
  *   of the awaited type, or with anything its arguments are or hold when none does.
  */
 
-import { compareOrdered } from '../../../../../foundation/language/values/order.ts';
 import { sameItems } from '../../../../../foundation/structures/equality.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { cyclePathOf } from '../findings/reports.ts';
 import { exactInputKey, type Input, type InvokedInput, invokedKey, sameInput } from '../input.ts';
+import { canonicalValue, joinedValue, mappedValue, sameValue } from './given-value.ts';
 import {
   type Conversion,
   conversionKey,
@@ -44,12 +44,12 @@ import {
   nodeItemKey,
   type Opening,
   type Requirement,
-  relationKey,
   requirementKey,
   type TypedCycle,
   unrelatedValue,
   type Write,
 } from './summary-items.ts';
+import { canonical, sameBy } from './summary-lists.ts';
 
 export interface Summary {
   readonly effects: readonly Effect[];
@@ -108,16 +108,6 @@ interface SummaryField<Value> {
   readonly mapped: (value: Value, mapping: SummaryMapping) => Value;
 }
 
-/** `items` once each, in their keys' order: the one form a list of a summary takes. */
-function canonical<Item>(items: readonly Item[], key: (item: Item) => string): readonly Item[] {
-  const keyed = new Map(items.map((item) => [key(item), item] as const));
-  return [...keyed.keys()].sort(compareOrdered).map((each) => keyed.get(each) as Item);
-}
-
-/** Whether two lists in their canonical form (`canonical`) hold alike items. */
-const sameBy = <Item>(key: (item: Item) => string) =>
-  sameItems<Item>((first, second) => key(first) === key(second));
-
 /**
  * A field listing items told apart by `key`, each mapped to the items `mapped` gives, its one form
  * after `reduced` takes out what it needn't say.
@@ -151,34 +141,13 @@ const flagField: SummaryField<boolean> = {
   mapped: (value) => value,
 };
 
-const sameRelations = sameBy(relationKey);
-
-/** Whether two values a call gives say alike. */
-export function sameValue(first: GivenValue, second: GivenValue): boolean {
-  return (
-    first.reachesItself === second.reachesItself && sameRelations(first.relations, second.relations)
-  );
-}
-
 /** A field of a value the call gives. */
 const valueField: SummaryField<GivenValue> = {
   empty: unrelatedValue,
-  canonical: ({ relations, reachesItself }) => ({
-    relations: canonical(relations, relationKey),
-    reachesItself,
-  }),
+  canonical: canonicalValue,
   same: sameValue,
-  joined: (values) => ({
-    relations: values.flatMap(({ relations }) => relations),
-    reachesItself: values.some(({ reachesItself }) => reachesItself),
-  }),
-  mapped: (value, mapping) => ({
-    ...value,
-    relations: value.relations.flatMap((relation) => {
-      const input = mapping.input(relation.input);
-      return input === undefined ? [] : [{ ...relation, input }];
-    }),
-  }),
+  joined: joinedValue,
+  mapped: (value, mapping) => mappedValue(value, mapping.input),
 };
 
 /** A field of openings or writes: each its input and a type. */

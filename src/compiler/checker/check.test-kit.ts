@@ -37,18 +37,28 @@ export function reported(text: string, others: Readonly<Record<string, string>> 
 
 /** The problems reported for `text` as module `main.ista`: no hint, which refuses no program. */
 export function reportedProblems(text: string) {
-  const program = stdProgramOf({ 'main.ista': text });
-  checkedAfterStd(program);
-  const { source, diagnostics } = diagnosedAt(program, 'main.ista');
+  const { source, diagnostics } = diagnosedMain(text);
   return reportedIn(source, diagnostics.filter(isProblem));
+}
+
+/** The error codes reported for `text` as module `main.ista`: what stops a program from compiling. */
+export function reportedErrorCodes(text: string): readonly number[] {
+  return diagnosedMain(text)
+    .diagnostics.filter(isError)
+    .map(({ code }) => code);
 }
 
 /** What each diagnostic reported for `text` as module `main.ista` names beside its span, as text. */
 export function relatedReported(text: string): readonly (readonly string[])[] {
+  const { source, diagnostics } = diagnosedMain(text);
+  return diagnostics.map(({ related = [] }) => related.map(({ span }) => textOf(source, span)));
+}
+
+/** `text` as module `main.ista`, checked after the std: its source and diagnostics. */
+function diagnosedMain(text: string) {
   const program = stdProgramOf({ 'main.ista': text });
   checkedAfterStd(program);
-  const { source, diagnostics } = diagnosedAt(program, 'main.ista');
-  return diagnostics.map(({ related = [] }) => related.map(({ span }) => textOf(source, span)));
+  return diagnosedAt(program, 'main.ista');
 }
 
 /** How each of `diagnostics` that warns of a decided test (5421) is worded; undefined for others. */

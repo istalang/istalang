@@ -207,7 +207,7 @@ ista fn _takeOver() -> Int:
   drop signal
   jobs->takenOver = Slot.create<Unit>()
   jobs->server += 1
-  for job in jobs->taken.values(): jobs->queue.send(Run(job))
+  for job in clone(jobs->taken).values(): jobs->queue.send(Run(job))
   jobs->taken = [:]
   jobs->server
 

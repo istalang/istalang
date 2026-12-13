@@ -32,7 +32,7 @@ import { invokedParameter, invokedWitness, witnessCalled } from './calls/callbac
 import { applySummary, unknownCall } from './calls/calls.ts';
 import { calledAs } from './calls/composition.ts';
 import { dispatchedCall } from './calls/dispatched.ts';
-import { giveValue, withDefaults } from './calls/given.ts';
+import { giveValue, readGivenPart, withDefaults } from './calls/given.ts';
 import { type LendingCallee, noteLends } from './calls/lends.ts';
 import { type GivenArgument, unseenGiven } from './calls/unseen-given.ts';
 import { checkEscapingCalls, putIntoAny, requiredEscaping } from './calls/witness-checks.ts';
@@ -331,7 +331,11 @@ function requiredRead(
 }
 
 /** A part read: of the path a variable's or path's value names, else of the value read. */
-function readOf({ analysis, state }: At, { into, from, part }: OperationOf<'read'>): void {
+function readOf(at: At, { into, from, part }: OperationOf<'read'>): void {
+  const { analysis, state } = at;
+  if (readGivenPart(at, { into, from, part })) {
+    return;
+  }
   const kind = partReadKindOf(part, analysis.context.facts.grain);
   const root = analysis.canonOf(state, from);
   const type = analysis.nodes.typeOf(into);
