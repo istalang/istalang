@@ -39,7 +39,7 @@ import {
   sameGroupAnalyses,
 } from './groups.ts';
 import type { Input, InvocationResult } from './input.ts';
-import { bodilessSummary } from './summaries/declaration-summaries.ts';
+import { bodilessSummary, clonedSummary } from './summaries/declaration-summaries.ts';
 import { conversionsOf, witnessesOf, witnessesPutIn } from './summaries/dispatch.ts';
 import { type CallSummary, sameCallSummary, withProducer } from './summaries/producer.ts';
 import { emptySummary, sameValue } from './summaries/summary.ts';
@@ -246,9 +246,14 @@ export class GrainRun {
    * each with what its defaults do, since a call may run any of them.
    */
   #summaryOf(declaration: FunctionDeclaration): CallSummary {
-    return analyzedForCallers(this.#deps.checker, declaration)
+    const { checker } = this.#deps;
+    const cloned = clonedSummary(checker, declaration, this.grain);
+    if (cloned !== undefined) {
+      return cloned;
+    }
+    return analyzedForCallers(checker, declaration)
       ? this.analysisOf(declaration).summary
-      : bodilessSummary(this.#deps.checker, declaration, this.grain);
+      : bodilessSummary(checker, declaration, this.grain);
   }
 }
 

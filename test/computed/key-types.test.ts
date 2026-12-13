@@ -79,7 +79,7 @@ describe('key types: `keyof(S)`, `S[K]`, `s[k]`, and `Entry` / `AnyEntry` (§8)'
       'ista async fn bumpAsync(target: &Int):',
       '  await runtime.commit()',
       '  target += 10',
-      'fn mutateKey<S: {}, K in keyof(S)>(s: &S, k: K, v: S[K]):',
+      'fn mutateKey<S: {}, K in keyof(S)>(s: &S, k: K, esc v: S[K]):',
       '  s[k] = v',
     ];
     expect(
@@ -202,7 +202,7 @@ describe('key types: `keyof(S)`, `S[K]`, `s[k]`, and `Entry` / `AnyEntry` (§8)'
           'type AnyEntry<S: {}> = { [K in keyof(S)]: Entry<S, K> }[keyof(S)]',
           'trait Applies<S>:',
           '  fn apply(self: Self, target: &S)',
-          'fn apply<S: {}, K in keyof(S)>(self: Entry<S, K>, target: &S):',
+          'fn apply<S: {}, K in keyof(S)>(esc self: Entry<S, K>, target: &S):',
           '  target[self.key] = self.value',
         ],
       ),

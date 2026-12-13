@@ -42,7 +42,7 @@ fn model(graph: Graph) -> Model:
   Group.make<Model>(graph, none).fields
 
 # A form of `m` showing `children` in one layout.
-fn open(m: Model, graph: Graph, children: Array<inert fn(Place) -> View>) -> Form<Model>:
+fn open(m: Model, graph: Graph, esc children: Array<inert fn(Place) -> View>) -> Form<Model>:
   Form.open(
     graph
     Group{fields: m}
@@ -137,7 +137,7 @@ ista async fn twoWriters():
   assertEq(m.extra.seen(), none)
 
 # A repeat of `m.rows` whose rows show their `qty` as `qty` says, keyed qty@<row>.
-fn rowsOf(m: Model, computed: Bool, qty: inert fn(Row, String) -> FieldView<Int>) -> inert fn(
+fn rowsOf(m: Model, computed: Bool, esc qty: inert fn(Row, String) -> FieldView<Int>) -> inert fn(
   Place
 ) -> View:
   fn at: RepeatView{

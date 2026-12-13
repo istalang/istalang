@@ -81,6 +81,7 @@ import { Lends } from '../../rules/lends/lends.ts';
 import { Lifetimes } from '../../rules/lifetimes/lifetimes.ts';
 import { externHeldOf, keepsOf } from '../../rules/lifetimes/type-facts/externs.ts';
 import { reachedCallsQuery } from '../../rules/reach/index.ts';
+import { Words } from '../../rules/words/words.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import { type Fit, type Fitting, fitOf, matchConversion } from '../../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
@@ -233,6 +234,7 @@ export class ProgramChecker implements CheckerContext {
       notedChecks: this.#notedChecks,
       lifetimes: this.lifetimes,
       lends: new Lends(this, this.lifetimes),
+      words: new Words(this, this.lifetimes),
     });
     this.annotations = new Annotations({ checker: this, checkValue: this.#checkValue.bind(this) });
     this.json = new JsonForms({ checker: this, annotations: this.annotations });

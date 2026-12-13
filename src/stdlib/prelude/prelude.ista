@@ -48,7 +48,7 @@ type Persistence = Live | Ista
 # once. What waits on it is the prelude's (`_Waiters`), which the run calls as it settles or is
 # disposed first. It holds its value and what waits on it, as a callback's chain is held from its
 # futures up (spec §16); a call's future also holds its call, which belongs to the language.
-@Holds<(T, _Waiters<T, K>, Fn<(T,), Unit, K>, Fn<(), Unit, K>)>
+@Holds<(T, _Waiters<T, K>, Fn<(esc T,), Unit, K>, Fn<(), Unit, K>)>
 extern shared struct Future<T, K in Persistence> { type Mode = K }
 
 # What `await x` and a `select`'s case wait on (proposal 8, Rule 5): the waiting code makes `done`,
@@ -103,7 +103,7 @@ K fn _waitersMade<T, K in Persistence>(future: Future<T, K>) -> _Waiters<T, K>:
   const found = _waitersOf(future)
   if found.length() == 1: return found[0]
   const waiters = new _Waiters<T, K>{}
-  K fn arrived(value: T):
+  K fn arrived(esc value: T):
     const resolvers = waiters->resolvers
     _emptied(waiters)
     for resolver in resolvers: _ = _decides(resolver, value)
@@ -154,12 +154,12 @@ K fn _givenUp<T, K in Persistence>(future: Future<T, K>) -> Bool:
 
 # Has `run` run each time something comes to wait on `future`, while it is pending.
 @Keeps{["future": ["run"]]}
-K fn _whenAwaited<T, K in Persistence>(future: Future<T, K>, run: Fn<(), Unit, K>):
+K fn _whenAwaited<T, K in Persistence>(future: Future<T, K>, esc run: Fn<(), Unit, K>):
   _waitersMade(future)->awaited.push(run)
 
 # Has `future` hold `kept` until it settles, or let go of it at once as it is disposed first.
 @Keeps{["future": ["kept"]]}
-K fn _keeps<T, K in Persistence>(future: Future<T, K>, kept: Fn<(), Unit, K>):
+K fn _keeps<T, K in Persistence>(future: Future<T, K>, esc kept: Fn<(), Unit, K>):
   _waitersMade(future)->kept.push(kept)
 
 # A future of `U` following `future`, a `T`'s, as a function widened gives it (§6.4): it settles as
@@ -171,13 +171,13 @@ K fn _keeps<T, K in Persistence>(future: Future<T, K>, kept: Fn<(), Unit, K>):
 # a slot serves where it stands (`_awaitedNow`); what runs it keeps `future` until the follower
 # settles, as an unwidened caller holds its call's future, and lets go of it at once as the
 # follower is disposed first, so the call stops as an unwidened one does (§16).
-K fn _converted<T, U, K in Persistence>(future: Future<T, K>, convert: fn(T) -> U) -> Future<U, K>:
+K fn _converted<T, U, K in Persistence>(future: Future<T, K>, esc convert: fn(T) -> U) -> Future<U, K>:
   const follower = _pendingFuture<U, K>()
   if _settled(future):
     _settle(follower, convert(_valueOf(future)))
     return follower
   const following = WeakRef(follower)
-  K fn arrived(value: T) -> Bool:
+  K fn arrived(esc value: T) -> Bool:
     if following.deref() is Future<U, K> as settling:
       _settle(settling, convert(value))
     true
@@ -216,7 +216,7 @@ K fn _awaitedNow<T, K in Persistence>(future: Future<T, K>):
 # with a value, `decide`, and the rest of it, which takes no value (`_Resolution`), so only what
 # passes the value on is compiled per type of value.
 shared struct Resolver<T, K in Persistence>:
-  decide: Fn<(T,), Bool, K>
+  decide: Fn<(esc T,), Bool, K>
   resolution: _Resolution<K>
 
 # A resolver's state. One let go of unresolved is cancelled, unless it is a case's never registered
@@ -298,17 +298,17 @@ K fn _decidedBy<K in Persistence>(resolution: _Resolution<K>) -> _Resolution<K>:
     case _: resolution
 
 @Keeps{[:]}
-K fn resolve<T, K in Persistence>(self: Resolver<T, K>, value: T):
+K fn resolve<T, K in Persistence>(self: Resolver<T, K>, esc value: T):
   if _wasResolved(self->resolution->state):
     panic("A resolver was resolved twice.")
   _ = _decides(self, value)
 
 @Keeps{[:]}
-K fn tryResolve<T, K in Persistence>(self: Resolver<T, K>, value: T) -> Bool:
+K fn tryResolve<T, K in Persistence>(self: Resolver<T, K>, esc value: T) -> Bool:
   _decides(self, value)
 
 # Resolves `resolver`, if pending, with `value`; whether that decided what it decides.
-K fn _decides<T, K in Persistence>(resolver: Resolver<T, K>, value: T) -> Bool:
+K fn _decides<T, K in Persistence>(resolver: Resolver<T, K>, esc value: T) -> Bool:
   const resolution = resolver->resolution
   if not (resolution->state is Pending): return false
   resolution->state = Resolved
@@ -322,7 +322,7 @@ K fn _decides<T, K in Persistence>(resolver: Resolver<T, K>, value: T) -> Bool:
 # the value arrives, so in ista code in a segment of its own, and whatever it decides is decided only
 # then: a `select` case resolving through one decides later than the value arrived, and a value it
 # took, such as a slot's, is lost when another case wins first.
-K fn Resolver.of<T, K in Persistence>(callback: Fn<(T,), Unit, K>) -> Resolver<T, K>:
+K fn Resolver.of<T, K in Persistence>(esc callback: Fn<(T,), Unit, K>) -> Resolver<T, K>:
   K fn later(value: T) -> Bool:
     K fn called(): callback(value)
     _later(called)
@@ -337,7 +337,7 @@ K fn Resolver.of<T, K in Persistence>(callback: Fn<(T,), Unit, K>) -> Resolver<T
 # while `done` is, so an awaitable racing several through one each, as `futures.first` does,
 # decides as a `select` case does and takes nothing once `done` is decided.
 K fn Resolver.at<T, K in Persistence>(done: Resolver<(Int, T), K>, position: Int) -> Resolver<T, K>:
-  K fn decided(value: T) -> Bool:
+  K fn decided(esc value: T) -> Bool:
     done.tryResolve((position, value))
 
   const deciding = done->resolution
@@ -349,7 +349,7 @@ K fn Resolver.at<T, K in Persistence>(done: Resolver<(Int, T), K>, position: Int
 # Has `callback` called once `self` is cancelled: another case decided its wait, its waiter moved on
 # without it, or a future it is registered on was disposed. It runs as a `Resolver.of` callback
 # does, and at once when `self` was cancelled already; never once `self` resolved.
-K fn onCancel<T, K in Persistence>(self: Resolver<T, K>, callback: Fn<(), Unit, K>):
+K fn onCancel<T, K in Persistence>(self: Resolver<T, K>, esc callback: Fn<(), Unit, K>):
   const resolution = self->resolution
   if resolution->state is Cancelled or resolution->state is Withdrawn:
     _later(callback)
@@ -427,7 +427,7 @@ K fn _caseResolver<T, K in Persistence>(
   into: Shared<Array<T>>
 ) -> Resolver<T, K>:
   const weak = WeakRef(wait)
-  K fn decide(value: T) -> Bool:
+  K fn decide(esc value: T) -> Bool:
     if _waitOf(weak) is _Wait as waiting:
       if waiting->decided is Undecided:
         into->value = [value]
@@ -520,8 +520,8 @@ extern K fn _waitersOf<T, K in Persistence>(future: Future<T, K>) -> Array<_Wait
 extern K fn _wait<T, K in Persistence>(
   future: Future<T, K>
   waiters: _Waiters<T, K>
-  arrived: Fn<(T,), Unit, K>
-  disposed: Fn<(), Unit, K>
+  esc arrived: Fn<(esc T,), Unit, K>
+  esc disposed: Fn<(), Unit, K>
 )
 
 extern K fn _pendingFuture<T, K in Persistence>() -> Future<T, K>
@@ -580,7 +580,7 @@ extern ista fn _ended<T: Sendable>(self: Instance<T>) -> Future<(
 # Starts `f` as a new, independent instance once the caller's segment commits, and goes on at once
 # (§17.1). The instance awaits the future `f` gives and ends with its value, so `spawn purchase(req)`,
 # the short form of a trailing lambda (§6.5), reads `req` and calls `purchase` there, async or not.
-extern ista fn spawn<R>(f: sendable ista async fn() -> R) -> Instance<R>
+extern ista fn spawn<R>(esc f: sendable ista async fn() -> R) -> Instance<R>
 
 # A slot (§15.1), empty or full: full, its one value is its contents' one item, so a value of any type,
 # `none` among them, fills it. Its waiting operations are one queue, longest waiter first, which
@@ -604,7 +604,7 @@ ista fn Slot.create<T>() -> Slot<T>: new Slot<T>{}
 
 # Fills the slot once it is empty.
 @Keeps{["self": ["value"]]}
-ista fn put<T>(self: Slot<T>, value: T) -> Future<Unit, Ista>:
+ista fn put<T>(self: Slot<T>, esc value: T) -> Future<Unit, Ista>:
   const future = _pendingFuture<Unit, Ista>()
   if self->contents.length() == 0:
     self->contents = [value]
@@ -714,7 +714,7 @@ ista fn _servedOnce<T>(slot: Slot<T>) -> Bool:
 ista fn _readersServed<T>(
   slot: Slot<T>
   readers: Array<Future<T, Ista>>
-  waiting: Array<_SlotOperation<T>>
+  esc waiting: Array<_SlotOperation<T>>
 ) -> Bool:
   slot->waiting = waiting
   if readers.length() == 0: return false
@@ -796,7 +796,7 @@ fn at<T>(self: Array<T>, index: Int) -> T?:
   const position = _positionOf(index, self.length())
   if position == -1: none else: self[position]
 
-extern fn push<T>(self: &Array<T>, item: T)
+confined extern fn push<T>(self: &Array<T>, esc item: T)
 
 fn pop<T>(self: &Array<T>) -> T?:
   if self.length() == 0: none else: self._popLast()
@@ -812,9 +812,9 @@ extern fn op_index<T>(self: Array<T>, key: Int) -> T
 
 extern fn op_index<T>(self: Array<T>, key: Range) -> Array<T>
 
-extern fn op_setIndex<T>(self: &Array<T>, key: Int, value: T)
+confined extern fn op_setIndex<T>(self: &Array<T>, key: Int, esc value: T)
 
-extern fn op_setIndex<T>(self: &Array<T>, key: Range, value: Array<T>)
+confined extern fn op_setIndex<T>(self: &Array<T>, key: Range, esc value: Array<T>)
 
 extern fn Array.default<T>() -> Array<T>
 
@@ -876,12 +876,12 @@ extern fn delete<K, V>(self: &Map<K, V>, key: K) -> Bool
 
 extern fn op_index<K, V>(self: Map<K, V>, key: K) -> V
 
-extern fn op_setIndex<K, V>(self: &Map<K, V>, key: K, value: V)
+confined extern fn op_setIndex<K, V>(self: &Map<K, V>, esc key: K, esc value: V)
 
 extern fn Map.default<K, V>() -> Map<K, V>
 
 @Warn{"write m[k] = v"}
-fn set<K, V>(self: &Map<K, V>, k: K, v: V):
+fn set<K, V>(self: &Map<K, V>, esc k: K, esc v: V):
   self[k] = v
 
 @AliasFor{"has"}
@@ -941,10 +941,9 @@ M fn some<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -> Bool:
 M fn every<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -> Bool:
   not self.some(fn item: not test(item))
 
-M fn reduce<T, A, M: Persistence>(self: Array<T>, initial: A, f: Fn<(A, T), A, M>) -> A:
-  let result = initial
-  for item in self: result = f(result, item)
-  result
+M fn reduce<T, A, M: Persistence>(self: Array<T>, mut initial: A, f: Fn<(mut A, T), A, M>) -> A:
+  for item in self: initial = f(initial, item)
+  initial
 
 # Sorting is a merge sort, so it is stable: of two items the order puts level, the earlier stays
 # first.
@@ -1017,7 +1016,7 @@ extern fn _first(self: Range) -> Int
 extern fn _boundedSteps(self: Range) -> (Int, Int)
 
 # The cursor reads the item at each position; an open count keeps advancing.
-fn _cursor<T>(count: Int?, item: fn(Int) -> T) -> fn() -> Step<T>:
+fn _cursor<T>(count: Int?, esc item: fn(Int) -> T) -> fn() -> Step<T>:
   let position = 0
   fn next() -> Step<T>:
     if position == count: return Done
@@ -1069,7 +1068,7 @@ trait Indexable<K, V, C = Self>:
   fn op_index(self: C, key: K) -> V
 
 trait IndexAssignable<K, V, C = Self>:
-  fn op_setIndex(self: &C, key: K, value: V)
+  fn op_setIndex(self: &C, esc key: K, esc value: V)
 
 trait Convertible<From, T = Self>:
   fn Self.from(value: From) -> Self

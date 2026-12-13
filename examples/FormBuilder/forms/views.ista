@@ -34,7 +34,7 @@ struct Place:
   visible: Computed<Bool>
 
 # The place of a node `when` hides, writing the hidden data node `hide`.
-fn within(self: Place, when: (inert fn() -> Bool)?, hide: Shown?) -> Place:
+fn within(self: Place, esc when: (inert fn() -> Bool)?, hide: Shown?) -> Place:
   const parent = self.visible
   const visible = match when:
     case None: parent
@@ -62,7 +62,7 @@ fn _maybe<X>(f: (inert fn() -> X)?) -> X?:
 
 # Where a view says a field's value comes from: a computed value, else a default; none when it
 # says neither.
-fn _derivation<T>(computed: (inert fn() -> T?)?, initial: (inert fn() -> T?)?) -> Derivation<T>?:
+fn _derivation<T>(esc computed: (inert fn() -> T?)?, esc initial: (inert fn() -> T?)?) -> Derivation<T>?:
   match computed:
     case None: {
       match initial:
@@ -120,7 +120,7 @@ struct FieldView<T: Inert>:
   checks: Array<Check<T>> = []
   options: Options<T>? = none
 
-fn build<T: Inert & Encodable & Decodable>(self: FieldView<T>, at: Place) -> View:
+fn build<T: Inert & Encodable & Decodable>(esc self: FieldView<T>, at: Place) -> View:
   const here = at.within(self.when, self.hide)
   _bind(self.field, _derivation(self.value, self.default))
   # The text typed into a search widget, which its options read.
@@ -223,7 +223,7 @@ struct RepeatView<R: FormNode & Inert>:
 # A row and the view built for it.
 struct _RowView<R> { row: ListRow<R>, view: View }
 
-fn build<R: FormNode & Inert>(self: RepeatView<R>, at: Place) -> View:
+fn build<R: FormNode & Inert>(esc self: RepeatView<R>, at: Place) -> View:
   const here = at.within(self.when, self.hide)
   match self.rows:
     case None: ()
@@ -311,7 +311,7 @@ struct VariantView<C: { [_]: FormNode & Inert }>:
   cases: { [K in keyof(C)]: CaseView }
 
 type Label = String | inert fn() -> String
-fn toFn(self: Label):
+fn toFn(esc self: Label):
   match self:
     case String as s: fn(): s
     case _ as f: f
@@ -326,7 +326,7 @@ struct CaseView { label: Label, body: inert fn(Place) -> View }
 
 struct _CaseBuilt { id: String, label: Label, view: View }
 
-fn build<C: { [_]: FormNode & Inert }>(self: VariantView<C>, at: Place) -> View:
+fn build<C: { [_]: FormNode & Inert }>(esc self: VariantView<C>, at: Place) -> View:
   const here = at.within(self.when, self.hide)
   const key = self.key
   const parent = self.parent

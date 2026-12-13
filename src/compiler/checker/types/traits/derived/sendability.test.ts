@@ -24,7 +24,7 @@ const declarations = lines(
   '  n: Int = 0',
   'fn dispose(self: Lease): ()',
   'fn addOne(n: Int) -> Int: n + 1',
-  'fn deferOf<S: Captures>(f: Fn<(), Int, Never, S>) -> Fn<(), Int, Never, S>: f',
+  'fn deferOf<S: Captures>(esc f: Fn<(), Int, Never, S>) -> Fn<(), Int, Never, S>: f',
   'fn readCount(m: Model) -> Int: m->count',
   'fn readLease(l: Lease) -> Int: l->n',
   'fn takeInert(f: inert fn(Int) -> Int) -> Int: f(1)',
@@ -87,7 +87,7 @@ describe("a closure's sendability, inferred from its captures", () => {
     const wrapper = (captures: string) =>
       lines(
         declarations,
-        'fn wrapped<S: Captures>(f: Fn<(Int,), Int, Never, S>, m: Model) -> Fn<(Int,), Int, Never, S>:',
+        'fn wrapped<S: Captures>(esc f: Fn<(Int,), Int, Never, S>, m: Model) -> Fn<(Int,), Int, Never, S>:',
         `  fn(n: Int) -> Int: f(n) + ${captures}`,
       );
     expect(reported(wrapper('1')).codes).toEqual([]);

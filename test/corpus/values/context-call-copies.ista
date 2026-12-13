@@ -21,7 +21,7 @@ ista fn mutateState():
   state->value.push(400)
   state->value[0] = 999
 
-ista fn saveState(xs: Array<Int>): state->value = xs
+ista fn saveState(esc xs: Array<Int>): state->value = xs
 
 ista fn currentState() -> Array<Int>: state->value
 

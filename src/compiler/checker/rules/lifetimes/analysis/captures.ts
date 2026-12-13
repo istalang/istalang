@@ -86,7 +86,11 @@ function retainSlot(
   if (analysis.nodes.isTracked(into)) {
     state.reach.hold(into, slot);
   }
-  analysis.leak(state, held);
+  // At a grain trusting words a capture goes where its closure goes, which leaks it only when it
+  // is handed to code that may keep it (unseen/index.ts).
+  if (!analysis.context.policy.keepsByWords) {
+    analysis.leak(state, held);
+  }
 }
 
 export function capturedBindings(

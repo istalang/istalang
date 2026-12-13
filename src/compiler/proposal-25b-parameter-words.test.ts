@@ -4,14 +4,30 @@
  * captured, it is a cell. A plain one stays read-only. A lambda takes its words from the function
  * type it is expected as, or writes them; a function doing less with its argument fits where one
  * doing more is expected; a pack forwards its items' words. `clone` changes no meaning. Whether a
- * body keeps to its words is checked later (plan § P3c).
+ * body keeps to its words is checked in rules/words/; these bodies need no word they write, which
+ * the warnings of a word never needed would say, so `reported` here leaves those out.
  */
 
 import { describe, expect, it } from 'vitest';
 import { hoverCodeAt, runMain } from '../../test/written-types.test-kit.ts';
 import { reportedNothing, reportedOnce } from '../foundation/diagnostics/diagnostic.test-kit.ts';
-import { reported } from './checker/check.test-kit.ts';
+import { reported as reportedWithWarnings } from './checker/check.test-kit.ts';
 import { checkerDiagnostics } from './checker/diagnostics/index.ts';
+
+const unneededWords = new Set([
+  checkerDiagnostics.escNeverKept.code,
+  checkerDiagnostics.mutNeverChanged.code,
+]);
+
+/** What checking `text` reports, but that a word it writes is never needed. */
+function reported(text: string) {
+  const { codes, spanTexts } = reportedWithWarnings(text);
+  const kept = codes.map((code) => !unneededWords.has(code));
+  return {
+    codes: codes.filter((_, index) => kept[index]),
+    spanTexts: spanTexts.filter((_, index) => kept[index]),
+  };
+}
 
 const program = (...lines: readonly string[]) => lines.join('\n');
 
@@ -28,15 +44,15 @@ describe('a mut parameter', () => {
     'fn summed(mut Point{x, y}) -> Int:',
     '  x += 10',
     '  x + y',
-    'fn countedFrom(base: Int, mut n: Int = base) -> Int:',
-    '  fn add(by: Int): n += by',
+    'fn countedFrom(base: Array<Int>, mut ns: Array<Int> = base) -> Int:',
+    '  fn add(by: Int): ns.push(by)',
     '  add(2)',
-    '  n',
-    'fn counted(mut n: Int) -> Int:',
-    '  fn add(by: Int): n += by',
+    '  ns.length()',
+    'fn counted(mut ns: Array<Int>) -> Int:',
+    '  fn add(by: Int): ns.push(by)',
     '  add(2)',
     '  add(3)',
-    '  n',
+    '  ns.length()',
   ];
 
   it('is changed by its body alone, the caller seeing none of it', async () => {
@@ -52,10 +68,10 @@ describe('a mut parameter', () => {
     expect(
       await runMain(
         'Int',
-        'return counted(1) * 100 + countedFrom(3) * 10 + countedFrom(0, 5)',
+        'const base = [1]\n  return counted(base) * 100 + countedFrom(base) * 10 + base.length()',
         declarations,
       ),
-    ).toBe(657);
+    ).toBe(321);
   });
 
   it('checks clean, while a plain one changed is still an error', () => {
@@ -67,16 +83,20 @@ describe('a mut parameter', () => {
 });
 
 describe('drop on a parameter (§16)', () => {
-  const lock = ['shared struct Lock { held: Bool }', 'fn dispose(self: Lock): self->held = false'];
+  const lock = [
+    'shared struct Lock { held: Bool }',
+    'fn dispose(self: Lock): self->held = false',
+    'struct Guard { lock: Lock }',
+  ];
 
   it('releases a mut or esc one, which holds its value', () => {
     expect(
-      reported(program(...lock, 'fn f(mut a: Lock, esc b: Lock):', '  drop a', '  drop b')),
+      reported(program(...lock, 'fn f(mut a: Guard, esc b: Guard):', '  drop a', '  drop b')),
     ).toEqual(reportedNothing);
   });
 
   it("refuses a plain one, whose value its caller's call holds", () => {
-    expect(reported(program(...lock, 'fn f(a: Lock): drop a'))).toEqual(
+    expect(reported(program(...lock, 'fn f(a: Guard): drop a'))).toEqual(
       reportedOnce(checkerDiagnostics.notDroppable.code, 'a'),
     );
   });
@@ -84,7 +104,7 @@ describe('drop on a parameter (§16)', () => {
 
 describe('a lambda', () => {
   const fold = [
-    'fn fold(xs: Array<Int>, mut acc: Int, f: fn(mut Int, Int) -> Int) -> Int:',
+    'fn fold(xs: Array<Int>, mut acc: Array<Int>, f: fn(mut Array<Int>, Int) -> Array<Int>) -> Array<Int>:',
     '  for x in xs:',
     '    acc = f(acc, x)',
     '  acc',
@@ -92,22 +112,21 @@ describe('a lambda', () => {
 
   it('takes its words from the expected type, or writes them', async () => {
     const body = [
-      'const inherited = fold([1, 2, 3], 0, fn(acc, x): { acc += x; acc })',
-      'const written = fold([1, 2, 3], 0, fn(mut acc: Int, x: Int) -> Int: { acc += x; acc })',
+      'const inherited = fold([1, 2, 3], [], fn(acc, x): { acc.push(x); acc }).length()',
+      'const written = fold([1, 2], [], fn(mut acc: Array<Int>, x: Int) -> Array<Int>: { acc.push(x); acc }).length()',
       'return inherited * 100 + written',
     ].join('\n  ');
-    expect(await runMain('Int', body, fold)).toBe(606);
+    expect(await runMain('Int', body, fold)).toBe(302);
   });
 
   it('expected as a plain fn(T) changes its parameter only by writing mut', () => {
-    const apply = 'fn apply(f: fn(Int) -> Int) -> Int: f(1)';
-    expect(reported(program(apply, 'fn main(): _ = apply(fn(n): { n += 1; n })'))).toEqual(
-      reportedOnce(checkerDiagnostics.constReassigned.code, 'n'),
-    );
+    const apply = 'fn apply(f: fn(Array<Int>) -> Int) -> Int: f([1])';
     expect(
-      reported(program(apply, 'fn main(): _ = apply(fn(mut n: Int) -> Int: { n += 1; n })')),
-    ).toEqual(
-      reportedOnce(checkerDiagnostics.typeMismatch.code, 'fn(mut n: Int) -> Int: { n += 1; n }'),
+      reported(program(apply, 'fn main(): _ = apply(fn(xs): { xs.push(1); xs.length() })')),
+    ).toEqual(reportedOnce(checkerDiagnostics.constantChanged.code, 'xs'));
+    const written = 'fn(mut xs: Array<Int>) -> Int: { xs.push(1); xs.length() }';
+    expect(reported(program(apply, `fn main(): _ = apply(${written})`))).toEqual(
+      reportedOnce(checkerDiagnostics.typeMismatch.code, written),
     );
   });
 });
@@ -154,7 +173,7 @@ describe('function values', () => {
 
 describe('a pack (§8.1)', () => {
   const logged = [
-    'fn logged<...A, R, M: Persistence, S: Captures>(f: Fn<A, R, M, S>) -> Fn<A, R, M, S>:',
+    'fn logged<...A, R, M: Persistence, S: Captures>(esc f: Fn<A, R, M, S>) -> Fn<A, R, M, S>:',
     '  fn(...args: A) -> R: f(...args)',
     'fn keeps(esc xs: Array<Int>, n: Int) -> Int: n',
   ];

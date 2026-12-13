@@ -81,6 +81,7 @@ import { anyGroupingOf } from './spellings/any-grouping.ts';
 import { constrainArguments, noteConstraints, typeArgumentsFor } from './type-arguments.ts';
 import { type PassResolution, reportWritten, type Written } from './written.ts';
 import { writtenLiteral } from './written-literals.ts';
+import { withWordsChecked } from './written-words.ts';
 
 interface Resolution extends Written {
   /** The group whose bodies are closing, its uses placeholders; undefined anywhere else. */
@@ -441,6 +442,7 @@ function writtenItemPassing(node: TypeNode): Passing {
  * The type `&T` or `mut T` denotes: `T`, how it is passed recorded by what takes it
  * (`writtenItemPassing`). The parser lets one stand on a parameter's type and on a tuple's item
  * (§7.3, §6.4); a tuple's is reported here unless the tuple is an `Fn`'s parameters (`fnType`).
+ * Words on an item whose type takes none are reported here too, for every spelling alike.
  */
 function passedItem(
   resolution: Resolution,
@@ -465,5 +467,5 @@ function passedItem(
       reportWritten(resolution, checkerDiagnostics.misplacedItemPassing(node.span));
     }
   }
-  return resolve(resolution, item);
+  return withWordsChecked(resolution, node, resolve(resolution, item));
 }

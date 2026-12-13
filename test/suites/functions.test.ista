@@ -24,7 +24,7 @@ fn defaultAfterArguments() -> String:
 fn stamp(counter: Shared<Int>, at: Int = counter->value) -> Int:
   at
 
-fn kept(g: fn() -> Int) -> fn() -> Int: g
+fn kept(esc g: fn() -> Int) -> fn() -> Int: g
 
 fn deferredDefault() -> Int:
   const counter = new Shared{value: 1}

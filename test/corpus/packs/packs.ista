@@ -5,7 +5,7 @@
 # called as its own type says.
 import * as runtime from '/std/runtime'
 
-fn logged<...A, R>(f: fn(...A) -> R) -> fn(...A) -> R:
+fn logged<...A, R>(esc f: fn(...A) -> R) -> fn(...A) -> R:
   fn(...args: A) -> R: f(...args)
 
 fn call<...A, R>(f: fn(...A) -> R, ...args: A) -> R: f(...args)

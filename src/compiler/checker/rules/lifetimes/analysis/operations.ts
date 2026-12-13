@@ -21,15 +21,19 @@
  */
 
 import { type HandlersBy, handlerBy } from '../../../../../foundation/structures/kind-table.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { Operation, OperationOf, Part } from '../../../surface/flow/flow-ir.ts';
 import { traitAsAny } from '../../../types/parts/substitution.ts';
 import { isComputed } from '../../../types/type/computed-types.ts';
+import type { Passing } from '../../../types/type/functions/passing.ts';
 import type { Type } from '../../../types/type/index.ts';
+import { parameterFilledBy } from '../../flow/passed-places.ts';
 import { copiedTypes } from '../summaries/dispatch.ts';
 import { type BodyAnalysis, placeHolds } from './body.ts';
 import {
   applySummary,
   checkEscapingCalls,
+  givenToUnseen,
   putIntoAny,
   requiredEscaping,
   unknownCall,
@@ -140,7 +144,7 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
       if (witnesses === undefined) {
         // Code this body can't see; the witnesses a call gives are checked by types
         // (calls/calls.ts).
-        unknownCall(at, into, nodesGiven(at, args));
+        unknownCall(at, into, givenToUnseen(at, args, passingIn(at, operation, call.function)));
         if (analysis.recording) {
           requiredEscaping(at, call, site);
         }
@@ -151,7 +155,7 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
     }
     const summary = analysis.context.calleeSummary(call);
     if (summary === undefined) {
-      unknownCall(at, into, nodesGiven(at, args));
+      unknownCall(at, into, givenToUnseen(at, args, passingIn(at, operation, call.function)));
       return;
     }
     directCall(at, operation, call, summary);
@@ -183,7 +187,7 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
       };
       const summary = analysis.context.calleeSummary(call);
       if (summary === undefined) {
-        unknownCall(at, into, [callee, ...nodesGiven(at, args)]);
+        unknownValueCall(at, operation, passingIn(at, operation, call.function));
       } else {
         applySummary(at, made, summary, parameterBindings(at, args));
       }
@@ -191,7 +195,10 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
       invokedParameter(at, operation, known.index);
     } else {
       const own = analysis.calledInput(state, callee);
-      unknownCall(at, into, [callee, ...nodesGiven(at, args)], own === undefined);
+      const type = analysis.nodes.flow.values[callee]?.type;
+      const passingOf = (position: number) =>
+        type?.kind === 'function' ? type.parameters[position]?.passing : undefined;
+      unknownValueCall(at, operation, passingOf, own === undefined);
     }
   },
   suspend: ({ analysis, state }) => {
@@ -307,7 +314,7 @@ function requiredRead(
   { into, from, site }: OperationOf<'read'>,
   { on, required }: Extract<Part, { readonly kind: 'required' }>,
 ): void {
-  unknownCall(at, into, nodesGiven(at, [{ kind: 'value', value: from }]));
+  unknownCall(at, into, { given: nodesGiven(at, [{ kind: 'value', value: from }]) });
   if (at.analysis.recording && isComputed(on)) {
     putIntoAny(at, { to: traitAsAny(required.traitBound, on), member: on }, site);
   }
@@ -368,4 +375,40 @@ function partsMade(
       ? []
       : [[{ kind: 'step', step: { kind: 'field', of: type, name } }, part]];
   });
+}
+
+/** How the parameters of `declaration`, called by `operation`, take what each argument gives. */
+function passingIn(
+  at: At,
+  operation: OperationOf<'call'> | OperationOf<'callValue'>,
+  declaration: FunctionDeclaration,
+): (position: number) => Passing | undefined {
+  const parameters = at.analysis.context.parametersOf(declaration);
+  return (position) => {
+    const filled = parameterFilledBy(operation, position);
+    return filled === undefined ? undefined : parameters[filled]?.passing;
+  };
+}
+
+/**
+ * A call of a function value nobody sees the code of, given the value and its arguments; at a grain
+ * trusting words, calling a function value keeps it nowhere, and the value comes to hold what fills
+ * an item its type writes `esc` (`givenToUnseen`).
+ */
+function unknownValueCall(
+  at: At,
+  { into, callee, arguments: args }: OperationOf<'callValue'>,
+  passingOf: (position: number) => Passing | undefined,
+  unseen = true,
+): void {
+  const { analysis, state } = at;
+  const { given, readOnly } = givenToUnseen(at, args, passingOf);
+  if (analysis.context.policy.keepsByWords) {
+    // What fills an `esc` item the function may keep, as what it reaches: its captures' cells.
+    for (const kept of given.filter((node) => !readOnly.includes(node))) {
+      analysis.link(state, { node: callee, exact: true }, kept, { inside: false });
+    }
+  }
+  const called = analysis.context.policy.keepsByWords ? [callee] : [];
+  unknownCall(at, into, { given: [callee, ...given], readOnly: [...called, ...readOnly] }, unseen);
 }

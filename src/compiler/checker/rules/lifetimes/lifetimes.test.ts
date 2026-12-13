@@ -96,7 +96,7 @@ describe('the lifetime rule', () => {
 
   it('accepts a generic link used with a value', () => {
     const source = inSubject(['const s = new Shared<Int?>{value: none}', 'link(s, 3)'].join('\n'), [
-      'fn link<T>(a: Shared<T?>, b: T): a->value = b',
+      'fn link<T>(a: Shared<T?>, esc b: T): a->value = b',
     ]);
     expect(findingsIn(source)).toEqual([]);
   });
@@ -177,7 +177,7 @@ describe('the lifetime rule', () => {
       [
         lease,
         `shared struct Emitter { listeners: Array<${listener}> = [] }`,
-        `fn on(self: Emitter, f: ${listener}): self->listeners = [...self->listeners, f]`,
+        `fn on(self: Emitter, esc f: ${listener}): self->listeners = [...self->listeners, f]`,
         `shared struct Model { emitter: Emitter, count: Int = 0, ${holds} }`,
         'ista fn wire(m: Model, g: fn(Int) -> Int, l: Lease):',
         `  ista fn bump(n: Int): ${body}`,
@@ -238,7 +238,7 @@ describe('the lifetime rule', () => {
         'linkPair(Pair{a, b})',
         'linkPair(Pair{a, b: a})',
       ].join('\n'),
-      ['struct Pair { a: Node, b: Node }', 'fn linkPair(p: Pair): p.a->next = p.b'],
+      ['struct Pair { a: Node, b: Node }', 'fn linkPair(esc p: Pair): p.a->next = p.b'],
     );
     expect(findingsIn(source)).toEqual(['13:call']);
   });
@@ -253,7 +253,7 @@ describe('the lifetime rule', () => {
       ].join('\n'),
       [
         'struct Pair { a: Node, b: Node }',
-        'fn linkSpread(p: Pair):',
+        'fn linkSpread(esc p: Pair):',
         '  const q = Pair{...p}',
         '  q.a->next = p.b',
       ],
@@ -333,7 +333,7 @@ describe('the lifetime rule', () => {
       '  b: Node',
       '  next: Shared<Box>',
       'fn walk(x: Box, z: Node, y: Int = { x.a->next = z; walk(x.next->value, z, 0) }) -> Int: y',
-      'fn use(box: Box):',
+      'fn use(esc box: Box):',
       '  const n = new Node{lease: new Lease{n: 1}}',
       '  _ = walk(box, n)',
       '  _ = walk(box, box.a)',
@@ -349,7 +349,7 @@ describe('the lifetime rule', () => {
         'struct Pair:',
         '  a: Node',
         '  b: Node',
-        'fn linkRec(p: Pair, n: Int) -> ():',
+        'fn linkRec(esc p: Pair, n: Int) -> ():',
         '  p.a->next = p.b',
         '  if n > 0:',
         '    linkRec(p, n - 1)',
@@ -379,7 +379,10 @@ describe('the lifetime rule', () => {
         'b->lease = new Lease{n: 2}',
         'b->next = a',
       ].join('\n'),
-      ['struct Duo { first: Node, second: Node }', 'fn linkDuo(d: Duo): d.first->next = d.second'],
+      [
+        'struct Duo { first: Node, second: Node }',
+        'fn linkDuo(esc d: Duo): d.first->next = d.second',
+      ],
     );
     expect(findingsIn(source)).toEqual(['14:write']);
   });

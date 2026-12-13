@@ -43,15 +43,15 @@ fn source<T: Inert>(self: Graph, value: T) -> Source<T>:
     _cell: new Shared<T>{value}
   }
 
-fn computed<T: Inert>(self: Graph, eval: inert fn() -> T) -> Computed<T>:
+fn computed<T: Inert>(self: Graph, esc eval: inert fn() -> T) -> Computed<T>:
   self._computed(eval, none)
 
 # A computed whose own read in its first evaluation gets `initial`, as a later one gets the value
 # before: a fold's seed.
-fn computed<T: Inert>(self: Graph, eval: inert fn() -> T, initial: T) -> Computed<T>:
+fn computed<T: Inert>(self: Graph, esc eval: inert fn() -> T, initial: T) -> Computed<T>:
   self._computed(eval, _Evaluated{value: initial})
 
-fn _computed<T: Inert>(self: Graph, eval: inert fn() -> T, before: _Evaluated<T>?) -> Computed<T>:
+fn _computed<T: Inert>(self: Graph, esc eval: inert fn() -> T, before: _Evaluated<T>?) -> Computed<T>:
   const cell = new Shared<_Evaluated<T>?>{value: before}
   fn refresh() -> Bool:
     const next = _Evaluated{value: eval()}
@@ -65,7 +65,7 @@ fn _computed<T: Inert>(self: Graph, eval: inert fn() -> T, before: _Evaluated<T>
   }
 
 # Sets the source between views; only a different value counts as a change.
-fn set<T: Inert>(self: Source<T>, value: T):
+fn set<T: Inert>(self: Source<T>, esc value: T):
   if self._cell->value != value:
     self._cell->value = value
     self._dep->changed = self._dep->graph._tick()

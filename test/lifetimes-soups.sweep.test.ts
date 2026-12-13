@@ -152,7 +152,7 @@ describe('static lifetimes over fragment soups', () => {
   it('accepts and runs inert closures in handles closing cycles with disposables nearby', async () => {
     const extra = [
       'shared struct Emitter { listeners: Array<inert fn(Int) -> Unit> = [] }',
-      'fn on(self: Emitter, f: inert fn(Int) -> Unit):',
+      'fn on(self: Emitter, esc f: inert fn(Int) -> Unit):',
       '  self->listeners = [...self->listeners, f]',
       'shared struct Model { emitter: Emitter = new Emitter{}, count: Int = 0 }',
       'fn wire(m: Model):',

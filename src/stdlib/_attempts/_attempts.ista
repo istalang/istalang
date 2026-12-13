@@ -38,10 +38,10 @@ struct Tried<W, M: Persistence, R>:
 
 struct Caught<E, U, M: Persistence> { _handler: Fn<(E,), U, M> }
 
-M fn try<W, M: Persistence>(work: Fn<(), W, M>) -> Tried<W, M, RowOf<W>>:
+M fn try<W, M: Persistence>(esc work: Fn<(), W, M>) -> Tried<W, M, RowOf<W>>:
   Tried<W, M, RowOf<W>>{_work: work, _row: fn row: row}
 
-M fn catch<E, U, M: Persistence>(handler: Fn<(E,), U, M>) -> Caught<E, U, M>:
+M fn catch<E, U, M: Persistence>(esc handler: Fn<(E,), U, M>) -> Caught<E, U, M>:
   Caught<E, U, M>{_handler: handler}
 
 M fn op_call<T, E, U, M: Persistence>(
@@ -57,21 +57,21 @@ M fn op_call<T, U, M: Persistence>(
   _presentOr(self._work(), catching()._handler)
 
 K async fn op_call<T, E, U, K in Persistence>(
-  self: Tried<Future<Result<T, E>, K>, K, "futureResult">
+  esc self: Tried<Future<Result<T, E>, K>, K, "futureResult">
   catching: Fn<(), Caught<E | Cancelled, U, K>, K>
 ) -> T | U:
   const handler = catching()._handler
   _okOr(await _cancellable(self._work, handler), handler)
 
 K async fn op_call<T, U, K in Persistence>(
-  self: Tried<Future<T?, K>, K, "futureOptional">
+  esc self: Tried<Future<T?, K>, K, "futureOptional">
   catching: Fn<(), Caught<None | Cancelled, U, K>, K>
 ) -> T | U:
   const handler = catching()._handler
   _presentOr(await _cancellable(self._work, handler), handler)
 
 K async fn op_call<T, U, K in Persistence>(
-  self: Tried<Future<T, K>, K, "future">
+  esc self: Tried<Future<T, K>, K, "future">
   catching: Fn<(), Caught<Cancelled, U, K>, K>
 ) -> T | U:
   await _cancellable(self._work, catching()._handler)

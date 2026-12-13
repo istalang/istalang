@@ -33,7 +33,7 @@ fn appended() -> Int:
     tail = n
   length(head)
 
-fn link<T>(a: Shared<T?>, b: T): a->value = b
+fn link<T>(a: Shared<T?>, esc b: T): a->value = b
 
 fn linked() -> Int:
   const s = new Shared<Int?>{value: none}
