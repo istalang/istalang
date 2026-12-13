@@ -176,14 +176,17 @@ const constructs: Constructs = {
       builder.scopes.releaseMade(builder.scopes.claim(made), node);
     }
   },
-  block: (builder, node) => {
-    const { result: value, made } = builder.madeIn(() =>
-      builder.scopes.inScope(node, () => builder.owned(blockValue(builder, node), node)),
-    );
-    const others = made.temporaries.filter((temporary) => temporary !== value);
-    builder.scopes.releaseMade(builder.scopes.claim({ ...made, temporaries: others }), node);
-    return value;
-  },
+  // The tail ends as any statement does, before the block's variables: what it made but the
+  // block's value is released in the block's scope.
+  block: (builder, node) =>
+    builder.scopes.inScope(node, () => {
+      const { result: value, made } = builder.madeIn(() =>
+        builder.owned(blockValue(builder, node), node),
+      );
+      const others = made.temporaries.filter((temporary) => temporary !== value);
+      builder.scopes.releaseMade(builder.scopes.claim({ ...made, temporaries: others }), node);
+      return value;
+    }),
   functionBlock: blockValue,
 };
 

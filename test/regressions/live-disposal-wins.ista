@@ -24,8 +24,7 @@ live async fn main() -> String:
   const gate = Gate{waiting: new Shared{value: pending}}
   {
     const running = worker(gate, log)
-    # The block lets go of running, whose disposal runs code, while this read still holds: a clone.
-    clone(gate.waiting->value)[0].resolve(3)
+    gate.waiting->value[0].resolve(3)
   }
   note(log, "job unhandled")
   log->value.join(" | ")

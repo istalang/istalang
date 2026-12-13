@@ -107,6 +107,16 @@ describe('a disposal running where a holder lets go', () => {
     ).toEqual(none);
   });
 
+  it("is none for a read in a block's last statement, which ends before the block's variables", () => {
+    expect(
+      demandsOf(`${resources}fn f(log: Shared<Array<String>>, into: Shared<Array<Res>>):
+  {
+    const r = new Res{id: 1, log}
+    print(into->value[0]->id + r->id)
+  }`),
+    ).toEqual(none);
+  });
+
   it('is none where a temporary is handed on whole: its new holder lets go of it', () => {
     expect(
       demandsOf(`${resources}fn f(log: Shared<Array<String>>, c: Bool) -> Res?:
