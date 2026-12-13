@@ -7,7 +7,7 @@
 
 import { type Instruction, operandsOf } from '../../definition/instructions/instruction.ts';
 import type { Register } from '../../definition/operands.ts';
-import type { CodeFunction } from '../../definition/tables/functions.ts';
+import { type CodeFunction, lendRegistersOf } from '../../definition/tables/functions.ts';
 import { lifetimeOf } from '../../definition/tables/type-facts.ts';
 import type { TypeDefinition } from '../../definition/tables/types.ts';
 import { register } from '../literal.ts';
@@ -31,9 +31,7 @@ export interface EntryHolders extends HolderScope {
 export function unwoundRegisters(
   scope: HolderScope & { readonly entry: Pick<CodeFunction, 'instructions'> },
 ): readonly string[] {
-  const lends = new Set(
-    scope.entry.instructions.flatMap((each) => (each.kind === 'lend' ? [each.into] : [])),
-  );
+  const lends = lendRegistersOf(scope.entry);
   return scope.entry.registers.flatMap((_, index) =>
     lifetime(scope, index) === 'counted' || lends.has(index) ? [register(index)] : [],
   );
