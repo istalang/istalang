@@ -119,15 +119,8 @@ function heldElsewhere(
     holder.kind === 'kept'
       ? temporary
       : !lettingGo.includes(holder.value) &&
-        (copy.lingersBefore(holder.value, at) ||
-          copy.holdsAt(holder.value, at) ||
-          isCursor(copy, holder.value)),
+        (copy.lingersBefore(holder.value, at) || copy.holdsAt(holder.value, at)),
   );
-}
-
-/** Whether `value` is a loop's cursor, holding what it iterates while the loop runs. */
-function isCursor(copy: CopyFlow, value: ValueId): boolean {
-  return iteratedBy(copy, value) !== undefined;
 }
 
 /** What `value`, a loop's cursor, iterates: the value its `iterate` call was given. */

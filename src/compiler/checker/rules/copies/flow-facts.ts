@@ -33,7 +33,7 @@ import type {
 import { heldReads, readFactsOf } from '../../surface/flow/held-reads.ts';
 import { lifeEndsOf, liveAfterOf } from '../../surface/flow/liveness.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
-import { clonedValuesOf } from '../flow/cloned-values.ts';
+import { valuesGivenBy } from '../flow/given-values.ts';
 import type { TypeRelations } from '../lifetimes/type-facts/relations.ts';
 import type { SummaryAt } from './blame.ts';
 import { handsItsSourceOn } from './clone-uses.ts';
@@ -151,7 +151,7 @@ export function copyFlowOf(
       return (producer?.op === 'copy' || producer?.op === 'read') && !held.has(value);
     },
     fromClone: (value) => {
-      cloned ??= clonedValuesOf(flow, (call) => isCloneCall(checker, call));
+      cloned ??= valuesGivenBy(flow, (call) => isCloneCall(checker, call));
       // A `clone` lowering hands its source on through counts as none (`handsItsSourceOn`).
       return cloned.get(value)?.every((call) => !copy.cloneHandsOn(call)) ?? false;
     },

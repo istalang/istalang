@@ -24,6 +24,7 @@ import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import type { Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
+import { isAsyncCall } from '../flow/given-values.ts';
 import { argumentFilling } from '../flow/passed-places.ts';
 import type { CopyHolder } from '../lifetimes/analysis/copy-openings.ts';
 import { holdsPartsInside } from '../lifetimes/analysis/grains/nodes.ts';
@@ -31,7 +32,6 @@ import { ownParameterOf } from '../lifetimes/input.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
 import type { CopyFlow } from './flow-facts.ts';
 import { readOutOf, rootOf } from './flow-values.ts';
-import { isAsyncCall } from './holders/holder-ends.ts';
 import { type KeptIn, keepsByPosition, keptValuesOf } from './keeps.ts';
 
 /** Where an extra holder appears: the expression a `clone` wraps, computing `value`. */
