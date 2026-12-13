@@ -101,12 +101,12 @@ function accessFrom(
 /**
  * The values code nobody sees may not come to hold, at a grain trusting words (proposal 25B, rule
  * 5): what it was given to a plain parameter, the values a closure so given captured, and the
- * function's own by-value parameters it wasn't
+ * function's own by-value parameters written with no `esc` it wasn't
  * handed with `esc` nor leaked before, which their callers hold and its code may only read, with
  * their parts by value; never a place given by `&`, which code the caller wrote may reassign. Such a
  * value may still hold what the code writes, since what it reaches is no part of it.
  */
-function heldByWords(
+export function heldByWords(
   analysis: BodyAnalysis,
   state: FlowState,
   call: UnseenCall | undefined,
@@ -123,6 +123,7 @@ function heldByWords(
   const parameters = analysis.nodes.inputs.flatMap(({ input, node, value }) =>
     input.kind === 'parameter' &&
     !analysis.references.has(value) &&
+    !analysis.kept.has(value) &&
     !isHandleTyped(analysis.nodes.typeOf(value))
       ? [node, value]
       : [],

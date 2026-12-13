@@ -1,58 +1,35 @@
 /**
- * One substitution rule for function inputs, at the `nodes` grain (proposal 25B, rule 5): a
- * function calling its function parameter names the call's result as an input of its own
- * (`invocation`), and how the arguments it passed relate to its other inputs (`Invocation`); a
- * caller knowing what it passed for that parameter substitutes it there.
+ * One substitution rule for function inputs, at the `nodes` grain (proposal 25B, rule 5), as the
+ * function calling them sees it: a call of one of its function inputs names the call's result as
+ * an input of its own (`invocation`), and how the arguments it passed relate to its other inputs
+ * (`Invocation`); a caller knowing what stands for that input substitutes it there
+ * (substituted-invocations.ts).
  *
- * - **In the function calling its parameter,** the call keeps nothing it is given, as a plain
- *   function parameter's type says (rule 4), and what else it does is the caller's to substitute.
- *   Between this function's own steps it may still change what this function reads afterwards:
- *   handle state reachable from what it was given, whose paths end, and the storage the caller's
- *   code may write (a place given by `&`, a cell, a global), which may now hold anything escaped.
- *   Its result is one input however often it is called, related to what it was given only through
- *   the caller's substitution.
- * - **At a call,** each invocation's arguments are values of the call's own, related to what the
- *   call bound as the invocation says; the function passed runs over them as its summary says, a
- *   closure this body made or a function named as a value; a function this body was given is its
- *   own caller's to substitute, so the call is an invocation of its own; any other is code nobody
- *   sees. The result it gives is the input the callee's summary names.
+ * - **Function inputs** are its function parameters and its witnesses: a requirement called on one
+ *   of its own type parameters (`op_compare(a, b)` under `T: Comparable`) runs whatever witness
+ *   each instantiation gives, so it is a parameter only the call instantiating it passes. One rule
+ *   for both: the witness's result, writes and openings reach the caller as a lambda's do.
+ * - **The call keeps nothing it is given,** as a plain function parameter's type and a
+ *   requirement's say (rule 4), and what else it does is the caller's to substitute. Between this
+ *   function's own steps it may still change what this function reads afterwards: handle state
+ *   reachable from what it was given, whose paths end, and the storage the caller's code may write
+ *   (a place given by `&`, a cell, a global), which may now hold anything escaped. Its result is
+ *   one input however often it is called, related to what it was given only through the caller's
+ *   substitution.
  */
 
+import type { RequirementCall } from '../../../../surface/calls/resolved-call.ts';
 import type { OperationOf } from '../../../../surface/flow/flow-ir.ts';
 import type { Type } from '../../../../types/type/index.ts';
-import { type Input, inputKey } from '../../input.ts';
-import type { Summary } from '../../summaries/summary.ts';
+import { type InvokedInput, inputKey, invokedKey, type WitnessInput } from '../../input.ts';
 import type { Invocation } from '../../summaries/summary-items.ts';
 import { resultRelations } from '../callers/summarize.ts';
-import { capturedBindings } from '../captures.ts';
-import { type At, type Bindings, type Bound, nodesGiven } from '../state/bindings.ts';
+import { type At, functionBindings, nodesGiven } from '../state/bindings.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import { endPathsThrough } from '../state/paths.ts';
 import { cellMayChange } from '../state/value-change.ts';
-import { relateByTypes } from '../unseen/index.ts';
-import { giveValue } from './given.ts';
-import { type GivenArgument, type UnseenGiven, unseenGiven } from './unseen-given.ts';
-
-/** How a call is made, as a summary is applied at it (calls.ts). */
-interface Made {
-  readonly into: number;
-  readonly site: OperationOf<'call'>['site'];
-}
-
-/**
- * How calls.ts runs what a call passed: a summary over bindings, giving `into`; or code nobody
- * sees, given `given`. Passed in, as calls.ts applies the substitution this module makes.
- */
-export interface Runner {
-  readonly apply: (
-    at: At,
-    made: Made & { readonly isAsync: boolean },
-    summary: Summary,
-    bindings: Bindings,
-  ) => void;
-  /** Code nobody sees, given `given` (calls.ts `unknownCall`). */
-  readonly unknown: (at: At, into: NodeId, given: UnseenGiven) => void;
-}
+import { heldByWords, relateByTypes } from '../unseen/index.ts';
+import { type GivenArgument, unseenGiven } from './unseen-given.ts';
 
 /**
  * A call of the function parameter at `index`: noted with how its arguments relate to the
@@ -63,12 +40,74 @@ export function invokedParameter(
   { into, callee, arguments: args }: OperationOf<'callValue'>,
   index: number,
 ): void {
-  const given = args.map((argument) => nodesGiven(at, [argument]));
+  at.analysis.calledInput(at.state, callee);
+  const calleeType = at.analysis.nodes.typeOf(callee);
+  const passings = calleeType?.kind === 'function' ? calleeType.parameters : [];
+  invokedHere(
+    at,
+    { into, of: { kind: 'parameter', index }, type: resultOf(calleeType) },
+    args.map((argument, position) => ({
+      nodes: nodesGiven(at, [argument]),
+      passing: passings[position]?.passing,
+    })),
+  );
+}
+
+/**
+ * The witness input `call` stands for, where it is one: a requirement on a type parameter, not on
+ * an `any`, and not itself generic. A witness input is one per requirement, while each call of a
+ * generic member gives it type arguments and witnesses of its own, which that one input can't
+ * carry; such a call stays code nobody sees.
+ */
+export function witnessCalled(call: RequirementCall): WitnessInput | undefined {
+  const { requirement } = call;
+  if (
+    requirement.kind !== 'traitBound' ||
+    requirement.on.kind === 'any' ||
+    call.typeArguments.length > 0
+  ) {
+    return undefined;
+  }
+  return { kind: 'witness', requirement: { ...requirement, on: requirement.on } };
+}
+
+/** A call of the witness `witness` stands for, its arguments by the required function's parameters. */
+export function invokedWitness(
+  at: At,
+  { into, arguments: args }: OperationOf<'call'>,
+  { call, witness }: { readonly call: RequirementCall; readonly witness: WitnessInput },
+): void {
+  const bindings = functionBindings(at, call, args);
+  const parameters = at.analysis.context.parametersOf(call.function);
+  const given = call.binding.map((_, index) => ({
+    nodes: bindings.get(inputKey({ kind: 'parameter', index }))?.nodes ?? [],
+    passing: parameters[index]?.passing,
+  }));
+  invokedHere(at, { into, of: witness, type: at.analysis.nodes.typeOf(into) }, given);
+}
+
+/**
+ * `into`, a call this body makes of its function input `of`, given `given`: the paths it may
+ * change ended, the storage it may change changed, and the call noted as the banner says.
+ */
+function invokedHere(
+  at: At,
+  {
+    into,
+    of,
+    type,
+  }: { readonly into: NodeId; readonly of: InvokedInput; readonly type: Type | undefined },
+  args: readonly GivenArgument[],
+): void {
+  const given = args.map(({ nodes }) => nodes);
   for (const node of given.flat()) {
     endPathsThrough(at.analysis.nodes, at.state, { node, exact: false });
   }
-  storageMayChange(at);
-  invokedOwn(at, { into, callee, index, given });
+  storageMayChange(
+    at,
+    heldByWords(at.analysis, at.state, { ...unseenGiven(at, undefined, args), unseen: false }),
+  );
+  invokedOwn(at, { into, of, type, given });
 }
 
 /**
@@ -76,7 +115,7 @@ export function invokedParameter(
  * was given by `&`, a captured `let`'s cell or a global may now hold anything escaped, as the
  * caller's code the callback runs may write it; paths read through such a cell end.
  */
-function storageMayChange(at: At): void {
+function storageMayChange(at: At, held: ReadonlySet<NodeId>): void {
   const { analysis, state } = at;
   const { nodes } = analysis;
   const storage = nodes.inputs.flatMap((slot) => {
@@ -91,33 +130,32 @@ function storageMayChange(at: At): void {
       cellMayChange(at, node);
     }
     for (const other of escaped.filter((each) => each !== node && state.reach.isLive(each))) {
-      relateByTypes(state, [node, nodes.reachOf(node)], [other, nodes.reachOf(other)]);
+      relateByTypes(state, [node, nodes.reachOf(node)], [other, nodes.reachOf(other)], held);
     }
   }
 }
 
 /**
- * `into`, the result of calling `callee`, this function's parameter at `index`, given `given`: the
+ * `into`, the result of calling this function's input `of`, of type `type`, given `given`: the
  * call noted, with how what it was given relates to the inputs, and the result the invocation input.
  */
-function invokedOwn(
+export function invokedOwn(
   at: At,
   {
     into,
-    callee,
-    index,
+    of,
+    type,
     given,
   }: {
     readonly into: NodeId;
-    readonly callee: NodeId;
-    readonly index: number;
+    readonly of: InvokedInput;
+    readonly type: Type | undefined;
     readonly given: readonly (readonly NodeId[])[];
   },
 ): void {
   const { analysis, state } = at;
-  analysis.calledInput(state, callee);
-  noteInvocation(at, index, given);
-  const node = invocationNode(at, index, resultOf(analysis.nodes.typeOf(callee)));
+  noteInvocation(at, { of, type }, given);
+  const node = invocationNode(at, of, type);
   if (analysis.nodes.isTracked(into) && node !== undefined) {
     state.reach.copy(into, node);
   }
@@ -128,12 +166,12 @@ function resultOf(type: Type | undefined): Type | undefined {
   return type?.kind === 'function' ? type.result : undefined;
 }
 
-/** The node of the invocation input of the parameter at `index`, live as given. */
-function invocationNode(at: At, index: number, type: Type | undefined): NodeId | undefined {
+/** The node of the invocation input of `of`, live as given. */
+function invocationNode(at: At, of: InvokedInput, type: Type | undefined): NodeId | undefined {
   if (type === undefined) {
     return undefined;
   }
-  const { node } = at.analysis.nodes.namedInput({ kind: 'invocation', parameter: index, type });
+  const { node } = at.analysis.nodes.namedInput({ kind: 'invocation', of, type });
   if (!at.state.reach.isLive(node)) {
     at.state.reach.fresh(node);
     at.state.reach.markEscaped(node);
@@ -141,10 +179,14 @@ function invocationNode(at: At, index: number, type: Type | undefined): NodeId |
   return node;
 }
 
-/** Notes how each argument `given` of a call of the parameter at `index` relates to the inputs. */
-function noteInvocation(at: At, index: number, given: readonly (readonly NodeId[])[]): void {
+/** Notes how each argument `given` of a call of `of`, giving a `type`, relates to the inputs. */
+function noteInvocation(
+  at: At,
+  { of, type }: { readonly of: InvokedInput; readonly type: Type | undefined },
+  given: readonly (readonly NodeId[])[],
+): void {
   const { analysis, state } = at;
-  if (!analysis.recording) {
+  if (!analysis.recording || type === undefined) {
     return;
   }
   const slots = analysis.nodes.inputs.filter((slot) => analysis.nodes.isTracked(slot.node));
@@ -159,9 +201,11 @@ function noteInvocation(at: At, index: number, given: readonly (readonly NodeId[
     ),
     reachesItself: nodes.some((node) => state.reach.reaches(node, node)),
   }));
-  const known = analysis.invocations.get(index);
+  const key = invokedKey(of);
+  const known = analysis.invocations.get(key);
   const invocation: Invocation = {
-    parameter: index,
+    of,
+    result: type,
     arguments: argumentsGiven.map((value, position) => {
       const before = known?.arguments[position];
       return {
@@ -170,138 +214,5 @@ function noteInvocation(at: At, index: number, given: readonly (readonly NodeId[
       };
     }),
   };
-  analysis.invocations.set(index, invocation);
-}
-
-/**
- * What a call substitutes for `summary`'s invocations (the banner): each invocation input bound to
- * the result of running what the call passed for its parameter over arguments of the call's own.
- */
-export function substitutedInvocations(
-  at: At,
-  {
-    made,
-    summary,
-    bound,
-  }: { readonly made: Made; readonly summary: Summary; readonly bound: (input: Input) => Bound },
-  runner: Runner,
-): Bindings {
-  const bindings = new Map<string, Bound>();
-  for (const invocation of summary.invocations) {
-    const result = invokedAt(at, { made, invocation, bound }, runner);
-    const input: Input = {
-      kind: 'invocation',
-      parameter: invocation.parameter,
-      type: at.analysis.nodes.typeOf(result) ?? { kind: 'error' },
-    };
-    bindings.set(inputKey(input), { nodes: [result], owner: undefined });
-  }
-  return bindings;
-}
-
-/** The result of running what `made` passed for `invocation`'s parameter, as the banner says. */
-function invokedAt(
-  at: At,
-  {
-    made,
-    invocation,
-    bound,
-  }: {
-    readonly made: Made;
-    readonly invocation: Invocation;
-    readonly bound: (input: Input) => Bound;
-  },
-  runner: Runner,
-): NodeId {
-  const { analysis, state } = at;
-  const { nodes } = analysis;
-  const result = nodes.callNode(made.into, `invocation:${invocation.parameter}`);
-  state.reach.fresh(result);
-  const argumentsGiven = invocation.arguments.map((value, position) => {
-    const node = nodes.callNode(made.into, `argument:${invocation.parameter}:${position}`);
-    giveValue(at, node, {
-      relations: value.relations.flatMap(({ input, relation }) =>
-        bound(input).nodes.map((each) => ({ node: each, relation })),
-      ),
-      reachesItself: value.reachesItself,
-    });
-    return node;
-  });
-  const passed = bound({ kind: 'parameter', index: invocation.parameter }).nodes;
-  for (const function_ of passed) {
-    runPassed(at, { made, result, function_, argumentsGiven }, runner);
-  }
-  return result;
-}
-
-/** Runs the function `function_` a call passed over `argumentsGiven`, giving `result`. */
-function runPassed(
-  at: At,
-  {
-    made,
-    result,
-    function_,
-    argumentsGiven,
-  }: {
-    readonly made: Made;
-    readonly result: NodeId;
-    readonly function_: NodeId;
-    readonly argumentsGiven: readonly NodeId[];
-  },
-  runner: Runner,
-): void {
-  const { analysis, state } = at;
-  const known = state.callees.get(function_);
-  const parameters = new Map(
-    argumentsGiven.map((node, index) => [
-      inputKey({ kind: 'parameter', index }),
-      { nodes: [node], owner: undefined },
-    ]),
-  );
-  if (known?.kind === 'closure') {
-    const bindings = capturedBindings(at, known, function_);
-    for (const [key, value] of parameters) {
-      bindings.set(key, value);
-    }
-    bindings.set(inputKey({ kind: 'self' }), { nodes: [function_], owner: undefined });
-    runner.apply(at, { ...made, into: result, isAsync: known.isAsync }, known.summary, bindings);
-  } else if (known?.kind === 'function') {
-    const summary = analysis.context.calleeSummary(known.call);
-    const called = {
-      ...made,
-      into: result,
-      isAsync: known.call.function.qualifiers.async !== undefined,
-    };
-    if (summary === undefined) {
-      runner.unknown(
-        at,
-        result,
-        unseenGiven(at, undefined, typedArguments(at, function_, argumentsGiven)),
-      );
-    } else {
-      runner.apply(at, called, summary, parameters);
-    }
-  } else if (known?.kind === 'parameter') {
-    const given = argumentsGiven.map((each) => [each]);
-    invokedOwn(at, { into: result, callee: function_, index: known.index, given });
-  } else {
-    runner.unknown(
-      at,
-      result,
-      unseenGiven(at, function_, typedArguments(at, function_, argumentsGiven)),
-    );
-  }
-}
-
-/** `argumentsGiven` to the function value `function_`, each as its type's item takes it. */
-function typedArguments(
-  at: At,
-  function_: NodeId,
-  argumentsGiven: readonly NodeId[],
-): readonly GivenArgument[] {
-  const type = at.analysis.nodes.typeOf(function_);
-  return argumentsGiven.map((node, position) => ({
-    nodes: [node],
-    passing: type?.kind === 'function' ? type.parameters[position]?.passing : undefined,
-  }));
+  analysis.invocations.set(key, invocation);
 }

@@ -39,7 +39,7 @@ import { directCall } from './calls/direct-call.ts';
 import { dispatchedCall } from './calls/dispatched.ts';
 import { giveValue } from './calls/given.ts';
 import { suppliesInvocation } from './calls/invocation.ts';
-import { invokedParameter } from './calls/invocations.ts';
+import { invokedParameter, invokedWitness, witnessCalled } from './calls/invocations.ts';
 import { type LendingCallee, noteLends } from './calls/lends.ts';
 import { type GivenArgument, unseenGiven } from './calls/unseen-given.ts';
 import { captureClosure, writeCell } from './captures.ts';
@@ -138,6 +138,13 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
       summary: call.kind === 'function' ? analysis.context.calleeSummary(call) : undefined,
     });
     if (call.kind === 'requirement') {
+      const witness = analysis.context.policy.substitutesCallbacks
+        ? witnessCalled(call)
+        : undefined;
+      if (witness !== undefined) {
+        invokedWitness(at, operation, { call, witness });
+        return;
+      }
       const witnesses = analysis.context.witnessesOf(call);
       if (witnesses === undefined) {
         // Code this body can't see; the witnesses a call gives are checked by types
@@ -173,17 +180,16 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
         analysis.context.policy.itemRead(at, into, { cursor: callee, iterated: known.iterated });
       }
     } else if (known?.kind === 'closure') {
-      const made = { site, into, callee: undefined, call: undefined, isAsync: known.isAsync };
+      const made = { site, into, instance: { kind: 'body' }, isAsync: known.isAsync } as const;
       applySummary(at, made, known.summary, closureBindings(at, known, callee, args));
     } else if (known?.kind === 'function') {
       const { call } = known;
       const made = {
         site,
         into,
-        callee: call.function,
-        call,
+        instance: { kind: 'call', call },
         isAsync: call.function.qualifiers.async !== undefined,
-      };
+      } as const;
       const summary = analysis.context.calleeSummary(call);
       if (summary === undefined) {
         unknownValueCall(at, operation);

@@ -1,7 +1,8 @@
 /**
  * A call on a union's trait, or on a computed type an instantiation made known (design.md §5.4):
  * what each member's witness does, over the required function's parameters, joined and applied as
- * one call's. A union names few members, so the join is made where the call runs.
+ * one call's, the witnesses each member's body calls given by that member. A union names few
+ * members, so the join is made where the call runs.
  */
 
 import type { FunctionCall, RequirementCall } from '../../../../surface/calls/resolved-call.ts';
@@ -22,7 +23,7 @@ export function dispatchedCall(
   const { into, site, arguments: args } = operation;
   const { context } = at.analysis;
   const isAsync = witnesses.some((witness) => witness.function.qualifiers.async !== undefined);
-  const made = { site, into, callee: undefined, call: undefined, isAsync };
+  const made = { site, into, instance: { kind: 'members', calls: witnesses }, isAsync } as const;
   const bindings = withDefaults(at, operation, functionBindings(at, call, args));
   const joined = joinedSummaries(
     witnesses.flatMap((witness) => {

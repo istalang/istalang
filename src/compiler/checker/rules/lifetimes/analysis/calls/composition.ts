@@ -5,9 +5,24 @@
  */
 
 import type { Binding } from '../../../../surface/calls/call-bindings.ts';
+import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import type { Input } from '../../input.ts';
 import { mappedFields, mappedSummary, type Summary } from '../../summaries/summary.ts';
+
+/**
+ * What a summary applied at a call is instantiated by: the types it names and the witnesses it
+ * calls (proposal 25B, rule 5).
+ *
+ * - **`call`:** a declared function's call, whose instance substitutes both.
+ * - **`members`:** a dispatch's member witnesses, each one's summary already bound by its own
+ *   (`boundBy`); a witness a member's body calls is given by the member declaring its parameter.
+ * - **`body`:** a closure the applying body made, whose type parameters and witnesses are its own.
+ */
+export type Instantiation =
+  | { readonly kind: 'call'; readonly call: FunctionCall }
+  | { readonly kind: 'members'; readonly calls: readonly FunctionCall[] }
+  | { readonly kind: 'body' };
 
 /** What a check of a function's writes reads of its summary (../../summaries/escaping.ts). */
 type Checked = Pick<Summary, 'requirements' | 'always'>;

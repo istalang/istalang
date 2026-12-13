@@ -17,7 +17,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { ContextConstantDeclaration } from '../../../syntax/declarations/index.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { referenceParameters } from '../../surface/flow/flow-graph.ts';
+import { keptParameters, referenceParameters } from '../../surface/flow/flow-graph.ts';
 import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
 import { isDisposeFunction } from '../disposal/disposal.ts';
 import { defaultsFlows } from '../flow/function-code.ts';
@@ -78,9 +78,10 @@ export function defaultsFound(
   const parameters = checker.parametersOf(declaration);
   const found = flows.map(({ index, flow }) => {
     const references = referenceParameters(flow, parameters);
+    const kept = keptParameters(flow, parameters);
     return {
       index,
-      analysis: analyze(context, flow, { isAsync: false, references, recursive }),
+      analysis: analyze(context, flow, { isAsync: false, references, kept, recursive }),
     };
   });
   return {
@@ -122,7 +123,8 @@ export class Declared {
       const flow = constantFlow(checker, declaration);
       return flow === undefined
         ? []
-        : analyze(context, flow, { isAsync: false, references: new Set() }).violations;
+        : analyze(context, flow, { isAsync: false, references: new Set(), kept: new Set() })
+            .violations;
     }
     if (!(this.#deps.hasBody(declaration) && isDisposeFunction(checker, declaration))) {
       return [];

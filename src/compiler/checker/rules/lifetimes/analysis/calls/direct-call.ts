@@ -37,13 +37,12 @@ export function directCall(
   const made = {
     site,
     into,
-    callee: call.function,
-    call,
+    instance: { kind: 'call', call },
     isAsync: call.function.qualifiers.async !== undefined,
-  };
+  } as const;
   const { producer } = summary;
   if (producer !== undefined) {
-    const source = call.binding[producer.result.parameter];
+    const source = call.binding[producer.result.of.index];
     const type = at.analysis.context.substitute(producer.result.type, call);
     const known = producerAt(at, source?.kind === 'argument' ? args[source.index] : undefined);
     if (known !== undefined) {
@@ -52,7 +51,7 @@ export function directCall(
       const bindings = new Map(functionBindings(at, call, args, (operand) => operand));
       applySummary(
         at,
-        { site, into: value, callee: undefined, call: undefined, isAsync: known.closure.isAsync },
+        { site, into: value, instance: { kind: 'body' }, isAsync: known.closure.isAsync },
         known.closure.summary,
         closureBindings(at, known.closure, known.node),
       );
