@@ -53,3 +53,24 @@ export function placeTarget(analysis: BodyAnalysis, state: FlowState, place: Pla
   }
   return { value: root, owner: { kind: 'value', variable: root } };
 }
+
+/**
+ * The node standing for the value `place` is now, read along its path, a part a node of its own
+ * where the `nodes` grain makes one (an element of `xs[i]`, which its root only reaches); none where
+ * a node on the way is neither alive nor `named` (a materializing caller names it).
+ */
+export function placeNodeOf(
+  { analysis, state }: { readonly analysis: BodyAnalysis; readonly state: FlowState },
+  place: Place,
+  named: (node: NodeId) => boolean,
+): NodeId | undefined {
+  const { nodes } = analysis;
+  let node: NodeId = analysis.canonOf(state, place.root) ?? place.root;
+  for (const { part } of place.path) {
+    node = nodes.path(node, part, undefined);
+    if (!(state.reach.isLive(node) || named(node))) {
+      return undefined;
+    }
+  }
+  return node;
+}

@@ -66,6 +66,21 @@ describe('the quick fix of a copy demand', () => {
       'fn f(o: Order) -> Array<Order>:\n  let batch: Array<Order> = []\n  batch.push(o)\n  batch.push(o)\n  batch\n',
     ],
     [
+      'a read of state outliving a disposal at the exit',
+      extraHolder.code,
+      'shared struct Res { id: Int, log: Shared<Array<String>> }\nfn dispose(self: Res): self->log->value.push("d")\nstruct Box { res: Res }\nfn f() -> Array<String>:\n  const log = new Shared<Array<String>>{value: []}\n  const b = Box{res: new Res{id: 1, log}}\n  log->value\n',
+    ],
+    [
+      'a read of state outliving a disposal a write replacing a part runs',
+      extraHolder.code,
+      'shared struct Res { id: Int, log: Shared<Array<String>> }\nfn dispose(self: Res): self->log->value.push("d")\nstruct Box { res: Res }\nfn f() -> Int:\n  const log = new Shared<Array<String>>{value: []}\n  let b = Box{res: new Res{id: 1, log}}\n  const seen = log->value\n  b.res = new Res{id: 2, log}\n  seen.length()\n',
+    ],
+    [
+      'a transient read while a recursive call changes it',
+      extraHolder.code,
+      'fn f(depth: Int) -> (Array<Int>, Int):\n  transient let xs: Array<Int> = [1]\n  if depth == 0:\n    xs.push(2)\n    return ([], 0)\n  (xs, f(depth - 1).1)\n',
+    ],
+    [
       'a clone counting for nothing',
       unneededClone.code,
       'fn f() -> Array<Int>:\n  const xs = [1]\n  clone(xs)\n',

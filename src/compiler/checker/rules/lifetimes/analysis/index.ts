@@ -30,7 +30,7 @@ import type { Summary } from '../summaries/summary.ts';
 import { BodyAnalysis } from './body.ts';
 import { type Ends, type Return, summarize } from './callers/summarize.ts';
 import type { AnalysisContext } from './context.ts';
-import type { CopyOpening } from './copy-openings.ts';
+import { type CopyOpening, noteDisposalOpening } from './copy-openings.ts';
 import { runOperation } from './operations.ts';
 import { entryState } from './state/entry-state.ts';
 import { clonedState, type FlowState, joinedStates } from './state/flow-state.ts';
@@ -217,6 +217,9 @@ function runRecording(
     analysis.invocationOrdered = true;
   }
   if (block.exit.kind === 'return') {
+    // What the flow holds on to its end lets go there, where a disposal may run.
+    noteDisposalOpening({ analysis, state }, () => false);
+    analysis.copies.exited(block);
     ends.returns.push({ state, value: block.exit.value });
   } else if (isAsync && block.exit.kind === 'stop') {
     ends.seen.push(state);

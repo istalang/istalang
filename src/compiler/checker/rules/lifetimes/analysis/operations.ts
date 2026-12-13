@@ -21,7 +21,7 @@
  */
 
 import { type HandlersBy, handlerBy } from '../../../../../foundation/structures/kind-table.ts';
-import type { Operation, OperationOf, Part } from '../../../surface/flow/flow-ir.ts';
+import type { Operation, OperationOf, Part, Place } from '../../../surface/flow/flow-ir.ts';
 import { traitAsAny } from '../../../types/parts/substitution.ts';
 import { isComputed } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -43,11 +43,12 @@ import { invokedParameter, invokedWitness, witnessCalled } from './calls/invocat
 import { type LendingCallee, noteLends } from './calls/lends.ts';
 import { type GivenArgument, unseenGiven } from './calls/unseen-given.ts';
 import { captureClosure, writeCell } from './captures.ts';
+import { noteDisposalOpening } from './copy-openings.ts';
 import { type At, closureBindings, nodesGiven, parameterBindings } from './state/bindings.ts';
 import { type FlowState, materialize, readByKind } from './state/flow-state.ts';
 import type { NodeId } from './state/node-numbering.ts';
 import { partReadKindOf } from './state/paths.ts';
-import { placeTarget } from './state/places.ts';
+import { placeNodeOf, placeTarget } from './state/places.ts';
 import { changeValue } from './state/value-change.ts';
 
 const handlers: HandlersBy<'op', At, Operation, [], void> = {
@@ -57,6 +58,10 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
     convertedIntoAny(at, operation);
     const { into, from, fit } = operation;
     if (at.analysis.nodes.flow.values[into]?.kind === 'variable') {
+      // A reassignment lets go of the value the variable held, `from` handed into it.
+      if (at.state.reach.isLive(into) && at.analysis.nodes.reachesDisposable(into)) {
+        noteDisposalOpening(at, (value) => value === from);
+      }
       assigned(at, operation);
     }
     changeValue(at, into, { kind: 'copy', from, fit });
@@ -81,6 +86,15 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
     }
   },
   write: ({ analysis, state }, { place, value, site }) => {
+    // A write replacing a part lets go of what the part held, the value written handed into it,
+    // unless a value of the flow still holds that.
+    if (
+      !appends(place) &&
+      analysis.nodes.reachesDisposable(value) &&
+      !replacedStillHeld({ analysis, state }, place)
+    ) {
+      noteDisposalOpening({ analysis, state }, (each) => each === value);
+    }
     analysis.context.policy.written({ analysis, state }, place, value);
     if (!(state.reach.isLive(value) && analysis.nodes.isTracked(value))) {
       return;
@@ -206,6 +220,9 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
     analysis.runUnseen(state);
   },
   release: ({ analysis, state }, { values }) => {
+    if (values.some((value) => analysis.nodes.reachesDisposable(value))) {
+      noteDisposalOpening({ analysis, state }, () => false);
+    }
     for (const value of values) {
       analysis.release(state, value);
     }
@@ -395,4 +412,25 @@ function givenArguments(
 function unknownValueCall(at: At, operation: OperationOf<'callValue'>, unseen = true): void {
   const given = unseenGiven(at, operation.callee, givenArguments(at, operation));
   unknownCall(at, operation.into, given, unseen);
+}
+
+/** Whether a write into `place` appends to an array's or a `Map`'s items, replacing nothing. */
+function appends(place: Place): boolean {
+  return place.path.at(-1)?.part.kind === 'item';
+}
+
+/**
+ * Whether a value of the flow alive here, but the place's root the write changes, holds what
+ * `place` holds now, which a write replaces.
+ */
+function replacedStillHeld(at: At, place: Place): boolean {
+  const node = placeNodeOf(at, place, () => false);
+  const root = at.analysis.canonOf(at.state, place.root) ?? place.root;
+  const size = at.analysis.nodes.flow.values.length;
+  const held = (other: NodeId) =>
+    other >= 0 && other < size && other !== root && other !== place.root;
+  return (
+    node !== undefined &&
+    at.state.reach.live().some((other) => held(other) && at.state.reach.aliases(other, node))
+  );
 }

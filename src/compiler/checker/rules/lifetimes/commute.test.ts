@@ -96,7 +96,7 @@ describe('static lifetimes and instantiation', () => {
         ...declarations,
         'shared struct LeasedBox<T> { lease: Lease, value: T? = none }',
         `fn copyVal${generic ? '<T>' : ''}(a: LeasedBox<${generic ? 'T' : 'Int'}>, b: LeasedBox<${generic ? 'T' : 'Int'}>):`,
-        '  const v = b->value',
+        '  const v = clone(b->value)',
         '  a->value = v',
         'fn subject():',
         '  const x = new LeasedBox<Int>{lease: new Lease{n: 1}, value: 42}',
