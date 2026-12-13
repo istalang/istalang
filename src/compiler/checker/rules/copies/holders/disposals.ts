@@ -137,7 +137,8 @@ function iteratedBy(copy: CopyFlow, value: ValueId): ValueId | undefined {
 
 /**
  * Whether `value` may reach a disposable: a cursor, holding what it iterates, if that may; a
- * function value the flow made, if what it captured may.
+ * function value, a collection or a tuple the flow made, if a part of it may. A struct, a variant
+ * or a handle made is judged by its type, which may be disposable itself.
  */
 function reachesDisposable(copy: CopyFlow, value: ValueId): boolean {
   const iterated = iteratedBy(copy, value);
@@ -145,11 +146,14 @@ function reachesDisposable(copy: CopyFlow, value: ValueId): boolean {
     return copy.mayReachDisposable(iterated);
   }
   const made = copy.producerOf(value);
-  if (made?.op === 'make' && (made.made.kind === 'closure' || made.made.kind === 'function')) {
+  if (made?.op === 'make' && reachesByParts.has(made.made.kind)) {
     return made.parts.some((part) => copy.mayReachDisposable(part));
   }
   return copy.mayReachDisposable(value);
 }
+
+/** The kinds of made value that hold nothing but their parts (`reachesDisposable`). */
+const reachesByParts = new Set(['closure', 'function', 'array', 'map', 'tuple']);
 
 function operationAt(copy: CopyFlow, { block, index }: FlowPosition) {
   return copy.flow.blocks[block]?.operations[index];
