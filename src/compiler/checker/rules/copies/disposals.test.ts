@@ -88,6 +88,25 @@ describe('a disposal running where a holder lets go', () => {
     ).toEqual(none);
   });
 
+  it('is none for a new disposable a call keeps, which its keeper lets go of', () => {
+    expect(
+      demandsOf(`${resources}fn f(log: Shared<Array<String>>) -> Int:
+  const seen = log->value
+  let rs: Array<Res> = []
+  rs.push(new Res{id: 1, log})
+  seen.length() + rs.length()`),
+    ).toEqual(none);
+  });
+
+  it('is none where a write replaces what a read of it still holds, disposing nothing', () => {
+    expect(
+      demandsOf(`${resources}fn f(into: Shared<Array<Res>>) -> Array<Res>:
+  const taken = into->value
+  into->value = []
+  taken`),
+    ).toEqual(none);
+  });
+
   it('is none where a temporary is handed on whole: its new holder lets go of it', () => {
     expect(
       demandsOf(`${resources}fn f(log: Shared<Array<String>>, c: Bool) -> Res?:
