@@ -157,6 +157,16 @@ ista fn f(r: Res) -> Int:
     ).not.toEqual([]);
   });
 
+  it('two collections one variable is kept in hold an item alike, never each other', () => {
+    expect(
+      demandsOf(`struct Line { n: Int, tags: Array<Int> = [] }
+fn split(xs: Array<Line>, mut left: Array<Line>, mut right: Array<Line>, k: Int):
+  for each in clone(xs):
+    if each.n == k: left.push(each)
+    else: right.push(each)`),
+    ).toEqual(none);
+  });
+
   it('a held read reaching a disposable holds its old value to its release', () => {
     expect(
       demandsOf(`shared struct Lease { name: String }
