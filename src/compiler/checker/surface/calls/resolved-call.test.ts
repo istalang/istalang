@@ -11,6 +11,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { runPrograms } from '../../../../../test/corpus/programs.ts';
+import { isProblem } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { programModule } from '../../../program/modules.ts';
@@ -52,7 +53,8 @@ describe('a checked body', () => {
         );
       });
     });
-    expect(checker.diagnosticsOf(idOf('main'))).toEqual([]);
+    // Hints, the copies' marks among them, are no problems a program is refused for.
+    expect(checker.diagnosticsOf(idOf('main')).filter(isProblem)).toEqual([]);
     expect(unrecorded.map(({ span }) => span.from)).toEqual([]);
   });
 });

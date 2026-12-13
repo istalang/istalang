@@ -17,7 +17,7 @@ live async fn main() -> String:
   await runtime.run(runtime.id()) _main()
 
 ista async fn _main() -> String:
-  let copy = primes
+  let copy = clone(primes)
   copy[0] = 9
   copy.push(7)
   let total = 0

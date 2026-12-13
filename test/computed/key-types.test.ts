@@ -118,7 +118,7 @@ describe('key types: `keyof(S)`, `S[K]`, `s[k]`, and `Entry` / `AnyEntry` (§8)'
       codesOf(
         'struct Lists { a: Array<Int>, b: Array<Int> }',
         'fn badMethodRef(s: Lists, k: keyof(Lists)):',
-        '  let m = s',
+        '  let m = clone(s)',
         '  m[k].push(1)',
       ).length,
     ).toBeGreaterThan(0);

@@ -16,7 +16,7 @@ live async fn main() -> String:
 
 ista async fn _main() -> String:
   let xs = [1, 2]
-  const before = xs
+  const before = clone(xs)
   xs[0] = 10
   let items = [Item{count: 4}]
   items[0].count += 1

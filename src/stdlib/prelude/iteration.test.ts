@@ -90,7 +90,7 @@ describe('a cursor', () => {
     const body = [
       'let xs = [1, 2]',
       'let seen = 0',
-      'for x in xs:',
+      'for x in clone(xs):',
       '  xs.push(x)',
       '  seen += 1',
       'seen',

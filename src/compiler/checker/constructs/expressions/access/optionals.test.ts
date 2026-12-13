@@ -143,7 +143,7 @@ describe('running a redundant chain', () => {
   it('reads a copy: the chain keeps its value when its source changes', async () => {
     const body = [
       'let source = Tagged{tags: [1]}',
-      'const copied: Array<Int>? = source?.tags',
+      'const copied: Array<Int>? = clone(source?.tags)',
       'source.tags.push(2)',
       '[(copied ?? []).length(), source.tags.length()]',
     ];
@@ -153,8 +153,8 @@ describe('running a redundant chain', () => {
   it('gives a copy through `?` and `!` too', async () => {
     const body = [
       'let source = [1]',
-      'const viaQuestion = source?',
-      'const viaBang = source!',
+      'const viaQuestion = clone(source)?',
+      'const viaBang = clone(source)!',
       'source.push(2)',
       '[viaQuestion.length(), viaBang.length(), source.length()]',
     ];

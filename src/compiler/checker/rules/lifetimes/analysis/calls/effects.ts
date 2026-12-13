@@ -15,6 +15,7 @@ import type { At, Bound } from '../state/bindings.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import { isParameterPart } from '../state/paths.ts';
 import { mayReassign } from '../state/value-change.ts';
+import { noteUnseenOpenings, type UnseenCall } from '../unseen/index.ts';
 import type { Instantiation } from './composition.ts';
 import { withWatched } from './given.ts';
 import { readOnlyPositions } from './unseen-given.ts';
@@ -54,6 +55,11 @@ export function applyEffects(
   bound: (input: Input) => Bound,
   plain: ReadonlySet<number> = new Set(),
 ): void {
+  const unseen = summary.unseen ? unseenCallOf(summary, bound, plain) : undefined;
+  if (unseen !== undefined) {
+    // What it opens is opened past the holders there before the call, not those it makes.
+    noteUnseenOpenings(at.analysis, at.state, unseen);
+  }
   for (const input of summary.reassigns) {
     mayReassign(at, bound(input));
   }
@@ -70,13 +76,22 @@ export function applyEffects(
   for (const node of summary.leaks.flatMap((input) => bound(input).nodes)) {
     at.analysis.leak(at.state, node);
   }
-  if (summary.unseen) {
-    const given = summary.access.flatMap((input) => bound(input).nodes);
-    const readOnly = summary.access
-      .filter((input) => isParameterPart(input, (index) => plain.has(index)))
-      .flatMap((input) => bound(input).nodes);
-    at.analysis.runUnseen(at.state, { given, readOnly, unseen: true });
+  if (unseen !== undefined) {
+    at.analysis.runUnseen(at.state, { ...unseen, openingsNoted: true });
   }
+}
+
+/** The code nobody sees `summary` runs: what it may reach, and what of that it may only read. */
+function unseenCallOf(
+  summary: Summary,
+  bound: (input: Input) => Bound,
+  plain: ReadonlySet<number>,
+): UnseenCall {
+  const given = summary.access.flatMap((input) => bound(input).nodes);
+  const readOnly = summary.access
+    .filter((input) => isParameterPart(input, (index) => plain.has(index)))
+    .flatMap((input) => bound(input).nodes);
+  return { given, readOnly, unseen: true };
 }
 
 /**

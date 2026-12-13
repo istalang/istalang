@@ -43,7 +43,7 @@ live async fn main() -> Array<Int>:
   let a = [1]
   let out: Array<Int> = []
   for i in [1, 2, 3]:
-    let b = a
+    let b = clone(a)
     b.push(i)
     out.push(b.length())
   out
@@ -55,7 +55,7 @@ live async fn main() -> Array<Int>:
     main: `
 live async fn main() -> Array<Int>:
   let a = [1, 2]
-  let b = a
+  let b = clone(a)
   b.push(3)
   if b.length() > 5:
     []
@@ -70,7 +70,7 @@ live async fn main() -> Array<Int>:
 live async fn main() -> Array<Int>:
   let a = [1, 2]
   let flag = a.length() == 2
-  let b = a
+  let b = clone(a)
   if flag:
     b.push(9)
   [...a, ...b]
@@ -94,7 +94,7 @@ live async fn main() -> Array<Int>:
     main: `
 live async fn main() -> Array<Int>:
   let a = [0]
-  let b = a
+  let b = clone(a)
   for i in [1, 2]:
     b.push(i)
   [...a, ...b]
@@ -123,7 +123,7 @@ live async fn main() -> Array<Int>:
 live async fn main() -> Array<Int>:
   let pair = ([1], [2])
   let first = pair.0
-  let moved = pair
+  let moved = clone(pair)
   moved.0.push(5)
   first
 `,

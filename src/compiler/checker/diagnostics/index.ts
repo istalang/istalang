@@ -16,6 +16,7 @@ import { closureTemplates } from './closures.ts';
 import { collectionTemplates } from './collections.ts';
 import { concurrencyTemplates } from './concurrency.ts';
 import { conditionTemplates } from './conditions.ts';
+import { copyTemplates } from './copies.ts';
 import { cycleTemplates, lifetimeTemplates } from './lifetimes.ts';
 import { packTemplates } from './packs.ts';
 import { patternTemplates } from './patterns.ts';
@@ -167,6 +168,7 @@ export const checkerDiagnostics = defineDiagnostics('checker', {
     message: (target: string) => `This number cannot be represented exactly as ${target}.`,
   },
   ...packTemplates,
+  ...copyTemplates,
   ...callTemplates,
   ...choosingTemplates,
   ...traitObjectTemplates,

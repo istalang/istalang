@@ -41,6 +41,7 @@ import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
 import type { Type } from '../../types/type/index.ts';
 import { codeBodiesOf, codeFlowsOf, hasBody } from '../flow/function-code.ts';
+import type { CopyOpening } from './analysis/copy-openings.ts';
 import { Declared } from './declared.ts';
 import type { FindingDeclaration, Violation } from './findings/finding.ts';
 import { diagnosticOf, reportedViolations } from './findings/reports.ts';
@@ -136,6 +137,16 @@ export class Lifetimes {
     return hasCode(declaration)
       ? this.#nodes.analysisOf(declaration).closures.get(closure)
       : undefined;
+  }
+
+  /**
+   * What the operations of `flow`, `declaration`'s own or a closure's its code makes, open, with
+   * their holders there, at the `nodes` grain (analysis/copy-openings.ts).
+   */
+  copyOpeningsOf(declaration: FunctionDeclaration, flow: FlowFunction): readonly CopyOpening[] {
+    return hasCode(declaration)
+      ? (this.#nodes.analysisOf(declaration).copyOpenings.get(flow) ?? [])
+      : [];
   }
 
   /** Reports what the rule finds in `module`, each where the cycle closes (design.md §7). */

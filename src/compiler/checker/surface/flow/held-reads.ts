@@ -17,7 +17,7 @@
  *   or a nested call shares, the place a `&` parameter refers to or a `&` lent to an execution
  *   running on, a handle's state), anything that runs code: a call, a native's too (a test may mock
  *   it, and some run callbacks or disposals), a conversion, a getter, a wait, a write or a
- *   release, whose disposals run code.
+ *   release, whose disposals run code. A `clone` runs none: lowering writes it inline.
  * - **Before its last use:** on some path from the read to a use of it, or of a part read out of
  *   it that holds nothing itself, not through the read again. A call reading it while it may change
  *   it is such a path: the call runs on with the value it was given.
@@ -28,6 +28,7 @@ import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { isKeyedFit } from '../body/checked-fit.ts';
+import { isCloneCall } from '../declared/clone-function.ts';
 import { givesFuture, successorsOf, transientsOf, valuesWrittenBy } from './flow-graph.ts';
 import type { BlockId, FlowBlock, FlowFunction, Operation, ValueId } from './flow-ir.ts';
 import { type FlowPosition, positionKey, usesOf, writeCountOf } from './uses.ts';
@@ -53,7 +54,7 @@ export interface ReadFacts {
  */
 export function readFactsOf(
   flow: FlowFunction,
-  checker: Pick<CheckerContext, 'wellKnownType'>,
+  checker: Pick<CheckerContext, 'wellKnownType' | 'languageFunctions'>,
   references: ReadonlySet<ValueId>,
 ): ReadFacts {
   const operations = flow.blocks.flatMap((block) => block.operations);
@@ -80,7 +81,8 @@ export function readFactsOf(
     return references.has(value) || lent.has(value) || (variable.inCell && shared.has(value));
   };
   const mayChange = (operation: Operation) =>
-    runsCode(operation) || valuesWrittenBy(operation).some((value) => isVariableOf(flow, value));
+    (runsCode(operation) && !isInlineClone(checker, operation)) ||
+    valuesWrittenBy(operation).some((value) => isVariableOf(flow, value));
   return { reachable, mayChange };
 }
 
@@ -291,6 +293,14 @@ function changes(operation: Operation, root: Root, facts: ReadFacts): boolean {
     return true;
   }
   return root.reachable && facts.mayChange(operation, root.value);
+}
+
+/** Whether `operation` calls the prelude's `clone`, an O(1) share lowering writes inline. */
+function isInlineClone(
+  checker: Pick<CheckerContext, 'languageFunctions'>,
+  operation: Operation,
+): boolean {
+  return operation.op === 'call' && isCloneCall(checker, operation);
 }
 
 /**

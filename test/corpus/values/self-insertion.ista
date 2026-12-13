@@ -17,11 +17,11 @@ live async fn main() -> Array<Int>:
 ista async fn _main() -> Array<Int>:
   let xs = [10, 20, 30]
   xs.push(40)
-  xs[1..2] = xs
+  xs[1..2] = clone(xs)
   let rev = [1, 2, 3]
   rev.push(4)
-  rev[.. by -1] = rev
+  rev[.. by -1] = clone(rev)
   let h = Root{a: Node{items: [], tag: 1}}
   h.a.items.push(Node{items: [], tag: 0})
-  selfPush(&h.a.items, h.a)
+  selfPush(&h.a.items, clone(h.a))
   [...xs, ...rev, h.a.tag, h.a.items[1].tag, h.a.items[1].items.length()]

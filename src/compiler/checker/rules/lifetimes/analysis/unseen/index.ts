@@ -19,6 +19,7 @@ import { exactInputKey } from '../../input.ts';
 import { type HandleReach, mayHoldOne, mayReach, mayReachOne } from '../../type-facts/reach.ts';
 import type { BodyAnalysis } from '../body.ts';
 import { apart, candidatesIn } from '../callers/inputs.ts';
+import { noteCopyOpenings, noteStateOpening } from '../copy-openings.ts';
 import type { FlowState } from '../state/flow-state.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 
@@ -38,6 +39,11 @@ export interface UnseenCall {
    * and its parts (§6.1): it reaches nothing else, and is no code a caller can't bound.
    */
   readonly confined?: boolean;
+  /**
+   * Whether what it may open was noted already (copy-openings.ts), before the call's effects relate
+   * what it was given to what it keeps: those are no holders it opens past.
+   */
+  readonly openingsNoted?: boolean;
 }
 
 /** Runs code nobody sees: other executions, or the code `call` runs. */
@@ -45,14 +51,10 @@ export function runUnseen(analysis: BodyAnalysis, state: FlowState, call?: Unsee
   if (call?.unseen === true && call.confined !== true) {
     analysis.unseen = true;
   }
-  const all = call === undefined || (!analysis.separates && call.confined !== true);
-  const reached = new Set(
-    [
-      ...(all ? state.reach.escaped() : []),
-      ...(call === undefined ? [] : accessFrom(analysis, state, call)),
-    ].filter((node) => analysis.nodes.isTracked(node) && state.reach.isLive(node)),
-  );
-  const held = heldByWords(analysis, state, call);
+  const { reached, held, all } = unseenReach(analysis, state, call);
+  if (call?.openingsNoted !== true) {
+    noteUnseenOpenings(analysis, state, call);
+  }
   for (const path of analysis.nodes.allPaths()) {
     const read = analysis.nodes.pathOf(path);
     if (read?.kind === 'through' && state.reach.isLive(path) && reached.has(read.root)) {
@@ -73,6 +75,37 @@ export function runUnseen(analysis: BodyAnalysis, state: FlowState, call?: Unsee
       cellMayChange({ analysis, state }, node);
     }
   }
+}
+
+/**
+ * What code nobody sees may reach (`reached`), those of it it may only read (`held`), and whether it
+ * reaches everything escaped (`all`).
+ */
+function unseenReach(analysis: BodyAnalysis, state: FlowState, call: UnseenCall | undefined) {
+  const all = call === undefined || (!analysis.separates && call.confined !== true);
+  const reached = new Set(
+    [
+      ...(all ? state.reach.escaped() : []),
+      ...(call === undefined ? [] : accessFrom(analysis, state, call)),
+    ].filter((node) => analysis.nodes.isTracked(node) && state.reach.isLive(node)),
+  );
+  return { reached, held: heldByWords(analysis, state, call), all };
+}
+
+/** Notes what code nobody sees may open of the state it reaches (copy-openings.ts). */
+export function noteUnseenOpenings(
+  analysis: BodyAnalysis,
+  state: FlowState,
+  call: UnseenCall | undefined,
+): void {
+  // State it was given to read only it may still reach otherwise, as code its caller wrote may.
+  const { reached } = unseenReach(analysis, state, call);
+  noteCopyOpenings(
+    { analysis, state },
+    [...reached].filter((node) => mayHoldUnbounded(analysis, node)),
+    true,
+  );
+  noteStateOpening({ analysis, state });
 }
 
 /** What code given `given` may reach: those, the globals, what was leaked, and what they reach. */
@@ -299,4 +332,10 @@ export function relateByTypes(
   } else if (mayReachOne(firstReach, secondReach)) {
     state.reach.addShare(first, second);
   }
+}
+
+/** Whether `node`'s value may hold an unbounded node, which code reaching it may open (rule 1). */
+function mayHoldUnbounded(analysis: BodyAnalysis, node: NodeId): boolean {
+  const type = analysis.nodes.typeOf(node);
+  return type === undefined || analysis.context.facts.holdsUnbounded(type);
 }

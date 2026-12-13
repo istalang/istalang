@@ -67,7 +67,7 @@ describe('a value of a recursive use whose body is a tuple, a function or a nomi
     const source = lines(
       'type Nested = Array<Nested>',
       'fn take(xs: Array<Nested>) -> Int: xs.length()',
-      'fn wrap(n: Nested) -> Int: take([n, n])',
+      'fn wrap(n: Nested) -> Int: take([n, clone(n)])',
     );
     expect(reported(source)).toEqual(reportedNothing);
   });

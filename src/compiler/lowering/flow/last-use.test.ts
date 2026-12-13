@@ -47,7 +47,7 @@ live async fn main() -> Array<Int>:
     const { gives, copies } = await ranCounting(`
 live async fn main() -> Array<Int>:
   let a = [1, 2]
-  let b = a
+  let b = clone(a)
   b.push(3)
   [...a, ...b]
 `);

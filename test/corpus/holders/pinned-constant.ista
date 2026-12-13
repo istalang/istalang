@@ -17,6 +17,6 @@ live async fn main() -> Array<Int>:
 ista async fn _main() -> Array<Int>:
   let p = origin
   p.x = 1
-  let more = digits
+  let more = clone(digits)
   more.push(9)
   [origin.x, origin.y, p.x, p.y, ...more]

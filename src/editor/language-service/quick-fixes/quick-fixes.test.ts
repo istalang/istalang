@@ -65,6 +65,21 @@ describe('a quick fix', () => {
       `${sink}@Doc{"puts"}\nconfined ista fn put(self: Mine): ()\nista fn made() -> any(Sink): Mine{}\n`,
     ],
     [
+      5230,
+      'fn f() -> Array<Int>: { const xs = [1]; let ys = xs; ys.push(2); xs }\n',
+      'fn f() -> Array<Int>: { const xs = [1]; let ys = clone(xs); ys.push(2); xs }\n',
+    ],
+    [
+      5232,
+      'fn f(xs: Array<Int>) -> (Array<Int>, Array<Int>): (xs, xs)\n',
+      'fn f(xs: Array<Int>) -> (Array<Int>, Array<Int>): (xs, clone(xs))\n',
+    ],
+    [
+      5233,
+      'fn f() -> Array<Int>: { const xs = [1]; clone(xs) }\n',
+      'fn f() -> Array<Int>: { const xs = [1]; xs }\n',
+    ],
+    [
       5146,
       'fn f(xs: Array<Int>) -> Bool: xs.any(predicate: fn n: n == 2)\n',
       'fn f(xs: Array<Int>) -> Bool: xs.some(test: fn n: n == 2)\n',

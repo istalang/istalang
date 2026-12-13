@@ -27,7 +27,7 @@ fn unused() -> Int:
 fn generic<T>(x: T) -> Array<T>:
   let xs = []
   xs.push(x)
-  xs.push(x)
+  xs.push(clone(x))
   xs
 
 ista fn work() -> Int: 1

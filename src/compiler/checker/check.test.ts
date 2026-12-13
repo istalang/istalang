@@ -22,7 +22,7 @@ import { preludeProgramOf } from '../binder/bind.test-kit.ts';
 import { diagnose } from '../compile.ts';
 import { cleanModuleExamples } from '../parser/clean-examples.test-kit.ts';
 import { idOf } from '../program/program.test-kit.ts';
-import { inFunction, reported, reportedCodes } from './check.test-kit.ts';
+import { inFunction, reported, reportedCodes, reportedProblems } from './check.test-kit.ts';
 import { checkProgram } from './check.ts';
 import { checkerDiagnostics as reports } from './diagnostics/index.ts';
 
@@ -228,7 +228,7 @@ describe('checking accepts', () => {
       "import Duration from '/std/time'\nfn f() -> Duration: 90m",
     ],
   ])('%s', (_case, text) => {
-    expect(reported(text)).toEqual(reportedNothing);
+    expect(reportedProblems(text)).toEqual(reportedNothing);
   });
 
   it('reports a duration literal where the program lacks the time module', () => {

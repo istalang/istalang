@@ -115,7 +115,7 @@ fn _track(dep: _Dependency):
     const stale = match node->checked:
       case None: true
       case checked:
-        node->reads.some(fn read: {
+        clone(node->reads).some(fn read: {
           bringUpToDate(read)
           read->changed > checked
         })

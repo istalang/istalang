@@ -8,7 +8,7 @@ import * as time from '/std/time'
 struct Cart { items: Array<Int> }
 
 ista async fn grow(cart: Cart):
-  let mine = cart
+  let mine = clone(cart)
   mine.items.push(100)
   mine.items.push(200)
   await time.delay(1ms)

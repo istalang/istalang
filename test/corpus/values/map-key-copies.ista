@@ -16,7 +16,7 @@ ista async fn _main() -> Array<Int>:
   let m: Map<Key, Array<Int>> = [:]
   let v = [10, 20]
   v.push(30)
-  m[k] = v
+  m[clone(k)] = clone(v)
   k.parts.push(4)
   v.push(40)
   const originalKey = Key{parts: [1, 2, 3]}

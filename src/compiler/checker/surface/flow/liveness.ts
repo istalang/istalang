@@ -34,6 +34,47 @@ export function lifeEndsOf(
   flow: FlowFunction,
   facts: ReadFacts,
 ): ReadonlyMap<ValueId, readonly LifeEnd[]> {
+  return new Map(
+    [...usesByValue(flow, facts, 'variables')].map(
+      ([variable, uses]) => [variable, lifeEnds(uses)] as const,
+    ),
+  );
+}
+
+/**
+ * Whether each value of `flow` is alive right after each position: used on some path on before
+ * it is assigned whole (the banner's uses). A temporary, written once, is alive until its last use.
+ */
+export function liveAfterOf(
+  flow: FlowFunction,
+  facts: ReadFacts,
+): (variable: ValueId, at: FlowPosition) => boolean {
+  const alive = new Map(
+    [...usesByValue(flow, facts, 'values')].map(([variable, uses]) => {
+      const entering = liveEntering(uses);
+      const after = new Set<string>();
+      for (const block of flow.blocks.keys()) {
+        walkBack(uses, block, entering, (at, live) => {
+          if (live) {
+            after.add(positionKey(at));
+          }
+        });
+      }
+      return [variable, after] as const;
+    }),
+  );
+  return (variable, at) => alive.get(variable)?.has(positionKey(at)) === true;
+}
+
+/**
+ * What each variable of `flow`, or each value, is used and assigned at, a read borrowing from it
+ * counted a use.
+ */
+function usesByValue(
+  flow: FlowFunction,
+  facts: ReadFacts,
+  of: 'variables' | 'values',
+): ReadonlyMap<ValueId, Uses> {
   const borrows = borrowsOf(flow, facts);
   const { reads, writes } = usesOf(flow);
   const borrowing = new Map<ValueId, FlowPosition[]>();
@@ -44,18 +85,18 @@ export function lifeEndsOf(
   }
   return new Map(
     flow.values.flatMap((value, variable) =>
-      value.kind === 'variable'
+      of === 'values' || value.kind === 'variable'
         ? [
             [
               variable,
-              lifeEnds({
+              {
                 flow,
                 used: positionsOf([
                   ...(reads.get(variable) ?? []),
                   ...(borrowing.get(variable) ?? []),
                 ]),
                 assigned: positionsOf(writes.get(variable) ?? []),
-              }),
+              },
             ] as const,
           ]
         : [],

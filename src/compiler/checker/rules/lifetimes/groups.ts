@@ -70,6 +70,7 @@ export const doesNothing: FunctionAnalysis = {
   violations: [],
   inputTypes: new Map(),
   closures: new Map(),
+  copyOpenings: new Map(),
   defaults: noDefaults,
 };
 
