@@ -29,11 +29,11 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
-import type { FlowFunction, Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
-import { usesOf } from '../../surface/flow/uses.ts';
+import type { FlowFunction, OperationOf } from '../../surface/flow/flow-ir.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
 import type { NominalType, Type } from '../../types/type/index.ts';
 import { codeFlowsOf } from '../flow/function-code.ts';
+import { madeOf } from '../flow/given-values.ts';
 import { nestedFlowsOf } from '../lends/closure-writes.ts';
 import { type Input, rootInput } from '../lifetimes/input.ts';
 import type { Lifetimes } from '../lifetimes/lifetimes.ts';
@@ -219,30 +219,6 @@ function isTestHandle(checker: CheckerContext, type: Type): boolean {
     isTestModulePath(String(declaring)) ||
     (declaring === stdModuleId(languageModules.testing) && isPrivate(declaration.name.text))
   );
-}
-
-/** A value's `make`, followed back through the variables written once that copy it. */
-function madeOf(flow: FlowFunction, value: ValueId): OperationOf<'make'> | undefined {
-  const { writes } = usesOf(flow);
-  let current: ValueId | undefined = value;
-  for (let depth = 0; current !== undefined && depth < flow.values.length; depth += 1) {
-    const writing = writingOf(flow, current, writes.get(current)?.length ?? 0);
-    if (writing?.op === 'make') {
-      return writing;
-    }
-    current = writing?.op === 'copy' ? writing.from : undefined;
-  }
-  return undefined;
-}
-
-/** The one operation writing `value`, where one does. */
-function writingOf(flow: FlowFunction, value: ValueId, writeCount: number): Operation | undefined {
-  if (flow.values[value]?.kind === 'variable' && writeCount !== 1) {
-    return undefined;
-  }
-  return flow.blocks
-    .flatMap(({ operations }) => operations)
-    .find((operation) => 'into' in operation && operation.into === value);
 }
 
 /** What the function a `make` makes does: a closure's summary, or a named function's. */
