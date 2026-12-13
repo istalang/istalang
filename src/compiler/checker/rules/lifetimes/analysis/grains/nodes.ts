@@ -100,12 +100,15 @@ export function inputItem(at: At, node: NodeId, into: NodeId): NodeId | undefine
 
 /**
  * What a write of `value` into `place` does, whatever it writes: behind a node, what it moves out
- * of a handle's field, and the handle's state it writes or the node it opens.
+ * of a handle's field, and the handle's state it writes or the node it opens; a callee's
+ * reassignment, whose value isn't known here, moves nothing out.
  */
-export function nodeWrite(at: At, place: Place, value: NodeId): void {
+export function nodeWrite(at: At, place: Place, value: NodeId | undefined): void {
   const { owner } = placeTarget(at.analysis, at.state, place);
   if (owner.kind === 'heap') {
-    movedOut(at, place, value);
+    if (value !== undefined) {
+      movedOut(at, place, value);
+    }
     heapWritten(at, place, owner.holder);
   }
 }

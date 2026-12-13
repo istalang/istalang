@@ -78,8 +78,11 @@ export interface GrainPolicy {
       readonly lands: Effect['lands'];
     },
   ) => void;
-  /** What a write of `value` into `place` does beyond what every grain does. */
-  readonly written: (at: At, place: Place, value: NodeId) => void;
+  /**
+   * What a write of `value` into `place` does beyond what every grain does; `value` none where a
+   * callee reassigns the place by `&`.
+   */
+  readonly written: (at: At, place: Place, value: NodeId | undefined) => void;
   /** Where an operation's value came from, for the copy demands (nodes.ts `nodeOrigins`). */
   readonly origins: (at: At, operation: Operation) => void;
 }

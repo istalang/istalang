@@ -48,7 +48,7 @@ live async fn main() -> String:
 
 ista async fn _main() -> String:
   let xs = [1, 2]
-  const seen = setAndSee(&xs[0], xs)
+  const seen = setAndSee(&xs[0], clone(xs))
   let items = [Item{n: 1, tags: []}]
   const seenItem = setItem(&items[0], clone(items))
   const box = new Box{v: [0], m: ["k": [1]]}

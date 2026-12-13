@@ -43,10 +43,7 @@ export function openedAndWritten(
     }
   }
   for (const input of summary.reassigns) {
-    const { owner } = bound(input);
-    if (owner?.kind === 'heap') {
-      written(at, [owner.holder.node], owner.holder.type);
-    }
+    reassigned(at, bound(input));
   }
   for (const write of summary.writes) {
     const { nodes, owner } = bound(write.input);
@@ -56,6 +53,20 @@ export function openedAndWritten(
       noteCopyOpenings(at, nodes, false);
     }
     written(at, holders, substitute(write.type));
+  }
+}
+
+/**
+ * A place given by `&` that the callee reassigns: behind a node, the node holding it written, and
+ * the place written there as a write into it is (grains/policy.ts `written`), its value the callee's.
+ */
+function reassigned(at: At, { owner, place }: Bound): void {
+  if (owner?.kind !== 'heap') {
+    return;
+  }
+  written(at, [owner.holder.node], owner.holder.type);
+  if (place !== undefined) {
+    at.analysis.context.policy.written(at, place, undefined);
   }
 }
 
