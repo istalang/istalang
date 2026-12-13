@@ -97,10 +97,21 @@ export class Lends {
     }
   }
 
-  /** Breaks every running lend holding `node`, which a write the checker missed copied or replaced. */
+  /**
+   * Breaks every running lend holding `node`, which a write the checker missed copied or replaced,
+   * and every running lend made from a broken one, whose path goes through it.
+   */
   broke(node: Value): void {
-    if (isHeld(node)) {
-      for (const lend of this.#holding.get(node) ?? []) {
+    const lends = isHeld(node) ? (this.#holding.get(node) ?? []) : [];
+    if (lends.length === 0) {
+      return;
+    }
+    for (const lend of lends) {
+      this.#broken.add(lend);
+    }
+    // The stack runs outermost first, so one pass reaches every lend made from a broken one.
+    for (const lend of this.#active) {
+      if (lend.outer !== undefined && this.#broken.has(lend.outer)) {
         this.#broken.add(lend);
       }
     }
@@ -108,10 +119,8 @@ export class Lends {
 
   /** Panics where `lend`, or a lend it was made from, broke. */
   check(lend: Lend): void {
-    for (let each: Lend | undefined = lend; each !== undefined; each = each.outer) {
-      if (this.#broken.has(each)) {
-        throw new Panic(lentPlaceChanged);
-      }
+    if (this.#broken.has(lend)) {
+      throw new Panic(lentPlaceChanged);
     }
   }
 

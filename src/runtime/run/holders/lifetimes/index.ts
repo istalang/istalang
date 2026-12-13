@@ -22,9 +22,9 @@
  *   wrote values as (`written`). A pinned node is never changed in place.
  * - **Plain** values are neither: `hold` and `letGo` pass over anything that isn't an object, and
  *   a run object made uncounted, its type reaching no disposable, is never counted.
- * - A value changed in place forgets what was derived from it (its hash, its map's table, its
- *   depth, the JSON written of it and the host's object of that JSON), so derived data stays
- *   keyed by values that never change under it.
+ * - A value changed in place forgets what was derived from it (its hash, its depth, the JSON
+ *   written of it and the host's object of that JSON), so derived data stays keyed by values that
+ *   never change under it. A map's key table stays: the in-place writes of its entries keep it.
  * - **What a native gives** may be a value it built or a part of its arguments: its taker `adopt`s
  *   it. A node just built (held by none) is held once and holds each of its parts in turn; a node
  *   something holds already is held once more. What a native removed from a collection is handed

@@ -259,7 +259,7 @@ function stepped(scope: PartScope, from: TypeReference, step: PlaceStep): Reache
       return within('field', step.field, typesOf(fields), `${entry.name}.${name}`);
     }
     case 'element':
-      return elementType(scope, type, step.key);
+      return elementType(scope, type);
     default: {
       const unhandled: never = step;
       return unhandled;
@@ -268,33 +268,17 @@ function stepped(scope: PartScope, from: TypeReference, step: PlaceStep): Reache
 }
 
 /**
- * The type of an `Array`'s or a `Map`'s element, whose container the type table says, stepped
- * into by a key of the container's key type: an array's an `Int`, a position, a map's its `K`.
+ * The type of an `Array`'s or a `Map`'s element, whose container the type table says. Its key's
+ * type is lowering's to get right, as a call's arguments' are: a type reference has no canonical
+ * form here to compare by.
  */
-function elementType(scope: PartScope, from: TypeReference, key: Register): Reached {
+function elementType(scope: PartScope, from: TypeReference): Reached {
   const entry = entryOf(scope, from);
   const role = entry?.kind === 'extern' ? entry.role : undefined;
-  if (entry?.kind !== 'extern' || (role !== 'array' && role !== 'map')) {
-    return { issue: 'it steps into an element of no array or map.' };
-  }
-  const [keyType, element] =
-    role === 'map'
-      ? entry.arguments
-      : [{ kind: 'primitive', name: 'Int' } as const, entry.arguments[0]];
-  const given = scope.entry.registers[key]?.type;
-  if (element === undefined || keyType === undefined) {
-    return { issue: `${entry.name} names no element type.` };
-  }
-  return given !== undefined && sameType(scope, given, keyType)
+  const element = entry?.kind === 'extern' ? entry.arguments[role === 'map' ? 1 : 0] : undefined;
+  return (role === 'array' || role === 'map') && element !== undefined
     ? { type: element }
-    : {
-        issue: `it steps into an element of ${entry.name} by register ${String(key)}, which holds no key of it.`,
-      };
-}
-
-/** Whether two type references name one type, aliases unfolded. */
-function sameType(scope: PartScope, first: TypeReference, second: TypeReference): boolean {
-  return JSON.stringify(unfolded(scope, first)) === JSON.stringify(unfolded(scope, second));
+    : { issue: 'it steps into an element of no array or map.' };
 }
 
 /**

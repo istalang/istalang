@@ -8,8 +8,13 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { arrayValue, holdersOf, structValue } from '../../../definition/values/builders.ts';
-import { valueSemanticsOf } from '../../../definition/values/equality.ts';
+import {
+  arrayValue,
+  holdersOf,
+  structValue,
+  tupleValue,
+} from '../../../definition/values/builders.ts';
+import { type MapValue, valueSemanticsOf } from '../../../definition/values/equality.ts';
 import type { CompositeValue, Value } from '../../../definition/values/values.ts';
 import { Panic } from '../../natives/panic.ts';
 import { lentPlaceChanged } from '../holders/lifetimes/lends.ts';
@@ -155,6 +160,21 @@ describe('a lend', () => {
       new Panic(lentPlaceChanged),
     );
     expect(plain(shifted.cell.value)).toEqual([2n, 3n]);
+  });
+
+  it("writes a map's element by an equal key it holds, keeping its stored key and counts", () => {
+    const values = valueSemanticsOf([]);
+    const stored = tupleValue([arrayValue([1n])]);
+    const over = placesOver(values.mapOf([[stored, 1n]]) as Value);
+    const probe = over.lifetimes.adopt(tupleValue([arrayValue([1n])])) as CompositeValue;
+    over.places.storeCell(over.cell, [element(probe)], 2n, true);
+    const [key, value] = (over.cell.value as MapValue).entries[0] ?? [];
+    expect({
+      same: key === stored,
+      value,
+      stored: holdersOf(stored),
+      probe: holdersOf(probe),
+    }).toEqual({ same: true, value: 2n, stored: 1, probe: 1 });
   });
 
   it("panics where a map's lent entry was removed", () => {
