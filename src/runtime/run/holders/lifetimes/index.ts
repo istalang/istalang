@@ -31,6 +31,8 @@
  *   to its call, and its result takes it over where it holds it, rather than holding it again.
  * - **Copying on every write**, a test's mode (`Writes`), copies even a node with one holder, which
  *   value semantics can't tell apart; a test may be told of each node a write copies.
+ * - **A test build checks copies' causes** (copy-causes.ts): `cloned` is `clone`'s hold, and a write
+ *   copying an `Array` or `Map` other holders share fails unless `clone` made them.
  */
 
 import { forgetDepth } from '../../../../definition/values/depth.ts';
@@ -46,18 +48,12 @@ import { pushAll } from '../../../../foundation/structures/stack.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { panicOf } from '../../../natives/panic.ts';
 import { Reference, type Step } from '../../objects/reference.ts';
-import { RunObject } from '../../objects/run-object.ts';
+import type { RunObject } from '../../objects/run-object.ts';
 import { partAt, replacedAt } from '../../objects/steps.ts';
+import { CopyCauses } from './copy-causes.ts';
 import { Lends } from './lends.ts';
-import {
-  hasOneHolder,
-  heldFirst,
-  heldOnce,
-  isFresh,
-  isNode,
-  pinned,
-  releasedParts,
-} from './node-counts.ts';
+import { hasOneHolder, heldFirst, isFresh, isNode, pinned } from './node-counts.ts';
+import { holdOnce, released } from './releases.ts';
 import { WrittenJson } from './written-json.ts';
 
 /** What disposing an object that lost its last holder does: its `dispose`, its stop, its contents. */
@@ -71,6 +67,8 @@ export interface Writes {
   readonly copied?: (node: CompositeValue) => void;
   /** Whether each commit audits every count against what holds it (count-audit.ts). */
   readonly audits?: boolean;
+  /** Whether a write copying a node other holders share fails unless `clone` made them (copy-causes.ts). */
+  readonly checksCopyCauses?: boolean;
 }
 
 /**
@@ -94,6 +92,8 @@ export class Lifetimes {
   readonly #values: RuntimeValues;
   /** How its writes treat a node with one holder, and whether its commits audit counts. */
   readonly writes: Writes;
+  /** Which holders `clone` made, in a test build checking copies' causes (copy-causes.ts). */
+  readonly copyCauses: CopyCauses | undefined;
   /** The objects that lost their last holder, waiting for the round collecting them. */
   #zeros: RunObject[] | undefined;
   /** Whether a disposal's panic stops none of the others (`disposingPastPanics`). */
@@ -104,10 +104,17 @@ export class Lifetimes {
     this.#values = values;
     this.writes = writes;
     this.lends = new Lends(this);
+    this.copyCauses = writes.checksCopyCauses === true ? new CopyCauses() : undefined;
   }
 
   /** Another holder of `value`; none of a disposed object, which nothing brings back (§16). */
   readonly hold = holdOnce;
+
+  /** `clone`'s holder of `value`: another holder, the cause of the copy a write then pays. */
+  readonly cloned = (value: Value | undefined): void => {
+    holdOnce(value);
+    this.copyCauses?.cloned(value);
+  };
 
   /**
    * Another holder of `value`, which was built here or given by a native or a snapshot: a node
@@ -161,13 +168,13 @@ export class Lifetimes {
     const round = this.#zeros;
     if (round !== undefined) {
       for (const value of values) {
-        released(value, round);
+        released(value, round, this.copyCauses);
       }
       return;
     }
     const zeros: RunObject[] = [];
     for (const value of values) {
-      released(value, zeros);
+      released(value, zeros, this.copyCauses);
     }
     if (zeros.length > 0) {
       this.#zeros = zeros;
@@ -245,12 +252,14 @@ export class Lifetimes {
       this.written.forget(node);
       return node;
     }
+    this.copyCauses?.copying(node, lent);
     this.writes.copied?.(node);
     const copy =
       node.kind === 'map' ? this.#values.copiedMap(node) : withChildValues(node, childValues(node));
     for (const child of childValues(copy)) {
       this.hold(child);
     }
+    this.copyCauses?.copied(node, copy);
     heldFirst(copy);
     this.letGo(node);
     if (lent > 0) {
@@ -335,60 +344,8 @@ export class Lifetimes {
         releasedByRound.push(...this.#dispose(object));
       }
       for (const value of releasedByRound) {
-        released(value, zeros);
+        released(value, zeros, this.copyCauses);
       }
-    }
-  }
-}
-
-/** Lets go of `value` into `zeros`: a node losing its last holder lets go of its parts. */
-function released(first: Value | undefined, zeros: RunObject[]): void {
-  if (first instanceof RunObject) {
-    releaseObject(first, zeros);
-    return;
-  }
-  // Most let-gos leave their node held by another: no walk, nothing allocated.
-  const parts = isNode(first) ? releasedParts(first) : [];
-  if (parts.length === 0) {
-    return;
-  }
-  const pending: Value[] = [];
-  pushParts(pending, parts);
-  for (let value = pending.pop(); value !== undefined; value = pending.pop()) {
-    if (value instanceof RunObject) {
-      releaseObject(value, zeros);
-    } else if (isNode(value)) {
-      pushParts(pending, releasedParts(value));
-    }
-  }
-}
-
-/** Pushes the composite ones of `parts`: a primitive part has no holders to let go of. */
-function pushParts(pending: Value[], parts: readonly Value[]): void {
-  for (const part of parts) {
-    if (typeof part === 'object' && part !== null) {
-      pending.push(part);
-    }
-  }
-}
-
-/** Another holder of `value`; none of a disposed object, which nothing brings back (§16). */
-function holdOnce(value: Value | undefined): void {
-  if (value instanceof RunObject) {
-    if (value.counted && !value.disposed) {
-      value.count += 1;
-    }
-  } else if (isNode(value)) {
-    heldOnce(value);
-  }
-}
-
-/** Lets go of `object`, a counted one into `zeros` once it loses its last holder. */
-function releaseObject(object: RunObject, zeros: RunObject[]): void {
-  if (object.counted && object.count > 0) {
-    object.count -= 1;
-    if (object.count === 0) {
-      zeros.push(object);
     }
   }
 }

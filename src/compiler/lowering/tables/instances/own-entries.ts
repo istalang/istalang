@@ -4,6 +4,8 @@
  * - a struct's fields build the struct, and a variant's its variant (syntax/declarations/
  *   field-defaults.ts);
  * - a derived codec's body the compiler writes from its type (docs/arch/boundary.md);
+ * - the prelude's `clone` is `clone`'s holder of its argument, a share a test build records as
+ *   the cause of the copy a write then pays (proposal 25B, rule 3), written inline where called;
  * - a host extern's wrapper encodes and decodes around its native (§17.4);
  * - a function with a body is that body's code;
  * - a predefined operator's extern standing for a primitive operation (primitive-ops.ts) is that
@@ -17,6 +19,7 @@ import {
   type PrimitiveOp,
   primitiveOfExtern,
 } from '../../../../definition/instructions/primitive-ops.ts';
+import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing.ts';
 import { isHostExtern } from '../../../checker/surface/declared/host-externs.ts';
 import type { JsonDirection } from '../../../checker/surface/declared/json-form.ts';
@@ -39,6 +42,7 @@ export type OwnEntry =
   | { readonly kind: 'body' }
   | { readonly kind: 'native' }
   | { readonly kind: 'derivedCodec'; readonly direction: JsonDirection }
+  | { readonly kind: 'clone' }
   | { readonly kind: 'primitive'; readonly op: PrimitiveOp };
 
 /** What `instance`'s own entry is made of. */
@@ -47,6 +51,9 @@ export function ownEntryOf(lowering: Lowering, instance: FunctionInstance): OwnE
   const { declaration } = instance;
   if (isFieldsFunction(declaration)) {
     return { kind: constructedVariant(declaration) === undefined ? 'struct' : 'constructor' };
+  }
+  if (checker.languageFunctions(wellKnown.clone.role, wellKnown.clone.name).includes(declaration)) {
+    return { kind: 'clone' };
   }
   const direction = derivedCodecDirection(checker, instance);
   if (direction !== undefined) {

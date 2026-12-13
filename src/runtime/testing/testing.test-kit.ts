@@ -7,6 +7,7 @@
 import { stdProgramOf } from '../../compiler/binder/bind.test-kit.ts';
 import { compileTests, diagnose } from '../../compiler/compile.ts';
 import { encodeDefinition } from '../../definition/definition.ts';
+import type { Definition } from '../../definition/tables/index.ts';
 import { renderDiagnostics } from '../../foundation/diagnostics/render.ts';
 import { stdNatives } from '../../stdlib/natives.ts';
 import { ManualClock } from '../clock.ts';
@@ -25,16 +26,29 @@ export async function reportsOf(
   source: string,
   options: ReportsOptions = {},
 ): Promise<readonly TestReport[]> {
+  return await reportsOfDefinition(testDefinitionOf(source), options);
+}
+
+/** The Definition built to run the tests of `source`, a test module importing what it needs. */
+export function testDefinitionOf(source: string): Definition {
   const program = stdProgramOf({ 'main.test.ista': source });
   const compiled = compileTests(program);
   if (compiled.kind !== 'compiled') {
     const problems = renderDiagnostics(diagnose(program));
     throw new Error(`The test module didn't compile (${compiled.kind}):\n${problems.join('\n')}`);
   }
+  return compiled.definition;
+}
+
+/** The reports of running the tests of `definition`, one built to run tests. */
+export async function reportsOfDefinition(
+  definition: Definition,
+  options: ReportsOptions = {},
+): Promise<readonly TestReport[]> {
   const clock = new ManualClock(1_000_000n);
   const { tick } = options;
   const reports: TestReport[] = [];
-  for await (const report of runTests(encodeDefinition(compiled.definition), {
+  for await (const report of runTests(encodeDefinition(definition), {
     natives: stdNatives,
     clock: {
       now: () => {
