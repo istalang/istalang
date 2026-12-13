@@ -1,11 +1,13 @@
 /**
  * Fixes for parameter words a function's body or a parameter's type disagrees with (§6.1; proposal
  * 25B, rule 4): write `esc` on a parameter it keeps, keep a `clone` where it keeps one directly
- * instead, or drop a word it never needs or its type takes none of. A diagnostic about a parameter
+ * instead, or drop a word it never needs or its type takes none of; and declare `confined` a
+ * witness of a requirement that is. A diagnostic about a parameter
  * spans the whole parameter, words included; one about a word spans the words; one a `clone` fixes
  * carries the sites to wrap. The words are rewritten whole, in the order they print.
  */
 
+import type { FunctionDeclaration } from '../../../compiler/syntax/declarations/functions.ts';
 import {
   parameterWordsText,
   type WordsWritten,
@@ -94,3 +96,29 @@ function wordsAt(tree: SyntaxTree, span: Span): ParameterWords | undefined {
 function wordsText(words: WordsWritten): string {
   return parameterWordsText(words).trimEnd();
 }
+
+/** The blank text, newlines included, a declaration's head may follow its annotations by. */
+const leadingWhitespace = /^\s*/u;
+
+/**
+ * Writes `confined` on the witness a diagnostic relates, when it stands in the module fixed: the
+ * head starts past its annotations, where the formatter prints `confined` first (§6.1).
+ */
+export const writeConfined: Fix<readonly unknown[]> = (_, { related }, { tree, module }) => {
+  const [witness] = related;
+  if (witness === undefined || witness.module !== module) {
+    return [];
+  }
+  const declaration = nodesAt(tree, witness.span.start).find(
+    (node): node is FunctionDeclaration =>
+      node.kind === 'FunctionDeclaration' && spanIn(tree, node.span).start === witness.span.start,
+  );
+  if (declaration === undefined) {
+    return [];
+  }
+  const last = declaration.annotations?.at(-1);
+  const after = last === undefined ? witness.span.start : spanIn(tree, last.span).end;
+  const head = after + (leadingWhitespace.exec(tree.source.text.slice(after))?.[0].length ?? 0);
+  const edits = [{ span: { start: head, end: head }, text: 'confined ' }];
+  return [{ kind: 'edits', title: `Declare '${declaration.name.text}' confined`, edits }];
+};

@@ -16,7 +16,7 @@
  *   (rules/disposal/disposal.ts).
  * - Every item's annotations are checked where it stands (rules/annotations/): a function's, a
  *   field's and, of the rest, each declaration's, which none may carry. A function marked
- *   `@Suite` is held to what a suite function may be (rules/testing.ts).
+ *   `@Suite` is held to what a suite function may be (rules/testing/index.ts).
  * - Imports declare nothing else to check.
  */
 
@@ -48,7 +48,7 @@ import {
 } from '../../rules/kinds/data-kinds.ts';
 import { checkSignatureKind } from '../../rules/kinds/signature-kinds.ts';
 import { checkKeeps } from '../../rules/lifetimes/type-facts/externs.ts';
-import { checkSuite } from '../../rules/testing.ts';
+import { checkSuite } from '../../rules/testing/index.ts';
 import { declarationPlace, functionPlace } from '../../surface/declared/checked-annotation.ts';
 import { requirementsOf } from '../../types/traits/trait-record.ts';
 import { outcomeOf } from '../../types/type/functions/futures.ts';

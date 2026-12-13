@@ -19,6 +19,7 @@
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { Asking, TraitGoal } from '../../../contexts/goals.ts';
 import { type Failure, isFailure } from '../../../contexts/goals.ts';
 import type { UseSite } from '../../../contexts/use-site.ts';
@@ -44,6 +45,7 @@ export type WitnessOutcome =
   | { readonly kind: 'call'; readonly call: ResolvedCall }
   | { readonly kind: 'none' }
   | { readonly kind: 'ambiguous' }
+  | { readonly kind: 'unconfined'; readonly witness: FunctionDeclaration }
   | { readonly kind: 'wrongResult'; readonly required: Type; readonly given: Type }
   | { readonly kind: 'failed' }
   | { readonly kind: 'endless' };

@@ -13,34 +13,23 @@ import { placeHolds } from '../body.ts';
 import { partWholes } from '../callers/inputs.ts';
 import type { At, Bound } from '../state/bindings.ts';
 import type { NodeId } from '../state/node-numbering.ts';
+import { isParameterPart } from '../state/paths.ts';
 import { mayReassign } from '../state/value-change.ts';
 import { withWatched } from './given.ts';
+import { readOnlyPositions } from './unseen-given.ts';
 
 /**
- * The parameters of `callee` taken by value without `esc`, at a grain trusting words: the code it
- * runs unseen holds them as it holds its own (`heldByWords`), so it may only read what fills them.
+ * The parameters of `callee` the code it runs unseen may only read what fills (unseen-given.ts).
  */
 export function plainParametersOf(
   at: At,
   callee: FunctionDeclaration | undefined,
 ): ReadonlySet<number> {
-  if (callee === undefined || !at.analysis.context.policy.keepsByWords) {
-    return new Set();
-  }
-  const parameters = at.analysis.context.parametersOf(callee);
-  return new Set(
-    parameters.flatMap(({ passing }, index) =>
-      passing.kind === 'value' && !passing.esc ? [index] : [],
-    ),
+  const parameters = callee === undefined ? [] : at.analysis.context.parametersOf(callee);
+  return readOnlyPositions(
+    at,
+    parameters.map(({ passing }) => passing),
   );
-}
-
-/** Whether `input` is a parameter of `plain`, or a part of one by value. */
-function isPlainPart(input: Input, plain: ReadonlySet<number>): boolean {
-  if (input.kind === 'path') {
-    return input.part.kind !== 'behind' && isPlainPart(input.of, plain);
-  }
-  return input.kind === 'parameter' && plain.has(input.index);
 }
 
 /** What `summary` does to what its inputs are bound to: its effects, leaks and unseen code. */
@@ -69,7 +58,7 @@ export function applyEffects(
   if (summary.unseen) {
     const given = summary.access.flatMap((input) => bound(input).nodes);
     const readOnly = summary.access
-      .filter((input) => isPlainPart(input, plain))
+      .filter((input) => isParameterPart(input, (index) => plain.has(index)))
       .flatMap((input) => bound(input).nodes);
     at.analysis.runUnseen(at.state, { given, readOnly, unseen: true });
   }

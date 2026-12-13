@@ -17,7 +17,7 @@ import runAndReRun from '../testing/re-runs.test'
 type Outcome = Result<Int, String>
 
 # Fills `slot` with `value` once a commit has passed, as another execution would.
-ista async fn later<T>(slot: Slot<T>, value: T) -> Unit:
+ista async fn later<T>(slot: Slot<T>, esc value: T) -> Unit:
   await runtime.commit()
   await slot.put(value)
 
@@ -228,7 +228,7 @@ fn quorumSuite() -> Array<Test>: [
 ]
 
 # A put that can be served now delivers its value. Release the offer before the test proceeds.
-ista fn offer<T>(slot: Slot<T>, value: T):
+ista fn offer<T>(slot: Slot<T>, esc value: T):
   const pending = slot.put(value)
   drop pending
 

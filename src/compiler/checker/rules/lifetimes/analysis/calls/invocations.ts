@@ -31,6 +31,7 @@ import { endPathsThrough } from '../state/paths.ts';
 import { cellMayChange } from '../state/value-change.ts';
 import { relateByTypes } from '../unseen/index.ts';
 import { giveValue } from './given.ts';
+import { type GivenArgument, type UnseenGiven, unseenGiven } from './unseen-given.ts';
 
 /** How a call is made, as a summary is applied at it (calls.ts). */
 interface Made {
@@ -49,13 +50,8 @@ export interface Runner {
     summary: Summary,
     bindings: Bindings,
   ) => void;
-  /** Code nobody sees, given `given`, of which it may only read `readOnly` (calls.ts `unknownCall`). */
-  readonly unknown: (
-    at: At,
-    into: NodeId,
-    given: readonly NodeId[],
-    readOnly: readonly NodeId[],
-  ) => void;
+  /** Code nobody sees, given `given` (calls.ts `unknownCall`). */
+  readonly unknown: (at: At, into: NodeId, given: UnseenGiven) => void;
 }
 
 /**
@@ -277,7 +273,11 @@ function runPassed(
       isAsync: known.call.function.qualifiers.async !== undefined,
     };
     if (summary === undefined) {
-      runner.unknown(at, result, argumentsGiven, readOnlyOf(at, function_, argumentsGiven));
+      runner.unknown(
+        at,
+        result,
+        unseenGiven(at, undefined, typedArguments(at, function_, argumentsGiven)),
+      );
     } else {
       runner.apply(at, called, summary, parameters);
     }
@@ -285,27 +285,23 @@ function runPassed(
     const given = argumentsGiven.map((each) => [each]);
     invokedOwn(at, { into: result, callee: function_, index: known.index, given });
   } else {
-    const readOnly = readOnlyOf(at, function_, argumentsGiven);
-    const called = at.analysis.context.policy.keepsByWords ? [function_] : [];
-    runner.unknown(at, result, [function_, ...argumentsGiven], [...called, ...readOnly]);
+    runner.unknown(
+      at,
+      result,
+      unseenGiven(at, function_, typedArguments(at, function_, argumentsGiven)),
+    );
   }
 }
 
-/**
- * The arguments `argumentsGiven` code nobody sees may only read, at a grain trusting words: those
- * the function value `function_`'s type takes by value with no `esc` (proposal 25B, rule 5).
- */
-function readOnlyOf(
+/** `argumentsGiven` to the function value `function_`, each as its type's item takes it. */
+function typedArguments(
   at: At,
   function_: NodeId,
   argumentsGiven: readonly NodeId[],
-): readonly NodeId[] {
+): readonly GivenArgument[] {
   const type = at.analysis.nodes.typeOf(function_);
-  if (!at.analysis.context.policy.keepsByWords || type?.kind !== 'function') {
-    return [];
-  }
-  return argumentsGiven.filter((_, position) => {
-    const passing = type.parameters[position]?.passing;
-    return passing?.kind === 'value' && !passing.esc;
-  });
+  return argumentsGiven.map((node, position) => ({
+    nodes: [node],
+    passing: type?.kind === 'function' ? type.parameters[position]?.passing : undefined,
+  }));
 }

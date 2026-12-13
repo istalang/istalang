@@ -40,11 +40,16 @@ export interface FileRewrite {
 
 /** `pass` run over every source `embed` finds in `contents`. */
 export function rewriteFile(path: string, contents: string, embed: Embed, pass: Pass): FileRewrite {
-  const { embeddings, skipped } = embed(path, contents);
+  const { embeddings, skipped: unread } = embed(path, contents);
   const applied: Applied[] = [];
   const refused: Refused[] = [];
+  const skipped = [...unread];
   for (const embedding of embeddings) {
-    for (const rewrite of rewritesOf(`${path}:${embedding.at}`, embedding.text, pass)) {
+    const rewrites = rewritesOrThrown(`${path}:${embedding.at}`, embedding.text, pass);
+    if ('thrown' in rewrites) {
+      skipped.push({ at: embedding.at, reason: `the pass threw: ${rewrites.thrown}` });
+    }
+    for (const rewrite of 'thrown' in rewrites ? [] : rewrites) {
       const made = madeIn(embedding, rewrite);
       if ('reason' in made) {
         refused.push(made);
@@ -79,6 +84,36 @@ export function rewritesOf(label: string, text: string, pass: Pass): readonly Re
   }
   return rewrites;
 }
+
+/**
+ * `rewritesOf`, or what the pass threw on `text`: a fragment a pass can't read (a test's source,
+ * broken on purpose) is reported and left as it is, never dropped in silence.
+ */
+function rewritesOrThrown(
+  label: string,
+  text: string,
+  pass: Pass,
+): readonly Rewrite[] | { readonly thrown: string } {
+  try {
+    return rewritesOf(label, text, (input) => {
+      try {
+        return pass(input);
+      } catch (error) {
+        throw new PassThrew(error instanceof Error ? error.message : String(error), {
+          cause: error,
+        });
+      }
+    });
+  } catch (error) {
+    if (error instanceof PassThrew) {
+      return { thrown: error.message };
+    }
+    throw error;
+  }
+}
+
+/** What a pass threw, told apart from the engine's own errors, which stop the run. */
+class PassThrew extends Error {}
 
 /** The rewrites of `text`, offsets past a byte order mark the source text drops included. */
 function rewritesIn(label: string, text: string, pass: Pass): readonly Rewrite[] {

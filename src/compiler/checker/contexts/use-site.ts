@@ -27,7 +27,7 @@ import type { SoughtWitness } from './goals.ts';
 export interface UseSite {
   readonly checker: CheckerContext;
   /** Reports the diagnostic `diagnosticAt` makes at the site's span; a silent site reports none. */
-  readonly report: (diagnosticAt: (at: AnchoredSpan) => Diagnostic<AnchoredSpan>) => void;
+  readonly report: (diagnosticAt: (at: AnchoredSpan) => Diagnostic<AnchoredSpan, ModuleId>) => void;
   /**
    * Whether values cross to the host here, as JSON (§17.2, §17.4). Encodable and Decodable imply
    * Sendable because a value that goes through JSON and back is a copy, sent; a disposable host

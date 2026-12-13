@@ -5,6 +5,7 @@
 
 import type { Part, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import type { Type } from '../../../../types/type/index.ts';
+import type { Input } from '../../input.ts';
 import type { Grain } from '../../type-facts/reach.ts';
 import type { Holder } from '../body.ts';
 import type { FlowState } from './flow-state.ts';
@@ -59,6 +60,34 @@ function itemReadKindOf(part: Part): ReadKind {
     default:
       return 'part';
   }
+}
+
+/**
+ * Whether `input` is a parameter `isParameter` accepts, or a part of one inside its value: never a
+ * handle's state, nor, unless `items`, an item read out of a collection, which is a node of its own
+ * at the `nodes` grain.
+ */
+export function isParameterPart(
+  input: Input,
+  isParameter: (index: number) => boolean,
+  items = true,
+): boolean {
+  switch (input.kind) {
+    case 'parameter':
+      return isParameter(input.index);
+    case 'path':
+      return isInsideRead(input.part, items) && isParameterPart(input.of, isParameter, items);
+    default:
+      return false;
+  }
+}
+
+/** Whether a read of `part` stays inside the value: no handle's state, nor an item unless `items`. */
+function isInsideRead(part: Part, items: boolean): boolean {
+  if (part.kind === 'behind' || part.kind === 'given') {
+    return false;
+  }
+  return items || partReadKindOf(part, 'nodes') !== 'through';
 }
 
 /** A path node: the part `part` of what `root` holds. */

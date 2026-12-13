@@ -9,7 +9,6 @@
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import type { NestedParameter } from '../../check.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
 import { type Input, rootInput } from '../lifetimes/input.ts';
@@ -18,14 +17,7 @@ import type { Summary } from '../lifetimes/summaries/summary.ts';
 /** What `declaration`, written `confined`, writes beyond its parameters, each named once. */
 export function confinedDiagnostics(
   declaration: FunctionDeclaration,
-  {
-    summary,
-    flow,
-  }: {
-    readonly summary: Summary;
-    readonly flow: FlowFunction | undefined;
-    readonly parameters: readonly NestedParameter[];
-  },
+  { summary, flow }: { readonly summary: Summary; readonly flow: FlowFunction | undefined },
 ): readonly Diagnostic<AnchoredSpan>[] {
   if (flow === undefined) {
     return [];
