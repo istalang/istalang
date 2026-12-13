@@ -104,6 +104,12 @@ fn setThenPeek(value: &Int, peek: fn() -> Int) -> Int:
       codes: [codes.closure],
       spanTexts: ['m["a"]'],
     });
+    const adding =
+      'let m = ["a": 1]\nconst peek = fn() -> Int: { m["b"] = 2; 0 }\n_ = setThenPeek(&m["a"], peek)';
+    expect(reported(module(declarations, adding))).toEqual({
+      codes: [codes.closure],
+      spanTexts: ['m["a"]'],
+    });
   });
 
   it('may not be written through a handle that may hold it (S11)', () => {

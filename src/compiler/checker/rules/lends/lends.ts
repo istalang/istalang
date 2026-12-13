@@ -23,11 +23,16 @@ import { nestedFlowsOf } from './closure-writes.ts';
 
 export class Lends {
   readonly #checker: CheckerContext;
-  readonly #reader: LendReader;
+  readonly #reader: Omit<LendReader, 'closureSummaryOf'>;
+  readonly #lifetimes: Pick<Lifetimes, 'summaryAt' | 'closureSummaryOf'>;
   readonly #reports: EntryTable<CheckerNote, FunctionDeclaration, void, ModuleId>;
 
-  constructor(checker: CheckerContext, lifetimes: Pick<Lifetimes, 'summaryAt'>) {
+  constructor(
+    checker: CheckerContext,
+    lifetimes: Pick<Lifetimes, 'summaryAt' | 'closureSummaryOf'>,
+  ) {
     this.#checker = checker;
+    this.#lifetimes = lifetimes;
     this.#reader = {
       checker,
       lifetimes,
@@ -50,10 +55,14 @@ export class Lends {
 
   /** Reports each call of `declaration`'s code, and of the closures it makes, that breaks a lend. */
   #report(declaration: FunctionDeclaration, module: ModuleId): void {
+    const reader: LendReader = {
+      ...this.#reader,
+      closureSummaryOf: (closure) => this.#lifetimes.closureSummaryOf(declaration, closure),
+    };
     for (const own of codeFlowsOf(this.#checker, declaration)) {
       for (const flow of [own, ...nestedFlowsOf(own)]) {
         for (const call of callsOf(flow)) {
-          for (const diagnostic of callLendDiagnostics(this.#reader, flow, call)) {
+          for (const diagnostic of callLendDiagnostics(reader, flow, call)) {
             this.#checker.report(module, diagnostic);
           }
         }
