@@ -24,7 +24,14 @@ import type { Grain } from '../../type-facts/reach.ts';
 import type { At } from '../state/bindings.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import { changeValue } from '../state/value-change.ts';
-import { type MadePart, nodeItemRead, nodeMadePart, nodeOrigins, nodeWrite } from './nodes.ts';
+import {
+  type MadePart,
+  nodeItemRead,
+  nodeMadePart,
+  nodeOrigins,
+  nodeReassigned,
+  nodeWrite,
+} from './nodes.ts';
 
 /** What an analysis does at one grain (the banner). */
 export interface GrainPolicy {
@@ -78,11 +85,10 @@ export interface GrainPolicy {
       readonly lands: Effect['lands'];
     },
   ) => void;
-  /**
-   * What a write of `value` into `place` does beyond what every grain does; `value` none where a
-   * callee reassigns the place by `&`.
-   */
-  readonly written: (at: At, place: Place, value: NodeId | undefined) => void;
+  /** What a write of `value` into `place` does beyond what every grain does. */
+  readonly written: (at: At, place: Place, value: NodeId) => void;
+  /** What a callee reassigning `place`, given by `&`, does beyond what every grain does. */
+  readonly reassigned: (at: At, place: Place) => void;
   /** Where an operation's value came from, for the copy demands (nodes.ts `nodeOrigins`). */
   readonly origins: (at: At, operation: Operation) => void;
 }
@@ -108,6 +114,7 @@ export const grainPolicies: Readonly<Record<Grain, GrainPolicy>> = {
     madePart: handleMadePart,
     itemRead: ({ state }, into, { cursor }) => state.reach.readThrough(into, cursor),
     written: () => undefined,
+    reassigned: () => undefined,
     origins: () => undefined,
     placeWritten: (at, variable, { value }) =>
       changeValue(at, variable, { kind: 'mutation', from: value }),
@@ -122,6 +129,7 @@ export const grainPolicies: Readonly<Record<Grain, GrainPolicy>> = {
     madePart: (at, made, part) => nodeMadePart(at, made, part, handleMadePart),
     itemRead: nodeItemRead,
     written: nodeWrite,
+    reassigned: nodeReassigned,
     origins: nodeOrigins,
     placeWritten: (at, variable, written) =>
       written.lands === 'in'

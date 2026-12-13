@@ -24,8 +24,8 @@
 
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { ValueId } from '../../../surface/flow/flow-ir.ts';
+import { lettingGoOf } from '../../../surface/flow/releases.ts';
 import type { FlowPosition } from '../../../surface/flow/uses.ts';
-import { lettingGoOf } from '../../flow/released.ts';
 import type { CopyHolder, CopyOpening } from '../../lifetimes/analysis/copy-openings.ts';
 import type { SummaryAt } from '../blame.ts';
 import type { CopyFlow } from '../flow-facts.ts';

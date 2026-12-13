@@ -17,21 +17,14 @@
  *   hands the node on instead, the same node those variables hold.
  */
 
-import { memo } from '../../../../../../foundation/structures/memo/index.ts';
-import type {
-  FlowFunction,
-  Operation,
-  OperationOf,
-  Place,
-  ValueId,
-} from '../../../../surface/flow/flow-ir.ts';
+import type { Operation, OperationOf, Place } from '../../../../surface/flow/flow-ir.ts';
 import { isHandleType } from '../../../../types/properties/handles.ts';
 import type { Type } from '../../../../types/type/index.ts';
-import { valuesGivenBy } from '../../../flow/given-values.ts';
+import { clonesOf } from '../../../flow/given-values.ts';
 import { argumentFilling } from '../../../flow/passed-places.ts';
 import { isBehind, ownParameterOf } from '../../input.ts';
 import type { Summary } from '../../summaries/summary.ts';
-import type { BodyAnalysis, Holder } from '../body.ts';
+import type { Holder } from '../body.ts';
 import { isInputRooted, opened, written } from '../callers/inputs.ts';
 import type { At } from '../state/bindings.ts';
 import { holdItemsOf, materialize } from '../state/flow-state/index.ts';
@@ -108,15 +101,23 @@ export function inputItem(at: At, node: NodeId, into: NodeId): NodeId | undefine
 
 /**
  * What a write of `value` into `place` does, whatever it writes: behind a node, what it moves out
- * of a handle's field, and the handle's state it writes or the node it opens; a callee's
- * reassignment, whose value isn't known here, moves nothing out.
+ * of a handle's field, and the handle's state it writes or the node it opens.
  */
-export function nodeWrite(at: At, place: Place, value: NodeId | undefined): void {
+export function nodeWrite(at: At, place: Place, value: NodeId): void {
   const { owner } = placeTarget(at.analysis, at.state, place);
   if (owner.kind === 'heap') {
-    if (value !== undefined) {
-      movedOut(at, place, value);
-    }
+    movedOut(at, place, value);
+    heapWritten(at, place, owner.holder);
+  }
+}
+
+/**
+ * What a callee reassigning `place` by `&` does: behind a node, what a write there writes or opens
+ * (`heapWritten`); its value isn't known here, so it moves nothing out.
+ */
+export function nodeReassigned(at: At, place: Place): void {
+  const { owner } = placeTarget(at.analysis, at.state, place);
+  if (owner.kind === 'heap') {
     heapWritten(at, place, owner.holder);
   }
 }
@@ -219,7 +220,7 @@ function readsState({ analysis, state }: At, operation: Operation, into: NodeId)
 /** The variables the value `operation` gives was cloned from (the banner), none if no clone. */
 function clonedFrom({ analysis, state }: At, operation: Operation): ReadonlySet<NodeId> {
   const { flow } = analysis.nodes;
-  if (!('into' in operation && clonesOf(analysis).has(operation.into))) {
+  if (!('into' in operation && clonesOf(flow, analysis.context.isClone).has(operation.into))) {
     return new Set();
   }
   if (operation.op === 'copy') {
@@ -235,18 +236,6 @@ function clonedFrom({ analysis, state }: At, operation: Operation): ReadonlySet<
     value.kind === 'variable' && each !== source && state.reach.aliases(each, source) ? [each] : [],
   );
   return new Set([source, ...variables]);
-}
-
-const clones = new WeakMap<FlowFunction, ReadonlyMap<ValueId, unknown>>();
-
-/** The values `clone` gives the flow `analysis` runs over (../../../flow/given-values.ts). */
-function clonesOf({ nodes, context }: BodyAnalysis): ReadonlyMap<ValueId, unknown> {
-  return memo(clones, nodes.flow, () =>
-    valuesGivenBy(
-      nodes.flow,
-      ({ call }) => call.kind === 'function' && context.isClone(call.function),
-    ),
-  );
 }
 
 /** Whether `call`'s result holds state: behind an input's handle, or an argument that does. */

@@ -10,6 +10,7 @@
  */
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import type { FlowFunction, Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import { usesOf } from '../../surface/flow/uses.ts';
@@ -18,7 +19,7 @@ import { entryValuesOf } from './entry-values.ts';
 type Call = OperationOf<'call'>;
 
 /** The values the calls `gives` picks give `flow`, each with those calls behind it (the banner). */
-export function valuesGivenBy(
+function valuesGivenBy(
   flow: FlowFunction,
   gives: (call: Call) => boolean,
 ): ReadonlyMap<ValueId, readonly Call[]> {
@@ -63,4 +64,19 @@ const futures = new WeakMap<FlowFunction, ReadonlyMap<ValueId, readonly Call[]>>
 /** The futures of async calls `flow` holds, each with the calls behind it (`valuesGivenBy`). */
 export function futuresOf(flow: FlowFunction): ReadonlyMap<ValueId, readonly Call[]> {
   return memo(futures, flow, () => valuesGivenBy(flow, isAsyncCall));
+}
+
+const clones = new WeakMap<FlowFunction, ReadonlyMap<ValueId, readonly Call[]>>();
+
+/**
+ * The values `clone` gives `flow`, each with the `clone` calls behind it (`valuesGivenBy`);
+ * `isClone` names the program's `clone`, one answer for every flow of it.
+ */
+export function clonesOf(
+  flow: FlowFunction,
+  isClone: (callee: FunctionDeclaration) => boolean,
+): ReadonlyMap<ValueId, readonly Call[]> {
+  return memo(clones, flow, () =>
+    valuesGivenBy(flow, ({ call }) => call.kind === 'function' && isClone(call.function)),
+  );
 }

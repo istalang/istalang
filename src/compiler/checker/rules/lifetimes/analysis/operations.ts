@@ -22,11 +22,11 @@
 
 import { type HandlersBy, handlerBy } from '../../../../../foundation/structures/kind-table.ts';
 import type { Operation, OperationOf, Part, Place } from '../../../surface/flow/flow-ir.ts';
+import { lettingGoOf } from '../../../surface/flow/releases.ts';
 import { traitAsAny } from '../../../types/parts/substitution.ts';
 import { isComputed } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { argumentPassing } from '../../flow/passed-places.ts';
-import { lettingGoOf } from '../../flow/released.ts';
 import { copiedTypes } from '../summaries/dispatch.ts';
 import type { BodyAnalysis } from './body.ts';
 import { endLends, openLentAtWait } from './calls/call-items.ts';

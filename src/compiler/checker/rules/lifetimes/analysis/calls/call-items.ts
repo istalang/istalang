@@ -9,12 +9,12 @@
  *   callee opens is opened there too, past the holders made of it since the call. Only a variable is
  *   lent so (§7.3), which stays one place however often it is reassigned. An `await` of the future,
  *   or of a copy of it (../state/value-change.ts carries the lend), alone, or a `drop` of it, ends the
- *   lend, as it ends the future's frame (../../../flow/released.ts `framesEndedBy`).
+ *   lend, as it ends the future's frame (../../../../surface/flow/releases.ts `framesEndedBy`).
  */
 
 import type { Operation } from '../../../../surface/flow/flow-ir.ts';
+import { framesEndedBy } from '../../../../surface/flow/releases.ts';
 import type { Type } from '../../../../types/type/index.ts';
-import { framesEndedBy } from '../../../flow/released.ts';
 import type { Input } from '../../input.ts';
 import type { Summary } from '../../summaries/summary.ts';
 import { opened, written } from '../callers/inputs.ts';
@@ -60,8 +60,8 @@ export function openedAndWritten(
 
 /**
  * A place given by `&` that the callee reassigns: behind a node, the node holding it written, and,
- * but in a variable's cell, the place written there as a write into it is (grains/policy.ts
- * `written`), its value the callee's.
+ * but in a variable's cell, what the grain does of a reassigned place (grains/policy.ts
+ * `reassigned`).
  */
 function reassigned(at: At, { owner, place }: Bound): void {
   if (owner?.kind !== 'heap') {
@@ -70,7 +70,7 @@ function reassigned(at: At, { owner, place }: Bound): void {
   written(at, [owner.holder.node], owner.holder.type);
   // A cell is its variable's storage: reassigning it replaces the variable's value, opening none.
   if (place !== undefined && !at.analysis.nodes.isCellNode(owner.holder.node)) {
-    at.analysis.context.policy.written(at, place, undefined);
+    at.analysis.context.policy.reassigned(at, place);
   }
 }
 
@@ -125,7 +125,7 @@ export function openLentAtWait(at: At): void {
   }
 }
 
-/** Ends the lends of the futures whose frames `operation` ends (../../../flow/released.ts). */
+/** Ends the lends of the futures whose frames `operation` ends (../../../../surface/flow/releases.ts). */
 export function endLends(state: FlowState, operation: Operation): void {
   for (const future of framesEndedBy(operation)) {
     for (const [call, lend] of state.lends) {

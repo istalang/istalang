@@ -200,6 +200,9 @@
       "src/editor/language-service/workspace.ts"
     ],
     "unit": [
+      // What a flow's operations let go of, one rule for lowering and the checker's rules: lowering
+      // reads where a named read ends, the rules also what a release and a frame's end let go of.
+      "src/compiler/checker/surface/flow/releases.ts",
       // What lowering hands folding, kept whole: a code entry's narrowing stays beside the schema it
       // narrows, though only the entry builders in lowering/functions/ name it.
       "src/compiler/lowering/tables/folding/unfolded.ts",
