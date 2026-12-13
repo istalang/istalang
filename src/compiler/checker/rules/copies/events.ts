@@ -122,8 +122,8 @@ function eventOf(
 
 /**
  * The other holders given a variable's value by keeps before `at` that `holder` was given too, so
- * they hold one node between them, which reach no longer relates once the variable is gone. They
- * still hold at `at`.
+ * they hold one node between them, which reach no longer relates once the variable is gone: an
+ * item each holds, never `holder`'s own node. They still hold at `at`.
  */
 function keptAlike(
   copy: CopyFlow,
@@ -213,7 +213,7 @@ function otherHolders(
     opener.kind === 'value'
       ? [
           ...(opening.own ? copy.clonePartners(opener.value, at) : []),
-          ...keptAlike(copy, summaryAt, opener.value, at),
+          ...(opening.own ? [] : keptAlike(copy, summaryAt, opener.value, at)),
         ]
       : [];
   return [
