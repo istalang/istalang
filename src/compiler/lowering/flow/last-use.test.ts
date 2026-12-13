@@ -186,4 +186,36 @@ live async fn main() -> Array<Int?>:
 `);
     expect({ gives, copies }).toEqual({ gives: [3, 2, 1, null], copies: 0 });
   });
+
+  it('that may reach a disposable lets go at its statement end, as §16 releases temporaries', {
+    timeout: slowTestTimeout,
+  }, async () => {
+    const { gives } = await ranCounting(`
+shared struct Lease:
+  name: String
+  log: Shared<Array<String>>
+
+fn dispose(self: Lease):
+  self->log->value.push("disposed " + self->name)
+
+fn swapped(l: &Lease, log: Shared<Array<String>>) -> Int:
+  l = new Lease{name: "second", log}
+  1
+
+fn size(l: Lease, n: Int) -> Int: n
+
+fn noted(log: Shared<Array<String>>, text: String):
+  log->value.push(text)
+
+live async fn main() -> Array<String>:
+  const log = new Shared<Array<String>>{value: []}
+  if true:
+    let l = new Lease{name: "first", log}
+    const n = size(l, swapped(&l, log))
+    noted(log, "mid")
+  noted(log, "after")
+  log->value
+`);
+    expect(gives).toEqual(['disposed first', 'mid', 'disposed second', 'after']);
+  });
 });

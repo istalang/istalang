@@ -310,7 +310,10 @@ export function selectFlow(builder: FlowBuilder, node: Select): ValueId {
     builder.temporariesIn(() => builder.expression(each.future)),
   );
   const futures = evaluated.map(({ result }) => result);
-  const holds = evaluated.map(({ temporaries }) => temporaries);
+  // A read of a variable at a name is the variable's value, which losing ends nothing of.
+  const holds = evaluated.map(({ temporaries }) =>
+    temporaries.filter((value) => !builder.isReadAtName(value)),
+  );
   for (const held of holds.flat()) {
     builder.scopes.declare(held);
   }

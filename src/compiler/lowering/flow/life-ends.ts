@@ -9,11 +9,11 @@
  * - **Not every variable:** not one in a cell, whose closures hold it too; one the frame borrows, a
  *   parameter or a capture, or a transient's (§7.1); nor a parameter of a flow written inline, a
  *   default's, which the entry holds on past it.
- * - **A held read** is a temporary no statement releases where it reads a variable at a name, the
- *   variable's register to the flow builder; one in the variable's own register, or borrowing, is
- *   no holder of its own. Letting it go at its last use rather than its statement's end is seen only
- *   by what writes copy, so only where its type reaches no disposable; one that may reach one lets
- *   go at the return.
+ * - **A held read** is a holder of its own; one in the variable's own register, or borrowing, is
+ *   not. Letting it go at its last use rather than its statement's end is seen only by what writes
+ *   copy, so only where its type reaches no disposable; one that may reach one lets go where its
+ *   construct releases it (§16), a read of a variable at a name too, which a release lists apart
+ *   (`endsAtRelease`).
  * - **One whose type may reach a disposable** lets go at its block's end (§16), handing its value
  *   over at its last use only where checker surface/flow/hand-overs.ts says, its copy into the
  *   receiver made a move; else nothing lets go of it there.
@@ -83,6 +83,15 @@ export class LastUses {
       this.#endsHere(holder, register) &&
       !this.#scope.context().checker.reachesDisposable(type)
     );
+  }
+
+  /**
+   * Whether `read`, a read of a variable at a name, lets go where its construct releases it: held
+   * in a register of its own, its type reaching a disposable (the banner).
+   */
+  endsAtRelease(read: ValueId): boolean {
+    const register = this.#scope.registerOf(read);
+    return register !== undefined && this.#endsHere(read, register) && !this.endsAtLastUse(read);
   }
 
   #letGo(holders: readonly ValueId[] | undefined, span: AnchoredSpan, at?: FlowPosition): void {
