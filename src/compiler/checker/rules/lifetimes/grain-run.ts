@@ -44,12 +44,11 @@ import {
   hasCode,
   sameGroupAnalyses,
 } from './groups.ts';
-import type { Input, ParameterInvocation, WitnessInput } from './input.ts';
+import type { Input, WitnessInput } from './input.ts';
 import { bodilessSummary, clonedSummary } from './summaries/declaration-summaries.ts';
 import { conversionsOf, witnessesOf, witnessesPutIn } from './summaries/dispatch.ts';
 import { sameValue } from './summaries/given-value.ts';
-import { type CallSummary, sameCallSummary, withProducer } from './summaries/producer.ts';
-import { emptySummary } from './summaries/summary.ts';
+import { emptySummary, type Summary, sameSummary } from './summaries/summary.ts';
 import { type GivenValue, unrelatedValue } from './summaries/summary-items.ts';
 import { summarizedByDeclaration } from './type-facts/externs.ts';
 import type { Grain } from './type-facts/reach.ts';
@@ -76,7 +75,7 @@ export class GrainRun {
   readonly grain: Grain;
   readonly #deps: GrainDeps;
   readonly #analyses: EntryTable<CheckerNote, FunctionDeclaration, GroupAnalyses>;
-  readonly #summaries: EntryTable<CheckerNote, FunctionDeclaration, CallSummary>;
+  readonly #summaries: EntryTable<CheckerNote, FunctionDeclaration, Summary>;
   readonly #defaultResults: EntryTable<CheckerNote, FunctionDeclaration, DefaultResults>;
   /**
    * The witness each instance of a function was given for a requirement, asked at every call of it
@@ -101,7 +100,7 @@ export class GrainRun {
     this.#summaries = checker.entries.table({
       name: `lifetime ${grain} summaries`,
       compute: (declaration: FunctionDeclaration) => this.#summaryOf(declaration),
-      equal: sameCallSummary,
+      equal: sameSummary,
       // A fields function's defaults reaching it again build its value as it stands.
       cyclic: {
         standIn: (declaration) =>
@@ -153,12 +152,12 @@ export class GrainRun {
   }
 
   /** What `call`'s function does at this grain: its summary. */
-  calleeSummary(call: FunctionCall): CallSummary {
+  calleeSummary(call: FunctionCall): Summary {
     return this.summaryOf(call.function);
   }
 
   /** What calling `declaration` does at this grain: its summary entry. */
-  summaryOf(declaration: FunctionDeclaration): CallSummary {
+  summaryOf(declaration: FunctionDeclaration): Summary {
     return this.#summaries.get(declaration);
   }
 
@@ -236,27 +235,12 @@ export class GrainRun {
       return doesNothing;
     }
     const parameters = checker.parametersOf(declaration);
-    const references = referenceParameters(flow, parameters);
-    const kept = keptParameters(flow, parameters);
-    const options = {
+    return analyze(context, flow, {
       isAsync: declaration.qualifiers.async !== undefined,
-      references,
-      kept,
+      references: referenceParameters(flow, parameters),
+      kept: keptParameters(flow, parameters),
       recursive,
-    };
-    const analyzeBody = (invocation?: ParameterInvocation) =>
-      analyze(context, flow, { ...options, invocation });
-    const own = analyzeBody();
-    if (
-      context.policy.substitutesCallbacks ||
-      recursive ||
-      options.isAsync ||
-      references.size > 0 ||
-      context.facts.tracked(checker.resultOf(declaration))
-    ) {
-      return own;
-    }
-    return { ...own, summary: withProducer(own.summary, parameters, analyzeBody) };
+    });
   }
 
   /**
@@ -278,7 +262,7 @@ export class GrainRun {
    * body's summary, a native's declaration (design.md §6.4) or a fields function's construction,
    * each with what its defaults do, since a call may run any of them.
    */
-  #summaryOf(declaration: FunctionDeclaration): CallSummary {
+  #summaryOf(declaration: FunctionDeclaration): Summary {
     const { checker } = this.#deps;
     const cloned = clonedSummary(checker, declaration, this.grain);
     if (cloned !== undefined) {

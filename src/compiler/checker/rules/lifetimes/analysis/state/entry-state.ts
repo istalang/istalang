@@ -55,7 +55,6 @@ export function entryState(analysis: BodyAnalysis): FlowState {
 function inputsAtEntry(nodes: Nodes, reach: ReachState): FlowState {
   const state: FlowState = {
     reach,
-    invocation: nodes.invocation === undefined ? undefined : 'pending',
     canon: new Map(),
     callees: new Map(),
     gives: new Map(),

@@ -57,6 +57,18 @@ fn copied(o: Order, into: Archive): into->all.push(clone(o))`;
     );
     expect(reported('fn now(f: fn() -> Int) -> Int: f()')).toEqual(reportedNothing);
   });
+
+  it('is no escape where only a lambda that runs during the call calls it', () => {
+    const throughMap =
+      'fn each(f: fn(Int) -> Int, xs: Array<Int>) -> Array<Int>: xs.map(fn x: f(x))';
+    const throughOwn = `fn run(body: fn(Int) -> Int) -> Int: body(1)
+fn outer(f: fn(Int) -> Int) -> Int: run(fn x: f(x))`;
+    expect(reported(throughMap)).toEqual(reportedNothing);
+    expect(reported(throughOwn)).toEqual(reportedNothing);
+    expect(reported('fn kept(f: fn(Int) -> Int) -> fn(Int) -> Int: fn x: f(x)').codes).toEqual([
+      codes.called,
+    ]);
+  });
 });
 
 describe('a plain parameter kept in each kind of holder', () => {

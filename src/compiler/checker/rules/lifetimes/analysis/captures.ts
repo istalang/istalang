@@ -9,6 +9,7 @@ import type { FlowFunction, OperationOf } from '../../../surface/flow/flow-ir.ts
 import { inputKey } from '../input.ts';
 import { escapingCycles } from '../summaries/escaping.ts';
 import type { Conversion } from '../summaries/summary-items.ts';
+import { nodesAreValues } from '../type-facts/reach.ts';
 import type { At, Bound } from './state/bindings.ts';
 import { type MadeClosure, materialize } from './state/flow-state.ts';
 import type { NodeId } from './state/node-numbering.ts';
@@ -86,9 +87,7 @@ function retainSlot(
   if (analysis.nodes.isTracked(into)) {
     state.reach.hold(into, slot);
   }
-  // At a grain trusting words a capture goes where its closure goes, which leaks it only when it
-  // is handed to code that may keep it (unseen/index.ts).
-  if (!analysis.context.policy.keepsByWords) {
+  if (!nodesAreValues(analysis.context.facts.grain)) {
     analysis.leak(state, held);
   }
 }

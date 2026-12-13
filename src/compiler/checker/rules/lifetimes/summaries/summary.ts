@@ -12,12 +12,11 @@
  *   holder types of writes that close a cycle for any arguments.
  * - Call reach includes what an async frame holds at any await and its result. The future's settled
  *   value has its own relations, independent of how long the frame lives. Leaks, unseen code and
- *   calls of supplied functions describe which inputs that code can reach. Heap observations can
- *   order a callback even without a write.
+ *   calls of supplied functions describe which inputs that code can reach.
  * - **One shape at both grains** (type-facts/reach.ts): `requirements`, `always`, `conversions` and
- *   a producer are the `handles` grain's, `opens`, `writes`, `invocations` and the lends of its `&`
- *   parameters (`lendsToAsync`, `lendsToCalls`) the `nodes` grain's,
- *   each empty at the other. One fields table keeps one form, one equality and one composition for
+ *   `invocations` are both grains' alike; `requirements`, `always` and `conversions` are the
+ *   `handles` grain's, `opens`, `writes` and the lends of its `&` parameters (`lendsToAsync`,
+ *   `lendsToCalls`) the `nodes` grain's, each empty at the other. One fields table keeps one form, one equality and one composition for
  *   every summary, which two shapes would each need their own of.
  * - A native's `@Keeps` supplies writes and requirements. Its handle result holds its arguments.
  *   A value result can take their parts and what argument handles hold, including what any
@@ -62,8 +61,6 @@ export interface Summary {
   readonly callReach: readonly Input[];
   readonly leaks: readonly Input[];
   readonly unseen: boolean;
-  /** Whether observing or changing mutable state can order this call against a callback. */
-  readonly observesHeap: boolean;
   /**
    * The function values among its inputs it calls: a caller giving one it made knows that code,
    * so calling those is no unseen code of its own (design.md §5.4).
@@ -217,7 +214,6 @@ function joinedInvocations(invocations: readonly Invocation[]): readonly Invocat
  */
 const summaryFields: { readonly [Field in keyof Summary]: SummaryField<Summary[Field]> } = {
   unseen: flagField,
-  observesHeap: flagField,
   calls: inputsField,
   reassigns: inputsField,
   access: inputsField,
