@@ -1,0 +1,20 @@
+/*
+ * The example app's stylesheet: Tailwind, then the renderer's theme (which has Tailwind scan the
+ * renderer), then the app's own font and page. The app's shell uses the renderer's `fb-*` colors,
+ * so the page and its forms share one palette, light and dark.
+ */
+
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "../form-builder/renderer/renderer.css";
+
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    @apply bg-fb-sunken font-sans text-fb-ink antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+}

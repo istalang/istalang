@@ -159,6 +159,12 @@
       }
     },
     {
+      // FormBuilder's stylesheets are Tailwind (v4) entries: `@theme`, `@source`, `@custom-variant`
+      // and `@apply` are its directives.
+      "includes": ["examples/FormBuilder/**/*.css"],
+      "css": { "parser": { "tailwindDirectives": true } }
+    },
+    {
       // Mocked sources and a demo's scripted events are data: their numbers are the values a form
       // is filled or served with.
       "includes": [

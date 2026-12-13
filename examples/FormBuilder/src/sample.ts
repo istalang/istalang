@@ -6,11 +6,15 @@
  */
 
 import type { LiveProgram } from 'istalang/live';
+import type { LucideIcon } from 'lucide-react';
 import type { FormStart, Sources } from '../form-builder/renderer/form-session.ts';
 import { library } from './library.ts';
 
 export interface Sample {
   readonly title: string;
+  /** What the form shows off, a line under its title in the picker. */
+  readonly summary: string;
+  readonly icon: LucideIcon;
   readonly program: LiveProgram;
   readonly sources: Sources;
 }
