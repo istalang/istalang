@@ -93,5 +93,10 @@ REOPEN (full verify of the task branch with p4c merged failed 6 files):
 - `runtime/testing/mocks.test.ts`, `proposal-13-transients.test.ts`: genuine. A mock handle, a future let
   go of at the end, whose disposal runs code, while the result is a read of state: `clone(log->value)`,
   the reason in the test.
-- `test/regressions/live-disposal-wins.ista` (sweep slice 4): genuine. The block lets go of the future
-  `running` before the statement's held read of `gate.waiting->value`: `clone(…)`, the reason in it.
+- `test/regressions/live-disposal-wins.ista` (sweep slice 4): spurious (review). The demand depended on
+  statement position: a block's tail released its temporaries after the block's variables, any other
+  statement before them. The flow builder (flow/build/index.ts `block`) now releases the tail's
+  temporaries, but the block's value, in the block, as any statement's; lowering reads the same order.
+  The regression is unchanged; releases.test.ts and disposals.test.ts state the order.
+- Typecheck (QA): `originOf`'s operation typed in its loop.
+- Debt (review, → p4e): `originOf` flow-insensitive for entry-valued variables.
