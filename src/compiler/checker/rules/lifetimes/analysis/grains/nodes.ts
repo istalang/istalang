@@ -13,6 +13,7 @@
  *   of its own, made to be held across what may change state.
  */
 
+import { isBehindPart } from '../../../../surface/flow/flow-graph.ts';
 import type { Operation, OperationOf, Place } from '../../../../surface/flow/flow-ir.ts';
 import { isHandleType } from '../../../../types/properties/handles.ts';
 import type { Type } from '../../../../types/type/index.ts';
@@ -154,7 +155,7 @@ function movedOut({ analysis, state }: At, place: Place, value: NodeId): void {
 function heapWritten(at: At, place: Place, holder: Holder): void {
   const { grain } = at.analysis.context.facts;
   const last = place.path.findLast(({ part }) => partReadKindOf(part, grain) === 'through');
-  if (last?.part.kind === 'behind' || last?.part.kind === 'given') {
+  if (last !== undefined && isBehindPart(last.part)) {
     written(at, [holder.node], holder.type);
   } else {
     opened(at, [holder.node], holder.type);

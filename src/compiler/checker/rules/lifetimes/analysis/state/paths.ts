@@ -3,6 +3,7 @@
  * that could change, including the proof that a captured cell is the current lexical instance.
  */
 
+import { isBehindPart } from '../../../../surface/flow/flow-graph.ts';
 import type { Part, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import type { Input } from '../../input.ts';
@@ -41,7 +42,7 @@ export function readKindOf(part: NodePart, grain: Grain): ReadKind | 'saved' {
 
 /** How a read of the flow's part `part` reaches it, at `grain`. */
 export function partReadKindOf(part: Part, grain: Grain): ReadKind {
-  if (part.kind === 'behind' || part.kind === 'given') {
+  if (isBehindPart(part)) {
     return 'through';
   }
   return nodesAreValues(grain) ? itemReadKindOf(part) : 'part';
@@ -87,7 +88,7 @@ export function isParameterPart(
 
 /** Whether a read of `part` stays inside the value: no handle's state, nor an item unless `items`. */
 function isInsideRead(part: Part, items: boolean): boolean {
-  if (part.kind === 'behind' || part.kind === 'given') {
+  if (isBehindPart(part)) {
     return false;
   }
   return items || partReadKindOf(part, 'nodes') !== 'through';

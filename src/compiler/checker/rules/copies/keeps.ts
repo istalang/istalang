@@ -12,6 +12,7 @@
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
+import { isBehindPart } from '../../surface/flow/flow-graph.ts';
 import type { Operation, OperationOf, Place, ValueId } from '../../surface/flow/flow-ir.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
 import { parameterFilledBy } from '../flow/passed-places.ts';
@@ -154,7 +155,7 @@ function isPlacePassedBehind(call: OperationOf<'call'>, index: number): boolean 
 
 /** Whether `place` lies behind a handle (or what a future gives), state the flow doesn't own. */
 function isBehindPlace(place: Place): boolean {
-  return place.path.some(({ part }) => part.kind === 'behind' || part.kind === 'given');
+  return place.path.some(({ part }) => isBehindPart(part));
 }
 
 /** Every value the flow's operations keep, with where, once per flow. */
