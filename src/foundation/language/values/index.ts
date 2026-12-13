@@ -14,9 +14,9 @@
  * - **Changed in place:** a value is immutable to everything but its builder: `mapOf` sets each
  *   entry in the map it builds, and the runtime changes a value in place only when nothing else
  *   holds it (runtime/run/holders/lifetimes/index.ts). A map's entries change through
- *   `setEntryInPlace`, which keeps its table, so building a map key by key hashes each key once,
- *   and through `deleteEntryInPlace`; `copiedMap` copies a map with its table; `forget` drops what
- *   was derived from a value that changed otherwise.
+ *   `setEntryInPlace` and `deleteEntryInPlace` alone, which keep its table true, so building a map
+ *   key by key, or writing its entries in place, hashes each key once; `copiedMap` copies a map
+ *   with its table; `forget` drops the hash of a value that changed in place.
  * - Setting a key a map holds keeps its place; a new key goes last. So a map literal's later entry
  *   for an equal key replaces the earlier one's value, where the earlier one stood.
  * - Every walk keeps its own stack, so a value of any depth compares and hashes without exhausting
@@ -145,7 +145,9 @@ export class ValueSemantics<Value> {
     if (position === undefined) {
       return undefined;
     }
-    this.forget(map);
+    // Positions past the deleted entry shift down; dropping the table costs no more than the splice.
+    this.#hashes.delete(map);
+    this.#tables.delete(map);
     return (map.entries as (readonly [Value, Value])[]).splice(position, 1)[0];
   };
 
@@ -162,10 +164,12 @@ export class ValueSemantics<Value> {
     return copy;
   };
 
-  /** Forgets `composite`'s hash, and a map's table, once it changed in place. */
+  /**
+   * Forgets `composite`'s hash once it changed in place. A map's table stays: its entries change
+   * only through `setEntryInPlace` and `deleteEntryInPlace`, which keep it true.
+   */
   readonly forget = (composite: object): void => {
     this.#hashes.delete(composite);
-    this.#tables.delete(composite as MapOf<Value>);
   };
 
   /** A map of `entries` in order, a later entry of an equal key replacing the earlier's value. */
