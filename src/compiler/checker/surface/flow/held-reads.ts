@@ -310,8 +310,8 @@ function isInlineClone(
 /**
  * Whether `operation` may run code that reaches what a cell, reference or handle holds. Writing a
  * variable ends what it held, whose disposal runs code too (`readFactsOf`). A read of a variable at
- * a name a release ends (`namedReads`) holds nothing but where it holds its value, so it runs code only
- * where its type may reach a disposable (`disposing`).
+ * a name a release ends (`namedReads`) holds nothing but where it holds its value, so it runs code
+ * only where its type may reach a disposable (`disposing`).
  */
 function runsCode(operation: Operation, disposing: (value: ValueId) => boolean): boolean {
   switch (operation.op) {

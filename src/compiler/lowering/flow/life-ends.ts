@@ -1,10 +1,10 @@
 /**
  * Where a flow's holders let go at their last use (proposal 25B, rule 3; writer.ts): checker
- * surface/flow/liveness.ts `lifeEndsOf` says where each dies, a variable or a read holding its value
- * in a register of its own (checker surface/flow/held-reads.ts), and lowering lets go there, right
- * after an operation, or entering a block: on an edge into it, or past the exit of a block going to
- * it, which no successor lives on past (a branch's test, its last use). A copy out of it just
- * before then moves instead (`CodeWriter.letGoAtLastUse`).
+ * surface/flow/liveness.ts `lifeEndsOf` says where each dies, a variable or a read holding its
+ * value in a register of its own (checker surface/flow/held-reads.ts), and lowering lets go there,
+ * right after an operation, or entering a block: on an edge into it, or past the exit of a block
+ * going to it, which no successor lives on past (a branch's test, its last use). A copy out of it
+ * just before then moves instead (`CodeWriter.letGoAtLastUse`).
  *
  * - **Not every variable:** not one in a cell, whose closures hold it too; one the frame borrows, a
  *   parameter or a capture, or a transient's (§7.1); nor a parameter of a flow written inline, a

@@ -26,8 +26,9 @@
  *   `return` releases everything, a function's own block included. Assigning a variable ends what
  *   it held, with no operation of its own.
  * - **A read of a variable at a name** is the variable's value as it stands, a temporary computed
- *   nothing of, which the construct releases apart (`namedReads`): it ends nothing unless it held its
- *   value (held-reads.ts), a holder of its own, which lowering lets go of there or at its last use.
+ *   nothing of, which the construct releases apart (`namedReads`): it ends nothing unless it held
+ *   its value (held-reads.ts), a holder of its own, which lowering lets go of there or at its last
+ *   use.
  */
 
 import type { VariableEntity } from '../../../binder/entities/variables.ts';
