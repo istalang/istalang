@@ -9,7 +9,7 @@
 
 import { typeKeys } from '../../../types/identity/type-keys.ts';
 import type { AnyType, Type } from '../../../types/type/index.ts';
-import { exactInputKey, type Input } from '../input.ts';
+import { exactInputKey, type Input, type InvokedInput } from '../input.ts';
 
 /** A call making `from` reach `to`, or only what `to` reaches (`inside`). */
 export interface Effect {
@@ -58,13 +58,15 @@ export interface LentToCall {
 }
 
 /**
- * The calls a function makes of its function parameter `parameter`, each argument related to its
- * inputs as `arguments` says: what a caller knowing the function passed substitutes at each call
- * (proposal 25B, rule 5).
+ * The calls a function makes of its function input `of`, a function parameter or a witness, each
+ * argument related to its inputs as `arguments` says: what a caller knowing the function passed,
+ * or the witness its instantiation gives, substitutes at each call (proposal 25B, rule 5).
  */
 export interface Invocation {
-  readonly parameter: number;
+  readonly of: InvokedInput;
   readonly arguments: readonly GivenValue[];
+  /** What a call of it gives, as the function calls it: the type of its invocation input. */
+  readonly result: Type;
 }
 
 /**

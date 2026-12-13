@@ -15,21 +15,36 @@ import type { At, Bound } from '../state/bindings.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import { isParameterPart } from '../state/paths.ts';
 import { mayReassign } from '../state/value-change.ts';
+import type { Instantiation } from './composition.ts';
 import { withWatched } from './given.ts';
 import { readOnlyPositions } from './unseen-given.ts';
 
 /**
- * The parameters of `callee` the code it runs unseen may only read what fills (unseen-given.ts).
+ * The parameters the code a call's callee runs unseen may only read what fills (unseen-given.ts):
+ * a function's own; for members' witnesses, those every member's takes so.
  */
-export function plainParametersOf(
-  at: At,
-  callee: FunctionDeclaration | undefined,
-): ReadonlySet<number> {
-  const parameters = callee === undefined ? [] : at.analysis.context.parametersOf(callee);
-  return readOnlyPositions(
-    at,
-    parameters.map(({ passing }) => passing),
+export function plainParametersOf(at: At, instance: Instantiation): ReadonlySet<number> {
+  const callees = calleesOf(instance);
+  const each = callees.map((callee) =>
+    readOnlyPositions(
+      at,
+      at.analysis.context.parametersOf(callee).map(({ passing }) => passing),
+    ),
   );
+  const [first = new Set<number>(), ...others] = each;
+  return new Set([...first].filter((index) => others.every((positions) => positions.has(index))));
+}
+
+/** The functions an instantiation calls: none for a body's own. */
+function calleesOf(instance: Instantiation): readonly FunctionDeclaration[] {
+  switch (instance.kind) {
+    case 'call':
+      return [instance.call.function];
+    case 'members':
+      return instance.calls.map(({ function: callee }) => callee);
+    default:
+      return [];
+  }
 }
 
 /** What `summary` does to what its inputs are bound to: its effects, leaks and unseen code. */
