@@ -126,3 +126,41 @@ result's items (the input's state or items), as K8's openings already lift to `i
   escaped or reached through `readThrough`'s share over-approximation. `withWatched` relates a
   watched value to every live node; restricting it to escaped ones fails two handle-grain tests
   (`producer-call.test.ts`, a destination returned through a weak reference), so it stays.
+
+## Found by bonu (step 3, shares carry where they hold)
+
+- **Repro in one module:** `src/compiler/checker/rules/copies/formbuilder-views.repro.test.ts` on
+  branch `wip/p4e-share-depth` (abf5fb8ca): FormBuilder's `computed.ista` inlined plus a cut-down
+  `LayoutView.build`/`draw`; 5230 ×3 with `isOnlyHolder` switched off (`events.ts eventOf`), none
+  with it on. Faster than the FormBuilder scan, and one analysis to trace.
+- **Option (a) as worded doesn't pay it.** In `draw`, the global (-1, `computed`'s `view` cell)
+  shares the `nodes` cell (86) only through nodes the cell reaches, but -1 *reaches* those nodes
+  (the Drawns, escaped watched values) and the content read through the cell (160, `Array<Node>`)
+  may alias them by types (`mayHoldOne(Array<Node>, Drawn)`: both may hold an `Array<Node>`
+  directly), and `readThrough` makes `into` alias everything `from` reaches. So "a share explained
+  by a node `from` reaches is no reach of `into`" would drop a reach the alias closure still owes.
+- **Real root:** `nodes.push(node)` keeps a watched value (related by types to every live node,
+  `withWatched`) into the cell through the heap owner (`effects.ts written`, `owner.kind === 'heap'`
+  → `link(cell, value)`), which records the cell reaching the value and everything it may alias
+  (the Drawns) with no depth. The value lands *behind* the cell's content (an item of the array),
+  yet `readThrough` makes the content alias all of it, and every sharer of those comes to reach the
+  content. What is missing is depth, not a witness: a reach/share pair holds *in* what its first
+  node holds directly, or only *behind* it.
+- **WIP mechanism (`wip/p4e-share-depth`):** `ReachState` keeps `#reachIn`/`#shareIn`, the pairs that
+  may hold in (the complement, so a join's union stays sound; default in). `link(..., behind)`
+  (heap owner, `nodes` grain, landing `behind`: policy `keepsLandBehind`) adds its pairs behind;
+  `link` keeps the depth the value has for each target and each reacher has for the holder (the
+  self-link of `reachesItself` would otherwise re-add every target as in); `#contained` copies the
+  part's depth; `readThrough` aliases `into` only with what `from` reaches in, and makes only
+  in-sharers reach it. Unit test in `reach-state.test.ts` (red before). Copies + lifetimes tests
+  (273) green, scan unchanged, but the 6 stay: other propagation still defaults to in (traced as
+  far as a `readPart` of a `View` whose whole already shared "in"; `hold`, `share`, `readMovedOut`,
+  `holdItemsOf`, `relateByTypes` all add in). Also over the 400-line lint: `reach-state.ts` needs
+  folder-izing (4 importers) before it lands.
+- **Don't** mark a plain variable's `placeWritten` link behind: for an array variable,
+  `readThrough` reads exactly its items, so its items are what is "in" it; that broke S3 and S10.
+  Behind is relative to what `readThrough` reads: a cell's content, a handle's state.
+- **Open question for the next step:** finishing needs every relation-propagating operation to
+  carry depth (the list above), and `hold` could say precisely that what the held part reaches is
+  behind the new handle's content. The alternative is narrower: let `withWatched`'s value not
+  relate by types to a made-here, never-escaped cell's content.
