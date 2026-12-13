@@ -53,6 +53,7 @@ import { unionStoodFor } from '../../types/conditions/reading/open-bounds.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { keyMembers } from '../../types/traits/fields/struct-keys.ts';
 import type { Type } from '../../types/type/index.ts';
+import { keyName } from '../../types/type/literals.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import { elementSlotOf } from '../../types/type/well-known.ts';
 import { runsAtOnce, writeElement } from './collection-functions.ts';
@@ -197,10 +198,7 @@ export function severalKeyedFields(
  * type parameter, one key per instantiation (§8.1, §10.2).
  */
 function isSingleKey(checker: CheckerContext, key: Type): boolean {
-  return (
-    (key.kind === 'literal' && typeof key.value === 'string') ||
-    unionStoodFor(key, checker.fitting) !== undefined
-  );
+  return keyName(key) !== undefined || unionStoodFor(key, checker.fitting) !== undefined;
 }
 
 /**

@@ -1,8 +1,8 @@
 /**
  * Whether two places overlap (§4.5, §7.3; proposal 25B, rule 7), the one predicate over a place's
- * root and steps: an assignment writing two places asks it (constructs/statements/
- * distinct-places.ts); the `&` arguments of one call are checked apart, by syntax
- * (resolution/calls/places.ts).
+ * root and steps. Each producer of places has one converter to that path: an assignment's
+ * targets, off the syntax (constructs/statements/distinct-places.ts), and a flow's places
+ * (rules/flow/place-paths.ts), which the lend rule and the copies a `clone` asks for read.
  *
  * - **A place is a root and steps** (`OverlapPath`): a field or tuple element by name, an element
  *   whose key is known only when running, or the value behind a handle. A step that is the same
@@ -12,7 +12,7 @@
  *   What lies behind a handle is the handle's state, not its holder's storage, so a place and one
  *   reaching past a handle beneath it don't overlap (`x` and `x->a`).
  * - **Through handles:** two places reaching through handles that `mayAlias` says may be one overlap
- *   maybe, by the paths after those handles. Handles known apart (`mayAlias` never) leave paths
+ *   maybe, by the paths after those handles. Handles known apart (no `mayAlias`) leave paths
  *   alone to decide.
  */
 
@@ -44,7 +44,7 @@ export type MayAlias<Root> = (first: HandleAt<Root>, second: HandleAt<Root>) => 
 export function overlaps<Root>(
   first: OverlapPath<Root>,
   second: OverlapPath<Root>,
-  mayAlias: MayAlias<Root>,
+  mayAlias: MayAlias<Root> = () => false,
 ): Overlap {
   let overlap = first.root === second.root ? pathOverlap(first.steps, second.steps) : 'none';
   for (const at of handleSteps(first)) {

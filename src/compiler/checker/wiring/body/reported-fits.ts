@@ -26,8 +26,8 @@ import type { TypedProducer } from '../../types/fitting/producer.ts';
 import { traitBoundOn } from '../../types/parts/substitution.ts';
 import { traitBoundText, typeText, typeTextsTogether } from '../../types/text/type-text.ts';
 import { entryConditionOf } from '../../types/traits/conditions/known.ts';
-import { keyName } from '../../types/traits/fields/struct-keys.ts';
 import type { AnyType, Type } from '../../types/type/index.ts';
+import { keyName } from '../../types/type/literals.ts';
 import { budgetHolding } from '../../types/type/type-rules.ts';
 
 /**

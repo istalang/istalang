@@ -44,6 +44,7 @@ import {
   parameterType,
   type Type,
 } from '../../type/index.ts';
+import { keyName } from '../../type/literals.ts';
 import { errorType } from '../../type/primitives.ts';
 import { nestedConditionAt } from '../names/nested-conditions.ts';
 import { writtenInOf } from '../names/written-in.ts';
@@ -151,9 +152,7 @@ function mappedKeysWritten(
     return keys;
   }
   const at: AnchoredSpan = writtenMemberOf(entry.parameter)?.span ?? entry.parameter.span;
-  const names = membersOf(keys).flatMap((key) =>
-    key.kind === 'literal' && typeof key.value === 'string' ? [key.value] : [],
-  );
+  const names = membersOf(keys).flatMap((key) => keyName(key) ?? []);
   if (!membersOf(keys).every((key) => isKey(checker, key))) {
     reportWritten(written, checkerDiagnostics.mappedKeysNotNames(at, typeText(keys)));
     return errorType;

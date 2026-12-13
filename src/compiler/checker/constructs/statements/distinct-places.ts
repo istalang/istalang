@@ -4,9 +4,10 @@
  * the steps from it. A place reaching through an element, whose key is known only when running, is
  * never one written twice.
  *
- * It reads the places off the syntax, as the lend rule reads a call's off its flow (rules/lends/
- * place-paths.ts): the assignment is checked before its body's flow exists, and asks only whether
- * two places are surely one, which names decide. Both meet at `overlaps`, through its own path.
+ * It reads the places off the syntax, where a flow's are read off the flow (rules/flow/
+ * place-paths.ts): the assignment is checked before its body's flow exists, and the flow neither
+ * groups writes by assignment nor roots a place behind a handle at its variable (each reads the
+ * handle anew). Both meet at `overlaps`, through its own path.
  */
 
 import type { VariableEntity } from '../../../binder/entities/variables.ts';
@@ -17,6 +18,7 @@ import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { AssignedPart } from '../../surface/body/checked-fit.ts';
 import { type OverlapPath, overlaps } from '../../surface/flow/place-overlap.ts';
+import { keyName } from '../../types/type/literals.ts';
 
 /** Reports a place written twice, or written whole and in part, by one assignment (§4.5). */
 export function checkDistinctPlaces(
@@ -29,7 +31,7 @@ export function checkDistinctPlaces(
     const earlier =
       place === undefined
         ? undefined
-        : written.find((other) => overlaps(other.path, place.path, apart) === 'must');
+        : written.find((other) => overlaps(other.path, place.path) === 'must');
     if (place !== undefined && earlier !== undefined) {
       context.report(checkerDiagnostics.assignedTwice(target.span, place.text, earlier.text));
     }
@@ -83,19 +85,12 @@ function stepName(context: BodyContext, step: PlaceStep): string | undefined {
       return step.member.text;
     case 'TupleElement':
       return String(step.element);
-    default: {
-      const key = context.typeOf(step.index);
-      const isNamed =
-        context.fieldReads.of(step) !== undefined &&
-        key.kind === 'literal' &&
-        typeof key.value === 'string';
-      return isNamed ? String(key.value) : undefined;
-    }
+    default:
+      return context.fieldReads.of(step) === undefined
+        ? undefined
+        : keyName(context.typeOf(step.index));
   }
 }
-
-/** Two handles' identities, which an assignment never compares (§4.5). */
-const apart = () => false;
 
 /** A place's path from its root variable, and how it reads. */
 interface PlaceIdentity {
