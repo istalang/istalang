@@ -195,7 +195,7 @@ describe('table keys', () => {
 function functionUnion(difference: string): string {
   return `type P = fn(Int) -> Int
 type R = ${difference}
-fn a(f: P) -> P | R: f
+fn a(esc f: P) -> P | R: f
 fn b(x: R | P) -> Bool:
   match x:
     case P: true

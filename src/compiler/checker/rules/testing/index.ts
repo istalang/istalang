@@ -20,36 +20,36 @@
  *   targets are what checking gives back.
  */
 
-import { languageModules, wellKnown } from '../../../foundation/language/well-known/index.ts';
-import { testingFunctions } from '../../../foundation/language/well-known/testing.ts';
-import type { ModuleId } from '../../program/module-ids.ts';
-import { constructedVariant } from '../../syntax/declarations/field-defaults.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
-import { argumentValue } from '../../syntax/expressions/calls/arguments.ts';
-import type { Call } from '../../syntax/expressions/calls/index.ts';
-import type { Expression } from '../../syntax/expressions/index.ts';
-import { unparenthesized } from '../../syntax/expressions/index.ts';
-import { awaits } from '../../syntax/tokens/words/qualifiers.ts';
-import type { SyntaxNode } from '../../syntax/tree/index.ts';
-import type { NodeOf } from '../../syntax/tree/node.ts';
-import type { BodyContext } from '../contexts/body/body-context.ts';
-import type { CheckerContext } from '../contexts/context.ts';
-import { checkerDiagnostics } from '../diagnostics/index.ts';
-import type { CheckedBody } from '../surface/body/checked-body.ts';
-import { childrenRunning } from '../surface/body/sugars.ts';
-import { passesAll } from '../surface/calls/call-bindings.ts';
-import type { FunctionNaming, ResolvedSite } from '../surface/calls/call-sites.ts';
-import type { FunctionCall, ResolvedCall } from '../surface/calls/resolved-call.ts';
-import { callSubstitution } from '../surface/calls/witness-closing.ts';
-import { isHostType } from '../surface/declared/host-externs.ts';
-import { isWithin } from '../types/conditions/implication.ts';
-import { kindOfFunction } from '../types/marks/function-kinds.ts';
-import { substitute } from '../types/parts/substitution.ts';
-import { isHandleType } from '../types/properties/handles.ts';
-import { typeText } from '../types/text/type-text.ts';
-import { kindType } from '../types/type/functions/code-kinds.ts';
-import type { Type } from '../types/type/index.ts';
-import { arrayElement } from '../types/type/well-known.ts';
+import { languageModules, wellKnown } from '../../../../foundation/language/well-known/index.ts';
+import { testingFunctions } from '../../../../foundation/language/well-known/testing.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
+import { constructedVariant } from '../../../syntax/declarations/field-defaults.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import { argumentValue } from '../../../syntax/expressions/calls/arguments.ts';
+import type { Call } from '../../../syntax/expressions/calls/index.ts';
+import type { Expression } from '../../../syntax/expressions/index.ts';
+import { unparenthesized } from '../../../syntax/expressions/index.ts';
+import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
+import type { SyntaxNode } from '../../../syntax/tree/index.ts';
+import type { NodeOf } from '../../../syntax/tree/node.ts';
+import type { BodyContext } from '../../contexts/body/body-context.ts';
+import type { CheckerContext } from '../../contexts/context.ts';
+import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import type { CheckedBody } from '../../surface/body/checked-body.ts';
+import { childrenRunning } from '../../surface/body/sugars.ts';
+import { passesAll } from '../../surface/calls/call-bindings.ts';
+import type { FunctionNaming, ResolvedSite } from '../../surface/calls/call-sites.ts';
+import type { FunctionCall, ResolvedCall } from '../../surface/calls/resolved-call.ts';
+import { callSubstitution } from '../../surface/calls/witness-closing.ts';
+import { isHostType } from '../../surface/declared/host-externs.ts';
+import { isWithin } from '../../types/conditions/implication.ts';
+import { kindOfFunction } from '../../types/marks/function-kinds.ts';
+import { substitute } from '../../types/parts/substitution.ts';
+import { isHandleType } from '../../types/properties/handles.ts';
+import { typeText } from '../../types/text/type-text.ts';
+import { kindType } from '../../types/type/functions/code-kinds.ts';
+import type { Type } from '../../types/type/index.ts';
+import { arrayElement } from '../../types/type/well-known.ts';
 
 /**
  * Checks each of `calls`, a body's, that calls `mock` or `handle`; where the mocks' targets are

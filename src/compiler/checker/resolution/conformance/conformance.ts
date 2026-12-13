@@ -403,7 +403,12 @@ function witnessOf(
   }
   const signature = requiredSignatureOf(site.checker, required.declaration, required.substitution);
   const choice = chooseWitness(site.checker, type, signature, candidateBoundGoals(site, search));
-  return witnessChosen(site, choice, { type, signature }, search);
+  const outcome = witnessChosen(site, choice, { type, signature }, search);
+  // `confined` is a written claim, fitted as words are: a search infers none for a witness.
+  const witness = outcome.kind === 'call' ? outcome.call.function : undefined;
+  return required.declaration.isConfined && witness?.isConfined === false
+    ? { kind: 'unconfined', witness }
+    : outcome;
 }
 
 /** Whether `candidates` hold `wanted`'s witness at `site`, as a search chooses and instantiates it. */

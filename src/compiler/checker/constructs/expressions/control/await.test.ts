@@ -104,7 +104,7 @@ describe('an awaited value', () => {
         'struct Custom<T, K in Persistence>:',
         '  value: T',
         '  type Mode = K',
-        'K fn onAwait<T, K in Persistence>(self: Custom<T, K>, done: Resolver<T, K>): done.resolve(self.value)',
+        'K fn onAwait<T, K in Persistence>(esc self: Custom<T, K>, done: Resolver<T, K>): done.resolve(self.value)',
         'K async fn waitCustom<T, K in Persistence>(c: Custom<T, K>) -> T: await c',
         "import * as runtime from '/std/runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: await waitCustom(Custom<Int, Ista>{value: 42})",
       ),

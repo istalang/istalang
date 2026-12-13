@@ -28,7 +28,7 @@ trait FormNode:
   fn seen(self: Self) -> Self.Seen
   fn scope(self: Self) -> Self.Scope
   fn read(self: Self) -> Result<Self.Data> # Err when something is unanswered
-  fn load(self: Self, v: Self.Seen) -> Unit # fills it from a whole value, between views
+  fn load(self: Self, esc v: Self.Seen) -> Unit # fills it from a whole value, between views
 
 # What the user did to a field.
 struct Entry<T>:
@@ -85,7 +85,7 @@ fn read<T: Inert>(self: Field<T>) -> Result<T>:
       Err(Error{message: "unanswered", code: "unanswered"})
     case v: Ok(v)
 
-fn load<T: Inert>(self: Field<T>, v: T?) -> Unit:
+fn load<T: Inert>(self: Field<T>, esc v: T?) -> Unit:
   self.entry.set(Entry{value: v, edited: v != none})
 
 # Binds where the value comes from; its view does, once, when built.
@@ -133,7 +133,7 @@ fn scope<S: { [_]: FormNode }>(self: Group<S>) -> GroupScope<S>:
 fn read<S: { [_]: FormNode }>(self: Group<S>) -> Result<Group<S>.Data>:
   Ok(struct{for f, node in ...self.fields: [f]: node.read()?})
 
-fn load<S: { [_]: FormNode }>(self: Group<S>, v: Group<S>.Seen) -> Unit:
+fn load<S: { [_]: FormNode }>(self: Group<S>, esc v: Group<S>.Seen) -> Unit:
   for f, node in ...self.fields: node.load(v[f])
 
 # What an expression reads of a group: each node by its name, `data.company.size`, read through
@@ -153,7 +153,7 @@ struct List<R: FormNode & Inert>:
   graph: Graph # its rows are made on
   entered: Source<Rows<R>>
   derivation: Shared<RowsFrom<R.Seen>>
-  binding: Shared<(inert fn(ListRow<R>) -> Unit)?>
+  binding: Shared<(inert fn(esc ListRow<R>) -> Unit)?>
   rows: Computed<Array<ListRow<R>>>
   type Data = Array<R.Data>
   type Seen = Array<R.Seen>
@@ -193,7 +193,7 @@ fn _keyOf<S>(from: RowsFrom<S>) -> (inert fn(S) -> String?)?:
 # A row with `data`, handed to its view as it is made.
 fn _row<R: FormNode & Inert>(
   graph: Graph
-  binding: Shared<(inert fn(ListRow<R>) -> Unit)?>
+  binding: Shared<(inert fn(esc ListRow<R>) -> Unit)?>
   key: String
   data: R.Seen?
 ) -> ListRow<R>:
@@ -207,7 +207,7 @@ fn List.make<R: FormNode & Inert>(graph: Graph, data: Array<R.Seen>?) -> List<R>
   const entered = graph.source(Rows<R>{})
   const derivation = new Shared<RowsFrom<R.Seen>>:
     value: RowsFrom.Default(fn(): data ?? [], none, follow: false)
-  const binding = new Shared<(inert fn(ListRow<R>) -> Unit)?>:
+  const binding = new Shared<(inert fn(esc ListRow<R>) -> Unit)?>:
     value: none
   # The rows made from data: a memo the rows' evaluation fills, read by nothing else. A row is kept
   # while its key and data stay, and with a rowKey, while its key does, values and all.
@@ -280,7 +280,7 @@ fn derive<R: FormNode & Inert>(self: List<R>, from: RowsFrom<R.Seen>):
   self.derivation->value = from
 
 # Binds what the list's view does with each row as it is made; the view does, once, when built.
-fn bind<R: FormNode & Inert>(self: List<R>, each: inert fn(ListRow<R>) -> Unit):
+fn bind<R: FormNode & Inert>(self: List<R>, esc each: inert fn(esc ListRow<R>) -> Unit):
   self.binding->value = each
 
 # The user's edits, between views: from the rows shown, whatever they came from.

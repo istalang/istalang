@@ -21,7 +21,7 @@ export type QuickFix =
   | { readonly kind: 'refused'; readonly title: string; readonly reason: string };
 
 /** The module a diagnostic stands in, as a fix reads it. */
-interface FixSite {
+export interface FixSite {
   readonly program: Program;
   readonly module: ModuleId;
   readonly tree: SyntaxTree;

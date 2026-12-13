@@ -26,10 +26,19 @@ const written = fc.constantFrom('Int', 'String', 'Int?', 'Array<Int>', '(Int, St
 /** How an item may be passed, as written before its type. */
 const writtenPassings = fc.constantFrom('', '&', 'mut ', 'esc ', 'mut esc ');
 
+/** A parameter: a word written only on a type that takes one (§6.1), an `Int` never. */
+const writtenParameter = fc
+  .record({ type: written, passing: writtenPassings })
+  .map(({ type, passing }) =>
+    ['Array<Int>', '(Int, String)'].includes(type) || passing === '&'
+      ? { type, passing }
+      : { type, passing: '' },
+  );
+
 /** A function type's parts, from which both of its spellings are written. */
 const parts = fc
   .record({
-    parameters: fc.array(fc.record({ type: written, passing: writtenPassings }), { maxLength: 3 }),
+    parameters: fc.array(writtenParameter, { maxLength: 3 }),
     result: written,
     mark: fc.constantFrom('Never', 'Live', 'Ista'),
     send: fc.constantFrom(
@@ -196,7 +205,7 @@ fn main():
 
 describe('a higher-order function written over M and S', () => {
   const logged = `
-fn logged<...A, R, M: Persistence, S: Captures>(f: Fn<A, R, M, S>) -> Fn<A, R, M, S>:
+fn logged<...A, R, M: Persistence, S: Captures>(esc f: Fn<A, R, M, S>) -> Fn<A, R, M, S>:
   fn(...args: A) -> R: f(...args)
 fn area(width: Int, height: Int) -> Int: width * height
 `;
@@ -230,8 +239,8 @@ fn main():
       reported(`
 fn choose<M: Persistence, S: Captures>(
   first: Bool,
-  a: Fn<(Int,), Int, M, S>,
-  b: Fn<(Int,), Int, M, S>,
+  esc a: Fn<(Int,), Int, M, S>,
+  esc b: Fn<(Int,), Int, M, S>,
 ) -> Fn<(Int,), Int, M, S>:
   if first: a else: b
 M fn runBoth<...A, R, M: Persistence>(a: Fn<A, R, M>, b: Fn<A, R, M>) -> Int: 0
@@ -247,11 +256,11 @@ live fn main(plainSimple: Fn<(Int,), Int, Never, Captures>):
   it('gives a lambda or local function the mark parameter expected or declared for it', () => {
     expect(
       reported(`
-ista fn makeWrapper<M: Persistence>(f: Fn<(), Int, M>) -> Fn<(), Int, M>:
+ista fn makeWrapper<M: Persistence>(esc f: Fn<(), Int, M>) -> Fn<(), Int, M>:
   fn() -> Int: f()
 fn wrapSecond<M1: Persistence, M2: Persistence>(
   f: Fn<(), Int, M1>,
-  g: Fn<(), Int, M2>,
+  esc g: Fn<(), Int, M2>,
 ) -> Fn<(), Int, M2>:
   M2 fn helper() -> Int: g()
   fn() -> Int: helper()

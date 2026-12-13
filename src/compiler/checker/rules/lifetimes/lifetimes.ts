@@ -107,6 +107,11 @@ export class Lifetimes {
     return this.#handles.context.facts.relevanceOf(type) !== 'no';
   }
 
+  /** Whether the `nodes` grain follows values of `type`: whether its summaries say what holds one. */
+  followsCopiesOf(type: Type): boolean {
+    return this.#nodes.context.facts.tracked(type);
+  }
+
   /**
    * What `call` does to what holds what, at the `nodes` grain (proposal 25B, rule 5), its types as
    * the call instantiates them: the one question copies ask of a call.

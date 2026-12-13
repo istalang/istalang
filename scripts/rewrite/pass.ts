@@ -15,7 +15,7 @@
 import { parse, scan } from '../../src/compiler/parser/parse.ts';
 import type { Token } from '../../src/compiler/syntax/tokens/index.ts';
 import type { SyntaxTree } from '../../src/compiler/syntax/tree/index.ts';
-import type { Edit } from '../../src/foundation/text/edits.ts';
+import { applyEdits, type Edit, editBefore } from '../../src/foundation/text/edits.ts';
 import { createSourceText, type SourceText } from '../../src/foundation/text/source-text.ts';
 
 /** An Istalang source as a pass reads it. */
@@ -38,4 +38,29 @@ export function readIsta(path: string, text: string): IstaSource {
   const source = createSourceText(path, text);
   const scanned = scan(source);
   return { source, tokens: scanned.tokens, tree: parse(source, scanned) };
+}
+
+/**
+ * The edits `editsOf` asks of `text`, asked again of the text they make until it asks none, at most
+ * `rounds` times, each in `text`'s own offsets: for a pass whose edits make more due, as a word
+ * written on one function asks for one on its callers.
+ */
+export function editsToFixedPoint(
+  text: string,
+  editsOf: (text: string) => readonly Edit[],
+  rounds: number,
+): readonly Edit[] {
+  const made: (readonly Edit[])[] = [];
+  let current = text;
+  for (let round = 0; round < rounds; round += 1) {
+    const edits = editsOf(current);
+    if (edits.length === 0) {
+      break;
+    }
+    made.push(edits);
+    current = applyEdits(current, edits);
+  }
+  return made.flatMap((edits, index) =>
+    edits.map((edit) => editBefore(edit, made.slice(0, index))),
+  );
 }

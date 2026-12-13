@@ -25,6 +25,7 @@ import type { Operation, OperationOf, Part } from '../../../surface/flow/flow-ir
 import { traitAsAny } from '../../../types/parts/substitution.ts';
 import { isComputed } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
+import { argumentPassing } from '../../flow/passed-places.ts';
 import { copiedTypes } from '../summaries/dispatch.ts';
 import { type BodyAnalysis, placeHolds } from './body.ts';
 import {
@@ -40,6 +41,7 @@ import { giveValue } from './calls/given.ts';
 import { suppliesInvocation } from './calls/invocation.ts';
 import { invokedParameter, invokedWitness, witnessCalled } from './calls/invocations.ts';
 import { type LendingCallee, noteLends } from './calls/lends.ts';
+import { type GivenArgument, unseenGiven } from './calls/unseen-given.ts';
 import { captureClosure, writeCell } from './captures.ts';
 import { type At, closureBindings, nodesGiven, parameterBindings } from './state/bindings.ts';
 import { type FlowState, materialize, readByKind } from './state/flow-state.ts';
@@ -146,8 +148,9 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
       const witnesses = analysis.context.witnessesOf(call);
       if (witnesses === undefined) {
         // Code this body can't see; the witnesses a call gives are checked by types
-        // (calls/calls.ts).
-        unknownCall(at, into, nodesGiven(at, args));
+        // (calls/calls.ts), and a `confined` requirement's reach only what they are given.
+        const given = unseenGiven(at, undefined, givenArguments(at, operation));
+        unknownCall(at, into, { ...given, confined: call.function.isConfined });
         if (analysis.recording) {
           requiredEscaping(at, call, site);
         }
@@ -158,7 +161,7 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
     }
     const summary = analysis.context.calleeSummary(call);
     if (summary === undefined) {
-      unknownCall(at, into, nodesGiven(at, args));
+      unknownCall(at, into, unseenGiven(at, undefined, givenArguments(at, operation)));
       return;
     }
     directCall(at, operation, call, summary);
@@ -189,15 +192,14 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
       } as const;
       const summary = analysis.context.calleeSummary(call);
       if (summary === undefined) {
-        unknownCall(at, into, [callee, ...nodesGiven(at, args)]);
+        unknownValueCall(at, operation);
       } else {
         applySummary(at, made, summary, parameterBindings(at, args));
       }
     } else if (known?.kind === 'parameter' && analysis.context.policy.substitutesCallbacks) {
       invokedParameter(at, operation, known.index);
     } else {
-      const own = analysis.calledInput(state, callee);
-      unknownCall(at, into, [callee, ...nodesGiven(at, args)], own === undefined);
+      unknownValueCall(at, operation, analysis.calledInput(state, callee) === undefined);
     }
   },
   suspend: ({ analysis, state }) => {
@@ -313,7 +315,8 @@ function requiredRead(
   { into, from, site }: OperationOf<'read'>,
   { on, required }: Extract<Part, { readonly kind: 'required' }>,
 ): void {
-  unknownCall(at, into, nodesGiven(at, [{ kind: 'value', value: from }]));
+  const read = { nodes: nodesGiven(at, [{ kind: 'value', value: from }]), passing: undefined };
+  unknownCall(at, into, unseenGiven(at, undefined, [read]));
   if (at.analysis.recording && isComputed(on)) {
     putIntoAny(at, { to: traitAsAny(required.traitBound, on), member: on }, site);
   }
@@ -374,4 +377,22 @@ function partsMade(
       ? []
       : [[{ kind: 'step', step: { kind: 'field', of: type, name } }, part]];
   });
+}
+
+/** What `operation` gives code nobody sees: each argument, as the parameter it fills takes it. */
+function givenArguments(
+  at: At,
+  operation: OperationOf<'call'> | OperationOf<'callValue'>,
+): readonly GivenArgument[] {
+  const { flow } = at.analysis.nodes;
+  return operation.arguments.map((argument, position) => ({
+    nodes: nodesGiven(at, [argument]),
+    passing: argumentPassing(flow, operation, position, at.analysis.context.parametersOf),
+  }));
+}
+
+/** A call of a function value nobody sees the code of, given the value and its arguments. */
+function unknownValueCall(at: At, operation: OperationOf<'callValue'>, unseen = true): void {
+  const given = unseenGiven(at, operation.callee, givenArguments(at, operation));
+  unknownCall(at, operation.into, given, unseen);
 }

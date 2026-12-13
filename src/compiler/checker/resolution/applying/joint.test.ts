@@ -21,7 +21,7 @@ const declarations = [
   'struct Envelope<T, U> { f: fn(T) -> U, arg: T }',
   'fn items<T>(xs: Array<Item<T>>) -> Options<T>: Options.Items(xs)',
   'fn boxed<T>(x: T) -> Box<T>: Box{value: x}',
-  'fn twice<T>(f: fn(T) -> T) -> fn(T) -> T: fn x: f(f(x))',
+  'fn twice<T>(esc f: fn(T) -> T) -> fn(T) -> T: fn x: f(f(x))',
   'fn id<T>(x: T) -> T: x',
   'fn pair<T>(a: T, b: T) -> Array<T>: [a, b]',
   'enum Outcome<T, E> { Good(value: T), Bad(error: E) }',

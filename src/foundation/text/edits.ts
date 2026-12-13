@@ -7,6 +7,9 @@
  * does. Insertions at one offset keep the order they are given in, which their maker decides, as
  * when two nested rewrites close at one point. Two edits replacing text they share have no order
  * that means anything, so they are their maker's error and throw.
+ *
+ * An edit made in a text earlier edits made is rebased onto the text before them by mapping each
+ * offset back through them, latest first; an offset inside inserted text maps to where it went in.
  */
 
 import type { Span } from './span.ts';
@@ -52,4 +55,27 @@ export function applyEdits(text: string, edits: readonly Edit[]): string {
     copied = span.end;
   }
   return result + text.slice(copied);
+}
+
+/** Where offset `offset` of the text `edits` made stood before them (the banner). */
+function offsetBefore(offset: number, edits: readonly Edit[]): number {
+  let delta = 0;
+  for (const { span, text } of inTextOrder(edits)) {
+    const made = span.start + delta;
+    if (offset < made) {
+      break;
+    }
+    if (offset < made + text.length) {
+      return span.start;
+    }
+    delta += text.length - (span.end - span.start);
+  }
+  return offset - delta;
+}
+
+/** `edit`, made in the text `rounds` of edits made one after another, in the text before them all. */
+export function editBefore(edit: Edit, rounds: readonly (readonly Edit[])[]): Edit {
+  const back = (offset: number) =>
+    rounds.reduceRight((inner, edits) => offsetBefore(inner, edits), offset);
+  return { span: { start: back(edit.span.start), end: back(edit.span.end) }, text: edit.text };
 }

@@ -140,7 +140,7 @@ it.each(['xs.includes', 'includes'])('matches an open receiver only once for %s'
 
 it('passes a by-reference ordinary first formal as the place before the parentheses', () => {
   const library = `struct Box<T> { item: T }
-fn op_call<T>(box: &Box<T>, item: T): box.item = item`;
+fn op_call<T>(box: &Box<T>, esc item: T): box.item = item`;
   const head = "import Box, op_call from '/pkg/lib'\nfn use(box: &Box<Int>):\n  ";
   for (const call of ['box(2)', 'op_call(&box, 2)']) {
     expect(reported(head + call, { lib: library }).codes).toEqual([]);

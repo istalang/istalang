@@ -45,12 +45,12 @@ ista fn Revertible.holding<T, R: Disposable>(resource: R) -> Revertible<T>:
 ista fn Inbox.create<T>() -> Inbox<T>:
   new Inbox<T>{slot: Slot.create<T>()}
 
-ista fn send<T>(self: Inbox<T>, message: T):
+ista fn send<T>(self: Inbox<T>, esc message: T):
   _ = _queue(self, message)
 
 # The holder retracts the message when its last holder lets go of it, unless it was received. It
 # reaches the inbox weakly, so holding it keeps no inbox alive.
-ista fn sendRevertible<T>(self: Inbox<T>, message: T) -> Revertible<T>:
+ista fn sendRevertible<T>(self: Inbox<T>, esc message: T) -> Revertible<T>:
   const number = _queue(self, message)
   const inbox = WeakRef(self)
   new Revertible<T>{retract: fn(): _retract(inbox, number)}
@@ -85,7 +85,7 @@ ista fn dispose<T>(self: Inbox<T>): ()
 ista fn dispose<T>(self: Revertible<T>): self->retract()
 
 # Queues `message` behind the others; its number.
-ista fn _queue<T>(self: Inbox<T>, message: T) -> Int:
+ista fn _queue<T>(self: Inbox<T>, esc message: T) -> Int:
   _forgetReceived(self)
   const number = self->sent
   self->queued.push(Queued{number, put: self->slot.put(message)})

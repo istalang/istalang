@@ -18,7 +18,7 @@ it.each([
   'fn f(x: Instance<Result<Int, String>>): _ = x',
   'fn f<T>(esc x: T): { _ = x; drop x }',
   'fn f<T: Disposable>(mut x: T): drop x',
-  'fn f(esc x: Holder<Never>): drop x',
+  'struct Held { holder: Holder<Never> }\nfn f(esc x: Held): drop x',
   'fn f(esc x: fn()): drop x',
   'ista fn f(xs: Array<Future<Int, Ista>>): for _ in xs: ()',
 ])('accepts %s', (source) => {
@@ -26,7 +26,7 @@ it.each([
 });
 
 it.each([
-  'fn f(esc x: Int): drop x',
+  'fn f(esc x: Array<Int>): drop x',
   'fn f(x: Holder<Never>): drop x',
   'fn f(esc x: inert fn()): drop x',
   'fn f<T>(x: &T): drop x',

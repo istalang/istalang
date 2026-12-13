@@ -19,7 +19,7 @@
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { Lambda } from '../../../../syntax/expressions/closures/lambdas.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
-import { referenceParameters } from '../../../surface/flow/flow-graph.ts';
+import { keptParameters, referenceParameters } from '../../../surface/flow/flow-graph.ts';
 import type { FlowBlock, FlowFunction, ValueId } from '../../../surface/flow/flow-ir.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { type ForwardRule, reachedBlocks, runForward } from '../../flow/solve.ts';
@@ -52,6 +52,8 @@ interface AnalyzeOptions {
   readonly nested?: boolean;
   /** The parameters taken by `&`. */
   readonly references: ReadonlySet<ValueId>;
+  /** The parameters written `esc`, which code it can't see may keep (unseen/index.ts). */
+  readonly kept: ReadonlySet<ValueId>;
   /**
    * Whether it is in a recursive group, whose findings name its inputs whole (callers/inputs.ts):
    * each round lifts each member's findings into the others', and parts of parts would grow
@@ -229,7 +231,7 @@ function analysisOf(
   options: AnalyzeOptions,
   { nested, separates }: BodyOptions,
 ): BodyAnalysis {
-  return new BodyAnalysis(nodes, context, options.references, {
+  return new BodyAnalysis(nodes, context, options, {
     separates,
     analyze: (inner, site, signature) => {
       const known = nested.get(inner);
@@ -237,13 +239,12 @@ function analysisOf(
         return known;
       }
       const isAsync = isAsyncSite(site);
+      const innerParameters = signature?.kind === 'function' ? signature.parameters : [];
       const found = {
         ...analyze(context, inner, {
           isAsync,
-          references: referenceParameters(
-            inner,
-            signature?.kind === 'function' ? signature.parameters : [],
-          ),
+          references: referenceParameters(inner, innerParameters),
+          kept: keptParameters(inner, innerParameters),
           nested: true,
         }),
         isAsync,

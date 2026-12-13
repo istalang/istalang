@@ -28,7 +28,8 @@ import { type At, functionBindings, nodesGiven } from '../state/bindings.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import { endPathsThrough } from '../state/paths.ts';
 import { cellMayChange } from '../state/value-change.ts';
-import { relateByTypes } from '../unseen/index.ts';
+import { heldByWords, relateByTypes } from '../unseen/index.ts';
+import { type GivenArgument, unseenGiven } from './unseen-given.ts';
 
 /**
  * A call of the function parameter at `index`: noted with how its arguments relate to the
@@ -40,11 +41,15 @@ export function invokedParameter(
   index: number,
 ): void {
   at.analysis.calledInput(at.state, callee);
-  const type = resultOf(at.analysis.nodes.typeOf(callee));
+  const calleeType = at.analysis.nodes.typeOf(callee);
+  const passings = calleeType?.kind === 'function' ? calleeType.parameters : [];
   invokedHere(
     at,
-    { into, of: { kind: 'parameter', index }, type },
-    args.map((argument) => nodesGiven(at, [argument])),
+    { into, of: { kind: 'parameter', index }, type: resultOf(calleeType) },
+    args.map((argument, position) => ({
+      nodes: nodesGiven(at, [argument]),
+      passing: passings[position]?.passing,
+    })),
   );
 }
 
@@ -73,9 +78,11 @@ export function invokedWitness(
   { call, witness }: { readonly call: RequirementCall; readonly witness: WitnessInput },
 ): void {
   const bindings = functionBindings(at, call, args);
-  const given = call.binding.map(
-    (_, index) => bindings.get(inputKey({ kind: 'parameter', index }))?.nodes ?? [],
-  );
+  const parameters = at.analysis.context.parametersOf(call.function);
+  const given = call.binding.map((_, index) => ({
+    nodes: bindings.get(inputKey({ kind: 'parameter', index }))?.nodes ?? [],
+    passing: parameters[index]?.passing,
+  }));
   invokedHere(at, { into, of: witness, type: at.analysis.nodes.typeOf(into) }, given);
 }
 
@@ -90,12 +97,16 @@ function invokedHere(
     of,
     type,
   }: { readonly into: NodeId; readonly of: InvokedInput; readonly type: Type | undefined },
-  given: readonly (readonly NodeId[])[],
+  args: readonly GivenArgument[],
 ): void {
+  const given = args.map(({ nodes }) => nodes);
   for (const node of given.flat()) {
     endPathsThrough(at.analysis.nodes, at.state, { node, exact: false });
   }
-  storageMayChange(at);
+  storageMayChange(
+    at,
+    heldByWords(at.analysis, at.state, { ...unseenGiven(at, undefined, args), unseen: false }),
+  );
   invokedOwn(at, { into, of, type, given });
 }
 
@@ -104,7 +115,7 @@ function invokedHere(
  * was given by `&`, a captured `let`'s cell or a global may now hold anything escaped, as the
  * caller's code the callback runs may write it; paths read through such a cell end.
  */
-function storageMayChange(at: At): void {
+function storageMayChange(at: At, held: ReadonlySet<NodeId>): void {
   const { analysis, state } = at;
   const { nodes } = analysis;
   const storage = nodes.inputs.flatMap((slot) => {
@@ -119,7 +130,7 @@ function storageMayChange(at: At): void {
       cellMayChange(at, node);
     }
     for (const other of escaped.filter((each) => each !== node && state.reach.isLive(each))) {
-      relateByTypes(state, [node, nodes.reachOf(node)], [other, nodes.reachOf(other)]);
+      relateByTypes(state, [node, nodes.reachOf(node)], [other, nodes.reachOf(other)], held);
     }
   }
 }

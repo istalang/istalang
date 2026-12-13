@@ -81,7 +81,7 @@ live async fn serve<M: { [_]: FormNode }>(self: Form<M>) -> Group<M>.Seen:
 # What the backend does: validates a whole value, as submitted, in one view.
 fn validate<M: { [_]: FormNode }>(
   self: Form<M>
-  value: Group<M>.Seen
+  esc value: Group<M>.Seen
 ) -> Result<Group<M>.Data, Problems>:
   self.model.load(value)
   self.submitted.set(true)

@@ -10,7 +10,7 @@ describe('replacement of tracked values', () => {
   it('finds a holder returned by a callable written through a reference', () => {
     const source = [
       'type H = Holder<Never>',
-      'fn replace(x: &fn() -> H, y: fn() -> H): x = y',
+      'fn replace(x: &fn() -> H, esc y: fn() -> H): x = y',
       'fn run():',
       '  const keep = holder<Never>()',
       '  const child = holder<Never>()',

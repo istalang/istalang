@@ -38,7 +38,7 @@ ista fn has<K: Disposable, V>(self: WeakMap<K, V>, key: K) -> Bool:
 ista fn includes<K: Disposable, V>(self: WeakMap<K, V>, key: K) -> Bool
 
 # Setting a key the map holds keeps its watch.
-ista fn set<K: Disposable, V>(self: WeakMap<K, V>, key: K, value: V):
+ista fn set<K: Disposable, V>(self: WeakMap<K, V>, esc key: K, esc value: V):
   const store = self->_store
   const reference = WeakRef(key)
   const watch = store->entries.get(reference)?.watch ?? _deleteOnDisposal(WeakRef(store), reference)

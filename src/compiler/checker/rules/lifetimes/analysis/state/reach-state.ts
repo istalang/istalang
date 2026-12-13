@@ -385,12 +385,17 @@ export class ReachState {
    * What reaches `holder`, or holds it, comes to reach `value`, written into its cell, or, not
    * `exact`, into one it reaches, which what shares with it may reach too; with `inside`, only
    * what `value` reaches, as when a part of its value is written there, so it reaches some of what
-   * `value` was read out of, whether or not a node for the part is still live.
+   * `value` was read out of, whether or not a node for the part is still live. It holds none of
+   * `apart`, values `value` aliases that hold more than it does.
    */
   link(
     holder: NodeId,
     value: NodeId,
-    { exact, inside }: { exact: boolean; inside: boolean },
+    {
+      exact,
+      inside,
+      apart,
+    }: { exact: boolean; inside: boolean; apart?: ReadonlySet<NodeId> | undefined },
   ): void {
     const reaching = [...this.#live].filter(
       (each) =>
@@ -400,7 +405,9 @@ export class ReachState {
         (!exact && this.shares(each, holder)),
     );
     const reached = [
-      ...(inside ? [] : [value, ...this.aliasesOf(value)]),
+      ...(inside
+        ? []
+        : [value, ...this.aliasesOf(value).filter((each) => apart?.has(each) !== true)]),
       ...this.reachedFrom(value),
     ];
     for (const each of reaching) {

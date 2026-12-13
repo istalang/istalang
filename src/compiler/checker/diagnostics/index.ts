@@ -25,6 +25,7 @@ import { traitObjectTemplates } from './trait-objects.ts';
 import { typeMatchTemplates } from './type-matches.ts';
 import { valueTemplates } from './values.ts';
 import { varianceTemplates } from './variance.ts';
+import { wordTemplates } from './words.ts';
 
 export const checkerDiagnostics = defineDiagnostics('checker', {
   typeMismatch: {
@@ -182,4 +183,5 @@ export const checkerDiagnostics = defineDiagnostics('checker', {
   ...lifetimeTemplates,
   ...cycleTemplates,
   ...boundaryTemplates,
+  ...wordTemplates,
 });

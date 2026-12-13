@@ -37,7 +37,7 @@ live async fn main() -> String:
   ])
 
 # What the backend gives for `value`, received as JSON.
-live fn validated(params: SupplierParams, user: User, value: String) -> String:
+live fn validated(esc params: SupplierParams, user: User, value: String) -> String:
   match json.parse<Group<SupplierModel>.Seen>(value):
     case Ok(received):
       json.stringify(validateSupplier(params, user, received))
