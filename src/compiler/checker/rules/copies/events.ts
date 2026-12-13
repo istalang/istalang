@@ -24,9 +24,7 @@ import type { FlowPosition } from '../../surface/flow/uses.ts';
 import type { CopyHolder, CopyOpening, OpeningAt } from '../lifetimes/analysis/copy-openings.ts';
 import type { SummaryAt } from './blame.ts';
 import type { CopyFlow } from './flow-facts.ts';
-import { originOf } from './flow-values.ts';
 import { disposesAt, lettingGoAt } from './holders/disposals.ts';
-import { isAsyncCall } from './holders/holder-ends.ts';
 
 /** An opening and its holders there, as the demands read it. */
 export interface CopyEvent {
@@ -110,22 +108,9 @@ function otherHolders(
   );
 }
 
-/**
- * Whether `holder`, another than the opener, still holds a node at `at` (holders/holder-ends.ts): a
- * value that may hold one, a function value, holding what it captured (a cursor its items), or a
- * future, whose frame holds what its call was given.
- */
+/** Whether `holder`, another than the opener, still holds at `at` (holders/holder-ends.ts). */
 function holdsAt(copy: CopyFlow, holder: CopyHolder, at: FlowPosition): boolean {
-  return holder.kind === 'kept' || (mayHold(copy, holder.value) && copy.holdsAt(holder.value, at));
-}
-
-/** Whether `value` may hold a node (`holdsAt`). */
-function mayHold(copy: CopyFlow, value: ValueId): boolean {
-  return (
-    copy.mayHoldNodes(value) ||
-    copy.flow.values[value]?.type?.kind === 'function' ||
-    isAsyncCall(originOf(copy, value))
-  );
+  return holder.kind === 'kept' || copy.holdsAt(holder.value, at);
 }
 
 /** What copies in an opening. */

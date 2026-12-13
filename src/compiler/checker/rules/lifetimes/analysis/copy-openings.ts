@@ -36,6 +36,7 @@ import { transientsOf } from '../../../surface/flow/flow-graph.ts';
 import type { FlowBlock, Operation, ValueId } from '../../../surface/flow/flow-ir.ts';
 import { isHandleType } from '../../../types/properties/handles.ts';
 import type { Type } from '../../../types/type/index.ts';
+import { futuresOf } from '../../flow/given-values.ts';
 import type { BodyAnalysis } from './body.ts';
 import type { FlowState } from './state/flow-state/facts.ts';
 import type { NodeId } from './state/node-numbering.ts';
@@ -154,7 +155,9 @@ export function noteCopyOpenings(
       analysis.copies.note({
         opener,
         own,
-        holders: nodeHoldersOf({ analysis, state }, { node, opener, own }),
+        holders: nodeHoldersOf({ analysis, state }, { node, opener, own }).filter((holder) =>
+          mayHoldNode(analysis, holder),
+        ),
         by: unseen ? 'unseen' : 'operation',
       });
     }
@@ -385,6 +388,24 @@ export function noteReplacedOpening(
   });
 }
 
+/**
+ * Whether `holder` may hold a node at all: state, or a value of the flow whose type may hold an
+ * unbounded node, a function value, holding what it captured, or an async call's future, whose
+ * frame holds what its call was given.
+ */
+function mayHoldNode({ nodes, context }: BodyAnalysis, holder: CopyHolder): boolean {
+  if (holder.kind === 'kept') {
+    return true;
+  }
+  const type = nodes.flow.values[holder.value]?.type;
+  return (
+    type === undefined ||
+    context.facts.holdsUnbounded(type) ||
+    type.kind === 'function' ||
+    futuresOf(nodes.flow).has(holder.value)
+  );
+}
+
 /** Whether the run `located` is on records the copy demands' openings. */
 function records({ analysis }: Located): boolean {
   return analysis.recording && analysis.context.policy.recordsCopies;
@@ -407,6 +428,7 @@ function noteStateOpened(
         !passed(node) &&
         state.stateReads.has(node),
     )
-    .map((value): CopyHolder => ({ kind: 'value', value }));
+    .map((value): CopyHolder => ({ kind: 'value', value }))
+    .filter((holder) => mayHoldNode(analysis, holder));
   analysis.copies.note({ opener: stateHolder, own: true, holders, ...opened });
 }

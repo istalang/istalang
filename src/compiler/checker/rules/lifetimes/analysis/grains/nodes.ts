@@ -27,7 +27,7 @@ import type {
 } from '../../../../surface/flow/flow-ir.ts';
 import { isHandleType } from '../../../../types/properties/handles.ts';
 import type { Type } from '../../../../types/type/index.ts';
-import { clonedValuesOf } from '../../../flow/cloned-values.ts';
+import { valuesGivenBy } from '../../../flow/given-values.ts';
 import { argumentFilling } from '../../../flow/passed-places.ts';
 import { isBehind, ownParameterOf } from '../../input.ts';
 import type { Summary } from '../../summaries/summary.ts';
@@ -239,10 +239,10 @@ function clonedFrom({ analysis, state }: At, operation: Operation): ReadonlySet<
 
 const clones = new WeakMap<FlowFunction, ReadonlyMap<ValueId, unknown>>();
 
-/** The values `clone` gives the flow `analysis` runs over (../../../flow/cloned-values.ts). */
+/** The values `clone` gives the flow `analysis` runs over (../../../flow/given-values.ts). */
 function clonesOf({ nodes, context }: BodyAnalysis): ReadonlyMap<ValueId, unknown> {
   return memo(clones, nodes.flow, () =>
-    clonedValuesOf(
+    valuesGivenBy(
       nodes.flow,
       ({ call }) => call.kind === 'function' && context.isClone(call.function),
     ),
