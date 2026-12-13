@@ -151,7 +151,8 @@ export class Nodes {
 
   /**
    * A value the call giving `into` computes itself as `role` says: a substituted invocation's
-   * result or argument (../calls/invocations.ts), of `type` where known, ended with the call.
+   * result or argument (../calls/callbacks/invocations.ts), of `type` where known, ended with the
+   * call.
    */
   callNode(into: ValueId, role: string, type?: Type): NodeId {
     const own = memo(this.#callNodes, into, () => new Map<string, NodeId>());

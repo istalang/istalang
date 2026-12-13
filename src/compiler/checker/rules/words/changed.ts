@@ -12,7 +12,7 @@
 
 import type { FlowFunction, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import { writeCountOf } from '../../surface/flow/uses.ts';
-import { argumentParameter, type ParametersOf } from '../flow/passed-places.ts';
+import { argumentPassing, type ParametersOf } from '../flow/passed-places.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
 import { boundTo } from './bound-to.ts';
 import { isOwnPartOf } from './kept.ts';
@@ -53,7 +53,7 @@ function changesValue(flow: FlowFunction, value: ValueId, parametersOf: Paramete
             if (argument.kind === 'place') {
               return holders.has(argument.place.root);
             }
-            const passing = argumentParameter(flow, operation, position, parametersOf)?.passing;
+            const passing = argumentPassing(flow, operation, position, parametersOf);
             return copies.has(argument.value) && passing?.kind === 'value' && passing.mut;
           });
         case 'make':

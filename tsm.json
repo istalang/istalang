@@ -511,9 +511,10 @@
       "src/compiler/checker/types/written=11"
     ],
     "max-exports-for": [
-      // What a type's values reach at a grain, the relations two reaches allow, and whether a type's
-      // values are a node at all or only their parts (`isOnlyItsParts`): one fold, read every way.
-      "src/compiler/checker/rules/lifetimes/type-facts/reach.ts=11",
+      // What a type's values reach at a grain, the relations two reaches allow, whether a type's
+      // values are a node at all or only their parts (`isOnlyItsParts`), and what a node is at each
+      // grain (`nodesAreValues`): one fold, read every way.
+      "src/compiler/checker/rules/lifetimes/type-facts/reach.ts=12",
       // The function table's schema and types, and the readers of an entry that codegen,
       // validation, folding and the run share (where a park, a transient or a built value's type is,
       // which parameters it owns).

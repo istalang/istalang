@@ -9,28 +9,29 @@
  *   of its own type parameters (`op_compare(a, b)` under `T: Comparable`) runs whatever witness
  *   each instantiation gives, so it is a parameter only the call instantiating it passes. One rule
  *   for both: the witness's result, writes and openings reach the caller as a lambda's do.
- * - **What it is given runs as code nobody sees** (../unseen/index.ts), keeping what the words of
- *   the function's type let it: the caller substitutes what it does to what it captured, so it
- *   reaches only what it is given and relies on no separation. Given a value of this function's own,
- *   relating to none of its inputs, no caller sees what it does to that value: the call runs as an
- *   unknown function value's does, through the function value, relying on separation.
+ * - **What it is given runs as code nobody sees** (../../unseen/index.ts), keeping what the words
+ *   of the function's type let it: the caller substitutes what it does to what it captured, so it
+ *   reaches only what it is given and relies on no separation. Given a value of this function's
+ *   own, relating to none of its inputs, no caller sees what it does to that value: the call runs
+ *   as an unknown function value's does, through the function value, relying on separation.
  * - **Between this function's own steps** it may still change the storage the caller's code may
  *   write (a place given by `&`, a cell, a global), which may now hold anything escaped. Its result
  *   is one input however often it is called, related to what it was given only through the caller's
  *   substitution.
  */
 
-import type { RequirementCall } from '../../../../surface/calls/resolved-call.ts';
-import type { OperationOf } from '../../../../surface/flow/flow-ir.ts';
-import type { Type } from '../../../../types/type/index.ts';
-import { type InvokedInput, inputKey, invokedKey, type WitnessInput } from '../../input.ts';
-import type { Invocation } from '../../summaries/summary-items.ts';
-import { resultRelations } from '../callers/summarize.ts';
-import { type At, functionBindings, nodesGiven } from '../state/bindings.ts';
-import type { NodeId } from '../state/node-numbering.ts';
-import { cellMayChange } from '../state/value-change.ts';
-import { heldByWords, noteUnseenOpenings, relateByTypes } from '../unseen/index.ts';
-import { type GivenArgument, runGiven, unseenGiven } from './unseen-given.ts';
+import type { RequirementCall } from '../../../../../surface/calls/resolved-call.ts';
+import type { OperationOf } from '../../../../../surface/flow/flow-ir.ts';
+import type { Type } from '../../../../../types/type/index.ts';
+import { type InvokedInput, inputKey, invokedKey, type WitnessInput } from '../../../input.ts';
+import type { Invocation } from '../../../summaries/summary-items.ts';
+import { nodesAreValues } from '../../../type-facts/reach.ts';
+import { resultRelations } from '../../callers/summarize.ts';
+import { type At, functionBindings, nodesGiven } from '../../state/bindings.ts';
+import type { NodeId } from '../../state/node-numbering.ts';
+import { cellMayChange } from '../../state/value-change.ts';
+import { heldByWords, noteUnseenOpenings, relateByTypes } from '../../unseen/index.ts';
+import { type GivenArgument, runGiven, unseenGiven } from '../unseen-given.ts';
 
 /**
  * A call of the function parameter at `index`: noted with how its arguments relate to the
@@ -55,7 +56,7 @@ export function invokedParameter(
     },
     args.map((argument, position) => ({
       nodes: nodesGiven(at, [argument]),
-      parameter: parameters[position],
+      passing: parameters[position]?.passing,
     })),
   );
 }
@@ -88,7 +89,7 @@ export function invokedWitness(
   const parameters = at.analysis.context.parametersOf(call.function);
   const given = call.binding.map((_, index) => ({
     nodes: bindings.get(inputKey({ kind: 'parameter', index }))?.nodes ?? [],
-    parameter: parameters[index],
+    passing: parameters[index]?.passing,
   }));
   const type = at.analysis.nodes.typeOf(into);
   invokedHere(
@@ -123,13 +124,13 @@ function invokedHere(at: At, invoked: Invoked, args: readonly GivenArgument[]): 
   const given = args.map(({ nodes }) => nodes);
   // A value of this body's own no caller sees: what it passed may keep or change it unseen.
   const substituted = !given.flat().some((node) => relatesToNoInput(at, node));
-  const whole = unseenGiven(at, called, args);
   const unseen = substituted
     ? { ...unseenGiven(at, undefined, args), confined, substituted }
-    : { ...whole, confined };
+    : { ...unseenGiven(at, called, args), confined };
   storageMayChange(at, heldByWords(at.analysis, at.state, { ...unseen, unseen: false }));
-  if (substituted && called !== undefined && !whole.readOnly.includes(called)) {
-    // The caller runs what it passed, but code nobody sees may still be handed it later.
+  if (substituted && called !== undefined && !nodesAreValues(at.analysis.context.facts.grain)) {
+    // The caller runs what it passed, but code nobody sees may be handed it later, keeping it
+    // where no word stops that (`nodesAreValues`).
     at.analysis.leak(at.state, called);
   }
   runGiven(at, unseen, false);

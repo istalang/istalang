@@ -12,18 +12,23 @@
  *   (`separates` false) such a call may reach anything escaped too: in a closure's body, whose
  *   callers are code nobody sees, and in a function's where relying on separation finds nothing
  *   more (separation.ts).
- * - **A call its caller substitutes** (`substituted`, calls/invocations.ts) reaches only what it is
- *   given, and relies on no separation: the caller runs what it passed there, over what it
- *   captured.
+ * - **A call its caller substitutes** (`substituted`, calls/callbacks/invocations.ts) reaches only
+ *   what it is given, and relies on no separation: the caller runs what it passed there, over what
+ *   it captured.
  */
 
 import { isHandleType } from '../../../../types/properties/handles.ts';
 import { exactInputKey } from '../../input.ts';
-import { type HandleReach, mayHoldOne, mayReach, mayReachOne } from '../../type-facts/reach.ts';
+import {
+  type HandleReach,
+  mayHoldOne,
+  mayReach,
+  mayReachOne,
+  nodesAreValues,
+} from '../../type-facts/reach.ts';
 import type { BodyAnalysis } from '../body.ts';
 import { apart, candidatesIn } from '../callers/inputs.ts';
 import { noteCopyOpenings, noteStateOpening } from '../copy-openings.ts';
-import { nodesAreValues } from '../grains/node-values.ts';
 import type { FlowState } from '../state/flow-state.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 

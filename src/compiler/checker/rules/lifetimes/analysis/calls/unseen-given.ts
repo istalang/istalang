@@ -6,22 +6,21 @@
  *
  * - **Where nodes are values** (`nodesAreValues`, the `nodes` grain) unseen code is judged by the
  *   words of the type it is called through: a function value it calls is only called; what fills a
- *   parameter taken by value with no `esc`, of a type words apply to, it may only read; and what
+ *   parameter taken by value with no `esc` it may only read; and what
  *   fills an `esc` one the function value called may come to hold, as what its captures reach.
  * - **Where nodes are handles** (the `handles` grain) it may keep all it is given, which leaks: a
  *   word never stops a value's handles being kept.
  */
 
-import { wordsTakenBy } from '../../../../types/type/functions/words-taken.ts';
-import type { ParameterSlot } from '../../../../types/type/index.ts';
-import { nodesAreValues } from '../grains/node-values.ts';
+import type { Passing } from '../../../../types/type/functions/passing.ts';
+import { nodesAreValues } from '../../type-facts/reach.ts';
 import type { At } from '../state/bindings.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 
-/** One argument unseen code is given: the nodes filling it, and the parameter taking them, where known. */
+/** One argument unseen code is given: the nodes filling it, and how it takes them, where known. */
 export interface GivenArgument {
   readonly nodes: readonly NodeId[];
-  readonly parameter: ParameterSlot | undefined;
+  readonly passing: Passing | undefined;
 }
 
 /** What unseen code is given (the banner). */
@@ -50,7 +49,7 @@ export function unseenGiven(
     return { given, readOnly: [] };
   }
   const readOnly = args
-    .filter(({ parameter }) => keepsNoArgument(parameter))
+    .filter(({ passing }) => keepsNoArgument(passing))
     .flatMap(({ nodes }) => nodes);
   if (called === undefined) {
     return { given, readOnly };
@@ -59,17 +58,15 @@ export function unseenGiven(
   return { given, readOnly: [called, ...readOnly], kept: { by: called, values: kept } };
 }
 
-/** The positions of `parameters` that unseen code may only read what fills (the banner). */
+/** The positions of `passings` that unseen code may only read what fills (the banner). */
 export function readOnlyPositions(
   at: At,
-  parameters: readonly ParameterSlot[],
+  passings: readonly (Passing | undefined)[],
 ): ReadonlySet<number> {
   if (!nodesAreValues(at.analysis.context.facts.grain)) {
     return new Set();
   }
-  return new Set(
-    parameters.flatMap((parameter, index) => (keepsNoArgument(parameter) ? [index] : [])),
-  );
+  return new Set(passings.flatMap((passing, index) => (keepsNoArgument(passing) ? [index] : [])));
 }
 
 /**
@@ -96,14 +93,7 @@ export function runGiven(at: At, unseen: UnseenGiven, isUnseen: boolean): void {
   });
 }
 
-/**
- * Whether a parameter leaves its argument as it was: by value with no `esc` (§6.1), of a type words
- * apply to; one of a type taking none (a handle) may be kept whatever it writes.
- */
-export function keepsNoArgument(parameter: ParameterSlot | undefined): boolean {
-  return (
-    parameter?.passing.kind === 'value' &&
-    !parameter.passing.esc &&
-    wordsTakenBy(parameter.type) !== 'none'
-  );
+/** Whether a parameter passing so leaves its argument as it was: by value with no `esc` (§6.1). */
+export function keepsNoArgument(passing: Passing | undefined): boolean {
+  return passing?.kind === 'value' && !passing.esc;
 }

@@ -15,21 +15,21 @@
  *   lowering's closing runs it (witness-closing.ts).
  */
 
-import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
-import type { OperationOf } from '../../../../surface/flow/flow-ir.ts';
-import type { Type } from '../../../../types/type/index.ts';
-import { type Input, inputKey, invokedKey, type WitnessInput } from '../../input.ts';
-import type { Summary } from '../../summaries/summary.ts';
-import type { Invocation } from '../../summaries/summary-items.ts';
-import { capturedBindings } from '../captures.ts';
-import type { At, Bindings, Bound } from '../state/bindings.ts';
-import type { NodeId } from '../state/node-numbering.ts';
-import { boundBy, calledAs, type Instantiation } from './composition.ts';
-import { giveValue } from './given.ts';
+import type { FunctionCall } from '../../../../../surface/calls/resolved-call.ts';
+import type { OperationOf } from '../../../../../surface/flow/flow-ir.ts';
+import type { Type } from '../../../../../types/type/index.ts';
+import { type Input, inputKey, invokedKey, type WitnessInput } from '../../../input.ts';
+import type { Summary } from '../../../summaries/summary.ts';
+import type { Invocation } from '../../../summaries/summary-items.ts';
+import { capturedBindings } from '../../captures.ts';
+import type { At, Bindings, Bound } from '../../state/bindings.ts';
+import type { NodeId } from '../../state/node-numbering.ts';
+import { boundBy, calledAs, type Instantiation } from '../composition.ts';
+import { giveValue } from '../given.ts';
+import { type GivenArgument, type UnseenGiven, unseenGiven } from '../unseen-given.ts';
 import { invokedOwn, witnessCalled } from './invocations.ts';
-import { type GivenArgument, type UnseenGiven, unseenGiven } from './unseen-given.ts';
 
-/** How a call is made, as a summary is applied at it (calls.ts). */
+/** How a call is made, as a summary is applied at it (../calls.ts). */
 interface Made {
   readonly into: number;
   readonly site: OperationOf<'call'>['site'];
@@ -38,8 +38,8 @@ interface Made {
 }
 
 /**
- * How calls.ts runs what a call passed: a summary over bindings, giving `into`; or code nobody
- * sees, given `given`. Passed in, as calls.ts applies the substitution this module makes.
+ * How ../calls.ts runs what a call passed: a summary over bindings, giving `into`; or code nobody
+ * sees, given `given`. Passed in, as ../calls.ts applies the substitution this module makes.
  */
 export interface Runner {
   readonly apply: (
@@ -48,7 +48,7 @@ export interface Runner {
     summary: Summary,
     bindings: Bindings,
   ) => void;
-  /** Code nobody sees, given `given` (calls.ts `unknownCall`). */
+  /** Code nobody sees, given `given` (../calls.ts `unknownCall`). */
   readonly unknown: (at: At, into: NodeId, given: UnseenGiven) => void;
 }
 
@@ -120,7 +120,8 @@ function invokedAt(
   if (of.kind === 'witness') {
     runWitness(at, substituted, of, runner);
   } else {
-    for (const function_ of bound(of).nodes) {
+    const passed = bound(of);
+    for (const function_ of passed.known === undefined ? passed.nodes : [passed.known]) {
       runPassed(at, substituted, function_, runner);
     }
   }
@@ -232,10 +233,10 @@ function positionalBindings(argumentsGiven: readonly NodeId[]): Map<string, Boun
   );
 }
 
-/** `argumentsGiven`, each as `type`, the function invoked, takes it (unseen-given.ts). */
+/** `argumentsGiven`, each as `type`, the function invoked, takes it (../unseen-given.ts). */
 function typedArguments(type: Type, argumentsGiven: readonly NodeId[]): readonly GivenArgument[] {
   return argumentsGiven.map((node, position) => ({
     nodes: [node],
-    parameter: type.kind === 'function' ? type.parameters[position] : undefined,
+    passing: type.kind === 'function' ? type.parameters[position]?.passing : undefined,
   }));
 }

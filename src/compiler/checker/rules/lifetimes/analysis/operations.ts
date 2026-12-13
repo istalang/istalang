@@ -25,22 +25,17 @@ import type { Operation, OperationOf, Part } from '../../../surface/flow/flow-ir
 import { traitAsAny } from '../../../types/parts/substitution.ts';
 import { isComputed } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
-import { argumentParameter } from '../../flow/passed-places.ts';
+import { argumentPassing } from '../../flow/passed-places.ts';
 import { copiedTypes } from '../summaries/dispatch.ts';
 import type { BodyAnalysis } from './body.ts';
-import {
-  applySummary,
-  checkEscapingCalls,
-  putIntoAny,
-  requiredEscaping,
-  unknownCall,
-} from './calls/calls.ts';
+import { invokedParameter, invokedWitness, witnessCalled } from './calls/callbacks/invocations.ts';
+import { applySummary, unknownCall } from './calls/calls.ts';
 import { calledAs } from './calls/composition.ts';
 import { dispatchedCall } from './calls/dispatched.ts';
 import { giveValue, withDefaults } from './calls/given.ts';
-import { invokedParameter, invokedWitness, witnessCalled } from './calls/invocations.ts';
 import { type LendingCallee, noteLends } from './calls/lends.ts';
 import { type GivenArgument, unseenGiven } from './calls/unseen-given.ts';
+import { checkEscapingCalls, putIntoAny, requiredEscaping } from './calls/witness-checks.ts';
 import { captureClosure, writeCell } from './captures.ts';
 import {
   type At,
@@ -311,7 +306,7 @@ function requiredRead(
   { into, from, site }: OperationOf<'read'>,
   { on, required }: Extract<Part, { readonly kind: 'required' }>,
 ): void {
-  const read = { nodes: nodesGiven(at, [{ kind: 'value', value: from }]), parameter: undefined };
+  const read = { nodes: nodesGiven(at, [{ kind: 'value', value: from }]), passing: undefined };
   unknownCall(at, into, unseenGiven(at, undefined, [read]));
   if (at.analysis.recording && isComputed(on)) {
     putIntoAny(at, { to: traitAsAny(required.traitBound, on), member: on }, site);
@@ -383,7 +378,7 @@ function givenArguments(
   const { flow } = at.analysis.nodes;
   return operation.arguments.map((argument, position) => ({
     nodes: nodesGiven(at, [argument]),
-    parameter: argumentParameter(flow, operation, position, at.analysis.context.parametersOf),
+    passing: argumentPassing(flow, operation, position, at.analysis.context.parametersOf),
   }));
 }
 

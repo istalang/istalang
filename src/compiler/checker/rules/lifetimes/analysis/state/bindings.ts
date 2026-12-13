@@ -34,6 +34,12 @@ export interface Bound {
   readonly owner: Owner | undefined;
   /** The place it is, where an argument by `&` gives it. */
   readonly place?: Place;
+  /**
+   * The function value it is, where this body knows what that runs (`FlowState.callees`), live or
+   * not: one holding nothing tracked is no node, yet a call substituting it runs it
+   * (calls/callbacks/substituted-invocations.ts).
+   */
+  readonly known?: NodeId;
 }
 
 /** What a call gives each input of its callee, by `inputKey`. */
@@ -120,21 +126,15 @@ function argumentBound(
       valueNode?.(argument.value) ??
       at.analysis.canonOf(at.state, argument.value) ??
       argument.value;
-    return nodesBound(at.state, [named]);
+    const bound = nodesBound(at.state, [named]);
+    return at.state.callees.has(named) ? { ...bound, known: named } : bound;
   }
   const target = placeTarget(at.analysis, at.state, argument.place);
   return { ...nodesBound(at.state, [target.value]), owner: target.owner, place: argument.place };
 }
 
-/**
- * `nodes`, those live: a function value known here counts even holding nothing tracked, as a call
- * substituting it runs it (calls/substituted-invocations.ts).
- */
 function nodesBound(state: FlowState, nodes: readonly NodeId[]): Bound {
-  return {
-    nodes: nodes.filter((node) => state.reach.isLive(node) || state.callees.has(node)),
-    owner: undefined,
-  };
+  return { nodes: nodes.filter((node) => state.reach.isLive(node)), owner: undefined };
 }
 
 function globalBound(at: At, input: Input): Bound {
