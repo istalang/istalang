@@ -175,6 +175,19 @@ fn draw(tick: fn() -> Int) -> Node:
   });
 });
 
+describe('a lent element a callee reassigns', () => {
+  it('opens what holds it, as a write there does', () => {
+    expect(
+      demandsOf(`fn set(x: &Int): x = 5
+fn f() -> Int:
+  let xs = [1, 2]
+  const ys = xs
+  set(&xs[0])
+  ys[0] + xs[0]`),
+    ).toEqual({ codes: [codes.extra], spanTexts: ['xs'] });
+  });
+});
+
 describe('a holder lets go by rule 3', () => {
   it('a variable reaching a disposable holds its parts to its block end', () => {
     expect(
