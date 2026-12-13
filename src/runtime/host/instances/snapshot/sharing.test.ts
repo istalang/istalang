@@ -36,15 +36,15 @@ function waitingWith(held: string) {
  * runtimes check copies' causes as a test build does where `checked` says so.
  */
 async function readBack(held: string, checked = false) {
-  const checks = { copiesEveryWrite: false, checksCopyCauses: checked };
-  const first = testRuntime({ writes: checks });
+  const checks = { checksCopyCauses: checked };
+  const first = testRuntime({ holderTestMode: checks });
   await startToEnd(first, waitingWith(held), { instance: 'p' });
   const snapshot = snapshotFormat.read(first.store.readSnapshot('p/1') ?? '');
   let copies = 0;
   const second = testRuntime({
     store: first.store,
     clock: first.clock,
-    writes: {
+    holderTestMode: {
       ...checks,
       copied: () => {
         copies += 1;

@@ -127,8 +127,9 @@ it as a native, with exactly the summary its extern predecessor had (spec §5.5)
   mark, so no later hold counts on it, a mock recording its `dispose` call included (§18), and it
   is never disposed twice.
 - A native's result, a value crossing in from another instance or the host, and what a snapshot
-  reads back are `adopt`ed: a node just built (held by none) is held once and holds its parts in
-  turn; anything held already, a part of an argument, is held once more. A run object is counted
+  reads back are `adopt`ed by what receives it: the call it is passed to, or the future it settles
+  (`Run.settleArrived`, the one way a value from outside settles one): a node just built (held by
+  none) is held once and holds its parts in turn; anything held already, a part of an argument, is held once more. A run object is counted
   where it was made counted (`RunObject.counted`): a future, a host's resource and a variable's
   cell always, a call's handle and a weak reference never, a shared struct's cell where its type
   reaches a disposable. One storing an item
