@@ -8,8 +8,8 @@
  *   included; a borrowed one holds nothing of its own.
  * - **A variable** holds while it is alive (liveness.ts `liveAfterOf`); one whose type may reach a
  *   disposable lets go only at its block's end, unless its last use hands its value over
- *   (hand-overs.ts `handsOverAt`, asked where liveness.ts `lifeEndsOf` ends it, as lowering asks),
- *   so it holds until one of the two.
+ *   (hand-overs.ts `handsOverAt`, asked where liveness.ts `lifeEndsOf` ends it, as lowering asks,
+ *   of a copy of its whole value, the one lowering moves), so it holds until one of the two.
  * - **An async call's frame** holds what the call was given until the future it made is awaited
  *   alone or dropped: a `select` ends only the futures its own cases made, so a future it awaits
  *   beside others may run on, holding its arguments. It is the future's holder (`frameHolds`).
@@ -182,10 +182,35 @@ function handOvers(
   const found = new Map<string, ValueId[]>();
   for (const [variable, ends] of lifeEnds) {
     for (const end of ends) {
-      if (end.kind === 'after' && handsOverAt(flow, variable, end.at)) {
+      if (
+        end.kind === 'after' &&
+        handsOverAt(flow, variable, end.at) &&
+        copiesWhole(flow, variable, end.at)
+      ) {
         memo(found, positionKey(end.at), () => []).push(variable);
       }
     }
   }
   return found;
+}
+
+/**
+ * Whether the operation at `at` hands on `variable`'s whole value, copied out of it with no part
+ * read between: only that copy lowering makes a move (`CodeWriter.movedAtLastUse`), so a part
+ * read out at its last use leaves the variable holding to its block's end.
+ */
+function copiesWhole(flow: FlowFunction, variable: ValueId, at: FlowPosition): boolean {
+  const operations = flow.blocks[at.block]?.operations ?? [];
+  const copied = (value: ValueId, before: number): boolean => {
+    if (value === variable) {
+      return true;
+    }
+    const index = operations
+      .slice(0, before)
+      .findLastIndex((each) => 'into' in each && each.into === value);
+    const producer = operations[index];
+    return producer?.op === 'copy' && copied(producer.from, index);
+  };
+  const operation = operations[at.index];
+  return operation?.op === 'copy' && copied(operation.from, at.index);
 }

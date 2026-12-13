@@ -5,6 +5,7 @@
  * nothing. Every fix keeping a `clone` writes it through `cloneEdit`, so the text is one.
  */
 
+import type { UnneededBy } from '../../../compiler/checker/diagnostics/copies.ts';
 import type { SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { type AnchoredSpan, spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import type { Edit } from '../../../foundation/text/edits.ts';
@@ -23,7 +24,7 @@ export const writeClone: Fix<readonly [AnchoredSpan, ...unknown[]]> = ([site], _
 ];
 
 /** Unwraps a `clone` counting for nothing: the call becomes its argument. */
-export const dropClone: Fix<readonly [AnchoredSpan, AnchoredSpan, string]> = (
+export const dropClone: Fix<readonly [AnchoredSpan, AnchoredSpan, UnneededBy]> = (
   [call, argument],
   _,
   { tree },
