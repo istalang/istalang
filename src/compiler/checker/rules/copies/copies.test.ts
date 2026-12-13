@@ -156,6 +156,26 @@ ista fn f(r: Res) -> Int:
   _ = b.length()`).codes,
     ).not.toEqual([]);
   });
+
+  it('a closure holds what it captured while it lives, a captured cell its own variable', () => {
+    expect(
+      demandsOf(`fn f() -> Int:
+  let xs = [1]
+  let a = xs
+  const g = fn() -> Int: a.length()
+  xs.push(1)
+  g()`),
+    ).toEqual({ codes: [codes.extra], spanTexts: ['xs'] });
+    expect(
+      demandsOf(`fn f() -> Int:
+  let xs = [1]
+  fn g() -> Int:
+    xs.push(2)
+    10
+  xs.push(g())
+  xs.length()`),
+    ).toEqual(none);
+  });
 });
 
 describe('the stress lines', () => {
