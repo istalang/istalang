@@ -20,7 +20,9 @@ import type { OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
+import type { SummaryAt } from './blame.ts';
 import type { CopyFlow } from './flow-facts.ts';
+import { keptValuesOf } from './keeps.ts';
 
 /** The warnings of the `clone`s `copy`'s flow writes that count for nothing (the banner). */
 export function cloneUseDiagnostics(
@@ -132,5 +134,36 @@ function clonePairsOf(checker: CheckerContext, copy: CopyFlow): readonly ClonePa
       );
       return source === undefined ? [] : holders.map((holder) => ({ source, holder }));
     }),
+  );
+}
+
+/**
+ * Whether `clone` call `call` hands its source on (the banner's unneeded `clone`): a variable at its
+ * last use, holding only what the flow made, which no keep gave another holder before.
+ */
+export function handsItsSourceOn(
+  copy: CopyFlow,
+  summaryAt: SummaryAt,
+  call: OperationOf<'call'>,
+): boolean {
+  const [argument] = call.arguments;
+  const source = argument?.kind === 'value' ? copy.sourceOf(argument.value) : undefined;
+  const at = copy.positionOf(call);
+  if (source === undefined || at === undefined) {
+    return false;
+  }
+  const keptBefore = copy.flow.blocks.some(({ operations }, block) =>
+    operations.some(
+      (operation, index) =>
+        copy.runsBefore({ block, index }, at) &&
+        keptValuesOf(copy, summaryAt, operation).some(
+          ({ value }) => copy.sourceOf(value) === source,
+        ),
+    ),
+  );
+  return (
+    !(copy.heldThroughout(source) || copy.liveAfter(source, at)) &&
+    copy.writersOf(source).every(({ operation }) => copy.givesMade(operation)) &&
+    !keptBefore
   );
 }

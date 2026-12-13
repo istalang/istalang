@@ -79,6 +79,14 @@ const programs: Readonly<Record<string, string>> = {
     'let rows = [[1], [2]]\nconst h = new Hold{}\nh->items = rows[0]\nrows[0].push(3)\nh->items.length()',
   'a field of a struct returned beside the struct':
     'let p = Pair{a: [1], b: [2]}\nconst q = p.a\nconst h = new Hold{}\nh->items = q\np.a.push(2)\nh->items.length()',
+  'an element of a map read out then written':
+    'const m: Map<Int, Array<Int>> = [1: [1]]\nlet c = m[1] ?? []\nc.push(3)\nm.length()',
+  'a tuple element read out then written':
+    'const t = ([1], [2])\nlet c = t.0\nc.push(3)\nt.1.length()',
+  'an element pushed into two arrays':
+    'const x = [1]\nlet a = [[0]]\nlet b = [[0]]\na.push(x)\nb.push(x)\na[1].push(5)\nb[1].length()',
+  'a struct field read through a pattern then written':
+    'const p = Pair{a: [1], b: [2]}\nconst Pair{a, b} = p\nlet c = a\nc.push(3)\np.a.length()',
   'a callee keeping an argument in a handle':
     'const h = new Hold{}\nlet xs = [1]\nkeep(h, xs)\nxs.push(2)\nh->items.length()',
 };

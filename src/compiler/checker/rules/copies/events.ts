@@ -25,7 +25,6 @@
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { CopiedBy } from '../../diagnostics/copies.ts';
-import { transientsOf } from '../../surface/flow/flow-graph.ts';
 import type { OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
@@ -87,6 +86,33 @@ function eventOf(copy: CopyFlow, summaryAt: SummaryAt, opening: CopyOpening): re
 }
 
 /**
+ * The other holders given a variable's value by keeps before `at` that `holder` was given too, so
+ * they hold one node between them, which reach no longer relates once the variable is gone. They
+ * still hold at `at`.
+ */
+function keptAlike(
+  copy: CopyFlow,
+  summaryAt: SummaryAt,
+  holder: ValueId,
+  at: FlowPosition,
+): readonly ValueId[] {
+  const keeps = keepsByPosition(copy, summaryAt).flatMap(({ position, value, into }) => {
+    const variable = copy.sourceOf(value);
+    return into.kind === 'value' &&
+      variable !== undefined &&
+      !copy.fromClone(value) &&
+      copy.runsBefore(position, at)
+      ? [{ variable, into: into.value }]
+      : [];
+  });
+  const given = new Set(keeps.flatMap((keep) => (keep.into === holder ? [keep.variable] : [])));
+  const others = keeps.flatMap(({ variable, into }) =>
+    into !== holder && given.has(variable) && copy.holdsAt(into, at) ? [into] : [],
+  );
+  return [...new Set(others)];
+}
+
+/**
  * Whether `variable` holds only what the flow made, and the flow put nothing of it in state before
  * `at` but `clone`s: then state holds none of it, whatever reaches the flow's own clones.
  */
@@ -135,8 +161,7 @@ function otherHolders(
       (found) =>
         holdsAt(copy, found.holder, at) &&
         (isTrusted(copy, found, opener) || holdsWhatWasReadOut(found.holder)) &&
-        (opener.kind === 'value' ||
-          (readsState(copy, summaryAt, found.holder) && !isState(copy, found.holder))) &&
+        (opener.kind === 'value' || readsState(copy, summaryAt, found.holder)) &&
         !(
           found.holder.kind === 'kept' &&
           opener.kind === 'value' &&
@@ -145,7 +170,12 @@ function otherHolders(
     )
     .map(({ holder }) => holder);
   const partners =
-    opener.kind === 'value' && opening.own ? copy.clonePartners(opener.value, at) : [];
+    opener.kind === 'value'
+      ? [
+          ...(opening.own ? copy.clonePartners(opener.value, at) : []),
+          ...keptAlike(copy, summaryAt, opener.value, at),
+        ]
+      : [];
   return [
     ...others,
     ...partners
@@ -264,26 +294,6 @@ function stillHolds(copy: CopyFlow, into: KeptIn, at: FlowPosition, opener: Valu
   }
 }
 
-/** Whether `holder` is state itself: a variable a closure shares, or a transient. */
-function isState(copy: CopyFlow, holder: CopyHolder): boolean {
-  return (
-    holder.kind === 'value' &&
-    (capturedByClosure(copy, holder.value) || transientsOf(copy.flow).includes(holder.value))
-  );
-}
-
-/** Whether a closure the flow makes captures `variable`, sharing its cell. */
-function capturedByClosure(copy: CopyFlow, variable: ValueId): boolean {
-  return copy.flow.blocks.some(({ operations }) =>
-    operations.some(
-      (operation) =>
-        operation.op === 'make' &&
-        operation.made.kind === 'closure' &&
-        operation.parts.includes(variable),
-    ),
-  );
-}
-
 /**
  * The future `value` was read out of with an `await`, through the copies handing it on. State the
  * analysis finds reaching such a value reaches it through that future, which holds what it gave
@@ -320,12 +330,7 @@ function readsState(copy: CopyFlow, summaryAt: SummaryAt, holder: CopyHolder): b
       return false;
     }
     seen.add(value);
-    const found = copy.flow.values[value];
-    // A variable a closure captures, sharing its cell, and a transient are state other code changes.
-    if (isState(copy, { kind: 'value', value })) {
-      return true;
-    }
-    if (found?.kind === 'variable') {
+    if (copy.flow.values[value]?.kind === 'variable') {
       return copy
         .writersOf(value)
         .some(({ operation }) => operation.op === 'copy' && reads(operation.from));

@@ -127,6 +127,34 @@ ista async fn f(c: Cart):
   });
 });
 
+describe('a holder lets go by rule 3', () => {
+  it('a variable reaching a disposable holds its parts to its block end', () => {
+    expect(
+      demandsOf(`shared struct Res { n: Int = 0 }
+ista fn dispose(self: Res): ()
+struct Both { r: Res, xs: Array<Int> }
+ista fn f(r: Res) -> Int:
+  let a = Both{r: r, xs: [1]}
+  let b = a.xs
+  b.push(2)
+  b.length()`),
+    ).toEqual({ codes: [codes.extra], spanTexts: ['a.xs'] });
+  });
+
+  it('one value kept by two holders is two holders', () => {
+    expect(
+      demandsOf(`fn f():
+  const x = [1]
+  let a = [[0]]
+  let b = [[0]]
+  a.push(x)
+  b.push(x)
+  a[1].push(5)
+  _ = b.length()`).codes,
+    ).not.toEqual([]);
+  });
+});
+
 describe('the stress lines', () => {
   it('S1: a pair of a value and its clone is an uncaused copy, conservatively', () => {
     // The proposal's verdict is "fine". A summary relates the whole result to its inputs, not each

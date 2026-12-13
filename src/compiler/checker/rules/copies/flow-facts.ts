@@ -33,7 +33,7 @@ import type { FlowPosition } from '../../surface/flow/uses.ts';
 import type { Passing } from '../../types/type/functions/passing.ts';
 import type { TypeRelations } from '../lifetimes/type-facts/relations.ts';
 import type { SummaryAt } from './blame.ts';
-import { clonePartners } from './clone-uses.ts';
+import { clonePartners, handsItsSourceOn } from './clone-uses.ts';
 import { type HolderEnds, holderEndsOf } from './holders/holder-ends.ts';
 
 /** What the demands read of one flow (the banner). */
@@ -103,6 +103,7 @@ export function copyFlowOf(
   },
 ): CopyFlow {
   const { positions, producers, writers } = operationsOf(flow);
+  const runsBefore = runsBeforeIn(flow);
   const references = referenceParameters(flow, parameters ?? []);
   const facts = readFactsOf(flow, checker, references);
   const held = heldReads(flow, facts);
@@ -110,20 +111,8 @@ export function copyFlowOf(
   const heldThroughout = (value: ValueId) => isHeldThroughout(flow, value, parameters);
   const givesMade = (operation: Operation) =>
     operation.op === 'copy' && isMade(producers.get(operation.from), summaryAt);
-  const cloneHandsOn = (call: OperationOf<'call'>): boolean => {
-    const [argument] = call.arguments;
-    const source =
-      argument?.kind === 'value' ? sourceVariable(flow, writers, argument.value) : undefined;
-    const at = positions.get(call);
-    return (
-      source !== undefined &&
-      at !== undefined &&
-      !heldThroughout(source) &&
-      !liveAfter(source, at) &&
-      (writers.get(source) ?? []).every((each) => givesMade(each.operation))
-    );
-  };
-  const cloned = clonedValues(checker, writers, cloneHandsOn);
+  // Read once the flow is built: whether a clone hands on reads the keeps, which read the flow.
+  let cloned: ReadonlySet<ValueId> | undefined;
   let ends: HolderEnds | undefined;
   const copy: CopyFlow = {
     flow,
@@ -148,10 +137,13 @@ export function copyFlowOf(
       const producer = producers.get(value);
       return (producer?.op === 'copy' || producer?.op === 'read') && !held.has(value);
     },
-    fromClone: (value) => cloned.has(value),
-    cloneHandsOn,
+    fromClone: (value) => {
+      cloned ??= clonedValues(checker, writers, (call) => copy.cloneHandsOn(call));
+      return cloned.has(value);
+    },
+    cloneHandsOn: (call) => handsItsSourceOn(copy, summaryAt, call),
     givesMade,
-    runsBefore: runsBeforeIn(flow),
+    runsBefore,
     sourceOf: (value) => sourceVariable(flow, writers, value),
     siteOf: (value) => siteIn(flow, value),
   };

@@ -89,7 +89,7 @@ export function copiedOutOf(
         site !== undefined &&
         position !== undefined &&
         copy.runsBefore(position, at) &&
-        holdsOn(copy, variable, position) &&
+        copy.holdsAt(variable, position) &&
         isOwned(copy, operation.into)
         ? [{ site, value: operation.into }]
         : [];
@@ -177,7 +177,7 @@ function copyAppeared(
   if (
     copy.flow.values[from]?.kind === 'variable' &&
     position !== undefined &&
-    holdsOn(copy, from, position)
+    copy.holdsAt(from, position)
   ) {
     return extra;
   }
@@ -219,11 +219,6 @@ function writtenFrom(
   }
 }
 
-/** Whether `holder` holds on past `at`: alive after it, or held the whole run. */
-function holdsOn(copy: CopyFlow, holder: ValueId, at: FlowPosition): boolean {
-  return copy.holdsAt(holder, at);
-}
-
 /** Whether a part `read` reads stays held by what it was read out of past it (the banner). */
 function readHoldsOn(
   copy: CopyFlow,
@@ -234,7 +229,7 @@ function readHoldsOn(
     return true;
   }
   const root = rootOf(copy, read.from);
-  return at === undefined || root === undefined || holdsOn(copy, root, at);
+  return at === undefined || root === undefined || copy.holdsAt(root, at);
 }
 
 /**

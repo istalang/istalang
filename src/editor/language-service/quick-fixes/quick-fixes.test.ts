@@ -70,6 +70,11 @@ describe('a quick fix', () => {
       'fn f() -> Array<Int>: { const xs = [1]; let ys = clone(xs); ys.push(2); xs }\n',
     ],
     [
+      5231,
+      'fn pair(xs: Array<Int>) -> (Array<Int>, Array<Int>): (xs, clone(xs))\nfn g():\n  let (a, b) = pair([1])\n  a.push(2)\n  _ = b\n',
+      'fn pair(xs: Array<Int>) -> (Array<Int>, Array<Int>): (xs, clone(xs))\nfn g():\n  let (a, b) = pair([1])\n  a = clone(a)\n  a.push(2)\n  _ = b\n',
+    ],
+    [
       5232,
       'fn f(xs: Array<Int>) -> (Array<Int>, Array<Int>): (xs, xs)\n',
       'fn f(xs: Array<Int>) -> (Array<Int>, Array<Int>): (xs, clone(xs))\n',
