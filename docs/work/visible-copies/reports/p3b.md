@@ -48,3 +48,26 @@ REVIEW: "p3b re-review of dbf972bcf: APPROVE. Closure writes now come from the n
 RISK:
 - The conservative closure check flags any closure that may write a handle of a may-alias type, whether or not the callee runs it during the lend.
 - `isLentPlace` treats handle values as lent, so an async call is refused a `&h->x` that was legal through the copy-in.
+
+---
+
+REOPEN — paid every `→ p3b reopen` debt
+
+SHIPPED:
+- **Place-shapes debt, decided by dara: §4.5 stays syntactic.** The flow doesn't group writes by assignment, and a place behind a handle roots at a fresh read of the handle. The debt is closed in debts.md with that reason. `OverlapPath` stays the one shape `overlaps` reads, with one converter per producer: `placeIdentity` from the syntax, and `placePathOf` from the flow. `placePathOf` moved to `rules/flow/place-paths.ts`, since lends and copies both read it.
+- **One home for "a key of one String literal names a field": `keyName`,** moved to `types/type/literals.ts` so lowering can import it. Its restatements are gone:
+  - both converters;
+  - `keyedFieldRead`;
+  - `isSingleKey`;
+  - the names filter in `key-types.ts`;
+  - lowering's `keyed` part.
+
+  This pays the pre-existing debt the reviewer filed.
+- **`overlaps` treats handles as apart when given no `mayAlias`.** That removes three copies of `() => false`.
+DEVIATED:     none
+PLAN IMPACT:  none
+DEFERRED:     none
+DEBT FILED:   none open. The reviewer's pre-existing key-name row is paid. QA filed debts.md line 36 (pre-existing, from p4a `65c1a33b9`): depcruise fails on `editor/.../quick-fixes/clones.ts` → `checker/diagnostics/copies.ts`. It is unassigned: your call.
+QA:           VERDICT: pass (re-examined `be321af57`, recorded `approve`) - **Behavior preserved:** `keyName` now lives in `types/type/literals.ts`. The checker call sites and the lowering keyed-part site read it, and none changes what they decide. `overlaps` defaults `mayAlias` to "handles apart", and the lend rule still passes its own `mayAlias` explicitly. - **Typecheck and lint:** `tsc` is clean. Biome passes. The one depcruise error (`editor/.../clones.ts`) is the one I already filed in `debts.md`. - **Tests:** 793 tests pass across overlap, lends, statements, traits, resolution, lowering flow, `test/computed` and `test/corpus`. This includes my `distinct-places.test.ts`, which now covers the `keyName` path in the assignment check. No violations, no new uncovered requirements, and no root causes beyond what I reported before.
+REVIEW:       p3b re-review: approve. keyStepOf is gone; keyName now lives in types/type/literals.ts and is the only copy of the string-key rule, which lowering also reads. The pre-existing debt is paid, and overlaps defaults to handles apart. Nothing new found. A second opinion: check it yourself.
+RISK:         none

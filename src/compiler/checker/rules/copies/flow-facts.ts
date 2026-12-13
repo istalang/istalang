@@ -57,12 +57,14 @@ export interface CopyFlow {
   readonly mayReachDisposable: (value: ValueId) => boolean;
   /** Whether `value` still holds at `at`, by rule 3's table (holders/holder-ends.ts). */
   readonly holdsAt: (value: ValueId, at: FlowPosition) => boolean;
-  /** Whether `variable` lingers right before `at` (holders/holder-ends.ts). */
-  readonly lingersBefore: (variable: ValueId, at: FlowPosition) => boolean;
+  /** Whether `holder`, a variable or a held read, lingers right before `at` (holders/holder-ends.ts). */
+  readonly lingersBefore: (holder: ValueId, at: FlowPosition) => boolean;
   /** Whether `value` is held for the whole run by what the flow doesn't own (the banner). */
   readonly heldThroughout: (value: ValueId) => boolean;
   /** Whether `value`, a temporary, is a read borrowing what it reads (the banner). */
   readonly borrows: (value: ValueId) => boolean;
+  /** Whether `value`, a temporary, is a read holding its value (held-reads.ts). */
+  readonly heldRead: (value: ValueId) => boolean;
   /**
    * Whether a `clone` call hands its source on: a variable at its last use holding only what the
    * flow made, which no other holder shares (the banner).
@@ -143,8 +145,9 @@ export function copyFlowOf(
       return type === undefined || checker.reachesDisposable(type);
     },
     holdsAt: (value, at) => holderEnds().holdsAt(value, at),
-    lingersBefore: (variable, at) => holderEnds().lingersBefore(variable, at),
+    lingersBefore: (holder, at) => holderEnds().lingersBefore(holder, at),
     heldThroughout,
+    heldRead: (value) => held.has(value),
     borrows: (value) => {
       const producer = producers.get(value);
       return (producer?.op === 'copy' || producer?.op === 'read') && !held.has(value);

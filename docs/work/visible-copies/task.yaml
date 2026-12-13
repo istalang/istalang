@@ -52,3 +52,7 @@ phases:
     title: Holder provenance and per-part results
     needs: [p4a]
     worktree: own
+  - id: p4e
+    title: Holder provenance in the nodes grain
+    needs: [p4d]
+    worktree: own

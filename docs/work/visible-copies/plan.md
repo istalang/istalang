@@ -234,13 +234,21 @@ transients count as state across recursive calls.
 
 ## P4d · Holder provenance and per-part results
 P4a's own debts:
-- the `nodes` grain carries where a holder came from (cloned from, made here, given by a future,
-  read out of) in its reach state, so a copy opening's holders arrive trusted and `rules/copies/`
-  stops narrowing them;
+- a body's own write of a part of an input links the part, not its node-less whole;
+- a call writing into a handle's state the caller holds a read of opens that state;
 - summaries relate each part of a result to the inputs (a result path in `ResultRelation`), so S1
   gives its stated verdict.
 - S1 is fine; every stress line keeps its verdict.
-- `rules/copies/` holds no second test of who holds a node.
+- `npm run verify` passes.
+
+## P4e · Holder provenance in the nodes grain
+P4a's narrowing of "may hold" in `rules/copies/` (trusted cursors, futures and handles, made-here,
+read-out-of, clone partners, kept-alike, copied-out-of) moves into the `nodes` grain: its reach state
+carries each node's origin, and unseen code's widening by type skips nodes made here that never
+escaped. Split from P4d (sizing in reports/p4d.md); after p2b's reopen, which changes unseen code.
+- `CopyOpening.holders` arrive trusted; `rules/copies/` keeps no second test of who holds a node.
+- Every copies, lifetimes and stress-line test keeps its verdict; no new demand in std, corpus or
+  FormBuilder.
 - `npm run verify` passes.
 
 ## Out of scope

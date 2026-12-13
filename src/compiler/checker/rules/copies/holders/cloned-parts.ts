@@ -15,7 +15,7 @@
 import type { FlowFunction, Operation, Place, ValueId } from '../../../surface/flow/flow-ir.ts';
 import { overlaps } from '../../../surface/flow/place-overlap.ts';
 import type { FlowPosition } from '../../../surface/flow/uses.ts';
-import { placePathOf } from '../../lends/place-paths.ts';
+import { placePathOf } from '../../flow/place-paths.ts';
 import type { CopyFlow } from '../flow-facts.ts';
 
 /** Whether `operation` at `at` opens a part of `variable` a `clone`'s value was assigned to. */
@@ -64,6 +64,6 @@ function isUnder(flow: FlowFunction, place: Place, part: Place): boolean {
   return (
     over.steps.length > 0 &&
     over.steps.length <= under.steps.length &&
-    overlaps(over, under, () => false) === 'must'
+    overlaps(over, under) === 'must'
   );
 }

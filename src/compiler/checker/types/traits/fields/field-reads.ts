@@ -26,7 +26,7 @@ import { openTypeBoundOf } from '../../conditions/reading/open-bounds.ts';
 import { sameTraitBound } from '../../identity/identity.ts';
 import { isOpaque, outerLayoutOf } from '../../type/computed-types.ts';
 import type { FieldMember, TraitBound, Type } from '../../type/index.ts';
-import { literalType } from '../../type/literals.ts';
+import { keyName, literalType } from '../../type/literals.ts';
 import { isPrimitive } from '../../type/primitives.ts';
 import { traitModuleOf } from '../../type/traits/trait.ts';
 import { askLaidOut, type LaidOutPart, narrowsOpen } from '../../type/value-guarantees.ts';
@@ -173,9 +173,10 @@ export function keyedFieldRead(
   type: Type,
   key: Type,
 ): FieldRead {
-  return key.kind === 'literal' && typeof key.value === 'string'
-    ? namedFieldRead(checker, type, key.value)
-    : { kind: 'keyed', on: type, key };
+  const name = keyName(key);
+  return name === undefined
+    ? { kind: 'keyed', on: type, key }
+    : namedFieldRead(checker, type, name);
 }
 
 /**

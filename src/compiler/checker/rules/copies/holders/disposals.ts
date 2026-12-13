@@ -4,13 +4,13 @@
  * (lifetimes/analysis/copy-openings.ts), and this decides, as lowering lets go, whether a holder's
  * last hold of one ends there, so `dispose` may run, and which holders still hold as it does.
  *
- * - **A release** lets go of its values; one may dispose that is a variable still lingering
- *   (holder-ends.ts), or a temporary that may reach a disposable, holding its own value, that no
- *   other holder took: a copy of it, or a keep (keeps.ts: a value made of it, a write of it, a call
- *   keeping it), which then disposes it where it lets go. Neither does if what it was read out of
- *   still holds it: an item (a loop's cursor holds what it iterates), an element, a part, or, for a
- *   temporary, a handle's state; a `clone`'s value
- *   shares its argument's node, so what the argument was read out of holds it too.
+ * - **A release** lets go of its values and the held reads it names; one may dispose that is a
+ *   variable still lingering (holder-ends.ts), or a temporary that may reach a disposable, holding
+ *   its own value (a held read among them), that no other holder took: a copy of it, or a keep
+ *   (keeps.ts: a value made of it, a write of it, a call keeping it), which then disposes it where
+ *   it lets go. Neither does if what it was read out of still holds it: an item (a loop's cursor
+ *   holds what it iterates), an element, a part, or, for a temporary, a handle's state; a `clone`'s
+ *   value shares its argument's node, so what the argument was read out of holds it too.
  * - **A returning exit** lets go of the variables lingering to the flow's end, but its result and
  *   the variable it is read from at its name, whose value the caller holds on.
  * - **A write replacing a part,** whose old value only the place held (the grain notes none where a
@@ -47,7 +47,7 @@ export function disposesAt(copy: CopyFlow, summaryAt: SummaryAt, at: FlowPositio
 export function lettingGoAt(copy: CopyFlow, at: FlowPosition): readonly ValueId[] {
   const operation = operationAt(copy, at);
   if (operation !== undefined) {
-    return operation.op === 'release' ? operation.values : [];
+    return operation.op === 'release' ? [...operation.values, ...operation.namedReads] : [];
   }
   // The flow's result, and the variable it is read from at its name, are the caller's past its end.
   const exit = copy.flow.blocks[at.block]?.exit;
@@ -61,11 +61,11 @@ export function lettingGoAt(copy: CopyFlow, at: FlowPosition): readonly ValueId[
 /** Whether letting go of `value` at `at` may end the last hold of one reaching a disposable. */
 function mayDispose(copy: CopyFlow, summaryAt: SummaryAt, value: ValueId, at: FlowPosition) {
   const holdsOwn =
-    copy.lingersBefore(value, at) ||
-    (copy.flow.values[value]?.kind === 'temporary' &&
-      reachesDisposable(copy, value) &&
-      !copy.borrows(value) &&
-      !takenOf(copy, summaryAt).has(value));
+    copy.flow.values[value]?.kind === 'temporary'
+      ? reachesDisposable(copy, value) &&
+        (copy.lingersBefore(value, at) || !copy.borrows(value)) &&
+        !takenOf(copy, summaryAt).has(value)
+      : copy.lingersBefore(value, at);
   return holdsOwn && !heldByWhatItWasReadOutOf(copy, summaryAt, value, at);
 }
 
