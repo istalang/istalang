@@ -247,8 +247,9 @@ read-out-of, clone partners, kept-alike, copied-out-of) moves into the `nodes` g
 carries each node's origin, and unseen code's widening by type skips nodes made here that never
 escaped. Split from P4d (sizing in reports/p4d.md); after p2b's reopen, which changes unseen code.
 - `CopyOpening.holders` arrive trusted; `rules/copies/` keeps no second test of who holds a node.
-- Every copies, lifetimes and stress-line test keeps its verdict; no new demand in std, corpus or
-  FormBuilder.
+- Every copies, lifetimes and stress-line test keeps its verdict (S3's `o` made here; a parameter
+  `o` is a second holder at each push); new demands in std, corpus or FormBuilder only where a
+  narrowing hid a genuine one, each answered by a `clone` or a dropped `esc`.
 - `npm run verify` passes.
 
 ## Out of scope

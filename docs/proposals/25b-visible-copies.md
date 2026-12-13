@@ -523,7 +523,7 @@ They are the prototype's test oracle, with expected diagnostics, each from a rev
 ```ista
 let (a, b) = pair([1]); a.push(2)                      # fine: pair returns (xs, clone(xs))
 batch.push(o); batch.push(o); return batch             # error: write batch.push(clone(o))
-let seen = []; seen.push(o); seen.push(o); seen[0].lines.push(l)   # error at the second push
+let seen = []; seen.push(o); seen.push(o); seen[0].lines.push(l)   # error at the second push (o made here)
 const big = orders.find(isBig); orders.push(o); print(big)   # fine: big holds an element, not orders' node
 slot.put(order); order.lines.push(l)                  # error: write slot.put(clone(order))
 const items = cart->items; outbox.send(m); log(items)  # fine: send writes through an Outbox only
