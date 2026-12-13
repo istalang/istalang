@@ -1,15 +1,22 @@
 /**
  * What the `nodes` grain records for the copy demands (proposal 25B, rule 2; ../../copies/): at each
  * node an operation opens, or code it runs unseen may open, the other holders that node has there,
- * as the analysis knows them. It knows only who may hold; the demands decide which of them still
- * hold there (liveness, held reads) and which came from `clone`, off the flow.
+ * as the analysis knows them: each holds the node, directly or through what it holds, and the
+ * demands take them as found, deciding only which still hold there (liveness, held reads) and which
+ * came from `clone`, off the flow.
  *
  * - **A holder** is a value of the flow, a variable or a temporary, or state the flow doesn't own
  *   (`kept`): a capture, a handle's state, a global, all one to the demands, which count the flow's
  *   own holders against state. A parameter as given is its variable. A part
  *   read inside a value, or an item of a value's unbounded node, is held through that value, so the
- *   value stands for it. A closure holds what it captured, a captured cell included: the cell is
- *   its variable's storage, which the closure keeps alive while it lives.
+ *   value stands for it. A handle holds what it reaches through its state, one holder however many
+ *   hold the handle; a future's frames hold values of their own (callers/summarize.ts
+ *   `callReachOf`). A closure made here holds what it captured, each capture found on its own, a
+ *   captured cell included: the cell is its variable's storage, which the closure keeps alive while
+ *   it lives, never a second holder of that variable's value.
+ * - **Clone partners:** a node `clone` shares holds a holder the relations don't name (rule 4), the
+ *   variable cloned from or the clone, as the grain records them (grains/nodes.ts `nodeOrigins`).
+ * - **Against state** only a value of the flow holding a read of state is a holder (`holdsAgainst`).
  * - **The opener's own storage** holds no second time: whatever stands for the same holder as the
  *   node opened (its containers, the parts read out of it, a temporary naming it), and the handle
  *   whose state is opened.
@@ -26,6 +33,7 @@
 import { transientsOf } from '../../../surface/flow/flow-graph.ts';
 import type { FlowBlock, Operation, ValueId } from '../../../surface/flow/flow-ir.ts';
 import { isHandleType } from '../../../types/properties/handles.ts';
+import type { Type } from '../../../types/type/index.ts';
 import type { BodyAnalysis } from './body.ts';
 import type { FlowState } from './state/flow-state.ts';
 import type { NodeId } from './state/node-numbering.ts';
@@ -71,6 +79,9 @@ export class CopyRecord {
     this.#noted.length = 0;
   }
 }
+
+/** State the flow doesn't own, all one holder to the demands (the banner). */
+const stateHolder: CopyHolder = { kind: 'kept' };
 
 /** A holder of a node, as a demand reads it (the banner). */
 export type CopyHolder =
@@ -138,7 +149,7 @@ export function noteCopyOpenings(
         opener,
         own,
         holders: [
-          ...holdersOf({ nodes, state }, node, opener),
+          ...holdersOf({ nodes, state, givesFuture: analysis.context.givesFuture }, node, opener),
           ...(own && opener.kind === 'value' ? clonePartnersOf(nodes, state, opener.value) : []),
         ],
         by: unseen ? 'unseen' : 'operation',
@@ -149,17 +160,33 @@ export function noteCopyOpenings(
 
 /** The holders of `node` beside `opener`, its own, in `state` (the banner). */
 function holdersOf(
-  { nodes, state }: { readonly nodes: Nodes; readonly state: FlowState },
+  {
+    nodes,
+    state,
+    givesFuture,
+  }: {
+    readonly nodes: Nodes;
+    readonly state: FlowState;
+    readonly givesFuture: (type: Type | undefined) => boolean;
+  },
   node: NodeId,
   opener: CopyHolder,
 ): readonly FoundHolder[] {
   const found = state.reach.live().flatMap((other): readonly FoundHolder[] => {
-    const holder = other === node ? undefined : holderOf(nodes, other, 'keeper');
+    // A handle holds what it reaches through its state, one holder however many hold the handle;
+    // a future's frames hold what its call was given, values of their own, and a variable's cell is
+    // that variable.
+    const type = nodes.typeOf(other);
+    const throughState =
+      type !== undefined && isHandleType(type) && !givesFuture(type) && !nodes.isCellNode(other);
+    const holder = throughState ? stateHolder : holderOf(nodes, other, 'keeper');
     const storage = holderOf(nodes, other, 'storage');
     if (
+      other === node ||
       holder === undefined ||
       (storage !== undefined && sameHolder(storage, opener)) ||
-      (opener.kind === 'kept' && state.reach.isReadOutOf(node, other))
+      (opener.kind === 'kept' && state.reach.isReadOutOf(node, other)) ||
+      state.callees.get(other)?.kind === 'closure'
     ) {
       return [];
     }
