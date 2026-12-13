@@ -3,8 +3,8 @@ description: layout and scripts of the FormBuilder example — read before addin
 owner: tech-lead
 status: active
 applies_to: examples/FormBuilder
-last_verified: 2026-12-12
-last_updated: 2026-12-12
+last_verified: 2026-12-13
+last_updated: 2026-12-13
 tags: [form-builder, example]
 ---
 
@@ -20,7 +20,8 @@ One Node package and one Istalang package (`package.ista`, so `/pkg/` is this fo
   - `computed/`: the derived-values graph.
   - `forms/`: the runtime.
   - `renderer/`: a React frontend for any served form (`serveForm` starts a built form's browser
-    function, `FormView` draws its trees).
+    function, `FormView` draws its trees), styled with Tailwind, animated with `motion`, with
+    `lucide-react` icons.
 - `src/` is the example app, which serves each sample form with the renderer.
   - `forms/<form>/`: a form's JSON, its generated module, logic, suites, demo and demo host, and
     the app's start of it (`<form>.app.ts`). It also holds whatever only that form uses, with its
@@ -42,6 +43,17 @@ The scripts run the toolchain from the root's `dist`. Build it (`npm run build` 
   demo's `served` as the one start (the form's browser function with the demo's params and user); `npm run dev` and `npm run build` build them first, then
   serve or bundle the app (Vite).
 - `npm run typecheck` checks the renderer and the app.
+
+## The renderer's styles
+
+The renderer styles itself with Tailwind (v4) utilities. A consumer runs Tailwind and imports the
+renderer's `renderer.css` after it (as `src/app.css` does): that file holds the renderer's theme
+and has Tailwind scan the renderer's components.
+
+- Rebranding is setting the `--fb-*` variables (accent, ink, surface, radius, shadow…) in the
+  consumer's own CSS; the components hold no colors of their own.
+- Dark mode is a `.dark` class on an ancestor, which the consumer sets (here, the app's toggle).
+- Fonts are the consumer's; reduced motion turns the renderer's animations off.
 
 A browser runs a built form through `istalang/live`, which needs Node's `buffer` and `util`
 shimmed: `vite.config.ts` aliases their browser ports.

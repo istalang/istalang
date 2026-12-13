@@ -14,7 +14,7 @@ type Tagged<T extends string, Fields extends object = Record<never, never>> = {
 
 export type LabelStyle = Tagged<'Top'> | Tagged<'Start'> | Tagged<'Hidden'>;
 type Orientation = Tagged<'Horizontal'> | Tagged<'Vertical'>;
-type Gap = Tagged<'Sm'> | Tagged<'Md'> | Tagged<'Lg'>;
+export type Gap = Tagged<'Sm'> | Tagged<'Md'> | Tagged<'Lg'>;
 
 export type ValueKind =
   | Tagged<'Text'>

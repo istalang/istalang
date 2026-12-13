@@ -5,336 +5,258 @@
  * - The runtime gives the host an unchanged node as the same frozen object (spec §17.4), so a node
  *   view is memoized on its node: an edit re-renders only the nodes it changed.
  *
- * - A node's `ui.parent` (a section's span, an hstack's grow, a table column's width) styles the
- *   wrapper its parent lays out.
- * - A layout's label style applies to the fields it holds directly (CSS), as spec §4.6 says the
- *   parent layout draws its children's labels.
- * - A repeat's rows each get a remove button, and it gets an add button while `canAdd`. A
- *   multiselect or checkboxes repeat draws its rows' choices as selects: the tree gives choices per
- *   row only, so there is nothing to draw an unchecked box from.
- * - A table draws its rows' `tablerow` cells as columns, headed by the first row's labels.
+ * - A node's `ui.parent` (a section's span, an hstack's grow) styles the wrapper its parent layout
+ *   puts it in; a table column's width is its header's (repeat-view.tsx).
+ * - A layout's label style applies to the fields it holds directly, as spec §4.6 says the parent
+ *   layout draws its children's labels: it is handed to each child view (`labels`), and a field
+ *   reads it.
+ * - A layout's children come and go as the form's rules decide, and animate in and out
+ *   (motion.tsx); so do a repeat's rows.
+ * - A framed group (section, step, repeat, variant) is drawn as a panel, or, inside another, as a
+ *   lighter inner panel (`Frame`), so nesting reads without boxes stacking up.
+ * - A repeat's rows are drawn by repeat-view.tsx, a wizard's steps by wizard-view.tsx.
+ * - A markdown layout's text is rendered as markdown (react-markdown, which draws no raw HTML), in
+ *   a callout.
  * - A dynamic mount (another form, run by the host) is not run: it takes the form's data as JSON
  *   (mount-view.tsx).
  */
 
-import { type CSSProperties, memo, type ReactNode, useState } from 'react';
+import { ChevronDown, Info } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { createContext, memo, type ReactNode, useContext } from 'react';
+import Markdown from 'react-markdown';
 import { type ByType, byType } from './dispatch.ts';
 import { ErrorList } from './error-list.tsx';
 import { FieldView } from './field-view.tsx';
 import { MountView } from './mount-view.tsx';
-import { texts } from './texts.ts';
-import {
-  type FormNode,
-  type LabelStyle,
-  type LayoutNode,
-  type LayoutWidget,
-  type ParentUi,
-  type RepeatNode,
-  type RepeatWidget,
-  type Row,
-  type Send,
-  showsErrors,
-  type VariantNode,
-  type VariantWidget,
+import { reveal } from './presence.ts';
+import { RadioChips } from './radio-chips.tsx';
+import { RepeatRows } from './repeat-view.tsx';
+import { cx, fieldLabel, hint, innerPanel, panel, panelTitle } from './styles.ts';
+import type {
+  FormNode,
+  Gap,
+  LabelStyle,
+  LayoutNode,
+  LayoutWidget,
+  ParentUi,
+  Send,
+  VariantNode,
+  VariantWidget,
 } from './tree.ts';
+import { WizardView } from './wizard-view.tsx';
+
+type Labels = LabelStyle['_type'];
 
 interface Props<N> {
   readonly node: N;
   readonly send: Send;
 }
 
-/** `node` and what it shows, inside the wrapper its parent lays out. */
+/** `node` and what it shows; its fields' labels as `labels` says (`Top` by default). */
 export const NodeView = memo(nodeView);
 
-function nodeView({ node, send }: Props<FormNode>): ReactNode {
-  return (
-    <div className="fb-node" style={node.parent === null ? undefined : placed(node.parent)}>
-      {byType(kinds, node, send)}
-    </div>
-  );
+function nodeView({
+  node,
+  send,
+  labels = 'Top',
+}: Props<FormNode> & { readonly labels?: Labels }): ReactNode {
+  return byType(kinds, node, { send, labels });
 }
 
 const kinds = {
-  Field: (node, send) => <FieldView node={node} send={send} />,
-  Layout: (node, send) => byType(layouts, node.widget, { node, send }),
-  Repeat: (node, send) => (
-    <fieldset className="fb-repeat">
-      <Legend label={node.label} />
-      {byType(repeats, node.widget, { node, send })}
+  Field: (node, { send, labels }) => <FieldView node={node} send={send} labels={labels} />,
+  Layout: (node, { send }) => byType(layouts, node.widget, { node, send }),
+  Repeat: (node, { send, labels }) => (
+    <Frame as="fieldset" title={node.label} bare={labels === 'Hidden'}>
+      <RepeatRows
+        node={node}
+        send={send}
+        draw={(row, rowLabels) => <NodeView node={row} send={send} labels={rowLabels} />}
+      />
       <ErrorList errors={node.errors} />
-    </fieldset>
+    </Frame>
   ),
-  Variant: (node, send) => (
-    <fieldset className="fb-variant">
-      <Legend label={node.label} />
+  Variant: (node, { send, labels }) => (
+    <Frame as="fieldset" title={node.label} bare={labels === 'Hidden'}>
       {byType(variants, node.widget, { node, send })}
-      {node.body === null ? null : <NodeView key={node.body.key} node={node.body} send={send} />}
+      <AnimatePresence initial={false}>
+        {node.body === null ? null : (
+          <motion.div key={node.body.key} {...reveal}>
+            <NodeView node={node.body} send={send} />
+          </motion.div>
+        )}
+      </AnimatePresence>
       <ErrorList errors={node.errors} />
-    </fieldset>
+    </Frame>
   ),
-  Mount: (node, send) => <MountView node={node} send={send} />,
-} satisfies ByType<FormNode, Send>;
+  Mount: (node, { send }) => <MountView node={node} send={send} />,
+} satisfies ByType<FormNode, { readonly send: Send; readonly labels: Labels }>;
+
+/** Whether a frame is drawn inside another. */
+const Framed = createContext(false);
+
+/**
+ * A framed group: a panel, or an inner panel inside another, titled when it has a title. A `bare`
+ * one, under a layout that hides its children's labels (a table's cell, whose column header names
+ * it), has no frame, and its title is for assistive tech only.
+ */
+function Frame({
+  as: Tag,
+  title,
+  description = null,
+  bare = false,
+  children,
+}: {
+  readonly as: 'section' | 'fieldset';
+  readonly title: string | null;
+  readonly description?: string | null;
+  readonly bare?: boolean;
+  readonly children: ReactNode;
+}): ReactNode {
+  const nested = useContext(Framed);
+  const Title = Tag === 'fieldset' ? 'legend' : 'h3';
+  return (
+    <Framed value={true}>
+      <Tag
+        className={cx('grid min-w-0', bare ? 'gap-2' : cx('gap-5', nested ? innerPanel : panel))}
+      >
+        {title === null && description === null ? null : (
+          <div
+            className={cx(
+              'grid gap-1',
+              Tag === 'fieldset' && 'float-left w-full',
+              bare && 'sr-only',
+            )}
+          >
+            {title === null ? null : (
+              <Title className={nested ? panelTitle : cx(panelTitle, 'text-lg')}>{title}</Title>
+            )}
+            {description === null ? null : <p className={hint}>{description}</p>}
+          </div>
+        )}
+        {children}
+      </Tag>
+    </Framed>
+  );
+}
 
 const layouts = {
-  Section: ({ title, description, collapsible, labels }, props) => {
-    const body = (
-      <>
-        {description === null ? null : <p className="fb-description">{description}</p>}
-        <Children {...props} labels={labels} />
-      </>
-    );
-    return collapsible === true ? (
-      <details className="fb-section" open={true}>
-        <summary>{title}</summary>
-        {body}
+  Section: ({ title, description, collapsible, labels }, props) =>
+    collapsible === true ? (
+      <details open={true} className={cx('group', panel)}>
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
+          <span className="grid gap-1">
+            <span className={panelTitle}>{title}</span>
+            {description === null ? null : <span className={hint}>{description}</span>}
+          </span>
+          <ChevronDown
+            aria-hidden={true}
+            className="size-5 text-fb-muted transition-transform duration-200 group-open:rotate-180"
+          />
+        </summary>
+        <div className="pt-5">
+          <Framed value={true}>
+            <Children {...props} labels={labels} />
+          </Framed>
+        </div>
       </details>
     ) : (
-      <section className="fb-section">
-        {title === null ? null : <h3>{title}</h3>}
-        {body}
-      </section>
-    );
-  },
+      <Frame as="section" title={title} description={description}>
+        <Children {...props} labels={labels} />
+      </Frame>
+    ),
   Labeled: ({ labels }, props) => <Children {...props} labels={labels} />,
   Money: (_, props) => (
-    <div className="fb-field">
-      <span className="fb-label">{props.node.label}</span>
-      <Children {...props} className="fb-money" />
+    <div className="grid gap-1.5">
+      <span className={fieldLabel}>{props.node.label}</span>
+      <Children {...props} className="flex gap-2 *:min-w-0 *:flex-1" />
     </div>
   ),
   Hstack: ({ gap, labels }, props) => (
-    <Children {...props} labels={labels} className={`fb-hstack fb-gap-${gap?._type ?? 'Md'}`} />
+    <Children
+      {...props}
+      labels={labels}
+      className={cx('flex flex-col sm:flex-row *:min-w-0 sm:*:flex-1', gaps[gap?._type ?? 'Md'])}
+    />
   ),
-  Wizard: (_, props) => <WizardView {...props} />,
+  Wizard: (_, props) => (
+    <WizardView node={props.node} step={(step) => <NodeView node={step} send={props.send} />} />
+  ),
   Step: ({ title, labels }, props) => (
-    <section className="fb-step">
-      <h3>{title}</h3>
+    <Frame as="section" title={title}>
       <Children {...props} labels={labels} />
-    </section>
+    </Frame>
   ),
-  Tablerow: (_, props) => <Children {...props} className="fb-hstack" />,
-  Markdown: ({ markdown }) => <div className="fb-markdown">{markdown}</div>,
+  Tablerow: (_, props) => <Children {...props} className="flex gap-3 *:min-w-0 *:flex-1" />,
+  Markdown: ({ markdown }) => (
+    <div className="flex gap-3 rounded-fb border border-fb-accent/20 bg-fb-accent/5 p-4 text-sm leading-relaxed text-fb-ink">
+      <Info aria-hidden={true} className="mt-0.5 size-4 shrink-0 text-fb-accent" />
+      <div className="grid gap-2 [&_a]:text-fb-accent [&_a]:underline [&_code]:font-mono [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:ps-5">
+        <Markdown>{markdown}</Markdown>
+      </div>
+    </div>
+  ),
   Errors: (_, { node }) => <ErrorList errors={node.errors} />,
-  Divider: () => <hr />,
+  Divider: () => <hr className="border-fb-line" />,
 } satisfies ByType<LayoutWidget, Props<LayoutNode>>;
 
-/** A layout's children, under its label style, with its own errors. */
+const gaps = {
+  Sm: 'gap-2',
+  Md: 'gap-4',
+  Lg: 'gap-6',
+} as const satisfies Record<Gap['_type'], string>;
+
+/** A layout's children, each placed as its `ui.parent` says, under its label style. */
 function Children({
   node,
   send,
   labels = null,
-  className = '',
+  className = 'grid gap-5',
 }: Props<LayoutNode> & {
   readonly labels?: LabelStyle | null;
   readonly className?: string;
 }): ReactNode {
   return (
     <>
-      <div className={`fb-children fb-labels-${labels?._type ?? 'Top'} ${className}`}>
-        {node.children.map((child) => (
-          <NodeView key={child.key} node={child} send={send} />
-        ))}
-      </div>
-      <ErrorList errors={node.errors} />
-    </>
-  );
-}
-
-/**
- * A wizard: one step at a time, the others kept in the tree. A step showing errors is marked, so
- * after a submit the user sees which steps hold what stopped it.
- */
-function WizardView({ node, send }: Props<LayoutNode>): ReactNode {
-  const [at, setAt] = useState(0);
-  const step = Math.min(at, node.children.length - 1);
-  const shown = node.children[step];
-  return (
-    <div className="fb-wizard">
-      <ol className="fb-steps">
-        {node.children.map((child, index) => (
-          <li key={child.key}>
-            <button
-              type="button"
-              aria-current={index === step}
-              aria-invalid={showsErrors(child)}
-              onClick={() => setAt(index)}
-            >
-              {child._type === 'Layout' && child.widget._type === 'Step'
-                ? child.widget.title
-                : index + 1}
-            </button>
-          </li>
-        ))}
-      </ol>
-      {shown === undefined ? null : <NodeView key={shown.key} node={shown} send={send} />}
-      <div className="fb-wizard-nav">
-        <button type="button" disabled={step === 0} onClick={() => setAt(step - 1)}>
-          {texts.back}
-        </button>
-        <button
-          type="button"
-          disabled={step === node.children.length - 1}
-          onClick={() => setAt(step + 1)}
-        >
-          {texts.next}
-        </button>
-      </div>
-      <ErrorList errors={node.errors} />
-    </div>
-  );
-}
-
-const repeats = {
-  List: ({ addLabel }, props) => <RowList {...props} addLabel={addLabel} className="fb-list" />,
-  Cards: ({ addLabel, title }, props) => (
-    <RowList {...props} addLabel={addLabel} title={title} className="fb-cards" />
-  ),
-  Multiselect: (_, props) => <RowList {...props} addLabel={null} className="fb-list" />,
-  Checkboxes: (_, props) => <RowList {...props} addLabel={null} className="fb-list" />,
-  Table: ({ addLabel }, props) => <RowTable {...props} addLabel={addLabel} />,
-} satisfies ByType<RepeatWidget, Props<RepeatNode>>;
-
-interface RowsProps extends Props<RepeatNode> {
-  readonly addLabel: string | null;
-}
-
-/** A repeat's rows one under another, each removable, with an add button while it can add. */
-function RowList({
-  node,
-  send,
-  addLabel,
-  title = null,
-  className,
-}: RowsProps & { readonly title?: string | null; readonly className: string }): ReactNode {
-  return (
-    <>
-      <ul className={className}>
-        {node.rows.map((row) => (
-          <li key={row.key}>
-            {title === null ? null : <h4>{title}</h4>}
-            <NodeView node={row.node} send={send} />
-            <RemoveRow repeat={node} row={row} send={send} />
-          </li>
-        ))}
-      </ul>
-      <AddRow repeat={node} label={addLabel} send={send} />
-    </>
-  );
-}
-
-/** A repeat's rows as table rows, each `tablerow`'s cells as columns. */
-function RowTable({ node, send, addLabel }: RowsProps): ReactNode {
-  const header = node.rows[0] === undefined ? [] : cellsOf(node.rows[0]);
-  return (
-    <>
-      <table className="fb-table">
-        <thead>
-          <tr>
-            {header.map((cell) => (
-              <th key={cell.key} style={columnStyle(cell)}>
-                {cell.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {node.rows.map((row) => (
-            <tr key={row.key} className="fb-labels-Hidden">
-              {cellsOf(row).map((cell) => (
-                <td key={cell.key}>
-                  <NodeView node={cell} send={send} />
-                </td>
-              ))}
-              <td>
-                <RemoveRow repeat={node} row={row} send={send} />
-              </td>
-            </tr>
+      <div className={className}>
+        <AnimatePresence initial={false}>
+          {node.children.map((child) => (
+            <motion.div key={child.key} {...reveal} style={placed(child.parent)}>
+              <NodeView node={child} send={send} labels={labels?._type ?? 'Top'} />
+            </motion.div>
           ))}
-        </tbody>
-      </table>
-      <AddRow repeat={node} label={addLabel} send={send} />
+        </AnimatePresence>
+      </div>
+      <ErrorList errors={node.errors} />
     </>
-  );
-}
-
-/** A table row's cells: its `tablerow`'s children, or the row's node alone. */
-function cellsOf(row: Row): readonly FormNode[] {
-  return row.node._type === 'Layout' && row.node.widget._type === 'Tablerow'
-    ? row.node.children
-    : [row.node];
-}
-
-function AddRow({
-  repeat,
-  label,
-  send,
-}: {
-  readonly repeat: RepeatNode;
-  readonly label: string | null;
-  readonly send: Send;
-}): ReactNode {
-  return repeat.canAdd ? (
-    <button type="button" onClick={() => send({ _type: 'AddRow', key: repeat.key })}>
-      {label ?? texts.add}
-    </button>
-  ) : null;
-}
-
-function RemoveRow({
-  repeat,
-  row,
-  send,
-}: {
-  readonly repeat: RepeatNode;
-  readonly row: Row;
-  readonly send: Send;
-}): ReactNode {
-  return (
-    <button
-      type="button"
-      className="fb-remove"
-      aria-label={texts.remove}
-      onClick={() => send({ _type: 'RemoveRow', key: repeat.key, row: row.key })}
-    >
-      {texts.removeMark}
-    </button>
   );
 }
 
 const variants = {
-  /** A case picker writing the tag. */
+  /** A case picker writing the tag, as a row of chips. */
   Inline: (_, { node, send }) => (
-    <div
-      className="fb-options fb-horizontal"
-      role="radiogroup"
-      aria-label={node.label ?? undefined}
-    >
-      {node.cases.map((each) => (
-        <label key={each.value}>
-          <input
-            type="radio"
-            name={node.key}
-            checked={each.value === node.active}
-            onChange={() =>
-              send({ _type: 'Set', key: node.key, value: JSON.stringify(each.value) })
-            }
-          />
-          {each.label}
-        </label>
-      ))}
-    </div>
+    <RadioChips
+      name={node.key}
+      label={node.label}
+      choices={node.cases}
+      picked={node.active}
+      pick={(each) => send({ _type: 'Set', key: node.key, value: JSON.stringify(each.value) })}
+    />
   ),
   /** The active case only: its tag is written elsewhere. */
-  Panel: ({ title }) => (title === null ? null : <h4>{title}</h4>),
+  Panel: ({ title }) => (title === null ? null : <h4 className={panelTitle}>{title}</h4>),
 } satisfies ByType<VariantWidget, Props<VariantNode>>;
 
-function Legend({ label }: { readonly label: string | null }): ReactNode {
-  return label === null ? null : <legend>{label}</legend>;
+/** The styles a parent widget sets on a child's wrapper. */
+interface Placement {
+  readonly gridColumn?: string;
+  readonly flexGrow?: number;
 }
 
 /** What a parent widget reads of a child, as the child's wrapper's style. */
-function placed(parent: ParentUi): CSSProperties {
-  return byType(placements, parent, undefined);
+function placed(parent: ParentUi | null): Placement {
+  return parent === null ? {} : byType(placements, parent, undefined);
 }
 
 const placements = {
@@ -342,11 +264,4 @@ const placements = {
   Hstack: ({ grow }) => (grow === null ? {} : { flexGrow: grow }),
   /** A column's width is the table's to draw, on its header (`columnStyle`). */
   Tablerow: () => ({}),
-} satisfies ByType<ParentUi, undefined, CSSProperties>;
-
-/** A table column's style: its width, as the column's cell's `ui.parent` says. */
-function columnStyle(cell: FormNode): CSSProperties | undefined {
-  return cell.parent?._type === 'Tablerow' && cell.parent.width !== null
-    ? { width: `${cell.parent.width}%` }
-    : undefined;
-}
+} satisfies ByType<ParentUi, undefined, Placement>;
