@@ -4,8 +4,9 @@
  *
  * - **`clone` copies at once** in a test build, where production shares in O(1): its holder takes
  *   nodes of its own (definition/values/replacing.ts `copied`), told apart from every other holder
- *   by identity, the token rule 3 names. So every node's holders share it with no `clone` between them, and a write copying an
- *   `Array` or `Map` one of them shares pays a copy no `clone` asked for: it fails.
+ *   by identity, the token rule 3 names. So two holders share a node only where no `clone` stands
+ *   between them, and a write copying an `Array` or `Map` they share pays a copy no `clone` asked
+ *   for: it fails.
  * - **Handles stay shared:** a `clone` copies values, never what a handle points at, so the copy
  *   holds the same run objects once more, and their disposal waits for both.
  * - **A pinned node** a write copies fails too: a `clone` of one is nodes of its own, unpinned.
@@ -13,8 +14,8 @@
  *   past the running lends' holds (lends.ts) copies for no other holder, so passes.
  * - Rejected: counting `clone`'s holders per node. A write's own holder decides, and a count can't
  *   tell `a = xs; b = clone(xs); b.push(…)`, which `clone` caused, from
- *   `ys = clone(xs); zs = xs; zs.push(…)`, which it didn't; nor can a let-go tell which holder left.
- *   The copy at `clone` costs O(size), in test builds only.
+ *   `ys = clone(xs); zs = xs; zs.push(…)`, which it didn't; nor can a let-go tell which holder
+ *   left. The copy at `clone` costs O(size), in test builds only.
  */
 
 import type { CompositeValue } from '../../../../definition/values/values.ts';
