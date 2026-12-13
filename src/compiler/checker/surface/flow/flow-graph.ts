@@ -26,6 +26,19 @@ export function transientsOf(flow: FlowFunction): readonly ValueId[] {
   );
 }
 
+/**
+ * Whether variable `value` holds a value at `flow`'s entry, before any write of the flow's: a
+ * parameter, a capture, `self`, a transient.
+ */
+export function hasEntryValue(flow: FlowFunction, value: ValueId): boolean {
+  return (
+    flow.parameters.includes(value) ||
+    flow.captures.includes(value) ||
+    flow.self === value ||
+    transientsOf(flow).includes(value)
+  );
+}
+
 /** The blocks `exit` goes on to. */
 export function successorsOf(exit: Exit): readonly BlockId[] {
   if (exit.kind === 'goto') {
