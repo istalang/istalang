@@ -36,6 +36,7 @@ import { handsOverAt } from '../../../surface/flow/hand-overs.ts';
 import type { LifeEnd } from '../../../surface/flow/liveness.ts';
 import { type FlowPosition, positionKey, usesOf } from '../../../surface/flow/uses.ts';
 import type { Type } from '../../../types/type/index.ts';
+import { lettingGoOf } from '../../flow/released.ts';
 import { type ForwardRule, runForward } from '../../flow/solve.ts';
 import type { CopyFlow } from '../flow-facts.ts';
 import { originOf } from '../flow-values.ts';
@@ -206,7 +207,7 @@ function endedBy(copy: CopyFlow, operation: Operation): readonly string[] {
   switch (operation.op) {
     case 'release':
       return [
-        ...[...operation.values, ...operation.namedReads].map(holderKey),
+        ...lettingGoOf(operation).map(holderKey),
         ...(operation.reason === 'drop' ? frames(operation.values) : []),
       ];
     case 'suspend':
