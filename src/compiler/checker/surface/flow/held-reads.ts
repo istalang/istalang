@@ -54,7 +54,7 @@ export interface ReadFacts {
  */
 export function readFactsOf(
   flow: FlowFunction,
-  checker: Pick<CheckerContext, 'wellKnownType' | 'languageFunctions'>,
+  checker: Pick<CheckerContext, 'wellKnownType' | 'languageFunctions' | 'reachesDisposable'>,
   references: ReadonlySet<ValueId>,
 ): ReadFacts {
   const operations = flow.blocks.flatMap((block) => block.operations);
@@ -80,8 +80,12 @@ export function readFactsOf(
     }
     return references.has(value) || lent.has(value) || (variable.inCell && shared.has(value));
   };
+  const disposing = (value: ValueId) => {
+    const type = flow.values[value]?.type;
+    return type === undefined || checker.reachesDisposable(type);
+  };
   const mayChange = (operation: Operation) =>
-    (runsCode(operation) && !isInlineClone(checker, operation)) ||
+    (runsCode(operation, disposing) && !isInlineClone(checker, operation)) ||
     valuesWrittenBy(operation).some((value) => isVariableOf(flow, value));
   return { reachable, mayChange };
 }
@@ -305,9 +309,11 @@ function isInlineClone(
 
 /**
  * Whether `operation` may run code that reaches what a cell, reference or handle holds. Writing a
- * variable ends what it held, whose disposal runs code too (`readFactsOf`).
+ * variable ends what it held, whose disposal runs code too (`readFactsOf`). A read of a variable at
+ * a name a release ends (`namedReads`) holds nothing but where it holds its value, so it runs code
+ * only where its type may reach a disposable (`disposing`).
  */
-function runsCode(operation: Operation): boolean {
+function runsCode(operation: Operation, disposing: (value: ValueId) => boolean): boolean {
   switch (operation.op) {
     case 'copy':
       return operation.fit !== undefined;
@@ -317,8 +323,9 @@ function runsCode(operation: Operation): boolean {
     case 'callValue':
     case 'write':
     case 'suspend':
-    case 'release':
       return true;
+    case 'release':
+      return operation.values.length > 0 || operation.namedReads.some(disposing);
     default:
       return false;
   }

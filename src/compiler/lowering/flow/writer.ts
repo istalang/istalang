@@ -139,6 +139,7 @@ export class FlowWriter {
       context: () => this.context,
       registerOf: (variable) => this.#knownRegister(variable),
       typeOf: (variable) => this.recordedTypeOf(variable),
+      holds: (value) => this.holds(value),
     });
     this.#after = context.code.newLabel();
     this.#layout = layoutOf(flow);
@@ -377,6 +378,14 @@ export class FlowWriter {
    */
   endingAtScope(values: readonly ValueId[]): readonly ValueId[] {
     return values.filter((value) => !this.#lastUses.endsAtLastUse(value));
+  }
+
+  /**
+   * Of `reads`, the reads of variables at a name a release lists (`namedReads`), those its end lets
+   * go of: held, in a register of their own, and let go of at no last use (life-ends.ts).
+   */
+  heldReadsEnding(reads: readonly ValueId[]): readonly ValueId[] {
+    return reads.filter((read) => this.#lastUses.endsAtRelease(read));
   }
 
   /** The registers `values` end: each one's register and its extras. */
