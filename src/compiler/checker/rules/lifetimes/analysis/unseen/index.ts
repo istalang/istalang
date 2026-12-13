@@ -113,11 +113,7 @@ export function noteUnseenOpenings(
 ): void {
   // State it was given to read only it may still reach otherwise, as code its caller wrote may.
   const { reached } = unseenReach(analysis, state, call);
-  noteCopyOpenings(
-    { analysis, state },
-    [...reached].filter((node) => mayHoldUnbounded(analysis, node)),
-    true,
-  );
+  noteCopyOpenings({ analysis, state }, [...reached], true);
   noteStateOpening({ analysis, state });
 }
 
@@ -350,10 +346,4 @@ export function relateByTypes(
   } else if (mayReachOne(firstReach, secondReach)) {
     state.reach.addShare(first, second);
   }
-}
-
-/** Whether `node`'s value may hold an unbounded node, which code reaching it may open (rule 1). */
-function mayHoldUnbounded(analysis: BodyAnalysis, node: NodeId): boolean {
-  const type = analysis.nodes.typeOf(node);
-  return type === undefined || analysis.context.facts.holdsUnbounded(type);
 }

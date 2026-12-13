@@ -11,7 +11,7 @@
  *   whose state holds on; a call whose result holds what one of its inputs holds, where the input
  *   is no argument's own value handing a second holder on itself.
  * - **Handed on** is no second holder: a copy out of a variable at its last use moves it, so the
- *   holder it came from is followed instead.
+ *   holder it came from is followed instead. Nor is a `clone`'s value, a holder apart.
  * - **Kept in a holder:** a holder reaching the opened node through what it keeps was given it by a
  *   call keeping an argument in it (its summary) or a write into it.
  * - **Kept from the opener:** a keep of the opener's value, or a part read out of it, into a holder
@@ -272,6 +272,11 @@ function callAppeared(
     return [];
   }
   const position = copy.positionOf(call);
+  // A `clone` makes a holder apart from its argument, a cause of the copy, never a second holder;
+  // one handing its source on is none (flow-facts.ts `clonedBy`), its source followed through it.
+  if (copy.clonedBy(call.into).includes(call)) {
+    return [];
+  }
   // An async call's frame holds what it was given until it ends: its future holds each.
   if (isAsyncCall(call)) {
     for (const argument of call.arguments) {

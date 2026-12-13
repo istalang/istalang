@@ -30,7 +30,7 @@ import type { FlowState, Given } from '../state/flow-state/facts.ts';
 import { joinedStates } from '../state/flow-state/index.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import type { InputSlot, Nodes } from '../state/nodes.ts';
-import type { ReachState } from '../state/reach-state.ts';
+import type { ReachState } from '../state/reach-state/index.ts';
 import { apart, type Candidate, candidatesIn } from './inputs.ts';
 
 /** A state where the function returns, and the value it returns there. */
@@ -79,7 +79,7 @@ export function summarize(
 /**
  * What an async call's future may come to reach: every input its frames hold at a wait, which,
  * since parameters live until the function ends, is every input; what a watching handle gave it,
- * and, where a place is no holder (grains/policy.ts `resultHoldsPlaces`), a `&` parameter's
+ * and, where a place is no holder (grains/policy.ts `resultHoldsStorage`), a `&` parameter's
  * value, where something of the frame but the parameter held it as it waited.
  */
 function callReachOf(
@@ -93,7 +93,7 @@ function callReachOf(
     );
   return slots
     .filter((slot) =>
-      !context.policy.resultHoldsPlaces && references.has(slot.value)
+      !context.policy.resultHoldsStorage && references.has(slot.value)
         ? heldAtWait(slot.value, heldByFrame(nodes.flow))
         : slot.input.kind !== 'watched' || heldAtWait(slot.node, holdsAny),
     )

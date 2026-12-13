@@ -46,3 +46,33 @@ RISK:         The full suite last ran at e0b0b5c28; since then lowering's held-r
               surface/flow/releases.ts and FlowState was restructured. Targeted checker/rules + lowering
               (1086) and the diagnostics scan are green on the final head; the corpus and runtime suites
               ran only in that earlier full run. herd phase merge's checks should cover it.
+
+REOPEN (pure) — the lead's full run on d810cffbf: 11 failures in 5 files — done
+SHIPPED:      Genuine demands got their source fixes (lent-calls: `kept = clone(rows)`, `poke` names
+              `row[0]` first, `grow` writes `row = clone(row)`, dara-accepted); false ones fixed in
+              the grain: `readMovedOut` (what holds the array moved out of no longer holds the item),
+              a global's value is its state, a future holds no transient's value at the `nodes` grain
+              (`resultHoldsStorage`), openings only of values holding a node by value, made parts carry
+              their paths, natives give unbounded results afresh (items `reachedBy` the arguments).
+              Clone provenance rides on `ReachState` pairs (`reach-state/traced-relation.ts`, `via`):
+              a holder found through `clone`s alone is a partner, judged by whether each `clone`
+              copies; one found plainly shares with the opener whatever it came from. One `madeOf`
+              (`rules/flow/given-values.ts`); `clone` called as a function value is a `clone`; a
+              variable in a cell never hands its source on.
+DEVIATED:     none (each grain fix and source change approved by dara as it came).
+DEBT FILED:   none open; the clone-corner and second-dataflow rows paid; the held-read row is spec
+              (§16, tracker F43).
+QA:           (muvu, r72, on d8f3bc3d0) VERDICT: pass. I re-checked d8f3bc3d0, a refactor that
+              touches `rules/flow/given-values.ts` and `rules/testing/mock-fits.ts`, and recorded
+              `approve` for p4e. Tests: the 27 targeted copies and lifetimes files still pass, 361
+              tests. `rules/flow` and `rules/testing`, which the refactor touches, pass 331 tests.
+              Untouched: the three tests I added in `holder-provenance.test.ts` are unchanged and
+              still pass.
+REVIEW:       (kola, r71, on d8f3bc3d0) p4e: APPROVE (verdict recorded). One madeOf in rules/flow
+              with a single rule: every value on the way written once. testing, copies and flow
+              tests: 448 pass. Nit, no need to block: madeOf is now a shared unit; add its line to
+              the matching docs/reuse file. (Done: 38eb64dc0.)
+RISK:         Full suite not rerun (lead's): the 5 files + checker/rules + lowering + quick-fixes
+              pass (1180), an aliasing-generator sweep of 900 cases through the checker is clean, and
+              the scan against d810cffbf moves hint marks only (5234/5235 where a `clone` causes the
+              copy: std inbox/testing, FormBuilder forms/model, corpus, suites).

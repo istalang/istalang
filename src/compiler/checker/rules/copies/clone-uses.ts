@@ -89,7 +89,9 @@ export function cloneSitesOf(
 
 /**
  * Whether `clone` call `call` hands its source on (the banner's unneeded `clone`): a variable at its
- * last use, holding only what the flow made, which no keep gave another holder before.
+ * last use, holding only what the flow made, which no keep gave another holder before; never one
+ * in a cell (captured, or taken by `&`), read out of the cell, where lowering moves only a register
+ * (lowering/functions/code/last-use-moves.ts).
  */
 export function handsItsSourceOn(
   copy: CopyFlow,
@@ -99,7 +101,8 @@ export function handsItsSourceOn(
   const [argument] = call.arguments;
   const source = argument?.kind === 'value' ? copy.sourceOf(argument.value) : undefined;
   const at = copy.positionOf(call);
-  if (source === undefined || at === undefined) {
+  const found = source === undefined ? undefined : copy.flow.values[source];
+  if (source === undefined || at === undefined || (found?.kind === 'variable' && found.inCell)) {
     return false;
   }
   const keptBefore = copy.flow.blocks.some(({ operations }, block) =>

@@ -6,7 +6,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { ReachState } from './reach-state.ts';
+import { ReachState } from './index.ts';
+import { link } from './link.ts';
 
 const [whole, part, held, copy, read] = [0, 1, 2, 3, 4] as const;
 
@@ -25,16 +26,16 @@ function heldPartEnded(): ReachState {
 describe('what a value was read out of', () => {
   it('stays known through a link copying only what the value reaches', () => {
     const reach = heldPartEnded();
-    reach.link(copy, held, { exact: true, inside: true });
+    link(reach, copy, held, { exact: true, inside: true });
     reach.readThrough(read, copy);
-    reach.link(whole, read, { exact: true, inside: false });
+    link(reach, whole, read, { exact: true, inside: false });
     expect(reach.carriedBy(read, whole)).toBe(true);
   });
 
   it('stays known through a value sharing with what holds it', () => {
     const reach = heldPartEnded();
     reach.share(copy, held);
-    reach.link(whole, copy, { exact: true, inside: false });
+    link(reach, whole, copy, { exact: true, inside: false });
     expect(reach.carriedBy(copy, whole)).toBe(true);
   });
 });
