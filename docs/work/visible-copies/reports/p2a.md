@@ -46,3 +46,15 @@ RISK:
 - **Pre-existing cohesion failure.** `keptOutcome` (P1c, `runtime/run/instances/instances.ts`) is a misplaced export, so `npm run verify` fails cohesion until it moves.
 - **Edge let-gos run on every path.** A let-go entering a block runs on every path into it, including paths where the variable already ended (a call on an empty register).
 - **Runtime adaptation.** Value calls whose type has `mut` or `esc` items take the array path (`callValue`).
+
+---
+
+PHASE p2a REOPEN: held reads let go at their last use. Done.
+SHIPPED:      A held read lets go of its copy at its last use (`lastUse`) where the copy is in a register of its own and its type reaches no disposable. Before, nothing let go of a held read at a name until the return: the flow builder treats it as the variable's register and no statement releases it. `lifeEndsOf` (K1) now ends held reads too, and their uses count those of the parts read out of them that hold nothing. `handsOverAt` answers only for variables. `fn f(xs: &Array<Int>): const n = xs.length(); xs.push(n)`, `xs.push(xs.length())` and prelude `pop` copy nothing (last-use.test.ts).
+DEVIATED:     none
+PLAN IMPACT:  K1 is now `Map<holder, LifeEnd[]>` (contracts.md). One rule covers every read's liveness, so the copy demands' `liveAfter` counts a borrowing read alive through the parts read out of it.
+DEFERRED:     A held read whose type may reach a disposable still lets go only at the return. §16 puts it at its statement's end. This predates the reopen: before it, every held read let go only at the return. It is in debts.md as "tech-lead to assign", with QA's repro.
+DEBT FILED:   the row above, filed by the reviewer, and QA's repro row below it
+QA:           p2a QA: pass (recorded approve). Notes: held-read disposal debt (§16 temporaries) pre-existing, repro appended to debts.md; 6 suites/aliasing golden fails are known p4a->p4c debts. Added held-read value-semantics cases to last-use-paths.test.ts (already in 4018a8b0b).
+REVIEW:       p2a re-review of 4018a8b0b: APPROVE (recorded). Q1-Q3, C1 and C2 are done as asked. C3: keeping the instrumented guard is sound, since it is load-bearing by construction. The debt row is in debts.md for you to assign. Validate this yourself.
+RISK:         The `!isVariable(register)` guard in life-ends.ts `#endsHere` covers a held read bound to its variable's own register. No program in the corpus reaches it: instrumented to throw, it never fired. Sweep slice 2 fails 6 suites/aliasing golden cases, the same as the branch head before this fix.
