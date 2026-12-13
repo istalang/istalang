@@ -1,0 +1,83 @@
+/**
+ * A write into a holder, at the reach state (index.ts): what reaches the holder comes to reach what
+ * is written, through the `clone`s alone (via.ts) where it comes to the holder, or the written
+ * value relates to what it reaches, only through them.
+ */
+
+import type { NodeId } from '../node-numbering.ts';
+import type { ReachState } from './index.ts';
+import { through, type Via } from './via.ts';
+
+/**
+ * What reaches `holder`, or holds it, comes to reach `value`, written into its cell, or, not
+ * `exact`, into one it reaches, which what shares with it may reach too; with `inside`, only what
+ * `value` reaches, as when a part of its value is written there, so it reaches some of what
+ * `value` was read out of, whether or not a node for the part is still live. It holds none of
+ * `apart`, values `value` aliases that hold more than it does.
+ */
+export function link(
+  reach: ReachState,
+  holder: NodeId,
+  value: NodeId,
+  {
+    exact,
+    inside,
+    apart,
+  }: { exact: boolean; inside: boolean; apart?: ReadonlySet<NodeId> | undefined },
+): void {
+  const reaching = reach
+    .live()
+    .filter(
+      (each) =>
+        each === holder ||
+        reach.reaches(each, holder) ||
+        reach.aliases(each, holder) ||
+        (!exact && reach.shares(each, holder)),
+    );
+  const reached = [
+    ...(inside
+      ? []
+      : [value, ...reach.aliasesOf(value).filter((each) => apart?.has(each) !== true)]),
+    ...reach.reachedFrom(value),
+  ];
+  for (const each of reaching) {
+    const premise = premiseOf(reach, { each, holder, exact });
+    if (inside) {
+      reach.addWhole(each, value);
+    }
+    for (const target of reached) {
+      reach.addReach(each, target, through(premise, viaOf(reach.heldBy(value, target))));
+    }
+    reach.addShare(each, value, premise);
+    for (const target of reach.sharesOf(value)) {
+      reach.addShare(each, target, through(premise, reach.sharedThroughClones(value, target)));
+    }
+  }
+  if (reach.isEscaped(holder)) {
+    reach.escape(value);
+  }
+}
+
+/**
+ * How what comes to `holder` (`each`, by holding it, or, not `exact`, sharing with it) comes:
+ * plainly, or through the `clone`s that gave these alone.
+ */
+function premiseOf(
+  reach: ReachState,
+  {
+    each,
+    holder,
+    exact,
+  }: { readonly each: NodeId; readonly holder: NodeId; readonly exact: boolean },
+): Via {
+  const held = each === holder ? 'plain' : reach.heldBy(each, holder);
+  if (held !== false) {
+    return viaOf(held);
+  }
+  return exact ? undefined : reach.sharedThroughClones(each, holder);
+}
+
+/** The `clone`s a holding is through alone; none where it is plain. */
+function viaOf(held: 'plain' | ReadonlySet<NodeId> | false): Via {
+  return held === 'plain' || held === false ? undefined : held;
+}

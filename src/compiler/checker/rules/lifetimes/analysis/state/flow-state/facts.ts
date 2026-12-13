@@ -5,7 +5,7 @@
  * fact listed by hand in any of those would let the fixpoint settle early: never list them.
  *
  * - **Agreeing facts** (`canon`, `callees`, `gives`, `parts`) hold only where every path joined
- *   says them alike, and so does `madeHere`; **origins** (`lends`, `stateReads`, `clones`, `madeOf`,
+ *   says them alike, and so does `madeHere`; **origins** (`lends`, `stateReads`, `madeOf`,
  *   the `nodes` grain's, ../../grains/nodes.ts) hold where any path says them.
  */
 
@@ -14,9 +14,8 @@ import type { FlowFunction, Place, ValueId } from '../../../../../surface/flow/f
 import type { Summary } from '../../../summaries/summary.ts';
 import type { ResultRelation } from '../../../summaries/summary-items.ts';
 import type { NodeId } from '../node-numbering.ts';
-import type { ReachState } from '../reach-state.ts';
+import type { ReachState } from '../reach-state/index.ts';
 import { sourcesOf } from '../value-change.ts';
-import { type ClonedFrom, clonedFromBoth } from './cloned-from.ts';
 
 /** A closure this body made: its function, what it does, and the nodes it captured. */
 export interface MadeClosure {
@@ -58,12 +57,6 @@ export interface FlowState {
   readonly lends: Map<NodeId, FutureLend>;
   /** The values of the flow holding a read of state (../../grains/nodes.ts `nodeOrigins`). */
   readonly stateReads: Set<NodeId>;
-  /**
-   * The nodes a `clone` gave, or holding what one gave (a copy, a part, a call's result over one,
-   * a place it was written into), each with where that came from (../../grains/nodes.ts
-   * `nodeOrigins`).
-   */
-  readonly clones: Map<NodeId, ClonedFrom>;
   /**
    * What each value the flow wrote whole of parts it holds directly was made of: through every
    * copy, and every struct, tuple or variant made of parts, the values written into it
@@ -216,10 +209,6 @@ const stateFields: {
     },
     size: (fact) => fact.size,
   },
-  clones: unionMap(
-    (found, cloned) => clonedFromBoth(found, cloned),
-    (cloned) => [...cloned.values()].reduce((sum, via) => sum + 1 + via.size, 0),
-  ),
   // A value absent on one side is its own source there.
   madeOf: {
     empty: () => new Map(),

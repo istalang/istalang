@@ -235,6 +235,28 @@ fn f(base: Array<Array<Int>>) -> Int:
     ).toEqual(none);
   });
 
+  it("a part read out of a clone's result by a plain variable is a holder a write to the part copies for", () => {
+    expect(
+      demandsOf(`fn f() -> Int:
+  let xs = [[1], [2]]
+  let g = clone(xs)
+  let h = g[0]
+  g[0].push(5)
+  h.length() + xs[0].length()`).codes,
+    ).toEqual([codes.extra]);
+  });
+
+  it('a source that then plainly keeps a part of its clone holds it as any holder does', () => {
+    expect(
+      demandsOf(`fn f() -> Int:
+  let base = [[1], [2]]
+  const x = clone(base)
+  base.push(x[0])
+  x[0].push(1)
+  base.length() + x.length()`).codes,
+    ).toEqual([codes.extra]);
+  });
+
   it('a sibling part made of the source itself stays apart from the cloned one', () => {
     expect(
       demandsOf(`struct B { a: Array<Int>, b: Array<Int> }

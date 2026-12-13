@@ -16,7 +16,10 @@ import type { FlowFunction, Operation, OperationOf, ValueId } from '../../surfac
 import { usesOf } from '../../surface/flow/uses.ts';
 import { entryValuesOf } from './entry-values.ts';
 
-type Call = OperationOf<'call'>;
+/** A call giving a value: of a function, or of a function value. */
+export type GivingCall = OperationOf<'call'> | OperationOf<'callValue'>;
+
+type Call = GivingCall;
 
 /** The values the calls `gives` picks give `flow`, each with those calls behind it (the banner). */
 function valuesGivenBy(
@@ -37,7 +40,8 @@ function valuesGivenBy(
         if (operation?.op === 'copy') {
           return cloned.get(operation.from);
         }
-        return operation?.op === 'call' && gives(operation) ? [operation] : undefined;
+        const isCall = operation?.op === 'call' || operation?.op === 'callValue';
+        return isCall && gives(operation) ? [operation] : undefined;
       });
       if (calls.every((each) => each !== undefined)) {
         cloned.set(value, [...new Set(calls.flat())]);
@@ -77,6 +81,38 @@ export function clonesOf(
   isClone: (callee: FunctionDeclaration) => boolean,
 ): ReadonlyMap<ValueId, readonly Call[]> {
   return memo(clones, flow, () =>
-    valuesGivenBy(flow, ({ call }) => call.kind === 'function' && isClone(call.function)),
+    valuesGivenBy(flow, (call) => {
+      const callee = calledFunctionOf(flow, call);
+      return callee !== undefined && isClone(callee);
+    }),
   );
+}
+
+/**
+ * The function `call` calls, where the flow names it: a call's own, or the function a function
+ * value called was made of, through the copies handing it on (a test build's `clone` copies so,
+ * called or as a function value).
+ */
+function calledFunctionOf(flow: FlowFunction, call: Call): FunctionDeclaration | undefined {
+  if (call.op === 'call') {
+    return call.call.kind === 'function' ? call.call.function : undefined;
+  }
+  const { writes } = usesOf(flow);
+  const writerOf = (value: ValueId): Operation | undefined => {
+    const [only, ...more] = writes.get(value) ?? [];
+    return only === undefined || more.length > 0
+      ? undefined
+      : flow.blocks[only.block]?.operations[only.index];
+  };
+  const seen = new Set<ValueId>();
+  for (let value: ValueId | undefined = call.callee; value !== undefined && !seen.has(value); ) {
+    seen.add(value);
+    const operation = writerOf(value);
+    if (operation?.op === 'make' && operation.made.kind === 'function') {
+      const { call: made } = operation.made;
+      return made.kind === 'function' ? made.function : undefined;
+    }
+    value = operation?.op === 'copy' ? operation.from : undefined;
+  }
+  return undefined;
 }

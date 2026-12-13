@@ -16,7 +16,8 @@ import type { ReachPairs } from '../cycles/reach-pairs.ts';
 import { emptyState, type FlowState } from './flow-state/facts.ts';
 import type { NodeId } from './node-numbering.ts';
 import type { InputSlot, Nodes } from './nodes.ts';
-import { type Allowed, ReachState } from './reach-state.ts';
+import type { Allowed } from './reach-state/allowed.ts';
+import { ReachState } from './reach-state/index.ts';
 
 /**
  * The state the function starts in: each input as given, reachable from its callers, related to

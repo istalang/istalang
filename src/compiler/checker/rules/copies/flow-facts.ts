@@ -33,7 +33,7 @@ import type {
 import { heldReads, readFactsOf } from '../../surface/flow/held-reads.ts';
 import { lifeEndsOf, liveAfterOf } from '../../surface/flow/liveness.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
-import { clonesOf } from '../flow/given-values.ts';
+import { clonesOf, type GivingCall } from '../flow/given-values.ts';
 import type { TypeRelations } from '../lifetimes/type-facts/relations.ts';
 import type { SummaryAt } from './blame.ts';
 import { handsItsSourceOn } from './clone-uses.ts';
@@ -77,7 +77,7 @@ export interface CopyFlow {
    * The `clone` calls `value` came from (the banner), none where one of them hands its source on:
    * values from one share a node with no `clone` between them.
    */
-  readonly clonedBy: (value: ValueId) => readonly OperationOf<'call'>[];
+  readonly clonedBy: (value: ValueId) => readonly GivingCall[];
   /**
    * Whether `operation` writes a variable a value made there: a literal, or a call's result holding
    * no input's node itself (fresh at the top); never a `clone`'s, which shares.
@@ -158,7 +158,8 @@ export function copyFlowOf(
     clonedBy: (value) => {
       const calls = clonesOf(flow, (callee) => isCloneFunction(checker, callee)).get(value) ?? [];
       // A `clone` lowering hands its source on through counts as none (`handsItsSourceOn`).
-      return calls.every((call) => !copy.cloneHandsOn(call)) ? calls : [];
+      // Lowering hands a source on only through a `clone` called by name.
+      return calls.every((call) => call.op !== 'call' || !copy.cloneHandsOn(call)) ? calls : [];
     },
     cloneHandsOn: (call) => handsItsSourceOn(copy, summaryAt, call),
     givesMade,
