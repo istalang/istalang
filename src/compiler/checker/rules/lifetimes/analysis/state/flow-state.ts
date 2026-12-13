@@ -56,8 +56,6 @@ export interface Settled {
 
 export interface FlowState {
   readonly reach: ReachState;
-  /** Whether a separately bound invocation has run once with its observable order preserved. */
-  invocation: 'pending' | 'done' | 'ordered' | undefined;
   readonly canon: Map<ValueId, NodeId>;
   readonly callees: Map<NodeId, KnownFunction>;
   /** The futures whose value is known apart from what they hold. */
@@ -67,7 +65,6 @@ export interface FlowState {
 export function clonedState(state: FlowState): FlowState {
   return {
     reach: state.reach.clone(),
-    invocation: state.invocation,
     canon: new Map(state.canon),
     callees: new Map(state.callees),
     gives: new Map(state.gives),
@@ -146,9 +143,6 @@ export function joinedStates(nodes: Nodes, states: readonly FlowState[]): FlowSt
   const joined = clonedState(first);
   for (const other of rest) {
     joined.reach.join(other.reach);
-    if (joined.invocation !== other.invocation) {
-      joined.invocation = 'ordered';
-    }
     keepAgreeing(joined.canon, other.canon, Object.is);
     keepAgreeing(joined.callees, other.callees, sameKnown);
     keepAgreeing(joined.gives, other.gives, sameSettled);

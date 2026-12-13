@@ -14,7 +14,7 @@
  *   where it first names them on. A transient's cell is the global it is (§7.1), which every call
  *   of the function nested in another shares, as all code naming a global does.
  * - **Nodes it makes:** a watched value as a call gives it (`watchedValue`), and argument values a
- *   call computes itself (a default or a producer result).
+ *   call computes itself (a default, or a substituted invocation's result or argument).
  * - **Paths** are the parts reads name from a variable, interned by root and part, so reading
  *   `self->slot` twice names one value until a write may change it (design.md §5.2).
  * - **Last uses:** a temporary used only in the block computing it ends after its last use there,
@@ -31,7 +31,7 @@ import { transientsOf } from '../../../../surface/flow/flow-graph.ts';
 import type { FlowFunction, Operation, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { lastUsesOf } from '../../../../surface/flow/uses.ts';
 import type { Type } from '../../../../types/type/index.ts';
-import { type Input, type ParameterInvocation, sameInput } from '../../input.ts';
+import { type Input, sameInput } from '../../input.ts';
 import { anyReach, type Grain, type HandleReach } from '../../type-facts/reach.ts';
 import type { NodeId } from './node-numbering.ts';
 import { type NodePart, type PathNode, readKindOf } from './paths.ts';
@@ -81,9 +81,7 @@ export class Nodes {
   #made = 0;
   readonly #madeTypes = new Map<NodeId, Type | undefined>();
   readonly #defaults = new Map<Operation, Map<number, NodeId>>();
-  readonly #invokedAt = new Map<Operation, NodeId>();
   readonly #callNodes = new Map<ValueId, Map<string, NodeId>>();
-  readonly invocation: ParameterInvocation | undefined;
   #watchedValue: NodeId | undefined;
   readonly #steps = new Map<object, number>();
   readonly #globals: InputSlot[] = [];
@@ -95,13 +93,7 @@ export class Nodes {
   readonly #lastUses: ReadonlyMap<Operation, readonly ValueId[]>;
   readonly #assigned: ReadonlySet<ValueId>;
 
-  constructor(
-    flow: FlowFunction,
-    facts: TypeFacts,
-    inputParts: boolean,
-    invocation?: ParameterInvocation,
-  ) {
-    this.invocation = invocation;
+  constructor(flow: FlowFunction, facts: TypeFacts, inputParts: boolean) {
     this.flow = flow;
     this.inputParts = inputParts;
     this.#facts = facts;
@@ -157,18 +149,13 @@ export class Nodes {
     return this.#watchedValue;
   }
 
-  /** The callback's actual result, temporary for this direct call. */
-  invokedAt(call: Operation, type: Type): NodeId {
-    return memo(this.#invokedAt, call, () => this.#allocate(type));
-  }
-
   /**
    * A value the call giving `into` computes itself as `role` says: a substituted invocation's
-   * result or argument (../calls/invocations.ts), any value, ended with the call.
+   * result or argument (../calls/invocations.ts), of `type` where known, ended with the call.
    */
-  callNode(into: ValueId, role: string): NodeId {
+  callNode(into: ValueId, role: string, type?: Type): NodeId {
     const own = memo(this.#callNodes, into, () => new Map<string, NodeId>());
-    return memo(own, role, () => this.#allocate(undefined));
+    return memo(own, role, () => this.#allocate(type));
   }
 
   /** The values the call giving `into` computed itself (`callNode`). */

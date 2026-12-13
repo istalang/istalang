@@ -123,7 +123,7 @@ describe('ordering a producer invocation', () => {
     expect(findingsIn(source)).toContain('11:call');
   });
 
-  it('checks a write visible to the producer before storing its result', () => {
+  it('checks at the call a write the callee makes before running the producer it passes', () => {
     const source = [
       ...install.slice(0, 2),
       'fn save(target: Node, cell: Shared<Node>, make: fn() -> Node):',
@@ -135,7 +135,7 @@ describe('ordering a producer invocation', () => {
       '  const cell = new Shared{value: new Node{}}',
       '  save(target, cell, fn(): cell->value)',
     ].join('\n');
-    expect(findingsIn(source)).toEqual(['6:write']);
+    expect(findingsIn(source)).toEqual(['10:call']);
   });
 
   it('preserves the dependency of an omitted default on an earlier argument', () => {

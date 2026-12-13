@@ -12,11 +12,20 @@
  *   (`separates` false) such a call may reach anything escaped too: in a closure's body, whose
  *   callers are code nobody sees, and in a function's where relying on separation finds nothing
  *   more (separation.ts).
+ * - **A call its caller substitutes** (`substituted`, calls/invocations.ts) reaches only what it is
+ *   given, and relies on no separation: the caller runs what it passed there, over what it
+ *   captured.
  */
 
 import { isHandleType } from '../../../../types/properties/handles.ts';
 import { exactInputKey } from '../../input.ts';
-import { type HandleReach, mayHoldOne, mayReach, mayReachOne } from '../../type-facts/reach.ts';
+import {
+  type HandleReach,
+  mayHoldOne,
+  mayReach,
+  mayReachOne,
+  nodesAreValues,
+} from '../../type-facts/reach.ts';
 import type { BodyAnalysis } from '../body.ts';
 import { apart, candidatesIn } from '../callers/inputs.ts';
 import { noteCopyOpenings, noteStateOpening } from '../copy-openings.ts';
@@ -44,6 +53,8 @@ export interface UnseenCall {
    * what it was given to what it keeps: those are no holders it opens past.
    */
   readonly openingsNoted?: boolean;
+  /** Whether its caller substitutes it (the banner). */
+  readonly substituted?: boolean;
 }
 
 /** Runs code nobody sees: other executions, or the code `call` runs. */
@@ -62,7 +73,7 @@ export function runUnseen(analysis: BodyAnalysis, state: FlowState, call?: Unsee
     }
   }
   if (call !== undefined) {
-    separate(analysis, state, reached, !all);
+    separate(analysis, state, reached, !all && call.substituted !== true);
   }
   closeOver(
     analysis,
@@ -82,7 +93,9 @@ export function runUnseen(analysis: BodyAnalysis, state: FlowState, call?: Unsee
  * reaches everything escaped (`all`).
  */
 function unseenReach(analysis: BodyAnalysis, state: FlowState, call: UnseenCall | undefined) {
-  const all = call === undefined || (!analysis.separates && call.confined !== true);
+  const all =
+    call === undefined ||
+    (!analysis.separates && call.confined !== true && call.substituted !== true);
   const reached = new Set(
     [
       ...(all ? state.reach.escaped() : []),
@@ -144,7 +157,7 @@ export function heldByWords(
   state: FlowState,
   call: UnseenCall | undefined,
 ): ReadonlySet<NodeId> {
-  if (!analysis.context.policy.keepsByWords) {
+  if (!nodesAreValues(analysis.context.facts.grain)) {
     return new Set();
   }
   const readOnly = call?.readOnly ?? [];

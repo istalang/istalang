@@ -21,13 +21,24 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
 import { anyTypesIn, computedTypesIn, openKeysIn } from '../../../types/parts/type-parts.ts';
 import { isHandleType } from '../../../types/properties/handles.ts';
-import { isOpaque } from '../../../types/type/computed-types.ts';
 import { foldValue, heldView, type ValueFold } from '../../../types/properties/value-walk.ts';
 import { ownRelevance } from '../../../types/traits/derived/sendability.ts';
+import { isOpaque } from '../../../types/type/computed-types.ts';
 import type { NominalEntity, NominalType, Type } from '../../../types/type/index.ts';
 
 /** What the analysis counts as a node: handles alone, or unbounded values' nodes too (the banner). */
 export type Grain = 'handles' | 'nodes';
+
+/**
+ * Whether `grain`'s nodes are values parameter words speak of (proposal 25B, rule 4): a word
+ * promises a value isn't kept, never that the handles it reaches aren't, which a kept copy shares.
+ * So at the `nodes` grain code nobody sees keeps only what words let it, and a closure's captures
+ * go where it goes; at the `handles` grain, whose nodes stand for handles, it may keep anything it
+ * is given, and every capture leaks.
+ */
+export function nodesAreValues(grain: Grain): boolean {
+  return grain === 'nodes';
+}
 
 /**
  * A node's kind: a handle's declaration, or an unbounded node's key, `<declaration>|<type>`, its

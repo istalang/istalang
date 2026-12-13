@@ -117,7 +117,6 @@ function nativeSummary(
   const parameters = checker.parametersOf(native);
   return summaryOf({
     ...emptySummary,
-    observesHeap: true,
     reassigns: parameters.flatMap((slot, index) =>
       slot.passing.kind === 'reference' ? [parameter(index)] : [],
     ),

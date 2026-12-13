@@ -4,10 +4,10 @@
  * applied, and what it gives related to what it was given (given.ts). What it binds is
  * ../state/bindings.ts's.
  *
- * - **Witnesses** a generic callee is given run, at the `nodes` grain, as its summary's invocations
- *   of them say (substituted-invocations.ts). At the `handles` grain they are called with what its
- *   body passes them, which the caller doesn't see, so each witness's requirements are checked
- *   against the declaration graph for any values of its parameters' types.
+ * - **Witnesses** a generic callee is given run as its summary's invocations of them say
+ *   (substituted-invocations.ts). One it runs no invocation of, a getter meeting a trait's field
+ *   or one handed to code it can't see, is called with values the caller doesn't see, so its
+ *   requirements are checked against the declaration graph for any values of its parameters' types.
  * - **Code nobody sees** (an unknown function value, a call through `any` or a requirement): what
  *   it is given escapes, it runs as unseen code, and its result may be anything escaped.
  */
@@ -59,9 +59,7 @@ interface CallMade {
 export function applySummary(at: At, made: CallMade, summary: Summary, bindings: Bindings): void {
   const { analysis } = at;
   const given = (input: Input) => boundIn(at, bindings, input);
-  const invoked = analysis.context.policy.substitutesCallbacks
-    ? substitutedInvocations(at, { made, summary, bound: given }, runner)
-    : new Map<string, Bound>();
+  const invoked = substitutedInvocations(at, { made, summary, bound: given }, runner);
   const bound = (input: Input) => invoked.get(inputKey(input)) ?? given(input);
   if (analysis.context.policy.findsCycles) {
     checkCycles(at, made, summary, bound);
@@ -69,6 +67,13 @@ export function applySummary(at: At, made: CallMade, summary: Summary, bindings:
   // Opened and written as bound before the call's effects relate what it was given.
   openedAndWritten(at, summary, { bound, substitute: (type) => substitutedAt(at, made, type) });
   applyEffects(at, summary, bound, plainParametersOf(at, made.instance));
+  if (invoked.size > 0) {
+    // Again, past every write the callee made: its callbacks may run after any of them.
+    substitutedInvocations(at, { made, summary, bound: given }, runner);
+    if (analysis.context.policy.findsCycles) {
+      checkCycles(at, made, summary, bound);
+    }
+  }
   const places = [...bindings.values()].flatMap(({ owner }) => ownedBy(owner));
   giveResult(at, made, summary, { bound, places });
   const handed = [...[...bindings.values()].flatMap(({ nodes }) => nodes), made.into];
@@ -124,13 +129,13 @@ function calledBack(at: At, node: NodeId, given: readonly NodeId[], seen: Set<No
   }
   // Called with what it was given in no known order: each is read only where every item is.
   const type = analysis.nodes.typeOf(node);
-  const passing =
-    type?.kind === 'function' &&
-    type.pack === undefined &&
-    type.parameters.every((parameter) => keepsNoArgument(parameter.passing))
-      ? plainValue
-      : undefined;
-  const args = given.map((each) => ({ nodes: [each], passing }));
+  const plain =
+    type?.kind === 'function' && type.pack === undefined && type.parameters.every(keepsNoArgument);
+  const args = given.map((each) => {
+    const own = analysis.nodes.typeOf(each);
+    const parameter = plain && own !== undefined ? { type: own, passing: plainValue } : undefined;
+    return { nodes: [each], parameter };
+  });
   runGiven(at, unseenGiven(at, node, args), analysis.calledInput(state, node) === undefined);
 }
 
@@ -149,7 +154,12 @@ function checkCycles(
     at.analysis.violate({ kind: 'instance' }, made.site, substituted, calleeOf(made));
   }
   if (made.instance.kind === 'call') {
-    checkEscapingCalls(at, allWitnessCalls(made.instance.call.witnesses), made.site);
+    const { call } = made.instance;
+    const substituted = substitutedWitnesses(at, call, summary);
+    const unseen = allWitnessCalls(call.witnesses).filter(
+      (witness) => !substituted.has(witness.function),
+    );
+    checkEscapingCalls(at, unseen, made.site);
   }
   for (const { to, member } of summary.conversions) {
     const into = substitutedAt(at, made, to);
@@ -157,6 +167,19 @@ function checkCycles(
       putIntoAny(at, { to: into, member: substitutedAt(at, made, member) }, made.site);
     }
   }
+}
+
+/** The functions of the witnesses `call` gives that `summary`'s invocations run (substituted-invocations.ts). */
+function substitutedWitnesses(
+  at: At,
+  call: FunctionCall,
+  summary: Summary,
+): ReadonlySet<FunctionDeclaration> {
+  return new Set(
+    summary.invocations.flatMap(({ of }) =>
+      of.kind === 'witness' ? (at.analysis.context.witnessFor(of, call)?.function ?? []) : [],
+    ),
+  );
 }
 
 function substitutedAt(at: At, { instance }: CallMade, type: Type): Type {

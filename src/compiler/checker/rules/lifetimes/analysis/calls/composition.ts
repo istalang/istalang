@@ -24,6 +24,17 @@ export type Instantiation =
   | { readonly kind: 'members'; readonly calls: readonly FunctionCall[] }
   | { readonly kind: 'body' };
 
+/** How a call of `call`'s function is made: instantiated by `call`, async where its function is. */
+export function calledAs(call: FunctionCall): {
+  readonly instance: Instantiation;
+  readonly isAsync: boolean;
+} {
+  return {
+    instance: { kind: 'call', call },
+    isAsync: call.function.qualifiers.async !== undefined,
+  };
+}
+
 /** What a check of a function's writes reads of its summary (../../summaries/escaping.ts). */
 type Checked = Pick<Summary, 'requirements' | 'always'>;
 

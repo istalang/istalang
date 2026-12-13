@@ -11,10 +11,12 @@
  */
 
 import type { Place } from '../../../../surface/flow/flow-ir.ts';
-import type { BodyAnalysis, Holder } from '../body.ts';
+import type { BodyAnalysis, Holder, Written } from '../body.ts';
+import type { At } from './bindings.ts';
 import type { FlowState } from './flow-state.ts';
 import type { NodeId } from './node-numbering.ts';
 import { readKindOf } from './paths.ts';
+import { changeValue } from './value-change.ts';
 
 /** What owns a place: a handle's or cell's object, a reference parameter, or a variable. */
 export type Owner =
@@ -52,4 +54,28 @@ export function placeTarget(analysis: BodyAnalysis, state: FlowState, place: Pla
     return { value: root, owner: { kind: 'reference', variable: root } };
   }
   return { value: root, owner: { kind: 'value', variable: root } };
+}
+
+/**
+ * After `value` is written into a place `holder`'s own cell holds, the variable `place` naming that
+ * place's value holds it too: a captured `let` is its cell's value and a variable at once.
+ */
+export function placeHolds(at: At, holder: Written, place: NodeId, value: NodeId): void {
+  if (place !== holder.node && holder.exact) {
+    changeValue(at, place, { kind: 'mutation', from: value });
+  }
+}
+
+/**
+ * After a callee's effect keeps `value` in a place `holder`'s own cell holds, the variable `place`
+ * naming that place's value holds it (`placeHolds`); a function value there reaches it, as a
+ * closure reaches what it captured, never being it. Reaching it for any value was tried: an array
+ * in a cell then holds its item twice over, and the copy demands report its next opening again.
+ */
+export function placeReaches(at: At, holder: Written, place: NodeId, value: NodeId): void {
+  placeHolds(at, holder, place, value);
+  const type = at.analysis.nodes.typeOf(place);
+  if (place !== holder.node && holder.exact && type?.kind === 'function') {
+    at.state.reach.hold(place, value);
+  }
 }

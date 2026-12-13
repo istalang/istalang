@@ -1,7 +1,9 @@
 /**
  * What an unknown call relies on (design.md §5.5): the inputs it isn't given sharing nothing with
  * those it is, a separation the callee's callers are required to see to only where the callee's
- * findings rely on it (separation.ts), reported as one.
+ * findings rely on it (separation.ts), reported as one. A callback the callee was given relies on
+ * none: its caller runs the one it passed (calls/substituted-invocations.ts), and finds there what
+ * it closes.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -16,13 +18,13 @@ const lease = ['shared struct Lease { n: Int }', 'fn dispose(self: Lease): ()'];
 const shelf = [...lease, ...shelfOfLinks];
 
 describe('separation', () => {
-  it('reports the separations a relayed callee relies on, one per holder type, apart from its writes', () => {
+  it('finds the cycle a relayed callee closes after its callback at the call passing that callback', () => {
     const source = [...lease, ...(relayedRead.extra ?? [])].join('\n');
     const kinds = findingsIn(source).map((finding) => finding.split(':')[1]);
-    expect(kinds).toEqual(['separation', 'separation']);
+    expect(kinds).toEqual(['call']);
   });
 
-  it('reports one separation of an input whose parts the callee read too', () => {
+  it('accepts a callback giving a value that is no part of the input the callee writes it into', () => {
     const source = [
       ...lease,
       'shared struct Node { lease: Lease, next: Node? = none }',
@@ -36,7 +38,7 @@ describe('separation', () => {
       '  for _ in 0..2:',
       '    install(target, fn(): child)',
     ].join('\n');
-    expect(findingsIn(source)).toEqual(['12:separation']);
+    expect(findingsIn(source)).toEqual([]);
   });
 
   it('requires none of a callee relying on nothing an unknown call may change', () => {
@@ -131,21 +133,11 @@ describe('separation', () => {
       ],
       'relayGeneric(ista fn(): putOn(shelf, w), shelf, y)',
     ],
-    [
-      'a callback held in a field',
-      [
-        'shared struct Callback { run: ista fn() -> Int }',
-        'ista fn staleField(cb: Callback, shelf: Shelf, y: Link):',
-        '  _ = (cb->run)()',
-        '  y->next = shelf->item',
-        'ista fn relayField(cb: Callback, shelf: Shelf, y: Link): staleField(cb, shelf, y)',
-      ],
-      'relayField(new Callback{run: ista fn(): putOn(shelf, w)}, shelf, y)',
-    ],
   ];
 
-  it.each(stale)('reports a separation the callee relies on across %s', (_name, callee, call) => {
-    const source = [
+  /** A program calling `callee` as `call`, its last line. */
+  const staleProgram = (callee: readonly string[], call: string) =>
+    [
       ...shelf,
       ...callee,
       'ista fn subject():',
@@ -154,13 +146,40 @@ describe('separation', () => {
       '  const shelf = new Shelf{}',
       `  ${call}`,
     ].join('\n');
+
+  it.each(stale)(
+    'finds where a callback is passed the cycle a callee closes across %s',
+    (_name, callee, call) => {
+      const source = staleProgram(callee, call);
+      expect(findingsIn(source)).toEqual([`${source.split('\n').length}:call`]);
+    },
+  );
+
+  /** A callee keeping a fact across a callback it reads out of a field, code nobody sees. */
+  const staleField = [
+    'shared struct Callback { run: ista fn() -> Int }',
+    'ista fn staleField(cb: Callback, shelf: Shelf, y: Link):',
+    '  _ = (cb->run)()',
+    '  y->next = shelf->item',
+    'ista fn relayField(cb: Callback, shelf: Shelf, y: Link): staleField(cb, shelf, y)',
+  ];
+  const fieldCall = 'relayField(new Callback{run: ista fn(): putOn(shelf, w)}, shelf, y)';
+
+  it('reports the separations a callee relies on across a callback held in a field, one per holder type', () => {
+    const source = staleProgram(staleField, fieldCall);
     const line = source.split('\n').length;
     expect(findingsIn(source)).toEqual([`${line}:separation`, `${line}:separation`]);
     // One per holder type, the shelf's and the link's: each a cycle path of its own.
     expect(new Set(cyclesIn(source).map(({ message }) => message)).size).toBe(2);
   });
 
-  it('reports a write and a separation of another holder type at one call apart', () => {
+  it('names the two parameters a separation relies on apart', () => {
+    const [found] = cyclesIn(staleProgram(staleField, fieldCall));
+    expect(found?.message).toContain("reaches (its 'cb') to share nothing");
+    expect(found?.message).toContain("given here (its 'shelf')");
+  });
+
+  it('finds where callbacks are passed a write and a cycle of another holder type the callee closes', () => {
     const source = [
       ...shelf,
       'ista fn itemOf(shelf: Shelf) -> Link: shelf->item ?? new Link{}',
@@ -175,12 +194,10 @@ describe('separation', () => {
       '  relayHandOver(ista fn(): putOn(shelf, h), ista fn(): itemOf(shelf), h)',
     ];
     const line = source.length;
-    expect(findingsIn(source.join('\n'))).toEqual(
-      [line - 1, line].flatMap((at) => [`${at}:call`, `${at}:separation`]),
-    );
+    expect(findingsIn(source.join('\n'))).toEqual([`${line - 1}:call`, `${line}:call`]);
   });
 
-  /** A recursive callee running two callbacks it relies on sharing nothing. */
+  /** A recursive callee running two callbacks, both sending on one log. */
   const twice = [
     "import Inbox from '/std/inbox'",
     'ista fn sent(log: Inbox<String>) -> Int:',
@@ -192,14 +209,7 @@ describe('separation', () => {
     '  twice(ista fn(): sent(log), ista fn(): sent(log), 2)',
   ].join('\n');
 
-  it("keeps a recursive callee's separations whatever its findings", () => {
-    // The precision a recursive group gives up (design.md §5.5): analysed alone, `twice` relies on none.
-    expect(findingsIn(twice)).toEqual(['8:separation']);
-  });
-
-  it('names the two parameters a separation relies on apart', () => {
-    const [found] = cyclesIn(twice);
-    expect(found?.message).toContain("reaches (its 'a') to share nothing");
-    expect(found?.message).toContain("given here (its 'b')");
+  it('accepts a recursive callee running two callbacks its caller passes, both sending on one log', () => {
+    expect(findingsIn(twice)).toEqual([]);
   });
 });

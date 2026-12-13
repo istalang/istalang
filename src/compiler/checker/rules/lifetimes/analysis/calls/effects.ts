@@ -9,11 +9,11 @@
 import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
 import { type Input, sameInput } from '../../input.ts';
 import type { Summary } from '../../summaries/summary.ts';
-import { placeHolds } from '../body.ts';
 import { partWholes } from '../callers/inputs.ts';
 import type { At, Bound } from '../state/bindings.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import { isParameterPart } from '../state/paths.ts';
+import { placeReaches } from '../state/places.ts';
 import { mayReassign } from '../state/value-change.ts';
 import { noteUnseenOpenings, type UnseenCall } from '../unseen/index.ts';
 import type { Instantiation } from './composition.ts';
@@ -27,10 +27,7 @@ import { readOnlyPositions } from './unseen-given.ts';
 export function plainParametersOf(at: At, instance: Instantiation): ReadonlySet<number> {
   const callees = calleesOf(instance);
   const each = callees.map((callee) =>
-    readOnlyPositions(
-      at,
-      at.analysis.context.parametersOf(callee).map(({ passing }) => passing),
-    ),
+    readOnlyPositions(at, at.analysis.context.parametersOf(callee)),
   );
   const [first = new Set<number>(), ...others] = each;
   return new Set([...first].filter((index) => others.every((positions) => positions.has(index))));
@@ -119,7 +116,7 @@ function written(at: At, holder: Bound, value: NodeId, inside: boolean): void {
   } else if (owner.kind === 'heap') {
     analysis.link(state, owner.holder, value, { inside, apart });
     for (const place of inside ? [] : holder.nodes) {
-      placeHolds(at, owner.holder, place, value);
+      placeReaches(at, owner.holder, place, value);
     }
   } else {
     at.analysis.context.policy.placeWritten(at, owner.variable, { value, inside, apart });
