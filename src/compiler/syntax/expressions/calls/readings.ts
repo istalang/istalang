@@ -5,7 +5,7 @@
 
 import { casedAsType } from '../../../../foundation/language/names/naming.ts';
 import type { SyntaxNode } from '../../tree/index.ts';
-import { isMissingName, type NodeOf } from '../../tree/node.ts';
+import { type Identifier, isMissingName, type NodeOf } from '../../tree/node.ts';
 import type { TypeNode } from '../../types/index.ts';
 import type { Expression } from '../index.ts';
 import type { Call, CallArgument } from './index.ts';
@@ -17,6 +17,13 @@ import type { Call, CallArgument } from './index.ts';
 export function calledName(node: Call): Expression {
   const { callee } = node;
   return callee.kind === 'TypeApplication' && !node.isOptional ? callee.target : callee;
+}
+
+/** The name spelling the function `node` calls: a bare name, or a member's; undefined for any other callee. */
+export function calleeNameOf(node: Call): Identifier | undefined {
+  const callee = calledName(node);
+  const name = callee.kind === 'MemberAccess' ? callee.member : callee;
+  return name.kind === 'Identifier' ? name : undefined;
 }
 
 /** The type arguments `node` gives the function it calls (`calledName`), if any. */

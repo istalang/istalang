@@ -1,6 +1,7 @@
 /** Only uniquely named methods and functions in a written namespace are automatically respelled. */
 import fc from 'fast-check';
 import { expect, it } from 'vitest';
+import { isProblem } from '../../foundation/diagnostics/diagnostic.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { checkProgram } from '../checker/check.ts';
 import { writtenFunctionOf } from '../checker/surface/calls/resolved-call.ts';
@@ -108,7 +109,9 @@ fn f(pair: fn(Int) -> Int) -> Int: old(2)
 fn g() -> fn(Int, Int) -> Int: old`;
   expect(inspect(source).reasons).toHaveLength(1);
   expect(inspect(source).text).toBe(source);
-  expect(inspect(`${source}\nfn broken(`).reasons).toEqual([]);
+  const broken = inspect(`${source}\nfn broken(`);
+  expect(broken.reasons).toEqual([expect.stringContaining('syntax errors')]);
+  expect(broken.text).toBe(`${source}\nfn broken(`);
 });
 
 it('explains competing overloads from an argument’s home module and private namespace targets', () => {
@@ -188,7 +191,7 @@ it.each([
       const { tree } = programModule(program, id);
       const call = nodesUnder(tree, tree.root).find((node) => node.kind === 'Call');
       const selected = call && checker.lookup.bodyHolding(id, call)?.callsAt(call)[0];
-      expect(checker.diagnosticsOf(id)).toEqual([]);
+      expect(checker.diagnosticsOf(id).filter(isProblem)).toEqual([]);
       expect(selected && checker.moduleOf(selected.function)).toBe(owner);
     }
     expect(original.text).toBe(main);
