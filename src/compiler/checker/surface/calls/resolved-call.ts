@@ -60,7 +60,7 @@ export function writtenFunctionOf(call: CallCandidate): FunctionDeclaration {
  * The function `call` runs where `name`, its written callee, spells it through one of an alias's
  * spellings, its own or an import's (§5.5); undefined where `name` spells the function itself.
  */
-export function aliasSpelledAt(
+export function aliasTargetOf(
   call: ResolvedCall,
   name: Identifier,
 ): FunctionDeclaration | undefined {

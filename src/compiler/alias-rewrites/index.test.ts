@@ -5,14 +5,24 @@ import { isProblem } from '../../foundation/diagnostics/diagnostic.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { checkProgram } from '../checker/check.ts';
 import { writtenFunctionOf } from '../checker/surface/calls/resolved-call.ts';
+import type { ModuleId } from '../program/module-ids.ts';
 import { programModule } from '../program/modules.ts';
 import { idOf } from '../program/program.test-kit.ts';
 import type { Program } from '../program/program.ts';
 import { spanIn } from '../syntax/tree/positions.ts';
 import { nodesUnder } from '../syntax/tree/traversal.ts';
-import { aliasOccurrencesOf, aliasReplacementsOf, aliasRewriteOf } from './index.ts';
+import { aliasOccurrenceAt, aliasReplacementsOf, aliasRewriteOf } from './index.ts';
 
 const id = idOf('main');
+
+/** The occurrence of each alias hint the checker gives `module`, in the hints' order. */
+function occurrencesOf(program: Program, module: ModuleId) {
+  return checkProgram(program)
+    .diagnosticsOf(module)
+    .flatMap(({ code, span }) =>
+      code === 5146 ? (aliasOccurrenceAt(program, module, span.start) ?? []) : [],
+    );
+}
 function inspect(main: string, files: Readonly<Record<string, string>> = {}, previous?: Program) {
   const program = stdProgramOf({ main, ...files }, previous);
   const { tree } = programModule(program, id);
@@ -28,7 +38,7 @@ function inspect(main: string, files: Readonly<Record<string, string>> = {}, pre
         (text, { span, text: word }) => text.slice(0, span.start) + word + text.slice(span.end),
         main,
       ),
-    reasons: aliasOccurrencesOf(program, id).map((use) => {
+    reasons: occurrencesOf(program, id).map((use) => {
       const result = aliasRewriteOf(program, id, use);
       return result.kind === 'refused' ? result.reason : undefined;
     }),
@@ -211,7 +221,7 @@ it('honors the private namespace access of the importing module', () => {
   for (const file of ['main', 'main.test.ista']) {
     const module = idOf(file);
     const program = stdProgramOf({ [file]: source, lib: provider });
-    const [use] = aliasOccurrencesOf(program, module);
+    const [use] = occurrencesOf(program, module);
     const result = use && aliasRewriteOf(program, module, use);
     const outcome = result?.kind === 'rewrite' ? [...result.replacements.values()] : result?.kind;
     expect(outcome).toEqual(file === 'main' ? 'refused' : ['_real']);
