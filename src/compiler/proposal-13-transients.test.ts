@@ -249,7 +249,8 @@ describe('transient variables: one value per outermost call', () => {
       'log->value.push("outer returned")',
       '_ = await fut!',
       'log->value.push("all done")',
-      'log->value',
+      // fut lets go at the end, where letting go of a future may run code: the result is a clone.
+      'clone(log->value)',
     );
     expect(await mainGives('Array<String>', body, declarations)).toEqual([
       'enter 2:1',
