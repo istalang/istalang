@@ -90,3 +90,18 @@ REVIEW: saki, first pass: "changes required": one owner for adoption on arrival,
 RISK:
 - `effectOf` is shared by the verifier and `emptyBefore`. A wrong effect entry would fool both, although the ownership sweep's mutants still test the verifier itself.
 - The branch head still has the six `aliasing.test.ista` failures (p4c) and the depcruise violation in `editor/language-service/quick-fixes/clones.ts`. Neither comes from this phase.
+
+---
+
+PHASE p1c REOPEN 2 (merge review rows `→ p1c`) — done
+
+SHIPPED:
+- **One count shape for holders.** A run object counts its holders through `holdersOf`/`addHolders` (`definition/values/builders.ts`), the same private field a node uses. `RunObject` reserves the field when it is constructed. No `count` field remains: releases, weak references, timers, executions, cells and the audit all read the pair. `heldFirst` is folded into `heldOnce`, and `holdOnce` is a single condition.
+- **The audit reuses the snapshot's walk.** `count-audit.ts` counts what holders reach through `write.ts` `tallied`, starting from the holdings (`heldByRun`, `heldBy`). It does not use `tally`'s `reached`. That map counts everything a snapshot writes, borrowed registers and uncounted cells included, so it would report false under-counts.
+DEVIATED: The second row said "read `tally`'s `reached`". The audit shares `tallied`'s walk instead, for the reason above.
+PLAN IMPACT: none
+DEFERRED: none
+DEBT FILED: none. Both `→ p1c` rows are ticked.
+QA: konu: "VERDICT: pass. I recorded `herd verdict p1c approve` for `e35cef3a7`. … the folded condition in `holdOnce` behaves as before. An uncounted or disposed `RunObject` has `kind: 'handle'`, so `isNode` is false for it and it gets no hold. … `npx vitest run src/runtime` passes, 31 files and 237 tests." It also mutated the audit's run-object count to check that the suites catch the error; 4 tests failed.
+REVIEW: luse, first pass on 1f794bda0: "changes required (comments only)", for three stale count banners, an unwrapped line, and a nit to fold `holdOnce` into one condition. Re-review: "p1c re-review of e35cef3a7: approve. All three stale banners are fixed and holdOnce is now one condition. A disposed RunObject still gets no hold, since isNode rejects handles."
+RISK: none
