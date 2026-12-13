@@ -61,6 +61,8 @@ Departures from the proposal, decided by the human on 2026-12-12 (the last two a
 - The lend end check compares the slot's container node with the one the lend last wrote into. Any
   write the checker missed copies a held container, so this catches it for primitive elements too,
   with one mechanism. It replaces the by-value default, which missed shifts silently.
+- Test builds count `clone` credits per node (at most holders − 1, rule 2) instead of a token per
+  hold: a copy without a credit fails, with the same verdicts and no per-hold bookkeeping (P4b).
 
 ## P1a · Analysis groundwork
 Structural. The held reads, `usesOf` and last uses get one home beside the flow IR (K1). Path
