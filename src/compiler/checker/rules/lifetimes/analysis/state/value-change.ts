@@ -28,18 +28,37 @@ export function sourcesOf(state: Pick<FlowState, 'madeOf'>, value: NodeId): read
   return state.madeOf.get(value) ?? [value];
 }
 
-/** `into`, made just now, holds `parts` inside its node where it is a struct, a tuple or a variant. */
+/**
+ * What `into`, made just now, was made of: `parts`, held inside its node where it is a struct, a
+ * tuple or a variant; and whether it is made here (`FlowState.madeHere`).
+ */
 export function madeOfParts(
   state: FlowState,
   { into, made, parts }: Pick<OperationOf<'make'>, 'into' | 'made' | 'parts'>,
 ): void {
-  if (made.kind === 'struct' || made.kind === 'tuple' || made.kind === 'variant') {
+  const holdsParts = made.kind === 'struct' || made.kind === 'tuple' || made.kind === 'variant';
+  if (holdsParts) {
     state.madeOf.set(
       into,
       parts.flatMap((part) => sourcesOf(state, part)),
     );
   } else {
     state.madeOf.delete(into);
+  }
+  const collection = made.kind === 'array' || made.kind === 'map';
+  markMadeHere(
+    state,
+    into,
+    collection || (holdsParts && parts.every((part) => state.madeHere.has(part))),
+  );
+}
+
+/** Records whether `into` holds a value the flow made of nothing it was given (`madeHere`). */
+function markMadeHere(state: FlowState, into: NodeId, madeHere: boolean): void {
+  if (madeHere) {
+    state.madeHere.add(into);
+  } else {
+    state.madeHere.delete(into);
   }
 }
 
@@ -57,6 +76,7 @@ export function changeValue(at: At, into: NodeId, change: Change): void {
   state.parts.delete(into);
   if (change.kind === 'copy') {
     state.madeOf.set(into, sourcesOf(state, change.from));
+    markMadeHere(state, into, state.madeHere.has(change.from));
     copyValue(at, into, change);
   } else if (change.from !== undefined) {
     state.reach.contain(into, change.from);
