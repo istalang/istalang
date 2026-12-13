@@ -21,6 +21,8 @@ DEVIATED:
 - **Element/item keeps are not 5180** (the copy demands', P4a): keeping `xs[0]` of a plain `xs` is not reported; an `esc` whose items are kept isn't warned of.
 - **Witnesses of `confined` requirements must be declared `confined`** (dara's decision, reading A); spec §6.1 says so.
 - **Release size budget raised** to 69,000 brotli bytes (68,677 measured): the `esc` words make the supplier form's parameters owned.
+- **Std test modules** (`src/stdlib/**/*.test.ista`) migrated by hand, the pass leaving `src/stdlib/` alone; `testing.test.ista`'s pack-words target now keeps what it is given.
+- **A mock's replacement may write its own captured state** (spec §18 says so now): the corpus's `aliasing.test.ista` fakes write captured handles.
 - **`relations.ts` contract entry removed from tsm.json** (tsm: it decides nothing now). P4a may need it back when the copy demands import it.
 - **`clone` is a named exception in summaries** (`clonedSummary`), as its `.ista` body (`value`) reads as giving, not sharing; a declaration claim would need a claim kind for one function. Kept named, banner says why.
 
@@ -36,10 +38,15 @@ DEFERRED:
 DEBT FILED:
 - the reviewer's: `keepsByWords` widens the nodes/handles grain split P2b's debt names.
 - body writes to a part of an input alias its node-less whole (see PLAN IMPACT).
+- a mock whose target takes a `mut` parameter crashes the run (`Unreachable: Expected an array` in `Run.callValue`): a runtime bug, needs a phase owner before the merge review (the reviewer's note).
 
-QA: (initial) VERDICT: fail — violations: 1. 5184 fires on a `mut` parameter a closure changes; 2. a `confined` requirement doesn't bind its witnesses; 3. a call through `any(Trait)` to a confined requirement isn't confined. Uncovered: natives' claims on underscore externs; `confined fn f(g: fn()): g()` reading; `mut` warning gated on summary tracking for structs of Ints; no fixes for 5186/5187.
-REVIEW: (initial) VERDICT: changes required — must fix: 1. the words-trust rule spelled in 4 places, `keepsByWords` read at 9 sites; 2. argument passing looked up 3 ways, `isPlainPart` duplicating `isOwnPartOf`; 3. bound-variable following two ways (`boundTo` vs keep sites); 4. the rewrite pass's second fix dispatch and local rebasing/fixed point; 5. mock fit inside `Words`, not by feature; 6. a stale banner reference. Correctness: the pass's bare catch; a scratch file. Questions: `clone` as a named exception; commit mixing structure and behaviour. Nits: unused `parameters` in confined.ts, duplicated `parameter` closure.
+QA: VERDICT: pass. I recorded `herd verdict p3c approve`. I re-checked after `135717ae4`: the three violations are fixed. The lead's reading A of `confined` witnesses (a witness of a confined requirement must itself be declared `confined`) is covered by `words.test.ts` (33 tests, all passing). 917 tests pass across `checker/rules`, the quick fixes, `scripts/rewrite` and the mock tests. Typecheck and biome are clean. The FormBuilder examples still check with no diagnostics on a fresh build. The earlier UNCOVERED items stand and are not violations. Two are open for the spec owner: natives' word claims (the underscore externs such as `_later` and `_settle` carry no `esc`, and user code can't reach them to test); ambiguity 1 (a `confined` function that calls a plain function parameter reports nothing, and the proposal doesn't say whether it should).
+(First round: VERDICT: fail — 5184 on a `mut` parameter a closure changes; a `confined` requirement not binding its witnesses; a call through `any(Trait)` to a confined requirement not confined. All fixed; the second by dara's reading A, with 5188 and a fix writing `confined`.)
+
+REVIEW: p3c re-review: approve. All 6 must-fix items and both correctness points resolved (unseen-given.ts is the one home for read-only givens; argumentPassing; shared boundTo; editsToFixedPoint plus the K9 fixesOf; rules/testing/; engine reports when a pass throws; scratch file gone). Remaining nit, not blocking: mock-fits.ts still finds the target from the flow (madeOf) while testing/index.ts checkTarget finds it from syntax. Both are in one folder now, and they run in different phases (body vs module lifetimes), so it is acceptable. Note the new debt: a mock of a mut target crashes the run. It is a runtime bug, so give it a phase owner before the merge review.
+(First round: changes required — the words-trust rule in 4 places; passing looked up 3 ways; bound variables followed two ways; the rewrite pass's second dispatch and local rebasing; mock fit inside `Words`; a stale banner; the pass's bare catch.)
 
 RISK:
 - The unseen-code model now trusts declared words everywhere at the `nodes` grain; a native whose words under-claim (an underscore extern) is trusted silently.
-- calls.ts conflict with P2d at merge.
+- calls.ts conflict with P2d at merge (calls.ts was split: effects.ts, unseen-given.ts).
+- Verification: every test passes (`npx vitest run`: 648 files, 24,786 tests), biome ci, depcruise, cohesion, knip, citations, build.
