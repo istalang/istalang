@@ -278,5 +278,18 @@ result's items (the input's state or items), as K8's openings already lift to `i
   by-value argument and its copy before a lend need by rule 2 (proposal: "by-value arguments are
   holders like any other").
 - Filed for the human: a callee reassigning a lent element never opens its container (debts.md).
-- Left: `keptAlike`, `keptByHolding`, `copiedOutOf`; the two "still held" tests; `partWholes`/
-  `madeOf`; `originOf` for entry-valued variables; `handsItsSourceOn`; P4d's two std clones.
+- **`keptByHolding`, `keptAlike`, `copiedOutOf`:** an event's holders are the opening's, as the
+  grain found them (`CopyOpening.holders: CopyHolder[]`, no `directly`); blame's
+  `keptInHolders` names the keep that handed one of them the opener's value (S5's `order`), first.
+  `copiedOutOf` was a fallback nothing reached any more.
+- **All 11 narrowings are out of `rules/copies/`.** What copies still decides off the flow: rule
+  3's liveness (`holdsAt`, held reads), `fromClone`, where a disposal runs (`disposesAt`), and
+  blame.
+- **Rows paid:** P4d's std clones (`_takeOver`'s dropped; `_queueOf`'s `clone(made)` genuine);
+  `handsItsSourceOn` (a clone's partners are every variable holding the cloned node there, so a
+  hand-on at the source's last use leaves `let a = xs` its 5230); `originOf` and `clonedValues` for
+  entry-valued variables (`hasEntryValue`, the `seen` set gone); `partWholes`/`madeOf` (made-of is
+  `FlowState.madeOf`, kept as values are made).
+- **Left:** the two "still held" tests (`operations.ts replacedStillHeld`, grain, for a replacing
+  write; `copies/holders/disposals.ts heldByWhatItWasReadOutOf`, flow, for a release or exit), and
+  then the umbrella provenance row.
