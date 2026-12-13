@@ -37,3 +37,4 @@
 - [Decision explanations](feedback_decision-explanations.md) — explain design decisions in chat (examples, pros/cons, reasons) before writing; no reviewers until asked
 - [Wait for go after plan](feedback_wait-go-after-plan.md) — reviewed plan ≠ go; fork phases only on the human's explicit go
 - [Record rejections](feedback_record-rejections.md) — proposals keep a rejected/reverted list with reasons; @Keeps ≠ let
+- [Context budget](feedback_context-budget.md) — no handover before ~800K context used; one agent carries a phase to its end
