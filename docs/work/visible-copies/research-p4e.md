@@ -342,3 +342,17 @@ result's items (the input's state or items), as K8's openings already lift to `i
   `hasEntryValue` into `surface/flow/flow-graph.ts`, `Nodes.inputSlots` reading it (move the
   cohesion hit's cause: make the grain a user).
 - **Correctness 1/2** (new clones, S3's input): the lead's sign-off.
+
+## zure's review (#74016), paid by mivu
+
+- **7** (banner, widths): ba83773ed.
+- **6** `LetGo` an explicit variant (`value` | `replaced`), `letGo` only on a disposal opening: 0c6163f7c.
+- **4** FlowState facts by one table (`flow-state/facts.ts stateFields`: empty, cloned, join, size per row); `flow-state.ts` became `flow-state/` at 449 lines: abe0ada0f.
+- **Debt** entry values: `rules/flow/entry-values.ts entryValuesOf`, which `Nodes.inputSlots` iterates and copies' `hasEntryValue` reads (cohesion keeps it under `rules/`, its only users; not `surface/flow`): eefe739f0.
+- **Debt** `isMadeHere` → `FlowState.madeHere` (agreeing fact, kept by makes and copies, cleared on every other write): d929d00ef.
+- **3** `surface/flow/releases.ts namedReadEndsOf` (lowering's `endsAtRelease`, the grain's `#endsOf`) and `rules/flow/released.ts lettingGoOf` (grain release handler, holder ends, disposals): 55315e16a. Two lowering tests (`last-use-paths`) already failed at d929d00ef with 5230/5233 and now write their clones.
+- **2** `released.ts framesEndedBy` (a lone await, or a `drop`), read by holder ends and `endLends`; a dropped future now ends its lend (test, red before): b052b6d8f.
+- **1** `rules/flow/given-values.ts valuesGivenBy(flow, gives)`: copies' `fromClone` (filtering clones that hand their source on) and the grain's clone partners: 2a4d8266f. **Correctness sign-off of 1/2 goes to dara.**
+- **5** `mayHold` → grain `mayHoldNode` on an opening's holders (async origin via `futuresOf`, not a type test: `Future` read out of state is no frame); `isCursor` dropped, no test or scan line needed it: 5454a112f.
+- **Stays in copies, as rule-3 liveness:** `takenOf`, `holdsAt`, `lingersBefore` (where a holder ends, a question of positions, not of what holds a node).
+- Scan after 5454a112f: identical to base2 but the accepted lend-copies hints. checker/rules + lowering 1086 pass; biome, knip, cohesion, depcruise clean.
