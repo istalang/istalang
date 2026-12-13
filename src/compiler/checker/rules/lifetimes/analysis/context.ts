@@ -14,7 +14,7 @@ import type {
 } from '../../../surface/calls/resolved-call.ts';
 import type { Type } from '../../../types/type/index.ts';
 import type { Input, WitnessInput } from '../input.ts';
-import type { CallSummary } from '../summaries/producer.ts';
+import type { Summary } from '../summaries/summary.ts';
 import type { Conversion, GivenValue } from '../summaries/summary-items.ts';
 import type { ReachPairs } from './cycles/reach-pairs.ts';
 import type { GrainPolicy } from './grains/policy.ts';
@@ -30,7 +30,7 @@ export interface AnalysisContext {
   /** What it does differently at its grain. */
   readonly policy: GrainPolicy;
   /** What `call`'s function does; undefined where that is code nobody can see. */
-  readonly calleeSummary: (call: FunctionCall) => CallSummary | undefined;
+  readonly calleeSummary: (call: FunctionCall) => Summary | undefined;
   readonly parametersOf: (declaration: FunctionDeclaration) => readonly SignatureParameter[];
   /** `type`, written in `call`'s function, as `call` instantiates it. */
   readonly substitute: (type: Type, call: FunctionCall) => Type;
