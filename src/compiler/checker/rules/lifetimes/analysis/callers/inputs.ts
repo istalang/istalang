@@ -17,6 +17,8 @@
  *   in what it gave. A write of handle state ends the paths read through what may be that handle.
  */
 
+import type { Operation, ValueId } from '../../../../surface/flow/flow-ir.ts';
+import { usesOf } from '../../../../surface/flow/uses.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { type Input, inputKey } from '../../input.ts';
 import { nodeItemKey, type Requirement } from '../../summaries/summary-items.ts';
@@ -83,21 +85,84 @@ function inputAt(nodes: Nodes, node: NodeId): Input | undefined {
 }
 
 /**
- * What a call's effect on `value`, a part of an input, keeps none of: what `value` was read out of
- * that is only its parts (a struct of handles). Such a whole aliases `value` but holds its other
- * parts' nodes too, so a holder keeping it would keep each part read out of it later; the part
- * stays to be held as long as the input does. A temporary's whole is what keeps the temporary's
- * relations once it ends, so it is kept.
+ * What keeping `value` keeps none of: the wholes, only their parts (a struct of handles), that the
+ * parts of inputs `value` was made of were read out of, through copies and values made of them
+ * (`madeOf`), where nothing else it was made of holds such a whole. A whole aliases each part read
+ * out of it but holds its other parts' nodes too, so a holder keeping it would keep each part read
+ * out of it later; the part stays to be held as long as the input does.
  */
 export function partWholes(nodes: Nodes, state: FlowState, value: NodeId): ReadonlySet<NodeId> {
-  if (!isInputPart(nodes, value)) {
+  const sources = madeOf(nodes, value);
+  const wholes = new Set(sources.flatMap((source) => [...wholesOfPart(nodes, state, source)]));
+  return new Set(
+    [...wholes].filter((whole) =>
+      sources.every(
+        (source) =>
+          !state.reach.aliases(source, whole) || wholesOfPart(nodes, state, source).has(whole),
+      ),
+    ),
+  );
+}
+
+/**
+ * The wholes only of parts an input's part `value` names was read out of (`canon`: a read of the
+ * part names it). A temporary's whole is what keeps the temporary's relations once it ends, so it
+ * names none.
+ */
+function wholesOfPart(nodes: Nodes, state: FlowState, value: NodeId): ReadonlySet<NodeId> {
+  const part = isInputPart(nodes, value) ? value : state.canon.get(value);
+  if (part === undefined || !isInputPart(nodes, part) || !state.reach.isLive(part)) {
     return new Set();
   }
   return new Set(
     state.reach
-      .aliasesOf(value)
-      .filter((each) => state.reach.isReadOutOf(value, each) && nodes.isOnlyItsParts(each)),
+      .aliasesOf(part)
+      .filter((each) => state.reach.isReadOutOf(part, each) && nodes.isOnlyItsParts(each)),
   );
+}
+
+/**
+ * The values `value` holds directly as it was made: through every copy writing it, and every
+ * struct, tuple or variant made of parts, the values copied or made into it; itself where anything
+ * else writes it, or nothing in the flow does.
+ */
+function madeOf(nodes: Nodes, value: NodeId): readonly NodeId[] {
+  const { flow } = nodes;
+  const seen = new Set<NodeId>();
+  const sources: NodeId[] = [];
+  const visit = (each: NodeId): void => {
+    if (seen.has(each)) {
+      return;
+    }
+    seen.add(each);
+    const writes = usesOf(flow).writes.get(each) ?? [];
+    const parts = writes.flatMap(({ block, index }) => {
+      const held = heldParts(flow.blocks[block]?.operations[index]);
+      return held === undefined ? [] : [held];
+    });
+    if (writes.length === 0 || parts.length < writes.length) {
+      sources.push(each);
+      return;
+    }
+    for (const part of parts.flat()) {
+      visit(part);
+    }
+  };
+  visit(value);
+  return sources;
+}
+
+/** What `operation` writes its value whole of, as a part it holds directly; none it doesn't. */
+function heldParts(operation: Operation | undefined): readonly ValueId[] | undefined {
+  if (operation?.op === 'copy') {
+    return [operation.from];
+  }
+  return operation?.op === 'make' &&
+    (operation.made.kind === 'struct' ||
+      operation.made.kind === 'tuple' ||
+      operation.made.kind === 'variant')
+    ? operation.parts
+    : undefined;
 }
 
 /**
