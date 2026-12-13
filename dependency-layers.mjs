@@ -195,6 +195,7 @@ export const checkerSurface = [
   'surface/calls/witness-closing.ts',
   'surface/declared/checked-annotation.ts',
   'surface/declared/checked-layout.ts',
+  'surface/declared/clone-function.ts',
   'surface/declared/constant-data.ts',
   'surface/declared/constant-form.ts',
   'surface/declared/host-externs.ts',

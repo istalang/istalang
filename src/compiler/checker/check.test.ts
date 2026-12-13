@@ -22,7 +22,7 @@ import { preludeProgramOf } from '../binder/bind.test-kit.ts';
 import { diagnose } from '../compile.ts';
 import { cleanModuleExamples } from '../parser/clean-examples.test-kit.ts';
 import { idOf } from '../program/program.test-kit.ts';
-import { inFunction, reported, reportedCodes } from './check.test-kit.ts';
+import { inFunction, reported, reportedCodes, reportedProblems } from './check.test-kit.ts';
 import { checkProgram } from './check.ts';
 import { checkerDiagnostics as reports } from './diagnostics/index.ts';
 
@@ -228,7 +228,7 @@ describe('checking accepts', () => {
       "import Duration from '/std/time'\nfn f() -> Duration: 90m",
     ],
   ])('%s', (_case, text) => {
-    expect(reported(text)).toEqual(reportedNothing);
+    expect(reportedProblems(text)).toEqual(reportedNothing);
   });
 
   it('reports a duration literal where the program lacks the time module', () => {
@@ -291,6 +291,8 @@ const uncheckedExamples = new Map<string, readonly number[]>([
   // A call through an alias is hinted, its fix respelling it (§5.5).
   ['docs/spec › Function aliases #1', [5146]],
   ['docs/spec › 17.2 Extern declarations #1', [4000]],
+  // A second holder a write copies, as the example says (§7.2).
+  ['docs/spec › 7.2 Value semantics and handles #1', [5230]],
   ['docs/spec › 7.3 References #1', [4000, 5103]],
   ['docs/spec › 6.2 Methods and static functions #2', [4000]],
   ['docs/spec › 10.2 Operators #1', [4000]],

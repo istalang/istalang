@@ -5,7 +5,8 @@
  *
  * - **Findings:** only the `handles` grain checks writes for cycles, lifts requirements to its
  *   callers and reports; the `nodes` grain records openings, writes and moves instead
- *   (nodes.ts, ../callers/inputs.ts), which no `handles` analysis ever does.
+ *   (nodes.ts, ../callers/inputs.ts), which no `handles` analysis ever does, and each node its
+ *   operations open with its holders there, for the copy demands (../copy-openings.ts).
  * - **Lends:** the `nodes` grain sums up what a function does with its `&` parameters' places
  *   (calls/lends.ts).
  * - **Callbacks:** the `nodes` grain substitutes what a caller passes for a function parameter at
@@ -32,6 +33,8 @@ import { type MadePart, nodeItemRead, nodeMadePart, nodeWrite } from './nodes.ts
 export interface GrainPolicy {
   /** Whether it finds cycles: checks writes, lifts requirements and separations, reports. */
   readonly findsCycles: boolean;
+  /** Whether it records what its operations open, for the copy demands (../copy-openings.ts). */
+  readonly recordsCopies: boolean;
   /** Whether a call substitutes what it passes for a function parameter (calls/invocations.ts). */
   readonly substitutesCallbacks: boolean;
   /** Whether it sums up what it does with its `&` parameters' places (calls/lends.ts). */
@@ -89,6 +92,7 @@ function handleMadePart({ state }: At, made: OperationOf<'make'>['made'], part: 
 export const grainPolicies: Readonly<Record<Grain, GrainPolicy>> = {
   handles: {
     findsCycles: true,
+    recordsCopies: false,
     substitutesCallbacks: false,
     sumsLends: false,
     syncResultHoldsPlaces: true,
@@ -103,6 +107,7 @@ export const grainPolicies: Readonly<Record<Grain, GrainPolicy>> = {
   },
   nodes: {
     findsCycles: false,
+    recordsCopies: true,
     substitutesCallbacks: true,
     sumsLends: true,
     syncResultHoldsPlaces: false,

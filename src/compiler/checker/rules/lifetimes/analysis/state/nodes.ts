@@ -48,6 +48,8 @@ export interface TypeFacts {
   readonly knownReachOf: (type: Type) => HandleReach;
   /** Whether a value of `type` is no node itself, only its parts' (type-facts/reach.ts). */
   readonly isOnlyItsParts: (type: Type) => boolean;
+  /** Whether a value of `type` may hold an unbounded node by value (type-facts/relations.ts). */
+  readonly holdsUnbounded: (type: Type) => boolean;
   readonly cellOf: (type: Type) => Type;
 }
 

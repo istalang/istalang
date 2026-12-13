@@ -105,7 +105,8 @@ fn mock<...A, R, M: Persistence = Never>(
     recorded->value.push(clone(arguments))
     replacement(...arguments)
 
-  fn fill(met: Shared<Array<A>?>): met->value = recorded->value
+  # What is met is a holder beside the record, which goes on recording into its own.
+  fn fill(met: Shared<Array<A>?>): met->value = clone(recorded->value)
   fn offer(): _metCalls<A, R, M>(fill)
   new Mock<Fn<A, R, M>>{
     _binding: _bind(target, answer)

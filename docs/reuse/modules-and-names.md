@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-12-09
+last_updated: 2026-12-13
 tags: [reuse, language, modules, program, binder, names]
 ---
 
@@ -22,7 +22,7 @@ tags: [reuse, language, modules, program, binder, names]
 - build an extern key (`/std/math.op_add(Int, Int)`) from a signature, or a std module's natives' keys (its types, functions and statics, each by the module's path `/std/<name>`) → `externKey`, `keyTypeText` (`src/definition/keys/extern-key.ts`); `nativeKeysOf` (`src/definition/keys/native-keys.ts`)
 - build type descriptors for a native's key → `namedKey`, `functionKey`, `parameterKey` (a primitive by its name) (`src/definition/keys/native-keys.ts`)
 - mark a native key's parameter as `&` reference → `referenceKey` (`src/definition/keys/native-keys.ts`)
-- look up a language-role module (`prelude`, `time`, `regex`, `json`, `lifetimes`, `testing`, `math`, `strings`), the `std:` scheme, or a well-known declaration (`wellKnown.holds`, `wellKnown.keeps` among them) → `languageModules`, `wellKnown` (`src/foundation/language/well-known/index.ts`), `stdScheme` (`src/foundation/language/well-known/std-paths.ts`)
+- look up a language-role module (`prelude`, `time`, `regex`, `json`, `lifetimes`, `testing`, `math`, `strings`), the `std:` scheme, or a well-known declaration (`wellKnown.holds`, `wellKnown.keeps` among them) → `languageModules`, `wellKnown` (`src/foundation/language/well-known/index.ts`), `stdScheme` (`src/foundation/language/well-known/std-paths.ts`); whether a declaration or a flow's call is the prelude's `clone` → `isCloneFunction`, `isCloneCall` (`src/compiler/checker/surface/declared/clone-function.ts`); never a name comparison of your own
 - look up well-known variant and field names (a union's layout, `Result`, a cursor's `Step`, a saved `RangeEnd`) → `unionLayout`, `resultVariants`, `stepVariants`, `rangeEndLayout` (`src/foundation/language/well-known/variants.ts`); `Json` is a union, whose members json-values.ts finds by what each variant holds
 - look up well-known codec function names and helpers → `codecFunctions`, `derivedCodecs`, `codecHelpers`, `writeThrough` (`json.encode`, what lowering's write call is) (`src/foundation/language/well-known/codecs.ts`)
 - look up well-known testing function names, the test file suffix, or whether a path names a test module → `testingFunctions`, `testModuleSuffix`, `isTestModulePath` (`src/foundation/language/well-known/testing.ts`)

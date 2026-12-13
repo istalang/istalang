@@ -28,7 +28,7 @@ import { type At, functionBindings, nodesGiven } from '../state/bindings.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import { endPathsThrough } from '../state/paths.ts';
 import { cellMayChange } from '../state/value-change.ts';
-import { heldByWords, relateByTypes } from '../unseen/index.ts';
+import { heldByWords, noteUnseenOpenings, relateByTypes } from '../unseen/index.ts';
 import { type GivenArgument, unseenGiven } from './unseen-given.ts';
 
 /**
@@ -154,6 +154,13 @@ export function invokedOwn(
   },
 ): void {
   const { analysis, state } = at;
+  // What the function value runs is code nobody sees here, for what it may open of state: what it
+  // is given it only reads, or changes as its type's words let it, handed over.
+  noteUnseenOpenings(analysis, state, {
+    given: given.flat(),
+    readOnly: given.flat(),
+    unseen: true,
+  });
   noteInvocation(at, { of, type }, given);
   const node = invocationNode(at, of, type);
   if (analysis.nodes.isTracked(into) && node !== undefined) {

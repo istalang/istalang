@@ -21,7 +21,7 @@ import { keptParameters, referenceParameters } from '../../surface/flow/flow-gra
 import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
 import { isDisposeFunction } from '../disposal/disposal.ts';
 import { defaultsFlows } from '../flow/function-code.ts';
-import type { AnalysisContext } from './analysis/body.ts';
+import type { AnalysisContext } from './analysis/context.ts';
 import { type Analysis, analyze } from './analysis/index.ts';
 import type { FindingDeclaration, Violation } from './findings/finding.ts';
 import { cycleRelevance, escapingCycles } from './summaries/escaping.ts';

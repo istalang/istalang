@@ -69,7 +69,9 @@ K fn onAwait<T, K in Persistence>(self: Future<T, K>, done: Resolver<T, K>):
   K fn holding(): const retained = self
   if _registered(_decidedBy(resolution)) is _Call as waiting:
     _awaiting(waiting, holding)
-  if _settled(self): _ = _decides(done, _valueOf(self))
+  if _settled(self):
+    # The future keeps holding its value, so what `done` decides with is a second holder of it.
+    _ = _decides(done, clone(_valueOf(self)))
   else: _awaitedBy(_registeredOn(self, done))
 
 # Registers `done` on `future`, dropping those registered that can't decide any more; what waits on
@@ -104,9 +106,10 @@ K fn _waitersMade<T, K in Persistence>(future: Future<T, K>) -> _Waiters<T, K>:
   if found.length() == 1: return found[0]
   const waiters = new _Waiters<T, K>{}
   K fn arrived(esc value: T):
-    const resolvers = waiters->resolvers
+    const resolvers = clone(waiters->resolvers)
     _emptied(waiters)
-    for resolver in resolvers: _ = _decides(resolver, value)
+    # Each resolver decides a wait of its own: each holds the value beside the others.
+    for resolver in resolvers: _ = _decides(resolver, clone(value))
 
   K fn disposed():
     const resolvers = waiters->resolvers
@@ -132,7 +135,8 @@ K fn _pruned<T, K in Persistence>(waiters: _Waiters<T, K>) -> Bool:
   let index = waiters->resolvers.length()
   while index > 0:
     index -= 1
-    match _standing(waiters->resolvers[index]->resolution):
+    const resolver = waiters->resolvers[index]
+    match _standing(resolver->resolution):
       case MayDecide: mayDecide = true
       case Idle: waiters->lost = true
       case Lost:
@@ -174,7 +178,9 @@ K fn _keeps<T, K in Persistence>(future: Future<T, K>, esc kept: Fn<(), Unit, K>
 K fn _converted<T, U, K in Persistence>(future: Future<T, K>, esc convert: fn(T) -> U) -> Future<U, K>:
   const follower = _pendingFuture<U, K>()
   if _settled(future):
-    _settle(follower, convert(_valueOf(future)))
+    # The future keeps holding its value, which `convert` may run code changing meanwhile.
+    const value = clone(_valueOf(future))
+    _settle(follower, convert(value))
     return follower
   const following = WeakRef(follower)
   K fn arrived(esc value: T) -> Bool:
@@ -202,7 +208,7 @@ K fn _converted<T, U, K in Persistence>(future: Future<T, K>, esc convert: fn(T)
 # Runs what runs as something comes to wait on `waiters`' future (`_whenAwaited`): a resolver is
 # registered on it (`onAwait`), or a follower of it is awaited (`_awaitedNow`).
 K fn _awaitedBy<T, K in Persistence>(waiters: _Waiters<T, K>):
-  for awaited in waiters->awaited: awaited()
+  for awaited in clone(waiters->awaited): awaited()
 
 # Runs what runs as something comes to wait on `future`, pending, as a follower of it is awaited
 # (`_converted`).
@@ -411,7 +417,7 @@ K fn _wait<K in Persistence>(call: _Call) -> _Wait<K>:
 # A wait let go of, its waiter gone on or disposed, cancels the cases it wasn't decided for, and
 # what it held of what they wait on is let go of.
 K fn dispose<K in Persistence>(self: _Wait<K>):
-  _cancelledBut(self->cancels, self->decided)
+  _cancelledBut(clone(self->cancels), self->decided)
   _waitEnded(self->call)
 
 # The wait `weak` reaches, while its waiter holds it.
@@ -480,7 +486,7 @@ K fn _parking<K in Persistence>(wait: _Wait<K>):
 # Cancels the resolvers of the cases `wait` wasn't decided for: a `select`'s losers (§15.4), each
 # `onCancel` running right after the waiter.
 K fn _losersCancelled<K in Persistence>(wait: _Wait<K>):
-  const cancels = wait->cancels
+  const cancels = clone(wait->cancels)
   wait->cancels = []
   _cancelledBut(cancels, wait->decided)
 
@@ -501,7 +507,7 @@ K fn _decided<K in Persistence>(wait: _Wait<K>) -> Int:
     _losersCancelled(wait)
     return position
   wait->decided = GivenUp
-  const cancels = wait->cancels
+  const cancels = clone(wait->cancels)
   wait->cancels = []
   for cancel in cancels: cancel(true)
   -1
@@ -992,12 +998,13 @@ M fn _merged<T, M: Persistence>(left: Array<T>, right: Array<T>, order: Fn<(T, T
 # Iteration (§8.4): `iterate` gives a cursor, which gives the next item each time it is called and
 # `Done` once there are no more. A cursor holds what it runs over as `iterate` was given it, so
 # changing the original meanwhile changes nothing, and it persists as any closure does: a range's
-# holds its progress, never its items.
+# holds its progress, never its items. An item is a `clone` of what the collection still holds, so
+# a write to it pays a copy a `clone` asked for (proposal 25B, rule 2).
 fn iterate<T>(self: Array<T>) -> fn() -> Step<T>:
-  _cursor(self.length(), fn position: self[position])
+  _cursor(self.length(), fn position: clone(self[position]))
 
 fn iterate<K, V>(self: Map<K, V>) -> fn() -> Step<(K, V)>:
-  _cursor(self.size(), fn position: self._entryAt(position))
+  _cursor(self.size(), fn position: clone(self._entryAt(position)))
 
 fn iterate(self: Range) -> fn() -> Step<Int>:
   const step = self.step

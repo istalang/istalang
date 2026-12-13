@@ -20,7 +20,7 @@ fn op_add(left: Money, right: Money) -> Money:
 
 fn twice<T: Monoid>(x: T) -> T: x + x
 fn quad<T: Monoid>(x: T) -> T: twice(twice(x)) + T.zero()
-fn wrap<T>(x: T) -> Pair<T, T>: Pair{a: x, b: x}
+fn wrap<T>(x: T) -> Pair<T, T>: Pair{a: x, b: clone(x)}
 fn sumPair<T: Monoid>(p: Pair<T, T>) -> T: p.a + p.b
 
 live async fn main() -> String:

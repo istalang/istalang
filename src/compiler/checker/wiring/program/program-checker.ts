@@ -50,7 +50,6 @@ import { resolveAnyType } from '../../constructs/declarations/conditions/any-typ
 import { Conditions } from '../../constructs/declarations/conditions/index.ts';
 import { ConstantChecks } from '../../constructs/declarations/constants/constants.ts';
 import { ContextConstantChecks } from '../../constructs/declarations/constants/context-constants.ts';
-import { Expansion } from '../../constructs/declarations/expansion/functions.ts';
 import { FunctionChecks } from '../../constructs/declarations/functions/functions.ts';
 import {
   type DefaultsBody,
@@ -77,12 +76,9 @@ import { programRootGoals } from '../../resolution/conformance/witnesses/root-go
 import { Annotations } from '../../rules/annotations/index.ts';
 import { JsonForms } from '../../rules/boundary/json-forms.ts';
 import { programDisposals } from '../../rules/disposal/disposal-entries.ts';
-import { Lends } from '../../rules/lends/lends.ts';
 import { Lifetimes } from '../../rules/lifetimes/lifetimes.ts';
 import { externHeldOf, keepsOf } from '../../rules/lifetimes/type-facts/externs.ts';
 import { reachedCallsQuery } from '../../rules/reach/index.ts';
-import { MockFits } from '../../rules/testing/mock-fits.ts';
-import { Words } from '../../rules/words/words.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import { type Fit, type Fitting, fitOf, matchConversion } from '../../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
@@ -102,6 +98,7 @@ import { type ResolvedTypes, resolvedTypesOf } from '../../types/written/resolve
 import { BodyChecker } from '../body/body-checker/index.ts';
 import type { BodyRoots } from '../body/body-checker/roots.ts';
 import type { BodyKind } from '../body/body-kinds.ts';
+import { moduleRulesOf } from './module-rules.ts';
 import { isStdInput, programInputs, recordedBindings } from './program-inputs.ts';
 import { programTypeRules } from './program-type-rules.ts';
 import { standardNames } from './standard-names.ts';
@@ -230,14 +227,10 @@ export class ProgramChecker implements CheckerContext {
     this.#conditions = new Conditions(this, this.bindings.declarationModuleOf);
     this.#notedChecks = new NotedChecks(this);
     this.lifetimes = new Lifetimes(this);
-    this.#moduleChecks = new ModuleChecks(this, {
-      expansion: new Expansion(this),
-      notedChecks: this.#notedChecks,
-      lifetimes: this.lifetimes,
-      lends: new Lends(this, this.lifetimes),
-      words: new Words(this, this.lifetimes),
-      mockFits: new MockFits(this, this.lifetimes),
-    });
+    this.#moduleChecks = new ModuleChecks(
+      this,
+      moduleRulesOf(this, { notedChecks: this.#notedChecks, lifetimes: this.lifetimes }),
+    );
     this.annotations = new Annotations({ checker: this, checkValue: this.#checkValue.bind(this) });
     this.json = new JsonForms({ checker: this, annotations: this.annotations });
     this.traitObjects = traitObjectsOf(this);

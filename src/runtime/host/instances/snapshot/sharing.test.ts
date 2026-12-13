@@ -66,7 +66,7 @@ async function readBack(held: string, checked = false) {
 
 describe('a snapshot', () => {
   it('keeps a node two holders share as one node, which a write after reading back copies', async () => {
-    const { state, arrays, copies } = await readBack('xs');
+    const { state, arrays, copies } = await readBack('clone(xs)');
     expect(arrays).toEqual([{ kind: 'array', elements: [1n, 2n, 3n] }]);
     expect(state).toMatchObject({ kind: 'finished' });
     expect(copies).toBe(1);
