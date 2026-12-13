@@ -12,5 +12,5 @@ merge; an examiner's unavoidable heavy run waits on `lockf -k /tmp/istalang-<tas
 **Why:** 2026-12-13, visible-copies with 8 phases in parallel: load average hit ~84 and the machine
 crawled. The user: "make sure tests are not run by multiple phases concurrently, especially the full suite".
 
-**How to apply:** put the rule and the lock line in every brief when phases run in parallel; the lead's
+**How to apply:** still, each phase's QA runs the full suite once on the final head, under the lock — targeted-only examiners let p4c merge 6 broken files. Put the rule and the lock line in every brief when phases run in parallel; the lead's
 own verify uses the same lock. Related: [[lead-runs-verify]], [[test-iteration]].
