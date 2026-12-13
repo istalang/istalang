@@ -47,7 +47,27 @@ diffing `code offset:text` lines; 640 lines at the p4b merge).
    std/testing `_entries` case: a cursor over `tests` comes to reach `entries` (whose items share the
    cursor's items' closures) and `isTrusted` drops it.
 
-## Parked: effect landing (branch `wip/p4e-effect-landing`, b9a0ecae7)
+## Paid by pune (after zuru)
+
+- **(1) Result items** (cb9ef91fb): `GivenValue.items?` at the `nodes` grain, each relation of a
+  node the returned value reaches; the caller holds an `item` path of the result related so
+  (`given.ts giveItems`); blame reads it with the result's relations. Alone, no verdict moves.
+- **(2) Landing** (4bd865a67): the parked change, plus blame following what an opener keeps where
+  the node opened is an item it holds (`copies.ts #extraHolders`, `!own`). S10 keeps its 5230.
+  S3 judged: with a plain parameter `o` the pushes are genuine second holders (base missed even a
+  single `seen.push(o); seen[0].lines.push(l)`, no demand); the test now writes the proposal's
+  line with a made-here `o` (keptTwice only) and adds the parameter case (5230 at `o`). Scan
+  unchanged; `checker/rules` + quick-fix tests green.
+- **`isOnlyHolder` after the landing:** switched off, 10 new demands (was 26): FormBuilder
+  `forms/views` ×6, std/runtime `_serve` (`serving.push(...)`) and `_serveInstance`
+  (`running[job.number] = ...`) 5231, std/testing `_disposeReceipt` (`each`) ×2.
+  `_serve`: `serving` is a variable in a cell (node 27, its `behind` 51 aliasing it) and comes
+  into the loop head already escaped, then `closeOver` relates it by types to a future's state;
+  no operation of the recorded blocks escapes it (traced per operation), so the escape comes at
+  the cell's making or a join. That is step (3)'s "made here, never escaped" origin: find why a
+  local's cell in a `live async fn` is escaped before skipping it in `relateByTypes`.
+
+## Parked: effect landing (branch `wip/p4e-effect-landing`, b9a0ecae7, now merged as 4bd865a67)
 
 `Effect.lands: 'in' | 'behind'`; natives' keeps land behind (every `&` holder a native keeps into is
 a collection, every `@Keeps` holder a handle); the body lift says `in` where the reference parameter
