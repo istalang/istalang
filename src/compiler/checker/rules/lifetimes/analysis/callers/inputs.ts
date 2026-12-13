@@ -131,7 +131,7 @@ function wholesOfPart(nodes: Nodes, state: FlowState, value: NodeId): ReadonlySe
  * struct, tuple or variant made of parts, the values copied or made into it; itself where anything
  * else writes it, or nothing in the flow does.
  */
-function madeOf(nodes: Nodes, value: NodeId): readonly NodeId[] {
+export function madeOf(nodes: Nodes, value: NodeId): readonly NodeId[] {
   const { flow } = nodes;
   const seen = new Set<NodeId>();
   const sources: NodeId[] = [];

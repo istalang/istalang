@@ -7,14 +7,18 @@
  *
  * Paths join where they meet. A path read on one side only is read on the others too, as the
  * read would have found it there, so a part read in a loop's pass and again after the loop stays
- * one value (`materialize`); one whose root isn't there is left out.
+ * one value (`materialize`); one whose root isn't there is left out. A cell's value the flow made
+ * and never let escape is read again as that value (`madeContentOf`): a share with the cell is then
+ * through what that value holds, never with it, whatever its type lets it be.
  */
 
+import { memo } from '../../../../../../foundation/structures/memo/index.ts';
 import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
-import type { FlowFunction, ValueId } from '../../../../surface/flow/flow-ir.ts';
+import type { FlowFunction, OperationOf, ValueId } from '../../../../surface/flow/flow-ir.ts';
+import { usesOf } from '../../../../surface/flow/uses.ts';
 import type { Summary } from '../../summaries/summary.ts';
 import type { ResultRelation } from '../../summaries/summary-items.ts';
-import { isInputRooted } from '../callers/inputs.ts';
+import { isInputRooted, madeOf } from '../callers/inputs.ts';
 import { relateByTypes } from '../unseen/index.ts';
 import type { NodeId } from './node-numbering.ts';
 import type { Nodes } from './nodes.ts';
@@ -96,7 +100,12 @@ export function materialize(nodes: Nodes, state: FlowState, node: NodeId): boole
   state.reach.fresh(node);
   const inputRooted = isInputRooted(nodes, path.root);
   const siblings = nodes.inputParts && inputRooted ? siblingsOf(nodes, state, node) : undefined;
-  readByKind(state.reach, path.kind, { into: node, from: path.root, apart: siblings });
+  readByKind(state.reach, path.kind, {
+    into: node,
+    from: path.root,
+    apart: siblings,
+    made: path.kind === 'through' ? madeContentOf(nodes, state.reach, path.root) : undefined,
+  });
   if (!nodes.inputParts && inputRooted) {
     for (const sibling of siblingsOf(nodes, state, node)) {
       if (state.reach.isLive(sibling)) {
@@ -218,7 +227,10 @@ function sameKnown(first: KnownFunction, second: KnownFunction): boolean {
   );
 }
 
-/** `into` read out of `from` as `kind` says (paths.ts), related to none of `apart`. */
+/**
+ * `into` read out of `from` as `kind` says (paths.ts), related to none of `apart`; read through a
+ * cell whose value is known to be `made`, that value.
+ */
 export function readByKind(
   reach: ReachState,
   kind: 'through' | 'part' | 'items',
@@ -226,13 +238,21 @@ export function readByKind(
     into,
     from,
     apart,
+    made,
   }: {
     readonly into: NodeId;
     readonly from: NodeId;
     readonly apart?: ReadonlySet<NodeId> | undefined;
+    readonly made?: NodeId | undefined;
   },
 ): void {
-  if (kind === 'through') {
+  if (kind === 'through' && made !== undefined) {
+    // What the cell holds is `made`, which nothing reaches but what reaches the cell
+    // (`madeContentOf`): none of what the cell reaches behind it, which only its type lets it be.
+    reach.addReach(from, into);
+    reach.addWhole(into, from);
+    reach.contain(into, made);
+  } else if (kind === 'through') {
     reach.readThrough(into, from, apart);
   } else if (kind === 'part') {
     reach.readPart(into, from, apart);
@@ -249,4 +269,42 @@ export function holdItemsOf(reach: ReachState, into: NodeId, from: NodeId): void
   for (const each of [from, ...reach.sharesOf(from)]) {
     reach.addShare(into, each);
   }
+}
+
+const madeHere = new WeakMap<FlowFunction, Map<NodeId, boolean>>();
+
+/**
+ * Whether every value `value` was made of (`madeOf`) is a collection the flow made: a node no input,
+ * global or callee had before. A struct, a tuple or a variant holds its parts inside its node, so
+ * one made of an input's part is that input's too.
+ */
+function isMadeHere(nodes: Nodes, value: NodeId): boolean {
+  const known = memo(madeHere, nodes.flow, () => new Map<NodeId, boolean>());
+  return memo(known, value, () =>
+    madeOf(nodes, value).every((source) =>
+      (usesOf(nodes.flow).writes.get(source) ?? []).every(({ block, index }) => {
+        const operation = nodes.flow.blocks[block]?.operations[index];
+        return operation?.op === 'make' && makesCollection(operation);
+      }),
+    ),
+  );
+}
+
+/**
+ * The variable whose value `cell` holds, where that is a value the flow made (`isMadeHere`), which
+ * nothing outside the flow reaches while neither the cell nor the variable escaped.
+ */
+function madeContentOf(nodes: Nodes, reach: ReachState, cell: NodeId): NodeId | undefined {
+  const variable = nodes.variableInCell(cell);
+  return variable !== undefined &&
+    reach.isLive(variable) &&
+    !reach.isEscaped(cell) &&
+    !reach.isEscaped(variable) &&
+    isMadeHere(nodes, variable)
+    ? variable
+    : undefined;
+}
+
+function makesCollection(operation: OperationOf<'make'>): boolean {
+  return operation.made.kind === 'array' || operation.made.kind === 'map';
 }
