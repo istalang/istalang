@@ -40,9 +40,10 @@ describe("the std's summaries, as the proposal's worked example states them", ()
     expect(stdCopiesOf(name, receiver)).toEqual(lines);
   });
 
-  it('pins send, keeping its message in its inbox and writing through it alone', () => {
+  it('pins send, keeping its message in its inbox, opening its queue and writing through it alone', () => {
     expect(stdCopiesOf('send', 'Inbox')).toEqual([
       'keeps message in self',
+      'opens self/behind.queued Array<Queued>',
       'writes self Future<Unit, Ista>',
       'writes self Inbox<T>',
       'writes self Slot<T>',
@@ -263,6 +264,15 @@ struct Order { account: Account, lines: Array<Int> }
     expect(copiesOf(main, 'rename')).toEqual(['writes o Account', 'writes o.account Account']);
   });
 
+  it("opens a handle's state it changes in place at the path naming it alone", () => {
+    const main = `${types}shared struct Rows { items: Array<Int> }
+fn grow(rows: Rows): rows->items.push(1)`;
+    expect(copiesOf(main, 'grow')).toEqual([
+      'opens rows/behind.items Array<Int>',
+      'writes rows Rows',
+    ]);
+  });
+
   it('gives a fresh node where a native declares an unbounded result', () => {
     const main = `${types}fn tail(orders: Array<Order>) -> Array<Order>: orders.slice(1)`;
     expect(copiesOf(main, 'tail')).toEqual(['result shares orders']);
@@ -304,9 +314,11 @@ struct Holder { rows: Array<Int> }
     expect(copiesOf(main, 'store')).toContain('keeps rows in into inside');
   });
 
-  it('keeps the parameter a field of it is pushed into a handle (the baseline)', () => {
+  it('keeps the field of a parameter that is only its parts, pushed into a handle, not the whole', () => {
+    // `Holder` is no node itself: keeping `h.rows` keeps none of its other parts.
     const main = `${archive}fn store(esc h: Holder, into: Archive): into->one = h.rows`;
-    expect(copiesOf(main, 'store')).toContain('keeps h in into');
+    expect(copiesOf(main, 'store')).toContain('keeps h.rows in into');
+    expect(copiesOf(main, 'store')).not.toContain('keeps h in into');
   });
 
   it('keeps none of the other parts of a struct whose handle part a call keeps', () => {
@@ -324,6 +336,59 @@ trait Node { fn seen(self: Self) -> Int }
 struct Hidden<N: Node> { node: N, any: Comp<Bool> }
 fn f<N: Node>(self: Hidden<N>) -> Int: if self.any.read(): self.node.seen() else: 0`;
     expect(copiesOf(main, 'f')).not.toContain('keeps self.node in view');
+  });
+
+  it("keeps none of the other parts of a struct whose handle part the body's own write keeps", () => {
+    // The body writes `self.any.dep`, a part of a struct of handles, where `track` above did.
+    const main = `shared struct Dep { refresh: inert fn() -> Bool }
+struct View { reader: Dep? }
+struct Comp<T> { dep: Dep, cell: Shared<T> }
+trait Node { fn seen(self: Self) -> Int }
+struct Hidden<N: Node> { node: N, any: Comp<Bool> }
+fn f<N: Node>(self: Hidden<N>) -> Int:
+  transient let view: View? = none
+  view = View{reader: self.any.dep}
+  _ = self.any.dep->refresh()
+  self.node.seen()`;
+    expect(copiesOf(main, 'f')).not.toContain('keeps self.node in view');
+  });
+
+  it('keeps the whole parameter a value made of it and of one of its parts holds', () => {
+    const main = `shared struct Dep { refresh: inert fn() -> Bool }
+struct Comp<T> { dep: Dep, cell: Shared<T> }
+struct Both { whole: Comp<Bool>?, dep: Dep? }
+fn f(esc self: Comp<Bool>):
+  transient let both: Both? = none
+  both = Both{whole: self, dep: self.dep}`;
+    expect(copiesOf(main, 'f')).toContain('keeps self in both');
+  });
+
+  it('relates each part of a tuple or struct it makes and returns apart (S1)', () => {
+    const main = `struct P { l: Array<Int>, r: Array<Int> }
+fn pair(xs: Array<Int>) -> (Array<Int>, Array<Int>): (xs, clone(xs))
+fn made(xs: Array<Int>) -> P: P{l: clone(xs), r: xs}`;
+    expect(copiesOf(main, 'pair')).toEqual([
+      'result aliases xs',
+      'result#0 aliases xs',
+      'result#1 shares xs',
+    ]);
+    expect(copiesOf(main, 'made')).toEqual([
+      'result aliases xs',
+      'result.l shares xs',
+      'result.r aliases xs',
+    ]);
+  });
+
+  it('relates each part as any return may give it: one of a value whose parts are unknown, as the whole', () => {
+    // `twice`'s result is no value `pick` made: its parts relate as the whole does.
+    const main = `fn twice(xs: Array<Int>) -> (Array<Int>, Array<Int>): (xs, clone(xs))
+fn pick(xs: Array<Int>, f: Bool) -> (Array<Int>, Array<Int>):
+  if f: (xs, clone(xs)) else: twice(xs)`;
+    expect(copiesOf(main, 'pick')).toEqual([
+      'result aliases xs',
+      'result#0 aliases xs',
+      'result#1 aliases xs',
+    ]);
   });
 
   it("keeps a value pushed into a `&` parameter's place, in that parameter", () => {

@@ -60,6 +60,11 @@ export interface FlowState {
   readonly callees: Map<NodeId, KnownFunction>;
   /** The futures whose value is known apart from what they hold. */
   readonly gives: Map<NodeId, Settled>;
+  /**
+   * The results whose parts are known apart, by part key, as their callee's summary relates each
+   * (proposal 25B, S1): a read of such a part relates as it says, not as the whole does.
+   */
+  readonly parts: Map<NodeId, ReadonlyMap<string, Settled>>;
 }
 
 export function clonedState(state: FlowState): FlowState {
@@ -68,6 +73,7 @@ export function clonedState(state: FlowState): FlowState {
     canon: new Map(state.canon),
     callees: new Map(state.callees),
     gives: new Map(state.gives),
+    parts: new Map(state.parts),
   };
 }
 
@@ -146,6 +152,7 @@ export function joinedStates(nodes: Nodes, states: readonly FlowState[]): FlowSt
     keepAgreeing(joined.canon, other.canon, Object.is);
     keepAgreeing(joined.callees, other.callees, sameKnown);
     keepAgreeing(joined.gives, other.gives, sameSettled);
+    keepAgreeing(joined.parts, other.parts, sameParts);
   }
   return joined;
 }
@@ -166,6 +173,19 @@ function keepAgreeing<Key, Value>(
       into.delete(key);
     }
   }
+}
+
+function sameParts(
+  first: ReadonlyMap<string, Settled>,
+  second: ReadonlyMap<string, Settled>,
+): boolean {
+  return (
+    first.size === second.size &&
+    [...first].every(([key, settled]) => {
+      const other = second.get(key);
+      return other !== undefined && sameSettled(settled, other);
+    })
+  );
 }
 
 function sameSettled(first: Settled, second: Settled): boolean {

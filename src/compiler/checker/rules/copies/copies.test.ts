@@ -74,6 +74,32 @@ ista async fn f(c: Cart):
     ).toEqual({ codes: [codes.extra], spanTexts: ['itemsOf(c)'] });
   });
 
+  it.each([
+    ['a field', 'c->items', 'grow'],
+    ['a field of a field', 'c->inner.items', 'grow'],
+    ['a field, through a call of a call', 'c->items', 'growing'],
+  ])('read out of handle state a call changes in place: %s', (_, read, call) => {
+    const grow = `struct Inner { items: Array<Int> = [] }
+shared struct Box { items: Array<Int> = [], inner: Inner = Inner{} }
+fn grow(c: Box):
+  c->items.push(1)
+  c->inner.items.push(1)
+fn growing(c: Box): grow(c)
+`;
+    expect(
+      demandsOf(`${grow}fn f(c: Box) -> Int:
+  const items = ${read}
+  ${call}(c)
+  items.length()`),
+    ).toEqual({ codes: [codes.extra], spanTexts: [read] });
+    expect(
+      demandsOf(`${grow}fn f(c: Box) -> Int:
+  const items = clone(${read})
+  ${call}(c)
+  items.length()`),
+    ).toEqual(none);
+  });
+
   it('is no error where nothing may open it meanwhile (S6, S27)', () => {
     expect(
       demandsOf(`${orders}fn f(c: Cart, rows: Array<Line>):
@@ -133,16 +159,71 @@ ista fn f(r: Res) -> Int:
 });
 
 describe('the stress lines', () => {
-  it('S1: a pair of a value and its clone is an uncaused copy, conservatively', () => {
-    // The proposal's verdict is "fine". A summary relates the whole result to its inputs, not each
-    // part, so the caller can't tell `.1` came from `clone` (docs/work/visible-copies/debts.md).
+  it('S1: a pair of a value and its clone', () => {
+    // The summary relates each part of the result apart: `.1` only shares with `xs`.
     expect(
       demandsOf(`fn pair(xs: Array<Int>) -> (Array<Int>, Array<Int>): (xs, clone(xs))
 fn f():
   let (a, b) = pair([1])
   a.push(2)
   _ = b`).codes,
-    ).toEqual([codes.uncaused]);
+    ).toEqual([]);
+  });
+
+  it.each([
+    ['a pair of one value twice', '(xs, xs)', 'let (a, b) = pair([1])\n  a.push(2)\n  _ = b'],
+    [
+      'the whole pair, still held',
+      '(xs, clone(xs))',
+      'let r = pair([1])\n  let a = r.0\n  a.push(2)\n  _ = r.1',
+    ],
+    [
+      'the whole pair, still holding its cloned part',
+      '(xs, clone(xs))',
+      'let r = pair([1])\n  let b = r.1\n  b.push(2)\n  _ = r.1',
+    ],
+  ])('S1, apart from %s: a second holder of the part written', (_case, made, body) => {
+    expect(
+      demandsOf(`fn pair(xs: Array<Int>) -> (Array<Int>, Array<Int>): ${made}
+fn f():
+  ${body}`).codes.filter((code) => code === codes.extra || code === codes.uncaused),
+    ).not.toEqual([]);
+  });
+
+  it('S1, apart from parts holding one value the callee made', () => {
+    expect(
+      demandsOf(`fn twoRoots() -> (Array<Array<Int>>, Array<Array<Int>>):
+  const x = [1]
+  let a = [[0]]
+  let b = [[0]]
+  a.push(x)
+  b.push(x)
+  (a, b)
+fn f() -> Int:
+  let (a, b) = twoRoots()
+  b.push([2])
+  a[1].push(5)
+  b.length()`).codes.filter((code) => code === codes.extra || code === codes.uncaused),
+    ).not.toEqual([]);
+  });
+
+  it('S1, apart from a witness alternative whose parts are unknown', () => {
+    const witnesses = `trait Paired { fn pair(self: Self, xs: Array<Int>) -> (Array<Int>, Array<Int>) }
+struct A { n: Int = 0 }
+struct B { n: Int = 0 }
+fn kept<T>(t: T) -> T: t
+fn pair(self: A, xs: Array<Int>) -> (Array<Int>, Array<Int>): (xs, clone(xs))
+fn pair(self: B, xs: Array<Int>) -> (Array<Int>, Array<Int>): kept((clone(xs), xs))
+`;
+    const written = (receiver: string) =>
+      demandsOf(`${witnesses}fn f(u: ${receiver}, xs: Array<Int>) -> Int:
+  let (a, b) = u.pair(xs)
+  b.push(1)
+  xs.length() + a.length()`).codes.filter(
+        (code) => code === codes.extra || code === codes.uncaused,
+      );
+    expect(written('B')).not.toEqual([]);
+    expect(written('A | B')).not.toEqual([]);
   });
 
   it('S9: a loop over handle state across a wait', () => {
