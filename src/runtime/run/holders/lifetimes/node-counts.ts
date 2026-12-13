@@ -64,8 +64,3 @@ export function releasedParts(node: CompositeValue): readonly Value[] {
   }
   return left === 0 ? childValues(node) : [];
 }
-
-/** Counts `node`, just built, as held by the one holder it now has. */
-export function heldFirst(node: CompositeValue): void {
-  addHolders(node, 1);
-}

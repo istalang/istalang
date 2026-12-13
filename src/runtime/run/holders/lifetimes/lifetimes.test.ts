@@ -32,14 +32,16 @@ function heldAgain(object: RunObject): RunObject {
 describe('an object losing its last holder', () => {
   it('is disposed for good, held by nothing after', () => {
     const counted = { valueCounted: false, counted: true };
-    expect(heldAgain(new Cell(1, null, counted))).toMatchObject({ disposed: true, count: 0 });
+    const cell = heldAgain(new Cell(1, null, counted));
+    expect([cell.disposed, holdersOf(cell)]).toEqual([true, 0]);
   });
 
   it.each([
     ['a call', () => new Execution(1, 2, new Instance('i', true))],
     ['a weak reference', () => new WeakReference(1, new Cell(2, null, plainCell))],
   ])("is, as %s's handle, never counted, so never disposed by holders", (_, made) => {
-    expect(heldAgain(made())).toMatchObject({ disposed: false, count: 0 });
+    const object = heldAgain(made());
+    expect([object.disposed, holdersOf(object)]).toEqual([false, 0]);
   });
 });
 

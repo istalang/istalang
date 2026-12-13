@@ -113,7 +113,7 @@ export class Executions {
       stopping: false,
     };
     const { future } = execution;
-    future.count = 1;
+    lifetimes.hold(future as unknown as Value);
     this.resume(execution, undefined);
     return future;
   }

@@ -4,6 +4,7 @@
  * turn, walked without recursion.
  */
 
+import { addHolders, holdersOf } from '../../../../definition/values/builders.ts';
 import type { Value } from '../../../../definition/values/values.ts';
 import { RunObject } from '../../objects/run-object.ts';
 import { heldOnce, isNode, releasedParts } from './node-counts.ts';
@@ -43,7 +44,7 @@ function pushParts(pending: Value[], parts: readonly Value[]): void {
 export function holdOnce(value: Value | undefined): void {
   if (value instanceof RunObject) {
     if (value.counted && !value.disposed) {
-      value.count += 1;
+      addHolders(value, 1);
     }
   } else if (isNode(value)) {
     heldOnce(value);
@@ -52,10 +53,7 @@ export function holdOnce(value: Value | undefined): void {
 
 /** Lets go of `object`, a counted one into `zeros` once it loses its last holder. */
 function releaseObject(object: RunObject, zeros: RunObject[]): void {
-  if (object.counted && object.count > 0) {
-    object.count -= 1;
-    if (object.count === 0) {
-      zeros.push(object);
-    }
+  if (object.counted && holdersOf(object) > 0 && addHolders(object, -1) === 0) {
+    zeros.push(object);
   }
 }

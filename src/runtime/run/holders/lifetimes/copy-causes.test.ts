@@ -5,7 +5,12 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { arrayValue, structValue, tupleValue } from '../../../../definition/values/builders.ts';
+import {
+  arrayValue,
+  holdersOf,
+  structValue,
+  tupleValue,
+} from '../../../../definition/values/builders.ts';
 import { valueSemanticsOf } from '../../../../definition/values/equality.ts';
 import {
   type CompositeValue,
@@ -68,7 +73,7 @@ describe("a test build's `clone`", () => {
     const xs = run.adopt(tupleValue([cell]));
     const ys = cloneOf(run, xs);
     expect(childValues(ys)[0]).toBe(cell);
-    expect(cell.count).toBe(2);
+    expect(holdersOf(cell)).toBe(2);
     run.letGo(xs);
     expect(disposed).toEqual([]);
     run.letGo(ys);
