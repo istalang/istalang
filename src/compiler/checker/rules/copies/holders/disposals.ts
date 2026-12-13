@@ -8,17 +8,17 @@
  *   (holder-ends.ts), or a temporary that may reach a disposable, holding its own value, that no
  *   other holder took: a copy of it, or a keep (keeps.ts: a value made of it, a write of it, a call
  *   keeping it), which then disposes it where it lets go. Neither does if what it was read out of
- *   still holds it: an item (a loop's cursor holds what it iterates), an element, a part, one let
- *   go of after it at the same release, or, for a temporary, a handle's state; a `clone`'s value
+ *   still holds it: an item (a loop's cursor holds what it iterates), an element, a part, or, for a
+ *   temporary, a handle's state; a `clone`'s value
  *   shares its argument's node, so what the argument was read out of holds it too.
  * - **A returning exit** lets go of the variables lingering to the flow's end, but its result and
  *   the variable it is read from at its name, whose value the caller holds on.
  * - **A write replacing a part,** whose old value only the place held (the grain notes none where a
  *   value of the flow still holds it), and **a reassignment** of a variable still lingering, let go
  *   of an old value, never a holder of the flow.
- * - **Letting go in turn:** what one release or exit lets go of goes in the reverse of the order
- *   it was declared in (§16), so a value let go there still holds while one declared after it may
- *   dispose, and no longer once none is.
+ * - **Let go together:** what one release or exit lets go of loses its holds at once, before any
+ *   disposal runs (runtime `Lifetimes.letGo`), so none of it holds as one runs, nor keeps another
+ *   from being disposed.
  */
 
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
@@ -41,21 +41,6 @@ export function disposesAt(copy: CopyFlow, summaryAt: SummaryAt, at: FlowPositio
     default:
       return lettingGoAt(copy, at).some((value) => mayDispose(copy, summaryAt, value, at));
   }
-}
-
-/**
- * Whether a value let go of at `at` after `holder` (declared after it) may dispose there, so
- * `holder`, let go of there too, still holds as that disposal runs (the banner).
- */
-export function disposedAfter(
-  copy: CopyFlow,
-  summaryAt: SummaryAt,
-  holder: ValueId,
-  at: FlowPosition,
-): boolean {
-  return lettingGoAt(copy, at).some(
-    (value) => value > holder && mayDispose(copy, summaryAt, value, at),
-  );
 }
 
 /** What a release or a returning exit at `at` lets go of. */
@@ -98,16 +83,14 @@ function heldByWhatItWasReadOutOf(
   const temporary = copy.flow.values[value]?.kind === 'temporary';
   const lettingGo = lettingGoAt(copy, at);
   return sourcesOf(copy, summaryAt, value).some((source) => {
+    if (lettingGo.includes(source)) {
+      return false;
+    }
     const type = copy.flow.values[source]?.type;
     if (type !== undefined && isHandleType(type)) {
       return temporary;
     }
-    return (
-      copy.lingersBefore(source, at) ||
-      copy.holdsAt(source, at) ||
-      (lettingGo.includes(source) && source < value) ||
-      isCursor(copy, source)
-    );
+    return copy.lingersBefore(source, at) || copy.holdsAt(source, at) || isCursor(copy, source);
   });
 }
 

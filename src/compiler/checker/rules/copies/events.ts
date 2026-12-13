@@ -39,7 +39,7 @@ import type { SummaryAt } from './blame.ts';
 import type { CopyFlow } from './flow-facts.ts';
 import { originOf, producingCall, readOutOf, rootOf } from './flow-values.ts';
 import { opensClonedPart } from './holders/cloned-parts.ts';
-import { disposedAfter, disposesAt, lettingGoAt } from './holders/disposals.ts';
+import { disposesAt, lettingGoAt } from './holders/disposals.ts';
 import { isAsyncCall } from './holders/holder-ends.ts';
 import { isOnlyHolder } from './holders/only-holder.ts';
 import { readsState } from './holders/state-reads.ts';
@@ -195,13 +195,13 @@ function otherHolders(
   const readOut = opener.kind === 'value' ? readOutOf(copy, summaryAt, opener.value) : new Set();
   const holdsWhatWasReadOut = (holder: CopyHolder) =>
     holder.kind === 'value' && readOut.has(holder.value);
-  // One a disposal's release or exit lets go of holds while one let go after it may dispose.
+  // What a disposal's release or exit lets go of holds nothing as it runs.
   const holdsThere = (holder: CopyHolder) =>
-    opening.by === 'disposal' &&
-    holder.kind === 'value' &&
-    lettingGoAt(copy, at).includes(holder.value)
-      ? mayHold(copy, holder.value) && disposedAfter(copy, summaryAt, holder.value, at)
-      : holdsAt(copy, holder, at);
+    !(
+      opening.by === 'disposal' &&
+      holder.kind === 'value' &&
+      lettingGoAt(copy, at).includes(holder.value)
+    ) && holdsAt(copy, holder, at);
   const others = opening.holders
     .map((found) => (future === undefined ? found : asFuture(found, future)))
     .filter(
