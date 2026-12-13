@@ -7,13 +7,9 @@
  * - **Still holding** at an opening: a variable alive after it or held the whole run, a temporary
  *   holding its value (no borrowing read), state the flow doesn't own; the opener itself, which is
  *   written.
- * - **Holding the node itself:** what the analysis finds holding it directly. A handle holds what
- *   is behind it through its state, which is one holder however many hold the handle; state the
- *   flow doesn't own holds what it reaches. What it finds only
- *   reaching it is trusted where that holder holds nothing but what it was made over: a loop's
- *   cursor, what it iterates; a future, what its call was given. Any other holder reaching the
- *   opener's value was handed it, which the flow's keeps say (keeps.ts): a keep of the opener's
- *   variable while the variable lives on, into a holder still holding.
+ * - **Holding the node:** what the `nodes` grain finds holding it, as found. A keep of the opener's
+ *   variable while the variable lives on, into a holder still holding, is where its demand stands
+ *   (keeps.ts).
  * - **Code run unseen** opens state other code reaches: its opener is that state, one holder, and
  *   its other holders are the values the flow read of state, as the `nodes` grain finds them. A
  *   disposal is such code, where holders/disposals.ts says one runs.
@@ -27,15 +23,10 @@ import type { CopiedBy } from '../../diagnostics/copies.ts';
 import type { ValueId } from '../../surface/flow/flow-ir.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
-import type {
-  CopyHolder,
-  CopyOpening,
-  FoundHolder,
-  OpeningAt,
-} from '../lifetimes/analysis/copy-openings.ts';
+import type { CopyHolder, CopyOpening, OpeningAt } from '../lifetimes/analysis/copy-openings.ts';
 import type { SummaryAt } from './blame.ts';
 import type { CopyFlow } from './flow-facts.ts';
-import { originOf, producingCall, readOutOf, rootOf } from './flow-values.ts';
+import { originOf, readOutOf } from './flow-values.ts';
 import { disposesAt, lettingGoAt } from './holders/disposals.ts';
 import { isAsyncCall } from './holders/holder-ends.ts';
 import { type KeptIn, keepsByPosition } from './keeps.ts';
@@ -148,10 +139,6 @@ function otherHolders(
   at: FlowPosition,
 ): readonly CopyHolder[] {
   const { opener } = opening;
-  // What the opened value was read out of holds it as a part, whatever the relations widen.
-  const readOut = opener.kind === 'value' ? readOutOf(copy, summaryAt, opener.value) : new Set();
-  const holdsWhatWasReadOut = (holder: CopyHolder) =>
-    holder.kind === 'value' && readOut.has(holder.value);
   // What a disposal's release or exit lets go of holds nothing as it runs.
   const holdsThere = (holder: CopyHolder) =>
     !(
@@ -160,11 +147,7 @@ function otherHolders(
       lettingGoAt(copy, at).includes(holder.value)
     ) && holdsAt(copy, holder, at);
   const others = opening.holders
-    .filter(
-      (found) =>
-        holdsThere(found.holder) &&
-        (isTrusted(copy, found, opener) || holdsWhatWasReadOut(found.holder)),
-    )
+    .filter((found) => holdsThere(found.holder))
     .map(({ holder }) => holder);
   const partners =
     opener.kind === 'value' && !opening.own ? keptAlike(copy, summaryAt, opener.value, at) : [];
@@ -192,39 +175,6 @@ function mayHold(copy: CopyFlow, value: ValueId): boolean {
     copy.flow.values[value]?.type?.kind === 'function' ||
     isAsyncCall(originOf(copy, value))
   );
-}
-
-/** Whether a holder `found` of `opener`'s node holds that node itself (the banner). */
-function isTrusted(copy: CopyFlow, found: FoundHolder, opener: CopyHolder): boolean {
-  const { holder, directly } = found;
-  // State reaching what is opened holds it: state is no cursor or future the relations widen.
-  if (holder.kind !== 'value') {
-    return true;
-  }
-  const producer = producingCall(copy, holder.value);
-  const future = isAsyncCall(producer);
-  // A handle holds what is behind it through its state, one holder however many hold the handle;
-  // a future holds what its call was given by value, never state it reaches through a handle.
-  const type = copy.flow.values[holder.value]?.type;
-  if (type !== undefined && isHandleType(type)) {
-    return future && opener.kind === 'value';
-  }
-  if (directly) {
-    return true;
-  }
-  if (producer === undefined) {
-    return false;
-  }
-  if (producer.role === 'iterate') {
-    const [iterated] = producer.arguments;
-    return (
-      opener.kind === 'kept' ||
-      (iterated?.kind === 'value' && rootOf(copy, iterated.value) === opener.value)
-    );
-  }
-  // A future holds what its call was given by value, a value of the flow's; state it reaches through
-  // a handle it was given is the handle's.
-  return future && opener.kind === 'value';
 }
 
 /**
