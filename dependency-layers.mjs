@@ -212,6 +212,7 @@ export const checkerSurface = [
   'surface/flow/flow-ir.ts',
   'surface/flow/held-reads.ts',
   'surface/flow/hand-overs.ts',
+  'surface/flow/holder-kinds.ts',
   'surface/flow/liveness.ts',
   'surface/flow/releases.ts',
   'surface/flow/uses.ts',
