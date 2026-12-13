@@ -26,8 +26,10 @@
  * - **A disposal** a holder letting go of a value that may reach a disposable may run (proposal
  *   25B, rule 6: a release, a write replacing a part, a reassignment, the function's end) is code
  *   nobody sees opening state, its holders the values alive there holding a read of state but one
- *   handed into the place or variable let go of; the demands decide where one runs, and which of
- *   those letting go there still hold as it does (../../copies/holders/disposals.ts).
+ *   handed into the place or variable let go of. It notes what it lets go of (`LetGo`), each value,
+ *   or a place's old value, with the other holders of its node, found as an opening's are, and a
+ *   read of state held by state too; the demands decide where one runs, and which of those still
+ *   hold as it does (../../copies/holders/disposals.ts).
  */
 
 import { transientsOf } from '../../../surface/flow/flow-graph.ts';
@@ -99,6 +101,17 @@ export interface CopyOpening {
   readonly own: boolean;
   readonly holders: readonly CopyHolder[];
   readonly by: OpenedBy;
+  /** What a disposal's opening lets go of, with who else holds each there (the banner). */
+  readonly letGo: readonly LetGo[];
+}
+
+/**
+ * A node a disposal may let go of: a value of the flow, or a place's old value a write replaces
+ * (none), with the other holders of its node there, as an opening's are found.
+ */
+interface LetGo {
+  readonly value: ValueId | undefined;
+  readonly holders: readonly CopyHolder[];
 }
 
 /** Where an opening is noted: its analysis, and its state there. */
@@ -137,14 +150,28 @@ export function noteCopyOpenings(
       analysis.copies.note({
         opener,
         own,
-        holders: distinct([
-          ...holdersOf({ nodes, state, givesFuture: analysis.context.givesFuture }, node, opener),
-          ...(own && opener.kind === 'value' ? clonePartnersOf(nodes, state, opener.value) : []),
-        ]),
+        holders: nodeHoldersOf({ analysis, state }, { node, opener, own }),
         by: unseen ? 'unseen' : 'operation',
+        letGo: [],
       });
     }
   }
+}
+
+/** The holders of `node` beside `opener`, its own, and its clone partners where `own` (the banner). */
+function nodeHoldersOf(
+  { analysis, state }: Located,
+  {
+    node,
+    opener,
+    own,
+  }: { readonly node: NodeId; readonly opener: CopyHolder; readonly own: boolean },
+): readonly CopyHolder[] {
+  const { nodes } = analysis;
+  return distinct([
+    ...holdersOf({ nodes, state, givesFuture: analysis.context.givesFuture }, node, opener),
+    ...(own && opener.kind === 'value' ? clonePartnersOf(nodes, state, opener.value) : []),
+  ]);
 }
 
 /** The holders of `node` beside `opener`, its own, in `state` (the banner). */
@@ -297,21 +324,59 @@ function distinct(found: readonly CopyHolder[]): readonly CopyHolder[] {
  * holder it may open past.
  */
 export function noteStateOpening(located: Located): void {
-  noteStateOpened(located, 'unseen', () => false);
+  noteStateOpened(located, { by: 'unseen', passed: () => false });
 }
 
 /**
  * Notes that a disposal may run here (the banner), opening state as code nobody sees does, past
  * every value of the flow alive here but one `handedOn` into what lets go of its old value.
  */
-export function noteDisposalOpening(located: Located, handedOn: (value: ValueId) => boolean): void {
-  noteStateOpened(located, 'disposal', handedOn);
+export function noteDisposalOpening(
+  located: Located,
+  {
+    handedOn,
+    letGo,
+  }: { readonly handedOn: (value: ValueId) => boolean; readonly letGo: readonly NodeId[] },
+): void {
+  noteStateOpened(located, { by: 'disposal', passed: handedOn, letting: letGo });
+}
+
+/**
+ * Notes that a write replacing what `node`, a place's value, holds may run a disposal, past the
+ * holders of that value but `root`, the place's, and the value `written` there.
+ */
+export function noteReplacedOpening(
+  located: Located,
+  {
+    node,
+    root,
+    written,
+  }: { readonly node: NodeId; readonly root: NodeId; readonly written: ValueId },
+): void {
+  const opener = holderOf(located.analysis.nodes, root, 'storage') ?? stateHolder;
+  const holders = nodeHoldersOf(located, { node, opener, own: false }).filter(
+    (holder) => !(holder.kind === 'value' && holder.value === written),
+  );
+  noteStateOpened(located, {
+    by: 'disposal',
+    passed: (value) => value === written,
+    replaced: [{ value: undefined, holders }],
+  });
+}
+
+/** How code nobody sees opens state (the banner): by what, past which values, letting go of what. */
+interface StateOpening {
+  readonly by: OpenedBy;
+  readonly passed: (value: ValueId) => boolean;
+  /** The values of the flow it lets go of, whose other holders it notes. */
+  readonly letting?: readonly NodeId[];
+  /** A place's old value it lets go of, with its other holders. */
+  readonly replaced?: readonly LetGo[];
 }
 
 function noteStateOpened(
   { analysis, state }: Located,
-  by: OpenedBy,
-  passed: (value: ValueId) => boolean,
+  { by, passed, letting = [], replaced = [] }: StateOpening,
 ): void {
   if (!(analysis.recording && analysis.context.policy.recordsCopies)) {
     return;
@@ -328,5 +393,21 @@ function noteStateOpened(
         state.stateReads.has(node),
     )
     .map((value): CopyHolder => ({ kind: 'value', value }));
-  analysis.copies.note({ opener: { kind: 'kept' }, own: true, holders, by });
+  const { nodes } = analysis;
+  const letGo = letting.flatMap((value): readonly LetGo[] => {
+    const opener = holderOf(nodes, value, 'storage');
+    if (opener === undefined || !state.reach.isLive(value)) {
+      return [];
+    }
+    // A read of state is held by that state, whoever holds what it was read through.
+    const others = nodeHoldersOf({ analysis, state }, { node: value, opener, own: true });
+    return [{ value, holders: state.stateReads.has(value) ? [...others, stateHolder] : others }];
+  });
+  analysis.copies.note({
+    opener: stateHolder,
+    own: true,
+    holders,
+    by,
+    letGo: [...letGo, ...replaced],
+  });
 }

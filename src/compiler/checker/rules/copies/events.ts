@@ -52,7 +52,8 @@ export function copyEventsOf(
 ): readonly CopyEvent[] {
   return openings.flatMap((opening) => {
     const at = positionOf(copy, opening.at);
-    return at === undefined || (opening.by === 'disposal' && !disposesAt(copy, summaryAt, at))
+    return at === undefined ||
+      (opening.by === 'disposal' && !disposesAt(copy, summaryAt, { opening, at }))
       ? []
       : eventOf(copy, opening, at);
   });
