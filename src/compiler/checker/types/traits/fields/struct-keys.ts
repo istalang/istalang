@@ -35,7 +35,7 @@ import { unionOf } from '../../algebra/index.ts';
 import { unionStoodFor } from '../../conditions/reading/open-bounds.ts';
 import { typeKeys } from '../../identity/type-keys.ts';
 import { membersOf, type StructValueType, type Type } from '../../type/index.ts';
-import { literalType } from '../../type/literals.ts';
+import { keyName, literalType } from '../../type/literals.ts';
 import { errorType, isPrimitive } from '../../type/primitives.ts';
 
 /**
@@ -47,13 +47,6 @@ export function isStructType(type: Type): type is StructValueType {
     type.kind === 'anonymous' ||
     (type.kind === 'nominal' && type.entity.declaration.kind === 'StructDeclaration')
   );
-}
-
-/**
- * The names a struct type's fields have as keys, a String literal's value; undefined for others.
- */
-export function keyName(key: Type): string | undefined {
-  return key.kind === 'literal' && typeof key.value === 'string' ? key.value : undefined;
 }
 
 /**

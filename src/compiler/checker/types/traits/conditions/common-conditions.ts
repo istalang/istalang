@@ -21,8 +21,9 @@ import { sameNormalForm, sameTraitBound } from '../../identity/identity.ts';
 import { isOpaque } from '../../type/computed-types.ts';
 import type { Condition, Shape } from '../../type/conditions/conditions.ts';
 import type { FieldMember, Type } from '../../type/index.ts';
+import { keyName } from '../../type/literals.ts';
 import { withKindBounds } from '../derived/kind-bounds.ts';
-import { keyMembers, keyName } from '../fields/struct-keys.ts';
+import { keyMembers } from '../fields/struct-keys.ts';
 import { rootImplying } from './implying.ts';
 
 /**

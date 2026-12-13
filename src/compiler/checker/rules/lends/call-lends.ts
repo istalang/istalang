@@ -33,12 +33,12 @@ import { type OverlapPath, overlaps } from '../../surface/flow/place-overlap.ts'
 import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
 import { isLentPlace, parameterFilledBy } from '../flow/passed-places.ts';
+import { placePathOf } from '../flow/place-paths.ts';
 import { rootInput } from '../lifetimes/input.ts';
 import type { Lifetimes } from '../lifetimes/lifetimes.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
 import type { TypeRelations } from '../lifetimes/type-facts/relations.ts';
 import { type ClosureSummaries, closureWrites } from './closure-writes.ts';
-import { placePathOf } from './place-paths.ts';
 
 /** A call of a flow: of a function, or of a function value. */
 export type FlowCall = OperationOf<'call'> | OperationOf<'callValue'>;
@@ -121,7 +121,7 @@ function overlapDiagnostics(
   return passed.flatMap(({ place }, position) => {
     const path = paths[position] as OverlapPath<ValueId>;
     const earlier = paths.slice(0, position);
-    if (earlier.some((other) => overlaps(other, path, apart) !== 'none')) {
+    if (earlier.some((other) => overlaps(other, path) !== 'none')) {
       return [checkerDiagnostics.placesOverlap(place.site.span, name)];
     }
     return earlier.some((other) => overlaps(other, path, mayAlias) !== 'none')
@@ -130,10 +130,7 @@ function overlapDiagnostics(
   });
 }
 
-/** Two handles known apart: paths alone decide. */
-const apart = () => false;
-
-/** The type of the handle a place reaching through one is rooted at (place-paths.ts). */
+/** The type of the handle a place reaching through one is rooted at (rules/flow/place-paths.ts). */
 function handleOf(flow: FlowFunction, root: ValueId): Type | undefined {
   return flow.values[root]?.type;
 }
