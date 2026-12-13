@@ -289,10 +289,6 @@ export class ReachState {
     this.#contained(into, part);
   }
 
-  #reachersOf(node: NodeId): readonly NodeId[] {
-    return [...this.#live].filter((each) => this.reaches(each, node));
-  }
-
   /** What `into` gets of `part`'s relations when it holds what `part` holds directly. */
   #contained(into: NodeId, part: NodeId, apart?: ReadonlySet<NodeId>): void {
     const kept = (each: NodeId) => apart?.has(each) !== true;
@@ -307,7 +303,7 @@ export class ReachState {
     for (const each of this.reachedFrom(part).filter(kept)) {
       this.addReach(into, each);
     }
-    for (const each of this.#reachersOf(part).filter(kept)) {
+    for (const each of [...this.#live].filter((live) => kept(live) && this.reaches(live, part))) {
       this.addReach(each, into);
     }
     for (const each of this.sharesOf(part).filter(kept)) {
