@@ -38,7 +38,7 @@ import { type LendingCallee, noteLends } from './calls/lends.ts';
 import { type GivenArgument, unseenGiven } from './calls/unseen-given.ts';
 import { checkEscapingCalls, putIntoAny, requiredEscaping } from './calls/witness-checks.ts';
 import { captureClosure, writeCell } from './captures.ts';
-import { noteDisposalOpening } from './copy-openings.ts';
+import { noteDisposalOpening, noteReplacedOpening } from './copy-openings.ts';
 import {
   type At,
   closureBindings,
@@ -61,7 +61,7 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
     if (at.analysis.nodes.flow.values[into]?.kind === 'variable') {
       // A reassignment lets go of the value the variable held, `from` handed into it.
       if (at.state.reach.isLive(into) && at.analysis.nodes.reachesDisposable(into)) {
-        noteDisposalOpening(at, (value) => value === from);
+        noteDisposalOpening(at, { handedOn: (value) => value === from, letGo: [] });
       }
       assigned(at, operation);
     }
@@ -88,13 +88,9 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
   },
   write: ({ analysis, state }, { place, value, site }) => {
     // A write replacing a part lets go of what the part held, the value written handed into it,
-    // unless a value of the flow still holds that.
-    if (
-      !appends(place) &&
-      analysis.nodes.reachesDisposable(value) &&
-      !replacedStillHeld({ analysis, state }, place)
-    ) {
-      noteDisposalOpening({ analysis, state }, (each) => each === value);
+    // unless another holder still holds that, which the demands decide (../../copies/).
+    if (!appends(place) && analysis.nodes.reachesDisposable(value)) {
+      replacedOpening({ analysis, state }, place, value);
     }
     analysis.context.policy.written({ analysis, state }, place, value);
     if (!(state.reach.isLive(value) && analysis.nodes.isTracked(value))) {
@@ -215,9 +211,12 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
     openLentAtWait(at, awaited);
     at.analysis.runUnseen(at.state);
   },
-  release: ({ analysis, state }, { values }) => {
+  release: ({ analysis, state }, { values, namedReads }) => {
     if (values.some((value) => analysis.nodes.reachesDisposable(value))) {
-      noteDisposalOpening({ analysis, state }, () => false);
+      noteDisposalOpening(
+        { analysis, state },
+        { handedOn: () => false, letGo: [...values, ...namedReads] },
+      );
     }
     for (const value of values) {
       analysis.release(state, value);
@@ -419,17 +418,15 @@ function appends(place: Place): boolean {
 }
 
 /**
- * Whether a value of the flow alive here, but the place's root the write changes, holds what
- * `place` holds now, which a write replaces.
+ * Notes the disposal a write of `value` replacing what `place` holds may run: past the other holders
+ * of the place's old value, which the demands judge.
  */
-function replacedStillHeld(at: At, place: Place): boolean {
+function replacedOpening(at: At, place: Place, value: NodeId): void {
   const node = placeNodeOf(at, place, () => false);
   const root = at.analysis.canonOf(at.state, place.root) ?? place.root;
-  const size = at.analysis.nodes.flow.values.length;
-  const held = (other: NodeId) =>
-    other >= 0 && other < size && other !== root && other !== place.root;
-  return (
-    node !== undefined &&
-    at.state.reach.live().some((other) => held(other) && at.state.reach.aliases(other, node))
-  );
+  if (node === undefined) {
+    noteDisposalOpening(at, { handedOn: (each) => each === value, letGo: [] });
+  } else {
+    noteReplacedOpening(at, { node, root, written: value });
+  }
 }

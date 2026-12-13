@@ -204,7 +204,11 @@ function runRecording(
   }
   if (block.exit.kind === 'return') {
     // What the flow holds on to its end lets go there, where a disposal may run.
-    noteDisposalOpening({ analysis, state }, () => false);
+    const { flow } = analysis.nodes;
+    const values = state.reach
+      .live()
+      .filter((node) => node >= 0 && node < flow.values.length && !flow.captures.includes(node));
+    noteDisposalOpening({ analysis, state }, { handedOn: () => false, letGo: values });
     analysis.copies.exited(block);
     ends.returns.push({ state, value: block.exit.value });
   } else if (isAsync && block.exit.kind === 'stop') {
