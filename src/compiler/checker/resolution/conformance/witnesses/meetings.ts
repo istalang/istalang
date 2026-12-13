@@ -75,6 +75,16 @@ export function lacks(meeting: Meeting, search: Search, missing: Shortfall): Fai
   const origin = traitOriginOf(traitBound.trait);
   const subject = origin === undefined ? undefined : subjectOf(origin, traitBound.arguments, type);
   const needs = shortfallText(missing, shortfallWording(site.checker, type), type);
+  if (missing.kind === 'unconfined') {
+    const { name, witness } = missing;
+    const module = site.checker.moduleOf(witness);
+    const related = [{ message: 'the witness, not declared confined', module, span: witness.span }];
+    site.report((at) => ({
+      ...checkerDiagnostics.unconfinedWitness(at, typeText(type), trait, name),
+      related,
+    }));
+    return 'failed';
+  }
   site.report((at) =>
     concerning(checkerDiagnostics.notConforming(at, typeText(type), trait, needs), { subject }),
   );
@@ -163,6 +173,13 @@ export function metBy(
       return unmet();
     case 'ambiguous':
       return lacks(meeting, search, { kind: 'manyFunctions', name, bound: traitBound });
+    case 'unconfined':
+      return lacks(meeting, search, {
+        kind: 'unconfined',
+        name,
+        bound: traitBound,
+        witness: witness.witness,
+      });
     case 'wrongResult':
       return lacks(meeting, search, {
         kind: 'wrongResult',

@@ -179,7 +179,7 @@ shared struct Lease { log: Shared<Array<String>> }
 
 fn dispose(self: Lease): note(self->log, "disposed")
 
-fn same(mut l: Lease) -> Lease: l
+fn same(l: Lease) -> Lease: l
 
 live async fn main() -> String:
   const empty: Array<String> = []

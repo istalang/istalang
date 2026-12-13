@@ -30,6 +30,11 @@ import { type HandleReach, isUnknown, reachOf } from './reach.ts';
 export interface TypeRelations {
   /** Whether a value of `type` may hold a value of `part` by value. */
   readonly contains: (type: Type, part: Type) => boolean;
+  /**
+   * Whether a value of `type` may hold an unbounded node by value, a type parameter's or an `any`'s
+   * included: the values whose second holder a write can copy unboundedly (rule 1).
+   */
+  readonly holdsUnbounded: (type: Type) => boolean;
   /** Whether values of `first` and `second` may share a node. */
   readonly mayShare: (first: Type, second: Type) => boolean;
   /** The handles a value of `type` may reach. */
@@ -58,6 +63,7 @@ export function typeRelations(checker: CheckerContext, facts: RelationFacts): Ty
       const { anything, types } = containedIn(type);
       return anything || isUnknown(part) || [...types].some((each) => mayBeOne(each, part));
     },
+    holdsUnbounded: (type) => containedIn(type).anything || unbounded(type).length > 0,
     mayShare: (first, second) =>
       containedIn(first).anything ||
       containedIn(second).anything ||

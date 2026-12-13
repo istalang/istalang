@@ -4,8 +4,8 @@
  * (`tracked`); whether a type's values may reach a disposable (relevance, which decides what the
  * `handles` grain reports), which the checker keeps with their sendability
  * (types/traits/derived/sendability.ts); which nodes they may hold, surely or as an instantiation
- * decides, kept here; a captured `let`'s cell; and a struct's fields' names, in the order its
- * literals make them.
+ * decides, kept here; whether a value is only its parts; a captured `let`'s cell; and a struct's
+ * fields' names, in the order its literals make them.
  *
  * - **At the `handles` grain** it follows every value that may reach a disposable, since a cycle it
  *   reports passes through such values only, and here exactly those.
@@ -23,6 +23,7 @@ import { isUnboundedSize } from './type-facts/externs.ts';
 import {
   type Grain,
   type HandleReach,
+  isOnlyItsParts,
   reachesAnything,
   reachOf,
   sameHandleReach,
@@ -57,6 +58,7 @@ export function typeFactsOf(checker: CheckerContext, grain: Grain): AnalysisCont
     relevanceOf: (type) => relevanceOf(checker, type),
     reachOf: reachOfType,
     knownReachOf: (type) => knownHandles.get(typeKey(type), type),
+    isOnlyItsParts: (type) => isOnlyItsParts(type, { grain, isUnbounded }),
     cellOf: (type) => checker.cellOf(type),
     keyOf: typeKey,
     pairs: new ReachPairs(),

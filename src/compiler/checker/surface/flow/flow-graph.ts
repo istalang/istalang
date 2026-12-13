@@ -102,7 +102,27 @@ export function referenceParameters(
   flow: FlowFunction,
   parameters: readonly Pick<ParameterSlot, 'passing'>[],
 ): ReadonlySet<ValueId> {
+  return parametersPassed(flow, parameters, ({ kind }) => kind === 'reference');
+}
+
+/** Flow variables of parameters written `esc`, whose values a caller hands over to be kept. */
+export function keptParameters(
+  flow: FlowFunction,
+  parameters: readonly Pick<ParameterSlot, 'passing'>[],
+): ReadonlySet<ValueId> {
+  return parametersPassed(flow, parameters, (passing) => passing.kind === 'value' && passing.esc);
+}
+
+/** Flow variables of the parameters whose passing `matches`. */
+function parametersPassed(
+  flow: FlowFunction,
+  parameters: readonly Pick<ParameterSlot, 'passing'>[],
+  matches: (passing: ParameterSlot['passing']) => boolean,
+): ReadonlySet<ValueId> {
   return new Set(
-    flow.parameters.filter((_, index) => parameters[index]?.passing.kind === 'reference'),
+    flow.parameters.filter((_, index) => {
+      const passing = parameters[index]?.passing;
+      return passing !== undefined && matches(passing);
+    }),
   );
 }

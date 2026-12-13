@@ -167,7 +167,7 @@ describe('a trailing lambda runs as the lambda it is', () => {
   const kept = [
     'fn add(x: Int, y: Int) -> Int: x + y',
     'fn sub(x: Int, y: Int) -> Int: x - y',
-    'fn keep(f: fn() -> Int) -> fn() -> Int: f',
+    'fn keep(esc f: fn() -> Int) -> fn() -> Int: f',
   ];
 
   it('runs the short form, a block and a lambda alike, reading variables when called', async () => {

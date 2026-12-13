@@ -18,7 +18,7 @@ A method is an ordinary function whose first parameter is named `self`, or is a 
 struct Stack<T>:
     items: Array<T>
 
-fn push<T>(self: &Stack<T>, item: T):     # takes a reference
+fn push<T>(self: &Stack<T>, esc item: T):     # takes a reference
     self.items.push(item)
 
 fn top<T>(self: Stack<T>) -> T?:          # takes a copy

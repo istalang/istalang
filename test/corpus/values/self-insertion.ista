@@ -9,7 +9,7 @@ struct Node { items: Array<Node>, tag: Int }
 
 struct Root { a: Node }
 
-fn selfPush(items: &Array<Node>, a: Node): items.push(a)
+fn selfPush(items: &Array<Node>, esc a: Node): items.push(a)
 
 live async fn main() -> Array<Int>:
   await runtime.run(runtime.id()) _main()

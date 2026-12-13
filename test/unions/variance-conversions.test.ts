@@ -246,7 +246,7 @@ describe('conversions composing inside types (§4.1, §5.2, §8.1, §6.4, §4.5)
         'fn b(xs: Array<Int>) -> Array<(Int,)>: xs',
         'fn c(t: ((Int,), String)) -> (Int, String): t',
         'fn d(s: { x: (Int,) }) -> { x: Int }: s',
-        'fn e(f: fn((Int,)) -> Int) -> fn(Int) -> Int: f',
+        'fn e(esc f: fn((Int,)) -> Int) -> fn(Int) -> Int: f',
       ),
     ).toEqual(Array.from({ length: 5 }, () => checkerDiagnostics.typeMismatch.code));
 

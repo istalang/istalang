@@ -16,6 +16,9 @@
  *   its own to the `nodes` grain (nodes.ts).
  * - **A sync call's result** holds of a place given by `&` what owns it at the `handles` grain, as
  *   an async call's does at both; at the `nodes` grain only what its summary says.
+ * - **Code it can't see** keeps, at the `nodes` grain, only what the words of the type it is called
+ *   through let it keep (proposal 25B, rule 5); the `handles` grain keeps its cycle checks sound for
+ *   a lambda keeping a plain value no word stops (rule 4), and lets it keep anything it is given.
  */
 
 import type { OperationOf, Place } from '../../../../surface/flow/flow-ir.ts';
@@ -42,6 +45,10 @@ export interface GrainPolicy {
   readonly itemsOfInputs: boolean;
   /** Whether a call of code it can't see may rely on separations (unseen/separation.ts). */
   readonly separates: boolean;
+  /**
+   * Whether code it can't see keeps only what its type's words let it keep (calls/unseen-given.ts).
+   */
+  readonly keepsByWords: boolean;
   /** How a value made holds a part. */
   readonly madePart: (at: At, made: OperationOf<'make'>['made'], part: MadePart) => void;
   /** An item `into` a cursor gives, which holds what it iterates. */
@@ -53,12 +60,17 @@ export interface GrainPolicy {
   /**
    * What a callee writing `value` into a place given by `&` that a variable holds does to it: the
    * place's value holds it, transparent to the `handles` grain; at the `nodes` grain it is written
-   * behind the place's value, as an unbounded value holds its items.
+   * behind the place's value, as an unbounded value holds its items; it holds none of `apart`
+   * (ReachState.link).
    */
   readonly placeWritten: (
     at: At,
     variable: NodeId,
-    written: { readonly value: NodeId; readonly inside: boolean },
+    written: {
+      readonly value: NodeId;
+      readonly inside: boolean;
+      readonly apart?: ReadonlySet<NodeId>;
+    },
   ) => void;
   /** What a write of `value` into `place` does beyond what every grain does. */
   readonly written: (at: At, place: Place, value: NodeId) => void;
@@ -82,6 +94,7 @@ export const grainPolicies: Readonly<Record<Grain, GrainPolicy>> = {
     syncResultHoldsPlaces: true,
     itemsOfInputs: false,
     separates: true,
+    keepsByWords: false,
     madePart: handleMadePart,
     itemRead: ({ state }, into, { cursor }) => state.reach.readThrough(into, cursor),
     written: () => undefined,
@@ -95,10 +108,11 @@ export const grainPolicies: Readonly<Record<Grain, GrainPolicy>> = {
     syncResultHoldsPlaces: false,
     itemsOfInputs: true,
     separates: false,
+    keepsByWords: true,
     madePart: (at, made, part) => nodeMadePart(at, made, part, handleMadePart),
     itemRead: nodeItemRead,
     written: nodeWrite,
-    placeWritten: ({ analysis, state }, variable, { value, inside }) =>
-      analysis.link(state, { node: variable, exact: true }, value, inside),
+    placeWritten: ({ analysis, state }, variable, written) =>
+      analysis.link(state, { node: variable, exact: true }, written.value, written),
   },
 };

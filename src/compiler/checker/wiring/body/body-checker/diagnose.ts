@@ -9,7 +9,7 @@ import { noteFunctionUses } from '../../../rules/annotations/uses.ts';
 import { checkDisposeUses } from '../../../rules/disposal/disposal.ts';
 import { checkDropped } from '../../../rules/disposal/dropped.ts';
 import type { FlowRoot } from '../../../rules/flow/build/index.ts';
-import { checkTestingCalls } from '../../../rules/testing.ts';
+import { checkTestingCalls } from '../../../rules/testing/index.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
 import type { BodyUnits } from '../facts/recorded-body.ts';
 

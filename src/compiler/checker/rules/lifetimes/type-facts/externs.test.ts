@@ -61,7 +61,7 @@ describe('what a value of an extern type holds', () => {
     expect(checker.externHeldOf(future).map(typeText)).toEqual([
       'Slot<Int>',
       '_Waiters<Slot<Int>, Ista>',
-      'ista fn(Slot<Int>) -> Unit',
+      'ista fn(esc Slot<Int>) -> Unit',
       'ista fn() -> Unit',
     ]);
     expect(checker.externHeldOf(preludeType('array', intType)).map(typeText)).toEqual(['Int']);

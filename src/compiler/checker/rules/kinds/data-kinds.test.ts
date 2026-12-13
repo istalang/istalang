@@ -162,7 +162,7 @@ describe('what a body handles', () => {
       codesOf(
         socket,
         'fn touch<T>(x: T): ()',
-        'fn asIsta(f: ista fn() -> Unit) -> ista fn() -> Unit: f',
+        'fn asIsta(esc f: ista fn() -> Unit) -> ista fn() -> Unit: f',
         'live fn makeIsta(s: Socket) -> ista fn() -> Unit: asIsta touch(s)',
       ),
     ).not.toEqual([]);
@@ -279,7 +279,7 @@ describe('the data rule beside layouts, passes and instantiations', () => {
   it("gives a short form's function a lambda's mark, the code's around it where its taker's is open", () => {
     const keep = [
       'live fn liveThing(): ()',
-      'fn keep<M: Persistence>(f: Fn<(), Unit, M>) -> Fn<(), Unit, M>: f',
+      'fn keep<M: Persistence>(esc f: Fn<(), Unit, M>) -> Fn<(), Unit, M>: f',
     ];
     expect(codesOf(...keep, 'fn s(): _ = keep liveThing()')).toEqual([codes.kindsMeet.code]);
     expect(codesOf(...keep, 'fn s(): _ = keep(fn(): liveThing())')).toEqual([
@@ -304,7 +304,7 @@ describe('the data rule beside layouts, passes and instantiations', () => {
         socket,
         'struct Envelope { s: Socket }',
         'fn touch<T>(x: T): ()',
-        'fn asIsta(f: ista fn() -> Unit) -> ista fn() -> Unit: f',
+        'fn asIsta(esc f: ista fn() -> Unit) -> ista fn() -> Unit: f',
         'live fn makeIsta(h: Envelope) -> ista fn() -> Unit: asIsta touch(h)',
       ),
     ).not.toEqual([]);

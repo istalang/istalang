@@ -85,14 +85,17 @@ export function takes(
 /**
  * What each parameter of the extern function `declaration` comes to keep: its `@Keeps`, a name no
  * parameter has keeping nothing (`checkKeeps` reports it); without one, each `&` parameter keeps
- * every other.
+ * every other its words let it keep, one taken by `&` or written `esc` (proposal 25B, rule 4): the
+ * words say whether a parameter is kept, `@Keeps` where.
  */
 export function keepsOf(checker: Reader, declaration: FunctionDeclaration): readonly Kept[] {
   const keeps = checker.annotations.namedOn(declaration, wellKnown.keeps);
   if (keeps === undefined) {
     const parameters = checker.parametersOf(declaration);
+    const keepable = ({ passing }: (typeof parameters)[number]) =>
+      passing.kind === 'reference' || passing.esc;
     const others = (position: number) =>
-      parameters.flatMap((_, other) => (other === position ? [] : [other]));
+      parameters.flatMap((each, other) => (other === position || !keepable(each) ? [] : [other]));
     return parameters.flatMap(({ passing }, holder) =>
       passing.kind === 'reference' ? [{ holder, kept: others(holder) }] : [],
     );

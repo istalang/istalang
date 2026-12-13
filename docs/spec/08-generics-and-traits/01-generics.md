@@ -66,7 +66,7 @@ fn swap<A, B>(p: Pair<A, B>) -> Pair<B, A>:
 - **Compiled per instantiation.** A generic function or type is compiled for each set of concrete type arguments it is used with, so every call has a fixed target and the runtime never needs types to make one (§8.2). Instantiations whose compiled code differs only in what it names (a type, a constant, a callee), each held alike, may share one body that reads those from the instantiation at run time; that is unobservable: a value built there has its instantiation's type for `==`, printing, encoding and snapshots, and each instantiation keeps its own `transient` state (§7.1). A generic function or type that would need endlessly many instantiations, such as `f<T>` calling `f<Array<T>>`, or `struct W<T>` with a field of type `W<(T,)>?`, is therefore a compile error, and so is a type `match` reducing to itself that way, `W<T>` to `W<Array<T>>` (§4.6).
 
 ```ista
-fn logged<...A, R>(f: fn(...A) -> R) -> fn(...A) -> R:
+fn logged<...A, R>(esc f: fn(...A) -> R) -> fn(...A) -> R:
     fn(...args: A) -> R: f(...args)          # wraps a function of any parameters
 
 fn area(width: Int, height: Int) -> Int: width * height

@@ -79,7 +79,7 @@ fn linesOf(o: Order) -> Array<Line>: o.lines
 
   it('lets a callback change a place the callee reads after it, as the caller code may', () => {
     // The shape of cyclic-programs' `staleRef`: the callback may reassign the place given by `&`.
-    const main = `fn grab(f: fn() -> Int, place: &Array<Int>, other: Array<Int>) -> Array<Int>:
+    const main = `fn grab(f: fn() -> Int, place: &Array<Int>, esc other: Array<Int>) -> Array<Int>:
   _ = f()
   place`;
     expect(copiesOf(main, 'grab')).toContain('result aliases other');
@@ -289,7 +289,7 @@ struct Holder { rows: Array<Int> }
 `;
 
   it('keeps a whole parameter in a handle it is stored into (the baseline)', () => {
-    const main = `${archive}fn store(rows: Array<Array<Int>>, into: Archive): into->all = rows`;
+    const main = `${archive}fn store(esc rows: Array<Array<Int>>, into: Archive): into->all = rows`;
     expect(copiesOf(main, 'store')).toContain('keeps rows in into');
   });
 
@@ -300,17 +300,34 @@ struct Holder { rows: Array<Int> }
     ['pushed from a loop', 'for row in rows: into->all.push(row)'],
   ])('keeps the parameter an element of it is %s into a handle', (_how, statement) => {
     // A part of `rows` is kept, below its own node: `inside`.
-    const main = `${archive}fn store(rows: Array<Array<Int>>, into: Archive): ${statement}`;
+    const main = `${archive}fn store(esc rows: Array<Array<Int>>, into: Archive): ${statement}`;
     expect(copiesOf(main, 'store')).toContain('keeps rows in into inside');
   });
 
   it('keeps the parameter a field of it is pushed into a handle (the baseline)', () => {
-    const main = `${archive}fn store(h: Holder, into: Archive): into->one = h.rows`;
+    const main = `${archive}fn store(esc h: Holder, into: Archive): into->one = h.rows`;
     expect(copiesOf(main, 'store')).toContain('keeps h in into');
   });
 
+  it('keeps none of the other parts of a struct whose handle part a call keeps', () => {
+    // `read` keeps `self.dep`, which `self`, a struct of handles, is said kept for too; `f` checks
+    // with a plain `self` only if that keeps neither `self` whole nor `self.node`, read after.
+    const main = `shared struct Dep { refresh: inert fn() -> Bool }
+struct View { reader: Dep? }
+fn track(d: Dep):
+  transient let view: View? = none
+  view = View{reader: d}
+  _ = d->refresh()
+struct Comp<T> { dep: Dep, cell: Shared<T> }
+fn read<T>(self: Comp<T>) -> T: { track(self.dep); self.cell->value }
+trait Node { fn seen(self: Self) -> Int }
+struct Hidden<N: Node> { node: N, any: Comp<Bool> }
+fn f<N: Node>(self: Hidden<N>) -> Int: if self.any.read(): self.node.seen() else: 0`;
+    expect(copiesOf(main, 'f')).not.toContain('keeps self.node in view');
+  });
+
   it("keeps a value pushed into a `&` parameter's place, in that parameter", () => {
-    const main = 'fn add(xs: &Array<Array<Int>>, row: Array<Int>): xs.push(row)';
+    const main = 'fn add(xs: &Array<Array<Int>>, esc row: Array<Int>): xs.push(row)';
     expect(copiesOf(main, 'add')).toContain('keeps row in xs');
   });
 });

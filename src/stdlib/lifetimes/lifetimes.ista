@@ -45,7 +45,7 @@ M fn op_call<T, M: Persistence>(self: Holder<M>, make: Fn<(), T, M>):
 # Disposal runs the saved function in its own mark, which reads what it names when it runs (§6.5).
 shared struct Deferred<M: Persistence> { _run: Fn<(), Unit, M> }
 
-M fn onExit<M: Persistence>(f: Fn<(), Unit, M>) -> Deferred<M>:
+M fn onExit<M: Persistence>(esc f: Fn<(), Unit, M>) -> Deferred<M>:
   new Deferred<M>{_run: f}
 
 M fn dispose<M: Persistence>(self: Deferred<M>): self->_run()

@@ -274,7 +274,7 @@ describe('a use no case matches, reached by an instantiation', () => {
       'type RowOf<W> = match (W,):',
       '  case (infer T | None,): "optional"',
       'struct Tagged<W, R> { work: Fn<(), W> }',
-      'fn tagged<W>(work: Fn<(), W>) -> Tagged<W, RowOf<W>>: Tagged<W, RowOf<W>>{work}',
+      'fn tagged<W>(esc work: Fn<(), W>) -> Tagged<W, RowOf<W>>: Tagged<W, RowOf<W>>{work}',
     ];
     const body = [
       'const optional = tagged { [1].at(0) }',

@@ -81,6 +81,36 @@ function inputAt(nodes: Nodes, node: NodeId): Input | undefined {
   return slot?.input;
 }
 
+/**
+ * What a call's effect on `value`, a part of an input, keeps none of: what `value` was read out of
+ * that is only its parts (a struct of handles). Such a whole aliases `value` but holds its other
+ * parts' nodes too, so a holder keeping it would keep each part read out of it later; the part
+ * stays to be held as long as the input does. A temporary's whole is what keeps the temporary's
+ * relations once it ends, so it is kept.
+ */
+export function partWholes(nodes: Nodes, state: FlowState, value: NodeId): ReadonlySet<NodeId> {
+  if (!isInputPart(nodes, value)) {
+    return new Set();
+  }
+  return new Set(
+    state.reach
+      .aliasesOf(value)
+      .filter((each) => state.reach.isReadOutOf(value, each) && nodes.isOnlyItsParts(each)),
+  );
+}
+
+/**
+ * Whether `node` is a part read inside an input's value, at any depth, through no node: it stands
+ * for that part for as long as the input does, since no write ends it.
+ */
+function isInputPart(nodes: Nodes, node: NodeId): boolean {
+  const read = nodes.pathOf(node);
+  return (
+    read?.kind === 'part' &&
+    (isInputPart(nodes, read.root) || inputAt(nodes, read.root) !== undefined)
+  );
+}
+
 /** Whether `node` is an input or a part of one: its parts' sharing is its caller's to know. */
 export function isInputRooted(nodes: Nodes, node: NodeId): boolean {
   return inputPathOf(nodes, node) !== undefined || inputAt(nodes, node) !== undefined;

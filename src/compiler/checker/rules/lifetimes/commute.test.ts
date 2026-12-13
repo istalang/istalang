@@ -53,7 +53,8 @@ function program(
   const element = generic ? 'T' : type;
   return [
     ...declarations,
-    `fn linking${generic ? '<T>' : ''}(x: Box<${element}>, y: Box<${element}>, v: ${element}):`,
+    // A handle takes no word; the generic copy keeps a `T`, which may be a value (§6.1).
+    `fn linking${generic ? '<T>' : ''}(x: Box<${element}>, y: Box<${element}>, ${generic ? 'esc ' : ''}v: ${element}):`,
     ...['()', ...inside].map((line) => `  ${line}`),
     'fn subject():',
     `  const x = new Box<${type}>{}`,
@@ -135,7 +136,7 @@ describe('static lifetimes and instantiation', () => {
         'type PickNode<T> = match T:',
         '  case Int: MatchNode',
         '  case _: MatchNode',
-        `fn linkMatch${generic ? '<T>' : ''}(s: Shared<PickNode<${param}>?>, v: PickNode<${param}>):`,
+        `fn linkMatch${generic ? '<T>' : ''}(s: Shared<PickNode<${param}>?>, ${generic ? 'esc ' : ''}v: PickNode<${param}>):`,
         '  s->value = v',
         'fn subject():',
         '  const s = new Shared<MatchNode?>{value: none}',
@@ -175,9 +176,9 @@ describe('static lifetimes and instantiation', () => {
         'shared struct Child { parent: Parent? = none }',
         'struct Pair { p: Parent, ch: Child }',
         'trait SelfLinker:',
-        '  fn linkSelf(self: Self)',
-        'fn linkSelf(self: Pair): self.ch->parent = self.p',
-        `fn runSelfLink${generic ? '<T: SelfLinker>' : ''}(x: ${generic ? 'T' : 'Pair'}):`,
+        '  fn linkSelf(esc self: Self)',
+        'fn linkSelf(esc self: Pair): self.ch->parent = self.p',
+        `fn runSelfLink${generic ? '<T: SelfLinker>' : ''}(esc x: ${generic ? 'T' : 'Pair'}):`,
         '  x.linkSelf()',
         'fn subject():',
         '  const p = new Parent{lease: new Lease{n: 1}}',

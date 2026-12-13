@@ -177,7 +177,7 @@ describe('an element of a container other than an Array or a Map', () => {
 struct Row { x: Int, items: Array<Int> }
 struct Grid { rows: Array<Row> }
 fn op_index(self: Grid, key: Int) -> Row: self.rows[key]
-fn op_setIndex(self: &Grid, key: Int, value: Row): self.rows[key] = value
+fn op_setIndex(self: &Grid, key: Int, esc value: Row): self.rows[key] = value
 fn bump(x: &Int): x += 1
 `;
 

@@ -41,7 +41,7 @@ type OrderPaymentCases = {
   wire: Group<{ iban: Field<String> }>
 }
 
-fn orderView(at: Place, m: OrderModel, ctx: OrderCtx) -> View:
+fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
   const data = Group{fields: m}.scope()
   LayoutView{
     key: "n1"
@@ -206,13 +206,13 @@ fn openOrder(params: OrderParams, user: User) -> Form<OrderModel>:
 # ═══════════ The entry points its hosts start ═══════════
 
 # The browser's: serves the form until a valid submit, and gives the value to submit.
-live async fn orderForm(params: OrderParams, user: User) -> Group<OrderModel>.Seen:
+live async fn orderForm(esc params: OrderParams, user: User) -> Group<OrderModel>.Seen:
   await openOrder(params, user).serve()
 
 # The backend's: validates a whole value.
 live fn validateOrder(
-  params: OrderParams
+  esc params: OrderParams
   user: User
-  value: Group<OrderModel>.Seen
+  esc value: Group<OrderModel>.Seen
 ) -> Result<Group<OrderModel>.Data, Problems>:
   openOrder(params, user).validate(value)

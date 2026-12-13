@@ -21,13 +21,14 @@ import {
   type ResolvedCall,
 } from '../../../../surface/calls/resolved-call.ts';
 import type { ValueId } from '../../../../surface/flow/flow-ir.ts';
+import { plainValue } from '../../../../types/type/functions/passing.ts';
 import { membersOf, type Type } from '../../../../types/type/index.ts';
 import type { Violated } from '../../findings/finding.ts';
-import { type Input, inputKey, sameInput } from '../../input.ts';
+import { type Input, inputKey } from '../../input.ts';
 import { escapingCycles, typesBreak } from '../../summaries/escaping.ts';
 import { emptySummary, type Summary } from '../../summaries/summary.ts';
 import { type Conversion, mappedCycle, type Requirement } from '../../summaries/summary-items.ts';
-import { type Holder, placeHolds } from '../body.ts';
+import type { Holder } from '../body.ts';
 import { cycleOf } from '../cycles/cycles.ts';
 import {
   type At,
@@ -39,11 +40,12 @@ import {
 } from '../state/bindings.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import type { Owner } from '../state/places.ts';
-import { mayReassign } from '../state/value-change.ts';
 import { openedAndWritten } from './call-items.ts';
 import { type Instantiation, instantiated } from './composition.ts';
-import { giveResult, withWatched } from './given.ts';
+import { applyEffects, plainParametersOf } from './effects.ts';
+import { giveResult } from './given.ts';
 import { type Runner, substitutedInvocations } from './substituted-invocations.ts';
+import { keepsNoArgument, runGiven, type UnseenGiven, unseenGiven } from './unseen-given.ts';
 
 /** How a call is made: where, giving what, instantiated by what, and whether it gives its future. */
 interface CallMade {
@@ -66,10 +68,10 @@ export function applySummary(at: At, made: CallMade, summary: Summary, bindings:
   }
   // Opened and written as bound before the call's effects relate what it was given.
   openedAndWritten(at, summary, { bound, substitute: (type) => substitutedAt(at, made, type) });
-  applyEffects(at, summary, bound);
+  applyEffects(at, summary, bound, plainParametersOf(at, made.instance));
   const places = [...bindings.values()].flatMap(({ owner }) => ownedBy(owner));
   giveResult(at, made, summary, { bound, places });
-  const nodesGiven = [...[...bindings.values()].flatMap(({ nodes }) => nodes), made.into];
+  const handed = [...[...bindings.values()].flatMap(({ nodes }) => nodes), made.into];
   const substituted = new Set(
     summary.invocations.flatMap(({ of }) => (of.kind === 'parameter' ? [of.index] : [])),
   );
@@ -77,7 +79,7 @@ export function applySummary(at: At, made: CallMade, summary: Summary, bindings:
     (input) => !(input.kind === 'parameter' && substituted.has(input.index)),
   );
   for (const node of calledBackInputs.flatMap((input) => bound(input).nodes)) {
-    calledBack(at, node, nodesGiven, new Set());
+    calledBack(at, node, handed, new Set());
   }
   for (const node of analysis.nodes.callNodesOf(made.into)) {
     analysis.release(at.state, node);
@@ -120,35 +122,16 @@ function calledBack(at: At, node: NodeId, given: readonly NodeId[], seen: Set<No
   if (known?.kind === 'items') {
     return;
   }
-  const own = analysis.calledInput(state, node);
-  for (const each of given) {
-    analysis.leak(state, each);
-  }
-  analysis.runUnseen(state, { given: [node, ...given], unseen: own === undefined });
-}
-
-/** What `summary` does to what its inputs are bound to: its effects, leaks and unseen code. */
-function applyEffects(at: At, summary: Summary, bound: (input: Input) => Bound): void {
-  for (const input of summary.reassigns) {
-    mayReassign(at, bound(input));
-  }
-  for (const effect of summary.effects) {
-    const from = bound(effect.from);
-    if (sameInput(effect.from, effect.to)) {
-      reachesItself(at, from);
-    } else {
-      for (const value of bound(effect.to).nodes) {
-        withWatched(at, value, (each) => written(at, from, each, effect.inside));
-      }
-    }
-  }
-  for (const node of summary.leaks.flatMap((input) => bound(input).nodes)) {
-    at.analysis.leak(at.state, node);
-  }
-  if (summary.unseen) {
-    const given = summary.access.flatMap((input) => bound(input).nodes);
-    at.analysis.runUnseen(at.state, { given, unseen: true });
-  }
+  // Called with what it was given in no known order: each is read only where every item is.
+  const type = analysis.nodes.typeOf(node);
+  const passing =
+    type?.kind === 'function' &&
+    type.pack === undefined &&
+    type.parameters.every((parameter) => keepsNoArgument(parameter.passing))
+      ? plainValue
+      : undefined;
+  const args = given.map((each) => ({ nodes: [each], passing }));
+  runGiven(at, unseenGiven(at, node, args), analysis.calledInput(state, node) === undefined);
 }
 
 /** What a call's `summary` requires and always closes, checked or lifted where it is made. */
@@ -285,36 +268,6 @@ function checkAt(
 }
 
 /**
- * What `bound` is comes to reach itself, its parts each other: each node it was given, and the
- * variable a place it was given by `&` is; a heap place's holder reaches it already.
- */
-function reachesItself({ analysis, state }: At, bound: Bound): void {
-  const variable =
-    bound.owner === undefined || bound.owner.kind === 'heap' ? [] : [bound.owner.variable];
-  for (const node of [...bound.nodes, ...variable]) {
-    analysis.link(state, { node, exact: true }, node, false);
-  }
-}
-
-/** `value` comes to be reached from what `holder` is bound to. */
-function written(at: At, holder: Bound, value: NodeId, inside: boolean): void {
-  const { analysis, state } = at;
-  const { owner } = holder;
-  if (owner === undefined) {
-    for (const node of holder.nodes) {
-      analysis.link(state, { node, exact: true }, value, inside);
-    }
-  } else if (owner.kind === 'heap') {
-    analysis.link(state, owner.holder, value, inside);
-    for (const place of inside ? [] : holder.nodes) {
-      placeHolds(at, owner.holder, place, value);
-    }
-  } else {
-    at.analysis.context.policy.placeWritten(at, owner.variable, { value, inside });
-  }
-}
-
-/**
  * `witnesses`, run with values the caller doesn't see by code its body can't see: the callee a
  * generic call gives them to, code calling through an `any` they were put into, or a function
  * named as a value (`closure`). Each one's writes are checked for any values of its parameters'
@@ -409,14 +362,11 @@ export function requiredEscaping(
  * what it reaches. A function value this function was given is code its caller may know
  * (`unseen` false): only code nobody can know makes the summary say it runs unseen code.
  */
-export function unknownCall(at: At, into: ValueId, given: readonly NodeId[], unseen = true): void {
+export function unknownCall(at: At, into: ValueId, given: UnseenGiven, unseen = true): void {
   const { analysis, state } = at;
-  for (const node of given) {
-    analysis.leak(state, node);
-  }
   if (analysis.nodes.isTracked(into)) {
     state.reach.fresh(into);
     state.reach.escape(into);
   }
-  analysis.runUnseen(state, { given, unseen });
+  runGiven(at, given, unseen);
 }

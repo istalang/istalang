@@ -97,12 +97,12 @@ extern fn _unbind(binding: Int)
 # through them, which the analysis of lifetimes can't tell from its body (§16).
 @Keeps{[:]}
 fn mock<...A, R, M: Persistence = Never>(
-  target: Fn<A, R, M>
-  replacement: Fn<A, R, M>
+  esc target: Fn<A, R, M>
+  esc replacement: Fn<A, R, M>
 ) -> Mock<Fn<A, R, M>>:
   const recorded = new Shared<Array<A>>{value: []}
   M fn answer(...arguments: A) -> R:
-    recorded->value.push(arguments)
+    recorded->value.push(clone(arguments))
     replacement(...arguments)
 
   fn fill(met: Shared<Array<A>?>): met->value = recorded->value
@@ -125,7 +125,7 @@ fn calls<...A, R, M: Persistence = Never>(self: Mock<Fn<A, R, M>>) -> Array<A>:
 
 # Where `calls` meets a mock's offer of its calls: the outermost call makes the cell, an offer of
 # the same signature, nested in it, fills it, and one of another signature fills a cell of its own.
-fn _metCalls<...A, R, M: Persistence>(within: fn(Shared<Array<A>?>) -> Unit):
+fn _metCalls<...A, R, M: Persistence>(esc within: fn(Shared<Array<A>?>) -> Unit):
   transient let met = new Shared<Array<A>?>{value: none}
   within(met)
 
@@ -139,7 +139,7 @@ enum InstanceState:
 
 # Spawns `f` as a new instance once the caller's segment commits (§17.1), with every segment run,
 # discarded and run again before it commits (§18).
-extern ista fn spawnCrashingEveryAwait<T>(f: sendable ista async fn() -> T) -> Instance<T>
+extern ista fn spawnCrashingEveryAwait<T>(esc f: sendable ista async fn() -> T) -> Instance<T>
 
 # Resolves once every execution of the instance is waiting, or it has finished.
 extern ista fn idle<R>(self: Instance<R>) -> Future<Unit, Ista>
@@ -163,11 +163,11 @@ extern fn _stateName<R>(self: Instance<R>) -> String
 extern fn handle<T>() -> T
 
 # A test of `body`, run in an instance of its own (§18).
-fn test(title: String, body: ista async fn() -> Unit) -> Test:
+fn test(title: String, esc body: ista async fn() -> Unit) -> Test:
   Case(title: title, body: body)
 
 # A test of `body`, run inside the environment `setup` prepares (§18).
-fn test<E>(title: String, setup: Setup<E>, body: ista async fn(E) -> Unit) -> Test:
+fn test<E>(title: String, esc setup: Setup<E>, esc body: ista async fn(E) -> Unit) -> Test:
   test(title, async fn(): await setup(body))
 
 fn group(title: String, tests: Array<Test>) -> Test:
@@ -191,16 +191,16 @@ fn _marked(entry: Test, skipping: Bool, focusing: Bool) -> Test:
 type Setup<E> = ista async fn(ista async fn(E) -> Unit) -> Unit
 
 # Several environments as one (§18): the first outermost, the test receiving them as a tuple.
-fn setups<A, B>(a: Setup<A>, b: Setup<B>) -> Setup<(A, B)>:
+fn setups<A, B>(esc a: Setup<A>, esc b: Setup<B>) -> Setup<(A, B)>:
   _joined(a, b, fn(x: A, y: B): (x, y))
 
-fn setups<A, B, C>(a: Setup<A>, b: Setup<B>, c: Setup<C>) -> Setup<(A, B, C)>:
+fn setups<A, B, C>(esc a: Setup<A>, esc b: Setup<B>, esc c: Setup<C>) -> Setup<(A, B, C)>:
   _joined(setups(a, b), c, fn(p: (A, B), z: C): (p.0, p.1, z))
 
-fn setups<A, B, C, D>(a: Setup<A>, b: Setup<B>, c: Setup<C>, d: Setup<D>) -> Setup<(A, B, C, D)>:
+fn setups<A, B, C, D>(esc a: Setup<A>, esc b: Setup<B>, esc c: Setup<C>, esc d: Setup<D>) -> Setup<(A, B, C, D)>:
   _joined(setups(a, b, c), d, fn(p: (A, B, C), z: D): (p.0, p.1, p.2, z))
 
-fn setups<A, B, C, D, E>(a: Setup<A>, b: Setup<B>, c: Setup<C>, d: Setup<D>, e: Setup<E>) -> Setup<(
+fn setups<A, B, C, D, E>(esc a: Setup<A>, esc b: Setup<B>, esc c: Setup<C>, esc d: Setup<D>, esc e: Setup<E>) -> Setup<(
   A
   B
   C
@@ -210,18 +210,18 @@ fn setups<A, B, C, D, E>(a: Setup<A>, b: Setup<B>, c: Setup<C>, d: Setup<D>, e: 
   _joined(setups(a, b, c, d), e, fn(p: (A, B, C, D), z: E): (p.0, p.1, p.2, p.3, z))
 
 fn setups<A, B, C, D, E, G>(
-  a: Setup<A>
-  b: Setup<B>
-  c: Setup<C>
-  d: Setup<D>
-  e: Setup<E>
-  g: Setup<G>
+  esc a: Setup<A>
+  esc b: Setup<B>
+  esc c: Setup<C>
+  esc d: Setup<D>
+  esc e: Setup<E>
+  esc g: Setup<G>
 ) -> Setup<(A, B, C, D, E, G)>:
   _joined(setups(a, b, c, d, e), g, fn(p: (A, B, C, D, E), z: G): (p.0, p.1, p.2, p.3, p.4, z))
 
 # `outer` around `inner`, the test receiving their environments as `join` makes one of them, called
 # in the setup's ista code.
-fn _joined<O, I, J>(outer: Setup<O>, inner: Setup<I>, join: ista fn(O, I) -> J) -> Setup<J>:
+fn _joined<O, I, J>(esc outer: Setup<O>, esc inner: Setup<I>, esc join: ista fn(O, I) -> J) -> Setup<J>:
   async fn(body: ista async fn(J) -> Unit): await outer(
     async fn(o: O): await inner(async fn(i: I): await body(join(o, i)))
   )
@@ -240,7 +240,7 @@ fn assertEq<T: Encodable>(actual: T, expected: T):
 
 # Spawns `f` as an instance of its own, since a panic freezes the instance it happens in (§14), and
 # waits for its end: the message it panics with. Panics if `f` returns instead (§18).
-ista async fn expectPanic<R: Sendable>(f: sendable ista async fn() -> R) -> String:
+ista async fn expectPanic<R: Sendable>(esc f: sendable ista async fn() -> R) -> String:
   await _panicOf(spawn(f))
 
 ista async fn _panicOf<R: Sendable>(instance: Instance<R>) -> String:
@@ -323,14 +323,16 @@ struct FakeQueue<Q, T, K = String>:
   make: fn() -> Q
   _opened: _Opened<Q, K> = new _Opened<Q, K>{}
   _inboxes: _Inboxes<Q, T> = new _Inboxes<Q, T>{}
-  open: fn(K) -> Q = fn(key: K): _queueOf(_opened, make, key)
-  send: ista fn(Q, T) -> Unit = fn(queue: Q, message: T): _inboxOf(_inboxes, _opened, queue).send(
-    message
-  )
+  open: fn(K) -> Q = fn(key: K): _queueOf(_opened, make, clone(key))
+  send: ista fn(Q, T) -> Unit = fn(queue: Q, message: T): _inboxOf(
+    _inboxes
+    _opened
+    clone(queue)
+  ).send(clone(message))
   receive: ista fn(Q) -> Future<T, Ista> = fn(queue: Q): _inboxOf(
     _inboxes
     _opened
-    queue
+    clone(queue)
   ).receive()
 
 shared struct _Opened<Q, K>:
@@ -343,18 +345,20 @@ shared struct _Inboxes<Q, T>:
 
 # The messages waiting in the queue of `key`, oldest first.
 ista fn pending<Q, T, K>(self: FakeQueue<Q, T, K>, key: K) -> Array<T>:
-  _inboxOf(self._inboxes, self._opened, _queueOf(self._opened, self.make, key)).pending()
+  _inboxOf(self._inboxes, self._opened, _queueOf(self._opened, self.make, clone(key))).pending()
 
 # Sends `message` into the queue of `key`.
 ista fn post<Q, T, K>(self: FakeQueue<Q, T, K>, key: K, message: T):
-  _inboxOf(self._inboxes, self._opened, _queueOf(self._opened, self.make, key)).send(message)
+  _inboxOf(self._inboxes, self._opened, _queueOf(self._opened, self.make, clone(key))).send(
+    clone(message)
+  )
 
 # Sends `message` into `queue` revertibly, for a program's own revertible send to answer with.
 ista fn sendRevertible<Q, T, K>(self: FakeQueue<Q, T, K>, queue: Q, message: T) -> Revertible<T>:
-  _inboxOf(self._inboxes, self._opened, queue).sendRevertible(message)
+  _inboxOf(self._inboxes, self._opened, clone(queue)).sendRevertible(clone(message))
 
 # The queue of `key`, made the first time.
-fn _queueOf<Q, K>(opened: _Opened<Q, K>, make: fn() -> Q, key: K) -> Q:
+fn _queueOf<Q, K>(opened: _Opened<Q, K>, make: fn() -> Q, esc key: K) -> Q:
   for index in 0..opened->keys.length():
     if opened->keys[index] == key: return opened->queues[index]
   const made = make()
@@ -363,7 +367,7 @@ fn _queueOf<Q, K>(opened: _Opened<Q, K>, make: fn() -> Q, key: K) -> Q:
   made
 
 # The inbox of `queue`, one of those `opened` holds, made the first time.
-ista fn _inboxOf<Q, T, K>(inboxes: _Inboxes<Q, T>, opened: _Opened<Q, K>, queue: Q) -> Inbox<T>:
+ista fn _inboxOf<Q, T, K>(inboxes: _Inboxes<Q, T>, opened: _Opened<Q, K>, esc queue: Q) -> Inbox<T>:
   for index in 0..inboxes->queues.length():
     if inboxes->queues[index] == queue:
       return inboxes->inboxes[index]

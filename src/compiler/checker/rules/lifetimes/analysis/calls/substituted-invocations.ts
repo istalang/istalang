@@ -27,6 +27,7 @@ import type { NodeId } from '../state/node-numbering.ts';
 import { boundBy, type Instantiation } from './composition.ts';
 import { giveValue } from './given.ts';
 import { invokedOwn, witnessCalled } from './invocations.ts';
+import { type GivenArgument, type UnseenGiven, unseenGiven } from './unseen-given.ts';
 
 /** How a call is made, as a summary is applied at it (calls.ts). */
 interface Made {
@@ -47,7 +48,8 @@ export interface Runner {
     summary: Summary,
     bindings: Bindings,
   ) => void;
-  readonly unknown: (at: At, into: NodeId, given: readonly NodeId[]) => void;
+  /** Code nobody sees, given `given` (calls.ts `unknownCall`). */
+  readonly unknown: (at: At, into: NodeId, given: UnseenGiven) => void;
 }
 
 /**
@@ -147,7 +149,7 @@ function runPassed(at: At, substituted: Substituted, function_: NodeId, runner: 
     const of = { kind: 'parameter', index: known.index } as const;
     invokedOwn(at, { into: result, of, type, given });
   } else {
-    runner.unknown(at, result, [function_, ...argumentsGiven]);
+    runner.unknown(at, result, unseenGiven(at, function_, typedArguments(type, argumentsGiven)));
   }
 }
 
@@ -158,7 +160,7 @@ function runPassed(at: At, substituted: Substituted, function_: NodeId, runner: 
  * body that made it, that body's own.
  */
 function runWitness(at: At, substituted: Substituted, witness: WitnessInput, runner: Runner): void {
-  const { made, result, argumentsGiven } = substituted;
+  const { made, result, type, argumentsGiven } = substituted;
   const { context } = at.analysis;
   const { instance } = made;
   if (instance.kind === 'body') {
@@ -168,7 +170,7 @@ function runWitness(at: At, substituted: Substituted, witness: WitnessInput, run
   const calls = instance.kind === 'call' ? [instance.call] : instance.calls;
   const met = calls.flatMap((call) => context.witnessFor(witness, call) ?? []);
   if (met.length === 0) {
-    runner.unknown(at, result, argumentsGiven);
+    runner.unknown(at, result, unseenGiven(at, undefined, typedArguments(type, argumentsGiven)));
   }
   for (const each of met) {
     if (each.kind === 'function') {
@@ -189,7 +191,7 @@ function runOwn(
   runner: Runner,
 ): void {
   if (witness === undefined) {
-    runner.unknown(at, result, argumentsGiven);
+    runner.unknown(at, result, unseenGiven(at, undefined, typedArguments(type, argumentsGiven)));
   } else {
     const given = argumentsGiven.map((each) => [each]);
     invokedOwn(at, { into: result, of: witness, type, given });
@@ -203,13 +205,13 @@ function runOwn(
  */
 function runDeclared(
   at: At,
-  { made, result, argumentsGiven }: Substituted,
+  { made, result, type, argumentsGiven }: Substituted,
   { call, bound }: { readonly call: FunctionCall; readonly bound: (summary: Summary) => Summary },
   runner: Runner,
 ): void {
   const summary = at.analysis.context.calleeSummary(call);
   if (summary === undefined) {
-    runner.unknown(at, result, argumentsGiven);
+    runner.unknown(at, result, unseenGiven(at, undefined, typedArguments(type, argumentsGiven)));
     return;
   }
   const isAsync = call.function.qualifiers.async !== undefined;
@@ -229,4 +231,12 @@ function positionalBindings(argumentsGiven: readonly NodeId[]): Map<string, Boun
       { nodes: [node], owner: undefined },
     ]),
   );
+}
+
+/** `argumentsGiven`, each as `type`, the function invoked, takes it (unseen-given.ts). */
+function typedArguments(type: Type, argumentsGiven: readonly NodeId[]): readonly GivenArgument[] {
+  return argumentsGiven.map((node, position) => ({
+    nodes: [node],
+    passing: type.kind === 'function' ? type.parameters[position]?.passing : undefined,
+  }));
 }

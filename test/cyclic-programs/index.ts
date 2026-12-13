@@ -126,7 +126,7 @@ export const cyclicPrograms: readonly CyclicCase[] = [
       'type PickNode<T> = match T:',
       '  case Int: MatchNode',
       '  case _: MatchNode',
-      'ista fn linkMatch<T>(s: Shared<PickNode<T>?>, v: PickNode<T>): s->value = v',
+      'ista fn linkMatch<T>(s: Shared<PickNode<T>?>, esc v: PickNode<T>): s->value = v',
     ],
   },
   {

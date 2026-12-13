@@ -6,11 +6,13 @@ import type { Pass } from './pass.ts';
 import { contexts } from './passes/contexts/index.ts';
 import { importPaths } from './passes/import-paths/index.ts';
 import { marksAsSets } from './passes/marks-as-sets/index.ts';
+import { parameterWords } from './passes/parameter-words/index.ts';
 
 export const passes = {
   'marks-as-sets': marksAsSets,
   contexts,
   'import-paths': importPaths,
+  'parameter-words': parameterWords,
 } satisfies Record<string, Pass>;
 
 export type PassName = keyof typeof passes;

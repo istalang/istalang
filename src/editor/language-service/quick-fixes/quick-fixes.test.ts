@@ -18,12 +18,16 @@ function fixesIn(text: string) {
   return quickFixesAt(program, module, { start: 0, end: text.length });
 }
 
+const sink = 'trait Sink: confined ista fn put(self: Self)\nstruct Mine {}\n';
+const keeper = 'shared struct Keeper { all: Array<Array<Int>> = [] }\n';
+const each = 'fn each(rows: Array<Array<Int>>, f: fn(Array<Int>)): for r in rows: f(r)\n';
+
 describe('a quick fix', () => {
   it.each([
     [
       2143,
-      'fn f(mut mut xs: Array<Int>) -> Array<Int>: xs\n',
-      'fn f(mut xs: Array<Int>) -> Array<Int>: xs\n',
+      'fn f(mut mut xs: Array<Int>) -> Array<Int>: { xs.push(1); xs }\n',
+      'fn f(mut xs: Array<Int>) -> Array<Int>: { xs.push(1); xs }\n',
     ],
     [2144, 'fn f(mut ...xs: Int) -> Int: 1\n', 'fn f(...xs: Int) -> Int: 1\n'],
     [2144, 'fn f(xs: mut Array<Int>) -> Int: 1\n', 'fn f(xs: Array<Int>) -> Int: 1\n'],
@@ -33,6 +37,32 @@ describe('a quick fix', () => {
       5009,
       'fn f() -> Int: { let (a, b) = (1, 2); a + b }\n',
       'fn f() -> Int: { const (a, b) = (1, 2); a + b }\n',
+    ],
+    [
+      5181,
+      `${keeper}${each}fn all(rows: Array<Array<Int>>, k: Keeper): each(rows, fn(r): k->all.push(r))\n`,
+      `${keeper}${each}fn all(rows: Array<Array<Int>>, k: Keeper): each(rows, fn(r): k->all.push(clone(r)))\n`,
+    ],
+    [
+      5182,
+      'fn later(f: fn() -> Int) -> fn() -> Int: f\n',
+      'fn later(esc f: fn() -> Int) -> fn() -> Int: f\n',
+    ],
+    [
+      5183,
+      'fn size(esc xs: Array<Int>) -> Int: xs.length()\n',
+      'fn size(xs: Array<Int>) -> Int: xs.length()\n',
+    ],
+    [
+      5184,
+      `${keeper}fn keep(mut esc xs: Array<Int>, k: Keeper): k->all.push(xs)\n`,
+      `${keeper}fn keep(esc xs: Array<Int>, k: Keeper): k->all.push(xs)\n`,
+    ],
+    [5185, 'fn f(mut n: Int) -> Int: n\n', 'fn f(n: Int) -> Int: n\n'],
+    [
+      5188,
+      `${sink}@Doc{"puts"}\nista fn put(self: Mine): ()\nista fn made() -> any(Sink): Mine{}\n`,
+      `${sink}@Doc{"puts"}\nconfined ista fn put(self: Mine): ()\nista fn made() -> any(Sink): Mine{}\n`,
     ],
     [
       5146,
@@ -48,6 +78,19 @@ describe('a quick fix', () => {
     }
     expect(applyEdits(text, fix.edits)).toBe(fixed);
     expect(codesOf(fixed)).not.toContain(code);
+  });
+
+  it('for 5180 writes esc on the parameter, or keeps a clone where it is kept', () => {
+    const text = `${keeper}fn keep(xs: Array<Int>, k: Keeper): k->all.push(xs)\n`;
+    expect(codesOf(text)).toContain(5180);
+    const fixed = fixesIn(text).map((fix) => fix.kind === 'edits' && applyEdits(text, fix.edits));
+    expect(fixed).toEqual([
+      `${keeper}fn keep(esc xs: Array<Int>, k: Keeper): k->all.push(xs)\n`,
+      `${keeper}fn keep(xs: Array<Int>, k: Keeper): k->all.push(clone(xs))\n`,
+    ]);
+    for (const fixedText of fixed) {
+      expect(codesOf(fixedText as string)).not.toContain(5180);
+    }
   });
 
   it('declares const a let written after an annotation', () => {

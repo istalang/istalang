@@ -340,7 +340,7 @@ describe('variance words', () => {
 
 describe('type parameter packs', () => {
   it('reads `...A` as a pack, beside plain type parameters', () => {
-    expect(dumpClean('module', 'fn logged<...A, R>(f: fn(...A) -> R): f')).toContain(
+    expect(dumpClean('module', 'fn logged<...A, R>(esc f: fn(...A) -> R): f')).toContain(
       `[(TypeBinder _ isPack A _ _) ${typeBinder('R')}]`,
     );
   });

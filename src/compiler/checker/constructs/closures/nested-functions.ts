@@ -41,6 +41,7 @@ import { isPack, packRestSlot, type RestSlot } from '../../types/type/functions/
 import { plainValue } from '../../types/type/functions/passing.ts';
 import type { FunctionType, ParameterSlot, Type } from '../../types/type/index.ts';
 import { errorType, unitType } from '../../types/type/primitives.ts';
+import { misplacedWords } from '../../types/written/written-words.ts';
 import { blockTail, type Produced } from '../agreement/agreement.ts';
 import {
   checkPatternParameter,
@@ -171,6 +172,9 @@ export function nestedParameters(
       const count = slots?.parameters.length;
       context.report(checkerDiagnostics.parameterTypeUnknown(site.span, node.name?.text, count));
       return [{ node, type: errorType, passing: plainValue, rest: restOf(node) }];
+    }
+    for (const misplaced of misplacedWords(node.words, parameter.type)) {
+      context.report(misplaced);
     }
     return [{ node, ...parameter, rest: restOf(node) }];
   });

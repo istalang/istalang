@@ -237,15 +237,8 @@ function bothHeld(first: Held, second: Held): Held {
  * recursive value type holds nothing more where it recurs.
  */
 function reachFold(checker: CheckerContext, options: ReachOptions): ValueFold<Reached> {
-  const { grain, unknown = 'anything', isUnbounded } = options;
-  const unbounded = (part: Type): part is NominalType =>
-    grain === 'nodes' && part.kind === 'nominal' && isUnbounded(part);
-  const nodeOf = (part: Type): NodeKind | undefined => {
-    if (isHandleType(part)) {
-      return part.entity;
-    }
-    return unbounded(part) ? unboundedKind(part) : undefined;
-  };
+  const { grain, unknown = 'anything' } = options;
+  const nodeOf = (part: Type) => nodeKindOf(part, options);
   const ownOf = grain === 'handles' ? relevantOwn(checker, unknown) : copiedOwn(unknown);
   return {
     // A node reached again through cells is reached still, a parent pointer, its cells walked once.
@@ -271,6 +264,34 @@ function reachFold(checker: CheckerContext, options: ReachOptions): ValueFold<Re
       nodeOf(part) === undefined ? held : { top: holdsNone, inner: bothHeld(held.top, held.inner) },
     settled: ({ top }) => top.any,
   };
+}
+
+/** The node a value of `type` is itself at `options`' grain: a handle's, or an unbounded value's. */
+function nodeKindOf(type: Type, { grain, isUnbounded }: ReachOptions): NodeKind | undefined {
+  if (type.kind !== 'nominal') {
+    return undefined;
+  }
+  if (isHandleType(type)) {
+    return type.entity;
+  }
+  return grain === 'nodes' && isUnbounded(type) ? unboundedKind(type) : undefined;
+}
+
+/**
+ * Whether a value of `type` is only its parts at `options`' grain: a struct, tuple or anonymous
+ * struct that is no node itself, so what holds it directly holds its parts' nodes and no other.
+ * A union, a function or a type not known yet may be a node itself, so none is.
+ */
+export function isOnlyItsParts(type: Type, options: ReachOptions): boolean {
+  switch (type.kind) {
+    case 'nominal':
+      return nodeKindOf(type, options) === undefined;
+    case 'tuple':
+    case 'anonymous':
+      return true;
+    default:
+      return false;
+  }
 }
 
 /** What a part holds itself at the `handles` grain: as relevant as it is (the banner). */

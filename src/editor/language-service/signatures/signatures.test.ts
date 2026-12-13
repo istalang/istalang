@@ -24,6 +24,9 @@ function genericsEnd(label: string, from: number): number {
   return label.length;
 }
 
+/** A head's `confined`, which comes before `extern`, if it writes one. */
+const confinedPrefix = /^(?<confined>confined )?/u;
+
 it("prints every std function's head, its type parameters too, as the formatter does", () => {
   const { program } = mainProgram('');
   const checker = checkProgram(program);
@@ -36,9 +39,11 @@ it("prints every std function's head, its type parameters too, as the formatter 
         .map((declaration) => {
           const { label } = signatureOf(checker, declaration);
           const named = label.indexOf(declaration.name.text) + declaration.name.text.length;
+          const head = label.slice(0, genericsEnd(label, named));
+          // The label leaves `extern` out, which the formatter prints after `confined`.
           return {
             formatted,
-            head: `${declaration.isExtern ? 'extern ' : ''}${label.slice(0, genericsEnd(label, named))}`,
+            head: declaration.isExtern ? head.replace(confinedPrefix, '$<confined>extern ') : head,
           };
         });
     });

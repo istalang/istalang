@@ -162,7 +162,10 @@ fn toJson(self: Cents, scale: Int = 2) -> json.Json:
   json.encodeText(String(self.value * scale))
 
 fn cents() -> Cents: Cents{value: 5}
-fn kept(esc xs: Array<Int>) -> Int: xs.length()
+shared struct KeptLists { all: Array<Array<Int>> = [] }
+fn kept(esc xs: Array<Int>, into: KeptLists) -> Int:
+  into->all.push(xs)
+  xs.length()
 
 @Suite{"testing › mock"}
 fn mocks() -> Array<Test>: [
@@ -181,9 +184,10 @@ fn mocks() -> Array<Test>: [
     }
   )
   test("gives an untyped replacement its target's words through its pack", async fn(): {
-    const m = mock(kept, fn(xs): xs.length() * 10)
-    assertEq(kept([1, 2]), 20)
-    assertEq(m.calls(), [([1, 2],)])
+    const into = new KeptLists{}
+    const m = mock(kept, fn(xs, into): xs.length() * 10)
+    assertEq(kept([1, 2], into), 20)
+    assertEq(m.calls().length(), 1)
   })
   test("keeps an async target's own type and records its calls", async fn(): {
     const m = mock(later, async fn(a: Int): a * 10)

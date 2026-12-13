@@ -74,10 +74,11 @@ export function compareWrittenTypes(
   const [a, b] = types;
   const same = a !== undefined && b !== undefined && sameNormalForm(a, b);
   const sameKey = a !== undefined && b !== undefined && typeKeys.typeKey(a) === typeKeys.typeKey(b);
+  // Each assigns in a binding, not a result: a function parameter given back would need `esc`.
   const assignCodes = codesOf(
     ...declarations,
-    `fn _forward(x: ${first}) -> ${second}: x`,
-    `fn _backward(x: ${second}) -> ${first}: x`,
+    `fn _forward(x: ${first}): { const y: ${second} = x; _ = y }`,
+    `fn _backward(x: ${second}): { const y: ${first} = x; _ = y }`,
   );
   return { syntaxErrors, same, sameKey, assignCodes };
 }

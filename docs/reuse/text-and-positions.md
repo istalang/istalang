@@ -15,7 +15,7 @@ tags: [reuse, text, spans, positions, code-points]
 - create an immutable `SourceText` (strips leading BOM) → `createSourceText`, `SourceText` (`src/foundation/text/source-text.ts`)
 - slice the source text under a `Span` → `textOf` (`src/foundation/text/span.ts`)
 - test whether one `Span` lies wholly inside another → `encloses` (`src/foundation/text/span.ts`)
-- edit a text by spans (replace, insert), in text order, refusing overlapping edits → `Edit`, `insertion`, `applyEdits`, `inTextOrder` (`src/foundation/text/edits.ts`); never splice offsets by hand
+- edit a text by spans (replace, insert), in text order, refusing overlapping edits → `Edit`, `insertion`, `applyEdits`, `inTextOrder` (`src/foundation/text/edits.ts`); never splice offsets by hand; an edit made over earlier rounds of edits, back in the text before them → `editBefore` (same file); a rewrite pass's edits asked again until none are due → `editsToFixedPoint` (`scripts/rewrite/pass.ts`)
 - convert between UTF-16 offsets and 0-based `{ line, column }` on a `SourceText` → `lineMapOf`, `LineMap` (`src/foundation/text/line-map.ts`)
 - find the span of one line's text, without its line break → `LineMap.lineSpan` (`src/foundation/text/line-map.ts`); never `offsetAt` with a column past the line's end
 - convert a UTF-16 offset to 0-based `{ line, column }` from `lineStarts` alone → `positionIn` (`src/foundation/text/line-map.ts`)
