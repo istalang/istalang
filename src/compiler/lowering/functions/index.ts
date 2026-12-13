@@ -48,6 +48,7 @@ import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { type ClosedCall, closeCallWithin } from '../calls/closed-calls.ts';
 import type { FunctionContext, Lowering } from '../context.ts';
 import type { LoweringChecker } from '../declared-types.ts';
+import { loadBehind } from '../flow/places/parts.ts';
 import { VariableRegisters } from '../flow/variables.ts';
 import { awaitFuture } from '../flow/waits/prelude.ts';
 import { writeFlow } from '../flow/writer.ts';
@@ -239,22 +240,12 @@ class FunctionLowering implements EntryContext {
    */
   #passedOn(
     values: readonly Register[],
-    cells: ReadonlyMap<Register, Register>,
+    cells: ReadonlyMap<Register, Type>,
     span: AnchoredSpan,
   ): readonly Register[] {
     return values.map((variable) => {
-      const left = cells.get(variable);
-      if (left === undefined) {
-        return variable;
-      }
-      const value = this.code.borrow(this.code.typeOf(left));
-      this.code.emit({
-        kind: 'load',
-        span,
-        dst: value,
-        place: { root: { kind: 'cell', register: variable }, path: [] },
-      });
-      return value;
+      const inCell = cells.get(variable);
+      return inCell === undefined ? variable : loadBehind(this, variable, inCell, span);
     });
   }
 
