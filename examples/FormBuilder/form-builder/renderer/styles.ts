@@ -12,16 +12,24 @@ export function cx(...lists: readonly (string | false | null | undefined)[]): st
   return lists.filter(Boolean).join(' ');
 }
 
-/** The focus ring every interactive element shows from the keyboard. */
-const focusRing =
-  'outline-none focus-visible:ring-4 focus-visible:ring-fb-accent/25 focus-visible:border-fb-accent';
+/**
+ * The focus ring every interactive element shows when it is focused from the keyboard, or, a text
+ * box, focused at all (browsers match `:focus-visible` on any focus of one). `Within` and `Peer`
+ * draw it on an element whose focus is a control inside it or beside it: a chip's label, a
+ * switch's track. Tailwind finds whole class names only, so each one is spelled out.
+ */
+export const focusRing =
+  'outline-none focus-visible:border-fb-accent focus-visible:ring-4 focus-visible:ring-fb-accent/25';
+export const focusRingWithin = 'has-focus-visible:ring-4 has-focus-visible:ring-fb-accent/25';
+export const focusRingPeer = 'peer-focus-visible:ring-4 peer-focus-visible:ring-fb-accent/25';
 
 /** A text box: an input, textarea or select. */
 export const textBox = cx(
   'w-full min-w-0 rounded-fb border border-fb-line bg-fb-surface px-3.5 py-2.5 text-sm text-fb-ink shadow-xs',
   'placeholder:text-fb-muted/70 transition-[border-color,box-shadow] duration-150',
-  'hover:border-fb-muted/50 focus:border-fb-accent focus:ring-4 focus:ring-fb-accent/20 focus:outline-none',
-  'aria-invalid:border-fb-danger aria-invalid:focus:ring-fb-danger/20',
+  'hover:border-fb-muted/50',
+  focusRing,
+  'aria-invalid:border-fb-danger aria-invalid:focus-visible:ring-fb-danger/25',
   // `:read-only` matches every control a user can't type in (a select too), so the attribute is
   // read instead.
   // biome-ignore lint/security/noSecrets: a class list, whose brackets read as entropy.
@@ -71,7 +79,8 @@ export const chip = cx(
   'inline-flex cursor-pointer items-center gap-2 rounded-full border border-fb-line bg-fb-surface px-3.5 py-1.5 text-sm text-fb-ink transition-colors duration-150',
   'hover:border-fb-accent/60 has-checked:border-fb-accent has-checked:bg-fb-accent/10 has-checked:text-fb-accent',
   'aria-pressed:border-fb-accent aria-pressed:bg-fb-accent/10 aria-pressed:text-fb-accent',
-  'has-disabled:cursor-not-allowed has-disabled:opacity-60 has-focus-visible:ring-4 has-focus-visible:ring-fb-accent/25',
+  'has-disabled:cursor-not-allowed has-disabled:opacity-60',
+  focusRingWithin,
 );
 
 /** A group of nodes framed together: a section, a repeat, a variant. */

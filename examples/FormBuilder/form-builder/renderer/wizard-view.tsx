@@ -13,7 +13,7 @@ import { ArrowLeft, ArrowRight, Check, TriangleAlert } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { type ReactNode, useState } from 'react';
 import { ErrorList } from './error-list.tsx';
-import { cx, secondaryButton } from './styles.ts';
+import { cx, focusRing, secondaryButton } from './styles.ts';
 import { texts } from './texts.ts';
 import { type FormNode, type LayoutNode, showsErrors } from './tree.ts';
 
@@ -121,7 +121,10 @@ function StepButton({
   return (
     <button
       type="button"
-      className="group flex items-center gap-2 rounded-full py-1 pe-3 ps-1 text-sm font-medium text-fb-muted outline-none transition-colors duration-150 hover:text-fb-ink focus-visible:ring-4 focus-visible:ring-fb-accent/25 aria-current:text-fb-ink aria-invalid:text-fb-danger"
+      className={cx(
+        'flex items-center gap-2 rounded-full py-1 pe-3 ps-1 text-sm font-medium text-fb-muted transition-colors duration-150 hover:text-fb-ink aria-current:text-fb-ink aria-invalid:text-fb-danger',
+        focusRing,
+      )}
       aria-current={current ? 'step' : undefined}
       aria-invalid={invalid}
       onClick={open}
