@@ -1,8 +1,8 @@
 /**
  * How the copy demands follow values through a flow and a callee's summary: what a value is read
- * out of at its base, what a call passes for a parameter, and which parameter an input of a summary
- * is or is read out of, and what made a value. Blame (blame.ts), keeps (kept-twice.ts) and events
- * (events.ts) read calls alike through these.
+ * out of at its base, what a call passes at the base of a parameter, which parameter an input of a
+ * summary is read out of, and what made a value. Blame (blame.ts), keeps (keeps.ts) and disposals
+ * (holders/disposals.ts) read calls alike through these.
  */
 
 import type { Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
@@ -123,10 +123,4 @@ export function rootParameterOf(input: Input): number | undefined {
     return input.index;
   }
   return input.kind === 'path' ? rootParameterOf(input.of) : undefined;
-}
-
-/** The call that made `value`, through the copies handing it on. */
-export function producingCall(copy: CopyFlow, value: ValueId): OperationOf<'call'> | undefined {
-  const origin = originOf(copy, value);
-  return origin?.op === 'call' ? origin : undefined;
 }

@@ -14,8 +14,9 @@
  *   holder it came from is followed instead.
  * - **Kept in a holder:** a holder reaching the opened node through what it keeps was given it by a
  *   call keeping an argument in it (its summary) or a write into it.
- * - **Held by state:** what state holds the flow gave it out of the opened variable, at a copy out
- *   of it it held on past (`copiedOutOf`).
+ * - **Kept from the opener:** a keep of the opener's value, or a part read out of it, into a holder
+ *   of the opened node while the opener lives on, is where that holder appeared (`keptInHolders`): a
+ *   handle keeps into its state.
  */
 
 import type { NodeOf } from '../../../syntax/tree/node.ts';
@@ -76,33 +77,6 @@ export function extraHoldersOf(
 }
 
 /**
- * Where a second holder of `variable`'s value appeared before `at`, whatever came to hold it: each
- * copy out of it it holds on past, owned rather than borrowed, or written into a variable. For an opening whose other holder
- * is state, which holds what the flow gave it.
- */
-export function copiedOutOf(
-  copy: CopyFlow,
-  variable: ValueId,
-  at: FlowPosition,
-): readonly ExtraHolder[] {
-  return copy.flow.blocks.flatMap(({ operations }) =>
-    operations.flatMap((operation) => {
-      const position = copy.positionOf(operation);
-      const site = operation.op === 'copy' ? copy.siteOf(operation.into) : undefined;
-      return operation.op === 'copy' &&
-        operation.from === variable &&
-        site !== undefined &&
-        position !== undefined &&
-        copy.runsBefore(position, at) &&
-        copy.holdsAt(variable, position) &&
-        isOwned(copy, operation.into)
-        ? [{ site, value: operation.into }]
-        : [];
-    }),
-  );
-}
-
-/**
  * Where the flow kept `opener`'s value, or a part read out of it, before `at` in one of `holders`
  * while the opener lived on past the keep: the second holder's site, as the keep handed it on (a
  * handle keeps into its state).
@@ -145,20 +119,6 @@ export function keptInHolders(
       ? [{ site, value }]
       : [];
   });
-}
-
-/** Whether `value` is a holder of its own: not borrowed, or written into a variable. */
-function isOwned(copy: CopyFlow, value: ValueId): boolean {
-  return (
-    !copy.borrows(value) ||
-    copy.flow.values.some(
-      (each, variable) =>
-        each.kind === 'variable' &&
-        copy
-          .writersOf(variable)
-          .some(({ operation }) => operation.op === 'copy' && operation.from === value),
-    )
-  );
 }
 
 /** How a search goes on from a value, as of a position. */
