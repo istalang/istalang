@@ -44,3 +44,7 @@ phases:
     title: Test-build tokens
     needs: [p3a]
     worktree: own
+  - id: p4c
+    title: Disposal code in copy demands
+    needs: [p4a]
+    worktree: own
