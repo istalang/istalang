@@ -15,6 +15,7 @@
 
 import type { ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { type Input, inputKey, rootInput, sameInput } from '../../input.ts';
+import { joinedValue } from '../../summaries/given-value.ts';
 import { type Summary, summaryOf } from '../../summaries/summary.ts';
 import {
   type Effect,
@@ -22,11 +23,13 @@ import {
   type GivenValue,
   type ResultRelation,
   relationKey,
+  unrelatedValue,
 } from '../../summaries/summary-items.ts';
 import type { BodyAnalysis } from '../body.ts';
 import { type FlowState, type Given, joinedStates } from '../state/flow-state.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import type { InputSlot } from '../state/nodes.ts';
+import { partsApartOf } from '../state/paths.ts';
 import { apart, type Candidate, candidatesIn } from './inputs.ts';
 
 /** A state where the function returns, and the value it returns there. */
@@ -206,13 +209,77 @@ function resultsOf(
   const settlesSelfReaching = returned.some(
     ({ state, value }) => state.gives.get(value)?.reachesItself === true,
   );
+  const parts = isAsync ? undefined : partsGiven(analysis, returned, slots);
   return {
-    result: { relations: [...result.values()], reachesItself: !isAsync && selfReaching },
+    result: {
+      relations: [...result.values()],
+      reachesItself: !isAsync && selfReaching,
+      ...(parts === undefined ? {} : { parts }),
+    },
     gives: {
       relations: [...gives.values()],
       reachesItself: isAsync ? selfReaching : settlesSelfReaching,
     },
   };
+}
+
+/**
+ * How each part of what the function returns relates to each input, where every return gives its
+ * parts apart (`partsApartOf`), each part what any return gives there (`joinedValue`); none where
+ * any return gives a value whose parts aren't known, or two parts holding one node no input
+ * relates to (`shareMadeHere`), which relations to the inputs can't say.
+ */
+function partsGiven(
+  analysis: BodyAnalysis,
+  returned: readonly (Return & { readonly value: ValueId })[],
+  slots: readonly InputSlot[],
+): ReadonlyMap<string, GivenValue> | undefined {
+  const byReturn = returned.map(({ state, value }): GivenValue => {
+    const parts = partsApartOf(analysis.nodes, state, value);
+    if (shareMadeHere(analysis, state, [...parts.values()], slots)) {
+      return unrelatedValue;
+    }
+    const values = [...parts].map(([key, node]): [string, GivenValue] => [
+      key,
+      {
+        relations: slots.flatMap((slot) =>
+          resultRelations(state, node, analysis.inputNodeOf(slot)).map((relation) => ({
+            input: slot.input,
+            relation,
+          })),
+        ),
+        reachesItself: false,
+      },
+    ]);
+    return { ...unrelatedValue, ...(parts.size === 0 ? {} : { parts: new Map(values) }) };
+  });
+  return byReturn.length === 0 ? undefined : joinedValue(byReturn).parts;
+}
+
+/**
+ * Whether two of `parts` hold or reach one node no input is, holds or reaches: a caller relating
+ * each part to the inputs alone would hold them apart.
+ */
+function shareMadeHere(
+  analysis: BodyAnalysis,
+  state: FlowState,
+  parts: readonly NodeId[],
+  slots: readonly InputSlot[],
+): boolean {
+  const inputs = slots.map((slot) => analysis.inputNodeOf(slot));
+  const ofInputs = (node: NodeId) =>
+    inputs.some(
+      (input) =>
+        input === node || state.reach.aliases(input, node) || state.reach.reaches(input, node),
+    );
+  const held = (part: NodeId) =>
+    new Set([part, ...state.reach.aliasesOf(part), ...state.reach.reachedFrom(part)]);
+  return parts.some((first, index) => {
+    const ofFirst = held(first);
+    return parts
+      .slice(index + 1)
+      .some((second) => [...held(second)].some((node) => ofFirst.has(node) && !ofInputs(node)));
+  });
 }
 
 function related(state: FlowState, first: NodeId, second: NodeId): boolean {

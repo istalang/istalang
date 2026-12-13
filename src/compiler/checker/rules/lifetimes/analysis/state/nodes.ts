@@ -195,10 +195,10 @@ export class Nodes {
     return node >= this.#size && node < 2 * this.#size ? node - this.#size : undefined;
   }
 
-  /** Whether the node stands for a compiler-owned cell, including a saved capture or settlement. */
+  /** Whether the node stands for a compiler-owned cell, including a saved capture or a related slot. */
   isCellNode(node: NodeId): boolean {
     const part = this.pathOf(node)?.part;
-    return part?.kind === 'capture' || part?.kind === 'settlement'
+    return part?.kind === 'capture' || part?.kind === 'related'
       ? this.isCellNode(part.source)
       : this.variableInCell(node) !== undefined;
   }
@@ -230,8 +230,8 @@ export class Nodes {
    * A field a trait requires is no part a path names: its read is a call (../operations.ts).
    */
   partKey(part: NodePart): string {
-    if (part.kind === 'settlement') {
-      return `settlement:${part.source}`;
+    if (part.kind === 'related') {
+      return `related:${part.source}`;
     }
     if (part.kind === 'capture') {
       return `capture:${part.closure}:${part.index}`;
