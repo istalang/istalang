@@ -5,11 +5,9 @@
  * the flow as lowering does, trusting no fact (surface/flow/held-reads.ts `readFactsOf`).
  *
  * - **A holder alive at an operation** is one used after it, or by it as a value: a variable past
- *   its last use has let go (rule 3); a parameter taken plain or by `&`, a capture, a global and a
- *   transient (§7.1, its cell shared by every execution) are held by what the flow doesn't own the
- *   whole time it runs.
- * - **A temporary holds** unless it is a read that borrows (held-reads.ts): a copy out of a value or
- *   a part read, used while nothing changes it.
+ *   its last use has let go (rule 3); what the flow doesn't own is held the whole time it runs, and
+ *   a temporary holds unless it borrows, each as surface/flow/holder-kinds.ts says, as lowering
+ *   lets go.
  * - **From `clone`:** what a `clone` call gives, and a variable only such values are written into.
  *   A `clone` of a variable at its last use holding only what the flow made shares nothing another
  *   holder keeps, so it counts as no `clone` (rule 2): the value is the source's, handed on.
@@ -22,7 +20,7 @@ import type { NestedParameter } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { isCloneFunction } from '../../surface/declared/clone-function.ts';
 import { ownsParameter } from '../../surface/declared/owned-parameters.ts';
-import { referenceParameters, successorsOf, transientsOf } from '../../surface/flow/flow-graph.ts';
+import { referenceParameters, successorsOf } from '../../surface/flow/flow-graph.ts';
 import type {
   BlockId,
   FlowFunction,
@@ -31,6 +29,7 @@ import type {
   ValueId,
 } from '../../surface/flow/flow-ir.ts';
 import { heldReads, readFactsOf } from '../../surface/flow/held-reads.ts';
+import { type FlowOwnership, holderKindOf } from '../../surface/flow/holder-kinds.ts';
 import { lifeEndsOf, liveAfterOf } from '../../surface/flow/liveness.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
 import { clonesOf, type GivingCall } from '../flow/given-values.ts';
@@ -120,7 +119,9 @@ export function copyFlowOf(
   const facts = readFactsOf(flow, checker, references);
   const held = heldReads(flow, facts);
   const liveAfter = liveAfterOf(flow, facts);
-  const heldThroughout = (value: ValueId) => isHeldThroughout(flow, value, parameters);
+  const ownership = ownershipOf(parameters, held);
+  const kindOf = (value: ValueId) => holderKindOf(flow, value, ownership);
+  const heldThroughout = (value: ValueId) => kindOf(value) === 'outside';
   const givesMade = (operation: Operation) =>
     operation.op === 'copy' && isMade(producers.get(operation.from), summaryAt);
   // Read once the flow is built: whether a clone hands on reads the keeps, which read the flow.
@@ -151,10 +152,7 @@ export function copyFlowOf(
     lingersBefore: (holder, at) => holderEnds().lingersBefore(holder, at),
     heldThroughout,
     heldRead: (value) => held.has(value),
-    borrows: (value) => {
-      const producer = producers.get(value);
-      return (producer?.op === 'copy' || producer?.op === 'read') && !held.has(value);
-    },
+    borrows: (value) => kindOf(value) === 'borrowing',
     fromClone: (value) => copy.clonedBy(value).length > 0,
     clonedBy: (value) => {
       const calls = clonesOf(flow, (callee) => isCloneFunction(checker, callee)).get(value) ?? [];
@@ -217,25 +215,15 @@ function valuesWritten(operation: Operation): readonly ValueId[] {
   return 'into' in operation ? [operation.into] : [];
 }
 
-/**
- * Whether what the flow doesn't own holds `value` the whole run: a parameter taken plain or by `&`
- * (its caller's), a capture, a global; every parameter where its words are unknown.
- */
-function isHeldThroughout(flow: FlowFunction, value: ValueId, parameters: FlowParameters): boolean {
-  const found = flow.values[value];
-  if (
-    found?.kind === 'global' ||
-    flow.captures.includes(value) ||
-    transientsOf(flow).includes(value)
-  ) {
-    return true;
-  }
-  const index = flow.parameters.indexOf(value);
-  if (index < 0) {
-    return false;
-  }
-  const parameter = parameters?.[index];
-  return parameter === undefined || !ownsParameter(parameter);
+/** What the demands know of a flow's holders: the parameters it owns, as their words say. */
+function ownershipOf(parameters: FlowParameters, held: ReadonlySet<ValueId>): FlowOwnership {
+  return {
+    ownsParameter: (index) => {
+      const parameter = parameters?.[index];
+      return parameter !== undefined && ownsParameter(parameter);
+    },
+    holds: (read) => held.has(read),
+  };
 }
 
 /** The variable a temporary `value` copies at a name, if it does. */

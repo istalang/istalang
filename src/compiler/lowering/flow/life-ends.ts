@@ -6,12 +6,12 @@
  * going to it, which no successor lives on past (a branch's test, its last use). A copy out of it
  * just before then moves instead (`CodeWriter.letGoAtLastUse`).
  *
- * - **Not every variable:** not one in a cell, whose closures hold it too; one the frame borrows, a
- *   parameter or a capture, or a transient's (§7.1); nor a parameter of a flow written inline, a
- *   default's, which the entry holds on past it.
- * - **A held read** is a holder of its own; one in the variable's own register, or borrowing, is
- *   not. Letting it go at its last use rather than its statement's end is seen only by what writes
- *   copy, so only where its type reaches no disposable; one that may reach one lets go where its
+ * - **Which holders let go early** at all is checker surface/flow/holder-kinds.ts's answer, the
+ *   checker's too: a variable the flow owns and a held read; the frame says which parameters it
+ *   owns (one in a register of its own), none of a flow written inline. Only a held read in the
+ *   variable's own register, or a borrowed one, is lowering's to rule out.
+ * - **A held read** letting go at its last use rather than its statement's end is seen only by
+ *   what writes copy, so it does only where its type reaches no disposable; one that may reach one lets go where its
  *   construct releases it (§16), a read of a variable at a name too, which a release lists apart
  *   (`endsAtRelease`, checker surface/flow/releases.ts).
  * - **One whose type may reach a disposable** lets go at its block's end (§16), or where checker
@@ -26,6 +26,7 @@ import { successorsOf } from '../../checker/surface/flow/flow-graph.ts';
 import type { BlockId, FlowFunction, ValueId } from '../../checker/surface/flow/flow-ir.ts';
 import { handsOverAt, type ParametersOf } from '../../checker/surface/flow/hand-overs.ts';
 import type { ReadFacts } from '../../checker/surface/flow/held-reads.ts';
+import { type FlowOwnership, holderKindOf } from '../../checker/surface/flow/holder-kinds.ts';
 import { type LifeEnd, lifeEndsOf } from '../../checker/surface/flow/liveness.ts';
 import { namedReadEndsOf } from '../../checker/surface/flow/releases.ts';
 import { type FlowPosition, positionKey } from '../../checker/surface/flow/uses.ts';
@@ -125,22 +126,35 @@ export class LastUses {
     }
   }
 
-  /** Whether `holder`, in `register`, may let go before its scope's end at all (the banner). */
+  /**
+   * Whether `holder`, in `register`, may let go before its scope's end at all: as checker
+   * surface/flow/holder-kinds.ts says, and for a held read, in a register of its own.
+   */
   #endsHere(holder: ValueId, register: Register): boolean {
-    const value = this.#flow.values[holder];
+    const kind = holderKindOf(this.#flow, holder, this.#ownership);
     const { code, variables } = this.#scope.context();
-    if (code.isBorrowed(register) || code.isTransient(register)) {
-      return false;
-    }
-    if (value?.kind === 'temporary') {
-      return this.#scope.holds(holder) && !variables.isVariable(register);
-    }
     return (
-      value?.kind === 'variable' &&
-      !value.inCell &&
-      !(this.#scope.inline && this.#flow.parameters.includes(holder))
+      kind === 'variable' ||
+      (kind === 'heldRead' && !(code.isBorrowed(register) || variables.isVariable(register)))
     );
   }
+
+  /**
+   * What the flow owns: a parameter the frame holds in a register of its own (its words, as the
+   * frame reads them), none of a flow written inline, whose entry holds its parameters.
+   */
+  readonly #ownership: FlowOwnership = {
+    ownsParameter: (index) => {
+      const parameter = this.#flow.parameters[index];
+      const register = parameter === undefined ? undefined : this.#scope.registerOf(parameter);
+      return (
+        !this.#scope.inline &&
+        register !== undefined &&
+        !this.#scope.context().code.isBorrowed(register)
+      );
+    },
+    holds: (read) => this.#scope.holds(read),
+  };
 }
 
 /**

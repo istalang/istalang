@@ -18,6 +18,7 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - dump a `SyntaxNode` as an S-expression → `dump` (`src/compiler/syntax/tree/tree.test-kit.ts`)
 - draw every way a parameter may take its argument, by reference or by value with each pair of words → `passingArbitrary` (`src/compiler/checker/types/type/functions/passing.test-kit.ts`)
 - make nodes or spans by hand, in a segment that starts the text → `handMadeSpan` (`src/compiler/syntax/tree/tree.test-kit.ts`)
+- build the flow of a test's function `subject`, from its body or a whole source, with its checker → `subjectFlow`, `checkedSubject` (`src/compiler/checker/rules/flow/build/flow.test-kit.ts`); never a lookup of `subject` of your own
 - read where a node of a program's module stands in its text → `textSpanOf` (`src/compiler/program/program.test-kit.ts`)
 - read every corpus module, programs and module corpora alike → `corpusFiles` (`test/corpus/programs.ts`)
 - run a property over every corpus file and spec example that parses clean, or explain a line past the width → `formattableInputs`, `commentTexts`, `unexplainedLongLines`; what a module's format re-parses to beside what it must, its imports compared as a set since the formatter merges and sorts them, and a struct value as the braced literal it builds since the formatter picks its form by width → `roundTripOf` (`src/formatter/format.test-kit.ts`); a dump that shows nodes as a reader takes them → `dumpViewed` (`src/compiler/syntax/tree/tree.test-kit.ts`)

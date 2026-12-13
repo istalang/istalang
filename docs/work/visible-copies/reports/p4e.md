@@ -98,3 +98,21 @@ DEFERRED: none
 DEBT FILED: none (three rows ticked)
 CHECKS: targeted runs green (lowering, std, runtime, codegen, checker rules and surface: 1,763, then 1,247 after f0dbdcce1). The corpus diagnostic scan is identical before and after all three commits. cohesion, citations, knip, tsc, biome and depcruise are clean. `test/examples.test.ts` has 4 FormBuilder failures that fail identically on the base (worktree environment).
 RISK: lowering programs the targeted tests don't reach, where `handsOverAt` claims a hand-over the code can't realize as a move. That shows as a definition validation error ("lets go … though its value may reach a disposable"), loudly, never as silent drift.
+
+## REOPEN (pomo): merge re-review residual, which values let go early
+
+SHIPPED (67f983872): `surface/flow/holder-kinds.ts holderKindOf` gives each flow value one holder kind:
+- outside: a global, a capture, `self`, a transient, or a parameter the flow doesn't own;
+- cell;
+- variable;
+- held read;
+- borrowing;
+- temporary.
+
+It reads a `FlowOwnership` seam: which parameters the flow owns, and which reads hold. The checker's `heldThroughout` is `outside` and `borrows` is `borrowing`; `isHeldThroughout` is gone. Lowering's `#endsHere` lets go early only for `variable` and `heldRead`. The frame's borrowed parameter registers say which parameters it owns, and it owns none for an inline flow. Lowering's only own rule left is about registers: a held read in a variable's register or a borrowed one doesn't let go. The "subject's flow" test helper has one home now (`rules/flow/build/flow.test-kit.ts checkedSubject`).
+DEVIATED: none
+PLAN IMPACT: `self` is `outside` for the checker too (lowering already held it in a borrowed register); corpus scan unchanged.
+DEFERRED: none
+DEBT FILED: none (row ticked)
+CHECKS: lowering/flow, rules/copies, rules/flow, surface/flow, desugaring, std-modules: 520 tests green. The corpus diagnostic scan is identical (662 lines). cohesion, citations, knip, tsc, biome and depcruise are clean.
+RISK: none known. A parameter the flow owns is read off the frame's registers in lowering and off the words in the checker; both come from `ownsParameter`.
