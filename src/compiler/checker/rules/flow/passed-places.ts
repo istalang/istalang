@@ -2,7 +2,7 @@
 
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import { parameterOfArgument } from '../../surface/calls/call-bindings.ts';
-import type { FlowFunction, OperationOf, Place, ValueId } from '../../surface/flow/flow-ir.ts';
+import type { FlowFunction, OperationOf, Place } from '../../surface/flow/flow-ir.ts';
 import type { Passing } from '../../types/type/functions/passing.ts';
 
 /**
@@ -48,14 +48,4 @@ export function argumentPassing(
  */
 export function isLentPlace(place: Place): boolean {
   return place.path.some(({ part }) => part.kind === 'element' || part.kind === 'behind');
-}
-
-/** What `call` passes for its parameter at `index`: the value, where it passes one. */
-export function argumentFilling(
-  call: OperationOf<'call'> | OperationOf<'callValue'>,
-  index: number,
-): ValueId | undefined {
-  const position = call.arguments.findIndex((_, each) => parameterFilledBy(call, each) === index);
-  const argument = call.arguments[position];
-  return argument?.kind === 'value' ? argument.value : undefined;
 }

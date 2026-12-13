@@ -110,14 +110,3 @@ export function invokedKey(invoked: InvokedInput): string {
 export function isBehind(input: Input): boolean {
   return input.kind === 'path' && (isBehindPart(input.part) || isBehind(input.of));
 }
-
-/** The parameter whose own value `input` is, or a part inside its value, never behind a handle. */
-export function ownParameterOf(input: Input): number | undefined {
-  if (input.kind === 'parameter') {
-    return input.index;
-  }
-  if (input.kind !== 'path' || isBehindPart(input.part)) {
-    return undefined;
-  }
-  return ownParameterOf(input.of);
-}

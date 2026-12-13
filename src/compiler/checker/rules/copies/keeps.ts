@@ -16,12 +16,13 @@ import type { Operation, OperationOf, Place, ValueId } from '../../surface/flow/
 import type { FlowPosition } from '../../surface/flow/uses.ts';
 import { isBehindPart } from '../flow/behind-parts.ts';
 import { parameterFilledBy } from '../flow/passed-places.ts';
-import { isBehind, ownParameterOf } from '../lifetimes/input.ts';
+import { isBehind } from '../lifetimes/input.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
+import { ownParameterOf, rootParameterOf } from '../lifetimes/summaries/value-sources.ts';
 import { keepsParameter } from '../words/kept.ts';
 import type { SummaryAt } from './blame.ts';
 import type { CopyFlow } from './flow-facts.ts';
-import { argumentRoot, rootParameterOf } from './flow-values.ts';
+import { argumentRoot } from './flow-values.ts';
 
 /** What a keep keeps a value in: a value of the flow, state, or the value an operation made. */
 export type KeptIn =
