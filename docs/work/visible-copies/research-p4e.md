@@ -238,3 +238,45 @@ result's items (the input's state or items), as K8's openings already lift to `i
   `ReachState` (`#readOfState`, set at a `behind`/`given` read and at a call result related behind
   an input's handle, carried by copy/contain/readPart/readThrough, dropped by `clone`'s result and
   never by `relateByTypes`), then filter `noteStateOpened` by it and delete `state-reads.ts`.
+
+## Paid by mivu (fork of koma, after pule)
+
+- **Masked async case** (`sigs.push(await one())` given `&sigs` twice, false 5231): the callee's own
+  wait related its `&` parameter by types to the std/testing transient `met` (`Shared<Array<A>?>`,
+  generic), and the summary exported that as `keeps sigs in met`. At the `nodes` grain a body's own
+  wait no longer relates two values each an input or one with an input (policy
+  `relatesInputsAtWaits`, `unseen/index.ts closeOver`): callers relate them at their own waits by
+  their own escape. The `handles` grain keeps it (corpus `lifetimes/invalid-after-await` 5720).
+  pule's frame test then needed `callReachOf`'s `heldByFrame` to accept any value of the frame (a
+  copy of an escaped input is escaped). Two `esc` words no keep needs any more were dropped
+  (std/testing `expectPanic`, corpus `values/outcome-after-cleanup`): §6.1, a function value is
+  `esc` only where called after the call, and both are called inside their async call only.
+- **Lend then await** (`const a = c(&sigs); let t = sigs; await a; t.length()`): `FlowState.lends`,
+  per async call not yet awaited, the places it was lent that its callee opens
+  (`calls/call-items.ts lendToFuture`); each suspend re-notes them (`openLentAtWait`), an `await`
+  of the future or a copy of it ends the lend. 5230 at `sigs`.
+- **Cohesion** (the six pre-existing hits): `place-paths.ts` into `rules/lends/`, `partsApartOf`
+  into `callers/summarize.ts`, `isBehindHandle` into `callers/inputs.ts`, `Landing` private.
+- **`readsState` → grain** (`FlowState.stateReads`, `grains/nodes.ts nodeOrigins`): a value read
+  behind a handle, a call's result relating behind an input's handle or to an argument reading
+  state, a cursor over one, a struct made with one inside, and copies; a function value only as a
+  call's result; a result only `shares`-related (a `clone`'s) is a holder of its own. The holders of
+  a state opener's opening are only such values (`copy-openings.ts holdsAgainst`). Flow-sensitive,
+  so `const before = made->value ?? []` (a choice's temporary) now reads state where `readsState`
+  missed it: FormBuilder `forms/model` got the `clone` the 5230 asks for, and blame's
+  `writtenFrom` follows a choice's read writers (5230 at `b->lines ?? []`, not 5231 at the call).
+- **`clonePartners` → grain** (`FlowState.clones`, context `isClone`): what `clone` gives and its
+  copies, with the variable cloned from; an own opening's holders include them. New hints only:
+  `xs[1..2] = clone(xs)` marks the clone causing the copy (the clone's temporary is a partner).
+- **`isUnkeptMadeHere`:** a weak reference's `deref` related a watched value by types to every live
+  node, a local array made here included (std prelude `_servedOnce`'s `kept`). A native whose
+  result handle watches a parameter's own type leaks it (`declaration-summaries.ts
+  watchedParameters`, `WeakRef.from`), and `withWatched` relates only escaped nodes, at both grains.
+- **`isTrusted` and read-out trust:** a closure made here is no holder of its own (its captures
+  are, each judged: a captured cell is its variable's storage); a handle found holding is its state
+  (`kept`), a future and a cell excepted. Corpus `collections/lend-copies` got two `clone`s its
+  by-value argument and its copy before a lend need by rule 2 (proposal: "by-value arguments are
+  holders like any other").
+- Filed for the human: a callee reassigning a lent element never opens its container (debts.md).
+- Left: `keptAlike`, `keptByHolding`, `copiedOutOf`; the two "still held" tests; `partWholes`/
+  `madeOf`; `originOf` for entry-valued variables; `handsItsSourceOn`; P4d's two std clones.
