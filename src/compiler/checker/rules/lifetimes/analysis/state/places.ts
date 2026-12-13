@@ -65,17 +65,3 @@ export function placeHolds(at: At, holder: Written, place: NodeId, value: NodeId
     changeValue(at, place, { kind: 'mutation', from: value });
   }
 }
-
-/**
- * After a callee's effect keeps `value` in a place `holder`'s own cell holds, the variable `place`
- * naming that place's value holds it (`placeHolds`); a function value there reaches it, as a
- * closure reaches what it captured, never being it. Reaching it for any value was tried: an array
- * in a cell then holds its item twice over, and the copy demands report its next opening again.
- */
-export function placeReaches(at: At, holder: Written, place: NodeId, value: NodeId): void {
-  placeHolds(at, holder, place, value);
-  const type = at.analysis.nodes.typeOf(place);
-  if (place !== holder.node && holder.exact && type?.kind === 'function') {
-    at.state.reach.hold(place, value);
-  }
-}
