@@ -290,6 +290,16 @@ result's items (the input's state or items), as K8's openings already lift to `i
   hand-on at the source's last use leaves `let a = xs` its 5230); `originOf` and `clonedValues` for
   entry-valued variables (`hasEntryValue`, the `seen` set gone); `partWholes`/`madeOf` (made-of is
   `FlowState.madeOf`, kept as values are made).
-- **Left:** the two "still held" tests (`operations.ts replacedStillHeld`, grain, for a replacing
-  write; `copies/holders/disposals.ts heldByWhatItWasReadOutOf`, flow, for a release or exit), and
-  then the umbrella provenance row.
+- **The two "still held" tests, one answer:** a disposal's opening carries what it lets go of
+  (`LetGo`: each value let go, or a place's old value) with the other holders of its node, found
+  as an opening's are, a read of state held by state too; `disposals.ts` judges them with rule 3's
+  liveness for releases, exits and replacing writes alike. A value the grain no longer has live
+  was let go of where it ended. `replacedStillHeld`, `heldByWhatItWasReadOutOf` and `sourcesOf`
+  are gone. std `inbox._retract` got `clone(box->queued)`: the old `readOutOf` read "the `take`
+  future reaches the slot" as "read out of the slot", hiding the future's disposal.
+- **Every → p4e row is ticked.** src without tests: +980 −918 since d6052d033 (`rules/copies/`
+  −461, the grain +511, lends at waits and watched values among it); tests +164.
+- **Changed outside src/compiler:** std `testing.expectPanic` (no `esc`), `runtime._takeOver` (no
+  clone), `inbox._retract` (a clone); corpus `values/outcome-after-cleanup` (no `esc`),
+  `collections/lend-copies` (two clones and their hints); FormBuilder `forms/model` (a clone).
+  Corpus outcome programs and std `.ista` tests are the full suite's to confirm.
