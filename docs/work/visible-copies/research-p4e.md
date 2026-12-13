@@ -388,3 +388,27 @@ the targeted runs never saw (runtime and compiler suites compile programs the sc
   given a generic value may make state hold the lent element (P4e's widened edges count), a
   conservative demand, judged genuine.
 - Scan identical to d810cffbf's; checker/rules + lowering + the 5 files 1137 pass, quick-fixes 36.
+- **Review kola / QA muvu on the fix (717130211, 0235a9aeb, 257bad95a):**
+  - *Caused, per holder:* a copy is caused where a `clone` stands between the opener and every
+    other holder (`events.ts`): a plain holder from another `clone` call, or one side from none; a
+    clone partner where each `clone` it shares through copies (`clonedBy`, hand-on is none). So `b
+    = clone(xs); d = b; b.push(…)` and a global's `h = g` copy are demands again (QA), and blame
+    stops at a real `clone` (no demand at its own argument).
+  - *Clone provenance in the grain* (dara's option A): `FlowState.clones` maps a node to each
+    holder it was cloned from with the `clone` values between (`state/flow-state/cloned-from.ts`),
+    recorded after each operation by `grains/clone-origins.ts` on what came to hold a `clone`: a
+    copy, a part/item read (not behind a handle), a call's result over it (item-level on the item
+    path), a place written, a struct/tuple part made of it. An opening's partners are read along
+    the opened node's path chain and handed over apart (`CopyOpening.partners`, with `via`).
+    Pays `v.rows = clone(base); v.rows[0].push(…)` (5231 before; pre-P4e none) and the aliasing
+    property's `slice` shapes (1500 generated cases clean).
+  - *Natives:* an unbounded result is the native's own fresh node, its items read through each
+    unbounded argument (`items reachedBy`), never sharing an argument whole; an unbounded node of
+    untracked type arguments holds nothing behind it (`giveItems`).
+  - *Made parts carry their paths* (`madeParts` → `carryPaths`), as a copy does.
+  - *Held read (kola #1), judged genuine:* `row[99] = row[0]` over a disposable-reaching array keeps
+    the named read of `row` to the statement's end, so the write copies; pinned by two tests.
+  - *Left (debts.md → p4e, not small):* a clone source that also plainly holds the node is taken
+    as clone-separated; telling the two apart needs per-edge provenance.
+  - Scan vs d810cffbf: hints only (5234/5235 now marked where a constant's or a part's `clone`
+    causes the copy: corpus constants, pinned-constant, self-insertion, suites/aliasing).
