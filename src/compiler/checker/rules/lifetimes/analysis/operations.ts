@@ -29,7 +29,7 @@ import { argumentPassing } from '../../flow/passed-places.ts';
 import { lettingGoOf } from '../../flow/released.ts';
 import { copiedTypes } from '../summaries/dispatch.ts';
 import type { BodyAnalysis } from './body.ts';
-import { openLentAtWait } from './calls/call-items.ts';
+import { endLends, openLentAtWait } from './calls/call-items.ts';
 import { invokedParameter, invokedWitness, witnessCalled } from './calls/callbacks/invocations.ts';
 import { applySummary, unknownCall } from './calls/calls.ts';
 import { calledAs } from './calls/composition.ts';
@@ -209,8 +209,8 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
       unknownValueCall(at, operation, analysis.calledInput(state, callee) === undefined);
     }
   },
-  suspend: (at, { awaited }) => {
-    openLentAtWait(at, awaited);
+  suspend: (at) => {
+    openLentAtWait(at);
     at.analysis.runUnseen(at.state);
   },
   release: ({ analysis, state }, release) => {
@@ -277,6 +277,7 @@ export function runOperation(analysis: BodyAnalysis, state: FlowState, operation
     state.madeHere.delete(operation.into);
   }
   handlerBy('op', handlers, operation)(at, operation);
+  endLends(state, operation);
   analysis.context.policy.origins(at, operation);
   // A value a future settles with is read where the future is awaited: it lives till then, a
   // temporary and a default a call left out alike; a default ends with its call otherwise.

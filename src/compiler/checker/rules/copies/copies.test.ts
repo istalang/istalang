@@ -577,6 +577,18 @@ ista async fn f() -> Array<S>:
     ).toEqual({ codes: [codes.extra], spanTexts: ['sigs'] });
   });
 
+  it('opens nothing past a drop of the future, which ends its frame', () => {
+    expect(
+      demandsOf(`${signatures}ista async fn f() -> Int:
+  let sigs: Array<S> = []
+  const a = later(&sigs)
+  drop a
+  const t = sigs
+  await tick()
+  t.length()`),
+    ).toEqual(none);
+  });
+
   it('is related to state by no wait of its callee, which its caller sees itself', () => {
     expect(
       demandsOf(`${signatures}ista async fn collect(sigs: &Array<S>): sigs.push(await one())
