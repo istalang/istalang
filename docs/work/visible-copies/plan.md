@@ -205,7 +205,8 @@ Rule 4 checked:
 ## P4a · Copy demands
 Rule 2:
 - the holder invariant and its demands, with `clone` fixes and "unneeded" warnings;
-- the checker running K1 with summary-backed facts;
+- the checker reading the flow fact-free, as lowering does (K1), with summaries only for what calls
+  keep or give, so demands agree with where lowering lets go;
 - language-server marks at the `clone` and at the paying write;
 - the `clone` migration of the std (`iterate` lambdas included), the examples, the corpus, the spec
   examples and the TS test literals, with `scripts/rewrite/` reusing P2c's fixes.
@@ -220,6 +221,16 @@ more than one live holder not made by `clone`.
 - A hand-written copy without a `clone` cause fails in a test build. The same copy with one passes.
 - A native returning a cached array is caught.
 - Production builds carry no tokens.
+
+## P4c · Disposal code in copy demands
+Rule 2 over code a disposal runs (split from P4a): a release or replacement of a value whose type
+reaches a disposable runs unseen code that may open state, at an operation or at function exit;
+transients count as state across recursive calls.
+- The `aliasing.test.ista` cases whose disposal writes a shared value are checker errors, with a
+  `clone` fix, or pass; none panics in a test build.
+- Every over-rejection the rule adds in the tests, corpus and FormBuilder is judged: genuine ones
+  get `clone`, spurious ones narrow the rule.
+- `npm run verify` passes.
 
 ## Out of scope
 The proposal's "Left for later": a mutable accessor for user containers, `confined` on function
