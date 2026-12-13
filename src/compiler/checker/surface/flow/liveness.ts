@@ -4,9 +4,9 @@
  * which is the last use of every read borrowing from it too, so a holder let go there leaves no
  * borrow reading a value nothing holds.
  *
- * - **A use** reads the variable (a copy out of it at a name, a place rooted at it, a closure
+ * - **A use** reads the holder (a copy out of it at a name, a place rooted at it, a closure
  *   capturing it, an exit testing or returning it), or is where a read borrowing from it is used:
- *   for a held read, a part read out of it that holds nothing itself.
+ *   for a read, a part read out of it that holds nothing itself.
  *   Assigning it whole ends what it held: it is dead just before, unless the assignment reads it.
  *   A release is no use.
  * - **It ends** after a use or an assignment it is dead after, or on an edge into a block it is
@@ -50,9 +50,9 @@ export function lifeEndsOf(
 export function liveAfterOf(
   flow: FlowFunction,
   facts: ReadFacts,
-): (variable: ValueId, at: FlowPosition) => boolean {
+): (value: ValueId, at: FlowPosition) => boolean {
   const alive = new Map(
-    [...usesByValue(flow, facts, 'values')].map(([variable, uses]) => {
+    [...usesByValue(flow, facts, 'values')].map(([value, uses]) => {
       const entering = liveEntering(uses);
       const after = new Set<string>();
       for (const block of flow.blocks.keys()) {
@@ -62,10 +62,10 @@ export function liveAfterOf(
           }
         });
       }
-      return [variable, after] as const;
+      return [value, after] as const;
     }),
   );
-  return (variable, at) => alive.get(variable)?.has(positionKey(at)) === true;
+  return (value, at) => alive.get(value)?.has(positionKey(at)) === true;
 }
 
 /**
@@ -85,11 +85,11 @@ function usesByValue(
       memo(borrowing, root, () => []).push(...(borrows.used.get(read) ?? []));
     }
   }
-  // A held read's own uses are its parts' that hold nothing too (held-reads.ts `Borrows.used`).
-  const usedBy = (value: ValueId) =>
-    borrows.held.has(value)
-      ? (borrows.used.get(value) ?? [])
-      : [...(reads.get(value) ?? []), ...(borrowing.get(value) ?? [])];
+  // A read's uses are its parts' that hold nothing too (held-reads.ts `Borrows.used`).
+  const usedBy = (value: ValueId) => [
+    ...(borrows.used.get(value) ?? reads.get(value) ?? []),
+    ...(borrowing.get(value) ?? []),
+  ];
   return new Map(
     flow.values.flatMap((found, value) =>
       of === 'values' || found.kind === 'variable' || borrows.held.has(value)
@@ -108,7 +108,7 @@ function usesByValue(
   );
 }
 
-/** Where a variable `uses` speaks of dies on each path. */
+/** Where the holder `uses` speaks of dies on each path. */
 function lifeEnds(uses: Uses): readonly LifeEnd[] {
   const entering = liveEntering(uses);
   const ends: LifeEnd[] = [];
@@ -129,7 +129,7 @@ function lifeEnds(uses: Uses): readonly LifeEnd[] {
   return ends;
 }
 
-/** The positions of `flow` using a variable, and those assigning it whole, by `positionKey`. */
+/** The positions of `flow` using a value, and those assigning it whole, by `positionKey`. */
 interface Uses {
   readonly flow: FlowFunction;
   readonly used: ReadonlySet<string>;
@@ -140,7 +140,7 @@ function positionsOf(positions: readonly FlowPosition[]): ReadonlySet<string> {
   return new Set(positions.map(positionKey));
 }
 
-/** Whether the variable is alive entering each block: used before assigned on some path on. */
+/** Whether the value is alive entering each block: used before assigned on some path on. */
 function liveEntering(uses: Uses): readonly boolean[] {
   const { flow } = uses;
   const live = flow.blocks.map(() => false);
@@ -158,7 +158,7 @@ function liveEntering(uses: Uses): readonly boolean[] {
 
 /**
  * Walks `block` back from its exit, alive leaving it where alive `entering` a block it goes to,
- * telling `visit` each position and whether the variable is alive after it; whether it is alive
+ * telling `visit` each position and whether the value is alive after it; whether it is alive
  * entering the block.
  */
 function walkBack(

@@ -204,6 +204,87 @@ describe('letting go at a last use, of what may reach a disposable', () => {
   }
 });
 
+/** Held reads: a read of a variable that a later operand changes keeps the value it read. */
+const holding: readonly {
+  readonly name: string;
+  readonly main: string;
+  readonly gives: unknown;
+  readonly copies?: number;
+}[] = [
+  {
+    name: 'a read an operand after it writes in place keeps the old value',
+    main: `
+fn grown(xs: &Array<Int>) -> Int:
+  xs.push(9)
+  xs.length()
+
+live async fn main() -> Array<Int>:
+  let xs = [1]
+  let pair = ([...xs], grown(&xs))
+  [...pair.0, pair.1, ...xs]
+`,
+    gives: [1, 2, 1, 9],
+  },
+  {
+    name: 'a held read in a loop body keeps what each turn read',
+    main: `
+fn grown(xs: &Array<Int>) -> Int:
+  xs.push(xs.length())
+  xs.length()
+
+live async fn main() -> Array<Int>:
+  let xs = [0]
+  let seen: Array<Int> = []
+  for i in [1, 2, 3]:
+    const before = xs.length()
+    seen.push(before + grown(&xs) * 10)
+  [...seen, ...xs]
+`,
+    gives: [21, 32, 43, 0, 1, 2, 3],
+  },
+  {
+    name: 'a held read on one branch only, a write on the other',
+    main: `
+fn grown(xs: &Array<Int>) -> Int:
+  xs.push(7)
+  xs.length()
+
+live async fn main() -> Array<Int>:
+  let xs = [1, 2]
+  let flag = xs.length() == 2
+  let before = xs.length()
+  let n = if flag: grown(&xs) else: 0
+  [before, n, ...xs]
+`,
+    gives: [2, 3, 1, 2, 7],
+  },
+  {
+    name: 'a held read of a map read after a write through a call',
+    main: `
+fn put(m: &Map<String, Int>) -> Int:
+  m["b"] = 2
+  m.keys().length()
+
+live async fn main() -> Array<Int>:
+  let m: Map<String, Int> = ["a": 1]
+  const first = m.keys().length()
+  const second = put(&m)
+  [first, second, m.keys().length()]
+`,
+    gives: [1, 2, 2],
+  },
+];
+
+describe('letting go at a last use, of a read holding its value', () => {
+  for (const { name, main, gives } of holding) {
+    it(name, { timeout: slowTestTimeout }, async () => {
+      const ran = await ranBothWays(main);
+      expect(ran.gives).toEqual(gives);
+      expect(ran.copyingGives).toEqual(gives);
+    });
+  }
+});
+
 describe('letting go at a last use, where the write can only be in place', () => {
   it('reassigning from the variable itself in a loop copies nothing', {
     timeout: slowTestTimeout,
