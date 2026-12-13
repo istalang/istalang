@@ -57,15 +57,17 @@ export function openedAndWritten(
 }
 
 /**
- * A place given by `&` that the callee reassigns: behind a node, the node holding it written, and
- * the place written there as a write into it is (grains/policy.ts `written`), its value the callee's.
+ * A place given by `&` that the callee reassigns: behind a node, the node holding it written, and,
+ * but in a variable's cell, the place written there as a write into it is (grains/policy.ts
+ * `written`), its value the callee's.
  */
 function reassigned(at: At, { owner, place }: Bound): void {
   if (owner?.kind !== 'heap') {
     return;
   }
   written(at, [owner.holder.node], owner.holder.type);
-  if (place !== undefined) {
+  // A cell is its variable's storage: reassigning it replaces the variable's value, opening none.
+  if (place !== undefined && !at.analysis.nodes.isCellNode(owner.holder.node)) {
     at.analysis.context.policy.written(at, place, undefined);
   }
 }
