@@ -96,11 +96,12 @@ type Writing = (
 /**
  * Counts in `reached` each time a node of `value` is reached, the parts of each walked the first
  * time only, as a written value names a node more than once; each run object it reaches `named`.
+ * A count of holders reaches nodes the same way (count-audit.ts).
  */
-function tallied(
+export function tallied(
   value: Value,
   reached: Map<CompositeValue, number>,
-  named: (object: RunObject) => number,
+  named: (object: RunObject) => unknown,
 ): void {
   const pending: Value[] = [value];
   for (let next = pending.pop(); next !== undefined; next = pending.pop()) {

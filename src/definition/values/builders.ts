@@ -57,11 +57,14 @@ class Counted extends (returning as unknown as new (node: object) => object) {
   }
 }
 
-/** How many holders the composite `node` has; `Infinity` when pinned. */
-export const holdersOf: (node: object) => number = Counted.of;
+/**
+ * How many holders `held` has, a composite node or a run's object (runtime/run/objects/), each
+ * counted alike; `Infinity` for a pinned node.
+ */
+export const holdersOf: (held: object) => number = Counted.of;
 
-/** Adds `change` to how many holders the composite `node` has; how many it has then. */
-export const addHolders: (node: object, change: number) => number = Counted.add;
+/** Adds `change` to how many holders `held`, a node or a run's object, has; how many it has then. */
+export const addHolders: (held: object, change: number) => number = Counted.add;
 
 /**
  * `init` as a constructor of plain objects: their prototype `Object.prototype`, their own fields

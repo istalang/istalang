@@ -54,7 +54,7 @@ import type { RunObject } from '../../objects/run-object.ts';
 import { partAt, replacedAt } from '../../objects/steps.ts';
 import { checkCopyCause } from './copy-causes.ts';
 import { Lends } from './lends.ts';
-import { hasOneHolder, heldFirst, isFresh, isNode, pinned } from './node-counts.ts';
+import { hasOneHolder, heldOnce, isFresh, isNode, pinned } from './node-counts.ts';
 import { holdOnce, released } from './releases.ts';
 import { WrittenJson } from './written-json.ts';
 
@@ -135,7 +135,7 @@ export class Lifetimes {
    */
   adopt<Given extends Value | undefined>(value: Given, handedOver: readonly Value[] = []): Given {
     if (handedOver.length === 0) {
-      this.#held(value, heldFirst, undefined);
+      this.#held(value, heldOnce, undefined);
       return value;
     }
     // Counted by value, once, so a walk over many parts with many removed stays linear.
@@ -143,7 +143,7 @@ export class Lifetimes {
     for (const each of handedOver) {
       untaken.set(each, (untaken.get(each) ?? 0) + 1);
     }
-    this.#held(value, heldFirst, untaken);
+    this.#held(value, heldOnce, untaken);
     this.letGo(...[...untaken].flatMap(([left, times]) => new Array(times).fill(left)));
     return value;
   }
@@ -285,7 +285,7 @@ export class Lifetimes {
     for (const child of childValues(copy)) {
       this.hold(child);
     }
-    heldFirst(copy);
+    heldOnce(copy);
     this.letGo(node);
     if (lent > 0) {
       this.lends.movedTo(node, copy);
