@@ -82,6 +82,8 @@ const shortfallTexts: Handlers<ShortfallWording, Shortfall, [subject: Type], str
   endless: () => unreachable('An endless search is reported as such, never worded as a lack.'),
   // A trait's lacks finish "it needs …".
   noFunction: (_, { name, bound }) => `'${name}' as ${traitNameOf(bound.trait)} declares it`,
+  unconfined: (_, { name, bound }) =>
+    `'${name}' declared confined, as ${traitNameOf(bound.trait)} declares it`,
   manyFunctions: (_, { name, bound }) =>
     `a single '${name}' as ${traitNameOf(bound.trait)} declares it`,
   wrongResult: (_, { name, wanted, given }) =>

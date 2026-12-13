@@ -505,6 +505,9 @@
       "src=12",
       // One folder per std module that has natives, beside the registry and loader files.
       "src/stdlib=22",
+      // A call applied: its summary's items and effects, what it gives, its callees and lends, and
+      // what unseen code it runs is given, one module each.
+      "src/compiler/checker/rules/lifetimes/analysis/calls=11",
       // One catalog split by code block; every part's one user is index.ts.
       "src/compiler/checker/diagnostics=18",
       // One folder per semantic rule shared by constructs (architecture.md), beside the tests' rules.

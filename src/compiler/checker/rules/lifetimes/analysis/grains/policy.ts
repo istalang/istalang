@@ -45,7 +45,9 @@ export interface GrainPolicy {
   readonly itemsOfInputs: boolean;
   /** Whether a call of code it can't see may rely on separations (unseen/separation.ts). */
   readonly separates: boolean;
-  /** Whether code it can't see keeps only what its type's words let it keep (calls/calls.ts). */
+  /**
+   * Whether code it can't see keeps only what its type's words let it keep (calls/unseen-given.ts).
+   */
   readonly keepsByWords: boolean;
   /** How a value made holds a part. */
   readonly madePart: (at: At, made: OperationOf<'make'>['made'], part: MadePart) => void;

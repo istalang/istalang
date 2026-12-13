@@ -19,8 +19,8 @@ import {
   type RequirementCall,
   type ResolvedCall,
 } from '../../../../surface/calls/resolved-call.ts';
-import type { Argument, ValueId } from '../../../../surface/flow/flow-ir.ts';
-import type { Passing } from '../../../../types/type/functions/passing.ts';
+import type { ValueId } from '../../../../surface/flow/flow-ir.ts';
+import { plainValue } from '../../../../types/type/functions/passing.ts';
 import { membersOf, type Type } from '../../../../types/type/index.ts';
 import type { Violated } from '../../findings/finding.ts';
 import { type Input, inputKey } from '../../input.ts';
@@ -35,7 +35,6 @@ import {
   type Bound,
   boundIn,
   closureBindings,
-  nodesGiven,
   ownedBy,
 } from '../state/bindings.ts';
 import type { NodeId } from '../state/node-numbering.ts';
@@ -45,6 +44,7 @@ import { instantiated } from './composition.ts';
 import { applyEffects, plainParametersOf } from './effects.ts';
 import { giveResult } from './given.ts';
 import { type Runner, substitutedInvocations } from './invocations.ts';
+import { keepsNoArgument, runGiven, type UnseenGiven, unseenGiven } from './unseen-given.ts';
 
 /** How a call is made: where, giving what, of which callee, and whether it gives its future. */
 interface CallMade {
@@ -88,7 +88,7 @@ export function applySummary(at: At, made: CallMade, summary: Summary, bindings:
 const runner: Runner = {
   apply: (at, made, summary, bindings) =>
     applySummary(at, { ...made, callee: undefined, call: undefined }, summary, bindings),
-  unknown: (at, into, given, readOnly) => unknownCall(at, into, { given, readOnly }),
+  unknown: (at, into, given) => unknownCall(at, into, given),
 };
 
 /**
@@ -121,25 +121,16 @@ function calledBack(at: At, node: NodeId, given: readonly NodeId[], seen: Set<No
   if (known?.kind === 'items') {
     return;
   }
-  const own = analysis.calledInput(state, node);
-  // At a grain trusting words, calling a function value keeps it nowhere, and one whose type keeps
-  // no argument (no item written `esc`) keeps none of what it may be given (`givenToUnseen`).
-  const readOnly = analysis.context.policy.keepsByWords
-    ? [node, ...(keepsNoArgument(analysis.nodes.typeOf(node)) ? given : [])]
-    : [];
-  for (const each of given.filter((node_) => !readOnly.includes(node_))) {
-    analysis.leak(state, each);
-  }
-  analysis.runUnseen(state, { given: [node, ...given], readOnly, unseen: own === undefined });
-}
-
-/** Whether a function value of `type` keeps no argument it is given: no item of it writes `esc`. */
-function keepsNoArgument(type: Type | undefined): boolean {
-  return (
+  // Called with what it was given in no known order: each is read only where every item is.
+  const type = analysis.nodes.typeOf(node);
+  const passing =
     type?.kind === 'function' &&
     type.pack === undefined &&
-    type.parameters.every(({ passing }) => passing.kind === 'value' && !passing.esc)
-  );
+    type.parameters.every((parameter) => keepsNoArgument(parameter.passing))
+      ? plainValue
+      : undefined;
+  const args = given.map((each) => ({ nodes: [each], passing }));
+  runGiven(at, unseenGiven(at, node, args), analysis.calledInput(state, node) === undefined);
 }
 
 /** What a call's `summary` requires and always closes, checked or lifted where it is made. */
@@ -365,42 +356,11 @@ export function requiredEscaping(
  * what it reaches. A function value this function was given is code its caller may know
  * (`unseen` false): only code nobody can know makes the summary say it runs unseen code.
  */
-export function unknownCall(
-  at: At,
-  into: ValueId,
-  {
-    given,
-    readOnly = [],
-  }: { readonly given: readonly NodeId[]; readonly readOnly?: readonly NodeId[] },
-  unseen = true,
-): void {
+export function unknownCall(at: At, into: ValueId, given: UnseenGiven, unseen = true): void {
   const { analysis, state } = at;
-  for (const node of given.filter((each) => !readOnly.includes(each))) {
-    analysis.leak(state, node);
-  }
   if (analysis.nodes.isTracked(into)) {
     state.reach.fresh(into);
     state.reach.escape(into);
   }
-  analysis.runUnseen(state, { given, readOnly, unseen });
-}
-
-/**
- * What a call of code nobody sees is given, each argument of `args` filling a parameter its type
- * passes as `passingOf` says: the nodes of those it may keep, and, at a grain trusting words, those
- * filling a by-value parameter that doesn't write `esc`, which it may only read (proposal 25B, rule
- * 5: unseen code is judged by its declared type).
- */
-export function givenToUnseen(
-  at: At,
-  args: readonly Argument[],
-  passingOf: (position: number) => Passing | undefined,
-): { readonly given: readonly NodeId[]; readonly readOnly: readonly NodeId[] } {
-  const { keepsByWords } = at.analysis.context.policy;
-  const readOnly = args.flatMap((argument, position) => {
-    const passing = passingOf(position);
-    const plain = argument.kind === 'value' && passing?.kind === 'value' && !passing.esc;
-    return keepsByWords && plain ? nodesGiven(at, [argument]) : [];
-  });
-  return { given: nodesGiven(at, args), readOnly };
+  runGiven(at, given, unseen);
 }

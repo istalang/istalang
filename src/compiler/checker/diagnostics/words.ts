@@ -52,4 +52,9 @@ export const wordTemplates = {
     message: (name: string, written: string) =>
       `'${name}' is confined, so it may write only its parameters and their parts, but it writes ${written} (§6.1).`,
   },
+  unconfinedWitness: {
+    code: 5188,
+    message: (type: string, trait: string, name: string) =>
+      `${type} doesn't satisfy ${trait}: its '${name}' isn't declared confined, as ${trait} declares it: write 'confined' on it (§6.1).`,
+  },
 } as const;

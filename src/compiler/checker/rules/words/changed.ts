@@ -1,8 +1,9 @@
 /**
  * Whether a function changes a by-value parameter's value, which a `mut` parameter must (§7.1's
  * warning, as rule 4 of proposal 25B extends it): reassigned, written into, passed by `&`, handed to
- * a callee's `mut` parameter, or so through a variable it was bound to (`let ys = xs; ys.push(1)`),
- * or opened, as its summary says, by what it calls.
+ * a callee's `mut` parameter, or so through a variable it was bound to (`let ys = xs; ys.push(1)`)
+ * or by a closure capturing it, which shares its cell, or opened, as its summary says, by what it
+ * calls.
  *
  * Read off the flow, so a part with no unbounded node, which no summary follows, counts too
  * (`p.x = 1`). A variable bound to it is followed through the copies binding it, as far as the
@@ -11,35 +12,36 @@
 
 import type { FlowFunction, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import { writeCountOf } from '../../surface/flow/uses.ts';
-import type { Passing } from '../../types/type/functions/passing.ts';
-import { parameterFilledBy } from '../flow/passed-places.ts';
+import { argumentPassing, type ParametersOf } from '../flow/passed-places.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
+import { boundTo } from './bound-to.ts';
 import { isOwnPartOf } from './kept.ts';
-
-/** How the parameters a flow's calls fill take their arguments, which only the checker knows. */
-export type PassingOf = (
-  flow: FlowFunction,
-  call: OperationOf<'call'> | OperationOf<'callValue'>,
-  parameter: number,
-) => Passing | undefined;
 
 /** Whether `flow` changes its parameter at `index` (the banner), `summary` being its own. */
 export function changesParameter(
   flow: FlowFunction,
   index: number,
-  { summary, passingOf }: { readonly summary: Summary; readonly passingOf: PassingOf },
+  { summary, parametersOf }: { readonly summary: Summary; readonly parametersOf: ParametersOf },
 ): boolean {
   const parameter = flow.parameters[index];
   if (parameter === undefined) {
     return false;
   }
-  if (writeCountOf(flow, parameter) > 0) {
+  return (
+    summary.opens.some(({ input }) => isOwnPartOf(input, index)) ||
+    changesValue(flow, parameter, parametersOf)
+  );
+}
+
+/**
+ * Whether `flow` changes `value`, a parameter or a capture of it: writes it or a variable bound to
+ * it, passes one by `&` or to a `mut` parameter, or makes a closure capturing one that does.
+ */
+function changesValue(flow: FlowFunction, value: ValueId, parametersOf: ParametersOf): boolean {
+  if (writeCountOf(flow, value) > 0) {
     return true;
   }
-  if (summary.opens.some(({ input }) => isOwnPartOf(input, index))) {
-    return true;
-  }
-  const { holders, copies } = boundTo(flow, parameter);
+  const { holders, copies } = boundTo(flow, value);
   return flow.blocks.some(({ operations }) =>
     operations.some((operation) => {
       switch (operation.op) {
@@ -51,10 +53,11 @@ export function changesParameter(
             if (argument.kind === 'place') {
               return holders.has(argument.place.root);
             }
-            const filled = parameterFilledBy(operation, position);
-            const passing = filled === undefined ? undefined : passingOf(flow, operation, filled);
+            const passing = argumentPassing(flow, operation, position, parametersOf);
             return copies.has(argument.value) && passing?.kind === 'value' && passing.mut;
           });
+        case 'make':
+          return capturesChanged(operation, holders, parametersOf);
         default:
           return false;
       }
@@ -62,29 +65,18 @@ export function changesParameter(
   );
 }
 
-/**
- * The variables holding `parameter`'s value, it among them, bound through copies, and the
- * temporaries copied out of any of them.
- */
-function boundTo(
-  flow: FlowFunction,
-  parameter: ValueId,
-): { readonly holders: ReadonlySet<ValueId>; readonly copies: ReadonlySet<ValueId> } {
-  const holders = new Set([parameter]);
-  const copies = new Set<ValueId>();
-  const copied = flow.blocks.flatMap(({ operations }) =>
-    operations.filter((operation): operation is OperationOf<'copy'> => operation.op === 'copy'),
-  );
-  let grew = true;
-  while (grew) {
-    grew = false;
-    for (const { from, into } of copied) {
-      const target = flow.values[into]?.kind === 'variable' ? holders : copies;
-      if ((holders.has(from) || copies.has(from)) && !target.has(into)) {
-        target.add(into);
-        grew = true;
-      }
-    }
+/** Whether the closure `make` makes changes a capture of one of `holders`, a cell it shares. */
+function capturesChanged(
+  { made, parts }: OperationOf<'make'>,
+  holders: ReadonlySet<ValueId>,
+  parametersOf: ParametersOf,
+): boolean {
+  if (made.kind !== 'closure') {
+    return false;
   }
-  return { holders, copies };
+  const inner = made.function;
+  return parts.some((part, position) => {
+    const capture = inner.captures[position];
+    return holders.has(part) && capture !== undefined && changesValue(inner, capture, parametersOf);
+  });
 }

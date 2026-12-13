@@ -33,6 +33,7 @@ import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { Hints } from '../../rules/annotations/hints/index.ts';
 import type { Lends } from '../../rules/lends/lends.ts';
 import type { Lifetimes } from '../../rules/lifetimes/lifetimes.ts';
+import type { MockFits } from '../../rules/testing/mock-fits.ts';
 import type { Words } from '../../rules/words/words.ts';
 import { checkDeclaration } from './declarations.ts';
 import type { Expansion } from './expansion/functions.ts';
@@ -47,6 +48,7 @@ interface ModuleRules {
   readonly lifetimes: Pick<Lifetimes, 'check'>;
   readonly lends: Pick<Lends, 'check'>;
   readonly words: Pick<Words, 'check'>;
+  readonly mockFits: Pick<MockFits, 'check'>;
 }
 
 export class ModuleChecks {
@@ -58,6 +60,7 @@ export class ModuleChecks {
   readonly #lifetimes: EntryTable<CheckerNote, ModuleId, void>;
   readonly #lends: EntryTable<CheckerNote, ModuleId, void>;
   readonly #words: EntryTable<CheckerNote, ModuleId, void>;
+  readonly #mockFits: EntryTable<CheckerNote, ModuleId, void>;
   readonly #diagnostics: EntryTable<
     CheckerNote,
     ModuleId,
@@ -80,6 +83,7 @@ export class ModuleChecks {
         this.#lifetimes.get(module);
         this.#lends.get(module);
         this.#words.get(module);
+        this.#mockFits.get(module);
       },
     });
     this.#items = checker.entries.table({
@@ -109,6 +113,10 @@ export class ModuleChecks {
     this.#words = checker.entries.table({
       name: 'words',
       compute: (module) => rules.words.check(module),
+    });
+    this.#mockFits = checker.entries.table({
+      name: 'mock fits',
+      compute: (module) => rules.mockFits.check(module),
     });
     const hints = new Hints(checker);
     this.#diagnostics = checker.entries.table({

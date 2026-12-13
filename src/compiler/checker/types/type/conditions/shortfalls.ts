@@ -4,6 +4,7 @@
  * (../../text/condition-text.ts). Representation only, beside the condition record (conditions.ts).
  */
 
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { TraitBound, Type } from '../index.ts';
 import type { Alternative, Condition } from './conditions.ts';
 
@@ -59,6 +60,13 @@ export interface EndlessSearch {
 export type TraitLack =
   /** No function `name` as `bound`'s trait declares it. */
   | { readonly kind: 'noFunction'; readonly name: string; readonly bound: TraitBound }
+  /** The function `witness` meets the requirement `name`, which is `confined`, and isn't (§6.1). */
+  | {
+      readonly kind: 'unconfined';
+      readonly name: string;
+      readonly bound: TraitBound;
+      readonly witness: FunctionDeclaration;
+    }
   /** More than one function `name` meets the requirement. */
   | { readonly kind: 'manyFunctions'; readonly name: string; readonly bound: TraitBound }
   /** The function `name` declared gives `given`, where the requirement gives `wanted`. */

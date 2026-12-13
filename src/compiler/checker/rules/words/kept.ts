@@ -20,9 +20,8 @@
  *   out of what a function value reaches, or given by calling it, holds no function.
  */
 
-import type { Part } from '../../surface/flow/flow-ir.ts';
 import { wordsTakenBy } from '../../types/type/functions/words-taken.ts';
-import { partReadKindOf } from '../lifetimes/analysis/state/paths.ts';
+import { isParameterPart } from '../lifetimes/analysis/state/paths.ts';
 import { type Input, sameInput } from '../lifetimes/input.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
 
@@ -31,22 +30,7 @@ import type { Summary } from '../lifetimes/summaries/summary.ts';
  * state; with `items`, an item read out of a collection it is counts too (the banner).
  */
 export function isOwnPartOf(input: Input, index: number, items = true): boolean {
-  switch (input.kind) {
-    case 'parameter':
-      return input.index === index;
-    case 'path':
-      return isInsideRead(input.part, items) && isOwnPartOf(input.of, index, items);
-    default:
-      return false;
-  }
-}
-
-/** Whether a read of `part` stays inside the value: no handle's state, nor an item unless `items`. */
-function isInsideRead(part: Part, items: boolean): boolean {
-  if (part.kind === 'behind' || part.kind === 'given') {
-    return false;
-  }
-  return items || partReadKindOf(part, 'nodes') !== 'through';
+  return isParameterPart(input, (each) => each === index, items);
 }
 
 /**

@@ -3,42 +3,115 @@
  * it may do no more to the call's arguments than the target does. Only what is relative to the
  * arguments is compared (what each keeps, opens and gives of them), since the two summaries name
  * different globals and captures; the replacement's other writes count where they write handle
- * state, allowed where the handle may be one the target writes, or one private to the `testing`
- * module or to a test module (a fake's own clock or inboxes). What a replacement gives may hold of
+ * state, allowed where the handle may be one the target writes, is the replacement's own state
+ * (what it captured), or is one private to the `testing` module or to a test module (a fake's own
+ * clock or inboxes). What a replacement gives may hold of
  * an argument only what the target's gives does.
  *
- * The target names a function (rules/testing.ts). A replacement is a lambda or a named function,
- * whose summary is known; a stored function value is code nobody sees, judged by its declared type,
- * whose words the type check of the call already held to the target's.
+ * The target names a function (rules/testing/index.ts). A replacement is a lambda or a named
+ * function, whose summary is known; a stored function value is code nobody sees, judged by its
+ * declared type, whose words the type check of the call already held to the target's.
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { isPrivate } from '../../../../foundation/language/names/naming.ts';
 import { languageModules } from '../../../../foundation/language/well-known/index.ts';
-import { isTestModulePath } from '../../../../foundation/language/well-known/testing.ts';
+import {
+  isTestModulePath,
+  testingFunctions,
+} from '../../../../foundation/language/well-known/testing.ts';
+import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import { stdModuleId } from '../../../program/module-ids.ts';
+import { functionsOf } from '../../../syntax/declarations/field-defaults.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import type { CheckerContext } from '../../contexts/context.ts';
+import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import type { FlowFunction, Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import { usesOf } from '../../surface/flow/uses.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
 import type { NominalType, Type } from '../../types/type/index.ts';
-import { rootInput } from '../lifetimes/input.ts';
+import { codeFlowsOf } from '../flow/function-code.ts';
+import { nestedFlowsOf } from '../lends/closure-writes.ts';
+import { type Input, rootInput } from '../lifetimes/input.ts';
+import type { Lifetimes } from '../lifetimes/lifetimes.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
-import { isOwnPartOf, keepsParameter } from './kept.ts';
+import { isUnboundedSize } from '../lifetimes/type-facts/externs.ts';
+import { typeRelations } from '../lifetimes/type-facts/relations.ts';
+import { isOwnPartOf, keepsParameter } from '../words/kept.ts';
 
 /** What the fit check reads of the checker and of static lifetimes. */
-export interface MockReader {
+interface MockReader {
   readonly checker: CheckerContext;
   readonly summaryAt: (call: FunctionCall) => Summary;
   readonly closureSummaryOf: (closure: FlowFunction) => Summary | undefined;
   readonly mayAlias: (first: NominalType, second: NominalType) => boolean;
 }
 
+/** The fit check as a module's rule: every `mock` call of its functions' code, closures included. */
+export class MockFits {
+  readonly #checker: CheckerContext;
+  readonly #lifetimes: MockLifetimes;
+  readonly #mayAlias: (first: NominalType, second: NominalType) => boolean;
+  readonly #reports: EntryTable<CheckerNote, FunctionDeclaration, void, ModuleId>;
+
+  constructor(checker: CheckerContext, lifetimes: MockLifetimes) {
+    this.#checker = checker;
+    this.#lifetimes = lifetimes;
+    this.#mayAlias = typeRelations(checker, {
+      isUnbounded: (type) => isUnboundedSize(checker, type),
+    }).mayAlias;
+    this.#reports = checker.entries.table({
+      name: 'mock fit reports',
+      compute: (declaration: FunctionDeclaration, module: ModuleId) =>
+        this.#report(declaration, module),
+    });
+  }
+
+  /** Reports the replacements in `module`'s functions that do more than their targets. */
+  check(module: ModuleId): void {
+    if (this.#mocks().length === 0) {
+      return;
+    }
+    for (const declaration of functionsOf({ items: this.#checker.inputs.itemsOf(module) })) {
+      this.#reports.get(declaration, module);
+    }
+  }
+
+  #mocks(): readonly FunctionDeclaration[] {
+    return this.#checker.languageFunctions(languageModules.testing, testingFunctions.mock);
+  }
+
+  #report(declaration: FunctionDeclaration, module: ModuleId): void {
+    const checker = this.#checker;
+    const mocks = this.#mocks();
+    const lifetimes = this.#lifetimes;
+    const reader: MockReader = {
+      checker,
+      summaryAt: (call) => lifetimes.summaryAt(call),
+      closureSummaryOf: (closure) => lifetimes.closureSummaryOf(declaration, closure),
+      mayAlias: this.#mayAlias,
+    };
+    const flows = codeFlowsOf(checker, declaration).flatMap((flow) => [
+      flow,
+      ...nestedFlowsOf(flow),
+    ]);
+    for (const flow of flows) {
+      const isMock = (call: FunctionCall) => mocks.includes(call.function);
+      for (const diagnostic of mockDiagnostics(reader, flow, isMock)) {
+        checker.report(module, diagnostic);
+      }
+    }
+  }
+}
+
+/** What the rule reads of static lifetimes. */
+type MockLifetimes = Pick<Lifetimes, 'summaryAt' | 'closureSummaryOf'>;
+
 /** What each `mock` call of `flow`, whose function is one of `mocks`, gets wrong of its replacement. */
-export function mockDiagnostics(
+function mockDiagnostics(
   reader: MockReader,
   flow: FlowFunction,
   isMock: (call: FunctionCall) => boolean,
@@ -104,8 +177,9 @@ function doneMore(reader: MockReader, target: Summary, replacement: Summary): re
     }
   }
   const written = replacement.writes.filter(
-    ({ type }) =>
+    ({ input, type }) =>
       !(
+        isOwnState(input) ||
         isTestHandle(reader.checker, type) ||
         target.writes.some(
           (each) =>
@@ -126,6 +200,12 @@ function givesPartOf(summary: Summary, index: number): boolean {
   return [...summary.result.relations, ...summary.gives.relations].some(({ input }) =>
     isOwnPartOf(input, index),
   );
+}
+
+/** Whether `input` is the replacement's own state: what it captured, not what it was given. */
+function isOwnState(input: Input): boolean {
+  const root = rootInput(input).kind;
+  return root === 'capture' || root === 'cell' || root === 'self';
 }
 
 /** Whether `type` is a handle private to the testing module or declared in a test module. */

@@ -16,10 +16,11 @@ import { parserDiagnostics } from '../../../compiler/parser/diagnostics.ts';
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';
 import { programModule } from '../../../compiler/program/modules.ts';
 import type { Program } from '../../../compiler/program/program.ts';
+import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
 import type { Span } from '../../../foundation/text/span.ts';
 import { respellAlias } from './alias-calls.ts';
-import { cloneKept, dropWord, escOrClone, writeEsc } from './parameter-words.ts';
-import { fixing, type ListedFix, type QuickFix } from './quick-fix.ts';
+import { cloneKept, dropWord, escOrClone, writeConfined, writeEsc } from './parameter-words.ts';
+import { type FixSite, fixing, type ListedFix, type QuickFix } from './quick-fix.ts';
 import { declareConst } from './unchanged-variables.ts';
 import { removeWrittenWords } from './written-words.ts';
 
@@ -34,19 +35,24 @@ const fixes: ReadonlyMap<number, ListedFix> = new Map([
   fixing(checkerDiagnostics.functionParameterEscapes, writeEsc),
   fixing(checkerDiagnostics.escNeverKept, dropWord('esc')),
   fixing(checkerDiagnostics.mutNeverChanged, dropWord('mut')),
+  fixing(checkerDiagnostics.unconfinedWitness, writeConfined),
   fixing(checkerDiagnostics.wordOnType, ([word], diagnostic, site) =>
     dropWord(word)([], diagnostic, site),
   ),
 ]);
 
+/** The fixes the table lists for `diagnostic`, of a module at `site`, the preferred first. */
+export function fixesOf(diagnostic: Diagnostic<Span, string>, site: FixSite): readonly QuickFix[] {
+  return fixes.get(diagnostic.code)?.(diagnostic, site) ?? [];
+}
+
 /** The fixes of `module`'s diagnostics that touch `selection`, in the diagnostics' order, each once. */
 export function quickFixesAt(program: Program, module: ModuleId, selection: Span): QuickFix[] {
   const site = { program, module, tree: programModule(program, module).tree };
   const offered = diagnoseModule(program, module).diagnostics.flatMap((diagnostic) => {
-    const fix = fixes.get(diagnostic.code);
     const { span } = diagnostic;
     const touches = span.start <= selection.end && selection.start <= span.end;
-    return fix !== undefined && touches ? fix(diagnostic, site) : [];
+    return touches ? fixesOf(diagnostic, site) : [];
   });
   return [...new Map(offered.map((fix) => [JSON.stringify(fix), fix])).values()];
 }

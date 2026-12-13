@@ -14,17 +14,16 @@
  * - **Natives** are checked against their summaries too, which they derive from their claims and
  *   signatures, so a claim and what callers assume can't disagree; having no body, they are never
  *   warned about.
- * - **What the summaries can't tell kept** is left as written: a value no summary follows (a struct
- *   of `Int`s, rule 5's tracking), and one holding no unbounded node, which is one node with the
- *   handles it holds, so keeping a handle of it reads as keeping it, though no copy follows.
+ * - **What the summaries can't tell kept** keeps its `esc` as written: a value no summary follows
+ *   (a struct of `Int`s, rule 5's tracking), and one holding no unbounded node, which is one node
+ *   with the handles it holds, so keeping a handle of it reads as keeping it, though no copy
+ *   follows. Its `mut` is still checked, against the changes its flow makes.
  * - **A word never needed** is warned of, but where the body drops the parameter (§16), which only a
  *   word lets it do.
  * - **Reported per function,** an entry each, after the module's lifetimes, whose summaries it reads.
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
-import { languageModules } from '../../../../foundation/language/well-known/index.ts';
-import { testingFunctions } from '../../../../foundation/language/well-known/testing.ts';
 import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import { functionsOf } from '../../../syntax/declarations/field-defaults.ts';
@@ -46,11 +45,10 @@ import type { Lifetimes } from '../lifetimes/lifetimes.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
 import { isUnboundedSize } from '../lifetimes/type-facts/externs.ts';
 import { type TypeRelations, typeRelations } from '../lifetimes/type-facts/relations.ts';
-import { changesParameter, type PassingOf } from './changed.ts';
+import { changesParameter } from './changed.ts';
 import { confinedDiagnostics } from './confined.ts';
 import { keepSitesOf } from './keep-sites.ts';
 import { givesParameter, keepsParameter } from './kept.ts';
-import { type MockReader, mockDiagnostics } from './mocks.ts';
 
 type WordsLifetimes = Pick<
   Lifetimes,
@@ -110,32 +108,10 @@ export class Words {
       ...(own === undefined ? [] : this.#subjectDiagnostics(own)),
       ...(own !== undefined && declaration.isConfined ? confinedDiagnostics(declaration, own) : []),
       ...this.#nestedSubjects(declaration).flatMap((nested) => this.#subjectDiagnostics(nested)),
-      ...this.#mockDiagnostics(declaration),
     ];
     for (const diagnostic of diagnostics) {
       checker.report(module, diagnostic);
     }
-  }
-
-  /** What the `mock` calls of `declaration`'s code, and of its closures, get wrong (mocks.ts). */
-  #mockDiagnostics(declaration: FunctionDeclaration): readonly Diagnostic<AnchoredSpan>[] {
-    const checker = this.#checker;
-    const mocks = checker.languageFunctions(languageModules.testing, testingFunctions.mock);
-    if (mocks.length === 0) {
-      return [];
-    }
-    const lifetimes = this.#lifetimes;
-    const reader: MockReader = {
-      checker,
-      summaryAt: (call) => lifetimes.summaryAt(call),
-      closureSummaryOf: (closure) => lifetimes.closureSummaryOf(declaration, closure),
-      mayAlias: this.#relations.mayAlias,
-    };
-    return codeFlowsOf(checker, declaration).flatMap((flow) =>
-      [flow, ...nestedFlowsOf(flow)].flatMap((each) =>
-        mockDiagnostics(reader, each, (call) => mocks.includes(call.function)),
-      ),
-    );
   }
 
   /** The lambdas and local functions `declaration`'s code makes, at any depth, with what they do. */
@@ -168,16 +144,19 @@ export class Words {
     parameter: NestedParameter,
     index: number,
   ): readonly Diagnostic<AnchoredSpan>[] {
-    const { passing, type, node } = parameter;
-    const taken = this.#checkedWords(parameter);
-    if (taken === undefined || passing.kind !== 'value') {
+    const { passing, type, node, rest } = parameter;
+    const taken = wordsTakenBy(type);
+    // A rest parameter writes no word: a pack's items take their own from the pack (§8.1).
+    if (taken === 'none' || rest !== undefined || passing.kind !== 'value') {
       return [];
     }
     const { summary } = subject;
     const name = node.name?.text ?? '_';
     const isFunction = taken === 'esc';
+    const knowsKeeps = this.#knowsKeeps(type, taken);
     const escapes =
-      keepsParameter(summary, index) || (isFunction && givesParameter(summary, index));
+      knowsKeeps &&
+      (keepsParameter(summary, index) || (isFunction && givesParameter(summary, index)));
     const written = node.kind === 'Parameter' ? node.words : undefined;
     if (escapes && !passing.esc) {
       const kept = this.#keptDiagnostic(subject, { name, index, type, isFunction });
@@ -189,6 +168,7 @@ export class Words {
           span: node.span,
           name,
           escapes,
+          knowsKeeps,
           isFunction,
           written,
           passing,
@@ -198,12 +178,13 @@ export class Words {
 
   /** The warnings for words `subject`'s parameter writes and its body never needs. */
   #unneededWords(subject: Subject, read: ParameterReading): readonly Diagnostic<AnchoredSpan>[] {
-    const { index, span, name, escapes, isFunction, written, passing } = read;
+    const { index, span, name, escapes, knowsKeeps, isFunction, written, passing } = read;
     // A word the lambda's expected type gave, not one it wrote, is no word of its own to drop.
     const esc = passing.esc && (written?.esc ?? true);
     const mut = passing.mut && (written?.mut ?? true);
     const unneeded: Diagnostic<AnchoredSpan>[] = [];
-    if (esc && !escapes && !keepsParameter(subject.summary, index, true)) {
+    // Where no summary tells a keep, an `esc` stays as written; a change is read off the flow.
+    if (esc && knowsKeeps && !escapes && !keepsParameter(subject.summary, index, true)) {
       unneeded.push(checkerDiagnostics.escNeverKept(span, name));
     }
     // `mut` on a function value is misplaced (types/written/written-words.ts), not unneeded.
@@ -213,22 +194,11 @@ export class Words {
     return unneeded;
   }
 
-  /**
-   * The words a parameter's type takes, where its words are checked: a type taking some,
-   * whose keeps the summaries tell. A rest parameter writes no word: a pack's items take their own
-   * from the pack (§8.1).
-   */
-  #checkedWords({ type, rest }: NestedParameter): WordsTaken | undefined {
-    const taken = wordsTakenBy(type);
-    return taken !== 'none' && rest === undefined && this.#knowsKeeps(type, taken)
-      ? taken
-      : undefined;
-  }
-
   /** Whether `subject`'s body changes parameter `index`, or hands it to what does. */
   #changes({ flow, summary }: Subject, index: number): boolean {
-    const passingOf = this.#passingOf;
-    return flow === undefined || changesParameter(flow, index, { summary, passingOf });
+    const parametersOf = (declaration: FunctionDeclaration) =>
+      this.#checker.parametersOf(declaration);
+    return flow === undefined || changesParameter(flow, index, { summary, parametersOf });
   }
 
   /**
@@ -275,13 +245,6 @@ export class Words {
   }
 
   /** How a parameter a flow's call fills takes its argument (changed.ts). */
-  readonly #passingOf: PassingOf = (flow, call, parameter) => {
-    if (call.op === 'call') {
-      return this.#checker.parametersOf(call.call.function)[parameter]?.passing;
-    }
-    const callee = flow.values[call.callee]?.type;
-    return callee?.kind === 'function' ? callee.parameters[parameter]?.passing : undefined;
-  };
 }
 
 /** Whether `flow` releases its parameter at `index` with `drop`. */
@@ -324,6 +287,8 @@ interface ParameterReading {
   readonly span: AnchoredSpan;
   readonly name: string;
   readonly escapes: boolean;
+  /** Whether the summaries tell a keep of it (`#knowsKeeps`). */
+  readonly knowsKeeps: boolean;
   readonly isFunction: boolean;
   readonly written: ParameterWords | undefined;
   readonly passing: ByValue;

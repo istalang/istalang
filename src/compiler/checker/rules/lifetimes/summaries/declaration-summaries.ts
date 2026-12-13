@@ -103,6 +103,11 @@ function givenValueOf(relations: readonly ResultRelation[]): Summary['result'] {
   return { relations, reachesItself: false };
 }
 
+/** The input a function's parameter `index` is. */
+function parameter(index: number): Input {
+  return { kind: 'parameter', index };
+}
+
 /**
  * The summary of the extern function `native`, read off its declaration (design.md §6.4), alike at
  * every grain but for what `own` says.
@@ -113,7 +118,6 @@ function nativeSummary(
   own: Partial<Summary>,
 ): Summary {
   const parameters = checker.parametersOf(native);
-  const parameter = (index: number): Input => ({ kind: 'parameter', index });
   return summaryOf({
     ...emptySummary,
     observesHeap: true,
@@ -127,7 +131,6 @@ function nativeSummary(
 
 /** The effects of what `kept` says each parameter keeps. */
 function keptEffects(kept: ReturnType<DeclarationReader['keepsOf']>): readonly Effect[] {
-  const parameter = (index: number): Input => ({ kind: 'parameter', index });
   return kept.flatMap(({ holder, kept: values }) =>
     values.map((value) => ({ from: parameter(holder), to: parameter(value), inside: false })),
   );
@@ -169,7 +172,6 @@ function handleGives(
   awaited: Type,
 ): readonly ResultRelation[] {
   const parameters = checker.parametersOf(native);
-  const parameter = (index: number): Input => ({ kind: 'parameter', index });
   const holding = parameters.flatMap(({ type }, index) =>
     holdsDirectly(checker, type, awaited) ? [parameter(index)] : [],
   );
@@ -225,7 +227,6 @@ function keptRequirements(
   parameters: readonly SignatureParameter[],
   kept: ReturnType<DeclarationReader['keepsOf']>,
 ): readonly Requirement[] {
-  const parameter = (index: number): Input => ({ kind: 'parameter', index });
   return kept.flatMap(({ holder, kept: values }) => {
     const holderType = parameters[holder]?.type;
     return holderType === undefined

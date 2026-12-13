@@ -18,6 +18,7 @@ function fixesIn(text: string) {
   return quickFixesAt(program, module, { start: 0, end: text.length });
 }
 
+const sink = 'trait Sink: confined ista fn put(self: Self)\nstruct Mine {}\n';
 const keeper = 'shared struct Keeper { all: Array<Array<Int>> = [] }\n';
 const each = 'fn each(rows: Array<Array<Int>>, f: fn(Array<Int>)): for r in rows: f(r)\n';
 
@@ -58,6 +59,11 @@ describe('a quick fix', () => {
       `${keeper}fn keep(esc xs: Array<Int>, k: Keeper): k->all.push(xs)\n`,
     ],
     [5185, 'fn f(mut n: Int) -> Int: n\n', 'fn f(n: Int) -> Int: n\n'],
+    [
+      5188,
+      `${sink}@Doc{"puts"}\nista fn put(self: Mine): ()\nista fn made() -> any(Sink): Mine{}\n`,
+      `${sink}@Doc{"puts"}\nconfined ista fn put(self: Mine): ()\nista fn made() -> any(Sink): Mine{}\n`,
+    ],
     [
       5146,
       'fn f(xs: Array<Int>) -> Bool: xs.any(predicate: fn n: n == 2)\n',

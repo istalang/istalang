@@ -27,20 +27,25 @@ import { cellMayChange } from '../state/value-change.ts';
 
 /**
  * A call of code nobody sees: what it was given, those of it it may only read (`readOnly`, given
- * to a plain parameter, calls/calls.ts `readOnlyGiven`), and whether nobody can know that code.
+ * to a plain parameter, calls/unseen-given.ts), and whether nobody can know that code.
  */
 export interface UnseenCall {
   readonly given: readonly NodeId[];
   readonly readOnly?: readonly NodeId[];
   readonly unseen: boolean;
+  /**
+   * Whether the code is a `confined` requirement's, which writes no input but what it is given
+   * and its parts (§6.1): it reaches nothing else, and is no code a caller can't bound.
+   */
+  readonly confined?: boolean;
 }
 
 /** Runs code nobody sees: other executions, or the code `call` runs. */
 export function runUnseen(analysis: BodyAnalysis, state: FlowState, call?: UnseenCall): void {
-  if (call?.unseen === true) {
+  if (call?.unseen === true && call.confined !== true) {
     analysis.unseen = true;
   }
-  const all = call === undefined || !analysis.separates;
+  const all = call === undefined || (!analysis.separates && call.confined !== true);
   const reached = new Set(
     [
       ...(all ? state.reach.escaped() : []),
@@ -74,13 +79,15 @@ export function runUnseen(analysis: BodyAnalysis, state: FlowState, call?: Unsee
 function accessFrom(
   analysis: BodyAnalysis,
   state: FlowState,
-  { given }: UnseenCall,
+  { given, confined = false }: UnseenCall,
 ): readonly NodeId[] {
-  const globals = analysis.nodes.inputs
-    .filter((slot) => slot.input.kind === 'global')
-    .flatMap((slot) => [slot.node, slot.value]);
+  const globals = confined
+    ? []
+    : analysis.nodes.inputs
+        .filter((slot) => slot.input.kind === 'global')
+        .flatMap((slot) => [slot.node, slot.value]);
   const reached = new Set<NodeId>();
-  const pending = [...given, ...globals, ...state.reach.leaked()];
+  const pending = [...given, ...globals, ...(confined ? [] : state.reach.leaked())];
   while (pending.length > 0) {
     const node = pending.pop() as NodeId;
     if (!reached.has(node) && state.reach.isLive(node)) {

@@ -15,6 +15,7 @@ import { wellKnownArguments } from '../../../compiler/checker/types/type/well-kn
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';
 import type { Call } from '../../../compiler/syntax/expressions/calls/index.ts';
 import { calledName } from '../../../compiler/syntax/expressions/calls/readings.ts';
+import { parameterWordsText } from '../../../compiler/syntax/tokens/words/parameter-words.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
 import { wellKnown } from '../../../foundation/language/well-known/index.ts';
@@ -66,7 +67,7 @@ function expectedAt(module: ModuleId, call: Call): Expected | undefined {
     const receivers = resolved.receiver === undefined ? 0 : 1;
     const names = resolved.function.parameters.map((parameter) =>
       parameter.kind === 'Parameter'
-        ? `${parameter.isRest ? '...' : ''}${parameter.name?.text}:`
+        ? `${parameter.words === undefined ? '' : parameterWordsText(parameter.words)}${parameter.isRest ? '...' : ''}${parameter.name?.text}:`
         : '',
     );
     return {
