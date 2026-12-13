@@ -13,6 +13,13 @@ import { startToEnd, testRuntime } from '../runtime.test-kit.ts';
 const declarations = `struct Inner { items: Array<Int> = [] }
 struct Pair { a: Array<Int> = [], b: Array<Int> = [] }
 shared struct Hold { items: Array<Int> = [], more: Array<Int> = [], nested: Array<Array<Int>> = [] }
+fn twoRoots() -> (Array<Array<Int>>, Array<Array<Int>>):
+  const x = [1]
+  let a = [[0]]
+  let b = [[0]]
+  a.push(x)
+  b.push(x)
+  (a, b)
 fn keep(h: Hold, esc xs: Array<Int>): h->items = xs
 `;
 
@@ -87,6 +94,8 @@ const programs: Readonly<Record<string, string>> = {
     'const x = [1]\nlet a = [[0]]\nlet b = [[0]]\na.push(x)\nb.push(x)\na[1].push(5)\nb[1].length()',
   'a struct field read through a pattern then written':
     'const p = Pair{a: [1], b: [2]}\nconst Pair{a, b} = p\nlet c = a\nc.push(3)\np.a.length()',
+  'one value leaving a call in two results':
+    'let (a, b) = twoRoots()\nb.push([2])\na[1].push(5)\nb.length()',
   'a callee keeping an argument in a handle':
     'const h = new Hold{}\nlet xs = [1]\nkeep(h, xs)\nxs.push(2)\nh->items.length()',
 };

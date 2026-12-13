@@ -162,7 +162,7 @@ export function handsItsSourceOn(
     ),
   );
   return (
-    !(copy.heldThroughout(source) || copy.liveAfter(source, at)) &&
+    !copy.holdsAt(source, at) &&
     copy.writersOf(source).every(({ operation }) => copy.givesMade(operation)) &&
     !keptBefore
   );
