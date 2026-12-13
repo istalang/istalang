@@ -1,6 +1,7 @@
 /**
  * Replacing a stored value changes its reach and every fact naming that particular value.
- * Only an exact copy preserves an origin or a future's settlement. A possible write keeps prior
+ * Only an exact copy preserves an origin, a future's settlement, or a result's parts known apart
+ * (S1). A possible write keeps prior
  * may-reach edges and forgets facts that require the old value to have survived.
  */
 

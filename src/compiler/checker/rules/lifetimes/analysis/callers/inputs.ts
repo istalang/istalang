@@ -29,7 +29,7 @@ import { noteCopyOpenings } from '../copy-openings.ts';
 import type { FlowState } from '../state/flow-state.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import type { Nodes } from '../state/nodes.ts';
-import { endPathsThrough, isState } from '../state/paths.ts';
+import { endPathsThrough, isBehindHandle } from '../state/paths.ts';
 
 /** An input, or a part of one, and the node standing for it now. */
 export interface Candidate {
@@ -94,13 +94,16 @@ function inputAt(nodes: Nodes, node: NodeId): Input | undefined {
  * out of it later; the part stays to be held as long as the input does.
  */
 export function partWholes(nodes: Nodes, state: FlowState, value: NodeId): ReadonlySet<NodeId> {
-  const sources = madeOf(nodes, value);
-  const wholes = new Set(sources.flatMap((source) => [...wholesOfPart(nodes, state, source)]));
+  const sources = madeOf(nodes, value).map((source) => ({
+    source,
+    wholes: wholesOfPart(nodes, state, source),
+  }));
+  const wholes = new Set(sources.flatMap((each) => [...each.wholes]));
   return new Set(
     [...wholes].filter((whole) =>
       sources.every(
-        (source) =>
-          !state.reach.aliases(source, whole) || wholesOfPart(nodes, state, source).has(whole),
+        ({ source, wholes: ofSource }) =>
+          !state.reach.aliases(source, whole) || ofSource.has(whole),
       ),
     ),
   );
@@ -295,7 +298,7 @@ function holdersOf(analysis: BodyAnalysis, state: FlowState, nodes: readonly Nod
  * otherwise may do so only by its type (a generic's), which would open any value its caller gives.
  */
 function openersOf(analysis: BodyAnalysis, state: FlowState, nodes: readonly NodeId[]) {
-  const values = nodes.filter((each) => !isState(analysis.nodes, each));
+  const values = nodes.filter((each) => !isBehindHandle(analysis.nodes, each));
   return [
     ...holdersOf(analysis, state, values),
     ...candidatesIn(analysis, state).filter(

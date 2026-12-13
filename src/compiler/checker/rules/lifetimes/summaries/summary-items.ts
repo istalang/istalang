@@ -27,12 +27,6 @@ export interface Effect {
 export interface ResultRelation {
   readonly input: Input;
   readonly relation: 'reaches' | 'reachedBy' | 'aliases' | 'shares' | 'movedFrom';
-  /**
-   * The part of the result it holds of, by its key (`Nodes.partKey`: `#1`, `.left`), where every
-   * return makes the result a tuple or struct (proposal 25B, S1); none, the whole result, which
-   * holds what each of its parts does. A caller reading that part relates it as its part says.
-   */
-  readonly part?: string;
 }
 
 /**
@@ -142,7 +136,7 @@ export const effectKey = (effect: Effect) =>
   `${exactInputKey(effect.from)} ${exactInputKey(effect.to)} ${effect.inside}`;
 /** The identity of a result's relation to an input. */
 export const relationKey = (relation: ResultRelation) =>
-  `${exactInputKey(relation.input)} ${relation.relation} ${relation.part ?? ''}`;
+  `${exactInputKey(relation.input)} ${relation.relation}`;
 /** What two requirements alike but for the type of what is written share. */
 export const requirementPlaceKey = (requirement: Requirement) =>
   [
@@ -174,11 +168,14 @@ export const conversionKey = (conversion: Conversion) =>
 /**
  * A value a call gives, its result or what a future it gives settles with: how it relates to each
  * of the call's inputs, what any watching handle may give among them, and whether its parts may
- * reach each other (a tuple of a handle and what it holds).
+ * reach each other (a tuple of a handle and what it holds). `parts`, by key (`Nodes.partKey`: `#1`,
+ * `.left`), says how each part relates, where whatever the call does gives a value made of those
+ * parts apart (proposal 25B, S1); the whole's relations hold what each part's do.
  */
 export interface GivenValue {
   readonly relations: readonly ResultRelation[];
   readonly reachesItself: boolean;
+  readonly parts?: ReadonlyMap<string, GivenValue>;
 }
 
 /** A value related to no input: a call's fresh, or one that gives nothing a disposable. */

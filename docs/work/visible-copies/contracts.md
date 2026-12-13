@@ -118,9 +118,11 @@ area is the implementer's.
   Witnesses are substituted per instantiation by the lambdas' rule; `Instantiation` is `call |
   members | body`. `summaryAt(call)` leaves invocations symbolic: read a call's effects where the
   caller's analysis applies it, or close `summaryAt` first.
-- `ResultRelation.part?` (a part's key, `#0` or `.left`) relates one part of the result, where every
-  return gives a value its parts were made apart of (S1); the whole's relations stay too. The caller
-  holds each part apart in a `related` slot of the result's node, read for that part.
+- `GivenValue.parts?` (by a part's key, `#0` or `.left`) says how each part of the result relates,
+  where every return gives a value its parts were made apart of (S1); the whole's relations stay
+  too. Joining alternatives (dispatched witnesses) keeps parts only where every one gives the same
+  keys (`summaries/given-value.ts`). The caller holds each part in a `related` slot of the result's
+  node, read for that part, and the result still holds the part read.
 - An opening of a handle's state (`h->items` in a callee, a place given by `&` behind a handle) is
   lifted only to the input path that is that state, at every level; an opening of a value, to the
   inputs that are, hold or reach it. What reaches state shares it through the handle, never copies it.

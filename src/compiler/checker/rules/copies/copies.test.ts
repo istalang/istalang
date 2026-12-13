@@ -177,12 +177,36 @@ fn f():
       '(xs, clone(xs))',
       'let r = pair([1])\n  let a = r.0\n  a.push(2)\n  _ = r.1',
     ],
+    [
+      'the whole pair, still holding its cloned part',
+      '(xs, clone(xs))',
+      'let r = pair([1])\n  let b = r.1\n  b.push(2)\n  _ = r.1',
+    ],
   ])('S1, apart from %s: a second holder of the part written', (_case, made, body) => {
     expect(
       demandsOf(`fn pair(xs: Array<Int>) -> (Array<Int>, Array<Int>): ${made}
 fn f():
   ${body}`).codes.filter((code) => code === codes.extra || code === codes.uncaused),
     ).not.toEqual([]);
+  });
+
+  it('S1, apart from a witness alternative whose parts are unknown', () => {
+    const witnesses = `trait Paired { fn pair(self: Self, xs: Array<Int>) -> (Array<Int>, Array<Int>) }
+struct A { n: Int = 0 }
+struct B { n: Int = 0 }
+fn kept<T>(t: T) -> T: t
+fn pair(self: A, xs: Array<Int>) -> (Array<Int>, Array<Int>): (xs, clone(xs))
+fn pair(self: B, xs: Array<Int>) -> (Array<Int>, Array<Int>): kept((clone(xs), xs))
+`;
+    const written = (receiver: string) =>
+      demandsOf(`${witnesses}fn f(u: ${receiver}, xs: Array<Int>) -> Int:
+  let (a, b) = u.pair(xs)
+  b.push(1)
+  xs.length() + a.length()`).codes.filter(
+        (code) => code === codes.extra || code === codes.uncaused,
+      );
+    expect(written('B')).not.toEqual([]);
+    expect(written('A | B')).not.toEqual([]);
   });
 
   it('S9: a loop over handle state across a wait', () => {
