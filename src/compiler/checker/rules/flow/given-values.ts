@@ -90,29 +90,36 @@ export function clonesOf(
 
 /**
  * The function `call` calls, where the flow names it: a call's own, or the function a function
- * value called was made of, through the copies handing it on (a test build's `clone` copies so,
- * called or as a function value).
+ * value called was made of (`madeOf`); a test build's `clone` copies so, called or as a function
+ * value.
  */
 function calledFunctionOf(flow: FlowFunction, call: Call): FunctionDeclaration | undefined {
   if (call.op === 'call') {
     return call.call.kind === 'function' ? call.call.function : undefined;
   }
+  const made = madeOf(flow, call.callee)?.made;
+  return made?.kind === 'function' && made.call.kind === 'function'
+    ? made.call.function
+    : undefined;
+}
+
+/** The `make` that made `value`, through the copies handing it on, each value written once. */
+export function madeOf(flow: FlowFunction, value: ValueId): OperationOf<'make'> | undefined {
   const { writes } = usesOf(flow);
-  const writerOf = (value: ValueId): Operation | undefined => {
-    const [only, ...more] = writes.get(value) ?? [];
+  const writerOf = (each: ValueId): Operation | undefined => {
+    const [only, ...more] = writes.get(each) ?? [];
     return only === undefined || more.length > 0
       ? undefined
       : flow.blocks[only.block]?.operations[only.index];
   };
   const seen = new Set<ValueId>();
-  for (let value: ValueId | undefined = call.callee; value !== undefined && !seen.has(value); ) {
-    seen.add(value);
-    const operation = writerOf(value);
-    if (operation?.op === 'make' && operation.made.kind === 'function') {
-      const { call: made } = operation.made;
-      return made.kind === 'function' ? made.function : undefined;
+  for (let at: ValueId | undefined = value; at !== undefined && !seen.has(at); ) {
+    seen.add(at);
+    const operation = writerOf(at);
+    if (operation?.op === 'make') {
+      return operation;
     }
-    value = operation?.op === 'copy' ? operation.from : undefined;
+    at = operation?.op === 'copy' ? operation.from : undefined;
   }
   return undefined;
 }
