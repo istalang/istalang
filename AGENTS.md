@@ -1,6 +1,6 @@
 # Istalang toolchain
 
-Compiler, runtime and tooling for Istalang (spec: `docs/spec/`). One npm package: ESM, TypeScript 7, Node ≥ 22.18.
+Compiler, runtime and tooling for Istalang (spec: `docs/spec/`). One npm package: ESM, TypeScript 7, Node ≥ 22.18. Its root is a workspace root too, holding `examples/FormBuilder` (a library and its React app), so one install and the root's `verify` cover both.
 
 ## Commands
 

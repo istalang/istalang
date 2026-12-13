@@ -160,8 +160,8 @@ async function profileFormBuilder(outDir: string | undefined, fbDir: string) {
 
 async function profileFormBuilderTools(outDir: string | undefined, fbDir: string) {
   const fbSources = findProjectSources(fbDir);
-  const supId = projectModuleId('supplier.gen');
-  const supOrig = readFileSync(resolve(fbDir, 'supplier.gen.ista'), 'utf8');
+  const supId = projectModuleId('src/forms/supplier/supplier.gen');
+  const supOrig = readFileSync(resolve(fbDir, 'src/forms/supplier/supplier.gen.ista'), 'utf8');
   const supEdited = supOrig.replace('120', '121');
   const prog1 = loadProject(fbDir, fbSources).program;
   const checker1 = new ProgramChecker(prog1);

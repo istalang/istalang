@@ -108,7 +108,9 @@
         "scripts/profile/*.config.ts",
         ".dependency-cruiser.mjs",
         "src/**/*.d.ts",
-        "**/*.host.mjs"
+        "**/*.host.mjs",
+        "examples/FormBuilder/vite.config.ts",
+        "examples/FormBuilder/form-builder/renderer/built-program.d.ts"
       ],
       "linter": { "rules": { "style": { "noDefaultExport": "off" } } }
     },
@@ -118,10 +120,76 @@
       "json": { "parser": { "allowComments": true, "allowTrailingCommas": true } }
     },
     {
-      // A prototype written outside the toolchain: formatted as the rest, but held to none of the
-      // package's lint rules.
-      "includes": ["examples/FormBuilder/**"],
+      // FormBuilder's generator and schema types, a prototype written outside the toolchain:
+      // formatted as the rest, but held to none of the package's lint rules. Its renderer and app
+      // are held to them all.
+      "includes": [
+        "examples/FormBuilder/form-builder/generator/**",
+        "examples/FormBuilder/form-builder/schema/**"
+      ],
       "linter": { "enabled": false }
+    },
+    {
+      // FormBuilder's renderer and app are React. Their dispatch tables are keyed by Istalang's
+      // enum variants (`Input`, `Section`), which are PascalCase, and an enum value crossing as JSON
+      // is tagged `_type` (json-form.ts); a node's `ui.parent` gives values per node (a column's
+      // width, a stack's grow) that only a style attribute can hold. Handlers are inline, as React
+      // writes them: a node view is memoized on its node (node-view.tsx), never on its handlers.
+      "includes": ["examples/FormBuilder/form-builder/renderer/**", "examples/FormBuilder/src/**"],
+      "linter": {
+        "domains": { "react": "all" },
+        "rules": {
+          "performance": { "noJsxPropsBind": "off" },
+          "style": {
+            "noInlineStyles": "off",
+            "useNamingConvention": {
+              "level": "error",
+              "options": {
+                "conventions": [
+                  {
+                    "selector": { "kind": "objectLiteralProperty" },
+                    "match": "_?(.+)",
+                    "formats": ["camelCase", "PascalCase"]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      // FormBuilder's stylesheets are Tailwind (v4) entries: `@theme`, `@source`, `@custom-variant`
+      // and `@apply` are its directives.
+      "includes": ["examples/FormBuilder/**/*.css"],
+      "css": { "parser": { "tailwindDirectives": true } }
+    },
+    {
+      // The example app's brand palette is quoted as its brand's source gives it (hex), so it can be
+      // checked against that source.
+      "includes": ["examples/FormBuilder/src/app.css"],
+      "linter": { "rules": { "style": { "noHexColors": "off" } } }
+    },
+    {
+      // Mocked sources and a demo's scripted events are data: their numbers are the values a form
+      // is filled or served with.
+      "includes": [
+        "examples/FormBuilder/src/**/*mocks.ts",
+        "examples/FormBuilder/src/**/*.host.mjs"
+      ],
+      "linter": { "rules": { "style": { "noMagicNumbers": "off" } } }
+    },
+    {
+      // Biome's resolver doesn't find `StrictMode` among react's exports, which @types/react gives
+      // through `export =`; TypeScript does (`npm run typecheck`).
+      "includes": ["examples/FormBuilder/src/main.tsx"],
+      "linter": { "rules": { "correctness": { "noUnresolvedImports": "off" } } }
+    },
+    {
+      // A wildcard module declaration names the modules `ista build` writes, which no resolver
+      // finds until they are built.
+      "includes": ["examples/FormBuilder/form-builder/renderer/built-program.d.ts"],
+      "linter": { "rules": { "correctness": { "noUnresolvedImports": "off" } } }
     }
   ]
 }

@@ -127,7 +127,7 @@ function expectedOutputs(): string[] {
   ];
 }
 
-const externs = { '/pkg/main.pause(Int)': ([n]: readonly unknown[]) => Promise.resolve(n) };
+const externs = { '/pkg/main.pause(Int)': (n: bigint) => Promise.resolve(n) };
 
 /** What `main` finishes with in the module `text`. */
 async function mainOf(text: string): Promise<unknown> {

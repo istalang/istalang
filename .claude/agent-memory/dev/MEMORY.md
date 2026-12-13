@@ -13,7 +13,7 @@
 - [Brief review first](feedback_brief-review-first.md) — merge review lands → brief human (size, importance) before acting
 - [Plan review after approval](feedback_plan-review-after-approval.md) — spawn a plan reviewer only after the human approves the drafted plan
 - [IR first](project_ir-first.md) — everything lowered to IR, all backends alike, no interpreter-only features; greenfield refactor plans
-- [Few big phases](feedback_few-big-phases.md) — rewrites: one late-tested phase over many small ones keeping deleted code green
+- [Few big phases](feedback_few-big-phases.md) — few big phases; middle phases may leave tests red; bump formats freely (no users)
 - [Vitest projects](project_vitest-projects.md) — golden/sweeps run only under `--project slow`; mixed paths silently skip them
 - [Suites over corpus](feedback_suites-over-corpus.md) — ported rules as .test.ista cases by area; corpus program only for whole-program rules
 - [Agents merge themselves](feedback_agents-merge-themselves.md) — partitions rebase and ff the integration branch; no idle integrator
@@ -37,4 +37,6 @@
 - [Decision explanations](feedback_decision-explanations.md) — explain design decisions in chat (examples, pros/cons, reasons) before writing; no reviewers until asked
 - [Wait for go after plan](feedback_wait-go-after-plan.md) — reviewed plan ≠ go; fork phases only on the human's explicit go
 - [Record rejections](feedback_record-rejections.md) — proposals keep a rejected/reverted list with reasons; @Keeps ≠ let
+- [herd issues](feedback_herd-issues-report.md) — herd misbehaving → full report in dotfiles/docs/work/; check a lead is recorded before phase start
+- [Serial heavy tests](feedback_serial-heavy-tests.md) — parallel phases: targeted tests only; heavy runs one at a time behind a lockf lock
 - [Context budget](feedback_context-budget.md) — no handover before ~800K context used; one agent carries a phase to its end

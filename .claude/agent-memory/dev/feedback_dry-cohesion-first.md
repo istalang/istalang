@@ -21,3 +21,8 @@ reach, and say why. When reporting, call out smeared complexity and propose cons
 must be paid where they are created" — even when the fix lands in a file another in-flight phase
 owns; the other phase rebases. Never file a phase's own debt in the tracker.
 Related: [[simplicity-first]], [[defer-fixes]], [[coordination]].
+2026-12-13 (visible-copies, autopilot) broken again: I filed each phase's review findings into debts.md
+and merged, so the task neared its end with ~12 open debts. The user: "each phase is supposed to pay the
+debts it creates! not accumulate debts until the task is finished in a shitty state". Autopilot is no
+exception: a phase with an open debt of its own does not merge; a debt already merged reopens its phase
+(`herd phase reopen`). "Debt: X" in an autopilot decision is the same violation.
