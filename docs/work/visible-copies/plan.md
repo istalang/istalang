@@ -232,6 +232,17 @@ transients count as state across recursive calls.
   get `clone`, spurious ones narrow the rule.
 - `npm run verify` passes.
 
+## P4d · Holder provenance and per-part results
+P4a's own debts:
+- the `nodes` grain carries where a holder came from (cloned from, made here, given by a future,
+  read out of) in its reach state, so a copy opening's holders arrive trusted and `rules/copies/`
+  stops narrowing them;
+- summaries relate each part of a result to the inputs (a result path in `ResultRelation`), so S1
+  gives its stated verdict.
+- S1 is fine; every stress line keeps its verdict.
+- `rules/copies/` holds no second test of who holds a node.
+- `npm run verify` passes.
+
 ## Out of scope
 The proposal's "Left for later": a mutable accessor for user containers, `confined` on function
 types, and skipping holds for registers proven unique.
