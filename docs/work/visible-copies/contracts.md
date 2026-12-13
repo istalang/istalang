@@ -19,8 +19,9 @@ area is the implementer's.
   `borrowsOf`, `readFactsOf` and `lifeEndsOf`; lowering and the lifetimes analysis both read them.
 - `ReadFacts { reachable, mayChange }` derives from the flow IR and the signature's `&` parameters,
   never from registers. Lowering passes the fact-free one; the checker a summary-backed one (P4a).
-- `lifeEndsOf(flow, facts) → Map<variable, LifeEnd[]>`, whole-flow: an end is `after` a position or
-  on an `edge` into a block the variable is dead entering; borrows count. P2a's release reads it once
+- `lifeEndsOf(flow, facts) → Map<holder, LifeEnd[]>`, whole-flow, a holder a variable or a held
+  read (a release lists a read of a variable at a name apart, `namedReads`): an end is `after` a position or on an `edge` into a block
+  the holder is dead entering; borrows count. P2a's release reads it once
   per flow (`lifeEndsOf(flow, readFactsOf(flow, checker, references))`); a cell variable's closures
   aren't seen by it. P3b extends it to lends.
 

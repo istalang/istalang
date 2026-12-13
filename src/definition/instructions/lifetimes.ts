@@ -10,10 +10,10 @@
  * Letting go empties each register; letting go of an empty one does nothing. What lost its last
  * holder is disposed then, values losing it together newest first.
  *
- * A variable whose type reaches no disposable lets go at its last use (proposal 25B, rule 3), a let-go
- * marked `lastUse`: nothing reads the register after it, on any path, until something writes it
- * again, and its type may reach no disposable, since a disposable's guard holds to its block's end.
- * The verifier checks both (../validation/ownership.ts).
+ * A variable whose type reaches no disposable, or a read's copy holding its value, lets go at its
+ * last use (proposal 25B, rule 3), a let-go marked `lastUse`: nothing reads the register after it,
+ * on any path, until something writes it again, and its type may reach no disposable, since a
+ * disposable's guard holds to its block's end. The verifier checks both (../validation/ownership.ts).
  */
 
 import { z } from 'zod';

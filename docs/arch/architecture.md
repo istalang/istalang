@@ -107,7 +107,7 @@ src/
                                                                  they are given, which field a struct item gives, struct-items.ts), flow/ (a body's flow
                                                                  IR, the one model of the order its code runs in and where its values go, flow-ir.ts, read
                                                                  as a graph in flow-graph.ts; how each value is used and where a temporary is last used,
-                                                                 uses.ts, which reads hold what they read, held-reads.ts, where a variable's life ends,
+                                                                 uses.ts, which reads hold what they read, held-reads.ts, where a holder's life ends,
                                                                  liveness.ts, and where one that may reach a disposable hands its value over at its last use,
                                                                  hand-overs.ts, which lowering and the checker's rules share; whether two places overlap,
                                                                  place-overlap.ts), declared/ (computed constants, constant-form.ts, and
@@ -240,7 +240,8 @@ src/
                                                                  nothing, and the marks at a `clone` and the write paying its copy; copies.ts reads the
                                                                  openings the `nodes` grain's recording run notes, analysis/copy-openings.ts, against the
                                                                  flow's holders, where each lets go by rule 3's table (holders/holder-ends.ts, over liveness.ts and
-                                                                 hand-overs.ts, as lowering lets go), and its keeps), lifetimes/ (what the std's externs hold, keep and take: `lifetimes`' `@Holds`, `@UnboundedSize`, `@Keeps`, `@Takes`, read
+                                                                 hand-overs.ts, as lowering lets go; holders/disposals.ts decides where a disposal the grain notes
+                                                                 runs, code that may open the state holders/state-reads.ts finds read), and its keeps), lifetimes/ (what the std's externs hold, keep and take: `lifetimes`' `@Holds`, `@UnboundedSize`, `@Keeps`, `@Takes`, read
                                                                  by what a value holds, types/properties/value-walk.ts, through the checker's `externHeldOf`; and
                                                                  static lifetimes, the cycles reaching a disposable it rejects, `checker.reachesDisposable`:
                                                                  lifetimes.ts the entries over functions and their SCC groups, run at two grains (grain-run.ts):

@@ -102,16 +102,14 @@ export function guarded(
   const otherwise = builder.newBlock();
   builder.scopes.inScope(scope, () => {
     before?.();
-    const { result: value, temporaries } = builder.temporariesIn(() =>
-      builder.expression(condition),
-    );
-    const header = builder.scopes.claim(temporaries);
+    const { result: value, made } = builder.madeIn(() => builder.expression(condition));
+    const header = builder.scopes.claim(made);
     const [holds, fails] = builder.branch({ kind: 'condition', value }) as [BlockId, BlockId];
     builder.resumeIn(fails);
     builder.scopes.leave(condition, header);
     builder.end({ kind: 'goto', to: otherwise });
     builder.resumeIn(holds);
-    builder.scopes.release(header, condition);
+    builder.scopes.releaseMade(header, condition);
     body();
   });
   leave();
@@ -123,17 +121,15 @@ export function guarded(
  * the subject's temporaries are released and its body gives the `match`'s value.
  */
 export function matchFlow(builder: FlowBuilder, node: Match): ValueId {
-  const { result: subject, temporaries } = builder.temporariesIn(() =>
-    builder.expression(node.subject),
-  );
-  const header = builder.scopes.claim(temporaries);
+  const { result: subject, made } = builder.madeIn(() => builder.expression(node.subject));
+  const header = builder.scopes.claim(made);
   const given = { result: builder.temporaryOf(node), end: builder.newBlock() };
   const cases = casesOf(node).filter((each) => builder.decided(each.body) !== false);
   for (const each of cases) {
     const failed = builder.newBlock();
     const tested = () => matchPattern(builder, each.pattern, subject, failed);
     const body = () => {
-      builder.scopes.release(header, node.subject);
+      builder.scopes.releaseMade(header, node.subject);
       valueInto(builder, given.result, each.body);
     };
     const leave = () => builder.end({ kind: 'goto', to: given.end });
@@ -306,11 +302,9 @@ function givenBy(builder: FlowBuilder, site: Await | SelectCase, future: ValueId
 
 export function selectFlow(builder: FlowBuilder, node: Select): ValueId {
   const cases = selectCasesOf(node);
-  const evaluated = cases.map((each) =>
-    builder.temporariesIn(() => builder.expression(each.future)),
-  );
+  const evaluated = cases.map((each) => builder.madeIn(() => builder.expression(each.future)));
   const futures = evaluated.map(({ result }) => result);
-  const holds = evaluated.map(({ temporaries }) => temporaries);
+  const holds = evaluated.map(({ made }) => made.temporaries);
   for (const held of holds.flat()) {
     builder.scopes.declare(held);
   }
