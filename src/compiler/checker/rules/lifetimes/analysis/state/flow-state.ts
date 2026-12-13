@@ -291,14 +291,16 @@ function isMadeHere(nodes: Nodes, value: NodeId): boolean {
 }
 
 /**
- * The variable whose value `cell` holds, where that is a value the flow made (`isMadeHere`), which
- * nothing outside the flow reaches while neither the cell nor the variable escaped.
+ * The variable whose value `cell` holds, a closure's capture of its cell included, where that is a
+ * value the flow made (`isMadeHere`), which nothing outside the flow reaches while neither the cell
+ * nor the variable escaped.
  */
 function madeContentOf(nodes: Nodes, reach: ReachState, cell: NodeId): NodeId | undefined {
-  const variable = nodes.variableInCell(cell);
+  const variable = nodes.cellVariableOf(cell);
   return variable !== undefined &&
     reach.isLive(variable) &&
     !reach.isEscaped(cell) &&
+    !reach.isEscaped(nodes.cell(variable)) &&
     !reach.isEscaped(variable) &&
     isMadeHere(nodes, variable)
     ? variable

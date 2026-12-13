@@ -34,8 +34,13 @@ export interface GrainPolicy {
   readonly recordsCopies: boolean;
   /** Whether it sums up what it does with its `&` parameters' places (calls/lends.ts). */
   readonly sumsLends: boolean;
-  /** Whether a sync call's result holds what owns each place it was given by `&`. */
-  readonly syncResultHoldsPlaces: boolean;
+  /**
+   * Whether a call's result, an async call's future among them, holds what owns each place it was
+   * given by `&`. A place is its owner's storage, which holds no second time what is in it: only
+   * the `handles` grain, which follows references, says so; at the `nodes` grain a future holds
+   * what its frames hold of a place's value at a wait (../callers/summarize.ts `callReachOf`).
+   */
+  readonly resultHoldsPlaces: boolean;
   /**
    * Whether a value a call gives read through an input is that input's item, a part summaries name
    * (calls/given.ts), rather than a value related to it alone.
@@ -84,7 +89,7 @@ export const grainPolicies: Readonly<Record<Grain, GrainPolicy>> = {
     findsCycles: true,
     recordsCopies: false,
     sumsLends: false,
-    syncResultHoldsPlaces: true,
+    resultHoldsPlaces: true,
     itemsOfInputs: false,
     madePart: handleMadePart,
     itemRead: ({ state }, into, { cursor }) => state.reach.readThrough(into, cursor),
@@ -96,7 +101,7 @@ export const grainPolicies: Readonly<Record<Grain, GrainPolicy>> = {
     findsCycles: false,
     recordsCopies: true,
     sumsLends: true,
-    syncResultHoldsPlaces: false,
+    resultHoldsPlaces: false,
     itemsOfInputs: true,
     madePart: (at, made, part) => nodeMadePart(at, made, part, handleMadePart),
     itemRead: nodeItemRead,

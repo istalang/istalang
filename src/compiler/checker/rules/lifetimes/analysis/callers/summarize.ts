@@ -30,6 +30,7 @@ import { type FlowState, type Given, joinedStates } from '../state/flow-state.ts
 import type { NodeId } from '../state/node-numbering.ts';
 import type { InputSlot } from '../state/nodes.ts';
 import { partsApartOf } from '../state/paths.ts';
+import type { ReachState } from '../state/reach-state.ts';
 import { apart, type Candidate, candidatesIn } from './inputs.ts';
 
 /** A state where the function returns, and the value it returns there. */
@@ -60,7 +61,7 @@ export function summarize(
     gives,
     requirements: [...analysis.requirements.values()],
     always: [...analysis.always.values()],
-    callReach: isAsync ? callReachOf(slots, ends.seen) : [],
+    callReach: isAsync ? callReachOf(analysis, slots, ends.seen) : [],
     leaks: [...analysis.leaks.values()],
     unseen: analysis.unseen,
     calls: [...analysis.calls.values()],
@@ -77,23 +78,45 @@ export function summarize(
 
 /**
  * What an async call's future may come to reach: every input its frames hold at a wait, which,
- * since parameters live until the function ends, is every input; what a watching handle gave it
- * where something held it as it waited.
+ * since parameters live until the function ends, is every input; what a watching handle gave it,
+ * and, where a place is no holder (grains/policy.ts `resultHoldsPlaces`), a `&` parameter's
+ * value, where something of the frame but the parameter held it as it waited.
  */
-function callReachOf(slots: readonly InputSlot[], seen: readonly FlowState[]): readonly Input[] {
-  const heldAtWait = (node: NodeId) =>
-    seen.some((state) =>
-      state.reach
-        .live()
-        .some(
-          (each) =>
-            each !== node && (state.reach.reaches(each, node) || state.reach.aliases(each, node)),
-        ),
+function callReachOf(
+  { context, references }: BodyAnalysis,
+  slots: readonly InputSlot[],
+  seen: readonly FlowState[],
+): readonly Input[] {
+  const heldAtWait = (node: NodeId, holds: Holds) =>
+    seen.some(({ reach }) =>
+      reach.live().some((each) => each !== node && holds(reach, each, node)),
     );
   return slots
-    .filter((slot) => slot.input.kind !== 'watched' || heldAtWait(slot.node))
+    .filter((slot) =>
+      !context.policy.resultHoldsPlaces && references.has(slot.value)
+        ? heldAtWait(slot.value, heldByFrame)
+        : slot.input.kind !== 'watched' || heldAtWait(slot.node, holdsAny),
+    )
     .map(({ input }) => input);
 }
+
+/** Whether `holder` may hold `node`, as `reach` relates them. */
+type Holds = (reach: ReachState, holder: NodeId, node: NodeId) => boolean;
+
+const holdsAny: Holds = (reach, holder, node) =>
+  reach.reaches(holder, node) || reach.aliases(holder, node);
+
+/**
+ * Whether `holder`, a value of a frame, holds `node` itself: no escaped value, nor through one it
+ * reaches. What state holds the caller sees itself.
+ */
+const heldByFrame: Holds = (reach, holder, node) =>
+  !reach.isEscaped(holder) &&
+  (reach.aliases(holder, node) ||
+    (reach.reaches(holder, node) &&
+      !reach
+        .reachedFrom(holder)
+        .some((each) => reach.isEscaped(each) && holdsAny(reach, each, node))));
 
 /**
  * The pairs of what the summary names that `states` relate and the function's start didn't: each

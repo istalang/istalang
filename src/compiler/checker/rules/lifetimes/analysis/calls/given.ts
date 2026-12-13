@@ -54,7 +54,8 @@ export function giveResult(
   giveValue(at, into, immediateResult(at, result, bound));
   givePartsApart(at, into, result, bound);
   giveItems(at, into, result, bound);
-  for (const node of analysis.context.policy.syncResultHoldsPlaces || made.isAsync ? places : []) {
+  const { resultHoldsPlaces } = analysis.context.policy;
+  for (const node of resultHoldsPlaces ? places : []) {
     relate(at, into, { node, relation: 'reaches' });
   }
   // An async call's frames hold what it was given while it waits, a place's owner among it.
@@ -62,7 +63,7 @@ export function giveResult(
     ? [...summary.callReach, ...analysis.context.transients()]
     : []) {
     const { nodes, owner } = bound(input);
-    for (const node of [...nodes, ...ownedBy(owner)]) {
+    for (const node of [...nodes, ...(resultHoldsPlaces ? ownedBy(owner) : [])]) {
       relate(at, into, { node, relation: 'reaches' });
     }
   }
