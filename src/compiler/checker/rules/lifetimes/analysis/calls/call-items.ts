@@ -5,7 +5,6 @@
  * opening or reassigning it writes the handle.
  */
 
-import type { Place } from '../../../../surface/flow/flow-ir.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import type { Input } from '../../input.ts';
 import type { Summary } from '../../summaries/summary.ts';
@@ -13,8 +12,7 @@ import { opened, written } from '../callers/inputs.ts';
 import { noteCopyOpenings } from '../copy-openings.ts';
 import type { At, Bound } from '../state/bindings.ts';
 import { materialize } from '../state/flow-state.ts';
-import type { NodeId } from '../state/node-numbering.ts';
-import type { Owner } from '../state/places.ts';
+import { type Owner, placeNodeOf } from '../state/places.ts';
 
 /** What a call's `summary` opens and writes, in what `bound` binds its inputs to. */
 export function openedAndWritten(
@@ -63,23 +61,10 @@ function heapOpened(
   at: At,
   { nodes, owner, place }: Bound & { readonly owner: Extract<Owner, { readonly kind: 'heap' }> },
 ): void {
-  const value = place === undefined ? undefined : placeValueNode(at, place);
+  const value =
+    place === undefined
+      ? undefined
+      : placeNodeOf(at, place, (node) => materialize(at.analysis.nodes, at.state, node));
   noteCopyOpenings(at, value === undefined ? nodes : [value], false);
   written(at, [owner.holder.node], owner.holder.type);
-}
-
-/**
- * The node standing for the value a place given by `&` refers to, read along its path: the element
- * an `&xs[i]` opens is a node of its own at the `nodes` grain, which its root only reaches.
- */
-function placeValueNode({ analysis, state }: At, place: Place): NodeId | undefined {
-  const { nodes } = analysis;
-  let node: NodeId = analysis.canonOf(state, place.root) ?? place.root;
-  for (const { part } of place.path) {
-    node = nodes.path(node, part, undefined);
-    if (!(state.reach.isLive(node) || materialize(nodes, state, node))) {
-      return undefined;
-    }
-  }
-  return node;
 }

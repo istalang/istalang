@@ -112,7 +112,7 @@ K fn _waitersMade<T, K in Persistence>(future: Future<T, K>) -> _Waiters<T, K>:
     for resolver in resolvers: _ = _decides(resolver, clone(value))
 
   K fn disposed():
-    const resolvers = clone(waiters->resolvers)
+    const resolvers = waiters->resolvers
     _emptied(waiters)
     for resolver in resolvers: _cancel(resolver->resolution)
 
@@ -392,7 +392,7 @@ K fn _awaited<K in Persistence>(resolution: _Resolution<K>) -> Bool:
 K fn _cancel<K in Persistence>(resolution: _Resolution<K>, withdrawn: Bool = false):
   if _cancellable(resolution->state):
     resolution->state = if withdrawn: Withdrawn else: Cancelled
-    const callbacks = clone(resolution->cancels)
+    const callbacks = resolution->cancels
     resolution->cancels = []
     for callback in callbacks: _later(callback)
 
@@ -454,9 +454,9 @@ fn _caseInto<T>() -> Shared<Array<T>>:
 # The value a case's resolver put into `into`, taken out: a resolver outliving its wait still
 # reaches `into`, and must not keep the value its waiter moved on with (§16).
 fn _caseTaken<T>(into: Shared<Array<T>>) -> T:
-  const taken = clone(into->value)
+  const taken = into->value
   into->value = []
-  taken[0]
+  clone(taken[0])
 
 # Decides `wait` for `position`: readies its call to go on with it, the other cases cancelled once
 # every case is known.
@@ -698,7 +698,7 @@ ista fn _servedOnce<T>(slot: Slot<T>) -> Bool:
         if _waiting(weak) is Future<T, Ista> as future:
           if not full or readers.length() > 0:
             return _readersServed(slot, readers, [...kept, ...waiting[index..]])
-          const value = clone(slot->contents[0])
+          const value = slot->contents[0]
           slot->contents = []
           slot->waiting = [...kept, ...waiting[index + 1..]]
           _settle(future, value)

@@ -17,45 +17,39 @@
  * - **A variable holding what it made and never handed out** is its value's only holder
  *   (holders/only-holder.ts), whatever the analysis relates to it by types.
  * - **Code run unseen** opens state other code reaches: its opener is that state, one holder, and
- *   its other holders are the values the flow read of state. A disposal running where a holder lets
- *   go (holders/holder-ends.ts) is such code: whatever value of the flow holds there may be one.
+ *   its other holders are the values the flow read of state. A disposal is such code, where
+ *   holders/disposals.ts says one runs.
  * - **Caused:** an opening every holder of which but one came from `clone` copies with a cause, a
  *   copy the language server marks, at the write and at the `clone`s.
  */
 
-import { memo } from '../../../../foundation/structures/memo/index.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { CopiedBy } from '../../diagnostics/copies.ts';
-import type { Operation, ValueId } from '../../surface/flow/flow-ir.ts';
+import type { ValueId } from '../../surface/flow/flow-ir.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
-import type { CopyHolder, CopyOpening, FoundHolder } from '../lifetimes/analysis/copy-openings.ts';
+import type {
+  CopyHolder,
+  CopyOpening,
+  FoundHolder,
+  OpeningAt,
+} from '../lifetimes/analysis/copy-openings.ts';
 import type { SummaryAt } from './blame.ts';
 import type { CopyFlow } from './flow-facts.ts';
 import { originOf, producingCall, readOutOf, rootOf } from './flow-values.ts';
 import { opensClonedPart } from './holders/cloned-parts.ts';
+import { disposedAfter, disposesAt, lettingGoAt } from './holders/disposals.ts';
 import { isAsyncCall } from './holders/holder-ends.ts';
 import { isOnlyHolder } from './holders/only-holder.ts';
 import { readsState } from './holders/state-reads.ts';
-import { type KeptIn, type KeptValue, keptValuesOf } from './keeps.ts';
-
-/** What an opening opens, and who may hold it there, whatever made it. */
-export type Opened = Pick<CopyOpening, 'opener' | 'own' | 'holders'>;
-
-/** Where an opening is made: its position, the node copying there, and what copies. */
-interface OpeningPlace {
-  readonly at: FlowPosition;
-  readonly site: NodeOf<string>;
-  readonly by: CopiedBy;
-  /** The operation making it; none for a disposal's. */
-  readonly operation: Operation | undefined;
-}
+import { type KeptIn, keepsByPosition } from './keeps.ts';
 
 /** An opening and its holders there, as the demands read it. */
 export interface CopyEvent {
-  readonly opening: Opened;
+  readonly opening: CopyOpening;
   readonly at: FlowPosition;
-  /** The node copying: the write, the call, or the holder letting go whose disposal may. */
+  /** The node copying: the write, the call, or where a disposal may run. */
   readonly site: NodeOf<string>;
   /** The holder values still holding, the opener's among them where it is a value. */
   readonly values: readonly ValueId[];
@@ -67,50 +61,46 @@ export interface CopyEvent {
 }
 
 /**
- * The copy events among `openings` and the disposals of `copy`'s flow: those copying with or
- * without a cause.
+ * The copy events among `openings`, of `copy`'s flow: those copying with or without a cause, a
+ * disposal's only where one runs (holders/disposals.ts).
  */
 export function copyEventsOf(
   copy: CopyFlow,
   summaryAt: SummaryAt,
   openings: readonly CopyOpening[],
 ): readonly CopyEvent[] {
-  const made = openings.flatMap((opening) => {
-    const { operation } = opening;
-    const at = copy.positionOf(operation);
-    const by = copiedByOf(opening);
-    return at === undefined
+  return openings.flatMap((opening) => {
+    const at = positionOf(copy, opening.at);
+    return at === undefined || (opening.by === 'disposal' && !disposesAt(copy, summaryAt, at))
       ? []
-      : eventOf(copy, summaryAt, opening, { at, site: operation.site, by, operation });
+      : eventOf(copy, summaryAt, opening, at);
   });
-  const disposed = copy.disposals().flatMap(({ at, site }) =>
-    eventOf(copy, summaryAt, disposalOpening(copy), {
-      at,
-      site,
-      by: 'disposal',
-      operation: undefined,
-    }),
-  );
-  return [...made, ...disposed];
 }
 
-/**
- * What a disposal opens: state, as code nobody sees does, which every value of the flow but its
- * captures may hold a read of (the banner).
- */
-function disposalOpening({ flow }: CopyFlow): Opened {
-  const holders = flow.values.flatMap((_, value): readonly FoundHolder[] =>
-    flow.captures.includes(value) ? [] : [{ holder: { kind: 'value', value }, directly: true }],
-  );
-  return { opener: { kind: 'kept' }, own: true, holders };
+/** Where `at` stands in `copy`'s flow: an operation's position, or past a block's last one. */
+function positionOf(copy: CopyFlow, at: OpeningAt): FlowPosition | undefined {
+  if (at.kind === 'operation') {
+    return copy.positionOf(at.operation);
+  }
+  const block = copy.flow.blocks.indexOf(at.block);
+  return block < 0 ? undefined : { block, index: at.block.operations.length };
 }
 
-/** The event `opening` makes at `place`, none where it copies nothing. */
+/** The node an opening made at `at` copies at: its operation's, or its exit's. */
+function siteOf(at: OpeningAt): NodeOf<string> {
+  if (at.kind === 'operation') {
+    return at.operation.site;
+  }
+  const { exit } = at.block;
+  return exit.kind === 'return' ? exit.site : unreachable('An opening at an exit not returning.');
+}
+
+/** The event `opening` makes at `at`, none where it copies nothing. */
 function eventOf(
   copy: CopyFlow,
   summaryAt: SummaryAt,
-  opening: Opened,
-  { at, site, by, operation }: OpeningPlace,
+  opening: CopyOpening,
+  at: FlowPosition,
 ): readonly CopyEvent[] {
   const { opener } = opening;
   const opened = opener.kind === 'value' ? opener.value : undefined;
@@ -128,10 +118,11 @@ function eventOf(
   const caused =
     uncloned.length + keptBy.length < 2 ||
     (opened !== undefined &&
-      operation !== undefined &&
-      opensClonedPart(copy, operation, { variable: opened, at }));
+      opening.at.kind === 'operation' &&
+      opensClonedPart(copy, opening.at.operation, { variable: opened, at }));
   const values = holders.flatMap((holder) => (holder.kind === 'value' ? [holder.value] : []));
-  return [{ opening, at, site, values, keptBy, caused, by }];
+  const site = siteOf(opening.at);
+  return [{ opening, at, site, values, keptBy, caused, by: copiedByOf(opening) }];
 }
 
 /**
@@ -195,7 +186,7 @@ function isUnkeptMadeHere(
 function otherHolders(
   copy: CopyFlow,
   summaryAt: SummaryAt,
-  opening: Opened,
+  opening: CopyOpening,
   at: FlowPosition,
 ): readonly CopyHolder[] {
   const { opener } = opening;
@@ -204,11 +195,18 @@ function otherHolders(
   const readOut = opener.kind === 'value' ? readOutOf(copy, summaryAt, opener.value) : new Set();
   const holdsWhatWasReadOut = (holder: CopyHolder) =>
     holder.kind === 'value' && readOut.has(holder.value);
+  // One a disposal's release or exit lets go of holds while one let go after it may dispose.
+  const holdsThere = (holder: CopyHolder) =>
+    opening.by === 'disposal' &&
+    holder.kind === 'value' &&
+    lettingGoAt(copy, at).includes(holder.value)
+      ? mayHold(copy, holder.value) && disposedAfter(copy, summaryAt, holder.value, at)
+      : holdsAt(copy, holder, at);
   const others = opening.holders
     .map((found) => (future === undefined ? found : asFuture(found, future)))
     .filter(
       (found) =>
-        holdsAt(copy, found.holder, at) &&
+        holdsThere(found.holder) &&
         (isTrusted(copy, found, opener) || holdsWhatWasReadOut(found.holder)) &&
         (opener.kind === 'value' || readsState(copy, summaryAt, found.holder)) &&
         !(
@@ -239,14 +237,16 @@ function otherHolders(
  * future, whose frame holds what its call was given.
  */
 function holdsAt(copy: CopyFlow, holder: CopyHolder, at: FlowPosition): boolean {
-  if (holder.kind === 'kept') {
-    return true;
-  }
-  const holds =
-    copy.mayHoldNodes(holder.value) ||
-    copy.flow.values[holder.value]?.type?.kind === 'function' ||
-    isAsyncCall(originOf(copy, holder.value));
-  return holds && copy.holdsAt(holder.value, at);
+  return holder.kind === 'kept' || (mayHold(copy, holder.value) && copy.holdsAt(holder.value, at));
+}
+
+/** Whether `value` may hold a node (`holdsAt`). */
+function mayHold(copy: CopyFlow, value: ValueId): boolean {
+  return (
+    copy.mayHoldNodes(value) ||
+    copy.flow.values[value]?.type?.kind === 'function' ||
+    isAsyncCall(originOf(copy, value))
+  );
 }
 
 /** Whether a holder `found` of `opener`'s node holds that node itself (the banner). */
@@ -307,22 +307,6 @@ function keptByHolding(
   });
 }
 
-/** Every value the flow's operations keep, with where, once per flow. */
-const keptByPosition = new WeakMap<CopyFlow, readonly (KeptValue & { position: FlowPosition })[]>();
-
-function keepsByPosition(copy: CopyFlow, summaryAt: SummaryAt) {
-  return memo(keptByPosition, copy, () =>
-    copy.flow.blocks.flatMap(({ operations }, block) =>
-      operations.flatMap((operation, index) =>
-        keptValuesOf(copy, summaryAt, operation).map((kept) => ({
-          ...kept,
-          position: { block, index },
-        })),
-      ),
-    ),
-  );
-}
-
 /** Whether what a keep kept in still holds at `at`, being no part of the opener's own value. */
 function stillHolds(copy: CopyFlow, into: KeptIn, at: FlowPosition, opener: ValueId): boolean {
   switch (into.kind) {
@@ -361,9 +345,9 @@ function asFuture(found: FoundHolder, future: ValueId): FoundHolder {
 }
 
 /** What copies in an opening. */
-function copiedByOf({ unseen, operation }: CopyOpening): CopiedBy {
-  if (unseen) {
-    return 'unseen';
+function copiedByOf({ by, at }: CopyOpening): CopiedBy {
+  if (by !== 'operation') {
+    return by;
   }
-  return operation.op === 'write' ? 'write' : 'call';
+  return at.kind === 'operation' && at.operation.op === 'write' ? 'write' : 'call';
 }

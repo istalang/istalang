@@ -18,8 +18,10 @@
 import { nodesReachedFrom } from '../../../../foundation/structures/graphs/reachable.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
+import type { NestedParameter } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { isCloneCall } from '../../surface/declared/clone-function.ts';
+import { ownsParameter } from '../../surface/declared/owned-parameters.ts';
 import { referenceParameters, successorsOf, transientsOf } from '../../surface/flow/flow-graph.ts';
 import type {
   BlockId,
@@ -31,11 +33,10 @@ import type {
 import { heldReads, readFactsOf } from '../../surface/flow/held-reads.ts';
 import { lifeEndsOf, liveAfterOf } from '../../surface/flow/liveness.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
-import type { Passing } from '../../types/type/functions/passing.ts';
 import type { TypeRelations } from '../lifetimes/type-facts/relations.ts';
 import type { SummaryAt } from './blame.ts';
 import { clonePartners, handsItsSourceOn } from './clone-uses.ts';
-import { type Disposal, type HolderEnds, holderEndsOf } from './holders/holder-ends.ts';
+import { type HolderEnds, holderEndsOf } from './holders/holder-ends.ts';
 
 /** What the demands read of one flow (the banner). */
 export interface CopyFlow {
@@ -52,10 +53,12 @@ export interface CopyFlow {
    * handle holds none, its state being the holder.
    */
   readonly mayHoldNodes: (value: ValueId) => boolean;
+  /** Whether `value` may reach a disposable, so letting go of it may run `dispose`. */
+  readonly mayReachDisposable: (value: ValueId) => boolean;
   /** Whether `value` still holds at `at`, by rule 3's table (holders/holder-ends.ts). */
   readonly holdsAt: (value: ValueId, at: FlowPosition) => boolean;
-  /** Where a disposal may run (holders/holder-ends.ts). */
-  readonly disposals: () => readonly Disposal[];
+  /** Whether `variable` lingers right before `at` (holders/holder-ends.ts). */
+  readonly lingersBefore: (variable: ValueId, at: FlowPosition) => boolean;
   /** Whether `value` is held for the whole run by what the flow doesn't own (the banner). */
   readonly heldThroughout: (value: ValueId) => boolean;
   /** Whether `value`, a temporary, is a read borrowing what it reads (the banner). */
@@ -89,7 +92,7 @@ interface Positioned {
 }
 
 /** How a flow's parameters take their arguments, by position; undefined where unknown. */
-export type FlowParameters = readonly { readonly passing: Passing }[] | undefined;
+export type FlowParameters = readonly NestedParameter[] | undefined;
 
 /** What the demands read of `flow`, whose parameters take their arguments as `parameters` say. */
 export function copyFlowOf(
@@ -135,8 +138,12 @@ export function copyFlowOf(
       const type = flow.values[value]?.type;
       return type === undefined || relations.holdsUnbounded(type);
     },
+    mayReachDisposable: (value) => {
+      const type = flow.values[value]?.type;
+      return type === undefined || checker.reachesDisposable(type);
+    },
     holdsAt: (value, at) => holderEnds().holdsAt(value, at),
-    disposals: () => holderEnds().disposals,
+    lingersBefore: (variable, at) => holderEnds().lingersBefore(variable, at),
     heldThroughout,
     borrows: (value) => {
       const producer = producers.get(value);
@@ -218,8 +225,8 @@ function isHeldThroughout(flow: FlowFunction, value: ValueId, parameters: FlowPa
   if (index < 0) {
     return false;
   }
-  const passing = parameters?.[index]?.passing;
-  return passing === undefined || passing.kind === 'reference' || !(passing.mut || passing.esc);
+  const parameter = parameters?.[index];
+  return parameter === undefined || !ownsParameter(parameter);
 }
 
 /**

@@ -19,6 +19,7 @@ import { functionsOf } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
+import type { CopiedBy } from '../../diagnostics/copies.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
 import { bodyFlowOf, codeBodiesOf, codeFlowsOf } from '../flow/function-code.ts';
@@ -135,7 +136,7 @@ export class Copies {
     }
     return extras.map((site) => ({
       ...checkerDiagnostics.extraHolder(site, site, event.by),
-      related: [{ message: 'The write copying it', module, span: written }],
+      related: [{ message: copyingNote[event.by], module, span: written }],
     }));
   }
 
@@ -186,6 +187,14 @@ export class Copies {
     ];
   }
 }
+
+/** What the related span of a second holder's demand says of where the copy is made. */
+const copyingNote: Readonly<Record<CopiedBy, string>> = {
+  write: 'The write copying it',
+  call: 'The call copying it',
+  unseen: 'Where code running meanwhile may copy it',
+  disposal: 'Where a disposal may run, which may copy it',
+};
 
 /** What tells two diagnostics apart: their code and span. */
 function keyOf({ code, span }: Diagnostic<AnchoredSpan, ModuleId>): string {
