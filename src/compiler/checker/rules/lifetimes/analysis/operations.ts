@@ -27,28 +27,28 @@ import { isComputed } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { argumentPassing } from '../../flow/passed-places.ts';
 import { copiedTypes } from '../summaries/dispatch.ts';
-import { type BodyAnalysis, placeHolds } from './body.ts';
-import {
-  applySummary,
-  checkEscapingCalls,
-  putIntoAny,
-  requiredEscaping,
-  unknownCall,
-} from './calls/calls.ts';
-import { directCall } from './calls/direct-call.ts';
+import type { BodyAnalysis } from './body.ts';
+import { invokedParameter, invokedWitness, witnessCalled } from './calls/callbacks/invocations.ts';
+import { applySummary, unknownCall } from './calls/calls.ts';
+import { calledAs } from './calls/composition.ts';
 import { dispatchedCall } from './calls/dispatched.ts';
-import { giveValue } from './calls/given.ts';
-import { suppliesInvocation } from './calls/invocation.ts';
-import { invokedParameter, invokedWitness, witnessCalled } from './calls/invocations.ts';
+import { giveValue, withDefaults } from './calls/given.ts';
 import { type LendingCallee, noteLends } from './calls/lends.ts';
 import { type GivenArgument, unseenGiven } from './calls/unseen-given.ts';
+import { checkEscapingCalls, putIntoAny, requiredEscaping } from './calls/witness-checks.ts';
 import { captureClosure, writeCell } from './captures.ts';
 import { noteDisposalOpening } from './copy-openings.ts';
-import { type At, closureBindings, nodesGiven, parameterBindings } from './state/bindings.ts';
+import {
+  type At,
+  closureBindings,
+  functionBindings,
+  nodesGiven,
+  parameterBindings,
+} from './state/bindings.ts';
 import { type FlowState, materialize, readByKind } from './state/flow-state.ts';
 import type { NodeId } from './state/node-numbering.ts';
 import { partReadKindOf } from './state/paths.ts';
-import { placeNodeOf, placeTarget } from './state/places.ts';
+import { placeHolds, placeNodeOf, placeTarget } from './state/places.ts';
 import { changeValue } from './state/value-change.ts';
 
 const handlers: HandlersBy<'op', At, Operation, [], void> = {
@@ -128,7 +128,7 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
     }
     if (made.kind === 'function') {
       checkEscapingCalls(at, [made.call], operation.site, 'closure');
-      if (analysis.context.policy.substitutesCallbacks && made.call.kind === 'function') {
+      if (made.call.kind === 'function') {
         state.callees.set(into, { kind: 'function', call: made.call });
       }
     }
@@ -152,9 +152,7 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
       summary: call.kind === 'function' ? analysis.context.calleeSummary(call) : undefined,
     });
     if (call.kind === 'requirement') {
-      const witness = analysis.context.policy.substitutesCallbacks
-        ? witnessCalled(call)
-        : undefined;
+      const witness = witnessCalled(call);
       if (witness !== undefined) {
         invokedWitness(at, operation, { call, witness });
         return;
@@ -178,7 +176,8 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
       unknownCall(at, into, unseenGiven(at, undefined, givenArguments(at, operation)));
       return;
     }
-    directCall(at, operation, call, summary);
+    const bindings = withDefaults(at, operation, functionBindings(at, call, args));
+    applySummary(at, { site, into, ...calledAs(call) }, summary, bindings);
     if (role === 'iterate' && analysis.context.readsWhatItIterates(call.function)) {
       cursorOver(at, into, nodesGiven(at, args));
     }
@@ -197,20 +196,14 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
       const made = { site, into, instance: { kind: 'body' }, isAsync: known.isAsync } as const;
       applySummary(at, made, known.summary, closureBindings(at, known, callee, args));
     } else if (known?.kind === 'function') {
-      const { call } = known;
-      const made = {
-        site,
-        into,
-        instance: { kind: 'call', call },
-        isAsync: call.function.qualifiers.async !== undefined,
-      } as const;
-      const summary = analysis.context.calleeSummary(call);
+      const summary = analysis.context.calleeSummary(known.call);
       if (summary === undefined) {
         unknownValueCall(at, operation);
       } else {
+        const made = { site, into, ...calledAs(known.call) };
         applySummary(at, made, summary, parameterBindings(at, args));
       }
-    } else if (known?.kind === 'parameter' && analysis.context.policy.substitutesCallbacks) {
+    } else if (known?.kind === 'parameter') {
       invokedParameter(at, operation, known.index);
     } else {
       unknownValueCall(at, operation, analysis.calledInput(state, callee) === undefined);
@@ -274,9 +267,7 @@ function cursorOver({ state }: At, cursor: NodeId, iterated: readonly NodeId[]):
 /** Runs `operation` on `state`, then ends the temporaries it used last. */
 export function runOperation(analysis: BodyAnalysis, state: FlowState, operation: Operation): void {
   const at = { analysis, state };
-  if (!suppliesInvocation(at, operation)) {
-    handlerBy('op', handlers, operation)(at, operation);
-  }
+  handlerBy('op', handlers, operation)(at, operation);
   // A value a future settles with is read where the future is awaited: it lives till then, a
   // temporary and a default a call left out alike; a default ends with its call otherwise.
   const given = new Set(
