@@ -303,3 +303,42 @@ result's items (the input's state or items), as K8's openings already lift to `i
   clone), `inbox._retract` (a clone); corpus `values/outcome-after-cleanup` (no `esc`),
   `collections/lend-copies` (two clones and their hints); FormBuilder `forms/model` (a clone).
   Corpus outcome programs and std `.ista` tests are the full suite's to confirm.
+
+## zure's review (#74016), mivu's reading per item
+
+- **Scan after the lent-element fix:** corpus `combined/persistence` showed 5231 ×3 at `adder(…)`:
+  false, a closure reassigning a captured `let` reached the write path through the variable's
+  cell. Paid in aa943fffb (a cell is its variable's storage; test with a closure calling a
+  function parameter). Scan otherwise identical (lend-copies' hints accepted).
+1. **"Came from clone" twice** (agree, different home): whether a value is `clone`'s, through
+   copies, is a flow-level fact needing no reach state (`flow-facts.ts clonedValues`, flow-
+   insensitive; the grain's `FlowState.clones` keys, flow-sensitive). Copies asks it of values that
+   are no holder (`readOutOf` stops at one, blame, `cloneSitesOf`, kept-twice), so marking
+   holders alone can't serve it. One home under `surface/flow` (a clone call needs only
+   `isCloneCall`, surface/declared), which the grain reads for partners and copies filters with
+   `cloneHandsOn` (liveness: lowering's last-use move). `FlowState.clones` then keeps only the
+   partners (sources).
+2. **Frame ends twice, disagreeing** (agree; the grain is wrong): proposal 25B's holder table
+   (line 135): a future or async frame holds "where the flow awaits it to its value or releases
+   its last holder of it". `holder-ends.ts frameHolds` says so; `FlowState.lends`'
+   "letting the future go ends nothing" contradicts it. One flow-level unit (`surface/flow`): where
+   an async call's frame ends (a lone await of the future or a copy of it; the release of its last
+   holder), read by `holder-ends` and by `openLentAtWait`.
+3. **Release let-go and named-read ends thrice** (agree): one `surface/flow` unit beside
+   held-reads/liveness: the values a release lets go of (`values` + `namedReads`) and where each
+   named read ends; lowering `life-ends.ts`, copies `holder-ends`/`disposals`, grain
+   `Nodes.#endsOf` and `operations.ts release` read it.
+4. **FlowState fields by hand** (agree): one table (empty, clone, join, size) as `Summary`'s.
+5. **Holder tests left in copies:** `isCursor` (a cursor holds what it iterates) and `mayHold`'s
+   `isAsyncCall(originOf(…))` (a future's frame holds what its call was given) are holder facts the
+   grain models (`state.callees` items, `callReachOf`): move. `takenOf` (a temporary copied out or
+   kept is moved by lowering) and `holdsAt`/`lingersBefore` are rule 3's liveness: stay, recorded
+   as such.
+6. **`LetGo.value` undefined, `letGo: []` on every opening** (agree): `{ kind: 'value' } |
+   { kind: 'replaced' }`; `letGo` only on the disposal variant of `CopyOpening`.
+7. **callers/inputs.ts banner** (agree: restore it from before 30fb1fdc5, minus `madeOf`); nits
+   (holdersOf's `found`, movedOut doc width) agreed.
+- **Debts filed by zure** (agree): `isMadeHere` as a `FlowState` origin beside `stateReads`;
+  `hasEntryValue` into `surface/flow/flow-graph.ts`, `Nodes.inputSlots` reading it (move the
+  cohesion hit's cause: make the grain a user).
+- **Correctness 1/2** (new clones, S3's input): the lead's sign-off.
