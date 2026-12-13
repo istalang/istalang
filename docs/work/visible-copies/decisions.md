@@ -32,3 +32,4 @@ tags: [decisions, autopilot]
 | Merges | Error-code hint 5146 is now expected in the `function-aliases` tests. Reopened: p2c moves 5146 into the checker. | P2c's new hint fires there legitimately. |
 | Repo | `docs/work/*/debts.md merge=union` in `.gitattributes`. | Every phase merge conflicted on debts.md. |
 | All | **Overturned:** no phase's debt waits for the end. Each open debt reopens the phase that made it (p1c, p2b, p2c, p3b, p4b) or goes to P4d (P4a's own); see debts.md. | Your rule: a phase pays its own debts. |
+| p3b reopen | The §4.5 check (5217) stays on syntax places; `overlaps` reads `OverlapPath`, one converter per producer. | Moving it onto flow places grows the code: the flow doesn't group writes by assignment, and handle roots are temporaries. |
