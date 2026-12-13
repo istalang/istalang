@@ -15,11 +15,13 @@
 
 import { sameEntries } from '../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
+import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import { isFieldsFunction } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
-import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
+import type { FunctionCall, ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import {
   callSubstitution,
   instanceOf,
@@ -27,6 +29,7 @@ import {
 } from '../../surface/calls/witness-closing.ts';
 import { givesFuture, keptParameters, referenceParameters } from '../../surface/flow/flow-graph.ts';
 import { substitute } from '../../types/parts/substitution.ts';
+import { traitBoundText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
 import { bodyFlowOf, hasBody } from '../flow/function-code.ts';
 import type { AnalysisContext } from './analysis/body.ts';
@@ -42,7 +45,7 @@ import {
   hasCode,
   sameGroupAnalyses,
 } from './groups.ts';
-import type { Input, ParameterInvocation } from './input.ts';
+import type { Input, ParameterInvocation, WitnessInput } from './input.ts';
 import { bodilessSummary, clonedSummary } from './summaries/declaration-summaries.ts';
 import { conversionsOf, witnessesOf, witnessesPutIn } from './summaries/dispatch.ts';
 import { type CallSummary, sameCallSummary, withProducer } from './summaries/producer.ts';
@@ -75,6 +78,16 @@ export class GrainRun {
   readonly #analyses: EntryTable<CheckerNote, FunctionDeclaration, GroupAnalyses>;
   readonly #summaries: EntryTable<CheckerNote, FunctionDeclaration, CallSummary>;
   readonly #defaultResults: EntryTable<CheckerNote, FunctionDeclaration, DefaultResults>;
+  /**
+   * The witness each instance of a function was given for a requirement, asked at every call of it
+   * that substitutes a witness: by the required parameter, the function, then the requirement's
+   * trait and the instance's type arguments, whose witnesses follow from them. A checker is one
+   * revision's, so no entry outlives the program it was asked of.
+   */
+  readonly #witnesses = new Map<
+    TypeBinder,
+    Map<FunctionDeclaration, Map<string, { readonly call: ResolvedCall | undefined }>>
+  >();
   readonly context: AnalysisContext;
 
   constructor(grain: Grain, deps: GrainDeps) {
@@ -118,13 +131,27 @@ export class GrainRun {
       substitute: (type, call) => substitutedIn(checker, type, call),
       readsWhatItIterates: (iterate) => checker.isStd(checker.moduleOf(iterate)),
       witnessesOf: (call) => witnessesOf(checker, call),
-      witnessFor: (witness, call) =>
-        instanceWitness(witness.requirement, instanceOf(call), checker),
+      witnessFor: (witness, call) => this.#witnessFor(checker, witness, call),
       conversionsOf: (copied) => conversionsOf(checker, copied),
       witnessesPutIn: (conversion) => witnessesPutIn(checker, conversion),
       transients: this.#deps.transients,
       givesFuture: (type) => givesFuture(checker, type),
     };
+  }
+
+  /** The witness `call`'s instance was given for `witness`'s requirement (`#witnesses`). */
+  #witnessFor(
+    checker: CheckerContext,
+    { requirement }: WitnessInput,
+    call: FunctionCall,
+  ): ResolvedCall | undefined {
+    const byFunction = memo(this.#witnesses, requirement.on, () => new Map());
+    const byInstance = memo(byFunction, call.function, () => new Map());
+    const instance = call.typeArguments.map((type) => checker.typeKeys.typeKey(type)).join(',');
+    const key = `${requirement.member}:${traitBoundText(requirement.traitBound)}<${instance}>`;
+    return memo(byInstance, key, () => ({
+      call: instanceWitness(requirement, instanceOf(call), checker),
+    })).call;
   }
 
   /** What `call`'s function does at this grain: its summary. */
