@@ -10,6 +10,8 @@
  * - A variant's constructor's entry builds the variant (§5.3), for a call leaving a field out and
  *   for what is handed an entry to call later, as a function value is (§6.4); a call giving every
  *   field builds it in place (values/variant-values.ts).
+ * - The prelude's `clone` (tables/instances/own-entries.ts) is `clone`'s holder of its argument,
+ *   for what is handed an entry to call later; a call writes the share in place.
  * - A primitive operation's extern (tables/instances/own-entries.ts) has no native: its entry is
  *   the operation, for what is handed an entry to call later, as a function value is (§6.4); a call
  *   writes the operation in place.
@@ -52,6 +54,14 @@ export function primitiveEntry(
   const result = lowering.tables.types.reference(built.frame.result);
   return built.lowerBuilt((context, operands) =>
     emitPrimitive(context, { span, op, operands }, result),
+  );
+}
+
+/** The entry of `instance`, the prelude's `clone`: `clone`'s holder of its argument. */
+export function cloneEntry(lowering: Lowering, instance: FunctionInstance): CodeFunction {
+  const { span } = instance.declaration.name;
+  return builtLowering(lowering, instance).lowerBuilt((context, [value]) =>
+    context.code.cloned(value ?? unreachable('`clone` takes a value.'), span),
   );
 }
 

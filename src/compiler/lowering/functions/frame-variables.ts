@@ -69,12 +69,17 @@ export function frameSlots(context: EntryContext): readonly FrameSlot[] {
 
 /**
  * Declares the frame's variables, `slots` being its parameters, running its prologue: the
- * parameters as the Definition lists them, and the register each variable has, a pack's its tuple.
+ * parameters as the Definition lists them, the register each variable has, a pack's its tuple, and
+ * each of them that is a cell a captured `mut` parameter moved into, with the type of its value.
  */
 export function declareFrame(
   context: EntryContext,
   slots: readonly FrameSlot[],
-): { readonly listed: readonly EntryParameter[]; readonly values: readonly Register[] } {
+): {
+  readonly listed: readonly EntryParameter[];
+  readonly values: readonly Register[];
+  readonly cells: ReadonlyMap<Register, Type>;
+} {
   const { code, tables } = context;
   const packs: { readonly position: number; readonly elements: Register[] }[] = [];
   const arguments_: (Register | undefined)[] = [];
@@ -95,7 +100,13 @@ export function declareFrame(
     const register = code.borrow(tables.types.reference(stored));
     context.variables.declare(entity.name, { type: captured }, register);
   }
-  const values = enterParameters(context, slots, arguments_);
+  const entered = enterParameters(context, slots, arguments_);
+  const values = entered.map(({ variable }) => variable);
+  const cells = new Map(
+    entered.flatMap(({ variable, inCell }) =>
+      inCell === undefined ? [] : [[variable, inCell] as const],
+    ),
+  );
   const { self } = context.frame;
   if (self !== undefined) {
     const type =
@@ -109,7 +120,7 @@ export function declareFrame(
     declareVariable(context, parameter, tuple);
     values[position] = tuple;
   }
-  return { listed, values };
+  return { listed, values, cells };
 }
 
 /** The type of the register `parameter`'s argument arrives in: a reference for a `&` parameter. */
@@ -144,13 +155,14 @@ function inCellIfCaptured(
 /**
  * Declares each parameter of `slots` but a pack's, in order: its argument as it arrived, or, where
  * a call may leave it out, the value it owns, the call's copied or its default computed, each
- * default seeing the parameters before it. The register of each.
+ * default seeing the parameters before it. The register of each variable, and where it is a cell
+ * the value moved into, the value's type.
  */
 function enterParameters(
   context: EntryContext,
   slots: readonly FrameSlot[],
   arguments_: readonly (Register | undefined)[],
-): Register[] {
+): { readonly variable: Register; readonly inCell?: Type }[] {
   const owned: Register[] = [];
   for (const [position, { parameter }] of slots.entries()) {
     const argument = arguments_[position];
@@ -165,7 +177,9 @@ function enterParameters(
     const { parameter } = slots[position] as FrameSlot;
     const variable = inCellIfCaptured(context, parameter, value);
     declareVariable(context, parameter, variable);
-    return variable;
+    return variable === value
+      ? { variable }
+      : { variable, inCell: concreteType(context, parameter.type) };
   });
 }
 

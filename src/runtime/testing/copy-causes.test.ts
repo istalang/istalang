@@ -1,0 +1,97 @@
+/**
+ * A test build checks the copies' causes (proposal 25B, rule 3): a test whose write copies an array
+ * or a map another holder shares passes where `clone` made that holder, called or as a function
+ * value, and fails where the same program's shares carry no cause. That program is a Definition no
+ * compiler writes, since the checker demands each `clone` (rule 2): the unmarked copy is the shared
+ * program with its causes taken out.
+ */
+
+import { describe, expect, it } from 'vitest';
+import type { Definition } from '../../definition/tables/index.ts';
+import {
+  outcomesOf,
+  reportsOfDefinition,
+  testDefinitionOf,
+  testModule,
+} from './testing.test-kit.ts';
+
+/** The tests of a module whose one test runs `body`, each line of it indented as a statement. */
+function sharing(body: string): Definition {
+  const indented = body
+    .split('\n')
+    .map((line) => `  ${line}`)
+    .join('\n');
+  return testDefinitionOf(
+    testModule(`
+struct Box { xs: Array<Int> }
+
+ista async fn written():
+${indented}
+
+@Suite{"copies"}
+fn suite() -> Array<Test>: [test("written", written)]
+`),
+  );
+}
+
+/** `definition` with no share recorded as `clone`'s: each made a holder like any other. */
+function withoutCauses(definition: Definition): Definition {
+  const functions = definition.functions.map((entry) =>
+    entry.kind === 'code'
+      ? {
+          ...entry,
+          instructions: entry.instructions.map((each) =>
+            each.kind === 'copy' ? { kind: each.kind, dst: each.dst, src: each.src } : each,
+          ),
+        }
+      : entry,
+  );
+  return { ...definition, functions };
+}
+
+/** How the one test of `definition` goes. */
+async function outcomeOf(definition: Definition): Promise<string> {
+  const [outcome] = outcomesOf(await reportsOfDefinition(definition));
+  return outcome ?? '';
+}
+
+describe('a test build', () => {
+  it.each([
+    ['an array', 'const xs = [1]\nlet ys = clone(xs)\nys.push(2)\nassertEq(xs, [1])'],
+    [
+      'an array, as a function value',
+      'const cloning: fn(Array<Int>) -> Array<Int> = clone\nconst xs = [1]\nlet ys = cloning(xs)\nys.push(2)\nassertEq(xs, [1])',
+    ],
+    [
+      'an array, written through the original',
+      'let xs = [1]\nconst ys = clone(xs)\nxs.push(2)\nassertEq(ys, [1])',
+    ],
+    [
+      'an array twice',
+      'const xs = [1]\nlet ys = clone(xs)\nlet zs = clone(xs)\nys.push(2)\nzs.push(3)\nassertEq(xs, [1])',
+    ],
+    [
+      'a clone of an array',
+      'const xs = [1]\nconst ys = clone(xs)\nlet zs = clone(ys)\nzs.push(2)\nassertEq(ys, [1])',
+    ],
+    ['a map', 'const m = ["a": 1]\nlet n = clone(m)\nn["b"] = 2\nassertEq(m.size(), 1)'],
+    [
+      'a struct, writing an array it holds',
+      'const o = Box{xs: [1]}\nlet p = clone(o)\np.xs.push(2)\nassertEq(o.xs, [1])',
+    ],
+    [
+      'an array of arrays, writing one inside',
+      'const xs = [[1], [2]]\nlet ys = clone(xs)\nys[0].push(3)\nassertEq(xs[0], [1])',
+    ],
+    [
+      'an array across an await',
+      'const xs = [1]\nlet ys = clone(xs)\nawait time.delay(10ms)\nys.push(2)\nassertEq(xs, [1])',
+    ],
+  ])('passes a write copying a `clone` of %s, and fails it with no cause', async (_, body) => {
+    const definition = sharing(body);
+    expect(await outcomeOf(definition)).toBe('copies › written: passed');
+    expect(await outcomeOf(withoutCauses(definition))).toContain(
+      'copies › written: failed: A write copied',
+    );
+  });
+});

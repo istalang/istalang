@@ -119,7 +119,7 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
       '',
     ),
   move: (scope, i) => assigned(i.dst, register(i.src), movedOut(scope, i)),
-  copy: (scope, i) => assigned(i.dst, register(i.src), held(scope, i.dst)),
+  copy: (scope, i) => assigned(i.dst, register(i.src), held(scope, i.dst, i.cause)),
   tuple: (scope, i) =>
     assigned(
       i.dst,

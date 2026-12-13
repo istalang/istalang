@@ -327,4 +327,18 @@ fn suite() -> Array<Test>: [test("read back", readBack)]
 `);
     expect(outcomesOf(await reportsOf(source))).toEqual(['mock dispose › read back: passed']);
   });
+  it('hand their replacement a `mut` parameter living in a cell as its value, not the cell (§7.3, §18)', async () => {
+    const source = testModule(`
+fn kept(mut xs: Array<Int>) -> Int: { xs.push(0); xs.length() - 1 }
+
+fn mocked():
+  const counted = mock(kept, fn(xs): xs.length() * 10)
+  assertEq(kept([1, 2]), 20)
+  assertEq(counted.calls(), [([1, 2],)])
+
+@Suite{"mut target"}
+fn suite() -> Array<Test>: [test("mocked", mocked)]
+`);
+    expect(outcomesOf(await reportsOf(source))).toEqual(['mut target › mocked: passed']);
+  });
 });

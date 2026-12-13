@@ -110,6 +110,11 @@ export function emitFunctionCall(
   switch (own.kind) {
     case 'constructor':
       return buildConstructed(context, { instance, fields: parameters.map(registerOf) }, span);
+    case 'clone':
+      return context.code.cloned(
+        registerOf(parameters[0] ?? unreachable('`clone` takes a value.')),
+        span,
+      );
     case 'primitive': {
       const operands = parameters.map(registerOf);
       return emitPrimitive(context, { span, op: own.op, operands }, result);

@@ -15,6 +15,7 @@ import { type FunctionInstance, substitutionOf } from '../checker/surface/calls/
 import type { Lowering } from './context.ts';
 import { writtenBodyOf } from './functions/bodies.ts';
 import {
+  cloneEntry,
   constructorEntry,
   externDefaultsEntry,
   hostExternEntry,
@@ -158,6 +159,7 @@ function startedBy(lowering: Lowering, target: StartTarget) {
 const ownEntries: Handlers<Lowering, OwnEntry, [FunctionInstance], UnfoldedFunction> = {
   struct: (lowering, _, instance) => structEntry(lowering, instance),
   constructor: (lowering, _, instance) => constructorEntry(lowering, instance),
+  clone: (lowering, _, instance) => cloneEntry(lowering, instance),
   derivedCodec: (lowering, { direction }, instance) =>
     derivedCodecEntry({ ...lowering, instance }, direction),
   hostExtern: (lowering, _, instance) => hostExternEntry(lowering, instance),
