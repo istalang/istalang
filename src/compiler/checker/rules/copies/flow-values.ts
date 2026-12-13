@@ -6,7 +6,7 @@
  */
 
 import type { Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
-import { parameterFilledBy } from '../flow/passed-places.ts';
+import { argumentFilling, parameterFilledBy } from '../flow/passed-places.ts';
 import type { Input } from '../lifetimes/input.ts';
 import type { SummaryAt } from './blame.ts';
 import type { CopyFlow } from './flow-facts.ts';
@@ -21,14 +21,6 @@ export function rootOf(copy: CopyFlow, value: ValueId): ValueId | undefined {
     return rootOf(copy, producer.from);
   }
   return value;
-}
-
-/**
- * Whether a value made as `made` holds its parts inside its own node: no collection, whose items
- * are nodes of their own (lifetimes/analysis/grains/nodes.ts).
- */
-export function holdsPartsInside(made: OperationOf<'make'>['made']): boolean {
-  return made.kind !== 'array' && made.kind !== 'map';
 }
 
 /**
@@ -111,16 +103,6 @@ function readFrom(copy: CopyFlow, summaryAt: SummaryAt, value: ValueId): readonl
   }
 }
 
-/** What `call` passes for its parameter at `index`: the value, where it passes one. */
-export function argumentFilling(
-  call: OperationOf<'call'> | OperationOf<'callValue'>,
-  index: number,
-): ValueId | undefined {
-  const position = call.arguments.findIndex((_, each) => parameterFilledBy(call, each) === index);
-  const argument = call.arguments[position];
-  return argument?.kind === 'value' ? argument.value : undefined;
-}
-
 /** The value at the base of what `call` passes for its parameter at `index`, by value or `&`. */
 export function argumentRoot(
   copy: CopyFlow,
@@ -133,17 +115,6 @@ export function argumentRoot(
     return undefined;
   }
   return argument.kind === 'place' ? argument.place.root : rootOf(copy, argument.value);
-}
-
-/** The parameter whose own value `input` is, or a part inside its value, never behind a handle. */
-export function ownParameterOf(input: Input): number | undefined {
-  if (input.kind === 'parameter') {
-    return input.index;
-  }
-  if (input.kind !== 'path' || input.part.kind === 'behind' || input.part.kind === 'given') {
-    return undefined;
-  }
-  return ownParameterOf(input.of);
 }
 
 /** The parameter `input` is read out of at its base, through any part. */

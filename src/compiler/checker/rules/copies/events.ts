@@ -15,8 +15,8 @@
  *   opener's value was handed it, which the flow's keeps say (keeps.ts): a keep of the opener's
  *   variable while the variable lives on, into a holder still holding.
  * - **Code run unseen** opens state other code reaches: its opener is that state, one holder, and
- *   its other holders are the values the flow read of state. A disposal is such code, where
- *   holders/disposals.ts says one runs.
+ *   its other holders are the values the flow read of state, as the `nodes` grain finds them. A
+ *   disposal is such code, where holders/disposals.ts says one runs.
  * - **Caused:** an opening every holder of which but one came from `clone` copies with a cause, a
  *   copy the language server marks, at the write and at the `clone`s.
  */
@@ -38,7 +38,6 @@ import type { CopyFlow } from './flow-facts.ts';
 import { originOf, producingCall, readOutOf, rootOf } from './flow-values.ts';
 import { disposesAt, lettingGoAt } from './holders/disposals.ts';
 import { isAsyncCall } from './holders/holder-ends.ts';
-import { readsState } from './holders/state-reads.ts';
 import { type KeptIn, keepsByPosition } from './keeps.ts';
 
 /** An opening and its holders there, as the demands read it. */
@@ -195,7 +194,6 @@ function otherHolders(
       (found) =>
         holdsThere(found.holder) &&
         (isTrusted(copy, found, opener) || holdsWhatWasReadOut(found.holder)) &&
-        (opener.kind === 'value' || readsState(copy, summaryAt, found.holder)) &&
         !(
           found.holder.kind === 'kept' &&
           opener.kind === 'value' &&

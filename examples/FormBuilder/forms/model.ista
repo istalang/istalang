@@ -218,7 +218,7 @@ fn List.make<R: FormNode & Inert>(graph: Graph, data: Array<R.Seen>?) -> List<R>
     prefix: String
     byKey: Bool
   ) -> Array<ListRow<R>>:
-    const before = made->value ?? []
+    const before = clone(made->value ?? [])
     const rows = [
       for i in 0..values.length(): {
         const x = values[i]
