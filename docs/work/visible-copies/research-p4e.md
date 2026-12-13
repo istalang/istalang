@@ -164,3 +164,41 @@ result's items (the input's state or items), as K8's openings already lift to `i
   carry depth (the list above), and `hold` could say precisely that what the held part reaches is
   behind the new handle's content. The alternative is narrower: let `withWatched`'s value not
   relate by types to a made-here, never-escaped cell's content.
+
+## Paid by lase (fork of koma, after bonu)
+
+- **Decision (koma):** not bonu's depth (`wip/p4e-share-depth`, left unmerged); the plan's made-here
+  origin. `withWatched` never runs in the views' `draw` (traced), so the widening named in (ii) was
+  not the path; the escape came from `readThrough` re-reading a cell's content at a join.
+- **Fix (see `git log`, "a cell's value the flow made…"):** `flow-state.ts` `materialize` reads a
+  cell's content as its variable's value (`madeContentOf`: the variable is live, neither it nor the
+  cell escaped, and every value it was made of is an array or map literal, `isMadeHere` over
+  `callers/inputs.ts madeOf`). `readByKind` then relates it as `contain(into, variable)` instead of
+  `readThrough`: no sharer of the cell comes to reach it, and it aliases none of the escaped items
+  the cell reaches behind it.
+- **`itemsGiven`** (`callers/summarize.ts`): `items reachedBy input` now where the input shares a
+  node with the returned value that it neither is nor is reached by. sila's "input reaches a node
+  the returned value is" rested on the very edge this fix removes (`Inbox.pending`: `self` shares
+  `messages` only through the items it put back). S10 keeps its 5230.
+- **Measured:** `checker` + `editor/language-service` tests 7402 green; scan identical (640) with
+  `isOnlyHolder` on and off. Regression test in `copies.test.ts` ("is none of what state holds for
+  an array made here, read again past a loop"): red without the fix only once `isOnlyHolder` is gone.
+- **`isOnlyHolder` not yet deleted:** off, it unmasks two false demands no test or scan had:
+  1. **§7.3 References #1** (`check.test.ts` doc examples): `let sigs = []` given by `&sigs` to two
+     async calls; 5231 appears beside 4000, 5103. A future given a place by `&` holds the variable's
+     storage, never a second holder of its value: the grain relates the future to `sigs`' node and
+     copies' `isTrusted` trusts futures. Fix where a future's holder is found (the place's variable
+     is the opener's own storage).
+  2. **A captured `let` made here, pushed with state's items, across an unseen call:** 5230 at
+     `got` in `fn draw(tick: fn() -> Int) -> Node: let nodes: Array<Node> = []; const f = fn() ->
+     Int: nodes.length(); for i in 0..2: { const got = pool->nodes; for node in got:
+     nodes.push(node); _ = tick() }; Node{n: f(), children: nodes}` (`pool` a global
+     `Group{nodes: Array<Node>}`). The opening of `nodes` at `push` finds `got`, `node` and state
+     holding it directly: `tick()`'s unseen run (`given` [], `all` false, so globals and what they
+     reach) reaches `nodes` (2) through two nodes aliasing it (74, 70, unidentified), and
+     `closeOver` then relates `got` to `nodes` by types. `madeContentOf` holds there (cell neither
+     escaped). Find what 74/70 are and why a global reaches them.
+  With both paid, delete `holders/only-holder.ts` and its call in `events.ts eventOf`.
+- **Cohesion:** six items reported by `npm run cohesion` predate this (`state/paths.ts`
+  `partsApartOf`/`isBehindHandle` used only by `callers/`, `flow/place-paths.ts`, wide
+  `summary-items.ts`/`paths.ts`); a new file in `state/` crowds it past 10.
