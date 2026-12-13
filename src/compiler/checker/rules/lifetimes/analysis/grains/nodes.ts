@@ -6,8 +6,8 @@
  *
  * - **A read of state** (`nodeOrigins`, proposal 25B, rule 2), which alone shares a node with
  *   state code run unseen or a disposal opens (../copy-openings.ts): a value read behind a handle,
- *   a call's result holding what is behind an input's handle or an argument that is a read of state,
- *   a cursor over one, a value made with one inside it, and a copy of any. A function value joins
+ *   a call's result holding what is behind an input's handle or an argument reading state, a cursor
+ *   over one, a value made with one inside it, and a copy of any. A function value joins
  *   only as a call's result, a cursor: one read of state is state's own, which no write opens. A
  *   result only sharing with what it was given, a `clone`'s, holds no read of state: it is a holder
  *   of its own, made to be held across what may change state.
@@ -114,9 +114,10 @@ export function nodeWrite(at: At, place: Place, value: NodeId | undefined): void
 }
 
 /**
- * What a write replacing a handle's field moves out of it (proposal 25B, rule 5): the values read out of the field's old value, with no wait between, which the new
- * value doesn't hold. The handle no longer holds them: they move. A wait ends the paths read
- * through a handle, so a value read before one is never moved by a write after it.
+ * What a write replacing a handle's field moves out of it (proposal 25B, rule 5): the values read
+ * out of the field's old value, with no wait between, which the new value doesn't hold. The handle
+ * no longer holds them: they move. A wait ends the paths read through a handle, so a value read
+ * before one is never moved by a write after it.
  */
 function movedOut({ analysis, state }: At, place: Place, value: NodeId): void {
   const root = analysis.canonOf(state, place.root) ?? place.root;

@@ -1,3 +1,24 @@
+/**
+ * The inputs a function's findings are lifted to (design.md §5.3), and the parts of them it read
+ * (design.md §5.7): a requirement on two fields of one input, `p.a` and
+ * `p.b`, is its caller's to check of what it gave, where `p` and `p` would be no requirement.
+ *
+ * - **An input path** is a part read of an input: of its node as given, or of the parameter that
+ *   holds it, where nothing assigns that parameter (`Nodes.isStable`), so the part read is the part
+ *   given. A part of an input path is one too.
+ * - **A recursive group's members name their inputs whole** (design.md §5.7): a call within the
+ *   group maps a parameter to a part of one, so each round would name parts of parts, without
+ *   bound. A part shares with its input, so a write behind it requires the value to share nothing
+ *   with the input (a `share` pair); field labels, not built, would bring parts back there.
+ * - **Pairs** are lifted between inputs on different branches: an input and a part of it are one
+ *   value's, so neither may come to reach the other but through a cycle.
+ * - **Openings and writes** (the `nodes` grain's, proposal 25B, rule 5) are lifted to every input
+ *   and part that is, holds or reaches the node opened or the handle written, so a caller finds them
+ *   in what it gave; an opening of a handle's state, only to the input path that is it, which a
+ *   caller reads it through. A write of handle state ends the paths read through what may be that
+ *   handle.
+ */
+
 import type { Type } from '../../../../types/type/index.ts';
 import { type Input, inputKey } from '../../input.ts';
 import { nodeItemKey, type Requirement } from '../../summaries/summary-items.ts';
