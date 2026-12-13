@@ -55,7 +55,7 @@ export function App(): ReactNode {
         <div className="mx-auto grid max-w-4xl gap-10 px-5 pt-8 pb-16 sm:px-8">
           <header className="flex items-center justify-between">
             <span className="flex items-center gap-3">
-              <span className="grid size-9 place-items-center rounded-xl bg-linear-to-br from-fb-accent to-fuchsia-500 text-white shadow-lg shadow-fb-accent/30">
+              <span className="grid size-9 place-items-center rounded-xl bg-linear-to-br from-brand-primary to-brand-base text-fb-accent shadow-lg shadow-brand-base/30">
                 <Sparkles aria-hidden={true} className="size-4.5" />
               </span>
               <span className="text-base font-semibold tracking-tight">{appTexts.brand}</span>
@@ -73,7 +73,7 @@ export function App(): ReactNode {
               </span>
               {appTexts.live}
             </span>
-            <h1 className="bg-linear-to-br from-fb-ink via-fb-ink to-fb-accent bg-clip-text text-4xl font-bold tracking-tight text-transparent sm:text-5xl">
+            <h1 className="bg-linear-to-br from-fb-ink via-fb-ink to-fb-accent-text bg-clip-text text-4xl font-bold tracking-tight text-transparent sm:text-5xl">
               {appTexts.headline}
             </h1>
             <p className="mx-auto max-w-xl text-base text-balance text-fb-muted">
@@ -103,9 +103,9 @@ export function App(): ReactNode {
 function Backdrop(): ReactNode {
   return (
     <div aria-hidden={true} className="pointer-events-none absolute inset-0 -z-10">
-      <div className="absolute -top-40 left-1/2 h-[36rem] w-[56rem] -translate-x-1/2 rounded-full bg-fb-accent/25 blur-3xl" />
-      <div className="absolute top-64 -right-40 h-[28rem] w-[28rem] rounded-full bg-fuchsia-500/15 blur-3xl" />
-      <div className="absolute top-[40rem] -left-40 h-[28rem] w-[28rem] rounded-full bg-sky-500/15 blur-3xl" />
+      <div className="absolute -top-40 left-1/2 h-[36rem] w-[56rem] -translate-x-1/2 rounded-full bg-fb-accent/25 blur-3xl dark:bg-fb-accent/10" />
+      <div className="absolute top-64 -right-40 h-[28rem] w-[28rem] rounded-full bg-brand-primary-300/15 blur-3xl" />
+      <div className="absolute top-[40rem] -left-40 h-[28rem] w-[28rem] rounded-full bg-brand-primary/20 blur-3xl" />
       <div className="absolute inset-0 bg-[radial-gradient(var(--fb-line)_1px,transparent_1px)] mask-[linear-gradient(to_bottom,black,transparent_60%)] bg-size-[22px_22px]" />
     </div>
   );

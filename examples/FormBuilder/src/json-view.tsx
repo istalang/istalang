@@ -13,7 +13,7 @@ const token =
   /(?<string>"(?:\\.|[^"\\])*")(?<colon>\s*:)?|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|\btrue\b|\bfalse\b|\bnull\b/gu;
 
 const looks = {
-  key: 'text-fb-accent',
+  key: 'text-fb-accent-text',
   string: 'text-fb-success',
   literal: 'font-semibold',
   null: 'text-fb-muted',

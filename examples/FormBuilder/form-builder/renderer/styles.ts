@@ -65,7 +65,7 @@ export const secondaryButton = cx(
 /** Adding a row: a dashed call to grow the repeat. */
 export const addButton = cx(
   buttonBase,
-  'w-full border border-dashed border-fb-line px-4 py-2.5 text-fb-muted hover:border-fb-accent hover:bg-fb-accent/5 hover:text-fb-accent',
+  'w-full border border-dashed border-fb-line px-4 py-2.5 text-fb-muted hover:border-fb-accent hover:bg-fb-accent/5 hover:text-fb-accent-text',
 );
 
 /** A quiet icon-only action: removing a row. */
@@ -77,8 +77,8 @@ export const iconButton = cx(
 /** A choice drawn as a chip: a radio's or an autocomplete's option. */
 export const chip = cx(
   'inline-flex cursor-pointer items-center gap-2 rounded-full border border-fb-line bg-fb-surface px-3.5 py-1.5 text-sm text-fb-ink transition-colors duration-150',
-  'hover:border-fb-accent/60 has-checked:border-fb-accent has-checked:bg-fb-accent/10 has-checked:text-fb-accent',
-  'aria-pressed:border-fb-accent aria-pressed:bg-fb-accent/10 aria-pressed:text-fb-accent',
+  'hover:border-fb-accent/60 has-checked:border-fb-accent has-checked:bg-fb-accent/10 has-checked:text-fb-accent-text',
+  'aria-pressed:border-fb-accent aria-pressed:bg-fb-accent/10 aria-pressed:text-fb-accent-text',
   'has-disabled:cursor-not-allowed has-disabled:opacity-60',
   focusRingWithin,
 );

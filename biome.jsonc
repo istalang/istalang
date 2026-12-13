@@ -165,6 +165,12 @@
       "css": { "parser": { "tailwindDirectives": true } }
     },
     {
+      // The example app's brand palette is quoted as its brand's source gives it (hex), so it can be
+      // checked against that source.
+      "includes": ["examples/FormBuilder/src/app.css"],
+      "linter": { "rules": { "style": { "noHexColors": "off" } } }
+    },
+    {
       // Mocked sources and a demo's scripted events are data: their numbers are the values a form
       // is filled or served with.
       "includes": [
