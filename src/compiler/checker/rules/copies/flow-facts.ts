@@ -22,7 +22,12 @@ import type { NestedParameter } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { isCloneCall } from '../../surface/declared/clone-function.ts';
 import { ownsParameter } from '../../surface/declared/owned-parameters.ts';
-import { referenceParameters, successorsOf, transientsOf } from '../../surface/flow/flow-graph.ts';
+import {
+  hasEntryValue,
+  referenceParameters,
+  successorsOf,
+  transientsOf,
+} from '../../surface/flow/flow-graph.ts';
 import type {
   BlockId,
   FlowFunction,
@@ -150,7 +155,7 @@ export function copyFlowOf(
       return (producer?.op === 'copy' || producer?.op === 'read') && !held.has(value);
     },
     fromClone: (value) => {
-      cloned ??= clonedValues(checker, writers, (call) => copy.cloneHandsOn(call));
+      cloned ??= clonedValues(checker, { flow, writers }, (call) => copy.cloneHandsOn(call));
       return cloned.has(value);
     },
     cloneHandsOn: (call) => handsItsSourceOn(copy, summaryAt, call),
@@ -235,7 +240,13 @@ function isHeldThroughout(flow: FlowFunction, value: ValueId, parameters: FlowPa
  */
 function clonedValues(
   checker: CheckerContext,
-  writers: ReadonlyMap<ValueId, readonly Positioned[]>,
+  {
+    flow,
+    writers,
+  }: {
+    readonly flow: FlowFunction;
+    readonly writers: ReadonlyMap<ValueId, readonly Positioned[]>;
+  },
   cloneHandsOn: (call: OperationOf<'call'>) => boolean,
 ): ReadonlySet<ValueId> {
   const cloned = new Set<ValueId>();
@@ -248,7 +259,11 @@ function clonedValues(
   for (let grew = true; grew; ) {
     grew = false;
     for (const [value, written] of writers) {
-      if (!cloned.has(value) && written.every(({ operation }) => gives(operation))) {
+      // A variable holding a value at the entry holds it before any write: no `clone`'s alone.
+      if (
+        !(cloned.has(value) || hasEntryValue(flow, value)) &&
+        written.every(({ operation }) => gives(operation))
+      ) {
         cloned.add(value);
         grew = true;
       }

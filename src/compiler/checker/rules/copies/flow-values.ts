@@ -5,6 +5,7 @@
  * (holders/disposals.ts) read calls alike through these.
  */
 
+import { hasEntryValue } from '../../surface/flow/flow-graph.ts';
 import type { Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import { argumentFilling, parameterFilledBy } from '../flow/passed-places.ts';
 import type { Input } from '../lifetimes/input.ts';
@@ -25,24 +26,21 @@ export function rootOf(copy: CopyFlow, value: ValueId): ValueId | undefined {
 
 /**
  * The operation that made `value`, through the copies handing it on: a variable's one write, a
- * temporary's producer; none for a variable written more than once, or for copies going round
- * (`t = a; a = b; b = t` over places given by `&`), which no operation made.
+ * temporary's producer; none for a variable written more than once, or one holding a value at the
+ * flow's entry (a parameter, a capture, `self`, a transient), whose one write may come after reads
+ * of what it was given.
  */
 export function originOf(copy: CopyFlow, value: ValueId): Operation | undefined {
-  const seen = new Set<ValueId>();
-  let next: ValueId | undefined = value;
-  while (next !== undefined && !seen.has(next)) {
-    seen.add(next);
-    const writes = copy.writersOf(next);
-    const [written] = writes.length === 1 ? writes : [];
-    const producer: Operation | undefined =
-      copy.flow.values[next]?.kind === 'variable' ? written?.operation : copy.producerOf(next);
-    if (producer?.op !== 'copy') {
-      return producer;
-    }
-    next = producer.from;
+  const { flow } = copy;
+  if (flow.values[value]?.kind !== 'variable') {
+    const producer = copy.producerOf(value);
+    return producer?.op === 'copy' ? originOf(copy, producer.from) : producer;
   }
-  return undefined;
+  const writes = copy.writersOf(value);
+  const [written] = writes.length === 1 && !hasEntryValue(flow, value) ? writes : [];
+  return written?.operation.op === 'copy'
+    ? originOf(copy, written.operation.from)
+    : written?.operation;
 }
 
 /**

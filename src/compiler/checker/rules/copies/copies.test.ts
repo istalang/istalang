@@ -483,6 +483,17 @@ describe('a clone', () => {
     ).toEqual({ codes: [codes.extra], spanTexts: ['xs'] });
   });
 
+  it('written later into a parameter leaves what the parameter was given uncloned', () => {
+    expect(
+      demandsOf(`fn f(mut xs: Array<Int>, ys: Array<Int>) -> Array<Int>:
+  let t = xs
+  xs.push(1)
+  xs = clone(ys)
+  t.push(xs.length())
+  t`),
+    ).toEqual({ codes: [codes.extra], spanTexts: ['xs'] });
+  });
+
   it('of a value at its last use is a warning', () => {
     expect(
       reported(`fn f() -> Array<Int>:
