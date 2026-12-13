@@ -133,6 +133,26 @@ describe('a part read out of a holder alive on', () => {
   0`),
     ).toEqual(extra('b.a'));
   });
+
+  it('is no more held by what it was moved out of', () => {
+    expect(
+      demandsOf(`fn f() -> Int:
+  let xs = [[1], [2]]
+  let last = xs.pop() ?? []
+  last.push(3)
+  last.length() + xs.length()`),
+    ).toEqual(none);
+  });
+
+  it('of a global is held by the global alone, which a clone stands apart from', () => {
+    expect(
+      demandsOf(`const grid: Array<Array<Int>> = [[1], [2]]
+fn f() -> Int:
+  let g = clone(grid)
+  g[0].push(5)
+  g[0].length() + grid[0].length()`),
+    ).toEqual(none);
+  });
 });
 
 describe('a clone and its partners', () => {
@@ -144,6 +164,97 @@ fn f(xs: Array<Int>) -> Int:
   b.a.push(1)
   xs.length() + b.a.length()`),
     ).toEqual(none);
+  });
+
+  it('written through the clone, beside a plain holder of its source, copies with a cause', () => {
+    expect(
+      demandsOf(`fn f() -> Int:
+  const xs = [1]
+  const a = xs
+  let b = clone(xs)
+  b.push(2)
+  xs.length() + a.length() + b.length()`),
+    ).toEqual(none);
+  });
+
+  it('written through the source, beside a plain holder of it, copies with none', () => {
+    expect(
+      demandsOf(`fn f() -> Int:
+  let xs = [1]
+  const a = xs
+  const b = clone(xs)
+  xs.push(2)
+  xs.length() + a.length() + b.length()`),
+    ).toEqual(extra('xs'));
+  });
+
+  // A test build shares no cause between a clone's result and a plain copy of it: the write copies
+  // for that second holder with no `clone` between them ("A write copied an array another holder
+  // shares, no `clone` making either").
+  it("a clone's result, shared plain by a second variable, is a holder a write through the clone copies for", () => {
+    expect(
+      demandsOf(`fn f() -> Int:
+  const xs = [1]
+  let b = clone(xs)
+  let d = b
+  b.push(2)
+  xs.length() + d.length() + b.length()`),
+    ).toEqual(extra('b'));
+  });
+
+  it("a global's clone, shared plain by a second variable, is such a holder as well", () => {
+    expect(
+      demandsOf(`const grid: Array<Array<Int>> = [[1], [2]]
+fn f() -> Int:
+  let g = clone(grid)
+  let h = g
+  g.push([7])
+  h.length() + grid[0].length()`),
+    ).toEqual(extra('g'));
+  });
+
+  it('a part a clone was written into, written through, copies with that clone as its cause', () => {
+    expect(
+      demandsOf(`struct R { rows: Array<Array<Int>> }
+fn f(base: Array<Array<Int>>) -> Int:
+  let v = R{rows: []}
+  v.rows = clone(base)
+  v.rows[0].push(1)
+  v.rows.length() + base.length()`),
+    ).toEqual(none);
+  });
+
+  it('items a call gives out of a clone, and the source’s own, copy with that clone as cause', () => {
+    expect(
+      demandsOf(`fn f() -> Int:
+  let xs = [[1], [2], [3]]
+  let ys = clone(xs)[1..]
+  ys[0].push(4)
+  xs[2].push(5)
+  ys.length() + xs.length()`),
+    ).toEqual(none);
+  });
+
+  it("a part read out of a clone's result by a plain variable is a holder a write to the part copies for", () => {
+    expect(
+      demandsOf(`fn f() -> Int:
+  let xs = [[1], [2]]
+  let g = clone(xs)
+  let h = g[0]
+  g[0].push(5)
+  h.length() + xs[0].length()`).codes,
+    ).toEqual([codes.extra]);
+  });
+
+  it('a source that then plainly keeps a part of its clone holds it as any holder does', () => {
+    expect(
+      demandsOf(`fn f() -> Int:
+  let base = [[1], [2]]
+  const x = clone(base)
+  base.push(x[0])
+  x[0].push(1)
+  base.length() + x.length()`).codes,
+    ).toEqual([codes.extra]);
   });
 
   it('a sibling part made of the source itself stays apart from the cloned one', () => {
@@ -192,5 +303,21 @@ describe('a closure', () => {
   xs.push(2)
   g()`),
     ).toEqual(extra('xs'));
+  });
+});
+
+describe('a read of a variable at a name reaching a disposable', () => {
+  const lease = 'shared struct L { n: Int }\nfn dispose(self: L): ()\n';
+
+  it('holds its value to its statement’s end, so a write into it there copies', () => {
+    expect(demandsOf(`${lease}fn poke(row: &Array<L>): row[1] = row[0]`)).toEqual(extra('row'));
+  });
+
+  it('lets go at its own statement’s end, before a later one writes it', () => {
+    expect(
+      demandsOf(`${lease}fn poke(row: &Array<L>):
+  const first = row[0]
+  row[1] = first`),
+    ).toEqual(none);
   });
 });

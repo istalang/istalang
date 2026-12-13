@@ -207,7 +207,7 @@ result's items (the input's state or items), as K8's openings already lift to `i
 
 - **`isOnlyHolder` deleted** (746793a0b); `checker` + `editor/language-service` 7405 green, scan identical.
   - **A future given a place by `&`** (§7.3 References #1): at the `nodes` grain a place is its owner's
-    storage, no holder (policy `resultHoldsPlaces`, was `syncResultHoldsPlaces`: async calls too). An
+    storage, no holder (policy `resultHoldsPlaces`, now `resultHoldsStorage`, was `syncResultHoldsPlaces`: async calls too). An
     async callee's frame holds a `&` parameter's value only where a value of its own, unescaped and
     not through escaped state, holds it at a wait (`callers/summarize.ts callReachOf`, `heldByFrame`).
     Test: a frame copying its place across a wait now gets its 5231 (`isOnlyHolder` masked it).
@@ -356,3 +356,72 @@ result's items (the input's state or items), as K8's openings already lift to `i
 - **5** `mayHold` → grain `mayHoldNode` on an opening's holders (async origin via `futuresOf`, not a type test: `Future` read out of state is no frame); `isCursor` dropped, no test or scan line needed it: 5454a112f.
 - **Stays in copies, as rule-3 liveness:** `takenOf`, `holdsAt`, `lingersBefore` (where a holder ends, a question of positions, not of what holds a node).
 - Scan after 5454a112f: identical to base2 but the accepted lend-copies hints. checker/rules + lowering 1086 pass; biome, knip, cohesion, depcruise clean.
+
+## Reopen: the full run's 11 failures (pure, fork of dara)
+
+The lead's full run on the task head (d810cffbf) failed 11 tests in 5 files, all new copy demands
+the targeted runs never saw (runtime and compiler suites compile programs the scan doesn't hold).
+
+- **A write through a `clone` beside a plain holder of its source** (`copy-causes`: `a = xs; b =
+  clone(xs); b.push(…)`): the grain's clone partners (every variable aliasing the source) were
+  holders like any other, so `xs` and `a` made the copy uncaused, while a test build's `clone`
+  copies at once and passes it. `CopyOpening.partners` now carries them apart; the copy is caused
+  where the opener or the partner came from `clone` (one that hands its source on counts as none),
+  and blame never names a partner a `clone` stands apart from.
+- **A popped element held by its array's cell** (`native-parts`, `xs.pop() ?? []`): `readMovedOut`
+  made everything sharing `from` reach the moved value, the variable's cell holding `from` among
+  them. What holds `from` no longer holds what moved out: a holder beside the place made the
+  removal copy, a demand there.
+- **A global's value a second holder beside the global** (`native-parts`, `clone(grid)` then
+  `g[0].push`): the flow value naming a global is that state (`kept`), as a capture is.
+- **A future holding a transient's value** (`proposal-13`, 5231 beside 5721): every async future
+  is related to the transients (§16's cycle), a hold of their global storage: at the `nodes` grain
+  no holder of their values. `resultHoldsPlaces` is now `resultHoldsStorage` (places' owners and
+  transients alike).
+- **A generic callee's opening noted on a struct holding only a handle** (`lent-calls`,
+  `grow(&store->rows[0], Replacer{store})`): `noteCopyOpenings` now opens only values that may hold
+  an unbounded node by value (`holdsUnbounded`), which subsumes the handle filter and
+  `noteUnseenOpenings`' own one; what such a value reaches is behind a handle, the state's.
+- **Genuine, test sources changed:** `lent-calls` `const kept = clone(rows)` (the lend's copy has
+  no other cause); `poke` names `row[0]` before writing `row[99]` (the held read of `row` was a
+  second holder at the write); `grow` writes `row = clone(row)` after `acting.act()`: unseen code
+  given a generic value may make state hold the lent element (P4e's widened edges count), a
+  conservative demand, judged genuine.
+- Scan identical to d810cffbf's; checker/rules + lowering + the 5 files 1137 pass, quick-fixes 36.
+- **Review kola / QA muvu on the fix (717130211, 0235a9aeb, 257bad95a):**
+  - *Caused, per holder:* a copy is caused where a `clone` stands between the opener and every
+    other holder (`events.ts`): a plain holder from another `clone` call, or one side from none; a
+    clone partner where each `clone` it shares through copies (`clonedBy`, hand-on is none). So `b
+    = clone(xs); d = b; b.push(…)` and a global's `h = g` copy are demands again (QA), and blame
+    stops at a real `clone` (no demand at its own argument).
+  - *Clone provenance in the grain* (dara's option A): `FlowState.clones` maps a node to each
+    holder it was cloned from with the `clone` values between (`state/flow-state/cloned-from.ts`),
+    recorded after each operation by `grains/clone-origins.ts` on what came to hold a `clone`: a
+    copy, a part/item read (not behind a handle), a call's result over it (item-level on the item
+    path), a place written, a struct/tuple part made of it. An opening's partners are read along
+    the opened node's path chain and handed over apart (`CopyOpening.partners`, with `via`).
+    Pays `v.rows = clone(base); v.rows[0].push(…)` (5231 before; pre-P4e none) and the aliasing
+    property's `slice` shapes (1500 generated cases clean).
+  - *Natives:* an unbounded result is the native's own fresh node, its items read through each
+    unbounded argument (`items reachedBy`), never sharing an argument whole; an unbounded node of
+    untracked type arguments holds nothing behind it (`giveItems`).
+  - *Made parts carry their paths* (`madeParts` → `carryPaths`), as a copy does.
+  - *Held read (kola #1), judged genuine:* `row[99] = row[0]` over a disposable-reaching array keeps
+    the named read of `row` to the statement's end, so the write copies; pinned by two tests.
+  - *Left (debts.md → p4e, not small):* a clone source that also plainly holds the node is taken
+    as clone-separated; telling the two apart needs per-edge provenance.
+  - Scan vs d810cffbf: hints only (5234/5235 now marked where a constant's or a part's `clone`
+    causes the copy: corpus constants, pinned-constant, self-insertion, suites/aliasing).
+- **Clone edges (dara #74756; kola's second-dataflow debt; QA muvu's `h = g[0]`):** the records
+  dataflow went; `ReachState`'s reach, alias and share relations remember the pairs only `clone`s
+  made, with the values they gave (`reach-state/traced-relation.ts`, `via.ts`): a `clone` call's
+  share is flagged (`calls/given.ts`), every derivation carries its premises' `via` (`through`), and
+  any plain way of adding a pair makes it plain for good (joins union both; size counts both). An
+  opening's partners are the holders found through such pairs alone, or, for the opener's own
+  node, sharing it so; a holder found plainly is a holder whatever it came from, so the corner
+  (`base.push(x[0])` after `x = clone(base)`) and `h = g[0]` of a clone `g` are demands, and the
+  per-value "clone group" rule is gone. Copies now knows `clone` called as a function value
+  (`given-values.ts calledFunctionOf`), and a variable in a cell never hands its source on (lowering
+  moves registers only). `link` moved to `reach-state/link.ts` over the public API.
+  Green: the 5 files + checker/rules + lowering + quick-fixes 1180; generator sweep 900 clean; scan
+  vs d810cffbf hints only (more 5234/5235 where a `clone` causes the copy).
