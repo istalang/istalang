@@ -101,15 +101,34 @@ export interface PathNode {
   readonly type: Type | undefined;
 }
 
+/**
+ * The parts of `value` standing as path nodes of it in `state`, by key (`Nodes.partKey`): the parts
+ * of a tuple or struct made here (operations.ts), or ones read of it.
+ */
+export function partsApartOf(
+  nodes: Nodes,
+  state: FlowState,
+  value: NodeId,
+): ReadonlyMap<string, NodeId> {
+  return new Map(
+    nodes.pathsFrom(value).flatMap((node): (readonly [string, NodeId])[] => {
+      const path = nodes.pathOf(node);
+      return path?.kind === 'part' && path.part.kind === 'step' && state.reach.isLive(node)
+        ? [[nodes.partKey(path.part), node]]
+        : [];
+    }),
+  );
+}
+
 /** Whether `read` reads a handle's state: what is behind a node that is no variable's cell. */
-export function readsState(nodes: Nodes, read: PathNode): boolean {
+export function readsBehindHandle(nodes: Nodes, read: PathNode): boolean {
   return read.part.kind === 'behind' && !nodes.isCellNode(read.root);
 }
 
 /** Whether `node` is a handle's state, or read inside it at any depth. */
-export function isState(nodes: Nodes, node: NodeId): boolean {
+export function isBehindHandle(nodes: Nodes, node: NodeId): boolean {
   const read = nodes.pathOf(node);
-  return read !== undefined && (readsState(nodes, read) || isState(nodes, read.root));
+  return read !== undefined && (readsBehindHandle(nodes, read) || isBehindHandle(nodes, read.root));
 }
 
 /** `into`, a copy of `from`, has the parts read of it read of `into` too: one value. */

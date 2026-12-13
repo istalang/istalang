@@ -47,8 +47,9 @@ import {
 import type { Input, ParameterInvocation, WitnessInput } from './input.ts';
 import { bodilessSummary, clonedSummary } from './summaries/declaration-summaries.ts';
 import { conversionsOf, witnessesOf, witnessesPutIn } from './summaries/dispatch.ts';
+import { sameValue } from './summaries/given-value.ts';
 import { type CallSummary, sameCallSummary, withProducer } from './summaries/producer.ts';
-import { emptySummary, sameValue } from './summaries/summary.ts';
+import { emptySummary } from './summaries/summary.ts';
 import { type GivenValue, unrelatedValue } from './summaries/summary-items.ts';
 import { summarizedByDeclaration } from './type-facts/externs.ts';
 import type { Grain } from './type-facts/reach.ts';

@@ -28,7 +28,7 @@ import type { BodyAnalysis } from './body.ts';
 import type { FlowState } from './state/flow-state.ts';
 import type { NodeId } from './state/node-numbering.ts';
 import type { Nodes } from './state/nodes.ts';
-import { readsState } from './state/paths.ts';
+import { readsBehindHandle } from './state/paths.ts';
 
 /** An opening as noted, before the run says where it was made. */
 type NotedOpening = Omit<CopyOpening, 'at'>;
@@ -195,7 +195,7 @@ function holderOf(nodes: Nodes, node: NodeId): CopyHolder | undefined {
   // variable's cell holds, or what a future gives, is held through what it was read out of: a
   // future holding what it gave lets go of it with the last holder of the future, and state
   // keeping the future is a holder of its own.
-  if (readsState(nodes, read)) {
+  if (readsBehindHandle(nodes, read)) {
     return { kind: 'kept' };
   }
   return holderOf(nodes, read.root);

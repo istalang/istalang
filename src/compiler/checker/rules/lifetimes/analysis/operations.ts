@@ -37,7 +37,7 @@ import {
 } from './calls/calls.ts';
 import { directCall } from './calls/direct-call.ts';
 import { dispatchedCall } from './calls/dispatched.ts';
-import { giveValue } from './calls/given.ts';
+import { giveValue, readGivenPart } from './calls/given.ts';
 import { suppliesInvocation } from './calls/invocation.ts';
 import { invokedParameter, invokedWitness, witnessCalled } from './calls/invocations.ts';
 import { type LendingCallee, noteLends } from './calls/lends.ts';
@@ -342,10 +342,7 @@ function requiredRead(
 /** A part read: of the path a variable's or path's value names, else of the value read. */
 function readOf(at: At, { into, from, part }: OperationOf<'read'>): void {
   const { analysis, state } = at;
-  const apart = state.parts.get(from)?.get(analysis.nodes.partKey(part));
-  if (apart !== undefined) {
-    giveValue(at, into, apart);
-    state.reach.addWhole(into, from);
+  if (readGivenPart(at, { into, from, part })) {
     return;
   }
   const kind = partReadKindOf(part, analysis.context.facts.grain);

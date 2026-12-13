@@ -10,7 +10,7 @@
  *   graph lets their types (`watchedValue`), ended after that use.
  */
 
-import type { OperationOf } from '../../../../surface/flow/flow-ir.ts';
+import type { OperationOf, Part } from '../../../../surface/flow/flow-ir.ts';
 import { type Input, inputKey } from '../../input.ts';
 import type { Summary } from '../../summaries/summary.ts';
 import type { GivenValue, ResultRelation } from '../../summaries/summary-items.ts';
@@ -51,8 +51,7 @@ export function giveResult(
     reachesItself: value.reachesItself,
   });
   const { result } = summary;
-  const whole = { ...result, relations: result.relations.filter(({ part }) => part === undefined) };
-  giveValue(at, into, immediateResult(at, whole, bound));
+  giveValue(at, into, immediateResult(at, result, bound));
   givePartsApart(at, into, result, bound);
   for (const node of analysis.context.policy.syncResultHoldsPlaces || made.isAsync ? places : []) {
     relate(at, into, { node, relation: 'reaches' });
@@ -79,28 +78,49 @@ export function giveResult(
 }
 
 /**
- * The parts of `into` its callee's summary relates apart (`ResultRelation.part`), each as it says,
+ * The parts of `into` its callee's summary relates apart (`GivenValue.parts`), each as it says,
  * for a read of one to relate so (proposal 25B, S1).
  */
 function givePartsApart(
   at: At,
   into: NodeId,
-  result: GivenValue,
+  { parts }: GivenValue,
   bound: (input: Input) => Bound,
 ): void {
-  const parts = new Map<string, Settled>();
-  for (const { part, ...relation } of result.relations) {
-    if (part !== undefined) {
-      // Read after the call, a part relates to what the call was given, which may end first.
-      const given = immediateResult(at, { relations: [relation], reachesItself: false }, bound);
-      const known = parts.get(part)?.relations ?? [];
-      const slots = given.relations.map((each) => relatedSlot(at, into, each));
-      parts.set(part, { relations: [...known, ...slots], reachesItself: false });
-    }
+  if (parts === undefined) {
+    return;
   }
-  if (parts.size > 0) {
-    at.state.parts.set(into, parts);
+  const settled = [...parts].map(([key, part]): [string, Settled] => {
+    // Read after the call, a part relates to what the call was given, which may end first.
+    const given = immediateResult(at, part, bound);
+    return [
+      key,
+      { ...given, relations: given.relations.map((each) => relatedSlot(at, into, each)) },
+    ];
+  });
+  at.state.parts.set(into, new Map(settled));
+}
+
+/**
+ * Reads `part` of `from` where a call gave it apart (`givePartsApart`): related as the call said,
+ * and held by the whole, as its variable names it, but not as the whole's other parts relate.
+ * Whether it was given so.
+ */
+export function readGivenPart(
+  at: At,
+  { into, from, part }: { readonly into: NodeId; readonly from: NodeId; readonly part: Part },
+): boolean {
+  const { analysis, state } = at;
+  const apart = state.parts.get(from)?.get(analysis.nodes.partKey(part));
+  if (apart === undefined) {
+    return false;
   }
+  giveValue(at, into, apart);
+  for (const whole of new Set([from, analysis.canonOf(state, from) ?? from])) {
+    state.reach.addAlias(into, whole);
+    state.reach.addWhole(into, whole);
+  }
+  return true;
 }
 
 /** `given`, its node standing as a node `into` keeps for it (a related slot, paths.ts). */

@@ -15,6 +15,7 @@
 
 import type { ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { type Input, inputKey, rootInput, sameInput } from '../../input.ts';
+import { joinedValue } from '../../summaries/given-value.ts';
 import { type Summary, summaryOf } from '../../summaries/summary.ts';
 import {
   type Effect,
@@ -22,11 +23,13 @@ import {
   type GivenValue,
   type ResultRelation,
   relationKey,
+  unrelatedValue,
 } from '../../summaries/summary-items.ts';
 import type { BodyAnalysis } from '../body.ts';
 import { type FlowState, type Given, joinedStates } from '../state/flow-state.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import type { InputSlot } from '../state/nodes.ts';
+import { partsApartOf } from '../state/paths.ts';
 import { apart, type Candidate, candidatesIn } from './inputs.ts';
 
 /** A state where the function returns, and the value it returns there. */
@@ -185,11 +188,7 @@ function resultsOf(
     (exit): exit is Return & { readonly value: ValueId } =>
       exit.value !== undefined && exit.state.reach.isLive(exit.value),
   );
-  const parts = isAsync ? undefined : partsGiven(analysis, returned);
-  returned.forEach(({ state, value }, index) => {
-    for (const toInput of partRelations(analysis, state, parts?.[index] ?? [], slots)) {
-      result.set(relationKey(toInput), toInput);
-    }
+  for (const { state, value } of returned) {
     for (const slot of slots) {
       const node = analysis.inputNodeOf(slot);
       const given = isAsync ? [] : (state.gives.get(value)?.relations ?? []);
@@ -206,13 +205,18 @@ function resultsOf(
         into.set(relationKey(toInput), toInput);
       }
     }
-  });
+  }
   const selfReaching = returned.some(({ state, value }) => state.reach.reaches(value, value));
   const settlesSelfReaching = returned.some(
     ({ state, value }) => state.gives.get(value)?.reachesItself === true,
   );
+  const parts = isAsync ? undefined : partsGiven(analysis, returned, slots);
   return {
-    result: { relations: [...result.values()], reachesItself: !isAsync && selfReaching },
+    result: {
+      relations: [...result.values()],
+      reachesItself: !isAsync && selfReaching,
+      ...(parts === undefined ? {} : { parts }),
+    },
     gives: {
       relations: [...gives.values()],
       reachesItself: isAsync ? selfReaching : settlesSelfReaching,
@@ -220,60 +224,33 @@ function resultsOf(
   };
 }
 
-/** How each of `parts`, of what a return gives in `state`, relates to each input. */
-function partRelations(
-  analysis: BodyAnalysis,
-  state: FlowState,
-  parts: readonly GivenPart[],
-  slots: readonly InputSlot[],
-): readonly ResultRelation[] {
-  return parts.flatMap(({ key, node }) =>
-    slots.flatMap((slot) =>
-      resultRelations(state, node, analysis.inputNodeOf(slot)).map((relation) => ({
-        input: slot.input,
-        relation,
-        part: key,
-      })),
-    ),
-  );
-}
-
-/** A part of what a return gives: its key, and the node standing for it there. */
-interface GivenPart {
-  readonly key: string;
-  readonly node: NodeId;
-}
-
 /**
- * The parts of what each return gives known apart, by return: the parts read or made of it that
- * stand there as paths of it (operations.ts names a tuple's or struct's made here so), where every
- * return gives the same parts; none where any gives a value with none.
+ * How each part of what the function returns relates to each input, where every return gives its
+ * parts apart (`partsApartOf`), each part what any return gives there (`joinedValue`); none where
+ * any return gives a value whose parts aren't known.
  */
 function partsGiven(
-  { nodes }: BodyAnalysis,
-  returned: readonly Return[],
-): readonly (readonly GivenPart[])[] | undefined {
-  const byReturn = returned.map(({ state, value }) =>
-    value === undefined
-      ? []
-      : nodes.pathsFrom(value).flatMap((node): readonly GivenPart[] => {
-          const path = nodes.pathOf(node);
-          return path?.kind === 'part' && path.part.kind === 'step' && state.reach.isLive(node)
-            ? [{ key: nodes.partKey(path.part), node }]
-            : [];
-        }),
-  );
-  const keys = (parts: readonly GivenPart[]) =>
-    parts
-      .map(({ key }) => key)
-      .sort()
-      .join(' ');
-  const [first] = byReturn;
-  return first !== undefined &&
-    first.length > 0 &&
-    byReturn.every((parts) => keys(parts) === keys(first))
-    ? byReturn
-    : undefined;
+  analysis: BodyAnalysis,
+  returned: readonly (Return & { readonly value: ValueId })[],
+  slots: readonly InputSlot[],
+): ReadonlyMap<string, GivenValue> | undefined {
+  const byReturn = returned.map(({ state, value }): GivenValue => {
+    const parts = partsApartOf(analysis.nodes, state, value);
+    const values = [...parts].map(([key, node]): [string, GivenValue] => [
+      key,
+      {
+        relations: slots.flatMap((slot) =>
+          resultRelations(state, node, analysis.inputNodeOf(slot)).map((relation) => ({
+            input: slot.input,
+            relation,
+          })),
+        ),
+        reachesItself: false,
+      },
+    ]);
+    return { ...unrelatedValue, ...(parts.size === 0 ? {} : { parts: new Map(values) }) };
+  });
+  return byReturn.length === 0 ? undefined : joinedValue(byReturn).parts;
 }
 
 function related(state: FlowState, first: NodeId, second: NodeId): boolean {
