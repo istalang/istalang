@@ -20,7 +20,7 @@ import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { NestedParameter } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { isCloneCall } from '../../surface/declared/clone-function.ts';
+import { isCloneFunction } from '../../surface/declared/clone-function.ts';
 import { ownsParameter } from '../../surface/declared/owned-parameters.ts';
 import { referenceParameters, successorsOf, transientsOf } from '../../surface/flow/flow-graph.ts';
 import type {
@@ -33,7 +33,7 @@ import type {
 import { heldReads, readFactsOf } from '../../surface/flow/held-reads.ts';
 import { lifeEndsOf, liveAfterOf } from '../../surface/flow/liveness.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
-import { valuesGivenBy } from '../flow/given-values.ts';
+import { clonesOf } from '../flow/given-values.ts';
 import type { TypeRelations } from '../lifetimes/type-facts/relations.ts';
 import type { SummaryAt } from './blame.ts';
 import { handsItsSourceOn } from './clone-uses.ts';
@@ -119,7 +119,6 @@ export function copyFlowOf(
   const givesMade = (operation: Operation) =>
     operation.op === 'copy' && isMade(producers.get(operation.from), summaryAt);
   // Read once the flow is built: whether a clone hands on reads the keeps, which read the flow.
-  let cloned: ReadonlyMap<ValueId, readonly OperationOf<'call'>[]> | undefined;
   let ends: HolderEnds | undefined;
   const holderEnds = () => {
     ends ??= holderEndsOf(copy, {
@@ -151,7 +150,7 @@ export function copyFlowOf(
       return (producer?.op === 'copy' || producer?.op === 'read') && !held.has(value);
     },
     fromClone: (value) => {
-      cloned ??= valuesGivenBy(flow, (call) => isCloneCall(checker, call));
+      const cloned = clonesOf(flow, (callee) => isCloneFunction(checker, callee));
       // A `clone` lowering hands its source on through counts as none (`handsItsSourceOn`).
       return cloned.get(value)?.every((call) => !copy.cloneHandsOn(call)) ?? false;
     },
