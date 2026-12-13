@@ -7,8 +7,10 @@
  *   data it had.
  */
 
+import { Puzzle } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { ErrorList } from './error-list.tsx';
+import { cx, fieldLabel, textBox } from './styles.ts';
 import { texts } from './texts.ts';
 import type { FormNode, Send } from './tree.ts';
 
@@ -23,12 +25,18 @@ export function MountView({
 }): ReactNode {
   const [draft, setDraft] = useState('');
   return (
-    <div className="fb-mount">
-      <p>{texts.unsupportedMount(node.label)}</p>
-      <label className="fb-field">
-        <span className="fb-label">{texts.mountData}</span>
+    <div className="grid gap-4 rounded-fb border border-dashed border-fb-line bg-fb-sunken/60 p-5">
+      <p className="flex items-start gap-3 text-sm text-fb-muted">
+        <Puzzle aria-hidden={true} className="mt-0.5 size-4 shrink-0 text-fb-accent-text" />
+        {texts.unsupportedMount(node.label)}
+      </p>
+      <label className="grid gap-1.5">
+        <span className={fieldLabel}>{texts.mountData}</span>
         <textarea
+          className={cx(textBox, 'min-h-24 resize-y font-mono text-xs')}
           value={draft}
+          aria-invalid={node.errors.length > 0}
+          spellCheck={false}
           onChange={(event) => {
             const text = event.target.value;
             setDraft(text);
