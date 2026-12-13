@@ -147,3 +147,36 @@ describe('a transient', () => {
     ).toEqual(none);
   });
 });
+
+describe('copies going round places given by `&`', () => {
+  // A regression: tracing a value to the operation that made it looped on `t = a; a = b; b = t`
+  // (a RangeError in the checker), the swap's copies having no operation behind them.
+  it('end where they come back: a swap of two places, then a write, is checked', () => {
+    expect(
+      demandsOf(`fn swap<T>(a: &T, b: &T):
+  const t = a
+  a = b
+  b = t
+fn f() -> Int:
+  let a = [1]
+  let b = [2]
+  swap(&a, &b)
+  a.push(1)
+  a.length() + b.length()`),
+    ).toEqual(none);
+  });
+
+  it('is none for a swap of two places reaching a disposable', () => {
+    expect(
+      demandsOf(`${resources}fn swap<T>(a: &T, b: &T):
+  const t = a
+  a = b
+  b = t
+fn f(log: Shared<Array<String>>) -> Int:
+  let x = new Res{id: 1, log}
+  let y = new Res{id: 2, log}
+  swap(&x, &y)
+  x.id + y.id`),
+    ).toEqual(none);
+  });
+});

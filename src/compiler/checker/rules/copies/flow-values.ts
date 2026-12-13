@@ -43,7 +43,7 @@ export function originOf(copy: CopyFlow, value: ValueId): Operation | undefined 
     seen.add(next);
     const writes = copy.writersOf(next);
     const [written] = writes.length === 1 ? writes : [];
-    const producer =
+    const producer: Operation | undefined =
       copy.flow.values[next]?.kind === 'variable' ? written?.operation : copy.producerOf(next);
     if (producer?.op !== 'copy') {
       return producer;
