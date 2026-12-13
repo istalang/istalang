@@ -30,8 +30,15 @@ const constant = defineInstruction('constant', {
 /** Hands `src`'s value on to `dst`, emptying `src`. */
 const move = defineInstruction('move', { dst: register, src: register });
 
-/** Makes `dst` another holder of `src`'s value. */
-const copy = defineInstruction('copy', { dst: register, src: register });
+/**
+ * Makes `dst` another holder of `src`'s value; `clone`'s holder where `cause` says so (proposal
+ * 25B, rule 3), which a test build records, so a write the share makes copy counts it as asked for.
+ */
+const copy = defineInstruction('copy', {
+  dst: register,
+  src: register,
+  cause: z.literal('clone').optional(),
+});
 
 const tuple = defineInstruction('tuple', { dst: register, elements: z.array(register) });
 

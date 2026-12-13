@@ -37,7 +37,7 @@ import { constantExpression, literal, register } from '../literal.ts';
 import { callLine } from './calls.ts';
 import { goesThrough, goTo, when } from './control.ts';
 import { closureLiteral, operandRead, slotRead } from './dictionary-reads.ts';
-import { type HolderScope, held, letGoOf, lifetime, movedOut } from './holders.ts';
+import { cloneHeld, type HolderScope, held, letGoOf, lifetime, movedOut } from './holders.ts';
 import { primitiveExpressions } from './primitives.ts';
 
 /** What emitting one entry's instructions reads. */
@@ -119,7 +119,12 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
       '',
     ),
   move: (scope, i) => assigned(i.dst, register(i.src), movedOut(scope, i)),
-  copy: (scope, i) => assigned(i.dst, register(i.src), held(scope, i.dst)),
+  copy: (scope, i) =>
+    assigned(
+      i.dst,
+      register(i.src),
+      i.cause === 'clone' ? cloneHeld(scope, i.dst) : held(scope, i.dst),
+    ),
   tuple: (scope, i) =>
     assigned(
       i.dst,

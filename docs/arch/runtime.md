@@ -147,6 +147,12 @@ it as a native, with exactly the summary its extern predecessor had (spec §5.5)
 - A test may run every write copying (`Writes.copiesEveryWrite`), which keeps value semantics
   whatever the counts say, be told of each copy, or audit every count at each commit against what
   holds it (`host/instances/snapshot/count-audit.ts`).
+- A test build checks copies' causes (`Writes.checksCopyCauses`, set by every test world;
+  `run/holders/lifetimes/copy-causes.ts`; spec §18): a node counts the holders `clone` made
+  (`Lifetimes.cloned`) beside its holders, a let-go takes a `clone` one only once no other is left,
+  and a write copying an `Array` or `Map` panics unless all its holders but one came from `clone`,
+  a pinned one's included. A copy of a node a `clone` shared holds the parts it shares as `clone`'s,
+  and a snapshot writes a shared node's record (`clones`), which reading back restores.
 - An async call holds what it was given for a parameter it borrows until it ends
   (`Execution.given`); one it owns, its call handed over, its frame's register holds.
 - A call hands an argument over to a `mut` or `esc` parameter its callee owns (proposal 25B,

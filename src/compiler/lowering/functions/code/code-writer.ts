@@ -164,6 +164,13 @@ export class CodeWriter {
     return dst;
   }
 
+  /** A fresh register owning `clone`'s holder of `src`'s value: an O(1) share (proposal 25B). */
+  cloned(src: Register, span: AnchoredSpan): Register {
+    const dst = this.allocate(this.typeOf(src));
+    this.emit({ kind: 'copy', span, dst, src, cause: 'clone' });
+    return dst;
+  }
+
   /**
    * Notes that `register` is read again after any one use: a variable's, or a value used twice, so
    * taking it copies it (`take`).

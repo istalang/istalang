@@ -48,6 +48,14 @@ export function held(scope: HolderScope, index: Register): string {
 }
 
 /**
+ * What `clone`'s holder of the value in `index` takes, as a statement: a hold a test build records
+ * as the cause of the copy a write then pays (proposal 25B, rule 3).
+ */
+export function cloneHeld(scope: HolderScope, index: Register): string {
+  return lifetime(scope, index) === 'counted' ? ` cloned(${register(index)});` : '';
+}
+
+/**
  * Empties each of `registers` holding a counted value, as it is moved out, so a panic unwinding
  * lets go of none twice (`unwoundRegisters`); any other holds nothing to let go of.
  */
