@@ -24,7 +24,7 @@ import type { FlowBlock, FlowFunction, ValueId } from '../../../surface/flow/flo
 import type { Type } from '../../../types/type/index.ts';
 import { type ForwardRule, reachedBlocks, runForward } from '../../flow/solve.ts';
 import type { Violation } from '../findings/finding.ts';
-import { type InvocationResult, inputKey } from '../input.ts';
+import { inputKey, type ParameterInvocation } from '../input.ts';
 import type { CallSummary } from '../summaries/producer.ts';
 import type { Summary } from '../summaries/summary.ts';
 import { type AnalysisContext, BodyAnalysis } from './body.ts';
@@ -46,7 +46,7 @@ export interface Analysis {
 }
 
 interface AnalyzeOptions {
-  readonly invocation?: InvocationResult | undefined;
+  readonly invocation?: ParameterInvocation | undefined;
   readonly isAsync: boolean;
   /** Whether it is a closure's, whose callers are code nobody sees. */
   readonly nested?: boolean;

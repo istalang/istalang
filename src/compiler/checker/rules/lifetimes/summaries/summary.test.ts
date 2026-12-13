@@ -23,7 +23,11 @@ const input: fc.Arbitrary<Input> = fc.letrec<{ input: Input }>((tie) => ({
     }),
     fc.constant({ kind: 'self' as const }),
     fc.constant({ kind: 'watched' as const }),
-    fc.record({ kind: fc.constant('invocation' as const), parameter: fc.nat(1), type }),
+    fc.record({
+      kind: fc.constant('invocation' as const),
+      of: fc.record({ kind: fc.constant('parameter' as const), index: fc.nat(1) }),
+      type,
+    }),
     fc.record({
       kind: fc.constant('path' as const),
       of: tie('input'),

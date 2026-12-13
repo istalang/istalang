@@ -20,7 +20,11 @@ import { isFieldsFunction } from '../../../syntax/declarations/field-defaults.ts
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
-import { callSubstitution } from '../../surface/calls/witness-closing.ts';
+import {
+  callSubstitution,
+  instanceOf,
+  instanceWitness,
+} from '../../surface/calls/witness-closing.ts';
 import { givesFuture, referenceParameters } from '../../surface/flow/flow-graph.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -38,7 +42,7 @@ import {
   hasCode,
   sameGroupAnalyses,
 } from './groups.ts';
-import type { Input, InvocationResult } from './input.ts';
+import type { Input, ParameterInvocation } from './input.ts';
 import { bodilessSummary } from './summaries/declaration-summaries.ts';
 import { conversionsOf, witnessesOf, witnessesPutIn } from './summaries/dispatch.ts';
 import { type CallSummary, sameCallSummary, withProducer } from './summaries/producer.ts';
@@ -114,6 +118,8 @@ export class GrainRun {
       substitute: (type, call) => substitutedIn(checker, type, call),
       readsWhatItIterates: (iterate) => checker.isStd(checker.moduleOf(iterate)),
       witnessesOf: (call) => witnessesOf(checker, call),
+      witnessFor: (witness, call) =>
+        instanceWitness(witness.requirement, instanceOf(call), checker),
       conversionsOf: (copied) => conversionsOf(checker, copied),
       witnessesPutIn: (conversion) => witnessesPutIn(checker, conversion),
       transients: this.#deps.transients,
@@ -211,7 +217,7 @@ export class GrainRun {
       references,
       recursive,
     };
-    const analyzeBody = (invocation?: InvocationResult) =>
+    const analyzeBody = (invocation?: ParameterInvocation) =>
       analyze(context, flow, { ...options, invocation });
     const own = analyzeBody();
     if (
