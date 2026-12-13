@@ -109,8 +109,12 @@ area is the implementer's.
 - `Summary` gains `opens: Opening[]` (`Opening { input, type }`) and typed writes
   (`Write { input, type }`; ambient is derived: an input rooted at no parameter). `ResultRelation` gains a `movedFrom` relation kind. Invocation
   inputs carry argument relations, so a lambda's result is substituted at each call.
-- A requirement called on a type parameter is an implicit function input. Witnesses are substituted
-  per instantiation by the same rule as lambdas passed to function parameters.
+- A requirement called on a type parameter is an implicit function input (`WitnessInput`;
+  `InvokedInput = parameter | witness`). `Invocation { of: InvokedInput; arguments; result: Type }`.
+  Witnesses are substituted per instantiation by the lambdas' rule; `Instantiation` is `call |
+  members | body`. `summaryAt(call)` leaves invocations symbolic: read a call's effects where the
+  caller's analysis applies it, or close `summaryAt` first.
+- Lend facts are summary fields: `lendsToAsync`, `lendsToCalls` (`LentToCall { place, call }`).
 - `Lifetimes.summaryAt(call): CallSummary`, instantiated through the call's types, is the one
   question P3b, P3c and P4a ask of a call.
 - Host externs get the fixed summary. Natives read `@UnboundedSize` (fresh top node) and `@Takes`.
