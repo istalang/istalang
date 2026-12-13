@@ -128,8 +128,8 @@ describe('a lend a termination unwinds', () => {
     const released: unknown[] = [];
     const test = testRuntime({
       externs: {
-        '/pkg/main.open(String)': ([name]) => ({ id: name }),
-        '/pkg/main.release(/pkg/main.Lease)': ([lease]) => {
+        '/pkg/main.open(String)': (name: string) => ({ id: name }),
+        '/pkg/main.release(/pkg/main.Lease)': (lease: unknown) => {
           released.push(lease);
           return null;
         },
