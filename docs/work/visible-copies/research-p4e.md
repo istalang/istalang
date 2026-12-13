@@ -106,3 +106,23 @@ result's items (the input's state or items), as K8's openings already lift to `i
 - Scan unchanged; `checker/rules` (923) and quick-fix tests green. `isOnlyHolder` switched off:
   8 new demands (was 10), `_serve`/`_serveInstance` paid; left FormBuilder `forms/views` ×6,
   std/testing `_disposeReceipt` ×2.
+- **`keptAlike` on own openings** (a9105f5f2): two collections one variable is kept in (the loop's
+  `each` into `remaining` and `retracted`, std/testing `_disposeReceipt`) hold an item alike,
+  never each other's own node; `keptAlike` now adds holders to item openings only. Test in
+  `copies.test.ts` (5230 ×2 before, with `mut` parameters so `isOnlyHolder` can't mask it). With
+  `isOnlyHolder` off: 6 left, all FormBuilder `forms/views`.
+- **FormBuilder `forms/views` ×6, root cause (open):** in `LayoutView.build`'s `draw`, `nodes`'
+  cell (86) and the global (-1) share only through nodes the cell reaches (the `node`s pushed out
+  of `drawn.nodes`, a watched value related by types to every live node). A join's
+  `materialize` re-reads the cell's content (160) through `readThrough`, whose "what shares with
+  the handle reaches what is read through it" makes the global reach 160; the global's
+  `reachesItself` link then escapes 160, and the next unseen run's `closeOver` relates `nodes`
+  by types to everything. Neither direction excludes it (no reach either way): the state can't
+  tell a share through a deeper common target from one through the content itself. Paying it
+  needs shares to carry where they hold (a share explained by a node `from` reaches is no reach
+  of `into`): the known-vs-widened provenance of step (3), in `ReachState`.
+- **`relateByTypes` skipping made-here unescaped nodes** is moot as planned: `closeOver` relates
+  only escaped or accessed nodes already; every made-here node found related had first been
+  escaped or reached through `readThrough`'s share over-approximation. `withWatched` relates a
+  watched value to every live node; restricting it to escaped ones fails two handle-grain tests
+  (`producer-call.test.ts`, a destination returned through a weak reference), so it stays.
