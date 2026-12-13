@@ -25,10 +25,11 @@ import { relateByTypes } from '../unseen/index.ts';
 type CallOperation = OperationOf<'call'>;
 
 /**
- * The call's result, related to what it was given as the summary says; to what owns each place it
- * was given by `&`, which it may keep, as a future an async call it makes does; an async call's
- * future to what its call may come to reach, and to every transient global, since its execution
- * keeps those visible where it started (§7.1); and, for a future, what it settles with.
+ * The call's result, related to what it was given as the summary says; where its grain says so,
+ * to what owns each place it was given by `&`, which it may keep, as a future an async call it
+ * makes does; an async call's future to what its call may come to reach, and, where its grain
+ * says so, to every transient global, since its execution keeps those visible where it started
+ * (§7.1); and, for a future, what it settles with (`heldByResult`).
  */
 export function giveResult(
   at: At,
@@ -54,18 +55,8 @@ export function giveResult(
   giveValue(at, into, immediateResult(at, result, bound));
   givePartsApart(at, into, result, bound);
   giveItems(at, into, result, bound);
-  const { resultHoldsPlaces } = analysis.context.policy;
-  for (const node of resultHoldsPlaces ? places : []) {
+  for (const node of heldByResult(at, made, { summary, bound, places })) {
     relate(at, into, { node, relation: 'reaches' });
-  }
-  // An async call's frames hold what it was given while it waits, a place's owner among it.
-  for (const input of made.isAsync
-    ? [...summary.callReach, ...analysis.context.transients()]
-    : []) {
-    const { nodes, owner } = bound(input);
-    for (const node of [...nodes, ...(resultHoldsPlaces ? ownedBy(owner) : [])]) {
-      relate(at, into, { node, relation: 'reaches' });
-    }
   }
   const { gives } = summary;
   if (gives.relations.length > 0 || gives.reachesItself) {
@@ -101,6 +92,37 @@ function givePartsApart(
     ];
   });
   at.state.parts.set(into, new Map(settled));
+}
+
+/**
+ * What a call's result holds beside what its summary relates it to: the storage it was given
+ * (grains/policy.ts `resultHoldsStorage`), and, for a future, what its frames hold while it waits.
+ */
+function heldByResult(
+  { analysis }: At,
+  made: { readonly isAsync: boolean },
+  {
+    summary,
+    bound,
+    places,
+  }: {
+    readonly summary: Summary;
+    readonly bound: (input: Input) => Bound;
+    readonly places: readonly NodeId[];
+  },
+): readonly NodeId[] {
+  const { resultHoldsStorage } = analysis.context.policy;
+  const storage = (owner: Bound['owner']) => (resultHoldsStorage ? ownedBy(owner) : []);
+  const frames = made.isAsync
+    ? [...summary.callReach, ...(resultHoldsStorage ? analysis.context.transients() : [])]
+    : [];
+  return [
+    ...(resultHoldsStorage ? places : []),
+    ...frames.flatMap((input) => {
+      const { nodes, owner } = bound(input);
+      return [...nodes, ...storage(owner)];
+    }),
+  ];
 }
 
 /**

@@ -133,6 +133,26 @@ describe('a part read out of a holder alive on', () => {
   0`),
     ).toEqual(extra('b.a'));
   });
+
+  it('is no more held by what it was moved out of', () => {
+    expect(
+      demandsOf(`fn f() -> Int:
+  let xs = [[1], [2]]
+  let last = xs.pop() ?? []
+  last.push(3)
+  last.length() + xs.length()`),
+    ).toEqual(none);
+  });
+
+  it('of a global is held by the global alone, which a clone stands apart from', () => {
+    expect(
+      demandsOf(`const grid: Array<Array<Int>> = [[1], [2]]
+fn f() -> Int:
+  let g = clone(grid)
+  g[0].push(5)
+  g[0].length() + grid[0].length()`),
+    ).toEqual(none);
+  });
 });
 
 describe('a clone and its partners', () => {
@@ -144,6 +164,28 @@ fn f(xs: Array<Int>) -> Int:
   b.a.push(1)
   xs.length() + b.a.length()`),
     ).toEqual(none);
+  });
+
+  it('written through the clone, beside a plain holder of its source, copies with a cause', () => {
+    expect(
+      demandsOf(`fn f() -> Int:
+  const xs = [1]
+  const a = xs
+  let b = clone(xs)
+  b.push(2)
+  xs.length() + a.length() + b.length()`),
+    ).toEqual(none);
+  });
+
+  it('written through the source, beside a plain holder of it, copies with none', () => {
+    expect(
+      demandsOf(`fn f() -> Int:
+  let xs = [1]
+  const a = xs
+  const b = clone(xs)
+  xs.push(2)
+  xs.length() + a.length() + b.length()`),
+    ).toEqual(extra('xs'));
   });
 
   it('a sibling part made of the source itself stays apart from the cloned one', () => {

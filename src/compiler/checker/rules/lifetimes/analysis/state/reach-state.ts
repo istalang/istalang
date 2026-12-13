@@ -266,12 +266,14 @@ export class ReachState {
   }
 
   /**
-   * `into` was read out of `from` and moved out of it: related to what `from` reaches and what
-   * shares with `from` as a part read through it is, while `from` itself no longer reaches it.
+   * `into` was read and moved out of `from`: reaching what `from` reaches, reached by what shares
+   * with `from` but holds none of it; a holder of `from` beside the place made the removal copy.
    */
   readMovedOut(into: NodeId, from: NodeId): void {
     const reached = this.reachedFrom(from).filter((each) => each !== into);
-    const shared = this.sharesOf(from).filter((each) => each !== into && this.#live.has(each));
+    const shared = this.sharesOf(from)
+      .filter((each) => each !== into && this.#live.has(each))
+      .filter((each) => !(this.reaches(each, from) || this.aliases(each, from)));
     for (const each of reached) {
       this.addReach(into, each);
       this.addAlias(into, each);

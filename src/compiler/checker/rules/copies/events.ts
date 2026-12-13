@@ -12,8 +12,11 @@
  * - **Code run unseen** opens state other code reaches: its opener is that state, one holder, and
  *   its other holders are the values the flow read of state, as the `nodes` grain finds them. A
  *   disposal is such code, where holders/disposals.ts says one runs.
- * - **Caused:** an opening every holder of which but one came from `clone` copies with a cause, a
- *   copy the language server marks, at the write and at the `clone`s.
+ * - **Caused:** an opening copies with a cause, a copy the language server marks, at the write and
+ *   at the `clone`s, where all its holders but one came from `clone`, and a `clone` stands between
+ *   the opener and each clone partner: the opener or the partner came from it. As in a test build,
+ *   whose `clone` copies at once, `a = xs; b = clone(xs); b.push(…)` is caused, and
+ *   `zs = xs; ys = clone(xs); zs.push(…)` is not.
  */
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
@@ -32,9 +35,9 @@ export interface CopyEvent {
   readonly at: FlowPosition;
   /** The node copying: the write, the call, or where a disposal may run. */
   readonly site: NodeOf<string>;
-  /** The holders still holding, the opener first. */
+  /** The holders still holding, the opener first; a caused copy's clone partners among them. */
   readonly holders: readonly CopyHolder[];
-  /** Whether the copy is caused: all its holders but one came from `clone`. */
+  /** Whether the copy is caused: a `clone` stands between the opener and the other holders. */
   readonly caused: boolean;
   readonly by: CopiedBy;
 }
@@ -77,15 +80,19 @@ function siteOf(at: OpeningAt): NodeOf<string> {
 
 /** The event `opening` makes at `at`, none where it copies nothing. */
 function eventOf(copy: CopyFlow, opening: CopyOpening, at: FlowPosition): readonly CopyEvent[] {
-  const holders = [opening.opener, ...otherHolders(copy, opening, at)];
-  if (holders.length < 2) {
+  const { opener } = opening;
+  const others = stillHolding(copy, opening, opening.holders, at);
+  const partners = stillHolding(copy, opening, opening.partners, at);
+  if (others.length + partners.length === 0) {
     return [];
   }
-  const uncloned = holders.filter(
-    (holder) => !(holder.kind === 'value' && copy.fromClone(holder.value)),
-  );
-  const site = siteOf(opening.at);
-  return [{ opening, at, site, holders, caused: uncloned.length < 2, by: copiedByOf(opening) }];
+  const cloned = (holder: CopyHolder) => holder.kind === 'value' && copy.fromClone(holder.value);
+  // A partner a `clone` stands apart from is no extra holder, only a cause.
+  const together = partners.filter((partner) => !(cloned(opener) || cloned(partner)));
+  const caused =
+    [opener, ...others].filter((holder) => !cloned(holder)).length < 2 && together.length === 0;
+  const holders = [opener, ...others, ...(caused ? partners : together)];
+  return [{ opening, at, site: siteOf(opening.at), holders, caused, by: copiedByOf(opening) }];
 }
 
 /** The values among `holders`, the opener's among them where it is one. */
@@ -93,15 +100,16 @@ export function holderValues(holders: readonly CopyHolder[]): readonly ValueId[]
   return holders.flatMap((holder) => (holder.kind === 'value' ? [holder.value] : []));
 }
 
-/** The holders of what `opening` opens at `at` beside its opener, still holding there. */
-function otherHolders(
+/** Those of `holders`, of what `opening` opens at `at` beside its opener, still holding there. */
+function stillHolding(
   copy: CopyFlow,
   opening: CopyOpening,
+  holders: readonly CopyHolder[],
   at: FlowPosition,
 ): readonly CopyHolder[] {
   // What a disposal's release or exit lets go of holds nothing as it runs.
   const lettingGo = opening.by === 'disposal' ? lettingGoAt(copy, at) : [];
-  return opening.holders.flatMap((holder) =>
+  return holders.flatMap((holder) =>
     !(holder.kind === 'value' && lettingGo.includes(holder.value)) && holdsAt(copy, holder, at)
       ? [holder]
       : [],
