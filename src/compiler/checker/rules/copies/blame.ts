@@ -24,13 +24,14 @@ import type { Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir
 import type { FlowPosition } from '../../surface/flow/uses.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
 import { argumentFilling } from '../flow/passed-places.ts';
+import type { CopyHolder } from '../lifetimes/analysis/copy-openings.ts';
 import { holdsPartsInside } from '../lifetimes/analysis/grains/nodes.ts';
 import { ownParameterOf } from '../lifetimes/input.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
 import type { CopyFlow } from './flow-facts.ts';
-import { rootOf } from './flow-values.ts';
+import { readOutOf, rootOf } from './flow-values.ts';
 import { isAsyncCall } from './holders/holder-ends.ts';
-import { keptValuesOf } from './keeps.ts';
+import { type KeptIn, keepsByPosition, keptValuesOf } from './keeps.ts';
 
 /** Where an extra holder appears: the expression a `clone` wraps, computing `value`. */
 export interface ExtraHolder {
@@ -99,6 +100,51 @@ export function copiedOutOf(
         : [];
     }),
   );
+}
+
+/**
+ * Where the flow kept `opener`'s value, or a part read out of it, before `at` in one of `holders`
+ * while the opener lived on past the keep: the second holder's site, as the keep handed it on (a
+ * handle keeps into its state).
+ */
+export function keptInHolders(
+  copy: CopyFlow,
+  summaryAt: SummaryAt,
+  {
+    opener,
+    at,
+    holders,
+  }: {
+    readonly opener: ValueId;
+    readonly at: FlowPosition;
+    readonly holders: readonly CopyHolder[];
+  },
+): readonly ExtraHolder[] {
+  const state = holders.some((holder) => holder.kind === 'kept');
+  const holdsInto = (into: KeptIn): boolean => {
+    if (into.kind === 'kept') {
+      return state;
+    }
+    if (into.kind !== 'value' || into.value === opener) {
+      return false;
+    }
+    const type = copy.flow.values[into.value]?.type;
+    return type !== undefined && isHandleType(type)
+      ? state
+      : holders.some((holder) => holder.kind === 'value' && holder.value === into.value);
+  };
+  return keepsByPosition(copy, summaryAt).flatMap(({ position, value, into }) => {
+    const site = copy.siteOf(value);
+    return site !== undefined &&
+      copy.runsBefore(position, at) &&
+      !copy.fromClone(value) &&
+      copy.mayHoldNodes(value) &&
+      readOutOf(copy, summaryAt, value).has(opener) &&
+      copy.liveAfter(opener, position) &&
+      holdsInto(into)
+      ? [{ site, value }]
+      : [];
+  });
 }
 
 /** Whether `value` is a holder of its own: not borrowed, or written into a variable. */

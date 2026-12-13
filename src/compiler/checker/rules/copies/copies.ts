@@ -27,9 +27,9 @@ import { nestedFlowsOf } from '../lends/closure-writes.ts';
 import type { Lifetimes } from '../lifetimes/lifetimes.ts';
 import { isUnboundedSize } from '../lifetimes/type-facts/externs.ts';
 import { type TypeRelations, typeRelations } from '../lifetimes/type-facts/relations.ts';
-import { copiedOutOf, extraHoldersOf, type SummaryAt } from './blame.ts';
+import { copiedOutOf, extraHoldersOf, keptInHolders, type SummaryAt } from './blame.ts';
 import { cloneSitesOf, cloneUseDiagnostics } from './clone-uses.ts';
-import { type CopyEvent, copyEventsOf } from './events.ts';
+import { type CopyEvent, copyEventsOf, holderValues } from './events.ts';
 import { type CopyFlow, copyFlowOf, type FlowParameters } from './flow-facts.ts';
 import { keptTwiceSites } from './kept-twice.ts';
 
@@ -127,10 +127,7 @@ export class Copies {
     if (event.caused) {
       return this.#causedMarks(copy, event, module);
     }
-    const extras =
-      event.keptBy.length > 0
-        ? event.keptBy.map(({ span }) => span)
-        : this.#extraHolders(copy, event);
+    const extras = this.#extraHolders(copy, event);
     if (extras.length === 0) {
       return [checkerDiagnostics.uncausedCopy(written, event.by, reboundName(copy, event))];
     }
@@ -141,12 +138,20 @@ export class Copies {
   }
 
   /**
-   * Where `event`'s extra holders appeared: the opener's, where it was handed a second holder, kept
-   * in it too where the node opened is an item it holds rather than its own; else the other
-   * holders'.
+   * Where `event`'s extra holders appeared: where the flow kept the opener's value in another
+   * holder; else the opener's, where it was handed a second holder, kept in it too where the node
+   * opened is an item it holds rather than its own; else the other holders'.
    */
   #extraHolders(copy: CopyFlow, event: CopyEvent): readonly AnchoredSpan[] {
     const { opener } = event.opening;
+    const { at, holders } = event;
+    const keeps =
+      opener.kind === 'value'
+        ? keptInHolders(copy, this.#summaryAt, { opener: opener.value, at, holders })
+        : [];
+    if (keeps.length > 0) {
+      return keeps.map(({ site }) => site.span);
+    }
     const of = (value: number, kept: boolean) =>
       extraHoldersOf(copy, this.#summaryAt, { value, at: event.at, kept }).map(
         ({ site }) => site.span,
@@ -155,7 +160,7 @@ export class Copies {
     if (own.length > 0) {
       return own;
     }
-    const others = event.values
+    const others = holderValues(holders)
       .filter((value) => opener.kind !== 'value' || value !== opener.value)
       .flatMap((value) => of(value, true));
     if (others.length > 0 || opener.kind !== 'value') {
@@ -172,7 +177,9 @@ export class Copies {
     module: ModuleId,
   ): readonly Diagnostic<AnchoredSpan, ModuleId>[] {
     const written = event.site.span;
-    const clones = event.values.flatMap((value) => cloneSitesOf(this.#checker, copy, value));
+    const clones = holderValues(event.holders).flatMap((value) =>
+      cloneSitesOf(this.#checker, copy, value),
+    );
     if (clones.length === 0 || event.by === 'unseen' || event.by === 'disposal') {
       return [];
     }
