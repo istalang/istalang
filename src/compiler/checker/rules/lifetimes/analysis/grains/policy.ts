@@ -19,6 +19,7 @@
  */
 
 import type { OperationOf, Place } from '../../../../surface/flow/flow-ir.ts';
+import type { Landing } from '../../summaries/summary-items.ts';
 import type { Grain } from '../../type-facts/reach.ts';
 import type { At } from '../state/bindings.ts';
 import type { NodeId } from '../state/node-numbering.ts';
@@ -49,10 +50,10 @@ export interface GrainPolicy {
     cursor: { readonly cursor: NodeId; readonly iterated: readonly NodeId[] },
   ) => void;
   /**
-   * What a callee writing `value` into a place given by `&` that a variable holds does to it: the
-   * place's value holds it, transparent to the `handles` grain; at the `nodes` grain it is written
-   * behind the place's value, as an unbounded value holds its items; it holds none of `apart`
-   * (ReachState.link).
+   * What a callee writing `value` into a place given by `&` that a variable holds, or its cell,
+   * does to it: the place's value holds it, transparent to the `handles` grain; at the `nodes` grain
+   * it lands where the callee's effect says, in the place's value or behind it, as an unbounded
+   * value holds its items; it holds none of `apart` (ReachState.link).
    */
   readonly placeWritten: (
     at: At,
@@ -61,6 +62,7 @@ export interface GrainPolicy {
       readonly value: NodeId;
       readonly inside: boolean;
       readonly apart?: ReadonlySet<NodeId>;
+      readonly lands: Landing;
     },
   ) => void;
   /** What a write of `value` into `place` does beyond what every grain does. */
@@ -99,7 +101,9 @@ export const grainPolicies: Readonly<Record<Grain, GrainPolicy>> = {
     madePart: (at, made, part) => nodeMadePart(at, made, part, handleMadePart),
     itemRead: nodeItemRead,
     written: nodeWrite,
-    placeWritten: ({ analysis, state }, variable, written) =>
-      analysis.link(state, { node: variable, exact: true }, written.value, written),
+    placeWritten: (at, variable, written) =>
+      written.lands === 'in'
+        ? changeValue(at, variable, { kind: 'mutation', from: written.value })
+        : at.analysis.link(at.state, { node: variable, exact: true }, written.value, written),
   },
 };

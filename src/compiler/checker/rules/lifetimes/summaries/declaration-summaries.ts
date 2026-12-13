@@ -125,17 +125,23 @@ function nativeSummary(
   });
 }
 
-/** The effects of what `kept` says each parameter keeps. */
+/** The effects of what `kept` says each parameter keeps: behind the handle keeping it (§5.5). */
 function keptEffects(kept: ReturnType<DeclarationReader['keepsOf']>): readonly Effect[] {
   return kept.flatMap(({ holder, kept: values }) =>
-    values.map((value) => ({ from: parameter(holder), to: parameter(value), inside: false })),
+    values.map((value) => ({
+      from: parameter(holder),
+      to: parameter(value),
+      inside: false,
+      lands: 'behind',
+    })),
   );
 }
 
 /**
  * At the `nodes` grain, what a native keeps of each parameter it claims `esc` on that `kept` (its
  * `@Keeps`) doesn't place (proposal 25B, rule 4: the word says whether, `@Keeps` where): kept in
- * each handle and each place by `&` it is given, where it may put it.
+ * each handle and each place by `&` it is given, where it may put it: behind the handle, or behind
+ * the collection a place holds, as its items.
  */
 function escapingEffects(
   parameters: readonly SignatureParameter[],
@@ -153,6 +159,7 @@ function escapingEffects(
             from: { kind: 'parameter', index: holder } as const,
             to: { kind: 'parameter', index: value } as const,
             inside: false,
+            lands: 'behind',
           }))
       : [],
   );

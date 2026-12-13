@@ -123,6 +123,11 @@ area is the implementer's.
   too. Joining alternatives (dispatched witnesses) keeps parts only where every one gives the same
   keys (`summaries/given-value.ts`). The caller holds each part in a `related` slot of the result's
   node, read for that part, and the result still holds the part read.
+- `Effect.lands: 'in' | 'behind'` says where a kept value lands in its holder: in its value, held
+  directly (a field, a whole replacement: the body lift's reference parameter aliasing it), or
+  behind it, as an unbounded value holds its items and a handle its state (every native keep, a
+  body's reach). A composed effect lands behind if its first does. The `nodes` grain contains a
+  value landing in a place a variable holds, in a cell or not, and links one landing behind it.
 - `GivenValue.items?` (the `nodes` grain) says how what the result holds behind its node relates to
   the inputs: each relation of a node the returned value reaches. It says more than the whole's
   relations where an input's state holds the items while the whole only shares with it
