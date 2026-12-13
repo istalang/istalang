@@ -28,8 +28,7 @@ import {
 import type { BodyAnalysis } from '../body.ts';
 import { type FlowState, type Given, joinedStates } from '../state/flow-state.ts';
 import type { NodeId } from '../state/node-numbering.ts';
-import type { InputSlot } from '../state/nodes.ts';
-import { partsApartOf } from '../state/paths.ts';
+import type { InputSlot, Nodes } from '../state/nodes.ts';
 import type { ReachState } from '../state/reach-state.ts';
 import { apart, type Candidate, candidatesIn } from './inputs.ts';
 
@@ -420,4 +419,19 @@ function isMovedOut(state: FlowState, value: NodeId, node: NodeId): boolean {
       (whole) =>
         whole === node || state.reach.aliases(whole, node) || state.reach.reaches(node, whole),
     );
+}
+
+/**
+ * The parts of `value` standing as path nodes of it in `state`, by key (`Nodes.partKey`): the parts
+ * of a tuple or struct made here (operations.ts), or ones read of it.
+ */
+function partsApartOf(nodes: Nodes, state: FlowState, value: NodeId): ReadonlyMap<string, NodeId> {
+  return new Map(
+    nodes.pathsFrom(value).flatMap((node): (readonly [string, NodeId])[] => {
+      const path = nodes.pathOf(node);
+      return path?.kind === 'part' && path.part.kind === 'step' && state.reach.isLive(node)
+        ? [[nodes.partKey(path.part), node]]
+        : [];
+    }),
+  );
 }

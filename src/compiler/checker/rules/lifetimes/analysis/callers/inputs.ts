@@ -29,7 +29,7 @@ import { noteCopyOpenings } from '../copy-openings.ts';
 import type { FlowState } from '../state/flow-state.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import type { Nodes } from '../state/nodes.ts';
-import { endPathsThrough, isBehindHandle } from '../state/paths.ts';
+import { endPathsThrough, readsBehindHandle } from '../state/paths.ts';
 
 /** An input, or a part of one, and the node standing for it now. */
 export interface Candidate {
@@ -305,4 +305,10 @@ function openersOf(analysis: BodyAnalysis, state: FlowState, nodes: readonly Nod
       ({ node }) => nodes.includes(node) && !values.includes(node),
     ),
   ];
+}
+
+/** Whether `node` is a handle's state, or read inside it at any depth. */
+function isBehindHandle(nodes: Nodes, node: NodeId): boolean {
+  const read = nodes.pathOf(node);
+  return read !== undefined && (readsBehindHandle(nodes, read) || isBehindHandle(nodes, read.root));
 }
