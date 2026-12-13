@@ -14,7 +14,7 @@
 
 import { wordsTakenBy } from '../../../../types/type/functions/words-taken.ts';
 import type { ParameterSlot } from '../../../../types/type/index.ts';
-import { nodesAreValues } from '../../type-facts/reach.ts';
+import { nodesAreValues } from '../grains/node-values.ts';
 import type { At } from '../state/bindings.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 
