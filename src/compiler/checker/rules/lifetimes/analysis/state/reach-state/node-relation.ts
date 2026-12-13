@@ -1,5 +1,5 @@
 /**
- * A relation between an analysis's nodes (reach-state.ts), as rows of bits: one
+ * A relation between an analysis's nodes (index.ts), as rows of bits: one
  * row per node related to any, one bit per node it relates to, by the analysis's numbering
  * (node-numbering.ts).
  *
@@ -13,7 +13,8 @@
  */
 
 import { TypedFastBitSet } from 'typedfastbitset';
-import type { NodeId, NodeNumbering } from './node-numbering.ts';
+import type { NodeId } from '../node-numbering.ts';
+import type { NodeNumbering } from './node-numbering.ts';
 
 export class NodeRelation {
   readonly #rows = new Map<NodeId, TypedFastBitSet>();

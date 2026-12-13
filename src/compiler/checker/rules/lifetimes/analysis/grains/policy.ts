@@ -24,7 +24,6 @@ import type { Grain } from '../../type-facts/reach.ts';
 import type { At } from '../state/bindings.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import { changeValue } from '../state/value-change.ts';
-import { cloneOrigins } from './clone-origins.ts';
 import {
   type MadePart,
   nodeItemRead,
@@ -91,10 +90,7 @@ export interface GrainPolicy {
   readonly written: (at: At, place: Place, value: NodeId) => void;
   /** What a callee reassigning `place`, given by `&`, does beyond what every grain does. */
   readonly reassigned: (at: At, place: Place) => void;
-  /**
-   * Where an operation's value came from, for the copy demands (nodes.ts `nodeOrigins`,
-   * clone-origins.ts).
-   */
+  /** Where an operation's value came from, for the copy demands (nodes.ts `nodeOrigins`). */
   readonly origins: (at: At, operation: Operation) => void;
 }
 
@@ -135,10 +131,7 @@ export const grainPolicies: Readonly<Record<Grain, GrainPolicy>> = {
     itemRead: nodeItemRead,
     written: nodeWrite,
     reassigned: nodeReassigned,
-    origins: (at, operation) => {
-      nodeOrigins(at, operation);
-      cloneOrigins(at, operation);
-    },
+    origins: nodeOrigins,
     placeWritten: (at, variable, written) =>
       written.lands === 'in'
         ? changeValue(at, variable, { kind: 'mutation', from: written.value })

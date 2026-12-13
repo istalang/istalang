@@ -19,8 +19,10 @@ import { inputItem } from '../grains/nodes.ts';
 import { type At, type Bindings, type Bound, boundIn, ownedBy } from '../state/bindings.ts';
 import type { Given, Settled } from '../state/flow-state/facts.ts';
 import type { NodeId } from '../state/node-numbering.ts';
-import type { ReachState } from '../state/reach-state.ts';
+import type { ReachState } from '../state/reach-state/index.ts';
+import type { Via } from '../state/reach-state/via.ts';
 import { relateByTypes } from '../unseen/index.ts';
+import type { Instantiation } from './composition.ts';
 
 type CallOperation = OperationOf<'call'>;
 
@@ -33,7 +35,7 @@ type CallOperation = OperationOf<'call'>;
  */
 export function giveResult(
   at: At,
-  made: { readonly into: NodeId; readonly isAsync: boolean },
+  made: { readonly into: NodeId; readonly isAsync: boolean; readonly instance?: Instantiation },
   summary: Summary,
   {
     bound,
@@ -52,7 +54,10 @@ export function giveResult(
     reachesItself: value.reachesItself,
   });
   const { result } = summary;
-  giveValue(at, into, immediateResult(at, result, bound));
+  // A `clone` shares with what it was cloned from through the value it gives (rule 2).
+  const { instance } = made;
+  const cloned = instance?.kind === 'call' && analysis.context.isClone(instance.call.function);
+  giveValue(at, into, immediateResult(at, result, bound), cloned ? new Set([into]) : undefined);
   givePartsApart(at, into, result, bound);
   giveItems(at, into, result, bound);
   for (const node of heldByResult(at, made, { summary, bound, places })) {
@@ -235,29 +240,35 @@ export function withDefaults(at: At, operation: CallOperation, bindings: Binding
 }
 
 /** `into` given afresh as `settled` says: a call's result, a future's value, a default's. */
-export function giveValue(at: At, into: NodeId, settled: Settled): void {
+export function giveValue(at: At, into: NodeId, settled: Settled, via?: Via): void {
   at.state.reach.fresh(into);
   for (const given of settled.relations) {
-    relate(at, into, given);
+    relate(at, into, given, via);
   }
   if (settled.reachesItself) {
     at.state.reach.addReach(into, into);
   }
 }
 
-/** How a result relates to a node it was given, by the relation the summary names. */
+/**
+ * How a result relates to a node it was given, by the relation the summary names; a share through
+ * the `clone`s that gave `via`, where a `clone` gives it.
+ */
 const relating: Readonly<
-  Record<ResultRelation['relation'], (reach: ReachState, into: NodeId, node: NodeId) => void>
+  Record<
+    ResultRelation['relation'],
+    (reach: ReachState, into: NodeId, node: NodeId, via: Via) => void
+  >
 > = {
   reaches: (reach, into, node) => reach.hold(into, node),
   reachedBy: (reach, into, node) => reach.readThrough(into, node),
   aliases: (reach, into, node) => reach.contain(into, node),
-  shares: (reach, into, node) => reach.share(into, node),
+  shares: (reach, into, node, via) => reach.share(into, node, via),
   movedFrom: (reach, into, node) => reach.readMovedOut(into, node),
 };
 
 /** Relates a result `into` to `node` as the callee's result relates to its input. */
-function relate(at: At, into: NodeId, { node, relation }: Given): void {
+function relate(at: At, into: NodeId, { node, relation }: Given, via?: Via): void {
   const { state } = at;
   if (into === node || !state.reach.isLive(node)) {
     return;
@@ -271,7 +282,7 @@ function relate(at: At, into: NodeId, { node, relation }: Given): void {
     return;
   }
   // `into` is given afresh: it may neither reach nor be reached by what a watching handle gives.
-  withWatched(at, node, (value) => relating[relation](state.reach, into, value), into);
+  withWatched(at, node, (value) => relating[relation](state.reach, into, value, via), into);
 }
 
 /**

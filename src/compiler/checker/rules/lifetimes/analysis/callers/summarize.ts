@@ -30,7 +30,7 @@ import type { FlowState, Given } from '../state/flow-state/facts.ts';
 import { joinedStates } from '../state/flow-state/index.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import type { InputSlot, Nodes } from '../state/nodes.ts';
-import type { ReachState } from '../state/reach-state.ts';
+import type { ReachState } from '../state/reach-state/index.ts';
 import { apart, type Candidate, candidatesIn } from './inputs.ts';
 
 /** A state where the function returns, and the value it returns there. */

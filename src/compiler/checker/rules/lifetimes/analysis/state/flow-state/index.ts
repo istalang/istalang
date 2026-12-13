@@ -16,7 +16,7 @@ import { isInputRooted } from '../../callers/inputs.ts';
 import { relateByTypes } from '../../unseen/index.ts';
 import type { NodeId } from '../node-numbering.ts';
 import type { Nodes } from '../nodes.ts';
-import type { ReachState } from '../reach-state.ts';
+import type { ReachState } from '../reach-state/index.ts';
 import { clonedState, type FlowState, joinFacts } from './facts.ts';
 
 /**
@@ -141,10 +141,11 @@ export function readByKind(
 /** `into` holds the items of `from`'s (a spread, a rest): what they reach, never `from`'s node. */
 export function holdItemsOf(reach: ReachState, into: NodeId, from: NodeId): void {
   for (const each of reach.reachedFrom(from).filter((node) => node !== into)) {
-    reach.addReach(into, each);
+    reach.addReach(into, each, reach.reachedThroughClones(from, each));
   }
-  for (const each of [from, ...reach.sharesOf(from)]) {
-    reach.addShare(into, each);
+  reach.addShare(into, from);
+  for (const each of reach.sharesOf(from)) {
+    reach.addShare(into, each, reach.sharedThroughClones(from, each));
   }
 }
 

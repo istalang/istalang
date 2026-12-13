@@ -13,13 +13,13 @@
  *   its other holders are the values the flow read of state, as the `nodes` grain finds them. A
  *   disposal is such code, where holders/disposals.ts says one runs.
  * - **Caused:** an opening copies with a cause, a copy the language server marks, at the write and
- *   at the `clone`s, where a `clone` stands between the opener and each other holder: a clone
- *   partner the grain found through `clone`s that each copy (none handing its source on); another
- *   holder where the two came from different `clone` calls, or one of them from one and the other
- *   from none (state from none). A test build's `clone` copies at once, so it passes `a = xs;
- *   b = clone(xs); b.push(…)` and `v.rows = clone(base); v.rows[0].push(…)`, and fails `b =
- *   clone(xs); d = b; b.push(…)` and `zs = xs; ys = clone(xs); zs.push(…)`; an uncaused copy's
- *   demands name only the holders no `clone` stands apart from.
+ *   at the `clone`s, where a `clone` stands between the opener and each other holder: every one
+ *   is a clone partner, found through `clone`s alone, each of which copies (none handing its source
+ *   on); a holder the grain finds plainly shares with the opener whatever it came from. A test
+ *   build's `clone` copies at once, so it passes `a = xs; b = clone(xs); b.push(…)` and `v.rows =
+ *   clone(base); v.rows[0].push(…)`, and fails `b = clone(xs); d = b; b.push(…)`, `h = g[0]` of a
+ *   clone `g` then `g[0].push(…)`, and `x = clone(base); base.push(x[0]); x[0].push(…)`; an
+ *   uncaused copy's demands name only the holders no `clone` stands apart from.
  */
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
@@ -98,7 +98,7 @@ function eventOf(copy: CopyFlow, opening: CopyOpening, at: FlowPosition): readon
     return [];
   }
   const sharing = [
-    ...others.filter((holder) => !apartByClone(copy, opener, holder)),
+    ...others,
     ...partners.filter((partner) => !copiedByClones(copy, partner)).map(({ holder }) => holder),
   ];
   const caused = sharing.length === 0;
@@ -107,14 +107,6 @@ function eventOf(copy: CopyFlow, opening: CopyOpening, at: FlowPosition): readon
   const clones = [...new Set(partners.flatMap(({ via }) => via))];
   const site = siteOf(opening.at);
   return [{ opening, at, site, holders, caused, clones, by: copiedByOf(opening) }];
-}
-
-/** Whether a `clone` stands between holders `first` and `second` (the banner). */
-function apartByClone(copy: CopyFlow, first: CopyHolder, second: CopyHolder): boolean {
-  const calls = (holder: CopyHolder) =>
-    holder.kind === 'value' ? copy.clonedBy(holder.value) : [];
-  const [one, other] = [calls(first), calls(second)];
-  return (one.length > 0 || other.length > 0) && !one.some((call) => other.includes(call));
 }
 
 /** Whether every `clone` `partner` shares through copies, none handing its source on. */
