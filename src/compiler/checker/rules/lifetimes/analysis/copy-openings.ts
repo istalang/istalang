@@ -8,7 +8,8 @@
  *   (`kept`): a capture, a handle's state, a global, all one to the demands, which count the flow's
  *   own holders against state. A parameter as given is its variable. A part
  *   read inside a value, or an item of a value's unbounded node, is held through that value, so the
- *   value stands for it.
+ *   value stands for it. A closure holds what it captured, a captured cell included: the cell is
+ *   its variable's storage, which the closure keeps alive while it lives.
  * - **The opener's own storage** holds no second time: whatever stands for the same holder as the
  *   node opened (its containers, the parts read out of it, a temporary naming it), and the handle
  *   whose state is opened.
@@ -119,7 +120,6 @@ export function noteCopyOpenings(
     return;
   }
   const { nodes } = analysis;
-  const live = state.reach.live();
   // A handle is opened through its state, which the node behind it stands for where it is named,
   // and so is a cell; a transient's cell, the global every execution shares, through the value the
   // transient names in the flow.
@@ -130,36 +130,48 @@ export function noteCopyOpenings(
       return type === undefined || !isHandleType(type);
     });
   for (const node of values) {
-    const opener = holderOf(nodes, node);
+    const opener = holderOf(nodes, node, 'storage');
     // Unseen code opens state; a value of the flow it reaches is opened through that state.
     if (opener !== undefined && !(unseen && opener.kind === 'value')) {
-      const holders = live.flatMap((other): readonly FoundHolder[] => {
-        const holder = other === node ? undefined : holderOf(nodes, other);
-        if (
-          holder === undefined ||
-          sameHolder(holder, opener) ||
-          (opener.kind === 'kept' && state.reach.isReadOutOf(node, other))
-        ) {
-          return [];
-        }
-        const directly = state.reach.aliases(other, node);
-        return directly || state.reach.reaches(other, node) ? [{ holder, directly }] : [];
-      });
       analysis.copies.note({
         opener,
         own: isOwnNode(nodes, node),
-        holders: distinct(holders),
+        holders: holdersOf({ nodes, state }, node, opener),
         by: unseen ? 'unseen' : 'operation',
       });
     }
   }
 }
 
+/** The holders of `node` beside `opener`, its own, in `state` (the banner). */
+function holdersOf(
+  { nodes, state }: { readonly nodes: Nodes; readonly state: FlowState },
+  node: NodeId,
+  opener: CopyHolder,
+): readonly FoundHolder[] {
+  const found = state.reach.live().flatMap((other): readonly FoundHolder[] => {
+    const holder = other === node ? undefined : holderOf(nodes, other, 'keeper');
+    const storage = holderOf(nodes, other, 'storage');
+    if (
+      holder === undefined ||
+      (storage !== undefined && sameHolder(storage, opener)) ||
+      (opener.kind === 'kept' && state.reach.isReadOutOf(node, other))
+    ) {
+      return [];
+    }
+    const directly = state.reach.aliases(other, node);
+    return directly || state.reach.reaches(other, node) ? [{ holder, directly }] : [];
+  });
+  return distinct(found);
+}
+
 /**
  * The holder `node` stands for (the banner): a flow value (a variable's cell is its variable),
- * `kept` state, or none for a value a call computes itself.
+ * `kept` state, or none for a value a call computes itself. A closure holds what it captured; a
+ * cell it captured is its variable's storage, which the closure keeps alive: as `storage` the
+ * variable stands for it, as `keeper` the closure.
  */
-function holderOf(nodes: Nodes, node: NodeId): CopyHolder | undefined {
+function holderOf(nodes: Nodes, node: NodeId, as: 'storage' | 'keeper'): CopyHolder | undefined {
   if (node < 0) {
     return { kind: 'kept' };
   }
@@ -190,7 +202,14 @@ function holderOf(nodes: Nodes, node: NodeId): CopyHolder | undefined {
     }
   }
   const read = nodes.pathOf(node);
-  if (read === undefined || read.kind === 'saved') {
+  if (read === undefined) {
+    return undefined;
+  }
+  if (read.part.kind === 'capture') {
+    const cell = as === 'storage' && nodes.isCellNode(node);
+    return holderOf(nodes, cell ? read.part.source : read.root, as);
+  }
+  if (read.kind === 'saved') {
     return undefined;
   }
   // Behind a handle is that handle's state; any other part, an item of an unbounded node, what a
@@ -200,7 +219,7 @@ function holderOf(nodes: Nodes, node: NodeId): CopyHolder | undefined {
   if (readsBehindHandle(nodes, read)) {
     return { kind: 'kept' };
   }
-  return holderOf(nodes, read.root);
+  return holderOf(nodes, read.root, as);
 }
 
 /** The transient whose cell `node` is, if it is one. */
