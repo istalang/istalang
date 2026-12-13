@@ -21,6 +21,7 @@
 
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
+import { isBehindPart } from '../../surface/flow/flow-graph.ts';
 import type { Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
@@ -244,7 +245,7 @@ function readHoldsOn(
   read: OperationOf<'read'>,
   at: FlowPosition | undefined,
 ): boolean {
-  if (read.part.kind === 'behind' || read.part.kind === 'given' || !copy.borrows(read.into)) {
+  if (isBehindPart(read.part) || !copy.borrows(read.into)) {
     return true;
   }
   const root = rootOf(copy, read.from);

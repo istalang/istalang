@@ -9,6 +9,7 @@
 import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { TraitBoundRequirement } from '../../surface/calls/call-requirements.ts';
+import { isBehindPart } from '../../surface/flow/flow-graph.ts';
 import type { Part } from '../../surface/flow/flow-ir.ts';
 import { boundKeyOf, typeKeys } from '../../types/identity/type-keys.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -107,10 +108,7 @@ export function invokedKey(invoked: InvokedInput): string {
 
 /** Whether `input` lies behind a handle: a handle's state, which the flow doesn't own. */
 export function isBehind(input: Input): boolean {
-  return (
-    input.kind === 'path' &&
-    (input.part.kind === 'behind' || input.part.kind === 'given' || isBehind(input.of))
-  );
+  return input.kind === 'path' && (isBehindPart(input.part) || isBehind(input.of));
 }
 
 /** The parameter whose own value `input` is, or a part inside its value, never behind a handle. */
@@ -118,7 +116,7 @@ export function ownParameterOf(input: Input): number | undefined {
   if (input.kind === 'parameter') {
     return input.index;
   }
-  if (input.kind !== 'path' || input.part.kind === 'behind' || input.part.kind === 'given') {
+  if (input.kind !== 'path' || isBehindPart(input.part)) {
     return undefined;
   }
   return ownParameterOf(input.of);
