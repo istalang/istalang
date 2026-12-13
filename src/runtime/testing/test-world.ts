@@ -69,8 +69,8 @@ export interface TestSeams {
 }
 
 /**
- * A test build's holder test mode: writes in place where a node has one holder, and failing a write that copies a
- * node other holders share without `clone` (proposal 25B, rule 3), a test build's check.
+ * A test build's holder test mode: a write copying a node other holders share fails unless `clone`
+ * made them (proposal 25B, rule 3).
  */
 const testBuildHolders = { checksCopyCauses: true } as const;
 
@@ -164,7 +164,7 @@ class TestHost implements TestingWorld {
     const holding = this.#watches.filter((watch) => this.#holds(watch));
     this.#watches = this.#watches.filter((watch) => !holding.includes(watch));
     for (const { watcher, future } of holding) {
-      watcher.arrivals.arrive(future, (run, watched) => run.settle(watched, null));
+      watcher.arrivals.arrive(future, (run, watched) => run.settleArrived(watched, null));
     }
     return holding.length > 0;
   }

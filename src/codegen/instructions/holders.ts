@@ -65,7 +65,7 @@ function emptied(scope: HolderScope, registers: readonly Register[]): string {
 
 /**
  * Those of `registers` a let-go at instruction `at` of `scope`'s entry may find holding a value:
- * not one every path reaching there emptied (definition/validation/ownership.ts `emptyBefore`).
+ * not one every path reaching there emptied (codegen/empty-registers.ts `emptyBefore`).
  * Most let-gos at a scope's end are of registers a move at their last use emptied already.
  */
 export function mayHold(

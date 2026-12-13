@@ -81,7 +81,7 @@ function followed(
   };
   // Settles the caller's future in whichever run of its instance the answer lands in.
   const settleIn = (run: Run, target: Future, sent: Value) => {
-    run.settle(target, run.lifetimes.adopt(arrived(run, sent, within)));
+    run.settleArrived(target, arrived(run, sent, within));
   };
   const settle = (value: Value) => {
     const sent = crossing(value, within, hostJson);

@@ -73,7 +73,7 @@ export class OpenRuntimes {
     this.#opening.push(() =>
       opener.arrivals.arrive(opened, (run, future) => {
         if (!letGo) {
-          run.settle(future, run.lifetimes.adopt(made(run, runtime)));
+          run.settleArrived(future, made(run, runtime));
         }
       }),
     );
@@ -120,7 +120,7 @@ export class OpenRuntimes {
     const { future } = wait;
     this.#waits.set(wait, (names) =>
       waiter.arrivals.arrive(future, (run, answered) =>
-        run.settle(answered, run.lifetimes.adopt(arrayValue([...names]))),
+        run.settleArrived(answered, arrayValue([...names])),
       ),
     );
     future.cancels.push(() => this.#waits.delete(wait));

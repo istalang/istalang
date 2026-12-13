@@ -5,9 +5,9 @@
  * Then the run's own listeners hear each value, such as a call into a context waiting on its
  * invocation's future; what they settle meanwhile settles together after them, as the answer of a
  * function another instance holds does (../instances/remote-calls.ts).
- * - A future holds the value it settles with, a hold its settler gives it: compiled code's `hold`s
- *   what it holds already, and what arrives from outside the run is adopted as it arrives
- *   (../holders/lifetimes/).
+ * - A future holds the value it settles with, a hold its settler gives it: compiled code `hold`s
+ *   what it holds already, and what arrives from outside the run is adopted as it settles
+ *   (`Run.settleArrived`, ../holders/lifetimes/).
  */
 
 import type { Value } from '../../../definition/values/values.ts';

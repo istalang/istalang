@@ -134,7 +134,7 @@ export class Run {
     this.invocations = new Invocations(this.instance, this.lifetimes);
     this.endWatches = new EndWatches(
       ({ future, instance }) => this.world.watchEnd(this, instance, future),
-      (future, value) => this.settle(future, this.lifetimes.adopt(value)),
+      (future, value) => this.settleArrived(future, value),
     );
     this.executions = new Executions({
       tables,
@@ -249,6 +249,14 @@ export class Run {
   /** Settles `future` with `value`, which it holds. */
   settle(future: Future, value: Value): void {
     this.settleTogether([[future, value]]);
+  }
+
+  /**
+   * Settles `future` with `value`, which arrived from outside the run (an answer, an end, a host's
+   * filling): the one place a value crossing in is held, the future adopting it.
+   */
+  settleArrived(future: Future, value: Value): void {
+    this.settle(future, this.lifetimes.adopt(value));
   }
 
   /** Settles futures together as one event, calling what waits on them in its order (§15.2). */
