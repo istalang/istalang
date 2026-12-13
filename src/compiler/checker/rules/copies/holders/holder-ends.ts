@@ -19,22 +19,16 @@
  * The lingering ones are forward facts over the flow, joined where paths meet (`runForward`): a
  * holder any path may bring still holding holds.
  *
- * **A disposal** may run where a holder of a value reaching a disposable lets go (proposal 25B,
- * rule 6: "a release, judged as the call `dispose(x)`"): a release of a variable still holding, or
- * of a temporary holding its own value that no other holder took whole (a copy of it, a value made
- * of it), a write replacing a part of such a type (an append replaces none), a reassignment of
- * such a variable still holding, and an exit some such variable outlives, whose block's end is the
- * function's.
+ * Lingering is also what says where a disposal may run (disposals.ts): where such a variable lets
+ * go, or outlives the flow's end.
  */
 
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
-import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
 import type {
   FlowFunction,
   Operation,
   OperationOf,
-  Place,
   ValueId,
 } from '../../../surface/flow/flow-ir.ts';
 import { handsOverAt } from '../../../surface/flow/hand-overs.ts';
@@ -60,14 +54,8 @@ export function isAsyncCall(
 export interface HolderEnds {
   /** Whether `value` holds at `at`. */
   readonly holdsAt: (value: ValueId, at: FlowPosition) => boolean;
-  /** Where a disposal may run (the banner), at an operation or a block's exit. */
-  readonly disposals: readonly Disposal[];
-}
-
-/** Where a disposal may run: its position, and the node letting go there. */
-export interface Disposal {
-  readonly at: FlowPosition;
-  readonly site: NodeOf<string>;
+  /** Whether `variable` lingers right before `at` (the banner), still holding. */
+  readonly lingersBefore: (variable: ValueId, at: FlowPosition) => boolean;
 }
 
 /** `copy`'s holder ends, `reachesDisposable` saying which variables let go at their block's end. */
@@ -82,7 +70,7 @@ export function holderEndsOf(
   const usedAt = (value: ValueId, at: FlowPosition) =>
     (usesOf(copy.flow).reads.get(value) ?? []).some((use) => positionKey(use) === positionKey(at));
   return {
-    disposals: disposalsOf(copy, ends.reachesDisposable, lingering),
+    lingersBefore: (variable, at) => lingering.before(at).has(variableKey(variable)),
     holdsAt: (value, at) => {
       const found = copy.flow.values[value];
       if (returnedAt(copy.flow, at) === value) {
@@ -111,7 +99,6 @@ function futureOf(copy: CopyFlow, value: ValueId): ValueId | undefined {
 
 const variableKey = (variable: ValueId) => `v${variable}`;
 const frameKey = (future: ValueId) => `f${future}`;
-const isVariableKey = (key: string) => key.startsWith('v');
 
 /** What still holds past its last use around each position, an exit's both after its block's last operation. */
 interface Lingering {
@@ -187,67 +174,6 @@ function lingeringAround(
     before: (at) => before.get(positionKey(at)) ?? none,
     after: (at) => after.get(positionKey(at)) ?? none,
   };
-}
-
-/** Where a disposal may run in `copy`'s flow (the banner). */
-function disposalsOf(
-  copy: CopyFlow,
-  reachesDisposable: (type: Type) => boolean,
-  lingering: Lingering,
-): readonly Disposal[] {
-  const { flow } = copy;
-  const reaches = (value: ValueId) => {
-    const type = flow.values[value]?.type;
-    return type === undefined || reachesDisposable(type);
-  };
-  const holding = (at: FlowPosition, variable: ValueId) =>
-    lingering.before(at).has(variableKey(variable));
-  // A temporary another holder took whole lets go of no last hold: that holder disposes it.
-  const takers = new Set(
-    flow.blocks.flatMap(({ operations }) =>
-      operations.flatMap((operation) => {
-        if (operation.op === 'copy') {
-          return [operation.from];
-        }
-        return operation.op === 'make' ? operation.parts : [];
-      }),
-    ),
-  );
-  const handedOn = (value: ValueId) => takers.has(value);
-  const disposes = (operation: Operation, at: FlowPosition): boolean => {
-    switch (operation.op) {
-      case 'release':
-        return operation.values.some(
-          (value) =>
-            holding(at, value) ||
-            (flow.values[value]?.kind === 'temporary' &&
-              !copy.borrows(value) &&
-              reaches(value) &&
-              !handedOn(value)),
-        );
-      case 'write':
-        return !appends(operation.place) && reaches(operation.value);
-      case 'copy':
-        return holding(at, operation.into);
-      default:
-        return false;
-    }
-  };
-  return flow.blocks.flatMap(({ operations, exit }, block) => {
-    const disposals = operations.flatMap((operation, index): readonly Disposal[] =>
-      disposes(operation, { block, index }) ? [{ at: { block, index }, site: operation.site }] : [],
-    );
-    const end = { block, index: operations.length };
-    const outlived = [...lingering.after(end)].some(isVariableKey);
-    return exit.kind === 'return' && outlived
-      ? [...disposals, { at: end, site: exit.site }]
-      : disposals;
-  });
-}
-
-/** Whether a write into `place` appends to an array's or a `Map`'s items, replacing nothing. */
-function appends(place: Place): boolean {
-  return place.path.at(-1)?.part.kind === 'item';
 }
 
 /** The value `flow` returns at `at`, where `at` is a returning block's exit. */

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { relatedReported, reported } from '../../check.test-kit.ts';
 import { codes, demandsOf, none } from './copies.test-kit.ts';
 
 // Code a disposal runs (proposal 25B, rule 6: a release judged as the call `dispose(x)`) may open
@@ -10,6 +11,15 @@ fn dispose(self: Res): self->log->value.push("disposed")
 struct Box { res: Res }
 struct Plain { n: Int }
 `;
+
+/** Each demand `source` reports, as its span's text then its related spans' texts. */
+function relatedOf(source: string): readonly (readonly string[])[] {
+  const { codes: found, spanTexts } = reported(source);
+  const related = relatedReported(source);
+  return found.flatMap((code, index) =>
+    code === codes.extra ? [[spanTexts[index] ?? '', ...(related[index] ?? [])]] : [],
+  );
+}
 
 describe('a disposal running where a holder lets go', () => {
   it("at the function's exit, a local reaching a disposable outliving the result read of state", () => {
@@ -70,6 +80,58 @@ describe('a disposal running where a holder lets go', () => {
     ).toEqual(none);
   });
 
+  it('is none for a read of state into a variable with nothing after it but its own release', () => {
+    expect(
+      demandsOf(`${resources}fn f(into: Shared<Array<Res>>) -> Int:
+  const taken = into->value
+  taken.length()`),
+    ).toEqual(none);
+  });
+
+  it('counts only holders alive as the disposal runs: a read made after it holds nothing there', () => {
+    // `taken`, let go of at the end after `a`, may be its value's last holder by then: the rule
+    // can't tell state still holds it, so `a` holds past a disposal it may run (conservative).
+    expect(
+      relatedOf(`${resources}fn f(other: Shared<Array<Res>>, into: Shared<Array<Res>>) -> Int:
+  const a = other->value
+  const taken = into->value
+  a.length() + taken.length()`),
+    ).toEqual([
+      [
+        'other->value',
+        'const a = other->value\n  const taken = into->value\n  a.length() + taken.length()',
+      ],
+    ]);
+  });
+
+  it('is none for a new disposable a call keeps, which its keeper lets go of', () => {
+    expect(
+      demandsOf(`${resources}fn f(log: Shared<Array<String>>) -> Int:
+  const seen = log->value
+  let rs: Array<Res> = []
+  rs.push(new Res{id: 1, log})
+  seen.length() + rs.length()`),
+    ).toEqual(none);
+  });
+
+  it('is none where a write replaces what a read of it still holds, disposing nothing', () => {
+    expect(
+      demandsOf(`${resources}fn f(into: Shared<Array<Res>>) -> Array<Res>:
+  const taken = into->value
+  into->value = []
+  taken`),
+    ).toEqual(none);
+  });
+
+  it('counts a value let go at the end while one declared after it disposes', () => {
+    expect(
+      demandsOf(`${resources}fn f(log: Shared<Array<String>>, into: Shared<Array<Res>>) -> Int:
+  const taken = into->value
+  const r = new Res{id: 1, log}
+  taken.length() + r->id`),
+    ).toEqual({ codes: [codes.extra], spanTexts: ['into->value'] });
+  });
+
   it('is none where a temporary is handed on whole: its new holder lets go of it', () => {
     expect(
       demandsOf(`${resources}fn f(log: Shared<Array<String>>, c: Bool) -> Res?:
@@ -88,5 +150,25 @@ describe('a transient', () => {
     return ([], 0)
   (xs, f(depth - 1).1)`),
     ).toEqual({ codes: [codes.extra], spanTexts: ['xs'] });
+  });
+
+  it('is none where a generic value kept in a transient is passed to the recursive call that keeps it (a regression: 5231 at the call)', () => {
+    // The smallest of test/corpus/closures/transients.ista, which states no error.
+    expect(
+      demandsOf(`fn f<T>(esc item: T, d: Int):
+  transient let xs: Array<T> = []
+  xs.push(item)
+  if d > 0: f(item, d - 1)`),
+    ).toEqual(none);
+  });
+
+  it('is none where the recursion changes it and the function reads it only after', () => {
+    expect(
+      demandsOf(`fn f(depth: Int) -> Int:
+  transient let xs: Array<Int> = [1]
+  if depth > 0: _ = f(depth - 1)
+  xs.push(2)
+  xs.length()`),
+    ).toEqual(none);
   });
 });
