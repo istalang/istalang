@@ -183,7 +183,7 @@ function built(
       parts.push(builder.expression(node.expression));
     } else {
       make();
-      itemLoop(builder, node, builder.expression(node.expression), {
+      itemLoop(builder, node, node.expression, {
         pass: (item) => appendTo(builder, node, into, builder.fit(node, item)),
       });
     }
@@ -213,8 +213,7 @@ function declaredLiteral(
       const value = builder.expression(entry.value);
       implicitCall(builder, 'insert', { site: entry, passed: [place, key, value] });
     } else if (entry.kind === 'Spread') {
-      const iterable = builder.expression(entry.expression);
-      itemLoop(builder, entry, iterable, {
+      itemLoop(builder, entry, entry.expression, {
         pass: (item) => {
           const [key, value] = [0, 1].map((step) => readAlong(builder, item, [step], entry));
           implicitCall(builder, 'insert', {

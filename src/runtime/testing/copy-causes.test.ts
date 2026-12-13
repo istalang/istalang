@@ -84,6 +84,18 @@ describe('a test build', () => {
       'const xs = [[1], [2]]\nlet ys = clone(xs)\nys[0].push(3)\nassertEq(xs[0], [1])',
     ],
     [
+      'an array a loop runs over, writing the original',
+      'let xs = [1]\nfor x in clone(xs): xs.push(x)\nassertEq(xs, [1, 1])',
+    ],
+    [
+      'an array a loop leaves early, writing the original',
+      'let xs = [1, 2]\nfor x in clone(xs):\n  xs.push(x)\n  break\nassertEq(xs, [1, 2, 1])',
+    ],
+    [
+      'an array a loop awaits in, writing the original',
+      'let xs = [1]\nfor x in clone(xs):\n  await time.delay(10ms)\n  xs.push(x)\nassertEq(xs, [1, 1])',
+    ],
+    [
       'an array across an await',
       'const xs = [1]\nlet ys = clone(xs)\nawait time.delay(10ms)\nys.push(2)\nassertEq(xs, [1])',
     ],
