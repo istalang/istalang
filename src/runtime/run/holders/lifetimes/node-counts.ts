@@ -1,6 +1,6 @@
 /**
- * The holders of a composite node, counted on the node itself (definition/values/builders.ts):
- * every heap value but a run object, which keeps its own count, and what lives behind a seam.
+ * The holders of a composite node, counted on the node itself (definition/values/builders.ts), as
+ * a run object's are on the object: every heap value but what lives behind a seam.
  *
  * - **Exact:** a node's count is how many holders it has: registers, cells, other nodes, a run's
  *   tables. A node just built is held by none; its builder's hold makes one.
@@ -63,9 +63,4 @@ export function releasedParts(node: CompositeValue): readonly Value[] {
     addHolders(node, 1);
   }
   return left === 0 ? childValues(node) : [];
-}
-
-/** Counts `node`, just built, as held by the one holder it now has. */
-export function heldFirst(node: CompositeValue): void {
-  addHolders(node, 1);
 }
