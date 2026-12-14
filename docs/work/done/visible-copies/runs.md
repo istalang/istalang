@@ -93,6 +93,18 @@ tags: [herd, runs]
 | r81 | p5 | dev | claude |  |  | lupe | bf0b0165-7364-4aff-8062-708c9f1506f5 | 2026-12-14T00:21:05.918Z |
 | r82 | p5 | reviewer | claude |  |  | pilu | 0cb93553-bad4-4fb0-9733-6eb119f07ab1 | 2026-12-14T02:15:46.845Z |
 | r83 | p5 | qa | claude |  |  | komo | 6da8548b-d65f-4f33-a002-4358997f942a | 2026-12-14T02:15:52.450Z |
+| r84 | p6 | dev | claude |  |  | ponu | 01e1d606-b847-436a-a5b3-eeafd58e78de | 2026-12-14T12:19:10.607Z |
+| r85 | p7a | dev | claude |  |  | kulu | 83532877-061d-405e-b484-f5a018cc1dd1 | 2026-12-14T12:19:17.452Z |
+| r86 | p7b | dev | claude |  |  | goma | 6e5c6d66-00ae-448f-a6ab-6258359423e0 | 2026-12-14T12:19:25.346Z |
+| r87 | p6 | reviewer | claude |  |  | gure | 9a637fd6-f186-4885-8912-b2a174f24fe4 | 2026-12-14T12:24:20.813Z |
+| r88 | p6 | qa | claude |  |  | firu | d3a00fb4-f1f6-4d86-8252-2ddb69c50c46 | 2026-12-14T12:24:27.017Z |
+| r89 | p7c | dev | claude |  |  | puve | 0e801953-6860-4f4e-9224-484c3f18a0a1 | 2026-12-14T12:36:12.635Z |
+| r90 | p7b | reviewer | claude |  |  | hiru | fe2f3939-fa31-4114-b2b6-13710b331c2a | 2026-12-14T12:45:59.421Z |
+| r91 | p7b | qa | claude |  |  | ladu | d630f91e-8eae-4f38-aeea-05f36dfaa865 | 2026-12-14T12:46:06.160Z |
+| r92 | p7c | reviewer | claude |  |  | sola | c5dcfa8b-2b05-47d3-a9a6-a3ca1e4ba9aa | 2026-12-14T13:13:00.154Z |
+| r93 | p7c | qa | claude |  |  | lafu | ceebc6c1-0738-4b9b-a987-53c1c86a4831 | 2026-12-14T13:13:06.694Z |
+| r94 | p7a | reviewer | claude |  |  | mihu | 05c4db9a-0f08-4f98-921d-38e04ed001a1 | 2026-12-14T13:14:12.405Z |
+| r95 | p7a | qa | claude |  |  | nobu | fce4dbea-2e16-46af-afc0-62ce76d022e1 | 2026-12-14T13:14:18.708Z |
 
 ## Verdicts
 
@@ -304,3 +316,34 @@ tags: [herd, runs]
 | p5 | approve | r82 |  | 2026-12-14T04:36:01.161Z |
 | p5 | approve | r83 |  | 2026-12-14T04:38:00.623Z |
 | merge | approve | r74 |  | 2026-12-14T04:38:55.565Z |
+| p6 | approve | r88 |  | 2026-12-14T12:31:18.159Z |
+| p6 | changes | r87 |  | 2026-12-14T12:34:01.413Z |
+| p6 | approve | r87 |  | 2026-12-14T12:35:03.556Z |
+| p6 | skip | r87 | reviewer gure approved the re-review by message; only tracker docs changed after; agent closed | 2026-12-14T12:35:40.395Z |
+| p6 | skip | r88 | qa firu passed; only tracker docs changed after; agent closed | 2026-12-14T12:36:00.711Z |
+| p7b | changes | r90 |  | 2026-12-14T12:47:42.186Z |
+| p7b | approve | r90 |  | 2026-12-14T12:57:53.834Z |
+| p7b | approve | r91 |  | 2026-12-14T13:03:50.358Z |
+| p7b | approve | r90 |  | 2026-12-14T13:05:31.460Z |
+| p7b | approve | r91 |  | 2026-12-14T13:06:16.744Z |
+| p7c | approve | r93 |  | 2026-12-14T13:15:22.877Z |
+| p7c | changes | r92 |  | 2026-12-14T13:16:12.523Z |
+| p7a | changes | r94 |  | 2026-12-14T13:18:28.382Z |
+| p7c | approve | r92 |  | 2026-12-14T13:23:08.886Z |
+| p7c | approve | r93 |  | 2026-12-14T13:24:45.920Z |
+| p7c | approve | r92 |  | 2026-12-14T13:26:11.651Z |
+| p7a | changes | r95 |  | 2026-12-14T13:27:23.569Z |
+| p7a | approve | r94 |  | 2026-12-14T13:32:37.368Z |
+| p7a | approve | r94 |  | 2026-12-14T13:41:07.677Z |
+| p7a | changes | r95 |  | 2026-12-14T13:44:05.987Z |
+| p7a | approve | r94 |  | 2026-12-14T13:46:09.122Z |
+| p7a | approve | r95 |  | 2026-12-14T13:46:15.398Z |
+| p7a | approve | r95 |  | 2026-12-14T13:46:31.135Z |
+| p7c | approve | r93 |  | 2026-12-14T13:47:52.162Z |
+| p7a | approve | r94 |  | 2026-12-14T13:50:29.891Z |
+| p7a | approve | r95 |  | 2026-12-14T13:52:22.347Z |
+| merge | approve | r74 |  | 2026-12-14T14:06:56.750Z |
+| p5 | skip | r82 | p5 approved; later changes are the task archive/reopen moves and tracker docs, covered by the merge review | 2026-12-14T14:07:18.236Z |
+| p7c | skip | r92 | p7c approved; later changes are p7a/p7b merges (tsm.json, codegen index.ts), seen by the merge review approve | 2026-12-14T14:07:22.780Z |
+| p5 | skip | r83 | p5 qa passed; later changes are the archive/reopen doc moves and tracker, covered by the merge review | 2026-12-14T14:07:39.835Z |
+| p7c | skip | r93 | p7c qa passed; later changes are p7a/p7b merges, verified by the final verify and merge review | 2026-12-14T14:07:44.543Z |
