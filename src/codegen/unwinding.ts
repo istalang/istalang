@@ -18,13 +18,11 @@
  */
 
 import { emptyBefore, mayOwning } from '../definition/analysis/empty-registers.ts';
-import { owningIn } from '../definition/analysis/forward.ts';
 import { liveBefore } from '../definition/analysis/liveness.ts';
 import { effectOf, mayPanic } from '../definition/instructions/effects.ts';
 import { successorsOf } from '../definition/instructions/instruction.ts';
 import type { Register } from '../definition/operands.ts';
 import { type CodeFunction, lendRegistersOf } from '../definition/tables/functions.ts';
-import type { RunType } from '../definition/tables/types.ts';
 
 /** What a catch over `code` reads of its registers. */
 export interface Unwinding {
@@ -39,10 +37,12 @@ export interface Unwinding {
   readonly readAfter: (at: number, register: Register) => boolean;
 }
 
-/** What unwinding through `code` reads; `types` its types. */
-export function unwindingOf(code: CodeFunction, types: readonly RunType[]): Unwinding {
+/** What unwinding through `code` reads, `owning` its registers that own (forward.ts `owningIn`). */
+export function unwindingOf(
+  code: CodeFunction,
+  owning: (register: Register) => boolean,
+): Unwinding {
   const lends = lendRegistersOf(code);
-  const owning = owningIn(code, types);
   const unwound = unwoundRegisters(code, owning, lends);
   const reads = readsAt(code, { owning, lends, unwound });
   const live = liveBefore(code, {
@@ -100,7 +100,7 @@ function readsAt(
   },
 ): readonly (readonly Register[])[] {
   const states = mayOwning(code);
-  const empty = emptyBefore(code);
+  const empty = emptyBefore(code, owning);
   const saved = code.registers.flatMap((_, register) =>
     owning(register) || lends.has(register) ? [register] : [],
   );

@@ -11,7 +11,7 @@ import { unwindingOf } from './unwinding.ts';
 
 /** The analysis of `instructions`, its counted registers (1, 2) the ones let go of. */
 const unwinding = (instructions: readonly Instruction[]) =>
-  unwindingOf(handWrittenEntry(instructions), []);
+  unwindingOf(handWrittenEntry(instructions), (register) => register === 1 || register === 2);
 
 const panicking: Instruction = { kind: 'primitive', dst: 3, op: 'stringConcat', operands: [1, 1] };
 
