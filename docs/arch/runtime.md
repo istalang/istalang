@@ -4,7 +4,7 @@ owner: toolchain
 status: active
 applies_to: src/runtime, src/stdlib/prelude (async section)
 last_verified: 2026-12-09
-last_updated: 2026-12-13
+last_updated: 2026-12-14
 tags: [runtime, run, snapshot, durability, lifetimes, futures]
 ---
 
@@ -95,7 +95,7 @@ Everything above them is Istalang in the prelude:
   a `select` the reads decide has cancelled a losing take before it is reached. `put`, `take` and
   `read` carry `@Keeps` (below).
 - **Instance ends** cross as a plain `(Array<R>, String, String)` ending; `Instance.result()` and
-  `runtime._call` are Istalang wrappers making the `Result`. No native builds an optional, a
+  `runtime._ended` are Istalang wrappers making the `Result`. No native builds an optional, a
   `Result` or an enum: natives speak primitives (decision 8; `stdlib/values/results.ts`).
 - **Outcome encoders.** An `Instance<T>` type entry carries `encoder`, the entry of `T`'s codec
   writing it, where one does (lowering's type table). An instance spawned as one calls it, in the

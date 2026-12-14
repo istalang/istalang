@@ -31,6 +31,7 @@
 import * as json, Decodable, Encodable, Json from '/std/json'
 import resultOfEnding from '/std/_endings'
 import Inbox from '/std/inbox'
+import Sends from '/std/lifetimes'
 
 # The instance's name: a context's key, or what its parent's spawn made it; a live run's, as its
 # host started it (§17.3).
@@ -51,6 +52,7 @@ ista fn isolate<T: Sendable>(f: sendable ista async fn() -> T) -> Future<Result<
   _isolated(f).result()
 
 # Spawns `f` as an instance a panic terminates at once.
+@Sends
 extern ista fn _isolated<T>(f: sendable ista async fn() -> T) -> Instance<T>
 
 # The host's store, where contexts live (§17.1): `ista run`'s `--store`, memory without it, and a
@@ -111,33 +113,36 @@ live fn call<R: Sendable>(
 ) -> Call<R>:
   if "/" in key:
     panic("A context's key '" + key + "' holds a '/', which only spawned instances' names do (§17.1).")
+  # Sent now, by the native: a call pending would hold `f` until it ran.
   Call<R>{result: _ended(_called(self->_host, key, f))}
 
-# What a call into a context gave, once it ended (`_called`).
+# What a call into a context gave, once it ended (`_called`, `_jobCalled`).
 live async fn _ended<R: Sendable>(ending: Future<(Array<R>, String, String), Live>) -> Result<R>:
   resultOfEnding(await ending)
 
 # How the call ended, as the run tells it: what it gave alone, or none with its context's panic's
 # message and trace.
+@Sends
 extern live fn _called<R: Sendable>(
   runtime: _Runtime
   key: String
   f: sendable ista async fn() -> R
 ) -> Future<(Array<R>, String, String), Live>
 
-# A call into the context named `key` that the loop serving its jobs makes: as `_call`, but the
+# A call into the context named `key` that the loop serving its jobs makes: as `call`, but the
 # context's panic, which ends it, is still the host's to hear, as though no call waited (§17.3).
-live async fn _jobCall<R: Sendable>(
+live fn _jobCall<R: Sendable>(
   runtime: _Runtime
   key: String
   f: sendable ista async fn() -> R
-) -> Result<R>:
-  resultOfEnding(await _jobCalled(runtime, key, f))
+) -> Future<Result<R>, Live>:
+  _ended(_jobCalled(runtime, key, f))
 
+@Sends
 extern live fn _jobCalled<R: Sendable>(
   runtime: _Runtime
   key: String
-  esc f: sendable ista async fn() -> R
+  f: sendable ista async fn() -> R
 ) -> Future<(Array<R>, String, String), Live>
 
 # Runs `f` in the context named `key` of a runtime over the host's store, and gives what it gave;

@@ -83,6 +83,17 @@ export function takes(
 }
 
 /**
+ * Whether `declaration` claims `@Sends`: it sends each function given plainly to another instance as
+ * a copy (§17.1), so neither it nor what it gives holds any of the caller's.
+ */
+export function sends(
+  checker: Pick<Reader, 'annotations'>,
+  declaration: FunctionDeclaration,
+): boolean {
+  return checker.annotations.namedOn(declaration, wellKnown.sends) !== undefined;
+}
+
+/**
  * What each parameter of the extern function `declaration` comes to keep: its `@Keeps`, a name no
  * parameter has keeping nothing (`checkKeeps` reports it); without one, each `&` parameter keeps
  * every other its words let it keep, one taken by `&` or written `esc` (proposal 25B, rule 4): the

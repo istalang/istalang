@@ -126,13 +126,6 @@ function heldElsewhere(
   );
 }
 
-/** What `value`, a loop's cursor, iterates: the value its `iterate` call was given. */
-function iteratedBy(copy: CopyFlow, value: ValueId): ValueId | undefined {
-  const origin = originOf(copy, value);
-  const [iterated] = origin?.op === 'call' && origin.role === 'iterate' ? origin.arguments : [];
-  return iterated?.kind === 'value' ? iterated.value : undefined;
-}
-
 /**
  * Whether `value` may reach a disposable, judged by what it holds where the flow knows it, through
  * the copies it came by (`originOf`), and by its type elsewhere: a cursor, holding what it iterates,
@@ -140,13 +133,13 @@ function iteratedBy(copy: CopyFlow, value: ValueId): ValueId | undefined {
  * struct, a variant or a handle made is judged by its type, which may be disposable itself.
  */
 function reachesDisposable(copy: CopyFlow, value: ValueId): boolean {
-  const iterated = iteratedBy(copy, value);
-  if (iterated !== undefined) {
-    return copy.mayReachDisposable(iterated);
+  const origin = originOf(copy, value);
+  const [iterated] = origin?.op === 'call' && origin.role === 'iterate' ? origin.arguments : [];
+  if (iterated?.kind === 'value') {
+    return copy.mayReachDisposable(iterated.value);
   }
-  const made = originOf(copy, value);
-  if (made?.op === 'make' && reachesByParts.has(made.made.kind)) {
-    return made.parts.some((part) => copy.mayReachDisposable(part));
+  if (origin?.op === 'make' && reachesByParts.has(origin.made.kind)) {
+    return origin.parts.some((part) => copy.mayReachDisposable(part));
   }
   return copy.mayReachDisposable(value);
 }
