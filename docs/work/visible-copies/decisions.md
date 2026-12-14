@@ -60,3 +60,4 @@ tags: [decisions, autopilot]
 | 2026-12-14 | Reopened for B265 + P72 as phase p5 (task worktree, fork lupe); P73 gets a read-only estimate per pattern, no code | human asked; soundness before deletions |
 | 2026-12-14 | p5 unneeded-clone warning dropped: no cheap sound rule (a clone of a state read keeps state sharers clean, so "causes no copy event" would warn on needed ones); exact counterfactual is about a day plus check cost, filed on the tracker | human asked for it only if small |
 | 2026-12-14 | P5 criterion amended: P72 clones the fixed checker now demands (testing 349–359, after the rest-parameter and field-default keeps) stay, listed in the report | QA r83 found them demanded; deleting them would be unsound |
+| 2026-12-14 | merge re-review (kolu) approve; reach-state/index.ts 434 raw lines left as is: tsm cohesion (the repo's size gate) passes it, as it did at 422 on main; contracts path resolves once task done re-archives | gate is tsm, not wc |
