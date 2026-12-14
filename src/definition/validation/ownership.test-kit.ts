@@ -6,7 +6,7 @@
  *   its value on every path and the call can still end from there. Lowering lets go of a register
  *   more than once (each scope's end and the call's), so taking out one let-go alone may leak
  *   nothing.
- * - **A dropped hold:** a `copy` some path reaches made a `move`, where its source is borrowed or read again on some
+ * - **A dropped hold:** a `copy` into an owning register some path reaches made a `move`, where its source is borrowed or read again on some
  *   path before anything writes it or lets go of it. A source only let go of later is moved
  *   correctly, as lowering moves one at its last use, so it is no mutant.
  * - **A doubled hold:** such a `copy` made twice into its register. It detours through code appended to
@@ -19,22 +19,24 @@
  */
 
 import { unreachable } from '../../foundation/structures/unreachable.ts';
+import { borrowSources } from '../analysis/borrows.ts';
+import { owningIn } from '../analysis/forward.ts';
 import { codeEntry } from '../definition.test-kit.ts';
 import { type Instruction, operandsOf, successorsOf } from '../instructions/instruction.ts';
 import type { Register } from '../operands.ts';
 import type { CodeFunction } from '../tables/functions.ts';
 import type { Definition } from '../tables/index.ts';
 import { reachesDisposable } from '../tables/type-facts.ts';
-import type { RunType } from '../tables/types.ts';
-import { borrowSources } from './borrows.ts';
+import type { RunType, TypeReference } from '../tables/types.ts';
 import { ownershipIssues, owningBefore } from './ownership.ts';
 
 /**
- * An entry of a borrowed `Bool` parameter, a value, a tuple of it and a `Unit`, running
- * `instructions`: code written by hand for what the verifiers decide of it.
+ * An entry of a borrowed `Bool` parameter, a counted value (a tuple of a `String`), a tuple of it
+ * and a plain `Unit`, which owns nothing, running `instructions`: code written by hand for what the
+ * verifiers decide of it.
  */
 export function handWrittenEntry(instructions: readonly Instruction[]): CodeFunction {
-  const value = { kind: 'primitive', name: 'String' } as const;
+  const value: TypeReference = { kind: 'tuple', elements: [{ kind: 'primitive', name: 'String' }] };
   const registers: CodeFunction['registers'] = [
     { type: { kind: 'primitive', name: 'Bool' }, borrowed: true },
     { type: value, borrowed: false },
@@ -175,14 +177,20 @@ function doubledHolds(code: CodeFunction, types: readonly RunType[]): Mutant[] {
   }));
 }
 
-/** The `copy`s of `code` some path reaches: the verifier judges no other code. */
+/**
+ * The `copy`s of `code` some path reaches into an owning register: the verifier judges no other
+ * code, and a copy of a plain value holds nothing (../analysis/forward.ts `owningIn`).
+ */
 function copiesOf(
   code: CodeFunction,
   types: readonly RunType[],
 ): { readonly copy: Copy; readonly pc: number }[] {
   const reached = owningBefore(code, types);
+  const owning = owningIn(code, types);
   return code.instructions.flatMap((instruction, pc) =>
-    instruction.kind === 'copy' && reached[pc] !== undefined ? [{ copy: instruction, pc }] : [],
+    instruction.kind === 'copy' && reached[pc] !== undefined && owning(instruction.dst)
+      ? [{ copy: instruction, pc }]
+      : [],
   );
 }
 

@@ -9,16 +9,14 @@
  *   termination ends lends unchecked (../definition/validation/lends.ts). A register owning nothing
  *   at every such instruction leaves the catch, and an entry listing none needs no catch at all.
  * - **A moved-out register is emptied** only where some path after reads what it held as owning
- *   before something writes it again: the catch at an instruction that may panic, a let-go the
- *   codegen writes (one `emptyBefore` doesn't skip), or a `park`, which saves every register in
- *   its frame's record. The register a let-go or a lend's end empties is read the same way. Other
+ *   before something writes it again: the catch at an instruction that may panic, a let-go, which
+ *   codegen writes as it stands, or a `park`, which saves every register in its frame's record. The register a let-go or a lend's end empties is read the same way. Other
  *   reads of a moved-out register the verifier refuses (../definition/validation/ownership.ts).
- * - **Which registers hold what a let-go acts on** is the caller's to say (`releasable`): a plain
- *   value has no holder to drop.
+ * - **Only owning registers hold what a let-go acts on** (../definition/analysis/forward.ts
+ *   `owningIn`): a plain value, a borrow and a transient's cell have no holder of the entry's to drop.
  */
 
-import { emptyBefore, mayOwning } from '../definition/analysis/empty-registers.ts';
-import { owningIn } from '../definition/analysis/forward.ts';
+import { mayOwning } from '../definition/analysis/empty-registers.ts';
 import { liveBefore } from '../definition/analysis/liveness.ts';
 import { effectOf, mayPanic } from '../definition/instructions/effects.ts';
 import { successorsOf } from '../definition/instructions/instruction.ts';
@@ -31,21 +29,21 @@ export interface Unwinding {
   readonly unwound: readonly Register[];
   /**
    * What instruction `at` itself reads of what registers hold: the catch's registers where it may
-   * panic, those a let-go codegen writes acts on, and every register where a `park` saves them.
+   * panic, those a let-go acts on, and every register where a `park` saves them.
    */
   readonly readsAt: (at: number) => readonly Register[];
   /** Whether a path after instruction `at` reads what `register` held, before writing it again. */
   readonly readAfter: (at: number, register: Register) => boolean;
 }
 
-/** What unwinding through `code` reads, `releasable` saying which registers hold what a let-go drops. */
+/** What unwinding through `code` reads, `owning` its registers that own (forward.ts `owningIn`). */
 export function unwindingOf(
   code: CodeFunction,
-  releasable: (register: Register) => boolean,
+  owning: (register: Register) => boolean,
 ): Unwinding {
   const lends = lendRegistersOf(code);
-  const unwound = unwoundRegisters(code, releasable, lends);
-  const reads = readsAt(code, { releasable, lends, unwound });
+  const unwound = unwoundRegisters(code, owning, lends);
+  const reads = readsAt(code, { owning, lends, unwound });
   const live = liveBefore(code, {
     reads: (at) => reads[at] ?? [],
     writes: (at) => {
@@ -73,19 +71,15 @@ export function unwindingOf(
 /** The registers the catch lists: each lend's, and each that may own where an instruction may panic. */
 function unwoundRegisters(
   code: CodeFunction,
-  releasable: (register: Register) => boolean,
+  owning: (register: Register) => boolean,
   lends: ReadonlySet<Register>,
 ): readonly Register[] {
-  const tracked = owningIn(code);
   const states = mayOwning(code);
   const panicking = code.instructions.flatMap((subject, at) =>
     states[at] !== undefined && mayPanic(code, subject) ? [states[at]] : [],
   );
   return code.registers.flatMap((_, register) =>
-    lends.has(register) ||
-    (releasable(register) &&
-      tracked(register) &&
-      panicking.some((state) => state[register] === true))
+    lends.has(register) || (owning(register) && panicking.some((state) => state[register] === true))
       ? [register]
       : [],
   );
@@ -95,19 +89,18 @@ function unwoundRegisters(
 function readsAt(
   code: CodeFunction,
   {
-    releasable,
+    owning,
     lends,
     unwound,
   }: {
-    readonly releasable: (register: Register) => boolean;
+    readonly owning: (register: Register) => boolean;
     readonly lends: ReadonlySet<Register>;
     readonly unwound: readonly Register[];
   },
 ): readonly (readonly Register[])[] {
   const states = mayOwning(code);
-  const empty = emptyBefore(code);
   const saved = code.registers.flatMap((_, register) =>
-    releasable(register) || lends.has(register) ? [register] : [],
+    owning(register) || lends.has(register) ? [register] : [],
   );
   return code.instructions.map((subject, at) => {
     if (states[at] === undefined) {
@@ -116,8 +109,7 @@ function readsAt(
     if (subject.kind === 'park') {
       return saved;
     }
-    const effect = effectOf(code, subject);
-    const letGo = effect.letGo.filter((register) => releasable(register) && !empty(at, register));
+    const { letGo } = effectOf(code, subject);
     return mayPanic(code, subject) ? [...new Set([...unwound, ...letGo])] : letGo;
   });
 }

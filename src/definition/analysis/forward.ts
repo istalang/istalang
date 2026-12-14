@@ -3,6 +3,9 @@
  * (../validation/ownership.ts, ../validation/lends.ts) and the analyses beside it share, and which
  * registers own their values.
  *
+ * - **A register owns its value** unless it borrows it, holds a transient's cell, which the run
+ *   keeps for the call making it, or holds a plain value (../tables/type-facts.ts `lifetimeOf`),
+ *   which no holder counts: moving out of a plain register copies it, and nothing lets go of it.
  * - **Each instruction is judged on its last visit,** at the state the analysis settles on for it,
  *   so an issue a first, partial visit found never stands.
  * - **A conditional write** (`taken`) reaches its label with a state of its own: going on past it,
@@ -13,7 +16,13 @@
 
 import { type Instruction, successorsOf } from '../instructions/instruction.ts';
 import type { Register } from '../operands.ts';
-import { type CodeFunction, transientRegistersOf } from '../tables/functions.ts';
+import {
+  type CodeFunction,
+  type RegisterEntry,
+  transientRegistersOf,
+} from '../tables/functions.ts';
+import { type Lifetime, lifetimeOf } from '../tables/type-facts.ts';
+import type { RunType, TypeReference } from '../tables/types.ts';
 
 /** What an instruction does to the state, and the rules it breaks there. */
 interface Judged<State> {
@@ -65,6 +74,62 @@ export function forwardAnalysis<State>(
 }
 
 /**
+ * What an instruction does to a per-register flag: those it clears and then sets going on, those
+ * its conditional write's jump (`taken`) sets on top of what reached it, and the rules it breaks
+ * at the flags `before` it.
+ */
+export interface FlagStep {
+  readonly clear?: readonly Register[];
+  readonly set: readonly Register[];
+  readonly taken?: { readonly set: readonly Register[]; readonly to: number } | undefined;
+  readonly found?: readonly string[];
+}
+
+/**
+ * Whether each register may carry a flag where each instruction of `code` runs: set on some path
+ * reaching it and not cleared since, from `initial`, paths joined by union; none for an
+ * instruction no path reaches. Every per-register "may" fact over a code entry is one `step`.
+ */
+export function mayFlagged(
+  code: CodeFunction,
+  initial: readonly boolean[],
+  step: (subject: Instruction, before: readonly boolean[]) => FlagStep,
+): {
+  readonly states: readonly (readonly boolean[] | undefined)[];
+  readonly issues: readonly string[];
+} {
+  const flagged = (
+    before: readonly boolean[],
+    clear: readonly Register[],
+    set: readonly Register[],
+  ) => {
+    const after = [...before];
+    for (const register of clear) {
+      after[register] = false;
+    }
+    for (const register of set) {
+      after[register] = true;
+    }
+    return after;
+  };
+  return forwardAnalysis<readonly boolean[]>(code, initial, {
+    judge: (subject, before) => {
+      const { clear = [], set, taken, found = [] } = step(subject, before);
+      return {
+        after: flagged(before, clear, set),
+        found,
+        taken:
+          taken === undefined ? undefined : { after: flagged(before, [], taken.set), to: taken.to },
+      };
+    },
+    join: (known, arriving) =>
+      arriving.some((flag, register) => flag && known[register] !== true)
+        ? { state: known.map((flag, register) => flag || arriving[register] === true) }
+        : { state: known },
+  });
+}
+
+/**
  * Joins `arriving` into what `next` starts with, queueing `next` to be judged again where that
  * changed it; why the paths disagree, if they do.
  */
@@ -90,8 +155,52 @@ function joinedInto<State>(
   return issue === undefined ? [] : [`at ${String(next)}: ${issue}`];
 }
 
-/** Whether a register of `code` owns its value: neither borrowed nor a transient's, whose cell the run keeps. */
-export function owningIn(code: CodeFunction): (register: Register) => boolean {
+/**
+ * What a register is to holding values (the banner): it owns its value, borrows it, holds a
+ * transient's cell, or holds a plain value. One answer per register, so no reader works one out
+ * by elimination.
+ */
+export type RegisterClass = 'owning' | 'borrowed' | 'transient' | 'plain';
+
+/**
+ * The class of a register declared as `entry`, `transient` whether it holds a transient's cell
+ * (which only code knows, `transientRegistersOf`), `lifetimeClass` its type's
+ * (../tables/type-facts.ts `lifetimeOf`). Lowering asks it of code it is writing.
+ */
+export function registerClassOf(
+  entry: RegisterEntry,
+  transient: boolean,
+  lifetimeClass: (reference: TypeReference) => Lifetime,
+): RegisterClass {
+  if (transient) {
+    return 'transient';
+  }
+  if (entry.borrowed) {
+    return 'borrowed';
+  }
+  return lifetimeClass(entry.type) === 'counted' ? 'owning' : 'plain';
+}
+
+/** The class of each register of `code` (`registerClassOf`); `types` its types. */
+export function registerClassesIn(
+  code: CodeFunction,
+  types: readonly RunType[],
+): (register: Register) => RegisterClass | undefined {
   const transients = new Set<Register>(transientRegistersOf(code));
-  return (register) => !(transients.has(register) || code.registers[register]?.borrowed === true);
+  const lifetime = (reference: TypeReference) => lifetimeOf(types, reference);
+  return (register) => {
+    const entry = code.registers[register];
+    return entry === undefined
+      ? undefined
+      : registerClassOf(entry, transients.has(register), lifetime);
+  };
+}
+
+/** Whether a register of `code` owns its value (`registerClassesIn`); `types` its types. */
+export function owningIn(
+  code: CodeFunction,
+  types: readonly RunType[],
+): (register: Register) => boolean {
+  const classOf = registerClassesIn(code, types);
+  return (register) => classOf(register) === 'owning';
 }

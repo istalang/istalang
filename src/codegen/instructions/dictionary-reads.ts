@@ -20,7 +20,7 @@ import {
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { register } from '../literal.ts';
-import { builtInto, type HolderScope, lifetime } from './holders.ts';
+import { builtInto, type HolderScope, holdsCounted } from './holders.ts';
 
 /** What reading an instance operand in an entry takes: the entry's index and the dictionaries. */
 export interface InstanceScope {
@@ -84,7 +84,7 @@ export function closureLiteral(
   const entry = read.kind === 'entry' ? String(read.entry) : `${read.carried.closure}.function`;
   return read.carried === undefined
     ? `closure(${entry}, [${captures}]${builtInto(scope, dst)})`
-    : `closure(${entry}, [${captures}], ${lifetime(scope, dst) === 'counted'}, ${read.carried.dictionary})`;
+    : `closure(${entry}, [${captures}], ${holdsCounted(scope, dst)}, ${read.carried.dictionary})`;
 }
 
 /** `operand` as code reads it: its fixed form as `fixed` spells it, or its slot's item. */

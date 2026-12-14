@@ -3,7 +3,7 @@ description: how a Definition becomes one JavaScript ES module — entry shapes 
 owner: toolchain
 status: active
 applies_to: src/codegen
-last_verified: 2026-12-09
+last_verified: 2026-12-14
 last_updated: 2026-12-14
 tags: [codegen, backend, frames, javascript]
 ---
@@ -59,26 +59,35 @@ type; and the instantiated code states each plain entry's arity beside its entri
   at a `call` (`run/compiled/traces.ts`), since the stack runs out wherever the depth the run began at puts
   it in the cycle, a helper an instruction calls included.
 
-- **Control** goes through `pc` in a `for (;;) switch (pc)` only where a line goes somewhere other
-  than the next instruction, a case at each position one does (`goTo` records them as lines are
-  emitted): a jump to the next instruction, ending a line, is nothing, so an entry with no other
-  jump is straight-line code. Lowering already leaves out a `jump` to the next instruction
-  (`lowering/functions/code/written-code.ts`).
+- **Control** is blocks and loops (`control/structured/`) in every entry that runs on no frame
+  record and whose control flow is reducible (`definition/analysis/cfg.ts`): Ramsey's "Beyond
+  Relooper", each block placed after or under its immediate dominator: a block entered once by an
+  arm of the dominator's branch or `switch` under that arm's `if`/`else` or `case`, one entered once
+  otherwise right after the dominator's last line, every other wrapped in a labeled block its
+  edges `break` out of; a loop's header a labeled `for (;;)` its back edges `continue`. Past a
+  nesting depth V8 parses, the entry jumps through `pc` instead. A frame entry, which resumes by
+  position, and an irreducible one jump through `pc` in a `for (;;) switch (pc)` instead
+  (`control/jumping.ts`), a case only where a line goes somewhere other than the next instruction.
+  Either way, one instruction per line.
+- **Edges have one seam** (`control/edges.ts`): every control printer writes its edges through the
+  `Edges` its line is handed (`to`, `away`, `branch`, `dispatch`), so no printer knows which form it
+  prints in. An edge to where finishing the line goes is nothing. The optimizer deletes a `jump` to
+  the next instruction before codegen sees it (`compiler/optimizer/jumps.ts`).
 
 ## Lifetimes per register
 
 A register's type gives its lifetime (`definition/tables/type-facts.ts`, `lifetimeOf`): **counted**
 registers, every heap value's, get `hold` where a value gains a holder and `letGo`; a new value is
 born held by its counted register (the run's builders hold it once unless told the register is
-plain, so no `hold` follows a construction); **plain** ones nothing. A `letGo` of several registers
+plain, so no `hold` follows a construction); **plain** ones nothing, and no `letGo` names one (the
+verifier refuses it), so a let-go is spelled as written. A `letGo` of several registers
 is one batched call, as is a `return`'s `releasing`, with its value too in a frame stopping as its
 call is disposed (`return STOPPED`); a counted register let go of or moved out is emptied where a
 path after reads what it held, so no reader finds what it gave away (`a = letGo(a, b)`, the
 runtime's `letGo` giving back nothing): the catch, where an instruction may panic, a let-go codegen
 writes, or a `park`, which saves every register (unwinding.ts `readAfter`); any other holds nothing
-to let go of, so it is left as it is. A let-go passes over a register every path reaching it emptied
-(definition/analysis/empty-registers.ts, over the ownership verifier's effects): most let-gos at a
-scope's end are of registers a move at their last use emptied already. A `copy` that `clone` makes
+to let go of, so it is left as it is. A let-go is printed as it stands: the optimizer left it naming
+only registers some path reaching it leaves owning (`compiler/optimizer/exact-releases.ts`). A `copy` that `clone` makes
 reads through `cloned`, which gives the value held once more, or in a test build a copy of its own
 (proposal 25B, rule 3). A composite constant is pinned as the program is instantiated (`pin`).
 `newCell` passes whether its value is counted and whether the cell is (a shared struct's handle may

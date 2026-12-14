@@ -14,7 +14,10 @@
  *   (field-loops/).
  */
 
-import { nodesReachedFrom } from '../../../foundation/structures/graphs/reachable.ts';
+import {
+  dominatorsOf,
+  reversePostorder,
+} from '../../../foundation/structures/graphs/dominators.ts';
 import { addToGroup } from '../../../foundation/structures/groups.ts';
 import { successorsOf } from '../../checker/surface/flow/flow-graph.ts';
 import type { BlockId, FlowBlock, FlowFunction } from '../../checker/surface/flow/flow-ir.ts';
@@ -41,13 +44,12 @@ export interface FlowLayout {
 export function layoutOf(flow: FlowFunction): FlowLayout {
   const exitOf = (block: BlockId) => (flow.blocks[block] as FlowBlock).exit;
   const laid: Laid = { passes: new Map(), firsts: new Map() };
-  const reached = reachedFrom(flow, 0);
-  const dominatedBy = (start: BlockId) => {
-    const avoiding = reachedFrom(flow, 0, start);
-    return [...reached].filter((block) => !avoiding.has(block));
-  };
+  const flowGraph = { root: 0, next: (block: BlockId) => successorsOf(exitOf(block)) };
+  const dominators = dominatorsOf(flowGraph);
+  const dominatedBy = (start: BlockId) =>
+    dominators.order.filter((block) => dominators.dominates(start, block));
   // Outer loops' tops come first, so a block's passes are listed outermost first.
-  for (const top of postorder((block) => successorsOf(exitOf(block))).toReversed()) {
+  for (const top of dominators.order) {
     const exit = exitOf(top);
     if (exit.kind === 'branch' && exit.test.kind === 'fieldPass') {
       const { header, fields } = exit.test;
@@ -65,7 +67,7 @@ export function layoutOf(flow: FlowFunction): FlowLayout {
       : successorsOf(exit).map((to) => towards(block, to));
   };
   return {
-    order: passesTogether(postorder(goesTo).toReversed(), passesOf),
+    order: passesTogether(reversePostorder({ root: 0, next: goesTo }), passesOf),
     passesOf,
     firstOf,
     towards,
@@ -146,35 +148,4 @@ function layPasses(
       }
     }
   }
-}
-
-/** The blocks a path from `from` reaches, never through `avoided`. */
-function reachedFrom(flow: FlowFunction, from: BlockId, avoided?: BlockId): Set<BlockId> {
-  const exitOf = (block: BlockId) => (flow.blocks[block] as FlowBlock).exit;
-  return nodesReachedFrom(from === avoided ? [] : [from], (block) =>
-    successorsOf(exitOf(block)).filter((each) => each !== avoided),
-  );
-}
-
-/**
- * The blocks a path from the first reaches, going on as `goesTo` says, each after every block it
- * goes on to first, successors last first.
- */
-function postorder(goesTo: (block: BlockId) => readonly BlockId[]): readonly BlockId[] {
-  const done: BlockId[] = [];
-  const seen = new Set<BlockId>([0]);
-  const stack: { readonly block: BlockId; readonly pending: BlockId[] }[] = [
-    { block: 0, pending: [...goesTo(0)] },
-  ];
-  for (let top = stack.at(-1); top !== undefined; top = stack.at(-1)) {
-    const next = top.pending.pop();
-    if (next === undefined) {
-      done.push(top.block);
-      stack.pop();
-    } else if (!seen.has(next)) {
-      seen.add(next);
-      stack.push({ block: next, pending: [...goesTo(next)] });
-    }
-  }
-  return done;
 }

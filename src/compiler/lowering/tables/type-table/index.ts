@@ -27,7 +27,9 @@
  *   asks as its entry's.
  */
 
+import { encodeJson } from '../../../../definition/formats/codec.ts';
 import type { TypeId } from '../../../../definition/table-ids.ts';
+import { type Lifetime, lifetimeOf } from '../../../../definition/tables/type-facts.ts';
 import type {
   StructuralReference,
   TypeDefinition,
@@ -100,6 +102,7 @@ export class TypeTable {
   /** The type each entry laid out here was made for; none for one taken over by key. */
   readonly #madeFor = new Map<TypeId, Type>();
   readonly #requests: TableRequests;
+  readonly #lifetimes = new Map<string, Lifetime>();
   /** Notes that the entry being written read an `any` type's variants, so many as it has now. */
   readonly #variantsRead: (any: TypeId, count: number) => void;
 
@@ -170,6 +173,17 @@ export class TypeTable {
   /** How the Definition refers to `type`. */
   reference(type: Type): TypeReference {
     return handlerOf(this.#references, type)(undefined, type);
+  }
+
+  /**
+   * How a backend keeps holders of `reference`'s values (type-facts.ts `lifetimeOf`), over the
+   * entries made so far: what it reads of an entry, its kind, role, `heap` and `disposable`, is set
+   * as the entry is made, an `any` type's too, whose variants alone grow later, so an answer holds
+   * for good, kept by the reference's text: `entries` builds the whole table each time it is read,
+   * and lowering asks once per register let go of.
+   */
+  lifetimeOf(reference: TypeReference): Lifetime {
+    return memo(this.#lifetimes, encodeJson(reference), () => lifetimeOf(this.entries, reference));
   }
 
   /** A tuple or function type's reference: its recursive alias's, when it is one, else its structure's. */
