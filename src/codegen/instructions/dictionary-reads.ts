@@ -8,6 +8,7 @@
  *   runs, where there is one, so a call through it stays a direct call.
  */
 
+import type { Register } from '../../definition/operands.ts';
 import type { FunctionId } from '../../definition/table-ids.ts';
 import {
   type Dictionary,
@@ -19,6 +20,7 @@ import {
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { register } from '../literal.ts';
+import { builtInto, type HolderScope, lifetime } from './holders.ts';
 
 /** What reading an instance operand in an entry takes: the entry's index and the dictionaries. */
 export interface InstanceScope {
@@ -68,16 +70,21 @@ export function instanceRead(scope: InstanceScope, operand: InstanceOperand): In
   }
 }
 
-/** A closure of the instance `operand` names, carrying the registers `captures` spells. */
+/**
+ * A closure of the instance `operand` names, carrying the registers `captures` spells, built into
+ * `dst` (`builtInto`).
+ */
 export function closureLiteral(
-  scope: InstanceScope,
+  scope: InstanceScope & HolderScope,
   operand: InstanceOperand,
   captures: string,
+  dst: Register,
 ): string {
   const read = instanceRead(scope, operand);
   const entry = read.kind === 'entry' ? String(read.entry) : `${read.carried.closure}.function`;
-  const dictionary = read.carried === undefined ? '' : `, ${read.carried.dictionary}`;
-  return `closure(${entry}, [${captures}]${dictionary})`;
+  return read.carried === undefined
+    ? `closure(${entry}, [${captures}]${builtInto(scope, dst)})`
+    : `closure(${entry}, [${captures}], ${lifetime(scope, dst) === 'counted'}, ${read.carried.dictionary})`;
 }
 
 /** `operand` as code reads it: its fixed form as `fixed` spells it, or its slot's item. */
