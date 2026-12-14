@@ -4,7 +4,7 @@ owner: toolchain
 status: active
 applies_to: src/codegen
 last_verified: 2026-12-09
-last_updated: 2026-12-13
+last_updated: 2026-12-14
 tags: [codegen, backend, frames, javascript]
 ---
 
@@ -68,8 +68,10 @@ type; and the instantiated code states each plain entry's arity beside its entri
 ## Lifetimes per register
 
 A register's type gives its lifetime (`definition/tables/type-facts.ts`, `lifetimeOf`): **counted**
-registers, every heap value's, get `hold` where a value gains a holder (a new one included) and
-`letGo`; **plain** ones nothing. A `letGo` of several registers is one batched call, as is a
+registers, every heap value's, get `hold` where a value gains a holder and `letGo`; a new value
+is born held by its counted register (the run's builders hold it once unless told the register
+is plain, so no `hold` follows a construction); **plain** ones nothing. A `letGo` of several
+registers is one batched call, as is a
 `return`'s `releasing`, with its value too in a frame stopping as its call is disposed (`return
 STOPPED`); a counted register let go of or moved out is emptied, so a register never holds what it
 gave away (`a = b = letGo(a, b)`, the runtime's `letGo` giving back nothing); any other holds

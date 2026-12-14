@@ -177,8 +177,6 @@ export class Run {
   // What compiled code calls besides its parts' helpers.
 
   readonly equal = (first: Value, second: Value): boolean => this.values.equal(first, second);
-  readonly mapOf = (entries: readonly (readonly [Value, Value])[]): Value =>
-    this.values.mapOf(entries);
 
   /** A new object's identity: newer objects have greater ones. */
   readonly newId = (): number => {

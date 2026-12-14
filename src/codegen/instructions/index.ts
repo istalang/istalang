@@ -6,8 +6,8 @@
  * - **Holders** (docs/arch/definition.md, "Holders"): a register's lifetime class says what keeping
  *   one takes (definition/tables/type-facts.ts `lifetimeOf`): a counted value is held and let go of
  *   by the runtime, which lets go of what loses its last holder, and a write changes it in place
- *   only while it has one; a plain value needs neither. A construction's new value is held by its
- *   register.
+ *   only while it has one; a plain value needs neither. A construction's new value is built held
+ *   by its register, so no hold follows it.
  * - **Places:** a path is written as the runtime's steps (runtime/run/objects/reference.ts `Step`),
  *   a tuple's or a field's by its index, an element's by its key register, so the runtime finds the
  *   part from the node itself; it writes along a path, copying each value it reaches that
@@ -40,6 +40,7 @@ import { callLine } from './calls.ts';
 import { goesThrough, goTo, when } from './control.ts';
 import { closureLiteral, operandRead, slotRead } from './dictionary-reads.ts';
 import {
+  builtInto,
   clonedRead,
   type EntryHolders,
   held,
@@ -115,9 +116,14 @@ function listed(values: readonly string[]): string {
   return `[${values.join(', ')}]`;
 }
 
-/** A new variant `variant` of the enum entry `type`, holding `fields`. */
-function variantOf(type: string, variant: string, fields: readonly Register[]): string {
-  return `variant(${type}, ${variant}, ${listed(fields.map(register))})`;
+/** A new variant `variant` of the enum entry `type`, holding `fields`, `into` its last argument (`builtInto`). */
+function variantOf(
+  type: string,
+  variant: string,
+  fields: readonly Register[],
+  into: string,
+): string {
+  return `variant(${type}, ${variant}, ${listed(fields.map(register))}${into})`;
 }
 
 /** Each kind's line, of the instruction at `at`. */
@@ -136,23 +142,28 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
   tuple: (scope, i) =>
     assigned(
       i.dst,
-      `tuple(${listed(i.elements.map(register))})`,
-      held(scope, i.dst) + movedOut(scope, i),
+      `tuple(${listed(i.elements.map(register))}${builtInto(scope, i.dst)})`,
+      movedOut(scope, i),
     ),
   struct: (scope, i) =>
     assigned(
       i.dst,
-      `struct(${builtType(scope, i)}, ${listed(i.fields.map(register))})`,
-      held(scope, i.dst) + movedOut(scope, i),
+      `struct(${builtType(scope, i)}, ${listed(i.fields.map(register))}${builtInto(scope, i.dst)})`,
+      movedOut(scope, i),
     ),
   // Its fields are stored one by one (definition/instructions/data.ts).
   blankStruct: (scope, i) =>
-    assigned(i.dst, `struct(${builtType(scope, i)}, [])`, held(scope, i.dst)),
+    assigned(i.dst, `struct(${builtType(scope, i)}, []${builtInto(scope, i.dst)})`, ''),
   variant: (scope, i) =>
     assigned(
       i.dst,
-      variantOf(builtType(scope, i), operandRead(i.variant, String), i.fields),
-      held(scope, i.dst) + movedOut(scope, i),
+      variantOf(
+        builtType(scope, i),
+        operandRead(i.variant, String),
+        i.fields,
+        builtInto(scope, i.dst),
+      ),
+      movedOut(scope, i),
     ),
   intoUnion: (scope, i) => {
     const { placement } = i;
@@ -162,8 +173,13 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
       case 'member':
         return assigned(
           i.dst,
-          variantOf(builtType(scope, i), String(placement.variant), [i.src]),
-          held(scope, i.dst) + movedOut(scope, i),
+          variantOf(
+            builtType(scope, i),
+            String(placement.variant),
+            [i.src],
+            builtInto(scope, i.dst),
+          ),
+          movedOut(scope, i),
         );
       default: {
         // A union's variants, or a slot's placement, which only the run tells apart.
@@ -183,7 +199,7 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
     const items = i.elements.map((element) =>
       element.spread ? `...items(${register(element.value)}, ${counted})` : register(element.value),
     );
-    return assigned(i.dst, `array(${listed(items)})`, held(scope, i.dst) + movedOut(scope, i));
+    return assigned(i.dst, `array(${listed(items)}${builtInto(scope, i.dst)})`, movedOut(scope, i));
   },
   map: (scope, i) => {
     const counted = lifetime(scope, i.dst) === 'counted';
@@ -194,8 +210,8 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
     );
     return assigned(
       i.dst,
-      `mapOf([${entries.join(', ')}])`,
-      held(scope, i.dst) + movedOut(scope, i),
+      `mapOf([${entries.join(', ')}]${builtInto(scope, i.dst)})`,
+      movedOut(scope, i),
     );
   },
   // The collection's holder becomes `dst`'s: the same value, or the copy `owned` made of it.
@@ -210,8 +226,8 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
   closure: (scope, i) =>
     assigned(
       i.dst,
-      closureLiteral(scope, i.instance, i.captures.map(register).join(', ')),
-      held(scope, i.dst) + movedOut(scope, i),
+      closureLiteral(scope, i.instance, i.captures.map(register).join(', '), i.dst),
+      movedOut(scope, i),
     ),
   currentClosure: (_, i) => `${register(i.dst)} = cl;`,
   tupleItem: (_, i) => `${register(i.dst)} = ${register(i.src)}.elements[${i.index}];`,
