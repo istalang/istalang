@@ -1,8 +1,8 @@
 phases:
   - id: p1
-    title: Optimizer pass
-  - id: p2
     title: Plain values own nothing
+  - id: p2
+    title: Optimizer pass
     needs: [p1]
   - id: p3
     title: Structured control flow
