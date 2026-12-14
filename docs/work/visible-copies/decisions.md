@@ -65,3 +65,4 @@ tags: [decisions, autopilot]
 | 2026-12-14 | P7a owns the move of emptyBefore to definition/analysis/ and the effectOf may-throw field, as its first commit; js-minify merges that commit instead of a main landing ahead of the task | berove asked for it first; herd lands a task in main whole |
 | 2026-12-14 | js-minify waits for this task to land and replans on main; no shared commit | human: one rebase and stale baselines avoided |
 | 2026-12-14 | P6 reshaped to a one-off audit of std clones: std-modules.test already runs the copy rules on std, so B266 was half wrong; undemanded side stays P74 | ponu probe: prelude 211 removal fails that test |
+| 2026-12-14 | p6 runs r87 (review, approved by message) and r88 (qa, pass) abandoned rather than rechecked: only tracker docs changed after their approves, agents closed; herd shows them as skips | avoids reviving two agents for a docs-only delta |
