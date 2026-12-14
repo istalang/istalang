@@ -161,8 +161,8 @@ export function owningBefore(
 
 /**
  * The registers each instruction of `code` finds owning their value on some path reaching it; none
- * for an instruction no path reaches. What codegen's `emptyBefore` (codegen/empty-registers.ts) is
- * held to.
+ * for an instruction no path reaches. What codegen's `emptyBefore`
+ * (definition/analysis/empty-registers.ts) is held to.
  */
 export function mayOwnBefore(
   code: CodeFunction,

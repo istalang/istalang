@@ -18,10 +18,10 @@
  *   (`unwound`, a termination's disposal).
  */
 
+import { emptyBefore } from '../definition/analysis/empty-registers.ts';
 import { endsBlock, operandsOf } from '../definition/instructions/instruction.ts';
 import { unreachable } from '../foundation/structures/unreachable.ts';
 import { dictionaryPrologue } from './dictionaries.ts';
-import { emptyBefore } from './empty-registers.ts';
 import { unwoundRegisters } from './instructions/holders.ts';
 import {
   type EntryScope,
