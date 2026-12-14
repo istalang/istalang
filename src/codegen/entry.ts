@@ -18,11 +18,11 @@
  *   (`unwound`, a termination's disposal).
  */
 
+import { emptyBefore } from '../definition/analysis/empty-registers.ts';
 import { endsBlock, operandsOf } from '../definition/instructions/instruction.ts';
 import { unreachable } from '../foundation/structures/unreachable.ts';
 import { dictionaryPrologue } from './dictionaries.ts';
-import { emptyBefore } from './empty-registers.ts';
-import { unwoundRegisters } from './instructions/holders.ts';
+import { releasable } from './instructions/holders.ts';
 import {
   type EntryScope,
   emitInstruction,
@@ -31,6 +31,7 @@ import {
   resumed,
 } from './instructions/index.ts';
 import { register } from './literal.ts';
+import { unwindingOf } from './unwinding.ts';
 
 /** An entry's function text, its lines, and the instruction each line is, by its position. */
 export interface EmittedEntry {
@@ -40,12 +41,15 @@ export interface EmittedEntry {
 }
 
 /** The function of the entry `scope` describes. */
-export function emitEntry(scope: Omit<EntryScope, 'jumps' | 'emptyBefore'>): EmittedEntry {
+export function emitEntry(
+  scope: Omit<EntryScope, 'jumps' | 'emptyBefore' | 'unwinding'>,
+): EmittedEntry {
   const { entry, onFrames } = scope;
   const full: EntryScope = {
     ...scope,
     jumps: new Set(),
     emptyBefore: emptyBefore(entry),
+    unwinding: unwindingOf(entry, (each) => releasable(scope, each)),
   };
   const emitted = entry.instructions.map((instruction, pc) => ({
     text: emitInstruction(full, instruction, pc),
@@ -65,7 +69,7 @@ export function emitEntry(scope: Omit<EntryScope, 'jumps' | 'emptyBefore'>): Emi
   for (const opening of openingLines(scope)) {
     line(opening);
   }
-  const counted = unwoundRegisters(scope);
+  const counted = full.unwinding.unwound.map(register);
   if (counted.length > 0) {
     line('  try {');
   }
