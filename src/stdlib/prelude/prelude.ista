@@ -433,7 +433,7 @@ K fn _caseResolver<T, K in Persistence>(
   into: Shared<Array<T>>
 ) -> Resolver<T, K>:
   const weak = WeakRef(wait)
-  K fn decide(esc value: T) -> Bool:
+  K fn decide(value: T) -> Bool:
     if _waitOf(weak) is _Wait as waiting:
       if waiting->decided is Undecided:
         into->value = [clone(value)]
@@ -998,8 +998,8 @@ M fn _merged<T, M: Persistence>(left: Array<T>, right: Array<T>, order: Fn<(T, T
 # Iteration (§8.4): `iterate` gives a cursor, which gives the next item each time it is called and
 # `Done` once there are no more. A cursor holds what it runs over as `iterate` was given it, so
 # changing the original meanwhile changes nothing, and it persists as any closure does: a range's
-# holds its progress, never its items. An item is a `clone` of what the collection still holds, so
-# a write to it pays a copy a `clone` asked for (proposal 25B, rule 2).
+# holds its progress, never its items. An item shares its node with what the collection still
+# holds, so a loop writing its variable asks for a `clone` there (proposal 25B, rule 2).
 fn iterate<T>(self: Array<T>) -> fn() -> Step<T>:
   _cursor(self.length(), fn position: self[position])
 
