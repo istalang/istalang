@@ -31,6 +31,7 @@
 
 import { compareOrdered } from '../../foundation/language/values/order.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
+import { borrowSources, ownersOf } from '../analysis/borrows.ts';
 import { forwardAnalysis, owningIn } from '../analysis/forward.ts';
 import { effectOf } from '../instructions/effects.ts';
 import { type Instruction, operandsOf } from '../instructions/instruction.ts';
@@ -39,7 +40,6 @@ import type { CodeFunction } from '../tables/functions.ts';
 import { ownsParameters, transientRegistersOf } from '../tables/functions.ts';
 import { reachesDisposable } from '../tables/type-facts.ts';
 import type { RunType } from '../tables/types.ts';
-import { borrowSources, ownersOf } from './borrows.ts';
 
 /**
  * What a path may leave a register as: empty (never written, or let go of), owning, moved out of,

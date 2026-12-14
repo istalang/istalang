@@ -10,12 +10,13 @@
  *   disposable is reached from is let go of unseen.
  */
 
-import { isPure } from '../../definition/instructions/effects.ts';
+import { effectOf, isPure } from '../../definition/instructions/effects.ts';
 import { type Instruction, operandsOf } from '../../definition/instructions/instruction.ts';
 import type { Register } from '../../definition/operands.ts';
 import { editedCode } from '../../definition/tables/code-edits.ts';
 import type { CodeFunction } from '../../definition/tables/functions.ts';
 import type { EntryFacts } from './entry-facts.ts';
+import { withoutReleases } from './releases.ts';
 
 /** `code` less each instruction whose value nothing uses (the banner). */
 export function withoutDeadCode(code: CodeFunction, facts: EntryFacts): CodeFunction {
@@ -36,7 +37,7 @@ export function withoutDeadCode(code: CodeFunction, facts: EntryFacts): CodeFunc
       const movedIn = operandsOf(subject).moved.filter(facts.owning);
       return movedIn.length === 0 ? [] : [{ kind: 'letGo', registers: movedIn }];
     }
-    return withoutReleasesOf(subject, unused);
+    return withoutReleases(code, subject, (register) => unused.has(register));
   });
 }
 
@@ -66,32 +67,15 @@ function deadWrite(
   return register;
 }
 
-/** The registers some instruction of `code` reads for their value, not only to let go of them. */
+/**
+ * The registers some instruction of `code` reads for their value: what it reads but lets go of
+ * (`effectOf`), a let-go's or an epilogue's, only ends the value.
+ */
 function usedRegisters(code: CodeFunction): ReadonlySet<Register> {
-  const used = new Set<Register>();
-  for (const subject of code.instructions) {
-    if (subject.kind === 'return') {
-      used.add(subject.value);
-    } else if (subject.kind !== 'letGo') {
-      for (const register of operandsOf(subject).read) {
-        used.add(register);
-      }
-    }
-  }
-  return used;
-}
-
-/** `subject` less its releases of `registers`: a let-go left naming none goes. */
-function withoutReleasesOf(
-  subject: Instruction,
-  registers: ReadonlySet<Register>,
-): readonly Instruction[] {
-  if (subject.kind === 'letGo' && subject.registers.some((each) => registers.has(each))) {
-    const left = subject.registers.filter((each) => !registers.has(each));
-    return left.length === 0 ? [] : [{ ...subject, registers: left }];
-  }
-  if (subject.kind === 'return' && subject.releasing.some((each) => registers.has(each))) {
-    return [{ ...subject, releasing: subject.releasing.filter((each) => !registers.has(each)) }];
-  }
-  return [subject];
+  return new Set(
+    code.instructions.flatMap((subject) => {
+      const { letGo } = effectOf(code, subject);
+      return operandsOf(subject).read.filter((register) => !letGo.includes(register));
+    }),
+  );
 }

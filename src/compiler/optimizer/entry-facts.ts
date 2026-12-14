@@ -13,6 +13,7 @@
  *   disposal runs (§16), so its definition and release are never moved or deleted.
  */
 
+import { borrowSources, ownersOf } from '../../definition/analysis/borrows.ts';
 import { owningIn } from '../../definition/analysis/forward.ts';
 import { liveBefore, type RegisterUses } from '../../definition/analysis/liveness.ts';
 import { effectOf } from '../../definition/instructions/effects.ts';
@@ -44,6 +45,8 @@ export interface EntryFacts {
   readonly writers: (register: Register) => readonly number[];
   /** Whether a label names position `at`: control may enter it other than from the one before. */
   readonly labelled: (at: number) => boolean;
+  /** Whether `register` borrows from `owner`'s value, at any depth (definition/analysis/borrows.ts). */
+  readonly borrowsFrom: (register: Register, owner: Register) => boolean;
 }
 
 // By types first: lowering reuses a std entry's object across programs, whose type tables differ.
@@ -55,6 +58,7 @@ export function entryFacts(code: CodeFunction, types: readonly RunType[]): Entry
   return memo(byCode, code, () => {
     const owning = owningIn(code, types);
     const live = liveBefore(code, usesOf(code));
+    const sources = borrowSources(code);
     const writers = new Map<Register, number[]>();
     const labels = new Set<number>();
     code.instructions.forEach((subject, at) => {
@@ -86,6 +90,7 @@ export function entryFacts(code: CodeFunction, types: readonly RunType[]): Entry
       },
       writers: (register) => writers.get(register) ?? [],
       labelled: (at) => labels.has(at),
+      borrowsFrom: (register, owner) => ownersOf(register, sources, owning).includes(owner),
     };
   });
 }

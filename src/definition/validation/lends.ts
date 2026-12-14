@@ -12,12 +12,12 @@
  *   rule sees only a read after a move or a last use, not an ordinary let-go.
  */
 
+import { borrowSources, ownersOf } from '../analysis/borrows.ts';
 import { forwardAnalysis, owningIn } from '../analysis/forward.ts';
 import { type Instruction, operandsOf } from '../instructions/instruction.ts';
 import type { Register } from '../operands.ts';
 import { type CodeFunction, lendRegistersOf } from '../tables/functions.ts';
 import type { RunType } from '../tables/types.ts';
-import { borrowSources, ownersOf } from './borrows.ts';
 
 /** The lends open where control reaches an instruction: their registers, the innermost last. */
 type Open = readonly Register[];

@@ -9,15 +9,12 @@
  * label). Its timing shows only where `d` may reach a disposable (§16), which stays put.
  */
 
-import {
-  borrowSourceOf,
-  type Instruction,
-  operandsOf,
-} from '../../definition/instructions/instruction.ts';
+import { type Instruction, operandsOf } from '../../definition/instructions/instruction.ts';
 import type { Register } from '../../definition/operands.ts';
 import { editedCode } from '../../definition/tables/code-edits.ts';
 import type { CodeFunction } from '../../definition/tables/functions.ts';
 import type { EntryFacts } from './entry-facts.ts';
+import { withoutReleases } from './releases.ts';
 
 /** A let-go moved above the write it stood after: from the let-go at `from`, of `register`, to `to`. */
 interface EarlyRelease {
@@ -44,11 +41,9 @@ export function withEarlyReleases(code: CodeFunction, facts: EntryFacts): CodeFu
     const release = hoisted.get(at);
     const before = release === undefined ? [] : [releaseOf(code, release)];
     const away = moved.get(at);
-    if (away === undefined || subject.kind !== 'letGo') {
-      return [...before, subject];
-    }
-    const left = subject.registers.filter((each) => !away.has(each));
-    return left.length === 0 ? before : [...before, { ...subject, registers: left }];
+    const rest =
+      away === undefined ? [subject] : withoutReleases(code, subject, (each) => away.has(each));
+    return [...before, ...rest];
   });
 }
 
@@ -69,7 +64,7 @@ function earlyReleaseAt(
   move: Extract<Instruction, { kind: 'move' }>,
   at: number,
 ): EarlyRelease | undefined {
-  const { code, pinned, observable, writers, labelled } = facts;
+  const { code, pinned, observable, writers, labelled, borrowsFrom } = facts;
   const { dst, src } = move;
   const [write, ...others] = writers(src);
   if (
@@ -99,34 +94,9 @@ function earlyReleaseAt(
     labelled(at) ||
     made === undefined ||
     operandsOf(made).written.includes(dst) ||
-    operandsOf(made).read.some((read) => read === dst || borrowsFrom(code, read, dst))
+    operandsOf(made).read.some((read) => read === dst || borrowsFrom(read, dst))
   ) {
     return undefined;
   }
   return { register: dst, from, to: write };
-}
-
-/**
- * Whether `register` may borrow from `owner`'s value: a part read out of it, or of a borrow of it,
- * through every write of a borrowed register; a borrowed register nothing writes (a parameter)
- * borrows from no register of the entry.
- */
-function borrowsFrom(code: CodeFunction, register: Register, owner: Register): boolean {
-  const seen = new Set<Register>();
-  const pending = [register];
-  for (let each = pending.pop(); each !== undefined; each = pending.pop()) {
-    if (each === owner) {
-      return true;
-    }
-    if (!seen.has(each) && code.registers[each]?.borrowed === true) {
-      seen.add(each);
-      for (const subject of code.instructions) {
-        const source = borrowSourceOf(subject);
-        if (source?.dst === each) {
-          pending.push(source.from);
-        }
-      }
-    }
-  }
-  return false;
 }

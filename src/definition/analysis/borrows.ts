@@ -1,5 +1,6 @@
 /**
- * What a borrowed register borrows from, which both code verifiers walk (ownership.ts, lends.ts): a
+ * What a borrowed register borrows from, which both code verifiers walk (../validation/ownership.ts,
+ * ../validation/lends.ts) and the optimizer reads before moving a release (compiler/optimizer/): a
  * part's value, a place's root, what a lend refers into, at any depth of borrows of borrows.
  */
 

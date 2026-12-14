@@ -12,27 +12,12 @@ import { emptyBefore } from '../../definition/analysis/empty-registers.ts';
 import { editedCode } from '../../definition/tables/code-edits.ts';
 import type { CodeFunction } from '../../definition/tables/functions.ts';
 import type { EntryFacts } from './entry-facts.ts';
+import { withoutReleases } from './releases.ts';
 
 /** `code` with each let-go and epilogue less the registers it finds empty. */
 export function withExactReleases(code: CodeFunction, { owning }: EntryFacts): CodeFunction {
   const empty = emptyBefore(code, owning);
-  return editedCode(code, (subject, at) => {
-    switch (subject.kind) {
-      case 'letGo': {
-        const kept = subject.registers.filter((register) => !empty(at, register));
-        if (kept.length === subject.registers.length) {
-          return [subject];
-        }
-        return kept.length === 0 ? [] : [{ ...subject, registers: kept }];
-      }
-      case 'return': {
-        const kept = subject.releasing.filter((register) => !empty(at, register));
-        return kept.length === subject.releasing.length
-          ? [subject]
-          : [{ ...subject, releasing: kept }];
-      }
-      default:
-        return [subject];
-    }
-  });
+  return editedCode(code, (subject, at) =>
+    withoutReleases(code, subject, (register) => empty(at, register)),
+  );
 }

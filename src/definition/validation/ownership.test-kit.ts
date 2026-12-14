@@ -19,6 +19,7 @@
  */
 
 import { unreachable } from '../../foundation/structures/unreachable.ts';
+import { borrowSources } from '../analysis/borrows.ts';
 import { owningIn } from '../analysis/forward.ts';
 import { codeEntry } from '../definition.test-kit.ts';
 import { type Instruction, operandsOf, successorsOf } from '../instructions/instruction.ts';
@@ -27,7 +28,6 @@ import type { CodeFunction } from '../tables/functions.ts';
 import type { Definition } from '../tables/index.ts';
 import { reachesDisposable } from '../tables/type-facts.ts';
 import type { RunType, TypeReference } from '../tables/types.ts';
-import { borrowSources } from './borrows.ts';
 import { ownershipIssues, owningBefore } from './ownership.ts';
 
 /**
