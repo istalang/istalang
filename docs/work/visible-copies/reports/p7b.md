@@ -3,7 +3,7 @@ status: done
 ---
 PHASE p7b — done
 SHIPPED:      Compiled code's constructions are born held by their register: the run's builders (tuple, struct, variant, array, closure, mapOf, intoUnion) take a trailing `counted`, default true, spelled by codegen's `builtInto` (nothing for counted, `, false` for plain); definition/values/builders.ts builders reserve `holders` (default 0) as they construct. No `hold` follows a construction (1,960 in the supplier dev build before, 0 after). Release modules: supplier 583,727 → 573,172 B raw (−10.6K, −1.8% of the module), brotli 65,282 → 64,359; order 271,127 → 266,297 raw (−4.8K), brotli 40,351 → 39,782.
-DEVIATED:     `mapOf` moved from Run to ValueBuilders (the builders' one home); it adds its count after building, since RuntimeValues.mapOf (foundation) knows no holders. Cells keep their runtime hold (a RunObject, no emitted bytes).
+DEVIATED:     The plan's "supplier release shrinks ~3%" was js-minify's figure as a share of release code alone; of the whole module it is 1.8% (−10.6K, matching its −10.8K estimate), with every post-construction hold gone. `mapOf` moved from Run to ValueBuilders (the builders' one home); it adds its count after building, since RuntimeValues.mapOf (foundation) knows no holders. Cells keep their runtime hold (a RunObject, no emitted bytes).
 PLAN IMPACT:  P7a edits the same codegen.md "Lifetimes per register" paragraph (rewrapped here) and codegen/instructions/holders.ts; expect a small merge.
 DEFERRED:     none
 DEBT FILED:   none
