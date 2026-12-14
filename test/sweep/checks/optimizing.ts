@@ -10,23 +10,16 @@
  * - **Is valid:** the verifier finds nothing in any Definition it gives, suites' too.
  */
 
-import { join, resolve } from 'node:path';
 import { expect } from 'vitest';
+import { testProgramOf } from '../../../src/cli/commands/test.ts';
 import { checkProgram } from '../../../src/compiler/checker/check.ts';
 import { compileTests, mainOf, suitesOf } from '../../../src/compiler/compile.ts';
 import { lower, lowerTests } from '../../../src/compiler/lowering/lower.ts';
 import { optimize } from '../../../src/compiler/optimizer/index.ts';
-import { encodeDefinition } from '../../../src/definition/definition.ts';
 import type { Definition } from '../../../src/definition/tables/index.ts';
 import { validationIssues } from '../../../src/definition/validation/index.ts';
-import { testModuleSuffix } from '../../../src/foundation/language/well-known/testing.ts';
-import { tempProject } from '../../../src/project/project.test-kit.ts';
-import { loadProject } from '../../../src/project/project.ts';
-import { findSources } from '../../../src/project/sources.ts';
-import { ManualClock } from '../../../src/runtime/clock.ts';
-import { runTests } from '../../../src/runtime/testing/run-tests.ts';
-import { stdNatives } from '../../../src/stdlib/natives.ts';
-import { observeCompiled } from '../../golden/pipeline/index.ts';
+import { outcomesOf, reportsOfDefinition } from '../../../src/runtime/testing/testing.test-kit.ts';
+import { observeCompiled, suiteDirectory } from '../../golden/pipeline/index.ts';
 import type { ProgramSubject, SuiteSubject } from '../../golden/subjects.ts';
 import { type Check, compiledOf, observedOf } from '../swept.ts';
 
@@ -48,38 +41,22 @@ async function programAlike(_: undefined, { subject }: { readonly subject: Progr
   return settledAndValid(definition);
 }
 
-/** How each test of `definition` ends, by title, on a manual clock jumping to each wait. */
-async function outcomesOf(definition: Definition): Promise<readonly string[]> {
-  const clock = new ManualClock(1_000_000n);
-  const found: string[] = [];
-  for await (const { title, outcome } of runTests(encodeDefinition(definition), {
-    natives: stdNatives,
-    clock: { now: () => clock.now(), until: clock.until },
-    timeout: 5000n,
-  })) {
-    found.push(
-      `${title}: ${outcome.kind === 'failed' ? `failed: ${outcome.message}` : outcome.kind}`,
-    );
-  }
-  return found;
+/** How each test of `definition` ends, by title, on a manual clock (the runtime's test kit). */
+async function outcomesOfTests(definition: Definition): Promise<readonly string[]> {
+  return outcomesOf(await reportsOfDefinition(definition));
 }
 
 async function suiteAlike(_: undefined, { subject }: { readonly subject: SuiteSubject }) {
-  const { project, paths } = subject;
-  const directory = 'files' in project ? tempProject(project.files) : project.directory;
-  const modules = (paths.length > 0 ? paths : ['.']).flatMap((path) =>
-    findSources(resolve(directory, path), testModuleSuffix).map((found) => join(found)),
-  );
-  const { program } = loadProject(directory, modules);
+  const { program, unloadable } = testProgramOf(suiteDirectory(subject.project), subject.paths);
   const compiled = compileTests(program);
-  if (compiled.kind !== 'compiled') {
+  if (unloadable.length > 0 || compiled.kind !== 'compiled') {
     throw new Error(`${subject.name} doesn't compile its tests: ${compiled.kind}`);
   }
   const checker = checkProgram(program);
   const unoptimized = lowerTests(checker, suitesOf(program, checker));
-  const optimized = await outcomesOf(compiled.definition);
+  const optimized = await outcomesOfTests(compiled.definition);
   expect(optimized.length).toBeGreaterThan(0);
-  expect(await outcomesOf(unoptimized)).toEqual(optimized);
+  expect(await outcomesOfTests(unoptimized)).toEqual(optimized);
   return settledAndValid(compiled.definition);
 }
 
