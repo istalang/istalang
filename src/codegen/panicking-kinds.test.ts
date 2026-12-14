@@ -8,7 +8,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { codeEntry } from '../definition/definition.test-kit.ts';
-import type { Instruction } from '../definition/instructions/instruction.ts';
+import { mayPanic } from '../definition/instructions/effects.ts';
+import { type Instruction, instruction } from '../definition/instructions/instruction.ts';
 import type { Place } from '../definition/instructions/places.ts';
 import type { CodeFunction } from '../definition/tables/functions.ts';
 import { emitEntry } from './entry.ts';
@@ -119,6 +120,15 @@ function unwoundAt(
 }
 
 describe('an instruction that may panic, panicking', () => {
+  it('is one of each kind the effect table says may panic', () => {
+    const entry = codeEntry(registers, []);
+    const panicking = instruction.options
+      .map((option) => option.shape.kind.value)
+      // A row reads only its own fields, which a kind alone leaves absent.
+      .filter((kind) => mayPanic(entry, { kind } as Instruction));
+    expect(kinds.map(([kind]) => kind.kind).toSorted()).toEqual(panicking.toSorted());
+  });
+
   it.each(kinds.map(([kind, throwing]) => [kind.kind, kind, throwing] as const))(
     '%s hands the catch what a register owns there',
     (_, kind, throwing) => {

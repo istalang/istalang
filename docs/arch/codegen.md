@@ -85,12 +85,12 @@ shared struct's handle may be plain while the struct it holds is counted), and i
 entry, run as the cell loses its last holder.
 
 An entry runs inside a `try` whose `catch` hands `unwound` the counted registers that may own where
-an instruction may panic (the verifier's effects, `mayPanic`), and its lend registers, before
+an instruction may panic (definition/instructions/effects.ts `mayPanic`), and its lend registers, before
 rethrowing; one listing none has no `try` (unwinding.ts). A panic a termination passes over (§12)
 lets go of what every frame it unwinds through held, which emptying given-away registers makes
 exact; any other panic lets go of nothing, the instance frozen as it stood. A runtime helper running
 out of the host's stack mid-line is the one panic this doesn't model: no line's own emptyings are
-exact then.
+exact then (tracker B267).
 
 ## Primitives, places and calls
 

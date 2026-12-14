@@ -21,19 +21,14 @@ export interface Effect {
   /** Whether its let-go is at its registers' last use (./lifetimes.ts). */
   readonly lastUse: boolean;
   readonly taken: { readonly owned: readonly Register[]; readonly to: number } | undefined;
-  /**
-   * Whether it may raise a panic, which a termination's disposal passes over, unwinding through the
-   * call (runtime/run/holders/lifetimes `unwound`): a call, a place's check, a context constant's
-   * read or making, a value past a limit of the host (§12, §14). A let-go raises none there: a
-   * disposal's panic is passed over where it runs. Nor does a lowering bug's throw, which is no panic. A runtime helper
-   * running out of the host's stack mid-line is not modelled: no line's own clears are exact then.
-   */
-  readonly mayPanic: boolean;
 }
 
 const none: readonly Register[] = [];
 
-const effects: Handlers<CodeFunction, Instruction, [], Partial<Omit<Effect, 'moved'>>> = {
+/** An instruction's row: its effect, and whether it may panic (`mayPanic`), true unless it says. */
+type Row = Partial<Omit<Effect, 'moved'>> & { readonly mayPanic?: boolean };
+
+const effects: Handlers<CodeFunction, Instruction, [], Row> = {
   constant: (_, i) => ({ owned: [i.dst], mayPanic: false }),
   move: (_, i) => ({ owned: [i.dst], mayPanic: false }),
   // A hold counts; a test build's copy for `clone` walks with a stack of its own.
@@ -103,6 +98,17 @@ export function effectOf(code: CodeFunction, subject: Instruction): Effect {
     letGo: found.letGo ?? none,
     lastUse: found.lastUse ?? false,
     taken: found.taken,
-    mayPanic: found.mayPanic ?? true,
   };
+}
+
+/**
+ * Whether `subject` may raise a panic, which a termination's disposal passes over, unwinding through
+ * the call (runtime/run/holders/lifetimes `unwound`): a call, a place's check, a context constant's
+ * read or making, a value past a limit of the host (§12, §14). A let-go raises none there: a
+ * disposal's panic is passed over where it runs. Nor does a lowering bug's throw, which is no
+ * panic. A runtime helper running out of the host's stack mid-line is not modelled: no line's own
+ * clears are exact then.
+ */
+export function mayPanic(code: CodeFunction, subject: Instruction): boolean {
+  return handlerOf(effects, subject)(code, subject).mayPanic ?? true;
 }
