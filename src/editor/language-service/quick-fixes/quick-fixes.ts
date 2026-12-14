@@ -33,6 +33,7 @@ const fixes: ReadonlyMap<number, ListedFix> = new Map([
   fixing(checkerDiagnostics.aliasSpelled, respellAlias),
   fixing(checkerDiagnostics.keptPlainParameter, escOrClone),
   fixing(checkerDiagnostics.lambdaKeepsParameter, cloneKept),
+  fixing(checkerDiagnostics.restParameterKept, cloneKept),
   fixing(checkerDiagnostics.functionParameterEscapes, writeEsc),
   fixing(checkerDiagnostics.escNeverKept, dropWord('esc')),
   fixing(checkerDiagnostics.mutNeverChanged, dropWord('mut')),

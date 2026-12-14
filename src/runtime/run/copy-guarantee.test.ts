@@ -27,6 +27,9 @@ shared struct State { pair: Pair }
 fn bump(x: &Int): x += 1
 fn callIt(f: fn()): f()
 shared struct Keep { f: fn() }
+shared struct Bag { rows: Array<Array<Int>> = [] }
+struct Opener { bag: Bag, open: fn(Array<Int>) = fn(key: Array<Int>): bag->rows.push(key) }
+fn recorder<...A>(recorded: Shared<Array<A>>) -> fn(...A): fn(...args: A): recorded->value.push(args)
 `;
 
 /** How `body` (a `fn main() -> Int`'s body) fares: the checker's problems, or how its run ended. */
@@ -126,6 +129,10 @@ const programs: Readonly<Record<string, string>> = {
     'let xs = [1]\nconst kept = xs\ncallIt(fn(): xs.push(2))\nkept.length()',
   'a closure writing a captured variable, kept in a handle and called from it':
     'let xs = [1]\nconst k = new Keep{f: fn(): xs.push(2)}\nconst kept = xs\nconst g = k->f\ng()\nkept.length()',
+  "a struct field's default lambda keeping its parameter":
+    'let xs = [1]\nconst o = Opener{bag: new Bag{}}\n(o.open)(xs)\nxs.push(2)\no.bag->rows.length()',
+  'a function keeping the pack its arguments came in':
+    'const r = new Shared<Array<(Array<Int>,)>>{value: []}\nconst record = recorder<(Array<Int>,)>(r)\nlet xs = [1]\nrecord(xs)\nxs.push(2)\nr->value.length()',
   'a deferred write to a captured variable held at block end':
     'let xs = [1]\nconst kept = {\n  const cleanup = onExit(fn(): xs.push(2))\n  xs\n}\nkept.length() + xs.length()',
 };

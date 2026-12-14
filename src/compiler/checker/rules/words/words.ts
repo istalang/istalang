@@ -8,6 +8,9 @@
  * - **A declared function** (a local `fn` too) writes its words: a plain parameter kept is an error
  *   offering `esc` or a `clone`, a word it never needs a warning. A function value kept or given in
  *   the result is called after the call, so it needs `esc` too (rule 4).
+ * - **A rest parameter** writes no word, its items taking theirs from its pack (§6.4), so one it
+ *   keeps keeps a `clone`, where the value may hold an unbounded node; a pack only handed on as
+ *   one, spread or filling a callee's pack, passes each item as its words say (pack-forwards.ts).
  * - **A lambda** is no signature: its words are its expected item's, which it must keep to, so one
  *   keeping a plain parameter keeps a `clone` instead (rule 4), and only where the value may hold an
  *   unbounded node, where keeping it can copy. Words it inherits are never warned about.
@@ -49,6 +52,7 @@ import { changesParameter } from './changed.ts';
 import { confinedDiagnostics } from './confined.ts';
 import { keepSitesOf } from './keep-sites.ts';
 import { givesParameter, keepsParameter } from './kept.ts';
+import { forwardsPackOnly } from './pack-forwards.ts';
 
 type WordsLifetimes = Pick<
   Lifetimes,
@@ -145,13 +149,15 @@ export class Words {
     index: number,
   ): readonly Diagnostic<AnchoredSpan>[] {
     const { passing, type, node, rest } = parameter;
-    const taken = wordsTakenBy(type);
-    // A rest parameter writes no word: a pack's items take their own from the pack (§8.1).
-    if (taken === 'none' || rest !== undefined || passing.kind !== 'value') {
-      return [];
+    if (rest !== undefined) {
+      return this.#keptRest(subject, parameter, index);
     }
     const { summary } = subject;
     const name = node.name?.text ?? '_';
+    const taken = wordsTakenBy(type);
+    if (taken === 'none' || passing.kind !== 'value') {
+      return [];
+    }
     const isFunction = taken === 'esc';
     const knowsKeeps = this.#knowsKeeps(type, taken);
     const escapes =
@@ -234,6 +240,30 @@ export class Words {
     return subject.isLambda
       ? (span) => checkerDiagnostics.lambdaKeepsParameter(span, name, sites)
       : (span) => checkerDiagnostics.keptPlainParameter(span, name, sites);
+  }
+
+  /**
+   * The error for a rest parameter `subject` keeps, a `clone` at its keep sites. It writes no word,
+   * a pack's items taking theirs from the pack (§8.1), so one only handed on as a pack keeps none.
+   */
+  #keptRest(
+    subject: Subject,
+    { type, node, rest }: NestedParameter,
+    index: number,
+  ): readonly Diagnostic<AnchoredSpan>[] {
+    const { flow, summary } = subject;
+    const forwarded =
+      rest?.kind === 'pack' &&
+      flow !== undefined &&
+      forwardsPackOnly(flow, index, {
+        restsOf: (callee) => this.#checker.parametersOf(callee),
+        summaryAt: (call) => this.#lifetimes.summaryAt(call),
+      });
+    if (forwarded || !keepsParameter(summary, index) || !this.#relations.holdsUnbounded(type)) {
+      return [];
+    }
+    const sites = flow === undefined ? [] : this.#keepSites(flow, index, subject);
+    return [checkerDiagnostics.restParameterKept(node.span, node.name?.text ?? '_', sites)];
   }
 
   #keepSites(flow: FlowFunction, index: number, subject: Subject): readonly AnchoredSpan[] {

@@ -36,10 +36,17 @@ export interface DefaultsFound {
   readonly summaries: readonly Summary[];
   /** What each default's value relates to, by its parameter's position. */
   readonly results: ReadonlyMap<number, GivenValue>;
+  /** The defaults' analyses of what they make and open, as a body's (`Analysis`). */
+  readonly code: Pick<Analysis, 'closures' | 'copyOpenings'>;
 }
 
 /** What defaults find where a function writes none. */
-export const noDefaults: DefaultsFound = { violations: [], summaries: [], results: new Map() };
+export const noDefaults: DefaultsFound = {
+  violations: [],
+  summaries: [],
+  results: new Map(),
+  code: { closures: new Map(), copyOpenings: new Map() },
+};
 
 /** What the declared findings read of the rule over the program. */
 interface DeclaredDeps {
@@ -88,6 +95,17 @@ export function defaultsFound(
     violations: found.flatMap(({ analysis }) => analysis.violations),
     summaries: found.map(({ analysis }) => analysis.summary),
     results: new Map(found.map(({ index, analysis }) => [index, analysis.summary.result])),
+    code: withCode(found.map(({ analysis }) => analysis)),
+  };
+}
+
+/** What `analyses` make and open, together, as one function's code (`Analysis`). */
+export function withCode(
+  analyses: readonly Pick<Analysis, 'closures' | 'copyOpenings'>[],
+): Pick<Analysis, 'closures' | 'copyOpenings'> {
+  return {
+    closures: new Map(analyses.flatMap(({ closures }) => [...closures])),
+    copyOpenings: new Map(analyses.flatMap(({ copyOpenings }) => [...copyOpenings])),
   };
 }
 
