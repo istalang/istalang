@@ -71,10 +71,11 @@ const effects: Handlers<CodeFunction, Instruction, [], Partial<Omit<Effect, 'mov
   reference: (_, i) => ({ borrowed: [i.dst] }),
   lend: (_, i) => ({ borrowed: [i.into] }),
   endLend: () => ({}),
-  // Read or record a cell or a constant of the call's or the instance's.
+  // Reads a cell the call shares, or none.
   transient: (_, i) => ({ borrowed: [i.dst], mayPanic: false }),
-  contextConstant: (_, i) => ({ taken: { owned: [i.dst], to: i.target }, mayPanic: false }),
-  makeContextConstant: () => ({ mayPanic: false }),
+  // A context constant read once its instance ended, or while it is being made, panics.
+  contextConstant: (_, i) => ({ taken: { owned: [i.dst], to: i.target } }),
+  makeContextConstant: () => ({}),
   jump: () => ({ mayPanic: false }),
   branch: () => ({ mayPanic: false }),
   // A `switch` past its targets with no `otherwise` is a lowering bug, as is `unreachable`.
@@ -86,7 +87,8 @@ const effects: Handlers<CodeFunction, Instruction, [], Partial<Omit<Effect, 'mov
   currentCall: (_, i) => ({ borrowed: [i.dst], mayPanic: false }),
   given: () => ({ mayPanic: false }),
   rebound: (_, i) => ({ taken: { owned: [i.dst], to: i.landing } }),
-  park: (_, i) => ({ owned: [i.dst] }),
+  // Saves its frame and returns; resumed, it takes a decision, a value or a stop, never a panic.
+  park: (_, i) => ({ owned: [i.dst], mayPanic: false }),
   stopped: () => ({ mayPanic: false }),
   letGo: (_, i) => ({ letGo: i.registers, lastUse: i.lastUse === true, mayPanic: false }),
 };
