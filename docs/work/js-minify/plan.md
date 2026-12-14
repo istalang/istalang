@@ -48,11 +48,14 @@ stays, as printing.
 `optimize(Definition) → Definition` in `compiler/optimizer/`, run by `compile.ts` after every
 lowering entry (`lower`, `lowerStarts`, `lowerTests`), before the Definition is hashed: exact
 releases, coalescing, dead code, jump threading and compaction (design.md § The pass), every edit
-through `definition/`'s code-editing primitive. It becomes the one home of three rules, each
+through `definition/`'s code-editing primitive. It becomes the one home of two rules, each
 deleted from where it lives now: exact releases (codegen's `emptyBefore` filter on let-gos;
-codegen keeps `emptyBefore`/`mayOwning` for catch and clears only), jumps to the next instruction
-(lowering's `writer.ts` `goTo`/`leave`, `written-code.ts` `withoutJumpsToNext`), and register
-compaction (the register half of `written-code.ts` `DroppedCode`).
+codegen keeps `emptyBefore`/`mayOwning` for catch and clears only) and jumps to the next
+instruction (lowering's `writer.ts` `goTo`/`leave`, `written-code.ts` `withoutJumpsToNext`). It
+compacts the registers its own edits free; lowering's `DroppedCode.registersLeft` stays, as
+lowering's rule that dropped code declares none of its registers, which folding compares
+instances by before the pass runs (design.md § The pass; folding after optimizing is a todo
+proposal).
 - Every optimized Definition passes the verifier with 0 issues on the corpus, std and FormBuilder.
 - `compile.test-kit.ts` builds through `optimize`, so every behaviour test runs what ships; an
   equivalence sweep (`*.sweep.test.ts`, the one place running unoptimized code) runs every corpus
@@ -60,7 +63,7 @@ compaction (the register half of `written-code.ts` `DroppedCode`).
 - `optimize` is idempotent and deterministic (a shuffled function order gives the same Definition).
 - The code-editing primitive's tests: generated deletions and renumberings keep labels, spans and
   `parkedAt` labels pointing at the same instructions.
-- Each of the three rules is gone from lowering and codegen, named per rule in the report;
+- Each of the two rules is gone from lowering and codegen, named per rule in the report;
   lowering keeps no optimizing rewrite but `LastUseMoves` (a visible-copies semantic).
 - Supplier and order release code shrink against P1.
 
