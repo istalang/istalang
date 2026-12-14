@@ -91,9 +91,10 @@ refused at load, never midway through an instance. It refuses:
   visit of a dataflow fixpoint, over the registers that own (`analysis/forward.ts` `owningIn`):
   neither borrowed, a transient's nor plain (`lifetimeOf`), whose holders nothing counts, so moving
   out of a plain register copies it and a let-go of one is refused; besides every hold let go of
-  once, a register read past its `lastUse` let-go on some path, a borrowed register read once what it borrows from (a part's
-  value, a place's root) was moved out of or let go of at its last use, and a last use letting go
-  of a value whose type may reach a disposable (a function type's `reachesDisposable`, its `Send`);
+  once, a register read past its `lastUse` let-go on some path, a borrowed register read once
+  what it borrows from (a part's value, a place's root) was moved out of or let go of at its last
+  use, and a last use letting go of a value whose type may reach a disposable (a function type's
+  `reachesDisposable`, its `Send`);
 - lends (`lends.ts`, over the forward analysis it shares with ownership, `forward.ts`) that don't
   end innermost first on every path, stay open at a wait or the call's end, are read once ended,
   or outlive their root; a lend rooted at a register or stepping into no element, a plain
