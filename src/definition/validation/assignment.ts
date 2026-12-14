@@ -13,47 +13,28 @@
  * - A write that jumps when it finds a value (`taken`) writes only on its jump.
  */
 
-import { forwardAnalysis } from '../analysis/forward.ts';
+import { mayFlagged } from '../analysis/forward.ts';
 import { effectOf } from '../instructions/effects.ts';
-import { type Instruction, operandsOf } from '../instructions/instruction.ts';
+import { operandsOf } from '../instructions/instruction.ts';
 import type { CodeFunction } from '../tables/functions.ts';
-
-/** Whether each register may hold a value where control reaches: written on some path. */
-type Written = readonly boolean[];
 
 /** Every read of `code` no path reaching it wrote the register for, each naming the instruction. */
 export function assignmentIssues(code: CodeFunction): readonly string[] {
   const given = code.parameters.length + code.captures;
-  return forwardAnalysis<Written>(
+  return mayFlagged(
     code,
     code.registers.map((_, register) => register < given),
-    {
-      judge: (subject, before) => judged(code, subject, before),
-      join: (known, arriving) =>
-        arriving.some((written, register) => written && known[register] !== true)
-          ? { state: known.map((written, register) => written || arriving[register] === true) }
-          : { state: known },
+    (subject, before) => {
+      const { read, written } = operandsOf(subject);
+      const { letGo, taken } = effectOf(code, subject);
+      const onJump = taken?.owned ?? [];
+      return {
+        set: written.filter((register) => !onJump.includes(register)),
+        taken: taken === undefined ? undefined : { set: written, to: taken.to },
+        found: read
+          .filter((register) => !(letGo.includes(register) || before[register] === true))
+          .map((register) => `reads register ${String(register)}, written on no path.`),
+      };
     },
   ).issues;
-}
-
-function judged(code: CodeFunction, subject: Instruction, before: Written) {
-  const { read, written } = operandsOf(subject);
-  const { letGo, taken } = effectOf(code, subject);
-  const found = read
-    .filter((register) => !(letGo.includes(register) || before[register] === true))
-    .map((register) => `reads register ${String(register)}, written on no path.`);
-  const writing = (registers: readonly number[]) => {
-    const after = [...before];
-    for (const register of registers) {
-      after[register] = true;
-    }
-    return after;
-  };
-  const conditional = taken?.owned ?? [];
-  return {
-    after: writing(written.filter((register) => !conditional.includes(register))),
-    found,
-    taken: taken === undefined ? undefined : { after: writing(written), to: taken.to },
-  };
 }

@@ -74,6 +74,62 @@ export function forwardAnalysis<State>(
 }
 
 /**
+ * What an instruction does to a per-register flag: those it clears and then sets going on, those
+ * its conditional write's jump (`taken`) sets on top of what reached it, and the rules it breaks
+ * at the flags `before` it.
+ */
+export interface FlagStep {
+  readonly clear?: readonly Register[];
+  readonly set: readonly Register[];
+  readonly taken?: { readonly set: readonly Register[]; readonly to: number } | undefined;
+  readonly found?: readonly string[];
+}
+
+/**
+ * Whether each register may carry a flag where each instruction of `code` runs: set on some path
+ * reaching it and not cleared since, from `initial`, paths joined by union; none for an
+ * instruction no path reaches. Every per-register "may" fact over a code entry is one `step`.
+ */
+export function mayFlagged(
+  code: CodeFunction,
+  initial: readonly boolean[],
+  step: (subject: Instruction, before: readonly boolean[]) => FlagStep,
+): {
+  readonly states: readonly (readonly boolean[] | undefined)[];
+  readonly issues: readonly string[];
+} {
+  const flagged = (
+    before: readonly boolean[],
+    clear: readonly Register[],
+    set: readonly Register[],
+  ) => {
+    const after = [...before];
+    for (const register of clear) {
+      after[register] = false;
+    }
+    for (const register of set) {
+      after[register] = true;
+    }
+    return after;
+  };
+  return forwardAnalysis<readonly boolean[]>(code, initial, {
+    judge: (subject, before) => {
+      const { clear = [], set, taken, found = [] } = step(subject, before);
+      return {
+        after: flagged(before, clear, set),
+        found,
+        taken:
+          taken === undefined ? undefined : { after: flagged(before, [], taken.set), to: taken.to },
+      };
+    },
+    join: (known, arriving) =>
+      arriving.some((flag, register) => flag && known[register] !== true)
+        ? { state: known.map((flag, register) => flag || arriving[register] === true) }
+        : { state: known },
+  });
+}
+
+/**
  * Joins `arriving` into what `next` starts with, queueing `next` to be judged again where that
  * changed it; why the paths disagree, if they do.
  */
