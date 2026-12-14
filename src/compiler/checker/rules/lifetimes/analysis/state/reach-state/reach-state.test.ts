@@ -75,8 +75,8 @@ describe('a captured variable held through its cell', () => {
   it('reaches the value through that cell alone, and so does what holds the closure', () => {
     const reach = captured();
     const cellsOf = (holder: number) => {
-      const held = reach.heldBy(holder, 1);
-      return held === 'plain' || held === false ? held : [...held.cells];
+      const holding = reach.heldBy(holder, 1);
+      return holding === 'plain' || holding === false ? holding : [...holding.cells];
     };
     expect([cellsOf(2), cellsOf(3)]).toEqual([[0], [0]]);
   });

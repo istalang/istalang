@@ -29,7 +29,8 @@ import type { Summary } from '../summaries/summary.ts';
 import { BodyAnalysis } from './body.ts';
 import { type Ends, type Return, summarize } from './callers/summarize.ts';
 import type { AnalysisContext } from './context.ts';
-import { type CopyOpening, noteDisposalOpening } from './copy-openings.ts';
+import type { CopyOpening } from './copy-openings/index.ts';
+import { noteDisposalOpening } from './copy-openings/state-openings.ts';
 import { runOperation } from './operations.ts';
 import { entryState } from './state/entry-state.ts';
 import { clonedState, type FlowState, isSettled } from './state/flow-state/facts.ts';
@@ -46,7 +47,7 @@ export interface Analysis {
   readonly closures: ReadonlyMap<FlowFunction, Summary>;
   /**
    * What its flow's operations open, and those of the closures it makes, at any depth, by flow, at
-   * the `nodes` grain (copy-openings.ts).
+   * the `nodes` grain (copy-openings/index.ts).
    */
   readonly copyOpenings: ReadonlyMap<FlowFunction, readonly CopyOpening[]>;
 }

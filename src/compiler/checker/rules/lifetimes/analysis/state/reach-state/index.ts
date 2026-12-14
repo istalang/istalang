@@ -20,7 +20,7 @@
  * - **Through `clone`s alone** (proposal 25B, rule 2): a `clone`'s value shares with what it was
  *   cloned from by pairs that remember the values the `clone`s gave (`via`), and so does every pair
  *   derived through one (`through`); any other way of adding a pair makes it plain for good. The
- *   copy demands take a holder found only so as a `clone`'s partner (../../copy-openings.ts).
+ *   copy demands take a holder found only so as a `clone`'s partner (../../copy-openings/index.ts).
  * - **Through a captured variable's cell:** a closure holds the cell it captured as that
  *   variable's storage, so what it comes to reach through the cell it reaches through it alone
  *   (via.ts), which the copy demands count as no second holder of the variable's value.

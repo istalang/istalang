@@ -1,8 +1,8 @@
 /**
  * Copy events (proposal 25B, rules 1 and 2): an opening of a node with two holders or more where
  * not all but one came from `clone`. The `nodes` grain records who may hold each node an operation
- * opens (lifetimes/analysis/copy-openings.ts); this decides who still holds there, off the flow
- * (flow-facts.ts).
+ * opens (lifetimes/analysis/copy-openings/index.ts); this decides who still holds there, off the
+ * flow (flow-facts.ts).
  *
  * - **Still holding** at an opening: a variable alive after it or held the whole run, a temporary
  *   holding its value (no borrowing read), state the flow doesn't own; the opener itself, which is
@@ -27,12 +27,8 @@ import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { CopiedBy } from '../../diagnostics/copies.ts';
 import type { ValueId } from '../../surface/flow/flow-ir.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
-import type {
-  ClonePartner,
-  CopyHolder,
-  CopyOpening,
-  OpeningAt,
-} from '../lifetimes/analysis/copy-openings.ts';
+import type { ClonePartner, CopyHolder } from '../lifetimes/analysis/copy-openings/holders.ts';
+import type { CopyOpening, OpeningAt } from '../lifetimes/analysis/copy-openings/index.ts';
 import type { SummaryAt } from './blame.ts';
 import type { CopyFlow } from './flow-facts.ts';
 import { disposesAt, lettingGoAt } from './holders/disposals.ts';

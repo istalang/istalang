@@ -5,7 +5,7 @@
  * handle's field moves out what was read out of it (proposal 25B, rule 5).
  *
  * - **Sharing a node with state** (`stateShares`, proposal 25B, rule 2), which alone puts a value
- *   beside state code run unseen or a disposal opens (../copy-openings.ts): a read of state
+ *   beside state code run unseen or a disposal opens (../copy-openings/index.ts): a read of state
  *   (`nodeOrigins`): a value read behind a handle, a call's result holding what is behind an
  *   input's handle or an argument reading state, a cursor over one, a value made with one inside
  *   it, and a copy of any; and a value written into state, by a write behind a handle, as a part
@@ -32,7 +32,7 @@ import {
 } from '../../summaries/value-sources.ts';
 import type { Holder } from '../body.ts';
 import { isInputRooted, opened, written } from '../callers/inputs.ts';
-import { namesState } from '../copy-openings.ts';
+import { namesState } from '../copy-openings/holders.ts';
 import type { At } from '../state/bindings.ts';
 import { holdItemsOf, materialize } from '../state/flow-state/index.ts';
 import type { NodeId } from '../state/node-numbering.ts';

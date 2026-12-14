@@ -1,9 +1,9 @@
 /**
  * Where a disposal runs (proposal 25B, rule 6: a release judged as the call `dispose(x)`): the
  * `nodes` grain notes a disposal's opening wherever a value that may reach a disposable is let go
- * (lifetimes/analysis/copy-openings.ts), with the other holders of each node let go of there, and
- * this decides, as lowering lets go, whether a holder's last hold of one ends there, so `dispose`
- * may run, and which holders still hold as it does.
+ * (lifetimes/analysis/copy-openings/index.ts), with the other holders of each node let go of there,
+ * and this decides, as lowering lets go, whether a holder's last hold of one ends there, so
+ * `dispose` may run, and which holders still hold as it does.
  *
  * - **A release** lets go of its values and the held reads it names; one may dispose that is a
  *   variable still lingering (holder-ends.ts), or a temporary that may reach a disposable, holding
@@ -26,7 +26,8 @@ import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { ValueId } from '../../../surface/flow/flow-ir.ts';
 import { lettingGoOf } from '../../../surface/flow/releases.ts';
 import type { FlowPosition } from '../../../surface/flow/uses.ts';
-import type { CopyHolder, CopyOpening } from '../../lifetimes/analysis/copy-openings.ts';
+import type { CopyHolder } from '../../lifetimes/analysis/copy-openings/holders.ts';
+import type { CopyOpening } from '../../lifetimes/analysis/copy-openings/index.ts';
 import type { SummaryAt } from '../blame.ts';
 import type { CopyFlow } from '../flow-facts.ts';
 import { originOf } from '../flow-values.ts';
@@ -34,7 +35,8 @@ import { keepsByPosition } from '../keeps.ts';
 
 /**
  * Whether a disposal runs at `at`, an operation's position or a returning block's exit's, where
- * `opening` notes what it lets go of and who else holds each (lifetimes/analysis/copy-openings.ts).
+ * `opening` notes what it lets go of and who else holds each
+ * (lifetimes/analysis/copy-openings/index.ts).
  */
 export function disposesAt(
   copy: CopyFlow,

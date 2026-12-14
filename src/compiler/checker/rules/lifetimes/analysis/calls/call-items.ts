@@ -18,7 +18,7 @@ import type { Type } from '../../../../types/type/index.ts';
 import type { Input } from '../../input.ts';
 import type { Summary } from '../../summaries/summary.ts';
 import { opened, written } from '../callers/inputs.ts';
-import { noteCopyOpenings } from '../copy-openings.ts';
+import { noteCopyOpenings } from '../copy-openings/index.ts';
 import type { At, Bound } from '../state/bindings.ts';
 import type { FlowState } from '../state/flow-state/facts.ts';
 import { materialize } from '../state/flow-state/index.ts';

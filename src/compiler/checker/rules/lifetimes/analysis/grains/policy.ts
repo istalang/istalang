@@ -6,7 +6,7 @@
  * - **Findings:** only the `handles` grain checks writes for cycles, lifts requirements to its
  *   callers and reports; the `nodes` grain records openings, writes and moves instead
  *   (nodes.ts, ../callers/inputs.ts), which no `handles` analysis ever does, and each node its
- *   operations open with its holders there, for the copy demands (../copy-openings.ts).
+ *   operations open with its holders there, for the copy demands (../copy-openings/index.ts).
  * - **Lends:** the `nodes` grain sums up what a function does with its `&` parameters' places
  *   (calls/lends.ts).
  * - **Values made and read:** an unbounded value is transparent to the `handles` grain, a node of
@@ -38,7 +38,9 @@ import {
 export interface GrainPolicy {
   /** Whether it finds cycles: checks writes, lifts requirements and separations, reports. */
   readonly findsCycles: boolean;
-  /** Whether it records what its operations open, for the copy demands (../copy-openings.ts). */
+  /**
+   * Whether it records what its operations open, for the copy demands (../copy-openings/index.ts).
+   */
   readonly recordsCopies: boolean;
   /** Whether it sums up what it does with its `&` parameters' places (calls/lends.ts). */
   readonly sumsLends: boolean;

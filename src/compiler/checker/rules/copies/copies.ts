@@ -2,7 +2,7 @@
  * The copy demands (§7.2; proposal 25B, rule 2), over one checker's program: every copy of an
  * `Array` or `Map` a write makes traces back to a `clone` written in the source. A function's flow
  * and its closures' are read alike, each against the `nodes` grain's record of what its operations
- * open (lifetimes/analysis/copy-openings.ts).
+ * open (lifetimes/analysis/copy-openings/index.ts).
  *
  * - **A copy event with no cause** is an error where its extra holder appeared (blame.ts), whose
  *   fix wraps that expression in `clone`; where none is found, at the write itself.

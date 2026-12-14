@@ -40,7 +40,7 @@ import {
 } from '../summaries/summary-items.ts';
 import { liftedPairs, partWholes } from './callers/inputs.ts';
 import type { AnalysisContext } from './context.ts';
-import { CopyRecord } from './copy-openings.ts';
+import { CopyRecord } from './copy-openings/index.ts';
 import { cycleOf } from './cycles/cycles.ts';
 import type { FlowState } from './state/flow-state/facts.ts';
 import type { NodeId } from './state/node-numbering.ts';
@@ -99,7 +99,7 @@ export class BodyAnalysis {
   readonly lendsToCalls = new Map<string, LentToCall>();
   /** What it puts into an `any` whose witnesses only its instantiation names. */
   readonly conversions = new Map<string, Conversion>();
-  /** What its recording run notes for the copy demands (copy-openings.ts). */
+  /** What its recording run notes for the copy demands (copy-openings/index.ts). */
   readonly copies = new CopyRecord();
   /** Analyses a nested function, its closure made at `site`, its findings joining this one's. */
   readonly analyzeNested: (

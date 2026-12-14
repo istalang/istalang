@@ -14,9 +14,9 @@ import type { At, Bound } from './state/bindings.ts';
 import type { MadeClosure } from './state/flow-state/facts.ts';
 import { materialize } from './state/flow-state/index.ts';
 import type { NodeId } from './state/node-numbering.ts';
-import { throughCell } from './state/reach-state/via.ts';
 import type { Nodes } from './state/nodes.ts';
 import { endPathsFrom, endPathsThrough } from './state/paths.ts';
+import { throughCell } from './state/reach-state/via.ts';
 import { changeValue } from './state/value-change.ts';
 
 function slotsOf(nodes: Nodes, closure: MadeClosure, root: NodeId) {

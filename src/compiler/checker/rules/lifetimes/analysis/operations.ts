@@ -39,7 +39,7 @@ import { type LendingCallee, noteLends } from './calls/lends.ts';
 import { type GivenArgument, unseenGiven } from './calls/unseen-given.ts';
 import { checkEscapingCalls, putIntoAny, requiredEscaping } from './calls/witness-checks.ts';
 import { captureClosure, writeCell } from './captures.ts';
-import { noteDisposalOpening, noteReplacedOpening } from './copy-openings.ts';
+import { noteDisposalOpening, noteReplacedOpening } from './copy-openings/state-openings.ts';
 import {
   type At,
   closureBindings,
