@@ -151,11 +151,14 @@ const panicking = [
   '',
 ].join('\n');
 
+/** How `endedAs` renders a run that panicked. */
+const panickedRun = /^panicked: /u;
+
 it('unwinds a panic through held values the same in a debug and a release build', {
   timeout: slowTestTimeout,
 }, async () => {
   const { definition: broken } = compiledEncoded(panicking);
   const debug = await endedAs(builtModule(broken), undefined);
-  expect(debug).toMatch(/^panicked: /u);
+  expect(debug).toMatch(panickedRun);
   expect(await endedAs(releaseModule(broken), undefined)).toBe(debug);
 });
