@@ -98,6 +98,19 @@ and `LastUseMoves` calls it.
 - Every Definition on the corpus, std and FormBuilder is byte-identical to P2's (the `stdReuse`
   hashes and a corpus hash comparison show it).
 
+## P5 · Merge review fixes
+
+Structural, from the merge review (the human: fix all). A register's class has one home: a
+`registerClassOf` in `definition/analysis/forward.ts` gives `owning`, `borrowed`, `transient` or
+`plain`; `owningIn` is `class === 'owning'`, the verifier dispatches on the class, codegen's
+`holders.ts` drops `lifetime()`'s reconstruction, and lowering passes its transients through the
+same seam. "A conditional write writes only on its jump" gets one home beside `effectOf` (the
+optimizer's entry facts and the assignment verifier call it). Every open line of `debts.md` is paid.
+- No consumer reconstructs a register's class by elimination; one function answers it.
+- The going-on writes of a conditional write are computed in one place.
+- Every `debts.md` line is ticked.
+- Every Definition and emitted module on the corpus, std and FormBuilder is byte-identical to P4's.
+
 ## Out of scope (todo proposals)
 
 - Nullary-variant constants (dropped: brotli grows, research §2).
