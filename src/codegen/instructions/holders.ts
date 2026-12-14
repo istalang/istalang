@@ -4,9 +4,10 @@
  * go of by the runtime, a plain one needs neither. Each helper spells a statement an instruction's
  * line ends with (index.ts).
  *
- * - **A let-go names owning registers only,** never a plain one (the verifier refuses it,
- *   definition/analysis/forward.ts `owningIn`), so it is spelled as written, less what
- *   `emptyBefore` finds empty; the lifetime class spells only copies, constructions and moves.
+ * - **What an entry owns is `owningIn`'s** (definition/analysis/forward.ts, `EntryHolders.owning`):
+ *   a let-go names only owning registers (the verifier refuses any other), so it is spelled as
+ *   written, less what `emptyBefore` finds empty; a move empties only an owning register; the
+ *   lifetime class spells copies and constructions.
  */
 
 import { type Instruction, operandsOf } from '../../definition/instructions/instruction.ts';
@@ -24,17 +25,14 @@ export interface HolderScope {
 }
 
 /**
- * A holder scope over a whole entry: whether an instruction finds a register empty, and what a
+ * A holder scope over a whole entry: which registers own their values
+ * (definition/analysis/forward.ts `owningIn`), whether an instruction finds one empty, and what a
  * panic unwinding through it reads of its registers.
  */
 export interface EntryHolders extends HolderScope {
+  readonly owning: (register: Register) => boolean;
   readonly emptyBefore: (at: number, register: Register) => boolean;
   readonly unwinding: Pick<Unwinding, 'unwound' | 'readAfter'>;
-}
-
-/** Whether the register `index` holds a counted value, which moving out of it gives away. */
-function releasable(scope: HolderScope, index: Register): boolean {
-  return lifetime(scope, index) === 'counted';
 }
 
 export function lifetime(scope: HolderScope, index: Register) {
@@ -112,11 +110,11 @@ export function letGoOf(scope: EntryHolders, registers: readonly Register[], at:
 }
 
 /**
- * Empties each counted register `instruction` at `at` moves out of (`operandsOf`) and doesn't write
- * again, where a path after reads it (`emptiedAfter`); any other holds nothing to let go of.
+ * Empties each owning register `instruction` at `at` moves out of (`operandsOf`) and doesn't write
+ * again, where a path after reads it (`emptiedAfter`); moving out of a plain one copies it.
  */
 export function movedOut(scope: EntryHolders, instruction: Instruction, at: number): string {
   const { moved, written } = operandsOf(instruction);
-  const counted = moved.filter((each) => !written.includes(each) && releasable(scope, each));
-  return emptiedAfter(scope, counted, at);
+  const given = moved.filter((each) => !written.includes(each) && scope.owning(each));
+  return emptiedAfter(scope, given, at);
 }

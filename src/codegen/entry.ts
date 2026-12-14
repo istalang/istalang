@@ -19,6 +19,7 @@
  */
 
 import { emptyBefore } from '../definition/analysis/empty-registers.ts';
+import { owningIn } from '../definition/analysis/forward.ts';
 import { endsBlock, operandsOf } from '../definition/instructions/instruction.ts';
 import { unreachable } from '../foundation/structures/unreachable.ts';
 import { dictionaryPrologue } from './dictionaries.ts';
@@ -41,14 +42,16 @@ export interface EmittedEntry {
 
 /** The function of the entry `scope` describes. */
 export function emitEntry(
-  scope: Omit<EntryScope, 'jumps' | 'emptyBefore' | 'unwinding'>,
+  scope: Omit<EntryScope, 'jumps' | 'owning' | 'emptyBefore' | 'unwinding'>,
 ): EmittedEntry {
   const { entry, onFrames } = scope;
+  const owning = owningIn(entry, scope.types);
   const full: EntryScope = {
     ...scope,
     jumps: new Set(),
-    emptyBefore: emptyBefore(entry),
-    unwinding: unwindingOf(entry, scope.types),
+    owning,
+    emptyBefore: emptyBefore(entry, owning),
+    unwinding: unwindingOf(entry, owning),
   };
   const emitted = entry.instructions.map((instruction, pc) => ({
     text: emitInstruction(full, instruction, pc),

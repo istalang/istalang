@@ -9,9 +9,9 @@
  *   lands on the stop epilogue, which lets go of everything and stops. Both are written once, at
  *   `finish`, when every register is known, so no path can forget one (ir-first design, decision 5).
  *   Letting go of an empty register does nothing, so the epilogues list every owning register.
- * - **A plain value owns nothing** (definition/tables/type-facts.ts `lifetimeOf`): no holder of it
- *   is counted, so no let-go names its register, as none names a borrowed one or a transient's.
- *   The type table answers it (`Lifetimes`), once per register, whose type never changes.
+ * - **A let-go names only registers that own** (definition/analysis/forward.ts `ownsItsValue`):
+ *   no borrowed one, no plain one, whose holders nothing counts, and no transient's, whose cell the
+ *   runtime keeps; the type table says a type's lifetime class.
  * - An instruction is written at the span of the syntax it stands for, and finishing turns every
  *   span into its module's text positions, the one place lowering does.
  * - **A jump names its label** until finishing, which turns each into the position it is placed at
@@ -25,17 +25,18 @@
  *   per distinct column.
  */
 
+import { ownsItsValue } from '../../../../definition/analysis/forward.ts';
 import { encodeJson } from '../../../../definition/formats/codec.ts';
 import type { Instruction } from '../../../../definition/instructions/instruction.ts';
 import type { Register } from '../../../../definition/operands.ts';
 import type { DictionaryItem } from '../../../../definition/tables/dictionaries.ts';
 import type { RegisterEntry } from '../../../../definition/tables/functions.ts';
-import type { Lifetime } from '../../../../definition/tables/type-facts.ts';
 import type { TypeReference } from '../../../../definition/tables/types.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Span } from '../../../../foundation/text/span.ts';
 import { type AnchoredSpan, type SegmentBases, spanIn } from '../../../syntax/tree/positions.ts';
+import type { TypeTable } from '../../tables/type-table/index.ts';
 import { LastUseMoves } from './last-use-moves.ts';
 import {
   type CodeRange,
@@ -50,11 +51,6 @@ import {
 const intType: TypeReference = { kind: 'primitive', name: 'Int' };
 
 export const boolType: TypeReference = { kind: 'primitive', name: 'Bool' };
-
-/** How a backend keeps holders of a type's values, as the Definition's type table says. */
-export interface Lifetimes {
-  readonly lifetimeOf: (reference: TypeReference) => Lifetime;
-}
 
 /** A code entry's code as written, with the source each instruction stands for. */
 interface WrittenCode {
@@ -75,8 +71,7 @@ export class CodeWriter {
   readonly #items: DictionaryItem[] = [];
   readonly #slots = new Map<string, number>();
   readonly #dropped = new DroppedCode();
-  readonly #lifetimes: Lifetimes;
-  readonly #plain = new Map<Register, boolean>();
+  readonly #types: Pick<TypeTable, 'lifetimeOf'>;
   #result: Register | undefined;
   readonly #resultType: TypeReference;
   readonly #epilogue: Label;
@@ -84,10 +79,10 @@ export class CodeWriter {
   #returns: boolean;
   #parks: boolean;
 
-  /** A writer of an entry giving values of `result`, `lifetimes` its types' lifetime classes. */
-  constructor(result: TypeReference, lifetimes: Lifetimes) {
+  /** A writer of an entry giving values of `result`, `types` saying its types' lifetime classes. */
+  constructor(result: TypeReference, types: Pick<TypeTable, 'lifetimeOf'>) {
     this.#resultType = result;
-    this.#lifetimes = lifetimes;
+    this.#types = types;
     this.#epilogue = this.newLabel();
     this.#stopEpilogue = this.newLabel();
     this.#returns = false;
@@ -244,25 +239,17 @@ export class CodeWriter {
     return true;
   }
 
-  /** Of `registers`, once each, those a let-go lets go of: none borrowed, dropped, a transient's or plain. */
+  /** Of `registers`, once each, those a let-go lets go of: owning, neither dropped nor a transient's. */
   #owningOf(registers: readonly Register[]): Register[] {
-    return [...new Set(registers)].filter(
-      (register) =>
-        !(
-          this.isBorrowed(register) ||
-          this.#dropped.has(register) ||
-          this.#transients.has(register) ||
-          this.#isPlain(register)
-        ),
-    );
-  }
-
-  #isPlain(register: Register): boolean {
-    return memo(
-      this.#plain,
-      register,
-      () => this.#lifetimes.lifetimeOf(this.typeOf(register)) === 'plain',
-    );
+    const lifetimeOf = (reference: TypeReference) => this.#types.lifetimeOf(reference);
+    return [...new Set(registers)].filter((register) => {
+      const entry = this.#registers[register];
+      return (
+        entry !== undefined &&
+        !(this.#dropped.has(register) || this.#transients.has(register)) &&
+        ownsItsValue(entry, lifetimeOf)
+      );
+    });
   }
 
   /** A constant of the table, in a fresh register of `type`. */

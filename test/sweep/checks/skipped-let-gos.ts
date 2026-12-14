@@ -21,17 +21,17 @@ function wronglyEmpty(
   code: CodeFunction,
   types: readonly RunType[],
 ): { readonly claims: number; readonly wrong: string[] } {
-  const empty = emptyBefore(code);
   const owning = owningIn(code, types);
+  const empty = emptyBefore(code, owning);
   const mayOwn = mayOwnBefore(code, types);
   const wrong: string[] = [];
   let claims = 0;
   for (let at = 0; at < code.instructions.length; at += 1) {
     for (let register = 0; register < code.registers.length; register += 1) {
-      if (owning(register) && empty(at, register)) {
+      if (empty(at, register)) {
         claims += 1;
         const reached = mayOwn[at];
-        if (reached === undefined || reached.has(register)) {
+        if (!owning(register) || reached === undefined || reached.has(register)) {
           wrong.push(`${code.name}: r${String(register)} before ${String(at)}`);
         }
       }

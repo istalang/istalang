@@ -16,9 +16,13 @@
 
 import { type Instruction, successorsOf } from '../instructions/instruction.ts';
 import type { Register } from '../operands.ts';
-import { type CodeFunction, transientRegistersOf } from '../tables/functions.ts';
-import { lifetimeOf } from '../tables/type-facts.ts';
-import type { RunType } from '../tables/types.ts';
+import {
+  type CodeFunction,
+  type RegisterEntry,
+  transientRegistersOf,
+} from '../tables/functions.ts';
+import { type Lifetime, lifetimeOf } from '../tables/type-facts.ts';
+import type { RunType, TypeReference } from '../tables/types.ts';
 
 /** What an instruction does to the state, and the rules it breaks there. */
 interface Judged<State> {
@@ -95,24 +99,27 @@ function joinedInto<State>(
   return issue === undefined ? [] : [`at ${String(next)}: ${issue}`];
 }
 
+/**
+ * Whether a register declared as `entry` owns its value (the banner): neither borrowed nor plain,
+ * `lifetimeClass` saying its type's (../tables/type-facts.ts `lifetimeOf`); a transient's cell aside,
+ * which only `owningIn` knows.
+ */
+export function ownsItsValue(
+  entry: RegisterEntry,
+  lifetimeClass: (reference: TypeReference) => Lifetime,
+): boolean {
+  return !entry.borrowed && lifetimeClass(entry.type) === 'counted';
+}
+
 /** Whether a register of `code` owns its value (the banner); `types` its types. */
 export function owningIn(
   code: CodeFunction,
   types: readonly RunType[],
 ): (register: Register) => boolean {
   const transients = new Set<Register>(transientRegistersOf(code));
-  const plain = plainIn(code, types);
-  return (register) =>
-    !(transients.has(register) || code.registers[register]?.borrowed === true || plain(register));
-}
-
-/** Whether a register of `code`, owning by its declaration, holds a plain value, owning nothing. */
-export function plainIn(
-  code: CodeFunction,
-  types: readonly RunType[],
-): (register: Register) => boolean {
+  const lifetime = (reference: TypeReference) => lifetimeOf(types, reference);
   return (register) => {
     const entry = code.registers[register];
-    return entry !== undefined && !entry.borrowed && lifetimeOf(types, entry.type) === 'plain';
+    return entry !== undefined && !transients.has(register) && ownsItsValue(entry, lifetime);
   };
 }
