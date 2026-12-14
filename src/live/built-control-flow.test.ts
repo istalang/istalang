@@ -10,7 +10,7 @@ import { expect, it } from 'vitest';
 import { slowTestTimeout } from '../../test/timeouts.ts';
 import { builtModule, releaseModule } from '../codegen/build/built-module.ts';
 import { compiledEncoded } from '../compiler/compile.test-kit.ts';
-import { builtProgram, endedAs } from './built-program.test-kit.ts';
+import { endedAs } from './built-program.test-kit.ts';
 
 const source = [
   'struct Item { name: String, qty: Int }',
@@ -154,12 +154,8 @@ const panicking = [
 it('unwinds a panic through held values the same in a debug and a release build', {
   timeout: slowTestTimeout,
 }, async () => {
-  const outcome = async (text: string) => {
-    const ended = await (await builtProgram(text)).start({});
-    return { kind: ended.kind, message: 'message' in ended ? ended.message : undefined };
-  };
   const { definition: broken } = compiledEncoded(panicking);
-  const debug = await outcome(builtModule(broken));
-  expect(debug.kind).toBe('panicked');
-  expect(await outcome(releaseModule(broken))).toEqual(debug);
+  const debug = await endedAs(builtModule(broken), undefined);
+  expect(debug).toMatch(/^panicked: /u);
+  expect(await endedAs(releaseModule(broken), undefined)).toBe(debug);
 });
