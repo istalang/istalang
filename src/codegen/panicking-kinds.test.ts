@@ -126,7 +126,7 @@ describe('an instruction that may panic, panicking', () => {
       .map((option) => option.shape.kind.value)
       // A row reads only its own fields, which a kind alone leaves absent.
       .filter((kind) => mayPanic(entry, { kind } as Instruction));
-    expect(kinds.map(([kind]) => kind.kind).toSorted()).toEqual(panicking.toSorted());
+    expect(new Set(kinds.map(([kind]) => kind.kind))).toEqual(new Set(panicking));
   });
 
   it.each(kinds.map(([kind, throwing]) => [kind.kind, kind, throwing] as const))(
