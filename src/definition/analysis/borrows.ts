@@ -46,7 +46,15 @@ export function borrowSources(code: CodeFunction): BorrowSources {
 
 /** Whether `register` is `source`, or borrows from it at any depth. */
 export function borrowsFrom(register: Register, source: Register, sources: BorrowSources): boolean {
-  return register === source || reachedFrom(register, sources, () => false).has(source);
+  if (register === source) {
+    return true;
+  }
+  for (const each of reachedFrom(register, sources)) {
+    if (each === source) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /**
@@ -58,24 +66,21 @@ export function ownersOf(
   sources: BorrowSources,
   tracked: (register: Register) => boolean,
 ): readonly Register[] {
-  return [...reachedFrom(register, sources, tracked)].filter(tracked);
+  return [...reachedFrom(register, sources)].filter(tracked);
 }
 
-/** Every register `register` borrows from at any depth, each once, in the order reached, not past a `stop`. */
-function reachedFrom(
-  register: Register,
-  sources: BorrowSources,
-  stop: (register: Register) => boolean,
-): ReadonlySet<Register> {
+/**
+ * Every register `register` borrows from at any depth, each once, in the order reached. An owning
+ * register is never borrowed, so it has no sources and the walk ends there.
+ */
+function* reachedFrom(register: Register, sources: BorrowSources): Generator<Register> {
   const reached = new Set<Register>();
   const pending = [...(sources.get(register) ?? [])];
   for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
     if (!reached.has(next)) {
       reached.add(next);
-      if (!stop(next)) {
-        pending.push(...(sources.get(next) ?? []));
-      }
+      yield next;
+      pending.push(...(sources.get(next) ?? []));
     }
   }
-  return reached;
 }

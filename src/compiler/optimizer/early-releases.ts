@@ -94,7 +94,7 @@ function earlyReleaseAt(
     labelled(at) ||
     made === undefined ||
     operandsOf(made).written.includes(dst) ||
-    operandsOf(made).read.some((read) => read === dst || borrowsFrom(read, dst))
+    operandsOf(made).read.some((read) => borrowsFrom(read, dst))
   ) {
     return undefined;
   }
