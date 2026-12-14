@@ -21,6 +21,7 @@ const scopeOf = (): EntryScope => ({
   constants: [],
   dictionaries: [],
   onFrames: false,
+  owning: () => true,
   emptyBefore: () => false,
   unwinding: { unwound: [], readAfter: () => true },
 });

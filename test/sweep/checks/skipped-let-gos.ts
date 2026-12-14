@@ -21,8 +21,8 @@ function wronglyEmpty(
   code: CodeFunction,
   types: readonly RunType[],
 ): { readonly claims: number; readonly wrong: string[] } {
-  const empty = emptyBefore(code);
-  const owning = owningIn(code);
+  const owning = owningIn(code, types);
+  const empty = emptyBefore(code, owning);
   const mayOwn = mayOwnBefore(code, types);
   const wrong: string[] = [];
   let claims = 0;

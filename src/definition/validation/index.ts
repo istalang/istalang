@@ -67,7 +67,7 @@ export function validationIssues(definition: Definition): readonly string[] {
       );
       issues.push(
         ...ownershipIssues(entry, definition.types).map((issue) => `${entry.name}: ${issue}`),
-        ...lendIssues(entry).map((issue) => `${entry.name}: ${issue}`),
+        ...lendIssues(entry, definition.types).map((issue) => `${entry.name}: ${issue}`),
       );
     }
   });

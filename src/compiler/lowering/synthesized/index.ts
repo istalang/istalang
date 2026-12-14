@@ -68,7 +68,7 @@ export class SynthesizedCode implements CodeContext {
     this.tables = context.tables;
     this.span = span;
     this.mode = signature.mode;
-    this.code = new CodeWriter(signature.result);
+    this.code = new CodeWriter(signature.result, context.tables.types);
     this.parameters = signature.parameters.map((type) => this.code.borrow(type));
     this.captures = (signature.captures ?? []).map((type) => this.code.borrow(type));
   }

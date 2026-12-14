@@ -26,7 +26,7 @@ describe('the ownership verifier', () => {
         callee: { kind: 'entry', function: 0 },
         arguments: [{ kind: 'value', register: 1 }],
       },
-      { kind: 'return', value: 2, releasing: [1, 3] },
+      { kind: 'return', value: 2, releasing: [1] },
     ]);
     expect(ownershipIssues(code, [])).toEqual([
       'at 6 (call): reads register 1, moved out of on some path.',
@@ -45,7 +45,7 @@ describe('the ownership verifier', () => {
         arguments: [{ kind: 'value', register: 1 }],
       },
       { kind: 'constant', dst: 2, constant: 1 },
-      { kind: 'return', value: 2, releasing: [1, 3] },
+      { kind: 'return', value: 2, releasing: [1] },
     ]);
     expect(ownershipIssues(code, [])).toEqual([]);
   });
@@ -122,6 +122,39 @@ describe('the ownership verifier', () => {
     };
     expect(ownershipIssues(code, [])).toEqual([
       'at 1 (letGo): lets go of register 0 at its last use, though its value may reach a disposable.',
+    ]);
+  });
+
+  it('passes a plain register read after a move out of it, and refuses a let-go of one', () => {
+    const moved = handWrittenEntry([
+      { kind: 'constant', dst: 3, constant: 0 },
+      { kind: 'move', dst: 3, src: 3 },
+      { kind: 'tuple', dst: 2, elements: [3] },
+      { kind: 'copy', dst: 3, src: 3 },
+      { kind: 'return', value: 2, releasing: [] },
+    ]);
+    expect(ownershipIssues(moved, [])).toEqual([]);
+    const released = handWrittenEntry([
+      { kind: 'constant', dst: 3, constant: 0 },
+      { kind: 'constant', dst: 2, constant: 1 },
+      { kind: 'letGo', registers: [3] },
+      { kind: 'return', value: 2, releasing: [3] },
+    ]);
+    expect(ownershipIssues(released, [])).toEqual([
+      'at 2 (letGo): lets go of register 3, which owns nothing.',
+      'at 3 (return): lets go of register 3, which owns nothing.',
+    ]);
+  });
+
+  it('refuses a counted register read after a move out of it', () => {
+    const code = handWrittenEntry([
+      { kind: 'constant', dst: 1, constant: 0 },
+      { kind: 'move', dst: 2, src: 1 },
+      { kind: 'copy', dst: 1, src: 1 },
+      { kind: 'return', value: 2, releasing: [1] },
+    ]);
+    expect(ownershipIssues(code, [])).toEqual([
+      'at 2 (copy): reads register 1, moved out of on some path.',
     ]);
   });
 
