@@ -2,12 +2,14 @@
  * The reach state keeps what a value was read out of through every update that hands it on: a
  * value reaching only what another reaches (`link` inside, `share`) holds some of what that one
  * was read out of, whatever paths in between have ended. Reading through a handle keeps reach's
- * direction: what the handle only reaches doesn't come to reach what is read through it.
+ * direction: what the handle only reaches doesn't come to reach what is read through it. A
+ * closure's hold of a captured variable's cell traces what it reaches through it.
  */
 
 import { describe, expect, it } from 'vitest';
 import { ReachState } from './index.ts';
 import { link } from './link.ts';
+import { throughCell } from './via.ts';
 
 const [whole, part, held, copy, read] = [0, 1, 2, 3, 4] as const;
 
@@ -53,5 +55,35 @@ describe('a value read through a handle', () => {
     reach.fresh(content);
     reach.readThrough(content, cell);
     expect([reach.reaches(deep, content), reach.reaches(sharer, content)]).toEqual([false, true]);
+  });
+});
+
+describe('a captured variable held through its cell', () => {
+  /** A closure holding a variable's cell, which holds the variable's value, and one holding both. */
+  function captured(): ReachState {
+    const [cell, value, closure, handle] = [0, 1, 2, 3] as const;
+    const reach = new ReachState();
+    for (const node of [cell, value, closure, handle]) {
+      reach.fresh(node);
+    }
+    reach.hold(cell, value);
+    reach.hold(closure, cell, throughCell(cell));
+    reach.hold(handle, closure);
+    return reach;
+  }
+
+  it('reaches the value through that cell alone, and so does what holds the closure', () => {
+    const reach = captured();
+    const cellsOf = (holder: number) => {
+      const held = reach.heldBy(holder, 1);
+      return held === 'plain' || held === false ? held : [...held.cells];
+    };
+    expect([cellsOf(2), cellsOf(3)]).toEqual([[0], [0]]);
+  });
+
+  it('reaches the value plainly once another way holds it too', () => {
+    const reach = captured();
+    reach.hold(3, 1);
+    expect(reach.heldBy(3, 1)).toBe('plain');
   });
 });

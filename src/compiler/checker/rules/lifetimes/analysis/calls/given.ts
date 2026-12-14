@@ -57,7 +57,8 @@ export function giveResult(
   // A `clone` shares with what it was cloned from through the value it gives (rule 2).
   const { instance } = made;
   const cloned = instance?.kind === 'call' && analysis.context.isClone(instance.call.function);
-  giveValue(at, into, immediateResult(at, result, bound), cloned ? new Set([into]) : undefined);
+  const via: Via = cloned ? { clones: new Set([into]), cells: new Set() } : undefined;
+  giveValue(at, into, immediateResult(at, result, bound), via);
   givePartsApart(at, into, result, bound);
   giveItems(at, into, result, bound);
   for (const node of heldByResult(at, made, { summary, bound, places })) {
