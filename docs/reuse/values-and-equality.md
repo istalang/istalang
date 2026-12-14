@@ -13,7 +13,7 @@ tags: [reuse, values, equality, maps, json, natives, runtime]
 ## Units
 
 - narrow a `Value` to composite, array, map or closure → `isComposite` (`src/definition/values/values.ts`), `elementsOf`, `mapValueOf`, `handleTarget`, `closureOf` (`src/definition/values/kinds.ts`)
-- build a tuple, struct, variant, array, map or closure, from TypeScript or compiled code (the run's `builders`) → `tupleValue`, `structValue`, `variantValue`, `arrayValue`, `mapValue`, `closureValue` (`src/definition/values/builders.ts`), each composite's one layout, its count of holders reserved
+- build a tuple, struct, variant, array, map or closure, from TypeScript or compiled code (the run's `builders`) → `tupleValue`, `structValue`, `variantValue`, `arrayValue`, `mapValue`, `closureValue` (`src/definition/values/builders.ts`), each composite's one layout, its count of holders reserved (`holders`, none by default; compiled code's are born held by their register)
 - make a handle to a heap object, or a value of an extern type holding its payload → `handleTo`, `externValue` (`src/definition/values/builders.ts`)
 - read or replace a composite's children or depth, or get the maximum persisted value depth → `childValues`, `withChildValues` (`src/definition/values/values.ts`), `depthOf`, `maximumDepth` (`src/definition/values/depth.ts`)
 - rebuild a value with some of its parts replaced, at any depth, on a stack of its own → `replacingParts` (`src/definition/values/replacing.ts`)
