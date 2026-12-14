@@ -59,11 +59,13 @@ type; and the instantiated code states each plain entry's arity beside its entri
   at a `call` (`run/compiled/traces.ts`), since the stack runs out wherever the depth the run began at puts
   it in the cycle, a helper an instruction calls included.
 
-- **Control** is blocks and loops (`control/structured.ts`) in every entry that runs on no frame
+- **Control** is blocks and loops (`control/structured/`) in every entry that runs on no frame
   record and whose control flow is reducible (`definition/analysis/cfg.ts`): Ramsey's "Beyond
-  Relooper", each block placed after its immediate dominator, a block entered once following its
-  dominator's last line directly, every other wrapped in a labeled block its edges `break` out of,
-  a loop's header a labeled `for (;;)` its back edges `continue`. A frame entry, which resumes by
+  Relooper", each block placed after or under its immediate dominator: a block entered once by an
+  arm of the dominator's branch or `switch` under that arm's `if`/`else` or `case`, one entered once
+  otherwise right after the dominator's last line, every other wrapped in a labeled block its
+  edges `break` out of; a loop's header a labeled `for (;;)` its back edges `continue`. Past a
+  nesting depth V8 parses, the entry jumps through `pc` instead. A frame entry, which resumes by
   position, and an irreducible one jump through `pc` in a `for (;;) switch (pc)` instead
   (`control/jumping.ts`), a case only where a line goes somewhere other than the next instruction.
   Either way, one instruction per line.

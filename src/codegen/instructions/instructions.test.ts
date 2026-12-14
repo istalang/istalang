@@ -11,7 +11,7 @@ import type { Place } from '../../definition/instructions/places.ts';
 import type { CodeFunction } from '../../definition/tables/functions.ts';
 import type { Edges } from '../control/edges.ts';
 import { unwindingOf } from '../unwinding.ts';
-import { type EntryScope, emitInstruction as emitWithEdges } from './index.ts';
+import { type EntryScope, emitInstruction } from './index.ts';
 
 const scopeOf = (): EntryScope => ({
   index: 0,
@@ -33,27 +33,28 @@ const noEdges: Edges = {
   dispatch: () => '',
 };
 
-const emitInstruction = (scope: EntryScope, instruction: Instruction, at: number) =>
-  emitWithEdges(scope, instruction, at, noEdges);
+/** The line of `instruction`, at `at`, going on nowhere but on. */
+const emitted = (scope: EntryScope, instruction: Instruction, at: number) =>
+  emitInstruction(scope, instruction, at, noEdges);
 
 describe('a lend', () => {
   const place: Place = { root: { kind: 'cell', register: 0 }, path: [{ kind: 'element', key: 1 }] };
 
   it('refers to its element by the key its register holds', () => {
-    expect(emitInstruction(scopeOf(), { kind: 'lend', into: 2, place }, 0)).toBe(
+    expect(emitted(scopeOf(), { kind: 'lend', into: 2, place }, 0)).toBe(
       `r2 = lend("cell", r0, [{ kind: 'element', key: r1 }]);`,
     );
   });
 
   it('empties its register as it ends where an unwinding after would end it again', () => {
-    expect(emitInstruction(scopeOf(), { kind: 'endLend', reference: 2 }, 0)).toBe(
+    expect(emitted(scopeOf(), { kind: 'endLend', reference: 2 }, 0)).toBe(
       'endLend(r2); r2 = undefined;',
     );
     const readNowhere: EntryScope = {
       ...scopeOf(),
       unwinding: { unwound: [], readAfter: () => false },
     };
-    expect(emitInstruction(readNowhere, { kind: 'endLend', reference: 2 }, 0)).toBe('endLend(r2);');
+    expect(emitted(readNowhere, { kind: 'endLend', reference: 2 }, 0)).toBe('endLend(r2);');
     const unit = { kind: 'primitive', name: 'Unit' } as const;
     const lent = codeEntry(
       [0, 1, 2].map(() => ({ type: { kind: 'reference', to: unit }, borrowed: true }) as const),
@@ -76,8 +77,8 @@ describe('a let-go', () => {
   const letGo: Instruction = { kind: 'letGo', registers: [0, 1] };
 
   it('lets go of only the registers some path reaching it leaves holding a value', () => {
-    expect(emitInstruction(emptying([1]), letGo, 0)).toBe('r0 = letGo(r0);');
-    expect(emitInstruction(emptying([0, 1]), letGo, 0)).toBe('');
+    expect(emitted(emptying([1]), letGo, 0)).toBe('r0 = letGo(r0);');
+    expect(emitted(emptying([0, 1]), letGo, 0)).toBe('');
   });
 
   it('empties only the registers a path after reads', () => {
@@ -85,7 +86,7 @@ describe('a let-go', () => {
       ...emptying([]),
       unwinding: { unwound: [], readAfter: (_, register) => register === 0 },
     };
-    expect(emitInstruction(readingFirst, letGo, 0)).toBe('r0 = letGo(r0, r1);');
+    expect(emitted(readingFirst, letGo, 0)).toBe('r0 = letGo(r0, r1);');
   });
 });
 
@@ -96,7 +97,7 @@ describe('a construction', () => {
   };
   const borrowed = { ...counted, borrowed: true };
   const built = (dst: CodeFunction['registers'][number]) =>
-    emitInstruction(
+    emitted(
       { ...scopeOf(), entry: codeEntry([dst], []) },
       { kind: 'tuple', dst: 0, elements: [] },
       0,
