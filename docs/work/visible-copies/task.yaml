@@ -58,3 +58,14 @@ phases:
     worktree: own
   - id: p5
     title: Missed copies and dead clones
+  - id: p6
+    title: Std checked by the copy rules
+  - id: p7a
+    title: Catches and clears cover only live owners
+    worktree: own
+  - id: p7b
+    title: Constructions born held
+    worktree: own
+  - id: p7c
+    title: Cheap copy precision, generic T measured
+    needs: [p6]
