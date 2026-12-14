@@ -4,7 +4,7 @@
 - [Reuse docs](feedback_reuse_docs.md) — reusable units indexed in docs/reuse/ by caller need; AGENTS.md stays static
 - [Test iteration](feedback_test-iteration.md) — iterate on affected tests only; full vitest suite once at the end
 - [tsm](feedback_tsm.md) — use ts-refactor/tsm for TS queries and refactors; report tsm issues to solu via hcom
-- [Biome in worktrees](project_biome-worktrees.md) — symlinked node_modules makes biome false-clean; lint against a cloned node_modules
+- [Worktree node_modules](project_biome-worktrees.md) — symlink makes biome false-clean; clone needs .bin/ista link, no nesting, no .vite caches
 - [Build on constructs](feedback_build-on-constructs.md) — features in Istalang over existing constructs, no new builtins; read docs/reuse; verify scouts
 - [Examine when finished](feedback_examine-when-finished.md) — fork bumi/teri examiners once the whole unfinished phase is done, not per commit
 - [Worktree base](project_worktree-base.md) — `-w` worktrees start at old b390cfe8; reset forks to main first
