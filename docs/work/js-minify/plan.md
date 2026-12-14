@@ -102,5 +102,5 @@ and `LastUseMoves` calls it.
 
 - Nullary-variant constants (dropped: brotli grows, research §2).
 - Retiring `LastUseMoves` into the pass.
-- Folding after optimizing: the human asked for it after P2; researched in `research/folding-after-optimize.md`, phased once that lands.
+- Folding after optimizing: dropped by the human after research (`research/folding-after-optimize.md`): nothing folds differently, at about +5% compile time and an optimizer seam into lowering; `registersLeft` stays lowering's.
 - The handed-argument block spelling (`{ const h0 = rX; … }`, about −1K).
