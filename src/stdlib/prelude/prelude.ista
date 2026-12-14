@@ -9,7 +9,7 @@
 # they say otherwise. `UnboundedSize` marks the containers whose natives change them in place.
 
 import resultOfEnding from '/std/_endings'
-import Holds, Keeps, Takes, UnboundedSize from '/std/lifetimes'
+import Holds, Keeps, Sends, Takes, UnboundedSize from '/std/lifetimes'
 import Float, Int from '/std/math'
 import String from '/std/strings'
 
@@ -70,8 +70,7 @@ K fn onAwait<T, K in Persistence>(self: Future<T, K>, done: Resolver<T, K>):
   if _registered(_decidedBy(resolution)) is _Call as waiting:
     _awaiting(waiting, holding)
   if _settled(self):
-    # The future keeps holding its value, so what `done` decides with is a second holder of it.
-    _ = _decides(done, clone(_valueOf(self)))
+    _ = _decides(done, _valueOf(self))
   else: _awaitedBy(_registeredOn(self, done))
 
 # Registers `done` on `future`, dropping those registered that can't decide any more; what waits on
@@ -586,7 +585,8 @@ extern ista fn _ended<T: Sendable>(self: Instance<T>) -> Future<(
 # Starts `f` as a new, independent instance once the caller's segment commits, and goes on at once
 # (§17.1). The instance awaits the future `f` gives and ends with its value, so `spawn purchase(req)`,
 # the short form of a trailing lambda (§6.5), reads `req` and calls `purchase` there, async or not.
-extern ista fn spawn<R>(esc f: sendable ista async fn() -> R) -> Instance<R>
+@Sends
+extern ista fn spawn<R>(f: sendable ista async fn() -> R) -> Instance<R>
 
 # A slot (§15.1), empty or full: full, its one value is its contents' one item, so a value of any type,
 # `none` among them, fills it. Its waiting operations are one queue, longest waiter first, which

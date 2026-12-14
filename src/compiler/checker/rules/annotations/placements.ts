@@ -95,12 +95,8 @@ export const placements: Record<
       ? undefined
       : (at) => checkerDiagnostics.unboundedSizeOutsideStd(at);
   },
-  takes: (place, { isStd }) => {
-    if (place.kind !== 'function') {
-      return 'elsewhere';
-    }
-    return isStd ? undefined : (at) => checkerDiagnostics.takesOutsideStd(at);
-  },
+  takes: (place, context) => stdFunctionOnly(place, context, 'Takes'),
+  sends: (place, context) => stdFunctionOnly(place, context, 'Sends'),
   any: (place) =>
     place.kind === 'field' || place.kind === 'function' || place.kind === 'struct'
       ? undefined
@@ -109,6 +105,16 @@ export const placements: Record<
 
 function functionOnly(place: Placed): 'elsewhere' | undefined {
   return place.kind === 'function' ? undefined : 'elsewhere';
+}
+
+/** Where `@<name>`, a claim about natives, stands: on a function of the std alone. */
+function stdFunctionOnly(place: Placed, { isStd }: PlaceFacts, name: string) {
+  if (place.kind !== 'function') {
+    return 'elsewhere';
+  }
+  return isStd
+    ? undefined
+    : (at: AnchoredSpan) => checkerDiagnostics.stdFunctionClaimOutsideStd(at, name);
 }
 
 /** How a diagnostic names `place`. */

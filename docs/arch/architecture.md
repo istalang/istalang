@@ -242,7 +242,7 @@ src/
                                                                  openings the `nodes` grain's recording run notes, analysis/copy-openings/index.ts, against the
                                                                  flow's holders, where each lets go by rule 3's table (holders/holder-ends.ts, over liveness.ts and
                                                                  hand-overs.ts, as lowering lets go; holders/disposals.ts decides where a disposal the grain notes
-                                                                 runs, code that may open the state the `nodes` grain finds read), and its keeps), lifetimes/ (what the std's externs hold, keep and take: `lifetimes`' `@Holds`, `@UnboundedSize`, `@Keeps`, `@Takes`, read
+                                                                 runs, code that may open the state the `nodes` grain finds read), and its keeps), lifetimes/ (what the std's externs hold, keep, take and send: `lifetimes`' `@Holds`, `@UnboundedSize`, `@Keeps`, `@Takes`, `@Sends`, read
                                                                  by what a value holds, types/properties/value-walk.ts, through the checker's `externHeldOf`; and
                                                                  static lifetimes, the cycles reaching a disposable it rejects, `checker.reachesDisposable`:
                                                                  lifetimes.ts the entries over functions and their SCC groups, run at two grains (grain-run.ts):

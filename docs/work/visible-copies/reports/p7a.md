@@ -44,7 +44,7 @@ SHIPPED:
   - 0d13b8d8d: refactor, liveness and one reader model, release output byte-identical;
   - 1886f5dfb: fix, context constants may panic and a park never does;
   - 70cbd9bee: test and docs;
-  - 5b6c3cfe7: `mayPanic` as one query, the test's kinds derived from it, tracker B267; release
+  - 5b6c3cfe7: `mayPanic` as one query, the test's kinds derived from it, tracker B268; release
     output byte-identical to 1886f5dfb.
 DEVIATED:
 - `analysis/` is a folder in the `definition` depcruise layer, not a new layer in
@@ -63,13 +63,13 @@ DEVIATED:
 PLAN IMPACT: js-minify replans on main with `effectOf` at `definition/instructions/effects.ts`,
 `forwardAnalysis`/`liveBefore` in `definition/analysis/`, and `mayPanic` on the effect table.
 DEFERRED: none
-DEBT FILED: tracker B267 (medium): the host's stack running out inside a runtime helper is not
+DEBT FILED: tracker B268 (medium): the host's stack running out inside a runtime helper is not
 modelled by `mayPanic`; signed off by dara. mihu's row (effect table and solvers under validation/)
 paid in this phase, ticked.
 QA: (nobu, first, at 82a188e16) "VERDICT: fail … Plan § P7a, 2nd criterion — a test must throw from every may-throw instruction kind with an owned value live. Only 2 of the 12 kinds that default to `mayPanic: true` are covered: `call` and `primitive`. … UNCOVERED … `contextConstant` and `makeContextConstant` have `mayPanic: false` although the runtime can panic there … ROOT CAUSES — A claim with no oracle." (at 1886f5dfb) "VERDICT: fail. This is a small lint fix … the earlier violation is resolved … On a clean copy of `1886f5dfb` I forced `mayPanic` to false for each of the 13 kinds in turn. Each time exactly one test failed. … UNCOVERED — The list of kinds in `panicking-kinds.test.ts` is hand-kept." (at 70cbd9bee) "VERDICT: pass, recorded with `herd verdict p7a approve` at tip `70cbd9bee`. … Still open, unchanged from before: the list of kinds in `panicking-kinds.test.ts` is hand-kept … I left the plan's 'new layer in `dependency-layers.mjs`' wording unresolved." (at 5b6c3cfe7) "VERDICT: pass … `panicking-kinds.test.ts` now takes its list of kinds from the effect table, so a may-panic kind with no test case fails … the full `test/sweep` passes including `exactCatches` (2940 tests)."
-REVIEW: (mihu, first) "VERDICT: changes required … QUALITY — must fix 1. clean-dev:cohesion + clean-dev:no-double-standards — `readsBefore` … is a generic backward dataflow solver … hand-rolled … 2. clean-dev:dry — the reader model is written twice … CORRECTNESS … 3. Question (may be load-bearing): before this phase, a host stack overflow inside any helper still unwound exactly … If yes, this narrows an existing guarantee and needs the human's sign-off. … QUALITY — filed as debt 1. `effectOf` … and `forwardAnalysis` live in validation/ … ROOT CAUSES The Definition's dataflow infrastructure … grew inside the ownership verifier." (at 0d13b8d8d) "APPROVE. Both must-fix items are fixed … The stack-overflow trade-off going to the lead as a RISK is the right call." (at 1886f5dfb) "APPROVE … Nit (scout rule): the Effect.mayPanic TSDoc … still lists 'a resumed wait'" (fixed). (at 70cbd9bee) "APPROVE." (at 5b6c3cfe7) "APPROVE. mayPanic is one query, the completeness test derives its kinds from the table, and B267 is filed."
+REVIEW: (mihu, first) "VERDICT: changes required … QUALITY — must fix 1. clean-dev:cohesion + clean-dev:no-double-standards — `readsBefore` … is a generic backward dataflow solver … hand-rolled … 2. clean-dev:dry — the reader model is written twice … CORRECTNESS … 3. Question (may be load-bearing): before this phase, a host stack overflow inside any helper still unwound exactly … If yes, this narrows an existing guarantee and needs the human's sign-off. … QUALITY — filed as debt 1. `effectOf` … and `forwardAnalysis` live in validation/ … ROOT CAUSES The Definition's dataflow infrastructure … grew inside the ownership verifier." (at 0d13b8d8d) "APPROVE. Both must-fix items are fixed … The stack-overflow trade-off going to the lead as a RISK is the right call." (at 1886f5dfb) "APPROVE … Nit (scout rule): the Effect.mayPanic TSDoc … still lists 'a resumed wait'" (fixed). (at 70cbd9bee) "APPROVE." (at 5b6c3cfe7) "APPROVE. mayPanic is one query, the completeness test derives its kinds from the table, and B268 is filed."
 RISK:
-- Signed off by dara, filed as B267: the host's stack running out inside a runtime helper leaks the
+- Signed off by dara, filed as B268: the host's stack running out inside a runtime helper leaks the
   innermost frame's unlisted registers on a termination, where it let go of an unheld value before.
 - The `mayPanic: false` rows are the soundness claim, and they have no runtime oracle: a wrong
   `false` leaks on termination, a wrong `true` only costs bytes.

@@ -31,6 +31,7 @@
 import * as json, Decodable, Encodable, Json from '/std/json'
 import resultOfEnding from '/std/_endings'
 import Inbox from '/std/inbox'
+import Sends from '/std/lifetimes'
 
 # The instance's name: a context's key, or what its parent's spawn made it; a live run's, as its
 # host started it (§17.3).
@@ -47,11 +48,12 @@ ista async fn commit():
 # Runs `f` as an instance of its own and waits for its end (§17.1): `f`'s result, or its panic as an
 # `Err`. The panic also terminates that instance at once, disposing what it holds, so no operator
 # has to.
-ista fn isolate<T: Sendable>(esc f: sendable ista async fn() -> T) -> Future<Result<T>, Ista>:
+ista fn isolate<T: Sendable>(f: sendable ista async fn() -> T) -> Future<Result<T>, Ista>:
   _isolated(f).result()
 
 # Spawns `f` as an instance a panic terminates at once.
-extern ista fn _isolated<T>(esc f: sendable ista async fn() -> T) -> Instance<T>
+@Sends
+extern ista fn _isolated<T>(f: sendable ista async fn() -> T) -> Instance<T>
 
 # The host's store, where contexts live (§17.1): `ista run`'s `--store`, memory without it, and a
 # test's own under a test.
@@ -107,45 +109,45 @@ live fn onAwait<R>(self: Call<R>, done: Resolver<Result<R>, Live>):
 live fn call<R: Sendable>(
   self: Runtime
   key: String
-  esc f: sendable ista async fn() -> R
+  f: sendable ista async fn() -> R
 ) -> Call<R>:
   if "/" in key:
     panic("A context's key '" + key + "' holds a '/', which only spawned instances' names do (§17.1).")
-  Call<R>{result: _call(self->_host, key, f)}
+  # Sent now, by the native: a call pending would hold `f` until it ran.
+  Call<R>{result: _ended(_called(self->_host, key, f))}
 
-live async fn _call<R: Sendable>(
-  runtime: _Runtime
-  key: String
-  f: sendable ista async fn() -> R
-) -> Result<R>:
-  resultOfEnding(await _called(runtime, key, f))
+# What a call into a context gave, once it ended (`_called`, `_jobCalled`).
+live async fn _ended<R: Sendable>(ending: Future<(Array<R>, String, String), Live>) -> Result<R>:
+  resultOfEnding(await ending)
 
 # How the call ended, as the run tells it: what it gave alone, or none with its context's panic's
 # message and trace.
+@Sends
 extern live fn _called<R: Sendable>(
   runtime: _Runtime
   key: String
-  esc f: sendable ista async fn() -> R
+  f: sendable ista async fn() -> R
 ) -> Future<(Array<R>, String, String), Live>
 
-# A call into the context named `key` that the loop serving its jobs makes: as `_call`, but the
+# A call into the context named `key` that the loop serving its jobs makes: as `call`, but the
 # context's panic, which ends it, is still the host's to hear, as though no call waited (§17.3).
-live async fn _jobCall<R: Sendable>(
+live fn _jobCall<R: Sendable>(
   runtime: _Runtime
   key: String
   f: sendable ista async fn() -> R
-) -> Result<R>:
-  resultOfEnding(await _jobCalled(runtime, key, f))
+) -> Future<Result<R>, Live>:
+  _ended(_jobCalled(runtime, key, f))
 
+@Sends
 extern live fn _jobCalled<R: Sendable>(
   runtime: _Runtime
   key: String
-  esc f: sendable ista async fn() -> R
+  f: sendable ista async fn() -> R
 ) -> Future<(Array<R>, String, String), Live>
 
 # Runs `f` in the context named `key` of a runtime over the host's store, and gives what it gave;
 # its panic panics here, as it did there (§17.3).
-live async fn run<R: Sendable>(key: String, esc f: sendable ista async fn() -> R) -> R:
+live async fn run<R: Sendable>(key: String, f: sendable ista async fn() -> R) -> R:
   const rt = await Runtime.open(hostStore())
   match await rt.call(key, f):
     case Ok(value): value

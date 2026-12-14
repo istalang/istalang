@@ -39,11 +39,20 @@ export function lifetime(scope: HolderScope, index: Register) {
 }
 
 /**
- * What another holder of the value in `index` takes, as a statement: a value read or copied, or a
- * new one, which its register is the first to hold.
+ * What another holder of the value in `index` takes, as a statement: a value read or copied. A new
+ * one is built held already (`builtInto`).
  */
 export function held(scope: HolderScope, index: Register): string {
   return lifetime(scope, index) === 'counted' ? ` hold(${register(index)});` : '';
+}
+
+/**
+ * Whether a construction's new value lands in a counted register, as its builder's last argument:
+ * none spelled for counted, the default, so the run's builders make it held by its register and no
+ * hold follows (runtime/run/compiled/value-builders.ts).
+ */
+export function builtInto(scope: HolderScope, dst: Register): string {
+  return lifetime(scope, dst) === 'counted' ? '' : ', false';
 }
 
 /**
