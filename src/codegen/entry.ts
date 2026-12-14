@@ -18,7 +18,6 @@
  */
 
 import { controlFlowOf } from '../definition/analysis/cfg.ts';
-import { emptyBefore } from '../definition/analysis/empty-registers.ts';
 import { owningIn } from '../definition/analysis/forward.ts';
 import type { CodeFunction } from '../definition/tables/functions.ts';
 import type { BodyLine, LinePrinter } from './control/edges.ts';
@@ -37,17 +36,10 @@ export interface EmittedEntry {
 }
 
 /** The function of the entry `scope` describes. */
-export function emitEntry(
-  scope: Omit<EntryScope, 'owning' | 'emptyBefore' | 'unwinding'>,
-): EmittedEntry {
+export function emitEntry(scope: Omit<EntryScope, 'owning' | 'unwinding'>): EmittedEntry {
   const { entry, onFrames } = scope;
   const owning = owningIn(entry, scope.types);
-  const full: EntryScope = {
-    ...scope,
-    owning,
-    emptyBefore: emptyBefore(entry, owning),
-    unwinding: unwindingOf(entry, owning),
-  };
+  const full: EntryScope = { ...scope, owning, unwinding: unwindingOf(entry, owning) };
   const printer: LinePrinter = {
     line: (instruction, at, edges) => emitInstruction(full, instruction, at, edges),
     resumed,

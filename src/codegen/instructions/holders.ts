@@ -5,9 +5,9 @@
  * line ends with (index.ts).
  *
  * - **What an entry owns is `owningIn`'s** (definition/analysis/forward.ts, `EntryHolders.owning`):
- *   a let-go names only owning registers (the verifier refuses any other), so it is spelled as
- *   written, less what `emptyBefore` finds empty; a move empties only an owning register; the
- *   lifetime class spells copies and constructions.
+ *   a let-go names only owning registers (the verifier refuses any other), each some path leaves
+ *   owning (compiler/optimizer/exact-releases.ts), so it is spelled as written; a move empties only
+ *   an owning register; the lifetime class spells copies and constructions.
  */
 
 import { type Instruction, operandsOf } from '../../definition/instructions/instruction.ts';
@@ -26,12 +26,11 @@ export interface HolderScope {
 
 /**
  * A holder scope over a whole entry: which registers own their values
- * (definition/analysis/forward.ts `owningIn`), whether an instruction finds one empty, and what a
- * panic unwinding through it reads of its registers.
+ * (definition/analysis/forward.ts `owningIn`), and what a panic unwinding through it reads of its
+ * registers.
  */
 export interface EntryHolders extends HolderScope {
   readonly owning: (register: Register) => boolean;
-  readonly emptyBefore: (at: number, register: Register) => boolean;
   readonly unwinding: Pick<Unwinding, 'unwound' | 'readAfter'>;
 }
 
@@ -81,19 +80,6 @@ export function emptiedAfter(
 ): string {
   const cleared = readAfter(scope, registers, at);
   return cleared.length === 0 ? '' : ` ${cleared.map(register).join(' = ')} = undefined;`;
-}
-
-/**
- * Those of `registers` a let-go at instruction `at` of `scope`'s entry may find holding a value:
- * not one every path reaching there emptied (definition/analysis/empty-registers.ts `emptyBefore`).
- * Most let-gos at a scope's end are of registers a move at their last use emptied already.
- */
-export function mayHold(
-  scope: EntryHolders,
-  registers: readonly Register[],
-  at: number,
-): readonly Register[] {
-  return registers.filter((each) => !scope.emptyBefore(at, each));
 }
 
 /**

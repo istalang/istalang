@@ -124,19 +124,17 @@ export class FieldLoops {
   }
 
   /**
-   * Goes on from the block being written to its loop's top `top`, `next` written after it: to the
-   * end of its pass, unless that is next. Undefined where no pass the block is in has that top.
+   * Goes on from the block being written to its loop's top `top`: to the end of its pass. False
+   * where no pass the block is in has that top.
    */
-  goneToTop(block: BlockId, top: BlockId, next: BlockId | undefined, span: AnchoredSpan): boolean {
+  goneToTop(block: BlockId, top: BlockId, span: AnchoredSpan): boolean {
     const passes = this.#layout.passesOf(block);
     const depth = passes.findIndex((visit) => visit.top === top);
     if (depth < 0) {
       return false;
     }
     const chain = chainsOf(passes)[depth] ?? unreachable('A chain per pass.');
-    if (next === undefined || chainsOf(this.#layout.passesOf(next)).includes(chain)) {
-      this.#host.context().code.jump(this.#passEnd(chain), span);
-    }
+    this.#host.context().code.jump(this.#passEnd(chain), span);
     return true;
   }
 

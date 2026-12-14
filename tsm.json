@@ -155,8 +155,6 @@
       "src/definition/tables/extern-signature.ts",
       // The run tables: what a run reads of a program, its readers across run/ and host/.
       "src/definition/tables/run-tables.ts",
-      // How a Definition's references renumber.
-      "src/definition/references.ts",
       // Primitive operations.
       "src/definition/instructions/primitive-ops.ts",
       // The persisted key number (docs/arch/definition.md, Names).
@@ -165,10 +163,12 @@
       "src/compiler/parser/parse.ts",
       // The one index rule, and references into the Definition's and the snapshot's tables.
       "src/definition/table-ids.ts",
-      // What a code entry's paths leave in its registers, and which they read later: the dataflow
-      // every pass over a Definition reads (codegen's let-gos and catches; js-minify's optimizer).
+      // What a code entry's paths leave in its registers: the dataflow every pass over a Definition
+      // reads (codegen's catches, the optimizer's let-gos).
       "src/definition/analysis/empty-registers.ts",
-      "src/definition/analysis/liveness.ts",
+      // The one way a code entry is edited after lowering, every label, span and register in step
+      // (docs/work/js-minify/design.md): the optimizer its first user.
+      "src/definition/tables/code-edits.ts",
       // A code entry's blocks, dominators and loops: Definition-level dataflow's one home
       // (docs/work/js-minify/design.md), which codegen prints structured code from.
       "src/definition/analysis/cfg.ts",

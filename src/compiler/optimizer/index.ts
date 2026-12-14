@@ -1,0 +1,81 @@
+/**
+ * The optimizer: a Definition as lowering wrote it to one doing the same with less code
+ * (docs/work/done/js-minify/design.md), run on every Definition the compiler gives, before it is
+ * hashed, so a debug and a release build are one program and a snapshot only ever names its
+ * registers and labels.
+ *
+ * - **This module alone knows the order** of the transformations: each edits one code entry through
+ *   definition/tables/code-edits.ts, reading what entry-facts.ts derives of the entry as it stands, and
+ *   knows nothing of the others. They run in turn until none changes the entry, then its registers
+ *   are renumbered.
+ * - **Per entry and pure:** an entry's result depends on it and the types alone, so the order
+ *   entries come in changes nothing, and running the optimizer again changes nothing.
+ * - Every result passes the verifiers (definition/validation/), which the tests hold it to.
+ */
+
+import type { CodeFunction } from '../../definition/tables/functions.ts';
+import type { Definition } from '../../definition/tables/index.ts';
+import type { RunType } from '../../definition/tables/types.ts';
+import { memo } from '../../foundation/structures/memo/index.ts';
+import { unreachable } from '../../foundation/structures/unreachable.ts';
+import { withCoalescedRegisters } from './coalescing.ts';
+import { withCompactRegisters } from './compaction.ts';
+import { withoutDeadCode } from './dead-code.ts';
+import { withEarlyReleases } from './early-releases.ts';
+import { type EntryFacts, entryFacts } from './entry-facts.ts';
+import { withExactReleases } from './exact-releases.ts';
+import { withThreadedJumps } from './jumps.ts';
+import { withoutUnreachableCode } from './unreachable-code.ts';
+
+/** One transformation of a code entry, reading the facts of the entry as it stands. */
+type Transformation = (code: CodeFunction, facts: EntryFacts) => CodeFunction;
+
+/**
+ * The transformations, in the order they run: what no path reaches goes before any analysis reads
+ * it, let-gos are exact before a release moves or a merge reads liveness, and dead code and jumps
+ * go last, once merges left copies and jumps with nothing to do.
+ */
+const transformations: readonly Transformation[] = [
+  withoutUnreachableCode,
+  withExactReleases,
+  withEarlyReleases,
+  withCoalescedRegisters,
+  withoutDeadCode,
+  withThreadedJumps,
+];
+
+/**
+ * How many rounds an entry may take before the optimizer is taken to loop: each round deletes or
+ * merges something, so an entry's size bounds them far below this.
+ */
+const roundLimit = 10_000;
+
+// By types first: lowering reuses a std entry's object across programs, whose type tables differ.
+const optimizedEntries = new WeakMap<readonly RunType[], WeakMap<CodeFunction, CodeFunction>>();
+
+/** `definition` with each code entry optimized (the banner). */
+export function optimize(definition: Definition): Definition {
+  const { types } = definition;
+  const byCode = memo(optimizedEntries, types, () => new WeakMap<CodeFunction, CodeFunction>());
+  return {
+    ...definition,
+    functions: definition.functions.map((entry) =>
+      entry.kind === 'code' ? memo(byCode, entry, () => optimizedEntry(entry, types)) : entry,
+    ),
+  };
+}
+
+/** `code` with every transformation run until none changes it, its registers then renumbered. */
+function optimizedEntry(code: CodeFunction, types: readonly RunType[]): CodeFunction {
+  let current = code;
+  for (let round = 0; round < roundLimit; round += 1) {
+    const before = current;
+    for (const transform of transformations) {
+      current = transform(current, entryFacts(current, types));
+    }
+    if (current === before) {
+      return withCompactRegisters(current);
+    }
+  }
+  return unreachable(`Optimizing ${code.name} didn't settle in ${String(roundLimit)} rounds.`);
+}

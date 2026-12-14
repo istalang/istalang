@@ -42,7 +42,7 @@ describe('what a panic unwinding through code reads of its registers', () => {
       { kind: 'tuple', dst: 2, elements: [1] },
       { ...panicking, operands: [0, 0] },
       { kind: 'tuple', dst: 2, elements: [1] },
-      { kind: 'return', value: 3, releasing: [1, 2] },
+      { kind: 'return', value: 3, releasing: [2] },
     ]);
     expect([readAfter(2, 1), readAfter(4, 1)]).toEqual([true, false]);
   });
