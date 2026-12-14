@@ -170,7 +170,9 @@ function movedOut({ analysis, state }: At, place: Place, value: NodeId): void {
 /**
  * A write landing behind a node (../callers/inputs.ts): behind a handle it writes that handle's
  * state, `value` sharing a node with it from then on; into an unbounded node's items it opens that
- * node, the one the last item is read through, its root where that isn't named.
+ * node, the one the last item is read through. A path reading through no item, as a narrowed
+ * `any` member's write-back does, opens the holder it lands behind, never its root, whose other
+ * holders don't hold that node.
  */
 function heapWritten(at: At, place: Place, holder: Holder, value: NodeId | undefined): void {
   const { analysis, state } = at;
@@ -182,8 +184,11 @@ function heapWritten(at: At, place: Place, holder: Holder, value: NodeId | undef
     written(at, [holder.node], holder.type);
     return;
   }
-  const items = { ...place, path: place.path.slice(0, Math.max(last, 0)) };
-  const node = placeNodeOf(at, items, (each) => materialize(analysis.nodes, state, each));
+  const items = { ...place, path: place.path.slice(0, last) };
+  const node =
+    last < 0
+      ? undefined
+      : placeNodeOf(at, items, (each) => materialize(analysis.nodes, state, each));
   const type = node === undefined ? undefined : analysis.nodes.typeOf(node);
   if (node === undefined || type === undefined) {
     opened(at, [holder.node], holder.type);
