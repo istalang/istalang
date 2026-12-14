@@ -265,10 +265,10 @@ The clone audit after the merge (tracker B265, P72): two real copies the checker
 - `npm run verify` passes.
 
 ## P6 · Std checked by the copy rules
-Tracker B266. Std modules run the copy and words rules in a test (prelude loaded once), so a std
-`clone` is held to demand like any other.
-- A std `clone` removed where a demand needs it fails a test; std checks clean at the phase's end
-  (each new demand answered, each found undemanded `clone` deleted, listed in the report).
+Tracker B266. `std-modules.test.ts` already checks std through `checkProgram`, so a needed std
+`clone` removed fails a test; only an undemanded one goes unseen (P74). A one-off audit closes it.
+- Each std `clone` whose removal gives no demand is deleted with `test:std` green, listed in the
+  report; B266 is closed on the tracker as covered (its CLI double-prelude note filed low).
 
 ## P7a · Catches and clears cover only live owners
 js-minify's research (its `research/ir-level.md` §1, §4): catch lists and post-move `= undefined`
