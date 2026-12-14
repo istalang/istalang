@@ -291,12 +291,12 @@ keep their paths.
 ## P7c · Cheap copy precision, generic `T` measured
 Tracker P73's small fixes:
 - `mayDispose` judges a variable by value, following copies, as it does a temporary;
-- copy demands honour moves out of state (`movedOut`), one fact for summaries and demands;
-- `spawn`, `isolate` and `runtime.call` hand their sent values over (they cross as a copy, §17);
-- reads behind `self` in its own `dispose` are not state reads.
+- `spawn`, `isolate` and `runtime.call` hand their sent values over (they cross as a copy, §17).
 
-Each frees the clones the estimate names (`functions` 120, 159; `prelude` 458, 488, 509, 419 at f136dc771;
-`context-call-copies` 44, `aliasing` 62), with a test, and no copy-guarantee test turns red.
+Moves out of state and `dispose(self)` reads were dropped: unsound while state may hold one node
+twice (tracker P75).
+
+Each frees the clones the estimate names (`functions` 120, 159; `context-call-copies` 44, `aliasing` 62), with a test, and no copy-guarantee test turns red.
 Measured, not built: what a generic `T`'s `clone` (`prelude` 111, 181; `testing` 364 at f136dc771; P6 deleted `prelude` 74 and `testing` 368)
 costs at run time per instantiation; the report gives the numbers and a recommendation.
 
