@@ -19,6 +19,7 @@
 
 import { emptyBefore, mayOwning } from '../definition/analysis/empty-registers.ts';
 import { owningIn } from '../definition/analysis/forward.ts';
+import { liveBefore } from '../definition/analysis/liveness.ts';
 import { effectOf } from '../definition/instructions/effects.ts';
 import { successorsOf } from '../definition/instructions/instruction.ts';
 import type { Register } from '../definition/operands.ts';
@@ -28,6 +29,11 @@ import { type CodeFunction, lendRegistersOf } from '../definition/tables/functio
 export interface Unwinding {
   /** The registers a panic unwinding may find holding what it lets go of, in order. */
   readonly unwound: readonly Register[];
+  /**
+   * What instruction `at` itself reads of what registers hold: the catch's registers where it may
+   * panic, those a let-go codegen writes acts on, and every register where a `park` saves them.
+   */
+  readonly readsAt: (at: number) => readonly Register[];
   /** Whether a path after instruction `at` reads what `register` held, before writing it again. */
   readonly readAfter: (at: number, register: Register) => boolean;
 }
@@ -39,14 +45,26 @@ export function unwindingOf(
 ): Unwinding {
   const lends = lendRegistersOf(code);
   const unwound = unwoundRegisters(code, releasable, lends);
-  const readBefore = readsBefore(code, { releasable, lends, unwound });
+  const reads = readsAt(code, { releasable, lends, unwound });
+  const live = liveBefore(code, {
+    reads: (at) => reads[at] ?? [],
+    writes: (at) => {
+      const subject = code.instructions[at];
+      if (subject === undefined) {
+        return [];
+      }
+      const { owned, borrowed } = effectOf(code, subject);
+      return [...owned, ...borrowed];
+    },
+  });
   return {
     unwound,
+    readsAt: (at) => reads[at] ?? [],
     readAfter: (at, register) => {
       const subject = code.instructions[at];
       return (
         subject !== undefined &&
-        successorsOf(subject, at).some((next) => readBefore[next]?.has(register) === true)
+        successorsOf(subject, at).some((next) => live[next]?.has(register) === true)
       );
     },
   };
@@ -71,51 +89,6 @@ function unwoundRegisters(
       ? [register]
       : [],
   );
-}
-
-/**
- * The registers whose value each instruction of `code` may find read, there or on some path after,
- * before a write: a backward analysis over its paths to a fixpoint, by position.
- */
-function readsBefore(
-  code: CodeFunction,
-  context: {
-    readonly releasable: (register: Register) => boolean;
-    readonly lends: ReadonlySet<Register>;
-    readonly unwound: readonly Register[];
-  },
-): readonly ReadonlySet<Register>[] {
-  const reads = readsAt(code, context);
-  const writes = code.instructions.map((subject) => {
-    const { owned, borrowed } = effectOf(code, subject);
-    return new Set([...owned, ...borrowed]);
-  });
-  const before: ReadonlySet<Register>[] = code.instructions.map(() => new Set());
-  /** What instruction `at` finds read: its own reads, and what its successors do it doesn't write. */
-  const readFrom = (at: number): ReadonlySet<Register> => {
-    const subject = code.instructions[at];
-    const found = new Set(reads[at]);
-    for (const next of subject === undefined ? [] : successorsOf(subject, at)) {
-      for (const register of before[next] ?? []) {
-        if (writes[at]?.has(register) !== true) {
-          found.add(register);
-        }
-      }
-    }
-    return found;
-  };
-  // What each finds read only grows, so a pass changing no size is the fixpoint.
-  for (let changed = true; changed; ) {
-    changed = false;
-    for (let at = code.instructions.length - 1; at >= 0; at -= 1) {
-      const found = readFrom(at);
-      if (found.size !== before[at]?.size) {
-        before[at] = found;
-        changed = true;
-      }
-    }
-  }
-  return before;
 }
 
 /** What each instruction of `code` itself reads of what its registers hold, by position. */

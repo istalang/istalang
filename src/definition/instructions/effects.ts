@@ -36,26 +36,34 @@ const none: readonly Register[] = [];
 const effects: Handlers<CodeFunction, Instruction, [], Partial<Omit<Effect, 'moved'>>> = {
   constant: (_, i) => ({ owned: [i.dst], mayPanic: false }),
   move: (_, i) => ({ owned: [i.dst], mayPanic: false }),
+  // A hold counts; a test build's copy for `clone` walks with a stack of its own.
   copy: (_, i) => ({ owned: [i.dst], mayPanic: false }),
+  // The builders take their parts as given, past no limit of the host.
   tuple: (_, i) => ({ owned: [i.dst], mayPanic: false }),
   struct: (_, i) => ({ owned: [i.dst], mayPanic: false }),
   blankStruct: (_, i) => ({ owned: [i.dst], mayPanic: false }),
   variant: (_, i) => ({ owned: [i.dst], mayPanic: false }),
+  // Builds a variant; the union value it replaces is let go of, which raises none (`mayPanic`).
   intoUnion: (_, i) => ({ owned: [i.dst], mayPanic: false }),
+  // Reads its type entry; finding none is a lowering bug, not a panic.
   literalOf: (_, i) => ({ owned: [i.dst], mayPanic: false }),
+  // A spread, an entry or an item may pass the host's length limit, a panic (§12).
   array: (_, i) => ({ owned: [i.dst] }),
   map: (_, i) => ({ owned: [i.dst] }),
   append: (_, i) => ({ owned: [i.dst] }),
+  // A `Map` has no length limit the host words as a panic; a replaced entry is let go of.
   appendEntry: (_, i) => ({ owned: [i.dst], mayPanic: false }),
   closure: (_, i) => ({ owned: [i.dst], mayPanic: false }),
   currentClosure: (_, i) => ({ borrowed: [i.dst], mayPanic: false }),
   tupleItem: (_, i) => ({ borrowed: [i.dst], mayPanic: false }),
   structField: (_, i) => ({ borrowed: [i.dst], mayPanic: false }),
   variantField: (_, i) => ({ borrowed: [i.dst], mayPanic: false }),
+  // `==` walks values with a stack of its own (foundation/language).
   equal: (_, i) => ({ owned: [i.dst], mayPanic: false }),
   not: (_, i) => ({ owned: [i.dst], mayPanic: false }),
   order: (_, i) => ({ owned: [i.dst], mayPanic: false }),
   primitive: (_, i) => ({ owned: [i.dst] }),
+  // Builds a cell and holds it.
   newCell: (_, i) => ({ owned: [i.dst], mayPanic: false }),
   load: (code, i) =>
     code.registers[i.dst]?.borrowed === true ? { borrowed: [i.dst] } : { owned: [i.dst] },
@@ -63,12 +71,15 @@ const effects: Handlers<CodeFunction, Instruction, [], Partial<Omit<Effect, 'mov
   reference: (_, i) => ({ borrowed: [i.dst] }),
   lend: (_, i) => ({ borrowed: [i.into] }),
   endLend: () => ({}),
+  // Read or record a cell or a constant of the call's or the instance's.
   transient: (_, i) => ({ borrowed: [i.dst], mayPanic: false }),
   contextConstant: (_, i) => ({ taken: { owned: [i.dst], to: i.target }, mayPanic: false }),
   makeContextConstant: () => ({ mayPanic: false }),
   jump: () => ({ mayPanic: false }),
   branch: () => ({ mayPanic: false }),
+  // A `switch` past its targets with no `otherwise` is a lowering bug, as is `unreachable`.
   switch: () => ({ mayPanic: false }),
+  // A let-go raises no panic a termination unwinds with: a disposal's is passed over where it runs.
   return: (_, i) => ({ letGo: i.releasing, mayPanic: false }),
   unreachable: () => ({ mayPanic: false }),
   call: (_, i) => ({ owned: [i.dst] }),

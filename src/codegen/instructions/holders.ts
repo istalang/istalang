@@ -25,7 +25,7 @@ export interface HolderScope {
  */
 export interface EntryHolders extends HolderScope {
   readonly emptyBefore: (at: number, register: Register) => boolean;
-  readonly unwinding: Unwinding;
+  readonly unwinding: Pick<Unwinding, 'unwound' | 'readAfter'>;
 }
 
 /** Whether a let-go of the register `index` holds the runtime to account: a counted value's. */
@@ -55,14 +55,20 @@ export function clonedRead(scope: HolderScope, dst: Register, src: Register): st
 }
 
 /**
- * Empties each of `registers` holding a counted value, as it is moved out at `at`, where a path
- * after reads what it held (codegen/unwinding.ts `readAfter`): a let-go or the catch,
- * which would let go of it twice. Any other holds nothing to let go of.
+ * Those of `registers` a path after instruction `at` reads (../unwinding.ts `readAfter`): the catch,
+ * a let-go or a `park`, which would find what they gave away there.
  */
-function emptied(scope: EntryHolders, registers: readonly Register[], at: number): string {
-  const cleared = registers.filter(
-    (each) => releasable(scope, each) && scope.unwinding.readAfter(at, each),
-  );
+function readAfter(scope: EntryHolders, registers: readonly Register[], at: number) {
+  return registers.filter((each) => scope.unwinding.readAfter(at, each));
+}
+
+/** Empties those of `registers`, given away at `at`, a path after reads (`readAfter`), as a statement. */
+export function emptiedAfter(
+  scope: EntryHolders,
+  registers: readonly Register[],
+  at: number,
+): string {
+  const cleared = readAfter(scope, registers, at);
   return cleared.length === 0 ? '' : ` ${cleared.map(register).join(' = ')} = undefined;`;
 }
 
@@ -80,25 +86,25 @@ export function mayHold(
 }
 
 /**
- * Lets go of each of `registers` holding a counted value at `at`, emptying those `emptied` would:
- * the runtime's `letGo` gives back nothing, which they take.
+ * Lets go of each of `registers` holding a counted value at `at`, emptying those a path after reads
+ * (`readAfter`): the runtime's `letGo` gives back nothing, which they take.
  */
 export function letGoOf(scope: EntryHolders, registers: readonly Register[], at: number): string {
   const counted = registers.filter((each) => releasable(scope, each));
   if (counted.length === 0) {
     return '';
   }
-  const cleared = counted.filter((each) => scope.unwinding.readAfter(at, each)).map(register);
+  const cleared = readAfter(scope, counted, at).map(register);
   const call = `letGo(${counted.map(register).join(', ')});`;
   return cleared.length === 0 ? call : `${cleared.join(' = ')} = ${call}`;
 }
 
-/** Empties each register `instruction` at `at` moves out of (`operandsOf`) but writes again. */
+/**
+ * Empties each counted register `instruction` at `at` moves out of (`operandsOf`) and doesn't write
+ * again, where a path after reads it (`emptiedAfter`); any other holds nothing to let go of.
+ */
 export function movedOut(scope: EntryHolders, instruction: Instruction, at: number): string {
   const { moved, written } = operandsOf(instruction);
-  return emptied(
-    scope,
-    moved.filter((each) => !written.includes(each)),
-    at,
-  );
+  const counted = moved.filter((each) => !written.includes(each) && releasable(scope, each));
+  return emptiedAfter(scope, counted, at);
 }
