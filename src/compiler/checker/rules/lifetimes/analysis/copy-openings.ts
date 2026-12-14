@@ -44,6 +44,7 @@ import type { FlowState } from './state/flow-state/facts.ts';
 import type { NodeId } from './state/node-numbering.ts';
 import type { Nodes } from './state/nodes.ts';
 import { readsBehindHandle } from './state/paths.ts';
+import type { Via } from './state/reach-state/via.ts';
 
 /** An opening as noted, before the run says where it was made. */
 type NotedOpening = Omit<OpeningBase, 'at'> & OpenedBy;
@@ -244,8 +245,9 @@ function holdersOf(
  * How `other` holds `node`: plainly (no `via`), or through `clone`s alone, or, for the opener's
  * own node (its value or a part inside it), is one with it by a `clone`: shares it through a
  * `clone` the opener or `other` came from through copies (`clonesOf`), as a `clone` and what it was
- * cloned from are one node; none where neither. A share through a value a `clone` gave, put into
- * another, is of what that holds.
+ * cloned from are one node; none where neither, or where it holds it only through a captured
+ * variable's cell, that variable's storage, never a second holder. A share through a value a
+ * `clone` gave, put into another, is of what that holds.
  */
 function viaOf(
   { analysis, state }: Located,
@@ -253,14 +255,25 @@ function viaOf(
 ): FoundHolder['via'] | 'none' {
   const held = state.reach.heldBy(other, node);
   if (held !== false) {
-    return held === 'plain' ? undefined : held;
+    return held === 'plain' ? undefined : clonesAlone(held);
   }
-  const shared = own ? state.reach.sharedThroughClones(other, node) : undefined;
+  const shared = own ? clonesAlone(state.reach.sharedVia(other, node)) : 'none';
+  if (shared === undefined || shared === 'none') {
+    return 'none';
+  }
   const cloned = clonesOf(analysis.nodes.flow, analysis.context.isClone);
   const cameFrom = (value: NodeId) => [value, ...(cloned.get(value) ?? []).map(({ into }) => into)];
   const opened = opener.kind === 'value' ? cameFrom(opener.value) : [];
-  const oneNode = [...opened, ...cameFrom(other)].some((each) => shared?.has(each));
-  return shared !== undefined && oneNode ? shared : 'none';
+  const oneNode = [...opened, ...cameFrom(other)].some((each) => shared.has(each));
+  return oneNode ? shared : 'none';
+}
+
+/** The `clone`s `via` is through alone; `none` where it is through a captured variable's cell. */
+function clonesAlone(via: Via): ReadonlySet<NodeId> | undefined | 'none' {
+  if (via === undefined) {
+    return undefined;
+  }
+  return via.cells.size > 0 ? 'none' : via.clones;
 }
 
 /**

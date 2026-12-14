@@ -141,11 +141,11 @@ export function readByKind(
 /** `into` holds the items of `from`'s (a spread, a rest): what they reach, never `from`'s node. */
 export function holdItemsOf(reach: ReachState, into: NodeId, from: NodeId): void {
   for (const each of reach.reachedFrom(from).filter((node) => node !== into)) {
-    reach.addReach(into, each, reach.reachedThroughClones(from, each));
+    reach.addReach(into, each, reach.reachedVia(from, each));
   }
   reach.addShare(into, from);
   for (const each of reach.sharesOf(from)) {
-    reach.addShare(into, each, reach.sharedThroughClones(from, each));
+    reach.addShare(into, each, reach.sharedVia(from, each));
   }
 }
 

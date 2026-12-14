@@ -21,6 +21,9 @@
  *   cloned from by pairs that remember the values the `clone`s gave (`via`), and so does every pair
  *   derived through one (`through`); any other way of adding a pair makes it plain for good. The
  *   copy demands take a holder found only so as a `clone`'s partner (../../copy-openings.ts).
+ * - **Through a captured variable's cell:** a closure holds the cell it captured as that
+ *   variable's storage, so what it comes to reach through the cell it reaches through it alone
+ *   (via.ts), which the copy demands count as no second holder of the variable's value.
  * - Mutable, so one operation's update is no copy; the runner copies at each block's start
  *   (`clone`), and paths join by union.
  */
@@ -30,7 +33,7 @@ import { type Allowed, anything } from './allowed.ts';
 import { NodeNumbering } from './node-numbering.ts';
 import { NodeRelation } from './node-relation.ts';
 import { holdVia, TracedRelation } from './traced-relation.ts';
-import { through, type Via } from './via.ts';
+import { type Trace, through, type Via } from './via.ts';
 
 export class ReachState {
   readonly #numbering: NodeNumbering;
@@ -164,24 +167,24 @@ export class ReachState {
   }
 
   /**
-   * How `holder` holds `node`, as itself or by reach: plainly, through `clone`s alone (the values
-   * they gave), or not at all (`false`).
+   * How `holder` holds `node`, as itself or by reach: plainly, through `clone`s alone or captured
+   * variables' cells (via.ts), or not at all (`false`).
    */
-  heldBy(holder: NodeId, node: NodeId): 'plain' | ReadonlySet<NodeId> | false {
+  heldBy(holder: NodeId, node: NodeId): 'plain' | Trace | false {
     if (!(this.aliases(holder, node) || this.reaches(holder, node))) {
       return false;
     }
     return this.#holdVia(holder, node) ?? 'plain';
   }
 
-  /** The values the `clone`s alone `first` shares with `second` through gave; none where plain. */
-  sharedThroughClones(first: NodeId, second: NodeId): Via {
-    return this.#share.viaClones(first, second);
+  /** What `first` shares with `second` through (via.ts); none where plain. */
+  sharedVia(first: NodeId, second: NodeId): Via {
+    return this.#share.viaOf(first, second);
   }
 
-  /** The values the `clone`s alone `from` reaches `to` through gave; none where plain. */
-  reachedThroughClones(from: NodeId, to: NodeId): Via {
-    return this.#reach.viaClones(from, to);
+  /** What `from` reaches `to` through (via.ts); none where plain. */
+  reachedVia(from: NodeId, to: NodeId): Via {
+    return this.#reach.viaOf(from, to);
   }
 
   #holdVia(holder: NodeId, node: NodeId): Via {
@@ -289,12 +292,12 @@ export class ReachState {
       .filter((each) => each !== into && this.#live.has(each))
       .filter((each) => !(this.reaches(each, from) || this.aliases(each, from)));
     for (const each of reached) {
-      this.addReach(into, each, this.#reach.viaClones(from, each));
-      this.addAlias(into, each, this.#reach.viaClones(from, each));
+      this.addReach(into, each, this.#reach.viaOf(from, each));
+      this.addAlias(into, each, this.#reach.viaOf(from, each));
     }
     for (const each of shared) {
-      this.addReach(each, into, this.#share.viaClones(from, each));
-      this.addShare(into, each, this.#share.viaClones(from, each));
+      this.addReach(each, into, this.#share.viaOf(from, each));
+      this.addShare(into, each, this.#share.viaOf(from, each));
     }
     this.#moved.add(into, from);
   }
@@ -312,18 +315,18 @@ export class ReachState {
     // gets the same, whatever order they come in.
     const aliased = this.aliasesOf(part)
       .filter(kept)
-      .filter((each) => this.#aliased(into, each, this.#alias.viaClones(part, each)));
+      .filter((each) => this.#aliased(into, each, this.#alias.viaOf(part, each)));
     for (const each of aliased) {
       this.#carry(each, into);
     }
     for (const each of this.reachedFrom(part).filter(kept)) {
-      this.addReach(into, each, this.#reach.viaClones(part, each));
+      this.addReach(into, each, this.#reach.viaOf(part, each));
     }
     for (const each of [...this.#live].filter((live) => kept(live) && this.reaches(live, part))) {
-      this.addReach(each, into, this.#reach.viaClones(each, part));
+      this.addReach(each, into, this.#reach.viaOf(each, part));
     }
     for (const each of this.sharesOf(part).filter(kept)) {
-      this.addShare(into, each, this.#share.viaClones(part, each));
+      this.addShare(into, each, this.#share.viaOf(part, each));
     }
     this.#moved.addAllOf(into, part);
     if (this.#escaped.has(part)) {
@@ -331,17 +334,20 @@ export class ReachState {
     }
   }
 
-  /** `into`, a handle made just now, holds `part` in its cell. */
-  hold(into: NodeId, part: NodeId): void {
-    this.addReach(into, part);
+  /**
+   * `into`, a handle made just now, holds `part` in its cell, through what `via` says: a closure
+   * holds a captured variable's cell as that variable's storage (via.ts).
+   */
+  hold(into: NodeId, part: NodeId, via?: Via): void {
+    this.addReach(into, part, via);
     for (const each of this.reachedFrom(part)) {
-      this.addReach(into, each, this.#reach.viaClones(part, each));
+      this.addReach(into, each, through(via, this.#reach.viaOf(part, each)));
     }
     for (const each of this.aliasesOf(part)) {
-      this.addReach(into, each, this.#alias.viaClones(part, each));
+      this.addReach(into, each, through(via, this.#alias.viaOf(part, each)));
     }
     for (const each of this.sharesOf(part)) {
-      this.addShare(into, each, this.#share.viaClones(part, each));
+      this.addShare(into, each, through(via, this.#share.viaOf(part, each)));
     }
   }
 
@@ -378,14 +384,14 @@ export class ReachState {
     this.addReach(from, into);
     this.addWhole(into, from);
     for (const each of reached) {
-      this.addReach(into, each, this.#reach.viaClones(from, each));
-      this.addAlias(into, each, this.#reach.viaClones(from, each));
+      this.addReach(into, each, this.#reach.viaOf(from, each));
+      this.addAlias(into, each, this.#reach.viaOf(from, each));
     }
     for (const each of sharing) {
-      this.addReach(each, into, this.#share.viaClones(each, from));
+      this.addReach(each, into, this.#share.viaOf(each, from));
     }
     for (const each of shared) {
-      this.addShare(into, each, this.#share.viaClones(from, each));
+      this.addShare(into, each, this.#share.viaOf(from, each));
     }
     if (this.#escaped.has(from)) {
       this.#escaped.add(into);

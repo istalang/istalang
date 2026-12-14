@@ -14,6 +14,7 @@ import type { At, Bound } from './state/bindings.ts';
 import type { MadeClosure } from './state/flow-state/facts.ts';
 import { materialize } from './state/flow-state/index.ts';
 import type { NodeId } from './state/node-numbering.ts';
+import { throughCell } from './state/reach-state/via.ts';
 import type { Nodes } from './state/nodes.ts';
 import { endPathsFrom, endPathsThrough } from './state/paths.ts';
 import { changeValue } from './state/value-change.ts';
@@ -86,7 +87,9 @@ function retainSlot(
     }
   }
   if (analysis.nodes.isTracked(into)) {
-    state.reach.hold(into, slot);
+    // A captured variable's cell is its storage: what the closure reaches through it, it reaches
+    // as that variable does, never as a second holder (state/reach-state/via.ts).
+    state.reach.hold(into, slot, cell ? throughCell(held) : undefined);
   }
   if (!nodesAreValues(analysis.context.facts.grain)) {
     analysis.leak(state, held);

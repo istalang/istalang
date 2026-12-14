@@ -1,12 +1,12 @@
 /**
  * A write into a holder, at the reach state (index.ts): what reaches the holder comes to reach what
- * is written, through the `clone`s alone (via.ts) where it comes to the holder, or the written
- * value relates to what it reaches, only through them.
+ * is written, through what it comes to the holder through (via.ts), and what the written value
+ * relates to what it reaches through.
  */
 
 import type { NodeId } from '../node-numbering.ts';
 import type { ReachState } from './index.ts';
-import { through, type Via } from './via.ts';
+import { type Trace, through, type Via } from './via.ts';
 
 /**
  * What reaches `holder`, or holds it, comes to reach `value`, written into its cell, or, not
@@ -50,7 +50,7 @@ export function link(
     }
     reach.addShare(each, value, premise);
     for (const target of reach.sharesOf(value)) {
-      reach.addShare(each, target, through(premise, reach.sharedThroughClones(value, target)));
+      reach.addShare(each, target, through(premise, reach.sharedVia(value, target)));
     }
   }
   if (reach.isEscaped(holder)) {
@@ -60,7 +60,7 @@ export function link(
 
 /**
  * How what comes to `holder` (`each`, by holding it, or, not `exact`, sharing with it) comes:
- * plainly, or through the `clone`s that gave these alone.
+ * plainly, or through what via.ts traces.
  */
 function premiseOf(
   reach: ReachState,
@@ -74,10 +74,10 @@ function premiseOf(
   if (held !== false) {
     return viaOf(held);
   }
-  return exact ? undefined : reach.sharedThroughClones(each, holder);
+  return exact ? undefined : reach.sharedVia(each, holder);
 }
 
-/** The `clone`s a holding is through alone; none where it is plain. */
-function viaOf(held: 'plain' | ReadonlySet<NodeId> | false): Via {
+/** What a holding is through; none where it is plain. */
+function viaOf(held: 'plain' | Trace | false): Via {
   return held === 'plain' || held === false ? undefined : held;
 }
