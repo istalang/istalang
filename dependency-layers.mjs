@@ -44,6 +44,7 @@ export const layers = {
     'compiler/checker',
     'definition',
   ],
+  'compiler/optimizer': ['definition'],
   'compiler/alias-rewrites': [
     'foundation/text',
     'compiler/checker',
@@ -59,6 +60,7 @@ export const layers = {
     'compiler/binder',
     'compiler/checker',
     'compiler/lowering',
+    'compiler/optimizer',
     'definition',
   ],
   stdlib: ['foundation/text', 'compiler/program', 'definition', 'runtime'],

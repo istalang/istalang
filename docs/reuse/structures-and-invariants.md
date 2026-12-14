@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-12-09
+last_updated: 2026-12-14
 tags: [reuse, structures, memo, kind-table, invariants]
 ---
 
@@ -26,6 +26,7 @@ tags: [reuse, structures, memo, kind-table, invariants]
 - find the last of items kept in ascending order whose key is at most a value, by bisection → `lastIndexAtMost` (`src/foundation/structures/sorted.ts`); never a `while (low < high)` loop of your own
 - find strongly connected components → `stronglyConnected`, `GraphEdge`; select the labelled edges on cycles in input order and look up their components → `cyclicEdges` (`src/foundation/structures/graphs/strongly-connected.ts`)
 - collect the edges a graph known node by node reaches from some roots, each node's edges once → `edgesReachedFrom`; the nodes it reaches → `nodesReachedFrom` (`src/foundation/structures/graphs/reachable.ts`)
+- order a rooted graph known node by node in reverse postorder, find its dominators (immediate, tree children, `dominates`) or the loops its back edges head and whether it is reducible → `reversePostorder`, `dominatorsOf`, `loopsOf` (`src/foundation/structures/graphs/dominators.ts`); never a walk of your own avoiding a node
 - give each of some items a slot it fits, some slots taking one item at most, by a memoized search → `assignedApart`, `Slots` (`src/foundation/structures/assignment.ts`); never a backtracking loop of your own
 - fail on a broken toolchain invariant → `unreachable`, `Unreachable` (`src/foundation/structures/unreachable.ts`)
 

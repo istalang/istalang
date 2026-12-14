@@ -1,112 +1,62 @@
 /**
- * Control, lends and let-gos as codegen writes them. A `switch`: a variant past its targets goes to
- * `otherwise`, and with no `otherwise`, the targets cover every variant, so one past them breaks an
- * invariant rather than jumping anywhere. A `branch` to the next instruction falls into it, so only
- * where it jumps is a case. A lend steps into an element by its key's register, and an unwinding
- * ends the lends its entry opened. A let-go passes over the registers every path reaching it
- * emptied.
+ * Lends, let-gos and constructions as codegen writes them (control's own: ../control/). A lend steps
+ * into an element by its key's register, and an unwinding ends the lends its entry opened. A let-go
+ * passes over the registers every path reaching it emptied.
  */
 
 import { describe, expect, it } from 'vitest';
+import { registerClassesIn } from '../../definition/analysis/forward.ts';
 import { codeEntry } from '../../definition/definition.test-kit.ts';
 import type { Instruction } from '../../definition/instructions/instruction.ts';
 import type { Place } from '../../definition/instructions/places.ts';
 import type { CodeFunction } from '../../definition/tables/functions.ts';
+import type { Edges } from '../control/edges.ts';
 import { unwindingOf } from '../unwinding.ts';
 import { type EntryScope, emitInstruction } from './index.ts';
 
-const scopeOf = (): EntryScope => ({
+/** A scope over `entry`, each register's class as its declaration says. */
+const scopeOf = (entry: CodeFunction = codeEntry([], [])): EntryScope => ({
   index: 0,
-  entry: codeEntry([], []),
+  entry,
   functions: [],
   types: [],
   constants: [],
   dictionaries: [],
   onFrames: false,
-  jumps: new Set(),
-  emptyBefore: () => false,
+  classOf: registerClassesIn(entry, []),
   unwinding: { unwound: [], readAfter: () => true },
 });
 
-class Unreachable extends Error {}
+/** No line here goes anywhere but on. */
+const noEdges: Edges = {
+  to: () => '',
+  away: () => '',
+  branch: () => '',
+  dispatch: () => '',
+};
 
-/**
- * Where `instruction`, the first of its entry, goes with `r0` holding `value`: undefined where it
- * falls into the next one.
- */
-function wentTo(instruction: Instruction, value: unknown, scope = scopeOf()): unknown {
-  const code = emitInstruction(scope, instruction, 0);
-  const run = new Function(
-    'r0',
-    'unreachableHere',
-    `let pc; for (let once = true; once; once = false) { ${code} } return pc;`,
-  );
-  return run(value, () => new Unreachable());
-}
-
-describe('a switch', () => {
-  const targets = [3, 5];
-
-  it('goes to the target of its variant', () => {
-    expect(wentTo({ kind: 'switch', value: 0, targets }, { variant: 1 })).toBe(5);
-  });
-
-  it('goes to `otherwise` past its targets', () => {
-    expect(wentTo({ kind: 'switch', value: 0, targets, otherwise: 7 }, { variant: 2 })).toBe(7);
-  });
-
-  it('breaks an invariant past its targets with no `otherwise`', () => {
-    expect(() => wentTo({ kind: 'switch', value: 0, targets }, { variant: 2 })).toThrow(
-      Unreachable,
-    );
-  });
-});
-
-describe('a branch', () => {
-  const branch = (whenTrue: number, whenFalse: number): Instruction => ({
-    kind: 'branch',
-    condition: 0,
-    whenTrue,
-    whenFalse,
-  });
-
-  it('falls into the next instruction where its condition goes there', () => {
-    expect(wentTo(branch(1, 5), true)).toBeUndefined();
-    expect(wentTo(branch(1, 5), false)).toBe(5);
-    expect(wentTo(branch(5, 1), true)).toBe(5);
-    expect(wentTo(branch(5, 1), false)).toBeUndefined();
-  });
-
-  it('makes a case only of where it jumps', () => {
-    const scope = scopeOf();
-    wentTo(branch(1, 5), true, scope);
-    expect([...scope.jumps]).toEqual([5]);
-  });
-
-  it('goes either way through `pc` where neither is next', () => {
-    expect(wentTo(branch(3, 5), true)).toBe(3);
-    expect(wentTo(branch(3, 5), false)).toBe(5);
-  });
-});
+/** The line of `instruction`, at `at`, going on nowhere but on. */
+const emitted = (scope: EntryScope, instruction: Instruction, at: number) =>
+  emitInstruction(scope, instruction, at, noEdges);
 
 describe('a lend', () => {
   const place: Place = { root: { kind: 'cell', register: 0 }, path: [{ kind: 'element', key: 1 }] };
 
   it('refers to its element by the key its register holds', () => {
-    expect(emitInstruction(scopeOf(), { kind: 'lend', into: 2, place }, 0)).toBe(
+    expect(emitted(scopeOf(), { kind: 'lend', into: 2, place }, 0)).toBe(
       `r2 = lend("cell", r0, [{ kind: 'element', key: r1 }]);`,
     );
   });
 
   it('empties its register as it ends where an unwinding after would end it again', () => {
-    expect(emitInstruction(scopeOf(), { kind: 'endLend', reference: 2 }, 0)).toBe(
+    expect(emitted(scopeOf(), { kind: 'endLend', reference: 2 }, 0)).toBe(
       'endLend(r2); r2 = undefined;',
     );
     const readNowhere: EntryScope = {
       ...scopeOf(),
       unwinding: { unwound: [], readAfter: () => false },
     };
-    expect(emitInstruction(readNowhere, { kind: 'endLend', reference: 2 }, 0)).toBe('endLend(r2);');
+    expect(emitted(readNowhere, { kind: 'endLend', reference: 2 }, 0)).toBe('endLend(r2);');
     const unit = { kind: 'primitive', name: 'Unit' } as const;
     const lent = codeEntry(
       [0, 1, 2].map(() => ({ type: { kind: 'reference', to: unit }, borrowed: true }) as const),
@@ -121,24 +71,19 @@ describe('a let-go', () => {
     type: { kind: 'tuple', elements: [{ kind: 'primitive', name: 'String' }] },
     borrowed: false,
   };
-  const emptying = (empty: readonly number[]): EntryScope => ({
-    ...scopeOf(),
-    entry: codeEntry([tuple, tuple], []),
-    emptyBefore: (_, register) => empty.includes(register),
-  });
+  const scope = scopeOf(codeEntry([tuple, tuple], []));
   const letGo: Instruction = { kind: 'letGo', registers: [0, 1] };
 
-  it('lets go of only the registers some path reaching it leaves holding a value', () => {
-    expect(emitInstruction(emptying([1]), letGo, 0)).toBe('r0 = letGo(r0);');
-    expect(emitInstruction(emptying([0, 1]), letGo, 0)).toBe('');
+  it('lets go of every register it names, as the optimizer left it exact', () => {
+    expect(emitted(scope, letGo, 0)).toBe('r0 = r1 = letGo(r0, r1);');
   });
 
   it('empties only the registers a path after reads', () => {
     const readingFirst: EntryScope = {
-      ...emptying([]),
+      ...scope,
       unwinding: { unwound: [], readAfter: (_, register) => register === 0 },
     };
-    expect(emitInstruction(readingFirst, letGo, 0)).toBe('r0 = letGo(r0, r1);');
+    expect(emitted(readingFirst, letGo, 0)).toBe('r0 = letGo(r0, r1);');
   });
 });
 
@@ -149,11 +94,7 @@ describe('a construction', () => {
   };
   const borrowed = { ...counted, borrowed: true };
   const built = (dst: CodeFunction['registers'][number]) =>
-    emitInstruction(
-      { ...scopeOf(), entry: codeEntry([dst], []) },
-      { kind: 'tuple', dst: 0, elements: [] },
-      0,
-    );
+    emitted(scopeOf(codeEntry([dst], [])), { kind: 'tuple', dst: 0, elements: [] }, 0);
 
   it('builds a counted register its value already held, so no hold follows it', () => {
     expect(built(counted)).toBe('r0 = tuple([]);');

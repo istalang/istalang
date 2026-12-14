@@ -72,12 +72,9 @@ export async function testModules(
     );
     return exitCodes.couldNotRun;
   }
-  const { cwd } = environment;
-  const found = testModulesOf(cwd, paths.length > 0 ? paths : [packageRootOf(cwd)]);
-  const { program, unloadable } = loadProject(cwd, found.modules);
-  const missing = found.missing.map((path) => ({ path, reason: 'missing' as const }));
-  if (missing.length + unloadable.length > 0) {
-    reportUnloadable([...missing, ...unloadable], environment.writeError);
+  const { program, unloadable } = testProgramOf(environment.cwd, paths);
+  if (unloadable.length > 0) {
+    reportUnloadable(unloadable, environment.writeError);
     return exitCodes.couldNotRun;
   }
   reportDiagnostics(diagnose(program), environment.writeError);
@@ -125,6 +122,17 @@ function reportOf({ title, outcome }: TestReport): string {
     ...outcome.logs.map(logLine),
   ].filter((each) => each !== '');
   return `${line}${detail.map((each) => `    ${each}\n`).join('')}`;
+}
+
+/**
+ * The program of the test modules `paths` name in `cwd`, the package's own without any, as `ista
+ * test` loads it, and what it couldn't load, a path naming nothing among them.
+ */
+export function testProgramOf(cwd: string, paths: readonly string[]) {
+  const found = testModulesOf(cwd, paths.length > 0 ? paths : [packageRootOf(cwd)]);
+  const { program, unloadable } = loadProject(cwd, found.modules);
+  const missing = found.missing.map((path) => ({ path, reason: 'missing' as const }));
+  return { program, unloadable: [...missing, ...unloadable] };
 }
 
 /** The test modules `paths` name: each file as given, each directory's test modules. */

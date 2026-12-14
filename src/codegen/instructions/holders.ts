@@ -1,41 +1,44 @@
 /**
  * What keeping a register's value takes in compiled code (docs/arch/definition.md, "Holders"), by
- * its lifetime class (definition/tables/type-facts.ts `lifetimeOf`): a counted value is held and let
- * go of by the runtime, a plain one needs neither. Each helper spells a statement an instruction's
- * line ends with (index.ts).
+ * its class (definition/analysis/forward.ts `registerClassOf`): an owning register's counted value
+ * is held and let go of by the runtime, a transient's cell held as the transient's calls share it;
+ * a plain or borrowed register needs neither.
+ * Each helper spells a statement an instruction's line ends with (index.ts).
+ *
+ * - A let-go names only owning registers (the verifier refuses any other), each some path leaves
+ *   owning (compiler/optimizer/exact-releases.ts), so it is spelled as written; a move empties only
+ *   an owning register; the class spells copies and constructions.
  */
 
+import type { RegisterClass } from '../../definition/analysis/forward.ts';
 import { type Instruction, operandsOf } from '../../definition/instructions/instruction.ts';
 import type { Register } from '../../definition/operands.ts';
-import type { CodeFunction } from '../../definition/tables/functions.ts';
-import { lifetimeOf } from '../../definition/tables/type-facts.ts';
-import type { RunType } from '../../definition/tables/types.ts';
 import { register } from '../literal.ts';
 import type { Unwinding } from '../unwinding.ts';
 
-/** What a register's lifetime class reads: its entry's registers, and the types. */
+/** Each register's class (definition/analysis/forward.ts `registerClassesIn`). */
 export interface HolderScope {
-  readonly entry: Pick<CodeFunction, 'registers'>;
-  readonly types: readonly RunType[];
+  readonly classOf: (register: Register) => RegisterClass | undefined;
 }
 
-/**
- * A holder scope over a whole entry: whether an instruction finds a register empty, and what a
- * panic unwinding through it reads of its registers.
- */
+/** A holder scope over a whole entry, and what a panic unwinding through it reads of its registers. */
 export interface EntryHolders extends HolderScope {
-  readonly emptyBefore: (at: number, register: Register) => boolean;
   readonly unwinding: Pick<Unwinding, 'unwound' | 'readAfter'>;
 }
 
-/** Whether a let-go of the register `index` holds the runtime to account: a counted value's. */
-export function releasable(scope: HolderScope, index: Register): boolean {
-  return lifetime(scope, index) === 'counted';
+/** Whether `index` owns its value, a holder its entry lets go of (a let-go, a move, the catch). */
+export function owns(scope: HolderScope, index: Register): boolean {
+  return scope.classOf(index) === 'owning';
 }
 
-export function lifetime(scope: HolderScope, index: Register) {
-  const entry = scope.entry.registers[index];
-  return entry === undefined || entry.borrowed ? 'plain' : lifetimeOf(scope.types, entry.type);
+/**
+ * Whether `index` holds its value counted, held as it is copied or built into it: an owning
+ * register, or a transient's, whose cell's share the transient's own calls take back
+ * (runtime/run/executions/transients.ts), never a let-go.
+ */
+export function holdsCounted(scope: HolderScope, index: Register): boolean {
+  const registerClass = scope.classOf(index);
+  return registerClass === 'owning' || registerClass === 'transient';
 }
 
 /**
@@ -43,7 +46,7 @@ export function lifetime(scope: HolderScope, index: Register) {
  * one is built held already (`builtInto`).
  */
 export function held(scope: HolderScope, index: Register): string {
-  return lifetime(scope, index) === 'counted' ? ` hold(${register(index)});` : '';
+  return holdsCounted(scope, index) ? ` hold(${register(index)});` : '';
 }
 
 /**
@@ -52,7 +55,7 @@ export function held(scope: HolderScope, index: Register): string {
  * hold follows (runtime/run/compiled/value-builders.ts).
  */
 export function builtInto(scope: HolderScope, dst: Register): string {
-  return lifetime(scope, dst) === 'counted' ? '' : ', false';
+  return holdsCounted(scope, dst) ? '' : ', false';
 }
 
 /**
@@ -60,7 +63,7 @@ export function builtInto(scope: HolderScope, dst: Register): string {
  * gives the value held once more, or in a test build a copy of its own (proposal 25B, rule 3).
  */
 export function clonedRead(scope: HolderScope, dst: Register, src: Register): string {
-  return lifetime(scope, dst) === 'counted' ? `cloned(${register(src)})` : register(src);
+  return holdsCounted(scope, dst) ? `cloned(${register(src)})` : register(src);
 }
 
 /**
@@ -82,38 +85,24 @@ export function emptiedAfter(
 }
 
 /**
- * Those of `registers` a let-go at instruction `at` of `scope`'s entry may find holding a value:
- * not one every path reaching there emptied (definition/analysis/empty-registers.ts `emptyBefore`).
- * Most let-gos at a scope's end are of registers a move at their last use emptied already.
- */
-export function mayHold(
-  scope: EntryHolders,
-  registers: readonly Register[],
-  at: number,
-): readonly Register[] {
-  return registers.filter((each) => !scope.emptyBefore(at, each));
-}
-
-/**
- * Lets go of each of `registers` holding a counted value at `at`, emptying those a path after reads
- * (`readAfter`): the runtime's `letGo` gives back nothing, which they take.
+ * Lets go of each of `registers` at `at`, emptying those a path after reads (`readAfter`): the
+ * runtime's `letGo` gives back nothing, which they take.
  */
 export function letGoOf(scope: EntryHolders, registers: readonly Register[], at: number): string {
-  const counted = registers.filter((each) => releasable(scope, each));
-  if (counted.length === 0) {
+  if (registers.length === 0) {
     return '';
   }
-  const cleared = readAfter(scope, counted, at).map(register);
-  const call = `letGo(${counted.map(register).join(', ')});`;
+  const cleared = readAfter(scope, registers, at).map(register);
+  const call = `letGo(${registers.map(register).join(', ')});`;
   return cleared.length === 0 ? call : `${cleared.join(' = ')} = ${call}`;
 }
 
 /**
- * Empties each counted register `instruction` at `at` moves out of (`operandsOf`) and doesn't write
- * again, where a path after reads it (`emptiedAfter`); any other holds nothing to let go of.
+ * Empties each owning register `instruction` at `at` moves out of (`operandsOf`) and doesn't write
+ * again, where a path after reads it (`emptiedAfter`); moving out of a plain one copies it.
  */
 export function movedOut(scope: EntryHolders, instruction: Instruction, at: number): string {
   const { moved, written } = operandsOf(instruction);
-  const counted = moved.filter((each) => !written.includes(each) && releasable(scope, each));
-  return emptiedAfter(scope, counted, at);
+  const given = moved.filter((each) => !written.includes(each) && owns(scope, each));
+  return emptiedAfter(scope, given, at);
 }

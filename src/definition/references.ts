@@ -30,7 +30,7 @@ type ZodSchema = z.core.$ZodType;
 export type ReferenceKind = 'function' | 'type' | 'constant' | 'module' | 'dictionary';
 
 /** A kind of reference an instruction makes into its own code entry: a register, or a label. */
-type CodeReferenceKind = 'register' | 'label';
+export type CodeReferenceKind = 'register' | 'label';
 
 /** What a closure value runs: its entry, and its instance's dictionary where the entry is shared. */
 export type ClosureTarget = Pick<ClosureOf<unknown>, 'function' | 'dictionary'>;
@@ -49,32 +49,41 @@ export type Renumbering = {
   };
 };
 
-/** A reference into one of a Definition's tables. */
-export interface TableReference {
-  readonly kind: ReferenceKind;
-  readonly id: number;
-}
-
 /** `value`, of `schema`, with each reference it holds renumbered by `renumbering`. */
 export function renumbered<T>(schema: ZodSchema, value: T, renumbering: Renumbering): T {
   const walk = walkOf(schema);
   return walk === undefined ? value : (walk.visit(value, renumbering) as T);
 }
 
-/** The references `value`, of `schema`, holds, in the order the walk meets them. */
-export function referencesIn(schema: ZodSchema, value: unknown): readonly TableReference[] {
-  const references: TableReference[] = [];
-  const noting = (kind: ReferenceKind) => (id: number) => {
+/** A reference of kind `Kind`: into one of a Definition's tables, or into an instruction's entry. */
+interface Reference<Kind> {
+  readonly kind: Kind;
+  readonly id: number;
+}
+
+const tableKinds: readonly ReferenceKind[] = [
+  'function',
+  'type',
+  'constant',
+  'module',
+  'dictionary',
+];
+
+/**
+ * The references of `kinds` `value`, of `schema`, holds, in the order the walk meets them: those
+ * into the Definition's tables unless told, or an instruction's into its code entry.
+ */
+export function referencesIn<Kind extends ReferenceKind | CodeReferenceKind = ReferenceKind>(
+  schema: ZodSchema,
+  value: unknown,
+  kinds: readonly Kind[] = tableKinds as readonly Kind[],
+): readonly Reference<Kind>[] {
+  const references: Reference<Kind>[] = [];
+  const noting = (kind: Kind) => (id: number) => {
     references.push({ kind, id });
     return id;
   };
-  renumbered(schema, value, {
-    function: noting('function'),
-    type: noting('type'),
-    constant: noting('constant'),
-    module: noting('module'),
-    dictionary: noting('dictionary'),
-  });
+  renumbered(schema, value, Object.fromEntries(kinds.map((kind) => [kind, noting(kind)])));
   return references;
 }
 

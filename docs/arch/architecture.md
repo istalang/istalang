@@ -24,7 +24,7 @@ tags: [architecture, compiler, runtime, tooling]
 ```
 text ─scan─▶ tokens ─parse─▶ SyntaxTree ──┐
 ModuleLoader(s) ──────────────────────────┴─▶ Program (immutable module-graph snapshot)
-Program ─bind─▶ Bindings ─check─▶ types ─lower─▶ Definition (serializable IR)
+Program ─bind─▶ Bindings ─check─▶ types ─lower─▶ Definition ─optimize─▶ Definition (serializable IR)
 Definition ─codegen─▶ JavaScript module ─▶ runtime: one Run per instance, over persisted snapshots
 ```
 
@@ -38,7 +38,7 @@ The top level is split by toolchain feature. Inside a phase, folders are split b
 src/
   foundation/           the vocabularies and structures every phase builds on (Layers)
     language/           the language's fixed vocabulary: primitive type names, the std modules and declarations the toolchain knows by name (roles, `Future`, `_Cell`, `dispose`, `main`), in well-known/ with the functions constructs call, the variants built by name, the json, lifetimes and testing modules' names, and jobs' (`delegate`, the `_serve` loop, jobs.ts); the modes code runs in (well-known/marks.ts `codeModes`, which the Definition's `mode` enumerates) and the call rule over them, as Definition validation reads it of the entries a purpose names and the run of every async call it starts (call-rule.ts; the checker judges it over types); what a host may start, which the compiler, checker, lowering and validation read alike (starts.ts); how a static function is named, `Owner.name` (names/static-names.ts); the built-in `==` and map keys over any representation of values (values/); the order of ints and strings that `<` and the canonical formats share (values/order.ts); the naming conventions: case, privacy, what case makes a bare name in a pattern do, and the built-in types' names no declaration takes (names/naming.ts)
-    structures/         the generic structures every phase builds on: exhaustive kind tables (nodes, instructions), memo/ (`memo`, the revision memo, entries (results kept with what they read and reported, a cycle's members answering a stand-in, taken over by a later revision when every read answers alike)), graphs/ (what a graph's roots reach, its strongly connected components), equality of results (`equality.ts`), scoped stacks, bisection over sorted items, and `unreachable`, the one way a broken invariant is thrown
+    structures/         the generic structures every phase builds on: exhaustive kind tables (nodes, instructions), memo/ (`memo`, the revision memo, entries (results kept with what they read and reported, a cycle's members answering a stand-in, taken over by a later revision when every read answers alike)), graphs/ (what a graph's roots reach, its strongly connected components, reverse postorder, dominators and the loops back edges head, dominators.ts), equality of results (`equality.ts`), scoped stacks, bisection over sorted items, and `unreachable`, the one way a broken invariant is thrown
     text/               SourceText, Span (UTF-16 offsets), LineMap, code points in UTF-16 text (code-points.ts)
     diagnostics/        Diagnostic model (at a text span, or an anchored one inside a phase; related locations in any module), per-phase catalog helper, renderer
   compiler/
@@ -367,6 +367,7 @@ src/
                                                                  whose passes are alike run at run time over its passes' items (field-loops/); the one place a body's `await`s and
                                                                  `select`s are lowered (waits/index.ts), the reads that hold what they read being the
                                                                  checker's (surface/flow/held-reads.ts); and how a root gives its value (flow-end.ts)
+    optimizer/          Definition → Definition, before it is hashed (docs/arch/optimizer.md): index.ts runs a fixed list of transformations per code entry to a fixpoint, each one module; every result passes the verifier; the one home of exact releases and jumps to the next instruction, and it renumbers the registers its own edits free (lowering's dropped code declares none of its registers already, the normalization folding compares instances by)
     alias-rewrites/     written function aliases and unambiguous identifier replacements for formatting and quick fixes
     compile.ts          pipeline coordinator and public compiler API
   definition/           contract: the compiled program (docs/arch/definition.md): its tables (tables/: their shapes,
@@ -381,7 +382,7 @@ src/
                         once on every path (ownership.ts), every lend ended once, innermost first, none open at a wait
                         (lends.ts), both over analysis/'s forward solver); analysis/ (passes over a code entry's paths,
                         over the instructions' effects: a forward solver, forward.ts, and a backward one, liveness.ts;
-                        the registers a let-go finds empty, empty-registers.ts); instructions/ (the instruction set, one
+                        the registers a let-go finds empty, empty-registers.ts; the blocks, dominators and loops, cfg.ts); instructions/ (the instruction set, one
                         module per family: data, control, calls, places (cells, references, call and instance variables),
                         lifetimes, suspension, and the primitive operations every backend inlines: primitive-ops.ts; what
                         each does to its registers' ownership and whether it may panic, effects.ts)
@@ -471,7 +472,7 @@ src/
                         codec/ reads and writes each schema type side by side, every check its types can't state in its decoder; the one
                         writer of schema source; root-manifest link edits over the tree; the constant checks a program reports problems
                         by; the 6000 block); manifests arrive as data the compiler read (program/constant-checks.ts)
-  codegen/              a Definition as JavaScript (docs/arch/codegen.md): emit.ts (the entry), build/ (the module `ista build` writes, debug or release), program-debug.ts (what only traces read, kept with the code), calling-convention.ts (`runsOnFrames`: which entries are written over a frame record), entry.ts (one entry as one function), unwinding.ts (what its catch lists, and where a given-away register is emptied for a reader after), dictionaries.ts (the dictionaries' instances and items, `I` and `D`), instructions/ (index.ts one writer per instruction; calls.ts, control.ts, dictionary-reads.ts, holders.ts, primitives.ts the parts lines share), literal.ts
+  codegen/              a Definition as JavaScript (docs/arch/codegen.md): emit.ts (the entry), build/ (the module `ista build` writes, debug or release), program-debug.ts (what only traces read, kept with the code), calling-convention.ts (`runsOnFrames`: which entries are written over a frame record), entry.ts (one entry as one function), unwinding.ts (what its catch lists, and where a given-away register is emptied for a reader after), dictionaries.ts (the dictionaries' instances and items, `I` and `D`), control/ (how lines go on: edges.ts the seam every control printer writes through, structured/ blocks, choices and loops, jumping.ts through `pc`), instructions/ (index.ts one writer per instruction; calls.ts, dictionary-reads.ts, holders.ts, primitives.ts the parts lines share), literal.ts
   live/                 the `istalang/live` entry (program.ts): a built program's module default-exports `program(…)` over its run tables and code, values of the module, which a host starts by key, on the std's natives; it reaches the run through `runtime/program.ts`, no Node built-in and no emitter
   cli/                  main.ts executable, cli.ts root, command.ts (the command seam), compile-entry.ts (the program a command runs or
                         builds), directory-store.ts (the InstanceStore of --store), host-module.ts (the host externs of --host), report.ts
@@ -496,6 +497,7 @@ editor/lsp                              the language server, a composition root 
 editor/language-service · formatter     tooling; language-service imports no Node built-in
 packages                                the package system's pure core (§13.2); imports foundation, syntax, program types, formatter
 project                                 a project on disk: its sources and the loaders reading them
+compiler/compile ─▶ optimizer ─▶ definition
 compiler/compile ─▶ lowering ─▶ checker ─▶ binder ─▶ program ─▶ parser ─▶ scanner ─▶ syntax
 compiler/compile ─▶ alias-rewrites ─▶ checker · program
 codegen ─▶ definition                  a Definition as JavaScript; the run imports codegen, never the reverse

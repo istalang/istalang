@@ -4,7 +4,7 @@
  * register missing from the catch leaks its holder on a termination, and one left holding what it
  * gave away is let go of twice. This row holds both to what the analysis doesn't derive them from:
  *
- * - the catch to the ownership verifier's own states (`mayOwnBefore`): each counted register owning
+ * - the catch to the ownership verifier's own states (`mayOwnBefore`): each owning register owning
  *   on some path where an instruction may panic is listed;
  * - the emptyings to a forward walk over what codegen writes: no path reaches a reader (the catch
  *   where an instruction may panic, a let-go codegen writes, a `park`) with a register still holding
@@ -14,9 +14,8 @@
  */
 
 import { expect } from 'vitest';
-import { releasable } from '../../../src/codegen/instructions/holders.ts';
 import { type Unwinding, unwindingOf } from '../../../src/codegen/unwinding.ts';
-import { forwardAnalysis } from '../../../src/definition/analysis/forward.ts';
+import { forwardAnalysis, owningIn } from '../../../src/definition/analysis/forward.ts';
 import { effectOf, mayPanic } from '../../../src/definition/instructions/effects.ts';
 import { operandsOf } from '../../../src/definition/instructions/instruction.ts';
 import type { Register } from '../../../src/definition/operands.ts';
@@ -31,8 +30,8 @@ function shortfalls(
   code: CodeFunction,
   types: readonly RunType[],
 ): { readonly unemptied: number; readonly wrong: readonly string[] } {
-  const counted = (register: Register) => releasable({ entry: code, types }, register);
-  const unwinding = unwindingOf(code, counted);
+  const owning = owningIn(code, types);
+  const unwinding = unwindingOf(code, owning);
   const { unwound } = unwinding;
   const listed = new Set(unwound);
   const mayOwn = mayOwnBefore(code, types);
@@ -41,13 +40,13 @@ function shortfalls(
     const reached = mayOwn[at];
     if (reached !== undefined && mayPanic(code, subject)) {
       for (const register of reached) {
-        if (counted(register) && !listed.has(register)) {
+        if (owning(register) && !listed.has(register)) {
           wrong.push(`${code.name}: r${String(register)} unlisted, owning at ${String(at)}`);
         }
       }
     }
   });
-  const stale = staleReads(code, counted, unwinding);
+  const stale = staleReads(code, owning, unwinding);
   return { unemptied: stale.unemptied, wrong: [...wrong, ...stale.wrong] };
 }
 
@@ -57,7 +56,7 @@ function shortfalls(
  */
 function staleReads(
   code: CodeFunction,
-  counted: (register: Register) => boolean,
+  owning: (register: Register) => boolean,
   { readsAt, readAfter }: Pick<Unwinding, 'readsAt' | 'readAfter'>,
 ): { readonly unemptied: number; readonly wrong: readonly string[] } {
   /**
@@ -76,7 +75,7 @@ function staleReads(
       ...(subject.kind === 'endLend' ? [subject.reference] : []),
     ];
     return givenAway.filter(
-      (register) => (counted(register) || subject.kind === 'endLend') && !readAfter(at, register),
+      (register) => (owning(register) || subject.kind === 'endLend') && !readAfter(at, register),
     );
   };
   const positions = new Map(code.instructions.map((subject, at) => [subject, at]));

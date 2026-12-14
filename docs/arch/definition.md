@@ -3,8 +3,8 @@ description: the Definition (compiled program, IR v4, persisted as avsc bytes v2
 owner: tech-lead
 status: active
 applies_to: istalang
-last_verified: 2026-12-10
-last_updated: 2026-12-13
+last_verified: 2026-12-14
+last_updated: 2026-12-14
 tags: [definition, ir, lowering, avro]
 ---
 
@@ -88,10 +88,17 @@ refused at load, never midway through an instance. It refuses:
   calls, the job server live code calls). A function type carries no mark, so the run holds every
   async call it starts to the rule: an instance starts code of its own kind alone;
 - code the ownership verifier fails (`ownership.ts`), which judges each instruction on its last
-  visit of a dataflow fixpoint: besides every hold let go of once, a register read past its
-  `lastUse` let-go on some path, a borrowed register read once what it borrows from (a part's
-  value, a place's root) was moved out of or let go of at its last use, and a last use letting go
-  of a value whose type may reach a disposable (a function type's `reachesDisposable`, its `Send`);
+  visit of a dataflow fixpoint, over the registers that own (`analysis/forward.ts` `owningIn`):
+  neither borrowed, a transient's nor plain (`lifetimeOf`), whose holders nothing counts, so moving
+  out of a plain register copies it and a let-go of one is refused; besides every hold let go of
+  once, a register read past its `lastUse` let-go on some path, a borrowed register read once
+  what it borrows from (a part's value, a place's root) was moved out of or let go of at its last
+  use, and a last use letting go of a value whose type may reach a disposable (a function type's
+  `reachesDisposable`, its `Send`);
+- code reading a register no path reaching it wrote, whatever its lifetime (`assignment.ts`, a
+  rule of its own beside ownership, which follows only owning registers): parameters and captures
+  are given at the entry, a let-go reads nothing, and a register a test told the paths apart for is
+  read where one path wrote it;
 - lends (`lends.ts`, over the forward analysis it shares with ownership, `forward.ts`) that don't
   end innermost first on every path, stay open at a wait or the call's end, are read once ended,
   or outlive their root; a lend rooted at a register or stepping into no element, a plain

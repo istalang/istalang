@@ -4,8 +4,13 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import type { CodeFunction } from '../tables/functions.ts';
 import { handWrittenEntry } from '../validation/ownership.test-kit.ts';
-import { emptyBefore } from './empty-registers.ts';
+import { emptyBefore as emptyIn } from './empty-registers.ts';
+import { owningIn } from './forward.ts';
+
+/** `emptyBefore` over `code`, as its types (none: a tuple counted, a `Unit` plain) say what owns. */
+const emptyBefore = (code: CodeFunction) => emptyIn(code, owningIn(code, []));
 
 describe('what a register holds where a let-go finds it (`emptyBefore`)', () => {
   it('is empty after a move out of it or a let-go of it, and not where one path still owns it', () => {
@@ -29,7 +34,7 @@ describe('what a register holds where a let-go finds it (`emptyBefore`)', () => 
     ]);
   });
 
-  it('owns what a conditional write found only where it jumps, and never calls a borrowed one empty', () => {
+  it('owns what a conditional write found only where it jumps, and calls no non-owning register empty', () => {
     const code = handWrittenEntry([
       { kind: 'contextConstant', dst: 1, name: 'seen', target: 2 },
       { kind: 'return', value: 3, releasing: [1] },
@@ -37,10 +42,11 @@ describe('what a register holds where a let-go finds it (`emptyBefore`)', () => 
       { kind: 'return', value: 3, releasing: [] },
     ]);
     const empty = emptyBefore(code);
-    expect([empty(1, 1), empty(2, 1), empty(3, 1), empty(0, 0)]).toEqual([
+    expect([empty(1, 1), empty(2, 1), empty(3, 1), empty(0, 0), empty(1, 3)]).toEqual([
       true,
       false,
       true,
+      false,
       false,
     ]);
   });

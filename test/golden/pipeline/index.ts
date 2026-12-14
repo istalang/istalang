@@ -190,12 +190,17 @@ export async function observeCompiled(
   return await shownByRun(definition, host, start, observing);
 }
 
+/** The directory `project`'s tests run in: its own, or a temporary one holding its files. */
+export function suiteDirectory(project: SuiteProject): string {
+  return 'files' in project ? tempProject(project.files) : project.directory;
+}
+
 /**
  * Runs the test modules `paths` in `project` as `ista test` does, every module under it without
  * any; throws with what it printed when the run doesn't pass.
  */
 export async function runSuite(project: SuiteProject, paths: readonly string[]): Promise<void> {
-  const directory = 'files' in project ? tempProject(project.files) : project.directory;
+  const directory = suiteDirectory(project);
   let out = '';
   let err = '';
   const code = await testModules(

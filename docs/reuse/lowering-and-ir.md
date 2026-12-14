@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-12-13
+last_updated: 2026-12-14
 tags: [reuse, lowering, definition, ir, instructions]
 ---
 
@@ -64,10 +64,15 @@ tags: [reuse, lowering, definition, ir, instructions]
 - pass decoded fields to their initializer prologue → `Checker.json.fieldsCall` selects the same fields function as a source literal; Definition `Argument.whenGiven` supplies the decoded register only for a present key (§17.4).
 - apply a checker-recorded `Fit` (conversion plus optional wraps) to a register, a union of literals taken as `String` among them (one `literalOf`) → `fittedValue`; fit a value of one type to another inside a synthesized entry, as the checker fits them → `fittedIn`; make what a call gave what a function of a wider result gives, a value converted or a future followed → `fittedResult` (`src/compiler/lowering/functions/fits/index.ts`); a conversion of parts is rebuilt where the layout changes (`changesLayout`, `rebuilt`, `fits/parts.ts`) by one entry per pair of types (`ConversionEntry`, `src/compiler/lowering/tables/instances/index.ts`)
 - emit a constant or convert a `ConstantForm` / `CheckedAnnotation` → `emitConstant`, `constantValue`, `annotationValues` (`src/compiler/lowering/tables/constants.ts`); a constant closure’s body and specialization → `ConstantClosureOwner`; the types a form's value is built of → `typesIn` (`src/compiler/checker/surface/declared/constant-form.ts`)
-- list an instruction's operands, the registers it moves out of among them, where control goes from it, or whether it ends a block → `operandsOf` (`moved`, which the verifier and codegen both read), `successorsOf`, `endsBlock` (`src/definition/instructions/instruction.ts`); what it owns, borrows and lets go of, and whether it may panic → `effectOf` (`src/definition/instructions/effects.ts`); the registers owning before each instruction on every path, or on some → the verifier's `owningBefore`, `mayOwnBefore` (`src/definition/validation/ownership.ts`); which may own, or are empty, where each runs, cheaply → `mayOwning`, `emptyBefore` (`src/definition/analysis/empty-registers.ts`); a forward or backward pass over a code entry's paths → `forwardAnalysis` (`src/definition/analysis/forward.ts`), `liveBefore` (`src/definition/analysis/liveness.ts`)
+- list an instruction's operands, the registers it moves out of among them, where control goes from it, or whether it ends a block → `operandsOf` (`moved`, which the verifier and codegen both read), `successorsOf`, `endsBlock` (`src/definition/instructions/instruction.ts`); what it owns, borrows and lets go of, and whether it may panic → `effectOf` (`src/definition/instructions/effects.ts`); the registers owning before each instruction on every path, or on some → the verifier's `owningBefore`, `mayOwnBefore` (`src/definition/validation/ownership.ts`); which may own, or are empty, where each runs, cheaply → `mayOwning`, `emptyBefore` (`src/definition/analysis/empty-registers.ts`); a forward or backward pass over a code entry's paths → `forwardAnalysis` (`src/definition/analysis/forward.ts`), `liveBefore` (`src/definition/analysis/liveness.ts`); a code entry's blocks, their dominators and loops → `controlFlowOf` (`src/definition/analysis/cfg.ts`)
 - which prelude function a wait calls at which of a case's types, a case from its resolver's type, or every call a case makes → `waitArguments`, `waitCaseOf`, `waitCaseOfCall`, `waitCalls` (`src/compiler/checker/surface/calls/wait-calls.ts`, which `reachedCalls` counts)
 - open a wait, give each case its resolver, stop at it and read the case decided, or await a future from synthesized code → `openWait`, `caseResolver`, `parked`, `decidedAt`, `caseValue`, `awaitFuture` (`src/compiler/lowering/flow/waits/prelude.ts`); a body's `await`s and `select`s, each wait keyed by its `suspend` or `select` test with its cases' futures in the flow IR (never by its syntax node, which a field loop writes once per field), each `onAwait` given the resolver of its case's position → `FlowWaits`, `caseResolverOf`, `awaited`, `selected` (`src/compiler/lowering/flow/waits/index.ts`); never match a case to its wait by the order lowering writes them
+- edit a code entry after lowering: replace, delete or add instructions, or rename and renumber registers, every label, span and register reference kept in step → `editedCode`, `withRegisters` (`src/definition/tables/code-edits.ts`); never a label, span or register remapped by hand
+- whether an instruction only writes its registers from what it reads and moves, so deleting it where nothing reads them changes nothing → `isPure` (`src/definition/instructions/effects.ts`)
+- what borrowed registers borrow from, at any depth, of a code entry or of code being written → `borrowSources` (a code entry's), `noteBorrow` (one instruction at a time), `ownersOf` (the owning registers reached), `borrowsFrom` (whether one register is or borrows from another) (`src/definition/analysis/borrows.ts`); never a borrow walk of your own
 - the registers of a code entry's `transient` instructions → `transientRegistersOf` (`src/definition/tables/functions.ts`)
+- what a register is to holding values, `owning`, `borrowed`, `transient` or `plain` → `registerClassOf` (one declared register, for code being written), `registerClassesIn` (a code entry's), `owningIn` (whether it owns) (`src/definition/analysis/forward.ts`); never a borrowed/transient/lifetime test of your own
+- the registers an instruction writes going on past it, a conditional write's (`taken`) only on its jump → `writtenGoingOn` (`src/definition/instructions/effects.ts`)
 - the registers of a code entry's `lend` instructions, its lend references → `lendRegistersOf` (`src/definition/tables/functions.ts`); never a scan of your own
 - the encoder an `Instance<T>` type entry names for what it spawns → `outcomeEncoderOf`; the `dispose` entry a type's values run → `disposeOf` (`src/definition/tables/type-facts.ts`)
 - inspect `Definition` type references, a register's lifetime, roles or resource types → `typesIn`, `lifetimeOf`, `representationOf`, `isResourceType`, `hasRole` (`src/definition/tables/type-facts.ts`)
@@ -90,12 +95,20 @@ tags: [reuse, lowering, definition, ir, instructions]
 - Never recognize a `Definition` type by name string at runtime; use the entry's `role` (`hasRole`, `isResourceType` in `src/definition/tables/type-facts.ts`).
 - The lowering writes every point a register lets go its flow says, and the runtime never infers a scope (`src/definition/instructions/lifetimes.ts`): `letGo` at a block's end on every exit, a statement's or header's end and `drop`, and `return` letting go of every register.
 
+- Lowering writes code plainly and the optimizer alone makes it smaller (`src/compiler/optimizer/`): exact let-gos, jumps to the next instruction, merged registers and dead code are its rules, never lowering's or codegen's. `compile.ts` optimizes every Definition it gives; only the sweep's `optimizing` row runs code unoptimized. Its shape and invariants: `docs/arch/optimizer.md`.
+
 ## Recipes
+
+### Add an optimization
+
+1. Write it as one transformation of a code entry in `src/compiler/optimizer/`, `(code, facts) => code`, editing only through `editedCode`/`withRegisters` and reading `EntryFacts` (`entry-facts.ts`), which keeps its pinned and observable registers out of every edit.
+2. List it in the optimizer's order of transformations (`src/compiler/optimizer/index.ts`), which alone knows the order.
+3. Test it on hand-written code in `optimizer.test.ts`, the verifier finding nothing in what it gives; the sweep's `optimizing` row holds it to the unoptimized program over the corpus.
 
 ### Add a Definition instruction kind
 
 1. Define the schema with `defineInstruction` in `src/definition/instructions/` (`data.ts`, `calls.ts`, `control.ts`, `places.ts`, `suspension.ts`, or `lifetimes.ts`).
-2. Add its handler to `operandsOf` (`instruction.ts`), the verifier's effects table (`src/definition/validation/ownership.ts`) and validation's part steps (`src/definition/validation/parts/index.ts`): the part it steps into, checked against its type, or `noPart`.
+2. Add its handler to `operandsOf` (`instruction.ts`), the effects table (`src/definition/instructions/effects.ts`: its ownership effect, whether it may panic, whether it is pure) and validation's part steps (`src/definition/validation/parts/index.ts`): the part it steps into, checked against its type, or `noPart`.
 3. Give the verifier a broken mutant of it where it holds or lets go (`brokenMutants`, `src/definition/validation/ownership.test-kit.ts`).
 4. Add its emitter to `src/codegen/instructions/index.ts` (docs/arch/codegen.md), and snapshot rules if it waits or holds registers (`src/runtime/host/instances/snapshot/`).
 
