@@ -70,8 +70,7 @@ K fn onAwait<T, K in Persistence>(self: Future<T, K>, done: Resolver<T, K>):
   if _registered(_decidedBy(resolution)) is _Call as waiting:
     _awaiting(waiting, holding)
   if _settled(self):
-    # The future keeps holding its value, so what `done` decides with is a second holder of it.
-    _ = _decides(done, clone(_valueOf(self)))
+    _ = _decides(done, _valueOf(self))
   else: _awaitedBy(_registeredOn(self, done))
 
 # Registers `done` on `future`, dropping those registered that can't decide any more; what waits on
