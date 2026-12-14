@@ -86,8 +86,21 @@ Closes tracker P70.
 - Traces, `waitingAt()` and every golden and trace test stay green.
 - Release code shrinks against the base.
 
+## P4 · One borrow walker
+
+Structural, added after P2 at the human's request (P2 review's debt). Lowering's
+`last-use-moves.ts` walks borrow chains on its own (`#borrowsOf`, over code being written, before a
+`CodeFunction` exists), beside `definition/analysis/borrows.ts` (`borrowSources`, `ownersOf`), which
+the verifiers and the optimizer read. One walker remains: `borrows.ts` takes the narrowest input
+both callers have (the instructions and register entries written so far, not a `CodeFunction`),
+and `LastUseMoves` calls it.
+- `last-use-moves.ts` keeps no borrow-chain walk of its own.
+- Every Definition on the corpus, std and FormBuilder is byte-identical to P2's (the `stdReuse`
+  hashes and a corpus hash comparison show it).
+
 ## Out of scope (todo proposals)
 
 - Nullary-variant constants (dropped: brotli grows, research §2).
 - Retiring `LastUseMoves` into the pass.
+- Folding after optimizing: the human asked for it after P2; researched in `research/folding-after-optimize.md`, phased once that lands.
 - The handed-argument block spelling (`{ const h0 = rX; … }`, about −1K).
