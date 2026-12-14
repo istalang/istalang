@@ -69,3 +69,5 @@ phases:
   - id: p7c
     title: Cheap copy precision, generic T measured
     needs: [p6]
+  - id: p8
+    title: Release forms and lint after P7
