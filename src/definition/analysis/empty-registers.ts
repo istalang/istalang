@@ -3,8 +3,8 @@
  * (`emptyBefore`), for a backend to skip: most let-gos at a scope's end are of registers a move at
  * their last use emptied already.
  *
- * - **The verifier's effects** (../instructions/effects.ts `effectOf`), over a lattice
- *   of its own: whether a register may own, joined by union. The verifier's full states cost a
+ * - **The verifier's effects** (../instructions/effects.ts `effectOf`), as a per-register flag
+ *   (./forward.ts `mayFlagged`): whether a register may own, joined by union. The verifier's full states cost a
  *   build several times what emitting it does, and nothing on a build's path validates first, so
  *   none are at hand to reuse.
  * - **Sound only if no stricter than the verifier:** a register called empty where some path still
@@ -20,7 +20,7 @@ import { memo } from '../../foundation/structures/memo/index.ts';
 import { effectOf } from '../instructions/effects.ts';
 import type { Register } from '../operands.ts';
 import { type CodeFunction, ownsParameters } from '../tables/functions.ts';
-import { forwardAnalysis } from './forward.ts';
+import { mayFlagged } from './forward.ts';
 
 const statesOf = new WeakMap<CodeFunction, readonly (readonly boolean[] | undefined)[]>();
 
@@ -32,39 +32,16 @@ const statesOf = new WeakMap<CodeFunction, readonly (readonly boolean[] | undefi
 export function mayOwning(code: CodeFunction): readonly (readonly boolean[] | undefined)[] {
   return memo(statesOf, code, () => {
     const handedOver = ownsParameters(code);
-    const owningAlso = (before: readonly boolean[], registers: readonly Register[]) => {
-      const after = [...before];
-      for (const register of registers) {
-        after[register] = true;
-      }
-      return after;
-    };
-    return forwardAnalysis<readonly boolean[]>(
+    return mayFlagged(
       code,
       code.registers.map((_, register) => handedOver[register] === true),
-      {
-        judge: (subject, before) => {
-          const { moved: movedOut, letGo, owned: written, taken } = effectOf(code, subject);
-          const after = owningAlso(before, written);
-          for (const register of [...movedOut, ...letGo]) {
-            after[register] = written.includes(register);
-          }
-          const jump =
-            taken === undefined
-              ? undefined
-              : { after: owningAlso(before, taken.owned), to: taken.to };
-          return { after, found: [], taken: jump };
-        },
-        join: (known, arriving) => {
-          let merged: boolean[] | undefined;
-          arriving.forEach((may, register) => {
-            if (may && known[register] !== true) {
-              merged ??= [...known];
-              merged[register] = true;
-            }
-          });
-          return { state: merged ?? known };
-        },
+      (subject) => {
+        const { moved, letGo, owned, taken } = effectOf(code, subject);
+        return {
+          clear: [...moved, ...letGo],
+          set: owned,
+          taken: taken === undefined ? undefined : { set: taken.owned, to: taken.to },
+        };
       },
     ).states;
   });
