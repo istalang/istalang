@@ -14,6 +14,7 @@ import { ownership } from './checks/ownership.ts';
 import { realTimeRun } from './checks/real-time.ts';
 import { skippedLetGos } from './checks/skipped-let-gos.ts';
 import { stdReuse } from './checks/std-reuse.ts';
+import { structuredControl } from './checks/structured-control.ts';
 import type { Check } from './swept.ts';
 
 type CheckKind =
@@ -26,6 +27,7 @@ type CheckKind =
   | 'ownership'
   | 'skippedLetGos'
   | 'exactCatches'
+  | 'structuredControl'
   | 'stdReuse'
   | 'folding';
 
@@ -39,6 +41,7 @@ export const checks = {
   ownership,
   skippedLetGos,
   exactCatches,
+  structuredControl,
   stdReuse,
   folding,
 } satisfies Record<CheckKind, Check>;

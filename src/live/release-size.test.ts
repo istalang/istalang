@@ -11,6 +11,8 @@
  * brotli bytes. Narrowed catches and nodes built held (visible-copies P7a, P7b): 527,221 raw and
  * 59,630 brotli bytes. No let-go naming a plain register (js-minify P1): 526,166 raw and 59,643
  * brotli bytes.
+ * Entries printed as blocks and loops, not jumping through `pc`, a choice's arms entered once held
+ * under its `if`/`else` or `case`s (js-minify P3): 483,791 raw and 54,943 brotli bytes.
  */
 
 import { brotliCompressSync } from 'node:zlib';
@@ -19,8 +21,8 @@ import { slowTestTimeout } from '../../test/timeouts.ts';
 import { releaseModule } from '../codegen/build/built-module.ts';
 import { supplierDemo } from './bench-programs.test-kit.ts';
 
-/** The last phase's measure, rounded up: raw and brotli bytes of `supplierForm`'s release module. */
-const limits = { raw: 527_000, brotli: 60_000 };
+/** The last measured size, rounded up: raw and brotli bytes of `supplierForm`'s release module. */
+const limits = { raw: 484_000, brotli: 55_000 };
 
 it('the supplier form built for release alone stays within its size budget', {
   timeout: slowTestTimeout,

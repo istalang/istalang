@@ -59,11 +59,20 @@ type; and the instantiated code states each plain entry's arity beside its entri
   at a `call` (`run/compiled/traces.ts`), since the stack runs out wherever the depth the run began at puts
   it in the cycle, a helper an instruction calls included.
 
-- **Control** goes through `pc` in a `for (;;) switch (pc)` only where a line goes somewhere other
-  than the next instruction, a case at each position one does (`goTo` records them as lines are
-  emitted): a jump to the next instruction, ending a line, is nothing, so an entry with no other
-  jump is straight-line code. Lowering already leaves out a `jump` to the next instruction
-  (`lowering/functions/code/written-code.ts`).
+- **Control** is blocks and loops (`control/structured/`) in every entry that runs on no frame
+  record and whose control flow is reducible (`definition/analysis/cfg.ts`): Ramsey's "Beyond
+  Relooper", each block placed after or under its immediate dominator: a block entered once by an
+  arm of the dominator's branch or `switch` under that arm's `if`/`else` or `case`, one entered once
+  otherwise right after the dominator's last line, every other wrapped in a labeled block its
+  edges `break` out of; a loop's header a labeled `for (;;)` its back edges `continue`. Past a
+  nesting depth V8 parses, the entry jumps through `pc` instead. A frame entry, which resumes by
+  position, and an irreducible one jump through `pc` in a `for (;;) switch (pc)` instead
+  (`control/jumping.ts`), a case only where a line goes somewhere other than the next instruction.
+  Either way, one instruction per line.
+- **Edges have one seam** (`control/edges.ts`): every control printer writes its edges through the
+  `Edges` its line is handed (`to`, `away`, `branch`, `dispatch`), so no printer knows which form it
+  prints in. An edge to where finishing the line goes is nothing. Lowering already leaves out a
+  `jump` to the next instruction (`lowering/functions/code/written-code.ts`).
 
 ## Lifetimes per register
 
