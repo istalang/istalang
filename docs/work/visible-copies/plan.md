@@ -300,6 +300,17 @@ Each frees the clones the estimate names (`functions` 120, 159; `context-call-co
 Measured, not built: what a generic `T`'s `clone` (`prelude` 111, 181; `testing` 364 at f136dc771; P6 deleted `prelude` 74 and `testing` 368)
 costs at run time per instantiation; the report gives the numbers and a recommendation.
 
+## P8 · Release forms and lint after P7
+Found on main by js-minify: FormBuilder's release-built forms throw at a closure entry's prologue
+(`D[cl.dictionary]` undefined), and biome flags `panicking-kinds.test.ts`
+(`useArraySortCompare`); a worktree's symlinked node_modules hid it from the final verify.
+- `examples/FormBuilder/src/sample.test.ts` passes on release-built forms, with a regression test
+  in the toolchain that fails without the fix; `npm run lint` is clean in the main checkout.
+
+The forms criterion closed by attribution, nothing to fix here: base 1dc605941's release build
+(Definition hash 034a2a5f) passes 3/3 on the main checkout; the failing build (fe5be1b6) was
+js-minify's.
+
 ## Out of scope
 The proposal's "Left for later": a mutable accessor for user containers, `confined` on function
 types, and skipping holds for registers proven unique.

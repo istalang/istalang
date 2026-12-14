@@ -10,7 +10,7 @@ import { expect, it } from 'vitest';
 import { slowTestTimeout } from '../../test/timeouts.ts';
 import { builtModule, releaseModule } from '../codegen/build/built-module.ts';
 import { compiledEncoded } from '../compiler/compile.test-kit.ts';
-import { builtProgram } from './built-program.test-kit.ts';
+import { endedAs } from './built-program.test-kit.ts';
 
 const source = [
   'struct Item { name: String, qty: Int }',
@@ -129,18 +129,12 @@ function expectedOutputs(): string[] {
 
 const externs = { '/pkg/main.pause(Int)': (n: bigint) => Promise.resolve(n) };
 
-/** What `main` finishes with in the module `text`. */
-async function mainOf(text: string): Promise<unknown> {
-  const ended = await (await builtProgram(text)).start({ externs });
-  return ended.kind === 'finished' ? JSON.parse(ended.text) : ended;
-}
-
 it('reaches the same places from a debug and a release build as the program computes', {
   timeout: slowTestTimeout,
 }, async () => {
-  const debug = await mainOf(builtModule(definition));
-  expect(debug).toEqual(expectedOutputs());
-  expect(await mainOf(releaseModule(definition))).toEqual(debug);
+  const debug = await endedAs(builtModule(definition), externs);
+  expect(JSON.parse(debug)).toEqual(expectedOutputs());
+  expect(await endedAs(releaseModule(definition), externs)).toBe(debug);
 });
 
 const panicking = [
@@ -157,15 +151,14 @@ const panicking = [
   '',
 ].join('\n');
 
+/** How `endedAs` renders a run that panicked. */
+const panickedRun = /^panicked: /u;
+
 it('unwinds a panic through held values the same in a debug and a release build', {
   timeout: slowTestTimeout,
 }, async () => {
-  const outcome = async (text: string) => {
-    const ended = await (await builtProgram(text)).start({});
-    return { kind: ended.kind, message: 'message' in ended ? ended.message : undefined };
-  };
   const { definition: broken } = compiledEncoded(panicking);
-  const debug = await outcome(builtModule(broken));
-  expect(debug.kind).toBe('panicked');
-  expect(await outcome(releaseModule(broken))).toEqual(debug);
+  const debug = await endedAs(builtModule(broken), undefined);
+  expect(debug).toMatch(panickedRun);
+  expect(await endedAs(releaseModule(broken), undefined)).toBe(debug);
 });
