@@ -23,7 +23,7 @@ import type { Type } from '../../../../types/type/index.ts';
 import { type Input, inputKey } from '../../input.ts';
 import { nodeItemKey, type Requirement } from '../../summaries/summary-items.ts';
 import type { BodyAnalysis } from '../body.ts';
-import { noteCopyOpenings } from '../copy-openings.ts';
+import { noteCopyOpenings } from '../copy-openings/index.ts';
 import type { FlowState } from '../state/flow-state/facts.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import type { Nodes } from '../state/nodes.ts';

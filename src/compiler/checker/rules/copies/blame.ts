@@ -26,7 +26,7 @@ import { type FlowPosition, positionKey } from '../../surface/flow/uses.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
 import { isBehindPart } from '../flow/behind-parts.ts';
 import { isAsyncCall } from '../flow/given-values.ts';
-import type { CopyHolder } from '../lifetimes/analysis/copy-openings.ts';
+import type { CopyHolder } from '../lifetimes/analysis/copy-openings/holders.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
 import { isOwnInput, sourcesOf, type ValueSource } from '../lifetimes/summaries/value-sources.ts';
 import { holderValues } from './events.ts';

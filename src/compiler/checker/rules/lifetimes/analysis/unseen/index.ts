@@ -28,7 +28,8 @@ import {
 } from '../../type-facts/reach.ts';
 import type { BodyAnalysis } from '../body.ts';
 import { apart, candidatesIn, isInputRooted } from '../callers/inputs.ts';
-import { noteCopyOpenings, noteStateOpening } from '../copy-openings.ts';
+import { noteCopyOpenings } from '../copy-openings/index.ts';
+import { noteStateOpening } from '../copy-openings/state-openings.ts';
 import type { FlowState } from '../state/flow-state/facts.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 
@@ -49,8 +50,8 @@ export interface UnseenCall {
    */
   readonly confined?: boolean;
   /**
-   * Whether what it may open was noted already (copy-openings.ts), before the call's effects relate
-   * what it was given to what it keeps: those are no holders it opens past.
+   * Whether what it may open was noted already (copy-openings/index.ts), before the call's effects
+   * relate what it was given to what it keeps: those are no holders it opens past.
    */
   readonly openingsNoted?: boolean;
   /** Whether its caller substitutes it (the banner). */
@@ -105,7 +106,7 @@ function unseenReach(analysis: BodyAnalysis, state: FlowState, call: UnseenCall 
   return { reached, held: heldByWords(analysis, state, call), all };
 }
 
-/** Notes what code nobody sees may open of the state it reaches (copy-openings.ts). */
+/** Notes what code nobody sees may open of the state it reaches (copy-openings/index.ts). */
 export function noteUnseenOpenings(
   analysis: BodyAnalysis,
   state: FlowState,
