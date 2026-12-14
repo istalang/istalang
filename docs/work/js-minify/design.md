@@ -30,7 +30,7 @@ Landed by visible-copies, except `cfg.ts` (P3):
 | `forward.ts` | `forwardAnalysis` (forward solver), `owningIn` | verifier, pass, codegen |
 | `liveness.ts` | `liveBefore`: registers read on some path after an instruction (backward solver over a `RegisterUses`) | pass, codegen (`unwinding.ts`) |
 | `empty-registers.ts` | `emptyBefore`, `mayOwning` | pass (exact releases), codegen (catch, clears only) |
-| `cfg.ts` (P3) | an adapter of `foundation/structures/graphs/`'s `reversePostorder`, `dominators`, `loopForest` to `successorsOf`, plus `reducible` | codegen (structurer) |
+| `cfg.ts` (P3) | an adapter of `foundation/structures/graphs/`'s `reversePostorder`, `dominatorsOf`, `loopsOf` (headers and `reducible`) to `successorsOf`, as `controlFlowOf` | codegen (structurer) |
 
 Per-instruction facts each have one home: successors `successorsOf`, reads and writes `operandsOf`,
 ownership effects and `mayPanic` the effects table (`definition/instructions/effects.ts`). The pass
@@ -92,7 +92,7 @@ hold filtering goes. The pass coalesces plain copies like any other.
 - A frame entry (it parks, so it resumes by `pc`) and an irreducible CFG keep
   `for (;;) switch (pc)`.
 - **Edges have one seam.** Every control printer (`jump`, `branch`, `switch`, the taken edges of
-  `contextConstant` and `rebound`) writes an edge as `scope.edgeTo(target)`, never `pc = …` itself.
+  `contextConstant` and `rebound`) writes an edge through `codegen/control/edges.ts` (`to`, `away`, `branch`, `dispatch`), never `pc = …` itself.
   The switch form's implementation writes `pc = target; continue`, or nothing when the target is
   the next instruction (codegen's fallthrough, a printing rule distinct from the pass's removal of
   `jump` instructions); the structured form's writes the `break`/`continue` its nesting gives, or
@@ -103,7 +103,7 @@ hold filtering goes. The pass coalesces plain copies like any other.
 
 | File | Owner | Others |
 |---|---|---|
-| `codegen/entry.ts` printing, `codegen/instructions/control.ts`, the edge seam | P3 | P2 removes only the `EntryScope` let-go use of `emptyBefore` |
+| `codegen/entry.ts` printing, `codegen/control/` (edge seam `edges.ts`) | P3 (merged) | P2 removes only the let-go use of `emptyBefore` |
 | `codegen/instructions/holders.ts` | P1 (plain filtering), then P2 (let-go filter) | P3 none |
 | `src/live/release-size.test.ts` limits | tech-lead after each merge | each phase lowers them on its own branch |
 | `foundation/structures/graphs/`, `lowering/flow/layout.ts` | P3 | — |
