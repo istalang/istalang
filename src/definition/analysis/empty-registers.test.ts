@@ -1,10 +1,10 @@
 /**
- * Which registers a let-go finds empty (empty-registers.ts) over code written by hand; the corpus
- * sweep holds it to the ownership verifier's states over every program.
+ * Which registers a let-go finds empty (empty-registers.ts) over code
+ * written by hand; the corpus sweep holds it to the ownership verifier's states over every program.
  */
 
 import { describe, expect, it } from 'vitest';
-import { handWrittenEntry } from '../definition/validation/ownership.test-kit.ts';
+import { handWrittenEntry } from '../validation/ownership.test-kit.ts';
 import { emptyBefore } from './empty-registers.ts';
 
 describe('what a register holds where a let-go finds it (`emptyBefore`)', () => {

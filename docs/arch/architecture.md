@@ -379,7 +379,9 @@ src/
                         index the tables hold inside its table and no handle in a constant (references.ts), each code entry's
                         operands, the entries a purpose names held to the call rule (index.ts), every owned register let go of
                         once on every path (ownership.ts), every lend ended once, innermost first, none open at a wait
-                        (lends.ts), both over one forward analysis (forward.ts)); instructions/ (the instruction set, one module per family: data,
+                        (lends.ts), both over one forward analysis (forward.ts)); analysis/ (what a backend reads of a
+                        code entry's paths over the verifier's effects: the registers a let-go finds empty,
+                        empty-registers.ts); instructions/ (the instruction set, one module per family: data,
                         control, calls, places (cells, references, call and instance variables), lifetimes, suspension, and the
                         primitive operations every backend inlines: primitive-ops.ts)
   runtime/

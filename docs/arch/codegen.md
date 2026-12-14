@@ -74,7 +74,7 @@ registers, every heap value's, get `hold` where a value gains a holder (a new on
 STOPPED`); a counted register let go of or moved out is emptied, so a register never holds what it
 gave away (`a = b = letGo(a, b)`, the runtime's `letGo` giving back nothing); any other holds
 nothing to let go of, so it is left as it is. A let-go passes over a register every path reaching
-it emptied (`empty-registers.ts`, over the ownership verifier's effects): most let-gos at a scope's
+it emptied (definition/analysis/empty-registers.ts, over the ownership verifier's effects): most let-gos at a scope's
 end are of registers a move at their last use emptied already. A `copy` that `clone` makes reads
 through `cloned`, which gives the value held once more, or in a test build a copy of its own
 (proposal 25B, rule 3). A composite constant is

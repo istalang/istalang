@@ -1,14 +1,14 @@
 /**
- * Codegen skips a let-go of a register `emptyBefore` calls empty (codegen/empty-registers.ts), so a
- * register wrongly called empty leaks its holder silently: counts only over-count, and a
- * non-disposable's leak shows nowhere else. This row holds that analysis to the ownership
- * verifier's own states (`mayOwnBefore`): each register it calls empty is an owning one no path
- * reaching there leaves owning. What it holds of a program is each register of each code entry it
- * calls empty, so a row finding nothing to hold shows.
+ * Codegen skips a let-go of a register `emptyBefore` calls empty
+ * (definition/analysis/empty-registers.ts), so a register wrongly called empty leaks its holder
+ * silently: counts only over-count, and a non-disposable's leak shows nowhere else. This row holds
+ * that analysis to the ownership verifier's own states (`mayOwnBefore`): each register it calls
+ * empty is an owning one no path reaching there leaves owning. What it holds of a program is each
+ * register of each code entry it calls empty, so a row finding nothing to hold shows.
  */
 
 import { expect } from 'vitest';
-import { emptyBefore } from '../../../src/codegen/empty-registers.ts';
+import { emptyBefore } from '../../../src/definition/analysis/empty-registers.ts';
 import type { CodeFunction } from '../../../src/definition/tables/functions.ts';
 import type { RunType } from '../../../src/definition/tables/types.ts';
 import { owningIn } from '../../../src/definition/validation/forward.ts';
