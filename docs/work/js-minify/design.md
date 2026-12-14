@@ -48,7 +48,7 @@ entry, knowing nothing of its neighbours.
 |---|---|
 | exact releases | drops from `letGo`/`releasing` every register `emptyBefore` says no path owns |
 | coalescing | a copy or move out of a register dead after it becomes the register itself, both ways (source renamed to destination, destination to source) |
-| dead code | removes an instruction whose result is never read, that may not throw, and whose definition and release reach no disposable |
+| dead code | removes an instruction whose result is never read, that may not panic (`mayPanic`), and whose definition and release reach no disposable |
 | threading | retargets a jump to a jump; removes a jump to the next instruction (this rule's one home) |
 | compaction | renumbers registers and labels densely, in first-use order |
 
