@@ -44,7 +44,7 @@ export function lifetime(scope: HolderScope, index: Register) {
 
 /**
  * What another holder of the value in `index` takes, as a statement: a value read or copied. A new
- * one is built held already (`builtHolders`).
+ * one is built held already (`builtInto`).
  */
 export function held(scope: HolderScope, index: Register): string {
   return lifetime(scope, index) === 'counted' ? ` hold(${register(index)});` : '';
