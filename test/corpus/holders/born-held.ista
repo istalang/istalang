@@ -6,9 +6,7 @@
 
 import * as runtime from '/std/runtime'
 
-shared struct Lease:
-  name: String
-  log: Shared<Array<String>>
+shared struct Lease { name: String, log: Shared<Array<String>> }
 
 fn dispose(self: Lease): note(self->log, "disposed " + self->name)
 
@@ -39,7 +37,10 @@ fn closed(log: Shared<Array<String>>):
   const held = lease("c", log)
   const call = fn() -> String: held->name
   drop held
-  note(log, "closure: " + (if call() == "c": "called" else: "lost"))
+  note(
+    log
+    "closure: " + (if call() == "c": "called" else: "lost")
+  )
   drop call
 
 fn unioned(log: Shared<Array<String>>):
