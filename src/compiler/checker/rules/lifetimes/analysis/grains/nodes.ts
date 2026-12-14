@@ -15,19 +15,27 @@
  *   own, made to be held across what may change state.
  */
 
+import { nodesReachedFrom } from '../../../../../../foundation/structures/graphs/reachable.ts';
+import { memo } from '../../../../../../foundation/structures/memo/index.ts';
 import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
-import type { Operation, OperationOf, Place } from '../../../../surface/flow/flow-ir.ts';
+import type {
+  FlowFunction,
+  Operation,
+  OperationOf,
+  Place,
+} from '../../../../surface/flow/flow-ir.ts';
 import { usesOf } from '../../../../surface/flow/uses.ts';
 import { isHandleType } from '../../../../types/properties/handles.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { isBehindPart } from '../../../flow/behind-parts.ts';
 import {
+  type BackSteps,
   holdsPartsInside,
   isOwnInput,
   keptInResultState,
   type ResultSource,
-  type SourceReading,
   sourcesOf,
+  stepBack,
   type ValueSource,
 } from '../../summaries/value-sources.ts';
 import type { Holder } from '../body.ts';
@@ -186,23 +194,27 @@ function heapWritten(at: At, place: Place, holder: Holder, value: NodeId | undef
 
 /**
  * Records that `value`, written into state, shares a node with it, as do the values it came from
- * and the values copied out of any of them (`cameFrom`): found by the flow, as reads of state are,
- * never by the relations by types; values holding an unbounded node by value, a handle only naming
- * state, and none naming state itself (`namesState`).
+ * (`cameFrom`) and the values copied out of any of them (`copiedFrom`): found by the flow, as reads
+ * of state are; values holding an unbounded node by value, a handle only naming state, and none
+ * naming state itself (`namesState`).
+ *
+ * Rejected: the reach state's shares, less the pairs related by types or through `clone`s. They
+ * also relate what a call's summary only shares, where no value came from another, so a holder
+ * the flow never handed anything to would count, with no `clone` to answer it.
  */
 export function sharedWithState(at: At, value: NodeId | undefined): void {
   if (value === undefined || !holdsNodeByValue(at, value)) {
     return;
   }
   const { analysis, state } = at;
-  const sources = cameFrom(at, value, 'all');
+  const sources = cameFrom(at, value);
   const size = analysis.nodes.flow.values.length;
   for (const each of state.reach.live()) {
     if (
       each < size &&
       !namesState(analysis.nodes, each) &&
       holdsNodeByValue(at, each) &&
-      [...cameFrom(at, each, 'copies')].some((from) => sources.has(from))
+      [...copiedFrom(analysis.nodes.flow, each)].some((from) => sources.has(from))
     ) {
       state.stateShares.add(each);
     }
@@ -210,66 +222,55 @@ export function sharedWithState(at: At, value: NodeId | undefined): void {
 }
 
 /**
- * The values of the flow `value` came from, itself among them, stepping back as `sourcesOf` does:
- * through copies alone, or also through what it was read out of, made of (a collection's items
- * among them), or given to a call whose result holds it.
+ * The values of the flow `value` came from, itself among them, stepping back over `sourcesOf`
+ * through what it was copied or read out of, made of (a collection's items among them), or given
+ * to a call whose result holds it inside.
  */
-function cameFrom(at: At, value: NodeId, through: 'copies' | 'all'): ReadonlySet<NodeId> {
-  const { flow } = at.analysis.nodes;
-  const summaryOf = (call: FunctionCall) => at.analysis.context.calleeSummary(call);
-  const found = new Set<NodeId>();
-  const pending = [value];
-  for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-    if (!found.has(next)) {
-      found.add(next);
-      for (const { block, index } of usesOf(flow).writes.get(next) ?? []) {
-        const operation = flow.blocks[block]?.operations[index];
-        if (operation !== undefined) {
-          pending.push(...stepsBack(operation, { summaryOf }, through));
-        }
-      }
-    }
-  }
-  return found;
+function cameFrom(at: At, value: NodeId): ReadonlySet<NodeId> {
+  const reading = { summaryOf: (call: FunctionCall) => at.analysis.context.calleeSummary(call) };
+  return walkedBack(at.analysis.nodes.flow, value, (operation) => {
+    const sources = sourcesOf(operation, reading).flatMap((source) => stepBack(source, sharing));
+    // A collection made holds its parts as items, nodes of their own `sourcesOf` steps over.
+    return operation.op === 'make' && !holdsPartsInside(operation.made)
+      ? [...sources, ...operation.parts]
+      : sources;
+  });
 }
 
-/** The values `operation`'s value steps back to (`cameFrom`). */
-function stepsBack(
-  operation: Operation,
-  reading: SourceReading,
-  through: 'copies' | 'all',
-): readonly NodeId[] {
-  const sources = sourcesOf(operation, reading).flatMap((source) => stepBack(source, through));
-  // A collection made holds its parts as items, nodes of their own `sourcesOf` steps over.
-  return through === 'all' && operation.op === 'make' && !holdsPartsInside(operation.made)
-    ? [...sources, ...operation.parts]
-    : sources;
-}
-
-/** The value `source` steps back to (`cameFrom`). */
-function stepBack(source: ValueSource, through: 'copies' | 'all'): readonly NodeId[] {
-  switch (source.kind) {
-    case 'copy':
-      return [source.from];
-    case 'part':
-    case 'made':
-      return through === 'all' ? [source.from] : [];
-    case 'result':
-      return through === 'all' && resultHoldsArgument(source) && source.argument !== undefined
-        ? [source.argument]
-        : [];
-    default:
-      return [];
-  }
-}
-
-/** Whether a call's result holds what `source` passes, inside it, as a value made of it would. */
-function resultHoldsArgument(source: ResultSource): boolean {
-  return (
+/** What shares a node with a value one step back (`cameFrom`): a call's result holding it inside. */
+const sharing: BackSteps = {
+  part: true,
+  made: true,
+  iterated: false,
+  result: (source) =>
     !(source.items || source.behind) &&
     source.relation !== 'movedFrom' &&
     source.relation !== 'shares' &&
-    isOwnInput(source)
+    isOwnInput(source),
+};
+
+const copiedFromOfFlows = new WeakMap<FlowFunction, Map<NodeId, ReadonlySet<NodeId>>>();
+
+/** The values of `flow` `value` was copied from, itself among them: the flow's alone, memoized. */
+function copiedFrom(flow: FlowFunction, value: NodeId): ReadonlySet<NodeId> {
+  return memo(
+    memo(copiedFromOfFlows, flow, () => new Map()),
+    value,
+    () => walkedBack(flow, value, (operation) => (operation.op === 'copy' ? [operation.from] : [])),
+  );
+}
+
+/** `value` and the values of `flow` its writes step back to, by `back`, at any depth. */
+function walkedBack(
+  flow: FlowFunction,
+  value: NodeId,
+  back: (operation: Operation) => readonly NodeId[],
+): ReadonlySet<NodeId> {
+  return nodesReachedFrom([value], (next: NodeId) =>
+    (usesOf(flow).writes.get(next) ?? []).flatMap(({ block, index }) => {
+      const operation = flow.blocks[block]?.operations[index];
+      return operation === undefined ? [] : back(operation);
+    }),
   );
 }
 

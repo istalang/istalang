@@ -102,7 +102,7 @@ export function keptInHolders(
   const before = keepsByPosition(copy, summaryAt).filter(
     ({ position }) => copy.runsBefore(position, at) || positionKey(position) === positionKey(at),
   );
-  const cameFrom = (value: ValueId, made: ValueId) =>
+  const isOutOf = (value: ValueId, made: ValueId) =>
     value === made || readOutOf(copy, summaryAt, value).has(made);
   const holdsInto = (into: KeptIn, seen: ReadonlySet<ValueId>): boolean => {
     switch (into.kind) {
@@ -111,10 +111,10 @@ export function keptInHolders(
       case 'made':
         return (
           !seen.has(into.into) &&
-          (holderValues(holders).some((value) => cameFrom(value, into.into)) ||
+          (holderValues(holders).some((value) => isOutOf(value, into.into)) ||
             before.some(
               (keep) =>
-                cameFrom(keep.value, into.into) &&
+                isOutOf(keep.value, into.into) &&
                 holdsInto(keep.into, new Set([...seen, into.into])),
             ))
         );
@@ -134,7 +134,7 @@ export function keptInHolders(
     return site !== undefined &&
       !copy.fromClone(value) &&
       copy.mayHoldNodes(value) &&
-      cameFrom(value, opener) &&
+      isOutOf(value, opener) &&
       (copy.liveAfter(opener, position) || copy.holdsAt(opener, at)) &&
       holdsInto(into, new Set())
       ? [{ site, value }]

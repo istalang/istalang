@@ -5,10 +5,11 @@
  * and disposals (holders/disposals.ts) read calls alike through these.
  */
 
+import { nodesReachedFrom } from '../../../../foundation/structures/graphs/reachable.ts';
 import type { FlowFunction, Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import { entryValuesOf } from '../flow/entry-values.ts';
 import { parameterFilledBy } from '../flow/passed-places.ts';
-import { sourcesOf } from '../lifetimes/summaries/value-sources.ts';
+import { type BackSteps, sourcesOf, stepBack } from '../lifetimes/summaries/value-sources.ts';
 import type { SummaryAt } from './blame.ts';
 import type { CopyFlow } from './flow-facts.ts';
 
@@ -54,17 +55,10 @@ export function readOutOf(
   summaryAt: SummaryAt,
   value: ValueId,
 ): ReadonlySet<ValueId> {
-  const found = new Set<ValueId>();
-  const visit = (each: ValueId): void => {
-    // A value from `clone` is a holder of its own, read out of nothing that holds it.
-    if (!found.has(each)) {
-      found.add(each);
-      if (!copy.fromClone(each)) {
-        readFrom(copy, summaryAt, each).forEach(visit);
-      }
-    }
-  };
-  visit(value);
+  // A value from `clone` is a holder of its own, read out of nothing that holds it.
+  const found = nodesReachedFrom([value], (each) =>
+    copy.fromClone(each) ? [] : readFrom(copy, summaryAt, each),
+  );
   found.delete(value);
   return found;
 }
@@ -73,32 +67,28 @@ export function readOutOf(
 function readFrom(copy: CopyFlow, summaryAt: SummaryAt, value: ValueId): readonly ValueId[] {
   const writes = copy.writersOf(value);
   const reading = { summaryOf: summaryAt, cursorOf: (callee: ValueId) => originOf(copy, callee) };
-  // A variable, or a temporary each branch of a choice writes, was read out of each source.
+  // A variable, or a temporary each branch of a choice writes, was read out of each source, but
+  // never out of what a cursor or a call gave it.
   const variable = copy.flow.values[value]?.kind === 'variable' || writes.length > 1;
   const producers = variable
     ? writes.map(({ operation }) => operation)
     : [copy.producerOf(value)].filter((each) => each !== undefined);
+  const steps = variable ? variableSteps : temporarySteps;
   return producers.flatMap((producer) =>
-    sourcesOf(producer, reading).flatMap((source): readonly ValueId[] => {
-      switch (source.kind) {
-        case 'copy':
-        case 'part':
-          return [source.from];
-        case 'iterated':
-          return variable ? [] : [source.from];
-        case 'result':
-          return variable ||
-            source.items ||
-            source.relation === 'movedFrom' ||
-            source.argument === undefined
-            ? []
-            : [source.argument];
-        default:
-          return [];
-      }
-    }),
+    sourcesOf(producer, reading).flatMap((source) => stepBack(source, steps)),
   );
 }
+
+/** Steps out of what still holds a temporary as a part (`readFrom`). */
+const temporarySteps: BackSteps = {
+  part: true,
+  made: false,
+  iterated: true,
+  result: (source) => !source.items && source.relation !== 'movedFrom',
+};
+
+/** Steps out of what still holds a variable as a part (`readFrom`). */
+const variableSteps: BackSteps = { ...temporarySteps, iterated: false, result: () => false };
 
 /** The value at the base of what `call` passes for its parameter at `index`, by value or `&`. */
 export function argumentRoot(
