@@ -24,7 +24,7 @@ tags: [architecture, compiler, runtime, tooling]
 ```
 text ─scan─▶ tokens ─parse─▶ SyntaxTree ──┐
 ModuleLoader(s) ──────────────────────────┴─▶ Program (immutable module-graph snapshot)
-Program ─bind─▶ Bindings ─check─▶ types ─lower─▶ Definition (serializable IR)
+Program ─bind─▶ Bindings ─check─▶ types ─lower─▶ Definition ─optimize─▶ Definition (serializable IR)
 Definition ─codegen─▶ JavaScript module ─▶ runtime: one Run per instance, over persisted snapshots
 ```
 
@@ -367,6 +367,7 @@ src/
                                                                  whose passes are alike run at run time over its passes' items (field-loops/); the one place a body's `await`s and
                                                                  `select`s are lowered (waits/index.ts), the reads that hold what they read being the
                                                                  checker's (surface/flow/held-reads.ts); and how a root gives its value (flow-end.ts)
+    optimizer/          Definition → Definition, before it is hashed (docs/work/js-minify/design.md): index.ts runs a fixed list of transformations per code entry to a fixpoint, each one module; every result passes the verifier
     alias-rewrites/     written function aliases and unambiguous identifier replacements for formatting and quick fixes
     compile.ts          pipeline coordinator and public compiler API
   definition/           contract: the compiled program (docs/arch/definition.md): its tables (tables/: their shapes,
@@ -375,7 +376,7 @@ src/
                         keys/ (extern keys, and how a natives table spells them: native-keys.ts); values/ (persisted values, read through their
                         declarations, JSON as values, their `==` and map keys, instance handles, a value rebuilt with parts
                         replaced: replacing.ts); formats/ (the canonical JSON codec and the versioned
-                        envelope every persisted text goes through); validation/ (what load checks beyond the shapes: every
+                        envelope every persisted text goes through); analysis/ (Definition-level dataflow the verifier, the optimizer and codegen share: the forward fixpoint, empty registers, the CFG with dominators and loops, liveness); validation/ (what load checks beyond the shapes: every
                         index the tables hold inside its table and no handle in a constant (references.ts), each code entry's
                         operands, the entries a purpose names held to the call rule (index.ts), every owned register let go of
                         once on every path (ownership.ts), every lend ended once, innermost first, none open at a wait
@@ -496,6 +497,7 @@ editor/lsp                              the language server, a composition root 
 editor/language-service · formatter     tooling; language-service imports no Node built-in
 packages                                the package system's pure core (§13.2); imports foundation, syntax, program types, formatter
 project                                 a project on disk: its sources and the loaders reading them
+compiler/compile ─▶ optimizer ─▶ definition
 compiler/compile ─▶ lowering ─▶ checker ─▶ binder ─▶ program ─▶ parser ─▶ scanner ─▶ syntax
 compiler/compile ─▶ alias-rewrites ─▶ checker · program
 codegen ─▶ definition                  a Definition as JavaScript; the run imports codegen, never the reverse
