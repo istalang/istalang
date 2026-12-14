@@ -376,7 +376,7 @@ src/
                         keys/ (extern keys, and how a natives table spells them: native-keys.ts); values/ (persisted values, read through their
                         declarations, JSON as values, their `==` and map keys, instance handles, a value rebuilt with parts
                         replaced: replacing.ts); formats/ (the canonical JSON codec and the versioned
-                        envelope every persisted text goes through); analysis/ (Definition-level dataflow the verifier, the optimizer and codegen share: the forward fixpoint, empty registers, the CFG with dominators and loops, liveness); validation/ (what load checks beyond the shapes: every
+                        envelope every persisted text goes through); validation/ (what load checks beyond the shapes: every
                         index the tables hold inside its table and no handle in a constant (references.ts), each code entry's
                         operands, the entries a purpose names held to the call rule (index.ts), every owned register let go of
                         once on every path (ownership.ts), every lend ended once, innermost first, none open at a wait
