@@ -312,9 +312,7 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
       : `pc = ${target} ?? ${i.otherwise}; continue;`;
   },
   return: (scope, i, at) => {
-    const counted = mayHold(scope, i.releasing, at)
-      .filter((each) => lifetime(scope, each) === 'counted')
-      .map(register);
+    const counted = mayHold(scope, i.releasing, at).map(register);
     const value = register(i.value);
     const released = (also: readonly string[]) =>
       counted.length + also.length === 0 ? '' : `letGo(${[...counted, ...also].join(', ')}); `;

@@ -530,9 +530,6 @@
       // What a type entry tells lowering, codegen, the runtime and the verifier: its lifetime class,
       // representation, roles, disposal and whether it may reach a disposable.
       "src/definition/tables/type-facts.ts=11",
-      // How codegen spells a register's lifetime: holds, the hold a construction is born with, clones,
-      // and the let-gos and emptyings its unwinding model asks for; one reason to change.
-      "src/codegen/instructions/holders.ts=11",
       // One id schema and its type per table a Definition or a snapshot refers into.
       "src/definition/table-ids.ts=12",
       // A trait by identity: the union of declared and converted traits, a converted one's parts and

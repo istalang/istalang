@@ -8,7 +8,22 @@ import { describe, expect, it } from 'vitest';
 import { codeEntry } from '../definition.test-kit.ts';
 import type { Instruction } from '../instructions/instruction.ts';
 import type { CodeFunction } from '../tables/functions.ts';
-import { lendIssues } from './lends.ts';
+import type { TypeDefinition } from '../tables/types.ts';
+import { lendIssues as lendIssuesOf } from './lends.ts';
+
+/** The type of the cell in register 0, counted, so a let-go of it lets go of what lends hold into. */
+const types: readonly TypeDefinition[] = [
+  {
+    kind: 'extern',
+    name: '_Cell<Int>',
+    arguments: [{ kind: 'primitive', name: 'Int' }],
+    disposable: false,
+    heap: true,
+    role: 'cell',
+  },
+];
+
+const lendIssues = (code: CodeFunction) => lendIssuesOf(code, types);
 
 /**
  * An entry of a cell (0), an `Int` key (1), two references (2, 3), a `Bool` (4) and a `Unit` (5),

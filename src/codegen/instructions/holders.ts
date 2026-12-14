@@ -3,6 +3,10 @@
  * its lifetime class (definition/tables/type-facts.ts `lifetimeOf`): a counted value is held and let
  * go of by the runtime, a plain one needs neither. Each helper spells a statement an instruction's
  * line ends with (index.ts).
+ *
+ * - **A let-go names owning registers only,** never a plain one (the verifier refuses it,
+ *   definition/analysis/forward.ts `owningIn`), so it is spelled as written, less what
+ *   `emptyBefore` finds empty; the lifetime class spells only copies, constructions and moves.
  */
 
 import { type Instruction, operandsOf } from '../../definition/instructions/instruction.ts';
@@ -28,8 +32,8 @@ export interface EntryHolders extends HolderScope {
   readonly unwinding: Pick<Unwinding, 'unwound' | 'readAfter'>;
 }
 
-/** Whether a let-go of the register `index` holds the runtime to account: a counted value's. */
-export function releasable(scope: HolderScope, index: Register): boolean {
+/** Whether the register `index` holds a counted value, which moving out of it gives away. */
+function releasable(scope: HolderScope, index: Register): boolean {
   return lifetime(scope, index) === 'counted';
 }
 
@@ -95,16 +99,15 @@ export function mayHold(
 }
 
 /**
- * Lets go of each of `registers` holding a counted value at `at`, emptying those a path after reads
- * (`readAfter`): the runtime's `letGo` gives back nothing, which they take.
+ * Lets go of each of `registers` at `at`, emptying those a path after reads (`readAfter`): the
+ * runtime's `letGo` gives back nothing, which they take.
  */
 export function letGoOf(scope: EntryHolders, registers: readonly Register[], at: number): string {
-  const counted = registers.filter((each) => releasable(scope, each));
-  if (counted.length === 0) {
+  if (registers.length === 0) {
     return '';
   }
-  const cleared = readAfter(scope, counted, at).map(register);
-  const call = `letGo(${counted.map(register).join(', ')});`;
+  const cleared = readAfter(scope, registers, at).map(register);
+  const call = `letGo(${registers.map(register).join(', ')});`;
   return cleared.length === 0 ? call : `${cleared.join(' = ')} = ${call}`;
 }
 

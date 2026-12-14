@@ -112,7 +112,7 @@ describe('a lend', () => {
       [0, 1, 2].map(() => ({ type: { kind: 'reference', to: unit }, borrowed: true }) as const),
       [{ kind: 'lend', into: 2, place }],
     );
-    expect(unwindingOf(lent, () => false).unwound).toEqual([2]);
+    expect(unwindingOf(lent, []).unwound).toEqual([2]);
   });
 });
 

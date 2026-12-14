@@ -5,7 +5,10 @@
  * A forward analysis over the code's paths gives each owning register a state: what the paths
  * reaching an instruction may have left in it: empty, owning, moved out of, or ended, let go of at
  * its last use. Borrowed registers own nothing and are left out, as are the registers of
- * transients, whose cells the runtime keeps for the call making them (../instructions/places.ts).
+ * transients, whose cells the runtime keeps for the call making them (../instructions/places.ts),
+ * and plain ones (../analysis/forward.ts `owningIn`): no holder of a plain value is counted, so
+ * moving out of one copies it, writing one leaks nothing, and a let-go of one is refused, as of any
+ * register owning nothing.
  * A parameter its call hands over (../tables/functions.ts `ownsParameters`) owns from the start.
  *
  * - Writing into a register that may own something leaks it: lowering lets go of it first.
@@ -28,7 +31,7 @@
 
 import { compareOrdered } from '../../foundation/language/values/order.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
-import { forwardAnalysis, owningIn } from '../analysis/forward.ts';
+import { forwardAnalysis, owningIn, plainIn } from '../analysis/forward.ts';
 import { effectOf } from '../instructions/effects.ts';
 import { type Instruction, operandsOf } from '../instructions/instruction.ts';
 import type { Register } from '../operands.ts';
@@ -117,7 +120,8 @@ function analyzed(
 } {
   const registers: Registers = {
     transients: new Set<Register>(transientRegistersOf(code)),
-    tracked: owningIn(code),
+    tracked: owningIn(code, types),
+    plain: plainIn(code, types),
     sources: borrowSources(code),
     disposable: (register) => {
       const entry = code.registers[register];
@@ -139,12 +143,14 @@ function analyzed(
 }
 
 /**
- * Which registers the rules follow: neither borrowed nor a transient's; what each borrowed register
- * borrows from; and whether a register's values may reach a disposable.
+ * Which registers the rules follow: neither borrowed, a transient's nor plain; which hold plain
+ * values; what each borrowed register borrows from; and whether a register's values may reach a
+ * disposable.
  */
 interface Registers {
   readonly transients: ReadonlySet<Register>;
   readonly tracked: (register: Register) => boolean;
+  readonly plain: (register: Register) => boolean;
   readonly sources: ReadonlyMap<Register, readonly Register[]>;
   readonly disposable: (register: Register) => boolean;
 }
@@ -174,7 +180,7 @@ function judged(
     ...effect.moved
       .filter((r) => effect.letGo.includes(r))
       .map((r) => `moves out of register ${String(r)} and lets go of it.`),
-    ...movingOut(effect.moved, after, tracked),
+    ...movingOut(effect.moved, after, registers),
     ...(effect.lastUse ? endedEarly(effect.letGo, registers) : []),
     ...letGoOf(effect.letGo, after, tracked, effect.lastUse ? ended : empty),
     ...writtenOwning(effect.owned, after, registers),
@@ -231,9 +237,12 @@ function endedEarly(registers: readonly Register[], scope: Registers): string[] 
 function movingOut(
   registers: readonly Register[],
   after: State[],
-  tracked: (register: Register) => boolean,
+  { tracked, plain }: Registers,
 ): string[] {
   return registers.flatMap((register) => {
+    if (plain(register)) {
+      return [];
+    }
     const was = after[register];
     after[register] = moved;
     if (!tracked(register)) {
@@ -260,10 +269,10 @@ function letGoOf(
 function writtenOwning(
   owned: readonly Register[],
   after: State[],
-  { transients, tracked }: Registers,
+  { transients, tracked, plain }: Registers,
 ): string[] {
   return owned.flatMap((register) => {
-    if (transients.has(register)) {
+    if (transients.has(register) || plain(register)) {
       return [];
     }
     if (!tracked(register)) {

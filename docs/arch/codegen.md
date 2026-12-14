@@ -3,7 +3,7 @@ description: how a Definition becomes one JavaScript ES module — entry shapes 
 owner: toolchain
 status: active
 applies_to: src/codegen
-last_verified: 2026-12-09
+last_verified: 2026-12-14
 last_updated: 2026-12-14
 tags: [codegen, backend, frames, javascript]
 ---
@@ -70,7 +70,8 @@ type; and the instantiated code states each plain entry's arity beside its entri
 A register's type gives its lifetime (`definition/tables/type-facts.ts`, `lifetimeOf`): **counted**
 registers, every heap value's, get `hold` where a value gains a holder and `letGo`; a new value is
 born held by its counted register (the run's builders hold it once unless told the register is
-plain, so no `hold` follows a construction); **plain** ones nothing. A `letGo` of several registers
+plain, so no `hold` follows a construction); **plain** ones nothing, and no `letGo` names one (the
+verifier refuses it), so a let-go is spelled as written. A `letGo` of several registers
 is one batched call, as is a `return`'s `releasing`, with its value too in a frame stopping as its
 call is disposed (`return STOPPED`); a counted register let go of or moved out is emptied where a
 path after reads what it held, so no reader finds what it gave away (`a = letGo(a, b)`, the
