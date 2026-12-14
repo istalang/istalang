@@ -1,8 +1,9 @@
 /**
- * Plain values own nothing (design.md § Plain values): over a program mixing plain and counted
- * locals, no instruction of any code entry lets go of a register whose type's lifetime is plain, and
- * the code still lets go of counted ones, so the check is not vacuous. The ownership verifier
- * refuses such a let-go too; this names the register and entry.
+ * Plain values own nothing (docs/arch/optimizer.md; design.md § Plain values), as lowering writes
+ * code: over a program mixing plain and counted locals, lowered and not optimized (the optimizer's
+ * exact releases would drop such a let-go and hide it), no instruction lets go of a register whose
+ * type's lifetime is plain, and the code still lets go of counted ones, so the check is not
+ * vacuous. The ownership verifier refuses such a let-go too; this names the register and entry.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -10,7 +11,11 @@ import { slowTestTimeout } from '../../../../test/timeouts.ts';
 import { effectOf } from '../../../definition/instructions/effects.ts';
 import type { Definition } from '../../../definition/tables/index.ts';
 import { lifetimeOf } from '../../../definition/tables/type-facts.ts';
-import { mainDefinition } from '../../compile.test-kit.ts';
+import { stdProgramOf } from '../../binder/bind.test-kit.ts';
+import { checkedAfterStd } from '../../compile.test-kit.ts';
+import { mainOf } from '../../compile.ts';
+import { idOf } from '../../program/program.test-kit.ts';
+import { lower } from '../lower.ts';
 
 const program = `
 import * as runtime from '/std/runtime'
@@ -72,7 +77,13 @@ describe('plain values own nothing', () => {
   it('lowering lets go of no register holding a plain value, and still of counted ones', {
     timeout: slowTestTimeout,
   }, () => {
-    const { plain, counted } = letGoRegisters(mainDefinition(program));
+    const built = stdProgramOf({ main: program });
+    const checker = checkedAfterStd(built);
+    const main = mainOf(built, idOf('main'));
+    if (main === undefined) {
+      throw new Error('main has no entry.');
+    }
+    const { plain, counted } = letGoRegisters(lower(checker, main));
     expect(plain).toEqual([]);
     expect(counted.length).toBeGreaterThan(0);
   });

@@ -14,7 +14,7 @@
  */
 
 import { mayFlagged } from '../analysis/forward.ts';
-import { effectOf } from '../instructions/effects.ts';
+import { effectOf, writtenGoingOn } from '../instructions/effects.ts';
 import { operandsOf } from '../instructions/instruction.ts';
 import type { CodeFunction } from '../tables/functions.ts';
 
@@ -27,9 +27,8 @@ export function assignmentIssues(code: CodeFunction): readonly string[] {
     (subject, before) => {
       const { read, written } = operandsOf(subject);
       const { letGo, taken } = effectOf(code, subject);
-      const onJump = taken?.owned ?? [];
       return {
-        set: written.filter((register) => !onJump.includes(register)),
+        set: writtenGoingOn(code, subject),
         taken: taken === undefined ? undefined : { set: written, to: taken.to },
         found: read
           .filter((register) => !(letGo.includes(register) || before[register] === true))

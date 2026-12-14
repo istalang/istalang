@@ -76,7 +76,9 @@ instruction reads, writes and lets go of is `operandsOf`'s and `effectOf`'s; whe
 `DroppedCode.registersLeft`), a normalization folding compares instances by: instances whose field
 loops dropped different passes fold as one only if neither declares the dropped registers, and
 folding runs in lowering, before the pass. The pass compacts what its own edits free. Folding after
-optimizing would let compaction own both; proposed as a todo item (tech-lead decision, P2).
+optimizing, which would let compaction own both, was dropped by the human: nothing folds
+differently, at about +5% compile time and an optimizer seam into lowering
+(`research/folding-after-optimize.md`).
 
 Invariants every transformation keeps (tests run the verifier after the pass):
 - **Valid in, valid out.** The verifier passes on the result; every `letGo` marked `lastUse` stays
@@ -96,8 +98,9 @@ optimized.
 
 ## Plain values
 
-`lifetimeOf(type) === 'plain'` means the register owns nothing. The verifier's `owningIn`
-excludes plain registers; lowering's writer emits no `letGo`, `releasing` entry or `hold` for
+`lifetimeOf(type) === 'plain'` means the register owns nothing. A register's class is one
+function's (`registerClassOf`: owning, borrowed, transient or plain), which the verifier dispatches
+on and `owningIn` reads; lowering's writer emits no `letGo`, `releasing` entry or `hold` for
 them. Codegen keeps only the spelling of a plain copy (a bare assignment); its plain let-go and
 hold filtering goes. The pass coalesces plain copies like any other.
 

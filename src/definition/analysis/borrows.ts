@@ -11,7 +11,7 @@
  */
 
 import { memo } from '../../foundation/structures/memo/index.ts';
-import { borrowSourceOf, type Instruction } from '../instructions/instruction.ts';
+import type { Instruction } from '../instructions/instruction.ts';
 import type { Register } from '../operands.ts';
 import type { CodeFunction } from '../tables/functions.ts';
 
@@ -82,5 +82,28 @@ function* reachedFrom(register: Register, sources: BorrowSources): Generator<Reg
       yield next;
       pending.push(...(sources.get(next) ?? []));
     }
+  }
+}
+
+/**
+ * What `subject` borrows from where it writes a register that may borrow: the value a part is read
+ * out of, or a place's root; undefined for any other instruction. Its `dst` borrows only where its
+ * register is borrowed (a `load` may make another holder instead).
+ */
+function borrowSourceOf(
+  subject: Instruction,
+): { readonly dst: Register; readonly from: Register } | undefined {
+  switch (subject.kind) {
+    case 'tupleItem':
+    case 'structField':
+    case 'variantField':
+      return { dst: subject.dst, from: subject.src };
+    case 'load':
+    case 'reference':
+      return { dst: subject.dst, from: subject.place.root.register };
+    case 'lend':
+      return { dst: subject.into, from: subject.place.root.register };
+    default:
+      return undefined;
   }
 }

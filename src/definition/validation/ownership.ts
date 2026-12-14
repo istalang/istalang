@@ -6,7 +6,7 @@
  * reaching an instruction may have left in it: empty, owning, moved out of, or ended, let go of at
  * its last use. Borrowed registers own nothing and are left out, as are the registers of
  * transients, whose cells the runtime keeps for the call making them (../instructions/places.ts),
- * and plain ones (../analysis/forward.ts `owningIn`): no holder of a plain value is counted, so
+ * and plain ones; each register's class is ../analysis/forward.ts `registerClassOf`'s: no holder of a plain value is counted, so
  * moving out of one copies it, writing one leaks nothing, and a let-go of one is refused, as of any
  * register owning nothing.
  * A parameter its call hands over (../tables/functions.ts `ownsParameters`) owns from the start.
@@ -32,12 +32,12 @@
 import { compareOrdered } from '../../foundation/language/values/order.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { borrowSources, ownersOf } from '../analysis/borrows.ts';
-import { forwardAnalysis, owningIn } from '../analysis/forward.ts';
+import { forwardAnalysis, type RegisterClass, registerClassesIn } from '../analysis/forward.ts';
 import { effectOf } from '../instructions/effects.ts';
 import { type Instruction, operandsOf } from '../instructions/instruction.ts';
 import type { Register } from '../operands.ts';
 import type { CodeFunction } from '../tables/functions.ts';
-import { ownsParameters, transientRegistersOf } from '../tables/functions.ts';
+import { ownsParameters } from '../tables/functions.ts';
 import { reachesDisposable } from '../tables/type-facts.ts';
 import type { RunType } from '../tables/types.ts';
 
@@ -118,10 +118,10 @@ function analyzed(
   readonly states: readonly (readonly State[] | undefined)[];
   readonly issues: readonly string[];
 } {
+  const classOf = registerClassesIn(code, types);
   const registers: Registers = {
-    transients: new Set<Register>(transientRegistersOf(code)),
-    tracked: owningIn(code, types),
-    borrowed: (register) => code.registers[register]?.borrowed === true,
+    classOf,
+    tracked: (register) => classOf(register) === 'owning',
     sources: borrowSources(code),
     disposable: (register) => {
       const entry = code.registers[register];
@@ -143,14 +143,13 @@ function analyzed(
 }
 
 /**
- * Which registers the rules follow: neither borrowed, a transient's nor plain; which are borrowed;
- * what each borrowed register borrows from; and whether a register's values may reach a
- * disposable. A register neither followed, borrowed nor a transient's holds a plain value.
+ * Each register's class (../analysis/forward.ts `registerClassOf`); those the rules follow, the
+ * owning ones; what each borrowed register borrows from; and whether a register's values may reach
+ * a disposable.
  */
 interface Registers {
-  readonly transients: ReadonlySet<Register>;
+  readonly classOf: (register: Register) => RegisterClass | undefined;
   readonly tracked: (register: Register) => boolean;
-  readonly borrowed: (register: Register) => boolean;
   readonly sources: ReadonlyMap<Register, readonly Register[]>;
   readonly disposable: (register: Register) => boolean;
 }
@@ -237,17 +236,22 @@ function endedEarly(registers: readonly Register[], scope: Registers): string[] 
 function movingOut(
   registers: readonly Register[],
   after: State[],
-  { tracked, borrowed, transients }: Registers,
+  { classOf }: Registers,
 ): string[] {
   return registers.flatMap((register) => {
-    if (!tracked(register)) {
-      return borrowed(register) || transients.has(register)
-        ? [`moves out of register ${String(register)}, which owns nothing.`]
-        : [];
+    switch (classOf(register)) {
+      case 'owning': {
+        const was = after[register];
+        after[register] = moved;
+        return readOf(register, was, 'moves out of');
+      }
+      case 'borrowed':
+      case 'transient':
+        return [`moves out of register ${String(register)}, which owns nothing.`];
+      default:
+        // Moving out of a plain register copies it.
+        return [];
     }
-    const was = after[register];
-    after[register] = moved;
-    return readOf(register, was, 'moves out of');
   });
 }
 
@@ -268,22 +272,23 @@ function letGoOf(
 function writtenOwning(
   owned: readonly Register[],
   after: State[],
-  { transients, tracked, borrowed }: Registers,
+  { classOf }: Registers,
 ): string[] {
   return owned.flatMap((register) => {
-    if (transients.has(register)) {
-      return [];
+    switch (classOf(register)) {
+      case 'owning': {
+        const was = after[register];
+        after[register] = owning;
+        return was?.has('owning') === true
+          ? [`overwrites what register ${String(register)} owns.`]
+          : [];
+      }
+      case 'borrowed':
+        return [`writes an owned value into borrowed register ${String(register)}.`];
+      default:
+        // A transient's cell is the run's; a plain value has no holder to count.
+        return [];
     }
-    if (!tracked(register)) {
-      return borrowed(register)
-        ? [`writes an owned value into borrowed register ${String(register)}.`]
-        : [];
-    }
-    const was = after[register];
-    after[register] = owning;
-    return was?.has('owning') === true
-      ? [`overwrites what register ${String(register)} owns.`]
-      : [];
   });
 }
 

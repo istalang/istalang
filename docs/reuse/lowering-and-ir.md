@@ -71,7 +71,8 @@ tags: [reuse, lowering, definition, ir, instructions]
 - whether an instruction only writes its registers from what it reads and moves, so deleting it where nothing reads them changes nothing → `isPure` (`src/definition/instructions/effects.ts`)
 - what borrowed registers borrow from, at any depth, of a code entry or of code being written → `borrowSources` (a code entry's), `noteBorrow` (one instruction at a time), `ownersOf` (the owning registers reached), `borrowsFrom` (whether one register is or borrows from another) (`src/definition/analysis/borrows.ts`); never a borrow walk of your own
 - the registers of a code entry's `transient` instructions → `transientRegistersOf` (`src/definition/tables/functions.ts`)
-- whether a register of a code entry owns its value: neither borrowed, a transient's nor plain (`lifetimeOf`) → `owningIn` (`src/definition/analysis/forward.ts`); never a borrowed/transient/lifetime test of your own
+- what a register is to holding values, `owning`, `borrowed`, `transient` or `plain` → `registerClassOf` (one declared register, for code being written), `registerClassesIn` (a code entry's), `owningIn` (whether it owns) (`src/definition/analysis/forward.ts`); never a borrowed/transient/lifetime test of your own
+- the registers an instruction writes going on past it, a conditional write's (`taken`) only on its jump → `writtenGoingOn` (`src/definition/instructions/effects.ts`)
 - the registers of a code entry's `lend` instructions, its lend references → `lendRegistersOf` (`src/definition/tables/functions.ts`); never a scan of your own
 - the encoder an `Instance<T>` type entry names for what it spawns → `outcomeEncoderOf`; the `dispose` entry a type's values run → `disposeOf` (`src/definition/tables/type-facts.ts`)
 - inspect `Definition` type references, a register's lifetime, roles or resource types → `typesIn`, `lifetimeOf`, `representationOf`, `isResourceType`, `hasRole` (`src/definition/tables/type-facts.ts`)
@@ -94,7 +95,7 @@ tags: [reuse, lowering, definition, ir, instructions]
 - Never recognize a `Definition` type by name string at runtime; use the entry's `role` (`hasRole`, `isResourceType` in `src/definition/tables/type-facts.ts`).
 - The lowering writes every point a register lets go its flow says, and the runtime never infers a scope (`src/definition/instructions/lifetimes.ts`): `letGo` at a block's end on every exit, a statement's or header's end and `drop`, and `return` letting go of every register.
 
-- Lowering writes code plainly and the optimizer alone makes it smaller (`src/compiler/optimizer/`): exact let-gos, jumps to the next instruction, merged registers and dead code are its rules, never lowering's or codegen's. `compile.ts` optimizes every Definition it gives; only the sweep's `optimizing` row runs code unoptimized.
+- Lowering writes code plainly and the optimizer alone makes it smaller (`src/compiler/optimizer/`): exact let-gos, jumps to the next instruction, merged registers and dead code are its rules, never lowering's or codegen's. `compile.ts` optimizes every Definition it gives; only the sweep's `optimizing` row runs code unoptimized. Its shape and invariants: `docs/arch/optimizer.md`.
 
 ## Recipes
 

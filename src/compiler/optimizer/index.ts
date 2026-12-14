@@ -1,6 +1,6 @@
 /**
  * The optimizer: a Definition as lowering wrote it to one doing the same with less code
- * (docs/work/done/js-minify/design.md), run on every Definition the compiler gives, before it is
+ * (docs/arch/optimizer.md), run on every Definition the compiler gives, before it is
  * hashed, so a debug and a release build are one program and a snapshot only ever names its
  * registers and labels.
  *

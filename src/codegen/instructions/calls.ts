@@ -13,7 +13,7 @@ import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { closureCallHelper, directCallArities } from '../calling-convention.ts';
 import { register } from '../literal.ts';
 import { type InstanceRead, type InstanceScope, instanceRead } from './dictionary-reads.ts';
-import { type HolderScope, lifetime } from './holders.ts';
+import { type HolderScope, holdsCounted } from './holders.ts';
 
 type Call = InstructionOf<'call'>;
 
@@ -25,7 +25,7 @@ export interface CallScope extends InstanceScope {
 /** `call`'s line: its `dst` given what its callee returns, what it hands over emptied first. */
 export function callLine(scope: CallScope & HolderScope, call: Call): string {
   const emptied = call.arguments.flatMap((argument, at) =>
-    argument.kind === 'handed' && lifetime(scope, argument.register) === 'counted'
+    argument.kind === 'handed' && holdsCounted(scope, argument.register)
       ? [{ at, from: register(argument.register) }]
       : [],
   );

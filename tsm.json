@@ -167,10 +167,10 @@
       // reads (codegen's catches, the optimizer's let-gos).
       "src/definition/analysis/empty-registers.ts",
       // The one way a code entry is edited after lowering, every label, span and register in step
-      // (docs/work/js-minify/design.md): the optimizer its first user.
+      // (docs/arch/optimizer.md): the optimizer its first user.
       "src/definition/tables/code-edits.ts",
       // A code entry's blocks, dominators and loops: Definition-level dataflow's one home
-      // (docs/work/js-minify/design.md), which codegen prints structured code from.
+      // (docs/arch/architecture.md, definition/analysis/), which codegen prints structured code from.
       "src/definition/analysis/cfg.ts",
       // What a type entry tells lowering, codegen and the runtime.
       "src/definition/tables/type-facts.ts",

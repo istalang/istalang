@@ -43,7 +43,7 @@ export function withoutDeadCode(code: CodeFunction, facts: EntryFacts): CodeFunc
 
 /** The register `subject` at `at` writes for nothing (the banner), if it does. */
 function deadWrite(
-  { code, given, pinned, observable, owning, writers }: EntryFacts,
+  { code, given, pinned, observable, writers }: EntryFacts,
   subject: Instruction,
   at: number,
   used: ReadonlySet<Register>,
@@ -60,7 +60,7 @@ function deadWrite(
     observable(register) ||
     writers(register).length !== 1 ||
     writers(register)[0] !== at ||
-    moved.some((each) => owning(each) && observable(each))
+    moved.some(observable)
   ) {
     return undefined;
   }
