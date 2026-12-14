@@ -14,6 +14,9 @@
  * - **An item a cursor's call gives** comes from what its `iterate` was given, where the reader
  *   knows the cursor's `iterate` (`cursorOf`).
  *
+ * - **A walk back** over these steps to what each source names (`stepBack`), its reader choosing
+ *   which kinds it steps through (`BackSteps`): a copy always, each other kind by its question.
+ *
  * Rejected: noting on each pair of the reach state the operation that added it, for blame to read
  * back. A middle temporary's rows go when it dies, long before the copy it blames, so an origin
  * would have to carry its premise's origins, which a loop makes anew each pass: the fixpoint would
@@ -50,7 +53,7 @@ export interface ResultSource extends ResultRelation {
 }
 
 /** What `sourcesOf` reads beside the operation. */
-export interface SourceReading {
+interface SourceReading {
   /** A function's call's summary, where known. */
   readonly summaryOf: (call: FunctionCall) => Summary | undefined;
   /** The `iterate` call the cursor `callee` came from, where the reader knows it. */
@@ -118,6 +121,31 @@ function resultSources(call: OperationOf<'call'>, reading: SourceReading): reado
     ...result.relations.map(sourced(false)),
     ...(result.items?.relations ?? []).map(sourced(true)),
   ];
+}
+
+/** Which of a value's sources a walk back steps through (`stepBack`); a copy's always. */
+export interface BackSteps {
+  readonly part: boolean;
+  readonly made: boolean;
+  readonly iterated: boolean;
+  /** Whether a call's result steps back to the argument `source` passes. */
+  readonly result: (source: ResultSource) => boolean;
+}
+
+/** The value `source` steps back to, as `steps` says (the banner). */
+export function stepBack(source: ValueSource, steps: BackSteps): readonly ValueId[] {
+  switch (source.kind) {
+    case 'copy':
+      return [source.from];
+    case 'part':
+    case 'made':
+    case 'iterated':
+      return steps[source.kind] ? [source.from] : [];
+    case 'result':
+      return source.argument !== undefined && steps.result(source) ? [source.argument] : [];
+    default:
+      return [];
+  }
 }
 
 /**
