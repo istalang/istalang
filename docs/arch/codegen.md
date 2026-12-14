@@ -4,7 +4,7 @@ owner: toolchain
 status: active
 applies_to: src/codegen
 last_verified: 2026-12-09
-last_updated: 2026-12-13
+last_updated: 2026-12-14
 tags: [codegen, backend, frames, javascript]
 ---
 
@@ -71,21 +71,26 @@ A register's type gives its lifetime (`definition/tables/type-facts.ts`, `lifeti
 registers, every heap value's, get `hold` where a value gains a holder (a new one included) and
 `letGo`; **plain** ones nothing. A `letGo` of several registers is one batched call, as is a
 `return`'s `releasing`, with its value too in a frame stopping as its call is disposed (`return
-STOPPED`); a counted register let go of or moved out is emptied, so a register never holds what it
-gave away (`a = b = letGo(a, b)`, the runtime's `letGo` giving back nothing); any other holds
-nothing to let go of, so it is left as it is. A let-go passes over a register every path reaching
-it emptied (definition/analysis/empty-registers.ts, over the ownership verifier's effects): most let-gos at a scope's
-end are of registers a move at their last use emptied already. A `copy` that `clone` makes reads
+STOPPED`); a counted register let go of or moved out is emptied where a path after reads what it
+held, so no reader finds what it gave away (`a = letGo(a, b)`, the runtime's `letGo` giving back
+nothing): the catch, where an instruction may panic, a let-go codegen writes, or a `park`, which
+saves every register (unwinding.ts `readAfter`); any other holds nothing to let go of, so it is left
+as it is. A let-go passes over a register every path reaching it emptied
+(definition/analysis/empty-registers.ts, over the ownership verifier's effects): most let-gos at a
+scope's end are of registers a move at their last use emptied already. A `copy` that `clone` makes reads
 through `cloned`, which gives the value held once more, or in a test build a copy of its own
 (proposal 25B, rule 3). A composite constant is
 pinned as the program is instantiated (`pin`). `newCell` passes whether its value is counted and whether the cell is (a
 shared struct's handle may be plain while the struct it holds is counted), and its `dispose`
 entry, run as the cell loses its last holder.
 
-An entry with counted registers runs inside a `try` whose `catch` hands them to `unwound` before
-rethrowing: a panic a termination passes over (§12) lets go of what every frame it unwinds
-through held, which emptying given-away registers makes exact; any other panic lets go of nothing,
-the instance frozen as it stood.
+An entry runs inside a `try` whose `catch` hands `unwound` the counted registers that may own where
+an instruction may panic (the verifier's effects, `mayPanic`), and its lend registers, before
+rethrowing; one listing none has no `try` (unwinding.ts). A panic a termination passes over (§12)
+lets go of what every frame it unwinds through held, which emptying given-away registers makes
+exact; any other panic lets go of nothing, the instance frozen as it stood. A runtime helper running
+out of the host's stack mid-line is the one panic this doesn't model: no line's own emptyings are
+exact then.
 
 ## Primitives, places and calls
 
@@ -99,7 +104,7 @@ the instance frozen as it stood.
   places.ts`), which writes along a path in place where the value is unique
   (`Lifetimes.withPart`); an element step is `{ kind: 'element', key: r<n> }`, built as the line
   runs. A borrowing `load` holds nothing, as lowering loads into an owned register what a write may
-  change before the borrow's last use. `endLend` empties its register, and an entry's catch passes
+  change before the borrow's last use. `endLend` empties its register where a reader follows, and an entry's catch passes
   its lend registers to `unwound` with its counted ones, so a termination ends each open lend once.
 - A call of a known entry is a direct call; a call of a function value of up to
   `directCallArities` arguments (calling-convention.ts) goes through the run's `callValue0` to

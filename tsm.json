@@ -165,8 +165,9 @@
       "src/compiler/parser/parse.ts",
       // The one index rule, and references into the Definition's and the snapshot's tables.
       "src/definition/table-ids.ts",
-      // The instruction set and its readings, the IR every backend and check reads.
-      "src/definition/instructions/instruction.ts",
+      // What a code entry's paths leave in its registers, over the verifier's effects: the dataflow
+      // every pass over a Definition reads (codegen's let-gos and catches; js-minify's optimizer).
+      "src/definition/analysis/empty-registers.ts",
       // What a type entry tells lowering, codegen and the runtime.
       "src/definition/tables/type-facts.ts",
       // The versioned binary envelope and content hashes every persisted binary shares.
@@ -492,6 +493,9 @@
       // The Definition's tables: one module per table, and one folder per pass over them (instance
       // keys, key order, the std's reuse, type layouts, folding).
       "src/compiler/lowering/tables=11",
+      // The Definition: its contract files, one folder per family of tables, values and
+      // instructions, and one per kind of pass over them (formats, validation, analysis).
+      "src/definition=11",
       // The representation layer: one file per subject of the type model, functions/ and fields/ grouped.
       "src/compiler/checker/types/type=20",
       // Each sub-folder is one depcruise layer (typeModelLayers, inference, traits).
