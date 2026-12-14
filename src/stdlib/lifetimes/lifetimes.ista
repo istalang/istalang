@@ -28,6 +28,11 @@ struct UnboundedSize
 # `WeakRef` the analysis can't follow (`Slot.take`).
 struct Takes
 
+# On a function: it sends each function it is given plainly to another instance, copied with what it
+# captured (§17.1), so neither it nor what it gives holds any of the caller's (`spawn`, a context's
+# call): a native's claim, which no body shows.
+struct Sends
+
 # Releases its contents with the last reference to the holder (§16).
 shared struct Holder<M: Persistence>:
   _kept: Array<Fn<(), Unit, M>>

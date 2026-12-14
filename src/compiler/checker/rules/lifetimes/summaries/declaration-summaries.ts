@@ -7,7 +7,10 @@
  *   `mut`, may write the state of every handle it is given, and gives a result related to each
  *   argument by what the argument is: a part read through an unbounded node or a handle, a part of a
  *   value, or, where its declared result is `@UnboundedSize`, a fresh node over their parts. One
- *   claiming `@Takes` gives what it removed, moved out of its argument. A host extern (§17) opens,
+ *   claiming `@Takes` gives what it removed, moved out of its argument. One claiming `@Sends`
+ *   (`spawn`, a context's call) sends each function given plainly to another instance as a copy
+ *   (§17.1), keeping nothing of it; and a sendable handle, whose object lives outside every
+ *   instance, gives back copies alone. A host extern (§17) opens,
  *   keeps and writes nothing, and gives a fresh result: the host gets copies and holds no value.
  */
 
@@ -19,10 +22,11 @@ import { isHostExtern } from '../../../surface/declared/host-externs.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import { isHandleType } from '../../../types/properties/handles.ts';
 import { awaitedOf } from '../../../types/type/functions/futures.ts';
+import { identityOf } from '../../../types/type/handle-declarations.ts';
 import type { NominalType, Type } from '../../../types/type/index.ts';
 import { typeChildren } from '../../../types/type/type-children.ts';
 import type { Input } from '../input.ts';
-import { isUnboundedSize, summarizedByDeclaration, takes } from '../type-facts/externs.ts';
+import { isUnboundedSize, sends, summarizedByDeclaration, takes } from '../type-facts/externs.ts';
 import { type Grain, nodesAreValues, reachesAnything, reachOf } from '../type-facts/reach.ts';
 import { emptySummary, type Summary, summaryOf } from './summary.ts';
 import type { Effect, Requirement, ResultRelation } from './summary-items.ts';
@@ -194,7 +198,7 @@ function handleGives(
  * holding them; a fresh unbounded node, the native's own (`arrayOf`), holding behind it items read
  * through each unbounded argument, sharing with any other (`freshItems`); else as each argument's
  * type says (`nodeValueRelations`), moved out of it where the native claims `@Takes`; and what any
- * watching handle may give.
+ * watching handle may give; none of a function it sends (`argumentRelations`).
  */
 function nodeValues(checker: DeclarationReader, native: FunctionDeclaration, value: Type) {
   const isUnbounded = (type: NominalType) => isUnboundedSize(checker, type);
@@ -207,14 +211,13 @@ function nodeValues(checker: DeclarationReader, native: FunctionDeclaration, val
   if (value.kind === 'nominal' && isUnbounded(value)) {
     return { ...givenValueOf(watched), items: givenValueOf(freshItems(checker, parameters)) };
   }
+  const relationsOf = isHandleType(value) ? reachedWhole : nodeValueRelations(checker);
   return givenValueOf([
-    ...parameters.flatMap(({ type }, index) =>
-      (isHandleType(value) ? (['reaches'] as const) : nodeValueRelations(checker)(type)).map(
-        (relation) => ({
-          input: parameter(index),
-          relation: moves && relation === 'reachedBy' ? ('movedFrom' as const) : relation,
-        }),
-      ),
+    ...argumentRelations(parameters, relationsOf, sends(checker, native)).map(
+      ({ input, relation }) => ({
+        input,
+        relation: moves && relation === 'reachedBy' ? ('movedFrom' as const) : relation,
+      }),
     ),
     ...watched,
   ]);
@@ -303,12 +306,9 @@ function handleResult(
 ): readonly ResultRelation[] {
   const parameters = checker.parametersOf(native);
   const result = checker.resultOf(native);
+  const relationsOf = isHandleType(result) ? reachedWhole : handleValueRelations;
   return [
-    ...parameters.flatMap(({ type }, index) =>
-      (isHandleType(result) ? (['reaches'] as const) : handleValueRelations(type)).map(
-        (relation) => ({ input: { kind: 'parameter', index } as const, relation }),
-      ),
-    ),
+    ...argumentRelations(parameters, relationsOf, sends(checker, native)),
     ...watchedValue(checker, parameters, result),
   ];
 }
@@ -386,6 +386,27 @@ function constructorSummary(
 }
 
 /**
+ * How a native's value relates to each argument, as `relationsOf` its type says; to none a function
+ * it `sends` given plainly, which another instance gets a copy of (§17.1).
+ */
+function argumentRelations(
+  parameters: readonly SignatureParameter[],
+  relationsOf: (type: Type) => readonly ResultRelation['relation'][],
+  sent: boolean,
+): readonly ResultRelation[] {
+  return parameters.flatMap(({ type, passing }, index) =>
+    sent && type.kind === 'function' && passing.kind === 'value' && !passing.esc
+      ? []
+      : relationsOf(type).map((relation) => ({ input: parameter(index), relation })),
+  );
+}
+
+/** A new handle a native gives reaches each argument whole. */
+function reachedWhole(): readonly ResultRelation['relation'][] {
+  return ['reaches'];
+}
+
+/**
  * Whether a handle of `type` watches a type argument `result` names: an argument its `@Holds`
  * leaves out, which a native given the handle may give back any value of (`deref`).
  */
@@ -397,9 +418,17 @@ function watchesIn(
   return watchedBy(checker, type).some((argument) => mentions(result, argument));
 }
 
-/** The type arguments a handle of `type` watches: those its `@Holds` leaves out (`watchesIn`). */
+/**
+ * The type arguments a handle of `type` watches: those its `@Holds` leaves out (`watchesIn`). A
+ * sendable handle's object lives outside every instance (`global`), so what it gives back crossed
+ * as a copy (§17.1), and it watches none.
+ */
 function watchedBy(checker: Pick<CheckerContext, 'externHeldOf'>, type: Type): readonly Type[] {
-  if (type.kind !== 'nominal' || type.entity.declaration.kind !== 'ExternStructDeclaration') {
+  if (
+    type.kind !== 'nominal' ||
+    type.entity.declaration.kind !== 'ExternStructDeclaration' ||
+    identityOf(type.entity.declaration) === 'global'
+  ) {
     return [];
   }
   const held = checker.externHeldOf(type);

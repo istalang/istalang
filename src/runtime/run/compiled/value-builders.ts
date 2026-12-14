@@ -1,16 +1,18 @@
 /**
  * What compiled code builds values with: a composite, by its one layout
- * (definition/values/builders.ts); a spread's items and a map spread's entries, each held again by
- * the value they are copied into; an array or a `Map` being built, appended to in place where
- * nothing else holds it (holders/lifetimes/index.ts `owned`); a value put into a union where its
- * placement says, which a shared entry reads from its dictionary, and a literal union's value as
- * its literal, read off its type; and a new cell (§7.3, §6.4), held by the register it lands in
- * when its value is counted.
+ * (definition/values/builders.ts), and a map of its entries, each born held by the register it lands
+ * in unless the code says none; a spread's items and a map spread's entries, each held again by the
+ * value they are copied into; an array or a `Map` being built, appended to in place where nothing
+ * else holds it (holders/lifetimes/index.ts `owned`); a value put into a union where its placement
+ * says, which a shared entry reads from its dictionary, and a literal union's value as its literal,
+ * read off its type; and a new cell (§7.3, §6.4), held by the register it lands in when its value is
+ * counted.
  */
 
 import type { Placement } from '../../../definition/tables/placement.ts';
 import type { RunType } from '../../../definition/tables/types.ts';
 import {
+  addHolders,
   arrayValue,
   closureValue,
   structValue,
@@ -24,6 +26,24 @@ import type { Lifetimes } from '../holders/lifetimes/index.ts';
 import { Cell } from '../objects/cell.ts';
 
 type VariantValue = Extract<CompositeValue, { kind: 'variant' }>;
+
+/** The holders a value compiled code builds is born with: its register, where that is `counted`. */
+const bornWith = (counted: boolean): number => (counted ? 1 : 0);
+
+/**
+ * The composites compiled code builds, born held by the register they land in unless it isn't
+ * counted (codegen/instructions/holders.ts `builtInto`): most land in a counted one.
+ */
+const bornHeld = {
+  tuple: (elements: Value[], counted = true): Value => tupleValue(elements, bornWith(counted)),
+  struct: (type: number, fields: Value[], counted = true): Value =>
+    structValue(type, fields, bornWith(counted)),
+  variant: (type: number, variant: number, fields: Value[], counted = true): Value =>
+    variantValue(type, variant, fields, bornWith(counted)),
+  array: (elements: Value[], counted = true): Value => arrayValue(elements, bornWith(counted)),
+  closure: (entry: number, captures: Value[], counted = true, dictionary?: number): Value =>
+    closureValue(entry, captures, bornWith(counted), dictionary),
+};
 
 export class ValueBuilders {
   readonly #lifetimes: Lifetimes;
@@ -43,11 +63,18 @@ export class ValueBuilders {
     this.#types = types;
   }
 
-  readonly tuple = tupleValue;
-  readonly struct = structValue;
-  readonly variant = variantValue;
-  readonly array = arrayValue;
-  readonly closure = closureValue;
+  readonly tuple = bornHeld.tuple;
+  readonly struct = bornHeld.struct;
+  readonly variant = bornHeld.variant;
+  readonly array = bornHeld.array;
+  readonly closure = bornHeld.closure;
+
+  /** A map of `entries`, born held where `counted`, as the composites are. */
+  readonly mapOf = (entries: readonly (readonly [Value, Value])[], counted = true): Value => {
+    const made = this.#values.mapOf(entries);
+    addHolders(made, bornWith(counted));
+    return made;
+  };
 
   /** The items of the array `value`, each held again when `counted`, as a spread copies them. */
   readonly items = (value: Value, counted: boolean): readonly Value[] => {
@@ -82,7 +109,7 @@ export class ValueBuilders {
 
   /**
    * `value`, moved in, as a value of the union entry `type` where `placement` puts it
-   * (definition/instructions/data.ts `intoUnion`), held by the register it lands in when `counted`.
+   * (definition/instructions/data.ts `intoUnion`), held by the register it lands in when `counted`, as the composites are.
    * A union's value goes in as a new variant, holding its fields again or its literal, so the old
    * one is let go of.
    */
@@ -90,19 +117,15 @@ export class ValueBuilders {
     value: Value,
     placement: Placement,
     type: number | undefined,
-    counted: boolean,
+    counted = true,
   ): Value => {
-    const built = (variant: number, fields: readonly Value[]): Value => {
-      const made = variantValue(
+    const built = (variant: number, fields: readonly Value[]): Value =>
+      variantValue(
         type ?? unreachable('A variant is built of a named type.'),
         variant,
         [...fields],
+        bornWith(counted),
       );
-      if (counted) {
-        this.#lifetimes.hold(made);
-      }
-      return made;
-    };
     switch (placement.kind) {
       case 'itself':
         return value;

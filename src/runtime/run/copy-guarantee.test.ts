@@ -10,7 +10,8 @@ import { reportedErrorCodes } from '../../compiler/checker/check.test-kit.ts';
 import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
 import { startToEnd, testRuntime } from '../runtime.test-kit.ts';
 
-const declarations = `struct Inner { items: Array<Int> = [] }
+const declarations = `import * as runtime from '/std/runtime'
+struct Inner { items: Array<Int> = [] }
 struct Pair { a: Array<Int> = [], b: Array<Int> = [] }
 shared struct Hold { items: Array<Int> = [], more: Array<Int> = [], nested: Array<Array<Int>> = [] }
 fn twoRoots() -> (Array<Array<Int>>, Array<Array<Int>>):
@@ -30,6 +31,10 @@ shared struct Keep { f: fn() }
 shared struct Bag { rows: Array<Array<Int>> = [] }
 struct Opener { bag: Bag, open: fn(Array<Int>) = fn(key: Array<Int>): bag->rows.push(key) }
 fn recorder<...A>(recorded: Shared<Array<A>>) -> fn(...A): fn(...args: A): recorded->value.push(args)
+ista async fn lengthOf(xs: Array<Int>) -> Int: xs.length()
+shared struct Res { log: Shared<Array<Int>> }
+fn dispose(self: Res): self->log->value.push(1)
+fn logged(r: Res) -> Int: r->log->value.length()
 `;
 
 /** How `body` (a `fn main() -> Int`'s body) fares: the checker's problems, or how its run ended. */
@@ -133,6 +138,10 @@ const programs: Readonly<Record<string, string>> = {
     'let xs = [1]\nconst o = Opener{bag: new Bag{}}\n(o.open)(xs)\nxs.push(2)\no.bag->rows.length()',
   'a function keeping the pack its arguments came in':
     'const r = new Shared<Array<(Array<Int>,)>>{value: []}\nconst record = recorder<(Array<Int>,)>(r)\nlet xs = [1]\nrecord(xs)\nxs.push(2)\nr->value.length()',
+  'an array sent into a context, written after by its sender':
+    'const rt = await runtime.Runtime.open(runtime.hostStore())\nlet xs = [1]\nconst sent = xs\n_ = await rt.call("ctx") lengthOf(sent)\nxs.push(2)\nxs.length()',
+  'a function value made of nothing disposable let go beside a read of state':
+    'const log = new Shared<Array<Int>>{value: []}\nconst widened: fn(Res) -> Int? = logged\n_ = widened(new Res{log})\nconst seen = log->value\nseen.length()',
   'a deferred write to a captured variable held at block end':
     'let xs = [1]\nconst kept = {\n  const cleanup = onExit(fn(): xs.push(2))\n  xs\n}\nkept.length() + xs.length()',
 };

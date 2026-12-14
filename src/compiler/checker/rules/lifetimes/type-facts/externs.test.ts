@@ -159,21 +159,23 @@ describe('where @Holds and @Keeps stand', () => {
   });
 });
 
-describe('where @UnboundedSize and @Takes stand (proposal 25B, rules 1 and 5)', () => {
-  const imports = "import Takes, UnboundedSize from '/std/lifetimes'";
+describe('where @UnboundedSize, @Takes and @Sends stand (proposal 25B, rules 1 and 5; §17.1)', () => {
+  const imports = "import Sends, Takes, UnboundedSize from '/std/lifetimes'";
 
-  it('is only the std: neither annotates a program', () => {
+  it('is only the std: none annotates a program', () => {
     const text = lines(
       imports,
       '@UnboundedSize',
       'extern struct Rows<T>',
       '@Takes',
       'extern fn take(self: Rows<Int>) -> Int',
+      '@Sends',
+      'extern fn send(n: Int)',
     );
-    expect(reported(text).codes).toEqual([5753, 5754]);
+    expect(reported(text).codes).toEqual([5753, 5754, 5754]);
   });
 
-  it("is, for @UnboundedSize, only an extern struct, and for @Takes any of the std's functions", () => {
+  it("is, for @UnboundedSize, only an extern struct, and for @Takes and @Sends any of the std's functions", () => {
     const text = lines(
       imports,
       '@UnboundedSize',
@@ -186,8 +188,12 @@ describe('where @UnboundedSize and @Takes stand (proposal 25B, rules 1 and 5)', 
       'extern fn h()',
       '@Takes',
       'struct S {}',
+      '@Sends',
+      'extern fn send(f: fn())',
+      '@Sends',
+      'struct T {}',
     );
-    expect(reportedInStd(text).codes).toEqual([5753, 5903, 5903]);
+    expect(reportedInStd(text).codes).toEqual([5753, 5903, 5903, 5903]);
   });
 
   it('is on Array and Map, the std containers whose natives change them in place', () => {

@@ -462,6 +462,38 @@ fn f():
   });
 });
 
+describe('a value sent to another instance', () => {
+  const sending = `import * as runtime from '/std/runtime'
+ista async fn echo(xs: Array<Int>) -> Array<Int>: xs
+`;
+
+  it('is a copy the send makes, so its sender writes it after with no clone (§17.1)', () => {
+    expect(
+      demandsOf(`${sending}ista async fn f() -> Array<Int>:
+  let xs = [1]
+  const sent = xs
+  const spawned = spawn echo(sent)
+  const isolated = runtime.isolate echo(sent)
+  xs.push(2)
+  xs`),
+    ).toEqual(none);
+  });
+
+  it('is still held where a function keeps the function it sends later', () => {
+    expect(
+      demandsOf(`${sending}ista async fn later(esc f: sendable ista async fn() -> Array<Int>) -> Instance<Array<Int>>:
+  await runtime.commit()
+  spawn(f)
+ista async fn f() -> Array<Int>:
+  let xs = [1]
+  const sent = xs
+  const pending = later(fn(): echo(sent))
+  xs.push(2)
+  xs`),
+    ).toEqual({ codes: [codes.extra], spanTexts: ['xs'] });
+  });
+});
+
 /** The marks of the copies `main`'s clones cause, by code and span text. */
 function cloneMarksOf(main: string) {
   const { diagnostics } = diagnoseModule(stdProgramOf({ main }), idOf('main'));

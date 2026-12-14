@@ -159,7 +159,7 @@ export function withChildValues(
         ]),
       );
     case 'closure':
-      return closureValue(composite.function, [...children], composite.dictionary);
+      return closureValue(composite.function, [...children], 0, composite.dictionary);
     case 'extern':
     case 'handle':
       return composite;

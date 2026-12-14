@@ -141,3 +141,25 @@ describe('a let-go', () => {
     expect(emitInstruction(readingFirst, letGo, 0)).toBe('r0 = letGo(r0, r1);');
   });
 });
+
+describe('a construction', () => {
+  const counted: CodeFunction['registers'][number] = {
+    type: { kind: 'tuple', elements: [{ kind: 'primitive', name: 'String' }] },
+    borrowed: false,
+  };
+  const borrowed = { ...counted, borrowed: true };
+  const built = (dst: CodeFunction['registers'][number]) =>
+    emitInstruction(
+      { ...scopeOf(), entry: codeEntry([dst], []) },
+      { kind: 'tuple', dst: 0, elements: [] },
+      0,
+    );
+
+  it('builds a counted register its value already held, so no hold follows it', () => {
+    expect(built(counted)).toBe('r0 = tuple([]);');
+  });
+
+  it('builds a plain register its value held by none', () => {
+    expect(built(borrowed)).toBe('r0 = tuple([], false);');
+  });
+});

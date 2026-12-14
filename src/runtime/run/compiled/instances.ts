@@ -33,7 +33,7 @@ export class Instances {
   /** The closures of the dictionaries' instances, by dictionary, each of the entry `entries` gives. */
   readonly ofDictionaries = (entries: readonly FunctionId[]): readonly Value[] => {
     this.#dictionaries = entries.map((entry, dictionary) =>
-      this.#shared(closureValue(entry, [], dictionary)),
+      this.#shared(closureValue(entry, [], 0, dictionary)),
     );
     return this.#dictionaries;
   };
