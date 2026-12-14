@@ -259,8 +259,9 @@ The clone audit after the merge (tracker B265, P72): two real copies the checker
   `lend-copies.ista`'s `bump(&state->cart.orders[0].id)` over `State{cart: cart, …}`, each give a
   copy demand; with the source's `clone`s removed, a test build no longer panics unflagged.
 - P72: the 20 undemanded `clone`s are gone (std `inbox`, `prelude`, `testing`; FormBuilder
-  `forms/model`; suites `waits`), with no new demand and every test green; `testing` 336 gets a
-  test or goes.
+  `forms/model`; suites `waits`), with no new demand and every test green, except those the fixed
+  checker now demands (listed in the report); no clone this phase adds is undemanded; `testing` 336
+  gets a test or goes.
 - `npm run verify` passes.
 
 ## Out of scope
