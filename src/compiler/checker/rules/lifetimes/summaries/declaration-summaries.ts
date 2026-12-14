@@ -7,10 +7,10 @@
  *   `mut`, may write the state of every handle it is given, and gives a result related to each
  *   argument by what the argument is: a part read through an unbounded node or a handle, a part of a
  *   value, or, where its declared result is `@UnboundedSize`, a fresh node over their parts. One
- *   claiming `@Takes` gives what it removed, moved out of its argument. A function given plainly
- *   it neither keeps nor gives back (§6.1), and a sendable handle, whose object lives outside every
- *   instance, gives back copies alone: `spawn` and context calls send as copies (§17.1), keeping
- *   nothing of their caller's. A host extern (§17) opens,
+ *   claiming `@Takes` gives what it removed, moved out of its argument. One claiming `@Sends`
+ *   (`spawn`, a context's call) sends each function given plainly to another instance as a copy
+ *   (§17.1), keeping nothing of it; and a sendable handle, whose object lives outside every
+ *   instance, gives back copies alone. A host extern (§17) opens,
  *   keeps and writes nothing, and gives a fresh result: the host gets copies and holds no value.
  */
 
@@ -26,7 +26,7 @@ import { identityOf } from '../../../types/type/handle-declarations.ts';
 import type { NominalType, Type } from '../../../types/type/index.ts';
 import { typeChildren } from '../../../types/type/type-children.ts';
 import type { Input } from '../input.ts';
-import { isUnboundedSize, summarizedByDeclaration, takes } from '../type-facts/externs.ts';
+import { isUnboundedSize, sends, summarizedByDeclaration, takes } from '../type-facts/externs.ts';
 import { type Grain, nodesAreValues, reachesAnything, reachOf } from '../type-facts/reach.ts';
 import { emptySummary, type Summary, summaryOf } from './summary.ts';
 import type { Effect, Requirement, ResultRelation } from './summary-items.ts';
@@ -198,7 +198,7 @@ function handleGives(
  * holding them; a fresh unbounded node, the native's own (`arrayOf`), holding behind it items read
  * through each unbounded argument, sharing with any other (`freshItems`); else as each argument's
  * type says (`nodeValueRelations`), moved out of it where the native claims `@Takes`; and what any
- * watching handle may give; none of a function given plainly (`argumentRelations`).
+ * watching handle may give; none of a function it sends (`argumentRelations`).
  */
 function nodeValues(checker: DeclarationReader, native: FunctionDeclaration, value: Type) {
   const isUnbounded = (type: NominalType) => isUnboundedSize(checker, type);
@@ -213,10 +213,12 @@ function nodeValues(checker: DeclarationReader, native: FunctionDeclaration, val
   }
   const relationsOf = isHandleType(value) ? reachedWhole : nodeValueRelations(checker);
   return givenValueOf([
-    ...argumentRelations(parameters, relationsOf).map(({ input, relation }) => ({
-      input,
-      relation: moves && relation === 'reachedBy' ? ('movedFrom' as const) : relation,
-    })),
+    ...argumentRelations(parameters, relationsOf, sends(checker, native)).map(
+      ({ input, relation }) => ({
+        input,
+        relation: moves && relation === 'reachedBy' ? ('movedFrom' as const) : relation,
+      }),
+    ),
     ...watched,
   ]);
 }
@@ -306,7 +308,7 @@ function handleResult(
   const result = checker.resultOf(native);
   const relationsOf = isHandleType(result) ? reachedWhole : handleValueRelations;
   return [
-    ...argumentRelations(parameters, relationsOf),
+    ...argumentRelations(parameters, relationsOf, sends(checker, native)),
     ...watchedValue(checker, parameters, result),
   ];
 }
@@ -385,15 +387,15 @@ function constructorSummary(
 
 /**
  * How a native's value relates to each argument, as `relationsOf` its type says; to none a function
- * given plainly, which the native neither keeps nor gives back (§6.1): `spawn` sends its function
- * to another instance as a copy (§17.1).
+ * it `sends` given plainly, which another instance gets a copy of (§17.1).
  */
 function argumentRelations(
   parameters: readonly SignatureParameter[],
   relationsOf: (type: Type) => readonly ResultRelation['relation'][],
+  sent: boolean,
 ): readonly ResultRelation[] {
   return parameters.flatMap(({ type, passing }, index) =>
-    type.kind === 'function' && passing.kind === 'value' && !passing.esc
+    sent && type.kind === 'function' && passing.kind === 'value' && !passing.esc
       ? []
       : relationsOf(type).map((relation) => ({ input: parameter(index), relation })),
   );

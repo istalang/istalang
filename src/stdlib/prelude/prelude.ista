@@ -9,7 +9,7 @@
 # they say otherwise. `UnboundedSize` marks the containers whose natives change them in place.
 
 import resultOfEnding from '/std/_endings'
-import Holds, Keeps, Takes, UnboundedSize from '/std/lifetimes'
+import Holds, Keeps, Sends, Takes, UnboundedSize from '/std/lifetimes'
 import Float, Int from '/std/math'
 import String from '/std/strings'
 
@@ -585,6 +585,7 @@ extern ista fn _ended<T: Sendable>(self: Instance<T>) -> Future<(
 # Starts `f` as a new, independent instance once the caller's segment commits, and goes on at once
 # (§17.1). The instance awaits the future `f` gives and ends with its value, so `spawn purchase(req)`,
 # the short form of a trailing lambda (§6.5), reads `req` and calls `purchase` there, async or not.
+@Sends
 extern ista fn spawn<R>(f: sendable ista async fn() -> R) -> Instance<R>
 
 # A slot (§15.1), empty or full: full, its one value is its contents' one item, so a value of any type,

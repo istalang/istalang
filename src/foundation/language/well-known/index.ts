@@ -145,6 +145,8 @@ export const wellKnown = {
    */
   unboundedSize: { role: 'lifetimes', name: 'UnboundedSize' },
   takes: { role: 'lifetimes', name: 'Takes' },
+  /** A std function sending the functions it is given plainly to another instance (§17.1). */
+  sends: { role: 'lifetimes', name: 'Sends' },
   /** The annotation of a function returning a suite's tests (§18). */
   suite: { role: 'testing', name: 'Suite' },
   /** What a suite function returns a list of (§18). */

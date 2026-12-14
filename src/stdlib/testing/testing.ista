@@ -25,7 +25,7 @@
 import * as json, Encodable from '/std/json'
 import * as time, Duration, Time from '/std/time'
 import Inbox, Revertible from '/std/inbox'
-import Keeps from '/std/lifetimes'
+import Keeps, Sends from '/std/lifetimes'
 
 # Marks a function returning a suite's tests: `@Suite{"purchase approval"}`.
 struct Suite { title: String }
@@ -140,6 +140,7 @@ enum InstanceState:
 
 # Spawns `f` as a new instance once the caller's segment commits (§17.1), with every segment run,
 # discarded and run again before it commits (§18).
+@Sends
 extern ista fn spawnCrashingEveryAwait<T>(f: sendable ista async fn() -> T) -> Instance<T>
 
 # Resolves once every execution of the instance is waiting, or it has finished.
