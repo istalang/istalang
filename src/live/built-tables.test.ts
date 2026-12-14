@@ -11,7 +11,7 @@ import { slowTestTimeout } from '../../test/timeouts.ts';
 import { builtModule, releaseModule } from '../codegen/build/built-module.ts';
 import { compiledEncoded } from '../compiler/compile.test-kit.ts';
 import type { HostCall } from '../runtime/host/boundary/host-natives.ts';
-import { builtProgram } from './built-program.test-kit.ts';
+import { endedAs } from './built-program.test-kit.ts';
 
 const source = [
   "import * as json from '/std/json'",
@@ -64,16 +64,6 @@ const externs = {
     ),
 };
 
-/** What `main` finishes with in the module `text`, or its failure. */
-async function mainOf(text: string): Promise<string> {
-  const program = await builtProgram(text);
-  const ended = await program.start({ externs });
-  if (ended.kind === 'finished') {
-    return ended.text;
-  }
-  return ended.kind === 'panicked' ? `panicked: ${ended.message}` : ended.kind;
-}
-
 const origin = '{"x":0,"y":0}';
 const names = '["a","b c","\u{1F600}"]';
 const shapes = '[{"_type":"Dot"},{"_type":"Circle","r":1.5},{"_type":"Rect","h":3,"w":2}]';
@@ -104,7 +94,7 @@ const expected = [
 it('gives the same results from a debug and a release build, constants of every kind included', {
   timeout: slowTestTimeout,
 }, async () => {
-  const debug = await mainOf(builtModule(definition));
+  const debug = await endedAs(builtModule(definition), externs);
   expect(JSON.parse(debug)).toEqual(expected);
-  expect(await mainOf(releaseModule(definition))).toBe(debug);
+  expect(await endedAs(releaseModule(definition), externs)).toBe(debug);
 });
