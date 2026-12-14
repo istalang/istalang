@@ -90,6 +90,9 @@ tags: [herd, runs]
 | r78 | p1c | reviewer | claude |  |  | luse | 2b1c9430-ae0c-477e-898e-dabcdb13f1d6 | 2026-12-13T22:44:29.337Z |
 | r79 | p1c | qa | claude |  |  | konu | f7b3be0b-f9f2-4b86-b295-8394cdaceaee | 2026-12-13T22:44:37.547Z |
 | r80 | p4e | dev | claude |  |  | pomo | 93d10233-4921-40e9-9365-dbea4a41d004 | 2026-12-13T23:41:18.860Z |
+| r81 | p5 | dev | claude |  |  | lupe | bf0b0165-7364-4aff-8062-708c9f1506f5 | 2026-12-14T00:21:05.918Z |
+| r82 | p5 | reviewer | claude |  |  | pilu | 0cb93553-bad4-4fb0-9733-6eb119f07ab1 | 2026-12-14T02:15:46.845Z |
+| r83 | p5 | qa | claude |  |  | komo | 6da8548b-d65f-4f33-a002-4358997f942a | 2026-12-14T02:15:52.450Z |
 
 ## Verdicts
 
@@ -292,3 +295,12 @@ tags: [herd, runs]
 | p4e | approve | r72 |  | 2026-12-13T23:52:55.714Z |
 | merge | approve | r74 |  | 2026-12-14T00:04:54.892Z |
 | merge | approve | r74 |  | 2026-12-14T00:06:00.525Z |
+| p5 | changes | r82 |  | 2026-12-14T02:22:30.523Z |
+| p5 | changes | r83 |  | 2026-12-14T02:23:28.372Z |
+| p5 | changes | r83 |  | 2026-12-14T02:23:35.086Z |
+| p5 | approve | r82 |  | 2026-12-14T02:52:19.293Z |
+| p5 | approve | r83 |  | 2026-12-14T04:14:53.565Z |
+| p5 | changes | r82 |  | 2026-12-14T04:35:15.431Z |
+| p5 | approve | r82 |  | 2026-12-14T04:36:01.161Z |
+| p5 | approve | r83 |  | 2026-12-14T04:38:00.623Z |
+| merge | approve | r74 |  | 2026-12-14T04:38:55.565Z |
