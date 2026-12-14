@@ -128,42 +128,42 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
       operandRead(i.constant, (constant) => constantExpression(scope.constants, constant)),
       '',
     ),
-  move: (scope, i) => assigned(i.dst, register(i.src), movedOut(scope, i)),
+  move: (scope, i, at) => assigned(i.dst, register(i.src), movedOut(scope, i, at)),
   copy: (scope, i) =>
     i.cause === 'clone'
       ? assigned(i.dst, clonedRead(scope, i.dst, i.src), '')
       : assigned(i.dst, register(i.src), held(scope, i.dst)),
-  tuple: (scope, i) =>
+  tuple: (scope, i, at) =>
     assigned(
       i.dst,
       `tuple(${listed(i.elements.map(register))})`,
-      held(scope, i.dst) + movedOut(scope, i),
+      held(scope, i.dst) + movedOut(scope, i, at),
     ),
-  struct: (scope, i) =>
+  struct: (scope, i, at) =>
     assigned(
       i.dst,
       `struct(${builtType(scope, i)}, ${listed(i.fields.map(register))})`,
-      held(scope, i.dst) + movedOut(scope, i),
+      held(scope, i.dst) + movedOut(scope, i, at),
     ),
   // Its fields are stored one by one (definition/instructions/data.ts).
   blankStruct: (scope, i) =>
     assigned(i.dst, `struct(${builtType(scope, i)}, [])`, held(scope, i.dst)),
-  variant: (scope, i) =>
+  variant: (scope, i, at) =>
     assigned(
       i.dst,
       variantOf(builtType(scope, i), operandRead(i.variant, String), i.fields),
-      held(scope, i.dst) + movedOut(scope, i),
+      held(scope, i.dst) + movedOut(scope, i, at),
     ),
-  intoUnion: (scope, i) => {
+  intoUnion: (scope, i, at) => {
     const { placement } = i;
     switch (placement.kind) {
       case 'itself':
-        return assigned(i.dst, register(i.src), movedOut(scope, i));
+        return assigned(i.dst, register(i.src), movedOut(scope, i, at));
       case 'member':
         return assigned(
           i.dst,
           variantOf(builtType(scope, i), String(placement.variant), [i.src]),
-          held(scope, i.dst) + movedOut(scope, i),
+          held(scope, i.dst) + movedOut(scope, i, at),
         );
       default: {
         // A union's variants, or a slot's placement, which only the run tells apart.
@@ -172,20 +172,20 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
         return assigned(
           i.dst,
           `intoUnion(${register(i.src)}, ${placed}, ${builtType(scope, i)}, ${counted})`,
-          movedOut(scope, i),
+          movedOut(scope, i, at),
         );
       }
     }
   },
   literalOf: (_, i) => `${register(i.dst)} = literalOf(${register(i.src)});`,
-  array: (scope, i) => {
+  array: (scope, i, at) => {
     const counted = lifetime(scope, i.dst) === 'counted';
     const items = i.elements.map((element) =>
       element.spread ? `...items(${register(element.value)}, ${counted})` : register(element.value),
     );
-    return assigned(i.dst, `array(${listed(items)})`, held(scope, i.dst) + movedOut(scope, i));
+    return assigned(i.dst, `array(${listed(items)})`, held(scope, i.dst) + movedOut(scope, i, at));
   },
-  map: (scope, i) => {
+  map: (scope, i, at) => {
     const counted = lifetime(scope, i.dst) === 'counted';
     const entries = i.entries.map((entry) =>
       entry.kind === 'spread'
@@ -195,23 +195,27 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
     return assigned(
       i.dst,
       `mapOf([${entries.join(', ')}])`,
-      held(scope, i.dst) + movedOut(scope, i),
+      held(scope, i.dst) + movedOut(scope, i, at),
     );
   },
   // The collection's holder becomes `dst`'s: the same value, or the copy `owned` made of it.
-  append: (scope, i) =>
-    assigned(i.dst, `append(${register(i.collection)}, ${register(i.item)})`, movedOut(scope, i)),
-  appendEntry: (scope, i) =>
+  append: (scope, i, at) =>
+    assigned(
+      i.dst,
+      `append(${register(i.collection)}, ${register(i.item)})`,
+      movedOut(scope, i, at),
+    ),
+  appendEntry: (scope, i, at) =>
     assigned(
       i.dst,
       `appendEntry(${register(i.collection)}, ${register(i.key)}, ${register(i.value)}, ${lifetime(scope, i.dst) === 'counted'})`,
-      movedOut(scope, i),
+      movedOut(scope, i, at),
     ),
-  closure: (scope, i) =>
+  closure: (scope, i, at) =>
     assigned(
       i.dst,
       closureLiteral(scope, i.instance, i.captures.map(register).join(', ')),
-      held(scope, i.dst) + movedOut(scope, i),
+      held(scope, i.dst) + movedOut(scope, i, at),
     ),
   currentClosure: (_, i) => `${register(i.dst)} = cl;`,
   tupleItem: (_, i) => `${register(i.dst)} = ${register(i.src)}.elements[${i.index}];`,
@@ -226,13 +230,13 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
   },
   primitive: (_, i) =>
     `${register(i.dst)} = ${primitiveExpressions[i.op](i.operands.map(register))};`,
-  newCell: (scope, i) => {
+  newCell: (scope, i, at) => {
     // A shared struct's cell holds a counted struct, though its handle may be plain.
     const valueCounted = lifetime(scope, i.value) === 'counted';
     const counted = lifetime(scope, i.dst) === 'counted';
     const shared = transientRegistersOf(scope.entry).includes(i.dst);
     const dispose = disposing(scope, i);
-    const made_ = `${register(i.dst)} = cell(${register(i.value)}, ${valueCounted}, ${counted}${dispose});${movedOut(scope, i)}`;
+    const made_ = `${register(i.dst)} = cell(${register(i.value)}, ${valueCounted}, ${counted}${dispose});${movedOut(scope, i, at)}`;
     return shared
       ? `${made_} shareTransient(${transient(scope, i.dst)}, ${register(i.dst)});`
       : made_;
@@ -245,18 +249,22 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
       borrowed ? '' : held(scope, i.dst),
     );
   },
-  store: (scope, i) => {
+  store: (scope, i, at) => {
     const counted = lifetime(scope, i.value) === 'counted';
     const written = `${storeHelpers[i.place.root.kind]}(${register(i.place.root.register)}, ${pathOf(i.place)}, ${register(i.value)}, ${counted})`;
-    const done = movedOut(scope, i);
+    const done = movedOut(scope, i, at);
     return i.place.root.kind === 'register'
       ? `${register(i.place.root.register)} = ${written};${done}`
       : `${written};${done}`;
   },
   reference: (_, i) => `${register(i.dst)} = reference(${rootOf(i.place)}, ${pathOf(i.place)});`,
-  // An ended lend's register is emptied, so a panic unwinding past it ends none twice (../entry.ts).
   lend: (_, i) => `${register(i.into)} = lend(${rootOf(i.place)}, ${pathOf(i.place)});`,
-  endLend: (_, i) => `endLend(${register(i.reference)}); ${register(i.reference)} = undefined;`,
+  // An ended lend's register is emptied where a panic unwinding past it would end it twice
+  // (codegen/unwinding.ts).
+  endLend: (scope, i, at) =>
+    scope.unwinding.readAfter(at, i.reference)
+      ? `endLend(${register(i.reference)}); ${register(i.reference)} = undefined;`
+      : `endLend(${register(i.reference)});`,
   // A call sharing a transient shares it on too, so each call's `return` unshares its own.
   transient: (scope, i, at) =>
     `${register(i.dst)} = sharedTransient(${transient(scope, i.dst)}); ${when(`${register(i.dst)} !== undefined`, goTo(scope.jumps, i.target, at + 1))}`,
@@ -317,7 +325,7 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
     return `if (frame.stopping) { ${goTo(scope.jumps, i.stop)} } frame.parkedAt = ${at}; frame.registers = [${saved}]; return PARKED;`;
   },
   stopped: () => 'return STOPPED;',
-  letGo: (scope, i, at) => letGoOf(scope, mayHold(scope, i.registers, at)),
+  letGo: (scope, i, at) => letGoOf(scope, mayHold(scope, i.registers, at), at),
 };
 
 /**

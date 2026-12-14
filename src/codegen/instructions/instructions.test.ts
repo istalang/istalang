@@ -12,7 +12,7 @@ import { codeEntry } from '../../definition/definition.test-kit.ts';
 import type { Instruction } from '../../definition/instructions/instruction.ts';
 import type { Place } from '../../definition/instructions/places.ts';
 import type { CodeFunction } from '../../definition/tables/functions.ts';
-import { unwoundRegisters } from './holders.ts';
+import { unwindingOf } from '../unwinding.ts';
 import { type EntryScope, emitInstruction } from './index.ts';
 
 const scopeOf = (): EntryScope => ({
@@ -25,6 +25,7 @@ const scopeOf = (): EntryScope => ({
   onFrames: false,
   jumps: new Set(),
   emptyBefore: () => false,
+  unwinding: { unwound: [], readAfter: () => true },
 });
 
 class Unreachable extends Error {}
@@ -97,16 +98,21 @@ describe('a lend', () => {
     );
   });
 
-  it('empties its register as it ends, so an unwinding past it ends it once', () => {
+  it('empties its register as it ends where an unwinding after would end it again', () => {
     expect(emitInstruction(scopeOf(), { kind: 'endLend', reference: 2 }, 0)).toBe(
       'endLend(r2); r2 = undefined;',
     );
+    const readNowhere: EntryScope = {
+      ...scopeOf(),
+      unwinding: { unwound: [], readAfter: () => false },
+    };
+    expect(emitInstruction(readNowhere, { kind: 'endLend', reference: 2 }, 0)).toBe('endLend(r2);');
     const unit = { kind: 'primitive', name: 'Unit' } as const;
     const lent = codeEntry(
       [0, 1, 2].map(() => ({ type: { kind: 'reference', to: unit }, borrowed: true }) as const),
       [{ kind: 'lend', into: 2, place }],
     );
-    expect(unwoundRegisters({ entry: lent, types: [] })).toEqual(['r2']);
+    expect(unwindingOf(lent, () => false).unwound).toEqual([2]);
   });
 });
 
@@ -125,5 +131,13 @@ describe('a let-go', () => {
   it('lets go of only the registers some path reaching it leaves holding a value', () => {
     expect(emitInstruction(emptying([1]), letGo, 0)).toBe('r0 = letGo(r0);');
     expect(emitInstruction(emptying([0, 1]), letGo, 0)).toBe('');
+  });
+
+  it('empties only the registers a path after reads', () => {
+    const readingFirst: EntryScope = {
+      ...emptying([]),
+      unwinding: { unwound: [], readAfter: (_, register) => register === 0 },
+    };
+    expect(emitInstruction(readingFirst, letGo, 0)).toBe('r0 = letGo(r0, r1);');
   });
 });
