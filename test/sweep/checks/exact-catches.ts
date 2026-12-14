@@ -14,9 +14,8 @@
  */
 
 import { expect } from 'vitest';
-import { releasable } from '../../../src/codegen/instructions/holders.ts';
 import { type Unwinding, unwindingOf } from '../../../src/codegen/unwinding.ts';
-import { forwardAnalysis } from '../../../src/definition/analysis/forward.ts';
+import { forwardAnalysis, owningIn } from '../../../src/definition/analysis/forward.ts';
 import { effectOf, mayPanic } from '../../../src/definition/instructions/effects.ts';
 import { operandsOf } from '../../../src/definition/instructions/instruction.ts';
 import type { Register } from '../../../src/definition/operands.ts';
@@ -31,8 +30,8 @@ function shortfalls(
   code: CodeFunction,
   types: readonly RunType[],
 ): { readonly unemptied: number; readonly wrong: readonly string[] } {
-  const counted = (register: Register) => releasable({ entry: code, types }, register);
-  const unwinding = unwindingOf(code, counted);
+  const counted = owningIn(code, types);
+  const unwinding = unwindingOf(code, types);
   const { unwound } = unwinding;
   const listed = new Set(unwound);
   const mayOwn = mayOwnBefore(code, types);

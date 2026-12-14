@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-12-13
+last_updated: 2026-12-14
 tags: [reuse, lowering, definition, ir, instructions]
 ---
 
@@ -68,6 +68,7 @@ tags: [reuse, lowering, definition, ir, instructions]
 - which prelude function a wait calls at which of a case's types, a case from its resolver's type, or every call a case makes → `waitArguments`, `waitCaseOf`, `waitCaseOfCall`, `waitCalls` (`src/compiler/checker/surface/calls/wait-calls.ts`, which `reachedCalls` counts)
 - open a wait, give each case its resolver, stop at it and read the case decided, or await a future from synthesized code → `openWait`, `caseResolver`, `parked`, `decidedAt`, `caseValue`, `awaitFuture` (`src/compiler/lowering/flow/waits/prelude.ts`); a body's `await`s and `select`s, each wait keyed by its `suspend` or `select` test with its cases' futures in the flow IR (never by its syntax node, which a field loop writes once per field), each `onAwait` given the resolver of its case's position → `FlowWaits`, `caseResolverOf`, `awaited`, `selected` (`src/compiler/lowering/flow/waits/index.ts`); never match a case to its wait by the order lowering writes them
 - the registers of a code entry's `transient` instructions → `transientRegistersOf` (`src/definition/tables/functions.ts`)
+- whether a register of a code entry owns its value: neither borrowed, a transient's nor plain (`lifetimeOf`) → `owningIn` (`src/definition/analysis/forward.ts`); never a borrowed/transient/lifetime test of your own
 - the registers of a code entry's `lend` instructions, its lend references → `lendRegistersOf` (`src/definition/tables/functions.ts`); never a scan of your own
 - the encoder an `Instance<T>` type entry names for what it spawns → `outcomeEncoderOf`; the `dispose` entry a type's values run → `disposeOf` (`src/definition/tables/type-facts.ts`)
 - inspect `Definition` type references, a register's lifetime, roles or resource types → `typesIn`, `lifetimeOf`, `representationOf`, `isResourceType`, `hasRole` (`src/definition/tables/type-facts.ts`)

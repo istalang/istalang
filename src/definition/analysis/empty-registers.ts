@@ -17,7 +17,7 @@ import { memo } from '../../foundation/structures/memo/index.ts';
 import { effectOf } from '../instructions/effects.ts';
 import type { Register } from '../operands.ts';
 import { type CodeFunction, ownsParameters } from '../tables/functions.ts';
-import { forwardAnalysis, owningIn } from './forward.ts';
+import { forwardAnalysis } from './forward.ts';
 
 const statesOf = new WeakMap<CodeFunction, readonly (readonly boolean[] | undefined)[]>();
 
@@ -70,13 +70,13 @@ export function mayOwning(code: CodeFunction): readonly (readonly boolean[] | un
 /**
  * Whether instruction `at` of `code` finds `register` owning nothing on every path reaching it:
  * never written, let go of, moved out of or ended, so letting go of it there does nothing, and a
- * backend needn't (codegen/instructions/holders.ts). Never, for an instruction no path reaches.
+ * backend needn't (codegen/instructions/holders.ts). Never, for an instruction no path reaches. Of
+ * an owning register only (./forward.ts `owningIn`), the one kind a let-go may name.
  */
 export function emptyBefore(code: CodeFunction): (at: number, register: Register) => boolean {
-  const tracked = owningIn(code);
   const states = mayOwning(code);
   return (at, register) => {
     const state = states[at];
-    return state !== undefined && state[register] !== true && tracked(register);
+    return state !== undefined && state[register] !== true;
   };
 }

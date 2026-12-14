@@ -29,7 +29,7 @@ describe('what a register holds where a let-go finds it (`emptyBefore`)', () => 
     ]);
   });
 
-  it('owns what a conditional write found only where it jumps, and never calls a borrowed one empty', () => {
+  it('owns what a conditional write found only where it jumps', () => {
     const code = handWrittenEntry([
       { kind: 'contextConstant', dst: 1, name: 'seen', target: 2 },
       { kind: 'return', value: 3, releasing: [1] },
@@ -37,12 +37,7 @@ describe('what a register holds where a let-go finds it (`emptyBefore`)', () => 
       { kind: 'return', value: 3, releasing: [] },
     ]);
     const empty = emptyBefore(code);
-    expect([empty(1, 1), empty(2, 1), empty(3, 1), empty(0, 0)]).toEqual([
-      true,
-      false,
-      true,
-      false,
-    ]);
+    expect([empty(1, 1), empty(2, 1), empty(3, 1)]).toEqual([true, false, true]);
   });
 
   it('calls nothing empty where no path reaches', () => {

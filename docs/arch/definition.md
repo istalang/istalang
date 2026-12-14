@@ -3,8 +3,8 @@ description: the Definition (compiled program, IR v4, persisted as avsc bytes v2
 owner: tech-lead
 status: active
 applies_to: istalang
-last_verified: 2026-12-10
-last_updated: 2026-12-13
+last_verified: 2026-12-14
+last_updated: 2026-12-14
 tags: [definition, ir, lowering, avro]
 ---
 
@@ -88,7 +88,9 @@ refused at load, never midway through an instance. It refuses:
   calls, the job server live code calls). A function type carries no mark, so the run holds every
   async call it starts to the rule: an instance starts code of its own kind alone;
 - code the ownership verifier fails (`ownership.ts`), which judges each instruction on its last
-  visit of a dataflow fixpoint: besides every hold let go of once, a register read past its
+  visit of a dataflow fixpoint, over the registers that own (`analysis/forward.ts` `owningIn`):
+  neither borrowed, a transient's nor plain (`lifetimeOf`), whose holders nothing counts, so moving
+  out of a plain register copies it and a let-go of one is refused; besides every hold let go of once, a register read past its
   `lastUse` let-go on some path, a borrowed register read once what it borrows from (a part's
   value, a place's root) was moved out of or let go of at its last use, and a last use letting go
   of a value whose type may reach a disposable (a function type's `reachesDisposable`, its `Send`);

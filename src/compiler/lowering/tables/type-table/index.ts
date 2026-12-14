@@ -28,6 +28,7 @@
  */
 
 import type { TypeId } from '../../../../definition/table-ids.ts';
+import { type Lifetime, lifetimeOf } from '../../../../definition/tables/type-facts.ts';
 import type {
   StructuralReference,
   TypeDefinition,
@@ -170,6 +171,15 @@ export class TypeTable {
   /** How the Definition refers to `type`. */
   reference(type: Type): TypeReference {
     return handlerOf(this.#references, type)(undefined, type);
+  }
+
+  /**
+   * How a backend keeps holders of `reference`'s values (type-facts.ts `lifetimeOf`), over the
+   * entries made so far: what it reads of an entry, its kind, role, `heap` and `disposable`, is set
+   * as the entry is made, an `any` type's too, whose variants alone grow later.
+   */
+  lifetimeOf(reference: TypeReference): Lifetime {
+    return lifetimeOf(this.entries, reference);
   }
 
   /** A tuple or function type's reference: its recursive alias's, when it is one, else its structure's. */

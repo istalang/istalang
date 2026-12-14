@@ -22,7 +22,6 @@ import { emptyBefore } from '../definition/analysis/empty-registers.ts';
 import { endsBlock, operandsOf } from '../definition/instructions/instruction.ts';
 import { unreachable } from '../foundation/structures/unreachable.ts';
 import { dictionaryPrologue } from './dictionaries.ts';
-import { releasable } from './instructions/holders.ts';
 import {
   type EntryScope,
   emitInstruction,
@@ -49,7 +48,7 @@ export function emitEntry(
     ...scope,
     jumps: new Set(),
     emptyBefore: emptyBefore(entry),
-    unwinding: unwindingOf(entry, (each) => releasable(scope, each)),
+    unwinding: unwindingOf(entry, scope.types),
   };
   const emitted = entry.instructions.map((instruction, pc) => ({
     text: emitInstruction(full, instruction, pc),

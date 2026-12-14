@@ -3,6 +3,9 @@
  * (../validation/ownership.ts, ../validation/lends.ts) and the analyses beside it share, and which
  * registers own their values.
  *
+ * - **A register owns its value** unless it borrows it, holds a transient's cell, which the run
+ *   keeps for the call making it, or holds a plain value (../tables/type-facts.ts `lifetimeOf`),
+ *   which no holder counts: moving out of a plain register copies it, and nothing lets go of it.
  * - **Each instruction is judged on its last visit,** at the state the analysis settles on for it,
  *   so an issue a first, partial visit found never stands.
  * - **A conditional write** (`taken`) reaches its label with a state of its own: going on past it,
@@ -14,6 +17,8 @@
 import { type Instruction, successorsOf } from '../instructions/instruction.ts';
 import type { Register } from '../operands.ts';
 import { type CodeFunction, transientRegistersOf } from '../tables/functions.ts';
+import { lifetimeOf } from '../tables/type-facts.ts';
+import type { RunType } from '../tables/types.ts';
 
 /** What an instruction does to the state, and the rules it breaks there. */
 interface Judged<State> {
@@ -90,8 +95,24 @@ function joinedInto<State>(
   return issue === undefined ? [] : [`at ${String(next)}: ${issue}`];
 }
 
-/** Whether a register of `code` owns its value: neither borrowed nor a transient's, whose cell the run keeps. */
-export function owningIn(code: CodeFunction): (register: Register) => boolean {
+/** Whether a register of `code` owns its value (the banner); `types` its types. */
+export function owningIn(
+  code: CodeFunction,
+  types: readonly RunType[],
+): (register: Register) => boolean {
   const transients = new Set<Register>(transientRegistersOf(code));
-  return (register) => !(transients.has(register) || code.registers[register]?.borrowed === true);
+  const plain = plainIn(code, types);
+  return (register) =>
+    !(transients.has(register) || code.registers[register]?.borrowed === true || plain(register));
+}
+
+/** Whether a register of `code`, owning by its declaration, holds a plain value, owning nothing. */
+export function plainIn(
+  code: CodeFunction,
+  types: readonly RunType[],
+): (register: Register) => boolean {
+  return (register) => {
+    const entry = code.registers[register];
+    return entry !== undefined && !entry.borrowed && lifetimeOf(types, entry.type) === 'plain';
+  };
 }
