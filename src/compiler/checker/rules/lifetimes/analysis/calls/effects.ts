@@ -14,6 +14,7 @@ import { partWholes } from '../callers/inputs.ts';
 import type { At, Bound } from '../state/bindings.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import { isParameterPart } from '../state/paths.ts';
+import { byTypes } from '../state/reach-state/via.ts';
 import { mayReassign } from '../state/value-change.ts';
 import { noteUnseenOpenings, type UnseenCall } from '../unseen/index.ts';
 import type { Instantiation } from './composition.ts';
@@ -118,31 +119,32 @@ function reachesItself({ analysis, state }: At, bound: Bound): void {
   }
 }
 
-/** `value` comes to be reached from what `holder` is bound to, landing as `effect` says. */
+/** `value` comes to be reached from what `holder` is bound to, landing as `effect` says, by types where it is. */
 function written(
   at: At,
   holder: Bound,
   value: NodeId,
-  { inside, lands }: Pick<Effect, 'inside' | 'lands'>,
+  { inside, lands, byTypes: typed }: Pick<Effect, 'inside' | 'lands' | 'byTypes'>,
 ): void {
   const { analysis, state } = at;
   const { owner } = holder;
   const apart = partWholes(analysis.nodes, state, value);
+  const via = typed ? byTypes : undefined;
   const { placeWritten } = analysis.context.policy;
   if (owner === undefined) {
     for (const node of holder.nodes) {
-      analysis.link(state, { node, exact: true }, value, { inside, apart });
+      analysis.link(state, { node, exact: true }, value, { inside, apart, via });
     }
   } else if (owner.kind === 'heap') {
-    analysis.link(state, owner.holder, value, { inside, apart });
+    analysis.link(state, owner.holder, value, { inside, apart, via });
     for (const place of inside ? [] : holder.nodes) {
       if (place !== owner.holder.node && owner.holder.exact) {
-        placeWritten(at, place, { value, inside, apart, lands });
+        placeWritten(at, place, { value, inside, apart, lands, via });
         placeReaches(at, place, value);
       }
     }
   } else {
-    placeWritten(at, owner.variable, { value, inside, apart, lands });
+    placeWritten(at, owner.variable, { value, inside, apart, lands, via });
   }
 }
 

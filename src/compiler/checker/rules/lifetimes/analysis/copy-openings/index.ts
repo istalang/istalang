@@ -9,13 +9,14 @@
  *   own, with clone partners apart.
  * - **Code run unseen** (other executions at a wait, a call of a function value nobody sees) may
  *   open what it reaches and doesn't only read (../unseen/index.ts), each such node an opening whose
- *   opener is that node's own holder.
- * - **A disposal**, like code nobody sees, opens state past what shares a node with it
+ *   opener is that node's own holder: state, or a variable in a cell a closure made here writes,
+ *   which that code may run. It, and a disposal, open state past what shares a node with it
  *   (state-openings.ts).
  */
 
 import { transientsOf } from '../../../../surface/flow/flow-graph.ts';
 import type { FlowBlock, Operation, ValueId } from '../../../../surface/flow/flow-ir.ts';
+import { capturesWrittenBy } from '../../summaries/summary.ts';
 import type { BodyAnalysis } from '../body.ts';
 import type { FlowState } from '../state/flow-state/facts.ts';
 import type { NodeId } from '../state/node-numbering.ts';
@@ -109,13 +110,21 @@ export interface Located {
  * `opened`, or that code it runs unseen may (`unseen`).
  */
 export function noteCopyOpenings(
-  { analysis, state }: Located,
+  located: Located,
   opened: readonly NodeId[],
   unseen: boolean,
 ): void {
-  if (!(analysis.recording && analysis.context.policy.recordsCopies)) {
-    return;
+  if (records(located)) {
+    noteOpenings(located, opened, { by: unseen ? 'unseen' : 'operation' });
   }
+}
+
+/** Notes that `opened` is opened, by what `by` says. */
+export function noteOpenings(
+  { analysis, state }: Located,
+  opened: readonly NodeId[],
+  by: OpenedBy,
+): void {
   const { nodes } = analysis;
   // A handle is opened through its state, which the node behind it stands for where it is named,
   // and so is a cell, and any value holding no unbounded node by value, which holds what is opened
@@ -129,8 +138,7 @@ export function noteCopyOpenings(
     });
   for (const node of values) {
     const opener = holderOf(nodes, node, 'storage');
-    // Unseen code opens state; a value of the flow it reaches is opened through that state.
-    if (opener !== undefined && !(unseen && opener.kind === 'value')) {
+    if (opener !== undefined && opensAs({ analysis, state }, opener, by)) {
       const own = isOwnNode(nodes, node);
       const found = nodeHoldersOf({ analysis, state }, { node, opener, own });
       const holds = (holder: CopyHolder) => mayHoldNode(analysis, holder);
@@ -139,10 +147,44 @@ export function noteCopyOpenings(
         own,
         holders: found.holders.filter(holds),
         partners: found.partners.filter(({ holder }) => holds(holder)),
-        by: unseen ? 'unseen' : 'operation',
+        ...by,
       });
     }
   }
+}
+
+/**
+ * Whether what opens a node of `opener`'s opens it as `opener`: the operation itself always; code
+ * nobody sees opens state, a value of the flow it reaches opened through that state, but a
+ * variable in a cell a closure made here writes, which that code may run (`writtenByClosures`).
+ */
+function opensAs(located: Located, opener: CopyHolder, { by }: OpenedBy): boolean {
+  return by === 'operation' || opener.kind === 'kept' || writtenByClosures(located, opener.value);
+}
+
+/**
+ * Whether `variable` lives in a cell a closure made here writes, reassigning or opening its capture
+ * of it, as that closure's summary says.
+ */
+function writtenByClosures({ analysis }: Located, variable: ValueId): boolean {
+  const { nodes } = analysis;
+  return (
+    nodes.isCell(variable) &&
+    nodes.flow.blocks.some(({ operations }) =>
+      operations.some((operation) => {
+        if (operation.op !== 'make' || operation.made.kind !== 'closure') {
+          return false;
+        }
+        const index = operation.parts.indexOf(variable);
+        if (index < 0) {
+          return false;
+        }
+        const { made, site, into } = operation;
+        const { summary } = analysis.analyzeNested(made.function, site, nodes.typeOf(into));
+        return capturesWrittenBy(summary).includes(index);
+      }),
+    )
+  );
 }
 
 /** The transient whose cell `node` is, if it is one. */
@@ -157,4 +199,9 @@ function transientOf(nodes: Nodes, node: NodeId): ValueId | undefined {
 function isOwnNode(nodes: Nodes, node: NodeId): boolean {
   const read = nodes.pathOf(node);
   return read === undefined || (read.kind === 'part' && isOwnNode(nodes, read.root));
+}
+
+/** Whether the run `located` is on records the copy demands' openings. */
+export function records({ analysis }: Located): boolean {
+  return analysis.recording && analysis.context.policy.recordsCopies;
 }

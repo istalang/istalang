@@ -86,7 +86,7 @@ function sameStrings(first: ReadonlySet<string>, second: ReadonlySet<string> | u
 
 /**
  * `summary`, its effects with what applying them makes of each other: a caller applying `a ⇝ b`
- * and `b ⇝ c` comes to `a ⇝ c` too, in either order. `a` reaching only what `b` reaches composes
+ * and `b ⇝ c` comes to `a ⇝ c` too, in either order, by types where either is. `a` reaching only what `b` reaches composes
  * with nothing: what `b` comes to reach after it stays apart from it.
  */
 function composedEffects(summary: Summary): Summary {
@@ -101,6 +101,7 @@ function composedEffects(summary: Summary): Summary {
           to: second.to,
           inside: second.inside,
           lands: first.lands === 'behind' ? 'behind' : second.lands,
+          byTypes: first.byTypes || second.byTypes,
         };
         if (!effects.has(effectKey(composed))) {
           effects.set(effectKey(composed), composed);

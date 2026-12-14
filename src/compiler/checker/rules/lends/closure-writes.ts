@@ -15,8 +15,7 @@
 import type { FlowFunction, Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import { usesOf } from '../../surface/flow/uses.ts';
 import type { Type } from '../../types/type/index.ts';
-import { rootInput } from '../lifetimes/input.ts';
-import type { Summary } from '../lifetimes/summaries/summary.ts';
+import { capturesWrittenBy, type Summary } from '../lifetimes/summaries/summary.ts';
 
 /** What a closure made in the flow being checked does, by its flow. */
 export type ClosureSummaries = (closure: FlowFunction) => Summary | undefined;
@@ -42,7 +41,7 @@ export function closureWrites(
     if (summary === undefined) {
       return { captured: new Set(parts), handles: 'anything' };
     }
-    for (const index of capturesWrittenIn(summary)) {
+    for (const index of capturesWrittenBy(summary)) {
       const part = parts[index];
       if (part !== undefined) {
         captured.add(part);
@@ -51,14 +50,6 @@ export function closureWrites(
     handles.push(...summary.writes.map(({ type }) => type));
   }
   return { captured, handles };
-}
-
-/** The positions of the captures `summary` reassigns or opens. */
-function capturesWrittenIn(summary: Summary): readonly number[] {
-  return [...summary.reassigns, ...summary.opens.map(({ input }) => input)].flatMap((input) => {
-    const root = rootInput(input);
-    return root.kind === 'capture' || root.kind === 'cell' ? [root.index] : [];
-  });
 }
 
 /** The operations writing `value` whole: an assignment, or the operation computing it. */

@@ -168,7 +168,7 @@ function storageMayChange(at: At, held: ReadonlySet<NodeId>): void {
       cellMayChange(at, node);
     }
     for (const other of escaped.filter((each) => each !== node && state.reach.isLive(each))) {
-      relateByTypes(state, [node, nodes.reachOf(node)], [other, nodes.reachOf(other)], held);
+      relateByTypes(state, [node, nodes.reachOf(node)], [other, nodes.reachOf(other)], { held });
     }
   }
 }

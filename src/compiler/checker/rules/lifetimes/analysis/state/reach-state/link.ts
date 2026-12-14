@@ -13,7 +13,7 @@ import { type Trace, through, type Via } from './via.ts';
  * `exact`, into one it reaches, which what shares with it may reach too; with `inside`, only what
  * `value` reaches, as when a part of its value is written there, so it reaches some of what
  * `value` was read out of, whether or not a node for the part is still live. It holds none of
- * `apart`, values `value` aliases that hold more than it does.
+ * `apart`, values `value` aliases that hold more than it does; and all through what `via` says.
  */
 export function link(
   reach: ReachState,
@@ -23,7 +23,13 @@ export function link(
     exact,
     inside,
     apart,
-  }: { exact: boolean; inside: boolean; apart?: ReadonlySet<NodeId> | undefined },
+    via,
+  }: {
+    exact: boolean;
+    inside: boolean;
+    apart?: ReadonlySet<NodeId> | undefined;
+    via?: Via;
+  },
 ): void {
   const reaching = reach
     .live()
@@ -41,7 +47,7 @@ export function link(
     ...reach.reachedFrom(value),
   ];
   for (const each of reaching) {
-    const premise = premiseOf(reach, { each, holder, exact });
+    const premise = through(via, premiseOf(reach, { each, holder, exact }));
     if (inside) {
       reach.addWhole(each, value);
     }

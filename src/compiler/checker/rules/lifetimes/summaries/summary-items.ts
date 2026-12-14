@@ -14,13 +14,16 @@ import { exactInputKey, type Input, type InvokedInput } from '../input.ts';
 /**
  * A call making `from` reach `to`, or only what `to` reaches (`inside`); where it lands in `from`:
  * in its value, held directly as a field or a whole replacement holds it, or behind it, as an
- * unbounded value holds its items and a handle its state (`Landing`).
+ * unbounded value holds its items and a handle its state (`Landing`); and whether the callee
+ * relates them by types alone, as code nobody sees in it may (`byTypes`,
+ * ../analysis/state/reach-state/via.ts), which only handles' state can come to hold by.
  */
 export interface Effect {
   readonly from: Input;
   readonly to: Input;
   readonly inside: boolean;
   readonly lands: Landing;
+  readonly byTypes: boolean;
 }
 
 /** Where an effect's value lands in its holder (`Effect`). */
@@ -141,7 +144,7 @@ const spelled = typeKeys.spelledKey;
 
 /** The identity of an effect. */
 export const effectKey = (effect: Effect) =>
-  `${exactInputKey(effect.from)} ${exactInputKey(effect.to)} ${effect.inside} ${effect.lands}`;
+  `${exactInputKey(effect.from)} ${exactInputKey(effect.to)} ${effect.inside} ${effect.lands} ${effect.byTypes}`;
 /** The identity of a result's relation to an input. */
 export const relationKey = (relation: ResultRelation) =>
   `${exactInputKey(relation.input)} ${relation.relation}`;
