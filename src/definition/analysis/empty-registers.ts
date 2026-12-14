@@ -11,13 +11,16 @@
  *   owns it would leak its holder silently. The corpus sweep holds it to the verifier's states
  *   (../validation/ownership.ts `mayOwnBefore`).
  * - A write that jumps when it finds a value owns it only where it jumps to, as the verifier says.
+ * - **The lattice follows every register,** whatever its lifetime: a written plain register "may
+ *   own" in it. What owns is `owningIn`'s (./forward.ts), which `emptyBefore` takes and every other
+ *   reader of `mayOwning` filters by.
  */
 
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { effectOf } from '../instructions/effects.ts';
 import type { Register } from '../operands.ts';
 import { type CodeFunction, ownsParameters } from '../tables/functions.ts';
-import { forwardAnalysis, owningIn } from './forward.ts';
+import { forwardAnalysis } from './forward.ts';
 
 const statesOf = new WeakMap<CodeFunction, readonly (readonly boolean[] | undefined)[]>();
 
@@ -68,15 +71,19 @@ export function mayOwning(code: CodeFunction): readonly (readonly boolean[] | un
 }
 
 /**
- * Whether instruction `at` of `code` finds `register` owning nothing on every path reaching it:
- * never written, let go of, moved out of or ended, so letting go of it there does nothing, and a
- * backend needn't (codegen/instructions/holders.ts). Never, for an instruction no path reaches.
+ * Whether instruction `at` of `code` finds `register`, one `owning` says owns its value
+ * (./forward.ts `owningIn`), owning nothing on every path reaching it: never written, let go of,
+ * moved out of or ended, so letting go of it there does nothing, and a backend needn't
+ * (codegen/instructions/holders.ts). Never, for an instruction no path reaches or a register that
+ * owns nothing, which no let-go may name.
  */
-export function emptyBefore(code: CodeFunction): (at: number, register: Register) => boolean {
-  const tracked = owningIn(code);
+export function emptyBefore(
+  code: CodeFunction,
+  owning: (register: Register) => boolean,
+): (at: number, register: Register) => boolean {
   const states = mayOwning(code);
   return (at, register) => {
     const state = states[at];
-    return state !== undefined && state[register] !== true && tracked(register);
+    return state !== undefined && state[register] !== true && owning(register);
   };
 }

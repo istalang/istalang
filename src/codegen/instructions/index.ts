@@ -290,9 +290,7 @@ const emitters: Handlers<EntryScope, Instruction, [at: number, edges: Edges], st
     return edges.dispatch(position, i.targets, i.otherwise);
   },
   return: (scope, i, at) => {
-    const counted = mayHold(scope, i.releasing, at)
-      .filter((each) => lifetime(scope, each) === 'counted')
-      .map(register);
+    const counted = mayHold(scope, i.releasing, at).map(register);
     const value = register(i.value);
     const released = (also: readonly string[]) =>
       counted.length + also.length === 0 ? '' : `letGo(${[...counted, ...also].join(', ')}); `;
@@ -301,7 +299,7 @@ const emitters: Handlers<EntryScope, Instruction, [at: number, edges: Edges], st
       return returned;
     }
     // A call stopping as it is disposed returns into no future: its value goes with the exit's.
-    const stopping = `${released(lifetime(scope, i.value) === 'counted' ? [value] : [])}${transientEnds(scope)}return STOPPED;`;
+    const stopping = `${released(scope.owning(i.value) ? [value] : [])}${transientEnds(scope)}return STOPPED;`;
     return `if (frame.stopping) { ${stopping} } ${returned}`;
   },
   unreachable: () => 'throw unreachableHere();',

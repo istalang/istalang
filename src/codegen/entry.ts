@@ -19,12 +19,12 @@
 
 import { controlFlowOf } from '../definition/analysis/cfg.ts';
 import { emptyBefore } from '../definition/analysis/empty-registers.ts';
+import { owningIn } from '../definition/analysis/forward.ts';
 import type { CodeFunction } from '../definition/tables/functions.ts';
 import type { BodyLine, LinePrinter } from './control/edges.ts';
 import { jumpingBody } from './control/jumping.ts';
 import { structuredBody } from './control/structured/index.ts';
 import { dictionaryPrologue } from './dictionaries.ts';
-import { releasable } from './instructions/holders.ts';
 import { type EntryScope, emitInstruction, resumed } from './instructions/index.ts';
 import { register } from './literal.ts';
 import { unwindingOf } from './unwinding.ts';
@@ -37,12 +37,16 @@ export interface EmittedEntry {
 }
 
 /** The function of the entry `scope` describes. */
-export function emitEntry(scope: Omit<EntryScope, 'emptyBefore' | 'unwinding'>): EmittedEntry {
+export function emitEntry(
+  scope: Omit<EntryScope, 'owning' | 'emptyBefore' | 'unwinding'>,
+): EmittedEntry {
   const { entry, onFrames } = scope;
+  const owning = owningIn(entry, scope.types);
   const full: EntryScope = {
     ...scope,
-    emptyBefore: emptyBefore(entry),
-    unwinding: unwindingOf(entry, (each) => releasable(scope, each)),
+    owning,
+    emptyBefore: emptyBefore(entry, owning),
+    unwinding: unwindingOf(entry, owning),
   };
   const printer: LinePrinter = {
     line: (instruction, at, edges) => emitInstruction(full, instruction, at, edges),

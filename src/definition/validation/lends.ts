@@ -16,19 +16,20 @@ import { forwardAnalysis, owningIn } from '../analysis/forward.ts';
 import { type Instruction, operandsOf } from '../instructions/instruction.ts';
 import type { Register } from '../operands.ts';
 import { type CodeFunction, lendRegistersOf } from '../tables/functions.ts';
+import type { RunType } from '../tables/types.ts';
 import { borrowSources, ownersOf } from './borrows.ts';
 
 /** The lends open where control reaches an instruction: their registers, the innermost last. */
 type Open = readonly Register[];
 
 /** Every way `code` breaks the lend rules, each naming the instruction. */
-export function lendIssues(code: CodeFunction): readonly string[] {
+export function lendIssues(code: CodeFunction, types: readonly RunType[]): readonly string[] {
   const lends = lendRegistersOf(code);
   if (lends.size === 0) {
     return [];
   }
   const sources = borrowSources(code);
-  const owning = owningIn(code);
+  const owning = owningIn(code, types);
   const holdsInto = new Map(
     [...lends].map((lend) => [lend, new Set(ownersOf(lend, sources, owning))] as const),
   );
