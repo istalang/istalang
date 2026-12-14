@@ -1,0 +1,7 @@
+# The app's roles. An admin binds each to people or org roles at install; `who` names them.
+
+import Role from '/lib/bpms/people'
+
+extern employees: Role
+extern approvers: Role
+extern hr: Role

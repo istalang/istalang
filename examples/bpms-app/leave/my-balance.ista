@@ -1,0 +1,13 @@
+# A page: the viewer's own days left. The server runs it for the signed-in viewer and the host draws
+# the tree it gives.
+
+import * as ui from '/lib/bpms/ui'
+import Viewer from '/lib/bpms/people'
+import daysLeft from './balances'
+
+live async fn myBalance(viewer: Viewer) -> ui.Node:
+  const left = await daysLeft(viewer.person.id)
+  ui.Node.Column(
+    ui.Node.Heading(viewer.person.name)
+    ui.Node.Stat(label: "Days left", value: `${left}`)
+  )

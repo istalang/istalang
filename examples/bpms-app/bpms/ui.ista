@@ -1,0 +1,7 @@
+# What a page draws: a tree of the kit's components, which the host renders (no HTML, no script).
+
+enum Node:
+  Column(...children: Array<Node>)
+  Heading(text: String)
+  Text(text: String)
+  Stat(label: String, value: String)

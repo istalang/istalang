@@ -1,0 +1,8 @@
+# Stand-in for M2: `ista build` refuses a program without `live async fn main()`, though a host
+# never runs it. Delete once a build for a host's starts needs none. The host never starts it.
+
+import * as approve from './approve'
+import * as myBalance from './my-balance'
+import * as request from './request'
+
+live async fn main(): ()

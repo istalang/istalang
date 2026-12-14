@@ -1,0 +1,58 @@
+# The whole app on one page: every form, service, message, action, page and schedule, who may use
+# it, and the function that runs it. The host reads this value (§5.1, M3); nothing else is wired.
+# Slots (roles, settings, tables) are the typed externs in roles.ista, settings.ista, balances.ista.
+#
+# Each `fn(…): f(…)` forwards to the function it wires; with X1 the wiring names it, `run: f`.
+
+import Action, App, Form, Message, Page, Schedule, Service from '/lib/bpms/app'
+import * as adjust from './adjust'
+import * as approve from './approve'
+import * as myBalance from './my-balance'
+import * as process from './process'
+import * as request from './request'
+import * as yearlyReset from './yearly-reset'
+
+const app = App:
+  title: "Leave"
+  summary: "Leave requests, the approver's decision, and days left"
+
+  # Forms a case asks people with: `inbox.ask(to, app.forms.approve, params)`.
+  forms:
+    approve: Form:
+      title: "Approve leave"
+      run: fn(params, viewer, input): approve.approve(params, viewer, input)
+
+  # What people start: a form, and the case its valid data starts.
+  services:
+    requestLeave: Service:
+      title: "Request leave"
+      who: Roles(["employees"])
+      form: Form:
+        title: "Request leave"
+        run: fn(params, viewer, input): request.request(params, viewer, input)
+      start: fn(by, data): process.run(by.person, data)
+
+  # What reaches a running case from outside.
+  messages:
+    cancel: Message:
+      title: "Cancel the request"
+      who: Starter
+      run: fn(by, reason): process.cancel(by, reason)
+
+  actions:
+    adjust: Action:
+      title: "Set days left"
+      who: Roles(["hr"])
+      run: fn(by, args): adjust.adjust(by, args)
+
+  pages:
+    myBalance: Page:
+      title: "My days left"
+      who: Roles(["employees"])
+      view: fn viewer: myBalance.myBalance(viewer)
+
+  # Every Nowruz, in the installation's time zone.
+  schedules:
+    yearlyReset: Schedule:
+      cron: "0 0 21 3 *"
+      run: fn at: yearlyReset.yearlyReset(at)
