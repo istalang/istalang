@@ -43,6 +43,8 @@ Every transformation edits a code entry through one module beside `references.ts
 which already walks every register and label reference:
 - `withoutInstructions(code, deleted)`: deletes positions, remapping every label (labels are
   positions), the debug spans, and frame `parkedAt` labels in step;
+  a label at a deleted instruction moves to the next kept position, sound only because every
+  deletable instruction (dead code, a jump to the next) falls through;
 - `withRegisters(code, mapping)`: renames and renumbers registers, register entries in step.
 No transformation remaps a label, span or register by hand.
 
