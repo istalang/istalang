@@ -252,6 +252,17 @@ escaped. Split from P4d (sizing in reports/p4d.md); after p2b's reopen, which ch
   narrowing hid a genuine one, each answered by a `clone` or a dropped `esc`.
 - `npm run verify` passes.
 
+## P5 · Missed copies and dead clones
+The clone audit after the merge (tracker B265, P72): two real copies the checker never demands, and
+20 added `clone`s nothing demands. Soundness first, then the deletions against the fixed checker.
+- B265: `aliasing.test.ista`'s deferred `onExit` writing a captured `let` at block end, and
+  `lend-copies.ista`'s `bump(&state->cart.orders[0].id)` over `State{cart: cart, …}`, each give a
+  copy demand; with the source's `clone`s removed, a test build no longer panics unflagged.
+- P72: the 20 undemanded `clone`s are gone (std `inbox`, `prelude`, `testing`; FormBuilder
+  `forms/model`; suites `waits`), with no new demand and every test green; `testing` 336 gets a
+  test or goes.
+- `npm run verify` passes.
+
 ## Out of scope
 The proposal's "Left for later": a mutable accessor for user containers, `confined` on function
 types, and skipping holds for registers proven unique.
