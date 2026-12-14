@@ -122,8 +122,10 @@ export function mayPanic(code: CodeFunction, subject: Instruction): boolean {
 
 /**
  * Whether `subject` does nothing but write its registers from what it reads and moves: it raises no
- * panic, calls nothing and lets go of nothing, so where nothing reads what it writes, deleting it
- * (and letting go of what it moved in) changes nothing a program shows.
+ * panic and calls nothing, and what it lets go of, if anything, is part of what it moved in (a union
+ * value `intoUnion` replaces, an entry `appendEntry` replaces). Where nothing reads what it writes,
+ * deleting it and letting go of what it moved in changes nothing a program shows but when those
+ * values let go, which shows only where they may reach a disposable.
  */
 export function isPure(code: CodeFunction, subject: Instruction): boolean {
   return handlerOf(effects, subject)(code, subject).pure === true;

@@ -1,8 +1,9 @@
 /**
  * Editing a code entry keeps every reference into it in step (code-edits.ts): over generated
- * entries and edits, each label lands on the instruction it named, or on the next one kept where
- * that one went, each span stays beside its instruction, and a `park` stays where a frame's
- * `parkedAt` names it; renaming registers renames them everywhere.
+ * entries and edits, each instruction kept, a `park` among them, stands where its position maps to,
+ * each label lands on the instruction it named, or on the next one kept where that one went, and
+ * each span stays beside its instruction; renaming registers renames them everywhere. A frame's
+ * `parkedAt` is runtime state, never in a Definition: the optimizer runs before any frame exists.
  */
 
 import fc from 'fast-check';

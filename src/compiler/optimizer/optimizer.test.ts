@@ -1,7 +1,8 @@
 /**
  * What the optimizer makes of code written by hand, one transformation's case each, every result
- * verified; and what it does to compiled programs: nothing more on a second run, and the same
- * whatever order their entries come in.
+ * verified; and what it does to a compiled program: nothing more on a second run. That the order of
+ * entries changes nothing holds by construction (each entry is optimized alone) and over the corpus
+ * (test/sweep std-reuse, lowering a program's entries in another order).
  */
 
 import { describe, expect, it } from 'vitest';
@@ -201,10 +202,5 @@ describe('the optimizer, on compiled programs', () => {
 
   it('changes nothing in what it optimized already', () => {
     expect(optimize(definition)).toEqual(definition);
-  });
-
-  it('gives each entry alike whatever order the entries come in', () => {
-    const reversed = optimize({ ...definition, functions: definition.functions.toReversed() });
-    expect(reversed.functions.toReversed()).toEqual(definition.functions);
   });
 });

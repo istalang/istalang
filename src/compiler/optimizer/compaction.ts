@@ -6,8 +6,7 @@
  */
 
 import { instruction as instructionSchema } from '../../definition/instructions/instruction.ts';
-import type { Register } from '../../definition/operands.ts';
-import { renumbered } from '../../definition/references.ts';
+import { referencesIn } from '../../definition/references.ts';
 import { withRegisters } from '../../definition/tables/code-edits.ts';
 import type { CodeFunction, RegisterEntry } from '../../definition/tables/functions.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
@@ -15,19 +14,13 @@ import { unreachable } from '../../foundation/structures/unreachable.ts';
 /** `code` with its registers renumbered (the banner); `code` itself where none moves. */
 export function withCompactRegisters(code: CodeFunction): CodeFunction {
   const given = code.parameters.length + code.captures;
-  const order: Register[] = Array.from({ length: given }, (_, register) => register);
-  const numbers = new Map(order.map((register) => [register, register]));
-  for (const subject of code.instructions) {
-    renumbered(instructionSchema, subject, {
-      register: (register) => {
-        if (!numbers.has(register)) {
-          numbers.set(register, order.length);
-          order.push(register);
-        }
-        return register;
-      },
-    });
-  }
+  const named = code.instructions.flatMap((subject) =>
+    referencesIn(instructionSchema, subject, ['register']).map(({ id }) => id),
+  );
+  const order = [
+    ...new Set([...Array.from({ length: given }, (_, register) => register), ...named]),
+  ];
+  const numbers = new Map(order.map((register, at) => [register, at]));
   if (order.length === code.registers.length && order.every((register, at) => register === at)) {
     return code;
   }
