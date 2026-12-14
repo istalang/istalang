@@ -199,7 +199,11 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
     const items = i.elements.map((element) =>
       element.spread ? `...items(${register(element.value)}, ${counted})` : register(element.value),
     );
-    return assigned(i.dst, `array(${listed(items)}${builtInto(scope, i.dst)})`, movedOut(scope, i, at));
+    return assigned(
+      i.dst,
+      `array(${listed(items)}${builtInto(scope, i.dst)})`,
+      movedOut(scope, i, at),
+    );
   },
   map: (scope, i, at) => {
     const counted = lifetime(scope, i.dst) === 'counted';
