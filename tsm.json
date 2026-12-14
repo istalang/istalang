@@ -165,9 +165,10 @@
       "src/compiler/parser/parse.ts",
       // The one index rule, and references into the Definition's and the snapshot's tables.
       "src/definition/table-ids.ts",
-      // What a code entry's paths leave in its registers, over the verifier's effects: the dataflow
+      // What a code entry's paths leave in its registers, and which they read later: the dataflow
       // every pass over a Definition reads (codegen's let-gos and catches; js-minify's optimizer).
       "src/definition/analysis/empty-registers.ts",
+      "src/definition/analysis/liveness.ts",
       // What a type entry tells lowering, codegen and the runtime.
       "src/definition/tables/type-facts.ts",
       // The versioned binary envelope and content hashes every persisted binary shares.

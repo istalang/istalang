@@ -173,6 +173,14 @@ export default {
       to: { path: checkerWiring },
     },
     {
+      // The Definition's passes over code sit beneath its verifiers: the instructions' effects and
+      // the analyses over a code entry's paths, which codegen reads too, never reach validation/.
+      name: 'definition-analysis-imports-validation',
+      severity: 'error',
+      from: { path: '^src/definition/(analysis|instructions)/' },
+      to: { path: '^src/definition/validation/' },
+    },
+    {
       // Compiling or editing a program loads std sources without natives or the runtime they reach.
       name: 'std-loader-reaches-natives',
       severity: 'error',

@@ -42,6 +42,7 @@ import { closureLiteral, operandRead, slotRead } from './dictionary-reads.ts';
 import {
   clonedRead,
   type EntryHolders,
+  emptiedAfter,
   held,
   letGoOf,
   lifetime,
@@ -262,9 +263,7 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
   // An ended lend's register is emptied where a panic unwinding past it would end it twice
   // (codegen/unwinding.ts).
   endLend: (scope, i, at) =>
-    scope.unwinding.readAfter(at, i.reference)
-      ? `endLend(${register(i.reference)}); ${register(i.reference)} = undefined;`
-      : `endLend(${register(i.reference)});`,
+    `endLend(${register(i.reference)});${emptiedAfter(scope, [i.reference], at)}`,
   // A call sharing a transient shares it on too, so each call's `return` unshares its own.
   transient: (scope, i, at) =>
     `${register(i.dst)} = sharedTransient(${transient(scope, i.dst)}); ${when(`${register(i.dst)} !== undefined`, goTo(scope.jumps, i.target, at + 1))}`,

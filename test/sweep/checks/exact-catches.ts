@@ -15,13 +15,12 @@
 
 import { expect } from 'vitest';
 import { releasable } from '../../../src/codegen/instructions/holders.ts';
-import { unwindingOf } from '../../../src/codegen/unwinding.ts';
-import { emptyBefore } from '../../../src/definition/analysis/empty-registers.ts';
+import { type Unwinding, unwindingOf } from '../../../src/codegen/unwinding.ts';
 import { forwardAnalysis } from '../../../src/definition/analysis/forward.ts';
 import { effectOf } from '../../../src/definition/instructions/effects.ts';
 import { operandsOf } from '../../../src/definition/instructions/instruction.ts';
 import type { Register } from '../../../src/definition/operands.ts';
-import { type CodeFunction, lendRegistersOf } from '../../../src/definition/tables/functions.ts';
+import type { CodeFunction } from '../../../src/definition/tables/functions.ts';
 import type { RunType } from '../../../src/definition/tables/types.ts';
 import { mayOwnBefore } from '../../../src/definition/validation/ownership.ts';
 import type { ProgramSubject } from '../../golden/subjects.ts';
@@ -33,7 +32,8 @@ function shortfalls(
   types: readonly RunType[],
 ): { readonly unemptied: number; readonly wrong: readonly string[] } {
   const counted = (register: Register) => releasable({ entry: code, types }, register);
-  const { unwound, readAfter } = unwindingOf(code, counted);
+  const unwinding = unwindingOf(code, counted);
+  const { unwound } = unwinding;
   const listed = new Set(unwound);
   const mayOwn = mayOwnBefore(code, types);
   const wrong: string[] = [];
@@ -47,7 +47,7 @@ function shortfalls(
       }
     }
   });
-  const stale = staleReads(code, { counted, unwound, readAfter });
+  const stale = staleReads(code, counted, unwinding);
   return { unemptied: stale.unemptied, wrong: [...wrong, ...stale.wrong] };
 }
 
@@ -57,54 +57,42 @@ function shortfalls(
  */
 function staleReads(
   code: CodeFunction,
-  {
-    counted,
-    unwound,
-    readAfter,
-  }: {
-    readonly counted: (register: Register) => boolean;
-    readonly unwound: readonly Register[];
-    readonly readAfter: (at: number, register: Register) => boolean;
-  },
+  counted: (register: Register) => boolean,
+  { readsAt, readAfter }: Pick<Unwinding, 'readsAt' | 'readAfter'>,
 ): { readonly unemptied: number; readonly wrong: readonly string[] } {
-  /** What codegen leaves holding what it gave away at `at`: a call's handed arguments it always empties. */
-  const unemptiedBy = (at: number, letGo: readonly Register[]): readonly Register[] => {
+  /**
+   * What instruction `at` gives away and leaves unemptied, no path after reading it: what it moves
+   * out of (a call's handed arguments codegen always empties), lets go of, or ends.
+   */
+  const unemptiedBy = (at: number): readonly Register[] => {
     const subject = code.instructions[at];
     if (subject === undefined) {
       return [];
     }
     const { moved, written } = operandsOf(subject);
     const givenAway = [
-      ...(subject.kind === 'call' ? [] : moved).filter(
-        (register) => counted(register) && !written.includes(register),
-      ),
-      ...letGo,
+      ...(subject.kind === 'call' ? [] : moved).filter((register) => !written.includes(register)),
+      ...effectOf(code, subject).letGo,
       ...(subject.kind === 'endLend' ? [subject.reference] : []),
     ];
-    return givenAway.filter((register) => !readAfter(at, register));
+    return givenAway.filter(
+      (register) => (counted(register) || subject.kind === 'endLend') && !readAfter(at, register),
+    );
   };
   const positions = new Map(code.instructions.map((subject, at) => [subject, at]));
   expect(positions.size).toBe(code.instructions.length);
-  const empty = emptyBefore(code);
-  const lends = lendRegistersOf(code);
-  const saved = code.registers.flatMap((_, register) =>
-    counted(register) || lends.has(register) ? [register] : [],
-  );
   const { issues } = forwardAnalysis<ReadonlySet<Register>>(code, new Set(), {
     judge: (subject, before) => {
       const at = positions.get(subject) ?? -1;
-      const effect = effectOf(code, subject);
-      const letGo = effect.letGo.filter((register) => counted(register) && !empty(at, register));
-      const reads =
-        subject.kind === 'park' ? saved : [...(effect.mayPanic ? unwound : []), ...letGo];
-      const found = reads
+      const found = readsAt(at)
         .filter((register) => before.has(register))
         .map((register) => `r${String(register)} read holding what it gave away`);
+      const effect = effectOf(code, subject);
       const after = new Set(before);
       for (const register of [...effect.owned, ...effect.borrowed]) {
         after.delete(register);
       }
-      for (const register of unemptiedBy(at, letGo)) {
+      for (const register of unemptiedBy(at)) {
         after.add(register);
       }
       return { after, found };
@@ -114,17 +102,7 @@ function staleReads(
       return { state: missing.length === 0 ? known : new Set([...known, ...missing]) };
     },
   });
-  const unemptied = code.instructions.reduce(
-    (total, subject, at) =>
-      total +
-      unemptiedBy(
-        at,
-        effectOf(code, subject).letGo.filter(
-          (register) => counted(register) && !empty(at, register),
-        ),
-      ).length,
-    0,
-  );
+  const unemptied = code.instructions.reduce((total, _, at) => total + unemptiedBy(at).length, 0);
   return { unemptied, wrong: issues.map((issue) => `${code.name}: ${issue}`) };
 }
 
