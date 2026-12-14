@@ -8,7 +8,9 @@
  * `mut`/`esc` parameters, last-use moves, element steps and lends add their helpers: 600,953 raw
  * and 67,863 brotli bytes with all of them. The parameter words checked against bodies (rule 4)
  * write `esc` where the form's code keeps what it is given, each an owned parameter: 68,677
- * brotli bytes.
+ * brotli bytes. Catches listing only what may own where something may panic, and nodes built
+ * held: 527,221 raw and 59,630 brotli bytes. Entries printed as blocks and loops, not jumping
+ * through `pc` (js-minify P3): 488,576 raw and 55,398 brotli bytes.
  */
 
 import { brotliCompressSync } from 'node:zlib';
@@ -17,8 +19,8 @@ import { slowTestTimeout } from '../../test/timeouts.ts';
 import { releaseModule } from '../codegen/build/built-module.ts';
 import { supplierDemo } from './bench-programs.test-kit.ts';
 
-/** P7's acceptance: raw and brotli bytes of `supplierForm`'s release module. */
-const limits = { raw: 606_000, brotli: 69_000 };
+/** The last measured size, rounded up: raw and brotli bytes of `supplierForm`'s release module. */
+const limits = { raw: 489_000, brotli: 56_000 };
 
 it('the supplier form built for release alone stays within its size budget', {
   timeout: slowTestTimeout,

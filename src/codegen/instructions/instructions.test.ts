@@ -1,10 +1,7 @@
 /**
- * Control, lends and let-gos as codegen writes them. A `switch`: a variant past its targets goes to
- * `otherwise`, and with no `otherwise`, the targets cover every variant, so one past them breaks an
- * invariant rather than jumping anywhere. A `branch` to the next instruction falls into it, so only
- * where it jumps is a case. A lend steps into an element by its key's register, and an unwinding
- * ends the lends its entry opened. A let-go passes over the registers every path reaching it
- * emptied.
+ * Lends, let-gos and constructions as codegen writes them (control's own: ../control/). A lend steps
+ * into an element by its key's register, and an unwinding ends the lends its entry opened. A let-go
+ * passes over the registers every path reaching it emptied.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -12,8 +9,9 @@ import { codeEntry } from '../../definition/definition.test-kit.ts';
 import type { Instruction } from '../../definition/instructions/instruction.ts';
 import type { Place } from '../../definition/instructions/places.ts';
 import type { CodeFunction } from '../../definition/tables/functions.ts';
+import type { Edges } from '../control/edges.ts';
 import { unwindingOf } from '../unwinding.ts';
-import { type EntryScope, emitInstruction } from './index.ts';
+import { type EntryScope, emitInstruction as emitWithEdges } from './index.ts';
 
 const scopeOf = (): EntryScope => ({
   index: 0,
@@ -23,71 +21,20 @@ const scopeOf = (): EntryScope => ({
   constants: [],
   dictionaries: [],
   onFrames: false,
-  jumps: new Set(),
   emptyBefore: () => false,
   unwinding: { unwound: [], readAfter: () => true },
 });
 
-class Unreachable extends Error {}
+/** No line here goes anywhere but on. */
+const noEdges: Edges = {
+  to: () => '',
+  away: () => '',
+  branch: () => '',
+  dispatch: () => '',
+};
 
-/**
- * Where `instruction`, the first of its entry, goes with `r0` holding `value`: undefined where it
- * falls into the next one.
- */
-function wentTo(instruction: Instruction, value: unknown, scope = scopeOf()): unknown {
-  const code = emitInstruction(scope, instruction, 0);
-  const run = new Function(
-    'r0',
-    'unreachableHere',
-    `let pc; for (let once = true; once; once = false) { ${code} } return pc;`,
-  );
-  return run(value, () => new Unreachable());
-}
-
-describe('a switch', () => {
-  const targets = [3, 5];
-
-  it('goes to the target of its variant', () => {
-    expect(wentTo({ kind: 'switch', value: 0, targets }, { variant: 1 })).toBe(5);
-  });
-
-  it('goes to `otherwise` past its targets', () => {
-    expect(wentTo({ kind: 'switch', value: 0, targets, otherwise: 7 }, { variant: 2 })).toBe(7);
-  });
-
-  it('breaks an invariant past its targets with no `otherwise`', () => {
-    expect(() => wentTo({ kind: 'switch', value: 0, targets }, { variant: 2 })).toThrow(
-      Unreachable,
-    );
-  });
-});
-
-describe('a branch', () => {
-  const branch = (whenTrue: number, whenFalse: number): Instruction => ({
-    kind: 'branch',
-    condition: 0,
-    whenTrue,
-    whenFalse,
-  });
-
-  it('falls into the next instruction where its condition goes there', () => {
-    expect(wentTo(branch(1, 5), true)).toBeUndefined();
-    expect(wentTo(branch(1, 5), false)).toBe(5);
-    expect(wentTo(branch(5, 1), true)).toBe(5);
-    expect(wentTo(branch(5, 1), false)).toBeUndefined();
-  });
-
-  it('makes a case only of where it jumps', () => {
-    const scope = scopeOf();
-    wentTo(branch(1, 5), true, scope);
-    expect([...scope.jumps]).toEqual([5]);
-  });
-
-  it('goes either way through `pc` where neither is next', () => {
-    expect(wentTo(branch(3, 5), true)).toBe(3);
-    expect(wentTo(branch(3, 5), false)).toBe(5);
-  });
-});
+const emitInstruction = (scope: EntryScope, instruction: Instruction, at: number) =>
+  emitWithEdges(scope, instruction, at, noEdges);
 
 describe('a lend', () => {
   const place: Place = { root: { kind: 'cell', register: 0 }, path: [{ kind: 'element', key: 1 }] };
