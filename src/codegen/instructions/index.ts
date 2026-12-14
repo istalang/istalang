@@ -184,10 +184,9 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
       default: {
         // A union's variants, or a slot's placement, which only the run tells apart.
         const placed = operandRead(placement, literal);
-        const counted = lifetime(scope, i.dst) === 'counted';
         return assigned(
           i.dst,
-          `intoUnion(${register(i.src)}, ${placed}, ${builtType(scope, i)}, ${counted})`,
+          `intoUnion(${register(i.src)}, ${placed}, ${builtType(scope, i)}${builtInto(scope, i.dst)})`,
           movedOut(scope, i),
         );
       }

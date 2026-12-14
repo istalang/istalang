@@ -32,7 +32,7 @@ const bornWith = (counted: boolean): number => (counted ? 1 : 0);
 
 /**
  * The composites compiled code builds, born held by the register they land in unless it isn't
- * counted (codegen/instructions/holders.ts `countedArgument`): most land in a counted one.
+ * counted (codegen/instructions/holders.ts `builtInto`): most land in a counted one.
  */
 const bornHeld = {
   tuple: (elements: Value[], counted = true): Value => tupleValue(elements, bornWith(counted)),
@@ -109,7 +109,7 @@ export class ValueBuilders {
 
   /**
    * `value`, moved in, as a value of the union entry `type` where `placement` puts it
-   * (definition/instructions/data.ts `intoUnion`), held by the register it lands in when `counted`.
+   * (definition/instructions/data.ts `intoUnion`), held by the register it lands in when `counted`, as the composites are.
    * A union's value goes in as a new variant, holding its fields again or its literal, so the old
    * one is let go of.
    */
@@ -117,7 +117,7 @@ export class ValueBuilders {
     value: Value,
     placement: Placement,
     type: number | undefined,
-    counted: boolean,
+    counted = true,
   ): Value => {
     const built = (variant: number, fields: readonly Value[]): Value =>
       variantValue(
