@@ -18,7 +18,7 @@
  */
 
 import { controlFlowOf } from '../definition/analysis/cfg.ts';
-import { owningIn } from '../definition/analysis/forward.ts';
+import { owningIn, registerClassesIn } from '../definition/analysis/forward.ts';
 import type { CodeFunction } from '../definition/tables/functions.ts';
 import type { BodyLine, LinePrinter } from './control/edges.ts';
 import { jumpingBody } from './control/jumping.ts';
@@ -36,10 +36,14 @@ export interface EmittedEntry {
 }
 
 /** The function of the entry `scope` describes. */
-export function emitEntry(scope: Omit<EntryScope, 'owning' | 'unwinding'>): EmittedEntry {
+export function emitEntry(scope: Omit<EntryScope, 'classOf' | 'unwinding'>): EmittedEntry {
   const { entry, onFrames } = scope;
-  const owning = owningIn(entry, scope.types);
-  const full: EntryScope = { ...scope, owning, unwinding: unwindingOf(entry, owning) };
+  const classOf = registerClassesIn(entry, scope.types);
+  const full: EntryScope = {
+    ...scope,
+    classOf,
+    unwinding: unwindingOf(entry, owningIn(entry, scope.types)),
+  };
   const printer: LinePrinter = {
     line: (instruction, at, edges) => emitInstruction(full, instruction, at, edges),
     resumed,

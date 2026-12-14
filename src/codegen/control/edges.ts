@@ -47,12 +47,21 @@ export function when(condition: string, then: string): string {
   return then.trim() === '' ? '' : `if (${condition}) { ${then.trim()} }`;
 }
 
-/** `if`/`else` over the two edges of a branch, either left out where it is nothing. */
-export function branchOver(condition: string, whenTrue: string, whenFalse: string): string {
-  if (whenTrue === '') {
-    return when(`!${condition}`, whenFalse);
+/**
+ * `if`/`else` over a branch's two edges as `to` spells them (an edge falling through is nothing),
+ * either left out where it is nothing.
+ */
+export function branchOver(
+  to: (target: number) => string,
+  condition: string,
+  whenTrue: number,
+  whenFalse: number,
+): string {
+  const [onTrue, onFalse] = [to(whenTrue), to(whenFalse)];
+  if (onTrue === '') {
+    return when(`!${condition}`, onFalse);
   }
-  return whenFalse === ''
-    ? when(condition, whenTrue)
-    : `if (${condition}) { ${whenTrue} } else { ${whenFalse} }`;
+  return onFalse === ''
+    ? when(condition, onTrue)
+    : `if (${condition}) { ${onTrue} } else { ${onFalse} }`;
 }

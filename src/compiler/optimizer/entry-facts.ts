@@ -4,7 +4,8 @@
  *
  * - **Reads and writes are `operandsOf`'s,** the one classification: a let-go and a `return`'s
  *   `releasing` read what they name, so a register a later let-go still names is live. A write that
- *   jumps when it finds a value (`taken`) is no write going on, so liveness keeps what it found live.
+ *   jumps when it finds a value (`taken`) is no write going on
+ *   (definition/instructions/effects.ts `writtenGoingOn`), so liveness keeps what it found live.
  * - **Pinned registers** take part in no transformation: a lend's reference and a transient's cell,
  *   which the run keeps by register; what a write that may not happen writes (`taken`) or a `park`
  *   resumes into; and what the instruction a `given` skips to writes, whose position traces read
@@ -16,7 +17,7 @@
 import { borrowSources, borrowsFrom } from '../../definition/analysis/borrows.ts';
 import { owningIn } from '../../definition/analysis/forward.ts';
 import { liveBefore, type RegisterUses } from '../../definition/analysis/liveness.ts';
-import { effectOf } from '../../definition/instructions/effects.ts';
+import { effectOf, writtenGoingOn } from '../../definition/instructions/effects.ts';
 import {
   type Instruction,
   operandsOf,
@@ -100,11 +101,7 @@ function usesOf(code: CodeFunction): RegisterUses {
   const at = (position: number) => code.instructions[position] ?? { kind: 'unreachable' as const };
   return {
     reads: (position) => operandsOf(at(position)).read,
-    writes: (position) => {
-      const subject = at(position);
-      const onJump = effectOf(code, subject).taken?.owned ?? [];
-      return operandsOf(subject).written.filter((register) => !onJump.includes(register));
-    },
+    writes: (position) => writtenGoingOn(code, at(position)),
   };
 }
 

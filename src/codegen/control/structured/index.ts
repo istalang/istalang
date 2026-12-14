@@ -14,8 +14,8 @@
  * - **A loop's header** opens a `for (;;)` labeled by it: an edge back to it is a `continue`, and
  *   falling off the loop's body goes back to it.
  * - **Finishing a line goes somewhere** (../edges.ts): to the block placed right after it where one
- *   is, else wherever falling off the enclosing code goes; an edge there is nothing. Finishing a
- *   `switch` case falls into the next, so leaving one is a `break`.
+ *   is, else wherever falling off the enclosing code goes; an edge there is nothing. Leaving a
+ *   `switch` case is `caseLeaving`'s (./choices.ts).
  * - A label nothing goes to is left out, and its block's braces with it.
  * - **Nesting is bounded** (`deepest`): past it, the entry jumps through `pc` instead
  *   (../jumping.ts), as V8 refuses to parse code nested a few thousand deep.
@@ -28,7 +28,14 @@ import { endsBlock, operandsOf } from '../../../definition/instructions/instruct
 import type { CodeFunction } from '../../../definition/tables/functions.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { type BodyLine, branchOver, type Edges, type LinePrinter } from '../edges.ts';
-import { caseLabels, casesOf, type SwitchCase, twoWayOf, twoWayOfSwitch } from './choices.ts';
+import {
+  caseLabels,
+  caseLeaving,
+  casesOf,
+  type SwitchCase,
+  twoWayOf,
+  twoWayOfSwitch,
+} from './choices.ts';
 
 /** How deep structured code may nest before its entry jumps through `pc` instead (the banner). */
 const deepest = 200;
@@ -216,9 +223,7 @@ class Placer {
     }
     const labels = under(placing.depth + 1);
     const body = under(placing.depth + 2);
-    // Inside a `switch`, finishing a case falls into the next: leaving one is a `break`.
-    const leave = (target: number) =>
-      target === placing.fallsTo ? 'break;' : this.#edge(placing, target);
+    const leave = caseLeaving(placing.fallsTo, (target) => this.#edge(placing, target));
     const caseOf = (label: string, target: number): readonly Step[] =>
       arms.under.has(target)
         ? [
@@ -285,9 +290,7 @@ class Placer {
     const away = (target: number) => this.#edge(placing, target);
     const to = (target: number) => (target === goesOn ? '' : away(target));
     const branch = (condition: string, whenTrue: number, whenFalse: number) =>
-      arms?.kind === 'if'
-        ? `if (${condition}) {`
-        : branchOver(condition, to(whenTrue), to(whenFalse));
+      arms?.kind === 'if' ? `if (${condition}) {` : branchOver(to, condition, whenTrue, whenFalse);
     return {
       to,
       away,
@@ -300,8 +303,7 @@ class Placer {
         if (arms?.kind === 'switch') {
           return `switch (${position}) {`;
         }
-        // Inside a `switch`, finishing a case falls into the next: leaving one is a `break`.
-        const leave = (target: number) => (target === goesOn ? 'break;' : away(target));
+        const leave = caseLeaving(goesOn, away);
         const listed = casesOf(targets, otherwise).map(
           ({ positions, target }) => `${caseLabels(positions)} ${leave(target)}`,
         );

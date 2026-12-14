@@ -5,6 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { registerClassesIn } from '../../definition/analysis/forward.ts';
 import { codeEntry } from '../../definition/definition.test-kit.ts';
 import type { Instruction } from '../../definition/instructions/instruction.ts';
 import type { Place } from '../../definition/instructions/places.ts';
@@ -13,15 +14,16 @@ import type { Edges } from '../control/edges.ts';
 import { unwindingOf } from '../unwinding.ts';
 import { type EntryScope, emitInstruction } from './index.ts';
 
-const scopeOf = (): EntryScope => ({
+/** A scope over `entry`, each register's class as its declaration says. */
+const scopeOf = (entry: CodeFunction = codeEntry([], [])): EntryScope => ({
   index: 0,
-  entry: codeEntry([], []),
+  entry,
   functions: [],
   types: [],
   constants: [],
   dictionaries: [],
   onFrames: false,
-  owning: () => true,
+  classOf: registerClassesIn(entry, []),
   unwinding: { unwound: [], readAfter: () => true },
 });
 
@@ -69,7 +71,7 @@ describe('a let-go', () => {
     type: { kind: 'tuple', elements: [{ kind: 'primitive', name: 'String' }] },
     borrowed: false,
   };
-  const scope: EntryScope = { ...scopeOf(), entry: codeEntry([tuple, tuple], []) };
+  const scope = scopeOf(codeEntry([tuple, tuple], []));
   const letGo: Instruction = { kind: 'letGo', registers: [0, 1] };
 
   it('lets go of every register it names, as the optimizer left it exact', () => {
@@ -92,11 +94,7 @@ describe('a construction', () => {
   };
   const borrowed = { ...counted, borrowed: true };
   const built = (dst: CodeFunction['registers'][number]) =>
-    emitted(
-      { ...scopeOf(), entry: codeEntry([dst], []) },
-      { kind: 'tuple', dst: 0, elements: [] },
-      0,
-    );
+    emitted(scopeOf(codeEntry([dst], [])), { kind: 'tuple', dst: 0, elements: [] }, 0);
 
   it('builds a counted register its value already held, so no hold follows it', () => {
     expect(built(counted)).toBe('r0 = tuple([]);');

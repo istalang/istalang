@@ -156,26 +156,51 @@ function joinedInto<State>(
 }
 
 /**
- * Whether a register declared as `entry` owns its value (the banner): neither borrowed nor plain,
- * `lifetimeClass` saying its type's (../tables/type-facts.ts `lifetimeOf`); a transient's cell aside,
- * which only `owningIn` knows.
+ * What a register is to holding values (the banner): it owns its value, borrows it, holds a
+ * transient's cell, or holds a plain value. One answer per register, so no reader works one out
+ * by elimination.
  */
-export function ownsItsValue(
+export type RegisterClass = 'owning' | 'borrowed' | 'transient' | 'plain';
+
+/**
+ * The class of a register declared as `entry`, `transient` whether it holds a transient's cell
+ * (which only code knows, `transientRegistersOf`), `lifetimeClass` its type's
+ * (../tables/type-facts.ts `lifetimeOf`). Lowering asks it of code it is writing.
+ */
+export function registerClassOf(
   entry: RegisterEntry,
+  transient: boolean,
   lifetimeClass: (reference: TypeReference) => Lifetime,
-): boolean {
-  return !entry.borrowed && lifetimeClass(entry.type) === 'counted';
+): RegisterClass {
+  if (transient) {
+    return 'transient';
+  }
+  if (entry.borrowed) {
+    return 'borrowed';
+  }
+  return lifetimeClass(entry.type) === 'counted' ? 'owning' : 'plain';
 }
 
-/** Whether a register of `code` owns its value (the banner); `types` its types. */
-export function owningIn(
+/** The class of each register of `code` (`registerClassOf`); `types` its types. */
+export function registerClassesIn(
   code: CodeFunction,
   types: readonly RunType[],
-): (register: Register) => boolean {
+): (register: Register) => RegisterClass | undefined {
   const transients = new Set<Register>(transientRegistersOf(code));
   const lifetime = (reference: TypeReference) => lifetimeOf(types, reference);
   return (register) => {
     const entry = code.registers[register];
-    return entry !== undefined && !transients.has(register) && ownsItsValue(entry, lifetime);
+    return entry === undefined
+      ? undefined
+      : registerClassOf(entry, transients.has(register), lifetime);
   };
+}
+
+/** Whether a register of `code` owns its value (`registerClassesIn`); `types` its types. */
+export function owningIn(
+  code: CodeFunction,
+  types: readonly RunType[],
+): (register: Register) => boolean {
+  const classOf = registerClassesIn(code, types);
+  return (register) => classOf(register) === 'owning';
 }

@@ -109,6 +109,16 @@ export function effectOf(code: CodeFunction, subject: Instruction): Effect {
 }
 
 /**
+ * The registers `subject` writes going on past it: every register it writes but a conditional
+ * write's (`taken`), which only its jump writes (the banner). Liveness and the assignment
+ * verifier read writes through it.
+ */
+export function writtenGoingOn(code: CodeFunction, subject: Instruction): readonly Register[] {
+  const onJump = effectOf(code, subject).taken?.owned ?? none;
+  return operandsOf(subject).written.filter((register) => !onJump.includes(register));
+}
+
+/**
  * Whether `subject` may raise a panic, which a termination's disposal passes over, unwinding through
  * the call (runtime/run/holders/lifetimes `unwound`): a call, a place's check, a context constant's
  * read or making, a value past a limit of the host (§12, §14). A let-go raises none there: a

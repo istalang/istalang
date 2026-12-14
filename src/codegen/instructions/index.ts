@@ -30,6 +30,7 @@ import {
   transientRegistersOf,
 } from '../../definition/tables/functions.ts';
 import { disposeOf } from '../../definition/tables/type-facts.ts';
+import type { RunType } from '../../definition/tables/types.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { type Handlers, handlerOf } from '../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
@@ -43,9 +44,10 @@ import {
   type EntryHolders,
   emptiedAfter,
   held,
+  holdsCounted,
   letGoOf,
-  lifetime,
   movedOut,
+  owns,
 } from './holders.ts';
 import { primitiveExpressions } from './primitives.ts';
 
@@ -53,6 +55,7 @@ import { primitiveExpressions } from './primitives.ts';
 export interface EntryScope extends EntryHolders {
   readonly index: number;
   readonly entry: CodeFunction;
+  readonly types: readonly RunType[];
   readonly functions: readonly FunctionDefinition[];
   readonly constants: readonly Value[];
   readonly dictionaries: readonly Dictionary[];
@@ -187,7 +190,7 @@ const emitters: Handlers<EntryScope, Instruction, [at: number, edges: Edges], st
   },
   literalOf: (_, i) => `${register(i.dst)} = literalOf(${register(i.src)});`,
   array: (scope, i, at) => {
-    const counted = lifetime(scope, i.dst) === 'counted';
+    const counted = holdsCounted(scope, i.dst);
     const items = i.elements.map((element) =>
       element.spread ? `...items(${register(element.value)}, ${counted})` : register(element.value),
     );
@@ -198,7 +201,7 @@ const emitters: Handlers<EntryScope, Instruction, [at: number, edges: Edges], st
     );
   },
   map: (scope, i, at) => {
-    const counted = lifetime(scope, i.dst) === 'counted';
+    const counted = holdsCounted(scope, i.dst);
     const entries = i.entries.map((entry) =>
       entry.kind === 'spread'
         ? `...entries(${register(entry.value)}, ${counted})`
@@ -220,7 +223,7 @@ const emitters: Handlers<EntryScope, Instruction, [at: number, edges: Edges], st
   appendEntry: (scope, i, at) =>
     assigned(
       i.dst,
-      `appendEntry(${register(i.collection)}, ${register(i.key)}, ${register(i.value)}, ${lifetime(scope, i.dst) === 'counted'})`,
+      `appendEntry(${register(i.collection)}, ${register(i.key)}, ${register(i.value)}, ${holdsCounted(scope, i.dst)})`,
       movedOut(scope, i, at),
     ),
   closure: (scope, i, at) =>
@@ -244,8 +247,8 @@ const emitters: Handlers<EntryScope, Instruction, [at: number, edges: Edges], st
     `${register(i.dst)} = ${primitiveExpressions[i.op](i.operands.map(register))};`,
   newCell: (scope, i, at) => {
     // A shared struct's cell holds a counted struct, though its handle may be plain.
-    const valueCounted = lifetime(scope, i.value) === 'counted';
-    const counted = lifetime(scope, i.dst) === 'counted';
+    const valueCounted = holdsCounted(scope, i.value);
+    const counted = holdsCounted(scope, i.dst);
     const shared = transientRegistersOf(scope.entry).includes(i.dst);
     const dispose = disposing(scope, i);
     const made_ = `${register(i.dst)} = cell(${register(i.value)}, ${valueCounted}, ${counted}${dispose});${movedOut(scope, i, at)}`;
@@ -262,7 +265,7 @@ const emitters: Handlers<EntryScope, Instruction, [at: number, edges: Edges], st
     );
   },
   store: (scope, i, at) => {
-    const counted = lifetime(scope, i.value) === 'counted';
+    const counted = holdsCounted(scope, i.value);
     const written = `${storeHelpers[i.place.root.kind]}(${register(i.place.root.register)}, ${pathOf(i.place)}, ${register(i.value)}, ${counted})`;
     const done = movedOut(scope, i, at);
     return i.place.root.kind === 'register'
@@ -298,7 +301,7 @@ const emitters: Handlers<EntryScope, Instruction, [at: number, edges: Edges], st
       return returned;
     }
     // A call stopping as it is disposed returns into no future: its value goes with the exit's.
-    const stopping = `${released(scope.owning(i.value) ? [value] : [])}${transientEnds(scope)}return STOPPED;`;
+    const stopping = `${released(owns(scope, i.value) ? [value] : [])}${transientEnds(scope)}return STOPPED;`;
     return `if (frame.stopping) { ${stopping} } ${returned}`;
   },
   unreachable: () => 'throw unreachableHere();',

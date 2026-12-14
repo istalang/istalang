@@ -1,7 +1,7 @@
 /**
  * The choices a block's last line makes among where it goes (./index.ts): a `switch`'s cases, and
  * the two-way choices a `branch` or a `switch` of one position against the rest are, which print
- * alike.
+ * alike; and how a case is left.
  */
 
 import type { Instruction } from '../../../definition/instructions/instruction.ts';
@@ -60,4 +60,15 @@ export function twoWayOfSwitch(
     positions.length === 0
     ? { position, whenTrue: only.target, whenFalse: otherwise }
     : undefined;
+}
+
+/**
+ * How a `switch` case is left for `target`: finishing a case falls into the next, so leaving one
+ * for where the `switch` goes on (`goesOn`) is a `break`, and for anywhere else `away`'s edge.
+ */
+export function caseLeaving(
+  goesOn: number | undefined,
+  away: (target: number) => string,
+): (target: number) => string {
+  return (target) => (target === goesOn ? 'break;' : away(target));
 }

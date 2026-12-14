@@ -81,7 +81,7 @@ function jumpingEdges(jumps: Set<number>, next: number): Edges {
     away,
     branch: (condition, whenTrue, whenFalse) => {
       if (whenTrue === next || whenFalse === next) {
-        return branchOver(condition, to(whenTrue), to(whenFalse));
+        return branchOver(to, condition, whenTrue, whenFalse);
       }
       to(whenTrue);
       to(whenFalse);

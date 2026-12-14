@@ -9,7 +9,7 @@
  *   lands on the stop epilogue, which lets go of everything and stops. Both are written once, at
  *   `finish`, when every register is known, so no path can forget one (ir-first design, decision 5).
  *   Letting go of an empty register does nothing, so the epilogues list every owning register.
- * - **A let-go names only registers that own** (definition/analysis/forward.ts `ownsItsValue`):
+ * - **A let-go names only registers that own** (definition/analysis/forward.ts `registerClassOf`):
  *   no borrowed one, no plain one, whose holders nothing counts, and no transient's, whose cell the
  *   runtime keeps; the type table says a type's lifetime class.
  * - An instruction is written at the span of the syntax it stands for, and finishing turns every
@@ -25,7 +25,7 @@
  *   per distinct column.
  */
 
-import { ownsItsValue } from '../../../../definition/analysis/forward.ts';
+import { registerClassOf } from '../../../../definition/analysis/forward.ts';
 import { encodeJson } from '../../../../definition/formats/codec.ts';
 import type { Instruction } from '../../../../definition/instructions/instruction.ts';
 import type { Register } from '../../../../definition/operands.ts';
@@ -246,8 +246,8 @@ export class CodeWriter {
       const entry = this.#registers[register];
       return (
         entry !== undefined &&
-        !(this.#dropped.has(register) || this.#transients.has(register)) &&
-        ownsItsValue(entry, lifetimeOf)
+        !this.#dropped.has(register) &&
+        registerClassOf(entry, this.#transients.has(register), lifetimeOf) === 'owning'
       );
     });
   }
