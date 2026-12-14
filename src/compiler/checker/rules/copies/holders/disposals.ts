@@ -5,9 +5,11 @@
  * and this decides, as lowering lets go, whether a holder's last hold of one ends there, so
  * `dispose` may run, and which holders still hold as it does.
  *
- * - **A release** lets go of its values and the held reads it names; one may dispose that is a
- *   variable still lingering (holder-ends.ts), or a temporary that may reach a disposable, holding
- *   its own value (a held read among them), that no other holder took: a copy of it, or a keep
+ * - **A release** lets go of its values and the held reads it names; one may dispose that may
+ *   reach a disposable, by what it holds where the flow knows it (a variable holding a function
+ *   value made of nothing disposable reaches none, whatever its type): a variable still lingering
+ *   (holder-ends.ts), or a temporary holding its own value (a held read among them), that no other
+ *   holder took: a copy of it, or a keep
  *   (keeps.ts: a value made of it, a write of it, a call keeping it), which then disposes it where
  *   it lets go. Neither does where another holder the grain found still holds its node there: a
  *   value of the flow holding on, a loop's cursor, or, for a temporary, state, which holds a read
@@ -97,11 +99,10 @@ function mayDispose(
 ): boolean {
   const temporary = copy.flow.values[value]?.kind === 'temporary';
   const holdsOwn = temporary
-    ? reachesDisposable(copy, value) &&
-      (copy.lingersBefore(value, at) || !copy.borrows(value)) &&
+    ? (copy.lingersBefore(value, at) || !copy.borrows(value)) &&
       !takenOf(copy, summaryAt).has(value)
     : copy.lingersBefore(value, at);
-  return holdsOwn && !heldElsewhere(copy, at, holders, temporary);
+  return holdsOwn && reachesDisposable(copy, value) && !heldElsewhere(copy, at, holders, temporary);
 }
 
 /**
@@ -133,16 +134,17 @@ function iteratedBy(copy: CopyFlow, value: ValueId): ValueId | undefined {
 }
 
 /**
- * Whether `value` may reach a disposable: a cursor, holding what it iterates, if that may; a
- * function value, a collection or a tuple the flow made, if a part of it may. A struct, a variant
- * or a handle made is judged by its type, which may be disposable itself.
+ * Whether `value` may reach a disposable, judged by what it holds where the flow knows it, through
+ * the copies it came by (`originOf`), and by its type elsewhere: a cursor, holding what it iterates,
+ * if that may; a function value, a collection or a tuple the flow made, if a part of it may. A
+ * struct, a variant or a handle made is judged by its type, which may be disposable itself.
  */
 function reachesDisposable(copy: CopyFlow, value: ValueId): boolean {
   const iterated = iteratedBy(copy, value);
   if (iterated !== undefined) {
     return copy.mayReachDisposable(iterated);
   }
-  const made = copy.producerOf(value);
+  const made = originOf(copy, value);
   if (made?.op === 'make' && reachesByParts.has(made.made.kind)) {
     return made.parts.some((part) => copy.mayReachDisposable(part));
   }
