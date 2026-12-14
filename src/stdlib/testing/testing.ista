@@ -304,7 +304,7 @@ ista async fn withClock(body: ista async fn(FakeClock) -> Unit):
 # Passes every deadline the clock has reached, earliest first, and lets go of them.
 ista fn _passDue(clock: _Clock):
   const (due, later) = _splitDue(clone(clock->deadlines), clock->time->value)
-  clock->deadlines = later
+  clock->deadlines = clone(later)
   for each in due:
     const signal = each.passed.put(())
     drop signal
@@ -415,5 +415,5 @@ ista fn _disposeReceipt<R>(entries: _Receipts<R>, receipt: R):
   for each in clone(entries->held):
     if each.receipt == receipt: retracted.push(each)
     else: remaining.push(each)
-  entries->held = remaining
+  entries->held = clone(remaining)
   for each in retracted: (each.retract)()

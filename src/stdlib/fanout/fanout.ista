@@ -23,11 +23,11 @@ struct _Link<M>:
 
 ista fn create<M>() -> Bus<M>: new Bus<M>{}
 
-ista fn send<M>(self: Bus<M>, esc message: M):
+ista fn send<M>(self: Bus<M>, message: M):
   _ = _publish(self, message)
 
 # Sends `message`, retracted from every subscriber that hasn't read it when the holder is released.
-ista fn sendRevertible<M>(self: Bus<M>, esc message: M) -> Revertible<M>:
+ista fn sendRevertible<M>(self: Bus<M>, message: M) -> Revertible<M>:
   const retracted = _publish(self, message)
   fn retract(): retracted->value = true
   new Revertible<M>{retract}
@@ -42,10 +42,10 @@ ista fn subscribe<M>(self: Bus<M>, esc handler: ista async fn(M) -> Unit) -> Fut
 ista fn dispose<M>(self: Bus<M>): ()
 
 # Appends `message` to the stream: the flag that retracts it.
-ista fn _publish<M>(bus: Bus<M>, esc message: M) -> Shared<Bool>:
+ista fn _publish<M>(bus: Bus<M>, message: M) -> Shared<Bool>:
   const retracted = new Shared<Bool>{value: false}
   const next = Slot.create<_Link<M>>()
-  const offer = bus->_end.put(_Link{message, retracted, next})
+  const offer = bus->_end.put(_Link{message: clone(message), retracted, next})
   drop offer
   bus->_end = next
   retracted

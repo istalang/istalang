@@ -109,6 +109,27 @@ function takesWhole(
 }
 
 /**
+ * Whether the call at `at` hands `value`, one of its arguments, to a parameter its callee owns
+ * (`handedArgument`), where lowering moves a value at its last use (the checker's holder-ends.ts).
+ */
+export function handedToCallAt(
+  flow: FlowFunction,
+  { value, at }: { readonly value: ValueId; readonly at: FlowPosition },
+  parametersOf: ParametersOf,
+): boolean {
+  const operation = flow.blocks[at.block]?.operations[at.index];
+  return (
+    (operation?.op === 'call' || operation?.op === 'callValue') &&
+    operation.arguments.some(
+      (argument, index) =>
+        argument.kind === 'value' &&
+        argument.value === value &&
+        handedArgument(flow, { call: operation, index }, parametersOf),
+    )
+  );
+}
+
+/**
  * Whether `call` hands its argument at `index` over (owned-parameters.ts), as lowering surely passes
  * it: to a parameter a declared function with a body owns, or a function value's parameter taking
  * it `mut` or `esc`. A native's or a requirement's call (its function known per instance) claims

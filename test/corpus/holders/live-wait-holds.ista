@@ -27,7 +27,7 @@ live async fn main() -> String:
   const empty: Array<String> = []
   const log = new Shared{value: empty}
   const pending: Array<Resolver<Given, Live>> = []
-  const box = Box{waiting: new Shared{value: pending}}
+  const box = Box{waiting: new Shared{value: clone(pending)}}
   const giving = giver(box, log)
   const given = await box
   drop given

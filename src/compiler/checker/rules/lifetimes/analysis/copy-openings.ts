@@ -18,7 +18,8 @@
  *   shares the opener's own node so, noted apart with the values those `clone`s gave, whose
  *   copying is the demands' to judge (../../copies/events.ts); one found plainly too is a holder.
  *   A disposal waits for them too.
- * - **Against state** only a value of the flow holding a read of state is a holder (`holdsAgainst`).
+ * - **Against state** only a value of the flow sharing a node with state, read of it or written
+ *   into it, is a holder (`holdsAgainst`).
  * - **The opener's own storage** holds no second time: whatever stands for the same holder as the
  *   node opened (its containers, the parts read out of it, a temporary naming it), and the handle
  *   whose state is opened.
@@ -27,10 +28,10 @@
  *   opener is that node's own holder.
  * - **A disposal** a holder letting go of a value that may reach a disposable may run (proposal
  *   25B, rule 6: a release, a write replacing a part, a reassignment, the function's end) is code
- *   nobody sees opening state, its holders the values alive there holding a read of state but one
+ *   nobody sees opening state, its holders the values alive there sharing a node with it but one
  *   handed into the place or variable let go of. It notes what it lets go of (`LetGo`), each value,
  *   or a place's old value, with the other holders of its node, found as an opening's are, and a
- *   read of state held by state too; the demands decide where one runs, and which of those still
+ *   value sharing a node with state held by state too; the demands decide where one runs, and which of those still
  *   hold as it does (../../copies/holders/disposals.ts).
  */
 
@@ -264,11 +265,13 @@ function viaOf(
 
 /**
  * Whether `holder` is one against `opener`: any, for a value of the flow opened; for state, a value
- * of the flow holding a read of state (grains/nodes.ts `nodeOrigins`), since only such a value
- * shares a node with it, whatever the relations by types find.
+ * of the flow sharing a node with state, read of it or written into it (grains/nodes.ts), since
+ * only such a value does, whatever the relations by types find.
  */
 function holdsAgainst(state: FlowState, holder: CopyHolder, opener: CopyHolder): boolean {
-  return opener.kind === 'value' || (holder.kind === 'value' && state.stateReads.has(holder.value));
+  return (
+    opener.kind === 'value' || (holder.kind === 'value' && state.stateShares.has(holder.value))
+  );
 }
 
 /**
@@ -327,14 +330,17 @@ function holderOf(nodes: Nodes, node: NodeId, as: 'storage' | 'keeper'): CopyHol
   return holderOf(nodes, read.root, as);
 }
 
-/**
- * The holder a value of the flow is: itself, but a capture, state the flow shares with the function
- * making its closure, and a global, state every function shares, the value naming it.
- */
+/** The holder a value of the flow is: itself, but state where it names state (`namesState`). */
 function flowValueHolder(nodes: Nodes, value: ValueId): CopyHolder {
-  return nodes.flow.captures.includes(value) || nodes.flow.values[value]?.kind === 'global'
-    ? stateHolder
-    : { kind: 'value', value };
+  return namesState(nodes, value) ? stateHolder : { kind: 'value', value };
+}
+
+/**
+ * Whether a value of the flow names state rather than holding a value of its own: a capture, state
+ * the flow shares with the function making its closure, or a global, state every function shares.
+ */
+export function namesState(nodes: Pick<Nodes, 'flow'>, value: ValueId): boolean {
+  return nodes.flow.captures.includes(value) || nodes.flow.values[value]?.kind === 'global';
 }
 
 /** The transient whose cell `node` is, if it is one. */
@@ -365,9 +371,9 @@ function distinct(found: readonly CopyHolder[]): readonly CopyHolder[] {
 }
 
 /**
- * Notes, where code nobody sees runs, that it may open state the flow holds a read of whatever
- * node of it is still named: every value of the flow alive there holding a read of state is a
- * holder it may open past.
+ * Notes, where code nobody sees runs, that it may open state the flow shares a node with whatever
+ * node of it is still named: every value of the flow alive there sharing one is a holder it may
+ * open past.
  */
 export function noteStateOpening(located: Located): void {
   if (records(located)) {
@@ -396,10 +402,10 @@ export function noteDisposalOpening(
     if (opener === undefined || !state.reach.isLive(value)) {
       return [];
     }
-    // A read of state is held by that state, whoever holds what it was read through.
+    // A value sharing a node with state is held by that state, whoever else holds it.
     const found = nodeHoldersOf(located, { node: value, opener, own: true });
     const others = [...found.holders, ...found.partners.map(({ holder }) => holder)];
-    const holders = state.stateReads.has(value) ? [...others, stateHolder] : others;
+    const holders = state.stateShares.has(value) ? [...others, stateHolder] : others;
     return [{ kind: 'value', value, holders }];
   });
   noteStateOpened(located, handedOn, { by: 'disposal', letGo });
@@ -467,9 +473,9 @@ function noteStateOpened(
       (node) =>
         node >= 0 &&
         node < size &&
-        !analysis.nodes.flow.captures.includes(node) &&
+        !namesState(analysis.nodes, node) &&
         !passed(node) &&
-        state.stateReads.has(node),
+        state.stateShares.has(node),
     )
     .map((value): CopyHolder => ({ kind: 'value', value }))
     .filter((holder) => mayHoldNode(analysis, holder));

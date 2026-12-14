@@ -38,7 +38,7 @@ ista async fn onMessage<P, R>(self: Method<P, R>, handler: ista async fn(P) -> R
     const call = await self->_calls.receive()
     const reply = await handler(call.message)
     if call.reply->slot is Slot as slot:
-      const answer = slot.put(Ok(reply))
+      const answer = slot.put(Ok(clone(reply)))
       drop answer
       call.reply->slot = none
 

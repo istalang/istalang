@@ -7,7 +7,7 @@
  */
 
 import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
-import { type Input, sameInput } from '../../input.ts';
+import { type Input, isBehind, sameInput } from '../../input.ts';
 import type { Summary } from '../../summaries/summary.ts';
 import type { Effect } from '../../summaries/summary-items.ts';
 import { partWholes } from '../callers/inputs.ts';
@@ -70,6 +70,7 @@ export function applyEffects(
     } else {
       for (const value of bound(effect.to).nodes) {
         withWatched(at, value, (each) => written(at, from, each, effect));
+        keptInState(at, effect, value);
       }
     }
   }
@@ -92,6 +93,16 @@ function unseenCallOf(
     .filter((input) => isParameterPart(input, (index) => plain.has(index)))
     .flatMap((input) => bound(input).nodes);
   return { given, readOnly, unseen: true };
+}
+
+/**
+ * A callee keeping `value` whole behind a handle puts its node in state (grains/policy.ts
+ * `keptInState`); keeping only what it reaches, none of its node.
+ */
+function keptInState(at: At, { from, inside }: Effect, value: NodeId): void {
+  if (isBehind(from) && !inside) {
+    at.analysis.context.policy.keptInState(at, value);
+  }
 }
 
 /**

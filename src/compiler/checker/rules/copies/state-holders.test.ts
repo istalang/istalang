@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest';
+import { codes, demandsOf, none } from './copies.test-kit.ts';
+
+// A value kept in state is a second holder beside the variable it came from (proposal 25B, rule
+// 2): writing what state holds copies it, and the demand stands where the value went in.
+
+const declarations = `shared struct Hold { items: Array<Int> = [] }
+shared struct Defaults { items: Array<Int> = [], more: Array<Int> = [] }
+struct Pair { a: Array<Int> = [], b: Array<Int> = [] }
+shared struct State { pair: Pair }
+fn bump(x: &Int): x += 1
+fn grow(xs: &Array<Int>): xs.push(1)
+shared struct Rows { rows: Array<Array<Int>> = [] }
+fn keepAndRun(h: Hold, esc xs: Array<Int>, then: fn()): { h->items = xs; then() }
+const shared = [1]
+`;
+
+/** The demands of `body`, a `fn f() -> Int`'s, below the declarations. */
+function demandsIn(body: string) {
+  return demandsOf(`${declarations}fn f() -> Int:\n${body.replaceAll(/^/gmu, '  ')}\n`);
+}
+
+const atXs = { codes: [codes.extra], spanTexts: ['xs'] };
+
+describe('a value kept in state while its variable lives on', () => {
+  it('is a second holder where a write puts it there', () => {
+    expect(
+      demandsIn('let xs = [1]\nconst h = new Hold{}\nh->items = xs\nh->items.push(2)\nxs.length()'),
+    ).toEqual(atXs);
+  });
+
+  it('is a second holder where a handle is made of it, by a literal or its defaults', () => {
+    expect(
+      demandsIn('let xs = [1]\nconst h = new Hold{items: xs}\nh->items.push(2)\nxs.length()'),
+    ).toEqual(atXs);
+    expect(
+      demandsIn('let xs = [1]\nconst h = new Defaults{items: xs}\nh->items.push(2)\nxs.length()'),
+    ).toEqual(atXs);
+  });
+
+  it('is opened by a write of an element, or a lend of the field or an element', () => {
+    for (const write of ['h->items[0] = 2', 'grow(&h->items)', 'bump(&h->items[0])']) {
+      expect(
+        demandsIn(`let xs = [1]\nconst h = new Hold{items: xs}\n${write}\nxs.length()`),
+      ).toEqual(atXs);
+    }
+  });
+
+  it('is opened through a part of a field, the demand at the value made', () => {
+    expect(
+      demandsIn(
+        'let p = Pair{a: [1]}\nconst s = new State{pair: p}\nbump(&s->pair.a[0])\np.a.length()',
+      ),
+    ).toEqual({ codes: [codes.extra], spanTexts: ['p'] });
+  });
+
+  it('is no second holder once the variable lets go, or through a clone', () => {
+    expect(
+      demandsIn('let xs = [1]\nconst h = new Hold{items: xs}\nh->items.push(2)\nh->items.length()'),
+    ).toEqual(none);
+    expect(
+      demandsIn(
+        'let xs = [1]\nconst h = new Hold{items: clone(xs)}\nh->items.push(2)\nxs.length()',
+      ),
+    ).toEqual(none);
+  });
+
+  it('is a second holder through a value made of it, the demand at the part', () => {
+    expect(
+      demandsIn(
+        'let xs = [1]\nconst h = new Rows{}\nh->rows = [xs]\nh->rows[0].push(2)\nxs.length()',
+      ),
+    ).toEqual(atXs);
+  });
+
+  it('is no second holder where it names state itself, a global', () => {
+    expect(
+      demandsIn('const h = new Hold{items: shared}\nh->items.push(2)\nshared.length()'),
+    ).toEqual(none);
+  });
+
+  it('is no second holder where a temporary is handed to the callee keeping it', () => {
+    expect(
+      demandsIn('const h = new Hold{}\nkeepAndRun(h, [1], fn(): ())\nh->items.length()'),
+    ).toEqual(none);
+  });
+
+  it('is demanded of a generic value written into two handles, at each write of it', () => {
+    expect(
+      demandsOf(`shared struct Lease { n: Int }
+fn dispose(self: Lease): ()
+shared struct Box<T> { value: T? = none }
+fn link<T>(x: Box<T>, y: Box<T>, esc v: T):
+  y->value = v
+  x->value = v`),
+    ).toEqual({ codes: [codes.extra, codes.extra], spanTexts: ['v', 'v'] });
+  });
+});

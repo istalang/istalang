@@ -4,33 +4,40 @@
  * it iterates; a write behind a node writes a handle's state or opens a node, and replacing a
  * handle's field moves out what was read out of it (proposal 25B, rule 5).
  *
- * - **A read of state** (`nodeOrigins`, proposal 25B, rule 2), which alone shares a node with
- *   state code run unseen or a disposal opens (../copy-openings.ts): a value read behind a handle,
- *   a call's result holding what is behind an input's handle or an argument reading state, a cursor
- *   over one, a value made with one inside it, and a copy of any. A function value joins
- *   only as a call's result, a cursor: one read of state is state's own, which no write opens. A
- *   result only sharing with what it was given, a `clone`'s, holds no read of state: it is a holder
- *   of its own, made to be held across what may change state.
+ * - **Sharing a node with state** (`stateShares`, proposal 25B, rule 2), which alone puts a value
+ *   beside state code run unseen or a disposal opens (../copy-openings.ts): a read of state
+ *   (`nodeOrigins`): a value read behind a handle, a call's result holding what is behind an
+ *   input's handle or an argument reading state, a cursor over one, a value made with one inside
+ *   it, and a copy of any; and a value written into state, by a write behind a handle, as a part
+ *   of a handle made, or kept there by a callee (`sharedWithState`), with what it shares with. A function value joins only as
+ *   a call's result, a cursor: one read of state is state's own, which no write opens. A result
+ *   only sharing with what it was given, a `clone`'s, holds no read of state: it is a holder of its
+ *   own, made to be held across what may change state.
  */
 
 import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
 import type { Operation, OperationOf, Place } from '../../../../surface/flow/flow-ir.ts';
+import { usesOf } from '../../../../surface/flow/uses.ts';
 import { isHandleType } from '../../../../types/properties/handles.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { isBehindPart } from '../../../flow/behind-parts.ts';
 import {
   holdsPartsInside,
   isOwnInput,
+  keptInResultState,
   type ResultSource,
+  type SourceReading,
   sourcesOf,
+  type ValueSource,
 } from '../../summaries/value-sources.ts';
 import type { Holder } from '../body.ts';
 import { isInputRooted, opened, written } from '../callers/inputs.ts';
+import { namesState } from '../copy-openings.ts';
 import type { At } from '../state/bindings.ts';
 import { holdItemsOf, materialize } from '../state/flow-state/index.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import { partReadKindOf } from '../state/paths.ts';
-import { placeTarget } from '../state/places.ts';
+import { placeNodeOf, placeTarget } from '../state/places.ts';
 
 /** A part `part` a value `into` made holds, at `index` among its parts. */
 export interface MadePart {
@@ -50,6 +57,9 @@ export function nodeMadePart(
   otherwise: (at: At, made: OperationOf<'make'>['made'], part: MadePart) => void,
 ): void {
   if (holdsPartsInside(made)) {
+    if (made.kind === 'handle') {
+      sharedWithState(at, part.part);
+    }
     otherwise(at, made, part);
   } else if (made.spreads.includes(part.index)) {
     holdItemsOf(at.state.reach, part.into, part.part);
@@ -104,7 +114,7 @@ export function nodeWrite(at: At, place: Place, value: NodeId): void {
   const { owner } = placeTarget(at.analysis, at.state, place);
   if (owner.kind === 'heap') {
     movedOut(at, place, value);
-    heapWritten(at, place, owner.holder);
+    heapWritten(at, place, owner.holder, value);
   }
 }
 
@@ -115,7 +125,7 @@ export function nodeWrite(at: At, place: Place, value: NodeId): void {
 export function nodeReassigned(at: At, place: Place): void {
   const { owner } = placeTarget(at.analysis, at.state, place);
   if (owner.kind === 'heap') {
-    heapWritten(at, place, owner.holder);
+    heapWritten(at, place, owner.holder, undefined);
   }
 }
 
@@ -151,37 +161,158 @@ function movedOut({ analysis, state }: At, place: Place, value: NodeId): void {
 
 /**
  * A write landing behind a node (../callers/inputs.ts): behind a handle it writes that handle's
- * state; into an unbounded node's items it opens that node.
+ * state, `value` sharing a node with it from then on; into an unbounded node's items it opens that
+ * node, the one the last item is read through, its root where that isn't named.
  */
-function heapWritten(at: At, place: Place, holder: Holder): void {
-  const { grain } = at.analysis.context.facts;
-  const last = place.path.findLast(({ part }) => partReadKindOf(part, grain) === 'through');
-  if (last !== undefined && isBehindPart(last.part)) {
+function heapWritten(at: At, place: Place, holder: Holder, value: NodeId | undefined): void {
+  const { analysis, state } = at;
+  const { grain } = analysis.context.facts;
+  const last = place.path.findLastIndex(({ part }) => partReadKindOf(part, grain) === 'through');
+  const lastPart = place.path[last]?.part;
+  if (lastPart !== undefined && isBehindPart(lastPart)) {
+    sharedWithState(at, value);
     written(at, [holder.node], holder.type);
-  } else {
+    return;
+  }
+  const items = { ...place, path: place.path.slice(0, Math.max(last, 0)) };
+  const node = placeNodeOf(at, items, (each) => materialize(analysis.nodes, state, each));
+  const type = node === undefined ? undefined : analysis.nodes.typeOf(node);
+  if (node === undefined || type === undefined) {
     opened(at, [holder.node], holder.type);
+  } else {
+    opened(at, [node], type);
   }
 }
 
-/** Records whether the value `operation` gives holds a read of state (the banner). */
+/**
+ * Records that `value`, written into state, shares a node with it, as do the values it came from
+ * and the values copied out of any of them (`cameFrom`): found by the flow, as reads of state are,
+ * never by the relations by types; values holding an unbounded node by value, a handle only naming
+ * state, and none naming state itself (`namesState`).
+ */
+export function sharedWithState(at: At, value: NodeId | undefined): void {
+  if (value === undefined || !holdsNodeByValue(at, value)) {
+    return;
+  }
+  const { analysis, state } = at;
+  const sources = cameFrom(at, value, 'all');
+  const size = analysis.nodes.flow.values.length;
+  for (const each of state.reach.live()) {
+    if (
+      each < size &&
+      !namesState(analysis.nodes, each) &&
+      holdsNodeByValue(at, each) &&
+      [...cameFrom(at, each, 'copies')].some((from) => sources.has(from))
+    ) {
+      state.stateShares.add(each);
+    }
+  }
+}
+
+/**
+ * The values of the flow `value` came from, itself among them, stepping back as `sourcesOf` does:
+ * through copies alone, or also through what it was read out of, made of (a collection's items
+ * among them), or given to a call whose result holds it.
+ */
+function cameFrom(at: At, value: NodeId, through: 'copies' | 'all'): ReadonlySet<NodeId> {
+  const { flow } = at.analysis.nodes;
+  const summaryOf = (call: FunctionCall) => at.analysis.context.calleeSummary(call);
+  const found = new Set<NodeId>();
+  const pending = [value];
+  for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+    if (!found.has(next)) {
+      found.add(next);
+      for (const { block, index } of usesOf(flow).writes.get(next) ?? []) {
+        const operation = flow.blocks[block]?.operations[index];
+        if (operation !== undefined) {
+          pending.push(...stepsBack(operation, { summaryOf }, through));
+        }
+      }
+    }
+  }
+  return found;
+}
+
+/** The values `operation`'s value steps back to (`cameFrom`). */
+function stepsBack(
+  operation: Operation,
+  reading: SourceReading,
+  through: 'copies' | 'all',
+): readonly NodeId[] {
+  const sources = sourcesOf(operation, reading).flatMap((source) => stepBack(source, through));
+  // A collection made holds its parts as items, nodes of their own `sourcesOf` steps over.
+  return through === 'all' && operation.op === 'make' && !holdsPartsInside(operation.made)
+    ? [...sources, ...operation.parts]
+    : sources;
+}
+
+/** The value `source` steps back to (`cameFrom`). */
+function stepBack(source: ValueSource, through: 'copies' | 'all'): readonly NodeId[] {
+  switch (source.kind) {
+    case 'copy':
+      return [source.from];
+    case 'part':
+    case 'made':
+      return through === 'all' ? [source.from] : [];
+    case 'result':
+      return through === 'all' && resultHoldsArgument(source) && source.argument !== undefined
+        ? [source.argument]
+        : [];
+    default:
+      return [];
+  }
+}
+
+/** Whether a call's result holds what `source` passes, inside it, as a value made of it would. */
+function resultHoldsArgument(source: ResultSource): boolean {
+  return (
+    !(source.items || source.behind) &&
+    source.relation !== 'movedFrom' &&
+    source.relation !== 'shares' &&
+    isOwnInput(source)
+  );
+}
+
+/** Whether `node` may hold an unbounded node by value, no handle naming it. */
+function holdsNodeByValue({ analysis }: At, node: NodeId): boolean {
+  const type = analysis.nodes.typeOf(node);
+  return type !== undefined && !isHandleType(type) && analysis.context.facts.holdsUnbounded(type);
+}
+
+/**
+ * Records whether the value `operation` gives shares a node with state by reading it, and the
+ * arguments a call keeps in the state of the handle it gives (the banner).
+ */
 export function nodeOrigins(at: At, operation: Operation): void {
   const into = 'into' in operation ? operation.into : undefined;
   if (into === undefined) {
     return;
   }
-  if (readsState(at, operation, into)) {
-    at.state.stateReads.add(into);
+  const summaryOf = (call: FunctionCall) => at.analysis.context.calleeSummary(call);
+  const sources = sourcesOf(operation, { summaryOf });
+  if (readsState(at, sources, into)) {
+    at.state.stateShares.add(into);
   } else {
-    at.state.stateReads.delete(into);
+    at.state.stateShares.delete(into);
+  }
+  const type = at.analysis.nodes.typeOf(into);
+  const handle = type !== undefined && isHandleType(type);
+  for (const source of sources) {
+    if (source.kind === 'result' && keptInResultState(source, handle)) {
+      sharedWithState(at, source.argument);
+    }
   }
 }
 
-/** Whether `into`, the value `operation` gives, holds a read of state (the banner). */
-function readsState({ analysis, state }: At, operation: Operation, into: NodeId): boolean {
-  const reads = (value: NodeId) => state.stateReads.has(value);
+/** Whether `into`, given by an operation of `sources`, holds a read of state (the banner). */
+function readsState(
+  { analysis, state }: At,
+  sources: readonly ValueSource[],
+  into: NodeId,
+): boolean {
+  const reads = (value: NodeId) => state.stateShares.has(value);
   const isFunction = analysis.nodes.typeOf(into)?.kind === 'function';
-  const summaryOf = (call: FunctionCall) => analysis.context.calleeSummary(call);
-  return sourcesOf(operation, { summaryOf }).some((source) => {
+  return sources.some((source) => {
     switch (source.kind) {
       case 'copy':
         return reads(source.from);

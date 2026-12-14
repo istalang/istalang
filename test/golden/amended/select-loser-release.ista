@@ -30,7 +30,7 @@ live async fn main() -> String:
   const empty: Array<String> = []
   const log = new Shared{value: empty}
   const pending: Array<Resolver<Int, Live>> = []
-  const gate = Gate{waiting: new Shared{value: pending}}
+  const gate = Gate{waiting: new Shared{value: clone(pending)}}
   const running = worker(gate, log)
   gate.waiting->value[0].resolve(3)
   note(log, "main went on")

@@ -397,7 +397,7 @@ ista async fn errorsLayout():
 
 ista async fn validValue():
   const mocks = mocked()
-  match open().validate(complete()):
+  match clone(open().validate(complete())):
     case Ok(data): {
       assertEq(data.company.capital, none) # sole trader: hidden
       assertEq(data.company.address?.zip, "10115")

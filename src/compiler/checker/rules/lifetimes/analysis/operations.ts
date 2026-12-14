@@ -431,7 +431,7 @@ function appends(place: Place): boolean {
  * of the place's old value, which the demands judge.
  */
 function replacedOpening(at: At, place: Place, value: NodeId): void {
-  const node = placeNodeOf(at, place, () => false);
+  const node = placeNodeOf(at, place, (each) => materialize(at.analysis.nodes, at.state, each));
   const root = at.analysis.canonOf(at.state, place.root) ?? place.root;
   if (node === undefined) {
     noteDisposalOpening(at, { handedOn: (each) => each === value, letting: [] });

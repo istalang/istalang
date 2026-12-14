@@ -23,6 +23,8 @@ fn twoRoots() -> (Array<Array<Int>>, Array<Array<Int>>):
 fn keep(h: Hold, esc xs: Array<Int>): h->items = xs
 fn pair(xs: Array<Int>) -> (Array<Int>, Array<Int>): (xs, clone(xs))
 fn grow(h: Hold): h->items.push(1)
+shared struct State { pair: Pair }
+fn bump(x: &Int): x += 1
 `;
 
 /** How `body` (a `fn main() -> Int`'s body) fares: the checker's problems, or how its run ended. */
@@ -110,6 +112,12 @@ const programs: Readonly<Record<string, string>> = {
     'const h = new Hold{}\nconst items = h->items\ngrow(h)\nitems.length()',
   'a callee keeping an argument in a handle':
     'const h = new Hold{}\nlet xs = [1]\nkeep(h, xs)\nxs.push(2)\nh->items.length()',
+  'a handle made of a live variable, its field then written':
+    'let xs = [1]\nconst h = new Hold{items: xs}\nh->items.push(2)\nxs.length()',
+  'an element of a handle field lent while a variable shares the field':
+    'let xs = [1]\nconst h = new Hold{items: xs}\nbump(&h->items[0])\nxs.length()',
+  'an element of a handle field part lent while a variable shares the part':
+    'let p = Pair{a: [1]}\nconst s = new State{pair: p}\nbump(&s->pair.a[0])\np.a.length()',
 };
 
 describe('a program the checker accepts', () => {

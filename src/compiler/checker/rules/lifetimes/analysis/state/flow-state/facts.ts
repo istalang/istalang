@@ -5,7 +5,7 @@
  * fact listed by hand in any of those would let the fixpoint settle early: never list them.
  *
  * - **Agreeing facts** (`canon`, `callees`, `gives`, `parts`) hold only where every path joined
- *   says them alike, and so does `madeHere`; **origins** (`lends`, `stateReads`, `madeOf`,
+ *   says them alike, and so does `madeHere`; **origins** (`lends`, `stateShares`, `madeOf`,
  *   the `nodes` grain's, ../../grains/nodes.ts) hold where any path says them.
  */
 
@@ -55,8 +55,8 @@ export interface FlowState {
    * (../../calls/call-items.ts): its frames may open them at any wait.
    */
   readonly lends: Map<NodeId, FutureLend>;
-  /** The values of the flow holding a read of state (../../grains/nodes.ts `nodeOrigins`). */
-  readonly stateReads: Set<NodeId>;
+  /** The values of the flow sharing a node with state, read of it or written into it (../../grains/nodes.ts). */
+  readonly stateShares: Set<NodeId>;
   /**
    * What each value the flow wrote whole of parts it holds directly was made of: through every
    * copy, and every struct, tuple or variant made of parts, the values written into it
@@ -187,7 +187,7 @@ const stateFields: {
           },
     ({ futures, places }) => futures.size + places.length,
   ),
-  stateReads: {
+  stateShares: {
     empty: () => new Set(),
     cloned: (fact) => new Set(fact),
     join: (into, other) => {
