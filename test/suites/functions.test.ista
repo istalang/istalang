@@ -117,7 +117,7 @@ ista async fn widenedDisposal() -> Array<String>:
   if true:
     const cleanup = onExit(fn(): log->value.push("earlier defer"))
     const running = widened(log)
-  clone(log->value)
+  log->value
 
 ista async fn later(value: Int) -> Int:
   await runtime.commit()
@@ -156,7 +156,7 @@ ista async fn widenedWatchedFuture() -> (Int?, Array<Int>):
   const widened: ista async fn(Shared<Array<Int>>) -> Int? = watched
   const value = await widened(log)
   await time.delay(1ms)
-  (value, clone(log->value))
+  (value, log->value)
 
 shared struct WeakFuture { weak: WeakRef<Future<Int, Ista>>? }
 

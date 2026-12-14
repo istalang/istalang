@@ -117,6 +117,28 @@ describe('a disposal running where a holder lets go', () => {
     ).toEqual(none);
   });
 
+  it('at the exit, a variable holding a function value that captured a disposable', () => {
+    expect(
+      demandsOf(`${resources}fn f() -> Array<String>:
+  const log = new Shared<Array<String>>{value: []}
+  const r = new Res{id: 1, log}
+  const read = fn() -> Int: r->id
+  drop r
+  log->value`),
+    ).toEqual({ codes: [codes.extra], spanTexts: ['log->value'] });
+  });
+
+  it('is none for a variable holding a function value made of nothing disposable, whatever its type', () => {
+    expect(
+      demandsOf(`${resources}fn counted(r: Res) -> Int: r->id
+fn f() -> Array<String>:
+  const log = new Shared<Array<String>>{value: []}
+  const widened: fn(Res) -> Int? = counted
+  print(widened(new Res{id: 1, log}))
+  log->value`),
+    ).toEqual(none);
+  });
+
   it('is none where a temporary is handed on whole: its new holder lets go of it', () => {
     expect(
       demandsOf(`${resources}fn f(log: Shared<Array<String>>, c: Bool) -> Res?:

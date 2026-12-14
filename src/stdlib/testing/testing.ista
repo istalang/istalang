@@ -140,7 +140,7 @@ enum InstanceState:
 
 # Spawns `f` as a new instance once the caller's segment commits (§17.1), with every segment run,
 # discarded and run again before it commits (§18).
-extern ista fn spawnCrashingEveryAwait<T>(esc f: sendable ista async fn() -> T) -> Instance<T>
+extern ista fn spawnCrashingEveryAwait<T>(f: sendable ista async fn() -> T) -> Instance<T>
 
 # Resolves once every execution of the instance is waiting, or it has finished.
 extern ista fn idle<R>(self: Instance<R>) -> Future<Unit, Ista>
