@@ -1,5 +1,5 @@
 ---
-description: plan for shrinking the emitted JS in the compiler — one optimizer pass over the Definition, plain values owning nothing, structured control flow in codegen; process, phases, acceptance — read before forking or examining a js-minify phase
+description: plan for shrinking the emitted JS in the compiler — plain values owning nothing, one optimizer pass over the Definition, structured control flow in codegen; process, phases, acceptance — read before forking or examining a js-minify phase
 owner: tech-lead
 status: active
 applies_to: istalang
@@ -20,55 +20,66 @@ order module 241,481 B (brotli 36,431), code 147,187.
 ## Process
 
 P1 → P2, and P3 in parallel with both. visible-copies already landed the shared dataflow
-(`definition/analysis/`: forward solver, `liveBefore`, `emptyBefore`) and the effects table with
-`mayPanic` (`definition/instructions/effects.ts`), so no structural phase precedes. The pass
-(compiler/optimizer, verifier, lowering) and the structurer (codegen's control printing) share no
-file; P3 works in its own worktree. P2 needs P1's pass for its copy propagation. Lifetimes are
-sensitive (a wrong release leaks or double-frees), so every phase gets review and QA, and the merge
-review is mandatory (parallel branches).
+(`definition/analysis/`) and the effects table with `mayPanic`, so no structural phase precedes.
+P1 first because it deletes cases: once plain registers own nothing, the pass never reasons about
+them. The pass takes over rules from lowering and codegen; each phase deletes what it takes over.
+Lifetimes are sensitive (a wrong release leaks or double-frees), so every phase gets review and QA,
+and the merge review is mandatory (parallel branches).
 
-Each phase lowers `src/live/release-size.test.ts`'s limits to its measured size (rounded up to the
-next 1,000 bytes) and reports supplier and order release code, raw and brotli, against its base.
+Shared files (design.md § Ownership): P3 owns `codegen/entry.ts`'s printing, `control.ts` and the
+edge seam; P1 and P2 touch codegen only in `instructions/holders.ts` and the `EntryScope` fields
+they retire. Each phase lowers `src/live/release-size.test.ts`'s supplier limits to its own
+measured size (rounded up to the next 1,000 bytes) and reports supplier and order release code,
+raw and brotli, against its base; the tech-lead re-measures and sets the limits after each merge.
 
-## P1 · Optimizer pass
+## P1 · Plain values own nothing
 
-`optimize(Definition) → Definition` in `compiler/optimizer/`, run by `compile.ts` after every
-lowering entry (`lower`, `lowerStarts`, `lowerTests`), before the Definition is hashed. It does
-exact let-gos (no register listed that no path owns), copy coalescing both ways, dead code
-removal, jump threading, and register and label compaction, over `definition/analysis/` and the
-effects table. The "no jump to the next instruction" rule moves into it from lowering
-(`writer.ts` `goTo`/`leave`, `written-code.ts` `withoutJumpsToNext`).
-- Every optimized Definition passes the verifier with 0 issues on the corpus, std and FormBuilder.
-- An equivalence sweep runs every corpus and std test program unoptimized and optimized: same
-  outputs, panics, traces and disposal order.
-- `optimize` is idempotent (`optimize(optimize(d))` equals `optimize(d)`) and deterministic
-  (a shuffled function order gives the same Definition).
-- Lowering keeps no optimizing rewrite but `LastUseMoves` (a visible-copies semantic, not size).
-- Supplier and order release code shrink against the base.
-
-## P2 · Plain values own nothing
-
-A register whose type's lifetime is `plain` owns nothing: the verifier stops tracking it,
-lowering writes no `letGo`, `releasing` entry or `hold` for it, and the pass propagates plain
-copies.
+A register whose type's lifetime is `plain` owns nothing: the verifier's `owningIn` excludes it,
+and lowering writes no `letGo`, `releasing` entry or `hold` for it. Codegen's plain let-go and
+hold filtering (`holders.ts`, `lifetimeOf` → `plain`) goes; its plain copy as a bare assignment
+stays, as printing.
 - The verifier accepts code that never releases a plain register and refuses none of today's
   valid programs; its mutant tests cover a plain register read after a move.
-- No `letGo`/`releasing` in any Definition names a plain register (a sweep asserts it).
-- The equivalence sweep and every suite stay green; release code shrinks against P1.
+- No `letGo`/`releasing`/`hold` in any Definition names a plain register (a sweep asserts it).
+- Codegen holds no plain filtering but the copy spelling; every suite stays green.
+
+## P2 · Optimizer pass
+
+`optimize(Definition) → Definition` in `compiler/optimizer/`, run by `compile.ts` after every
+lowering entry (`lower`, `lowerStarts`, `lowerTests`), before the Definition is hashed: exact
+releases, coalescing, dead code, jump threading and compaction (design.md § The pass), every edit
+through `definition/`'s code-editing primitive. It becomes the one home of three rules, each
+deleted from where it lives now: exact releases (codegen's `emptyBefore` filter on let-gos;
+codegen keeps `emptyBefore`/`mayOwning` for catch and clears only), jumps to the next instruction
+(lowering's `writer.ts` `goTo`/`leave`, `written-code.ts` `withoutJumpsToNext`), and register
+compaction (the register half of `written-code.ts` `DroppedCode`).
+- Every optimized Definition passes the verifier with 0 issues on the corpus, std and FormBuilder.
+- `compile.test-kit.ts` builds through `optimize`, so every behaviour test runs what ships; an
+  equivalence sweep (`*.sweep.test.ts`, the one place running unoptimized code) runs every corpus
+  and std test program both ways: same outputs, panics, traces and disposal order.
+- `optimize` is idempotent and deterministic (a shuffled function order gives the same Definition).
+- The code-editing primitive's tests: generated deletions and renumberings keep labels, spans and
+  `parkedAt` labels pointing at the same instructions.
+- Each of the three rules is gone from lowering and codegen, named per rule in the report;
+  lowering keeps no optimizing rewrite but `LastUseMoves` (a visible-copies semantic).
+- Supplier and order release code shrink against P1.
 
 ## P3 · Structured control flow
 
 Codegen prints a code entry whose CFG is reducible as nested blocks, `if`/`else` and loops with
-labeled `break`/`continue`. `definition/analysis/cfg.ts` gives dominators, the loop forest and
-reducibility over `successorsOf`, reusing `foundation/structures/graphs/`. Frame entries and
-irreducible CFGs keep the `for (;;) switch (pc)`. Debug information keeps one line per
-instruction. Closes tracker P70.
+labeled `break`/`continue`; frame entries and irreducible CFGs keep `for (;;) switch (pc)`. Every
+control printer writes an edge through one seam (design.md § Codegen's control flow).
+`foundation/structures/graphs/` gains generic `reversePostorder`, `dominators` and `loopForest`;
+`definition/analysis/cfg.ts` adapts them to `successorsOf`; lowering's `flow/layout.ts` drops its
+own `postorder` and `dominatedBy` for them. Debug information keeps one line per instruction.
+Closes tracker P70.
 - No non-frame entry with a reducible CFG prints a `switch (pc)` (a sweep over corpus, std and
   FormBuilder asserts it).
-- Dominators and loops agree with a naive reference on generated CFGs (fast-check), irreducible
+- Dominators and loops agree with a naive reference on generated graphs (fast-check), irreducible
   ones included.
 - On generated CFGs, the structured print and the switch print visit the same instruction
   sequence for every branch decision.
+- No control printer knows which form it prints in; `layout.ts` keeps no graph algorithm of its own.
 - Traces, `waitingAt()` and every golden and trace test stay green.
 - Release code shrinks against the base.
 
