@@ -264,6 +264,40 @@ The clone audit after the merge (tracker B265, P72): two real copies the checker
   gets a test or goes.
 - `npm run verify` passes.
 
+## P6 · Std checked by the copy rules
+Tracker B266. Std modules run the copy and words rules in a test (prelude loaded once), so a std
+`clone` is held to demand like any other.
+- A std `clone` removed where a demand needs it fails a test; std checks clean at the phase's end
+  (each new demand answered, each found undemanded `clone` deleted, listed in the report).
+
+## P7a · Catches and clears cover only live owners
+js-minify's research (its `research/ir-level.md` §1, §4): catch lists and post-move `= undefined`
+clears name every counted register. A register enters a function's catch only if it may own a value
+at an instruction that may throw; a clear is emitted only where the register is read afterwards
+(a catch included). "May throw" is a field of the existing `effectOf` table, not a second table.
+- Supplier and order release modules shrink by the measured ~12% of release code, give or take 2%.
+- A test throws from every may-throw instruction kind with an owned value live, and the run's
+  holder counts are exact afterwards (no leak); verify passes.
+
+## P7b · Constructions born held
+Compiled code holds every node a builder makes at count 0 (`hold()` after each of ~2,000 sites).
+Builders called from compiled code make nodes already held; constants' `pin` and natives' `adopt`
+keep their paths.
+- No `hold()` follows a construction in the emitted code; supplier release shrinks ~3%; holder
+  counts stay exact (count-audit and copy-guarantee tests pass).
+
+## P7c · Cheap copy precision, generic `T` measured
+Tracker P73's small fixes:
+- `mayDispose` judges a variable by value, following copies, as it does a temporary;
+- copy demands honour moves out of state (`movedOut`), one fact for summaries and demands;
+- `spawn`, `isolate` and `runtime.call` hand their sent values over (they cross as a copy, §17);
+- reads behind `self` in its own `dispose` are not state reads.
+
+Each frees the clones the estimate names (`functions` 120, 159; `prelude` 459, 489, 510, 420;
+`context-call-copies` 44, `aliasing` 62), with a test, and no copy-guarantee test turns red.
+Measured, not built: what a generic `T`'s `clone` (`prelude` 74, 112, 182; `testing` 364, 368)
+costs at run time per instantiation; the report gives the numbers and a recommendation.
+
 ## Out of scope
 The proposal's "Left for later": a mutable accessor for user containers, `confined` on function
 types, and skipping holds for registers proven unique.
