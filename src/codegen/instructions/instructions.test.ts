@@ -22,7 +22,6 @@ const scopeOf = (): EntryScope => ({
   dictionaries: [],
   onFrames: false,
   owning: () => true,
-  emptyBefore: () => false,
   unwinding: { unwound: [], readAfter: () => true },
 });
 
@@ -70,21 +69,16 @@ describe('a let-go', () => {
     type: { kind: 'tuple', elements: [{ kind: 'primitive', name: 'String' }] },
     borrowed: false,
   };
-  const emptying = (empty: readonly number[]): EntryScope => ({
-    ...scopeOf(),
-    entry: codeEntry([tuple, tuple], []),
-    emptyBefore: (_, register) => empty.includes(register),
-  });
+  const scope: EntryScope = { ...scopeOf(), entry: codeEntry([tuple, tuple], []) };
   const letGo: Instruction = { kind: 'letGo', registers: [0, 1] };
 
-  it('lets go of only the registers some path reaching it leaves holding a value', () => {
-    expect(emitted(emptying([1]), letGo, 0)).toBe('r0 = letGo(r0);');
-    expect(emitted(emptying([0, 1]), letGo, 0)).toBe('');
+  it('lets go of every register it names, as the optimizer left it exact', () => {
+    expect(emitted(scope, letGo, 0)).toBe('r0 = r1 = letGo(r0, r1);');
   });
 
   it('empties only the registers a path after reads', () => {
     const readingFirst: EntryScope = {
-      ...emptying([]),
+      ...scope,
       unwinding: { unwound: [], readAfter: (_, register) => register === 0 },
     };
     expect(emitted(readingFirst, letGo, 0)).toBe('r0 = letGo(r0, r1);');

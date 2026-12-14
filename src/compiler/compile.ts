@@ -1,8 +1,9 @@
 /**
  * The compiler's coordinator: from a loaded Program onward, the one module that knows the order of
- * the phases. Loading itself (scanning, parsing, resolving imports) belongs to program/, because
- * finding a module's imports needs its tree. Each phase knows only its own input and output; apps
- * ask this module for results.
+ * the phases, each lowering's Definition optimized (optimizer/) before anything reads it. Loading
+ * itself (scanning, parsing, resolving imports) belongs to program/, because finding a module's
+ * imports needs its tree. Each phase knows only its own input and output; apps ask this module for
+ * results.
  *
  * Results are derived from an immutable Program and memoized on it, so asking twice costs nothing
  * and a new snapshot simply derives afresh. Diagnostics come back for every module, keyed by the
@@ -28,6 +29,7 @@ import { dataOf } from './checker/surface/declared/constant-data.ts';
 import { anyGroupingsIn } from './checker/types/written/spellings/any-grouping.ts';
 import { canonicalConditionsIn } from './checker/types/written/spellings/canonical-conditions.ts';
 import { lower, lowerStarts, lowerTests, type Suite } from './lowering/lower.ts';
+import { optimize } from './optimizer/index.ts';
 import type { ConstantReading } from './program/constant-checks.ts';
 import type { ModuleId } from './program/module-ids.ts';
 import { programModule } from './program/modules.ts';
@@ -143,11 +145,11 @@ function compile(
     return { kind: 'noMain' };
   }
   if (starts === undefined) {
-    return { kind: 'compiled', definition: lower(checkProgram(program), main) };
+    return { kind: 'compiled', definition: optimize(lower(checkProgram(program), main)) };
   }
   const { definition, unnamed } = lowerStarts(checkProgram(program), main, starts);
   return unnamed.length === 0
-    ? { kind: 'compiled', definition }
+    ? { kind: 'compiled', definition: optimize(definition) }
     : { kind: 'unstartable', names: unnamed };
 }
 
@@ -171,7 +173,7 @@ export function compileTests(program: Program): TestCompilation {
     const suites = suitesOf(program, checker);
     return suites.length === 0
       ? { kind: 'noTests' }
-      : { kind: 'compiled', definition: lowerTests(checker, suites) };
+      : { kind: 'compiled', definition: optimize(lowerTests(checker, suites)) };
   });
 }
 

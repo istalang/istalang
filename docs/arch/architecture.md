@@ -367,7 +367,7 @@ src/
                                                                  whose passes are alike run at run time over its passes' items (field-loops/); the one place a body's `await`s and
                                                                  `select`s are lowered (waits/index.ts), the reads that hold what they read being the
                                                                  checker's (surface/flow/held-reads.ts); and how a root gives its value (flow-end.ts)
-    optimizer/          Definition → Definition, before it is hashed (docs/work/js-minify/design.md): index.ts runs a fixed list of transformations per code entry to a fixpoint, each one module; every result passes the verifier; the one home of exact releases, jumps to the next instruction and register compaction
+    optimizer/          Definition → Definition, before it is hashed (docs/work/done/js-minify/design.md): index.ts runs a fixed list of transformations per code entry to a fixpoint, each one module; every result passes the verifier; the one home of exact releases, jumps to the next instruction and register compaction
     alias-rewrites/     written function aliases and unambiguous identifier replacements for formatting and quick fixes
     compile.ts          pipeline coordinator and public compiler API
   definition/           contract: the compiled program (docs/arch/definition.md): its tables (tables/: their shapes,

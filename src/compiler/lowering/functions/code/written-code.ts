@@ -3,9 +3,8 @@
  * for, and the labels placed between them, which jumps name until the code is placed.
  *
  * - **Placing** turns each label into the position of the instruction after it, refusing a label
- *   jumped to and never placed, a bug in lowering.
- * - **A jump to the next instruction is left out,** where control falls anyway: a `return` as the
- *   last statement, before its epilogue, an `if`'s branch before what follows it.
+ *   jumped to and never placed, a bug in lowering. Every jump written stays, one to the next
+ *   instruction too: the optimizer deletes those (compiler/optimizer/jumps.ts).
  * - **Written code is only appended to;** what it drops once written (`DroppedCode`), the passes
  *   of a field loop run at run time but its first (flow/field-loops/), their code and their own
  *   registers, is left out where the code is read and when it is finished, a pure step over it, so
@@ -60,7 +59,7 @@ export function placedCode(
 } {
   const positions = new Map<number, number>();
   const written: WrittenInstruction[] = [];
-  for (const each of withoutJumpsToNext(code)) {
+  for (const each of code) {
     if ('placed' in each) {
       positions.set(each.placed.id, written.length);
     } else {
@@ -87,25 +86,6 @@ export function placedCode(
     unreachable(`Labels ${[...unplaced].join(', ')} are jumped to but never placed.`);
   }
   return { written, instructions };
-}
-
-/** `code` less each jump to a label placed right after it, with nothing but labels between. */
-function withoutJumpsToNext(code: readonly Written[]): readonly Written[] {
-  const fallsThrough = (jump: Jumping, at: number): boolean => {
-    for (let after = at + 1; after < code.length; after += 1) {
-      const next = code[after];
-      if (next === undefined || !('placed' in next)) {
-        return false;
-      }
-      if (next.placed.id === jump.target) {
-        return true;
-      }
-    }
-    return false;
-  };
-  return code.filter(
-    (each, at) => 'placed' in each || each.kind !== 'jump' || !fallsThrough(each, at),
-  );
 }
 
 /** A stretch of code by position: from `from`, up to `to`. */
@@ -144,7 +124,11 @@ export class DroppedCode {
       );
   }
 
-  /** The `registers` left, in order, and each one's number among them. */
+  /**
+   * The `registers` left, in order, and each one's number among them: an entry declares none of
+   * what it dropped, so instances whose field loops dropped different passes fold as one
+   * (../../tables/folding/), which compares their registers before the optimizer runs.
+   */
   registersLeft<Entry>(registers: readonly Entry[]): {
     readonly left: Entry[];
     readonly renumbered: (register: Register) => Register;

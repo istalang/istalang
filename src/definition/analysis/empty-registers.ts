@@ -1,7 +1,7 @@
 /**
  * Which registers each instruction may find owning (`mayOwning`), and so which a let-go finds empty
- * (`emptyBefore`), for a backend to skip: most let-gos at a scope's end are of registers a move at
- * their last use emptied already.
+ * (`emptyBefore`), for the optimizer to drop (compiler/optimizer/exact-releases.ts): most let-gos
+ * lowering writes at a scope's end are of registers a move at their last use emptied already.
  *
  * - **The verifier's effects** (../instructions/effects.ts `effectOf`), as a per-register flag
  *   (./forward.ts `mayFlagged`): whether a register may own, joined by union. The verifier's full states cost a
@@ -50,8 +50,7 @@ export function mayOwning(code: CodeFunction): readonly (readonly boolean[] | un
 /**
  * Whether instruction `at` of `code` finds `register`, one `owning` says owns its value
  * (./forward.ts `owningIn`), owning nothing on every path reaching it: never written, let go of,
- * moved out of or ended, so letting go of it there does nothing, and a backend needn't
- * (codegen/instructions/holders.ts). Never, for an instruction no path reaches or a register that
+ * moved out of or ended, so letting go of it there does nothing, and the optimizer drops it. Never, for an instruction no path reaches or a register that
  * owns nothing, which no let-go may name.
  */
 export function emptyBefore(

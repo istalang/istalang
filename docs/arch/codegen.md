@@ -71,8 +71,8 @@ type; and the instantiated code states each plain entry's arity beside its entri
   Either way, one instruction per line.
 - **Edges have one seam** (`control/edges.ts`): every control printer writes its edges through the
   `Edges` its line is handed (`to`, `away`, `branch`, `dispatch`), so no printer knows which form it
-  prints in. An edge to where finishing the line goes is nothing. Lowering already leaves out a
-  `jump` to the next instruction (`lowering/functions/code/written-code.ts`).
+  prints in. An edge to where finishing the line goes is nothing. The optimizer deletes a `jump` to
+  the next instruction before codegen sees it (`compiler/optimizer/jumps.ts`).
 
 ## Lifetimes per register
 
@@ -86,9 +86,8 @@ call is disposed (`return STOPPED`); a counted register let go of or moved out i
 path after reads what it held, so no reader finds what it gave away (`a = letGo(a, b)`, the
 runtime's `letGo` giving back nothing): the catch, where an instruction may panic, a let-go codegen
 writes, or a `park`, which saves every register (unwinding.ts `readAfter`); any other holds nothing
-to let go of, so it is left as it is. A let-go passes over a register every path reaching it emptied
-(definition/analysis/empty-registers.ts, over the ownership verifier's effects): most let-gos at a
-scope's end are of registers a move at their last use emptied already. A `copy` that `clone` makes
+to let go of, so it is left as it is. A let-go is printed as it stands: the optimizer left it naming
+only registers some path reaching it leaves owning (`compiler/optimizer/exact-releases.ts`). A `copy` that `clone` makes
 reads through `cloned`, which gives the value held once more, or in a test build a copy of its own
 (proposal 25B, rule 3). A composite constant is pinned as the program is instantiated (`pin`).
 `newCell` passes whether its value is counted and whether the cell is (a shared struct's handle may

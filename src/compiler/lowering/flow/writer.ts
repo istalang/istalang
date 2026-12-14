@@ -120,7 +120,6 @@ export class FlowWriter {
     { readonly from: ValueId; readonly numeric: NumericSource | undefined }
   >();
   #block: BlockId = 0;
-  #next: BlockId | undefined;
   readonly #after: Label;
 
   constructor(
@@ -178,7 +177,6 @@ export class FlowWriter {
       this.loops.leaving(order[position - 1], block);
       this.#block = block;
       this.loops.entering(block);
-      this.#next = order[position + 1];
       code.place(this.labelOf(block));
       this.#started.set(block, code.registerCount);
       this.#writeBlock(this.flow.blocks[block] as FlowBlock);
@@ -406,9 +404,10 @@ export class FlowWriter {
   }
 
   /**
-   * Goes on to `block`: the next pass where it is a field loop's top, unless written next. Going
-   * back to a block written already closes a loop, whose next turn starts with none of this turn's
-   * temporaries, so they are let go of first: overwriting a register ends nothing.
+   * Goes on to `block`: the next pass where it is a field loop's top. Going back to a block written
+   * already closes a loop, whose next turn starts with none of this turn's temporaries, so they are
+   * let go of first: overwriting a register ends nothing. A jump to the block written next stays,
+   * which the optimizer deletes (compiler/optimizer/jumps.ts).
    */
   goTo(block: BlockId, span: AnchoredSpan): void {
     const target = this.#layout.towards(this.#block, block);
@@ -418,8 +417,7 @@ export class FlowWriter {
       const turns = code.registersSince(started).filter((each) => !variables.isVariable(each));
       code.letGo(turns, span);
     }
-    const ended = this.loops.goneToTop(this.#block, block, this.#next, span);
-    if (!ended && target !== this.#next) {
+    if (!this.loops.goneToTop(this.#block, block, span)) {
       this.context.code.jump(this.labelOf(target), span);
     }
   }
@@ -436,9 +434,7 @@ export class FlowWriter {
 
   /** Goes on past the flow, its root's value given into `end.into`. */
   leave(span: AnchoredSpan): void {
-    if (this.#next !== undefined) {
-      this.context.code.jump(this.#after, span);
-    }
+    this.context.code.jump(this.#after, span);
   }
 }
 

@@ -45,7 +45,6 @@ import {
   held,
   letGoOf,
   lifetime,
-  mayHold,
   movedOut,
 } from './holders.ts';
 import { primitiveExpressions } from './primitives.ts';
@@ -289,8 +288,8 @@ const emitters: Handlers<EntryScope, Instruction, [at: number, edges: Edges], st
     const position = i.order === undefined ? variant : `${slotRead(i.order)}[${variant}]`;
     return edges.dispatch(position, i.targets, i.otherwise);
   },
-  return: (scope, i, at) => {
-    const counted = mayHold(scope, i.releasing, at).map(register);
+  return: (scope, i) => {
+    const counted = i.releasing.map(register);
     const value = register(i.value);
     const released = (also: readonly string[]) =>
       counted.length + also.length === 0 ? '' : `letGo(${[...counted, ...also].join(', ')}); `;
@@ -318,7 +317,7 @@ const emitters: Handlers<EntryScope, Instruction, [at: number, edges: Edges], st
     return `if (frame.stopping) { ${edges.away(i.stop)} } frame.parkedAt = ${at}; frame.registers = [${saved}]; return PARKED;`;
   },
   stopped: () => 'return STOPPED;',
-  letGo: (scope, i, at) => letGoOf(scope, mayHold(scope, i.registers, at), at),
+  letGo: (scope, i, at) => letGoOf(scope, i.registers, at),
 };
 
 /**

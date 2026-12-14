@@ -1,6 +1,6 @@
 /**
- * Placing written code: labels become the positions they are placed at, a jump to the label placed
- * right after it is left out, and a label jumped to but never placed is a bug in lowering. Dropped
+ * Placing written code: labels become the positions they are placed at, every jump kept, and a label
+ * jumped to but never placed is a bug in lowering. Dropped
  * code is left out where code is read, nested drops included, and the registers left are renumbered
  * in order, a read of a dropped one being a bug in lowering.
  */
@@ -17,9 +17,9 @@ const placed = (id: number): Written => ({ placed: label(id) });
 const stopped: Written = { kind: 'stopped', span };
 
 describe('placing written code', () => {
-  it('leaves out a jump to a label placed right after it, with only labels between', () => {
+  it('keeps a jump to a label placed right after it, for the optimizer to delete', () => {
     const { instructions } = placedCode([jump(1), placed(2), placed(1), stopped]);
-    expect(instructions).toEqual([{ kind: 'stopped' }]);
+    expect(instructions).toEqual([{ kind: 'jump', target: 1 }, { kind: 'stopped' }]);
   });
 
   it('keeps a jump over code, at the position its label is placed at', () => {
