@@ -1,0 +1,13 @@
+phases:
+  - id: p1
+    title: Shared analyses
+  - id: p2
+    title: Optimizer pass
+    needs: [p1]
+  - id: p3
+    title: Plain values own nothing
+    needs: [p2]
+  - id: p4
+    title: Structured control flow
+    needs: [p1]
+    worktree: own
