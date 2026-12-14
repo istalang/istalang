@@ -14,8 +14,9 @@ SHIPPED:
 
   That is about 13% of release code against js-minify's base (supplier ~347K, order ~178K), inside
   the plan's 12% ± 2%.
-- "May panic" is a field of the effect table, `Effect.mayPanic`. It defaults to true, so a new kind
-  starts out conservative. Every panic-free row calling a runtime helper says why it can't panic.
+- "May panic" is a row field of the effect table, asked through `mayPanic(code, subject)`. It
+  defaults to true, so a new kind starts out conservative. Every panic-free row calling a runtime
+  helper says why it can't panic.
 - Shared Definition dataflow beneath the verifiers:
   - `definition/instructions/effects.ts`: the effect table;
   - `definition/analysis/forward.ts`: the forward solver, moved out of validation/;
@@ -27,7 +28,8 @@ SHIPPED:
   holds only codegen's reader model (`Unwinding.readsAt`), which the sweep reads too.
 - Tests:
   - `codegen/panicking-kinds.test.ts`: each of the 13 may-panic kinds panics with a register owning a
-    value. Turning a kind's `mayPanic` off fails exactly its own case.
+    value. Turning a kind's `mayPanic` off fails exactly its own case. The expected kinds come from
+    the effect table, so a may-panic kind with no case fails it (dara's debt, paid).
   - `runtime/run/compiled/terminated-unwinding.test.ts`: a termination's `dispose` panics at a call,
     a remainder by zero, a native's index, and a lend's write. `call` and `primitive` are isolated
     there.
@@ -41,7 +43,8 @@ SHIPPED:
   - baf8b5533: structural, the effect table and the forward solver beneath validation;
   - 0d13b8d8d: refactor, liveness and one reader model, release output byte-identical;
   - 1886f5dfb: fix, context constants may panic and a park never does;
-  - 70cbd9bee: test and docs.
+  - 70cbd9bee: test and docs;
+  - the last commit: `mayPanic` as one query, the test's kinds derived from it, tracker B267.
 DEVIATED:
 - `analysis/` is a folder in the `definition` depcruise layer, not a new layer in
   `dependency-layers.mjs`: `definition` has no sublayers. One forbidden rule holds the direction.
@@ -59,17 +62,15 @@ DEVIATED:
 PLAN IMPACT: js-minify replans on main with `effectOf` at `definition/instructions/effects.ts`,
 `forwardAnalysis`/`liveBefore` in `definition/analysis/`, and `mayPanic` on the effect table.
 DEFERRED: none
-DEBT FILED: mihu's row (effect table and solvers under validation/) paid in this phase, ticked.
+DEBT FILED: tracker B267 (medium): the host's stack running out inside a runtime helper is not
+modelled by `mayPanic`; signed off by dara. mihu's row (effect table and solvers under validation/)
+paid in this phase, ticked.
 QA: (nobu, first, at 82a188e16) "VERDICT: fail … Plan § P7a, 2nd criterion — a test must throw from every may-throw instruction kind with an owned value live. Only 2 of the 12 kinds that default to `mayPanic: true` are covered: `call` and `primitive`. … UNCOVERED … `contextConstant` and `makeContextConstant` have `mayPanic: false` although the runtime can panic there … ROOT CAUSES — A claim with no oracle." (at 1886f5dfb) "VERDICT: fail. This is a small lint fix … the earlier violation is resolved … On a clean copy of `1886f5dfb` I forced `mayPanic` to false for each of the 13 kinds in turn. Each time exactly one test failed. … UNCOVERED — The list of kinds in `panicking-kinds.test.ts` is hand-kept." (at 70cbd9bee) "VERDICT: pass, recorded with `herd verdict p7a approve` at tip `70cbd9bee`. … Still open, unchanged from before: the list of kinds in `panicking-kinds.test.ts` is hand-kept … I left the plan's 'new layer in `dependency-layers.mjs`' wording unresolved."
 REVIEW: (mihu, first) "VERDICT: changes required … QUALITY — must fix 1. clean-dev:cohesion + clean-dev:no-double-standards — `readsBefore` … is a generic backward dataflow solver … hand-rolled … 2. clean-dev:dry — the reader model is written twice … CORRECTNESS … 3. Question (may be load-bearing): before this phase, a host stack overflow inside any helper still unwound exactly … If yes, this narrows an existing guarantee and needs the human's sign-off. … QUALITY — filed as debt 1. `effectOf` … and `forwardAnalysis` live in validation/ … ROOT CAUSES The Definition's dataflow infrastructure … grew inside the ownership verifier." (at 0d13b8d8d) "APPROVE. Both must-fix items are fixed … The stack-overflow trade-off going to the lead as a RISK is the right call." (at 1886f5dfb) "APPROVE … Nit (scout rule): the Effect.mayPanic TSDoc … still lists 'a resumed wait'" (fixed). (at 70cbd9bee) "APPROVE."
 RISK:
-- Needs sign-off. The host's stack running out inside a runtime helper (`hold`, a builder) is a
-  panic (panic.ts `limits`), and `mayPanic` doesn't model it. Every frame a deep recursion unwinds
-  through stands at a call, which is listed, so only the innermost frame can be mid-line in a
-  helper. That frame wasn't exact before either: an overflow in `hold` after `rD = rS` let go of rD
-  unheld. Now a register left out of its catch leaks a holder instead.
+- Signed off by dara, filed as B267: the host's stack running out inside a runtime helper leaks the
+  innermost frame's unlisted registers on a termination, where it let go of an unheld value before.
 - The `mayPanic: false` rows are the soundness claim, and they have no runtime oracle: a wrong
-  `false` leaks on termination, a wrong `true` only costs bytes. The per-kind test's list is
-  hand-kept: a future may-panic kind needs a case added by hand.
+  `false` leaks on termination, a wrong `true` only costs bytes.
 - QA's mutation runs reverted my uncommitted edit once, and leaked `array: mayPanic: false` into a
   commit, which I caught and squashed out. Examiners and the implementer share one worktree.

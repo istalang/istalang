@@ -17,7 +17,7 @@ import { expect } from 'vitest';
 import { releasable } from '../../../src/codegen/instructions/holders.ts';
 import { type Unwinding, unwindingOf } from '../../../src/codegen/unwinding.ts';
 import { forwardAnalysis } from '../../../src/definition/analysis/forward.ts';
-import { effectOf } from '../../../src/definition/instructions/effects.ts';
+import { effectOf, mayPanic } from '../../../src/definition/instructions/effects.ts';
 import { operandsOf } from '../../../src/definition/instructions/instruction.ts';
 import type { Register } from '../../../src/definition/operands.ts';
 import type { CodeFunction } from '../../../src/definition/tables/functions.ts';
@@ -39,7 +39,7 @@ function shortfalls(
   const wrong: string[] = [];
   code.instructions.forEach((subject, at) => {
     const reached = mayOwn[at];
-    if (reached !== undefined && effectOf(code, subject).mayPanic) {
+    if (reached !== undefined && mayPanic(code, subject)) {
       for (const register of reached) {
         if (counted(register) && !listed.has(register)) {
           wrong.push(`${code.name}: r${String(register)} unlisted, owning at ${String(at)}`);
