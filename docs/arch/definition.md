@@ -95,6 +95,10 @@ refused at load, never midway through an instance. It refuses:
   what it borrows from (a part's value, a place's root) was moved out of or let go of at its last
   use, and a last use letting go of a value whose type may reach a disposable (a function type's
   `reachesDisposable`, its `Send`);
+- code reading a register no path reaching it wrote, whatever its lifetime (`assignment.ts`, a
+  rule of its own beside ownership, which follows only owning registers): parameters and captures
+  are given at the entry, a let-go reads nothing, and a register a test told the paths apart for is
+  read where one path wrote it;
 - lends (`lends.ts`, over the forward analysis it shares with ownership, `forward.ts`) that don't
   end innermost first on every path, stay open at a wait or the call's end, are read once ended,
   or outlive their root; a lend rooted at a register or stepping into no element, a plain

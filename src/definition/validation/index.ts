@@ -32,6 +32,7 @@ import {
 } from '../instructions/instruction.ts';
 import { type DictionaryItem, isSlot } from '../tables/dictionaries.ts';
 import type { Definition, Purpose } from '../tables/index.ts';
+import { assignmentIssues } from './assignment.ts';
 import { lendIssues } from './lends.ts';
 import { ownershipIssues } from './ownership.ts';
 import { partIssues } from './parts/index.ts';
@@ -68,6 +69,7 @@ export function validationIssues(definition: Definition): readonly string[] {
       issues.push(
         ...ownershipIssues(entry, definition.types).map((issue) => `${entry.name}: ${issue}`),
         ...lendIssues(entry, definition.types).map((issue) => `${entry.name}: ${issue}`),
+        ...assignmentIssues(entry).map((issue) => `${entry.name}: ${issue}`),
       );
     }
   });
