@@ -295,9 +295,9 @@ Tracker P73's small fixes:
 - `spawn`, `isolate` and `runtime.call` hand their sent values over (they cross as a copy, §17);
 - reads behind `self` in its own `dispose` are not state reads.
 
-Each frees the clones the estimate names (`functions` 120, 159; `prelude` 459, 489, 510, 420;
+Each frees the clones the estimate names (`functions` 120, 159; `prelude` 458, 488, 509, 419 at f136dc771;
 `context-call-copies` 44, `aliasing` 62), with a test, and no copy-guarantee test turns red.
-Measured, not built: what a generic `T`'s `clone` (`prelude` 74, 112, 182; `testing` 364, 368)
+Measured, not built: what a generic `T`'s `clone` (`prelude` 111, 181; `testing` 364 at f136dc771; P6 deleted `prelude` 74 and `testing` 368)
 costs at run time per instantiation; the report gives the numbers and a recommendation.
 
 ## Out of scope
