@@ -31,6 +31,7 @@ import {
   nodeOrigins,
   nodeReassigned,
   nodeWrite,
+  sharedWithState,
 } from './nodes.ts';
 
 /** What an analysis does at one grain (the banner). */
@@ -88,6 +89,8 @@ export interface GrainPolicy {
   ) => void;
   /** What a write of `value` into `place` does beyond what every grain does. */
   readonly written: (at: At, place: Place, value: NodeId) => void;
+  /** What a callee keeping `value` in state, behind a handle, does beyond what every grain does. */
+  readonly keptInState: (at: At, value: NodeId) => void;
   /** What a callee reassigning `place`, given by `&`, does beyond what every grain does. */
   readonly reassigned: (at: At, place: Place) => void;
   /** Where an operation's value came from, for the copy demands (nodes.ts `nodeOrigins`). */
@@ -115,6 +118,7 @@ export const grainPolicies: Readonly<Record<Grain, GrainPolicy>> = {
     madePart: handleMadePart,
     itemRead: ({ state }, into, { cursor }) => state.reach.readThrough(into, cursor),
     written: () => undefined,
+    keptInState: () => undefined,
     reassigned: () => undefined,
     origins: () => undefined,
     placeWritten: (at, variable, { value }) =>
@@ -130,6 +134,7 @@ export const grainPolicies: Readonly<Record<Grain, GrainPolicy>> = {
     madePart: (at, made, part) => nodeMadePart(at, made, part, handleMadePart),
     itemRead: nodeItemRead,
     written: nodeWrite,
+    keptInState: sharedWithState,
     reassigned: nodeReassigned,
     origins: nodeOrigins,
     placeWritten: (at, variable, written) =>

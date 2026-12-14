@@ -6,7 +6,8 @@
  *
  * - **Into what:** a call whose summary keeps the argument in another argument's value keeps it in
  *   that argument's root, or behind its handles, state the flow doesn't own (`kept`); a write keeps
- *   it in its place's root, or behind a handle; a value made of parts keeps its parts in itself.
+ *   it in its place's root, or behind a handle; a value made of parts keeps its parts in itself, a
+ *   handle in its state, and so does a call giving a handle that keeps its arguments there.
  * - A value from `clone` is a holder of its own, so keeping one keeps no second holder.
  */
 
@@ -14,11 +15,17 @@ import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { Operation, OperationOf, Place, ValueId } from '../../surface/flow/flow-ir.ts';
 import type { FlowPosition } from '../../surface/flow/uses.ts';
+import { isHandleType } from '../../types/properties/handles.ts';
 import { isBehindPart } from '../flow/behind-parts.ts';
 import { parameterFilledBy } from '../flow/passed-places.ts';
 import { isBehind } from '../lifetimes/input.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
-import { ownParameterOf, rootParameterOf } from '../lifetimes/summaries/value-sources.ts';
+import {
+  keptInResultState,
+  ownParameterOf,
+  rootParameterOf,
+  sourcesOf,
+} from '../lifetimes/summaries/value-sources.ts';
 import { keepsParameter } from '../words/kept.ts';
 import type { SummaryAt } from './blame.ts';
 import type { CopyFlow } from './flow-facts.ts';
@@ -66,10 +73,15 @@ export function keptValuesOf(
   operation: Operation,
 ): readonly KeptValue[] {
   switch (operation.op) {
-    case 'make':
-      return operation.made.kind === 'closure' || operation.made.kind === 'function'
-        ? []
-        : operation.parts.map((value) => ({ value, into: { kind: 'made', into: operation.into } }));
+    case 'make': {
+      const { made, parts, into } = operation;
+      if (made.kind === 'closure' || made.kind === 'function') {
+        return [];
+      }
+      const keptIn: KeptIn =
+        made.kind === 'handle' ? { kind: 'kept', root: into } : { kind: 'made', into };
+      return parts.map((value) => ({ value, into: keptIn }));
+    }
     case 'write': {
       const { place, value } = operation;
       return [
@@ -82,7 +94,7 @@ export function keptValuesOf(
       ];
     }
     case 'call':
-      return callKeeps(copy, summaryAt, operation);
+      return [...callKeeps(copy, summaryAt, operation), ...resultKeeps(copy, summaryAt, operation)];
     default:
       return [];
   }
@@ -112,6 +124,21 @@ function callKeeps(
       into,
     }));
   });
+}
+
+/** The arguments a call keeps in the state of the handle it gives (`keptInResultState`). */
+function resultKeeps(
+  copy: CopyFlow,
+  summaryAt: SummaryAt,
+  call: OperationOf<'call'>,
+): readonly KeptValue[] {
+  const type = copy.flow.values[call.into]?.type;
+  const handle = type !== undefined && isHandleType(type);
+  return sourcesOf(call, { summaryOf: summaryAt }).flatMap((source) =>
+    source.kind === 'result' && keptInResultState(source, handle) && source.argument !== undefined
+      ? [{ value: source.argument, into: { kind: 'kept', root: call.into } }]
+      : [],
+  );
 }
 
 /**

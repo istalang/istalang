@@ -127,17 +127,19 @@ ista async fn validValue():
   const countriesMock = mock(geo.countries, countries)
   const citiesMock = mock(geo.cities, cities)
   const askMock = mock(approvals.ask, approve)
-  match open().validate(
-    struct{
-      country: "de"
-      city: "ber"
-      items: [struct{sku: "sku-1", qty: 2}]
-      payment: struct{
-        tag: "card"
-        value: struct{card: struct{last4: "1234"}, wire: none}
+  match clone(
+    open().validate(
+      struct{
+        country: "de"
+        city: "ber"
+        items: [struct{sku: "sku-1", qty: 2}]
+        payment: struct{
+          tag: "card"
+          value: struct{card: struct{last4: "1234"}, wire: none}
+        }
+        note: "a note the hidden field drops"
       }
-      note: "a note the hidden field drops"
-    }
+    )
   ):
     case Ok(data): {
       assertEq(data.city, "ber")

@@ -60,7 +60,7 @@ ista async fn _main() -> String:
   let cart = Cart{orders: [Order{lines: [], id: 1}]}
   nested(&cart, 0)
   cart.orders[0].addLine(1)
-  const state = new State{cart: cart, keep: cart.orders}
+  const state = new State{cart: clone(cart), keep: clone(cart.orders)}
   bump(&state->cart.orders[0].id)
   let out: Array<Array<Order>> = []
   keepCopy(&state->cart.orders, &out)

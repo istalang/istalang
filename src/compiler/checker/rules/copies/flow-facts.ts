@@ -82,7 +82,10 @@ export interface CopyFlow {
    * no input's node itself (fresh at the top); never a `clone`'s, which shares.
    */
   readonly givesMade: (operation: Operation) => boolean;
-  /** The expression temporary `value` is the value of. */
+  /**
+   * The expression temporary `value` is the value of: for one converted to fit its place, the
+   * converted expression's, never the place it is written to.
+   */
   readonly siteOf: (value: ValueId) => NodeOf<string> | undefined;
   /** The variable temporary `value` copies at a name, if it does. */
   readonly sourceOf: (value: ValueId) => ValueId | undefined;
@@ -164,7 +167,7 @@ export function copyFlowOf(
     givesMade,
     runsBefore,
     sourceOf: (value) => sourceVariable(flow, writers, value),
-    siteOf: (value) => siteIn(flow, value),
+    siteOf: (value) => siteIn(flow, convertedFrom(producers.get(value)) ?? value),
   };
   return copy;
 }
@@ -208,6 +211,11 @@ function siteIn(flow: FlowFunction, value: ValueId): NodeOf<string> | undefined 
     (each) => each.kind === 'variable' && each.entity.name === found.site,
   );
   return binds ? undefined : found.site;
+}
+
+/** What `producer` converts to fit a place, where it is such a conversion. */
+function convertedFrom(producer: Operation | undefined): ValueId | undefined {
+  return producer?.op === 'copy' && producer.fit !== undefined ? producer.from : undefined;
 }
 
 /** The values `operation` writes whole. */

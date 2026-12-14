@@ -9,7 +9,8 @@
  *   node (`holdsPartsInside`), a collection's items being nodes of their own.
  * - **A call's result** relates to each input its summary lists, its own and its items' alike, at
  *   the argument filling the parameter the input is read out of; **unseen** where a function's
- *   summary isn't known. A requirement's call, its function known per instance, lists none.
+ *   summary isn't known. A requirement's call, its function known per instance, lists none. A
+ *   handle given reaching an argument's own value keeps it in its state (`keptInResultState`).
  * - **An item a cursor's call gives** comes from what its `iterate` was given, where the reader
  *   knows the cursor's `iterate` (`cursorOf`).
  *
@@ -117,6 +118,14 @@ function resultSources(call: OperationOf<'call'>, reading: SourceReading): reado
     ...result.relations.map(sourced(false)),
     ...(result.items?.relations ?? []).map(sourced(true)),
   ];
+}
+
+/**
+ * Whether a call's result, a handle when `handleResult` says so, keeps the argument `source` passes
+ * in its state: it reaches that argument's own value, not only sharing with it as a `clone`'s does.
+ */
+export function keptInResultState(source: ResultSource, handleResult: boolean): boolean {
+  return handleResult && source.relation === 'reaches' && !source.items && isOwnInput(source);
 }
 
 /** Whether `source` relates an input the result holds or reaches the parts inside of: no handle's. */

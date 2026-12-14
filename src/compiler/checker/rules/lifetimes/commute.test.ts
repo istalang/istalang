@@ -53,9 +53,12 @@ function program(
   const element = generic ? 'T' : type;
   return [
     ...declarations,
-    // A handle takes no word; the generic copy keeps a `T`, which may be a value (§6.1).
+    // A handle takes no word; the generic copy keeps a `T`, which may be a value (§6.1), and an
+    // array two holders share, so it keeps a `clone` of it (proposal 25B, rule 2).
     `fn linking${generic ? '<T>' : ''}(x: Box<${element}>, y: Box<${element}>, ${generic ? 'esc ' : ''}v: ${element}):`,
-    ...['()', ...inside].map((line) => `  ${line}`),
+    ...['()', ...inside.map((line) => (generic ? line.replace('= v', '= clone(v)') : line))].map(
+      (line) => `  ${line}`,
+    ),
     'fn subject():',
     `  const x = new Box<${type}>{}`,
     `  const y = new Box<${type}>{}`,

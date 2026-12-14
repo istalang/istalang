@@ -436,7 +436,7 @@ K fn _caseResolver<T, K in Persistence>(
   K fn decide(esc value: T) -> Bool:
     if _waitOf(weak) is _Wait as waiting:
       if waiting->decided is Undecided:
-        into->value = [value]
+        into->value = [clone(value)]
         _decide(waiting, position)
         return true
     false
@@ -613,11 +613,11 @@ ista fn Slot.create<T>() -> Slot<T>: new Slot<T>{}
 ista fn put<T>(self: Slot<T>, esc value: T) -> Future<Unit, Ista>:
   const future = _pendingFuture<Unit, Ista>()
   if self->contents.length() == 0:
-    self->contents = [value]
+    self->contents = [clone(value)]
     _settle(future, ())
     _serve(self)
   else:
-    const offer = new _Offer<T>{value}
+    const offer = new _Offer<T>{value: clone(value)}
     self->waiting.push(Put(WeakRef(future), WeakRef(offer)))
     _whenAwaited(future, _serving(self))
     _keeps(future, _keeping(offer))

@@ -17,9 +17,9 @@ import runAndReRun from '../testing/re-runs.test'
 type Outcome = Result<Int, String>
 
 # Fills `slot` with `value` once a commit has passed, as another execution would.
-ista async fn later<T>(slot: Slot<T>, esc value: T) -> Unit:
+ista async fn later<T>(slot: Slot<T>, value: T) -> Unit:
   await runtime.commit()
-  await slot.put(value)
+  await slot.put(clone(value))
 
 ista async fn firstOfTwo() -> (Int, Int):
   const (a, b) = (Slot.create<Int>(), Slot.create<Int>())
@@ -228,8 +228,8 @@ fn quorumSuite() -> Array<Test>: [
 ]
 
 # A put that can be served now delivers its value. Release the offer before the test proceeds.
-ista fn offer<T>(slot: Slot<T>, esc value: T):
-  const pending = slot.put(value)
+ista fn offer<T>(slot: Slot<T>, value: T):
+  const pending = slot.put(clone(value))
   drop pending
 
 # Each combinator's takes wait in their slot's queue from the call on, ahead of a take made after

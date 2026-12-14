@@ -5,7 +5,8 @@
  *
  * - **Held the whole run:** a plain or `&` parameter, a capture, a global (../flow-facts.ts).
  * - **A temporary** holds from where it is made through its last use, the use at the position
- *   included; a borrowed one holds nothing of its own. A read holding its value whose type may
+ *   included, but a last use handing it to a parameter its callee owns, where lowering moves it
+ *   (hand-overs.ts `handedToCallAt`); a borrowed one holds nothing of its own. A read holding its value whose type may
  *   reach a disposable holds until its construct releases it (§16), a read of a variable at a name
  *   in the release's `namedReads`.
  * - **A variable** holds while it is alive (liveness.ts `liveAfterOf`); one whose type may reach a
@@ -25,7 +26,11 @@
 
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { FlowFunction, Operation, ValueId } from '../../../surface/flow/flow-ir.ts';
-import { handsOverAt, type ParametersOf } from '../../../surface/flow/hand-overs.ts';
+import {
+  handedToCallAt,
+  handsOverAt,
+  type ParametersOf,
+} from '../../../surface/flow/hand-overs.ts';
 import type { LifeEnd } from '../../../surface/flow/liveness.ts';
 import { framesEndedBy, lettingGoOf } from '../../../surface/flow/releases.ts';
 import { type FlowPosition, positionKey, usesOf } from '../../../surface/flow/uses.ts';
@@ -71,9 +76,9 @@ export function holderEndsOf(
       }
       const lingers = lingering.after(at).has(holderKey(value));
       if (found?.kind === 'temporary') {
-        return (
-          lingers || (!copy.borrows(value) && (usedAt(value, at) || copy.liveAfter(value, at)))
-        );
+        const live = copy.liveAfter(value, at);
+        const handedOn = !live && handedToCallAt(copy.flow, { value, at }, ends.parametersOf);
+        return lingers || (!copy.borrows(value) && ((usedAt(value, at) && !handedOn) || live));
       }
       return copy.liveAfter(value, at) || lingers;
     },

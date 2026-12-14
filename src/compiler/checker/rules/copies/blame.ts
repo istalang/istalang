@@ -22,13 +22,14 @@
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import type { Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
-import type { FlowPosition } from '../../surface/flow/uses.ts';
+import { type FlowPosition, positionKey } from '../../surface/flow/uses.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
 import { isBehindPart } from '../flow/behind-parts.ts';
 import { isAsyncCall } from '../flow/given-values.ts';
 import type { CopyHolder } from '../lifetimes/analysis/copy-openings.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
 import { isOwnInput, sourcesOf, type ValueSource } from '../lifetimes/summaries/value-sources.ts';
+import { holderValues } from './events.ts';
 import type { CopyFlow } from './flow-facts.ts';
 import { readOutOf, rootOf } from './flow-values.ts';
 import { type KeptIn, keepsByPosition, keptValuesOf } from './keeps.ts';
@@ -77,8 +78,10 @@ export function extraHoldersOf(
 
 /**
  * Where the flow kept `opener`'s value, or a part read out of it, before `at` in one of `holders`
- * while the opener lived on past the keep: the second holder's site, as the keep handed it on (a
- * handle keeps into its state).
+ * while the opener lived on past the keep, used after it or still holding at `at`: the second
+ * holder's site, as the keep handed it on (a handle keeps into its state); the opener itself kept,
+ * a temporary still holding to its statement's end, among them. A value made of it holds it too, so
+ * a keep into one counts where that value is a holder, or is kept in one.
  */
 export function keptInHolders(
   copy: CopyFlow,
@@ -94,27 +97,46 @@ export function keptInHolders(
   },
 ): readonly ExtraHolder[] {
   const state = holders.some((holder) => holder.kind === 'kept');
-  const holdsInto = (into: KeptIn): boolean => {
-    if (into.kind === 'kept') {
-      return state;
+  // A call keeping a value and running code that opens state does both in no order its summary
+  // tells, so its own keeps count as made before.
+  const before = keepsByPosition(copy, summaryAt).filter(
+    ({ position }) => copy.runsBefore(position, at) || positionKey(position) === positionKey(at),
+  );
+  const cameFrom = (value: ValueId, made: ValueId) =>
+    value === made || readOutOf(copy, summaryAt, value).has(made);
+  const holdsInto = (into: KeptIn, seen: ReadonlySet<ValueId>): boolean => {
+    switch (into.kind) {
+      case 'kept':
+        return state;
+      case 'made':
+        return (
+          !seen.has(into.into) &&
+          (holderValues(holders).some((value) => cameFrom(value, into.into)) ||
+            before.some(
+              (keep) =>
+                cameFrom(keep.value, into.into) &&
+                holdsInto(keep.into, new Set([...seen, into.into])),
+            ))
+        );
+      default: {
+        if (into.value === opener) {
+          return false;
+        }
+        const type = copy.flow.values[into.value]?.type;
+        return type !== undefined && isHandleType(type)
+          ? state
+          : holderValues(holders).includes(into.value);
+      }
     }
-    if (into.kind !== 'value' || into.value === opener) {
-      return false;
-    }
-    const type = copy.flow.values[into.value]?.type;
-    return type !== undefined && isHandleType(type)
-      ? state
-      : holders.some((holder) => holder.kind === 'value' && holder.value === into.value);
   };
-  return keepsByPosition(copy, summaryAt).flatMap(({ position, value, into }) => {
+  return before.flatMap(({ position, value, into }) => {
     const site = copy.siteOf(value);
     return site !== undefined &&
-      copy.runsBefore(position, at) &&
       !copy.fromClone(value) &&
       copy.mayHoldNodes(value) &&
-      readOutOf(copy, summaryAt, value).has(opener) &&
-      copy.liveAfter(opener, position) &&
-      holdsInto(into)
+      cameFrom(value, opener) &&
+      (copy.liveAfter(opener, position) || copy.holdsAt(opener, at)) &&
+      holdsInto(into, new Set())
       ? [{ site, value }]
       : [];
   });
