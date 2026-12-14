@@ -379,9 +379,12 @@ src/
                         index the tables hold inside its table and no handle in a constant (references.ts), each code entry's
                         operands, the entries a purpose names held to the call rule (index.ts), every owned register let go of
                         once on every path (ownership.ts), every lend ended once, innermost first, none open at a wait
-                        (lends.ts), both over one forward analysis (forward.ts)); instructions/ (the instruction set, one module per family: data,
-                        control, calls, places (cells, references, call and instance variables), lifetimes, suspension, and the
-                        primitive operations every backend inlines: primitive-ops.ts)
+                        (lends.ts), both over analysis/'s forward solver); analysis/ (passes over a code entry's paths,
+                        over the instructions' effects: a forward solver, forward.ts, and a backward one, liveness.ts;
+                        the registers a let-go finds empty, empty-registers.ts); instructions/ (the instruction set, one
+                        module per family: data, control, calls, places (cells, references, call and instance variables),
+                        lifetimes, suspension, and the primitive operations every backend inlines: primitive-ops.ts; what
+                        each does to its registers' ownership and whether it may panic, effects.ts)
   runtime/
     natives/            the Natives seam and the context a native is called with (index.ts), its capabilities (run-capabilities.ts,
                         instance-capabilities.ts), and how it panics: the Panic it throws, `panicOf`, the engine's limits as
@@ -468,7 +471,7 @@ src/
                         codec/ reads and writes each schema type side by side, every check its types can't state in its decoder; the one
                         writer of schema source; root-manifest link edits over the tree; the constant checks a program reports problems
                         by; the 6000 block); manifests arrive as data the compiler read (program/constant-checks.ts)
-  codegen/              a Definition as JavaScript (docs/arch/codegen.md): emit.ts (the entry), build/ (the module `ista build` writes, debug or release), program-debug.ts (what only traces read, kept with the code), calling-convention.ts (`runsOnFrames`: which entries are written over a frame record), entry.ts (one entry as one function), dictionaries.ts (the dictionaries' instances and items, `I` and `D`), instructions/ (index.ts one writer per instruction; calls.ts, control.ts, dictionary-reads.ts, holders.ts, primitives.ts the parts lines share), literal.ts
+  codegen/              a Definition as JavaScript (docs/arch/codegen.md): emit.ts (the entry), build/ (the module `ista build` writes, debug or release), program-debug.ts (what only traces read, kept with the code), calling-convention.ts (`runsOnFrames`: which entries are written over a frame record), entry.ts (one entry as one function), unwinding.ts (what its catch lists, and where a given-away register is emptied for a reader after), dictionaries.ts (the dictionaries' instances and items, `I` and `D`), instructions/ (index.ts one writer per instruction; calls.ts, control.ts, dictionary-reads.ts, holders.ts, primitives.ts the parts lines share), literal.ts
   live/                 the `istalang/live` entry (program.ts): a built program's module default-exports `program(…)` over its run tables and code, values of the module, which a host starts by key, on the std's natives; it reaches the run through `runtime/program.ts`, no Node built-in and no emitter
   cli/                  main.ts executable, cli.ts root, command.ts (the command seam), compile-entry.ts (the program a command runs or
                         builds), directory-store.ts (the InstanceStore of --store), host-module.ts (the host externs of --host), report.ts

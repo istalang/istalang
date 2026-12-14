@@ -5,6 +5,7 @@
 
 import { copyEveryWrite } from './checks/copy-every-write.ts';
 import { crashEveryAwait } from './checks/crash-every-await.ts';
+import { exactCatches } from './checks/exact-catches.ts';
 import { folding } from './checks/folding.ts';
 import { formatting } from './checks/formatting.ts';
 import { golden } from './checks/golden.ts';
@@ -24,6 +25,7 @@ type CheckKind =
   | 'numbering'
   | 'ownership'
   | 'skippedLetGos'
+  | 'exactCatches'
   | 'stdReuse'
   | 'folding';
 
@@ -36,6 +38,7 @@ export const checks = {
   numbering,
   ownership,
   skippedLetGos,
+  exactCatches,
   stdReuse,
   folding,
 } satisfies Record<CheckKind, Check>;

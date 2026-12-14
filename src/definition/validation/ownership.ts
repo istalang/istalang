@@ -27,15 +27,16 @@
  */
 
 import { compareOrdered } from '../../foundation/language/values/order.ts';
-import { type Handlers, handlerOf } from '../../foundation/structures/kind-table.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
+import { forwardAnalysis, owningIn } from '../analysis/forward.ts';
+import { effectOf } from '../instructions/effects.ts';
 import { type Instruction, operandsOf } from '../instructions/instruction.ts';
 import type { Register } from '../operands.ts';
 import type { CodeFunction } from '../tables/functions.ts';
 import { ownsParameters, transientRegistersOf } from '../tables/functions.ts';
 import { reachesDisposable } from '../tables/type-facts.ts';
 import type { RunType } from '../tables/types.ts';
-import { borrowSources, forwardAnalysis, ownersOf, owningIn } from './forward.ts';
+import { borrowSources, ownersOf } from './borrows.ts';
 
 /**
  * What a path may leave a register as: empty (never written, or let go of), owning, moved out of,
@@ -65,84 +66,6 @@ const owning = stateOf(['owning']);
 const moved = stateOf(['moved']);
 const ended = stateOf(['ended']);
 
-/**
- * What an instruction does to ownership: what it moves out of (`operandsOf`), and what it writes
- * owning. A
- * conditional write (`taken`) owns only on the jump to its label, as a context constant found or a
- * function bound to a slot: going on past it, its register stays empty.
- */
-export interface Effect {
-  readonly moved: readonly Register[];
-  readonly owned: readonly Register[];
-  readonly borrowed: readonly Register[];
-  readonly letGo: readonly Register[];
-  /** Whether its let-go is at its registers' last use (../instructions/lifetimes.ts). */
-  readonly lastUse: boolean;
-  readonly taken: { readonly owned: readonly Register[]; readonly to: number } | undefined;
-}
-
-const none: readonly Register[] = [];
-
-const effects: Handlers<CodeFunction, Instruction, [], Partial<Omit<Effect, 'moved'>>> = {
-  constant: (_, i) => ({ owned: [i.dst] }),
-  move: (_, i) => ({ owned: [i.dst] }),
-  copy: (_, i) => ({ owned: [i.dst] }),
-  tuple: (_, i) => ({ owned: [i.dst] }),
-  struct: (_, i) => ({ owned: [i.dst] }),
-  blankStruct: (_, i) => ({ owned: [i.dst] }),
-  variant: (_, i) => ({ owned: [i.dst] }),
-  intoUnion: (_, i) => ({ owned: [i.dst] }),
-  literalOf: (_, i) => ({ owned: [i.dst] }),
-  array: (_, i) => ({ owned: [i.dst] }),
-  map: (_, i) => ({ owned: [i.dst] }),
-  append: (_, i) => ({ owned: [i.dst] }),
-  appendEntry: (_, i) => ({ owned: [i.dst] }),
-  closure: (_, i) => ({ owned: [i.dst] }),
-  currentClosure: (_, i) => ({ borrowed: [i.dst] }),
-  tupleItem: (_, i) => ({ borrowed: [i.dst] }),
-  structField: (_, i) => ({ borrowed: [i.dst] }),
-  variantField: (_, i) => ({ borrowed: [i.dst] }),
-  equal: (_, i) => ({ owned: [i.dst] }),
-  not: (_, i) => ({ owned: [i.dst] }),
-  order: (_, i) => ({ owned: [i.dst] }),
-  primitive: (_, i) => ({ owned: [i.dst] }),
-  newCell: (_, i) => ({ owned: [i.dst] }),
-  load: (code, i) =>
-    code.registers[i.dst]?.borrowed === true ? { borrowed: [i.dst] } : { owned: [i.dst] },
-  store: () => ({}),
-  reference: (_, i) => ({ borrowed: [i.dst] }),
-  lend: (_, i) => ({ borrowed: [i.into] }),
-  endLend: () => ({}),
-  transient: (_, i) => ({ borrowed: [i.dst] }),
-  contextConstant: (_, i) => ({ taken: { owned: [i.dst], to: i.target } }),
-  makeContextConstant: () => ({}),
-  jump: () => ({}),
-  branch: () => ({}),
-  switch: () => ({}),
-  return: (_, i) => ({ letGo: i.releasing }),
-  unreachable: () => ({}),
-  call: (_, i) => ({ owned: [i.dst] }),
-  currentCall: (_, i) => ({ borrowed: [i.dst] }),
-  given: () => ({}),
-  rebound: (_, i) => ({ taken: { owned: [i.dst], to: i.landing } }),
-  park: (_, i) => ({ owned: [i.dst] }),
-  stopped: () => ({}),
-  letGo: (_, i) => ({ letGo: i.registers, lastUse: i.lastUse === true }),
-};
-
-/** What `subject` does to ownership (`Effect`), as `code` reads it. */
-export function effectOf(code: CodeFunction, subject: Instruction): Effect {
-  const found = handlerOf(effects, subject)(code, subject);
-  return {
-    moved: operandsOf(subject).moved,
-    owned: found.owned ?? none,
-    borrowed: found.borrowed ?? none,
-    letGo: found.letGo ?? none,
-    lastUse: found.lastUse ?? false,
-    taken: found.taken,
-  };
-}
-
 /** Every way `code` breaks the ownership rules, each naming the instruction; `types` its types. */
 export function ownershipIssues(code: CodeFunction, types: readonly RunType[]): readonly string[] {
   return analyzed(code, types).issues;
@@ -161,8 +84,8 @@ export function owningBefore(
 
 /**
  * The registers each instruction of `code` finds owning their value on some path reaching it; none
- * for an instruction no path reaches. What codegen's `emptyBefore` (codegen/empty-registers.ts) is
- * held to.
+ * for an instruction no path reaches. What codegen's `emptyBefore`
+ * (definition/analysis/empty-registers.ts) is held to.
  */
 export function mayOwnBefore(
   code: CodeFunction,
@@ -259,7 +182,7 @@ function judged(
     ...(subject.kind === 'return' || subject.kind === 'stopped' ? stillOwning(after, tracked) : []),
     ...(taken === undefined
       ? []
-      : writtenOwning(effect.taken?.owned ?? none, taken.after, registers)),
+      : writtenOwning(effect.taken?.owned ?? [], taken.after, registers)),
   ];
   return { after, found, taken };
 }
