@@ -64,3 +64,4 @@ tags: [decisions, autopilot]
 | 2026-12-14 | Revived for js-minify research items (P7a catches/clears, P7b born-held) plus B266 (P6) and P73 small fixes with a generic-T measurement (P7c); F43, P74, Q242 left out | human asked; B266 the only high item; P6 first so P7c deletions are checked |
 | 2026-12-14 | P7a owns the move of emptyBefore to definition/analysis/ and the effectOf may-throw field, as its first commit; js-minify merges that commit instead of a main landing ahead of the task | berove asked for it first; herd lands a task in main whole |
 | 2026-12-14 | js-minify waits for this task to land and replans on main; no shared commit | human: one rebase and stale baselines avoided |
+| 2026-12-14 | P6 reshaped to a one-off audit of std clones: std-modules.test already runs the copy rules on std, so B266 was half wrong; undemanded side stays P74 | ponu probe: prelude 211 removal fails that test |
