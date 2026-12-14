@@ -13,7 +13,7 @@
  *   disposal runs (§16), so its definition and release are never moved or deleted.
  */
 
-import { borrowSources, ownersOf } from '../../definition/analysis/borrows.ts';
+import { borrowSources, borrowsFrom } from '../../definition/analysis/borrows.ts';
 import { owningIn } from '../../definition/analysis/forward.ts';
 import { liveBefore, type RegisterUses } from '../../definition/analysis/liveness.ts';
 import { effectOf } from '../../definition/instructions/effects.ts';
@@ -45,7 +45,7 @@ export interface EntryFacts {
   readonly writers: (register: Register) => readonly number[];
   /** Whether a label names position `at`: control may enter it other than from the one before. */
   readonly labelled: (at: number) => boolean;
-  /** Whether `register` borrows from `owner`'s value, at any depth (definition/analysis/borrows.ts). */
+  /** Whether `register` is `owner`, or borrows from its value at any depth (definition/analysis/borrows.ts). */
   readonly borrowsFrom: (register: Register, owner: Register) => boolean;
 }
 
@@ -90,7 +90,7 @@ export function entryFacts(code: CodeFunction, types: readonly RunType[]): Entry
       },
       writers: (register) => writers.get(register) ?? [],
       labelled: (at) => labels.has(at),
-      borrowsFrom: (register, owner) => ownersOf(register, sources, owning).includes(owner),
+      borrowsFrom: (register, owner) => borrowsFrom(register, owner, sources),
     };
   });
 }
