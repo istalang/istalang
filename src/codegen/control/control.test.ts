@@ -15,7 +15,7 @@ import type { CodeFunction } from '../../definition/tables/functions.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { type BodyLine, type Edges, type LinePrinter, when } from './edges.ts';
 import { jumpingBody } from './jumping.ts';
-import { structuredBody } from './structured.ts';
+import { structuredBody } from './structured/index.ts';
 
 /** A decision between `count` ways at the instruction at `at`. */
 const decision = (at: number, count: number) => `decide(${at}, ${count})`;
@@ -115,6 +115,31 @@ const entries = fc.integer({ min: 2, max: 10 }).chain((length) => {
     );
 });
 
+/** `entry`'s structured body, which nests shallowly enough to have one. */
+function structuredOf(entry: CodeFunction): readonly BodyLine[] {
+  return (
+    structuredBody(entry, controlFlowOf(entry), probe) ??
+    unreachable('A small entry nests past the bound.')
+  );
+}
+
+/** A labeled block's or loop's opening. */
+const labeled = /^[bl]\d+:/u;
+
+const returning: Instruction = { kind: 'return', value: 0, releasing: [] };
+
+/** An entry switching over `targets`, each a block of one `return` after the switch, by number. */
+function switchingTo(targets: readonly number[]): CodeFunction {
+  const blocks = Math.max(...targets);
+  return codeEntry(
+    [],
+    [
+      { kind: 'switch', value: 0, targets: targets.map((target) => target) },
+      ...Array.from({ length: blocks }, () => returning),
+    ],
+  );
+}
+
 describe('an entry’s body', () => {
   it('visits the same instructions structured as jumping, for every sequence of decisions', () => {
     fc.assert(
@@ -124,7 +149,7 @@ describe('an entry’s body', () => {
         (entry, decisions) => {
           const flow = controlFlowOf(entry);
           fc.pre(flow.loops.reducible);
-          const structured = structuredBody(entry, flow, probe);
+          const structured = structuredOf(entry);
           expect(structured.some(({ text }) => text.includes('pc'))).toBe(false);
           expect(run(structured, decisions)).toEqual(
             run(jumpingBody(entry, probe, false), decisions),
@@ -140,14 +165,43 @@ describe('an entry’s body', () => {
       [],
       [
         { kind: 'branch', condition: 0, whenTrue: 2, whenFalse: 3 },
-        { kind: 'return', value: 0, releasing: [] },
+        returning,
         { kind: 'jump', target: 0 },
-        { kind: 'return', value: 0, releasing: [] },
+        returning,
       ],
     );
-    const lines = structuredBody(entry, controlFlowOf(entry), probe)
+    const lines = structuredOf(entry)
       .map(({ at }) => at)
       .filter((at) => at >= 0);
-    expect(lines.toSorted()).toEqual([0, 2, 3]);
+    expect(lines.toSorted((first, second) => first - second)).toEqual([0, 2, 3]);
+  });
+
+  it('holds a branch’s arms each entered once under its `if` and `else`, with no labeled block', () => {
+    const entry = codeEntry(
+      [],
+      [{ kind: 'branch', condition: 0, whenTrue: 1, whenFalse: 2 }, returning, returning],
+    );
+    const text = structuredOf(entry).map((line) => line.text.trim());
+    expect(text).toEqual([
+      'visit(0); if ((decide(0, 2) === 1)) {',
+      'visit(1); return "returned";',
+      '} else {',
+      'visit(2); return "returned";',
+      '}',
+    ]);
+  });
+
+  it('holds a switch’s targets each entered once under its cases, however many', () => {
+    const many = Array.from({ length: 3000 }, (_, position) => position + 1);
+    const text = structuredOf(switchingTo(many)).map((line) => line.text.trim());
+    expect(text.some((line) => labeled.test(line))).toBe(false);
+    expect(run(structuredOf(switchingTo(many)), [2999]).visits).toEqual([0, 3000]);
+  });
+
+  it('jumps through `pc` instead where blocks would nest past what a parser takes', () => {
+    // Each target entered twice, so each is a labeled block of its own around the switch.
+    const twice = Array.from({ length: 600 }, (_, position) => Math.floor(position / 2) + 1);
+    const entry = switchingTo(twice);
+    expect(structuredBody(entry, controlFlowOf(entry), probe)).toBeUndefined();
   });
 });

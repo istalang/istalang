@@ -1,7 +1,8 @@
 /**
- * Codegen prints an entry structured (codegen/control/structured.ts) wherever it can: on no frame
+ * Codegen prints an entry structured (codegen/control/structured/) wherever it can: on no frame
  * record, with reducible control flow (definition/analysis/cfg.ts). This row holds every such
- * entry of every program, the std's and FormBuilder's demos' among them, to having no `switch (pc)`. What it holds of a program is each entry printed structured.
+ * entry of every program, the std's and FormBuilder's demos' among them, to having no
+ * `switch (pc)`, and counts them.
  */
 
 import { expect } from 'vitest';

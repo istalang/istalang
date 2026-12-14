@@ -5,7 +5,7 @@
  *   loads its registers from the record, runs from the start or from the `park` it stands at
  *   (`frame.parkedAt`, an IR label), and at a `park` saves every register and its label and returns, so a suspended frame is data the run keeps, spills and restores. Any other
  *   entry is a plain function, `f<i>(...parameters, closure)`, its registers locals.
- * - **Control** is blocks and loops (control/structured.ts) where the entry's control flow is
+ * - **Control** is blocks and loops (control/structured/) where the entry's control flow is
  *   reducible and it runs on no frame record; else it jumps through `pc` (control/jumping.ts), as a
  *   parked frame resumes by position.
  * - **One instruction per line**, so a frame on the JS stack names its instruction by its line
@@ -22,7 +22,7 @@ import { emptyBefore } from '../definition/analysis/empty-registers.ts';
 import type { CodeFunction } from '../definition/tables/functions.ts';
 import type { BodyLine, LinePrinter } from './control/edges.ts';
 import { jumpingBody } from './control/jumping.ts';
-import { structuredBody } from './control/structured.ts';
+import { structuredBody } from './control/structured/index.ts';
 import { dictionaryPrologue } from './dictionaries.ts';
 import { releasable } from './instructions/holders.ts';
 import { type EntryScope, emitInstruction, resumed } from './instructions/index.ts';
@@ -71,12 +71,15 @@ export function emitEntry(scope: Omit<EntryScope, 'emptyBefore' | 'unwinding'>):
   return { lines, instructions };
 }
 
-/** `entry`'s body: structured where its control flow allows and it runs on no frame record. */
+/**
+ * `entry`'s body: structured where it runs on no frame record and its control flow allows, nested
+ * no deeper than the structured form allows; else jumping through `pc`.
+ */
 function bodyOf(entry: CodeFunction, printer: LinePrinter, onFrames: boolean): readonly BodyLine[] {
   const flow = controlFlowOf(entry);
-  return onFrames || !flow.loops.reducible
-    ? jumpingBody(entry, printer, onFrames)
-    : structuredBody(entry, flow, printer);
+  const structured =
+    onFrames || !flow.loops.reducible ? undefined : structuredBody(entry, flow, printer);
+  return structured ?? jumpingBody(entry, printer, onFrames);
 }
 
 /**

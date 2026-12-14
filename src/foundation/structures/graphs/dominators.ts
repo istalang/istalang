@@ -2,7 +2,7 @@
  * Orders and dominance over a rooted directed graph known node by node: a reverse postorder, the
  * dominator tree (Cooper, Harvey and Kennedy's iterative algorithm over that order), and the loops
  * its back edges make, which is what laying out code (compiler/lowering/flow/layout.ts) and
- * printing it structured (codegen/structured.ts) read of a control-flow graph.
+ * printing it structured (codegen/control/structured/) read of a control-flow graph.
  *
  * - **Only what the root reaches** is ordered and dominated; a node no path reaches has no
  *   dominator and is in no loop.
@@ -119,6 +119,7 @@ function immediateDominators(predecessors: readonly (readonly number[])[]): read
   for (let changed = true; changed; ) {
     changed = false;
     for (let at = 1; at < predecessors.length; at += 1) {
+      // Never empty: the walk's parent of `at` comes before it in the order, so it is done.
       const known = (predecessors[at] ?? []).filter((each) => immediate[each] !== undefined);
       const found = known.reduce(intersect);
       if (immediate[at] !== found) {

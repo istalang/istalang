@@ -57,9 +57,10 @@ export function jumpingBody(
       line(`    ${resume.text}`, at);
     }
   });
+  const last = entry.instructions.at(-1);
   if (jumping) {
     line('  }');
-  } else if (!endsBlock(entry.instructions.at(-1) ?? ({ kind: 'return' } as never))) {
+  } else if (last !== undefined && !endsBlock(last)) {
     line('  throw unreachableHere();');
   }
   return lines;

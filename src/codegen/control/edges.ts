@@ -1,7 +1,7 @@
 /**
  * How a line goes on to other instructions: every control printer (instructions/index.ts) writes
  * its edges through an `Edges` the entry hands it, never `pc` or a label itself, so no printer
- * knows whether its entry is printed jumping through `pc` (./jumping.ts) or structured (./structured.ts).
+ * knows whether its entry is printed jumping through `pc` (./jumping.ts) or structured (./structured/).
  *
  * - An entry's body is lines, each printed by a `LinePrinter` handed its edges, whichever form the
  *   body takes.

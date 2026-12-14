@@ -10,7 +10,8 @@
  * write `esc` where the form's code keeps what it is given, each an owned parameter: 68,677
  * brotli bytes. Catches listing only what may own where something may panic, and nodes built
  * held: 527,221 raw and 59,630 brotli bytes. Entries printed as blocks and loops, not jumping
- * through `pc` (js-minify P3): 488,576 raw and 55,398 brotli bytes.
+ * through `pc`, a choice's arms entered once held under its `if`/`else` or `case`s (js-minify
+ * P3): 484,535 raw and 54,851 brotli bytes.
  */
 
 import { brotliCompressSync } from 'node:zlib';
@@ -20,7 +21,7 @@ import { releaseModule } from '../codegen/build/built-module.ts';
 import { supplierDemo } from './bench-programs.test-kit.ts';
 
 /** The last measured size, rounded up: raw and brotli bytes of `supplierForm`'s release module. */
-const limits = { raw: 489_000, brotli: 56_000 };
+const limits = { raw: 485_000, brotli: 55_000 };
 
 it('the supplier form built for release alone stays within its size budget', {
   timeout: slowTestTimeout,

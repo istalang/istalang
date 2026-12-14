@@ -1,7 +1,7 @@
 /**
  * A code entry's control-flow graph: its blocks, each named by its first instruction, the edges
  * between them, their dominators and loops (foundation/structures/graphs/dominators.ts), which
- * printing an entry as structured code reads (codegen/structured.ts).
+ * printing an entry as structured code reads (codegen/control/structured/).
  *
  * - **A block starts** at the entry, at every label an instruction names, and after every
  *   instruction that names one or never goes on (`endsBlock`), so control enters a block only at
