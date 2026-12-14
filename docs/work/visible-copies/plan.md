@@ -275,6 +275,9 @@ js-minify's research (its `research/ir-level.md` §1, §4): catch lists and post
 clears name every counted register. A register enters a function's catch only if it may own a value
 at an instruction that may throw; a clear is emitted only where the register is read afterwards
 (a catch included). "May throw" is a field of the existing `effectOf` table, not a second table.
+Shared with js-minify: its first commit is structural, `emptyBefore` moved to
+`src/definition/analysis/empty-registers.ts` (a new layer in `dependency-layers.mjs`) plus the
+may-throw field; js-minify builds on that commit.
 - Supplier and order release modules shrink by the measured ~12% of release code, give or take 2%.
 - A test throws from every may-throw instruction kind with an owned value live, and the run's
   holder counts are exact afterwards (no leak); verify passes.
