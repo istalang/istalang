@@ -1,0 +1,9 @@
+# Asked at install, its type drawing the form. A case reads it once and keeps it (§17.2).
+
+import Duration from '/std/time'
+
+struct LeaveSettings:
+  yearlyDays: Int = 26
+  remindAfter: Duration = 2d
+
+extern settings: LeaveSettings

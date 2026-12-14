@@ -1,0 +1,11 @@
+# Reading the app's tables from live entries the server runs (validate, views): no commit.
+
+import Decodable from '/std/json'
+import * as store from './_store'
+import Query, Row from './data'
+
+live async fn find<R: Decodable>(query: Query<R>, limit: Int = 100) -> Array<Row<R>>:
+  await store.findRows(query, limit)
+
+live async fn first<R: Decodable>(query: Query<R>) -> Row<R>?:
+  (await find(query, limit: 1)).at(0)

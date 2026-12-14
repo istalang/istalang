@@ -1,0 +1,71 @@
+# The leave request's start form; app.ista wires it to the case it starts.
+
+import * as forms, Input, Output, Problems from '/lib/bpms/forms'
+import * as checks from '/lib/forms/form-builder/forms/checks'
+import Viewer from '/lib/bpms/people'
+import Graph from '/lib/forms/form-builder/computed/computed'
+import Form as Built from '/lib/forms/form-builder/forms/form'
+import Field, Group from '/lib/forms/form-builder/forms/model'
+import FieldWidget, LayoutWidget, ValueKind from '/lib/forms/form-builder/forms/tree'
+import FieldView, LayoutView, Place, View from '/lib/forms/form-builder/forms/views'
+import daysLeft from './balances'
+
+struct Model:
+  from: Field<String>
+  days: Field<Int>
+  reason: Field<String>
+
+type Seen = Group<Model>.Seen
+type Request = Group<Model>.Data
+
+fn _view(at: Place, m: Model) -> View:
+  LayoutView{
+    key: "n1"
+    widget: fn(): LayoutWidget.Section(
+      title: "Request leave"
+      description: none
+      collapsible: none
+      labels: none
+    )
+    children: [
+      fn at: FieldView{
+        key: "from"
+        field: m.from
+        widget: fn(): FieldWidget.Datepicker
+        kind: ValueKind.Date
+        label: "From"
+        checks: [checks.answered()]
+      }.build(at)
+      fn at: FieldView{
+        key: "days"
+        field: m.days
+        widget: fn(): FieldWidget.Input(none)
+        kind: ValueKind.Integer
+        label: "Days"
+        checks: [checks.answered(), checks.min(fn(): 1)]
+      }.build(at)
+      fn at: FieldView{
+        key: "reason"
+        field: m.reason
+        widget: fn(): FieldWidget.Textarea(3)
+        kind: ValueKind.Text
+        label: "Reason"
+        checks: [checks.answered()]
+      }.build(at)
+    ]
+  }.build(at)
+
+fn _open(draft: Seen?) -> Built<Model>:
+  const graph = new Graph{}
+  const model = Group.make<Model>(graph, draft)
+  Built.open(graph, model, fn at: _view(at, model.fields))
+
+# The form. In the browser it serves until a valid submit; on the server it checks the submitted
+# value, adding what only the server knows: the days left.
+live async fn request(params: Unit, viewer: Viewer, input: Input<Seen>) -> Output<Seen, Request>:
+  const person = viewer.person.id
+  await forms.run(_open, input) {
+    const left = await daysLeft(person)
+    if it.days > left: ["days": [`Only ${left} days of leave left`]]
+    else: none
+  }

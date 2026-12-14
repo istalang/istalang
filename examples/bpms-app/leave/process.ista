@@ -1,0 +1,92 @@
+# The leave case: the approver decides, reminded while they wait, unless the requester cancels
+# first; an approval takes the days. The case is a context (§17.1): its constants are its own.
+
+import * as cases from '/lib/bpms/cases'
+import * as data from '/lib/bpms/data'
+import * as notify from '/lib/bpms/notify'
+import * as time from '/std/time'
+import Answer from '/lib/bpms/forms'
+import ask, Audience from '/lib/bpms/inbox'
+import Person, Viewer from '/lib/bpms/people'
+import Inbox from '/std/inbox'
+import app from './app'
+import Decision, Params from './approve'
+import Balance, balanceOf, balances from './balances'
+import Request from './request'
+import approvers from './roles'
+import settings from './settings'
+
+struct Cancel { by: Person, reason: String }
+
+# What reaches this case from outside while it runs (§15.3).
+ista const cancels = Inbox.create<Cancel>()
+
+# The requester withdraws the request: the host runs this in the case's context (M1).
+ista fn cancel(by: Viewer, reason: String):
+  cancels.send(Cancel{by: by.person, reason})
+
+# How the wait for the approver ended.
+enum Outcome:
+  Answered(decision: Decision)
+  Withdrawn(cancel: Cancel)
+
+ista async fn run(by: Person, request: Request) -> String:
+  cases.stage("Waiting for the approver", ["days": `${request.days}`, "from": request.from])
+  const approval = ask(
+    to: Audience.AnyOf(approvers)
+    form: app.forms.approve
+    params: Params{
+      requester: by.name
+      days: request.days
+      from: request.from
+      reason: request.reason
+    }
+    title: `Leave for ${by.name}, ${request.days} days`
+  )
+  match await _decided(approval, by):
+    case Withdrawn(cancel): {
+      cases.stage("Cancelled", ["reason": cancel.reason])
+      "cancelled"
+    }
+    case Answered(decision): {
+      match decision.decision:
+        case "approve": {
+          match await balanceOf(by.id):
+            case None:
+              _ = await data.insert(
+                balances
+                Balance{
+                  person: by.id
+                  left: settings.yearlyDays - request.days
+                }
+              )
+            case row:
+              _ = await data.update(
+                balances.patch(row.id).set("left", row.data.left - request.days)
+              )
+          cases.stage("Approved", ["comment": decision.comment])
+          "approved"
+        }
+        case "reject": {
+          cases.stage("Rejected", ["comment": decision.comment])
+          "rejected"
+        }
+    }
+
+# Waits for the approver's answer, reminding the approvers while it waits, or for a cancel. Each
+# wait commits (§14); a reminder loses nothing, since `approval` is held by the caller (§15.4).
+ista async fn _decided(approval: Future<Answer<Decision>, Ista>, by: Person) -> Outcome:
+  let reminder = time.delay(settings.remindAfter)
+  while true: {
+    @Waypoint{"approval"}
+    const next: Outcome? = await select:
+      case approval as answer: Answered(answer.data)
+      case cancels.receive() as cancel: Withdrawn(cancel)
+      case reminder: {
+        notify.send(Audience.AnyOf(approvers), `${by.name}'s leave is waiting for your decision`)
+        reminder = time.delay(1d)
+        none
+      }
+    if next is Outcome as outcome: return outcome
+  }
+  panic("unreachable")

@@ -1,0 +1,8 @@
+# The host's table operations, live: ista code reaches them through jobs (data.ista).
+
+import Decodable, Encodable from '/std/json'
+import Patch, Query, Row, RowId from './data'
+
+extern live async fn findRows<R: Decodable>(query: Query<R>, limit: Int) -> Array<Row<R>>
+extern live async fn insertRow<R: Encodable>(op: String, table: String, row: R) -> RowId
+extern live async fn updateRow<R>(op: String, patch: Patch<R>) -> Bool

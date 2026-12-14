@@ -1,0 +1,65 @@
+# The approver's task: a form a workflow asks with. Its data has the outcome and a comment.
+
+import * as forms, Input, Output from '/lib/bpms/forms'
+import * as checks from '/lib/forms/form-builder/forms/checks'
+import Viewer from '/lib/bpms/people'
+import Graph from '/lib/forms/form-builder/computed/computed'
+import Form as Built from '/lib/forms/form-builder/forms/form'
+import Field, Group from '/lib/forms/form-builder/forms/model'
+import FieldWidget, LayoutWidget, ValueKind from '/lib/forms/form-builder/forms/tree'
+import FieldView, Item, LayoutView, Options, Place, View from '/lib/forms/form-builder/forms/views'
+
+# What the approver sees, given by the case when it asks.
+struct Params:
+  requester: String
+  days: Int
+  from: String
+  reason: String
+
+struct Model:
+  decision: Field<"approve" | "reject">
+  comment: Field<String>
+
+type Seen = Group<Model>.Seen
+type Decision = Group<Model>.Data
+
+fn _view(at: Place, m: Model, p: Params) -> View:
+  LayoutView{
+    key: "n1"
+    widget: fn(): LayoutWidget.Section(
+      title: `${p.requester}: ${p.days} days from ${p.from}`
+      description: p.reason
+      collapsible: none
+      labels: none
+    )
+    children: [
+      fn at: FieldView{
+        key: "decision"
+        field: m.decision
+        widget: fn(): FieldWidget.Segmented
+        kind: ValueKind.Text
+        label: "Decision"
+        checks: [checks.answered()]
+        options: Options.Items([
+          Item{value: "approve", label: "Approve"}
+          Item{value: "reject", label: "Reject"}
+        ])
+      }.build(at)
+      fn at: FieldView{
+        key: "comment"
+        field: m.comment
+        widget: fn(): FieldWidget.Textarea(3)
+        kind: ValueKind.Text
+        label: "Comment"
+        checks: [checks.answered()]
+      }.build(at)
+    ]
+  }.build(at)
+
+fn _open(params: Params, draft: Seen?) -> Built<Model>:
+  const graph = new Graph{}
+  const model = Group.make<Model>(graph, draft)
+  Built.open(graph, model, fn at: _view(at, model.fields, params))
+
+live async fn approve(params: Params, viewer: Viewer, input: Input<Seen>) -> Output<Seen, Decision>:
+  await forms.run(fn(draft: Seen?): _open(params, draft), input)

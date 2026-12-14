@@ -1,0 +1,52 @@
+# Forms: one live function per form, run by the browser to fill it and by the server to check it,
+# wired in the app's `App` value as a `Form`:
+#
+#   live async fn request(params: P, viewer: Viewer, input: Input<S>) -> Output<S, D>
+#
+# The host starts it with `Serve(draft)` in the browser, which ends with `Submitted(value)`, and with
+# `Check(value)` on the server before a start or a resume (`Valid(data)` or `Invalid(problems)`).
+# `run` does both over the forms runtime; a form adds its server-only checks as `check`.
+
+import Form as Built, Problems from '/lib/forms/form-builder/forms/form'
+import FormNode, Group from '/lib/forms/form-builder/forms/model'
+import Time from '/std/time'
+import Person from './people'
+
+export Problems from '/lib/forms/form-builder/forms/form'
+
+enum Input<S> { Serve(draft: S?), Check(value: S) }
+
+enum Output<S, D>:
+  Submitted(value: S)
+  Valid(data: D)
+  Invalid(problems: Problems)
+
+# A form run either way: `open` builds it, from a draft or empty.
+live async fn run<M: { [_]: FormNode }>(
+  open: sendable fn(Group<M>.Seen?) -> Built<M>
+  esc input: Input<Group<M>.Seen>
+) -> Output<Group<M>.Seen, Group<M>.Data>:
+  await run(open, input) fn data: none
+
+# The same, with checks only the server can make, after the form's own.
+live async fn run<M: { [_]: FormNode }>(
+  open: sendable fn(Group<M>.Seen?) -> Built<M>
+  esc input: Input<Group<M>.Seen>
+  check: sendable live async fn(Group<M>.Data) -> Problems?
+) -> Output<Group<M>.Seen, Group<M>.Data>:
+  match input:
+    case Serve(draft): Submitted(await open(draft).serve())
+    case Check(value): {
+      const checked = clone(open(none).validate(value))
+      match checked:
+        case Err(problems): Invalid(problems)
+        case Ok(data): {
+          const extra = await check(data)
+          match extra:
+            case None: Valid(data)
+            case problems: Invalid(problems)
+        }
+    }
+
+# A checked answer, as the host resumes an ask with it.
+struct Answer<D> { by: Person, at: Time, data: D }
