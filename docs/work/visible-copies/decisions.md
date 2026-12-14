@@ -63,3 +63,4 @@ tags: [decisions, autopilot]
 | 2026-12-14 | merge re-review (kolu) approve; reach-state/index.ts 434 raw lines left as is: tsm cohesion (the repo's size gate) passes it, as it did at 422 on main; contracts path resolves once task done re-archives | gate is tsm, not wc |
 | 2026-12-14 | Revived for js-minify research items (P7a catches/clears, P7b born-held) plus B266 (P6) and P73 small fixes with a generic-T measurement (P7c); F43, P74, Q242 left out | human asked; B266 the only high item; P6 first so P7c deletions are checked |
 | 2026-12-14 | P7a owns the move of emptyBefore to definition/analysis/ and the effectOf may-throw field, as its first commit; js-minify merges that commit instead of a main landing ahead of the task | berove asked for it first; herd lands a task in main whole |
+| 2026-12-14 | js-minify waits for this task to land and replans on main; no shared commit | human: one rebase and stale baselines avoided |
