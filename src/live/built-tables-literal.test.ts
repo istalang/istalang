@@ -9,7 +9,7 @@ import { expect, it } from 'vitest';
 import { slowTestTimeout } from '../../test/timeouts.ts';
 import { builtModule, releaseModule } from '../codegen/build/built-module.ts';
 import { compiledEncoded } from '../compiler/compile.test-kit.ts';
-import { builtProgram } from './built-program.test-kit.ts';
+import { endedAs } from './built-program.test-kit.ts';
 
 const source = [
   "import * as json from '/std/json'",
@@ -31,12 +31,6 @@ const expected = [
 
 const { definition } = compiledEncoded(source);
 
-/** What `main` finishes with in the module `text`, or its failure. */
-async function mainOf(text: string): Promise<string> {
-  const ended = await (await builtProgram(text)).start({ externs: {} });
-  return ended.kind === 'finished' ? ended.text : `${ended.kind}: ${JSON.stringify(ended)}`;
-}
-
 it.each([
   ['debug', builtModule(definition)],
   ['release', releaseModule(definition)],
@@ -47,6 +41,6 @@ it.each([
   },
   async (_build, text) => {
     // `main` returns a String holding JSON, which the run's text encodes once more.
-    expect(JSON.parse(JSON.parse(await mainOf(text)) as string)).toEqual(expected);
+    expect(JSON.parse(JSON.parse(await endedAs(text, {})) as string)).toEqual(expected);
   },
 );
