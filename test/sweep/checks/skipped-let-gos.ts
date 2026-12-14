@@ -9,9 +9,9 @@
 
 import { expect } from 'vitest';
 import { emptyBefore } from '../../../src/definition/analysis/empty-registers.ts';
+import { owningIn } from '../../../src/definition/analysis/forward.ts';
 import type { CodeFunction } from '../../../src/definition/tables/functions.ts';
 import type { RunType } from '../../../src/definition/tables/types.ts';
-import { owningIn } from '../../../src/definition/validation/forward.ts';
 import { mayOwnBefore } from '../../../src/definition/validation/ownership.ts';
 import type { ProgramSubject } from '../../golden/subjects.ts';
 import { type Check, compiledOf } from '../swept.ts';

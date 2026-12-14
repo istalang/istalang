@@ -26,7 +26,7 @@ import type { CodeFunction } from '../tables/functions.ts';
 import type { Definition } from '../tables/index.ts';
 import { reachesDisposable } from '../tables/type-facts.ts';
 import type { RunType } from '../tables/types.ts';
-import { borrowSources } from './forward.ts';
+import { borrowSources } from './borrows.ts';
 import { ownershipIssues, owningBefore } from './ownership.ts';
 
 /**

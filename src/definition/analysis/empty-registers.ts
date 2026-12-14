@@ -3,7 +3,7 @@
  * (`emptyBefore`), for a backend to skip: most let-gos at a scope's end are of registers a move at
  * their last use emptied already.
  *
- * - **The verifier's effects** (../validation/ownership.ts `effectOf`), over a lattice
+ * - **The verifier's effects** (../instructions/effects.ts `effectOf`), over a lattice
  *   of its own: whether a register may own, joined by union. The verifier's full states cost a
  *   build several times what emitting it does, and nothing on a build's path validates first, so
  *   none are at hand to reuse.
@@ -14,10 +14,10 @@
  */
 
 import { memo } from '../../foundation/structures/memo/index.ts';
+import { effectOf } from '../instructions/effects.ts';
 import type { Register } from '../operands.ts';
 import { type CodeFunction, ownsParameters } from '../tables/functions.ts';
-import { forwardAnalysis, owningIn } from '../validation/forward.ts';
-import { effectOf } from '../validation/ownership.ts';
+import { forwardAnalysis, owningIn } from './forward.ts';
 
 const statesOf = new WeakMap<CodeFunction, readonly (readonly boolean[] | undefined)[]>();
 
