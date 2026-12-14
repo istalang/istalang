@@ -17,14 +17,10 @@
  * - **Updates are weak.** A node's own relations are replaced only when it is given a new value
  *   (`fresh`); what a write adds to what reaches its holder is only ever added, since the holder's
  *   other paths still stand.
- * - **Through `clone`s alone** (proposal 25B, rule 2): a `clone`'s value shares with what it was
- *   cloned from by pairs that remember the values the `clone`s gave (`via`), and so does every pair
- *   derived through one (`through`); any other way of adding a pair makes it plain for good. The
- *   copy demands take a holder found only so as a `clone`'s partner (../../copy-openings/index.ts).
- * - **Through a captured variable's cell:** a cell holds the variable's value as its storage, so
- *   every pair a cell is in is through it, and so is every pair derived through one (via.ts): what
- *   reaches a value through a cell alone, a closure that captured it, what holds that closure, or
- *   what code nobody sees relates to the cell, the copy demands count as no second holder of it.
+ * - **Related other than plainly:** through `clone`s alone, a captured variable's cell, or by
+ *   types (via.ts); a pair derived through one is through it too (`through`), and a cell's every
+ *   pair is through it. Any other way of adding a pair makes it plain for good. The copy demands
+ *   read the trace (../../copy-openings/holders.ts).
  * - Mutable, so one operation's update is no copy; the runner copies at each block's start
  *   (`clone`), and paths join by union.
  */

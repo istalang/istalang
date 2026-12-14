@@ -136,6 +136,9 @@ area is the implementer's.
 - An opening of a handle's state (`h->items` in a callee, a place given by `&` behind a handle) is
   lifted only to the input path that is that state, at every level; an opening of a value, to the
   inputs that are, hold or reach it. What reaches state shares it through the handle, never copies it.
+- `Effect.byTypes` says an effect holds only by types, as code nobody sees may relate what it
+  reaches (`unseen/index.ts closeOver`): applied at a call, its relation carries the `byTypes`
+  trace (`reach-state/via.ts`), which a holder search ignores unless the holder is state.
 - Lend facts are summary fields: `lendsToAsync`, `lendsToCalls` (`LentToCall { place, call }`).
 - `Lifetimes.summaryAt(call): CallSummary`, instantiated through the call's types, is the one
   question P3b, P3c and P4a ask of a call.
