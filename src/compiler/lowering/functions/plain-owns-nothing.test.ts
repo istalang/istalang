@@ -48,17 +48,13 @@ ista async fn _main():
   String(total)
 `;
 
-/** Every register a let-go or a return's `releasing` names in `definition`, as `entry: rN at pc (kind)`, by lifetime. */
+/** Every register a let-go or a return's `releasing` names in `definition` (`effectOf`), as `entry: rN at pc (kind)`, by lifetime. */
 function letGoRegisters(definition: Definition): Record<'plain' | 'counted', string[]> {
   const named: Record<'plain' | 'counted', string[]> = { plain: [], counted: [] };
   for (const entry of definition.functions) {
     if (entry.kind === 'code') {
       entry.instructions.forEach((instruction, pc) => {
-        const released = [
-          ...effectOf(entry, instruction).letGo,
-          ...(instruction.kind === 'return' ? instruction.releasing : []),
-        ];
-        for (const register of released) {
+        for (const register of effectOf(entry, instruction).letGo) {
           const type = entry.registers[register]?.type;
           if (type !== undefined) {
             named[lifetimeOf(definition.types, type)].push(
