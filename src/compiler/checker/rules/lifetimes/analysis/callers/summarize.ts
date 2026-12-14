@@ -162,17 +162,21 @@ function effectsOf(
   );
 }
 
-/** What `from` came to reach of `to` by `joined` that it didn't at `entry`, if anything. */
+/**
+ * What `from` came to reach of `to` by `joined` that it didn't at `entry`, if anything; by types
+ * alone where every way it does is (`byTypes`, ../state/reach-state/via.ts).
+ */
 function effectOf(
   analysis: BodyAnalysis,
   { entry, joined }: { readonly entry: FlowState; readonly joined: FlowState },
   { from, to }: { readonly from: Candidate; readonly to: Candidate },
   rootOf: (input: Input) => NodeId | undefined,
 ): Effect | undefined {
+  const { reach } = joined;
   if (from.node === to.node) {
     // No input reaches itself as given: one that does now holds parts reaching each other.
-    return joined.reach.reaches(from.node, from.node)
-      ? { from: from.input, to: from.input, inside: false, lands: 'behind' }
+    return reach.reaches(from.node, from.node)
+      ? { from: from.input, to: from.input, inside: false, lands: 'behind', byTypes: false }
       : undefined;
   }
   // Parts of one input start apart; inputs related as given relate their parts as given too.
@@ -186,18 +190,30 @@ function effectOf(
   ) {
     return undefined;
   }
+  const typed = (node: NodeId) => heldByTypes(reach, from.node, node);
+  const effect = (inside: boolean, lands: Effect['lands'], byTypes: boolean): Effect => ({
+    from: from.input,
+    to: to.input,
+    inside,
+    lands,
+    byTypes,
+  });
   // A reference parameter is its caller's place: a value it holds that may be `to` holds `to`.
-  const holds = analysis.references.has(from.node) && joined.reach.aliases(from.node, to.node);
-  if (holds) {
-    return { from: from.input, to: to.input, inside: false, lands: 'in' };
+  if (analysis.references.has(from.node) && reach.aliases(from.node, to.node)) {
+    return effect(false, 'in', typed(to.node));
   }
-  if (joined.reach.reaches(from.node, to.node)) {
-    return { from: from.input, to: to.input, inside: false, lands: 'behind' };
+  if (reach.reaches(from.node, to.node)) {
+    return effect(false, 'behind', typed(to.node));
   }
   // `from` comes to reach what `to` holds: something read out of it, or sharing with it.
-  return joined.reach.reachedFrom(from.node).some((node) => joined.reach.carriedBy(node, to.node))
-    ? { from: from.input, to: to.input, inside: true, lands: 'behind' }
-    : undefined;
+  const carried = reach.reachedFrom(from.node).filter((node) => reach.carriedBy(node, to.node));
+  return carried.length > 0 ? effect(true, 'behind', carried.every(typed)) : undefined;
+}
+
+/** Whether `holder` holds `node` by types alone (../state/reach-state/via.ts). */
+function heldByTypes(reach: ReachState, holder: NodeId, node: NodeId): boolean {
+  const held = reach.heldBy(holder, node);
+  return held !== 'plain' && held !== false && held.byTypes;
 }
 
 /**

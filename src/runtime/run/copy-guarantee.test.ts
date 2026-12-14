@@ -25,6 +25,8 @@ fn pair(xs: Array<Int>) -> (Array<Int>, Array<Int>): (xs, clone(xs))
 fn grow(h: Hold): h->items.push(1)
 shared struct State { pair: Pair }
 fn bump(x: &Int): x += 1
+fn callIt(f: fn()): f()
+shared struct Keep { f: fn() }
 `;
 
 /** How `body` (a `fn main() -> Int`'s body) fares: the checker's problems, or how its run ended. */
@@ -118,6 +120,14 @@ const programs: Readonly<Record<string, string>> = {
     'let xs = [1]\nconst h = new Hold{items: xs}\nbump(&h->items[0])\nxs.length()',
   'an element of a handle field part lent while a variable shares the part':
     'let p = Pair{a: [1]}\nconst s = new State{pair: p}\nbump(&s->pair.a[0])\np.a.length()',
+  'a closure writing a captured variable, called while another holds its value':
+    'let xs = [1]\nconst f = fn(): xs.push(2)\nconst kept = xs\nf()\nkept.length()',
+  'a closure writing a captured variable, passed to a call running it':
+    'let xs = [1]\nconst kept = xs\ncallIt(fn(): xs.push(2))\nkept.length()',
+  'a closure writing a captured variable, kept in a handle and called from it':
+    'let xs = [1]\nconst k = new Keep{f: fn(): xs.push(2)}\nconst kept = xs\nconst g = k->f\ng()\nkept.length()',
+  'a deferred write to a captured variable held at block end':
+    'let xs = [1]\nconst kept = {\n  const cleanup = onExit(fn(): xs.push(2))\n  xs\n}\nkept.length() + xs.length()',
 };
 
 describe('a program the checker accepts', () => {

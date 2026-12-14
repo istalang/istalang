@@ -21,9 +21,10 @@
  *   cloned from by pairs that remember the values the `clone`s gave (`via`), and so does every pair
  *   derived through one (`through`); any other way of adding a pair makes it plain for good. The
  *   copy demands take a holder found only so as a `clone`'s partner (../../copy-openings/index.ts).
- * - **Through a captured variable's cell:** a closure holds the cell it captured as that
- *   variable's storage, so what it comes to reach through the cell it reaches through it alone
- *   (via.ts), which the copy demands count as no second holder of the variable's value.
+ * - **Through a captured variable's cell:** a cell holds the variable's value as its storage, so
+ *   every pair a cell is in is through it, and so is every pair derived through one (via.ts): what
+ *   reaches a value through a cell alone, a closure that captured it, what holds that closure, or
+ *   what code nobody sees relates to the cell, the copy demands count as no second holder of it.
  * - Mutable, so one operation's update is no copy; the runner copies at each block's start
  *   (`clone`), and paths join by union.
  */
@@ -33,7 +34,7 @@ import { type Allowed, anything } from './allowed.ts';
 import { NodeNumbering } from './node-numbering.ts';
 import { NodeRelation } from './node-relation.ts';
 import { holdVia, TracedRelation } from './traced-relation.ts';
-import { type Trace, through, type Via } from './via.ts';
+import { type Trace, through, throughCell, type Via } from './via.ts';
 
 export class ReachState {
   readonly #numbering: NodeNumbering;
@@ -224,10 +225,17 @@ export class ReachState {
 
   addReach(from: NodeId, to: NodeId, via?: Via): void {
     if ((from !== to || this.#live.has(from)) && this.#allowed.reach(from, to)) {
-      this.#reach.add(from, to, via);
-      this.addShare(from, to, via);
+      const traced = this.#throughCells(via, from);
+      this.#reach.add(from, to, traced);
+      this.addShare(from, to, traced);
       this.#carry(from, to);
     }
+  }
+
+  /** `via`, and through each of `nodes` that is a captured variable's cell (via.ts). */
+  #throughCells(via: Via, ...nodes: readonly NodeId[]): Via {
+    const cells = nodes.filter((node) => this.#allowed.cell(node));
+    return cells.length === 0 ? via : through(via, ...cells.map(throughCell));
   }
 
   addAlias(first: NodeId, second: NodeId, via?: Via): void {
@@ -244,17 +252,19 @@ export class ReachState {
     if (first === second || !this.#allowed.alias(first, second)) {
       return false;
     }
-    this.#alias.add(first, second, via);
-    this.#alias.add(second, first, via);
-    this.addShare(first, second, via);
+    const traced = this.#throughCells(via, first, second);
+    this.#alias.add(first, second, traced);
+    this.#alias.add(second, first, traced);
+    this.addShare(first, second, traced);
     this.#carry(first, second);
     return true;
   }
 
   addShare(first: NodeId, second: NodeId, via?: Via): void {
     if (first !== second && this.#allowed.share(first, second)) {
-      this.#share.add(first, second, via);
-      this.#share.add(second, first, via);
+      const traced = this.#throughCells(via, first, second);
+      this.#share.add(first, second, traced);
+      this.#share.add(second, first, traced);
     }
   }
 

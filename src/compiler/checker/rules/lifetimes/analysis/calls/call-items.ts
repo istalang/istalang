@@ -77,8 +77,9 @@ function reassigned(at: At, { owner, place }: Bound): void {
 /**
  * A place in a cell or a handle's state opened: the state written, and the value opened all the
  * same for the demands, a place's own value, an element its root only reaches among them. A
- * handle's is opened for this function's callers too, in the input paths naming it (`h->items`);
- * a cell is a variable's, which no caller reads in place.
+ * handle's is opened for this function's callers too, in the input paths naming it (`h->items`),
+ * and so is a cell a closure captured, its maker's variable; a cell of this function's own is a
+ * variable no caller reads in place.
  */
 function heapOpened(
   at: At,
@@ -89,12 +90,18 @@ function heapOpened(
     place === undefined
       ? undefined
       : placeNodeOf(at, place, (node) => materialize(at.analysis.nodes, at.state, node));
-  if (value === undefined || at.analysis.nodes.isCellNode(owner.holder.node)) {
+  if (value === undefined || isOwnCell(at, owner.holder.node)) {
     noteCopyOpenings(at, value === undefined ? nodes : [value], false);
   } else {
     opened(at, [value], type);
   }
   written(at, [owner.holder.node], owner.holder.type);
+}
+
+/** Whether `node` is the cell of a variable of this function's own, not one it captured. */
+function isOwnCell({ analysis }: At, node: NodeId): boolean {
+  const { nodes } = analysis;
+  return nodes.isCellNode(node) && !nodes.inputs.some((slot) => slot.node === node);
 }
 
 /** Notes that the future `into` an async call gives may open the places its callee opens. */

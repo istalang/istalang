@@ -97,7 +97,7 @@ function givenContent(nodes: Nodes, reach: ReachState, slot: InputSlot): NodeId 
 /**
  * The pairs `nodes`' types allow: a node whose type isn't known allows any. What is read out of
  * the function's inputs, and their parts, is followed back to them: findings are lifted only to
- * those (../callers/inputs.ts).
+ * those (../callers/inputs.ts). A captured variable's cell, a capture of it among them, is one.
  */
 function allowedBy(nodes: Nodes, pairs: ReachPairs): Allowed {
   const numbers = new Map<NodeId, number>();
@@ -115,5 +115,6 @@ function allowedBy(nodes: Nodes, pairs: ReachPairs): Allowed {
           isInputRooted(nodes, node) ||
           nodes.inputs.some((slot) => slot.node === node || slot.value === node),
       ),
+    cell: (node) => nodes.isCellNode(node),
   };
 }

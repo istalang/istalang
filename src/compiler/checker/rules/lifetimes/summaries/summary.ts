@@ -29,7 +29,14 @@ import { sameItems } from '../../../../../foundation/structures/equality.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { cyclePathOf } from '../findings/reports.ts';
-import { exactInputKey, type Input, type InvokedInput, invokedKey, sameInput } from '../input.ts';
+import {
+  exactInputKey,
+  type Input,
+  type InvokedInput,
+  invokedKey,
+  rootInput,
+  sameInput,
+} from '../input.ts';
 import { canonicalValue, joinedValue, mappedValue, sameValue } from './given-value.ts';
 import {
   type Conversion,
@@ -266,6 +273,14 @@ export const emptySummary: Summary = summaryBy((name) => summaryFields[name].emp
  */
 export function summaryOf(summary: Summary): Summary {
   return summaryBy((name) => summaryFields[name].canonical(summary[name]));
+}
+
+/** The positions of a closure's captures, by value or by cell, that `summary` reassigns or opens. */
+export function capturesWrittenBy(summary: Summary): readonly number[] {
+  return [...summary.reassigns, ...summary.opens.map(({ input }) => input)].flatMap((input) => {
+    const root = rootInput(input);
+    return root.kind === 'capture' || root.kind === 'cell' ? [root.index] : [];
+  });
 }
 
 /** Whether two summaries say alike, so a caller's analysis may stop at an edit keeping it. */

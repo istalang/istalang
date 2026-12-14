@@ -36,17 +36,6 @@ import type { Located, OpeningBase } from './index.ts';
 /** State the flow doesn't own, all one holder to the demands (the banner). */
 export const stateHolder: CopyHolder = { kind: 'kept' };
 
-/** A holder of a node, as a demand reads it (the banner). */
-export type CopyHolder =
-  | { readonly kind: 'value'; readonly value: ValueId }
-  | { readonly kind: 'kept' };
-
-/** A holder sharing an opened node through `clone`s alone, with the values those `clone`s gave. */
-export interface ClonePartner {
-  readonly holder: CopyHolder;
-  readonly via: readonly ValueId[];
-}
-
 /** A holder found of an opened node: plainly, or through the `clone`s that gave `via` alone. */
 interface FoundHolder {
   readonly holder: CopyHolder;
@@ -106,7 +95,7 @@ function holdersOf(
     ) {
       return [];
     }
-    const via = viaOf({ analysis, state }, { other, node, opener, own });
+    const via = viaOf({ analysis, state }, { other, node, opener, own, state: throughState });
     return via === 'none' ? [] : [{ holder, via }];
   });
 }
@@ -115,19 +104,26 @@ function holdersOf(
  * How `other` holds `node`: plainly (no `via`), or through `clone`s alone, or, for the opener's
  * own node (its value or a part inside it), is one with it by a `clone`: shares it through a
  * `clone` the opener or `other` came from through copies (`clonesOf`), as a `clone` and what it was
- * cloned from are one node; none where neither, or where it holds it only through a captured
- * variable's cell, that variable's storage, never a second holder. A share through a value a
- * `clone` gave, put into another, is of what that holds.
+ * cloned from are one node; none where neither, where it holds it only through a captured
+ * variable's cell, that variable's storage, or, holding as a value rather than as state, only by
+ * types, which only state can come to hold by (../state/reach-state/via.ts). A share through a value
+ * a `clone` gave, put into another, is of what that holds.
  */
 function viaOf(
   { analysis, state }: Located,
-  { other, node, opener, own }: OpenedNode & { readonly other: NodeId },
+  {
+    other,
+    node,
+    opener,
+    own,
+    state: asState,
+  }: OpenedNode & { readonly other: NodeId; readonly state: boolean },
 ): FoundHolder['via'] | 'none' {
   const held = state.reach.heldBy(other, node);
   if (held !== false) {
-    return held === 'plain' ? undefined : clonesAlone(held);
+    return held === 'plain' ? undefined : clonesAlone(held, asState);
   }
-  const shared = own ? clonesAlone(state.reach.sharedVia(other, node)) : 'none';
+  const shared = own ? clonesAlone(state.reach.sharedVia(other, node), asState) : 'none';
   if (shared === undefined || shared === 'none') {
     return 'none';
   }
@@ -138,12 +134,15 @@ function viaOf(
   return oneNode ? shared : 'none';
 }
 
-/** The `clone`s `via` is through alone; `none` where it is through a captured variable's cell. */
-function clonesAlone(via: Via): ReadonlySet<NodeId> | undefined | 'none' {
+/**
+ * The `clone`s `via` is through alone; `none` where it is through a captured variable's cell, or,
+ * unless held `asState`, by types (`viaOf`).
+ */
+function clonesAlone(via: Via, asState: boolean): ReadonlySet<NodeId> | undefined | 'none' {
   if (via === undefined) {
     return undefined;
   }
-  return via.cells.size > 0 ? 'none' : via.clones;
+  return via.cells.size > 0 || (via.byTypes && !asState) ? 'none' : via.clones;
 }
 
 /**
@@ -259,4 +258,15 @@ export function mayHoldNode({ nodes, context }: BodyAnalysis, holder: CopyHolder
     type.kind === 'function' ||
     futuresOf(nodes.flow).has(holder.value)
   );
+}
+
+/** A holder of a node, as a demand reads it (the banner). */
+export type CopyHolder =
+  | { readonly kind: 'value'; readonly value: ValueId }
+  | { readonly kind: 'kept' };
+
+/** A holder sharing an opened node through `clone`s alone, with the values those `clone`s gave. */
+export interface ClonePartner {
+  readonly holder: CopyHolder;
+  readonly via: readonly ValueId[];
 }

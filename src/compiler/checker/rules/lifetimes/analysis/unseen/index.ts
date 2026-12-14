@@ -34,6 +34,7 @@ import type { FlowState } from '../state/flow-state/facts.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 
 import { endPath } from '../state/paths.ts';
+import { byTypes, type Via } from '../state/reach-state/via.ts';
 import { cellMayChange } from '../state/value-change.ts';
 
 /**
@@ -271,7 +272,7 @@ function closeOver(
   for (const [index, [first, firstReach]] of reaches.entries()) {
     for (const [second, secondReach] of reaches.slice(index + 1)) {
       if (!(oneHandle(analysis, state, [first, second]) || callers([first, second]))) {
-        relateByTypes(state, [first, firstReach], [second, secondReach], held);
+        relateByTypes(state, [first, firstReach], [second, secondReach], { held, via: byTypes });
       }
     }
   }
@@ -286,7 +287,7 @@ function closeOver(
       ...state.reach.aliasesOf(each),
     ])) {
       if (!held.has(target)) {
-        state.reach.addReach(node, target);
+        state.reach.addReach(node, target, byTypes);
       }
     }
   }
@@ -316,25 +317,26 @@ function oneHandle(
 }
 
 /**
- * Relates two nodes as the declaration graph says values of their types may come to be; none comes
- * to hold a value `held` keeps out, nor to be one with it.
+ * Relates two nodes as the declaration graph says values of their types may come to be, through
+ * what `via` says (a relation by types alone, where code nobody sees relates what already was);
+ * none comes to hold a value `held` keeps out, nor to be one with it.
  */
 export function relateByTypes(
   state: Pick<FlowState, 'reach'>,
   [first, firstReach]: readonly [NodeId, HandleReach],
   [second, secondReach]: readonly [NodeId, HandleReach],
-  held: ReadonlySet<NodeId> = new Set(),
+  { held = new Set(), via }: { readonly held?: ReadonlySet<NodeId>; readonly via?: Via } = {},
 ): void {
   // A held value may come to hold what the code writes (a type parameter's may be a handle), but
   // nothing read back out of it makes its holder hold the held value whole.
   if (mayReach(firstReach, secondReach) && !held.has(second)) {
-    state.reach.addReach(first, second);
+    state.reach.addReach(first, second, via);
     if (!held.has(first)) {
       state.reach.addWhole(second, first);
     }
   }
   if (mayReach(secondReach, firstReach) && !held.has(first)) {
-    state.reach.addReach(second, first);
+    state.reach.addReach(second, first, via);
     if (!held.has(second)) {
       state.reach.addWhole(first, second);
     }
@@ -343,8 +345,8 @@ export function relateByTypes(
     return;
   }
   if (mayHoldOne(firstReach, secondReach)) {
-    state.reach.addAlias(first, second);
+    state.reach.addAlias(first, second, via);
   } else if (mayReachOne(firstReach, secondReach)) {
-    state.reach.addShare(first, second);
+    state.reach.addShare(first, second, via);
   }
 }

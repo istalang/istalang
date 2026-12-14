@@ -43,6 +43,7 @@ const effect: fc.Arbitrary<Effect> = fc.record({
   to: input,
   inside: fc.boolean(),
   lands: fc.constantFrom('in', 'behind'),
+  byTypes: fc.boolean(),
 });
 const relations = fc.array(
   fc.record({

@@ -17,7 +17,7 @@ ista async fn childWithBackground() -> Array<Int>:
   let xs = [10, 20]
   xs.push(30)
   const cleaningUp = background(ista fn(): { xs.push(999); xs[0] = 888 })
-  xs
+  clone(xs)
 
 live async fn main() -> Array<Int>:
   await runtime.run(runtime.id()) _main()

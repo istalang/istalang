@@ -27,7 +27,7 @@ ista async fn servingTwoCalls() -> (Array<Result<Int>>, Array<String>):
   await gate.put(())
   const firstReply = await first
   await gate.put(())
-  ([firstReply, await second], log)
+  ([firstReply, await second], clone(log))
 
 @Suite{"rpc"}
 fn rpcSuite() -> Array<Test>: [

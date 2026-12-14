@@ -47,6 +47,7 @@ import type { NodeId } from './state/node-numbering.ts';
 import type { Nodes } from './state/nodes.ts';
 import { endPathsFrom, endPathsThrough } from './state/paths.ts';
 import { link } from './state/reach-state/link.ts';
+import type { Via } from './state/reach-state/via.ts';
 import { runUnseen, type UnseenCall } from './unseen/index.ts';
 
 /** What analysing a nested function gives the body making its closure. */
@@ -233,9 +234,13 @@ export class BodyAnalysis {
     state: FlowState,
     holder: Written,
     value: NodeId,
-    { inside, apart }: { readonly inside: boolean; readonly apart?: ReadonlySet<NodeId> },
+    {
+      inside,
+      apart,
+      via,
+    }: { readonly inside: boolean; readonly apart?: ReadonlySet<NodeId>; readonly via?: Via },
   ): void {
-    link(state.reach, holder.node, value, { exact: holder.exact, inside, apart });
+    link(state.reach, holder.node, value, { exact: holder.exact, inside, apart, via });
     endPathsThrough(this.nodes, state, holder);
   }
 

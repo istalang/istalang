@@ -135,6 +135,7 @@ function keptEffects(kept: ReturnType<DeclarationReader['keepsOf']>): readonly E
       to: parameter(value),
       inside: false,
       lands: 'behind',
+      byTypes: false,
     })),
   );
 }
@@ -162,6 +163,7 @@ function escapingEffects(
             to: { kind: 'parameter', index: value } as const,
             inside: false,
             lands: 'behind',
+            byTypes: false,
           }))
       : [],
   );
