@@ -102,7 +102,7 @@ fn mock<...A, R, M: Persistence = Never>(
 ) -> Mock<Fn<A, R, M>>:
   const recorded = new Shared<Array<A>>{value: []}
   M fn answer(...arguments: A) -> R:
-    recorded->value.push(arguments)
+    recorded->value.push(clone(arguments))
     replacement(...arguments)
 
   # What is met is a holder beside the record, which goes on recording into its own.
@@ -324,16 +324,16 @@ struct FakeQueue<Q, T, K = String>:
   make: fn() -> Q
   _opened: _Opened<Q, K> = new _Opened<Q, K>{}
   _inboxes: _Inboxes<Q, T> = new _Inboxes<Q, T>{}
-  open: fn(K) -> Q = fn(key: K): _queueOf(_opened, make, key)
+  open: fn(K) -> Q = fn(key: K): _queueOf(_opened, make, clone(key))
   send: ista fn(Q, T) -> Unit = fn(queue: Q, message: T): _inboxOf(
     _inboxes
     _opened
-    queue
-  ).send(message)
+    clone(queue)
+  ).send(clone(message))
   receive: ista fn(Q) -> Future<T, Ista> = fn(queue: Q): _inboxOf(
     _inboxes
     _opened
-    queue
+    clone(queue)
   ).receive()
 
 shared struct _Opened<Q, K>:

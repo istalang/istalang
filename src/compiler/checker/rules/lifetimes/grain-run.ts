@@ -35,7 +35,7 @@ import { bodyFlowOf, hasBody } from '../flow/function-code.ts';
 import type { AnalysisContext } from './analysis/context.ts';
 import { grainPolicies } from './analysis/grains/policy.ts';
 import { type Analysis, analyze } from './analysis/index.ts';
-import { defaultsFound, withDefaults } from './declared.ts';
+import { defaultsFound, withCode, withDefaults } from './declared.ts';
 import { typeFactsOf } from './facts.ts';
 import {
   type DefaultResults,
@@ -216,6 +216,7 @@ export class GrainRun {
     const defaults = defaultsFound(this.#deps.checker, context, declaration, recursive);
     return {
       ...own,
+      ...withCode([own, defaults.code]),
       summary: withDefaults(own.summary, defaults),
       violations: [...own.violations, ...defaults.violations],
       defaults,

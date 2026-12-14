@@ -320,3 +320,40 @@ fn pair(xs: Array<Int>) -> (Array<Int>, Array<Int>): (xs, clone(xs))`;
     expect(reported(source)).toEqual(reportedNothing);
   });
 });
+
+describe('a parameter writing no word of its own', () => {
+  const rest = checkerDiagnostics.restParameterKept.code;
+  const keeper = 'shared struct Keeper { kept: Array<Array<Int>> = [] }\n';
+
+  it('a rest parameter kept is an error offering a clone, a cloned one none', () => {
+    expect(
+      reported(`${keeper}fn keepAll(into: Keeper, ...xs: Array<Int>): into->kept.push(xs)`),
+    ).toEqual({ codes: [rest], spanTexts: ['...xs: Array<Int>'] });
+    expect(
+      reported(`${keeper}fn keepAll(into: Keeper, ...xs: Array<Int>): into->kept.push(clone(xs))`),
+    ).toEqual(reportedNothing);
+  });
+
+  it("a pack kept is an error, one only handed on as a pack none: it carries its items' words", () => {
+    const recording = (kept: string) => `fn recorder<...A>(recorded: Shared<Array<A>>) -> Int:
+  fn answer(...arguments: A): recorded->value.push(${kept})
+  0`;
+    expect(reported(recording('arguments'))).toEqual({
+      codes: [rest],
+      spanTexts: ['...arguments: A'],
+    });
+    expect(reported(recording('clone(arguments)'))).toEqual(reportedNothing);
+    expect(
+      reported(`fn logged<...A, R>(esc f: fn(...A) -> R) -> fn(...A) -> R:
+  fn(...args: A) -> R: f(...args)`),
+    ).toEqual(reportedNothing);
+  });
+
+  it("a lambda a struct field's default makes keeps to its function type", () => {
+    expect(
+      reported(
+        `${keeper}struct Opener { into: Keeper, open: fn(Array<Int>) = fn(key: Array<Int>): into->kept.push(key) }`,
+      ),
+    ).toEqual({ codes: [codes.lambda], spanTexts: ['key: Array<Int>'] });
+  });
+});

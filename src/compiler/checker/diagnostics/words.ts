@@ -20,6 +20,11 @@ export const wordTemplates = {
     message: (name: string, _keptAt: readonly AnchoredSpan[]) =>
       `This lambda keeps '${name}', which its function type says it doesn't keep: keep a clone(${name}) instead (§6.4).`,
   },
+  restParameterKept: {
+    code: 5189,
+    message: (name: string, _keptAt: readonly AnchoredSpan[]) =>
+      `'${name}' is kept after the call, which a rest parameter can't say, its items' words being its pack's: keep a clone(${name}) instead (§6.1, §6.4).`,
+  },
   functionParameterEscapes: {
     code: 5182,
     message: (name: string) =>
