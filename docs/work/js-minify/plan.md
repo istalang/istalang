@@ -26,8 +26,8 @@ them. The pass takes over rules from lowering and codegen; each phase deletes wh
 Lifetimes are sensitive (a wrong release leaks or double-frees), so every phase gets review and QA,
 and the merge review is mandatory (parallel branches).
 
-Shared files (design.md § Ownership): P3 owns `codegen/entry.ts`'s printing, `control.ts` and the
-edge seam; P1 and P2 touch codegen only in `instructions/holders.ts` and the `EntryScope` fields
+Shared files (design.md § Ownership): P3 owned `codegen/entry.ts`'s printing and `codegen/control/` (the
+edge seam `edges.ts`); P1 and P2 touch codegen only in `instructions/holders.ts` and the `EntryScope` fields
 they retire. Each phase lowers `src/live/release-size.test.ts`'s supplier limits to its own
 measured size (rounded up to the next 1,000 bytes) and reports supplier and order release code,
 raw and brotli, against its base; the tech-lead re-measures and sets the limits after each merge.
@@ -69,7 +69,7 @@ compaction (the register half of `written-code.ts` `DroppedCode`).
 Codegen prints a code entry whose CFG is reducible as nested blocks, `if`/`else` and loops with
 labeled `break`/`continue`; frame entries and irreducible CFGs keep `for (;;) switch (pc)`. Every
 control printer writes an edge through one seam (design.md § Codegen's control flow).
-`foundation/structures/graphs/` gains generic `reversePostorder`, `dominators` and `loopForest`;
+`foundation/structures/graphs/` gains generic `reversePostorder`, `dominatorsOf` and `loopsOf`;
 `definition/analysis/cfg.ts` adapts them to `successorsOf`; lowering's `flow/layout.ts` drops its
 own `postorder` and `dominatedBy` for them. Debug information keeps one line per instruction.
 Closes tracker P70.
