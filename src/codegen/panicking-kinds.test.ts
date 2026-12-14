@@ -53,6 +53,7 @@ function helpers(throwing: string, unwound: unknown[][]): Record<string, unknown
     },
     unreachableHere: () => new Error('unreachable'),
     startsHere: () => false,
+    // biome-ignore lint/style/useNamingConvention: the name emitted code reads (emit.ts).
     NOT_REBOUND: Symbol('none'),
   };
   for (const name of [
@@ -80,8 +81,14 @@ function helpers(throwing: string, unwound: unknown[][]): Record<string, unknown
   return named;
 }
 
-/** What `unwound` was handed as `kind`'s line throws, r1 owning a value built before it. */
-function unwoundAt(kind: Instruction, throwing: string): unknown[][] {
+/**
+ * What `kind`'s line throws, and what `unwound` was handed as it does, r1 owning a value built
+ * before it.
+ */
+function unwoundAt(
+  kind: Instruction,
+  throwing: string,
+): { readonly thrown: unknown; readonly unwound: unknown[][] } {
   const entry = codeEntry(registers, [
     { kind: 'tuple', dst: 1, elements: [] },
     kind,
@@ -102,15 +109,22 @@ function unwoundAt(kind: Instruction, throwing: string): unknown[][] {
   const run = new Function(...Object.keys(named), `${lines.join('\n')}\nreturn f0;`)(
     ...Object.values(named),
   ) as () => unknown;
-  expect(run).toThrow(`${throwing} panics`);
-  return unwound;
+  let thrown: unknown;
+  try {
+    run();
+  } catch (error) {
+    thrown = error;
+  }
+  return { thrown, unwound };
 }
 
 describe('an instruction that may panic, panicking', () => {
   it.each(kinds.map(([kind, throwing]) => [kind.kind, kind, throwing] as const))(
     '%s hands the catch what a register owns there',
     (_, kind, throwing) => {
-      expect(unwoundAt(kind, throwing)).toEqual([expect.arrayContaining([{ built: true }])]);
+      const { thrown, unwound } = unwoundAt(kind, throwing);
+      expect(thrown).toEqual(new Error(`${throwing} panics`));
+      expect(unwound).toEqual([expect.arrayContaining([{ built: true }])]);
     },
   );
 });

@@ -23,9 +23,9 @@ export interface Effect {
   readonly taken: { readonly owned: readonly Register[]; readonly to: number } | undefined;
   /**
    * Whether it may raise a panic, which a termination's disposal passes over, unwinding through the
-   * call (runtime/run/holders/lifetimes `unwound`): a call, a resumed wait, a place's check, a
-   * value past a limit of the host (§12, §14). A let-go raises none there: a disposal's panic is
-   * passed over where it runs. Nor does a lowering bug's throw, which is no panic. A runtime helper
+   * call (runtime/run/holders/lifetimes `unwound`): a call, a place's check, a context constant's
+   * read or making, a value past a limit of the host (§12, §14). A let-go raises none there: a
+   * disposal's panic is passed over where it runs. Nor does a lowering bug's throw, which is no panic. A runtime helper
    * running out of the host's stack mid-line is not modelled: no line's own clears are exact then.
    */
   readonly mayPanic: boolean;
