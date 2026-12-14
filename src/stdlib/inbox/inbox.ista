@@ -68,7 +68,7 @@ ista fn pending<T>(self: Inbox<T>) -> Array<T>:
     select:
       case self->slot.take() as message: messages.push(message)
       else: waiting = false
-  const numbers = [for each in clone(self->queued): each.number]
+  const numbers = [for each in self->queued: each.number]
   self->queued = [
     for index in 0..messages.length(): Queued{
       number: numbers[index]

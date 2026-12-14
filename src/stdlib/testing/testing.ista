@@ -102,7 +102,7 @@ fn mock<...A, R, M: Persistence = Never>(
 ) -> Mock<Fn<A, R, M>>:
   const recorded = new Shared<Array<A>>{value: []}
   M fn answer(...arguments: A) -> R:
-    recorded->value.push(clone(arguments))
+    recorded->value.push(arguments)
     replacement(...arguments)
 
   # What is met is a holder beside the record, which goes on recording into its own.
@@ -276,10 +276,10 @@ ista fn _waitUntil(clock: _Clock, deadline: Time) -> Future<Unit, Ista>:
 
 # The slot of `deadline` among the clock's, added in its place when new.
 ista fn _deadlineAt(clock: _Clock, deadline: Time) -> Slot<Unit>:
-  for each in clone(clock->deadlines):
+  for each in clock->deadlines:
     if each.at == deadline: return each.passed
   const passed = Slot.create<Unit>()
-  const (due, later) = _splitDue(clone(clock->deadlines), deadline)
+  const (due, later) = _splitDue(clock->deadlines, deadline)
   clock->deadlines = [
     ...due
     _Deadline{at: deadline, passed}
@@ -303,7 +303,7 @@ ista async fn withClock(body: ista async fn(FakeClock) -> Unit):
 
 # Passes every deadline the clock has reached, earliest first, and lets go of them.
 ista fn _passDue(clock: _Clock):
-  const (due, later) = _splitDue(clone(clock->deadlines), clock->time->value)
+  const (due, later) = _splitDue(clock->deadlines, clock->time->value)
   clock->deadlines = clone(later)
   for each in due:
     const signal = each.passed.put(())
@@ -324,16 +324,16 @@ struct FakeQueue<Q, T, K = String>:
   make: fn() -> Q
   _opened: _Opened<Q, K> = new _Opened<Q, K>{}
   _inboxes: _Inboxes<Q, T> = new _Inboxes<Q, T>{}
-  open: fn(K) -> Q = fn(key: K): _queueOf(_opened, make, clone(key))
+  open: fn(K) -> Q = fn(key: K): _queueOf(_opened, make, key)
   send: ista fn(Q, T) -> Unit = fn(queue: Q, message: T): _inboxOf(
     _inboxes
     _opened
-    clone(queue)
-  ).send(clone(message))
+    queue
+  ).send(message)
   receive: ista fn(Q) -> Future<T, Ista> = fn(queue: Q): _inboxOf(
     _inboxes
     _opened
-    clone(queue)
+    queue
   ).receive()
 
 shared struct _Opened<Q, K>:
@@ -412,7 +412,7 @@ ista fn revertibleSender<R, Q, T, K>(self: FakeReceipts<R>, queues: FakeQueue<Q,
 ista fn _disposeReceipt<R>(entries: _Receipts<R>, receipt: R):
   let remaining: Array<_Receipt<R>> = []
   let retracted: Array<_Receipt<R>> = []
-  for each in clone(entries->held):
+  for each in entries->held:
     if each.receipt == receipt: retracted.push(each)
     else: remaining.push(each)
   entries->held = clone(remaining)

@@ -1001,10 +1001,10 @@ M fn _merged<T, M: Persistence>(left: Array<T>, right: Array<T>, order: Fn<(T, T
 # holds its progress, never its items. An item is a `clone` of what the collection still holds, so
 # a write to it pays a copy a `clone` asked for (proposal 25B, rule 2).
 fn iterate<T>(self: Array<T>) -> fn() -> Step<T>:
-  _cursor(self.length(), fn position: clone(self[position]))
+  _cursor(self.length(), fn position: self[position])
 
 fn iterate<K, V>(self: Map<K, V>) -> fn() -> Step<(K, V)>:
-  _cursor(self.size(), fn position: clone(self._entryAt(position)))
+  _cursor(self.size(), fn position: self._entryAt(position))
 
 fn iterate(self: Range) -> fn() -> Step<Int>:
   const step = self.step

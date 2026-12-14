@@ -261,8 +261,6 @@ The clone audit after the merge (tracker B265, P72): two real copies the checker
 - P72: the 20 undemanded `clone`s are gone (std `inbox`, `prelude`, `testing`; FormBuilder
   `forms/model`; suites `waits`), with no new demand and every test green; `testing` 336 gets a
   test or goes.
-- A `clone` the checker proves undemanded gets a warning (never on a needed one); it fires on the P72
-  lines before their deletion, and nowhere in std, corpus, suites or FormBuilder after.
 - `npm run verify` passes.
 
 ## Out of scope

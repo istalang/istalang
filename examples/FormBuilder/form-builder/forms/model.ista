@@ -238,7 +238,7 @@ fn List.make<R: FormNode & Inert>(graph: Graph, data: Array<R.Seen>?) -> List<R>
     derivation
     binding
     rows: graph.computed(fn(): {
-      match clone(derivation->value):
+      match derivation->value:
         case Always(eval, key): fromData(eval(), key, "c", false)
         case RowsFrom.Default(eval, key, follow): {
           const user = entered.read()
@@ -266,7 +266,7 @@ fn read<R: FormNode & Inert>(self: List<R>) -> Result<Array<R.Data>>:
 # Rows made from the value, as rows from data are, keyed alike, then loaded: a loaded value is the
 # user's, so a list in a row holds its part of it as entered rows, not as rows from data.
 fn load<R: FormNode & Inert>(self: List<R>, v: Array<R.Seen>) -> Unit:
-  const key = _keyOf(clone(self.derivation->value))
+  const key = _keyOf(self.derivation->value)
   const rows = [
     for i in 0..v.length(): {
       const row = clone(_row(self.graph, self.binding, _rowKey(key, v[i], "r", i), v[i]))
