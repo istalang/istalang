@@ -23,16 +23,19 @@ and labels. The Definition's shape and format version are unchanged.
 
 ## `definition/analysis/` — Definition-level dataflow, one home
 
+Landed by visible-copies, except `cfg.ts` (P3):
+
 | Module | Gives | Read by |
 |---|---|---|
-| `forward.ts` (from `validation/`) | the forward fixpoint over a code entry, `owningIn`, `borrowSources`, `ownersOf` | verifier, pass, codegen |
-| `empty-registers.ts` (visible-copies P7a) | `emptyBefore`: registers no path owns before an instruction | pass (exact let-gos), codegen (catch, clears) |
-| `cfg.ts` | blocks, successors, dominators, loop forest, `reducible` | pass (threading, dead code), codegen (structurer) |
-| `liveness.ts` | registers read on some path after an instruction, the `catch` counted as a reader of what it unwinds | pass (coalescing, compaction) |
+| `forward.ts` | `forwardAnalysis` (forward solver), `owningIn` | verifier, pass, codegen |
+| `liveness.ts` | `liveBefore`: registers read on some path after an instruction (backward solver) | pass (coalescing, dead code, compaction), codegen (`unwinding.ts`) |
+| `empty-registers.ts` | `emptyBefore`, `mayOwning` | pass (exact let-gos), codegen (catch, clears) |
+| `cfg.ts` (P3) | dominators, loop forest, `reducible`, over `successorsOf` and `foundation/structures/graphs/` | codegen (structurer) |
 
-Per-instruction facts stay in their table: `effectOf` (`validation/ownership.ts`) carries ownership
-effects and, from P7a, whether the instruction may throw. The pass reads that table; it keeps no
-second classification. Each analysis is memoized by its immutable code entry.
+Per-instruction facts stay in one table, `definition/instructions/effects.ts`: `effectOf`
+(ownership effect) and `mayPanic`. The pass reads that table; it keeps no second classification.
+Successors have one home, `successorsOf` (`instructions/instruction.ts`). Each analysis is memoized
+by its immutable code entry.
 
 ## `compiler/optimizer/` — the pass
 
