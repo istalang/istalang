@@ -17,12 +17,13 @@ import { expect } from 'vitest';
 import { releasable } from '../../../src/codegen/instructions/holders.ts';
 import { unwindingOf } from '../../../src/codegen/unwinding.ts';
 import { emptyBefore } from '../../../src/definition/analysis/empty-registers.ts';
+import { forwardAnalysis } from '../../../src/definition/analysis/forward.ts';
+import { effectOf } from '../../../src/definition/instructions/effects.ts';
 import { operandsOf } from '../../../src/definition/instructions/instruction.ts';
 import type { Register } from '../../../src/definition/operands.ts';
 import { type CodeFunction, lendRegistersOf } from '../../../src/definition/tables/functions.ts';
 import type { RunType } from '../../../src/definition/tables/types.ts';
-import { forwardAnalysis } from '../../../src/definition/validation/forward.ts';
-import { effectOf, mayOwnBefore } from '../../../src/definition/validation/ownership.ts';
+import { mayOwnBefore } from '../../../src/definition/validation/ownership.ts';
 import type { ProgramSubject } from '../../golden/subjects.ts';
 import { type Check, compiledOf } from '../swept.ts';
 

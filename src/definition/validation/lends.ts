@@ -3,8 +3,8 @@
  * ends each lend it starts exactly once, the innermost first, so the runtime's stack of lends
  * (runtime/run/holders/lifetimes/lends.ts) always ends its top.
  *
- * The shared forward analysis (forward.ts) gives each instruction the stack of lends open where
- * control reaches it, which every path reaching it must agree on:
+ * The shared forward analysis (../analysis/forward.ts) gives each instruction the stack of lends
+ * open where control reaches it, which every path reaching it must agree on:
  * - `endLend` ends the innermost open lend, and nothing reads a lend's register once it ended;
  * - no lend is open at a wait (`park`), which a snapshot may persist, nor where the call ends;
  * - what a lend refers into, the owning registers its root borrows from at any depth, is neither
@@ -12,10 +12,11 @@
  *   rule sees only a read after a move or a last use, not an ordinary let-go.
  */
 
+import { forwardAnalysis, owningIn } from '../analysis/forward.ts';
 import { type Instruction, operandsOf } from '../instructions/instruction.ts';
 import type { Register } from '../operands.ts';
 import { type CodeFunction, lendRegistersOf } from '../tables/functions.ts';
-import { borrowSources, forwardAnalysis, ownersOf, owningIn } from './forward.ts';
+import { borrowSources, ownersOf } from './borrows.ts';
 
 /** The lends open where control reaches an instruction: their registers, the innermost last. */
 type Open = readonly Register[];

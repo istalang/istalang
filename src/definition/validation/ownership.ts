@@ -27,15 +27,16 @@
  */
 
 import { compareOrdered } from '../../foundation/language/values/order.ts';
-import { type Handlers, handlerOf } from '../../foundation/structures/kind-table.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
+import { forwardAnalysis, owningIn } from '../analysis/forward.ts';
+import { effectOf } from '../instructions/effects.ts';
 import { type Instruction, operandsOf } from '../instructions/instruction.ts';
 import type { Register } from '../operands.ts';
 import type { CodeFunction } from '../tables/functions.ts';
 import { ownsParameters, transientRegistersOf } from '../tables/functions.ts';
 import { reachesDisposable } from '../tables/type-facts.ts';
 import type { RunType } from '../tables/types.ts';
-import { borrowSources, forwardAnalysis, ownersOf, owningIn } from './forward.ts';
+import { borrowSources, ownersOf } from './borrows.ts';
 
 /**
  * What a path may leave a register as: empty (never written, or let go of), owning, moved out of,
@@ -64,93 +65,6 @@ const empty = stateOf(['empty']);
 const owning = stateOf(['owning']);
 const moved = stateOf(['moved']);
 const ended = stateOf(['ended']);
-
-/**
- * What an instruction does to ownership: what it moves out of (`operandsOf`), and what it writes
- * owning. A
- * conditional write (`taken`) owns only on the jump to its label, as a context constant found or a
- * function bound to a slot: going on past it, its register stays empty.
- */
-export interface Effect {
-  readonly moved: readonly Register[];
-  readonly owned: readonly Register[];
-  readonly borrowed: readonly Register[];
-  readonly letGo: readonly Register[];
-  /** Whether its let-go is at its registers' last use (../instructions/lifetimes.ts). */
-  readonly lastUse: boolean;
-  readonly taken: { readonly owned: readonly Register[]; readonly to: number } | undefined;
-  /**
-   * Whether it may raise a panic, which a termination's disposal passes over, unwinding through the
-   * call (runtime/run/holders/lifetimes `unwound`): a call, a resumed wait, a place's check, a
-   * value past a limit of the host (§12, §14). A let-go raises none there: a disposal's panic is
-   * passed over where it runs. Nor does a lowering bug's throw, which is no panic. A runtime helper
-   * running out of the host's stack mid-line is not modelled: no line's own clears are exact then.
-   */
-  readonly mayPanic: boolean;
-}
-
-const none: readonly Register[] = [];
-
-const effects: Handlers<CodeFunction, Instruction, [], Partial<Omit<Effect, 'moved'>>> = {
-  constant: (_, i) => ({ owned: [i.dst], mayPanic: false }),
-  move: (_, i) => ({ owned: [i.dst], mayPanic: false }),
-  copy: (_, i) => ({ owned: [i.dst], mayPanic: false }),
-  tuple: (_, i) => ({ owned: [i.dst], mayPanic: false }),
-  struct: (_, i) => ({ owned: [i.dst], mayPanic: false }),
-  blankStruct: (_, i) => ({ owned: [i.dst], mayPanic: false }),
-  variant: (_, i) => ({ owned: [i.dst], mayPanic: false }),
-  intoUnion: (_, i) => ({ owned: [i.dst], mayPanic: false }),
-  literalOf: (_, i) => ({ owned: [i.dst], mayPanic: false }),
-  array: (_, i) => ({ owned: [i.dst] }),
-  map: (_, i) => ({ owned: [i.dst] }),
-  append: (_, i) => ({ owned: [i.dst] }),
-  appendEntry: (_, i) => ({ owned: [i.dst], mayPanic: false }),
-  closure: (_, i) => ({ owned: [i.dst], mayPanic: false }),
-  currentClosure: (_, i) => ({ borrowed: [i.dst], mayPanic: false }),
-  tupleItem: (_, i) => ({ borrowed: [i.dst], mayPanic: false }),
-  structField: (_, i) => ({ borrowed: [i.dst], mayPanic: false }),
-  variantField: (_, i) => ({ borrowed: [i.dst], mayPanic: false }),
-  equal: (_, i) => ({ owned: [i.dst], mayPanic: false }),
-  not: (_, i) => ({ owned: [i.dst], mayPanic: false }),
-  order: (_, i) => ({ owned: [i.dst], mayPanic: false }),
-  primitive: (_, i) => ({ owned: [i.dst] }),
-  newCell: (_, i) => ({ owned: [i.dst], mayPanic: false }),
-  load: (code, i) =>
-    code.registers[i.dst]?.borrowed === true ? { borrowed: [i.dst] } : { owned: [i.dst] },
-  store: () => ({}),
-  reference: (_, i) => ({ borrowed: [i.dst] }),
-  lend: (_, i) => ({ borrowed: [i.into] }),
-  endLend: () => ({}),
-  transient: (_, i) => ({ borrowed: [i.dst], mayPanic: false }),
-  contextConstant: (_, i) => ({ taken: { owned: [i.dst], to: i.target }, mayPanic: false }),
-  makeContextConstant: () => ({ mayPanic: false }),
-  jump: () => ({ mayPanic: false }),
-  branch: () => ({ mayPanic: false }),
-  switch: () => ({ mayPanic: false }),
-  return: (_, i) => ({ letGo: i.releasing, mayPanic: false }),
-  unreachable: () => ({ mayPanic: false }),
-  call: (_, i) => ({ owned: [i.dst] }),
-  currentCall: (_, i) => ({ borrowed: [i.dst], mayPanic: false }),
-  given: () => ({ mayPanic: false }),
-  rebound: (_, i) => ({ taken: { owned: [i.dst], to: i.landing } }),
-  park: (_, i) => ({ owned: [i.dst] }),
-  stopped: () => ({ mayPanic: false }),
-  letGo: (_, i) => ({ letGo: i.registers, lastUse: i.lastUse === true, mayPanic: false }),
-};
-
-/** What `subject` does to ownership (`Effect`), as `code` reads it. */
-export function effectOf(code: CodeFunction, subject: Instruction): Effect {
-  const found = handlerOf(effects, subject)(code, subject);
-  return {
-    moved: operandsOf(subject).moved,
-    owned: found.owned ?? none,
-    borrowed: found.borrowed ?? none,
-    letGo: found.letGo ?? none,
-    lastUse: found.lastUse ?? false,
-    taken: found.taken,
-    mayPanic: found.mayPanic ?? true,
-  };
-}
 
 /** Every way `code` breaks the ownership rules, each naming the instruction; `types` its types. */
 export function ownershipIssues(code: CodeFunction, types: readonly RunType[]): readonly string[] {
@@ -268,7 +182,7 @@ function judged(
     ...(subject.kind === 'return' || subject.kind === 'stopped' ? stillOwning(after, tracked) : []),
     ...(taken === undefined
       ? []
-      : writtenOwning(effect.taken?.owned ?? none, taken.after, registers)),
+      : writtenOwning(effect.taken?.owned ?? [], taken.after, registers)),
   ];
   return { after, found, taken };
 }

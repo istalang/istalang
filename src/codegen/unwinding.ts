@@ -5,7 +5,7 @@
  * build pays for in bytes.
  *
  * - **The catch lists a register** that may own its value where an instruction may panic
- *   (../definition/validation/ownership.ts `Effect.mayPanic`), and each lend's: an unwinding
+ *   (../definition/instructions/effects.ts `Effect.mayPanic`), and each lend's: an unwinding
  *   termination ends lends unchecked (../definition/validation/lends.ts). A register owning nothing
  *   at every such instruction leaves the catch, and an entry listing none needs no catch at all.
  * - **A moved-out register is emptied** only where some path after reads what it held as owning
@@ -18,11 +18,11 @@
  */
 
 import { emptyBefore, mayOwning } from '../definition/analysis/empty-registers.ts';
+import { owningIn } from '../definition/analysis/forward.ts';
+import { effectOf } from '../definition/instructions/effects.ts';
 import { successorsOf } from '../definition/instructions/instruction.ts';
 import type { Register } from '../definition/operands.ts';
 import { type CodeFunction, lendRegistersOf } from '../definition/tables/functions.ts';
-import { owningIn } from '../definition/validation/forward.ts';
-import { effectOf } from '../definition/validation/ownership.ts';
 
 /** What a catch over `code` reads of its registers. */
 export interface Unwinding {
