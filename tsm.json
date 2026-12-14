@@ -169,6 +169,9 @@
       // every pass over a Definition reads (codegen's let-gos and catches; js-minify's optimizer).
       "src/definition/analysis/empty-registers.ts",
       "src/definition/analysis/liveness.ts",
+      // A code entry's blocks, dominators and loops: Definition-level dataflow's one home
+      // (docs/work/js-minify/design.md), which codegen prints structured code from.
+      "src/definition/analysis/cfg.ts",
       // What a type entry tells lowering, codegen and the runtime.
       "src/definition/tables/type-facts.ts",
       // The versioned binary envelope and content hashes every persisted binary shares.
