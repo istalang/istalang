@@ -5,10 +5,9 @@
  *   loads its registers from the record, runs from the start or from the `park` it stands at
  *   (`frame.parkedAt`, an IR label), and at a `park` saves every register and its label and returns, so a suspended frame is data the run keeps, spills and restores. Any other
  *   entry is a plain function, `f<i>(...parameters, closure)`, its registers locals.
- * - **Control** goes through `pc` and a `switch` only where the entry jumps, a case at each
- *   position a line goes to (instructions/index.ts `goTo`), so its lines are emitted before its
- *   cases are placed; a parked frame resumes at a case of its own past every instruction's, which
- *   takes the decision and falls into the instruction after the `park`.
+ * - **Control** is blocks and loops (control/structured.ts) where the entry's control flow is
+ *   reducible and it runs on no frame record; else it jumps through `pc` (control/jumping.ts), as a
+ *   parked frame resumes by position.
  * - **One instruction per line**, so a frame on the JS stack names its instruction by its line
  *   (`lines`), which traces read.
  * - **A shared entry** reading its dictionary takes it from its closure as it enters
@@ -18,18 +17,15 @@
  *   (`unwound`, a termination's disposal).
  */
 
+import { controlFlowOf } from '../definition/analysis/cfg.ts';
 import { emptyBefore } from '../definition/analysis/empty-registers.ts';
-import { endsBlock, operandsOf } from '../definition/instructions/instruction.ts';
-import { unreachable } from '../foundation/structures/unreachable.ts';
+import type { CodeFunction } from '../definition/tables/functions.ts';
+import type { BodyLine, LinePrinter } from './control/edges.ts';
+import { jumpingBody } from './control/jumping.ts';
+import { structuredBody } from './control/structured.ts';
 import { dictionaryPrologue } from './dictionaries.ts';
 import { releasable } from './instructions/holders.ts';
-import {
-  type EntryScope,
-  emitInstruction,
-  parkResumeOf,
-  resumeCasesFrom,
-  resumed,
-} from './instructions/index.ts';
+import { type EntryScope, emitInstruction, resumed } from './instructions/index.ts';
 import { register } from './literal.ts';
 import { unwindingOf } from './unwinding.ts';
 
@@ -41,25 +37,17 @@ export interface EmittedEntry {
 }
 
 /** The function of the entry `scope` describes. */
-export function emitEntry(
-  scope: Omit<EntryScope, 'jumps' | 'emptyBefore' | 'unwinding'>,
-): EmittedEntry {
+export function emitEntry(scope: Omit<EntryScope, 'emptyBefore' | 'unwinding'>): EmittedEntry {
   const { entry, onFrames } = scope;
   const full: EntryScope = {
     ...scope,
-    jumps: new Set(),
     emptyBefore: emptyBefore(entry),
     unwinding: unwindingOf(entry, (each) => releasable(scope, each)),
   };
-  const emitted = entry.instructions.map((instruction, pc) => ({
-    text: emitInstruction(full, instruction, pc),
-    resume:
-      instruction.kind === 'park'
-        ? { at: parkResumeOf(entry, pc), text: resumed(full, instruction, pc) }
-        : undefined,
-  }));
-  requireCases(full);
-  const jumps = full.jumps.size > 0 || onFrames;
+  const printer: LinePrinter = {
+    line: (instruction, at, edges) => emitInstruction(full, instruction, at, edges),
+    resumed,
+  };
   const lines: string[] = [];
   const instructions: number[] = [];
   const line = (text: string, at = -1) => {
@@ -73,35 +61,22 @@ export function emitEntry(
   if (counted.length > 0) {
     line('  try {');
   }
-  if (jumps) {
-    line(
-      onFrames
-        ? `  let pc = frame.parkedAt === undefined ? 0 : ${resumeCasesFrom(entry)} + frame.parkedAt;`
-        : '  let pc = 0;',
-    );
-    line('  for (;;) switch (pc) {');
-    line('  case 0:');
-  }
-  emitted.forEach(({ text, resume }, pc) => {
-    if (jumps && pc > 0 && full.jumps.has(pc)) {
-      line(`  case ${pc}:`);
-    }
-    line(`    ${text}`, pc);
-    if (resume !== undefined) {
-      line(`  case ${resume.at}:`);
-      line(`    ${resume.text}`, pc);
-    }
-  });
-  if (jumps) {
-    line('  }');
-  } else if (!endsBlock(entry.instructions.at(-1) ?? ({ kind: 'return' } as never))) {
-    line('  throw unreachableHere();');
+  for (const { text, at } of bodyOf(entry, printer, onFrames)) {
+    line(text, at);
   }
   if (counted.length > 0) {
     line(`  } catch (error) { unwound(error, ${counted.join(', ')}); throw error; }`);
   }
   line('}');
   return { lines, instructions };
+}
+
+/** `entry`'s body: structured where its control flow allows and it runs on no frame record. */
+function bodyOf(entry: CodeFunction, printer: LinePrinter, onFrames: boolean): readonly BodyLine[] {
+  const flow = controlFlowOf(entry);
+  return onFrames || !flow.loops.reducible
+    ? jumpingBody(entry, printer, onFrames)
+    : structuredBody(entry, flow, printer);
 }
 
 /**
@@ -141,19 +116,4 @@ function openingLines({
     );
   }
   return lines;
-}
-
-/**
- * Refuses an emitted entry where an instruction's label (`operandsOf`) is no case and not the next
- * instruction, which it falls into: control would loop in its `switch` forever, finding no case.
- */
-function requireCases({ entry, jumps }: EntryScope): void {
-  entry.instructions.forEach((instruction, at) => {
-    const missing = operandsOf(instruction).labels.filter(
-      (label) => label !== at + 1 && !jumps.has(label),
-    );
-    if (missing.length > 0) {
-      unreachable(`Instruction ${at} goes to ${missing.join(', ')}, which no case is.`);
-    }
-  });
 }
