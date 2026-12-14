@@ -105,6 +105,9 @@ tags: [herd, runs]
 | r93 | p7c | qa | claude |  |  | lafu | ceebc6c1-0738-4b9b-a987-53c1c86a4831 | 2026-12-14T13:13:06.694Z |
 | r94 | p7a | reviewer | claude |  |  | mihu | 05c4db9a-0f08-4f98-921d-38e04ed001a1 | 2026-12-14T13:14:12.405Z |
 | r95 | p7a | qa | claude |  |  | nobu | fce4dbea-2e16-46af-afc0-62ce76d022e1 | 2026-12-14T13:14:18.708Z |
+| r96 | p8 | dev | claude |  |  | muhi | e76bb25a-40f6-4332-9459-497a74d5eaba | 2026-12-14T14:53:37.418Z |
+| r97 | p8 | reviewer | claude |  |  | nodu | c700de4a-199e-4821-ae39-1047bbc79bcf | 2026-12-14T15:07:06.339Z |
+| r98 | p8 | qa | claude |  |  | loho | 733de530-1130-4e14-a845-c55c4426ea2f | 2026-12-14T15:07:14.712Z |
 
 ## Verdicts
 
@@ -347,3 +350,20 @@ tags: [herd, runs]
 | p7c | skip | r92 | p7c approved; later changes are p7a/p7b merges (tsm.json, codegen index.ts), seen by the merge review approve | 2026-12-14T14:07:22.780Z |
 | p5 | skip | r83 | p5 qa passed; later changes are the archive/reopen doc moves and tracker, covered by the merge review | 2026-12-14T14:07:39.835Z |
 | p7c | skip | r93 | p7c qa passed; later changes are p7a/p7b merges, verified by the final verify and merge review | 2026-12-14T14:07:44.543Z |
+| p8 | changes | r97 |  | 2026-12-14T15:08:25.541Z |
+| p8 | changes | r97 |  | 2026-12-14T15:08:35.135Z |
+| p8 | approve | r97 |  | 2026-12-14T15:09:01.832Z |
+| p8 | approve | r98 |  | 2026-12-14T15:13:34.738Z |
+| p8 | changes | r97 |  | 2026-12-14T15:15:26.042Z |
+| p8 | changes | r97 |  | 2026-12-14T15:20:07.353Z |
+| p8 | approve | r97 |  | 2026-12-14T15:21:00.894Z |
+| p8 | approve | r97 |  | 2026-12-14T15:21:26.115Z |
+| p8 | approve | r97 |  | 2026-12-14T16:14:01.281Z |
+| p8 | approve | r98 |  | 2026-12-14T16:15:46.869Z |
+| p8 | changes | r98 |  | 2026-12-14T16:16:02.474Z |
+| p8 | approve | r97 |  | 2026-12-14T16:17:29.011Z |
+| p8 | approve | r98 |  | 2026-12-14T16:17:30.302Z |
+| p8 | approve | r97 |  | 2026-12-14T16:17:51.011Z |
+| p8 | approve | r98 |  | 2026-12-14T16:18:24.977Z |
+| p8 | approve | r97 |  | 2026-12-14T16:18:28.719Z |
+| merge | approve | r74 |  | 2026-12-14T16:19:30.661Z |
