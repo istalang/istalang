@@ -1,0 +1,41 @@
+#@ from: rust tests/ui/functional-struct-update
+# An updated copy (§5.2) spreads an existing value and overrides some fields: the spread comes first,
+# the value spread is untouched, a plain spread is a copy, `struct{...v, f: x}` takes the type from
+# `v`, and a spread gives every field, so it runs no default, which only a field left out runs.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Req { id: String, amount: Int, retries: Int = 3 }
+
+fn overridden() -> (Req, Req):
+  const req = Req{id: "r", amount: 9, retries: 1}
+  const changed = Req{...req, amount: 0}
+  (req, changed)
+
+fn copied() -> Bool:
+  const req = Req{id: "r", amount: 9}
+  Req{...req} == req
+
+fn anonymous() -> Req:
+  const req = Req{id: "r", amount: 9}
+  struct{...req, amount: 1}
+
+shared struct Calls { n: Int = 0 }
+struct Counted { calls: Calls, mark: Int = next(calls) }
+fn next(c: Calls) -> Int:
+  c->n += 1
+  c->n
+fn defaultsRun() -> (Int, Int):
+  const calls = new Calls{}
+  const first = Counted{calls}
+  const spread = Counted{...first}
+  const named = Counted{calls: first.calls}
+  (spread.mark, named.mark)
+
+@Suite{"struct updates"}
+fn suite() -> Array<Test>: [
+  test("a spread is overridden by the fields after it, the value spread untouched", fn(): assertEq(overridden(), (Req{id: "r", amount: 9, retries: 1}, Req{id: "r", amount: 0, retries: 1})))
+  test("a plain spread is a copy", fn(): assertEq(copied(), true))
+  test("struct{...v} takes v's type", fn(): assertEq(anonymous(), Req{id: "r", amount: 1}))
+  test("a spread runs no default, a field left out runs its own", fn(): assertEq(defaultsRun(), (1, 2)))
+]
