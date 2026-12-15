@@ -1,0 +1,4 @@
+# A type and a static function of its own module (§6.2).
+
+struct Point { x: Int }
+fn Point.unit() -> Point: Point{x: 1}

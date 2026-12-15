@@ -12,7 +12,7 @@ struct Pair<A, B> { a: A, b: B }
 
 fn whole(q: Point3) -> Point: q
 #~^ 5882 `q`
-fn anonymous(q: Point3) -> struct { x: Int, y: Int }: q
+fn anonymous(q: Point3) -> { x: Int, y: Int }: q
 #~^ 5882 `q`
 fn g(p: Point) -> Int: p.x
 fn argument(q: Point3) -> Int: g(q)
