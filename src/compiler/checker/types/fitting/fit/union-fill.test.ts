@@ -62,7 +62,7 @@ describe('a value put into a union member written with a type parameter', () => 
     expect(errorsIn('const f: Array<Int> = value(held)')).toEqual([]);
     expect(errorsIn('const g: Array<Int> = both(held, fn(): 2)')).toEqual([]);
     expect(errorsIn('const h: Array<Int> = both(1, fn(): 2)')).toEqual([]);
-    expect(errorsIn('const i: Array<Int> = value(text)')).not.toEqual([]);
-    expect(errorsIn('const j: Array<Int> = both(1, text)')).not.toEqual([]);
+    expect(errorsIn('const i: Array<Int> = value(text)')).toEqual([5001]);
+    expect(errorsIn('const j: Array<Int> = both(1, text)')).toEqual([5100]);
   });
 });
