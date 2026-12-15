@@ -1,0 +1,4 @@
+# One side of a cycle of named re-exports with no originating declaration (§13.1).
+
+export missing from './cycle-right'
+#~^ 4009 `missing`

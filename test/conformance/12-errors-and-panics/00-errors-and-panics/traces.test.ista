@@ -1,0 +1,130 @@
+# An `Error` built without `trace` gets the frames where it was built (§12): innermost first, one
+# line each, `at function (module:line:column)`, the function qualified by its module's path, as a
+# panic's trace. A literal's frame stands at the literal; each call on the way at the call. A
+# default building an `Error` runs in its own function's entry, a struct's as any, so that frame
+# stands first, at the default; a call through a widened function value shows no wrapping frame.
+
+import * as runtime from '/std/runtime'
+import * as strings from '/std/strings'
+import assert, Suite, Test, test from '/std/testing'
+
+fn failure() -> Error: Error{message: "m", code: "c"}
+
+fn traced() -> String: failure().trace
+
+fn calling() -> String: traced()
+
+fn widenedFailure(x: Int?) -> String:
+  Error{message: "m", code: "c"}.trace
+
+fn widenedTraced() -> String?:
+  const call: fn(Int) -> String? = widenedFailure
+  call(1)
+
+fn widenedCalling() -> String?: widenedTraced()
+
+struct Job:
+  failure: Error = Error{message: "m", code: "c"}
+  number: Result<Int> = Int.parse("x")
+
+fn made() -> Job: Job{}
+
+fn defaultCalling() -> String: made().failure.trace
+
+fn parsedCalling() -> String:
+  match made().number:
+    case Ok(value): ""
+    case Err(error): error.trace
+
+fn genericTraced<T>(x: T) -> String: failure().trace
+
+fn genericCalling() -> String: genericTraced(1)
+
+fn lambdaCalling() -> String:
+  const build = fn(): failure().trace
+  build()
+
+ista async fn asyncTraced() -> String:
+  await runtime.commit()
+  failure().trace
+
+ista async fn asyncCalling() -> String: await asyncTraced()
+
+# Whether `frame` names `function` of this module standing at `position`, `line:column`; how an
+# instantiation or a lambda is spelled after its function's name is the toolchain's.
+fn stands(frame: String, function: String, position: String) -> Bool:
+  frame.startsWith("at ") and frame.includes("." + function) and frame.endsWith(":" + position + ")")
+
+# Whether `frame` names the std's `function` of `module`.
+fn standsInStd(frame: String, module: String, function: String) -> Bool:
+  frame.startsWith("at " + module + "." + function + " (" + module + ":")
+
+# Asserts each of `trace`'s first frames by `expected`, showing the trace when one isn't.
+fn assertFrames(trace: String, expected: Array<fn(String) -> Bool>):
+  const frames = trace.split("\n")
+  assert(frames.length() >= expected.length(), trace)
+  for index in 0..expected.length():
+    assert(expected[index](frames[index]), trace)
+
+@Suite{"an Error's trace"}
+fn suite() -> Array<Test>: [
+  test(
+    "names each frame, innermost first, at the line and column it stands at"
+    fn(): assertFrames(calling(), [
+      fn frame: stands(frame, "failure", "11:24")
+      fn frame: stands(frame, "traced", "13:24")
+      fn frame: stands(frame, "calling", "15:25")
+    ])
+  )
+  test(
+    "built through a widened function value, shows no frame of its wrapping entry"
+    fn(): assertFrames(widenedCalling() ?? "", [
+      fn frame: stands(frame, "widenedFailure", "18:3")
+      fn frame: stands(frame, "widenedTraced", "22:3")
+      fn frame: stands(frame, "widenedCalling", "24:33")
+    ])
+  )
+  test(
+    "built in a default, starts at the default's line, as a panic there would"
+    fn(): assertFrames(defaultCalling(), [
+      fn frame: stands(frame, "Job", "27:20")
+      fn frame: stands(frame, "made", "30:19")
+      fn frame: stands(frame, "defaultCalling", "32:32")
+    ])
+  )
+  test(
+    "built by a call in a default, has the default's line after the frames of the call"
+    fn(): assertFrames(parsedCalling(), [
+      fn frame: standsInStd(frame, "/std/prelude", "Error.unparsed")
+      fn frame: standsInStd(frame, "/std/math", "_parsed<Int>")
+      fn frame: standsInStd(frame, "/std/math", "Int.parse")
+      fn frame: stands(frame, "Job", "28:25")
+      fn frame: stands(frame, "made", "30:19")
+      fn frame: stands(frame, "parsedCalling", "35:9")
+    ])
+  )
+  test(
+    "names a generic function's frame at its instantiation's call"
+    fn(): assertFrames(genericCalling(), [
+      fn frame: stands(frame, "failure", "11:24")
+      fn frame: stands(frame, "genericTraced", "39:38")
+      fn frame: stands(frame, "genericCalling", "41:32")
+    ])
+  )
+  test(
+    "names a lambda's frame where it stands, inside its function"
+    fn(): assertFrames(lambdaCalling(), [
+      fn frame: stands(frame, "failure", "11:24")
+      fn frame: stands(frame, "lambdaCalling", "44:23")
+      fn frame: stands(frame, "lambdaCalling", "45:3")
+    ])
+  )
+  # Whether the awaiting callers follow is spec-questions.md's Qp3g-1.
+  test(
+    "names the frames of an async function resumed after a commit"
+    async fn(): assertFrames(await asyncCalling(), [
+      fn frame: stands(frame, "failure", "11:24")
+      fn frame: stands(frame, "asyncTraced", "49:3")
+    ])
+  )
+]

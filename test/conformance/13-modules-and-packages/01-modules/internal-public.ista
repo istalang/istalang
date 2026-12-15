@@ -1,0 +1,3 @@
+# A public module re-exporting an internal module's names, which are then public (§13.1).
+
+export Cents, zero from './_internal/money'

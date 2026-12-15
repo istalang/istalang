@@ -1,0 +1,17 @@
+# disable-ista-formatter
+# The toolchain's paths (§13.1): `.` and `..` may stand anywhere and are read by position, and a
+# trailing `/` is dropped, so every spelling of one module's path names that module, once.
+
+import a from './imports-lib'
+import a as dotted from './../01-modules/./imports-lib'
+import b as trailing from './imports-lib/'
+import c as climbed from '../01-modules/home-modules/../imports-lib'
+import assertEq, Suite, Test, test from '/std/testing'
+
+@Suite{"paths"}
+fn suite() -> Array<Test>: [
+  test(
+    "name one module whatever their dots and trailing slash"
+    fn(): assertEq((dotted == a, trailing(), climbed()), (true, 2, 3))
+  )
+]

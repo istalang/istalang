@@ -1,0 +1,9 @@
+#@ from: rust tests/ui/imports/ (glob imports ambiguous only where used)
+# A name a `*` brings that something else gives too, here a namespace, is an error only where it
+# is used, as ambiguous (§13.1): nothing shadows implicitly.
+
+import * from './imports-lib'
+import * as b from './imports-other'
+
+fn use() -> Int: b()
+#~^ 4022 `b`

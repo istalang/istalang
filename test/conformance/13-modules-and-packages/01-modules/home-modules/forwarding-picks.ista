@@ -1,0 +1,3 @@
+# A facade forwarding a group with a conflict reports nothing itself (§13.1): `picks.ista` does.
+
+export * from './picks'

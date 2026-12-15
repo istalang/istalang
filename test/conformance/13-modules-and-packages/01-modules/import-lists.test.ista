@@ -1,0 +1,32 @@
+# disable-ista-formatter
+# Both forms of a named import (§13.1): in parentheses a list, which may span lines, with no `,` at
+# a line's end, comments and blank lines between items, and an item's `as alias` continuing it
+# across a line break; only the alias is in scope, and one export may be bound under two names.
+
+import (
+  # functions
+  a, b
+
+  # a type, renamed
+  Point
+    as Spot
+  c as see,
+) from './imports-lib'
+import (
+  Duration as Span
+  Duration
+) from '/std/time'
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn makeSpan() -> Span: Span{value: 500}
+
+fn listed() -> Int: a() + b() + see() + Spot{x: 4}.x
+
+@Suite{"a parenthesized import list"}
+fn suite() -> Array<Test>: [
+  test("binds every item, renamed ones by their alias", fn(): assertEq(listed(), 10))
+  test(
+    "binds one export under two names"
+    fn(): assertEq(makeSpan().value + Duration{value: 100}.value, 600)
+  )
+]
