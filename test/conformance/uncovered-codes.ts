@@ -97,7 +97,6 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   // 04-types
   [5006, 'not covered yet (p3a)'],
   [5010, 'not covered yet (p3a)'],
-  [5011, 'not covered yet (p3a)'],
   [5018, 'not covered yet (p3a)'],
   [5019, 'not covered yet (p3a)'],
   [5024, 'not covered yet (p3a)'],
@@ -249,8 +248,6 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [5649, 'a §6.5 rule: covered by p3b moving proposal-20-behaviour.test.ts'],
   [5690, 'a §6.4 rule: covered by p3b moving fn-spellings.test.ts'],
   [5691, 'a §6.4 rule: covered by p3b moving fn-spellings.test.ts'],
-  [5692, 'not covered yet (p3e)'],
-  [5693, 'not covered yet (p3e)'],
   // 16-lifetimes-and-disposal
   [5711, 'not covered yet (p3c)'],
   [5712, 'not covered yet (p3c)'],
