@@ -48,6 +48,7 @@ import { unionStoodFor } from '../../conditions/reading/open-bounds.ts';
 import { hasMember, sameTraitBound } from '../../identity/identity.ts';
 import { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
 import { literalOrBase } from '../../parts/literal-types.ts';
+import { unaliased } from '../../parts/spellings.ts';
 import type { PackagesOf } from '../../text/shared-names.ts';
 import { typeTextsTogether } from '../../text/type-text.ts';
 import { type Answer, budgetReadingOf, mustHold } from '../../type/answers.ts';
@@ -213,10 +214,12 @@ export function testedFit(fit: Fit | undefined): Fit | undefined {
 function matched(found: Type, expected: Type, rules: Matching): Fit | undefined {
   // Unfolding takes a value apart; it names no type (§4.6). So a recursive type fits exactly as
   // written first, binding a variable to the type itself: `T` given a `Json` is `Json`, whose
-  // static functions a witness search finds, never the union it unfolds to.
+  // static functions a witness search finds, never the union it unfolds to. As every exact
+  // relation, it reads the values alone (../../type/alias-uses.ts): an associated use spelling one,
+  // which inference never looks through, binds nothing as such.
   if (
     (found.kind === 'recursive' || expected.kind === 'recursive') &&
-    rules.exact(expected, found)
+    rules.exact(unaliased(expected), unaliased(found))
   ) {
     return exactFit;
   }

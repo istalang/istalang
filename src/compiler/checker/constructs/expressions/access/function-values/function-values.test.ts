@@ -217,6 +217,14 @@ describe('a generic function named as a value where a function type is expected'
   });
 });
 
+describe('a generic variant named for a generic call', () => {
+  it('takes the parameter types the call gives, as a call does (§6.4)', async () => {
+    const wrap = 'enum Wrap<T> { Item(value: T?) }';
+    const body = 'match [1].map(Wrap.Item)[0]:\n  case Wrap.Item(value): value ?? 0';
+    expect(await mainGives('Int', body, wrap)).toBe(1);
+  });
+});
+
 describe('a function with a default parameter named where a pack is expected', () => {
   // Nothing gives the parameters to choose by, so it is its whole function, defaults included.
   const packed = [
