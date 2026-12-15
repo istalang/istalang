@@ -98,6 +98,9 @@ fn union() -> Array<Test>: [
     const gotMissing: Json? = obj.get("missing")
     const gotNull: Json? = obj.get("presentNull")
     assertEq((gotMissing == none, gotNull == none, obj.has("missing"), obj.has("presentNull")), (true, true, false, true))
+    match parsed("{\"k\":null}"):
+      case Map<String, Json> as fields: assertEq((fields.has("k"), fields.has("x")), (true, false))
+      case _: assert(false)
   })
   test("encodes and decodes as the identity, reading a whole number as an Int and a fraction as a Float", fn(): {
     const read = parsed("{\"i\":42,\"f\":42.5,\"a\":[true,null,\"x\"]}")
@@ -161,11 +164,6 @@ fn reading() -> Array<Test>: [
   test("a field named by JsonName is read under that name, its own name then missing", fn(): {
     assertEq(json.parse<Renamed>("{\"order_id\":\"o1\"}"), Ok(Renamed{id: "o1"}))
     assert(refused(json.parse<Renamed>("{\"id\":\"o1\"}")))
-  })
-  test("has tells a key read as null from a missing one", fn(): {
-    match parsed("{\"k\":null}"):
-      case Map<String, Json> as fields: assertEq((fields.has("k"), fields.has("x")), (true, false))
-      case _: assert(false)
   })
   test("parse refuses an object naming one key twice with different values", fn(): {
     assert(refused(json.parse<Json>("{\"a\":1,\"a\":2}")))

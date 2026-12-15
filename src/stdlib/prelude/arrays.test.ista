@@ -125,8 +125,10 @@ fn arrays() -> Array<Test>: [
   ])
 ]
 
-
 struct Keyed { key: Int, position: Int }
+
+fn inOrder(left: Keyed, right: Keyed) -> Bool:
+  left.key < right.key or (left.key == right.key and left.position < right.position)
 
 # test262's sort stability cases (built-ins/Array/prototype/sort/stability-11-elements.js,
 # stability-513-elements.js): many items under few keys, so a merge sort's split points cut runs
@@ -134,7 +136,7 @@ struct Keyed { key: Int, position: Int }
 fn sortsStably(count: Int) -> Bool:
   let items = [for position in 0..count: Keyed{key: (position * 7) % 3, position}]
   items.sort(fn(left, right): left.key - right.key)
-  [for i in 1..count: items[i - 1].key < items[i].key or (items[i - 1].key == items[i].key and items[i - 1].position < items[i].position)].every(fn ordered: ordered)
+  [for i in 1..count: i].every(fn i: inOrder(items[i - 1], items[i]))
 
 fn readBelow() -> Int: [1, 2, 3][-4]
 

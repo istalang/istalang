@@ -9,9 +9,9 @@ live async fn main() -> Array<String>:
   await runtime.run("order-7") _named()
 
 ista async fn _named() -> Array<String>:
-  [runtime.id(), unwrapped(await (spawn ownId()).result())]
+  [runtime.id(), idOrMessage(await (spawn ownId()).result())]
 
-fn unwrapped(result: Result<String>) -> String:
+fn idOrMessage(result: Result<String>) -> String:
   match result:
     case Ok(id): id
     case Err(error): error.message
