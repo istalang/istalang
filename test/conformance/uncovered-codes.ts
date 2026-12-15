@@ -154,9 +154,6 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [5402, 'not covered yet (p3f)'],
   [5408, 'not covered yet (p3f)'],
   [5422, 'not covered yet (p3f)'],
-  [5423, 'not covered yet (p3f)'],
-  [5424, 'not covered yet (p3f)'],
-  [5425, 'not covered yet (p3f)'],
   [5435, 'not covered yet (p3f)'],
   [5436, 'not covered yet (p3f)'],
   // 13-modules-and-packages
