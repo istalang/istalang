@@ -183,7 +183,6 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [5725, 'not covered yet (p3c)'],
   [5752, 'not covered yet (p3c)'],
   [5753, 'not covered yet (p3c)'],
-  [5754, 'not covered yet (p3c)'],
   // 17-programs-and-the-host
   [5913, 'not covered yet (p3h)'],
 ];
