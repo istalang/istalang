@@ -82,6 +82,21 @@ describe('an activation', () => {
     );
   });
 
+  it('takes a send into an inbox the context restored, as often as one comes', async () => {
+    const program = hosted().runtime.deploy(cases);
+    const delivered = (id: string, answer: string) =>
+      program.activate('mailbox', { call: call(id, 'deliver(String)', [answer]) });
+    // Each in an activation of its own, so each restores the context the last one committed.
+    const first = await delivered('d1', 'one');
+    const second = await delivered('d2', 'two');
+    const third = await delivered('d3', 'three');
+    expect([...first.answers, ...second.answers, ...third.answers]).toEqual(
+      ['d1', 'd2', 'd3'].map((id) => ({ call: id, kind: 'returned', value: null })),
+    );
+    const asked = await program.activate('mailbox', { call: call('a', 'ask()') });
+    expect(asked.answers).toEqual([{ call: 'a', kind: 'returned', value: 'one' }]);
+  });
+
   it('answers a call into a context crashing at every await, in a later activation', async () => {
     const program = hosted().runtime.deploy(cases);
     await program.activate('case', { call: { ...call('a', 'ask()'), crashEveryAwait: true } });

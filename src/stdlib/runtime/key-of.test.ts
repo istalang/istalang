@@ -46,3 +46,23 @@ it('gives the start key of a function value, and none where no start is it', asy
     '/pkg/main.typed(Int)',
   ]);
 });
+
+it("gives ista code a live function's key, and none for a value that is no function", async () => {
+  const program = compiledEncoded(
+    lines(
+      "import * as runtime from '/std/runtime'",
+      'live async fn form(n: Int) -> Int: n',
+      'struct Wire { run: live async fn(Int) -> Int }',
+      'ista fn keys(wire: Wire) -> Array<String?>: [runtime.keyOf(wire.run), runtime.keyOf(3)]',
+      'live async fn main() -> Array<String?>:',
+      '  const rt = await runtime.Runtime.open(runtime.hostStore())',
+      '  match await rt.call("c") keys(Wire{run: form}):',
+      '    case Ok(keys): keys',
+      '    case Err(_): []',
+    ),
+  );
+  const ended = await startToEnd(testRuntime(), program);
+  expect(ended).toEqual({ kind: 'finished', outcome: expect.any(String) });
+  const keys = ended.kind === 'finished' ? JSON.parse(ended.outcome) : undefined;
+  expect(keys).toEqual(['/pkg/main.form(Int)', null]);
+});

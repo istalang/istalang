@@ -175,7 +175,9 @@ export interface Suite {
 
 /**
  * The Definition of a program's tests (§18): everything its `suites` and the testing module's
- * listing and running of their tests reach, which every test's instance starts from.
+ * listing and running of their tests reach, which every test's instance starts from, and the
+ * starts a whole build lists, so code under test reads a function's key (`runtime.keyOf`) as the
+ * build a host runs gives it.
  */
 export function lowerTests(
   checker: Checker,
@@ -183,6 +185,10 @@ export function lowerTests(
   options: LoweringOptions = {},
 ): Definition {
   const tables = tablesOf(checker, true, options);
+  const lowering = { checker, tables };
+  for (const startable of startables(lowering)) {
+    listStart(lowering, startable);
+  }
   const indexOf = (declaration: FunctionDeclaration) =>
     tables.index({ kind: 'instance', instance: rootInstance(checker, declaration) });
   const runner = (name: string) =>
