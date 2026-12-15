@@ -1,0 +1,68 @@
+# Inboxes (§15.3): unbounded, so `send` never waits and returns `Unit`, standing in code that isn't
+# async; each call of `disposed()` returns its own future, so every execution watching an inbox is
+# told it went, in the order they began to watch; and a `WeakRef` to a revertible message's holder
+# has a `disposed()` too, resolving once the holder is released and its message retracted.
+
+import Inbox from '/std/inbox'
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn note(log: Shared<Array<String>>, text: String):
+  log->value = [...log->value, text]
+
+ista fn sendMany(box: Inbox<Int>, count: Int) -> Unit:
+  for n in 0..count:
+    const sent: Unit = box.send(n)
+
+ista async fn sendsNeverWait() -> (Int, Int, Int):
+  const box = Inbox.create<Int>()
+  sendMany(box, 1000)
+  const pending = box.pending()
+  (pending.length(), pending[0], pending[999])
+
+ista async fn watch(inbox: WeakRef<Inbox<Int>>, log: Shared<Array<String>>, name: String):
+  await inbox.disposed()
+  note(log, name)
+
+ista async fn everyWatcherTold() -> (Array<String>, Array<String>):
+  const empty: Array<String> = []
+  const log = new Shared{value: empty}
+  let before = empty
+  const (a, b, c) = {
+    const box = Inbox.create<Int>()
+    const weak = WeakRef(box)
+    const watching = (watch(weak, log, "a"), watch(weak, log, "b"), watch(weak, log, "c"))
+    before = clone(log->value)
+    watching
+  }
+  await a
+  await b
+  await c
+  (before, clone(log->value))
+
+ista async fn holderWatched() -> (Array<Int>, Array<Int>):
+  const box = Inbox.create<Int>()
+  let held = box.pending()
+  const watching = {
+    const holder = box.sendRevertible(1)
+    const weak = WeakRef(holder)
+    held = box.pending()
+    weak.disposed()
+  }
+  await watching
+  (held, box.pending())
+
+@Suite{"inbox watchers"}
+fn suite() -> Array<Test>: [
+  test(
+    "send never waits and gives Unit, so code that isn't async sends as many as it likes"
+    async fn(): assertEq(await sendsNeverWait(), (1000, 0, 999))
+  )
+  test(
+    "every execution watching an inbox is told it went, in the order they began to watch"
+    async fn(): assertEq(await everyWatcherTold(), ([], ["a", "b", "c"]))
+  )
+  test(
+    "a revertible message's holder has a death signal, resolving once its message is retracted"
+    async fn(): assertEq(await holderWatched(), ([1], []))
+  )
+]
