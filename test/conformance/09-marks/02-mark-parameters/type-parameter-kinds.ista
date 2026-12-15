@@ -1,0 +1,115 @@
+# What a type parameter computes has its bounds' kind (§9.2): an associated type of a type
+# parameter is of the kinds its trait's bounds allow, `DataKind<Never>` where none is written, so
+# simple; Sendable or a narrower `DataKind` says it too. A type giving it data of another kind fails
+# the trait. A struct constraint bounding it implies the kinds its fields' entries say, and holds
+# the fields it leaves unnamed to them. A type `match` its type parameters don't decide yet is of
+# its cases' kinds. `DataKind<K>` is an upper bound, met by simple data and by a type parameter
+# whose bounds' kinds it bounds.
+
+extern live struct Socket
+shared struct LiveResource { n: Int }
+live fn dispose(self: LiveResource): ()
+live fn LiveResource.default() -> LiveResource: new LiveResource{n: 42}
+
+trait Unbounded { type Data: Default }
+struct UnboundedBox { type Data = LiveResource }
+fn useUnbounded<T: Unbounded>() -> Int:
+  const x = T.Data.default()
+  0
+ista async fn givesUnboundedLive() -> Int: useUnbounded<UnboundedBox>()
+#~^ 5101 `useUnbounded<UnboundedBox>()`
+
+trait SimpleBound { type Data: Default & DataKind<Never> }
+struct SimpleBox { type Data = LiveResource }
+fn useSimple<T: SimpleBound>() -> Int:
+  const x = T.Data.default()
+  0
+ista async fn givesSimpleLive() -> Int: useSimple<SimpleBox>()
+#~^ 5101 `useSimple<SimpleBox>()`
+
+trait LiveBound { type Data: Default & DataKind<Live> }
+struct LiveBox { type Data = LiveResource }
+live fn useLive<T: LiveBound>() -> Int:
+  const x = T.Data.default()
+  0
+live fn liveGivesLive() -> Int: useLive<LiveBox>()
+fn unmarkedHoldsLiveBound<T: LiveBound>() -> Int:
+  const x = T.Data.default()
+  #~^ 5609 `x`
+  0
+
+trait Linked { type Child: { next: Self.Child?, r: LiveResource } }
+trait LinkedLive { type Child: { next: Self.Child?, r: LiveResource } & DataKind<Live> }
+struct Chain { next: Chain?, r: LiveResource }
+struct Owner { type Child = Chain }
+struct OwnerLive { type Child = Chain }
+fn hold<T: Linked>(of: T? = none) -> Int: 0
+fn holdLive<T: LinkedLive>(of: T? = none) -> Int: 0
+ista async fn linkedOnlyThroughItself() -> Int: hold<Owner>()
+#~^ 5101 `hold<Owner>()`
+ista async fn linkedLive() -> Int: holdLive<OwnerLive>()
+
+struct Inner { j: Socket }
+trait HasInner { type Data: { j: Socket } }
+struct InnerEnvelope { type Data = Inner }
+fn need<T: HasInner>(of: T? = none) -> Int: 0
+live fn constraintImpliesLive() -> Int: need<InnerEnvelope>()
+
+struct Y { n: Int, sock: Socket }
+trait HasY { type Data: { n: Int } }
+struct H { type Data = Y }
+fn useY<T: HasY>(d: T.Data) -> Int:
+  const x = d
+  0
+live fn unnamedFieldLive(y: Y) -> Int: useY<H>(y)
+#~^ 5101 `useY<H>(y)`
+
+trait HasLive { type Data: DataKind<Live> & { n: Int } }
+fn useHasLive<T: HasLive>(d: T.Data) -> Int: 0
+#~^ 5609 `d: T.Data`
+
+trait HasSendable { type Data: Default & Sendable }
+fn useSendable<T: HasSendable>() -> Int:
+  const x = T.Data.default()
+  0
+
+fn liveField<S: { k: DataKind<Live> }>(s: S) -> Int:
+  const x = s.k
+  #~^ 5609 `x`
+  0
+live fn liveFieldInLive<S: { k: DataKind<Live> }>(s: S) -> Int:
+  const x = s.k
+  0
+fn sendableField<S: { k: Sendable }>(s: S) -> Int:
+  const x = s.k
+  0
+
+type PickResource<T> = match T:
+  case Int: LiveResource
+  case _: Int
+fn holdPicked<T>() -> Int:
+  const x: PickResource<T>? = none
+  #~^ 5609 `x`
+  0
+ista async fn picksLive() -> Int: holdPicked<Int>()
+
+type Same<T> = match T:
+  case Int: Int
+  case _: T
+fn holdSame<T>() -> Int:
+  const x: Same<T>? = none
+  0
+
+fn needNever<U: DataKind<Never>>(of: U? = none) -> Int: 0
+fn needLive<U: DataKind<Live>>(of: U? = none) -> Int: 0
+fn intMeetsNever() -> Int: needNever<Int>()
+fn intMeetsLive() -> Int: needLive<Int>()
+live fn liveMeetsLive() -> Int: needLive<LiveResource>()
+live fn liveMeetsNever() -> Int: needNever<LiveResource>()
+#~^ 5101 `needNever<LiveResource>()`
+fn sendablePassesNever<V: Sendable>() -> Int: needNever<V>()
+fn sendablePassesLive<V: Sendable>() -> Int: needLive<V>()
+fn livePassesLive<V: DataKind<Live>>() -> Int: needLive<V>()
+fn livePassesNever<V: DataKind<Live>>() -> Int: needNever<V>()
+#~^ 5101 `needNever<V>()`
+

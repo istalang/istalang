@@ -1,0 +1,109 @@
+# Calls follow from the data rule (§9.1): a callee's mark is within its caller's, so ista code
+# calls nothing live, live code nothing ista, and unmarked code nothing marked. Implicit calls count
+# as written ones: an operator's function, `includes` behind `in`, `toString` behind a template,
+# `iterate` and the cursor a loop calls. A short form is a lambda, held and called by its taker
+# alone; defaults are computed in their function, of its kind.
+
+import * as time from '/std/time'
+import Inbox from '/std/inbox'
+
+struct B { n: Int }
+ista fn op_compare(a: B, b: B) -> Int: 0
+ista fn includes(self: B, x: Int) -> Bool: true
+ista fn toString(self: B) -> String: ""
+ista fn iterate(self: B) -> fn() -> Step<Int>: fn(): Step.Done
+
+live fn compared(b: B):
+  _ = b < b
+  #~^ 5607 `b < b`
+
+live fn contained(b: B):
+  _ = 1 in b
+  #~^ 5607 `1 in b`
+
+live fn templated(b: B):
+  _ = `${b}`
+  #~^ 5607 `b`
+
+live fn looped(b: B):
+  for x in b: _ = x
+  #~^ 5607 `b`
+
+struct C { n: Int }
+fn iterate(self: C) -> live fn() -> Step<Int>: live fn(): Step.Done
+
+ista fn cursorCalled(c: C):
+  for x in c: _ = x
+  #~^ 5607 `c`
+
+live async fn charge(a: Int) -> Int: a
+ista fn runJob(j: sendable live async fn() -> Int): ()
+ista fn shortFormHeld(): runJob charge(10)
+
+ista async fn work(x: Int) -> Int: x
+fn queueUp(j: ista async fn() -> Int): _ = j
+fn shortFormQueued(x: Int): queueUp work(x)
+
+ista fn defaultId() -> Int: 1
+ista fn istaDefault(id: Int = defaultId()) -> Int: id
+live fn liveId() -> Int: 1
+live fn liveDefault(id: Int = liveId()) -> Int: id
+ista async fn timerDefault(t: Future<Unit, Ista> = time.delay(5s)): await t
+
+K async fn retry<K in Persistence, T>(f: Fn<(), Future<T, K>, K>) -> T: await f()
+live async fn fetchLive() -> Int: 1
+ista async fn retriedLive() -> Int: await retry(fetchLive)
+#~^ 5607 `retry(fetchLive)` #~^ 5608 `retry(fetchLive)` #~^ 5610 `retry(fetchLive)`
+
+ista async fn background() -> Int: 1
+fn startBackground(): const pending = background()
+#~^ 5609 `pending` #~^ 5606 `background()`
+
+fn cleanUp(): ()
+fn deferred(): const cleanup = onExit cleanUp()
+
+fn make<K in Persistence>() -> Future<Int, K>: panic("x")
+#~^ 5609 `Future<Int, K>`
+live fn poll() -> Bool:
+  select:
+    case make<Ista>(): true
+    #~^ 5608 `make<Ista>()` #~^ 5610 `make<Ista>()`
+    else: false
+
+live async fn liveTwo() -> Int: 1
+fn unmarkedCallsLive(): const call = liveTwo()
+#~^ 5609 `call` #~^ 5606 `liveTwo()`
+
+ista async fn istaTwo() -> Int: 1
+live async fn liveCallsIsta() -> Int: await istaTwo()
+#~^ 5607 `istaTwo()` #~^ 5608 `istaTwo()` #~^ 5610 `istaTwo()`
+
+live async fn liveHoldsInbox(i: Inbox<Int>) -> Int: await i.receive()
+#~^ 5610 `i: Inbox<Int>` #~^ 5607 `i.receive()` #~^ 5608 `i.receive()`
+
+extern live async fn get(u: String) -> String
+ista async fn istaAwaitsLive() -> String: await get("u")
+#~^ 5607 `get("u")` #~^ 5608 `get("u")` #~^ 5610 `get("u")`
+
+extern live fn chargeOrder(id: String) -> Int
+ista fn istaCallsLive() -> Int: chargeOrder("o/1")
+#~^ 5607 `chargeOrder("o/1")`
+
+live async fn liveWaitsOnIsta(other: Future<Int, Ista>) -> Int:
+#~^ 5610 `other: Future<Int, Ista>`
+  await select:
+    case other as x: x
+    #~^ 5608 `other`
+
+fn runLiveJob(j: sendable live async fn() -> Int): ()
+ista fn defersLive() -> fn() -> Unit:
+  const f = fn(): runLiveJob charge(10)
+  f
+
+live fn liveThing(): ()
+fn keep<M: Persistence>(esc f: Fn<(), Unit, M>) -> Fn<(), Unit, M>: f
+fn shortFormOfLive(): _ = keep liveThing()
+#~^ 5607 `liveThing()`
+fn lambdaOfLive(): _ = keep(fn(): liveThing())
+#~^ 5606 `liveThing()`
+live fn shortFormInLive(): _ = keep liveThing()
