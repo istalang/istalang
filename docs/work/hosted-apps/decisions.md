@@ -197,3 +197,40 @@ scope without moving the forms library out of `examples/`; C5 keeps qualificatio
   P7 also takes the `Inbox` restore crash and dissolves `test/hosted-apps/`. They run in parallel.
 - **Why:** every debt is paid before the task closes; P7 and P8 touch different units.
 - **Shows in:** plan.md § P7, § P8; task.yaml.
+
+## `runtime.keyOf` takes any value (P7's question)
+
+- **Decided:** `fn keyOf<F>(f: F) -> String?`; `none` for anything that isn't a keyed start.
+- **Why:** with `Fn<A, R, M>` the result type is a type argument, so ista code can't pass a live async function
+  (its future is live data, §9.1); no std trait names "any function" without its result.
+- **Alternative:** a new std trait for function values regardless of result; a second shape for one need.
+- **Shows in:** spec §19.2, design.md §3, P7.
+
+## Std codec schemas stay in one table, held to the codecs by a test (P8's question)
+
+- **Decided:** `json-schemas.ts` keeps the std declared codecs' schemas as a table (it restates §17.4's), and a test
+  writes a sample of every std declared-codec type and validates each against its schema.
+- **Why:** primitives, optionals, arrays and maps are the json module's generic rules, so their schemas are
+  structural; putting the text types' schemas beside their codecs needs a new std annotation, a spec addition no
+  user need asks for yet.
+- **Alternative:** a `@JsonSchema` annotation on declarations with declared codecs, also usable by user types.
+- **Shows in:** debts.md, P8.
+
+## FormBuilder's generator keeps a loose read view (P8's question)
+
+- **Decided:** `generator/document.ts` stays as the generator's read view of JSON already validated against
+  `form-spec.ts`, renamed so it no longer reads as a second `FormDocument`, its banner naming `form-spec.ts` the one
+  statement of the rules.
+- **Why:** the generator walks nodes generically and isn't type-checked anywhere; reading `form-spec.ts`'s mapped
+  union precisely means rewriting ~1,500 lines of an example's generator for no checked gain.
+- **Alternative:** make `form-spec.ts` a module, type-check the generator, rewrite it over the precise types.
+- **Shows in:** plan.md § P8.
+
+## Test builds keep the whole build's starts (P7's question)
+
+- **Decided:** `ista test` builds lower the starts a whole build lists, so `runtime.keyOf` answers in tests as in the
+  build a host runs.
+- **Why:** a test build listed no starts, so every library calling `keyOf` panicked in its own suites; code must
+  behave the same under test as deployed.
+- **Cost:** test builds lower every startable function's wrappers.
+- **Shows in:** P7.

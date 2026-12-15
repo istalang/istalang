@@ -117,7 +117,8 @@ The debts the task found outside P7 (debts.md), each fixed at its owner:
 - `infer.ts` and `named-functions.ts` split by capability, `memberUnionOf` back beside `substituted`;
 - lowering's order dependence on a shared std lowering for `json.parse<T?>`: a Definition's hash never depends on
   what the process lowered before (the `stdReuse` sweep under `GOLDEN=update` passes in any order);
-- FormBuilder's generator reads `form-spec.ts`'s types only (no second `FormDocument`);
+- FormBuilder's generator keeps no second `FormDocument`: its loose types are a read view of JSON `validate.ts`
+  already held to `form-spec.ts`, named and documented as such;
 - each std declared codec's schema beside its codec;
 - the JSON Schema → arbitrary test kit replaced by a maintained generator if one fits, else kept with its reason.
 Each item's test fails before its fix.
