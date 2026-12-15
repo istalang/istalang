@@ -1,0 +1,20 @@
+#@ spec: §6.4
+# A head naming its mark (§9.2) is generic over it: a mark parameter, or an associated type bounded
+# to marks; an async head names one of the two kinds.
+
+M fn each<T, M: Persistence>(xs: Array<T>, f: Fn<(T,), Unit, M>):
+  for x in xs:
+    f(x)
+K async fn twice<K in Persistence, T>(f: Fn<(), Future<T, K>, K>) -> T:
+  _ = await f()
+  await f()
+trait Waits:
+  type Mode in Persistence
+  Self.Mode fn wait(self: Self)
+trait Settles:
+  type Mode in Persistence
+  Self.Mode async fn settle(self: Self) -> Int
+ista async fn one() -> Int: 1
+ista async fn callsThem():
+  each([1, 2], fn(x): ())
+  _ = await twice(one)
