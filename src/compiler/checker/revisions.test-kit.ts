@@ -41,6 +41,11 @@ export function revisionsOf(first: Program, { files, edited, edits }: Edited): r
 /** Which modules' diagnostics a test asks of each revision. */
 type Asked = (program: Program) => readonly ModuleId[];
 
+/**
+ * Every module, the std's too: what shows a revision checks no std body again (`bodiesChecked`).
+ * It checks the whole std, seconds per program, so only the slow tier's revisions properties ask
+ * it; any other test asks the modules it owns (`ownModules`).
+ */
 export const everyModule: Asked = (program) => [...program.modules.keys()];
 
 /** Hears each body the `revision`-th revision checks. */
