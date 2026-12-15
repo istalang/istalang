@@ -13,3 +13,10 @@ ista fn idInIsta(f: Future<Int, Live>): const copy = id(f)
 
 fn release<T>(esc x: T): drop x
 live fn releasesSocket(s: Socket): release(s)
+
+# `Array<Socket>`'s functions, generic over the element, work in live code, which names the type.
+live fn countSockets(xs: Array<Socket>) -> Int:
+  let found = 0
+  for x in xs:
+    found += 1
+  xs.length() + found
