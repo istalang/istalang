@@ -196,6 +196,10 @@ cost grows with the tree. Spend each mode where it can find something (human's d
   if measurement says so. A batch that a mode fails falls back to its files one by one, so a
   failure names its file (design §2's rule).
 
+Working rule: iterate on one chapter and one mode at a time (`-t` and a single slice), measured with
+CPU time; the whole slow tier runs twice only, once for the baseline and once for the final
+numbers, each under the heavy-test lock. QA follows the same rule except for its one final run.
+
 Acceptance:
 
 - Slow tier CPU, measured back to back against the task branch before the phase, falls; the report
