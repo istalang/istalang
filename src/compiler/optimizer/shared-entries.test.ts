@@ -10,7 +10,6 @@ import { describe, expect, it } from 'vitest';
 import { type Renumbering, renumbered } from '../../definition/references.ts';
 import { codeFunction } from '../../definition/tables/functions.ts';
 import type { Definition } from '../../definition/tables/index.ts';
-import { runTablesOf } from '../../definition/tables/run-tables.ts';
 import { type RunType, runType } from '../../definition/tables/types.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { checkProgram } from '../checker/check.ts';
@@ -88,7 +87,7 @@ const definitions = sources.map(lowered);
 
 /** Every code entry of `definitions`, with the run types of its program. */
 const entries = definitions.flatMap((definition) => {
-  const { types } = runTablesOf(definition);
+  const { types } = definition;
   return definition.functions.flatMap((entry) =>
     entry.kind === 'code' ? [{ entry, types, definition }] : [],
   );
@@ -151,7 +150,7 @@ describe('optimized entries shared across programs', () => {
 
   it('give what optimizing each entry alone gives, whichever program asked first', () => {
     for (const definition of [...definitions, ...definitions.toReversed()]) {
-      const { types } = runTablesOf(definition);
+      const { types } = definition;
       const alone = definition.functions.map((entry) =>
         entry.kind === 'code' ? optimizedEntry(entry, types) : entry,
       );
