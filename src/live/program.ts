@@ -17,6 +17,7 @@
 
 import { type EmbeddedTables, embeddedTables } from '../definition/tables/run-tables.ts';
 import { type Clock, realTime } from '../runtime/clock.ts';
+import type { Budget } from '../runtime/host/binding.ts';
 import type { HostExterns } from '../runtime/host/boundary/host-natives.ts';
 import type { LogRecord } from '../runtime/instance-state.ts';
 import { type LiveEnd, startLive } from '../runtime/program.ts';
@@ -35,6 +36,8 @@ export interface LiveStart {
   readonly clock?: Clock;
   /** The secret seed of its random values, 32 bytes; random by default. */
   readonly seed?: Uint8Array;
+  /** What each step may spend (§14, *Budgets*); unlimited by default. */
+  readonly budget?: Budget;
 }
 
 /** How a run ended, with the records it logged. */
@@ -59,6 +62,7 @@ export function program(embedded: EmbeddedTables, code: CompiledProgram): LivePr
           ...(start.externs === undefined ? {} : { externs: start.externs }),
           clock: start.clock ?? realTime,
           seed: start.seed ?? crypto.getRandomValues(new Uint8Array(seedBytes)),
+          ...(start.budget === undefined ? {} : { budget: start.budget }),
         },
         {
           ...(start.function === undefined ? {} : { key: start.function }),

@@ -5,6 +5,7 @@
  */
 
 import type { NativeKeys } from '../../definition/keys/native-keys.ts';
+import { fixed } from '../../runtime/natives/costs.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import { float } from '../values/arguments.ts';
 
@@ -12,7 +13,7 @@ import { textFormNatives } from './text-forms.ts';
 
 export const mathNatives = (keys: NativeKeys): Natives<NativeContext> => ({
   ...textFormNatives(keys),
-  [keys.of('floor', 'Float')]: ([x]) => Math.floor(float(x)),
-  [keys.of('ceil', 'Float')]: ([x]) => Math.ceil(float(x)),
-  [keys.of('sqrt', 'Float')]: ([x]) => Math.sqrt(float(x)),
+  [keys.of('floor', 'Float')]: fixed(([x]) => Math.floor(float(x))),
+  [keys.of('ceil', 'Float')]: fixed(([x]) => Math.ceil(float(x))),
+  [keys.of('sqrt', 'Float')]: fixed(([x]) => Math.sqrt(float(x))),
 });

@@ -4,7 +4,7 @@ owner: toolchain
 status: active
 applies_to: src/codegen
 last_verified: 2026-12-14
-last_updated: 2026-12-14
+last_updated: 2026-12-15
 tags: [codegen, backend, frames, javascript]
 ---
 
@@ -53,6 +53,11 @@ type; and the instantiated code states each plain entry's arity beside its entri
   starts at 0 for a frame that hasn't parked yet. The run resumes the frame with
   the position its wait was decided for (`frame.decision`). Frames are data, the snapshot's own
   shape (design decision 3).
+- **Fuel** (`control/fuel.ts`, §14 *Budgets*): every entry spends a unit of the run's `fuel` as it starts
+  running, and every instruction a later one jumps back to spends one as control reaches it, the
+  check written inline (`if (--fuel.left < 0) fuel.ranOut();`). Every cycle goes back in instruction
+  order, so every loop pays per turn, irreducible or not, and the count is the IR's whichever form
+  prints the entry.
 - **Recursion** has no depth counter: the host's stack decides, and the run maps a stack overflow
   to the one panic, `A call nests deeper than the runtime allows.` (`runtime/natives/panic.ts`,
   `panicOf`); the spec's floor is 1,000 calls. Its trace starts at the innermost frame standing
