@@ -25,6 +25,12 @@ const source = lines(
   'ista async fn ask() -> String: await answers.receive()',
   'ista fn deliver(answer: String): answers.send(answer)',
   'ista fn boom() -> Int: panic("no")',
+  // Panics unless the host's note says otherwise: a segment a retry with other externs passes.
+  'ista fn checked() -> Int:',
+  '  const n = note("check")',
+  '  if n == 0:',
+  '    panic("no")',
+  '  n',
   // Extern calls and random draws on both sides of an await: segments of one instance.
   'ista async fn spread() -> String:',
   '  const a = note("a")',
@@ -91,6 +97,39 @@ describe('a host calling ista starts into contexts', () => {
         { call: 'd', kind: 'returned', value: null },
       ]),
     );
+  });
+});
+
+describe('a host call still running as its context recovers', () => {
+  const failing = { ...recording().externs, '/pkg/main.note(String)': () => 0n };
+  /** A context `k` running the host's call `a`, panicked by the call `x`. */
+  const panicked = async () => {
+    const test = testRuntime({ externs: failing });
+    const program = test.runtime.deploy(compiled);
+    await program.activate('k', { call: call('a', 'ask()') });
+    const failed = await program.activate('k', { call: call('x', 'checked()', [], false) });
+    return { test, program, failed };
+  };
+
+  it('heard the panic, and is answered no second time after a retry', async () => {
+    const { test, program, failed } = await panicked();
+    // Its panic answers every host's call running in it (§17.1).
+    expect(failed.answers.map(({ call: id, kind }) => [id, kind])).toEqual([
+      ['a', 'panicked'],
+      ['x', 'panicked'],
+    ]);
+    const retried = await test.runtime.retry('k', recording());
+    expect(retried.state.kind).toBe('waiting');
+    const delivered = await program.activate('k', {
+      call: call('d', 'deliver(String)', ['yes'], false),
+    });
+    expect(delivered.answers).toEqual([{ call: 'd', kind: 'returned', value: null }]);
+  });
+
+  it('heard the panic, and is answered no second time as its context is terminated', async () => {
+    const { test, program } = await panicked();
+    expect((await test.runtime.terminate('k')).state.kind).toBe('terminated');
+    expect((await program.activate('k')).answers).toEqual([]);
   });
 });
 

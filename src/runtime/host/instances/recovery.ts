@@ -6,7 +6,6 @@
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { type CommitSeams, commitTerminated } from './commits.ts';
 import type { Resident } from './resident.ts';
-import { restore } from './snapshot/restore.ts';
 
 /** What recovering needs of the world. */
 export interface RecoverySeams {
@@ -43,9 +42,10 @@ export function terminate(
 
 /** `resident`, panicked, as it stood before its failed segment. */
 function restored(resident: Resident, { commits }: RecoverySeams): void {
-  const snapshot = resident.committed ?? unreachable('A panicked instance has committed.');
-  resident.run = commits.freshRun(resident);
-  restore(resident.run, snapshot);
+  if (resident.committed === undefined) {
+    unreachable('A panicked instance has committed.');
+  }
+  resident.run = commits.committedRun(resident);
   resident.status = { kind: 'active' };
   resident.inputs = [];
 }

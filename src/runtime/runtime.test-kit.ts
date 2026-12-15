@@ -11,7 +11,7 @@
 import type { EncodedDefinition } from '../definition/definition.ts';
 import { stdNatives } from '../stdlib/natives.ts';
 import { ManualClock } from './clock.ts';
-import type { HostBinding } from './host/binding.ts';
+import type { HostBinding, HostEntry } from './host/binding.ts';
 import type { HostExterns } from './host/boundary/host-natives.ts';
 import type { Activation } from './host/entries/activation.ts';
 import type { DeployedProgram } from './host/entries/programs.ts';
@@ -93,10 +93,12 @@ export function testRuntime({
     ...(budget === undefined ? {} : { budget }),
     ...(holderTestMode === undefined ? {} : { holderTestMode }),
   });
+  /** What a host call gives, `externs` bound unless it binds its own. */
+  const entry = <Entry extends HostEntry>(given?: Entry) => ({ externs, ...given });
   const binding = (program: DeployedProgram): DeployedProgram => ({
     ...program,
-    start: (instance, request) => program.start(instance, { externs, ...request }),
-    activate: (context, options) => program.activate(context, { externs, ...options }),
+    start: (instance, request) => program.start(instance, entry(request)),
+    activate: (context, options) => program.activate(context, entry(options)),
   });
   const starters = new Map<string, DeployedProgram>();
   const deploy: Runtime['deploy'] = (encoded) => {
@@ -115,8 +117,8 @@ export function testRuntime({
       ...inner,
       deploy,
       programOf,
-      retry: (instance, entry) => inner.retry(instance, { externs, ...entry }),
-      terminate: (instance, entry) => inner.terminate(instance, { externs, ...entry }),
+      retry: (instance, given) => inner.retry(instance, entry(given)),
+      terminate: (instance, given) => inner.terminate(instance, entry(given)),
     },
     store,
     clock,

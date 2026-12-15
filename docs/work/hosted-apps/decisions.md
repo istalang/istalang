@@ -256,3 +256,20 @@ scope without moving the forms library out of `examples/`; C5 keeps qualificatio
   false" for `T: Default` even at `T = String?` (a miscompile).
 - **Decided:** fixed in P8 as a bug fix, per §8.2; it only stops refusing and miscompiling.
 - **Shows in:** P8.
+
+## any(C) may hold a value whose own type meets no C (human decided)
+
+- **Question:** a generic `T: C` converts into `any(C)`, and a union meeting `C` through its own generic function (`toJson<T>(self: T?)`) lets `none` into `any(Encodable)`. The algebra read `any(C) & X` as empty for X not meeting C, contradicting P1's `T: C & X` non-empty (laws.test.ts seed -1297560073).
+- **Decided (by the human):** first A (a positive `any(C)` empties no concrete atom), then, once A broke 17 tests (lost §11.3/§4.2 warnings; lowering crashed on a concrete meet such as `Plain & any(Marked)`, since `any(C)` came to mean one set as a slot and another as a test), B: a type parameter converts into `any(C)` only for a union whose members each meet C, checked where the generic is instantiated, an error otherwise; P1's parameter rule narrowed so `T: C` with an any-able C decides against concrete atoms again; a note in spec §8.3.
+- **Why:** sound, keeps today's semantics; restricts only a conversion that was unsound.
+- **Rejected:** A (above); A2, two meanings for `any(C)` (one representation per meaning, too large); C, pinning the seed (keeps unsound narrowing).
+- **Refined (lead, within B):** narrowing P1 proved unsound without a bound-level restriction (`isNone<T: Describe>(x) = x is None` at `String?`). Chose variant V, which is B's conversion check without the narrowing: P1's rule stays for type parameters, the algebra no longer reads `T: C` as `≤ any(C)` (a member parameter still is), and the conversion of `T` into `any(C)` is refused where the generic is instantiated. Measured over 13,376 quick tests: zero programs affected; 3 algebra unit tests rewritten. Cost: `x is any(C)` on `x: T` decided at run time. The bound-level check (refusing 2 feature tests) restricted more and was rejected.
+- **Shows in:** P9b; spec §8.3.
+
+## P9a: no `unanswered` on terminate; the answers map stays
+
+- **Question:** the merge review asked that retry/terminate keep a host call's answer (`unanswered` on terminate) and that `Resident.answers` go.
+- **Decided:** accepted keni's deviation. A context's panic already answers every host call in it (§17.3, §17.1), so terminate answering `unanswered` would be a second answer; the map stays as `callsAtCommit`, the in-world callers a crash rerun must answer (deleting it hung `delegate.test.ts`), read in one place.
+- **Why:** the spec settles it; the code proved the map needed.
+- **Alternatives:** a second answer on terminate (contradicts §17.1).
+- **Shows in:** plan.md § P9a, design.md §4, `host-answers.ts`.
