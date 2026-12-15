@@ -14,7 +14,7 @@ import {
   type TracedFrame,
   tracedFrameOf,
 } from '../../run/compiled/traces.ts';
-import type { WorldProgram } from './resident.ts';
+import type { WorldProgram } from '../program.ts';
 
 /** What tracing reads of `program`: its tables and its code's debug information. */
 export function tracedOf({ tables, code }: WorldProgram): Traced {

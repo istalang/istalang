@@ -32,7 +32,7 @@ import type { HostBinding } from './binding.ts';
 import { Hosting } from './entries/hosting.ts';
 import { type InstanceCalls, instanceCalls } from './entries/instance-calls.ts';
 import { type DeployedProgram, deployed } from './entries/programs.ts';
-import type { WorldProgram } from './instances/resident.ts';
+import type { WorldProgram } from './program.ts';
 
 export interface Runtime extends InstanceCalls {
   /** Deploys a program: a Definition, or a built module's tables and code (`istalang/live`). */

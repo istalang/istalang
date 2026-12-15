@@ -20,6 +20,7 @@ import type { HostCallInto, Invocation } from '../../run/instances/invocations.t
 import type { Spawning } from '../../run/instances/world.ts';
 import type { Run } from '../../run/run.ts';
 import type { HostBinding } from '../binding.ts';
+import type { WorldProgram } from '../program.ts';
 import { invocationOf } from './answering.ts';
 import { hostInvocation } from './host-answers.ts';
 import {
@@ -28,7 +29,6 @@ import {
   type CallingProgram,
   invoking,
   type Resident,
-  type WorldProgram,
   withdrawing,
 } from './resident.ts';
 import type { Residents } from './residents.ts';

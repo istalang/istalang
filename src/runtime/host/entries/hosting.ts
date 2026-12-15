@@ -14,8 +14,8 @@
 import type { LogRecord } from '../../instance-state.ts';
 import { type HostBinding, type HostEntry, mergedBudget } from '../binding.ts';
 import { DurableWorld } from '../durable-world.ts';
-import type { WorldProgram } from '../instances/resident.ts';
 import { LiveSeeds } from '../live-runs/live-seeds.ts';
+import type { WorldProgram } from '../program.ts';
 
 /**
  * How a world differs from the runtime's binding beyond its entry's: the one instance it runs, with
