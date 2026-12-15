@@ -150,11 +150,13 @@ writer next to them (`json-schemas.ts`); its persisted format is `definition/for
   extern's type parameter is `{}`; recursion is `$ref` into `types`.
 - Reach: `reachedFromStarts` promoted from `definition/reached.test-kit.ts` to `definition/reached.ts`, rooted at
   any entry; over-approximate.
-- A constant's value: a synthesized entry writes it through the encoders, run in process by the CLI's build
-  command (lowering may not import the runtime); a function part
-  is written through `runtime.keyOf`'s native and table (one function→key path), and a `none` fails the build at
-  that part's location. `locations` come from the compile-time constant walk (`ConstantForm` paths), each path
-  turned into a JSON pointer by the encoder's field naming (`JsonField.key`, `_type`).
+- A constant's value: a compile-time walk of the constant's `ConstantForm`, descending only along parts that lead
+  to a function. Every function-free part is a leaf written by its own type's real codec, all leaves in one run of a
+  small build-only program run by the CLI's build command (lowering may not import the runtime); a function part is
+  written as its start key, from the same `Startable` the module lists, and a function with none fails the build at
+  its location. The walk shapes containers on the way to a function as the encoder does, naming keys through the
+  derived form's `JsonField.key`; a property test holds the two equal (on function-free values, the walk forced to
+  descend gives exactly the encoder's JSON). `locations` come from the same walk.
 - The schema property test validates with a maintained JSON Schema validator (a dev dependency); that is a
   different job from P5's input validation, which type-checks against `form-spec.ts`.
 
