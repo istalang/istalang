@@ -1,0 +1,8 @@
+# An internal module (§13.1): its folder starts with `_`, so only this package's modules name it.
+
+struct Cents { value: Int }
+
+fn op_add(left: Cents, right: Cents) -> Cents:
+  Cents{value: left.value + right.value}
+
+fn zero() -> Cents: Cents{value: 0}

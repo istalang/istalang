@@ -11,11 +11,9 @@ export const uncoveredSections: readonly (readonly [section: string, reason: str
   ['01-overview/00-overview', 'an overview, stating no rule of its own'],
   // 02-lexical-structure
   ['02-lexical-structure/01-source-text', 'not covered yet (p3a)'],
-  ['02-lexical-structure/02-reserved-words-and-modifiers', 'not covered yet (p3a)'],
   // 03-literals-and-values
   ['03-literals-and-values/02-indented-values', 'not covered yet (p3a)'],
   // 04-types
-  ['04-types/01-built-in-types-and-conversions', 'not covered yet (p3a)'],
   ['04-types/04-type-annotations', 'not covered yet (p3a)'],
   // 07-variables-and-references
   // 08-generics-and-traits
@@ -24,7 +22,6 @@ export const uncoveredSections: readonly (readonly [section: string, reason: str
   ['10-expressions-and-operators/01-blocks', 'not covered yet (p3f)'],
   ['10-expressions-and-operators/03-precedence', 'not covered yet (p3f)'],
   // 13-modules-and-packages
-  ['13-modules-and-packages/02-packages', 'not covered yet (p3g)'],
   // 17-programs-and-the-host
   ['17-programs-and-the-host/03-host-interface', 'not covered yet (p3h)'],
   // 19-standard-library

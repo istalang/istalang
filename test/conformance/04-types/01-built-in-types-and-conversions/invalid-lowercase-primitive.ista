@@ -1,0 +1,4 @@
+# Every type name is PascalCase (§4.1): a primitive's name spelled in lowercase names nothing.
+
+fn counted(n: int) -> Int: 1
+#~^ 4020 `int`

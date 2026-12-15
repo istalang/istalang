@@ -1,0 +1,6 @@
+#@ spec: §3.1
+# The toolchain loads `/std/regex` for slash literals (§13.1), checking each one's syntax (§3.1).
+
+fn f() -> Bool:
+  if false: /a(/.test("a") else: /ok/.test("ok")
+#~^ 3002 `/a(/`
