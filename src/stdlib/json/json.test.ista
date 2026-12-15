@@ -1,5 +1,7 @@
 # Missing nullable fields bypass the codec; supplied JSON null remains observable by it (§17.4).
 import * as json, Json from '/std/json'
+import Decimal from '/std/decimal'
+import * as time from '/std/time'
 import assertEq, mock, Suite, Test, test from '/std/testing'
 
 struct Row { n: Json }
@@ -27,5 +29,93 @@ fn suite() -> Array<Test>: [
     assertEq(missing, Ok(Counts{z: 1, a: 2}))
     assertEq(supplied, Ok(Counts{z: 5, a: 6}))
     assertEq(m.calls(), [(0,), (1,), (5,)])
+  })
+]
+
+# Json, the recursive union (§19.2 `json`, §4.6): plain values at any depth with no wrapping, type
+# patterns taking it apart, `Json?` being `Json` while `has` tells a missing key from a stored
+# `none`, a whole number read as an `Int`, and its codecs the identity.
+
+fn parsed(text: String) -> Json:
+  match json.parse<Json>(text):
+    case Ok(value): value
+    case Err(error): panic(error.message)
+
+fn identity(value: Json) -> Json:
+  match json.decode<Json>(value):
+    case Ok(value): value
+    case Err(error): panic(error.message)
+
+fn describe(j: Json) -> String:
+  match j:
+    case None: "null"
+    case Bool as b: `bool:${b}`
+    case Int as n: `int:${n}`
+    case Float as f: `float:${f}`
+    case String as s: `str:${s}`
+    case Array<Json> as items: `arr:${items.length()}`
+    case Map<String, Json> as fields: `map:${fields.size()}`
+
+fn widened(j: Json) -> Json | Int | String: j
+fn narrowed(j: Json | Int) -> Json: j
+
+const indented: Json =
+  "name": "api"
+  "tags":
+    - "web"
+    - 1
+    - 2.5
+    - true
+    - none
+  "emptyArr": []
+  "emptyMap": [:]
+
+struct Payload { wait: time.Duration, cost: Decimal, raw: Json }
+
+fn back(asJson: Json) -> Payload?:
+  match json.decode<Payload>(asJson):
+    case Ok(value): value
+    case Err(...): none
+
+@Suite{"json › the Json union"}
+fn union() -> Array<Test>: [
+  test("builds nested values from plain literals and indented values, with no wrapping", fn(): {
+    const inline: Json = ["name": "api", "tags": ["web", 1, 2.5, true, none], "emptyArr": [], "emptyMap": [:]]
+    assertEq(inline, indented)
+    assertEq(json.stringify(inline), json.stringify(indented))
+  })
+  test("reads [] as an Array<Json> and [:] as a Map<String, Json>", fn(): {
+    const arr: Json = []
+    const obj: Json = [:]
+    assertEq((arr is Array<Json>, obj is Map<String, Json>, json.stringify(arr), json.stringify(obj)), (true, true, "[]", "{}"))
+  })
+  test("matches its seven members exhaustively by type patterns", fn(): {
+    const samples: Array<Json> = [none, true, 42, 3.5, "hi", [1, 2], ["a": 1]]
+    assertEq([for each in samples: describe(each)], ["null", "bool:true", "int:42", "float:3.5", "str:hi", "arr:2", "map:1"])
+  })
+  test("Json? is Json, while has tells a missing key from a stored none", fn(): {
+    const obj: Map<String, Json> = ["presentNull": none, "num": 1]
+    const gotMissing: Json? = obj.get("missing")
+    const gotNull: Json? = obj.get("presentNull")
+    assertEq((gotMissing == none, gotNull == none, obj.has("missing"), obj.has("presentNull")), (true, true, false, true))
+  })
+  test("encodes and decodes as the identity, reading a whole number as an Int and a fraction as a Float", fn(): {
+    const read = parsed("{\"i\":42,\"f\":42.5,\"a\":[true,null,\"x\"]}")
+    const decoded = identity(json.encode(read))
+    assertEq(read, decoded)
+    match decoded:
+      case Map<String, Json> as m: assertEq((m["i"] is Int, m["f"] is Float, m["i"] == 42, m["f"] == 42.5), (true, true, true, true))
+      case _: panic("not an object")
+  })
+  test("holds a member it merges, Json | Int | String being Json", fn(): {
+    assertEq(widened(narrowed(1)), 1)
+  })
+  test("round-trips text-encoded std types and derived struct codecs through Json", fn(): {
+    const p = Payload:
+      wait: 5s
+      cost: Decimal.from(42)
+      raw: ["ok": true, "count": 3]
+    const asJson = json.encode(p)
+    assertEq((asJson is Map<String, Json>, back(asJson) == p, p.cost.toJson() == "42", p.wait.toJson() is String), (true, true, true, true))
   })
 ]
