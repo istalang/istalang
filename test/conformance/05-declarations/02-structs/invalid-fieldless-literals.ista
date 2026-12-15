@@ -1,0 +1,22 @@
+# A literal of a struct with no field is refused braces (5206) (§5.2), and has its type arguments
+# only where they are written: without them its type is unknown, with them it is the struct they
+# give. A struct comprehension expected as a struct whose fields are not all known is refused over a
+# value with no fields, reported once by its loop (5166), and over a struct whose keys are not the
+# expected ones (5168).
+
+struct Pair { a: Int, b: Int }
+struct Marker<S: {}, K in keyof(S)> {}
+
+fn withoutTypeArguments():
+  const m: Marker<Pair, "a"> | Marker<Pair, "b"> = Marker{}
+  #~^ 5206 `Marker{}`
+
+fn withTypeArguments():
+  const m: Marker<Pair, "a"> | Marker<Pair, "b"> = Marker<Pair, "a">{}
+  #~^ 5206 `Marker<Pair, "a">{}`
+
+fn overNoFields<S: { a: Int }>(n: Int) -> S: struct{for k, v in ...n: [k]: v}
+#~^ 5166 `n`
+
+fn overOtherKeys<S: { a: Int }>(n: { b: Int }) -> S: struct{for k, v in ...n: [k]: v}
+#~^ 5168 `struct{for k, v in ...n: [k]: v}`

@@ -25,7 +25,6 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [1017, 'not covered yet (p3a)'],
   [1018, 'not covered yet (p3a)'],
   [1019, 'not covered yet (p3a)'],
-  [2001, 'not covered yet (p3a)'],
   [2002, 'not covered yet (p3a)'],
   [2003, 'not covered yet (p3a)'],
   [2005, 'not covered yet (p3a)'],
@@ -117,8 +116,6 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [5162, 'not covered yet (p3b)'],
   [5163, 'not covered yet (p3b)'],
   [5164, 'not covered yet (p3b)'],
-  [5166, 'not covered yet (p3b)'],
-  [5168, 'not covered yet (p3b)'],
   [5918, 'not covered yet (p3b)'],
   // 06-functions
   [5107, 'not covered yet (p3b)'],
