@@ -1,0 +1,16 @@
+# Identifiers are ASCII; any other character outside a string or a comment is refused, a run of
+# them as one, and a byte order mark only past the start of a file (spec §2.1). Strings and
+# comments hold any Unicode: € 😀 ¡.
+
+const euro = €
+#~^ 1001 `€` #~^ 2001 `€`
+const emoji = 😀
+#~^ 1001 `😀` #~^ 2001 `😀`
+const backslash = \
+#~^ 1001 `\` #~^ 2001 `\`
+const run = €€😀¡
+#~^ 1001 `€€😀¡` #~^ 2001 `€€😀¡`
+const café = "an identifier with é in it"
+#~^ 1001 `é` #~^ 2001 `é`
+const mark = 1 ﻿
+#~^ 1001 `﻿` #~^ 2001 `﻿`

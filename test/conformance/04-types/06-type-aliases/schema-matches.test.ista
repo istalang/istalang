@@ -1,0 +1,70 @@
+# A type `match` over a form schema: in a generic body a use reduces where the first case that could
+# match always does, and stays opaque otherwise; a finite recursive one maps a tree of fields, built
+# and walked (spec §4.6, §8.1).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+trait FormNode:
+  type Data
+  fn validate(self: Self, data: Self.Data) -> Array<String>
+
+struct Field<T>:
+  value: T?
+  type Data = T
+
+fn validate<T>(self: Field<T>, data: T) -> Array<String>: []
+
+struct Repeat<Row: FormNode>:
+  row: Row
+  type Data = Array<Row.Data>
+
+fn validate<R: FormNode>(self: Repeat<R>, data: Array<R.Data>) -> Array<String>: []
+
+struct Group<S: { [_]: FormNode }>:
+  fields: S
+  type Data = { [F in keyof(S)]: S[F].Data }
+
+fn validate<S: { [_]: FormNode }>(self: Group<S>, data: Group<S>.Data) -> Array<String>: []
+
+type DataOf<D> = match D:
+  case Field<infer T>: T
+  case Repeat<infer R>: Array<DataOf<R>>
+  case Group<infer S>: DataOf<S>
+  case {}: { [F in keyof(D)]: DataOf<D[F]> }
+
+fn unwrapFieldData<T>(x: DataOf<Field<T>>) -> T: x
+
+fn keepUnreduced<D>(x: DataOf<D>) -> DataOf<D>: x
+
+fn neverCalled(x: DataOf<Int>): ()
+
+struct Many<Row> { rows: Array<Row> }
+
+type TreeOf<D> = match D:
+  case Field<infer T>: T
+  case Many<infer R>: Array<TreeOf<R>>
+  case {}: { [F in keyof(D)]: TreeOf<D[F]> }
+
+struct Tree:
+  label: Field<String>
+  children: Many<Tree>
+
+fn makeTree() -> TreeOf<Tree>:
+  struct{label: "root", children: [struct{label: "leaf", children: []}]}
+
+type TreeData = TreeOf<Tree>
+
+fn countNodes(t: TreeData) -> Int:
+  let total = 1
+  for child in t.children:
+    total += countNodes(child)
+  total
+
+fn wide() -> TreeData:
+  struct{label: "root", children: [struct{label: "a", children: []}, struct{label: "b", children: []}]}
+
+@Suite{"schema matches"}
+fn suite() -> Array<Test>: [
+  test("a generic use reduces where its first case always matches, and stays as written otherwise", fn(): assertEq(unwrapFieldData<Int>(15) + keepUnreduced<Field<Int>>(27), 42))
+  test("a finite recursive type match maps a tree of fields", fn(): assertEq(countNodes(wide()) + countNodes(makeTree()), 5))
+]

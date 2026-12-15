@@ -1,0 +1,17 @@
+# Braces where a type stands parse every entry, an `[_]` entry and a field met with a trait among
+# them; only the place they stand rules one out, as a struct type's `[_]` entry in a condition
+# (spec §8.1, §8.6).
+
+trait X {}
+
+trait Y {}
+
+fn otherFields<S: struct { [_]: Int }>(s: S): ()
+#~^ 5837 `[_]: Int`
+
+fn metEntries<S: { a: Int, [_]: X & Y }>(s: S): ()
+
+fn traitField<S: struct { a: Stringable }>(s: S): ()
+
+fn nested<S: { a: struct { [_]: Int } }>(s: S): ()
+#~^ 5837 `[_]: Int`

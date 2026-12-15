@@ -1,0 +1,14 @@
+# A base never fits a literal type, nor a literal outside it (spec §4.3).
+
+type Status = "draft" | "sent" | "failed"
+
+fn bad(name: String, num: Int):
+  const s1: Status = name
+  #~^ 5001 `name`
+  const s2: Status = "unknown"
+  #~^ 5001 `"unknown"`
+  const n1: 1 | 2 = num
+  #~^ 5001 `num`
+  const n2: 1 | 2 = 3
+  #~^ 5001 `3`
+  _ = (s1, s2, n1, n2)

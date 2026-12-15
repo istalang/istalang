@@ -1,0 +1,23 @@
+#@ from: go test/ken/divconst.go, test/ken/modconst.go
+# `Int` has arbitrary precision, so an integer past 64 bits stays exact; `div` truncates toward
+# zero and `%` takes the dividend's sign, `floorDiv` rounds down and `mod` takes the divisor's, both
+# pairs keeping `a == q * b + r` for every sign, past 64 bits too; and `/` on `Int`s yields a
+# `Float` (spec §3.4, §10.2).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn identities(a: Int, b: Int) -> (Bool, Bool):
+  (a == div(a, b) * b + a % b, a == floorDiv(a, b) * b + mod(a, b))
+
+fn everySign() -> Array<(Bool, Bool)>:
+  [identities(7, 3), identities(-7, 3), identities(7, -3), identities(-7, -3)]
+
+@Suite{"integer precision"}
+fn suite() -> Array<Test>: [
+  test("an Int past 64 bits is exact", fn(): assertEq((18446744073709551616 + 1).toString(), "18446744073709551617"))
+  test("div truncates and % takes the dividend's sign", fn(): assertEq((div(-7, 3), -7 % 3, div(7, -3), 7 % -3), (-2, -1, -2, 1)))
+  test("floorDiv rounds down and mod takes the divisor's sign", fn(): assertEq((floorDiv(-7, 3), mod(-7, 3), floorDiv(7, -3), mod(7, -3)), (-3, 2, -3, -2)))
+  test("both pairs keep a == q * b + r for every sign", fn(): assertEq(everySign(), [(true, true), (true, true), (true, true), (true, true)]))
+  test("both pairs keep it past 64 bits", fn(): assertEq(identities(-(1180591620717411303424 + 5), 8589934592 + 7), (true, true)))
+  test("/ on Ints yields a Float", fn(): assertEq(7 / 2, 3.5))
+]

@@ -1,0 +1,35 @@
+# An indented value ends at the first line at or left of its opening line, so the statements after
+# it are the function's; and a header's `:` opens a statement body, not an indented value
+# (spec §3.2).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Retry { times: Int }
+
+struct Service { name: String, retry: Retry }
+
+fn ended() -> Int:
+  const a = Service:
+    name: "api"
+    retry:
+      times: 3
+  const b = 2
+  a.retry.times + b
+
+fn headers(c: Bool, xs: Array<Int>) -> Int:
+  let total = 0
+  if c:
+    const a = 1
+    total += a
+  while c:
+    break
+  for x in xs:
+    const b = x
+    total += b
+  total
+
+@Suite{"indented values"}
+fn suite() -> Array<Test>: [
+  test("ends at the first line at or left of its opening line", fn(): assertEq(ended(), 5))
+  test("a header's colon opens a statement body", fn(): assertEq(headers(true, [2, 3]), 6))
+]

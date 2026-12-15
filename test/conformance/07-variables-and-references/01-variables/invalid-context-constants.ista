@@ -1,0 +1,4 @@
+# Only `ista` comes before a top-level `const`, which then holds one value per context (spec §7.1).
+
+live const perContext = 1
+#~^ 2080 `live const`

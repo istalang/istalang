@@ -1,0 +1,42 @@
+# Every list separates its items with `,`: a struct's fields and defaults in braces, an associated
+# type among them, an enum's variants, a variant's fields, a trait's members, a shape's entries and
+# a mapped struct type's; each checks and runs (spec §2.1).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+type Item = { sku: String, qty: Int }
+
+struct Req { id: Int, value: String }
+
+struct Retry { times: Int = 3, backoff = times * 2 }
+
+struct Cell<T> { value: T, type Data = Array<T> }
+
+enum Color { Red, Green, Blue }
+
+enum Decision { Rejected(by: String, reason: String), Approved }
+
+trait Shape { fn area(self: Self) -> Int, type Measure }
+
+struct Box { w: Int, h: Int, type Measure = Int }
+
+fn area(self: Box) -> Int: self.w * self.h
+
+fn describe<S: { title: String, [_]: Stringable }>(s: S) -> String: s.title
+
+type Mapped<S: {}> = { id: String, [F in keyof(S)]: S[F] }
+
+fn listForms() -> String:
+  const item: Item = struct{sku: "a", qty: 2}
+  const req = Req{id: 1, value: "ok"}
+  const retry = Retry{}
+  const xs: Cell<Int>.Data = [retry.backoff, item.qty]
+  const b = Box{w: 3, h: 4}
+  const m: Mapped<{ count: Int }> = struct{id: req.value, count: b.area()}
+  const t = describe(struct{title: "form", note: 10})
+  `${t}:${m.id}:${m.count}:${xs[0]}:${Color.Green is Color}:${Decision.Approved is Decision}`
+
+@Suite{"comma lists"}
+fn suite() -> Array<Test>: [
+  test("every declaration and type form lists its items with ,", fn(): assertEq(listForms(), "form:ok:12:6:true:true"))
+]

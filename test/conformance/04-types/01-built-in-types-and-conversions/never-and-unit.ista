@@ -1,0 +1,34 @@
+# A `Never` value allows every operation, each giving `Never`: a member, a call, an index, `await`,
+# `?`, `!`, `??`, a field loop and a pattern; `while true` with no `break` is `Never`; and `Unit` is
+# the empty tuple `()` (spec §4.1). This module checks clean.
+
+fn member(x: Never) -> Int: x.size
+
+fn called(x: Never) -> Int: x(1)
+
+fn indexed(x: Never) -> Int: x[0]
+
+ista async fn awaited(x: Never) -> Int: await x
+
+fn propagated(x: Never) -> Result<Int>: Ok(x?)
+
+fn forced(x: Never) -> Int: x!
+
+fn defaulted(x: Never) -> Int: x ?? 1
+
+fn looped(x: Never):
+  for k, v in ...x:
+    _ = k
+
+fn matched(x: Never) -> Int:
+  match x:
+    case 1: 1
+    case _: 2
+
+fn forever() -> Int:
+  while true:
+    _ = 1
+
+fn unit() -> Unit: ()
+
+fn empty() -> (): unit()

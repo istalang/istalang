@@ -1,0 +1,35 @@
+# What literals give when the program runs: a raw string keeps backslashes and `${` as written; a
+# template writes an optional of a Stringable as its value or `none`, and `\${` and a lone `$` as
+# text; a template without values is a constant; spreading a map gives its entries, and a string its
+# characters; a later duplicate key wins in brackets; and a duration literal is written in a module
+# that doesn't import time (spec §3.1, §3.3).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+const plain = `a constant`
+
+fn raw() -> String: """a\b ${c}"""
+
+fn optionals(a: Int?, b: Int?) -> String: `${a}|${b}`
+
+fn dollars() -> String: `\${x} $ $y`
+
+fn entries() -> Array<(String, Int)>: [...["a": 1, "b": 2]]
+
+fn characters() -> Array<String>: [..."ab"]
+
+fn duplicates() -> Map<String, Int>: ["a": 1, "a": 2]
+
+fn duration() -> Bool: 2s == 2000ms
+
+@Suite{"literal values"}
+fn suite() -> Array<Test>: [
+  test("a raw string keeps backslashes and ${ as written", fn(): assertEq(raw(), "a\\b \${c}"))
+  test("a template writes an optional as its value or none", fn(): assertEq(optionals(1, none), "1|none"))
+  test("\\${ and a lone $ are text in a template", fn(): assertEq(dollars(), "\${x} $ $y"))
+  test("a template without values is a constant", fn(): assertEq(plain, "a constant"))
+  test("spreading a map gives its entries", fn(): assertEq(entries(), [("a", 1), ("b", 2)]))
+  test("spreading a string gives its characters", fn(): assertEq(characters(), ["a", "b"]))
+  test("a later duplicate key wins in brackets", fn(): assertEq(duplicates()["a"], 2))
+  test("a duration literal needs no import of time", fn(): assertEq(duration(), true))
+]

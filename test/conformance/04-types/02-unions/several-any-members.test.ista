@@ -1,0 +1,74 @@
+# A union of several `any` members that may each hold one type: a test of the type looks in every
+# one of them, a read takes it out of the one the value's member names, and a narrowed variable
+# changes it there, a part passed by `&` too, beside other members, in a tuple's part, under
+# `is not` and beside a type parameter member (spec §8.3, §11.3).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+trait Show { fn show(self: Self) -> String }
+
+trait Debug { fn debug(self: Self) -> String }
+
+struct Counter { n: Int }
+
+struct OnlyShow { n: Int }
+
+fn show(self: Counter) -> String: "s"
+
+fn debug(self: Counter) -> String: "d"
+
+fn show(self: OnlyShow) -> String: "s"
+
+fn bump(self: &Counter): self.n += 10
+
+fn run(given: any(Show) | any(Debug) | Int) -> String:
+  let v = given
+  if v is Counter:
+    v.n += 1
+    v.bump()
+  match v:
+    case Counter as c: `C${c.n}`
+    case Int as i: `I${i}`
+    case OnlyShow as o: `S${o.n}`
+    case _: "other"
+
+fn add(x: &Int): x += 100
+
+fn byReference(given: any(Show) | any(Debug)) -> String:
+  let v = given
+  if v is Counter:
+    add(&v.n)
+  match v:
+    case Counter as c: `C${c.n}`
+    case _: "other"
+
+fn pair(p: (any(Show) | any(Debug), Int)) -> String:
+  match p:
+    case (Counter as c, k): `${c.n}+${k}`
+    case _: "x"
+
+fn isNot(v: any(Show) | any(Debug)) -> String:
+  if v is not Counter: return "not"
+  `yes${v.n}`
+
+fn generic<T>(v: any(Show) | any(Debug) | T) -> String:
+  match v:
+    case Counter as c: `C${c.n}`
+    case _: "o"
+
+@Suite{"several any members"}
+fn suite() -> Array<Test>: [
+  test(
+    "it is matched, read and changed through either member, beside other members"
+    fn(): assertEq(`${run(Counter{n: 1} as any(Show))}|${run(Counter{n: 2} as any(Debug))}|${run(OnlyShow{n: 3} as any(Show))}|${run(4)}`, "C12|C13|S3|I4")
+  )
+  test("a part passed by & is written back into whichever member holds it", fn(): assertEq(`${byReference(Counter{n: 1} as any(Show))}|${byReference(Counter{n: 2} as any(Debug))}`, "C101|C102"))
+  test(
+    "it is tested in a tuple's part and through is not"
+    fn(): assertEq(`${pair((Counter{n: 5} as any(Debug), 6))}|${pair((OnlyShow{n: 5} as any(Show), 6))}|${isNot(Counter{n: 7} as any(Debug))}|${isNot(OnlyShow{n: 8} as any(Show))}`, "5+6|x|yes7|not")
+  )
+  test(
+    "it is tested beside a type parameter member"
+    fn(): assertEq(`${generic<Int>(Counter{n: 9} as any(Show))}|${generic<Int>(Counter{n: 10} as any(Debug))}|${generic<String>("s")}`, "C9|C10|o")
+  )
+]

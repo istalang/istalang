@@ -1,0 +1,7 @@
+# `&T` is a parameter's type only; written anywhere else it is reported (spec §7.3).
+
+type Reference = &Int
+#~^ 2004 `&Int`
+
+fn result() -> &Int: 1
+#~^ 2004 `&Int`

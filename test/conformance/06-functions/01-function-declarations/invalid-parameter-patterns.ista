@@ -1,0 +1,4 @@
+# A parameter's pattern must not fail, so a variant's is refused (spec §6.1).
+
+fn f(Ok(value): Result<Int>) -> Int: value
+#~^ 5203 `Ok(value)`

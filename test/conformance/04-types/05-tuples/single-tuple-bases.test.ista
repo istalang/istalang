@@ -1,0 +1,16 @@
+# A value goes into a one-element tuple of its base: a literal's and a struct key's (spec §4.3,
+# §4.5, §5.2).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn take(x: (String,)) -> String: x.0
+
+fn literal() -> String: take("a")
+
+fn key<S: {}>(k: keyof(S)) -> String: take(k)
+
+@Suite{"single tuple bases"}
+fn suite() -> Array<Test>: [
+  test("a literal goes into a one-element tuple of its base", fn(): assertEq(literal(), "a"))
+  test("a struct key goes into a one-element tuple of String", fn(): assertEq(key<{ a: Int }>("a"), "a"))
+]

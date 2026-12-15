@@ -1,0 +1,18 @@
+# A parameter may be a pattern that can't fail, taking its argument apart: a lambda's struct and
+# tuple parameters, and a declared function's struct parameter (spec §6.1, §6.4).
+
+import * as math from '/std/math'
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Point { x: Int, y: Int }
+
+struct FloatPoint { x: Float, y: Float }
+
+fn norm(FloatPoint{x, y}) -> Float: math.sqrt(x * x + y * y)
+
+@Suite{"parameter patterns"}
+fn suite() -> Array<Test>: [
+  test("a lambda takes each struct apart", fn(): assertEq([Point{x: 1, y: 2}, Point{x: 10, y: 20}].map(fn(struct{x, y}): x + y), [3, 30]))
+  test("a lambda takes each pair apart", fn(): assertEq([(1, 2), (3, 4)].map(fn((a, b)): a + b), [3, 7]))
+  test("a declared function takes its struct apart", fn(): assertEq(norm(FloatPoint{x: 3.0, y: 4.0}), 5.0))
+]

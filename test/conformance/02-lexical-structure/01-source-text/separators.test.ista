@@ -1,0 +1,47 @@
+# A `;` separates statements on one line, in a block, in a one-line braced block and in a lambda's
+# braced body, and between top-level declarations; a `,` still separates the targets of a tuple
+# assignment and a multi-target `let` (spec §2.1, §4.5).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+const one = 1; const two = 2
+
+fn sharedLine() -> (Int, Int):
+  let x = 0
+  let y = 0
+  x = 1; y = 2
+  (x, y)
+
+fn bracedBlock(log: Shared<Array<String>>, msg: String): { log->value.push(msg); log->value.push(msg) }
+
+fn lambdaBlock() -> Array<String>:
+  const log = new Shared<Array<String>>{value: []}
+  const g = fn(msg: String): { log->value.push(msg); log->value.push("saved"); msg }
+  _ = g("hi")
+  clone(log->value)
+
+fn bracedTwice() -> Array<String>:
+  const log = new Shared<Array<String>>{value: []}
+  bracedBlock(log, "m")
+  clone(log->value)
+
+fn blockExpression() -> Int:
+  let x = 1
+  let y = 2
+  const z = { x += 10; y += 20; x + y }
+  z
+
+fn swapped(t: (Int, Int)) -> (Int, Int):
+  let a, b = t
+  a, b = (b, a)
+  (a, b)
+
+@Suite{"separators"}
+fn suite() -> Array<Test>: [
+  test("a ; separates two statements sharing a line", fn(): assertEq(sharedLine(), (1, 2)))
+  test("a ; separates the statements of a one-line braced block", fn(): assertEq(bracedTwice(), ["m", "m"]))
+  test("a ; separates a lambda's braced body", fn(): assertEq(lambdaBlock(), ["hi", "saved"]))
+  test("a ; separates top-level declarations", fn(): assertEq(one + two, 3))
+  test("a ; separates the statements of a block expression", fn(): assertEq(blockExpression(), 33))
+  test("a , separates the targets of a let and an assignment", fn(): assertEq(swapped((1, 2)), (2, 1)))
+]

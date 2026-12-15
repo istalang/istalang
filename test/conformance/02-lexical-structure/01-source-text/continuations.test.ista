@@ -1,0 +1,52 @@
+# A leading spaced operator indented deeper than its item's first line continues that item, so
+# each list below holds one item (spec §2.1).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn minus() -> Array<Int>:
+  [
+    10
+      - 2
+  ]
+
+fn times() -> Array<Int>:
+  [
+    10
+      * 2
+  ]
+
+fn power() -> Array<Int>:
+  [
+    10
+      ** 2
+  ]
+
+fn divided() -> Array<Float>:
+  [
+    10
+      / 2
+  ]
+
+fn range() -> Array<Int>:
+  const items = [
+    10
+      .. 12
+  ]
+  [...items[0]]
+
+fn inclusiveRange() -> Array<Int>:
+  const items = [
+    10
+      ..= 12
+  ]
+  [...items[0]]
+
+@Suite{"continuations"}
+fn suite() -> Array<Test>: [
+  test("a deeper leading - continues the item above", fn(): assertEq(minus(), [8]))
+  test("a deeper leading * continues the item above", fn(): assertEq(times(), [20]))
+  test("a deeper leading ** continues the item above", fn(): assertEq(power(), [100]))
+  test("a deeper leading / continues the item above", fn(): assertEq(divided(), [5.0]))
+  test("a deeper leading .. continues the item above", fn(): assertEq(range(), [10, 11]))
+  test("a deeper leading ..= continues the item above", fn(): assertEq(inclusiveRange(), [10, 11, 12]))
+]

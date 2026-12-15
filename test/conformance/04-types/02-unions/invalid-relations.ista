@@ -1,0 +1,73 @@
+# An invariant position admits no `Never` nor a wider argument in place of another type, a handle's
+# and a future's argument and a function giving `Never` alike; open members related out of their
+# written order, several pairings that could hold, no pairing at all, a type argument found
+# elsewhere that no member takes, and a repeated trait's witnesses out of order are refused; a
+# parameter keeps its sendability; and a live function and an ista one have no join
+# (spec §4.2, §6.4, §8.1, §9.1).
+
+struct Cell<T> { read: fn() -> T, write: fn(T) -> Unit }
+
+fn takeCell(c: Cell<Int>) -> Int: 0
+
+fn neverCell(c: Cell<Never>) -> Int: takeCell(c)
+#~^ 5001 `c`
+
+ista fn widen(s: Slot<Never>) -> Slot<Int>: s
+#~^ 5001 `s`
+
+fn test<A, B>(x: (A, Int) | (String, B)) -> Int: 0
+
+fn outOfOrder(x: (String, Int) | (Bool, Int)) -> Int: test(x)
+#~^ 5100 `test(x)`
+
+fn pair<A, B>(s: Shared<{ x: A } | { x: B }>) -> Int: 0
+
+fn severalPairings(s: Shared<{ x: Int } | { x: Bool }>) -> Int: pair(s)
+#~^ 5100 `pair(s)`
+
+shared struct Box<T> { v: T }
+
+fn first<A, B>(s: Shared<Box<A> | Box<B>>) -> Array<A>: []
+
+fn severalBoxes(s: Shared<Box<Int> | Box<String>>): _ = first(s)
+#~^ 5100 `first(s)`
+
+fn noPairing(s: Shared<Box<Int> | Array<String>>): _ = first(s)
+#~^ 5001 `s`
+
+fn settled<A, B>(s: Shared<Box<A> | Box<B>>, a: A, b: B): ()
+
+fn settledWrong(s: Shared<Box<Int> | Box<String>>): settled(s, 1, true)
+#~^ 5001 `s`
+
+trait Conv<T> { fn conv(self: Self) -> T }
+
+fn pickConv<X>(v: Shared<any(Conv<(X, Bool)>) & any(Conv<(Int, Int)>)>) -> Int: 0
+
+fn witnessesOutOfOrder(v: Shared<any(Conv<(Int, Int)>) & any(Conv<(String, Bool)>)>) -> Int: pickConv(v)
+#~^ 5100 `pickConv(v)`
+
+fn f(k: sendable fn() -> Int) -> Int: k()
+
+fn sendability(plain: fn() -> Int) -> Int:
+  let h = f
+  h = f
+  h(plain)
+  #~^ 5001 `plain`
+
+fn s() -> Int: 1
+
+ista fn i() -> Int: 2
+
+live fn l() -> Int: 3
+
+ista fn liveAndIsta(c: Bool) -> Int:
+  const f = if c: l else: i
+  #~^ 5005 `i`
+  0
+
+live fn widerFuture(x: Future<Int, Live>) -> Future<Int?, Live>: x
+#~^ 5001 `x`
+
+fn neverGiving(s: Shared<fn() -> Never>) -> Shared<fn() -> Int>: s
+#~^ 5001 `s`

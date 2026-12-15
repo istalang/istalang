@@ -1,0 +1,14 @@
+# A callee that may write what other code reaches, as the state of a handle it reaches of its own,
+# may change what holds a place it is lent, so the place is refused (spec §7.3).
+
+shared struct Box { n: Int }
+
+ista const store = new Box{n: 0}
+
+ista fn bump(x: &Int):
+  store->n = 5
+  x += 1
+
+ista fn lends():
+  bump(&store->n)
+  #~^ 5314 `store->n`

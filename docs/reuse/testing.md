@@ -14,7 +14,7 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 
 - assert reported diagnostic codes and span texts in any phase test → `reportedIn`, `reportedNothing`, `reportedOnce` (`src/foundation/diagnostics/diagnostic.test-kit.ts`)
 - scan source text in tests or list non-`end` tokens → `scanText`, `lexemes`, `kindsAndTexts`, `soleToken` (`src/compiler/scanner/scan.test-kit.ts`)
-- check scanner losslessness or malformed-line recovery → `losslessnessViolations`, `scanMalformed`, `scannedPast` (`src/compiler/scanner/scan.test-kit.ts`)
+- check scanner losslessness over arbitrary text → `losslessnessViolations` (`src/compiler/scanner/scan.test-kit.ts`); a malformed literal's report is a conformance test
 - dump a `SyntaxNode` as an S-expression → `dump` (`src/compiler/syntax/tree/tree.test-kit.ts`)
 - draw every way a parameter may take its argument, by reference or by value with each pair of words → `passingArbitrary` (`src/compiler/checker/types/type/functions/passing.test-kit.ts`)
 - make nodes or spans by hand, in a segment that starts the text → `handMadeSpan` (`src/compiler/syntax/tree/tree.test-kit.ts`)

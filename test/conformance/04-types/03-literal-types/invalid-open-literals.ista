@@ -1,0 +1,76 @@
+# A literal held open in a tuple is typed by what its value goes into, not by how the tuple around
+# it is written: beside a name, in a branch and through a type parameter, a literal a difference
+# takes out is refused and one it keeps accepted (spec §4.3, §8.1).
+
+# Of another base at a position taking out several.
+fn f1(d: (Int | String, Int) - ((0 | ""), 0)) -> Int: 0
+
+fn call1(x: Int) -> Int: f1(("a", 0))
+
+# Of a base at a position taking out several.
+fn f2(d: (Int | String, Int) - ((0 | ""), 0)) -> Int: 0
+
+fn call2(x: Int) -> Int: f2((1, 0))
+
+# Taken out at a position taking out several.
+fn f3(d: (Int | String, Int) - ((0 | ""), 0)) -> Int: 0
+
+fn call3(x: Int) -> Int: f3(("", 0))
+#~^ 5001 `("", 0)`
+
+# Branching between bases at a position taking out several.
+fn f4(d: (Int | String, Int) - ((0 | ""), 0)) -> Int: 0
+
+fn call4(x: Int) -> Int: f4((if x > 0: 1 else: "b", 0))
+
+# Branching to one taken out there.
+fn f5(d: (Int | String, Int) - ((0 | ""), 0)) -> Int: 0
+
+fn call5(x: Int) -> Int: f5((if x > 0: 1 else: "", 0))
+#~^ 5001 `(if x > 0: 1 else: "", 0)`
+
+# Beside a name.
+fn f6(d: (Int, Int) - (0, 0)) -> Int: 0
+
+fn call6(x: Int) -> Int: f6((x, 2))
+
+# Beside a name, the name second.
+fn f7(d: (Int, Int) - (0, 0)) -> Int: 0
+
+fn call7(x: Int) -> Int: f7((2, x))
+
+# In a branch.
+fn f8(d: (Int, Int) - (0, 0)) -> Int: 0
+
+fn call8(x: Int) -> Int: f8((1, if x > 0: 0 else: 2))
+
+# Beside a name the difference takes out.
+fn f9(d: (Int, Int) - (0, 0)) -> Int: 0
+
+fn call9(x: Int) -> Int: f9((x, 0))
+#~^ 5001 `(x, 0)`
+
+# Into a difference over a type parameter.
+fn f10<T>(d: T - (0, 0)) -> Int: 0
+
+fn call10(x: Int) -> Int: f10((1, 2))
+
+# Into a difference over a tuple holding one.
+fn f11<T>(d: (T, Int) - (0, 0)) -> Int: 0
+
+fn call11(x: Int) -> Int: f11((1, 2))
+
+# Into a difference over a type parameter another argument gives.
+fn f12<T>(d: T - (0, 0), e: T) -> Int: 0
+
+fn call12(x: Int) -> Int: f12((1, 2), (3, 4))
+
+# Taken out of a difference over a type parameter.
+fn f13<T>(d: T - (0, 0)) -> Int: 0
+
+fn call13(x: Int) -> Int: f13((0, 0))
+#~^ 5001 `(0, 0)`
+
+fn declared(x: Int) -> Int:
+  const d: (Int, Int) - (0, 0) = (1, if x > 0: 0 else: 2)
+  0

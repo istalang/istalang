@@ -1,0 +1,24 @@
+# A type `match` use whose cases end is a type, beside a use of the same alias that doesn't; and a
+# recursive one ending in an optional or a collection checks and runs (spec §4.6, §5.2).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+type L<T> = match T:
+  case Int: L<T>
+  case _: T
+
+fn ended(x: L<String>) -> L<String>: x
+
+type Q<T> = match T:
+  case _: { a: Q<T>?, rest: Array<Q<T>> }
+
+fn depth(q: Q<Int>) -> Int:
+  match q.a:
+    case none: 1
+    case _ as inner: 1 + depth(inner)
+
+@Suite{"match ending"}
+fn suite() -> Array<Test>: [
+  test("a use whose cases end is a type", fn(): assertEq(ended("s"), "s"))
+  test("a recursive use ending in an optional or a collection runs", fn(): assertEq(depth(struct{a: struct{a: none, rest: []}, rest: []}), 2))
+]

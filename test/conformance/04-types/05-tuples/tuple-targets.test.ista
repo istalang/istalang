@@ -1,0 +1,22 @@
+# An assignment's target may be a struct literal taking the value apart into places, and a tuple of
+# values is sendable when its elements are (spec §4.5).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Pair { first: Int, second: Int }
+
+struct Point { x: Int, y: Int }
+
+fn takenApart(q: Pair) -> (Int, Int):
+  let p = Point{x: 0, y: 0}
+  let second = 0
+  Pair{first: p.x, second} = q
+  (p.x, second)
+
+fn needSendable<T: Sendable>(x: T) -> T: x
+
+@Suite{"tuple targets"}
+fn suite() -> Array<Test>: [
+  test("a struct literal target writes each field into its place", fn(): assertEq(takenApart(Pair{first: 1, second: 2}), (1, 2)))
+  test("a tuple of sendable values is sendable", fn(): assertEq(needSendable((1, "a")), (1, "a")))
+]

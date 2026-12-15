@@ -1,0 +1,14 @@
+# Only `=` assigns to several targets, and a tuple's element is named by its position, a decimal
+# number (spec §4.5).
+
+fn compound():
+  let a = 1
+  let b = 2
+  a, b += (1, 2)
+  #~^ 2021 `+=`
+
+fn named(t: (Int, Int)) -> Int: t.first
+#~^ 5013 `first`
+
+fn hex(t: (Int, Int)) -> Int: t.0x1
+#~^ 2200 `0x1`

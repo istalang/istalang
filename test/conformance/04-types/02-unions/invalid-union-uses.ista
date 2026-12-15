@@ -1,0 +1,87 @@
+# A union offers no member's field, method or operator outside a visible trait; a trait call needs
+# every member to meet it, an object-safe trait, its arguments decided and one trait providing it;
+# an overload must take the union whole; a union holding a handle isn't sendable; and a must-use
+# member makes the union must-use (spec §4.2, §6.3, §8.3).
+
+struct Email { to: String }
+
+struct Sms { number: String }
+
+type Contact = Email | Sms
+
+fn badField(c: Contact) -> String: c.to
+#~^ 5013 `to`
+
+fn badOp(x: Int | String) -> Int: x + 1
+#~^ 5016 `x + 1`
+
+trait Feeds<F>:
+  fn feed(self: Self, food: F) -> String
+
+trait Makes<T>:
+  fn make(self: Self) -> T
+
+struct Cat { name: String }
+
+struct Dog { name: String }
+
+fn feed(self: Cat, food: Int) -> String: `${self.name}:${food}`
+
+fn feed(self: Dog, food: Int) -> String: `${self.name}+${food}`
+
+fn make(self: Cat) -> Int: 1
+
+fn make(self: Dog) -> Int: 2
+
+fn notMet(x: Cat | Dog) -> String: x.feed("bone")
+#~^ 5101 `x.feed("bone")`
+
+fn undecided(x: Cat | Dog):
+  _ = x.make()
+  #~^ 5100 `x.make()`
+
+fn needDefault<T: Default>() -> T: T.default()
+
+fn needComparable<T: Comparable>(a: T, b: T) -> Int: op_compare(a, b)
+
+fn notObjectSafe(x: Int | String):
+  _ = needDefault<Int | String>()
+  #~^ 5101 `needDefault<Int | String>()`
+  _ = needComparable(x, x)
+  #~^ 5101 `needComparable(x, x)`
+
+trait A:
+  fn act(self: Self) -> Int
+
+trait B:
+  fn act(self: Self) -> Int
+
+struct One { n: Int }
+
+struct Two { n: Int }
+
+fn act(self: One) -> Int: self.n
+
+fn act(self: Two) -> Int: self.n
+
+fn twoTraits(x: One | Two) -> Int: x.act()
+#~^ 5127 `x.act()`
+
+fn f(x: Int) -> Int: x
+
+fn f(x: String) -> Int: x.length()
+
+fn noOverload(u: Int | String) -> Int: f(u)
+#~^ 5002 `f(u)`
+
+fn needSendable<T: Sendable>(x: T): ()
+
+ista fn badSendable(x: Int | Slot<Int>): needSendable(x)
+#~^ 5101 `needSendable(x)`
+
+fn makeMustUse(x: Result<Int> | Int) -> Result<Int> | Int: x
+
+fn badUnused(x: Result<Int> | Int):
+  makeMustUse(x)
+  #~^ 5025 `makeMustUse(x)`
+  return

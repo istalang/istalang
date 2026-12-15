@@ -1,0 +1,16 @@
+# A branch a constant condition decides is still checked: one left out warns that it never runs,
+# and one taken reports what it does wrong (spec §3.4, §11.1).
+
+const dev = "dev"
+
+const prod = "prod"
+
+fn sendCount(n: Int) -> Int: n
+
+fn omitted() -> Int:
+  if dev == "prod": sendCount("bad") else: 0
+  #~^ 5421 `dev == "prod"`
+
+fn taken() -> Int:
+  if prod == "prod": sendCount("bad") else: 0
+  #~^ 5421 `prod == "prod"` #~^ 5001 `"bad"`
