@@ -1,11 +1,12 @@
-#@ outcome: [true,true,true,true,true,true,true,true]
+#@ outcome: ["{\"copy\":9,\"tries\":3,\"z\":9} memo 7","{\"copy\":2,\"tries\":null,\"z\":1} memo 7","{\"_type\":\"Pick\",\"copy\":9,\"tries\":3,\"z\":9}","{\"_type\":\"Many\",\"copy\":1,\"tail\":[2,3],\"z\":1}","Err: $.tail: missing","Err: $.z: expected an integer, found a boolean","{\"copy\":2,\"tries\":3,\"z\":2} memo 7","Err: $.n: expected an integer, found null","none"]
 # Reading JSON fills what it leaves out (§17.4): a missing field runs its initializer, a skipped
 # one too, an explicit null is read as given and overrides it, a variant's fields default as a
 # struct's, its rest field reads as an array and must be there, an input error comes before any
-# default runs, and a difference type's field reads by its left side's layout or as its nullable
-# form when missing. A whole program, so the sweeps read it from its persisted Definition.
+# default runs, an explicit null where the type admits none is refused, and a difference type's
+# field reads by its left side's layout or as its nullable form when missing. A whole program, so
+# the sweeps read it from its persisted Definition. Each read shows what it gave.
 
-import * as json, JsonSkip from '/std/json'
+import * as json, Encodable, JsonSkip from '/std/json'
 
 struct NoDefault { n: Int }
 
@@ -21,20 +22,33 @@ enum Choice<T>:
 
 struct Guard { a: Int = panic("early default"), z: Int }
 
+struct Required { n: Int }
+
 struct Item { n: (Int | None) - 0 }
 
-fn missingNullable() -> Bool:
-  match json.parse<Item>("{}"):
-    case Ok(value): value.n == none
-    case Err(_): false
+fn shown<T: Encodable>(read: Result<T>) -> String:
+  match read:
+    case Ok(value): json.stringify(value)
+    case Err(error): "Err: " + error.message
 
-live async fn main() -> Array<Bool>: [
-  json.parse<Data<Int>>(`{"z":9,"memo":false}`) == Ok(Data<Int>{z: 9})
-  json.parse<Data<Int>>(`{"z":1,"copy":2,"tries":null}`) == Ok(Data<Int>{z: 1, copy: 2, tries: none})
-  json.parse<Choice<Int>>(`{"_type":"Pick","z":9}`) == Ok(Choice.Pick(9))
-  json.parse<Choice<Int>>(`{"_type":"Many","z":1,"tail":[2,3]}`) == Ok(Choice.Many(1, 1, 2, 3))
-  json.parse<Choice<Int>>(`{"_type":"Many","z":1}`) is Err(_)
-  json.parse<Guard>(`{"z":false}`) is Err(_)
-  json.parse<Data<Int - 0>>(`{"z":2}`) == Ok(Data<Int - 0>{z: 2})
+fn withMemo<T: Encodable>(read: Result<Data<T>>) -> String:
+  match read:
+    case Ok(value): json.stringify(value) + " memo " + value.memo.n
+    case Err(error): "Err: " + error.message
+
+fn missingNullable() -> String:
+  match json.parse<Item>("{}"):
+    case Ok(value): if value.n == none: "none" else: "some"
+    case Err(error): "Err: " + error.message
+
+live async fn main() -> Array<String>: [
+  withMemo(json.parse<Data<Int>>(`{"z":9,"memo":false}`))
+  withMemo(json.parse<Data<Int>>(`{"z":1,"copy":2,"tries":null}`))
+  shown(json.parse<Choice<Int>>(`{"_type":"Pick","z":9}`))
+  shown(json.parse<Choice<Int>>(`{"_type":"Many","z":1,"tail":[2,3]}`))
+  shown(json.parse<Choice<Int>>(`{"_type":"Many","z":1}`))
+  shown(json.parse<Guard>(`{"z":false}`))
+  withMemo(json.parse<Data<Int - 0>>(`{"z":2}`))
+  shown(json.parse<Required>(`{"n":null}`))
   missingNullable()
 ]

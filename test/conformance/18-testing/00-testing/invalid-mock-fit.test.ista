@@ -4,7 +4,7 @@
 # its argument nor one writing a handle of the program's that its target only reads.
 
 import mock from '/std/testing'
-import Counter, read from './mock-fit-program'
+import Counter, read from './program-under-test'
 
 fn length(xs: Array<Int>) -> Int: xs.length()
 

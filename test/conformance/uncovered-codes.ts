@@ -269,6 +269,6 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [5753, 'not covered yet (p3c)'],
   [5754, 'not covered yet (p3c)'],
   // 17-programs-and-the-host
-  [5915, 'not covered yet (p3h)'],
-  [5917, 'not covered yet (p3h)'],
+  [5915, 'rule in §5.5 (@Warn), declared in the boundary catalog: p3b covers it'],
+  [5917, 'rule in §6.1 (a body or @AliasFor), declared in the boundary catalog: p3b covers it'],
 ];

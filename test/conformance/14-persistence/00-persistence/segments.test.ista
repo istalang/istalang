@@ -1,12 +1,12 @@
-# Segments and what a commit keeps (§14), each run read back from a snapshot at every await
-# (spawnCrashingEveryAwait, §18), which runs each segment twice before it commits, so the calls a
-# mock records show where segments start and end:
+# Segments and what a commit keeps (§14). Where a test runs its instance with
+# spawnCrashingEveryAwait (§18), each segment runs twice before it commits, read back from a
+# snapshot at every await, so the calls a mock records show where segments start and end:
 # - an async callee's first await hands control back to its caller without ending the segment,
 #   and the caller's next await commits both;
 # - disposing a call stops it only at an await, so what it does before its first await is done;
 # - an await at any depth of a call chain is persisted and resumed;
 # - a value two holders share before a commit is one value after it, in a map, an array or a
-#   closure's environment;
+#   closure's environment, while values copied before it stay apart;
 # - a persisted value nests at most 256 levels, held across a commit or as the instance's outcome:
 #   a segment that would commit a deeper one panics instead.
 

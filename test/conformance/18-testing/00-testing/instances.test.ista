@@ -1,11 +1,13 @@
 # Instances a test spawns (§18): watched through idle, reaches, waitingAt, state and result; not
-# idle while a segment of theirs calls the test's mocks; a panic some instance waits for fails no
-# test, the waiter reading it as an Err; and spawnCrashingEveryAwait runs each segment twice before
-# committing it.
+# idle while a segment of theirs calls the test's mocks; waitingAt names a wait without a waypoint
+# by its module's path, line and column; state says Panicked once one panicked; a panic some
+# instance waits for fails no test, the waiter reading it as an Err; spawnCrashingEveryAwait runs
+# each segment twice before committing it; and one still waiting when the test returns is dropped.
 
 import * as testing, assert, assertEq, FakeClock, idle, mock, reaches, state, Suite, Test, test, waitingAt from '/std/testing'
 import * as time from '/std/time'
 import Duration, Time from '/std/time'
+import waitsUnnamed from './program-under-test'
 
 ista async fn sleeper(days: Int) -> String:
   @Waypoint{"sleeping"}
@@ -44,8 +46,18 @@ ista async fn idleAfterCalls():
   await started.idle()
   assertEq(seconds.calls().length(), 1)
 
+ista async fn unnamedWait():
+  const started = spawn waitsUnnamed()
+  await started.idle()
+  assertEq(started.waitingAt(), ["/pkg/18-testing/00-testing/program-under-test:13:7"])
+
 ista async fn breaks() -> Int:
   panic("broken")
+
+ista async fn panickedState():
+  const started = spawn breaks()
+  _ = await started.result()
+  assert(started.state() is Panicked)
 
 ista async fn awaited():
   const outcome = await (spawn breaks()).result()
@@ -63,10 +75,17 @@ ista async fn crashing():
   _ = await testing.spawnCrashingEveryAwait(twice).result()
   assertEq(effects.calls().length(), 2)
 
-@Suite{"spawned instances"}
+ista async fn leavesWaiting():
+  const started = spawn waitsUnnamed()
+  await started.idle()
+
+@Suite{"instances"}
 fn suite() -> Array<Test>: [
   test("are watched through idle, reaches, waitingAt, state and result", watched)
   test("aren't idle while a segment of theirs calls the test's mocks", idleAfterCalls)
+  test("waitingAt names a wait without a waypoint by its source location", unnamedWait)
+  test("state says Panicked once the instance panicked", panickedState)
   test("fail no test with a panic some instance waits for, which reads it as an Err", awaited)
   test("run each segment twice before committing it with spawnCrashingEveryAwait", crashing)
+  test("an instance still waiting when the test returns is dropped", leavesWaiting)
 ]

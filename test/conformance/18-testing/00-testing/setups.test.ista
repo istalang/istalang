@@ -1,0 +1,44 @@
+# Setups (§18): setups(a, b) nests them, the first outermost, preparing first and tearing down
+# last, its test given both environments as a tuple; and what a setup holds, such as a mock, is
+# released when it ends.
+
+import assertEq, calls, mock, setups, Suite, Test, test from '/std/testing'
+import * as time from '/std/time'
+
+extern fn seen(text: String)
+
+fn ignored(text: String): ()
+
+ista async fn withOuter(body: ista async fn(String) -> Unit):
+  seen("outer prepares")
+  await body("outer")
+  await time.delay(1ms)
+  seen("outer tears down")
+
+ista async fn withInner(body: ista async fn(String) -> Unit):
+  seen("inner prepares")
+  await body("inner")
+  seen("inner tears down")
+
+ista async fn setupsNest():
+  const recorded = mock(seen, ignored)
+  await setups(withOuter, withInner)(async fn(env: (String, String)): seen(env.0 + " and " + env.1))
+  assertEq(calls(recorded), [
+    ("outer prepares",), ("inner prepares",), ("outer and inner",), ("inner tears down",), ("outer tears down",)
+  ])
+
+fn greet() -> String: "hello"
+
+ista async fn withGreetMocked(body: ista async fn(Unit) -> Unit):
+  const mocked = mock(greet, fn(): "mocked")
+  await body(())
+
+ista async fn setupReleases():
+  await withGreetMocked(async fn(_: Unit): assertEq(greet(), "mocked"))
+  assertEq(greet(), "hello")
+
+@Suite{"setups"}
+fn suite() -> Array<Test>: [
+  test("nest the first outermost, preparing first and tearing down last", setupsNest)
+  test("release what they hold, such as a mock, when they end", setupReleases)
+]
