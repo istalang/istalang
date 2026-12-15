@@ -72,3 +72,38 @@ ista fn retrySuite() -> Array<Test>: [
     assertEq(message, "retry needs at least one attempt, not 0.")
   })
 ]
+
+# Retries with every default, the attempt written as a trailing lambda, failing twice: when each
+# attempt started.
+ista async fn trailingWithDefaults() -> (Outcome, Array<Int>):
+  let startedAt: Array<Int> = []
+  const outcome = await futures.retry {
+    startedAt.push(time.now().value)
+    if startedAt.length() < 3: Err("failed") else: Ok(startedAt.length())
+  }
+  (outcome, startedAt)
+
+ista async fn trailingWithTimes() -> Outcome:
+  let attempts = 0
+  await futures.retry(2) {
+    attempts += 1
+    Err("attempt " + attempts)
+  }
+
+@Suite{"futures › retry's defaults and trailing lambda"}
+ista fn defaultsSuite() -> Array<Test>: [
+  test("waits a second, then two, between its three attempts by default", withClock, async fn clock: {
+    const retrying = spawn trailingWithDefaults()
+    await retrying.idle()
+    clock.advance(1s)
+    await retrying.idle()
+    clock.advance(2s)
+    assertEq(await retrying.result(), Ok((Ok(3), [0, 1000, 3000])))
+  })
+  test("takes its attempt as a trailing lambda after the arguments it names", withClock, async fn clock: {
+    const retrying = spawn trailingWithTimes()
+    await retrying.idle()
+    clock.advance(1s)
+    assertEq(await retrying.result(), Ok(Err("attempt 2")))
+  })
+]

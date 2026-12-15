@@ -1,0 +1,17 @@
+#@ outcome: ["order-7","order-7/1"]
+# runtime.id() is the instance's name (§19.2 `runtime`, §17.1): a context's key, and a spawned
+# instance's after its parent's.
+import * as runtime from '/std/runtime'
+
+ista fn ownId() -> String: runtime.id()
+
+live async fn main() -> Array<String>:
+  await runtime.run("order-7") _named()
+
+ista async fn _named() -> Array<String>:
+  [runtime.id(), unwrapped(await (spawn ownId()).result())]
+
+fn unwrapped(result: Result<String>) -> String:
+  match result:
+    case Ok(id): id
+    case Err(error): error.message
