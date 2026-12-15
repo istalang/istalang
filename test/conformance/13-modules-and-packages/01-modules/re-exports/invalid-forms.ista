@@ -9,4 +9,4 @@ export (
   #~^ 4010 `_hidden`
   nothing
   #~^ 4009 `nothing`
-) from '../imports-lib'
+) from '../imports/lib'

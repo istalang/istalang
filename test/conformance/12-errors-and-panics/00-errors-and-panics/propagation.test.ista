@@ -29,28 +29,9 @@ fn absent<T>(x: T?) -> None: { _ = x?; none }
 
 fn several(x: Int | String | None) -> Int | String | None: x?
 
-fn presenceTests() -> Array<Bool>:
-  const ok: Result<Int, String> = Ok(1)
-  const err: Result<Int, String> = Err("absent")
-  # `absent` returns `None`, so comparing its result is always true: that it returns is the test.
-  const absentReturned = absent<None>(none) is None
-  [
-    seen<None>(none) == none
-    seen<Int?>(7) == true
-    seen<Int?>(none) == none
-    seen<Result<Int, String>>(err) == true
-    boxed(err) == true
-    boxed(none) == none
-    seen<any(Sendable)>(ok) == true
-    seen<any(Sendable)>(none) == none
-    echo<any(Sendable)>(err) == err
-    echo<any(Sendable)>(none) == none
-    echo<Int?>(9) == 9
-    absentReturned
-    several(1) == 1
-    several("x") == "x"
-    several(none) == none
-  ]
+const ok: Result<Int, String> = Ok(1)
+
+const err: Result<Int, String> = Err("absent")
 
 fn first(xs: Array<Int>):
   const n = xs.at(0)?
@@ -94,24 +75,39 @@ fn suite() -> Array<Test>: [
     fn(): assertEq(evaluatedOnce(), [-1, 8, 2])
   )
   test(
-    "uses the same presence test across generic instantiations and existential boxing"
-    fn(): assertEq(presenceTests(), [
+    "tests presence alike across a generic function's instantiations"
+    fn(): assertEq(
+      [seen<None>(none), seen<Int?>(7), seen<Int?>(none), seen<Result<Int, String>>(err)]
+      [none, true, none, true]
+    )
+  )
+  test(
+    "takes a boxed none as absent and a boxed Result as present"
+    fn(): assertEq([boxed(err), boxed(none), seen<any(Sendable)>(ok), seen<any(Sendable)>(none)], [
       true
+      none
       true
-      true
-      true
-      true
-      true
-      true
-      true
-      true
-      true
-      true
-      true
-      true
-      true
-      true
+      none
     ])
+  )
+  test(
+    "gives back a boxed present value, and none for a boxed none"
+    fn(): assertEq(
+      (echo<any(Sendable)>(err) == err, echo<any(Sendable)>(none) == none)
+      (true, true)
+    )
+  )
+  test("gives back a generic optional's present value", fn(): assertEq(echo<Int?>(9), 9))
+  test(
+    "returns none from a function whose result is None"
+    fn(): assertEq(absent<None>(none) is None, true)
+  )
+  test(
+    "gives back each present alternative of a union holding None"
+    fn(): assertEq(
+      (several(1) == 1, several("x") == "x", several(none) == none)
+      (true, true, true)
+    )
   )
   test(
     "accepts an independently inferred optional result"

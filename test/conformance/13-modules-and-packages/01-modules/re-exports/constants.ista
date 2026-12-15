@@ -1,3 +1,3 @@
-# Forwards `constant.ista`'s constant.
+# Forwards a constant of `../imports/lib.ista`.
 
-export * from './constant'
+export limit from '../imports/lib'

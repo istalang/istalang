@@ -1,0 +1,15 @@
+# `export` is a keyword only at the head of a re-export (§13.1, §2.2): elsewhere it is an ordinary
+# name, of a function, a parameter or a call.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn export(x: Int) -> Int: x
+
+fn twice(export: Int) -> Int: export * 2
+
+fn callExport() -> Int: export(3)
+
+@Suite{"a name spelled export"}
+fn suite() -> Array<Test>: [
+  test("is called and multiplied", fn(): assertEq(twice(callExport()), 6))
+]

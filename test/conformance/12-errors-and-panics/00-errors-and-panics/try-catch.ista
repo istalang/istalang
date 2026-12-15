@@ -1,8 +1,9 @@
 # `try`/`catch` (§12): per row of the work's type, the handler's `e` and the expression's type,
 # the work's value or the handler's result (`T | U`); a work fitting no row, one whose outer form a
 # type parameter decides, a `try` left without its `catch`, a handler that awaits, and an `ista`
-# work with a `live` handler are refused. Each row's `e` is held both ways: it fits its type, and it
-# is no `Never`.
+# work with a `live` handler are refused. Each row's types are held both ways, so neither is wider or
+# narrower than the row's: `e` and the expression fit them, and a local each initializes, whose
+# type its initializer gives (§7.1), takes a value of them.
 
 fn parsed(text: String) -> Result<Int, String>: Err(text)
 
@@ -26,117 +27,96 @@ ista fn istaParsed(text: String) -> Result<Int, String>: Err(text)
 
 live async fn lengthLater(text: String) -> Int: text.length()
 
-live async fn rowResult():
-  const handled: Int | Bool = try { parsed("") } catch fn e: true
+live async fn rowResult(failure: String, value: Int | Bool):
+  let handled = try { parsed("") } catch fn e: true
+  handled = value
+  const fits: Int | Bool = handled
   const met = try { parsed("") } catch fn e: {
-    const failed: String = e
+    const met: String = e
+    let held = e
+    held = failure
+    _ = held
     0
   }
-  _ = (handled, met)
+  _ = (fits, met)
 
-live async fn rowResultNotNever():
-  const met = try { parsed("") } catch fn e: {
-    const failed: Never = e
-    #~^ 5001 `e`
-    0
-  }
-  _ = met
-
-live async fn rowOptional():
-  const handled: Int | Bool = try { found("") } catch fn e: true
+live async fn rowOptional(failure: None, value: Int | Bool):
+  let handled = try { found("") } catch fn e: true
+  handled = value
+  const fits: Int | Bool = handled
   const met = try { found("") } catch fn e: {
-    const failed: None = e
+    const met: None = e
+    let held = e
+    held = failure
+    _ = held
     0
   }
-  _ = (handled, met)
+  _ = (fits, met)
 
-live async fn rowOptionalNotNever():
-  const met = try { found("") } catch fn e: {
-    const failed: Never = e
-    #~^ 5001 `e`
-    0
-  }
-  _ = met
-
-live async fn rowFutureResult():
-  const handled: Int | Bool = await try { await parsedLater("") } catch fn e: true
+live async fn rowFutureResult(failure: String | Cancelled, value: Int | Bool):
+  let handled = await try { await parsedLater("") } catch fn e: true
+  handled = value
+  const fits: Int | Bool = handled
   const met = await try { await parsedLater("") } catch fn e: {
-    const failed: String | Cancelled = e
+    const met: String | Cancelled = e
+    let held = e
+    held = failure
+    _ = held
     0
   }
-  _ = (handled, met)
+  _ = (fits, met)
 
-live async fn rowFutureResultNotNever():
-  const met = await try { await parsedLater("") } catch fn e: {
-    const failed: Never = e
-    #~^ 5001 `e`
-    0
-  }
-  _ = met
-
-live async fn rowResultEndedByOk():
-  const handled: Int | Bool = try { Ok(parsed("")? + 1) } catch fn e: true
+live async fn rowResultEndedByOk(failure: String, value: Int | Bool):
+  let handled = try { Ok(parsed("")? + 1) } catch fn e: true
+  handled = value
+  const fits: Int | Bool = handled
   const met = try { Ok(parsed("")? + 1) } catch fn e: {
-    const failed: String = e
+    const met: String = e
+    let held = e
+    held = failure
+    _ = held
     0
   }
-  _ = (handled, met)
+  _ = (fits, met)
 
-live async fn rowResultEndedByOkNotNever():
-  const met = try { Ok(parsed("")? + 1) } catch fn e: {
-    const failed: Never = e
-    #~^ 5001 `e`
-    0
-  }
-  _ = met
-
-live async fn rowFutureResultEndedByOk():
-  const handled: Int | Bool = await try { Ok((await parsedLater(""))? + 1) } catch fn e: true
+live async fn rowFutureResultEndedByOk(failure: String | Cancelled, value: Int | Bool):
+  let handled = await try { Ok((await parsedLater(""))? + 1) } catch fn e: true
+  handled = value
+  const fits: Int | Bool = handled
   const met = await try { Ok((await parsedLater(""))? + 1) } catch fn e: {
-    const failed: String | Cancelled = e
+    const met: String | Cancelled = e
+    let held = e
+    held = failure
+    _ = held
     0
   }
-  _ = (handled, met)
+  _ = (fits, met)
 
-live async fn rowFutureResultEndedByOkNotNever():
-  const met = await try { Ok((await parsedLater(""))? + 1) } catch fn e: {
-    const failed: Never = e
-    #~^ 5001 `e`
-    0
-  }
-  _ = met
-
-live async fn rowFutureOptional():
-  const handled: Int | Bool = await try { await foundLater("") } catch fn e: true
+live async fn rowFutureOptional(failure: Cancelled?, value: Int | Bool):
+  let handled = await try { await foundLater("") } catch fn e: true
+  handled = value
+  const fits: Int | Bool = handled
   const met = await try { await foundLater("") } catch fn e: {
-    const failed: Cancelled? = e
+    const met: Cancelled? = e
+    let held = e
+    held = failure
+    _ = held
     0
   }
-  _ = (handled, met)
+  _ = (fits, met)
 
-live async fn rowFutureOptionalNotNever():
-  const met = await try { await foundLater("") } catch fn e: {
-    const failed: Never = e
-    #~^ 5001 `e`
-    0
-  }
-  _ = met
-
-live async fn rowFutureOther():
-  const handled: Int | Bool = await try { await lengthLater("") } catch fn e: true
+live async fn rowFutureOther(failure: Cancelled, value: Int | Bool):
+  let handled = await try { await lengthLater("") } catch fn e: true
+  handled = value
+  const fits: Int | Bool = handled
   const met = await try { await lengthLater("") } catch fn e: {
-    const failed: Cancelled = e
+    const met: Cancelled = e
+    let held = e
+    held = failure
+    _ = held
     0
   }
-  _ = (handled, met)
-
-live async fn rowFutureOtherNotNever():
-  const met = await try { await lengthLater("") } catch fn e: {
-    const failed: Never = e
-    #~^ 5001 `e`
-    0
-  }
-  _ = met
+  _ = (fits, met)
 
 live async fn refusedOptionalResult():
   const x = try { both("") } catch fn e: e.nothing()

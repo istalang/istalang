@@ -1,5 +1,5 @@
 # Conflicting non-function declarations forwarded under one public name are errors (§13.1).
 
-export Point from '../imports-lib'
-export Point from './point-a'
+export Point from '../imports/lib'
+export Point from './other-point'
 #~^ 4023 `Point`

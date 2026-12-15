@@ -1,6 +1,0 @@
-# A re-export cycle whose modules declare indistinguishable functions (§13.1, §6.3).
-
-export * from './local-cycle-b'
-#~^ 5105 `*`
-
-fn pick(n: Int) -> Int: n

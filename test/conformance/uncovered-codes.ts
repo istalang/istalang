@@ -6,9 +6,17 @@
  * (docs/work/language-coverage/contracts.md).
  */
 
-/** Why a package check is no conformance test: the project loader diagnoses a package on disk. */
-const packageTooling =
-  'package tooling: the project loader diagnoses a package on disk, by its manifest, lockfile or links, not a module text (src/packages/, src/project/)';
+/** A check of the root manifest, `/pkg/package`, a module no batch can name (manifest-check.test.ts). */
+const rootManifest =
+  'checks the root manifest, /pkg/package, which a batch cannot name (manifest-check.test.ts)';
+
+/** A check of the lockfile or `vendor/` against the manifests, on disk. */
+const lockState =
+  'checks the lockfile or vendor/ on disk (schema/codec/lock.test.ts, graph/lock-state.test.ts)';
+
+/** A check of the resolved link graph, over packages on disk. */
+const linkGraph =
+  'checks the link graph of packages on disk (src/packages/graph/, cli/commands/packages/)';
 
 export const uncoveredCodes: readonly (readonly [code: number, reason: string])[] = [
   // 02-lexical-structure
@@ -193,33 +201,33 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [5435, 'not covered yet (p3f)'],
   // 13-modules-and-packages
   [3001, 'needs two loaders answering one path with different modules (program.test.ts)'],
-  [6000, packageTooling],
-  [6001, packageTooling],
-  [6002, packageTooling],
-  [6003, packageTooling],
-  [6004, packageTooling],
-  [6005, packageTooling],
-  [6006, packageTooling],
-  [6007, packageTooling],
-  [6008, packageTooling],
-  [6009, packageTooling],
-  [6010, packageTooling],
-  [6011, packageTooling],
-  [6012, packageTooling],
-  [6013, packageTooling],
-  [6014, packageTooling],
-  [6015, packageTooling],
-  [6016, packageTooling],
-  [6017, packageTooling],
-  [6018, packageTooling],
-  [6019, packageTooling],
-  [6020, packageTooling],
-  [6021, packageTooling],
-  [6022, packageTooling],
-  [6023, packageTooling],
-  [6024, packageTooling],
-  [6025, packageTooling],
-  [6026, packageTooling],
+  [6000, rootManifest],
+  [6001, rootManifest],
+  [6002, rootManifest],
+  [6003, rootManifest],
+  [6004, rootManifest],
+  [6005, rootManifest],
+  [6006, rootManifest],
+  [6007, rootManifest],
+  [6008, rootManifest],
+  [6009, rootManifest],
+  [6010, rootManifest],
+  [6011, lockState],
+  [6012, lockState],
+  [6013, linkGraph],
+  [6014, linkGraph],
+  [6015, linkGraph],
+  [6016, linkGraph],
+  [6017, linkGraph],
+  [6018, linkGraph],
+  [6019, rootManifest],
+  [6020, rootManifest],
+  [6021, lockState],
+  [6022, lockState],
+  [6023, lockState],
+  [6024, linkGraph],
+  [6025, lockState],
+  [6026, linkGraph],
   // 15-concurrency
   [5606, 'not covered yet (p3e)'],
   [5609, 'not covered yet (p3e)'],

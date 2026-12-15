@@ -1,7 +1,14 @@
 # `?`'s operand selects the operation and the enclosing function must be able to return its early
-# exit (§12): none needs a result admitting `None` in every instantiation, an Err a Result one; a
-# union holding both a Result and `None` needs `match`; a value that is never none and no Result
-# is warned of; a parameter default has no function to return from.
+# exit (§12): none needs a result admitting `None` in every instantiation, an Err a Result one
+# whose error type the payload converts into, declared or inferred; a union holding both a Result
+# and `None` needs `match`; a value that is never none and no Result is warned of; a parameter
+# default has no function to return from. A Result must be used.
+
+import * as runtime from '/std/runtime'
+
+struct Failure { reason: String }
+
+fn parse(text: String) -> Result<Int>: Ok(1)
 
 fn redundant(x: Int) -> Int?: x?
 #~^ 5406 `x`
@@ -23,6 +30,30 @@ fn amongSeveral(x: Result<Int> | Int | None) -> Int?: x?
 
 fn resultInOptionalFunction(x: Result<Int>) -> Int?: x?
 #~^ 5404 `x?`
+
+fn notResult() -> Int: parse("a")?
+#~^ 5404 `parse("a")?`
+
+fn otherError() -> Result<Int, Failure>:
+  const value = parse("a")?
+  #~^ 5405 `parse("a")?`
+  Ok(value)
+
+fn inferred(text: String):
+  const value = parse(text)?
+  Result.Ok(value * 2)
+
+fn inferredNotResult(text: String):
+  const value = parse(text)?
+  #~^ 5404 `parse(text)?`
+  value
+
+live async fn main(): await runtime.run(runtime.id()) _main()
+
+ista async fn _main():
+  parse("ignored")
+  #~^ 5025 `parse("ignored")`
+  _ = inferred("x")
 
 fn inDefault(x: Int = none?) -> Int: x
 #~^ 5408 `none?`

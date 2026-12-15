@@ -1,0 +1,11 @@
+#@ spec: §11.3
+# A name two `*`s give is ambiguous where used (§13.1), a pattern's bare name included (§11.3).
+
+import * from './lib'
+import * from './other'
+
+fn atLimit(n: Int) -> Bool:
+  match n:
+    case limit: true
+    #~^ 4022 `limit`
+    case _: false

@@ -1,6 +1,0 @@
-# Conflicting overloads are an error (§13.1), located at a re-export contributing to the conflict.
-
-export one as pick from './one'
-export two as pick from './two'
-#~^ 5105 `two as pick`
-export good as pick from './good'

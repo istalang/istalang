@@ -1,3 +1,0 @@
-# Another `pick` the cycle forwards, indistinguishable from left-pick's.
-
-fn pick(n: Int) -> Int: n

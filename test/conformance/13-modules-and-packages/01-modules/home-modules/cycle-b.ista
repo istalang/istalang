@@ -1,5 +1,0 @@
-# The other side of `cycle-a.ista`'s cycle.
-
-export * from './cycle-a'
-export * from './right-pick'
-#~^ 5105 `*`

@@ -1,6 +1,0 @@
-# A re-export cycle holding no declarations (§13.1): indistinguishable overloads forwarded around
-# it are an error in each module of the cycle.
-
-export * from './cycle-b'
-export * from './left-pick'
-#~^ 5105 `*`

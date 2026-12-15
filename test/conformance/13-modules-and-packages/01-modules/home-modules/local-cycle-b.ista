@@ -1,6 +1,0 @@
-# The other side of `local-cycle-a.ista`'s cycle.
-
-export * from './local-cycle-a'
-#~^ 5105 `*`
-
-fn pick(n: Int) -> Int: n
