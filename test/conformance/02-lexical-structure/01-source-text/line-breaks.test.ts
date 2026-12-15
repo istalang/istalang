@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { batchOf } from '../harness/batch.ts';
+import { batchOf } from '../../harness/batch.ts';
 
 const lf = [
   "import assertEq, Suite, Test, test from '/std/testing'",

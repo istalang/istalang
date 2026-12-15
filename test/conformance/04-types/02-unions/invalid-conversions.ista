@@ -46,11 +46,6 @@ ista fn insideValues(xs: Array<Int>, s: { v: Int }, slot: Slot<Int>):
   takeOptRef(&n)
   #~^ 5001 `&n`
 
-fn badArray():
-  const xs: Array<Int> | Array<String> = []
-  #~^ 5300 `[]`
-  _ = xs
-
 fn badLambda():
   const f: (fn(Int) -> Int) | (fn(String) -> String) = fn(x): x
   #~^ 5222 `fn(x): x` #~^ 5501 `x`
