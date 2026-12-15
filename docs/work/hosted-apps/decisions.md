@@ -243,3 +243,16 @@ scope without moving the forms library out of `examples/`; C5 keeps qualificatio
   nothing is named out of band; without it a constants-only build was a build of every start and required `main`.
 - **Alternative:** keep naming such starts with `--start` beside the constants.
 - **Shows in:** spec §17.3 *Building a program*, P7.
+
+## Canonical witnesses at instantiation; trait-bounded `T` may hold `none` (P8's questions)
+
+- **Question 1:** a Definition's hash depended on lowering order because `String?` met `json.Decodable` through
+  `Optional.fromJson<String>` when chosen concretely and `Optional.fromJson<String?>` when chosen in generic code,
+  under one instance key.
+- **Decided:** at instantiation, take the witness the concrete type meets (searched once per type), so §8.2's
+  coherence (one witness per type and trait) holds as a guarantee and each instance has one body.
+- **Alternative:** key instances by their witnesses too (lowers both bodies; keeps the incoherence).
+- **Question 2:** the type algebra treated a trait-bounded `T` as disjoint from `None`, so `x is None` was "always
+  false" for `T: Default` even at `T = String?` (a miscompile).
+- **Decided:** fixed in P8 as a bug fix, per §8.2; it only stops refusing and miscompiling.
+- **Shows in:** P8.
