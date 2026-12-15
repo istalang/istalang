@@ -12,7 +12,8 @@
  */
 
 import type { LogRecord } from '../../instance-state.ts';
-import { type HostBinding, type HostEntry, mergedBudget } from '../binding.ts';
+import { Refusal } from '../../refusal.ts';
+import type { Budget, HostBinding, HostEntry } from '../binding.ts';
 import { DurableWorld } from '../durable-world.ts';
 import { LiveSeeds } from '../live-runs/live-seeds.ts';
 import type { WorldProgram } from '../program.ts';
@@ -78,3 +79,17 @@ export class Hosting {
 
 /** A panic no call hears is the instance's state, which the call's result says. */
 const panicked = (): void => undefined;
+
+/** `budgets` merged field by field, a later one's field winning; refused unless each is valid. */
+function mergedBudget(...budgets: readonly (Budget | undefined)[]): Budget {
+  const merged: Budget = Object.assign({}, ...budgets);
+  for (const [field, value] of Object.entries(merged)) {
+    if (!(Number.isSafeInteger(value) && (value as number) >= 0)) {
+      throw new Refusal(
+        'unfitBudget',
+        `A budget's ${field} must be a non-negative integer; it is ${String(value)}.`,
+      );
+    }
+  }
+  return merged;
+}

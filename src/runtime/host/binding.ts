@@ -14,7 +14,6 @@
 import type { Clock } from '../clock.ts';
 import type { LogRecord } from '../instance-state.ts';
 import type { Natives } from '../natives/index.ts';
-import { Refusal } from '../refusal.ts';
 import type { HolderTestMode } from '../run/holders/lifetimes/index.ts';
 import type { InstanceStore } from '../store.ts';
 import type { HostExterns } from './boundary/host-natives.ts';
@@ -70,18 +69,4 @@ export interface HostEntry {
   readonly externs?: HostExterns;
   /** What each step it runs may spend, over the runtime's budget field by field. */
   readonly budget?: Budget;
-}
-
-/** `budgets` merged field by field, a later one's field winning; refused unless each is valid. */
-export function mergedBudget(...budgets: readonly (Budget | undefined)[]): Budget {
-  const merged: Budget = Object.assign({}, ...budgets);
-  for (const [field, value] of Object.entries(merged)) {
-    if (!(Number.isSafeInteger(value) && (value as number) >= 0)) {
-      throw new Refusal(
-        'unfitBudget',
-        `A budget's ${field} must be a non-negative integer; it is ${String(value)}.`,
-      );
-    }
-  }
-  return merged;
 }
