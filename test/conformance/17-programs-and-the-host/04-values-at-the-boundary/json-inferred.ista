@@ -1,0 +1,18 @@
+# Json inferred for a type parameter (§17.4, §4.6) binds it to the recursive alias as written, whose
+# static functions are the codecs, never to the union it unfolds to: a value of it, what parse
+# gives and a job's result all decode.
+
+import * as json, Decodable, Json from '/std/json'
+import * as runtime from '/std/runtime'
+
+fn need<T: Decodable>(x: T) -> T: x
+
+fn aValue(j: Json) -> Json: need(j)
+
+fn parsed(s: String) -> Result<Json>: json.parse(s)
+
+extern live async fn fetch() -> Json
+
+ista async fn jobResult() -> Json:
+  const r = await runtime.delegate fetch()
+  r

@@ -1,0 +1,76 @@
+#@ spec: §18
+# A segment run again (§14, §18 spawnCrashingEveryAwait), woken by what another instance sends,
+# takes what arrived as its first run did, so each segment's calls to a mock are recorded twice:
+# one test per kind of arrival an ista instance waits on, a mock's answer, another instance's end,
+# and a test's watch on another instance. Contexts and host futures answer only live code
+# (`runtime.run`, live externs), which never runs again.
+
+import * as runtime from '/std/runtime'
+import * as testing, assertEq, calls, FakeClock, idle, mock, Suite, Test, test from '/std/testing'
+import * as time from '/std/time'
+import Duration, Time from '/std/time'
+
+extern fn seen(text: String)
+
+fn ignored(text: String): ()
+
+ista async fn waitsTwice():
+  await time.at(Time{value: 1})
+  seen("one")
+  await time.at(Time{value: 2})
+  seen("two")
+
+ista async fn mockAnswer():
+  const clock = FakeClock{start: Time{value: 0}}
+  const mockAt = mock(time.at, clock.at)
+  const recorded = mock(seen, ignored)
+  const waiting = testing.spawnCrashingEveryAwait(waitsTwice)
+  await waiting.idle()
+  clock.advance(Duration{value: 1})
+  await waiting.idle()
+  clock.advance(Duration{value: 1})
+  assertEq(await waiting.result(), Ok(()))
+  assertEq(calls(recorded), [("one",), ("one",), ("two",), ("two",)])
+
+ista async fn child() -> String: "c"
+
+fn text(outcome: Result<String>) -> String:
+  match outcome:
+    case Ok(value): value
+    case Err(error): error.message
+
+ista async fn awaitsTwo():
+  const first = spawn child()
+  const second = spawn child()
+  seen("spawned")
+  await runtime.commit()
+  const a = await first.result()
+  const b = await second.result()
+  seen("ended " + text(a) + text(b))
+
+ista async fn instanceEnd():
+  const recorded = mock(seen, ignored)
+  assertEq(await testing.spawnCrashingEveryAwait(awaitsTwo).result(), Ok(()))
+  assertEq(calls(recorded), [("spawned",), ("spawned",), ("ended cc",), ("ended cc",)])
+
+ista async fn waitsForTime():
+  await time.at(Time{value: 1})
+
+ista async fn watches():
+  const waiting = spawn waitsForTime()
+  await waiting.idle()
+  seen("idle")
+
+ista async fn watch():
+  const clock = FakeClock{start: Time{value: 0}}
+  const mockAt = mock(time.at, clock.at)
+  const recorded = mock(seen, ignored)
+  assertEq(await testing.spawnCrashingEveryAwait(watches).result(), Ok(()))
+  assertEq(calls(recorded), [("idle",), ("idle",)])
+
+@Suite{"a segment run again, woken by what another instance sends"}
+fn suite() -> Array<Test>: [
+  test("takes a mock's answer again", mockAnswer)
+  test("takes another instance's end again, each awaited in a segment of its own", instanceEnd)
+  test("takes a test's watch on another instance again", watch)
+]

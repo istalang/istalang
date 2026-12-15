@@ -1,0 +1,80 @@
+# Host handles in tests (§18, §16): handle<T>() makes a value equal to no other, which comes back
+# the same through a mock a spawned instance calls; a host type's dispose does nothing unless a
+# mock replaces it, and reaches the mock when one does, once, in the instance owning the value,
+# never in the test that answered with it.
+
+import assert, assertEq, handle, mock, Suite, Test, test from '/std/testing'
+import * as time from '/std/time'
+
+extern sendable struct Queue
+
+extern fn open() -> Queue
+
+extern fn name(queue: Queue) -> String
+
+ista async fn opens() -> String:
+  name(open())
+
+ista async fn handles():
+  const queue = handle<Queue>()
+  assert(queue != handle<Queue>())
+  const mockOpen = mock(open, fn(): queue)
+  const mockName = mock(name, fn(given: Queue): if given == queue: "same" else: "other")
+  assertEq(await (spawn opens()).result(), Ok("same"))
+
+extern shared struct Resource
+
+extern fn dispose(self: Resource)
+
+extern fn acquire() -> Resource
+
+ista async fn acquireAsync() -> Resource:
+  acquire()
+
+ista async fn acquiresAndLets() -> Unit:
+  const acquired = acquire()
+  drop acquired
+
+ista async fn unmockedDispose():
+  const resource = handle<Resource>()
+  const mockAcquire = mock(acquire, fn(): resource)
+  _ = await (spawn acquiresAndLets()).result()
+
+ista async fn mockedDispose():
+  const resource = handle<Resource>()
+  const mockAcquire = mock(acquire, fn(): resource)
+  const mockAcquireAsync = mock(acquireAsync, async fn() -> Resource: {
+    await time.delay(1ms)
+    resource
+  })
+  const disposed = mock(dispose, fn(given: Resource): ())
+  const acquired = acquire()
+  drop acquired
+  const received = await acquireAsync()
+  drop received
+  _ = await (spawn acquiresAndLets()).result()
+  assert(disposed.calls() == [resource, resource, resource])
+
+extern shared struct Sent
+
+extern fn dispose(self: Sent)
+
+extern fn post(n: Int) -> Sent
+
+ista async fn posts() -> Unit:
+  const firstPost = post(1)
+  const secondPost = post(2)
+
+ista async fn handedOut():
+  const mockPost = mock(post, fn(n: Int): handle<Sent>())
+  const disposed = mock(dispose, fn(given: Sent): ())
+  _ = await (spawn posts()).result()
+  assertEq(disposed.calls().length(), 2)
+
+@Suite{"host handles"}
+fn suite() -> Array<Test>: [
+  test("equal no other, and come back the same through a mock a spawned instance calls", handles)
+  test("a host type's dispose does nothing unless a mock replaces it", unmockedDispose)
+  test("a host type's dispose reaches the mock replacing it", mockedDispose)
+  test("a host type's dispose runs once, in the instance owning the value, never in the test that answered with it", handedOut)
+]

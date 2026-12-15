@@ -1,6 +1,7 @@
 /**
- * Running a program's tests (§18): the runner's reports, spawned instances and the waits on them,
- * handles, and how a test fails. Mocks have their own file (mocks.test.ts).
+ * The runner's reports (§18): titles and marks, `only` and the filter, a suite listing other tests
+ * or panicking, and how a test fails. Tests a passing suite can state are conformance suites
+ * (test/conformance/18-testing/); mocks failing a test have their own file (mocks.test.ts).
  */
 
 import { describe, expect, it } from 'vitest';
@@ -101,74 +102,9 @@ fn suite() -> Array<Test>: broken()
 `);
     expect(outcomesOf(await reportsOf(source))).toEqual(['broken: failed: no tests']);
   });
-
-  it('allows a suite to build a test with a short form, running the call only when the test runs (§6.5, §18)', async () => {
-    const source = testModule(`
-ista async fn checkSum(a: Int, b: Int, expected: Int):
-  assertEq(a + b, expected)
-
-@Suite{"deferred"}
-ista fn suite() -> Array<Test>: [
-  test("adds") checkSum(1, 2, 3),
-]
-`);
-    expect(outcomesOf(await reportsOf(source))).toEqual(['deferred › adds: passed']);
-  });
 });
 
 describe('spawned instances', () => {
-  it('are watched through idle, reaches, waitingAt, state and result', async () => {
-    const source = testModule(`
-ista async fn sleeper(days: Int) -> String:
-  @Waypoint{"sleeping"}
-  await time.delay(Duration{value: days * 1000})
-  "woke"
-
-ista async fn watched():
-  const started = spawn sleeper(2)
-  assert(started.state() is Running)
-  await started.idle()
-  assert(started.state() is Waiting)
-  assertEq(started.waitingAt(), ["sleeping"])
-  await started.reaches("sleeping")
-  assertEq(await started.result(), Ok("woke"))
-  assert(started.state() is Finished)
-
-@Suite{"watches"}
-fn watches() -> Array<Test>: [test("watched", watched)]
-`);
-    expect(outcomesOf(await reportsOf(source))).toEqual(['watches › watched: passed']);
-  });
-
-  it("aren't idle while a segment of theirs calls the test's mocks", async () => {
-    const source = testModule(`
-fn first() -> Int: 1
-fn second() -> Int: 2
-
-ista async fn wakesAndCalls():
-  await time.delay(1s)
-  _ = first()
-  _ = second()
-  await time.delay(1s)
-
-ista async fn idleAfterCalls():
-  const clock = FakeClock{start: Time{value: 0}}
-  const mockNow = mock(time.now, clock.now)
-  const mockAt = mock(time.at, clock.at)
-  const mockFirst = mock(first, fn(): 10)
-  const seconds = mock(second, fn(): 20)
-  const started = spawn wakesAndCalls()
-  await started.idle()
-  clock.advance(1s)
-  await started.idle()
-  assertEq(seconds.calls().length(), 1)
-
-@Suite{"idle"}
-fn suite() -> Array<Test>: [test("after calls", idleAfterCalls)]
-`);
-    expect(outcomesOf(await reportsOf(source))).toEqual(['idle › after calls: passed']);
-  });
-
   it('fail the test at once when one panics, naming the instance', async () => {
     const source = testModule(`
 ista async fn breaks() -> Unit:
@@ -184,130 +120,6 @@ fn panics() -> Array<Test>: [test("starts", starts)]
     expect(outcomesOf(await reportsOf(source))).toEqual([
       'panics › starts: failed: Instance test/1 panicked: broken',
     ]);
-  });
-
-  it('fail no test with a panic some instance waits for, which reads it as an Err', async () => {
-    const source = testModule(`
-ista async fn breaks() -> Int:
-  panic("broken")
-
-ista async fn awaited():
-  const outcome = await (spawn breaks()).result()
-  assert(outcome is Err(error) and error.message == "broken" and error.code == "panic")
-
-@Suite{"awaited"}
-fn awaitedPanics() -> Array<Test>: [test("awaited", awaited)]
-`);
-    expect(outcomesOf(await reportsOf(source))).toEqual(['awaited › awaited: passed']);
-  });
-
-  it('run each segment twice before committing it with spawnCrashingEveryAwait', async () => {
-    const source = testModule(`
-extern fn effect(n: Int) -> Int
-
-ista async fn twice() -> Int:
-  const n = effect(1)
-  await time.delay(1s)
-  n
-
-ista async fn crashing():
-  const effects = mock(effect, fn(n: Int): n)
-  _ = await testing.spawnCrashingEveryAwait(twice).result()
-  assertEq(effects.calls().length(), 2)
-
-@Suite{"crash"}
-fn crash() -> Array<Test>: [test("crashing", crashing)]
-`);
-    expect(outcomesOf(await reportsOf(source))).toEqual(['crash › crashing: passed']);
-  });
-});
-
-describe('handles', () => {
-  it('equal no other, and come back the same through a mock a spawned instance calls', async () => {
-    const source = testModule(`
-extern sendable struct Queue
-extern fn open() -> Queue
-extern fn name(queue: Queue) -> String
-
-ista async fn opens() -> String:
-  name(open())
-
-ista async fn handles():
-  const queue = handle<Queue>()
-  assert(queue != handle<Queue>())
-  const mockOpen = mock(open, fn(): queue)
-  const mockName = mock(name, fn(given: Queue): if given == queue: "same" else: "other")
-  assertEq(await (spawn opens()).result(), Ok("same"))
-
-@Suite{"handles"}
-fn suite() -> Array<Test>: [test("handles", handles)]
-`);
-    expect(outcomesOf(await reportsOf(source))).toEqual(['handles › handles: passed']);
-  });
-});
-
-describe("a host type's dispose", () => {
-  it('does nothing unless a mock replaces it, and reaches the mock when one does', async () => {
-    const source = testModule(`
-extern shared struct Queue
-extern fn dispose(self: Queue)
-extern fn open() -> Queue
-ista async fn openAsync() -> Queue:
-  open()
-
-ista async fn opensAndLets() -> Unit:
-  const opened = open()
-  drop opened
-
-ista async fn unmockedDispose():
-  const queue = handle<Queue>()
-  const mockOpen = mock(open, fn(): queue)
-  _ = await (spawn opensAndLets()).result()
-
-ista async fn mockedDispose():
-  const queue = handle<Queue>()
-  const mockOpen = mock(open, fn(): queue)
-  const mockOpenAsync = mock(openAsync, async fn() -> Queue: {
-    await time.delay(1ms)
-    queue
-  })
-  const disposed = mock(dispose, fn(given: Queue): ())
-  const opened = open()
-  drop opened
-  const received = await openAsync()
-  drop received
-  _ = await (spawn opensAndLets()).result()
-  assert(disposed.calls() == [queue, queue, queue])
-
-@Suite{"disposal"}
-fn suite() -> Array<Test>: [test("unmocked", unmockedDispose), test("mocked", mockedDispose)]
-`);
-    expect(outcomesOf(await reportsOf(source))).toEqual([
-      'disposal › unmocked: passed',
-      'disposal › mocked: passed',
-    ]);
-  });
-
-  it('runs once, in the instance owning the value, never in the test that answered with it', async () => {
-    const source = testModule(`
-extern shared struct Sent
-extern fn dispose(self: Sent)
-extern fn post(n: Int) -> Sent
-
-ista async fn posts() -> Unit:
-  const firstPost = post(1)
-  const secondPost = post(2)
-
-ista async fn handedOut():
-  const mockPost = mock(post, fn(n: Int): handle<Sent>())
-  const disposed = mock(dispose, fn(given: Sent): ())
-  _ = await (spawn posts()).result()
-  assertEq(disposed.calls().length(), 2)
-
-@Suite{"ownership"}
-fn suite() -> Array<Test>: [test("handed out", handedOut)]
-`);
-    expect(outcomesOf(await reportsOf(source))).toEqual(['ownership › handed out: passed']);
   });
 });
 
@@ -354,30 +166,5 @@ fn suite() -> Array<Test>: [test("pays", paid)]
       kind: 'failed',
       message: expect.stringMatching(unservedJob),
     });
-  });
-
-  it('passes a test whose job loses a select, which withdraws it before any runtime serves it', async () => {
-    const source = testModule(`
-import * as runtime from '/std/runtime'
-extern live async fn receiveVerdict(id: String) -> String
-
-ista async fn approve(id: String) -> String:
-  await select:
-    case runtime.delegate receiveVerdict(id) as v:
-      v
-    case time.delay(5d):
-      "expired"
-
-ista async fn unmockedReceive(clock: FakeClock):
-  const t = spawn approve("p1")
-  await t.idle()
-  clock.advance(5d)
-  assertEq(await t.result(), Ok("expired"))
-
-@Suite{"jobs in select"}
-ista fn suite() -> Array<Test>: [test("unmocked in select", testing.withClock, unmockedReceive)]
-`);
-    const [report] = await reportsOf(source, { timeout: 1000n });
-    expect(report?.outcome).toMatchObject({ kind: 'passed' });
   });
 });

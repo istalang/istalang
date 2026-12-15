@@ -1,0 +1,19 @@
+# A job runtime.delegate queues runs as live code apart from the segment that queued it (§14): the
+# job must be sendable, so it captures no handle, and its result crosses as JSON, so a function
+# can't be one.
+
+import * as runtime from '/std/runtime'
+
+live fn read(counter: Shared<Int>) -> Int: counter->value
+
+ista async fn unsendableJob(id: String) -> Int:
+  const counter = new Shared{value: 0}
+  await runtime.delegate read(counter)
+  #~^ 5644 `counter`
+
+live fn adder() -> fn(Int) -> Int: fn(n): n + 1
+
+ista async fn uncodedResult(id: String) -> Int:
+  const add = await runtime.delegate adder()
+  #~^ 5101 `runtime.delegate adder()`
+  add(1)
