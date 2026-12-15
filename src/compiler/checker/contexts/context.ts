@@ -35,6 +35,7 @@ import type {
 import type { Annotation } from '../../syntax/items.ts';
 import type { Block } from '../../syntax/statements/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../syntax/tree/index.ts';
+import type { Identifier } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
 import type { Checker } from '../check.ts';
@@ -206,6 +207,11 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
   readonly errorCount: () => number;
   /** The type `node` denotes in `module`. */
   readonly resolveType: (module: ModuleId, node: TypeNode) => Type;
+  /**
+   * The type `name`, in `module`, checks to as a value of its own, nothing expected of it: what
+   * `const copy = name` gives, which `typeof` reads of a function (§5.2, §6.4).
+   */
+  readonly namedValueType: (module: ModuleId, name: Identifier) => Type;
   /**
    * The type checking resolved `node` to; undefined for one it never resolved, such as a pattern's
    * or a struct literal's type, which name a type rather than denote one. Asking reports nothing.
