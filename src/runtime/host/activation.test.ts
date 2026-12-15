@@ -189,7 +189,7 @@ describe('an activation', () => {
 
   it('binds each program its own externs, one key declared with two types in one store', async () => {
     const test = testRuntime();
-    const typed = (type: string, value: unknown) =>
+    const typed = (type: string) =>
       test.runtime.deploy(
         compiledEncoded(
           lines(
@@ -199,8 +199,8 @@ describe('an activation', () => {
           ),
         ),
       );
-    const ints = typed('Int', 1n);
-    const texts = typed('String', 'one');
+    const ints = typed('Int');
+    const texts = typed('String');
     const read = { ...call('r', 'read()') };
     const fromInts = await ints.activate('i', {
       call: read,
