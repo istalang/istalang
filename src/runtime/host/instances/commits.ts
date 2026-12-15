@@ -58,7 +58,7 @@ export function commit(resident: Resident, seams: CommitSeams): void {
     snapshot = written(resident, status);
   }
   try {
-    seams.store.writeSnapshot(resident.name, snapshotFormat.write(snapshot));
+    writeSnapshot(seams.store, resident.name, snapshot);
   } catch (error) {
     // A write the store fails commits nothing: the instance stands as it last committed (§14).
     backToLastCommit(resident, seams);
@@ -86,10 +86,15 @@ export function commitTerminated(
 ): void {
   const status: PersistedStatus = { kind: 'terminated', ...panic };
   const snapshot = { ...emptySnapshot(resident), ...header(resident, status) };
-  seams.store.writeSnapshot(resident.name, snapshotFormat.write(snapshot));
+  writeSnapshot(seams.store, resident.name, snapshot);
   resident.status = status;
   resident.committed = snapshot;
   letOut(resident, seams.reports);
+}
+
+/** Writes `snapshot` of the instance `name` to `store`, one commit. */
+function writeSnapshot(store: InstanceStore, name: string, snapshot: Snapshot): void {
+  store.writeSnapshots(new Map([[name, snapshotFormat.write(snapshot)]]));
 }
 
 /** The status an instance commits with, ended as `end` says or still running. */

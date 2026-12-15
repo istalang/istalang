@@ -25,6 +25,7 @@ import { encodeDefinition } from '../../definition/definition.ts';
 import { FormatError } from '../../definition/formats/format.ts';
 import { realTime } from '../../runtime/clock.ts';
 import type { HostReports } from '../../runtime/host/binding.ts';
+import type { HostExterns } from '../../runtime/host/boundary/host-natives.ts';
 import type { Runtime } from '../../runtime/host/index.ts';
 import type { DeployedProgram } from '../../runtime/host/programs.ts';
 import type { Advanced } from '../../runtime/instance-state.ts';
@@ -88,14 +89,15 @@ async function run(
     clock: realTime,
     seed: randomBytes(seedBytes),
     reports,
-    ...(host === undefined ? {} : { externs: host }),
   });
-  return start({ runtime, store, reports, environment }, entry, options);
+  return start({ runtime, store, reports, environment, externs: host }, entry, options);
 }
 
 /** What a run runs `main` with: its runtime over `store`, what its contexts report, where it writes. */
 interface Session {
   readonly runtime: Runtime;
+  /** The externs `--host` loaded, which the run binds the program's to. */
+  readonly externs: HostExterns | undefined;
   readonly store: InstanceStore;
   readonly reports: RunReports;
   readonly environment: CliEnvironment;
@@ -142,7 +144,9 @@ async function start(
     if (options.store !== undefined) {
       environment.writeError(`ista: run ${name}\n`);
     }
-    return finish(session, deployed, await untilIdle(session, deployed.start(name)));
+    const { externs } = session;
+    const started = deployed.start(name, externs === undefined ? {} : { externs });
+    return finish(session, deployed, await untilIdle(session, started));
   });
   return outcome ?? exitCodes.problems;
 }

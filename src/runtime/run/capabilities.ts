@@ -52,7 +52,7 @@ export function capabilitiesOf(run: Run, seams: CapabilitySeams): NativeCapabili
       create: (type, payload) => new Resource(run.newId(), type, payload) as unknown as Value,
       payloadOf: (handle) => (handle as unknown as Resource).payload,
     },
-    random: { draw: () => run.draw() },
+    random: { draw: () => run.draw(), effectKey: () => effectKeyOf(run) },
     logs: {
       write: (record) =>
         seams.log({ instance: run.instance.name, time: seams.clock.now(), ...record }),
@@ -72,6 +72,19 @@ export function capabilitiesOf(run: Run, seams: CapabilitySeams): NativeCapabili
     },
     run: runPrimitivesOf(run),
   };
+}
+
+/**
+ * The key of the next effect `run`'s code has the host make (§17.3): numbered in the order of its
+ * instance's draws, so a segment run again keys its calls alike; none in a live run, which nothing
+ * runs again.
+ */
+function effectKeyOf({ instance }: Run): string | undefined {
+  if (!instance.durable) {
+    return undefined;
+  }
+  instance.draws += 1;
+  return `${instance.name}#${instance.draws - 1}`;
 }
 
 /** The encodings of a run in a test world, which keeps none, so a mock sees every codec call. */

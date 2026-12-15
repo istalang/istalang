@@ -1,6 +1,7 @@
 /**
- * Deployed programs (§17.1): a Definition compiled and stored once per hash, and starting what a host
- * may start of it by key, with its arguments as JSON.
+ * Deployed programs (§17.1): what a host starts of a program by key, with its arguments as JSON, and
+ * the contexts of it a host activates (activation.ts). Each runs in a world of its own, bound to the
+ * externs the host gives with it (hosting.ts).
  *
  * - A start runs on a turn of its own, as every host call does (host-turns.ts).
  * - A host starts live or simple code only, as a live run: in memory, never written to the store,
@@ -16,21 +17,28 @@
 
 import type { RunTables } from '../../definition/tables/run-tables.ts';
 import { jsonText, jsonTypeOf } from '../../definition/values/json-values.ts';
-import { copied } from '../../definition/values/replacing.ts';
 import type { Value } from '../../definition/values/values.ts';
 import type { Advanced, Finished, LogRecord, StartOptions } from '../instance-state.ts';
 import { Refusal } from '../refusal.ts';
+import { keptOutcome } from '../run/instances/instances.ts';
 import { Future } from '../run/objects/future.ts';
+import { type Activation, type ActivationOptions, activate } from './activation.ts';
+import type { HostExterns } from './boundary/host-natives.ts';
 import { checkJsonOut, jsonIn, startOf } from './boundary/starts.ts';
 import type { DurableWorld } from './durable-world.ts';
 import { hostTurn } from './host-turns.ts';
+import type { Hosting } from './hosting.ts';
 import type { WorldProgram } from './instances/resident.ts';
 import { runUntil } from './world-driving.ts';
 
-/** What a host asks a start for: which function, with what JSON arguments, and how it runs. */
+/**
+ * What a host asks a start for: which function, with what JSON arguments, the externs it binds, and
+ * how it runs.
+ */
 interface StartRequest extends StartOptions {
   readonly function?: string;
   readonly arguments?: readonly unknown[];
+  readonly externs?: HostExterns;
 }
 
 export interface DeployedProgram {
@@ -38,17 +46,22 @@ export interface DeployedProgram {
   readonly tables: RunTables;
   /** Starts the function `request` names, `main` by default, as the live run `name`. */
   readonly start: (name: string, request?: StartRequest) => Promise<Advanced>;
+  /** Activates the context `context` of the program, as `options` say (activation.ts). */
+  readonly activate: (context: string, options?: ActivationOptions) => Promise<Activation>;
   /** A finished instance's outcome as JSON text. */
   readonly outcomeText: (finished: Finished) => string;
 }
 
-/** `program`, deployed to `world`: what a host starts and reads of it. */
-export function deployed(world: DurableWorld, program: WorldProgram): DeployedProgram {
+/** `program`, deployed to `hosting`'s runtime: what a host starts, activates and reads of it. */
+export function deployed(hosting: Hosting, program: WorldProgram): DeployedProgram {
   const { tables, hash } = program;
   return {
     hash,
     tables,
-    start: (name, request = {}) => hostTurn(() => started(world, program, name, request)),
+    start: (name, request = {}) =>
+      hostTurn(() => started(hosting.world({ externs: request.externs }), program, name, request)),
+    activate: (context, options = {}) =>
+      hostTurn(() => activate(hosting, program, context, options)),
     outcomeText: (finished) =>
       finished.encoded === undefined
         ? plainText(finished.outcome)
@@ -121,14 +134,4 @@ function plainText(outcome: Value): string {
     return JSON.stringify(outcome);
   }
   throw new Refusal('noJsonForm', "The outcome has no JSON form without its type's codec.");
-}
-
-/**
- * What an instance's end keeps of the outcome its root returned, taken before its run finishes: a
- * copy no count sees. The end keeps it for good, but holding it would keep the outcome's own
- * disposables from being disposed as the run finishes, and that finishing may change in place what
- * it no longer counts as held (proposal 25B, rule 3).
- */
-export function keptOutcome(outcome: Value): Value {
-  return copied(outcome);
 }

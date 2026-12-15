@@ -203,6 +203,7 @@ function writtenWith(
     invocations: state.invocations.map(({ future, invocation }) => ({
       future: named(future),
       root: invocation.root,
+      ...(invocation.host === undefined ? {} : { host: invocation.host }),
     })),
     contextConstants: instance.contextConstants
       .entries()

@@ -5,7 +5,8 @@
  *
  * Each write goes to a temporary file in the same directory, which is then renamed over the old
  * one. A rename within one file system is atomic, so a crash mid-write leaves the previous commit
- * in place, which is what a commit promises (§14). Names are percent-encoded into file names, so no
+ * in place, which is what a commit promises (§14). A batch is written file by file, so a crash
+ * amid one keeps some of it. Names are percent-encoded into file names, so no
  * instance name can reach outside its directory.
  */
 
@@ -24,8 +25,10 @@ export function directoryStore(directory: string): InstanceStore {
       writeAtomically(definitions, fileIn(definitions, hash, binary), bytes);
     },
     readSnapshot: (instance) => readTextIfPresent(fileIn(instances, instance, json)),
-    writeSnapshot: (instance, text) => {
-      writeAtomically(instances, fileIn(instances, instance, json), text);
+    writeSnapshots: (snapshots) => {
+      for (const [instance, text] of snapshots) {
+        writeAtomically(instances, fileIn(instances, instance, json), text);
+      }
     },
     instances: () => storedNames(instances),
   };

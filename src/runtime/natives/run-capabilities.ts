@@ -68,6 +68,8 @@ interface NativeResources {
 interface NativeRandom {
   /** The next draw, 32 bytes; a segment that runs again draws the same ones (§14). */
   readonly draw: () => Uint8Array;
+  /** The key of the next effect the host makes for the instance, drawn alike; none in a live run. */
+  readonly effectKey: () => string | undefined;
 }
 
 /**

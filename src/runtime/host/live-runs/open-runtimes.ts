@@ -56,15 +56,7 @@ export class OpenRuntimes {
    * `letOpenersGoOn` says. Opening the first, `resume` has the store's work begin.
    */
   open(program: string, resume: () => void, { opener, opened, made }: Opening): void {
-    const first = this.#open.size === 0;
-    this.#opened += 1;
-    const runtime = this.#opened;
-    this.#open.set(runtime, program);
-    if (first) {
-      this.#lives = [];
-      resume();
-    }
-    this.#answer();
+    const runtime = this.serving(program, resume);
     let letGo = false;
     opened.cancels.push(() => {
       letGo = true;
@@ -77,6 +69,24 @@ export class OpenRuntimes {
         }
       }),
     );
+  }
+
+  /**
+   * Opens a runtime serving the jobs of live code running `program`, with nothing waiting on its
+   * open: an activation's (../activation.ts); its number. Opening the first, `resume` has the
+   * store's work begin.
+   */
+  serving(program: string, resume: () => void): number {
+    const first = this.#open.size === 0;
+    this.#opened += 1;
+    const runtime = this.#opened;
+    this.#open.set(runtime, program);
+    if (first) {
+      this.#lives = [];
+      resume();
+    }
+    this.#answer();
+    return runtime;
   }
 
   /** Whether a live run that opened a runtime waits to go on. */

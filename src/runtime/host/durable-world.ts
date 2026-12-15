@@ -7,52 +7,66 @@
  *   timer, another instance's end) and runs until it has nothing ready; then it commits. Its clock
  *   reads the time the segment started, and what it does to others (answering a call, ending, and
  *   the instances it spawned) and its log records leave it only at that commit (§14).
- * - **Residents** are made new or read back from the store (instances/residents.ts), and a panicked
- *   one is retried or terminated (instances/recovery.ts).
+ * - **Residents** are made new or read back from the store (instances/residents.ts), entered by
+ *   spawns and calls (instances/calls-into.ts), and a panicked one is retried or terminated
+ *   (instances/recovery.ts).
  * - **Commits** write the segment and let out what it did (instances/commits.ts).
  * - **Crossings.** What crosses between runs is copied, and arrives in the receiving run as a turn
  *   of its own, on the object it concerns (world.ts).
  * - **Order.** Residents run in the order their waiting turns arrived across every run, so what
  *   settles first runs first, whichever instance waits on it (§15.2).
+ * - **Scope.** A world serves one host entry (index.ts). An activation's (activation.ts) runs one
+ *   instance and those it spawns there, and reads any other only for its end, which the host
+ *   activates in its turn: so a host serializing its activations per instance has one runtime run
+ *   each instance at a time. Any other world runs whatever it holds.
+ * - **Host calls** are answered in `answers` as the instance commits them, in whichever world holds
+ *   it as they end (instances/host-answers.ts); the instances whose end a commit made are `ended`.
  */
 
 import { copied } from '../../definition/values/replacing.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import type { LogRecord, StartOptions } from '../instance-state.ts';
+import type { Answer, LogRecord, StartOptions } from '../instance-state.ts';
 import type { Natives } from '../natives/index.ts';
 import type { ContextCall } from '../natives/instance-capabilities.ts';
-import { instanceSeed, seedBytes } from '../random-draws.ts';
 import type { RunSeams } from '../run/externs.ts';
-import {
-  type ContextCallEnd,
-  Instance,
-  type InvocationEnd,
-  instanceEnding,
-} from '../run/instances/instances.ts';
+import { Instance, instanceEnding } from '../run/instances/instances.ts';
 import type { Spawning, TestingWorld, World } from '../run/instances/world.ts';
 import type { Future } from '../run/objects/future.ts';
 import { Run } from '../run/run.ts';
 import type { HostBinding } from './binding.ts';
 import { withHost } from './boundary/host-natives.ts';
+import { CallsInto } from './instances/calls-into.ts';
 import { atCommit, commit } from './instances/commits.ts';
+import { hostInvocation } from './instances/host-answers.ts';
 import { type RecoverySeams, terminate } from './instances/recovery.ts';
-import {
-  type CallInto,
-  type CallingProgram,
-  firstArrived,
-  invoking,
-  type Resident,
-  type WorldProgram,
-} from './instances/resident.ts';
+import { firstArrived, type Resident, type WorldProgram } from './instances/resident.ts';
 import { Residents } from './instances/residents.ts';
 import { LiveRuns } from './live-runs/index.ts';
+import { LiveSeeds } from './live-runs/live-seeds.ts';
 import { OpenRuntimes } from './live-runs/open-runtimes.ts';
+
+/** How a world runs, beyond its binding. */
+export interface WorldOptions {
+  /** What a test's code asks of its world, when it runs a test (§18). */
+  readonly testing?: TestingWorld;
+  /** The one instance it runs, with those it spawns: an activation's (activation.ts). */
+  readonly scope?: string;
+  /** Where its live runs' seeds come from: its runtime's, counted across its worlds. */
+  readonly liveSeeds?: LiveSeeds;
+}
 
 export class DurableWorld implements World {
   readonly binding: HostBinding;
   readonly residents: Residents;
   readonly testing?: TestingWorld;
+  /** The answers of the host's calls, as the instances they ran in committed them. */
+  readonly answers: Answer[] = [];
+  /** The instances whose end a commit of this world made, in order. */
+  readonly ended: string[] = [];
+  /** Work entering its instances: spawns, and calls into contexts. */
+  readonly into: CallsInto;
+  readonly #liveSeeds: LiveSeeds;
   /** The std's natives, with the host's externs bound to its extern declarations. */
   readonly #natives: Natives;
   readonly #live = new LiveRuns();
@@ -61,19 +75,33 @@ export class DurableWorld implements World {
   readonly recovery: RecoverySeams;
   readonly #runtimes = new OpenRuntimes();
 
-  /**
-   * A world bound by `binding`, reading a Definition by its hash through `bind`; `testing` answers
-   * what a test's code asks of it, when it runs a test (§18).
-   */
-  constructor(binding: HostBinding, bind: (hash: string) => WorldProgram, testing?: TestingWorld) {
+  /** A world bound by `binding`, reading a Definition by its hash through `bind`, as `options` say. */
+  constructor(
+    binding: HostBinding,
+    bind: (hash: string) => WorldProgram,
+    { testing, scope, liveSeeds = new LiveSeeds() }: WorldOptions = {},
+  ) {
     this.binding = binding;
     this.#natives = withHost(binding.natives, binding.externs ?? {});
     this.#bind = bind;
-    this.residents = new Residents({
-      store: binding.store,
-      bind,
-      runOf: (each) => this.#runOf(each),
-      began: ({ name, program }) => this.#runtimes.began(name, program.hash),
+    this.#liveSeeds = liveSeeds;
+    const began = ({ name, program }: Resident) => this.#runtimes.began(name, program.hash);
+    this.residents = new Residents(
+      {
+        store: binding.store,
+        bind,
+        runOf: (each) => this.#runOf(each),
+        began,
+        hostInvocation: (resident, host) => hostInvocation(resident, host, this.#heard),
+      },
+      scope,
+    );
+    this.into = new CallsInto({
+      residents: this.residents,
+      binding,
+      programOf: (run) => this.#programOf(run),
+      residentOfRun: (run) => this.#residentOfRun(run),
+      heard: this.#heard,
     });
     if (testing !== undefined) {
       this.testing = testing;
@@ -85,9 +113,13 @@ export class DurableWorld implements World {
         freshRun: (resident) => this.#readBack(resident),
       },
       now: () => binding.clock.now(),
-      began: ({ name, program }) => this.#runtimes.began(name, program.hash),
+      began,
     };
   }
+
+  readonly #heard = (answer: Answer): void => {
+    this.answers.push(answer);
+  };
 
   /** A live run of `program`, named `name`, which a host's start drives (§17.3). */
   liveRun(
@@ -98,7 +130,12 @@ export class DurableWorld implements World {
   ): Run {
     const { clock, seed } = this.binding;
     const instance = new Instance(name, false);
-    const run = this.#run(program, { instance, clock, seed: this.#live.nextSeed(seed, name), log });
+    const run = this.#run(program, {
+      instance,
+      clock,
+      seed: this.#liveSeeds.next(seed, name),
+      log,
+    });
     this.#live.began(run, { program, options });
     return run;
   }
@@ -108,31 +145,8 @@ export class DurableWorld implements World {
     this.#live.ended(run);
   }
 
-  readonly spawn = (parent: Run, closure: Value, { options, encoder }: Spawning): string => {
-    parent.instance.spawned += 1;
-    const name = `${parent.instance.name}/${parent.instance.spawned}`;
-    const sent = copied(closure);
-    const owner = this.#residentOfRun(parent);
-    // Drawn as it spawns, in the parent's segment, so a segment run again spawns it alike (§14).
-    const seed = parent.draw().subarray(0, seedBytes);
-    const started = () => {
-      const crashEveryAwait = options.crashEveryAwait ?? owner?.crashEveryAwait ?? false;
-      const lineage = [parent.instance.name, ...parent.instance.lineage];
-      const made = { name, program: this.#programOf(parent), seed, lineage, crashEveryAwait };
-      const child = this.residents.made(made);
-      child.encoder = encoder;
-      child.terminatesOnPanic = options.terminatesOnPanic === true;
-      child.unstarted = true;
-      owner?.spawned.push(name);
-      child.feed(child.starting(sent), this.binding.clock.now(), { kind: 'start', call: sent });
-    };
-    if (owner === undefined) {
-      started();
-    } else {
-      owner.effects.push(started);
-    }
-    return name;
-  };
+  readonly spawn = (parent: Run, closure: Value, spawning: Spawning): string =>
+    this.into.spawn(parent, closure, spawning);
 
   readonly call = (caller: Run, { key, call, maker }: ContextCall, future: Future): void => {
     let heard = maker === 'program';
@@ -144,47 +158,12 @@ export class DurableWorld implements World {
     // Only a live run calls into a context, the call rule keeping ista code from its natives
     // (proposal 8, Rule 2), which it makes with the run's program and options (§17.1, §18).
     const calling = this.#live.of(caller) ?? unreachable('A context call of no live run.');
-    this.invokeIn(calling, key, into, (end) =>
+    this.into.invoke(calling, key, into, (end) =>
       caller.arrivals.arrive(future, (run, answered) =>
         run.settleArrived(answered, instanceEnding(end)),
       ),
     );
   };
-
-  /**
-   * Makes `into` in the context `key` (§17.1), made as `calling` says if new; `answer` is told how
-   * it ended as the context commits, or at once when the context runs another program.
-   */
-  invokeIn(
-    { program, options }: CallingProgram,
-    key: string,
-    into: CallInto,
-    answer: (end: ContextCallEnd) => void,
-  ): void {
-    const context =
-      this.residents.held(key) ??
-      this.residents.made({
-        name: key,
-        program,
-        seed: instanceSeed(this.binding.seed, { kind: 'context', key }),
-        crashEveryAwait: options.crashEveryAwait ?? false,
-      });
-    if (context.program.hash !== program.hash) {
-      answer({ kind: 'otherProgram', instance: key });
-      return;
-    }
-    const sent = { ...into, closure: copied(into.closure), passed: into.passed.map(copied) };
-    const answered = (end: InvocationEnd) => {
-      if (end.kind === 'returned') {
-        const crossed = { ...end, value: copied(end.value) };
-        context.effects.push(() => answer(crossed));
-      } else {
-        context.endings.push(() => answer(end));
-      }
-    };
-    const replay = { kind: 'invocation', call: sent.closure, passed: sent.passed } as const;
-    context.feed(invoking(sent, answered), this.binding.clock.now(), replay);
-  }
 
   readonly runOf = (name: string): Run | undefined => this.residents.get(name)?.run;
 
@@ -206,19 +185,27 @@ export class DurableWorld implements World {
 
   readonly close = (runtime: number): void => this.#runtimes.close(runtime);
 
+  /** Opens a runtime serving the jobs of `program`'s instances here, with no live code waiting on it. */
+  openServing(program: WorldProgram): number {
+    return this.#runtimes.serving(program.hash, () => this.#resume());
+  }
+
   readonly served = (waiter: Run, runtime: number, known: number, future: Future): void =>
     this.#runtimes.served(waiter, { runtime, known, future });
 
   /**
    * Has the work persisted in the store begin, as the first runtime opens
    * (live-runs/open-runtimes.ts): every instance running already, and every one the store keeps
-   * that hasn't ended, read back.
+   * that hasn't ended, read back; a scoped world's own alone.
    */
   #resume(): void {
     for (const resident of this.residents.values()) {
-      if (!resident.ended) {
+      if (!resident.ended && this.residents.runs(resident)) {
         this.#runtimes.began(resident.name, resident.program.hash);
       }
+    }
+    if (this.residents.scoped) {
+      return;
     }
     for (const name of this.binding.store.instances()) {
       const snapshot = this.residents.has(name) ? undefined : this.residents.stored(name);
@@ -228,9 +215,9 @@ export class DurableWorld implements World {
     }
   }
 
-  /** Every run, live ones first, then each resident's in the order it was made. */
+  /** Every run, live ones first, then each running resident's in the order it was made. */
   get runs(): readonly Run[] {
-    return [...this.#live.runs, ...[...this.residents.values()].map(({ run }) => run)];
+    return [...this.#live.runs, ...this.residents.running().map(({ run }) => run)];
   }
 
   /**
@@ -245,7 +232,7 @@ export class DurableWorld implements World {
         busy = run.takeArrivals(done) || busy;
         busy = run.drain(done) || busy;
       }
-      const unvisited = new Set(this.residents.values());
+      const unvisited = new Set(this.residents.running());
       for (let next = firstArrived(unvisited); next !== undefined; next = firstArrived(unvisited)) {
         unvisited.delete(next);
         busy = this.#advanced(next) || busy;
@@ -270,16 +257,16 @@ export class DurableWorld implements World {
 
   /**
    * Whether the work persisted in the store runs: while a runtime is open over it (§17.1), and always
-   * in a test's world, which drives its instances itself (§18).
+   * in a test's world, which drives its instances itself (§18), and an activation's.
    */
   get #storeWorkRuns(): boolean {
-    return this.testing !== undefined || this.#runtimes.anyOpen;
+    return this.testing !== undefined || this.residents.scoped || this.#runtimes.anyOpen;
   }
 
-  /** Starts a segment of each resident with a timer due by `now`; whether any had one. */
+  /** Starts a segment of each running resident with a timer due by `now`; whether any had one. */
   #wokeDue(now: bigint): boolean {
     let woke = false;
-    for (const resident of this.residents.values()) {
+    for (const resident of this.residents.running()) {
       woke = resident.wake(now) || woke;
     }
     return woke;
@@ -338,6 +325,9 @@ export class DurableWorld implements World {
     const ran = run.drain(undefined, true);
     if (resident.inputs.length > 0 && !took && !ran && atCommit(run)) {
       commit(resident, this.recovery.commits);
+      if (resident.ended) {
+        this.ended.push(resident.name);
+      }
       const { status } = resident;
       if (status.kind === 'panicked' && resident.terminatesOnPanic) {
         terminate(resident, { message: status.message, trace: status.trace }, this.recovery);
