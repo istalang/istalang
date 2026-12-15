@@ -42,7 +42,8 @@ const common = { name: 'T', arguments: [], disposable: false, heap: false };
 const holders: readonly [string, (instance: unknown) => boolean][] = [
   [
     "a start's encoder",
-    (encode) => tables.shape.starts.safeParse([{ key: 'f()', function: 0, encode }]).success,
+    (encode) =>
+      tables.shape.starts.safeParse([{ key: 'f()', function: 0, encode, target: 0 }]).success,
   ],
   [
     "a shared struct's dispose",
@@ -78,7 +79,7 @@ describe('an instance reference', () => {
   it('is refused by validation where its dictionary or its entry is outside the tables', () => {
     const named = (instance: unknown) => ({
       ...valid,
-      starts: [{ key: 'f()', function: 0, encode: instance }],
+      starts: [{ key: 'f()', function: 0, encode: instance, target: 0 }],
     });
     expect(validationIssues(named(entry) as never)).toEqual([]);
     expect(validationIssues(named({ kind: 'entry', function: 7 }) as never).join('\n')).toMatch(
@@ -93,7 +94,7 @@ describe('an instance reference', () => {
     expect(() =>
       encodeDefinition({
         ...valid,
-        starts: [{ key: 'f()', function: 0, encode: both[0] as never }],
+        starts: [{ key: 'f()', function: 0, encode: both[0] as never, target: 0 }],
       }),
     ).toThrow();
   });

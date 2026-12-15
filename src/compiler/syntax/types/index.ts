@@ -94,6 +94,15 @@ interface KeyofType extends NodeOf<'KeyofType'> {
   readonly owner: TypeNode;
 }
 
+/**
+ * `typeof(x)`, `typeof(m.x.f)` (§5.2): the declared type of the value a name gives, bare or through
+ * a namespace, and of the fields read on it after. `typeof` is a word only before `(` in a type
+ * (§2.2), so every other `typeof` stays a name.
+ */
+export interface TypeofType extends NodeOf<'TypeofType'> {
+  readonly path: QualifiedName;
+}
+
 export type TypeNode =
   | NamedType
   | OptionalType
@@ -111,6 +120,7 @@ export type TypeNode =
   | MemberType
   | IndexedType
   | KeyofType
+  | TypeofType
   | InferType
   | ConditionType
   | Missing

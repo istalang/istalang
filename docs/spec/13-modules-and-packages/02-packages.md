@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-28
-last_updated: 2026-11-28
+last_updated: 2026-12-15
 tags: [language, spec, packages]
 ---
 
@@ -46,7 +46,7 @@ struct Package:
     authors: Array<String> = []
     keywords: Array<String> = []
     homepage: String? = none
-    programs: Map<String, String> = [:]  # program name → entry module (§17.1)
+    programs: Map<String, String> = [:]  # program name → entry module, whether or not it declares a main (§17.1)
     links: Map<String, Source> = [:]     # mount, or a chained path at the root → its source
 
 enum Source:

@@ -70,6 +70,8 @@ const typeHandlers: Handlers<LocalBinder, TypeNode, [Scope], void> = {
   MemberType: (binder, node, scope) => bindType(binder, node.owner, scope),
   IndexedType: (binder, node, scope) => bindTypes(binder, [node.owner, node.key], scope),
   KeyofType: (binder, node, scope) => bindType(binder, node.owner, scope),
+  // A value's path, as an expression's `a.b.c` binds; the checker reads its fields.
+  TypeofType: (binder, node, scope) => binder.memberPath(node.path, scope),
   InferType: (binder, node, scope) => bindTypeBinder(binder, node.parameter, scope),
   ConditionType: (binder, node, scope) => bindCondition(binder, node.condition, scope),
   Missing: holdsNoNames,

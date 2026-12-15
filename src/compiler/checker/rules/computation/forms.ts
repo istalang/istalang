@@ -5,8 +5,10 @@
  * rebuilt as its anonymous struct, its fields in the anonymous struct's name order (§5.2), a value
  * put into a union as one of its members, as a `Json` literal is at any depth, and a value
  * converted part by part (§8.1), each part as the checker fits it, as lowering converts a value
- * (lowering/functions/fits/); the others, a union widened member by member, a value into an `any`
- * type and a function made async or converted, need the runtime, so they are refused. A recursive
+ * (lowering/functions/fits/). A function value made async or converted part by part stays a
+ * function value, of the pair of types (constant-form.ts `ConstantCode`), which lowering wraps where
+ * the conversion changes its layout. The others, a union widened member by member and a value into
+ * an `any` type, need the runtime, so they are refused. A recursive
  * union's members are flattened into a union holding it (§4.6), so every member a form names is its
  * union's own.
  */
@@ -26,7 +28,7 @@ import {
 } from '../../types/fitting/conversion-parts.ts';
 import type { Fit } from '../../types/fitting/fit/index.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
-import type { Type } from '../../types/type/index.ts';
+import type { FunctionType, Type } from '../../types/type/index.ts';
 import { tupleType } from '../../types/type/tuples.ts';
 
 /** How computing a part of an initializer went: computed, refused, or already in error. */
@@ -115,8 +117,9 @@ function convertedForm(
     }
     case 'parts':
       return partsForm({ form, from }, conversion.to, checker);
-    case 'any':
     case 'async':
+      return convertedFunction({ form, from }, conversion.to);
+    case 'any':
     case 'split':
       return undefined;
     case 'undecided':
@@ -131,7 +134,8 @@ function convertedForm(
 /**
  * `form` converted part by part into `to` (§8.1): a union's value as the member it holds, an
  * array's items, a map's values, a tuple's elements and a struct's fields each as the checker fits
- * it; undefined where a part needs the runtime, as a function does.
+ * it, and a function value as one of the type it is converted to; undefined where a part needs the
+ * runtime.
  */
 function partsForm(
   { form, from }: TypedForm,
@@ -163,9 +167,21 @@ function partsForm(
     case 'array':
     case 'map':
       return collectionForm(form, conversionParts(checker, from, to), checker);
+    case 'function': {
+      const target = unfolded(to);
+      return target.kind === 'function' ? convertedFunction({ form, from }, target) : undefined;
+    }
     default:
       return undefined;
   }
+}
+
+/** A function value of `from` taken as one of `to`, which runs it (`ConstantCode`). */
+function convertedFunction({ form, from }: TypedForm, to: FunctionType): ConstantForm | undefined {
+  const source = unfolded(from);
+  return form.kind === 'function' && source.kind === 'function'
+    ? { kind: 'function', code: { kind: 'converted', from: source, to, value: form } }
+    : undefined;
 }
 
 /**

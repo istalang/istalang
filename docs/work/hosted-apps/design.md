@@ -61,7 +61,9 @@ Owner: P2 (`target`, no-`main` builds); P3 (ista starts and calling them into co
   looked up in the map target → key derived from the program's starts table (memoized per program); `none` when
   the closure has captures or its entry is no start's target. Keyed: top-level named functions and the lambda a
   top-level constant holds, both already starts. No new key spelling.
-- `typeof(<value path>)` in a type: a name, module-qualified name, or field reads on one. Resolves to the binding's
+- `typeof(<value path>)` in a type: a top-level value (const, ista const, extern constant, non-generic
+  non-overloaded top-level function), bare or module-qualified, or field reads on one; locals and parameters are
+  refused. Resolves to the binding's
   declared type, or the type inferred at its declaration; never a narrowed type. An overloaded or generic function
   name is an error at the operand. Contextual keyword: `typeof` before `(` in a type, as `any` (§2.2). Formatter,
   VS Code grammar and the LSP's hover/semantic tokens learn it.
@@ -84,7 +86,7 @@ interface ActivationOptions {
 interface Activation extends Advanced {        // Advanced: state, spawned, logs, next timer
   answers: readonly Answer[];                  // host-made calls that ended in this activation
   waitingAt: readonly Waypoint[];              // includes jobs still owed
-  watchersToWake: readonly string[];           // contexts whose watchers wait on an instance that ended here
+  ended: readonly string[];                    // instances that ended here; the host wakes their watchers
 }
 type Answer = { call: string } & ({ kind: 'returned'; value: Json } | { kind: 'panicked'; panic: PanicReport });
 ```
@@ -92,7 +94,8 @@ type Answer = { call: string } & ({ kind: 'returned'; value: Json } | { kind: 'p
 - **Structural first (own commits, before activation):** `invokeIn` takes `{program, options}` instead of reading
   them from a live caller; `OpenRuntimes.open` takes what to resume; the store-wide extern registry
   (`extern-signatures.ts`, `InstanceStore.readExterns/writeExterns`) is deleted and every host entry that runs code
-  (`start`, `activate`, `retry`) takes its `ExternBinding`; `durable-world.ts` (449 lines) is split by concern.
+  (`start`, `activate`, `retry`, `terminate`) runs in a world of its own over the shared store with its
+  `ExternBinding`; `createRuntime` keeps only the deployed programs; `durable-world.ts` (449 lines) is split by concern.
 - **Scope:** the activation prefetches the context, the instances it spawned and those it watches into an overlay
   over the synchronous store; opens a runtime over the context and its spawn; runs the program's `_serve` job loop
   in a live run it owns; drives with the existing `runUntil` up to `now`, waiting for host futures jobs await until
@@ -100,10 +103,9 @@ type Answer = { call: string } & ({ kind: 'returned'; value: Json } | { kind: 'p
   one store batch at the end and disposes the runtime; unfinished jobs re-run next activation.
 - **Calls:** `call` without `create` into a missing context is refused; a context made by another program is
   refused. The invocation persists the call id and its start's encoder in the snapshot (snapshot format bump).
-- **Effect keys:** `HostCall` gains `effect: string | undefined`, spelling (context, the segment or job that made
-  the call, ordinal), the ordinal being the run's existing per-segment draw ordinal generalized to count extern
-  calls too (one counter, `runtime/run/run.ts`); a job's part is the stable key it re-runs under. Calls from live
-  runs outside a context have none. `HostCall` also gains `program` (the program identity).
+- **Effect keys:** `HostCall` gains `effect: string | undefined`, spelling (context, segment, ordinal) for calls a
+  context's segment makes, the ordinal being the run's existing per-segment draw ordinal generalized to count
+  extern calls too (one counter, `runtime/run/run.ts`). Calls from live runs, jobs included, have none. `HostCall` also gains `program` (the program identity).
 - **§17.2:** "refuses a program whose extern … different type" becomes "a host binds each program's externs"; its
   two statements on extern constants and snapshots become one.
 - **One program identity** for a program deployed from a Definition and from a built module; a built module
