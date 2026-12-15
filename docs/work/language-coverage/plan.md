@@ -188,7 +188,17 @@ cost grows with the tree. Spend each mode where it can find something (human's d
 - the formatter round trip on a stable sample of each chapter's files (chosen by a hash of the path,
   so a run is reproducible), plus every file the formatter test already reads whole;
 - every other mode unchanged, or narrowed by the same rule where measurement shows it is a top cost
-  and can't observe a file that never runs (a reject file).
+  and can't observe a file that never runs (a reject file);
+- modes that hold a program's behaviour rather than its text (optimized ≡ unoptimized, the
+  verifier, crash-every-await, and any other that can) run over each chapter's batches, compiled
+  once through `batchOf` and started by key, instead of compiling each file alone; modes that need
+  a program of their own (ownership mutants, golden traces) keep per-file subjects, on the sample
+  if measurement says so. A batch that a mode fails falls back to its files one by one, so a
+  failure names its file (design §2's rule).
+
+Working rule: iterate on one chapter and one mode at a time (`-t` and a single slice), measured with
+CPU time; the whole slow tier runs twice only, once for the baseline and once for the final
+numbers, each under the heavy-test lock. QA follows the same rule except for its one final run.
 
 Acceptance:
 
@@ -196,6 +206,8 @@ Acceptance:
   gives each mode's CPU before and after.
 - Every chapter keeps every mode on at least one file; a mode skipping a file says why in one
   predicate beside the mode, not per file.
+- The batched modes compile the std's share once per chapter batch, not once per file: the report
+  gives compiles per mode before and after.
 - Every test that passed before still passes.
 
 ## P5 · One run path
