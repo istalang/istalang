@@ -1,0 +1,28 @@
+# A field a type parameter's trait requires is read through it but can't change: the parameter may
+# be an `any` type, through which only the value's own type has the field (§8.3).
+
+trait Sized { size: Int }
+
+struct Counter { count: Int }
+
+fn bump(self: &Counter): self.count += 1
+
+fn grow(amount: &Int): amount += 1
+
+trait Counted { inner: Counter }
+
+fn resize<T: Sized>(value: &T): value.size = 10
+#~^ 5152 `size`
+
+fn grown<T: Sized>(value: T) -> Int:
+  let copy = value
+  #~^ 5009 `copy`
+  copy.size += 1
+  #~^ 5152 `size`
+  copy.size
+
+fn bumpInner<T: Counted>(value: &T): value.inner.bump()
+#~^ 5152 `inner`
+
+fn growSize<T: Sized>(value: &T): grow(&value.size)
+#~^ 5152 `size`

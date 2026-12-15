@@ -1,0 +1,26 @@
+#@ outcome: "int generic generic 5 5.0 1"
+# A concrete function beats a generic one; written type arguments choose the generic one (§6.3).
+# A free function may take a value or a reference to one, since `&` at the call tells them apart.
+
+import * as runtime from '/std/runtime'
+
+fn show<T>(value: T) -> String: "generic"
+
+fn show(value: Int) -> String: "int"
+
+fn scale(value: Int, factor: Int) -> Int: value * factor
+
+fn scale(value: Float, factor: Int) -> Float: value * factor
+
+struct Counter { count: Int }
+
+fn read(counter: Counter) -> Int: counter.count
+
+fn read(counter: &Counter) -> Int: counter.count
+
+live async fn main() -> String:
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> String:
+  const counter = Counter{count: 1}
+  show(5) + " " + show<Int>(5) + " " + show("x") + " " + scale(1, 5) + " " + scale(1.0, 5) + " " + read(counter)

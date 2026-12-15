@@ -1,0 +1,28 @@
+# Struct literal forms (§5.2): a positional value only for a struct of one field, a spread first
+# and of the literal's own type, a struct without fields written bare, and a fresh `struct{…}`
+# with named, distinct fields, a type of its own.
+
+struct Point { x: Int, y: Int }
+struct Pair { first: Int, second: Int }
+struct Empty
+
+fn subject(n: Int):
+  const p = Pair{1}
+  #~^ 5204 `1`
+  const q = Pair{first: 1, second: 2}
+  const r = Pair{first: 3, ...q}
+  #~^ 5205 `...q`
+  const s = Pair{...Point{x: 1, y: 2}}
+  #~^ 5001 `Point{x: 1, y: 2}`
+  const e = Empty{}
+  #~^ 5206 `Empty{}`
+  const f = Empty
+  const g = Empty{...f}
+  #~^ 5206 `Empty{...f}`
+  const u = struct{(n)}
+  #~^ 5213 `(n)`
+  const v = struct{a: 1, a: 2}
+  #~^ 5015 `a`
+  const w = struct{x: 1, y: 2}
+  const t: Point = w
+  #~^ 5001 `w`

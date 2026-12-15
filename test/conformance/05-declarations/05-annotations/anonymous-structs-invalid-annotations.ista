@@ -1,0 +1,20 @@
+# Annotations apply to the fields of struct declarations and enum variants, never to an anonymous
+# struct's, which no declaration carries (§5.5): a field needing `@JsonName` lives in a struct. One
+# is refused before its value is checked, which may build the very struct its anonymous struct
+# belongs to.
+
+import JsonName from '/std/json'
+
+struct Note { reason: String }
+
+struct Kept { id: Int @JsonName{"ID"} }
+
+fn f(p: { id: Int @Note{"x"} }) -> Int: p.id
+#~^ 5912 `@Note{"x"}`
+
+struct Wrapper { data: { value: Int @JsonName{"v"} } }
+#~^ 5912 `@JsonName{"v"}`
+
+struct Payload:
+  data: { value: Int @Payload{data: struct{value: 1}} }
+  #~^ 5912 `@Payload{data: struct{value: 1}}`

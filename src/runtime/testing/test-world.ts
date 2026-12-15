@@ -66,6 +66,8 @@ export interface TestSeams {
   readonly seed: Uint8Array;
   /** When the test must have ended, in milliseconds since the Unix epoch. */
   readonly deadline: bigint;
+  /** Whether the test's contexts crash at every await, each segment run twice (§18). */
+  readonly crashEveryAwait: boolean;
 }
 
 /**
@@ -79,7 +81,7 @@ const testInstance = 'test';
 
 /** Runs `call` in a fresh world's `test` context, until it answers or something fails it. */
 export async function runInWorld(seams: TestSeams, call: WorldCall): Promise<Ended> {
-  const { definition, program, natives, version, clock, seed, deadline } = seams;
+  const { definition, program, natives, version, clock, seed, deadline, crashEveryAwait } = seams;
   const logs: LogRecord[] = [];
   const host = new TestHost();
   let ended: Ended | undefined;
@@ -101,7 +103,7 @@ export async function runInWorld(seams: TestSeams, call: WorldCall): Promise<End
     host,
   );
   host.world = world;
-  const root = world.liveRun(tested, 'host', (record) => logs.push(record));
+  const root = world.liveRun(tested, 'host', (record) => logs.push(record), { crashEveryAwait });
   const closure = closureValue(call.function, []);
   world.invokeIn(
     root,

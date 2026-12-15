@@ -5,21 +5,14 @@
 
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { documentPaths } from './corpus/spec-examples.ts';
-import { catalogPaths } from './diagnostic-catalogs.ts';
+import { declaredCodes } from './diagnostic-catalogs.ts';
+import { documentPaths } from './spec-examples.ts';
 
 const root = new URL('../', import.meta.url);
-const declaredCode = /\bcode: (?<code>\d{4})\b/gu;
 const citedCode = /\((?:\w+ )?(?<code>[1-5]\d{3})\)/gu;
 
-/** Every `code: NNNN` any phase's catalog declares. */
-const declared = new Set(
-  catalogPaths.flatMap((path) =>
-    [...readFileSync(new URL(path, root), 'utf8').matchAll(declaredCode)].map((match) =>
-      Number(match.groups?.code),
-    ),
-  ),
-);
+/** Every code any phase's catalog declares. */
+const declared = new Set(declaredCodes.map(({ code }) => code));
 
 const cited = documentPaths.flatMap((path) =>
   [...readFileSync(new URL(path, root), 'utf8').matchAll(citedCode)].map((match) => ({

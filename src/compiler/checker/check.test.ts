@@ -10,8 +10,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { runPrograms } from '../../../test/corpus/programs.ts';
-import { type SpecExample, sectionKey, specExamples } from '../../../test/corpus/spec-examples.ts';
+import { type SpecExample, sectionKey, specExamples } from '../../../test/spec-examples.ts';
 import { subsetSource } from '../../../test/subset.ts';
 import {
   reportedIn,
@@ -191,7 +190,6 @@ describe('checking reports', () => {
 describe('checking accepts', () => {
   it.each([
     ['the subset program', subsetSource],
-    ...runPrograms.map(({ text }, index) => [`run corpus program ${index}`, text]),
     [
       'never wherever a value is expected',
       'fn f(c: Bool) -> Int:\n  const x: Int = if c: 1 else: panic("x")\n  x',

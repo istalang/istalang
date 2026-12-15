@@ -21,7 +21,7 @@ import {
   type CompletionOptions,
   CompletionTriggerKind,
 } from 'vscode-languageserver/node';
-import { corpusDirectory } from '../../../../test/corpus/programs.ts';
+import { conformanceDirectory } from '../../../../test/conformance/harness/tree.ts';
 import { cursorAt } from '../../language-service/completion/cursor.ts';
 import { type PlaceKind, placeAt } from '../../language-service/completion/place.ts';
 import { mainProgram } from '../../language-service/language-service.test-kit.ts';
@@ -113,7 +113,7 @@ export interface Scenario {
 
 /** A client of a server for the corpus project, shared by the scenarios of one file. */
 export function completionClient(): () => TestClient {
-  return sharedClient(() => connectedClient(corpusDirectory));
+  return sharedClient(() => connectedClient(conformanceDirectory));
 }
 
 let documents = 0;
@@ -146,7 +146,7 @@ async function requestAt(
   const text = snippet.slice(0, at) + snippet.slice(at + 1);
   const lines = text.slice(0, at).split('\n');
   documents += 1;
-  const uri = pathToFileURL(`${corpusDirectory}completion-scenario-${documents}.ista`).href;
+  const uri = pathToFileURL(`${conformanceDirectory}completion-scenario-${documents}.ista`).href;
   await client.open(uri, text);
   const items = await client.completed({
     textDocument: { uri },

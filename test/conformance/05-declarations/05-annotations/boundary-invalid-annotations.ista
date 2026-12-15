@@ -1,0 +1,54 @@
+# An annotation is a struct value computed at compile time (§5.5), and what it means decides where
+# it may stand: @JsonSkip on a field with an initializer or a Default witness for its type,
+# @JsonBigInt only on an int, @Waypoint only on a statement that waits, any other
+# struct on fields, functions and struct declarations. The same one twice says nothing new, and two
+# fields can't share a JSON name.
+
+import * as rt from '/std/runtime'
+import JsonBigInt, JsonName, JsonSkip from '/std/json'
+
+const limit = 3
+
+struct Note { text: String }
+
+fn named() -> String: "x"
+
+@JsonName{"f"}
+#~^ 5903 `@JsonName{"f"}`
+fn misplaced() -> Int: 1
+
+struct Bad:
+  a: Int @limit
+  #~^ 5902 `limit`
+  b: Int @JsonSkip
+  #~^ 5905 `@JsonSkip`
+  c: String @JsonBigInt
+  #~^ 5906 `@JsonBigInt`
+  d: Int @JsonName{"x"} @JsonName{
+  #~^ 5904 `@JsonName{`
+    "y"
+  }
+  e: Int @JsonName{"x"}
+  #~^ 5907 `e`
+  f: Int @JsonName{named()}
+  #~^ 5909 `named()`
+
+@Note{"a struct"}
+struct Annotated { g: Int @Note{"kept for tools"} }
+
+live async fn main(): await rt.run(rt.id()) _main()
+ista async fn _main():
+  @Waypoint{"nowhere"}
+  #~^ 5908 `@Waypoint{"nowhere"}`
+  const x = 1
+  @Waypoint{"immediate"}
+  #~^ 5908 `@Waypoint{"immediate"}`
+  const polled = select:
+    case runtime() as n: n
+    else: 0
+  @Note{"a statement"}
+  #~^ 5903 `@Note{"a statement"}`
+  const y = await runtime()
+  x + polled + y
+
+ista async fn runtime() -> Int: 2

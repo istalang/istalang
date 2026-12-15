@@ -1,0 +1,27 @@
+#@ outcome: "cleaned up | job unhandled"
+# Disposal wins over a decided wait (§16): the job arrives first, readying the worker on its
+# receive, but the worker's last holder lets go of it before it runs, so it is stopped where it
+# waits and its `try`'s handler sees `Cancelled`.
+
+import * as runtime from '/std/runtime'
+import Inbox from '/std/inbox'
+
+fn note(log: Shared<Array<String>>, entry: String):
+  log->value = [...log->value, entry]
+
+ista async fn worker(jobs: Inbox<Int>, log: Shared<Array<String>>) -> Unit:
+  await try {
+    const job = await jobs.receive()
+    note(log, "job " + String(job))
+  } catch fn e: note(log, "cleaned up")
+
+live async fn main() -> String:
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> String:
+  const empty: Array<String> = []
+  const log = new Shared{value: empty}
+  const jobs = Inbox.create<Int>()
+  { const running = worker(jobs, log); jobs.send(3) }
+  note(log, "job unhandled")
+  log->value.join(" | ")

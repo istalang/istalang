@@ -8,13 +8,24 @@
  *   they are done, so what they derived of it once, its compile first, goes with it.
  * - A slice ends by showing each check held of something there, so a check gone vacuous fails
  *   rather than passing.
+ * - A conformance file opting out of a mode (`#@ modes: -<check> (<reason>)`) has no test of that
+ *   check, a chapter's suites leaving it out (`sweptFor`), so its reason, a filed bug's id most
+ *   often, stands where the check would.
  */
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sliceOf } from '../slices.ts';
 import { slowTestTimeout } from '../timeouts.ts';
 import { checks } from './checks.ts';
-import { type Held, recording, type Swept, sweptSubjects, visitOf } from './swept.ts';
+import {
+  type Held,
+  optedOut,
+  recording,
+  type Swept,
+  sweptFor,
+  sweptSubjects,
+  visitOf,
+} from './swept.ts';
 
 type Handler = (context: undefined, swept: Swept) => Held | Promise<Held>;
 
@@ -27,6 +38,14 @@ interface Tally {
 
 /** Registers the tests of the slice `file` (its `import.meta.url`) runs. */
 export function sweepSlice(file: string): void {
+  const unknown = sweptSubjects.flatMap(({ subject }) =>
+    [...optedOut(subject.name)]
+      .filter((mode) => !(mode in checks))
+      .map((mode) => `${subject.name}: ${mode}`),
+  );
+  if (unknown.length > 0) {
+    throw new Error(`Modes opted out of name no check: ${unknown.join(', ')}`);
+  }
   const tallies = new Map(
     Object.keys(checks).map((kind) => [kind, { registered: 0, ran: 0, held: 0 }]),
   );
@@ -62,15 +81,18 @@ function describeSubject(swept: Swept, tallies: ReadonlyMap<string, Tally>): voi
     afterAll(() => {
       visiting.current = undefined;
     });
+    const skipped = optedOut(swept.subject.name);
     for (const [kind, check] of Object.entries(checks)) {
-      const handler = check.holds[swept.kind] as Handler | undefined;
+      const handler = skipped.has(kind)
+        ? undefined
+        : (check.holds[swept.kind] as Handler | undefined);
       const tally = tallies.get(kind) as Tally;
       if (handler !== undefined) {
         tally.registered += 1;
         // biome-ignore lint/suspicious/useExpect: each check asserts what it holds (checks/).
         it(kind, { timeout: slowTestTimeout }, async () => {
           tally.ran += 1;
-          tally.held += await handler(undefined, visiting.current as Swept);
+          tally.held += await handler(undefined, sweptFor(visiting.current as Swept, kind));
         });
       }
     }

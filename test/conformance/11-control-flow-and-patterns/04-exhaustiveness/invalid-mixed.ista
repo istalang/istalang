@@ -1,0 +1,24 @@
+# Mixed errors from three slices in one module: a `match` missing a variant, a comprehension body
+# capturing a `&`, and an unused Result.
+import * as runtime from '/std/runtime'
+
+enum Shape { Circle(r: Int), Rect(w: Int, h: Int) }
+
+fn area(s: Shape) -> Int:
+  match s:
+  #~^ 5400 `s`
+    case Circle(r): r
+    case Rect(w, h) if w > 0: w * h
+
+fn captures(x: &Int) -> Array<Int>: [for i in 0..3: (fn(): x + i)()]
+#~^ 5502 `x`
+
+fn parse() -> Result<Int>: Ok(1)
+
+live async fn main() -> Int:
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> Int:
+  parse()
+  #~^ 5025 `parse()`
+  1

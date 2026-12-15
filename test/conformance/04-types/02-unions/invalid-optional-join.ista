@@ -1,0 +1,11 @@
+# The optional join (§4.2, §4.2) joins no other union: values that may be `none` take the optional of
+# what the others agree on, and one that agrees with none of them is reported against it, not
+# against `None`.
+
+fn joins(c: Bool, d: Bool):
+  const w = if c: none elif d: 1 else: "a"
+  #~^ 5005 `"a"`
+  const v = [none, 1, "a"]
+  #~^ 5301 `"a"`
+  const u = if c: 1 else: "a"
+  #~^ 5005 `"a"`

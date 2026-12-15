@@ -1,6 +1,6 @@
 /**
  * Where a `dispose` may use its value (§16): only so it can't outlive the disposal. What it can't
- * do is the corpus's (`test/corpus/holders/invalid-dispose.ista`), which states its positions.
+ * do is the corpus's (`test/conformance/16-lifetimes-and-disposal/00-lifetimes-and-disposal/invalid-dispose.ista`), which states its positions.
  */
 
 import { describe, expect, it } from 'vitest';

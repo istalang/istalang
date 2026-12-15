@@ -1,0 +1,7 @@
+# Compile time computes array and map constants from literals and from spreads of other array and
+# map constants (§5.1); a spread of a string or a range waits until the program runs.
+
+const letters = [..."ab"]
+#~^ 5026 `..."ab"`
+const numbers = [...[1, 2], ...0..3]
+#~^ 5026 `...0..3`

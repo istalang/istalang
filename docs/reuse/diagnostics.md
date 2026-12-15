@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-12-13
+last_updated: 2026-12-15
 tags: [reuse, diagnostics, errors, testing]
 ---
 
@@ -25,7 +25,7 @@ tags: [reuse, diagnostics, errors, testing]
 - the packages' catalog (6000–6999: a manifest's or lockfile's values, and a graph's link errors) → `packageDiagnostics` (`src/packages/schema/diagnostics.ts`)
 - word a checker diagnostic by a declaration's hint (§5.5): attach what it is about where it is made → `concerning` (its involved types, or a subject), `subjectOf` (a declaration with its type arguments, a trait's `Self`) (`src/compiler/checker/contexts/diagnostic-about.ts`); the hints wording each code → `hintsWording`, what a hint on a declaration may name → `placeholdersOf` (`src/compiler/checker/rules/annotations/hints/table.ts`); a hint's text → `rendered`, `unknownPlaceholder` (`rules/annotations/hints/templates.ts`); a hint's texts by field name → `checker.annotations.textsOf`; read and rendered where a module's diagnostics leave the checker → `Hints` (`rules/annotations/hints/index.ts`)
 - the checker's one catalog → `checkerDiagnostics` (`src/compiler/checker/diagnostics/index.ts`), whose shared codes (5000–5059) sit there and each feature's blocks in a part beside it, named for the feature, its banner listing its blocks (`lifetimes.ts`: holders and disposal 5700–5799; `concurrency.ts`: 5600–5699; `closures.ts`: 5500–5599)
-- state the diagnostics a whole program must report, as a corpus case → its header lines `# error: <code> at <line>:<column>`, one per diagnostic and no other (`test/corpus/<topic>/`, most named `invalid-*.ista`), read by `invalidPrograms` (`test/corpus/programs.ts`)
+- state the diagnostics a module must report → a conformance file marking each, `#~^ <code> \`<span text>\`` on a line of its own below the one its span starts, and no other (`test/conformance/<chapter>/<section>/`, most named `invalid-*.ista`; `docs/reuse/testing.md`, "Add a conformance test")
 
 ## One-way rules
 

@@ -4,7 +4,7 @@
  * with fixed arguments in its own case is a finite recursive type; a literal matches a case naming
  * its base only matched whole; and a `struct{…}` literal passed as an argument takes its type from
  * the parameter, as a typed one would. A use no case matches, however an instantiation reaches it,
- * is `Never`, which only a value meeting it refuses: test/corpus/computed/invalid-type-match.ista.
+ * is `Never`, which only a value meeting it refuses: test/conformance/04-types/06-type-aliases/invalid-type-match.ista.
  */
 
 import fc from 'fast-check';

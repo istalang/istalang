@@ -29,7 +29,7 @@ Compiler, runtime and tooling for Istalang (spec: `docs/spec/`). One npm package
 - **Coupling stays loose.** Phases talk through contracts (`compiler/syntax/`, later `definition/`). An open set of handlers is a typed table (`satisfies Record<Kind, Handler>`). Dependencies are passed in at composition roots, with no DI container and no import side effects.
 - **Derive, never mirror.** Memoize derived data, keyed by its immutable input. Never store a copy and sync it.
 - **Reduce** to existing features where you can, instead of a 2nd similar implementation. Prefer .ista impl over builtin/ts implementation.
-- **Tests sit beside their code** as `*.test.ts`, with shared helpers in `*.test-kit.ts`; a sweep run in slices registers its tests from `*.sweep.ts` (`test/slices.ts`). Prefer properties over generated, broken and hostile inputs (fast-check) to snapshots of one observed output.
+- **Tests sit beside their code** as `*.test.ts`, with shared helpers in `*.test-kit.ts`; a sweep run in slices registers its tests from `*.sweep.ts` (`test/slices.ts`). A language-level test, whose only input is `.ista` text and whose only assertion is diagnostics, a run value or an outcome, sits in `test/conformance/` under the spec section stating its rule (`docs/reuse/testing.md`, "Add a conformance test"). Prefer properties over generated, broken and hostile inputs (fast-check) to snapshots of one observed output.
 - **Biome runs every stable rule as an error**, including the project, type-aware and test domains. Each exception in `biome.jsonc` states its reason. dependency-cruiser enforces the layers.
 - Alway implement a **robust** approach, never a hacky solution to fix a specific case. If it can be written in a generic way to be used in other places too, do it and refactor those other places too.
 - When different units-of-code have incompatible APIs, your first try must be to **refactor and unify** them, not writing a new wrapper adding more code to maintain.
@@ -79,7 +79,7 @@ Use a phase or feature folder only through its entry module. Upward imports and 
 - `docs/reuse/values-and-equality.md`: building, narrowing or reading language `Value`s, structs, variants, closures, maps or JSON from TypeScript, or comparing values with `==`.
 - `docs/reuse/stdlib-and-natives.md`: adding or editing a std module, native function, sequence index/slice/range helper, text parser/formatter, or `.ista` test helper.
 - `docs/reuse/runtime-and-persistence.md`: changing persisted formats, canonical JSON codecs, snapshots, heap objects, disposal, scheduler wakes, or the host API.
-- `docs/reuse/testing.md`: writing or editing `*.test.ts` or `*.test-kit.ts` files, fast-check arbitraries, spec-example tests, or Definition fixtures.
+- `docs/reuse/testing.md`: writing or editing `*.test.ts` or `*.test-kit.ts` files, conformance tests (`test/conformance/`, `batchOf`, markers), fast-check arbitraries, spec-example tests, or Definition fixtures.
 
 Reviews: a reviewer's first focus must be DRY violations, double standards (two ways to solve one problem, two shapes for one concept) and cohesion by feature. Developer or viewer, you need to have clean-dev in your context or instructions. If you don't then read it:
 ~/.claude/skills/clean-dev/SKILL.md

@@ -1,0 +1,20 @@
+#@ outcome: "250 x 3"
+# An alias is the type it names, and may be generic (§4.6).
+
+import * as runtime from '/std/runtime'
+
+struct Pair<A, B> { first: A, second: B }
+
+type Cents = Int
+type Labeled<T> = Pair<String, T>
+
+fn label<T>(name: String, value: T) -> Labeled<T>:
+  Pair{first: name, second: value}
+
+live async fn main() -> String:
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> String:
+  const price: Cents = 250
+  const tagged = label("x", 3)
+  String(price) + " " + tagged.first + " " + String(tagged.second)

@@ -45,6 +45,7 @@ const marks: Record<TestReport['outcome']['kind'], string> = {
   passed: '✓',
   failed: '✗',
   skipped: '-',
+  failing: 'x',
 };
 
 export const defineTestCommand: CommandDefinition = (cli, { environment, exitWith }) => {
@@ -60,7 +61,7 @@ export const defineTestCommand: CommandDefinition = (cli, { environment, exitWit
 };
 
 /** Runs the tests of the test modules `paths` name, as `ista test` does; its exit code. */
-export async function testModules(
+async function testModules(
   paths: readonly string[],
   options: TestOptions,
   environment: Pick<CliEnvironment, 'cwd' | 'write' | 'writeError'>,
@@ -89,7 +90,7 @@ export async function testModules(
     import('../../runtime/testing/run-tests.ts'),
     import('../../stdlib/natives.ts'),
   ]);
-  const counts = { passed: 0, failed: 0, skipped: 0 };
+  const counts = { passed: 0, failed: 0, skipped: 0, failing: 0 };
   for await (const report of runTests(encodeDefinition(compiled.definition), {
     natives: stdNatives,
     clock: realTime,
@@ -99,20 +100,24 @@ export async function testModules(
     counts[report.outcome.kind] += 1;
     environment.write(reportOf(report));
   }
+  const failing = counts.failing === 0 ? '' : `, ${counts.failing} failing as marked`;
   environment.write(
-    `${counts.passed} passed, ${counts.failed} failed, ${counts.skipped} skipped.\n`,
+    `${counts.passed} passed, ${counts.failed} failed, ${counts.skipped} skipped${failing}.\n`,
   );
-  return counts.failed > 0 || counts.passed + counts.failed === 0
+  return counts.failed > 0 || counts.passed + counts.failed + counts.failing === 0
     ? exitCodes.problems
     : exitCodes.clean;
 }
 
 /**
  * A test's lines: its mark and title, then a failure's message, trace and the log records its
- * instances committed, indented.
+ * instances committed, indented, or why a test marked failing is.
  */
 function reportOf({ title, outcome }: TestReport): string {
   const line = `${marks[outcome.kind]} ${title}\n`;
+  if (outcome.kind === 'failing') {
+    return `${line}    ${outcome.reason}\n`;
+  }
   if (outcome.kind !== 'failed') {
     return line;
   }

@@ -1,0 +1,29 @@
+#@ outcome: "3 2 7"
+# A spawned instance runs on its own snapshot (§17.1): what it does to the copies of its arguments
+# and captures never reaches the parent, and what the parent does after the spawn never reaches it.
+
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
+
+struct Cart { items: Array<Int> }
+
+ista async fn grow(cart: Cart):
+  let mine = clone(cart)
+  mine.items.push(100)
+  mine.items.push(200)
+  await time.delay(1ms)
+
+live async fn main() -> String:
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> String:
+  let cart = Cart{items: [1, 2]}
+  const snapshot = cart
+  spawn grow(snapshot)
+  cart.items.push(3)
+  await time.delay(5ms)
+  const counter = 7
+  const peek = fn(): counter
+  const sent: sendable fn() -> Int = fn(): 1
+  spawn sent()
+  String(cart.items.length()) + " " + String(cart.items[1]) + " " + String(peek())

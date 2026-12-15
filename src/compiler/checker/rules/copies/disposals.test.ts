@@ -160,7 +160,7 @@ describe('a transient', () => {
   });
 
   it('is none where a generic value kept in a transient is passed to the recursive call that keeps it (a regression: 5231 at the call)', () => {
-    // The smallest of test/corpus/closures/transients.ista, which states no error.
+    // The smallest of test/conformance/07-variables-and-references/01-variables/transients.ista, which states no error.
     expect(
       demandsOf(`fn f<T>(esc item: T, d: Int):
   transient let xs: Array<T> = []

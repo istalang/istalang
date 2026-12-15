@@ -1,0 +1,40 @@
+#@ outcome: "3 | 11 | 2 22 | 5 | 0 | 2 22 | 2 22 | 0"
+# Sendable function types (§6.4): a function value capturing only sendable values has a sendable
+# function type, which fits where the plain one is expected. Where one value is decided but others
+# may follow, the type is widened to the plain function type: a `let` without a written type, and
+# producers of one value that disagree, such as the items of an array literal or an if's branches.
+
+import * as runtime from '/std/runtime'
+
+fn applied(f: fn(Int) -> Int, n: Int) -> Int: f(n)
+
+fn sent(f: sendable fn(Int) -> Int, n: Int) -> Int: f(n)
+
+fn reassigned() -> Int:
+  let counter = 0
+  let current = fn(n: Int): n + 1
+  current = fn(n: Int): n + counter
+  counter = 1
+  current(2)
+
+live async fn main() -> String:
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> String:
+  const base = 10
+  const add = fn(n: Int): n + base
+  let seen = 20
+  const mixed = [fn(n: Int): n + 1, fn(n: Int): n + seen]
+  const nested = [[fn(n: Int): n + 1], [fn(n: Int): n + seen]]
+  const pairs = [(1, fn(n: Int): n + 1), (2, fn(n: Int): n + seen)]
+  const branchedPair = if base > 5: (1, fn(n: Int): n * 0)
+  else: (2, fn(n: Int): n + seen)
+  const panicking: fn(Int) -> Int = fn(n: Int): panic(String(n))
+  const picked = if base > 5: fn(n: Int): n * 0
+  else: fn(n: Int): n + seen
+  seen += 1
+  const items = String(mixed[0](1)) + " " + String(mixed[1](1))
+  const nestedItems = String(nested[0][0](1)) + " " + String(nested[1][0](1))
+  const pairItems = String(pairs[0].1(1)) + " " + String(pairs[1].1(1))
+  const kept = if false: panicking(1) else: branchedPair.1(3)
+  String(reassigned()) + " | " + String(applied(add, 1)) + " | " + items + " | " + String(sent(fn(n: Int): n, 5)) + " | " + String(picked(3)) + " | " + nestedItems + " | " + pairItems + " | " + String(kept)

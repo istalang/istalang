@@ -23,14 +23,15 @@ interface DiagnosticTemplate {
 }
 
 /**
- * Makes a diagnostic at a span of either kind; `code` identifies it without making one, and
- * `argumentsOf` reads back what one it made was made from.
+ * Makes a diagnostic at a span of either kind; `code` and `severity` say what it makes without
+ * making one, and `argumentsOf` reads back what one it made was made from.
  */
 type DiagnosticFactory<Args extends readonly unknown[]> = (<Where>(
   span: Where,
   ...args: Args
 ) => Diagnostic<Where>) & {
   readonly code: number;
+  readonly severity: Severity;
   /** The arguments `diagnostic` was made with, if this factory made it. */
   readonly argumentsOf: (diagnostic: Diagnostic<unknown, string>) => Args | undefined;
 };
@@ -55,9 +56,10 @@ export function defineDiagnostics<const Templates extends Record<string, Diagnos
       unreachable(`Diagnostic code ${template.code} is declared twice (at '${name}').`);
     }
     seen.add(template.code);
+    const severity = template.severity ?? 'error';
     const make = <Where>(span: Where, ...args: never[]): Diagnostic<Where> => ({
       code: template.code,
-      severity: template.severity ?? 'error',
+      severity,
       message: template.message(...args),
       span,
       arguments: args,
@@ -65,7 +67,7 @@ export function defineDiagnostics<const Templates extends Record<string, Diagnos
     });
     const argumentsOf = (diagnostic: Diagnostic<unknown, string>): never[] | undefined =>
       diagnostic.code === template.code ? (diagnostic.arguments as never[]) : undefined;
-    factories[name] = Object.assign(make, { code: template.code, argumentsOf });
+    factories[name] = Object.assign(make, { code: template.code, severity, argumentsOf });
   }
   return factories as Catalog<Templates>;
 }

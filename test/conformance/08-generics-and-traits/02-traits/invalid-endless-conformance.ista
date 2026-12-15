@@ -1,0 +1,15 @@
+# A witness can need the constraint it meets again (§8.2): the generic `show` meets Show for any
+# type that already meets Show, so whether Badge meets it is never decided, and is reported as a
+# search without end rather than as a function Badge lacks.
+
+import * as runtime from '/std/runtime'
+
+trait Show { fn show(value: Self) -> String }
+
+struct Badge { label: String }
+
+fn show<T: Show>(value: T) -> String: "?"
+
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main(): const text = show(Badge{label: "a"})
+#~^ 5114 `show(Badge{label: "a"})`

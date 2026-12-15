@@ -1,19 +1,21 @@
 # test
 
-Inputs that tests across phases share. Unit tests live beside their code (`src/**/*.test.ts`).
+Inputs that tests across phases share, and every language-level test. Unit tests live beside their code (`src/**/*.test.ts`).
 
-- `corpus/spec-examples.ts`: the spec's fenced examples, read from the chapters of `docs/spec/` when tests load. An example is `elided` when it contains `…` placeholders; its fence's info string says when it isn't a whole module (` ```ista statements`, ` ```ista fragment`).
+- `conformance/`: every language-level test, by spec section, `conformance/<chapter>/<section>/` with folder names copied from `docs/spec/`; a test whose only input is `.ista` text and whose only assertion is diagnostics, a run value or a run outcome lives here, one calling a compiler unit's own API stays beside that unit. A std module's suites stay beside it (`src/stdlib/`), its compile errors come here. Its format (`#~^` markers on lines of their own, `#@` directives, the three file kinds), its runner and its coverage lists are in `conformance/harness/` and `docs/reuse/testing.md` ("Add a conformance test").
+
+- `spec-examples.ts`: the spec's fenced examples, read from the chapters of `docs/spec/` when tests load. An example is `elided` when it contains `…` placeholders; its fence's info string says when it isn't a whole module (` ```ista statements`, ` ```ista fragment`).
 - `soup.ts`: random sequences of given fragments, for totality properties.
 - `broken.ts`: valid texts with lines or tokens deleted, duplicated or swapped, for totality properties.
-- `cyclic-programs/`: programs closing a cycle through a disposable at run time, each across one language construct, which static lifetimes must reject (`lifetimes-soups.sweep.test.ts`).
+- `cyclic-programs/`: fragments closing a cycle through a disposable at run time, each across one language construct, which static lifetimes must reject (`lifetimes-soups.sweep.test.ts`). They are statements a soup's prelude and `_main` wrap, inputs to the soups property as `soup.ts`'s fragments are, so they stay TS beside it rather than conformance programs.
 - `diagnostic-catalogs.ts`: every phase's diagnostic catalog by path, for tests reading what users read (`spec-cited-codes.test.ts`, `spec-spellings.test.ts`).
 - `form-builder.ts`: FormBuilder's sample forms and their paths, read from its `src/forms/` folders, for the tests and benchmarks that run them.
 - `subset.ts`: the M2.4 subset program and its outcome, which the checker's and `ista run`'s tests share.
-- Hand-written `.ista` cases, valid and invalid, go under `corpus/`. Never copy spec text there.
+- Never copy spec text into the conformance tree.
 - `golden/`: what every program, suite and host scenario showed on the interpreter before the IR-first rewrite, which every pipeline is held to (`golden/golden.md`).
-- `suites/`: test modules by area of the run (awaitables, callbacks, waits, instances, aliasing, disposal, functions), holding the rules the old pipeline's unit tests asserted; the `suites` goldens run them.
-- `slices.ts`: a sweep's slices, a test file each, so vitest runs a long sweep side by side: a slice `<sweep>-<n>.sweep.test.ts` calls the registering function of its sweep module (`*.sweep.ts`) with its `import.meta.url`.
-- `sweep/`: the corpus sweep, every golden subject compiled once and every whole-program check run over that compile, a row each (`sweep/checks.ts`), in slices vitest runs side by side.
+- `slices.ts`: a long run's slices, a test file each, so vitest runs them side by side: a slice `<sweep>-<n>.sweep.test.ts` (slow tier) or `<sweep>-<n>.test.ts` (quick tier, a conformance chapter's) calls the registering function of its module with its `import.meta.url`.
+- `sweep/`: the corpus sweep, every golden subject compiled once and every whole-program check run over that compile, a row each (`sweep/checks.ts`), in slices vitest runs side by side; the conformance tree's run modes are rows of it.
+- `updating.ts`: whether a run records expectations instead of checking them, vitest's `-u`, the one trigger for conformance markers and outcomes, goldens and snapshots.
 - `spec-suites/`: hand-written test modules for spec examples whose tests the spec elides, each run by an end-to-end test against the spec's own example code, written beside it at run time.
 
 Principles:

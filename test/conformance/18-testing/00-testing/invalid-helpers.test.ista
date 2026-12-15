@@ -1,0 +1,41 @@
+#
+# A mock's target names a function, which has an identity to replace, never a variant, built
+# where it is called (§5.3), at a type taking every parameter, since its replacement is given its
+# defaults filled; and `handle` makes values of host types only (§18). A mock's target is the one
+# place `dispose` may be named (§16).
+
+import handle, mock from '/std/testing'
+
+extern shared struct Queue
+extern fn dispose(self: Queue)
+
+fn greet(name: String) -> String: name
+
+enum Plain { One(by: String), Other }
+
+ista async fn targets():
+  const named = greet
+  const namedMock = mock(named, fn(name: String): name)
+  #~^ 5952 `named`
+  const lambdaMock = mock(fn(name: String): name, fn(name: String): name)
+  #~^ 5952 `fn(name: String): name`
+  const n: Int = handle<Int>()
+  #~^ 5953 `handle<Int>()`
+  const greetMock = mock(greet, fn(name: String): name)
+  const q: Queue = handle<Queue>()
+  const future: Future<Int, Ista> = handle<Future<Int, Ista>>()
+  #~^ 5953 `handle<Future<Int, Ista>>()`
+  const disposeMock = mock(dispose, fn(queue: Queue): ())
+  const disposer: fn(Queue) -> Unit = dispose
+  #~^ 5110 `dispose`
+  const variantMock = mock(Plain.One, fn(by: String): Plain.One("mocked"))
+  #~^ 5952 `Plain.One`
+  _ = n
+  drop q
+  drop future
+
+fn hello(a: Int, b: String = "x") -> Int: a
+
+ista async fn shorter():
+  const shortMock = mock<(Int,), Int>(hello, fn(a: Int): a)
+  #~^ 5954 `hello`

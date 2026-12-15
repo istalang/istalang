@@ -1,0 +1,78 @@
+{
+  "03-literals-and-values/04-numbers/panic-remainder.ista": {
+    "frame": "at /pkg/03-literals-and-values/04-numbers/panic-remainder.rest (/pkg/03-literals-and-values/04-numbers/panic-remainder:6:33)"
+  },
+  "07-variables-and-references/01-variables/constant-read-while-made.ista": {
+    "frame": "at /pkg/07-variables-and-references/01-variables/constant-read-while-made.sneaky (/pkg/07-variables-and-references/01-variables/constant-read-while-made:21:1)"
+  },
+  "07-variables-and-references/01-variables/constant-reads-itself.ista": {
+    "frame": "at /pkg/07-variables-and-references/01-variables/constant-reads-itself.looped (/pkg/07-variables-and-references/01-variables/constant-reads-itself:18:26)"
+  },
+  "07-variables-and-references/03-references/panic-missing-reference.ista": {
+    "frame": "at /pkg/07-variables-and-references/03-references/panic-missing-reference._main (/pkg/07-variables-and-references/03-references/panic-missing-reference:14:10)"
+  },
+  "10-expressions-and-operators/02-operators/panic-stepped-replace.ista": {
+    "frame": "at /pkg/10-expressions-and-operators/02-operators/panic-stepped-replace._main (/pkg/10-expressions-and-operators/02-operators/panic-stepped-replace:11:3)"
+  },
+  "11-control-flow-and-patterns/02-field-loops/field-loop-cells.ista": {
+    "logs": ["info visit a {}", "info visit b {}", "info disposed 7 {}", "info after walk {}"]
+  },
+  "11-control-flow-and-patterns/02-field-loops/field-loop-lifetimes.ista": {
+    "logs": ["info visit a {}", "info visit b {}", "info disposed 7 {}", "info after walk {}"]
+  },
+  "11-control-flow-and-patterns/02-field-loops/field-loop-reads.ista": {
+    "logs": ["info int 1 {}", "info other b {}", "info disposed 7 {}", "info after walk {}"]
+  },
+  "12-errors-and-panics/00-errors-and-panics/live-eager-panic.ista": {
+    "frame": "at /pkg/12-errors-and-panics/00-errors-and-panics/live-eager-panic.inner (/pkg/12-errors-and-panics/00-errors-and-panics/live-eager-panic:9:3)"
+  },
+  "12-errors-and-panics/00-errors-and-panics/panic-after-separators.ista": {
+    "frame": "at /pkg/12-errors-and-panics/00-errors-and-panics/panic-after-separators.boom (/pkg/12-errors-and-panics/00-errors-and-panics/panic-after-separators:9:25)"
+  },
+  "12-errors-and-panics/00-errors-and-panics/patterns-panic.ista": {
+    "frame": "at /pkg/12-errors-and-panics/00-errors-and-panics/patterns-panic.decided (/pkg/12-errors-and-panics/00-errors-and-panics/patterns-panic:13:16)"
+  },
+  "12-errors-and-panics/00-errors-and-panics/run-end-disposal.ista": {
+    "logs": [
+      "info returning {}",
+      "info disposed held sleeper's {}",
+      "info disposed sleeper's {}",
+      "info disposed callback's {}"
+    ]
+  },
+  "12-errors-and-panics/00-errors-and-panics/run-panic.ista": {
+    "frame": "at /pkg/12-errors-and-panics/00-errors-and-panics/run-panic.ratio (/pkg/12-errors-and-panics/00-errors-and-panics/run-panic:6:34)"
+  },
+  "14-persistence/00-persistence/panic-too-deep.ista": {
+    "frame": "at /pkg/14-persistence/00-persistence/panic-too-deep._main (/pkg/14-persistence/00-persistence/panic-too-deep:15:3)"
+  },
+  "14-persistence/00-persistence/recursion-limit.ista": {
+    "frame": "at /pkg/14-persistence/00-persistence/recursion-limit.down (/pkg/14-persistence/00-persistence/recursion-limit:5:29)"
+  },
+  "15-concurrency/02-futures-and-resolvers/dropped-after-decision.ista": {
+    "frame": "at /pkg/15-concurrency/02-futures-and-resolvers/dropped-after-decision._main (/pkg/15-concurrency/02-futures-and-resolvers/dropped-after-decision:22:5)"
+  },
+  "16-lifetimes-and-disposal/00-lifetimes-and-disposal/cleanup-lets-go.ista": {
+    "logs": [
+      "info disposed 0 {}",
+      "info disposed 3 {}",
+      "info disposed 2 {}",
+      "info disposed 1 {}",
+      "info disposed 4 {}",
+      "info disposed 5 {}",
+      "info after both {}"
+    ]
+  },
+  "19-standard-library/03-built-in-types/panic-index.ista": {
+    "frame": "at /pkg/19-standard-library/03-built-in-types/panic-index._main (/pkg/19-standard-library/03-built-in-types/panic-index:11:3)"
+  },
+  "19-standard-library/03-built-in-types/panic-key.ista": {
+    "frame": "at /pkg/19-standard-library/03-built-in-types/panic-key._main (/pkg/19-standard-library/03-built-in-types/panic-key:11:3)"
+  },
+  "19-standard-library/03-built-in-types/panic-open-range.ista": {
+    "frame": "at /pkg/19-standard-library/03-built-in-types/panic-open-range._main (/pkg/19-standard-library/03-built-in-types/panic-open-range:11:3)"
+  },
+  "19-standard-library/03-built-in-types/panic-zero-step.ista": {
+    "frame": "at /pkg/19-standard-library/03-built-in-types/panic-zero-step._main (/pkg/19-standard-library/03-built-in-types/panic-zero-step:11:3)"
+  }
+}

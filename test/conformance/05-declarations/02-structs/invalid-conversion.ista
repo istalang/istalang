@@ -1,0 +1,19 @@
+# A struct's value converts into its anonymous struct (§5.2), inside a collection or another
+# anonymous struct too (§8.1), but never from an anonymous struct into a struct, and never for a
+# struct with an annotated field, whose anonymous struct would drop what the annotation says.
+
+import JsonName from '/std/json'
+
+type Point = { x: Int, y: Int }
+struct Pixel { x: Int, y: Int }
+struct Named { x: Int @JsonName{"X"}, y: Int }
+struct Outer { p: Pixel }
+
+fn all(points: Array<Point>) -> Int: points.length()
+fn one(p: Pixel) -> Int: p.x
+fn shape(p: Point) -> Int: p.x
+fn nested(o: { p: Point }) -> Int: o.p.x
+
+fn f(pixels: Array<Pixel>, point: Point, named: Named, outer: Outer) -> Int:
+  all(pixels) + one(point) + shape(named) + nested(outer)
+  #~^ 5001 `point` #~^ 5001 `named`

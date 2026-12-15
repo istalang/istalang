@@ -16,7 +16,7 @@ import {
   RenameRequest,
   type WorkspaceEdit,
 } from 'vscode-languageserver/node';
-import { corpusDirectory } from '../../../../../test/corpus/programs.ts';
+import { conformanceDirectory } from '../../../../../test/conformance/harness/tree.ts';
 import { sliceOf } from '../../../../../test/slices.ts';
 import { slowTestTimeout } from '../../../../../test/timeouts.ts';
 import { checkProgram } from '../../../../compiler/checker/check.ts';
@@ -175,7 +175,7 @@ async function renamingProblems(
     newName,
   });
   const { texts, moved } = applied(edit ?? {}, newName);
-  const renamed = projectProgramLoader(corpusDirectory)(texts, corpusProgram);
+  const renamed = projectProgramLoader(conformanceDirectory)(texts, corpusProgram);
   // Checked as the language server checks an edit: after the corpus, re-checking what it changed.
   checkProgram(renamed, { previous: corpusProgram });
   const after = diagnosticsOf(renamed, (message) => message.replaceAll(newName, old));

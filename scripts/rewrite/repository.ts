@@ -11,7 +11,7 @@
 
 import { globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { documentPaths } from '../../test/corpus/spec-examples.ts';
+import { documentPaths } from '../../test/spec-examples.ts';
 import type { Embed } from './embedding.ts';
 import { type FileRewrite, rewriteFile } from './engine.ts';
 import type { Pass } from './pass.ts';

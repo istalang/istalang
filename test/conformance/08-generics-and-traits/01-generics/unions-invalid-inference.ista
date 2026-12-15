@@ -1,0 +1,23 @@
+# Inference against a union holding a type parameter (§8.1): a value its members written without
+# one take whole leaves nothing for the parameter, which then is found from nothing, as `none`
+# given for a `T?` binds nothing.
+
+fn opt<T>(x: T?) -> T?: x
+fn either<T>(x: T | Int) -> T | Int: x
+
+fn calls():
+  const n: None = none
+  opt(n)
+  #~^ 5100 `opt(n)`
+  opt(none)
+  #~^ 5100 `opt(none)`
+  either(42)
+  #~^ 5100 `either(42)`
+
+# A member tried and refused binds nothing (B124): `Pair<Never, String>` fails `Pair<T, Int>`, so
+# the `Never` it met for `T` there is no fallback, and `T` is found from nothing.
+struct Pair<A, B> { a: A, b: B }
+fn paired<T>(x: Pair<T, Int> | Pair<String, String>) -> Array<T>: []
+
+fn refused(p: Pair<Never, String>): paired(p)
+#~^ 5100 `paired(p)`

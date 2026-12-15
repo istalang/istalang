@@ -14,8 +14,8 @@
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { documentPaths } from './corpus/spec-examples.ts';
 import { catalogPaths } from './diagnostic-catalogs.ts';
+import { documentPaths } from './spec-examples.ts';
 
 const root = new URL('../', import.meta.url);
 

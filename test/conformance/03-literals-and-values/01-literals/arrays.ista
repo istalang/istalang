@@ -1,0 +1,38 @@
+#@ outcome: "6 [9, 1, 2, 3, 4] 3 true true none 2 true -1 a-b-c [2, 3] [1, 2]"
+# Arrays (§3.1, §19.3): literals with spreads, indexing, `at` from the end, methods taking `&self`,
+# clamping range slices, and `==`-based search. Spreading an array copies it (§3.1).
+
+import * as runtime from '/std/runtime'
+
+fn show(xs: Array<Int>) -> String:
+  let text = "["
+  for x in xs:
+    text = if text == "[": text + x else: text + ", " + x
+  text + "]"
+
+live async fn main() -> String:
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> String:
+  const base = [1, 2, 3]
+  let xs = [9, ...base, 4]
+  const sum = base[0] + base[1] + base[2]
+  const popped: Int? = xs.pop()
+  xs.push(4)
+  const missing: Int? = xs.at(10)
+  const words = ["a", "b", "c"]
+  const parts = [
+    String(sum)
+    show(xs)
+    String(base.length())
+    String(xs.at(-1) == 4)
+    String(popped == 4)
+    if missing == none: "none" else: "some"
+    String(xs.indexOf(2))
+    String(xs.includes(9))
+    String(base.indexOf(7))
+    words.join("-")
+    show(base[1..])
+    show(base[-5..2])
+  ]
+  parts.join(" ")

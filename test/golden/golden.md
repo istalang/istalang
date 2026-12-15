@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: test/golden
 last_verified: 2026-11-17
-last_updated: 2026-11-28
+last_updated: 2026-12-15
 tags: [goldens, testing, scenarios, ir-first]
 ---
 
@@ -13,7 +13,7 @@ tags: [goldens, testing, scenarios, ir-first]
 What programs show when run, recorded from the interpreter before the IR-first rewrite deleted it
 (`docs/work/done/ir-first/contracts.md`, "Goldens"), so every later pipeline is held to it.
 The corpus sweep runs them (`test/sweep`, its `golden` check), each subject compiled once beside
-its other checks; `GOLDEN=update` records instead of checking, in one process.
+its other checks; `npx vitest run test/sweep -u` (test/updating.ts) records instead of checking, in one process.
 
 `extern-keys.txt` holds the std's extern keys, which stores and hosts keep across deploys: before
 1.0 its test (`extern-keys.test.ts`) writes them as the std spells them, so a diff shows a change;
@@ -25,12 +25,11 @@ A subject's source keeps what it states, and its golden holds only the rest:
 
 | Group | Subjects | Its source states | Its golden holds |
 |---|---|---|---|
-| `corpus` | `test/corpus` programs with a `# outcome:`/`# panic:` header | outcome, panic message | panic frame, logs, host calls |
-| `regressions` | `test/regressions/` | the same | the same |
-| `amended` | `amended/`, written by hand to the spec amendments | the same | the same, by hand |
+| `conformance` | `test/conformance` whole programs, with a `#@ outcome:`/`#@ panic:` directive the conformance runner holds them to | outcome, panic message | panic frame, logs, host calls |
+| `conformance-checked` | `test/conformance` checked modules, which run nothing | their markers | nothing: no file, the sweep's modes hold what compiling them must do |
 | `spec-examples` | spec and guide examples that are whole programs declaring `main` | nothing | everything |
 | `form-builder` | FormBuilder's demos with their hosts | nothing | everything: the views are host calls |
-| `suites` | `.test.ista` modules, a std module's together, FormBuilder's, `test/suites`, and `test/spec-suites` beside its spec code | their assertions, all of it | nothing: no file, the suite passes |
+| `suites` | `.test.ista` modules, a std module's together, FormBuilder's, each conformance chapter's, and `test/spec-suites` beside its spec code | their assertions, all of it | nothing: no file; what runs them elsewhere holds them to passing (`ista test src/stdlib`, the examples' and CLI's tests, the conformance runner), and the sweep runs them in its other modes |
 | `scenarios` | `scenarios/*.json` | the steps | what each step showed |
 
 A group is one file, `<group>.json`, keyed by subject; a subject with nothing more to record has no
@@ -78,7 +77,7 @@ exports.
 
 ## Changing a golden
 
-`GOLDEN=update` records from the pipeline under test, so a recorded diff proves nothing by itself.
+Recording (`-u`) records from the pipeline under test, so a recorded diff proves nothing by itself.
 A golden changes only in a commit whose change is what the golden now shows differently: a named
 spec amendment (`docs/work/done/ir-first/design.md`), or a fix of what the spec states, named in the
 commit. Every line the diff moves is one that change explains; a golden that moves beside a

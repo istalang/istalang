@@ -2,18 +2,21 @@
  * Everything the goldens record, by group (docs/work/done/ir-first/contracts.md, "Goldens"): each
  * subject keyed by the file it comes from, so a golden has one home beside what its source states.
  *
- * - `corpus` and `regressions`: programs whose first line states their outcome or panic, which
- *   stays the home of that result; their goldens hold the rest.
- * - `amended`: programs written by hand to a spec amendment the interpreter predates
- *   (docs/work/done/ir-first/design.md, "Spec amendments"), stating their results as the corpus does;
- *   their goldens are written by hand too.
+ * - `conformance`: the conformance tree's whole programs (../conformance/harness/tree.ts), whose
+ *   `#@ outcome:` or `#@ panic:` stays the home of that result, which the tree's runner holds them
+ *   to; their goldens hold the rest.
  * - `spec-examples`: the examples of the spec and guide that are whole programs, checking clean
  *   alone and declaring a `main` a host starts, keyed by document, section and place in it, since
  *   lines move with every edit. An example that isn't one is the checker's to test.
  * - `form-builder`: FormBuilder's demos with their hosts, whose calls are the views shown.
  * - `scenarios`: host scenarios (scenarios.ts), whose goldens hold what each step showed.
+ * - `conformance-checked`: the tree's checked modules, which run nothing, so have no goldens: the
+ *   sweep's modes hold what compiling them must do.
  * - `suites`: `.test.ista` modules, a std module's or a project's together, whose assertions state
- *   all of their results, so they have no goldens: they pass.
+ *   all of their results, so they have no goldens: what runs them elsewhere holds them to passing,
+ *   and the sweep runs them in its other modes.
+ * - `conformance-suites`: each conformance chapter's suites, as `suites`, which the run modes the
+ *   tree is held to run besides (docs/work/language-coverage/design.md §3).
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
@@ -23,20 +26,22 @@ import { projectModuleId } from '../../src/compiler/program/module-ids.ts';
 import { isError } from '../../src/foundation/diagnostics/diagnostic.ts';
 import { isTestModulePath } from '../../src/foundation/language/well-known/testing.ts';
 import { loadProject } from '../../src/project/project.ts';
-import { corpusDirectory, runProgramOf, runPrograms } from '../corpus/programs.ts';
-import { specCode, specExamples } from '../corpus/spec-examples.ts';
+import {
+  conformanceDirectory,
+  conformanceFiles,
+  runPrograms,
+  type StatedEnding,
+} from '../conformance/harness/tree.ts';
 import { formBuilder, sampleForms } from '../form-builder.ts';
-import type { Ending } from './observation.ts';
+import { specCode, specExamples } from '../spec-examples.ts';
 import type { ProgramRun, SuiteProject } from './pipeline/index.ts';
 import { type Scenario, scenarios } from './scenarios.ts';
-
-/** What a program's first line states it ends with. */
-type Stated = Pick<NonNullable<ReturnType<typeof runProgramOf>>, 'expects' | 'expected'>;
 
 export interface ProgramSubject extends ProgramRun {
   readonly kind: 'program';
   readonly name: string;
-  readonly stated?: Stated;
+  /** How its run must end, as its source states it; none for a source stating nothing. */
+  readonly stated?: StatedEnding;
 }
 
 export interface SuiteSubject {
@@ -53,49 +58,30 @@ export interface ScenarioSubject {
   readonly scenario: Scenario;
 }
 
-export type Subject = ProgramSubject | SuiteSubject | ScenarioSubject;
-
-/** The ending `subject`'s first line states, if it states one. */
-export function statedEnding({ stated }: ProgramSubject): Partial<Ending> | undefined {
-  if (stated === undefined) {
-    return undefined;
-  }
-  return stated.expects === 'outcome' ? { outcome: stated.expected } : { panic: stated.expected };
+/** A checked conformance module (../conformance/harness/tree.ts): no run, what it reports. */
+export interface CheckedSubject {
+  readonly kind: 'checked';
+  readonly name: string;
+  readonly text: string;
 }
 
+export type Subject = ProgramSubject | SuiteSubject | ScenarioSubject | CheckedSubject;
+
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const regressions = `${root}test/regressions/`;
-const amended = fileURLToPath(new URL('./amended/', import.meta.url));
 const stdlib = `${root}src/stdlib/`;
 
 /** A spec example declaring the `main` a host starts. */
 const declaresMain = /^(?:live async )?fn main\(/mu;
 
-function corpusSubjects(): ProgramSubject[] {
-  return runPrograms.map(({ name, text, expects, expected }) => ({
+function conformanceSubjects(): ProgramSubject[] {
+  return runPrograms.map(({ name, text, stated }) => ({
     kind: 'program',
     name,
-    directory: corpusDirectory,
+    directory: conformanceDirectory,
     path: name,
     text,
-    stated: { expects, expected },
+    stated,
   }));
-}
-
-/** The programs under `directory`, each stating its outcome or panic on its first line. */
-function statingSubjects(directory: string): ProgramSubject[] {
-  return readdirSync(directory, { recursive: true, encoding: 'utf8' })
-    .filter((name) => name.endsWith('.ista'))
-    .toSorted()
-    .map((name) => {
-      const text = readFileSync(`${directory}${name}`, 'utf8');
-      const program = runProgramOf({ name, text });
-      if (program === undefined) {
-        throw new Error(`${name} doesn't state its outcome on its first line.`);
-      }
-      const { expects, expected } = program;
-      return { kind: 'program', name, directory, path: name, text, stated: { expects, expected } };
-    });
 }
 
 function specExampleSubjects(): ProgramSubject[] {
@@ -109,7 +95,7 @@ function specExampleSubjects(): ProgramSubject[] {
     }
     const name = `${key} #${place}`;
     return [
-      { kind: 'program', name, directory: corpusDirectory, path: 'example.ista', text: code },
+      { kind: 'program', name, directory: conformanceDirectory, path: 'example.ista', text: code },
     ];
   });
 }
@@ -117,7 +103,7 @@ function specExampleSubjects(): ProgramSubject[] {
 /** Whether `code` checks clean as a module of its own, a whole program rather than a part of one. */
 function checksAlone(code: string): boolean {
   const id = projectModuleId('example');
-  const { program } = loadProject(corpusDirectory, [], {
+  const { program } = loadProject(conformanceDirectory, [], {
     buffers: [{ id, label: 'example.ista', read: () => code }],
   });
   return ![...diagnose(program).values()].some(({ diagnostics }) => diagnostics.some(isError));
@@ -136,8 +122,7 @@ function formBuilderSubjects(): ProgramSubject[] {
 
 /**
  * Every std module's suites, one subject per module, as `ista test` runs them, since a module's
- * test modules may share helpers that hold no suite; FormBuilder's; the runtime's rules by area
- * (`test/suites`); and spec §18's suite against
+ * test modules may share helpers that hold no suite; FormBuilder's; and spec §18's suite against
  * spec §20.1's purchase approval, written beside it when it runs.
  */
 function suiteSubjects(): SuiteSubject[] {
@@ -160,12 +145,6 @@ function suiteSubjects(): SuiteSubject[] {
     { kind: 'suite', name: 'examples/FormBuilder', project: { directory: formBuilder }, paths: [] },
     {
       kind: 'suite',
-      name: 'test/suites',
-      project: { directory: `${root}test/suites/` },
-      paths: [],
-    },
-    {
-      kind: 'suite',
       name: 'test/spec-suites/purchase.test.ista',
       project: {
         files: {
@@ -178,19 +157,41 @@ function suiteSubjects(): SuiteSubject[] {
   ];
 }
 
-/** The group of programs written by hand to spec amendments, their goldens too. */
-export const amendedGroup = 'amended';
+/** The group of the conformance chapters' suites, which the tree's run modes hold. */
+export const conformanceSuitesGroup = 'conformance-suites';
+
+/**
+ * Each conformance chapter's suites, a subject per chapter, named one by one, since a chapter's
+ * folder holds modules that must not compile.
+ */
+function conformanceSuiteSubjects(): SuiteSubject[] {
+  const byChapter = Map.groupBy(
+    conformanceFiles.filter(({ kind }) => kind === 'suite'),
+    ({ chapter }) => chapter,
+  );
+  return [...byChapter].map(([chapter, files]) => ({
+    kind: 'suite',
+    name: `test/conformance/${chapter}`,
+    project: { directory: conformanceDirectory },
+    paths: files.map(({ name }) => name),
+  }));
+}
 
 /** Every subject, by the group whose golden file records it. */
 export const subjectGroups: ReadonlyMap<string, readonly Subject[]> = new Map<
   string,
   readonly Subject[]
 >([
-  ['corpus', corpusSubjects()],
-  ['regressions', statingSubjects(regressions)],
-  [amendedGroup, statingSubjects(amended)],
+  ['conformance', conformanceSubjects()],
+  [
+    'conformance-checked',
+    conformanceFiles.flatMap(({ kind, name, text }) =>
+      kind === 'checked' ? [{ kind, name, text }] : [],
+    ),
+  ],
   ['spec-examples', specExampleSubjects()],
   ['form-builder', formBuilderSubjects()],
   ['suites', suiteSubjects()],
+  [conformanceSuitesGroup, conformanceSuiteSubjects()],
   ['scenarios', scenarios.map((scenario) => ({ kind: 'scenario', name: scenario.name, scenario }))],
 ]);

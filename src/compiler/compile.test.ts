@@ -5,13 +5,13 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { invalidPrograms } from '../../test/corpus/programs.ts';
+import { invalidPrograms } from '../../test/conformance/harness/tree.ts';
 import { reportedIn } from '../foundation/diagnostics/diagnostic.test-kit.ts';
 import { stdlibLoader, stdRoles } from '../stdlib/stdlib-loader.ts';
 import { stdProgramOf } from './binder/bind.test-kit.ts';
 import { binderDiagnostics } from './binder/diagnostics.ts';
 import { checkerDiagnostics } from './checker/diagnostics/index.ts';
-import { diagnosedAt, errorsAsStated } from './compile.test-kit.ts';
+import { diagnosedAt } from './compile.test-kit.ts';
 import { diagnose, diagnoseModule } from './compile.ts';
 import { programDiagnostics } from './program/diagnostics.ts';
 import { idOf, programOf } from './program/program.test-kit.ts';
@@ -56,15 +56,6 @@ describe('diagnose', () => {
     const program = programOf({ 'main.ista': '' });
     expect(diagnose(program)).toBe(diagnose(program));
   });
-});
-
-describe('the corpus', () => {
-  it.each(invalidPrograms)(
-    '$name reports exactly the errors it states',
-    ({ name, text, errors }) => {
-      expect(errorsAsStated(diagnosedAt(stdProgramOf({ [name]: text }), name))).toEqual(errors);
-    },
-  );
 });
 
 describe('diagnostics, whatever order modules are asked in', () => {

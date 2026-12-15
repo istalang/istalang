@@ -1,7 +1,7 @@
 /**
  * Type patterns (§11.3) as properties: a bare PascalCase name in a pattern refers, never binds, a
  * type pattern on an `any` value matches exactly the values converted from that type, and covers
- * every literal of it there. The corpus (test/corpus/patterns/type-patterns.ista) runs the rules
+ * every literal of it there. The corpus (test/conformance/11-control-flow-and-patterns/03-patterns/type-patterns.ista) runs the rules
  * one case at a time.
  */
 

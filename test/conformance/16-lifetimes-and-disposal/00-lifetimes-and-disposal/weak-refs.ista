@@ -1,0 +1,25 @@
+#@ outcome: "same true, other false, held true, signalled false"
+# Weak references (§16), short of disposing anything: `WeakRef(x)` is the one weak reference to
+# `x`, so two are `==` exactly when they refer to the same value; while `x` is held, `deref()` gives
+# it and `disposed()` hasn't resolved.
+
+import * as runtime from '/std/runtime'
+
+ista fn resolved(signal: Future<Unit, Ista>) -> Bool:
+  select:
+    case signal: true
+    else: false
+
+live async fn main() -> String:
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> String:
+  const slot = Slot.create<Int>()
+  const other = Slot.create<Int>()
+  const weak = WeakRef(slot)
+  const same = weak == WeakRef(slot)
+  const differs = weak == WeakRef(other)
+  const held = weak.deref() != none
+  const signalled = resolved(weak.disposed())
+  const refs = "same " + String(same) + ", other " + String(differs)
+  refs + ", held " + String(held) + ", signalled " + String(signalled)

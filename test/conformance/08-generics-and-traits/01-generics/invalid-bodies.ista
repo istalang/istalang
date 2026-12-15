@@ -1,0 +1,29 @@
+# A generic body is checked once, against its constraints only (§8.1): `T` has no `cents`, and no
+# `<`. A type meets its constraints' fields and generic requirements exactly (§8.2).
+
+import * as runtime from '/std/runtime'
+
+struct Money { cents: Int }
+struct Cheap { price: Float }
+
+trait Priced { cents: Int }
+
+trait Mapper { fn conv<U>(self: Self, x: U) -> U }
+
+fn bare<T>(t: T) -> Int: t.cents
+#~^ 5013 `cents`
+fn cmp<T>(a: T, b: T) -> Bool: a < b
+#~^ 5016 `a < b`
+fn eq<T>(a: T, b: T) -> Bool: a == b
+fn price<T: Priced>(t: T) -> Int: t.cents
+fn use<T: Mapper>(t: T) -> Int: 1
+fn conv(self: Money, x: Int) -> Int: x
+fn conv<V>(self: Cheap, x: V) -> V: x
+
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main():
+  const a = price(Cheap{price: 1.0})
+  #~^ 5101 `price(Cheap{price: 1.0})`
+  const b = use(Money{cents: 1})
+  #~^ 5101 `use(Money{cents: 1})`
+  const c = use(Cheap{price: 1.0})

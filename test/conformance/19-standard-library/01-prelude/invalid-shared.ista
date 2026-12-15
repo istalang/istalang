@@ -1,0 +1,29 @@
+# A Shared value's field is written with values of its type (§19.1, §10.2), whole or in part, and is
+# read through `->`, never `.`; only a shared struct has a value behind it. A shared struct's value
+# passed by `&` is lent to the call (§7.3): never to an async function, and never beside another
+# place behind a handle that may be the same one.
+
+struct Counter { n: Int }
+
+fn both(a: &Int, b: &Int): a += b
+
+ista async fn later(n: &Int): n += 1
+
+ista async fn subject():
+  const c = new Shared{value: Counter{n: 1}}
+  const d = new Shared{value: Counter{n: 2}}
+  c->value = Counter{n: 2}
+  c->value = "two"
+  #~^ 5001 `"two"`
+  c->value.n = "three"
+  #~^ 5001 `"three"`
+  c.value = Counter{n: 4}
+  #~^ 5221 `value`
+  const e = *c->value.n
+  #~^ 5220 `*c->value.n`
+  await later(&c->value.n)
+  #~^ 5307 `c->value.n`
+  both(&c->value.n, &d->value.n)
+  #~^ 5309 `d->value.n`
+  both(&c->value.n, &c->value.n)
+  #~^ 5309 `c->value.n`

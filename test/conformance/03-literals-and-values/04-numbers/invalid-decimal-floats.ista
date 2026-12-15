@@ -1,0 +1,11 @@
+# Stored Floats have already rounded. They cannot supply Decimal operands or its Int constructor
+# (§3.4, §19.2). Fresh fractional literals can supply Decimal operands at their destination.
+import Decimal from '/std/decimal'
+
+fn mixed(price: Decimal, f: Float) -> Bool:
+  const total = price + f
+  #~^ 5016 `price + f`
+  const converted = Decimal(f)
+  #~^ 5001 `f`
+  price < f
+  #~^ 5016 `price < f`

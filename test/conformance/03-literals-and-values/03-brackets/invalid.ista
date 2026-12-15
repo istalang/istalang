@@ -1,0 +1,35 @@
+# Collections that don't type: an empty literal whose type flows out with nothing to say what it is
+# (§3.3), items that disagree, something not iterable (§8.4), a write to an element no `op_setIndex`
+# takes or of a constant (§7.1), a map literal of a type with no `default()` (§3.3), a map spread of
+# non-pairs, and indexing with a key no `op_index` takes (§10.2).
+
+import * as runtime from '/std/runtime'
+
+struct Point { x: Int }
+
+fn fresh(): []
+#~^ 5300 `[]`
+fn freshMap(): [:]
+#~^ 5300 `[:]`
+
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main():
+  const mixed = [1, "a"]
+  #~^ 5301 `"a"`
+  const keys = ["a": 1, 2: 1]
+  #~^ 5301 `2`
+  let total = 0
+  for x in 5: total += x
+  #~^ 5302 `5`
+  let s = "abc"
+  s[0] = "x"
+  #~^ 5303 `s[0]`
+  const point: Point = ["x": 1]
+  #~^ 5304 `["x": 1]`
+  const spread = ["a": 1, ...[1, 2]]
+  #~^ 5305 `[1, 2]`
+  const fixed = [1]
+  fixed[0] = 2
+  #~^ 5207 `fixed`
+  const wrong = [1, 2]["a"]
+  #~^ 5016 `[1, 2]["a"]`
