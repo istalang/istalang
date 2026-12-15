@@ -26,8 +26,16 @@ const checked = 'form.ts';
 /** A located compiler message: `file(line,col): error TS1234: text`. */
 const located = /^(?<at>.+)\((?<line>\d+),(?<column>\d+)\): error (?<code>TS\d+): (?<text>.*)$/u;
 
-/** The schema errors in `json`, the text of the form file `file`, each as `file:line:col: message`. */
+/**
+ * The schema errors in `json`, the text of the form file `file`, each as `file:line:col: message`;
+ * a text that isn't JSON is refused first, since the compiler would take an expression.
+ */
 export function schemaErrors(json: string, file: string): string[] {
+  try {
+    JSON.parse(json);
+  } catch (error) {
+    return [`${file}: isn't JSON: ${(error as Error).message}`];
+  }
   const dir = mkdtempSync(join(tmpdir(), 'form-schema-'));
   try {
     writeFileSync(

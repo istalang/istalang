@@ -352,7 +352,7 @@ ista async fn computedRows():
   form.enter("n7", "\"DE123456\"")
   assertEq(rowKeys(form, "n40"), ["c1", "c2"])
   assertEq(value(form, "n41@c1"), "\"first\"")
-  assertEq(value(form, "n41@c2"), "\"\"")
+  assertEq(value(form, "n41@c2"), none) # an empty text is no answer
 
 ista async fn outsideTag():
   const mocks = mocked()

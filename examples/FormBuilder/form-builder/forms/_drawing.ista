@@ -6,7 +6,7 @@
 #   something, so a second writer leaves the first's binding alone.
 
 import Check from './checks'
-import Derivation, Field from './model'
+import Derivation, Field, unanswered from './model'
 import Drawn, Place from './place'
 
 const hidden = Drawn{nodes: [], valid: true}
@@ -49,8 +49,8 @@ fn failing<T>(checks: Array<Check<T>>, v: T?) -> Array<String>:
 # whenever the model would refuse the value, and no check repeats it.
 fn unansweredErrors<D>(read: Result<D>) -> Array<String>:
   match read:
-    case Err(...): ["Required"]
-    case Ok(...): []
+    case Err(error) if error.code == unanswered().code: ["Required"]
+    case _: []
 
 # What a node shows of its errors: all of them once touched or submitted, none before.
 fn shownErrors(errors: Array<String>, touched: Bool, at: Place) -> Array<String>:
