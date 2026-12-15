@@ -163,7 +163,10 @@ capture-free lambda (a local lambda's key would be its position, unstable across
 `typeof(x)` in a type names the declared type of a value, like TypeScript's `typeof` but never narrowed: `keyof(typeof(app.forms))` is the
 form names of the wiring, without restating its type.
 
-- Its operand is a value path: a name, a module-qualified name, or field reads on one. It is not evaluated.
+- Its operand is a top-level value (a `const`, `ista const`, extern constant, or non-generic, non-overloaded
+  top-level function), bare or module-qualified, or field reads on one. It is not evaluated. A local or parameter is
+  refused: types are resolved apart from a body's flow, and an unannotated `let` has no type until its body is
+  checked. Allowing them later only extends.
 - It names the type the binding was declared with, or inferred at its declaration; narrowing inside a body
   doesn't change it.
 - An overloaded or generic function's name has no single type: a compile error.

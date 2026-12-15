@@ -61,7 +61,9 @@ Owner: P2 (`target`, no-`main` builds); P3 (ista starts and calling them into co
   looked up in the map target → key derived from the program's starts table (memoized per program); `none` when
   the closure has captures or its entry is no start's target. Keyed: top-level named functions and the lambda a
   top-level constant holds, both already starts. No new key spelling.
-- `typeof(<value path>)` in a type: a name, module-qualified name, or field reads on one. Resolves to the binding's
+- `typeof(<value path>)` in a type: a top-level value (const, ista const, extern constant, non-generic
+  non-overloaded top-level function), bare or module-qualified, or field reads on one; locals and parameters are
+  refused. Resolves to the binding's
   declared type, or the type inferred at its declaration; never a narrowed type. An overloaded or generic function
   name is an error at the operand. Contextual keyword: `typeof` before `(` in a type, as `any` (§2.2). Formatter,
   VS Code grammar and the LSP's hover/semantic tokens learn it.
