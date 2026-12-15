@@ -1,0 +1,16 @@
+#@ spec: §9.1
+# A `try`/`catch` over a simple work runs a handler of the code's kind (§12, §9.1), here an ista
+# one in ista code (B241).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn parsed(text: String) -> Result<Int, String>: Err(text)
+ista fn fallback(error: String) -> Int: error.length()
+
+@Suite{"catch handler kinds"}
+fn suite() -> Array<Test>: [
+  test(
+    "an ista handler runs over a simple work in ista code"
+    async fn(): assertEq(try { parsed("four") } catch fn(e): fallback(e), 4)
+  )
+]

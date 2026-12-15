@@ -49,8 +49,14 @@
   "14-persistence/00-persistence/recursion-limit.ista": {
     "frame": "at /pkg/14-persistence/00-persistence/recursion-limit.down (/pkg/14-persistence/00-persistence/recursion-limit:5:29)"
   },
+  "15-concurrency/02-futures-and-resolvers/callback-panic.ista": {
+    "frame": "at /pkg/15-concurrency/02-futures-and-resolvers/callback-panic.failed (/pkg/15-concurrency/02-futures-and-resolvers/callback-panic:7:24)"
+  },
   "15-concurrency/02-futures-and-resolvers/dropped-after-decision.ista": {
     "frame": "at /pkg/15-concurrency/02-futures-and-resolvers/dropped-after-decision._main (/pkg/15-concurrency/02-futures-and-resolvers/dropped-after-decision:22:5)"
+  },
+  "15-concurrency/04-select/case-expression-panic.ista": {
+    "frame": "at /pkg/15-concurrency/04-select/case-expression-panic.second (/pkg/15-concurrency/04-select/case-expression-panic:8:41)"
   },
   "16-lifetimes-and-disposal/00-lifetimes-and-disposal/cleanup-lets-go.ista": {
     "logs": [
