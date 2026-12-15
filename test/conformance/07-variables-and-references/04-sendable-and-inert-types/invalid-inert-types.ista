@@ -1,0 +1,69 @@
+#@ spec: §6.4
+# What meets `Inert` (§7.4): no type reaching a disposable or a plain function (5101): values, inert
+# handles, `Shared` of an inert type, inert and sendable functions and a `WeakRef` do; a disposable,
+# `Shared` of one, a plain function and an array of them don't. A value goes into `any(Inert)` only
+# when it is inert, a closure by its captures. A type parameter constrained `Inert`, `Sendable` or a
+# JSON trait is inert, an unconstrained one isn't, and a recursive type is unless something in its
+# cycle is disposable.
+
+import * as json from "/std/json"
+
+shared struct Emitter:
+  listeners: Array<inert fn(Int) -> Unit> = []
+shared struct Model:
+  emitter: Emitter = new Emitter{}
+  count: Int = 0
+shared struct Lease:
+  n: Int = 0
+fn dispose(self: Lease): ()
+fn keep(value: any(Inert)): ()
+struct Env<T: Inert> { value: T }
+
+fn anInt(value: Env<Int>): ()
+fn aModel(value: Env<Model>): ()
+fn anEmitter(value: Env<Emitter>): ()
+fn aSharedInt(value: Env<Shared<Int>>): ()
+fn anInertFunction(value: Env<inert fn() -> Int>): ()
+fn aSendableFunction(value: Env<sendable fn() -> Int>): ()
+fn aWeakRef(value: Env<WeakRef<Lease>>): ()
+fn aLease(value: Env<Lease>): ()
+#~^ 5101 `Env<Lease>`
+fn aSharedLease(value: Env<Shared<Lease>>): ()
+#~^ 5101 `Env<Shared<Lease>>`
+fn aPlainFunction(value: Env<fn() -> Int>): ()
+#~^ 5101 `Env<fn() -> Int>`
+fn anArrayOfPlainFunctions(value: Env<Array<fn() -> Int>>): ()
+#~^ 5101 `Env<Array<fn() -> Int>>`
+
+fn keepsAModel(): keep(new Model{})
+fn keepsALease(): keep(new Lease{})
+#~^ 5001 `new Lease{}`
+ista fn keepsClosures<T>(fut: Future<Int, Ista>, g: fn(Int) -> Int, t: T):
+  const lease = new Lease{}
+  const model = new Model{}
+  keep(fn(n: Int) -> Int: n + lease->n)
+  #~^ 5001 `fn(n: Int) -> Int: n + lease->n`
+  keep(fn(n: Int) -> Int: { const retained = fut; n })
+  #~^ 5001 `fn(n: Int) -> Int: { const retained = fut; n }`
+  keep(fn(n: Int) -> Int: g(n))
+  #~^ 5001 `fn(n: Int) -> Int: g(n)`
+  keep(fn(n: Int) -> Int: { _ = t; n })
+  #~^ 5001 `fn(n: Int) -> Int: { _ = t; n }`
+  keep(fn(n: Int) -> Int: n + model->count)
+
+fn constrainedInert<T: Inert>(value: Env<T>): ()
+fn constrainedSendable<T: Sendable>(value: Env<T>): ()
+fn constrainedEncodable<T: json.Encodable>(value: Env<T>): ()
+fn constrainedDecodable<T: json.Decodable>(value: Env<T>): ()
+fn unconstrained<T>(value: Env<T>): ()
+#~^ 5101 `Env<T>`
+
+shared struct Chain:
+  n: Int = 0
+  next: Chain? = none
+fn aChain(value: Env<Chain>): ()
+shared struct LeaseChain:
+  lease: Lease
+  next: LeaseChain? = none
+fn aLeaseChain(value: Env<LeaseChain>): ()
+#~^ 5101 `Env<LeaseChain>`

@@ -1,0 +1,76 @@
+# A function fits where one of its sendability or above is expected (§6.4): sendable above inert
+# above plain (5001). A closure or a local function taken where an inert or sendable function is
+# expected captures only what that level allows, each capture beyond it reported where it is used
+# (5644); a sendability variable passes through a wrapper, joined with what its other
+# captures tether.
+
+shared struct Model:
+  count: Int = 0
+shared struct Lease:
+  n: Int = 0
+fn dispose(self: Lease): ()
+fn size<T>(t: T) -> Int: 1
+fn takeInert(f: inert fn(Int) -> Int) -> Int: f(1)
+ista fn takeInertIsta(f: inert ista fn(Int) -> Int) -> Int: f(1)
+fn takeSendable(f: sendable fn(Int) -> Int) -> Int: f(1)
+fn takePlain(f: fn(Int) -> Int) -> Int: f(1)
+
+fn sendableWhereInert(g: sendable fn(Int) -> Int) -> Int: takeInert(g)
+fn inertWherePlain(g: inert fn(Int) -> Int) -> Int: takePlain(g)
+fn plainWhereInert(g: fn(Int) -> Int) -> Int: takeInert(g)
+#~^ 5001 `g`
+fn inertWhereSendable(g: inert fn(Int) -> Int) -> Int: takeSendable(g)
+#~^ 5001 `g`
+
+fn wrapped<S: Captures>(esc f: Fn<(Int,), Int, Never, S>, m: Model) -> Fn<(Int,), Int, Never, S>:
+  fn(n: Int) -> Int: f(n) + 1
+fn wrappedTethered<S: Captures>(esc f: Fn<(Int,), Int, Never, S>, m: Model) -> Fn<(Int,), Int, Never, S>:
+  fn(n: Int) -> Int: f(n) + m->count
+  #~^ 5001 `fn(n: Int) -> Int: f(n) + m->count`
+
+fn capturesADisposable():
+  const l = new Lease{}
+  _ = takeInert(fn(n): n + l->n)
+  #~^ 5644 `l`
+ista fn capturesAFuture(f: Future<Int, Ista>):
+  _ = takeInertIsta(fn(n): { const retained = f; n })
+  #~^ 5644 `f`
+fn capturesAPlainFunction(g: fn(Int) -> Int):
+  _ = takeInert(fn(n): g(n))
+  #~^ 5644 `g`
+fn capturesAnUnconstrainedT<T>(t: T):
+  _ = takeInert(fn(n): n + size(t))
+  #~^ 5644 `t`
+ista fn capturesEach<T>(f: Future<Int, Ista>, g: fn(Int) -> Int, t: T):
+  _ = takeInertIsta(fn(n): { const retained = f; g(n) + size(t) })
+  #~^ 5644 `f` #~^ 5644 `g` #~^ 5644 `t`
+
+fn capturesInertOnes():
+  const m = new Model{}
+  let k = 1
+  k = 2
+  _ = takeInert(fn(n): n + m->count + k)
+
+fn localFunctionCapturesADisposable():
+  const l = new Lease{}
+  fn bump(n: Int) -> Int: n + l->n
+  #~^ 5644 `l`
+  _ = takeInert(bump)
+ista fn localFunctionCapturesEach<T>(f: Future<Int, Ista>, g: fn(Int) -> Int, t: T):
+  ista fn bump(n: Int) -> Int:
+    const retained = f
+    #~^ 5644 `f`
+    g(n) + size(t)
+    #~^ 5644 `g` #~^ 5644 `t`
+  _ = takeInertIsta(bump)
+fn localFunctionCapturesAHandleWhereSendable():
+  const m = new Model{}
+  fn bump(n: Int) -> Int: n + m->count
+  #~^ 5644 `m`
+  _ = takeSendable(bump)
+fn localFunctionAssignedInert():
+  const l = new Lease{}
+  fn bump(n: Int) -> Int: n + l->n
+  #~^ 5644 `l`
+  const kept: inert fn(Int) -> Int = bump
+  _ = kept(1)
