@@ -1,0 +1,6 @@
+# What invalid-binding-imports.ista and binding-private.test.ista import: functions, a private
+# one among them.
+
+fn a(): 1
+fn b(): 1
+fn _hidden(): 1
