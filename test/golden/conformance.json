@@ -63,6 +63,9 @@
       "info after both {}"
     ]
   },
+  "17-programs-and-the-host/01-program-structure/context-key-slash.ista": {
+    "frame": "at /pkg/17-programs-and-the-host/01-program-structure/context-key-slash.main (/pkg/17-programs-and-the-host/01-program-structure/context-key-slash:11:15)"
+  },
   "19-standard-library/03-built-in-types/panic-index.ista": {
     "frame": "at /pkg/19-standard-library/03-built-in-types/panic-index._main (/pkg/19-standard-library/03-built-in-types/panic-index:11:3)"
   },

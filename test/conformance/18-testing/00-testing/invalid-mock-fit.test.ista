@@ -1,10 +1,10 @@
-#@ known-bug: B802
 # A replacement fits its target (§18, proposal 25B rule 5): it may do no more to the call's
 # arguments than the target does, keeping none the target doesn't keep and writing no handle the
-# target doesn't write. The checker refuses a replacement keeping its argument, but not one writing
-# a handle argument its target only reads.
+# target doesn't write, other than its own state or a test module's handles: neither one keeping
+# its argument nor one writing a handle of the program's that its target only reads.
 
 import mock from '/std/testing'
+import Counter, read from './mock-fit-program'
 
 fn length(xs: Array<Int>) -> Int: xs.length()
 
@@ -16,13 +16,9 @@ ista async fn keepsArgument():
     0
   })
 
-shared struct Counter { value: Int }
-
-fn read(counter: Counter) -> Int: counter->value
-
 ista async fn writesArgument():
   const m = mock(read, fn(counter: Counter): {
-  #~?^ 5187 `fn(counter: Counter): {`
+  #~^ 5187 `fn(counter: Counter): {`
     counter->value += 1
     counter->value
   })
