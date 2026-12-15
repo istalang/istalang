@@ -33,7 +33,7 @@ import {
   type ExitCode,
   exitCodes,
 } from '../command.ts';
-import { compiledEntry, describedEntry } from '../compile-entry.ts';
+import { compiledEntry } from '../compile-entry.ts';
 import { programInterface } from '../program-interface.ts';
 
 interface BuildOptions {
@@ -78,28 +78,29 @@ async function build(
   environment: CliEnvironment,
 ): Promise<ExitCode> {
   const starts = options.start.length === 0 ? undefined : options.start;
-  if (options.interface === undefined) {
-    if (options.const.length > 0) {
-      environment.writeError(
-        'ista: --const exports a constant into --interface, which is missing.\n',
-      );
-      return exitCodes.problems;
-    }
-    const compiled = compiledEntry(environment, entry, starts);
-    return 'exit' in compiled ? compiled.exit : written(compiled.definition, options, environment);
+  if (options.interface === undefined && options.const.length > 0) {
+    environment.writeError(
+      'ista: --const exports a constant into --interface, which is missing.\n',
+    );
+    return exitCodes.problems;
   }
-  const described = describedEntry(environment, entry, starts, options.const);
-  if ('exit' in described) {
-    return described.exit;
+  const describe = options.interface === undefined ? undefined : { constants: options.const };
+  const compiled = compiledEntry(environment, entry, starts, describe);
+  if ('exit' in compiled) {
+    return compiled.exit;
   }
-  const outcome = await programInterface(described.compilation);
+  const { definition, described } = compiled;
+  if (described === undefined || options.interface === undefined) {
+    return written(definition, options, environment);
+  }
+  const outcome = await programInterface(described);
   if (outcome.kind === 'problems') {
     for (const { location, message } of outcome.problems) {
       environment.writeError(`ista: ${location}: ${message}.\n`);
     }
     return exitCodes.problems;
   }
-  const module = written(described.compilation.definition, options, environment);
+  const module = written(definition, options, environment);
   return module === exitCodes.clean
     ? writtenFile(options.interface, interfaceFormat.write(outcome.value), environment)
     : module;

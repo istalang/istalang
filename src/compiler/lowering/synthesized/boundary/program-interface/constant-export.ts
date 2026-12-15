@@ -1,19 +1,21 @@
 /**
  * A constant's value as JSON for a program's interface (`ista build --interface --const`, proposal
  * 26 §7): §17.4's JSON, every function in it written as its start key. A function has no codec, so
- * a constant holding one (the wiring of an app) can't be written whole by its type's codecs; and
- * its codecs alone must decide every other part's JSON, so a key, a tag or a `Duration`'s text is
- * never spelled twice.
+ * a constant holding one (the wiring of an app) can't be written whole by its type's codecs.
  *
- * - **Walked at compile time, written by the codecs at build time.** The walk follows the value the
- *   checker computed (`ConstantForm`) beside its type. A part whose type has codecs is a *leaf*,
- *   written by its codecs when the build runs them (a start returning every leaf); only the parts on
- *   the way to a function are walked here: a struct or variant by its derived form's keys and tag,
- *   a tuple or array as an array, a map by its keys' text, an optional's `none` as `null`.
+ * - **Walked at compile time, its leaves written by their codecs at build time** (decisions.md,
+ *   "the constant export walk"). The walk follows the value the checker computed (`ConstantForm`)
+ *   beside its type, through every part whose codec is derived: a struct or variant by its derived
+ *   form's fields (their keys, `@JsonSkip`, the `_type` tag), a tuple or array as an array, a map with
+ *   `String` or `Int` keys by its keys' text, an optional's `none` as `null`. Every other part is a
+ *   *leaf*, written when the build runs its codec (constant-leaves.ts): a declared codec (a
+ *   primitive's, a `Duration`'s, one a module declares), or a field's own (`@JsonBigInt`). A test
+ *   holds the walk to the encoder: a function-free constant's JSON is exactly what its codec writes.
  * - **A function's key** is its start's (§17.3): a named top-level function's, or the lambda a
- *   top-level constant holds; the build lists those starts. A lambda anywhere else, or a function
- *   no host may start, has none, which the export refuses at its location.
- * - Keys are sorted on assembly as every codec sorts them (§17.4).
+ *   top-level constant holds. A lambda anywhere else, or a function no host may start, has none,
+ *   which the export refuses at its location.
+ * - Each walk returns its JSON, its leaves inside it, and what it met; nothing is kept between walks.
+ *   Keys are sorted where the JSON is assembled, as every codec sorts them.
  */
 
 import type {
@@ -22,11 +24,12 @@ import type {
 } from '../../../../../foundation/language/values/constant-data.ts';
 import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import type { FunctionCall } from '../../../../checker/surface/calls/resolved-call.ts';
 import type {
   ConstantCode,
   ConstantForm,
 } from '../../../../checker/surface/declared/constant-form.ts';
-import type { JsonField } from '../../../../checker/surface/declared/json-form.ts';
+import type { DerivedForm, JsonField } from '../../../../checker/surface/declared/json-form.ts';
 import { variantTagKey } from '../../../../checker/surface/declared/json-form.ts';
 import { namedValues } from '../../../../checker/types/type/fields/field-order.ts';
 import type { Type } from '../../../../checker/types/type/index.ts';
@@ -34,22 +37,20 @@ import { arrayElement, wellKnownArguments } from '../../../../checker/types/type
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { ConstantDeclaration } from '../../../../syntax/declarations/index.ts';
 import type { Lowering } from '../../../context.ts';
-import type { HostExternDeclaration } from '../../../tables/entries.ts';
 import { startableOf } from '../starts.ts';
 import { pointerToken } from './json-schemas.ts';
 
-/** A declaration whose exported values the leaves' program stands at, for its traces. */
-export type LeavesAnchor = ConstantDeclaration | HostExternDeclaration;
-
-/** A part written by its type's codecs at build time. */
+/** A part written by a codec at build time: its type's, or its field's own. */
 export interface ConstantLeaf {
   readonly form: ConstantForm;
   readonly type: Type;
+  /** A field's own codec writing it (`@JsonBigInt`), in place of its type's. */
+  readonly codec?: FunctionCall | undefined;
 }
 
-/** A constant's JSON, its leaves left as holes the build fills by their place in `leaves`. */
+/** A value's JSON, its leaves left as holes the build fills, in the order `leavesIn` gives. */
 export type ExportedJson =
-  | { readonly kind: 'leaf'; readonly leaf: number }
+  | { readonly kind: 'leaf'; readonly leaf: ConstantLeaf }
   | { readonly kind: 'key'; readonly key: string }
   /** A variant's tag. */
   | { readonly kind: 'text'; readonly text: string }
@@ -57,21 +58,20 @@ export type ExportedJson =
   | { readonly kind: 'array'; readonly items: readonly ExportedJson[] }
   | { readonly kind: 'null' };
 
-/** Where a part of a constant is written: its path from the root, by data steps. */
+/** Where a part of a value is written: its JSON pointer (RFC 6901), and its data path. */
 interface ExportedPart {
-  /** The JSON pointer of the part in the constant's JSON (RFC 6901). */
   readonly pointer: string;
   readonly path: DataPath;
 }
 
-/** A part of a constant the export can't write, and why. */
+/** A part of a value the export can't write, and why. */
 export interface ExportProblem {
   readonly path: DataPath;
   readonly message: string;
 }
 
-/** A constant walked for its JSON. */
-interface ExportedConstant {
+/** A value walked for its JSON. */
+export interface ExportedValue {
   readonly json: ExportedJson;
   /** Every part written, the root's first. */
   readonly parts: readonly ExportedPart[];
@@ -81,119 +81,102 @@ interface ExportedConstant {
 }
 
 /**
- * The walk of constants for the export, sharing one list of leaves, so the build writes every
- * constant's in one run.
+ * `form`, of type `type`, walked for its JSON (the banner); `own` the constant it is the whole value
+ * of, whose lambda is its start, none for an annotation's value.
  */
-export interface ConstantExport {
-  /** The leaves walked so far, in the order their holes number them. */
-  readonly leaves: readonly ConstantLeaf[];
-  /** The declaration the leaves' program stands at: the first one walked. */
-  readonly anchor: LeavesAnchor | undefined;
-  /** `declaration`'s value, of type `type`, computed as `form`, walked for its JSON. */
-  readonly constant: (
-    declaration: ConstantDeclaration,
-    form: ConstantForm,
-    type: Type,
-  ) => ExportedConstant;
-  /** An annotation's value on `on`, of its struct type `type`, walked for its JSON. */
-  readonly annotation: (on: LeavesAnchor, form: ConstantForm, type: Type) => ExportedConstant;
+export function exportedValue(
+  lowering: Lowering,
+  value: {
+    readonly form: ConstantForm;
+    readonly type: Type;
+    readonly own: ConstantDeclaration | undefined;
+  },
+): ExportedValue {
+  const walk = new Walk(lowering, value.own);
+  const json = walk.part(value.form, value.type, { pointer: '', path: [] });
+  return { json, parts: walk.parts, problems: walk.problems, functions: walk.functions };
 }
 
-/** The export's walk of `lowering`'s constants (`ConstantExport`). */
-export function constantExportOf(lowering: Lowering): ConstantExport {
-  const leaves: ConstantLeaf[] = [];
-  let anchor: LeavesAnchor | undefined;
-  const walked = (on: LeavesAnchor, walk: Walk, form: ConstantForm, type: Type) => {
-    anchor ??= on;
-    const json = walk.part(form, type, { pointer: '', path: [] });
-    return { json, parts: walk.parts, problems: walk.problems, functions: walk.functions };
-  };
-  return {
-    leaves,
-    get anchor() {
-      return anchor;
-    },
-    constant: (declaration, form, type) =>
-      walked(declaration, new Walk(lowering, leaves, declaration), form, type),
-    annotation: (on, form, type) => walked(on, new Walk(lowering, leaves, undefined), form, type),
-  };
+/** The leaves of `json`, in the order the build fills its holes. */
+export function leavesIn(json: ExportedJson): readonly ConstantLeaf[] {
+  switch (json.kind) {
+    case 'leaf':
+      return [json.leaf];
+    case 'object':
+      return json.entries.flatMap(([, value]) => leavesIn(value));
+    case 'array':
+      return json.items.flatMap(leavesIn);
+    case 'key':
+    case 'text':
+    case 'null':
+      return [];
+    default: {
+      const unhandled: never = json;
+      return unhandled;
+    }
+  }
 }
 
-/** One constant's walk (the banner). */
+/** One value's walk (the banner). */
 class Walk {
   readonly parts: ExportedPart[] = [];
   readonly problems: ExportProblem[] = [];
   readonly functions: (FunctionDeclaration | ConstantDeclaration)[] = [];
   readonly #lowering: Lowering;
-  readonly #leaves: ConstantLeaf[];
-  /** The constant walked, whose own lambda is its start; none for an annotation's value. */
-  readonly #declaration: ConstantDeclaration | undefined;
+  readonly #own: ConstantDeclaration | undefined;
 
-  constructor(
-    lowering: Lowering,
-    leaves: ConstantLeaf[],
-    declaration: ConstantDeclaration | undefined,
-  ) {
+  constructor(lowering: Lowering, own: ConstantDeclaration | undefined) {
     this.#lowering = lowering;
-    this.#leaves = leaves;
-    this.#declaration = declaration;
+    this.#own = own;
   }
 
   part(form: ConstantForm, type: Type, at: ExportedPart): ExportedJson {
     this.parts.push(at);
-    if (form.kind === 'function') {
-      return this.#function(form.code, at);
-    }
-    if (!holdsFunction(form) && this.#lowering.checker.json.codecOf(type, 'write') !== undefined) {
-      this.#leaves.push({ form, type });
-      return { kind: 'leaf', leaf: this.#leaves.length - 1 };
-    }
-    return this.#container(form, type, at);
-  }
-
-  /** A part holding a function, which no codec writes: by its type's JSON shape (the banner). */
-  #container(form: ConstantForm, type: Type, at: ExportedPart): ExportedJson {
-    const { checker } = this.#lowering;
     switch (form.kind) {
+      case 'function':
+        return this.#function(form.code, at);
       case 'member':
+        // `none` is an optional's only member without a value of its own (§17.4).
         return form.value.kind === 'primitive' && form.value.value === null
           ? { kind: 'null' }
           : this.part(form.value, form.member, at);
-      case 'struct': {
-        const named = namedValues(this.#lowering.tables.declared.fieldsOf(type) ?? [], form.fields);
-        return this.#object(this.#fieldsOf(type), (field) => named.get(field.name), at);
-      }
-      case 'variant': {
-        const fields = this.#variantOf(type, form.name);
-        // A variant's fields stand in declaration order in both its form and its value.
-        const valueAt = (field: JsonField) => form.fields[fields.indexOf(field)];
-        return this.#object(fields, valueAt, at, form.name);
-      }
+      case 'struct':
+      case 'variant':
+        return this.#derived(form, type, at);
       case 'tuple':
         return this.#array(form.elements, (index) => tupleElement(type, index), at);
-      case 'array': {
-        const element = arrayElement(checker, type);
-        return this.#array(form.elements, () => element, at);
-      }
+      case 'array':
+        return this.#array(form.elements, () => arrayElement(this.#lowering.checker, type), at);
       case 'map':
-        return this.#map(form.entries, type, at);
-      default:
-        return this.#refuse(at, `this part can't be written as JSON`);
+        return this.#map(form, type, at);
+      case 'primitive':
+      case 'decimal':
+        return this.#leaf({ form, type }, at);
+      default: {
+        const unhandled: never = form;
+        return unhandled;
+      }
     }
   }
 
-  /** The JSON fields of struct type `type`, by their order in a struct form. */
-  #fieldsOf(type: Type): readonly JsonField[] {
-    const form = this.#lowering.checker.json.derivedFormOf(type);
-    return form?.kind === 'record' ? form.fields : [];
-  }
-
-  /** The JSON fields of `type`'s variant `name`, by their order in a variant form. */
-  #variantOf(type: Type, name: string): readonly JsonField[] {
-    const form = this.#lowering.checker.json.derivedFormOf(type);
-    return form?.kind === 'enum'
-      ? (form.variants.find((each) => each.name === name)?.fields ?? [])
-      : [];
+  /** A struct or variant: by its derived form's fields, or a leaf where its codec is declared. */
+  #derived(
+    form: Extract<ConstantForm, { kind: 'struct' | 'variant' }>,
+    type: Type,
+    at: ExportedPart,
+  ): ExportedJson {
+    const derived = this.#lowering.checker.json.derivedFormOf(type);
+    if (derived === undefined) {
+      return this.#leaf({ form, type }, at);
+    }
+    if (form.kind === 'struct') {
+      const named = namedValues(this.#lowering.tables.declared.fieldsOf(type) ?? [], form.fields);
+      return this.#object(recordFields(derived), (field) => named.get(field.name), at);
+    }
+    const fields = variantFields(derived, form.name);
+    // A variant's fields stand in declaration order in both its form and its value.
+    const valueAt = (field: JsonField) => form.fields[fields.indexOf(field)];
+    return this.#object(fields, valueAt, at, form.name);
   }
 
   /** An object of `fields`, each `valueAt` it, tagged by the variant `tag` names, if any. */
@@ -206,15 +189,22 @@ class Walk {
     const entries: [string, ExportedJson][] =
       tag === undefined ? [] : [[variantTagKey, { kind: 'text', text: tag }]];
     fields.forEach((field, position) => {
-      const value = valueAt(field);
-      if (field.kind === 'skipped' || value === undefined) {
+      if (field.kind === 'skipped') {
         return;
       }
+      const value =
+        valueAt(field) ?? unreachable(`A computed value has its field '${field.name}'.`);
       const step: DataStep =
         tag === undefined
           ? { kind: 'field', name: field.name }
           : { kind: 'variantField', name: field.name, position };
-      entries.push([field.key, this.part(value, field.type, child(at, field.key, step))]);
+      const part = child(at, field.key, step);
+      entries.push([
+        field.key,
+        field.codec === undefined
+          ? this.part(value, field.type, part)
+          : this.#leaf({ form: value, type: field.type, codec: field.codec.write }, part, true),
+      ]);
     });
     return { kind: 'object', entries };
   }
@@ -225,28 +215,33 @@ class Walk {
     at: ExportedPart,
   ): ExportedJson {
     const items = elements.map((element, index) => {
-      const type = typeAt(index) ?? unreachable('An element of a checked constant has a type.');
+      const type = typeAt(index) ?? unreachable('An element of a computed value has a type.');
       return this.part(element, type, child(at, String(index), { kind: 'item', index }));
     });
     return { kind: 'array', items };
   }
 
-  #map(
-    entries: readonly (readonly [ConstantForm, ConstantForm])[],
-    type: Type,
-    at: ExportedPart,
-  ): ExportedJson {
+  /** A map by its keys' text (§17.4), when they are `String`s or `Int`s; a leaf otherwise. */
+  #map(form: Extract<ConstantForm, { kind: 'map' }>, type: Type, at: ExportedPart): ExportedJson {
     const [, valueType] = wellKnownArguments(this.#lowering.checker, wellKnown.map, type) ?? [];
-    const written: [string, ExportedJson][] = [];
-    for (const [key, value] of entries) {
-      const text = keyText(key);
-      if (text === undefined || valueType === undefined) {
-        return this.#refuse(at, 'a map holding a function is written only with String or Int keys');
-      }
-      const step: DataStep = { kind: 'entry', key: text };
-      written.push([text, this.part(value, valueType, child(at, text, step))]);
+    const texts = form.entries.map(([key]) => keyText(key));
+    if (valueType === undefined || texts.some((text) => text === undefined)) {
+      return this.#leaf({ form, type }, at);
     }
-    return { kind: 'object', entries: written };
+    return {
+      kind: 'object',
+      entries: form.entries.map(([, value], index) => {
+        const text = texts[index] ?? '';
+        return [text, this.part(value, valueType, child(at, text, { kind: 'entry', key: text }))];
+      }),
+    };
+  }
+
+  /** A part its codec writes; refused where it has none, as a part holding a function hasn't. */
+  #leaf(leaf: ConstantLeaf, at: ExportedPart, fieldCodec = false): ExportedJson {
+    const writes =
+      fieldCodec || this.#lowering.checker.json.codecOf(leaf.type, 'write') !== undefined;
+    return writes ? { kind: 'leaf', leaf } : this.#refuse(at, "this part can't be written as JSON");
   }
 
   /** A function's start key (the banner); refused when it has none. */
@@ -263,7 +258,7 @@ class Walk {
     return { kind: 'key', key: startable.key };
   }
 
-  /** What a host starts to run `code`: the function it names, or this constant's own lambda. */
+  /** What a host starts to run `code`: the function it names, or the walked constant's own lambda. */
   #startedBy(
     code: ConstantCode,
     at: ExportedPart,
@@ -272,7 +267,7 @@ class Walk {
       case 'named':
         return code.call.function;
       case 'lambda':
-        return at.path.length === 0 ? this.#declaration : undefined;
+        return at.path.length === 0 ? this.#own : undefined;
       case 'converted':
         return code.value.kind === 'function' ? this.#startedBy(code.value.code, at) : undefined;
       default: {
@@ -288,37 +283,21 @@ class Walk {
   }
 }
 
-/** Whether `form` holds a function at any depth. */
-function holdsFunction(form: ConstantForm): boolean {
-  switch (form.kind) {
-    case 'function':
-      return true;
-    case 'struct':
-    case 'variant':
-      return form.fields.some(holdsFunction);
-    case 'tuple':
-    case 'array':
-      return form.elements.some(holdsFunction);
-    case 'map':
-      return form.entries.some(([key, value]) => holdsFunction(key) || holdsFunction(value));
-    case 'member':
-      return holdsFunction(form.value);
-    case 'primitive':
-    case 'decimal':
-      return false;
-    default: {
-      const unhandled: never = form;
-      return unhandled;
-    }
-  }
+/** A struct's JSON fields, in the order its value lays them out. */
+function recordFields(form: DerivedForm): readonly JsonField[] {
+  return form.kind === 'record' ? form.fields : unreachable('A struct value has a record form.');
+}
+
+/** The JSON fields of a variant `name`, in declaration order. */
+function variantFields(form: DerivedForm, name: string): readonly JsonField[] {
+  const variant =
+    form.kind === 'enum' ? form.variants.find((each) => each.name === name) : undefined;
+  return variant?.fields ?? unreachable(`A variant value's enum has a variant '${name}'.`);
 }
 
 /** The part of `at` reached by `step`, its pointer extended by `token`. */
 function child(at: ExportedPart, token: string, step: DataStep): ExportedPart {
-  return {
-    pointer: `${at.pointer}/${pointerToken(token)}`,
-    path: [...at.path, step],
-  };
+  return { pointer: `${at.pointer}/${pointerToken(token)}`, path: [...at.path, step] };
 }
 
 function tupleElement(type: Type, index: number): Type | undefined {

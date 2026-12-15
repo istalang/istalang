@@ -10,12 +10,7 @@
  */
 
 import { dirname, relative, resolve } from 'node:path';
-import {
-  compileDescribed,
-  compileProgram,
-  type DescribedCompilation,
-  diagnose,
-} from '../compiler/compile.ts';
+import { compileProgram, type DescribedBuild, diagnose } from '../compiler/compile.ts';
 import { type ModuleId, moduleIdOf } from '../compiler/program/module-ids.ts';
 import type { Program } from '../compiler/program/program.ts';
 import type { Definition } from '../definition/tables/index.ts';
@@ -47,39 +42,22 @@ interface Stopped {
 
 /**
  * The Definition of the program `entry` names (the default program when it names none), of only
- * the starts `starts` names when given, or the exit code for why there is none.
+ * the starts `starts` names when given, its interface described when `describe` asks; or the exit
+ * code for why there is none.
  */
 export function compiledEntry(
   environment: CliEnvironment,
   entry: string | undefined,
   starts?: readonly string[],
-): { readonly definition: Definition } | Stopped {
+  describe?: { readonly constants: readonly string[] },
+): { readonly definition: Definition; readonly described?: DescribedBuild } | Stopped {
   const loaded = loadedEntry(environment, entry);
   if ('exit' in loaded) {
     return loaded;
   }
-  const compilation = compileProgram(loaded.program, loaded.root, starts);
+  const compilation = compileProgram(loaded.program, loaded.root, starts, describe);
   return compilation.kind === 'compiled'
-    ? { definition: compilation.definition }
-    : stoppedBy(environment, loaded.path, compilation);
-}
-
-/** `compiledEntry`'s program, with its interface described (`ista build --interface`). */
-export function describedEntry(
-  environment: CliEnvironment,
-  entry: string | undefined,
-  starts: readonly string[] | undefined,
-  constants: readonly string[],
-):
-  | { readonly compilation: Extract<DescribedCompilation, { readonly kind: 'described' }> }
-  | Stopped {
-  const loaded = loadedEntry(environment, entry);
-  if ('exit' in loaded) {
-    return loaded;
-  }
-  const compilation = compileDescribed(loaded.program, loaded.root, starts, constants);
-  return compilation.kind === 'described'
-    ? { compilation }
+    ? compilation
     : stoppedBy(environment, loaded.path, compilation);
 }
 
@@ -108,7 +86,7 @@ function loadedEntry(
 function stoppedBy(
   environment: CliEnvironment,
   path: string,
-  compilation: Exclude<DescribedCompilation, { readonly kind: 'described' }>,
+  compilation: Exclude<ReturnType<typeof compileProgram>, { readonly kind: 'compiled' }>,
 ): Stopped {
   switch (compilation.kind) {
     case 'failed':

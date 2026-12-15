@@ -19,32 +19,46 @@
  * - A type parameter, as a generic extern's signature has, is anything.
  */
 
-import type { JsonSchema } from '../../../../../definition/formats/interface.ts';
+import type { JsonValue } from '../../../../../definition/formats/interface.ts';
 import type { KeyType } from '../../../../../definition/keys/extern-key.ts';
 import { keyTypeText } from '../../../../../definition/keys/extern-key.ts';
 import { compareOrdered } from '../../../../../foundation/language/values/order.ts';
-import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
+import {
+  type WellKnownDeclaration,
+  wellKnown,
+} from '../../../../../foundation/language/well-known/index.ts';
 import type { DerivedForm, JsonField } from '../../../../checker/surface/declared/json-form.ts';
 import { variantTagKey } from '../../../../checker/surface/declared/json-form.ts';
 import { optionalInner } from '../../../../checker/types/identity/identity.ts';
 import { unfolded } from '../../../../checker/types/type/computed-types.ts';
 import type { LiteralType, Type } from '../../../../checker/types/type/index.ts';
 import { arrayElement, wellKnownArguments } from '../../../../checker/types/type/well-known.ts';
+import { stdModuleId } from '../../../../program/module-ids.ts';
 import type { LoweringChecker } from '../../../declared-types.ts';
 import { keyType } from '../../../tables/keys/extern-keys.ts';
 
-/** The std types crossing as their text (§17.4's table), by the name their key spells. */
-const textTypes: ReadonlySet<string> = new Set([
-  '/std/decimal.Decimal',
-  '/std/regex.Regex',
-  '/std/time.Time',
-  '/std/time.Duration',
-  '/std/time.Zone',
-  '/std/time.DateTime',
-]);
+/** A JSON Schema: a JSON value, kept apart by its name from the values it describes. */
+export type JsonSchema = JsonValue;
 
-/** The key of `Json`, whose codecs are the identity, so its schema is anything. */
-const jsonKey = '/std/json.Json';
+/** The name a key spells a std declaration by. */
+function keyNameOf({ role, name }: WellKnownDeclaration): string {
+  return `${stdModuleId(role)}.${name}`;
+}
+
+/** The std types crossing as their text (§17.4's table), by the name their key spells. */
+const textTypes: ReadonlySet<string> = new Set(
+  [
+    wellKnown.decimal,
+    wellKnown.regex,
+    wellKnown.time,
+    wellKnown.duration,
+    wellKnown.zone,
+    wellKnown.dateTime,
+  ].map(keyNameOf),
+);
+
+/** The key name of `Json`, whose codecs are the identity, so its schema is anything. */
+const jsonKey = keyNameOf(wellKnown.json);
 
 const anything: JsonSchema = {};
 
@@ -159,7 +173,8 @@ export class JsonSchemas {
     const crossing = fields.filter((field) => field.kind === 'key');
     const properties: Record<string, JsonSchema> = { ...fixed };
     for (const field of crossing) {
-      properties[field.key] = field.codec === undefined ? this.schemaOf(field.type) : bigIntSchema;
+      properties[field.key] =
+        field.codec?.kind === 'bigInt' ? bigIntSchema : this.schemaOf(field.type);
     }
     const required = [
       ...Object.keys(fixed),
