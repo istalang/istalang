@@ -63,9 +63,9 @@ come first, each on its own.
   a call into a missing context is refused; a context of another program is refused.
 - An activation test over a store: a call that waits on an `Inbox` returns no answer; a second activation
   delivering to it reports the first call's answer; jobs delegated in the context run within an activation; a job
-  cut off by `signal` re-runs in the next; an instance watched from another context names that context in `watchersToWake`.
-- Under `crashEveryAwait`, every extern call's effect key equals its key in the uncrashed run, and random draws
-  still repeat.
+  cut off by `signal` re-runs in the next; an instance that ended is listed in `ended`.
+- Under `crashEveryAwait`, every extern call a segment makes has the effect key it has in the uncrashed run, and
+  random draws still repeat.
 - Two programs declaring one extern key with different types activate in one store, each with its own binding.
 - A built module deploys into `createRuntime`, activates, and its snapshot reads back under the same identity.
 - An absent watched instance that is no child is a refusal; `inspect` shows no wait for a gone job loop.

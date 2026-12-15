@@ -4,7 +4,7 @@ owner: toolchain
 status: active
 applies_to: src/runtime, src/stdlib/prelude (async section)
 last_verified: 2026-12-09
-last_updated: 2026-12-14
+last_updated: 2026-12-15
 tags: [runtime, run, snapshot, durability, lifetimes, futures]
 ---
 
@@ -106,6 +106,16 @@ Everything above them is Istalang in the prelude:
 `@Keeps` stands on a std function with a body when its body calls code the lifetime analysis can't
 follow (closures held in a resolver; a slot's queue read back through weak references): callers read
 it as a native, with exactly the summary its extern predecessor had (spec §5.5).
+
+**Fuel** (`run/executions/fuel.ts`, §14 *Budgets*) is the run's: compiled code counts it down
+(docs/arch/codegen.md); each native's call spends a unit and the cost its table entry declares
+(`natives/costs.ts`), charged in `bindNatives`; a collection change spends what it adds and moves
+(`changesOf`); a copy-on-write the parts it copies; `==` and a map key's hashing the steps they
+walk, through the run's charging view of the program's `ValueSemantics` (`charging`), which shares
+its tables; and string `+` the shorter part (`Fuel.concat`). The world refills it where a step starts: a resident's
+segment (`Resident.beginSegment`) or a live run's drive. Without a budget it hands out chunks, so the
+check costs the same either way. A host's `Budget` also caps a committed snapshot's UTF-8 bytes, which
+`commit` checks as it checks depth.
 
 ## Holders and disposal (`run/holders/lifetimes/index.ts`)
 

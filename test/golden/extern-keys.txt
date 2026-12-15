@@ -104,6 +104,7 @@
 /std/runtime._isolated(ista fn() -> /std/prelude.Future<T, /std/prelude.Ista>)
 /std/runtime._jobCalled(/std/runtime._Runtime, String, ista fn() -> /std/prelude.Future<R, /std/prelude.Ista>)
 /std/runtime._jobServer()
+/std/runtime._keyOf(F)
 /std/runtime._raise(/std/prelude.Error)
 /std/runtime._served(/std/runtime._Runtime, Int)
 /std/runtime.dispose(/std/runtime._Runtime)

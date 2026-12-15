@@ -9,6 +9,7 @@
  */
 
 import type { NativeKeys } from '../../definition/keys/native-keys.ts';
+import { fixed } from '../../runtime/natives/costs.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import type { WithInstances } from '../../runtime/natives/instance-capabilities.ts';
 import { Panic } from '../../runtime/natives/panic.ts';
@@ -31,8 +32,8 @@ export const preludeNatives = (
   ...rangeNatives(keys),
   ...runNatives(keys),
   ...weakNatives(keys),
-  [keys.of('panic', 'String')]: ([message]) => {
+  [keys.of('panic', 'String')]: fixed(([message]) => {
     throw new Panic(text(message));
-  },
-  [keys.of('_trace')]: (_, context) => context.callerTrace(),
+  }),
+  [keys.of('_trace')]: fixed((_, context) => context.callerTrace()),
 });

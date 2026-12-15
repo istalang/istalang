@@ -8,7 +8,8 @@
  * - **A panic** commits the instance as it stood before the failed segment, with the panic, the
  *   time the segment started and the call it was starting, if any, so a retry runs the segment
  *   again (§12) and a termination disposes what it held then (§16).
- * - **Too deep to persist** (§14): what it would commit panics at the await that commits it.
+ * - **Too deep or too large to persist** (§14): what it would commit panics at the await that
+ *   commits it. Large is past the host's budget (binding.ts `Budget`), in UTF-8 bytes of the text.
  * - **Letting out**: its effects on others, its end to what waits on it, and its log records, to
  *   the host advancing it or else the host's reports; a panicked segment's end alone.
  */
@@ -23,13 +24,15 @@ import type { Resident } from './resident.ts';
 import { auditCounts } from './snapshot/count-audit.ts';
 import { type PersistedStatus, type Snapshot, snapshotFormat } from './snapshot/format.ts';
 import { restore } from './snapshot/restore.ts';
-import { snapshotOf, TooDeep } from './snapshot/write.ts';
+import { snapshotOf, Unpersistable } from './snapshot/write.ts';
 import { parkedAt, tracedOf } from './waiting.ts';
 
 /** What committing needs of the world. */
 export interface CommitSeams {
   readonly store: InstanceStore;
   readonly reports: HostReports | undefined;
+  /** The UTF-8 bytes a committed snapshot may take (§14, *Budgets*); unlimited without. */
+  readonly snapshotBytes: number | undefined;
   /** A fresh run of `resident`, as a rerun starts over from its last commit. */
   readonly freshRun: (resident: Resident) => Run;
 }
@@ -41,13 +44,15 @@ export function commit(resident: Resident, seams: CommitSeams): void {
   }
   const { startedAt } = resident;
   let snapshot: Snapshot;
+  let text: string;
   try {
     snapshot = written(resident, statusOf(resident.run.instance.end, startedAt));
+    text = withinBudget(snapshotFormat.write(snapshot), seams.snapshotBytes);
   } catch (error) {
-    if (!(error instanceof TooDeep)) {
+    if (!(error instanceof Unpersistable)) {
       throw error;
     }
-    const trace = tooDeepTrace(resident);
+    const trace = committingAwaitTrace(resident);
     resident.run.instance.ended({ kind: 'panicked', message: error.message, trace });
     const status: PersistedStatus = {
       kind: 'panicked',
@@ -56,9 +61,10 @@ export function commit(resident: Resident, seams: CommitSeams): void {
       segmentStartedAt: startedAt,
     };
     snapshot = written(resident, status);
+    text = snapshotFormat.write(snapshot);
   }
   try {
-    writeSnapshot(seams.store, resident.name, snapshot);
+    writeSnapshot(seams.store, resident.name, text);
   } catch (error) {
     // A write the store fails commits nothing: the instance stands as it last committed (§14).
     backToLastCommit(resident, seams);
@@ -86,15 +92,15 @@ export function commitTerminated(
 ): void {
   const status: PersistedStatus = { kind: 'terminated', ...panic };
   const snapshot = { ...emptySnapshot(resident), ...header(resident, status) };
-  writeSnapshot(seams.store, resident.name, snapshot);
+  writeSnapshot(seams.store, resident.name, snapshotFormat.write(snapshot));
   resident.status = status;
   resident.committed = snapshot;
   letOut(resident, seams.reports);
 }
 
-/** Writes `snapshot` of the instance `name` to `store`, one commit. */
-function writeSnapshot(store: InstanceStore, name: string, snapshot: Snapshot): void {
-  store.writeSnapshots(new Map([[name, snapshotFormat.write(snapshot)]]));
+/** Writes `text`, a snapshot of the instance `name`, to `store`: one commit. */
+function writeSnapshot(store: InstanceStore, name: string, text: string): void {
+  store.writeSnapshots(new Map([[name, text]]));
 }
 
 /** The status an instance commits with, ended as `end` says or still running. */
@@ -109,8 +115,22 @@ function statusOf(end: InstanceEnd | undefined, startedAt: bigint): PersistedSta
   return { kind: 'panicked', message: end.message, trace: end.trace, segmentStartedAt: startedAt };
 }
 
-/** Where the await a too-deep commit panics at stands, as a trace. */
-function tooDeepTrace(resident: Resident): string {
+/** `text`, a snapshot's, unless it takes more UTF-8 bytes than `limit`. */
+function withinBudget(text: string, limit: number | undefined): string {
+  if (limit === undefined) {
+    return text;
+  }
+  const bytes = new TextEncoder().encode(text).byteLength;
+  if (bytes > limit) {
+    throw new Unpersistable(
+      `A snapshot of ${bytes} bytes is larger than the ${limit} the host's budget allows.`,
+    );
+  }
+  return text;
+}
+
+/** Where the await an unpersistable commit panics at stands, as a trace. */
+function committingAwaitTrace(resident: Resident): string {
   const parked = resident.run.executions.lastParked;
   const at = parked === undefined ? undefined : parkedAt(resident.program, parked.frame);
   return traceText(tracedOf(resident.program), at?.frame === undefined ? [] : [at.frame]);

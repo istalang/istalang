@@ -14,16 +14,17 @@ import {
 } from '../../definition/keys/native-keys.ts';
 import { instanceNameOf } from '../../definition/values/instance-handles.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
+import { fixed } from '../../runtime/natives/costs.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import type { WithInstances } from '../../runtime/natives/instance-capabilities.ts';
 import { given } from '../values/arguments.ts';
 import { declaredResult } from '../values/results.ts';
 
 export const instanceNatives = (keys: NativeKeys): Natives<NativeContext & WithInstances> => ({
-  [keys.of('spawn', functionKey([], futureKey(parameterKey('R'), 'ista'), 'ista'))]: (
-    [entry],
-    context,
-  ) => context.instances.spawn(given(entry), declaredResult(context), {}),
-  [keys.of('_ended', knownTypeKey(wellKnown.instance, parameterKey('T')))]: ([handle], context) =>
-    context.instances.ended(instanceNameOf(handle)),
+  [keys.of('spawn', functionKey([], futureKey(parameterKey('R'), 'ista'), 'ista'))]: fixed(
+    ([entry], context) => context.instances.spawn(given(entry), declaredResult(context), {}),
+  ),
+  [keys.of('_ended', knownTypeKey(wellKnown.instance, parameterKey('T')))]: fixed(
+    ([handle], context) => context.instances.ended(instanceNameOf(handle)),
+  ),
 });

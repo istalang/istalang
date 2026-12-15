@@ -32,6 +32,7 @@ import type { Advanced, Answer, LogRecord, WaitingPoint } from '../instance-stat
 import { Refusal } from '../refusal.ts';
 import { Resource } from '../run/objects/resource.ts';
 import type { InstanceStore } from '../store.ts';
+import type { Budget } from './binding.ts';
 import type { HostExterns } from './boundary/host-natives.ts';
 import { jsonIn, startOf } from './boundary/starts.ts';
 import type { DurableWorld } from './durable-world.ts';
@@ -51,6 +52,8 @@ export interface HostContextCall {
 
 export interface ActivationOptions {
   readonly call?: HostContextCall;
+  /** The budget of each step it runs, in place of the runtime's (§14, *Budgets*). */
+  readonly budget?: Budget;
   /** The externs the activation binds the program's to (§17.2). */
   readonly externs?: HostExterns;
   /** Stops a wait for the host's answers to the instance's jobs. */
@@ -70,12 +73,13 @@ export async function activate(
   hosting: Hosting,
   program: WorldProgram,
   context: string,
-  { call, externs, signal }: ActivationOptions,
+  { call, externs, signal, budget = hosting.binding.budget }: ActivationOptions,
 ): Promise<Activation> {
   const store = new Batch(hosting.binding.store);
   const logs: LogRecord[] = [];
   const reports = { logs: (records: readonly LogRecord[]) => logs.push(...records), panicked };
-  const world = hosting.world({ externs, scope: context, binding: { store, reports } });
+  const binding = { store, reports, ...(budget === undefined ? {} : { budget }) };
+  const world = hosting.world({ externs, scope: context, binding });
   const held = world.residents.held(context);
   if (held !== undefined && held.program.hash !== program.hash) {
     throw new Refusal('otherProgram', `The context '${context}' runs another program.`);

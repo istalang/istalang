@@ -14,8 +14,8 @@ import type { HostExterns } from './boundary/host-natives.ts';
 /**
  * The natives of the std, the host's externs written against JSON, its clock, its secret seed,
  * which each instance it makes derives its own from (random-draws.ts `instanceSeed`), the store its
- * instances commit to, and what it hears of the instances it doesn't advance itself; what a test asks
- * of its runs' holders (`HolderTestMode`).
+ * instances commit to, what it hears of the instances it doesn't advance itself, and what each step
+ * of its programs may spend (`Budget`); what a test asks of its runs' holders (`HolderTestMode`).
  */
 export interface HostBinding {
   readonly natives: Natives;
@@ -24,6 +24,7 @@ export interface HostBinding {
   readonly seed: Uint8Array;
   readonly store: InstanceStore;
   readonly reports?: HostReports;
+  readonly budget?: Budget;
   readonly holderTestMode?: HolderTestMode;
 }
 
@@ -34,4 +35,24 @@ export interface HostReports {
     instance: string,
     panic: { readonly message: string; readonly trace: string },
   ) => void;
+}
+
+/**
+ * What each step of a host's programs may spend (§14, *Budgets*), so code a host's users write can't
+ * stall it; an absent field is unlimited.
+ *
+ * - **Fuel, not time.** It counts the Definition's events (run/executions/fuel.ts), which every
+ *   backend counts alike, so a step over budget panics at the same point on every run and retry; a
+ *   wall-clock deadline would let a retry pass or fail differently.
+ * - **A step** is a segment of an instance, from what wakes it to its commit, or a live run's stretch
+ *   from being driven to having nothing ready.
+ * - **The snapshot cap** bounds what a commit persists, in UTF-8 bytes of the snapshot's text.
+ * - Heap limits stay the host's (a worker's limits), which the run maps to a panic as engine limits
+ *   already are (natives/panic.ts).
+ */
+export interface Budget {
+  /** The fuel units a step may spend. */
+  readonly fuel?: number;
+  /** The UTF-8 bytes a committed snapshot may take. */
+  readonly snapshotBytes?: number;
 }

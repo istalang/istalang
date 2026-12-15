@@ -3,13 +3,15 @@
  * was made counted: a call's handle (`_Call`) and a weak reference never are. Every heap value
  * is counted (proposal 25B, rule 3): a node just built is held by none, a native's result is adopted
  * by what holds it already, a pinned node never changes in place, and a write copies a node only
- * where another holder holds it, or always where a test says every write copies.
+ * where another holder holds it, or always where a test says every write copies, spending fuel by
+ * the parts it copies.
  */
 
 import { describe, expect, it } from 'vitest';
 import { arrayValue, holdersOf, tupleValue } from '../../../../definition/values/builders.ts';
 import { valueSemanticsOf } from '../../../../definition/values/equality.ts';
 import type { CompositeValue } from '../../../../definition/values/values.ts';
+import { unlimitedFuel } from '../../executions/fuel.test-kit.ts';
 import { Instance } from '../../instances/instances.ts';
 import { Cell } from '../../objects/cell.ts';
 import { Execution } from '../../objects/execution.ts';
@@ -22,7 +24,7 @@ const plainCell = { valueCounted: false, counted: false };
 
 /** `object` held, let go of and held again, under lifetimes disposing nothing of its own. */
 function heldAgain(object: RunObject): RunObject {
-  const lifetimes = new Lifetimes(() => [], valueSemanticsOf([]));
+  const lifetimes = new Lifetimes(() => [], valueSemanticsOf([]), unlimitedFuel);
   lifetimes.hold(object);
   lifetimes.letGo(object);
   lifetimes.hold(object);
@@ -47,7 +49,7 @@ describe('an object losing its last holder', () => {
 
 /** Lifetimes over no types, disposing nothing of their own, in the holder test mode `testMode`. */
 function lifetimesIn(testMode?: HolderTestMode): Lifetimes {
-  return new Lifetimes(() => [], valueSemanticsOf([]), testMode);
+  return new Lifetimes(() => [], valueSemanticsOf([]), unlimitedFuel, testMode);
 }
 
 describe('a node', () => {
@@ -136,5 +138,21 @@ describe('a write', () => {
     expect(copy).not.toBe(alone);
     expect(copy).toEqual(alone);
     expect(holdersOf(part)).toBe(1);
+  });
+});
+
+describe('a write copying a node', () => {
+  it("spends a unit of the step's fuel per part it copies, and none where it changes in place", () => {
+    const spent: number[] = [];
+    const spend = (units: number) => {
+      spent.push(units);
+    };
+    const lifetimes = new Lifetimes(() => [], valueSemanticsOf([]), { spend });
+    const node = arrayValue([1n, 2n, 3n]);
+    lifetimes.hold(node);
+    lifetimes.owned(node);
+    lifetimes.hold(node);
+    lifetimes.owned(node);
+    expect(spent).toEqual([3]);
   });
 });

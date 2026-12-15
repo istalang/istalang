@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-12-09
-last_updated: 2026-12-09
+last_updated: 2026-12-15
 tags: [language, spec]
 ---
 
@@ -17,6 +17,7 @@ tags: [language, spec]
 - **Wake watchers:** a waiting instance names the instances whose end it waits for through `result()`. Once one of them has ended, the host wakes it, and the runtime reads that end from the instance's last commit, so no outcome passes through the host.
 - **Operate** panicked instances: retry one from its last snapshot, where the failed segment runs again with the time it first started at (§14), or terminate it, which ends it as terminated and disposes what it holds (§12, §16).
 - **Learn of spawned instances:** advancing an instance tells the host which instances it spawned, so the host runs them too.
+- **Set budgets:** the fuel each step may spend and the bytes a committed snapshot may take (§14, *Budgets*).
 - **Receive logs:** advancing an instance also gives the log records its committed segments wrote, in order (§19.2). They aren't kept in the snapshot, so a host that crashes before taking them loses them.
 
 A host names what it starts, and each extern it implements, by its key: the module's path, the function's or constant's name and its parameter types, as in `/pkg/purchase.chargeCard(String, Int)`, `/pkg/purchase.dispose(/pkg/purchase.Sent)` or `/pkg/purchase.approvalDeadline`, a `T | None` spelled through its alias, `/std/prelude.Optional<T>`, and a function type with its kind, `ista fn() -> /std/prelude.Future<R, Ista>`. A module's path is its file's path from the package root (§13.1) without `.ista`, under `/pkg`, or its name under `/std` for a std module, so a key never depends on where the project lies. Overloads therefore have distinct keys, and every instantiation of a generic extern shares one. A host written in JavaScript works with JSON as `JSON.parse` gives it, except that every integer is a `bigint`, so an `Int` keeps every digit and reads apart from a `Float`; it may give back a `bigint` or a whole number for one. What it gives back is read as `JSON.stringify` would write it, so `undefined` is `null`, or a missing field inside an object: a function returning nothing gives `Unit` or `none`.
