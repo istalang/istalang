@@ -1,0 +1,15 @@
+#@ outcome: [{"a":1,"b":"one"},{"a":[true],"b":"one"}]
+# A job's result crosses back as JSON, so R needs its codecs (§14): a job of the program's own live
+# code, generic in its result, gives ista code each instantiation's value through its codecs.
+
+import * as runtime from '/std/runtime'
+import Decodable, Encodable from '/std/json'
+
+struct Pair<A, B> { a: A, b: B }
+
+live async fn paired<T: Encodable & Decodable>(value: T) -> Pair<T, String>: Pair{a: value, b: "one"}
+
+live async fn main() -> (Pair<Int, String>, Pair<Array<Bool>, String>): await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> (Pair<Int, String>, Pair<Array<Bool>, String>):
+  (await runtime.delegate paired(1), await runtime.delegate paired([true]))
