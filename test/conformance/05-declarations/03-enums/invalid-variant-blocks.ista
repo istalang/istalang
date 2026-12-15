@@ -1,0 +1,22 @@
+# A variant is built only by its call (§5.3): a block below its name (§3.2) is refused (5139), as braces
+# are, whether the variant is written bare or qualified, and a field's value inside the block is no
+# way round it.
+
+enum Verdict:
+  Approved
+  Rejected(by: String, reason: String = "no reason given")
+
+fn asABlock() -> Verdict:
+  const v: Verdict = Rejected:
+  #~^ 5139 `Rejected:`
+    by: "legal"
+  v
+
+fn asAQualifiedBlock() -> Verdict:
+  const v: Verdict = Verdict.Rejected:
+  #~^ 5139 `Verdict.Rejected:`
+    by: "legal"
+  v
+
+fn inBracesWithAField() -> Verdict: Verdict.Rejected{by: "legal"}
+#~^ 5139 `Verdict.Rejected{by: "legal"}`
