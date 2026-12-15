@@ -7,6 +7,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { mainGives } from '../../../../stdlib/prelude/prelude.test-kit.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { diagnosedAt } from '../../../compile.test-kit.ts';
 import { reported } from '../../check.test-kit.ts';
@@ -186,5 +187,49 @@ describe('Json inferred for a type parameter', () => {
     ],
   ])('decodes %s', (_, source) => {
     expect(reported(`${declarations}\n${source}`).codes).toEqual([]);
+  });
+});
+
+describe('a mapped struct type whose keys a type parameter gives', () => {
+  // It crosses where every field it may have does (§5.2, §17.4), its codecs derived for the
+  // anonymous struct each instantiation makes it.
+  const nodes = [
+    "import * as json from '/std/json'",
+    'trait Node:',
+    '  type Seen: Inert & Encodable & Decodable',
+    'struct Field<T: Inert & Encodable & Decodable>:',
+    '  v: T',
+    '  type Seen = T?',
+    'struct Group<M: { [_]: Node }>:',
+    '  m: M',
+    '  type Seen = { [F in keyof(M)]: M[F].Seen }',
+    'fn read<M: { [_]: Node }>(j: Json) -> Result<Group<M>.Seen>: json.decode<Group<M>.Seen>(j)',
+    'fn write<M: { [_]: Node }>(s: Group<M>.Seen) -> Json: json.encode(s)',
+    'struct Model { a: Field<Int>, b: Field<String> }',
+  ].join('\n');
+
+  it('crosses where each field it may have does, written and read at an instantiation', async () => {
+    const body = [
+      'match json.parse<Json>(`{"a": 3, "b": null}`):',
+      '  case Ok(j):',
+      '    match read<Model>(j):',
+      '      case Ok(seen): json.stringify(write<Model>(seen))',
+      '      case Err(e): e.message',
+      '  case Err(e): e.message',
+    ].join('\n');
+    expect(await mainGives('String', body, `${declarations}\n${nodes}`)).toBe('{"a":3,"b":null}');
+  });
+
+  it('is refused where a field it may have crosses not', () => {
+    const source = [
+      'trait Loose:',
+      '  type Seen: Inert & Sendable',
+      'fn read<M: { [_]: Loose }>(j: Json) -> Int:',
+      '  _ = json.decode<{ [F in keyof(M)]: M[F].Seen }>(j)',
+      '  0',
+    ].join('\n');
+    expect(reported(`${declarations}\nimport * as json from '/std/json'\n${source}`).codes).toEqual(
+      [checkerDiagnostics.notConforming.code],
+    );
   });
 });
