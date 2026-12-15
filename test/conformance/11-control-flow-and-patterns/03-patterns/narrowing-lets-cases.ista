@@ -1,0 +1,296 @@
+# The cases narrowing-lets.test.ista runs, apart from it so the warnings they are written to draw are
+# marked here, the suite checking clean.
+
+struct Count { n: Int }
+
+struct Box:
+  v: Int
+
+fn grow(self: &Box):
+  self.v += 1
+
+fn fill(b: &Box?):
+  b = Box{v: 100}
+
+fn take(b: &Box):
+  b.v += 1
+
+fn inc(x: &Int):
+  x += 1
+
+fn idInt(x: Int?) -> Int?:
+  x
+
+fn clr(b: &Int?):
+  b = none
+
+fn two(a: &Int, b: &Int?):
+  b = none
+
+fn id1(x: Int?) -> Int?:
+  x
+
+ista async fn assignment() -> String:
+  const r = {
+    let x: Int? = none
+    x = 5
+    x + 1
+  }
+  `${r}`
+
+fn id2(x: Int?) -> Int?:
+  x
+
+ista async fn test2() -> String:
+  const r = {
+    let x: Int? = id2(5)
+    #~^ 5009 `x`
+    if x != none: x + 1 else: 0
+  }
+  `${r}`
+
+fn id3(x: Int?) -> Int?:
+  x
+
+ista async fn cSVarDeclaringWhatWas() -> String:
+  const r = {
+    const a: Int? = id3(5)
+    if a == none: return "n"
+    let y = a
+    const b = y + 1
+    y = none
+    b
+  }
+  `${r}`
+
+fn f4(c: Bool) -> String:
+  let x: Int | String = "a"
+  if c: x = 5
+  match x:
+    case Int: "i"
+    case String: "s"
+
+ista async fn runsUnionLetAssignedMember() -> String:
+  `${f4(true)}${f4(false)}`
+
+fn f5() -> Int:
+  let x: Int? = none
+  let t = 0
+  for v in [1, 2, 3]:
+    x = v
+    t += x + 1
+  t
+
+ista async fn runsLetAssignedLoopReadNarrowed() -> String:
+  `${f5()}`
+
+fn f6() -> Int:
+  let x: Int? = none
+  let n = 0
+  while x == none:
+    n += 1
+    if n > 2: x = n
+  x + 10
+
+ista async fn runsWhileGuardThatFailsLet() -> String:
+  `${f6()}`
+
+fn f7(a: any(Stringable)) -> String:
+  let y = a
+  if y is Int:
+    return `i${y + 1}`
+  y = "zz"
+  `${y}`
+
+ista async fn runsLetYXTraitObject() -> String:
+  `${f7(5)}${f7("s")}`
+
+fn id8(x: Int?) -> Int?:
+  x
+
+fn f8() -> Int:
+  let t = 0
+  outer: for a in [1, 2]:
+    for b in [id8(1), id8(none)]:
+      if b == none: continue outer
+      t += b + 1
+  t
+
+ista async fn runsLabelledContinueSkipsRestOuter() -> String:
+  `${f8()}`
+
+fn f9(x: Int?) -> Int:
+  let r = 0
+  while true:
+    if x == none: return -1
+    r = x
+    break
+  x + r
+
+ista async fn runsWhileTrueLeftBreakAfter() -> String:
+  `${f9(1)}${f9(none)}`
+
+fn f10() -> Int:
+  let c: Count? = none
+  #~^ 5009 `c`
+  c?.n ?? 9
+
+ista async fn runsChainOverLetNarrowedNone() -> String:
+  `${f10()}`
+
+fn op_add(left: Count?, right: Int) -> Count: Count{n: (left?.n ?? 0) + right}
+
+fn f11() -> Int:
+  let c: Count? = none
+  c += 5
+  let d = Count{n: 1}
+  d += 2
+  c.n * 10 + d.n
+
+ista async fn runsCompoundAssignmentPassesNarrowedValue() -> String:
+  `${f11()}`
+
+fn clear(self: &"draft"): self = "draft"
+
+fn clear(self: &Int): self = 0
+
+fn f12() -> String:
+  let x: "draft" | Int = "draft"
+  x.clear()
+  `${x}`
+
+ista async fn runsNarrowedLiteralMemberPassed() -> String:
+  `${f12()}`
+
+fn put13<T>(x: &T, esc v: T): x = v
+
+fn f13() -> String:
+  let x: "draft" | Int = "draft"
+  put13(&x, 3)
+  let n: Int? = none
+  put13(&n, 4)
+  `${x} ${n ?? 0}`
+
+ista async fn runsNarrowedLiteralNoneMemberPassed() -> String:
+  `${f13()}`
+
+fn id14(b: Box?) -> Box?:
+  b
+
+ista async fn fieldWritten() -> String:
+  let b: Box? = id14(Box{v: 1})
+  if b != none:
+    b.v = 2
+    return `${b.v}`
+  "none"
+
+fn id15(b: Box?) -> Box?:
+  b
+
+ista async fn selfMethod() -> String:
+  let b: Box? = id15(Box{v: 1})
+  if b != none:
+    b.grow()
+    return `${b.v}`
+  "none"
+
+fn id16(b: Box?) -> Box?:
+  b
+
+ista async fn passingParameterNarrowedTypeBoxParameter() -> String:
+  let b: Box? = id16(Box{v: 1})
+  if b != none:
+    take(&b)
+    return `${b.v}`
+  "none"
+
+fn id17(b: Box?) -> Box?:
+  b
+
+ista async fn passingParameterNarrowedTypeIntParameter() -> String:
+  let x: Int? = idInt(1)
+  if x != none:
+    inc(&x)
+    return `${x}`
+  "none"
+
+fn id18(b: Box?) -> Box?:
+  b
+
+ista async fn passingForgetsWhatKnown() -> String:
+  let b: Box? = id18(none)
+  if b == none:
+    fill(&b)
+  `${b?.v ?? 0}`
+
+ista async fn passingParameterDeclaredTypeWhichSets() -> String:
+  let b: Int? = none
+  b = 2
+  clr(&b)
+  `${b ?? 7}${b == none}`
+
+ista async fn passingParameterDeclaredTypeWhichSets2() -> String:
+  let b: Int? = idInt(2)
+  if b != none:
+    clr(&b)
+    return `${b ?? 7}${b == none}`
+  "skip"
+
+ista async fn passingParameterDeclaredTypeWhichSets3() -> String:
+  let a: Int? = none
+  let b: Int? = none
+  a = 1
+  b = 2
+  two(&a, &b)
+  `${a}${b ?? 7}${b == none}`
+
+fn add<T>(xs: &Array<T>, esc v: T):
+  xs.push(v)
+
+fn idArray(xs: Array<Int>?) -> Array<Int>?:
+  xs
+
+ista async fn passingGenericParameterInfersFromNarrowed() -> String:
+  let xs: Array<Int>? = idArray([1])
+  if xs != none:
+    add(&xs, 2)
+    return `${xs.length()}`
+  "none"
+
+fn id23(x: Int?) -> Int?:
+  x
+
+ista async fn compoundAssignmentReadsNarrowed() -> String:
+  let x: Int? = id23(1)
+  if x != none:
+    x += 1
+    return `${x}`
+  "none"
+
+fn put24(b: &Box):
+  b.v += 1
+
+fn put24(b: &Box?):
+  b = none
+
+fn id24(b: Box?) -> Box?:
+  b
+
+ista async fn xBeforeOverloadsBothViewsTakes() -> String:
+  let b = id24(Box{v: 1})
+  if b != none:
+    put24(&b)
+    return `${b.v}`
+  "n"
+
+fn reset(self: &Box?):
+  self = none
+
+fn id25(b: Box?) -> Box?:
+  b
+
+ista async fn methodDeclaredTypeSReceiverTakes() -> String:
+  let b = id25(Box{v: 1})
+  if b != none:
+    b.reset()
+  `${b == none}`

@@ -1,0 +1,330 @@
+# The cases narrowing-where-tests-hold.test.ista runs, apart from it so the warnings they are written to draw are
+# marked here, the suite checking clean.
+
+const a: Int? = 1
+
+const b: Int? = 2
+
+const limit: Int? = 4
+
+ista async fn chainedComparison() -> String:
+  let count = 0
+  fn next() -> Int?:
+    count += 1
+    2
+  const r = if none != next() < 3: "y" else: "n"
+  `${r}${count}`
+
+ista async fn chainedComparison2() -> String:
+  let count = 0
+  fn next() -> Int?:
+    count += 1
+    none
+  const r = if none != next() < 3: "y" else: "n"
+  `${r}${count}`
+
+ista async fn caseCase() -> String:
+  let count = 0
+  fn next() -> Int?:
+    count += 1
+    2
+  const r = if next() != none and 1 < 3: "y" else: "n"
+  `${r}${count}`
+
+ista async fn caseCase2() -> String:
+  let count = 0
+  fn next() -> Int?:
+    count += 1
+    none
+  const r = if next() != none and 1 < 3: "y" else: "n"
+  `${r}${count}`
+
+ista async fn caseCase3() -> String:
+  let count = 0
+  fn next() -> Int?:
+    count += 1
+    2
+  const r = if next() == none or 1 < 3: "y" else: "n"
+  `${r}${count}`
+
+ista async fn caseCase4() -> String:
+  let count = 0
+  fn next() -> Int?:
+    count += 1
+    none
+  const r = if next() == none or 1 < 3: "y" else: "n"
+  `${r}${count}`
+
+ista async fn notCase() -> String:
+  let count = 0
+  fn next() -> Int?:
+    count += 1
+    2
+  const r = if not (next() == none): "y" else: "n"
+  `${r}${count}`
+
+ista async fn notCase2() -> String:
+  let count = 0
+  fn next() -> Int?:
+    count += 1
+    none
+  const r = if not (next() == none): "y" else: "n"
+  `${r}${count}`
+
+ista async fn notCase3() -> String:
+  let count = 0
+  fn next() -> Int?:
+    count += 1
+    2
+  const r = if next() is not None: "y" else: "n"
+  `${r}${count}`
+
+ista async fn notCase4() -> String:
+  let count = 0
+  fn next() -> Int?:
+    count += 1
+    none
+  const r = if next() is not None: "y" else: "n"
+  `${r}${count}`
+
+ista async fn parenthesizedNot() -> String:
+  let count = 0
+  fn next() -> Int?:
+    count += 1
+    2
+  const r = if (next() is not None): "y" else: "n"
+  `${r}${count}`
+
+ista async fn parenthesizedNot2() -> String:
+  let count = 0
+  fn next() -> Int?:
+    count += 1
+    none
+  const r = if (next() is not None): "y" else: "n"
+  `${r}${count}`
+
+fn f13(x: Int?, y: Int?) -> Int:
+  if not (x != none and y != none): 0 else: x + y
+
+ista async fn notWhereFails() -> String:
+  `${f13(1, 2)}|${f13(none, 2)}|${f13(1, none)}|${f13(9, none)}|${f13(9, 4)}`
+
+fn f14(x: Int?, y: Int?) -> Int:
+  if not (x == none or y == none): x + y else: 0
+
+ista async fn notWhereHolds() -> String:
+  `${f14(1, 2)}|${f14(none, 2)}|${f14(1, none)}|${f14(9, none)}|${f14(9, 4)}`
+
+fn f15(x: Int?, y: Int?) -> Int:
+  if not not (x != none and y != none): x + y else: 0
+
+ista async fn notNot() -> String:
+  `${f15(1, 2)}|${f15(none, 2)}|${f15(1, none)}|${f15(9, none)}|${f15(9, 4)}`
+
+fn f16(x: Int?, y: Int?) -> Int:
+  if x != none and (y != none or x > 5): x + (y ?? 0) else: 0
+
+ista async fn right() -> String:
+  `${f16(1, 2)}|${f16(none, 2)}|${f16(1, none)}|${f16(9, none)}|${f16(9, 4)}`
+
+fn f17(x: Int?, y: Int?) -> Int:
+  if x != none and y != none: x + y elif x != none: x else: 0
+
+ista async fn elifAfter() -> String:
+  `${f17(1, 2)}|${f17(none, 2)}|${f17(1, none)}|${f17(9, none)}|${f17(9, 4)}`
+
+fn f18(x: Int?, y: Int?) -> Int:
+  if x == none or y == none: 0 elif x > y: x else: y
+
+ista async fn elifAfter2() -> String:
+  `${f18(1, 2)}|${f18(none, 2)}|${f18(1, none)}|${f18(9, none)}|${f18(9, 4)}`
+
+fn f19(x: Int?, y: Int?) -> Int:
+  if x is not None and y is not None: x + y else: 0
+
+ista async fn notLeft() -> String:
+  `${f19(1, 2)}|${f19(none, 2)}|${f19(1, none)}|${f19(9, none)}|${f19(9, 4)}`
+
+fn f20(x: Int?, y: Int?) -> Int:
+  if x is None or y is None: 0 else: x + y
+
+ista async fn notLeft2() -> String:
+  `${f20(1, 2)}|${f20(none, 2)}|${f20(1, none)}|${f20(9, none)}|${f20(9, 4)}`
+
+fn f21(x: Int?) -> String:
+  if x is not None: `${x + 1}` else: "none"
+
+ista async fn optional() -> String:
+  f21(5) + f21(none)
+
+fn f22(x: Int?) -> String:
+  match x:
+    case None: "none"
+    case v: `${v + 1}`
+
+ista async fn optional2() -> String:
+  f22(5) + f22(none)
+
+fn f23(x: Int | String) -> String:
+  if x is 1: "one" else: `${x}`
+
+ista async fn literal() -> String:
+  f23(1) + f23(2) + f23("s")
+
+fn f24(x: Int | String) -> String:
+  match x:
+    case 1: "one"
+    case v: `${v}`
+
+ista async fn literal2() -> String:
+  f24(1) + f24(2) + f24("s")
+
+fn f25(x: Int | String) -> String:
+  if x is Int: `${x + 1}` else: x
+
+ista async fn union() -> String:
+  f25(1) + f25("s")
+
+fn f26(x: Int | String) -> String:
+  match x:
+    case Int as n: `${n + 1}`
+    case s: s
+
+ista async fn union2() -> String:
+  f26(1) + f26("s")
+
+fn f27(x: any(Stringable)) -> String:
+  if x is Int: `${x + 1}` else: x.toString()
+
+ista async fn traitObject() -> String:
+  f27(1) + f27("s")
+
+fn f28(x: any(Stringable)) -> String:
+  match x:
+    case Int as n: `${n + 1}`
+    case s: s.toString()
+
+ista async fn traitObject2() -> String:
+  f28(1) + f28("s")
+
+fn f29<T>(x: T) -> String:
+  if x is Int: `${x + 1}` else: "other"
+
+ista async fn genericInstanceEmptyingMeet() -> String:
+  f29(1) + f29("s")
+
+fn f30<T>(x: T) -> String:
+  match x:
+    case Int as n: `${n + 1}`
+    case _: "other"
+
+ista async fn genericInstanceEmptyingMeet2() -> String:
+  f30(1) + f30("s")
+
+ista async fn noneCase() -> String:
+  const x: Int? = 5
+  if x != none: `${x + 1}` else: "n"
+  #~^ 5421 `x != none`
+
+ista async fn noneCase2() -> String:
+  const x: Int? = 5
+  if none != x: `${x + 1}` else: "n"
+  #~^ 5421 `none != x`
+
+ista async fn elseNone() -> String:
+  const x: Int? = 5
+  if x == none: "n" else: `${x + 1}`
+  #~^ 5421 `x == none`
+
+ista async fn constantNone() -> String:
+  const x: Int? = 5
+  const empty: None = none
+  if x == empty: "n" else: `${x + 1}`
+  #~^ 5421 `x == empty`
+
+ista async fn notCase5() -> String:
+  const x: Int? = 5
+  if not (x is None): `${x + 1}` else: "n"
+  #~^ 5421 `x is None`
+
+ista async fn rightSide() -> String:
+  const x: Int? = 5
+  const big = x != none and x > 3
+  #~^ 5421 `x != none`
+  `${big}`
+
+ista async fn rightSide2() -> String:
+  const x: Int? = 5
+  const small = x == none or x < 3
+  #~^ 5421 `x == none`
+  `${small}`
+
+ista async fn chainedComparison3() -> String:
+  const x: Int? = 5
+  if none != x < 9: `${x + 1}` else: "n"
+  #~^ 5421 `none != x`
+
+ista async fn holdingFailingBothNamesPresent() -> String:
+  if a != none and b != none: `${a + b}` else: "n"
+
+ista async fn holdingFailingBothNamesPresent2() -> String:
+  if a == none or b == none: "n" else: `${a + b}`
+
+fn f41(x: Int | String | Bool) -> String:
+  if x is Int: `${x + 1}` elif x is String: x else: `${not x}`
+
+ista async fn eachLaterElifElseReadWhat() -> String:
+  f41(1) + f41("s") + f41(true)
+
+fn next() -> Int?: 2
+
+ista async fn narrowsChainedComparisonOperandComputedOnce() -> String:
+  if none != next() < 3: "small" else: "n"
+
+ista async fn readsModuleConstantNarrowedWhereTested() -> String:
+  `${limit ?? 0}` + (if limit != none: `${limit + 1}` else: "n")
+
+ista async fn readsModuleConstantNarrowedWhereTested2() -> String:
+  (if limit != none: `${limit + 1}` else: "n") + `${limit ?? 0}`
+
+ista async fn keepsNameTestedNotNameShadowing() -> String:
+  const x: Int? = 5
+  if x != none:
+  #~^ 5421 `x != none`
+    const x = "s"
+    x
+  else: "n"
+
+fn twice(f: fn() -> Int) -> Int: f() + f()
+
+fn inc(n: Int) -> Int: n + 1
+
+ista async fn reachesLambdaBlockDeferredCallWritten() -> String:
+  const x: Int? = 5
+  if x != none:
+  #~^ 5421 `x != none`
+    const f = fn() -> Int: x + 1
+    `${f()} ${[1, 2].map { it + x }.at(1) ?? 0} ${twice inc(x)}`
+  else: "n"
+
+fn holds(f: fn(Int) -> Bool) -> Bool: f(1)
+
+ista async fn reachesLambdaPostponedRightSideSettled() -> String:
+  const x: Int? = 5
+  if x != none and holds(fn(n): n < x): `${x + 1}` else: "n"
+  #~^ 5421 `x != none`
+
+struct P { a: Int?, b: Int? }
+
+fn show(p: P) -> String:
+  [for k, v in ...p: if v != none: `${k}=${v + 1}` else: `${k}=n`].join(",")
+
+ista async fn teachesEachPassFieldLoopOwn() -> String:
+  show(P{a: 1, b: none})
+
+fn f49(x: Int | String) -> String:
+  if x is Int: "a" elif x is String: "b" else: "c"
+  #~^ 5421 `x is String`
+
+ista async fn runsChainWhoseLastTestNarrowing() -> String:
+  f49(1) + f49("s")

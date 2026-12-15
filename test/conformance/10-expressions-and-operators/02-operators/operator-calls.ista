@@ -21,13 +21,9 @@ struct Box:
 # leave what they hold postponed in the scope, as it stands alone
 fn apply<A, B>(x: A, f: fn(A) -> B) -> B: f(x)
 
-fn take<T>(xs: Array<T>) -> Int: 0
-
 fn lambda() -> Int: apply(1, (fn x: x))
 
 fn value() -> Result<Int, String>: apply(1, (Result.Ok))
-
-fn empty() -> Int: take(id(([])))
 
 # each settle a generic call they make on their own field
 fn literal(s: S) -> String: struct{for k, v in ...s: [k]: id(v)}.b

@@ -1,0 +1,91 @@
+# The cases narrowing-closures-and-generics.test.ista runs, apart from it so the warnings they are written to draw are
+# marked here, the suite checking clean.
+
+fn g1<T>(x: T, d: T) -> T:
+  if x is Int: x else: d
+
+ista async fn xInt() -> String:
+  `${g1<Int | String>(1, "z")}${g1<Int | String>("a", "z")}${g1<String>("a", "z")}${g1<Int>(5, 6)}`
+
+fn g2<T>(x: T, d: T) -> T:
+  if x is Int: x else: d
+
+ista async fn xIntOverValueThatInt() -> String:
+  `${g2<Int?>(5, none)}${g2<Int?>(none, 7)}`
+
+fn g3<T>(x: T) -> Int:
+  if x is Int: x else: 0
+
+ista async fn xIntOverTraitObject() -> String:
+  `${g3<any(Stringable)>(4)}${g3<any(Stringable)>("s")}`
+
+fn g4<T>(x: T) -> String:
+  if x is not Int: "other" else: `${x + 1}`
+
+ista async fn xNotIntWhoseElseMakes() -> String:
+  g4<Int>(4) + g4<String>("s") + g4<Int | String>(1) + g4<Int | String>("s")
+
+fn g5<T>(x: T, d: T) -> T:
+  if x != none: x else: d
+
+ista async fn xNoneWhoseFactReadBack() -> String:
+  `${g5<Int?>(none, 3)}${g5<Int?>(2, 3)}${g5<Int>(2, 3)}`
+
+fn g6<T>(x: T?, d: T) -> T:
+  if x is not None: x else: d
+
+ista async fn xNotNoneT() -> String:
+  `${g6<Int>(none, 3)}${g6<Int>(4, 3)}${g6<Int | String>("a", 1)}`
+
+fn apply7<T, R>(v: T, f7: fn(T) -> R) -> R: f7(v)
+
+fn yes7<T>(v: T, f7: fn(T) -> Bool) -> Bool: f7(v)
+
+fn f7(x: Int?) -> Int:
+  if x != none and yes7(3, fn(n) -> Bool: not (n > x)): x + 1 else: 0
+
+ista async fn postponedLambdaConditionKeepsNarrowingCondition() -> String:
+  `${f7(5)}${f7(1)}${f7(none)}`
+
+fn apply8<T, R>(v: T, f: fn(T) -> R) -> R: f(v)
+
+fn yes8<T>(v: T, f: fn(T) -> Bool) -> Bool: f(v)
+
+fn mk(x: Int?) -> fn() -> Int:
+  if x != none: fn() -> Int: x + 1 else: fn() -> Int: 0
+
+fn local(x: Int | String) -> String:
+  if x is Int:
+    fn inner() -> Int: x + 1
+    `${inner()}`
+  else: x
+
+fn block(x: Int?) -> Int:
+  if x == none: 0 else: apply8(3) { it + x }
+
+ista async fn localFnReturnedClosureBlockLambda() -> String:
+  `${mk(4)()}${mk(none)()}${local(1)}${local("s")}${block(5)}${block(none)}`
+
+fn f9(x: Int?) -> String:
+  if x != none:
+    const g = fn() -> Int: x + 1
+    const h = fn() -> Int: x ?? 100
+    #~^ 5406 `x`
+    `${g()}${h()}`
+  else: "n"
+
+ista async fn readsNameDeclaredLambdaWhereTested() -> String:
+  f9(5) + f9(none)
+
+const k: Int | String = 1
+
+const limit: Int? = 4
+
+fn f10() -> String:
+  const plain = fn() -> String: `${k}`
+  const tested = fn() -> String: if k is Int: `${k + 1}` else: "s"
+  fn inner() -> Int: if limit != none: limit + 1 else: 0
+  plain() + tested() + `${inner()}${limit ?? 0}`
+
+ista async fn readsNarrowedWhereTestedDeclaredWhere() -> String:
+  f10()
