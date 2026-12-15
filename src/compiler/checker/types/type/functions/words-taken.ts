@@ -31,3 +31,8 @@ function isWordless(type: Type): boolean {
     (type.kind === 'nominal' && isHandleDeclaration(type.entity.declaration))
   );
 }
+
+/** Whether a value of `type` may be a function value: one of its members is a function type. */
+export function mayBeFunction(type: Type): boolean {
+  return membersOf(type).some((member) => member.kind === 'function');
+}
