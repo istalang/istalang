@@ -1,0 +1,8 @@
+#@ spec: §5.1
+# A default stands only on a declared struct's field or a variant's (§5.1, §5.2): one on an anonymous
+# struct type's field or a trait's is reported once (2024).
+
+struct S { data: { n: Int = 1 } }
+#~^ 2024 `1`
+trait T { n: Int = 1 }
+#~^ 2024 `1`

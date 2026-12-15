@@ -1,0 +1,12 @@
+#@ spec: §16
+# A `mut` or `esc` parameter holds its value, so `drop` releases it (§6.1, §16); a plain one's value
+# is its caller's call's, which no `drop` releases (5705).
+
+shared struct Lock { held: Bool }
+fn dispose(self: Lock): self->held = false
+struct Guard { lock: Lock }
+fn dropsWithWords(mut a: Guard, esc b: Guard):
+  drop a
+  drop b
+fn dropsAPlain(a: Guard): drop a
+#~^ 5705 `a`
