@@ -29,6 +29,7 @@ import {
 } from '../index.ts';
 import { errorType } from '../primitives.ts';
 import { tupleElements, tuplePassings } from '../tuples.ts';
+import { sendableSend } from './function-qualifiers.ts';
 import type { Futures } from './futures.ts';
 import { plainValue, sharedWords } from './passing.ts';
 
@@ -39,6 +40,15 @@ interface FunctionParts extends WrittenThrough {
   readonly parameters: readonly ParameterSlot[];
   readonly pack?: Type | undefined;
   readonly result: Type;
+}
+
+/**
+ * The type of a function named as a value (§6.4): a closure that captures nothing, so sendable,
+ * of its code's mark, taking the parameters given and giving what its call gives. The one rule a
+ * name checked as a value and `typeof` read it by.
+ */
+export function namedFunctionType(parts: Omit<FunctionParts, 'send'>): FunctionType {
+  return functionType({ send: sendableSend, ...parts });
 }
 
 /**

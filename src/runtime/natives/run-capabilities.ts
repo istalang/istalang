@@ -1,7 +1,8 @@
 /**
  * The capabilities a native reaches the running instance through, one per part of it: its futures
  * and host fillings (§17.2), weak references and resources (§16), random source and log (§19.2),
- * and the JSON it wrote values as (§17.4); the run's own primitives are run-primitives.ts's.
+ * the JSON it wrote values as (§17.4), and which start of its program a function value is
+ * (§19.2); the run's own primitives are run-primitives.ts's.
  */
 
 import type { TypeId } from '../../definition/table-ids.ts';
@@ -106,4 +107,14 @@ export interface WithLogs {
 }
 export interface WithEncodings {
   readonly encodings: NativeEncodings;
+}
+
+/** Which start of the running program a function value is (../run/start-keys.ts). */
+interface NativeStarts {
+  /** The key of the start `value` is; undefined for a value that is none. */
+  readonly keyOf: (value: Value) => string | undefined;
+}
+
+export interface WithStarts {
+  readonly starts: NativeStarts;
 }

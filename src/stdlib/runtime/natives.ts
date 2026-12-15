@@ -1,6 +1,6 @@
 /**
  * The `runtime` module's natives (runtime.ista): the instance's name and version, read from the
- * call's context; the spawn behind `isolate`, an instance a panic terminates at once (§17.1); and
+ * call's context; which start of the program a function value is; the spawn behind `isolate`, an instance a panic terminates at once (§17.1); and
  * the host's store, the runtimes over it and calls into their contexts, a live run's
  * (runtime/run/capabilities.ts).
  */
@@ -21,14 +21,17 @@ import type {
   WithInstances,
 } from '../../runtime/natives/instance-capabilities.ts';
 import { Panic } from '../../runtime/natives/panic.ts';
+import type { WithStarts } from '../../runtime/natives/run-capabilities.ts';
 import { arrayOf, given, int, text } from '../values/arguments.ts';
 import { declaredResult, resultTypeArgument } from '../values/results.ts';
 
 export const runtimeNatives = (
   keys: NativeKeys,
-): Natives<NativeContext & WithInstances & WithContexts> => ({
+): Natives<NativeContext & WithInstances & WithContexts & WithStarts> => ({
   [keys.of('id')]: (_arguments, context) => context.instance,
   [keys.of('version')]: (_arguments, context) => context.version,
+  [keys.of('_keyOf', parameterKey('F'))]: ([f], context) =>
+    arrayOf([context.starts.keyOf(given(f))].filter((key) => key !== undefined)),
   [keys.of('_raise', knownTypeKey(wellKnown.error))]: ([error], context) => {
     const field = (name: string) => text(fieldValueOf(context.types, error, name));
     throw new Panic(field('message'), { trace: field('trace') });

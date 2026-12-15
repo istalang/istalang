@@ -1,7 +1,8 @@
 /**
  * What a run gives every native besides its own call (runtime/natives/index.ts
  * `NativeCapabilities`), built once per run: futures, the weak side, resources, random draws, logs,
- * instances, contexts (§17.1) and the run's own primitives (run-primitives.ts).
+ * instances, contexts (§17.1), the program's starts (§19.2) and the run's own primitives
+ * (run-primitives.ts).
  *
  * - Random draws are the instance's, numbered from its seed, so a segment run again draws the same
  *   (§19.2); a log record is stamped with the instance and the time its segment started.
@@ -34,6 +35,7 @@ import type { RunObject } from './objects/run-object.ts';
 import type { WeakReference } from './objects/weak-reference.ts';
 import type { Run } from './run.ts';
 import { runPrimitivesOf } from './run-primitives.ts';
+import { startKeyOf } from './start-keys.ts';
 
 /** What the run's capabilities read of the host: its clock and where logs go. */
 interface CapabilitySeams {
@@ -65,6 +67,9 @@ export function capabilitiesOf(run: Run, seams: CapabilitySeams): NativeCapabili
     testing: testingOf(run),
     contexts: contextsOf(run),
     encodings: run.world.testing === undefined ? run.lifetimes.written : keepingNone,
+    starts: {
+      keyOf: (value) => startKeyOf(run.tables, value),
+    },
     run: runPrimitivesOf(run),
   };
 }

@@ -12,6 +12,11 @@ import type { TypeEntity } from '../../../binder/entities/types.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { GenericDeclaration } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type {
+  ConstantDeclaration,
+  ContextConstantDeclaration,
+  ExternConstantDeclaration,
+} from '../../../syntax/declarations/index.ts';
 import type { Annotatable, Annotation } from '../../../syntax/items.ts';
 import type { Statement } from '../../../syntax/statements/index.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
@@ -28,6 +33,8 @@ export type AnnotationPlace =
    */
   | { readonly kind: 'field' }
   | { readonly kind: 'function'; readonly isExtern: boolean }
+  /** A top-level constant, a context constant, or an extern constant. */
+  | { readonly kind: 'constant'; readonly isExtern: boolean }
   /** A struct declaration, shared or not, or an extern struct. */
   | { readonly kind: 'struct'; readonly isExtern: boolean }
   | { readonly kind: 'enum' }
@@ -82,6 +89,19 @@ export function functionPlace(
   declaration: FunctionDeclaration,
 ): Extract<AnnotationPlace, { kind: 'function' }> {
   return { kind: 'function', isExtern: declaration.isExtern };
+}
+
+/** A constant of any kind, as its annotations' place reads it. */
+type AnnotatedConstant =
+  | ConstantDeclaration
+  | ContextConstantDeclaration
+  | ExternConstantDeclaration;
+
+/** Where a constant stands: a top-level or context one, or an extern one, which a host gives. */
+export function constantPlace(
+  declaration: AnnotatedConstant,
+): Extract<AnnotationPlace, { kind: 'constant' }> {
+  return { kind: 'constant', isExtern: declaration.kind === 'ExternConstantDeclaration' };
 }
 
 /**

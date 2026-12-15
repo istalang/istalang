@@ -40,6 +40,17 @@ extern fn id() -> String
 # The content hash of the program the instance runs, fixed for its life (§14).
 extern fn version() -> String
 
+# The key a host calls `f` by (§17.3), read off the value itself, so a function kept in a field of
+# a wider function type keeps it: a top-level function's, or the lambda's a top-level constant
+# holds; none for any other function, a lambda capturing values or a local one.
+fn keyOf<...A, R, M: Persistence = Never>(f: Fn<A, R, M>) -> String?:
+  const keys = _keyOf(f)
+  if keys.length() == 1: keys[0]
+  else: none
+
+# The key of the start `f` is, or none.
+extern fn _keyOf<F>(f: F) -> Array<String>
+
 # Commits without waiting: every ista `await` commits (§14), and this one's future has nothing left
 # to do.
 ista async fn commit():
