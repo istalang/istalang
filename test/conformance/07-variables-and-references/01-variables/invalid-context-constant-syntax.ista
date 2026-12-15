@@ -1,0 +1,14 @@
+#@ spec: §5.1
+# A context constant (§7.1) is an `ista const` at the top level: a `live` one is reported once over
+# its head (2080), a modifier it takes none of or a repeated one as any head's is (2046, 2044), and
+# one inside a block is a declaration out of place (2014).
+
+live const liveCount = 0
+#~^ 2080 `live const`
+extern ista const externCount = 0
+#~^ 2046 `extern`
+ista ista const twiceCount = 0
+#~^ 2044 `ista`
+fn local():
+  ista const count = 0
+  #~^ 2014 `ista const count = 0`

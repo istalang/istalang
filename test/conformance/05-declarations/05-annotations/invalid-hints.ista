@@ -1,0 +1,63 @@
+# Diagnostic hints (§5.5): `@OnUnmet` takes no single-string short form, its message and note being
+# two fields (5204). `@MustUse` makes a type's values must-use whatever its text (5025), `_ =`
+# discarding one, though never a future's; a placeholder naming nothing, or unclosed, is refused at
+# the annotation (5918), `@Warn`'s too. `@OnEmpty` stands on a type alias and `@MustUse` on a struct
+# or an enum only (5903).
+
+@OnUnmet{"x"}
+#~^ 5204 `"x"`
+trait ShortForm { fn t(self: Self) -> Int }
+
+@MustUse{"{X}"}
+#~^ 5918 `@MustUse{"{X}"}`
+struct Unnamed { v: Int }
+fn usesUnnamed(): { Unnamed{v: 1}; () }
+#~^ 5025 `Unnamed{v: 1}`
+
+@MustUse{"keep {T}"}
+struct Tk<T> { v: T }
+fn mk() -> Tk<Int>: Tk{v: 1}
+fn g() -> Tk<Int>?: none
+fn discards():
+  _ = g()
+  _ = mk()
+
+ista fn discardsAFuture(x: Future<Int, Ista>): _ = x
+#~^ 5025 `_`
+
+@OnEmpty{"x"}
+#~^ 5903 `@OnEmpty{"x"}`
+struct OnEmptyOnAStruct
+
+@MustUse{}
+#~^ 5903 `@MustUse{}`
+trait MustUseOnATrait { fn t(self: Self) -> Int }
+
+@MustUse{}
+#~^ 5903 `@MustUse{}`
+extern struct MustUseOnAnExtern
+
+@MustUse{}
+#~^ 5903 `@MustUse{}`
+type MustUseOnAnAlias = Int
+
+@MustUse{}
+#~^ 5903 `@MustUse{}`
+fn mustUseOnAFunction(): ()
+
+@OnEmpty{"{Self}"}
+#~^ 5918 `@OnEmpty{"{Self}"}`
+type Strings<T> = match T:
+  case String: T
+
+@OnUnmet{message: "m", note: "{Nope}"}
+#~^ 5918 `@OnUnmet{message: "m", note: "{Nope}"}`
+trait Shows { fn show(self: Self) -> String }
+
+@MustUse{"oops {T"}
+#~^ 5918 `@MustUse{"oops {T"}`
+struct Open<T> { v: T }
+
+@Warn{"{T}"}
+#~^ 5918 `@Warn{"{T}"}`
+fn w<T>(x: T): ()

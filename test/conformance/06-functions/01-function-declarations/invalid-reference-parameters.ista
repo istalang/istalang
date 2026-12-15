@@ -1,0 +1,10 @@
+#@ spec: §7.3
+# A parameter's `&` (§6.1, §7.3) stays one in parentheses, where only the parser refuses it (2004),
+# and takes no default, a value where `&` passes a place (5143).
+
+fn bump(n: (&Int)):
+#~^ 2004 `&Int`
+  n += 1
+
+fn defaulted(a: &Int = 3) -> Int: a + 1
+#~^ 5143 `3`

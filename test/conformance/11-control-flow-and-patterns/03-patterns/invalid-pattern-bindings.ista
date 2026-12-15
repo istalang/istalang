@@ -1,0 +1,58 @@
+#@ spec: §4.6
+# A pattern's names (§11.3): one bound under `or` is refused, one repeated in a pattern is a
+# duplicate, a variant its enum lacks is missing, and a name after a struct, a variant, a generic
+# alias of an enum, an alias given type arguments or a local qualifies nothing (§4.6) — each
+# reported once, at the name.
+
+fn boundUnderOr(r: Result<Int>) -> Int:
+  if r is Ok(value) or false:
+    value
+    #~^ 4004 `value`
+  else:
+    0
+fn repeatedInAPattern(p: (Int, Int)) -> Int:
+  match p:
+    case (a, a): a
+    #~^ 4005 `a`
+
+enum E { A }
+fn missingVariant(o: E) -> Int:
+  match o:
+    case E.Nothing: 0
+    #~^ 4011 `Nothing`
+    case _: 1
+
+struct P { x: Int }
+fn afterAStructInAPattern(p: P) -> Int:
+  match p:
+    case P.Q{x}: x
+    #~^ 4018 `Q`
+    case _: 0
+fn afterAStructInALiteral() -> P:
+  P.Q{x: 1}
+  #~^ 4018 `Q`
+
+enum C { A, B }
+fn afterAVariantInAType(c: C.A.B): c
+#~^ 5019 `C.A.B` #~^ 4018 `B`
+
+enum Color { Red, Green }
+type Id<Color> = Color
+fn afterAGenericAlias(c: Color) -> Int:
+  match c:
+    case Id.Green: 1
+    #~^ 4018 `Green`
+    case _: 2
+
+type IntResult = Result<Int, String>
+fn afterAnAppliedAlias(r: Result<Int, String>) -> Int:
+  match r:
+    case IntResult.Ok(value): value
+    #~^ 4018 `Ok`
+    case _: 2
+
+fn afterALocal(n: Int) -> Int:
+  match n:
+    case n.Q: 1
+    #~^ 4018 `Q`
+    case _: 0

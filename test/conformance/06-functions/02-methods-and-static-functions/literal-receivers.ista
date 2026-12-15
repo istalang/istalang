@@ -1,0 +1,18 @@
+#@ spec: §4.3
+# A receiver written of literals chooses its method as its plain call does (§4.3, §6.2): a `self` by
+# value sees its literals, so the narrower overload wins either way.
+
+fn m(self: Int) -> Int: 1
+fn m(self: Int - 0) -> String: ""
+fn receivedInt() -> String: 1.m()
+fn calledInt() -> String: m(1)
+
+fn t(self: String) -> Int: 1
+fn t(self: "a") -> String: ""
+fn receivedText() -> String: "a".t()
+fn calledText() -> String: t("a")
+
+fn u(self: (Int,)) -> Int: 1
+fn u(self: Int - 0) -> String: ""
+fn receivedTuple() -> String: (1,).u()
+fn calledTuple() -> String: u((1,))

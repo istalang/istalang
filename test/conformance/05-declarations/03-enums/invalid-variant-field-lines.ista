@@ -1,0 +1,7 @@
+# A variant's field type is read on its line (§5.3), never as an indented block of fields: one cut
+# off at the line's end is malformed (2001), its bracket unclosed (2002).
+
+enum E:
+  V(a:
+  #~^ 2002 `(` #~^ 2001 ``  ``
+  B

@@ -1,0 +1,8 @@
+#@ spec: §7.1
+# A primitive's name is PascalCase (§4.1): spelled lowercase, as a type or a static owner, it is
+# reported once, at the name.
+
+fn asAType(x: int): x
+#~^ 4020 `int`
+fn asAStaticOwner() -> Int: int.parse("1")!
+#~^ 4020 `int` #~^ 5411 `int.parse("1")!`

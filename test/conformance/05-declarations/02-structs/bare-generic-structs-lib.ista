@@ -1,0 +1,3 @@
+# The generic struct without fields bare-generic-structs.ista names through a namespace.
+
+struct Tag<T>
