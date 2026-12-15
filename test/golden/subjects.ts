@@ -17,6 +17,8 @@
  *   and the sweep runs them in its other modes.
  * - `conformance-suites`: each conformance chapter's suites, as `suites`, which the run modes the
  *   tree is held to run besides (docs/work/language-coverage/design.md §3).
+ * - `combinations`: the combination engine's programs (../conformance/combinations/programs.ts),
+ *   stating what their runs give, so they have no goldens: the run modes are what they are here for.
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
@@ -26,6 +28,7 @@ import { projectModuleId } from '../../src/compiler/program/module-ids.ts';
 import { isError } from '../../src/foundation/diagnostics/diagnostic.ts';
 import { isTestModulePath } from '../../src/foundation/language/well-known/testing.ts';
 import { loadProject } from '../../src/project/project.ts';
+import { combinedPrograms } from '../conformance/combinations/programs.ts';
 import {
   conformanceDirectory,
   conformanceFiles,
@@ -177,6 +180,18 @@ function conformanceSuiteSubjects(): SuiteSubject[] {
   }));
 }
 
+/** The combination engine's programs, each stating the tuple of its runs' values. */
+async function combinationSubjects(): Promise<ProgramSubject[]> {
+  return (await combinedPrograms()).map(({ name, text, outcome }) => ({
+    kind: 'program',
+    name,
+    directory: conformanceDirectory,
+    path: 'combined.ista',
+    text,
+    stated: { outcome },
+  }));
+}
+
 /** Every subject, by the group whose golden file records it. */
 export const subjectGroups: ReadonlyMap<string, readonly Subject[]> = new Map<
   string,
@@ -194,4 +209,5 @@ export const subjectGroups: ReadonlyMap<string, readonly Subject[]> = new Map<
   ['suites', suiteSubjects()],
   [conformanceSuitesGroup, conformanceSuiteSubjects()],
   ['scenarios', scenarios.map((scenario) => ({ kind: 'scenario', name: scenario.name, scenario }))],
+  ['combinations', await combinationSubjects()],
 ]);
