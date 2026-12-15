@@ -19,6 +19,7 @@ import { type EmbeddedTables, embeddedTables } from '../definition/tables/run-ta
 import { type Clock, realTime } from '../runtime/clock.ts';
 import type { Budget } from '../runtime/host/binding.ts';
 import type { HostExterns } from '../runtime/host/boundary/host-natives.ts';
+import type { WorldProgram } from '../runtime/host/instances/resident.ts';
 import type { LogRecord } from '../runtime/instance-state.ts';
 import { type LiveEnd, startLive } from '../runtime/program.ts';
 import { seedBytes } from '../runtime/random-draws.ts';
@@ -47,6 +48,11 @@ export interface LiveProgram {
   /** The keys of the functions a host may start. */
   readonly starts: readonly string[];
   readonly start: (start?: LiveStart) => Promise<LiveEnded>;
+  /**
+   * The program as a host's runtime deploys it (runtime/host/index.ts `createRuntime`): its tables,
+   * its identity, which a Definition of it has too, and its code.
+   */
+  readonly compiled: WorldProgram;
 }
 
 /** The program a built module's `embedded` run tables and its `code` make, started by a host. */
@@ -54,12 +60,12 @@ export function program(embedded: EmbeddedTables, code: CompiledProgram): LivePr
   const keyed = embeddedTables(embedded);
   return {
     starts: keyed.tables.starts.map(({ key }) => key),
+    compiled: { ...keyed, code },
     start: async (start = {}) => {
       const { end, logs } = await startLive(
         keyed,
         {
           natives: stdNatives,
-          ...(start.externs === undefined ? {} : { externs: start.externs }),
           clock: start.clock ?? realTime,
           seed: start.seed ?? crypto.getRandomValues(new Uint8Array(seedBytes)),
           ...(start.budget === undefined ? {} : { budget: start.budget }),
@@ -68,6 +74,7 @@ export function program(embedded: EmbeddedTables, code: CompiledProgram): LivePr
           ...(start.function === undefined ? {} : { key: start.function }),
           ...(start.arguments === undefined ? {} : { arguments: start.arguments }),
           ...(start.name === undefined ? {} : { instance: start.name }),
+          ...(start.externs === undefined ? {} : { externs: start.externs }),
         },
         { code },
       );

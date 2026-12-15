@@ -43,7 +43,8 @@ const holders: readonly [string, (instance: unknown) => boolean][] = [
   [
     "a start's encoder",
     (encode) =>
-      tables.shape.starts.safeParse([{ key: 'f()', function: 0, encode, target: 0 }]).success,
+      tables.shape.starts.safeParse([{ key: 'f()', function: 0, encode, target: 0, runs: 'run' }])
+        .success,
   ],
   [
     "a shared struct's dispose",
@@ -94,7 +95,7 @@ describe('an instance reference', () => {
     expect(() =>
       encodeDefinition({
         ...valid,
-        starts: [{ key: 'f()', function: 0, encode: both[0] as never, target: 0 }],
+        starts: [{ key: 'f()', function: 0, encode: both[0] as never, target: 0, runs: 'run' }],
       }),
     ).toThrow();
   });

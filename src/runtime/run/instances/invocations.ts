@@ -13,6 +13,7 @@
  *   the instance ends is let go of then, so only what else holds it keeps it going.
  */
 
+import type { InstanceReference } from '../../../definition/tables/instance-reference.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import type { Lifetimes } from '../holders/lifetimes/index.ts';
 import type { Future } from '../objects/future.ts';
@@ -27,6 +28,17 @@ export interface Invocation {
   readonly answer: (end: InvocationEnd) => void;
   readonly root: boolean;
   readonly hears: () => boolean;
+  /** A host's call (§17.3), which outlives the runtime making it: what a snapshot keeps of it. */
+  readonly host?: HostCallInto;
+}
+
+/**
+ * What a snapshot keeps of a host's call into an instance, so whichever runtime holds the instance
+ * as it ends reports its answer: the host's id of the call, and the codec writing its outcome.
+ */
+export interface HostCallInto {
+  readonly call: string;
+  readonly encoder: InstanceReference;
 }
 
 /** An invocation still running, by the future of the call it started, as a snapshot keeps it. */
@@ -81,6 +93,23 @@ export class Invocations {
     invocation.answer({ kind: 'returned', value, holder });
     if (!invocation.root) {
       this.#lifetimes.letGo(holder);
+    }
+  }
+
+  /**
+   * Withdraws `invocation`, if it still runs: it stops waiting on the instance's end and its call
+   * is let go of, stopping unless something else holds it, never answered. A job loop's calls are,
+   * as their loop stops (runtime.ista `_serveInstance`).
+   */
+  withdraw(invocation: Invocation): void {
+    for (const [future, running] of this.#running) {
+      if (running === invocation) {
+        this.#running.delete(future);
+        const { endWatchers } = this.#instance;
+        endWatchers.splice(endWatchers.indexOf(invocation), 1);
+        this.#lifetimes.letGo(future as unknown as Value);
+        return;
+      }
     }
   }
 

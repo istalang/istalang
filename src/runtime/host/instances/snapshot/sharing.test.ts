@@ -52,7 +52,7 @@ async function readBack(held: string, checked = false) {
     },
   });
   second.clock.set(10n);
-  const { state } = await second.runtime.wake('p/1');
+  const { state } = await second.wake('p/1');
   const arrays = snapshot.objects.flatMap((object) =>
     object.kind === 'node' && isComposite(object.value) && object.value.kind === 'array'
       ? [object.value]
