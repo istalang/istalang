@@ -1,582 +1,296 @@
 # Choosing among overloads (§6.3), seen through which result a call gets: each overload returns a
-# type of its own, and the call's result is annotated with the chosen one. The choice follows the
-# rules case by case and never depends on the order the overloads are declared in, so each case is
-# declared in every order. Two candidates no rule tells apart are ambiguous (5003),
-# clashing where declared when some call fits both alike (5105).
+# type of its own, and the call's result is annotated with the chosen one. Two candidates no rule
+# tells apart are ambiguous (5003), clashing where declared when some call fits both alike (5105).
+# That the choice never depends on the order the overloads are declared in is a property over these
+# modules (choice.test.ts).
 
 # the most specific beats a function taking a union holding its parameter
-fn c1a(a: Int) -> String: "narrow"
-fn c1a(a: Int?) -> Bool: true
-fn c1aCall():
-  const result: String = c1a(1)
-
-# the most specific beats a function taking a union holding its parameter (declared in another order)
-fn c1b(a: Int?) -> Bool: true
-fn c1b(a: Int) -> String: "narrow"
-fn c1bCall():
-  const result: String = c1b(1)
+fn c1(a: Int) -> String: "narrow"
+fn c1(a: Int?) -> Bool: true
+fn c1Call():
+  const result: String = c1(1)
 
 # a function taking a union is chosen for a value only it takes
-fn c2a(a: Int) -> String: "narrow"
-fn c2a(a: Int?) -> Bool: true
-fn c2aCall():
-  const result: Bool = c2a(none)
-
-# a function taking a union is chosen for a value only it takes (declared in another order)
-fn c2b(a: Int?) -> Bool: true
-fn c2b(a: Int) -> String: "narrow"
-fn c2bCall():
-  const result: Bool = c2b(none)
+fn c2(a: Int) -> String: "narrow"
+fn c2(a: Int?) -> Bool: true
+fn c2Call():
+  const result: Bool = c2(none)
 
 # the most specific beats a function taking a literal type's base
-fn c3a(a: "a") -> String: "literal"
-fn c3a(a: String) -> Bool: true
-fn c3aCall():
-  const result: String = c3a("a")
-
-# the most specific beats a function taking a literal type's base (declared in another order)
-fn c3b(a: String) -> Bool: true
-fn c3b(a: "a") -> String: "literal"
-fn c3bCall():
-  const result: String = c3b("a")
+fn c3(a: "a") -> String: "literal"
+fn c3(a: String) -> Bool: true
+fn c3Call():
+  const result: String = c3("a")
 
 # a generic function taking a plain function as it is beats one making it async when T is inferred contravariantly
-fn c4a<T>(g: fn(T) -> Unit) -> String: "sync"
-fn c4a<T>(g: ista async fn(T) -> Unit) -> Bool: true
-fn c4aCall():
+fn c4<T>(g: fn(T) -> Unit) -> String: "sync"
+fn c4<T>(g: ista async fn(T) -> Unit) -> Bool: true
+fn c4Call():
   const h: fn(Int) -> Unit = fn(_: Int): ()
-  const result: String = c4a(h)
-
-# a generic function taking a plain function as it is beats one making it async when T is inferred contravariantly (declared in another order)
-fn c4b<T>(g: ista async fn(T) -> Unit) -> Bool: true
-fn c4b<T>(g: fn(T) -> Unit) -> String: "sync"
-fn c4bCall():
-  const h: fn(Int) -> Unit = fn(_: Int): ()
-  const result: String = c4b(h)
+  const result: String = c4(h)
 
 # a concrete function beats a generic one inferred
-fn c5a<T>(a: T) -> Bool: true
-fn c5a(a: Int) -> String: "c"
-fn c5aCall():
-  const result: String = c5a(5)
-
-# a concrete function beats a generic one inferred (declared in another order)
-fn c5b(a: Int) -> String: "c"
-fn c5b<T>(a: T) -> Bool: true
-fn c5bCall():
-  const result: String = c5b(5)
+fn c5<T>(a: T) -> Bool: true
+fn c5(a: Int) -> String: "c"
+fn c5Call():
+  const result: String = c5(5)
 
 # explicit type arguments choose among generic functions only
-fn c6a<T>(a: T) -> Bool: true
-fn c6a(a: Int) -> String: "c"
-fn c6aCall():
-  const result: Bool = c6a<Int>(5)
-
-# explicit type arguments choose among generic functions only (declared in another order)
-fn c6b(a: Int) -> String: "c"
-fn c6b<T>(a: T) -> Bool: true
-fn c6bCall():
-  const result: Bool = c6b<Int>(5)
+fn c6<T>(a: T) -> Bool: true
+fn c6(a: Int) -> String: "c"
+fn c6Call():
+  const result: Bool = c6<Int>(5)
 
 # a generic function is chosen when it alone matches
-fn c7a<T>(a: T) -> Bool: true
-fn c7a(a: Int) -> String: "c"
-fn c7aCall():
-  const result: Bool = c7a("x")
-
-# a generic function is chosen when it alone matches (declared in another order)
-fn c7b(a: Int) -> String: "c"
-fn c7b<T>(a: T) -> Bool: true
-fn c7bCall():
-  const result: Bool = c7b("x")
+fn c7<T>(a: T) -> Bool: true
+fn c7(a: Int) -> String: "c"
+fn c7Call():
+  const result: Bool = c7("x")
 
 # only functions taking that many type arguments are considered
-fn c8a<T>(a: T) -> Bool: true
-fn c8a<T, U>(a: T) -> String: { const u: U? = none; "c" }
-fn c8aCall():
-  const result: String = c8a<Int, String>(5)
-
-# only functions taking that many type arguments are considered (declared in another order)
-fn c8b<T, U>(a: T) -> String: { const u: U? = none; "c" }
-fn c8b<T>(a: T) -> Bool: true
-fn c8bCall():
-  const result: String = c8b<Int, String>(5)
+fn c8<T>(a: T) -> Bool: true
+fn c8<T, U>(a: T) -> String: { const u: U? = none; "c" }
+fn c8Call():
+  const result: String = c8<Int, String>(5)
 
 # the more specific generic function as declared beats another the call instantiates alike
-fn c9a<T>(a: T & Int) -> String: "meet"
-fn c9a<U>(a: U) -> Bool: true
-fn c9aCall():
-  const result: String = c9a(1)
-
-# the more specific generic function as declared beats another the call instantiates alike (declared in another order)
-fn c9b<U>(a: U) -> Bool: true
-fn c9b<T>(a: T & Int) -> String: "meet"
-fn c9bCall():
-  const result: String = c9b(1)
+fn c9<T>(a: T & Int) -> String: "meet"
+fn c9<U>(a: U) -> Bool: true
+fn c9Call():
+  const result: String = c9(1)
 
 # a generic function less specific as declared is chosen for a value only it takes
-fn c10a<T>(a: T & Int) -> String: "meet"
-fn c10a<U>(a: U) -> Bool: true
-fn c10aCall():
-  const result: Bool = c10a("a")
-
-# a generic function less specific as declared is chosen for a value only it takes (declared in another order)
-fn c10b<U>(a: U) -> Bool: true
-fn c10b<T>(a: T & Int) -> String: "meet"
-fn c10bCall():
-  const result: Bool = c10b("a")
+fn c10<T>(a: T & Int) -> String: "meet"
+fn c10<U>(a: U) -> Bool: true
+fn c10Call():
+  const result: Bool = c10("a")
 
 # a generic function taking an instance of a type beats one taking its parameter whole
-fn c11a<T>(a: Array<T>) -> String: "array"
-fn c11a<U>(a: U) -> Bool: true
-fn c11aCall():
-  const result: String = c11a([1])
-
-# a generic function taking an instance of a type beats one taking its parameter whole (declared in another order)
-fn c11b<U>(a: U) -> Bool: true
-fn c11b<T>(a: Array<T>) -> String: "array"
-fn c11bCall():
-  const result: String = c11b([1])
+fn c11<T>(a: Array<T>) -> String: "array"
+fn c11<U>(a: U) -> Bool: true
+fn c11Call():
+  const result: String = c11([1])
 
 # a generic function whose type parameter is bounded beats one taking any type
-fn c12a<T: Stringable>(a: T) -> String: "bounded"
-fn c12a<U>(a: U) -> Bool: true
-fn c12aCall():
-  const result: String = c12a(1)
-
-# a generic function whose type parameter is bounded beats one taking any type (declared in another order)
-fn c12b<U>(a: U) -> Bool: true
-fn c12b<T: Stringable>(a: T) -> String: "bounded"
-fn c12bCall():
-  const result: String = c12b(1)
+fn c12<T: Stringable>(a: T) -> String: "bounded"
+fn c12<U>(a: U) -> Bool: true
+fn c12Call():
+  const result: String = c12(1)
 
 # a generic function whose found type argument misses its bound counts for none another takes
-fn c13a<T: Stringable>(a: T) -> String: "bounded"
-fn c13a<U>(a: U) -> Bool: true
-fn c13aCall():
-  const result: Bool = c13a(fn () -> Int: 1)
-
-# a generic function whose found type argument misses its bound counts for none another takes (declared in another order)
-fn c13b<U>(a: U) -> Bool: true
-fn c13b<T: Stringable>(a: T) -> String: "bounded"
-fn c13bCall():
-  const result: Bool = c13b(fn () -> Int: 1)
+fn c13<T: Stringable>(a: T) -> String: "bounded"
+fn c13<U>(a: U) -> Bool: true
+fn c13Call():
+  const result: Bool = c13(fn () -> Int: 1)
 
 # a generic function whose found type argument misses its struct constraint counts for none
-fn c14a<S: { x: Int }>(s: S) -> String: "s"
-fn c14a<U>(a: U) -> Bool: true
-fn c14aCall():
-  const result: Bool = c14a(2)
-
-# a generic function whose found type argument misses its struct constraint counts for none (declared in another order)
-fn c14b<U>(a: U) -> Bool: true
-fn c14b<S: { x: Int }>(s: S) -> String: "s"
-fn c14bCall():
-  const result: Bool = c14b(2)
+fn c14<S: { x: Int }>(s: S) -> String: "s"
+fn c14<U>(a: U) -> Bool: true
+fn c14Call():
+  const result: Bool = c14(2)
 
 # a struct literal a struct constraint takes as it settles goes to the bounded function
-fn c15a<S: { x: Int }>(s: S) -> String: "s"
-fn c15a<U>(a: U) -> Bool: true
-fn c15aCall():
-  const result: String = c15a(struct{x: 1})
-
-# a struct literal a struct constraint takes as it settles goes to the bounded function (declared in another order)
-fn c15b<U>(a: U) -> Bool: true
-fn c15b<S: { x: Int }>(s: S) -> String: "s"
-fn c15bCall():
-  const result: String = c15b(struct{x: 1})
+fn c15<S: { x: Int }>(s: S) -> String: "s"
+fn c15<U>(a: U) -> Bool: true
+fn c15Call():
+  const result: String = c15(struct{x: 1})
 
 # a struct literal whose settled field type misses the struct constraint takes the other
-fn c16a<S: { x: Int }>(s: S) -> String: "s"
-fn c16a<U>(a: U) -> Bool: true
-fn c16aCall():
-  const result: Bool = c16a(struct{x: "a"})
-
-# a struct literal whose settled field type misses the struct constraint takes the other (declared in another order)
-fn c16b<U>(a: U) -> Bool: true
-fn c16b<S: { x: Int }>(s: S) -> String: "s"
-fn c16bCall():
-  const result: Bool = c16b(struct{x: "a"})
+fn c16<S: { x: Int }>(s: S) -> String: "s"
+fn c16<U>(a: U) -> Bool: true
+fn c16Call():
+  const result: Bool = c16(struct{x: "a"})
 
 # a struct literal missing the field a struct constraint names takes the other
-fn c17a<S: { x: Int }>(s: S) -> String: "s"
-fn c17a<U>(a: U) -> Bool: true
-fn c17aCall():
-  const result: Bool = c17a(struct{y: 1})
-
-# a struct literal missing the field a struct constraint names takes the other (declared in another order)
-fn c17b<U>(a: U) -> Bool: true
-fn c17b<S: { x: Int }>(s: S) -> String: "s"
-fn c17bCall():
-  const result: Bool = c17b(struct{y: 1})
+fn c17<S: { x: Int }>(s: S) -> String: "s"
+fn c17<U>(a: U) -> Bool: true
+fn c17Call():
+  const result: Bool = c17(struct{y: 1})
 
 # a receiver whose found type argument misses its bound counts for none another takes
-fn c18a<T: Stringable>(self: T) -> String: "bounded"
-fn c18a<U>(self: U) -> Bool: true
-fn c18aCall():
-  const result: Bool = (fn () -> Int: 1).c18a()
-
-# a receiver whose found type argument misses its bound counts for none another takes (declared in another order)
-fn c18b<U>(self: U) -> Bool: true
-fn c18b<T: Stringable>(self: T) -> String: "bounded"
-fn c18bCall():
-  const result: Bool = (fn () -> Int: 1).c18b()
+fn c18<T: Stringable>(self: T) -> String: "bounded"
+fn c18<U>(self: U) -> Bool: true
+fn c18Call():
+  const result: Bool = (fn () -> Int: 1).c18()
 
 # a function value whose found type argument meets its bound takes the bounded one
-fn c19a<T: Stringable>(a: T) -> String: "bounded"
-fn c19a<U>(a: U) -> Bool: true
-fn c19aCall():
-  const g: fn(Int) -> String = c19a
-  const result: String = g(1)
-
-# a function value whose found type argument meets its bound takes the bounded one (declared in another order)
-fn c19b<U>(a: U) -> Bool: true
-fn c19b<T: Stringable>(a: T) -> String: "bounded"
-fn c19bCall():
-  const g: fn(Int) -> String = c19b
+fn c19<T: Stringable>(a: T) -> String: "bounded"
+fn c19<U>(a: U) -> Bool: true
+fn c19Call():
+  const g: fn(Int) -> String = c19
   const result: String = g(1)
 
 # a function value whose found type argument misses its bound takes the other
-fn c20a<T: Stringable>(a: T) -> String: "bounded"
-fn c20a<U>(a: U) -> Bool: true
-fn c20aCall():
-  const g: fn(fn () -> Int) -> Bool = c20a
-  const result: Bool = g(fn () -> Int: 1)
-
-# a function value whose found type argument misses its bound takes the other (declared in another order)
-fn c20b<U>(a: U) -> Bool: true
-fn c20b<T: Stringable>(a: T) -> String: "bounded"
-fn c20bCall():
-  const g: fn(fn () -> Int) -> Bool = c20b
+fn c20<T: Stringable>(a: T) -> String: "bounded"
+fn c20<U>(a: U) -> Bool: true
+fn c20Call():
+  const g: fn(fn () -> Int) -> Bool = c20
   const result: Bool = g(fn () -> Int: 1)
 
 # two generic functions each taking the other as declared are ambiguous
-fn c21a<T>(a: T, b: T) -> String: "one"
-fn c21a<U, V>(a: U, b: V) -> Bool: true
-fn c21aCall():
-  const result: Int = c21a(1, 1)
-  #~^ 5003 `c21a(1, 1)`
-
-# two generic functions each taking the other as declared are ambiguous (declared in another order)
-fn c21b<U, V>(a: U, b: V) -> Bool: true
-fn c21b<T>(a: T, b: T) -> String: "one"
-fn c21bCall():
-  const result: Int = c21b(1, 1)
-  #~^ 5003 `c21b(1, 1)`
+fn c21<T>(a: T, b: T) -> String: "one"
+fn c21<U, V>(a: U, b: V) -> Bool: true
+fn c21Call():
+  const result: Int = c21(1, 1)
+  #~^ 5003 `c21(1, 1)`
 
 # two generic functions both matching are ambiguous, and clash
-fn c22a<T>(a: T, b: Int) -> Bool: true
-fn c22a<T>(a: Int, b: T) -> String: "c"
-#~^ 5105 `c22a`
-fn c22aCall():
-  const result: Int = c22a(1, 2)
-  #~^ 5003 `c22a(1, 2)`
-
-# two generic functions both matching are ambiguous, and clash (declared in another order)
-fn c22b<T>(a: Int, b: T) -> String: "c"
-fn c22b<T>(a: T, b: Int) -> Bool: true
-#~^ 5105 `c22b`
-fn c22bCall():
-  const result: Int = c22b(1, 2)
-  #~^ 5003 `c22b(1, 2)`
+fn c22<T>(a: T, b: Int) -> Bool: true
+fn c22<T>(a: Int, b: T) -> String: "c"
+#~^ 5105 `c22`
+fn c22Call():
+  const result: Int = c22(1, 2)
+  #~^ 5003 `c22(1, 2)`
 
 # a value fits an optional parameter by the implicit wrap
-fn c23a(a: Int?) -> Bool: true
-fn c23a(a: String) -> String: "c"
-fn c23aCall():
-  const result: Bool = c23a(1)
-
-# a value fits an optional parameter by the implicit wrap (declared in another order)
-fn c23b(a: String) -> String: "c"
-fn c23b(a: Int?) -> Bool: true
-fn c23bCall():
-  const result: Bool = c23b(1)
+fn c23(a: Int?) -> Bool: true
+fn c23(a: String) -> String: "c"
+fn c23Call():
+  const result: Bool = c23(1)
 
 # the '&' at the call tells a reference parameter from a value one
-fn c24a(a: Int) -> Bool: true
-fn c24a(a: &Int) -> String: "c"
-fn c24aCall():
+fn c24(a: Int) -> Bool: true
+fn c24(a: &Int) -> String: "c"
+fn c24Call():
   let n = 1
-  const result: String = c24a(&n)
-
-# the '&' at the call tells a reference parameter from a value one (declared in another order)
-fn c24b(a: &Int) -> String: "c"
-fn c24b(a: Int) -> Bool: true
-fn c24bCall():
-  let n = 1
-  const result: String = c24b(&n)
+  const result: String = c24(&n)
 
 # an argument the call decides takes only a parameter of a type it can be
-fn c25a(a: Array<Int>) -> Bool: true
-fn c25a(a: Int) -> String: "c"
-fn c25aCall():
-  const result: Bool = c25a([])
-
-# an argument the call decides takes only a parameter of a type it can be (declared in another order)
-fn c25b(a: Int) -> String: "c"
-fn c25b(a: Array<Int>) -> Bool: true
-fn c25bCall():
-  const result: Bool = c25b([])
+fn c25(a: Array<Int>) -> Bool: true
+fn c25(a: Int) -> String: "c"
+fn c25Call():
+  const result: Bool = c25([])
 
 # a tuple holding none takes only a tuple with an optional there
-fn c26a(a: (Int, Int?)) -> Bool: true
-fn c26a(a: (Int, String)) -> String: "c"
-fn c26aCall():
-  const result: Bool = c26a((1, none))
-
-# a tuple holding none takes only a tuple with an optional there (declared in another order)
-fn c26b(a: (Int, String)) -> String: "c"
-fn c26b(a: (Int, Int?)) -> Bool: true
-fn c26bCall():
-  const result: Bool = c26b((1, none))
+fn c26(a: (Int, Int?)) -> Bool: true
+fn c26(a: (Int, String)) -> String: "c"
+fn c26Call():
+  const result: Bool = c26((1, none))
 
 # a tuple holding none keeps the types of its other elements
-fn c27a(a: (Int, Int?)) -> Bool: true
-fn c27a(a: (String, Int?)) -> String: "c"
-fn c27aCall():
-  const result: Bool = c27a((1, none))
-
-# a tuple holding none keeps the types of its other elements (declared in another order)
-fn c27b(a: (String, Int?)) -> String: "c"
-fn c27b(a: (Int, Int?)) -> Bool: true
-fn c27bCall():
-  const result: Bool = c27b((1, none))
+fn c27(a: (Int, Int?)) -> Bool: true
+fn c27(a: (String, Int?)) -> String: "c"
+fn c27Call():
+  const result: Bool = c27((1, none))
 
 # an array literal holding none in any position keeps the types of its other elements
-fn c28a(a: Array<Int?>) -> Bool: true
-fn c28a(a: Array<String?>) -> String: "c"
-fn c28aCall():
-  const result: String = c28a(["a", none])
-
-# an array literal holding none in any position keeps the types of its other elements (declared in another order)
-fn c28b(a: Array<String?>) -> String: "c"
-fn c28b(a: Array<Int?>) -> Bool: true
-fn c28bCall():
-  const result: String = c28b(["a", none])
+fn c28(a: Array<Int?>) -> Bool: true
+fn c28(a: Array<String?>) -> String: "c"
+fn c28Call():
+  const result: String = c28(["a", none])
 
 # an array literal starting with none keeps the types of its later elements
-fn c29a(a: Array<Int?>) -> Bool: true
-fn c29a(a: Array<String?>) -> String: "c"
-fn c29aCall():
-  const result: String = c29a([none, "a"])
-
-# an array literal starting with none keeps the types of its later elements (declared in another order)
-fn c29b(a: Array<String?>) -> String: "c"
-fn c29b(a: Array<Int?>) -> Bool: true
-fn c29bCall():
-  const result: String = c29b([none, "a"])
+fn c29(a: Array<Int?>) -> Bool: true
+fn c29(a: Array<String?>) -> String: "c"
+fn c29Call():
+  const result: String = c29([none, "a"])
 
 # a map literal holding none keeps the types of its keys
-fn c30a(a: Map<Int, Int?>) -> Bool: true
-fn c30a(a: Map<String, Int?>) -> String: "c"
-fn c30aCall():
-  const result: String = c30a(["a": none])
-
-# a map literal holding none keeps the types of its keys (declared in another order)
-fn c30b(a: Map<String, Int?>) -> String: "c"
-fn c30b(a: Map<Int, Int?>) -> Bool: true
-fn c30bCall():
-  const result: String = c30b(["a": none])
+fn c30(a: Map<Int, Int?>) -> Bool: true
+fn c30(a: Map<String, Int?>) -> String: "c"
+fn c30Call():
+  const result: String = c30(["a": none])
 
 # an if expression holding none in any branch keeps the types of its other branches
-fn c31a(a: Int?) -> Bool: true
-fn c31a(a: String?) -> String: "c"
-fn c31aCall():
-  const result: String = c31a(if true: "a" else: none)
-
-# an if expression holding none in any branch keeps the types of its other branches (declared in another order)
-fn c31b(a: String?) -> String: "c"
-fn c31b(a: Int?) -> Bool: true
-fn c31bCall():
-  const result: String = c31b(if true: "a" else: none)
+fn c31(a: Int?) -> Bool: true
+fn c31(a: String?) -> String: "c"
+fn c31Call():
+  const result: String = c31(if true: "a" else: none)
 
 # a tuple holding none fits an optional tuple parameter
-fn c32a(a: (Int, Int?)?) -> Bool: true
-fn c32a(a: String?) -> String: "c"
-fn c32aCall():
-  const result: Bool = c32a((1, none))
-
-# a tuple holding none fits an optional tuple parameter (declared in another order)
-fn c32b(a: String?) -> String: "c"
-fn c32b(a: (Int, Int?)?) -> Bool: true
-fn c32bCall():
-  const result: Bool = c32b((1, none))
+fn c32(a: (Int, Int?)?) -> Bool: true
+fn c32(a: String?) -> String: "c"
+fn c32Call():
+  const result: Bool = c32((1, none))
 
 # a tuple holding an anonymous struct literal and none guides the struct literal
-fn c33a(a: ({ a: Int }, Int?)) -> Bool: true
-fn c33a(a: (Int, String)) -> String: "c"
-fn c33aCall():
-  const result: Bool = c33a((struct{a: 1}, none))
-
-# a tuple holding an anonymous struct literal and none guides the struct literal (declared in another order)
-fn c33b(a: (Int, String)) -> String: "c"
-fn c33b(a: ({ a: Int }, Int?)) -> Bool: true
-fn c33bCall():
-  const result: Bool = c33b((struct{a: 1}, none))
+fn c33(a: ({ a: Int }, Int?)) -> Bool: true
+fn c33(a: (Int, String)) -> String: "c"
+fn c33Call():
+  const result: Bool = c33((struct{a: 1}, none))
 
 # an anonymous struct literal fits its own anonymous struct exactly, over a struct it converts to
 struct Pixel { x: Int, y: Int }
-fn c34a(p: Pixel) -> String: "nominal"
-fn c34a(p: { x: Int, y: Int }) -> Bool: true
-fn c34aCall():
-  const result: Bool = c34a(struct{x: 1, y: 2})
-
-# an anonymous struct literal fits its own anonymous struct exactly, over a struct it converts to (declared in another order)
-fn c34b(p: { x: Int, y: Int }) -> Bool: true
-fn c34b(p: Pixel) -> String: "nominal"
-fn c34bCall():
-  const result: Bool = c34b(struct{x: 1, y: 2})
+fn c34(p: Pixel) -> String: "nominal"
+fn c34(p: { x: Int, y: Int }) -> Bool: true
+fn c34Call():
+  const result: Bool = c34(struct{x: 1, y: 2})
 
 # an anonymous struct literal fits its own anonymous struct exactly, over a struct a default fills
 struct WithDefault { x: Int, y: Int = 0 }
-fn c35a(p: WithDefault) -> String: "nominal"
-fn c35a(p: { x: Int }) -> Bool: true
-fn c35aCall():
-  const result: Bool = c35a(struct{x: 1})
-
-# an anonymous struct literal fits its own anonymous struct exactly, over a struct a default fills (declared in another order)
-fn c35b(p: { x: Int }) -> Bool: true
-fn c35b(p: WithDefault) -> String: "nominal"
-fn c35bCall():
-  const result: Bool = c35b(struct{x: 1})
+fn c35(p: WithDefault) -> String: "nominal"
+fn c35(p: { x: Int }) -> Bool: true
+fn c35Call():
+  const result: Bool = c35(struct{x: 1})
 
 # a bare variant fits an optional enum parameter
 enum Color { Red, Blue }
-fn c36a(a: Color?) -> Bool: true
-fn c36a(a: Int?) -> String: "c"
-fn c36aCall():
-  const result: Bool = c36a(Red)
-
-# a bare variant fits an optional enum parameter (declared in another order)
-fn c36b(a: Int?) -> String: "c"
-fn c36b(a: Color?) -> Bool: true
-fn c36bCall():
-  const result: Bool = c36b(Red)
+fn c36(a: Color?) -> Bool: true
+fn c36(a: Int?) -> String: "c"
+fn c36Call():
+  const result: Bool = c36(Red)
 
 # an overloaded function value fits an optional function parameter
 fn g(x: Int) -> Int: x
 fn g(x: String) -> String: x
-fn c37a(a: (fn(Int) -> Int)?) -> Bool: true
-fn c37a(a: Int?) -> String: "c"
-fn c37aCall():
-  const result: Bool = c37a(g)
-
-# an overloaded function value fits an optional function parameter (declared in another order)
-fn c37b(a: Int?) -> String: "c"
-fn c37b(a: (fn(Int) -> Int)?) -> Bool: true
-fn c37bCall():
-  const result: Bool = c37b(g)
+fn c37(a: (fn(Int) -> Int)?) -> Bool: true
+fn c37(a: Int?) -> String: "c"
+fn c37Call():
+  const result: Bool = c37(g)
 
 # a lambda in an array takes only an array of functions of its arity
-fn c38a(a: Array<fn(Int) -> Int>) -> Bool: true
-fn c38a(a: Array<fn(Int, Int) -> Int>) -> String: "c"
-fn c38aCall():
-  const result: Bool = c38a([fn(x): x])
-
-# a lambda in an array takes only an array of functions of its arity (declared in another order)
-fn c38b(a: Array<fn(Int, Int) -> Int>) -> String: "c"
-fn c38b(a: Array<fn(Int) -> Int>) -> Bool: true
-fn c38bCall():
-  const result: Bool = c38b([fn(x): x])
+fn c38(a: Array<fn(Int) -> Int>) -> Bool: true
+fn c38(a: Array<fn(Int, Int) -> Int>) -> String: "c"
+fn c38Call():
+  const result: Bool = c38([fn(x): x])
 
 # an empty [] takes an array and a map alike
-fn c39a(a: Array<Int>) -> Bool: true
-fn c39a(a: Map<String, Int>) -> String: "c"
-fn c39aCall():
-  const result: Int = c39a([])
-  #~^ 5003 `c39a([])`
-
-# an empty [] takes an array and a map alike (declared in another order)
-fn c39b(a: Map<String, Int>) -> String: "c"
-fn c39b(a: Array<Int>) -> Bool: true
-fn c39bCall():
-  const result: Int = c39b([])
-  #~^ 5003 `c39b([])`
+fn c39(a: Array<Int>) -> Bool: true
+fn c39(a: Map<String, Int>) -> String: "c"
+fn c39Call():
+  const result: Int = c39([])
+  #~^ 5003 `c39([])`
 
 # a call leaving a parameter to its default chooses the function with it
-fn c40a(a: Int, b: Int = 1) -> Bool: true
-fn c40a(a: String) -> String: "c"
-fn c40aCall():
-  const result: Bool = c40a(1)
-
-# a call leaving a parameter to its default chooses the function with it (declared in another order)
-fn c40b(a: String) -> String: "c"
-fn c40b(a: Int, b: Int = 1) -> Bool: true
-fn c40bCall():
-  const result: Bool = c40b(1)
+fn c40(a: Int, b: Int = 1) -> Bool: true
+fn c40(a: String) -> String: "c"
+fn c40Call():
+  const result: Bool = c40(1)
 
 # a function without a rest parameter beats one with
-fn c41a(a: Int) -> Bool: true
-fn c41a(...xs: Array<Int>) -> String: "c"
-fn c41aCall():
-  const result: Bool = c41a(1)
-
-# a function without a rest parameter beats one with (declared in another order)
-fn c41b(...xs: Array<Int>) -> String: "c"
-fn c41b(a: Int) -> Bool: true
-fn c41bCall():
-  const result: Bool = c41b(1)
+fn c41(a: Int) -> Bool: true
+fn c41(...xs: Array<Int>) -> String: "c"
+fn c41Call():
+  const result: Bool = c41(1)
 
 # arguments past the fixed parameters take the function with a rest parameter
-fn c42a(a: Int) -> Bool: true
-fn c42a(...xs: Array<Int>) -> String: "c"
-fn c42aCall():
-  const result: String = c42a(1, 2)
-
-# arguments past the fixed parameters take the function with a rest parameter (declared in another order)
-fn c42b(...xs: Array<Int>) -> String: "c"
-fn c42b(a: Int) -> Bool: true
-fn c42bCall():
-  const result: String = c42b(1, 2)
+fn c42(a: Int) -> Bool: true
+fn c42(...xs: Array<Int>) -> String: "c"
+fn c42Call():
+  const result: String = c42(1, 2)
 
 # a spread takes only the function with a rest parameter
-fn c43a(a: Int) -> Bool: true
-fn c43a(...xs: Array<Int>) -> String: "c"
-fn c43aCall():
-  const result: String = c43a(...[1])
-
-# a spread takes only the function with a rest parameter (declared in another order)
-fn c43b(...xs: Array<Int>) -> String: "c"
-fn c43b(a: Int) -> Bool: true
-fn c43bCall():
-  const result: String = c43b(...[1])
+fn c43(a: Int) -> Bool: true
+fn c43(...xs: Array<Int>) -> String: "c"
+fn c43Call():
+  const result: String = c43(...[1])
 
 # a named argument rules out a function without a parameter of that name
-fn c44a(a: Int) -> Bool: true
-fn c44a(c: Int, d: String) -> String: "c"
-fn c44aCall():
-  const result: String = c44a(d: "x", c: 1)
-
-# a named argument rules out a function without a parameter of that name (declared in another order)
-fn c44b(c: Int, d: String) -> String: "c"
-fn c44b(a: Int) -> Bool: true
-fn c44bCall():
-  const result: String = c44b(d: "x", c: 1)
+fn c44(a: Int) -> Bool: true
+fn c44(c: Int, d: String) -> String: "c"
+fn c44Call():
+  const result: String = c44(d: "x", c: 1)
 
 # a plain function takes the plain parameter over the async one
-fn c45a(g: fn() -> Int) -> Bool: true
-fn c45a(g: ista async fn() -> Int) -> String: "c"
-fn c45aCall():
+fn c45(g: fn() -> Int) -> Bool: true
+fn c45(g: ista async fn() -> Int) -> String: "c"
+fn c45Call():
   const g = fn() -> Int: 1
-  const result: Bool = c45a(g)
-
-# a plain function takes the plain parameter over the async one (declared in another order)
-fn c45b(g: ista async fn() -> Int) -> String: "c"
-fn c45b(g: fn() -> Int) -> Bool: true
-fn c45bCall():
-  const g = fn() -> Int: 1
-  const result: Bool = c45b(g)
+  const result: Bool = c45(g)
 
 # an async function takes only the async parameter
-fn c46a(g: fn() -> Int) -> Bool: true
-fn c46a(g: ista async fn() -> Int) -> String: "c"
-fn c46aCall():
+fn c46(g: fn() -> Int) -> Bool: true
+fn c46(g: ista async fn() -> Int) -> String: "c"
+fn c46Call():
   const g = ista async fn() -> Int: 1
-  const result: String = c46a(g)
-
-# an async function takes only the async parameter (declared in another order)
-fn c46b(g: ista async fn() -> Int) -> String: "c"
-fn c46b(g: fn() -> Int) -> Bool: true
-fn c46bCall():
-  const g = ista async fn() -> Int: 1
-  const result: String = c46b(g)
+  const result: String = c46(g)
