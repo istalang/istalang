@@ -11,19 +11,26 @@ tags: [testing, conformance, coverage, performance, combinations]
 # Design: language coverage
 
 What exists when the task is done. Phases build toward it; examiners judge against it.
-Research behind every choice: `research/` (one raw report per question).
+Research behind every choice: `research/` (one raw report per question). Surfaces shared between
+partitions: `contracts.md`.
 
 ## 1. The conformance tree — one home for language-level tests
 
-`test/conformance/<chapter>/<section>/…`, folder names copied from `docs/spec/` (`11-control-flow-and-patterns/02-match/`).
-A rule's tests sit under the section that states it. Every language-level test lives here:
-`test/corpus/` programs and `test/suites/*.test.ista` move in (P1a), TS language tests move in per
-chapter (P3), and both old homes stop receiving language tests. `test/AGENTS.md` and
-`docs/reuse/testing.md` say so (P1a).
+`test/conformance/<chapter>/<section>/…`, folder names copied from `docs/spec/`
+(`11-control-flow-and-patterns/02-match/`). A rule's tests sit under the section that states it.
 
-A language-level test asserts what a program means: accepted or rejected with which code, what it
-evaluates to. A test of a compiler unit's own API (a checker function, a lowering table, the LSP)
-stays beside that unit as `*.test.ts`.
+**Which tests are language-level (the move rule).** A test whose only input is `.ista` text and
+whose only assertion is diagnostic codes/spans, a run value or a run outcome is language-level and
+lives in the tree. A test that calls a compiler unit's own API (a checker function, a lowering
+table, the LSP, the host API from TS) stays beside that unit as `*.test.ts`. Exception: a std
+module's tests (ch 19) stay beside the module (`src/stdlib/<name>/<name>.test.ista`, run by
+`test:std`); the sections ratchet counts them.
+
+Moved in, with nothing language-level left behind: `test/corpus/` programs, `test/suites/*.test.ista`,
+`test/regressions/*.ista`, `test/cyclic-programs/` (P1a); the TS language-level tests, per chapter
+(P3, owners in `contracts.md`). `test/spec-suites/` stays: it is the harness running the spec's
+own example code. `architecture.md`, `AGENTS.md` ("tests sit beside their code" gains the move
+rule) and `test/AGENTS.md` say so (P1a).
 
 Three file kinds, distinguished by name:
 
@@ -50,7 +57,9 @@ fn main():
 - Own-line `#~^`, `#~^^`, …: the same, for 1, 2, … lines above. `#~v` for the line below.
 - Every diagnostic must be marked; an unmarked one fails the file. A marker without a match fails.
 - Span text, not a column, so formatting and inserted lines leave markers valid.
-- Errors in one file are independent: each sits in its own declaration so one cannot cascade into another.
+- Errors in one file are independent: each sits in its own declaration so one cannot cascade.
+- `#~? <code> \`<span text>\`` (same placement forms): what the spec expects where a known bug
+  makes the toolchain report otherwise (§5). Not matched; documentation for the fixer.
 
 ### Header directives
 
@@ -62,44 +71,64 @@ First comment lines, `#@ <key>: <value>`:
 - `outcome: <json>` / `panic: <message>`: whole-program files.
 - `modes: -<mode> (<reason>)`: opts out of a run mode (§3), with its reason.
 
-### Bless
+The old header format (`# error: <code> at <line>:<col>`, `# outcome:`, `# panic:`) and its readers
+(`errorsAsStated`, the parser in `test/corpus/programs.ts`) are deleted, not kept beside the markers.
 
-A command (`npm run bless -- <paths>`) rewrites markers and `outcome` from what the toolchain
-reports. Blessing is for moving and re-spelling. An expectation is written from the spec first and
-blessed only when the report matches what the spec says (§6).
+### Updating recorded expectations
+
+One trigger for every recorded expectation: vitest's `-u` (`npx vitest run -u <files>`) rewrites
+markers and `outcome` headers from what the toolchain reports, and golden files too (replacing
+`GOLDEN=update`). Updating is for moving and re-spelling. An expectation is written from the spec
+first and updated only when the report matches what the spec says (§6).
 
 ## 2. The runner
 
-One vitest file per chapter (`test/conformance/<chapter>.test.ts`, slices if a chapter runs long)
-registers one `it` per test, named by path and test title. Batched:
+**The batched primitive** (owned by P1a, the one way TS compiles and runs many `.ista` cases;
+P5 points the remaining TS helpers at it). It generalizes what exists, `reportedAt(key, files)` and
+`test/corpus-isolation.sweep.test.ts`'s per-module diagnosis, rather than adding a path beside them:
 
-- All `.test.ista` files of a chapter compile as **one** test program (`compileTests`), emitted
-  once, every test run in a fresh world (`runTests`).
-- All reject files of a chapter compile as **one** program, one module per file; each file's
-  diagnostics are read per module and matched against its markers.
-- Whole-program files run as one program with one start per file, where they can share one.
-- If a batch fails to build, the runner falls back to building each file alone, so the failure
-  names its file.
+```ts
+batch(cases: ReadonlyMap<ModuleKey, string>): {
+  diagnostics(key: ModuleKey): readonly Diagnostic[];        // per module, one checked program
+  run(key: ModuleKey, entry: string): Promise<Ended>;        // compiled once, one start per call
+  tests(): Promise<readonly TestReport[]>;                    // every .test.ista module, compileTests + runTests
+}
+```
 
-Cost targets, as the chapter's average: ≤ 10 ms per run test, ≤ 2 ms per reject file.
+Loader: the in-memory `stdProgramOf`. Run path: the host's `deploy` + `start` (what `runTests`
+uses). A failing build falls back to building each case alone, so the failure names its case.
 
-Coverage ratchets, both checked by tests in the runner:
+**Chapter runners.** One registering module (`test/conformance/runner.sweep.ts`-style, through
+`test/slices.ts`) and one tiny slice file per chapter or chapter slice, never hand-copied runner
+bodies. Each registers one `it` per test, named by path and test title. Per chapter: all
+`.test.ista` files as one test program, all reject files as one program with one module per file,
+whole-program files as one program with one start each.
+
+**Batched ≡ alone.** `corpus-isolation` stays as the slow-tier check that a case's diagnostics and
+results are the same batched and alone.
+
+Cost targets, as the chapter's average, measured by the lead after P1a and P1b merge: ≤ 10 ms per
+run test, ≤ 2 ms per reject file.
+
+**Coverage ratchets**, both checked by tests in the runner (shapes in `contracts.md`):
 
 - **Codes:** every code in every diagnostic catalog (`test/diagnostic-catalogs.ts`) has at least
   one marker, except codes listed in `test/conformance/uncovered-codes.ts`, each with its reason.
-  P3 empties that list for its chapters; what stays has a reason.
-- **Sections:** every spec section file has a conformance folder with at least one test, except
-  those listed in `test/conformance/uncovered-sections.ts`, each with its reason (e.g. no
-  testable rule).
+- **Sections:** every spec section file has a conformance folder (or, for ch 19, a std suite) with
+  at least one test, except those listed in `test/conformance/uncovered-sections.ts`, each with its
+  reason.
 
-## 3. Run modes — every case under every applicable mode
+P3 empties both lists for its chapters; what stays has a reason.
+
+## 3. Run modes — every case under every applicable mode (P1a)
 
 Base mode runs in `quick`. The others run in `slow`, as checks of the existing corpus sweep
 (`test/sweep/checks.ts`) pointed at the conformance tree, not as a second sweep:
 
 | Mode | Applies to | Asserts |
 |---|---|---|
-| base | all | as written |
+| base | all | as written (the only asserter of `outcome`) |
+| golden | whole-program files | frames, logs, host calls (only what the runner cannot see) |
 | optimized ≡ unoptimized | run files | same results |
 | crash-and-resume at every `await` | run files | same results (`spawnCrashingEveryAwait`'s rule) |
 | formatter round trip | all | format is idempotent and preserves diagnostics/results |
@@ -108,8 +137,8 @@ Base mode runs in `quick`. The others run in `slow`, as checks of the existing c
 ## 4. The combination engine (`test/conformance/combinations/`)
 
 Bugs escape at feature combinations (`research/bug-history.md`). Combinations are generated, never
-enumerated by hand. Three generators, each a TS module producing `.ista` text that goes through the
-runner's batching. Deterministic for a seed: a fixed small budget in `quick`, the full space in `slow`.
+enumerated by hand. Generators are TS modules producing `.ista` text that goes through the batched
+primitive. Deterministic for a seed: a fixed small budget in `quick`, the full space in `slow`.
 
 - **Context templates.** A *case* is a typed fragment with its expected value (`expr: Int = 3`). A
   *context* is a template with a hole and the constraints it puts on what goes in it: inside a
@@ -130,14 +159,19 @@ runner's batching. Deterministic for a seed: a fixed small budget in `quick`, th
 
 ## 5. Bugs the tests find
 
-A failing expectation that the spec backs is a bug. Do not fix it in this task. Instead:
+A failing expectation that the spec backs is a bug. It is not fixed in this task:
 
-- File a tracker row (`docs/work/tracker.md`, next `B` id).
-- Mark the test: `#@ known-bug: B<id>` for a file, or `knownBug("B<id>", test(…))` (a
-  `/std/testing` helper) for one test in a suite.
-- A known-bug test passes while the bug shows and fails once it no longer does ("fixed: remove the
-  known-bug mark"), so fixes are noticed.
-- A crash (internal error) found by a generator becomes a known-bug conformance file too.
+- File a tracker row (`docs/work/tracker.md`) with an id from the phase's block (`contracts.md`).
+- **In a suite:** `failing("B<id>: <what>", test(…))`. `/std/testing` gains one mark variant for it
+  beside `skip`/`only` (one representation, no third boolean). A failing test passes while its
+  body fails and fails once the body passes ("fixed: remove the failing mark"). The name is
+  semantic (vitest `test.fails`, pytest `xfail`), so users get it too.
+- **In a marker file:** `#@ known-bug: B<id>`. Its `#~` markers record what the toolchain reports
+  today and must match exactly, as in any marker file; `#~?` markers record what the spec expects.
+  A fix changes the report, so the file fails until its markers become the spec's.
+- **A whole-program file:** `#@ known-bug:` with the observed `outcome`/`panic`, and the spec's in a
+  `#@ spec-outcome:` line.
+- A crash (internal error) found by a generator becomes a known-bug conformance file.
 
 A follow-up task fixes them; this task's final report lists them.
 
@@ -162,11 +196,11 @@ A follow-up task fixes them; this task's final report lists them.
 | quick | `npm test` | unit tests, all conformance in base mode, combinations at a small budget | every iteration |
 | slow | in `test:full` | sweeps (compiler ones included), editor, examples, run modes, full combination space, dense fuzzing | the lead's verify |
 
-Speed fixes:
+Speed fixes (P1b):
 
 - **Lazy std check:** the test kits stop checking the whole std per worker; std answers are
   computed as programs ask for them. Std correctness stays covered by `test:std` and the sweep.
-  One std-check mode for every kit.
+  One std-check mode for every kit, which the batched primitive uses too.
 - **Optimized std reuse:** the optimizer's result for a kept std entry is cached in the
   kept-entries numbering and reused across programs. A property asserts that renumbering commutes
   with optimizing.
@@ -175,9 +209,12 @@ Speed fixes:
   `dist/` is newer than every source. The CLI end-to-end test still runs current code.
 - **Compiler sweeps move to slow:** `order-*`, `revisions-*`, `lookup`, `flow`, `reuse`, and
   whole-corpus files of similar cost.
-- **One run helper:** one batched way to compile and run snippets from TS
-  (compile many, start each by key), replacing the seven `_main`-wrapper helpers and the
-  hand-written wrapper template. Same for diagnostics: one `codesOf`.
+
+One way per job (P5, after the moves): the TS tests that remain after P3 compile and run snippets
+only through the batched primitive and read codes through one `codesOf`. The seven `_main`-wrapper
+helpers, the hand-written wrapper template, the duplicate `codesOf`s and `definitionOf`s, and the
+second project loader and run path the research lists (`research/test-infrastructure.md` §5) are
+deleted or folded in.
 
 Target: `npm test` wall time ≤ 50% of the baseline the lead measures before P1b, on an idle
 machine, while running strictly more language tests.

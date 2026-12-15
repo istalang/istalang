@@ -10,73 +10,107 @@ tags: [plan, testing, conformance, coverage, performance]
 
 # Plan: language coverage
 
-Final state: `design.md`. Research: `research/`. Decisions 1–8 were approved by the human on 2026-12-15
-(all defaults).
+Final state: `design.md`. Shared surfaces and file ownership: `contracts.md`. Research: `research/`.
+Human decisions (2026-12-15): design decisions 1–8 and the plan-review answers A–C, all defaults.
 
 ## Process
 
-Fourteen phases in three waves. The test format, runner and speed fixes come first (P1a ‖ P1b),
-because every writer builds on the format and every later run pays for the speed. Then the
-combination engine (P2) and the chapter coverage (P3a–i) run side by side. The engine's grids and
-equivalences are filled last (P4a ‖ P4b). Partitions follow spec chapters that share a subsystem,
-so no two agents research the same code. Every phase has its own worktree.
+Fifteen phases in four waves:
 
-- **Examiners.** Every phase gets a reviewer. Every phase gets QA. In P3 and P4, QA audits spec
-  fidelity: it samples expectations against the spec, and checks that moved tests lost no
-  assertion.
+1. **Format, runner and speed (P1a ‖ P1b).** These come first, because every writer builds on the
+   format and every later run pays for the speed.
+2. **Engine and chapter coverage (P2 ‖ P3a–i).** The combination engine and the chapter coverage
+   run side by side.
+3. **Filling the engine (P4a, P4b).** The grids and equivalences start once the chapters covering
+   the same subsystems merge, so no one researches the same code twice or files the same bug twice.
+4. **One run path (P5).** Unifies the TS helpers over the tests that remain once P3 has moved the
+   language-level ones out.
+
+Partitions follow spec chapters that share a subsystem. Every phase has its own worktree.
+
+- **Examiners.** Every phase gets a reviewer and QA.
+  - P1b's QA checks the std-optimize commute property and the tier split, not timing alone.
+  - In P3 and P4, QA audits spec fidelity: it samples expectations against the spec, and checks
+    that moved tests lost no assertion.
 - **Merge review.** Mandatory, since no fork sees every partition.
 - **Heavy runs.** Phases run only the files they touch. Any heavy run (quick, full, verify, a sweep)
   goes through `lockf -k /tmp/istalang-language-coverage-heavy.lock <cmd>`. The lead runs verify
   once per merge under the same lock.
-- **Bugs.** A bug a test finds is marked known-bug and filed, never fixed here (`design.md` §5).
+- **Bugs.** A bug a test finds is marked and filed, never fixed here (`design.md` §5).
 - **Spec questions.** Questions go to `spec-questions.md` for the human (§6). No phase waits on an
   answer.
 - **Middle states.** A middle state may fail tests that a later phase owns. The phase report names
   them. The task branch is green before the merge review.
+- **Lead checkpoints.**
+  - Before P1b starts, the lead measures the `npm test` baseline (`reports/p1b-baseline.md`).
+  - After P1a and P1b merge, the lead measures `design.md` §2's per-test cost targets. A miss goes
+    back to the phase that owns the cause.
 
 ## P1a · Conformance format and runner
 
-Build `design.md` §1–2: the tree, the three file kinds, inline markers, header directives, bless,
-the batched per-chapter runner with its build-alone fallback, `knownBug` in `/std/testing`, and the
-codes and sections ratchets (lists seeded with today's uncovered entries).
+Build `design.md` §1–3:
 
-- Move `test/corpus/` programs (headers converted to markers) and `test/suites/*.test.ista` into
-  the tree by spec section.
-- Repoint every consumer (sweep subjects, goldens, formatter inputs, editor sweeps, order, totality).
-- Write the recipe "Add a conformance test" in `docs/reuse/testing.md`, and update `test/AGENTS.md`.
+- **The tree and its format:** the three file kinds, inline markers (with `#~?`), header
+  directives, and `-u` updating as the one trigger (golden files included).
+- **The batched primitive.** It generalizes `reportedAt` and `corpus-isolation`.
+- **The chapter runners** through `test/slices.ts`, and the `failing` mark in `/std/testing`.
+- **The two ratchets**, with their lists seeded with today's uncovered entries.
+- **The run modes**, wired as sweep checks over the tree.
+
+Moves and docs:
+
+- Move `test/corpus/` programs, `test/suites/`, `test/regressions/` and `test/cyclic-programs/` into
+  the tree by spec section, with headers converted to markers.
+- Delete the old header readers.
+- Repoint every consumer: sweep subjects, goldens (which keep only what the runner cannot see),
+  formatter inputs, editor sweeps, order and totality checks.
+- Update `architecture.md`, `AGENTS.md` and `test/AGENTS.md`.
+- Write the recipe "Add a conformance test" in `docs/reuse/testing.md`.
 
 Acceptance:
 
-- Every moved program keeps its expectation. Count reject markers before and after; outcomes are
-  unchanged.
-- `test/corpus/` and `test/suites/` hold no language test.
-- A seeded wrong marker fails, an unmarked diagnostic fails, a known-bug test that passes fails,
-  and a batch with one broken file names that file.
-- bless rewrites a file's markers so that the file passes.
-- Measured per-chapter averages meet §2's targets.
+- Every moved program keeps its expectation: reject markers are counted before and after, and
+  outcomes are unchanged.
+- No language test remains outside the tree, except `test/spec-suites/` and the std suites.
+- `errorsAsStated` and the `# error:` header parser no longer exist.
+- Each of these fails:
+  - a seeded wrong marker;
+  - an unmarked diagnostic;
+  - a `failing` test whose body passes;
+  - a known-bug file whose report changes.
+- A batch with one broken file names that file.
+- `-u` rewrites a file's markers so that the file passes.
+- Each run mode runs over the tree in slow.
 
 ## P1b · Test speed
 
-Build `design.md` §7's speed fixes and tiers: lazy std check (one mode for every kit), optimized
-std reuse with its commute property, dist built only where needed, compiler sweeps moved to slow,
-one batched run helper and one `codesOf` replacing the duplicates (call sites switched, old helpers
-deleted).
+Build `design.md` §7's speed fixes and tiers:
+
+- the lazy std check, one mode for every kit;
+- optimized std reuse, with its commute property;
+- dist built only where needed;
+- compiler sweeps moved to slow.
+
+This phase consolidates no helpers; P5 does.
 
 Acceptance:
 
 - `npm test` wall time is ≤ 50% of the baseline in `reports/p1b-baseline.md`. Same machine, idle,
   run under the lock, before and after.
 - Every test that passed before still passes.
-- The commute property holds.
-- The seven wrapper helpers and the hand-written wrapper template are gone.
+- The commute property holds as a fast-check property.
+- No kit checks the whole std.
 
 ## P2 · Combination engine
 
-Build `design.md` §4's engine: context templates, equivalence sets and pairwise grids as
-generators feeding the runner's batching. Seed each with enough entries to prove the shape:
-≥ 10 contexts × ≥ 20 cases, ≥ 10 equivalence sets, one grid over all four dimensions. Add the
-dense-program generator and the two differential oracles in `slow`, and route the run modes of
-§3 through the sweep checks.
+Build `design.md` §4's engine: context templates, equivalence sets and pairwise grids, as
+generators feeding the batched primitive. Seed each with enough entries to prove the shape:
+
+- ≥ 10 contexts × ≥ 20 cases;
+- ≥ 10 equivalence sets;
+- one grid over all four dimensions.
+
+Add the dense-program generator and the two differential oracles in slow.
 
 Acceptance:
 
@@ -84,7 +118,7 @@ Acceptance:
 - The slow tier runs the full space.
 - A deliberately broken expectation in each generator fails with a readable, reproducible name
   (seed and case).
-- Bugs found are filed as known bugs.
+- Bugs found are filed and marked.
 
 ## P3a · Lexical structure, literals, types (ch 02–04)
 ## P3b · Declarations and functions (ch 05–06)
@@ -104,15 +138,18 @@ Each P3 phase covers its chapters to `design.md` §1, §5 and §6:
   - **boundary:** the edge cases;
   - **within-chapter combinations:** those listed in `research/coverage-*.md`.
 - Port the matching peer-suite areas (`research/peer-suites.md`).
-- Move the chapter's TS language-level tests into the tree and delete the originals.
+- Move the language-level cases of the TS test files `contracts.md` assigns to the phase, into the
+  sections they test (even outside its chapters), and delete them from their files.
+- P3i writes its tests beside each std module.
 
 Acceptance:
 
 - Every thin or missing row of the chapter's `research/coverage-*.md` table is covered, or marked
   untestable with a reason.
 - The chapter's codes and sections are gone from both ratchet lists, or listed with a reason.
-- Every moved test's assertions are present in the tree.
-- Every failure the spec backs is a filed known bug.
+- Every assigned file holds no language-level case.
+- Every moved assertion is present in the tree.
+- Every failure the spec backs is filed and marked, with an id from the phase's block.
 - Spec questions are in `spec-questions.md`.
 
 ## P4a · Run-level combinations
@@ -127,7 +164,7 @@ Acceptance:
 - Every dimension value of §4 appears in the grid.
 - Every pair is covered in quick, every triple in slow.
 - Every context accepts every case that fits it.
-- Finds are filed as known bugs.
+- Finds are filed and marked, with no duplicate of a P3 bug.
 
 ## P4b · Checker-level equivalences
 
@@ -139,4 +176,19 @@ Acceptance:
 
 - Every type form in the checker's type union appears in a generic ≡ instantiated set.
 - Every spec-defined shorthand has an equivalence set.
-- Finds are filed as known bugs.
+- Finds are filed and marked, with no duplicate of a P3 bug.
+
+## P5 · One run path
+
+Over the TS tests remaining after P3, do `design.md` §7's "one way per job":
+
+- every snippet compile and run goes through the batched primitive;
+- one `codesOf`;
+- the duplicate helpers, loaders and run paths of `research/test-infrastructure.md` §5 are deleted
+  or folded in.
+
+Acceptance:
+
+- Each of those duplicates is gone, so `tsm` finds no reference to them.
+- The hand-written `_main` wrapper template appears nowhere.
+- Every test that passed before still passes.
