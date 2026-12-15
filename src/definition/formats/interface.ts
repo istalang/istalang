@@ -46,8 +46,30 @@ const keyType: z.ZodType<KeyType> = z.lazy(() =>
   ]),
 );
 
+/** A JSON value, an integer beyond a double's range a bigint, as the format's codec reads it. */
+export type JsonValue =
+  | null
+  | boolean
+  | number
+  | bigint
+  | string
+  | readonly JsonValue[]
+  | { readonly [key: string]: JsonValue };
+
+const jsonValue: z.ZodType<JsonValue> = z.lazy(() =>
+  z.union([
+    z.null(),
+    z.boolean(),
+    z.number(),
+    z.bigint(),
+    z.string(),
+    z.array(jsonValue),
+    z.record(z.string(), jsonValue),
+  ]),
+);
+
 /** A JSON Schema, as JSON. */
-const schema = z.json();
+const schema = jsonValue;
 
 const location = z.string();
 
@@ -57,7 +79,7 @@ const typed = z.strictObject({ type: keyType, schema });
 const parameter = z.strictObject({ name: z.string(), type: keyType, schema });
 
 /** A tool annotation (§9) on a declaration: its type's qualified name and its value as JSON. */
-const annotation = z.strictObject({ type: z.string(), value: z.json() });
+const annotation = z.strictObject({ type: z.string(), value: jsonValue });
 
 const start = z.strictObject({
   key: z.string(),
@@ -88,7 +110,7 @@ const extern = z.strictObject({
 });
 
 const constant = z.strictObject({
-  value: z.json(),
+  value: jsonValue,
   annotations: z.array(annotation),
   /** Where each JSON pointer into `value` is written. */
   locations: z.record(z.string(), location),
@@ -108,6 +130,5 @@ export type ProgramInterface = z.output<typeof programInterface>;
 export type InterfaceStart = z.output<typeof start>;
 export type InterfaceExtern = z.output<typeof extern>;
 export type InterfaceAnnotation = z.output<typeof annotation>;
-export type JsonSchema = z.output<typeof schema>;
 
 export const interfaceFormat = defineFormat('istalang-interface', 1, programInterface);

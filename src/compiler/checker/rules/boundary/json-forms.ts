@@ -333,6 +333,7 @@ export class JsonForms implements JsonCodecs {
       missing: { kind: declaresDefault(field) ? 'initializer' : this.#missing(type) },
       codec: annotations.fieldHas(field, 'jsonBigInt')
         ? {
+            kind: 'bigInt',
             write: this.callOf(codecHelpers.encodeBigInt, []),
             read: this.callOf(codecHelpers.decodeBigInt, []),
           }

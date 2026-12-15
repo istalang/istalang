@@ -9,14 +9,14 @@
  */
 
 import fc from 'fast-check';
-import type { JsonSchema } from '../definition/formats/interface.ts';
+import type { JsonValue } from '../definition/formats/interface.ts';
 
 type Schema = Readonly<Record<string, unknown>>;
 
 /** The values `schema` admits, its `$ref`s resolved in `types`. */
 export function admitted(
-  schema: JsonSchema,
-  types: Readonly<Record<string, JsonSchema>>,
+  schema: JsonValue,
+  types: Readonly<Record<string, JsonValue>>,
   depth = 3,
 ): fc.Arbitrary<unknown> {
   const own = schema as Schema;
@@ -40,7 +40,7 @@ export function admitted(
   for (const choice of ['anyOf', 'oneOf'] as const) {
     const members = own[choice];
     if (Array.isArray(members)) {
-      return fc.oneof(...members.map((member) => admitted(member as JsonSchema, types, depth)));
+      return fc.oneof(...members.map((member) => admitted(member as JsonValue, types, depth)));
     }
   }
   if (Object.keys(own).length === 0) {
@@ -52,7 +52,7 @@ export function admitted(
 /** A value of a schema with a `type`. */
 function typed(
   own: Schema,
-  types: Readonly<Record<string, JsonSchema>>,
+  types: Readonly<Record<string, JsonValue>>,
   depth: number,
 ): fc.Arbitrary<unknown> {
   const type = Array.isArray(own.type) ? own.type.find((each) => each !== 'null') : own.type;
@@ -83,20 +83,20 @@ function typed(
 
 function arrayOf(
   own: Schema,
-  types: Readonly<Record<string, JsonSchema>>,
+  types: Readonly<Record<string, JsonValue>>,
   depth: number,
 ): fc.Arbitrary<unknown> {
   if (Array.isArray(own.prefixItems)) {
-    return fc.tuple(...own.prefixItems.map((item) => admitted(item as JsonSchema, types, depth)));
+    return fc.tuple(...own.prefixItems.map((item) => admitted(item as JsonValue, types, depth)));
   }
   return depth === 0
     ? fc.constant([])
-    : fc.array(admitted(own.items as JsonSchema, types, depth), { maxLength: 3 });
+    : fc.array(admitted(own.items as JsonValue, types, depth), { maxLength: 3 });
 }
 
 function objectOf(
   own: Schema,
-  types: Readonly<Record<string, JsonSchema>>,
+  types: Readonly<Record<string, JsonValue>>,
   depth: number,
 ): fc.Arbitrary<unknown> {
   if (own.additionalProperties !== undefined) {
@@ -104,11 +104,11 @@ function objectOf(
       ? fc.constant({})
       : fc.dictionary(
           fc.string({ minLength: 1, maxLength: 4 }),
-          admitted(own.additionalProperties as JsonSchema, types, depth),
+          admitted(own.additionalProperties as JsonValue, types, depth),
           { maxKeys: 3 },
         );
   }
-  const properties = (own.properties ?? {}) as Readonly<Record<string, JsonSchema>>;
+  const properties = (own.properties ?? {}) as Readonly<Record<string, JsonValue>>;
   const required = (own.required ?? []) as readonly string[];
   return fc.record(
     Object.fromEntries(

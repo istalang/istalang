@@ -29,6 +29,7 @@ import { noSubstitution } from '../../../checker/types/parts/substitution.ts';
 import { kindType, persistenceOf } from '../../../checker/types/type/functions/code-kinds.ts';
 import { awaitedOf, outcomeOf } from '../../../checker/types/type/functions/futures.ts';
 import type { FunctionType, Type } from '../../../checker/types/type/index.ts';
+import { ownItems } from '../../../program/modules.ts';
 import { startShapeOf } from '../../../syntax/declarations/function-roles.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { ConstantDeclaration, Declaration } from '../../../syntax/declarations/index.ts';
@@ -65,14 +66,10 @@ export interface Startable {
 
 /** Every function of the program's own modules a host may start, in module and source order. */
 export function startables(lowering: Lowering): readonly Startable[] {
-  return [...lowering.checker.program.modules].flatMap(([, module]) =>
-    module.isStd === true
-      ? []
-      : module.tree.root.items.flatMap((item) => {
-          const startable = startableOf(lowering, item);
-          return startable === undefined ? [] : [startable];
-        }),
-  );
+  return ownItems(lowering.checker.program).flatMap((item) => {
+    const startable = startableOf(lowering, item);
+    return startable === undefined ? [] : [startable];
+  });
 }
 
 /** `item` as a host would start it; undefined when it isn't startable. */

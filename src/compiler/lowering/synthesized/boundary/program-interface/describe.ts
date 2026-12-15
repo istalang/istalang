@@ -1,28 +1,24 @@
 /**
  * A program's lowering with its interface described (`ista build --interface`, proposal 26 §7;
- * synthesized/boundary/program-interface/description.ts): the lowering of ../../../lower.ts, the
- * constants a build exports walked for their JSON before the starts are listed, so each function
- * they hold is listed as a start whatever the build names; and the build's own program writing
- * their leaves (synthesized/boundary/program-interface/constant-leaves.ts), lowered apart, so the
- * module described holds none of it.
+ * description.ts): lowering's one pass (lower.ts), the constants a build exports walked before the
+ * starts are listed, so each function they hold is listed as a start whatever the build names; then
+ * the interface described from what the pass listed and the externs the Definition holds; and the
+ * build's own program writing every exported value's leaves (constant-leaves.ts), lowered apart, so
+ * the module described holds none of it.
  */
 
 import type { Definition } from '../../../../../definition/tables/index.ts';
 import type { Checker } from '../../../../checker/check.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import type { ConstantDeclaration } from '../../../../syntax/declarations/index.ts';
-import type { Lowering } from '../../../context.ts';
-import type { LoweringChecker } from '../../../declared-types.ts';
 import { type LoweringOptions, lowerProgram, lowerReached, tablesOf } from '../../../lower.ts';
-import { declaredNameOf, qualifiedNameOf } from '../../../tables/keys/names.ts';
 import { startableOf } from '../starts.ts';
-import { type ConstantExport, constantExportOf, type LeavesAnchor } from './constant-export.ts';
+import { type ConstantLeaf, leavesIn } from './constant-export.ts';
 import { listConstantLeaves } from './constant-leaves.ts';
 import {
-  type DescribedConstant,
-  type DescribedExtern,
   type DescribedInterface,
-  Description,
+  declarationLocation,
+  describedInterface,
+  exportedConstants,
 } from './description.ts';
 
 /** A program lowered with its interface described (`describeProgram`). */
@@ -33,14 +29,15 @@ export interface DescribedProgram {
   /** Those of the constant names naming none. */
   readonly unnamedConstants: readonly string[];
   readonly described: DescribedInterface;
-  /** The program writing the exported values' leaves; none without leaves. */
+  /** The program writing the exported values' leaves, in `leaves`' order; none without leaves. */
   readonly leaves: ExportedLeaves | undefined;
 }
 
-/** The program writing exported values' leaves, and how many it gives. */
-export interface ExportedLeaves {
+/** The program writing exported values' leaves, the leaves in the order it writes them, and where it stands. */
+interface ExportedLeaves {
   readonly definition: Definition;
-  readonly count: number;
+  readonly leaves: readonly ConstantLeaf[];
+  readonly location: string;
 }
 
 /** What a program's interface asks of it: its roots, and the constants exported. */
@@ -52,15 +49,6 @@ export interface DescribedRoots {
   readonly constants: readonly string[];
 }
 
-/** What describing a program keeps of its lowering, made before its starts are listed. */
-interface Prepared {
-  readonly description: Description;
-  readonly exported: ConstantExport;
-  readonly constants: readonly DescribedConstant[];
-  readonly externs: readonly DescribedExtern[];
-  readonly unnamedConstants: readonly string[];
-}
-
 /**
  * The Definition `lowerStarts` gives, its interface described, with the top-level constants
  * `roots.constants` names exported: each function they hold is listed as a start.
@@ -70,85 +58,67 @@ export function describeProgram(
   roots: DescribedRoots,
   options: LoweringOptions = {},
 ): DescribedProgram {
-  const lowered = lowerProgram(checker, roots, options, (lowering) =>
-    prepared(lowering, roots.constants),
-  );
-  const { description, exported, constants, externs, unnamedConstants } = lowered.prepared;
-  const { anchor, leaves } = exported;
+  const lowered = lowerProgram(checker, roots, options, (pass) => {
+    const exported = exportedConstants(pass, roots.constants);
+    const starts = exported.functions.flatMap((target) => {
+      const startable = startableOf(pass, target);
+      return startable === undefined ? [] : [startable];
+    });
+    return { starts, prepared: { lowering: pass, exported } };
+  });
+  const { lowering, exported } = lowered.prepared;
+  const described = describedInterface(lowering, {
+    listed: lowered.listed,
+    held: hostExternKeys(lowered.definition),
+    exported,
+  });
+  const leaves = exportedJsonsOf(described).flatMap(leavesIn);
+  const { anchor } = described;
   return {
     definition: lowered.definition,
     unnamed: lowered.unnamed,
-    unnamedConstants,
-    described: {
-      starts: description.starts(lowered.listed),
-      externs,
-      constants,
-      types: description.types(),
-      problems: description.problems,
-    },
+    unnamedConstants: exported.unnamed,
+    described,
     leaves:
       anchor === undefined || leaves.length === 0
         ? undefined
         : {
             definition: lowerConstantLeaves(checker, anchor, leaves, options),
-            count: leaves.length,
+            leaves,
+            location: declarationLocation(lowering, anchor),
           },
   };
 }
 
-/** What describing makes of `lowering` before its starts are listed, and the starts it adds. */
-function prepared(lowering: Lowering, names: readonly string[]) {
-  const exported = constantExportOf(lowering);
-  const description = new Description(lowering, exported);
-  const found = exportedConstants(lowering.checker, names);
-  const constants = found.map(({ declaration }) => description.constant(declaration));
-  const externs = description.externs();
-  const starts = description.functions.flatMap((target) => {
-    const startable = startableOf(lowering, target);
-    return startable === undefined ? [] : [startable];
-  });
-  const unnamedConstants = names.filter((name) => !found.some((each) => each.name === name));
-  return {
-    starts,
-    prepared: { description, exported, constants, externs, unnamedConstants } satisfies Prepared,
-  };
+/** Every exported value's JSON of `described`: each constant's and its annotations', each extern's annotations'. */
+function exportedJsonsOf(described: DescribedInterface) {
+  return [
+    ...described.constants.flatMap(({ json, annotations }) => [
+      json,
+      ...annotations.map((each) => each.json),
+    ]),
+    ...described.externs.flatMap(({ annotations }) => annotations.map((each) => each.json)),
+  ];
+}
+
+/** The keys of the host externs `definition` holds. */
+export function hostExternKeys(definition: Definition): ReadonlySet<string> {
+  return new Set(
+    definition.functions.flatMap((entry) =>
+      entry.kind === 'extern' && entry.host !== undefined ? [entry.key] : [],
+    ),
+  );
 }
 
 /** The program giving `leaves` (constant-leaves.ts), standing at `anchor`. */
 function lowerConstantLeaves(
   checker: Checker,
-  anchor: LeavesAnchor,
-  leaves: ConstantExport['leaves'],
+  anchor: NonNullable<DescribedInterface['anchor']>,
+  leaves: readonly ConstantLeaf[],
   options: LoweringOptions,
 ): Definition {
   const tables = tablesOf(checker, false, options);
   listConstantLeaves({ checker, tables }, anchor, leaves);
   lowerReached(checker, tables);
   return tables.finish({ kind: 'program' });
-}
-
-/**
- * The top-level constants of the program's own modules `names` names, as a person names one: by
- * its qualified name, or its name alone; each with the name that found it.
- */
-function exportedConstants(
-  checker: LoweringChecker,
-  names: readonly string[],
-): readonly { readonly name: string; readonly declaration: ConstantDeclaration }[] {
-  const declared = [...checker.program.modules].flatMap(([, module]) =>
-    module.isStd === true
-      ? []
-      : module.tree.root.items.flatMap((item) =>
-          item.kind === 'VariableDeclaration' ? [item] : [],
-        ),
-  );
-  return names.flatMap((name) =>
-    declared
-      .filter(
-        (declaration) =>
-          name === qualifiedNameOf(checker, declaration) ||
-          name === declaredNameOf(checker, declaration).name,
-      )
-      .map((declaration) => ({ name, declaration })),
-  );
 }

@@ -11,7 +11,6 @@
  * know which to clear.
  */
 
-import type { JsonSchema } from '../definition/formats/interface.ts';
 import type { Definition } from '../definition/tables/index.ts';
 import {
   compareDiagnostics,
@@ -36,8 +35,8 @@ import {
 } from './lowering/synthesized/boundary/program-interface/assemble.ts';
 import { constantLeavesKey } from './lowering/synthesized/boundary/program-interface/constant-leaves.ts';
 import {
+  type DescribedRoots,
   describeProgram,
-  type ExportedLeaves,
 } from './lowering/synthesized/boundary/program-interface/describe.ts';
 import { optimize } from './optimizer/index.ts';
 import type { ConstantReading } from './program/constant-checks.ts';
@@ -116,29 +115,50 @@ export function formattingOf(program: Program, id: ModuleId) {
 
 /** A program compiled for running, or why it couldn't be. */
 type Compilation =
-  | { readonly kind: 'compiled'; readonly definition: Definition }
+  | {
+      readonly kind: 'compiled';
+      readonly definition: Definition;
+      /** Its interface, when asked to describe it (`ista build --interface`). */
+      readonly described?: DescribedBuild;
+    }
   /** Some module has errors; `diagnose` lists them. */
   | { readonly kind: 'failed' }
   /** The entry module declares no `live async fn main()` (§17.1), and no start was named. */
   | { readonly kind: 'noMain' }
   /** Each of `names` names no function a host may start (§17.3). */
-  | { readonly kind: 'unstartable'; readonly names: readonly string[] };
+  | { readonly kind: 'unstartable'; readonly names: readonly string[] }
+  /** Each of `names` names no top-level constant of the program's own modules. */
+  | { readonly kind: 'unconstant'; readonly names: readonly string[] };
+
+/**
+ * A compiled program's interface: the build's own program writing its exported values' leaves,
+ * started by `key`, which only a run can give; and the interface, given the text that run's outcome
+ * is (none without leaves).
+ */
+export interface DescribedBuild {
+  readonly leaves:
+    | { readonly definition: Definition; readonly key: string; readonly location: string }
+    | undefined;
+  readonly interfaceOf: (written: string | undefined) => InterfaceOutcome;
+}
 
 const compiled = new WeakMap<Program, Map<string, Compilation>>();
 
 /**
  * The Definition that runs `entry`'s `main`, when the program has no errors (§17.1); with
  * `starts`, of only the functions those name (`namesStart`, `ista build --start`), `main` among them
- * only if named, so a program a host only starts by name needs none.
+ * only if named, so a program a host only starts by name needs none; with `describe`, its interface
+ * described too, the top-level constants it names exported, each function they hold kept as a start.
  */
 export function compileProgram(
   program: Program,
   entry: ModuleId,
   starts?: readonly string[],
+  describe?: { readonly constants: readonly string[] },
 ): Compilation {
   const byRoots = memo(compiled, program, () => new Map<string, Compilation>());
-  return memo(byRoots, JSON.stringify([entry, starts ?? null]), () =>
-    compile(program, entry, starts),
+  return memo(byRoots, JSON.stringify([entry, starts ?? null, describe ?? null]), () =>
+    compile(program, entry, starts, describe),
   );
 }
 
@@ -146,11 +166,18 @@ function compile(
   program: Program,
   entry: ModuleId,
   starts: readonly string[] | undefined,
+  describe: { readonly constants: readonly string[] } | undefined,
 ): Compilation {
   if (hasErrors(program)) {
     return { kind: 'failed' };
   }
   const main = mainOf(program, entry);
+  if (starts === undefined && main === undefined) {
+    return { kind: 'noMain' };
+  }
+  if (describe !== undefined) {
+    return compiledDescribed(program, { main, names: starts, constants: describe.constants });
+  }
   if (starts === undefined) {
     return main === undefined
       ? { kind: 'noMain' }
@@ -162,41 +189,9 @@ function compile(
     : { kind: 'unstartable', names: unnamed };
 }
 
-/** A program compiled with its interface described, or why it couldn't be. */
-export type DescribedCompilation =
-  | {
-      readonly kind: 'described';
-      readonly definition: Definition;
-      /**
-       * The program writing the exported values' leaves, which the build runs, starting it by
-       * `key`; none without leaves.
-       */
-      readonly leaves: (ExportedLeaves & { readonly key: string }) | undefined;
-      /** The interface, given the JSON the leaves' program wrote, in order. */
-      readonly interfaceOf: (leaves: readonly JsonSchema[]) => InterfaceOutcome;
-    }
-  | Exclude<Compilation, { readonly kind: 'compiled' }>
-  /** Each of `names` names no top-level constant of the program's own modules. */
-  | { readonly kind: 'unconstant'; readonly names: readonly string[] };
-
-/**
- * `compileProgram`'s Definition with the program's interface described (`ista build --interface`),
- * the top-level constants `constants` names exported, each function they hold kept as a start.
- */
-export function compileDescribed(
-  program: Program,
-  entry: ModuleId,
-  starts: readonly string[] | undefined,
-  constants: readonly string[],
-): DescribedCompilation {
-  if (hasErrors(program)) {
-    return { kind: 'failed' };
-  }
-  const main = mainOf(program, entry);
-  if (starts === undefined && main === undefined) {
-    return { kind: 'noMain' };
-  }
-  const lowered = describeProgram(checkProgram(program), { main, names: starts, constants });
+/** `program` compiled from `roots` with its interface described (`compileProgram`). */
+function compiledDescribed(program: Program, roots: DescribedRoots): Compilation {
+  const lowered = describeProgram(checkProgram(program), roots);
   if (lowered.unnamed.length > 0) {
     return { kind: 'unstartable', names: lowered.unnamed };
   }
@@ -204,19 +199,27 @@ export function compileDescribed(
     return { kind: 'unconstant', names: lowered.unnamedConstants };
   }
   const definition = optimize(lowered.definition);
+  const { leaves, described } = lowered;
   return {
-    kind: 'described',
+    kind: 'compiled',
     definition,
-    leaves:
-      lowered.leaves === undefined
-        ? undefined
-        : {
-            ...lowered.leaves,
-            definition: optimize(lowered.leaves.definition),
-            key: constantLeavesKey,
-          },
-    interfaceOf: (leaves) =>
-      assembledInterface(lowered.described, { definition, packages: program.packages, leaves }),
+    described: {
+      leaves:
+        leaves === undefined
+          ? undefined
+          : {
+              definition: optimize(leaves.definition),
+              key: constantLeavesKey,
+              location: leaves.location,
+            },
+      interfaceOf: (written) =>
+        assembledInterface(described, {
+          definition,
+          packages: program.packages,
+          leaves: leaves?.leaves ?? [],
+          written,
+        }),
+    },
   };
 }
 
