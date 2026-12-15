@@ -1,0 +1,18 @@
+# A parameter writing no word of its own (§6.1): a rest parameter kept is an error offering a `clone`
+# (5189), a cloned one none; a pack kept is an error, one only handed on as a pack none, as it
+# carries its items' words (§8.1).
+
+shared struct Keeper { kept: Array<Array<Int>> = [] }
+fn keepAll(into: Keeper, ...xs: Array<Int>): into->kept.push(xs)
+#~^ 5189 `...xs: Array<Int>`
+fn keepAClone(into: Keeper, ...xs: Array<Int>): into->kept.push(clone(xs))
+
+fn recorder<...A>(recorded: Shared<Array<A>>) -> Int:
+  fn answer(...arguments: A): recorded->value.push(arguments)
+  #~^ 5189 `...arguments: A`
+  0
+fn cloningRecorder<...A>(recorded: Shared<Array<A>>) -> Int:
+  fn answer(...arguments: A): recorded->value.push(clone(arguments))
+  0
+fn logged<...A, R>(esc f: fn(...A) -> R) -> fn(...A) -> R:
+  fn(...args: A) -> R: f(...args)

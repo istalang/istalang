@@ -1,0 +1,18 @@
+#@ spec: §6.1
+# A mock's replacement writes only the handles its target may write (§18): one writing a handle the
+# target does not, its argument's or a context constant's, is refused (5187); one writing its own
+# state, what it captured, is fine.
+
+import Box, journal from './mock-support'
+import mock, Suite, test, Test from '/std/testing'
+
+fn fresh(b: Box) -> Int: b->n
+
+@Suite{"s"}
+fn suite() -> Array<Test>: [
+  test("writes its argument", async fn(): { const m = mock(fresh, fn(b: Box): { b->n = 1; 1 }); drop m })
+  #~^ 5187 `fn(b: Box): { b->n = 1; 1 }`
+  test("writes a journal", async fn(): { const m = mock(fresh, fn(b: Box): { journal->xs.push(1); 1 }); drop m })
+  #~^ 5187 `fn(b: Box): { journal->xs.push(1); 1 }`
+  test("writes what it captured", async fn(): { const seen = new Box{n: 0}; const m = mock(fresh, fn(b: Box): { seen->n = b->n; 1 }); drop m })
+]
