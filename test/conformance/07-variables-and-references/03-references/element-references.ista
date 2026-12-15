@@ -1,0 +1,49 @@
+#@ outcome: "[3, 2] 3 5 5 [5, 2] [[0, 9]]"
+# An element passed by `&` is a place of its own, lent to the call (§7.3): changed where it is, so
+# a closure reading the container during the call sees the change. Elements of two containers
+# swap. A shared struct's value and its elements are places in the same way (§10.2).
+
+import * as runtime from '/std/runtime'
+
+fn swap(first: &Int, second: &Int):
+  const kept = first
+  first = second
+  second = kept
+
+fn bumpTwice(value: &Int):
+  value += 1
+  value += 1
+
+fn setThenPeek(value: &Int, peek: fn() -> Int) -> Int:
+  value = 5
+  peek()
+
+fn show(xs: Array<Int>) -> String:
+  "[" + [for x in xs: String(x)].join(", ") + "]"
+
+live async fn main() -> String:
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> String:
+  let xs = [1, 2]
+  let ys = [3]
+  swap(&xs[0], &ys[0])
+  let counts = ["a": 1]
+  bumpTwice(&counts["a"])
+  let m = ["a": 1]
+  const peek = fn() -> Int: m["a"]
+  const seen = setThenPeek(&m["a"], peek)
+  const shared = new Shared{value: [1, 2]}
+  shared->value[0] = 5
+  let grid = [[0, 0]]
+  bumpTwice(&grid[0][1])
+  grid[0][1] += 7
+  const parts = [
+    show(xs)
+    String(counts["a"])
+    String(seen)
+    String(m["a"])
+    show(shared->value)
+    "[" + [for row in grid: show(row)].join(", ") + "]"
+  ]
+  parts.join(" ")

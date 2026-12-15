@@ -1,0 +1,19 @@
+# A type argument must meet its parameter's constraints (§8.1, §8.2): a call's, here a string
+# with no `zero`, and a type's, here a slot, which isn't Sendable (§7.4).
+
+import * as runtime from '/std/runtime'
+
+trait Monoid:
+  fn Self.zero() -> Self
+  fn op_add(left: Self, right: Self) -> Self
+
+struct Envelope<T: Sendable> { value: T }
+
+fn sum2<T: Monoid>(a: T, b: T) -> T: T.zero() + a + b
+
+ista fn open(envelope: Envelope<Slot<Int>>) -> Int: 1
+#~^ 5101 `Envelope<Slot<Int>>`
+
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main(): const total = sum2("a", "b")
+#~^ 5101 `sum2("a", "b")`

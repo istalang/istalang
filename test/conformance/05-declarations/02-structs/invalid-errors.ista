@@ -1,0 +1,21 @@
+# An `Error`'s `trace` defaults to the frames where it is built (§5.2, §12), which compile time
+# can't compute: a top-level constant can't be an Error built that way. Its other fields are
+# required.
+
+import * as runtime from '/std/runtime'
+
+struct Note { message: String, trace: String }
+
+const failure = Error{message: "m", code: "c"}
+#~^ 5026 `Error{message: "m", code: "c"}`
+
+fn note() -> Note: Note{message: "m"}
+#~^ 5014 `Note`
+
+fn uncoded() -> Error: Error{message: "m"}
+#~^ 5014 `Error`
+
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main():
+  const kept = note()
+  _ = kept

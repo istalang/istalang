@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { invalidPrograms, runPrograms } from '../../../../../../test/corpus/programs.ts';
+import { invalidPrograms, runPrograms } from '../../../../../../test/conformance/harness/tree.ts';
 import { slowTestTimeout } from '../../../../../../test/timeouts.ts';
 import {
   reportedNothing,

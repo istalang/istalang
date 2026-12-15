@@ -14,7 +14,7 @@ import {
   ShutdownRequest,
 } from 'vscode-languageserver/node';
 import { brokenText } from '../../../test/broken.ts';
-import { corpusFiles } from '../../../test/corpus/programs.ts';
+import { conformanceFiles } from '../../../test/conformance/harness/tree.ts';
 import { slowTestTimeout } from '../../../test/timeouts.ts';
 import { tempProject } from '../../project/project.test-kit.ts';
 import { checked, fileUriOf, projectProgram } from './diagnostics.test-kit.ts';
@@ -59,7 +59,7 @@ describe('the diagnostics an open document gets', () => {
     await client.open(uri, '');
     await opened;
     await fc.assert(
-      fc.asyncProperty(brokenText(corpusFiles.map(({ text }) => text)), async (text) => {
+      fc.asyncProperty(brokenText(conformanceFiles.map(({ text }) => text)), async (text) => {
         const published = client.nextDiagnostics(uri);
         await client.change(uri, text);
         expect(await published).toEqual(checkedAs(root, text));

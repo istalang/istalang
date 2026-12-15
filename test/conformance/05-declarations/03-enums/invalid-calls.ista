@@ -1,0 +1,82 @@
+# A variant is built only by its call (§5.3): braces after its name, `Ok{42}`, `Ok{v}`,
+# `Rejected{v}` or `Approved{1}`, name the call they mean, and leave no field missing and no type
+# argument to infer. A variant without fields takes no arguments, and a call needs the arguments its
+# fields do. A call's written type arguments are counted
+# once, and their constraints met, with or without fields. A failed call of a
+# variant with fields can't be spawned for its own failure only, and a field's `&`, refused, takes
+# no reference.
+
+enum Verdict:
+  Approved
+  Rejected(by: String, reason = "no reason given")
+
+enum Box<A, B>:
+  Val(x: A)
+
+enum Gate<T: Sendable>:
+  Open
+
+shared struct Lock:
+  n: Int
+
+enum Keyed<K in "a" | "b">:
+  Nil
+
+enum Held:
+  Of(x: &Int)
+  #~^ 2004 `&Int`
+
+fn f(v: Int) -> Int:
+  const a: Result<Int> = Ok{42}
+  #~^ 5139 `Ok{42}`
+  const b: Result<Int> = Ok{(v)}
+  #~^ 5139 `Ok{(v)}`
+  const c: Result<Int> = Ok{v}
+  #~^ 5139 `Ok{v}`
+  const d: Verdict = Approved(1)
+  #~^ 5004 `Approved(1)`
+  const e: Verdict = Rejected()
+  #~^ 5004 `Rejected()`
+  const h: Result<String> = Ok{"a"}
+  #~^ 5139 `Ok{"a"}`
+  const i: Verdict = Rejected{v}
+  #~^ 5139 `Rejected{v}`
+  const j: Verdict = Verdict.Approved{42}
+  #~^ 5139 `Verdict.Approved{42}`
+  v
+
+fn typed():
+  const a = Box.Val<Int>(1)
+  #~^ 5020 `Box.Val<Int>(1)`
+  const b = Gate.Open<Lock>()
+  #~^ 5101 `Gate.Open<Lock>()`
+  const c = Keyed.Nil<"c">()
+  #~^ 5131 `Keyed.Nil<"c">()`
+  _ = a
+  _ = b
+  _ = c
+
+ista fn spawned():
+  _ = spawn { Verdict.Rejected() }
+  #~^ 5004 `Verdict.Rejected()`
+  _ = spawn { Verdict.Rejected(1) }
+  #~^ 5001 `1`
+
+fn held() -> Held: Held.Of(1)
+
+enum Node:
+  Group(title: String, open: Bool = false, ...children: Array<Node>)
+
+fn unexpected(v: Int, t: String) -> Node:
+  const a = Result.Ok{42}
+  #~^ 5139 `Result.Ok{42}`
+  const b = Result.Ok{v}
+  #~^ 5139 `Result.Ok{v}`
+  _ = a
+  _ = b
+  Node.Group{t}
+  #~^ 5139 `Node.Group{t}`
+
+import * as runtime from '/std/runtime'
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main(): 0

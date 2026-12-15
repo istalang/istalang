@@ -113,9 +113,9 @@ export function everyStdProgram(): Program {
   return programOf('main', imports.join('\n'), false);
 }
 
-/** Every corpus program's path, one program per file. */
+/** Every conformance module's path, one module per file. */
 export function corpusPaths(): readonly string[] {
-  return findSources(resolve(repoRoot, 'test/corpus'), '.ista');
+  return findSources(resolve(repoRoot, 'test/conformance'), '.ista');
 }
 
 /** The program of the corpus file at `path`, loaded as `ista check` would. */

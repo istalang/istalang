@@ -1,0 +1,44 @@
+# Variance (§8.1): a handle, a map's keys and a member parameter are invariant, a function's
+# parameter is contravariant, and a one-element tuple converts only at the top. Only an extern
+# value, a struct or an enum takes `gives` or `takes`, and a struct's or an enum's must agree with
+# what its values hold. A shared struct is a handle whatever it holds, as the inbox module's are.
+import * as inbox from '/std/inbox'
+
+type Status = "draft" | "sent"
+
+extern shared struct Handle<gives T>
+#~^ 5260 `T`
+shared struct Counter<takes T> { value: T }
+#~^ 5260 `T`
+fn identity<gives T>(x: T) -> T: x
+#~^ 5261 `T`
+trait Source<takes T> { fn next(self: Self) -> T }
+#~^ 5261 `T`
+type Alias<gives T> = Array<T>
+#~^ 5261 `T`
+struct Sink<gives T> { take: fn(T) -> Unit }
+#~^ 5262 `T`
+struct Tagged<gives S in Status> { tag: S }
+#~^ 5262 `S`
+struct Reader<T> { read: fn(T) -> Unit }
+
+ista fn bad(
+  slot: Slot<Int>
+  keys: Map<String, Int>
+  singles: Array<(Int,)>
+  reader: Reader<Int>
+  counter: Counter<Int>
+  box: inbox.Inbox<Int>
+):
+  const wide: Slot<Int?> = slot
+  #~^ 5001 `slot`
+  const wideKeys: Map<String?, Int> = keys
+  #~^ 5001 `keys`
+  const unwrapped: Array<Int> = singles
+  #~^ 5001 `singles`
+  const r: Reader<Int?> = reader
+  #~^ 5001 `reader`
+  const c: Counter<Int?> = counter
+  #~^ 5001 `counter`
+  const b: inbox.Inbox<Int?> = box
+  #~^ 5001 `box`

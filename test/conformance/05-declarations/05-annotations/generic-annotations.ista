@@ -1,0 +1,25 @@
+#@ outcome: 3
+# An annotation is a struct value of any struct (§5.5): a generic one without fields is given
+# its type arguments as its value is (§5.2). A struct declaration takes any annotation, kept for
+# tools, and sees its type parameters; a field's and a function's name the types they mean, on
+# their own line or before their item on its line.
+
+import * as runtime from '/std/runtime'
+
+struct Tag<T>
+
+struct Note { text: String }
+
+@Tag<T>
+@Note{"kept for tools"}
+struct Box<T> { item: T @Tag<Box<Int>> }
+
+@Tag<(Int, String)>
+fn unboxed<U>(box: Box<U>, _tag: Tag<U>) -> U: box.item
+
+live async fn main() -> Int:
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> Int:
+  const tag: Tag<Int> = Tag<Int>
+  unboxed(Box{item: 3}, tag) + unboxed(Box{item: 0}, Tag)

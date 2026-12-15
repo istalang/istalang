@@ -1,0 +1,38 @@
+#@ outcome: "8 | true false | 5 | 7"
+# disable-ista-formatter
+# A closure inside a closure shares the outermost `let` (§6.4); copies of one closure compare
+# equal and separate closures don't; a later write is seen by the closure, and a captured
+# function-typed `let` is read at call time.
+
+fn nested() -> Int:
+  let x = 1
+  const outer = fn(): {
+    const inner = fn(): { x += 2; x }
+    inner() + inner()
+  }
+  outer()
+
+fn eq() -> String:
+  let c = 0
+  c += 0
+  const a = fn(): c
+  const b = a
+  const d = fn(): c
+  String(a == b) + " " + String(a == d)
+
+fn mut() -> Int:
+  let x = 1
+  const f = fn(): x
+  x = 5
+  f()
+
+fn reassigned() -> Int:
+  let f = fn(): 1
+  const g = fn(): f()
+  f = fn(): 7
+  g()
+
+import * as runtime from '/std/runtime'
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main():
+  String(nested()) + " | " + eq() + " | " + String(mut()) + " | " + String(reassigned())

@@ -1,0 +1,18 @@
+# A target can't fail to match, at the top level or in a body: an array, an alternative, a range
+# or a variant is refused there once, and reading the names it would bind reports nothing more
+# (§11.3, §4.5).
+
+const [a, b] = [1, 2]
+#~^ 5203 `[a, b]`
+const (c, 0) | (0, c) = (1, 0)
+#~^ 5203 `(c, 0) | (0, c)`
+const everything = [a, b, c]
+
+fn body(xs: Array<Int>, pair: (Int, Int), maybe: Int?) -> Int:
+  const [first, ...rest] = xs
+  #~^ 5203 `[first, ...rest]`
+  const none = maybe
+  #~^ 5203 `none`
+  let (x, 1..=5) = pair
+  #~^ 5009 `x` #~^ 5203 `1..=5`
+  first + rest.length() + x

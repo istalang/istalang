@@ -1,17 +1,13 @@
 /**
  * The Istalang sources of the spec and the guide: their fenced examples, read from the text in hand
- * by the extractor the spec-example tests read them with (test/corpus/spec-examples.ts), so the
+ * by the extractor the spec-example tests read them with (test/spec-examples.ts), so the
  * rewriter reaches exactly the code those tests check, by the one rule that finds it.
  *
  * Each code line maps to where the extractor found it in the document. A line break an edit writes
  * takes the fence's indentation, so new lines stay inside the fence.
  */
 
-import {
-  documentPaths,
-  extractExamples,
-  type SpecExample,
-} from '../../../test/corpus/spec-examples.ts';
+import { documentPaths, extractExamples, type SpecExample } from '../../../test/spec-examples.ts';
 import { type Embed, type Embedding, embeddingOf } from '../embedding.ts';
 
 /** The examples `contents` holds, when `path` is one of the documents holding examples. */

@@ -1,0 +1,13 @@
+# `x is Pattern`'s bindings exist only where the match is known to have succeeded (§11.3): never
+# after the `if`, and never through `or`.
+
+enum Shape { Circle(radius: Int), Square(side: Int) }
+
+fn afterIf(shape: Shape) -> Int:
+  if shape is Circle(radius): return radius
+  radius
+  #~^ 4003 `radius`
+
+fn throughOr(shape: Shape, wide: Bool) -> Int:
+  if shape is Circle(radius) or wide: radius else: 0
+  #~^ 4004 `radius`

@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import { batchOf } from './batch.ts';
+
+const imports = "import * as runtime from '/std/runtime'\n";
+
+/** A whole program whose `main` gives `value`. */
+function giving(value: number): string {
+  return `${imports}live async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: ${value}\n`;
+}
+
+/** A test module of one suite titled `title`, holding `tests`. */
+function suite(title: string, tests: string): string {
+  return [
+    "import Suite, Test, test, failing, assertEq from '/std/testing'",
+    `@Suite{"${title}"}`,
+    `fn tests() -> Array<Test>: [${tests}]`,
+  ].join('\n');
+}
+
+describe('a batch of whole programs', () => {
+  it('runs each program’s main from the one build', async () => {
+    const batch = batchOf({ one: giving(1), two: giving(2) });
+    expect((await batch.observe('one')).ending).toEqual({ outcome: '1' });
+    expect((await batch.observe('two')).ending).toEqual({ outcome: '2' });
+  });
+
+  it('builds a program alone when a case beside it doesn’t build, naming that case', async () => {
+    const batch = batchOf({ good: giving(3), broken: `${giving(4)}fn bad(): nope\n` });
+    expect((await batch.observe('good')).ending).toEqual({ outcome: '3' });
+    await expect(batch.observe('broken')).rejects.toThrow("broken can't be built:");
+  });
+});
+
+describe('a batch of suites', () => {
+  it('gives each report to the module declaring its suite, whatever the suites are titled', async () => {
+    const batch = batchOf({
+      'first.test.ista': suite('same', 'test("a", fn(): assertEq(1, 1))'),
+      'second.test.ista': suite('same', 'test("b", fn(): assertEq(1, 2))'),
+    });
+    const byCase = await batch.tests();
+    expect(byCase.get('first.test.ista')?.map(({ outcome }) => outcome.kind)).toEqual(['passed']);
+    expect(byCase.get('second.test.ista')?.map(({ outcome }) => outcome.kind)).toEqual(['failed']);
+  });
+
+  it('passes a test marked failing while it fails, and fails it once it passes', async () => {
+    const tests = [
+      'failing("B1: one is two", test("fails", fn(): assertEq(1, 2)))',
+      'failing("B2: fixed", test("passes", fn(): assertEq(1, 1)))',
+    ].join(', ');
+    const [fails, passes] =
+      (await batchOf({ 'm.test.ista': suite('s', tests) }).tests()).get('m.test.ista') ?? [];
+    expect(fails?.outcome).toMatchObject({ kind: 'failing', reason: 'B1: one is two' });
+    expect(passes?.outcome).toMatchObject({
+      kind: 'failed',
+      message: 'It passes, though marked failing (B2: fixed): remove the mark.',
+    });
+  });
+
+  it('reports a module whose suites don’t build alone, naming it', async () => {
+    const batch = batchOf({
+      'good.test.ista': suite('g', 'test("a", fn(): assertEq(1, 1))'),
+      'bad.test.ista': suite('b', 'test("a", fn(): nope())'),
+    });
+    const byCase = await batch.tests();
+    expect(byCase.get('good.test.ista')?.map(({ outcome }) => outcome.kind)).toEqual(['passed']);
+    expect(byCase.get('bad.test.ista')?.[0]?.outcome).toMatchObject({
+      kind: 'failed',
+      message: expect.stringContaining("bad.test.ista can't be built:"),
+    });
+  });
+});

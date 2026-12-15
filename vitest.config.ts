@@ -56,7 +56,7 @@ const slowTests = [
 export default defineConfig({
   plugins: [istaTextPlugin()],
   test: {
-    globalSetup: ['scripts/build-before-tests.ts'],
+    globalSetup: ['scripts/build-before-tests.ts', 'test/updating-setup.ts'],
     server: { deps: { external: [/\/dist\//u] } },
     testTimeout,
     reporters: ['default', new LimitReporter()],

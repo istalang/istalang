@@ -1,0 +1,5 @@
+fn quotient(a: Int, b: Int) -> Int: a // b
+#~^ 2073 `//`
+fn assign(n: &Int):
+  n //= 2
+  #~^ 2073 `//=`

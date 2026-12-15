@@ -12,7 +12,7 @@ tags: [language, spec, index]
 
 Oct 20, 2026 · @Ares
 
-Cross-references are written `§n` or `§n.m`; each names the section of that number below. The fenced code examples are test inputs (`test/corpus/spec-examples.ts`): their fences' info strings say whether one is a whole module, statements or a fragment.
+Cross-references are written `§n` or `§n.m`; each names the section of that number below. The fenced code examples are test inputs (`test/spec-examples.ts`): their fences' info strings say whether one is a whole module, statements or a fragment.
 
 - [Cheat sheet](00-cheat-sheet/00-cheat-sheet.md)
 - [1. Overview](01-overview/00-overview.md)

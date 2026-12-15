@@ -1,0 +1,27 @@
+#@ outcome: "1 222 34"
+# A slot (§15.1): an operation that can complete when it is called does so at once, and the others
+# wait in one queue, served in the order they came. When a value arrives, every waiting read
+# before the first waiting take yields it, and that take empties the slot; a put waiting on a full
+# slot fills it once a take empties it.
+
+import * as runtime from '/std/runtime'
+
+live async fn main() -> String:
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> String:
+  const s = Slot.create<Int>()
+  await s.put(1)
+  const first = await s.take()
+  const early = s.read()
+  const later = s.read()
+  const taking = s.take()
+  await s.put(2)
+  const second = await taking
+  const readTwice = String(await early) + String(await later)
+  const offer = s.put(3)
+  const waitingPut = s.put(4)
+  const third = await s.take()
+  await waitingPut
+  const fourth = await s.take()
+  String(first) + " " + readTwice + String(second) + " " + String(third) + String(fourth)

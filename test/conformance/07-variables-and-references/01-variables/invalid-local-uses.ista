@@ -1,0 +1,20 @@
+# A local's uses decide its open type arguments (proposal 21, Rule 3), but an empty literal whose
+# type flows out of its function with no use bounding it, into an inferred result or a parameter's
+# default, still needs its type written (5300); and uses no one type allows are an error at the
+# later one, naming the earlier.
+
+fn fresh(): []
+#~^ 5300 `[]`
+fn append(x: Int, xs = []): xs
+#~^ 5300 `[]`
+
+fn make():
+  const xs = []
+  #~^ 5300 `[]`
+  xs
+
+fn queried():
+  let xs = []
+  const found = xs.includes("a")
+  xs.push(1)
+  #~^ 5310 `xs.push(1)`

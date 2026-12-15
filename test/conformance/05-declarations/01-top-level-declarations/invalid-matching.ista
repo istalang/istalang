@@ -1,0 +1,49 @@
+# Pattern matching on unions (§5.1, §14): matches must cover every union member or literal,
+# Some is no longer a variant of T?, a guarded
+# case leaves its member in the remaining type, and ambiguous variant/generic/shape patterns fail.
+type Status = "draft" | "sent" | "failed"
+enum First { Shared, OnlyFirst }
+enum Second { Shared, OnlySecond }
+struct Box<T> { value: T }
+
+fn nonExhaustiveUnion(x: Int | String | Bool) -> Int:
+  match x:
+  #~^ 5400 `x`
+    case Int: 1
+    case String: 2
+
+fn nonExhaustiveLiterals(s: Status) -> Int:
+  match s:
+  #~^ 5400 `s`
+    case "draft": 1
+    case "sent": 2
+
+fn guardedNotNarrowed(x: Int?, flag: Bool) -> Int:
+  match x:
+    case None if flag: 0
+    case v: v + 1
+    #~^ 5016 `v + 1`
+
+fn removedSome(x: Int?) -> Int:
+  match x:
+    case Some{value}: value
+    #~^ 4000 `Some`
+    case None: 0
+
+fn sharedVariant(x: First | Second) -> Int:
+  match x:
+    case Shared: 1
+    #~^ 5418 `Shared`
+    case _: 0
+
+fn unannotatedGeneric(x: Box<Int> | Box<String>) -> Int:
+  match x:
+    case Box{value}: value
+    #~^ 5418 `Box{value}`
+    case _: 0
+
+fn ambiguousShape(x: { id: Int, a: Int } | { id: Int, b: String }) -> Int:
+  match x:
+    case struct{id}: id
+    #~^ 5418 `struct{id}`
+    case _: 0

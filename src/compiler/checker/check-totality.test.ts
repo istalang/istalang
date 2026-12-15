@@ -9,8 +9,8 @@ import { readFileSync } from 'node:fs';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { brokenText } from '../../../test/broken.ts';
-import { corpusDirectory, runPrograms } from '../../../test/corpus/programs.ts';
-import { specExamples } from '../../../test/corpus/spec-examples.ts';
+import { conformanceDirectory, runPrograms } from '../../../test/conformance/harness/tree.ts';
+import { specExamples } from '../../../test/spec-examples.ts';
 import { subsetSource } from '../../../test/subset.ts';
 import { slowTestTimeout } from '../../../test/timeouts.ts';
 import {
@@ -22,7 +22,7 @@ import {
 
 const corpusTexts = runPrograms.map((program) => program.text);
 
-const corpusFile = (path: string) => `${corpusDirectory}${path}`;
+const corpusFile = (path: string) => `${conformanceDirectory}${path}`;
 
 const selfReadingPrelude =
   'trait Tr<X> { fn tr(self: Self) -> X }\nstruct Box<T> { value: T }\nstruct Pair<A, B> { a: A, b: B }\n';
@@ -295,10 +295,10 @@ describe('checking is total', () => {
   it.each([
     'struct Box<T> { value: T }\nstruct Tree { value: Box<Int> }\ntype TreeData<D> = match D:\n  case Box<infer T[: T\n  case {}: { [F in keyof(D)]: TreeData<D[F]> }\nfn sum(t: TreeData<Tree>) -> Int: 1\n',
     // A comment cuts the line, so the rest of the function joins `S`'s own bound.
-    readFileSync(corpusFile('computed/loops-comprehensions-rest.ista'), 'utf8').replace(
-      'fn collect<S: {',
-      'fn collect<S: { # c',
-    ),
+    readFileSync(
+      corpusFile('11-control-flow-and-patterns/02-field-loops/loops-comprehensions-rest.ista'),
+      'utf8',
+    ).replace('fn collect<S: {', 'fn collect<S: { # c'),
   ])('explains a broken declaration reading itself: %#', (text) => {
     expect(unexplainedErrorTypes(text)).toEqual([]);
   });

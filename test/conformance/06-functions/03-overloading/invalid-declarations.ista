@@ -1,0 +1,20 @@
+# A method taking `self` by value clashes with one taking it by reference, as `x.f()` couldn't
+# choose (§6.3). A struct never holds itself, directly, through a tuple, or through another
+# struct (§5.2), and one growing its own type argument is endless (§8.1).
+
+struct P { x: Int }
+fn f(self: P): 1
+fn f(self: &P): 2
+#~^ 5105 `f`
+
+struct Node { next: Node }
+#~^ 5211 `next`
+struct Cell { pair: (Int, Cell) }
+#~^ 5211 `pair`
+struct A { b: B }
+#~^ 5211 `b`
+struct B { a: A }
+#~^ 5211 `a`
+struct Expanding<T> { next: Expanding<(T,)> }
+#~^ 5125 `next`
+struct HoldsExpanding { item: Expanding<Int> }

@@ -1,0 +1,29 @@
+#@ outcome: "1 2 | 1 1 | 0 9"
+# Futures are values (§6.1, §15.2): held in variables, fields and arrays, awaited as often as wanted,
+# since a future resolves once and stays resolved. `futures.first` races a list and gives the
+# position and value of the first to resolve; of several already resolved, the lowest position.
+
+import * as futures from '/std/futures'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
+
+struct Pending { label: String, done: Future<Int, Ista> }
+
+ista async fn after(wait: time.Duration, value: Int) -> Int:
+  await time.delay(wait)
+  value
+
+live async fn main() -> String:
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> String:
+  const slow = after(6ms, 1)
+  const fast = after(2ms, 2)
+  const pending = Pending{label: "slow", done: slow}
+  const raced = await futures.first([slow, fast])
+  const once = await pending.done
+  const twice = await slow
+  const ready = Slot.create<Int>()
+  await ready.put(9)
+  const both = await futures.first([ready.read(), ready.read()])
+  String(raced.0) + " " + String(raced.1) + " | " + String(once) + " " + String(twice) + " | " + String(both.0) + " " + String(both.1)

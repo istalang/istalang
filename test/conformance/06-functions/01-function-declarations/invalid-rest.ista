@@ -1,0 +1,25 @@
+# A rest parameter is the last, an Array<T> with no default; a spread fills only a rest parameter,
+# and a function value takes none (§6.1).
+fn first(...xs: Array<Int>, y: Int) -> Int: y
+#~^ 5115 `xs`
+
+fn wrong(...xs: Int) -> Int: xs
+#~^ 5116 `Int`
+
+fn defaulted(...xs: Array<Int> = [1]) -> Int: xs.length()
+#~^ 5117 `xs`
+
+fn fixed(a: Int) -> Int: a
+
+fn sum(...xs: Array<Int>) -> Int: xs.length()
+
+fn main():
+  const g = fixed
+  _ = fixed(...[1])
+  #~^ 5121 `[1]`
+  _ = g(...[1])
+  #~^ 5122 `[1]`
+  _ = sum(...["a"])
+  #~^ 5001 `["a"]`
+  _ = sum(1, "b")
+  #~^ 5001 `"b"`

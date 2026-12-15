@@ -1,0 +1,17 @@
+# What a context call carries crosses into its context, so its arguments and its result must be
+# sendable (§17.1): a runtime given as an argument, and a shared struct given back.
+
+import * as runtime from '/std/runtime'
+
+ista async fn opened(rt: runtime.Runtime) -> Int: 1
+#~^ 5610 `rt: runtime.Runtime`
+
+ista async fn sharedResult() -> Shared<Int>: new Shared{value: 1}
+
+live async fn main() -> Int:
+  const rt = await runtime.Runtime.open(runtime.hostStore())
+  const opening = rt.call("o1") opened(rt)
+  #~^ 5610 `opened(rt)` #~^ 5644 `rt`
+  const shared = rt.call("o1") sharedResult()
+  #~^ 5101 `rt.call("o1") sharedResult()`
+  1

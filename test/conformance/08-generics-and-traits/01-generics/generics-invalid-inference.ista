@@ -1,0 +1,15 @@
+# A type argument nothing decides can't be inferred where no local's uses could (§8.1), and an alias
+# of a union has no variants to qualify.
+
+import * as runtime from '/std/runtime'
+
+enum Color { Red, Green }
+
+fn empty<T>() -> T?: none
+
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main():
+  empty()
+  #~^ 5100 `empty()`
+  const d = Optional.None
+  #~^ 5104 `None`

@@ -1,0 +1,36 @@
+#@ outcome: "{\"a\":[{\"x\":2,\"y\":1}],\"b\":1} 6 9 | {\"x\":2,\"y\":3} 5 | 1 q"
+# An anonymous struct meets a trait through the trait's module or another type's, never its own
+# (§8.2): a function over an anonymous struct written through one alias serves every spelling of it,
+# a struct's value converted into it included. Anonymous structs are Encodable and Decodable as
+# structs are, keys sorted (§17.4), and a generic alias is a family: a struct with its arguments
+# substituted fits one member.
+
+import * as json from '/std/json'
+import * as runtime from '/std/runtime'
+
+type Point = { x: Int, y: Int }
+type Spot = Point
+type Pair<A, B> = { first: A, second: B }
+
+struct Pixel { y: Int, x: Int }
+struct Duo<T> { second: T, first: Int }
+
+trait Area { fn area(self: Self) -> Int }
+
+fn area(self: Point) -> Int: self.x * self.y
+
+fn show<T: Area>(v: T) -> Int: v.area()
+
+fn second(p: Pair<Int, String>) -> String: p.second
+
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main():
+  const shape: Spot = Pixel{x: 2, y: 3}
+  const back = json.parse<Point>("{\"y\": 4, \"x\": 5}")
+  const text = json.stringify(
+    struct{b: 1, a: [struct{x: 2, y: 1}]}
+  )
+  const x = match back:
+    case Ok(value): value.x
+    case Err(error): 0
+  text + " " + show(shape) + " " + show(struct{x: 3, y: 3}) + " | " + json.stringify(shape) + " " + x + " | " + Duo<String>{second: "q", first: 1}.first + " " + second(Duo<String>{second: "q", first: 1})

@@ -5,7 +5,7 @@
  */
 
 import { pathToFileURL } from 'node:url';
-import { corpusDirectory, corpusFiles } from '../../../test/corpus/programs.ts';
+import { conformanceDirectory, conformanceFiles } from '../../../test/conformance/harness/tree.ts';
 import { slowTestTimeout } from '../../../test/timeouts.ts';
 import { parse, scan } from '../../compiler/parser/parse.ts';
 import { type ModuleId, stdModuleId } from '../../compiler/program/module-ids.ts';
@@ -28,12 +28,12 @@ export interface OpenDocument {
 /** No document open: the corpus as it is on disk, one view of it for every test. */
 const corpusNothingOpen = new Map();
 
-export const corpusDocumentsOf = projectDocuments(corpusDirectory, () => corpusNothingOpen);
+export const corpusDocumentsOf = projectDocuments(conformanceDirectory, () => corpusNothingOpen);
 
 /** Every corpus module, by its file's URI, then every std module, by its document's (`uriOf`). */
 export const corpusDocuments: readonly OpenDocument[] = [
-  ...corpusFiles.map(({ name, text }) =>
-    openDocument(pathToFileURL(`${corpusDirectory}${name}`).href, text),
+  ...conformanceFiles.map(({ name, text }) =>
+    openDocument(pathToFileURL(`${conformanceDirectory}${name}`).href, text),
   ),
   ...Object.entries(stdModuleSources).map(([name, text]) =>
     openDocument(corpusDocumentsOf.uriOf(stdModuleId(name)), text),
@@ -56,7 +56,7 @@ export function sharedCorpusClient(): () => TestClient {
 }
 
 async function corpusClient(): Promise<TestClient> {
-  const client = await connectedClient(corpusDirectory);
+  const client = await connectedClient(conformanceDirectory);
   const diagnosed = Promise.all(corpusDocuments.map(({ uri }) => client.nextDiagnostics(uri)));
   await Promise.all(corpusDocuments.map(({ uri, text }) => client.open(uri, text)));
   await diagnosed;
@@ -64,7 +64,10 @@ async function corpusClient(): Promise<TestClient> {
 }
 
 /** The corpus project as `ista check` loads it, which the corpus client's documents equal. */
-export const corpusProgram: Program = projectProgramLoader(corpusDirectory)(new Map(), undefined);
+export const corpusProgram: Program = projectProgramLoader(conformanceDirectory)(
+  new Map(),
+  undefined,
+);
 
 /** A document of `corpusDocuments` that `corpusProgram` holds, with its module and tree there. */
 export interface ProgramDocument {

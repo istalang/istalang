@@ -1,0 +1,7 @@
+# Named arguments come after the positional ones and spreads (§6.1).
+fn f(a: Int, b: Int) -> Int:
+  a + b
+
+fn main():
+  _ = f(a: 1, 2)
+  #~^ 2050 `2`

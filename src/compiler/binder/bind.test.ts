@@ -8,9 +8,9 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { brokenText } from '../../../test/broken.ts';
-import namesLib from '../../../test/corpus/names/lib.ista';
-import namesMain from '../../../test/corpus/names/main.ista';
-import { specCode, specExamples } from '../../../test/corpus/spec-examples.ts';
+import namesLib from '../../../test/conformance/13-modules-and-packages/01-modules/names-lib.ista';
+import namesMain from '../../../test/conformance/13-modules-and-packages/01-modules/names-main.ista';
+import { specCode, specExamples } from '../../../test/spec-examples.ts';
 import { reportedNothing, reportedOnce } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { preludeModule } from '../../stdlib/stdlib-loader.ts';
@@ -29,7 +29,7 @@ import { bindProgram } from './bind.ts';
 import { binderDiagnostics as d } from './diagnostics.ts';
 import { bindModule } from './module/bind-module.ts';
 
-const corpus = { 'names/main': namesMain, 'names/lib': namesLib };
+const corpus = { 'names-main': namesMain, 'names-lib': namesLib };
 
 describe('binding reports, once and at the name', () => {
   it.each([
@@ -259,8 +259,8 @@ describe('valid programs bind without diagnostics', () => {
   });
 
   it('the names corpus, both modules', () => {
-    expect(boundReport(corpus, 'names/main')).toEqual(reportedNothing);
-    expect(boundReport(corpus, 'names/lib')).toEqual(reportedNothing);
+    expect(boundReport(corpus, 'names-main')).toEqual(reportedNothing);
+    expect(boundReport(corpus, 'names-lib')).toEqual(reportedNothing);
   });
 
   it('§20.1, its examples joined into one module', () => {
@@ -287,13 +287,13 @@ describe('totality', () => {
     ...specExamples.filter(({ form }) => form === 'module').map(({ code }) => code),
   ];
 
-  /** The prelude and `names/lib`, parsed once: each run's program reuses them as an edit would. */
-  const unbroken = preludeProgramOf({ 'names/lib': namesLib });
+  /** The prelude and `names-lib`, parsed once: each run's program reuses them as an edit would. */
+  const unbroken = preludeProgramOf({ 'names-lib': namesLib });
 
   it('binds programs broken at random without throwing, every diagnostic within the source', () => {
     fc.assert(
       fc.property(brokenText(texts), (text) => {
-        const program = preludeProgramOf({ main: text, 'names/lib': namesLib }, unbroken);
+        const program = preludeProgramOf({ main: text, 'names-lib': namesLib }, unbroken);
         const diagnostics = bindProgram(program).diagnosticsOf(idOf('main'));
         const outside = diagnostics.filter(({ span }) => span.start < 0 || span.end > text.length);
         expect(outside).toEqual([]);
@@ -306,14 +306,14 @@ describe('totality', () => {
 describe('incremental', () => {
   it('reuses the bindings and entities of every module an edit did not touch', () => {
     const before = preludeProgramOf(corpus);
-    const after = preludeProgramOf({ ...corpus, 'names/main': `${namesMain}\n` }, before);
+    const after = preludeProgramOf({ ...corpus, 'names-main': `${namesMain}\n` }, before);
     const treeOf = (program: typeof before, key: string) => moduleAt(program, key).tree;
     const bound = (program: typeof before, key: string) =>
       bindModule(treeOf(program, key), idOf(key));
-    expect(bound(after, 'names/lib')).toBe(bound(before, 'names/lib'));
-    expect(bound(after, 'names/main')).not.toBe(bound(before, 'names/main'));
+    expect(bound(after, 'names-lib')).toBe(bound(before, 'names-lib'));
+    expect(bound(after, 'names-main')).not.toBe(bound(before, 'names-main'));
     const shapeIn = (program: typeof before) =>
-      bindProgram(program).exportsOf(idOf('names/lib')).get('Shape');
+      bindProgram(program).exportsOf(idOf('names-lib')).get('Shape');
     expect(shapeIn(after)).toBe(shapeIn(before));
   });
 });

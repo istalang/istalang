@@ -1,0 +1,36 @@
+# A shared struct (§5.4) is built with `new`, and only one is; its fields are read through it
+# with `->`, never `.`; and its values have an identity, so they never leave their instance, nor
+# does compile time compute one into a top-level const, by itself or as a field's default (§5.1).
+# A value read through `?->` is a copy, so a method taking `&self` isn't called through it (§10.4).
+
+import * as runtime from '/std/runtime'
+
+struct Tally { count: Int }
+
+shared struct Counter { count: Int }
+
+struct Counted { counter: Counter = new Counter{count: 0} }
+
+const counter = new Counter{count: 1}
+#~^ 5026 `new Counter{count: 1}`
+const counted = Counted{}
+#~^ 5026 `Counted{}`
+
+fn keep(counter: Counter): ()
+
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main():
+  const bare = Counter{count: 1}
+  #~^ 5218 `Counter`
+  const plain = new Tally{count: 1}
+  #~^ 5219 `Tally`
+  spawn keep(bare)
+  #~^ 5644 `bare`
+  const read = plain.count + bare.count
+  #~^ 5221 `count`
+  const maybe: Tally? = plain
+  const inner = maybe?->count
+  #~^ 5406 `maybe` #~^ 5220 `maybe?->`
+  const log: Shared<Array<Int>>? = new Shared{value: [1]}
+  log?->value.push(2)
+  #~^ 5406 `log` #~^ 5210 `log?->value`
