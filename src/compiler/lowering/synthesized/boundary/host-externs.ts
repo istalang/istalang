@@ -16,6 +16,7 @@
  * - A failure names its path from the extern's qualified name: `/pkg/purchase.chargeCard.receipt`.
  */
 
+import { keyTypeText } from '../../../../definition/keys/extern-key.ts';
 import type { Register } from '../../../../definition/operands.ts';
 import type { FunctionId } from '../../../../definition/table-ids.ts';
 import type { CodeFunction, FunctionDefinition } from '../../../../definition/tables/functions.ts';
@@ -40,7 +41,7 @@ import type { LoweringChecker } from '../../declared-types.ts';
 import { awaitFuture } from '../../flow/waits/prelude.ts';
 import type { HostExternDeclaration } from '../../tables/entries.ts';
 import { rootInstance } from '../../tables/instances/index.ts';
-import { declaredTypeOf, keyOf } from '../../tables/keys/extern-keys.ts';
+import { keyOf, keyType } from '../../tables/keys/extern-keys.ts';
 import { qualifiedNameOf } from '../../tables/keys/names.ts';
 import { SynthesizedCode } from '../index.ts';
 import { codecCall } from './codec-calls.ts';
@@ -135,7 +136,7 @@ export function hostNativeEntry(
   return {
     ...native.header,
     key: keyOf(checker, declaration, parameters),
-    host: { declaredType: declaredTypeOf(checker, result) },
+    host: { declaredType: keyTypeText(keyType(checker, result)) },
     constant: false,
     parameters: [
       ...native.jsons(parameters.length),
@@ -156,7 +157,7 @@ export function constantNativeEntry(
   return {
     ...native.header,
     key: qualifiedNameOf(checker, declaration),
-    host: { declaredType: declaredTypeOf(checker, type) },
+    host: { declaredType: keyTypeText(keyType(checker, type)) },
     constant: true,
     parameters: [],
     result: native.json,

@@ -298,11 +298,12 @@ export class DefinitionTables {
   }
 
   /**
-   * The index of the entry a host starts `target` through, listed under `key` with `encoder`, the
-   * codec writing its outcome, and `entry`, the one a function value of it runs (§17.3).
+   * The index of the entry a host starts through, `started` (a function's start entry, or the
+   * build's constant leaves), listed under `key` with `encoder`, the codec writing its outcome, and
+   * `entry`, the one a function value of it runs (§17.3).
    */
   startIndex(
-    target: StartTarget,
+    started: Extract<LoweredEntry, { readonly kind: 'start' | 'constantLeaves' }>,
     start: {
       readonly key: string;
       readonly encoder: ClosedCall;
@@ -310,7 +311,7 @@ export class DefinitionTables {
       readonly runs: Start['runs'];
     },
   ): FunctionId {
-    const index = this.index({ kind: 'start', target });
+    const index = this.index(started);
     const encode = { kind: 'entry', function: this.callIndex(start.encoder) } as const;
     if (!this.#starts.some((listed) => listed.function === index)) {
       const { key, entry, runs } = start;

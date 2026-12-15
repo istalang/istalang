@@ -76,3 +76,16 @@ export function isInternalModule(id: ModuleId): boolean {
 export function isStdModule(program: Program, module: ModuleId | undefined): boolean {
   return module !== undefined && program.modules.get(module)?.isStd === true;
 }
+
+/**
+ * The top-level items of every module of the program's own packages, none the toolchain ships, in
+ * load order: what a build lists of the program, its starts, its host externs, its constants.
+ */
+export function ownItems(program: Program): readonly ProgramItem[] {
+  return [...program.modules.values()].flatMap((module) =>
+    module.isStd === true ? [] : module.tree.root.items,
+  );
+}
+
+/** A module's top-level item. */
+type ProgramItem = ProgramModule['tree']['root']['items'][number];

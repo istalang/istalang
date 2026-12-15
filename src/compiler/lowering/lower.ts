@@ -21,6 +21,7 @@ import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Checker } from '../checker/check.ts';
 import { stdModuleId } from '../program/module-ids.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
+import type { Lowering } from './context.ts';
 import { entryKinds, loweredEntry } from './entry-kinds.ts';
 import {
   listStart,
@@ -39,7 +40,7 @@ import { DefinitionTables } from './tables/tables.ts';
  * process's by default; the order entries are lowered in, which a Definition never shows; and
  * whether instances fold (tables/folding/), which only a test comparing the two builds turns off.
  */
-interface LoweringOptions {
+export interface LoweringOptions {
   readonly std?: StdLowering;
   readonly order?: PendingOrder;
   readonly fold?: boolean;
@@ -49,7 +50,7 @@ interface LoweringOptions {
  * The tables of `checker`'s program, a test build's functions' slots `rebindable` (§18), taking over
  * the entries `std` kept for the build.
  */
-function tablesOf(
+export function tablesOf(
   checker: Checker,
   rebindable: boolean,
   { std = stdLoweringOf(checker.program), order, fold = true }: LoweringOptions,
@@ -73,7 +74,7 @@ export function lower(
   main: FunctionDeclaration,
   options: LoweringOptions = {},
 ): Definition {
-  return lowerProgram(checker, main, undefined, options).definition;
+  return lowerProgram(checker, { main, names: undefined }, options, preparingNothing).definition;
 }
 
 /**
@@ -87,16 +88,45 @@ export function lowerStarts(
   names: readonly string[],
   options: LoweringOptions = {},
 ): { readonly definition: Definition; readonly unnamed: readonly string[] } {
-  return lowerProgram(checker, main, names, options);
+  return lowerProgram(checker, { main, names }, options, preparingNothing);
 }
 
-/** A program's lowering, of every start or only those `names` names. */
-function lowerProgram(
+/** The functions a program's lowering starts from: `main`, and the starts `names` names. */
+interface ProgramRoots {
+  readonly main: FunctionDeclaration | undefined;
+  /** Every start when undefined (`namesStart`, `ista build --start`). */
+  readonly names: readonly string[] | undefined;
+}
+
+/** A program's lowering, its Definition and what it listed, with what `prepare` gave. */
+export interface LoweredProgram<Prepared> {
+  readonly definition: Definition;
+  /** Those of the start names naming none. */
+  readonly unnamed: readonly string[];
+  /** The starts listed, in their order. */
+  readonly listed: readonly Startable[];
+  readonly prepared: Prepared;
+}
+
+/**
+ * What a caller adds to a program's lowering before it lists the starts: more starts to list,
+ * whatever `names` names, and what it keeps of the lowering.
+ */
+export type Preparing<Prepared> = (lowering: Lowering) => {
+  readonly starts: readonly Startable[];
+  readonly prepared: Prepared;
+};
+
+/**
+ * A program's lowering, of every start or only those `roots` names, with what `prepare` adds:
+ * `main`, where the program has one, among the starts only if named.
+ */
+export function lowerProgram<Prepared>(
   checker: Checker,
-  main: FunctionDeclaration | undefined,
-  names: readonly string[] | undefined,
+  { main, names }: ProgramRoots,
   options: LoweringOptions,
-): { readonly definition: Definition; readonly unnamed: readonly string[] } {
+  prepare: Preparing<Prepared>,
+): LoweredProgram<Prepared> {
   const tables = tablesOf(checker, false, options);
   const lowering = { checker, tables };
   const started = main === undefined ? undefined : startableOf(lowering, main);
@@ -105,15 +135,18 @@ function lowerProgram(
   }
   const every = startables(lowering);
   const named = (name: string) => (startable: Startable) => namesStart(checker, name, startable);
-  const chosen =
-    names === undefined
+  const { starts, prepared } = prepare(lowering);
+  const listed = withoutRepeats([
+    ...(names === undefined
       ? every
-      : every.filter((startable) => names.some((name) => named(name)(startable)));
+      : every.filter((startable) => names.some((name) => named(name)(startable)))),
+    ...starts,
+  ]);
   const mainKey =
-    started !== undefined && chosen.some(({ key }) => key === started.key)
+    started !== undefined && listed.some(({ key }) => key === started.key)
       ? listStart(lowering, started)
       : undefined;
-  for (const startable of chosen) {
+  for (const startable of listed) {
     listStart(lowering, startable);
   }
   const jobServer = lowerReached(checker, tables);
@@ -123,7 +156,15 @@ function lowerProgram(
     ...(jobServer === undefined ? {} : { jobServer }),
   });
   const unnamed = (names ?? []).filter((name) => !every.some(named(name)));
-  return { definition, unnamed };
+  return { definition, unnamed, listed, prepared };
+}
+
+/** Nothing added to a program's lowering. */
+const preparingNothing: Preparing<undefined> = () => ({ starts: [], prepared: undefined });
+
+/** `listed` once each, by key, in their first order. */
+function withoutRepeats(listed: readonly Startable[]): readonly Startable[] {
+  return [...new Map(listed.map((startable) => [startable.key, startable])).values()];
 }
 
 /** A `@Suite` function (§18), with the title its annotation gives. */
@@ -161,7 +202,7 @@ export function lowerTests(
  * Lowers every entry referenced so far, and every entry those reference; the index of the job
  * server, which lowering asks for as it reaches an instance of `delegate`.
  */
-function lowerReached(checker: Checker, tables: DefinitionTables): FunctionId | undefined {
+export function lowerReached(checker: Checker, tables: DefinitionTables): FunctionId | undefined {
   const jobs = jobDeclarationsOf(checker);
   const server =
     jobs === undefined
