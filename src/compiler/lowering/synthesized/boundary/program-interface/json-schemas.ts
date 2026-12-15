@@ -13,7 +13,8 @@
  *   union of them, its values; a difference its left side's; a host type anything its host gives.
  *   Unknown keys are allowed, since readers ignore them.
  * - **Declared codecs** are the json module's and the std's (§17.4's table): primitives, an
- *   optional, an array, a map, the types crossing as text, and `Json`, which is anything. Any other
+ *   optional, an array, a map, a type crossing as its text, its reader the json module's
+ *   `decodeText` (`crossesAsText`), and `Json`, which is anything. Any other
  *   declared codec may write anything, so its schema is `{}`.
  * - **A named type** (a struct, an enum, a recursive alias) is written once, under its key in
  *   `types`, and referred to as `{"$ref": "#/$defs/<key>"}`: the key a host binds it by, its
@@ -52,21 +53,6 @@ export type JsonSchema = JsonValue;
 function keyNameOf({ role, name }: WellKnownDeclaration): string {
   return `${stdModuleId(role)}.${name}`;
 }
-
-/**
- * The std types crossing as their text (§17.4's table), by the name their key spells: those whose
- * `toJson` is `json.encodeText`, which json-schemas.test.ts holds this list to.
- */
-export const textTypes: ReadonlySet<string> = new Set(
-  [
-    wellKnown.decimal,
-    wellKnown.regex,
-    wellKnown.time,
-    wellKnown.duration,
-    wellKnown.zone,
-    wellKnown.dateTime,
-  ].map(keyNameOf),
-);
 
 /** The key name of `Json`, whose codecs are the identity, so its schema is anything. */
 const jsonKey = keyNameOf(wellKnown.json);
@@ -112,8 +98,11 @@ export class JsonSchemas {
     if (key.kind === 'parameter') {
       return anything;
     }
-    if (key.kind === 'named' && (key.name === jsonKey || textTypes.has(key.name))) {
-      return key.name === jsonKey ? anything : { type: 'string' };
+    if (key.kind === 'named' && key.name === jsonKey) {
+      return anything;
+    }
+    if (checker.json.crossesAsText(type)) {
+      return { type: 'string' };
     }
     const inner = optionalInner(type);
     if (inner !== undefined) {

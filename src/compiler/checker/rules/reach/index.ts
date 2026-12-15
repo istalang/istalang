@@ -81,10 +81,7 @@ export function reachedCallsQuery(
         callee,
         typesMadeBy(checker, callee).map(({ type }) => type),
       ),
-    calls: (callee) =>
-      writtenCallsOf(checker, callee).flatMap(({ call }) =>
-        passesOn(call, ownParametersOf(callee)) ? [call] : [],
-      ),
+    calls: (callee) => passingCallsOf(checker, callee),
     through: (caller, call, items) =>
       unencodedBy(checker, caller, instantiatedBy(checker, call, items)),
     keyOf: (type) => checker.typeKeys.typeKey(type),
@@ -154,7 +151,7 @@ function typesMadeBy(checker: ReachSeams, declaration: FunctionDeclaration): rea
 }
 
 /** The calls `declaration`'s body and defaults make, through the witnesses they pass and waits. */
-export function writtenCallsOf(
+function writtenCallsOf(
   checker: ReachSeams,
   declaration: FunctionDeclaration,
 ): readonly ReachedCall[] {
@@ -183,8 +180,23 @@ function leftBy(
 }
 
 /** Whether `call` calls a function whose type arguments name one of `own`, made anew per instance. */
-export function passesOn(call: ResolvedCall, own: ReadonlySet<OpenKey>): call is FunctionCall {
+function passesOn(call: ResolvedCall, own: ReadonlySet<OpenKey>): call is FunctionCall {
   return call.kind === 'function' && call.typeArguments.some((type) => mentionsAnyOf(type, own));
+}
+
+/**
+ * The calls `declaration`'s code makes, through witnesses and waits, whose type arguments name its
+ * own type parameters: those an instantiation makes anew, through which a callee leaves it what an
+ * instantiation alone decides (callee-closure.ts).
+ */
+export function passingCallsOf(
+  checker: ReachSeams,
+  declaration: FunctionDeclaration,
+): readonly FunctionCall[] {
+  const own = ownParametersOf(declaration);
+  return writtenCallsOf(checker, declaration).flatMap(({ call }) =>
+    passesOn(call, own) ? [call] : [],
+  );
 }
 
 /** `types`, a callee's, as `call` instantiates them. */
@@ -193,8 +205,16 @@ function instantiatedBy(
   call: FunctionCall,
   types: readonly Type[],
 ): readonly Type[] {
+  return types.map(instantiatedThrough(checker, call));
+}
+
+/** A type of a callee's as `call` instantiates it. */
+export function instantiatedThrough(
+  checker: Pick<ReachSeams, 'typeRules'>,
+  call: FunctionCall,
+): (type: Type) => Type {
   const substitution = substitutionFor(call.function.typeParameters, call.typeArguments);
-  return types.map((type) => substitute(type, substitution, checker.typeRules));
+  return (type) => substitute(type, substitution, checker.typeRules);
 }
 
 /**

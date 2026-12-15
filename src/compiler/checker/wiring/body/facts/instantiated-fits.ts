@@ -13,11 +13,9 @@
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { Checker } from '../../../check.ts';
 import type { FitStep } from '../../../surface/body/checked-fit.ts';
-import {
-  instantiatedPairs,
-  type TypePair,
-} from '../../../surface/body/instantiated-conversions.ts';
+import { instantiatedPairs } from '../../../surface/body/instantiated-conversions.ts';
 import { numericType } from '../../../surface/declared/literal-forms.ts';
+import type { PartPair } from '../../../types/fitting/conversion-parts.ts';
 import { isExact } from '../../../types/fitting/fit/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
@@ -60,7 +58,7 @@ function intoUnionAlways(step: FitStep): FitStep {
 }
 
 /** The step of a value of `from` into `to`, which the generic body's check makes sure exists. */
-function stepInto({ from, to }: TypePair, fitOf: Checker['fitOf']): FitStep {
+function stepInto({ from, to }: PartPair, fitOf: Checker['fitOf']): FitStep {
   const fit =
     fitOf(from, to) ??
     unreachable(`${typeText(from)} fits ${typeText(to)}, as its generic body was checked.`);

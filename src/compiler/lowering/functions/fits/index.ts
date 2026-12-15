@@ -165,10 +165,9 @@ function partsConverted(
   const target = unfolded(to);
   if (from.kind === 'function' && target.kind === 'function') {
     const entry = wrappingOf(context, from, target);
-    const type = context.tables.types.reference(target);
     return entry === undefined
       ? typed.register
-      : closureOf(context, { entry, captures: [typed.register] }, type, span);
+      : wrappedClosure(context, typed.register, { from, to: target, entry }, span);
   }
   return changesLayout(partRulesOf(context), typed.type, to)
     ? convertingCall(context, typed, to, span)
@@ -191,14 +190,18 @@ function convertingCall(
   );
 }
 
-/** `value`, a function of type `from`, wrapped as one of `to`: a closure of their wrapping entry. */
+/**
+ * `value`, a function of type `from`, wrapped as one of `to`: a closure of their wrapping entry,
+ * `entry` where the caller found it already (`wrappingOf`).
+ */
 function wrappedClosure(
   context: CodeContext,
   value: Register,
-  { from, to }: { readonly from: FunctionType; readonly to: FunctionType },
+  wrapping: { readonly from: FunctionType; readonly to: FunctionType; readonly entry?: FunctionId },
   span: AnchoredSpan,
 ): Register {
-  const entry = context.tables.index({ kind: 'wrapping', from, to });
+  const { from, to } = wrapping;
+  const entry = wrapping.entry ?? context.tables.index({ kind: 'wrapping', from, to });
   return closureOf(context, { entry, captures: [value] }, context.tables.types.reference(to), span);
 }
 

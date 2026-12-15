@@ -52,7 +52,8 @@ export interface NamedParameter {
 /**
  * The type of a function named as a value (§6.4): a closure that captures nothing, so sendable,
  * of its code's mark, taking `parameters`, a pack's rest last, and giving what its call gives. The
- * one rule a name checked as a value and `typeof` read it by.
+ * one rule a name checked as a value is typed by, which `typeof` reads through checking one
+ * (`CheckerContext.namedValueType`).
  */
 export function namedFunctionType({
   mark,
