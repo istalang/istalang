@@ -1,0 +1,8 @@
+#@ spec: §13.1
+# A test module (§5.2, §13.1) importing a struct only through a re-export under another name may
+# not read its private field (5031).
+
+import Exposed, make from './field-privacy-bridge'
+
+fn read(b: Exposed = make()) -> Int: b._n
+#~^ 5031 `_n`

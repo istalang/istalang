@@ -1,0 +1,13 @@
+# A module's own private field (§5.2): a key type unioning it with another module's takes `"_n"`, as
+# any accessible interpretation does, in either order; another module's read by key directly is
+# refused (5031).
+
+import B from './field-privacy-b'
+
+struct A { _n: Int = 2 }
+fn ownFirst() -> keyof(A) | keyof(B): "_n"
+fn ownFirstVia() -> keyof(A) | keyof(B): { const k: keyof(A) = "_n"; k }
+fn otherFirst() -> keyof(B) | keyof(A): "_n"
+fn otherFirstVia() -> keyof(B) | keyof(A): { const k: keyof(A) = "_n"; k }
+fn direct(b: B) -> Int: b["_n"]
+#~^ 5031 `"_n"`
