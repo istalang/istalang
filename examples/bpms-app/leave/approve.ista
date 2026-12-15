@@ -5,8 +5,9 @@ import Viewer from '/lib/bpms/people'
 import Graph from '/lib/forms/form-builder/computed/computed'
 import Form as Built from '/lib/forms/form-builder/forms/form'
 import Field, Group from '/lib/forms/form-builder/forms/model'
+import Place, View from '/lib/forms/form-builder/forms/place'
 import FieldWidget, LayoutWidget, ValueKind from '/lib/forms/form-builder/forms/tree'
-import FieldView, Item, LayoutView, Options, Place, View from '/lib/forms/form-builder/forms/views'
+import FieldView, Item, LayoutView, Options from '/lib/forms/form-builder/forms/views'
 
 # What the approver sees, given by the case when it asks.
 struct Params:

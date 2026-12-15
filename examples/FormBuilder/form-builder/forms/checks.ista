@@ -3,12 +3,12 @@
 # A check is a plain function of the value, and its bounds are functions over the view's scope,
 # read when the check runs inside the node's evaluation: so a bound's reads are tracked with the
 # node's, and nothing here waits. Presence isn't a check: a field's own read refuses it unanswered,
-# and its view shows "Required" (views.ista). required() is a conditional `required` over an
+# and its view shows "Required" (_drawing.ista). required() is a conditional `required` over an
 # optional field, holding while `on` does; someItems() is a repeat's `required`: a row at least.
 
-import unanswered from './model'
 import * as regex from '/std/regex'
 import replaceAll from '/std/strings'
+import unanswered from './model'
 
 type Check<T> = inert fn(T?) -> String?
 

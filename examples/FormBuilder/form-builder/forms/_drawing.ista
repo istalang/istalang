@@ -1,0 +1,57 @@
+# What every view draws with: its checks' messages, presence, when errors show, and the
+# derivation a view binds into its field. Internal to the library: generated code never names it.
+#
+# - Errors show once a node is touched or the form submitted; validity counts them all.
+# - A view binds what it says of its nodes (`derive`, `bind`, `Shown.add`) only where it says
+#   something, so a second writer leaves the first's binding alone.
+
+import Check from './checks'
+import Derivation, Field from './model'
+import Drawn, Place from './place'
+
+const hidden = Drawn{nodes: [], valid: true}
+
+fn orNone<X>(f: (inert fn() -> X)?) -> X?:
+  match f:
+    case None: none
+    case some: some()
+
+# Where a view says a field's value comes from: a computed value, else a default; none when it
+# says neither.
+fn derivation<T>(
+  esc computed: (inert fn() -> T?)?
+  esc initial: (inert fn() -> T?)?
+) -> Derivation<T>?:
+  match computed:
+    case None: {
+      match initial:
+        case None: none
+        case d: Derivation.Default(d)
+    }
+    case v: Derivation.Always(v)
+
+# Binds `derivation` into `field`, when the view says one.
+fn bindDerivation<T: Inert>(field: Field<T>?, derivation: Derivation<T>?):
+  match (field, derivation):
+    case (Field<T> as f, Derivation<T> as d): f.derive(d)
+    case _: ()
+
+# The messages of `checks` failing on `v`.
+fn failing<T>(checks: Array<Check<T>>, v: T?) -> Array<String>:
+  let errors: Array<String> = []
+  for check in checks:
+    match check(v):
+      case None: ()
+      case message: errors.push(message)
+  errors
+
+# "Required" when a node's read refuses it unanswered: the one home of presence, so a view shows it
+# whenever the model would refuse the value, and no check repeats it.
+fn unansweredErrors<D>(read: Result<D>) -> Array<String>:
+  match read:
+    case Err(...): ["Required"]
+    case Ok(...): []
+
+# What a node shows of its errors: all of them once touched or submitted, none before.
+fn shownErrors(errors: Array<String>, touched: Bool, at: Place) -> Array<String>:
+  if touched or at.submitted.read(): errors else: []

@@ -8,17 +8,21 @@
 import * as checks from '/pkg/form-builder/forms/checks'
 import Graph from '/pkg/form-builder/computed/computed'
 import Form, Problems, User from '/pkg/form-builder/forms/form'
+import List from '/pkg/form-builder/forms/list'
+import Place, View from '/pkg/form-builder/forms/place'
+import RepeatView from '/pkg/form-builder/forms/repeat-views'
+import CaseView, VariantView from '/pkg/form-builder/forms/variant-views'
 import (
-  Date, DateTime, Dynamic, Field, FileId, Group, Hidden, List
-  Local, Variant
+  Date, DateTime, Dynamic, Field, FileId, Group, Hidden, Local
+  Variant
 ) from '/pkg/form-builder/forms/model'
 import (
   FieldWidget, Gap, LabelStyle, LayoutWidget, Orientation
   ParentUi, RepeatWidget, ValueKind, VariantWidget
 ) from '/pkg/form-builder/forms/tree'
 import (
-  CaseView, Choice, DynamicView, FieldView, Item, LayoutView
-  Options, Place, Recompute, RepeatView, VariantView, View
+  Choice, DynamicView, FieldView, Item, LayoutView, Options
+  Recompute
 ) from '/pkg/form-builder/forms/views'
 import * as approvals from '../../sources/approvals'
 import * as geo from '../../sources/geo'
