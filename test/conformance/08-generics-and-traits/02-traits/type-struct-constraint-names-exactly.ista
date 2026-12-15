@@ -1,0 +1,9 @@
+# a type a struct constraint names exactly
+
+# is no equivalent one laid out apart
+struct Box { held: (Int | String, Bool) }
+fn via<S: { held: (Int, Bool) | (String, Bool) }>(s: S) -> (Int, Bool) | (String, Bool): s.held
+fn main() -> Int:
+  _ = via(Box{held: ("x", true)})
+  #~^ 5134 `via(Box{held: ("x", true)})`
+  1

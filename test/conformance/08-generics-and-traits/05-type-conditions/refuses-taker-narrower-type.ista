@@ -1,0 +1,22 @@
+# a trait bound’s argument follows the trait’s variance (Rule 3)
+
+# refuses a taker of a narrower type
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Pixel { x: Int, y: Int }
+struct Label { title: String }
+struct Line { a: Point, b: Point }
+struct Link { next: Link? }
+struct Box<T> { v: T }
+struct Gen<A> { a: A, b: A }
+shared struct Lease { id: Int }
+type Status = "draft" | "sent"
+type Pt = Point
+fn name(self: Label) -> String: self.title
+trait Sink<T> { fn put(self: Self, t: T) -> Int }
+struct S
+fn put(self: S, t: Int) -> Int: 1
+fn f<T: Sink<Int?>>(t: T) -> Int: 1
+fn g() -> Int: f(S)
+#~^ 5101 `f(S)`

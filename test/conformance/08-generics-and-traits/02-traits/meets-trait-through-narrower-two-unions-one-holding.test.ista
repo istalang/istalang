@@ -1,0 +1,20 @@
+# a member with no function of its own
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+
+# meets the trait through the narrower of two unions, one holding the other
+trait Describe { fn describe(self: Self) -> String }
+fn describe(self: Int?) -> String: "small"
+fn describe(self: Int | String | None) -> String: "big"
+fn shown(d: any(Describe)) -> String: d.describe()
+ista async fn meetsTraitThroughNarrowerTwo() -> String:
+  shown(5) + shown(none) + shown("s")
+
+@Suite{"a member with no function of its own"}
+fn suite() -> Array<Test>: [
+  test(
+    "meets the trait through the narrower of two unions, one holding the other"
+    async fn(): assertEq(await meetsTraitThroughNarrowerTwo(), "smallsmallbig")
+  )
+]

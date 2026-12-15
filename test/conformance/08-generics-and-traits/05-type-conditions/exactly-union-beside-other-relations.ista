@@ -1,0 +1,679 @@
+# exactly a union, beside other relations
+
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Pixel { x: Int, y: Int }
+struct Label { title: String }
+struct Line { a: Point, b: Point }
+struct Link { next: Link? }
+struct Box<T> { v: T }
+struct Gen<A> { a: A, b: A }
+shared struct Lease { id: Int }
+type Status = "draft" | "sent"
+type Pt = Point
+fn name(self: Label) -> String: self.title
+
+# is met by the union, its members meeting `exactly Int | String and (Int | String or Named)` one by one
+fn f<T: { v: exactly Int | String and (Int | String or Named) }>(t: T) -> Int: 0
+
+struct Yy { y: Int }
+struct Pair<gives A, gives B> { a: A, b: B }
+struct Cell<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap<T: Box<Named>> { t: T }
+struct Wide<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier { id: Box<Int> }
+fn f2<T: { v: exactly Int | String and (Int | String or Named) }>(t: T) -> Int: 0
+fn g(a: Box<Int | String>) -> Int: f2(a)
+
+# is met by the union, its members meeting `exactly Int | String and (Int | String | Named)` one by one
+fn f3<T: { v: exactly Int | String and (Int | String | Named) }>(t: T) -> Int: 0
+
+struct Yy2 { y: Int }
+struct Pair2<gives A, gives B> { a: A, b: B }
+struct Cell2<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv2<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap2<T: Box<Named>> { t: T }
+struct Wide2<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier2 { id: Box<Int> }
+fn f4<T: { v: exactly Int | String and (Int | String | Named) }>(t: T) -> Int: 0
+fn g2(a: Box<Int | String>) -> Int: f4(a)
+
+# is met by the union, its members meeting `exactly Int | String and (Int or String)` one by one
+fn f5<T: { v: exactly Int | String and (Int or String) }>(t: T) -> Int: 0
+
+struct Yy3 { y: Int }
+struct Pair3<gives A, gives B> { a: A, b: B }
+struct Cell3<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv3<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap3<T: Box<Named>> { t: T }
+struct Wide3<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier3 { id: Box<Int> }
+fn f6<T: { v: exactly Int | String and (Int or String) }>(t: T) -> Int: 0
+fn g3(a: Box<Int | String>) -> Int: f6(a)
+
+# is met by the union, its members meeting `exactly Int | String and Int | String` one by one
+fn f7<T: { v: exactly Int | String and Int | String }>(t: T) -> Int: 0
+
+struct Yy4 { y: Int }
+struct Pair4<gives A, gives B> { a: A, b: B }
+struct Cell4<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv4<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap4<T: Box<Named>> { t: T }
+struct Wide4<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier4 { id: Box<Int> }
+fn f8<T: { v: exactly Int | String and Int | String }>(t: T) -> Int: 0
+fn g4(a: Box<Int | String>) -> Int: f8(a)
+
+# is met by the union, its members meeting `(Int or String) and exactly Int | String` one by one
+fn f9<T: { v: (Int or String) and exactly Int | String }>(t: T) -> Int: 0
+
+struct Yy5 { y: Int }
+struct Pair5<gives A, gives B> { a: A, b: B }
+struct Cell5<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv5<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap5<T: Box<Named>> { t: T }
+struct Wide5<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier5 { id: Box<Int> }
+fn f10<T: { v: (Int or String) and exactly Int | String }>(t: T) -> Int: 0
+fn g5(a: Box<Int | String>) -> Int: f10(a)
+
+# is met by the union, its members meeting `exactly Int | String and (Int or String or Named)` one by one
+fn f11<T: { v: exactly Int | String and (Int or String or Named) }>(t: T) -> Int: 0
+
+struct Yy6 { y: Int }
+struct Pair6<gives A, gives B> { a: A, b: B }
+struct Cell6<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv6<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap6<T: Box<Named>> { t: T }
+struct Wide6<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier6 { id: Box<Int> }
+fn f12<T: { v: exactly Int | String and (Int or String or Named) }>(t: T) -> Int: 0
+fn g6(a: Box<Int | String>) -> Int: f12(a)
+
+# `exactly Int | String and (Int or String)` is not met by
+struct Yy7 { y: Int }
+struct Pair7<gives A, gives B> { a: A, b: B }
+struct Cell7<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv7<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap7<T: Box<Named>> { t: T }
+struct Wide7<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier7 { id: Box<Int> }
+fn f13<T: { v: exactly Int | String and (Int or String) }>(t: T) -> Int: 0
+fn g7(a: Box<Int>) -> Int: f13(a)
+#~^ 5134 `f13(a)`
+
+struct Yy8 { y: Int }
+struct Pair8<gives A, gives B> { a: A, b: B }
+struct Cell8<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv8<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap8<T: Box<Named>> { t: T }
+struct Wide8<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier8 { id: Box<Int> }
+fn f14<T: { v: exactly Int | String and (Int or String) }>(t: T) -> Int: 0
+fn g8(a: Box<Int | String | Bool>) -> Int: f14(a)
+#~^ 5134 `f14(a)`
+
+# `exactly Int | String and (Int or Named)` is not met by
+struct Yy9 { y: Int }
+struct Pair9<gives A, gives B> { a: A, b: B }
+struct Cell9<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv9<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap9<T: Box<Named>> { t: T }
+struct Wide9<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier9 { id: Box<Int> }
+fn f15<T: { v: exactly Int | String and (Int or Named) }>(t: T) -> Int: 0
+fn g9(a: Box<Int | String>) -> Int: f15(a)
+#~^ 5134 `f15(a)`
+
+# reports `exactly Int | String and Int`, one member of the union meeting no alternative
+fn f16<T: { v: exactly Int | String and Int }>(t: T) -> Int: 0
+#~^ 5834 `{ v: exactly Int | String and Int }` #~^ 5834 `exactly Int | String and Int`
+
+# reports `exactly Int | String and (Int or Bool)`, one member of the union meeting no alternative
+fn f17<T: { v: exactly Int | String and (Int or Bool) }>(t: T) -> Int: 0
+#~^ 5834 `{ v: exactly Int | String and (Int or Bool) }` #~^ 5834 `exactly Int | String and (Int or Bool)`
+
+# `(exactly Int | String and Int) or (exactly Int | String and String)` is met by Box<Int | String>, each member taking an alternative of its own
+struct Yy10 { y: Int }
+struct Pair10<gives A, gives B> { a: A, b: B }
+struct Cell10<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv10<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap10<T: Box<Named>> { t: T }
+struct Wide10<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier10 { id: Box<Int> }
+fn f18<T: { v: (exactly Int | String and Int) or (exactly Int | String and String) }>(t: T) -> Int: 0
+fn g10(a: Box<Int | String>) -> Int: f18(a)
+
+# `exactly Status and ("draft" or "sent")` is met by Box<Status>, each member taking an alternative of its own
+struct Yy11 { y: Int }
+struct Pair11<gives A, gives B> { a: A, b: B }
+struct Cell11<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv11<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap11<T: Box<Named>> { t: T }
+struct Wide11<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier11 { id: Box<Int> }
+fn f19<T: { v: exactly Status and ("draft" or "sent") }>(t: T) -> Int: 0
+fn g11(a: Box<Status>) -> Int: f19(a)
+
+# `exactly Point | Pixel and ({ x: Int } or { y: Int })` is met by Box<Point | Pixel>, each member taking an alternative of its own
+struct Yy12 { y: Int }
+struct Pair12<gives A, gives B> { a: A, b: B }
+struct Cell12<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv12<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap12<T: Box<Named>> { t: T }
+struct Wide12<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier12 { id: Box<Int> }
+fn f20<T: { v: exactly Point | Pixel and ({ x: Int } or { y: Int }) }>(t: T) -> Int: 0
+fn g12(a: Box<Point | Pixel>) -> Int: f20(a)
+
+# `exactly Point | Pixel and { x: Int }` is not met by Box<Point | Pixel>, a shape taking one member at most
+struct Yy13 { y: Int }
+struct Pair13<gives A, gives B> { a: A, b: B }
+struct Cell13<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv13<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap13<T: Box<Named>> { t: T }
+struct Wide13<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier13 { id: Box<Int> }
+fn f21<T: { v: exactly Point | Pixel and { x: Int } }>(t: T) -> Int: 0
+fn g13(a: Box<Point | Pixel>) -> Int: f21(a)
+#~^ 5134 `f21(a)`
+
+# `exactly Point | Pixel and ({ x: Int } or { y: Int })` is not met by Box<Point>, a shape taking one member at most
+struct Yy14 { y: Int }
+struct Pair14<gives A, gives B> { a: A, b: B }
+struct Cell14<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv14<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap14<T: Box<Named>> { t: T }
+struct Wide14<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier14 { id: Box<Int> }
+fn f22<T: { v: exactly Point | Pixel and ({ x: Int } or { y: Int }) }>(t: T) -> Int: 0
+fn g14(a: Box<Point>) -> Int: f22(a)
+#~^ 5134 `f22(a)`
+
+# reports a union one member of which an `or` beside `exactly` leaves out
+fn f23<T: { v: exactly Int | String | Bool and (Int or String) }>(t: T) -> Int: 0
+#~^ 5834 `{ v: exactly Int | String | Bool and (Int or String) }` #~^ 5834 `exactly Int | String | Bool and (Int or String)`
+
+# matches a case at a nested position, binding what the union pattern finds
+struct Yy15 { y: Int }
+struct Pair15<gives A, gives B> { a: A, b: B }
+struct Cell15<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv15<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap15<T: Box<Named>> { t: T }
+struct Wide15<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier15 { id: Box<Int> }
+type P<C> = match C:
+  case Box<exactly Int | String and (Int or String)>: Int
+  case _: Bool
+const a0: P<Box<Int | String>> = 1
+const a1: P<Box<Int | String>> = "s"
+#~^ 5001 `"s"`
+const a2: P<Box<Int | String>> = true
+#~^ 5001 `true`
+const a3: P<Box<Int | String>> = none
+#~^ 5001 `none`
+
+struct Yy16 { y: Int }
+struct Pair16<gives A, gives B> { a: A, b: B }
+struct Cell16<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv16<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap16<T: Box<Named>> { t: T }
+struct Wide16<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier16 { id: Box<Int> }
+type P2<C> = match C:
+  case Box<exactly Int | String and (Int or String)>: Int
+  case _: Bool
+const a02: P2<Box<Int>> = 1
+#~^ 5001 `1`
+const a12: P2<Box<Int>> = "s"
+#~^ 5001 `"s"`
+const a22: P2<Box<Int>> = true
+const a32: P2<Box<Int>> = none
+#~^ 5001 `none`
+
+struct Yy17 { y: Int }
+struct Pair17<gives A, gives B> { a: A, b: B }
+struct Cell17<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv17<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap17<T: Box<Named>> { t: T }
+struct Wide17<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier17 { id: Box<Int> }
+type P3<C> = match C:
+  case Box<exactly infer V | None and (Int or None)>: V
+  case _: Bool
+const a03: P3<Box<Int?>> = 1
+const a13: P3<Box<Int?>> = "s"
+#~^ 5001 `"s"`
+const a23: P3<Box<Int?>> = true
+#~^ 5001 `true`
+const a33: P3<Box<Int?>> = none
+#~^ 5001 `none`
+
+# `exactly Int | String` and `exactly Int | String and (Int or String)` are one condition, each implying the other
+fn g15<S: { v: exactly Int | String and (Int or String) }>(s: S) -> Int: 0
+fn f24<T: { v: exactly Int | String }>(t: T) -> Int: g15(t)
+
+fn g16<S: { v: exactly Int | String }>(s: S) -> Int: 0
+fn f25<T: { v: exactly Int | String and (Int or String) }>(t: T) -> Int: g16(t)
+
+# `exactly Int?` and `exactly Int? and (Int or None)` are one condition, each implying the other
+fn g17<S: { v: exactly Int? and (Int or None) }>(s: S) -> Int: 0
+fn f26<T: { v: exactly Int? }>(t: T) -> Int: g17(t)
+
+fn g18<S: { v: exactly Int? }>(s: S) -> Int: 0
+fn f27<T: { v: exactly Int? and (Int or None) }>(t: T) -> Int: g18(t)
+
+# `exactly Int | String` and `exactly Int | String and (Int | String | Named)` are one condition, each implying the other
+fn g19<S: { v: exactly Int | String and (Int | String | Named) }>(s: S) -> Int: 0
+fn f28<T: { v: exactly Int | String }>(t: T) -> Int: g19(t)
+
+fn g20<S: { v: exactly Int | String }>(s: S) -> Int: 0
+fn f29<T: { v: exactly Int | String and (Int | String | Named) }>(t: T) -> Int: g20(t)
+
+# `exactly Int | String` implies an `or` the union meets member by member
+fn g21<S: { v: Int or String }>(s: S) -> Int: 0
+fn f30<T: { v: exactly Int | String }>(t: T) -> Int: g21(t)
+
+fn g22<S: { v: Int or Bool }>(s: S) -> Int: 0
+fn f31<T: { v: exactly Int | String }>(t: T) -> Int: g22(t)
+#~^ 5134 `g22(t)`
+
+# `exactly Int | String and (Int or String)` implies an `or` the union meets member by member
+fn g23<S: { v: Int or String }>(s: S) -> Int: 0
+fn f32<T: { v: exactly Int | String and (Int or String) }>(t: T) -> Int: g23(t)
+
+fn g24<S: { v: Int or Bool }>(s: S) -> Int: 0
+fn f33<T: { v: exactly Int | String and (Int or String) }>(t: T) -> Int: g24(t)
+#~^ 5134 `g24(t)`
+
+# `Int | String` implies `Int or String`, an `or` of types being their union
+fn g25<S: Int or String>(s: S) -> Int: 0
+fn f34<T: Int | String>(t: T) -> Int: g25(t)
+
+fn g26<S: { v: Int or String }>(s: S) -> Int: 0
+fn f35<T: { v: Int | String }>(t: T) -> Int: g26(t)
+
+# `within Int | String` implies `Int or String`, an `or` of types being their union
+fn g27<S: Int or String>(s: S) -> Int: 0
+fn f36<T: within Int | String>(t: T) -> Int: g27(t)
+
+fn g28<S: { v: Int or String }>(s: S) -> Int: 0
+fn f37<T: { v: within Int | String }>(t: T) -> Int: g28(t)
+
+# `Int or String` implies `Int | String`, an `or` of types being their union
+fn g29<S: Int | String>(s: S) -> Int: 0
+fn f38<T: Int or String>(t: T) -> Int: g29(t)
+
+fn g30<S: { v: Int | String }>(s: S) -> Int: 0
+fn f39<T: { v: Int or String }>(t: T) -> Int: g30(t)
+
+# `Status` implies `"draft" or "sent"`, an `or` of types being their union
+fn g31<S: "draft" or "sent">(s: S) -> Int: 0
+fn f40<T: Status>(t: T) -> Int: g31(t)
+
+fn g32<S: { v: "draft" or "sent" }>(s: S) -> Int: 0
+fn f41<T: { v: Status }>(t: T) -> Int: g32(t)
+
+# `Int?` implies `Int or None or Named`, an `or` of types being their union
+fn g33<S: Int or None or Named>(s: S) -> Int: 0
+fn f42<T: Int?>(t: T) -> Int: g33(t)
+
+fn g34<S: { v: Int or None or Named }>(s: S) -> Int: 0
+fn f43<T: { v: Int? }>(t: T) -> Int: g34(t)
+
+# takes a union of types for an `or` of them, and refuses a type outside it
+struct Yy18 { y: Int }
+struct Pair18<gives A, gives B> { a: A, b: B }
+struct Cell18<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv18<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap18<T: Box<Named>> { t: T }
+struct Wide18<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier18 { id: Box<Int> }
+fn f44<T: true or false>(t: T) -> Int: 0
+fn g35(a: Bool) -> Int: f44(a)
+
+struct Yy19 { y: Int }
+struct Pair19<gives A, gives B> { a: A, b: B }
+struct Cell19<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv19<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap19<T: Box<Named>> { t: T }
+struct Wide19<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier19 { id: Box<Int> }
+fn f45<T: Int or String>(t: T) -> Int: 0
+fn g36(a: Int | String) -> Int: f45(a)
+
+struct Yy20 { y: Int }
+struct Pair20<gives A, gives B> { a: A, b: B }
+struct Cell20<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv20<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap20<T: Box<Named>> { t: T }
+struct Wide20<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier20 { id: Box<Int> }
+fn f46<T: Int or String>(t: T) -> Int: 0
+fn g37(a: Int | Bool) -> Int: f46(a)
+#~^ 5134 `f46(a)`
+
+fn g38<S: Int or Bool>(s: S) -> Int: 0
+fn f47<T: Int | String>(t: T) -> Int: g38(t)
+#~^ 5134 `g38(t)`
+
+# keeps a shape beside one it implies, each taking a member of its own
+struct Yy21 { y: Int }
+struct Pair21<gives A, gives B> { a: A, b: B }
+struct Cell21<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv21<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap21<T: Box<Named>> { t: T }
+struct Wide21<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier21 { id: Box<Int> }
+fn f48<T: extends Point or extends Yy21>(t: T) -> Int: 0
+fn g39(a: Point | Yy21) -> Int: f48(a)
+
+struct Yy22 { y: Int }
+struct Pair22<gives A, gives B> { a: A, b: B }
+struct Cell22<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv22<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap22<T: Box<Named>> { t: T }
+struct Wide22<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier22 { id: Box<Int> }
+fn f49<T: { v: extends Point or extends Yy22 }>(t: T) -> Int: 0
+fn g40(a: Box<Point | Yy22>) -> Int: f49(a)
+
+struct Yy23 { y: Int }
+struct Pair23<gives A, gives B> { a: A, b: B }
+struct Cell23<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv23<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap23<T: Box<Named>> { t: T }
+struct Wide23<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier23 { id: Box<Int> }
+fn f50<T: extends Point or extends Yy23>(t: T) -> Int: 0
+fn g41(a: Point | Pixel | Yy23) -> Int: f50(a)
+#~^ 5134 `f50(a)`
+
+struct Yy24 { y: Int }
+struct Pair24<gives A, gives B> { a: A, b: B }
+struct Cell24<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv24<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap24<T: Box<Named>> { t: T }
+struct Wide24<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier24 { id: Box<Int> }
+fn f51<T: extends Yy24>(t: T) -> Int: 0
+fn g42(a: Point | Yy24) -> Int: f51(a)
+#~^ 5134 `f51(a)`
+
+# implies no shape by two alternatives, one member of a union at most taking it
+struct Yy25 { y: Int }
+struct Pair25<gives A, gives B> { a: A, b: B }
+struct Cell25<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv25<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap25<T: Box<Named>> { t: T }
+struct Wide25<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier25 { id: Box<Int> }
+fn g43<S: { v: extends Yy25 }>(s: S) -> Int: 0
+fn f52<T: { v: extends Point or extends Yy25 }>(t: T) -> Int: g43(t)
+#~^ 5134 `g43(t)`
+
+struct Yy26 { y: Int }
+struct Pair26<gives A, gives B> { a: A, b: B }
+struct Cell26<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv26<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap26<T: Box<Named>> { t: T }
+struct Wide26<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier26 { id: Box<Int> }
+fn g44<S: { v: extends Yy26 or extends Point }>(s: S) -> Int: 0
+fn f53<T: { v: extends Point or extends Yy26 }>(t: T) -> Int: g44(t)
+
+struct Yy27 { y: Int }
+struct Pair27<gives A, gives B> { a: A, b: B }
+struct Cell27<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv27<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap27<T: Box<Named>> { t: T }
+struct Wide27<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier27 { id: Box<Int> }
+fn g45<S: { v: extends Yy27 or { x: Int } }>(s: S) -> Int: 0
+fn f54<T: { v: extends Point or extends Yy27 }>(t: T) -> Int: g45(t)
+
+struct Yy28 { y: Int }
+struct Pair28<gives A, gives B> { a: A, b: B }
+struct Cell28<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv28<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap28<T: Box<Named>> { t: T }
+struct Wide28<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier28 { id: Box<Int> }
+fn g46<S: { v: extends Yy28 }>(s: S) -> Int: 0
+fn f55<T: { v: extends Point }>(t: T) -> Int: g46(t)
+
+# a type parameter meeting `extends Point or None` is passed on to `extends Point or None`, or refused
+struct Yy29 { y: Int }
+struct Pair29<gives A, gives B> { a: A, b: B }
+struct Cell29<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv29<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap29<T: Box<Named>> { t: T }
+struct Wide29<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier29 { id: Box<Int> }
+fn g47<S: extends Point or None>(s: S) -> Int: 0
+fn f56<T: extends Point or None>(t: T) -> Int: g47(t)
+
+# a type parameter meeting `extends Point or extends Yy` is passed on to `extends Point or extends Yy`, or refused
+struct Yy30 { y: Int }
+struct Pair30<gives A, gives B> { a: A, b: B }
+struct Cell30<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv30<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap30<T: Box<Named>> { t: T }
+struct Wide30<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier30 { id: Box<Int> }
+fn g48<S: extends Point or extends Yy30>(s: S) -> Int: 0
+fn f57<T: extends Point or extends Yy30>(t: T) -> Int: g48(t)
+
+# a type parameter meeting `extends Point or extends Yy` is passed on to `extends Yy or { x: Int }`, or refused
+struct Yy31 { y: Int }
+struct Pair31<gives A, gives B> { a: A, b: B }
+struct Cell31<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv31<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap31<T: Box<Named>> { t: T }
+struct Wide31<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier31 { id: Box<Int> }
+fn g49<S: extends Yy31 or { x: Int }>(s: S) -> Int: 0
+fn f58<T: extends Point or extends Yy31>(t: T) -> Int: g49(t)
+
+# a type parameter meeting `Named or None` is passed on to `None or Named`, or refused
+struct Yy32 { y: Int }
+struct Pair32<gives A, gives B> { a: A, b: B }
+struct Cell32<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv32<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap32<T: Box<Named>> { t: T }
+struct Wide32<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier32 { id: Box<Int> }
+fn g50<S: None or Named>(s: S) -> Int: 0
+fn f59<T: Named or None>(t: T) -> Int: g50(t)
+
+# a type parameter meeting `Named or Int` is passed on to `Named or Int or String`, or refused
+struct Yy33 { y: Int }
+struct Pair33<gives A, gives B> { a: A, b: B }
+struct Cell33<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv33<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap33<T: Box<Named>> { t: T }
+struct Wide33<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier33 { id: Box<Int> }
+fn g51<S: Named or Int or String>(s: S) -> Int: 0
+fn f60<T: Named or Int>(t: T) -> Int: g51(t)
+
+# a type parameter meeting `extends Point or None` is passed on to `extends Yy or Int?`, or refused
+struct Yy34 { y: Int }
+struct Pair34<gives A, gives B> { a: A, b: B }
+struct Cell34<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv34<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap34<T: Box<Named>> { t: T }
+struct Wide34<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier34 { id: Box<Int> }
+fn g52<S: extends Yy34 or Int?>(s: S) -> Int: 0
+fn f61<T: extends Point or None>(t: T) -> Int: g52(t)
+
+# a type parameter meeting `extends Point or extends Yy` is passed on to `extends Yy`, or refused
+struct Yy35 { y: Int }
+struct Pair35<gives A, gives B> { a: A, b: B }
+struct Cell35<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv35<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap35<T: Box<Named>> { t: T }
+struct Wide35<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier35 { id: Box<Int> }
+fn g53<S: extends Yy35>(s: S) -> Int: 0
+fn f62<T: extends Point or extends Yy35>(t: T) -> Int: g53(t)
+#~^ 5134 `g53(t)`
+
+# a type parameter meeting `extends Point or None` is passed on to `extends Point`, or refused
+struct Yy36 { y: Int }
+struct Pair36<gives A, gives B> { a: A, b: B }
+struct Cell36<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv36<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap36<T: Box<Named>> { t: T }
+struct Wide36<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier36 { id: Box<Int> }
+fn g54<S: extends Point>(s: S) -> Int: 0
+fn f63<T: extends Point or None>(t: T) -> Int: g54(t)
+#~^ 5134 `g54(t)`
+
+# a type parameter meeting `Named or Int` is passed on to `Named`, or refused
+struct Yy37 { y: Int }
+struct Pair37<gives A, gives B> { a: A, b: B }
+struct Cell37<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv37<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap37<T: Box<Named>> { t: T }
+struct Wide37<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier37 { id: Box<Int> }
+fn g55<S: Named>(s: S) -> Int: 0
+fn f64<T: Named or Int>(t: T) -> Int: g55(t)
+#~^ 5101 `g55(t)`
+
+# passes a type parameter on at a nested position, its own `or` implying the one asked
+fn g56<S: Box<extends Point or None>>(s: S) -> Int: 0
+fn f65<T: extends Point or None>(b: Box<T>) -> Int: g56(b)
+
+fn g57<S: Box<extends Point>>(s: S) -> Int: 0
+fn f66<T: extends Point or None>(b: Box<T>) -> Int: g57(b)
+#~^ 5134 `g57(b)`
+
+# a type parameter meeting `extends Point or extends Yy`, in the union `T?`, proves its share of `extends Point or extends Yy or None`, or is refused
+struct Yy38 { y: Int }
+struct Pair38<gives A, gives B> { a: A, b: B }
+struct Cell38<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv38<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap38<T: Box<Named>> { t: T }
+struct Wide38<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier38 { id: Box<Int> }
+fn g58<S: extends Point or extends Yy38 or None>(s: S) -> Int: 0
+fn f67<T: extends Point or extends Yy38>(t: T?) -> Int: g58(t)
+
+# a type parameter meeting `Named or Int`, in the union `T?`, proves its share of `Named or Int or None`, or is refused
+struct Yy39 { y: Int }
+struct Pair39<gives A, gives B> { a: A, b: B }
+struct Cell39<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv39<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap39<T: Box<Named>> { t: T }
+struct Wide39<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier39 { id: Box<Int> }
+fn g59<S: Named or Int or None>(s: S) -> Int: 0
+fn f68<T: Named or Int>(t: T?) -> Int: g59(t)
+
+# a type parameter meeting `Named or Int`, in the union `T | String`, proves its share of `Named or Int | String`, or is refused
+struct Yy40 { y: Int }
+struct Pair40<gives A, gives B> { a: A, b: B }
+struct Cell40<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv40<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap40<T: Box<Named>> { t: T }
+struct Wide40<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier40 { id: Box<Int> }
+fn g60<S: Named or Int | String>(s: S) -> Int: 0
+fn f69<T: Named or Int>(t: T | String) -> Int: g60(t)
+
+# a type parameter meeting `extends Point or extends Yy`, in the union `T | Pixel`, proves its share of `extends Point or extends Yy or { x: Int }`, or is refused
+struct Yy41 { y: Int }
+struct Pair41<gives A, gives B> { a: A, b: B }
+struct Cell41<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv41<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap41<T: Box<Named>> { t: T }
+struct Wide41<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier41 { id: Box<Int> }
+fn g61<S: extends Point or extends Yy41 or { x: Int }>(s: S) -> Int: 0
+fn f70<T: extends Point or extends Yy41>(t: T | Pixel) -> Int: g61(t)
+
+# a type parameter meeting `extends Point or extends Yy`, in the union `T | Pixel`, proves its share of `extends Point or extends Yy`, or is refused
+struct Yy42 { y: Int }
+struct Pair42<gives A, gives B> { a: A, b: B }
+struct Cell42<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv42<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap42<T: Box<Named>> { t: T }
+struct Wide42<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier42 { id: Box<Int> }
+fn g62<S: extends Point or extends Yy42>(s: S) -> Int: 0
+fn f71<T: extends Point or extends Yy42>(t: T | Pixel) -> Int: g62(t)
+#~^ 5134 `g62(t)`
+
+# a type parameter meeting `extends Point or extends Yy`, in the union `T?`, proves its share of `extends Yy or None`, or is refused
+struct Yy43 { y: Int }
+struct Pair43<gives A, gives B> { a: A, b: B }
+struct Cell43<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv43<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap43<T: Box<Named>> { t: T }
+struct Wide43<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier43 { id: Box<Int> }
+fn g63<S: extends Yy43 or None>(s: S) -> Int: 0
+fn f72<T: extends Point or extends Yy43>(t: T?) -> Int: g63(t)
+#~^ 5134 `g63(t)`
+
+# a type parameter meeting `Named or Int`, in the union `T?`, proves its share of `Named or None`, or is refused
+struct Yy44 { y: Int }
+struct Pair44<gives A, gives B> { a: A, b: B }
+struct Cell44<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv44<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap44<T: Box<Named>> { t: T }
+struct Wide44<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier44 { id: Box<Int> }
+fn g64<S: Named or None>(s: S) -> Int: 0
+fn f73<T: Named or Int>(t: T?) -> Int: g64(t)
+#~^ 5134 `g64(t)`
+
+# implies an `or` each alternative beside it implies an alternative of
+fn g65<S: { v: Int or Named }>(s: S) -> Int: 0
+fn f74<T: { v: exactly Int | Label and (Int or Named) }>(t: T) -> Int: g65(t)
+
+fn g66<S: { v: Int or String }>(s: S) -> Int: 0
+fn f75<T: { v: exactly Int | Label and (Int or Named) }>(t: T) -> Int: g66(t)
+#~^ 5134 `g66(t)`
+
+# implies nothing by an open exact type failing its other relations until it is known
+fn g67<S: { v: Bool }>(s: S) -> Int: 0
+fn f76<A, T: { v: exactly A and Int }>(t: T) -> Int: g67(t)
+#~^ 5134 `g67(t)`
+
+# implies `exactly Int | String and (Int or String)` in a body passing its parameter on, or is refused
+fn g68<S: { v: exactly Int | String and (Int or String) }>(s: S) -> Int: 0
+fn f77<T: { v: exactly Int | String and (Int or String) }>(t: T) -> Int: g68(t)
+
+# implies `exactly Int | String and (Int or String or Named)` in a body passing its parameter on, or is refused
+fn g69<S: { v: exactly Int | String and (Int or String or Named) }>(s: S) -> Int: 0
+fn f78<T: { v: exactly Int | String and (Int or String) }>(t: T) -> Int: g69(t)
+
+# implies `exactly Int | String` in a body passing its parameter on, or is refused
+fn g70<S: { v: exactly Int | String }>(s: S) -> Int: 0
+fn f79<T: { v: exactly Int | String and (Int or String) }>(t: T) -> Int: g70(t)
+
+# implies `Int | String` in a body passing its parameter on, or is refused
+fn g71<S: { v: Int | String }>(s: S) -> Int: 0
+fn f80<T: { v: exactly Int | String and (Int or String) }>(t: T) -> Int: g71(t)
+
+# implies `exactly Int | String and (Int or Named)` in a body passing its parameter on, or is refused
+fn g72<S: { v: exactly Int | String and (Int or Named) }>(s: S) -> Int: 0
+fn f81<T: { v: exactly Int | String and (Int or String) }>(t: T) -> Int: g72(t)
+#~^ 5134 `g72(t)`
+
+# implies `Named` in a body passing its parameter on, or is refused
+fn g73<S: { v: Named }>(s: S) -> Int: 0
+fn f82<T: { v: exactly Int | String and (Int or String) }>(t: T) -> Int: g73(t)
+#~^ 5134 `g73(t)`
+
+# implies `Int` in a body passing its parameter on, or is refused
+fn g74<S: { v: Int }>(s: S) -> Int: 0
+fn f83<T: { v: exactly Int | String and (Int or String) }>(t: T) -> Int: g74(t)
+#~^ 5134 `g74(t)`

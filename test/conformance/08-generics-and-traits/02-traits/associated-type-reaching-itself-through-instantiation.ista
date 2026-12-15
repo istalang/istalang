@@ -1,0 +1,70 @@
+# an associated type reaching itself through an instantiation
+
+trait Node:
+  type Data
+struct Field<T>:
+  value: T?
+  type Data = T
+struct List<R: Node>:
+  rows: Array<R>
+  type Data = Array<R.Data>
+
+# is reported where the instantiations reaching it are written
+struct Group<S: { [_]: Node }>:
+  fields: S
+  type Data = { [F in keyof(S)]: S[F].Data }
+struct Category:
+  name: Field<String>
+  children: List<Group<Category>>
+  #~^ 5136 `List<Group<Category>>` #~^ 5136 `Group<Category>`
+fn f(d: Group<Category>.Data) -> Int: 0
+#~^ 5136 `Group<Category>`
+
+# is reported where a call inferring the instantiation is written
+struct Group2<S: { [_]: Node }>:
+  fields: S
+  type Data = { [F in keyof(S)]: S[F].Data }
+struct Category2:
+  name: Field<String>
+  children: List<Group2<Category2>>
+  #~^ 5136 `List<Group2<Category2>>` #~^ 5136 `Group2<Category2>`
+fn dataOf<S: { [_]: Node }>(g: Group2<S>) -> Group2<S>.Data:
+  panic("never")
+fn main() -> Int:
+  const g = Group2{fields: Category2{name: Field{value: "a"}, children: List{rows: []}}}
+  #~^ 5136 `Group2{fields: Category2{name: Field{value: "a"}, children: List{rows: []}}}` #~^ 5136 `List{rows: []}`
+  dataOf(g).children.length()
+  #~^ 5136 `dataOf(g)`
+
+# is one error type however it is reached, which reports nothing more
+struct Group3<S: { [_]: Node }>:
+  fields: S
+  type Data = { [F in keyof(S)]: S[F].Data }
+struct Category3:
+  name: Field<String>
+  children: List<Group3<Category3>>
+  #~^ 5136 `List<Group3<Category3>>` #~^ 5136 `Group3<Category3>`
+fn dataOf2<S: { [_]: Node }>(g: Group3<S>) -> Group3<S>.Data:
+  panic("never")
+fn h(g: Group3<Category3>) -> Group3<Category3>.Data:
+#~^ 5136 `Group3<Category3>` #~^ 5136 `Group3<Category3>`
+  dataOf2(g)
+  #~^ 5136 `dataOf2(g)`
+fn k(g: Group3<Category3>) -> Array<Group3<Category3>.Data>:
+#~^ 5136 `Group3<Category3>` #~^ 5136 `Group3<Category3>`
+  [dataOf2(g)]
+  #~^ 5136 `dataOf2(g)`
+
+# is a recursive type when its body is a type match
+struct Group4<S: { [_]: Node }>:
+  fields: S
+  type Data = match S:
+    case _: { [F in keyof(S)]: S[F].Data }
+struct Category4:
+  name: Field<String>
+  children: List<Group4<Category4>>
+fn dataOf3<S: { [_]: Node }>(g: Group4<S>) -> Group4<S>.Data:
+  panic("never")
+fn f2(d: Group4<Category4>.Data) -> Int: d.children.length()
+fn h2(g: Group4<Category4>) -> Group4<Category4>.Data:
+  dataOf3(g)

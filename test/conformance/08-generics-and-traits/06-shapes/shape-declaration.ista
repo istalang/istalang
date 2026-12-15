@@ -1,0 +1,42 @@
+# a shape declaration (Rule 1)
+
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Pixel { x: Int, y: Int }
+struct Label { title: String }
+struct Line { a: Point, b: Point }
+struct Link { next: Link? }
+struct Box<T> { v: T }
+struct Gen<A> { a: A, b: A }
+shared struct Lease { id: Int }
+type Status = "draft" | "sent"
+type Pt = Point
+fn name(self: Label) -> String: self.title
+
+# is met by a struct storing its fields, read by its entries
+shape Priced { price: Int }
+struct Item { price: Int, sku: String }
+fn cost<S: Priced>(s: S) -> Int: s.price
+fn main() -> Int: cost(Item{price: 1, sku: "a"})
+
+# refuses a struct without the shape's fields
+shape Priced2 { price: Int }
+fn cost2<S: Priced2>(s: S) -> Int: 0
+fn main2() -> Int: cost2(Label{title: "a"})
+#~^ 5134 `cost2(Label{title: "a"})`
+
+# takes type arguments, as its entries name them
+shape Holding<V> { value: V }
+struct IntBox { value: Int }
+fn get<S: Holding<Int>>(s: S) -> Int: s.value
+fn main3() -> Int: get(IntBox{value: 1})
+
+# is no type: a value typed by one is refused
+shape Priced3 { price: Int }
+fn f(p: Priced3) -> Int: 0
+#~^ 5835 `Priced3`
+
+# may not ask for itself
+shape Loop { next: Loop }
+#~^ 5839 `Loop`

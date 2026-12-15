@@ -1,0 +1,8 @@
+# a keyed field meeting a trait whose arguments mention `Self`
+
+# meets it as each exact field type does, `Self` that type
+trait Orderable<T = Self>:
+  fn rank(self: Self, other: T) -> Int
+struct Boxed { n: Int }
+fn rank(self: Boxed, other: Boxed) -> Int: 0
+fn ranked<S: { a: exactly Boxed, [_]: Orderable }, K in keyof(S)>(s: S, k: K) -> Int: s[k].rank(s[k])

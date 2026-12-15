@@ -1,0 +1,24 @@
+# a member with no function of its own
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+
+# is reached by a case testing for it through the any
+trait Describe { fn describe(self: Self) -> String }
+fn describe(self: Int) -> String: "int"
+fn describe(self: String) -> String: "str"
+fn describe(self: Int?) -> String: "maybe"
+fn tested(d: any(Describe)) -> Int:
+  match d:
+    case None: 0
+    case _: 1
+ista async fn isReachedByCaseTesting() -> Int:
+  tested(none) + tested(5) * 10
+
+@Suite{"a member with no function of its own"}
+fn suite() -> Array<Test>: [
+  test(
+    "is reached by a case testing for it through the any"
+    async fn(): assertEq(await isReachedByCaseTesting(), 10)
+  )
+]

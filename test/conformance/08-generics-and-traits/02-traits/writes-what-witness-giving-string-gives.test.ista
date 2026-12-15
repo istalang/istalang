@@ -1,0 +1,20 @@
+# a `toJson` giving less than Json is a codec
+
+import assertEq, Suite, Test, test from '/std/testing'
+import stringify from '/std/json'
+
+
+# writes what a witness giving String gives
+struct Point:
+  x: Int
+fn toJson(self: Point) -> String: "hi"
+ista async fn writesWhatWitnessGivingString() -> String:
+  stringify([Point{x: 1}][0])
+
+@Suite{"a `toJson` giving less than Json is a codec"}
+fn suite() -> Array<Test>: [
+  test(
+    "writes what a witness giving String gives"
+    async fn(): assertEq(await writesWhatWitnessGivingString(), "\"hi\"")
+  )
+]

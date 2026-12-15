@@ -1,0 +1,46 @@
+# a generic call or literal passed to a call
+
+import * as runtime from '/std/runtime'
+
+struct Item<T> { value: T }
+enum Options<T> { Items(items: Array<Item<T>>), One(item: Item<T>), Empty }
+enum Size { Small, Large }
+enum Decision { Expired, Kept }
+struct Box<T> { value: T }
+struct Pair<T> { a: T, b: T }
+struct Mix<T> { item: Item<T>, other: T }
+struct Envelope<T, U> { f: fn(T) -> U, arg: T }
+fn items<T>(xs: Array<Item<T>>) -> Options<T>: Options.Items(xs)
+fn boxed<T>(x: T) -> Box<T>: Box{value: x}
+fn twice<T>(esc f: fn(T) -> T) -> fn(T) -> T: fn x: f(f(x))
+fn id<T>(x: T) -> T: x
+fn pair<T>(a: T, b: T) -> Array<T>: [a, b]
+enum Outcome<T, E> { Good(value: T), Bad(error: E) }
+fn good<U>(g: fn(Int) -> Outcome<U, String>) -> Outcome<U, String>: g(1)
+fn optsOr<U>(g: fn(Int) -> Options<U>, fallback: U) -> Options<U>: g(1)
+fn goodPair<U>(p: (Int, fn(Int) -> Outcome<U, String>)) -> Outcome<U, String>: (p.1)(p.0)
+fn takeOutcome<U>(o: Outcome<U, String>) -> Outcome<U, String>: o
+struct WrapOutcome<U> { outcome: Outcome<U, String> }
+
+# takes its type arguments from the outermost call's expected type
+fn joint() -> Options<"s" | "m">: items([Item{value: "s"}])
+fn nested() -> Box<"s" | "m">: boxed(id("s"))
+fn variant() -> Box<Result<Int?, String>>: boxed(Ok(5))
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main(): 0
+
+# decides an argument with no type of its own inside it, as a bare variant
+fn bare() -> Options<Size>: items([Item{value: Small}])
+fn fieldless() -> Box<Options<Int>>: boxed(Options.Empty)
+live async fn main2(): await runtime.run(runtime.id()) _main2()
+ista async fn _main2(): 0
+
+# checks a lambda inside it once the outermost call's expected type gives its parameter
+fn lambda() -> Box<fn(Int) -> Int>: boxed(twice(fn x: x + 1))
+live async fn main3(): await runtime.run(runtime.id()) _main3()
+ista async fn _main3(): 0
+
+# lets a lambda's value join it where what it expects of the lambda's result is still open
+fn tail() -> Outcome<Int, String>: good(fn x: Good(x + 1))
+live async fn main4(): await runtime.run(runtime.id()) _main4()
+ista async fn _main4(): 0

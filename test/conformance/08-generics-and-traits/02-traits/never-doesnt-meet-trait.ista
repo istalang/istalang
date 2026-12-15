@@ -1,0 +1,51 @@
+# Never doesn't meet a trait
+
+import * as json from '/std/json'
+
+# requiring a static function no function declared for Never meets, whatever other types' functions are
+trait Z { fn Self.z() -> Self }
+struct P { n: Int }
+fn P.z() -> P: P{n: 1}
+fn use<T: Z>(xs: Array<T>) -> Int: xs.length()
+live async fn main() -> Int:
+  const xs: Array<Never> = []
+  use(xs)
+  #~^ 5101 `use(xs)`
+
+# requiring a static function, which would run
+trait Monoid { fn Self.zero() -> Self, fn combine(self: Self, other: Self) -> Self }
+fn use2<T: Default>(xs: Array<T>) -> Int: xs.length()
+live async fn main2() -> Int:
+  const xs: Array<Never> = []
+  use2(xs)
+  #~^ 5101 `use2(xs)`
+
+trait Monoid2 { fn Self.zero() -> Self, fn combine(self: Self, other: Self) -> Self }
+fn use3<T: json.Decodable>(xs: Array<T>) -> Int: xs.length()
+live async fn main3() -> Int:
+  const xs: Array<Never> = []
+  use3(xs)
+  #~^ 5101 `use3(xs)`
+
+trait Monoid3 { fn Self.zero() -> Self, fn combine(self: Self, other: Self) -> Self }
+fn use4<T: Monoid3>(xs: Array<T>) -> Int: xs.length()
+live async fn main4() -> Int:
+  const xs: Array<Never> = []
+  use4(xs)
+  #~^ 5101 `use4(xs)`
+
+# whose associated type's bound Never doesn't meet, as
+trait Keyed { type Key: Default, fn key(self: Self) -> Self.Key }
+fn use5<T: Keyed>(xs: Array<T>) -> Int: xs.length()
+live async fn main5() -> Int:
+  const xs: Array<Never> = []
+  use5(xs)
+  #~^ 5101 `use5(xs)`
+
+# requiring a member-bounded associated type, since Never gives no member
+trait Moded { type Mode in Persistence, fn run(self: Self) -> Int }
+fn use6<T: Moded>(xs: Array<T>) -> Int: xs.length()
+live async fn main6() -> Int:
+  const xs: Array<Never> = []
+  use6(xs)
+  #~^ 5101 `use6(xs)`

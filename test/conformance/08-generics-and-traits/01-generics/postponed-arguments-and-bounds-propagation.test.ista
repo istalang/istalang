@@ -1,0 +1,38 @@
+# postponed arguments and bounds propagation
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+
+# joins a postponed lambda or function value result with other arguments lower bounds
+fn inc(x: Int) -> Int: x + 1
+fn inc(x: String) -> String: x
+fn getOr<T, U>(x: T, f: fn(T) -> U, fallback: U) -> U: f(x)
+fn pairMap<T, U>(xs: Array<T>, f: fn(T) -> U, g: fn(T) -> U) -> Array<U>: [f(xs[0]), g(xs[0])]
+fn pipeFirst<A, B, C>(g: fn(B) -> C, fs: Array<fn(A) -> B>, x: A) -> C: g(fs[0](x))
+ista async fn joinsPostponedLambdaOrFunction() -> Int:
+  const a = getOr(1, fn x: x + 1, none) ?? 0
+  const b = getOr(1, inc, none) ?? 0
+  const c = pairMap([3], fn x: x + 1, fn _: none)[0] ?? 0
+  const d = pairMap([3], fn _: none, fn x: x + 1)[1] ?? 0
+  const e = pipeFirst(fn n: n * 2, [fn x: x + 1], 4)
+  a + b + c + d + e
+
+# guides a postponed lambda body without forcing a rejected or constrained expected type
+fn applyTo<T, U: Comparable>(x: T, f: fn(T) -> U) -> U: f(x)
+fn mapSorted<T, U: Comparable>(xs: Array<T>, f: fn(T) -> U) -> Array<U>: [f(xs[0])]
+ista async fn guidesPostponedLambdaBodyWithout() -> Int:
+  const y: Int? = applyTo(1, fn x: x + 1)
+  const ys: Array<Int?> = mapSorted([2], fn x: x + 3)
+  (y ?? 0) + (ys[0] ?? 0)
+
+@Suite{"postponed arguments and bounds propagation"}
+fn suite() -> Array<Test>: [
+  test(
+    "joins a postponed lambda or function value result with other arguments lower bounds"
+    async fn(): assertEq(await joinsPostponedLambdaOrFunction(), 22)
+  )
+  test(
+    "guides a postponed lambda body without forcing a rejected or constrained expected type"
+    async fn(): assertEq(await guidesPostponedLambdaBodyWithout(), 7)
+  )
+]

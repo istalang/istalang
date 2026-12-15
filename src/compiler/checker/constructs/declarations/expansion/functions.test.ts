@@ -84,34 +84,12 @@ describe('endless instantiation', () => {
     );
   });
 
-  it("never forms where a codec would spawn: an ista one meets no codec's requirement (§9.3)", () => {
-    const main = [
-      "import Json from '/std/json'\nimport * as runtime from '/std/runtime'",
-      'struct Box<T> { value: T }',
-      'fn leaf<T: Sendable>(x: T) -> Box<T>: Box{value: x}',
-      'ista fn toJson<T: Sendable>(self: Box<T>) -> Json:',
-      '  _ = spawn leaf(self)',
-      '  none',
-      'live async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): { _ = spawn leaf(1); 0 }',
-    ].join('\n');
-    const { diagnostics } = diagnosedAt(stdProgramOf({ main }), 'main');
-    expect(diagnostics.map(({ code }) => code)).toEqual([]);
-  });
-
   /** A trait whose requirement is generic, met by `Counter` calling back through `call`. */
   const looping = (call: string) => [
     'trait Loop { fn step<X>(self: Self, x: X) -> Int }',
     'struct Counter { n: Int }',
     `fn step<X>(self: Counter, x: X) -> Int: ${call}`,
   ];
-
-  /** The lines each expanding instantiation is reported on, in `key`'s module. */
-  const reportedLines = (files: Record<string, string>, key = 'main') => {
-    const { source, diagnostics } = diagnosedAt(stdProgramOf(files), key);
-    return diagnostics
-      .filter(({ code }) => code === checkerDiagnostics.expandingInstantiation.code)
-      .map(({ span }) => lineMapOf(source).positionAt(span.start).line + 1);
-  };
 
   /** A requirement called on a struct condition's field, reached through a cycle of two callees. */
   const mutuallyRecursive = [
@@ -130,96 +108,6 @@ describe('endless instantiation', () => {
     ],
   ];
 
-  it.each<readonly [string, readonly string[]]>([
-    [
-      "a struct condition's field",
-      [
-        ...looping('run(Wrap{loop: self}, (x,))'),
-        'struct Wrap { loop: Counter }',
-        'fn run<S: { loop: Loop }, X>(s: S, x: X) -> Int: s.loop.step(x)',
-      ],
-    ],
-    [
-      'an associated type',
-      [
-        ...looping('run<Home, (X,)>(self, (x,))'),
-        'trait Has { type Data: Loop }',
-        'struct Home { n: Int, type Data = Counter }',
-        'fn run<H: Has, X>(d: H.Data, x: X) -> Int: d.step(x)',
-      ],
-    ],
-    [
-      'a union meeting the trait through its members',
-      [
-        ...looping('run(Other{n: 0}, (x,))'),
-        'struct Other { n: Int }',
-        'fn step<X>(self: Other, x: X) -> Int: 0',
-        'fn run<X>(u: Counter | Other, x: X) -> Int: u.step(x)',
-      ],
-    ],
-    [
-      "a struct condition's field, in a generic callee",
-      [
-        ...looping('run(Wrap{loop: self}, (x,))'),
-        'struct Wrap { loop: Counter }',
-        'fn run<S: { loop: Loop }, X>(s: S, x: X) -> Int: inner(s, x)',
-        'fn inner<S: { loop: Loop }, X>(s: S, x: X) -> Int: s.loop.step(x)',
-      ],
-    ],
-    [
-      "a struct condition's field, in a recursive callee",
-      [
-        ...looping('run(Wrap{loop: self}, (x,), 1)'),
-        'struct Wrap { loop: Counter }',
-        'fn run<S: { loop: Loop }, X>(s: S, x: X, n: Int) -> Int:',
-        '  if n > 0: run(s, x, n - 1) else: s.loop.step(x)',
-      ],
-    ],
-    ...mutuallyRecursive.map((lines, index): readonly [string, readonly string[]] => [
-      `a struct condition's field, in mutually recursive callees (${index})`,
-      lines,
-    ]),
-  ])(
-    'is reported through a requirement called on %s, whose witness no list chooses',
-    (_on, lines) => {
-      expect(reportedLines({ main: lines.join('\n') })).toEqual([3]);
-    },
-  );
-
-  it.each([
-    [
-      "a struct condition's field",
-      [
-        ...looping('run(Wrap{loop: self}, x)'),
-        'struct Wrap { loop: Counter }',
-        'fn run<S: { loop: Loop }, X>(s: S, x: X) -> Int: s.loop.step(x)',
-      ],
-    ],
-    [
-      'an associated type',
-      [
-        ...looping('run<Home, X>(Counter{n: 0}, x)'),
-        'trait Has { type Data: Loop }',
-        'struct Home { n: Int, type Data = Counter }',
-        'fn run<H: Has, X>(d: H.Data, x: X) -> Int: d.step(x)',
-      ],
-    ],
-    [
-      'a union meeting the trait through its members',
-      [
-        ...looping('run(Other{n: 0}, x)'),
-        'struct Other { n: Int }',
-        'fn step<X>(self: Other, x: X) -> Int: 0',
-        'fn run<X>(u: Counter | Other, x: X) -> Int: u.step(x)',
-      ],
-    ],
-  ])(
-    'is not reported through a requirement called on %s when its argument never grows',
-    (_on, lines) => {
-      expect(reportedLines({ main: lines.join('\n') })).toEqual([]);
-    },
-  );
-
   it.each(mutuallyRecursive)(
     'fails compiling through mutually recursive callees, never overflowing lowering %#',
     (...lines) => {
@@ -229,20 +117,6 @@ describe('endless instantiation', () => {
       expect(compileProgram(stdProgramOf({ main }), idOf('main')).kind).toBe('failed');
     },
   );
-
-  it('is reported where a call chooses the witness a module it never imports grows', () => {
-    const lib = [
-      'trait Loop { fn step<X>(self: Self, x: X) -> Int }',
-      'fn run<S: { loop: Loop }, X>(s: S, x: X) -> Int: s.loop.step((x,))',
-    ];
-    const main = [
-      "import Loop, run from '/pkg/lib'",
-      ...looping('run(Wrap{loop: self}, x)').slice(1),
-      'struct Wrap { loop: Counter }',
-    ];
-    const files = { main: main.join('\n'), lib: lib.join('\n') };
-    expect([reportedLines(files), reportedLines(files, 'lib')]).toEqual([[3], []]);
-  });
 
   it("checks no body a module's own generic functions don't reach", () => {
     const program = stdProgramOf({

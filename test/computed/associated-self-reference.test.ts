@@ -9,12 +9,9 @@
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../src/compiler/binder/bind.test-kit.ts';
-import { reported } from '../../src/compiler/checker/check.test-kit.ts';
 import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
 import { diagnosedAt } from '../../src/compiler/compile.test-kit.ts';
 import { codesOf } from '../written-types.test-kit.ts';
-
-const associatedItself = checkerDiagnostics.associatedItself('' as never, '').code;
 
 /** A form model whose `Group<S>.Data` is written with `body`, over a struct holding itself. */
 function model(body: readonly string[]): readonly string[] {
@@ -36,8 +33,6 @@ function model(body: readonly string[]): readonly string[] {
   ];
 }
 
-const mappedModel = model(['  type Data = { [F in keyof(S)]: S[F].Data }']);
-
 /** A generic function giving a group's `Data`, so a call infers the instantiation reaching it. */
 const dataOf = ['fn dataOf<S: { [_]: Node }>(g: Group<S>) -> Group<S>.Data:', '  panic("never")'];
 
@@ -50,44 +45,7 @@ function reportedMessages(...lines: readonly string[]) {
   };
 }
 
-/** The distinct codes checking `lines` reports, and the spans it reports them at. */
-function reportedFor(...lines: readonly string[]) {
-  const { codes, spanTexts } = reported(lines.join('\n'));
-  return { codes: [...new Set(codes)], spans: spanTexts };
-}
-
 describe('an associated type reaching itself through an instantiation', () => {
-  it('is reported where the instantiations reaching it are written', () => {
-    const { codes, spans } = reportedFor(...mappedModel, 'fn f(d: Group<Category>.Data) -> Int: 0');
-    expect(codes).toEqual([associatedItself]);
-    expect(spans).toContain('List<Group<Category>>');
-    expect(spans.filter((span) => span === 'Group<Category>')).toHaveLength(2);
-  });
-
-  it('is reported where a call inferring the instantiation is written', () => {
-    const { codes, spans } = reportedFor(
-      ...mappedModel,
-      ...dataOf,
-      'fn main() -> Int:',
-      '  const g = Group{fields: Category{name: Field{value: "a"}, children: List{rows: []}}}',
-      '  dataOf(g).children.length()',
-    );
-    expect(codes).toEqual([associatedItself]);
-    expect(spans).toContain('dataOf(g)');
-  });
-
-  it('is one error type however it is reached, which reports nothing more', () => {
-    const { codes } = reportedFor(
-      ...mappedModel,
-      ...dataOf,
-      'fn h(g: Group<Category>) -> Group<Category>.Data:',
-      '  dataOf(g)',
-      'fn k(g: Group<Category>) -> Array<Group<Category>.Data>:',
-      '  [dataOf(g)]',
-    );
-    expect(codes).toEqual([associatedItself]);
-  });
-
   it('is a recursive type when its body is a type match', () => {
     const declarations = model([
       '  type Data = match S:',

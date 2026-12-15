@@ -1,0 +1,6 @@
+# declared beside the type, serves a map literal and @JsonSkip
+import JsonSkip from '/std/json'
+import Bag from './bag'
+
+struct Shelf { bag: Bag @JsonSkip }
+fn filled() -> Bag: [1: 1]

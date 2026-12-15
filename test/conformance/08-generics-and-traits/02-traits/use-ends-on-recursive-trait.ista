@@ -1,0 +1,8 @@
+# a witness among bounded overloads
+
+# use(1) ends on a recursive trait
+trait Rec { fn act(self: Self) -> Int }
+fn act<T: Rec>(self: T) -> Int: 0
+fn act<U: Stringable>(self: U) -> Int: 1
+fn use<R: Rec>(x: R) -> Int: x.act()
+fn main() -> Int: use(1)

@@ -1,0 +1,12 @@
+# DataKind takes one type within Persistence (P22 Rule 6)
+
+# a union of marks among them, met by a kind within it, covariantly
+type Status = "draft" | "sent"
+trait Tagged<S in Status> { fn tag(self: Self) -> S }
+trait Named<S in Status> { fn name(self: Self) -> String }
+struct Doc { n: Int }
+fn g<T: DataKind<Live>>(x: T) -> T: x
+fn h<T: DataKind<Never>>(x: T) -> T: g(x)
+fn main() -> Int:
+  _ = g(Doc{n: 2})
+  1

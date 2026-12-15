@@ -1,0 +1,17 @@
+# a parameter only never gives
+
+fn wrapped<T>(f: fn() -> T) -> Array<T>: [f()]
+fn shown<T: Stringable>(f: fn() -> T) -> T: f()
+fn fail() -> Never: panic("x")
+import * as runtime from '/std/runtime'
+live async fn main(): await runtime.run(runtime.id()) _main()
+
+# takes the type the result is expected to have
+ista async fn _main():
+  const failing = fail
+  const xs: Array<Int> = wrapped(failing)
+
+# takes it before its constraints are checked
+ista async fn _main2():
+  const failing = fail
+  const x: Int = shown(failing)

@@ -1,0 +1,8 @@
+# declared where it is used, serves neither, and a map literal says what it needs
+import JsonSkip from '/std/json'
+import Bag from './bag'
+fn Bag.default() -> Bag: Bag{n: 0}
+struct Shelf { bag: Bag @JsonSkip }
+#~^ 5905 `@JsonSkip`
+fn filled() -> Bag: [1: 1]
+#~^ 5304 `[1: 1]`

@@ -1,0 +1,52 @@
+# the expected type, inside the result
+
+import Json from '/std/json'
+type Status = "draft" | "sent" | "failed"
+fn pick<T>(a: T, b: T) -> T: a
+fn biggest<T: Comparable>(a: T, b: T) -> T: if a > b: a else: b
+fn sorted<T: Comparable>(xs: Array<T>) -> Array<T>: xs
+fn pair<T>(a: T, b: T) -> Array<T>: [a, b]
+struct Box<T> { value: T }
+fn single<T>(value: T) -> Box<T>: Box{value}
+fn holdsItem<T>(self: Array<T>, item: T) -> Bool: false
+
+# gives a variant named as a value its type arguments
+fn main(vs: Array<Int>, a: Int, b: Int, xs: Array<Int>, fields: Map<String, Json>):
+  const rs: Array<Result<Int, String>> = vs.map(Result.Ok)
+
+# gives a lambda calling a qualified variant its type arguments
+fn main2(vs: Array<Int>, a: Int, b: Int, xs: Array<Int>, fields: Map<String, Json>):
+  const rs: Array<Result<Int, String>> = vs.map(fn x: Result.Ok(x))
+
+# gives a lambda calling a bare variant its type arguments
+fn main3(vs: Array<Int>, a: Int, b: Int, xs: Array<Int>, fields: Map<String, Json>):
+  const rs: Array<Result<Int, String>> = vs.map(fn x: Ok(x))
+
+# builds an array at the type it goes to
+fn main4(vs: Array<Int>, a: Int, b: Int, xs: Array<Int>, fields: Map<String, Json>):
+  const ys: Array<Int?> = pair(1, 2)
+
+# builds a struct at the type it goes to
+fn main5(vs: Array<Int>, a: Int, b: Int, xs: Array<Int>, fields: Map<String, Json>):
+  const box: Box<Int?> = single(5)
+
+# gives way where the parameter refuses it
+fn main6(vs: Array<Int>, a: Int, b: Int, xs: Array<Int>, fields: Map<String, Json>):
+  const ys: Array<Int?> = sorted(xs)
+
+# decomposes a head against a union only when exactly one member matches
+fn main7(vs: Array<Int>, a: Int, b: Int, xs: Array<Int>, fields: Map<String, Json>):
+  const x: Box<Int?> | String = single(5)
+
+fn main8(vs: Array<Int>, a: Int, b: Int, xs: Array<Int>, fields: Map<String, Json>):
+  const x: Box<Int> | String = single("bad")
+  #~^ 5001 `single("bad")`
+
+fn emptyBox<T>() -> Box<T>: panic("empty")
+fn main9():
+  const x: Box<Int> | Box<String> = emptyBox()
+  #~^ 5100 `emptyBox()`
+
+fn main10():
+  const x: Box<Int | String> | Box<Int?> = single(5)
+  #~^ 5222 `single(5)`

@@ -1,0 +1,20 @@
+# a required function
+
+trait Monoid:
+  fn Self.zero() -> Self
+  fn op_add(left: Self, right: Self) -> Self
+
+# is unmet when no function of its name is visible
+fn sum<T: Monoid>(a: T, b: T) -> T:
+  T.zero() + a + b
+fn main() -> Int: sum(1, 2)
+#~^ 5101 `sum(1, 2)`
+
+# is unmet by a function taking the type only wrapped into an optional
+fn sum2<T: Monoid>(a: T, b: T) -> T:
+  T.zero() + a + b
+struct Money { cents: Int }
+fn Money.zero() -> Money: Money{cents: 0}
+fn op_add(left: Money?, right: Money?) -> Money: panic("unreached")
+fn main2() -> Int: sum2(Money{cents: 1}, Money{cents: 2}).cents
+#~^ 5101 `sum2(Money{cents: 1}, Money{cents: 2})`

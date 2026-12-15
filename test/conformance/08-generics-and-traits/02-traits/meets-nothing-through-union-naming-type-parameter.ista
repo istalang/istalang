@@ -1,0 +1,7 @@
+# a member with no function of its own
+
+# meets nothing through a union naming a type parameter
+trait Describe { fn describe(self: Self) -> String }
+fn describe<T>(self: T?) -> String: "t"
+fn converted() -> any(Describe): none
+#~^ 5101 `none`

@@ -1,0 +1,44 @@
+# a condition too large to distribute, where it is written
+
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Pixel { x: Int, y: Int }
+struct Label { title: String }
+struct Line { a: Point, b: Point }
+struct Link { next: Link? }
+struct Box<T> { v: T }
+struct Gen<A> { a: A, b: A }
+shared struct Lease { id: Int }
+type Status = "draft" | "sent"
+type Pt = Point
+fn name(self: Label) -> String: self.title
+
+# is reported once, at its own text: a function’s bound
+fn f<T: (extends {a00: Int} or extends {a01: Int} or extends {a02: Int}) and (extends {a10: Int} or extends {a11: Int} or extends {a12: Int}) and (extends {a20: Int} or extends {a21: Int} or extends {a22: Int}) and (extends {a30: Int} or extends {a31: Int} or extends {a32: Int}) and (extends {a40: Int} or extends {a41: Int} or extends {a42: Int}) and (extends {a50: Int} or extends {a51: Int} or extends {a52: Int})>(t: T) -> Int: 0
+#~^ 5842 `(extends {a00: Int} or extends {a01: Int} or extends {a02: Int}) and (extends {a10: Int} or extends {a11: Int} or extends {a12: Int}) and (extends {a20: Int} or extends {a21: Int} or extends {a22: Int}) and (extends {a30: Int} or extends {a31: Int} or extends {a32: Int}) and (extends {a40: Int} or extends {a41: Int} or extends {a42: Int}) and (extends {a50: Int} or extends {a51: Int} or extends {a52: Int})`
+
+# is reported once, at its own text: a struct’s bound
+struct Big<T: (extends {a00: Int} or extends {a01: Int} or extends {a02: Int}) and (extends {a10: Int} or extends {a11: Int} or extends {a12: Int}) and (extends {a20: Int} or extends {a21: Int} or extends {a22: Int}) and (extends {a30: Int} or extends {a31: Int} or extends {a32: Int}) and (extends {a40: Int} or extends {a41: Int} or extends {a42: Int}) and (extends {a50: Int} or extends {a51: Int} or extends {a52: Int})> { t: T }
+#~^ 5842 `(extends {a00: Int} or extends {a01: Int} or extends {a02: Int}) and (extends {a10: Int} or extends {a11: Int} or extends {a12: Int}) and (extends {a20: Int} or extends {a21: Int} or extends {a22: Int}) and (extends {a30: Int} or extends {a31: Int} or extends {a32: Int}) and (extends {a40: Int} or extends {a41: Int} or extends {a42: Int}) and (extends {a50: Int} or extends {a51: Int} or extends {a52: Int})`
+
+# is reported once, at its own text: a case
+type K<T> = match T:
+  case (extends {a00: Int} or extends {a01: Int} or extends {a02: Int}) and (extends {a10: Int} or extends {a11: Int} or extends {a12: Int}) and (extends {a20: Int} or extends {a21: Int} or extends {a22: Int}) and (extends {a30: Int} or extends {a31: Int} or extends {a32: Int}) and (extends {a40: Int} or extends {a41: Int} or extends {a42: Int}) and (extends {a50: Int} or extends {a51: Int} or extends {a52: Int}): Int
+  #~^ 5842 `(extends {a00: Int} or extends {a01: Int} or extends {a02: Int}) and (extends {a10: Int} or extends {a11: Int} or extends {a12: Int}) and (extends {a20: Int} or extends {a21: Int} or extends {a22: Int}) and (extends {a30: Int} or extends {a31: Int} or extends {a32: Int}) and (extends {a40: Int} or extends {a41: Int} or extends {a42: Int}) and (extends {a50: Int} or extends {a51: Int} or extends {a52: Int})`
+  case _: String
+
+# is reported once, at its own text: a nested position
+fn f2<T: Box<(extends {a00: Int} or extends {a01: Int} or extends {a02: Int}) and (extends {a10: Int} or extends {a11: Int} or extends {a12: Int}) and (extends {a20: Int} or extends {a21: Int} or extends {a22: Int}) and (extends {a30: Int} or extends {a31: Int} or extends {a32: Int}) and (extends {a40: Int} or extends {a41: Int} or extends {a42: Int}) and (extends {a50: Int} or extends {a51: Int} or extends {a52: Int})>>(t: T) -> Int: 0
+#~^ 5842 `(extends {a00: Int} or extends {a01: Int} or extends {a02: Int}) and (extends {a10: Int} or extends {a11: Int} or extends {a12: Int}) and (extends {a20: Int} or extends {a21: Int} or extends {a22: Int}) and (extends {a30: Int} or extends {a31: Int} or extends {a32: Int}) and (extends {a40: Int} or extends {a41: Int} or extends {a42: Int}) and (extends {a50: Int} or extends {a51: Int} or extends {a52: Int})`
+
+# is reported at each declaration writing one
+fn f3<T: (extends {a00: Int} or extends {a01: Int} or extends {a02: Int}) and (extends {a10: Int} or extends {a11: Int} or extends {a12: Int}) and (extends {a20: Int} or extends {a21: Int} or extends {a22: Int}) and (extends {a30: Int} or extends {a31: Int} or extends {a32: Int}) and (extends {a40: Int} or extends {a41: Int} or extends {a42: Int}) and (extends {a50: Int} or extends {a51: Int} or extends {a52: Int})>(t: T) -> Int: 0
+#~^ 5842 `(extends {a00: Int} or extends {a01: Int} or extends {a02: Int}) and (extends {a10: Int} or extends {a11: Int} or extends {a12: Int}) and (extends {a20: Int} or extends {a21: Int} or extends {a22: Int}) and (extends {a30: Int} or extends {a31: Int} or extends {a32: Int}) and (extends {a40: Int} or extends {a41: Int} or extends {a42: Int}) and (extends {a50: Int} or extends {a51: Int} or extends {a52: Int})`
+fn g<T: (extends {b00: Int} or extends {b01: Int} or extends {b02: Int}) and (extends {b10: Int} or extends {b11: Int} or extends {b12: Int}) and (extends {b20: Int} or extends {b21: Int} or extends {b22: Int}) and (extends {b30: Int} or extends {b31: Int} or extends {b32: Int}) and (extends {b40: Int} or extends {b41: Int} or extends {b42: Int}) and (extends {b50: Int} or extends {b51: Int} or extends {b52: Int})>(t: T) -> Int: 0
+#~^ 5842 `(extends {b00: Int} or extends {b01: Int} or extends {b02: Int}) and (extends {b10: Int} or extends {b11: Int} or extends {b12: Int}) and (extends {b20: Int} or extends {b21: Int} or extends {b22: Int}) and (extends {b30: Int} or extends {b31: Int} or extends {b32: Int}) and (extends {b40: Int} or extends {b41: Int} or extends {b42: Int}) and (extends {b50: Int} or extends {b51: Int} or extends {b52: Int})`
+
+# is not the error type’s to fail a call that meets it
+fn f4<T: (extends {a00: Int} or extends {a01: Int} or extends {a02: Int}) and (extends {a10: Int} or extends {a11: Int} or extends {a12: Int}) and (extends {a20: Int} or extends {a21: Int} or extends {a22: Int}) and (extends {a30: Int} or extends {a31: Int} or extends {a32: Int}) and (extends {a40: Int} or extends {a41: Int} or extends {a42: Int}) and (extends {a50: Int} or extends {a51: Int} or extends {a52: Int})>(t: T) -> Int: 0
+#~^ 5842 `(extends {a00: Int} or extends {a01: Int} or extends {a02: Int}) and (extends {a10: Int} or extends {a11: Int} or extends {a12: Int}) and (extends {a20: Int} or extends {a21: Int} or extends {a22: Int}) and (extends {a30: Int} or extends {a31: Int} or extends {a32: Int}) and (extends {a40: Int} or extends {a41: Int} or extends {a42: Int}) and (extends {a50: Int} or extends {a51: Int} or extends {a52: Int})`
+fn g2(p: Point) -> Int: f4(p)

@@ -1,0 +1,11 @@
+# a required function
+
+# is met by a type parameter's own constraint
+trait Monoid:
+  fn Self.zero() -> Self
+  fn op_add(left: Self, right: Self) -> Self
+fn sum<T: Monoid>(a: T, b: T) -> T:
+  T.zero() + a + b
+fn Int.zero() -> Int: 0
+fn twice<U: Monoid>(a: U) -> U: sum(a, a)
+fn main() -> Int: twice(1)

@@ -1,0 +1,9 @@
+# a witness meets a requirement as a function value fits its type (proposal 22, Rule 1)
+
+# makes `T?` meet a trait by a witness declared for it, never `T`: the owner is the type itself
+trait Described:
+  fn describe(self: Self) -> Int
+fn describe<T>(self: T?) -> Int: 1
+fn describeGeneric<X: Described>(x: X) -> Int: x.describe()
+fn subject(v: Int?):
+  _ = describeGeneric(v)

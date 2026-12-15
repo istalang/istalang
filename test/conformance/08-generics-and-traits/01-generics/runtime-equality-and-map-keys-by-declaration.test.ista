@@ -1,0 +1,30 @@
+# runtime equality (`==`) and `Map` keys by declaration (§8.1, §19.3, §10.2)
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+
+# compares structs, variants, and collections widened without layout change equal to freshly built ones
+struct Box<T> { value: T }
+enum Choice<T> { Pick(value: T), Empty }
+ista async fn comparesStructsVariantsAndCollections() -> String:
+  const bLit: Box<"s"> = Box{value: "s"}
+  const bWide: Box<String> = bLit
+  const bFresh: Box<String> = Box{value: "s"}
+  let map: Map<Box<String>, Int> = [bWide: 1]
+  map[bFresh] = 2
+  const cLit: Choice<"s"> = Choice.Pick("s")
+  const cWide: Choice<String> = cLit
+  const cFresh: Choice<String> = Choice.Pick("s")
+  let cMap: Map<Choice<String>, Int> = [cWide: 10]
+  cMap[cFresh] = 20
+  const arrLit: Array<Box<"s">> = [bLit]
+  const arrWide: Array<Box<String>> = arrLit
+  `${bWide == bFresh}:${map.size()}:${map[bWide]}:${cWide == cFresh}:${cMap.size()}:${cMap[cWide]}:${arrWide == [bFresh]}`
+
+@Suite{"runtime equality (`==`) and `Map` keys by declaration (§8.1, §19.3, §10.2)"}
+fn suite() -> Array<Test>: [
+  test(
+    "compares structs, variants, and collections widened without layout change equal to freshly built ones"
+    async fn(): assertEq(await comparesStructsVariantsAndCollections(), "true:1:2:true:1:20:true")
+  )
+]

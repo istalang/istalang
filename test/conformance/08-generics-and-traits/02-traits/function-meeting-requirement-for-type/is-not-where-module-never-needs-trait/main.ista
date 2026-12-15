@@ -1,0 +1,5 @@
+# is not where the module never needs the trait for the type: a local helper
+import Point from './point'
+import Json from '/std/json'
+fn toJson(self: Point) -> Json: none
+fn sent(p: Point) -> Json: p.toJson()

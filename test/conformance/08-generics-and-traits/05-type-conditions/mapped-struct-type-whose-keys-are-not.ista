@@ -1,0 +1,14 @@
+# a mapped struct type whose keys are not known yet
+
+# states its named fields in name order, so the first one short is the first by name
+trait Show:
+  fn show(self: Self) -> String
+trait Size:
+  fn size(self: Self) -> Int
+fn show(self: Int) -> String: ""
+fn show(self: String) -> String: self
+fn size(self: Int) -> Int: self
+fn size(self: Bool) -> Int: 1
+fn needs<S: { [_]: Show }>(s: S): ()
+fn gives<S: { [_]: Int }>(s: { zeta: Bool, [F in "alpha" | keyof(S)]: Bool }): needs(s)
+#~^ 5134 `needs(s)`

@@ -1,0 +1,52 @@
+# rejects invalid associated type declarations and uses
+
+import Encodable from '/std/json'
+
+# rejects invalid associated type declarations and uses
+struct Cyc { type A = A }
+#~^ 5106 `A`
+
+struct Mutual { type A = B, type B = A }
+#~^ 5106 `A` #~^ 5106 `B`
+
+enum Clash { Red, type Red = Int }
+#~^ 4005 `Red`
+
+struct GenericAssoc { type Box<T> = Array<T> }
+#~^ 2028 `Box<T` #~^ 4000 `T`
+
+type BadShape = { x: Int, type Data = Int }
+#~^ 2001 `Data`
+
+extern struct HostBox
+type Shape = { a: Int }
+fn bad(a: Shape.Data, b: (Int | String).Data, c: HostBox.Data, d: Int.Data): ()
+#~^ 5132 `Data` #~^ 5132 `Data` #~^ 5132 `Data` #~^ 5132 `Data`
+
+trait FormNode:
+  type Data
+  fn validate(self: Self, data: Self.Data) -> Array<String>
+trait Keyed:
+  type Key: Stringable & Encodable
+  fn key(self: Self) -> Self.Key
+struct Field<T>:
+  value: T?
+  type Data = T
+fn validate<T>(self: Field<T>, data: T) -> Array<String>:
+  if self.value == none: ["missing"] else: []
+struct Cell<T> { value: T, type Data = T }
+enum Outcome<T>:
+  type Payload = T
+  type Tag = "ok" | "err"
+  Done(value: Payload, tag: Tag)
+  Failed(reason: String)
+struct NoKey { id: Int }
+fn key(self: NoKey) -> Int: self.id
+struct BadKey { s: Slot<Int>, type Key = Slot<Int> }
+ista fn key(self: BadKey) -> Slot<Int>: self.s
+fn useKey<T: Keyed>(x: T): ()
+ista fn test(a: NoKey, b: BadKey):
+  useKey(a)
+  #~^ 5101 `useKey(a)`
+  useKey(b)
+  #~^ 5101 `useKey(b)`

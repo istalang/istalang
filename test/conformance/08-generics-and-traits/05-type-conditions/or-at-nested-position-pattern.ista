@@ -1,0 +1,120 @@
+# `or` at a nested position of a pattern (Rule 7, decision 33)
+
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Pixel { x: Int, y: Int }
+struct Label { title: String }
+struct Line { a: Point, b: Point }
+struct Link { next: Link? }
+struct Box<T> { v: T }
+struct Gen<A> { a: A, b: A }
+shared struct Lease { id: Int }
+type Status = "draft" | "sent"
+type Pt = Point
+fn name(self: Label) -> String: self.title
+struct Yy { y: Int }
+struct Pair<gives A, gives B> { a: A, b: B }
+struct Cell<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap<T: Box<Named>> { t: T }
+struct Wide<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier { id: Box<Int> }
+
+# matches a part meeting either alternative
+type P<C> = match C:
+  case Box<None or extends Point>: Int
+  case _: Bool
+const a0: P<Box<Point?>> = 1
+const a1: P<Box<Point?>> = "s"
+#~^ 5001 `"s"`
+const a2: P<Box<Point?>> = true
+#~^ 5001 `true`
+const a3: P<Box<Point?>> = none
+#~^ 5001 `none`
+
+type P2<C> = match C:
+  case Box<None or extends Point>: Int
+  case _: Bool
+const a02: P2<Box<String>> = 1
+#~^ 5001 `1`
+const a12: P2<Box<String>> = "s"
+#~^ 5001 `"s"`
+const a22: P2<Box<String>> = true
+const a32: P2<Box<String>> = none
+#~^ 5001 `none`
+
+# binds an `infer` name standing in every alternative
+type P3<C> = match C:
+  case Box<Array<infer V> or Box<infer V>>: V
+  case _: Bool
+const a03: P3<Box<Array<Int>>> = 1
+const a13: P3<Box<Array<Int>>> = "s"
+#~^ 5001 `"s"`
+const a23: P3<Box<Array<Int>>> = true
+#~^ 5001 `true`
+const a33: P3<Box<Array<Int>>> = none
+#~^ 5001 `none`
+
+type P4<C> = match C:
+  case Box<Array<infer V> or Box<infer V>>: V
+  case _: Bool
+const a04: P4<Box<Box<String>>> = 1
+#~^ 5001 `1`
+const a14: P4<Box<Box<String>>> = "s"
+const a24: P4<Box<Box<String>>> = true
+#~^ 5001 `true`
+const a34: P4<Box<Box<String>>> = none
+#~^ 5001 `none`
+
+type P5<C> = match C:
+  case Box<Array<infer V> or Box<infer V>>: V
+  case _: Bool
+const a05: P5<Box<Int>> = 1
+#~^ 5001 `1`
+const a15: P5<Box<Int>> = "s"
+#~^ 5001 `"s"`
+const a25: P5<Box<Int>> = true
+const a35: P5<Box<Int>> = none
+#~^ 5001 `none`
+
+# binds from the first alternative written that matches, as an or-pattern does (Q208)
+type P6<C> = match C:
+  case Box<infer V or Box<infer V>>: V
+  case _: Bool
+const a06: P6<Box<Box<Int>>> = 1
+#~^ 5001 `1`
+const a16: P6<Box<Box<Int>>> = "s"
+#~^ 5001 `"s"`
+const a26: P6<Box<Box<Int>>> = true
+#~^ 5001 `true`
+const a36: P6<Box<Box<Int>>> = none
+#~^ 5001 `none`
+
+type P7<C> = match C:
+  case Box<Box<infer V> or infer V>: V
+  case _: Bool
+const a07: P7<Box<Box<Int>>> = 1
+const a17: P7<Box<Box<Int>>> = "s"
+#~^ 5001 `"s"`
+const a27: P7<Box<Box<Int>>> = true
+#~^ 5001 `true`
+const a37: P7<Box<Box<Int>>> = none
+#~^ 5001 `none`
+
+type P8<C> = match C:
+  case Box<infer V or Box<infer V>>: V
+  case _: Bool
+const a: P8<Box<Box<Int>>> = Box{v: 1}
+
+type P9<C> = match C:
+  case Box<Box<infer V> or infer V>: V
+  case _: Bool
+const a4: P9<Box<Box<Int>>> = Box{v: 1}
+#~^ 5001 `Box{v: 1}`
+
+# refuses an `infer` name standing in one alternative only
+type P10<C> = match C:
+  case Box<infer V or Int>: V
+  #~^ 5871 `V`
+  case _: Bool

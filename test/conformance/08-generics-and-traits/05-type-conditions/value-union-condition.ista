@@ -1,0 +1,40 @@
+# a value of a union condition (decision 25)
+
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Pixel { x: Int, y: Int }
+struct Label { title: String }
+struct Line { a: Point, b: Point }
+struct Link { next: Link? }
+struct Box<T> { v: T }
+struct Gen<A> { a: A, b: A }
+shared struct Lease { id: Int }
+type Status = "draft" | "sent"
+type Pt = Point
+fn name(self: Label) -> String: self.title
+
+# reads what a test or its bound leaves it
+fn orZero<T: Int?>(t: T) -> Int:
+  if t is none: 0 else: t
+
+fn metaId<S: { meta: { id: Int }? }>(s: S) -> Int?: s.meta?.id
+
+fn metaOr<S: { meta: { id: Int }? }>(s: S) -> Int:
+  if s.meta is none: 0 else: s.meta.id
+
+fn pointX<T: Point?>(t: T) -> Int?: t?.x
+
+fn shapeId<T: { id: Int }?>(t: T) -> Int?: t?.id
+
+fn headOf<V, S: { value: Array<V> }>(s: S) -> V: s.value[0]
+
+fn head<T>(a: Array<T>) -> T: a[0]
+fn headOfAll<A: Array<Int>>(a: A) -> Int: head(a)
+
+# reads no field an alternative lacks, nor one of a member a test left out
+fn f<S: { a: Int } | { b: Int }>(s: S) -> Int: s.a
+#~^ 5013 `a`
+
+fn f2<S: { meta: { id: Int }? }>(s: S) -> Int: s.meta.id
+#~^ 5013 `id`

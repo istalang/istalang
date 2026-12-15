@@ -1,0 +1,59 @@
+# a struct type as a shape: its own fields, one level (Rule 1, decision 28)
+
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Pixel { x: Int, y: Int }
+struct Label { title: String }
+struct Line { a: Point, b: Point }
+struct Link { next: Link? }
+struct Box<T> { v: T }
+struct Gen<A> { a: A, b: A }
+shared struct Lease { id: Int }
+type Status = "draft" | "sent"
+type Pt = Point
+fn name(self: Label) -> String: self.title
+
+# reads an alias as what it names
+fn f<T extends Pt>(t: T) -> Int: t.x
+
+# substitutes the struct type’s arguments
+fn f2<T extends Gen<Int>>(t: T) -> Int: 0
+fn main() -> Int: f2(Gen{a: 1, b: 2})
+
+fn f3<T extends Gen<Int>>(t: T) -> Int: 0
+fn main2() -> Int: f3(Gen{a: "x", b: "y"})
+#~^ 5134 `f3(Gen{a: "x", b: "y"})`
+
+# keeps a field’s type a type: `extends Line` asks for `Point` fields, not their fields
+fn f4<T extends Line>(t: T) -> Int: 0
+struct Wide { a: Point3, b: Point3 }
+fn main3() -> Int: f4(Wide{a: Point3{x: 1, y: 2, z: 3}, b: Point3{x: 1, y: 2, z: 3}})
+#~^ 5134 `f4(Wide{a: Point3{x: 1, y: 2, z: 3}, b: Point3{x: 1, y: 2, z: 3}})`
+
+# opens a field by naming it a shape: `{ a: extends Point }`
+fn f5<T: { a: extends Point }>(t: T) -> Int: t.a.x
+struct Wide2 { a: Point3 }
+fn main4() -> Int: f5(Wide2{a: Point3{x: 1, y: 2, z: 3}})
+
+# refuses a union, whatever its members, and a non-struct, for a shape
+fn f6<S: { x: Int }>(s: S) -> Int: 0
+fn g(a: Point3 | Pixel) -> Int: f6(a)
+#~^ 5134 `f6(a)`
+
+fn f7<S: { x: Int }>(s: S) -> Int: 0
+fn g2(a: Int) -> Int: f7(a)
+#~^ 5134 `f7(a)`
+
+fn f8<S: { x: Int }>(s: S) -> Int: 0
+fn g3(a: Array<Int>) -> Int: f8(a)
+#~^ 5134 `f8(a)`
+
+# refuses a struct type given for a struct type’s `within`, as `f<Pixel>` is (decision 31)
+fn f9<T: struct { x: Int, y: Int }>(p: T) -> Int: 0
+fn g4(p: Pixel) -> Int: f9<Pixel>(p)
+#~^ 5134 `f9<Pixel>(p)`
+
+# refuses `extends` of a union holding a type, naming the alternative
+fn f10<T extends Point | None>(t: T) -> Int: 0
+#~^ 5830 `None`

@@ -1,0 +1,31 @@
+# `extends`, `within`, `exactly` and `shape` stay usable as names (Rule 2, Rule 1)
+
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Pixel { x: Int, y: Int }
+struct Label { title: String }
+struct Line { a: Point, b: Point }
+struct Link { next: Link? }
+struct Box<T> { v: T }
+struct Gen<A> { a: A, b: A }
+shared struct Lease { id: Int }
+type Status = "draft" | "sent"
+type Pt = Point
+fn name(self: Label) -> String: self.title
+
+# reads
+fn f(within: Int, exactly: Int, extends: Int, shape: Int) -> Int: within + exactly + extends + shape
+
+fn main() -> Int:
+  const exactly = 1
+  const within = exactly
+  const extends = within
+  const shape = extends
+  shape
+
+struct S { shape: Int, within: Int, exactly: Int, extends: Int }
+fn f2(s: S) -> Int: s.shape + s.within + s.exactly + s.extends
+
+fn shape() -> Int: 1
+fn main2() -> Int: shape()

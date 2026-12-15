@@ -1,0 +1,14 @@
+# a call on a known struct's field by a key not known yet
+
+# through a trait with a parameter that has no default > infers it from the call, as a union Sinks does
+trait Sink<T>:
+  fn put(self: Self, x: T) -> Int
+struct Ints { k: Int }
+struct Wide { k: Int }
+struct Texts { k: Int }
+fn put(self: Ints, x: Int) -> Int: x
+fn put(self: Wide, x: Int) -> Int: x + 1
+fn put(self: Texts, x: String) -> Int: 2
+struct Sinks { a: Ints, b: Wide }
+struct Mixed { a: Ints, t: Texts }
+fn g(h: Ints | Wide) -> Int: h.put(1)

@@ -1,0 +1,48 @@
+# constrained and computed types meeting `any` through variance (§8.1, §8.3)
+
+import assertEq, Suite, Test, test from '/std/testing'
+import * as json from '/std/json'
+
+trait Source<T>:
+  fn next(self: Self) -> T
+trait Sink<T>:
+  fn put(self: Self, x: T) -> Int
+trait Cell<T>:
+  fn get(self: Self) -> T
+  fn set(self: Self, x: T) -> Int
+trait Sized<T>:
+  size: T
+
+# converts associated types and keyed fields with trait bounds into `any` through variance
+trait HasSource { type Data: Source<Int> }
+struct Boxed { v: Int }
+struct Wrapper { a: Boxed, type Data = Boxed }
+fn next(self: Boxed) -> Int: self.v
+fn fromAssociated<T: HasSource>(d: T.Data) -> any(Source<Int?>): d
+fn fromKeyed<S: { [_]: Source<Int> }, K in keyof(S)>(s: S, k: K) -> any(Source<Int?>): s[k]
+ista async fn convertsAssociatedTypesAndKeyed() -> (Int?, Int?):
+  const b = Boxed{v: 33}
+  const h = Wrapper{a: b}
+  (fromAssociated<Wrapper>(b).next(), fromKeyed(h, "a").next())
+
+# converts type parameters with struct constraints or blanket witnesses into `any` through variance
+trait Tag {}
+struct Tagged { v: Int, size: Int }
+fn next<T: Tag>(self: T) -> Int: 42
+fn fromStructConstraint<S: { size: Int }>(s: S) -> any(Sized<Int?>): s
+fn fromBlanket<S: Tag>(s: S) -> any(Source<Int?>): s
+ista async fn convertsTypeParametersWithStruct() -> (Int?, Int?):
+  const t = Tagged{v: 1, size: 9}
+  (fromStructConstraint(t).size, fromBlanket(t).next())
+
+@Suite{"constrained and computed types meeting `any` through variance (§8.1, §8.3)"}
+fn suite() -> Array<Test>: [
+  test(
+    "converts associated types and keyed fields with trait bounds into `any` through variance"
+    async fn(): assertEq(json.stringify(await convertsAssociatedTypesAndKeyed()), "[33,33]")
+  )
+  test(
+    "converts type parameters with struct constraints or blanket witnesses into `any` through variance"
+    async fn(): assertEq(json.stringify(await convertsTypeParametersWithStruct()), "[9,42]")
+  )
+]

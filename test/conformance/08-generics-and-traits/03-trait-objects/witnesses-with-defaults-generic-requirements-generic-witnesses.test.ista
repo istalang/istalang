@@ -1,0 +1,66 @@
+# witnesses with defaults, generic requirements, generic witnesses, and literal receivers (§4.2, §8.2)
+
+import assertEq, Suite, Test, test from '/std/testing'
+import * as json from '/std/json'
+
+
+# supports witnesses with trailing default parameters in both direct and indirect `any` conversions
+trait Source<T>:
+  fn next(self: Self) -> T
+trait Sink<T>:
+  fn put(self: Self, x: T) -> Int
+trait Cell<T>:
+  fn get(self: Self) -> T
+  fn set(self: Self, x: T) -> Int
+trait Sized<T>:
+  size: T
+struct Stepper { start: Int }
+fn next(self: Stepper, step: Int = 5) -> Int: self.start + step
+ista async fn supportsWitnessesWithTrailingDefault() -> (Int?, Int?):
+  const direct: any(Source<Int?>) = Stepper{start: 10}
+  const narrow: any(Source<Int>) = Stepper{start: 20}
+  const wide: any(Source<Int?>) = narrow
+  (direct.next(), wide.next())
+
+# supports traits with generic required functions and generic witnesses through `any` variance
+trait Mapper<T>:
+  fn mapWith<U>(self: Self, f: fn(T) -> U) -> Array<U>
+struct IntBox { x: Int }
+fn mapWith<V>(self: IntBox, f: fn(Int) -> V) -> Array<V>: [f(self.x)]
+ista async fn supportsTraitsWithGenericRequired() -> (Array<Int>, Array<Int>):
+  const directMap: any(Mapper<Int?>) = IntBox{x: 4}
+  const narrowMap: any(Mapper<Int>) = IntBox{x: 6}
+  const wideMap: any(Mapper<Int?>) = narrowMap
+  (directMap.mapWith(fn(v): (v ?? 0) + 1), wideMap.mapWith(fn(v): (v ?? 0) * 2))
+
+# allows a literal type to meet `any(Source<Int?>)` through its base type’s by-value witness (§4.3)
+trait Source2<T>:
+  fn next(self: Self) -> T
+trait Sink2<T>:
+  fn put(self: Self, x: T) -> Int
+trait Cell2<T>:
+  fn get(self: Self) -> T
+  fn set(self: Self, x: T) -> Int
+trait Sized2<T>:
+  size: T
+fn next(self: String) -> Int: self.length()
+ista async fn allowsLiteralTypeMeetAny() -> Int?:
+  const tag: "draft" = "draft"
+  const s: any(Source2<Int?>) = tag
+  s.next()
+
+@Suite{"witnesses with defaults, generic requirements, generic witnesses, and literal receivers (§4.2, §8.2)"}
+fn suite() -> Array<Test>: [
+  test(
+    "supports witnesses with trailing default parameters in both direct and indirect `any` conversions"
+    async fn(): assertEq(json.stringify(await supportsWitnessesWithTrailingDefault()), "[15,25]")
+  )
+  test(
+    "supports traits with generic required functions and generic witnesses through `any` variance"
+    async fn(): assertEq(json.stringify(await supportsTraitsWithGenericRequired()), "[[5],[12]]")
+  )
+  test(
+    "allows a literal type to meet `any(Source<Int?>)` through its base type’s by-value witness (§4.3)"
+    async fn(): assertEq(json.stringify(await allowsLiteralTypeMeetAny()), "5")
+  )
+]

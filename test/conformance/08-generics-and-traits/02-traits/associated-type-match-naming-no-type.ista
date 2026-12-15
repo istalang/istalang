@@ -1,0 +1,19 @@
+# an associated type `match` naming no type
+
+# is reported on a type with no parameters, spelled as written
+struct Bad:
+  x: Int
+  type Data = match Int:
+    case Int: Bad.Data
+    #~^ 5106 `Bad.Data`
+fn f(x: Bad.Data) -> Int: 0
+#~^ 5106 `Bad.Data`
+
+# is reported on a generic type, spelled as written
+struct Bad2<T>:
+  x: Int
+  type Data = match Int:
+    case Int: Bad2<Int>.Data
+    #~^ 5106 `Bad2<Int>`
+fn f2(x: Bad2<Int>.Data) -> Int: 0
+#~^ 5106 `Bad2<Int>`

@@ -1,0 +1,25 @@
+# a union or an `any` type has no associated type
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+
+# still calls through the trait on a union value, each member with its own
+trait Labelled:
+  type Meta
+  fn label(self: Self) -> String
+struct A { type Meta = Int }
+struct B { type Meta = String }
+fn label(self: A) -> String: "a"
+fn label(self: B) -> String: "b"
+fn metaOf<T: Labelled>(x: T, meta: T.Meta) -> String: x.label()
+ista async fn stillCallsThroughTraitOn() -> String:
+  const u: A | B = B
+  `${u.label()}${metaOf(A, 7)}`
+
+@Suite{"a union or an `any` type has no associated type"}
+fn suite() -> Array<Test>: [
+  test(
+    "still calls through the trait on a union value, each member with its own"
+    async fn(): assertEq(await stillCallsThroughTraitOn(), "ba")
+  )
+]

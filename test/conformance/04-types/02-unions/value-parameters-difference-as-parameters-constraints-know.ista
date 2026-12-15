@@ -1,0 +1,20 @@
+# a value of a parameter's difference, as the parameter's constraints know it
+
+struct Named { title: String }
+trait Titled:
+  title: String
+fn shout(self: Named) -> String: self.title
+
+# reads a field its struct constraint names after `case none` (merge review must-fix 1)
+fn titleOf<T: { title: String }>(x: T?) -> String:
+  match x:
+    case none: "none"
+    case v: v.title
+
+# reads a field a trait of its constraints requires, and calls through one
+trait Shouts:
+  fn shout(self: Self) -> String
+fn titleOf2<T: Titled & Shouts>(x: T?) -> String:
+  match x:
+    case none: "none"
+    case v: v.title + v.shout()

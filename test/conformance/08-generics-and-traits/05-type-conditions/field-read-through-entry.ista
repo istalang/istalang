@@ -1,0 +1,43 @@
+# a field read through an entry
+
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Pixel { x: Int, y: Int }
+struct Label { title: String }
+struct Line { a: Point, b: Point }
+struct Link { next: Link? }
+struct Box<T> { v: T }
+struct Gen<A> { a: A, b: A }
+shared struct Lease { id: Int }
+type Status = "draft" | "sent"
+type Pt = Point
+fn name(self: Label) -> String: self.title
+
+# is a value of the entry’s bound
+fn get<V, S: { value: V }>(s: S) -> V: s.value
+
+fn following<U, T: { next: U? }>(t: T) -> U?: t.next
+
+fn getOpt<S: { value: Int? }>(s: S) -> Int?: s.value
+
+fn h<S: { next: S? }>(s: S) -> S?: s.next
+
+# is so under every keyword of the entry
+fn a<S: { v: within Int? }>(s: S) -> Int?: s.v
+
+fn a2<S: { v: exactly Int }>(s: S) -> Int: s.v
+
+fn a3<S: { v: in Status }>(s: S) -> Status: s.v
+
+fn a4<S: { v: Named }>(s: S) -> String: s.v.name()
+
+fn a5<S: { l: { n: Int } }>(s: S) -> Int: s.l.n
+
+# is no value of a type its bound isn’t within
+fn a6<S: { v: Int }>(s: S) -> String: s.v
+#~^ 5001 `s.v`
+
+# is so through a shape naming its subject
+shape List { next: Self? }
+fn h2<S: List>(s: S) -> S?: s.next

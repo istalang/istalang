@@ -1,0 +1,5 @@
+trait Shows:
+  fn shows(self: Self) -> Int
+fn shows(self: Int) -> Int: 1
+fn shows(self: Bool) -> Int: 2
+fn helper() -> Int: 0

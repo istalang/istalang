@@ -1,0 +1,63 @@
+# a group stands wherever a condition does (Rule 2)
+
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Pixel { x: Int, y: Int }
+struct Label { title: String }
+struct Line { a: Point, b: Point }
+struct Link { next: Link? }
+struct Box<T> { v: T }
+struct Gen<A> { a: A, b: A }
+shared struct Lease { id: Int }
+type Status = "draft" | "sent"
+type Pt = Point
+fn name(self: Label) -> String: self.title
+
+# in a shape entry, met by either alternative
+struct OfText { x: String }
+fn f<S: { x: (within Int or within String) }>(s: S) -> Int: 0
+fn g() -> Int: f(OfText{x: "a"})
+
+struct OfFlag { x: Bool }
+fn f2<S: { x: (within Int or within String) }>(s: S) -> Int: 0
+fn g2() -> Int: f2(OfFlag{x: true})
+#~^ 5134 `f2(OfFlag{x: true})`
+
+# as a case’s whole condition
+type M<T> = match T:
+  case (extends Point or within Int): 1
+  case _: 2
+fn main() -> Int:
+  const a: M<Point3> = 1
+  const b: M<Int> = 1
+  const c: M<String> = 2
+  0
+
+# as a case still keeps a tuple pattern a tuple
+type M2<T> = match T:
+  case (Int, String): 1
+  case _: 2
+fn main2() -> Int:
+  const a: M2<(Int, String)> = 1
+  const b: M2<Int> = 2
+  0
+
+# nested to any depth, distributing to the same meaning as written flat
+shape Priced { price: Int }
+fn f3<T: Named and (Priced or (within Int and (extends Point or within String)))>(t: T) -> Int: 0
+
+fn f4<T: (within Int or within String) and (within Int or within Bool)>(t: T) -> Int: 0
+fn g3() -> Int: f4("a")
+#~^ 5134 `f4("a")`
+
+# takes `in` beside a group holding an `or`, every alternative keeping it
+fn f5<S in Status and (extends Named or extends Point)>(s: S) -> Int: 0
+
+fn f6<S: (in Status and Named) or extends Point>(s: S) -> Int: 0
+#~^ 5833 `in Status`
+
+# leaves a type-level `|`, `&` and `?` to the types, never to a group
+fn f7<T: (Named | Point)>(t: T) -> Int: 0
+
+fn f8<T: (Int | None)?>(t: T) -> Int: 0
