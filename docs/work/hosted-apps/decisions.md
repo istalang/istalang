@@ -138,3 +138,13 @@ scope without moving the forms library out of `examples/`; C5 keeps qualificatio
 - **Consequence for you to review:** your decision 2 kept `jobKey()` in proposal 9. Until it lands, writes a job
   makes (live externs) have no runtime key, so bpms-app keeps drawing an op key in the segment for those (P7).
 - **Shows in:** proposal 26 §1, design.md §4, plan.md § P3.
+
+## Huge `Int` arithmetic costs one unit per operation
+
+- **Question:** P6 charges loops, calls, natives and the language's own walks; an operation on a huge `Int` costs
+  time growing with its size but spends one unit.
+- **Decided:** keep one unit per operation; the spec says so, and an `Int`'s size is bounded by the host's heap limit.
+- **Why:** charging by operand size adds a size check to every arithmetic operation, the hottest path, for a case
+  the heap limit already bounds.
+- **Alternative:** charge arithmetic in proportion to its operands' length.
+- **Shows in:** spec §14 *Budgets*, P6.
