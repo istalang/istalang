@@ -1,0 +1,22 @@
+#@ outcome: ["no refunds","no refunds","42"]
+# A call into a context answers Err once the context panics, and when it had panicked already, so
+# the context's panic is every later call's answer (§17.1); a context of another key answers on.
+
+import * as runtime from '/std/runtime'
+
+ista async fn refund() -> Int:
+  panic("no refunds")
+
+ista async fn answer() -> Int: 42
+
+fn shown(call: Result<Int>) -> String:
+  match call:
+    case Ok(value): String(value)
+    case Err(error): error.message
+
+live async fn main() -> Array<String>:
+  const rt = await runtime.Runtime.open(runtime.hostStore())
+  const first = await rt.call("o1") refund()
+  const again = await rt.call("o1") answer()
+  const other = await rt.call("o2") answer()
+  [shown(first), shown(again), shown(other)]

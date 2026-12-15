@@ -1,0 +1,40 @@
+# What a spawn carries and leaves (§17.1): an instance spawned by one running with crashEveryAwait
+# runs with it too, so each of its segments runs twice before it commits (§18); and an instance's
+# handle may be held and let go of unused, which leaves the instance to run to its end, independent.
+
+import * as testing, assertEq, calls, mock, Suite, Test, test from '/std/testing'
+import * as time from '/std/time'
+
+extern fn seen(text: String)
+
+fn ignored(text: String): ()
+
+ista async fn child():
+  seen("child before")
+  await time.delay(1ms)
+  seen("child after")
+
+ista async fn parent():
+  const started = spawn child()
+  _ = await started.result()
+
+ista async fn inherited():
+  const recorded = mock(seen, ignored)
+  assertEq(await testing.spawnCrashingEveryAwait(parent).result(), Ok(()))
+  assertEq(calls(recorded), [("child before",), ("child before",), ("child after",), ("child after",)])
+
+ista async fn letsGo():
+  const started = spawn child()
+  _ = started
+
+ista async fn unheld():
+  const recorded = mock(seen, ignored)
+  assertEq(await (spawn letsGo()).result(), Ok(()))
+  await time.delay(1s)
+  assertEq(calls(recorded), [("child before",), ("child after",)])
+
+@Suite{"spawn options"}
+fn suite() -> Array<Test>: [
+  test("an instance spawned by one running with crashEveryAwait runs with it too", inherited)
+  test("an instance whose handle is let go of unused runs to its end", unheld)
+]
