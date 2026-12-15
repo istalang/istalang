@@ -17,6 +17,7 @@ import {
 import { bodyOf, type SyntaxNode, type SyntaxTree } from '../compiler/syntax/tree/index.ts';
 import { extentIn, nodesUnder } from '../compiler/syntax/tree/traversal.ts';
 import { dump, dumpViewed } from '../compiler/syntax/tree/tree.test-kit.ts';
+import { fieldsKindOf } from '../compiler/syntax/types/conditions.ts';
 import { namedTypeText } from '../compiler/syntax/types/readings.ts';
 import type { FieldDeclaration } from '../compiler/syntax/types/structs.ts';
 import { simplifiedImportOf } from '../foundation/language/names/import-paths.ts';
@@ -25,6 +26,7 @@ import { textOf } from '../foundation/text/span.ts';
 import { isStructShaped } from './expressions/struct-values.ts';
 import { formatTree } from './format.ts';
 import { nodesInBrackets } from './layout/brackets.ts';
+import { takesEveryOperand } from './types.ts';
 
 const printWidth = 100;
 
@@ -72,6 +74,8 @@ export function roundTripOf(text: string) {
  * imports bind, one entry per item and path, sorted, since the formatter merges and sorts them,
  * writes each path simplified and drops a name a `*` of its path binds too (imports.ts); a struct
  * value in braces or indented alike, whose form its width picks (expressions/struct-values.ts);
+ * braces by the kind their site makes them, since `struct` is written only where it changes that,
+ * and an `any` that takes all its names as called, its canonical form (types.ts);
  * and an expression with or without parentheses, which the formatter adds where they clarify
  * (expressions/clarifying-parentheses.ts) and the tree's shape already says.
  */
@@ -101,12 +105,19 @@ function dumpAsFormatted(tree: SyntaxTree): string {
 }
 
 /**
- * A struct value as the literal in braces it builds, an expression without parentheses, and a
- * trait's field and the getter the formatter writes for it as one shape.
+ * A struct value as the literal in braces it builds, an expression without parentheses, braces as
+ * their kind, an `any` taking all its names as called, and a trait's field and the getter the
+ * formatter writes for it as one shape.
  */
 function asFormatted(tree: SyntaxTree, node: SyntaxNode): SyntaxNode {
   if (node.kind === 'Parenthesized') {
     return asFormatted(tree, node.expression);
+  }
+  if (node.kind === 'Fields') {
+    return { ...node, isStruct: fieldsKindOf(tree, node) === 'structType' };
+  }
+  if (node.kind === 'AnyType' && takesEveryOperand(node)) {
+    return { ...node, form: 'call' };
   }
   const requirement = getterRequirementOf(tree, node);
   if (requirement !== undefined) {

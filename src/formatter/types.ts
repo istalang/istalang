@@ -160,9 +160,12 @@ function anyDoc(printer: Printer, node: AnyType): builders.Doc {
 
 /** How many of `node`'s names its `any` takes; undefined for a bare one whose grouping wasn't told. */
 function takenOperandsOf(printer: Printer, node: AnyType): number | undefined {
-  return node.form === 'call' || node.operands.length === 1
-    ? node.operands.length
-    : printer.facts.anyGroupings.get(node);
+  return takesEveryOperand(node) ? node.operands.length : printer.facts.anyGroupings.get(node);
+}
+
+/** Whether `node`'s `any` takes all its names whatever its grouping: called, or bare of one name. */
+export function takesEveryOperand(node: AnyType): boolean {
+  return node.form === 'call' || node.operands.length === 1;
 }
 
 /** `node`, in parentheses where it prints looser than `-` binds, as a bare `any` split by its grouping does. */
