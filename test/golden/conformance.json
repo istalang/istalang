@@ -63,6 +63,9 @@
       "info after both {}"
     ]
   },
+  "16-lifetimes-and-disposal/00-lifetimes-and-disposal/dropped-resolver.ista": {
+    "frame": "at /pkg/16-lifetimes-and-disposal/00-lifetimes-and-disposal/dropped-resolver._main (/pkg/16-lifetimes-and-disposal/00-lifetimes-and-disposal/dropped-resolver:16:31)"
+  },
   "19-standard-library/03-built-in-types/panic-index.ista": {
     "frame": "at /pkg/19-standard-library/03-built-in-types/panic-index._main (/pkg/19-standard-library/03-built-in-types/panic-index:11:3)"
   },
