@@ -2,7 +2,8 @@
  * Compile time computes a constant exactly as running its initializer would: for any well-typed
  * initializer of literals, tuples, arrays and maps, with spreads and repeated keys, the computed
  * top-level constant equals (`==`) the same initializer evaluated in `main`. Its cases, and what
- * compile time refuses, are conformance tests (test/conformance/05-declarations/01-…/).
+ * compile time refuses, are conformance tests, in
+ * test/conformance/05-declarations/01-top-level-declarations/.
  */
 
 import fc from 'fast-check';

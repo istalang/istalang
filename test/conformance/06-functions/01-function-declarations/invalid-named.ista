@@ -1,5 +1,8 @@
+#@ from: rust tests/ui/argument-suggestions
 # A named argument must name a parameter, once, and every parameter without a default must be
 # given; a method's self is given before the dot, and a function value takes no names (§6.1).
+# A call gives each parameter one argument: one too many, one too few, two swapped whose types fit
+# no position, and none at all are refused (5004, 5001).
 fn f(a: Int, b: Int = 2) -> Int: a + b
 
 struct S { n: Int }
@@ -20,3 +23,14 @@ fn main():
   #~^ 5118 `self`
   _ = g(a: 1, b: 2)
   #~^ 5122 `1`
+
+fn pair(a: Int, b: String) -> Int: a
+fn tooMany() -> Int: pair(1, "b", 3)
+#~^ 5004 `pair(1, "b", 3)`
+fn tooFew() -> Int: pair(1)
+#~^ 5004 `pair(1)`
+fn swapped() -> Int: pair("b", 1)
+#~^ 5001 `"b"` #~^ 5001 `1`
+fn noArguments() -> Int: pair()
+#~^ 5004 `pair()`
+fn thenRight() -> Int: pair(1, "b")

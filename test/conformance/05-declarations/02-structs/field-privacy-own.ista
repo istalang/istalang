@@ -2,7 +2,7 @@
 # any accessible interpretation does, in either order; another module's read by key directly is
 # refused (5031).
 
-import B from './field-privacy-b'
+import B from './field-privacy-b-lib'
 
 struct A { _n: Int = 2 }
 fn ownFirst() -> keyof(A) | keyof(B): "_n"

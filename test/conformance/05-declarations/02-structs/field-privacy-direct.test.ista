@@ -2,7 +2,7 @@
 # A test module (§5.2, §13.1) importing a struct's owner directly reads its private field, whatever
 # name it was handed under.
 
-import Exposed, make from './field-privacy-bridge'
+import Exposed, make from './field-privacy-bridge-lib'
 import Box from './field-privacy-lib'
 import assertEq, Suite, Test, test from '/std/testing'
 

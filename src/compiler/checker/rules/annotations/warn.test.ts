@@ -1,6 +1,7 @@
 /**
  * A warning's message follows an edit to the module declaring it alone, through the checker kept
- * across edits. Where `@Warn` warns is a conformance test (test/conformance/05-declarations/05-…/).
+ * across edits. Where `@Warn` warns is a conformance test, in
+ * test/conformance/05-declarations/05-annotations/.
  */
 
 import { expect, it } from 'vitest';

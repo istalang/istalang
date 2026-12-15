@@ -1,10 +1,9 @@
 #@ spec: §11.2
 # Variants are declared in parentheses, called and named as values as functions are, and taken apart
-# by call patterns (§5.3, §11.2): a default among the fields, `Ok(v)` building `value`, a defaulted
-# field left to its default, a call's extra arguments going into the rest field, a variant named as
-# a function value qualified or bare, `case Ok(v)` binding the value, a bare variant pattern matching
-# any value of it, `case Expired()` matching `Expired`, `case List()` matching any `List`, and
-# `Expired()` being `Expired`.
+# by call patterns (§5.3, §11.2): a default among the fields, `Ok(v)` building `value`, a variant
+# named as a function value qualified or bare, `case Ok(v)` binding the value, a bare variant pattern
+# matching any value of it, `case Expired()` matching `Expired`, `case List()` matching any `List`,
+# and `Expired()` being `Expired`. Defaults and rests a call leaves: calls.ista.
 
 import assertEq, Suite, Test, test from '/std/testing'
 
@@ -22,20 +21,6 @@ fn okBuildsValue() -> Int:
 enum Verdict:
   Approved
   Rejected(by: String, reason: String = "no reason given")
-
-fn defaultedField() -> String:
-  match Verdict.Rejected(by: "x"):
-    case Rejected(_, reason): reason
-    case _: ""
-
-enum Node:
-  Leaf
-  Group(title: String, ...children: Array<Node>)
-
-fn restField() -> Int:
-  match Node.Group("t", Node.Leaf, Node.Leaf):
-    case Group(_, ...children): children.length()
-    case _: 0
 
 fn qualifiedAsAValue() -> Bool:
   const rs: Array<Result<Int>> = [1, 2].map(Result.Ok)
@@ -72,8 +57,6 @@ fn emptyCallPatternOfARest() -> Int:
 fn suite() -> Array<Test>: [
   test("a variant declares its fields in parentheses, a default among them", fn(): assertEq(declaredInParentheses(), "x"))
   test("Ok(v) builds Ok with value v", fn(): assertEq(okBuildsValue(), 4))
-  test("a call leaves a variant's defaulted field to its default", fn(): assertEq(defaultedField(), "no reason given"))
-  test("a call's arguments past the fixed fields go into the rest field", fn(): assertEq(restField(), 2))
   test("a variant named as a value is a function", fn(): assertEq(qualifiedAsAValue(), true))
   test("a bare variant is a function value where the expected result is its enum", fn(): assertEq(bareAsAValue(), true))
   test("case Ok(v) binds v to the value", fn(): assertEq(callPatternBinds(), 7))
