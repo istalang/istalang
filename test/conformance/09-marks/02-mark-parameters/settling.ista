@@ -159,3 +159,15 @@ fn asksForDefault() -> Int: mkNoDefault()()
 K async fn twice<K in Persistence>(work: Fn<(), Future<Int, K>, K>) -> Int: await work()
 ista async fn syncGivenInIsta() -> Int: await twice(fn(): 1)
 live async fn syncGivenInLive() -> Int: await twice(fn(): 1)
+
+ista fn settledByLaterUse():
+  const kept = holder()
+  takeHolder(kept)
+live fn takeLiveHolder(value: Holder<Live>): ()
+live fn settledLiveByLaterUse():
+  const kept = makeHolder()
+  takeLiveHolder(kept)
+M fn mk<M: Persistence = Never>() -> Fn<(), Int, M>: fn(): 1
+live fn expectedLive() -> Int:
+  const g: live fn() -> Int = mk()
+  g()
