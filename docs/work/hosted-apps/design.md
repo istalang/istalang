@@ -80,10 +80,10 @@ activate(instance: string, options: ActivationOptions): Promise<Activation>   //
 
 interface ActivationOptions {
   call?: { id: string; start: string; arguments: readonly unknown[]; create?: boolean }; // positional JSON, as a start's
-  externs?: HostExterns; // this entry's binding (default none); HostBinding.externs and RuntimeBinding are removed
+  externs?: HostExterns; // HostEntry: this entry's binding (default none); HostBinding.externs and RuntimeBinding are removed
   now?: bigint;            // overrides the binding's clock for this activation; timers due by it fire
   signal?: AbortSignal;    // the host's abort: stop at the next commit; otherwise host answers are awaited until none is pending
-  budget?: Budget;         // §6; wins over the binding's
+  budget?: Budget;         // HostEntry, §6: laid over the runtime's field by field
 }
 interface Activation extends Advanced {        // Advanced: state, spawned, logs, next timer
   answers: readonly Answer[];                  // host-made calls that ended in this activation
@@ -174,8 +174,11 @@ interface Budget { fuel?: number; snapshotBytes?: number }   // owned by P6; P3 
   counter lives in the run. A native call costs units in proportion to the elements it walks or makes (one for a
   constant-time native), declared beside each native in its natives table. Exhausted: the panic "A step ran longer than its budget allows." (§12 catalog).
 - Snapshot cap: checked where the snapshot writer already walks the state; exceeding it panics the step.
-- Set through the runtime's binding, an activation's options and `istalang/live`'s start options (fuel only); whichever of P3 and P6 merges second
-  adds `ActivationOptions.budget`'s pass-through. Absent: unlimited.
+- Set through the runtime's binding and each host entry (`HostEntry {externs?, budget?}`, which a start's, an
+  activation's, a retry's and a termination's options extend), laid over the runtime's field by field; `istalang/live`'s
+  start takes fuel only. Every field is checked as a non-negative safe integer where it is given. Absent: unlimited.
+- A native's cost is declared, or spent by what does the work (`spentBy`: the native, or its context's changes and
+  `==`); `walks`/`makes` count only a string's, an array's or a map's elements. `log.write` is charged by size.
 - The check's cost is measured with the existing benchmarks; unbudgeted runs pay nothing measurable.
 
 ## 7. Checker (P1)
