@@ -45,7 +45,8 @@ export function isOneMember(
  * Reports at `site` that `argument`, given `parameter`, is no one member of `union`. A mark
  * parameter is a member parameter as any (proposal 8, Rule 3): `K in Live` takes no `Ista`. The
  * bottom given where one of the two kinds is needed is simple code calling what needs a kind, which
- * a mark on that code mends, and is told so.
+ * a mark on that code mends, and is told so. A union in error is told nothing: it was reported where
+ * it is written, and taking any argument instead would make overloads look alike.
  */
 export function reportNotOneMember(
   site: UseSite,
@@ -53,6 +54,9 @@ export function reportNotOneMember(
   argument: Type,
   union: Type,
 ): void {
+  if (union.kind === 'error') {
+    return;
+  }
   const { checker } = site;
   const [name, unionText, found] = [parameter.name.text, typeText(union), typeText(argument)];
   site.report((at) => {

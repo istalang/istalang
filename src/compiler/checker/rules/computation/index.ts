@@ -32,7 +32,7 @@ import {
   closedFunctionCall,
   closingIn,
   substitutionOf,
-} from '../../surface/calls/witness-closing.ts';
+} from '../../surface/calls/witness-closing/index.ts';
 import { type ConstantForm, formSemantics } from '../../surface/declared/constant-form.ts';
 import { literalForm, literalTypeForm, unitForm } from '../../surface/declared/literal-forms.ts';
 import { fieldlessForm, structForm, variantCall } from './constructors.ts';

@@ -36,7 +36,7 @@ import {
   variantNameAccepts,
 } from '../structs/variants.ts';
 import { checkFunctionValue, namedFunctionsAccepted } from './function-values/function-values.ts';
-import { namedFunctions } from './function-values/named-functions.ts';
+import { namedFunctions } from './function-values/naming.ts';
 
 export function checkName(
   context: BodyContext,

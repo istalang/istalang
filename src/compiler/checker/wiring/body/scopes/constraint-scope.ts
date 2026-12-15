@@ -37,6 +37,12 @@ import type { PostponedMember, ScopeMember } from '../../../contexts/body/scopes
 import { builtFrom, expectedFunction } from '../../../types/fitting/expected.ts';
 import { Inference } from '../../../types/inference/infer.ts';
 import type { SettlingOf } from '../../../types/inference/settling/settle.ts';
+import {
+  expectationIn,
+  fixedIn,
+  unboundVariablesIn,
+  waitsOn,
+} from '../../../types/inference/system-reading.ts';
 import { computedTypesIn, mentionsAnyOf, openKeysIn } from '../../../types/parts/type-parts.ts';
 import { formDecidedBy, isComputed } from '../../../types/type/computed-types.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
@@ -197,7 +203,9 @@ export class ConstraintScope {
     const opened = new Set(
       opening === undefined
         ? []
-        : [...root.unboundIn(opening.type)].filter((variable) => !held.has(variable)),
+        : [...unboundVariablesIn(opening.type, root.reading)].filter(
+            (variable) => !held.has(variable),
+          ),
     );
     root.solveJointly(this.#settlingOf(), new Set([...held, ...opened]));
     const locals = opened.size > 0 ? (this.#locals ?? opening?.locals()) : this.#locals;
@@ -254,7 +262,9 @@ export class ConstraintScope {
       root.fixIn(waited, this.#settlingOf());
     }
     const expected =
-      expectation === undefined || root === undefined ? undefined : root.fixedIn(expectation);
+      expectation === undefined || root === undefined
+        ? undefined
+        : fixedIn(expectation, root.reading);
     const judgedType = member.judge(expected);
     // One judged in error gives the error type where it goes, so what it would have bounded
     // settles to it, reporting nothing more.
@@ -288,7 +298,7 @@ export class ConstraintScope {
       return false;
     }
     const given = waiting.flatMap((other) => (other === member ? [] : [this.#givenBy(other)]));
-    return this.#root.waitsOn(waited, given);
+    return waitsOn(waited, given, this.#root.reading);
   }
 
   /**
@@ -308,7 +318,10 @@ export class ConstraintScope {
    * as a lambda passed for an optional function is one.
    */
   #expectationOf(member: PostponedMember): Type | undefined {
-    const expectation = this.#root?.expectationOf(member.type, member.standsAlone !== true);
+    const expectation =
+      this.#root === undefined
+        ? undefined
+        : expectationIn(member.type, this.#root.reading, member.standsAlone !== true);
     if (expectation === undefined || expectation.kind !== 'union') {
       return expectation;
     }
@@ -332,18 +345,18 @@ export class ConstraintScope {
       const waited = formDecidedBy(part);
       this.#judgeGiving(waited);
       const gifts = this.#unjudged().map((other) => this.#givenBy(other));
-      if (root.isBoundedIn(waited) && !root.waitsOn(waited, gifts)) {
+      if (root.isBoundedIn(waited) && !waitsOn(waited, gifts, root.reading)) {
         root.fixIn(waited, this.#settlingOf());
       }
     }
-    return root.fixedIn(type);
+    return fixedIn(type, root.reading);
   }
 
   /** Judges each ready placeholder whose judging gives what `waited` waits on, until none is. */
   #judgeGiving(waited: Type): void {
     const root = this.#root;
     const gives = (member: PostponedMember) =>
-      root?.waitsOn(waited, [this.#givenBy(member)]) === true;
+      root !== undefined && waitsOn(waited, [this.#givenBy(member)], root.reading);
     for (;;) {
       const waiting = this.#unjudged();
       const next = waiting.find((member) => gives(member) && this.#isReady(member, waiting));

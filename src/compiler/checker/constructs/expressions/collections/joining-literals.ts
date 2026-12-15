@@ -24,6 +24,7 @@ import { holdsEach, joinOf } from '../../../types/fitting/join.ts';
 import { completeInference, settlingOf } from '../../../types/inference/complete.ts';
 import { Inference } from '../../../types/inference/infer.ts';
 import type { Settling } from '../../../types/inference/settling/settle.ts';
+import { expectationIn } from '../../../types/inference/system-reading.ts';
 import type { LiteralType, OpenKey, Type } from '../../../types/type/index.ts';
 import { parameterType } from '../../../types/type/index.ts';
 import { neverType } from '../../../types/type/primitives.ts';
@@ -213,7 +214,7 @@ function joinedCollection(
       // What they go into decides where it bounded them; else they agree on their own, which
       // reports an item that disagrees as such.
       const taken = parameters.map((parameter, index) =>
-        inference.expectationOf(inference.open(parameterType(parameter))) !== undefined ||
+        expectationIn(inference.open(parameterType(parameter)), inference.reading) !== undefined ||
         (settled?.[index] !== undefined &&
           holdsEach(settled[index], produced[index] ?? [], checker))
           ? settled?.[index]

@@ -21,7 +21,7 @@ import {
 } from '../../../definition/values/builders.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { decimalPayload } from '../../../foundation/language/values/decimal.ts';
-import { instanceOf } from '../../checker/surface/calls/witness-closing.ts';
+import { instanceOf } from '../../checker/surface/calls/witness-closing/index.ts';
 import type { CheckedAnnotation } from '../../checker/surface/declared/checked-annotation.ts';
 import type { ConstantCode, ConstantForm } from '../../checker/surface/declared/constant-form.ts';
 import { unfolded } from '../../checker/types/type/computed-types.ts';

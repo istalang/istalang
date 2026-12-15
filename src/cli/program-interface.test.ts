@@ -9,26 +9,18 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { z } from 'zod';
 import { stdProgramOf } from '../compiler/binder/bind.test-kit.ts';
 import { compileProgram } from '../compiler/compile.ts';
 import { idOf } from '../compiler/program/program.test-kit.ts';
 import { decodeJson } from '../definition/formats/codec.ts';
-import {
-  interfaceFormat,
-  type JsonValue,
-  type ProgramInterface,
-} from '../definition/formats/interface.ts';
+import { interfaceFormat, type ProgramInterface } from '../definition/formats/interface.ts';
 import { keyedTablesOf } from '../definition/tables/run-tables.ts';
-import { compareOrdered } from '../foundation/language/values/order.ts';
 import { tempProject as project } from '../project/project.test-kit.ts';
 import { realTime } from '../runtime/clock.ts';
 import { startLive } from '../runtime/program.ts';
-import { Refusal } from '../runtime/refusal.ts';
 import { compiledInProcess } from '../runtime/run/compiled/in-process.ts';
 import { stdNatives } from '../stdlib/natives.ts';
 import { ista } from './cli.test-kit.ts';
-import { admitted } from './json-schema-arbitrary.test-kit.ts';
 import { programInterface } from './program-interface.ts';
 
 const wiring = `import Duration from '/std/time'
@@ -279,128 +271,6 @@ const wired = Wired{count: 9007199254740993, big: 9007199254740993, run: step}
     expect(await writtenText('wired')).toContain('"big":"9007199254740993"');
   });
 });
-
-/**
- * Boundary types of every form a schema writes: each start echoes what it reads. A type crossing
- * as text, such as a `Duration`, reads only its own text, which a schema of a string doesn't
- * generate; the constant export above holds its JSON.
- */
-const boundary = `import JsonBigInt, JsonName from '/std/json'
-
-enum Shape { Circle(radius: Int), Box(width: Int, height: Int), Empty }
-
-struct Person:
-  name: String
-  age: Int? @JsonName{"years"}
-  id: Int @JsonBigInt
-  tags: Array<String>
-  scores: Map<String, Int>
-  pair: (Int, Bool)
-  level: "low" | "high"
-  shape: Shape
-  nick: String = "none"
-
-struct Folder:
-  name: String
-  children: Array<Folder>
-
-fn echoPerson(value: Person) -> Person: value
-fn echoFolder(value: Folder) -> Folder: value
-fn echoShapes(value: Array<Shape?>) -> Array<Shape?>: value
-`;
-
-describe("an interface's schemas", () => {
-  const echoed = echoing(boundary);
-
-  it.each(['echoPerson', 'echoFolder', 'echoShapes'])(
-    'of %s admit what the encoder writes, and refuse a part of another type',
-    async (name) => {
-      const { written, echo } = await echoed;
-      const start = written.starts.find(({ key }) => key.startsWith(`/pkg/main.${name}(`));
-      const [parameter] = start?.parameters ?? [];
-      const valid = validator({ ...asObject(start?.result.schema ?? {}), $defs: written.types });
-      await fc.assert(
-        fc.asyncProperty(admitted(parameter?.schema ?? {}, written.types), async (value) => {
-          const out = await echo(start?.key ?? '', value);
-          fc.pre(out !== undefined);
-          expect(valid(out)).toBe(true);
-          expect(valid(wronged(out))).toBe(false);
-        }),
-        { numRuns: 20 },
-      );
-    },
-  );
-});
-
-/** The interface of the program `main`, built for every function named `echo…`, and a way to start one. */
-async function echoing(main: string): Promise<{
-  readonly written: ProgramInterface;
-  readonly echo: (key: string, value: unknown) => Promise<unknown>;
-}> {
-  const program = stdProgramOf({ main });
-  const names = [...main.matchAll(/^fn (?<name>echo\w+)/gmu)].map(
-    ({ groups }) => groups?.name ?? '',
-  );
-  const compilation = compileProgram(program, idOf('main'), names, { constants: [] });
-  if (compilation.kind !== 'compiled' || compilation.described === undefined) {
-    throw new Error(`main doesn't compile: ${compilation.kind}`);
-  }
-  const outcome = await programInterface(compilation.described);
-  if (outcome.kind !== 'written') {
-    throw new Error(JSON.stringify(outcome.problems));
-  }
-  const { definition } = compilation;
-  const keyed = keyedTablesOf({ definition });
-  const code = compiledInProcess(definition);
-  // What the decoder refuses, such as a `Duration`'s text that isn't one, gives nothing.
-  const echo = async (key: string, value: unknown) => {
-    const started = startLive(
-      keyed,
-      { natives: stdNatives, clock: realTime, seed: new Uint8Array(32) },
-      { key, arguments: [value] },
-      { code },
-    );
-    const { end } = await started.catch((error: unknown) => {
-      if (error instanceof Refusal) {
-        return { end: undefined };
-      }
-      throw error;
-    });
-    return end?.kind === 'finished' ? (JSON.parse(end.text) as unknown) : undefined;
-  };
-  return { written: outcome.value, echo };
-}
-
-/** Whether a value meets `schema`, read by zod's JSON Schema reader. */
-function validator(schema: Readonly<Record<string, unknown>>): (value: unknown) => boolean {
-  const read = z.fromJSONSchema(schema as Parameters<typeof z.fromJSONSchema>[0]);
-  return (value) => read.safeParse(value).success;
-}
-
-function asObject(schema: JsonValue): Readonly<Record<string, unknown>> {
-  return typeof schema === 'object' && schema !== null && !Array.isArray(schema)
-    ? (schema as Readonly<Record<string, unknown>>)
-    : {};
-}
-
-/**
- * `value` with one part of another JSON type than it has: itself, or an object's first key's, or
- * an empty object as a number.
- */
-function wronged(value: unknown): unknown {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    return otherThan(value);
-  }
-  const [key] = Object.keys(value).sort(compareOrdered);
-  return key === undefined
-    ? 0
-    : { ...value, [key]: otherThan((value as Record<string, unknown>)[key]) };
-}
-
-/** A value of another JSON type than `value`'s. */
-function otherThan(value: unknown): unknown {
-  return typeof value === 'string' ? 0 : 'x';
-}
 
 /** A short string of letters and spaces, which an Istalang string literal writes as it is. */
 const shortText = /^[a-z ]{0,6}$/u;

@@ -25,7 +25,7 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { NestedFunction } from '../../surface/body/checked-function.ts';
 import { callsMadeWith, instantiatingTypesOf } from '../../surface/calls/call-walks.ts';
 import type { FunctionCall, ResolvedCall } from '../../surface/calls/resolved-call.ts';
-import { callSubstitution } from '../../surface/calls/witness-closing.ts';
+import { callSubstitution } from '../../surface/calls/witness-closing/index.ts';
 import { unionOf } from '../../types/algebra/index.ts';
 import { isWithin } from '../../types/conditions/implication.ts';
 import { kindOfFunction } from '../../types/marks/function-kinds.ts';

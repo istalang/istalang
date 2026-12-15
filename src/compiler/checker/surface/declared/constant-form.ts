@@ -25,7 +25,7 @@ import type {
   UnionType,
 } from '../../types/type/index.ts';
 import { type FunctionCall, sameWitness } from '../calls/resolved-call.ts';
-import type { FunctionInstance } from '../calls/witness-closing.ts';
+import type { FunctionInstance } from '../calls/witness-closing/index.ts';
 import type { TargetStep } from '../patterns/checked-steps.ts';
 
 /** The checked body supplying a constant closure's code and specialization. */

@@ -48,6 +48,8 @@ import {
   type SettlingOf,
   settlesFreely,
 } from '../../../types/inference/settling/settle.ts';
+import { usesOf } from '../../../types/inference/system/uses.ts';
+import { fixedIn } from '../../../types/inference/system-reading.ts';
 import type { BoundUse } from '../../../types/inference/variable-bounds.ts';
 import { sitedVariable } from '../../../types/inference/variables.ts';
 import type { Substitution } from '../../../types/parts/substitution.ts';
@@ -143,7 +145,7 @@ export class OpenLocals {
    * stands there in `as`, as it is then fixed; `type` as it is where they can't be equal.
    */
   exactly(type: Type, as: Type): Type {
-    return this.#root.matchExactly(type, as) ? this.#root.fixedIn(type) : type;
+    return this.#root.matchExactly(type, as) ? fixedIn(type, this.#root.reading) : type;
   }
 
   /**
@@ -160,13 +162,13 @@ export class OpenLocals {
       }
     }
     this.#root.fixIn(type, (variable) => this.#settlings.get(variable) ?? settlesFreely, site);
-    for (const variable of openKeysIn(this.#root.fixedIn(type))) {
+    for (const variable of openKeysIn(fixedIn(type, this.#root.reading))) {
       if (this.#settlings.has(variable)) {
-        this.#reportUnsettled(variable, this.#root.usesOf(variable));
+        this.#reportUnsettled(variable, usesOf(this.#root.reading, variable));
         this.#root.settleAs(openKeyType(variable), errorType);
       }
     }
-    return this.#root.fixedIn(type);
+    return fixedIn(type, this.#root.reading);
   }
 
   /** Notes that `type` flows out of the body. */
@@ -198,7 +200,7 @@ export class OpenLocals {
       };
     });
     for (const variable of root.unsettled()) {
-      this.#reportUnsettled(variable, root.usesOf(variable));
+      this.#reportUnsettled(variable, usesOf(root.reading, variable));
     }
     const solved = (type: Type) => root.solved(type);
     for (const work of this.#waiting) {
