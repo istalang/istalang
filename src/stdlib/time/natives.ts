@@ -9,6 +9,7 @@
 
 import { knownTypeKey, type NativeKeys } from '../../definition/keys/native-keys.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
+import { fixed } from '../../runtime/natives/costs.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import type { WithFutures } from '../../runtime/natives/run-capabilities.ts';
 import { millisecondsOf, resultMilliseconds } from './fields.ts';
@@ -17,8 +18,9 @@ import { zoneNatives } from './zones.ts';
 const timeType = knownTypeKey(wellKnown.time);
 
 export const timeNatives = (keys: NativeKeys): Natives<NativeContext & WithFutures> => ({
-  [keys.of('now')]: (_arguments, context) => resultMilliseconds(context, context.now()),
-  [keys.of('at', timeType)]: ([time], context) =>
+  [keys.of('now')]: fixed((_arguments, context) => resultMilliseconds(context, context.now())),
+  [keys.of('at', timeType)]: fixed(([time], context) =>
     context.futures.timer(millisecondsOf(context, time)),
+  ),
   ...zoneNatives(keys),
 });

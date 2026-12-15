@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { addHolders, holdersOf } from '../../../definition/values/builders.ts';
 import { valueSemanticsOf } from '../../../definition/values/equality.ts';
 import type { Value } from '../../../definition/values/values.ts';
+import { unlimitedFuel } from '../executions/fuel.test-kit.ts';
 import { Lifetimes } from '../holders/lifetimes/index.ts';
 import { Future } from '../objects/future.ts';
 import type { RunObject } from '../objects/run-object.ts';
@@ -16,10 +17,14 @@ import { type Invocation, Invocations } from './invocations.ts';
 /** Invocations of a context, a settled call's future held once, and what its lifetimes disposed. */
 function answering(root: boolean) {
   const disposed: RunObject[] = [];
-  const lifetimes = new Lifetimes((object) => {
-    disposed.push(object);
-    return [];
-  }, valueSemanticsOf([]));
+  const lifetimes = new Lifetimes(
+    (object) => {
+      disposed.push(object);
+      return [];
+    },
+    valueSemanticsOf([]),
+    unlimitedFuel,
+  );
   const invocations = new Invocations(new Instance('c', true), lifetimes);
   const future = new Future(1);
   addHolders(future, 1);

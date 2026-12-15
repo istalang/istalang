@@ -6,7 +6,8 @@
  * - **Segments.** An instance's segment starts with what wakes it (a call into it, its spawn, a due
  *   timer, another instance's end) and runs until it has nothing ready; then it commits. Its clock
  *   reads the time the segment started, and what it does to others (answering a call, ending, and
- *   the instances it spawned) and its log records leave it only at that commit (§14).
+ *   the instances it spawned) and its log records leave it only at that commit (§14). Its fuel is
+ *   whole as it starts, as a live run's is each time the world drives it (§14, *Budgets*).
  * - **Commits** write the segment and let out what it did (instances/commits.ts).
  * - **Crossings.** What crosses between runs is copied, and arrives in the receiving run as a turn
  *   of its own, on the object it concerns (world.ts).
@@ -75,6 +76,7 @@ export class DurableWorld implements World {
     this.#commits = {
       store: binding.store,
       reports: binding.reports,
+      snapshotBytes: binding.budget?.snapshotBytes,
       freshRun: (resident) => this.#readBack(resident),
     };
   }
@@ -258,11 +260,7 @@ export class DurableWorld implements World {
    */
   drain(done: () => boolean = () => false): void {
     for (let busy = true; busy && !done(); ) {
-      busy = false;
-      for (const run of this.#live.runs) {
-        busy = run.takeArrivals(done) || busy;
-        busy = run.drain(done) || busy;
-      }
+      busy = this.#live.drive(done);
       const unvisited = new Set(this.residents.values());
       for (let next = firstArrived(unvisited); next !== undefined; next = firstArrived(unvisited)) {
         unvisited.delete(next);
@@ -329,9 +327,7 @@ export class DurableWorld implements World {
     if (done()) {
       return;
     }
-    for (const run of this.#live.runs) {
-      run.fireDue(now);
-    }
+    this.#live.fireDue(now);
   }
 
   get awaitsHost(): boolean {
@@ -349,7 +345,7 @@ export class DurableWorld implements World {
   #advanced(resident: Resident): boolean {
     const { run } = resident;
     if (!run.executions.parkedSinceCommit && resident.inputs.length === 0 && !run.idle) {
-      resident.startedAt = this.binding.clock.now();
+      resident.beginSegment(this.binding.clock.now());
       resident.inputs.push(() => undefined);
     }
     const took = run.takeArrivals(undefined, true);
@@ -389,7 +385,7 @@ export class DurableWorld implements World {
    */
   terminate(resident: Resident, panic: { readonly message: string; readonly trace: string }): void {
     this.#restored(resident);
-    resident.startedAt = this.binding.clock.now();
+    resident.beginSegment(this.binding.clock.now());
     const { run } = resident;
     run.lifetimes.disposingPastPanics(() => run.finish([]));
     commitTerminated(resident, panic, this.#commits);
@@ -431,6 +427,7 @@ export class DurableWorld implements World {
     const seams = { ...made, natives: this.#natives, world: this, version: program.hash };
     return new Run(program.tables, program.code, {
       ...seams,
+      fuel: this.binding.budget?.fuel,
       holderTestMode: this.binding.holderTestMode,
     });
   }

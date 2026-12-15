@@ -12,6 +12,7 @@
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { knownTypeKey, type NativeKeys } from '../../definition/keys/native-keys.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
+import { fixed } from '../../runtime/natives/costs.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import { Panic } from '../../runtime/natives/panic.ts';
 import type { WithRandom } from '../../runtime/natives/run-capabilities.ts';
@@ -38,7 +39,7 @@ const uuid = {
 } as const;
 
 export const randomNatives = (keys: NativeKeys): Natives<NativeContext & WithRandom> => ({
-  [keys.of('integer', rangeType)]: ([range], context) => {
+  [keys.of('integer', rangeType)]: fixed(([range], context) => {
     const read = rangeOf(context, given(range));
     const from = bounded(read, 'random.integer');
     const count = countOf(from);
@@ -46,8 +47,8 @@ export const randomNatives = (keys: NativeKeys): Natives<NativeContext & WithRan
       throw new Panic(`random.integer has nothing to draw from the empty range ${textOf(read)}.`);
     }
     return from.start + from.step * uniformBelow(count, context.random.draw);
-  },
-  [keys.of('uuid')]: (_arguments, context) => uuidOf(context.random.draw()),
+  }),
+  [keys.of('uuid')]: fixed((_arguments, context) => uuidOf(context.random.draw())),
 });
 
 /** A uniform integer from 0 up to `bound`, which is positive, read from `draw`s. */
