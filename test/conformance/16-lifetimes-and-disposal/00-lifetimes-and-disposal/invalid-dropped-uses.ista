@@ -1,0 +1,175 @@
+# A use some path reaches from a `drop` is an error, reported once, until the variable is assigned
+# again (§16): through branches, short circuits, optional chains, `match` cases, loops and
+# comprehensions carrying a drop to their next pass, `break` and `continue`. Assigning a `let`
+# again, a declaration run again, a binding made afresh and a branch that leaves first make it
+# usable again; a lambda uses what it captures where it is made. The rule holds over any body: a
+# function's, a parameter default's, a field default's.
+
+shared struct Lease
+
+fn dispose(self: Lease): ()
+
+fn size(self: Lease) -> Int: 1
+
+struct Point { x: Int, y: Int }
+
+fn assignedAgain(c: Bool, n: Int, s: String):
+  let t = new Lease{}
+  drop t
+  t = new Lease{}
+  const k = t.size()
+
+fn droppedOnAPathThatReturns(c: Bool, n: Int, s: String):
+  const t = new Lease{}
+  if c:
+    drop t
+    return
+  const k = t.size()
+
+fn droppedInAnotherBranch(c: Bool, n: Int, s: String):
+  const t = new Lease{}
+  if c: drop t else: const k = t.size()
+
+fn declaredAgainOnEachPass(c: Bool, n: Int, s: String):
+  for i in 0..2:
+    const t = new Lease{}
+    drop t
+
+fn assignedAgainBeforeTheNextPass(c: Bool, n: Int, s: String):
+  let t = new Lease{}
+  while c:
+    drop t
+    t = new Lease{}
+
+fn capturedBeforeTheDrop(c: Bool, n: Int, s: String):
+  const t = new Lease{}
+  const f = fn(): t.size()
+  drop t
+
+fn boundAfreshByAConditionOnEachPass(c: Bool, n: Int, s: String):
+  let r: Result<Lease, String> = Ok(new Lease{})
+  while r is Ok(t):
+    drop t
+    r = Err("b")
+
+fn boundAfreshByABranchOnEachPass(c: Bool, n: Int, s: String):
+  const r = Ok(new Lease{}) as Result<Lease, String>
+  for i in 0..2:
+    if r is Ok(t): drop t
+
+fn usedInALaterStatement(c: Bool, n: Int, s: String):
+  const t = new Lease{}
+  drop t
+  const k = t.size()
+  #~^ 5704 `t`
+
+fn droppedTwice(c: Bool, n: Int, s: String):
+  const t = new Lease{}
+  drop t
+  drop t
+  #~^ 5704 `t`
+
+fn droppedThroughParentheses(c: Bool, n: Int, s: String):
+  const t = new Lease{}
+  drop (t)
+  const k = t.size()
+  #~^ 5704 `t`
+
+fn usedAfterABranchThatMayDrop(c: Bool, n: Int, s: String):
+  const t = new Lease{}
+  if c or n > 0: drop t
+  const k = t.size()
+  #~^ 5704 `t`
+
+fn usedAfterAMatchCaseThatDrops(c: Bool, n: Int, s: String):
+  const t = new Lease{}
+  match n:
+    case 0: drop t
+    case _: ()
+  const k = t.size()
+  #~^ 5704 `t`
+
+fn usedAfterABreakCarriesItOut(c: Bool, n: Int, s: String):
+  const t = new Lease{}
+  while c:
+    drop t
+    break
+  const k = t.size()
+  #~^ 5704 `t`
+
+fn usedByALambdaMadeAfter(c: Bool, n: Int, s: String):
+  const t = new Lease{}
+  drop t
+  const f = fn(): t.size()
+  #~^ 5704 `t`
+
+fn usedInALaterFieldOfALiteral(c: Bool, n: Int, s: String):
+  const t = new Lease{}
+  const p = Point{y: { drop t; 1 }, x: t.size()}
+  #~^ 5704 `t`
+
+fn usedWhenAnOptionalChainMaySkipTheAssignment(c: Bool, n: Int, s: String):
+  let t = new Lease{}
+  drop t
+  const u = none as String?
+  const k = u?.at({ t = new Lease{}; 0 })
+  const j = t.size()
+  #~^ 5704 `t`
+
+fn usedEarlyInTheNextPass(c: Bool, n: Int, s: String):
+  const t = new Lease{}
+  while c:
+    const k = t.size()
+    #~^ 5704 `t`
+    drop t
+    #~^ 5704 `t`
+
+fn usedAtTheTopAfterAContinue(c: Bool, n: Int, s: String):
+  let t = new Lease{}
+  while c:
+    const k = t.size()
+    #~^ 5704 `t`
+    if n > 0:
+      drop t
+      #~^ 5704 `t`
+      continue
+    t = new Lease{}
+
+fn usedEarlyInAComprehensionsNextPass(c: Bool, n: Int, s: String):
+  const t = new Lease{}
+  const k = [for i in 0..2: { const m = t.size(); drop t; m }]
+  #~^ 5704 `t` #~^ 5704 `t`
+
+fn droppedInAFunction() -> Int: {
+  const t = new Lease{}
+  drop t
+  t.size()
+  #~^ 5704 `t`
+}
+
+
+fn droppedInAParameterDefault(
+  a: Int = { const t = new Lease{}; drop t; t.size() }
+  #~^ 5704 `t`
+) -> Int:
+  a
+
+
+struct DroppedInAFieldDefault:
+  a: Int = { const t = new Lease{}; drop t; t.size() }
+  #~^ 5704 `t`
+
+
+fn neverReassignedInAFunction() -> Int: { let t = 1; t }
+#~^ 5009 `t`
+
+fn neverReassignedInAParameterDefault(
+  a: Int = { let t = 1; t }
+  #~^ 5009 `t`
+) -> Int:
+  a
+
+
+struct NeverReassignedInAFieldDefault:
+  a: Int = { let t = 1; t }
+  #~^ 5009 `t`

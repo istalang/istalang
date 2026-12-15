@@ -2,7 +2,8 @@
 # extern type a host provides, never a plain struct, whose copies have none. A `dispose` is plain
 # code that takes its value and returns unit, it is found beside the type it disposes, and its
 # value can't escape it: `self` is used only as `*self`, through `->`, or passed to an extern. A
-# `Shared` is the prelude's shared struct, so only the prelude could declare its `dispose`.
+# `Shared` is the prelude's shared struct, so only the prelude could declare its `dispose`. And
+# `dispose` is the runtime's to call, so it is never a getter, which code reads.
 
 struct Plain { n: Int }
 
@@ -25,3 +26,8 @@ fn dispose(self: Lease):
 
 fn dispose(self: Shared<Lease>): ()
 #~^ 5703 `dispose`
+
+shared struct Gotten { name: String }
+
+fn get dispose(self: Gotten): ()
+#~^ 5712 `dispose`

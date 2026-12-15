@@ -1,0 +1,81 @@
+# A write behind a part of an input no input path names, as a recursive group names its inputs
+# whole and a call reads a part out, may share nothing with the input (§16): a node written behind
+# the cell already holding it closes a cycle, through a recursive group, a part read through a call
+# and a relay of either. A fresh node, or an input sharing nothing with the cell, closes none.
+
+shared struct Lease { n: Int }
+
+fn dispose(self: Lease): ()
+
+shared struct Node { lease: Lease, next: Node? = none }
+
+fn valueOf(s: Shared<Node?>) -> Node?: s->value
+
+fn linkRec(s: Shared<Node?>, x: Node, first: Bool) -> ():
+  if first:
+    s->value = x
+    linkRec(s, x, false)
+    #~^ 5721 `linkRec(s, x, false)`
+  elif s->value is Node as p: p->next = x
+
+fn linkLater(s: Shared<Node?>, x: Node, first: Bool) -> ():
+  if first: linkLater(s, x, false)
+  elif s->value is Node as p: p->next = x
+
+fn linkRead(s: Shared<Node?>, x: Node):
+  if valueOf(s) is Node as p: p->next = x
+
+fn relayRead(s: Shared<Node?>, x: Node): linkRead(s, x)
+
+fn relayLater(s: Shared<Node?>, x: Node): linkLater(s, x, true)
+
+ista fn throughARecursiveGroup():
+  const s = new Shared<Node?>{value: none}
+  const a = new Node{lease: new Lease{n: 0}}
+  s->value = a
+  linkLater(s, a, true)
+  #~^ 5721 `linkLater(s, a, true)`
+
+ista fn throughAPartReadThroughACall():
+  const s = new Shared<Node?>{value: none}
+  const a = new Node{lease: new Lease{n: 0}}
+  s->value = a
+  linkRead(s, a)
+  #~^ 5721 `linkRead(s, a)`
+
+ista fn throughARelayOfARecursiveGroup():
+  const s = new Shared<Node?>{value: none}
+  const a = new Node{lease: new Lease{n: 0}}
+  s->value = a
+  relayLater(s, a)
+  #~^ 5721 `relayLater(s, a)`
+
+ista fn throughARelayOfAPartReadThroughACall():
+  const s = new Shared<Node?>{value: none}
+  const a = new Node{lease: new Lease{n: 0}}
+  s->value = a
+  relayRead(s, a)
+  #~^ 5721 `relayRead(s, a)`
+
+fn linkFresh(s: Shared<Node?>, x: Node, first: Bool) -> ():
+  if first: linkFresh(s, x, false)
+  elif s->value is Node as p:
+    p->next = new Node{lease: new Lease{n: 1}}
+
+ista fn aFreshNodeBehindTheCell():
+  const s = new Shared<Node?>{value: none}
+  const a = new Node{lease: new Lease{n: 0}}
+  const b = new Node{lease: new Lease{n: 2}}
+  s->value = a
+  linkFresh(s, a, true)
+
+fn linkInput(s: Shared<Node?>, x: Node, first: Bool) -> ():
+  if first: linkInput(s, x, false)
+  elif s->value is Node as p: p->next = x
+
+ista fn anInputSharingNothingWithTheCell():
+  const s = new Shared<Node?>{value: none}
+  const a = new Node{lease: new Lease{n: 0}}
+  const b = new Node{lease: new Lease{n: 2}}
+  s->value = a
+  linkInput(s, b, true)

@@ -1,0 +1,128 @@
+#@ spec: §8.1
+# A call of a generic function is rejected where a call of its copy, written for the types it is
+# called with, is (§16: a call whose callee would close a cycle at the types it is given): each case
+# below is written both ways and has the same verdict both ways. A requirement's call runs code the
+# generic body can't see, so a generic body calling one may be rejected where its copy isn't, never
+# the other way round. A generic callee always closing a cycle is in error at each call whose types
+# make the cycle reach a disposable.
+
+import * as runtime from '/std/runtime'
+
+shared struct Lease { n: Int }
+
+fn dispose(self: Lease): ()
+
+shared struct Node { lease: Lease }
+
+shared struct Box<T> { value: T? = none, other: Box<T>? = none }
+
+shared struct LeasedBox<T> { lease: Lease, value: T? = none }
+
+fn copyValGeneric<T>(a: LeasedBox<T>, b: LeasedBox<T>):
+  const v = clone(b->value)
+  a->value = v
+
+fn copyValCopy(a: LeasedBox<Int>, b: LeasedBox<Int>):
+  const v = clone(b->value)
+  a->value = v
+
+fn copiesAnOptionalField():
+  const x = new LeasedBox<Int>{lease: new Lease{n: 1}, value: 42}
+  copyValGeneric(x, x)
+  copyValCopy(x, x)
+
+shared struct Envelope<T> { lease: Lease, item: T? = none }
+
+shared struct Wrapper<T> { lease: Lease, copy: T? = none }
+
+ista async fn putAfterGeneric<T>(a: Envelope<Wrapper<T>>, w: Wrapper<T>):
+  await runtime.commit()
+  a->item = w
+
+ista async fn putAfterCopy(a: Envelope<Wrapper<Int>>, w: Wrapper<Int>):
+  await runtime.commit()
+  a->item = w
+
+ista fn writesAWrapperAfterAnAwait():
+  const a = new Envelope<Wrapper<Int>>{lease: new Lease{n: 1}}
+  const w = new Wrapper<Int>{lease: new Lease{n: 2}, copy: 42}
+  const generic = putAfterGeneric(a, w)
+  const copy = putAfterCopy(a, w)
+
+shared struct MatchNode { lease: Lease, s: Shared<MatchNode?> }
+
+type PickNode<T> = match T:
+  case Int: MatchNode
+  case _: MatchNode
+
+fn linkMatchGeneric<T>(s: Shared<PickNode<T>?>, esc v: PickNode<T>):
+  s->value = v
+
+fn linkMatchCopy(s: Shared<PickNode<Int>?>, v: PickNode<Int>):
+  s->value = v
+
+fn writesThroughATypeMatchAlias():
+  const s = new Shared<MatchNode?>{value: none}
+  const n = new MatchNode{lease: new Lease{n: 1}, s: s}
+  linkMatchGeneric<Int>(s, n)
+  #~^ 5721 `linkMatchGeneric<Int>(s, n)`
+  linkMatchCopy(s, n)
+  #~^ 5721 `linkMatchCopy(s, n)`
+
+trait Touch { fn touch(self: Self, x: Box<Node>, y: Box<Node>) }
+
+struct Noop
+
+fn touch(self: Noop, x: Box<Node>, y: Box<Node>): ()
+
+fn touchAndLinkGeneric<T: Touch>(t: T, a: Box<Node>, b: Box<Node>):
+  t.touch(a, b)
+  a->other = b
+  #~^ 5720 `a->other`
+
+fn touchAndLinkCopy(t: Noop, a: Box<Node>, b: Box<Node>):
+  t.touch(a, b)
+  a->other = b
+
+fn callsANoOpRequirementBeforeLinking():
+  const a = new Box<Node>{value: new Node{lease: new Lease{n: 1}}}
+  const b = new Box<Node>{value: new Node{lease: new Lease{n: 2}}}
+  touchAndLinkGeneric(Noop, a, b)
+  touchAndLinkCopy(Noop, a, b)
+  #~^ 5721 `touchAndLinkCopy(Noop, a, b)`
+
+shared struct Parent { lease: Lease, child: Child? = none }
+
+shared struct Child { parent: Parent? = none }
+
+struct Pair { p: Parent, ch: Child }
+
+trait SelfLinker { fn linkSelf(esc self: Self) }
+
+fn linkSelf(esc self: Pair): self.ch->parent = self.p
+
+fn runSelfLinkGeneric<T: SelfLinker>(esc x: T):
+  #~^ 5183 `esc x: T`
+  x.linkSelf()
+
+fn runSelfLinkCopy(esc x: Pair): x.linkSelf()
+
+fn linksTwoFieldsOfSelf():
+  const p = new Parent{lease: new Lease{n: 1}}
+  const ch = new Child{}
+  p->child = ch
+  runSelfLinkGeneric(Pair{p, ch})
+  #~^ 5721 `runSelfLinkGeneric(Pair{p, ch})`
+  runSelfLinkCopy(Pair{p, ch})
+  #~^ 5721 `runSelfLinkCopy(Pair{p, ch})`
+
+shared struct Cell<T> { item: T, next: Cell<T>? = none }
+
+fn selfLink<T>(c: Cell<T>): c->next = c
+
+fn linksACellOfLeases():
+  const c = new Cell<Lease>{item: new Lease{n: 1}}
+  selfLink(c)
+  #~^ 5724 `selfLink(c)`
+
+fn linksACellOfInts(): selfLink(new Cell<Int>{item: 1})

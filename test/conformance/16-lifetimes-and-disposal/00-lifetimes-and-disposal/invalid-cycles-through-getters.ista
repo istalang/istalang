@@ -1,0 +1,41 @@
+#@ spec: §8.2
+# A getter meeting a trait's field (§8.2) runs where nobody names it: a generic `stored` getter
+# writing its item into its box, which holds a lease, closes a cycle on a pair of a node holding that
+# box (§16), found where its value reaches generic code or an `any`, and none on other items. A
+# field's getter writes no word, so it keeps a clone: a cycle all the same.
+
+shared struct Lease { n: Int }
+
+fn dispose(self: Lease): ()
+
+shared struct Box<T> { lease: Lease, value: T? = none }
+
+shared struct Node { box: Box<Node> }
+
+struct Pair<T> { box: Box<T>, item: T }
+
+trait Stores { fn get stored(self: Self) -> Int }
+
+fn get stored<T>(self: Pair<T>) -> Int:
+  self.box->value = clone(self.item)
+  1
+
+fn readStored<P: Stores>(p: P) -> Int: p.stored
+
+ista fn readByGenericCode():
+  const b = new Box<Node>{lease: new Lease{n: 1}}
+  const p = Pair{box: b, item: new Node{box: b}}
+  _ = readStored(p)
+  #~^ 5723 `readStored(p)`
+
+ista fn readThroughAnAny():
+  const b = new Box<Node>{lease: new Lease{n: 1}}
+  const p = Pair{box: b, item: new Node{box: b}}
+  const s: any(Stores) = p
+  #~^ 5723 `p`
+  _ = s.stored
+
+ista fn readWhereItClosesNoCycle():
+  _ = readStored(
+    Pair{box: new Box<Int>{lease: new Lease{n: 3}}, item: 1}
+  )

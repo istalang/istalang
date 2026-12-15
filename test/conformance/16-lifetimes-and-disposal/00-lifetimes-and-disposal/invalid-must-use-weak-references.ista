@@ -1,0 +1,14 @@
+# A `WeakRef` holds nothing (§16), so a weak reference to a future may be lost, where a tuple holding
+# a future must be used.
+
+ista fn weak(future: Future<Int, Ista>) -> WeakRef<Future<Int, Ista>>:
+  WeakRef.from(future)
+
+ista fn tuple(future: Future<Int, Ista>) -> (Future<Int, Ista>,):
+  (future,)
+
+ista fn main(future: Future<Int, Ista>):
+  weak(future)
+  tuple(future)
+  #~^ 5025 `tuple(future)`
+  ()

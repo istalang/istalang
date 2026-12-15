@@ -1,0 +1,12 @@
+# Inside `dispose`, its value may be passed to an extern function (§16), as the receiver of an
+# extern method called with type arguments or with them inferred.
+
+import Encodable from '/std/json'
+
+extern shared struct Handle
+
+extern fn release<T: Encodable>(self: Handle, tag: T)
+
+fn dispose(self: Handle):
+  self.release<Int>(1)
+  self.release(2)

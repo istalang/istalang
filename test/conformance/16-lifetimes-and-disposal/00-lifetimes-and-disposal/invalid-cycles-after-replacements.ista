@@ -1,0 +1,111 @@
+#@ spec: §7.3
+# A replacement changes what a value reaches and what it is known to do (§16): a callable or a
+# future written through a reference (§7.3) is the one used after the call, a helper only observing
+# a reference keeps the value's origin, and none stored exactly empties a cell a closure holds until
+# it is assigned again. A closure calling itself beside a counter in another cell closes no cycle.
+
+type H = Holder<Never>
+
+fn replace(x: &fn() -> H, esc y: fn() -> H): x = y
+
+fn callableWrittenThroughAReference():
+  const keep = holder<Never>()
+  const child = holder<Never>()
+  let choose: fn() -> H = fn(): child
+  replace(&choose, fn(): keep)
+  keep(choose)
+  #~^ 5721 `keep(choose)`
+
+fn callbackReplacedByAKnownFunctionValue(flag: Bool):
+  const keep = holder<Never>()
+  let choose: fn() -> H = fn(): holder<Never>()
+  const change = fn(x: &fn() -> H): {
+  #~^ 5722 `fn(x: &fn() -> H): {`
+    x = fn(): keep
+  }
+  change(&choose)
+  keep(choose)
+  #~^ 5721 `keep(choose)`
+
+fn callbackReplacedByASelectedFunctionValue(flag: Bool):
+  const keep = holder<Never>()
+  let choose: fn() -> H = fn(): holder<Never>()
+  const change = if flag:
+    fn(x: &fn() -> H): {
+    #~^ 5722 `fn(x: &fn() -> H): {`
+      x = fn(): keep
+    }
+  else: fn(x: &fn() -> H): ()
+  change(&choose)
+  keep(choose)
+  #~^ 5721 `keep(choose)`
+
+shared struct Node { next: Node? = none }
+
+fn dispose(self: Node): ()
+
+ista async fn later(value: Node) -> Node: value
+
+ista fn replaceFuture(x: &Future<Node, Ista>, y: Future<Node, Ista>):
+  x = y
+
+ista async fn futureWrittenThroughAReference():
+  const target = new Node{}
+  const child = new Node{}
+  let chosen = later(child)
+  replaceFuture(&chosen, later(target))
+  const got = await chosen
+  target->next = got
+  #~^ 5720 `target->next`
+
+ista fn store(n: Node, make: ista fn() -> Node):
+  const v = make()
+  n->next = v
+
+ista const observedRoot = new Node{}
+
+ista fn observe(x: &ista fn() -> Node): const observed = x
+
+ista fn helperObservingAReference():
+  const child = new Node{}
+  observedRoot->next = child
+  const dest = observedRoot
+  let choose: ista fn() -> Node = ista fn(): {
+    const kept = dest
+    child
+  }
+  observe(&choose)
+  store(dest, choose)
+
+ista const replacedRoot = new Node{}
+
+ista fn replaceWithRoot(x: &ista fn() -> Node):
+  x = ista fn(): replacedRoot
+
+ista fn helperReplacingAReference():
+  const child = new Node{}
+  replacedRoot->next = child
+  const dest = replacedRoot
+  let choose: ista fn() -> Node = ista fn(): {
+    const kept = dest
+    child
+  }
+  replaceWithRoot(&choose)
+  store(dest, choose)
+  #~^ 5721 `store(dest, choose)`
+
+fn noneInACapturedOptionalUntilAssignedAgain():
+  const keep = holder<Never>()
+  let selected: H? = keep
+  const choose = fn(): selected
+  selected = none
+  keep(choose)
+  selected = keep
+  keep(choose)
+  #~^ 5721 `keep(choose)`
+
+fn counted() -> Int:
+  let left = 3
+  let f: fn() -> Int = fn(): 0
+  f = fn(): if left == 0: 0 else: { left -= 1; 1 + f() }
+  f()
