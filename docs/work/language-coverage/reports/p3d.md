@@ -89,3 +89,16 @@ RISK:
   batching layout is new.
 - The lead's merge verify is the first full-suite run.
 - Watch `test/conformance/04-types/` and `08-…`, which other P3 phases also add files to.
+
+REOPEN (format.test.ts on the task branch):
+- Two ch08 files failed only the round trip's tree comparison, on canonical rewrites the formatter
+  makes and the comparison didn't read:
+  - bare `keyof S` printed as `keyof(S)`;
+  - a binder's bare `T: _`, which the formatter leaves out. That file tests that `_` asks
+    nothing (§8.5), so the source keeps it.
+  - `format.test-kit.ts` `asFormatted` now reads both as formatted, as P3a's fix did for `any` and
+    braces.
+- `question-budget.ista`'s `Deep`, 120 nested tuples on one line, broke past the width when
+  formatted. It is now written through `N4`/`N16`/`N64` aliases that expand to exactly it; its
+  markers are unchanged.
+- `format.test.ts` and the ch08 slice are green (1812 tests).

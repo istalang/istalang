@@ -1,6 +1,11 @@
 # a choice a question past its budget fails
 
-type Deep = (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, Int))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+# `Deep` nests 120 tuples, `(Int, (Int, … (Int, Int)))`, past the question budget; written through
+# aliases that expand to exactly it, since one line of it formats past the width.
+type N4<T> = (Int, (Int, (Int, (Int, T))))
+type N16<T> = N4<N4<N4<N4<T>>>>
+type N64<T> = N16<N16<N16<N16<T>>>>
+type Deep = N64<N16<N16<N16<N4<N4<Int>>>>>>
 fn takes(x: Deep - (Int, Int)) -> Int: 1
 type Deep2 = (Int, (Int, (Int, Int)))
 type Kept = Deep - (Int, Int)
