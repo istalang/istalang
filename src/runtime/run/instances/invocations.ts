@@ -97,6 +97,23 @@ export class Invocations {
   }
 
   /**
+   * Withdraws `invocation`, if it still runs: it stops waiting on the instance's end and its call
+   * is let go of, stopping unless something else holds it, never answered. A job loop's calls are,
+   * as their loop stops (runtime.ista `_serveInstance`).
+   */
+  withdraw(invocation: Invocation): void {
+    for (const [future, running] of this.#running) {
+      if (running === invocation) {
+        this.#running.delete(future);
+        const { endWatchers } = this.#instance;
+        endWatchers.splice(endWatchers.indexOf(invocation), 1);
+        this.#lifetimes.letGo(future as unknown as Value);
+        return;
+      }
+    }
+  }
+
+  /**
    * Hands over the call of every invocation still running, as the instance ends, for the run to
    * let go of: the end answers each (`endWatchers`).
    */

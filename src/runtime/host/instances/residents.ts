@@ -7,9 +7,12 @@
  * - **Scope.** A scoped world runs one instance and those it spawns there, and reads any other only
  *   for its end (../durable-world.ts); any other world runs every one it holds.
  * - **Spawned, not yet made.** A spawn makes its child only as its parent's segment commits (§14),
- *   so a watch of it meanwhile waits here and is handed to the child as it is made.
+ *   so a watch of it meanwhile waits here and is handed to the child as it is made. A watch of an
+ *   instance neither held, stored nor being spawned is refused: a program names one only by having
+ *   spawned it, so the store lost it, and waiting would hang for good.
  */
 
+import { Refusal } from '../../refusal.ts';
 import type { InstanceEnd } from '../../run/instances/instances.ts';
 import type { HostCallInto, Invocation } from '../../run/instances/invocations.ts';
 import type { Run } from '../../run/run.ts';
@@ -119,9 +122,15 @@ export class Residents {
     return resident;
   }
 
+  /** The instance `name` is spawned, made as its parent's segment commits. */
+  spawning(name: string): void {
+    this.#awaitingSpawn.set(name, this.#awaitingSpawn.get(name) ?? []);
+  }
+
   /**
    * Has `told` told of the end of the instance `name`: at once if it ended, else as it ends, the
-   * instance read from the store if need be, or made as its spawn commits.
+   * instance read from the store if need be, or made as its spawn commits; refused for one
+   * neither held, stored nor being spawned.
    */
   watch(name: string, told: (end: InstanceEnd) => void): void {
     const watched = this.held(name);
@@ -129,7 +138,11 @@ export class Residents {
     if (ended !== undefined) {
       told(ended);
     } else if (watched === undefined) {
-      this.#awaitingSpawn.set(name, [...(this.#awaitingSpawn.get(name) ?? []), told]);
+      const awaiting = this.#awaitingSpawn.get(name);
+      if (awaiting === undefined) {
+        throw new Refusal('unknownInstance', `The store holds no instance '${name}' to watch.`);
+      }
+      awaiting.push(told);
     } else {
       watched.endWatchers.push(told);
     }

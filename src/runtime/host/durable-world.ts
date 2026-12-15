@@ -160,11 +160,16 @@ export class DurableWorld implements World {
     // Only a live run calls into a context, the call rule keeping ista code from its natives
     // (proposal 8, Rule 2), which it makes with the run's program and options (§17.1, §18).
     const calling = this.#live.of(caller) ?? unreachable('A context call of no live run.');
-    this.into.invoke(calling, key, into, (end) =>
+    const withdraw = this.into.invoke(calling, key, into, (end) =>
       caller.arrivals.arrive(future, (run, answered) =>
         run.settleArrived(answered, instanceEnding(end)),
       ),
     );
+    // A job loop's call stops with its loop, so no instance keeps waiting on a loop gone (§14);
+    // the program's own calls go on, though let go of (§17.1).
+    if (maker === 'jobs') {
+      future.cancels.push(withdraw);
+    }
   };
 
   readonly runOf = (name: string): Run | undefined => this.residents.get(name)?.run;

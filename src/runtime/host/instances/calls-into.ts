@@ -25,9 +25,11 @@ import { hostAnswer } from './host-answers.ts';
 import {
   type CallInto,
   type CallingProgram,
+  invocationOf,
   invoking,
   type Resident,
   type WorldProgram,
+  withdrawing,
 } from './resident.ts';
 import type { Residents } from './residents.ts';
 
@@ -57,6 +59,7 @@ export class CallsInto {
     const name = `${parent.instance.name}/${parent.instance.spawned}`;
     const sent = copied(closure);
     const owner = residentOfRun(parent);
+    residents.spawning(name);
     // Drawn as it spawns, in the parent's segment, so a segment run again spawns it alike (§14).
     const seed = parent.draw().subarray(0, seedBytes);
     const started = () => {
@@ -81,20 +84,21 @@ export class CallsInto {
 
   /**
    * Makes `into` in the context `key`, made as `calling` says if new; `answer` is told how it
-   * ended as the context commits, or at once when the context runs another program.
+   * ended as the context commits, or at once when the context runs another program. What
+   * withdraws the call, which a job loop's calls are as their loop stops.
    */
   invoke(
     calling: CallingProgram,
     key: string,
     into: CallInto,
     answer: (end: ContextCallEnd) => void,
-  ): void {
+  ): () => void {
     const context = this.#contextOf(calling, key);
     if (context.program.hash !== calling.program.hash) {
       answer({ kind: 'otherProgram', instance: key });
-      return;
+      return () => undefined;
     }
-    this.#invoked(context, into, (end) => {
+    return this.#invoked(context, into, (end) => {
       if (end.kind === 'returned') {
         const crossed = { ...end, value: copied(end.value) };
         context.effects.push(() => answer(crossed));
@@ -130,10 +134,13 @@ export class CallsInto {
     );
   }
 
-  /** Feeds `context` the call `into`, `answered` told how it ended. */
-  #invoked(context: Resident, into: CallInto, answered: (end: InvocationEnd) => void): void {
+  /** Feeds `context` the call `into`, `answered` told how it ended; what withdraws it. */
+  #invoked(context: Resident, into: CallInto, answered: (end: InvocationEnd) => void): () => void {
+    const { clock } = this.#seams.binding;
     const sent = { ...into, closure: copied(into.closure), passed: into.passed.map(copied) };
     const replay = { kind: 'invocation', call: sent.closure, passed: sent.passed } as const;
-    context.feed(invoking(sent, answered), this.#seams.binding.clock.now(), replay);
+    const invocation = invocationOf(sent, answered);
+    context.feed(invoking(sent, invocation), clock.now(), replay);
+    return () => context.feed(withdrawing(invocation), clock.now());
   }
 }

@@ -172,7 +172,11 @@ export class Resident {
       return this.starting(replay.call);
     }
     const { call: closure, passed } = replay;
-    return invoking({ closure, passed, hears: hearsNothing }, () => undefined);
+    const call = { closure, passed, hears: hearsNothing };
+    return invoking(
+      call,
+      invocationOf(call, () => undefined),
+    );
   }
 
   /** How it ended, as what waits on its end is told; undefined while it runs. */
@@ -193,14 +197,25 @@ export interface CallInto {
   readonly host?: HostCallInto;
 }
 
-/** The input starting `call` in an instance, `answer` told how it ended. */
-export function invoking(call: CallInto, answer: (end: InvocationEnd) => void): Input {
-  const { closure, passed, hears, host } = call;
-  const invocation = { answer, root: false, hears, ...(host === undefined ? {} : { host }) };
+/** The invocation of `call` in an instance, `answer` told how it ended. */
+export function invocationOf(
+  { hears, host }: CallInto,
+  answer: (end: InvocationEnd) => void,
+): Invocation {
+  return { answer, root: false, hears, ...(host === undefined ? {} : { host }) };
+}
+
+/** The input starting `call` in an instance as `invocation`. */
+export function invoking({ closure, passed }: CallInto, invocation: Invocation): Input {
   return (run) => {
     const given = passed.map((each) => receivedIn(run, each));
     run.invoke(receivedIn(run, closure), given, invocation);
   };
+}
+
+/** The input withdrawing `invocation`, if it still runs (run/instances/invocations.ts). */
+export function withdrawing(invocation: Invocation): Input {
+  return (run) => run.invocations.withdraw(invocation);
 }
 
 /** A copy of `value`, from outside `run`, held by the call `run` is invoked with. */
