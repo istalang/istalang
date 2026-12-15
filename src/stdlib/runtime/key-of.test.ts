@@ -18,6 +18,7 @@ it('gives the start key of a function value, and none where no start is it', asy
       'fn same(n: Int) -> Int: n + 1',
       'fn generic<T>(t: T) -> T: t',
       'const top = fn(n: Int) -> Int: n * 2',
+      'const typed: live async fn(Int) -> Int = fn(n): n',
       'const wired = Wire{run: inc, also: top}',
       'live async fn main() -> Array<String?>:',
       '  const k = 3',
@@ -26,7 +27,7 @@ it('gives the start key of a function value, and none where no start is it', asy
       '  [',
       '    runtime.keyOf(inc), runtime.keyOf(same), runtime.keyOf(top), runtime.keyOf(wired.run)',
       '    runtime.keyOf(wired.also), runtime.keyOf(capturing), runtime.keyOf(local)',
-      '    runtime.keyOf(generic<Int>)',
+      '    runtime.keyOf(generic<Int>), runtime.keyOf(typed)',
       '  ]',
     ),
   );
@@ -42,5 +43,6 @@ it('gives the start key of a function value, and none where no start is it', asy
     null,
     null,
     null,
+    '/pkg/main.typed(Int)',
   ]);
 });
