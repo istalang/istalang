@@ -9,7 +9,8 @@ import { describe, expect, it } from 'vitest';
 import { encodeDefinition } from '../../../../definition/definition.ts';
 import { startToEnd, testRuntime } from '../../../../runtime/runtime.test-kit.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { checkedAfterStd, mainDefinition } from '../../../compile.test-kit.ts';
+import { checkProgram } from '../../../checker/check.ts';
+import { mainDefinition } from '../../../compile.test-kit.ts';
 import { diagnose, mainOf } from '../../../compile.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import type { Program } from '../../../program/program.ts';
@@ -122,7 +123,7 @@ const writingOptional = [
  */
 function lowered(main: string) {
   const program = stdProgramOf({ main });
-  return lower(checkedAfterStd(program), entryOf(program), { std: new StdLowering() });
+  return lower(checkProgram(program), entryOf(program), { std: new StdLowering() });
 }
 
 describe('a difference over a type parameter crossing as JSON', () => {

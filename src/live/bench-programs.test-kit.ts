@@ -1,7 +1,7 @@
 /**
  * The programs the live benchmarks time (int-loop.bench.ts, form-builder.bench.ts), how each is
  * started, and what a browser receives for a start. Benchmarks never run in `npm run verify`, so
- * bench-programs.test.ts runs each once, as its benchmark does: a key or a host that no longer
+ * bench-programs.slow.test.ts runs each once, as its benchmark does: a key or a host that no longer
  * fits fails there, not unseen.
  *
  * Start keys are spelled as a host spells them (§17.3), the contract a test holds them to. The

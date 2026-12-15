@@ -3,9 +3,9 @@
  * checker on: the runtime runs real programs without anyone writing their instructions by hand,
  * and a test reads one module's diagnostics by its key.
  *
- * A file checking or compiling many small programs checks the std modules once (`checkedAfterStd`),
- * each program's checker taking over their results as an editor's takes over what an edit left
- * alike; a program compiled to text is compiled once per test file.
+ * A program's checker checks of the std modules only what the program asks of them, as an app's
+ * does: checking every std module up front costs seconds per worker, which only a file of hundreds
+ * of programs would win back. A program compiled to text is compiled once per test file.
  */
 
 import {
@@ -19,7 +19,7 @@ import { memo } from '../foundation/structures/memo/index.ts';
 import { lineMapOf } from '../foundation/text/line-map.ts';
 import { stdProgramOf } from './binder/bind.test-kit.ts';
 import { bindProgram } from './binder/bind.ts';
-import { type Checker, checkProgram } from './checker/check.ts';
+import { checkProgram } from './checker/check.ts';
 import { isCycle } from './checker/rules/lifetimes/lifetimes.test-kit.ts';
 import { typeKeys } from './checker/types/identity/type-keys.ts';
 import { compileProgram, diagnose, type ModuleDiagnostics, mainOf } from './compile.ts';
@@ -30,28 +30,6 @@ import { type Files, idOf } from './program/program.test-kit.ts';
 import type { Program } from './program/program.ts';
 import { nodesUnder } from './syntax/tree/traversal.ts';
 
-let stdChecked: Program | undefined;
-
-/**
- * The checker of `program`, made by `stdProgramOf`, made after the std modules every program loads
- * were checked whole, once per test file: it takes over their results wherever `program` leaves
- * them alike (check.ts `checkProgram`), so a file of many small programs checks them once. Call it
- * before anything else checks `program`, as a program keeps its first checker.
- */
-export function checkedAfterStd(program: Program): Checker {
-  stdChecked ??= checkedWhole(stdProgramOf({ 'std-only.ista': '' }));
-  return checkProgram(program, { previous: stdChecked });
-}
-
-/** `program`, every module of it checked. */
-function checkedWhole(program: Program): Program {
-  const checker = checkProgram(program);
-  for (const module of program.modules.keys()) {
-    checker.diagnosticsOf(module);
-  }
-  return program;
-}
-
 /** The original `editedProgramOf` checked last, by its files' key: a test probes one at a time. */
 let lastOriginal: { readonly key: string; readonly program: Program } | undefined;
 
@@ -59,14 +37,14 @@ let lastOriginal: { readonly key: string; readonly program: Program } | undefine
  * `files`, an edit of `original`, as `stdProgramOf` makes them, made as an editor makes an edit:
  * its trees keep the nodes the edit left alike (program.ts), and its checker takes over every
  * result that reads only those (check.ts `checkProgram`). `original`'s own modules are checked
- * after the std modules once, until another original is asked, so a test probing many edits of
- * one program checks each edit alone.
+ * once, until another original is asked, so a test probing many edits of one program checks each
+ * edit alone.
  */
 export function editedProgramOf(files: Files, original: Files): Program {
   const key = filesKey(original);
   if (lastOriginal?.key !== key) {
     const program = stdProgramOf(original);
-    const checker = checkedAfterStd(program);
+    const checker = checkProgram(program);
     for (const name of Object.keys(original)) {
       checker.diagnosticsOf(idOf(name));
     }
@@ -110,7 +88,7 @@ function validEncoded(definition: Definition): EncodedDefinition {
  */
 export function encodedDespiteCycles(main: string): EncodedDefinition {
   const program = stdProgramOf({ main });
-  const checker = checkedAfterStd(program);
+  const checker = checkProgram(program);
   const errors = [...diagnose(program).values()].flatMap(({ diagnostics }) =>
     diagnostics.filter((diagnostic) => isError(diagnostic) && !isCycle(diagnostic)),
   );
@@ -124,16 +102,14 @@ export function encodedDespiteCycles(main: string): EncodedDefinition {
 const mainDefinitions = new Map<string, Definition>();
 
 /**
- * The Definition of the program rooted at `main`, beside `others`, with every std module: checked
- * after the std modules, and compiled once per test file.
+ * The Definition of the program rooted at `main`, beside `others`, with every std module, compiled
+ * once per test file.
  */
 export function mainDefinition(main: string, others: Files = {}): Definition {
   const files = { main, ...others };
-  return memo(mainDefinitions, filesKey(files), () => {
-    const program = stdProgramOf(files);
-    checkedAfterStd(program);
-    return compiledDefinition(program, 'main');
-  });
+  return memo(mainDefinitions, filesKey(files), () =>
+    compiledDefinition(stdProgramOf(files), 'main'),
+  );
 }
 
 /** The encoded Definition of the program rooted at `main`, beside `others`, with every std module. */

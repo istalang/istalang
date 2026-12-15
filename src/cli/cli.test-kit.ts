@@ -12,8 +12,10 @@ import { slowTestTimeout } from '../../test/timeouts.ts';
 import { runCli } from './cli.ts';
 import type { CliEnvironment } from './command.ts';
 
-/** The built `ista` executable, which the test setup builds before any test runs. */
-export const builtCli = fileURLToPath(new URL('cli/main.js', distRoot));
+/** The built `ista` executable, which only the slow project builds (test/built-modules.test-kit.ts). */
+export function builtCli(): string {
+  return fileURLToPath(new URL('cli/main.js', distRoot()));
+}
 
 /** What one `ista` run produced. */
 export interface Run {
@@ -71,7 +73,7 @@ export function istaProcessWith(
   cwd: string,
   ...args: string[]
 ): Run {
-  const run = spawnSync(process.execPath, [builtCli, ...args], {
+  const run = spawnSync(process.execPath, [builtCli(), ...args], {
     cwd,
     env: { ...env, ...added },
     encoding: 'utf8',

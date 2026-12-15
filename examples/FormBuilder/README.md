@@ -60,6 +60,6 @@ and has Tailwind scan the renderer's components.
 A browser runs a built form through `istalang/live`, which needs Node's `buffer` and `util`
 shimmed: `vite.config.ts` aliases their browser ports.
 
-The root's `test/examples.test.ts` runs the checks, suites, generation and typecheck, plus the
+The root's `test/examples.slow.test.ts` runs the checks, suites, generation and typecheck, plus the
 schema's `tsc` and both demos. The renderer's and the app's tests (`*.test.ts`) sit beside their
 code, and the root's vitest runs them as its own.
