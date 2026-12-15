@@ -1,0 +1,6 @@
+# A bare import keeps its items on the import's line (§13.1): broken with no comma, it is refused.
+
+import approve
+#~^ 2001 ``  ``
+  Verdict from 'purchase/approve'
+  #~^ 2008 `Verdict` #~^ 2013 `Verdict`

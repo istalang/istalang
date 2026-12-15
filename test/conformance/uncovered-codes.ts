@@ -6,6 +6,18 @@
  * (docs/work/language-coverage/contracts.md).
  */
 
+/** A check of the root manifest, `/pkg/package`, a module no batch can name (manifest-check.test.ts). */
+const rootManifest =
+  'checks the root manifest, /pkg/package, which a batch cannot name (manifest-check.test.ts)';
+
+/** A check of the lockfile or `vendor/` against the manifests, on disk. */
+const lockState =
+  'checks the lockfile or vendor/ on disk (schema/codec/lock.test.ts, graph/lock-state.test.ts)';
+
+/** A check of the resolved link graph, over packages on disk. */
+const linkGraph =
+  'checks the link graph of packages on disk (src/packages/graph/, cli/commands/packages/)';
+
 export const uncoveredCodes: readonly (readonly [code: number, reason: string])[] = [
   // 02-lexical-structure
   [1001, 'not covered yet (p3a)'],
@@ -28,7 +40,6 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [2003, 'not covered yet (p3a)'],
   [2005, 'not covered yet (p3a)'],
   [2007, 'not covered yet (p3a)'],
-  [2008, 'not covered yet (p3a)'],
   [2009, 'not covered yet (p3a)'],
   [2011, 'not covered yet (p3a)'],
   [2012, 'not covered yet (p3a)'],
@@ -46,7 +57,6 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [2032, 'not covered yet (p3a)'],
   [2033, 'not covered yet (p3a)'],
   [2037, 'not covered yet (p3a)'],
-  [2038, 'not covered yet (p3a)'],
   [2040, 'not covered yet (p3a)'],
   [2041, 'not covered yet (p3a)'],
   [2042, 'not covered yet (p3a)'],
@@ -74,9 +84,7 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [5316, 'not covered yet (p3a)'],
   // 04-types
   [5006, 'not covered yet (p3a)'],
-  [5011, 'not covered yet (p3a)'],
   [5018, 'not covered yet (p3a)'],
-  [5023, 'not covered yet (p3a)'],
   [5024, 'not covered yet (p3a)'],
   [5029, 'not covered yet (p3a)'],
   [5030, 'not covered yet (p3a)'],
@@ -86,16 +94,15 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [5893, 'not covered yet (p3a)'],
   // 05-declarations
   // 06-functions
-  [5126, 'a lowercase conversion call (§4.1): check.test.ts, p3f'],
-  [5127, 'a call several traits require (§8.3): union-traits.test.ts, p3d'],
-  [5128, 'a recursive alias (§4.6): recursive-aliases.test.ts, p3a'],
-  [5136, 'an associated type naming itself (§4.6): p3d'],
-  [5137, 'a bound needing itself (§8.2): bound-cycles.test.ts, p3d'],
-  [5140, 'a difference no test tells apart (§4.2): p3a'],
-  [5141, 'two witnesses for one member (§8.2): p3d'],
-  [5142, 'a recursive default (§8.1): recursive-defaults.test.ts, p3d'],
-  [5380, 'a call settled after no candidate took it (§8.1): p3d'],
-  [5381, 'a question too large to decide (§8.1): question-budget.test.ts, p3d'],
+  [5126, 'not covered yet (p3b)'],
+  [5127, 'not covered yet (p3b)'],
+  [5128, 'not covered yet (p3b)'],
+  [5136, 'not covered yet (p3b)'],
+  [5137, 'not covered yet (p3b)'],
+  [5140, 'not covered yet (p3b)'],
+  [5141, 'not covered yet (p3b)'],
+  [5142, 'not covered yet (p3b)'],
+  [5381, 'not covered yet (p3b)'],
   // 07-variables-and-references
   [5226, 'not covered yet (p3c)'],
   [5231, 'not covered yet (p3c)'],
@@ -122,59 +129,43 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [5880, 'not covered yet (p3d)'],
   [5890, 'not covered yet (p3d)'],
   // 09-marks
-  [5810, 'not covered yet (p3e)'],
+  [5810, 'a §8.2 rule: covered by p3d moving field-getters.test.ts'],
   // 11-control-flow-and-patterns
   [4026, 'not covered yet (p3f)'],
   [5401, 'not covered yet (p3f)'],
   [5402, 'not covered yet (p3f)'],
-  [5408, 'not covered yet (p3f)'],
   [5422, 'not covered yet (p3f)'],
   [5435, 'not covered yet (p3f)'],
-  [5436, 'not covered yet (p3f)'],
   // 13-modules-and-packages
-  [3000, 'not covered yet (p3g)'],
-  [3001, 'not covered yet (p3g)'],
-  [3002, 'not covered yet (p3g)'],
-  [4021, 'not covered yet (p3g)'],
-  [4022, 'not covered yet (p3g)'],
-  [4023, 'not covered yet (p3g)'],
-  [4024, 'not covered yet (p3g)'],
-  [4025, 'not covered yet (p3g)'],
-  [4027, 'not covered yet (p3g)'],
-  [6000, 'not covered yet (p3g)'],
-  [6001, 'not covered yet (p3g)'],
-  [6002, 'not covered yet (p3g)'],
-  [6003, 'not covered yet (p3g)'],
-  [6004, 'not covered yet (p3g)'],
-  [6005, 'not covered yet (p3g)'],
-  [6006, 'not covered yet (p3g)'],
-  [6007, 'not covered yet (p3g)'],
-  [6008, 'not covered yet (p3g)'],
-  [6009, 'not covered yet (p3g)'],
-  [6010, 'not covered yet (p3g)'],
-  [6011, 'not covered yet (p3g)'],
-  [6012, 'not covered yet (p3g)'],
-  [6013, 'not covered yet (p3g)'],
-  [6014, 'not covered yet (p3g)'],
-  [6015, 'not covered yet (p3g)'],
-  [6016, 'not covered yet (p3g)'],
-  [6017, 'not covered yet (p3g)'],
-  [6018, 'not covered yet (p3g)'],
-  [6019, 'not covered yet (p3g)'],
-  [6020, 'not covered yet (p3g)'],
-  [6021, 'not covered yet (p3g)'],
-  [6022, 'not covered yet (p3g)'],
-  [6023, 'not covered yet (p3g)'],
-  [6024, 'not covered yet (p3g)'],
-  [6025, 'not covered yet (p3g)'],
-  [6026, 'not covered yet (p3g)'],
+  [3001, 'needs two loaders answering one path with different modules (program.test.ts)'],
+  [6000, rootManifest],
+  [6001, rootManifest],
+  [6002, rootManifest],
+  [6003, rootManifest],
+  [6004, rootManifest],
+  [6005, rootManifest],
+  [6006, rootManifest],
+  [6007, rootManifest],
+  [6008, rootManifest],
+  [6009, rootManifest],
+  [6010, rootManifest],
+  [6011, lockState],
+  [6012, lockState],
+  [6013, linkGraph],
+  [6014, linkGraph],
+  [6015, linkGraph],
+  [6016, linkGraph],
+  [6017, linkGraph],
+  [6018, linkGraph],
+  [6019, rootManifest],
+  [6020, rootManifest],
+  [6021, lockState],
+  [6022, lockState],
+  [6023, lockState],
+  [6024, linkGraph],
+  [6025, lockState],
+  [6026, linkGraph],
   // 15-concurrency
-  [5611, 'not covered yet (p3e)'],
-  [5612, 'not covered yet (p3e)'],
-  [5613, 'not covered yet (p3e)'],
-  [5615, 'not covered yet (p3e)'],
-  [5616, 'not covered yet (p3e)'],
-  [5617, 'not covered yet (p3e)'],
   // 16-lifetimes-and-disposal
   [5711, 'not covered yet (p3c)'],
   [5722, 'not covered yet (p3c)'],
@@ -184,5 +175,4 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [5752, 'not covered yet (p3c)'],
   [5753, 'not covered yet (p3c)'],
   // 17-programs-and-the-host
-  [5913, 'not covered yet (p3h)'],
 ];

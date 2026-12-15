@@ -3,14 +3,13 @@
  * commits, its result in the delegating code's future; a segment discarded runs none, and a job
  * whose result never committed runs again at the store's next open. Letting go of its future
  * withdraws it: queued, it never runs; running, it is cancelled (§16). A job that isn't sendable, or
- * a result without codecs, is refused.
+ * a result without codecs, is refused (test/conformance/14-persistence/00-persistence/
+ * invalid-delegate.ista).
  */
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { slowTestTimeout } from '../../../test/timeouts.ts';
-import { reported } from '../../compiler/checker/check.test-kit.ts';
-import { checkerDiagnostics } from '../../compiler/checker/diagnostics/index.ts';
 import { compiledEncoded, encodedDespiteCycles } from '../../compiler/compile.test-kit.ts';
 import { lines } from '../../compiler/parser/parse.test-kit.ts';
 import type { EncodedDefinition, KeyedDefinition } from '../../definition/definition.ts';
@@ -193,28 +192,6 @@ describe('delegate', () => {
       ),
     );
     expect(served(plain)).toEqual([undefined, false]);
-  });
-
-  it('refuses a job that is not sendable, or a result without codecs', () => {
-    const unsendableJob = lines(
-      ...header,
-      'live fn read(counter: Shared<Int>) -> Int: counter->value',
-      'ista async fn purchase(id: String) -> Int:',
-      '  const counter = new Shared{value: 0}',
-      '  await runtime.delegate read(counter)',
-    );
-    expect(reported(unsendableJob).codes).toContain(
-      checkerDiagnostics.captureBeyondSendability.code,
-    );
-
-    const uncoded = lines(
-      ...header,
-      'live fn adder() -> fn(Int) -> Int: fn(n): n + 1',
-      'ista async fn purchase(id: String) -> Int:',
-      '  const add = await runtime.delegate adder()',
-      '  add(1)',
-    );
-    expect(reported(uncoded).codes).toContain(checkerDiagnostics.notConforming.code);
   });
 
   it('never runs a job whose future was dropped or lost a select before its segment committed', async () => {

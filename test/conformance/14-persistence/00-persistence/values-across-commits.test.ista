@@ -1,0 +1,123 @@
+# A snapshot keeps every kind of value a segment holds (§14): each test holds values of one kind
+# across commits in an instance read back from its snapshot at every await
+# (spawnCrashingEveryAwait, §18), and reads them after as it did before. Frames are data, so a
+# generic function suspended at an await resumes with its instantiation, and a closure resumes
+# with what it captured, a cell it writes included.
+
+import * as json, Json from '/std/json'
+import * as runtime from '/std/runtime'
+import * as testing, assertEq, Suite, Test, test from '/std/testing'
+import * as time, DateTime, Duration, Time, Zone from '/std/time'
+import Decimal from '/std/decimal'
+import Regex from '/std/regex'
+
+struct Pair<A, B> { a: A, b: B }
+
+ista async fn heldGeneric<T: Stringable>(value: T) -> String:
+  const before = value.toString()
+  await runtime.commit()
+  await time.delay(1ms)
+  before + "=" + value.toString()
+
+ista async fn generics() -> Array<String>:
+  const pair = Pair<Int, Array<String>>{a: 1, b: ["x"]}
+  await runtime.commit()
+  [await heldGeneric(7), await heldGeneric("seven"), json.stringify(pair)]
+
+ista async fn maps() -> (Map<Int, String>, Map<Bool, Array<Int>>, Map<String, Map<Int, Int>>):
+  const byInt = [3: "c", 1: "a", 2: "b"]
+  const byBool = [true: [1], false: []]
+  const nested = ["k": [1: 10]]
+  await runtime.commit()
+  (byInt, byBool, nested)
+
+enum Bag { Many(first: Int, ...rest: Array<Int>), Empty }
+
+fn shownChoice(choice: Int | String) -> String:
+  match choice:
+    case String: choice
+    case Int: "int"
+
+fn okOf<T>(result: Result<T>) -> T:
+  match result:
+    case Ok(value): value
+    case Err(error): panic(error.message)
+
+ista async fn structured() -> String:
+  const anonymous = struct{x: 1, label: "a"}
+  const variant = Bag.Many(1, 2, 3)
+  const choice: Int | String = "text"
+  const literal: "draft" | "sent" = "sent"
+  const optional: Int? = none
+  const range = 2..5
+  await runtime.commit()
+  [
+    json.stringify(anonymous)
+    json.stringify(variant)
+    shownChoice(choice)
+    literal
+    String(optional ?? -1)
+    String([for i in range: i].length())
+  ].join(" ")
+
+ista async fn standard() -> String:
+  const raw: Json = okOf(json.parse<Json>(`{"a": [1, 2.5, null, "s"]}`))
+  const amount = okOf(Decimal.parse("-12.5"))
+  const pattern = okOf(Regex.parse("a+b"))
+  const at = Time{value: 1000}
+  const zone = okOf(Zone.parse("Europe/Paris"))
+  const local = okOf(DateTime.parse("2026-10-25T12:00:00"))
+  const wait = Duration{value: 5400000}
+  await runtime.commit()
+  json.stringify([json.encode(raw), json.encode(amount), json.encode(pattern), json.encode(at), json.encode(zone), json.encode(local), json.encode(wait)])
+
+ista async fn traitObjects() -> Array<String>:
+  const shown: Array<any(Stringable)> = [1, "two", 3.5]
+  await runtime.commit()
+  [for each in shown: each.toString()]
+
+fn add(a: Int, b: Int) -> Int: a + b
+
+ista async fn functionValues() -> Array<Int>:
+  const base = 40
+  const plain = fn(n: Int): base + n
+  const inertOne: inert fn(Int) -> Int = fn(n: Int): n * 2
+  const sendableOne: sendable fn(Int) -> Int = fn(n: Int): n + 1
+  const named = add
+  const counter = new Shared{value: 0}
+  const bump = fn(): { counter->value += 1; counter->value }
+  let cell = 0
+  const writesCell = fn(): { cell += 5; cell }
+  _ = bump()
+  _ = writesCell()
+  await runtime.commit()
+  await time.delay(1ms)
+  [plain(2), inertOne(21), sendableOne(41), named(40, 2), bump(), writesCell(), cell]
+
+@Suite{"values across commits"}
+fn suite() -> Array<Test>: [
+  test("generic instantiations, in values and in suspended frames", async fn(): assertEq(
+    await testing.spawnCrashingEveryAwait(generics).result()
+    Ok(["7=7", "seven=seven", `{"a":1,"b":["x"]}`])
+  ))
+  test("maps keyed by other than strings", async fn(): assertEq(
+    await testing.spawnCrashingEveryAwait(maps).result()
+    Ok(([3: "c", 1: "a", 2: "b"], [true: [1], false: []], ["k": [1: 10]]))
+  ))
+  test("anonymous structs, variants with rest fields, unions, optionals and ranges", async fn(): assertEq(
+    await testing.spawnCrashingEveryAwait(structured).result()
+    Ok(`{"label":"a","x":1} {"_type":"Many","first":1,"rest":[2,3]} text sent -1 3`)
+  ))
+  test("Json, Decimal, Regex, Time, Zone, DateTime and Duration", async fn(): assertEq(
+    await testing.spawnCrashingEveryAwait(standard).result()
+    Ok(`[{"a":[1,2.5,null,"s"]},"-12.5","a+b","1970-01-01T00:00:01.000Z","Europe/Paris","2026-10-25T12:00:00","PT1H30M"]`)
+  ))
+  test("trait objects", async fn(): assertEq(
+    await testing.spawnCrashingEveryAwait(traitObjects).result()
+    Ok(["1", "two", "3.5"])
+  ))
+  test("function values of every kind, with what they capture", async fn(): assertEq(
+    await testing.spawnCrashingEveryAwait(functionValues).result()
+    Ok([42, 42, 42, 42, 2, 10, 10])
+  ))
+]

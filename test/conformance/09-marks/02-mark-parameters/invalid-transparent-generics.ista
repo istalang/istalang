@@ -1,0 +1,22 @@
+# Transparent generics (§9.2): generic code handles its type parameters' values whatever they stand
+# for, and the code naming their type is judged for them: `id(f)`, `f` a live future, is an error in
+# ista code, which would hold it, and fine in live code. A type parameter's `dispose` passes through
+# the same way: unmarked generic code releasing a `T` that is a `Socket` is no error.
+
+extern live struct Socket
+extern live fn dispose(self: Socket)
+
+fn id<T>(x: T) -> T: x
+live fn idInLive(f: Future<Int, Live>): const copy = id(f)
+ista fn idInIsta(f: Future<Int, Live>): const copy = id(f)
+#~^ 5610 `f: Future<Int, Live>`
+
+fn release<T>(esc x: T): drop x
+live fn releasesSocket(s: Socket): release(s)
+
+# `Array<Socket>`'s functions, generic over the element, work in live code, which names the type.
+live fn countSockets(xs: Array<Socket>) -> Int:
+  let found = 0
+  for x in xs:
+    found += 1
+  xs.length() + found

@@ -1,0 +1,32 @@
+# Program code the testing chapter's test modules use, declared outside any test module, as a
+# program's own code is: a handle and a function only reading it (invalid-mock-fit.test.ista); a
+# wait with no waypoint (instances.test.ista), whose place a test names by this module's path, as a
+# project spells it (§17.3); and disposable host types, with calls getting and letting go of them
+# (host-types.test.ista, mocks-across-instances.test.ista).
+
+shared struct Counter { value: Int }
+
+fn read(counter: Counter) -> Int: counter->value
+
+ista async fn waitsUnnamed():
+  _ = await Slot.create<Int>().take()
+
+extern shared struct Resource
+
+extern fn dispose(self: Resource)
+
+extern fn acquire() -> Resource
+
+ista async fn acquiresAndLets() -> Unit:
+  const acquired = acquire()
+  drop acquired
+
+extern shared struct Sent
+
+extern fn dispose(self: Sent)
+
+extern fn postSent(n: Int) -> Sent
+
+ista async fn posts() -> Unit:
+  const firstPost = postSent(1)
+  const secondPost = postSent(2)
