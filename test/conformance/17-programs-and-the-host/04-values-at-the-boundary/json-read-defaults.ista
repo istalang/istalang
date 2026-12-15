@@ -31,10 +31,9 @@ fn shown<T: Encodable>(read: Result<T>) -> String:
     case Ok(value): json.stringify(value)
     case Err(error): "Err: " + error.message
 
+# The JSON a read gave, and what its skipped memo holds, which that JSON leaves out.
 fn withMemo<T: Encodable>(read: Result<Data<T>>) -> String:
-  match read:
-    case Ok(value): json.stringify(value) + " memo " + value.memo.n
-    case Err(error): "Err: " + error.message
+  shown(read) + (if read is Ok(value): " memo " + value.memo.n else: "")
 
 fn missingNullable() -> String:
   match json.parse<Item>("{}"):

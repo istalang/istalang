@@ -5,10 +5,11 @@
 # replacement runs, and a mocked dispose (§16) run once, read back from a snapshot too (§14); an
 # overloaded target picked by the expected type, explicit type arguments, a replacement writing a
 # test module's handle, recorded clones, and arguments copied to the instance holding the mock, so
-# a non-sendable one panics the call.
+# a non-sendable one panics the call; an extern no mock replaces panics its caller, and a mock of
+# an earlier test is gone in the next.
 
 import * as runtime from '/std/runtime'
-import * as testing, assert, assertEq, FakeQueue, handle, idle, mock, Suite, Test, test from '/std/testing'
+import * as testing, assert, assertEq, expectPanic, FakeQueue, handle, idle, mock, Suite, Test, test from '/std/testing'
 import * as time from '/std/time'
 import Time from '/std/time'
 import keep from './program-under-test'
@@ -246,6 +247,19 @@ ista async fn unsendableAcross():
   const mocked = mock(readTally, fn(counter: Tally): 7)
   assert((await (spawn readsTally()).result()) is Err(_))
 
+extern fn bill(amount: Int) -> Int
+
+ista async fn unmockedPanics():
+  const message = await expectPanic(fn(): bill(1))
+  assert(message.includes("bill"))
+
+ista async fn mockedAnswers():
+  const replaced = mock(bill, fn(amount: Int): amount * 2)
+  assertEq(bill(4), 8)
+
+ista async fn mockReleasedByNextTest():
+  _ = await expectPanic(fn(): bill(1))
+
 @Suite{"mocks"}
 fn suite() -> Array<Test>: [
   test("replace own, std and host functions, in the test and every instance it spawns or they spawn", everywhere)
@@ -267,4 +281,7 @@ fn suite() -> Array<Test>: [
   test("have replacements that may write a handle a test module declares", writesTestHandle)
   test("record clones of their arguments, so a later write copies nothing unmarked", recordsClones)
   test("answer another instance with its arguments copied across, a non-sendable one panicking the call", unsendableAcross)
+  test("leave an extern no mock replaces panicking its caller", unmockedPanics)
+  test("replace an extern while held", mockedAnswers)
+  test("of an earlier test are gone in the next", mockReleasedByNextTest)
 ]

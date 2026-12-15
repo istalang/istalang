@@ -2,11 +2,13 @@
 # idle while a segment of theirs calls the test's mocks; waitingAt names a wait without a waypoint
 # by its module's path, line and column; state says Panicked once one panicked; a panic some
 # instance waits for fails no test, the waiter reading it as an Err; spawnCrashingEveryAwait runs
-# each segment twice before committing it; and one still waiting when the test returns is dropped.
+# each segment twice before committing it; one still waiting when the test returns is dropped; and
+# a test runs no job, yet one whose job loses a select, withdrawn before any runtime serves it, passes.
 
 import * as testing, assert, assertEq, FakeClock, idle, mock, reaches, state, Suite, Test, test, waitingAt from '/std/testing'
 import * as time from '/std/time'
 import Duration, Time from '/std/time'
+import * as runtime from '/std/runtime'
 import waitsUnnamed from './program-under-test'
 
 ista async fn sleeper(days: Int) -> String:
@@ -79,8 +81,23 @@ ista async fn leavesWaiting():
   const started = spawn waitsUnnamed()
   await started.idle()
 
+extern live async fn receiveVerdict(id: String) -> String
+
+ista async fn approve(id: String) -> String:
+  await select:
+    case runtime.delegate receiveVerdict(id) as v:
+      v
+    case time.delay(5d):
+      "expired"
+
+ista async fn unmockedReceive(clock: FakeClock):
+  const t = spawn approve("p1")
+  await t.idle()
+  clock.advance(5d)
+  assertEq(await t.result(), Ok("expired"))
+
 @Suite{"instances"}
-fn suite() -> Array<Test>: [
+ista fn suite() -> Array<Test>: [
   test("are watched through idle, reaches, waitingAt, state and result", watched)
   test("aren't idle while a segment of theirs calls the test's mocks", idleAfterCalls)
   test("waitingAt names a wait without a waypoint by its source location", unnamedWait)
@@ -88,4 +105,5 @@ fn suite() -> Array<Test>: [
   test("fail no test with a panic some instance waits for, which reads it as an Err", awaited)
   test("run each segment twice before committing it with spawnCrashingEveryAwait", crashing)
   test("an instance still waiting when the test returns is dropped", leavesWaiting)
+  test("a job losing a select is withdrawn before any runtime serves it, though a test runs no job", testing.withClock, unmockedReceive)
 ]

@@ -1,14 +1,21 @@
-# Suites (§18, §6.5): a suite may build a test with a short form, its call running only when the
-# test runs; and failing(reason, test) marks a test expected to fail, which passes while its body
-# fails.
+# Suites and their marks (§18, §6.5): a suite may build a test with a short form, its call running
+# only when the test runs; a skipped test, or one in a skipped group at any depth, is reported and
+# never run; and failing(reason, test) marks a test expected to fail, which passes while its body
+# fails. `only` narrows every test of a run, so its rules are src/runtime/testing/run-tests.test.ts's.
 
-import assertEq, failing, Suite, Test, test from '/std/testing'
+import assertEq, failing, group, skip, Suite, Test, test from '/std/testing'
 
 ista async fn checkSum(a: Int, b: Int, expected: Int):
   assertEq(a + b, expected)
 
+ista async fn neverRuns() -> Unit:
+  panic("a skipped test ran")
+
 @Suite{"suites"}
 ista fn suite() -> Array<Test>: [
   test("a short form runs its call only when the test runs") checkSum(1, 2, 3)
+  skip(test("a skipped test is not run", neverRuns))
+  skip(group("a skipped group", [test("inner", neverRuns), group("nested", [test("deep", neverRuns)])]))
+  group("grouped", [skip(test("skipped inside a group", neverRuns))])
   failing("its body fails, as marked", test("failing passes while its body fails", fn(): assertEq(1, 2)))
 ]
