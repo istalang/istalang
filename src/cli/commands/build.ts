@@ -13,13 +13,15 @@
  *   function keys, minified; its traces are empty (§12).
  * - `--interface` also writes the program's interface (program-interface.ts), of the module written
  *   beside it, from the same compilation; `--const`, repeatable, exports a top-level constant's
- *   value in it, by its qualified name or its name, every function it holds kept as a start.
+ *   value in it, by its qualified name or its name, every function it holds kept as a start; with
+ *   no `--start`, those are the build's starts, so a host's build of its wiring needs no `main`.
  *
  * Nothing is written unless the whole program checks clean. Diagnostics, warnings included, go to
  * the error stream as `check` renders them.
- * Exit codes: 0 when the module is written; 1 when the program has errors, declares no `main`, has
- * no start a `--start` names or constant a `--const` names, or a constant can't be exported; 2 when
- * the entry can't be read or a file can't be written.
+ * Exit codes: 0 when the module is written; 1 when the program has errors, declares no `main` where
+ * neither `--start` nor `--const` names its starts, has no start a `--start` names or constant a
+ * `--const` names, or a constant can't be exported; 2 when the entry can't be read or a file can't
+ * be written.
  */
 
 import { writeFileSync } from 'node:fs';

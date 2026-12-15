@@ -1,5 +1,6 @@
 # The leave case: the approver decides, reminded while they wait, unless the requester cancels
-# first; an approval takes the days. The case is a context (§17.1): its constants are its own.
+# first; an approval takes the days. The case is a context (§17.1): its constants are its own, and
+# the host calls `run` and `cancel` into it by their start keys.
 
 import * as cases from '/lib/bpms/cases'
 import * as data from '/lib/bpms/data'
@@ -21,16 +22,22 @@ struct Cancel { by: Person, reason: String }
 # What reaches this case from outside while it runs (§15.3).
 ista const cancels = Inbox.create<Cancel>()
 
-# The requester withdraws the request: the host runs this in the case's context (M1).
+# The requester withdraws the request: the host calls this in the case's context.
 ista fn cancel(by: Viewer, reason: String):
   cancels.send(Cancel{by: by.person, reason})
 
 # How the wait for the approver ended.
+# `Cancelled` shares its name with the prelude's struct, so it is written `Outcome.Cancelled`
+# (§5.3).
 enum Outcome:
   Answered(decision: Decision)
-  Withdrawn(cancel: Cancel)
+  Cancelled(cancel: Cancel)
 
-ista async fn run(by: Person, request: Request) -> String:
+# The case, started by the service's valid form data. A second start in the same context (a
+# double submit) ends at once.
+ista async fn run(viewer: Viewer, request: Request) -> String:
+  if not cases.begins(): return "started already"
+  const by = viewer.person
   cases.stage("Waiting for the approver", ["days": `${request.days}`, "from": request.from])
   const approval = ask(
     to: Audience.AnyOf(approvers)
@@ -44,11 +51,11 @@ ista async fn run(by: Person, request: Request) -> String:
     title: `Leave for ${by.name}, ${request.days} days`
   )
   match await _decided(approval, by):
-    case Withdrawn(cancel): {
+    case Outcome.Cancelled(cancel): {
       cases.stage("Cancelled", ["reason": cancel.reason])
       "cancelled"
     }
-    case Answered(decision): {
+    case Outcome.Answered(decision): {
       match decision.decision:
         case "approve": {
           match await balanceOf(by.id):
@@ -79,14 +86,12 @@ ista async fn _decided(approval: Future<Answer<Decision>, Ista>, by: Person) -> 
   let reminder = time.delay(settings.remindAfter)
   while true: {
     @Waypoint{"approval"}
-    const next: Outcome? = await select:
-      case approval as answer: Answered(answer.data)
-      case cancels.receive() as cancel: Withdrawn(cancel)
+    await select:
+      case approval as answer: return Outcome.Answered(answer.data)
+      case cancels.receive() as cancel: return Outcome.Cancelled(cancel)
       case reminder: {
         notify.send(Audience.AnyOf(approvers), `${by.name}'s leave is waiting for your decision`)
         reminder = time.delay(1d)
-        none
       }
-    if next is Outcome as outcome: return outcome
   }
   panic("unreachable")

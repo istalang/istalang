@@ -7,6 +7,7 @@
 
 import * as json, Decodable, Encodable from '/std/json'
 import * as random from '/std/random'
+import * as runtime from '/std/runtime'
 import Inbox from '/std/inbox'
 import Time from '/std/time'
 import Form from './app'
@@ -35,13 +36,10 @@ extern fn _file(
   due: Time?
 ) -> _Item
 
-# Stand-in for M4, under which a function crosses to the host as its start key.
-fn _startKey<P, S, D>(run: live async fn(P, Viewer, Input<S>) -> Output<S, D>) -> String:
-  ""
-
 # Files an item asking `to` with `form`, a wiring of the app (`app.forms.approve`), and waits,
-# persisted, for its checked answer. Letting go of the call (a `select` lost, the case ended)
-# withdraws the item.
+# persisted, for its checked answer. The host learns the form by its start key, the one the app's
+# interface lists (`runtime.keyOf`): a form wired by a top-level function always has one. Letting
+# go of the call (a `select` lost, the case ended) withdraws the item.
 ista async fn ask<P: Encodable, S, D: Encodable & Decodable>(
   to: Audience
   form: Form<P, S, D>
@@ -53,16 +51,17 @@ ista async fn ask<P: Encodable, S, D: Encodable & Decodable>(
   const answers = Inbox.create<json.Json>()
   _open->asks[key] = answers
   const forget = onExit { _ = _open->asks.delete(key) }
-  # M4: _file(key, to, form.run, json.encode(params), title, due)
-  const item = _file(key, to, _startKey(form.run), json.encode(params), title, due)
+  const run = runtime.keyOf(form.run) ?? panic("A form is wired by a top-level function.")
+  const item = _file(key, to, run, json.encode(params), title, due)
   const answer = await answers.receive()
   match json.decode<Answer<D>>(answer):
     case Ok(checked): checked
     case Err(error): panic(error.message)
 
-# The host's door (M1: the host calls it in the case's context): an answer the form's `Check`
-# accepted, for the ask filed under `key`. True when it took the ask; false once answered or
-# withdrawn.
+# The host's door, which it calls in the case's context: an answer the form's `Check` accepted,
+# for the ask filed under `key`. True when it took the ask; false once answered or withdrawn. The
+# build exports `door` (`--const /lib/bpms/inbox.door`), so a host reads its key from the
+# interface beside the app's wiring, never from out of band.
 ista fn deliver(key: String, esc answer: json.Json) -> Bool:
   match _open->asks.get(key):
     case None: false
@@ -71,3 +70,5 @@ ista fn deliver(key: String, esc answer: json.Json) -> Bool:
       answers.send(answer)
       true
     }
+
+const door = deliver
