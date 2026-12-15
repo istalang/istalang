@@ -30,9 +30,10 @@ BUGS FILED: B800 (an outcome counted at twice its depth against the 256 levels),
   can't hold its case, which breaks the sweep's project-loaded suites, until the keying debt is
   paid), B805 (with a test's contexts crashing at every await, what a mock's replacement does for
   another instance is lost in the test: records empty, async answers never arrive).
-OPT-OUTS: `#@ modes: -crashEveryAwait` for B803 (context-after-panic.ista) and B805 (re-runs,
-  segments, spawn-options, host-types, instances, mocks suites); segments' reason notes B801's
-  case passes in that mode.
+OPT-OUTS: `#@ modes: -crashEveryAwait` for B803 (context-after-panic.ista), B805 (only the cases a
+  mock answers another instance in, kept apart, one file per section: 14 re-runs, 17
+  spawn-options, 18 mocks-across-instances) and B801 (14 persisted-depth, whose failing case passes
+  in that mode); every other suite keeps the mode.
 QA (lefiza, final, a5b029c93):
 I've recorded `herd verdict p3h approve`. At a5b029c93 the slow sweeps pass and the quick conformance and unit suites pass.
 
@@ -45,8 +46,8 @@ REVIEW (zapela, final, a5b029c93):
 RECHECK p3h (a5b029c93): APPROVE. The B805 opt-outs follow the design rule (filed bug, stated reason, B301 precedent), and dropping writesTestHandle is right: a check-time 5187 under project keying fails the whole suite, and `failing` cannot express that. Note for the lead, not blocking: the opt-out works per file, so six suites lose the crash-every-await mode entirely. That includes re-runs, segments and spawn-options, whose subject is re-running, though B805 touches only the cases where a mock answers another instance. A per-test opt-out (P1a harness), or moving the B805-hit cases into one opted-out file, would keep the mode on everything else. Once B805 is fixed, remove all six headers together. Treat this as a second opinion; validate it yourself.
 
 RISK: B801's repro depends on what the test does after hearing the panic; the B800/B801 `failing`
-  marks flip to red once fixed, as intended. Six suites skip crash-every-await until B805 is fixed,
-  so that mode doesn't check mocks answering other instances meanwhile. A sweep filtered by path
+  marks flip to red once fixed, as intended. Until B805 is fixed, crash-every-await doesn't check mocks answering
+  other instances. A sweep filtered by path
   misses the chapter-wide subject `conformance-suites test/conformance/<chapter>`: filter by chapter.
 
 ## Rows of research/coverage-ch14-19.md, thin or missing
@@ -57,18 +58,18 @@ the tree (`.ista` in, diagnostics, value or outcome out) can't state; the test n
 | Row | Outcome |
 | --- | --- |
 | 14.2 live waits in memory | Host: runtime/host/contexts.test.ts, await.test.ts; the store isn't observable from `.ista` |
-| 14.4 callee's first await | Covered: 14/segments.test.ista |
+| 14.4 callee's first await | Covered: 14/re-runs.test.ista |
 | 14.6 await at any depth | Covered: segments.test.ista (200 deep, read back each await) |
-| 14.10 disposal at an await | Covered: segments.test.ista |
+| 14.10 disposal at an await | Covered: re-runs.test.ista |
 | 14.11 now() per segment | Covered: 14/now-in-a-segment.ista (real-time sweep moves the clock) |
 | 14.13 reachability | Untestable in the tree: a snapshot's contents aren't observable from `.ista`; crash-every-await's count audits remain its check |
 | 14.15 sharing survives a commit | Covered: segments.test.ista, values-across-commits.test.ista |
-| 14.16 256 levels | Covered: segments.test.ista, B800, B801 |
-| 14.17 extern effects re-run | Covered: 18/instances.test.ista ("run each segment twice"), 14/re-runs.test.ista |
+| 14.16 256 levels | Covered: persisted-depth.test.ista, B800, B801 |
+| 14.17 extern effects re-run | Covered: 18/mocks-across-instances.test.ista ("record each of spawnCrashingEveryAwait's runs"), 14/re-runs.test.ista |
 | 14.23 a job's panic | Covered: 14/job-panic.ista |
 | 14.24 versioning | Host: two deploys of one program; deploy.test.ts, contexts.test.ts |
 | Budgets (spec text newer than the table) | Host: the host sets them; src/live/budgets.slow.test.ts |
-| 14 combos: snapshot × value kinds, × COW, × depth, delegate × generics | Covered: values-across-commits.test.ista, segments.test.ista, delegate-generic.ista |
+| 14 combos: snapshot × value kinds, × COW, × depth, delegate × generics | Covered: values-across-commits.test.ista, segments.test.ista, persisted-depth.test.ista, delegate-generic.ista |
 | 17.1.1 main's signature | CLI: run.test.ts; no checker rule states it |
 | 17.1.3 program names | Manifest/CLI: packages tests |
 | 17.1.9 live code can't spawn | Covered: 17/01/invalid-spawn-kinds.ista |
@@ -98,9 +99,9 @@ the tree (`.ista` in, diagnostics, value or outcome out) can't state; the test n
 | 18.12 explicit type arguments | Covered: mocks.test.ista |
 | 18.13 a replacement fits | Covered: invalid-mock-fit.test.ista; writing a test module's handle (allowed) is B804's, which the tree can't state until the keying debt is paid |
 | 18.14 recorded clones | Covered: mocks.test.ista |
-| 18.15–18.18 mocking twice, across instances, spawn forms, calls() | Covered: mocks.test.ista |
+| 18.15–18.18 mocking twice, across instances, spawn forms, calls() | Covered: mocks.test.ista, mocks-across-instances.test.ista |
 | 18.21 FakeQueue | Covered: host-types.test.ista |
-| 18.23 idle, reaches, waitingAt, state | Covered: instances.test.ista |
+| 18.23 idle, reaches, waitingAt, state | Covered: instances.test.ista, mocks-across-instances.test.ista |
 | 18.30 seed from the full title | Runner: run-tests.test.ts ("draws the same random values…") |
 | 18.32 default timeout, 18.34 exit 2 | CLI: test.test.ts |
 | 18.35 waiting instances dropped | Covered: instances.test.ista |
