@@ -83,15 +83,6 @@ export function equalTypes(declared: Type, given: Type, equating: Equating): Ans
       ? equalTypes(given, declared, equating)
       : answerFor(standsAsIs(given, declared, equating.fitting));
   }
-  if (declared.kind === 'recursive' || given.kind === 'recursive') {
-    // A pair met again holds, as it binds nothing; one inside not decided yet stays so.
-    return equating.unfolding.relate(
-      declared,
-      given,
-      yesAnswer,
-      (unfoldedDeclared, unfoldedGiven) => equalTypes(unfoldedDeclared, unfoldedGiven, equating),
-    );
-  }
   if (declared.kind === 'variable' && equating.isUnknown(declared.variable)) {
     // A variable is equal to itself, which bounds it by nothing.
     return answerFor(
@@ -101,6 +92,17 @@ export function equalTypes(declared: Type, given: Type, equating: Equating): Ans
   }
   if (given.kind === 'variable' && equating.isUnknown(given.variable)) {
     return answerFor(equating.bind(given.variable, declared));
+  }
+  if (declared.kind === 'recursive' || given.kind === 'recursive') {
+    // After the variables: a variable is bound to a recursive type as written, never to its
+    // unfolding (§4.6). A pair met again holds, as it binds nothing; one inside not decided yet
+    // stays so.
+    return equating.unfolding.relate(
+      declared,
+      given,
+      yesAnswer,
+      (unfoldedDeclared, unfoldedGiven) => equalTypes(unfoldedDeclared, unfoldedGiven, equating),
+    );
   }
   return equalHolding(declared, given, equating);
 }
