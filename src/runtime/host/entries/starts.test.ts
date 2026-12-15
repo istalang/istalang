@@ -1,6 +1,7 @@
 /**
  * What a host's start refuses (§17.3, starts.ts): an outcome JSON can't hold, such as one nesting past
- * the limit, rejects the start once its run finished, as the old pipeline's start did.
+ * the limit, rejects the start once its run finished, as the old pipeline's start did; ista code,
+ * which a host calls into a context, before anything runs.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -24,6 +25,20 @@ describe("a host's start", () => {
       expect.objectContaining({
         reason: 'noJsonForm',
         message: 'JSON nests deeper than 256 levels.',
+      }),
+    );
+  });
+
+  it('refuses ista code, which a host calls into a context', async () => {
+    const program = testRuntime().runtime.deploy(
+      compiledEncoded(lines('ista fn twice(n: Int) -> Int: n * 2', 'live async fn main(): return')),
+    );
+    await expect(
+      program.start('twice', { function: '/pkg/main.twice(Int)', arguments: [1n] }),
+    ).rejects.toThrow(
+      expect.objectContaining({
+        reason: 'notStartable',
+        message: "'/pkg/main.twice(Int)' is ista code, which a host calls into a context.",
       }),
     );
   });

@@ -35,7 +35,7 @@
       "id": "hostapi",
       "type": "frontend",
       "label": "createRuntime",
-      "sublabel": "deploy, start, wake",
+      "sublabel": "deploy, start, activate",
       "pos": [245, 40],
       "size": [128, 56]
     },
@@ -105,7 +105,7 @@
       "id": "host-world",
       "from": "hostapi",
       "to": "world",
-      "label": "start, wake",
+      "label": "start, activate",
       "fromSide": "bottom",
       "toSide": "top",
       "variant": "emphasis"

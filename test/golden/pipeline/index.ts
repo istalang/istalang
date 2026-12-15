@@ -153,7 +153,6 @@ async function shownByRun(
 ): Promise<Observation> {
   const binding = {
     natives: stdNatives,
-    externs: host.externs,
     clock: new ManualClock(),
     seed: new Uint8Array(32),
     ...(holderTestMode === undefined ? {} : { holderTestMode }),
@@ -163,7 +162,7 @@ async function shownByRun(
   const { end, logs } = await startLive(
     keyedTablesOf(encodeDefinition(definition)),
     binding,
-    start,
+    { ...start, externs: host.externs },
     live,
   );
   const shown = { logs: logs.map(logLine), hostCalls: host.calls };

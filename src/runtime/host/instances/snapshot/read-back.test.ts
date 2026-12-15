@@ -40,7 +40,7 @@ async function readingBack(changed: (snapshot: Snapshot) => string) {
   const first = testRuntime();
   await startToEnd(first, waitingProgram, { instance: 'p' });
   const text = first.store.readSnapshot('p/1') ?? '';
-  first.store.writeSnapshot('p/1', changed(snapshotFormat.read(text)));
+  first.store.writeSnapshots(new Map([['p/1', changed(snapshotFormat.read(text))]]));
   return testRuntime({ store: first.store, clock: first.clock });
 }
 
@@ -53,22 +53,22 @@ describe('reading an instance back', () => {
   it('resumes a snapshot as it was written', async () => {
     const test = await readingBack(written);
     test.clock.set(10n);
-    expect((await test.runtime.wake('p/1')).state).toMatchObject({ kind: 'finished' });
+    expect((await test.wake('p/1')).state).toMatchObject({ kind: 'finished' });
   });
 
   it('refuses a snapshot of a format version it does not know, saying so', async () => {
     const test = await readingBack((snapshot) =>
       written(snapshot).replace(versionAtEnd, '"version":99}'),
     );
-    await expect(test.runtime.wake('p/1')).rejects.toThrow(FormatError);
-    await expect(test.runtime.wake('p/1')).rejects.toThrow(version99Refused);
+    await expect(test.wake('p/1')).rejects.toThrow(FormatError);
+    await expect(test.wake('p/1')).rejects.toThrow(version99Refused);
   });
 
   it('refuses a snapshot of a shape no snapshot has', async () => {
     const test = await readingBack((snapshot) =>
       written(snapshot).replace('"serial":', '"unknown":0,"serial":'),
     );
-    await expect(test.runtime.wake('p/1')).rejects.toThrow(FormatError);
+    await expect(test.wake('p/1')).rejects.toThrow(FormatError);
   });
 
   it.each([6, 7, 8, 9, 10])(
@@ -83,7 +83,7 @@ describe('reading an instance back', () => {
         written({ ...snapshot, definition: hash }),
       );
       store.writeDefinition(hash, previous);
-      const { runtime } = testRuntime({ store, clock, natives: {} });
+      const { runtime, wake } = testRuntime({ store, clock, natives: {} });
       const before = store.readSnapshot('p/1');
       const commits = store.commits.length;
       const definitions = store.definitions.length;
@@ -93,7 +93,7 @@ describe('reading an instance back', () => {
       ).toThrow(refused);
       expect(store.definitions).toHaveLength(definitions);
       clock.set(10n);
-      await expect(runtime.wake('p/1')).rejects.toThrow(refused);
+      await expect(wake('p/1')).rejects.toThrow(refused);
       expect(store.readSnapshot('p/1')).toBe(before);
       expect(store.commits).toHaveLength(commits);
     },
@@ -103,7 +103,7 @@ describe('reading an instance back', () => {
     const test = await readingBack((snapshot) =>
       written({ ...snapshot, definition: '0'.repeat(snapshot.definition.length) }),
     );
-    await expect(test.runtime.wake('p/1')).rejects.toThrow(
+    await expect(test.wake('p/1')).rejects.toThrow(
       expect.objectContaining({ reason: 'unknownDefinition' }),
     );
   });
@@ -112,7 +112,7 @@ describe('reading an instance back', () => {
     const test = await readingBack((snapshot) =>
       written({ ...snapshot, live: [...snapshot.live, snapshot.serial + 1] }),
     );
-    await expect(test.runtime.wake('p/1')).rejects.toThrow(
+    await expect(test.wake('p/1')).rejects.toThrow(
       expect.objectContaining({ reason: 'snapshotMismatch' }),
     );
   });
@@ -136,7 +136,7 @@ describe('reading an instance back', () => {
     );
     test.clock.set(10n);
     const commits = test.store.commits.length;
-    await expect(test.runtime.wake('p/1')).rejects.toThrow(
+    await expect(test.wake('p/1')).rejects.toThrow(
       expect.objectContaining({ reason: 'snapshotMismatch' }),
     );
     expect(test.store.commits).toHaveLength(commits);
@@ -144,6 +144,6 @@ describe('reading an instance back', () => {
 
   it('refuses an instance the store lacks', async () => {
     const test = await readingBack(written);
-    await expect(test.runtime.wake('nobody')).rejects.toThrow(Refusal);
+    await expect(test.wake('nobody')).rejects.toThrow(Refusal);
   });
 });

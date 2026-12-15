@@ -140,9 +140,12 @@ const body = z.strictObject({
   status,
   /** The id the instance's next object takes. */
   serial: count,
-  /** The secret seed of its random source (§19.2 `random`), and how many draws it made. */
+  /**
+   * The secret seed of its random source (§19.2 `random`), and how many numbers of its sequence it
+   * took, by its draws and its effect keys (§17.3).
+   */
   seed: z.string().regex(/^[0-9a-f]{64}$/u),
-  draws: count,
+  sequence: count,
   spawned: count,
   crashEveryAwait: z.boolean(),
   /** Whether its panic terminates it at once, an isolated instance's (§17.1 `runtime.isolate`). */
@@ -162,8 +165,17 @@ const body = z.strictObject({
       z.strictObject({ call: value, arguments: z.array(value) }),
     ]),
   ),
-  /** The calls into it still running, by their futures: its spawned call, `root`, among them. */
-  invocations: z.array(z.strictObject({ future: objectId, root: z.boolean() })),
+  /**
+   * The calls into it still running, by their futures: its spawned call, `root`, among them, and
+   * each a host made, with the host's id of it and the codec writing its outcome (§17.3).
+   */
+  invocations: z.array(
+    z.strictObject({
+      future: objectId,
+      root: z.boolean(),
+      host: z.strictObject({ call: z.string(), encoder: instanceReference }).optional(),
+    }),
+  ),
   contextConstants: z.array(z.tuple([z.string(), value])),
   /**
    * The functions bound to entries' slots in a test (§18, run/instances/slots.ts), oldest first.
@@ -174,6 +186,6 @@ const body = z.strictObject({
 export type Snapshot = z.output<typeof body>;
 
 /** The format's version, bumped with every change to its shape (definition/formats/format.ts). */
-const version = 9;
+const version = 10;
 
 export const snapshotFormat = defineFormat('istalang-snapshot', version, body);

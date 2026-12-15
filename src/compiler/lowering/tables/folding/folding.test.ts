@@ -173,7 +173,7 @@ describe('folding instances', () => {
     await startToEnd(first, encoded, { instance: 'p' });
     const again = testRuntime({ store: first.store, clock: first.clock });
     again.clock.set(10n);
-    const { state } = await again.runtime.wake('p/1');
+    const { state } = await again.wake('p/1');
     expect(state).toMatchObject({ kind: 'finished', outcome: true });
   });
 
@@ -257,7 +257,7 @@ describe('folding instances', () => {
     const wakeAt = async (at: bigint) => {
       const resumed = testRuntime({ store: first.store, clock: first.clock });
       resumed.clock.set(at);
-      return (await resumed.runtime.wake('p/1')).state;
+      return (await resumed.wake('p/1')).state;
     };
     await wakeAt(10n);
     await wakeAt(20n);

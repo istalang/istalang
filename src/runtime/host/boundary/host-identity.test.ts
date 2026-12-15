@@ -236,14 +236,13 @@ describe('a value given to a host again', () => {
     };
     const binding = {
       natives: stdNatives,
-      externs: host,
       clock: new ManualClock(),
       seed: testSeed,
     };
     const { end } = await startLive(
       keyedTablesOf(program),
       binding,
-      {},
+      { externs: host },
       { code: compiledInProcess(program.definition) },
     );
     if (end.kind !== 'finished') {

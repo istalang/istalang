@@ -64,7 +64,7 @@ export function commit(resident: Resident, seams: CommitSeams): void {
     text = snapshotFormat.write(snapshot);
   }
   try {
-    seams.store.writeSnapshot(resident.name, text);
+    writeSnapshot(seams.store, resident.name, text);
   } catch (error) {
     // A write the store fails commits nothing: the instance stands as it last committed (§14).
     backToLastCommit(resident, seams);
@@ -92,10 +92,15 @@ export function commitTerminated(
 ): void {
   const status: PersistedStatus = { kind: 'terminated', ...panic };
   const snapshot = { ...emptySnapshot(resident), ...header(resident, status) };
-  seams.store.writeSnapshot(resident.name, snapshotFormat.write(snapshot));
+  writeSnapshot(seams.store, resident.name, snapshotFormat.write(snapshot));
   resident.status = status;
   resident.committed = snapshot;
   letOut(resident, seams.reports);
+}
+
+/** Writes `text`, a snapshot of the instance `name`, to `store`: one commit. */
+function writeSnapshot(store: InstanceStore, name: string, text: string): void {
+  store.writeSnapshots(new Map([[name, text]]));
 }
 
 /** The status an instance commits with, ended as `end` says or still running. */
@@ -184,7 +189,7 @@ function letOut(resident: Resident, reports: HostReports | undefined): void {
     }
   }
   if (!failed && logs.length > 0) {
-    (resident.heardBy ?? reports?.logs)?.(logs);
+    reports?.logs(logs);
   }
 }
 
@@ -211,7 +216,6 @@ function backToLastCommit(resident: Resident, seams: CommitSeams): void {
   resident.effects = [];
   resident.logs = [];
   resident.endings = [];
-  resident.spawned = [];
   const replaced = resident.run;
   resident.run = seams.freshRun(resident);
   if (resident.committed !== undefined) {
@@ -237,7 +241,7 @@ function emptySnapshot({ name, lineage, seed }: Resident): Snapshot {
     status: { kind: 'active' },
     serial: 0,
     seed: bytesToHex(seed),
-    draws: 0,
+    sequence: 0,
     spawned: 0,
     crashEveryAwait: false,
     terminatesOnPanic: false,
