@@ -1,0 +1,31 @@
+# A suite and the jobs of a test (§18, §6.5, §14): a suite may build a test with a short form, the
+# call running only when the test runs; a test runs no job, yet one whose job loses a select,
+# withdrawn before any runtime serves it, passes.
+
+import * as testing, assertEq, FakeClock, idle, Suite, Test, test from '/std/testing'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
+
+ista async fn checkSum(a: Int, b: Int, expected: Int):
+  assertEq(a + b, expected)
+
+extern live async fn receiveVerdict(id: String) -> String
+
+ista async fn approve(id: String) -> String:
+  await select:
+    case runtime.delegate receiveVerdict(id) as v:
+      v
+    case time.delay(5d):
+      "expired"
+
+ista async fn unmockedReceive(clock: FakeClock):
+  const t = spawn approve("p1")
+  await t.idle()
+  clock.advance(5d)
+  assertEq(await t.result(), Ok("expired"))
+
+@Suite{"suites and jobs"}
+ista fn suite() -> Array<Test>: [
+  test("a short form runs its call only when the test runs") checkSum(1, 2, 3)
+  test("a job losing a select is withdrawn before any runtime serves it", testing.withClock, unmockedReceive)
+]

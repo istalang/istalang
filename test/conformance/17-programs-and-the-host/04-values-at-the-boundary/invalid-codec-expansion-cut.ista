@@ -1,0 +1,11 @@
+# A derived codec holding a field the expansion rule cuts (§17.4, §8.1) reports only the cut, its
+# field reading as the error type.
+
+import * as json from '/std/json'
+
+struct B<T> { a: A<(T,)>? }
+#~^ 5125 `a`
+
+struct A<U> { b: B<U>? }
+
+fn written() -> String: json.stringify(B<Int>{a: none})

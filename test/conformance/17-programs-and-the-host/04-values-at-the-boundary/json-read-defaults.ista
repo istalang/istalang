@@ -1,0 +1,40 @@
+#@ outcome: [true,true,true,true,true,true,true,true]
+# Reading JSON fills what it leaves out (§17.4): a missing field runs its initializer, a skipped
+# one too, an explicit null is read as given and overrides it, a variant's fields default as a
+# struct's, its rest field reads as an array and must be there, an input error comes before any
+# default runs, and a difference type's field reads by its left side's layout or as its nullable
+# form when missing. A whole program, so the sweeps read it from its persisted Definition.
+
+import * as json, JsonSkip from '/std/json'
+
+struct NoDefault { n: Int }
+
+struct Data<T>:
+  z: T
+  copy: T = z
+  tries: Int? = 3
+  memo: NoDefault = NoDefault{7} @JsonSkip
+
+enum Choice<T>:
+  Pick(z: T, copy: T = z, tries: Int? = 3)
+  Many(z: T, copy: T = z, ...tail: Array<T>)
+
+struct Guard { a: Int = panic("early default"), z: Int }
+
+struct Item { n: (Int | None) - 0 }
+
+fn missingNullable() -> Bool:
+  match json.parse<Item>("{}"):
+    case Ok(value): value.n == none
+    case Err(_): false
+
+live async fn main() -> Array<Bool>: [
+  json.parse<Data<Int>>(`{"z":9,"memo":false}`) == Ok(Data<Int>{z: 9})
+  json.parse<Data<Int>>(`{"z":1,"copy":2,"tries":null}`) == Ok(Data<Int>{z: 1, copy: 2, tries: none})
+  json.parse<Choice<Int>>(`{"_type":"Pick","z":9}`) == Ok(Choice.Pick(9))
+  json.parse<Choice<Int>>(`{"_type":"Many","z":1,"tail":[2,3]}`) == Ok(Choice.Many(1, 1, 2, 3))
+  json.parse<Choice<Int>>(`{"_type":"Many","z":1}`) is Err(_)
+  json.parse<Guard>(`{"z":false}`) is Err(_)
+  json.parse<Data<Int - 0>>(`{"z":2}`) == Ok(Data<Int - 0>{z: 2})
+  missingNullable()
+]

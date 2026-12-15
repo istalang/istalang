@@ -1,0 +1,13 @@
+# A codec is declared beside its type (§17.4): one a module finds only by import declares none, so
+# the type still derives both (its helper, codec-by-import-codecs.ista, writes the codec apart).
+
+import Decodable, Encodable from '/std/json'
+import toJson from './codec-by-import-codecs'
+
+struct Point { x: Int }
+
+fn writes<T: Encodable>(of: T? = none) -> Int: 1
+
+fn reads<T: Decodable>(of: T? = none) -> Int: 1
+
+fn both() -> Int: writes<Point>() + reads<Point>()

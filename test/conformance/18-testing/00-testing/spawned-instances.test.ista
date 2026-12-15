@@ -1,0 +1,72 @@
+# Instances a test spawns (§18): watched through idle, reaches, waitingAt, state and result; not
+# idle while a segment of theirs calls the test's mocks; a panic some instance waits for fails no
+# test, the waiter reading it as an Err; and spawnCrashingEveryAwait runs each segment twice before
+# committing it.
+
+import * as testing, assert, assertEq, FakeClock, idle, mock, reaches, state, Suite, Test, test, waitingAt from '/std/testing'
+import * as time from '/std/time'
+import Duration, Time from '/std/time'
+
+ista async fn sleeper(days: Int) -> String:
+  @Waypoint{"sleeping"}
+  await time.delay(Duration{value: days * 1000})
+  "woke"
+
+ista async fn watched():
+  const started = spawn sleeper(2)
+  assert(started.state() is Running)
+  await started.idle()
+  assert(started.state() is Waiting)
+  assertEq(started.waitingAt(), ["sleeping"])
+  await started.reaches("sleeping")
+  assertEq(await started.result(), Ok("woke"))
+  assert(started.state() is Finished)
+
+fn first() -> Int: 1
+
+fn second() -> Int: 2
+
+ista async fn wakesAndCalls():
+  await time.delay(1s)
+  _ = first()
+  _ = second()
+  await time.delay(1s)
+
+ista async fn idleAfterCalls():
+  const clock = FakeClock{start: Time{value: 0}}
+  const mockNow = mock(time.now, clock.now)
+  const mockAt = mock(time.at, clock.at)
+  const mockFirst = mock(first, fn(): 10)
+  const seconds = mock(second, fn(): 20)
+  const started = spawn wakesAndCalls()
+  await started.idle()
+  clock.advance(1s)
+  await started.idle()
+  assertEq(seconds.calls().length(), 1)
+
+ista async fn breaks() -> Int:
+  panic("broken")
+
+ista async fn awaited():
+  const outcome = await (spawn breaks()).result()
+  assert(outcome is Err(error) and error.message == "broken" and error.code == "panic")
+
+extern fn effect(n: Int) -> Int
+
+ista async fn twice() -> Int:
+  const n = effect(1)
+  await time.delay(1s)
+  n
+
+ista async fn crashing():
+  const effects = mock(effect, fn(n: Int): n)
+  _ = await testing.spawnCrashingEveryAwait(twice).result()
+  assertEq(effects.calls().length(), 2)
+
+@Suite{"spawned instances"}
+fn suite() -> Array<Test>: [
+  test("are watched through idle, reaches, waitingAt, state and result", watched)
+  test("aren't idle while a segment of theirs calls the test's mocks", idleAfterCalls)
+  test("fail no test with a panic some instance waits for, which reads it as an Err", awaited)
+  test("run each segment twice before committing it with spawnCrashingEveryAwait", crashing)
+]
