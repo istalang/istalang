@@ -1,13 +1,11 @@
 # Program code the testing chapter's test modules use, declared outside any test module, as a
-# program's own code is: a handle, a function only reading it, one keeping nothing of its argument
-# (mocks.test.ista, invalid-mock-fit.test.ista), and a wait with no waypoint (instances.test.ista),
-# whose place a test names by this module's path, as a project spells it (§17.3).
+# program's own code is: a handle and a function only reading it (invalid-mock-fit.test.ista), and
+# a wait with no waypoint (instances.test.ista), whose place a test names by this module's path, as
+# a project spells it (§17.3).
 
 shared struct Counter { value: Int }
 
 fn read(counter: Counter) -> Int: counter->value
-
-fn keep<T>(value: T) -> Int: 0
 
 ista async fn waitsUnnamed():
   _ = await Slot.create<Int>().take()

@@ -1,3 +1,4 @@
+#@ modes: -crashEveryAwait (B805: a test crashing at every await loses what its mocks answer other instances; B801's case passes there)
 # Segments and what a commit keeps (§14). Where a test runs its instance with
 # spawnCrashingEveryAwait (§18), each segment runs twice before it commits, read back from a
 # snapshot at every await, so the calls a mock records show where segments start and end:

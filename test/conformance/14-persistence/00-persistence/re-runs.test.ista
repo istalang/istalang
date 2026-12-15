@@ -1,4 +1,5 @@
 #@ spec: §18
+#@ modes: -crashEveryAwait (B805: a test crashing at every await loses what its mocks answer other instances)
 # A segment run again (§14, §18 spawnCrashingEveryAwait), woken by what another instance sends,
 # takes what arrived as its first run did, so each segment's calls to a mock are recorded twice:
 # one test per kind of arrival an ista instance waits on, a mock's answer, another instance's end,
