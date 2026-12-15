@@ -1,3 +1,8 @@
+/**
+ * First-met numbering over any keys, repeats included: numbers follow first meeting, and every
+ * number reads back to its key.
+ */
+
 import fc from 'fast-check';
 import { expect, it } from 'vitest';
 import { FirstMetNumbering } from './first-met.ts';
