@@ -1,0 +1,155 @@
+# Segments and what a commit keeps (§14), each run read back from a snapshot at every await
+# (spawnCrashingEveryAwait, §18), which runs each segment twice before it commits, so the calls a
+# mock records show where segments start and end:
+# - an async callee's first await hands control back to its caller without ending the segment,
+#   and the caller's next await commits both;
+# - disposing a call stops it only at an await, so what it does before its first await is done;
+# - an await at any depth of a call chain is persisted and resumed;
+# - a value two holders share before a commit is one value after it, in a map, an array or a
+#   closure's environment;
+# - a persisted value nests at most 256 levels, held across a commit or as the instance's outcome:
+#   a segment that would commit a deeper one panics instead.
+
+import * as runtime from '/std/runtime'
+import * as testing, assert, assertEq, calls, failing, mock, Suite, Test, test from '/std/testing'
+import * as time from '/std/time'
+
+extern fn seen(text: String)
+
+fn ignored(text: String): ()
+
+ista async fn callee():
+  seen("callee before")
+  await time.delay(1ms)
+  seen("callee after")
+
+ista async fn caller():
+  seen("caller before")
+  const running = callee()
+  seen("caller between")
+  await running
+  seen("caller after")
+
+ista async fn calleeFirstAwait():
+  const recorded = mock(seen, ignored)
+  assertEq(await testing.spawnCrashingEveryAwait(caller).result(), Ok(()))
+  assertEq(calls(recorded), [
+    ("caller before",), ("callee before",), ("caller between",)
+    ("caller before",), ("callee before",), ("caller between",)
+    ("callee after",), ("caller after",)
+    ("callee after",), ("caller after",)
+  ])
+
+ista async fn stopsAtAwait():
+  seen("before its await")
+  await time.delay(1s)
+  seen("after its await")
+
+ista async fn dropsMidCall():
+  const running = stopsAtAwait()
+  drop running
+  await time.delay(2s)
+
+ista async fn disposedAtAwait():
+  const recorded = mock(seen, ignored)
+  assertEq(await (spawn dropsMidCall()).result(), Ok(()))
+  assertEq(calls(recorded), [("before its await",)])
+
+ista async fn deep(n: Int) -> Int:
+  if n == 0:
+    await time.delay(1ms)
+    return 0
+  1 + await deep(n - 1)
+
+ista async fn deepChain() -> Int: await deep(200)
+
+ista async fn deepAwait():
+  assertEq(await testing.spawnCrashingEveryAwait(deepChain).result(), Ok(200))
+
+ista async fn sharedAcrossCommit() -> Array<Int>:
+  const counter = new Shared{value: 0}
+  const byKey = ["k": counter]
+  const nested = [[counter]]
+  const bump = fn(): { counter->value += 1; () }
+  await runtime.commit()
+  byKey["k"]->value += 10
+  nested[0][0]->value += 100
+  bump()
+  await runtime.commit()
+  [counter->value, byKey["k"]->value, nested[0][0]->value]
+
+ista async fn sharingSurvives():
+  assertEq(await testing.spawnCrashingEveryAwait(sharedAcrossCommit).result(), Ok([111, 111, 111]))
+
+ista async fn copiedAcrossCommit() -> (Array<Array<Int>>, Array<Array<Int>>, Map<String, Array<Int>>, Map<String, Array<Int>>):
+  const first = [[1], [2]]
+  let second = clone(first)
+  const one = ["k": [1]]
+  let other = clone(one)
+  await runtime.commit()
+  second[0].push(9)
+  other["k"].push(9)
+  await runtime.commit()
+  (first, second, one, other)
+
+ista async fn valuesStayApart():
+  assertEq(
+    await testing.spawnCrashingEveryAwait(copiedAcrossCommit).result()
+    Ok(([[1], [2]], [[1, 9], [2]], ["k": [1]], ["k": [1, 9]]))
+  )
+
+struct Tree { children: Array<Tree> }
+
+# A Tree wrapped `wraps` times nests 2 * wraps + 2 levels: each Tree and its children's array.
+fn treeOf(wraps: Int) -> Tree:
+  let tree = Tree{children: []}
+  for _ in 0..wraps: tree = Tree{children: [tree]}
+  tree
+
+ista async fn holds(wraps: Int) -> Int:
+  const tree = treeOf(wraps)
+  await runtime.commit()
+  tree.children.length()
+
+ista async fn endsWith(wraps: Int) -> Tree: treeOf(wraps)
+
+const tooDeep = "A value nests 258 levels deep, deeper than the 256 an instance can persist."
+
+ista async fn deepestHeld():
+  assertEq(await (spawn holds(127)).result(), Ok(1))
+
+ista async fn tooDeepHeld():
+  const ended = await (spawn holds(128)).result()
+  assert(ended is Err(error) and error.message == tooDeep and error.code == "panic")
+
+ista async fn tooDeepHeldThenWaits():
+  const ended = await (spawn holds(128)).result()
+  await time.delay(1ms)
+  assert(ended is Err(error) and error.message == tooDeep)
+
+ista async fn deepestOutcome():
+  assert((await (spawn endsWith(127)).result()) is Ok(_))
+
+ista async fn tooDeepOutcome():
+  const ended = await (spawn endsWith(128)).result()
+  assert(ended is Err(error) and error.message == tooDeep)
+
+@Suite{"segments"}
+fn suite() -> Array<Test>: [
+  test("an async callee's first await ends no segment, the caller's next await commits both", calleeFirstAwait)
+  test("disposing a call stops it at an await, after what it did before", disposedAtAwait)
+  test("an await deep in a call chain is persisted and resumed", deepAwait)
+  test("a handle shared in a map, an array and a closure's environment stays one value across commits", sharingSurvives)
+  test("values copied before a commit stay apart after it", valuesStayApart)
+  test("a value nesting 256 levels is held across a commit", deepestHeld)
+  test("a commit holding a value nesting deeper than 256 levels panics", tooDeepHeld)
+  failing(
+    "B801: the panic is reported unheard once the test waits again"
+    test("a panic at a commit holding a too-deep value is heard by the instance awaiting it", tooDeepHeldThenWaits)
+  )
+  failing(
+    "B800: an outcome nesting 256 levels is counted as 512"
+    test("an instance may end with a value nesting 256 levels", deepestOutcome)
+  )
+  test("an instance ending with a value nesting deeper than 256 levels panics", tooDeepOutcome)
+]
