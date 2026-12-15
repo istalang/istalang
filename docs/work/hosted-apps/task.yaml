@@ -24,3 +24,7 @@ phases:
     title: bpms-app end to end
     needs: [p1, p4, p5]
     worktree: own
+  - id: p8
+    title: Debts
+    needs: [p1, p4, p5]
+    worktree: own

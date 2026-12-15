@@ -23,4 +23,4 @@ tags: [debts, hosted-apps]
 - [x] `JsonField.codec` carries the calls, not the meaning: `program-interface/json-schemas.ts` assumes any field codec is `@JsonBigInt`'s. A second field codec annotation would get a wrong schema silently. Found in P4 review. Paid in P4: a field codec is a `FieldCodec` of `kind: 'bigInt'`.
 - [ ] The schemas of std declared codecs (`program-interface/json-schemas.ts`: primitives, text-crossing types, `Json`) mirror the std `.ista` codecs in a second home; put each schema beside the codec it describes. Found in P4 review.
 - [ ] `src/cli/json-schema-arbitrary.test-kit.ts` hand-rolls a JSON Schema → fast-check generator; check for a maintained one before it grows. Found in P4 review.
-- [ ] design.md §5 is stale after P4: homes (`boundary/interface.ts`), extern `kind: type`, the constant written through encoders and `runtime.keyOf`. Found in P4 review.
+- [x] design.md §5 is stale after P4: homes (`boundary/interface.ts`), extern `kind: type`, the constant written through encoders and `runtime.keyOf`. Found in P4 review.

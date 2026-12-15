@@ -15,7 +15,7 @@ Decisions taken for the human under autopilot: `decisions.md`.
 
 ## Process
 
-P1 ∥ P2 ∥ P6; P3 after P2; P4 after P3; P5 after P1; P7 after P1, P4 and P5. Every phase has its own worktree,
+P1 ∥ P2 ∥ P6; P3 after P2; P4 after P3; P5 after P1; P7 after P1, P4 and P5; P8 (debts found on the way) beside P7. Every phase has its own worktree,
 review and QA; the merge review is mandatory because branches run in parallel. Why this split: the checker fixes
 (P1), the compile-time/key work (P2) and budgets (P6) touch different units and no shared contract; P3 extends the
 start table P2 reshapes; the export (P4) reads P2's and P3's contracts; FormBuilder (P5) needs P1's inference and
@@ -102,7 +102,22 @@ Fuel and snapshot caps (design.md §6; proposal §9).
 ## P7 · bpms-app end to end
 
 `examples/bpms-app` on the new surface (design.md §9).
-- bpms-app has no `dev-main.ista`, no `_startKey` stand-in and no `random.uuid()` op keys; it type-checks.
-- Its interface export lists the wiring's forms as start keys.
+- A second `send` to a restored context's `Inbox` works (debts.md); a test calls `deliver` into one context in two
+  activations.
+- bpms-app has no `dev-main.ista` and no `_startKey` stand-in; it type-checks; `test/examples.test.ts` passes.
+- Its interface export (`--const app`) lists the wiring's forms as start keys.
 - A test drives a leave request through activations against a stub host (start, ask, answer, timer, end) and runs
   in `verify`.
+- `test/hosted-apps/` is dissolved: its cases move beside the features they test.
+
+## P8 · Debts
+
+The debts the task found outside P7 (debts.md), each fixed at its owner:
+- `check-totality`'s second throw (`parameter-bounds.ts` `argumentWitnesses`);
+- `infer.ts` and `named-functions.ts` split by capability, `memberUnionOf` back beside `substituted`;
+- lowering's order dependence on a shared std lowering for `json.parse<T?>`: a Definition's hash never depends on
+  what the process lowered before (the `stdReuse` sweep under `GOLDEN=update` passes in any order);
+- FormBuilder's generator reads `form-spec.ts`'s types only (no second `FormDocument`);
+- each std declared codec's schema beside its codec;
+- the JSON Schema → arbitrary test kit replaced by a maintained generator if one fits, else kept with its reason.
+Each item's test fails before its fix.
