@@ -73,8 +73,8 @@ export class OpenRuntimes {
 
   /**
    * Opens a runtime serving the jobs of live code running `program`, with nothing waiting on its
-   * open: an activation's (../activation.ts); its number. Opening the first, `resume` has the
-   * store's work begin.
+   * open: an activation's (../entries/activation.ts); its number. Opening the first, `resume` has
+   * the store's work begin.
    */
   serving(program: string, resume: () => void): number {
     const first = this.#open.size === 0;

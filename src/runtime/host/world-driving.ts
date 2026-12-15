@@ -1,13 +1,13 @@
 /**
  * Driving a host's world until what its driver waits for is done (§14, §15.2), the one loop every
- * driver runs: a host's start (programs.ts) and a test's world (testing/test-world.ts).
+ * driver runs: a host's start (entries/programs.ts) and a test's world (testing/test-world.ts).
  *
  * - What is ready runs first; then whatever else the driver makes progress with (`progressed`, a
  *   test's waits on its instances); then, while the host can still answer, whichever comes first of
  *   its answer and the next timer, else the clock moves to the next timer, and what is due fires.
  * - It stops once nothing is left that could wake the world, or once its next timer falls past the
  *   driver's `deadline`. A driver with a `signal` waits for the host's answers past its deadline,
- *   until the signal aborts: an activation's, whose jobs await the host (activation.ts).
+ *   until the signal aborts: an activation's, whose jobs await the host (entries/activation.ts).
  */
 
 import type { DurableWorld } from './durable-world.ts';

@@ -7,8 +7,8 @@
  * - An instance's snapshot is kept by the instance's name: a context's key (§17.1), or the name the
  *   runtime gave one spawned. Writing replaces the previous snapshot: a commit is one write of one
  *   snapshot, so a store whose writes are atomic keeps every instance at a committed state. An
- *   activation writes what its instances committed as one batch (host/activation.ts), which a
- *   store writing batches atomically keeps whole or not at all. A store lists the names it keeps,
+ *   activation writes what its instances committed as one batch (host/entries/activation.ts), which
+ *   a store writing batches atomically keeps whole or not at all. A store lists the names it keeps,
  *   so a runtime opened over it resumes them all.
  */
 

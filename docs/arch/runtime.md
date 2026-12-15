@@ -34,7 +34,7 @@ interpreter; a live run is a run that never commits.
   waited on both (`DurableWorld.fireDue`).
 - The one `World` is `host/durable-world.ts`, made from the one host binding (`host/binding.ts`:
   natives, externs, clock, seed, store, reports, budget). The host runtime makes one per host call
-  that runs code, bound to that call's externs, over the host's store (`host/hosting.ts`); an
+  that runs code, bound to that call's externs, over the host's store (`host/entries/hosting.ts`); an
   activation's is scoped to one instance and what it spawns there. `startLive`
   (`runtime/program.ts`) runs over a memory store that ends with the start, a test's world
   (`testing/test-world.ts`) over its own, answering what the test asks. Every driver drives it with
@@ -319,7 +319,7 @@ makes its mocks of it (testing.ista): `mock` binds a replacement recording its c
   commits it holding nothing, as happens at once to an isolated instance
   (`runtime.isolate`, `terminatesOnPanic`, kept in its snapshot) whose segment panics
   (`instances/recovery.ts`); `inspect` and `programOf` read the last commit, running nothing
-  (`instances/standing.ts`): state (a finished one with its outcome's JSON, where encoded), and
+  (`entries/standing.ts`): state (a finished one with its outcome's JSON, where encoded), and
   where each parked execution waits (`parkedAt`: function, waypoint, source location).
 - **Residents** (`instances/residents.ts`): made new or read back from the store; watching one the
   store lacks that no spawn is making is refused, never a wait that can't end.

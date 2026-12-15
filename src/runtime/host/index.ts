@@ -1,7 +1,8 @@
 /**
  * The runtime as a host uses it (§17.3): deploy a program, start what it may start, activate its
  * contexts, and retry, terminate and inspect the instances its code reaches. Each call that runs
- * code runs in a world of its own over the shared store, bound to the externs it gives (hosting.ts).
+ * code runs in a world of its own over the shared store, bound to the externs it gives
+ * (entries/hosting.ts).
  *
  * - **One identity per program**: the hash of its run tables (definition/tables/run-tables.ts
  *   `keyedTablesOf`), whether deployed from a Definition or as a built module, which every snapshot
@@ -27,10 +28,10 @@ import { keyedTablesOf } from '../../definition/tables/run-tables.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { Refusal } from '../refusal.ts';
 import { compiledInProcess } from '../run/compiled/in-process.ts';
-import { Hosting, type RuntimeBinding } from './hosting.ts';
-import { type InstanceCalls, instanceCalls } from './instance-calls.ts';
+import { Hosting, type RuntimeBinding } from './entries/hosting.ts';
+import { type InstanceCalls, instanceCalls } from './entries/instance-calls.ts';
+import { type DeployedProgram, deployed } from './entries/programs.ts';
 import type { WorldProgram } from './instances/resident.ts';
-import { type DeployedProgram, deployed } from './programs.ts';
 
 export interface Runtime extends InstanceCalls {
   /** Deploys a program: a Definition, or a built module's tables and code (`istalang/live`). */

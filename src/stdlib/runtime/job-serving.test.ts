@@ -1,7 +1,7 @@
 /**
  * The loop serving delegated jobs (spec §14, proposal 8 Rule 8) serves an instance again once a
  * retry runs it after a panic, which ended the loop serving it, and serves what that retry spawns:
- * each in the activation of its own that a host makes next (runtime/host/activation.ts).
+ * each in the activation of its own that a host makes next (runtime/host/entries/activation.ts).
  */
 
 import { describe, expect, it } from 'vitest';

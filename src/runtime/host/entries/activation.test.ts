@@ -6,14 +6,14 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
-import { lines } from '../../compiler/parser/parse.test-kit.ts';
-import { embeddedOf, runTablesOf } from '../../definition/tables/run-tables.ts';
-import { program as builtProgram } from '../../live/program.ts';
-import { compiledInProcess } from '../run/compiled/in-process.ts';
-import { recordingStore, testRuntime } from '../runtime.test-kit.ts';
-import { type InstanceStore, memoryStore } from '../store.ts';
-import type { HostCall, HostExterns } from './boundary/host-natives.ts';
+import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
+import { lines } from '../../../compiler/parser/parse.test-kit.ts';
+import { embeddedOf, runTablesOf } from '../../../definition/tables/run-tables.ts';
+import { program as builtProgram } from '../../../live/program.ts';
+import { compiledInProcess } from '../../run/compiled/in-process.ts';
+import { recordingStore, testRuntime } from '../../runtime.test-kit.ts';
+import { type InstanceStore, memoryStore } from '../../store.ts';
+import type { HostCall, HostExterns } from '../boundary/host-natives.ts';
 
 /** A case asking for an answer, delivered by a later call, and paying through a job. */
 const cases = compiledEncoded(

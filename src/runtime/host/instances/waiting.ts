@@ -15,7 +15,6 @@ import {
   tracedFrameOf,
 } from '../../run/compiled/traces.ts';
 import type { WorldProgram } from './resident.ts';
-import type { Snapshot } from './snapshot/format.ts';
 
 /** What tracing reads of `program`: its tables and its code's debug information. */
 export function tracedOf({ tables, code }: WorldProgram): Traced {
@@ -46,23 +45,4 @@ export function parkedAt(
     location: instructionLocation(traced, index, at),
     frame: tracedFrameOf(traced, index, at),
   };
-}
-
-/** Where each parked execution of the instance `committed`, a snapshot of `program`'s, waits. */
-export function waitingAt(
-  program: WorldProgram,
-  committed: Snapshot | undefined,
-): readonly WaitingPoint[] {
-  if (committed === undefined) {
-    return [];
-  }
-  const { objects, live } = committed;
-  const executions = new Map(
-    objects.flatMap((object) => (object.kind === 'execution' ? [[object.id, object]] : [])),
-  );
-  return live.flatMap((id) => {
-    const execution = executions.get(id);
-    const at = execution?.parked === true ? parkedAt(program, execution) : undefined;
-    return at === undefined ? [] : [{ waypoint: at.waypoint, location: at.location }];
-  });
 }

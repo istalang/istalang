@@ -11,10 +11,10 @@
 import type { EncodedDefinition } from '../definition/definition.ts';
 import { stdNatives } from '../stdlib/natives.ts';
 import { ManualClock } from './clock.ts';
-import type { Activation } from './host/activation.ts';
 import type { HostBinding } from './host/binding.ts';
+import type { Activation } from './host/entries/activation.ts';
+import type { DeployedProgram } from './host/entries/programs.ts';
 import { createRuntime, type Runtime } from './host/index.ts';
-import type { DeployedProgram } from './host/programs.ts';
 import type { InstanceState } from './instance-state.ts';
 import type { FullNativeContext } from './natives/index.ts';
 import { seedBytes } from './random-draws.ts';

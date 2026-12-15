@@ -15,21 +15,21 @@
  *   (runtime/natives/run-capabilities.ts `HostFilling`).
  */
 
-import type { RunTables } from '../../definition/tables/run-tables.ts';
-import { jsonText, jsonTypeOf } from '../../definition/values/json-values.ts';
-import type { Value } from '../../definition/values/values.ts';
-import type { Advanced, Finished, LogRecord, StartOptions } from '../instance-state.ts';
-import { Refusal } from '../refusal.ts';
-import { keptOutcome } from '../run/instances/instances.ts';
-import { Future } from '../run/objects/future.ts';
+import type { RunTables } from '../../../definition/tables/run-tables.ts';
+import { jsonText, jsonTypeOf } from '../../../definition/values/json-values.ts';
+import type { Value } from '../../../definition/values/values.ts';
+import type { Advanced, Finished, LogRecord, StartOptions } from '../../instance-state.ts';
+import { Refusal } from '../../refusal.ts';
+import { Future } from '../../run/objects/future.ts';
+import type { HostExterns } from '../boundary/host-natives.ts';
+import type { DurableWorld } from '../durable-world.ts';
+import type { WorldProgram } from '../instances/resident.ts';
+import { keptOutcome } from '../instances/snapshot/restore.ts';
+import { runUntil } from '../world-driving.ts';
 import { type Activation, type ActivationOptions, activate } from './activation.ts';
-import type { HostExterns } from './boundary/host-natives.ts';
-import { checkJsonOut, jsonIn, startOf } from './boundary/starts.ts';
-import type { DurableWorld } from './durable-world.ts';
 import { hostTurn } from './host-turns.ts';
 import type { Hosting } from './hosting.ts';
-import type { WorldProgram } from './instances/resident.ts';
-import { runUntil } from './world-driving.ts';
+import { checkJsonOut, jsonIn, startOf } from './starts.ts';
 
 /**
  * What a host asks a start for: which function, with what JSON arguments, the externs it binds, and
