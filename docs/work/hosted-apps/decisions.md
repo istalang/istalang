@@ -115,3 +115,12 @@ scope without moving the forms library out of `examples/`; C5 keeps qualificatio
   needs only top-level values. Lifting it later only extends.
 - **Alternative:** TypeScript's full reach (locals, parameters), at the cost of flow-dependent type resolution.
 - **Shows in:** proposal 26 §6, design.md §3, P2.
+
+## Pre-existing checker crashes found by P2 QA go to P1
+
+- **Decided:** debts 2 and 3 (a lowering crash on `Fn<...A>` given a defaulted function, a witness-closing
+  `Unreachable` under fuzz) are added to P1's scope.
+- **Why:** every debt is paid within the task; both sit in the checker P1 is already changing, and debt 2 makes
+  `runtime.keyOf` crash. P1 reports back if either is large.
+- **Alternative:** a todo.md item for a later task (the human's file; would leave `keyOf` crashing on such functions).
+- **Shows in:** debts.md, P1's report.
