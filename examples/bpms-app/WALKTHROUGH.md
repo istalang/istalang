@@ -36,11 +36,13 @@ shows the whole app. The host reads that value and nothing else to find the app'
 | `pages.myBalance` | `Roles(["employees"])` | runs it on the server, draws the tree | `myBalance.myBalance` (live) |
 | `schedules.yearlyReset` | — | calls it in a context per occurrence of `cron` | `yearlyReset.yearlyReset` (ista) |
 
-**How the host finds each function.** `ista build app.ista --interface leave.json --const app --start <deliver's
-key>` writes, beside the module, the program's interface: `/pkg/app.app` as JSON (§17.4), each function in it
-written as its start key (§17.3), the externs the program holds with their types, and every start with its JSON
-Schemas. Every wiring names a top-level function, which is a compile-time value (§5.1) with a key of its own; a
-lambda there has none, and the build refuses to export it. The host starts or calls each function by that key.
+**How the host finds each function.** `ista build app.ista --interface leave.json --const app --const
+/lib/bpms/inbox.door` writes, beside the module, the program's interface: `/pkg/app.app` and the library's door
+(`inbox.deliver`) as JSON (§17.4), each function in them written as its start key (§17.3), the externs the
+program holds with their types, and every start with its JSON Schemas. The constants' functions are the build's
+starts, so it needs no `main`. Every wiring names a top-level function, which is a compile-time value (§5.1) with
+a key of its own; a lambda there has none, and the build refuses to export it. The host starts or calls each
+function by that key.
 
 **What install does:**
 - binds the slots, which are typed externs: `extern approvers: Role` (roles.ista), `extern settings: LeaveSettings`
@@ -84,7 +86,7 @@ lambda there has none, and the build refuses to export it. The host starts or ca
 ## 2. Deploy
 
 1. `ista check` passes. The lock pins `/lib/bpms` (§13.2).
-2. **The program interface** (`--interface`, `--const app`) gives:
+2. **The program interface** (`--interface`, `--const app`, `--const /lib/bpms/inbox.door`) gives:
    - `/pkg/app.app` as JSON, each function as its start key;
    - the JSON Schemas of each start's parameters and result;
    - every extern the program holds, with its key and type;
