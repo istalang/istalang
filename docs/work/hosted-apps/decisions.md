@@ -263,6 +263,7 @@ scope without moving the forms library out of `examples/`; C5 keeps qualificatio
 - **Decided (by the human):** first A (a positive `any(C)` empties no concrete atom), then, once A broke 17 tests (lost §11.3/§4.2 warnings; lowering crashed on a concrete meet such as `Plain & any(Marked)`, since `any(C)` came to mean one set as a slot and another as a test), B: a type parameter converts into `any(C)` only for a union whose members each meet C, checked where the generic is instantiated, an error otherwise; P1's parameter rule narrowed so `T: C` with an any-able C decides against concrete atoms again; a note in spec §8.3.
 - **Why:** sound, keeps today's semantics; restricts only a conversion that was unsound.
 - **Rejected:** A (above); A2, two meanings for `any(C)` (one representation per meaning, too large); C, pinning the seed (keeps unsound narrowing).
+- **Refined (by the human, in pulu's terminal):** B's narrowing of P1 proved unsound without restricting the bound itself (`isNone<T: Describe>(x) = x is None` at `String?`), so variant V: keep P1's rule for type parameters, the algebra no longer reads `T: C` as `≤ any(C)`, and only the conversion of `T` into `any(C)` is refused where the generic is instantiated.
 - **Shows in:** P9b; spec §8.3.
 
 ## P9a: no `unanswered` on terminate; the answers map stays
