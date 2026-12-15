@@ -29,8 +29,6 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [2007, 'not covered yet (p3a)'],
   [2008, 'not covered yet (p3a)'],
   [2009, 'not covered yet (p3a)'],
-  [2011, 'not covered yet (p3a)'],
-  [2012, 'not covered yet (p3a)'],
   [2013, 'not covered yet (p3a)'],
   [2015, 'not covered yet (p3a)'],
   [2016, 'not covered yet (p3a)'],
