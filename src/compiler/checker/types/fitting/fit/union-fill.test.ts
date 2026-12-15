@@ -1,9 +1,8 @@
 /**
- * A value goes into a union's member written with a type parameter only where its type fills that
- * parameter, meeting its whole condition (§4.2, §8.1): a closure given for `T | Thunk<T>` with
- * `T: Encodable`, `T within Int | String` or `T: { x: Int }` goes into `Thunk<T>`, so
- * `T` is the closure's result; a constant goes into `T`. A bare type parameter takes any value, so
- * it is tried after the members built of one, whatever order the union is written in.
+ * A bare type parameter takes any value, so a union's member that is one is tried after the members
+ * built of one, whatever order the union is written in (§4.2, §8.1): a closure given for
+ * `T | Thunk<T>` goes into `Thunk<T>`, so `T` is the closure's result, whatever `T`'s condition
+ * (`Encodable`, `within Int | String`, `{ x: Int }`, or none); a constant goes into `T`.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -33,14 +32,14 @@ function errorsIn(...body: readonly string[]): readonly number[] {
 }
 
 describe('a value put into a union member written with a type parameter', () => {
-  it('goes into the member its type fills, a closure binding the bounded parameter to its result', () => {
+  it('goes into the thunk, a closure binding the bounded parameter to its result', () => {
     expect(errorsIn('const a: Array<Int> = value(fn(): 1)')).toEqual([]);
     expect(errorsIn('const inferred = value(fn(): 2)', 'const b: Array<Int> = inferred')).toEqual(
       [],
     );
   });
 
-  it("judges the parameter's whole condition: its relations and shapes as well as its traits", () => {
+  it('goes into the thunk whatever the parameter is within or shaped as', () => {
     expect(errorsIn('const k: Array<Int> = within(fn(): 1)')).toEqual([]);
     expect(errorsIn('const l: Array<Point> = shaped(fn(): Point{x: 1})')).toEqual([]);
     expect(errorsIn('const m: Array<Int> = within(2)')).toEqual([]);

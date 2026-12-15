@@ -37,7 +37,7 @@ import type {
   UnionType,
   VariableType,
 } from '../type/index.ts';
-import { anyOfTrait, parameterType } from '../type/index.ts';
+import { anyOfTrait, isBareOpen, parameterType } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';
 import { tupleType } from '../type/tuples.ts';
 import type { TypeRules } from '../type/type-rules.ts';
@@ -76,7 +76,7 @@ export function substitute(type: Type, substitution: Substitution, rules: TypeRu
       return asWritten(type, packed, substitution, rules);
     }
   }
-  if (type.kind === 'parameter' || type.kind === 'variable') {
+  if (isBareOpen(type)) {
     const replaced = substitution.get(keyOf(type));
     if (replaced !== undefined) {
       return asWritten(type, valuesTuple(replaced), substitution, rules);

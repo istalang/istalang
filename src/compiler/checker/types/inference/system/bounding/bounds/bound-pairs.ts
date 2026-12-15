@@ -5,7 +5,7 @@
  */
 
 import { mentions } from '../../../../parts/type-parts.ts';
-import type { OpenKey, Type } from '../../../../type/index.ts';
+import { isBareOpen, type OpenKey, type Type } from '../../../../type/index.ts';
 import {
   type Bound,
   type BoundRole,
@@ -32,6 +32,5 @@ export function weakerOf(first: BoundRole, second: BoundRole): BoundSource {
 
 /** Whether `type` holds `parameter` inside it, being more than `parameter` alone. */
 export function holdsItself(parameter: OpenKey, type: Type): boolean {
-  const alone = type.kind === 'variable' || type.kind === 'parameter';
-  return !alone && mentions(type, parameter);
+  return !isBareOpen(type) && mentions(type, parameter);
 }
