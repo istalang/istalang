@@ -88,6 +88,8 @@ export function passedViewsOf(
 export interface Misfit {
   readonly index: number;
   readonly expected: Type;
+  /** Where `expected` is a member parameter, the union it stands for, as the call settled it. */
+  readonly memberOf?: Type | undefined;
 }
 
 /** Why a candidate can't take a call's arguments. */

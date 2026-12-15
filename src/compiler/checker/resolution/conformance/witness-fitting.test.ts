@@ -344,3 +344,27 @@ describe('a witness meets a requirement as a function value fits its type (propo
     expect(reported(`${program}\n`).codes).toEqual([]);
   });
 });
+
+describe("a generic witness's type parameters, inferred from the required result too (§6.4, §8.1)", () => {
+  // `Box` holds a handle of its parameter, so it is invariant in it: only `T` as `String?` gives the
+  // required `Box<String?>`, though the parameter alone bounds `T` by `String`.
+  const boxes = [
+    'struct G { n: Int = 0 }',
+    'trait Node:',
+    '  type Seen: Inert',
+    '  fn Self.make(g: G, data: Self.Seen?) -> Self',
+    'struct Box<T: Inert>:',
+    '  w: Shared<T?>',
+    '  type Seen = T?',
+    'fn Box.make<T: Inert>(g: G, data: T?) -> Box<T>: Box{w: new Shared<T?>{value: data}}',
+    'fn need<N: Node>(n: N) -> Int: 1',
+  ].join('\n');
+
+  it('meets a requirement for an optional instantiation', () => {
+    expect(reported(`${boxes}\nfn f(b: Box<String?>) -> Int: need(b)`).codes).toEqual([]);
+  });
+
+  it('meets it for a required one alike', () => {
+    expect(reported(`${boxes}\nfn f(b: Box<String>) -> Int: need(b)`).codes).toEqual([]);
+  });
+});

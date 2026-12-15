@@ -118,14 +118,27 @@ export const cycleTemplates = {
   cycleSeparation: {
     code: 5725,
     message: (callee: string | undefined, holder: string, parameters: SeparatedParameters) =>
-      `${calledHere(callee)} runs code given here, relying on what that code reaches${itsParameter(parameters.reached)} to share nothing with another value given here${itsParameter(parameters.apart)}, of type ${holder}: the two may share one here, and what that code changes could close a cycle through a disposable (§16). Give values sharing nothing, or hold one side through a 'WeakRef'.`,
+      `${calledHere(callee)} runs code given here, relying on what that code reaches${itsParameter(parameters.reached)} to share nothing with another value given here${itsParameter(parameters.apart)}, of type ${holder}: the two may share one here, and what that code changes could close a cycle through a disposable (§16). Give values sharing nothing, or hold one side through a 'WeakRef'.${sendableRemedy(parameters.plainFunctions)}`,
   },
 } as const;
 
-/** The callee's parameters a separation names, each where it has a name. */
+/**
+ * The callee's parameters a separation names, each where it has a name, and those of them typed
+ * a plain function type, which a `sendable` or `inert` would type as sharing nothing.
+ */
 interface SeparatedParameters {
   readonly reached: string | undefined;
   readonly apart: string | undefined;
+  readonly plainFunctions: readonly string[];
+}
+
+/** The remedy a plain function parameter of a separation has: typing it to share nothing. */
+function sendableRemedy(parameters: readonly string[]): string {
+  if (parameters.length === 0) {
+    return '';
+  }
+  const names = parameters.map((name) => `'${name}'`).join(' or ');
+  return ` Or type ${names} 'sendable' or 'inert', a function sharing nothing (§6.4).`;
 }
 
 /** The callee's parameter a value is given as, where it has a name. */

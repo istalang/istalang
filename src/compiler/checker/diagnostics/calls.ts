@@ -59,6 +59,11 @@ export const callTemplates = {
     message: (name: string, named: string) =>
       `The recursive default of '${name}' must pass the parameters before it, in order, where it names '${named}': other type arguments would need endlessly many types (§8.1).`,
   },
+  variantSharesTypeName: {
+    code: 5108,
+    message: (name: string, qualified: readonly string[]) =>
+      `'${name}' names a type here, though ${qualified.join(' and ')} ${qualified.length === 1 ? 'is a variant' : 'are variants'} of that name: write ${qualified.map((each) => `'${each}'`).join(' or ')}, as a name a variant and a type share is qualified (§5.3).`,
+  },
   bareVariant: {
     code: 5107,
     message: (name: string, qualified: readonly string[]) =>
@@ -233,6 +238,11 @@ export const callTemplates = {
     code: 5146,
     severity: 'hint',
     message: (name: string, target: string) => `'${name}' is an alias for '${target}'.`,
+  },
+  noMemberArgument: {
+    code: 5147,
+    message: (parameter: string, union: string, found: string) =>
+      `'${parameter}' stands for one member of ${union}, and ${found} is none of them (§8.1).`,
   },
   severalMembersArgument: {
     code: 5130,

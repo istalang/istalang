@@ -312,6 +312,18 @@ describe('checking is total', () => {
     expect(unexplainedErrorTypes(text)).toEqual([]);
   });
 
+  it('closes no requirement on a type in error, which an analysis summing a call up still reaches', () => {
+    // A field loop calling `S[K].make` where a shape names a type no declaration gives (the error
+    // type), and a call instantiating it: the requirement stays open, as nothing runs it.
+    const text = [
+      'trait Node { fn Self.make(seed: Int) -> Self }',
+      'fn tagged<S: { id: exactly Tag, [_]: Node }>(seed: Int) -> S:',
+      '  struct{for K in keyof(S): [K]: S[K].make(seed)}',
+      '  const company: Company = tagged(7)',
+    ].join('\n');
+    expect(unexplainedErrorTypes(text)).toEqual([]);
+  });
+
   it('never throws on broken programs', { timeout: slowTestTimeout }, () => {
     fc.assert(
       fc.property(brokenText([subsetSource, ...corpusTexts, ...modules]), (text) => {
