@@ -1,0 +1,19 @@
+# Where several witnesses fit a requirement, the closest is taken; two of which neither is closer
+# are ambiguous, a compile error (§8.2, 5101).
+
+trait Put { fn put(self: Self, x: Int) -> Int }
+
+struct Closest { k: Int }
+fn put(self: Closest, x: Int) -> Int: 1
+fn put(self: Closest, x: Int?) -> Int: 2
+
+struct Neither { k: Int }
+fn put(self: Neither, x: Int?) -> Int: 1
+fn put(self: Neither, x: Int | String) -> Int: 2
+
+fn needs<T: Put>(x: T) -> Int: x.put(1)
+
+fn usesClosest() -> Int: needs(Closest{k: 0})
+
+fn usesNeither() -> Int: needs(Neither{k: 0})
+#~^ 5101 `needs(Neither{k: 0})`

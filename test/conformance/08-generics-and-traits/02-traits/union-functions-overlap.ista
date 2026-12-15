@@ -1,0 +1,27 @@
+#@ from: rust tests/ui/coherence/
+# A function declared for a union serves each member with none of its own (§8.2); of two whose
+# unions hold a member, the narrower is the member's, and two neither of which holds the other,
+# sharing a member with none of its own, are an error at the later one, as Rust's overlapping
+# implementations are, until the member gets a function of its own.
+
+trait Labelled { fn label(self: Self) -> String }
+trait Tagged { fn tag(self: Self) -> String }
+trait Described { fn describe(self: Self) -> String }
+
+fn label(self: Int?) -> String: "int?"
+fn label(self: String?) -> String: "string?"
+#~^ 5141 `label`
+
+fn tag(self: Int?) -> String: "int?"
+fn tag(self: String?) -> String: "string?"
+fn tag(self: None) -> String: "none"
+
+fn describe(self: Int?) -> String: "int?"
+fn describe(self: Int | String | None) -> String: "any of three"
+
+fn labelled<T: Labelled>(x: T) -> String: x.label()
+fn tagged<T: Tagged>(x: T) -> String: x.tag()
+fn described<T: Described>(x: T) -> String: x.describe()
+
+fn usesTags() -> String: tagged(none) + tagged(5) + tagged("s")
+fn usesDescriptions() -> String: described(none) + described(5) + described("s")
