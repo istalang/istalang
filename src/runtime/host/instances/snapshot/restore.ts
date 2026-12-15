@@ -33,20 +33,19 @@ import type { RunObject } from '../../../run/objects/run-object.ts';
 import { TransientScope } from '../../../run/objects/transient-scope.ts';
 import { WeakReference } from '../../../run/objects/weak-reference.ts';
 import type { Run } from '../../../run/run.ts';
-import { rootInvocation, unheardInvocation } from '../answering.ts';
+import { rootInvocation } from '../answering.ts';
 import type { PersistedObject, PersistedRegister, Snapshot } from './format.ts';
 import { heldBy, heldByRun } from './holdings.ts';
 
 /**
  * Reads `snapshot` back into `run`, a fresh run of the instance it names. Its root invocation ends
- * the instance again as it returns; a host's call is answered through `hostCall`, from what the
- * snapshot keeps of it; any other goes on answering no one, its caller gone with the runtime that
- * ran it.
+ * the instance again as it returns; any other is answered as `callAt` says, by its future's id and
+ * what the snapshot keeps of a host's call (../host-answers.ts).
  */
 export function restore(
   run: Run,
   snapshot: Snapshot,
-  hostCall: (host: HostCallInto) => Invocation,
+  callAt: (future: number, host: HostCallInto | undefined) => Invocation,
 ): void {
   const objects = madeObjects(run, snapshot);
   const reading = readingOf(snapshot, objects);
@@ -83,12 +82,7 @@ export function restore(
       return { call: restored(ready.call), arguments: ready.arguments.map(restored) };
     }),
     invocations: snapshot.invocations.map(({ future, root, host }) => {
-      let invocation: Invocation;
-      if (root) {
-        invocation = rootInvocation(run, snapshot.encoder);
-      } else {
-        invocation = host === undefined ? unheardInvocation() : hostCall(host);
-      }
+      const invocation = root ? rootInvocation(run, snapshot.encoder) : callAt(future, host);
       return { future: object(future) as Future, invocation };
     }),
   });

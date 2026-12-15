@@ -20,7 +20,7 @@ import { elementsOf } from '../../definition/values/kinds.ts';
 import { operatorFunctions } from '../../foundation/language/well-known/implicit-calls.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import { costs, fixed } from '../../runtime/natives/costs.ts';
+import { byContext, costs, fixed } from '../../runtime/natives/costs.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import { atPosition, checkedIndex } from '../../runtime/natives/indexing.ts';
 import { selected, selectionOf, sliced, splicesOf } from '../positions.ts';
@@ -61,7 +61,7 @@ export const arrayNatives = (keys: NativeKeys): Natives<NativeContext> => ({
 
 /** The `&self` methods, changing the array through their context. */
 const changingNatives = (keys: NativeKeys): Natives<NativeContext> => ({
-  [keys.of('push', referenceKey(array), item)]: fixed(([, element], context) => {
+  [keys.of('push', referenceKey(array), item)]: byContext(([, element], context) => {
     context.changes(0).push([element ?? null]);
     return null;
   }),
@@ -69,14 +69,14 @@ const changingNatives = (keys: NativeKeys): Natives<NativeContext> => ({
     const popped = context.changes(0).pop();
     return popped === undefined ? unreachable('An empty array is popped.') : popped;
   }),
-  [keys.of(operatorFunctions.setIndex, referenceKey(array), 'Int', item)]: fixed(
+  [keys.of(operatorFunctions.setIndex, referenceKey(array), 'Int', item)]: byContext(
     ([xs, index, element], context) => {
       const position = checkedIndex(int(index), elementsOf(xs).length, what);
       context.changes(0).splice(position, 1, [element ?? null]);
       return null;
     },
   ),
-  [keys.of(operatorFunctions.setIndex, referenceKey(array), range, array)]: fixed(
+  [keys.of(operatorFunctions.setIndex, referenceKey(array), range, array)]: byContext(
     ([xs, span, replacement], context) => {
       const selection = selectionOf(rangeOf(context, span), elementsOf(xs).length);
       const changes = context.changes(0);

@@ -68,7 +68,7 @@ export const stringsNatives = (keys: NativeKeys): Natives<NativeContext> => ({
   ),
   [keys.of('utf16Length', 'String')]: fixed(([s]) => BigInt(text(s).length)),
   [keys.of('_find', 'String', 'String', 'Int')]: costs(
-    { spendsItself: true },
+    { spentBy: 'native' },
     ([s, search, offset], context) => {
       const whole = text(s);
       const start = Number(int(offset));

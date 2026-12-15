@@ -39,7 +39,7 @@ import type { HostBinding } from './binding.ts';
 import { type HostExterns, withHost } from './boundary/host-natives.ts';
 import { CallsInto } from './instances/calls-into.ts';
 import { atCommit, commit } from './instances/commits.ts';
-import { readBackHostCalls } from './instances/host-answers.ts';
+import { readBackCalls } from './instances/host-answers.ts';
 import { type RecoverySeams, terminate } from './instances/recovery.ts';
 import { firstArrived, type Resident, type WorldProgram } from './instances/resident.ts';
 import { Residents } from './instances/residents.ts';
@@ -343,8 +343,8 @@ export class DurableWorld implements World {
 
   /**
    * A fresh run of `resident`, read back as it last committed if it did: of the program bound to
-   * its Definition's hash, as an instance loaded from the store is, the host's calls running in it
-   * answered as instances/host-answers.ts says.
+   * its Definition's hash, as an instance loaded from the store is, the calls running in it
+   * answered as instances/host-answers.ts `readBackCalls` says.
    */
   #committedRun(resident: Resident): Run {
     const { committed } = resident;
@@ -352,7 +352,7 @@ export class DurableWorld implements World {
       return this.#runOf(resident);
     }
     const run = this.#runOf(resident, this.#bind(resident.program.hash));
-    restore(run, committed, readBackHostCalls(resident, this.#heard));
+    restore(run, committed, readBackCalls(resident, this.#heard));
     return run;
   }
 

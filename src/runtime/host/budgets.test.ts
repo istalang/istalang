@@ -45,6 +45,7 @@ const spinning = compiledEncoded(
 const working = compiledEncoded(
   lines(
     "import * as strings from '/std/strings'",
+    "import * as log from '/std/log'",
     'fn sum(n: Int) -> Int:',
     '  if n == 0: 0 else: n + sum(n - 1)',
     'live async fn work(loops: Int, depth: Int, text: String) -> Int:',
@@ -54,6 +55,8 @@ const working = compiledEncoded(
     '  counted + sum(depth) + text.length()',
     'live async fn repeated(count: Int) -> Int:',
     '  strings.repeat("x", count).utf16Length()',
+    'live async fn logged(text: String):',
+    '  log.info("note", text)',
     'live async fn main(): return',
   ),
 );
@@ -112,7 +115,7 @@ describe('a budget', () => {
     expect(await ended([10_000, 0, ''], { fuel: 1000 })).toMatchObject({
       kind: 'panicked',
       message: overBudget,
-      trace: expect.stringContaining('/pkg/main:6:'),
+      trace: expect.stringContaining('/pkg/main:7:'),
     });
   });
 
@@ -132,6 +135,19 @@ describe('a budget', () => {
       message: overBudget,
     });
     expect(await ended([0, 0, text], { fuel: 200_000 })).toMatchObject({ kind: 'finished' });
+  });
+
+  it("charges a log record by its fields' size", async () => {
+    const logged = (text: string) =>
+      startToEnd(testRuntime({ budget: { fuel: 50_000 } }), working, {
+        function: '/pkg/main.logged(String)',
+        arguments: [text],
+      });
+    expect(await logged('x'.repeat(1000))).toMatchObject({ kind: 'finished' });
+    expect(await logged('x'.repeat(100_000))).toMatchObject({
+      kind: 'panicked',
+      message: overBudget,
+    });
   });
 
   it('charges joining strings by what it makes, so a doubling repeat runs out', async () => {
