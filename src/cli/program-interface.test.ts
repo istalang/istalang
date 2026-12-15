@@ -15,6 +15,7 @@ import { idOf } from '../compiler/program/program.test-kit.ts';
 import { decodeJson } from '../definition/formats/codec.ts';
 import { interfaceFormat, type ProgramInterface } from '../definition/formats/interface.ts';
 import { keyedTablesOf } from '../definition/tables/run-tables.ts';
+import { compareOrdered } from '../foundation/language/values/order.ts';
 import { tempProject as project } from '../project/project.test-kit.ts';
 import { realTime } from '../runtime/clock.ts';
 import { startLive } from '../runtime/program.ts';
@@ -216,6 +217,40 @@ describe('what an interface tells a host', () => {
       code: 1,
       err: "ista: main.ista has no top-level constant named 'nothing'.\n",
     });
+  });
+});
+
+describe('the text an interface is written as', () => {
+  const files = {
+    'main.ista': `struct Zeta { z: Int, a: Int }
+struct Alpha { name: String, key: String }
+struct Pair { second: Zeta, first: Alpha }
+
+fn pair(value: Pair) -> Pair: value
+`,
+  };
+
+  it('is canonical whatever order the compiler walked its types and fields in', async () => {
+    const root = project(files);
+    const run = await ista(
+      root,
+      'build',
+      'main.ista',
+      '--out',
+      join(root, 'out.mjs'),
+      '--interface',
+      join(root, 'interface.json'),
+      '--start',
+      'pair',
+    );
+    expect(run.err).toBe('');
+    const text = readFileSync(join(root, 'interface.json'), 'utf8');
+    expect(interfaceFormat.write(interfaceFormat.read(text))).toBe(text);
+    // Types are met as `Pair`, `Zeta`, `Alpha`; the file lists them sorted, as every object is.
+    const types = Object.keys(interfaceFormat.read(text).types.write);
+    expect(types).toEqual([...types].sort(compareOrdered));
+    expect(types).toHaveLength(3);
+    expect(text).toContain('"required":["a","z"]');
   });
 });
 

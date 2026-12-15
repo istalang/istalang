@@ -120,7 +120,10 @@ const programInterface = z.strictObject({
   program: z.string(),
   /** Each mount the program reads a package at (§13.2), with the package's name and version. */
   packages: z.record(z.string(), z.strictObject({ name: z.string(), version: z.string() })),
-  /** The schema of every named type a listed type mentions, by key, as it is read and as it is written. */
+  /**
+   * The schema of every named type a listed type mentions, by key, in each direction a schema
+   * mentions it: as read where a schema read names it, as written where one written does.
+   */
   types: z.strictObject({
     read: z.record(z.string(), schema),
     write: z.record(z.string(), schema),

@@ -130,7 +130,7 @@ export function constrainArguments(checker: CheckerContext, module: ModuleId, li
   // A trait and a shape are conditions, with no type `match` to reduce.
   if (!declaresCondition(declaration) && reducesPerUse) {
     checker.noteCheck(module, {
-      kind: 'reduces',
+      kind: 'instantiates',
       at,
       declaration,
       typeArguments: substitutionFor(declaration.typeParameters, typeArguments),

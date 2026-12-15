@@ -14,21 +14,27 @@ export interface InstantiatedConversion {
   readonly member: Type | undefined;
 }
 
+/** Two types a conversion joins, a value of `from` fitting `to`. */
+export interface TypePair {
+  readonly from: Type;
+  readonly to: Type;
+}
+
 /**
- * The two types each conversion of `step` joins at an instantiation `concrete` makes types for:
- * the value into the union member the generic body chose, where it chose one, then that member, or
- * the value, into what is expected. A body is checked once (§8.1), so the member stays; each pair
- * must fit again (wiring/body/facts/instantiated-fits.ts), else the instantiation is refused where
- * it is written (constructs/declarations/noted-checks/any-entries.ts).
+ * The two types each conversion of `conversion` joins at an instantiation `concrete` makes types
+ * for: the value into the union member the generic body chose, where it chose one; then that
+ * member, or the value, into what is expected. A body is checked once (§8.1), so the member stays;
+ * each pair must fit again (wiring/body/facts/instantiated-fits.ts), else the instantiation is
+ * refused where it is written (constructs/declarations/noted-checks/any-entries.ts).
  */
 export function instantiatedPairs(
   { from, to, member }: InstantiatedConversion,
   concrete: (type: Type) => Type,
-): readonly { readonly from: Type; readonly to: Type }[] {
+): { readonly intoMember: TypePair | undefined; readonly into: TypePair } {
   const found = concrete(from);
   const reached = member === undefined ? found : concrete(member);
-  return [
-    ...(member === undefined ? [] : [{ from: found, to: reached }]),
-    { from: reached, to: concrete(to) },
-  ];
+  return {
+    intoMember: member === undefined ? undefined : { from: found, to: reached },
+    into: { from: reached, to: concrete(to) },
+  };
 }

@@ -2,13 +2,10 @@
  * The facts of one body checker's body (constructs/narrowing/), composed from what the body checker
  * and its program give: names as bound, references as declared, sugars as desugared, field reads as
  * found, members as a receiver looks them up, and the source around a `let` that narrowing's
- * pre-scan of its changes walks. Where checking stands, with those facts, is here too (`hereOf`):
- * work waiting on a body's locals runs back where it was made.
+ * pre-scan of its changes walks.
  */
 
 import type { ModuleId } from '../../../../program/module-ids.ts';
-import type { FunctionScopes } from '../../../constructs/closures/functions.ts';
-import type { Desugarings } from '../../../constructs/desugaring/index.ts';
 import { BodyNarrowing, type NarrowingReads } from '../../../constructs/narrowing/index.ts';
 import type { LoopTurns } from '../../../constructs/narrowing/loop-turns.ts';
 import type { NarrowedReads } from '../../../constructs/narrowing/narrowed-reads.ts';
@@ -20,7 +17,6 @@ import {
   membersOfAccess,
 } from '../../../resolution/choosing/members/member-meaning.ts';
 import { storedFieldName } from '../../../surface/fields/checked-field.ts';
-import type { Here } from '../scopes/body-locals.ts';
 
 /** What composing a body's facts reads of its body checker. */
 interface NarrowedBody extends Pick<NarrowingReads, 'entityOf' | 'recordType'> {
@@ -58,20 +54,4 @@ export function bodyNarrowing(
     body.narrowedReads,
     turns,
   );
-}
-
-/**
- * Where `body`'s checking stands now, to run work there later: in the functions being checked, in
- * the words of the sugar being checked, under the facts holding.
- */
-export function hereOf(body: {
-  readonly functions: Pick<FunctionScopes, 'frames' | 'within'>;
-  readonly sugars: Pick<Desugarings, 'here'>;
-  readonly narrowing: Pick<BodyNarrowing, 'current' | 'within'>;
-}): Here {
-  const { frames } = body.functions;
-  const words = body.sugars.here();
-  const facts = body.narrowing.current;
-  return (work) =>
-    words(() => body.functions.within(frames, () => body.narrowing.within(facts, work)));
 }

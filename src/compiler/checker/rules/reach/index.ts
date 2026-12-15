@@ -154,7 +154,7 @@ function typesMadeBy(checker: ReachSeams, declaration: FunctionDeclaration): rea
 }
 
 /** The calls `declaration`'s body and defaults make, through the witnesses they pass and waits. */
-function writtenCallsOf(
+export function writtenCallsOf(
   checker: ReachSeams,
   declaration: FunctionDeclaration,
 ): readonly ReachedCall[] {
@@ -183,7 +183,7 @@ function leftBy(
 }
 
 /** Whether `call` calls a function whose type arguments name one of `own`, made anew per instance. */
-function passesOn(call: ResolvedCall, own: ReadonlySet<OpenKey>): call is FunctionCall {
+export function passesOn(call: ResolvedCall, own: ReadonlySet<OpenKey>): call is FunctionCall {
   return call.kind === 'function' && call.typeArguments.some((type) => mentionsAnyOf(type, own));
 }
 
