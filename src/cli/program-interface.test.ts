@@ -13,10 +13,7 @@ import { stdProgramOf } from '../compiler/binder/bind.test-kit.ts';
 import { compileProgram } from '../compiler/compile.ts';
 import { idOf } from '../compiler/program/program.test-kit.ts';
 import { decodeJson } from '../definition/formats/codec.ts';
-import {
-  interfaceFormat,
-  type ProgramInterface,
-} from '../definition/formats/interface.ts';
+import { interfaceFormat, type ProgramInterface } from '../definition/formats/interface.ts';
 import { keyedTablesOf } from '../definition/tables/run-tables.ts';
 import { tempProject as project } from '../project/project.test-kit.ts';
 import { realTime } from '../runtime/clock.ts';
