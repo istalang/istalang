@@ -19,7 +19,7 @@ import {
   type PrimitiveOp,
   primitiveOfExtern,
 } from '../../../../definition/instructions/primitive-ops.ts';
-import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing.ts';
+import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing/index.ts';
 import { isCloneFunction } from '../../../checker/surface/declared/clone-function.ts';
 import { isHostExtern } from '../../../checker/surface/declared/host-externs.ts';
 import type { JsonDirection } from '../../../checker/surface/declared/json-form.ts';

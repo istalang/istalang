@@ -3,7 +3,7 @@
  * body and its defaults make, generic as checked, so the types in them may name the function's own
  * type parameters. The expansion rule judges a function by what it reaches
  * (constructs/declarations/expansion/functions.ts), and lowering closes the same calls per
- * instantiation (../../surface/calls/witness-closing.ts), so what one counts the other makes.
+ * instantiation (../../surface/calls/witness-closing/index.ts), so what one counts the other makes.
  *
  * - Every call a written call makes, at any depth through the witnesses it passes, a requirement
  *   call included (`callsMadeWith`): which function that runs is its caller's witness.

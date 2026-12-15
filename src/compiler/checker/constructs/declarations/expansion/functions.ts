@@ -50,7 +50,7 @@ import {
   closingIn,
   dispatchedWitnesses,
   instanceOf,
-} from '../../../surface/calls/witness-closing.ts';
+} from '../../../surface/calls/witness-closing/index.ts';
 import { guaranteedBy } from '../../../types/conditions/reading/guarantees.ts';
 import { awaitsInstantiation } from '../../../types/parts/knowing.ts';
 import { requiredFunctionsOf } from '../../../types/traits/trait-record.ts';

@@ -194,7 +194,7 @@ export const checkerSurface = [
   'surface/calls/call-bindings.ts',
   'surface/calls/resolved-call.ts',
   'surface/calls/wait-calls.ts',
-  'surface/calls/witness-closing.ts',
+  'surface/calls/witness-closing/index.ts',
   'surface/declared/checked-annotation.ts',
   'surface/declared/checked-layout.ts',
   'surface/declared/clone-function.ts',

@@ -12,7 +12,7 @@
  *   standing for a requirement on this body's own type parameter is this body's invocation in turn;
  *   a closure's witness, applied in the body that made it, is that body's own; any other is code
  *   nobody sees. So a generic call's result, writes and openings are its instantiation's, as
- *   lowering's closing runs it (witness-closing.ts).
+ *   lowering's closing runs it (witness-closing/index.ts).
  */
 
 import type { FunctionCall } from '../../../../../surface/calls/resolved-call.ts';

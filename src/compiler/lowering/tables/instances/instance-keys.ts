@@ -2,7 +2,7 @@
 
 import { lineMapOf } from '../../../../foundation/text/line-map.ts';
 import type { Span } from '../../../../foundation/text/span.ts';
-import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing.ts';
+import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing/index.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import { programModule } from '../../../program/modules.ts';
 import type { SyntaxTree } from '../../../syntax/tree/index.ts';

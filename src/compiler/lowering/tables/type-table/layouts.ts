@@ -27,7 +27,7 @@ import type {
 import type { Value } from '../../../../definition/values/values.ts';
 import { unionLayout } from '../../../../foundation/language/well-known/variants.ts';
 import type { Disposal } from '../../../checker/check.ts';
-import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing.ts';
+import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing/index.ts';
 import type { CheckedAnnotation } from '../../../checker/surface/declared/checked-annotation.ts';
 import type {
   AnonymousStructType,

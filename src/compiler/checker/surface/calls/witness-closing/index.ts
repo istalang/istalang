@@ -20,13 +20,13 @@
  *   wherever they are found (§8.2).
  */
 
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { type TypeBinder, typeParametersOf } from '../../../syntax/declarations/binders.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { Checker } from '../../check.ts';
-import { guaranteedBy } from '../../types/conditions/reading/guarantees.ts';
-import { sameTraitBound } from '../../types/identity/identity.ts';
-import { awaitsInstantiation } from '../../types/parts/knowing.ts';
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import { type TypeBinder, typeParametersOf } from '../../../../syntax/declarations/binders.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import type { Checker } from '../../../check.ts';
+import { guaranteedBy } from '../../../types/conditions/reading/guarantees.ts';
+import { sameTraitBound } from '../../../types/identity/identity.ts';
+import { awaitsInstantiation } from '../../../types/parts/knowing.ts';
 import {
   type Substitution,
   substitute,
@@ -34,12 +34,11 @@ import {
   substituteTraitBound,
   substitutionFor,
   traitAsAny,
-} from '../../types/parts/substitution.ts';
-import { mentionsError } from '../../types/parts/type-parts.ts';
-import { traitBoundText, typeText } from '../../types/text/type-text.ts';
-import { membersOf, parameterType, type Type } from '../../types/type/index.ts';
-import type { Binding, RestItem } from './call-bindings.ts';
-import type { MembersRequirement, TraitBoundRequirement } from './call-requirements.ts';
+} from '../../../types/parts/substitution.ts';
+import { mentionsError } from '../../../types/parts/type-parts.ts';
+import { traitBoundText, typeText } from '../../../types/text/type-text.ts';
+import { membersOf, parameterType, type Type } from '../../../types/type/index.ts';
+import type { MembersRequirement, TraitBoundRequirement } from '../call-requirements.ts';
 import {
   type FunctionCall,
   mapWitnessCalls,
@@ -47,7 +46,8 @@ import {
   type ResolvedCall,
   type Witnesses,
   witnessCallAt,
-} from './resolved-call.ts';
+} from '../resolved-call.ts';
+import { composed } from './composed-bindings.ts';
 
 /** A function as one instantiation runs it: its type arguments and its trait bounds' witnesses. */
 export interface FunctionInstance {
@@ -306,52 +306,4 @@ function givenWitness(
   return position === -1
     ? unreachable(`'${on.name.text}' has no trait bound ${traitBoundText(traitBound)}.`)
     : witnessCallAt(given[position], member);
-}
-
-/**
- * A witness's `binding`, over its own parameters, taking the required function's in their order,
- * composed with the `required` binding the call through the requirement made (§8.2): each of the
- * witness's parameters takes what the call gave the required parameter it takes, or its own
- * default, and its pack each such parameter's in turn.
- */
-function composed(binding: Binding, required: Binding): Binding {
-  return binding.map((source) => {
-    switch (source.kind) {
-      case 'argument':
-        return requiredSource(required, source.index);
-      case 'rest':
-        return {
-          kind: 'rest',
-          items: source.items.flatMap((item) => composedItem(item, required)),
-        };
-      default:
-        return source;
-    }
-  });
-}
-
-/**
- * `item`, which a witness's rest parameter collects of the required function's parameters, as the
- * call through the requirement passes them: what it gave that parameter, whose items a spread
- * splices in, and the array a required rest parameter collects as one item.
- */
-function composedItem(item: RestItem, required: Binding): readonly RestItem[] {
-  if (item.kind === 'collected') {
-    const items = item.items.flatMap((each) => composedItem(each, required));
-    return [{ kind: 'collected', items }];
-  }
-  const source = requiredSource(required, item.index);
-  switch (source.kind) {
-    case 'argument':
-      return [{ kind: 'passed', index: source.index, isSpread: item.isSpread }];
-    case 'rest':
-      return item.isSpread ? source.items : [{ kind: 'collected', items: source.items }];
-    default:
-      return unreachable('A required function has no defaults; checking refuses them.');
-  }
-}
-
-/** What the call through a requirement, bound by `required`, gives its parameter `index`. */
-function requiredSource(required: Binding, index: number): Binding[number] {
-  return required[index] ?? unreachable(`No required parameter ${index} is bound.`);
 }

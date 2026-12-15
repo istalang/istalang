@@ -25,7 +25,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { TraitObjects } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { hostSite, searchSite } from '../../contexts/use-site.ts';
-import { instanceOf, substitutionOf } from '../../surface/calls/witness-closing.ts';
+import { instanceOf, substitutionOf } from '../../surface/calls/witness-closing/index.ts';
 import { isBelow } from '../../types/algebra/questions.ts';
 import { resultFitBetween } from '../../types/fitting/conversion-parts.ts';
 import { meetsEach } from '../../types/fitting/fit/conversions/any-entry.ts';

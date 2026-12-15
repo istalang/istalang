@@ -15,9 +15,10 @@
  *   gives converts as the value of the future the call gives. On a union, a member with one value
  *   (a literal, `none`) holds nothing, so its function gets that value; on the one type a union
  *   collapsed into, it calls that type's function. On a concrete type it is the static call of a
- *   plain witness through an async requirement (checker/surface/calls/witness-closing.ts): only an
- *   async entry returning the value makes the future the call gives, and this one is shared per
- *   requirement and type, where a function value's wrapping entry needs a closure built per call.
+ *   plain witness through an async requirement (checker/surface/calls/witness-closing/index.ts):
+ *   only an async entry returning the value makes the future the call gives, and this one is shared
+ *   per requirement and type, where a function value's wrapping entry needs a closure built per
+ *   call.
  * - A member meeting another instantiation of the trait, which the trait's variance lets stand for
  *   the `any` type's (checker/resolution/conformance/met-instantiations/index.ts), is called
  *   through that instantiation's witnesses: what the call through `any` gives each converted into
@@ -35,7 +36,7 @@ import type { FunctionDefinition } from '../../../definition/tables/functions.ts
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { SignatureParameter } from '../../checker/check.ts';
 import type { ResolvedCall } from '../../checker/surface/calls/resolved-call.ts';
-import { memberWitness } from '../../checker/surface/calls/witness-closing.ts';
+import { memberWitness } from '../../checker/surface/calls/witness-closing/index.ts';
 import { kindOfFunction } from '../../checker/types/marks/function-kinds.ts';
 import { awaitedOf, outcomeOf } from '../../checker/types/type/functions/futures.ts';
 import type { AnyType, Type } from '../../checker/types/type/index.ts';
