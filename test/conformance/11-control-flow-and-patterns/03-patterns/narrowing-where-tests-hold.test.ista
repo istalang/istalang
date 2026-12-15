@@ -1,5 +1,6 @@
-# ; a test runs as the match taking its value apart; reports; where a test holds and where it
-# fails (moved from narrowing.test.ts).
+# ; a test runs as the match taking its value apart; a tested operand runs once; not, and and or
+# compose what their parts teach; reports; where a test holds and where it fails (moved from
+# narrowing-flow.test.ts, narrowing.test.ts).
 
 import assertEq, Suite, Test, test from '/std/testing'
 
@@ -9,75 +10,219 @@ const b: Int? = 2
 
 const limit: Int? = 4
 
-fn f1(x: Int?) -> String:
+ista async fn chainedComparison() -> String:
+  let count = 0
+  fn next() -> Int?:
+    count += 1
+    2
+  const r = if none != next() < 3: "y" else: "n"
+  `${r}${count}`
+
+ista async fn chainedComparison2() -> String:
+  let count = 0
+  fn next() -> Int?:
+    count += 1
+    none
+  const r = if none != next() < 3: "y" else: "n"
+  `${r}${count}`
+
+ista async fn caseCase() -> String:
+  let count = 0
+  fn next() -> Int?:
+    count += 1
+    2
+  const r = if next() != none and 1 < 3: "y" else: "n"
+  `${r}${count}`
+
+ista async fn caseCase2() -> String:
+  let count = 0
+  fn next() -> Int?:
+    count += 1
+    none
+  const r = if next() != none and 1 < 3: "y" else: "n"
+  `${r}${count}`
+
+ista async fn caseCase3() -> String:
+  let count = 0
+  fn next() -> Int?:
+    count += 1
+    2
+  const r = if next() == none or 1 < 3: "y" else: "n"
+  `${r}${count}`
+
+ista async fn caseCase4() -> String:
+  let count = 0
+  fn next() -> Int?:
+    count += 1
+    none
+  const r = if next() == none or 1 < 3: "y" else: "n"
+  `${r}${count}`
+
+ista async fn notCase() -> String:
+  let count = 0
+  fn next() -> Int?:
+    count += 1
+    2
+  const r = if not (next() == none): "y" else: "n"
+  `${r}${count}`
+
+ista async fn notCase2() -> String:
+  let count = 0
+  fn next() -> Int?:
+    count += 1
+    none
+  const r = if not (next() == none): "y" else: "n"
+  `${r}${count}`
+
+ista async fn notCase3() -> String:
+  let count = 0
+  fn next() -> Int?:
+    count += 1
+    2
+  const r = if next() is not None: "y" else: "n"
+  `${r}${count}`
+
+ista async fn notCase4() -> String:
+  let count = 0
+  fn next() -> Int?:
+    count += 1
+    none
+  const r = if next() is not None: "y" else: "n"
+  `${r}${count}`
+
+ista async fn parenthesizedNot() -> String:
+  let count = 0
+  fn next() -> Int?:
+    count += 1
+    2
+  const r = if (next() is not None): "y" else: "n"
+  `${r}${count}`
+
+ista async fn parenthesizedNot2() -> String:
+  let count = 0
+  fn next() -> Int?:
+    count += 1
+    none
+  const r = if (next() is not None): "y" else: "n"
+  `${r}${count}`
+
+fn f13(x: Int?, y: Int?) -> Int:
+  if not (x != none and y != none): 0 else: x + y
+
+ista async fn notWhereFails() -> String:
+  `${f13(1, 2)}|${f13(none, 2)}|${f13(1, none)}|${f13(9, none)}|${f13(9, 4)}`
+
+fn f14(x: Int?, y: Int?) -> Int:
+  if not (x == none or y == none): x + y else: 0
+
+ista async fn notWhereHolds() -> String:
+  `${f14(1, 2)}|${f14(none, 2)}|${f14(1, none)}|${f14(9, none)}|${f14(9, 4)}`
+
+fn f15(x: Int?, y: Int?) -> Int:
+  if not not (x != none and y != none): x + y else: 0
+
+ista async fn notNot() -> String:
+  `${f15(1, 2)}|${f15(none, 2)}|${f15(1, none)}|${f15(9, none)}|${f15(9, 4)}`
+
+fn f16(x: Int?, y: Int?) -> Int:
+  if x != none and (y != none or x > 5): x + (y ?? 0) else: 0
+
+ista async fn right() -> String:
+  `${f16(1, 2)}|${f16(none, 2)}|${f16(1, none)}|${f16(9, none)}|${f16(9, 4)}`
+
+fn f17(x: Int?, y: Int?) -> Int:
+  if x != none and y != none: x + y elif x != none: x else: 0
+
+ista async fn elifAfter() -> String:
+  `${f17(1, 2)}|${f17(none, 2)}|${f17(1, none)}|${f17(9, none)}|${f17(9, 4)}`
+
+fn f18(x: Int?, y: Int?) -> Int:
+  if x == none or y == none: 0 elif x > y: x else: y
+
+ista async fn elifAfter2() -> String:
+  `${f18(1, 2)}|${f18(none, 2)}|${f18(1, none)}|${f18(9, none)}|${f18(9, 4)}`
+
+fn f19(x: Int?, y: Int?) -> Int:
+  if x is not None and y is not None: x + y else: 0
+
+ista async fn notLeft() -> String:
+  `${f19(1, 2)}|${f19(none, 2)}|${f19(1, none)}|${f19(9, none)}|${f19(9, 4)}`
+
+fn f20(x: Int?, y: Int?) -> Int:
+  if x is None or y is None: 0 else: x + y
+
+ista async fn notLeft2() -> String:
+  `${f20(1, 2)}|${f20(none, 2)}|${f20(1, none)}|${f20(9, none)}|${f20(9, 4)}`
+
+fn f21(x: Int?) -> String:
   if x is not None: `${x + 1}` else: "none"
 
 ista async fn optional() -> String:
-  f1(5) + f1(none)
+  f21(5) + f21(none)
 
-fn f2(x: Int?) -> String:
+fn f22(x: Int?) -> String:
   match x:
     case None: "none"
     case v: `${v + 1}`
 
 ista async fn optional2() -> String:
-  f2(5) + f2(none)
+  f22(5) + f22(none)
 
-fn f3(x: Int | String) -> String:
+fn f23(x: Int | String) -> String:
   if x is 1: "one" else: `${x}`
 
 ista async fn literal() -> String:
-  f3(1) + f3(2) + f3("s")
+  f23(1) + f23(2) + f23("s")
 
-fn f4(x: Int | String) -> String:
+fn f24(x: Int | String) -> String:
   match x:
     case 1: "one"
     case v: `${v}`
 
 ista async fn literal2() -> String:
-  f4(1) + f4(2) + f4("s")
+  f24(1) + f24(2) + f24("s")
 
-fn f5(x: Int | String) -> String:
+fn f25(x: Int | String) -> String:
   if x is Int: `${x + 1}` else: x
 
 ista async fn union() -> String:
-  f5(1) + f5("s")
+  f25(1) + f25("s")
 
-fn f6(x: Int | String) -> String:
+fn f26(x: Int | String) -> String:
   match x:
     case Int as n: `${n + 1}`
     case s: s
 
 ista async fn union2() -> String:
-  f6(1) + f6("s")
+  f26(1) + f26("s")
 
-fn f7(x: any(Stringable)) -> String:
+fn f27(x: any(Stringable)) -> String:
   if x is Int: `${x + 1}` else: x.toString()
 
 ista async fn traitObject() -> String:
-  f7(1) + f7("s")
+  f27(1) + f27("s")
 
-fn f8(x: any(Stringable)) -> String:
+fn f28(x: any(Stringable)) -> String:
   match x:
     case Int as n: `${n + 1}`
     case s: s.toString()
 
 ista async fn traitObject2() -> String:
-  f8(1) + f8("s")
+  f28(1) + f28("s")
 
-fn f9<T>(x: T) -> String:
+fn f29<T>(x: T) -> String:
   if x is Int: `${x + 1}` else: "other"
 
 ista async fn genericInstanceEmptyingMeet() -> String:
-  f9(1) + f9("s")
+  f29(1) + f29("s")
 
-fn f10<T>(x: T) -> String:
+fn f30<T>(x: T) -> String:
   match x:
     case Int as n: `${n + 1}`
     case _: "other"
 
 ista async fn genericInstanceEmptyingMeet2() -> String:
-  f10(1) + f10("s")
+  f30(1) + f30("s")
 
 ista async fn noneCase() -> String:
   const x: Int? = 5
@@ -96,7 +241,7 @@ ista async fn constantNone() -> String:
   const empty: None = none
   if x == empty: "n" else: `${x + 1}`
 
-ista async fn notCase() -> String:
+ista async fn notCase5() -> String:
   const x: Int? = 5
   if not (x is None): `${x + 1}` else: "n"
 
@@ -110,7 +255,7 @@ ista async fn rightSide2() -> String:
   const small = x == none or x < 3
   `${small}`
 
-ista async fn chainedComparison() -> String:
+ista async fn chainedComparison3() -> String:
   const x: Int? = 5
   if none != x < 9: `${x + 1}` else: "n"
 
@@ -120,11 +265,11 @@ ista async fn holdingFailingBothNamesPresent() -> String:
 ista async fn holdingFailingBothNamesPresent2() -> String:
   if a == none or b == none: "n" else: `${a + b}`
 
-fn f21(x: Int | String | Bool) -> String:
+fn f41(x: Int | String | Bool) -> String:
   if x is Int: `${x + 1}` elif x is String: x else: `${not x}`
 
 ista async fn eachLaterElifElseReadWhat() -> String:
-  f21(1) + f21("s") + f21(true)
+  f41(1) + f41("s") + f41(true)
 
 fn next() -> Int?: 2
 
@@ -169,14 +314,94 @@ fn show(p: P) -> String:
 ista async fn teachesEachPassFieldLoopOwn() -> String:
   show(P{a: 1, b: none})
 
-fn f29(x: Int | String) -> String:
+fn f49(x: Int | String) -> String:
   if x is Int: "a" elif x is String: "b" else: "c"
 
 ista async fn runsChainWhoseLastTestNarrowing() -> String:
-  f29(1) + f29("s")
+  f49(1) + f49("s")
 
-@Suite{"narrowing-tests"}
+@Suite{"narrowing-where-tests-hold"}
 fn suite() -> Array<Test>: [
+  test(
+    "a chained comparison"
+    async fn(): assertEq(await chainedComparison(), "y1")
+  )
+  test(
+    "a chained comparison (2)"
+    async fn(): assertEq(await chainedComparison2(), "n1")
+  )
+  test(
+    "an and"
+    async fn(): assertEq(await caseCase(), "y1")
+  )
+  test(
+    "an and (2)"
+    async fn(): assertEq(await caseCase2(), "n1")
+  )
+  test(
+    "an or"
+    async fn(): assertEq(await caseCase3(), "y1")
+  )
+  test(
+    "an or (2)"
+    async fn(): assertEq(await caseCase4(), "y1")
+  )
+  test(
+    "a not"
+    async fn(): assertEq(await notCase(), "y1")
+  )
+  test(
+    "a not (2)"
+    async fn(): assertEq(await notCase2(), "n1")
+  )
+  test(
+    "an is not"
+    async fn(): assertEq(await notCase3(), "y1")
+  )
+  test(
+    "an is not (2)"
+    async fn(): assertEq(await notCase4(), "n1")
+  )
+  test(
+    "a parenthesized is not"
+    async fn(): assertEq(await parenthesizedNot(), "y1")
+  )
+  test(
+    "a parenthesized is not (2)"
+    async fn(): assertEq(await parenthesizedNot2(), "n1")
+  )
+  test(
+    "not of an and, where it fails"
+    async fn(): assertEq(await notWhereFails(), "3|0|0|0|13")
+  )
+  test(
+    "not of an or, where it holds"
+    async fn(): assertEq(await notWhereHolds(), "3|0|0|0|13")
+  )
+  test(
+    "not of a not"
+    async fn(): assertEq(await notNot(), "3|0|0|0|13")
+  )
+  test(
+    "an or in the right of an and"
+    async fn(): assertEq(await right(), "3|0|0|9|13")
+  )
+  test(
+    "elif after an and"
+    async fn(): assertEq(await elifAfter(), "3|0|1|9|13")
+  )
+  test(
+    "elif after an or"
+    async fn(): assertEq(await elifAfter2(), "2|0|0|0|9")
+  )
+  test(
+    "is not in the left of an and"
+    async fn(): assertEq(await notLeft(), "3|0|0|0|13")
+  )
+  test(
+    "is not in the left of an or"
+    async fn(): assertEq(await notLeft2(), "3|0|0|0|13")
+  )
   test(
     "an optional"
     async fn(): assertEq(await optional(), "6none")
@@ -235,7 +460,7 @@ fn suite() -> Array<Test>: [
   )
   test(
     "not"
-    async fn(): assertEq(await notCase(), "6")
+    async fn(): assertEq(await notCase5(), "6")
   )
   test(
     "the right side of and"
@@ -246,8 +471,8 @@ fn suite() -> Array<Test>: [
     async fn(): assertEq(await rightSide2(), "false")
   )
   test(
-    "a chained comparison"
-    async fn(): assertEq(await chainedComparison(), "6")
+    "a chained comparison (3)"
+    async fn(): assertEq(await chainedComparison3(), "6")
   )
   test(
     "and holding, or failing: both names present"

@@ -1,0 +1,508 @@
+# A part is forgotten after a change that may reach it; a part narrows nothing where it may change
+# between the test and the use; a part narrows where a test on it holds; a write through a
+# narrowed part reaches the stored value; an assignment teaches what it assigns; what a pattern’s
+# parts teach (moved from path-reads.test.ts, path-writes.test.ts).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Box:
+  v: Int?
+
+fn id(b: Box?) -> Box?:
+  b
+
+fn clear(self: &Box):
+  self.v = none
+
+fn clr(x: &Int?):
+  x = none
+
+fn clrBox(x: &Box):
+  x.v = none
+
+fn inc(x: &Int):
+  x += 1
+
+fn set(x: &Int?):
+  x = 100
+
+fn op_index(self: Box, key: Int) -> Int: key
+
+fn op_setIndex(self: &Box, key: Int, value: Int):
+  self.v = none
+
+fn reset(self: &Box?):
+  self = none
+
+struct Outer1:
+  b: Box
+
+ista async fn noneCase() -> String:
+  let b = Box{v: 5}
+  if b.v == none: return "n"
+  b.v = none
+  `${b.v ?? 9}`
+
+struct Outer2:
+  b: Box?
+
+ista async fn field() -> String:
+  const b = Box{v: 5}
+  if b.v != none: `${b.v + 1}` else: "n"
+
+struct Outer3:
+  b: Box
+
+ista async fn value() -> String:
+  let b = Box{v: none}
+  b.v = 5
+  `${b.v + 1}`
+
+struct Outer4:
+  b: Box?
+
+ista async fn fieldThroughParentheses() -> String:
+  const b = Box{v: 5}
+  if (b).v != none: `${(b.v) + 1}` else: "n"
+
+struct Outer5:
+  b: Box
+
+ista async fn laterValue() -> String:
+  let b = Box{v: 5}
+  if b.v == none: return "n"
+  b.v = none
+  b.v = 5
+  `${b.v + 1}`
+
+struct Outer6:
+  b: Box?
+
+ista async fn tupleItem() -> String:
+  const t: (Int?, String) = (5, "a")
+  if t.0 != none: `${t.0 + 1}` else: "n"
+
+struct Outer7:
+  b: Box?
+
+ista async fn afterEarlyExit() -> String:
+  const t: (Int?, String) = (5, "a")
+  if t.0 == none: return "n"
+  `${t.0 + 1}`
+
+struct Outer8:
+  b: Box
+
+ista async fn compoundAssignment() -> String:
+  let b = Box{v: 4}
+  if b.v == none: return "n"
+  b.v += 1
+  `${b.v + 1}`
+
+struct Outer9:
+  b: Box?
+
+ista async fn chainedComparison() -> String:
+  const b = Box{v: 5}
+  if none != b.v < 9: `${b.v + 1}` else: "n"
+
+struct Outer10:
+  b: Box
+
+ista async fn writeThroughNarrowedRoot() -> String:
+  let x = id(Box{v: 5})
+  if x == none: return "n"
+  x.v = 5
+  if x.v == none: return "m"
+  `${x.v + 1}`
+
+struct Outer11:
+  b: Box?
+
+ista async fn pathThroughNarrowedPart() -> String:
+  const o = Outer11{b: Box{v: 5}}
+  if o.b != none and o.b.v != none: `${o.b.v + 1}` else: "n"
+
+struct Outer12:
+  b: Box
+
+ista async fn letYBVCReads() -> String:
+  const b = Box{v: 5}
+  if b.v == none: return "n"
+  let y = b.v
+  const z = y + 1
+  y = none
+  `${z}${y ?? 7}`
+
+struct Outer13:
+  b: Box?
+
+fn f13(b: Box) -> Int:
+  if b.v != none: b.v + 1 else: 0
+
+ista async fn valueParameter() -> String:
+  `${f13(Box{v: 5})}${f13(Box{v: none})}`
+
+struct A14:
+  v: Int?
+
+struct B14:
+  w: String
+  v: Int?
+
+fn g<S: { v: Int? }>(s: S) -> Int:
+  if s.v != none: s.v + 1 else: 0
+
+ista async fn readsFieldNameEachInstantiationWherever() -> String:
+  `${g(A14{v: 1})} ${g(B14{w: "w", v: 2})} ${g(B14{w: "w", v: none})}`
+
+struct Outer15:
+  b: Box?
+
+fn f15(b: Box) -> Int:
+  if b is Box{v is Int}: b.v + 1 else: 0
+
+ista async fn structPatternSField() -> String:
+  `${f15(Box{v: 3})}`
+
+struct Outer16:
+  b: Box
+
+ista async fn keepsValueNarrowedWhereOnlyParts() -> String:
+  let b = id(Box{v: 5})
+  if b == none: return "n"
+  b.clear()
+  `${b.v ?? 9}`
+
+struct Outer17:
+  b: Box?
+
+fn f17(t: (Int?, String)) -> Int:
+  if t is (Int, _): t.0 + 1 else: 0
+
+ista async fn tuplePatternSItem() -> String:
+  `${f17((3, "a"))}`
+
+struct Outer18:
+  b: Box
+
+ista async fn forgetsRootLoopPassesWholeMethod() -> String:
+  let b = id(Box{v: 5})
+  if b == none: return "n"
+  let s = ""
+  for i in 0..2:
+    s = s + `${b?.v ?? 0}`
+    b.reset()
+  s
+
+struct Outer19:
+  b: Box?
+
+fn f19(b: Box) -> Int:
+  match b:
+    case Box{v is Int}: b.v + 1
+    case _: 0
+
+ista async fn caseSPattern() -> String:
+  `${f19(Box{v: 3})}`
+
+struct Outer20:
+  b: Box
+
+ista async fn forgetsPartLoopPassesWholeMethod() -> String:
+  let o = (id(Box{v: 5}), 1)
+  if o.0 == none: return "n"
+  let s = ""
+  for i in 0..2:
+    s = s + `${o.0?.v ?? 0}`
+    o.0.reset()
+  s
+
+struct Outer21:
+  b: Box?
+
+fn f21(x: Box | Int) -> Int:
+  if x is Box{v is Int}: x.v + 1 else: 0
+
+ista async fn unionSubject() -> String:
+  `${f21(Box{v: 3})}`
+
+struct A22 { v: Int }
+
+struct B22 { w: Int }
+
+fn mk() -> A22 | B22 | None: A22{v: 1}
+
+fn m(self: &(A22 | B22)):
+  self = B22{w: 2}
+
+fn m(self: &(A22 | B22 | None)):
+  self = none
+
+ista async fn forgetsWhatLoopPassesWholeHowever() -> String:
+  let x = mk()
+  if x == none: return "n"
+  let s = ""
+  for i in 0..2:
+    s = s + (if x is A22: "a" elif x is B22: `${x.w}` else: "n")
+    if x is A22: x.m()
+  s
+
+struct Outer23:
+  b: Box?
+
+fn f23(x: Box?) -> Int:
+  if x is Box{v is Int}: x.v + 1 else: 0
+
+ista async fn optionalSubject() -> String:
+  `${f23(Box{v: 3})}`
+
+struct Outer24:
+  b: Box
+
+ista async fn twice() -> String:
+  let b = Box{v: 1}
+  if b.v != none:
+    inc(&b.v)
+    inc(&b.v)
+  `${b.v}`
+
+struct Outer25:
+  b: Box?
+
+struct Pair<A, B>:
+  a: A
+  b: B
+
+fn f25(p: Pair<Int?, Int?>) -> Int:
+  if p is Pair{a is Int, b is Int}: p.a + p.b else: 0
+
+ista async fn genericStructSFields() -> String:
+  `${f25(Pair{a: 1, b: 3})}`
+
+struct Outer26:
+  b: Box
+
+ista async fn declared() -> String:
+  let b = Box{v: 1}
+  if b.v != none:
+    set(&b.v)
+  `${b.v}`
+
+struct Outer27:
+  b: Box?
+
+fn f27(t: ((Int?, Int?), Int?)) -> Int:
+  if t is ((Int, Int), _): t.0.0 + t.0.1 else: 0
+
+ista async fn nestedTuple() -> String:
+  `${f27(((1, 3), 3))}`
+
+struct Outer28:
+  b: Box
+
+ista async fn nestedPartCompoundAssigned() -> String:
+  let o = Outer28{b: Box{v: 1}}
+  if o.b.v != none:
+    o.b.v += 5
+    inc(&o.b.v)
+    o.b.v = o.b.v + 1
+  `${o.b.v}`
+
+struct Outer29:
+  b: Box?
+
+fn f29(b: Box) -> Int:
+  match b:
+    case Box{v is Int} if b.v > 3: b.v
+    case Box{v is Int as q}: q + b.v - 2
+    case _: 0
+
+ista async fn caseSGuard() -> String:
+  `${f29(Box{v: 3})}`
+
+struct Outer30:
+  b: Box
+
+ista async fn tupleItems() -> String:
+  let t: (Int?, Int?) = (1, 2)
+  if t.0 != none and t.1 != none:
+    t.0 += t.1
+    inc(&t.1)
+  `${t.0} ${t.1}`
+
+struct Outer31:
+  b: Box?
+
+fn f31(t: (Int?, Int?)) -> Int:
+  if t is not (Int, _): return 0
+  t.0 + 1
+
+ista async fn earlyExitNot() -> String:
+  `${f31((3, 2))}`
+
+struct Outer32:
+  b: Box
+
+ista async fn eachPassLoopNarrowing() -> String:
+  let b = Box{v: 3}
+  let total = 0
+  while b.v != none:
+    total += b.v
+    if total > 5: b.v = none
+    else: b.v = b.v + 1
+  `${total}`
+
+trait HasV:
+  v: Int?
+
+struct Stored:
+  v: Int?
+
+struct Calc:
+  seed: Int
+
+fn get v(self: Calc) -> Int?:
+  none
+
+fn useV<S: HasV>(s: S) -> Int:
+  if s.v != none: (s.v ?? 0) + 1 else: 0
+
+ista async fn readsRequiredFieldGetterMeetsGetter() -> String:
+  `${useV(Stored{v: 1})} ${useV(Calc{seed: 1})}`
+
+@Suite{"narrowing-paths"}
+fn suite() -> Array<Test>: [
+  test(
+    "none"
+    async fn(): assertEq(await noneCase(), "9")
+  )
+  test(
+    "a field"
+    async fn(): assertEq(await field(), "6")
+  )
+  test(
+    "a value"
+    async fn(): assertEq(await value(), "6")
+  )
+  test(
+    "a field through parentheses"
+    async fn(): assertEq(await fieldThroughParentheses(), "6")
+  )
+  test(
+    "a later value"
+    async fn(): assertEq(await laterValue(), "6")
+  )
+  test(
+    "a tuple item"
+    async fn(): assertEq(await tupleItem(), "6")
+  )
+  test(
+    "after an early exit"
+    async fn(): assertEq(await afterEarlyExit(), "6")
+  )
+  test(
+    "a compound assignment"
+    async fn(): assertEq(await compoundAssignment(), "6")
+  )
+  test(
+    "a chained comparison"
+    async fn(): assertEq(await chainedComparison(), "6")
+  )
+  test(
+    "a write through a narrowed root"
+    async fn(): assertEq(await writeThroughNarrowedRoot(), "6")
+  )
+  test(
+    "a path through a narrowed part"
+    async fn(): assertEq(await pathThroughNarrowedPart(), "6")
+  )
+  test(
+    "let y = b.v, as C# reads it"
+    async fn(): assertEq(await letYBVCReads(), "67")
+  )
+  test(
+    "of a by-value parameter"
+    async fn(): assertEq(await valueParameter(), "60")
+  )
+  test(
+    "reads the field by name in each instantiation, wherever it lies"
+    async fn(): assertEq(await readsFieldNameEachInstantiationWherever(), "2 3 0")
+  )
+  test(
+    "a struct pattern’s field"
+    async fn(): assertEq(await structPatternSField(), "4")
+  )
+  test(
+    "keeps the value narrowed where only its parts may change"
+    async fn(): assertEq(await keepsValueNarrowedWhereOnlyParts(), "9")
+  )
+  test(
+    "a tuple pattern’s item"
+    async fn(): assertEq(await tuplePatternSItem(), "4")
+  )
+  test(
+    "forgets its root a loop passes whole to a method its declared type alone has"
+    async fn(): assertEq(await forgetsRootLoopPassesWholeMethod(), "50")
+  )
+  test(
+    "a case’s pattern"
+    async fn(): assertEq(await caseSPattern(), "4")
+  )
+  test(
+    "forgets a part a loop passes whole to a method its declared type alone has"
+    async fn(): assertEq(await forgetsPartLoopPassesWholeMethod(), "50")
+  )
+  test(
+    "a union subject"
+    async fn(): assertEq(await unionSubject(), "4")
+  )
+  test(
+    "forgets what a loop passes whole however its start reads it, as its declared type names the method"
+    async fn(): assertEq(await forgetsWhatLoopPassesWholeHowever(), "an")
+  )
+  test(
+    "an optional subject"
+    async fn(): assertEq(await optionalSubject(), "4")
+  )
+  test(
+    "by & twice"
+    async fn(): assertEq(await twice(), "3")
+  )
+  test(
+    "a generic struct’s fields"
+    async fn(): assertEq(await genericStructSFields(), "4")
+  )
+  test(
+    "by & as declared"
+    async fn(): assertEq(await declared(), "100")
+  )
+  test(
+    "a nested tuple"
+    async fn(): assertEq(await nestedTuple(), "4")
+  )
+  test(
+    "a nested part, compound, by & and assigned"
+    async fn(): assertEq(await nestedPartCompoundAssigned(), "8")
+  )
+  test(
+    "a case’s guard"
+    async fn(): assertEq(await caseSGuard(), "4")
+  )
+  test(
+    "tuple items"
+    async fn(): assertEq(await tupleItems(), "3 3")
+  )
+  test(
+    "an early exit on is not"
+    async fn(): assertEq(await earlyExitNot(), "4")
+  )
+  test(
+    "each pass of a loop narrowing it"
+    async fn(): assertEq(await eachPassLoopNarrowing(), "7")
+  )
+  test(
+    "reads a required field a getter meets as the getter gives it"
+    async fn(): assertEq(await readsRequiredFieldGetterMeetsGetter(), "2 0")
+  )
+]

@@ -1,4 +1,5 @@
-# Checking accepts; checking reports (moved from check.test.ts).
+# Checking accepts; checking reports; top-level constants hold only what compile time computes
+# (moved from check.test.ts).
 
 # a top-level constant computed by a call
 fn g(): 1
@@ -28,3 +29,27 @@ const origin = P5{x: zero, y: -1}
 const zero = 0
 
 fn topLevelConstantsUsedFunctionsEach() -> Int: origin.x + origin.y
+
+# refuse a call, whatever else reports it
+fn one() -> Int: 1
+
+const x6 = one()
+#~^ 5026 `one()`
+
+# refuse a tuple element, whatever else reports it
+const t = (1, 2)
+
+const x7 = t.0
+#~^ 5026 `t.0`
+
+# refuse a map literal of a type other than Map, which calls its functions, whatever else reports
+# it
+struct Bag {}
+
+fn Bag.default() -> Bag: Bag
+
+fn op_setIndex(self: &Bag, key: Int, value: Int):
+  return
+
+const b: Bag = [1: 1]
+#~^ 5026 `[1: 1]`

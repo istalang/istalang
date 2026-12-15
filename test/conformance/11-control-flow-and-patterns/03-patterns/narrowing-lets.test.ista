@@ -295,7 +295,7 @@ ista async fn methodDeclaredTypeSReceiverTakes() -> String:
     b.reset()
   `${b == none}`
 
-@Suite{"let-narrowing"}
+@Suite{"narrowing-lets"}
 fn suite() -> Array<Test>: [
   test(
     "by an assignment"

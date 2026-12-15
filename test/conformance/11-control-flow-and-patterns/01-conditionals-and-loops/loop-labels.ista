@@ -1,12 +1,8 @@
-# Iterate; labels (moved from loops.test.ts).
+# Labels (moved from loops.test.ts).
 
 ista async fn job() -> Int: 1
 
 struct Point { x: Int, y: Int }
-
-struct P { x: Int }
-
-struct Wrap<T> { inner: T }
 
 # accept a label spelled like its function
 ista fn subject1(c: Bool, n: Int, s: String):

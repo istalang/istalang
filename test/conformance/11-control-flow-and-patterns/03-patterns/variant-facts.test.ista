@@ -1,10 +1,12 @@
 # A callee that may change a proven value forgets its variant; a name a pattern binds learns the
-# variant it proves of its part; a proof on a union of two enums; a proven variant’s fields are
-# read-only; a proven variant’s fields beside its type’s members; a value no test proved to hold
-# one variant reads none; a value proved to hold one variant reads its fields; an optional proved
-# to hold one variant of its enum; no variant left of a union’s enum member leaves its other
-# members; the variant left of a union holding the enum, whatever order its tests ran in; the
-# variants a test left decide as a type would (moved from variant-facts.test.ts).
+# variant it proves of its part; a pattern’s type arguments on a subject narrowed out of its
+# union; a proof on a union of two enums; a proven variant’s fields are read-only; a proven
+# variant’s fields beside its type’s members; a value no test proved to hold one variant reads
+# none; a value proved to hold one variant reads its fields; a variant fact travels as a type fact
+# does; an optional proved to hold one variant of its enum; no variant left of a union’s enum
+# member leaves its other members; the variant left of a union holding the enum, whatever order
+# its tests ran in; the variants a test left decide as a type would; variants tests left sharing a
+# field of one type read it (moved from variant-facts.test.ts, variant-reach.test.ts).
 
 import assertEq, Suite, Test, test from '/std/testing'
 
