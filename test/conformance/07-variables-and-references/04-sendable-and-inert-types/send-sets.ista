@@ -1,0 +1,113 @@
+#@ spec: §6.4
+# A function's sendability is a set of what tethers it (§7.4, §6.4): a `Send` within `Captures`,
+# covariant, so a sendable function fits where an inert or plain one is expected, an inert one where
+# a plain one is, and `Disposing` alone names neither sendable nor inert. A wrapper keeping `S` is
+# sendable exactly when its argument is; one beside an inert capture is `S | Tethered`, never
+# sendable. A struct is covariant in a `Send` parameter. A `Send` parameter nothing bounds settles
+# on its written default, else asks for it. Sendability is a type, never a string.
+
+shared struct Model { count: Int = 0 }
+fn takeSendable(f: Fn<(), Int, Never, Never>) -> Int: f()
+fn takeInert(f: Fn<(), Int, Never, Tethered>) -> Int: f()
+fn takePlain(f: fn() -> Int) -> Int: f()
+fn takeDisposing(f: Fn<(), Int, Never, Disposing>) -> Int: f()
+fn keepInert(x: any(Inert)): ()
+fn isSendable<T: Sendable>(x: T) -> Int: 1
+fn isInert<T: Inert>(x: T) -> Int: 1
+fn wrapAll<S: Captures>(esc f: Fn<(), Int, Never, S>, n: Int) -> Fn<(), Int, Never, S>:
+  fn() -> Int: f() + n
+fn wrapOver<S: Captures>(esc f: Fn<(), Int, Never, S>, m: Model) -> Fn<(), Int, Never, S | Tethered>:
+  fn() -> Int: f() + m->count
+
+# A function of a written sendability given where another is taken.
+fn given1(g: sendable fn() -> Int) -> Int: takeSendable(g)
+fn given2(g: sendable fn() -> Int) -> Int: takeInert(g)
+fn given3(g: sendable fn() -> Int) -> Int: takePlain(g)
+fn given4(g: inert fn() -> Int) -> Int: takePlain(g)
+fn given5(g: inert fn() -> Int) -> Int: takeSendable(g)
+#~^ 5001 `g`
+fn given6(g: fn() -> Int) -> Int: takeInert(g)
+#~^ 5001 `g`
+fn given7(g: sendable fn() -> Int) -> Int: takeDisposing(g)
+fn given8(g: inert fn() -> Int) -> Int: takeDisposing(g)
+#~^ 5001 `g`
+fn given9(g: fn() -> Int) -> Int: takeDisposing(g)
+#~^ 5001 `g`
+
+# `Disposing` alone is a type, neither sendable nor inert.
+fn keptTethered(g: Fn<(), Int, Never, Tethered>): keepInert(g)
+fn keptDisposing(g: Fn<(), Int, Never, Disposing>): keepInert(g)
+#~^ 5001 `g`
+
+# A wrapper's sendability, by what it keeps and what it captures.
+fn wrapUnion<S: Captures>(esc f: Fn<(), Int, Never, S>, m: Model) -> Fn<(), Int, Never, S | Tethered>:
+  fn() -> Int: f() + m->count
+fn wrapKeepingS<S: Captures>(esc f: Fn<(), Int, Never, S>, m: Model) -> Fn<(), Int, Never, S>:
+  fn() -> Int: f() + m->count
+  #~^ 5001 `fn() -> Int: f() + m->count`
+
+# Old string spellings name no sendability, nor does `Sendability`.
+fn sendableString(x: Fn<(), Int, Never, "sendable">) -> Int: 1
+#~^ 5134 `Fn<(), Int, Never, "sendable">`
+fn inertString(x: Fn<(), Int, Never, "inert">) -> Int: 1
+#~^ 5134 `Fn<(), Int, Never, "inert">`
+fn plainString(x: Fn<(), Int, Never, "plain">) -> Int: 1
+#~^ 5134 `Fn<(), Int, Never, "plain">`
+fn sendabilityType<S in Sendability>(x: Fn<(), Int, Never, S>) -> Int: 1
+#~^ 4000 `Sendability`
+
+# Sendability through generics, traits and closures.
+fn needSendable(f: sendable fn() -> Int) -> Int: f()
+fn needInert(f: inert fn() -> Int) -> Int: f()
+fn needPlain(f: fn() -> Int) -> Int: f()
+fn needDisposing(f: Fn<(), Int, Never, Disposing>) -> Int: f()
+fn through10(g: sendable fn() -> Int, m: Model) -> Int: needSendable(wrapAll(g, 1))
+fn through11(g: inert fn() -> Int, m: Model) -> Int: needSendable(wrapAll(g, 1))
+#~^ 5001 `wrapAll(g, 1)`
+fn through12(g: fn() -> Int, m: Model) -> Int: needSendable(wrapAll(g, 1))
+#~^ 5001 `wrapAll(g, 1)`
+fn through13(g: sendable fn() -> Int, m: Model) -> Int: needInert(wrapOver(g, m))
+fn through14(g: inert fn() -> Int, m: Model) -> Int: needInert(wrapOver(g, m))
+fn through15(g: fn() -> Int, m: Model) -> Int: needInert(wrapOver(g, m))
+#~^ 5001 `wrapOver(g, m)`
+fn through16(g: Fn<(), Int, Never, Disposing>, m: Model) -> Int: needPlain(wrapOver(g, m))
+fn through17(g: Fn<(), Int, Never, Disposing>, m: Model) -> Int: needDisposing(wrapOver(g, m))
+#~^ 5001 `wrapOver(g, m)`
+fn through18(g: sendable fn() -> Int, m: Model) -> Int: needSendable(wrapOver(g, m))
+#~^ 5380 `needSendable(wrapOver(g, m))`
+fn through19(g: sendable fn() -> Int, m: Model) -> Int: isSendable(g)
+fn through20(g: sendable fn() -> Int, m: Model) -> Int: isInert(g)
+fn through21(g: inert fn() -> Int, m: Model) -> Int: isSendable(g)
+#~^ 5101 `isSendable(g)`
+fn through22(g: inert fn() -> Int, m: Model) -> Int: isInert(g)
+fn through23(g: fn() -> Int, m: Model) -> Int: isInert(g)
+#~^ 5101 `isInert(g)`
+fn through24(g: Fn<(), Int, Never, Disposing>, m: Model) -> Int: isInert(g)
+#~^ 5101 `isInert(g)`
+fn through25(g: Fn<(), Int, Never, Disposing>, m: Model) -> Int: isSendable(g)
+#~^ 5101 `isSendable(g)`
+fn through26(g: sendable fn() -> Int, m: Model) -> Int: needSendable(fn() -> Int: g())
+fn through27(g: inert fn() -> Int, m: Model) -> Int: needInert(fn() -> Int: g())
+fn through28(g: inert fn() -> Int, m: Model) -> Int: needSendable(fn() -> Int: g())
+#~^ 5644 `g`
+fn through29(g: fn() -> Int, m: Model) -> Int: needInert(fn() -> Int: g())
+#~^ 5644 `g`
+fn through30(g: Fn<(), Int, Never, Disposing>, m: Model) -> Int: needPlain(fn() -> Int: g())
+fn through31(g: Fn<(), Int, Never, Disposing>, m: Model) -> Int: needInert(fn() -> Int: g())
+#~^ 5644 `g`
+
+# A struct is covariant in a `Send` parameter.
+struct SendBox<S: Captures> { f: Fn<(), Int, Never, S> }
+fn wantsPlain(h: SendBox<Captures>) -> Int: 1
+fn wantsSendable(h: SendBox<Never>) -> Int: 1
+fn sendableBoxAsPlain(h: SendBox<Never>) -> Int: wantsPlain(h)
+fn plainBoxAsSendable(h: SendBox<Captures>) -> Int: wantsSendable(h)
+#~^ 5001 `h`
+
+# A `Send` parameter nothing bounds settles on its written default, else asks for it.
+fn mkDefault<S: Captures = Never>() -> Fn<(), Int, Never, S>: fn() -> Int: 1
+fn mkNoDefault<S: Captures>() -> Fn<(), Int, Never, S>: fn() -> Int: 1
+fn useSendable(f: sendable fn() -> Int) -> Int: f()
+fn settlesByDefault() -> Int: useSendable(mkDefault())
+fn asksForDefault() -> Int: mkNoDefault()()
+#~^ 5100 `mkNoDefault()`
