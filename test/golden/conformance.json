@@ -15,28 +15,13 @@
     "frame": "at /pkg/10-expressions-and-operators/02-operators/panic-stepped-replace._main (/pkg/10-expressions-and-operators/02-operators/panic-stepped-replace:11:3)"
   },
   "11-control-flow-and-patterns/02-field-loops/field-loop-cells.ista": {
-    "logs": [
-      "info visit a {}",
-      "info visit b {}",
-      "info disposed 7 {}",
-      "info after walk {}"
-    ]
+    "logs": ["info visit a {}", "info visit b {}", "info disposed 7 {}", "info after walk {}"]
   },
   "11-control-flow-and-patterns/02-field-loops/field-loop-lifetimes.ista": {
-    "logs": [
-      "info visit a {}",
-      "info visit b {}",
-      "info disposed 7 {}",
-      "info after walk {}"
-    ]
+    "logs": ["info visit a {}", "info visit b {}", "info disposed 7 {}", "info after walk {}"]
   },
   "11-control-flow-and-patterns/02-field-loops/field-loop-reads.ista": {
-    "logs": [
-      "info int 1 {}",
-      "info other b {}",
-      "info disposed 7 {}",
-      "info after walk {}"
-    ]
+    "logs": ["info int 1 {}", "info other b {}", "info disposed 7 {}", "info after walk {}"]
   },
   "12-errors-and-panics/00-errors-and-panics/live-eager-panic.ista": {
     "frame": "at /pkg/12-errors-and-panics/00-errors-and-panics/live-eager-panic.inner (/pkg/12-errors-and-panics/00-errors-and-panics/live-eager-panic:9:3)"
