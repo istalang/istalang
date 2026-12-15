@@ -9,23 +9,25 @@
  *   knows nothing of the others. They run in turn until none changes the entry, then its registers
  *   are renumbered.
  * - **Per entry and pure:** an entry's result depends on it and the types alone, so the order
- *   entries come in changes nothing, and running the optimizer again changes nothing.
+ *   entries come in changes nothing, and running the optimizer again changes nothing. It is
+ *   optimized once per content in a process, whichever program asks (shared-entries.ts).
  * - Every result passes the verifiers (definition/validation/), which the tests hold it to.
  */
 
 import type { CodeFunction } from '../../definition/tables/functions.ts';
 import type { Definition } from '../../definition/tables/index.ts';
+import { runTablesOf } from '../../definition/tables/run-tables.ts';
 import type { RunType } from '../../definition/tables/types.ts';
-import { memo } from '../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import { withCoalescedRegisters } from './coalescing.ts';
-import { withCompactRegisters } from './compaction.ts';
-import { withoutDeadCode } from './dead-code.ts';
-import { withEarlyReleases } from './early-releases.ts';
 import { type EntryFacts, entryFacts } from './entry-facts.ts';
-import { withExactReleases } from './exact-releases.ts';
-import { withThreadedJumps } from './jumps.ts';
-import { withoutUnreachableCode } from './unreachable-code.ts';
+import { sharedAcrossPrograms } from './shared-entries.ts';
+import { withCoalescedRegisters } from './transformations/coalescing.ts';
+import { withCompactRegisters } from './transformations/compaction.ts';
+import { withoutDeadCode } from './transformations/dead-code.ts';
+import { withEarlyReleases } from './transformations/early-releases.ts';
+import { withExactReleases } from './transformations/exact-releases.ts';
+import { withThreadedJumps } from './transformations/jumps.ts';
+import { withoutUnreachableCode } from './transformations/unreachable-code.ts';
 
 /** One transformation of a code entry, reading the facts of the entry as it stands. */
 type Transformation = (code: CodeFunction, facts: EntryFacts) => CodeFunction;
@@ -50,23 +52,24 @@ const transformations: readonly Transformation[] = [
  */
 const roundLimit = 10_000;
 
-// By types first: lowering reuses a std entry's object across programs, whose type tables differ.
-const optimizedEntries = new WeakMap<readonly RunType[], WeakMap<CodeFunction, CodeFunction>>();
+const optimizedShared = sharedAcrossPrograms(optimizedEntry);
 
 /** `definition` with each code entry optimized (the banner). */
 export function optimize(definition: Definition): Definition {
-  const { types } = definition;
-  const byCode = memo(optimizedEntries, types, () => new WeakMap<CodeFunction, CodeFunction>());
+  const { types } = runTablesOf(definition);
   return {
     ...definition,
     functions: definition.functions.map((entry) =>
-      entry.kind === 'code' ? memo(byCode, entry, () => optimizedEntry(entry, types)) : entry,
+      entry.kind === 'code' ? optimizedShared(entry, types) : entry,
     ),
   };
 }
 
-/** `code` with every transformation run until none changes it, its registers then renumbered. */
-function optimizedEntry(code: CodeFunction, types: readonly RunType[]): CodeFunction {
+/**
+ * `code` with every transformation run until none changes it, its registers then renumbered: the
+ * optimization `optimize` shares across programs, which tests hold the sharing to.
+ */
+export function optimizedEntry(code: CodeFunction, types: readonly RunType[]): CodeFunction {
   let current = code;
   for (let round = 0; round < roundLimit; round += 1) {
     const before = current;

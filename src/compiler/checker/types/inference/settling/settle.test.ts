@@ -9,11 +9,12 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { mainGives } from '../../../../../stdlib/prelude/prelude.test-kit.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
-import { checkedAfterStd, compiledDefinition, diagnosedAt } from '../../../../compile.test-kit.ts';
+import { compiledDefinition, diagnosedAt } from '../../../../compile.test-kit.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { Call } from '../../../../syntax/expressions/calls/index.ts';
 import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
+import { checkProgram } from '../../../check.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { checkedMain } from '../../../lookup/lookup.test-kit.ts';
 import { typeText } from '../../text/type-text.ts';
@@ -274,7 +275,7 @@ describe('a call checking without an expected type', () => {
  */
 function instantiationsOf(name: string, main: string): readonly string[] {
   const program = stdProgramOf({ main });
-  const checker = checkedAfterStd(program);
+  const checker = checkProgram(program);
   const module = idOf('main');
   const tree = program.modules.get(module)?.tree;
   const callers = (tree === undefined ? [] : nodesUnder(tree, tree.root)).filter(

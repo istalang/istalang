@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
-import { checkedAfterStd, diagnosedAt } from '../../../../compile.test-kit.ts';
+import { diagnosedAt } from '../../../../compile.test-kit.ts';
 import { reportedCodes } from '../../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 
@@ -71,7 +71,6 @@ describe('a wider struct where a struct type is expected (§5.2)', () => {
 describe('the wider-struct report', () => {
   const argumentsFor = (line: string) => {
     const program = stdProgramOf({ 'main.ista': [...structs, line, ''].join('\n') });
-    checkedAfterStd(program);
     return diagnosedAt(program, 'main.ista').diagnostics.map((each) =>
       widerStruct.argumentsOf(each),
     );

@@ -13,7 +13,7 @@ import {
 } from '../../../../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { mainGives } from '../../../../../stdlib/prelude/prelude.test-kit.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
-import { checkedAfterStd, diagnosedAt } from '../../../../compile.test-kit.ts';
+import { diagnosedAt } from '../../../../compile.test-kit.ts';
 import { programModule } from '../../../../program/modules.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import { functionsOf } from '../../../../syntax/declarations/field-defaults.ts';
@@ -386,7 +386,7 @@ describe('records', () => {
   it('never keep a variable, over the corpus', { timeout: slowTestTimeout }, () => {
     for (const { text } of [...runPrograms, ...invalidPrograms]) {
       const program = stdProgramOf({ 'main.ista': text });
-      const checker = checkedAfterStd(program);
+      const checker = checkProgram(program);
       const { tree } = programModule(program, idOf('main.ista'));
       for (const declaration of functionsOf(tree.root)) {
         const body = checker.bodyOf(declaration);

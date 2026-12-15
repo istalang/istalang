@@ -11,7 +11,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
-import { checkedAfterStd, diagnosedAt } from '../../../../compile.test-kit.ts';
+import { diagnosedAt } from '../../../../compile.test-kit.ts';
 import { relatedReported, reported } from '../../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { inF } from './open-locals.test-kit.ts';
@@ -21,7 +21,6 @@ const { emptyCollection, localUses, noMember } = checkerDiagnostics;
 /** The messages reported for `text` as module `main.ista`. */
 function messagesOf(text: string): readonly string[] {
   const program = stdProgramOf({ 'main.ista': text });
-  checkedAfterStd(program);
   return diagnosedAt(program, 'main.ista').diagnostics.map(({ message }) => message);
 }
 

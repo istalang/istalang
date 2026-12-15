@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-12-13
+last_updated: 2026-12-15
 tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 ---
 
@@ -44,7 +44,7 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - sweep every name the binder resolved over the corpus and std modules → `boundCorpus`, `resolvedNames` (`src/compiler/binder/bind.test-kit.ts`)
 - check a `main.ista` snippet with all std modules, or any module of several such as a test module (`reportedAt`), or wrap statements in a function → `reported`, `reportedAt`, `inFunction`; a checker apart from `checkProgram`'s, and its diagnostics by module → `checkedApart`, `diagnosticsOf` (`src/compiler/checker/check.test-kit.ts`)
 - check revision after revision of an edited program, each checker from the one before, beside checkers made afresh → `revisionsOf`, `checkedRevision`, `answeredBothWays`, `bodiesChecked`, `answered` (`src/compiler/checker/revisions.test-kit.ts`)
-- check many small `stdProgramOf` programs, each checker taking over the std modules' results checked once per file → `checkedAfterStd` (`src/compiler/compile.test-kit.ts`)
+- check a `stdProgramOf` program, its checker checking of the std modules only what the program asks of them → `checkProgram` (`src/compiler/checker/check.ts`); never check the whole std up front, which costs seconds per worker and pays back only over hundreds of programs
 - ask a checked `main.ista` by names as written, ask every query a tool may ask of a node, or compare two checkers' answers at every node of a module → `checkedMain`, `answersAt`, `spelledAnswers` (`src/compiler/checker/lookup/lookup.test-kit.ts`)
 - check a rule across every std module at once → `everyStdModule` (`src/stdlib/std-modules.test-kit.ts`)
 - compile in-memory sources to a `Definition` or its encoding (a program text checked after the std modules and compiled once per file) → `compiledDefinition`, `mainDefinition`, `compiledEncoded`, `diagnosedAt` (`src/compiler/compile.test-kit.ts`)
@@ -65,7 +65,8 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - a Definition without where its code stands (spans, line starts), to compare two layouts of one program → `withoutPlaces` (`src/definition/definition.test-kit.ts`); a program's diagnostics positions aside → `diagnosticsWithoutPlaces` (`src/compiler/compile.test-kit.ts`)
 - a Definition's verified code with a dropped let-go or a dropped or doubled hold, which the verifier must refuse → `brokenMutants` (`src/definition/validation/ownership.test-kit.ts`)
 - read what a run shows as a pipeline-independent observation (ending, log lines, host-call lines) → `Observation`, `logLine`, `hostCallLine`, `panicEnding` (`test/golden/observation.ts`)
-- time the build (`dist/`), the code that ships, in a benchmark, not the sources through vitest's module runner → `built`; the build's folder, for a file written or read there → `distRoot` (`test/built-modules.test-kit.ts`)
+- time the build (`dist/`), the code that ships, in a benchmark, not the sources through vitest's module runner → `built`; the build's folder, for a file written or read there → `distRoot` (`test/built-modules.test-kit.ts`); only the slow project builds it, so a test using either is named `*.slow.test.ts`, and a quick one asking fails
+- run a test in the slow tier, which `npm test` skips: whole-corpus work → `*.sweep.test.ts`; the build run as users run it, Git repositories or a whole example app → `*.slow.test.ts` (`vitest.config.ts`)
 - time a Definition as `ista build` builds it → `builtProgram` (`src/live/built-program.test-kit.ts`); the programs the live benchmarks time, which an ordinary test runs once since benchmarks never run in `verify` → `intLoop`, `mixByHand`, `supplierDemo`, `supplierForm`, `startedForm`; what a browser receives for a start (reached entries, their JavaScript raw and minified+brotli, the built module, entries per generic declaration) and its printed form → `deliveryOf`, `deliveryReport` (`src/live/bench-programs.test-kit.ts`)
 - the functions, types and constants a Definition's starts reach through every reference but an entry's `==`-only `body` → `reachedFromStarts` (`src/definition/reached.test-kit.ts`); one code entry's JavaScript → `emittedFunction` (`src/codegen/emit.ts`); a built module loaded from inside the package → `builtProgram` (`src/live/built-program.test-kit.ts`); how its `main` ends (finished text, panic or kind), to compare a debug and a release build → `endedAs` (same file)
 - generate canonical JSON values or non-canonical JSON texts → `exactJson`, `reverseKeys`, `looseText` (`src/definition/formats/codec.test-kit.ts`)

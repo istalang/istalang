@@ -3,8 +3,8 @@ description: the optimizer pass between lowering and codegen — where it runs, 
 owner: toolchain
 status: active
 applies_to: src/compiler/optimizer
-last_verified: 2026-12-14
-last_updated: 2026-12-14
+last_verified: 2026-12-15
+last_updated: 2026-12-15
 tags: [optimizer, compiler, definition, lifetimes]
 ---
 
@@ -20,7 +20,7 @@ optimized.
 
 ## Shape
 
-- **One coordinator.** `index.ts` runs a fixed list of transformations per code entry to a
+- **One coordinator.** `index.ts` runs a fixed list of transformations (`transformations/`) per code entry to a
   fixpoint, then compacts registers; it alone knows their order. Each transformation is one module
   taking a code entry and its facts and returning a code entry, knowing nothing of its neighbours.
 - **Facts are derived, never kept** (`entry-facts.ts`): owning, pinned and observable registers,
@@ -31,6 +31,10 @@ optimized.
   adds instructions with every label and debug span in step; `withRegisters` renames registers. A
   label at a deleted instruction lands on the next kept one, sound because every deletable
   instruction falls through or no path reaches it. No transformation remaps by hand.
+- **Optimized once per content in a process** (`shared-entries.ts`): an entry's code and the types
+  it reaches, renumbered in the order a walk meets their references, key a bounded cache of what the
+  pass edits (registers, instructions, spans), so the std entries every program reaches are
+  optimized once. Sound because optimizing commutes with renumbering, a property the tests hold.
 - **The pass is the one home** of exact releases (codegen prints a let-go as written) and of
   removing a jump to the next instruction (lowering writes every jump). Lowering's dropped code
   declares none of its registers (`DroppedCode.registersLeft`): folding compares instances by it,
@@ -49,5 +53,7 @@ optimized.
 - **Parameters an entry owns** (`ownsParameters`) start every analysis as owned.
 - **Deterministic and settled:** each entry is optimized alone, so order changes nothing, and
   optimizing an optimized Definition changes nothing.
+- **Blind to numbering:** a result depends on what an entry's references name, never on the
+  numbers its tables give them, so a renumbered entry optimizes to the renumbered result.
 
 Adding a transformation: `docs/reuse/lowering-and-ir.md`, "Add an optimization".

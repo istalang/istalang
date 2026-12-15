@@ -14,7 +14,7 @@ import { runPrograms } from '../../../test/corpus/programs.ts';
 import { slowTestTimeout } from '../../../test/timeouts.ts';
 import { reportedOnce } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
-import { checkedAfterStd, diagnosedAt } from '../compile.test-kit.ts';
+import { diagnosedAt } from '../compile.test-kit.ts';
 import { parseText } from '../parser/parse.test-kit.ts';
 import { lastName } from '../syntax/tree/node.ts';
 import { spanIn } from '../syntax/tree/positions.ts';
@@ -75,7 +75,6 @@ const cuts = runPrograms.flatMap(({ name, text }) =>
  */
 function reportedAtCut({ text, from, at }: Cut): readonly string[] {
   const program = stdProgramOf({ 'main.ista': text });
-  checkedAfterStd(program);
   const { diagnostics } = diagnosedAt(program, 'main.ista');
   return diagnostics
     .filter(({ code, span }) => code >= 3000 && span.start >= from && span.start <= at)

@@ -23,7 +23,7 @@ import { clientOf, initializeParams } from './lsp.test-kit.ts';
 
 /** `ista lsp --stdio` started in `root`, with a client connected to its pipes. */
 function startedServer(root: string) {
-  return clientOf(spawn(process.execPath, [builtCli, 'lsp', '--stdio'], { cwd: root }));
+  return clientOf(spawn(process.execPath, [builtCli(), 'lsp', '--stdio'], { cwd: root }));
 }
 
 describe('ista lsp', () => {
@@ -53,7 +53,7 @@ describe('ista lsp', () => {
 
   it('ends when its input does, as when the editor that started it is gone', async () => {
     const root = tempProject({});
-    const server = spawn(process.execPath, [builtCli, 'lsp'], { cwd: root });
+    const server = spawn(process.execPath, [builtCli(), 'lsp'], { cwd: root });
     server.stdin.end();
     const [code] = await once(server, 'exit');
     expect(code).toBe(0);

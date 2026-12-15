@@ -4,8 +4,8 @@
  * instruction, now writing a register from itself, goes.
  *
  * - **No interference:** neither register is written where the other is live after, but at the copy
- *   itself, after which the source is dead. A register's let-go reads it (entry-facts.ts), so one
- *   still to be let go of is live: a counted copy, whose two holders each let go, never merges.
+ *   itself, after which the source is dead. A register's let-go reads it (../entry-facts.ts), so
+ *   one still to be let go of is live: a counted copy, whose two holders each let go, never merges.
  * - **One shape:** the two are declared alike, the same type and both owning or both borrowing,
  *   since what a register holds and how a backend keeps it read its declaration.
  * - **A parameter or capture stays:** its register is the call's or the closure's, so the other
@@ -14,12 +14,12 @@
  *   its own two registers'.
  */
 
-import { encodeJson } from '../../definition/formats/codec.ts';
-import type { Instruction } from '../../definition/instructions/instruction.ts';
-import type { Register } from '../../definition/operands.ts';
-import { editedCode, withRegisters } from '../../definition/tables/code-edits.ts';
-import type { CodeFunction } from '../../definition/tables/functions.ts';
-import type { EntryFacts } from './entry-facts.ts';
+import { encodeJson } from '../../../definition/formats/codec.ts';
+import type { Instruction } from '../../../definition/instructions/instruction.ts';
+import type { Register } from '../../../definition/operands.ts';
+import { editedCode, withRegisters } from '../../../definition/tables/code-edits.ts';
+import type { CodeFunction } from '../../../definition/tables/functions.ts';
+import type { EntryFacts } from '../entry-facts.ts';
 
 /** A merge: every mention of `from` becomes `into`. */
 interface Merge {

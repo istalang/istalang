@@ -10,7 +10,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../src/compiler/binder/bind.test-kit.ts';
 import { isCycle } from '../src/compiler/checker/rules/lifetimes/lifetimes.test-kit.ts';
-import { checkedAfterStd, compiledEncoded, diagnosedAt } from '../src/compiler/compile.test-kit.ts';
+import { compiledEncoded, diagnosedAt } from '../src/compiler/compile.test-kit.ts';
 import { isError } from '../src/foundation/diagnostics/diagnostic.ts';
 import { startToEnd, testRuntime } from '../src/runtime/runtime.test-kit.ts';
 import { cyclicPrograms } from './cyclic-programs/index.ts';
@@ -145,7 +145,6 @@ function programOf(body: readonly string[], extra: readonly string[] = []): stri
 describe('static lifetimes over fragment soups', () => {
   it('declares what the soups share checking clean, so a soup is rejected only for its own', () => {
     const program = stdProgramOf({ main: programOf([]) });
-    checkedAfterStd(program);
     expect(diagnosedAt(program, 'main').diagnostics.filter(isError)).toEqual([]);
   });
 
@@ -176,7 +175,6 @@ describe('static lifetimes over fragment soups', () => {
     ];
     const text = programOf(body, extra);
     const program = stdProgramOf({ main: text });
-    checkedAfterStd(program);
     expect(diagnosedAt(program, 'main').diagnostics.filter(isError)).toEqual([]);
     expect(await startToEnd(testRuntime(), compiledEncoded(text))).toEqual({
       kind: 'finished',
@@ -191,7 +189,6 @@ describe('static lifetimes over fragment soups', () => {
       fc.asyncProperty(fc.array(fc.constantFrom(...fragments), { maxLength: 8 }), async (body) => {
         const text = programOf(body);
         const program = stdProgramOf({ main: text });
-        checkedAfterStd(program);
         const errors = diagnosedAt(program, 'main').diagnostics.filter(isError);
         expect(errors.filter((error) => !isCycle(error))).toEqual([]);
         const ended =
@@ -207,7 +204,6 @@ describe('static lifetimes over fragment soups', () => {
     async ({ body, extra = [] }) => {
       const text = programOf(body, extra);
       const program = stdProgramOf({ main: text });
-      checkedAfterStd(program);
       const errors = diagnosedAt(program, 'main').diagnostics.filter(isError);
       expect(errors.filter((error) => !isCycle(error))).toEqual([]);
       const ended =

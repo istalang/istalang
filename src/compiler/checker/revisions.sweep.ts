@@ -3,7 +3,7 @@
  * random edit sequences on corpus programs and std test modules, each revision answers every
  * module's diagnostics and every query at every node of every module the test owns as a checker
  * made afresh does. It runs in slices, the `revisions-<n>.sweep.test.ts` beside it
- * (test/slices.ts); revisions.test.ts holds the hand-written cases.
+ * (test/slices.ts); revisions.slow.test.ts holds the hand-written cases.
  */
 
 import fc from 'fast-check';

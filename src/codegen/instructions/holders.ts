@@ -6,8 +6,8 @@
  * Each helper spells a statement an instruction's line ends with (index.ts).
  *
  * - A let-go names only owning registers (the verifier refuses any other), each some path leaves
- *   owning (compiler/optimizer/exact-releases.ts), so it is spelled as written; a move empties only
- *   an owning register; the class spells copies and constructions.
+ *   owning (compiler/optimizer/transformations/exact-releases.ts), so it is spelled as written; a
+ *   move empties only an owning register; the class spells copies and constructions.
  */
 
 import type { RegisterClass } from '../../definition/analysis/forward.ts';
