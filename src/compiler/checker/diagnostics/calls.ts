@@ -234,6 +234,11 @@ export const callTemplates = {
     severity: 'hint',
     message: (name: string, target: string) => `'${name}' is an alias for '${target}'.`,
   },
+  noMemberArgument: {
+    code: 5147,
+    message: (parameter: string, union: string, found: string) =>
+      `'${parameter}' stands for one member of ${union}, and ${found} is none of them (§8.1).`,
+  },
   severalMembersArgument: {
     code: 5130,
     message: (parameter: string, union: string, found: string) =>
