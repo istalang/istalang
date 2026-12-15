@@ -401,7 +401,8 @@ src/
                         durable-world.ts (the one World: live runs and resident ista instances, segments ending at every
                         await, a crash at every await rerunning the segment, panics committing the instance as it stood
                         before) — docs/arch/runtime.md
-      instances/        resident ista instances (resident.ts), commits writing the store and letting effects out
+      instances/        resident ista instances (resident.ts; residents.ts: made, read back, watched; recovery.ts: retry and
+                          terminate), commits writing the store and letting effects out
                           (commits.ts), where an instance waits (waiting.ts)
         snapshot/       an instance's snapshot: format.ts (objects by id, frames as data, the ready queue, invocations,
                           status), write.ts (a root walk; a value too deep to persist refused), restore.ts (objects

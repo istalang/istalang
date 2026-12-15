@@ -224,9 +224,14 @@ describe('a context', () => {
       const function_ = encoded.definition.functions.findIndex(({ name }) => name === entry);
       const closure: Value = { kind: 'closure', function: function_, captures: [] };
       let ended: ContextCallEnd | undefined;
-      world.invokeIn({ program, options: {} }, instance, { closure, passed: [], hears: () => true }, (end) => {
-        ended = end;
-      });
+      world.invokeIn(
+        { program, options: {} },
+        instance,
+        { closure, passed: [], hears: () => true },
+        (end) => {
+          ended = end;
+        },
+      );
       await runUntil(world, () => ended !== undefined);
       return ended ?? unreachable(`The call into ${instance} never ended.`);
     };

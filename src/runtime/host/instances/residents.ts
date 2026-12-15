@@ -1,0 +1,103 @@
+/**
+ * The instances a world holds (§14, §17.1): each resident by its name, made new or read back from the
+ * store as its last commit says, and the ends watched of instances spawned but not yet made.
+ *
+ * - **Reading back.** An instance the world doesn't hold is read from the store with the program
+ *   its snapshot names; one the store lacks is none.
+ * - **Spawned, not yet made.** A spawn makes its child only as its parent's segment commits (§14),
+ *   so a watch of it meanwhile waits here and is handed to the child as it is made.
+ */
+
+import type { InstanceEnd } from '../../run/instances/instances.ts';
+import type { Run } from '../../run/run.ts';
+import type { InstanceStore } from '../../store.ts';
+import { Resident, type ResidentMade, type WorldProgram } from './resident.ts';
+import { type Snapshot, snapshotFormat } from './snapshot/format.ts';
+import { restore } from './snapshot/restore.ts';
+
+/** What the residents need of their world. */
+export interface ResidentSeams {
+  readonly store: InstanceStore;
+  /** The program bound to a Definition's hash. */
+  readonly bind: (hash: string) => WorldProgram;
+  /** A fresh run of a resident. */
+  readonly runOf: (resident: Resident) => Run;
+  /** Told of each resident made that hasn't ended, which begins a life (live-runs/open-runtimes.ts). */
+  readonly began: (resident: Resident) => void;
+}
+
+export class Residents {
+  readonly #byName = new Map<string, Resident>();
+  readonly #seams: ResidentSeams;
+  /** What waits on the end of an instance spawned but not yet made, its parent's segment uncommitted. */
+  readonly #awaitingSpawn = new Map<string, ((end: InstanceEnd) => void)[]>();
+
+  constructor(seams: ResidentSeams) {
+    this.#seams = seams;
+  }
+
+  get(name: string): Resident | undefined {
+    return this.#byName.get(name);
+  }
+
+  has(name: string): boolean {
+    return this.#byName.has(name);
+  }
+
+  values(): MapIterator<Resident> {
+    return this.#byName.values();
+  }
+
+  /** The instance `name`, held or read from the store; undefined when the store lacks it. */
+  held(name: string): Resident | undefined {
+    return this.#byName.get(name) ?? this.load(name);
+  }
+
+  /** The instance `name`, read from the store, or undefined when the store lacks it. */
+  load(name: string): Resident | undefined {
+    const snapshot = this.stored(name);
+    return snapshot === undefined ? undefined : this.loaded(name, snapshot);
+  }
+
+  /** The snapshot the store keeps of `name`, if any. */
+  stored(name: string): Snapshot | undefined {
+    const text = this.#seams.store.readSnapshot(name);
+    return text === undefined ? undefined : snapshotFormat.read(text);
+  }
+
+  /** The instance `name`, resident again as `snapshot`, the store's of it, says. */
+  loaded(name: string, snapshot: Snapshot): Resident {
+    const program = this.#seams.bind(snapshot.definition);
+    const resident = this.made({ name, program, committed: snapshot });
+    restore(resident.run, snapshot);
+    return resident;
+  }
+
+  /** A resident `made`, which begins a life if it runs; the watches of it a spawn left handed over. */
+  made(made: ResidentMade): Resident {
+    const resident = new Resident(made, this.#seams.runOf);
+    this.#byName.set(made.name, resident);
+    resident.endWatchers.push(...(this.#awaitingSpawn.get(made.name) ?? []));
+    this.#awaitingSpawn.delete(made.name);
+    if (!resident.ended) {
+      this.#seams.began(resident);
+    }
+    return resident;
+  }
+
+  /**
+   * Has `told` told of the end of the instance `name`: at once if it ended, else as it ends, the
+   * instance read from the store if need be, or made as its spawn commits.
+   */
+  watch(name: string, told: (end: InstanceEnd) => void): void {
+    const watched = this.held(name);
+    const ended = watched?.end;
+    if (ended !== undefined) {
+      told(ended);
+    } else if (watched === undefined) {
+      this.#awaitingSpawn.set(name, [...(this.#awaitingSpawn.get(name) ?? []), told]);
+    } else {
+      watched.endWatchers.push(told);
+    }
+  }
+}

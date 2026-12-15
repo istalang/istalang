@@ -7,6 +7,8 @@
  *   timer, another instance's end) and runs until it has nothing ready; then it commits. Its clock
  *   reads the time the segment started, and what it does to others (answering a call, ending, and
  *   the instances it spawned) and its log records leave it only at that commit (§14).
+ * - **Residents** are made new or read back from the store (instances/residents.ts), and a panicked
+ *   one is retried or terminated (instances/recovery.ts).
  * - **Commits** write the segment and let out what it did (instances/commits.ts).
  * - **Crossings.** What crosses between runs is copied, and arrives in the receiving run as a turn
  *   of its own, on the object it concerns (world.ts).
@@ -25,7 +27,6 @@ import type { RunSeams } from '../run/externs.ts';
 import {
   type ContextCallEnd,
   Instance,
-  type InstanceEnd,
   type InvocationEnd,
   instanceEnding,
 } from '../run/instances/instances.ts';
@@ -34,32 +35,30 @@ import type { Future } from '../run/objects/future.ts';
 import { Run } from '../run/run.ts';
 import type { HostBinding } from './binding.ts';
 import { withHost } from './boundary/host-natives.ts';
-import { atCommit, type CommitSeams, commit, commitTerminated } from './instances/commits.ts';
+import { atCommit, commit } from './instances/commits.ts';
+import { type RecoverySeams, terminate } from './instances/recovery.ts';
 import {
   type CallInto,
   type CallingProgram,
   firstArrived,
   invoking,
-  Resident,
-  type ResidentMade,
+  type Resident,
   type WorldProgram,
 } from './instances/resident.ts';
-import { type Snapshot, snapshotFormat } from './instances/snapshot/format.ts';
-import { restore } from './instances/snapshot/restore.ts';
+import { Residents } from './instances/residents.ts';
 import { LiveRuns } from './live-runs/index.ts';
 import { OpenRuntimes } from './live-runs/open-runtimes.ts';
 
 export class DurableWorld implements World {
   readonly binding: HostBinding;
-  readonly residents = new Map<string, Resident>();
+  readonly residents: Residents;
   readonly testing?: TestingWorld;
   /** The std's natives, with the host's externs bound to its extern declarations. */
   readonly #natives: Natives;
   readonly #live = new LiveRuns();
   readonly #bind: (hash: string) => WorldProgram;
-  /** What waits on the end of an instance spawned but not yet made, its parent's segment uncommitted. */
-  readonly #awaitingSpawn = new Map<string, ((end: InstanceEnd) => void)[]>();
-  readonly #commits: CommitSeams;
+  /** What committing and recovering an instance need of this world. */
+  readonly recovery: RecoverySeams;
   readonly #runtimes = new OpenRuntimes();
 
   /**
@@ -70,13 +69,23 @@ export class DurableWorld implements World {
     this.binding = binding;
     this.#natives = withHost(binding.natives, binding.externs ?? {});
     this.#bind = bind;
+    this.residents = new Residents({
+      store: binding.store,
+      bind,
+      runOf: (each) => this.#runOf(each),
+      began: ({ name, program }) => this.#runtimes.began(name, program.hash),
+    });
     if (testing !== undefined) {
       this.testing = testing;
     }
-    this.#commits = {
-      store: binding.store,
-      reports: binding.reports,
-      freshRun: (resident) => this.#readBack(resident),
+    this.recovery = {
+      commits: {
+        store: binding.store,
+        reports: binding.reports,
+        freshRun: (resident) => this.#readBack(resident),
+      },
+      now: () => binding.clock.now(),
+      began: ({ name, program }) => this.#runtimes.began(name, program.hash),
     };
   }
 
@@ -110,9 +119,7 @@ export class DurableWorld implements World {
       const crashEveryAwait = options.crashEveryAwait ?? owner?.crashEveryAwait ?? false;
       const lineage = [parent.instance.name, ...parent.instance.lineage];
       const made = { name, program: this.#programOf(parent), seed, lineage, crashEveryAwait };
-      const child = this.#made(made);
-      child.endWatchers.push(...(this.#awaitingSpawn.get(name) ?? []));
-      this.#awaitingSpawn.delete(name);
+      const child = this.residents.made(made);
       child.encoder = encoder;
       child.terminatesOnPanic = options.terminatesOnPanic === true;
       child.unstarted = true;
@@ -155,9 +162,8 @@ export class DurableWorld implements World {
     answer: (end: ContextCallEnd) => void,
   ): void {
     const context =
-      this.residents.get(key) ??
-      this.load(key) ??
-      this.#made({
+      this.residents.held(key) ??
+      this.residents.made({
         name: key,
         program,
         seed: instanceSeed(this.binding.seed, { kind: 'context', key }),
@@ -183,19 +189,10 @@ export class DurableWorld implements World {
   readonly runOf = (name: string): Run | undefined => this.residents.get(name)?.run;
 
   readonly watchEnd = (watcher: Run, name: string, future: Future): void => {
-    const watched = this.residents.get(name) ?? this.load(name);
-    const told = (end: InstanceEnd) => {
+    this.residents.watch(name, (end) => {
       const crossed = end.kind === 'finished' ? { ...end, outcome: copied(end.outcome) } : end;
       watcher.arrivals.arrive(future, (run, watching) => run.endWatches.ended(watching, crossed));
-    };
-    const ended = watched?.end;
-    if (ended !== undefined) {
-      told(ended);
-    } else if (watched === undefined) {
-      this.#awaitingSpawn.set(name, [...(this.#awaitingSpawn.get(name) ?? []), told]);
-    } else {
-      watched.endWatchers.push(told);
-    }
+    });
   };
 
   readonly open = (
@@ -212,26 +209,6 @@ export class DurableWorld implements World {
   readonly served = (waiter: Run, runtime: number, known: number, future: Future): void =>
     this.#runtimes.served(waiter, { runtime, known, future });
 
-  /** The instance `name`, read from the store, or undefined when the store lacks it. */
-  load(name: string): Resident | undefined {
-    const snapshot = this.#stored(name);
-    return snapshot === undefined ? undefined : this.#loaded(name, snapshot);
-  }
-
-  /** The snapshot the store keeps of `name`, if any. */
-  #stored(name: string): Snapshot | undefined {
-    const text = this.binding.store.readSnapshot(name);
-    return text === undefined ? undefined : snapshotFormat.read(text);
-  }
-
-  /** The instance `name`, resident again as `snapshot`, the store's of it, says. */
-  #loaded(name: string, snapshot: Snapshot): Resident {
-    const program = this.#bind(snapshot.definition);
-    const resident = this.#made({ name, program, committed: snapshot });
-    restore(resident.run, snapshot);
-    return resident;
-  }
-
   /**
    * Has the work persisted in the store begin, as the first runtime opens
    * (live-runs/open-runtimes.ts): every instance running already, and every one the store keeps
@@ -244,9 +221,9 @@ export class DurableWorld implements World {
       }
     }
     for (const name of this.binding.store.instances()) {
-      const snapshot = this.residents.has(name) ? undefined : this.#stored(name);
+      const snapshot = this.residents.has(name) ? undefined : this.residents.stored(name);
       if (snapshot?.status.kind === 'active') {
-        this.#loaded(name, snapshot);
+        this.residents.loaded(name, snapshot);
       }
     }
   }
@@ -360,54 +337,14 @@ export class DurableWorld implements World {
     const took = run.takeArrivals(undefined, true);
     const ran = run.drain(undefined, true);
     if (resident.inputs.length > 0 && !took && !ran && atCommit(run)) {
-      commit(resident, this.#commits);
+      commit(resident, this.recovery.commits);
       const { status } = resident;
       if (status.kind === 'panicked' && resident.terminatesOnPanic) {
-        this.terminate(resident, { message: status.message, trace: status.trace });
+        terminate(resident, { message: status.message, trace: status.trace }, this.recovery);
       }
       return true;
     }
     return took || ran;
-  }
-
-  /**
-   * `resident`, panicked, running again from where it stood before its failed segment (§12): a
-   * life of its own, since its panic ended the loop serving its jobs.
-   */
-  restart(resident: Resident): void {
-    this.#restored(resident);
-    this.#runtimes.began(resident.name, resident.program.hash);
-  }
-
-  /** `resident`, panicked, as it stood before its failed segment. */
-  #restored(resident: Resident): void {
-    const snapshot = resident.committed ?? unreachable('A panicked instance has committed.');
-    resident.run = this.#readBack(resident);
-    restore(resident.run, snapshot);
-    resident.status = { kind: 'active' };
-    resident.inputs = [];
-  }
-
-  /**
-   * Ends `resident`, panicked, as terminated (§12): what it held as it stood before its failed
-   * segment is disposed (§16), and it commits holding nothing.
-   */
-  terminate(resident: Resident, panic: { readonly message: string; readonly trace: string }): void {
-    this.#restored(resident);
-    resident.startedAt = this.binding.clock.now();
-    const { run } = resident;
-    run.lifetimes.disposingPastPanics(() => run.finish([]));
-    commitTerminated(resident, panic, this.#commits);
-  }
-
-  /** A resident `made`, which begins a life if it runs (live-runs/open-runtimes.ts). */
-  #made(made: ResidentMade): Resident {
-    const resident = new Resident(made, (each) => this.#runOf(each));
-    this.residents.set(made.name, resident);
-    if (!resident.ended) {
-      this.#runtimes.began(made.name, made.program.hash);
-    }
-    return resident;
   }
 
   /**
