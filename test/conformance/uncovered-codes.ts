@@ -110,8 +110,6 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [5381, 'not covered yet (p3b)'],
   [5507, 'added on main during P1, not covered yet (p3b)'],
   // 07-variables-and-references
-  [5223, 'not covered yet (p3c)'],
-  [5225, 'not covered yet (p3c)'],
   [5226, 'not covered yet (p3c)'],
   [5231, 'not covered yet (p3c)'],
   [5232, 'not covered yet (p3c)'],
@@ -196,8 +194,6 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [6025, 'not covered yet (p3g)'],
   [6026, 'not covered yet (p3g)'],
   // 15-concurrency
-  [5606, 'not covered yet (p3e)'],
-  [5609, 'not covered yet (p3e)'],
   [5611, 'not covered yet (p3e)'],
   [5612, 'not covered yet (p3e)'],
   [5613, 'not covered yet (p3e)'],
@@ -206,7 +202,6 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [5617, 'not covered yet (p3e)'],
   // 16-lifetimes-and-disposal
   [5711, 'not covered yet (p3c)'],
-  [5712, 'not covered yet (p3c)'],
   [5722, 'not covered yet (p3c)'],
   [5723, 'not covered yet (p3c)'],
   [5724, 'not covered yet (p3c)'],
