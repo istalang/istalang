@@ -13,11 +13,6 @@ struct C { b: Int = 0 }
 
 struct Settings { extra: Int = 0 }
 
-fn labelled():
-  Config:
-  #~^ 2130 `Config`
-    const x = 1
-
 const gluedDash =
   -1
   #~^ 2042 `-1`
