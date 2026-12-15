@@ -46,6 +46,10 @@ QA:           VERDICT: pass. VIOLATIONS None. E2E TESTS ADDED None. Checked: ch0
               files (sampled); §6.4 #13 `Pick{…}` row (no §6.3 rule; ch08's); slow-tier run modes (lead's
               verify). Observation: p3b removed lines from other chapters' groups, which the ratchet
               forces; expect merge conflicts with p3a, p3c, p3e, p3g, p3h. ROOT CAUSES none.
+              Recheck: pass, recorded. Finding: the merge (4925ec0da) dropped the variant block-form
+              marker (5139, `const v: Verdict = Rejected:` + body); QA restored it as
+              05-declarations/03-enums/invalid-variant-blocks.ista (2ddd4a157), checked to fail on a
+              wrong code. Other marker-count drops are cases moved, not lost.
 REVIEW:       First pass, changes required: (1) overload-choice.ista unrolled the order permutations by
               hand (582 lines) — fix: each case once, order independence a generator/property; (2) moved
               files sat beside P1a's in p3b's own sections, with exact duplicates (`[a twice(1)]` 5642,
