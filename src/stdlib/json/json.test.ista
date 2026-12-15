@@ -1,8 +1,8 @@
 # Missing nullable fields bypass the codec; supplied JSON null remains observable by it (§17.4).
-import * as json, Json from '/std/json'
+import * as json, decodeText, Json, JsonName from '/std/json'
 import Decimal from '/std/decimal'
 import * as time from '/std/time'
-import assertEq, mock, Suite, Test, test from '/std/testing'
+import assert, assertEq, failing, mock, Suite, Test, test from '/std/testing'
 
 struct Row { n: Json }
 fn increment(n: Int) -> Int: n + 1
@@ -118,4 +118,69 @@ fn union() -> Array<Test>: [
     const asJson = json.encode(p)
     assertEq((asJson is Map<String, Json>, back(asJson) == p, p.cost.toJson() == "42", p.wait.toJson() is String), (true, true, true, true))
   })
+]
+
+struct Renamed { id: String @JsonName{"order_id"} }
+
+struct Waited { due: time.Duration }
+
+# `result`'s error message, or its value written as text.
+fn shown<T: Stringable>(result: Result<T>) -> String:
+  match result:
+    case Ok(value): value.toString()
+    case Err(error): error.message
+
+fn refused<T>(result: Result<T>) -> Bool: result is Err(...)
+
+@Suite{"json › reading and writing"}
+fn reading() -> Array<Test>: [
+  test("Unit crosses as null, and reads back only from null", fn(): {
+    assertEq(json.stringify(()), "null")
+    assertEq(json.parse<Unit>("null"), Ok(()))
+    assert(refused(json.parse<Unit>("0")))
+  })
+  test("a JSON number is an Int where it is whole, however it is written, and a Float otherwise", fn(): {
+    const read = [for text in ["1.0", "1e2", "-0", "0e1", "2.5", "-1e-1"]: parsed(text)]
+    assertEq([for j in read: j is Int], [true, true, true, true, false, false])
+    assertEq(read[0..4], [1, 100, 0, 0])
+    assertEq(json.parse<Int>("3.0"), Ok(3))
+  })
+  test("an anonymous struct's JSON is a Json map", fn(): {
+    match json.encode(struct{a: 1, b: "x"}):
+      case Map<String, Json> as fields: assertEq((fields["a"], fields["b"]), (1, "x"))
+      case _: assert(false)
+  })
+  test("decode refuses JSON of another type, naming the path", fn(): {
+    assertEq(shown(json.decode<Int>("x")), "$: expected an integer, found a string")
+    assert(refused(json.decode<Waited>(["due": 5])))
+  })
+  test("decodeText reads text a type's parse accepts, and refuses anything else", fn(): {
+    assertEq(decodeText<time.Duration>("PT1M", "$"), Ok(time.Duration{value: 60_000}))
+    assert(refused(decodeText<time.Duration>(5, "$")))
+  })
+  test("a field named by JsonName is read under that name, its own name then missing", fn(): {
+    assertEq(json.parse<Renamed>("{\"order_id\":\"o1\"}"), Ok(Renamed{id: "o1"}))
+    assert(refused(json.parse<Renamed>("{\"id\":\"o1\"}")))
+  })
+  test("has tells a key read as null from a missing one", fn(): {
+    match parsed("{\"k\":null}"):
+      case Map<String, Json> as fields: assertEq((fields.has("k"), fields.has("x")), (true, false))
+      case _: assert(false)
+  })
+  test("parse refuses an object naming one key twice with different values", fn(): {
+    assert(refused(json.parse<Json>("{\"a\":1,\"a\":2}")))
+  })
+  failing(
+    "B850: an object naming one key twice with equal values parses"
+    test("parse refuses an object naming one key twice, whatever the values", fn(): {
+      assert(refused(json.parse<Json>("{\"a\":1,\"a\":1}")))
+      assert(refused(json.parse<Renamed>("{\"order_id\":\"o1\",\"order_id\":\"o1\"}")))
+    })
+  )
+  failing(
+    "B851: a whole number written with a fraction loses digits beyond a double's"
+    test("a whole number keeps every digit, however it is written", fn(): {
+      assertEq(json.parse<Int>("12345678901234567890.0"), Ok(12345678901234567890))
+    })
+  )
 ]

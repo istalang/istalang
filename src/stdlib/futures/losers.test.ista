@@ -1,0 +1,35 @@
+# No combinator disposes a future it is given (spec §19.2 `futures`): it lets go of them when it
+# returns, so a loser nothing else holds, made in the call's own statement, is disposed once that
+# statement ended and the combinator returned, withdrawing its wait, while one held in a variable
+# lives on and resolves later.
+
+import * as futures from '/std/futures'
+import assertEq, Suite, Test, test from '/std/testing'
+import later from './futures.test'
+
+ista async fn unheldLoserWithdrawn() -> Int:
+  const (a, s) = (Slot.create<Int>(), Slot.create<Int>())
+  const raced = futures.race([a.read(), s.take()])
+  await later(a, 1)
+  const won = await raced
+  const offer = s.put(9)
+  won * 10 + await s.take()
+
+ista async fn heldLoserLivesOn() -> Int:
+  const (a, b) = (Slot.create<Int>(), Slot.create<Int>())
+  const held = b.read()
+  const raced = futures.race([a.read(), held])
+  await later(a, 1)
+  const won = await raced
+  await later(b, 2)
+  won * 10 + await held
+
+@Suite{"futures › losers"}
+ista fn suite() -> Array<Test>: [
+  test("a loser made in the call's statement is disposed once the combinator returned", async fn(): {
+    assertEq(await unheldLoserWithdrawn(), 19)
+  })
+  test("a loser held in a variable lives on and resolves later", async fn(): {
+    assertEq(await heldLoserLivesOn(), 12)
+  })
+]

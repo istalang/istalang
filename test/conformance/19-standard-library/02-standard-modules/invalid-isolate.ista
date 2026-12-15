@@ -1,0 +1,12 @@
+# isolate runs f, a sendable function taking nothing, as an instance of its own (§19.2 `runtime`):
+# not one capturing what isn't sendable, and not one taking parameters.
+import * as runtime from '/std/runtime'
+
+ista async fn capturing() -> Result<Int>:
+  const box = new Shared<Int>{value: 1}
+  await runtime.isolate(fn(): box->value)
+  #~^ 5644 `box`
+
+ista async fn taking() -> Result<Int>: await runtime.isolate(fn(n: Int): n)
+#~^ 5001 `fn(n: Int): n`
+#~^^ 5001 `n`
