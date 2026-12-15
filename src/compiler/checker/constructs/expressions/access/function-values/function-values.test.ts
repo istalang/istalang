@@ -203,3 +203,16 @@ describe('a function named as a value where what it gives is still open', () => 
     ).toBe(42);
   });
 });
+
+describe('a generic function named as a value where a function type is expected', () => {
+  it("infers its type parameters from the expected result, as a call's (§8.1 rule 2)", () => {
+    const source = [
+      'struct Box<T: Inert> { w: Shared<T?> }',
+      'fn mk<T: Inert>(data: T?) -> Box<T>: Box{w: new Shared<T?>{value: data}}',
+      'fn main():',
+      '  const f: fn(String?) -> Box<String?> = mk',
+      '  const g: fn(String?) -> Box<String> = mk',
+    ].join('\n');
+    expect(reported(source).codes).toEqual([]);
+  });
+});
