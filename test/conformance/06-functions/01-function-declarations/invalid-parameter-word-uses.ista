@@ -1,0 +1,83 @@
+#@ spec: §6.4
+#@ spec: §8.1
+#@ spec: §8.2
+#@ spec: §16.1
+# A parameter's words (§6.1) through checking: a plain parameter stays read-only (5207), also a
+# lambda's expected as a plain `fn(T)`, which takes `mut` only where its type has it (5001). A `mut`
+# or `esc` parameter holds its value, so `drop` releases it; a plain one's value is its caller's
+# (§16.1). A function doing less with its argument fits where one doing more is expected, never the
+# other way (§6.4, 5001); a pack forwards its items' words (§8.1); a witness does no more than its
+# requirement (§8.2); no word tells overloads apart (§6.3); and a rest parameter or a pack takes no
+# word. A word a body never needs is warned of (5183, 5184).
+
+fn plainChanged(xs: Array<Int>): xs.push(1)
+#~^ 5207 `xs`
+
+shared struct Lock { held: Bool }
+fn dispose(self: Lock): self->held = false
+struct Guard { lock: Lock }
+fn dropsWithWords(mut a: Guard, esc b: Guard):
+  drop a
+  drop b
+fn dropsAPlain(a: Guard): drop a
+#~^ 5705 `a`
+
+fn apply(f: fn(Array<Int>) -> Int) -> Int: f([1])
+fn lambdaChangesAPlain(): _ = apply(fn(xs): { xs.push(1); xs.length() })
+#~^ 5207 `xs`
+fn lambdaWritesMutWhereNoneIsExpected(): _ = apply(fn(mut xs: Array<Int>) -> Int: { xs.push(1); xs.length() })
+#~^ 5001 `fn(mut xs: Array<Int>) -> Int: { xs.push(1); xs.length() }`
+
+fn reads(xs: Array<Int>): ()
+fn keeps(esc xs: Array<Int>): ()
+#~^ 5183 `esc xs: Array<Int>`
+fn changes(mut xs: Array<Int>): ()
+#~^ 5184 `mut xs: Array<Int>`
+fn fitWhereMoreIsExpected():
+  const a: fn(esc Array<Int>) = reads
+  const b: fn(mut esc Array<Int>) = keeps
+  const c: fn(mut Array<Int>) = changes
+  _ = (a, b, c)
+fn keepsWhereNoneIsExpected():
+  const a: fn(Array<Int>) = keeps
+  #~^ 5001 `keeps`
+  _ = a
+fn changesWhereKeepingIsExpected():
+  const a: fn(esc Array<Int>) = changes
+  #~^ 5001 `changes`
+  _ = a
+
+fn logged<...A, R, M: Persistence, S: Captures>(esc f: Fn<A, R, M, S>) -> Fn<A, R, M, S>:
+  fn(...args: A) -> R: f(...args)
+fn keepsFirst(esc xs: Array<Int>, n: Int) -> Int: n
+#~^ 5183 `esc xs: Array<Int>`
+fn packForwardsWords():
+  const wrapped: fn(esc Array<Int>, Int) -> Int = logged(keepsFirst)
+  _ = wrapped
+fn packForwardsWordsNotExpected():
+  const wrapped: fn(Array<Int>, Int) -> Int = logged(keepsFirst)
+  #~^ 5001 `logged(keepsFirst)`
+  _ = wrapped
+
+trait Stores:
+  fn store(self: Self, esc xs: Array<Int>)
+struct Box {}
+fn store(self: Box, xs: Array<Int>): ()
+fn witnessesDoingLess(): _ = (Box as any(Stores))
+
+trait Reads:
+  fn read(self: Self, xs: Array<Int>)
+struct Other {}
+fn read(self: Other, mut xs: Array<Int>): ()
+#~^ 5184 `mut xs: Array<Int>`
+fn witnessesDoingMore(): _ = (Other as any(Reads))
+#~^ 5101 `Other`
+
+fn f(xs: Array<Int>): ()
+fn f(esc xs: Array<Int>): ()
+#~^ 5105 `f` #~^ 5183 `esc xs: Array<Int>`
+
+fn escRest(esc ...xs: Array<Int>): ()
+#~^ 2144 `esc`
+fn wordsOnAPack<...A>(mut esc ...args: A): ()
+#~^ 2144 `mut esc`
