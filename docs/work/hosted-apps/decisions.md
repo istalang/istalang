@@ -234,3 +234,12 @@ scope without moving the forms library out of `examples/`; C5 keeps qualificatio
   behave the same under test as deployed.
 - **Cost:** test builds lower every startable function's wrappers.
 - **Shows in:** P7.
+
+## `--const` names the build's starts (P7's question)
+
+- **Decided:** `ista build --interface --const …` with no `--start` builds exactly the starts the exported constants'
+  functions are, and needs no `main`; `--start` adds more.
+- **Why:** a host learns every entry from the constants it exports (bpms exports `const door = deliver`), so
+  nothing is named out of band; without it a constants-only build was a build of every start and required `main`.
+- **Alternative:** keep naming such starts with `--start` beside the constants.
+- **Shows in:** spec §17.3 *Building a program*, P7.

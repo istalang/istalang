@@ -1,10 +1,11 @@
-# An app's wiring: one typed value, `const app = App: …` in the app's `app.ista`, which the build
-# reads as a compile-time value (§5.1, M3) the way the toolchain reads `const package` (§13.2).
+# An app's wiring: one typed value, `const app = App: …` in the app's `app.ista`, a compile-time
+# value (§5.1) the host reads from the build's interface (`ista build … --const app`).
 #
 # Each section is a struct of named wirings, so a wiring's name is its field's and its types are
 # checked where it is written: a service's form gives exactly the data its workflow takes. Every
-# function a wiring holds is one the host starts or calls, found by its key (§17.3, M4). A gate,
-# `who`, is a fixed value: role names, each checked by the build against an `extern <name>: Role`.
+# function a wiring holds is a top-level function the host starts or calls by its start key
+# (§17.3), which the interface writes in its place. A gate, `who`, is a fixed value: role names,
+# each checked by the host against an `extern <name>: Role` the interface lists.
 
 import Time from '/std/time'
 import * as ui from './ui'
@@ -27,13 +28,13 @@ struct Service<S, D, R>:
   form: Form<Unit, S, D>
   start: ista async fn(Viewer, D) -> R
 
-# A message to a running case, run in the case's context (M1), so it reaches its context constants.
+# A message to a running case, called in the case's context, so it reaches its context constants.
 struct Message<A>:
   title: String
   who: Who = Starter
   run: ista fn(Viewer, A) -> Unit
 
-# A write the host runs in a context of its own (M1), for a page or an assistant.
+# A write the host calls in a context of its own, for a page or an assistant.
 struct Action<A, R>:
   title: String
   who: Who = Everyone
@@ -45,7 +46,7 @@ struct Page:
   who: Who = Everyone
   view: live async fn(Viewer) -> ui.Node
 
-# A context per occurrence of `cron`, in the installation's time zone (M1).
+# A context per occurrence of `cron`, in the installation's time zone.
 struct Schedule<R> { cron: String, run: ista async fn(Time) -> R }
 
 struct App<Forms: {}, Services: {}, Messages: {}, Actions: {}, Pages: {}, Schedules: {}>:

@@ -180,6 +180,17 @@ describe('what an interface tells a host', () => {
     });
   });
 
+  it("builds, with --const alone, exactly its constants' functions as starts, with no main", async () => {
+    const written = await built({ 'main.ista': hosted }, '--const', 'forms');
+    if (!('starts' in written)) {
+      throw new Error(written.err);
+    }
+    expect(written.starts.map(({ key }) => key).sort()).toEqual([
+      '/pkg/main.approve(Int)',
+      '/pkg/main.reject(Int)',
+    ]);
+  });
+
   it('refuses a function in an exported constant that no host may start, where it is written', async () => {
     const files = {
       'main.ista':

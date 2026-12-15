@@ -1,0 +1,33 @@
+# Queries and patches: a condition and a change name their field and carry its value as JSON, and
+# a query or patch keeps the table it was built from, so the host reads them without the row type.
+
+import * as json from '/std/json'
+import assertEq, Suite, Test, test from '/std/testing'
+import Change, Cond, Op, patch, Query, Table from './data'
+
+struct Balance { person: String, left: Int }
+
+const balances = Table<Balance>{_key: "balances"}
+
+@Suite{"queries and patches"}
+fn dataSuite() -> Array<Test>: [
+  test("a query keeps its table and each condition's field and value", conditions)
+  test("a patch changes only the fields it names", changes)
+]
+
+fn conditions():
+  const query = balances.eq("person", "p1").compare("left", Op.Gt, 3)
+  assertEq(query.table, "balances")
+  assertEq(
+    query.conds
+    [
+      Cond{field: "person", op: Op.Eq, value: json.encode("p1")}
+      Cond{field: "left", op: Op.Gt, value: json.encode(3)}
+    ]
+  )
+
+fn changes():
+  const changed = balances.patch("row1").set("left", 4)
+  assertEq(changed.table, "balances")
+  assertEq(changed.id, "row1")
+  assertEq(changed.changes, [Change{field: "left", value: json.encode(4)}])

@@ -1,18 +1,18 @@
 /**
- * What a host sees of activating contexts (hosted-apps plan § P3), over the public host API: ista
+ * What a host sees of activating contexts (§17.3), over the public host API: ista
  * starts called into contexts, answers that outlive an activation, effect keys that repeat when a
  * segment runs again, externs bound per entry, and one program identity for a Definition and its
  * built module (real codegen output, debug and release, loaded as `istalang/live`).
  */
 
 import { describe, expect, it } from 'vitest';
-import { builtModule, releaseModule } from '../../src/codegen/build/built-module.ts';
-import { compiledEncoded } from '../../src/compiler/compile.test-kit.ts';
-import { lines } from '../../src/compiler/parser/parse.test-kit.ts';
-import { builtProgram } from '../../src/live/built-program.test-kit.ts';
-import type { HostCall, HostExterns } from '../../src/runtime/host/boundary/host-natives.ts';
-import { recordingStore, testRuntime } from '../../src/runtime/runtime.test-kit.ts';
-import { slowTestTimeout } from '../timeouts.ts';
+import { slowTestTimeout } from '../../../../test/timeouts.ts';
+import { builtModule, releaseModule } from '../../../codegen/build/built-module.ts';
+import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
+import { lines } from '../../../compiler/parser/parse.test-kit.ts';
+import { builtProgram } from '../../../live/built-program.test-kit.ts';
+import { recordingStore, testRuntime } from '../../runtime.test-kit.ts';
+import type { HostCall, HostExterns } from '../boundary/host-natives.ts';
 
 const source = lines(
   "import * as random from '/std/random'",
