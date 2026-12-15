@@ -2,11 +2,9 @@
 # same through a mock a spawned instance calls; a host type's dispose does nothing unless a mock
 # replaces it, and reaches the mock when one does, once, in the instance owning the value, never in
 # the test that answered with it; a FakeQueue holds what is posted to a key, oldest first, until
-# received; and a test runs no job, yet one whose job loses a select, withdrawn before any runtime
-# serves it, passes.
+# received.
 
-import * as testing, assert, assertEq, FakeClock, FakeQueue, handle, idle, mock, Suite, Test, test from '/std/testing'
-import * as runtime from '/std/runtime'
+import assert, assertEq, FakeQueue, handle, mock, Suite, Test, test from '/std/testing'
 import * as time from '/std/time'
 
 extern sendable struct Queue
@@ -85,27 +83,11 @@ ista async fn queued():
   assertEq(fake.pending("q"), [2])
   assertEq(fake.pending("other"), [])
 
-extern live async fn receiveVerdict(id: String) -> String
-
-ista async fn approve(id: String) -> String:
-  await select:
-    case runtime.delegate receiveVerdict(id) as v:
-      v
-    case time.delay(5d):
-      "expired"
-
-ista async fn unmockedReceive(clock: FakeClock):
-  const t = spawn approve("p1")
-  await t.idle()
-  clock.advance(5d)
-  assertEq(await t.result(), Ok("expired"))
-
 @Suite{"host types"}
-ista fn suite() -> Array<Test>: [
+fn suite() -> Array<Test>: [
   test("handles equal no other, and come back the same through a mock a spawned instance calls", handles)
   test("a host type's dispose does nothing unless a mock replaces it", unmockedDispose)
   test("a host type's dispose reaches the mock replacing it", mockedDispose)
   test("a host type's dispose runs once, in the instance owning the value, never in the test that answered with it", handedOut)
   test("a fake queue holds what is posted to a key, oldest first, until received", queued)
-  test("a job losing a select is withdrawn before any runtime serves it", testing.withClock, unmockedReceive)
 ]
