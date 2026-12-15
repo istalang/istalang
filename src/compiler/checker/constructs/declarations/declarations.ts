@@ -49,7 +49,11 @@ import {
 import { checkSignatureKind } from '../../rules/kinds/signature-kinds.ts';
 import { checkKeeps } from '../../rules/lifetimes/type-facts/externs.ts';
 import { checkSuite } from '../../rules/testing/index.ts';
-import { declarationPlace, functionPlace } from '../../surface/declared/checked-annotation.ts';
+import {
+  constantPlace,
+  declarationPlace,
+  functionPlace,
+} from '../../surface/declared/checked-annotation.ts';
 import { requirementsOf } from '../../types/traits/trait-record.ts';
 import { outcomeOf } from '../../types/type/functions/futures.ts';
 import { checkTypeCases } from './conditions/checks/case-checks.ts';
@@ -263,7 +267,7 @@ const declarationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], voi
     checkDeclaredKinds(checker, module, node);
   },
   ExternConstantDeclaration: (checker, node, module) => {
-    annotatedNowhere('an extern constant')(checker, node, module);
+    checker.annotations.of(module, node, constantPlace(node));
     checker.resolveType(module, node.type);
     checkHostBoundary(checker, module, node);
   },
@@ -275,11 +279,11 @@ const declarationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], voi
     }
   },
   ContextConstantDeclaration: (checker, node, module) => {
-    annotatedNowhere('a context constant')(checker, node, module);
+    checker.annotations.of(module, node, constantPlace(node));
     checkConstantKinds(checker, module, node);
   },
   VariableDeclaration: (checker, node, module) => {
-    annotatedNowhere('a constant')(checker, node, module);
+    checker.annotations.of(module, node, constantPlace(node));
     checker.constantOf(node);
     checkConstantKinds(checker, module, node);
   },

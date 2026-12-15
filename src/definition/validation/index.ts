@@ -179,11 +179,13 @@ function atInstruction(where: string, pc: number, { kind }: Instruction): string
 function startIssues({ starts, purpose, functions }: Definition): readonly string[] {
   const keys = starts.map(({ key }) => key);
   const runningNoCode = starts.filter((start) => functions[start.function]?.kind !== 'code');
+  const targetingNoCode = starts.filter((start) => functions[start.target]?.kind !== 'code');
   const repeated = keys.filter((key, at) => keys.indexOf(key) !== at);
   const main = purpose.kind === 'program' ? purpose.main : undefined;
   return [
     ...[...new Set(repeated)].map((key) => `start ${key}: another start has its key.`),
     ...runningNoCode.map(({ key }) => `start ${key}: it runs no code entry.`),
+    ...targetingNoCode.map(({ key }) => `start ${key}: its target is no code entry.`),
     ...(main === undefined || keys.includes(main) ? [] : [`main: no start has key ${main}.`]),
   ];
 }

@@ -18,12 +18,13 @@ import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
 import { laidOut, namedValues } from '../../types/type/fields/field-order.ts';
 import type {
   FieldMember,
+  FunctionType,
   NominalType,
   StructValueType,
   Type,
   UnionType,
 } from '../../types/type/index.ts';
-import { sameWitness } from '../calls/resolved-call.ts';
+import { type FunctionCall, sameWitness } from '../calls/resolved-call.ts';
 import type { FunctionInstance } from '../calls/witness-closing.ts';
 import type { TargetStep } from '../patterns/checked-steps.ts';
 
@@ -34,8 +35,25 @@ export type ConstantClosureOwner =
   | { readonly kind: 'defaults'; readonly instance: FunctionInstance };
 
 /**
+ * The code a function value computed at compile time runs, each a closure that captures nothing
+ * (§6.4): a lambda, with the checked body supplying its code; a function named as a value, the call
+ * its closure makes, closed where it was named; or another function value converted to a function
+ * type it fits (§6.4, §8.1), whose layout lowering decides, wrapping it where the conversion changes
+ * it, as it does a value converted at run time.
+ */
+export type ConstantCode =
+  | { readonly kind: 'lambda'; readonly lambda: Lambda; readonly owner: ConstantClosureOwner }
+  | { readonly kind: 'named'; readonly call: FunctionCall }
+  | {
+      readonly kind: 'converted';
+      readonly from: FunctionType;
+      readonly to: FunctionType;
+      readonly value: ConstantForm;
+    };
+
+/**
  * Struct fields follow layout order and variant fields follow declaration order. A union records
- * the selected member. A capture-free lambda records the checked body supplying its code (§6.4).
+ * the selected member. A function value records its code (`ConstantCode`).
  */
 export type ConstantForm =
   | Extract<NumericValue, { kind: 'decimal' }>
@@ -60,7 +78,7 @@ export type ConstantForm =
       readonly member: Type;
       readonly value: ConstantForm;
     }
-  | { readonly kind: 'function'; readonly lambda: Lambda; readonly owner: ConstantClosureOwner };
+  | { readonly kind: 'function'; readonly code: ConstantCode };
 
 /**
  * The types `form`'s value is built of, each a type lowering gives an entry (lowering/tables/
@@ -82,11 +100,44 @@ export function typesIn(form: ConstantForm): readonly Type[] {
     case 'member':
       return [form.union, form.member, ...typesIn(form.value)];
     case 'function':
-      return form.owner.kind === 'defaults' ? form.owner.instance.typeArguments : [];
+      return codeTypesIn(form.code);
     case 'primitive':
       return [];
     default: {
       const unhandled: never = form;
+      return unhandled;
+    }
+  }
+}
+
+/**
+ * The lambda a function value runs, through every conversion taking it as a wider function type;
+ * undefined for a named function's value, which runs that function.
+ */
+export function lambdaRunBy(
+  form: ConstantForm | undefined,
+): Extract<ConstantCode, { kind: 'lambda' }> | undefined {
+  if (form?.kind !== 'function') {
+    return undefined;
+  }
+  const { code } = form;
+  if (code.kind === 'converted') {
+    return lambdaRunBy(code.value);
+  }
+  return code.kind === 'lambda' ? code : undefined;
+}
+
+/** The types a function value's code is built of: its instance's, and a conversion's pair. */
+function codeTypesIn(code: ConstantCode): readonly Type[] {
+  switch (code.kind) {
+    case 'lambda':
+      return code.owner.kind === 'defaults' ? code.owner.instance.typeArguments : [];
+    case 'named':
+      return code.call.typeArguments;
+    case 'converted':
+      return [code.from, code.to, ...typesIn(code.value)];
+    default: {
+      const unhandled: never = code;
       return unhandled;
     }
   }
@@ -163,7 +214,7 @@ export const formSemantics = new ValueSemantics<ConstantForm>({
       );
     }
     if (first.kind === 'function' && second.kind === 'function') {
-      return first.lambda === second.lambda;
+      return sameBody(first.code, second.code);
     }
     if (first.kind === 'member' && second.kind === 'member') {
       return (
@@ -174,6 +225,30 @@ export const formSemantics = new ValueSemantics<ConstantForm>({
   },
   headKey: (form) => (form.kind === 'decimal' ? decimalKey(form) : form.kind),
 });
+
+/**
+ * Whether two function values run one body, as `==` tells closures apart (§6.4): one lambda, or
+ * one named function whatever its instance; a converted value its pair's wrapper, whose capture,
+ * the value it converts, is its part.
+ */
+function sameBody(first: ConstantCode, second: ConstantCode): boolean {
+  switch (first.kind) {
+    case 'lambda':
+      return second.kind === 'lambda' && first.lambda === second.lambda;
+    case 'named':
+      return second.kind === 'named' && first.call.function === second.call.function;
+    case 'converted':
+      return (
+        second.kind === 'converted' &&
+        sameNormalForm(first.from, second.from) &&
+        sameNormalForm(first.to, second.to)
+      );
+    default: {
+      const unhandled: never = first;
+      return unhandled;
+    }
+  }
+}
 
 /** Whether two struct types are one declaration's, or the same anonymous struct. */
 function sameStruct(first: StructValueType, second: StructValueType): boolean {
@@ -223,11 +298,7 @@ function sameHeads(left: ConstantForm, right: ConstantForm): boolean {
         sameNormalFormSpelled(left.type, right.type)
       );
     case 'function':
-      return (
-        right.kind === 'function' &&
-        left.lambda === right.lambda &&
-        sameOwner(left.owner, right.owner)
-      );
+      return right.kind === 'function' && sameCode(left.code, right.code);
     case 'member':
       return (
         right.kind === 'member' &&
@@ -242,6 +313,35 @@ function sameHeads(left: ConstantForm, right: ConstantForm): boolean {
 const sameTypeArguments = sameItems(sameNormalFormSpelled);
 // A chosen witness may change across revisions even when its parameter's type stays the same.
 const sameWitnesses = sameEntries(sameItems(sameItems(sameWitness)));
+
+/** Whether two function values are alike: one code, instantiated alike. */
+function sameCode(left: ConstantCode, right: ConstantCode): boolean {
+  switch (left.kind) {
+    case 'lambda':
+      return (
+        right.kind === 'lambda' &&
+        left.lambda === right.lambda &&
+        sameOwner(left.owner, right.owner)
+      );
+    case 'named':
+      return (
+        right.kind === 'named' &&
+        left.call.function === right.call.function &&
+        sameTypeArguments(left.call.typeArguments, right.call.typeArguments) &&
+        sameWitnesses(left.call.witnesses, right.call.witnesses)
+      );
+    case 'converted':
+      return (
+        right.kind === 'converted' &&
+        sameNormalFormSpelled(left.from, right.from) &&
+        sameNormalFormSpelled(left.to, right.to)
+      );
+    default: {
+      const unhandled: never = left;
+      return unhandled;
+    }
+  }
+}
 
 /** A closure reused by incremental checking must keep the same body and instantiation. */
 function sameOwner(left: ConstantClosureOwner, right: ConstantClosureOwner): boolean {
@@ -268,9 +368,14 @@ function sameOwner(left: ConstantClosureOwner, right: ConstantClosureOwner): boo
   }
 }
 
-/** The parts of a form that isn't a primitive or a map, in order. */
+/**
+ * The parts of a form that isn't a primitive or a map, in order: a converted function's, the value
+ * its wrapper captures.
+ */
 function partsOf(form: ConstantForm): readonly ConstantForm[] {
   switch (form.kind) {
+    case 'function':
+      return form.code.kind === 'converted' ? [form.code.value] : [];
     case 'struct':
     case 'variant':
       return form.fields;

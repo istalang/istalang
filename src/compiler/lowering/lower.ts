@@ -78,11 +78,12 @@ export function lower(
 
 /**
  * The Definition of everything the startable functions `names` names reach (`namesStart`,
- * `ista build --start`), `main` among them only if named; and those of `names` naming none.
+ * `ista build --start`), `main`, where the program has one, among them only if named; and those of
+ * `names` naming none.
  */
 export function lowerStarts(
   checker: Checker,
-  main: FunctionDeclaration,
+  main: FunctionDeclaration | undefined,
   names: readonly string[],
   options: LoweringOptions = {},
 ): { readonly definition: Definition; readonly unnamed: readonly string[] } {
@@ -92,14 +93,14 @@ export function lowerStarts(
 /** A program's lowering, of every start or only those `names` names. */
 function lowerProgram(
   checker: Checker,
-  main: FunctionDeclaration,
+  main: FunctionDeclaration | undefined,
   names: readonly string[] | undefined,
   options: LoweringOptions,
 ): { readonly definition: Definition; readonly unnamed: readonly string[] } {
   const tables = tablesOf(checker, false, options);
   const lowering = { checker, tables };
-  const started = startableOf(lowering, main);
-  if (started === undefined) {
+  const started = main === undefined ? undefined : startableOf(lowering, main);
+  if (main !== undefined && started === undefined) {
     unreachable("'main' can't be started; the checker should have said why.");
   }
   const every = startables(lowering);
@@ -108,9 +109,10 @@ function lowerProgram(
     names === undefined
       ? every
       : every.filter((startable) => names.some((name) => named(name)(startable)));
-  const mainKey = chosen.some(({ key }) => key === started.key)
-    ? listStart(lowering, started)
-    : undefined;
+  const mainKey =
+    started !== undefined && chosen.some(({ key }) => key === started.key)
+      ? listStart(lowering, started)
+      : undefined;
   for (const startable of chosen) {
     listStart(lowering, startable);
   }
