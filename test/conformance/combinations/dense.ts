@@ -11,6 +11,10 @@
  * - A model renders each step: every place keeps the text it reads as, and a write changes only
  *   the variable it writes, never a holder made of it before (§7.2), so a program must give each
  *   place's text in the order its places were made, an expectation needing no oracle but the spec.
+ * - A value also passes through constructs of most chapters into a new constant (`throughs`): a
+ *   generic call, a tuple's destructuring, a match arm, a comprehension, a `Result`, a closure
+ *   called in place, a generic struct, a trailing lambda, a `select` case. Each reads as its source
+ *   did, so the model holds them as it holds a second holder.
  * - Every second holder of a variable holds its `clone` (§7.2, proposal 25B rule 2), so a write
  *   copying a value another holder shares pays a copy the source asked for, which a run checking
  *   copies' causes demands; a closure captures a constant clone, never the variable a write changes.
@@ -29,12 +33,56 @@ interface Step {
 
 const holderNames = Object.keys(holders) as (keyof typeof holders)[];
 
+/**
+ * A value read through a construct of a chapter of its own into a new constant (§4–§15), which
+ * reads as its source does: each is a line or lines binding `name` from `value`, and what they call.
+ */
+const throughs = {
+  generic: (value: string, name: string) => [`const ${name} = passedOn(${value})`],
+  tupled: (value: string, name: string) => [`const ${name}, _ = (${value}, 0)`],
+  matched: (value: string, name: string) => [
+    `const ${name} = match chosen():`,
+    `  case 1: ${value}`,
+    '  case _: panic("unreached")',
+  ],
+  comprehended: (value: string, name: string) => [
+    `const ${name} = [for each in [${value}]: each][0]`,
+  ],
+  resulted: (value: string, name: string) => [
+    `const ${name} = match okOf(${value}):`,
+    '  case Ok(v): v',
+    '  case Err(_): panic("unreached")',
+  ],
+  called: (value: string, name: string) => [`const ${name} = (fn(): ${value})()`],
+  wrapped: (value: string, name: string) => [`const ${name} = Wrap{inner: ${value}}.inner`],
+  trailing: (value: string, name: string) => [`const ${name} = applied { ${value} }`],
+  selected: (value: string, name: string) => [
+    `const ${name} = await select:`,
+    `  case givenNow(${value}) as v: v`,
+    '  case neverFirst(): panic("unreached")',
+  ],
+} satisfies Record<string, (value: string, name: string) => readonly string[]>;
+
+const throughNames = Object.keys(throughs) as (keyof typeof throughs)[];
+
+/** What the constructs `throughs` reads through call. */
+const throughHelpers = [
+  'fn passedOn<V>(v: V) -> V: v',
+  'fn chosen() -> Int: 1',
+  'fn okOf<V>(v: V) -> Result<V, String>: Ok(v)',
+  'struct Wrap<T> { inner: T }',
+  'fn applied<R>(f: fn() -> R) -> R: f()',
+  'ista async fn givenNow<V>(v: V) -> V: v',
+  'ista async fn neverFirst(): { await pauseIsta(); await pauseIsta() }',
+];
+
 const operations = [
   'make',
   'makeVariable',
   'reassign',
   'write',
   ...holderNames,
+  ...throughNames,
   'await',
   'commit',
   'cancel',
@@ -123,6 +171,20 @@ function programOf(steps: readonly Step[]): DenseProgram {
         places.push({ at, kind: place.kind, shows: place.shows, variable: false });
         break;
       }
+      case 'generic':
+      case 'tupled':
+      case 'matched':
+      case 'comprehended':
+      case 'resulted':
+      case 'called':
+      case 'wrapped':
+      case 'trailing':
+      case 'selected': {
+        const name = fresh('t');
+        lines.push(...throughs[op](source(place), name));
+        places.push({ at: name, kind: place.kind, shows: place.shows, variable: false });
+        break;
+      }
       case 'await':
       case 'commit':
         lines.push(...events[op](place.at, 'ista'));
@@ -142,6 +204,7 @@ function programOf(steps: readonly Step[]): DenseProgram {
     text: [
       "import * as runtime from '/std/runtime'",
       ...holderHelpers,
+      ...throughHelpers,
       ...[...used].flatMap(({ declarations = [] }) => declarations),
       'live async fn main() -> String: await runtime.run(runtime.id()) _main()',
       'ista async fn _main() -> String:',

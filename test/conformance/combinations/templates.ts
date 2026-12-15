@@ -35,6 +35,8 @@ export interface Context {
   readonly modules?: Readonly<Record<string, string>>;
   /** Whether a run in it is persisted, each segment run again from its last commit. */
   readonly persisted?: boolean;
+  /** The code its run is (§9.1): ista unless it says live. */
+  readonly mark?: 'live';
   readonly fits?: (each: Case) => boolean;
   /** For `each`, the body giving its value, and what that body needs, named for it (`capitalized`). */
   readonly holding: (each: Case) => RunBody;
@@ -60,7 +62,7 @@ export function contextRuns(
           modules: { ...context.modules, ...modules },
           body,
           type: each.type,
-          mark: 'ista',
+          mark: context.mark ?? 'ista',
           persisted: context.persisted ?? false,
           expected: { outcome: each.outcome },
         };

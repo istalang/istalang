@@ -142,6 +142,34 @@ export const contexts: readonly Context[] = [
     holding: ({ value }) => ({ body: [`carriedThrough(fn(): Carried{item: ${value}}.item)`] }),
   },
   {
+    // §9.1: a case calls only unmarked code, so live code gives what ista code does.
+    name: 'liveCode',
+    mark: 'live',
+    holding: ({ value }) => ({ body: [`const held = ${value}`, 'await pauseLive()', 'held'] }),
+    declarations: ['live async fn pauseLive(): ()'],
+  },
+  {
+    name: 'acrossAwait',
+    declarations: ['ista async fn pauseIsta(): ()'],
+    holding: ({ value }) => ({ body: [`const held = ${value}`, 'await pauseIsta()', 'held'] }),
+  },
+  {
+    // §15.4: a case's value is what the winning call gives, the losing call disposed.
+    name: 'selectCase',
+    declarations: [
+      'ista async fn pausedIsta(): ()',
+      'ista async fn neverFirst(): { await pausedIsta(); await pausedIsta() }',
+    ],
+    holding: ({ name, type, value }) => ({
+      body: [
+        'await select:',
+        `  case given${capitalized(name)}() as v: v`,
+        '  case neverFirst(): panic("unreached")',
+      ],
+      declarations: [`ista async fn given${capitalized(name)}() -> ${type}: ${value}`],
+    }),
+  },
+  {
     // §14: fresh ≡ persisted then resumed: each segment runs again from its last commit.
     name: 'persisted',
     persisted: true,
