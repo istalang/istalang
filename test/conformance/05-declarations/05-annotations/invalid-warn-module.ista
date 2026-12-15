@@ -1,0 +1,16 @@
+# The uses of a warned module function (§5.5) whose reports invalid-warn-nested.ista's local ones
+# match: calls, wrong calls and a parenthesized or applied value.
+
+@Warn{"old"}
+fn old(n: Int) -> Int: n
+
+fn called() -> Int: old(1)
+#~^ 5915 `old(1)`
+fn calledWithNothing() -> Int: old()
+#~^ 5004 `old()`
+fn calledWrong() -> Int: old(true)
+#~^ 5001 `true`
+fn parenthesized() -> Int: (old)(true)
+#~^ 5915 `old` #~^ 5001 `true`
+fn applied() -> Int: old<Int>(true)
+#~^ 5020 `old<Int>(true)`

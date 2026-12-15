@@ -1,6 +1,10 @@
+#@ spec: §5.4
 # Struct literal forms (§5.2): a positional value only for a struct of one field, a spread first
 # and of the literal's own type, a struct without fields written bare, and a fresh `struct{…}`
-# with named, distinct fields, a type of its own.
+# with named, distinct fields, a type of its own. A positional value stands alone in its literal
+# (2006), and `struct` needs braces (2001). A literal of a generic struct with no field has its type
+# arguments only where they are written: without them its type is unknown, with them it is the
+# struct they give. `new` needs a literal of the shared struct it builds (§5.4, 2025).
 
 struct Point { x: Int, y: Int }
 struct Pair { first: Int, second: Int }
@@ -26,3 +30,25 @@ fn subject(n: Int):
   const w = struct{x: 1, y: 2}
   const t: Point = w
   #~^ 5001 `w`
+
+struct Keyed { a: Int, b: Int }
+struct Marker<S: {}, K in keyof(S)> {}
+
+fn withoutTypeArguments():
+  const m: Marker<Keyed, "a"> | Marker<Keyed, "b"> = Marker{}
+  #~^ 5206 `Marker{}`
+
+fn withTypeArguments():
+  const m: Marker<Keyed, "a"> | Marker<Keyed, "b"> = Marker<Keyed, "a">{}
+  #~^ 5206 `Marker<Keyed, "a">{}`
+
+struct Ok { value: Int, other: Int }
+fn positionalNotAlone(): _ = Ok{1, other: 2}
+#~^ 2006 `1` #~^ 5204 `1`
+fn structWithoutBraces(): _ = struct
+#~^ 2001 ``  ``
+shared struct Inbox { queued: Int }
+fn newCalled(): _ = new Inbox(1)
+#~^ 2025 `new Inbox`
+fn newBare(): _ = new Inbox
+#~^ 2025 `new Inbox`

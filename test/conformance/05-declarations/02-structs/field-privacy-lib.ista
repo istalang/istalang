@@ -1,0 +1,5 @@
+# Private fields other modules name, of a struct, a shared struct and a variant (§5.2).
+
+struct Box { _n: Int = 1 }
+shared struct Ref { _n: Int = 1, pub: Int = 2 }
+enum Choice { Some(_n: Int), Empty }

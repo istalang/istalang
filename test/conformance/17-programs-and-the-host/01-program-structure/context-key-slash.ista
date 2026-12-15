@@ -1,0 +1,13 @@
+#@ panic: A context's key 'x/1' holds a '/', which only spawned instances' names do (§17.1).
+# A context's key holds no '/', which only a spawned instance's name does (`<parent>/<n>`), so no
+# key names one: a call with one panics (§17.1).
+
+import * as runtime from '/std/runtime'
+
+ista async fn answer() -> Int: 1
+
+live async fn main() -> Int:
+  const rt = await runtime.Runtime.open(runtime.hostStore())
+  match await rt.call("x/1") answer():
+    case Ok(value): value
+    case Err(_): 0

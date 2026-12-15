@@ -1,0 +1,22 @@
+# A function with defaults fits a function type leaving trailing ones out, as a value or an argument,
+# and computes them at each call; one with a rest parameter takes it as one array (§6.4).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn greet(name: String, greeting: String = "hello") -> String: `${greeting} ${name}`
+fn log(level: String, ...parts: Array<String>) -> String: `${level}: ${parts.length()}`
+fn apply(f: fn(String) -> String, s: String) -> String: f(s)
+
+fn shorter() -> (String, String):
+  const g: fn(String) -> String = greet
+  (g("ada"), apply(greet, "bob"))
+
+fn restAsAnArray() -> String:
+  const l: fn(String, Array<String>) -> String = log
+  l("info", ["a", "b"])
+
+@Suite{"defaults as values"}
+fn suite() -> Array<Test>: [
+  test("a function with a default fits a shorter function type", fn(): assertEq(shorter(), ("hello ada", "hello bob")))
+  test("a rest parameter is taken as one array", fn(): assertEq(restAsAnArray(), "info: 2"))
+]

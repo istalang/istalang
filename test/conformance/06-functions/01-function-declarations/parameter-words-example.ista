@@ -1,0 +1,13 @@
+# Proposal 25B's example (§6.1) checks with no word diagnostic.
+
+struct Line { n: Int }
+struct Order { id: Int, lines: Array<Line> = [] }
+shared struct Archive { all: Array<Order> = [], last: Array<Int> = [] }
+
+fn total(lines: Array<Line>) -> Int: lines.length()
+shared struct Owner { name: String }
+struct Account { owner: Owner }
+fn rename(a: Account): a.owner->name = "x"
+fn store(esc o: Order, into: Archive): into->all.push(o)
+fn sorted(mut xs: Array<Int>) -> Array<Int>: { xs.sort(); xs }
+fn pair(xs: Array<Int>) -> (Array<Int>, Array<Int>): (xs, clone(xs))

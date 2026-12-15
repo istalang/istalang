@@ -1,0 +1,84 @@
+# Key types (§5.2): `a < b[c] > (d)` reads as a call with type argument `b[c]` (§8.1); `s[k]` reads a
+# field before any `op_index` when `k`'s type is within `keyof(S)`, and calls `op_index` for a plain
+# `String`; a single key is a place (written, compound-assigned, passed by `&` to an async function,
+# the receiver of a method taking `&self`); a key of several fields reads and writes their one exact
+# type; and the `Entry` / `AnyEntry` example applies a union of entries through the trait its members
+# meet.
+
+import * as runtime from '/std/runtime'
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Settings { retries: Int, region: String }
+fn id<T>(x: T) -> T: x
+
+struct WithIndex { region: String }
+fn op_index(self: WithIndex, k: String) -> String: `indexed:${k}`
+fn readKey(s: Settings, k: keyof(Settings)) -> Int | String: s[k]
+
+fn fieldBeforeIndex() -> String:
+  const s = Settings{retries: 3, region: "eu"}
+  const r1 = s["region"]
+  const r2 = match readKey(s, "retries"):
+    case Int as n: String(n)
+    case str: str
+  const w = WithIndex{region: "us"}
+  const viaIndex = w["region"]
+  const k: "region" = "region"
+  const viaField = w[k]
+  `${r1}|${r2}|${viaIndex}|${viaField}`
+
+struct Lists { a: Array<Int>, b: Array<Int> }
+struct Widened { a: Int?, b: Int | String }
+struct Counts { x: Int, y: Int }
+ista async fn bumpAsync(target: &Int):
+  await runtime.commit()
+  target += 10
+fn mutateKey<S: {}, K in keyof(S)>(s: &S, k: K, esc v: S[K]):
+  s[k] = v
+
+ista async fn keysAsPlaces() -> String:
+  let counts = Counts{x: 1, y: 2}
+  await bumpAsync(&counts["x"])
+  const kAll: keyof(Counts) = "y"
+  counts[kAll] += 5
+  let lists = Lists{a: [1], b: []}
+  lists["a"].push(2)
+  mutateKey(&lists, "b", [9])
+  let w = Widened{a: none, b: "init"}
+  const kw: keyof(Widened) = "a"
+  w[kw] = 42
+  `${counts.x}:${counts.y}|${lists.a.length()}:${lists.b[0]}|${w.a ?? 0}`
+
+fn member<T: { a: exactly Int, [_]: exactly Int }, K in keyof(T)>(t: &T, k: K) -> Int:
+  t[k] += 1
+  t[k]
+fn union<T: { a: exactly Int, [_]: exactly Int }>(t: T, k: keyof(T)) -> Int:
+  t[k]
+struct P { a: Int, b: Int }
+fn both(given: P) -> Int:
+  let p = given
+  member(&p, "b") + union(p, "a")
+
+struct Entry<S: {}, K in keyof(S)> { key: K, value: S[K] }
+type AnyEntry<S: {}> = { [K in keyof(S)]: Entry<S, K> }[keyof(S)]
+trait Applies<S>:
+  fn apply(self: Self, target: &S)
+fn apply<S: {}, K in keyof(S)>(esc self: Entry<S, K>, target: &S):
+  target[self.key] = self.value
+
+fn entries() -> String:
+  let settings = Settings{retries: 1, region: "us"}
+  const e1: AnyEntry<Settings> = Entry{key: "region", value: "eu"}
+  const e2: AnyEntry<Settings> = Entry{key: "retries", value: 5}
+  e1.apply(&settings)
+  e2.apply(&settings)
+  `${settings.region}:${settings.retries}`
+
+@Suite{"key types"}
+fn suite() -> Array<Test>: [
+  test("a < b[c] > (d) is a call with type argument b[c]", fn(): assertEq(id<Settings["retries"]>(42), 42))
+  test("s[k] reads a field before any op_index, which a plain String calls", fn(): assertEq(fieldBeforeIndex(), "eu|3|indexed:region|us"))
+  test("a single key is a place, and several keys write each field", async fn(): assertEq(await keysAsPlaces(), "11:7|2:9|42"))
+  test("a key of several fields reads and writes their one exact type", fn(): assertEq(both(P{a: 1, b: 5}), 7))
+  test("a union of entries applies through the trait its members meet", fn(): assertEq(entries(), "eu:5"))
+]

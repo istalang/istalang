@@ -1,0 +1,4 @@
+# A module declaring a type the prelude has (§13.1), refused here as where it is imported.
+
+struct Error { text: String }
+#~^ 4008 `Error`

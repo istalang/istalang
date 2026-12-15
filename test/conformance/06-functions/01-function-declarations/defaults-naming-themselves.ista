@@ -1,0 +1,10 @@
+#@ spec: §5.2
+# A default that names its own declaration checks where it never runs it without end (§5.2, §6.1):
+# where it passes the part itself, and where the call sits inside a lambda, which counts for
+# nothing, called where it is built or not.
+
+struct Order { id: String, retries: Int = Order{id: "x", retries: 1}.retries }
+
+fn f(g: fn() -> Int = fn() -> Int: f()) -> Int: 1
+fn g(a: Int = (fn() -> Int: g())()) -> Int: a
+struct S { n: Int = 1, g: fn() -> Int = fn() -> Int: S{}.n }

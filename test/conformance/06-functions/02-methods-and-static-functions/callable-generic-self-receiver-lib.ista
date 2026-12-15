@@ -1,0 +1,4 @@
+# A generic callable struct whose `op_call` takes it as `self: Box<T>` (§6.2).
+
+struct Box<T> { item: T }
+fn op_call<T>(self: Box<T>, extra: T) -> T: extra

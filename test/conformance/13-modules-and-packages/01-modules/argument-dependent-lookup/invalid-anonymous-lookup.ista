@@ -1,0 +1,12 @@
+# An anonymous struct or a union has no module, so argument-dependent lookup finds nothing for it
+# (§13.1): its functions are found as any function is, by import.
+
+import * as home from './anonymous-home'
+
+fn viaStruct() -> Int: norm(struct{x: 1, y: 2})
+#~^ 5103 `norm(struct{x: 1, y: 2})`
+
+fn viaUnion(v: Int | String) -> String: shown(v)
+#~^ 5103 `shown(v)`
+
+fn viaNamespace() -> Int: home.norm(struct{x: 1, y: 2})

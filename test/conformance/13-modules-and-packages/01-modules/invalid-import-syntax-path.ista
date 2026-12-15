@@ -1,0 +1,4 @@
+# An import's path is a string (§13.1): a bare name where it stands is malformed, reported once (2001).
+
+import a from m
+#~^ 2001 `m`

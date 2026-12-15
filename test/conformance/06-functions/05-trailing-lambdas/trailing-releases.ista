@@ -1,0 +1,38 @@
+#@ spec: §16
+#@ outcome: ["shipping","shipping","released","body","body","a","b"]
+# A holder's trailing lambdas (§6.5, §16): `onExit` reads its variables at release, and `start`
+# runs alongside, cancelled at release. A whole program, as it waits seconds a test's real time
+# would run out on.
+
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
+
+fn note(log: Shared<Array<String>>, text: String): log->value = [...log->value, text]
+fn shipping(log: Shared<Array<String>>, ships: Bool):
+  const hold = holder()
+  let shipped = not ships
+  hold onExit { if not shipped: note(log, "released") }
+  shipped = ships
+  note(log, "shipping")
+ista async fn started(log: Shared<Array<String>>, waits: Bool):
+  const hold = holder()
+  hold start {
+    await step(log, "a")
+    await step(log, "b")
+  }
+  note(log, "body")
+  if waits: await time.delay(10s)
+ista async fn step(log: Shared<Array<String>>, text: String):
+  await time.delay(1s)
+  note(log, text)
+
+ista async fn releases() -> Array<String>:
+  const log = new Shared<Array<String>>{value: []}
+  shipping(log, true)
+  shipping(log, false)
+  await started(log, false)
+  await time.delay(10s)
+  await started(log, true)
+  log->value
+
+live async fn main() -> Array<String>: await runtime.run(runtime.id()) releases()

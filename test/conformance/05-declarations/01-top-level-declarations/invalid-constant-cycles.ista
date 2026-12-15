@@ -1,13 +1,10 @@
-# Top-level declarations may appear in any order, but a constant defined through itself, directly
-# or through others, is refused (spec §5.1).
+# Top-level constants defined through themselves (§5.1) are reported at every constant of the cycle
+# (5027), whichever is checked first; a constant outside it is not.
 
 const a = b
 #~^ 5027 `a`
-
 const b = c
 #~^ 5027 `b`
-
 const c = a
 #~^ 5027 `c`
-
 const d = 1

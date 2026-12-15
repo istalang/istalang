@@ -1,0 +1,11 @@
+# An overloaded function named as a value (§6.4) is the one of its functions taking the expected
+# type's parameters as they are; where none does, it fits no function type (5507), as a constant
+# and as an argument alike.
+
+fn g(n: Int): ()
+fn g(s: String): ()
+const h: fn(Bool) -> Unit = g
+#~^ 5507 `g`
+fn takesF(f: fn(Bool) -> Unit): ()
+fn passes(): takesF(g)
+#~^ 5507 `g`

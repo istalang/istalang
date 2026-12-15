@@ -1,0 +1,28 @@
+# Every function of two Decimal numbers takes a Decimal or an Int on either side, never a Float,
+# whose rounding is what a Decimal avoids (§19.2 `decimal`), and a Decimal is Powerable<Int> only;
+# invalid-decimal-floats.ista (§3.4) holds +, < and the constructor.
+import * as decimal, Decimal from '/std/decimal'
+
+fn product(d: Decimal, f: Float) -> Decimal: d * f
+#~^ 5016 `d * f`
+
+fn difference(d: Decimal, f: Float) -> Decimal: d - f
+#~^ 5016 `d - f`
+
+fn quotient(d: Decimal, f: Float) -> Decimal: d / f
+#~^ 5016 `d / f`
+
+fn remainder(d: Decimal, f: Float) -> Decimal: d % f
+#~^ 5016 `d % f`
+
+fn divided(d: Decimal, f: Float) -> Decimal: decimal.divide(d, f, 2)
+#~^ 5002 `decimal.divide(d, f, 2)`
+
+fn floored(d: Decimal, f: Float) -> Decimal: decimal.floorDiv(f, d)
+#~^ 5002 `decimal.floorDiv(f, d)`
+
+fn powered(d: Decimal) -> Decimal: d ** 1.5
+#~^ 5016 `d ** 1.5`
+
+fn rounded(d: Decimal) -> Decimal: d.round(1.0)
+#~^ 5001 `1.0`

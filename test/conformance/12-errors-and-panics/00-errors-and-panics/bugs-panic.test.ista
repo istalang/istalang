@@ -1,0 +1,55 @@
+#@ from: go test/zerodivide.go (a zero divisor panics)
+# Bugs panic; expected failures return `Result` (§12): an out-of-range index, a zero divisor in
+# `div`, `floorDiv`, `%` or `mod`, and a missing map key panic, while the safe variants `xs.at(i)`
+# and `m.get(k)` return optionals. A panic is `Never` and stops the instance at once, so its
+# message is what the instance ends with.
+
+import assertEq, expectPanic, Suite, Test, test from '/std/testing'
+
+ista async fn indexOutOfRange() -> Int: [1, 2][2]
+
+ista async fn negativeIndex() -> Int: [1, 2][-3]
+
+ista async fn zeroDiv() -> Int: div(1, 0)
+
+ista async fn zeroFloorDiv() -> Int: floorDiv(1, 0)
+
+ista async fn zeroRemainder() -> Int: 1 % 0
+
+ista async fn zeroMod() -> Int: mod(1, 0)
+
+ista async fn missingKey() -> Int:
+  const m: Map<String, Int> = ["a": 1]
+  m["b"]
+
+ista async fn stopped() -> Int:
+  const n: Int = panic("stopped here")
+  n + 1
+
+# Panics unless `f` panics.
+ista async fn panicked(f: sendable ista async fn() -> Int):
+  _ = await expectPanic(f)
+
+fn safeVariants() -> (Int?, Int?, Int?, Int?):
+  const xs = [1, 2]
+  const m: Map<String, Int> = ["a": 1]
+  (xs.at(1), xs.at(2), m.get("a"), m.get("b"))
+
+@Suite{"bugs panic"}
+fn suite() -> Array<Test>: [
+  test("an index out of range", async fn(): await panicked(indexOutOfRange))
+  test("a negative index beyond the start", async fn(): await panicked(negativeIndex))
+  test("a zero divisor in div", async fn(): await panicked(zeroDiv))
+  test("a zero divisor in floorDiv", async fn(): await panicked(zeroFloorDiv))
+  test("a zero divisor in %", async fn(): await panicked(zeroRemainder))
+  test("a zero divisor in mod", async fn(): await panicked(zeroMod))
+  test("a missing map key", async fn(): await panicked(missingKey))
+  test(
+    "panic stops the instance with its message, running nothing after it"
+    async fn(): assertEq(await expectPanic(stopped), "stopped here")
+  )
+  test(
+    "the safe variants return optionals instead"
+    fn(): assertEq(safeVariants(), (2, none, 1, none))
+  )
+]

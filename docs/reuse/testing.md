@@ -21,9 +21,14 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - build the flow of a test's function `subject`, from its body or a whole source, with its checker → `subjectFlow`, `checkedSubject` (`src/compiler/checker/rules/flow/build/flow.test-kit.ts`); never a lookup of `subject` of your own
 - read where a node of a program's module stands in its text → `textSpanOf` (`src/compiler/program/program.test-kit.ts`)
 - read every conformance module, its kind (whole program, suite, checked) and directives → `conformanceFiles`, `fileOf`, `moduleKeyOf`, `conformanceDirectory` (`test/conformance/harness/tree.ts`)
-- compile many `.ista` cases as one program and read each case's diagnostics, run its `main`, or run its suites, a case that breaks the batch built alone so it names itself → `batchOf` (`test/conformance/harness/batch.ts`); never a loop compiling one program per case
-- read or write a conformance file's markers and directives, or fit a module's diagnostics to its markers → `markersOf`, `directivesOf`, `markedIn`, `fitOf`, `withMarkers`, `withEnding`, `markerText` (`test/conformance/harness/stated.ts`)
+- compile many `.ista` cases as one program and read each case's diagnostics, run its `main`, or run its suites, a case that breaks the batch built alone so it names itself → `batchOf`; how a case's run ended, or why it couldn't be built → `endedIn` (`test/conformance/harness/batch.ts`); never a loop compiling one program per case
+- read or write a conformance file's markers and directives, or fit a module's diagnostics to its markers → `markersOf`, `directivesOf`, `markedIn`, `fitOf`, `withMarkers`, `withEnding`, `markerText`; a run's ending as a directive states it, a panic by its message → `endingAsStated` (`test/conformance/harness/stated.ts`)
 - record expectations instead of checking them (conformance markers and outcomes, goldens) → `updating`, vitest's `-u` (`test/updating.ts`)
+- test a value through every feature it may pass through, spellings the spec gives one meaning, or dimensions whose values meet in a run → the combination engine (`test/conformance/combinations/`: cases and contexts `templates/`, equivalence sets `equivalences/`, grids `grids/`, read from their folders by `generationsAt`); never a hand-enumerated list of combinations
+- state a run as a body, its type, what it gives, the modules beside it and whether it runs persisted, and run many as one module, its tuples read back run by run → `GeneratedRun`, `RunBody`, `moduleOf`, `combinedModules`, `valuesOf`, `outcomeOf` (`test/conformance/combinations/generated.ts`); register a generation's tests → `resultsOf`, `registerCombinations` (`test/conformance/combinations/runner.ts`)
+- cover every pair, or every triple, of dimensions' values under constraints → `gridRuns` over covertable (`test/conformance/combinations/grids.ts`); never a hand-written covering array
+- make a value of each kind, write it in place and read it back as text; hold it in a second holder; run an event between (a wait, a commit, a cancelled call, a disposed keeper, a panic) in code of a mark → `kinds`, `holders`, `events`, `canRun`, `holderHelpers` (`test/conformance/combinations/holding.ts`); never a holder or an event spelled again
+- draw programs dense with holders of many kinds, waits, commits and cancels, giving what value semantics says → `densePrograms` (`test/conformance/combinations/dense.ts`)
 - run a property over every corpus file and spec example that parses clean, or explain a line past the width → `formattableInputs`, `commentTexts`, `unexplainedLongLines`; what a module's format re-parses to beside what it must, its imports compared as a set since the formatter merges and sorts them, and a struct value as the braced literal it builds since the formatter picks its form by width → `roundTripOf` (`src/formatter/format.test-kit.ts`); a dump that shows nodes as a reader takes them → `dumpViewed` (`src/compiler/syntax/tree/tree.test-kit.ts`)
 - check syntax tree span nesting or list error nodes → `spanViolations`, `errorNodes` (`src/compiler/syntax/tree/tree.test-kit.ts`)
 - parse a single grammar category or dump a clean parse → `parseAs`, `dumpClean`, `reported`, `lines` (`src/compiler/parser/parse.test-kit.ts`)
@@ -91,6 +96,13 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - Recorded expectations update through vitest's `-u` alone (`test/updating.ts`), never an environment switch of their own.
 
 ## Recipes
+
+### Add a combination
+
+1. A case (a typed expression and the value the spec says it gives) or a context (a template with a hole, saying what it can't hold through `fits`): a file of `test/conformance/combinations/templates/` exporting `cases` or `contexts`; every case goes into every context, so name what a context declares for a case after the case (`forCase`).
+2. An equivalence set: a file of `equivalences/` exporting `runSets` (expressions giving one value) or `checkedSets` (modules reporting the same codes), each with the § saying they mean the same.
+3. A grid: a file of `grids/` exporting `grid`, its dimensions, the constraints saying which values make no program, and the run of a row.
+4. Run `test/conformance/combinations/combinations.test.ts` (quick's share) and, under `--project slow`, its `combinations-<n>.sweep.test.ts` slices (every run) and the sweep (`-t '^combinations '`, every run mode). A run the spec backs failing is a bug: file it, then mark it in its file's `knownBugs`, by the run's name, with what it shows today (`{ bug, observed }`), which it must keep showing until the fix.
 
 ### Add a conformance test
 

@@ -1,0 +1,15 @@
+# A mapped struct type whose keys a type parameter gives is refused as JSON where a field it may
+# have crosses not (§17.4, §5.2), read or written.
+
+import * as json, Json from '/std/json'
+
+trait Loose:
+  type Seen: Inert & Sendable
+
+fn read<M: { [_]: Loose }>(j: Json) -> Int:
+  _ = json.decode<{ [F in keyof(M)]: M[F].Seen }>(j)
+  #~^ 5101 `json.decode<{ [F in keyof(M)]: M[F].Seen }>(j)`
+  0
+
+fn write<M: { [_]: Loose }>(s: { [F in keyof(M)]: M[F].Seen }) -> Json: json.encode(s)
+#~^ 5101 `json.encode(s)`
