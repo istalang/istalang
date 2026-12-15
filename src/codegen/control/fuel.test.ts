@@ -54,6 +54,7 @@ describe('fuel in compiled code', () => {
     );
     expect(jumpedBackTo(entry)).toEqual(new Set([0]));
     const { lines, instructions } = emitEntry({
+      naming: 'indexed',
       index: 0,
       entry,
       functions: [entry],

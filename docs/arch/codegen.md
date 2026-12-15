@@ -99,7 +99,7 @@ is one batched call, as is a `return`'s `releasing`, with its value too in a fra
 call is disposed (`return STOPPED`); a counted register let go of or moved out is emptied where a
 path after reads what it held, so no reader finds what it gave away (`a = letGo(a, b)`, the
 runtime's `letGo` giving back nothing): the catch, where an instruction may panic, a let-go codegen
-writes, or a `park`, which saves every register (unwinding.ts `readAfter`); any other holds nothing
+writes, or a `park`, which saves every register (registers/unwinding.ts `readAfter`); any other holds nothing
 to let go of, so it is left as it is. A let-go is printed as it stands: the optimizer left it naming
 only registers some path reaching it leaves owning (`compiler/optimizer/exact-releases.ts`). A `copy` that `clone` makes
 reads through `cloned`, which gives the value held once more, or in a test build a copy of its own
@@ -110,7 +110,7 @@ last holder.
 
 An entry runs inside a `try` whose `catch` hands `unwound` the counted registers that may own where
 an instruction may panic (definition/instructions/effects.ts `mayPanic`), and its lend registers, before
-rethrowing; one listing none has no `try` (unwinding.ts). A panic a termination passes over (§12)
+rethrowing; one listing none has no `try` (registers/unwinding.ts). A panic a termination passes over (§12)
 lets go of what every frame it unwinds through held, which emptying given-away registers makes
 exact; any other panic lets go of nothing, the instance frozen as it stood. A runtime helper running
 out of the host's stack mid-line is the one panic this doesn't model: no line's own emptyings are

@@ -40,15 +40,15 @@ export interface EmittedEntry {
 
 /** What an entry's function is emitted from: its scope, and how its registers are named. */
 export type EntrySource = Omit<EntryScope, 'classOf' | 'unwinding' | 'nameOf'> & {
-  readonly naming?: RegisterNaming;
+  readonly naming: RegisterNaming;
 };
 
-/** The function of the entry `scope` describes, its registers named by index unless it says. */
-export function emitEntry({ naming = 'indexed', ...scope }: EntrySource): EmittedEntry {
+/** The function of the entry `scope` describes, its registers named as `naming` says. */
+export function emitEntry({ naming, ...scope }: EntrySource): EmittedEntry {
   const { entry, onFrames } = scope;
   const classOf = registerClassesIn(entry, scope.types);
   const unwinding = unwindingOf(entry, owningIn(entry, scope.types));
-  const nameOf = registerNamesOf(entry, naming, { onFrames, unwound: unwinding.unwound });
+  const { nameOf } = registerNamesOf(entry, naming, { onFrames, unwound: unwinding.unwound });
   const full: EntryScope = { ...scope, classOf, unwinding, nameOf };
   const revisited = jumpedBackTo(entry);
   const printer: LinePrinter = {

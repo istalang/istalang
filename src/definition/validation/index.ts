@@ -90,13 +90,7 @@ function codeIssues(scope: PartScope, where: string, definition: Definition): re
         }
       }
     };
-    const counters = operands.slots.flatMap(({ pass }) => (pass === undefined ? [] : [pass]));
-    within(
-      'register',
-      [...operands.read, ...operands.written, ...counters],
-      registers.length,
-      'frame',
-    );
+    within('register', [...operands.read, ...operands.written], registers.length, 'frame');
     within('label', operands.labels, instructions.length, 'code');
     within('function', operands.functions, definition.functions.length);
     within('constant', operands.constants, definition.constants.length);

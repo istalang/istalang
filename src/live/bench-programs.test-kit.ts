@@ -238,7 +238,7 @@ export async function deliveryOf(
 ): Promise<Delivery> {
   const reached = [...reachedFromStarts(definition, [start]).functions];
   const code = reached.flatMap((index) => {
-    const emitted = emittedFunction(definition, index);
+    const emitted = emittedFunction(definition, index, 'indexed');
     const name = definition.functions[index]?.name ?? '';
     return emitted === undefined ? [] : [{ name, text: `${emitted.lines.join('\n')}\n` }];
   });
