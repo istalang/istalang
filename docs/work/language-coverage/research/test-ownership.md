@@ -13,7 +13,8 @@ when that section is another partition's chapter, then deletes the moved cases. 
 stay remain (unit API, properties), the owner leaves them in the file; where none remain, the owner
 deletes the file. No other partition touches the file.
 
-- **Owner**: the partition of the chapter most of the file's cases test.
+- **Owner**: the partition of the chapter most of the file's cases test. A file that main adds
+  after this list has the same owner by the same rule, whether or not the lead has added its row.
 - **Cases**: approximate count of language-level cases (one `it`, or one row of an `it.each`
   table), counted mechanically from the helpers in `research/test-infrastructure.md` §1 plus local
   wrappers; properties over generated programs (`fc.assert`) are not counted and stay.
@@ -246,6 +247,7 @@ are not candidates and stay.
 | `test/unions/union-meets-trait.test.ts` | 22 | ch04, ch06 |  |
 | `test/unions/variance-conversions.test.ts` | 14 | ch04 | variance (§8.1) |
 | `test/unions/waiting-on-unknowns.test.ts` | 44 | ch04 |  |
+| `src/compiler/checker/types/fitting/fit/union-fill.test.ts` | 8 | ch04 | added on main after this research |
 
 ## p3e · ch 09, 15
 
