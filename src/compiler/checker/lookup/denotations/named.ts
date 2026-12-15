@@ -21,7 +21,6 @@ import { exactDecimalText } from '../../../syntax/expressions/literals/numbers.t
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import { parentOf } from '../../../syntax/tree/traversal.ts';
-import { declaredOutsideBodies } from '../../constructs/expressions/access/names.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { bodyHolding } from '../../contexts/passes/holding-body.ts';
 import { entityInBody } from '../../surface/body/chosen-names.ts';
@@ -29,6 +28,7 @@ import type { FunctionNaming, ResolvedSite } from '../../surface/calls/call-site
 import type { ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import type { Denotation, JoinedBody } from '../../surface/denotation.ts';
 import { nominalType, parameterType, type Type } from '../../types/type/index.ts';
+import { declaredOutsideBodies } from '../../types/written/names/declared-values.ts';
 import { entityType } from '../../types/written/names/named-types.ts';
 
 /** An identifier, where it stands, and the body holding it, if any. */

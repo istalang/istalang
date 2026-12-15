@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-12-12
+last_updated: 2026-12-15
 tags: [language, spec]
 ---
 
@@ -28,4 +28,4 @@ ista async fn remindLater(role: String):
     notifications(role).send(Notice{text: "Reminder"})
 ```
 
-**Versioning.** An instance's code is fixed for its whole lifetime: the definition is snapshotted when the instance is created and persisted with it. Nothing that refers to an instance's memory is sendable (§7.4), and what refers to code, a sendable function value, goes only to an instance of the same program, through `spawn`, so nothing crosses between versions. When a new version is deployed, its host starts its `main`. Everything else about the transition, such as keeping an old version's services running, is up to the program, and how what the host provides deals with versions is up to the host.
+**Versioning.** An instance's code is fixed for its whole lifetime: the definition is snapshotted when the instance is created and persisted with it. Nothing that refers to an instance's memory is sendable (§7.4), and what refers to code, a sendable function value, goes only to an instance of the same program, through `spawn`, so nothing crosses between versions. When a new version is deployed, its host starts its `main`, if it has one. Everything else about the transition, such as keeping an old version's services running, is up to the program, and how what the host provides deals with versions is up to the host.

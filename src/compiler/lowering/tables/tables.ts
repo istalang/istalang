@@ -26,7 +26,7 @@ import { lineMapOf } from '../../../foundation/text/line-map.ts';
 import type { Checker } from '../../checker/check.ts';
 import { passesAll } from '../../checker/surface/calls/call-bindings.ts';
 import type { FunctionInstance } from '../../checker/surface/calls/witness-closing.ts';
-import { functionPlace } from '../../checker/surface/declared/checked-annotation.ts';
+import { constantPlace, functionPlace } from '../../checker/surface/declared/checked-annotation.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import { programModule } from '../../program/modules.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
@@ -122,7 +122,8 @@ export class DefinitionTables {
       {
         functionIndex: (instance) => this.index({ kind: 'instance', instance }),
         callIndex: (call) => this.callIndex(call),
-        annotationValues: (annotations) => annotationValues(this, annotations),
+        annotationValues: (annotations) =>
+          annotationValues({ checker: this.#checker, tables: this }, annotations),
         declared: this.declared,
       },
       { requests, variantsRead: (any, count) => this.#functions.variantsRead(any, count) },
@@ -208,13 +209,14 @@ export class DefinitionTables {
 
   #functionAnnotations(module: ModuleId, declaration: FunctionDeclaration): Value[] {
     return annotationValues(
-      this,
+      { checker: this.#checker, tables: this },
       this.#checker.annotations.of(module, declaration, functionPlace(declaration)),
     );
   }
 
   /**
-   * The header of an entry standing for `declaration` as a whole: its qualified name, its place.
+   * The header of an entry standing for `declaration` as a whole: its qualified name, its place,
+   * and a constant's annotations, which tools read off its entries (§5.5).
    */
   declarationHeader(
     declaration: HostExternDeclaration | StartTarget | ContextConstantDeclaration,
@@ -223,7 +225,19 @@ export class DefinitionTables {
     const name = qualifiedNameOf(this.#checker, declaration);
     const at =
       declaration.kind === 'VariableDeclaration' ? declaration.span : declaration.name.span;
-    return this.headerAt(name, module, at);
+    const header = this.headerAt(name, module, at);
+    if (declaration.kind === 'FunctionDeclaration') {
+      return header;
+    }
+    const annotations = this.#checker.annotations.of(
+      module,
+      declaration,
+      constantPlace(declaration),
+    );
+    return {
+      ...header,
+      annotations: annotationValues({ checker: this.#checker, tables: this }, annotations),
+    };
   }
 
   /** The header of an entry named `name` that stands at `at` in `module`, with no annotations. */
@@ -282,13 +296,16 @@ export class DefinitionTables {
 
   /**
    * The index of the entry a host starts `target` through, listed under `key` with `encoder`, the
-   * codec writing its outcome (§17.3).
+   * codec writing its outcome, and `entry`, the one a function value of it runs (§17.3).
    */
-  startIndex(target: StartTarget, key: string, encoder: ClosedCall): FunctionId {
+  startIndex(
+    target: StartTarget,
+    start: { readonly key: string; readonly encoder: ClosedCall; readonly entry: FunctionId },
+  ): FunctionId {
     const index = this.index({ kind: 'start', target });
-    const encode = { kind: 'entry', function: this.callIndex(encoder) } as const;
-    if (!this.#starts.some((start) => start.function === index)) {
-      this.#starts.push({ key, function: index, encode });
+    const encode = { kind: 'entry', function: this.callIndex(start.encoder) } as const;
+    if (!this.#starts.some((listed) => listed.function === index)) {
+      this.#starts.push({ key: start.key, function: index, encode, target: start.entry });
     }
     return index;
   }

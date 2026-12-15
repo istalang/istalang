@@ -109,7 +109,7 @@ type Compilation =
   | { readonly kind: 'compiled'; readonly definition: Definition }
   /** Some module has errors; `diagnose` lists them. */
   | { readonly kind: 'failed' }
-  /** The entry module declares no `live async fn main()` (§17.1). */
+  /** The entry module declares no `live async fn main()` (§17.1), and no start was named. */
   | { readonly kind: 'noMain' }
   /** Each of `names` names no function a host may start (§17.3). */
   | { readonly kind: 'unstartable'; readonly names: readonly string[] };
@@ -119,7 +119,7 @@ const compiled = new WeakMap<Program, Map<string, Compilation>>();
 /**
  * The Definition that runs `entry`'s `main`, when the program has no errors (§17.1); with
  * `starts`, of only the functions those name (`namesStart`, `ista build --start`), `main` among them
- * only if named.
+ * only if named, so a program a host only starts by name needs none.
  */
 export function compileProgram(
   program: Program,
@@ -141,11 +141,10 @@ function compile(
     return { kind: 'failed' };
   }
   const main = mainOf(program, entry);
-  if (main === undefined) {
-    return { kind: 'noMain' };
-  }
   if (starts === undefined) {
-    return { kind: 'compiled', definition: optimize(lower(checkProgram(program), main)) };
+    return main === undefined
+      ? { kind: 'noMain' }
+      : { kind: 'compiled', definition: optimize(lower(checkProgram(program), main)) };
   }
   const { definition, unnamed } = lowerStarts(checkProgram(program), main, starts);
   return unnamed.length === 0

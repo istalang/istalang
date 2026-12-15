@@ -40,8 +40,6 @@ import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-dec
 import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
 import { type Identifier, isMissingName } from '../../../syntax/tree/node.ts';
 import { parentOf } from '../../../syntax/tree/traversal.ts';
-import type { DifferenceType, MeetType, UnionType } from '../../../syntax/types/algebra.ts';
-import type { AnyType as AnyTypeNode } from '../../../syntax/types/any-types.ts';
 import type {
   FunctionType as FunctionTypeNode,
   NamedType,
@@ -52,7 +50,6 @@ import type { ReferenceType, WordedType } from '../../../syntax/types/passed-typ
 import { unparenthesizedType } from '../../../syntax/types/readings.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { differenceOf, meetOfAll } from '../algebra/index.ts';
 import { substitute } from '../parts/substitution.ts';
 import { typeText } from '../text/type-text.ts';
 import { ownAssociatedType } from '../type/computed-types.ts';
@@ -63,8 +60,9 @@ import { byReference, byValueWith, type Passing, plainValue } from '../type/func
 import { type NominalDeclaration, type PackType, parameterType, type Type } from '../type/index.ts';
 import { errorType, noneType, unitType } from '../type/primitives.ts';
 import { tupleType } from '../type/tuples.ts';
+import { differenceTypeOf, meetTypeOf, unionTypeOf, writtenAny } from './algebra-written.ts';
 import { fieldWritten, keysWritten, structWritten } from './keys/key-types.ts';
-import { operatorSpelling, writtenUnion } from './keys/literal-key.ts';
+import { writtenUnion } from './keys/literal-key.ts';
 import {
   asWrittenInMatch,
   inCasePattern,
@@ -72,12 +70,11 @@ import {
   unreducedAssociated,
   unreducedUse,
 } from './matches/written-matches.ts';
+import { typeofWritten } from './names/declared-values.ts';
 import { isFnType, typeOfEntity } from './names/entity-types.ts';
 import { namedPathOf } from './names/named-paths.ts';
 import { nestedConditionAt } from './names/nested-conditions.ts';
 import { writtenInOf } from './names/written-in.ts';
-import { patternCoverOf } from './patterns/pattern-forms.ts';
-import { anyGroupingOf } from './spellings/any-grouping.ts';
 import { constrainArguments, noteConstraints, typeArgumentsFor } from './type-arguments.ts';
 import { type PassResolution, reportWritten, type Written } from './written.ts';
 import { writtenLiteral } from './written-literals.ts';
@@ -116,10 +113,10 @@ const typeHandlers: Handlers<Resolution, TypeNode, [], Type> = {
   FunctionType: (resolution, node) => writtenFunctionType(resolution, node),
   Fields: (resolution, node) =>
     structWritten(resolution, node, (each) => resolve(resolution, each)),
-  AnyType: (resolution, node) => writtenAny(resolution, node),
-  UnionType: (resolution, node) => unionTypeOf(resolution, node),
-  MeetType: (resolution, node) => meetTypeOf(resolution, node),
-  DifferenceType: (resolution, node) => differenceTypeOf(resolution, node),
+  AnyType: (resolution, node) => writtenAny(resolution, node, resolverOf(resolution)),
+  UnionType: (resolution, node) => unionTypeOf(resolution, node, resolverOf(resolution)),
+  MeetType: (resolution, node) => meetTypeOf(resolution, node, resolverOf(resolution)),
+  DifferenceType: (resolution, node) => differenceTypeOf(resolution, node, resolverOf(resolution)),
   LiteralType: (_resolution, node) => writtenLiteral(node.value) ?? errorType,
   MemberType: (resolution, node) =>
     associatedAt(resolution, resolve(resolution, node.owner), node.name),
@@ -127,6 +124,7 @@ const typeHandlers: Handlers<Resolution, TypeNode, [], Type> = {
     fieldWritten(resolution, node, resolve(resolution, node.owner), resolve(resolution, node.key)),
   KeyofType: (resolution, node) =>
     keysWritten(resolution, node.owner, resolve(resolution, node.owner)),
+  TypeofType: (resolution, node) => typeofWritten(resolution, node),
   InferType: (resolution, node) => inferWritten(resolution, node),
   // At a nested position of a condition it is a variable (`typeOf`); anywhere else a mistake.
   ConditionType: (resolution, node) => {
@@ -183,6 +181,11 @@ export function resolveClosing(
   group: ClosingGroup,
 ): Type {
   return typeOf({ checker, module, closing: group }, node);
+}
+
+/** What resolving the parts of a type `resolution` resolves reads: itself, part by part. */
+function resolverOf(resolution: Resolution): (node: TypeNode) => Type {
+  return (node) => resolve(resolution, node);
 }
 
 function resolve(resolution: Resolution, node: TypeNode): Type {
@@ -353,61 +356,6 @@ function argumentsOf(
     }
   }
   return typeArguments;
-}
-
-/**
- * The union `node` writes (§4.2), normalized: a member another one holds whole merges into it, an
- * `any` member taking every type meeting its traits.
- */
-function unionTypeOf(resolution: Resolution, node: UnionType): Type {
-  const members = node.members.map((member) => resolve(resolution, member));
-  return writtenUnion(members, resolution.checker.typeRules);
-}
-
-/** The meet `node` writes (§4.2): the values of every part, reduced by the algebra. */
-function meetTypeOf(resolution: Resolution, node: MeetType): Type {
-  const parts = node.parts.map((part) => resolve(resolution, part));
-  return writtenMeet(resolution, parts);
-}
-
-function writtenMeet(resolution: Resolution, parts: readonly Type[]): Type {
-  return operatorSpelling(meetOfAll(parts, resolution.checker.typeRules), '&', parts);
-}
-
-/**
- * The type an `any` node writes (§8.3): `any` of its traits. A bare one's names after the first
- * that isn't a trait meet it, `any X & T` being `any(X) & T`, split as `ista fmt` groups it; where
- * the grouping isn't known, a name not resolving, every name is the `any`'s, as written.
- */
-function writtenAny(resolution: Resolution, node: AnyTypeNode): Type {
-  const { checker, module } = resolution;
-  const taken =
-    node.form === 'bare' ? anyGroupingOf(writtenInOf(checker, module), node) : node.operands.length;
-  const operands = node.operands.slice(0, taken);
-  const any = checker.anyTypeOf(module, operands, (argument) => resolve(resolution, argument));
-  const met = node.operands.slice(operands.length).map((part) => resolve(resolution, part));
-  return writtenMeet(resolution, [any, ...met]);
-}
-
-/**
- * The difference `node` writes (§4.2): the values of its left side a test of its right side
- * refuses, the right side covering what a type pattern written alike covers of the left side (Rule
- * 6, patterns/pattern-forms.ts); the error type where it covers none, reported as it says why.
- */
-function differenceTypeOf(resolution: Resolution, node: DifferenceType): Type {
-  const of = resolve(resolution, node.of);
-  const covering = { ...resolution, resolve: (part: TypeNode) => resolve(resolution, part) };
-  const minus = patternCoverOf(covering, of, node.minus);
-  if (minus.kind === 'refused') {
-    reportWritten(resolution, minus.why);
-    return errorType;
-  }
-  return minus.type.kind === 'error'
-    ? minus.type
-    : operatorSpelling(differenceOf(of, minus.type, resolution.checker.typeRules), '-', [
-        of,
-        minus.type,
-      ]);
 }
 
 /** Reports the `Args` the `Fn` written `node` names its `type` by where it is no tuple or pack. */

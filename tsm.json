@@ -517,9 +517,10 @@
       "src/compiler/checker/diagnostics=19",
       // One folder per semantic rule shared by constructs (architecture.md), beside the tests' rules.
       "src/compiler/checker/rules=12",
-      // How each written construct resolves to a type: per-family folders beside the resolver and
-      // the checks every written item shares (its literals, its words).
-      "src/compiler/checker/types/written=11"
+      // How each written construct resolves to a type: per-family folders and files beside the
+      // resolver (the type algebra as written among them) and the checks every written item shares
+      // (its literals, its words).
+      "src/compiler/checker/types/written=12"
     ],
     "max-exports-for": [
       // What a type's values reach at a grain, the relations two reaches allow, whether a type's

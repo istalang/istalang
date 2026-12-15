@@ -95,6 +95,7 @@ const wordParselets = {
   },
   infer: (parser) =>
     parser.cursor.kindAt(1) === 'identifier' ? parseInferType(parser) : undefined,
+  typeof: (parser) => (parser.cursor.kindAt(1) === '(' ? parseTypeofType(parser) : undefined),
   extends: parseRelationType,
   within: parseRelationType,
   exactly: parseRelationType,
@@ -224,6 +225,16 @@ function parseKeyofType(parser: Parser): TypeNode {
   const [only] = operands;
   const owner = operands.length === 1 && only !== undefined ? only : parser.placeholder();
   return { kind: 'KeyofType', span: parser.spanFrom(start), form: 'call', owner };
+}
+
+/**
+ * `typeof(m.x.f)`, at `typeof` (§5.2): a qualified name, which the checker reads as far as it names
+ * a value and the rest as that value's fields.
+ */
+function parseTypeofType(parser: Parser): TypeNode {
+  const { start } = parser.cursor.advance().span;
+  const path = parseEnclosed(parser, '(', () => parseQualifiedName(parser)).value;
+  return { kind: 'TypeofType', span: parser.spanFrom(start), path };
 }
 
 /**

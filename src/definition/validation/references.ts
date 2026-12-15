@@ -93,6 +93,7 @@ function holdingsOf(definition: Definition): readonly Holding[] {
     ),
     ...definition.starts.flatMap((start) => [
       ...functionAt(`start ${start.key}`, start.function),
+      ...functionAt(`start ${start.key}'s target`, start.target),
       ...instanceAt(`start ${start.key}'s encoding`, start.encode),
     ]),
   ];

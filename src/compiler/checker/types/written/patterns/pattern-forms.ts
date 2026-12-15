@@ -69,6 +69,7 @@ const covers: Handlers<Covering, TypeNode, [Type], Covered> = {
   NamedType: (covering, node, of) => namedCover(covering, node, of),
   LiteralType: tested,
   AnyType: tested,
+  TypeofType: tested,
   OptionalType: (covering, node, of) =>
     coveredBy([patternCoverOf(covering, of, node.inner)], ([inner = neverType]) =>
       optionalOf(inner, covering.checker.typeRules),
