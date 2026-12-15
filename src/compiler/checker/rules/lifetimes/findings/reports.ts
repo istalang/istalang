@@ -18,8 +18,10 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { expectedFunction } from '../../../types/fitting/expected.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
 import { typeText } from '../../../types/text/type-text.ts';
+import { sendabilityOf } from '../../../types/type/functions/function-qualifiers.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { type Input, rootInput } from '../input.ts';
 import type { Violation } from './finding.ts';
@@ -47,7 +49,7 @@ export function reportedViolations(violations: readonly Violation[]): readonly V
 
 /** The diagnostic reporting `violation`. */
 export function diagnosticOf(
-  checker: Pick<CheckerContext, 'moduleOf'>,
+  checker: Pick<CheckerContext, 'moduleOf' | 'parametersOf'>,
   violation: Violation,
 ): Diagnostic<AnchoredSpan, ModuleId> {
   const { site, holderType, callee } = violation;
@@ -69,11 +71,18 @@ export function diagnosticOf(
       return { ...checkerDiagnostics.cycleCall(site.span, callee?.name.text, holder), related };
     case 'separation': {
       const { reached, apart } = violation.separated;
-      const named = (input: Input) => parameterNamed(callee, input);
+      const parameters = [reached, apart].map((input) => parameterOf(checker, callee, input));
+      const [reachedName, apartName] = parameters.map((parameter) => parameter?.name);
       return {
         ...checkerDiagnostics.cycleSeparation(site.span, callee?.name.text, holder, {
-          reached: named(reached),
-          apart: named(apart),
+          reached: reachedName,
+          apart: apartName,
+          // A plain function value may hold anything (§16); one typed `sendable` or `inert` says
+          // it shares nothing, the one-word remedy a generic library has (§6.4). Read off the
+          // checked type, so `Fn<A, R, M>` and an alias of a function type count alike.
+          plainFunctions: parameters.flatMap((parameter) =>
+            parameter !== undefined && isPlainFunction(parameter.type) ? [parameter.name] : [],
+          ),
         }),
         related,
       };
@@ -94,9 +103,26 @@ export function diagnosticOf(
   }
 }
 
-/** The name of `callee`'s parameter that `input` is, or is a part of, where it has one. */
-function parameterNamed(callee: FunctionDeclaration | undefined, input: Input): string | undefined {
+/**
+ * The name and checked type of `callee`'s parameter that `input` is, or is a part of, where it is
+ * a written one with a name.
+ */
+function parameterOf(
+  checker: Pick<CheckerContext, 'parametersOf'>,
+  callee: FunctionDeclaration | undefined,
+  input: Input,
+): { readonly name: string; readonly type: Type } | undefined {
   const root = rootInput(input);
-  const parameter = root.kind === 'parameter' ? callee?.parameters[root.index] : undefined;
-  return parameter?.kind === 'Parameter' ? parameter.name?.text : undefined;
+  const parameter =
+    root.kind === 'parameter' && callee !== undefined
+      ? checker.parametersOf(callee)[root.index]
+      : undefined;
+  const name = parameter?.node.kind === 'Parameter' ? parameter.node.name?.text : undefined;
+  return parameter === undefined || name === undefined ? undefined : { name, type: parameter.type };
+}
+
+/** Whether `type` is a function type neither `sendable` nor `inert` (§6.4). */
+function isPlainFunction(type: Type): boolean {
+  const function_ = expectedFunction(type);
+  return function_ !== undefined && sendabilityOf(function_.send) === 'plain';
 }

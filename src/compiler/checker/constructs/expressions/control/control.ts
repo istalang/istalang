@@ -27,21 +27,20 @@ import { checkedCondition, decidedBy } from '../../narrowing/index.ts';
 import { Branches } from './branches.ts';
 
 export function checkIf(context: BodyContext, node: If, expected: Type | undefined): Type {
-  const { narrowing } = context;
   const branches = new Branches(context, node, expected);
-  const { ends, failing, decidedTrue } = checkBranches(context, node, branches);
+  const { failing, decidedTrue } = checkBranches(context, node, branches);
   const elseBody = node.elseClause?.body;
   if (decidedTrue) {
     if (elseBody !== undefined) {
       context.decisions.decide(elseBody, false);
     }
+  } else if (elseBody === undefined) {
+    // Where every condition fails, nothing runs.
+    branches.passBy(failing);
   } else {
-    // Where every condition fails, the `else` runs, or nothing does.
-    const elseEnd =
-      elseBody === undefined ? failing : narrowing.flow(failing, () => branches.add(elseBody)).end;
-    ends.push(elseEnd);
+    branches.add(elseBody, failing);
   }
-  narrowing.advance(narrowing.join(ends));
+  branches.join();
   if (elseBody !== undefined) {
     return branches.agreedType();
   }
@@ -54,19 +53,18 @@ export function checkIf(context: BodyContext, node: If, expected: Type | undefin
 }
 
 /**
- * Checks `node`'s conditions and the bodies they may run, each where it is reached: the facts where
- * each body that runs ends, what reaches past the last condition, and whether one always holds.
+ * Checks `node`'s conditions and the bodies they may run, each where it is reached: what reaches
+ * past the last condition, and whether one always holds.
  */
 function checkBranches(
   context: BodyContext,
   node: If,
   branches: Branches,
-): { readonly ends: Facts[]; readonly failing: Facts; readonly decidedTrue: boolean } {
+): { readonly failing: Facts; readonly decidedTrue: boolean } {
   const { narrowing } = context;
   let decidedTrue = false;
   // What reaches the next condition: what every condition before it teaches where it fails.
   let failing = narrowing.current;
-  const ends: Facts[] = [];
   for (const branch of node.branches) {
     const checked: CheckedCondition | undefined = decidedTrue
       ? undefined
@@ -74,12 +72,12 @@ function checkBranches(
     if (checked === undefined || checked.decided === false) {
       context.decisions.decide(branch.body, false);
     } else {
-      ends.push(narrowing.flow(checked.outcomes.whenTrue, () => branches.add(branch.body)).end);
+      branches.add(branch.body, checked.outcomes.whenTrue);
     }
     failing = checked?.outcomes.whenFalse ?? failing;
     decidedTrue ||= checked?.decided === true;
   }
-  return { ends, failing, decidedTrue };
+  return { failing, decidedTrue };
 }
 
 /**

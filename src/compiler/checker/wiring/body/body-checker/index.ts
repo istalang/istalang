@@ -271,8 +271,12 @@ export class BodyChecker implements BodyContext {
     return this.#record(node, inferLambda(this, node, parameters, guide));
   }
 
+  /**
+   * Records `value` as `node`'s type as written, a recursive type never unfolded: the type a call
+   * infers from it, and its static functions, are the alias's (§4.6).
+   */
   #record(node: Expression, value: Type): Type {
-    const type = this.chains.linked(this, node, unfolded(value));
+    const type = this.chains.linked(this, node, value);
     this.#keep(this.#records.types, node, type);
     return type;
   }

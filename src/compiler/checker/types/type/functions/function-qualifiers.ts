@@ -73,11 +73,6 @@ export function sendabilityOf(send: Type): Sendability | undefined {
     : undefined;
 }
 
-/** Whether values of the function type `type` capture only sendable values (§6.4). */
-export function isSendableFunction(type: FunctionType): boolean {
-  return sendabilityOf(type.send) === 'sendable';
-}
-
 /** Whether `slot`, a function type's kind or `Send`, is `Fn`'s default there: simple, plain. */
 export function isFnDefault(role: 'mark' | 'send', slot: Type): boolean {
   return role === 'mark' ? isSimpleKind(slot) : sendabilityOf(slot) === defaultSendability;
