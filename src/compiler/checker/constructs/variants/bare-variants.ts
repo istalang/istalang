@@ -73,6 +73,27 @@ export function variantMeant(
 }
 
 /**
+ * The variants a bare `name`, which the module's names bind to a type, may also mean (§5.3): an
+ * expected enum's of that name, else those of the enums the module names. A name a variant and a
+ * type share is qualified, so a report naming a type where a variant was meant suggests these:
+ * `Cancelled(c)` in a module declaring `enum Outcome { Cancelled(…) }`, the prelude's `Cancelled`
+ * bound, says `Outcome.Cancelled`.
+ */
+export function variantsSharingName(
+  context: CheckedModule,
+  name: string,
+  expected: Type | undefined,
+): readonly string[] {
+  const naming: VariantsEntity = { kind: 'variants', module: context.module, name };
+  const { inputs } = context.checker;
+  const meant = inputs.variantNamed(naming, enumsExpected(expected));
+  const candidates = meant === undefined ? inputs.variantsQualifiableIn(naming) : [meant];
+  return candidates.map((candidate) =>
+    staticName(candidate.enum.name.text, candidate.variant.name.text),
+  );
+}
+
+/**
  * How the module `context` checks can qualify a bare variant: through each enum having one of its
  * name that the module's top level names, so a message suggests only what it can write, whatever
  * other modules declare (`variantsQualifiableIn`).

@@ -12,8 +12,8 @@ import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 export const copyTemplates = {
   extraHolder: {
     code: 5230,
-    message: (_wrapped: AnchoredSpan, by: CopiedBy) =>
-      `This is a second holder of a value ${copiedBy[by]} while another still holds it: write clone(…) around it, so a clone causes the copy (§7.2).`,
+    message: (_wrapped: AnchoredSpan, by: CopiedBy, other: string | undefined) =>
+      `This is a second holder of a value ${copiedBy[by]} while ${other ?? 'another'} still holds it: write clone(…) around it, so a clone causes the copy (§7.2).`,
   },
   uncausedCopy: {
     code: 5231,

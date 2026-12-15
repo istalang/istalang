@@ -203,3 +203,41 @@ describe('a function named as a value where what it gives is still open', () => 
     ).toBe(42);
   });
 });
+
+describe('a generic function named as a value where a function type is expected', () => {
+  it("infers its type parameters from the expected result, as a call's (§8.1 rule 2)", () => {
+    const source = [
+      'struct Box<T: Inert> { w: Shared<T?> }',
+      'fn mk<T: Inert>(data: T?) -> Box<T>: Box{w: new Shared<T?>{value: data}}',
+      'fn main():',
+      '  const f: fn(String?) -> Box<String?> = mk',
+      '  const g: fn(String?) -> Box<String> = mk',
+    ].join('\n');
+    expect(reported(source).codes).toEqual([]);
+  });
+});
+
+describe('a generic variant named for a generic call', () => {
+  it('takes the parameter types the call gives, as a call does (§6.4)', async () => {
+    const wrap = 'enum Wrap<T> { Item(value: T?) }';
+    const body = 'match [1].map(Wrap.Item)[0]:\n  case Wrap.Item(value): value ?? 0';
+    expect(await mainGives('Int', body, wrap)).toBe(1);
+  });
+});
+
+describe('a function with a default parameter named where a pack is expected', () => {
+  // Nothing gives the parameters to choose by, so it is its whole function, defaults included.
+  const packed = [
+    'fn dflt(a: Int, b: Int = 3) -> Int: a + b',
+    'fn apply<...A, R>(f: fn(...A) -> R, ...args: A) -> R: f(...args)',
+    'fn packOf<...A, R, M: Persistence = Never>(f: Fn<A, R, M>) -> Int: 0',
+  ].join('\n');
+
+  it('fills the pack with every parameter', async () => {
+    expect(await mainGives('Int', 'apply(dflt, 1, 2) + packOf(dflt)', packed)).toBe(3);
+  });
+
+  it('leaves its defaults out where the other arguments settle the pack first', async () => {
+    expect(await mainGives('Int', 'apply(dflt, 1)', packed)).toBe(4);
+  });
+});

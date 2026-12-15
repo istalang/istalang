@@ -64,7 +64,6 @@ export function checkMatch(context: BodyContext, node: Match, expected: Type | u
   const before = narrowing.current;
   const possible = narrowing.variantsOf(node.subject);
   const declared = narrowing.narrowedFrom(node.subject);
-  const ends: Facts[] = [];
   let refused = false;
   for (const matchCase of casesOf(node)) {
     const rules = context.checker.typeRules;
@@ -100,10 +99,10 @@ export function checkMatch(context: BodyContext, node: Match, expected: Type | u
       context.decisions.decide(matchCase.body, false);
     } else {
       cases.push(coveringCase(walked, matchCase));
-      ends.push(narrowing.flow(guarded, () => branches.add(matchCase.body)).end);
+      branches.add(matchCase.body, guarded);
     }
   }
-  narrowing.advance(narrowing.join(ends));
+  branches.join();
   if (subject.kind === 'error') {
     return branches.agreedType();
   }

@@ -5,14 +5,19 @@
  * bound at the error type, so their uses resolve with nothing more to report.
  */
 
+import type { Diagnostic } from '../../../../../../foundation/diagnostics/diagnostic.ts';
 import type { Pattern, PatternPart, RestPattern } from '../../../../../syntax/patterns/index.ts';
 import { targetNames } from '../../../../../syntax/patterns/readings.ts';
+import type { VariantCallPattern } from '../../../../../syntax/patterns/structs.ts';
 import { lastName } from '../../../../../syntax/tree/node.ts';
+import type { AnchoredSpan } from '../../../../../syntax/tree/positions.ts';
+import type { BodyContext } from '../../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import type { PartBinding } from '../../../../surface/patterns/checked-pattern.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { errorType } from '../../../../types/type/primitives.ts';
 import { namesOwnType } from '../../../../types/written/patterns/pattern-types.ts';
+import { variantsSharingName } from '../../../variants/bare-variants.ts';
 import { anyShape, guardShape, type Shape } from '../../exhaustiveness/shape-forms.ts';
 import type { PatternHead } from '../taking/covers.ts';
 import type { ValuePart } from '../taking/parts.ts';
@@ -58,9 +63,7 @@ export function refusedCall(
     return undefined;
   }
   if (entity !== undefined) {
-    walk.report(
-      checkerDiagnostics.notVariantCalled(node.callee.span, lastName(node.callee.path).text),
-    );
+    walk.report(notVariantReport(walk.context, node, part.type));
   }
   if (walk.refutable) {
     for (const argument of node.arguments) {
@@ -109,4 +112,22 @@ export function bindAt(
   for (const name of names) {
     walk.bind(name, { type, path: part.path });
   }
+}
+
+/**
+ * Why the call pattern `node` names no variant: a bare name a variant shares with the type it
+ * binds to, which the variant's qualified name means (§5.3); else that only a variant is taken
+ * apart as a call.
+ */
+function notVariantReport(
+  context: BodyContext,
+  node: VariantCallPattern,
+  subject: Type,
+): Diagnostic<AnchoredSpan> {
+  const name = lastName(node.callee.path).text;
+  const qualified =
+    node.callee.path.length === 1 ? variantsSharingName(context, name, subject) : [];
+  return qualified.length === 0
+    ? checkerDiagnostics.notVariantCalled(node.callee.span, name)
+    : checkerDiagnostics.variantSharesTypeName(node.callee.span, name, qualified);
 }
