@@ -1,0 +1,38 @@
+#@ outcome: [true,true,true,true,true,true,true,true]
+# `xs.slice(start, end)` selects the same span as a forward range with that exclusive or omitted
+# end (§19.3), on an array and on a string alike, wherever its bounds fall. Each call warns to use
+# the range subscript (§5.5).
+import * as runtime from '/std/runtime'
+
+live async fn main() -> Array<Bool>:
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> Array<Bool>:
+  const xs = [1, 2, 3]
+  const s = "abc"
+  const whole = xs.slice()
+  #~^ 5915 `xs.slice()`
+  const lastTwo = xs.slice(-2)
+  #~^ 5915 `xs.slice(-2)`
+  const fromFarBelow = xs.slice(-99)
+  #~^ 5915 `xs.slice(-99)`
+  const toFarAbove = xs.slice(1, 99)
+  #~^ 5915 `xs.slice(1, 99)`
+  const backward = xs.slice(2, 1)
+  #~^ 5915 `xs.slice(2, 1)`
+  const butLast = xs.slice(0, -1)
+  #~^ 5915 `xs.slice(0, -1)`
+  const tail = s.slice(1)
+  #~^ 5915 `s.slice(1)`
+  const middle = s.slice(-2, -1)
+  #~^ 5915 `s.slice(-2, -1)`
+  [
+    whole == xs[..] and whole == [1, 2, 3]
+    lastTwo == xs[-2..] and lastTwo == [2, 3]
+    fromFarBelow == xs[-99..]
+    toFarAbove == xs[1..99]
+    backward == xs[2..1] and backward == []
+    butLast == xs[0..-1] and butLast == [1, 2]
+    tail == s[1..] and tail == "bc"
+    middle == s[-2..-1] and middle == "b"
+  ]

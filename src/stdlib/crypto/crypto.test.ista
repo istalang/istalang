@@ -99,3 +99,27 @@ fn suite() -> Array<Test>: [
     })
   ])
 ]
+
+fn decodedOrCode(result: Result<String>) -> String:
+  match result:
+    case Ok(text): text
+    case Err(error): "error " + error.code
+
+@Suite{"crypto › keys and unpadded text"}
+fn keys() -> Array<Test>: [
+  test("an hmac's key goes in as its UTF-8 too", fn(): {
+    assertEq(
+      crypto.hmac(Hash.Sha256, "ключ", "données")
+      "58d0d87f07828904d232abf3e7afb538f4ce4c6c4b287c84d7dfe80e42515a68"
+    )
+  })
+  test("Base64Url decodes the unpadded text it encodes", fn(): {
+    assertEq(crypto.encode("f", Encoding.Base64Url), "Zg")
+    assertEq(crypto.decode("Zg", Encoding.Base64Url), Ok("f"))
+    assertEq(crypto.decode("w7xuw68_Pg", Encoding.Base64Url), Ok("ünï?>"))
+  })
+  test("a decode failing gives an error coded decode", fn(): {
+    assertEq(decodedOrCode(crypto.decode("Zg==", Encoding.Base64Url)), "error decode")
+    assertEq(decodedOrCode(crypto.decode("zz", Encoding.Hex)), "error decode")
+  })
+]

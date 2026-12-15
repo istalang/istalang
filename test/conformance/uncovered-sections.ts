@@ -24,6 +24,4 @@ export const uncoveredSections: readonly (readonly [section: string, reason: str
   // 13-modules-and-packages
   // 17-programs-and-the-host
   ['17-programs-and-the-host/03-host-interface', 'not covered yet (p3h)'],
-  // 19-standard-library
-  ['19-standard-library/02-standard-modules', 'not covered yet (p3i)'],
 ];
