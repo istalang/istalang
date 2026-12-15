@@ -1,5 +1,6 @@
-# a keyed read (§10.2) > is read through an index taking a receiver and a key by value, every
-# other parameter defaulted (moved from keyed-reads.test.ts).
+# a keyed read (§10.2): is read through an index taking a receiver and a key by value, every other
+# parameter defaulted. Apart from keyed-reads.ista: its own `op_index` would clash, as overloads
+# taking the same receiver, with the other cases'.
 
 struct Box:
   n: Int

@@ -1,6 +1,5 @@
 # A loop over a type; a loop over a type is a field loop; a loop over a type, nested and
-# degenerate; a member parameter over literal types; a struct comprehension over a type (moved
-# from type-field-loops.test.ts).
+# degenerate; a member parameter over literal types; a struct comprehension over a type.
 
 trait Node:
   fn Self.make(seed: Int) -> Self
@@ -30,7 +29,7 @@ fn blank<S: { [_]: Node }>() -> S:
   #~^ 5012 `S`
 
 # runs over a struct with no field as code that never runs, reporting nothing
-fn runsOverStructWithNoField(seed: Int):
+fn runsOverStructNoFieldCode(seed: Int):
   for K in keyof(Empty):
     const key: String = K
     _ = (key, Empty[K].make(seed))
@@ -42,7 +41,7 @@ fn Socket.defaultPort() -> Int: 80
 
 struct P { s: Socket }
 
-fn readsSKBeforeTypeHolding() -> Int:
+fn readsBeforeTypeHoldingNoValue() -> Int:
   let port = 0
   for K in keyof(P):
     port = P[K].defaultPort()

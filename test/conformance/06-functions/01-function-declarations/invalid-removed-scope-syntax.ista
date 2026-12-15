@@ -1,4 +1,4 @@
-# Syntax the parser refuses: removed scope syntax (moved from the parser's grammar tests).
+# Syntax the parser refuses: removed scope syntax.
 
 # refuses the removed scope syntax hold let x = 1
 fn case1():

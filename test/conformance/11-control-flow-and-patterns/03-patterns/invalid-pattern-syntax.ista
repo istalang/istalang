@@ -1,4 +1,4 @@
-# Syntax the parser refuses: pattern syntax (moved from the parser's grammar tests).
+# Syntax the parser refuses: pattern syntax.
 
 # reports "Group(v, ...a, ...b)" once
 fn case1(x: Int) -> Int:

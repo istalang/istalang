@@ -1,8 +1,7 @@
-# A let narrows; writing through a narrowed let acts on its value (moved from
-# let-narrowing.test.ts).
+# A let narrows; writing through a narrowed let acts on its value.
 
 import assertEq, Suite, Test, test from '/std/testing'
-import (Box, assignment, test2, cSVarDeclaringWhatWas, runsUnionLetAssignedMember, runsLetAssignedLoopReadNarrowed, runsWhileGuardThatFailsLet, runsLetYXTraitObject, runsLabelledContinueSkipsRestOuter, runsWhileTrueLeftBreakAfter, runsChainOverLetNarrowedNone, runsCompoundAssignmentPassesNarrowedValue, runsNarrowedLiteralMemberPassed, runsNarrowedLiteralNoneMemberPassed, fieldWritten, selfMethod, passingParameterNarrowedTypeBoxParameter, passingParameterNarrowedTypeIntParameter, passingForgetsWhatKnown, passingParameterDeclaredTypeWhichSets, passingParameterDeclaredTypeWhichSets2, passingParameterDeclaredTypeWhichSets3, passingGenericParameterInfersFromNarrowed, compoundAssignmentReadsNarrowed, xBeforeOverloadsBothViewsTakes, methodDeclaredTypeSReceiverTakes) from './narrowing-lets-cases'
+import (Box, assignment, test2, varDeclaringWhatWasNarrowed, runsUnionLetAssignedMember, runsLetAssignedLoopReadNarrowed, runsWhileGuardFailsLetBody, runsLetTraitObjectReBoxes, runsLabelledContinueSkipsRestOuter, runsWhileTrueLeftBreakAfter, runsChainOverLetNarrowedNone, runsCompoundAssignmentPassesNarrowedValue, runsNarrowedLiteralMemberPassed, runsNarrowedLiteralNoneMemberPassed, fieldWritten, selfMethod, passingParameterNarrowedTypeBoxParameter, passingParameterNarrowedTypeIntParameter, passingForgetsWhatKnown, passingParameterDeclaredTypeSetsNone, passingParameterDeclaredTypeSetsNone2, passingParameterDeclaredTypeSetsNone3, passingGenericParameterInfersNarrowedType, compoundAssignmentReadsNarrowed, beforeOverloadsBothViewsTakesNarrowed, methodDeclaredTypeReceiverTakesCalled) from './narrowing-lets-cases'
 
 @Suite{"narrowing-lets"}
 fn suite() -> Array<Test>: [
@@ -16,7 +15,7 @@ fn suite() -> Array<Test>: [
   )
   test(
     "as C#’s var, declaring what it was narrowed from"
-    async fn(): assertEq(await cSVarDeclaringWhatWas(), "6")
+    async fn(): assertEq(await varDeclaringWhatWasNarrowed(), "6")
   )
   test(
     "runs: a union let assigned a member"
@@ -28,11 +27,11 @@ fn suite() -> Array<Test>: [
   )
   test(
     "runs: a while guard that fails on a let the body assigned"
-    async fn(): assertEq(await runsWhileGuardThatFailsLet(), "13")
+    async fn(): assertEq(await runsWhileGuardFailsLetBody(), "13")
   )
   test(
     "runs: let y = x of a trait object re-boxes on its copy"
-    async fn(): assertEq(await runsLetYXTraitObject(), "i6zz")
+    async fn(): assertEq(await runsLetTraitObjectReBoxes(), "i6zz")
   )
   test(
     "runs: a labelled continue skips the rest of the outer turn"
@@ -80,19 +79,19 @@ fn suite() -> Array<Test>: [
   )
   test(
     "passing it by & to a parameter of its declared type, which sets it to none: assigned"
-    async fn(): assertEq(await passingParameterDeclaredTypeWhichSets(), "7true")
+    async fn(): assertEq(await passingParameterDeclaredTypeSetsNone(), "7true")
   )
   test(
     "passing it by & to a parameter of its declared type, which sets it to none: tested"
-    async fn(): assertEq(await passingParameterDeclaredTypeWhichSets2(), "7true")
+    async fn(): assertEq(await passingParameterDeclaredTypeSetsNone2(), "7true")
   )
   test(
     "passing it by & to a parameter of its declared type, which sets it to none: beside a parameter taking its narrowed view"
-    async fn(): assertEq(await passingParameterDeclaredTypeWhichSets3(), "17true")
+    async fn(): assertEq(await passingParameterDeclaredTypeSetsNone3(), "17true")
   )
   test(
     "passing it by & to a generic parameter infers from the narrowed type, as any narrowed name does"
-    async fn(): assertEq(await passingGenericParameterInfersFromNarrowed(), "2")
+    async fn(): assertEq(await passingGenericParameterInfersNarrowedType(), "2")
   )
   test(
     "a compound assignment reads it narrowed"
@@ -100,10 +99,10 @@ fn suite() -> Array<Test>: [
   )
   test(
     "&x before overloads of both its views takes the narrowed one"
-    async fn(): assertEq(await xBeforeOverloadsBothViewsTakes(), "2")
+    async fn(): assertEq(await beforeOverloadsBothViewsTakesNarrowed(), "2")
   )
   test(
     "a method its declared type's receiver takes is called on it whole"
-    async fn(): assertEq(await methodDeclaredTypeSReceiverTakes(), "true")
+    async fn(): assertEq(await methodDeclaredTypeReceiverTakesCalled(), "true")
   )
 ]

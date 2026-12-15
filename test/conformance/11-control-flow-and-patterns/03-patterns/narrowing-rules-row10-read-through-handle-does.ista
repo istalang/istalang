@@ -1,5 +1,6 @@
-# proposal 19 behaviour table: row by row > row 10: a read through a handle does not narrow (moved
-# from proposal-19-behaviour.test.ts).
+# proposal 19 behaviour table: row by row: row 10: a read through a handle does not narrow. Apart
+# from narrowing-rules.ista: its own `f` would clash, as overloads taking the same receiver, with
+# the other cases'.
 
 shared struct H { when: Int? }
 fn f(self: H) -> Int:

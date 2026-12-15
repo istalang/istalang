@@ -1,11 +1,13 @@
 # A pattern selecting several members of a union; match selectors; matching on unions and literal
-# types (§3, §5) (moved from matching.test.ts, selectors.test.ts, tests-as-membership.test.ts).
+# types (§3, §5).
 
 enum First { Shared, OnlyFirst }
 
 enum Second { Shared, OnlySecond }
 
 type Status = "draft" | "sent" | "failed"
+
+struct Box<T> { value: T }
 
 # compiles `case Int` and `case 1` against `Int?`, and rejects removed `Some`
 fn oldSome(x: Int?) -> Int:
@@ -36,12 +38,10 @@ enum Decision:
   Approved(by: String)
   Expired
 
-struct Box3<T> { value: T }
-
-fn ambiguousGeneric(x: Box3<Int> | Box3<String>) -> Int:
+fn ambiguousGeneric(x: Box<Int> | Box<String>) -> Int:
   match x:
-    case Box3{value}: 1
-    #~^ 5418 `Box3{value}`
+    case Box{value}: 1
+    #~^ 5418 `Box{value}`
     case _: 0
 
 # selects shape members by field or alias, and reports an error when several member shapes have
@@ -82,25 +82,25 @@ fn tellsTuplePatternNameMemberThrough(x: Pair | (Int, Bool)) -> Int:
     case _: 0
 
 # is refused once: it covers nothing, and the match reports nothing of what it leaves
-struct Box9<V> { v: V }
+struct BoxInRefused<V> { v: V }
 
-fn refusedOnceCoversNothingMatchReports(x: Box9<Int> | Box9<String>) -> Int:
+fn refusedOnceCoversNothingMatchReports(x: BoxInRefused<Int> | BoxInRefused<String>) -> Int:
   match x:
-    case Box9{v}: 1
-    #~^ 5418 `Box9{v}`
+    case BoxInRefused{v}: 1
+    #~^ 5418 `BoxInRefused{v}`
     case _: 0
 
-struct Box10<V> { v: V }
+struct BoxInRefused2<V> { v: V }
 
-fn refusedOnceCoversNothingMatchReports2(x: Box10<Int> | Box10<String>) -> Int:
+fn refusedOnceCoversNothingMatchReports2(x: BoxInRefused2<Int> | BoxInRefused2<String>) -> Int:
   match x:
-    case Box10{v}: 1
-    #~^ 5418 `Box10{v}`
+    case BoxInRefused2{v}: 1
+    #~^ 5418 `BoxInRefused2{v}`
 
 # a guarded case leaves its member to a l…
-enum E11 { A, B(n: Int) }
+enum EInGuarded { A, B(n: Int) }
 
-fn guardedCaseLeavesMemberL(x: E11 | Int | String) -> Int:
+fn guardedCaseLeavesMember(x: EInGuarded | Int | String) -> Int:
   match x:
   #~^ 5400 `x`
     case A: 1
@@ -108,9 +108,9 @@ fn guardedCaseLeavesMemberL(x: E11 | Int | String) -> Int:
     case Int: 3
 
 # a case an earlier case repeats is unrea…
-enum E12 { A, B }
+enum EInCase { A, B }
 
-fn caseEarlierCaseRepeatsUnrea(x: E12) -> Int:
+fn caseEarlierCaseRepeatsUnrea(x: EInCase) -> Int:
   match x:
     case A: 1
     case B: 2
@@ -128,7 +128,7 @@ fn guardedTupleCaseCoversNothingSo(x: (Bool, Bool)) -> Int:
     case (_, false): 3
 
 # arrays with open tails are missing by l…
-fn arraysWithOpenTailsAreMissing(x: Array<Bool>) -> Int:
+fn arraysOpenTailsAreMissing(x: Array<Bool>) -> Int:
   match x:
   #~^ 5400 `x`
     case []: 0
@@ -144,13 +144,11 @@ fn variantTwoMemberEnumsShareQua(x: First | Second) -> Int:
     case OnlySecond: 3
 
 # a generic type several members instanti…
-struct Box16<T> { value: T }
-
-fn genericTypeSeveralMembersInstanti(x: Box16<Int> | Box16<String>) -> Int:
+fn genericTypeSeveralMembersInstanti(x: Box<Int> | Box<String>) -> Int:
   match x:
-    case Box16{value}: 1
-    #~^ 5418 `Box16{value}`
-    case Box16<Int>{value}: 2
+    case Box{value}: 1
+    #~^ 5418 `Box{value}`
+    case Box<Int>{value}: 2
 
 # nested variants of a recursive subject …
 enum L { Nil, Cons(head: Bool, tail: L) }
@@ -171,7 +169,7 @@ fn literalOptionalLeavesVal(x: Int | None) -> Int:
     case 2 | 3: 2
 
 # a literal outside a union of literals r…
-fn literalOutsideUnionLiteralsR(x: "a" | "b" | "c") -> Int:
+fn literalOutsideUnionLiterals(x: "a" | "b" | "c") -> Int:
   match x:
     case "a": 1
     case "b": 2
@@ -189,7 +187,7 @@ fn floatLiteralMayMatchFloatBut(x: Int | Float) -> Int:
 # an enum with one variant is covered by …
 enum Only { One(n: Int) }
 
-fn enumWithOneVariantCovered(x: Only | Int) -> Int:
+fn enumOneVariantCovered(x: Only | Int) -> Int:
   match x:
     case One(n): n
     case Int as m: m

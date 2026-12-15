@@ -1,6 +1,5 @@
 # A loop over a type; a loop over a type is a field loop; a loop over a type, nested and
-# degenerate; a member parameter over literal types; a struct comprehension over a type (moved
-# from type-field-loops.test.ts).
+# degenerate; a member parameter over literal types; a struct comprehension over a type.
 
 import * as runtime from '/std/runtime'
 import assertEq, Suite, Test, test from '/std/testing'
@@ -21,30 +20,26 @@ struct Group<S: { [_]: Node }>:
 fn Group.make<S: { [_]: Node }>(seed: Int) -> Group<S>:
   Group{fields: struct{for K in keyof(S): [K]: S[K].make(seed)}}
 
+struct Inner { x: Leaf, y: Leaf }
+
+struct Model { a: Leaf, inner: Group<Inner> }
+
 ista async fn runsOncePerFieldNameOrder() -> String:
   let names: Array<String> = []
   for K in keyof(OrderLike):
     names.push(K)
   names.join(",")
 
-struct Inner2 { x: Leaf, y: Leaf }
-
-struct Model2 { a: Leaf, inner: Group<Inner2> }
-
-ista async fn buildsNestedModelFromTypeThrough() -> String:
-  const model: Group<Model2> = Group.make(7)
+ista async fn buildsNestedModelTypeThroughStatic() -> String:
+  const model: Group<Model> = Group.make(7)
   `${model.fields.a.value},${model.fields.inner.fields.y.value}`
 
-struct Point3 { y: Int, x: Int }
+struct PointInReads { y: Int, x: Int }
 
-ista async fn readsValueSFieldsKeyEach() -> String:
-  const p = Point3{y: 2, x: 1}
-  const bumped: Point3 = struct{for K in keyof(Point3): [K]: p[K] + 10}
-  [for K in keyof(Point3): `${K}=${bumped[K]}`].join(",")
-
-struct Inner4 { x: Leaf, y: Leaf }
-
-struct Model4 { a: Leaf, inner: Group<Inner4> }
+ista async fn readsValueFieldsKeyEachPass() -> String:
+  const p = PointInReads{y: 2, x: 1}
+  const bumped: PointInReads = struct{for K in keyof(PointInReads): [K]: p[K] + 10}
+  [for K in keyof(PointInReads): `${K}=${bumped[K]}`].join(",")
 
 struct Tag { text: String }
 
@@ -55,18 +50,14 @@ fn kinds<S: { id: exactly Tag, [_]: Node }>(seed: Int) -> S:
 
 struct Tagged { id: Tag, leaf: Leaf }
 
-ista async fn resolvesSKPerFieldConstraint() -> String:
+ista async fn resolvesPerFieldConstraintNamesOnce() -> String:
   const made: Tagged = kinds(3)
   `${made.id.text},${made.leaf.value}`
-
-struct Inner5 { x: Leaf, y: Leaf }
-
-struct Model5 { a: Leaf, inner: Group<Inner5> }
 
 fn names<S: { [_]: Node }>() -> String: [for K in keyof(S): K].join(",")
 
 ista async fn runsGenericBodyOncePerField() -> String:
-  `${names<Model5>()};${names<Inner5>()}`
+  `${names<Model>()};${names<Inner>()}`
 
 ista async fn loopBreakContinueLabelsAwait() -> String:
   let seen: Array<String> = []
@@ -79,7 +70,7 @@ ista async fn loopBreakContinueLabelsAwait() -> String:
       break
   seen.join(",")
 
-ista async fn makesLambdaPerPassCapturingThat() -> String:
+ista async fn makesLambdaPerPassCapturingPass() -> String:
   let made: Array<fn() -> String> = []
   for K in keyof(OrderLike):
     made.push(fn(): K)
@@ -89,18 +80,18 @@ struct First { x: Int }
 
 struct Second { z: Int, y: String }
 
-struct Outer8 { b: Second, a: First }
+struct OuterInResolves { b: Second, a: First }
 
-ista async fn resolvesWhatPassWritesWithThat() -> String:
+ista async fn resolvesWhatPassWritesPassKey() -> String:
   let names: Array<String> = []
-  for K in keyof(Outer8):
-    for J in keyof(Outer8[K]):
+  for K in keyof(OuterInResolves):
+    for J in keyof(OuterInResolves[K]):
       names.push(`${K}.${J}`)
   names.join(",")
 
-struct Inner9 { x: Int }
+struct InnerInResolves { x: Int }
 
-struct Outer9 { b: Inner9, a: Inner9 }
+struct OuterInResolves2 { b: InnerInResolves, a: InnerInResolves }
 
 struct Pair { b: String, a: Int }
 
@@ -111,8 +102,8 @@ ista async fn resolvesNestedFunctionReturnTypesMapped() -> String:
     fn keep(x: Pair[K]) -> Pair[K]: x
     const id = fn(x: Pair[K]) -> Pair[K]: keep(x)
     out.push(`${id(p[K])}`)
-  for K in keyof(Outer9):
-    const m: { [F in keyof(Outer9[K])]: Int } = struct{x: 1}
+  for K in keyof(OuterInResolves2):
+    const m: { [F in keyof(OuterInResolves2[K])]: Int } = struct{x: 1}
     out.push(`${m.x}`)
   out.join(",")
 
@@ -122,14 +113,14 @@ fn describe<S in Status>() -> String: S
 
 fn code<N in 200 | 404>() -> Int: N
 
-struct Point10 { x: Int, y: Int }
+struct PointInReads2 { x: Int, y: Int }
 
 struct Entry<S: {}, K in keyof(S)> { value: S[K] }
 
 fn key<S: {}, K in keyof(S)>(self: Entry<S, K>) -> K: K
 
-ista async fn readsValueIncludingKeyofSGeneric() -> String:
-  const e = Entry<Point10, "x">{value: 42}
+ista async fn readsValueIncludingKeyofGenericType() -> String:
+  const e = Entry<PointInReads2, "x">{value: 42}
   `${describe<"active">()},${describe<"closed">()},${code<200>()},${e.key()}=${e.value}`
 
 @Suite{"loops-over-types"}
@@ -140,15 +131,15 @@ fn suite() -> Array<Test>: [
   )
   test(
     "builds a nested model from its type, through static functions on S[K]"
-    async fn(): assertEq(await buildsNestedModelFromTypeThrough(), "7,7")
+    async fn(): assertEq(await buildsNestedModelTypeThroughStatic(), "7,7")
   )
   test(
     "reads a value's fields by its key, in each pass that field's type"
-    async fn(): assertEq(await readsValueSFieldsKeyEach(), "x=11,y=12")
+    async fn(): assertEq(await readsValueFieldsKeyEachPass(), "x=11,y=12")
   )
   test(
     "resolves S[K] per field a constraint names, and once for the others"
-    async fn(): assertEq(await resolvesSKPerFieldConstraint(), "tag3,3")
+    async fn(): assertEq(await resolvesPerFieldConstraintNamesOnce(), "tag3,3")
   )
   test(
     "runs a generic body once per field of what it is instantiated with, in name order"
@@ -160,11 +151,11 @@ fn suite() -> Array<Test>: [
   )
   test(
     "makes a lambda per pass, capturing that pass key"
-    async fn(): assertEq(await makesLambdaPerPassCapturingThat(), "city,country,qty")
+    async fn(): assertEq(await makesLambdaPerPassCapturingPass(), "city,country,qty")
   )
   test(
     "resolves what a pass writes with that pass's key: a nested loop over a field's type"
-    async fn(): assertEq(await resolvesWhatPassWritesWithThat(), "a.x,b.y,b.z")
+    async fn(): assertEq(await resolvesWhatPassWritesPassKey(), "a.x,b.y,b.z")
   )
   test(
     "resolves nested function return types and mapped types in each pass"
@@ -172,6 +163,6 @@ fn suite() -> Array<Test>: [
   )
   test(
     "reads as its value, including keyof(S) on a generic type or function"
-    async fn(): assertEq(await readsValueIncludingKeyofSGeneric(), "active,closed,200,x=42")
+    async fn(): assertEq(await readsValueIncludingKeyofGenericType(), "active,closed,200,x=42")
   )
 ]

@@ -1,8 +1,7 @@
 # == between two types of one value each, the same one (Q94); a condition decided by types; a
 # condition holding a literal; a member parameter compared with a literal no member is; a test of
 # a parameter bounded by traits alone; a test what narrowing proved of its parts decides; a
-# value-typed if/elif/else whose elif narrowing decides; the else: a decided last elif suggests
-# (moved from decided-tests.test.ts, ruled-out-code.test.ts).
+# value-typed if/elif/else whose elif narrowing decides; the else: a decided last elif suggests.
 
 import * as json from '/std/json'
 
@@ -23,7 +22,7 @@ fn nn() -> None:
   none
 
 # rules out a field loop pass's branch, so each field's code is checked where it runs
-fn rulesOutFieldLoopPassS() -> String:
+fn rulesOutFieldLoopPassBranch() -> String:
   const m = Mixed{count: 2, name: "x", size: 5}
   let total = 0
   let names: Array<String> = []
@@ -86,7 +85,7 @@ struct Two { a: Marker, b: Marker }
 
 struct Box<T> { v: T }
 
-fn pairs6(a: (Marker, Marker), b: (Marker, Marker)) -> Bool: a == b
+fn pairsInAlways(a: (Marker, Marker), b: (Marker, Marker)) -> Bool: a == b
 #~^ 5421 `a == b`
 
 fn twos(a: Two, b: Two) -> Bool: a == b
@@ -110,7 +109,7 @@ struct Chain { next: Chain? }
 fn ws(a: W, b: W) -> Bool: a == b
 #~^ 5421 `a == b`
 
-fn tags7(a: Tagged, b: Tagged) -> Bool: a == b
+fn tagsInAlways(a: Tagged, b: Tagged) -> Bool: a == b
 #~^ 5421 `a == b`
 
 fn ones(a: One, b: One) -> Bool: a == b
@@ -130,7 +129,7 @@ fn markers(a: Marker, b: Marker) -> Bool: a == b
 fn units(a: Unit, b: Unit) -> Bool: a == b
 #~^ 5421 `a == b`
 
-fn pairs8(a: (1, "x"), b: (1, "x")) -> Bool: a == b
+fn pairsInAlways2(a: (1, "x"), b: (1, "x")) -> Bool: a == b
 #~^ 5421 `a == b`
 
 fn cells(a: Cell, b: Cell) -> Bool: a == b
@@ -144,7 +143,7 @@ extern struct Handle
 fn products(a: (Marker, None, ()), b: (Marker, None, ())) -> Int: if a == b: 1 else: 2
 #~^ 5421 `a == b`
 
-fn tags9<T>(a: Tag<T>, b: Tag<T>) -> Bool: a != b
+fn tagsInAlways2<T>(a: Tag<T>, b: Tag<T>) -> Bool: a != b
 #~^ 5421 `a != b`
 
 fn held<T>(a: (T, Marker), b: (T, Marker)) -> Bool: a == b
@@ -152,105 +151,105 @@ fn held<T>(a: (T, Marker), b: (T, Marker)) -> Bool: a == b
 fn handles(a: Handle, b: Handle) -> Bool: a == b
 
 # is given for an is
-fn show10(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+fn showInGiven(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
   if s is "draft": pr("D")
   elif s is "sent": pr("S")
   #~^ 5421 `s is "sent"`
 
 # is given for an is not
-fn show11(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+fn showInGiven2(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
   if s is "draft": pr("D")
   elif s is not "draft": pr("S")
   #~^ 5421 `s is not "draft"`
 
 # is given for an ==
-fn show12(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+fn showInGiven3(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
   if n != none: pr("D")
   elif n == none: pr("S")
   #~^ 5421 `n == none`
 
 # is given for a !=
-fn show13(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+fn showInGiven4(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
   if n == none: pr("D")
   elif n != none: pr("S")
   #~^ 5421 `n != none`
 
 # is given for an == against a literal
-fn show14(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+fn showInGiven5(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
   if s == "draft": pr("D")
   elif s == "sent": pr("S")
   #~^ 5421 `s == "sent"`
 
 # is given for a field
-fn show15(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+fn showInGiven6(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
   if b.s is "draft": pr("D")
   elif b.s is "sent": pr("S")
   #~^ 5421 `b.s is "sent"`
 
 # is given for a parenthesized test
-fn show16(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+fn showInGiven7(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
   if b.s is "draft": pr("D")
   elif (b.s is "sent"): pr("S")
   #~^ 5421 `b.s is "sent"`
 
 # is given for a tuple item
-fn show17(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+fn showInGiven8(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
   if t.0 is "draft": pr("D")
   elif t.0 is "sent": pr("S")
   #~^ 5421 `t.0 is "sent"`
 
 # is given for a field compared with none
-fn show18(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+fn showInGiven9(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
   if b.v == none: pr("D")
   elif b.v != none: pr("S")
   #~^ 5421 `b.v != none`
 
 # is given for the third test of a chain
-fn show19(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+fn showInGiven10(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
   if b.s is "draft" and c: pr("a")
   elif b.s is "sent": pr("b")
   elif b.s is "draft": pr("c")
   #~^ 5421 `b.s is "draft"`
 
 # is not given for the first test
-fn show20(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+fn showInNot(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
   if s is "draft" or s is "sent": pr("D")
   #~^ 5421 `s is "sent"`
 
 # is not given for an elif before another
-fn show21(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+fn showInNot2(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
   if s is "draft": pr("D")
   elif s is "sent": pr("S")
   #~^ 5421 `s is "sent"`
   elif c: pr("x")
 
 # is not given for an elif before an else
-fn show22(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+fn showInNot3(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
   if s is "draft": pr("D")
   elif s is "sent": pr("S")
   #~^ 5421 `s is "sent"`
   else: pr("x")
 
 # is not given for a part of the condition
-fn show23(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+fn showInNot4(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
   if s is "draft": pr("D")
   elif s is "sent" and c: pr("S")
   #~^ 5421 `s is "sent"`
 
 # is not given for a test binding a name
-fn show24(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+fn showInNot5(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
   if s is "draft": pr("D")
   elif s is "sent" as u: pr(u)
   #~^ 5421 `s is "sent" as u`
 
 # is not given for a call among its operands
-fn show25(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+fn showInNot6(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
   if c: pr("a")
   elif nn() == none: pr("b")
   #~^ 5421 `nn() == none`
 
 # is not given for a call tested by is
-fn show26(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+fn showInNot7(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
   if c: pr("a")
   elif nn() is None: pr("b")
   #~^ 5421 `nn() is None`
@@ -266,16 +265,16 @@ fn warnedBranchRuledOut(b: Bag) -> Int:
   2
 
 # is worded as always false
-fn show28(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+fn showInWorded(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
   if b.v == none: return
   if b is Item{v is None}: pr("x")
   #~^ 5421 `b is Item{v is None}`
 
 # decides nothing of a T: Default that an optional may be
-fn isNone29<T: Default>(x: T) -> Bool: x is None
+fn isNoneInDecides<T: Default>(x: T) -> Bool: x is None
 
 # decides nothing of a T: Decodable that an optional may be
-fn isNone30<T: json.Decodable>(x: T) -> Bool: x is None
+fn isNoneInDecides2<T: json.Decodable>(x: T) -> Bool: x is None
 
 # decides nothing, its branch checked, through an and
 fn decidesNothingBranchCheckedThrough(c: Bool) -> Int:

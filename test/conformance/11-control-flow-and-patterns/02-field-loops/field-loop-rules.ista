@@ -1,7 +1,8 @@
-# A field loop; opposite outcomes of one test in different passes of a field loop (moved from
-# field-loops.test.ts, narrowing-flow.test.ts).
+# A field loop; opposite outcomes of one test in different passes of a field loop.
 
 import Encodable from '/std/json'
+
+struct P { a: Int, b: Int }
 
 # is refused over what has no fields, with targets other than a key and a value
 fn refusedOverWhatHasNoFields(xs: Array<Int>):
@@ -9,46 +10,40 @@ fn refusedOverWhatHasNoFields(xs: Array<Int>):
   #~^ 5166 `xs`
     ()
 
-struct P2 { a: Int }
+struct PInRefused { a: Int }
 
-fn refusedOverWhatHasNoFields2(p: P2):
+fn refusedOverWhatHasNoFields2(p: PInRefused):
   for v in ...p:
   #~^ 2030 `for v in ...p`
     ()
 
-struct P3 { a: Int }
+struct PInRefused2 { a: Int }
 
-fn refusedOverWhatHasNoFields3(p: P3):
+fn refusedOverWhatHasNoFields3(p: PInRefused2):
   for (k,), v in ...p:
   #~^ 2031 `(k,)`
     ()
 
 # reports an `if` in its header once, in a loop and in each comprehension alike
-struct P4 { a: Int, b: Int }
-
-fn reportsIfHeaderOnceLoopEach(p: P4):
+fn reportsIfHeaderOnceLoopEach(p: P):
   for k, v in ...p if v > 1:
   #~^ 2037 `if v > 1`
     ()
 
-struct P5 { a: Int, b: Int }
-
-fn reportsIfHeaderOnceLoopEach2(p: P5) -> Int:
+fn reportsIfHeaderOnceLoopEach2(p: P) -> Int:
   [for k, v in ...p if v > 1: v].length()
   #~^ 2037 `if v > 1`
 
-struct P6 { a: Int, b: Int }
-
-fn reportsIfHeaderOnceLoopEach3(p: P6) -> P6:
-  P6{for k, v in ...p if v > 1: [k]: v}
+fn reportsIfHeaderOnceLoopEach3(p: P) -> P:
+  P{for k, v in ...p if v > 1: [k]: v}
   #~^ 2037 `if v > 1`
 
 # reports a mistake every pass makes alike once
-struct P7 { b: Int, a: String }
+struct PInReports { b: Int, a: String }
 
 fn needs<T: Encodable>(t: T): ()
 
-fn reportsMistakeEveryPassMakesAlike(p: P7, made: fn() -> Int):
+fn reportsMistakeEveryPassMakesAlike(p: PInReports, made: fn() -> Int):
   for _, _ in ...p:
     const wrong: Int = "text"
     #~^ 5001 `"text"`
@@ -56,9 +51,9 @@ fn reportsMistakeEveryPassMakesAlike(p: P7, made: fn() -> Int):
     #~^ 5101 `needs(made)`
 
 # reports a pattern it refuses once, its match reporting no case left
-struct P8 { a: Int, b: String }
+struct PInReports2 { a: Int, b: String }
 
-fn reportsPatternRefusesOnceMatchReporting(p: P8) -> Int:
+fn reportsPatternRefusesOnceMatchReporting(p: PInReports2) -> Int:
   let total = 0
   for _, v in ...p:
     total += match v:
@@ -66,9 +61,9 @@ fn reportsPatternRefusesOnceMatchReporting(p: P8) -> Int:
       #~^ 5426 `Int`
   total
 
-struct P9 { a: Int, b: String }
+struct PInReports3 { a: Int, b: String }
 
-fn reportsPatternRefusesOnceMatchReporting2(p: P9) -> Int:
+fn reportsPatternRefusesOnceMatchReporting2(p: PInReports3) -> Int:
   let total = 0
   for _, v in ...p:
     total += match v:
@@ -77,9 +72,9 @@ fn reportsPatternRefusesOnceMatchReporting2(p: P9) -> Int:
   total
 
 # compares and matches its key with any field's name, warning of a case no pass reaches
-struct P10 { b: Int, a: Int }
+struct PInCompares { b: Int, a: Int }
 
-fn comparesMatchesKeyWithAnyField(p: P10) -> Int:
+fn comparesMatchesKeyAnyFieldName(p: PInCompares) -> Int:
   let total = 0
   for k, _ in ...p:
     total += match k:
@@ -89,10 +84,10 @@ fn comparesMatchesKeyWithAnyField(p: P10) -> Int:
   total
 
 # warns of none of them, which the passes decide differently
-struct P11 { a: Int, b: None, c: Int? }
+struct PInWarns { a: Int, b: None, c: Int? }
 
-fn show(p: P11) -> String:
+fn show(p: PInWarns) -> String:
   [for k, v in ...p: if v != none: `${k}=${v + 1}` else: `${k}=n`].join(",")
 
-fn showIs(p: P11) -> String:
+fn showIs(p: PInWarns) -> String:
   [for k, v in ...p: if v is None: `${k}=n` elif v is Int: `${k}=${v + 1}` else: "?"].join(",")

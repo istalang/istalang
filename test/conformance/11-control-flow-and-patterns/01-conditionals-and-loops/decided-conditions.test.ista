@@ -1,17 +1,16 @@
 # == between two types of one value each, the same one (Q94); a condition decided by types; a
 # condition holding a literal; a member parameter compared with a literal no member is; a test of
 # a parameter bounded by traits alone; a test what narrowing proved of its parts decides; a
-# value-typed if/elif/else whose elif narrowing decides; the else: a decided last elif suggests
-# (moved from decided-tests.test.ts, ruled-out-code.test.ts).
+# value-typed if/elif/else whose elif narrowing decides; the else: a decided last elif suggests.
 
 import assertEq, Suite, Test, test from '/std/testing'
-import (rulesOutFieldLoopPassS, decidedFalseOverOthersKeyName, comparesAlwaysUnequalCaseRuledOut, products, alwaysTrueProductsThemGenericStruct, runsTDefaultInstantiationOptionalMakes, runsTDecodableInstantiationOptionalMakes, runsDecidingBranchField, runsDecidingBranchTupleItem, givesEachPartSOwnBranch, choosesArmUnionPartSTest) from './decided-conditions-cases'
+import (rulesOutFieldLoopPassBranch, decidedFalseOverOthersKeyName, comparesAlwaysUnequalCaseRuledOut, products, alwaysTrueProductsThemGenericStruct, runsDefaultInstantiationOptionalMakes, runsDecodableInstantiationOptionalMakes, runsDecidingBranchField, runsDecidingBranchTupleItem, givesEachPartOwnBranchLoop, choosesArmUnionPartTestLeaves) from './decided-conditions-cases'
 
 @Suite{"decided-conditions"}
 fn suite() -> Array<Test>: [
   test(
     "rules out a field loop pass's branch, so each field's code is checked where it runs"
-    async fn(): assertEq(await rulesOutFieldLoopPassS(), "7|x|+1+")
+    async fn(): assertEq(await rulesOutFieldLoopPassBranch(), "7|x|+1+")
   )
   test(
     "is decided false over the others' key for a name the constraint lists"
@@ -27,11 +26,11 @@ fn suite() -> Array<Test>: [
   )
   test(
     "runs a T: Default as its instantiation at an optional makes it"
-    async fn(): assertEq(await runsTDefaultInstantiationOptionalMakes(), 1)
+    async fn(): assertEq(await runsDefaultInstantiationOptionalMakes(), 1)
   )
   test(
     "runs a T: Decodable as its instantiation at an optional makes it"
-    async fn(): assertEq(await runsTDecodableInstantiationOptionalMakes(), 1)
+    async fn(): assertEq(await runsDecodableInstantiationOptionalMakes(), 1)
   )
   test(
     "runs the deciding branch, a field"
@@ -43,10 +42,10 @@ fn suite() -> Array<Test>: [
   )
   test(
     "gives each part’s own branch, in a loop and as an operand"
-    async fn(): assertEq(await givesEachPartSOwnBranch(), "30 3")
+    async fn(): assertEq(await givesEachPartOwnBranchLoop(), "30 3")
   )
   test(
     "chooses the arm of a union a part’s test leaves"
-    async fn(): assertEq(await choosesArmUnionPartSTest(), "i2 sx")
+    async fn(): assertEq(await choosesArmUnionPartTestLeaves(), "i2 sx")
   )
 ]

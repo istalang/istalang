@@ -1,35 +1,34 @@
 # A generic reads a narrowed name as each of its instantiations; a lambda sees what holds where it
-# is written; a module constant read in a lambda or a local fn (moved from
-# narrowing-flow.test.ts).
+# is written; a module constant read in a lambda or a local fn.
 
 import assertEq, Suite, Test, test from '/std/testing'
-import (xInt, xIntOverValueThatInt, xIntOverTraitObject, xNotIntWhoseElseMakes, xNoneWhoseFactReadBack, xNotNoneT, postponedLambdaConditionKeepsNarrowingCondition, local, block, localFnReturnedClosureBlockLambda, readsNameDeclaredLambdaWhereTested, readsNarrowedWhereTestedDeclaredWhere) from './narrowing-closures-and-generics-cases'
+import (int, intOverValueInt, intOverTraitObject, notIntWhoseElseMakesMeet, noneWhoseFactReadBack, notNone, postponedLambdaConditionKeepsNarrowingCondition, local, block, localFnReturnedClosureBlockLambda, readsNameDeclaredLambdaWhereTested, readsNarrowedWhereTestedDeclaredWhere) from './narrowing-closures-and-generics-cases'
 
 @Suite{"narrowing-closures-and-generics"}
 fn suite() -> Array<Test>: [
   test(
     "x is Int"
-    async fn(): assertEq(await xInt(), "1zz5")
+    async fn(): assertEq(await int(), "1zz5")
   )
   test(
     "x is Int, over a value that is Int?"
-    async fn(): assertEq(await xIntOverValueThatInt(), "57")
+    async fn(): assertEq(await intOverValueInt(), "57")
   )
   test(
     "x is Int, over a trait object"
-    async fn(): assertEq(await xIntOverTraitObject(), "40")
+    async fn(): assertEq(await intOverTraitObject(), "40")
   )
   test(
     "x is not Int, whose else makes the meet…"
-    async fn(): assertEq(await xNotIntWhoseElseMakes(), "5other2other")
+    async fn(): assertEq(await notIntWhoseElseMakesMeet(), "5other2other")
   )
   test(
     "x != none, whose fact is read back as a…"
-    async fn(): assertEq(await xNoneWhoseFactReadBack(), "322")
+    async fn(): assertEq(await noneWhoseFactReadBack(), "322")
   )
   test(
     "x is not None on a T?"
-    async fn(): assertEq(await xNotNoneT(), "34a")
+    async fn(): assertEq(await notNone(), "34a")
   )
   test(
     "a postponed lambda in a condition keeps the narrowing of the condition"

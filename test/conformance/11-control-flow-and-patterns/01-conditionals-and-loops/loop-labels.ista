@@ -1,37 +1,37 @@
-# Labels (moved from loops.test.ts).
+# Labels.
 
 ista async fn job() -> Int: 1
 
 struct Point { x: Int, y: Int }
 
 # accept a label spelled like its function
-ista fn subject1(c: Bool, n: Int, s: String):
-  subject1: for x in [1]: break subject1
+ista fn subjectInAccept(c: Bool, n: Int, s: String):
+  subjectInAccept: for x in [1]: break subjectInAccept
 
 # accept a labelled break
-ista fn subject2(c: Bool, n: Int, s: String):
+ista fn subjectInAccept2(c: Bool, n: Int, s: String):
   outer: for x in [1]:
     for y in [2]:
       break outer
 
 # accept a labelled continue
-ista fn subject3(c: Bool, n: Int, s: String):
+ista fn subjectInAccept3(c: Bool, n: Int, s: String):
   outer: while c:
     for y in [2]:
       continue outer
 
 # accept one label on two loops side by side
-ista fn subject4(c: Bool, n: Int, s: String):
+ista fn subjectInAccept4(c: Bool, n: Int, s: String):
   a: for x in [1]: break a
   a: for y in [2]: break a
 
 # report an exit naming no loop
-ista fn subject5(c: Bool, n: Int, s: String):
+ista fn subjectInReport(c: Bool, n: Int, s: String):
   for x in [1]: break outer
   #~^ 5706 `outer`
 
 # report an exit leaving its local function
-ista fn subject6(c: Bool, n: Int, s: String):
+ista fn subjectInReport2(c: Bool, n: Int, s: String):
   outer: for x in [1]:
     fn inner():
       for y in [2]: break outer
@@ -39,13 +39,13 @@ ista fn subject6(c: Bool, n: Int, s: String):
     break outer
 
 # report a label repeating one around it
-ista fn subject7(c: Bool, n: Int, s: String):
+ista fn subjectInReport3(c: Bool, n: Int, s: String):
   a: for x in [1]:
     a: for y in [2]: break a
     #~^ 5709 `a`
     break a
 
 # report a label nothing names
-ista fn subject8(c: Bool, n: Int, s: String):
+ista fn subjectInReport4(c: Bool, n: Int, s: String):
   outer: for x in [1]: x
   #~^ 5711 `outer`

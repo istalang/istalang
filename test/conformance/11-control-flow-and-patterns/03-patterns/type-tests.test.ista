@@ -1,11 +1,10 @@
 # A test is membership (Rule 9); a test only an instantiation decides; a type match binds a
 # variable to one type, in any order of members (Rule 14.5); a type match meets by its relations,
 # a type matched whole meeting what it refines (Rule 9); a type parameter heading a case; what a
-# case leaves of its subject is the difference (Rule 14.4) (moved from instantiated-tests.test.ts,
-# tests-as-membership.test.ts, type-parameter-cases.test.ts).
+# case leaves of its subject is the difference (Rule 14.4).
 
 import assertEq, Suite, Test, test from '/std/testing'
-import (inside, runsBinderNarrowedMemberLiteralLeft, passesRestAnyTypeWhereAny, selectsTypeInsideRestAnyType, alwaysTrueLiteralTestedAgainstBase, neverSeesOneElementTupleElement, selectsLiteralsRangeHoldsEachB130, testsEachSubjectTypeInstantiationGives, headsAnyXPatternWhoseTraits, rest, other, takenOutDifferencePatternTests4, takenOutDifferenceWhateverTypeInstantiation, infersTypeParameterDifferenceTakesOut, testsTypeParameterSValuePer, bindsMeetWithReadTypePattern, comparesLiteralWithValueOnlyInstantiation, comparesNoneWithUnionOnlyInstantiation, testsMeetMemberInstantiationDecidesBeside) from './type-tests-cases'
+import (inside, tested, runsBinderNarrowedMemberLiteralLeft, passesRestAnyTypeWhereAny, selectsTypeInsideRestAnyType, alwaysTrueLiteralTestedAgainstBase, neverSeesOneElementTupleElement, selectsLiteralsRangeHoldsEachB130, testsEachSubjectTypeInstantiationGives, headsAnyPatternWhoseTraitsName, rest, other, takenOutDifferencePatternTests, takenOutDifferenceWhateverTypeInstantiation, infersTypeParameterDifferenceTakesOut, testsTypeParameterValuePerInstantiation, bindsMeetReadTypePatternNames, comparesLiteralValueOnlyInstantiationDecides, comparesNoneUnionOnlyInstantiationDecides, testsMeetMemberInstantiationDecidesBeside) from './type-tests-cases'
 
 @Suite{"type-tests"}
 fn suite() -> Array<Test>: [
@@ -39,11 +38,11 @@ fn suite() -> Array<Test>: [
   )
   test(
     "heads an any(X) pattern whose traits name it, tested per instantiation (B172)"
-    async fn(): assertEq(await headsAnyXPatternWhoseTraits(), "5|int|bool|t7|n|true|false")
+    async fn(): assertEq(await headsAnyPatternWhoseTraitsName(), "5|int|bool|t7|n|true|false")
   )
   test(
     "is taken out by a difference as a pattern tests it (§4.2)"
-    async fn(): assertEq(await takenOutDifferencePatternTests4(), "3|1")
+    async fn(): assertEq(await takenOutDifferencePatternTests(), "3|1")
   )
   test(
     "is taken out by a difference whatever type an instantiation or inference gives it"
@@ -55,19 +54,19 @@ fn suite() -> Array<Test>: [
   )
   test(
     "tests a type parameter's value per instantiation, as its meet (B157)"
-    async fn(): assertEq(await testsTypeParameterSValuePer(), "true|false|true|false|false|true|d|other|e|other")
+    async fn(): assertEq(await testsTypeParameterValuePerInstantiation(), "true|false|true|false|false|true|d|other|e|other")
   )
   test(
     "binds the meet with `as`, read as the type the pattern names, at every instantiation"
-    async fn(): assertEq(await bindsMeetWithReadTypePattern(), "a!|no|2|0")
+    async fn(): assertEq(await bindsMeetReadTypePatternNames(), "a!|no|2|0")
   )
   test(
     "compares a literal with a value only an instantiation decides, as it runs"
-    async fn(): assertEq(await comparesLiteralWithValueOnlyInstantiation(), "true|false|false")
+    async fn(): assertEq(await comparesLiteralValueOnlyInstantiationDecides(), "true|false|false")
   )
   test(
     "compares none with a union only an instantiation decides, as it runs"
-    async fn(): assertEq(await comparesNoneWithUnionOnlyInstantiation(), "true|false|none|other")
+    async fn(): assertEq(await comparesNoneUnionOnlyInstantiationDecides(), "true|false|none|other")
   )
   test(
     "tests the meet of a member an instantiation decides beside one the body decides"

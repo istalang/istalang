@@ -1,4 +1,4 @@
-# Syntax the parser refuses: assignment targets (moved from the parser's grammar tests).
+# Syntax the parser refuses: assignment targets.
 
 # reports f() = 2 once
 fn case1():

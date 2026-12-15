@@ -1,4 +1,4 @@
-# Syntax the parser refuses: label places (moved from the parser's grammar tests).
+# Syntax the parser refuses: label places.
 
 # reports a label before anything but a loop or block once: outer: if c: f()
 fn case1():

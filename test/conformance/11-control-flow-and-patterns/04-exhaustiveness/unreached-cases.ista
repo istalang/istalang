@@ -1,4 +1,4 @@
-# A case no value reaches (moved from decided-tests.test.ts).
+# A case no value reaches.
 
 type Status = "draft" | "sent"
 

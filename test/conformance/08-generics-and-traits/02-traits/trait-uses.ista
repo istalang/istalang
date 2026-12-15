@@ -1,4 +1,4 @@
-# Checking reports (moved from check.test.ts).
+# Checking reports.
 
 # a trait used as a type
 struct Point { x: Int, y: Int }

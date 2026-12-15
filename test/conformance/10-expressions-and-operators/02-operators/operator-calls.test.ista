@@ -1,5 +1,4 @@
-# A call written as another construct; a field loop's passes; parentheses (moved from
-# scope-protocol.test.ts).
+# A call written as another construct; a field loop's passes.
 
 import assertEq, Suite, Test, test from '/std/testing'
 

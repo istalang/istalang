@@ -1,5 +1,4 @@
-# Match and filters; what follows an exit reads what the exit ruled out (moved from
-# statement-flow.test.ts).
+# Match and filters; what follows an exit reads what the exit ruled out.
 
 # keeps the incoming facts in code after an exit
 fn keepsIncomingFactsCodeAfterExit(x: Int?) -> Int:
@@ -8,7 +7,7 @@ fn keepsIncomingFactsCodeAfterExit(x: Int?) -> Int:
   x + 1
 
 # joins only branches that complete
-fn joinsOnlyBranchesThatComplete(x: Int?, c: Bool) -> Int:
+fn joinsOnlyBranchesComplete(x: Int?, c: Bool) -> Int:
   if c:
     const n = 0
   elif x == none:

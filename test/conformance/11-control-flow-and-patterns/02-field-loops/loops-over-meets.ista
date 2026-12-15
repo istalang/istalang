@@ -1,4 +1,4 @@
-# A loop over the keys of a meet of open records (moved from field-loops-over-meets.test.ts).
+# A loop over the keys of a meet of open records.
 
 # visits each key once, in name order, a key both parts name included
 struct Wide { z: Bool, y: String, x: Int }

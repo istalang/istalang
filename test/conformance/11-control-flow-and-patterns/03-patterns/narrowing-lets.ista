@@ -1,5 +1,4 @@
-# A let narrows; writing through a narrowed let acts on its value (moved from
-# let-narrowing.test.ts).
+# A let narrows; writing through a narrowed let acts on its value.
 
 fn swap<T>(a: &T, b: &T):
   const t = a
@@ -8,6 +7,9 @@ fn swap<T>(a: &T, b: &T):
 
 struct Box:
   v: Int
+
+fn id(b: Box?) -> Box?:
+  b
 
 fn clear(b: &Box?):
   b = none
@@ -46,15 +48,15 @@ fn membersUnionInitializerMayBeType3() -> Int:
   g(1) ?? 0
 
 # not by a value converted into a member no type says, which leaves what follows as it was
-fn id7(x: Int?) -> Int?: x
+fn idInNot(x: Int?) -> Int?: x
 
 fn notValueConvertedIntoMemberNo() -> Int:
   const x: Float? = 3
-  const z = id7(1)
+  const z = idInNot(1)
   if z != none: z + 1 else: 0
 
 # never as a transient, which every call nested in the outermost one shares
-fn neverTransientWhichEveryCallNested() -> Int:
+fn neverTransientEveryCallNestedOutermost() -> Int:
   transient let x: Int? = none
   if x == none: x = 1
   x ?? 0
@@ -93,7 +95,7 @@ fn lambdaCreatedAfterLastAssignmentSees() -> Int:
   g()
 
 # a lambda after an assignment in a loop that ended sees its facts
-fn lambdaAfterAssignmentLoopThatEnded(xs: Array<Int>) -> Int:
+fn lambdaAfterAssignmentLoopEndedSees(xs: Array<Int>) -> Int:
   let x: Int? = none
   for v in xs:
     x = 1
@@ -151,7 +153,7 @@ fn localFnWhileAssigningOuterLet(c: Bool) -> Int:
   0
 
 # a lambda in a loop that does not assign the let sees its facts
-fn lambdaLoopThatDoesNotAssign(xs: Array<Int>) -> Int:
+fn lambdaLoopDoesNotAssignLet(xs: Array<Int>) -> Int:
   let x: Int? = none
   x = 1
   for v in xs:
@@ -259,14 +261,14 @@ fn branchAssigningOneArmForgets(c: Bool) -> Int:
   #~^ 5016 `x + 1`
 
 # let y = x declares x’s type, narrowed as x reads
-fn letYXDeclaresXS(x: Int?) -> Int:
+fn letDeclaresTypeNarrowedReads(x: Int?) -> Int:
   if x == none: return 0
   let y = x
   y = 2
   y + 1
 
 # let y = x lets y be assigned none, which narrows it to None
-fn letYXLetsYBe(x: Int?) -> Int:
+fn letLetsBeAssignedNoneNarrows(x: Int?) -> Int:
   if x == none: return 0
   let y = x
   y = none
@@ -274,7 +276,7 @@ fn letYXLetsYBe(x: Int?) -> Int:
   #~^ 5016 `y + 1`
 
 # let y = x refuses what x’s declared type does
-fn letYXRefusesWhatX(x: Int?) -> Int:
+fn letRefusesWhatDeclaredTypeDoes(x: Int?) -> Int:
   if x == none: return 0
   let y = x
   y = "s"
@@ -292,21 +294,21 @@ fn destructuringAssignmentNeverLeavesNarrowingCan() -> Int:
   #~^ 5016 `a + 1`
 
 # a generic taking two & places infers from the declared types of a narrowed one
-fn genericTakingTwoPlacesInfersFrom(x: Int?, y: Int?) -> Int:
+fn genericTakingTwoPlacesInfersDeclared(x: Int?, y: Int?) -> Int:
   let a = x
   let b = y
   if true:
     swap(&a, &b)
   a ?? 0
 
-fn genericTakingTwoPlacesInfersFrom2(x: Int?, y: Int?) -> Int:
+fn genericTakingTwoPlacesInfersDeclared2(x: Int?, y: Int?) -> Int:
   let a = x
   let b = y
   if a != none:
     swap(&a, &b)
   a ?? 0
 
-fn genericTakingTwoPlacesInfersFrom3(x: Int?, y: Int?) -> Int:
+fn genericTakingTwoPlacesInfersDeclared3(x: Int?, y: Int?) -> Int:
   let a = x
   let b = y
   if b == none:
@@ -314,21 +316,15 @@ fn genericTakingTwoPlacesInfersFrom3(x: Int?, y: Int?) -> Int:
   a ?? 0
 
 # &x to a parameter of its declared type forgets it where the call stands
-fn id40(b: Box?) -> Box?:
-  b
-
-fn xParameterDeclaredTypeForgetsWhere() -> Int:
-  let b = id40(Box{v: 1})
+fn parameterDeclaredTypeForgetsWhereCall() -> Int:
+  let b = id(Box{v: 1})
   b = Box{v: 2}
-  b = id40(none)
+  b = id(none)
   b.v
   #~^ 5409 `v`
 
-fn id41(b: Box?) -> Box?:
-  b
-
-fn xParameterDeclaredTypeForgetsWhere2() -> Int:
-  let b = id41(Box{v: 1})
+fn parameterDeclaredTypeForgetsWhereCall2() -> Int:
+  let b = id(Box{v: 1})
   b = Box{v: 2}
   clear(&b)
   b.v
@@ -338,7 +334,7 @@ fn xParameterDeclaredTypeForgetsWhere2() -> Int:
 fn clr(x: &Int?):
   x = none
 
-fn xDeclaredTypeLeavesUnknownRight(c: Int?) -> Int:
+fn declaredTypeLeavesUnknownRightAfter(c: Int?) -> Int:
   let x = c
   if x != none:
     clr(&x)

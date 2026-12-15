@@ -1,4 +1,4 @@
-# Syntax the parser refuses: declarations in blocks (moved from the parser's grammar tests).
+# Syntax the parser refuses: declarations in blocks.
 
 # are reported once inside a block: import a from "/pkg/m"
 fn case1():

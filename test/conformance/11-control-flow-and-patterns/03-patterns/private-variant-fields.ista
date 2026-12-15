@@ -1,5 +1,5 @@
 # A proven variant's fields beside its type's members keep a private field to the module declaring
-# it (moved from variant-facts.test.ts).
+# it.
 
 import Secret from './private-variant-fields-lib'
 

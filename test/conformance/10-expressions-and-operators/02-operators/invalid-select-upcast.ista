@@ -1,0 +1,8 @@
+# A `select` case's `as` binds what its awaitable resolves with (§10.2, §15.4), so an upcast future
+# there is written in parentheses: unparenthesized, the `as` binds, and the type after it is no
+# name to bind.
+
+ista async fn unparenthesized(f: Future<Int, Ista>) -> Int:
+  await select:
+    case f as Future<Int, Ista>: 0
+    #~^ 4013 `Future` #~^ 2001 `<` #~^ 2001 `<` #~^ 5011 `Int`

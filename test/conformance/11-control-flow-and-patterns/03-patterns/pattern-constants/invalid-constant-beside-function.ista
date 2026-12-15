@@ -1,5 +1,5 @@
 # A star-imported constant beside a star-imported function of its name is ambiguous in a pattern,
-# in either order (§11.3; moved from pattern-constants.test.ts).
+# in either order (§11.3).
 
 import * from './lib'
 import * from './fn-other'

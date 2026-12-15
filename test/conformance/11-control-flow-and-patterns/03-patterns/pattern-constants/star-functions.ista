@@ -1,5 +1,5 @@
 # Two star imports of functions of one name refuse nothing in a pattern: only ambiguity involving
-# a constant is refused (§11.3; moved from pattern-constants.test.ts).
+# a constant is refused (§11.3).
 
 import * from './fn-lib'
 import * from './fn-other'

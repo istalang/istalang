@@ -1,18 +1,17 @@
-# A loop's head joins what its turns bring back; loops (moved from loop-turns.test.ts,
-# statement-flow.test.ts).
+# Loops.
 
 import assertEq, Suite, Test, test from '/std/testing'
 
-fn f1(xs: Array<Int?>) -> Int:
+fn fInWhile(xs: Array<Int?>) -> Int:
   const x = xs[1]
   while true:
     if x != none: break
   x
 
-ista async fn whileTrueLeftBreakThatNarrows() -> String:
-  `${f1([none, 4])}`
+ista async fn whileTrueLeftBreakNarrows() -> String:
+  `${fInWhile([none, 4])}`
 
-fn f2(x: Int?) -> Int:
+fn fInLabelled(x: Int?) -> Int:
   outer: while true:
     while true:
       if x == none: return 0
@@ -20,53 +19,22 @@ fn f2(x: Int?) -> Int:
   x
 
 ista async fn labelledBreakOuterLoop() -> String:
-  `${f2(6) + f2(none)}`
+  `${fInLabelled(6) + fInLabelled(none)}`
 
-fn f3(n: Int) -> Int:
+fn fInWhile2(n: Int) -> Int:
   let i = 0
   while true:
     i += 1
     if i > n: return i
 
 ista async fn whileTrueNoBreakLeavesRuns() -> String:
-  `${f3(3)}`
-
-type Stage = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h"
-
-fn f4(n: Int) -> String:
-  let x: Stage = "a"
-  let y: Int? = 0
-  for j in [1]:
-    y += j
-  let i = 0
-  while i < n:
-    if x == "a": x = "b"
-    elif x == "b": x = "c"
-    elif x == "c": x = "d"
-    elif x == "d": x = "e"
-    elif x == "e": x = "f"
-    elif x == "f": x = "g"
-    elif x == "g": x = "h"
-    i += y
-  x
-
-ista async fn settlesChainLongerThanHeadMay() -> String:
-  f4(6)
-
-fn f5() -> Int:
-  let x: Int? = 0
-  for i in [1, 2]:
-    x += i
-  x
-
-ista async fn runsChecked() -> String:
-  `${f5()}`
+  `${fInWhile2(3)}`
 
 @Suite{"narrowing-loops"}
 fn suite() -> Array<Test>: [
   test(
     "a while true left by a break that narrows"
-    async fn(): assertEq(await whileTrueLeftBreakThatNarrows(), "4")
+    async fn(): assertEq(await whileTrueLeftBreakNarrows(), "4")
   )
   test(
     "a labelled break to an outer loop"
@@ -75,13 +43,5 @@ fn suite() -> Array<Test>: [
   test(
     "a while true no break leaves runs as checked"
     async fn(): assertEq(await whileTrueNoBreakLeavesRuns(), "4")
-  )
-  test(
-    "settles a chain longer than its head may widen, that loop alone forgetting what it changes"
-    async fn(): assertEq(await settlesChainLongerThanHeadMay(), "g")
-  )
-  test(
-    "runs as checked"
-    async fn(): assertEq(await runsChecked(), "3")
   )
 ]

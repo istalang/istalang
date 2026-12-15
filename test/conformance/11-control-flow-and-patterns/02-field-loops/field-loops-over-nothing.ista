@@ -1,4 +1,4 @@
-# A loop over a struct with no fields; a value of type Never (moved from ruled-out-code.test.ts).
+# A loop over a struct with no fields; a value of type Never.
 
 struct Empty
 
@@ -26,7 +26,7 @@ fn checksBodyOnceSoMistakeIndependent3(e: Empty) -> Array<Int>:
 trait Named:
   fn name(self: Self) -> String
 
-fn acceptsBodyThatFitsAnyField() -> ():
+fn acceptsBodyFitsAnyFieldReads() -> ():
   let seen: Array<String> = []
   for k, v in ...Empty:
     seen.push(`${k}:${v.name()}:${v.label}`)
@@ -54,7 +54,7 @@ fn stopped(flag: Bool) -> String:
   "ran"
 
 # still reports what doesn't depend on it, and decides no condition
-fn stillReportsWhatDoesnTDepend(e: Empty) -> Int:
+fn stillReportsWhatDoesnDependDecides(e: Empty) -> Int:
   let total = 0
   for k, v in ...e:
     if k == "a":

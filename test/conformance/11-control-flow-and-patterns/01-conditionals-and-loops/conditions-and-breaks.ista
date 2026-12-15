@@ -1,24 +1,24 @@
-# Checking accepts; checking reports (moved from check.test.ts).
+# Checking accepts; checking reports.
 
 struct Point { x: Int, y: Int }
 
 # a condition that is not bool
-fn subject1(c: Bool, n: Int, s: String):
+fn subjectInCondition(c: Bool, n: Int, s: String):
   while n:
   #~^ 5001 `n`
     break
 
-fn conditionThatNotBool() -> Int: 1
+fn conditionNotBool() -> Int: 1
 
 # a value in an if without else
-fn subject2(c: Bool, n: Int, s: String):
+fn subjectInValue(c: Bool, n: Int, s: String):
   if c: 1
   #~^ 5006 `1`
 
 fn valueIfWithoutElse() -> Int: 1
 
 # break outside a loop
-fn subject3(c: Bool, n: Int, s: String):
+fn subjectInBreak(c: Bool, n: Int, s: String):
   break
   #~^ 5017 `break`
 

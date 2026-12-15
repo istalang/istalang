@@ -1,5 +1,5 @@
 # A testing pattern's bare name never refers to a constant (§11.3): one in scope, imported under an
-# alias or not, is refused wherever the pattern nests (moved from pattern-constants.test.ts).
+# alias or not, is refused wherever the pattern nests.
 
 import limit as threshold from './lib'
 

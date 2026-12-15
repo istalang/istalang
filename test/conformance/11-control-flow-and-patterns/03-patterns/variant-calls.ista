@@ -1,5 +1,4 @@
-# A call pattern reports each mistake once; braces after a variant's name in a pattern (moved from
-# variant-calls.test.ts).
+# A call pattern reports each mistake once; braces after a variant's name in a pattern.
 
 enum Verdict { Approved, Rejected(by: String, reason: String) }
 
@@ -33,14 +32,14 @@ fn secondSpread(v: Node) -> Array<Node>:
     case _: []
 
 # an array pattern's second rest
-fn arrayPatternSSecondRest(v: Array<Int>) -> Array<Int>:
+fn arrayPatternSecondRest(v: Array<Int>) -> Array<Int>:
   match v:
     case [t, ...one, ...two]: two
     #~^ 2071 `...two`
     case _: []
 
 # a variant of an enum the matched union lacks, with its type arguments
-fn variantEnumMatchedUnionLacksWith(v: Int | String) -> Int:
+fn variantEnumMatchedUnionLacksType(v: Int | String) -> Int:
   match v:
     case Opt.Some<Int>(n): n
     #~^ 5422 `Opt.Some<Int>(n)`
@@ -69,14 +68,14 @@ fn areRefusedAgainstOwnEnum11(v: Opt<Int>) -> Int:
     case Nothing: 0
 
 # are refused against a type that rules it out (§11.3)
-fn areRefusedAgainstTypeThatRules(v: Int) -> Int:
+fn areRefusedAgainstTypeRulesOut(v: Int) -> Int:
   match v:
     case Opt.Some{value}: value
     #~^ 5433 `Opt.Some{value}`
     case _: 0
 
 # are refused against Never (§11.3)
-fn areRefusedAgainstNever113(v: Never) -> Int:
+fn areRefusedAgainstNever11(v: Never) -> Int:
   match v:
     case Opt.Some{value}: value
     #~^ 5433 `Opt.Some{value}`

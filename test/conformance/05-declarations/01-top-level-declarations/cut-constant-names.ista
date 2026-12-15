@@ -1,4 +1,4 @@
-# A name cut short where compile time computes (moved from cut-names.sweep.test.ts).
+# A name cut short where compile time computes.
 
 # is reported by the parser alone in a top-level constant
 const x = Int.

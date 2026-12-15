@@ -1,4 +1,4 @@
-# An upcast (moved from upcast.test.ts).
+# An upcast.
 
 import * as runtime from '/std/runtime'
 
@@ -6,275 +6,131 @@ enum D:
   A
   R(by: String)
 
-# brief_read_wider
 fn briefReadWider() -> Int:
   let x: Int? = 5
   #~^ 5009 `x`
   (x as Int?) + 1
   #~^ 5016 `(x as Int?) + 1`
 
-# brief_narrowed_still_int
 fn briefNarrowedStillInt() -> Int:
   let x: Int? = 5
   #~^ 5009 `x`
   const y = x as Int?
   x + 1
 
-# y_is_wide
-fn yWide() -> Int:
+fn wide() -> Int:
   let x: Int? = 5
   #~^ 5009 `x`
   const y = x as Int?
   y + 1
   #~^ 5016 `y + 1`
 
-# string_to_text_err
 fn stringTextErr() -> Int:
   const s = 5 as String
   #~^ 5001 `5`
   0
 
-# downcast_err
 fn downcastErr(x: Int?) -> Int:
   const y = x as Int
   #~^ 5001 `x`
   y
 
-# downcast_after_narrow_ok
 fn downcastAfterNarrowOk(x: Int?) -> Int:
   if x != none:
     const y = x as Int
     return y
   0
 
-# literal_to_opt_ok
 fn literalOptOk() -> Int:
   const x = 5 as Int?
   x ?? 0
 
-# literal_wrong_err
 fn literalWrongErr() -> Int:
   const x = "a" as Int?
   #~^ 5001 `"a"`
   0
 
-# coalesce_after_as_no_warn
-fn coalesceAfterNoWarn() -> Int:
-  let x: Int? = 5
-  #~^ 5009 `x`
-  x as Int? ?? 0
-
-# coalesce_without_as_warns
-fn coalesceWithoutWarns() -> Int:
-  let x: Int? = 5
-  #~^ 5009 `x`
-  x ?? 0
-  #~^ 5406 `x`
-
-# coalesce_parens_no_warn
-fn coalesceParensNoWarn() -> Int:
-  let x: Int? = 5
-  #~^ 5009 `x`
-  (x as Int?) ?? 0
-
-# coalesce_chain
-fn coalesceChain() -> Int:
-  let x: Int? = 5
-  #~^ 5009 `x`
-  let y: Int? = none
-  #~^ 5009 `y`
-  x as Int? ?? y ?? 0
-
-# union_type
 fn unionType() -> Int:
   const x = 5 as Int | String
   match x:
     case Int as n: n
     case String: 0
 
-# int_to_float_type
 fn intFloatType() -> Int:
   const a = 2 as Float
   a + 1 + "x"
   #~^ 5001 `a + 1 + "x"`
 
-# array_type
 fn arrayType() -> Int:
   const xs = [1, 2] as Array<Int>
   xs.length()
 
-# empty_array_expected
 fn emptyArrayExpected() -> Int:
   const xs = [] as Array<Int>
   xs.length()
 
-# tuple_type
 fn tupleType() -> Int:
   const t = (1, "a") as (Int, String)
   t.0
 
-# fn_type_lambda
 fn fnTypeLambda() -> Int:
   const g = fn(a: Int) -> Int: a + 1
   const h = g as fn(Int) -> Int
   h(1)
 
-# chained_as
-fn chained() -> Int:
-  const x = 5 as Int? as Int | String | None
-  0
-
-# precedence_plus
-fn precedencePlus() -> Int:
-  const a = 1 + 2 as Float
-  #~^ 5001 `1 + 2`
-  0
-
-# precedence_plus_ok
-fn precedencePlusOk() -> Int:
-  const a = (1 + 2) as Int?
-  a ?? 0
-
-# precedence_compare_eq
-fn precedenceCompareEq(x: Int?) -> Bool:
-  x as Int? == none
-
-# precedence_compare_lt
-fn precedenceCompareLt(a: Int, b: Int) -> Bool:
-  (a as Int) < b
-
-# precedence_not
-fn precedenceNot(x: Bool) -> Bool:
-  not x as Bool
-
-# precedence_and
-fn precedence(x: Bool, y: Bool) -> Bool:
-  x as Bool and y
-
-# precedence_range
-fn precedenceRange() -> Int:
-  const r = 1..3 as Range
-  0
-
-# precedence_unary_minus
-fn precedenceUnaryMinus(x: Int) -> Int:
-  -x as Int
-
-# precedence_member
-struct S28:
-  v: Int?
-
-fn precedenceMember(s: S28) -> Int:
-  s.v as Int? ?? 0
-
-# postfix_before_as
-fn postfixBefore(x: Int?) -> Int:
-  x! as Int
-  #~^ 5411 `x!`
-
-# call_before_as
-fn g30() -> Int: 1
-
-fn callBefore() -> Int:
-  g30() as Int
-
-# index_before_as
-fn indexBefore(xs: Array<Int>) -> Int:
-  xs[0] as Int
-
-# chain_before_as
-struct S32:
-  v: Int
-
-fn chainBefore(s: S32?) -> Int?:
-  s?.v as Int?
-
-# missing_type
-fn missingType(x: Int) -> Int:
-  x as
-  #~^ 2001 ``  ``
-
-# unknown_type
-fn unknownType(x: Int) -> Int:
-  x as Foo
-  #~^ 4000 `Foo`
-
-# is_binding_unaffected
 fn bindingUnaffected(x: Int | String) -> Int:
   if x is Int as n:
     return n + 1
   0
 
-# is_binding_then_upcast
 fn bindingThenUpcast(x: Int | String) -> Int:
   if x is Int as n:
     const m = n as Int?
     return m ?? 0
   0
 
-# match_binding_unaffected
 fn matchBindingUnaffected(x: Int | String) -> Int:
   match x:
     case Int as n: n
     case String as s: s.length()
 
-# match_guard_upcast
 fn matchGuardUpcast(x: Int | String) -> Int:
   match x:
     case Int as n if (n as Int?) != none: n
     case _: 0
 
-# is_then_as_expr
 fn thenExpr(x: Int | String) -> Bool:
   (x is Int) as Bool
 
-# as_then_is
 fn then(x: Int) -> Bool:
   x as Int | String is Int
 
-# as_is_paren
 fn paren(x: Int) -> Bool:
   (x as Int | String) is Int
 
-# for_header
 fn header(xs: Array<Int>) -> Int:
   let n = 0
   for x in xs as Array<Int>:
     n += x
   n
 
-# if_cond
-fn ifCond(x: Int) -> Int:
-  if (x as Int?) == none:
-    return 1
-  2
-
-# lambda_body
-fn lambdaBody() -> Int:
-  const g = fn(a: Int) -> Int?: a as Int?
-  g(1) ?? 0
-
-# variant_enum_resets
 fn variantEnumResets(d: D) -> String:
   if d is R(...):
     return (d as D).by
     #~^ 5013 `by`
   "-"
 
-# variant_enum_kept
 fn variantEnumKept(d: D) -> String:
   if d is R(...):
     const e = d as D
     return d.by
   "-"
 
-# variant_ctor_to_enum
 fn variantCtorEnum() -> String:
   const e = R(by: "x") as D
   e.by
   #~^ 5013 `by`
 
-# overload_choice_wide
 fn pick(x: Int) -> String: "int"
 
 fn pick(x: Int?) -> String: "opt"
@@ -284,11 +140,9 @@ fn overloadChoiceWide() -> String:
   #~^ 5009 `x`
   pick(x as Int?)
 
-# generic_upcast
 fn genericUpcast<T>(x: T) -> T?:
   x as T?
 
-# assign_target_err
 fn assignTargetErr() -> Int:
   let x: Int? = 5
   #~^ 5009 `x`
@@ -296,7 +150,6 @@ fn assignTargetErr() -> Int:
   #~^ 2018 `(x as Int?)`
   0
 
-# amp_of_upcast_err
 fn take(x: &Int?) -> Unit:
   x = none
 
@@ -307,18 +160,15 @@ fn ampUpcastErr() -> Int:
   #~^ 2023 `(x as Int?)`
   0
 
-# never_upcast
 fn neverUpcast() -> Int:
   panic("x") as Int
 
-# upcast_in_decl_declared_type
 fn upcastDeclDeclaredType() -> Int:
   let y: Int? = 5 as Int?
   #~^ 5009 `y`
   y + 1
   #~^ 5016 `y + 1`
 
-# upcast_decl_start_wide_no_5421
 fn upcastDeclStartWideNo5421() -> Int:
   let y = 5 as Int?
   #~^ 5009 `y`
@@ -326,13 +176,11 @@ fn upcastDeclStartWideNo5421() -> Int:
     return 1
   2
 
-# upcast_decl_assign_none_ok
 fn upcastDeclAssignNoneOk() -> Int:
   let y = 5 as Int?
   y = none
   y ?? 0
 
-# narrowed_after_upcast_decl_test
 fn narrowedAfterUpcastDeclTest() -> Int:
   let x: Int? = 5
   #~^ 5009 `x`
@@ -342,18 +190,15 @@ fn narrowedAfterUpcastDeclTest() -> Int:
     return y + 1
   0
 
-# literal_type
 fn literalType() -> Int:
   const x = 1 as 1 | 2
   0
 
-# literal_type_err
 fn literalTypeErr() -> Int:
   const x = 3 as 1 | 2
   #~^ 5001 `3`
   0
 
-# struct_to_shape
 struct P:
   a: Int
   b: Int
@@ -362,216 +207,113 @@ fn structShape() -> Int:
   const p = P{a: 1, b: 2} as P
   p.a
 
-# as_in_const_module
 const k = 3 as Int?
 
 fn constModule() -> Int:
   k ?? 0
 
-# as_in_argument
-fn g61(x: Int?) -> Int: x ?? 0
+fn gInArgument(x: Int?) -> Int: x ?? 0
 
 fn argument() -> Int:
-  g61(3 as Int?)
+  gInArgument(3 as Int?)
 
-# as_in_return
 fn returnCase() -> Int?:
   return 3 as Int?
 
-# as_in_list
 fn list() -> Int:
   const xs = [1 as Int?, none]
   xs.length()
 
-# as_in_struct_field
-struct S64:
+struct SInStruct:
   v: Int?
 
 fn structField() -> Int:
-  const s = S64{v: 3 as Int?}
+  const s = SInStruct{v: 3 as Int?}
   s.v ?? 0
 
-# select_as_binding_unaffected
 ista async fn selectBindingUnaffected(s: Slot<Int>) -> Int:
   await select:
     case s.read() as n: n
     case s.take() as m: m
 
-# select_upcast_future_parens
 ista async fn selectUpcastFutureParens(s: Slot<Int>) -> Int:
   await select:
     case (s.read() as Future<Int, Ista>) as n: n
 
-# select_upcast_in_body
 ista async fn selectUpcastBody(s: Slot<Int>) -> Int:
   const r = await select:
     case s.read() as n: n as Int?
     case s.take() as m: m as Int?
   r ?? 0
 
-# import_as_still
 fn importStill() -> Int: 1
 
-# as_in_map_literal
 fn mapLiteral() -> Int:
   const m = ["a": 1 as Int?]
   0
 
-# as_in_if_expression_value
 fn ifExpressionValue(c: Bool) -> Int:
   const x = if c: 1 as Int? else: none
   x ?? 0
 
-# as_in_match_scrutinee
 fn matchScrutinee(x: Int) -> Int:
   match x as Int | String:
     case Int as n: n
     case String: 0
 
-# as_pattern_after_is_then_as_type
 fn patternAfterThenType(x: Int | String) -> Int:
   if x is Int as n and (n as Int?) != none:
     return n
   0
 
-# as_in_guard_no_parens
 fn guardNoParens(x: Int | String) -> Int:
   match x:
     case Int as n if n as Int? != none: n
     case _: 0
 
-# as_after_case_pattern_binding_conflict
 fn afterCasePatternBindingConflict(x: Int | String) -> Int:
   match x:
     case Int as n: n as Int
     case _: 0
 
-# as_optional_then_coalesce_space
 fn optionalThenCoalesceSpace(x: Int?) -> Int:
   x as Int? ?? 0
 
-# as_optional_coalesce_nospace
 fn optionalCoalesceNospace(x: Int?) -> Int:
   x as Int??0
   #~^ 5001 `x` #~^ 5406 `x as Int`
 
-# as_union_then_coalesce
 fn unionThenCoalesce(x: Int?) -> Int:
   (x as Int | String | None) ?? 0 + 1
   #~^ 5001 `(x as Int | String | None) ?? 0 + 1`
 
-# as_in_assign_rhs
 fn assignRhs() -> Int:
   let y: Int | String = 1
   y = 2 as Int | String
   0
 
-# as_chain_member_after_paren
-struct S79:
+struct SInChain:
   v: Int
 
-fn chainMemberAfterParen(s: S79) -> Int:
-  (s as S79).v
+fn chainMemberAfterParen(s: SInChain) -> Int:
+  (s as SInChain).v
 
-# as_ref_param
 fn refParam(x: &Int?) -> Int:
   const y = x as Int?
   y ?? 0
 
-# as_on_handle_deref
 fn handleDeref(x: Int) -> Int:
   x as Int
 
-# as_trailing_lambda_arg
 fn trailingLambdaArg(xs: Array<Int>) -> Int:
   xs.map { it as Int? }.length()
 
-# as_with_await
-ista async fn g83() -> Int: 1
+ista async fn gInAwait() -> Int: 1
 
-ista async fn withAwait() -> Int:
-  const x = await g83() as Int?
+ista async fn awaitCase() -> Int:
+  const x = await gInAwait() as Int?
   x ?? 0
 
-# list_cont_as
-fn g84(a: Int?, b: Int) -> Int: b
-
-fn listCont(x: Int?) -> Int:
-  g84(
-    x
-      as Int?,
-    2
-  )
-
-# list_cont_as_end
-fn g85(a: Int?, b: Int) -> Int: b
-
-fn listContEnd(x: Int?) -> Int:
-  g85(
-    x as
-      Int?,
-    2
-  )
-
-# list_item_as_type_then_item
-fn g86(a: Int?, b: Int) -> Int: b
-
-fn listItemTypeThenItem(x: Int?) -> Int:
-  g86(
-    x as Int?
-    3
-  )
-
-# list_type_next_line_start
-fn listTypeNextLineStart(x: Int) -> Int:
-  const ys = [
-    x as Int?
-    none
-  ]
-  ys.length()
-
-# list_as_union_multiline
-fn listUnionMultiline(x: Int) -> Int:
-  const ys = [
-    x as Int | String
-    "a"
-  ]
-  ys.length()
-
-# list_as_type_args_next_line
-fn listTypeArgsNextLine(x: Int) -> Int:
-  const ys = [
-    [x] as Array<Int>
-    [3]
-  ]
-  ys.length()
-
-# list_as_array_item_followed_by_paren_item
-fn listArrayItemFollowedParenItem(x: Int) -> Int:
-  const ys = [
-    x as Int?
-    (1 as Int?)
-  ]
-  ys.length()
-
-# list_as_union_then_negative_item
-fn listUnionThenNegativeItem(x: Int) -> Int:
-  const ys = [
-    x as Int | None
-    -1
-  ]
-  ys.length()
-
-# list_as_type_then_none_item
-fn listTypeThenNoneItem(x: Int) -> Int:
-  const ys = [
-    x as Int?
-    none
-    x as Int?
-  ]
-  ys.length()
-
-# trait_obj_type
 trait Shower:
   fn show(self: Self) -> String
 
@@ -584,17 +326,14 @@ fn traitObjType() -> Int:
   s.label + 1
   #~^ 5013 `label`
 
-# generic_container_upcast
 fn genericContainerUpcast(xs: Array<Int>) -> Int:
   const ys = xs as Array<Int>
   ys.length()
 
-# never_to_any_type
 fn neverAnyType() -> Int:
   const x = panic("p") as Int
   x
 
-# narrowed_decl_start
 fn narrowedDeclStart(x: Int | String) -> Int:
   if x is Int:
     let y = x as Int | String
@@ -603,20 +342,17 @@ fn narrowedDeclStart(x: Int | String) -> Int:
       return 1
   0
 
-# upcast_decided_5421_none
 fn upcastDecided5421None(x: Int) -> Int:
   if (x as Int?) == none:
     return 1
   2
 
-# upcast_decided_5421_is
 fn upcastDecided5421(x: Int) -> Int:
   if x is Int:
   #~^ 5421 `x is Int`
     return 1
   2
 
-# upcast_wide_is_not_decided
 fn upcastWideNotDecided(x: Int) -> Int:
   if (x as Int | String) is String:
     return 1

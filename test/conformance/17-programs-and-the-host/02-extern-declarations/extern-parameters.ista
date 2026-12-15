@@ -1,4 +1,4 @@
-# Checking reports (moved from check.test.ts).
+# Checking reports.
 
 # an extern the host implements taking a function, which isn't Encodable
 extern fn run(f: fn() -> Int)

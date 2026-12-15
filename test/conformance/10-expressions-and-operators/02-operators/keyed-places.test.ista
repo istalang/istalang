@@ -1,25 +1,25 @@
-# A write through a key of several names (moved from keyed-places.test.ts).
+# A write through a key of several names.
 
 import assertEq, Suite, Test, test from '/std/testing'
 
 struct Solo { a: Int? }
 
-fn reset1<S: { [_]: exactly Int? }>(s: &S, k: keyof(S)):
+fn resetInConverts<S: { [_]: exactly Int? }>(s: &S, k: keyof(S)):
   s[k] = 0
 
 ista async fn convertsIntoOneFieldInstantiationLeaves() -> Int:
   let s = Solo{a: none}
-  reset1(&s, "a")
+  resetInConverts(&s, "a")
   s.a ?? 7
 
 struct P2 { a: Int?, b: Int? }
 
-fn reset2<K in "a" | "b">(s: &P2, k: "a" | K):
+fn resetInConverts2<K in "a" | "b">(s: &P2, k: "a" | K):
   s[k] = 0
 
 ista async fn convertsIntoOneFieldInstantiationLeaves2() -> Int:
   let p = P2{a: none, b: none}
-  reset2<"a">(&p, "a")
+  resetInConverts2<"a">(&p, "a")
   p.a ?? 7
 
 struct Item { count: Int }

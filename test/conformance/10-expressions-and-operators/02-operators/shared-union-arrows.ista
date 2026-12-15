@@ -1,6 +1,5 @@
 # `->` on a union of shared structs (decision 38); `->` through a bound (decision 38 as amended);
-# `->` through a bound a type test narrowed runs as `.` does (moved from
-# literal-equality-shared.spec.test.ts).
+# `->` through a bound a type test narrowed runs as `.` does.
 
 trait Named { fn name(self: Self) -> String }
 
@@ -51,23 +50,23 @@ shared struct S2 { b: Int, kind: "s2" }
 fn g<S: Acc | Dev>(s: S) -> Int: s->id
 
 # reads fn f(x: Acc | Dev) -> Int: x->id
-fn readsFnFXAccDev(x: Acc | Dev) -> Int: x->id
+fn readsFnAccDevIntId(x: Acc | Dev) -> Int: x->id
 
 # reads fn f(x: Acc | Tag) -> Int | String: x->id
-fn readsFnFXAccTag(x: Acc | Tag) -> Int | String: x->id
+fn readsFnAccTagIntString(x: Acc | Tag) -> Int | String: x->id
 
 # reads fn f(xs: Array<Acc | Dev>) -> Int: xs[0]->id
-fn readsFnFXsArrayAcc(xs: Array<Acc | Dev>) -> Int: xs[0]->id
+fn readsFnXsArrayAccDev(xs: Array<Acc | Dev>) -> Int: xs[0]->id
 
 # reads fn f(x: Acc | Dev | Tag) -> Int | String: x->id
-fn readsFnFXAccDev2(x: Acc | Dev | Tag) -> Int | String: x->id
+fn readsFnAccDevTagInt(x: Acc | Dev | Tag) -> Int | String: x->id
 
 # gives the union of the members’ types, no one of them
 fn givesUnionMembersTypesNoOne(x: Acc | Tag) -> Int: x->id
 #~^ 5001 `x->id`
 
 # refuses a union holding a type that is no shared struct
-fn refusesUnionHoldingTypeThatNo(x: Acc | Circle) -> Int: x->id
+fn refusesUnionHoldingTypeNoShared(x: Acc | Circle) -> Int: x->id
 #~^ 5220 `x->`
 
 # does not narrow by a test through a handle (§11.3): bind first
@@ -88,20 +87,20 @@ fn doesNotNarrowTestThroughHandle4(x: S1 | S2) -> Int:
   #~^ 5013 `a` #~^ 5013 `b`
 
 # accepts fn f<S: Acc | Tag>(s: S) -> Int | String: s->id
-fn acceptsFnFSAccTag<S: Acc | Tag>(s: S) -> Int | String: s->id
+fn acceptsFnAccTagIntString<S: Acc | Tag>(s: S) -> Int | String: s->id
 
 # accepts fn f<S: Acc>(s: S): s->id = 1
-fn acceptsFnFSAccS<S: Acc>(s: S):
+fn acceptsFnAccId<S: Acc>(s: S):
   s->id = 1
 
 # accepts fn g<S: Acc | Dev>(s: S) -> Int: s->id fn f(a: Acc | Dev) -> Int: g(a)
-fn acceptsFnGSAccDev(a: Acc | Dev) -> Int: g(a)
+fn acceptsFnAccDevIntId(a: Acc | Dev) -> Int: g(a)
 
 # accepts fn g<S: Acc | Dev>(s: S) -> Int: s->id fn f(a: Dev) -> Int: g(a)
-fn acceptsFnGSAccDev2(a: Dev) -> Int: g(a)
+fn acceptsFnAccDevIntId2(a: Dev) -> Int: g(a)
 
 # accepts fn f<S: S1 | S2>(s: S) -> Int: const k = s->kind if k == "s1": 1 else: 2
-fn acceptsFnFSS1S2<S: S1 | S2>(s: S) -> Int:
+fn acceptsFnS1S2IntConst<S: S1 | S2>(s: S) -> Int:
   const k = s->kind
   if k == "s1": 1 else: 2
 

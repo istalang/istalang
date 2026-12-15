@@ -1,3 +1,0 @@
-# A keyed read (§10.2) (moved from keyed-reads.test.ts).
-
-struct Point { x: Int, y: Int }

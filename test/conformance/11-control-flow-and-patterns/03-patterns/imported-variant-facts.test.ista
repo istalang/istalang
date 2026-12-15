@@ -1,5 +1,5 @@
 # A proven variant's field read from another module runs as the module declaring the enum built it
-# (§11.3; moved from variant-facts.test.ts).
+# (§11.3).
 
 import assertEq, Suite, Test, test from '/std/testing'
 import rejectedBy from './imported-variant-facts-cases'

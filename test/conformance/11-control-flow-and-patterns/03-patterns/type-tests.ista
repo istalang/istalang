@@ -1,10 +1,19 @@
 # A test is membership (Rule 9); a test only an instantiation decides; a type match binds a
 # variable to one type, in any order of members (Rule 14.5); a type match meets by its relations,
 # a type matched whole meeting what it refines (Rule 9); a type parameter heading a case; what a
-# case leaves of its subject is the difference (Rule 14.4) (moved from instantiated-tests.test.ts,
-# tests-as-membership.test.ts, type-parameter-cases.test.ts).
+# case leaves of its subject is the difference (Rule 14.4).
+
+struct Box<T> { v: T }
 
 struct Wrap<T> { v: T }
+
+type Each<T> = match T:
+  case Wrap<Box<infer U>?>: U
+  case _: "no"
+
+type Beside<T> = match T:
+  case Wrap<Box<infer U> | Box<String>>: U
+  case _: "no"
 
 type Rest<T> = match T:
   case Wrap<infer U | None>: U
@@ -23,12 +32,12 @@ fn p<T>(x: T, y: Int - T) -> Int: 2
 struct Point { x: Int }
 
 # passes the rest of an any type where the any type is expected, and runs
-fn show(x: any(Stringable)) -> String: `${x}`
+fn showInPasses(x: any(Stringable)) -> String: `${x}`
 
 fn passesRestAnyTypeWhereAny(x: any(Stringable)) -> String:
   match x:
     case Int: "int"
-    case rest: show(rest)
+    case rest: showInPasses(rest)
 
 # selects a type inside the rest of an any type, as inside the any type
 fn selectsTypeInsideRestAnyType(x: any(Stringable)) -> String:
@@ -73,100 +82,46 @@ fn decidesEqualityWhoseLiteralSideParenthesized2(u: Int) -> Bool: u == ("a")
 #~^ 5421 `u == ("a")`
 
 # matches a literal and a difference whole by their base, and inside another type by its variance
-struct Box11<T> { v: T }
-
 type Tag<T> = match T:
   case String: "str"
-  case Box11<Int>: "box"
+  case Box<Int>: "box"
   case _: "other"
 
-fn a11(x: Tag<"a">) -> "str": x
+fn aInMatches(x: Tag<"a">) -> "str": x
 
-fn b11(x: Tag<String - "">) -> "str": x
+fn bInMatches(x: Tag<String - "">) -> "str": x
 
-fn c(x: Tag<Box11<Int - 0>>) -> "box": x
+fn c(x: Tag<Box<Int - 0>>) -> "box": x
 
 # reduces Each<Wrap<Box<Int> | Box<String> | None>> to "no"
-struct Box12<T> { v: T }
+fn aInReduces(x: Each<Wrap<Box<Int> | Box<String> | None>>) -> "no": x
 
-type Each12<T> = match T:
-  case Wrap<Box12<infer U>?>: U
-  case _: "no"
-
-type Beside12<T> = match T:
-  case Wrap<Box12<infer U> | Box12<String>>: U
-  case _: "no"
-
-fn a12(x: Each12<Wrap<Box12<Int> | Box12<String> | None>>) -> "no": x
-
-fn b12(x: "no") -> Each12<Wrap<Box12<Int> | Box12<String> | None>>: x
+fn bInReduces(x: "no") -> Each<Wrap<Box<Int> | Box<String> | None>>: x
 
 # reduces Each<Wrap<Box<String> | Box<Int> | None>> to "no"
-struct Box13<T> { v: T }
+fn aInReduces2(x: Each<Wrap<Box<String> | Box<Int> | None>>) -> "no": x
 
-type Each13<T> = match T:
-  case Wrap<Box13<infer U>?>: U
-  case _: "no"
+fn bInReduces2(x: "no") -> Each<Wrap<Box<String> | Box<Int> | None>>: x
 
-type Beside13<T> = match T:
-  case Wrap<Box13<infer U> | Box13<String>>: U
-  case _: "no"
+# reduces Each<Wrap<None | Box<Int>>> to Int
+fn aInReduces3(x: Each<Wrap<None | Box<Int>>>) -> Int: x
 
-fn a13(x: Each13<Wrap<Box13<String> | Box13<Int> | None>>) -> "no": x
+fn bInReduces3(x: Int) -> Each<Wrap<None | Box<Int>>>: x
 
-fn b13(x: "no") -> Each13<Wrap<Box13<String> | Box13<Int> | None>>: x
+# reduces Beside<Wrap<Box<Int> | Box<String>>> to Int
+fn aInReduces4(x: Beside<Wrap<Box<Int> | Box<String>>>) -> Int: x
+
+fn bInReduces4(x: Int) -> Beside<Wrap<Box<Int> | Box<String>>>: x
+
+# reduces Beside<Wrap<Box<String> | Box<Int>>> to Int
+fn aInReduces5(x: Beside<Wrap<Box<String> | Box<Int>>>) -> Int: x
+
+fn bInReduces5(x: Int) -> Beside<Wrap<Box<String> | Box<Int>>>: x
 
 # reduces Rest<Wrap<None | Int | String>> to Int | String
-struct Box14<T> { v: T }
+fn aInReduces6(x: Rest<Wrap<None | Int | String>>) -> Int | String: x
 
-type Each14<T> = match T:
-  case Wrap<Box14<infer U>?>: U
-  case _: "no"
-
-type Beside14<T> = match T:
-  case Wrap<Box14<infer U> | Box14<String>>: U
-  case _: "no"
-
-fn a14(x: Rest<Wrap<None | Int | String>>) -> Int | String: x
-
-fn b14(x: Int | String) -> Rest<Wrap<None | Int | String>>: x
-
-# tests each subject for the type its instantiation gives the parameter
-trait Shows:
-  fn show(self: Self) -> String
-
-struct P { x: Int }
-
-fn show(self: P) -> String: "p"
-
-fn show(self: Int) -> String: "i"
-
-fn first<T>(x: T | Int) -> Int:
-  match x:
-    case T: 1
-    case Int: 2
-
-fn last<T>(x: T | Int) -> Int:
-  match x:
-    case Int: 2
-    case T: 1
-
-fn inside<T>(v: any(Shows)) -> Int:
-  match v:
-    case T: 1
-    case _: 2
-
-fn met<T, U>(x: U) -> Int:
-  match x:
-    case T: 1
-    case _: 2
-
-fn tested15<T>(x: Int) -> Bool: x is T
-
-fn maybe<T>(x: T?) -> Int:
-  match x:
-    case T: 1
-    case none: 2
+fn bInReduces6(x: Int | String) -> Rest<Wrap<None | Int | String>>: x
 
 # covers only its own values, taking none apart
 fn coversOnlyOwnValuesTakingNone<T>(x: Int) -> Int:
@@ -181,7 +136,7 @@ fn coversOnlyOwnValuesTakingNone2<T>(x: T | Int) -> Int:
     case _: 2
 
 # heads an any(X) pattern whose traits name it, tested per instantiation (B172)
-fn headsAnyXPatternWhoseTraits<T>(x: Int) -> Int:
+fn headsAnyPatternWhoseTraitsName<T>(x: Int) -> Int:
   match x:
   #~^ 5400 `x`
     case any(Takes<T>): 1
@@ -200,7 +155,7 @@ fn either<T>(x: Int | String, t: T) -> String:
 fn held<T>(x: Int) -> Bool: x is any(Takes<T>)
 
 # rules out a concrete any(X) the subject does not meet
-fn rulesOutConcreteAnyXSubject(x: Int) -> Int:
+fn rulesOutConcreteAnySubjectDoes(x: Int) -> Int:
   match x:
     case any(Takes<String>): 1
     #~^ 5422 `any(Takes<String>)`
@@ -214,10 +169,10 @@ fn rest<T>(x: (T | Int) - T) -> Int:
 fn other<T>(x: Int - T) -> Int: 1
 
 # infers a type parameter a difference takes out only where another argument gives it
-fn k22() -> Int: o(2)
+fn kInInfers() -> Int: o(2)
 #~^ 5100 `o(2)`
 
-fn k23() -> Int: p(1, 2)
+fn kInInfers2() -> Int: p(1, 2)
 #~^ 5001 `2`
 
 # tests a type parameter's value per instantiation, as its meet (B157)
@@ -231,9 +186,9 @@ fn textOf<T>(x: T) -> String:
     case _: "other"
 
 # binds the meet with `as`, read as the type the pattern names, at every instantiation
-fn tested25<T>(x: T) -> String: if x is String as s: s + "!" else: "no"
+fn testedInBinds<T>(x: T) -> String: if x is String as s: s + "!" else: "no"
 
-fn cased25<T>(x: T) -> Int:
+fn casedInBinds<T>(x: T) -> Int:
   match x:
     case Int as n: n + 1
     case _: 0
@@ -250,12 +205,12 @@ fn leavesCasesAfterTypeTestOnly2<T>(x: T?) -> Int:
     case _: 2
 
 # compares a literal with a value only an instantiation decides, as it runs
-fn comparesLiteralWithValueOnlyInstantiation<T>(x: T?) -> Bool: x is "a"
+fn comparesLiteralValueOnlyInstantiationDecides<T>(x: T?) -> Bool: x is "a"
 
 # compares none with a union only an instantiation decides, as it runs
-fn tested29<T>(x: T | Int) -> Bool: x is none
+fn testedInCompares<T>(x: T | Int) -> Bool: x is none
 
-fn cased29<T>(x: T | Int) -> String:
+fn casedInCompares<T>(x: T | Int) -> String:
   match x:
     case none: "none"
     case _: "other"
@@ -286,10 +241,10 @@ fn reportsTupleAnotherSizeThanType<T>(x: T) -> Bool: x is (_, _)
 #~^ 5202 `(_, _)`
 
 # never answers false for an instance a bare generic name selects beside a type parameter
-struct Box34<V> { v: V }
+struct BoxInNever<V> { v: V }
 
-fn neverAnswersFalseInstanceBareGeneric<T>(x: T | Box34<Int>) -> Bool: x is Box34
-#~^ 5154 `Box34`
+fn neverAnswersFalseInstanceBareGeneric<T>(x: T | BoxInNever<Int>) -> Bool: x is BoxInNever
+#~^ 5154 `BoxInNever`
 
 # tests the meet of a member an instantiation decides beside one the body decides
 fn text<T>(x: T | "a") -> Bool: x is String

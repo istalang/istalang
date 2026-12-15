@@ -1,49 +1,48 @@
-# Match and filters; what follows an exit reads what the exit ruled out (moved from
-# statement-flow.test.ts).
+# Match and filters; what follows an exit reads what the exit ruled out.
 
 import assertEq, Suite, Test, test from '/std/testing'
 
-fn f1(x: Int?) -> Int:
+fn fInReturn(x: Int?) -> Int:
   if x is None: return 0
   x * 2
 
 ista async fn returnCase() -> String:
-  `${f1(4) + f1(none)}`
+  `${fInReturn(4) + fInReturn(none)}`
 
-fn f2(a: Int?, b: Int?) -> Int:
+fn fInDisjunctive(a: Int?, b: Int?) -> Int:
   if a is None or b is None: return 0
   a + b
 
 ista async fn disjunctiveReturn() -> String:
-  `${f2(1, 2) + f2(none, 2) + f2(1, none)}`
+  `${fInDisjunctive(1, 2) + fInDisjunctive(none, 2) + fInDisjunctive(1, none)}`
 
-fn f3(x: Int?) -> Int:
+fn fInExit(x: Int?) -> Int:
   if x == none:
     return 0
     const never = 1
   x
 
 ista async fn exitBeforeLastStatementWritten() -> String:
-  `${f3(3) + f3(none)}`
+  `${fInExit(3) + fInExit(none)}`
 
-fn f4(x: Int?) -> Int:
+fn fInPanic(x: Int?) -> Int:
   if x == none: panic("none")
   x
 
 ista async fn panic() -> String:
-  `${f4(3)}`
+  `${fInPanic(3)}`
 
 fn stop() -> Never:
   panic("stop")
 
-fn f5(x: Int?) -> Int:
+fn fInCall(x: Int?) -> Int:
   if x == none: stop()
   x
 
-ista async fn callThatNeverReturns() -> String:
-  `${f5(3)}`
+ista async fn callNeverReturns() -> String:
+  `${fInCall(3)}`
 
-fn f6(x: Int?) -> Int:
+fn fInElse(x: Int?) -> Int:
   if x is None:
     const n = 0
     return n
@@ -51,34 +50,34 @@ fn f6(x: Int?) -> Int:
     const s = 1
   x
 
-ista async fn elseThatExits() -> String:
-  `${f6(3)}`
+ista async fn elseExits() -> String:
+  `${fInElse(3)}`
 
-fn f7(x: Int | String | Bool) -> Int:
+fn fInElse2(x: Int | String | Bool) -> Int:
   if x is String: return 1
   elif x is Bool: return 2
   x
 
 ista async fn elseIfChainWhoseOtherBranches() -> String:
-  `${f7(5) + f7("s") + f7(true)}`
+  `${fInElse2(5) + fInElse2("s") + fInElse2(true)}`
 
-fn f8(x: Int?) -> Int:
+fn fInCase(x: Int?) -> Int:
   match x:
     case None: 0
     case _: x + 1
 
 ista async fn caseReadsSubjectPatternTook() -> String:
-  `${f8(4)}${f8(none)}`
+  `${fInCase(4)}${fInCase(none)}`
 
-fn f9(x: Int?, y: Int?) -> Int:
+fn fInCase2(x: Int?, y: Int?) -> Int:
   match x:
     case Int if y != none: x + y
     case _: 0
 
 ista async fn caseGuardReadsPatternBodyGuard() -> String:
-  `${f9(4, none)}${f9(4, 2)}`
+  `${fInCase2(4, none)}${fInCase2(4, 2)}`
 
-ista async fn comprehensionSElementReadsFilterHolding() -> String:
+ista async fn comprehensionElementReadsFilterHolding() -> String:
   `${[for x in [1, none, 3] if x != none: x + 1].length()}`
 
 @Suite{"narrowing-after-exits"}
@@ -101,11 +100,11 @@ fn suite() -> Array<Test>: [
   )
   test(
     "a call that never returns"
-    async fn(): assertEq(await callThatNeverReturns(), "3")
+    async fn(): assertEq(await callNeverReturns(), "3")
   )
   test(
     "an else that exits"
-    async fn(): assertEq(await elseThatExits(), "3")
+    async fn(): assertEq(await elseExits(), "3")
   )
   test(
     "an else-if chain whose other branches exit"
@@ -121,6 +120,6 @@ fn suite() -> Array<Test>: [
   )
   test(
     "a comprehension's element reads its filter holding"
-    async fn(): assertEq(await comprehensionSElementReadsFilterHolding(), "2")
+    async fn(): assertEq(await comprehensionElementReadsFilterHolding(), "2")
   )
 ]

@@ -11,7 +11,7 @@ struct Item:
 
 struct Mixed { count: Int, name: String, size: Int }
 
-ista async fn rulesOutFieldLoopPassS() -> String:
+ista async fn rulesOutFieldLoopPassBranch() -> String:
   const m = Mixed{count: 2, name: "x", size: 5}
   let total = 0
   let names: Array<String> = []
@@ -67,49 +67,49 @@ fn held<T>(a: (T, Marker), b: (T, Marker)) -> Bool: a == b
 ista async fn alwaysTrueProductsThemGenericStruct() -> Int:
   products((Marker, none, ()), (Marker, none, ())) * 10 + (if tags<Int>(Tag, Tag): 1 else: 2)
 
-fn isNone5<T: Default>(x: T) -> Bool: x is None
+fn isNoneInRuns<T: Default>(x: T) -> Bool: x is None
 
-ista async fn runsTDefaultInstantiationOptionalMakes() -> Int:
+ista async fn runsDefaultInstantiationOptionalMakes() -> Int:
   const v: String? = none
-  if isNone5<String?>(v): 1 else: 0
+  if isNoneInRuns<String?>(v): 1 else: 0
 
-fn isNone6<T: json.Decodable>(x: T) -> Bool: x is None
+fn isNoneInRuns2<T: json.Decodable>(x: T) -> Bool: x is None
 
-ista async fn runsTDecodableInstantiationOptionalMakes() -> Int:
+ista async fn runsDecodableInstantiationOptionalMakes() -> Int:
   const v: String? = none
-  if isNone6<String?>(v): 1 else: 0
+  if isNoneInRuns2<String?>(v): 1 else: 0
 
-fn f7(b: Item, t: (Status, Int)) -> Int:
+fn fInRuns(b: Item, t: (Status, Int)) -> Int:
   const r = if b.s is "draft": 1 elif b.s is "sent": 2 else: "three"
   #~^ 5421 `b.s is "sent"`
   if r is Int: r else: 0
   #~^ 5421 `r is Int`
 
 ista async fn runsDecidingBranchField() -> String:
-  `${f7(Item{v: 1, s: "draft"}, ("draft", 0))} ${f7(Item{v: 1, s: "sent"}, ("sent", 0))}`
+  `${fInRuns(Item{v: 1, s: "draft"}, ("draft", 0))} ${fInRuns(Item{v: 1, s: "sent"}, ("sent", 0))}`
 
-fn f8(b: Item, t: (Status, Int)) -> Int:
+fn fInRuns2(b: Item, t: (Status, Int)) -> Int:
   const r = if t.0 is "draft": 1 elif t.0 is "sent": 2 else: "three"
   #~^ 5421 `t.0 is "sent"`
   if r is Int: r else: 0
   #~^ 5421 `r is Int`
 
 ista async fn runsDecidingBranchTupleItem() -> String:
-  `${f8(Item{v: 1, s: "draft"}, ("draft", 0))} ${f8(Item{v: 1, s: "sent"}, ("sent", 0))}`
+  `${fInRuns2(Item{v: 1, s: "draft"}, ("draft", 0))} ${fInRuns2(Item{v: 1, s: "sent"}, ("sent", 0))}`
 
-fn f9(b: Item) -> Int:
+fn fInGives(b: Item) -> Int:
   let acc = 0
   for i in 0..3:
     acc += if b.s is "draft": i elif b.s is "sent": 10 else: 100
     #~^ 5421 `b.s is "sent"`
   acc
 
-ista async fn givesEachPartSOwnBranch() -> String:
-  `${f9(Item{v: 1, s: "sent"})} ${f9(Item{v: 1, s: "draft"})}`
+ista async fn givesEachPartOwnBranchLoop() -> String:
+  `${fInGives(Item{v: 1, s: "sent"})} ${fInGives(Item{v: 1, s: "draft"})}`
 
-fn f10(b: Item) -> String:
+fn fInChooses(b: Item) -> String:
   if b.v is Int: `i${b.v + 1}` elif b.v is String: `s${b.v}` else: "never"
   #~^ 5421 `b.v is String`
 
-ista async fn choosesArmUnionPartSTest() -> String:
-  `${f10(Item{v: 1, s: "sent"})} ${f10(Item{v: "x", s: "sent"})}`
+ista async fn choosesArmUnionPartTestLeaves() -> String:
+  `${fInChooses(Item{v: 1, s: "sent"})} ${fInChooses(Item{v: "x", s: "sent"})}`

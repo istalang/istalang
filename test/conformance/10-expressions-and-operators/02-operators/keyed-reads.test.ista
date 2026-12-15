@@ -1,4 +1,4 @@
-# A keyed read (§10.2) (moved from keyed-reads.test.ts).
+# A keyed read (§10.2).
 
 import assertEq, Suite, Test, test from '/std/testing'
 

@@ -1,6 +1,6 @@
 # A proof past its budget; a value never none; a value that may be none; an operator on a type an
 # instance fixes; an operator on a type parameter; postfix ? beside a redundant one; running a
-# redundant chain; running a redundant operator (moved from optionals.test.ts).
+# redundant chain; running a redundant operator.
 
 import assertEq, Suite, Test, test from '/std/testing'
 import (givesValueNeverEvaluatingFallback, givesValueThroughWithoutLeavingFunction, keepsChainOptionalArgumentsEvaluatedOnce, runsEachInstanceMakesOptionalNot, readsCopyChainKeepsValueWhen, givesCopyThroughToo, evaluatesOperandOnceWhateverOperator, skipsArgumentsWhereChainReadsNone, stillPropagatesErrorResult, stillGivesValueOk, propagatesNoneOnlyIntoOptionalResult, runsNoneNestedOptional, runsNoneNestedOptional2, takesBoxedValueRightSideOnly, takesBoxedValueRightSideOnly2) from './optional-operators-cases'

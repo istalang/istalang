@@ -1,4 +1,4 @@
-# A match over an enum judges what each case leaves (P64) (moved from remaining.test.ts).
+# A match over an enum judges what each case leaves (P64).
 
 enum D:
   A(by: String)

@@ -1,4 +1,4 @@
-# Exhaustiveness splits a type as the algebra does (moved from tests-as-membership.test.ts).
+# Exhaustiveness splits a type as the algebra does.
 
 trait Shape:
   fn area(self: Self) -> Int

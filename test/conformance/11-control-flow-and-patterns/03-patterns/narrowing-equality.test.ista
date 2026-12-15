@@ -1,6 +1,5 @@
 # `==` and `!=` against a literal narrow as `is` and `is not` do; a comparison with a literal
-# narrows; a literal a failed test leaves out of a type (moved from
-# literal-equality-shared.spec.test.ts, literal-equality.test.ts, narrowing-flow.test.ts).
+# narrows; a literal a failed test leaves out of a type.
 
 import assertEq, Suite, Test, test from '/std/testing'
 
@@ -24,29 +23,29 @@ shared struct S1 { kind: "s1", a: Int }
 
 shared struct S2 { b: Int, kind: "s2" }
 
-fn f1(n: Int | Float) -> String:
+fn fInRuns(n: Int | Float) -> String:
   if n == 1: `one ${n + 1}` else: `${n}`
 
-ista async fn runsF10F1() -> String:
-  `${f1(1.0)} ${f1(1)} ${f1(2.5)}`
+ista async fn runs() -> String:
+  `${fInRuns(1.0)} ${fInRuns(1)} ${fInRuns(2.5)}`
 
-fn f2(x: Circle | Rect | Arc) -> String:
+fn fInRuns2(x: Circle | Rect | Arc) -> String:
   if x.kind == "rect": `r${x.w}` elif x.kind != "circle": "other" else: `c${x.kind}`
 
-ista async fn runsFRectW20() -> String:
-  `${f2(Rect{w: 2.0, kind: "rect"})} ${f2(Circle{kind: "circle", r: 3.0})} ${f2(Arc{h: 1.0, n: 0, kind: "circle"})}`
+ista async fn runsRectKindRectCircleKind() -> String:
+  `${fInRuns2(Rect{w: 2.0, kind: "rect"})} ${fInRuns2(Circle{kind: "circle", r: 3.0})} ${fInRuns2(Arc{h: 1.0, n: 0, kind: "circle"})}`
 
-fn f3(k: St) -> Int:
+fn fInRuns3(k: St) -> Int:
   if k == "a": 1 elif k == "b": 2 else: 3
 
-ista async fn runsFFBFC() -> String:
-  `${f3("a")} ${f3("b")} ${f3("c")}`
+ista async fn runs2() -> String:
+  `${fInRuns3("a")} ${fInRuns3("b")} ${fInRuns3("c")}`
 
-fn f4(h: Frame) -> Float:
+fn fInRuns4(h: Frame) -> Float:
   if h.shape.kind == "circle": h.shape.r else: h.shape.w
 
-ista async fn runsFFrameShapeRectW() -> String:
-  `${f4(Frame{shape: Rect{w: 2.0, kind: "rect"}})}`
+ista async fn runsFrameShapeRectKindRect() -> String:
+  `${fInRuns4(Frame{shape: Rect{w: 2.0, kind: "rect"}})}`
 
 fn two(x: 2 | 3) -> Int: x
 
@@ -54,7 +53,7 @@ fn rest(x: "a" | "b") -> String: x
 
 fn wide(x: Int | String) -> String: `${x}`
 
-fn f5(x: 1 | 2 | 3) -> Int:
+fn fInPasses(x: 1 | 2 | 3) -> Int:
   if x is 1: 0 else: two(x)
 
 fn g(x: "a" | "b" | "c") -> String:
@@ -64,33 +63,33 @@ fn h(x: Int | String) -> String:
   if x is 1: "one" else: wide(x)
 
 ista async fn passesWhereNarrowerTypeAsked() -> String:
-  `${f5(1)}${f5(2)}${f5(3)}${g("a")}${g("c")}${h(1)}${h(2)}${h("s")}`
+  `${fInPasses(1)}${fInPasses(2)}${fInPasses(3)}${g("a")}${g("c")}${h(1)}${h(2)}${h("s")}`
 
 type Status = "draft" | "sent"
 
-fn f6(k: Status) -> String:
+fn fInRuns5(k: Status) -> String:
   if k == "draft": k else: `was ${k}`
 
 ista async fn runsBothRoutes() -> String:
-  `${f6("draft")} ${f6("sent")}`
+  `${fInRuns5("draft")} ${fInRuns5("sent")}`
 
 @Suite{"narrowing-equality"}
 fn suite() -> Array<Test>: [
   test(
     "runs `\${f(1.0)} \${f(1)} \${f(2.5)}`"
-    async fn(): assertEq(await runsF10F1(), "1.0 one 2 2.5")
+    async fn(): assertEq(await runs(), "1.0 one 2 2.5")
   )
   test(
     "runs `\${f(Rect{w: 2.0, kind: \"rect\"})} \${f(Circle{kind: \"circle\", r: 3.0})} \${f(Arc{h: 1.0, n: 0, kind: \"circle\"})}`"
-    async fn(): assertEq(await runsFRectW20(), "r2.0 ccircle ccircle")
+    async fn(): assertEq(await runsRectKindRectCircleKind(), "r2.0 ccircle ccircle")
   )
   test(
     "runs `\${f(\"a\")} \${f(\"b\")} \${f(\"c\")}`"
-    async fn(): assertEq(await runsFFBFC(), "1 2 3")
+    async fn(): assertEq(await runs2(), "1 2 3")
   )
   test(
     "runs `\${f(Frame{shape: Rect{w: 2.0, kind: \"rect\"}})}`"
-    async fn(): assertEq(await runsFFrameShapeRectW(), "2.0")
+    async fn(): assertEq(await runsFrameShapeRectKindRect(), "2.0")
   )
   test(
     "passes where the narrower type is asked for"

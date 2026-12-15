@@ -1,4 +1,4 @@
-# Syntax the parser refuses: tuple positions (moved from the parser's grammar tests).
+# Syntax the parser refuses: tuple positions.
 
 # reports t.01 once, naming the position
 fn case1():

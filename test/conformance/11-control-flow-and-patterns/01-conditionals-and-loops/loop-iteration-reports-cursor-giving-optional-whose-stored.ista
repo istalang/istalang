@@ -1,5 +1,6 @@
-# iterate > reports a cursor giving an optional, whose stored none would read as the end (moved
-# from loops.test.ts).
+# iterate: reports a cursor giving an optional, whose stored none would read as the end. Apart
+# from loop-iteration.ista: its own `iterate` would clash, as overloads taking the same receiver,
+# with the other cases'.
 
 struct Holes { items: Array<Int?> }
 fn iterate(self: Holes) -> fn() -> Int?: fn(): none

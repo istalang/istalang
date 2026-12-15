@@ -16,46 +16,46 @@ fn describe(m: Mixed) -> String:
     out = `${out}${k}:${kind}${first};`
   out
 
-ista async fn matchesEachFieldTypeKeyWith() -> String:
+ista async fn matchesEachFieldTypeKeyNothing() -> String:
   describe(Mixed{a: 1, b: "x", c: true})
 
-fn f2(x: Int) -> Int:
+fn fInLeaves(x: Int) -> Int:
   match x:
     case String: 0
     #~^ 5422 `String`
     case n: n + 1
 
-ista async fn leavesCasesThatRunTheyAre() -> Int:
-  f2(4)
+ista async fn leavesCasesRunTheyAre() -> Int:
+  fInLeaves(4)
 
-fn f3(x: "a" | "b") -> String:
+fn fInKeeps(x: "a" | "b") -> String:
   match x:
     case "c" | "a" as y: y
     case "b": "b"
 
-ista async fn keepsAlternativeThatRunsLeavingOut() -> String:
-  `${f3("a")}${f3("b")}`
+ista async fn keepsAlternativeRunsLeavingOutOne() -> String:
+  `${fInKeeps("a")}${fInKeeps("b")}`
 
-fn f4(x: "a" | "b") -> Bool: x == "c"
+fn fInDecides(x: "a" | "b") -> Bool: x == "c"
 #~^ 5421 `x == "c"`
 
 ista async fn decidesTypesWarnedOnce() -> Bool:
-  f4("a")
+  fInDecides("a")
 
-fn f5(x: "a" | "b") -> Bool: x != "c"
+fn fInDecides2(x: "a" | "b") -> Bool: x != "c"
 #~^ 5421 `x != "c"`
 
 ista async fn decidesTypesWarnedOnce2() -> Bool:
-  f5("a")
+  fInDecides2("a")
 
-fn f6(x: "a" | "b") -> Bool: x is "c"
+fn fInDecides3(x: "a" | "b") -> Bool: x is "c"
 #~^ 5421 `x is "c"`
 
 ista async fn decidesTypesWarnedOnce3() -> Bool:
-  f6("a")
+  fInDecides3("a")
 
-fn f7(x: Int | String) -> Bool: x == true
+fn fInDecides4(x: Int | String) -> Bool: x == true
 #~^ 5421 `x == true`
 
-ista async fn decidesAgainstTypeThatNeverHolds() -> Bool:
-  f7("a")
+ista async fn decidesAgainstTypeNeverHoldsTypes() -> Bool:
+  fInDecides4("a")

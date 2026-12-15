@@ -1,4 +1,4 @@
-# A write through a key of several names (moved from keyed-places.test.ts).
+# A write through a key of several names.
 
 # refuses an element written past it, whose op_setIndex takes the place by '&'
 struct Pair { left: Array<Int>, right: Array<Int> }
