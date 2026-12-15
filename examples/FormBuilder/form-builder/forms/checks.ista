@@ -63,26 +63,21 @@ fn format(f: Format) -> Check<String>:
       }
   }
 
-fn min<T: Comparable & Inert & Encodable>(esc n: Thunk<T>) -> Check<T>:
+fn min<T: Comparable & Inert & Encodable>(n: Expr<T>) -> Check<T>:
   fn v: {
     match v:
       case None: none
       case val:
-        if val < n(): "Too small" else: none
+        if val < n.toValue(): "Too small" else: none
   }
 
-fn max<T: Comparable & Inert & Encodable>(esc n: Thunk<T>) -> Check<T>:
+fn max<T: Comparable & Inert & Encodable>(n: Expr<T>) -> Check<T>:
   fn v: {
     match v:
       case None: none
       case val:
-        if val > n(): "Too large" else: none
+        if val > n.toValue(): "Too large" else: none
   }
-
-# A constant bound. `min` and `max` are generic, and given a closure for an `Expr<T>` the checker
-# takes the closure itself for `T`, so a constant bound is an overload of its own.
-fn min<T: Comparable & Inert & Encodable>(n: T) -> Check<T>: min(fn(): n)
-fn max<T: Comparable & Inert & Encodable>(n: T) -> Check<T>: max(fn(): n)
 
 fn multipleOf(esc n: Expr<Float>) -> Check<Float>:
   fn v: {
