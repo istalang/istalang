@@ -1,13 +1,14 @@
 /**
  * Parsing parameter patterns (proposal 5 §5, note 9): struct, tuple, '{…}' shorthand, nested,
- * rest and 'as name' / 'as self' patterns in declared functions and lambdas, default values,
- * and the places where only a plain name is allowed (paren-less lambdas, rest parameters).
+ * rest and 'as name' / 'as self' patterns in declared functions and lambdas, and default values,
+ * parsed with no problem. Where only a plain name is allowed is a conformance test
+ * (test/conformance/06-functions/01-function-declarations/).
  */
 
 import { describe, expect, it } from 'vitest';
 import { createSourceText } from '../../../../foundation/text/source-text.ts';
 import { errorNodes, spanViolations, strayBodies } from '../../../syntax/tree/tree.test-kit.ts';
-import { lines, reported } from '../../parse.test-kit.ts';
+import { lines } from '../../parse.test-kit.ts';
 import { parse, scan } from '../../parse.ts';
 
 function parseProblems(text: string): readonly string[] {
@@ -83,17 +84,5 @@ describe('parameter patterns in declared functions and lambdas (§5)', () => {
     ],
   ])('parses %s cleanly', (_name, text) => {
     expect(parseProblems(text)).toEqual([]);
-  });
-});
-
-describe('where parameter patterns are refused by the parser (§5)', () => {
-  it.each([
-    ['paren-less lambda with {…} pattern', 'const f = fn {x, y}: x + y'],
-    ['paren-less lambda with struct{…} pattern', 'const f = fn struct{x, y}: x + y'],
-    ['rest parameter with tuple pattern', 'fn f(...(a, b): Array<(Int, Int)>): a'],
-    ['rest parameter with struct pattern', 'fn f(...Point{x, y}: Array<Point>): x'],
-    ['function type with a struct pattern parameter', 'type Handler = fn(Point{x, y}) -> Int'],
-  ])('reports a parse error on %s', (_name, text) => {
-    expect(reported('module', text).codes.length).toBeGreaterThan(0);
   });
 });
