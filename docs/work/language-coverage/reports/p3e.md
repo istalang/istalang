@@ -56,9 +56,32 @@ DEBT FILED: (by the reviewer, debts.md)
 BUGS FILED: B650 (data rule judges `op_index` at `x[k] = v`), B651 (a losing ready receive
 discards its message). SPEC QUESTIONS: Qp3e-1.
 
-QA: (verbatim below)
+QA (rifizo, recheck): VERDICT: pass (recorded `herd verdict p3e approve`)
+  "Every point from my first verdict is now closed: select × panic, losing `try`, callback panic
+  are now tested (`case-expression-panic.ista`, `callback-panic.ista`, and a losing-`try` case in
+  `select-combined.test.ista`); the losing-`try` order assertion (cleanup, then handler called with
+  `Cancelled`) matches §16. Host-level and cost rows: the p3e report lists each with a reason.
+  Kinds' message-wording assertions: deleted rather than moved; `docs/reuse/diagnostics.md` says
+  tests assert codes and span texts, never message wording, and the report records the drop. I
+  count that as compliant.
+  Two items from my first verdict are still open, and neither blocks approval:
+  - Ratchet-group edits outside ch 09/15: the commits still delete entries from other chapters'
+    groups (5011, 5023, 5144, 5380, and the 07/04 section). That risks a merge conflict with p3c
+    and the other chapter phases, so the lead should resolve it at merge.
+  - `many-receivers.test.ista` still asserts exactly `[10, 10, 10]` messages per receiver. When
+    B651 is fixed, that count may fail for a reason the spec doesn't promise."
+  First pass (changes): four rows with no test and no reason (select × panic, select × try with a
+  blocked call, Resolver.of callback panic, 15.3.17); 15.2.15, 15.1.6, 15.1.7 with no reason; ratchet
+  edits outside ch 09/15; 15.3.14 race untested. QA added disposal-order.test.ista (now merged into
+  inbox-watchers.test.ista).
 
-REVIEW: (verbatim below)
+REVIEW (hozero, recheck of 6f540f2e9 and 48343f692): approve
+  "The death-signal tests are in one suite with one copy of the helpers, and the report gives
+  untestable reasons for 15.2.15 and 15.3.17. Nothing open from my side."
+  First pass (changes required): kind-messages.test.ts against the no-wording rule and duplicating
+  tree programs, two of its code asserts unmarked; implicit calls split over two files; a stray
+  5025 in settling; no reasons for 15.2.15 and 15.3.17. Nit: `invalid-*` naming. All fixed in
+  429213f0d; debts filed in debts.md.
 
 RISK: many-receivers.test.ista expects an exact 10/10/10 split, which "longest waiter first"
 gives for three receivers all waiting; once B651 is fixed, check it fails or passes for that
