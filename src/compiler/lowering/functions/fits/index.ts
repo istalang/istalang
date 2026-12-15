@@ -12,7 +12,6 @@
  * whose result is fitted as a requirement's witness's is (`fittedResult`).
  */
 
-import type { Argument } from '../../../../definition/instructions/calls.ts';
 import type { Register } from '../../../../definition/operands.ts';
 import type { FunctionId } from '../../../../definition/table-ids.ts';
 import type { CodeFunction } from '../../../../definition/tables/functions.ts';
@@ -22,7 +21,6 @@ import { numericForm, numericType } from '../../../checker/surface/declared/lite
 import { resultConversion } from '../../../checker/types/fitting/conversion-parts.ts';
 import type { Fit } from '../../../checker/types/fitting/fit/index.ts';
 import { unfolded } from '../../../checker/types/type/computed-types.ts';
-import { awaitedOf } from '../../../checker/types/type/functions/futures.ts';
 import type { FunctionType, StructValueType, Type } from '../../../checker/types/type/index.ts';
 import { membersOf } from '../../../checker/types/type/index.ts';
 import { baseOf } from '../../../checker/types/type/literals.ts';
@@ -31,19 +29,17 @@ import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { emitCall } from '../../calls/emit-call.ts';
 import type { CodeContext, FunctionContext, Lowering, TypedValue } from '../../context.ts';
-import type { LoweringChecker } from '../../declared-types.ts';
 import { SynthesizedCode } from '../../synthesized/index.ts';
 import { languageSite } from '../../synthesized/sites.ts';
 import { constantValue, emitConstant } from '../../tables/constants.ts';
 import type { ConversionEntry } from '../../tables/instances/index.ts';
 import { conversionName } from '../../tables/instances/instance-keys.ts';
 import { tableKey } from '../../tables/keys/names.ts';
-import { parameterTypeOf } from '../../tables/parameter-types.ts';
 import { convertedIntoAny } from '../../values/into-any.ts';
 import { intoUnion } from '../../values/members/index.ts';
 import { rebuiltAs, tupleOf } from '../../values/struct-values.ts';
-import { entryModeOf } from '../modes.ts';
-import { changesLayout, convertedFuture, partRulesOf, type Rebuilding, rebuilt } from './parts.ts';
+import { changesLayout, partRulesOf } from './layout-changes.ts';
+import { convertedFuture, type Rebuilding, rebuilt } from './parts.ts';
 import { splitInto } from './split.ts';
 
 /** `typed`, as the checker fitted it at `site`: converted, then put into a union. */
@@ -85,7 +81,7 @@ function convertedValue(
       return typed;
     case 'numeric': {
       const type = numericType(conversion.value);
-      const value = constantValue(context.tables, numericForm(conversion.value));
+      const value = constantValue(context, numericForm(conversion.value));
       return { type, register: emitConstant(context, value, type, span) };
     }
     case 'any': {
@@ -313,47 +309,6 @@ function convertedInEntry(
 }
 
 /**
- * The wrapper adapts values around its captured call (§6.4): what it takes fitted into what the
- * function takes, and what that gives into what the wrapper gives (`fittedResult`), a plain result
- * resolving the wrapper's own future as an async entry's value. A start runs the original
- * function (§18).
- */
-export function wrappingEntry(
-  lowering: Lowering,
-  entry: Extract<ConversionEntry, { readonly kind: 'wrapping' }>,
-): CodeFunction {
-  const { checker, tables } = lowering;
-  const { from, to } = entry;
-  const at = languageSite(lowering);
-  const resultFit = resultConversion(checker, from.result, to.result);
-  const resolves = resultFit.kind === 'resolved';
-  const code = new SynthesizedCode(lowering, at.span, {
-    parameters: to.parameters.map((parameter) => parameterTypeOf(tables.types, parameter)),
-    captures: [tables.types.reference(from)],
-    result: tables.types.reference(resolves ? resultFit.to : to.result),
-    mode: entryModeOf(resolves, builtKindOf(checker, entry.to)),
-  });
-  const [original] = code.captures;
-  if (original === undefined) {
-    unreachable('A wrapped function captures the function it calls.');
-  }
-  const passed = fittedArguments(code, entry, at.span);
-  const called = emitCall(
-    code,
-    { span: at.span, callee: { kind: 'value', register: original }, arguments: passed },
-    tables.types.reference(from.result),
-  );
-  const given = { register: called, type: from.result };
-  code.return(
-    resolves
-      ? fittedIn(code, given, resultFit.to, at.span)
-      : fittedResult(code, given, to.result, at.span),
-  );
-  const header = tables.headerAt(conversionName(checker, entry), at.module, at.span);
-  return { ...code.entry(header), wrapping: true };
-}
-
-/**
  * `typed`, what a function's call gave, made what one giving `to` gives where that function fits
  * (§6.4): converted as a value, or followed into a future of a wider value. A requirement's witness
  * gives it so (proposal 22, Rule 1), as a wrapper does. A plain result made a future is an async
@@ -385,29 +340,6 @@ export function fittedResult(
   }
 }
 
-/**
- * What a wrapper of type `to` passes on to the function of type `from` it wraps: each of its
- * parameters fitted into what `from` takes as the checker fits them, a `&` passed on as it is,
- * since it never converts.
- */
-function fittedArguments(
-  code: SynthesizedCode,
-  { from, to }: { readonly from: FunctionType; readonly to: FunctionType },
-  span: AnchoredSpan,
-): Argument[] {
-  return code.parameters.map((value, index) => {
-    const given = to.parameters[index];
-    const taken = from.parameters[index];
-    if (given === undefined || taken === undefined || given.passing.kind === 'reference') {
-      return code.passedOn(index);
-    }
-    return {
-      kind: 'value',
-      register: fittedIn(code, { register: value, type: given.type }, taken.type, span),
-    };
-  });
-}
-
 /** `type`, whose value the checker converted into an anonymous struct, so a nominal struct. */
 function structTypeOf(type: Type): StructValueType {
   if (type.kind !== 'nominal' && type.kind !== 'anonymous') {
@@ -424,14 +356,6 @@ function functionTypeOf(type: Type): FunctionType {
     unreachable(`Only a function is made async, not a ${type.kind} type.`);
   }
   return type;
-}
-
-/**
- * The kind an entry built as a function of `type` waits in: that of the future it gives, which a
- * simple function type's mark doesn't say; its mark where it gives none.
- */
-function builtKindOf(checker: LoweringChecker, type: FunctionType): Type {
-  return awaitedOf(checker, type.result)?.mode ?? type.mark;
 }
 
 /** The base a literal type, or a union of literals of one base, is taken as. */

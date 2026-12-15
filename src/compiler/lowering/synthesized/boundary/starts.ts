@@ -18,10 +18,12 @@
  */
 
 import type { Register } from '../../../../definition/operands.ts';
+import type { FunctionId } from '../../../../definition/table-ids.ts';
 import type { CodeFunction } from '../../../../definition/tables/functions.ts';
 import { isStartable, type StartShape } from '../../../../foundation/language/starts.ts';
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import type { ConstantCode } from '../../../checker/surface/declared/constant-form.ts';
 import { noSubstitution } from '../../../checker/types/parts/substitution.ts';
 import { kindType, persistenceOf } from '../../../checker/types/type/functions/code-kinds.ts';
 import { isSendableFunction } from '../../../checker/types/type/functions/function-qualifiers.ts';
@@ -109,13 +111,9 @@ function lambdaStartable(
   { checker, tables }: Lowering,
   declaration: ConstantDeclaration,
 ): Startable | undefined {
-  const constant = tables.declared.writtenConstantOf(declaration);
-  const type = constant?.type;
-  if (
-    constant?.form?.kind !== 'function' ||
-    type?.kind !== 'function' ||
-    !isSendableFunction(type)
-  ) {
+  const type = tables.declared.writtenConstantOf(declaration)?.type;
+  const code = lambdaOf(tables, declaration);
+  if (code === undefined || type?.kind !== 'function' || !isSendableFunction(type)) {
     return undefined;
   }
   const signature: FunctionType = type;
@@ -126,7 +124,7 @@ function lambdaStartable(
     parameters: signature.parameters.map(({ passing }) => ({
       reference: passing.kind === 'reference',
     })),
-    awaits: awaits(constant.form.lambda.qualifiers),
+    awaits: awaits(code.lambda.qualifiers),
     isIsta: persistenceOf(signature.mark) === 'ista',
   };
   if (!isStartable(shape)) {
@@ -139,6 +137,28 @@ function lambdaStartable(
     outcome: shape.awaits ? outcomeOf(checker, signature.result) : signature.result,
     awaits: shape.awaits,
   });
+}
+
+/** The lambda a constant holds, as the checker computed it; undefined for any other value. */
+function lambdaOf(
+  tables: Lowering['tables'],
+  declaration: ConstantDeclaration,
+): Extract<ConstantCode, { kind: 'lambda' }> | undefined {
+  const form = tables.declared.writtenConstantOf(declaration)?.form;
+  return form?.kind === 'function' && form.code.kind === 'lambda' ? form.code : undefined;
+}
+
+/**
+ * The entry a function value of `target` runs, which the start lists as its target: its
+ * function's own, or its constant's lambda's.
+ */
+function targetEntry(lowering: Lowering, target: StartTarget): FunctionId {
+  const { checker, tables } = lowering;
+  if (target.kind === 'FunctionDeclaration') {
+    return tables.index({ kind: 'instance', instance: rootInstance(checker, target) });
+  }
+  const code = lambdaOf(tables, target) ?? unreachable('A startable constant holds a lambda.');
+  return tables.index({ kind: 'nested', nested: { owner: code.owner, node: code.lambda } });
 }
 
 /** `signature` started when what it takes can be read from JSON and what it gives written. */
@@ -156,7 +176,7 @@ function crossing(
 /** Lists `startable` among what a host may start; the key it goes by. */
 export function listStart(lowering: Lowering, startable: Startable): string {
   const { target, key, encoder } = startable;
-  lowering.tables.startIndex(target, key, encoder);
+  lowering.tables.startIndex(target, { key, encoder, entry: targetEntry(lowering, target) });
   return key;
 }
 
@@ -198,19 +218,15 @@ function calledTarget(
   target: StartTarget,
   { values, given }: { readonly values: readonly Register[]; readonly given: Type },
 ): Register {
-  const { checker, tables } = code;
+  const { tables } = code;
   if (target.kind === 'FunctionDeclaration') {
-    return code.call(
-      tables.index({ kind: 'instance', instance: rootInstance(checker, target) }),
-      values,
-      given,
-    );
+    return code.call(targetEntry(code, target), values, given);
   }
   const constant = tables.declared.constantOf(target);
   if (constant?.form?.kind !== 'function' || constant.type === undefined) {
     return unreachable('A startable constant holds no lambda.');
   }
-  const closure = code.constant(constantValue(tables, constant.form), constant.type);
+  const closure = code.constant(constantValue(code, constant.form), constant.type);
   return emitCall(
     code,
     {

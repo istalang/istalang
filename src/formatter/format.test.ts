@@ -78,12 +78,16 @@ describe('unions, literal types, member parameters and generic patterns (§4.2, 
   });
 });
 
-describe('key types and mapped struct types (§5.2)', () => {
+describe('key types, typeof and mapped struct types (§5.2)', () => {
   it('prints each as written', () => {
     const text = lines(
       'type Keys<S: {}> = keyof(S) | keyof(S["meta"])',
       'type Mapped<S: {}> = { id: String, [F in keyof(S)]: S[F]?, tag: (keyof(S))? }',
       'fn read<S: {}, K in keyof(S)>(s: S, k: K) -> S[K]: s[k]',
+      'struct Forms { approve: Int }',
+      'struct App { forms: Forms }',
+      'const app = App{forms: Forms{approve: 1}}',
+      'type Names = keyof(typeof(app.forms))',
     );
     expect(formatText(text)).toBe(text);
     const { actual, expected } = roundTripOf(text);

@@ -32,13 +32,15 @@ export const sourceModule = z.strictObject({
 
 /**
  * A function a host may start: the entry calling it with its arguments decoded from `Json`, which
- * gives what it gives, an async one's future unawaited; and the entry encoding its outcome as
- * `Json`, which a runtime calls as the outcome settles, with no wait between.
+ * gives what it gives, an async one's future unawaited; the entry encoding its outcome as `Json`,
+ * which a runtime calls as the outcome settles, with no wait between; and its target, the entry a
+ * function value of it runs, by whose body `runtime.keyOf` finds the start (runtime/run/start-keys.ts).
  */
 export const start = z.strictObject({
   key: z.string(),
   function: functionId,
   encode: instanceReference,
+  target: functionId,
 });
 
 const program = z.strictObject({
