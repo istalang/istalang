@@ -62,6 +62,7 @@ import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { accessOwner, namedType } from '../../../types/written/names/named-types.ts';
+import { variantsSharingName } from '../../variants/bare-variants.ts';
 import { namedCandidates } from '../access/function-values/named-candidates.ts';
 import { insideOptional } from '../access/inside-optional.ts';
 import { keyMissed, missedStatic, readsNothing, recordFieldRead } from '../access/member-access.ts';
@@ -258,6 +259,17 @@ function callStatic(context: BodyContext, call: WrittenCall, owner: Type, name: 
   if (candidates.length === 0) {
     const callee = calledName(call.node);
     const written = callee.kind === 'MemberAccess' ? callee.target : callee;
+    const bare = written.kind === 'Identifier' ? written : undefined;
+    const [qualified] =
+      name === conversionFunction && bare !== undefined
+        ? variantsSharingName(context, bare.text, call.expected)
+        : [];
+    if (bare !== undefined && qualified !== undefined) {
+      // A bare name a variant shares with a type binds to the type (§5.3), whose conversion
+      // was never meant.
+      context.report(checkerDiagnostics.variantSharesTypeName(bare.span, bare.text, qualified));
+      return errorType;
+    }
     const missed = { node: call.node, written, name, at: call.node.span };
     return missedStatic(context, missed, owner);
   }
