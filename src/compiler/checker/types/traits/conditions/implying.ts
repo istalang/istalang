@@ -24,8 +24,7 @@ export function implyingThrough(
 /** Implication as the program's root goals judge it (`RootGoals.meets`). */
 export function rootImplying(checker: CheckerContext): Implying {
   const site = searchSite(checker);
-  return implyingThrough(
-    checker.typeRules,
-    (subject, condition) => checker.rootGoals.meets(site, subject, condition).kind === 'yes',
+  return implyingThrough(checker.typeRules, (subject, condition) =>
+    checker.rootGoals.meets(site, subject, condition),
   );
 }
