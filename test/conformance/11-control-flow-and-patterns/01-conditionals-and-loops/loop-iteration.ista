@@ -22,3 +22,12 @@ fn subjectInReports2(w: Wrap<P>):
 fn subjectInReports3(w: Wrap<P>):
   const xs = [...w]
   #~^ 5101 `w`
+
+# reports a cursor giving an optional, whose stored none would read as the end
+struct Holes { items: Array<Int?> }
+
+fn iterate(self: Holes) -> fn() -> Int?: fn(): none
+
+fn subjectInReports4(holes: Holes):
+  for x in holes: x
+  #~^ 5302 `holes`

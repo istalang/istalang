@@ -45,12 +45,12 @@ fn fInRuns(x: Bool | Int) -> String:
 ista async fn runsBinderNarrowedMemberLiteralLeft() -> String:
   fInRuns(true) + fInRuns(false) + fInRuns(3)
 
-fn showInPasses(x: any(Stringable)) -> String: `${x}`
+fn show(x: any(Stringable)) -> String: `${x}`
 
 fn fInPasses(x: any(Stringable)) -> String:
   match x:
     case Int: "int"
-    case rest: showInPasses(rest)
+    case rest: show(rest)
 
 ista async fn passesRestAnyTypeWhereAny() -> String:
   fInPasses(1) + fInPasses("s") + fInPasses(true)
