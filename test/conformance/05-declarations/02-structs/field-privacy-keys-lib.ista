@@ -1,0 +1,18 @@
+# Key types of a struct with a private field, written through associated types, aliases, type
+# matches, constraints and recursion, that other modules spell (§5.2).
+
+struct Box { _n: Int = 1, tag: Int = 2 }
+struct Row:
+  type Key = keyof(Box)
+struct RowOf<S: {}>:
+  type Key = keyof(S)
+type Nested = keyof(Box) | Array<Nested>
+type Selected<T> = match T:
+  case Int: keyof(Box)
+  case _: String
+struct SelectedRow<T>:
+  type Key = match T:
+    case Int: keyof(Box)
+    case _: String
+type KeysWithNamedConstraint<S: { _n: Int }> = keyof(S)
+type MaybeKey<T> = T | Int

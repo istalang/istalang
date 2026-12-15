@@ -1,0 +1,14 @@
+#@ spec: §13.1
+# A test module (§5.2, §13.1) importing a struct's owner directly reads its private field, whatever
+# name it was handed under.
+
+import Exposed, make from './field-privacy-bridge'
+import Box from './field-privacy-lib'
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn read(b: Exposed = make()) -> Int: b._n
+
+@Suite{"field privacy"}
+fn suite() -> Array<Test>: [
+  test("a test module importing the owner reads its private field", fn(): assertEq(read(), 1))
+]
