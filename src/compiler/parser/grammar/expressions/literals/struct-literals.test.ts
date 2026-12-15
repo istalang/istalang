@@ -1,13 +1,11 @@
 /**
- * Struct literals (§5.2): every item form, `struct{…}`, qualified and generic types (§8.1), the
- * brace rule after any name (§3.1), the positional-value rule, and `new` before a shared struct's
- * (§5.4).
+ * The trees struct literals (§5.2) parse to: every item form, `struct{…}`, qualified and generic
+ * types (§8.1), the brace rule after any name (§3.1), and `new` before a shared struct's (§5.4).
+ * What a malformed one reports is a conformance test (test/conformance/05-declarations/02-structs/).
  */
 
 import { describe, expect, it } from 'vitest';
-import { reportedOnce } from '../../../../../foundation/diagnostics/diagnostic.test-kit.ts';
-import { parserDiagnostics } from '../../../diagnostics.ts';
-import { dumpClean, dumpOf, named, parseAs, reported } from '../../../parse.test-kit.ts';
+import { dumpClean, dumpOf, named, parseAs } from '../../../parse.test-kit.ts';
 
 const literal = (type: string, items: string) => `(StructLiteral ${type} [${items}])`;
 
@@ -58,12 +56,6 @@ describe('struct literal items', () => {
       ),
     );
   });
-
-  it('reports a positional value that is not alone, at the value', () => {
-    expect(reported('expression', 'Ok{1, other: 2}')).toEqual(
-      reportedOnce(parserDiagnostics.positionalNotAlone.code, '1'),
-    );
-  });
 });
 
 describe('the type before the braces', () => {
@@ -89,12 +81,6 @@ describe('the type before the braces', () => {
       expect(parsed.rest).toBeGreaterThan(0);
     },
   );
-
-  it("reports 'struct' without braces", () => {
-    expect(reported('expression', 'struct')).toEqual(
-      reportedOnce(parserDiagnostics.expected.code, ''),
-    );
-  });
 });
 
 describe('new (§5.4)', () => {
@@ -112,11 +98,5 @@ describe('new (§5.4)', () => {
     ['new.x', '(MemberAccess new x)'],
   ])('parses %s', (text, tree) => {
     expect(dumpClean('expression', text)).toBe(tree);
-  });
-
-  it.each(['new Inbox(1)', 'new Inbox'])('reports %s, which has no literal, once', (text) => {
-    expect(reported('expression', text)).toEqual(
-      reportedOnce(parserDiagnostics.newWithoutLiteral.code, 'new Inbox'),
-    );
   });
 });

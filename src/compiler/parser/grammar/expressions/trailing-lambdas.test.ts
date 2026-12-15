@@ -1,15 +1,13 @@
 /**
- * Trailing lambdas (§6.5): the block, declared and short forms after a head, which heads take one,
- * the short form's one call, and a head's `:` after a condition ending in one.
+ * The trees trailing lambdas (§6.5) parse to: the block, declared and short forms after a head,
+ * which heads take one, and the hint a label on its own line gets. What a refused short form or a
+ * condition's braces report is a conformance test (test/conformance/06-functions/05-…/).
  */
 
 import { describe, expect, it } from 'vitest';
 import { dumpClean, dumpOf, parseAs } from '../../parse.test-kit.ts';
 
 const awaitingRetry = /^\(Await \(Call retry/u;
-
-const codes = (category: 'expression' | 'statement', text: string) =>
-  parseAs(category, text).diagnostics.map((diagnostic) => diagnostic.code);
 
 describe('trailing lambdas', () => {
   it.each([
@@ -84,33 +82,6 @@ describe('trailing lambdas', () => {
 
   it('starts nothing on the next line of a list', () => {
     expect(dumpClean('expression', '[a\n  b(c)]')).toBe('(ArrayLiteral [a (Call b [c])])');
-  });
-
-  it.each([
-    'retry f(g())',
-    'retry load(id).process()',
-    'retry f(load()?)',
-    'retry f(await x)',
-    'retry f(x).y',
-    'retry f(x)[0]',
-    'spawn charge(Ok(x))',
-  ])('refuses %s, which computes something where it is written', (text) => {
-    expect(codes('expression', text)).toEqual([2140]);
-  });
-
-  it('refuses a trailing `fn` declaring no parameter', () => {
-    expect(codes('expression', 'retry fn(): save(x)')).toEqual([2141]);
-  });
-
-  it.each(['if ready {\n    go()\n}', 'while running { step() }', 'for x in xs { use(x) }'])(
-    'says a condition ends with `:` in %s',
-    (text) => {
-      expect(codes('statement', text)).toContain(2142);
-    },
-  );
-
-  it('reads a trailing lambda inside a condition before its `:`', () => {
-    expect(codes('statement', 'if xs.any { it > 0 }: go()')).toEqual([]);
   });
 
   it('suggests a block after a label on its own line', () => {
