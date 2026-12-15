@@ -70,7 +70,7 @@ export function reportNotOneMember(
     }
     // Several members are one type within the union, which `within` takes (Rule 6).
     return membersOf(argument).length > 1 && isWithin(argument, union, checker.typeRules)
-      ? checkerDiagnostics.unionForMember(at, name, typeText(union), typeText(argument))
+      ? checkerDiagnostics.unionForMember(at, name, unionText(union), typeText(argument))
       : memberMismatch(at, { parameter: name, union, found: argument, several: false });
   });
 }
@@ -101,7 +101,10 @@ export function memberMismatch(
   return report(at, parameter, union === undefined ? '_' : unionText(union), typeText(found));
 }
 
-/** `union` spelled, and listed after where its members read otherwise (`memberMismatch`). */
+/**
+ * `union` spelled, and listed after where its members read otherwise: the one spelling every report
+ * of a member parameter's union gives (`memberMismatch`, `reportNotOneMember`).
+ */
 function unionText(union: Type): string {
   const spelled = typeText(union);
   const members = unaliased(union);

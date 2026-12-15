@@ -29,7 +29,7 @@ import { dataOf } from './checker/surface/declared/constant-data.ts';
 import { anyGroupingsIn } from './checker/types/written/spellings/any-grouping.ts';
 import { canonicalConditionsIn } from './checker/types/written/spellings/canonical-conditions.ts';
 import {
-  type DescribedProgram,
+  type DescribedModule,
   type DescribedRoots,
   describeProgram,
   lower,
@@ -138,9 +138,7 @@ export interface DescribedBuild {
   readonly leaves:
     | { readonly definition: Definition; readonly key: string; readonly location: string }
     | undefined;
-  readonly interfaceOf: (
-    written: string | undefined,
-  ) => ReturnType<DescribedProgram['interfaceOf']>;
+  readonly interfaceOf: (written: string | undefined) => ReturnType<DescribedModule['interfaceOf']>;
 }
 
 const compiled = new WeakMap<Program, Map<string, Compilation>>();
@@ -203,14 +201,13 @@ function compiledDescribed(program: Program, roots: DescribedRoots): Compilation
     return { kind: 'unconstant', names: lowered.unnamedConstants };
   }
   const definition = optimize(lowered.definition);
-  const { leaves } = lowered;
+  const { leaves, interfaceOf } = lowered.describedAt(definition);
   return {
     kind: 'compiled',
     definition,
     described: {
       leaves: leaves && { ...leaves, definition: optimize(leaves.definition) },
-      interfaceOf: (written) =>
-        lowered.interfaceOf({ definition, packages: program.packages, written }),
+      interfaceOf: (written) => interfaceOf({ packages: program.packages, written }),
     },
   };
 }

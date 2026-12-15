@@ -24,17 +24,18 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import type { CheckerContext, Instantiable } from '../../../contexts/context.ts';
 import { codeBodiesOf } from '../../../rules/flow/function-code.ts';
 import { calleeClosure } from '../../../rules/reach/callee-closure.ts';
-import { ownParametersOf, passesOn, writtenCallsOf } from '../../../rules/reach/index.ts';
+import {
+  instantiatedThrough,
+  ownParametersOf,
+  passingCallsOf,
+} from '../../../rules/reach/index.ts';
 import {
   type InstantiatedConversion,
   instantiatedPairs,
 } from '../../../surface/body/instantiated-conversions.ts';
+import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
 import { isKnown } from '../../../types/parts/knowing.ts';
-import {
-  type Substitution,
-  substitute,
-  substitutionFor,
-} from '../../../types/parts/substitution.ts';
+import { type Substitution, substitute } from '../../../types/parts/substitution.ts';
 import { anyTypesIn, mentionsAnyOf } from '../../../types/parts/type-parts.ts';
 import type { Type } from '../../../types/type/index.ts';
 
@@ -54,25 +55,19 @@ export class AnyEntries {
 
   constructor(checker: CheckerContext) {
     this.#checker = checker;
-    const substituted = (entry: InstantiatedConversion, through: Substitution) =>
-      substitutedEntry(entry, (type) => substitute(type, through, checker.typeRules));
     this.#entries = calleeClosure<InstantiatedConversion>(checker, {
       name: 'any entries',
       own: (declaration) => ownEntries(checker, declaration),
-      calls: (declaration) =>
-        writtenCallsOf(checker, declaration).flatMap(({ call }) =>
-          passesOn(call, ownParametersOf(declaration)) ? [call] : [],
-        ),
+      calls: (declaration) => passingCallsOf(checker, declaration),
       through: (caller, call, entries) => {
-        const through = substitutionFor(call.function.typeParameters, call.typeArguments);
         const own = ownParametersOf(caller);
         return entries
-          .map((entry) => substituted(entry, through))
+          .map((entry) => instantiatedEntry(checker, call, entry))
           .filter(({ from }) => mentionsAnyOf(from, own));
       },
       keyOf: ({ from, to, member }) =>
         [from, to, ...(member === undefined ? [] : [member])]
-          .map((type) => checker.typeKeys.spelledKey(type))
+          .map((type) => checker.typeKeys.typeKey(type))
           .join(' '),
     });
   }
@@ -109,14 +104,16 @@ function ownEntries(
     .map(({ from, to, fit }) => ({ from, to, member: fit.into?.member }));
 }
 
-/** `entry` with `substituted` applied to each of its types. */
-function substitutedEntry(
-  entry: InstantiatedConversion,
-  substituted: (type: Type) => Type,
+/** `entry`, a callee's, as `call` instantiates it. */
+function instantiatedEntry(
+  checker: CheckerContext,
+  call: FunctionCall,
+  { from, to, member }: InstantiatedConversion,
 ): InstantiatedConversion {
+  const instantiated = instantiatedThrough(checker, call);
   return {
-    from: substituted(entry.from),
-    to: substituted(entry.to),
-    member: entry.member === undefined ? undefined : substituted(entry.member),
+    from: instantiated(from),
+    to: instantiated(to),
+    member: member === undefined ? undefined : instantiated(member),
   };
 }

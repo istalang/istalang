@@ -29,8 +29,9 @@ import type {
 import type { Inference } from '../../../types/inference/infer.ts';
 import { mentionsAnyVariable } from '../../../types/inference/variables.ts';
 import type { Type } from '../../../types/type/index.ts';
-import type { BodyLocals, Here } from './body-locals.ts';
+import type { BodyLocals } from './body-locals.ts';
 import { ConstraintScope, type ScopeSettling } from './constraint-scope.ts';
+import type { Here } from './here.ts';
 import { placeOf, standingOf } from './scope-protocol.ts';
 
 /** How a body's scopes reach the rest of its checker. */

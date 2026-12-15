@@ -6,7 +6,8 @@
  *
  * - Startable: a top-level function the rule of what a host may start admits
  *   (foundation/language/starts.ts), or a top-level constant holding a lambda, whose parameters can
- *   be read from JSON and whose outcome written. Ista code is startable too, a host calling it into
+ *   be read from JSON and whose outcome written; the rule reads both off their types (`shapeOf`),
+ *   but for what a function declaration is itself. Ista code is startable too, a host calling it into
  *   a context (§17.3); its entry wraps it alike, the future it gives being ista's. A start's kind
  *   and whether it awaits are read off its type alike for both (`codeOf`), and whether it is ista
  *   decides both where it runs and its future's kind (`futureKindOf`).
@@ -32,7 +33,7 @@ import { kindType, persistenceOf } from '../../../checker/types/type/functions/c
 import { awaitedOf, outcomeOf } from '../../../checker/types/type/functions/futures.ts';
 import type { FunctionType, Type } from '../../../checker/types/type/index.ts';
 import { ownItems } from '../../../program/modules.ts';
-import { startShapeOf } from '../../../syntax/declarations/function-roles.ts';
+import { declaredStartShapeOf } from '../../../syntax/declarations/function-roles.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { ConstantDeclaration, Declaration } from '../../../syntax/declarations/index.ts';
 import type { Invalid } from '../../../syntax/tree/node.ts';
@@ -93,17 +94,18 @@ function functionStartable(
   declaration: FunctionDeclaration,
 ): Startable | undefined {
   const { declared } = tables;
-  const shape = startShapeOf(declaration);
   const outcome = declared.writtenOutcomeOf(declaration);
   const { parameters, result } = declared.writtenSignatureOf(declaration);
-  return !isStartable(shape) || outcome === undefined
+  const code = codeOf(checker, checker.kindOf(declaration), result);
+  return !isStartable(shapeOf(declaredStartShapeOf(declaration), parameters, code)) ||
+    outcome === undefined
     ? undefined
     : crossing(checker, {
         target: declaration,
         key: keyOf(checker, declaration, parameters),
         parameters: parameters.map(({ type }) => type),
         outcome,
-        ...codeOf(checker, checker.kindOf(declaration), result),
+        ...code,
       });
 }
 
@@ -118,17 +120,8 @@ function lambdaStartable(
   }
   const signature: FunctionType = type;
   const code = codeOf(checker, signature.mark, signature.result);
-  const shape: StartShape = {
-    hasBody: true,
-    isStatic: false,
-    isGeneric: false,
-    parameters: signature.parameters.map(({ passing }) => ({
-      reference: passing.kind === 'reference',
-    })),
-    awaits: code.awaits,
-    isIsta: code.mark === 'ista',
-  };
-  if (!isStartable(shape)) {
+  const lambda = { hasBody: true, isStatic: false, isGeneric: false };
+  if (!isStartable(shapeOf(lambda, signature.parameters, code))) {
     return undefined;
   }
   return crossing(checker, {
@@ -138,6 +131,23 @@ function lambdaStartable(
     outcome: code.awaits ? outcomeOf(checker, signature.result) : signature.result,
     ...code,
   });
+}
+
+/**
+ * The shape the rule of what a host may start reads (foundation/language/starts.ts): what the
+ * declaration is, `declared`, and how its type takes `parameters` and what `code` it is.
+ */
+function shapeOf(
+  declared: Pick<StartShape, 'hasBody' | 'isStatic' | 'isGeneric'>,
+  parameters: readonly { readonly passing: { readonly kind: string } }[],
+  code: Pick<Startable, 'mark' | 'awaits'>,
+): StartShape {
+  return {
+    ...declared,
+    parameters: parameters.map(({ passing }) => ({ reference: passing.kind === 'reference' })),
+    awaits: code.awaits,
+    isIsta: code.mark === 'ista',
+  };
 }
 
 /** A start's kind (§9.1), from the code kind its type is marked with, and whether it gives a future. */

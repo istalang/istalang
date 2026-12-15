@@ -20,7 +20,6 @@ import type {
   ProgramInterface,
 } from '../../../../../definition/formats/interface.ts';
 import type { KeyType } from '../../../../../definition/keys/extern-key.ts';
-import type { Definition } from '../../../../../definition/tables/index.ts';
 import { lineMapOf } from '../../../../../foundation/text/line-map.ts';
 import { locationText } from '../../../../../foundation/text/locations.ts';
 import type { CheckedAnnotation } from '../../../../checker/surface/declared/checked-annotation.ts';
@@ -246,15 +245,6 @@ export function exportedJsonsOf(described: DescribedInterface): readonly Exporte
     ]),
     ...described.externs.flatMap(({ annotations }) => annotations.map((each) => each.json)),
   ];
-}
-
-/** The keys of the host externs `definition` holds. */
-export function hostExternKeys(definition: Definition): ReadonlySet<string> {
-  return new Set(
-    definition.functions.flatMap((entry) =>
-      entry.kind === 'extern' && entry.host !== undefined ? [entry.key] : [],
-    ),
-  );
 }
 
 /** `item` described as a host extern, with what its annotations name and meet; none otherwise. */

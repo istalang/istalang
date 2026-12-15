@@ -9,14 +9,12 @@
 
 import type { Entity } from '../../../../binder/entities/index.ts';
 import type { VariableEntity } from '../../../../binder/entities/variables.ts';
-import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { TypeofType } from '../../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { kindOfFunction } from '../../marks/function-kinds.ts';
 import { typeText } from '../../text/type-text.ts';
-import { namedFunctionType } from '../../type/functions/function-types.ts';
 import type { Type } from '../../type/index.ts';
 import { literalType } from '../../type/literals.ts';
 import { errorType } from '../../type/primitives.ts';
@@ -55,7 +53,7 @@ export function typeofWritten(written: Written, { path }: TypeofType): Type {
     return errorType;
   }
   // A path of namespaces alone names a module, no value: its last name is reported.
-  const value = valueTypeOf(checker, entity);
+  const value = valueTypeOf(checker, module, name, entity);
   if (value === undefined) {
     reportWritten(written, checkerDiagnostics.typeofNoValue(name.span, name.text, typeofValues));
     return errorType;
@@ -67,28 +65,24 @@ export function typeofWritten(written: Written, { path }: TypeofType): Type {
 const typeofValues =
   'a constant, a context or extern constant, or a function neither generic nor overloaded';
 
-/** The declared type of the value `entity` is, as `typeof` reads it; undefined for any other. */
-function valueTypeOf(checker: CheckerContext, entity: Entity): Type | undefined {
+/**
+ * The declared type of the value `entity`, `name` in `module`, is, as `typeof` reads it; undefined
+ * for any other. A function's is the one `const copy = name` gives (`namedValueType`): every
+ * parameter its own, of the code it runs.
+ */
+function valueTypeOf(
+  checker: CheckerContext,
+  module: ModuleId,
+  name: Identifier,
+  entity: Entity,
+): Type | undefined {
   if (entity.kind === 'variable') {
     return declaredOutsideBodies(checker, entity);
   }
   const [only, ...others] = entity.kind === 'functions' ? entity.overloads : [];
   return only === undefined || others.length > 0 || only.typeParameters.length > 0
     ? undefined
-    : wholeFunctionType(checker, only);
-}
-
-/**
- * A non-generic function's own type as a value, as a name checked as one with no expected type
- * gives it (§6.4): every parameter its own, of the code it runs, an alias's target's.
- */
-function wholeFunctionType(checker: CheckerContext, declaration: FunctionDeclaration): Type {
-  const runs = checker.functionAliasOf(declaration) ?? declaration;
-  return namedFunctionType({
-    mark: kindOfFunction(checker, runs),
-    parameters: checker.parametersOf(runs),
-    result: checker.resultOf(runs),
-  });
+    : checker.namedValueType(module, name);
 }
 
 /** `type`'s field each of `names` reads in turn, a missing one reported. */

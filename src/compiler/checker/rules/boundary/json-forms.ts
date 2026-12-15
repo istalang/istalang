@@ -36,6 +36,7 @@ import {
   type CodecName,
   codecHelpers,
   derivedCodecs,
+  textCodecs,
   writeThrough,
 } from '../../../../foundation/language/well-known/codecs.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
@@ -202,6 +203,24 @@ export class JsonForms implements JsonCodecs {
     }
     const traitBound = wellKnownTraitBound(checker, jsonTraits[direction]);
     return witnessCallAt(witnessesFor(site, type, traitBound), 0);
+  }
+
+  crossesAsText(type: Type): boolean {
+    const read = this.codecOf(type, 'read');
+    if (read?.kind !== 'function') {
+      return false;
+    }
+    const { checker } = this.#seams;
+    const called = (checker.bodyOf(read.function)?.madeCalls() ?? []).flatMap(({ call }) =>
+      call.kind === 'function' ? [call.function] : [],
+    );
+    const [only, ...others] = called;
+    return (
+      only !== undefined &&
+      others.length === 0 &&
+      checker.moduleOf(only) === checker.inputs.role('json') &&
+      only.name.text === textCodecs.read
+    );
   }
 
   callOf(name: CodecHelper, typeArguments: readonly Type[]): FunctionCall {

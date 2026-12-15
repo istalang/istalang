@@ -27,3 +27,15 @@ QA: VERDICT: fail — "the 5156 check misses mutually recursive generics … A f
 REVIEW: VERDICT: changes required (docs/work/hosted-apps/reviews/p9b.md: boundary.md stale, hereOf placement, misplaced TSDoc, instantiatedPairs array, `reduces` naming; questions on `held` and design §2). Recheck: "P9b re-review of 3e881798d: approve."
 
 RISK: 5156 is new user-facing behaviour (measured: no std, example or corpus program refused). The release-size and supplier-folding budgets are unchanged (option A's growth reverted). Full verify not run here (quick suite 13,399 green before the review fixes; affected suites after).
+
+## Reopened: merge re-review (reviews/merge.md, "Re-review of the fix commits")
+
+SHIPPED:
+- Must fix 1: `AnyEntries` closes over reach's own `passingCallsOf` and `instantiatedThrough` (exported once, used by reach and the check), keyed by `typeKey`.
+- Must fix 2: `typeof(f)` is `const copy = f`'s type by construction: `CheckerContext.namedValueType` checks the name as a value of its own (ConstantChecks, beside `constantNamed`); `wholeFunctionType` deleted.
+- Must fix 3: `instantiatedPairs` returns `PartPair`s; `TypePair` deleted.
+- Must fix 4: externs described from the optimized Definition only: `describeProgram` returns `describedAt(optimized)`, `held` read once (`heldHostExterns`) for the externs listed and every reach.
+- Must fix 5: `partsConverted` wraps through `wrappedClosure`, handing it the entry `wrappingOf` found.
+- Debts paid: `crossesAsText` from the reading witness (regex test deleted, a project's own text type crosses as a string too); one typed `shapeOf` for function and lambda starts; `unionForMember` through `unionText`; `heldHostExterns`/`reachedHostExterns` in `definition/analysis/reached.ts`, leaves typed `ConstantLeaf[]`; `Here`/`hereOf` one unit (`scopes/here.ts`), the facts table with its types (`facts/body-facts.ts`), `facts/index.ts` the entry.
+
+PLAN IMPACT: none. For the lead: the re-review asks plan.md's P9b list to name the any(C) check (5156).
