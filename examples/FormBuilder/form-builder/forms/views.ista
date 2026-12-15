@@ -12,8 +12,8 @@ import Dynamic, Field, FormSnapshot, Shown from './model'
 import Drawn, Label, Place, toFn, toValue, View from './place'
 import FieldWidget, FormEvent, LayoutWidget, Node, Option, ParentUi, ValueKind from './tree'
 import (
-  bindDerivation, derivation, failing, hidden, orNone, shownErrors
-  unansweredErrors
+  bindDerivation, derivation, failing, fieldErrors, hidden, orNone
+  shownErrors, unansweredErrors
 ) from './_drawing'
 
 struct Item<T>:
@@ -60,12 +60,7 @@ fn build<T: Inert & Encodable & Decodable>(esc self: FieldView<T>, at: Place) ->
       case None: orNone(self.value) ?? none
       case f: f.seen()
     let options: Array<Option> = []
-    let errors = match self.field:
-      case None: failing(self.checks, current)
-      case f: [...unansweredErrors(f.read()), ...failing(self.checks, current)]
-    match self.field?.entry.read().parseError:
-      case None: ()
-      case parseError: errors.push(parseError)
+    let errors = fieldErrors(self.field, self.checks, current)
     const resolves: (inert fn() -> Bool)? = match self.options:
       case None: none
       case Items(items): {

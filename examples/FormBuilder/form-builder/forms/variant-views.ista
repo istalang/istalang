@@ -1,14 +1,11 @@
 # A variant's view: a picker writing its tag, and the active case's view, each case built with
 # its own scope.
 
+import bindDerivation, derivation, fieldErrors, hidden, orNone, shownErrors from './_drawing'
 import Check from './checks'
 import Entry, Field, FormNode, Shown, Variant from './model'
 import Drawn, Label, Place, toFn, toValue, View from './place'
 import FormEvent, Node, Option, ParentUi, VariantWidget from './tree'
-import (
-  bindDerivation, derivation, failing, hidden, orNone, shownErrors
-  unansweredErrors
-) from './_drawing'
 
 # A variant: a picker writing its tag, and the active case's view.
 struct VariantView<C: { [_]: FormNode & Inert }>:
@@ -65,10 +62,7 @@ fn build<C: { [_]: FormNode & Inert }>(esc self: VariantView<C>, at: Place) -> V
         valid = drawn.valid
       }
     const entry = tag.entry.read()
-    const parseError: Array<String> = match entry.parseError:
-      case None: []
-      case message: [message]
-    const errors = [...unansweredErrors(tag.read()), ...failing(checks, tag.seen()), ...parseError]
+    const errors = fieldErrors(tag, checks, tag.seen())
     Drawn{
       nodes: [
         Node.Variant(
