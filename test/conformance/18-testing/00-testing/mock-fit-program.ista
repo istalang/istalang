@@ -1,6 +1,8 @@
-# The program's code invalid-mock-fit.test.ista mocks: a handle and a function only reading it,
-# declared outside any test module.
+# The program's code invalid-mock-fit.test.ista and testing-rules.test.ista mock, declared outside
+# any test module: a handle, a function only reading it and one keeping nothing of its argument.
 
 shared struct Counter { value: Int }
 
 fn read(counter: Counter) -> Int: counter->value
+
+fn keep<T>(value: T) -> Int: 0

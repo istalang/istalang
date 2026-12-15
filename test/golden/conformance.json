@@ -43,6 +43,9 @@
   "12-errors-and-panics/00-errors-and-panics/run-panic.ista": {
     "frame": "at /pkg/12-errors-and-panics/00-errors-and-panics/run-panic.ratio (/pkg/12-errors-and-panics/00-errors-and-panics/run-panic:6:34)"
   },
+  "14-persistence/00-persistence/job-panic.ista": {
+    "frame": "at /pkg/14-persistence/00-persistence/job-panic.charge (/pkg/14-persistence/00-persistence/job-panic:8:20)"
+  },
   "14-persistence/00-persistence/panic-too-deep.ista": {
     "frame": "at /pkg/14-persistence/00-persistence/panic-too-deep._main (/pkg/14-persistence/00-persistence/panic-too-deep:15:3)"
   },
