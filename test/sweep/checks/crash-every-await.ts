@@ -49,8 +49,9 @@ async function readBacksAlike(_: undefined, { subject }: { readonly subject: Pro
 
 /**
  * A conformance chapter's tests end alike with every test's contexts crashing at every await, each
- * segment run again from its last commit; what it holds of a chapter is each test. Other suites test what replays show, a mock's recorded calls or
- * a seed a segment draws again, so the mode is the tree's (docs/work/language-coverage/design.md §3).
+ * segment run again from its last commit; what it holds of a chapter is each test. Other suites
+ * test what replays show, a mock's recorded calls or a seed a segment draws again, so the mode is
+ * the tree's (docs/work/language-coverage/design.md §3).
  */
 async function testsAlike(
   _: undefined,
