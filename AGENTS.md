@@ -4,8 +4,8 @@ Compiler, runtime and tooling for Istalang (spec: `docs/spec/`). One npm package
 
 ## Commands
 
-- `npm run verify`: typecheck, lint, every test, build. Tests build `dist` first, because the CLI's end-to-end test runs it. Run it before every commit.
-- `npm test`: the quick suite, for iterating; it skips `src/editor`'s tests and the sweeps outside `src/compiler` (`*.sweep.test.ts`: whole-corpus checks costing seconds).
+- `npm run verify`: typecheck, lint, every test, build. The slow tier builds `dist` first, because its tests run the build. Run it before every commit.
+- `npm test`: the quick suite, for iterating; it builds nothing and skips the slow tier: `src/editor`'s tests, sweeps (`*.sweep.test.ts`: whole-corpus checks) and slow-tier work (`*.slow.test.ts`: the build run as users run it, Git repositories, whole example apps), each costing seconds. Name a test file by its tier (vitest.config.ts).
 - `npm run test:full`: every test, as `verify` runs them.
 - `npm run lint`, `npm run fix` (format plus safe fixes).
 - `npm run cohesion`: `tsm cohesion` against `tsm.json` (cohesion by feature, folder and file sizes); verify runs it when a `tsm` is on `PATH`. A new hit is fixed by a move, or encoded in `tsm.json` with its reason (docs/work/done/cohesion/README.md).

@@ -13,7 +13,7 @@ import { slowTestTimeout } from '../../../test/timeouts.ts';
 import { encodeDefinition } from '../../definition/definition.ts';
 import { isError } from '../../foundation/diagnostics/diagnostic.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
-import { checkedAfterStd } from '../compile.test-kit.ts';
+import { checkProgram } from '../checker/check.ts';
 import { diagnose, mainOf } from '../compile.ts';
 import { idOf } from '../program/program.test-kit.ts';
 import { lower } from './lower.ts';
@@ -51,7 +51,7 @@ const main = [
 /** The program's checker, made once; throws where the program has an error. */
 function checkedProgram() {
   const program = stdProgramOf({ main });
-  const checker = checkedAfterStd(program);
+  const checker = checkProgram(program);
   const errors = [...diagnose(program).values()].flatMap(({ diagnostics }) =>
     diagnostics.filter(isError).map(({ message }) => message),
   );

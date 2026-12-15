@@ -11,7 +11,7 @@
  * - A sweep (seconds a form), which `npm run verify` runs: each form is compiled once and written
  *   both ways (`builtModule`, `releaseModule`).
  * - Each form runs its demo's `main`, which serves the scripted events and validates (the outcome
- *   examples.test.ts holds exactly), so the test compares builds and holds no value.
+ *   examples.slow.test.ts holds exactly), so the test compares builds and holds no value.
  * - A demo's host consumes its scripted events, so each build gets a host module of its own.
  */
 

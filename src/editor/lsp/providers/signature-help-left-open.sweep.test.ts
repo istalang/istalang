@@ -9,7 +9,7 @@
  * makes happen between a cut's own changes, so each cut cost a whole corpus pass. The checker
  * takes over from the corpus checked whole, as the server's does once it has published.
  *
- * Every cut rebuilds the program, so a property samples `sampledCuts` of them, as one slow-tier
+ * Every cut rebuilds the program, so a property samples `sampledCuts` of them, as one long-limit
  * test (test/timeouts.ts).
  */
 

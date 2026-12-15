@@ -26,7 +26,7 @@ import { builtProgram } from './built-program.test-kit.ts';
 /** The digits of a millisecond a printed time keeps. */
 const millisecondDigits = 3;
 
-// biome-ignore lint/suspicious/useExpect: bench-programs.test.ts holds what the program does.
+// biome-ignore lint/suspicious/useExpect: bench-programs.slow.test.ts holds what the program does.
 it('a change of the supplier form, compiled to JavaScript', async ({ bench }) => {
   const definition = supplierDemo();
   const alone = supplierDemo([supplierForm]);

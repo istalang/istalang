@@ -1,7 +1,7 @@
 /**
  * The checker through the coordinator, with the real prelude: one invalid case per rule, each
  * reporting its code over the text it explains; valid programs reporting nothing; the spec's and
- * the guide's module examples checking clean (totality: check-totality.test.ts).
+ * the guide's module examples checking clean (totality: check-totality.sweep.test.ts).
  *
  * Each module example is checked on its own, but §20.1's, which make one program together and are
  * checked joined. The examples that don't check clean yet are listed by section and place in it,
@@ -10,7 +10,6 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { runPrograms } from '../../../test/conformance/harness/tree.ts';
 import { type SpecExample, sectionKey, specExamples } from '../../../test/spec-examples.ts';
 import { subsetSource } from '../../../test/subset.ts';
 import {
@@ -191,7 +190,6 @@ describe('checking reports', () => {
 describe('checking accepts', () => {
   it.each([
     ['the subset program', subsetSource],
-    ...runPrograms.map(({ text }, index) => [`run corpus program ${index}`, text]),
     [
       'never wherever a value is expected',
       'fn f(c: Bool) -> Int:\n  const x: Int = if c: 1 else: panic("x")\n  x',

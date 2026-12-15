@@ -11,7 +11,7 @@ import { builtModule } from '../codegen/build/built-module.ts';
 import { holderChurn } from './bench-programs.test-kit.ts';
 import { builtProgram } from './built-program.test-kit.ts';
 
-// biome-ignore lint/suspicious/useExpect: bench-programs.test.ts holds what the program does.
+// biome-ignore lint/suspicious/useExpect: bench-programs.slow.test.ts holds what the program does.
 it(`rounds of ${holderChurn.items} composites and ints built, sliced and let go`, async ({
   bench,
 }) => {

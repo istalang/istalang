@@ -24,7 +24,7 @@ const reportsError = /error/u;
 const tracedInMain = /^\["8","at \/pkg\/main\.main \(\/pkg\/main:1:59\)/u;
 
 // Inside the package, so its module imports `istalang/live` as an installed package's would.
-const outputs = mkdtempSync(fileURLToPath(new URL('build-', distRoot)));
+const outputs = mkdtempSync(fileURLToPath(new URL('build-', distRoot())));
 afterAll(() => {
   rmSync(outputs, { recursive: true, force: true });
 });

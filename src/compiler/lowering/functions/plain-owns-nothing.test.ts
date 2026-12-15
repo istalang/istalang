@@ -12,7 +12,8 @@ import { effectOf } from '../../../definition/instructions/effects.ts';
 import type { Definition } from '../../../definition/tables/index.ts';
 import { lifetimeOf } from '../../../definition/tables/type-facts.ts';
 import { stdProgramOf } from '../../binder/bind.test-kit.ts';
-import { checkedAfterStd } from '../../compile.test-kit.ts';
+import { checkProgram } from '../../checker/check.ts';
+
 import { mainOf } from '../../compile.ts';
 import { idOf } from '../../program/program.test-kit.ts';
 import { lower } from '../lower.ts';
@@ -78,7 +79,7 @@ describe('plain values own nothing', () => {
     timeout: slowTestTimeout,
   }, () => {
     const built = stdProgramOf({ main: program });
-    const checker = checkedAfterStd(built);
+    const checker = checkProgram(built);
     const main = mainOf(built, idOf('main'));
     if (main === undefined) {
       throw new Error('main has no entry.');

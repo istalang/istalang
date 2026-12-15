@@ -235,7 +235,9 @@ export class CodeWriter {
     if (at === undefined || copy === undefined || 'placed' in copy || copy.kind !== 'copy') {
       return false;
     }
-    this.#code[at] = { ...copy, kind: 'move' };
+    // A move hands the value on, so no copy is made for a `clone` to have asked for.
+    const { cause: _asked, ...moved } = copy;
+    this.#code[at] = { ...moved, kind: 'move' };
     return true;
   }
 
