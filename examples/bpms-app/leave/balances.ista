@@ -13,6 +13,12 @@ extern balances: Table<Balance>
 ista async fn balanceOf(person: PersonId) -> Row<Balance>?:
   await data.first(balances.eq("person", person))
 
+# In a case: sets the person's days left, `row` their row as `balanceOf` read it, adding one if none.
+ista async fn setLeft(person: PersonId, left: Int, row: Row<Balance>?):
+  match row:
+    case None: _ = await data.insert(balances, Balance{person, left})
+    case row: _ = await data.update(balances.patch(row.id).set("left", left))
+
 # On the server, outside any case: a read that commits nothing.
 live async fn daysLeft(person: PersonId) -> Int:
   match await lookup.first(balances.eq("person", person)):

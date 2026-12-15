@@ -1,20 +1,12 @@
 # HR sets someone's days left, wired as `app.actions.adjust`, whose `who` is the gate. It runs in a
 # context of its own, so its write commits exactly once; the check here is a business rule.
 
-import * as data from '/lib/bpms/data'
 import PersonId, Viewer from '/lib/bpms/people'
-import Balance, balanceOf, balances from './balances'
+import balanceOf, setLeft from './balances'
 
 struct Adjust { person: PersonId, left: Int }
 
 ista async fn adjust(by: Viewer, args: Adjust) -> Result<Int, String>:
   if args.left < 0: return Err("Days left can't be negative")
-  match await balanceOf(args.person):
-    case None:
-      _ = await data.insert(
-        balances
-        Balance{person: args.person, left: args.left}
-      )
-    case row:
-      _ = await data.update(balances.patch(row.id).set("left", args.left))
+  await setLeft(args.person, args.left, await balanceOf(args.person))
   Ok(args.left)

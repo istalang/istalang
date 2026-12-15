@@ -25,8 +25,7 @@ struct Cond { field: String, op: Op, value: json.Json }
 # Rows of a table this app owns or reads, as a query built from the table: the table fixes R.
 struct Query<R> { table: String, conds: Array<Cond> = [] }
 
-fn query<R>(self: Table<R>) -> Query<R>: Query{table: self._key}
-fn query<R>(self: Linked<R>) -> Query<R>: Query{table: self._key}
+fn query<R>(self: Table<R> | Linked<R>) -> Query<R>: Query{table: self._key}
 
 fn compare<R: { [_]: Encodable }, K in keyof(R)>(
   mut self: Query<R>
@@ -37,10 +36,11 @@ fn compare<R: { [_]: Encodable }, K in keyof(R)>(
   self.conds.push(Cond{field, op, value: json.encode(value)})
   self
 
-fn eq<R: { [_]: Encodable }, K in keyof(R)>(self: Table<R>, field: K, esc value: R[K]) -> Query<R>:
-  self.query().compare(field, Op.Eq, value)
-
-fn eq<R: { [_]: Encodable }, K in keyof(R)>(self: Linked<R>, field: K, esc value: R[K]) -> Query<R>:
+fn eq<R: { [_]: Encodable }, K in keyof(R)>(
+  self: Table<R> | Linked<R>
+  field: K
+  esc value: R[K]
+) -> Query<R>:
   self.query().compare(field, Op.Eq, value)
 
 fn eq<R: { [_]: Encodable }, K in keyof(R)>(self: Query<R>, field: K, esc value: R[K]) -> Query<R>:

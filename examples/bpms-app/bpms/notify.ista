@@ -4,6 +4,4 @@
 
 import Audience from './inbox'
 
-extern fn _send(to: Audience, text: String)
-
-fn send(to: Audience, text: String): _send(to, text)
+extern fn send(to: Audience, text: String)
