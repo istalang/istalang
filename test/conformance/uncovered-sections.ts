@@ -30,8 +30,6 @@ export const uncoveredSections: readonly (readonly [section: string, reason: str
   ['10-expressions-and-operators/03-precedence', 'not covered yet (p3f)'],
   // 13-modules-and-packages
   ['13-modules-and-packages/02-packages', 'not covered yet (p3g)'],
-  // 17-programs-and-the-host
-  ['17-programs-and-the-host/03-host-interface', 'not covered yet (p3h)'],
   // 19-standard-library
   ['19-standard-library/02-standard-modules', 'not covered yet (p3i)'],
 ];
