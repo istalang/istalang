@@ -29,6 +29,15 @@ import { dataOf } from './checker/surface/declared/constant-data.ts';
 import { anyGroupingsIn } from './checker/types/written/spellings/any-grouping.ts';
 import { canonicalConditionsIn } from './checker/types/written/spellings/canonical-conditions.ts';
 import { lower, lowerStarts, lowerTests, type Suite } from './lowering/lower.ts';
+import {
+  assembledInterface,
+  type InterfaceOutcome,
+} from './lowering/synthesized/boundary/program-interface/assemble.ts';
+import { constantLeavesKey } from './lowering/synthesized/boundary/program-interface/constant-leaves.ts';
+import {
+  type DescribedRoots,
+  describeProgram,
+} from './lowering/synthesized/boundary/program-interface/describe.ts';
 import { optimize } from './optimizer/index.ts';
 import type { ConstantReading } from './program/constant-checks.ts';
 import type { ModuleId } from './program/module-ids.ts';
@@ -106,29 +115,50 @@ export function formattingOf(program: Program, id: ModuleId) {
 
 /** A program compiled for running, or why it couldn't be. */
 type Compilation =
-  | { readonly kind: 'compiled'; readonly definition: Definition }
+  | {
+      readonly kind: 'compiled';
+      readonly definition: Definition;
+      /** Its interface, when asked to describe it (`ista build --interface`). */
+      readonly described?: DescribedBuild;
+    }
   /** Some module has errors; `diagnose` lists them. */
   | { readonly kind: 'failed' }
   /** The entry module declares no `live async fn main()` (§17.1), and no start was named. */
   | { readonly kind: 'noMain' }
   /** Each of `names` names no function a host may start (§17.3). */
-  | { readonly kind: 'unstartable'; readonly names: readonly string[] };
+  | { readonly kind: 'unstartable'; readonly names: readonly string[] }
+  /** Each of `names` names no top-level constant of the program's own modules. */
+  | { readonly kind: 'unconstant'; readonly names: readonly string[] };
+
+/**
+ * A compiled program's interface: the build's own program writing its exported values' leaves,
+ * started by `key`, which only a run can give; and the interface, given the text that run's outcome
+ * is (none without leaves).
+ */
+export interface DescribedBuild {
+  readonly leaves:
+    | { readonly definition: Definition; readonly key: string; readonly location: string }
+    | undefined;
+  readonly interfaceOf: (written: string | undefined) => InterfaceOutcome;
+}
 
 const compiled = new WeakMap<Program, Map<string, Compilation>>();
 
 /**
  * The Definition that runs `entry`'s `main`, when the program has no errors (§17.1); with
  * `starts`, of only the functions those name (`namesStart`, `ista build --start`), `main` among them
- * only if named, so a program a host only starts by name needs none.
+ * only if named, so a program a host only starts by name needs none; with `describe`, its interface
+ * described too, the top-level constants it names exported, each function they hold kept as a start.
  */
 export function compileProgram(
   program: Program,
   entry: ModuleId,
   starts?: readonly string[],
+  describe?: { readonly constants: readonly string[] },
 ): Compilation {
   const byRoots = memo(compiled, program, () => new Map<string, Compilation>());
-  return memo(byRoots, JSON.stringify([entry, starts ?? null]), () =>
-    compile(program, entry, starts),
+  return memo(byRoots, JSON.stringify([entry, starts ?? null, describe ?? null]), () =>
+    compile(program, entry, starts, describe),
   );
 }
 
@@ -136,11 +166,18 @@ function compile(
   program: Program,
   entry: ModuleId,
   starts: readonly string[] | undefined,
+  describe: { readonly constants: readonly string[] } | undefined,
 ): Compilation {
   if (hasErrors(program)) {
     return { kind: 'failed' };
   }
   const main = mainOf(program, entry);
+  if (starts === undefined && main === undefined) {
+    return { kind: 'noMain' };
+  }
+  if (describe !== undefined) {
+    return compiledDescribed(program, { main, names: starts, constants: describe.constants });
+  }
   if (starts === undefined) {
     return main === undefined
       ? { kind: 'noMain' }
@@ -150,6 +187,40 @@ function compile(
   return unnamed.length === 0
     ? { kind: 'compiled', definition: optimize(definition) }
     : { kind: 'unstartable', names: unnamed };
+}
+
+/** `program` compiled from `roots` with its interface described (`compileProgram`). */
+function compiledDescribed(program: Program, roots: DescribedRoots): Compilation {
+  const lowered = describeProgram(checkProgram(program), roots);
+  if (lowered.unnamed.length > 0) {
+    return { kind: 'unstartable', names: lowered.unnamed };
+  }
+  if (lowered.unnamedConstants.length > 0) {
+    return { kind: 'unconstant', names: lowered.unnamedConstants };
+  }
+  const definition = optimize(lowered.definition);
+  const { leaves, described } = lowered;
+  return {
+    kind: 'compiled',
+    definition,
+    described: {
+      leaves:
+        leaves === undefined
+          ? undefined
+          : {
+              definition: optimize(leaves.definition),
+              key: constantLeavesKey,
+              location: leaves.location,
+            },
+      interfaceOf: (written) =>
+        assembledInterface(described, {
+          definition,
+          packages: program.packages,
+          leaves: leaves?.leaves ?? [],
+          written,
+        }),
+    },
+  };
 }
 
 /** A program's tests compiled for running (§18), or why they couldn't be. */

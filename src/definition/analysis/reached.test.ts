@@ -1,12 +1,12 @@
 /**
- * What a start reaches (reached.test-kit.ts) measures what a program built for that start alone
+ * What a start reaches (reached.ts) measures what a program built for that start alone
  * ships: an entry outside it never counts, whatever the names that order a declaration's instances.
  */
 
 import { describe, expect, it } from 'vitest';
-import { mainDefinition } from '../compiler/compile.test-kit.ts';
-import { reachedFromStarts } from './reached.test-kit.ts';
-import type { Definition } from './tables/index.ts';
+import { mainDefinition } from '../../compiler/compile.test-kit.ts';
+import type { Definition } from '../tables/index.ts';
+import { reachedFromStarts } from './reached.ts';
 
 /**
  * A program with two starts, `main` and `ofPoint`, each running its own instance of `wrap`: one

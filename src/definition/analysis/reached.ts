@@ -1,21 +1,22 @@
 /**
  * What a Definition's starts reach: every function, type, constant and dictionary a path of
- * references leads to, for a measurement of what a program narrowed to those starts would ship.
+ * references leads to: what a program narrowed to those starts would ship, and the externs a host
+ * approves for a start (its interface, `ista build --interface`).
  *
- * References are found by walking each table's schema (references.ts), so a reference a new
+ * References are found by walking each table's schema (../references.ts), so a reference a new
  * instruction or table field makes is followed as it is declared. An entry's `body` is not: it only
  * names its family's entry of least key, whose closures `==` reads alike (§6.4), and which entry
  * that is follows the names of its instances' types. Followed, it counts an instance no start runs,
  * and renaming a type changes the count; a program built for the starts alone names one of its own.
  */
 
-import { nodesReachedFrom } from '../foundation/structures/graphs/reachable.ts';
-import { type ReferenceKind, referencesIn } from './references.ts';
-import { dictionary } from './tables/dictionaries.ts';
-import { functionDefinition } from './tables/functions.ts';
-import { type Definition, start } from './tables/index.ts';
-import { typeDefinition } from './tables/types.ts';
-import { value } from './values/on-disk.ts';
+import { nodesReachedFrom } from '../../foundation/structures/graphs/reachable.ts';
+import { type ReferenceKind, referencesIn } from '../references.ts';
+import { dictionary } from '../tables/dictionaries.ts';
+import { functionDefinition } from '../tables/functions.ts';
+import { type Definition, start } from '../tables/index.ts';
+import { typeDefinition } from '../tables/types.ts';
+import { value } from '../values/on-disk.ts';
 
 /** The entries of each table something reaches, by index. */
 export interface Reached {
