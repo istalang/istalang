@@ -11,7 +11,7 @@ import { conformanceFiles } from '../../../../../test/conformance/harness/tree.t
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { parseText } from '../../../parser/parse.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
-import { spanIn } from '../../../syntax/tree/positions.ts';
+import { extentIn } from '../../../syntax/tree/traversal.ts';
 import { checkedApart, reported } from '../../check.test-kit.ts';
 import { typeText } from '../../types/text/type-text.ts';
 
@@ -19,11 +19,11 @@ const choices =
   conformanceFiles.find(({ name }) => name.endsWith('03-overloading/overload-choice.ista'))?.text ??
   '';
 
-/** The module's top-level items, each its own text as the parser spans it, comments left out. */
+/** The module's top-level items, each the whole text the parser has it cover, comments left out. */
 function itemsOf(text: string): readonly string[] {
   const tree = parseText(text);
   return tree.root.items.map((item) => {
-    const { start, end } = spanIn(tree, item.span);
+    const { start, end } = extentIn(tree, item);
     return text.slice(start, end);
   });
 }
@@ -38,8 +38,9 @@ describe('overload choice', () => {
   const items = itemsOf(choices);
   const declared = reportsOf(items);
 
-  it('is read off every overload of the conformance module', () => {
+  it('is read off the conformance module whole: its items, as declared, report what it does', () => {
     expect(items.length).toBeGreaterThan(100);
+    expect(declared).toEqual(reportsOf([choices]));
   });
 
   it("doesn't depend on the order the overloads are declared in", () => {
