@@ -273,3 +273,11 @@ scope without moving the forms library out of `examples/`; C5 keeps qualificatio
 - **Why:** the spec settles it; the code proved the map needed.
 - **Alternatives:** a second answer on terminate (contradicts §17.1).
 - **Shows in:** plan.md § P9a, design.md §4, `host-answers.ts`.
+
+## 5026 admits instantiated generic functions
+
+- **Question:** design §2 said 5026's admit list excludes instantiated generic functions; the code admitted them.
+- **Decided:** the code stands and design §2 was corrected: spec §5.1 admits a named function "with any type arguments it is given".
+- **Why:** the spec decides; excluding them would restrict the language.
+- **Alternatives:** change the code to exclude them (contradicts §5.1).
+- **Shows in:** design.md §2, P9b.
