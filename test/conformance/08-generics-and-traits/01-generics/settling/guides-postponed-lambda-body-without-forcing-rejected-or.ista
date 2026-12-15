@@ -1,0 +1,11 @@
+#@ outcome: 7
+# guides a postponed lambda body without forcing a rejected or constrained expected type
+fn applyTo<T, U: Comparable>(x: T, f: fn(T) -> U) -> U: f(x)
+fn mapSorted<T, U: Comparable>(xs: Array<T>, f: fn(T) -> U) -> Array<U>: [f(xs[0])]
+import * as runtime from '/std/runtime'
+live async fn main() -> Int: await runtime.run(runtime.id()) _main()
+ista async fn _main() -> Int:
+  const y: Int? = applyTo(1, fn x: x + 1)
+  const ys: Array<Int?> = mapSorted([2], fn x: x + 3)
+  (y ?? 0) + (ys[0] ?? 0)
+  #~^ 5406 `y`

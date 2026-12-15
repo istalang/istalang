@@ -1,0 +1,30 @@
+#@ outcome: "2:2:2:1:5:20:9:draft:42"
+# compiles and runs settled calls end to end
+import Json from '/std/json'
+type Status = "draft" | "sent" | "failed"
+fn pick<T>(a: T, b: T) -> T: a
+fn biggest<T: Comparable>(a: T, b: T) -> T: if a > b: a else: b
+fn sorted<T: Comparable>(xs: Array<T>) -> Array<T>: xs
+fn pair<T>(a: T, b: T) -> Array<T>: [a, b]
+struct Box<T> { value: T }
+fn single<T>(value: T) -> Box<T>: Box{value}
+fn holdsItem<T>(self: Array<T>, item: T) -> Bool: false
+import * as runtime from '/std/runtime'
+live async fn main() -> String: await runtime.run(runtime.id()) _main()
+ista async fn _main() -> String:
+  const vs = [10, 20]
+  const r1: Array<Result<Int, String>> = vs.map(Result.Ok)
+  const r2: Array<Result<Int, String>> = vs.map(fn x: Result.Ok(x + 1))
+  const r3: Array<Result<Int, String>> = vs.map(fn x: Ok(x + 2))
+  const ys: Array<Int?> = pair(1, 2)
+  const box: Box<Int?> = single(5)
+  const zs: Array<Int?> = sorted(vs)
+  const top: Int? = biggest(3, 9)
+  const status: Status = pick("draft", "sent")
+  const fields: Map<String, Json> = ["k": 42]
+  const j: Json = fields.get("k")
+  const jNum = match j:
+    case Int as n: n
+    case _: 0
+  `${r1.length()}:${r2.length()}:${r3.length()}:${ys[0] ?? 0}:${box.value ?? 0}:${zs[1] ?? 0}:${top ?? 0}:${status}:${jNum}`
+  #~^ 5406 `top`
