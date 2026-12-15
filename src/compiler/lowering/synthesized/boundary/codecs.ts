@@ -15,7 +15,7 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import {
   type FunctionInstance,
   substitutionOf,
-} from '../../../checker/surface/calls/witness-closing.ts';
+} from '../../../checker/surface/calls/witness-closing/index.ts';
 import type { DerivedForm, JsonDirection } from '../../../checker/surface/declared/json-form.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import type { Lowering } from '../../context.ts';

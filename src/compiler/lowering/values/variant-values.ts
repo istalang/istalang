@@ -16,7 +16,7 @@ import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import {
   type FunctionInstance,
   substitutionOf,
-} from '../../checker/surface/calls/witness-closing.ts';
+} from '../../checker/surface/calls/witness-closing/index.ts';
 import { variantNamedIn } from '../../checker/surface/fields/named-variants.ts';
 import type { AnyType, NominalType, Type, UnionType } from '../../checker/types/type/index.ts';
 import { constructedVariant } from '../../syntax/declarations/field-defaults.ts';

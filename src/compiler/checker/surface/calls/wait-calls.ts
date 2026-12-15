@@ -20,7 +20,7 @@ import { substitute } from '../../types/parts/substitution.ts';
 import type { Type } from '../../types/type/index.ts';
 import { wellKnownArguments } from '../../types/type/well-known.ts';
 import type { FunctionCall, ResolvedCall } from './resolved-call.ts';
-import { callSubstitution } from './witness-closing.ts';
+import { callSubstitution } from './witness-closing/index.ts';
 
 /** One case of a wait: the type of the value it is given, and the kind of its wait. */
 export interface WaitCase {

@@ -15,7 +15,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import { type Checker, checkProgram } from '../../check.ts';
 import type { TraitBoundRequirement } from './call-requirements.ts';
 import type { ResolvedCall } from './resolved-call.ts';
-import { closedInside } from './witness-closing.ts';
+import { closedInside } from './witness-closing/index.ts';
 
 const declarations = [
   'trait Shows:',

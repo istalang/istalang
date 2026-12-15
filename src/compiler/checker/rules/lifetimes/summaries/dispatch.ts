@@ -27,7 +27,7 @@ import {
   type RequirementCall,
   witnessCalls,
 } from '../../../surface/calls/resolved-call.ts';
-import { memberWitness } from '../../../surface/calls/witness-closing.ts';
+import { memberWitness } from '../../../surface/calls/witness-closing/index.ts';
 import type { FlowFunction, OperationOf } from '../../../surface/flow/flow-ir.ts';
 import {
   conversionParts,

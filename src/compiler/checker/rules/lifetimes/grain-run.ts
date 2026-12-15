@@ -25,7 +25,7 @@ import {
   callSubstitution,
   instanceOf,
   instanceWitness,
-} from '../../surface/calls/witness-closing.ts';
+} from '../../surface/calls/witness-closing/index.ts';
 import { isCloneFunction } from '../../surface/declared/clone-function.ts';
 import { givesFuture, keptParameters, referenceParameters } from '../../surface/flow/flow-graph.ts';
 import { boundKeyOf } from '../../types/identity/type-keys.ts';

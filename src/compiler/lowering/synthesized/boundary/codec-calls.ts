@@ -13,7 +13,7 @@
 
 import { derivedCodecs } from '../../../../foundation/language/well-known/codecs.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing.ts';
+import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing/index.ts';
 import type { JsonDirection } from '../../../checker/surface/declared/json-form.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import { type ClosedCall, closeCall } from '../../calls/closed-calls.ts';

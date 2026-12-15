@@ -6,8 +6,8 @@
  *
  * - **Semantics, not layout.** Calls stay as checked, generic: a call's type arguments may name the
  *   body's own type parameters, and a requirement call stays open, closed per instantiation by
- *   whoever reads it (surface/calls/witness-closing.ts). No register, offset or instance-specific
- *   shape.
+ *   whoever reads it (surface/calls/witness-closing/index.ts). No register, offset or
+ *   instance-specific shape.
  * - **Every value has a home and a site.** A name the body declares is a variable, one value for
  *   the whole function; anything else computed is a temporary of the node computing it, so a rule
  *   reports at the node. A name of a top-level constant, extern or context constant is a global.

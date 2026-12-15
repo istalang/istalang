@@ -27,7 +27,7 @@ type ParameterSource =
 /**
  * What a rest parameter collects: an argument, or an array collected of items in turn, which only
  * composing a call through a requirement makes: a witness's pack taking the required function's
- * rest parameter whole (witness-closing.ts).
+ * rest parameter whole (witness-closing/index.ts).
  */
 export type RestItem = PassedItem | CollectedItem;
 
