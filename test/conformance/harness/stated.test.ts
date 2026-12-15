@@ -116,6 +116,18 @@ describe('rewriting what a file states, as -u records it', () => {
     });
   });
 
+  it('keeps each line’s own line break, a lone CR or a CRLF, writing a marker after it', () => {
+    const text = 'fn main():\r  _ = f(a: 1, 2)\r\nfn f(a: Int, b: Int) -> Int: a\r';
+    const after = withMarkers(text, reportedBy(text));
+    expect(after).toBe(
+      'fn main():\r  _ = f(a: 1, 2)\r\n  #~^ 2050 `2`\r\nfn f(a: Int, b: Int) -> Int: a\r',
+    );
+    expect(fitOf(markersOf(after).matched, reportedBy(after))).toEqual({
+      unmarked: [],
+      unmatched: [],
+    });
+  });
+
   it('rewrites an ending directive to the ending a run showed', () => {
     const text = '#@ outcome: 1\nfn main(): 2\n';
     expect(withEnding(text, { outcome: '2' })).toBe('#@ outcome: 2\nfn main(): 2\n');

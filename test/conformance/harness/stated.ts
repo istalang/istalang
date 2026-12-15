@@ -18,7 +18,7 @@
  */
 
 import type { Diagnostic } from '../../../src/foundation/diagnostics/diagnostic.ts';
-import { lineMapOf } from '../../../src/foundation/text/line-map.ts';
+import { LineMap, lineMapOf, splitLines } from '../../../src/foundation/text/line-map.ts';
 import type { SourceText } from '../../../src/foundation/text/source-text.ts';
 import type { Span } from '../../../src/foundation/text/span.ts';
 import type { Ending } from '../../golden/observation.ts';
@@ -50,7 +50,7 @@ const tickRuns = /`+/gu;
 /** The directives among the leading comment lines of `text`. */
 export function directivesOf(text: string): Directives {
   const directives = new Map<string, string[]>();
-  for (const line of text.split('\n')) {
+  for (const line of splitLines(text)) {
     if (!line.startsWith('#')) {
       break;
     }
@@ -84,7 +84,7 @@ export function optedOutModes(directives: Directives): ReadonlySet<string> {
 export function markersOf(text: string): Markers {
   const matched: Marked[] = [];
   const expectedBySpec: Marked[] = [];
-  for (const [index, line] of text.split('\n').entries()) {
+  for (const [index, line] of splitLines(text).entries()) {
     for (const marker of lineMarkers(line, index)) {
       (marker.spec ? expectedBySpec : matched).push(marker.marked);
     }
@@ -129,11 +129,16 @@ function lineMarkers(line: string, index: number): readonly WrittenMarker[] {
  * `text` with its markers rewritten to name `reported`, as `-u` records them: each diagnostic's on
  * a line below the one it starts on, indented as that line, a line of markers holding none of the
  * spec's dropped first. A diagnostic never starts on a marker's line, so dropping one moves none.
+ * Lines are the language's (§2.1, `LineMap`), each kept with its own line break.
  */
 export function withMarkers(text: string, reported: readonly Marked[]): string {
-  return text
-    .split('\n')
-    .flatMap((line, index) => {
+  const lines = new LineMap(text);
+  const firstBreak = text.slice(lines.lineSpan(0).end, lines.lineStarts[1] ?? text.length);
+  return lines.lineStarts
+    .flatMap((start, index) => {
+      const { end } = lines.lineSpan(index);
+      const line = text.slice(start, end);
+      const ending = text.slice(end, lines.lineStarts[index + 1] ?? text.length);
       const markers = lineMarkers(line, index);
       if (markers.length > 0 && markers.every(({ spec }) => !spec)) {
         return [];
@@ -141,10 +146,13 @@ export function withMarkers(text: string, reported: readonly Marked[]): string {
       const added = reported
         .filter((marked) => marked.line === index)
         .map((marked) => `#~^ ${markerText(marked)}`);
+      if (added.length === 0) {
+        return [line + ending];
+      }
       const indent = leadingBlanks.exec(line)?.[0] ?? '';
-      return added.length === 0 ? [line] : [line, `${indent}${added.join(' ')}`];
+      return [line + (ending || firstBreak || '\n'), indent + added.join(' ') + ending];
     })
-    .join('\n');
+    .join('');
 }
 
 /**
