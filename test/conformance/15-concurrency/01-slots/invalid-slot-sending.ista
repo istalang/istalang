@@ -1,0 +1,16 @@
+#@ spec: §7.4
+# A slot is a handle of one instance, shared by its executions and persisted with it (§15.1): never
+# sendable (§7.4), so no spawned function captures or is passed one, and it meets no `Sendable`
+# bound. Its futures are handles too.
+
+ista async fn usesSlot(s: Slot<Int>) -> Int: 1
+ista fn spawnsWithSlot(s: Slot<Int>): _ = spawn usesSlot(s)
+#~^ 5644 `s`
+ista fn spawnsCapturingSlot(s: Slot<Int>): _ = spawn { await s.read() }
+#~^ 5644 `s`
+
+fn needsSendable<T: Sendable>(x: T): ()
+ista fn slotAsSendable(s: Slot<Int>): needsSendable(s)
+#~^ 5101 `needsSendable(s)`
+ista fn futureAsSendable(f: Future<Int, Ista>): needsSendable(f)
+#~^ 5101 `needsSendable(f)`
