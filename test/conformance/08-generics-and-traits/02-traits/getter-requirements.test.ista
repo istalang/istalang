@@ -1,0 +1,158 @@
+# a getter meets a field a trait requires (§8.2)
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+
+# reads through a type parameter and an any value, a struct's and a shared struct's handle
+trait HasSize:
+  size: Int
+struct Box:
+  items: Array<Int>
+fn get size(self: Box) -> Int: self.items.length()
+shared struct Lease:
+  n: Int
+fn get size(self: Lease) -> Int: self->n * 10
+struct Stored:
+  size: Int
+fn sizeOf<T: HasSize>(x: T) -> Int: x.size
+fn anySize(x: any(HasSize)) -> Int: x.size
+ista async fn readsThroughTypeParameterAnd() -> Array<Int>:
+  const box = Box{items: [1, 2]}
+  const lease = new Lease{n: 3}
+  const stored = Stored{size: 7}
+  [sizeOf(box), anySize(box), sizeOf(lease), anySize(lease), sizeOf(stored), anySize(stored)]
+
+# reads through a getter generic over its receiver, and in an array of any values
+trait HasSize2:
+  size: Int
+struct Box2:
+  items: Array<Int>
+fn get size(self: Box2) -> Int: self.items.length()
+shared struct Lease2:
+  n: Int
+fn get size(self: Lease2) -> Int: self->n * 10
+struct Stored2:
+  size: Int
+fn sizeOf2<T: HasSize2>(x: T) -> Int: x.size
+fn anySize2(x: any(HasSize2)) -> Int: x.size
+struct Bag<T>:
+  items: Array<T>
+fn get size<T>(self: Bag<T>) -> Int: self.items.length()
+ista async fn readsThroughGetterGenericOver() -> Array<Int>:
+  const all: Array<any(HasSize2)> = [Bag{items: ["a", "b", "c"]}, Box2{items: []}]
+  [sizeOf2(Bag{items: [true]}), ...all.map(anySize2)]
+
+# meets a generic trait at what its getter gives, and through `any` at what that stands for
+trait Source<T>:
+  value: T
+struct Box3:
+  n: Int
+fn get value(self: Box3) -> Int: self.n
+fn exact<S: Source<Int>>(s: S) -> Int: s.value
+fn wide(s: any(Source<Int?>)) -> Int: s.value ?? 0
+ista async fn meetsGenericTraitAtWhat() -> Array<Int>:
+  [exact(Box3{n: 1}), wide(Box3{n: 2})]
+
+# reads a field a trait requires before its functions, stored or by a getter
+trait Labelled:
+  size: Int
+  fn label(self: Self) -> String
+  weight: Int
+struct Kept:
+  size: Int
+  weight: Int
+fn label(self: Kept) -> String: "kept"
+struct Made:
+  n: Int
+fn get size(self: Made) -> Int: self.n
+fn get weight(self: Made) -> Int: self.n * 2
+fn label(self: Made) -> String: "made"
+fn read<T: Labelled>(x: T) -> String: `${x.label()} ${x.size} ${x.weight}`
+fn readAny(x: any(Labelled)) -> String: `${x.label()} ${x.size} ${x.weight}`
+ista async fn readsFieldTraitRequiresBefore() -> Array<String>:
+  [read(Kept{size: 1, weight: 2}), readAny(Kept{size: 3, weight: 4}), read(Made{n: 5}), readAny(Made{n: 6})]
+
+# takes a getter written as one as the same requirement as a field (proposal 22, Rule 1)
+trait Labelled2:
+  fn get size(self: Self) -> Int
+  fn label(self: Self) -> String
+  weight: Int
+struct Kept2:
+  size: Int
+  weight: Int
+fn label(self: Kept2) -> String: "kept"
+struct Made2:
+  n: Int
+fn get size(self: Made2) -> Int: self.n
+fn get weight(self: Made2) -> Int: self.n * 2
+fn label(self: Made2) -> String: "made"
+fn read2<T: Labelled2>(x: T) -> String: `${x.label()} ${x.size} ${x.weight}`
+fn readAny2(x: any(Labelled2)) -> String: `${x.label()} ${x.size} ${x.weight}`
+ista async fn takesGetterWrittenAsOne() -> Array<String>:
+  [read2(Kept2{size: 1, weight: 2}), readAny2(Made2{n: 6})]
+
+# reads and writes a field a struct constraint names as stored, a trait requiring it too
+trait HasSize3:
+  size: Int
+struct Box4:
+  items: Array<Int>
+fn get size(self: Box4) -> Int: self.items.length()
+shared struct Lease3:
+  n: Int
+fn get size(self: Lease3) -> Int: self->n * 10
+struct Stored3:
+  size: Int
+fn sizeOf3<T: HasSize3>(x: T) -> Int: x.size
+fn anySize3(x: any(HasSize3)) -> Int: x.size
+fn grown<T: HasSize3 & { size: exactly Int }>(x: T) -> T:
+  let y = x
+  y.size += 1
+  y
+ista async fn readsAndWritesFieldStruct() -> Int:
+  grown(Stored3{size: 1}).size
+
+# reads at the meet of the traits requiring it, a field and a getter alike
+trait A:
+  fn get x(self: Self) -> Int
+trait B:
+  x: Int?
+struct Stored4:
+  x: 1
+struct Made3:
+  n: Int
+fn get x(self: Made3) -> 1: 1
+fn bump<T: A & B>(t: T) -> Int: t.x + 1
+ista async fn readsAtMeetTraitsRequiring() -> Array<Int>:
+  [bump(Stored4{x: 1}), bump(Made3{n: 9})]
+
+@Suite{"a getter meets a field a trait requires (§8.2)"}
+fn suite() -> Array<Test>: [
+  test(
+    "reads through a type parameter and an any value, a struct's and a shared struct's handle"
+    async fn(): assertEq(await readsThroughTypeParameterAnd(), [2, 2, 30, 30, 7, 7])
+  )
+  test(
+    "reads through a getter generic over its receiver, and in an array of any values"
+    async fn(): assertEq(await readsThroughGetterGenericOver(), [1, 3, 0])
+  )
+  test(
+    "meets a generic trait at what its getter gives, and through `any` at what that stands for"
+    async fn(): assertEq(await meetsGenericTraitAtWhat(), [1, 2])
+  )
+  test(
+    "reads a field a trait requires before its functions, stored or by a getter"
+    async fn(): assertEq(await readsFieldTraitRequiresBefore(), ["kept 1 2", "kept 3 4", "made 5 10", "made 6 12"])
+  )
+  test(
+    "takes a getter written as one as the same requirement as a field (proposal 22, Rule 1)"
+    async fn(): assertEq(await takesGetterWrittenAsOne(), ["kept 1 2", "made 6 12"])
+  )
+  test(
+    "reads and writes a field a struct constraint names as stored, a trait requiring it too"
+    async fn(): assertEq(await readsAndWritesFieldStruct(), 2)
+  )
+  test(
+    "reads at the meet of the traits requiring it, a field and a getter alike"
+    async fn(): assertEq(await readsAtMeetTraitsRequiring(), [2, 2])
+  )
+]

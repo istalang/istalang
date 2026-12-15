@@ -1,0 +1,138 @@
+# conversions composing inside types (§4.1, §5.2, §8.1, §6.4, §4.5)
+
+import assertEq, Suite, Test, test from '/std/testing'
+import * as json from "/std/json"
+import * as time from "/std/time"
+
+
+# converts `Array<Int>` into `Array<Int?>`, persists across a commit, and round-trips through JSON
+ista async fn convertsArrayIntIntoArray() -> String:
+  const ints: Array<Int> = [10, 20, 30]
+  const opts: Array<Int?> = ints
+  await time.delay(1ms)
+  const text = json.stringify(opts)
+  const decoded = match json.parse<Array<Int?>>(text):
+    case Ok(xs): (xs[0] ?? 0) + (xs[1] ?? 0) + (xs[2] ?? 0)
+    case Err(_): -1
+  `${text}:${decoded}`
+
+# converts contravariant structs, function parameters/results, and async fits inside containers
+struct Sink<T> { take: fn(T) -> Int }
+fn handleOpt(x: Int?) -> Int: (x ?? 5) * 2
+ista async fn convertsContravariantStructsFunctionParameters() -> Int:
+  const sOpt: Sink<Int?> = Sink{take: handleOpt}
+  const sInt: Sink<Int> = sOpt
+  const f: ista async fn(Int) -> Int? = handleOpt
+  const fs: Array<ista async fn(Int) -> Int?> = [handleOpt]
+  (sInt.take)(3) + ((await f(4)) ?? 0) + ((await fs[0](6)) ?? 0)
+
+# keeps one-element tuple conversions at the top only, including for recursive tuple aliases in unions
+type SingleBox = (Array<SingleBox>,)
+type List = { head: Int, tail: List? }
+struct Node { tail: List?, head: Int }
+const topList: List? = Node{tail: none, head: 9}
+ista async fn keepsOneElementTupleConversions() -> Int:
+  const xs: Array<SingleBox> = []
+  const optBox: SingleBox? = xs
+  const count = match optBox:
+    case None: -1
+    case (items,): items.length()
+  count + (topList?.head ?? 0)
+
+# converts recursive `Tree<T>`, `List<T>`, and nested containers into `Json` and wider recursive types
+type Tree<T> = T | Array<Tree<T>>
+type List2<T> = { head: T, tail: List2<T>? }
+struct Pixel { y: Int, x: Int }
+type Point = { x: Int?, y: Int? }
+fn sumTree(t: Tree<Int?>) -> Int:
+  match t:
+    case Array<Tree<Int?>> as kids:
+      let s = 0
+      for k in kids: s += sumTree(k)
+      s
+    case n: n ?? 0
+fn sumList(l: List2<Int?>?) -> Int:
+  match l:
+    case None: 0
+    case node: (node.head ?? 0) + sumList(node.tail)
+ista async fn convertsRecursiveTreeTList() -> String:
+  const tree: Tree<Int> = [1, [2, 3]]
+  const wideTree: Tree<Int?> = tree
+  const asJson: json.Json = tree
+  const list: List2<Int> = struct{head: 4, tail: struct{head: 5, tail: none}}
+  const wideList: List2<Int?> = list
+  const pixels: Tree<Pixel> = [Pixel{y: 2, x: 1}]
+  const points: Tree<Point> = pixels
+  const pt = match points:
+    case Array<Tree<Point>> as xs:
+      match xs[0]:
+        case Point as p: (p.x ?? 0) + (p.y ?? 0)
+        case _: 0
+    case _: 0
+  `${sumTree(wideTree)}:${json.stringify(asJson)}:${sumList(wideList)}:${pt}`
+
+# commutes generic union-part conversions with instantiation when the target union collapses
+struct Box<T> { value: T }
+fn widenUnion<T>(x: T | Array<Int>) -> T | Array<Int?>: x
+fn widenBoxed<T>(b: Box<T | Array<Int>>) -> Box<T | Array<Int?>>: b
+ista async fn commutesGenericUnionPartConversions() -> Int:
+  const xs: Array<Int?> = widenUnion<Array<Int?>>([10, 20])
+  const bx: Box<Array<Int?>> = widenBoxed<Array<Int?>>(Box{value: [30]})
+  (xs[0] ?? 0) + (xs[1] ?? 0) + (bx.value[0] ?? 0)
+
+# converts top-level constants part by part, including unions of literals to their base
+type Status = "draft" | "sent"
+const statuses: Array<Status> = ["draft", "sent"]
+const strings: Array<String> = statuses
+ista async fn convertsTopLevelConstantsPart() -> String:
+  `${strings[0]}:${strings[1]}`
+
+# compares structs, variants, and collections widened without layout change equal to freshly built ones
+struct Box2<T> { value: T }
+enum Choice<T> { Pick(value: T), Empty }
+ista async fn comparesStructsVariantsAndCollections() -> String:
+  const bLit: Box2<"s"> = Box2{value: "s"}
+  const bWide: Box2<String> = bLit
+  const bFresh: Box2<String> = Box2{value: "s"}
+  let map: Map<Box2<String>, Int> = [bWide: 1]
+  map[bFresh] = 2
+  const cLit: Choice<"s"> = Choice.Pick("s")
+  const cWide: Choice<String> = cLit
+  const cFresh: Choice<String> = Choice.Pick("s")
+  let cMap: Map<Choice<String>, Int> = [cWide: 10]
+  cMap[cFresh] = 20
+  const arrLit: Array<Box2<"s">> = [bLit]
+  const arrWide: Array<Box2<String>> = arrLit
+  `${bWide == bFresh}:${map.size()}:${map[bWide]}:${cWide == cFresh}:${cMap.size()}:${cMap[cWide]}:${arrWide == [bFresh]}`
+
+@Suite{"conversions composing inside types (§4.1, §5.2, §8.1, §6.4, §4.5)"}
+fn suite() -> Array<Test>: [
+  test(
+    "converts `Array<Int>` into `Array<Int?>`, persists across a commit, and round-trips through JSON"
+    async fn(): assertEq(await convertsArrayIntIntoArray(), "[10,20,30]:60")
+  )
+  test(
+    "converts contravariant structs, function parameters/results, and async fits inside containers"
+    async fn(): assertEq(await convertsContravariantStructsFunctionParameters(), 26)
+  )
+  test(
+    "keeps one-element tuple conversions at the top only, including for recursive tuple aliases in unions"
+    async fn(): assertEq(await keepsOneElementTupleConversions(), 9)
+  )
+  test(
+    "converts recursive `Tree<T>`, `List<T>`, and nested containers into `Json` and wider recursive types"
+    async fn(): assertEq(await convertsRecursiveTreeTList(), "6:[1,[2,3]]:9:3")
+  )
+  test(
+    "commutes generic union-part conversions with instantiation when the target union collapses"
+    async fn(): assertEq(await commutesGenericUnionPartConversions(), 60)
+  )
+  test(
+    "converts top-level constants part by part, including unions of literals to their base"
+    async fn(): assertEq(await convertsTopLevelConstantsPart(), "draft:sent")
+  )
+  test(
+    "compares structs, variants, and collections widened without layout change equal to freshly built ones"
+    async fn(): assertEq(await comparesStructsVariantsAndCollections(), "true:1:2:true:1:20:true")
+  )
+]

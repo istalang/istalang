@@ -1,7 +1,0 @@
-# postponed arguments and bounds propagation
-
-# guides a postponed lambda body without forcing a rejected or constrained expected type
-fn mapOne<T, U>(x: T, f: fn(T) -> U) -> U: f(x)
-fn main():
-  const s: String = mapOne(1, fn x: x + 1)
-  #~^ 5001 `mapOne(1, fn x: x + 1)`

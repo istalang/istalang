@@ -1,0 +1,16 @@
+# a value put into a union member written with a type parameter
+
+import Encodable from '/std/json'
+
+# reads T off a held closure, off each of several arguments, and rejects results that disagree
+type Thunk<T> = inert fn() -> T
+fn value<T: Encodable>(e: T | Thunk<T>) -> Array<T>: []
+fn pick<T>(e: T | Thunk<T>) -> Array<T>: []
+fn pickReversed<T>(e: Thunk<T> | T) -> Array<T>: []
+fn both<T: Encodable>(e: T | Thunk<T>, f: T | Thunk<T>) -> Array<T>: []
+fn within<T within Int | String>(e: T | Thunk<T>) -> Array<T>: []
+struct Point { x: Int }
+fn shaped<T: { x: Int }>(e: T | Thunk<T>) -> Array<T>: []
+fn uses(held: Thunk<Int>, text: Thunk<String>):
+  const j: Array<Int> = both(1, text)
+  #~^ 5100 `both(1, text)`

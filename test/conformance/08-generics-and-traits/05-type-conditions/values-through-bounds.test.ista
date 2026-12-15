@@ -1,0 +1,239 @@
+# a program reading values through bounds
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+
+# runs alike for a type exact and one converted into its bound
+struct Box<T> { v: T }
+struct Item { value: Int }
+struct Opt { value: Int? }
+struct Chain { next: Chain?, n: Int }
+struct Point { x: Int, y: Int }
+struct Meta { id: Int }
+struct Doc { meta: Meta? }
+struct Ints { value: Array<Int> }
+fn upcast<U, T: U>(t: T) -> U: t
+fn widened<T: Int?>(t: T) -> Int?: t
+fn boxed<V, T: Box<V>>(t: T) -> Box<V>: t
+fn items<V, T: Array<V>>(t: T) -> Array<V?>: t
+fn chained<U, V: U, T: V>(t: T) -> U: t
+fn get<V, S: { value: V }>(s: S) -> V: s.value
+fn following<U, T: { next: U? }>(t: T) -> U?: t.next
+fn getOpt<S: { value: Int? }>(s: S) -> Int?: s.value
+fn orZero<T: Int?>(t: T) -> Int:
+  if t is none: 0 else: t
+fn metaId<S: { meta: { id: Int }? }>(s: S) -> Int?: s.meta?.id
+fn metaOr<S: { meta: { id: Int }? }>(s: S) -> Int:
+  if s.meta is none: 0 else: s.meta.id
+fn pointX<T: Point?>(t: T) -> Int?: t?.x
+fn shapeId<T: { id: Int }?>(t: T) -> Int?: t?.id
+fn headOf<V, S: { value: Array<V> }>(s: S) -> V: s.value[0]
+fn head<T>(a: Array<T>) -> T: a[0]
+fn headOfAll<A: Array<Int>>(a: A) -> Int: head(a)
+ista async fn runsAlikeForTypeExact() -> String:
+  `${upcast<Int?, Int>(1)} ${widened(2)} ${widened(none)} ${items<Int, Array<Int>>([1, 2])[1]}`
+
+struct Box2<T> { v: T }
+struct Item2 { value: Int }
+struct Opt2 { value: Int? }
+struct Chain2 { next: Chain2?, n: Int }
+struct Point2 { x: Int, y: Int }
+struct Meta2 { id: Int }
+struct Doc2 { meta: Meta2? }
+struct Ints2 { value: Array<Int> }
+fn upcast2<U, T: U>(t: T) -> U: t
+fn widened2<T: Int?>(t: T) -> Int?: t
+fn boxed2<V, T: Box2<V>>(t: T) -> Box2<V>: t
+fn items2<V, T: Array<V>>(t: T) -> Array<V?>: t
+fn chained2<U, V: U, T: V>(t: T) -> U: t
+fn get2<V, S: { value: V }>(s: S) -> V: s.value
+fn following2<U, T: { next: U? }>(t: T) -> U?: t.next
+fn getOpt2<S: { value: Int? }>(s: S) -> Int?: s.value
+fn orZero2<T: Int?>(t: T) -> Int:
+  if t is none: 0 else: t
+fn metaId2<S: { meta: { id: Int }? }>(s: S) -> Int?: s.meta?.id
+fn metaOr2<S: { meta: { id: Int }? }>(s: S) -> Int:
+  if s.meta is none: 0 else: s.meta.id
+fn pointX2<T: Point2?>(t: T) -> Int?: t?.x
+fn shapeId2<T: { id: Int }?>(t: T) -> Int?: t?.id
+fn headOf2<V, S: { value: Array<V> }>(s: S) -> V: s.value[0]
+fn head2<T>(a: Array<T>) -> T: a[0]
+fn headOfAll2<A: Array<Int>>(a: A) -> Int: head2(a)
+ista async fn runsAlikeForTypeExact2() -> String:
+  `${chained2<Int?, Int?, Int>(4)} ${chained2<Int?, Int?, Int?>(none)}`
+
+struct Box3<T> { v: T }
+struct Item3 { value: Int }
+struct Opt3 { value: Int? }
+struct Chain3 { next: Chain3?, n: Int }
+struct Point3 { x: Int, y: Int }
+struct Meta3 { id: Int }
+struct Doc3 { meta: Meta3? }
+struct Ints3 { value: Array<Int> }
+fn upcast3<U, T: U>(t: T) -> U: t
+fn widened3<T: Int?>(t: T) -> Int?: t
+fn boxed3<V, T: Box3<V>>(t: T) -> Box3<V>: t
+fn items3<V, T: Array<V>>(t: T) -> Array<V?>: t
+fn chained3<U, V: U, T: V>(t: T) -> U: t
+fn get3<V, S: { value: V }>(s: S) -> V: s.value
+fn following3<U, T: { next: U? }>(t: T) -> U?: t.next
+fn getOpt3<S: { value: Int? }>(s: S) -> Int?: s.value
+fn orZero3<T: Int?>(t: T) -> Int:
+  if t is none: 0 else: t
+fn metaId3<S: { meta: { id: Int }? }>(s: S) -> Int?: s.meta?.id
+fn metaOr3<S: { meta: { id: Int }? }>(s: S) -> Int:
+  if s.meta is none: 0 else: s.meta.id
+fn pointX3<T: Point3?>(t: T) -> Int?: t?.x
+fn shapeId3<T: { id: Int }?>(t: T) -> Int?: t?.id
+fn headOf3<V, S: { value: Array<V> }>(s: S) -> V: s.value[0]
+fn head3<T>(a: Array<T>) -> T: a[0]
+fn headOfAll3<A: Array<Int>>(a: A) -> Int: head3(a)
+ista async fn runsAlikeForTypeExact3() -> String:
+  `${get3<Int, Item3>(Item3{value: 3})} ${following3<Chain3, Chain3>(Chain3{next: Chain3{next: none, n: 5}, n: 4})?.n}`
+
+struct Box4<T> { v: T }
+struct Item4 { value: Int }
+struct Opt4 { value: Int? }
+struct Chain4 { next: Chain4?, n: Int }
+struct Point4 { x: Int, y: Int }
+struct Meta4 { id: Int }
+struct Doc4 { meta: Meta4? }
+struct Ints4 { value: Array<Int> }
+fn upcast4<U, T: U>(t: T) -> U: t
+fn widened4<T: Int?>(t: T) -> Int?: t
+fn boxed4<V, T: Box4<V>>(t: T) -> Box4<V>: t
+fn items4<V, T: Array<V>>(t: T) -> Array<V?>: t
+fn chained4<U, V: U, T: V>(t: T) -> U: t
+fn get4<V, S: { value: V }>(s: S) -> V: s.value
+fn following4<U, T: { next: U? }>(t: T) -> U?: t.next
+fn getOpt4<S: { value: Int? }>(s: S) -> Int?: s.value
+fn orZero4<T: Int?>(t: T) -> Int:
+  if t is none: 0 else: t
+fn metaId4<S: { meta: { id: Int }? }>(s: S) -> Int?: s.meta?.id
+fn metaOr4<S: { meta: { id: Int }? }>(s: S) -> Int:
+  if s.meta is none: 0 else: s.meta.id
+fn pointX4<T: Point4?>(t: T) -> Int?: t?.x
+fn shapeId4<T: { id: Int }?>(t: T) -> Int?: t?.id
+fn headOf4<V, S: { value: Array<V> }>(s: S) -> V: s.value[0]
+fn head4<T>(a: Array<T>) -> T: a[0]
+fn headOfAll4<A: Array<Int>>(a: A) -> Int: head4(a)
+ista async fn runsAlikeForTypeExact4() -> String:
+  `${getOpt4(Item4{value: 3})} ${getOpt4(Opt4{value: none})} ${getOpt4(Opt4{value: 9})}`
+
+struct Box5<T> { v: T }
+struct Item5 { value: Int }
+struct Opt5 { value: Int? }
+struct Chain5 { next: Chain5?, n: Int }
+struct Point5 { x: Int, y: Int }
+struct Meta5 { id: Int }
+struct Doc5 { meta: Meta5? }
+struct Ints5 { value: Array<Int> }
+fn upcast5<U, T: U>(t: T) -> U: t
+fn widened5<T: Int?>(t: T) -> Int?: t
+fn boxed5<V, T: Box5<V>>(t: T) -> Box5<V>: t
+fn items5<V, T: Array<V>>(t: T) -> Array<V?>: t
+fn chained5<U, V: U, T: V>(t: T) -> U: t
+fn get5<V, S: { value: V }>(s: S) -> V: s.value
+fn following5<U, T: { next: U? }>(t: T) -> U?: t.next
+fn getOpt5<S: { value: Int? }>(s: S) -> Int?: s.value
+fn orZero5<T: Int?>(t: T) -> Int:
+  if t is none: 0 else: t
+fn metaId5<S: { meta: { id: Int }? }>(s: S) -> Int?: s.meta?.id
+fn metaOr5<S: { meta: { id: Int }? }>(s: S) -> Int:
+  if s.meta is none: 0 else: s.meta.id
+fn pointX5<T: Point5?>(t: T) -> Int?: t?.x
+fn shapeId5<T: { id: Int }?>(t: T) -> Int?: t?.id
+fn headOf5<V, S: { value: Array<V> }>(s: S) -> V: s.value[0]
+fn head5<T>(a: Array<T>) -> T: a[0]
+fn headOfAll5<A: Array<Int>>(a: A) -> Int: head5(a)
+ista async fn runsAlikeForTypeExact5() -> String:
+  `${orZero5(5)} ${orZero5(none)} ${metaId5(Doc5{meta: Meta5{id: 3}})} ${metaOr5(Doc5{meta: none})} ${metaOr5(Doc5{meta: Meta5{id: 4}})}`
+
+struct Box6<T> { v: T }
+struct Item6 { value: Int }
+struct Opt6 { value: Int? }
+struct Chain6 { next: Chain6?, n: Int }
+struct Point6 { x: Int, y: Int }
+struct Meta6 { id: Int }
+struct Doc6 { meta: Meta6? }
+struct Ints6 { value: Array<Int> }
+fn upcast6<U, T: U>(t: T) -> U: t
+fn widened6<T: Int?>(t: T) -> Int?: t
+fn boxed6<V, T: Box6<V>>(t: T) -> Box6<V>: t
+fn items6<V, T: Array<V>>(t: T) -> Array<V?>: t
+fn chained6<U, V: U, T: V>(t: T) -> U: t
+fn get6<V, S: { value: V }>(s: S) -> V: s.value
+fn following6<U, T: { next: U? }>(t: T) -> U?: t.next
+fn getOpt6<S: { value: Int? }>(s: S) -> Int?: s.value
+fn orZero6<T: Int?>(t: T) -> Int:
+  if t is none: 0 else: t
+fn metaId6<S: { meta: { id: Int }? }>(s: S) -> Int?: s.meta?.id
+fn metaOr6<S: { meta: { id: Int }? }>(s: S) -> Int:
+  if s.meta is none: 0 else: s.meta.id
+fn pointX6<T: Point6?>(t: T) -> Int?: t?.x
+fn shapeId6<T: { id: Int }?>(t: T) -> Int?: t?.id
+fn headOf6<V, S: { value: Array<V> }>(s: S) -> V: s.value[0]
+fn head6<T>(a: Array<T>) -> T: a[0]
+fn headOfAll6<A: Array<Int>>(a: A) -> Int: head6(a)
+ista async fn runsAlikeForTypeExact6() -> String:
+  `${shapeId6(Meta6{id: 2})} ${shapeId6(none)} ${pointX6(none)} ${pointX6(Point6{x: 6, y: 0})} ${headOf6<Int, Ints6>(Ints6{value: [7]})} ${headOfAll6([8])}`
+
+# runs
+struct Point7 { x: Int, y: Int }
+fn f<T: Point7>(t: T) -> Int: t.x + t.y
+ista async fn runs() -> String:
+  `${f(Point7{x: 1, y: 2})} ${f(Point7{x: 4, y: 5})}`
+
+struct Point8 { x: Int, y: Int }
+fn f2<T: Point8?>(t: T) -> Int:
+  if t is none: 0 else: t.x
+ista async fn runs2() -> String:
+  `${f2(Point8{x: 1, y: 2})} ${f2(none)}`
+
+struct Point9 { x: Int, y: Int }
+fn f3<T: Point9?>(t: T) -> Int:
+  match t:
+    case Point9: t.y
+    case None: 7
+ista async fn runs3() -> String:
+  `${f3(Point9{x: 1, y: 2})} ${f3(none)}`
+
+@Suite{"a program reading values through bounds"}
+fn suite() -> Array<Test>: [
+  test(
+    "runs alike for a type exact and one converted into its bound: `${upcast<Int?, Int>(1)} ${widened(2)} ${widened(none)} ${items<Int, Array<Int>>([1, 2])[1]}`"
+    async fn(): assertEq(await runsAlikeForTypeExact(), "1 2 none 2")
+  )
+  test(
+    "runs alike for a type exact and one converted into its bound: `${chained<Int?, Int?, Int>(4)} ${chained<Int?, Int?, Int?>(none)}`"
+    async fn(): assertEq(await runsAlikeForTypeExact2(), "4 none")
+  )
+  test(
+    "runs alike for a type exact and one converted into its bound: `${get<Int, Item>(Item{value: 3})} ${following<Chain, Chain>(Chain{next: Chain{next: none, n: 5}, n: 4})?.n}`"
+    async fn(): assertEq(await runsAlikeForTypeExact3(), "3 5")
+  )
+  test(
+    "runs alike for a type exact and one converted into its bound: `${getOpt(Item{value: 3})} ${getOpt(Opt{value: none})} ${getOpt(Opt{value: 9})}`"
+    async fn(): assertEq(await runsAlikeForTypeExact4(), "3 none 9")
+  )
+  test(
+    "runs alike for a type exact and one converted into its bound: `${orZero(5)} ${orZero(none)} ${metaId(Doc{meta: Meta{id: 3}})} ${metaOr(Doc{meta: none})} ${metaOr(Doc{meta: Meta{id: 4}})}`"
+    async fn(): assertEq(await runsAlikeForTypeExact5(), "5 0 3 0 4")
+  )
+  test(
+    "runs alike for a type exact and one converted into its bound: `${shapeId(Meta{id: 2})} ${shapeId(none)} ${pointX(none)} ${pointX(Point{x: 6, y: 0})} ${headOf<Int, Ints>(Ints{value: [7]})} ${headOfAll([8])}`"
+    async fn(): assertEq(await runsAlikeForTypeExact6(), "2 none none 6 7 8")
+  )
+  test(
+    "runs `${f(Point{x: 1, y: 2})} ${f(Point{x: 4, y: 5})}`"
+    async fn(): assertEq(await runs(), "3 9")
+  )
+  test(
+    "runs `${f(Point{x: 1, y: 2})} ${f(none)}`"
+    async fn(): assertEq(await runs2(), "1 0")
+  )
+  test(
+    "runs `${f(Point{x: 1, y: 2})} ${f(none)}`"
+    async fn(): assertEq(await runs3(), "2 7")
+  )
+]

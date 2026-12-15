@@ -1,0 +1,1078 @@
+# a value of a parameter
+
+# is a value of the type it is within
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Pixel { x: Int, y: Int }
+struct Label { title: String }
+struct Line { a: Point, b: Point }
+struct Link { next: Link? }
+struct Box<T> { v: T }
+struct Gen<A> { a: A, b: A }
+shared struct Lease { id: Int }
+type Status = "draft" | "sent"
+type Pt = Point
+fn name(self: Label) -> String: self.title
+fn upcast<U, T: U>(t: T) -> U: t
+
+trait Named2 { fn name(self: Self) -> String }
+struct Point2 { x: Int, y: Int }
+struct Point32 { x: Int, y: Int, z: Int }
+struct Pixel2 { x: Int, y: Int }
+struct Label2 { title: String }
+struct Line2 { a: Point2, b: Point2 }
+struct Link2 { next: Link2? }
+struct Box2<T> { v: T }
+struct Gen2<A> { a: A, b: A }
+shared struct Lease2 { id: Int }
+type Status2 = "draft" | "sent"
+type Pt2 = Point2
+fn name(self: Label2) -> String: self.title
+fn widened<T: Int?>(t: T) -> Int?: t
+
+trait Named3 { fn name(self: Self) -> String }
+struct Point4 { x: Int, y: Int }
+struct Point33 { x: Int, y: Int, z: Int }
+struct Pixel3 { x: Int, y: Int }
+struct Label3 { title: String }
+struct Line3 { a: Point4, b: Point4 }
+struct Link3 { next: Link3? }
+struct Box3<T> { v: T }
+struct Gen3<A> { a: A, b: A }
+shared struct Lease3 { id: Int }
+type Status3 = "draft" | "sent"
+type Pt3 = Point4
+fn name(self: Label3) -> String: self.title
+fn boxed<V, T: Box3<V>>(t: T) -> Box3<V>: t
+
+trait Named4 { fn name(self: Self) -> String }
+struct Point5 { x: Int, y: Int }
+struct Point34 { x: Int, y: Int, z: Int }
+struct Pixel4 { x: Int, y: Int }
+struct Label4 { title: String }
+struct Line4 { a: Point5, b: Point5 }
+struct Link4 { next: Link4? }
+struct Box4<T> { v: T }
+struct Gen4<A> { a: A, b: A }
+shared struct Lease4 { id: Int }
+type Status4 = "draft" | "sent"
+type Pt4 = Point5
+fn name(self: Label4) -> String: self.title
+fn items<V, T: Array<V>>(t: T) -> Array<V?>: t
+
+trait Named5 { fn name(self: Self) -> String }
+struct Point6 { x: Int, y: Int }
+struct Point35 { x: Int, y: Int, z: Int }
+struct Pixel5 { x: Int, y: Int }
+struct Label5 { title: String }
+struct Line5 { a: Point6, b: Point6 }
+struct Link5 { next: Link5? }
+struct Box5<T> { v: T }
+struct Gen5<A> { a: A, b: A }
+shared struct Lease5 { id: Int }
+type Status5 = "draft" | "sent"
+type Pt5 = Point6
+fn name(self: Label5) -> String: self.title
+fn chained<U, V: U, T: V>(t: T) -> U: t
+
+trait Named6 { fn name(self: Self) -> String }
+struct Point7 { x: Int, y: Int }
+struct Point36 { x: Int, y: Int, z: Int }
+struct Pixel6 { x: Int, y: Int }
+struct Label6 { title: String }
+struct Line6 { a: Point7, b: Point7 }
+struct Link6 { next: Link6? }
+struct Box6<T> { v: T }
+struct Gen6<A> { a: A, b: A }
+shared struct Lease6 { id: Int }
+type Status6 = "draft" | "sent"
+type Pt6 = Point7
+fn name(self: Label6) -> String: self.title
+fn upcast2<U, T within U>(t: T) -> U?: t
+
+trait Named7 { fn name(self: Self) -> String }
+struct Point8 { x: Int, y: Int }
+struct Point37 { x: Int, y: Int, z: Int }
+struct Pixel7 { x: Int, y: Int }
+struct Label7 { title: String }
+struct Line7 { a: Point8, b: Point8 }
+struct Link7 { next: Link7? }
+struct Box7<T> { v: T }
+struct Gen7<A> { a: A, b: A }
+shared struct Lease7 { id: Int }
+type Status7 = "draft" | "sent"
+type Pt7 = Point8
+fn name(self: Label7) -> String: self.title
+fn kept<U, T: U>(t: T) -> U:
+  const u: U = t
+  u
+
+# is no value of a type it isn’t within
+trait Named8 { fn name(self: Self) -> String }
+struct Point9 { x: Int, y: Int }
+struct Point38 { x: Int, y: Int, z: Int }
+struct Pixel8 { x: Int, y: Int }
+struct Label8 { title: String }
+struct Line8 { a: Point9, b: Point9 }
+struct Link8 { next: Link8? }
+struct Box8<T> { v: T }
+struct Gen8<A> { a: A, b: A }
+shared struct Lease8 { id: Int }
+type Status8 = "draft" | "sent"
+type Pt8 = Point9
+fn name(self: Label8) -> String: self.title
+fn upcast3<U, T>(t: T) -> U: t
+#~^ 5001 `t`
+
+trait Named9 { fn name(self: Self) -> String }
+struct Point10 { x: Int, y: Int }
+struct Point39 { x: Int, y: Int, z: Int }
+struct Pixel9 { x: Int, y: Int }
+struct Label9 { title: String }
+struct Line9 { a: Point10, b: Point10 }
+struct Link9 { next: Link9? }
+struct Box9<T> { v: T }
+struct Gen9<A> { a: A, b: A }
+shared struct Lease9 { id: Int }
+type Status9 = "draft" | "sent"
+type Pt9 = Point10
+fn name(self: Label9) -> String: self.title
+fn narrowed<T: Int?>(t: T) -> Int: t
+#~^ 5001 `t`
+
+trait Named10 { fn name(self: Self) -> String }
+struct Point11 { x: Int, y: Int }
+struct Point310 { x: Int, y: Int, z: Int }
+struct Pixel10 { x: Int, y: Int }
+struct Label10 { title: String }
+struct Line10 { a: Point11, b: Point11 }
+struct Link10 { next: Link10? }
+struct Box10<T> { v: T }
+struct Gen10<A> { a: A, b: A }
+shared struct Lease10 { id: Int }
+type Status10 = "draft" | "sent"
+type Pt10 = Point11
+fn name(self: Label10) -> String: self.title
+fn reversed<U, T: U>(u: U) -> T: u
+#~^ 5001 `u`
+
+# is a value of the type its requirement bounds it by
+trait Named11 { fn name(self: Self) -> String }
+struct Point12 { x: Int, y: Int }
+struct Point311 { x: Int, y: Int, z: Int }
+struct Pixel11 { x: Int, y: Int }
+struct Label11 { title: String }
+struct Line11 { a: Point12, b: Point12 }
+struct Link11 { next: Link11? }
+struct Box11<T> { v: T }
+struct Gen11<A> { a: A, b: A }
+shared struct Lease11 { id: Int }
+type Status11 = "draft" | "sent"
+type Pt11 = Point12
+fn name(self: Label11) -> String: self.title
+trait HasItem:
+  type Item: Int?
+  fn item(self: Self) -> Self.Item
+fn f<T: HasItem>(t: T) -> Int?: t.item()
+
+trait Named12 { fn name(self: Self) -> String }
+struct Point13 { x: Int, y: Int }
+struct Point312 { x: Int, y: Int, z: Int }
+struct Pixel12 { x: Int, y: Int }
+struct Label12 { title: String }
+struct Line12 { a: Point13, b: Point13 }
+struct Link12 { next: Link12? }
+struct Box12<T> { v: T }
+struct Gen12<A> { a: A, b: A }
+shared struct Lease12 { id: Int }
+type Status12 = "draft" | "sent"
+type Pt12 = Point13
+fn name(self: Label12) -> String: self.title
+trait HasItem2:
+  type Item within Int?
+  fn item(self: Self) -> Self.Item
+fn f2<T: HasItem2>(t: T) -> Int?: t.item()
+
+# is a value of the entry’s bound
+trait Named13 { fn name(self: Self) -> String }
+struct Point14 { x: Int, y: Int }
+struct Point313 { x: Int, y: Int, z: Int }
+struct Pixel13 { x: Int, y: Int }
+struct Label13 { title: String }
+struct Line13 { a: Point14, b: Point14 }
+struct Link13 { next: Link13? }
+struct Box13<T> { v: T }
+struct Gen13<A> { a: A, b: A }
+shared struct Lease13 { id: Int }
+type Status13 = "draft" | "sent"
+type Pt13 = Point14
+fn name(self: Label13) -> String: self.title
+fn get<V, S: { value: V }>(s: S) -> V: s.value
+
+trait Named14 { fn name(self: Self) -> String }
+struct Point15 { x: Int, y: Int }
+struct Point314 { x: Int, y: Int, z: Int }
+struct Pixel14 { x: Int, y: Int }
+struct Label14 { title: String }
+struct Line14 { a: Point15, b: Point15 }
+struct Link14 { next: Link14? }
+struct Box14<T> { v: T }
+struct Gen14<A> { a: A, b: A }
+shared struct Lease14 { id: Int }
+type Status14 = "draft" | "sent"
+type Pt14 = Point15
+fn name(self: Label14) -> String: self.title
+fn following<U, T: { next: U? }>(t: T) -> U?: t.next
+
+trait Named15 { fn name(self: Self) -> String }
+struct Point16 { x: Int, y: Int }
+struct Point315 { x: Int, y: Int, z: Int }
+struct Pixel15 { x: Int, y: Int }
+struct Label15 { title: String }
+struct Line15 { a: Point16, b: Point16 }
+struct Link15 { next: Link15? }
+struct Box15<T> { v: T }
+struct Gen15<A> { a: A, b: A }
+shared struct Lease15 { id: Int }
+type Status15 = "draft" | "sent"
+type Pt15 = Point16
+fn name(self: Label15) -> String: self.title
+fn getOpt<S: { value: Int? }>(s: S) -> Int?: s.value
+
+trait Named16 { fn name(self: Self) -> String }
+struct Point17 { x: Int, y: Int }
+struct Point316 { x: Int, y: Int, z: Int }
+struct Pixel16 { x: Int, y: Int }
+struct Label16 { title: String }
+struct Line16 { a: Point17, b: Point17 }
+struct Link16 { next: Link16? }
+struct Box16<T> { v: T }
+struct Gen16<A> { a: A, b: A }
+shared struct Lease16 { id: Int }
+type Status16 = "draft" | "sent"
+type Pt16 = Point17
+fn name(self: Label16) -> String: self.title
+fn h<S: { next: S? }>(s: S) -> S?: s.next
+
+# is so under every keyword of the entry
+trait Named17 { fn name(self: Self) -> String }
+struct Point18 { x: Int, y: Int }
+struct Point317 { x: Int, y: Int, z: Int }
+struct Pixel17 { x: Int, y: Int }
+struct Label17 { title: String }
+struct Line17 { a: Point18, b: Point18 }
+struct Link17 { next: Link17? }
+struct Box17<T> { v: T }
+struct Gen17<A> { a: A, b: A }
+shared struct Lease17 { id: Int }
+type Status17 = "draft" | "sent"
+type Pt17 = Point18
+fn name(self: Label17) -> String: self.title
+fn a<S: { v: within Int? }>(s: S) -> Int?: s.v
+
+trait Named18 { fn name(self: Self) -> String }
+struct Point19 { x: Int, y: Int }
+struct Point318 { x: Int, y: Int, z: Int }
+struct Pixel18 { x: Int, y: Int }
+struct Label18 { title: String }
+struct Line18 { a2: Point19, b: Point19 }
+struct Link18 { next: Link18? }
+struct Box18<T> { v: T }
+struct Gen18<A> { a2: A, b: A }
+shared struct Lease18 { id: Int }
+type Status18 = "draft" | "sent"
+type Pt18 = Point19
+fn name(self: Label18) -> String: self.title
+fn a2<S: { v: exactly Int }>(s: S) -> Int: s.v
+
+trait Named19 { fn name(self: Self) -> String }
+struct Point20 { x: Int, y: Int }
+struct Point319 { x: Int, y: Int, z: Int }
+struct Pixel19 { x: Int, y: Int }
+struct Label19 { title: String }
+struct Line19 { a3: Point20, b: Point20 }
+struct Link19 { next: Link19? }
+struct Box19<T> { v: T }
+struct Gen19<A> { a3: A, b: A }
+shared struct Lease19 { id: Int }
+type Status19 = "draft" | "sent"
+type Pt19 = Point20
+fn name(self: Label19) -> String: self.title
+fn a3<S: { v: in Status19 }>(s: S) -> Status19: s.v
+
+trait Named20 { fn name(self: Self) -> String }
+struct Point21 { x: Int, y: Int }
+struct Point320 { x: Int, y: Int, z: Int }
+struct Pixel20 { x: Int, y: Int }
+struct Label20 { title: String }
+struct Line20 { a4: Point21, b: Point21 }
+struct Link20 { next: Link20? }
+struct Box20<T> { v: T }
+struct Gen20<A> { a4: A, b: A }
+shared struct Lease20 { id: Int }
+type Status20 = "draft" | "sent"
+type Pt20 = Point21
+fn name(self: Label20) -> String: self.title
+fn a4<S: { v: Named20 }>(s: S) -> String: s.v.name()
+
+trait Named21 { fn name(self: Self) -> String }
+struct Point22 { x: Int, y: Int }
+struct Point321 { x: Int, y: Int, z: Int }
+struct Pixel21 { x: Int, y: Int }
+struct Label21 { title: String }
+struct Line21 { a5: Point22, b: Point22 }
+struct Link21 { next: Link21? }
+struct Box21<T> { v: T }
+struct Gen21<A> { a5: A, b: A }
+shared struct Lease21 { id: Int }
+type Status21 = "draft" | "sent"
+type Pt21 = Point22
+fn name(self: Label21) -> String: self.title
+fn a5<S: { l: { n: Int } }>(s: S) -> Int: s.l.n
+
+# is no value of a type its bound isn’t within
+trait Named22 { fn name(self: Self) -> String }
+struct Point23 { x: Int, y: Int }
+struct Point322 { x: Int, y: Int, z: Int }
+struct Pixel22 { x: Int, y: Int }
+struct Label22 { title: String }
+struct Line22 { a6: Point23, b: Point23 }
+struct Link22 { next: Link22? }
+struct Box22<T> { v: T }
+struct Gen22<A> { a6: A, b: A }
+shared struct Lease22 { id: Int }
+type Status22 = "draft" | "sent"
+type Pt22 = Point23
+fn name(self: Label22) -> String: self.title
+fn a6<S: { v: Int }>(s: S) -> String: s.v
+#~^ 5001 `s.v`
+
+# is so through a shape naming its subject
+trait Named23 { fn name(self: Self) -> String }
+struct Point24 { x: Int, y: Int }
+struct Point323 { x: Int, y: Int, z: Int }
+struct Pixel23 { x: Int, y: Int }
+struct Label23 { title: String }
+struct Line23 { a: Point24, b: Point24 }
+struct Link23 { next: Link23? }
+struct Box23<T> { v: T }
+struct Gen23<A> { a: A, b: A }
+shared struct Lease23 { id: Int }
+type Status23 = "draft" | "sent"
+type Pt23 = Point24
+fn name(self: Label23) -> String: self.title
+shape List { next: Self? }
+fn h2<S: List>(s: S) -> S?: s.next
+
+# reads what a test or its bound leaves it
+trait Named24 { fn name(self: Self) -> String }
+struct Point25 { x: Int, y: Int }
+struct Point324 { x: Int, y: Int, z: Int }
+struct Pixel24 { x: Int, y: Int }
+struct Label24 { title: String }
+struct Line24 { a: Point25, b: Point25 }
+struct Link24 { next: Link24? }
+struct Box24<T> { v: T }
+struct Gen24<A> { a: A, b: A }
+shared struct Lease24 { id: Int }
+type Status24 = "draft" | "sent"
+type Pt24 = Point25
+fn name(self: Label24) -> String: self.title
+fn orZero<T: Int?>(t: T) -> Int:
+  if t is none: 0 else: t
+
+trait Named25 { fn name(self: Self) -> String }
+struct Point26 { x: Int, y: Int }
+struct Point325 { x: Int, y: Int, z: Int }
+struct Pixel25 { x: Int, y: Int }
+struct Label25 { title: String }
+struct Line25 { a: Point26, b: Point26 }
+struct Link25 { next: Link25? }
+struct Box25<T> { v: T }
+struct Gen25<A> { a: A, b: A }
+shared struct Lease25 { id: Int }
+type Status25 = "draft" | "sent"
+type Pt25 = Point26
+fn name(self: Label25) -> String: self.title
+fn metaId<S: { meta: { id: Int }? }>(s: S) -> Int?: s.meta?.id
+
+trait Named26 { fn name(self: Self) -> String }
+struct Point27 { x: Int, y: Int }
+struct Point326 { x: Int, y: Int, z: Int }
+struct Pixel26 { x: Int, y: Int }
+struct Label26 { title: String }
+struct Line26 { a: Point27, b: Point27 }
+struct Link26 { next: Link26? }
+struct Box26<T> { v: T }
+struct Gen26<A> { a: A, b: A }
+shared struct Lease26 { id: Int }
+type Status26 = "draft" | "sent"
+type Pt26 = Point27
+fn name(self: Label26) -> String: self.title
+fn metaOr<S: { meta: { id: Int }? }>(s: S) -> Int:
+  if s.meta is none: 0 else: s.meta.id
+
+trait Named27 { fn name(self: Self) -> String }
+struct Point28 { x: Int, y: Int }
+struct Point327 { x: Int, y: Int, z: Int }
+struct Pixel27 { x: Int, y: Int }
+struct Label27 { title: String }
+struct Line27 { a: Point28, b: Point28 }
+struct Link27 { next: Link27? }
+struct Box27<T> { v: T }
+struct Gen27<A> { a: A, b: A }
+shared struct Lease27 { id: Int }
+type Status27 = "draft" | "sent"
+type Pt27 = Point28
+fn name(self: Label27) -> String: self.title
+fn pointX<T: Point28?>(t: T) -> Int?: t?.x
+
+trait Named28 { fn name(self: Self) -> String }
+struct Point29 { x: Int, y: Int }
+struct Point328 { x: Int, y: Int, z: Int }
+struct Pixel28 { x: Int, y: Int }
+struct Label28 { title: String }
+struct Line28 { a: Point29, b: Point29 }
+struct Link28 { next: Link28? }
+struct Box28<T> { v: T }
+struct Gen28<A> { a: A, b: A }
+shared struct Lease28 { id: Int }
+type Status28 = "draft" | "sent"
+type Pt28 = Point29
+fn name(self: Label28) -> String: self.title
+fn shapeId<T: { id: Int }?>(t: T) -> Int?: t?.id
+
+trait Named29 { fn name(self: Self) -> String }
+struct Point30 { x: Int, y: Int }
+struct Point329 { x: Int, y: Int, z: Int }
+struct Pixel29 { x: Int, y: Int }
+struct Label29 { title: String }
+struct Line29 { a: Point30, b: Point30 }
+struct Link29 { next: Link29? }
+struct Box29<T> { v: T }
+struct Gen29<A> { a: A, b: A }
+shared struct Lease29 { id: Int }
+type Status29 = "draft" | "sent"
+type Pt29 = Point30
+fn name(self: Label29) -> String: self.title
+fn headOf<V, S: { value: Array<V> }>(s: S) -> V: s.value[0]
+
+trait Named30 { fn name(self: Self) -> String }
+struct Point31 { x: Int, y: Int }
+struct Point330 { x: Int, y: Int, z: Int }
+struct Pixel30 { x: Int, y: Int }
+struct Label30 { title: String }
+struct Line30 { a: Point31, b: Point31 }
+struct Link30 { next: Link30? }
+struct Box30<T> { v: T }
+struct Gen30<A> { a: A, b: A }
+shared struct Lease30 { id: Int }
+type Status30 = "draft" | "sent"
+type Pt30 = Point31
+fn name(self: Label30) -> String: self.title
+fn head<T>(a: Array<T>) -> T: a[0]
+fn headOfAll<A: Array<Int>>(a: A) -> Int: head(a)
+
+# reads no field an alternative lacks, nor one of a member a test left out
+trait Named31 { fn name(self: Self) -> String }
+struct Point40 { x: Int, y: Int }
+struct Point331 { x: Int, y: Int, z: Int }
+struct Pixel31 { x: Int, y: Int }
+struct Label31 { title: String }
+struct Line31 { a: Point40, b: Point40 }
+struct Link31 { next: Link31? }
+struct Box31<T> { v: T }
+struct Gen31<A> { a: A, b: A }
+shared struct Lease31 { id: Int }
+type Status31 = "draft" | "sent"
+type Pt31 = Point40
+fn name(self: Label31) -> String: self.title
+fn f3<S: { a: Int } | { b: Int }>(s: S) -> Int: s.a
+#~^ 5013 `a`
+
+trait Named32 { fn name(self: Self) -> String }
+struct Point41 { x: Int, y: Int }
+struct Point332 { x: Int, y: Int, z: Int }
+struct Pixel32 { x: Int, y: Int }
+struct Label32 { title: String }
+struct Line32 { a: Point41, b: Point41 }
+struct Link32 { next: Link32? }
+struct Box32<T> { v: T }
+struct Gen32<A> { a: A, b: A }
+shared struct Lease32 { id: Int }
+type Status32 = "draft" | "sent"
+type Pt32 = Point41
+fn name(self: Label32) -> String: self.title
+fn f4<S: { meta: { id: Int }? }>(s: S) -> Int: s.meta.id
+#~^ 5013 `id`
+
+# takes the bound once a value of it is assigned
+trait Named33 { fn name(self: Self) -> String }
+struct Point42 { x: Int, y: Int }
+struct Point333 { x: Int, y: Int, z: Int }
+struct Pixel33 { x: Int, y: Int }
+struct Label33 { title: String }
+struct Line33 { a: Point42, b: Point42 }
+struct Link33 { next: Link33? }
+struct Box33<T> { v: T }
+struct Gen33<A> { a: A, b: A }
+shared struct Lease33 { id: Int }
+type Status33 = "draft" | "sent"
+type Pt33 = Point42
+fn name(self: Label33) -> String: self.title
+fn f5<S: { price: Int }>(s: &S) -> Int:
+  let p = s.price
+  p = p + 1
+  p
+
+# stays the entry’s type through a swap
+trait Named34 { fn name(self: Self) -> String }
+struct Point43 { x: Int, y: Int }
+struct Point334 { x: Int, y: Int, z: Int }
+struct Pixel34 { x: Int, y: Int }
+struct Label34 { title: String }
+struct Line34 { a: Point43, b: Point43 }
+struct Link34 { next: Link34? }
+struct Box34<T> { v: T }
+struct Gen34<A> { a: A, b: A }
+shared struct Lease34 { id: Int }
+type Status34 = "draft" | "sent"
+type Pt34 = Point43
+fn name(self: Label34) -> String: self.title
+fn f6<S: { a: Int }>(s: &S, t: &S) -> Int:
+  let tmp = s.a
+  s.a = t.a
+  t.a = tmp
+  tmp = s.a
+  0
+
+# stays the entry’s type written into its place
+trait Named35 { fn name(self: Self) -> String }
+struct Point44 { x: Int, y: Int }
+struct Point335 { x: Int, y: Int, z: Int }
+struct Pixel35 { x: Int, y: Int }
+struct Label35 { title: String }
+struct Line35 { a: Point44, b: Point44 }
+struct Link35 { next: Link35? }
+struct Box35<T> { v: T }
+struct Gen35<A> { a: A, b: A }
+shared struct Lease35 { id: Int }
+type Status35 = "draft" | "sent"
+type Pt35 = Point44
+fn name(self: Label35) -> String: self.title
+fn f7<S: { title: String }>(s: &S, esc t: S) -> Int:
+  let x = t.title
+  s.title = x
+  x = t.title
+  0
+
+# of a type parameter never widens
+trait Named36 { fn name(self: Self) -> String }
+struct Point45 { x: Int, y: Int }
+struct Point336 { x: Int, y: Int, z: Int }
+struct Pixel36 { x: Int, y: Int }
+struct Label36 { title: String }
+struct Line36 { a: Point45, b: Point45 }
+struct Link36 { next: Link36? }
+struct Box36<T> { v: T }
+struct Gen36<A> { a: A, b: A }
+shared struct Lease36 { id: Int }
+type Status36 = "draft" | "sent"
+type Pt36 = Point45
+fn name(self: Label36) -> String: self.title
+fn f8<T>(xs: Array<T>) -> T:
+  let best = xs[0]
+  best = xs[1]
+  best
+
+# takes the bound from an assignment inside a loop
+trait Named37 { fn name(self: Self) -> String }
+struct Point46 { x: Int, y: Int }
+struct Point337 { x: Int, y: Int, z: Int }
+struct Pixel37 { x: Int, y: Int }
+struct Label37 { title: String }
+struct Line37 { a: Point46, b: Point46 }
+struct Link37 { next: Link37? }
+struct Box37<T> { v: T }
+struct Gen37<A> { a: A, b: A }
+shared struct Lease37 { id: Int }
+type Status37 = "draft" | "sent"
+type Pt37 = Point46
+fn name(self: Label37) -> String: self.title
+fn f9<S: { price: Int }>(s: &S) -> Int:
+  let p = s.price
+  for i in 0..3:
+    p = p + 1
+  p
+
+trait Named38 { fn name(self: Self) -> String }
+struct Point47 { x: Int, y: Int }
+struct Point338 { x: Int, y: Int, z: Int }
+struct Pixel38 { x: Int, y: Int }
+struct Label38 { title: String }
+struct Line38 { a: Point47, b: Point47 }
+struct Link38 { next: Link38? }
+struct Box38<T> { v: T }
+struct Gen38<A> { a: A, b: A }
+shared struct Lease38 { id: Int }
+type Status38 = "draft" | "sent"
+type Pt38 = Point47
+fn name(self: Label38) -> String: self.title
+fn f10<S: { price: Int }>(s: &S) -> Int:
+  let p = s.price
+  for i in 0..3:
+    p = p + 1
+  s.price = p
+  #~^ 5310 `s.price`
+  0
+
+trait Named39 { fn name(self: Self) -> String }
+struct Point48 { x: Int, y: Int }
+struct Point339 { x: Int, y: Int, z: Int }
+struct Pixel39 { x: Int, y: Int }
+struct Label39 { title: String }
+struct Line39 { a: Point48, b: Point48 }
+struct Link39 { next: Link39? }
+struct Box39<T> { v: T }
+struct Gen39<A> { a: A, b: A }
+shared struct Lease39 { id: Int }
+type Status39 = "draft" | "sent"
+type Pt39 = Point48
+fn name(self: Label39) -> String: self.title
+fn f11<S: { price: Int }>(s: &S) -> Int:
+  let p = s.price
+  while p < 10:
+    p = p + 1
+  p
+
+trait Named40 { fn name(self: Self) -> String }
+struct Point49 { x: Int, y: Int }
+struct Point340 { x: Int, y: Int, z: Int }
+struct Pixel40 { x: Int, y: Int }
+struct Label40 { title: String }
+struct Line40 { a: Point49, b: Point49 }
+struct Link40 { next: Link40? }
+struct Box40<T> { v: T }
+struct Gen40<A> { a: A, b: A }
+shared struct Lease40 { id: Int }
+type Status40 = "draft" | "sent"
+type Pt40 = Point49
+fn name(self: Label40) -> String: self.title
+fn f12<S: { price: Int }>(s: &S) -> Int:
+  let p = s.price
+  while p < 10:
+    p = p + 1
+  s.price = p
+  #~^ 5310 `s.price`
+  0
+
+# is an error both widened and written back into the entry’s place
+trait Named41 { fn name(self: Self) -> String }
+struct Point50 { x: Int, y: Int }
+struct Point341 { x: Int, y: Int, z: Int }
+struct Pixel41 { x: Int, y: Int }
+struct Label41 { title: String }
+struct Line41 { a: Point50, b: Point50 }
+struct Link41 { next: Link41? }
+struct Box41<T> { v: T }
+struct Gen41<A> { a: A, b: A }
+shared struct Lease41 { id: Int }
+type Status41 = "draft" | "sent"
+type Pt41 = Point50
+fn name(self: Label41) -> String: self.title
+fn f13<S: { price: Int }>(s: &S) -> Int:
+  let p = s.price
+  p = p + 1
+  s.price = p
+  #~^ 5310 `s.price`
+  0
+
+# accepts
+trait Named42 { fn name(self: Self) -> String }
+struct Point51 { x: Int, y: Int }
+struct Point342 { x: Int, y: Int, z: Int }
+struct Pixel42 { x: Int, y: Int }
+struct Label42 { title: String }
+struct Line42 { a: Point51, b: Point51 }
+struct Link42 { next: Link42? }
+struct Box42<T> { v: T }
+struct Gen42<A> { a: A, b: A }
+shared struct Lease42 { id: Int }
+type Status42 = "draft" | "sent"
+type Pt42 = Point51
+fn name(self: Label42) -> String: self.title
+fn f14<T: Point51>(t: T) -> Int: t.x
+#~^ 5841 `Point51`
+
+trait Named43 { fn name(self: Self) -> String }
+struct Point52 { x: Int, y: Int }
+struct Point343 { x: Int, y: Int, z: Int }
+struct Pixel43 { x: Int, y: Int }
+struct Label43 { title: String }
+struct Line43 { a: Point52, b: Point52 }
+struct Link43 { next: Link43? }
+struct Box43<T> { v: T }
+struct Gen43<A> { a: A, b: A }
+shared struct Lease43 { id: Int }
+type Status43 = "draft" | "sent"
+type Pt43 = Point52
+fn name(self: Label43) -> String: self.title
+fn f15<T: Point52>(t: T) -> Int: t.x + t.y
+#~^ 5841 `Point52`
+
+trait Named44 { fn name(self: Self) -> String }
+struct Point53 { x: Int, y: Int }
+struct Point344 { x: Int, y: Int, z: Int }
+struct Pixel44 { x: Int, y: Int }
+struct Label44 { title: String }
+struct Line44 { a: Point53, b: Point53 }
+struct Link44 { next: Link44? }
+struct Box44<T> { v: T }
+struct Gen44<A> { a: A, b: A }
+shared struct Lease44 { id: Int }
+type Status44 = "draft" | "sent"
+type Pt44 = Point53
+fn name(self: Label44) -> String: self.title
+fn f16<T: Point53?>(t: T) -> Int?: t?.x
+
+trait Named45 { fn name(self: Self) -> String }
+struct Point54 { x: Int, y: Int }
+struct Point345 { x: Int, y: Int, z: Int }
+struct Pixel45 { x: Int, y: Int }
+struct Label45 { title: String }
+struct Line45 { a: Point54, b: Point54 }
+struct Link45 { next: Link45? }
+struct Box45<T> { v: T }
+struct Gen45<A> { a: A, b: A }
+shared struct Lease45 { id: Int }
+type Status45 = "draft" | "sent"
+type Pt45 = Point54
+fn name(self: Label45) -> String: self.title
+fn f17<T: Point54?>(t: T) -> Int:
+  if t is none: 0 else: t.x
+
+trait Named46 { fn name(self: Self) -> String }
+struct Point55 { x: Int, y: Int }
+struct Point346 { x: Int, y: Int, z: Int }
+struct Pixel46 { x: Int, y: Int }
+struct Label46 { title: String }
+struct Line46 { a: Point55, b: Point55 }
+struct Link46 { next: Link46? }
+struct Box46<T> { v: T }
+struct Gen46<A> { a: A, b: A }
+shared struct Lease46 { id: Int }
+type Status46 = "draft" | "sent"
+type Pt46 = Point55
+fn name(self: Label46) -> String: self.title
+fn f18<T: Point55?>(t: T) -> Int: t?.x ?? 0
+
+trait Named47 { fn name(self: Self) -> String }
+struct Point56 { x: Int, y: Int }
+struct Point347 { x: Int, y: Int, z: Int }
+struct Pixel47 { x: Int, y: Int }
+struct Label47 { title: String }
+struct Line47 { a: Point56, b: Point56 }
+struct Link47 { next: Link47? }
+struct Box47<T> { v: T }
+struct Gen47<A> { a: A, b: A }
+shared struct Lease47 { id: Int }
+type Status47 = "draft" | "sent"
+type Pt47 = Point56
+fn name(self: Label47) -> String: self.title
+fn f19<T: Point56?>(t: T) -> Int:
+  match t:
+    case Point56: t.x
+    case None: 0
+
+trait Named48 { fn name(self: Self) -> String }
+struct Point57 { x: Int, y: Int }
+struct Point348 { x: Int, y: Int, z: Int }
+struct Pixel48 { x: Int, y: Int }
+struct Label48 { title: String }
+struct Line48 { a: Point57, b: Point57 }
+struct Link48 { next: Link48? }
+struct Box48<T> { v: T }
+struct Gen48<A> { a: A, b: A }
+shared struct Lease48 { id: Int }
+type Status48 = "draft" | "sent"
+type Pt48 = Point57
+fn name(self: Label48) -> String: self.title
+fn f20<T: Line48>(t: T) -> Int: t.a.x
+#~^ 5841 `Line48`
+
+trait Named49 { fn name(self: Self) -> String }
+struct Point58 { x: Int, y: Int }
+struct Point349 { x: Int, y: Int, z: Int }
+struct Pixel49 { x: Int, y: Int }
+struct Label49 { title: String }
+struct Line49 { a: Point58, b: Point58 }
+struct Link49 { next: Link49? }
+struct Box49<T> { v: T }
+struct Gen49<A> { a: A, b: A }
+shared struct Lease49 { id: Int }
+type Status49 = "draft" | "sent"
+type Pt49 = Point58
+fn name(self: Label49) -> String: self.title
+fn f21<T: Array<Int>>(t: T) -> Int: t[0]
+
+trait Named50 { fn name(self: Self) -> String }
+struct Point59 { x: Int, y: Int }
+struct Point350 { x: Int, y: Int, z: Int }
+struct Pixel50 { x: Int, y: Int }
+struct Label50 { title: String }
+struct Line50 { a: Point59, b: Point59 }
+struct Link50 { next: Link50? }
+struct Box50<T> { v: T }
+struct Gen50<A> { a: A, b: A }
+shared struct Lease50 { id: Int }
+type Status50 = "draft" | "sent"
+type Pt50 = Point59
+fn name(self: Label50) -> String: self.title
+fn f22<V, S: { value: Array<V> }>(s: S) -> V: s.value[0]
+
+trait Named51 { fn name(self: Self) -> String }
+struct Point60 { x: Int, y: Int }
+struct Point351 { x: Int, y: Int, z: Int }
+struct Pixel51 { x: Int, y: Int }
+struct Label51 { title: String }
+struct Line51 { a: Point60, b: Point60 }
+struct Link51 { next: Link51? }
+struct Box51<T> { v: T }
+struct Gen51<A> { a: A, b: A }
+shared struct Lease51 { id: Int }
+type Status51 = "draft" | "sent"
+type Pt51 = Point60
+fn name(self: Label51) -> String: self.title
+fn f23<S: { meta: { id: Int }? }>(s: S) -> Int: s.meta?.id ?? 0
+
+trait Named52 { fn name(self: Self) -> String }
+struct Point61 { x: Int, y: Int }
+struct Point352 { x: Int, y: Int, z: Int }
+struct Pixel52 { x: Int, y: Int }
+struct Label52 { title: String }
+struct Line52 { a: Point61, b: Point61 }
+struct Link52 { next: Link52? }
+struct Box52<T> { v: T }
+struct Gen52<A> { a: A, b: A }
+shared struct Lease52 { id: Int }
+type Status52 = "draft" | "sent"
+type Pt52 = Point61
+fn name(self: Label52) -> String: self.title
+fn f24<S: { meta: { id: Int }? }>(s: S) -> Int:
+  match s.meta:
+    case none: 0
+    case m: m.id
+
+# refuses a field the bound or the test leaves out
+trait Named53 { fn name(self: Self) -> String }
+struct Point62 { x: Int, y: Int }
+struct Point353 { x: Int, y: Int, z: Int }
+struct Pixel53 { x: Int, y: Int }
+struct Label53 { title: String }
+struct Line53 { a: Point62, b: Point62 }
+struct Link53 { next: Link53? }
+struct Box53<T> { v: T }
+struct Gen53<A> { a: A, b: A }
+shared struct Lease53 { id: Int }
+type Status53 = "draft" | "sent"
+type Pt53 = Point62
+fn name(self: Label53) -> String: self.title
+fn f25<T: Point62?>(t: T) -> Int: t.x
+#~^ 5013 `x`
+
+trait Named54 { fn name(self: Self) -> String }
+struct Point63 { x: Int, y: Int }
+struct Point354 { x: Int, y: Int, z: Int }
+struct Pixel54 { x: Int, y: Int }
+struct Label54 { title: String }
+struct Line54 { a: Point63, b: Point63 }
+struct Link54 { next: Link54? }
+struct Box54<T> { v: T }
+struct Gen54<A> { a: A, b: A }
+shared struct Lease54 { id: Int }
+type Status54 = "draft" | "sent"
+type Pt54 = Point63
+fn name(self: Label54) -> String: self.title
+fn f26<T: Point63>(t: T) -> Int: t.z
+#~^ 5841 `Point63` #~^ 5013 `z`
+
+trait Named55 { fn name(self: Self) -> String }
+struct Point64 { x: Int, y: Int }
+struct Point355 { x: Int, y: Int, z: Int }
+struct Pixel55 { x: Int, y: Int }
+struct Label55 { title: String }
+struct Line55 { a: Point64, b: Point64 }
+struct Link55 { next: Link55? }
+struct Box55<T> { v: T }
+struct Gen55<A> { a: A, b: A }
+shared struct Lease55 { id: Int }
+type Status55 = "draft" | "sent"
+type Pt55 = Point64
+fn name(self: Label55) -> String: self.title
+fn f27<S: { meta: { id: Int }? }>(s: S) -> Int: s.meta.id
+#~^ 5013 `id`
+
+trait Named56 { fn name(self: Self) -> String }
+struct Point65 { x: Int, y: Int }
+struct Point356 { x: Int, y: Int, z: Int }
+struct Pixel56 { x: Int, y: Int }
+struct Label56 { title: String }
+struct Line56 { a: Point65, b: Point65 }
+struct Link56 { next: Link56? }
+struct Box56<T> { v: T }
+struct Gen56<A> { a: A, b: A }
+shared struct Lease56 { id: Int }
+type Status56 = "draft" | "sent"
+type Pt56 = Point65
+fn name(self: Label56) -> String: self.title
+fn f28<T: Point65?>(t: T) -> Int:
+  if t is none: t.x else: 0
+  #~^ 5013 `x`
+
+# refuses a field read as another type
+trait Named57 { fn name(self: Self) -> String }
+struct Point66 { x: Int, y: Int }
+struct Point357 { x: Int, y: Int, z: Int }
+struct Pixel57 { x: Int, y: Int }
+struct Label57 { title: String }
+struct Line57 { a: Point66, b: Point66 }
+struct Link57 { next: Link57? }
+struct Box57<T> { v: T }
+struct Gen57<A> { a: A, b: A }
+shared struct Lease57 { id: Int }
+type Status57 = "draft" | "sent"
+type Pt57 = Point66
+fn name(self: Label57) -> String: self.title
+fn f29<T: Point66>(t: T) -> String: t.x
+#~^ 5841 `Point66` #~^ 5001 `t.x`
+
+trait Named58 { fn name(self: Self) -> String }
+struct Point67 { x: Int, y: Int }
+struct Point358 { x: Int, y: Int, z: Int }
+struct Pixel58 { x: Int, y: Int }
+struct Label58 { title: String }
+struct Line58 { a: Point67, b: Point67 }
+struct Link58 { next: Link58? }
+struct Box58<T> { v: T }
+struct Gen58<A> { a: A, b: A }
+shared struct Lease58 { id: Int }
+type Status58 = "draft" | "sent"
+type Pt58 = Point67
+fn name(self: Label58) -> String: self.title
+fn f30<S: { meta: { id: Int }? }>(s: S) -> String: s.meta?.id ?? "a"
+#~^ 5001 `s.meta?.id ?? "a"` #~^ 5001 `"a"`
+
+# has what every field it may name has: calls on fields of one type
+trait Node { type Scope, fn scope(self: Self) -> Self.Scope }
+struct Cell { value: String?, type Scope = String? }
+fn scope(self: Cell) -> String?: self.value
+struct Count { value: Int, type Scope = Int }
+fn scope(self: Count) -> Int: self.value
+trait Wrapper:
+  type Inner: Node
+  fn inner(self: Self) -> Self.Inner
+struct Wrap { field: Cell, type Inner = Cell }
+fn inner(self: Wrap) -> Cell: self.field
+struct Tally { field: Count, type Inner = Count }
+fn inner(self: Tally) -> Count: self.field
+struct Pair { a: Wrap, b: Wrap }
+struct Mixed { a: Wrap, b: Tally }
+struct Plain { a: Wrap, b: Int }
+fn f31<K in keyof(Pair)>(h: Pair, k: K) -> Pair[K].Inner.Scope: h[k].inner().scope()
+
+# has what every field it may name has: its keys
+trait Node2 { type Scope, fn scope(self: Self) -> Self.Scope }
+struct Cell2 { value: String?, type Scope = String? }
+fn scope(self: Cell2) -> String?: self.value
+struct Count2 { value: Int, type Scope = Int }
+fn scope(self: Count2) -> Int: self.value
+trait Wrapper2:
+  type Inner: Node2
+  fn inner(self: Self) -> Self.Inner
+struct Wrap2 { field: Cell2, type Inner = Cell2 }
+fn inner(self: Wrap2) -> Cell2: self.field
+struct Tally2 { field: Count2, type Inner = Count2 }
+fn inner(self: Tally2) -> Count2: self.field
+struct Pair2 { a: Wrap2, b: Wrap2 }
+struct Mixed2 { a: Wrap2, b: Tally2 }
+struct Plain2 { a: Wrap2, b: Int }
+fn f32<K in keyof(Mixed2)>(h: Mixed2, k: K) -> keyof(Mixed2[K]): "field"
+
+# has what every field it may name has: a field every candidate has
+trait Node3 { type Scope, fn scope(self: Self) -> Self.Scope }
+struct Cell3 { value: String?, type Scope = String? }
+fn scope(self: Cell3) -> String?: self.value
+struct Count3 { value: Int, type Scope = Int }
+fn scope(self: Count3) -> Int: self.value
+trait Wrapper3:
+  type Inner: Node3
+  fn inner(self: Self) -> Self.Inner
+struct Wrap3 { field: Cell3, type Inner = Cell3 }
+fn inner(self: Wrap3) -> Cell3: self.field
+struct Tally3 { field: Count3, type Inner = Count3 }
+fn inner(self: Tally3) -> Count3: self.field
+struct Pair3 { a: Wrap3, b: Wrap3 }
+struct Mixed3 { a: Wrap3, b: Tally3 }
+struct Plain3 { a: Wrap3, b: Int }
+fn f33<K in keyof(Mixed3)>(h: Mixed3, k: K) -> Mixed3[K]["field"]: h[k].field
+
+# refuses an associated type some field it may name lacks
+trait Node4 { type Scope, fn scope(self: Self) -> Self.Scope }
+struct Cell4 { value: String?, type Scope = String? }
+fn scope(self: Cell4) -> String?: self.value
+struct Count4 { value: Int, type Scope = Int }
+fn scope(self: Count4) -> Int: self.value
+trait Wrapper4:
+  type Inner: Node4
+  fn inner(self: Self) -> Self.Inner
+struct Wrap4 { field: Cell4, type Inner = Cell4 }
+fn inner(self: Wrap4) -> Cell4: self.field
+struct Tally4 { field: Count4, type Inner = Count4 }
+fn inner(self: Tally4) -> Count4: self.field
+struct Pair4 { a: Wrap4, b: Wrap4 }
+struct Mixed4 { a: Wrap4, b: Tally4 }
+struct Plain4 { a: Wrap4, b: Int }
+fn f34<K in keyof(Plain4)>(s: Plain4[K].Inner) -> Int: 1
+#~^ 5132 `Inner`
+
+# refuses keys some field it may name lacks
+trait Node5 { type Scope, fn scope(self: Self) -> Self.Scope }
+struct Cell5 { value: String?, type Scope = String? }
+fn scope(self: Cell5) -> String?: self.value
+struct Count5 { value: Int, type Scope = Int }
+fn scope(self: Count5) -> Int: self.value
+trait Wrapper5:
+  type Inner: Node5
+  fn inner(self: Self) -> Self.Inner
+struct Wrap5 { field: Cell5, type Inner = Cell5 }
+fn inner(self: Wrap5) -> Cell5: self.field
+struct Tally5 { field: Count5, type Inner = Count5 }
+fn inner(self: Tally5) -> Count5: self.field
+struct Pair5 { a: Wrap5, b: Wrap5 }
+struct Mixed5 { a: Wrap5, b: Tally5 }
+struct Plain5 { a: Wrap5, b: Int }
+fn f35<K in keyof(Plain5)>(h: Plain5, k: K) -> keyof(Plain5[K]): "field"
+#~^ 5160 `Plain5[K]`
+
+# reads fields only as far as asked, of struct types holding themselves
+struct Box59<T> { value: T }
+struct A { next: Box59<A>, n: Int }
+#~^ 5211 `next`
+struct B { next: Box59<B>, n: Int }
+#~^ 5211 `next`
+struct Both { a: A, b: B }
+fn f36<K in keyof(Both)>(h: Both, k: K) -> Int: h[k].n
+
+# states its named fields in name order, so the first one short is the first by name
+trait Show:
+  fn show(self: Self) -> String
+trait Size:
+  fn size(self: Self) -> Int
+fn show(self: Int) -> String: ""
+fn show(self: String) -> String: self
+fn size(self: Int) -> Int: self
+fn size(self: Bool) -> Int: 1
+fn needs<S: { [_]: Show }>(s: S): ()
+fn gives<S: { [_]: Int }>(s: { zeta: Bool, [F in "alpha" | keyof(S)]: Bool }): needs(s)
+#~^ 5134 `needs(s)`

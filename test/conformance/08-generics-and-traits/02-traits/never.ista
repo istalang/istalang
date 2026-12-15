@@ -1,0 +1,140 @@
+# Never meets a trait
+
+import * as json from '/std/json'
+
+# whose requirements take a receiver, so code generic over it checks and runs
+fn show<T: Stringable>(xs: Array<T>) -> String:
+  let out = ""
+  for x in xs: out = out + x.toString()
+  out
+live async fn main() -> String:
+  const xs: Array<Never> = []
+  show(xs)
+
+# with no requirement, derived or not
+trait Marked
+fn use<T: Marked>(xs: Array<T>) -> Int: xs.length()
+live async fn main2() -> Int:
+  const xs: Array<Never> = []
+  use(xs)
+
+trait Marked2
+fn use2<T: Sendable>(xs: Array<T>) -> Int: xs.length()
+live async fn main3() -> Int:
+  const xs: Array<Never> = []
+  use2(xs)
+
+trait Marked3
+fn use3<T: Inert>(xs: Array<T>) -> Int: xs.length()
+live async fn main4() -> Int:
+  const xs: Array<Never> = []
+  use3(xs)
+
+trait Marked4
+fn use4<T: DataKind<Live>>(xs: Array<T>) -> Int: xs.length()
+live async fn main5() -> Int:
+  const xs: Array<Never> = []
+  use4(xs)
+
+trait Marked5
+fn use5<T: json.Encodable>(xs: Array<T>) -> Int: xs.length()
+live async fn main6() -> Int:
+  const xs: Array<Never> = []
+  use5(xs)
+
+# whose associated types are Never, which meets their bounds
+trait Keyed { type Key: Stringable, fn key(self: Self) -> Self.Key }
+fn use6<T: Keyed>(xs: Array<T>) -> Int:
+  const keys: Array<T.Key> = [for x in xs: x.key()]
+  keys.length()
+live async fn main7() -> Int:
+  const xs: Array<Never> = []
+  use6(xs)
+
+# whose operators take its values, as Addable<Self> does
+fn use7<T: Addable>(xs: Array<T>) -> Int:
+  for x in xs: _ = x + x
+  xs.length()
+live async fn main8() -> Int:
+  const xs: Array<Never> = []
+  use7(xs)
+
+# whose requirement taking none of its values a function declared for another type meets
+fn use8<T: Addable<Int>>(xs: Array<T>) -> Int: xs.length()
+live async fn main9() -> Int:
+  const xs: Array<Never> = []
+  use8(xs)
+
+# called through a variant it fills, converted into an any, and by std code
+trait Shape { fn area(self: Self) -> Int }
+fn describe<E: Stringable>(r: Result<Int, E>) -> String:
+  match r:
+    case Ok(v): v.toString()
+    case Err(e): e.toString()
+fn shapes<T: Shape>(xs: Array<T>) -> Array<any(Shape)>: [for x in xs: x]
+live async fn main10() -> (String, Int, Int, String):
+  const ok: Result<Int, Never> = Ok(1)
+  let xs: Array<Never> = []
+  xs.sort()
+  (describe(ok), shapes(xs).length(), xs.length(), show2<Never>([]))
+fn show2<T: Stringable & Comparable>(xs: Array<T>) -> String:
+  let out = ""
+  for x in xs: out = out + x.toString()
+  out
+
+# requiring a field, which no value of it is there to read
+trait Named { name: String }
+fn use9<T: Named>(xs: Array<T>) -> Int:
+  for x in xs: _ = x.name
+  xs.length()
+live async fn main11() -> Int:
+  const xs: Array<Never> = []
+  use9(xs)
+
+# requiring a static function no function declared for Never meets, whatever other types' functions are
+trait Z { fn Self.z() -> Self }
+struct P { n: Int }
+fn P.z() -> P: P{n: 1}
+fn use10<T: Z>(xs: Array<T>) -> Int: xs.length()
+live async fn main12() -> Int:
+  const xs: Array<Never> = []
+  use10(xs)
+  #~^ 5101 `use10(xs)`
+
+# requiring a static function, which would run
+trait Monoid { fn Self.zero() -> Self, fn combine(self: Self, other: Self) -> Self }
+fn use11<T: Default>(xs: Array<T>) -> Int: xs.length()
+live async fn main13() -> Int:
+  const xs: Array<Never> = []
+  use11(xs)
+  #~^ 5101 `use11(xs)`
+
+trait Monoid2 { fn Self.zero() -> Self, fn combine(self: Self, other: Self) -> Self }
+fn use12<T: json.Decodable>(xs: Array<T>) -> Int: xs.length()
+live async fn main14() -> Int:
+  const xs: Array<Never> = []
+  use12(xs)
+  #~^ 5101 `use12(xs)`
+
+trait Monoid3 { fn Self.zero() -> Self, fn combine(self: Self, other: Self) -> Self }
+fn use13<T: Monoid3>(xs: Array<T>) -> Int: xs.length()
+live async fn main15() -> Int:
+  const xs: Array<Never> = []
+  use13(xs)
+  #~^ 5101 `use13(xs)`
+
+# whose associated type's bound Never doesn't meet, as
+trait Keyed2 { type Key: Default, fn key(self: Self) -> Self.Key }
+fn use14<T: Keyed2>(xs: Array<T>) -> Int: xs.length()
+live async fn main16() -> Int:
+  const xs: Array<Never> = []
+  use14(xs)
+  #~^ 5101 `use14(xs)`
+
+# requiring a member-bounded associated type, since Never gives no member
+trait Moded { type Mode in Persistence, fn run(self: Self) -> Int }
+fn use15<T: Moded>(xs: Array<T>) -> Int: xs.length()
+live async fn main17() -> Int:
+  const xs: Array<Never> = []
+  use15(xs)
+  #~^ 5101 `use15(xs)`

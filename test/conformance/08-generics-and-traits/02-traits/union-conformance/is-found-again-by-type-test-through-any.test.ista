@@ -1,0 +1,26 @@
+# a union with its own function
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+
+# is found again by a type test through the any
+trait Describe { fn describe(self: Self) -> String }
+fn describe(self: Int) -> String: "int"
+fn describe(self: String) -> String: "str"
+fn describe(self: Int?) -> String: "maybe"
+fn tested(m: Int?) -> String:
+  const d: any(Describe) = m
+  match d:
+    case Int: "int"
+    case None: "none"
+    case _: "other"
+ista async fn isFoundAgainByType() -> String:
+  tested(5) + tested(none)
+
+@Suite{"a union with its own function"}
+fn suite() -> Array<Test>: [
+  test(
+    "is found again by a type test through the any"
+    async fn(): assertEq(await isFoundAgainByType(), "intnone")
+  )
+]

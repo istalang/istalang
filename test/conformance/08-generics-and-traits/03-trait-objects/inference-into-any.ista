@@ -1,0 +1,123 @@
+# a conversion into an `any` type while inferring
+
+import * as runtime from '/std/runtime'
+
+trait View<S>:
+  fn draw(self: Self, s: S) -> Int
+struct Layout<S>:
+  f: fn(S) -> Int
+  kids: Array<any(View<S>)> = []
+fn draw<S>(self: Layout<S>, s: S) -> Int:
+  let total = self.f(s)
+  for kid in self.kids:
+    total = total + kid.draw(s)
+  total
+struct Scope { a: Int }
+fn takes<S>(v: any(View<S>), s: S) -> Int: v.draw(s)
+
+# bounds the variables of a literal converted into an `any` type it meets
+fn tree(): Layout<Scope>{ f: fn(s: Scope): s.a, kids: [Layout{ f: fn(s): s.a * 10 }] }
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main(): 0
+
+# proposes what a witness's signature makes, judging its own constraints once settled
+trait Tag:
+  fn tag(self: Self) -> Int
+struct Box<T> { x: T }
+fn draw<T: Tag>(self: Box<T>, s: T) -> Int: 1
+fn tagged() -> Int: takes(Box{x: Scope{a: 1}}, Scope{a: 2})
+fn tag(self: Scope) -> Int: 0
+live async fn main2(): await runtime.run(runtime.id()) _main2()
+ista async fn _main2(): 0
+
+# binds a member parameter through the instantiation its value may meet
+trait Source<T>:
+  fn next(self: Self) -> T
+type Key = "a"
+struct Pick<K in Key> { f: fn(K) -> String }
+fn next<K in Key>(self: Pick<K>) -> K: self.next()
+fn picked() -> any(Source<"a">): Pick{ f: fn(x): x }
+live async fn main3(): await runtime.run(runtime.id()) _main3()
+ista async fn _main3(): 0
+
+# tries each member of an expected union alone, whichever is written first
+trait ViewB<S>:
+  fn drawB(self: Self, s: S) -> Int
+struct Both {}
+fn draw(self: Both, s: Int) -> Int: 5
+fn drawB(self: Both, s: String) -> Int: 6
+fn pick<S>(v: any(View<S>) | any(ViewB<S>), s: S) -> Int: 0
+fn picked2() -> Int: pick(Both, "s")
+#~^ 5001 `Both`
+live async fn main4(): await runtime.run(runtime.id()) _main4()
+ista async fn _main4(): 0
+
+trait ViewB2<S>:
+  fn drawB(self: Self, s: S) -> Int
+struct Both2 {}
+fn draw(self: Both2, s: Int) -> Int: 5
+fn drawB(self: Both2, s: String) -> Int: 6
+fn pick2<S>(v: any(ViewB2<S>) | any(View<S>), s: S) -> Int: 0
+fn picked3() -> Int: pick2(Both2, "s")
+#~^ 5001 `Both2`
+live async fn main5(): await runtime.run(runtime.id()) _main5()
+ista async fn _main5(): 0
+
+# gives nothing where the type meets no instantiation of the trait, which then misfits
+struct Plain {}
+fn f() -> Int: takes(Plain, 1)
+#~^ 5001 `Plain`
+live async fn main6(): await runtime.run(runtime.id()) _main6()
+ista async fn _main6(): 0
+
+# relates a contravariant receiver and an `any` value by the trait variance in either argument order
+type ScopeShape = { a: Int }
+fn directLayout() -> Layout<ScopeShape>: Layout<ScopeShape>{ f: fn(s: ScopeShape): s.a }
+fn directShape() -> any(View<ScopeShape>): directLayout()
+fn pick3<S>(v: any(View<S>), s: S) -> S: s
+fn pickRev<S>(s: S, v: any(View<S>)) -> S: s
+fn chosen() -> (Scope, Scope, Scope):
+  (pick3(directLayout(), Scope{a: 1}), pick3(directShape(), Scope{a: 2}), pickRev(Scope{a: 3}, directLayout()))
+live async fn main7(): await runtime.run(runtime.id()) _main7()
+ista async fn _main7(): 0
+
+# joins a covariant trait bound with `none` in either argument order, for concrete and `any` sources
+trait Source2<T>:
+  fn next(self: Self) -> T
+struct IntSource { n: Int }
+fn next(self: IntSource) -> Int: self.n
+fn takes1<T>(s: any(Source2<T>), x: T) -> T: x
+fn takes2<T>(x: T, s: any(Source2<T>)) -> T: x
+fn fromConcrete(s: IntSource) -> (Int?, Int?): (takes1(s, none), takes2(none, s))
+fn fromAny(s: any(Source2<Int>)) -> (Int?, Int?): (takes1(s, none), takes2(none, s))
+live async fn main8(): await runtime.run(runtime.id()) _main8()
+ista async fn _main8(): 0
+
+# infers through a trait whose receiver parameter defaults to `Self` (`Iterable<T, C = Self>`)
+struct Bag<T> { items: Array<T> = [] }
+fn iterate<T>(self: Bag<T>) -> fn() -> Step<T>: self.items.iterate()
+fn emptyBag() -> any(Iterable<Int>): Bag{}
+fn firstOf<T>(xs: any(Iterable<T>)) -> T?:
+  for x in xs:
+    return x
+  none
+live async fn main9(): await runtime.run(runtime.id()) _main9()
+ista async fn _main9(): 0
+
+# relates as the very same type, whichever side holds the variable
+trait Node:
+  type Seen
+enum From<R: Node>:
+  Fn(key: fn(R.Seen) -> String?)
+struct Envelope<R: Node>:
+  key: fn(R.Seen) -> String?
+enum Gen<R>:
+  G(key: fn(R) -> String?)
+fn b<Q: Node>(esc key: fn(Q.Seen) -> String?) -> From<Q>:
+  From.Fn(key)
+fn h<Q: Node>(esc key: fn(Q.Seen) -> String?) -> Envelope<Q>:
+  Envelope{key}
+fn g<Q>(esc key: fn(Q) -> String?) -> Gen<Q>:
+  Gen.G(key)
+live async fn main10(): await runtime.run(runtime.id()) _main10()
+ista async fn _main10(): 0

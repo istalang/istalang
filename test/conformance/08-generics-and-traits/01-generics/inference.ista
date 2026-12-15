@@ -1,0 +1,352 @@
+# a value put into a union member written with a type parameter
+
+import Encodable from '/std/json'
+import * as runtime from '/std/runtime'
+import * as json from '/std/json'
+import Json from '/std/json'
+
+# goes into the thunk, a closure binding the bounded parameter to its result
+type Thunk<T> = inert fn() -> T
+fn value<T: Encodable>(e: T | Thunk<T>) -> Array<T>: []
+fn pick<T>(e: T | Thunk<T>) -> Array<T>: []
+fn pickReversed<T>(e: Thunk<T> | T) -> Array<T>: []
+fn both<T: Encodable>(e: T | Thunk<T>, f: T | Thunk<T>) -> Array<T>: []
+fn within<T within Int | String>(e: T | Thunk<T>) -> Array<T>: []
+struct Point { x: Int }
+fn shaped<T: { x: Int }>(e: T | Thunk<T>) -> Array<T>: []
+fn uses(held: Thunk<Int>, text: Thunk<String>):
+  const a: Array<Int> = value(fn(): 1)
+
+# keeps failed reference evidence local when a later overload accepts the call
+fn ap<T>(f: &fn(Int) -> (T, Bool), x: T) -> Bool: false
+fn ap<T>(f: &fn(Int) -> (Int, T), x: T) -> T: x
+fn g() -> String:
+  let p = fn(n: Int) -> (Int, String): (1, "a")
+  return ap(&p, "ok")
+
+# pairs the members of a union of structs by their fields’ names
+fn pick2<A, B>(x: &{x: A} | {y: B}) -> A: pick2(&x)
+fn main(v: {x: Int} | {y: Bool}):
+  let w = v
+  const n: Int = pick2(&w)
+  const s: String = pick2(&w)
+  #~^ 5001 `pick2(&w)`
+
+fn pick3<A, B>(x: &{y: B} | {x: A}) -> A: pick3(&x)
+fn main2(v: {x: Int} | {y: Bool}):
+  let w = v
+  const n: Int = pick3(&w)
+  const s: String = pick3(&w)
+  #~^ 5001 `pick3(&w)`
+
+# keeps the rejected reference’s evidence when explaining the following argument 1
+fn ap2<T>(f: &fn(Int) -> (T, Bool), x: T) -> Int: 0
+fn f() -> Int:
+  let g = fn(a: Int) -> (Int, String): (1, "a")
+  return ap2(&g, 1)
+  #~^ 5001 `&g`
+
+# keeps the rejected reference’s evidence when explaining the following argument "bad"
+fn ap3<T>(f2: &fn(Int) -> (T, Bool), x: T) -> Int: 0
+fn f2() -> Int:
+  let g = fn(a: Int) -> (Int, String): (1, "a")
+  return ap3(&g, "bad")
+  #~^ 5100 `ap3(&g, "bad")`
+
+# never widens to an optional, for a reference after an optional
+fn setFirst<T>(a: &T, esc b: T): a = b
+fn setLast<T>(esc b: T, a: &T): a = b
+fn collect<T>(first: T, ...rest: Array<T>) -> Int: rest.length()
+live async fn main3(): await runtime.run(runtime.id()) _main()
+ista async fn _main():
+  const maybe = 3 as Int?
+  const ns = [1, 2]
+  let n = 1
+  setLast(maybe, &n)
+  #~^ 5100 `setLast(maybe, &n)`
+
+# never widens to an optional, for a reference before an optional
+fn setFirst2<T>(a: &T, esc b: T): a = b
+fn setLast2<T>(esc b: T, a: &T): a = b
+fn collect2<T>(first: T, ...rest: Array<T>) -> Int: rest.length()
+live async fn main4(): await runtime.run(runtime.id()) _main2()
+ista async fn _main2():
+  const maybe = 3 as Int?
+  const ns = [1, 2]
+  let n = 1
+  setFirst2(&n, maybe)
+  #~^ 5100 `setFirst2(&n, maybe)`
+
+# never widens to an optional, for a spread's items after an optional
+fn setFirst3<T>(a: &T, esc b: T): a = b
+fn setLast3<T>(esc b: T, a: &T): a = b
+fn collect3<T>(first: T, ...rest: Array<T>) -> Int: rest.length()
+live async fn main5(): await runtime.run(runtime.id()) _main3()
+ista async fn _main3():
+  const maybe = 3 as Int?
+  const ns = [1, 2]
+  let n = 1
+  #~^ 5009 `n`
+  collect3(maybe, ...ns)
+  #~^ 5100 `collect3(maybe, ...ns)`
+
+# binds only what nothing else does, for a spread's items before a value
+struct Box<T> { value: T }
+fn keep<T>(x: T) -> T: x
+fn gather<T>(...items: Array<T>) -> Int: items.length()
+fn runFirst<T>(f: fn() -> T, fallback: T) -> T: fallback
+fn runLast<T>(fallback: T, f: fn() -> T) -> T: fallback
+fn runAlone<T>(f: fn() -> T) -> Int: 0
+fn fail() -> Never: panic("x")
+live async fn main6(): await runtime.run(runtime.id()) _main4()
+ista async fn _main4():
+  const empty: Array<Never> = []
+  const failing = fail
+  const value = gather(...empty, 1)
+
+# binds only what nothing else does, for a spread's items after a value
+struct Box2<T> { value: T }
+fn keep2<T>(x: T) -> T: x
+fn gather2<T>(...items: Array<T>) -> Int: items.length()
+fn runFirst2<T>(f: fn() -> T, fallback: T) -> T: fallback
+fn runLast2<T>(fallback: T, f: fn() -> T) -> T: fallback
+fn runAlone2<T>(f: fn() -> T) -> Int: 0
+fn fail2() -> Never: panic("x")
+live async fn main7(): await runtime.run(runtime.id()) _main5()
+ista async fn _main5():
+  const empty: Array<Never> = []
+  const failing = fail2
+  const value = gather2(1, ...empty)
+
+# binds only what nothing else does, for a function's result before a value
+struct Box3<T> { value: T }
+fn keep3<T>(x: T) -> T: x
+fn gather3<T>(...items: Array<T>) -> Int: items.length()
+fn runFirst3<T>(f: fn() -> T, fallback: T) -> T: fallback
+fn runLast3<T>(fallback: T, f: fn() -> T) -> T: fallback
+fn runAlone3<T>(f: fn() -> T) -> Int: 0
+fn fail3() -> Never: panic("x")
+live async fn main8(): await runtime.run(runtime.id()) _main6()
+ista async fn _main6():
+  const empty: Array<Never> = []
+  const failing = fail3
+  const value = runFirst3(failing, 1)
+
+# binds only what nothing else does, for a function's result after a value
+struct Box4<T> { value: T }
+fn keep4<T>(x: T) -> T: x
+fn gather4<T>(...items: Array<T>) -> Int: items.length()
+fn runFirst4<T>(f: fn() -> T, fallback: T) -> T: fallback
+fn runLast4<T>(fallback: T, f: fn() -> T) -> T: fallback
+fn runAlone4<T>(f: fn() -> T) -> Int: 0
+fn fail4() -> Never: panic("x")
+live async fn main9(): await runtime.run(runtime.id()) _main7()
+ista async fn _main7():
+  const empty: Array<Never> = []
+  const failing = fail4
+  const value = runLast4(1, failing)
+
+# binds only what nothing else does, for a function's result alone
+struct Box5<T> { value: T }
+fn keep5<T>(x: T) -> T: x
+fn gather5<T>(...items: Array<T>) -> Int: items.length()
+fn runFirst5<T>(f: fn() -> T, fallback: T) -> T: fallback
+fn runLast5<T>(fallback: T, f: fn() -> T) -> T: fallback
+fn runAlone5<T>(f: fn() -> T) -> Int: 0
+fn fail5() -> Never: panic("x")
+live async fn main10(): await runtime.run(runtime.id()) _main8()
+ista async fn _main8():
+  const empty: Array<Never> = []
+  const failing = fail5
+  const value = runAlone5(failing)
+
+# binds only what nothing else does, for a direct Never argument
+struct Box6<T> { value: T }
+fn keep6<T>(x: T) -> T: x
+fn gather6<T>(...items: Array<T>) -> Int: items.length()
+fn runFirst6<T>(f: fn() -> T, fallback: T) -> T: fallback
+fn runLast6<T>(fallback: T, f: fn() -> T) -> T: fallback
+fn runAlone6<T>(f: fn() -> T) -> Int: 0
+fn fail6() -> Never: panic("x")
+live async fn main11(): await runtime.run(runtime.id()) _main9()
+ista async fn _main9():
+  const empty: Array<Never> = []
+  const failing = fail6
+  const value = keep6(panic("x"))
+
+# binds only what nothing else does, for a struct field given Never
+struct Box7<T> { value: T }
+fn keep7<T>(x: T) -> T: x
+fn gather7<T>(...items: Array<T>) -> Int: items.length()
+fn runFirst7<T>(f: fn() -> T, fallback: T) -> T: fallback
+fn runLast7<T>(fallback: T, f: fn() -> T) -> T: fallback
+fn runAlone7<T>(f: fn() -> T) -> Int: 0
+fn fail7() -> Never: panic("x")
+live async fn main12(): await runtime.run(runtime.id()) _main10()
+ista async fn _main10():
+  const empty: Array<Never> = []
+  const failing = fail7
+  const value = Box7{value: panic("x")}
+
+# joins T with None into T?, for value then none
+struct Pair<T> { a: T, b: T }
+fn main13():
+  const p: Pair<Int?> = Pair{a: 1, b: none}
+
+# joins T with None into T?, for none then value
+struct Pair2<T> { a: T, b: T }
+fn main14():
+  const p: Pair2<Int?> = Pair2{a: none, b: 1}
+
+# takes the type the result is expected to have
+fn wrapped<T>(f: fn() -> T) -> Array<T>: [f()]
+fn shown<T: Stringable>(f: fn() -> T) -> T: f()
+fn fail8() -> Never: panic("x")
+live async fn main15(): await runtime.run(runtime.id()) _main11()
+ista async fn _main11():
+  const failing = fail8
+  const xs: Array<Int> = wrapped(failing)
+
+# takes it before its constraints are checked
+fn wrapped2<T>(f: fn() -> T) -> Array<T>: [f()]
+fn shown2<T: Stringable>(f: fn() -> T) -> T: f()
+fn fail9() -> Never: panic("x")
+live async fn main16(): await runtime.run(runtime.id()) _main12()
+ista async fn _main12():
+  const failing = fail9
+  const x: Int = shown2(failing)
+
+# is the error type, which reports nothing more, for inside a method's receiver
+fn rows() -> Array<Missing>: []
+#~^ 4000 `Missing`
+fn first<T>(xs: Array<T>) -> T: xs[0]
+fn same<T>(a: T, b: T) -> T: a
+live async fn main17(): await runtime.run(runtime.id()) _main13()
+ista async fn _main13():
+  const value = rows().length()
+
+# is the error type, which reports nothing more, for inside a function's argument
+fn rows2() -> Array<Missing>: []
+#~^ 4000 `Missing`
+fn first2<T>(xs: Array<T>) -> T: xs[0]
+fn same2<T>(a: T, b: T) -> T: a
+live async fn main18(): await runtime.run(runtime.id()) _main14()
+ista async fn _main14():
+  const value = first2(rows2())
+
+# is the error type, which reports nothing more, for as a function's argument
+fn rows3() -> Array<Missing>: []
+#~^ 4000 `Missing`
+fn first3<T>(xs: Array<T>) -> T: xs[0]
+fn same3<T>(a: T, b: T) -> T: a
+live async fn main19(): await runtime.run(runtime.id()) _main15()
+ista async fn _main15():
+  const value = same3(missing, missing)
+  #~^ 4000 `missing` #~^ 4000 `missing`
+
+# is matched as it unfolds, inside an optional
+type List<T> = { head: T, tail: List<T>? }
+fn headOf<T>(l: List<T>?) -> T?: l?.head
+live async fn main20(): await runtime.run(runtime.id()) _main16()
+ista async fn _main16():
+  const l: List<Int> = struct{head: 1, tail: none}
+  const maybe: List<Int>? = l
+  const xs: Array<List<Int>> = [l]
+  const found = headOf(maybe)
+  const n: Int? = found
+
+# is matched as it unfolds, inside an array
+type List2<T> = { head: T, tail: List2<T>? }
+fn firstHead<T>(xs: Array<List2<T>>) -> T: xs[0].head
+live async fn main21(): await runtime.run(runtime.id()) _main17()
+ista async fn _main17():
+  const l: List2<Int> = struct{head: 1, tail: none}
+  const maybe: List2<Int>? = l
+  const xs: Array<List2<Int>> = [l]
+  const found = firstHead(xs)
+  const n: Int? = found
+
+# is matched as it unfolds, inside itself
+type List3<T> = { head: T, tail: List3<T>? }
+fn second<T>(l: List3<T>) -> T?: l.tail?.head
+live async fn main22(): await runtime.run(runtime.id()) _main18()
+ista async fn _main18():
+  const l: List3<Int> = struct{head: 1, tail: none}
+  const maybe: List3<Int>? = l
+  const xs: Array<List3<Int>> = [l]
+  const found = second(l)
+  const n: Int? = found
+
+# gives its type parameters what the call passes, given its parameter
+fn again<T>(xs: Array<T>) -> Array<T>: again(xs)
+live async fn main23(): await runtime.run(runtime.id()) _main19()
+ista async fn _main19():
+  _ = 1
+
+# gives its type parameters what the call passes, given a function of its parameter
+fn sortedBy<T>(xs: Array<T>, order: fn(T, T) -> Int) -> Array<T>: sortedBy(xs, order)
+live async fn main24(): await runtime.run(runtime.id()) _main20()
+ista async fn _main20():
+  _ = 1
+
+# gives its type parameters what the call passes, as an argument of another call
+fn twice<T>(xs: Array<T>) -> Array<T>: twice(twice(xs))
+live async fn main25(): await runtime.run(runtime.id()) _main21()
+ista async fn _main21():
+  _ = 1
+
+# gives its type parameters what the call passes, with swapped type arguments
+fn swap<A, B>(a: A, b: B, flip: Bool) -> Int:
+  if flip: swap(b, a, false) else: 0
+live async fn main26(): await runtime.run(runtime.id()) _main22()
+ista async fn _main22():
+  _ = 1
+
+# gives its type parameters what the call passes, with a concrete and a parameter argument
+fn shift<T, U>(x: T, y: U, stop: Bool) -> Int:
+  if stop: 0 else: shift(1, x, true)
+live async fn main27(): await runtime.run(runtime.id()) _main23()
+ista async fn _main23():
+  _ = 1
+
+# gives its type parameters what the call passes, choosing among overloads by its own parameter
+fn process(x: Int, y: Int, stop: Bool) -> Int: 1
+fn process<T>(x: T, y: T, stop: Bool) -> Int:
+  if stop: 0 else: process(y, y, true)
+live async fn main28(): await runtime.run(runtime.id()) _main24()
+ista async fn _main24():
+  _ = 1
+
+# checks a job that gives Json
+extern live async fn fetch() -> Json
+ista async fn f3() -> Json: await runtime.delegate fetch()
+
+# checks json.parse into
+fn f4(s: String) -> Result<Json>: json.parse(s)
+
+# checks a generic function named as a value of an invariant result
+struct Box8<T: Inert> { w: Shared<T?> }
+fn mk<T: Inert>(data: T?) -> Box8<T>: Box8{w: new Shared<T?>{value: data}}
+fn f5():
+  const g: fn(String?) -> Box8<String?> = mk
+  ()
+
+# checks an optional type argument meeting a trait through its static make
+struct G { n: Int = 0 }
+trait Node:
+  type Seen: Inert
+  fn Self.make(g: G, data: Self.Seen?) -> Self
+struct Box9<T: Inert>:
+  w: Shared<T?>
+  type Seen = T?
+fn Box9.make<T: Inert>(g: G, data: T?) -> Box9<T>: Box9{w: new Shared<T?>{value: data}}
+fn need<N: Node>(n: N): ()
+fn f6(b: Box9<String?>): need(b)
+
+# still refuses a function value whose result differs from the one expected
+struct Box10<T: Inert> { w: Shared<T?> }
+fn mk2<T: Inert>(data: T?) -> Box10<T>: Box10{w: new Shared<T?>{value: data}}
+fn f7():
+  const g: fn(String?) -> Box10<Int> = mk2
+  #~^ 5001 `mk2`
+  ()

@@ -1,0 +1,398 @@
+# what a condition may join (Rule 2)
+
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Pixel { x: Int, y: Int }
+struct Label { title: String }
+struct Line { a: Point, b: Point }
+struct Link { next: Link? }
+struct Box<T> { v: T }
+struct Gen<A> { a: A, b: A }
+shared struct Lease { id: Int }
+type Status = "draft" | "sent"
+type Pt = Point
+fn name(self: Label) -> String: self.title
+
+# refuses
+fn f<S in Status or in Int>(s: S) -> Int: 0
+#~^ 5833 `in Status`
+
+fn f2<T: struct { x: Int } & struct { y: Int }>(t: T) -> Int: 0
+#~^ 5834 `struct { x: Int } & struct { y: Int }`
+
+fn f3<T: { x: Int } & { x: String }>(t: T) -> Int: 0
+#~^ 5834 `{ x: Int } & { x: String }`
+
+fn f4<T exactly Int>(t: T) -> Int: 0
+#~^ 5832 `exactly Int`
+
+type K<T> = match T:
+  case infer V exactly Int or exactly String: V
+  #~^ 5833 `exactly Int`
+  case _: Never
+
+# accepts `in` beside a trait
+fn f5<S in Status and Named>(s: S) -> Int: 0
+
+# meets `Source<Int?>` by a type meeting `Source<Int>`, `Source` giving its argument
+trait Source<T> { fn next(self: Self) -> T }
+struct S
+fn next(self: S) -> Int: 1
+fn f6<T: Source<Int?>>(t: T) -> Int: 1
+fn g() -> Int: f6(S)
+
+trait Source2<T> { fn next(self: Self) -> T }
+struct S2
+fn next(self: S2) -> Int: 1
+fn f7<T: Source2<String>>(t: T) -> Int: 1
+fn g2() -> Int: f7(S2)
+#~^ 5101 `f7(S2)`
+
+# varies a shape's parameter as its entries use it
+shape Keeps<T> { v: T }
+fn f8<S: Keeps<Int?>>(s: S) -> Int: 1
+fn g3<S: Keeps<Int>>(s: S) -> Int: f8(s)
+
+shape Keeps2<T> { v: T }
+fn f9<S: Keeps2<Int>>(s: S) -> Int: 1
+fn g4<S: Keeps2<Int?>>(s: S) -> Int: f9(s)
+#~^ 5134 `f9(s)`
+
+# is valid where every distributed alternative keeps it
+trait Tagged { fn tag(self: Self) -> String }
+fn f10<S: in Status and (Named or Tagged)>(s: S) -> Int: 0
+
+trait Tagged2 { fn tag(self: Self) -> String }
+fn f11<S: (in Status and Named) or (in Status and Tagged2)>(s: S) -> Int: 0
+
+# is refused where an alternative lacks it
+trait Tagged3 { fn tag(self: Self) -> String }
+fn f12<S: in Status or Named>(s: S) -> Int: 0
+#~^ 5833 `in Status`
+
+# takes a taker of a wider type where the trait only takes its argument
+trait Sink<T> { fn put(self: Self, t: T) -> Int }
+struct S3
+fn put(self: S3, t: Int?) -> Int: 1
+fn f13<T: Sink<Int>>(t: T) -> Int: 1
+fn g5() -> Int: f13(S3)
+
+# refuses a taker of a narrower type
+trait Sink2<T> { fn put(self: Self, t: T) -> Int }
+struct S4
+fn put(self: S4, t: Int) -> Int: 1
+fn f14<T: Sink2<Int?>>(t: T) -> Int: 1
+fn g6() -> Int: f14(S4)
+#~^ 5101 `f14(S4)`
+
+# None or extends Point takes Point3 | None: true
+struct Yy { y: Int }
+struct Pair<gives A, gives B> { a: A, b: B }
+struct Cell<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap<T: Box<Named>> { t: T }
+struct Wide<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier { id: Box<Int> }
+fn f15<T: None or extends Point>(t: T) -> Int: 0
+fn g7(a: Point3 | None) -> Int: f15(a)
+
+# None or extends Point takes Point3: true
+struct Yy2 { y: Int }
+struct Pair2<gives A, gives B> { a: A, b: B }
+struct Cell2<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv2<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap2<T: Box<Named>> { t: T }
+struct Wide2<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier2 { id: Box<Int> }
+fn f16<T: None or extends Point>(t: T) -> Int: 0
+fn g8(a: Point3) -> Int: f16(a)
+
+# None or extends Point takes None: true
+struct Yy3 { y: Int }
+struct Pair3<gives A, gives B> { a: A, b: B }
+struct Cell3<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv3<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap3<T: Box<Named>> { t: T }
+struct Wide3<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier3 { id: Box<Int> }
+fn f17<T: None or extends Point>(t: T) -> Int: 0
+fn g9(a: None) -> Int: f17(a)
+
+# None or extends Point takes Never: true
+struct Yy4 { y: Int }
+struct Pair4<gives A, gives B> { a: A, b: B }
+struct Cell4<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv4<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap4<T: Box<Named>> { t: T }
+struct Wide4<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier4 { id: Box<Int> }
+fn f18<T: None or extends Point>(t: T) -> Int: 0
+fn g10(a: Never) -> Int: f18(a)
+
+# None or extends Point takes Label | None: false
+struct Yy5 { y: Int }
+struct Pair5<gives A, gives B> { a: A, b: B }
+struct Cell5<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv5<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap5<T: Box<Named>> { t: T }
+struct Wide5<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier5 { id: Box<Int> }
+fn f19<T: None or extends Point>(t: T) -> Int: 0
+fn g11(a: Label | None) -> Int: f19(a)
+#~^ 5134 `f19(a)`
+
+# None or extends Point takes Point | Int: false
+struct Yy6 { y: Int }
+struct Pair6<gives A, gives B> { a: A, b: B }
+struct Cell6<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv6<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap6<T: Box<Named>> { t: T }
+struct Wide6<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier6 { id: Box<Int> }
+fn f20<T: None or extends Point>(t: T) -> Int: 0
+fn g12(a: Point | Int) -> Int: f20(a)
+#~^ 5134 `f20(a)`
+
+# { x: Int } | None takes Point3 | None: true
+struct Yy7 { y: Int }
+struct Pair7<gives A, gives B> { a: A, b: B }
+struct Cell7<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv7<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap7<T: Box<Named>> { t: T }
+struct Wide7<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier7 { id: Box<Int> }
+fn f21<T: { x: Int } | None>(t: T) -> Int: 0
+fn g13(a: Point3 | None) -> Int: f21(a)
+
+# { x: Int } | None takes Point3 | Pixel | None: false
+struct Yy8 { y: Int }
+struct Pair8<gives A, gives B> { a: A, b: B }
+struct Cell8<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv8<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap8<T: Box<Named>> { t: T }
+struct Wide8<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier8 { id: Box<Int> }
+fn f22<T: { x: Int } | None>(t: T) -> Int: 0
+fn g14(a: Point3 | Pixel | None) -> Int: f22(a)
+#~^ 5134 `f22(a)`
+
+# { x: Int } takes Point | Pixel: false
+struct Yy9 { y: Int }
+struct Pair9<gives A, gives B> { a: A, b: B }
+struct Cell9<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv9<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap9<T: Box<Named>> { t: T }
+struct Wide9<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier9 { id: Box<Int> }
+fn f23<T: { x: Int }>(t: T) -> Int: 0
+fn g15(a: Point | Pixel) -> Int: f23(a)
+#~^ 5134 `f23(a)`
+
+# { x: Int } | { y: Int } takes Point | Yy: true
+struct Yy10 { y: Int }
+struct Pair10<gives A, gives B> { a: A, b: B }
+struct Cell10<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv10<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap10<T: Box<Named>> { t: T }
+struct Wide10<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier10 { id: Box<Int> }
+fn f24<T: { x: Int } | { y: Int }>(t: T) -> Int: 0
+fn g16(a: Point | Yy10) -> Int: f24(a)
+
+# { y: Int } | { x: Int } takes Point | Yy: true
+struct Yy11 { y: Int }
+struct Pair11<gives A, gives B> { a: A, b: B }
+struct Cell11<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv11<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap11<T: Box<Named>> { t: T }
+struct Wide11<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier11 { id: Box<Int> }
+fn f25<T: { y: Int } | { x: Int }>(t: T) -> Int: 0
+fn g17(a: Point | Yy11) -> Int: f25(a)
+
+# { y: Int } | { x: Int } takes Yy | Point: true
+struct Yy12 { y: Int }
+struct Pair12<gives A, gives B> { a: A, b: B }
+struct Cell12<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv12<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap12<T: Box<Named>> { t: T }
+struct Wide12<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier12 { id: Box<Int> }
+fn f26<T: { y: Int } | { x: Int }>(t: T) -> Int: 0
+fn g18(a: Yy12 | Point) -> Int: f26(a)
+
+# { y: Int } or { x: Int } takes Point | Yy: true
+struct Yy13 { y: Int }
+struct Pair13<gives A, gives B> { a: A, b: B }
+struct Cell13<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv13<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap13<T: Box<Named>> { t: T }
+struct Wide13<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier13 { id: Box<Int> }
+fn f27<T: { y: Int } or { x: Int }>(t: T) -> Int: 0
+fn g19(a: Point | Yy13) -> Int: f27(a)
+
+# { x: Int } | { y: Int } takes Point | Yy | Pixel: false
+struct Yy14 { y: Int }
+struct Pair14<gives A, gives B> { a: A, b: B }
+struct Cell14<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv14<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap14<T: Box<Named>> { t: T }
+struct Wide14<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier14 { id: Box<Int> }
+fn f28<T: { x: Int } | { y: Int }>(t: T) -> Int: 0
+fn g20(a: Point | Yy14 | Pixel) -> Int: f28(a)
+#~^ 5134 `f28(a)`
+
+# { x: Int } | { z: Int } takes Point | Pixel: false
+struct Yy15 { y: Int }
+struct Pair15<gives A, gives B> { a: A, b: B }
+struct Cell15<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv15<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap15<T: Box<Named>> { t: T }
+struct Wide15<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier15 { id: Box<Int> }
+fn f29<T: { x: Int } | { z: Int }>(t: T) -> Int: 0
+fn g21(a: Point | Pixel) -> Int: f29(a)
+#~^ 5134 `f29(a)`
+
+# Named | { x: Int } takes Label | Point: true
+struct Yy16 { y: Int }
+struct Pair16<gives A, gives B> { a: A, b: B }
+struct Cell16<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv16<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap16<T: Box<Named>> { t: T }
+struct Wide16<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier16 { id: Box<Int> }
+fn f30<T: Named | { x: Int }>(t: T) -> Int: 0
+fn g22(a: Label | Point) -> Int: f30(a)
+
+# Named or extends Point takes Label | Point3: true
+struct Yy17 { y: Int }
+struct Pair17<gives A, gives B> { a: A, b: B }
+struct Cell17<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv17<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap17<T: Box<Named>> { t: T }
+struct Wide17<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier17 { id: Box<Int> }
+fn f31<T: Named or extends Point>(t: T) -> Int: 0
+fn g23(a: Label | Point3) -> Int: f31(a)
+
+# meets a union given as the type argument
+struct Yy18 { y: Int }
+struct Pair18<gives A, gives B> { a: A, b: B }
+struct Cell18<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv18<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap18<T: Box<Named>> { t: T }
+struct Wide18<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier18 { id: Box<Int> }
+fn f32<T: None or extends Point>(t: T) -> Int: 0
+fn g24() -> Int: f32<Point3 | None>(none)
+
+struct Yy19 { y: Int }
+struct Pair19<gives A, gives B> { a: A, b: B }
+struct Cell19<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv19<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap19<T: Box<Named>> { t: T }
+struct Wide19<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier19 { id: Box<Int> }
+fn f33<T: None or extends Point>(t: T) -> Int: 0
+fn g25() -> Int: f33<Label | None>(none)
+#~^ 5134 `f33<Label | None>(none)`
+
+# Box<Named | None> takes
+struct Yy20 { y: Int }
+struct Pair20<gives A, gives B> { a: A, b: B }
+struct Cell20<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv20<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap20<T: Box<Named>> { t: T }
+struct Wide20<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier20 { id: Box<Int> }
+fn f34<T: Box<Named | None>>(t: T) -> Int: 0
+fn g26(a: Box<Label?>) -> Int: f34(a)
+
+# Box<{ x: Int } | None> takes
+struct Yy21 { y: Int }
+struct Pair21<gives A, gives B> { a: A, b: B }
+struct Cell21<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv21<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap21<T: Box<Named>> { t: T }
+struct Wide21<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier21 { id: Box<Int> }
+fn f35<T: Box<{ x: Int } | None>>(t: T) -> Int: 0
+fn g27(a: Box<Point3?>) -> Int: f35(a)
+
+# struct { a: { x: Int } | None } takes
+struct Yy22 { y: Int }
+struct Pair22<gives A, gives B> { a: A, b: B }
+struct Cell22<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv22<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap22<T: Box<Named>> { t: T }
+struct Wide22<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier22 { id: Box<Int> }
+fn f36<T: struct { a: { x: Int } | None }>(t: T) -> Int: 0
+fn g28(a: struct { a: Point3? }) -> Int: f36(a)
+
+# struct { a: Named | None } takes
+struct Yy23 { y: Int }
+struct Pair23<gives A, gives B> { a: A, b: B }
+struct Cell23<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv23<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap23<T: Box<Named>> { t: T }
+struct Wide23<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier23 { id: Box<Int> }
+fn f37<T: struct { a: Named | None }>(t: T) -> Int: 0
+fn g29(a: struct { a: Label? }) -> Int: f37(a)
+
+# meets an entry of a union subject member by member
+struct Yy24 { y: Int }
+struct Pair24<gives A, gives B> { a: A, b: B }
+struct Cell24<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv24<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap24<T: Box<Named>> { t: T }
+struct Wide24<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier24 { id: Box<Int> }
+struct Holder2 { a: Point3? }
+fn f38<T: { a: { x: Int } | None }>(t: T) -> Int: 0
+fn g30(h: Holder2) -> Int: f38(h)
+
+# takes a union of invariant instantiations at `_`
+struct Yy25 { y: Int }
+struct Pair25<gives A, gives B> { a: A, b: B }
+struct Cell25<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv25<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap25<T: Box<Named>> { t: T }
+struct Wide25<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier25 { id: Box<Int> }
+fn f39<T: Cell25<_>>(t: T) -> Int: 0
+fn g31(a: Cell25<Int> | Cell25<String>) -> Int: f39(a)
+
+# meets each member by an alternative
+fn f40<T: None or extends Point>(t: T) -> Int: 0
+fn g32(a: Point3 | None) -> Int: f40(a)
+
+# lets a shape be met by one member only
+fn f41<T: None or { x: Int }>(t: T) -> Int: 0
+fn g33(a: Point | Pixel) -> Int: f41(a)
+#~^ 5134 `f41(a)`
+
+# takes a call meeting either alternative
+fn f42<T: Comparable or { y: Int }>(t: T) -> Int: 0
+fn main() -> Int:
+  f42(1)
+  f42(Point{x: 1, y: 2})
+  0
+
+fn f43<T: { y: Int } or Comparable>(t: T) -> Int: 0
+fn main2() -> Int:
+  f43(1)
+  f43(Point{x: 1, y: 2})
+  0
+
+# refuses a call meeting neither
+fn f44<T: Comparable or { y: Int }>(t: T) -> Int: 0
+fn main3() -> Int:
+  f44(Label{title: "a"})
+  #~^ 5134 `f44(Label{title: "a"})`
+  0
