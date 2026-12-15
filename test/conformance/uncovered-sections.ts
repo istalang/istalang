@@ -22,7 +22,6 @@ export const uncoveredSections: readonly (readonly [section: string, reason: str
   ['08-generics-and-traits/05-type-conditions', 'not covered yet (p3d)'],
   // 09-marks
   ['09-marks/01-marks-and-the-data-rule', 'not covered yet (p3e)'],
-  ['09-marks/02-mark-parameters', 'not covered yet (p3e)'],
   ['09-marks/03-requirement-marks', 'not covered yet (p3e)'],
   // 10-expressions-and-operators
   ['10-expressions-and-operators/01-blocks', 'not covered yet (p3f)'],

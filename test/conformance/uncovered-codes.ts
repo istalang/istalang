@@ -220,10 +220,6 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [5615, 'not covered yet (p3e)'],
   [5616, 'not covered yet (p3e)'],
   [5617, 'not covered yet (p3e)'],
-  [5690, 'not covered yet (p3e)'],
-  [5691, 'not covered yet (p3e)'],
-  [5692, 'not covered yet (p3e)'],
-  [5693, 'not covered yet (p3e)'],
   // 16-lifetimes-and-disposal
   [5711, 'not covered yet (p3c)'],
   [5712, 'not covered yet (p3c)'],
