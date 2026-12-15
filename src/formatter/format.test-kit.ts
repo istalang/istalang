@@ -70,9 +70,9 @@ export function roundTripOf(text: string) {
 /**
  * `tree` dumped as formatting keeps it: its items other than imports, in order, then what its
  * imports bind, one entry per item and path, sorted, since the formatter merges and sorts them,
- * writes each path simplified and drops a name a `*` of its path binds too (imports.ts); a struct value in braces or indented
- * alike, whose form its width picks (expressions/struct-values.ts); and an expression with or
- * without parentheses, which the formatter adds where they clarify
+ * writes each path simplified and drops a name a `*` of its path binds too (imports.ts); a struct
+ * value in braces or indented alike, whose form its width picks (expressions/struct-values.ts);
+ * and an expression with or without parentheses, which the formatter adds where they clarify
  * (expressions/clarifying-parentheses.ts) and the tree's shape already says.
  */
 function dumpAsFormatted(tree: SyntaxTree): string {
