@@ -1,0 +1,21 @@
+# A call through an alias (§5.5) runs the target: with the alias's labels, the target's defaults and
+# its witnesses, also when the alias is acquired as a function value.
+
+import assertEq, Suite, Test, test from '/std/testing'
+import pair from './function-aliases-lib'
+
+fn throughAValue() -> String:
+  const f: fn(Int) -> String = pair
+  f(2)
+
+@Suite{"function aliases"}
+fn suite() -> Array<Test>: [
+  test(
+    "an alias acquired as a function value takes the target's default"
+    fn(): assertEq(throughAValue(), "22")
+  )
+  test(
+    "a call through an alias takes the alias's labels, in any order"
+    fn(): assertEq(pair(right: 3, left: 2), "23")
+  )
+]

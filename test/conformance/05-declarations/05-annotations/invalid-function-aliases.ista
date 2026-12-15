@@ -1,0 +1,50 @@
+# An alias header (§5.5) names one original declaration of its module, agrees with its signature,
+# and declares a spelling only: no default, body, warning or entry role of its own (5916). A
+# bodyless header that is no alias is an error (5917), and so is a call in an annotation (5909).
+
+fn identity(n: Int) -> Int: n
+
+@AliasFor{"missing"} fn missingTarget(n: Int) -> Int
+#~^ 5916 `@AliasFor{"missing"}`
+
+@AliasFor{"identity"} fn wrongType(n: String) -> Int
+#~^ 5916 `@AliasFor{"identity"}`
+
+@AliasFor{"identity"} fn ownDefault(n: Int = 3) -> Int
+#~^ 5916 `@AliasFor{"identity"}`
+
+@AliasFor{"identity"} fn implementationBody(n: Int) -> Int: n
+#~^ 5916 `@AliasFor{"identity"}`
+
+@Warn{"old"} @AliasFor{"identity"} fn ownWarning(n: Int) -> Int
+#~^ 5916 `@AliasFor{"identity"}`
+
+@AliasFor{"identity"} fn main(n: Int) -> Int
+#~^ 5916 `@AliasFor{"identity"}`
+
+@AliasFor{"indirect"} fn throughAnAlias(n: Int) -> Int
+#~^ 5916 `@AliasFor{"indirect"}`
+@AliasFor{"identity"} fn indirect(n: Int) -> Int
+
+fn outer():
+  @AliasFor{"identity"} fn localHeader(n: Int) -> Int
+  #~^ 5916 `@AliasFor{"identity"}`
+  ()
+
+fn pick(n: String) -> String: n
+fn pick(n: Int) -> Int: n
+@AliasFor{"pick"} fn overloadedTarget(n: Int) -> Int
+#~^ 5916 `@AliasFor{"pick"}`
+
+fn orphan() -> Int
+#~^ 5917 `orphan`
+
+@Warn{wrong()} fn wrong() -> String: "x"
+#~^ 5909 `wrong()`
+
+@Warn{"legacy"} fn original(n: Int) -> Int: n
+@AliasFor{"original"} fn alternate(n: Int) -> Int
+fn warnedAtACall() -> Int: alternate(2)
+#~^ 5915 `alternate(2)`
+fn warnedAtAValue() -> fn(Int) -> Int: alternate
+#~^ 5915 `alternate`

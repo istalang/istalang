@@ -3,7 +3,8 @@
  * the Definition's entry for a declared struct lists them as its anonymous struct's does, while
  * declaration order stays what evaluation follows, so a default still sees the fields declared
  * before it. Fields are drawn in shuffled declaration order, so a layout following the declaration,
- * or a value built in it, shows as swapped values or a differently ordered entry.
+ * or a value built in it, shows as swapped values or a differently ordered entry. Readers of a
+ * struct's value by field are conformance tests (test/conformance/05-declarations/02-structs/).
  */
 
 import fc from 'fast-check';
@@ -84,32 +85,6 @@ describe('struct layout', () => {
       );
     expect(fieldNames('/pkg/main.P')).toEqual([['aZ', 'x', 'y']]);
     expect(fieldNames('')).toContainEqual(['aZ', 'x', 'y']);
-  });
-
-  it('reads JSON into a struct field by field in name order, reporting the first mismatch (§17.4)', async () => {
-    const text = compiledEncoded(
-      [
-        "import * as json from '/std/json'\nimport * as runtime from '/std/runtime'",
-        'struct Late { b: Int, a: Int }',
-        'live async fn main() -> String: await runtime.run(runtime.id()) _main()\nista async fn _main() -> String:',
-        '  match json.parse<Late>("{}"):',
-        '    case Ok(value): "parsed"',
-        '    case Err(error): error.message',
-      ].join('\n'),
-    );
-    const state = await startToEnd(testRuntime(), text);
-    expect(state.kind === 'finished' && decodeJson(String(state.outcome))).toBe('$.a: missing');
-  });
-
-  it('builds a range by its fields, whatever order they are laid out in (§19.3)', async () => {
-    const text = compiledEncoded(
-      [
-        "import * as runtime from '/std/runtime'\nlive async fn main() -> Array<Int>: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Array<Int>:",
-        '  [for i in 1..7 by 2: i]',
-      ].join('\n'),
-    );
-    const state = await startToEnd(testRuntime(), text);
-    expect(state.kind === 'finished' && decodeJson(String(state.outcome))).toEqual([1, 3, 5]);
   });
 
   it('gives every field its value, defaults evaluated in declaration order', {

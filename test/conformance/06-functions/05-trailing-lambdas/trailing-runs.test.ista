@@ -1,0 +1,19 @@
+# Trailing lambdas run as the lambdas they are (§6.5): `it`, the short form and a declared lambda
+# map and sum, and a trailing lambda tests in a condition. Those waiting are whole programs
+# (trailing-retries.ista, trailing-releases.ista).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn double(n: Int) -> Int: n * 2
+fn mapsAndSums() -> Array<Int>:
+  let positive = 0
+  if [0, 2].any { it > 0 }: positive += 1
+  if [0, -2].any { it > 0 }: positive += 10
+  const doubled = [1, 2, 3].map { it * 2 }
+  const through = [1, 2, 3].map double(it)
+  [...doubled, ...through, [1, 2, 3].reduce(0) fn(acc, x): acc + x, positive]
+
+@Suite{"trailing runs"}
+fn suite() -> Array<Test>: [
+  test("it, the short form and a declared lambda map and sum", fn(): assertEq(mapsAndSums(), [2, 4, 6, 2, 4, 6, 6, 1]))
+]

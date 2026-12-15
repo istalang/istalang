@@ -1,0 +1,17 @@
+#@ spec: §6.1
+# A mock's replacement fits its target (§18): it gives back no more of the arguments than the target
+# does (5187), and changes an argument only by a word the target's type writes, else it fits no
+# function type the target has (5001).
+
+import mock, Suite, test, Test from '/std/testing'
+
+fn fresh(xs: Array<Int>) -> Array<Int>: [xs.length()]
+
+@Suite{"s"}
+fn suite() -> Array<Test>: [
+  test("gives back an argument", async fn(): { const m = mock(fresh, fn(xs: Array<Int>): xs); drop m })
+  #~^ 5187 `fn(xs: Array<Int>): xs`
+  test("gives back what it made", async fn(): { const m = mock(fresh, fn(xs: Array<Int>): [xs.length() * 2]); drop m })
+  test("changes an argument", async fn(): { const m = mock(fresh, fn(mut xs: Array<Int>): { xs.push(1); xs }); drop m })
+  #~^ 5001 `fn(mut xs: Array<Int>): { xs.push(1); xs }` #~^ 5187 `fn(mut xs: Array<Int>): { xs.push(1); xs }` #~^ 5187 `fn(mut xs: Array<Int>): { xs.push(1); xs }`
+]

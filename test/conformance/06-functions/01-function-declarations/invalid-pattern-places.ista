@@ -1,0 +1,17 @@
+#@ spec: §6.4
+# A parameter pattern needs parentheses and a single value (§6.1, §6.4): a paren-less lambda, a rest
+# parameter and a function type's parameter take only a plain name. Each body names none of the
+# pattern's names; the marks are the parser's reports and what its recovery leaves.
+
+struct Point { x: Int, y: Int }
+
+const bracesWithoutParentheses = fn {x, y}: 0
+#~^ 2001 `{` #~^ 2001 `{` #~^ 4000 `x` #~^ 2039 `,` #~^ 4000 `y`
+const structWithoutParentheses = fn struct{x, y}: 0
+#~^ 2001 `struct` #~^ 2001 `struct` #~^ 4000 `x` #~^ 4000 `y`
+fn restTuple(...(a, b): Array<(Int, Int)>): 0
+#~^ 5129 ``  `` #~^ 2001 `(`
+fn restStruct(...Point{x, y}: Array<Point>): 0
+#~^ 4013 `Point` #~^ 5129 `Point` #~^ 2001 `{`
+type Handler = fn(Point{x, y}) -> Int
+#~^ 2001 `{`

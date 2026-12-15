@@ -1,0 +1,10 @@
+# A bare name several enums' variants share with a type (§5.3), where no enum is expected, names
+# every enum having it (5108).
+
+struct Cancel { reason: String }
+enum Outcome { Done, Cancelled(cancel: Cancel) }
+enum Refund { Cancelled(cancel: Cancel) }
+fn noneExpected(c: Cancel) -> Int:
+  _ = Cancelled(c)
+  #~^ 5108 `Cancelled`
+  0

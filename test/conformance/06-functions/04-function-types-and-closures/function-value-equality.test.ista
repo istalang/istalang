@@ -1,0 +1,43 @@
+# Function values are equal when they run the same body with equal captures (§6.4): a body is a
+# declared function, lambda or local function, whatever its instantiation, so one body named at two
+# types or made in instances of two representations is one value, and one map key.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn made<T>(x: T) -> fn() -> Int: fn() -> Int: 1
+fn madeOptional<T>(x: T?) -> fn() -> Int: fn() -> Int: 1
+fn other() -> fn() -> Int: fn() -> Int: 1
+fn capturing<T>(x: T, n: Int) -> fn() -> Int: fn() -> Int: n
+fn named<T>(n: Int) -> Int: { const absent: T? = none; n + (if absent == none: 0 else: 1) }
+
+fn keyedByOneBody() -> Int:
+  const keyed = [made(1): 1, made([1]): 2]
+  keyed.size()
+
+@Suite{"function value equality"}
+fn suite() -> Array<Test>: [
+  test(
+    "one lambda in instances of two representations is one value"
+    fn(): assertEq(made(1) == made([1]), true)
+  )
+  test(
+    "one lambda in instances a union keeps apart is one value"
+    fn(): assertEq(madeOptional(1) == madeOptional("a"), true)
+  )
+  test(
+    "one function named at two types is one value"
+    fn(): assertEq(named<Int> == named<String>, true)
+  )
+  test(
+    "two lambdas written alike are two values"
+    fn(): assertEq(made(1) == other(), false)
+  )
+  test(
+    "one lambda with captures that differ is two values"
+    fn(): assertEq(capturing(1, 1) == capturing([1], 2), false)
+  )
+  test(
+    "one body is one map key"
+    fn(): assertEq(keyedByOneBody(), 1)
+  )
+]

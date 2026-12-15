@@ -1,0 +1,48 @@
+#@ spec: §8.1
+# A function named as a value with type arguments written after its name (§6.4, §8.1) is the function
+# they instantiate: a bare variant where the expected function type gives its enum; a defaulted type
+# parameter left to the expected type, then to its default, or to the call it is passed to; a
+# generic call given the type its parameter can't infer; overloads chosen by the type the written
+# arguments fix; the function member of an expected union; and a pack written as a tuple type.
+
+fn bareVariant():
+  const ok: fn(Int) -> Result<Int, String> = Ok<Int, String>
+  _ = ok
+
+fn defaultedByTheExpectedType():
+  const f: fn(Int) -> Result<Int, String> = Result.Ok<Int>
+  const g: fn(Int) -> Result<Int, Error> = Result.Ok<Int>
+  _ = f
+  _ = g
+
+fn givenToAGenericCall(vs: Array<Int>) -> Array<Result<Int, String>>: vs.map(Result.Ok<Int, String>)
+
+fn takeOk(f: fn(Int) -> Result<Int, String>) -> Int: { _ = f; 0 }
+fn takeErr(f: fn(String) -> Result<Int, String>) -> Int: { _ = f; 0 }
+fn defaultedByTheCall() -> Int:
+  const errors: Array<Result<Int, String>> = ["x"].map(Result.Err<Int>)
+  _ = errors
+  takeOk(Result.Ok<Int>) + takeErr(Result.Err<Int>)
+
+struct Box<T> { item: T }
+fn listed<T>(x: T) -> Array<T>: [x]
+fn take<T>(f: fn(T) -> Array<T>) -> Int: { _ = f; 1 }
+fn take<T>(f: fn(T) -> Box<T>) -> Int: { _ = f; 2 }
+fn choosesAnOverload() -> Int: take(listed<Int>)
+
+fn pick<T>(x: T) -> T: x
+fn pick<T>(x: T, y: T) -> T: y
+fn memberOfAUnion():
+  const a: (fn(Int) -> Result<Int, String>) | Int = Ok<Int, String>
+  const b: (fn(Int) -> Result<Int, String>) | Int = Result.Ok<Int>
+  const c: (fn(Int) -> Int) | Int = pick<Int>
+  drop a
+  drop b
+  drop c
+
+fn id<...A>(...args: A) -> A: args
+fn packAsATuple() -> (Int, String):
+  const f: fn(Int, String) -> (Int, String) = id<(Int, String)>
+  const g = id<(Int, String)>
+  _ = g
+  f(1, "a")

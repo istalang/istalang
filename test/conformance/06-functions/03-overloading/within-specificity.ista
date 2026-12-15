@@ -1,0 +1,12 @@
+# Overloads bounded by conditions rank by implication (§6.3): `f<T: Int>` beats `f<T: Int?>`, and
+# bounds sharing no type choose by the argument. Each call's result type shows the one chosen.
+
+fn f<T: Int>(a: T) -> String: "narrow"
+fn f<T: Int?>(a: T) -> Bool: true
+fn narrower() -> String: f(1)
+fn onlyTheWider() -> Bool: f(none)
+
+fn g<T: Int>(a: T) -> String: "int"
+fn g<T: String>(a: T) -> Bool: true
+fn byAnInt() -> String: g(1)
+fn byAString() -> Bool: g("a")

@@ -1,0 +1,15 @@
+# A union argument takes only an overload whose parameter takes the whole union, or a wider one
+# (§6.3): `f(x: A)` and `f(x: B)` together don't take an `A | B`, which a `match` takes apart first.
+
+struct A { n: Int }
+struct B { m: Int }
+fn f(x: A) -> Int: x.n
+fn f(x: B) -> Int: x.m
+fn split(x: A | B) -> Int: f(x)
+#~^ 5002 `f(x)`
+fn matched(x: A | B) -> Int:
+  match x:
+    case A as a: f(a)
+    case B as b: f(b)
+fn g(x: A | B | Int) -> Int: 0
+fn wider(x: A | B) -> Int: g(x)

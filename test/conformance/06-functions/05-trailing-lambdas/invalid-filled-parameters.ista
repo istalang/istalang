@@ -1,0 +1,19 @@
+# A trailing lambda fills the last parameter, which must be function-typed (§6.5): an optional
+# function, a type parameter or a value last is refused (5641). A function type through an alias
+# takes it.
+
+fn optionalLast(cb: (fn() -> Int)?) -> Int: 0
+fn callsOptionalLast() -> Int: optionalLast { 1 }
+#~^ 5641 `optionalLast`
+
+fn typeParameterLast<F>(cb: F) -> Int: 0
+fn callsTypeParameterLast() -> Int: typeParameterLast { 1 }
+#~^ 5641 `typeParameterLast`
+
+fn valueLast(cb: fn() -> Int, n: Int) -> Int: n
+fn callsValueLast() -> Int: valueLast { 1 }
+#~^ 5641 `valueLast`
+
+type Callback = fn() -> Int
+fn throughAnAlias(cb: Callback) -> Int: cb()
+fn callsThroughAnAlias() -> Int: throughAnAlias { 1 }

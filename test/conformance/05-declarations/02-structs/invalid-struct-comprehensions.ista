@@ -1,0 +1,10 @@
+#@ spec: §10.5
+# A struct comprehension (§5.2, §10.5) expected as a struct whose fields are not all known is refused
+# over a value with no fields, reported once by its loop (5166), and over a struct whose keys are
+# not the expected ones (5168).
+
+fn overNoFields<S: { a: Int }>(n: Int) -> S: struct{for k, v in ...n: [k]: v}
+#~^ 5166 `n`
+
+fn overOtherKeys<S: { a: Int }>(n: { b: Int }) -> S: struct{for k, v in ...n: [k]: v}
+#~^ 5168 `struct{for k, v in ...n: [k]: v}`
