@@ -1,0 +1,39 @@
+# Json and function values inferred from what is expected
+
+import * as json from '/std/json'
+import * as runtime from '/std/runtime'
+import Json from '/std/json'
+
+# checks a job that gives Json
+extern live async fn fetch() -> Json
+ista async fn f() -> Json: await runtime.delegate fetch()
+
+# checks json.parse into
+fn f2(s: String) -> Result<Json>: json.parse(s)
+
+# checks a generic function named as a value of an invariant result
+struct Box<T: Inert> { w: Shared<T?> }
+fn mk<T: Inert>(data: T?) -> Box<T>: Box{w: new Shared<T?>{value: data}}
+fn f3():
+  const g: fn(String?) -> Box<String?> = mk
+  ()
+
+# checks an optional type argument meeting a trait through its static make
+struct G { n: Int = 0 }
+trait Node:
+  type Seen: Inert
+  fn Self.make(g: G, data: Self.Seen?) -> Self
+struct Box2<T: Inert>:
+  w: Shared<T?>
+  type Seen = T?
+fn Box2.make<T: Inert>(g: G, data: T?) -> Box2<T>: Box2{w: new Shared<T?>{value: data}}
+fn need<N: Node>(n: N): ()
+fn f4(b: Box2<String?>): need(b)
+
+# still refuses a function value whose result differs from the one expected
+struct Box3<T: Inert> { w: Shared<T?> }
+fn mk2<T: Inert>(data: T?) -> Box3<T>: Box3{w: new Shared<T?>{value: data}}
+fn f5():
+  const g: fn(String?) -> Box3<Int> = mk2
+  #~^ 5001 `mk2`
+  ()
