@@ -158,3 +158,10 @@ scope without moving the forms library out of `examples/`; C5 keeps qualificatio
   generation.
 - **Alternative:** a zod schema with the types inferred from it (the plan's first choice).
 - **Shows in:** design.md §8, P5.
+
+## The repeated `Inbox` send after a restore is fixed in P7
+
+- **Decided:** the pre-existing crash on a second `send` to a restored context's `Inbox` (debts.md, found by P3 QA)
+  is P7's first item.
+- **Why:** bpms-app delivers several answers to one case, so P7 needs it; no running phase owns the runtime now.
+- **Shows in:** debts.md, P7.

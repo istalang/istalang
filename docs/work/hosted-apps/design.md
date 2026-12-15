@@ -132,7 +132,7 @@ writer next to them (`json-schemas.ts`); its persisted format is `definition/for
   "program": "<program identity>",
   "packages": { "/lib/bpms": { "name": "…/bpms", "version": "0.1.0" } },
   "types": { "/pkg/balances.Balance": { "type": "object", "properties": { … }, "required": [ … ] } },
-  "starts": [{ "key": "…", "mark": "live|ista|null", "async": true,
+  "starts": [{ "key": "…", "runs": "run|context", "mark": "live|ista|null", "async": true,
                "parameters": [{ "name": "params", "type": <KeyType>, "schema": <JSON Schema> }],
                "result": { "type": <KeyType>, "schema": <JSON Schema> },
                "location": "/pkg/request:41:1", "reaches": ["<extern or constant key>", …] }],
@@ -143,7 +143,7 @@ writer next to them (`json-schemas.ts`); its persisted format is `definition/for
 }
 ```
 
-- A start's kind is its `mark` (ista: into a context); no second field.
+- A start's kind is its Definition `runs` ('run' | 'context'), exported as `runs` beside `mark`.
 - `KeyType`: the structured key type the Definition already uses; never re-parsed text.
 - JSON Schema: one walk over the derived JSON forms (`compiler/checker/rules/boundary/json-forms.ts`), the third
   reader beside encoder and decoder; std codecs from a small table (§17.4's list); a declared codec or a generic
