@@ -1,0 +1,91 @@
+#@ from: go test/chan/nonblock.go
+#@ spec: §15.1
+# A `select` without `await` (§15.4) never waits: it runs the first case it finds resolved, else its
+# `else`. Each slot operation (§15.1) resolves at once exactly when it can complete when called: a
+# `put` on an empty slot, a `take` or `read` on a full one; so the forms on a slot of each state
+# choose alike in plain and async code, and the one taken changes the slot as awaiting it would.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+ista fn emptySlot() -> Slot<Int>: Slot.create<Int>()
+
+ista async fn fullSlot(value: Int) -> Slot<Int>:
+  const s = Slot.create<Int>()
+  await s.put(value)
+  s
+
+ista fn tryTake(s: Slot<Int>) -> Int:
+  select:
+    case s.take() as v: v
+    else: -1
+
+ista fn tryRead(s: Slot<Int>) -> Int:
+  select:
+    case s.read() as v: v
+    else: -1
+
+ista fn tryPut(s: Slot<Int>, value: Int) -> Bool:
+  select:
+    case s.put(value): true
+    else: false
+
+ista async fn onEmpty() -> (Int, Int, Bool, Int):
+  const s = emptySlot()
+  const taken = tryTake(s)
+  const read = tryRead(s)
+  const put = tryPut(s, 4)
+  (taken, read, put, tryRead(s))
+
+ista async fn onFull() -> (Bool, Int, Int, Int):
+  const s = await fullSlot(3)
+  const put = tryPut(s, 4)
+  const read = tryRead(s)
+  const taken = tryTake(s)
+  (put, read, taken, tryRead(s))
+
+ista async fn firstResolvedInOrder() -> (Int, Int):
+  const empty = emptySlot()
+  const full = await fullSlot(3)
+  const skipping = select:
+    case empty.read() as v: v
+    case full.read() as v: v * 10
+    else: -1
+  const ordered = select:
+    case full.read() as v: v
+    case full.read() as v: v * 10
+    else: -1
+  (skipping, ordered)
+
+ista fn polls(s: Slot<Int>, times: Int) -> Int:
+  let misses = 0
+  for _ in 0..times:
+    select:
+      case s.read(): ()
+      else: misses += 1
+  misses
+
+ista async fn pollsUntilFilled() -> (Int, Int):
+  const s = emptySlot()
+  const before = polls(s, 5)
+  await s.put(1)
+  (before, polls(s, 5))
+
+@Suite{"non-blocking forms"}
+fn suite() -> Array<Test>: [
+  test(
+    "on an empty slot a take or read finds nothing and a put fills it"
+    async fn(): assertEq(await onEmpty(), (-1, -1, true, 4))
+  )
+  test(
+    "on a full slot a put finds no room, a read leaves the value and a take empties it"
+    async fn(): assertEq(await onFull(), (false, 3, 3, -1))
+  )
+  test(
+    "the first case found resolved runs, the others passed over"
+    async fn(): assertEq(await firstResolvedInOrder(), (30, 3))
+  )
+  test(
+    "polling never waits, missing until the slot is filled"
+    async fn(): assertEq(await pollsUntilFilled(), (5, 0))
+  )
+]
