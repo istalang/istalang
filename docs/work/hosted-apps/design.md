@@ -151,7 +151,7 @@ writer next to them (`json-schemas.ts`); its persisted format is `definition/for
   that part's location. `locations` come from the compile-time constant walk (`ConstantForm` paths), each path
   turned into a JSON pointer by the encoder's field naming (`JsonField.key`, `_type`).
 - The schema property test validates with a maintained JSON Schema validator (a dev dependency); that is a
-  different job from P5's input validation, which uses zod.
+  different job from P5's input validation, which type-checks against `form-spec.ts`.
 
 ## 6. Run budgets (P6)
 
@@ -188,8 +188,9 @@ interface Budget { fuel?: number; snapshotBytes?: number }   // owned by P6; P3 
   refusal is never `{}`.
 - `serve`'s `show` receives the current value as `json.Json`.
 - The generator (`generator/generate.ts`, 1133 lines) is split by concern first, in its own commit. Then its input
-  is validated by a zod schema from which `form-spec.ts`'s types are inferred (zod is the root's validation
-  library; the rules aren't restated); it writes imports by module path; a cleared number/date field is
+  is validated against `form-spec.ts`'s own types: the JSON text, embedded verbatim, is type-checked as
+  `const satisfies FormDocument` with the TypeScript compiler API, errors reported at the JSON's line and column
+  (one home for the rules; zod can't express the spec's type-level relations); it writes imports by module path; a cleared number/date field is
   unanswered.
 
 ## 9. `examples/bpms-app` (P7)
