@@ -2,13 +2,17 @@
  * candidate-specific destination reveals whether its base is kept, even inside a fresh aggregate.
  * Only a fully known group can report an overload tie before the enclosing scope settles. */
 
-import { matchConversion } from '../fitting/fit/index.ts';
-import { numericEvidence } from '../fitting/producer.ts';
-import { openKeysIn } from '../parts/type-parts.ts';
-import type { OpenKey, Type } from '../type/index.ts';
-import { constructionVariable } from './settling/aggregate-agreement.ts';
-import { expectationOf, type SystemReading, tentativeIn } from './system-reading.ts';
-import type { LowerBound } from './variable-bounds.ts';
+import { matchConversion } from '../../../types/fitting/fit/index.ts';
+import { numericEvidence } from '../../../types/fitting/producer.ts';
+import { constructionVariable } from '../../../types/inference/settling/aggregate-agreement.ts';
+import {
+  expectationOf,
+  type SystemReading,
+  tentativeIn,
+} from '../../../types/inference/system-reading.ts';
+import type { LowerBound } from '../../../types/inference/variable-bounds.ts';
+import { openKeysIn } from '../../../types/parts/type-parts.ts';
+import type { OpenKey, Type } from '../../../types/type/index.ts';
 
 interface NumericLeaves {
   readonly known: boolean;

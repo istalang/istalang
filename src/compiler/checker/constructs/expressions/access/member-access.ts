@@ -49,7 +49,7 @@ import { accessOwner, namedType, nameNodeOf } from '../../../types/written/names
 import { stoppedOperation } from '../stopped-operations.ts';
 import { checkVariantValue } from '../structs/variants.ts';
 import { checkFunctionValue } from './function-values/function-values.ts';
-import { namedFunctions } from './function-values/named-functions.ts';
+import { namedFunctions } from './function-values/naming.ts';
 import { readGetter, readKeyed } from './getter-reads.ts';
 import { insideOptional } from './inside-optional.ts';
 import { entityValueType } from './names.ts';

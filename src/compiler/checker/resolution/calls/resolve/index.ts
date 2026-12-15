@@ -52,6 +52,7 @@ import { judgedCall } from '../../applying/call-kinds.ts';
 import type { CallArgument } from '../../choosing/binding/call-arguments.ts';
 import type { Candidate } from '../../choosing/candidates.ts';
 import type { Application } from '../../choosing/choice.ts';
+import { numericLeaves } from '../../choosing/ranking/numeric-preferences.ts';
 import type { ChosenInstantiation } from '../../chosen-instantiation.ts';
 import { settlingAt } from '../../conformance/conformance.ts';
 import { changeReceiver } from '../places.ts';
@@ -138,7 +139,9 @@ export function resolveCall(context: BodyContext, request: CallRequest): Type {
   if (choice.kind !== 'chosen') {
     const knownTie =
       choice.kind === 'several' &&
-      openArguments.every((type) => scope?.numericLeaves(type).known === true);
+      openArguments.every(
+        (type) => scope !== undefined && numericLeaves(type, scope.reading).known,
+      );
     if (openArguments.length > 0 && !knownTie) {
       reportUnmade(context, request);
     } else {

@@ -344,6 +344,11 @@
       // `literalTypeWhileInferring` reduces to `literalOrBase`, so checking and inferring share one
       // §4.3 rule.
       "src/compiler/checker/types/parts/literal-types.ts",
+      // An inference system's readings of open types (tentative, fixed, expected, waited on,
+      // uses): one home beside the system, read through `Inference.reading` by
+      // choosing, ranking and body scopes, which speak in the system's variables.
+      "src/compiler/checker/types/inference/system-reading.ts",
+      "src/compiler/checker/types/inference/system/uses.ts",
       // One settling policy (§8.1): the six ordered rules by which an inference picks each
       // parameter's type from its bounds, one or all alike.
       "src/compiler/checker/types/inference/settling/settle.ts",
@@ -582,6 +587,8 @@
       "src/compiler/checker/types/type/answers.ts=20",
       // The computed-type variants, with their readers.
       "src/compiler/checker/types/type/computed-types.ts=19",
+      // The system's readings of open types, one function per question (see the contract entry).
+      "src/compiler/checker/types/inference/system-reading.ts=11",
       // The bounds vocabulary: its types, what gave each and how firmly it holds, and their readers.
       "src/compiler/checker/types/inference/variable-bounds.ts=26",
       // The condition record: a condition, its two kinds of alternative and a shape, one type each.

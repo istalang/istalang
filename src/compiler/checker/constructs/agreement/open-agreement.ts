@@ -18,6 +18,7 @@ import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { Joining } from '../../types/fitting/join.ts';
+import { expectationIn } from '../../types/inference/system-reading.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
 import type { Type } from '../../types/type/index.ts';
 import { agreedType, inferredResult, type Produced, settleAgreement } from './agreement.ts';
@@ -96,7 +97,7 @@ export function openAgreement(
   // What they go into decides, as an expected type does, where it bounded them; else they agree on
   // their own, which reports a branch that disagrees as such.
   const complete = () => {
-    const isTaken = inference.expectationOf(type) !== undefined;
+    const isTaken = expectationIn(type, inference.reading) !== undefined;
     const settled = produced.map((each) => ({ ...each, type: inference.solved(each.type) }));
     const agreed = inference.solved(type);
     const decided = isTaken && agreed.kind !== 'error' ? agreed : undefined;
