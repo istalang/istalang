@@ -21,7 +21,7 @@ import type { Value } from '../../../definition/values/values.ts';
 import type { Advanced, Finished, LogRecord, StartOptions } from '../../instance-state.ts';
 import { Refusal } from '../../refusal.ts';
 import { Future } from '../../run/objects/future.ts';
-import type { HostExterns } from '../boundary/host-natives.ts';
+import type { HostEntry } from '../binding.ts';
 import type { DurableWorld } from '../durable-world.ts';
 import { keptOutcome } from '../instances/answering.ts';
 import type { WorldProgram } from '../instances/resident.ts';
@@ -32,13 +32,12 @@ import type { Hosting } from './hosting.ts';
 import { checkJsonOut, jsonIn, startOf } from './starts.ts';
 
 /**
- * What a host asks a start for: which function, with what JSON arguments, the externs it binds, and
- * how it runs.
+ * What a host asks a start for: which function, with what JSON arguments, how it runs, and what it
+ * binds (`HostEntry`).
  */
-interface StartRequest extends StartOptions {
+interface StartRequest extends StartOptions, HostEntry {
   readonly function?: string;
   readonly arguments?: readonly unknown[];
-  readonly externs?: HostExterns;
 }
 
 export interface DeployedProgram {
@@ -59,7 +58,7 @@ export function deployed(hosting: Hosting, program: WorldProgram): DeployedProgr
     hash,
     tables,
     start: (name, request = {}) =>
-      hostTurn(() => started(hosting.world({ externs: request.externs }), program, name, request)),
+      hostTurn(() => started(hosting.world(request), program, name, request)),
     activate: (context, options = {}) =>
       hostTurn(() => activate(hosting, program, context, options)),
     outcomeText: (finished) =>

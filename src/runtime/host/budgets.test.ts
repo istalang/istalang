@@ -9,6 +9,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
 import { lines } from '../../compiler/parser/parse.test-kit.ts';
+import { Refusal } from '../refusal.ts';
 import { overBudget } from '../run/executions/fuel.ts';
 import { startToEnd, testRuntime } from '../runtime.test-kit.ts';
 import type { Budget } from './binding.ts';
@@ -56,6 +57,32 @@ const working = compiledEncoded(
     'live async fn main(): return',
   ),
 );
+
+/** `fill` filling the context it is called into with `n` items, which `fillIn` calls from live code. */
+const filling = compiledEncoded(
+  lines(
+    "import * as runtime from '/std/runtime'",
+    'ista const items = new Shared<Array<Int>>{value: []}',
+    'ista async fn fill(n: Int) -> Int:',
+    '  for i in 0..n: items->value.push(i)',
+    '  await runtime.commit()',
+    '  items->value.length()',
+    'live async fn fillIn(key: String, n: Int) -> Int:',
+    '  const rt = await runtime.Runtime.open(runtime.hostStore())',
+    '  match await rt.call(key) fill(n):',
+    '    case Ok(v): v',
+    '    case Err(_): -1',
+    'live async fn main(): return',
+  ),
+);
+
+/** A host's call of `fill(n)` into a context it makes. */
+const fillCall = (n: number) => ({
+  id: 'f',
+  start: '/pkg/main.fill(Int)',
+  arguments: [n],
+  create: true,
+});
 
 /** What `working` does: loops, recursion depth, the text it measures. */
 type Work = readonly [loops: number, depth: number, text: string];
@@ -171,22 +198,6 @@ describe('a budget', () => {
   });
 
   it("panics a segment whose snapshot is past the budget's bytes at its commit", async () => {
-    const filling = compiledEncoded(
-      lines(
-        "import * as runtime from '/std/runtime'",
-        'ista const items = new Shared<Array<Int>>{value: []}',
-        'ista async fn fill(n: Int) -> Int:',
-        '  for i in 0..n: items->value.push(i)',
-        '  await runtime.commit()',
-        '  items->value.length()',
-        'live async fn fillIn(key: String, n: Int) -> Int:',
-        '  const rt = await runtime.Runtime.open(runtime.hostStore())',
-        '  match await rt.call(key) fill(n):',
-        '    case Ok(v): v',
-        '    case Err(_): -1',
-        'live async fn main(): return',
-      ),
-    );
     const fillIn = '/pkg/main.fillIn(String, Int)';
     const capped = testRuntime({ budget: { snapshotBytes: 4000 } });
     const program = capped.runtime.deploy(filling);
@@ -199,5 +210,48 @@ describe('a budget', () => {
       kind: 'panicked',
       message: expect.stringContaining("larger than the 4000 the host's budget allows"),
     });
+  });
+});
+
+describe("an entry's budget", () => {
+  it("is laid over the runtime's field by field, keeping the fields it doesn't give", async () => {
+    const capped = testRuntime({ budget: { snapshotBytes: 4000 } });
+    const filled = await capped.runtime
+      .deploy(filling)
+      .activate('b', { call: fillCall(1000), budget: { fuel: 10_000_000 } });
+    expect(filled.answers).toEqual([
+      expect.objectContaining({
+        kind: 'panicked',
+        message: expect.stringContaining("larger than the 4000 the host's budget allows"),
+      }),
+    ]);
+  });
+
+  it('lets a retry run a segment its fuel ran out on again with more', async () => {
+    const test = testRuntime();
+    const program = test.runtime.deploy(filling);
+    await program.activate('f', { call: fillCall(1000), budget: { fuel: 1000 } });
+    expect(test.runtime.inspect('f').state).toMatchObject({
+      kind: 'panicked',
+      message: overBudget,
+    });
+    const retried = await test.runtime.retry('f', { budget: { fuel: 10_000_000 } });
+    expect(retried.state.kind).not.toBe('panicked');
+  });
+
+  it("is refused, as is the runtime's, unless each field is a non-negative integer", async () => {
+    const unfit = fc.oneof(
+      fc.double().filter((value) => !(Number.isSafeInteger(value) && value >= 0)),
+      fc.constantFrom(Number.NaN, Number.POSITIVE_INFINITY, -1, 0.5, 2 ** 53),
+    );
+    await fc.assert(
+      fc.asyncProperty(unfit, fc.constantFrom('fuel', 'snapshotBytes'), async (value, field) => {
+        const budget = { [field]: value };
+        expect(() => testRuntime({ budget })).toThrow(Refusal);
+        const program = testRuntime().runtime.deploy(filling);
+        await expect(program.activate('f', { call: fillCall(1), budget })).rejects.toThrow(Refusal);
+      }),
+      { numRuns: 20 },
+    );
   });
 });
