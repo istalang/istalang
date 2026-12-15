@@ -5,9 +5,6 @@
  * neither, nor do a struct's keys (`keyof(S)`), a function value takes `esc` alone (called after the call), and every other value type
  * takes both: structs, tuples, enums, arrays, maps, type parameters, `any`, and a union with a
  * member of one of these. A word on a struct's parameter stays right when the struct gains a field.
- * Whatever words it takes, a value that may be a function may be called after the call, so it is
- * kept wherever it is given in the result (`mayBeFunction`): `Int | Thunk<Int>` and `T | Thunk<T>`
- * alike.
  */
 
 import { isHandleDeclaration } from '../handle-declarations.ts';
@@ -35,7 +32,7 @@ function isWordless(type: Type): boolean {
   );
 }
 
-/** Whether a value of `type` may be a function value, called after the call (the banner). */
+/** Whether a value of `type` may be a function value: one of its members is a function type. */
 export function mayBeFunction(type: Type): boolean {
   return membersOf(type).some((member) => member.kind === 'function');
 }
