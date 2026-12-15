@@ -79,7 +79,13 @@ a first draft disagreed, the cause was the set, never the toolchain, each agains
 - an array literal's items agree on no type without one expected (5301).
 No set reproduces the open B170, B176, B185, B236, B243 or B262 as filed.
 
-QA: (pending recheck)
+QA: r44 on 778ab1db6: "VERDICT: pass. I ran `combinations.test.ts`, `shape.test.ts` and
+`runner.test.ts` in the quick tier: 577 passed. The three slow-tier combination sweeps passed 1644
+tests. Typecheck and biome on `test/conformance/combinations` are clean. VIOLATIONS none. E2E TESTS
+ADDED `equivalences/spelled-types.ts`: the async function type three ways (§6.4), a one-element
+tuple against its element (§4.5), `@AliasFor` by label, position and value, with 5916's refusals
+(§5.5)." Recheck on 8c27ef778: "VERDICT: pass (re-recorded). The one gap I reported before is
+still open: no test guards that every `Type` kind stays in a generic ≡ instantiated set."
 REVIEW: r43 recheck (778ab1db6): "APPROVE". Nit: `notInferred` is a stored claim nothing
 re-derives, so the report now says so.
 r43 first round, "VERDICT: changes required": must-fix 1, one generator (`spelledSet`
@@ -89,4 +95,8 @@ inferred but given; 2, a probe alike in both members; 3, durations missing `h` a
 shorthands with no set (`x->count +=`, `x?->f`, keyed compound, nested short form, one-line body);
 5, multi-probe members unstated. All fixed in the recheck commit.
 
-RISK: every equivalence run is in quick, at 15–20 ms each.
+RISK:
+- Every equivalence run is in quick, at 15–20 ms each.
+- No test holds every `Type` kind to a generic ≡ instantiated set (QA's gap). A new kind added to
+  the checker escapes the sets until one is written by hand. `Type` is a TS union with no runtime
+  list of its kinds.
