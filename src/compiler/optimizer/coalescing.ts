@@ -14,6 +14,7 @@
  *   its own two registers'.
  */
 
+import { liveAtWritesOf } from '../../definition/analysis/register-facts.ts';
 import { encodeJson } from '../../definition/formats/codec.ts';
 import type { Instruction } from '../../definition/instructions/instruction.ts';
 import type { Register } from '../../definition/operands.ts';
@@ -68,8 +69,8 @@ function mergeAt(
     pinned.has(src) ||
     declared(dst) !== declared(src) ||
     liveAfter(at).has(src) ||
-    interferes(facts, dst, src, at) ||
-    interferes(facts, src, dst, at)
+    liveAtWritesOf(facts, dst, at).has(src) ||
+    liveAtWritesOf(facts, src, at).has(dst)
   ) {
     return undefined;
   }
@@ -77,9 +78,4 @@ function mergeAt(
     return { from: dst, into: src };
   }
   return src >= given ? { from: src, into: dst } : undefined;
-}
-
-/** Whether some write of `written` other than the copy at `copy` finds `other` live after it. */
-function interferes(facts: EntryFacts, written: Register, other: Register, copy: number): boolean {
-  return facts.writers(written).some((at) => at !== copy && facts.liveAfter(at).has(other));
 }

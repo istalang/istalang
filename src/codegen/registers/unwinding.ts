@@ -19,8 +19,8 @@
 
 import { mayOwning } from '../../definition/analysis/empty-registers.ts';
 import { liveBefore } from '../../definition/analysis/liveness.ts';
+import { liveAfterIn } from '../../definition/analysis/register-facts.ts';
 import { effectOf, mayPanic } from '../../definition/instructions/effects.ts';
-import { successorsOf } from '../../definition/instructions/instruction.ts';
 import type { Register } from '../../definition/operands.ts';
 import { type CodeFunction, lendRegistersOf } from '../../definition/tables/functions.ts';
 
@@ -56,16 +56,11 @@ export function unwindingOf(
       return [...owned, ...borrowed];
     },
   });
+  const liveAfter = liveAfterIn(code, live);
   return {
     unwound,
     readsAt: (at) => reads[at] ?? [],
-    readAfter: (at, register) => {
-      const subject = code.instructions[at];
-      return (
-        subject !== undefined &&
-        successorsOf(subject, at).some((next) => live[next]?.has(register) === true)
-      );
-    },
+    readAfter: (at, register) => liveAfter(at).has(register),
   };
 }
 

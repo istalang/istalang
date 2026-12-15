@@ -1,7 +1,6 @@
 /**
  * How a release build names an entry's registers (registers/names.ts), over code written by hand;
- * the corpus sweep holds every program to running alike with the names shared
- * (test/sweep/checks/shared-names.ts).
+ * every program the tests run in process runs with the names shared, as a release build does.
  */
 
 import { describe, expect, it } from 'vitest';

@@ -59,14 +59,6 @@ export function builtInto(scope: HolderScope, dst: Register): string {
 }
 
 /**
- * What `dst` reads as `clone`'s holder of the value in `src`: a counted one through `cloned`, which
- * gives the value held once more, or in a test build a copy of its own (proposal 25B, rule 3).
- */
-export function clonedRead(scope: HolderScope, dst: Register, src: Register): string {
-  return holdsCounted(scope, dst) ? `cloned(${scope.nameOf(src)})` : scope.nameOf(src);
-}
-
-/**
  * Those of `registers` a path after instruction `at` reads (../registers/unwinding.ts `readAfter`):
  * the catch, a let-go or a `park`, which would find what they gave away there.
  */
@@ -105,4 +97,9 @@ export function movedOut(scope: EntryHolders, instruction: Instruction, at: numb
   const { moved, written } = operandsOf(instruction);
   const given = moved.filter((each) => !written.includes(each) && owns(scope, each));
   return emptiedAfter(scope, given, at);
+}
+
+/** `dst = expression`, then what its holding takes. */
+export function assigned(scope: HolderScope, dst: Register, expression: string, keep: string): string {
+  return `${scope.nameOf(dst)} = ${expression};${keep}`;
 }
