@@ -16,7 +16,7 @@
  *   of its own, on the object it concerns (world.ts).
  * - **Order.** Residents run in the order their waiting turns arrived across every run, so what
  *   settles first runs first, whichever instance waits on it (§15.2).
- * - **Scope.** A world serves one host entry (index.ts). An activation's (entries/activation.ts)
+ * - **Scope.** A world serves one host entry (entries/hosting.ts). An activation's (entries/activation.ts)
  *   runs one instance and those it spawns there, and reads any other only for its end, which the
  *   host activates in its turn: so a host serializing its activations per instance has one runtime
  *   run each instance at a time. Any other world runs whatever it holds.
@@ -39,13 +39,15 @@ import type { HostBinding } from './binding.ts';
 import { type HostExterns, withHost } from './boundary/host-natives.ts';
 import { CallsInto } from './instances/calls-into.ts';
 import { atCommit, commit } from './instances/commits.ts';
-import { hostInvocation } from './instances/host-answers.ts';
+import { readBackCalls } from './instances/host-answers.ts';
 import { type RecoverySeams, terminate } from './instances/recovery.ts';
-import { firstArrived, type Resident, type WorldProgram } from './instances/resident.ts';
+import { firstArrived, type Resident } from './instances/resident.ts';
 import { Residents } from './instances/residents.ts';
+import { restore } from './instances/snapshot/restore.ts';
 import { LiveRuns } from './live-runs/index.ts';
 import { LiveSeeds } from './live-runs/live-seeds.ts';
 import { OpenRuntimes } from './live-runs/open-runtimes.ts';
+import type { WorldProgram } from './program.ts';
 
 /** How a world runs, beyond its binding. */
 export interface WorldOptions {
@@ -93,9 +95,8 @@ export class DurableWorld implements World {
       {
         store: binding.store,
         bind,
-        runOf: (each) => this.#runOf(each),
+        committedRun: (each) => this.#committedRun(each),
         began,
-        hostInvocation: (resident, host) => hostInvocation(resident, host, this.#heard),
       },
       scope,
     );
@@ -114,7 +115,7 @@ export class DurableWorld implements World {
         store: binding.store,
         reports: binding.reports,
         snapshotBytes: binding.budget?.snapshotBytes,
-        freshRun: (resident) => this.#readBack(resident),
+        committedRun: (resident) => this.#committedRun(resident),
       },
       now: () => binding.clock.now(),
       began,
@@ -342,11 +343,18 @@ export class DurableWorld implements World {
   }
 
   /**
-   * A fresh run of `resident` that its snapshot is read back into: of the program bound to its
-   * Definition's hash, as an instance loaded from the store is.
+   * A fresh run of `resident`, read back as it last committed if it did: of the program bound to
+   * its Definition's hash, as an instance loaded from the store is, the calls running in it
+   * answered as instances/host-answers.ts `readBackCalls` says.
    */
-  #readBack(resident: Resident): Run {
-    return this.#runOf(resident, this.#bind(resident.program.hash));
+  #committedRun(resident: Resident): Run {
+    const { committed } = resident;
+    if (committed === undefined) {
+      return this.#runOf(resident);
+    }
+    const run = this.#runOf(resident, this.#bind(resident.program.hash));
+    restore(run, committed, readBackCalls(resident, committed, this.#heard));
+    return run;
   }
 
   /** A fresh run of `resident` over `program`, its clock reading its segment's start, its logs kept. */

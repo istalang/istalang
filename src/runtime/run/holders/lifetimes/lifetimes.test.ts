@@ -24,7 +24,7 @@ const plainCell = { valueCounted: false, counted: false };
 
 /** `object` held, let go of and held again, under lifetimes disposing nothing of its own. */
 function heldAgain(object: RunObject): RunObject {
-  const lifetimes = new Lifetimes(() => [], valueSemanticsOf([]), unlimitedFuel);
+  const lifetimes = new Lifetimes(() => [], valueSemanticsOf([]), unlimitedFuel.spend);
   lifetimes.hold(object);
   lifetimes.letGo(object);
   lifetimes.hold(object);
@@ -49,7 +49,7 @@ describe('an object losing its last holder', () => {
 
 /** Lifetimes over no types, disposing nothing of their own, in the holder test mode `testMode`. */
 function lifetimesIn(testMode?: HolderTestMode): Lifetimes {
-  return new Lifetimes(() => [], valueSemanticsOf([]), unlimitedFuel, testMode);
+  return new Lifetimes(() => [], valueSemanticsOf([]), unlimitedFuel.spend, testMode);
 }
 
 describe('a node', () => {
@@ -147,7 +147,7 @@ describe('a write copying a node', () => {
     const spend = (units: number) => {
       spent.push(units);
     };
-    const lifetimes = new Lifetimes(() => [], valueSemanticsOf([]), { spend });
+    const lifetimes = new Lifetimes(() => [], valueSemanticsOf([]), spend);
     const node = arrayValue([1n, 2n, 3n]);
     lifetimes.hold(node);
     lifetimes.owned(node);

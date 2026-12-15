@@ -3,9 +3,10 @@
  * Unicode's own, and the searching and cutting by UTF-16 offset the module's code is written over.
  *
  * Positions and lengths count code points, as a string's indexing does, while JavaScript counts
- * UTF-16 units: `indexOf` and `slice` work on the UTF-16 text and convert positions at their edge
- * (foundation/text/code-points.ts). Where JavaScript would split a code point, as an empty search
- * does, they step over code points instead.
+ * UTF-16 units: `slice` works on the UTF-16 text and converts positions at its edge
+ * (foundation/text/code-points.ts). Searching is the module's code over `_find`, one search and one
+ * charge for every function that searches; where JavaScript would split a code point, as an empty
+ * search does, that code steps over code points instead.
  *
  * Case mapping is Unicode's default, never a locale's, and graphemes are segmented by the root
  * locale, so the machine's locale never changes a result; the Unicode tables are the Node build's,
@@ -20,17 +21,11 @@
 
 import { knownTypeKey, type NativeKeys } from '../../definition/keys/native-keys.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
-import {
-  codePointCount,
-  codePointPositions,
-  codePointSlice,
-  utf16Offset,
-} from '../../foundation/text/code-points.ts';
+import { codePointCount, codePointSlice } from '../../foundation/text/code-points.ts';
 import { costs, fixed } from '../../runtime/natives/costs.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import { sliceBounds } from '../positions.ts';
 import { arrayOf, int, optionalInt, text } from '../values/arguments.ts';
-
 import { stringNatives } from './sequence.ts';
 
 const optionalIntKey = knownTypeKey(wellKnown.optional, 'Int');
@@ -45,11 +40,6 @@ function graphemeSegmenter(): Intl.Segmenter {
 
 export const stringsNatives = (keys: NativeKeys): Natives<NativeContext> => ({
   ...stringNatives(keys),
-  [keys.of('indexOf', 'String', 'String', 'Int')]: costs({ walks: [0] }, ([s, search, from]) => {
-    const whole = text(s);
-    const found = whole.indexOf(text(search), utf16Offset(whole, Number(int(from))));
-    return found < 0 ? -1n : BigInt(codePointPositions(whole)(found));
-  }),
   [keys.of('slice', 'String', 'Int', optionalIntKey)]: costs(
     { walks: [0] },
     ([s, start, end], context) => {
@@ -68,7 +58,7 @@ export const stringsNatives = (keys: NativeKeys): Natives<NativeContext> => ({
   ),
   [keys.of('utf16Length', 'String')]: fixed(([s]) => BigInt(text(s).length)),
   [keys.of('_find', 'String', 'String', 'Int')]: costs(
-    { spendsItself: true },
+    { spentBy: 'native' },
     ([s, search, offset], context) => {
       const whole = text(s);
       const start = Number(int(offset));

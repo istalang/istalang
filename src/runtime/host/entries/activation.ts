@@ -35,11 +35,11 @@ import type { Advanced, Answer, StartOptions, WaitingPoint } from '../../instanc
 import { Refusal } from '../../refusal.ts';
 import { jobServerOf, runtimeHandle } from '../../run/capabilities.ts';
 import type { InstanceStore } from '../../store.ts';
-import type { Budget } from '../binding.ts';
-import type { HostExterns } from '../boundary/host-natives.ts';
+import type { HostEntry } from '../binding.ts';
 import type { DurableWorld } from '../durable-world.ts';
-import type { Resident, WorldProgram } from '../instances/resident.ts';
+import type { Resident } from '../instances/resident.ts';
 import { unknownInstance } from '../instances/residents.ts';
+import type { WorldProgram } from '../program.ts';
 import { runUntil } from '../world-driving.ts';
 import type { Hosting } from './hosting.ts';
 import { advancedOf, inspectionOf } from './standing.ts';
@@ -57,14 +57,10 @@ interface HostContextCall extends StartOptions {
   readonly create?: boolean;
 }
 
-export interface ActivationOptions {
+export interface ActivationOptions extends HostEntry {
   readonly call?: HostContextCall;
   /** When it runs, in milliseconds since the Unix epoch: the runtime's clock's time by default. */
   readonly now?: bigint;
-  /** The budget of each step it runs, in place of the runtime's (§14, *Budgets*). */
-  readonly budget?: Budget;
-  /** The externs the activation binds the program's to (§17.2). */
-  readonly externs?: HostExterns;
   /** Stops a wait for the host's answers to the instance's jobs. */
   readonly signal?: AbortSignal;
 }
@@ -82,17 +78,15 @@ export async function activate(
   hosting: Hosting,
   program: WorldProgram,
   instance: string,
-  { call, now, budget, externs, signal }: ActivationOptions,
+  { call, now, signal, ...entry }: ActivationOptions,
 ): Promise<Activation> {
   const { clock } = hosting.binding;
   const at = now ?? clock.now();
   const store = new Batch(hosting.binding.store);
-  const binding = {
+  const { world, logs } = hosting.instanceWorld(instance, entry, {
     store,
     clock: { now: () => at, until: clock.until },
-    ...(budget === undefined ? {} : { budget }),
-  };
-  const { world, logs } = hosting.instanceWorld(instance, { externs, binding });
+  });
   const held = world.residents.held(instance);
   if (held !== undefined && held.program.hash !== program.hash) {
     throw new Refusal('otherProgram', `The instance '${instance}' runs another program.`);
@@ -133,7 +127,6 @@ function called(
   world.into.fromHost({ program, options }, context, {
     closure: closureValue(start.function, []),
     passed: passed.map((each) => jsonIn(program.tables, each)),
-    hears: () => true,
     host: { call: call.id, encoder: start.encode },
   });
 }

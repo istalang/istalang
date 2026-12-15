@@ -10,7 +10,9 @@ import List, ListRow, RowsFrom from './list'
 import FormNode, Shown from './model'
 import Drawn, Label, Place, toFn, toValue, View from './place'
 import FormEvent, Node, ParentUi, RepeatWidget, Row from './tree'
-import Recompute from './views'
+
+# When a repeat's computed default stops re-running: once a row is added or removed, or at any edit inside.
+enum Recompute { RowsEdited, AnyEdit }
 
 # A repeat: a list's rows, each with its own view.
 struct RepeatView<R: FormNode & Inert>:

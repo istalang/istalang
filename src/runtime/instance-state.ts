@@ -6,7 +6,7 @@
  * the host wakes it now. A finished instance has its outcome, the value its function returned, and
  * that outcome as `Json` when its type has a codec writing it, which is what a host reads (§17.4).
  *
- * It is derived from the instance as it stood at its last commit (host/entries/instance-calls.ts
+ * It is derived from the instance as it stood at its last commit (host/entries/standing.ts
  * `stateOf`): its committed status, and the timers and end watches of its resident run, read
  * between segments, when the run holds what that commit wrote; so what a host is told is what a
  * restarted runtime would tell it. Advancing an instance also says what a snapshot doesn't tell

@@ -57,7 +57,7 @@ export interface RunSeams {
   /** The instances beside it. */
   readonly world: World;
   readonly log: (record: LogRecord) => void;
-  /** The program's version, its Definition's content hash, which `runtime.version()` gives (§17.1). */
+  /** The program's version, its identity, its run tables' hash, which `runtime.version()` gives (§17.1). */
   readonly version: string;
   /** The fuel units each step may spend (§14, *Budgets*); unlimited without. */
   readonly fuel?: number | undefined;

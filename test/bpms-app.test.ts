@@ -4,8 +4,9 @@
  * from it, and the case driven through activations of its context against a stub host: the
  * server checks the start form, the case starts once however often it is submitted, files the
  * approver's item with the form's key, reminds while it waits, takes the first answer only, and
- * writes the balance. Everything the host sees comes through its externs and the activations'
- * answers, as a real host's would.
+ * writes the balance, each effect keyed by its segment alike when the segment runs again.
+ * Everything the host sees comes through its externs and the activations' answers, as a real
+ * host's would.
  */
 
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -16,9 +17,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ista } from '../src/cli/cli.test-kit.ts';
 import { type InterfaceStart, interfaceFormat } from '../src/definition/formats/interface.ts';
 import { builtProgram } from '../src/live/built-program.test-kit.ts';
-import type { HostCall, HostExterns } from '../src/runtime/host/boundary/host-natives.ts';
 import type { DeployedProgram } from '../src/runtime/host/entries/programs.ts';
 import { testRuntime } from '../src/runtime/runtime.test-kit.ts';
+import { type StubHost, stubHost } from './bpms-app.test-kit.ts';
 import { slowTestTimeout } from './timeouts.ts';
 
 const leave = fileURLToPath(new URL('../examples/bpms-app/leave/', import.meta.url));
@@ -51,107 +52,6 @@ interface Built {
   /** The keys of the host externs the interface lists, which the host binds. */
   readonly externs: readonly string[];
   readonly host: StubHost;
-}
-
-interface Row {
-  readonly id: string;
-  readonly data: Record<string, unknown>;
-}
-
-interface Filed {
-  readonly key: string;
-  readonly form: string;
-  readonly title: string;
-}
-
-/** A host's state, kept by its externs: rows, filed items, stages, notices and closed items. */
-interface StubHost {
-  readonly externs: HostExterns;
-  readonly rows: Row[];
-  readonly filed: Filed[];
-  readonly closed: string[];
-  readonly stages: { readonly title: string; readonly effect: string | undefined }[];
-  readonly notices: string[];
-}
-
-/** A host binding every extern the interface lists, its table held in memory. */
-function stubHost(): StubHost {
-  const host: StubHost = { rows: [], filed: [], closed: [], stages: [], notices: [], externs: {} };
-  const appliedOps = new Map<string, unknown>();
-  const once = <T>(op: string, apply: () => T): T => {
-    if (!appliedOps.has(op)) {
-      appliedOps.set(op, apply());
-    }
-    return appliedOps.get(op) as T;
-  };
-  const matches = (row: Row, conds: readonly { field: string; value: unknown }[]) =>
-    conds.every(({ field, value }) => row.data[field] === value);
-  const at = new Date(0).toISOString();
-  const browserOnly = () => {
-    throw new Error('A form is served in the browser only.');
-  };
-  Object.assign(host.externs, {
-    '/lib/forms/form-builder/forms/form.show(/lib/forms/form-builder/forms/tree.Node, /std/json.Json)':
-      browserOnly,
-    '/lib/forms/form-builder/forms/form.nextEvent()': browserOnly,
-    '/pkg/balances.balances': () => ({ _key: 'balances' }),
-    '/pkg/roles.approvers': () => ({ _key: 'approvers' }),
-    '/pkg/settings.settings': () => ({ yearlyDays: 26n, remindAfter: 'PT48H' }),
-    '/lib/bpms/cases._stage(String, /std/prelude.Map<String, String>)': (
-      title: string,
-      ...[, made]: readonly [unknown, HostCall]
-    ) => {
-      host.stages.push({ title, effect: made.effect });
-      return null;
-    },
-    '/lib/bpms/notify._send(/lib/bpms/inbox.Audience, String)': (_to: unknown, text: string) => {
-      host.notices.push(text);
-      return null;
-    },
-    '/lib/bpms/inbox._file(String, /lib/bpms/inbox.Audience, String, /std/json.Json, String, /std/prelude.Optional</std/time.Time>)':
-      (...[key, , form, , title]: readonly [string, unknown, string, unknown, string]) => {
-        host.filed.push({ key, form, title });
-        return key;
-      },
-    '/lib/bpms/inbox.dispose(/lib/bpms/inbox._Item)': (item: string) => {
-      host.closed.push(item);
-      return null;
-    },
-    '/lib/bpms/_store.findRows(/lib/bpms/data.Query<R>, Int)': (query: {
-      conds: { field: string; value: unknown }[];
-    }) =>
-      Promise.resolve(
-        host.rows
-          .filter((row) => matches(row, query.conds))
-          .map((row) => ({ id: row.id, created: at, updated: at, data: row.data })),
-      ),
-    '/lib/bpms/_store.insertRow(String, String, R)': (
-      ...[op, , data]: readonly [string, string, Record<string, unknown>]
-    ) =>
-      Promise.resolve(
-        once(op, () => {
-          const id = `row${host.rows.length + 1}`;
-          host.rows.push({ id, data: { ...data } });
-          return id;
-        }),
-      ),
-    '/lib/bpms/_store.updateRow(String, /lib/bpms/data.Patch<R>)': (
-      op: string,
-      patch: { id: string; changes: { field: string; value: unknown }[] },
-    ) =>
-      Promise.resolve(
-        once(op, () => {
-          const row = host.rows.find(({ id }) => id === patch.id);
-          for (const { field, value } of patch.changes) {
-            if (row !== undefined) {
-              row.data[field] = value;
-            }
-          }
-          return row !== undefined;
-        }),
-      ),
-  } satisfies HostExterns);
-  return host;
 }
 
 let built: () => Built;
@@ -204,6 +104,13 @@ afterAll(() => {
 
 const viewer = { person: { id: 'p1', name: 'Sara' }, lang: 'en' };
 const request = { from: '2026-12-20', days: 3n, reason: 'rest' };
+const approval = {
+  by: viewer.person,
+  at: new Date(0).toISOString(),
+  data: { decision: 'approve', comment: 'enjoy' },
+};
+/** An effect key of a segment of the case `case-1`: its name, then its sequence number. */
+const caseEffect = /^case-1#\d+$/u;
 
 /** The host's call of `start` into a case with `given`, made if new when `create` says. */
 const call = (id: string, start: string, given: readonly unknown[], create = false) => ({
@@ -288,9 +195,7 @@ describe('a host running bpms-app', () => {
     expect(host.filed).toEqual([
       { key: expect.any(String), form: wiring.forms.approve.run, title: 'Leave for Sara, 3 days' },
     ]);
-    expect(host.stages).toEqual([
-      { title: 'Waiting for the approver', effect: expect.stringContaining('case-1') },
-    ]);
+    expect(host.stages).toEqual(['Waiting for the approver']);
 
     const again = await program.activate('case-1', {
       call: call('start-again', start, [viewer, request], true),
@@ -305,13 +210,8 @@ describe('a host running bpms-app', () => {
     expect(host.notices).toEqual(["Sara's leave is waiting for your decision"]);
 
     const [item] = host.filed;
-    const answer = {
-      by: viewer.person,
-      at: new Date(0).toISOString(),
-      data: { decision: 'approve', comment: 'enjoy' },
-    };
     const delivered = await program.activate('case-1', {
-      call: call('answer', deliver, [item?.key, answer]),
+      call: call('answer', deliver, [item?.key, approval]),
       now: 50n * hour,
     });
     expect(delivered.answers).toEqual(
@@ -321,14 +221,38 @@ describe('a host running bpms-app', () => {
       ]),
     );
     expect(host.rows).toEqual([{ id: 'row1', data: { person: 'p1', left: 23n } }]);
-    expect(host.stages.map(({ title }) => title)).toEqual(['Waiting for the approver', 'Approved']);
+    expect(host.stages).toEqual(['Waiting for the approver', 'Approved']);
     expect(host.closed).toEqual([item?.key]);
 
     const late = await program.activate('case-1', {
-      call: call('late', deliver, [item?.key, answer]),
+      call: call('late', deliver, [item?.key, approval]),
       now: 51n * hour,
     });
     expect(late.answers).toEqual([{ call: 'late', kind: 'returned', value: false }]);
+  });
+
+  it('keys every effect of a case by its segment, a segment run again keying it alike', {
+    timeout: slowTestTimeout,
+  }, async () => {
+    const approved = async (crashEveryAwait: boolean) => {
+      const { program, wiring, deliver, host } = built();
+      const start = call('start', wiring.services.requestLeave.start, [viewer, request], true);
+      await program.activate('case-1', { call: { ...start, crashEveryAwait }, now: 0n });
+      await program.activate('case-1', { now: 49n * hour });
+      await program.activate('case-1', {
+        call: call('answer', deliver, [host.filed[0]?.key, approval]),
+        now: 50n * hour,
+      });
+      return host;
+    };
+    const plain = await approved(false);
+    const rerun = await approved(true);
+    expect(plain.effectKeys).toEqual([...new Set(plain.effectKeys)]);
+    expect(plain.effectKeys).toEqual(plain.effectKeys.map(() => expect.stringMatching(caseEffect)));
+    expect(rerun.effectKeys.length).toBeGreaterThan(plain.effectKeys.length);
+    expect(new Set(rerun.effectKeys)).toEqual(new Set(plain.effectKeys));
+    const stateOf = ({ externs, effectKeys, ...state }: StubHost) => state;
+    expect(stateOf(rerun)).toEqual(stateOf(plain));
   });
 
   it('ends a case its requester cancels, withdrawing the item', {

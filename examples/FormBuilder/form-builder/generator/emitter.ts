@@ -12,7 +12,7 @@ import {
   templateSpans,
   variantCall,
 } from './istalang-text.ts';
-import { constraintsOf, type MNode, presenceOf, type Unit } from './model.ts';
+import { type Bound, constraintsOf, presenceOf, type Unit } from './model.ts';
 import { ENUM_PROPS, WIDGETS } from './widgets.ts';
 
 /** What a module uses of the runtime, so it imports that and nothing else. */
@@ -32,10 +32,8 @@ export interface Scope {
   lazy: ReadonlyMap<string, string>;
 }
 /** Where a variable leads in the model, as an Istalang expression reaching that node. */
-export interface Access {
-  node: MNode;
-  expr: string;
-  canon: string;
+export interface Access extends Bound {
+  readonly expr: string;
 }
 
 /** Writes the parts of one unit's views: the form or a local def. */
@@ -43,6 +41,8 @@ export class Emitter {
   u: Unit;
   doc: ValidatedForm;
   uses: Uses;
+  /** The keys given so far, numbering the unit's nodes in the order they are emitted. */
+  #keys = 0;
   constructor(u: Unit, doc: ValidatedForm, uses: Uses) {
     this.u = u;
     this.doc = doc;
@@ -52,7 +52,7 @@ export class Emitter {
   // ── the view ──
 
   key(rowKeys: string[]): string {
-    const k = `n${++this.u.keyCount}`;
+    const k = `n${++this.#keys}`;
     const prefix = this.u.isForm ? '' : '${k}/';
     return rowKeys.length || prefix
       ? `\`${prefix}${k}${rowKeys.map((r) => '@${' + r + '}').join('')}\``

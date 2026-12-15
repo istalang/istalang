@@ -127,8 +127,9 @@ Each item's test fails before its fix.
 
 The merge review's (`reviews/merge.md`) runtime and budget findings, and the debts in that area:
 - Correctness 1 and Quality 1: a host call's answer is derived from its persisted `host` on every restore through
-  one `invocationOf`/`hostHears`; `Resident.answers` is gone; retry and terminate keep a running host call's answer
-  (`unanswered` on terminate), each with a test.
+  one `invocationOf`/`hostHears`; the in-world callers a rerun must answer stay in one map read in one place
+  (`callsAtCommit`); retry and terminate give no second answer, since the panic already answered every host call
+  (§17.3), each with a test. (Amended: see decisions.md.)
 - Correctness 2: deploying a Definition after a built module of the same identity still writes the Definition; a
   test opens a runtime over that store without the built module.
 - Quality 6: one exported per-entry contract (`HostEntry {externs?, budget?}`) every request extends; budgets merged

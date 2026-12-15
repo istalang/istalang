@@ -5,7 +5,10 @@
 
 extern struct String
 
-extern fn indexOf(self: String, search: String, from: Int = 0) -> Int
+fn indexOf(self: String, search: String, from: Int = 0) -> Int:
+  const start = if from <= 0: 0 else: utf16Length(self[0..from])
+  const found = self._find(search, start)
+  if found < 0: -1 else: self._positionAt(found)
 
 fn lastIndexOf(self: String, search: String) -> Int:
   if search == "": return self.length()
@@ -14,7 +17,7 @@ fn lastIndexOf(self: String, search: String) -> Int:
   while found >= 0:
     last = found
     found = self._find(search, found + 1)
-  if last < 0: -1 else: self._between(0, last).length()
+  if last < 0: -1 else: self._positionAt(last)
 
 fn startsWith(self: String, prefix: String) -> Bool:
   self._between(0, utf16Length(prefix)) == prefix
@@ -124,6 +127,9 @@ extern fn utf16Length(self: String) -> Int
 extern fn _find(self: String, search: String, offset: Int) -> Int
 extern fn _between(self: String, start: Int, end: Int) -> String
 
+# The code-point position at the UTF-16 offset `offset`, one `_find` gave.
+fn _positionAt(self: String, offset: Int) -> Int: self._between(0, offset).length()
+
 # What pads `text` to `length` code points: `fill` repeated and cut to fit; none when it is long
 # enough.
 fn _padding(text: String, length: Int, fill: String) -> String:
@@ -154,7 +160,7 @@ fn at(self: String, index: Int) -> String?:
   const found = self[index..=index]
   if found == "": none else: found
 
-extern fn includes(self: String, search: String) -> Bool
+fn includes(self: String, search: String) -> Bool: self._find(search, 0) >= 0
 
 @AliasFor{"includes"}
 fn contains(self: String, search: String) -> Bool

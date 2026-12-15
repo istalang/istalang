@@ -5,11 +5,17 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import {
+  lockTextOf,
+  manifest,
+  pathLockedOf,
+} from '../../../../src/project/packages/packages.test-kit.ts';
+import { tempProject } from '../../../../src/project/project.test-kit.ts';
 import { slowTestTimeout } from '../../../../test/timeouts.ts';
 import type { ValidatedForm } from './document.ts';
 import { libraryFor } from './generate.ts';
@@ -18,6 +24,8 @@ import { schemaErrors } from './validate.ts';
 
 /** FormBuilder's package folder, where a generated module imports the library as `/pkg/…`. */
 const formBuilder = fileURLToPath(new URL('../..', import.meta.url));
+/** FormBuilder's package name, as its manifest gives it; the loader refuses a lock that disagrees. */
+const formBuilderName = 'github.com/istalang/istalang/examples/form-builder';
 const ista = fileURLToPath(new URL('../../../../dist/cli/main.js', import.meta.url));
 
 /** Each field type with a widget that edits it. */
@@ -71,23 +79,27 @@ const modelLine = (module: string, path: string) =>
     .find((line) => line.trim().startsWith(`${path}: Field<`))
     ?.trim();
 
-/** A package that mounts FormBuilder's as `/lib/forms`, as bpms-app's `leave` does. */
-const mounting = fileURLToPath(new URL('../../../bpms-app/leave', import.meta.url));
-
-/** How `ista check` ends on `module`, written under `package`'s folder `under`, FormBuilder's by default. */
-function checked(module: string, { package: root = formBuilder, under = 'src' } = {}) {
-  const dir = mkdtempSync(join(root, under, 'generated-'));
-  try {
-    const file = join(dir, 'probe.gen.ista');
-    writeFileSync(file, module);
-    const run = spawnSync(process.execPath, [ista, 'check', file], {
-      cwd: root,
-      encoding: 'utf8',
-    });
-    return { code: run.status, out: run.stdout };
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+/**
+ * How `ista check` ends on `module`, in a throwaway package in the OS tmpdir that mounts FormBuilder's
+ * as `/lib/forms`, as bpms-app's `leave` does; nothing is written under `examples/`.
+ */
+function checkedMounting(module: string) {
+  // The loader resolves links from the real path; macOS's tmpdir is a symlink into /private.
+  const root = realpathSync(tempProject({ 'probe.gen.ista': module }));
+  const library = relative(root, formBuilder).split(sep).join('/');
+  writeFileSync(
+    join(root, 'package.ista'),
+    manifest('example.com/probe/probe', '0.1.0', `"/lib/forms": Source.Path(dir: "${library}")`),
+  );
+  writeFileSync(
+    join(root, 'package-lock.ista'),
+    lockTextOf([['/lib/forms', pathLockedOf(formBuilderName, '0.1.0', library)]]),
+  );
+  const run = spawnSync(process.execPath, [ista, 'check', 'probe.gen.ista'], {
+    cwd: root,
+    encoding: 'utf8',
+  });
+  return { code: run.status, out: run.stdout };
 }
 
 describe('the generator', () => {
@@ -105,9 +117,7 @@ describe('the generator', () => {
     ).toEqual([expect.stringMatching(/^probe\.form\.json: isn't JSON: /u)]);
   });
 
-  it('makes a field of any type optional only when no writer requires it, in a module that checks', {
-    timeout: slowTestTimeout,
-  }, () => {
+  it('makes a field of any type optional only when no writer requires it', () => {
     const doc = formRequiring(requirements);
     expect(schemaErrors(JSON.stringify(doc), 'probe.form.json')).toEqual([]);
     const module = generate(doc, 'probe.form.json', '/pkg/form-builder');
@@ -118,7 +128,6 @@ describe('the generator', () => {
       }
     }
     expect(module.match(/checks\.required\(/gu)?.length).toBe(fieldTypes.length);
-    expect(checked(module)).toEqual({ code: 0, out: '' });
   });
 
   it('imports the library by module path, under /pkg in its package, else at the mount given', () => {
@@ -135,6 +144,6 @@ describe('the generator', () => {
     const doc = formRequiring(requirements);
     const module = generate(doc, 'probe.form.json', '/lib/forms/form-builder');
     expect(module).not.toContain('/pkg/');
-    expect(checked(module, { package: mounting, under: '.' })).toEqual({ code: 0, out: '' });
+    expect(checkedMounting(module)).toEqual({ code: 0, out: '' });
   });
 });

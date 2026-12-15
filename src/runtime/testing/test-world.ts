@@ -14,7 +14,7 @@
  *   instances wait on nothing that can wake them fails, naming where each waits; so does one whose
  *   next timer falls past its deadline.
  * - What an instance shows a test (`inspect`, `idle()`, `reaches(label)`) is what it last
- *   committed, as a host reads it (host/entries/instance-calls.ts `inspectionOf`).
+ *   committed, as a host reads it (host/entries/standing.ts `inspectionOf`).
  * - Instances it spawned that still wait when it ends are dropped with the world.
  */
 
