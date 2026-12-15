@@ -1,0 +1,3 @@
+trait Shown:
+  fn shown(self: Self) -> String
+fn shown(self: Int | String) -> String: "whole"

@@ -1,0 +1,30 @@
+# a conversion into an `any` type while inferring
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+# gives nothing where the type meets several instantiations, the other arguments deciding
+trait View<S>:
+  fn draw(self: Self, s: S) -> Int
+struct Layout<S>:
+  f: fn(S) -> Int
+  kids: Array<any(View<S>)> = []
+fn draw<S>(self: Layout<S>, s: S) -> Int:
+  let total = self.f(s)
+  for kid in self.kids:
+    total = total + kid.draw(s)
+  total
+struct Scope { a: Int }
+fn takes<S>(v: any(View<S>), s: S) -> Int: v.draw(s)
+struct Both {}
+fn draw(self: Both, s: Int) -> Int: 3
+fn draw(self: Both, s: String) -> Int: 4
+ista async fn givesNothingWhereTypeMeets() -> Int:
+  takes(Both, "s")
+
+@Suite{"a conversion into an `any` type while inferring"}
+fn suite() -> Array<Test>: [
+  test(
+    "gives nothing where the type meets several instantiations, the other arguments deciding"
+    async fn(): assertEq(await givesNothingWhereTypeMeets(), 4)
+  )
+]

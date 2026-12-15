@@ -1,0 +1,120 @@
+# structural conformance
+
+import * as runtime from '/std/runtime'
+
+fn sum<T: Monoid>(a: T, b: T) -> T:
+  T.zero() + a + b
+trait FormNode { type Data, type Seen, fn seen(self: Self) -> Self.Seen, fn read(self: Self) -> Result<Self.Data>, fn load(self: Self, esc v: Self.Seen) }
+shared struct Field<T> { value: T? = none, type Data = T, type Seen = T? }
+fn seen<T>(self: Field<T>) -> T?: self->value
+fn read<T>(self: Field<T>) -> Result<T>:
+  match self->value:
+    case None: Err(Error{message: "unanswered", code: "unanswered"})
+    case v: Ok(v)
+fn load<T>(self: Field<T>, esc v: T?): self->value = v
+struct ListRow<R: FormNode> { key: String, node: R }
+shared struct List<R: FormNode> { rows: Array<ListRow<R>> = [], make: fn() -> R, count: Int = 0, type Data = Array<R.Data>, type Seen = Array<R.Seen> }
+fn seen<R: FormNode>(self: List<R>) -> Array<R.Seen>: [for row in clone(self->rows): row.node.seen()]
+fn read<R: FormNode>(self: List<R>) -> Result<Array<R.Data>>:
+  let out: Array<R.Data> = []
+  for row in clone(self->rows): out.push(row.node.read()?)
+  Ok(out)
+fn load<R: FormNode>(self: List<R>, esc v: Array<R.Seen>):
+  self->rows = []
+  for x in v: { self->count += 1; const row = ListRow{key: `r${self->count}`, node: self->make()}; row.node.load(x); self->rows.push(row) }
+struct Group<S: { [_]: FormNode }>:
+  fields: S
+  type Data = match S:
+    case _: { [F in keyof(S)]: S[F].Data }
+  type Seen = match S:
+    case _: { [F in keyof(S)]: S[F].Seen }
+fn seen<S: { [_]: FormNode }>(self: Group<S>) -> Group<S>.Seen: struct{for f, node in ...self.fields: [f]: node.seen()}
+fn read<S: { [_]: FormNode }>(self: Group<S>) -> Result<Group<S>.Data>: Ok(struct{for f, node in ...self.fields: [f]: node.read()?})
+fn load<S: { [_]: FormNode }>(self: Group<S>, esc v: Group<S>.Seen):
+  for f, node in ...self.fields: node.load(v[f])
+struct CategoryModel { name: Field<String>, children: List<Group<CategoryModel>> }
+fn categoryModel() -> Group<CategoryModel>:
+  Group{fields: CategoryModel{name: new Field<String>{}, children: new List<Group<CategoryModel>>{make: fn(): categoryModel()}}}
+
+# is met by a static and a prelude function in scope
+trait Monoid:
+  fn Self.zero() -> Self
+  fn op_add(left: Self, right: Self) -> Self
+fn Int.zero() -> Int: 0
+fn main2() -> Int: sum(1, 2)
+
+# is unmet by a function taking the type only wrapped into an optional
+trait Monoid2:
+  fn Self.zero() -> Self
+  fn op_add(left: Self, right: Self) -> Self
+struct Money { cents: Int }
+fn Money.zero() -> Money: Money{cents: 0}
+fn op_add(left: Money?, right: Money?) -> Money: panic("unreached")
+fn main3() -> Int: sum(Money{cents: 1}, Money{cents: 2}).cents
+#~^ 5101 `sum(Money{cents: 1}, Money{cents: 2})`
+
+# checks and runs recursive CategoryModel through List<Group<CategoryModel>> and
+live async fn main() -> String: await runtime.run(runtime.id()) _main()
+ista async fn _main() -> String:
+  const root = categoryModel()
+  root.load(struct{name: "Hardware", children: [struct{name: "Bolts", children: []}]})
+  match root.read():
+    case Ok(d): `${d.name}:${d.children.length()}`
+    case Err(error): error.message
+
+# checks and runs a recursive union meeting a user trait through its members
+trait Pretty { fn pretty(self: Self) -> String }
+fn pretty(self: String) -> String: self
+fn pretty(self: None) -> String: "none"
+struct Group2<S: { [_]: Pretty }> { fields: S }
+fn pretty<S: { [_]: Pretty }>(self: Group2<S>) -> String:
+  `{${[for k, v in ...self.fields: `${k}=${v.pretty()}`].join(",")}}`
+struct Node { label: String, next: Group2<Node> | None }
+fn showUnion(u: Group2<Node> | None) -> String: u.pretty()
+live async fn main9() -> String: await runtime.run(runtime.id()) _main2()
+ista async fn _main2() -> String:
+  const leaf: Group2<Node> | None = Group2{fields: Node{label: "b", next: none}}
+  const root: Group2<Node> | None = Group2{fields: Node{label: "a", next: leaf}}
+  showUnion(root)
+
+# still refuses blanket, mutual-blanket and expanding witness cycles with 5114, and reports 5134 on a truly failing field
+trait Bad { fn act(self: Self) -> Int }
+fn act<T: Bad>(self: T) -> Int: self.act()
+fn main4() -> Int: 1.act()
+#~^ 5114 `1.act()`
+
+trait A { fn a(self: Self) -> Int }
+trait B { fn b(self: Self) -> Int }
+fn a<T: B>(self: T) -> Int: self.b()
+fn b<T: A>(self: T) -> Int: self.a()
+fn main5() -> Int: 1.a()
+#~^ 5114 `1.a()`
+
+trait Bad2<U> { fn act(self: Self, u: U) -> Int }
+struct Box<T> { value: T }
+fn act<T, U: Bad2<Box<U>>>(self: Box<T>, u: U) -> Int: u.act(Box{value: u})
+fn main6() -> Int: Box{value: 1}.act(Box{value: 2})
+#~^ 5114 `Box{value: 1}.act(Box{value: 2})`
+
+trait Show { fn show(self: Self) -> String }
+struct Badge { label: String }
+fn show<T: Show>(self: T) -> String: "?"
+struct Group3<S: { [_]: Show }> { fields: S }
+fn main7(g: Group3<{ badge: Badge }>) -> Int: 0
+#~^ 5114 `Group3<{ badge: Badge }>`
+
+struct Rec { children: List<Group<Rec>>, extra: Field<Int> }
+fn check(g: Group<Rec>): ()
+
+struct Rec2 { children: List<Group<Rec2>>, extra: Int }
+#~^ 5134 `List<Group<Rec2>>` #~^ 5134 `Group<Rec2>`
+fn check2(g: Group<Rec2>): ()
+#~^ 5134 `Group<Rec2>`
+
+# is no equivalent one laid out apart
+struct Box2 { held: (Int | String, Bool) }
+fn via<S: { held: (Int, Bool) | (String, Bool) }>(s: S) -> (Int, Bool) | (String, Bool): s.held
+fn main8() -> Int:
+  _ = via(Box2{held: ("x", true)})
+  #~^ 5134 `via(Box2{held: ("x", true)})`
+  1

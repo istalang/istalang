@@ -1,0 +1,201 @@
+# a type meeting `any` through its own constraints of another trait (§8.3)
+
+import assertEq, Suite, Test, test from '/std/testing'
+import * as json from '/std/json'
+
+trait Source<T>:
+  fn next(self: Self) -> T
+trait Sink<T>:
+  fn put(self: Self, x: T) -> Int
+trait Cell<T>:
+  fn get(self: Self) -> T
+  fn set(self: Self, x: T) -> Int
+trait Sized<T>:
+  size: T
+struct IntSource { value: Int }
+fn next(self: IntSource) -> Int: self.value
+
+# converts a type parameter and an `any` type through the requirement they carry
+trait MySource<T>:
+  fn next(self: Self) -> T
+struct Counter { n: Int }
+fn next(self: Counter) -> Int: self.n
+fn direct<T: MySource<Int>>(x: T) -> any(Source<Int?>): x
+fn directAny(x: any(MySource<Int>)) -> any(Source<Int?>): x
+ista async fn convertsTypeParameterAndAny() -> (Int?, Int?):
+  (direct(Counter{n: 1}).next(), directAny(Counter{n: 2}).next())
+
+# converts a keyed field whose struct constraint names a field beside its '[_]' entry
+struct Boxed { n: Int }
+struct Other { m: Int }
+fn next(self: Boxed) -> Int: self.n
+fn next(self: Other) -> Int: self.m * 10
+struct Pair { a: Boxed, b: Other }
+fn named<S: { a: Boxed, [_]: Source<Int> }, K in keyof(S)>(s: S, k: K) -> any(Source<Int>): s[k]
+ista async fn convertsKeyedFieldWhoseStruct() -> (Int, Int):
+  const p = Pair{a: Boxed{n: 3}, b: Other{m: 4}}
+  (named(p, "a").next(), named(p, "b").next())
+
+# widens `any(Source<Int>)` to `any(Source<Int?>)` and converts `next()` to `Int?`
+ista async fn widensAnySourceIntAny() -> (Int, Bool):
+  const narrow: any(Source<Int>) = IntSource{value: 42}
+  const wide: any(Source<Int?>) = narrow
+  const item: Int? = wide.next()
+  const matched = match item:
+    case Int as n: n
+    case none: -1
+  (matched, item != none)
+
+# converts `IntSource{}` directly into `any(Source<Int?>)` and admits `case IntSource` without warning
+struct StrSource { value: String }
+fn next(self: StrSource) -> String: self.value
+ista async fn convertsIntSourceDirectlyIntoAny() -> (Int, Bool):
+  const s: any(Source<Int?>) = IntSource{value: 7}
+  const matched = match s:
+    case IntSource as src: src.value + 1
+    case _: 0
+  (matched, s is IntSource)
+
+# rejects widening `any(Sink<Int>)` to `any(Sink<Int?>)` (5001) and allows narrowing `any(Sink<Int?>)` to `any(Sink<Int>)`
+struct OptSink { offset: Int }
+fn put(self: OptSink, x: Int?) -> Int: (x ?? 0) + self.offset
+ista async fn rejectsWideningAnySinkInt() -> (Int, Int):
+  const wide: any(Sink<Int?>) = OptSink{offset: 10}
+  const narrow: any(Sink<Int>) = wide
+  const direct: any(Sink<Int>) = OptSink{offset: 20}
+  (narrow.put(5), direct.put(7))
+
+# converts `Array<Int>` and `any(Iterable<Int>)` into `any(Iterable<Int?>)`, `any(Container<Int>)`, and `any(Indexable<Int, Int?>)`
+ista async fn convertsArrayIntAndAny() -> (Array<Int>, Array<Int>, Bool, Int?):
+  const directIt: any(Iterable<Int?>) = [1, 2, 3]
+  const narrowIt: any(Iterable<Int>) = [4, 5]
+  const wideIt: any(Iterable<Int?>) = narrowIt
+  const opts: Array<Int?> = [10, none, 20]
+  const container: any(Container<Int>) = opts
+  const indexed: any(Indexable<Int, Int?>) = [7, 8]
+  ([for x in directIt: x ?? 0], [for x in wideIt: (x ?? 0) * 10], 20 in container, indexed[1])
+
+# lowers `any(Iterable<Int>)` widened to `any(Iterable<Int?>)` without crashing
+ista async fn lowersAnyIterableIntWidened() -> Array<Int>:
+  const narrowIt: any(Iterable<Int>) = [4, 5]
+  const wideIt: any(Iterable<Int?>) = narrowIt
+  [for x in wideIt: (x ?? 0) * 10]
+
+# supports witnesses with trailing default parameters in both direct and indirect `any` conversions
+struct Stepper { start: Int }
+fn next(self: Stepper, step: Int = 5) -> Int: self.start + step
+ista async fn supportsWitnessesWithTrailingDefault() -> (Int?, Int?):
+  const direct: any(Source<Int?>) = Stepper{start: 10}
+  const narrow: any(Source<Int>) = Stepper{start: 20}
+  const wide: any(Source<Int?>) = narrow
+  (direct.next(), wide.next())
+
+# supports traits with generic required functions and generic witnesses through `any` variance
+trait Mapper<T>:
+  fn mapWith<U>(self: Self, f: fn(T) -> U) -> Array<U>
+struct IntBox { x: Int }
+fn mapWith<V>(self: IntBox, f: fn(Int) -> V) -> Array<V>: [f(self.x)]
+ista async fn supportsTraitsWithGenericRequired() -> (Array<Int>, Array<Int>):
+  const directMap: any(Mapper<Int?>) = IntBox{x: 4}
+  const narrowMap: any(Mapper<Int>) = IntBox{x: 6}
+  const wideMap: any(Mapper<Int?>) = narrowMap
+  (directMap.mapWith(fn(v): (v ?? 0) + 1), wideMap.mapWith(fn(v): (v ?? 0) * 2))
+
+# allows a literal type to meet `any(Source<Int?>)` through its base type’s by-value witness (§4.3)
+fn next(self: String) -> Int: self.length()
+ista async fn allowsLiteralTypeMeetAny() -> Int?:
+  const tag: "draft" = "draft"
+  const s: any(Source<Int?>) = tag
+  s.next()
+
+# converts associated types and keyed fields with trait bounds into `any` through variance
+trait HasSource { type Data: Source<Int> }
+struct Boxed2 { v: Int }
+struct Wrapper { a: Boxed2, type Data = Boxed2 }
+fn next(self: Boxed2) -> Int: self.v
+fn fromAssociated<T: HasSource>(d: T.Data) -> any(Source<Int?>): d
+fn fromKeyed<S: { [_]: Source<Int> }, K in keyof(S)>(s: S, k: K) -> any(Source<Int?>): s[k]
+ista async fn convertsAssociatedTypesAndKeyed() -> (Int?, Int?):
+  const b = Boxed2{v: 33}
+  const h = Wrapper{a: b}
+  (fromAssociated<Wrapper>(b).next(), fromKeyed(h, "a").next())
+
+# converts type parameters with struct constraints or blanket witnesses into `any` through variance
+trait Tag {}
+struct Tagged { v: Int, size: Int }
+fn next<T: Tag>(self: T) -> Int: 42
+fn fromStructConstraint<S: { size: Int }>(s: S) -> any(Sized<Int?>): s
+fn fromBlanket<S: Tag>(s: S) -> any(Source<Int?>): s
+ista async fn convertsTypeParametersWithStruct() -> (Int?, Int?):
+  const t = Tagged{v: 1, size: 9}
+  (fromStructConstraint(t).size, fromBlanket(t).next())
+
+# runs the first declared for a value another `any` type brought, and finds it by its type
+struct Either { k: Int }
+fn put(self: Either, x: Int?) -> Int: (x ?? 0) + 100
+fn put(self: Either, x: Int | String) -> Int: 200
+ista async fn runsFirstDeclaredForValue() -> (Int, Int, Int):
+  const viaOpt: any(Sink<Int?>) = Either{k: 0}
+  const viaUnion: any(Sink<Int | String>) = Either{k: 0}
+  const sOpt: any(Sink<Int>) = viaOpt
+  const sUnion: any(Sink<Int>) = viaUnion
+  const found = match sUnion:
+      case Either as e: e.k + 1
+      case _: 0
+  (sOpt.put(5), sUnion.put(5), found)
+
+@Suite{"a type meeting `any` through its own constraints of another trait (§8.3)"}
+fn suite() -> Array<Test>: [
+  test(
+    "converts a type parameter and an `any` type through the requirement they carry"
+    async fn(): assertEq(json.stringify(await convertsTypeParameterAndAny()), "[1,2]")
+  )
+  test(
+    "converts a keyed field whose struct constraint names a field beside its '[_]' entry"
+    async fn(): assertEq(json.stringify(await convertsKeyedFieldWhoseStruct()), "[3,40]")
+  )
+  test(
+    "widens `any(Source<Int>)` to `any(Source<Int?>)` and converts `next()` to `Int?`"
+    async fn(): assertEq(json.stringify(await widensAnySourceIntAny()), "[42,true]")
+  )
+  test(
+    "converts `IntSource{}` directly into `any(Source<Int?>)` and admits `case IntSource` without warning"
+    async fn(): assertEq(json.stringify(await convertsIntSourceDirectlyIntoAny()), "[8,true]")
+  )
+  test(
+    "rejects widening `any(Sink<Int>)` to `any(Sink<Int?>)` (5001) and allows narrowing `any(Sink<Int?>)` to `any(Sink<Int>)`"
+    async fn(): assertEq(json.stringify(await rejectsWideningAnySinkInt()), "[15,27]")
+  )
+  test(
+    "converts `Array<Int>` and `any(Iterable<Int>)` into `any(Iterable<Int?>)`, `any(Container<Int>)`, and `any(Indexable<Int, Int?>)`"
+    async fn(): assertEq(json.stringify(await convertsArrayIntAndAny()), "[[1,2,3],[40,50],true,8]")
+  )
+  test(
+    "lowers `any(Iterable<Int>)` widened to `any(Iterable<Int?>)` without crashing"
+    async fn(): assertEq(await lowersAnyIterableIntWidened(), [40, 50])
+  )
+  test(
+    "supports witnesses with trailing default parameters in both direct and indirect `any` conversions"
+    async fn(): assertEq(json.stringify(await supportsWitnessesWithTrailingDefault()), "[15,25]")
+  )
+  test(
+    "supports traits with generic required functions and generic witnesses through `any` variance"
+    async fn(): assertEq(json.stringify(await supportsTraitsWithGenericRequired()), "[[5],[12]]")
+  )
+  test(
+    "allows a literal type to meet `any(Source<Int?>)` through its base type’s by-value witness (§4.3)"
+    async fn(): assertEq(json.stringify(await allowsLiteralTypeMeetAny()), "5")
+  )
+  test(
+    "converts associated types and keyed fields with trait bounds into `any` through variance"
+    async fn(): assertEq(json.stringify(await convertsAssociatedTypesAndKeyed()), "[33,33]")
+  )
+  test(
+    "converts type parameters with struct constraints or blanket witnesses into `any` through variance"
+    async fn(): assertEq(json.stringify(await convertsTypeParametersWithStruct()), "[9,42]")
+  )
+  test(
+    "runs the first declared for a value another `any` type brought, and finds it by its type"
+    async fn(): assertEq(json.stringify(await runsFirstDeclaredForValue()), "[105,105,1]")
+  )
+]

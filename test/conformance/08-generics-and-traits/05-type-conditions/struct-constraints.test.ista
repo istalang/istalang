@@ -1,0 +1,76 @@
+# struct constraints (§2)
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+import Encodable from '/std/json'
+
+trait FormNode:
+  type Data
+  fn validate(self: Self, data: Self.Data) -> Array<String>
+trait Keyed:
+  type Key: Stringable & Encodable
+  fn key(self: Self) -> Self.Key
+struct Field<T>:
+  value: T?
+  type Data = T
+fn validate<T>(self: Field<T>, data: T) -> Array<String>:
+  if self.value == none: ["missing"] else: []
+struct Cell<T> { value: T, type Data = T }
+enum Outcome<T>:
+  type Payload = T
+  type Tag = "ok" | "err"
+  Done(value: Payload, tag: Tag)
+  Failed(reason: String)
+
+# accepts nominal structs and shapes meeting each row of §2’s table, including open extra fields
+struct Empty
+struct NamedOnly { title: String, count: Int }
+struct FormWithTitle { title: String, age: Field<Int>, name: Field<String> }
+struct IntFields { a: Int, b: Int }
+shared struct SharedCounter { title: String }
+extern struct HostStruct
+enum Choice { One, Two }
+fn anyStruct<S: {}>(s: S) -> Int: 1
+fn allFormNodes<S: { [_]: FormNode }>(s: S) -> Int: 2
+fn titleAndNodes<S: { title: String, [_]: FormNode }>(s: S) -> String: s.title
+fn hasTitle<S: { title: String }>(s: S) -> String: s.title
+fn allInts<S: { [_]: Int }>(s: S) -> Int: 5
+ista async fn acceptsNominalStructsAndShapes() -> String:
+  const c1 = anyStruct(Empty) + anyStruct(struct{x: 1})
+  const c2 = allFormNodes(struct{a: Field<Int>{value: 1}, b: Field<String>{value: "hi"}})
+  const c3 = titleAndNodes(FormWithTitle{title: "order", age: Field{value: 20}, name: Field{value: "Ada"}})
+  const c4 = hasTitle(NamedOnly{title: "doc", count: 3}) + ":" + hasTitle(struct{title: "shape", extra: true})
+  const c5 = allInts(IntFields{a: 1, b: 2}) + allInts(struct{x: 10})
+  `${c1}|${c2}|${c3}|${c4}|${c5}`
+
+# supports reading and writing named fields on a constrained type parameter, nested struct constraints, and `&` inside and outside braces
+fn renameTitle<S: { title: exactly String, meta: { tag: String }, [_]: FormNode & Sendable } & Sendable>(form: &S, next: String) -> String:
+  const old = form.title + ":" + form.meta.tag
+  form.title = next
+  old
+ista async fn supportsReadingAndWritingNamed() -> String:
+  let form = struct{title: "v1", meta: struct{tag: "draft", rev: 1}, f: Field<Int>{value: 3}}
+  const before = renameTitle(&form, "v2")
+  `${before}->${form.title}`
+
+# resolves aliases in `name: Type` entries of a struct constraint
+type Label = String
+fn readLabel<S: { name: Label }>(s: S) -> String: s.name
+ista async fn resolvesAliasesInNameType() -> String:
+  readLabel(struct{name: "ok", extra: 1})
+
+@Suite{"struct constraints (§2)"}
+fn suite() -> Array<Test>: [
+  test(
+    "accepts nominal structs and shapes meeting each row of §2’s table, including open extra fields"
+    async fn(): assertEq(await acceptsNominalStructsAndShapes(), "2|2|order|doc:shape|10")
+  )
+  test(
+    "supports reading and writing named fields on a constrained type parameter, nested struct constraints, and `&` inside and outside braces"
+    async fn(): assertEq(await supportsReadingAndWritingNamed(), "v1:draft->v2")
+  )
+  test(
+    "resolves aliases in `name: Type` entries of a struct constraint"
+    async fn(): assertEq(await resolvesAliasesInNameType(), "ok")
+  )
+]

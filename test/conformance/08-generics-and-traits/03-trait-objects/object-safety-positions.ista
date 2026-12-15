@@ -1,0 +1,28 @@
+#@ from: rust tests/ui/dyn-compatibility/
+# A trait follows `any` only when each function it requires takes `Self` first, as its receiver, by
+# value or `&`, and nowhere else (§8.3): not as a second parameter, not in its result, not through a
+# getter giving it, not inside a type built from it, and no static requirement.
+
+trait Receiver { fn run(self: Self) -> Int }
+trait Borrowed { fn bump(self: &Self) }
+trait SecondSelf { fn same(self: Self, other: Self) -> Bool }
+trait GivesSelf { fn copy(self: Self) -> Self }
+trait GetterSelf { fn get twin(self: Self) -> Self }
+trait BuiltFromSelf { fn many(self: Self) -> Array<Self> }
+trait Static { fn Self.make() -> Self }
+trait AssociatedSelf { type Data, fn data(self: Self) -> Self.Data }
+
+fn receiver(x: any(Receiver)) -> Int: 0
+fn borrowed(x: any(Borrowed)) -> Int: 0
+fn secondSelf(x: any(SecondSelf)) -> Int: 0
+#~^ 5150 `SecondSelf`
+fn givesSelf(x: any(GivesSelf)) -> Int: 0
+#~^ 5150 `GivesSelf`
+fn getterSelf(x: any(GetterSelf)) -> Int: 0
+#~^ 5150 `GetterSelf`
+fn builtFromSelf(x: any(BuiltFromSelf)) -> Int: 0
+#~^ 5150 `BuiltFromSelf`
+fn static(x: any(Static)) -> Int: 0
+#~^ 5150 `Static`
+fn associatedSelf(x: any(AssociatedSelf)) -> Int: 0
+#~^ 5150 `AssociatedSelf`

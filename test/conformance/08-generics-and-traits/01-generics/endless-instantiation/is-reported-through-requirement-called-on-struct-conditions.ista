@@ -1,0 +1,9 @@
+# endless instantiation
+
+# is reported through a requirement called on a struct condition's field, whose witness no list chooses
+trait Loop { fn step<X>(self: Self, x: X) -> Int }
+struct Counter { n: Int }
+fn step<X>(self: Counter, x: X) -> Int: run(Wrap{loop: self}, (x,))
+#~^ 5111 `run(Wrap{loop: self}, (x,))`
+struct Wrap { loop: Counter }
+fn run<S: { loop: Loop }, X>(s: S, x: X) -> Int: s.loop.step(x)

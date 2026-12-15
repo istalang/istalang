@@ -1,0 +1,32 @@
+#@ from: rust tests/ui/associated-types/
+# A trait's associated type with a bound is met by a type's own associated type of that name meeting
+# the bound (§8.2); generic code knows `T.Key` only by its bound, so it reads `T.Key` as the bound
+# says and never as the type one instantiation gives it.
+
+trait Keyed:
+  type Key: Stringable
+  fn key(self: Self) -> Self.Key
+
+struct ById { id: Int, type Key = Int }
+fn key(self: ById) -> Int: self.id
+
+struct Opaque { n: Int }
+
+struct ByOpaque { o: Opaque, type Key = Opaque }
+fn key(self: ByOpaque) -> Opaque: self.o
+
+struct Unkeyed { id: Int }
+fn key(self: Unkeyed) -> Int: self.id
+
+fn shown<T: Keyed>(x: T) -> String: String(x.key())
+
+fn asInt<T: Keyed>(x: T) -> Int: x.key()
+#~^ 5001 `x.key()`
+
+fn usesById() -> String: shown(ById{id: 1})
+
+fn usesByOpaque() -> String: shown(ByOpaque{o: Opaque{n: 1}})
+#~^ 5101 `shown(ByOpaque{o: Opaque{n: 1}})`
+
+fn usesUnkeyed() -> String: shown(Unkeyed{id: 1})
+#~^ 5101 `shown(Unkeyed{id: 1})`

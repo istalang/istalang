@@ -1,0 +1,17 @@
+# a `within` bound joins inference (Rule 4)
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+# settles on a struct type a declared struct is given for, converting it (§8.5)
+struct Pixel { x: Int, y: Int }
+fn px<T: struct { x: Int, y: Int }>(p: T) -> T: p
+ista async fn settlesOnStructTypeDeclared() -> Int:
+  px(Pixel{x: 1, y: 2}).y
+
+@Suite{"a `within` bound joins inference (Rule 4)"}
+fn suite() -> Array<Test>: [
+  test(
+    "settles on a struct type a declared struct is given for, converting it (§8.5)"
+    async fn(): assertEq(await settlesOnStructTypeDeclared(), 2)
+  )
+]

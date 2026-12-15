@@ -1,0 +1,47 @@
+# A struct type's width is exact (§8.5): a value fits one only with exactly its fields, so a
+# wider struct is refused where one is expected, directly or inside an optional, a union, a
+# tuple or a type argument; a shape or `S extends Point` is the open form that takes it.
+
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Label { title: String }
+struct Box<T> { v: T }
+
+# directly
+fn named(q: Point3) -> Point: q
+#~^ 5882 `q`
+
+fn anonymous(q: Point3) -> { x: Int, y: Int }: q
+#~^ 5882 `q`
+
+fn argument(q: Point3) -> Int:
+  const taken = fn(p: Point) -> Int: p.x
+  return taken(q)
+#~^ 5882 `q`
+
+# inside an optional, a union, a tuple or a type argument
+fn optional(q: Point3) -> Point?: q
+#~^ 5882 `q`
+
+fn unionMember(q: Point3) -> Point | Label: q
+#~^ 5882 `q`
+
+fn tuple(q: (Point3, Int)) -> (Point, Int): q
+#~^ 5882 `q`
+
+fn array(qs: Array<Point3>) -> Array<Point>: qs
+#~^ 5882 `qs`
+
+fn boxed(q: Box<Point3>) -> Box<Point>: q
+#~^ 5882 `q`
+
+# exactly its fields, in any order, fits
+fn same(q: { x: Int, y: Int }) -> { y: Int, x: Int }: q
+
+# the open forms take the wider struct
+fn shape<S: { x: Int, y: Int }>(s: S) -> Int: s.x + s.y
+fn extending<S extends Point>(s: S) -> Int: s.x
+
+fn open() -> Int:
+  const wide = Point3{x: 1, y: 2, z: 3}
+  return shape(wide) + extending(wide)

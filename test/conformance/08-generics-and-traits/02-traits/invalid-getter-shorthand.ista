@@ -1,0 +1,14 @@
+# The getter requirement `value: Int` (§8.2) asks for a readable member: generic code never writes
+# it, and a shared struct's field, read with `->`, doesn't meet it.
+
+trait Valued { value: Int }
+
+shared struct Held { value: Int }
+
+fn read<T: Valued>(x: T) -> Int: x.value
+
+fn written<T: Valued>(x: &T): x.value = 1
+#~^ 5152 `value`
+
+fn held(h: Held) -> Int: read(h)
+#~^ 5101 `read(h)`

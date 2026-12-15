@@ -1,0 +1,10 @@
+# a union without its own function
+
+# refuses a member meeting no function
+trait Describe { fn describe(self: Self) -> String }
+fn describe(self: Int) -> String: "int"
+fn describe(self: String) -> String: "str"
+fn shown(m: Int?) -> String:
+  const d: any(Describe) = m
+  #~^ 5101 `m`
+  d.describe()

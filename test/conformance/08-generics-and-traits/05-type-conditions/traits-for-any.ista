@@ -1,0 +1,37 @@
+# a hint toward `T: C` for `T: any(C)`
+
+trait Shown { fn shown(self: Self) -> String }
+trait Sized { fn size(self: Self) -> Int }
+struct Point { x: Int, y: Int }
+
+# where `T` is the whole type of one parameter
+fn f<T: any(Shown)>(t: T) -> String: t.shown()
+#~^ 5214 `shown`
+
+fn f2<T: any(Shown & Sized)>(t: T, n: Int) -> T: t
+
+fn f3<T within any(Shown)>(t: T) -> Int: 0
+
+# nowhere a call may give `T` several types, which `any` joins
+fn f4<T: any(Shown)>(a: T, b: T) -> Int: 0
+
+fn f5<T: any(Shown)>(xs: Array<T>) -> Int: 0
+
+fn f6<T: any(Shown)>(t: T, o: T?) -> Int: 0
+
+fn f7<T: any(Shown)>(...ts: T) -> Int: 0
+#~^ 5116 `T`
+
+fn f8<T: any(Shown), U: T>(t: T, u: U) -> Int: 0
+
+# nowhere `any` is of a shape or struct type, or the condition asks more
+fn f9<T: any({ x: Int })>(t: T) -> Int: 0
+
+fn f10<T: any(Point)>(t: T) -> Int: 0
+
+fn f11<T: any(Shown) or Int>(t: T) -> Int: 0
+
+fn f12<T: Shown>(t: T) -> Int: 0
+
+# names the traits the hint suggests
+fn f13<T: any(Shown & Sized)>(t: T) -> Int: 0

@@ -1,0 +1,27 @@
+# A pack at its edges (§8.1): an empty one flattens a rest to nothing, a written one is a tuple
+# type, a function argument's parameters bind it, and a value of it passes and compares with `==`
+# as any type parameter's does.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn call<...A, R>(f: fn(...A) -> R, ...args: A) -> R: f(...args)
+
+fn none0() -> Int: 7
+
+fn area(w: Int, h: Int) -> Int: w * h
+
+fn logged<...A, R>(esc f: fn(...A) -> R) -> fn(...A) -> R: f
+
+fn same<...A>(x: A, y: A) -> Bool: x == y
+
+fn collected<...A>(...args: A) -> A: args
+
+@Suite{"packs at the edges"}
+fn suite() -> Array<Test>: [
+  test("an empty pack calls with no arguments", fn(): assertEq(call(none0), 7))
+  test("a written pack is a tuple type", fn(): assertEq(logged<(Int, Int), Int>(area)(3, 4), 12))
+  test("a function argument's parameters bind the pack", fn(): assertEq(logged(area)(2, 5), 10))
+  test("a pack's values compare with ==", fn(): assertEq(same((1, "a"), (1, "a")), true))
+  test("a pack's values differ by any item", fn(): assertEq(same((1, "a"), (1, "b")), false))
+  test("a rest collects its arguments as the tuple of their types", fn(): assertEq(collected(1, "a", true), (1, "a", true)))
+]

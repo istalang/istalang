@@ -1,0 +1,68 @@
+# coinductive struct-constraint and union-member conformance
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+# checks and runs recursive CategoryModel through List<Group<CategoryModel>> and
+trait FormNode { type Data, type Seen, fn seen(self: Self) -> Self.Seen, fn read(self: Self) -> Result<Self.Data>, fn load(self: Self, esc v: Self.Seen) }
+shared struct Field<T> { value: T? = none, type Data = T, type Seen = T? }
+fn seen<T>(self: Field<T>) -> T?: self->value
+fn read<T>(self: Field<T>) -> Result<T>:
+  match self->value:
+    case None: Err(Error{message: "unanswered", code: "unanswered"})
+    case v: Ok(v)
+fn load<T>(self: Field<T>, esc v: T?): self->value = v
+struct ListRow<R: FormNode> { key: String, node: R }
+shared struct List<R: FormNode> { rows: Array<ListRow<R>> = [], make: fn() -> R, count: Int = 0, type Data = Array<R.Data>, type Seen = Array<R.Seen> }
+fn seen<R: FormNode>(self: List<R>) -> Array<R.Seen>: [for row in clone(self->rows): row.node.seen()]
+fn read<R: FormNode>(self: List<R>) -> Result<Array<R.Data>>:
+  let out: Array<R.Data> = []
+  for row in clone(self->rows): out.push(row.node.read()?)
+  Ok(out)
+fn load<R: FormNode>(self: List<R>, esc v: Array<R.Seen>):
+  self->rows = []
+  for x in v: { self->count += 1; const row = ListRow{key: `r${self->count}`, node: self->make()}; row.node.load(x); self->rows.push(row) }
+struct Group<S: { [_]: FormNode }>:
+  fields: S
+  type Data = match S:
+    case _: { [F in keyof(S)]: S[F].Data }
+  type Seen = match S:
+    case _: { [F in keyof(S)]: S[F].Seen }
+fn seen<S: { [_]: FormNode }>(self: Group<S>) -> Group<S>.Seen: struct{for f, node in ...self.fields: [f]: node.seen()}
+fn read<S: { [_]: FormNode }>(self: Group<S>) -> Result<Group<S>.Data>: Ok(struct{for f, node in ...self.fields: [f]: node.read()?})
+fn load<S: { [_]: FormNode }>(self: Group<S>, esc v: Group<S>.Seen):
+  for f, node in ...self.fields: node.load(v[f])
+struct CategoryModel { name: Field<String>, children: List<Group<CategoryModel>> }
+fn categoryModel() -> Group<CategoryModel>:
+  Group{fields: CategoryModel{name: new Field<String>{}, children: new List<Group<CategoryModel>>{make: fn(): categoryModel()}}}
+ista async fn checksAndRunsRecursiveCategoryModel() -> String:
+  const root = categoryModel()
+  root.load(struct{name: "Hardware", children: [struct{name: "Bolts", children: []}]})
+  match root.read():
+    case Ok(d): `${d.name}:${d.children.length()}`
+    case Err(error): error.message
+
+# checks and runs a recursive union meeting a user trait through its members
+trait Pretty { fn pretty(self: Self) -> String }
+fn pretty(self: String) -> String: self
+fn pretty(self: None) -> String: "none"
+struct Group2<S: { [_]: Pretty }> { fields: S }
+fn pretty<S: { [_]: Pretty }>(self: Group2<S>) -> String:
+  `{${[for k, v in ...self.fields: `${k}=${v.pretty()}`].join(",")}}`
+struct Node { label: String, next: Group2<Node> | None }
+fn showUnion(u: Group2<Node> | None) -> String: u.pretty()
+ista async fn checksAndRunsRecursiveUnion() -> String:
+  const leaf: Group2<Node> | None = Group2{fields: Node{label: "b", next: none}}
+  const root: Group2<Node> | None = Group2{fields: Node{label: "a", next: leaf}}
+  showUnion(root)
+
+@Suite{"coinductive struct-constraint and union-member conformance"}
+fn suite() -> Array<Test>: [
+  test(
+    "checks and runs recursive CategoryModel through List<Group<CategoryModel>> and { [_]: FormNode }"
+    async fn(): assertEq(await checksAndRunsRecursiveCategoryModel(), "Hardware:1")
+  )
+  test(
+    "checks and runs a recursive union meeting a user trait through its members"
+    async fn(): assertEq(await checksAndRunsRecursiveUnion(), "{label=a,next={label=b,next=none}}")
+  )
+]

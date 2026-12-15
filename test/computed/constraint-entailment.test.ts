@@ -34,8 +34,6 @@ function passing(given: string, needed: string): readonly number[] {
   );
 }
 
-const refused = [checkerDiagnostics.unmetCondition.code];
-
 describe('a struct constraint implied by another', () => {
   it('checks each extra field occurrence while recovering a declaration with duplicate names', () => {
     const p = stdProgramOf({
@@ -49,29 +47,6 @@ describe('a struct constraint implied by another', () => {
     expect(
       errors.find((error) => error.code === checkerDiagnostics.unmetCondition.code)?.message,
     ).toContain("Field 'x: String'");
-  });
-
-  it.each([
-    ['{ a: Show, [_]: Show & Size }', '{ [_]: Show }'],
-    ['{ a: exactly Int, [_]: Show }', '{ a: Show & Size, [_]: Show }'],
-    ['{ a: Int } & { [_]: Show }', '{ a: Int, [_]: Show }'],
-    ['{ [_]: { x: Int } }', '{ [_]: { x: Int } }'],
-    ['{ [_]: { x: exactly Int, [_]: Show } }', '{ [_]: { [_]: Show } }'],
-    ['{ a: { x: Int, y: Bool } }', '{ a: { y: Bool } }'],
-    ['{ a: Int, b: String }', '{}'],
-  ])('%s meets %s', (given, needed) => {
-    expect(passing(given, needed)).toEqual([]);
-  });
-
-  it.each([
-    ['{ a: Show }', '{ a: Size }'],
-    ['{ a: Bool, [_]: Show }', '{ [_]: Show }'],
-    ['{ a: Int }', '{ a: Int, b: Int }'],
-    ['{ a: Int }', '{ [_]: Show }'],
-    ['{ [_]: { x: Int } }', '{ [_]: { x: Int, [_]: Show } }'],
-    ['{ a: { x: Int } }', '{ a: { x: String } }'],
-  ])('%s is refused where %s is expected', (given, needed) => {
-    expect(passing(given, needed)).toEqual(refused);
   });
 });
 
@@ -133,27 +108,6 @@ describe('implying a struct constraint', () => {
 });
 
 describe('a trait implied by another', () => {
-  it('meets Sendable through Encodable or Decodable, in an entry and in a case variable', () => {
-    expect(
-      codesOf(
-        "import Encodable, Decodable from '/std/json'",
-        'fn needSendable<S: { a: Sendable }>(s: S): ()',
-        'fn fromEncodable<S: { a: Encodable }>(s: S): needSendable(s)',
-        'fn fromDecodable<S: { a: Decodable }>(s: S): needSendable(s)',
-      ),
-    ).toEqual([]);
-    expect(
-      codesOf(
-        "import Encodable from '/std/json'",
-        'struct Box<T> { v: T }',
-        'type UnboxSendable<D> = match D:',
-        '  case Box<infer T extends Sendable>: T',
-        '  case _: Never',
-        'fn f<T: Encodable>(x: UnboxSendable<Box<T>>) -> T: x',
-      ),
-    ).toEqual([]);
-  });
-
   it('names a trait with its arguments when one is missing', () => {
     const lines = [
       'trait Holds<T>:',

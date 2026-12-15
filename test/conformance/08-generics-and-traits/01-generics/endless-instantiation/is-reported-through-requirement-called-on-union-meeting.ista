@@ -1,0 +1,10 @@
+# endless instantiation
+
+# is reported through a requirement called on a union meeting the trait through its members, whose witness no list chooses
+trait Loop { fn step<X>(self: Self, x: X) -> Int }
+struct Counter { n: Int }
+fn step<X>(self: Counter, x: X) -> Int: run(Other{n: 0}, (x,))
+#~^ 5111 `run(Other{n: 0}, (x,))`
+struct Other { n: Int }
+fn step<X>(self: Other, x: X) -> Int: 0
+fn run<X>(u: Counter | Other, x: X) -> Int: u.step(x)

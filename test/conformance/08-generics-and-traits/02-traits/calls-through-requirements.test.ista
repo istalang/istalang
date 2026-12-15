@@ -1,0 +1,30 @@
+# A call through a requirement binds its arguments to the required function's own parameters (§8.2,
+# §6.1): the function meeting it may take more parameters, each with a default, which it computes
+# when called through the trait; and a union meeting a trait through its own function runs the
+# narrower union's for a member that has none.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+trait Greets { fn greet(self: Self, name: String) -> String }
+
+struct Polite { title: String }
+fn greet(self: Polite, name: String, suffix: String = "!") -> String: self.title + " " + name + suffix
+
+fn greeted<T: Greets>(x: T) -> String: x.greet(name: "Ada")
+
+trait Described { fn describe(self: Self) -> String }
+fn describe(self: Int?) -> String: "int?"
+fn describe(self: Int | String | None) -> String: "any of three"
+
+fn described<T: Described>(x: T) -> String: x.describe()
+
+fn twoOverlapping() -> String:
+  const five: Int = 5
+  const text: String = "s"
+  described(five) + "/" + described(none) + "/" + described(text)
+
+@Suite{"calls through a requirement"}
+fn suite() -> Array<Test>: [
+  test("a witness's extra parameter takes its default through the trait", fn(): assertEq(greeted(Polite{title: "Dr"}), "Dr Ada!"))
+  test("the narrower union's function serves its members, the wider one the rest", fn(): assertEq(twoOverlapping(), "int?/int?/any of three"))
+]

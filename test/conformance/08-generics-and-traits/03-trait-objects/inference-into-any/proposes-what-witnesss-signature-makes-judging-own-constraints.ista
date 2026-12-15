@@ -1,0 +1,25 @@
+# a conversion into an `any` type while inferring
+
+import * as runtime from '/std/runtime'
+
+# proposes what a witness's signature makes, judging its own constraints once settled
+trait View<S>:
+  fn draw(self: Self, s: S) -> Int
+struct Layout<S>:
+  f: fn(S) -> Int
+  kids: Array<any(View<S>)> = []
+fn draw<S>(self: Layout<S>, s: S) -> Int:
+  let total = self.f(s)
+  for kid in self.kids:
+    total = total + kid.draw(s)
+  total
+struct Scope { a: Int }
+fn takes<S>(v: any(View<S>), s: S) -> Int: v.draw(s)
+trait Tag:
+  fn tag(self: Self) -> Int
+struct Box<T> { x: T }
+fn draw<T: Tag>(self: Box<T>, s: T) -> Int: 1
+fn tagged() -> Int: takes(Box{x: Scope{a: 1}}, Scope{a: 2})
+#~^ 5101 `Box{x: Scope{a: 1}}`
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main(): 0

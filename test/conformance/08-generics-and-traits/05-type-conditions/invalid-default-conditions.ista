@@ -1,0 +1,19 @@
+# A default meets its own conditions (§8.5): checked where it is declared when neither names another
+# parameter, and otherwise where an instantiation fills it.
+
+struct Socket { fd: Int }
+fn toString(self: Socket) -> String: "socket"
+
+struct Opaque { fd: Int }
+
+struct Shown<T: Stringable = Socket> { value: T }
+
+struct Hidden<T: Stringable = Opaque> { value: T }
+#~^ 5101 `Opaque`
+
+fn later<U, T: Stringable = U>(u: U, ts: Array<T> = []) -> Int: 0
+
+fn fillsStringable() -> Int: later<Int>(1)
+
+fn fillsOpaque() -> Int: later<Opaque>(Opaque{fd: 1})
+#~^ 5101 `later<Opaque>(Opaque{fd: 1})`

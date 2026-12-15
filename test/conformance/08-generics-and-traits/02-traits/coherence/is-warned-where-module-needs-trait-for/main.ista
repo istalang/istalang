@@ -1,0 +1,7 @@
+# is warned of where the module needs the trait for the type, a derived one or the prelude’s
+import Point from './point'
+import encode from '/std/json'
+import Json from '/std/json'
+fn toJson(self: Point) -> Json: none
+fn sent(p: Point) -> Json: encode([p])
+#~^ 5145 `encode([p])`

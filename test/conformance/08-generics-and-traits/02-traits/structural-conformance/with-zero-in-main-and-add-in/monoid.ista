@@ -1,0 +1,5 @@
+trait Monoid:
+  fn Self.zero() -> Self
+  fn op_add(left: Self, right: Self) -> Self
+fn sum<T: Monoid>(a: T, b: T) -> T:
+  T.zero() + a + b

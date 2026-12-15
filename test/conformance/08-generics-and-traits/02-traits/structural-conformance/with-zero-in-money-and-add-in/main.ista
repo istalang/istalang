@@ -1,0 +1,6 @@
+# with zero in money and add in money, is met only by functions beside the type or the trait: unmet false
+import Money from './money'
+import sum from './monoid'
+
+
+fn main() -> Int: sum(Money{cents: 1}, Money{cents: 2}).cents

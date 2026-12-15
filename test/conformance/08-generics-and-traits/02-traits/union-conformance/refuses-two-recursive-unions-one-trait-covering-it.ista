@@ -1,0 +1,9 @@
+# a member with no function of its own
+
+# refuses two recursive unions of one trait covering it
+trait Describe { fn describe(self: Self) -> String }
+type J = Int | Array<J>
+type K = Int | Map<String, K>
+fn describe(self: J) -> String: "j"
+fn describe(self: K) -> String: "k"
+#~^ 5141 `describe`

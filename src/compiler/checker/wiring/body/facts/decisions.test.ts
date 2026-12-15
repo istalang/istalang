@@ -14,8 +14,6 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import { bodyOf } from '../../../../syntax/tree/index.ts';
 import { parameterTypesOf } from '../../../check.test-kit.ts';
 import { checkProgram } from '../../../check.ts';
-import { codes, gives } from '../../../constructs/narrowing/narrowing.test-kit.ts';
-import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { successorsOf } from '../../../surface/flow/flow-graph.ts';
 import type { FlowBlock, FlowFunction } from '../../../surface/flow/flow-ir.ts';
 import { substitutionFor } from '../../../types/parts/substitution.ts';
@@ -142,50 +140,5 @@ describe('a branch an instantiation makes dead', () => {
 
   it('is reached at an instance it holds for (control)', () => {
     expect(fieldsReached(isA, 'a')).toContain('a');
-  });
-});
-
-describe('a route an instantiation makes dead', () => {
-  const declarations = `${structs}\nfn inc(x: &Int):\n  x += 1`;
-
-  it.each([
-    ['a write', 'if s is A: s.a = 1'],
-    ['a pass by `&`', 'if s is A: inc(&s.a)'],
-  ])('holds no %s through what it narrows, refused as checked', (_, line) => {
-    const text = `${declarations}\nfn subject<S: A | B>(s: S):\n  ${line}`;
-    expect(codes(text)).toContain(checkerDiagnostics.readOnlyPart.code);
-  });
-
-  it('runs no pass of a loop over items an instantiation leaves no value', async () => {
-    const total = 'fn total<T: A>(xs: Array<T>) -> Int:\n  let n = 0\n  for x in xs: n += x.a\n  n';
-    expect(await gives('`${total<Never>([])}`', `${structs}\n${total}`)).toBe('0');
-  });
-
-  it.each([
-    ['of `Never`', 'fn first(x: (Int, Int) & T) -> Int: x.0'],
-    ['a tuple with a part of none', 'fn first(p: ((Int, Int) & T, Int)) -> Int: p.0.0'],
-    ['a struct with a field of none', 'fn first(b: Box<(Int, Int) & T>) -> Int: b.v.0'],
-    ['taken apart by a pattern', 'fn first(((x, y), b): ((Int, Int) & T, Int)) -> Int: x'],
-  ])('runs no part of a function past a parameter an instantiation leaves %s', async (_, local) => {
-    const wrap = `struct Box<V> { v: V }\nfn wrap<T>(t: T) -> Int:\n  ${local}\n  0`;
-    expect(await gives('`${wrap<String>("s")}`', wrap)).toBe('0');
-  });
-
-  it.each([
-    ['of `Never`', '(Int, Int) & T', 'p.0'],
-    ['a tuple with a part of none', '((Int, Int) & T, Int)', 'p.0.0'],
-  ])('stops past a call an instantiation makes give a value %s', async (_, given, read) => {
-    const make = `fn make<T>(t: T) -> ${given}: panic("made")`;
-    const use = `fn use<T>(t: T) -> Int:\n  const p = make(t)\n  ${read}`;
-    expect(await gives('`${use("s")}`', `${make}\n${use}`)).toMatchObject({
-      kind: 'panicked',
-      message: 'made',
-    });
-  });
-
-  it('runs, reading nothing of what it narrows', async () => {
-    const subject = 'fn subject<S: A | B>(s: S, on: Bool) -> Int:\n  if on and s is A: s.a else: 0';
-    const body = '`${subject(B{b: 1, kind: "b"}, true)}`';
-    expect(await gives(body, `${structs}\n${subject}`)).toBe('0');
   });
 });

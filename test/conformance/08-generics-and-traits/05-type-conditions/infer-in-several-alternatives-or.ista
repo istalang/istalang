@@ -1,0 +1,39 @@
+# `infer` in several alternatives of `or` (decision 33)
+
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Pixel { x: Int, y: Int }
+struct Label { title: String }
+struct Line { a: Point, b: Point }
+struct Link { next: Link? }
+struct Box<T> { v: T }
+struct Gen<A> { a: A, b: A }
+shared struct Lease { id: Int }
+type Status = "draft" | "sent"
+type Pt = Point
+fn name(self: Label) -> String: self.title
+type P<C> = match C:
+  case Box<infer V> or Array<infer V>: V
+  case _: Bool
+
+# binds one variable, whichever alternative matched
+const a: P<Array<Int>> = 1
+const b: P<Box<String>> = "s"
+
+struct Line2 { a2: Point, b: Point }
+struct Gen2<A> { a2: A, b: A }
+const a2: P<Array<Int>> = "s"
+#~^ 5001 `"s"`
+
+# reports each name only one alternative infers
+type P2<C> = match C:
+  case Box<infer V> or Array<infer W>: V
+  #~^ 5871 `V` #~^ 5871 `W`
+  case _: Bool
+
+# keeps a name repeated in one alternative a repeat
+type P3<C> = match C:
+  case Box<infer V> | Array<infer V>: V
+  #~^ 4005 `V`
+  case _: Bool

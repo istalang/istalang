@@ -1,0 +1,3 @@
+# sees an imported module's trait only when the import names it, or its namespace or every name
+import * as s from './shows'
+fn f(x: Int | Bool) -> Int: x.shows()

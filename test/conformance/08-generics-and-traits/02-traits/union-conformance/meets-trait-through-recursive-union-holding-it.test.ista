@@ -1,0 +1,19 @@
+# a member with no function of its own
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+# meets the trait through a recursive union holding it (§4.6)
+trait Describe { fn describe(self: Self) -> String }
+type J = Int | Array<J>
+fn describe(self: J) -> String: "j"
+fn shown(d: any(Describe)) -> String: d.describe()
+ista async fn meetsTraitThroughRecursiveUnion() -> String:
+  shown(5)
+
+@Suite{"a member with no function of its own"}
+fn suite() -> Array<Test>: [
+  test(
+    "meets the trait through a recursive union holding it (§4.6)"
+    async fn(): assertEq(await meetsTraitThroughRecursiveUnion(), "j")
+  )
+]
