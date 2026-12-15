@@ -16,16 +16,8 @@
  */
 
 import type { Instruction, InstructionOf } from '../../definition/instructions/instruction.ts';
-import type { Place } from '../../definition/instructions/places.ts';
 import type { Register } from '../../definition/operands.ts';
-import { isSlot } from '../../definition/tables/dictionaries.ts';
-import {
-  type Building,
-  builtTypeOf,
-  startsExecution,
-  transientRegistersOf,
-} from '../../definition/tables/functions.ts';
-import { disposeOf } from '../../definition/tables/type-facts.ts';
+import { type Building, builtTypeOf, startsExecution } from '../../definition/tables/functions.ts';
 import { type Handlers, handlerOf } from '../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { type Edges, when } from '../control/edges.ts';
@@ -33,10 +25,18 @@ import { constantExpression, literal } from '../literal.ts';
 import { callLine } from './calls.ts';
 import { closureLiteral, operandRead, slotRead } from './dictionary-reads.ts';
 import type { EntryScope } from './entry-scope.ts';
-import { assigned, builtInto, emptiedAfter, type HolderScope, held, holdsCounted, letGoOf, movedOut, owns } from './holders.ts';
+import {
+  assigned,
+  builtInto,
+  type HolderScope,
+  held,
+  holdsCounted,
+  letGoOf,
+  movedOut,
+  owns,
+} from './holders.ts';
 import { placeEmitters, transientEnds } from './places.ts';
 import { primitiveExpressions } from './primitives.ts';
-
 
 /**
  * The type entry a value built in `dst` is: the one its slot reads where the entry is shared, else

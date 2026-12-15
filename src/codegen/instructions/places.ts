@@ -68,10 +68,7 @@ export const placeEmitters = {
   // A call sharing a transient shares it on too, so each call's `return` unshares its own.
   transient: (scope, i, _, edges) =>
     `${scope.nameOf(i.dst)} = sharedTransient(${transient(scope, i.dst)}); ${when(`${scope.nameOf(i.dst)} !== undefined`, edges.to(i.target))}`,
-} satisfies Pick<
-  Handlers<EntryScope, Instruction, [at: number, edges: Edges], string>,
-  PlaceKind
->;
+} satisfies Pick<Handlers<EntryScope, Instruction, [at: number, edges: Edges], string>, PlaceKind>;
 
 /** A place's path as the runtime walks it (runtime/run/objects/reference.ts `Step`). */
 function pathOf(scope: EntryScope, place: Place): string {

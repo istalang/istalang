@@ -100,6 +100,11 @@ export function movedOut(scope: EntryHolders, instruction: Instruction, at: numb
 }
 
 /** `dst = expression`, then what its holding takes. */
-export function assigned(scope: HolderScope, dst: Register, expression: string, keep: string): string {
+export function assigned(
+  scope: HolderScope,
+  dst: Register,
+  expression: string,
+  keep: string,
+): string {
   return `${scope.nameOf(dst)} = ${expression};${keep}`;
 }
