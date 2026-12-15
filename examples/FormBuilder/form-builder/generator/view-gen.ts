@@ -13,7 +13,7 @@ import {
   litFloat,
   pascal,
 } from './istalang-text.ts';
-import { catalogAlias, isHidden, type MNode, type Unit, walkPath } from './model.ts';
+import { catalogAlias, isHidden, type MNode, type Reached, type Unit, walkPath } from './model.ts';
 import type { ModelTypes } from './model-types.ts';
 import { WIDGETS } from './widgets.ts';
 
@@ -36,7 +36,7 @@ export class ViewGen {
   }
 
   /** Resolves a view path to the model, as an Istalang expression for its handle. */
-  access(path: string, env: ReadonlyMap<string, Access>, root: string): Access {
+  access(path: string, env: ReadonlyMap<string, Access>, root: string): Reached<Access> {
     const data = { node: this.u.model, expr: root, canon: 'data' };
     return walkPath<Access>(this.u.name, path, data, env, {
       // A group reached through a variable is a Group value (.fields); the root is the model struct itself.
@@ -95,10 +95,10 @@ export class ViewGen {
         const target = n.path ? this.access(n.path, env, root) : undefined;
         const node = target?.node;
         // A field writing a variant's tag holds the tag, which the variant's own hiding covers.
-        const writesTag = node?.k === 'variant';
+        const writesTag = target?.tagOf !== undefined;
         let field = target && (writesTag ? target.expr : this.unhidden(node!, target.expr));
         if (field && node?.k === 'field' && node.local) field += '.node';
-        const valueType = this.fieldValueType(n, node);
+        const valueType = this.fieldValueType(n, target);
         const defaultLit = isFloat(valueType) ? litFloat : lit;
         return this.emit.built('FieldView', [
           ...this.emit.common(sc, n, key, parentWidget),
@@ -253,9 +253,9 @@ export class ViewGen {
     return `Options.Rows(from: ${this.emit.close(sc, rows)}, resolve: ${resolve})`;
   }
 
-  fieldValueType(n: ReadNode, node?: MNode): string {
-    if (node?.k === 'variant') return [...node.cases.keys()].map(istaString).join(' | ');
-    if (node?.k === 'field') return this.types.fieldType(node);
+  fieldValueType(n: ReadNode, target?: Reached<Access>): string {
+    if (target?.tagOf) return [...target.tagOf.cases.keys()].map(istaString).join(' | ');
+    if (target?.node.k === 'field') return this.types.fieldType(target.node);
     if (n.store === 'snapshot') return n.options.rowType;
     return FIELD_TYPES[n.type]!;
   }

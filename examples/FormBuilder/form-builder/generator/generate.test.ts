@@ -24,7 +24,7 @@ import { schemaErrors } from './validate.ts';
 
 /** FormBuilder's package folder, where a generated module imports the library as `/pkg/…`. */
 const formBuilder = fileURLToPath(new URL('../..', import.meta.url));
-/** FormBuilder's package name, as its manifest gives it. */
+/** FormBuilder's package name, as its manifest gives it; the loader refuses a lock that disagrees. */
 const formBuilderName = 'github.com/istalang/istalang/examples/form-builder';
 const ista = fileURLToPath(new URL('../../../../dist/cli/main.js', import.meta.url));
 
