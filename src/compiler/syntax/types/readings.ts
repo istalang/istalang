@@ -62,6 +62,7 @@ const writtenTypeKinds = {
   MemberType: true,
   IndexedType: true,
   KeyofType: true,
+  TypeofType: true,
   InferType: true,
   ConditionType: true,
 } as const satisfies Record<WrittenType['kind'], true>;

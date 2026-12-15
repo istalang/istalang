@@ -3,6 +3,11 @@
  * It follows the checked form of each expression, including implicit fits (forms.ts). A spread
  * takes the items of an already computed array or map. Any other iterator requires running code.
  *
+ * A function named as a value is a closure that captures nothing (§6.4), as a capture-free lambda
+ * is, so both are computed: the named one as the call its closure makes, closed where it is named,
+ * as a field default's is. A requirement named as a value dispatches on a value only the runtime
+ * has, so it is refused.
+ *
  * Struct and enum constructors share field defaults. A default runs in its declaration's module
  * with the constructor's type arguments and its earlier fields. One building a value that needs
  * itself again is reported where it is declared (5112, parameters.ts), whose defaults then are
@@ -85,9 +90,11 @@ class Computation {
       }
       case 'Identifier':
       case 'MemberAccess':
-        return fieldlessForm(this.scope, node) ?? this.#named(node);
+        return fieldlessForm(this.scope, node) ?? this.#namedFunction(node) ?? this.#named(node);
       case 'TypeApplication':
-        return fieldlessForm(this.scope, node) ?? this.#namedTypeValue(node);
+        return (
+          fieldlessForm(this.scope, node) ?? this.#namedFunction(node) ?? this.#namedTypeValue(node)
+        );
       case 'Call':
         return variantCall(node, this);
       case 'StructLiteral':
@@ -136,8 +143,32 @@ class Computation {
       return unknown;
     }
     return checked.captures.length === 0
-      ? computed({ kind: 'function', lambda: node, owner: this.scope.owner })
+      ? computed({
+          kind: 'function',
+          code: { kind: 'lambda', lambda: node, owner: this.scope.owner },
+        })
       : refused(node);
+  }
+
+  /**
+   * A function named as a value (§6.4), closed inside the instance computing it; undefined where
+   * the name names no function.
+   */
+  #namedFunction(node: Identifier | MemberAccess | TypeApplication): Outcome | undefined {
+    const named = this.scope.body.functionValues.get(node);
+    if (named === undefined) {
+      return undefined;
+    }
+    if (named.kind !== 'function') {
+      return refused(node);
+    }
+    const { owner, checker } = this.scope;
+    const enclosing = owner.kind === 'defaults' ? owner.instance : undefined;
+    const { typeArguments, witnesses } = closedFunctionCall(named, closingIn(enclosing), checker);
+    return computed({
+      kind: 'function',
+      code: { kind: 'named', call: { ...named, typeArguments, witnesses } },
+    });
   }
 
   /** A refused field default is reported at the construction that omitted it. */

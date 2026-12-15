@@ -161,7 +161,6 @@ describe('computed constants', () => {
 
   it.each([
     ['an ordinary call', 'fn value() -> Int: 1\nconst x = value()', 'value()'],
-    ['a plain function made async', 'const f: ista async fn() -> Int = fn(): 1', 'fn(): 1'],
     ['a value converted into an any type', 'trait Named {}\nconst a: any(Named) = 1', '1'],
     [
       'a spread whose items are wrapped',

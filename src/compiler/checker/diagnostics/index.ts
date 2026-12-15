@@ -148,7 +148,12 @@ export const checkerDiagnostics = defineDiagnostics('checker', {
   notConstant: {
     code: 5026,
     message: () =>
-      'A top-level const needs a value compile time computes: literals, lambdas, other constants, and tuples, structs, enum variants, arrays and maps built from them.',
+      'A top-level const needs a value compile time computes: literals, lambdas, named functions, other constants, and tuples, structs, enum variants, arrays and maps built from them.',
+  },
+  typeofNoValue: {
+    code: 5021,
+    message: (name: string) =>
+      `'typeof' names the type of a value a module declares: a constant, a context or extern constant, or a function neither generic nor overloaded, then fields read on it (§5.2); '${name}' is none.`,
   },
   constantCycle: {
     code: 5027,
