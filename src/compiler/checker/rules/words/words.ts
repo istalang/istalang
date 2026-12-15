@@ -40,10 +40,10 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { CheckedFunction } from '../../surface/body/checked-function.ts';
 import { referenceParameters } from '../../surface/flow/flow-graph.ts';
 import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
-import { bodyValueOf } from '../../types/type/functions/futures.ts';
+import { bodyValueOf } from '../../types/type/functions/function-qualifiers.ts';
 import type { ByValue } from '../../types/type/functions/passing.ts';
-import { mayBeFunction, wordsTakenBy } from '../../types/type/functions/words-taken.ts';
-import type { Type } from '../../types/type/index.ts';
+import { wordsTakenBy } from '../../types/type/functions/words-taken.ts';
+import { membersOf, type Type } from '../../types/type/index.ts';
 import { bodyFlowOf, codeBodiesOf, codeFlowsOf } from '../flow/function-code.ts';
 import { nestedFlowsOf } from '../lends/closure-writes.ts';
 import type { Lifetimes } from '../lifetimes/lifetimes.ts';
@@ -330,4 +330,9 @@ interface ParameterReading {
   readonly onlyFunctions: boolean;
   readonly written: ParameterWords | undefined;
   readonly passing: ByValue;
+}
+
+/** Whether a value of `type` may be a function value: one of its members is a function type. */
+function mayBeFunction(type: Type): boolean {
+  return membersOf(type).some((member) => member.kind === 'function');
 }

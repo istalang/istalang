@@ -42,12 +42,12 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { takesTrailing } from '../../../resolution/choosing/binding/binding.ts';
 import { typeText } from '../../../types/text/type-text.ts';
+import { bodyValueOf } from '../../../types/type/functions/function-qualifiers.ts';
 import {
   isPack,
   packRestSlot,
   type RestSlot,
 } from '../../../types/type/functions/function-types.ts';
-import { bodyValueOf } from '../../../types/type/functions/futures.ts';
 import {
   byReference,
   byValueWith,
