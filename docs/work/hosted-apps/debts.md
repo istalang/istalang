@@ -36,3 +36,5 @@ tags: [debts, hosted-apps]
 - [ ] Formatter prints a qualified name in three places (`types.ts` ×2, `patterns.ts`); `TypeofType` writes `typeof(` as text instead of `enclosed`. Found in the merge review.
 - [ ] FormBuilder `Recompute` lives in `views.ista`, used only by `repeat-views.ista`. Found in the merge review.
 - [ ] Fuel spender passed in three shapes (`Pick<Fuel,'spend'>`, `charging(steps)`, `run.fuel.spend`). Found in the merge review.
+- [ ] P9b: `algebra/laws.test.ts` "removes a union as one removal after another" fails for seed -1297560073 (path "85"): `{x: Int, y: Int}` minus `any(Show) | U: Show` differs from removing each in turn; suspect P1's emptiness change (09760cd44)
+- [ ] P9c: `examples/bpms-app/WALKTHROUGH.md:201` calls a panic `Err`; it is the activation answer `panicked`
