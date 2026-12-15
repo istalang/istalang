@@ -24,8 +24,8 @@ DEFERRED:     §7.1's `S["price"]` shape entry decided by use: its tests are in
               `bound-reads.test.ts`, which p3d moves.
 DEBT FILED:   - [ ] Conformance batches are one program, so a program-wide rule leaks between their
               cases (§16 transients × async futures); batch.ts, P5.
-QA:           <pending>
-REVIEW:       <pending>
+QA:           r27 laruva, first round "VERDICT: fail. design §3 golden mode — a whole-program panic file's frame is a recorded golden, and the golden check fails for `dropped-resolver.ista`. No golden was recorded for the new file. Minor, not blocking: `invalid-dispose.ista` uncommitted re-wrap; 5223–5226 still listed under ch07 as 'not covered yet (p3c)', probably p3b's group; the `corpus-isolation` hook took 67s against its 20s limit (whole-tree cost). UNCOVERED: only part of the thin/missing rows of coverage-ch02-08.md and coverage-ch14-19.md were sampled; `references-outlive-blocks.test.ista`'s first test asserts only that the run completes." Recheck (6d4c35ab9): "VERDICT: pass. The dropped-resolver golden frame is now recorded (`6d4c35ab9`, in `test/golden/conformance.json`), and `npx vitest run test/sweep -t "dropped-resolver"` passes. The `invalid-dispose.ista` comment re-wrap that was uncommitted is committed in the same commit. The ratchet-list note (5223–5226 still tagged p3c) and the slow `corpus-isolation` hook are unchanged. Neither blocks."
+REVIEW:       r26 mevuno, first round "VERDICT: changes required" (one file per rule, not per old TS file; 5183 marker on an unsettled question; `transients.ista` duplicate; misfiled codes; missing report with row accounting; `invalid-scopes` mixing widening). Recheck (24aec908e): "APPROVE. Every must-fix is resolved. Nit: the banner of invalid-dispose.ista has one over-long line." Recheck (6d4c35ab9): "APPROVE. The banner nit is fixed, and the golden frame for dropped-resolver.ista matches the file. No new findings."
 RISK:         Program-wide rules in batches (debt above); Qp3c-2 and Qp3c-3 decide whether a
               call can be tested releasing its own future.
 
