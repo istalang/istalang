@@ -28,16 +28,13 @@ import type { Type, TypeParameterType, VariableType } from '../type/index.ts';
 import { membersOf, standingTypeParameterOf } from '../type/index.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 
-/**
- * Whether `type` stands for one member of `union`, as a member parameter's argument must. A union
- * in error, reported where it is written, takes any, so the mistake is reported once.
- */
+/** Whether `type` stands for one member of `union`, as a member parameter's argument must. */
 export function isOneMember(
   union: Type,
   type: Type,
   rules: Pick<TypeRules, 'openBoundOf'>,
 ): boolean {
-  if (union.kind === 'error' || hasMember(union, type)) {
+  if (hasMember(union, type)) {
     return true;
   }
   const own = unionStoodFor(type, rules);
@@ -48,7 +45,8 @@ export function isOneMember(
  * Reports at `site` that `argument`, given `parameter`, is no one member of `union`. A mark
  * parameter is a member parameter as any (proposal 8, Rule 3): `K in Live` takes no `Ista`. The
  * bottom given where one of the two kinds is needed is simple code calling what needs a kind, which
- * a mark on that code mends, and is told so.
+ * a mark on that code mends, and is told so. A union in error is told nothing: it was reported where
+ * it is written, and taking any argument instead would make overloads look alike.
  */
 export function reportNotOneMember(
   site: UseSite,
@@ -56,6 +54,9 @@ export function reportNotOneMember(
   argument: Type,
   union: Type,
 ): void {
+  if (union.kind === 'error') {
+    return;
+  }
   const { checker } = site;
   const [name, unionText, found] = [parameter.name.text, typeText(union), typeText(argument)];
   site.report((at) => {
