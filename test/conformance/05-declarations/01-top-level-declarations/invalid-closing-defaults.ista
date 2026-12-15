@@ -1,0 +1,6 @@
+# A constant is computed at compile time (§5.1), so its value may hold only a capture-free lambda: a
+# field default closing over an earlier field makes the literal no constant (5026).
+
+struct Count { n: Int, read: fn() -> Int = fn(): n }
+const counter = Count{n: 7}
+#~^ 5026 `Count{n: 7}`

@@ -1,0 +1,50 @@
+# A wider struct where a struct type is expected (§5.2) is refused, naming the open form (5882): as
+# the whole type, and inside an optional, a union or a type argument. Where anything else differs
+# too, or a shared field has another type no open form mends, it is a plain mismatch (5001); a
+# literal with a field too many is left to its own report (5013).
+
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Wide { x: Int, y: String, z: Int }
+struct Label { title: String }
+struct Box<T> { v: T }
+struct Pair<A, B> { a: A, b: B }
+
+fn whole(q: Point3) -> Point: q
+#~^ 5882 `q`
+fn anonymous(q: Point3) -> struct { x: Int, y: Int }: q
+#~^ 5882 `q`
+fn g(p: Point) -> Int: p.x
+fn argument(q: Point3) -> Int: g(q)
+#~^ 5882 `q`
+
+fn intoOptional(q: Point3) -> Point?: q
+#~^ 5882 `q`
+fn optionals(q: Point3?) -> Point?: q
+#~^ 5882 `q`
+fn intoUnion(q: Point3) -> Point | Label: q
+#~^ 5882 `q`
+fn unions(q: Point3 | Label) -> Point | Label: q
+#~^ 5882 `q`
+fn arrays(qs: Array<Point3>) -> Array<Point>: qs
+#~^ 5882 `qs`
+fn boxes(q: Box<Point3>) -> Box<Point>: q
+#~^ 5882 `q`
+fn boxedOptionals(q: Box<Point3?>) -> Box<Point?>: q
+#~^ 5882 `q`
+fn withLiterals(q: Point3 | "a") -> Point | String: q
+#~^ 5882 `q`
+fn pairs(q: Pair<Point3, Int>) -> Pair<Point, Int?>: q
+#~^ 5882 `q`
+fn tuples(q: (Point3, Int)) -> (Point, Int): q
+#~^ 5882 `q`
+
+fn otherMemberToo(q: Point3 | Int) -> Point | Label: q
+#~^ 5001 `q`
+fn otherFieldType(q: Box<Wide>) -> Box<Point>: q
+#~^ 5001 `q`
+fn sharedFieldDiffers(q: Wide) -> Point: q
+#~^ 5001 `q`
+
+const p: Point = struct { x: 1, y: 2, z: 3 }
+#~^ 5013 `z`
