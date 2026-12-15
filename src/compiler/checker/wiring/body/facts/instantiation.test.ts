@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { runPrograms } from '../../../../../../test/corpus/programs.ts';
+import { runPrograms } from '../../../../../../test/conformance/harness/tree.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { programModule } from '../../../../program/modules.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';

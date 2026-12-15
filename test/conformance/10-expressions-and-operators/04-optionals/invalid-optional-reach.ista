@@ -1,0 +1,51 @@
+# A step written on an optional where its value was meant points at the form of the same link
+# that reaches inside (§10.4): `?.` for a field, an element or a method, `?->` behind a shared struct,
+# `?.[` for an index and `?.(` for a call, whatever the value inside then takes. A prefix `*` has
+# no such form, so it is only refused.
+
+import * as runtime from '/std/runtime'
+
+shared struct Counter { count: Int }
+
+struct Pair { a: Int }
+
+struct Box:
+  c: Counter?
+  t: (Int, Int)?
+  xs: Array<Int>?
+  f: (fn(Int) -> Int)?
+  p: Pair?
+
+fn size(self: Pair) -> Int: 1
+
+fn whole(b: Box) -> Int:
+  const value = *b.c
+  #~^ 5220 `*b.c`
+  0
+
+fn behind(b: Box) -> Int: b.c.count
+#~^ 5409 `count`
+
+fn element(b: Box) -> Int: b.t.0
+#~^ 5409 `b.t`
+
+fn indexed(b: Box) -> Int: b.xs[0]
+#~^ 5409 `b.xs`
+
+fn called(b: Box) -> Int: b.f(1)
+#~^ 5409 `b.f`
+
+fn method(b: Box) -> Int: b.p.size()
+#~^ 5409 `b.p`
+
+fn field(b: Box) -> Int: b.p.a
+#~^ 5409 `a`
+
+fn through(c: Counter?) -> Int?: c?.count
+#~^ 5221 `count`
+
+fn unknown(b: Box) -> Int: b.p.zzz
+#~^ 5409 `zzz`
+
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main(): 0

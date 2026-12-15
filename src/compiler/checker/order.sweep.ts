@@ -9,9 +9,9 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import namesLib from '../../../test/corpus/names/lib.ista';
-import namesMain from '../../../test/corpus/names/main.ista';
-import { invalidPrograms, runPrograms } from '../../../test/corpus/programs.ts';
+import namesLib from '../../../test/conformance/13-modules-and-packages/01-modules/names-lib.ista';
+import namesMain from '../../../test/conformance/13-modules-and-packages/01-modules/names-main.ista';
+import { invalidPrograms, runPrograms } from '../../../test/conformance/harness/tree.ts';
 import { sliceOf } from '../../../test/slices.ts';
 import { slowTestTimeout } from '../../../test/timeouts.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
@@ -57,7 +57,7 @@ const sources: readonly Source[] = [
   })),
   {
     name: 'names/',
-    program: () => stdProgramOf({ 'names/main': namesMain, 'names/lib': namesLib }),
+    program: () => stdProgramOf({ 'names-main': namesMain, 'names-lib': namesLib }),
   },
   { name: 'a cycle across two modules', program: () => stdProgramOf(crossModuleCycle) },
   { name: 'the std modules', program: () => stdProgramOf({ main: '' }), withStd: true },

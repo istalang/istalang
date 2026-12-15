@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { invalidPrograms, runPrograms } from '../../../../test/corpus/programs.ts';
+import { invalidPrograms, runPrograms } from '../../../../test/conformance/harness/tree.ts';
 import { stdProgramOf } from '../../binder/bind.test-kit.ts';
 import type { Entity } from '../../binder/entities/index.ts';
 import type { VariantEntity } from '../../binder/entities/types.ts';

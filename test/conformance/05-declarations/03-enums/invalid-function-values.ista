@@ -1,0 +1,37 @@
+# A variant with fields named without a call is a function value unless its own enum is expected:
+# bare, where a function is expected, the constructor of the variant a bare name means (§5.3), which
+# doesn't fit a function giving another type; where none is, a variant whose fields it lacks; where
+# its enum is expected it is given its fields, and a
+# generic one needs a function type, as any generic function does. Where another enum, or a
+# function type its parameters don't take, is expected, it is its own function, which doesn't fit;
+# a generic one fits none, its parameters taking the expected ones exactly. A variant without
+# fields is a value, never a function.
+
+enum Verdict:
+  Approved
+  Rejected(by: String, reason = "no reason given")
+
+enum Color { Red, Green }
+
+enum Wrap<T> { Item(value: T?) }
+
+fn main() -> Int:
+  const b: fn(Int) -> Int = Ok
+  #~^ 5001 `Ok`
+  const c = Ok
+  #~^ 5109 `Ok`
+  const d: Result<Int> = Ok
+  #~^ 5109 `Ok`
+  const e: Verdict = Rejected
+  #~^ 5109 `Rejected`
+  const f = Result.Ok
+  #~^ 5503 `Result.Ok`
+  const g: fn() -> Verdict = Verdict.Approved
+  #~^ 5001 `Verdict.Approved`
+  const h: Color = Verdict.Rejected
+  #~^ 5001 `Verdict.Rejected`
+  const i: fn(Int) -> Verdict = Rejected
+  #~^ 5001 `Rejected`
+  const j = [1].map(Wrap.Item)
+  #~^ 5507 `Wrap.Item`
+  0

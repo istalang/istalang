@@ -1,0 +1,9 @@
+# `onExit` gives a disposable (§16), which must be kept: a bare `onExit f(x)` would call `f` as soon as
+# it is made.
+
+fn note(text: String): _ = text
+
+ista fn bare():
+  onExit note("now")
+  #~^ 5025 `onExit note("now")`
+  note("later")

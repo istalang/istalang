@@ -9,6 +9,7 @@
  * (docs/work/done/ir-first/coverage.md). Each commit audits every holder count against what holds
  * it (runtime/host/instances/snapshot/count-audit.ts), so a count a read-back keeps wrong shows
  * even where the program's result doesn't. What it holds of a program is each run it read back.
+ * A suite's tests are held the same way, read back into the same build.
  */
 
 import fc from 'fast-check';
@@ -16,9 +17,21 @@ import { expect } from 'vitest';
 import type { Definition } from '../../../src/definition/tables/index.ts';
 import { compiledInProcess } from '../../../src/runtime/run/compiled/in-process.ts';
 import type { CompiledProgram } from '../../../src/runtime/run/compiled/instantiation.ts';
+import { outcomesOf, reportsOfDefinition } from '../../../src/runtime/testing/testing.test-kit.ts';
 import { observeCompiled } from '../../golden/pipeline/index.ts';
-import type { ProgramSubject } from '../../golden/subjects.ts';
-import { type Check, compiledOf, observedOf } from '../swept.ts';
+import {
+  conformanceSuitesGroup,
+  type ProgramSubject,
+  type SuiteSubject,
+} from '../../golden/subjects.ts';
+import {
+  type Check,
+  compiledOf,
+  observedOf,
+  optedOut,
+  type Swept,
+  suiteCompiledOf,
+} from '../swept.ts';
 
 async function readBacksAlike(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
   let readBacks = 0;
@@ -41,6 +54,26 @@ async function readBacksAlike(_: undefined, { subject }: { readonly subject: Pro
   return readBacks;
 }
 
+/**
+ * A conformance chapter's tests end alike with every test's contexts crashing at every await, each
+ * segment run again from its last commit, but those of a module opting out (`#@ modes:`); what it
+ * holds of a chapter is each test. Other suites test what replays show, a mock's recorded calls or
+ * a seed a segment draws again, so the mode is the tree's (docs/work/language-coverage/design.md §3).
+ */
+async function testsAlike(
+  _: undefined,
+  { group, subject }: Swept & { readonly subject: SuiteSubject },
+) {
+  if (group !== conformanceSuitesGroup) {
+    return 0;
+  }
+  const paths = subject.paths.filter((path) => !optedOut(path).has('crashEveryAwait'));
+  const { definition } = suiteCompiledOf({ ...subject, paths });
+  const crashing = outcomesOf(await reportsOfDefinition(definition, { crashEveryAwait: true }));
+  expect(crashing).toEqual(outcomesOf(await reportsOfDefinition(definition)));
+  return crashing.length;
+}
+
 export const crashEveryAwait: Check = {
-  holds: { stating: readBacksAlike, example: readBacksAlike },
+  holds: { stating: readBacksAlike, example: readBacksAlike, suite: testsAlike },
 };

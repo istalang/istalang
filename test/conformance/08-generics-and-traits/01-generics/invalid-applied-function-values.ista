@@ -1,0 +1,46 @@
+# Type arguments written after a function named as a value are judged as a call's (§8.1): their
+# count, for its one function, and its constraints. Several functions they suit, or none, need a
+# function type to choose by, and the value they make fits only what it is. After a variable, a
+# type, a method or a variant without fields, they are refused: only a function's name takes them
+# as a value, and a struct's without fields, which they make that instance of (§5.2).
+
+struct Opaque { id: Int }
+
+struct Marker<T>
+
+enum Opt<T> { Some(value: T), Empty }
+
+fn listed<T>(value: T) -> Array<T>: [value]
+
+fn plain(value: Int) -> Int: value
+
+fn ordered<T: Comparable>(value: T) -> T: value
+
+fn pick<T>(value: T) -> String: "one"
+
+fn pick<A, B>(first: A, second: B) -> String: "two"
+
+fn twice(self: Int) -> Int: self * 2
+
+fn main() -> Int:
+  const count = 1
+  const a = listed<Int, String>
+  #~^ 5020 `listed<Int, String>`
+  const b = plain<Int>
+  #~^ 5020 `plain<Int>`
+  const c = ordered<Opaque>
+  #~^ 5101 `ordered<Opaque>`
+  const d = pick<Int, String, Bool>
+  #~^ 5503 `pick<Int, String, Bool>`
+  const e: fn(String) -> Array<String> = listed<Int>
+  #~^ 5001 `listed<Int>`
+  const f = count<Int>
+  #~^ 5508 `count`
+  const g = Opt.Empty<Int>
+  #~^ 5508 `Opt.Empty`
+  const h = Opaque<Int>
+  #~^ 5508 `Opaque`
+  const k = Marker<Int>
+  const j = count.twice<Int>
+  #~^ 5504 `twice`
+  0

@@ -1,0 +1,26 @@
+# A type match no case of matches its use is `Never` (§4.6), no error where it is written: a value
+# meets it where one is expected of it, as an argument or a field. One whose reductions never end,
+# inference through a type match, and `infer` outside a case's pattern (§8.1, §4.6).
+
+struct Field<T> { value: T }
+
+type OnlyField<D> = match D:
+  case Field<infer T>: T
+
+type Endless<T> = match T:
+#~^ 5171 `Endless`
+  case _: Endless<Array<T>>
+
+fn misplaced(x: Array<infer T>): ()
+#~^ 5172 `infer T`
+fn inferMatch<D>(x: OnlyField<D>) -> Int: 0
+fn noCase(x: OnlyField<Int>): ()
+struct HoldsNoCase { data: OnlyField<Int> }
+fn meetsNoCase() -> HoldsNoCase:
+  noCase(1)
+  #~^ 5001 `1`
+  HoldsNoCase{data: "a"}
+  #~^ 5001 `"a"`
+
+fn badUses(): _ = inferMatch(1)
+#~^ 5100 `inferMatch(1)`

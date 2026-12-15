@@ -1,0 +1,26 @@
+# A callee that finds no codec for the outcome of an instance it makes leaves it to the code giving
+# its type arguments, through every callee passing them on (§17.4): a codec naming an instance of a
+# bigger value its callees' callees make is reported where it names it, as one naming it itself is.
+
+import * as json, Json from '/std/json'
+import * as runtime from '/std/runtime'
+
+struct Box<T> { v: T }
+
+fn toJson<T: json.Encodable & Sendable>(self: Box<T>) -> Json:
+  const found = relay<Box<(T,)>>()
+  #~^ 5111 `relay<Box<(T,)>>()`
+  json.encode(found)
+
+fn relay<V>() -> Int: deeper<V>()
+
+fn deeper<W>() -> Int: peek<W>(none)
+
+fn peek<U>(instance: Instance<U>?) -> Int: 0
+
+live async fn main() -> Int:
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> Int:
+  const text = json.stringify(Box<Int>{v: 1})
+  1

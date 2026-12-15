@@ -483,7 +483,7 @@ src/
                         allow-list (HTTPS and SSH; local repositories only for those the root names), no option-like URL or ref, no
                         credential prompt for a host only a dependency names; one error channel, reported at the command's edge).
                         A package's manifest and the root's lockfile are read in project/packages/.
-test/corpus/            shared .ista corpus (spec examples, valid/invalid cases) used by every phase
+test/conformance/       every language-level test by spec section (.ista files, inline diagnostic markers), the shared corpus every phase reads
 ```
 
 ## Layers
@@ -633,11 +633,11 @@ Every analysis result is a memoized function of immutable inputs: text → token
 
 ## Testing
 
-- vitest with fast-check, with tests colocated as `*.test.ts`.
+- vitest with fast-check, with unit tests colocated as `*.test.ts`; language-level tests (`.ista` in, diagnostics or run results out) sit in `test/conformance/` by spec section, compiled as one program per chapter and kind.
 - Properties check totality and round trips:
   - the scanner is lossless
   - the parser never throws and covers every token
   - the formatter is idempotent and preserves the tree
 - Each spec section also gets table-driven valid and invalid inputs.
-- `test/corpus/` is shared by every phase. End-to-end tests run through the `ista` CLI.
-- A std module's own tests are written in the language, `src/stdlib/<name>/<name>.test.ista`, and `npm run verify` runs them with `ista test src/stdlib` (`npm run test:std`); TypeScript tests cover a native's own logic and compile errors stay corpus cases.
+- `test/conformance/` is shared by every phase. End-to-end tests run through the `ista` CLI.
+- A std module's own tests are written in the language, `src/stdlib/<name>/<name>.test.ista`, and `npm run verify` runs them with `ista test src/stdlib` (`npm run test:std`); TypeScript tests cover a native's own logic and compile errors are conformance cases.

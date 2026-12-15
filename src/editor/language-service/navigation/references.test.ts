@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { corpusDirectory } from '../../../../test/corpus/programs.ts';
+import { conformanceDirectory } from '../../../../test/conformance/harness/tree.ts';
 import { slowTestTimeout } from '../../../../test/timeouts.ts';
 import type { Entity } from '../../../compiler/binder/entities/index.ts';
 import { checkProgram } from '../../../compiler/checker/check.ts';
@@ -132,7 +132,7 @@ describe('the names denoting a declaration across the corpus', () => {
   it("include every use the binder resolves to the declaration's entity", {
     timeout: slowTestTimeout,
   }, () => {
-    const { program } = loadProject(corpusDirectory, findProjectSources(corpusDirectory));
+    const { program } = loadProject(conformanceDirectory, findProjectSources(conformanceDirectory));
     const byEntity = namesByEntity(program);
     const missed = [...byEntity.values()]
       .flat()

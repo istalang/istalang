@@ -1,0 +1,21 @@
+#@ outcome: [1,2,5]
+# A field a type parameter's trait requires is read from whatever each instantiation gives it,
+# a struct's at its own position or an `any` value's through its value's own type (§8.1, §8.3).
+
+import * as runtime from '/std/runtime'
+
+trait Sized { size: Int }
+
+struct Box { label: String, size: Int }
+struct Pair { size: Int, first: String }
+
+fn sizeOf<T: Sized>(value: T) -> Int: value.size
+
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main():
+  const sized: any(Sized) = Pair{size: 2, first: "b"}
+  (
+    sizeOf(Box{label: "a", size: 1})
+    sizeOf(sized)
+    sizeOf(Pair{size: 5, first: "c"})
+  )

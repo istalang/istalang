@@ -4,7 +4,7 @@
  * so parsing is the one test of it, and every selection of clean inputs derives from it.
  */
 
-import { specExamples } from '../../../test/corpus/spec-examples.ts';
+import { specExamples } from '../../../test/spec-examples.ts';
 import { parseText } from './parse.test-kit.ts';
 
 /** Whether `text` parses as a module with no diagnostic. */

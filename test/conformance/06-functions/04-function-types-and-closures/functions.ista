@@ -1,0 +1,65 @@
+#@ outcome: "8 6 7 120 15 0 1 9 3 100 5 0 20 7 hi x 9"
+# Functions are values (§6.4): a lambda takes its parameter types from the function type it is
+# passed as, and a generic function infers its type arguments from the lambda's result (§8.1), or
+# from that of a generic or overloaded function named as a value, chosen by the other arguments,
+# a lambda's result among them; a named lambda calls itself, its result given by the expected
+# type; a local `fn` calls itself with a declared result; a top-level, static or overloaded
+# function names a function value, the expected type choosing among overloads, also a call's
+# parameter type, and one with defaults fits a parameter's function type leaving them out; a field
+# of a function type is called as `x.f(…)` when no method shares its name, or as `(x.f)(…)`, and
+# through `?.` as a link of the chain; an async function value's call is awaited.
+
+import * as runtime from '/std/runtime'
+
+struct Op { run: fn(Int) -> Int }
+
+fn twice(f: fn(Int) -> Int, x: Int) -> Int: f(f(x))
+
+fn apply<T, U>(value: T, f: fn(T) -> U) -> U: f(value)
+
+fn inc(n: Int) -> Int: n + 1
+
+fn id<T>(value: T) -> T: value
+
+fn greet(name: String, greeting = "hi") -> String:
+  `${greeting} ${name}`
+
+fn run(f: fn(String) -> String) -> String: f("x")
+
+fn pipe<A, B, C>(value: A, f: fn(A) -> B, g: fn(B) -> C) -> C:
+  g(f(value))
+
+fn pick(n: Int) -> Int: n * 3
+
+fn pick(s: String) -> String: s
+
+fn Op.identity() -> Op: Op{run: fn n: n}
+
+fn Op.scale(n: Int) -> Int: n * 10
+
+fn Op.scale(s: String) -> String: s
+
+ista async fn later(n: Int) -> Int: n + 1
+
+fn viaChain(op: Op?) -> Int: op?.run(5) ?? 0
+
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main():
+  const a = twice(fn x: x * 2, 2)
+  const b = twice(inc, 4)
+  const c = apply(6, fn n: n + 1)
+  const fact: fn(Int) -> Int = fn f(n): if n < 2: 1
+  else: n * f(n - 1)
+  fn sumTo(n: Int) -> Int:
+    if n == 0: 0 else: n + sumTo(n - 1)
+
+  const make = Op.identity
+  const op = make()
+  const thrice: fn(Int) -> Int = pick
+  const step = later
+  const d = await step(2)
+  const e = twice(Op.scale, 1)
+  const scaled = apply(2, Op.scale)
+  const same = apply(7, id)
+  const piped = pipe(2, fn x: x + 1, pick)
+  String(a) + " " + String(b) + " " + String(c) + " " + String(fact(5)) + " " + String(sumTo(5)) + " " + String((op.run)(0)) + " " + String(op.run(1)) + " " + String(thrice(3)) + " " + String(d) + " " + String(e) + " " + String(viaChain(op)) + " " + String(viaChain(none)) + " " + String(scaled) + " " + String(same) + " " + run(greet) + " " + String(piped)

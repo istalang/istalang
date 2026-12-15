@@ -6,9 +6,9 @@
  * found by their text in source order, so a test reads as its source and needs no offsets.
  */
 
-import namesLib from '../../../test/corpus/names/lib.ista';
-import namesMain from '../../../test/corpus/names/main.ista';
-import { invalidPrograms, runPrograms } from '../../../test/corpus/programs.ts';
+import namesLib from '../../../test/conformance/13-modules-and-packages/01-modules/names-lib.ista';
+import namesMain from '../../../test/conformance/13-modules-and-packages/01-modules/names-main.ista';
+import { invalidPrograms, runPrograms } from '../../../test/conformance/harness/tree.ts';
 import { type Reported, reportedIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { stdEnvironment, stdlibLoader, stdRoles } from '../../stdlib/stdlib-loader.ts';
@@ -37,12 +37,17 @@ export function preludeProgramOf(files: Files, previous?: Program): Program {
 }
 
 /**
- * The program rooted at the first of `files` as an app loads it: with every std module. Without a
- * `previous`, the std modules every program loads are parsed once per test file, not per program.
+ * The program rooted at `roots` of `files`, the first of them by default, as an app loads it: with
+ * every std module. Without a `previous`, the std modules every program loads are parsed once per
+ * test file, not per program.
  */
-export function stdProgramOf(files: Files, previous?: Program): Program {
+export function stdProgramOf(files: Files, previous?: Program, roots?: readonly string[]): Program {
   const options = stdEnvironment();
-  return programOf(files, { ...options, previous: previous ?? reusedBase('std-only', options) });
+  return programOf(files, {
+    ...options,
+    roots,
+    previous: previous ?? reusedBase('std-only', options),
+  });
 }
 
 const bases = new Map<string, Program>();
@@ -135,12 +140,12 @@ export function boundCorpus(): readonly CorpusProgram[] {
     program: stdProgramOf({ main: text }),
     modules: [idOf('main')],
   }));
-  const names = stdProgramOf({ 'names/main': namesMain, 'names/lib': namesLib });
+  const names = stdProgramOf({ 'names-main': namesMain, 'names-lib': namesLib });
   const std = stdProgramOf({ main: '' });
   const stdModules = [...std.modules.values()].filter(({ isStd }) => isStd).map(({ id }) => id);
   return [
     ...programs,
-    { program: names, modules: [idOf('names/main'), idOf('names/lib')] },
+    { program: names, modules: [idOf('names-main'), idOf('names-lib')] },
     { program: std, modules: stdModules },
   ];
 }

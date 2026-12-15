@@ -1,0 +1,34 @@
+# No two places passed by `&` to one call overlap (§7.3): one may be the other or a part of it. Two
+# elements of one container may be one, keys being known only when running; a container and its
+# element, an element and its own container as `&self`, and one variable twice overlap. Parts of
+# one element its path tells apart, and places of different variables, are fine.
+
+import * as runtime from '/std/runtime'
+
+struct Point { x: Int, y: Int }
+
+fn swap(first: &Int, second: &Int):
+  const kept = first
+  first = second
+  second = kept
+
+fn keep(points: &Array<Point>, x: &Int): x = points.length()
+
+fn copyFrom(self: &Point, other: &Int): self.x = other
+
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main():
+  let xs = [1, 2]
+  let ys = [3]
+  let points = [Point{x: 1, y: 2}]
+  swap(&xs[0], &xs[1])
+  #~^ 5308 `xs[1]`
+  swap(&points[0].x, &points[0].y)
+  keep(&points, &points[0].x)
+  #~^ 5308 `points[0].x`
+  points[0].copyFrom(&points[0].y)
+  #~^ 5308 `points[0].y`
+  swap(&xs[0], &ys[0])
+  let a = 1
+  swap(&a, &a)
+  #~^ 5308 `a`

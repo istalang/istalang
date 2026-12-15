@@ -1,0 +1,71 @@
+# A lambda or local function is one value (§6.4): no default values, rest parameters or type
+# parameters. A parameter's type must be written or come from the expected function type; a
+# local function calling itself declares its result. A closure can't capture a reference, written
+# or taken from the expected function type, and `break`, `continue` and `await` belong to the
+# innermost function. A name of several functions needs an expected function type; a method is
+# called, not taken as a value; a field beside a method of its name clashes, where declared and at
+# `x.f()`. Only a function is called, with its parameters' number and types, a reference's exactly.
+
+struct Op { run: fn(Int) -> Int }
+
+fn run(self: Op, n: Int) -> Int: n
+#~^ 5505 `run`
+
+fn double(self: Int) -> Int: self * 2
+
+fn pick(n: Int) -> Int: n
+
+fn pick(s: String) -> String: s
+
+ista async fn subject(r: &Int, op: Op, n: Int):
+  const d = fn(x: Int = 1): x
+  #~^ 5500 `x`
+  fn g<T>(x: T) -> T: x
+  #~^ 5500 `g`
+  fn h(...xs: Int): 0
+  #~^ 5500 `xs`
+  const untyped = fn x: x
+  #~^ 5501 `x`
+  fn again(k: Int):
+    if k > 0: again(k - 1)
+    #~^ 5007 `again`
+
+  const reads = fn(): r + 1
+  #~^ 5502 `r`
+  while n > 0:
+    const leave = fn(): {
+      if n > 1: break
+      #~^ 5017 `break`
+      await later(n)
+      #~^ 5022 `await later(n)`
+    }
+  const chosen = pick
+  #~^ 5503 `pick`
+  const method = n.double
+  #~^ 5504 `double`
+  const both = op.run(1)
+  #~^ 5505 `run`
+  const value = n(1)
+  #~^ 5506 `n`
+  const arity = (op.run)(1, 2)
+  #~^ 5004 `(op.run)(1, 2)`
+  const typed = (op.run)("a")
+  #~^ 5001 `"a"`
+
+ista async fn later(n: Int) -> Int: n
+
+fn bumped(f: fn(&Int) -> Int) -> Int:
+  let n = 1
+  f(&n)
+
+fn inferred() -> Int: bumped(fn x: { const g = fn(): x; g() })
+#~^ 5502 `x`
+
+fn clear(r: &Int?): r = none
+
+fn throughValue() -> Int:
+  let x = 1
+  const f: fn(&Int?) -> Unit = clear
+  f(&x)
+  #~^ 5001 `&x`
+  x

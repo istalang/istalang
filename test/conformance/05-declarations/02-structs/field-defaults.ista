@@ -1,0 +1,50 @@
+#@ outcome: "3 6 9 6 0 4 1.5 1 100 0"
+# A field's default (§5.2) runs at a literal that leaves the field out, seeing the fields before it,
+# and a field may take its type from its default. A spread gives every field, so it runs none. A
+# variant's fields have defaults too, a generic struct's default meets the constraints its literal
+# meets, and a constant computes a default that compile time can.
+
+import * as runtime from '/std/runtime'
+
+struct Retry:
+  times: Int = 3
+  backoff = times * 2
+  limit: Int = backoff + times
+
+struct Box<T: Default> { items: T = T.default(), size: Int }
+
+enum Shape { Circle(r: Float = 1.5), Square(side: Int) }
+
+struct Limits { low: Int = 1, high: Int = 10 }
+
+const wide = Limits{high: 100}
+
+struct ItemList<T> { items: Array<T> = [], label: String = "held" }
+
+const list = ItemList<Int>{}
+
+fn radius(shape: Shape) -> Float:
+  match shape:
+    case Circle(r): r
+    case Square(side): Float(side) / 2.0
+
+live async fn main() -> String:
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> String:
+  const plain = Retry{}
+  const spread = Retry{...plain, times: 10}
+  const box = Box<Array<Int>>{size: 4}
+  const circle: Shape = Circle()
+  [
+    String(plain.times)
+    String(plain.backoff)
+    String(plain.limit)
+    String(spread.backoff)
+    String(box.items.length())
+    String(box.size)
+    String(radius(circle))
+    String(wide.low)
+    String(wide.high)
+    String(list.items.length())
+  ].join(" ")

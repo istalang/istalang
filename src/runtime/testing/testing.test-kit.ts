@@ -19,6 +19,8 @@ interface ReportsOptions {
   readonly timeout?: bigint;
   /** What the manual clock gives each time it is read, given what it gave before. */
   readonly tick?: (before: bigint) => bigint;
+  /** Whether every test's contexts crash at every await (§18). */
+  readonly crashEveryAwait?: boolean;
 }
 
 /** The reports of running the tests of `source`, a test module importing what it needs. */
@@ -61,6 +63,7 @@ export async function reportsOfDefinition(
     },
     timeout: options.timeout ?? 5000n,
     ...(options.filter === undefined ? {} : { filter: options.filter }),
+    ...(options.crashEveryAwait === undefined ? {} : { crashEveryAwait: options.crashEveryAwait }),
   })) {
     reports.push(report);
   }

@@ -13,7 +13,7 @@ import {
   FoldingRangeRequest,
 } from 'vscode-languageserver/node';
 import { brokenText } from '../../../../test/broken.ts';
-import { corpusFiles } from '../../../../test/corpus/programs.ts';
+import { conformanceFiles } from '../../../../test/conformance/harness/tree.ts';
 import { tempProject } from '../../../project/project.test-kit.ts';
 import { connectedClient } from '../server.test-kit.ts';
 
@@ -28,7 +28,7 @@ describe('every provider, over a document edited into brokenness', () => {
     await client.open(uri, '');
     await fc.assert(
       fc.asyncProperty(
-        brokenText(corpusFiles.map(({ text }) => text)),
+        brokenText(conformanceFiles.map(({ text }) => text)),
         fc.constantFrom('\n', '\r\n'),
         async (text, lineBreak) => {
           const edited = `# é𝒳 ${lineBreak}${text.replaceAll('\n', lineBreak)}`;

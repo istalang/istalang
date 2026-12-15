@@ -1,0 +1,60 @@
+#@ outcome: "work done, cut short released"
+# Generic work cleans up with `onExit` and a flag (§16), where the `try` form fits no row because a
+# type parameter decides the work's shape: a call whose work returned releases nothing, one disposed
+# while it waits in the work releases once, and one disposed at an await outside the guard never
+# reaches the guard, so releases nothing.
+
+import * as runtime from '/std/runtime'
+import Inbox from '/std/inbox'
+
+fn note(log: Shared<Array<String>>, entry: String):
+  log->value = [...log->value, entry]
+
+ista async fn guarded<T>(work: ista async fn() -> T, release: ista fn()) -> T:
+  let finished = false
+  const cleanup = onExit {
+    if not finished: release()
+  }
+  const value = await work()
+  finished = true
+  value
+
+ista async fn finishing() -> Int: 1
+
+ista async fn waiting(gate: Inbox<Int>, started: Inbox<Int>) -> Int:
+  started.send(0)
+  await gate.receive()
+
+ista async fn completes(log: Shared<Array<String>>) -> Unit:
+  _ = await guarded(finishing, fn(): note(log, "done released"))
+  note(log, "work done")
+
+ista async fn cutShort(gate: Inbox<Int>, started: Inbox<Int>, log: Shared<Array<String>>) -> Unit:
+  _ = await guarded(
+    ista async fn() -> Int: await waiting(gate, started)
+    fn(): note(log, "cut short released")
+  )
+  note(log, "cut short never")
+
+ista async fn outside(gate: Inbox<Int>, started: Inbox<Int>, log: Shared<Array<String>>) -> Unit:
+  started.send(0)
+  _ = await gate.receive()
+  _ = await guarded(finishing, fn(): note(log, "outside released"))
+  note(log, "outside never")
+
+live async fn main() -> String:
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> String:
+  const empty: Array<String> = []
+  const log = new Shared{value: empty}
+  const gate = Inbox.create<Int>()
+  const started = Inbox.create<Int>()
+  await completes(log)
+  {
+    const first = cutShort(gate, started, log)
+    const second = outside(gate, started, log)
+    const a = await started.receive()
+    const b = await started.receive()
+  }
+  log->value.join(", ")

@@ -1,0 +1,40 @@
+#@ outcome: "1 2 | 3 4 | 5 | false false | 7"
+# A value is wrapped wherever an optional is expected (§4.2), also one with no expression of its
+# own: a part a destructuring assignment writes, a compound assignment's result, the unit of a
+# bare `return`, and the unit of a block ending in a statement.
+
+import * as runtime from '/std/runtime'
+
+struct Pair { first: Int?, second: Int }
+
+struct Count { n: Int }
+
+fn op_add(left: Count?, right: Int) -> Count:
+  Count{n: (left?.n ?? 0) + right}
+
+fn early(stop: Bool) -> Unit?:
+  if stop: return
+  none
+
+fn finished() -> Unit?:
+  let n = 0
+  n += 1
+
+fn kept<T>(value: T) -> T?:
+  let held: T? = none
+  let count = 0
+  held, count = (value, count + 1)
+  held
+
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main():
+  let a: Int? = none
+  let b = 0
+  a, b = (1, 2)
+  let p = Pair{first: none, second: 0}
+  (p.first, p.second) = (3, 4)
+  let c: Count? = none
+  c += 5
+  const stopped = early(true) is none
+  const ran = finished() is none
+  "" + (a ?? 0) + " " + b + " | " + (p.first ?? 0) + " " + p.second + " | " + c.n + " | " + stopped + " " + ran + " | " + (kept(7) ?? 0)

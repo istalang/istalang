@@ -1,0 +1,13 @@
+# A generic function a trait requires is called with type arguments that meet its own
+# constraints, whether through a type parameter or an `any` value (§8.1, §8.3).
+
+trait Shower:
+  fn show<U: Stringable>(self: Self, u: U) -> String
+
+struct Plain
+
+fn viaParameter<T: Shower>(x: T) -> String: x.show(Plain)
+#~^ 5101 `x.show(Plain)`
+
+fn viaAny(x: any(Shower)) -> String: x.show(Plain)
+#~^ 5101 `x.show(Plain)`

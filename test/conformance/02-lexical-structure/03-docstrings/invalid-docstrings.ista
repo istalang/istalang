@@ -1,0 +1,16 @@
+# Raw strings are expressions here. A backslash ending a template line
+# is invalid, and an unclosed template runs to the end of the file, so
+# their markers stand on the line before them.
+
+fn main():
+  _ = 1
+  """Too late."""
+  if true:
+    """Not a declaration."""
+    _ = 2
+  const docs = """A value."""
+#~v 1003 `\`
+  _ = `a\
+  b`
+#~v 1011 `` ` ``
+  const open = `open

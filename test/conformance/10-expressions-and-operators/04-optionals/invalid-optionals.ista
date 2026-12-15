@@ -1,0 +1,40 @@
+# A value read through `?.` is a copy (§10.4), so a chain is never assigned to, not even an element
+# of it, and calls no method taking `&self`. A `?.` or `?->` reaches inside one optional only: an
+# optional read further along the chain needs its own. A function's name before `?.(` or `->` is
+# its value, never the call of an enclosing async fn, which only a `.` reads (§16).
+
+struct Address { city: String, tags: Array<String> }
+
+struct Person { address: Address? }
+
+shared struct Node { value: Int, next: Node? = none }
+
+fn rename(self: &Address, city: String):
+  self.city = city
+
+fn plain(n: Int) -> Int:
+  n
+
+ista async fn worker() -> Int:
+  worker?.(1) ?? 0
+  #~^ 5406 `worker` #~^ 5004 `worker?.(1)`
+
+import * as runtime from '/std/runtime'
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main():
+  const person = Person{address: none}
+  person.address?.rename("y")
+  #~^ 5210 `person.address`
+  person.address?.tags[0] = "x"
+  #~^ 2018 `person.address?.tags[0]`
+  const maybe: Person? = person
+  const town = maybe?.address.city
+  #~^ 5406 `maybe` #~^ 5409 `city`
+  const head = new Node{value: 1}
+  const second = head->next->value
+  #~^ 5409 `head->next->`
+  const seven: Int? = 7
+  const result = seven?.()
+  #~^ 5406 `seven` #~^ 5506 `seven`
+  const viaArrow = plain->count
+  #~^ 5220 `plain->`

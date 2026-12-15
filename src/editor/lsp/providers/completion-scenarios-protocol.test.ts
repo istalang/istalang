@@ -16,7 +16,7 @@ import {
   CompletionTriggerKind,
   HoverRequest,
 } from 'vscode-languageserver/node';
-import { corpusDirectory } from '../../../../test/corpus/programs.ts';
+import { conformanceDirectory } from '../../../../test/conformance/harness/tree.ts';
 import {
   identifierRunEnd,
   isIdentifierStart,
@@ -44,7 +44,7 @@ const use = completionClient();
 
 describe('completion scenarios over the protocol', () => {
   it('RB-10 a position past the end is answered, not an error', async () => {
-    const uri = pathToFileURL(`${corpusDirectory}completion-past-end.ista`).href;
+    const uri = pathToFileURL(`${conformanceDirectory}completion-past-end.ista`).href;
     await use().open(uri, 'fn g():\n  1\n');
     const ask = (position: { line: number; character: number }) =>
       use().connection.sendRequest(CompletionRequest.type, { textDocument: { uri }, position });
@@ -54,14 +54,14 @@ describe('completion scenarios over the protocol', () => {
 
   it('RB-11 unknown document gives an empty list, not an error', async () => {
     const reply = await use().completed({
-      textDocument: { uri: pathToFileURL(`${corpusDirectory}never-opened.ista`).href },
+      textDocument: { uri: pathToFileURL(`${conformanceDirectory}never-opened.ista`).href },
       position: { line: 0, character: 0 },
     });
     expect(labelsOf(reply)).toEqual([]);
   });
 
   it('RB-12 the latest text answers after a burst of edits', async () => {
-    const uri = pathToFileURL(`${corpusDirectory}completion-burst.ista`).href;
+    const uri = pathToFileURL(`${conformanceDirectory}completion-burst.ista`).href;
     await use().open(uri, body.replace('p.\n', 'p\n'));
     await use().change(uri, body.replace('p.\n', 'p.x\n'));
     await use().change(uri, body.replace('p.\n', 'p.first\n'));

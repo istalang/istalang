@@ -1,8 +1,7 @@
 /**
  * Values (§5.2, §7.1, §6.2, §4.5) through the coordinator: the valid forms of struct literals,
- * tuples, destructuring, places, references and methods report nothing. Their errors are corpus
- * programs (`test/corpus/values/`), which state their positions; a warning, which the corpus
- * doesn't state, is checked here.
+ * tuples, destructuring, places, references and methods report nothing. Their errors are
+ * conformance modules (`test/conformance/07-variables-and-references/`), whose markers state them.
  */
 
 import { describe, expect, it } from 'vitest';

@@ -1,0 +1,22 @@
+#
+# A loop label is visible inside its loop, including inner loops, and ends at a nested
+# function (§11.1). Duplicate nested labels are errors. A loop may share its function's name.
+
+fn labels(xs: Array<Int>):
+  for x in xs: break missing
+  #~^ 5706 `missing`
+  for x in xs: continue missing
+  #~^ 5706 `missing`
+  outer: for x in xs:
+    outer: for y in xs: break outer
+    #~^ 5709 `outer`
+    break outer
+  labels: for x in xs: break labels
+  for x in xs: break outer
+  #~^ 5706 `outer`
+  around: for x in xs:
+    fn inner():
+      for y in xs: break around
+      #~^ 5706 `around`
+
+    break around

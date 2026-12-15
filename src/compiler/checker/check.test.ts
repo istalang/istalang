@@ -10,8 +10,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { runPrograms } from '../../../test/corpus/programs.ts';
-import { type SpecExample, sectionKey, specExamples } from '../../../test/corpus/spec-examples.ts';
+import { runPrograms } from '../../../test/conformance/harness/tree.ts';
+import { type SpecExample, sectionKey, specExamples } from '../../../test/spec-examples.ts';
 import { subsetSource } from '../../../test/subset.ts';
 import {
   reportedIn,

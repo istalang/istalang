@@ -6,15 +6,15 @@
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { CompletionTriggerKind, TextEdit } from 'vscode-languageserver/node';
-import { corpusDirectory } from '../../../../test/corpus/programs.ts';
+import { conformanceDirectory } from '../../../../test/conformance/harness/tree.ts';
 import { createSourceText } from '../../../foundation/text/source-text.ts';
 import { rangeOf, spanOf } from '../locations.ts';
 import { connectedClient } from '../server.test-kit.ts';
 
 describe('completion a typed character asks for', () => {
   it('offers fields alone after a `{` or `,` in a literal, and nothing after one elsewhere', async () => {
-    const own = await connectedClient(corpusDirectory);
-    const uri = pathToFileURL(`${corpusDirectory}typed-literal.ista`).href;
+    const own = await connectedClient(conformanceDirectory);
+    const uri = pathToFileURL(`${conformanceDirectory}typed-literal.ista`).href;
     const lines = ['struct Pair:', '  first: Int', '  second: Int', '', 'fn f(a: Int) -> Pair:'];
     await own.open(uri, [...lines, '  const b = [a, a]', '  Pair{first: a, }', ''].join('\n'));
     const labels = async (line: number, character: number, triggerCharacter: string) => {
@@ -37,8 +37,8 @@ describe("an accepted item replaces what it completes, not the editor's word", (
    * the text as it was for an item with none, and undefined for no such item.
    */
   async function accepted(lines: readonly string[], label: string): Promise<string | undefined> {
-    const own = await connectedClient(corpusDirectory);
-    const uri = pathToFileURL(`${corpusDirectory}run/replaced-text.ista`).href;
+    const own = await connectedClient(conformanceDirectory);
+    const uri = pathToFileURL(`${conformanceDirectory}run/replaced-text.ista`).href;
     const source = createSourceText(uri, lines.join('\n'));
     await own.open(uri, source.text);
     const items = await own.completed({

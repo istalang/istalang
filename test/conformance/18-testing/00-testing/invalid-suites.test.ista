@@ -1,0 +1,65 @@
+#
+# A suite function only builds its list (§18), in an instance: an fn or ista fn, not async, taking
+# nothing and returning Array<Test>, whose own body calls no extern and makes no shared struct or
+# slot. What the tests it builds do runs later, so a test's body may do any of it, and so may a
+# short form's call, all of which runs later too (§6.5).
+
+import Suite, Test, test from '/std/testing'
+
+extern fn fetch() -> Int
+
+shared struct Box { n: Int }
+
+@Suite{"async"}
+ista async fn asyncSuite() -> Array<Test>: []
+#~^ 5950 `asyncSuite`
+
+@Suite{"takes"}
+fn takes(n: Int) -> Array<Test>: []
+#~^ 5950 `takes`
+
+@Suite{"gives"}
+fn gives() -> Array<Int>: []
+#~^ 5950 `gives`
+
+@Suite{"calls an extern"}
+fn callsExtern() -> Array<Test>:
+  _ = fetch()
+  #~^ 5951 `fetch()`
+  []
+
+@Suite{"makes a shared struct"}
+fn makesShared() -> Array<Test>: _with(new Box{n: 1})
+#~^ 5951 `new Box{n: 1}`
+
+@Suite{"makes a slot"}
+ista fn makesSlot() -> Array<Test>: _of(Slot.create<Int>())
+#~^ 5951 `Slot.create<Int>()`
+
+struct Bag
+extern fn Bag.default() -> Bag
+
+@Suite{"calls an extern implicitly"}
+fn callsImplicitExtern() -> Array<Test>:
+  const b: Bag = []
+  #~^ 5951 `[]`
+  []
+
+@Suite{"a test may do anything"}
+fn fine() -> Array<Test>: [
+  Case(title: "t", body: async fn(): { _ = fetch(); () })
+]
+
+fn _with(box: Box) -> Array<Test>: []
+ista fn _of(slot: Slot<Int>) -> Array<Test>: []
+
+ista async fn check(n: Int): _ = n
+
+ista async fn checkFetched(): _ = fetch()
+
+@Suite{"a short form makes its call later"}
+ista fn callsLater() -> Array<Test>: [test("t") checkFetched()]
+
+@Suite{"live"}
+live fn liveSuite() -> Array<Test>: []
+#~^ 5950 `liveSuite`

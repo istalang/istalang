@@ -5,7 +5,7 @@
  * - parsing stays total and well nested when spec examples are broken at random
  *
  * Placeholders for omitted code (`...`, `…`, `{ … }`) are the one thing a spec example may leave
- * unexplained (test/corpus/spec-examples.ts).
+ * unexplained (test/spec-examples.ts).
  */
 
 import fc from 'fast-check';
@@ -16,7 +16,7 @@ import {
   isSpecDocument,
   type SpecExample,
   specExamples,
-} from '../../../test/corpus/spec-examples.ts';
+} from '../../../test/spec-examples.ts';
 import { textOf } from '../../foundation/text/span.ts';
 import { dump, errorNodes, spanViolations, strayBodies } from '../syntax/tree/tree.test-kit.ts';
 import { parserDiagnostics } from './diagnostics.ts';

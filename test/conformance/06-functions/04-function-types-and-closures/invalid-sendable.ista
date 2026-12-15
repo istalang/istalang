@@ -1,0 +1,35 @@
+# A sendable function type (§6.4) holds code, which only `spawn` sends: it isn't Encodable, so
+# an extern's types may not contain one (§17.4); and a function value capturing a `let`, which is a
+# `Shared`, has a plain function type, which doesn't fit where a sendable one is expected, reported
+# at the capture with the `const` copying it. One capturing a value that isn't sendable is reported
+# at that capture, unless it misfits besides.
+
+struct Handler { run: sendable fn(Int) -> Int }
+
+extern fn register(f: sendable fn(Int) -> Int)
+#~^ 5101 `f: sendable fn(Int) -> Int`
+
+extern fn handlers() -> Array<Handler>
+#~^ 5101 `Array<Handler>`
+
+fn uses():
+  let count = 0
+  const f: sendable fn() -> Int = fn(): count
+  #~^ 5647 `count`
+  sent(fn(): count)
+  #~^ 5647 `count`
+  count += 1
+
+fn sent(f: sendable fn() -> Int): _ = f
+
+fn capturesShared():
+  const log = new Shared{value: 1}
+  sent(fn(): log->value)
+  #~^ 5644 `log`
+
+fn sentInt(f: sendable fn(Int) -> Int): _ = f
+
+fn misfitsBesides():
+  const log = new Shared{value: 1}
+  sentInt(fn(s: String) -> Int: log->value)
+  #~^ 5001 `fn(s: String) -> Int: log->value`

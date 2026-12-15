@@ -3,8 +3,8 @@
  * and what they compare between an input and its output.
  */
 
-import { corpusFiles } from '../../test/corpus/programs.ts';
-import { specExamples } from '../../test/corpus/spec-examples.ts';
+import { conformanceFiles } from '../../test/conformance/harness/tree.ts';
+import { specExamples } from '../../test/spec-examples.ts';
 import { parsesClean } from '../compiler/parser/clean-examples.test-kit.ts';
 import { parseText } from '../compiler/parser/parse.test-kit.ts';
 import { scan } from '../compiler/parser/parse.ts';
@@ -35,7 +35,7 @@ export const lines = (...text: readonly string[]): string => `${text.join('\n')}
  * others.
  */
 export const formattableInputs: readonly { readonly name: string; readonly text: string }[] = [
-  ...corpusFiles,
+  ...conformanceFiles,
   ...specExamples.map(({ document, line, code }) => ({ name: `${document}:${line}`, text: code })),
 ].filter(({ text }) => parsesClean(text));
 

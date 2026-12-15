@@ -1,0 +1,20 @@
+# A variant's fields are its parameters (§5.3): a call gives them in order, so every field after
+# one with a default has one too; a rest is the last, one at most, an Array<T> with no default.
+
+import * as runtime from '/std/runtime'
+
+enum Bad:
+  Fine(a: Int, b: Int = 1, ...rest: Array<Int>)
+  Late(a: Int = 0, b: Int)
+  #~^ 5113 `b`
+  First(...xs: Array<Int>, y: Int)
+  #~^ 5115 `xs`
+  Plain(...xs: Int)
+  #~^ 5116 `Int`
+  Filled(...xs: Array<Int> = [])
+  #~^ 5117 `xs`
+  Twice(...xs: Array<Int>, ...ys: Array<Int>)
+  #~^ 5115 `xs`
+
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main(): 0

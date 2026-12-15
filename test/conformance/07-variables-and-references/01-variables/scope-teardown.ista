@@ -1,0 +1,50 @@
+#@ outcome: ["job 1","job 2","alive","defer2","defer1","worker cleaned up","scope 3"]
+# QA M3 (§7.1, §15.2, §16, §15.4): a function-local worker's try handler runs when `scope` returns, after the defers (reverse creation order), since the disposed call lets go of its frame in the round after; the watcher kept in the same block dies with it, so `disposed()` never logs. `scope` waits for the worker to report both jobs, not for a time, so a slow machine can't reorder them.
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
+import Inbox, Revertible from '/std/inbox'
+
+ista async fn worker(log: Inbox<String>, jobs: Inbox<Int>, done: Inbox<Int>):
+  await try {
+    while true:
+      const j = await jobs.receive()
+      log.send("job " + j.toString())
+      done.send(j)
+  } catch fn e: log.send("worker cleaned up")
+
+ista async fn watcher(log: Inbox<String>, w: WeakRef<Inbox<Int>>):
+  await w.disposed()
+  log.send("inbox gone")
+
+ista async fn scope(log: Inbox<String>) -> Int:
+  const jobs = Inbox.create<Int>()
+  const done = Inbox.create<Int>()
+  const wk = WeakRef(jobs)
+  const watching = watcher(log, wk)
+  const firstCleanup = onExit(fn(): log.send("defer1"))
+  const secondCleanup = onExit(fn(): log.send("defer2"))
+  const working = worker(log, jobs, done)
+  jobs.send(1)
+  jobs.send(2)
+  _ = await done.receive()
+  _ = await done.receive()
+  log.send(if wk.deref() is none: "dead" else: "alive")
+  3
+
+live async fn main() -> Array<String>:
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> Array<String>:
+  const log = Inbox.create<String>()
+  const r = await scope(log)
+  log.send("scope " + r.toString())
+  await time.delay(10ms)
+  let out: Array<String> = []
+  while true:
+    const more: Bool = select:
+      case log.receive() as s:
+        out.push(s)
+        true
+      else: false
+    if not more: break
+  out

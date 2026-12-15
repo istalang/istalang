@@ -1,0 +1,78 @@
+#@ outcome: "later load load | inner x | later | 40 5 12 | 9 | 14 3 3 8 20"
+# A trailing lambda (§6.5) is the argument for its function's last parameter, all of it run when
+# that function calls it: a block, `g { … }`, each time `later` calls it, a nested one inside, and
+# the short form, `g f(args)`, as `g { f(args) }`. Its function may write arguments of its own, by
+# position or by name, be a method on a receiver or a function value; the lambda fits as any does,
+# an async callee's future forwarded as is and a value made a future where one is taken. A call
+# through `?.` reads its receiver when it runs, or gives `none`.
+
+import * as runtime from '/std/runtime'
+
+struct User { id: Int }
+
+struct Box { n: Int }
+
+struct Pool { size: Int }
+
+fn note(log: Shared<String>, s: String, n: Int) -> Int:
+  log->value += s
+  n
+
+fn load(log: Shared<String>, n: Int) -> Box:
+  log->value += "load "
+  Box{n: n}
+
+fn process(self: Box) -> Int: self.n * 10
+
+fn later(log: Shared<String>, f: fn() -> Int) -> Int:
+  log->value += "later "
+  f() + f()
+
+fn bump(n: Int, by: Int = 1) -> Int: n + by
+
+fn outer(f: fn() -> Int) -> Int: f()
+
+fn inner(log: Shared<String>, f: fn() -> Int) -> Int:
+  log->value += "inner "
+  f()
+
+ista async fn fetchUser(id: Int) -> User: User{id: id}
+
+ista fn retry<T>(times: Int = 3, f: ista async fn() -> T) -> Future<T, Ista>:
+  f()
+
+fn submit(self: Pool, job: fn() -> Int) -> Int: job() + self.size
+
+fn encode(file: String) -> Int: file.length()
+
+fn pick() -> Int: 3
+
+fn optional(f: fn() -> Int?) -> Int?: f()
+
+ista async fn eventually(f: ista async fn() -> Int) -> Int:
+  await f()
+
+fn apply(run: fn(fn() -> Int) -> Int) -> Int: run encode("abcd")
+
+live async fn main() -> String:
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> String:
+  const log = new Shared{value: ""}
+  const a = later(log) { load(log, 2).process() }
+  log->value += "| "
+  const b = outer { inner(log) { bump(note(log, "x ", 4)) } }
+  log->value += "| "
+  const c = later(log) bump(1, by: 5)
+  const first = await retry fetchUser(4)
+  const second = await retry(5) fetchUser(5)
+  const pool = Pool{size: 10}
+  const submitted = pool.submit encode("file")
+  const wrapped = optional pick() ?? 0
+  const awaited = await eventually pick()
+  const applied = apply(fn(f: fn() -> Int): f() * 2)
+  const maybe = Box{n: 2} as Box?
+  const chained = optional maybe?.process() ?? 0
+  const users = String(first.id + second.id)
+  const fits = [submitted, wrapped, awaited, applied, chained].map(fn(n: Int): String(n)).join(" ")
+  log->value + "| " + String(a) + " " + String(b) + " " + String(c) + " | " + users + " | " + fits

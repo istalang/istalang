@@ -1,0 +1,46 @@
+#@ outcome: "0 1 2 3 4 | true | true"
+# A select's losing cases are released (§15.4), and with nothing else holding them disposed: a
+# receive that loses to a timer leaves its slot's queue without consuming, so a loop racing an
+# inbox against a timer loses no message. Here every message is sent only after a receive has
+# lost, so each one would be lost if that receive still waited. A future made outside the select,
+# held by its variable, survives losing and races again.
+
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
+import Inbox from '/std/inbox'
+
+ista async fn produce(box: Inbox<Int>, ticks: Inbox<Unit>):
+  for i in 0..5:
+    await ticks.receive()
+    box.send(i)
+
+ista async fn consume(box: Inbox<Int>, ticks: Inbox<Unit>, count: Int) -> String:
+  let received: Array<String> = []
+  let timeouts = 0
+  while received.length() < count:
+    await select:
+      case box.receive() as message:
+        received.push(String(message))
+      case time.delay(1ms):
+        timeouts += 1
+        ticks.send(())
+  received.join(" ") + " | " + String(timeouts >= count)
+
+ista async fn survives() -> Bool:
+  const later = time.delay(5ms)
+  await select:
+    case later: false
+    case time.delay(1ms): true
+  await select:
+    case later: true
+    case time.delay(1h): false
+
+live async fn main() -> String:
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> String:
+  const box = Inbox.create<Int>()
+  const ticks = Inbox.create<Unit>()
+  const producer = produce(box, ticks)
+  const consumed = await consume(box, ticks, 5)
+  consumed + " | " + String(await survives())

@@ -1,0 +1,26 @@
+#@ outcome: [0,["0"]]
+# What a wait held is let go of before what runs after it: at the `else` of a `select` that doesn't
+# wait, a revertible message a losing case sent is already retracted (§15.4), and so is one a disposed
+# call's work sent by the time its try handler runs (§16).
+
+import * as runtime from '/std/runtime'
+import Inbox from '/std/inbox'
+
+ista async fn worker(a: Slot<Int>, log: Inbox<String>):
+  await try { _ = await (log.sendRevertible("other"), a.take()).1 } catch fn e: log.send(
+    String(log.pending().length())
+  )
+
+live async fn main() -> (Int, Array<String>):
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> (Int, Array<String>):
+  const a = Slot.create<Int>()
+  const log = Inbox.create<String>()
+  const nonBlocking = select:
+    case (log.sendRevertible("lost"), a.take()).1: 1
+    else: log.pending().length()
+  if true:
+    const w = worker(a, log)
+    await runtime.commit()
+  (nonBlocking, [await log.receive()])

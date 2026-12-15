@@ -1,7 +1,7 @@
 /**
  * Patterns and the operators on optionals and results (§11.3, §12, §10.4), as checking a program
- * reports them: what the corpus (test/corpus/patterns/) can't state, such as warnings, and each
- * rule's cases one by one. Running them is the corpus's job.
+ * reports them, each rule's cases one by one; what whole modules report and run is the conformance
+ * tree's (test/conformance/11-control-flow-and-patterns/03-patterns/).
  */
 
 import { describe, expect, it } from 'vitest';

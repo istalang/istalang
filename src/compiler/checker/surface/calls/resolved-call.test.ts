@@ -10,7 +10,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { runPrograms } from '../../../../../test/corpus/programs.ts';
+import { runPrograms } from '../../../../../test/conformance/harness/tree.ts';
 import { isProblem } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';

@@ -1,0 +1,18 @@
+# Ranges hold ints (§19.3); a comprehension's condition is a bool and it runs over an iterable
+# (§10.5); a slice of a string can't be assigned, and a key no `op_index` takes can't slice (§10.2).
+
+import * as runtime from '/std/runtime'
+
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main():
+  const letters = "a"..3
+  #~^ 5001 `"a"`
+  const kept = [for x in [1, 2] if x: x]
+  #~^ 5001 `x`
+  const wrong = [for x in 5: x]
+  #~^ 5302 `5`
+  let s = "abc"
+  s[0..1] = "x"
+  #~^ 5303 `s[0..1]`
+  const slice = [1, 2][true]
+  #~^ 5016 `[1, 2][true]`

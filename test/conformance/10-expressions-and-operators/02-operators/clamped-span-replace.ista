@@ -1,0 +1,12 @@
+#@ outcome: 2
+# Splicing clamps the span before inserting the replacement (§10.2).
+
+import * as runtime from '/std/runtime'
+
+live async fn main() -> Int:
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> Int:
+  let xs = [1, 2, 3]
+  xs[1..5] = [1]
+  xs.length()

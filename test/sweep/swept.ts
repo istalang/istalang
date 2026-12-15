@@ -6,22 +6,34 @@
  *
  * - A program stating its ending and one stating nothing (a spec example's, a demo's) are kinds
  *   apart, since checks hold each to different things.
- * - `GOLDEN=update` records what the checks that record something see (`recording`), instead of
- *   checking it; one process then sweeps every subject, so each file recorded has one writer.
+ * - A run updating what tests record (`-u`, ../updating.ts) records what the checks that record
+ *   something see (`recording`), instead of checking it; one process then sweeps every subject, so
+ *   each file recorded has one writer.
  */
 
-import process from 'node:process';
+import { testProgramOf } from '../../src/cli/commands/test.ts';
+import { compileTests } from '../../src/compiler/compile.ts';
+import type { Program } from '../../src/compiler/program/program.ts';
 import { type EncodedDefinition, encodeDefinition } from '../../src/definition/definition.ts';
+import type { Definition } from '../../src/definition/tables/index.ts';
 import type { Handlers } from '../../src/foundation/structures/kind-table.ts';
 import { memo } from '../../src/foundation/structures/memo/index.ts';
+import { conformanceFiles } from '../conformance/harness/tree.ts';
 import type { Observation } from '../golden/observation.ts';
-import { type Compiled, compiledAt, observeCompiled } from '../golden/pipeline/index.ts';
 import {
+  type Compiled,
+  compiledAt,
+  observeCompiled,
+  suiteDirectory,
+} from '../golden/pipeline/index.ts';
+import {
+  type CheckedSubject,
   type ProgramSubject,
   type ScenarioSubject,
   type SuiteSubject,
   subjectGroups,
 } from '../golden/subjects.ts';
+import { updating } from '../updating.ts';
 
 /** The kinds of program a check tells apart (the banner). */
 type ProgramKind = 'stating' | 'example';
@@ -30,7 +42,8 @@ type ProgramKind = 'stating' | 'example';
 export type Swept =
   | { readonly [Kind in ProgramKind]: SweptAs<Kind, ProgramSubject> }[ProgramKind]
   | SweptAs<'suite', SuiteSubject>
-  | SweptAs<'scenario', ScenarioSubject>;
+  | SweptAs<'scenario', ScenarioSubject>
+  | SweptAs<'checked', CheckedSubject>;
 
 interface SweptAs<Kind extends string, Subject> {
   readonly kind: Kind;
@@ -49,8 +62,7 @@ export interface Check {
 }
 
 /** Whether this run records what the checks see instead of checking it (the banner). */
-// biome-ignore lint/style/noProcessEnv: the switch between checking and recording, as vitest's own -u is.
-export const recording = process.env.GOLDEN === 'update';
+export const recording = updating();
 
 /** Every subject, in the order of its group and its place there. */
 export const sweptSubjects: readonly Swept[] = [...subjectGroups].flatMap(([group, subjects]) =>
@@ -59,6 +71,8 @@ export const sweptSubjects: readonly Swept[] = [...subjectGroups].flatMap(([grou
       case 'suite':
         return { kind: subject.kind, group, subject };
       case 'scenario':
+        return { kind: subject.kind, group, subject };
+      case 'checked':
         return { kind: subject.kind, group, subject };
       default:
         return { kind: subject.stated === undefined ? 'example' : 'stating', group, subject };
@@ -72,6 +86,16 @@ export const sweptSubjects: readonly Swept[] = [...subjectGroups].flatMap(([grou
  */
 export function visitOf(swept: Swept): Swept {
   return { ...swept, subject: { ...swept.subject } } as Swept;
+}
+
+const treeFiles = new Map(conformanceFiles.map((file) => [file.name, file]));
+
+/**
+ * The run modes, by their checks' names, the conformance file `name` opts out of (`#@ modes:`);
+ * none for a subject of no file of the tree.
+ */
+export function optedOut(name: string): ReadonlySet<string> {
+  return treeFiles.get(name)?.optedOut ?? new Set();
 }
 
 const compiles = new WeakMap<ProgramSubject, ReturnType<typeof compiledAt>>();
@@ -92,6 +116,26 @@ export function compiledOf(subject: ProgramSubject): Compiled {
 /** `subject`'s Definition encoded, as a host deploys it. */
 export function encodedOf(subject: ProgramSubject): EncodedDefinition {
   return memo(encodings, subject, () => encodeDefinition(compiledOf(subject).definition));
+}
+
+const suiteCompiles = new WeakMap<SuiteSubject, SuiteCompiled>();
+
+/** A suite's tests compiled: the program they load into, and the Definition running them. */
+interface SuiteCompiled {
+  readonly program: Program;
+  readonly definition: Definition;
+}
+
+/** `subject`'s tests compiled as `ista test` loads them; throws when they don't compile. */
+export function suiteCompiledOf(subject: SuiteSubject): SuiteCompiled {
+  return memo(suiteCompiles, subject, () => {
+    const { program, unloadable } = testProgramOf(suiteDirectory(subject.project), subject.paths);
+    const compiled = compileTests(program);
+    if (unloadable.length > 0 || compiled.kind !== 'compiled') {
+      throw new Error(`${subject.name} doesn't compile its tests: ${compiled.kind}`);
+    }
+    return { program, definition: compiled.definition };
+  });
 }
 
 /** What `subject` showed run as the goldens run it. */

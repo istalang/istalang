@@ -1,0 +1,27 @@
+# Only a value with an identity of its own can be disposable (§16): a shared struct (§5.4), or an
+# extern type a host provides, never a plain struct, whose copies have none. A `dispose` is plain
+# code that takes its value and returns unit, it is found beside the type it disposes, and its
+# value can't escape it: `self` is used only as `*self`, through `->`, or passed to an extern. A
+# `Shared` is the prelude's shared struct, so only the prelude could declare its `dispose`.
+
+struct Plain { n: Int }
+
+shared struct Lease { name: String }
+
+shared struct LeaseBox { lease: Lease }
+
+fn dispose(self: Plain): ()
+#~^ 5700 `dispose`
+
+ista async fn dispose(self: LeaseBox): ()
+#~^ 5701 `dispose`
+
+fn dispose(self: Lease):
+  const copy = self
+  #~^ 5702 `self`
+  const name = self->name
+  const later = fn(): self->name
+  #~^ 5702 `self`
+
+fn dispose(self: Shared<Lease>): ()
+#~^ 5703 `dispose`
