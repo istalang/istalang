@@ -21,7 +21,6 @@ const linkGraph =
 export const uncoveredCodes: readonly (readonly [code: number, reason: string])[] = [
   // 02-lexical-structure
   // 03-literals-and-values
-  [5311, 'not covered yet (p3a)'],
   [5312, 'not covered yet (p3a)'],
   [5313, 'not covered yet (p3a)'],
   [5315, 'not covered yet (p3a)'],
@@ -30,14 +29,12 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [5024, 'not covered yet (p3a)'],
   // 05-declarations
   // 06-functions
-  [5126, 'not covered yet (p3b)'],
   [5136, 'not covered yet (p3b)'],
   [5137, 'not covered yet (p3b)'],
   [5141, 'not covered yet (p3b)'],
   [5142, 'not covered yet (p3b)'],
   [5381, 'not covered yet (p3b)'],
   // 07-variables-and-references
-  [5226, 'not covered yet (p3c)'],
   [5231, 'not covered yet (p3c)'],
   [5232, 'not covered yet (p3c)'],
   [5233, 'not covered yet (p3c)'],
@@ -62,10 +59,6 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   // 09-marks
   [5810, 'a §8.2 rule: covered by p3d moving field-getters.test.ts'],
   // 11-control-flow-and-patterns
-  [4026, 'not covered yet (p3f)'],
-  [5401, 'not covered yet (p3f)'],
-  [5402, 'not covered yet (p3f)'],
-  [5435, 'not covered yet (p3f)'],
   // 13-modules-and-packages
   [3001, 'needs two loaders answering one path with different modules (program.test.ts)'],
   [6000, rootManifest],
@@ -97,7 +90,6 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [6026, linkGraph],
   // 15-concurrency
   // 16-lifetimes-and-disposal
-  [5711, 'not covered yet (p3c)'],
   [5722, 'not covered yet (p3c)'],
   [5723, 'not covered yet (p3c)'],
   [5724, 'not covered yet (p3c)'],

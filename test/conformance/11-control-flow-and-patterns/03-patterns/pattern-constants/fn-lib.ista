@@ -1,0 +1,3 @@
+# A function named as the constants are, which a pattern may not refer to.
+
+fn limit() -> Int: 2

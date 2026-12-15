@@ -1,0 +1,28 @@
+# A name a namespace does not export.
+
+import * as time from '/std/time'
+
+# is reported by the binder alone, read
+fn reportedBinderAloneRead():
+  drop time.missing
+  #~^ 4009 `missing`
+
+# is reported by the binder alone, called
+fn reportedBinderAloneCalled():
+  drop time.missing()
+  #~^ 4009 `missing`
+
+# reads a namespace before ?. as a value, which it is not: read
+fn readsNamespaceBeforeValueNotRead():
+  drop time?.now
+  #~^ 5011 `time`
+
+# reads a namespace before ?. as a value, which it is not: called
+fn readsNamespaceBeforeValueNotCalled():
+  drop time?.now()
+  #~^ 5011 `time`
+
+# reads a namespace before ?. as a value, which it is not: cut short
+fn readsNamespaceBeforeValueNotCut():
+  drop time?.
+  #~^ 5011 `time` #~^ 2001 ``  ``

@@ -1,0 +1,62 @@
+# A callee that may change a proven value forgets its variant; a name a pattern binds learns the
+# variant it proves of its part; a pattern’s type arguments on a subject narrowed out of its
+# union; a proven variant’s fields are read-only; a proven variant’s fields beside its type’s
+# members; a value no test proved to hold one variant reads none; a value proved to hold one
+# variant reads its fields; a variant fact travels as a type fact does; an optional proved to hold
+# one variant of its enum; variants tests left sharing a field of one type read it.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+enum Decision:
+  Approved
+  Rejected(by: String, reason: String)
+  Pending(since: Int, note: Int?)
+
+struct Case:
+  d: Decision
+
+fn byOf(d: Decision) -> String:
+  if d is Rejected(...) as r: `${r.by}:${d.reason}`
+  elif d is Pending(...): `${d.since}`
+  else: "-"
+
+fn valueOf<T>(r: Result<T, String>, other: T) -> T:
+  if r is Ok(...): r.value
+  else: other
+
+ista async fn readsThemProgramRunsGenericEnum() -> String:
+  `${byOf(Rejected(by: "ann", reason: "no"))} ${byOf(Pending(since: 3, note: none))} ${byOf(Approved)} ${valueOf(Ok(5), 0)} ${valueOf(Err("e"), 7)}`
+
+enum Callback:
+  Idle
+  Armed(run: fn() -> String)
+
+fn fire(c: Callback) -> String:
+  if c is Armed(...): c.run()
+  else: "-"
+
+ista async fn callsFunctionVariantFieldHolds() -> String:
+  `${fire(Armed(run: fn(): "ran"))} ${fire(Idle)}`
+
+fn noted(d: Decision) -> Int:
+  if d is Pending(...) and d.note != none: d.note + 1
+  else: 0
+
+ista async fn narrowsVariantFieldStoredField() -> String:
+  `${noted(Pending(since: 1, note: 4))}`
+
+@Suite{"variant-facts"}
+fn suite() -> Array<Test>: [
+  test(
+    "reads them as the program runs, of a generic enum’s instance too"
+    async fn(): assertEq(await readsThemProgramRunsGenericEnum(), "ann:no 3 - 5 7")
+  )
+  test(
+    "calls a function a variant’s field holds"
+    async fn(): assertEq(await callsFunctionVariantFieldHolds(), "ran -")
+  )
+  test(
+    "narrows a variant’s field as a stored field"
+    async fn(): assertEq(await narrowsVariantFieldStoredField(), "5")
+  )
+]

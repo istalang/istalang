@@ -1,0 +1,224 @@
+# The cases narrowing-rules.test.ista runs, apart from it so the warnings they are written to draw are
+# marked here, the suite checking clean.
+
+enum Decision:
+  Approved
+  Rejected(by: String, reason: String)
+  Pending(since: Int, note: Int?)
+
+struct Case:
+  d: Decision
+
+fn fInVariant(d: Decision) -> String:
+  if d is Rejected(...): return d.by
+  "-"
+
+ista async fn variantFactRejectedReadsFieldName() -> String:
+  fInVariant(Rejected("a", "b")) + fInVariant(Approved)
+
+fn fInVariant2(d: Decision) -> String:
+  if d is Approved or d is Pending(...): return "-"
+  d.by
+
+ista async fn variantFactCopyCarriesFailedTest() -> String:
+  fInVariant2(Rejected("a", "b")) + fInVariant2(Approved)
+
+enum E:
+  One(n: Int)
+  Two(n: Int, m: Int)
+  Three
+
+fn fInVariant3(d: E) -> Int:
+  match d:
+    case One(...) | Two(...): d.n
+    case Three: 0
+
+ista async fn variantFactAlternativesSharingFieldOne() -> String:
+  `${fInVariant3(One(3))}${fInVariant3(Two(4, 5))}${fInVariant3(Three)}`
+
+fn fInTuple(t: (Int?, Int)) -> Int:
+  if t.0 != none: t.0 + 1 else: 0
+
+ista async fn tuplePositionStoredFieldNarrowNames() -> String:
+  `${fInTuple((1, 2))}`
+
+fn fInDeclaration() -> Int:
+  let x: Int? = 5
+  #~^ 5009 `x`
+  x + 1
+
+ista async fn declarationStartsNarrowedAnnotationStaysBound() -> String:
+  `${fInDeclaration()}`
+
+fn fInRow(x: Int?) -> String:
+  if x is not None: `n = ${x + 1}` else: "none"
+
+ista async fn rowIfNotNoneReadsInt() -> String:
+  fInRow(1) + fInRow(none)
+
+struct Box { v: Int }
+
+fn grow(self: &Box): self.v += 1
+
+fn take(b: &Box): b.v += 10
+
+fn pickInWriting(n: Int) -> Box?: Box{v: n}
+
+fn fInWriting(n: Int) -> Int:
+  let b: Box? = pickInWriting(n)
+  if b != none:
+    b.v = 2
+    b.grow()
+    take(&b)
+    return b.v
+  0
+
+ista async fn writingThroughNarrowedLetActsPresent() -> String:
+  `${fInWriting(1)}`
+
+fn fInRow2(x: Int?) -> Int:
+  if x != none: x + 1 else: 0
+
+ista async fn rowIfNone() -> String:
+  `${fInRow2(1)} ${fInRow2(none)}`
+
+fn fInWhile(x: Int?) -> Int:
+  while true:
+    if x != none: break
+    return 0
+  x + 1
+
+ista async fn whileTrueLoopLeftBreaksTheir() -> String:
+  `${fInWhile(3)} ${fInWhile(none)}`
+
+fn fInRow3(x: Int?) -> Int:
+  if x is None: return 0
+  x * 2
+
+ista async fn rowEarlyReturnTeachesRestBlock() -> String:
+  `${fInRow3(4)} ${fInRow3(none)}`
+
+fn fInCase(x: Int?) -> Int:
+  match 1:
+    case _ if x != none: x + 1
+    case _: 0
+
+ista async fn caseGuardNarrowsBodyMatchSubject() -> String:
+  `${fInCase(1)} ${fInCase(none)}`
+
+fn fInRow4(x: Int?) -> Int:
+  if not (x is None): x + 1 else: 0
+
+ista async fn rowIfNotNone() -> String:
+  `${fInRow4(4)} ${fInRow4(none)}`
+
+fn fInCase2(x: Int?) -> Int:
+  match x:
+    case None: 0
+    case _: x + 1
+
+ista async fn caseGuardNarrowsBodyMatchSubject2() -> String:
+  `${fInCase2(1)} ${fInCase2(none)}`
+
+fn fInRow5(a: Int?, b: Int?) -> Int:
+  if a is None or b is None: return -1
+  a + b
+
+ista async fn rowDisjunctiveEarlyReturnLeavesBoth() -> String:
+  `${fInRow5(1, 2)} ${fInRow5(none, 2)} ${fInRow5(1, none)} ${fInRow5(none, none)}`
+
+fn fInComprehension(xs: Array<Int?>) -> Array<String>:
+  [for x in xs if x != none: `${x + 1}`]
+
+ista async fn comprehensionFilterNarrowsProducedExpression() -> String:
+  `${fInComprehension([1, none, 3]).join(",")}`
+
+fn fInRow6(x: Int | String) -> String:
+  if x is Int: `${x + 1}` else: x
+
+ista async fn rowIfIntIntString() -> String:
+  fInRow6(1) + fInRow6("s")
+
+fn pickInOverload(n: Int) -> String: "i"
+
+fn pickInOverload(n: Int?) -> String: "o"
+
+fn fInOverload(x: Int?) -> String:
+  if x != none: pickInOverload(x) else: pickInOverload(x)
+
+ista async fn overloadChosenNarrowedType() -> String:
+  fInOverload(1) + fInOverload(none)
+
+fn pickInRow(n: Int) -> Int?: if n > 0: n else: none
+
+fn fInRow7(n: Int) -> Int:
+  let x: Int? = pickInRow(n)
+  #~^ 5009 `x`
+  if x is not None: x + 1 else: 0
+
+ista async fn rowLetIntStartsNarrowingTest() -> String:
+  `${fInRow7(1)} ${fInRow7(0)}`
+
+fn fInRow8(n: Int) -> Int:
+  let x: Int? = none
+  x = 5
+  x + 1
+
+ista async fn rowLetIntNoneThen() -> String:
+  `${fInRow8(0)}`
+
+fn fInRow9(d: Decision) -> String:
+  match d:
+    case Rejected(...) as r: r.by
+    case _: "accepted"
+
+ista async fn row12CaseRejectedThenReads() -> String:
+  fInRow9(Rejected("me", "x")) + fInRow9(Approved)
+
+fn fInRow10(x: Int?) -> Int:
+  if x is None: return 0
+  x ?? 7
+  #~^ 5406 `x`
+
+ista async fn row13AfterIfNoneReturn() -> String:
+  `${fInRow10(4)} ${fInRow10(none)}`
+
+fn fInRow11() -> Int:
+  5 ?? 0
+  #~^ 5406 `5`
+
+ista async fn row14WarningNoLongerError() -> String:
+  `${fInRow11()}`
+
+fn fInRow12<T>(x: T, y: T) -> T: x ?? y
+
+ista async fn row15UnconstrainedCompilesEitherInstantiation() -> String:
+  `${fInRow12<Int>(1, 2)} ${fInRow12<Int?>(none, 3) ?? 0} ${fInRow12<Int?>(4, 3) ?? 0}`
+
+fn pickInRow2() -> Int?: 2
+
+fn fInRow13(n: Int?) -> Int:
+  if none != n < 3: n + 1 else: 0
+
+ista async fn row17ChainedComparisonNarrowsRuns() -> String:
+  `${fInRow13(2)} ${fInRow13(none)} ${fInRow13(9)}`
+
+fn fInRow14(x: Int?) -> Int:
+  if x != none:
+    let y = x
+    #~^ 5009 `y`
+    return y + 1
+  0
+
+ista async fn row18LetAfterTestReads() -> String:
+  `${fInRow14(1)} ${fInRow14(none)}`
+
+fn fInRow15(x: Int?) -> Int:
+  if x != none:
+    let y = x
+    y = none
+    return y ?? 9
+  0
+
+ista async fn row19NoneAfterLetCompiles() -> String:
+  `${fInRow15(1)}`

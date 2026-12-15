@@ -1,0 +1,149 @@
+# == between unrelated types; == between unrelated types in a chain (§10.2: each link checked as
+# written alone); == with a union on a side.
+
+fn isFive<T>(t: T) -> Bool: t == 5
+
+# s == name reports []
+fn nameReports<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: s == name
+
+# name != s reports []
+fn nameReports2<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: name != s
+
+# u == 1 reports []
+fn reports<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: u == 1
+
+# w == u reports []
+fn reports2<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: w == u
+
+# u == none reports [5421]
+fn noneReports5421<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: u == none
+#~^ 5421 `u == none`
+
+# u == true reports [5421]
+fn trueReports5421<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: u == true
+#~^ 5421 `u == true`
+
+# u == v reports [5016]
+fn reports5016<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: u == v
+#~^ 5016 `u == v`
+
+# t == 5 reports []
+fn reports3<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: t == 5
+
+# 5 != t reports []
+fn reports4<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: 5 != t
+
+# t == none reports []
+fn noneReports<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: t == none
+
+# t == "a" reports []
+fn reports5<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: t == "a"
+
+# t == one reports []
+fn oneReports<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: t == one
+
+# w == "a" reports [5421]
+fn reports5421<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: w == "a"
+#~^ 5421 `w == "a"`
+
+# one == w reports [5421]
+fn oneReports5421<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: one == w
+#~^ 5421 `one == w`
+
+# n == 5 reports []
+fn reports6<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: n == 5
+
+# t == w reports [5016]
+fn reports50162<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: t == w
+#~^ 5016 `t == w`
+
+# name == w reports [5016]
+fn nameReports5016<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: name == w
+#~^ 5016 `name == w`
+
+# t == 1.5 reports [5016]
+fn reports50163<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: t == 1.5
+#~^ 5016 `t == 1.5`
+
+# w == z reports [5421]
+fn reports54212<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: w == z
+#~^ 5421 `w == z`
+
+# z != t reports []
+fn reports7<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: z != t
+
+# runs where one side is a literal its types leave undecided, per instantiation
+struct Doc { n: Int }
+
+fn isNone<T>(t: T) -> Bool: t == none
+
+live async fn mainInRuns() -> Array<Bool>:
+  const missing: Int? = none
+  [isFive(5), isFive(6), isFive("x"), isFive(Doc{n: 5}), isNone(missing), isNone(1)]
+
+# fits the literal into each instantiation, through a union, an any, a literal type and nesting
+struct Box<T> { v: T }
+
+fn outer<T>(t: T) -> Bool: isFive(t)
+
+fn notA<T>(t: T) -> Bool: "a" != t
+
+fn boxed<T>(b: Box<T>) -> Bool: b.v == 5
+
+fn anyFive<T>(xs: Array<T>) -> Bool:
+  for x in xs:
+    if x == 5: return true
+  false
+
+live async fn mainInFits() -> Array<Bool>:
+  const u: Int | String = 5
+  const s: any(Stringable) = 5
+  const k: 5 = 5
+  const m: Int? = 5
+  const f: Float = 5.0
+  const a: "a" | "b" = "a"
+  [isFive(u), isFive(s), isFive(k), outer(m), outer(none), isFive(f), notA(a), notA(u),
+    boxed(Box{v: 5}), boxed(Box{v: "5"}), anyFive([none, 5]), anyFive(["x"])]
+
+# runs a comparison its types decide as decided, the example of Rule 14.3
+fn cmp(u: Int | String, w: Int) -> Array<Bool>:
+  [u == true, u != true, w == "a", none == w, w != none]
+  #~^ 5421 `u == true` #~^ 5421 `u != true` #~^ 5421 `w == "a"` #~^ 5421 `none == w` #~^ 5421 `w != none`
+
+live async fn mainInRuns2() -> Array<Bool>: cmp(5, 3)
+
+# t == 5 == w reports []
+fn reports8<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: t == 5 == w
+
+# 5 == t == 5 reports [5421]
+fn reports54213<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: 5 == t == 5
+#~^ 5421 `t == 5`
+
+# w == 5 == t reports []
+fn reports9<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: w == 5 == t
+
+# name == "a" == w reports [5421]
+fn nameReports5421<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: name == "a" == w
+#~^ 5421 `"a" == w`
+
+# w == none == name reports [5421,5421]
+fn noneNameReports54215421<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: w == none == name
+#~^ 5421 `w == none` #~^ 5421 `none == name`
+
+# t == w == 5 reports [5016]
+fn reports50164<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: t == w == 5
+#~^ 5016 `t == w`
+
+# runs each link per instantiation, a literal read in two links included
+fn five<T>(t: T, w: Int) -> Bool: t == 5 == w
+
+fn minus<T>(t: T, w: Int) -> Bool: t == -5 == w
+
+fn empty<T, U>(t: T, u: U) -> Bool: t == none == u
+
+fn mixed<T>(t: T, u: Int | String) -> Bool: u == 5 == t
+
+live async fn mainInRuns3() -> Array<Bool>:
+  const n: Int? = none
+  [five(5, 5), five(5, 6), five("x", 5), minus(-5, -5), minus(5, -5), empty(n, n),
+    empty(n, 1), mixed(5, 5), mixed("5", 5)]

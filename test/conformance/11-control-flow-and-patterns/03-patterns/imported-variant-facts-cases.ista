@@ -1,0 +1,9 @@
+# The cases imported-variant-facts.test.ista runs, apart from it so the warnings they are written to draw are
+# marked here, the suite checking clean.
+
+import Decision from './imported-variant-facts-lib'
+
+fn rejectedBy() -> String:
+  const d: Decision = Decision.Rejected(by: "ann")
+  if d is Rejected(...): d.by else: "-"
+  #~^ 5421 `d is Rejected(...)`

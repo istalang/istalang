@@ -1,0 +1,14 @@
+# Checking reports.
+
+# a trait used as a type
+struct Point { x: Int, y: Int }
+
+fn subject(c: Bool, n: Int, s: String):
+  const x: Comparable = 1
+  #~^ 5019 `Comparable`
+
+fn traitUsedType() -> Int: 1
+
+# type arguments on an associated type its owner lacks, reported once, for the name
+fn typeArgumentsAssociatedTypeOwnerLacks() -> Int.Array<Int>: []
+#~^ 5132 `Array`

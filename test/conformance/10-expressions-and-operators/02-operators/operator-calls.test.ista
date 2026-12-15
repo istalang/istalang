@@ -1,0 +1,24 @@
+# A call written as another construct; a field loop's passes.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct S { a: Int, b: String }
+
+fn id<T>(x: T) -> T: x
+
+fn show(x: Int) -> String: "int"
+
+fn show(x: String) -> String: "str"
+
+ista async fn eachChooseOverloadTheirOwnField() -> String:
+  const s = S{a: 1, b: "x"}
+  const y = struct{for k, v in ...s: [k]: show(v)}
+  `${y.a} ${y.b}`
+
+@Suite{"operator-calls"}
+fn suite() -> Array<Test>: [
+  test(
+    "each choose the overload their own field takes"
+    async fn(): assertEq(await eachChooseOverloadTheirOwnField(), "int str")
+  )
+]

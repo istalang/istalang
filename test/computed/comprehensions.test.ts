@@ -11,19 +11,8 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { slowTestTimeout } from '../timeouts.ts';
-import { codesOf, runMain } from '../written-types.test-kit.ts';
+import { runMain } from '../written-types.test-kit.ts';
 import { generatedFieldsArbitrary } from './computed.test-kit.ts';
-
-const formDeclarations = [
-  'trait FormNode:',
-  '  type Data',
-  '  fn validate(self: Self, data: Self.Data) -> Array<String>',
-  'struct Field<T>:',
-  '  value: T?',
-  '  type Data = T',
-  'fn validate<T>(self: Field<T>, data: T) -> Array<String>:',
-  '  if self.value == none: ["missing"] else: []',
-];
 
 /** Runs `lines` as `main`'s body, giving a String. */
 async function runText(
@@ -33,62 +22,7 @@ async function runText(
   return await runMain('String', lines.join('\n  '), declarations);
 }
 
-describe('an array comprehension over fields', () => {
-  it('gives one element per field in name order, agreeing on one type', async () => {
-    const declarations = ['struct Misordered { z: Int, a: Int, m: Int }', 'struct Empty'];
-    const lines = [
-      'const s = Misordered{z: 1, a: 2, m: 3}',
-      'const keys = [for k, _ in ...s: k]',
-      'const tens: Array<Int> = [for _, v in ...s: v * 10]',
-      'const empty = [for k, _ in ...Empty: k]',
-      'const optional: Array<Int?> = [for k, v in ...s: if k == "a": none else: v]',
-      '`${keys.join(",")}|${tens.map(fn t: `${t}`).join(",")}|${empty.length()}|${optional[1] ?? 0}`',
-    ];
-    expect(await runText(lines, declarations)).toBe('a,m,z|20,30,10|0|3');
-  });
-
-  it('refuses elements that agree on no type, with nothing expected', () => {
-    expect(
-      codesOf(
-        'struct Mixed { s: String, n: Int }',
-        'fn f(m: Mixed) -> Int:',
-        '  const xs = [for _, v in ...m: v]',
-        '  xs.length()',
-      ),
-    ).toEqual([5301]);
-  });
-});
-
 describe('elements holding keys', () => {
-  it('agree as an array literal of the same values does, each built as the widened type', async () => {
-    const declarations = ['struct P { b: Int, a: Int }'];
-    const lines = [
-      'const pairs = [for k, v in ...P{b: 1, a: 2}: (k, v)]',
-      'const ka: "a" = "a"',
-      'const kb: "b" = "b"',
-      'const written = [(ka, 2), (kb, 1)]',
-      'const both: Array<(String, Int)> = [...pairs, ...written]',
-      'both.map(fn pair: `${pair.0}${pair.1}`).join(",")',
-    ];
-    expect(await runText(lines, declarations)).toBe('a2,b1,a2,b1');
-  });
-
-  it('agree whatever expressions give the other items, checked once', async () => {
-    const declarations = ['struct P { b: Int, a: Int }', 'fn twice(n: Int) -> Int: n * 2'];
-    const lines = [
-      'const p = P{b: 1, a: 2}',
-      'const sums = [for k, v in ...p: (k, v + 1)]',
-      'const calls = [for k, v in ...p: (k, twice(v))]',
-      'const texts = [for k, v in ...p: (k, `${v}`)]',
-      'const ka: "a" = "a"',
-      'const kb: "b" = "b"',
-      'const written = [(ka, 1 + 1), (kb, 2 + 2)]',
-      'const all: Array<(String, Int)> = [...sums, ...calls, ...written]',
-      '`${all.map(fn pair: `${pair.0}${pair.1}`).join(",")};${texts.length()}`',
-    ];
-    expect(await runText(lines, declarations)).toBe('a3,b2,a4,b2,a2,b4;2');
-  });
-
   it('agree over any struct, as the array literal written out per field', {
     timeout: slowTestTimeout,
   }, async () => {
@@ -108,83 +42,6 @@ describe('elements holding keys', () => {
       }),
       { numRuns: 20 },
     );
-  });
-});
-
-describe('a struct comprehension', () => {
-  it('builds structs with and without an expected type, evaluating named fields first', async () => {
-    const declarations = [
-      ...formDeclarations,
-      'struct SettingsForm { retries: Field<Int>, region: Field<String> }',
-      'struct Defaults { retries: Int, region: String }',
-      'fn current(s: SettingsForm) -> { [F in keyof(SettingsForm)]: SettingsForm[F].Data? }:',
-      '  struct{for field, node in ...s: [field]: node.value}',
-      'fn withExpected(d: Defaults) -> Defaults:',
-      '  Defaults{for k, v in ...d: [k]: v}',
-      'fn withoutExpected(d: Defaults):',
-      '  struct{tag: "v1", for k, v in ...d: [k]: v}',
-      'fn step(log: &Array<String>, tag: String, v: Int) -> Int:',
-      '  log.push(tag)',
-      '  v',
-    ];
-    const lines = [
-      'const cur = current(SettingsForm{retries: Field{value: 3}, region: Field{value: none}})',
-      'const exp = withExpected(Defaults{retries: 5, region: "eu"})',
-      'const inf = withoutExpected(Defaults{retries: 7, region: "us"})',
-      'let log: Array<String> = []',
-      'const built = struct{',
-      '  z: step(&log, "named-z", 9),',
-      '  first: step(&log, "named-first", 0),',
-      '  for k, v in ...struct{m: 30, a: 20}: [k]: step(&log, `comp-${k}`, v)',
-      '}',
-      'const parts = [`${cur.retries ?? -1}:${cur.region ?? "none"}`, `${exp.retries}:${exp.region}`]',
-      '`${parts.join("|")}|${inf.tag}:${inf.retries}|${log.join(",")}|${built.a}:${built.m}:${built.z}`',
-    ];
-    expect(await runText(lines, declarations)).toBe(
-      '3:none|5:eu|v1:7|named-z,named-first,comp-a,comp-m|20:30:9',
-    );
-  });
-
-  it('builds a mapped struct type over a constrained type parameter, generically', async () => {
-    const declarations = [
-      ...formDeclarations,
-      'fn current<S: { [_]: exactly Field<Int> }>(s: S) -> { [F in keyof(S)]: S[F].Data? }:',
-      '  struct{for field, node in ...s: [field]: node.value}',
-    ];
-    const lines = [
-      'const cur = current(struct{b: Field<Int>{value: 1}, a: Field<Int>{value: none}})',
-      '`${cur.a ?? -1}:${cur.b ?? 0}`',
-    ];
-    expect(await runText(lines, declarations)).toBe('-1:1');
-  });
-
-  it('refuses fields given twice, unknown or missing, and fields not all known without a type', () => {
-    const lines = [
-      'struct Defaults { retries: Int, region: String }',
-      'struct Other { a: Int }',
-      'fn noExpected<S: {}>(s: S):',
-      '  const out = struct{for k, v in ...s: [k]: v}',
-      '  _ = out',
-      'fn twice(d: Defaults) -> Defaults:',
-      '  Defaults{retries: 1, for k, v in ...d: [k]: v}',
-      'fn unknown(o: Other) -> Defaults:',
-      '  Defaults{for k, v in ...o: [k]: v}',
-      'fn other<S: {}>(s: S) -> { [F in keyof(S)]: S[F] }:',
-      '  struct{extra: 1, for k, v in ...s: [k]: v}',
-      'fn fewer<S: { title: String }>(s: S) -> { [F in keyof(S)]: S[F] }:',
-      '  struct{for k, v in ...s: [k]: v, title: s.title}',
-    ];
-    expect(codesOf(...lines).toSorted()).toEqual([2032, 5013, 5013, 5014, 5014, 5015, 5015, 5167]);
-  });
-
-  it('refuses brackets naming anything but its key', () => {
-    expect(
-      codesOf(
-        'struct Defaults { retries: Int, region: String }',
-        'fn wrongKey(d: Defaults) -> Defaults:',
-        '  Defaults{for k, v in ...d: [v]: v}',
-      ),
-    ).toContain(2033);
   });
 });
 

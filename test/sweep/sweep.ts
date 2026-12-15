@@ -72,6 +72,18 @@ export function sweepSlice(file: string): void {
 
 /** Registers a test per check of `swept`, each run on one visit of it, counted in `tallies`. */
 function describeSubject(swept: Swept, tallies: ReadonlyMap<string, Tally>): void {
+  const skipped = optedOut(swept.subject.name);
+  const held = Object.entries(checks).flatMap(([kind, check]) => {
+    const handler = skipped.has(kind)
+      ? undefined
+      : (check.holds[swept.kind] as Handler | undefined);
+    return handler === undefined ? [] : [{ kind, handler }];
+  });
+  // A subject every check it would take opted out of has no test to hold, and vitest refuses an
+  // empty describe.
+  if (held.length === 0) {
+    return;
+  }
   describe(`${swept.group} ${swept.subject.name}`, () => {
     /** The subject as its checks see it, while they run (`visitOf`). */
     const visiting: { current?: Swept | undefined } = {};
@@ -81,20 +93,14 @@ function describeSubject(swept: Swept, tallies: ReadonlyMap<string, Tally>): voi
     afterAll(() => {
       visiting.current = undefined;
     });
-    const skipped = optedOut(swept.subject.name);
-    for (const [kind, check] of Object.entries(checks)) {
-      const handler = skipped.has(kind)
-        ? undefined
-        : (check.holds[swept.kind] as Handler | undefined);
+    for (const { kind, handler } of held) {
       const tally = tallies.get(kind) as Tally;
-      if (handler !== undefined) {
-        tally.registered += 1;
-        // biome-ignore lint/suspicious/useExpect: each check asserts what it holds (checks/).
-        it(kind, { timeout: slowTestTimeout }, async () => {
-          tally.ran += 1;
-          tally.held += await handler(undefined, sweptFor(visiting.current as Swept, kind));
-        });
-      }
+      tally.registered += 1;
+      // biome-ignore lint/suspicious/useExpect: each check asserts what it holds (checks/).
+      it(kind, { timeout: slowTestTimeout }, async () => {
+        tally.ran += 1;
+        tally.held += await handler(undefined, sweptFor(visiting.current as Swept, kind));
+      });
     }
   });
 }

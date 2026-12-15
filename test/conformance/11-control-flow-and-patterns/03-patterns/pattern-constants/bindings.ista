@@ -1,0 +1,20 @@
+# Qualified comparisons, explicit aliases, field shorthands and ordinary binding scopes bind or
+# compare as written, beside a constant of the same name (§11.3).
+
+import * as limits from './lib'
+
+const limit = 4
+
+struct S { limit: Int }
+
+fn f(xs: Array<Int>, s: S) -> Int:
+  const (first, limit) = (0, 1)
+  for limit in xs:
+    if limit is limit: return limit
+  match s:
+    case S{limit}: limit
+
+fn g(limit: Int) -> Int:
+  match limit:
+    case limits.limit: 0
+    case _ as limit: limit

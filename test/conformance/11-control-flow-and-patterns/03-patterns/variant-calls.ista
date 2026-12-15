@@ -1,0 +1,109 @@
+# A call pattern reports each mistake once; braces after a variant's name in a pattern.
+
+enum Verdict { Approved, Rejected(by: String, reason: String) }
+
+enum Node { Text(value: String), Group(title: String, open: Bool = false, ...children: Array<Node>) }
+
+enum Wide { Many(a: Int, b: Int, ...more: Array<Int>), Few }
+
+enum Opt<T> { Some(value: T), Nothing }
+
+struct Point { x: Int, y: Int }
+
+# a field a spread passes over
+fn fieldSpreadPassesOver(v: Wide) -> Int:
+  match v:
+    case Many(1, ...more): 1
+    #~^ 5428 `Many(1, ...more)`
+    case _: 0
+
+# an argument by position after one by name
+fn argumentPositionAfterOneName(v: Verdict) -> String:
+  match v:
+    case Rejected(by: "a", r): r
+    #~^ 2050 `r`
+    case _: ""
+
+# a second spread
+fn secondSpread(v: Node) -> Array<Node>:
+  match v:
+    case Node.Group(t, ...one, ...two): two
+    #~^ 2071 `...two`
+    case _: []
+
+# an array pattern's second rest
+fn arrayPatternSecondRest(v: Array<Int>) -> Array<Int>:
+  match v:
+    case [t, ...one, ...two]: two
+    #~^ 2071 `...two`
+    case _: []
+
+# a variant of an enum the matched union lacks, with its type arguments
+fn variantEnumMatchedUnionLacksType(v: Int | String) -> Int:
+  match v:
+    case Opt.Some<Int>(n): n
+    #~^ 5422 `Opt.Some<Int>(n)`
+    case _: 0
+
+# a struct named against an enum
+fn structNamedAgainstEnum(v: Verdict) -> Int:
+  match v:
+    case Point(x, y): 1
+    #~^ 5426 `Point`
+    case Approved: 2
+    case Rejected(by, r): 3
+
+# takes no argument the parser recovered for a field
+fn takesNoArgumentParserRecoveredField(v: Verdict) -> String:
+  match v:
+    case Rejected(by, reason, +): by
+    #~^ 2001 `+`
+    case _: ""
+
+# are refused against its own enum (§11.3)
+fn areRefusedAgainstOwnEnum11(v: Opt<Int>) -> Int:
+  match v:
+    case Some{value}: value
+    #~^ 5433 `Some{value}`
+    case Nothing: 0
+
+# are refused against a type that rules it out (§11.3)
+fn areRefusedAgainstTypeRulesOut(v: Int) -> Int:
+  match v:
+    case Opt.Some{value}: value
+    #~^ 5433 `Opt.Some{value}`
+    case _: 0
+
+# are refused against Never (§11.3)
+fn areRefusedAgainstNever11(v: Never) -> Int:
+  match v:
+    case Opt.Some{value}: value
+    #~^ 5433 `Opt.Some{value}`
+
+# are refused against a union of two instances (§11.3)
+fn areRefusedAgainstUnionTwoInstances(v: Opt<Int> | Opt<String>) -> Int:
+  match v:
+    case Some{value}: 1
+    #~^ 5433 `Some{value}`
+    case _: 0
+
+# report nothing more, whatever they select, while a call pattern is told apart as a call
+fn reportNothingMoreWhateverTheySelect(v: Opt<Int> | Opt<String>) -> Int:
+  match v:
+    case Some{value}: 1
+    #~^ 5433 `Some{value}`
+    case _: 0
+
+fn reportNothingMoreWhateverTheySelect2(v: Opt<Int> | Opt<String>) -> Int:
+  match v:
+    case Some(value): 1
+    #~^ 5418 `Some(value)`
+    case _: 0
+
+# cover their variant only when their items only bind
+fn coverTheirVariantOnlyWhenTheir(v: Verdict) -> Int:
+  match v:
+    case Rejected{reason == "late"}: 1
+    #~^ 5433 `Rejected{reason == "late"}`
+    case Rejected(by, reason): 2
+    case Approved: 0
