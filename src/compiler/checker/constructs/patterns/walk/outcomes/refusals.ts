@@ -125,9 +125,9 @@ function notVariantReport(
   subject: Type,
 ): Diagnostic<AnchoredSpan> {
   const name = lastName(node.callee.path).text;
-  const [qualified] =
+  const qualified =
     node.callee.path.length === 1 ? variantsSharingName(context, name, subject) : [];
-  return qualified === undefined
+  return qualified.length === 0
     ? checkerDiagnostics.notVariantCalled(node.callee.span, name)
     : checkerDiagnostics.variantSharesTypeName(node.callee.span, name, qualified);
 }

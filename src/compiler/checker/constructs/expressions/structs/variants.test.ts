@@ -15,7 +15,8 @@ import { describe, expect, it } from 'vitest';
 import { slowTestTimeout } from '../../../../../../test/timeouts.ts';
 import { decodeJson } from '../../../../../definition/formats/codec.ts';
 import { startToEnd, testRuntime } from '../../../../../runtime/runtime.test-kit.ts';
-import { compiledEncoded } from '../../../../compile.test-kit.ts';
+import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
+import { compiledEncoded, diagnosedAt } from '../../../../compile.test-kit.ts';
 import { reported } from '../../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 
@@ -291,6 +292,20 @@ describe('a bare variant name a type shares (§5.3)', () => {
       'fn f() -> Parcel: Shipped(1)',
     ].join('\n');
     expect(reported(main, { 'shipped.ista': 'struct Shipped { at: Int }' }).codes).toEqual(shares);
+  });
+
+  it('names every enum having the variant, where none is expected', () => {
+    const main = [
+      ...outcome,
+      'enum Refund { Cancelled(cancel: Cancel) }',
+      'fn f(c: Cancel) -> Int:',
+      '  _ = Cancelled(c)',
+      '  0',
+    ].join('\n');
+    const { diagnostics } = diagnosedAt(stdProgramOf({ 'main.ista': main }), 'main.ista');
+    expect(diagnostics.map(({ message }) => message)).toEqual([
+      "'Cancelled' names a type here, though Outcome.Cancelled and Refund.Cancelled are variants of that name: write 'Outcome.Cancelled' or 'Refund.Cancelled', as a name a variant and a type share is qualified (§5.3).",
+    ]);
   });
 
   it('is meant qualified', () => {

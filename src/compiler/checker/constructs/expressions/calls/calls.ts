@@ -260,11 +260,11 @@ function callStatic(context: BodyContext, call: WrittenCall, owner: Type, name: 
     const callee = calledName(call.node);
     const written = callee.kind === 'MemberAccess' ? callee.target : callee;
     const bare = written.kind === 'Identifier' ? written : undefined;
-    const [qualified] =
+    const qualified =
       name === conversionFunction && bare !== undefined
         ? variantsSharingName(context, bare.text, call.expected)
         : [];
-    if (bare !== undefined && qualified !== undefined) {
+    if (bare !== undefined && qualified.length > 0) {
       // A bare name a variant shares with a type binds to the type (§5.3), whose conversion
       // was never meant.
       context.report(checkerDiagnostics.variantSharesTypeName(bare.span, bare.text, qualified));
