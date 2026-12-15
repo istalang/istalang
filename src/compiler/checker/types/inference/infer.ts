@@ -39,6 +39,7 @@
  */
 
 import type { NodeOf } from '../../../syntax/tree/node.ts';
+import { unionStoodFor } from '../conditions/reading/open-bounds.ts';
 import type { Admits } from '../fitting/expected.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
 import type { WrittenProducer } from '../fitting/producer.ts';
@@ -469,6 +470,15 @@ export class Inference {
   /** `declared` with what has been found so far substituted. */
   substituted(declared: Type): Type {
     return substitute(declared, this.substitution(), this.#fitting);
+  }
+
+  /**
+   * The union a member parameter `declared` stands for (`T in U`, §8.1), with what this inference
+   * found substituted: `keyof(R)` as `keyof(Balance)` once `R` is; undefined for any other type.
+   */
+  memberUnionOf(declared: Type): Type | undefined {
+    const union = unionStoodFor(declared, this.#fitting);
+    return union === undefined ? undefined : this.substituted(union);
   }
 
   /**

@@ -21,6 +21,7 @@ import {
 import { memberUnionOf } from '../../../types/conditions/reading/guarantees.ts';
 import { misfitOf } from '../../../types/fitting/fit/index.ts';
 import { isPlaceholder } from '../../../types/inference/variables.ts';
+import { unaliased } from '../../../types/parts/spellings.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { argumentListText } from '../../applying/argument-fit.ts';
@@ -203,10 +204,16 @@ function explainMisfits(
   misfits: readonly Misfit[],
 ): void {
   const before = context.checker.errorCount();
-  for (const { index, expected } of misfits) {
+  for (const { index, expected, memberOf } of misfits) {
     const argument = request.arguments[index];
-    if (argument !== undefined) {
+    if (argument === undefined) {
+      continue;
+    }
+    const found = argument.literal ?? argument.type;
+    if (memberOf === undefined || found === undefined) {
       explainMisfit(context, argument, expected);
+    } else {
+      context.report(noMemberReport(argument.node.span, { expected, union: memberOf, found }));
     }
   }
   if (context.checker.errorCount() === before) {
@@ -231,6 +238,32 @@ function explainMisfit(context: BodyContext, argument: WrittenArgument, expected
     // Checked on its own, as nothing the scope holds tells it what to be.
     context.expectSettled(node, expected);
   }
+}
+
+/**
+ * The report that an argument gave a member parameter `expected` (`K in U`) none of the members
+ * of `union`, `U` as the call settled it, which it names spelled and listed: `keyof(Balance)` as
+ * `"days" | "person"`, or keys not known yet (§8.1); `found` is the argument's type as written, a
+ * literal's own.
+ */
+function noMemberReport(
+  at: AnchoredSpan,
+  {
+    expected,
+    union,
+    found,
+  }: { readonly expected: Type; readonly union: Type; readonly found: Type },
+): Diagnostic<AnchoredSpan> {
+  const spelled = typeText(union);
+  const members = unaliased(union);
+  // Keys of a struct not known yet are opaque (§5.2): no list says which they are.
+  const listed = members.kind === 'keys' ? "keys this call doesn't know yet" : typeText(members);
+  return checkerDiagnostics.noMemberArgument(
+    at,
+    typeText(expected),
+    spelled === listed ? spelled : `${spelled}, ${listed}`,
+    typeText(found),
+  );
 }
 
 /** The report that an argument gave a member parameter several members of its union (§8.1). */

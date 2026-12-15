@@ -195,7 +195,11 @@ describe('member parameters (§8.1)', () => {
   it.each([
     ['a literal of a literal member', 'describe("draft")', []],
     ['a value of one member', 'describe(sent)', []],
-    ['a literal outside the union', 'describe("other")', [checkerDiagnostics.typeMismatch.code]],
+    [
+      'a literal outside the union',
+      'describe("other")',
+      [checkerDiagnostics.noMemberArgument.code],
+    ],
     [
       'a value of several members',
       'describe(status)',
@@ -215,6 +219,29 @@ describe('member parameters (§8.1)', () => {
       `  _ = ${call}`,
     ].join('\n');
     expect(reportedErrors(main)).toEqual(codes);
+  });
+
+  it.each([
+    [
+      "names the keys a struct's settle to, and the literal as written",
+      'fn use(t: Table<Balance>) -> Int: t.eq("persn", "u1")',
+      `'K' stands for one member of keyof(Balance), "days" | "person", and "persn" is none of them (§8.1).`,
+    ],
+    [
+      'says when the keys are not known yet',
+      'fn use<R: { [_]: Encodable }>(t: Table<R>) -> Int: t.eq("person", 1)',
+      `'K' stands for one member of keyof(R), keys this call doesn't know yet, and "person" is none of them (§8.1).`,
+    ],
+  ])('an argument outside the union %s', (_case, use, message) => {
+    const keyed = [
+      "import Encodable from '/std/json'",
+      'struct Table<R> { _key: String }',
+      'struct Balance { person: String, days: Int }',
+      'fn eq<R: { [_]: Encodable }, K in keyof(R)>(self: Table<R>, field: K, value: R[K]) -> Int: 0',
+      use,
+    ].join('\n');
+    const { diagnostics } = diagnosedAt(stdProgramOf({ 'main.ista': keyed }), 'main.ista');
+    expect(diagnostics.map((diagnostic) => diagnostic.message)).toEqual([message]);
   });
 });
 
