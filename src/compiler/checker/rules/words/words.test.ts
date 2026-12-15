@@ -109,6 +109,16 @@ fn keeps(esc n: Int | Thunk<Int>, b: Box): b->v = n
     }
   });
 
+  it('is no keep where a tuple or array holding a function is returned as given (§6.1)', () => {
+    const thunk = 'type Thunk<T> = inert fn() -> T\n';
+    expect(reported(`${thunk}fn p(x: (Int, Thunk<Int>)) -> (Int, Thunk<Int>): x`)).toEqual(
+      reportedNothing,
+    );
+    expect(reported(`${thunk}fn p(x: Array<Thunk<Int>>) -> Array<Thunk<Int>>: x`)).toEqual(
+      reportedNothing,
+    );
+  });
+
   it('is no escape where only a lambda that runs during the call calls it', () => {
     const throughMap =
       'fn each(f: fn(Int) -> Int, xs: Array<Int>) -> Array<Int>: xs.map(fn x: f(x))';

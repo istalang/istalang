@@ -99,14 +99,17 @@ export interface Emitting {
    * Definition takes another (docs/work/done/ir-first/contracts.md), meaning the same.
    */
   readonly order?: readonly number[];
-  /** How each entry's registers are named: by index unless it says (registers/names.ts). */
+  /**
+   * How each entry's registers are named: sharing names, as what runs, unless a reader of the
+   * code asks for each by its index (registers/names.ts).
+   */
   readonly naming?: RegisterNaming;
 }
 
 /** The code of `definition`, emitted as `emitting` says. */
 export function emitProgram(
   definition: Definition,
-  { order = [...definition.functions.keys()], naming = 'indexed' }: Emitting = {},
+  { order = [...definition.functions.keys()], naming = 'shared' }: Emitting = {},
 ): EmittedProgram {
   const { functions } = definition;
   const body: string[] = [];

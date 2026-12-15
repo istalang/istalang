@@ -381,3 +381,19 @@ This is a second opinion; validate before acting.
   barely exercise.
 - **Layered fixes.** P11a layered a second ordering fix (bare-last, `38c22bc9e`) over the first (condition
   tiers, `5361204e9`) without removing the first once the second alone sufficed.
+
+## Re-review 5 (8a8309b9b..51f859da1)
+
+```
+VERDICT: approve
+```
+
+Every must-fix from re-review 4 is fixed:
+- `definition/analysis/register-facts.ts` is the one home of register uses (`writtenGoingOn`), the pinned set,
+  `liveAfter` and `liveAtWritesOf`. The optimizer, coalescing, `unwinding.ts` and `names.ts` all read it;
+  `names.ts` adds only the naming-specific rules (same-instruction, at-start).
+- `emit` defaults to `shared` names, so tests run what ships, and the redundant sweep row is gone.
+- The union's open members have one ordering (`catchAllLast`), and the `meetsCondition` seam is removed.
+- `isBareOpen` is shared, `bodyValueOf` goes through `outcomeOf`, and §6.1's wording is fixed.
+- The `esc` asymmetry is pinned by a test and stated in the spec.
+- `instructions/index.ts` is down to 270 lines, `places.ts` split out by concern.
