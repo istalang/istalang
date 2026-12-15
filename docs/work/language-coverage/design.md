@@ -24,7 +24,7 @@ whose only assertion is diagnostic codes/spans, a run value or a run outcome is 
 lives in the tree. A test that calls a compiler unit's own API (a checker function, a lowering
 table, the LSP, the host API from TS) stays beside that unit as `*.test.ts`. Exception: a std
 module's tests (ch 19) stay beside the module (`src/stdlib/<name>/<name>.test.ista`, run by
-`test:std`); the sections ratchet counts them.
+`test:std`); the sections ratchet counts them. Their reject and whole-program files still go in the tree, under `19-standard-library/`.
 
 Moved in, with nothing language-level left behind: `test/corpus/` programs, `test/suites/*.test.ista`,
 `test/regressions/*.ista`, `test/cyclic-programs/` (P1a); the TS language-level tests, per chapter
