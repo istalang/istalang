@@ -1,0 +1,60 @@
+#@ from: go test/chan/doubleselect.go
+#@ spec: §15.4
+# Several receivers each racing two inboxes in a `select` (§15.3, §15.4): each message goes to
+# exactly one receiver, so none is lost or received twice, and a receive that loses consumes nothing
+# a waiting receiver would have got. When several wait, the one that waited longest gets the next
+# message, so the work spreads over all of them.
+
+import Inbox from '/std/inbox'
+import assertEq, failing, Suite, Test, test from '/std/testing'
+
+struct Got { receiver: Int, message: Int }
+
+ista async fn receiver(
+  name: Int
+  a: Inbox<Int>
+  b: Inbox<Int>
+  got: Shared<Array<Got>>
+  done: Slot<Unit>
+  total: Int
+):
+  while true:
+    const message = await select:
+      case a.receive() as x: x
+      case b.receive() as y: y
+    got->value = [...got->value, Got{receiver: name, message}]
+    if got->value.length() == total:
+      await done.put(())
+
+ista async fn spread(total: Int) -> (Array<Int>, Array<Int>):
+  const a = Inbox.create<Int>()
+  const b = Inbox.create<Int>()
+  const empty: Array<Got> = []
+  const got = new Shared{value: empty}
+  const done = Slot.create<Unit>()
+  const first = receiver(0, a, b, got, done, total)
+  const second = receiver(1, a, b, got, done, total)
+  const third = receiver(2, a, b, got, done, total)
+  for n in 0..total:
+    if n % 2 == 0:
+      a.send(n)
+    else:
+      b.send(n)
+  await done.take()
+  let messages = got->value.map(fn(each): each.message)
+  messages.sort()
+  let perReceiver = [0, 0, 0]
+  for each in got->value:
+    perReceiver[each.receiver] += 1
+  (messages, perReceiver)
+
+@Suite{"many receivers"}
+fn suite() -> Array<Test>: [
+  failing(
+    "B651: a receive found ready that loses a select discards its message, so receivers lose messages and wait forever"
+    test(
+      "each message goes to exactly one receiver, the longest waiting getting the next"
+      async fn(): assertEq(await spread(30), ([...0..30], [10, 10, 10]))
+    )
+  )
+]

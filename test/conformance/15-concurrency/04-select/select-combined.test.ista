@@ -1,0 +1,73 @@
+#@ spec: §12
+# A `select` (§15.4) in generic and failing code: a function generic over its kind races futures of
+# that kind as any code of it would, its type parameter deciding the cases' type; a case bound to a
+# `Result` hands it to `?` and `try` as any value (§12), the error leaving the function and the
+# losing case released as on any exit; and a losing case's call blocked in a `try` is disposed at
+# its await, its handler called with `Cancelled` after the work's own cleanups, before the winner's
+# body runs.
+
+import * as time from '/std/time'
+import assertEq, Suite, Test, test from '/std/testing'
+
+K async fn race<K in Persistence, T>(a: Future<T, K>, b: Future<T, K>) -> T:
+  await select:
+    case a as x: x
+    case b as y: y
+
+ista async fn racedGenerically() -> (Int, String):
+  const ints = Slot.create<Int>()
+  const never = Slot.create<Int>()
+  await ints.put(4)
+  const texts = Slot.create<String>()
+  const silent = Slot.create<String>()
+  await texts.put("b")
+  (await race(never.read(), ints.read()), await race(texts.read(), silent.read()))
+
+ista async fn attempt(s: Slot<Result<Int, String>>) -> Result<Int, String>:
+  const got = await select:
+    case s.read() as r: r
+    case time.delay(1h): Err("timeout")
+  Ok(got? + 1)
+
+ista async fn propagated() -> (Result<Int, String>, Result<Int, String>, Int):
+  const ok = Slot.create<Result<Int, String>>()
+  await ok.put(Ok(1))
+  const failed = Slot.create<Result<Int, String>>()
+  await failed.put(Err("no"))
+  const recovered = await try { await attempt(failed) } catch fn(_): 2
+  (await attempt(ok), await attempt(failed), recovered)
+
+fn note(log: Shared<Array<String>>, text: String):
+  log->value = [...log->value, text]
+
+ista async fn blocked(log: Shared<Array<String>>) -> Result<Int, String>:
+  const cleanup = onExit(fn(): note(log, "work cleaned up"))
+  await time.delay(1h)
+  Ok(1)
+
+ista async fn tried(log: Shared<Array<String>>) -> Int:
+  await try { await blocked(log) } catch fn(_): { note(log, "handler called"); 0 }
+
+ista async fn losingTry() -> Array<String>:
+  const empty: Array<String> = []
+  const log = new Shared{value: empty}
+  await select:
+    case time.delay(1ms): note(log, "winner runs")
+    case tried(log): note(log, "never")
+  clone(log->value)
+
+@Suite{"select combined"}
+fn suite() -> Array<Test>: [
+  test(
+    "a function generic over its kind and its value type races futures as its caller's code would"
+    async fn(): assertEq(await racedGenerically(), (4, "b"))
+  )
+  test(
+    "a case bound to a Result hands its error to ? and try"
+    async fn(): assertEq(await propagated(), (Ok(2), Err("no"), 2))
+  )
+  test(
+    "a losing case's try is disposed at its await, its handler called after the work's cleanups"
+    async fn(): assertEq(await losingTry(), ["work cleaned up", "handler called", "winner runs"])
+  )
+]
