@@ -1,0 +1,33 @@
+# A recursive alias whose body is another alias of its group, written as one or reached through a
+# type `match`, is that alias: it checks and runs as that type (spec §4.6).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+type A = B
+
+type B = Int | Array<A>
+
+fn takeWritten(a: A) -> Int: 7
+
+type Id<T> = match T:
+  case _: T
+
+type C = Id<D>
+
+type D = Int | Array<C>
+
+fn takeThroughMatch(c: C) -> Int: 7
+
+type Wrap<T> = match T:
+  case _: Int | Array<T>
+
+type E = Wrap<E>
+
+fn takeGivenItself(e: E) -> Int: 7
+
+@Suite{"recursive forwarding"}
+fn suite() -> Array<Test>: [
+  test("an alias written as another of its group is that alias", fn(): assertEq(takeWritten([1, [2, [3]]]), 7))
+  test("an alias reached through a type match is that alias", fn(): assertEq(takeThroughMatch([1, [2, [3]]]), 7))
+  test("an alias reached through a type match given itself is that alias", fn(): assertEq(takeGivenItself([1, [2, [3]]]), 7))
+]

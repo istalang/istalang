@@ -1,0 +1,54 @@
+# A condition is written with `:`, `in`, `and` and `{}`; the removed spellings, `is` in a bound, a
+# shape's field, an `infer` and an associated type, and a bare `struct` in a bound, a case or a type
+# argument, are reported once each, read as their new spelling (spec §8.5).
+
+trait A {}
+
+trait C {}
+
+struct Box<T> { value: T }
+
+fn isBound<T is A>(t: T): 1
+#~^ 2400 `is`
+
+fn isAfterIn<U, S in U is C>(s: S): 1
+#~^ 2400 `is`
+
+fn isInShape<S: { a is C }>(s: S): 1
+#~^ 2400 `is`
+
+type IsInInfer<T> = match T:
+  case Box<infer V is C>: V
+  #~^ 2400 `is`
+  case _: 1
+
+type BareStruct<T> = match T:
+  case struct: 1
+  #~^ 2401 `struct`
+  case _: 2
+
+trait Named { fn name(self: Self) -> String }
+
+fn isStruct<T is struct { x: Int }>(t: T) -> Int: 0
+#~^ 2400 `is`
+
+type Status = "draft" | "sent"
+
+fn isInUnion<S in Status is Named>(s: S) -> Int: 0
+#~^ 2400 `is`
+
+fn isField<S: { x is Int }>(s: S) -> Int: 0
+#~^ 2400 `is`
+
+trait Holds:
+  type Key is Named
+  #~^ 2400 `is`
+
+fn bareIsStruct<T is struct>(t: T) -> Int: 0
+#~^ 2400 `is` #~^ 2401 `struct`
+
+fn bareStructBound<T: struct>(t: T) -> Int: 0
+#~^ 2401 `struct`
+
+type BareArgument = Array<struct>
+#~^ 2401 `struct`

@@ -1,0 +1,136 @@
+# The relations run as programs, lowering included: a merged covariant union rebuilds a member below
+# the other; a merged `any` and function order call through; a struct's keys merged into `String`;
+# union members matched as a set; a recursive union whose members merge once closed; a generic
+# union that merges once instantiated, its member converted or entered by a conversion; one join of
+# `Int`, `(Int,)` and `((Int,),)` the least wrapped, whatever the order; and `??` joining its two
+# sides (spec §4.2, §8.1).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Box<T> { v: T }
+
+fn lit(a: Box<"s"> | Box<String>) -> String: a.v
+
+fn show(x: Box<Int> | Box<Int | String>) -> String:
+  match x.v:
+    case Int as i: "i" + i.toString()
+    case String as s: s
+
+fn covariant() -> String:
+  const s: Box<"s"> = Box{v: "s"}
+  const one: Box<Int> = Box{v: 1}
+  lit(s) + lit(Box{v: "t"}) + show(one) + show(Box<Int | String>{v: "q"})
+
+trait A:
+  fn a(self: Self) -> Int
+
+trait B:
+  fn b(self: Self) -> Int
+
+struct X { n: Int }
+
+fn a(self: X) -> Int: self.n
+
+fn b(self: X) -> Int: 2
+
+struct Y { n: Int }
+
+fn a(self: Y) -> Int: self.n * 10
+
+fn use(x: any(A & B) | any(A)) -> Int: x.a()
+
+fn call(f: (sendable fn() -> Int) | (fn() -> Int)) -> Int: f()
+
+fn hundred() -> Int: 100
+
+fn merged() -> Int:
+  let k = 1000
+  k = k + 1
+  use(X{n: 1}) + use(Y{n: 3}) + call(hundred) + call(fn(): k)
+
+struct P { x: Int, yy: Int }
+
+fn takeString(s: String) -> String: s
+
+fn names<S: {}>(s: S) -> String:
+  let out = ""
+  for K in keyof(S):
+    const u: String | keyof(S) = K
+    out = out + takeString(u)
+  out
+
+fn take<T, U>(s: Shared<Box<T> | Array<U>>) -> String:
+  match s->value:
+    case Box<T> as b: "box"
+    case Array<U> as a: "arr" + a.length().toString()
+
+fn keysAndSets() -> String:
+  const one = new Shared<Array<Int> | Box<String>>{value: [1, 2]}
+  const two = new Shared<Box<String> | Array<Int>>{value: Box{v: "x"}}
+  names(P{x: 1, yy: 2}) + take(one) + take(two)
+
+type L = (Int, L) | (Int?, L) | None
+
+fn len(l: L) -> Int:
+  match l:
+    case (n, rest): 1 + len(rest)
+    case None: 0
+
+fn closedUnion() -> Int:
+  const l: L = (1, (none, (3, none)))
+  len(l)
+
+fn wrap<T>(x: Box<T>) -> Box<T> | Box<Int?>: x
+
+fn each<T>(xs: Array<T>) -> Array<T> | Array<Int?>: xs
+
+struct Q<T> { x: T }
+
+fn tupled<T>(x: T) -> (T,) | (Int?,): x
+
+fn shaped<T>(p: Q<T>) -> { x: T } | { x: Int? }: p
+
+fn boxed<T>(x: Box<T>) -> (Box<T>,) | (Box<Int?>,): x
+
+fn listed<T>(p: Q<T>) -> Array<{ x: T } | { x: Int? }>: [p]
+
+fn pickABC(i: Int, a: Int, b: (Int,), c: ((Int,),)) -> Int:
+  const v = match i:
+    case 0: a
+    case 1: b
+    case _: c
+  v.0
+
+fn pickCAB(i: Int, a: Int, b: (Int,), c: ((Int,),)) -> Int:
+  const v = match i:
+    case 0: c
+    case 1: a
+    case _: b
+  v.0
+
+fn pickBCA(i: Int, a: Int, b: (Int,), c: ((Int,),)) -> Int:
+  const v = match i:
+    case 0: b
+    case 1: c
+    case _: a
+  v.0
+
+fn digits(pick: fn(Int, Int, (Int,), ((Int,),)) -> Int) -> String:
+  [0, 1, 2].map(fn(i: Int) -> String: pick(i, 1, (2,), ((3,),)).toString()).join("")
+
+fn orElse(x: "a"?) -> String: x ?? "b"
+
+@Suite{"relations"}
+fn suite() -> Array<Test>: [
+  test("a merged covariant union rebuilds a member below the other", fn(): assertEq(covariant(), "sti1q"))
+  test("a merged any and function order call through", fn(): assertEq(merged(), 1132))
+  test("a struct's keys merge into String, and union members match as a set", fn(): assertEq(keysAndSets(), "xyyarr2box"))
+  test("a recursive union's members merge once it is closed", fn(): assertEq(closedUnion(), 3))
+  test("a generic union merging once instantiated converts its member", fn(): assertEq((wrap<Int>(Box{v: 4}).v ?? -1) + (each<Int>([20])[0] ?? -1), 24))
+  test(
+    "a generic union merging once instantiated lays out a member entered by a conversion"
+    fn(): assertEq((tupled<Int>(1).0 ?? -1) + (shaped<Int>(Q{x: 20}).x ?? -1) + (boxed<Int>(Box{v: 300}).0.v ?? -1) + (listed<Int>(Q{x: 4000})[0].x ?? -1), 4321)
+  )
+  test("one join is the least wrapped type, whatever the order", fn(): assertEq((digits(pickABC), digits(pickCAB), digits(pickBCA)), ("123", "312", "231")))
+  test("?? joins its two sides", fn(): assertEq(orElse(none) + orElse("a"), "ba"))
+]

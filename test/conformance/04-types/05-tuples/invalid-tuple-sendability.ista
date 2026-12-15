@@ -1,0 +1,7 @@
+# A tuple is sendable only when every element is (spec §4.5, §7.4).
+
+fn needSendable<T: Sendable>(x: T) -> T: x
+
+ista fn holdsSlot(s: Slot<Int>):
+  _ = needSendable((1, s))
+  #~^ 5101 `needSendable((1, s))`

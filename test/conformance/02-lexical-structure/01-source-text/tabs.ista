@@ -1,0 +1,21 @@
+# Indentation is spaces only: a tab in a line's leading whitespace is refused, once per line at its
+# first tab, while a tab between tokens, on a comment-only line or on a blank line is whitespace
+# (spec §2.1).
+
+fn tabbed() -> Int:
+	return 1
+#~^ 1010 `	`
+
+fn mixed() -> Int:
+  	  return 2
+#~^ 1010 `	`
+
+fn twice() -> Int:
+		return 3
+#~^ 1010 `	`
+
+fn between() -> Int:
+  const x =	1
+	# a comment-only line
+	
+  x

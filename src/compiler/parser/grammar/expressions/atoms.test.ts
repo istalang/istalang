@@ -4,9 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { reportedOnce } from '../../../../foundation/diagnostics/diagnostic.test-kit.ts';
-import { parserDiagnostics } from '../../diagnostics.ts';
-import { dumpClean, reported } from '../../parse.test-kit.ts';
+import { dumpClean } from '../../parse.test-kit.ts';
 
 describe('literals and names', () => {
   it.each([
@@ -62,12 +60,6 @@ describe('arrays and maps', () => {
   ])('parses %j', (text, tree) => {
     expect(dumpClean('expression', text)).toBe(tree);
   });
-
-  it('reports a map literal that mixes in a plain element, at the element', () => {
-    expect(reported('expression', '["a": 1, 2]')).toEqual(
-      reportedOnce(parserDiagnostics.mixedCollection.code, '2'),
-    );
-  });
 });
 
 describe('comprehensions', () => {
@@ -88,14 +80,5 @@ describe('comprehensions', () => {
     ['[\n  for x in xs:\n    x\n]', '(Comprehension [(NamePattern [x] [])] xs _ x)'],
   ])('parses %j', (text, tree) => {
     expect(dumpClean('expression', text)).toBe(tree);
-  });
-
-  it.each([
-    ['[for x xs: x]', 'xs'],
-    ['[for x in xs 1]', '1'],
-  ])('reports the missing keyword or colon in %j once', (text, spanText) => {
-    expect(reported('expression', text)).toEqual(
-      reportedOnce(parserDiagnostics.expected.code, spanText),
-    );
   });
 });

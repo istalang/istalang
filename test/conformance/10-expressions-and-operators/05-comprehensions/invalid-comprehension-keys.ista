@@ -1,0 +1,8 @@
+# A struct comprehension's brackets hold its loop's key, a name (spec §10.5).
+
+struct P { a: Int, b: Int }
+
+fn keyed(p: P) -> P:
+  return P:
+    for k, v in ...p: ["x"]: v
+    #~^ 2033 ``  `` #~^ 2001 `"x"` #~^ 2001 `"x"` #~^ 2001 `"x"` #~^ 5001 `"x"` #~^ 2032 `]: v`

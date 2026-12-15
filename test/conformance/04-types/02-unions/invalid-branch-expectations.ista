@@ -1,0 +1,10 @@
+# Branches whose expected type is known whole agree on it, so the one that doesn't fit is reported
+# once, against it, even a call the scope still infers (spec §4.2).
+
+fn id<T>(x: T) -> T: x
+
+fn f(c: Bool) -> String: if c: id(1) else: "ok"
+#~^ 5001 `id(1)`
+
+fn g(c: Bool) -> Int | String: if c: id(1) else: true
+#~^ 5001 `true`

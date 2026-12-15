@@ -1,0 +1,26 @@
+# A field written through a generic meet is written in the instance it runs; and JSON read as a
+# meet over a difference is the difference its instance is, refusing what it takes out
+# (spec §4.2, §8.1).
+
+import * as json from '/std/json'
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn set<S: { a: exactly Int }>(s: S) -> S:
+  let y = s
+  y.a = 2
+  y
+
+struct P { a: Int, b: Int }
+
+fn written<T: { a: exactly Int }, U: { a: exactly Int }>(x: T & U) -> Int: set(x).a
+
+fn read<T>(text: String) -> String:
+  match json.parse<T & ((Int, Int) - (0, 0))>(text):
+    case Ok(v): "read"
+    case Err(e): "refused"
+
+@Suite{"through parts"}
+fn suite() -> Array<Test>: [
+  test("a field written through a generic meet is written in the instance", fn(): assertEq(written<P, P>(P{a: 1, b: 3}), 2))
+  test("JSON is read as the difference its instance is", fn(): assertEq(read<(Int, Int)>("[1,0]") + read<(Int, Int)>("[0,0]"), "readrefused"))
+]

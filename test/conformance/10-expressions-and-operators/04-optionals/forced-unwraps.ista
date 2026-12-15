@@ -1,0 +1,4 @@
+# `!` panics on `none`, so a forced unwrap is warned of, naming `??`, `is` and `match` (spec §10.4).
+
+fn forced<T>(x: T?) -> T: x!
+#~^ 5411 `x!`

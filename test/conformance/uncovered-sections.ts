@@ -10,17 +10,11 @@ export const uncoveredSections: readonly (readonly [section: string, reason: str
   // 01-overview
   ['01-overview/00-overview', 'an overview, stating no rule of its own'],
   // 02-lexical-structure
-  ['02-lexical-structure/01-source-text', 'not covered yet (p3a)'],
   // 03-literals-and-values
-  ['03-literals-and-values/02-indented-values', 'not covered yet (p3a)'],
   // 04-types
-  ['04-types/04-type-annotations', 'not covered yet (p3a)'],
   // 07-variables-and-references
   // 08-generics-and-traits
-  ['08-generics-and-traits/05-type-conditions', 'not covered yet (p3d)'],
   // 10-expressions-and-operators
-  ['10-expressions-and-operators/01-blocks', 'not covered yet (p3f)'],
-  ['10-expressions-and-operators/03-precedence', 'not covered yet (p3f)'],
   // 13-modules-and-packages
   // 17-programs-and-the-host
 ];

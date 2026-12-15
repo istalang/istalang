@@ -1,0 +1,149 @@
+# A difference written in a type checks and runs, laid out as its left side: it takes what its left
+# side holds but its right side, a literal a conversion makes one it doesn't hold too; it reads a
+# value, an item and a field through its left side; it lays out a field and a payload, generic ones
+# and module constants as its left side, alike in a generic body and at its instance; it goes into
+# an `any`, a collection and a generic function as its left side; a union holding it calls a trait
+# function on it as on its left side and takes a literal into it; and a recursive alias holding one
+# reduces once its parameter is known (spec §4.2, §4.3).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn retryable(code: Int - 0) -> Bool: code >= 500
+
+fn tupled(code: (Int,) - (0,)) -> Int: code.0
+
+fn convertedLiteral() -> Int:
+  const c: Int - 0 = (503,)
+  if retryable(c): tupled(3) else: 0
+
+fn describe(x: any(Stringable) - Int) -> String: x.toString()
+
+fn first(t: (Int, Int) - (0, 0)) -> Int: t.0
+
+fn second(t: ((Int, Int) - (0, 0))?) -> Int: t?.1 ?? 0
+
+fn items() -> Int:
+  const p: (Int, 2) = (1, 2)
+  first(p) * 10 + second(p)
+
+struct P { a: Int, b: String }
+
+struct Box<T> { v: T }
+
+fn named(x: P? - None) -> String: x.b
+
+fn boxed(x: Box<Int>? - None) -> Int: x.v
+
+fn nested(t: ((Int, Int), String) - ((0, 0), "")) -> Int: t.0.1
+
+fn fields() -> String:
+  const t: ((Int, 3), String) = ((1, 3), "s")
+  `${named(P{a: 1, b: "y"})}${boxed(Box{v: 5})}${nested(t)}`
+
+struct Failure { code: Int - 0 }
+
+enum Outcome:
+  Failed(code: Int - 0)
+  Done
+
+fn codeOf(o: Outcome) -> Int:
+  match o:
+    case Failed(code): code
+    case Done: 0
+
+fn present<T>(x: T - None) -> T: x
+
+fn kept<T>(x: T - None) -> T - None: x
+
+struct Kept<T> { v: T - None }
+
+enum Held<T>:
+  Some(x: T - None)
+
+fn heldOf(h: Held<Int?>) -> Int:
+  match h:
+    case Some(x): x
+
+fn genericLayout() -> Int:
+  const h: Held<Int?> = Held.Some(x: 3)
+  Kept<Int?>{v: 4}.v + heldOf(h)
+
+fn id<T>(x: T) -> T: x
+
+fn leftSide() -> String:
+  const c: Int - 0 = 7
+  const xs: Array<Int - 0> = [c, 3]
+  const s: any(Stringable) = c
+  s.toString() + String(id(c) + xs[1])
+
+fn shown(u: (Int - 0) | String) -> String: u.toString()
+
+fn bound<T: Stringable>(u: T) -> String: u.toString()
+
+fn passed(u: (String - "") | Int) -> String: bound(u)
+
+fn written(u: (Int - 0) | Bool) -> String: `${u}`
+
+fn width(v: Int - 0 | String) -> Int:
+  match v:
+    case String: 0
+    case _: 4
+
+fn unionLiteral() -> Int:
+  const c: (Int - 0)? = 3
+  const d: Int - 0 | String = 4
+  (c ?? 0) + width(d)
+
+type L<T> = (T & any(Stringable), L<T>)?
+
+type D<T> = (T - None, D<T>)?
+
+fn total(l: L<Int>) -> Int:
+  match l:
+    case (h, t): h + total(t)
+    case _: 0
+
+fn count(d: D<Int?>) -> Int:
+  match d:
+    case (h, t): h + count(t)
+    case _: 0
+
+const a: (Int - 0)? = none
+
+const b: Int? - 0 = 2
+
+const d: (Int - 0)? = 2
+
+fn orOne(x: (Int - 0)?) -> Int: x ?? 1
+
+const c: (Int - 0)? = 2
+
+type NonZeros = (Int - 0, NonZeros)?
+
+const l: NonZeros = (3, (4, none))
+
+fn sum(l: NonZeros) -> Int:
+  match l:
+    case (h, t): h + sum(t)
+    case _: 0
+
+@Suite{"differences"}
+fn suite() -> Array<Test>: [
+  test("takes what its left side holds but its right side", fn(): assertEq(retryable(503), true))
+  test("takes a literal a conversion makes one its right side doesn't hold", fn(): assertEq(convertedLiteral(), 3))
+  test("reads a value through its left side", fn(): assertEq(describe("a") + describe(true), "atrue"))
+  test("reads an item through its left side's tuple", fn(): assertEq(items(), 12))
+  test("reads a field through its left side's struct, a generic one and a nested tuple's item", fn(): assertEq(fields(), "y53"))
+  test("lays out a field and a payload as its left side", fn(): assertEq(Failure{code: 7}.code + codeOf(Outcome.Failed(code: 5)), 12))
+  test("agrees on its layout in a generic body and at the instance", fn(): assertEq((present<Int?>(5) ?? 0) + kept<Int?>(2), 7))
+  test("lays out a generic field and payload of T - None at Int? as an Int", fn(): assertEq(genericLayout(), 7))
+  test("goes into an any, a collection and a generic function as its left side", fn(): assertEq(leftSide(), "710"))
+  test(
+    "a union holding it calls a trait function on it as on its left side"
+    fn(): assertEq(shown(3) + shown("a") + passed("b") + passed(4) + written(5) + written(true), "3ab45true")
+  )
+  test("a union holding it takes a literal into it", fn(): assertEq(unionLiteral(), 7))
+  test("a recursive alias holding one reduces once its parameter is known", fn(): assertEq(total((1, (2, none))) * 10 + count((3, (4, none))), 37))
+  test("module constants of unions holding one are laid out", fn(): assertEq((a ?? 1) * 100 + (b ?? 1) * 10 + orOne(d), 122))
+  test("a module constant of a recursive alias holding one is laid out", fn(): assertEq((c ?? 0) + sum(l), 9))
+]

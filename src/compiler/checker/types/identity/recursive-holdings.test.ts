@@ -1,10 +1,9 @@
 /**
- * A recursive union in a union (§4.2, §4.6, proposal 5 §2): its members join the union, so through a
- * chain of recursive aliases, each naming the one before in its union, every alias is one type, a
- * value of the innermost member goes into the outermost union wherever a value goes (a constant, a
- * return, an argument, a literal's item, a generic function's body), and type patterns select it at
- * every level. Each case runs, since a value put through the wrong variants checks but reads back
- * wrong.
+ * A recursive union in a union (§4.2, §4.6, proposal 5 §2), over generated chains of recursive
+ * aliases, each naming the one before in its union: every alias is one type, a value of the
+ * innermost member goes into the outermost union wherever a value goes, and type patterns select it
+ * at every level. Each case runs, since a value put through the wrong variants checks but reads
+ * back wrong. The fixed cases are conformance tests (test/conformance/04-types/06-type-aliases/).
  */
 
 import fc from 'fast-check';
@@ -61,43 +60,6 @@ function readersOf(depth: number): string {
 }
 
 describe('a member of a recursive union flattened into a recursive union', () => {
-  const forest = lines('type Tree = Int | Array<Tree>', 'type Forest = Tree | Array<Forest>');
-
-  it('goes into the outer union in a constant, a return, an argument and a literal item', async () => {
-    const declarations = lines(
-      forest,
-      'const e: Forest | String = 7',
-      'fn returned() -> Forest | String: 7',
-      'fn passed(x: Forest | String) -> Forest | String: x',
-      'fn read(x: Forest | String) -> Int:',
-      '  match x:',
-      '    case Int as n: return n',
-      '    case _: return 0',
-      'fn items() -> Int:',
-      '  const xs: Array<Forest | String> = [7, "a"]',
-      '  return read(xs[0])',
-    );
-    expect(reported(declarations)).toEqual(reportedNothing);
-    expect(
-      await mainGives(
-        'Int',
-        'return read(e) + read(returned()) + read(passed(7)) + items()',
-        declarations,
-      ),
-    ).toBe(28);
-  });
-
-  it('merges into the union it joins, written or made by an instantiation', async () => {
-    const declarations = lines(
-      forest,
-      'fn wrap<U>(x: U) -> U | Forest | String: x',
-      'fn same(x: Forest | Int) -> Forest: x',
-      'fn isForest() -> Bool: wrap(42) is Forest',
-    );
-    expect(reported(declarations)).toEqual(reportedNothing);
-    expect(await mainGives('Bool', 'return isForest()', declarations)).toBe(true);
-  });
-
   it('is selected by type patterns at every level, through a chain of any length, one type', {
     timeout: slowTestTimeout,
   }, async () => {

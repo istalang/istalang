@@ -1,0 +1,9 @@
+# A conversion only the runtime makes, as a union's value rebuilt into a wider union inside an
+# array, computes no constant (spec §4.2, §5.1).
+
+const u: Int | String = 1
+
+const xs: Array<Int | String> = [u]
+
+const ys: Array<Int | String | Bool> = xs
+#~^ 5026 `xs`

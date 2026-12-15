@@ -1,0 +1,13 @@
+# `keyof` is reserved, so no function or variable is named it; and only the standard primitive
+# declarations use the built-in types' names (spec §2.2).
+
+fn keyof() -> Int: 1
+#~^ 2013 `fn` #~^ 2001 `keyof` #~^ 2001 `keyof` #~^ 2001 `keyof`
+
+fn local() -> Int:
+  const keyof = 1
+  #~^ 2001 `keyof` #~^ 2001 `keyof`
+  0
+
+struct String { value: Int }
+#~^ 4019 `String`
