@@ -382,6 +382,8 @@ src/
                         once on every path (ownership.ts), every lend ended once, innermost first, none open at a wait
                         (lends.ts), both over analysis/'s forward solver); analysis/ (passes over a code entry's paths,
                         over the instructions' effects: a forward solver, forward.ts, and a backward one, liveness.ts;
+                        what an entry's instructions say of its registers, which the optimizer and codegen's
+                        register names share, register-facts.ts;
                         the registers a let-go finds empty, empty-registers.ts; the blocks, dominators and loops, cfg.ts); instructions/ (the instruction set, one
                         module per family: data, control, calls, places (cells, references, call and instance variables),
                         lifetimes, suspension, and the primitive operations every backend inlines: primitive-ops.ts; what

@@ -1,17 +1,15 @@
 /**
  * Each instruction as one line of JavaScript (../entry.ts), one emitter per kind.
  *
- * - **Registers are locals,** `r<n>`. A value is held as the runtime represents it in memory
- *   (definition/values/values.ts); a handle is the runtime object itself.
+ * - **Registers are locals,** named as the entry spells them (../registers/names.ts). A value is
+ *   held as the runtime represents it in memory (definition/values/values.ts); a handle is the
+ *   runtime object itself.
  * - **Holders** (docs/arch/definition.md, "Holders"): a register's lifetime class says what keeping
  *   one takes (definition/tables/type-facts.ts `lifetimeOf`): a counted value is held and let go of
  *   by the runtime, which lets go of what loses its last holder, and a write changes it in place
  *   only while it has one; a plain value needs neither. A construction's new value is built held
  *   by its register, so no hold follows it.
- * - **Places:** a path is written as the runtime's steps (runtime/run/objects/reference.ts `Step`),
- *   a tuple's or a field's by its index, an element's by its key register, so the runtime finds the
- *   part from the node itself; it writes along a path, copying each value it reaches that
- *   something else holds.
+ * - **Places and cells** have a module of their own (places.ts).
  * - **Control** goes through the `Edges` the entry hands each line (../control/edges.ts), so a
  *   printer never knows whether its entry jumps through `pc` or is structured; an entry running on
  *   its frame record (async today) saves its registers to it at a `park` and returns.
@@ -20,80 +18,25 @@
 import type { Instruction, InstructionOf } from '../../definition/instructions/instruction.ts';
 import type { Place } from '../../definition/instructions/places.ts';
 import type { Register } from '../../definition/operands.ts';
-import { type Dictionary, isSlot } from '../../definition/tables/dictionaries.ts';
+import { isSlot } from '../../definition/tables/dictionaries.ts';
 import {
   type Building,
   builtTypeOf,
-  type CodeFunction,
-  type FunctionDefinition,
   startsExecution,
   transientRegistersOf,
 } from '../../definition/tables/functions.ts';
 import { disposeOf } from '../../definition/tables/type-facts.ts';
-import type { RunType } from '../../definition/tables/types.ts';
-import type { Value } from '../../definition/values/values.ts';
 import { type Handlers, handlerOf } from '../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { type Edges, when } from '../control/edges.ts';
 import { constantExpression, literal } from '../literal.ts';
 import { callLine } from './calls.ts';
 import { closureLiteral, operandRead, slotRead } from './dictionary-reads.ts';
-import {
-  builtInto,
-  clonedRead,
-  type EntryHolders,
-  emptiedAfter,
-  held,
-  holdsCounted,
-  letGoOf,
-  movedOut,
-  owns,
-} from './holders.ts';
+import type { EntryScope } from './entry-scope.ts';
+import { assigned, builtInto, emptiedAfter, type HolderScope, held, holdsCounted, letGoOf, movedOut, owns } from './holders.ts';
+import { placeEmitters, transientEnds } from './places.ts';
 import { primitiveExpressions } from './primitives.ts';
 
-/** What emitting one entry's instructions reads. */
-export interface EntryScope extends EntryHolders {
-  readonly index: number;
-  readonly entry: CodeFunction;
-  readonly types: readonly RunType[];
-  readonly functions: readonly FunctionDefinition[];
-  readonly constants: readonly Value[];
-  readonly dictionaries: readonly Dictionary[];
-  /** Whether the entry runs on its frame record, saving its registers where it parks. */
-  readonly onFrames: boolean;
-}
-
-/** `dst = expression`, then what its holding takes. */
-function assigned(scope: EntryScope, dst: Register, expression: string, keep: string): string {
-  return `${scope.nameOf(dst)} = ${expression};${keep}`;
-}
-
-/** A place's path as the runtime walks it (runtime/run/objects/reference.ts `Step`). */
-function pathOf(scope: EntryScope, place: Place): string {
-  const steps = place.path.map((step) => {
-    switch (step.kind) {
-      case 'tuple':
-        return `{ kind: 'tuple', index: ${step.index} }`;
-      case 'element':
-        return `{ kind: 'element', key: ${scope.nameOf(step.key)} }`;
-      default:
-        return `{ kind: 'field', index: ${operandRead(scope, step.field, String)} }`;
-    }
-  });
-  return `[${steps.join(', ')}]`;
-}
-
-/** The helper writing a place, by its root's kind (runtime/run/compiled/places.ts). */
-const storeHelpers = {
-  register: 'storeRegister',
-  cell: 'storeCell',
-  reference: 'storeReference',
-} as const satisfies Record<Place['root']['kind'], string>;
-
-/** The expression a place's root is read by, as `load` and `reference` take it. */
-function rootOf(scope: EntryScope, place: Place): string {
-  return `${literal(place.root.kind)}, ${scope.nameOf(place.root.register)}`;
-}
 
 /**
  * The type entry a value built in `dst` is: the one its slot reads where the entry is shared, else
@@ -252,47 +195,9 @@ const emitters: Handlers<EntryScope, Instruction, [at: number, edges: Edges], st
     const operators = { less: '<', lessOrEqual: '<=', greater: '>', greaterOrEqual: '>=' };
     return `${scope.nameOf(i.dst)} = ${scope.nameOf(i.comparison)} ${operators[i.relation]} 0n;`;
   },
+  ...placeEmitters,
   primitive: (scope, i) =>
     `${scope.nameOf(i.dst)} = ${primitiveExpressions[i.op](i.operands.map(scope.nameOf))};`,
-  newCell: (scope, i, at) => {
-    // A shared struct's cell holds a counted struct, though its handle may be plain.
-    const valueCounted = holdsCounted(scope, i.value);
-    const counted = holdsCounted(scope, i.dst);
-    const shared = transientRegistersOf(scope.entry).includes(i.dst);
-    const dispose = disposing(scope, i);
-    const made_ = `${scope.nameOf(i.dst)} = cell(${scope.nameOf(i.value)}, ${valueCounted}, ${counted}${dispose});${movedOut(scope, i, at)}`;
-    return shared
-      ? `${made_} shareTransient(${transient(scope, i.dst)}, ${scope.nameOf(i.dst)});`
-      : made_;
-  },
-  load: (scope, i) => {
-    const borrowed = scope.entry.registers[i.dst]?.borrowed === true;
-    return assigned(
-      scope,
-      i.dst,
-      `load(${rootOf(scope, i.place)}, ${pathOf(scope, i.place)})`,
-      borrowed ? '' : held(scope, i.dst),
-    );
-  },
-  store: (scope, i, at) => {
-    const counted = holdsCounted(scope, i.value);
-    const written = `${storeHelpers[i.place.root.kind]}(${scope.nameOf(i.place.root.register)}, ${pathOf(scope, i.place)}, ${scope.nameOf(i.value)}, ${counted})`;
-    const done = movedOut(scope, i, at);
-    return i.place.root.kind === 'register'
-      ? `${scope.nameOf(i.place.root.register)} = ${written};${done}`
-      : `${written};${done}`;
-  },
-  reference: (scope, i) =>
-    `${scope.nameOf(i.dst)} = reference(${rootOf(scope, i.place)}, ${pathOf(scope, i.place)});`,
-  lend: (scope, i) =>
-    `${scope.nameOf(i.into)} = lend(${rootOf(scope, i.place)}, ${pathOf(scope, i.place)});`,
-  // An ended lend's register is emptied where a panic unwinding past it would end it twice
-  // (codegen/registers/unwinding.ts).
-  endLend: (scope, i, at) =>
-    `endLend(${scope.nameOf(i.reference)});${emptiedAfter(scope, [i.reference], at)}`,
-  // A call sharing a transient shares it on too, so each call's `return` unshares its own.
-  transient: (scope, i, _, edges) =>
-    `${scope.nameOf(i.dst)} = sharedTransient(${transient(scope, i.dst)}); ${when(`${scope.nameOf(i.dst)} !== undefined`, edges.to(i.target))}`,
   contextConstant: (scope, i, _, edges) =>
     `${scope.nameOf(i.dst)} = contextConstant(${literal(i.name)}); ${when(`${scope.nameOf(i.dst)} !== undefined`, `${held(scope, i.dst)} ${edges.to(i.target)}`)}`,
   makeContextConstant: (scope, i) =>
@@ -337,36 +242,6 @@ const emitters: Handlers<EntryScope, Instruction, [at: number, edges: Edges], st
   letGo: (scope, i, at) => letGoOf(scope, i.registers, at),
 };
 
-/**
- * The transient in `dst` of the running instance, by its entry, its dictionary, where the entry is
- * shared, and its register: each instance of a shared entry has its own.
- */
-function transient(scope: EntryScope, dst: Register): string {
-  return `${scope.index}, cl?.dictionary, ${dst}`;
-}
-
-/**
- * What `newCell` passes to dispose of its cell: the type entry whose declared `dispose` it runs,
- * the slot's where the entry is shared; nothing for a type with none.
- */
-function disposing(scope: EntryScope, i: InstructionOf<'newCell'>): string {
-  const type = builtTypeOf(scope.entry, i);
-  if (type === undefined) {
-    return '';
-  }
-  if (isSlot(type)) {
-    return `, ${slotRead(scope, type)}`;
-  }
-  return disposeOf(scope.types, type) === undefined ? '' : `, ${String(type)}`;
-}
-
-/** Before a `return`: the transients this call shared stop being shared with calls nested later. */
-function transientEnds(scope: EntryScope): string {
-  return transientRegistersOf(scope.entry)
-    .map((each) => `unshareTransient(${transient(scope, each)}, ${scope.nameOf(each)}); `)
-    .join('');
-}
-
 /** `instruction`, at `at` of the entry `scope` emits, as a line going on through `edges`. */
 export function emitInstruction(
   scope: EntryScope,
@@ -384,4 +259,12 @@ export function emitInstruction(
 export function resumed(scope: EntryScope, park: InstructionOf<'park'>, edges: Edges): string {
   const decision = scope.nameOf(park.dst);
   return `${decision} = frame.decision; frame.decision = undefined; ${when(`${decision} === STOP`, edges.to(park.stop))}`;
+}
+
+/**
+ * What `dst` reads as `clone`'s holder of the value in `src`: a counted one through `cloned`, which
+ * gives the value held once more, or in a test build a copy of its own (proposal 25B, rule 3).
+ */
+function clonedRead(scope: HolderScope, dst: Register, src: Register): string {
+  return holdsCounted(scope, dst) ? `cloned(${scope.nameOf(src)})` : scope.nameOf(src);
 }
