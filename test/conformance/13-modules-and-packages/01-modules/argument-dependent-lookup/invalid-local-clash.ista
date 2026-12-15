@@ -1,0 +1,5 @@
+# A local function that clashes with a function from an argument's home is diagnosed at its
+# declaration (§13.1, §6.3): `trim` on a String is the strings module's.
+
+fn trim(self: String) -> String: self
+#~^ 5105 `trim`

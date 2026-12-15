@@ -1,0 +1,3 @@
+# A generic function using `+` on its type parameter, declared apart from any type it meets.
+
+fn twice<T: Addable>(x: T) -> T: x + x

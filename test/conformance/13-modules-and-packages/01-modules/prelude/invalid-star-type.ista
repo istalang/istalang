@@ -1,0 +1,7 @@
+# A type a `*` brings under a prelude name is ambiguous where it is used (§13.1); a function
+# joins the prelude's overloads instead (star-imports.test.ista).
+
+import * from './error-type'
+
+fn f(e: Error) -> Int: 1
+#~^ 4022 `Error`
