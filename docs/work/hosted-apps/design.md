@@ -33,11 +33,12 @@ const start = z.strictObject({
   function: functionId,          // the wrapper: decodes Json arguments, calls the target
   encode: instanceReference,     // the result encoder, unchanged
   target: functionId,            // the entry a closure of the start runs (its `body` for ==); what keyOf reads
+  runs: z.enum(['run', 'context']), // where a host call runs it (P3)
 });
 ```
 
-- A start's kind is derived, never stored: a target whose `mode` is ista is called into a context, any other
-  makes a run (`startsExecution` already derives from `mode`). One derivation, beside it.
+- A start's `runs` is stored: a plain `ista fn` compiles to the same `mode` as an unmarked `fn`, so the target's
+  mode can't tell a context start from a run start.
 - The start rule (`foundation/language/starts.ts`) admits, besides today's: top-level, has a body, not generic,
   by-value parameters, `ista` (sync or async), arguments `Decodable`, result `Encodable`.
 - `ista build --start <name>` accepts both kinds. `main` is optional in a Definition already; `compile` requires it
@@ -74,21 +75,24 @@ Owner: P2 (`target`, no-`main` builds); P3 (ista starts and calling them into co
 without a call:
 
 ```ts
-activate(context: string, options: ActivationOptions): Promise<Activation>
+activate(instance: string, options: ActivationOptions): Promise<Activation>   // a context or a spawned instance
 
 interface ActivationOptions {
-  call?: { id: string; start: string; arguments: Json; create?: boolean }; // id chosen by the host
-  externs: ExternBinding;  // per activation; the per-runtime HostBinding.externs is removed
-  now: Instant;            // timers due by now fire; none later is waited for
-  signal?: AbortSignal;    // the host's abort: stop at the next commit
-  budget?: Budget;         // §6, passed through to the runs
+  call?: { id: string; start: string; arguments: readonly unknown[]; create?: boolean }; // positional JSON, as a start's
+  externs?: ExternBinding; // this entry's binding (default none); HostBinding.externs and RuntimeBinding are removed
+  now?: bigint;            // overrides the binding's clock for this activation; timers due by it fire
+  signal?: AbortSignal;    // the host's abort: stop at the next commit; otherwise host answers are awaited until none is pending
+  budget?: Budget;         // §6; wins over the binding's
 }
 interface Activation extends Advanced {        // Advanced: state, spawned, logs, next timer
   answers: readonly Answer[];                  // host-made calls that ended in this activation
   waitingAt: readonly Waypoint[];              // includes jobs still owed
   ended: readonly string[];                    // instances that ended here; the host wakes their watchers
 }
-type Answer = { call: string } & ({ kind: 'returned'; value: Json } | { kind: 'panicked'; panic: PanicReport });
+type Answer = { call: string } & (
+  | { kind: 'returned'; value: unknown }
+  | { kind: 'panicked'; message: string; trace: string }
+  | { kind: 'unanswered' });                   // the instance ended with the call still running
 ```
 
 - **Structural first (own commits, before activation):** `invokeIn` takes `{program, options}` instead of reading
@@ -105,7 +109,8 @@ type Answer = { call: string } & ({ kind: 'returned'; value: Json } | { kind: 'p
   refused. The invocation persists the call id and its start's encoder in the snapshot (snapshot format bump).
 - **Effect keys:** `HostCall` gains `effect: string | undefined`, spelling (context, segment, ordinal) for calls a
   context's segment makes, the ordinal being the run's existing per-segment draw ordinal generalized to count
-  extern calls too (one counter, `runtime/run/run.ts`). Calls from live runs, jobs included, have none. `HostCall` also gains `program` (the program identity).
+  extern calls too: one counter, named for both (snapshot field included), the key served by an `effects`
+  capability beside `random`. Calls from live runs, jobs included, have none. `HostCall` also gains `program` (the program identity).
 - **§17.2:** "refuses a program whose extern … different type" becomes "a host binds each program's externs"; its
   two statements on extern constants and snapshots become one.
 - **One program identity** for a program deployed from a Definition and from a built module; a built module
@@ -151,7 +156,7 @@ writer next to them (`json-schemas.ts`); its persisted format is `definition/for
   that part's location. `locations` come from the compile-time constant walk (`ConstantForm` paths), each path
   turned into a JSON pointer by the encoder's field naming (`JsonField.key`, `_type`).
 - The schema property test validates with a maintained JSON Schema validator (a dev dependency); that is a
-  different job from P5's input validation, which uses zod.
+  different job from P5's input validation, which type-checks against `form-spec.ts`.
 
 ## 6. Run budgets (P6)
 
@@ -188,8 +193,9 @@ interface Budget { fuel?: number; snapshotBytes?: number }   // owned by P6; P3 
   refusal is never `{}`.
 - `serve`'s `show` receives the current value as `json.Json`.
 - The generator (`generator/generate.ts`, 1133 lines) is split by concern first, in its own commit. Then its input
-  is validated by a zod schema from which `form-spec.ts`'s types are inferred (zod is the root's validation
-  library; the rules aren't restated); it writes imports by module path; a cleared number/date field is
+  is validated against `form-spec.ts`'s own types: the JSON text, embedded verbatim, is type-checked as
+  `const satisfies FormDocument` with the TypeScript compiler API, errors reported at the JSON's line and column
+  (one home for the rules; zod can't express the spec's type-level relations); it writes imports by module path; a cleared number/date field is
   unanswered.
 
 ## 9. `examples/bpms-app` (P7)
