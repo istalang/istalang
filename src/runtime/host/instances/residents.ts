@@ -16,7 +16,8 @@ import { Refusal } from '../../refusal.ts';
 import type { InstanceEnd } from '../../run/instances/instances.ts';
 import type { Run } from '../../run/run.ts';
 import type { InstanceStore } from '../../store.ts';
-import { Resident, type ResidentMade, type WorldProgram } from './resident.ts';
+import type { WorldProgram } from '../program.ts';
+import { Resident, type ResidentMade } from './resident.ts';
 import { type Snapshot, snapshotFormat } from './snapshot/format.ts';
 
 /** What the residents need of their world. */
@@ -88,8 +89,7 @@ export class Residents {
 
   /** The snapshot the store keeps of `name`, if any. */
   stored(name: string): Snapshot | undefined {
-    const text = this.#seams.store.readSnapshot(name);
-    return text === undefined ? undefined : snapshotFormat.read(text);
+    return storedSnapshot(this.#seams.store, name);
   }
 
   /** The instance `name`, resident again as `snapshot`, the store's of it, says. */
@@ -134,6 +134,12 @@ export class Residents {
       watched.endWatchers.push(told);
     }
   }
+}
+
+/** The snapshot `store` keeps of the instance `name`, if any. */
+export function storedSnapshot(store: InstanceStore, name: string): Snapshot | undefined {
+  const text = store.readSnapshot(name);
+  return text === undefined ? undefined : snapshotFormat.read(text);
 }
 
 /** The refusal of a call naming an instance the store holds none of. */

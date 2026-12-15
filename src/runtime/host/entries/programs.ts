@@ -24,7 +24,7 @@ import { Future } from '../../run/objects/future.ts';
 import type { HostEntry } from '../binding.ts';
 import type { DurableWorld } from '../durable-world.ts';
 import { keptOutcome } from '../instances/answering.ts';
-import type { WorldProgram } from '../instances/resident.ts';
+import type { WorldProgram } from '../program.ts';
 import { runUntil } from '../world-driving.ts';
 import { type Activation, type ActivationOptions, activate } from './activation.ts';
 import { hostTurn } from './host-turns.ts';

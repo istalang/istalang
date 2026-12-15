@@ -6,21 +6,15 @@
 
 import { hexToBytes } from '@noble/hashes/utils.js';
 import type { InstanceReference } from '../../../definition/tables/instance-reference.ts';
-import type { KeyedTables } from '../../../definition/tables/run-tables.ts';
 import { copied } from '../../../definition/values/replacing.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import type { LogRecord, StartOptions } from '../../instance-state.ts';
-import type { CompiledProgram } from '../../run/compiled/instantiation.ts';
 import type { InstanceEnd } from '../../run/instances/instances.ts';
 import type { Invocation } from '../../run/instances/invocations.ts';
 import type { Run } from '../../run/run.ts';
+import type { WorldProgram } from '../program.ts';
 import { type Hearing, rootInvocation, unheardInvocation } from './answering.ts';
 import type { PersistedStatus, Replay, Snapshot } from './snapshot/format.ts';
-
-/** The program a world runs: the tables its run reads, the hash it is known by, its code. */
-export interface WorldProgram extends KeyedTables {
-  readonly code: CompiledProgram;
-}
 
 /**
  * What calls into a context (§17.1): the program it runs, which a context it makes runs too, and

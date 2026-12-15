@@ -20,9 +20,8 @@ import type { HostEntry } from '../binding.ts';
 import type { DurableWorld } from '../durable-world.ts';
 import { restart, terminate } from '../instances/recovery.ts';
 import type { Resident } from '../instances/resident.ts';
-import { unknownInstance } from '../instances/residents.ts';
-import type { PersistedStatus } from '../instances/snapshot/format.ts';
-import { type Snapshot, snapshotFormat } from '../instances/snapshot/format.ts';
+import { storedSnapshot, unknownInstance } from '../instances/residents.ts';
+import type { PersistedStatus, Snapshot } from '../instances/snapshot/format.ts';
 import { hostTurn } from './host-turns.ts';
 import type { Hosting } from './hosting.ts';
 import { type DeployedProgram, deployed } from './programs.ts';
@@ -37,13 +36,8 @@ export interface InstanceCalls {
 
 /** The calls a host makes on the instances of `hosting`'s runtime, each in a world of its own. */
 export function instanceCalls(hosting: Hosting): InstanceCalls {
-  const committed = (instance: string): Snapshot => {
-    const text = hosting.binding.store.readSnapshot(instance);
-    if (text === undefined) {
-      throw unknownInstance(instance);
-    }
-    return snapshotFormat.read(text);
-  };
+  const committed = (instance: string): Snapshot =>
+    storedSnapshot(hosting.binding.store, instance) ?? throwing(unknownInstance(instance));
   /** Advances the panicked `instance` as `recover` does, in a world of the call's own. */
   const recovered =
     (recover: (world: DurableWorld, resident: Resident, status: Panicked) => void) =>
