@@ -4,7 +4,7 @@ owner: toolchain
 status: active
 applies_to: src/compiler/optimizer
 last_verified: 2026-12-14
-last_updated: 2026-12-14
+last_updated: 2026-12-15
 tags: [optimizer, compiler, definition, lifetimes]
 ---
 
@@ -23,10 +23,12 @@ optimized.
 - **One coordinator.** `index.ts` runs a fixed list of transformations per code entry to a
   fixpoint, then compacts registers; it alone knows their order. Each transformation is one module
   taking a code entry and its facts and returning a code entry, knowing nothing of its neighbours.
-- **Facts are derived, never kept** (`entry-facts.ts`): owning, pinned and observable registers,
-  liveness, writers, labels and borrow chains, per version of the entry, over the Definition-level
-  analyses (`definition/analysis/`) and the effects table (`definition/instructions/effects.ts`:
-  ownership effects, `mayPanic`, `isPure`, `writtenGoingOn`). Reads and writes are `operandsOf`'s.
+- **Facts are derived, never kept** (`entry-facts.ts`): owning and observable registers and borrow
+  chains, per version of the entry, over its register facts (`definition/analysis/register-facts.ts`:
+  reads and writes, `operandsOf`'s and `writtenGoingOn`, pinned registers, writers, labels, what is
+  live after each instruction and what each write meets live), which codegen's release register
+  names read too, so a merge and a shared name rest on one set of rules; and over the effects table
+  (`definition/instructions/effects.ts`: ownership effects, `mayPanic`, `isPure`).
 - **One way to edit code** (`definition/tables/code-edits.ts`): `editedCode` replaces, deletes or
   adds instructions with every label and debug span in step; `withRegisters` renames registers. A
   label at a deleted instruction lands on the next kept one, sound because every deletable

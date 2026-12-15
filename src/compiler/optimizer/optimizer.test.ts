@@ -143,6 +143,21 @@ describe('the optimizer, on code written by hand', () => {
     ]);
   });
 
+  it("keeps a pass counter a slot read alone reads, as the read's counter", () => {
+    // Unverified: a slot read needs the dictionaries of a shared entry, which the optimizer never
+    // reads; what it reads is that the slot read reads its counter (operandsOf).
+    const entry = codeEntry(
+      [int, int],
+      [
+        { kind: 'constant', dst: 0, constant: 0 },
+        { kind: 'constant', dst: 1, constant: { kind: 'slot', slot: 0, pass: 0 } },
+        { kind: 'return', value: 1, releasing: [] },
+      ],
+    );
+    const { instructions } = optimize(programOf([entry])).functions[0] as CodeFunction;
+    expect(instructions).toEqual(entry.instructions);
+  });
+
   it('threads jumps, deletes those to the next instruction and what no path reaches', () => {
     const { instructions } = optimized(
       written(

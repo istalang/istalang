@@ -15,7 +15,6 @@
 import { join } from 'node:path';
 import { testModules } from '../../../src/cli/commands/test.ts';
 import { loadHostModule } from '../../../src/cli/host-module.ts';
-import type { RegisterNaming } from '../../../src/codegen/registers/names.ts';
 import { compileProgram, diagnose } from '../../../src/compiler/compile.ts';
 import type { ModuleId } from '../../../src/compiler/program/module-ids.ts';
 import type { Program } from '../../../src/compiler/program/program.ts';
@@ -148,8 +147,6 @@ type ReadBack = (definition: Definition) => CompiledProgram;
 interface Observing {
   readonly readBack?: ReadBack;
   readonly holderTestMode?: HolderTestMode;
-  /** How its code names registers: by index, as a debug build does, unless it says. */
-  readonly naming?: RegisterNaming;
 }
 
 /** What running `definition`'s `main` on the run showed, started as `start` says. */
@@ -157,7 +154,7 @@ async function shownByRun(
   definition: Definition,
   host: RecordingHost = recording({}),
   start: Start = {},
-  { readBack, holderTestMode, naming }: Observing = {},
+  { readBack, holderTestMode }: Observing = {},
 ): Promise<Observation> {
   const binding = {
     natives: stdNatives,
@@ -165,7 +162,7 @@ async function shownByRun(
     seed: new Uint8Array(32),
     ...(holderTestMode === undefined ? {} : { holderTestMode }),
   };
-  const code = compiledInProcess(definition, naming === undefined ? {} : { naming });
+  const code = compiledInProcess(definition);
   const live = readBack === undefined ? { code } : { code, readBack: () => readBack(definition) };
   const { end, logs } = await startLive(
     keyedTablesOf(encodeDefinition(definition)),

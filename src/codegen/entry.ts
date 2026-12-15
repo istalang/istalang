@@ -27,7 +27,8 @@ import { jumpedBackTo, spendingFuel } from './control/fuel.ts';
 import { jumpingBody } from './control/jumping.ts';
 import { structuredBody } from './control/structured/index.ts';
 import { dictionaryPrologue } from './dictionaries.ts';
-import { type EntryScope, emitInstruction, resumed } from './instructions/index.ts';
+import type { EntryScope } from './instructions/entry-scope.ts';
+import { emitInstruction, resumed } from './instructions/index.ts';
 import { type RegisterNaming, registerNamesOf } from './registers/names.ts';
 import { unwindingOf } from './registers/unwinding.ts';
 
