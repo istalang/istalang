@@ -1,4 +1,4 @@
-# The app's tables, from ista code: every operation is awaited and commits with the case (D16).
+# The app's tables, from ista code: every operation is awaited, a job the case delegates (§14).
 # Live entries read through `lookup`; only ista code writes.
 
 import * as json, Decodable, Encodable from '/std/json'
@@ -76,7 +76,9 @@ ista async fn first<R: Encodable & Decodable>(esc query: Query<R>) -> Row<R>?:
   (await find(query, limit: 1)).at(0)
 
 # A write's key, drawn in its segment, is the same when the segment runs again (§19.2), so the host
-# applies a job that runs twice once (§14: a job runs at least once).
+# applies a job that runs twice once (§14: a job runs at least once). A job's extern calls carry no
+# effect key (only a segment's do), so the key travels as an argument until proposal 9's
+# `runtime.jobKey()` names the job itself.
 ista async fn insert<R: Encodable & Decodable>(table: Table<R>, esc row: R) -> RowId:
   const op = random.uuid()
   const key = table._key

@@ -1,6 +1,8 @@
 /**
  * The example projects (examples/) check with no error, as `ista check` run in each finds them,
- * and their suites pass under `ista test`: they show the language as it stands, so a change to it
+ * and every package of theirs holding suites passes them under `ista test` (a project of several
+ * packages, such as bpms-app, tests each package where it stands, as its author runs it), each
+ * project holding one at least: they show the language as it stands, so a change to it
  * that breaks one fails here rather than leaving the example to rot. FormBuilder's forms also run
  * through their live functions as their hosts start them (`ista run --host`): a suite's tests are
  * ista code, which calls nothing live. Its generator, run as its users run it (Node's type
@@ -11,7 +13,8 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { execPath } from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -19,9 +22,10 @@ import { ista } from '../src/cli/cli.test-kit.ts';
 import { diagnose } from '../src/compiler/compile.ts';
 import { isError } from '../src/foundation/diagnostics/diagnostic.ts';
 import { renderDiagnostics } from '../src/foundation/diagnostics/render.ts';
+import { testModuleSuffix } from '../src/foundation/language/well-known/testing.ts';
 import { memo } from '../src/foundation/structures/memo/index.ts';
 import { loadProject, type Project } from '../src/project/project.ts';
-import { findProjectSources } from '../src/project/sources.ts';
+import { findProjectSources, findSources } from '../src/project/sources.ts';
 import { formBuilder, sampleForm, sampleForms } from './form-builder.ts';
 import { slowTestTimeout } from './timeouts.ts';
 
@@ -31,6 +35,22 @@ const tsc = fileURLToPath(new URL('../node_modules/typescript/bin/tsc', import.m
 const projects = readdirSync(examples, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name);
+
+/**
+ * The packages of example project `name` holding test modules, as folders under examples/: the
+ * project itself when it has a manifest, else each folder of it that has one.
+ */
+function packagesWithSuites(name: string): readonly string[] {
+  const root = `${examples}${name}`;
+  const packages = existsSync(join(root, 'package.ista'))
+    ? [root]
+    : readdirSync(root, { withFileTypes: true })
+        .filter(
+          (entry) => entry.isDirectory() && existsSync(join(root, entry.name, 'package.ista')),
+        )
+        .map((entry) => join(root, entry.name));
+  return packages.filter((folder) => findSources(folder, testModuleSuffix).length > 0);
+}
 
 const loaded = new Map<string, Project>();
 
@@ -64,8 +84,12 @@ describe('the examples', () => {
   });
 
   it.each(projects)('%s passes its suites', { timeout: slowTestTimeout }, async (name) => {
-    const run = await ista(`${examples}${name}`, 'test');
-    expect({ code: run.code, err: run.err }).toEqual({ code: 0, err: '' });
+    const packages = packagesWithSuites(name);
+    expect(packages).not.toEqual([]);
+    const runs = await Promise.all(packages.map((folder) => ista(folder, 'test')));
+    expect(runs.map(({ code, err }) => ({ code, err }))).toEqual(
+      packages.map(() => ({ code: 0, err: '' })),
+    );
   });
 
   it('FormBuilder schema types (form-spec.ts and its type tests) pass tsc --strict', () => {

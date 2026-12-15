@@ -233,3 +233,48 @@ describe('a mapped struct type whose keys a type parameter gives', () => {
     );
   });
 });
+describe('a struct computed over a type parameter keys, crossing as JSON', () => {
+  const nodes = [
+    "import * as json, Json, Encodable, Decodable from '/std/json'",
+    'trait Node:',
+    '  type Seen: Inert & Encodable & Decodable',
+    'struct Field<T: Inert & Encodable & Decodable>:',
+    '  v: T',
+    '  type Seen = T?',
+    'struct Group<M: { [_]: Node }>:',
+    '  m: M',
+    '  type Seen = { [F in keyof(M)]: M[F].Seen }',
+    'fn read<M: { [_]: Node }>(j: Json) -> Result<Group<M>.Seen>: json.decode<Group<M>.Seen>(j)',
+    'fn write<M: { [_]: Node }>(s: Group<M>.Seen) -> Json: json.encode(s)',
+    'struct Model { a: Field<Int>, b: Field<String?> }',
+  ].join('\n');
+
+  it('decodes and encodes at an instantiation, an optional entry included', async () => {
+    const body = [
+      'match json.parse<Json>(`{"a": 3, "b": null}`):',
+      '  case Ok(j):',
+      '    match read<Model>(j):',
+      '      case Ok(seen): json.stringify(write<Model>(seen))',
+      '      case Err(e): e.message',
+      '  case Err(e): e.message',
+    ].join('\n');
+    expect(await mainGives('String', body, nodes)).toBe('{"a":3,"b":null}');
+  });
+
+  it('refuses an entry whose type lacks a codec', () => {
+    const source = [
+      "import * as json from '/std/json'",
+      "import Json from '/std/json'",
+      'trait Loose:',
+      '  type Seen: Inert & Sendable',
+      'fn read<M: { [_]: Loose }>(j: Json) -> Int:',
+      '  _ = json.decode<{ [F in keyof(M)]: M[F].Seen }>(j)',
+      '  0',
+      'fn write<M: { [_]: Loose }>(s: { [F in keyof(M)]: M[F].Seen }) -> Json: json.encode(s)',
+    ].join('\n');
+    expect(reported(source).codes).toEqual([
+      checkerDiagnostics.notConforming.code,
+      checkerDiagnostics.notConforming.code,
+    ]);
+  });
+});
