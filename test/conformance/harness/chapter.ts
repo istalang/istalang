@@ -20,12 +20,19 @@ import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { describe, expect, it } from 'vitest';
-import type { TestReport } from '../../../src/runtime/testing/run-tests.ts';
 import type { Ending } from '../../golden/observation.ts';
 import { sliceOf } from '../../slices.ts';
 import { updating } from '../../updating.ts';
-import { type Batch, batchOf } from './batch.ts';
-import { type Fit, fitOf, markedIn, withEnding, withMarkers } from './stated.ts';
+import { type Batch, batchOf, type CaseReport } from './batch.ts';
+import {
+  type Fit,
+  fitOf,
+  type Marked,
+  markedIn,
+  markersOf,
+  withEnding,
+  withMarkers,
+} from './stated.ts';
 import {
   type ConformanceFile,
   conformanceDirectory,
@@ -69,11 +76,28 @@ function fitsOf(files: readonly ConformanceFile[]): readonly { name: string; fit
     const reported = markedIn(batch.diagnostics(moduleKeyOf(name)));
     const fit = fitOf(markers.matched, reported);
     if (updating() && (fit.unmarked.length > 0 || fit.unmatched.length > 0)) {
-      writeFileSync(`${conformanceDirectory}${name}`, withMarkers(text, reported));
+      writeFileSync(`${conformanceDirectory}${name}`, rewritten(name, text, reported));
       return { name, fit: { unmarked: [], unmatched: [] } };
     }
     return { name, fit };
   });
+}
+
+/**
+ * `text`, the file `name`, its markers rewritten to name `reported`; throws when what it reports
+ * then doesn't fit them, as where a marker line lands inside a template, for a hand to place.
+ */
+function rewritten(name: string, text: string, reported: readonly Marked[]): string {
+  const marked = withMarkers(text, reported);
+  const key = moduleKeyOf(name);
+  const again = markedIn(batchOf({ ...conformanceModules, [key]: marked }, [key]).diagnostics(key));
+  const fit = fitOf(markersOf(marked).matched, again);
+  if (fit.unmarked.length > 0 || fit.unmatched.length > 0) {
+    throw new Error(
+      `${name}: the markers -u writes don't fit what it then reports; place them by hand`,
+    );
+  }
+  return marked;
 }
 
 /** How a whole program ended, as its directive states an ending, or why it couldn't run. */
@@ -85,14 +109,14 @@ type Shown = Partial<Ending> | string;
  */
 async function endingsOf(
   files: readonly ConformanceFile[],
-): Promise<readonly { name: string; shown: Shown; stated: Partial<Ending> }[]> {
+): Promise<readonly { name: string; shown: Shown; stated: Shown }[]> {
   const batch = batchOf(
     conformanceModules,
     files.map(({ name }) => moduleKeyOf(name)),
   );
   return await Promise.all(
     files.map(async (file) => {
-      const stated = statedEnding(file);
+      const stated = runProgramOf(file)?.stated ?? 'no ending stated';
       const shown = await shownBy(batch, file);
       if (updating() && typeof shown !== 'string' && !isDeepStrictEqual(shown, stated)) {
         writeFileSync(`${conformanceDirectory}${file.name}`, withEnding(file.text, shown));
@@ -101,14 +125,6 @@ async function endingsOf(
       return { name: file.name, shown, stated };
     }),
   );
-}
-
-/** The ending `file`'s directive states. */
-function statedEnding(file: ConformanceFile): Partial<Ending> {
-  const program = runProgramOf(file);
-  return program?.expects === 'panic'
-    ? { panic: program.expected }
-    : { outcome: program?.expected ?? '' };
 }
 
 /** How `file`'s run in `batch` ended, as a directive states it: a panic by its message alone. */
@@ -124,7 +140,7 @@ async function shownBy(batch: Batch, file: ConformanceFile): Promise<Shown> {
 /** Each test of `files`' suites, titled, with how it went. */
 async function reportsOf(
   files: readonly ConformanceFile[],
-): Promise<readonly (TestReport & { name: string })[]> {
+): Promise<readonly (CaseReport & { name: string })[]> {
   const batch = batchOf(
     conformanceModules,
     files.map(({ name }) => moduleKeyOf(name)),
@@ -135,7 +151,6 @@ async function reportsOf(
     const none = {
       title: 'holds a suite',
       outcome: { kind: 'failed', message: 'It holds no suite.', trace: '', logs: [] },
-      suite: -1,
     } as const;
     return (reports.length === 0 ? [none] : reports).map((report) => ({ ...report, name }));
   });

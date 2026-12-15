@@ -1,0 +1,4 @@
+fn f(a: Int, b: Int) -> Int: a + b
+fn main():
+  _ = f(a: 1, 2)
+  #~^ 2050 `2`

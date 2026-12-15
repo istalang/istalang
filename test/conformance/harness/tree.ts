@@ -39,13 +39,14 @@ export interface ConformanceFile {
   readonly optedOut: ReadonlySet<string>;
 }
 
+/** How a whole program's run must end, as its directive states it: its outcome or its panic. */
+export type StatedEnding = { readonly outcome: string } | { readonly panic: string };
+
 /** A program that runs, with how its run must end. */
 export interface RunProgram {
   readonly name: string;
   readonly text: string;
-  readonly expects: 'outcome' | 'panic';
-  /** The outcome's JSON, or the panic's message. */
-  readonly expected: string;
+  readonly stated: StatedEnding;
 }
 
 /** Every file of the tree, in path order. */
@@ -101,11 +102,9 @@ export function runProgramOf(file: ConformanceFile): RunProgram | undefined {
   const [outcome] = file.directives.get('outcome') ?? [];
   const [panic] = file.directives.get('panic') ?? [];
   if (outcome !== undefined) {
-    return { name: file.name, text: file.text, expects: 'outcome', expected: outcome };
+    return { name: file.name, text: file.text, stated: { outcome } };
   }
-  return panic === undefined
-    ? undefined
-    : { name: file.name, text: file.text, expects: 'panic', expected: panic };
+  return panic === undefined ? undefined : { name: file.name, text: file.text, stated: { panic } };
 }
 
 /** Every whole program of the tree. */

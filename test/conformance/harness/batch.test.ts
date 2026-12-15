@@ -56,6 +56,19 @@ describe('a batch of suites', () => {
     });
   });
 
+  it('marks every test of a group failing, a test’s own reason outranking its group’s (§18)', async () => {
+    const tests = [
+      'failing("group", group("g", [test("a", fn(): assertEq(1, 2)), failing("own", test("b", fn(): assertEq(1, 2)))]))',
+    ].join(', ');
+    const imports = "import Suite, Test, test, group, failing, assertEq from '/std/testing'";
+    const text = [imports, '@Suite{"s"}', `fn tests() -> Array<Test>: [${tests}]`].join('\n');
+    const reports = (await batchOf({ 'm.test.ista': text }).tests()).get('m.test.ista') ?? [];
+    expect(reports.map(({ outcome }) => outcome)).toMatchObject([
+      { kind: 'failing', reason: 'group' },
+      { kind: 'failing', reason: 'own' },
+    ]);
+  });
+
   it('reports a module whose suites don’t build alone, naming it', async () => {
     const batch = batchOf({
       'good.test.ista': suite('g', 'test("a", fn(): assertEq(1, 1))'),

@@ -30,28 +30,27 @@ import Keeps, Sends from '/std/lifetimes'
 # Marks a function returning a suite's tests: `@Suite{"purchase approval"}`.
 struct Suite { title: String }
 
-# A test, or a group of tests, as the library builds them (§18), marked by `skip`, `only` and
-# `failing`, which a group's marks reach every test of. `failing` holds why the test is expected
-# to fail, none for a test expected to pass.
+# A test, or a group of tests, as the library builds them (§18), with the marks `skip`, `only` and
+# `failing` give it, which a group's reach every test of.
 enum Test:
-  Case(
-    title: String
-    body: ista async fn() -> Unit
-    skipped: Bool = false
-    only: Bool = false
-    failing: String? = none
-  )
-  Group(
-    title: String
-    tests: Array<Test>
-    skipped: Bool = false
-    only: Bool = false
-    failing: String? = none
-  )
+  Case(title: String, body: ista async fn() -> Unit, marks: Marks = Marks{})
+  Group(title: String, tests: Array<Test>, marks: Marks = Marks{})
 
-# A test as the runner lists it: its full title, whether the run skips or focuses it, and why it
-# is expected to fail, if it is.
-struct Listed { title: String, skipped: Bool, only: Bool, failing: String? }
+# A test's or a group's marks: whether `skip` or `only` marks it, and why `failing` expects it to
+# fail, none for a test expected to pass.
+struct Marks { skipping: Bool = false, focusing: Bool = false, failing: String? = none }
+
+# `own` marks on top of `outer`'s, the one place marks combine: either skips or focuses, and
+# `own`'s reason to fail outranks `outer`'s.
+fn _within(outer: Marks, own: Marks) -> Marks:
+  const within = Marks:
+    skipping: own.skipping or outer.skipping
+    focusing: own.focusing or outer.focusing
+    failing: own.failing ?? outer.failing
+  within
+
+# A test as the runner lists it: its full title and its marks, its groups' among them.
+struct Listed { title: String, marks: Marks }
 
 # A listed test with its body.
 struct _Entry { listed: Listed, body: ista async fn() -> Unit }
@@ -59,12 +58,12 @@ struct _Entry { listed: Listed, body: ista async fn() -> Unit }
 # Every test of `suite`, depth first, titled under `title`, the suite's. The listing runs in an
 # instance, so a suite may be ista code: one building tests over ista setups instantiates them.
 ista fn _list(suite: ista fn() -> Array<Test>, title: String) -> Array<Listed>: [
-  for entry in _entries(title, suite(), _Marks{}): entry.listed
+  for entry in _entries(title, suite(), Marks{}): entry.listed
 ]
 
 # Runs test `position` of `suite`, once sure its listing still puts `expected` there (§18).
 ista async fn _run(suite: ista fn() -> Array<Test>, title: String, position: Int, expected: String):
-  const entry = _entries(title, suite(), _Marks{}).at(position)
+  const entry = _entries(title, suite(), Marks{}).at(position)
   if entry is _Entry as found and found.listed.title == expected:
     await found.body()
   else:
@@ -74,28 +73,17 @@ ista async fn _run(suite: ista fn() -> Array<Test>, title: String, position: Int
         "' can't be found."
     )
 
-# The marks a group gives every test in it.
-struct _Marks { skipping: Bool = false, focusing: Bool = false, failing: String? = none }
-
-# The tests of `tests`, depth first, titled under `title`, each with its own marks and `marks`,
-# its groups'. A test's own reason to fail outranks its group's.
-fn _entries(title: String, tests: Array<Test>, marks: _Marks) -> Array<_Entry>:
+# The tests of `tests`, depth first, titled under `title`, each with its own marks within `outer`,
+# its groups'.
+fn _entries(title: String, tests: Array<Test>, outer: Marks) -> Array<_Entry>:
   let entries: Array<_Entry> = []
   for each in tests:
     match each:
-      case Case(own, body, skipped, focused, failing):
-        const listed = Listed:
-          title: title + " › " + own
-          skipped: skipped or marks.skipping
-          only: focused or marks.focusing
-          failing: failing ?? marks.failing
+      case Case(own, body, marks):
+        const listed = Listed{title: title + " › " + own, marks: _within(outer, marks)}
         entries.push(_Entry{listed, body})
-      case Group(own, inner, skipped, focused, failing):
-        const within = _Marks:
-          skipping: skipped or marks.skipping
-          focusing: focused or marks.focusing
-          failing: failing ?? marks.failing
-        entries = [...entries, ..._entries(title + " › " + own, inner, within)]
+      case Group(own, inner, marks):
+        entries = [...entries, ..._entries(title + " › " + own, inner, _within(outer, marks))]
   entries
 
 # A mock's handle (§18): while it is held, calls to its target run its replacement, and the
@@ -195,34 +183,20 @@ fn group(title: String, tests: Array<Test>) -> Test:
   Group(title: title, tests: tests)
 
 # `entry`, reported but not run, even if `only` marks it too (§18).
-fn skip(entry: Test) -> Test: _marked(entry, _Marks{skipping: true})
+fn skip(entry: Test) -> Test: _marked(entry, Marks{skipping: true})
 
 # `entry`, which runs while every test of the run `only` doesn't mark is skipped (§18).
-fn only(entry: Test) -> Test: _marked(entry, _Marks{focusing: true})
+fn only(entry: Test) -> Test: _marked(entry, Marks{focusing: true})
 
 # `entry`, expected to fail for `reason` (§18): it passes while its body fails, and fails once its
 # body passes.
-fn failing(reason: String, entry: Test) -> Test: _marked(entry, _Marks{failing: reason})
+fn failing(reason: String, entry: Test) -> Test: _marked(entry, Marks{failing: reason})
 
-# `entry` with its own marks, and `marks` added.
-fn _marked(entry: Test, marks: _Marks) -> Test:
+# `entry` with `added` marks on top of its own.
+fn _marked(entry: Test, added: Marks) -> Test:
   match entry:
-    case Case(title, body, skipped, focused, failing):
-      Case(
-        title: title
-        body: body
-        skipped: skipped or marks.skipping
-        only: focused or marks.focusing
-        failing: marks.failing ?? failing
-      )
-    case Group(title, tests, skipped, focused, failing):
-      Group(
-        title: title
-        tests: tests
-        skipped: skipped or marks.skipping
-        only: focused or marks.focusing
-        failing: marks.failing ?? failing
-      )
+    case Case(title, body, marks): Case(title: title, body: body, marks: _within(marks, added))
+    case Group(title, tests, marks): Group(title: title, tests: tests, marks: _within(marks, added))
 
 # An environment for tests (§18): prepares it, runs the test inside it, and tears it down after.
 type Setup<E> = ista async fn(ista async fn(E) -> Unit) -> Unit
