@@ -202,7 +202,6 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [4006, 'not covered yet (p3g)'],
   [4007, 'not covered yet (p3g)'],
   [4008, 'not covered yet (p3g)'],
-  [4009, 'not covered yet (p3g)'],
   [4010, 'not covered yet (p3g)'],
   [4011, 'not covered yet (p3g)'],
   [4012, 'not covered yet (p3g)'],

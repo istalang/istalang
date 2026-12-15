@@ -1,0 +1,25 @@
+# Maps (§19.3): keys compared by the built-in ==, entries kept in the order their keys were first
+# set, and the methods and aliases beside them.
+
+import assert, assertEq, Suite, Test, test from '/std/testing'
+
+fn isEven(n: Int) -> Bool: n % 2 == 0
+
+@Suite{"prelude › maps"}
+fn maps() -> Array<Test>: [
+  test("Map.groupBy groups items by key, keeping their order", fn(): {
+    const groups = Map.groupBy([1, 2, 3, 4, 5], fn n: isEven(n))
+    assertEq(groups[true], [2, 4])
+    assertEq(groups[false], [1, 3, 5])
+    assertEq(groups.size(), 2)
+  })
+  test("Map.groupBy of no items is empty", fn(): {
+    const groups = Map.groupBy([], fn(n: Int): n)
+    assertEq(groups.size(), 0)
+  })
+  test("includes a key exactly when it has one", fn(): {
+    const ages = ["ada": 36]
+    assert(ages.includes("ada") and ages.has("ada") and not ages.includes("bob"))
+    assert(ages.containsKey("ada") and not ages.contains("bob"))
+  })
+]
