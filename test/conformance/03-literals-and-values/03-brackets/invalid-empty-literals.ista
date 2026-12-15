@@ -1,0 +1,19 @@
+# An empty `[]` or `[:]` takes its type from its uses or its expected type; one that flows out with
+# nothing to say its type, or fits more than one array or map member of a union, is reported
+# (spec §3.3).
+
+fn flowsOut():
+  const xs = []
+  #~^ 5300 `[]`
+  xs
+
+fn returned(): [:]
+#~^ 5300 `[:]`
+
+fn twoArrays():
+  const xs: Array<Int> | Array<String> = []
+  #~^ 5300 `[]`
+
+fn twoMaps():
+  const m: Map<String, Int> | Map<String, Bool> = [:]
+  #~^ 5300 `[:]`

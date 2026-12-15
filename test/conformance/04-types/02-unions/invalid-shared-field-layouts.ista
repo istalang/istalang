@@ -1,0 +1,33 @@
+# A test of a shared field narrows only a holder known to stay: not an element read by index, nor
+# a holder assigned since; and a field of different types fits no one of them (spec §4.2, §11.3).
+
+struct Tagged { tag: Int, v: Int }
+
+struct Mixed { v: Int, tag: String }
+
+struct Circle { kind: "circle", r: Float }
+
+struct Rect { w: Float, kind: "rect" }
+
+struct Arc { h: Float, n: Int, kind: "arc" | "circle" }
+
+struct Frame { shape: Circle | Rect }
+
+struct Bag<T> { v: T }
+
+# An element read by index is no stable path (§11.3).
+fn refused1(xs: Array<Circle | Rect>) -> Float:
+  if xs[0].kind is "circle": xs[0].r else: 0.0
+  #~^ 5013 `r`
+
+# Assigning the holder forgets what its field's test taught.
+fn refused2(x: Circle | Rect, y: Circle | Rect) -> Float:
+  let z = x
+  if z.kind is "circle":
+    z = y
+    z.r
+    #~^ 5013 `r`
+  else: 0.0
+
+fn refused3(x: Tagged | Mixed) -> Int: x.tag
+#~^ 5001 `x.tag`

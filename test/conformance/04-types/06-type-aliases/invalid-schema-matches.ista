@@ -1,0 +1,19 @@
+# A type `match` use over a type parameter no case is sure of stays opaque, equal only to the same
+# use, and no type parameter is inferred through one (spec §4.6, §8.1).
+
+struct Field<T> { value: T? }
+
+type DataOf<D> = match D:
+  case Field<infer T>: T
+  case {}: { [F in keyof(D)]: DataOf<D[F]> }
+
+fn badOpaque<D>(x: DataOf<D>) -> D: x
+#~^ 5001 `x`
+
+fn badOtherOpaque<A, B>(x: DataOf<A>) -> DataOf<B>: x
+#~^ 5001 `x`
+
+fn inferThroughMatch<D>(x: DataOf<D>) -> Int: 1
+
+fn callIt() -> Int: inferThroughMatch(42)
+#~^ 5100 `inferThroughMatch(42)`

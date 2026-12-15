@@ -1,0 +1,9 @@
+# A regex literal closes with `/` on its line, and takes each of its flags, `i`, `m` and `s`, at
+# most once (spec §3.1).
+
+const unclosed = /ab
+#~^ 1015 `/ab`
+const flag = /a/g
+#~^ 1016 `g`
+const repeated = /a/ii
+#~^ 1019 `i`

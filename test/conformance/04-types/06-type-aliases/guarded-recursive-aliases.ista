@@ -1,0 +1,24 @@
+# An alias may reach itself where a type guards it: a type argument, a map's value, an anonymous
+# struct's field behind an optional, a tuple's item behind an optional, a function type's result,
+# across two aliases, from a struct's associated type, and with several parameters passed in
+# order (spec §4.6). This module checks clean.
+
+type Tree<T> = T | Array<Tree<T>>
+
+type NestedMap = Map<String, NestedMap>
+
+type List = { head: Int, tail: List? }
+
+type Chain = (Int, Chain?)
+
+type Machine = fn(Int) -> Machine
+
+type Forest<T> = Array<Node<T>>
+
+type Node<T> = { value: T, children: Forest<T> }
+
+struct Box<T> { value: T, type Nested = Tree<T> }
+
+type BiTree<A, B> = (A, B) | Array<BiTree<A, B>>
+
+fn use(t: Tree<Int>, m: NestedMap, l: List, c: Chain, f: Machine, n: Node<Int>, b: BiTree<Int, String>): ()

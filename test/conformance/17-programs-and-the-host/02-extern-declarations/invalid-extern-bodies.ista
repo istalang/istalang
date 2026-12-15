@@ -1,0 +1,9 @@
+# An extern function is implemented by the host, so it has no body; and an extern struct declares
+# only associated types, its fields being the host's (spec §17.2).
+
+extern fn now() -> Int: 1
+#~^ 2019 `1`
+
+extern struct Handle:
+  id: Int
+  #~^ 2060 `id: Int`

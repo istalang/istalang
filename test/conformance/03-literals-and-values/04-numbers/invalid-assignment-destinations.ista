@@ -1,0 +1,34 @@
+# A value already stored, or already given a type, keeps its representation: a Float tuple item,
+# struct field, constant or generic result doesn't become the Decimal it is assigned to
+# (spec §3.4, §4.5).
+
+import Decimal from '/std/decimal'
+
+fn storedTuple() -> Decimal: { let d: Decimal = 0; const t = (1.25, 2); d, _ = t; d }
+#~^ 5001 `d`
+
+struct R { value: Float }
+
+fn namedField() -> Decimal: { let d: Decimal = 0; struct{value: d} = R{value: 1.25}; d }
+#~^ 5001 `d`
+
+struct Row { cash: Decimal, binary: Float }
+
+fn storedFloat(row: &Row, k: keyof(Row), c: Bool): { const x: Float = 1.25; row[k] = x }
+#~^ 5001 `x`
+
+fn storedBranch(row: &Row, k: keyof(Row), c: Bool):
+  const x = if c: 1.25 else: 2.5
+  row[k] = x
+  #~^ 5001 `x`
+
+fn id<T>(x: T) -> T: x
+
+fn storedArgument() -> Decimal: { let d: Decimal = 0; const saved = struct{value: 1.25}; struct{value: d} = id(saved); d }
+#~^ 5001 `d`
+
+fn explicitArgument() -> Decimal: { let d: Decimal = 0; struct{value: d} = id<{ value: Float }>(struct{value: 1.25}); d }
+#~^ 5001 `d`
+
+# What the marked declarations leave is a program, lowered by the checks-lower run mode.
+live async fn main(): ()

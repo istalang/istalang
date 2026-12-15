@@ -1,0 +1,36 @@
+# A recursive union in a union adds its members to it, so a value of the innermost member goes into
+# the outer union in a constant, a return, an argument and a literal's item, and merges into the
+# union it joins, written or made by an instantiation (spec §4.2, §4.6).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+type Tree = Int | Array<Tree>
+
+type Forest = Tree | Array<Forest>
+
+const e: Forest | String = 7
+
+fn returned() -> Forest | String: 7
+
+fn passed(x: Forest | String) -> Forest | String: x
+
+fn read(x: Forest | String) -> Int:
+  match x:
+    case Int as n: return n
+    case _: return 0
+
+fn items() -> Int:
+  const xs: Array<Forest | String> = [7, "a"]
+  return read(xs[0])
+
+fn wrap<U>(x: U) -> U | Forest | String: x
+
+fn same(x: Forest | Int) -> Forest: x
+
+fn isForest() -> Bool: wrap(42) is Forest
+
+@Suite{"recursive unions in unions"}
+fn suite() -> Array<Test>: [
+  test("the innermost member goes into the outer union wherever a value goes", fn(): assertEq(read(e) + read(returned()) + read(passed(7)) + items(), 28))
+  test("it merges into the union it joins, written or made by an instantiation", fn(): assertEq(isForest(), true))
+]

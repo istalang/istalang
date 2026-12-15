@@ -1,0 +1,87 @@
+# A call on a union goes through a visible object-safe trait, meeting generic and `any` bounds too,
+# and infers the arguments of a trait nothing names from the call; overloads choose the most
+# specific; and union values compare by member type, then value, and serve as map keys
+# (spec §4.2, §6.3, §8.3).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Email { to: String }
+
+struct Sms { number: String }
+
+type Contact = Email | Sms
+
+trait Notifier:
+  fn send(self: Self, text: String) -> String
+
+fn send(self: Email, text: String) -> String: `mail(${self.to}):${text}`
+
+fn send(self: Sms, text: String) -> String: `sms(${self.number}):${text}`
+
+fn toString(self: Email) -> String: `Email(${self.to})`
+
+fn toString(self: Sms) -> String: `Sms(${self.number})`
+
+fn showGen<T: Stringable>(v: T) -> String: v.toString()
+
+fn optDefault<T: Default>() -> T: T.default()
+
+fn dispatched() -> String:
+  const c1: Contact = Email{to: "cfo"}
+  const c2: Contact = Sms{number: "555"}
+  const x: Int | Email = 42
+  const y: Int | Email = Email{to: "ops"}
+  const anyStr: any(Stringable) = y
+  const defOpt: Int? = optDefault<Int?>()
+  `${c1.send("hi")}|${c2.send("yo")}|${x.toString()}|${y}|${showGen(x)}|${String(anyStr)}|${defOpt ?? -1}`
+
+trait Feeds<F>:
+  fn feed(self: Self, food: F) -> String
+
+trait Makes<T>:
+  fn make(self: Self) -> T
+
+struct Cat { name: String }
+
+struct Dog { name: String }
+
+fn feed(self: Cat, food: Int) -> String: `${self.name}:${food}`
+
+fn feed(self: Dog, food: Int) -> String: `${self.name}+${food}`
+
+fn make(self: Cat) -> Int: 1
+
+fn make(self: Dog) -> Int: 2
+
+fn inferredTrait() -> String:
+  const a: Cat | Dog = Cat{name: "c"}
+  const b: Cat | Dog = Dog{name: "d"}
+  const made: Int = b.make()
+  `${a.feed(3)}|${b.feed(4)}|${made}`
+
+fn g(x: Int) -> Int: x
+
+fn g(x: Int | String) -> Int: 0
+
+fn h(x: "a") -> Int: 1
+
+fn h(x: String) -> Int: 2
+
+fn k(x: "a") -> Int: 1
+
+fn k(x: "a" | "b") -> Int: 2
+
+fn compared() -> String:
+  const a = 1 as Int | String
+  const b = "1" as Int | String
+  const c = 1 as Int | String
+  const m: Map<Int | String, String> = [a: "num", b: "str"]
+  `${a == c}:${a == b}:${m[1]}:${m["1"]}`
+
+@Suite{"union uses"}
+fn suite() -> Array<Test>: [
+  test("a call on a union dispatches through a visible trait and meets bounds", fn(): assertEq(dispatched(), "mail(cfo):hi|sms(555):yo|42|Email(ops)|42|Email(ops)|-1"))
+  test("a call on a union infers the arguments of a trait nothing names", fn(): assertEq(inferredTrait(), "c:3|d+4|2"))
+  test("overloads choose the most specific", fn(): assertEq(`${g(1)}:${g("x")}:${h("a")}:${h("b")}:${k("a")}:${k("b")}`, "1:0:1:2:1:2"))
+  test("union values compare by member type then value, and serve as map keys", fn(): assertEq(compared(), "true:false:num:str"))
+]

@@ -1,0 +1,39 @@
+# An `infer` variable at a member parameter is one member where a union names it, as a written one
+# is, so each `read` below reports alike; it carries nothing beyond its place, so another
+# constraint a use needs is refused; and a case's pattern is a type whose arguments meet their
+# parameters' constraints (spec §4.6, §8.1).
+
+trait Shown:
+  fn show(self: Self) -> String
+
+trait Sized:
+  fn size(self: Self) -> Int
+
+struct Field<T: Shown> { value: T }
+
+struct Both<T: Shown & Sized> { inner: T }
+
+struct Tagged<T, K in "a" | "b"> { value: T }
+
+struct WrittenKeyed<K in "a" | "b"> { m: { [P in K]: Int } }
+
+fn readWritten(x: WrittenKeyed<"a">) -> Int:
+  const n: Never = x.m.a
+  0
+
+type InferredKeyed<W> = match W:
+  case Tagged<infer T, infer K>: { [P in K]: T }
+  case _: Never
+
+fn readInferred(x: InferredKeyed<Tagged<Int, "a">>) -> Int:
+  const n: Never = x.a
+  0
+
+type BothOf<D> = match D:
+  case Field<infer T>: Both<T>
+  #~^ 5101 `Both<T>`
+
+type Odd<D> = match D:
+  case Field<Int>: Int
+  #~^ 5101 `Field<Int>`
+  case _: String

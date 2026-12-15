@@ -1,0 +1,44 @@
+# A type `match` given a known subject always reduces: a recursive alias, an optional of one inside
+# a type, an optional array inside a type and a recursive alias's members each bind its variable
+# (spec §4.6).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+type List<T> = { head: T, tail: List<T>? }
+
+type IntList = { head: Int, tail: IntList? }
+
+type Tree<T> = T | Array<Tree<T>>
+
+struct Box<T> { value: T }
+
+type OfList<X> = match X:
+  case List<infer T>: T
+  case _: Never
+
+type OfOptionalList<X> = match X:
+  case Box<List<infer T>?>: T
+  case _: Never
+
+type OfOptionalArray<X> = match X:
+  case Box<Array<infer T>?>: T
+  case _: Never
+
+type OfTree<X> = match X:
+  case Tree<infer T>: T
+  case _: Never
+
+fn takeList(x: OfList<IntList>) -> Int: x
+
+fn takeOptionalList(x: OfOptionalList<Box<List<Int>?>>) -> Int: x
+
+fn takeOptionalArray(x: OfOptionalArray<Box<Array<Int>?>>) -> Int: x
+
+fn takeTree(x: OfTree<Tree<Int>>) -> Int: x
+
+fn undecided<T>(x: T) -> OfTree<Tree<T>>: x
+
+@Suite{"known subjects"}
+fn suite() -> Array<Test>: [
+  test("a known subject binds the variable of each pattern", fn(): assertEq((takeList(1), takeOptionalList(1), takeOptionalArray(1), takeTree(1)), (1, 1, 1, 1)))
+]

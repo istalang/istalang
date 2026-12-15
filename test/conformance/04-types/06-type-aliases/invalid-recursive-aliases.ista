@@ -1,0 +1,65 @@
+# An alias reaching itself unguarded, directly, in a union, behind `?` or across two aliases names
+# no type; an anonymous struct or a tuple holding itself by value is infinite; an alias whose
+# recursion grows or permutes its arguments is irregular; one reached again where it must be known
+# first, through `keyof`, an index or an associated type, names no type either; and a match over
+# a recursive alias covers every member (spec §4.6, §11.2).
+
+type Direct = Direct
+#~^ 5106 `Direct`
+
+type FirstInUnion = FirstInUnion | Int
+#~^ 5106 `FirstInUnion`
+
+type LastInUnion = Int | LastInUnion
+#~^ 5106 `LastInUnion`
+
+type Optionally = Optionally?
+#~^ 5106 `Optionally`
+
+type MutualA = MutualB | Int
+#~^ 5106 `MutualA`
+
+type MutualB = MutualA | String
+#~^ 5106 `MutualB`
+
+type BadList = { head: Int, tail: BadList }
+#~^ 5211 `tail`
+
+type Next = { next: Back }
+#~^ 5211 `next`
+
+type Back = { back: Next }
+#~^ 5211 `back`
+
+type InfiniteTuple = (Int, InfiniteTuple)
+#~^ 5211 `InfiniteTuple`
+
+type Growing<T> = T | Array<Growing<Array<T>>>
+#~^ 5128 `Growing`
+
+type GrowingTuple<T> = { head: T, tail: GrowingTuple<(T,)>? }
+#~^ 5128 `GrowingTuple`
+
+type Flip<A, B> = (A, Flip<B, A>?)
+#~^ 5128 `Flip`
+
+type P<T> = T | Array<Q<Array<T>>>
+#~^ 5128 `P`
+
+type Q<U> = U | Array<P<U>>
+
+type ThroughKeys = { k: keyof(ThroughKeys) }
+#~^ 5106 `ThroughKeys`
+
+type ThroughIndex = { v: ThroughIndex["k"] }
+#~^ 5106 `ThroughIndex`
+
+type ThroughData = { d: ThroughData.Data }
+#~^ 5106 `ThroughData`
+
+type Tree<T> = T | Array<Tree<T>>
+
+fn notExhaustive(t: Tree<Int>) -> Int:
+  match t:
+  #~^ 5400 `t`
+    case Int as n: n

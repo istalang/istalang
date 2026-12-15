@@ -1,0 +1,150 @@
+# A number written in the source keeps its digits until its destination builds its value: through
+# aliases and other modules, a producer fixed to one integer run once, items joined before they are
+# built, patterns and equality in the subject's representation, the default base for overloads
+# and unions, signed Float zero, receivers, getters, meets and singleton bounds (spec §3.4).
+
+import Decimal from '/std/decimal'
+import assertEq, expectPanic, Suite, Test, test from '/std/testing'
+import price, two from './constants-lib'
+
+const cost: Decimal = price
+
+fn cash(d: Decimal) -> String: d.toString()
+
+fn float(f: Float) -> Float: f
+
+fn aliases() -> Bool:
+  const alias = price
+  cash(alias) == "1.2345678901234567891" and cost.toString() == cash(alias) and float(two) == 2.0
+
+fn counted(counter: &Int) -> 2:
+  counter += 1
+  2
+
+fn producedOnce() -> Bool:
+  let counter = 0
+  const value = float(counted(&counter))
+  value == 2.0 and counter == 1
+
+fn joined(d: Decimal) -> Bool:
+  const a = [1, 2.5, d]
+  const b = [d, 2.5, 1]
+  const nested = [[1], [2.5]]
+  a[1] == b[1] and a[0] == Decimal(1) and nested[0][0] == 1.0
+
+fn matches(x: Decimal) -> Bool:
+  match x:
+    case 1.25: true
+    case _: false
+
+fn floatMatch(x: Float) -> Bool: x is 2
+
+fn subjectRepresentation() -> Bool:
+  const d: Decimal = 1.25
+  matches(d) and d == 1.25 and 1.5 != d and d < 1.5 and floatMatch(2.0) and not floatMatch(3.0)
+
+const s = "ok"
+
+fn narrow() -> "ok":
+  const x = s
+  x
+
+fn pick(x: Int) -> String: "int"
+
+fn pick(x: Float) -> String: "float"
+
+fn pick(x: Decimal) -> String: "decimal"
+
+fn matchesEither(x: Float | Decimal) -> Bool:
+  match x:
+    case 1.5: true
+    case _: false
+
+fn equalEither(x: Float | Decimal) -> Bool: 1.5 == x
+
+fn defaultBase() -> Bool:
+  const x: Float | Decimal = 1.5
+  const d: Decimal = 1.5
+  const one = 1
+  pick(one) == "int" and pick(1.0) == "float" and pick(d) == "decimal" and matchesEither(x) and equalEither(x) and not matchesEither(d) and not equalEither(d)
+
+fn which(x: Decimal) -> Int:
+  match x:
+    case 1.00000000000000001: 1
+    case 1.00000000000000002: 2
+    case _: 0
+
+fn distinctDecimals() -> Bool:
+  const a = 1.00000000000000001
+  const b = 1.00000000000000002
+  const first: Decimal = a
+  const second: Decimal = b
+  which(a) == 1 and which(b) == 2 and first != second and a == b
+
+const neg = -0.0
+
+const zero = 0.0
+
+const negativeFloat: Float = neg
+
+const negativeDecimal: Decimal = neg
+
+fn signedZero() -> Bool:
+  1.0 / negativeFloat < 0.0 and 1.0 / zero > 0.0 and negativeDecimal.toString() == "0"
+
+const exactFloat: Float = 9007199254740994
+
+fn currency(self: Decimal) -> String: self.toString()
+
+fn pickPair(a: Decimal, b: Float) -> String: "wrong"
+
+fn pickPair(a: Float, b: Int) -> String: "right"
+
+fn literalReceiver() -> Bool:
+  const p = 1.234567890123456789
+  p.currency() == "1.234567890123456789" and pickPair(1.5, 1) == "right"
+
+fn failed() -> 2: panic("before conversion")
+
+fn asFloat(x: Float) -> Float: x
+
+ista async fn panicsFirst() -> Float: asFloat(failed())
+
+type Subject = (Int - 0) | Decimal
+
+fn compare(x: Subject) -> (Bool, Bool, Bool): (x == 1, 1 == x, x is 1)
+
+fn get amount(self: Decimal) -> String: self.toString()
+
+const exactPrice = 1.234567890123456789
+
+fn meet<T>(v: T & 2) -> Float: v
+
+fn bounded<T in 2>(v: T) -> Float: v
+
+fn narrowedArm(x: Int | Decimal) -> Bool:
+  match x:
+    case 0: false
+    case y: (y is 1) == (y == 1) and (1 == y) == (y is 1)
+
+@Suite{"numeric constants"}
+fn suite() -> Array<Test>: [
+  test("an exact fractional alias from another module is built at its destination", fn(): assertEq(aliases(), true))
+  test("a producer fixed to one integer runs once before its value is built", fn(): assertEq(producedOnce(), true))
+  test("every fresh producer is joined before an item is built", fn(): assertEq(joined(Decimal(3)), true))
+  test("patterns and equality compare in the subject's representation", fn(): assertEq(subjectRepresentation(), true))
+  test("an unannotated immutable binding of a literal keeps its literal type", fn(): assertEq(narrow(), "ok"))
+  test("overloads and unions take the default base", fn(): assertEq(defaultBase(), true))
+  test("distinct exact decimals that round to one Float stay distinct", fn(): assertEq(distinctDecimals(), true))
+  test("Float keeps a signed zero and Decimal normalizes it, through aliases", fn(): assertEq(signedZero(), true))
+  test("an integer exactly representable as a Float builds it", fn(): assertEq(exactFloat == 9007199254740994.0, true))
+  test("a literal receiver fits a visible method, a failed trial left behind", fn(): assertEq(literalReceiver(), true))
+  test("a panic comes before the value it would build", async fn(): assertEq(await expectPanic(panicsFirst), "before conversion"))
+  test(
+    "a refined default numeric member compares alike in a pattern and either equality direction"
+    fn(): assertEq((compare(1), compare(Decimal(1))), ((true, true, true), (false, false, false)))
+  )
+  test("a getter builds its exact receiver as its function call does", fn(): assertEq((exactPrice.amount == amount(exactPrice), exactPrice.amount), (true, "1.234567890123456789")))
+  test("an open meet and a singleton bound read one fixed integer", fn(): assertEq((meet<Int>(2), bounded<2>(2)), (2.0, 2.0)))
+  test("an arm after a narrowing one agrees in patterns and equality", fn(): assertEq((narrowedArm(1), narrowedArm(Decimal(1))), (true, true)))
+]

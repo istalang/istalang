@@ -1,0 +1,54 @@
+# An `infer` variable carries the constraints of the parameter it stands at into its case's type,
+# beside any it is written with; standing at a member parameter it is one member of its union, as
+# a written one is (spec §4.6, §8.1).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+trait Shown:
+  fn show(self: Self) -> String
+
+trait Sized:
+  fn size(self: Self) -> Int
+
+struct Word { text: String }
+
+fn show(self: Word) -> String: self.text
+
+fn size(self: Word) -> Int: self.text.length()
+
+struct Field<T: Shown> { value: T }
+
+struct Shows<T: Shown> { inner: T }
+
+struct Both<T: Shown & Sized> { inner: T }
+
+type ShownOf<D> = match D:
+  case Field<infer T>: Shows<T>
+  case { id: Field<infer K> }: Shows<K>
+
+type BothOf<D> = match D:
+  case Field<infer T extends Sized>: Both<T>
+
+fn carried() -> String:
+  const a: ShownOf<Field<Word>> = Shows{inner: Word{text: "ab"}}
+  const b: ShownOf<{ id: Field<Word> }> = Shows{inner: Word{text: "c"}}
+  const c: BothOf<Field<Word>> = Both{inner: Word{text: "def"}}
+  `${a.inner.show()}|${b.inner.show()}|${c.inner.size()}`
+
+struct Tagged<T, K in "a" | "b"> { value: T }
+
+struct Kept<K in "a" | "b"> { at: Int }
+
+type KindOf<W> = match W:
+  case Tagged<infer T, infer K>: Kept<K>
+  case _: Never
+
+fn member() -> String:
+  const k: KindOf<Tagged<Int, "b">> = Kept<"b">{at: 2}
+  `${k.at}`
+
+@Suite{"infer constraints"}
+fn suite() -> Array<Test>: [
+  test("an infer variable carries its parameter's constraints into the case's type", fn(): assertEq(carried(), "ab|c|3"))
+  test("an infer variable at a member parameter stands for one member", fn(): assertEq(member(), "2"))
+]

@@ -1,0 +1,87 @@
+# A literal is built as a recursive use against any alias it fits: an array of arithmetic, an
+# array argument, a generic alias's argument, Json arrays and maps, a tuple three deep, optional
+# arrays three deep, a tuple in a union in a union, and mutually recursive aliases in either order;
+# a use is kept in a container of its values, and read through `?.` into a tuple and a function
+# (spec §4.6). This module checks clean.
+
+import Json from '/std/json'
+
+type U = Int | Array<U>
+
+fn arithmetic() -> U: [1 + 1]
+
+type Tree = Int | Array<Tree>
+
+fn treeArgument(t: Tree) -> Int: 1
+
+fn passesArray() -> Int: treeArgument([1])
+
+type T2<T> = T | Array<T2<T>>
+
+fn genericArgument(t: T2<Int>) -> Int: 1
+
+fn passesGeneric() -> Int: genericArgument([1])
+
+fn json(j: Json) -> Int: 1
+
+fn passesJsonArray() -> Int: json([1, 2])
+
+fn passesJsonMap() -> Int: json(["a": 1])
+
+type Chain = (Int, Chain?)
+
+fn deepTuple() -> Chain: (1, (2, (3, none)))
+
+type Nested = Array<Nested?>
+
+fn deepOptionals() -> Nested: [[[none]]]
+
+type U2 = (Int, Int?) | String
+
+fn tupleInUnions() -> (U2, Int) | Bool: ((1, none), 2)
+
+type X = Array<Y>
+
+type Y = Int | X
+
+fn mutual() -> Y: [1, [2]]
+
+type Y2 = Int | X2
+
+type X2 = Array<Y2>
+
+fn mutualOtherOrder() -> Y2: [1, [2]]
+
+fn takeChains(xs: Array<Chain>) -> Int: xs.length()
+
+fn wrapChain(c: Chain) -> Int:
+  const xs = [c]
+  return takeChains(xs)
+
+type Machine = fn(Int) -> Machine
+
+fn step(m: Machine?) -> Machine?: m?.(1)
+
+type NominalNested = Array<NominalNested>
+
+fn takeNested(xs: Array<NominalNested>) -> Int: xs.length()
+
+fn wrapNested(n: NominalNested) -> Int: takeNested([n, clone(n)])
+
+struct Form { a: Int, b: Int }
+
+fn countBrackets(f: Form) -> Int:
+  let n = 0
+  for k, _ in ...f:
+    const pair = [struct{key: k}, struct{key: "other"}]
+    n += pair.length()
+  return n
+
+fn countIndented(f: Form) -> Int:
+  let n = 0
+  for k, _ in ...f:
+    const pair =
+      - key: k
+      - key: "other"
+    n += pair.length()
+  return n

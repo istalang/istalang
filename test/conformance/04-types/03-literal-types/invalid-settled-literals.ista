@@ -1,0 +1,13 @@
+#@ known-bug: B185
+# A literal a later conversion decides settles to its base first, so these one-element tuples are
+# refused; by spec §4.3 and §8.1 each checks clean.
+
+fn only<T>(x: T - 0, y: T) -> Int: 0
+
+fn callsOnly() -> Int: only((1,), 2)
+#~^ 5001 `(1,)`
+
+fn f(d: ((Int,), Int) - ((0,), 0)) -> Int: 0
+
+fn callsF() -> Int: f((1, 2))
+#~^ 5001 `(1, 2)`

@@ -1,0 +1,7 @@
+# `else` is the last case of a select (spec §15.4).
+
+ista async fn early(a: Future<Int, Ista>) -> Int:
+  await select:
+    else: 0
+    #~^ 2020 `else: 0`
+    case a as x: x

@@ -1,0 +1,4 @@
+# A type parameter is covariant (`gives`) or contravariant (`takes`), one at most (spec §8.1).
+
+struct Both<gives takes T> { value: T }
+#~^ 2310 `gives takes`

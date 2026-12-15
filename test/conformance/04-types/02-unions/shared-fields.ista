@@ -1,0 +1,84 @@
+# A field every member of a union names is read from whichever member the value is, for a union
+# type, a union condition and through a field, and a literal test of it narrows the value to the
+# members whose field may hold the literal; behind a union of shared structs it is read with `->`,
+# through a bound as with `.`, and a write behind a handle narrowed to one member is allowed
+# (spec §4.2, §5.4). This module checks clean.
+
+struct Circle { kind: "circle", r: Float }
+
+# `kind` stands at another place in each, so a read reaches it per member.
+struct Rect { w: Float, kind: "rect" }
+
+struct Arc { kind: "arc" | "circle", h: Float }
+
+struct Pair { s: Circle | Rect }
+
+shared struct Account { id: Int, owner: String }
+
+shared struct Device { model: String, id: Int }
+
+shared struct Twin { id: Int }
+
+shared struct Other { id: Int }
+
+fn reads1(x: Circle | Rect) -> String: x.kind
+
+fn reads2(x: Circle | Rect) -> "circle" | "rect": x.kind
+
+fn reads3<S: { kind: "circle", r: Float } | { kind: "rect", w: Float }>(s: S) -> String: s.kind
+
+fn reads4<S: { kind: "circle", r: Float } | { kind: "rect", w: Float }>(s: S) -> "circle" | "rect": s.kind
+
+fn reads5<S: Circle | Rect>(s: S) -> String: s.kind
+
+fn reads6(b: Pair) -> String: b.s.kind
+
+fn reads7(x: Circle | Rect) -> Float:
+  if x.kind is "circle": x.r else: x.w
+
+fn reads8(x: Circle | Rect) -> Float:
+  if x.kind is "rect": x.w else: x.r
+
+fn reads9(x: Circle | Rect) -> Float:
+  if x.kind == "circle": x.r else: x.w
+
+fn reads10(x: Circle | Rect) -> Float:
+  if x.kind != "circle": x.w else: x.r
+
+fn reads11<S: { kind: "circle", r: Float } | { kind: "rect", w: Float }>(s: S) -> Float:
+  if s.kind == "circle": s.r else: s.w
+
+fn reads12(x: Circle | Rect) -> Float:
+  match x.kind:
+    case "circle": x.r
+    case "rect": x.w
+
+fn reads13<S: { kind: "circle", r: Float } | { kind: "rect", w: Float }>(s: S) -> Float:
+  if s.kind is "circle": s.r else: s.w
+
+fn reads14(b: Pair) -> Float:
+  if b.s.kind is "circle": b.s.r else: b.s.w
+
+fn reads15(x: Circle | Rect | Arc) -> Float:
+  if x.kind is "rect": x.w else: 0.0
+
+fn readsBehind16(x: Account | Device) -> Int: x->id
+
+fn readsBehind17(x: (Account | Device)?) -> Int?: x?->id
+
+fn readsBehind18<S: Account>(s: S) -> Int: s->id
+
+fn readsBehind19<S: Account>(s: S) -> String: s->owner
+
+fn readsBehind20<S: Account | Device>(s: S) -> Int: s->id
+
+fn readsBehind21<S: Account | Device>(s: S?) -> Int?: s?->id
+
+fn readsBehind22<S: Account | Device>(s: S) -> String:
+  if s is Account: s->owner else: ""
+
+fn writesNarrowed23(x: Twin | Other):
+  if x is Twin: x->id = 3
+
+fn writesNarrowed24<S: Twin | Other>(x: S):
+  if x is Twin: x->id = 3

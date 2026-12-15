@@ -1,0 +1,105 @@
+# Producers holding one another only by a conversion inside a type agree on the holder, in either
+# order: branches, items, matches, returns, map literals and spreads, contravariant types, optional
+# joins, field loops and type variables they bind (spec §4.2). This module checks clean.
+
+struct Box<T> { value: T }
+
+struct Sink<T> { send: fn(T) -> Int }
+
+struct Late { a: Int, b: Int? }
+
+struct Early { a: Int?, b: Int }
+
+fn same<T>(a: T, b: T) -> T: a
+
+fn same3<T>(a: T, b: T, c: T) -> T: a
+
+fn branches(c: Bool, xs: Array<Int>, ys: Array<Int?>) -> Bool: (if c: xs else: ys).includes(none)
+
+fn swapped(c: Bool, xs: Array<Int>, ys: Array<Int?>) -> Bool: (if c: ys else: xs).includes(none)
+
+fn items(xs: Array<Int>, ys: Array<Int?>) -> Int: [xs, ys].length()
+
+fn itemsSwapped(xs: Array<Int>, ys: Array<Int?>) -> Int: [ys, xs].length()
+
+fn boxes(c: Bool, x: Box<"a">, y: Box<String>) -> Box<String>:
+  const z = if c: x else: y
+  z
+
+fn boxesSwapped(c: Bool, x: Box<"a">, y: Box<String>) -> Box<String>:
+  const z = if c: y else: x
+  z
+
+fn widened(c: Bool, f: fn() -> Int, g: sendable fn() -> Int?) -> Int?:
+  const h = if c: f else: g
+  h()
+
+fn widenedSwapped(c: Bool, f: fn() -> Int, g: sendable fn() -> Int?) -> Int?:
+  const h = if c: g else: f
+  h()
+
+fn inside(c: Bool, k: "a", l: "b", y: Int?) -> Int?:
+  const p = if c: (k, 1) else: (l, y)
+  p.1
+
+fn insideSwapped(c: Bool, k: "a", l: "b", y: Int?) -> Int?:
+  const p = if c: (l, y) else: (k, 1)
+  p.1
+
+fn sent() -> any(Sendable): [[1], [1, none]]
+
+fn sentSwapped() -> any(Sendable): [[1, none], [1]]
+
+fn passes(s: Late) -> Int: [for k, v in ...s: [v]].length()
+
+fn passesSwapped(s: Early) -> Int: [for k, v in ...s: [v]].length()
+
+fn spread(xs: Array<Int>, ys: Array<Int?>) -> Int: [...["a": xs], "b": ys].size()
+
+fn spreadSwapped(xs: Array<Int>, ys: Array<Int?>) -> Int: [...["a": ys], "b": xs].size()
+
+fn joined(xs: Array<Int>, ys: Array<Int?>) -> Bool: same(xs, ys).includes(none)
+
+fn joinedSwapped(xs: Array<Int>, ys: Array<Int?>) -> Bool: same(ys, xs).includes(none)
+
+fn matched1(n: Int, xs: Array<Int>, ys: Array<Int?>) -> Bool:
+  const m = match n:
+    case 1: xs
+    case _: ys
+  m.includes(none)
+
+fn matched2(n: Int, xs: Array<Int>, ys: Array<Int?>) -> Bool:
+  const m = match n:
+    case 1: ys
+    case _: xs
+  m.includes(none)
+
+fn returned1(c: Bool, xs: Array<Int>, ys: Array<Int?>):
+  if c:
+    return xs
+  ys
+
+fn returned2(c: Bool, xs: Array<Int>, ys: Array<Int?>):
+  if c:
+    return ys
+  xs
+
+fn maps1(xs: Array<Int>, ys: Array<Int?>) -> Bool: ["a": xs, "b": ys]["a"].includes(none)
+
+fn maps2(xs: Array<Int>, ys: Array<Int?>) -> Bool: ["a": ys, "b": xs]["b"].includes(none)
+
+fn sinks1(c: Bool, a: Sink<Int>, b: Sink<Int?>) -> Int: (if c: a else: b).send(1)
+
+fn sinks2(c: Bool, a: Sink<Int>, b: Sink<Int?>) -> Int: (if c: b else: a).send(1)
+
+fn sinkSame1(a: Sink<Int>, b: Sink<Int?>) -> Int: same(a, b).send(1)
+
+fn sinkSame2(a: Sink<Int>, b: Sink<Int?>) -> Int: same(b, a).send(1)
+
+fn withNone1(xs: Array<Int>, ys: Array<Int?>) -> Array<Array<Int?>?>: [xs, ys, none]
+
+fn withNone2(xs: Array<Int>, ys: Array<Int?>) -> Array<Array<Int?>?>: [none, ys, xs]
+
+fn sameWithNone1(xs: Array<Int>, ys: Array<Int?>) -> Array<Int?>?: same3(xs, ys, none)
+
+fn sameWithNone2(xs: Array<Int>, ys: Array<Int?>) -> Array<Int?>?: same3(none, ys, xs)

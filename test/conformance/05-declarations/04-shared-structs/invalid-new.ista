@@ -1,0 +1,6 @@
+# `new` builds a shared struct, so a struct literal follows it (spec §5.4).
+
+shared struct Counter { count: Int }
+
+fn bare() -> Counter: new Counter
+#~^ 2025 `new Counter`

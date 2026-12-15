@@ -1,0 +1,108 @@
+# A stored item keeps its representation, so it can't join one fresh beside it; a materialized
+# Float and Decimal stay distinct; an integer or a fraction no representation can hold is reported
+# at its producer; a repeated singleton widens at an inferred join; incomparable or tied numeric
+# preferences are ambiguous; and an optional's default is built as its payload's array, not
+# converted (spec §3.4, §4.2, §6.3).
+
+import Decimal from '/std/decimal'
+
+fn decimals(x: Array<Decimal>): ()
+
+fn floats(x: Array<Array<Float>>): ()
+
+fn storedItems():
+  const ints = [1]
+  const xs = [ints, [2.5]]
+  #~^ 5301 `[2.5]`
+  floats(xs)
+  #~^ 5001 `xs`
+
+fn materialized(d: Decimal, x: Float):
+  const xs = [2.5, x, d]
+  #~^ 5301 `d`
+  decimals(xs)
+  #~^ 5001 `xs`
+
+fn pastDecimalAfter(d: Decimal): _ = [d, 1e999999999]
+#~^ 5032 `1e999999999`
+
+fn pastDecimalBefore(d: Decimal): _ = [1e999999999, d]
+#~^ 5032 `1e999999999`
+
+fn pastFloat(d: Decimal): _ = [9007199254740993, 0.5]
+#~^ 5032 `9007199254740993`
+
+fn one(x: 1): ()
+
+fn widenedItem(n: 1):
+  const xs = [n]
+  one(xs[0])
+  #~^ 5001 `xs[0]`
+
+fn widenedBranch(b: Bool, n: 1):
+  const value = if b: n else: n
+  one(value)
+  #~^ 5001 `value`
+
+fn narrow(b: Bool, n: 1) -> 1: if b: n else: n
+
+fn incomparable(xs: (Float, Float)) -> Int: 1
+
+fn incomparable(xs: (Int, Decimal)) -> Int: 2
+
+fn incomparableCall() -> Int: incomparable((1, 1.5))
+#~^ 5003 `incomparable((1, 1.5))`
+
+fn tiedArrays(xs: Array<Float>) -> Int: 1
+
+fn tiedArrays(xs: Array<Decimal>) -> Int: 2
+
+fn tiedArraysCall() -> Int: tiedArrays([1])
+#~^ 5003 `tiedArrays([1])`
+
+fn tiedParts(n: Float, xs: Array<Float>) -> Int: 1
+
+fn tiedParts(n: Int, xs: Array<Decimal>) -> Int: 2
+
+fn tiedPartsCall() -> Int: tiedParts(1, [1.5])
+#~^ 5003 `tiedParts(1, [1.5])`
+
+fn tiedTuples(x: (Int, Decimal)) -> Int: 1
+
+fn tiedTuples(x: (Float, Float)) -> Int: 2
+
+fn tiedTuplesCall() -> Int: tiedTuples((1, 1.5))
+#~^ 5003 `tiedTuples((1, 1.5))`
+
+fn id<T>(v: T) -> T: v
+
+fn narrowTuple(v: (1, Int)): ()
+
+fn partsOfBranch(t: (1, Int), b: Bool):
+  const x = if b: t else: t
+  narrowTuple(x)
+  #~^ 5001 `x`
+
+fn partsOfItem(t: (1, Int)):
+  const xs = [t, t]
+  narrowTuple(xs[0])
+  #~^ 5001 `xs[0]`
+
+fn partsOfCall(t: (1, Int)):
+  const y = id(t)
+  narrowTuple(y)
+  #~^ 5001 `y`
+
+fn guidedParts(t: (1, Int)):
+  const guidedValue: (1, Int) = id(t)
+  const guidedItems: Array<(1, Int)> = [t, t]
+  narrowTuple(guidedValue)
+  narrowTuple(guidedItems[0])
+
+fn guided(t: (1, Int), b: Bool) -> (1, Int): if b: t else: t
+
+fn storedOptional(x: Array<Int>?) -> Array<Float>: x ?? [0.5]
+#~^ 5001 `x ?? [0.5]` #~^ 5001 `[0.5]`
+
+# What the marked declarations leave is a program, lowered by the checks-lower run mode.
+live async fn main(): ()

@@ -1,0 +1,13 @@
+# A pattern on a union with an `any` member rules out a type the member never holds (spec §4.2,
+# §11.3).
+
+trait Shows:
+  fn show(self: Self) -> String
+
+struct Plain { id: Int }
+
+fn f(v: Plain | any(Shows)) -> Int:
+  match v:
+    case Bool: 1
+    #~^ 5422 `Bool`
+    case _: 0

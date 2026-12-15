@@ -1,0 +1,12 @@
+# A map literal's items are all `key: value` entries, so a plain element among them is reported at
+# the element; and a comprehension names its targets, `in`, the iterable and a `:` before its
+# value, each missing one reported once (spec §3.1).
+
+fn mixed() -> Map<String, Int>: ["a": 1, 2]
+#~^ 2007 `2` #~^ 5001 `2`
+
+fn noIn(xs: Array<Int>) -> Array<Int>: [for x xs: x]
+#~^ 2001 `xs`
+
+fn noColon(xs: Array<Int>) -> Array<Int>: [for x in xs 1]
+#~^ 2001 `1`

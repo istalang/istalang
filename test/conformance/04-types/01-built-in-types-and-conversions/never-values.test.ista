@@ -1,0 +1,22 @@
+#@ from: rust tests/ui/never_type/never-type-arg.rs, impl-for-never.rs
+# A `Never` value, as a `panic` gives, fits any type, so a branch that panics joins with the other's
+# type and a call giving `Never` stands where any value is expected; it is never reached
+# (spec §4.1, §12.1).
+
+import assertEq, expectPanic, Suite, Test, test from '/std/testing'
+
+fn fail(message: String) -> Never: panic(message)
+
+fn either(c: Bool) -> Int:
+  const x = if c: 1 else: fail("no")
+  x + 1
+
+fn named() -> String: fail("unreached")
+
+ista async fn reached() -> String: named()
+
+@Suite{"never values"}
+fn suite() -> Array<Test>: [
+  test("a branch giving Never joins with the other's type", fn(): assertEq(either(true), 2))
+  test("a call giving Never stands where a String is expected, and panics", async fn(): assertEq(await expectPanic(reached), "unreached"))
+]
