@@ -1,0 +1,7 @@
+# proposal 19 behaviour table: row by row > row 10: a read through a handle does not narrow (moved
+# from proposal-19-behaviour.test.ts).
+
+shared struct H { when: Int? }
+fn f(self: H) -> Int:
+  if self->when is not None: self->when + 1 else: 0
+  #~^ 5016 `self->when + 1`

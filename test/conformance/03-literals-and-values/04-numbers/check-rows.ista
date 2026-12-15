@@ -1,0 +1,11 @@
+# Checking accepts (moved from check.test.ts).
+
+import Duration from '/std/time'
+
+# a duration literal without importing time
+fn durationLiteralWithoutImportingTime() -> Int:
+  const d = 5d
+  d.value
+
+# a duration literal typed as time's Duration
+fn durationLiteralTypedTimeSDuration() -> Duration: 90m

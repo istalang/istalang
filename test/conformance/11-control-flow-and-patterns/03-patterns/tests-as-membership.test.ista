@@ -1,0 +1,95 @@
+# A case that cannot run is reported once, by its one owner (design 7); a pattern selecting
+# several members of a union; a test is membership (Rule 9); a type match binds a variable to one
+# type, in any order of members (Rule 14.5); a type match meets by its relations, a type matched
+# whole meeting what it refines (Rule 9); one judge of what a pattern covers (design 7); what a
+# case leaves of its subject is the difference (Rule 14.4) (moved from
+# tests-as-membership.test.ts).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn f1(x: Bool | Int) -> String:
+  match x:
+    case true: "t"
+    case v: `${v}`
+
+ista async fn runsBinderNarrowedMemberLiteralLeft() -> String:
+  f1(true) + f1(false) + f1(3)
+
+fn show(x: any(Stringable)) -> String: `${x}`
+
+fn f2(x: any(Stringable)) -> String:
+  match x:
+    case Int: "int"
+    case rest: show(rest)
+
+ista async fn passesRestAnyTypeWhereAny() -> String:
+  f2(1) + f2("s") + f2(true)
+
+fn f3(x: any(Stringable)) -> String:
+  match x:
+    case Int: "int"
+    case rest:
+      match rest:
+        case String as s: s
+        case _: "other"
+
+ista async fn selectsTypeInsideRestAnyType() -> String:
+  f3(1) + f3("s") + f3(true)
+
+fn f4(x: "a" | Int) -> Bool: x is String
+
+ista async fn alwaysTrueLiteralTestedAgainstBase() -> Array<Bool>:
+  [f4("a"), f4(1)]
+
+fn isNone(x: (None,)) -> Bool: x is none
+
+fn equalsNone(x: (None,)) -> Bool: x == none
+
+fn matched(x: (None,)?) -> String:
+  match x:
+    case none: "none"
+    case _: "tuple"
+
+fn generic<T>(t: T) -> Bool: t == none
+
+ista async fn neverSeesOneElementTupleElement() -> String:
+  `${isNone((none,))} ${equalsNone((none,))} ${matched((none,))} ${matched(none)} ${generic((none,))}`
+
+fn f6(x: 1 | 2 | 3) -> Int:
+  match x:
+    case 1..=3: 1
+
+fn g(x: 1 | 2) -> Int:
+  match x:
+    case 0..9: 1
+
+ista async fn selectsLiteralsRangeHoldsEachB130() -> Int:
+  f6(1) + f6(2) + f6(3) + g(2)
+
+@Suite{"tests-as-membership"}
+fn suite() -> Array<Test>: [
+  test(
+    "runs a binder narrowed to a member and a literal left of a Bool"
+    async fn(): assertEq(await runsBinderNarrowedMemberLiteralLeft(), "tfalse3")
+  )
+  test(
+    "passes the rest of an any type where the any type is expected, and runs"
+    async fn(): assertEq(await passesRestAnyTypeWhereAny(), "intstrue")
+  )
+  test(
+    "selects a type inside the rest of an any type, as inside the any type"
+    async fn(): assertEq(await selectsTypeInsideRestAnyType(), "intsother")
+  )
+  test(
+    "is always true for a literal tested against its base, and selects it in a union (B136)"
+    async fn(): assertEq(await alwaysTrueLiteralTestedAgainstBase(), [true, false])
+  )
+  test(
+    "never sees a one-element tuple as its element (B131)"
+    async fn(): assertEq(await neverSeesOneElementTupleElement(), "false false tuple none false")
+  )
+  test(
+    "selects the literals a range holds, each (B130)"
+    async fn(): assertEq(await selectsLiteralsRangeHoldsEachB130(), 4)
+  )
+]

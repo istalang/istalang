@@ -1,0 +1,36 @@
+# A constant of another module narrows as a constant of this one (§11.3): read through the module's
+# namespace, imported by name in either order of narrowed and declared reads, and under another name
+# (moved from narrowing-flow.test.ts).
+
+import assertEq, Suite, Test, test from '/std/testing'
+import * as lib from './imported-constants-lib'
+import (limit, k, peek) from './imported-constants-lib'
+import (limit as lim, k as kk) from './imported-constants-lib'
+
+fn throughNamespace() -> String:
+  const a = if lib.limit != none: `${lib.limit + 1}` else: "n"
+  a + `${lib.limit ?? 0}`
+
+fn narrowedFirst() -> String:
+  const a = if limit != none: `${limit + 1}` else: "n"
+  const b = if k is String: k else: "i"
+  a + b + `${limit ?? 0}${peek()}${k}`
+
+fn declaredFirst() -> String:
+  const c = `${limit ?? 0}${k}`
+  const a = if limit != none: `${limit + 1}` else: "n"
+  c + a + `${peek()}`
+
+fn underAnotherName() -> String:
+  const c = `${lim ?? 0}`
+  const a = if lim != none: `${lim + 1}` else: "n"
+  const b = if kk is String: kk else: "i"
+  a + c + b + `${kk}`
+
+@Suite{"imported constants"}
+fn suite() -> Array<Test>: [
+  test("through its module's namespace", fn(): assertEq(throughNamespace(), "54"))
+  test("narrowed, then as declared, beside the module that holds it", fn(): assertEq(narrowedFirst(), "5s44s"))
+  test("as declared, then narrowed", fn(): assertEq(declaredFirst(), "4s54"))
+  test("under another name", fn(): assertEq(underAnotherName(), "54ss"))
+]

@@ -1,0 +1,46 @@
+# A rest over a struct whose fields are known; a rest over a type parameter with a struct
+# constraint; where a rest stands (moved from rest-patterns.test.ts).
+
+struct Page { title: String, body: String }
+
+# reaches no field its constraint doesn’t name, and gives no shape without an expected type
+fn reachesNoFieldConstraintDoesnT<S: { title: String }>(s: S) -> String:
+  const struct{title, other} = s
+  #~^ 5013 `other`
+  title
+
+fn reachesNoFieldConstraintDoesnT2<S: { title: String }>(s: S) -> String:
+  const struct{title, ...rest} = s
+  const copy = struct{for k, v in ...rest: [k]: v}
+  #~^ 5167 `k`
+  title
+
+# guards on a field taken twice, as a known struct does
+fn guardsFieldTakenTwiceKnownStruct<S: { title: String }>(s: S) -> String:
+  match s:
+    case struct{title as t, title as u}: t
+    case _: "other"
+
+fn guardsFieldTakenTwiceKnownStruct2(s: { title: String }) -> String:
+  match s:
+    case struct{title as t, title as u}: t
+    case _: "other"
+
+# is the last item and the only one, and no variant is taken apart in braces to take one
+fn lastItemOnlyOneNoVariant(p: Page) -> String:
+  const Page{...rest, title} = p
+  #~^ 2034 `...rest`
+  title
+
+fn lastItemOnlyOneNoVariant2(p: Page) -> String:
+  const struct{title, ...a, ...b} = p
+  #~^ 2034 `...b`
+  title
+
+enum Shape { Circle(radius: Int), Square(side: Int) }
+
+fn lastItemOnlyOneNoVariant3(s: Shape) -> Int:
+  match s:
+    case Circle{...rest}: 1
+    #~^ 5433 `Circle{...rest}`
+    case _: 0

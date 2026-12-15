@@ -1,0 +1,21 @@
+#@ outcome: "why -"
+# a variant fact travels as a type fact does > is proved of a stable path a payload sub-pattern
+# tests (moved from variant-reach.test.ts).
+
+enum Decision:
+  Approved
+  Rejected(by: String, reason: String)
+  Pending(since: Int, note: Int?)
+struct Case:
+  d: Decision
+enum Held:
+  Has(d: Decision)
+  Empty
+fn reasonOf(h: Held) -> String:
+  if h is Has(Rejected(...)): h.d.reason
+  else: "-"
+
+import * as runtime from '/std/runtime'
+live async fn main() -> String: await runtime.run(runtime.id()) _main()
+ista async fn _main() -> String:
+  `${reasonOf(Has(Rejected(by: "a", reason: "why")))} ${reasonOf(Empty)}`

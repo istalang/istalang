@@ -1,0 +1,24 @@
+# a keyed read (§10.2) > misses list the keys, none for an empty struct's, after a getter whose
+# constraints fail (moved from keyed-reads.test.ts).
+
+struct Empty
+struct Reads<S: {}>:
+  m: S
+fn op_index<S: {}, K in keyof(S)>(self: Reads<S>, key: K) -> S[K]: self.m[key]
+struct Held<T>:
+  v: T
+struct NoText:
+  n: Int
+fn get shown<T: Stringable>(self: Held<T>) -> String: "x"
+fn op_index<T, K in "a">(self: Held<T>, key: K) -> Int: 1
+
+struct Point { x: Int, y: Int }
+
+fn subject(c: Bool, n: Int, s: String):
+  const r = Reads{m: Empty}
+  const h = Held{v: NoText{n: 1}}
+  _ = r.foo
+  #~^ 5227 `foo`
+  _ = h.shown
+  #~^ 5101 `h.shown`
+  _ = h.a

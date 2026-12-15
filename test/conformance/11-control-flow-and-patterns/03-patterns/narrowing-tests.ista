@@ -1,0 +1,22 @@
+# ; a test runs as the match taking its value apart; reports; where a test holds and where it
+# fails (moved from narrowing.test.ts).
+
+# nothing where the test reaches the use
+fn nothingWhereTestReachesUse(x: Int?) -> Int:
+  if x != none: x + 1 else: 0
+
+# a use where the test fails, as before narrowing
+fn useWhereTestFailsBeforeNarrowing(x: Int?) -> Bool: x is not None or x > 1
+#~^ 5016 `x > 1`
+
+# an is not's decided value as its own
+fn notSDecidedValueOwn(x: Int) -> Bool: x is not String
+#~^ 5421 `x is not String`
+
+fn notSDecidedValueOwn2(x: Int) -> Bool: x is not Int
+#~^ 5421 `x is not Int`
+
+# a final test narrowing decides, which then rules out the else
+fn finalTestNarrowingDecidesWhichThen(x: Int | String) -> String:
+  if x is Int: "a" elif x is String: "b" else: "c"
+  #~^ 5421 `x is String`

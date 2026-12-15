@@ -1,0 +1,15 @@
+# what a case takes, by its contract > warns of a downcast whose inner test an earlier one made
+# whole (moved from case-takes-qa.test.ts).
+
+trait Shows:
+  fn show(self: Self) -> String
+struct P { x: Int }
+fn show(self: P) -> String: "p"
+fn show(self: Int) -> String: "i"
+fn show(self: String) -> String: "s"
+fn f(v: any(Shows)) -> Int:
+  match v:
+    case P{x == 0}: 0
+    case P{x == 0}: 1
+    #~^ 5401 `P{x == 0}`
+    case _: 2

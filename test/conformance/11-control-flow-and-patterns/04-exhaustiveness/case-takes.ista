@@ -1,0 +1,171 @@
+# What a case takes; what a case takes, by its contract (moved from case-takes-qa.test.ts,
+# case-takes.test.ts).
+
+struct S { a: Int }
+
+trait Shows:
+  fn show(self: Self) -> String
+
+struct P { x: Int }
+
+type Rose = Array<Rose>
+
+const c = 3
+
+# rules out a case only what a difference takes out of an open part reaches (§11.3)
+fn rulesOutCaseOnlyWhatDifference<T>(d: (T, Int) - (None, 0)) -> Int:
+  match d:
+    case (none, 0): 0
+    #~^ 5422 `(none, 0)`
+    case _: 1
+
+# rules out a case only what a difference takes out of part of a member reaches (§11.3)
+fn rulesOutCaseOnlyWhatDifference2(d: (Int?, Bool) - (0, false)) -> Int:
+  match d:
+    case (0, false): 0
+    #~^ 5422 `(0, false)`
+    case _: 1
+
+# covers what an or-pattern takes beside an alternative acting as a guard (§11.3)
+fn coversWhatPatternTakesBesideAlternative(x: Bool | S) -> Int:
+  match x:
+    case true | S{a > 0}: 1
+    case false: 2
+    case S: 3
+
+fn coversWhatPatternTakesBesideAlternative2(x: Bool | S) -> Int:
+  match x:
+    case true: 0
+    case true | S{a > 0}: 1
+    case _: 2
+
+fn coversWhatPatternTakesBesideAlternative3(x: Bool | S) -> Int:
+  match x:
+    case true | S{a > 0}: 1
+    case true: 2
+    #~^ 5401 `true`
+    case _: 3
+
+fn coversWhatPatternTakesBesideAlternative4(x: (Bool | S, Int)) -> Int:
+  match x:
+    case (true | S{a > 0}, _): 1
+    case (false, _): 2
+    case (S, _): 3
+
+fn coversWhatPatternTakesBesideAlternative5(x: (Bool | S, Int)) -> Int:
+  match x:
+    case (true | S{a > 0}, _): 1
+    case (true, 0): 2
+    #~^ 5401 `(true, 0)`
+    case _: 3
+
+# composes an alternative of a literal and a variant (Rule 14.4)
+enum E { A, B }
+
+fn composesAlternativeLiteralVariantRule14(x: Int | E) -> Int:
+  match x:
+    case 0 | A: 0
+    case A: 1
+    #~^ 5401 `A`
+    case v: 2
+
+# covers a union of Bool and String by its literals and its type
+fn coversUnionBoolStringLiteralsType(x: Bool | String) -> Int:
+  match x:
+    case true: 0
+    case false: 1
+    case String: 2
+
+fn coversUnionBoolStringLiteralsType2(x: Bool | String) -> Int:
+  match x:
+    case true: 0
+    case true: 1
+    #~^ 5401 `true`
+    case false: 2
+    case String: 3
+
+# splits a recursive array type into its lengths (§11.3)
+fn splitsRecursiveArrayTypeIntoLengths(x: Rose) -> Int:
+  match x:
+  #~^ 5400 `x`
+    case []: 0
+
+fn splitsRecursiveArrayTypeIntoLengths2(x: Rose) -> Int:
+  match x:
+    case []: 0
+    case []: 1
+    #~^ 5401 `[]`
+    case _: 2
+
+# covers an array of differences alike whichever match fixes the longer lengths
+fn coversArrayDifferencesAlikeWhicheverMatch(a: Array<(Bool, Bool) - (true, true)>) -> Int:
+  const r0 = match a:
+  #~^ 5400 `a`
+    case []: 0
+    case [(false, _)]: 1
+  0
+
+fn coversArrayDifferencesAlikeWhicheverMatch2(a: Array<(Bool, Bool) - (true, true)>) -> Int:
+  const r0 = match a:
+  #~^ 5400 `a`
+    case [_, (true, false), ..._]: 2
+    case [_, _]: 3
+  0
+
+fn coversArrayDifferencesAlikeWhicheverMatch3(a: Array<(Bool, Bool) - (true, true)>) -> Int:
+  const r0 = match a:
+  #~^ 5400 `a`
+    case []: 0
+    case [(false, _)]: 1
+  const r1 = match a:
+  #~^ 5400 `a`
+    case [_, (true, false), ..._]: 2
+    case [_, _]: 3
+  0
+
+fn coversArrayDifferencesAlikeWhicheverMatch4(a: Array<(Bool, Bool) - (true, true)>) -> Int:
+  const r0 = match a:
+  #~^ 5400 `a`
+    case [_, (true, false), ..._]: 2
+    case [_, _]: 3
+  const r1 = match a:
+  #~^ 5400 `a`
+    case []: 0
+    case [(false, _)]: 1
+  0
+
+# warns of a type test on a generic subject an earlier case made, not of another
+fn warnsTypeTestGenericSubjectEarlier<T>(x: T) -> Int:
+  match x:
+    case Int: 1
+    case Int: 2
+    #~^ 5401 `Int`
+    case _: 3
+
+fn warnsTypeTestGenericSubjectEarlier2<T>(x: T) -> Int:
+  match x:
+    case Int: 1
+    case String: 2
+    case _: 3
+
+# reads ranges and comparisons as guards (§11.3)
+fn readsRangesComparisonsGuards113(x: Int) -> Int:
+  match x:
+  #~^ 5400 `x`
+    case 1..3: 1
+
+fn readsRangesComparisonsGuards1132(x: Int) -> Int:
+  match x:
+    case 1..3: 1
+    case 1..3: 2
+    case _: 3
+
+fn readsRangesComparisonsGuards1133(x: S) -> Int:
+  match x:
+  #~^ 5400 `x`
+    case S{a == c}: 1
+
+fn readsRangesComparisonsGuards1134(x: S) -> Int:
+  match x:
+  #~^ 5400 `x`
+    case S{a > 0}: 1

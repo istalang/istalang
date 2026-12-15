@@ -1,0 +1,14 @@
+# what a case takes, by its contract > keeps an alternative of downcasts reachable while one of
+# them is not taken (moved from case-takes-qa.test.ts).
+
+trait Shows:
+  fn show(self: Self) -> String
+struct P { x: Int }
+fn show(self: P) -> String: "p"
+fn show(self: Int) -> String: "i"
+fn show(self: String) -> String: "s"
+fn f(x: any(Shows)) -> Int:
+  match x:
+    case Int: 1
+    case Int | String: 2
+    case _: 3

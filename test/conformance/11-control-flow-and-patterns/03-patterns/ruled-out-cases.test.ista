@@ -1,0 +1,90 @@
+# A case its subject’s type rules out, written over one type; a field loop over fields of
+# different types; a union subject (moved from ruled-out-patterns.test.ts).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Mixed { a: Int, b: String, c: Bool }
+
+fn describe(m: Mixed) -> String:
+  let out = ""
+  for k, v in ...m:
+    const kind = match v:
+      case Int as n: `int ${n}`
+      case String as s: `str ${s}`
+      case _: "other"
+    const first = match k:
+      case "a": "A"
+      case _: "-"
+    out = `${out}${k}:${kind}${first};`
+  out
+
+ista async fn matchesEachFieldTypeKeyWith() -> String:
+  describe(Mixed{a: 1, b: "x", c: true})
+
+fn f2(x: Int) -> Int:
+  match x:
+    case String: 0
+    case n: n + 1
+
+ista async fn leavesCasesThatRunTheyAre() -> Int:
+  f2(4)
+
+fn f3(x: "a" | "b") -> String:
+  match x:
+    case "c" | "a" as y: y
+    case "b": "b"
+
+ista async fn keepsAlternativeThatRunsLeavingOut() -> String:
+  `${f3("a")}${f3("b")}`
+
+fn f4(x: "a" | "b") -> Bool: x == "c"
+
+ista async fn decidesTypesWarnedOnce() -> Bool:
+  f4("a")
+
+fn f5(x: "a" | "b") -> Bool: x != "c"
+
+ista async fn decidesTypesWarnedOnce2() -> Bool:
+  f5("a")
+
+fn f6(x: "a" | "b") -> Bool: x is "c"
+
+ista async fn decidesTypesWarnedOnce3() -> Bool:
+  f6("a")
+
+fn f7(x: Int | String) -> Bool: x == true
+
+ista async fn decidesAgainstTypeThatNeverHolds() -> Bool:
+  f7("a")
+
+@Suite{"ruled-out-cases"}
+fn suite() -> Array<Test>: [
+  test(
+    "matches each field by its type and its key, with nothing reported"
+    async fn(): assertEq(await matchesEachFieldTypeKeyWith(), "a:int 1A;b:str x-;c:other-;")
+  )
+  test(
+    "leaves the cases that run as they are"
+    async fn(): assertEq(await leavesCasesThatRunTheyAre(), 5)
+  )
+  test(
+    "keeps an alternative that runs, leaving out the one ruled out"
+    async fn(): assertEq(await keepsAlternativeThatRunsLeavingOut(), "ab")
+  )
+  test(
+    "decides == by the types, warned of once"
+    async fn(): assertEq(await decidesTypesWarnedOnce(), false)
+  )
+  test(
+    "decides != by the types, warned of once"
+    async fn(): assertEq(await decidesTypesWarnedOnce2(), true)
+  )
+  test(
+    "decides is by the types, warned of once"
+    async fn(): assertEq(await decidesTypesWarnedOnce3(), false)
+  )
+  test(
+    "decides == against a type that never holds it by the types, warned of once"
+    async fn(): assertEq(await decidesAgainstTypeThatNeverHolds(), false)
+  )
+]

@@ -1,0 +1,160 @@
+# Proposal 19 rules beyond the table (moved from proposal-19-rules.test.ts).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+enum Decision:
+  Approved
+  Rejected(by: String, reason: String)
+  Pending(since: Int, note: Int?)
+
+struct Case:
+  d: Decision
+
+fn f1(d: Decision) -> String:
+  if d is Rejected(...): return d.by
+  "-"
+
+ista async fn variantFactXRejectedReadsField() -> String:
+  f1(Rejected("a", "b")) + f1(Approved)
+
+fn f2(d: Decision) -> String:
+  if d is Approved or d is Pending(...): return "-"
+  d.by
+
+ista async fn variantFactCopyCarriesFailedTest() -> String:
+  f2(Rejected("a", "b")) + f2(Approved)
+
+enum E:
+  One(n: Int)
+  Two(n: Int, m: Int)
+  Three
+
+fn f3(d: E) -> Int:
+  match d:
+    case One(...) | Two(...): d.n
+    case Three: 0
+
+ista async fn variantFactAlternativesSharingFieldOne() -> String:
+  `${f3(One(3))}${f3(Two(4, 5))}${f3(Three)}`
+
+fn f4(t: (Int?, Int)) -> Int:
+  if t.0 != none: t.0 + 1 else: 0
+
+ista async fn tuplePositionStoredFieldNarrowNames() -> String:
+  `${f4((1, 2))}`
+
+fn f5() -> Int:
+  let x: Int? = 5
+  x + 1
+
+ista async fn declarationStartsNarrowedAnnotationStaysBound() -> String:
+  `${f5()}`
+
+struct Box { v: Int }
+
+fn grow(self: &Box): self.v += 1
+
+fn take(b: &Box): b.v += 10
+
+fn pick6(n: Int) -> Box?: Box{v: n}
+
+fn f6(n: Int) -> Int:
+  let b: Box? = pick6(n)
+  if b != none:
+    b.v = 2
+    b.grow()
+    take(&b)
+    return b.v
+  0
+
+ista async fn writingThroughNarrowedLetActsPresent() -> String:
+  `${f6(1)}`
+
+fn f7(x: Int?) -> Int:
+  while true:
+    if x != none: break
+    return 0
+  x + 1
+
+ista async fn whileTrueLoopLeftBreaksTheir() -> String:
+  `${f7(3)} ${f7(none)}`
+
+fn f8(x: Int?) -> Int:
+  match 1:
+    case _ if x != none: x + 1
+    case _: 0
+
+ista async fn caseGuardNarrowsBodyMatchSubject() -> String:
+  `${f8(1)} ${f8(none)}`
+
+fn f9(x: Int?) -> Int:
+  match x:
+    case None: 0
+    case _: x + 1
+
+ista async fn caseGuardNarrowsBodyMatchSubject2() -> String:
+  `${f9(1)} ${f9(none)}`
+
+fn f10(xs: Array<Int?>) -> Array<String>:
+  [for x in xs if x != none: `${x + 1}`]
+
+ista async fn comprehensionFilterNarrowsProducedExpression() -> String:
+  `${f10([1, none, 3]).join(",")}`
+
+fn pick11(n: Int) -> String: "i"
+
+fn pick11(n: Int?) -> String: "o"
+
+fn f11(x: Int?) -> String:
+  if x != none: pick11(x) else: pick11(x)
+
+ista async fn overloadChosenNarrowedType() -> String:
+  f11(1) + f11(none)
+
+@Suite{"narrowing-rules"}
+fn suite() -> Array<Test>: [
+  test(
+    "variant fact: `x is Rejected(...)` reads the field; the name keeps the enum type"
+    async fn(): assertEq(await variantFactXRejectedReadsField(), "a-")
+  )
+  test(
+    "variant fact: a copy carries it; a failed test of the only other tags proves it"
+    async fn(): assertEq(await variantFactCopyCarriesFailedTest(), "a-")
+  )
+  test(
+    "variant fact: alternatives sharing a field of one type read it"
+    async fn(): assertEq(await variantFactAlternativesSharingFieldOne(), "340")
+  )
+  test(
+    "a tuple position and a stored field narrow as names do; a getter and an index do not"
+    async fn(): assertEq(await tuplePositionStoredFieldNarrowNames(), "2")
+  )
+  test(
+    "a declaration starts narrowed and its annotation stays the bound"
+    async fn(): assertEq(await declarationStartsNarrowedAnnotationStaysBound(), "6")
+  )
+  test(
+    "writing through a narrowed let acts on the present value"
+    async fn(): assertEq(await writingThroughNarrowedLetActsPresent(), "13")
+  )
+  test(
+    "a while true loop is left by its breaks: their facts hold after it"
+    async fn(): assertEq(await whileTrueLoopLeftBreaksTheir(), "4 0")
+  )
+  test(
+    "a case guard narrows its body; a match subject narrows inside each case"
+    async fn(): assertEq(await caseGuardNarrowsBodyMatchSubject(), "2 0")
+  )
+  test(
+    "a case guard narrows its body; a match subject narrows inside each case (2)"
+    async fn(): assertEq(await caseGuardNarrowsBodyMatchSubject2(), "2 0")
+  )
+  test(
+    "a comprehension filter narrows its produced expression"
+    async fn(): assertEq(await comprehensionFilterNarrowsProducedExpression(), "2,4")
+  )
+  test(
+    "an overload is chosen by the narrowed type"
+    async fn(): assertEq(await overloadChosenNarrowedType(), "io")
+  )
+]

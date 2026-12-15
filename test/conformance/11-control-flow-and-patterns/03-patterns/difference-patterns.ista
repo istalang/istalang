@@ -1,0 +1,98 @@
+# A difference matched and taken apart (Rule 6) (moved from difference-patterns.test.ts).
+
+struct H { d: (Bool, Bool) - (true, true) }
+
+enum E { P(d: (Bool, Bool) - (true, true)), Q }
+
+# is taken apart by a tuple or struct pattern as its left side (B158)
+fn xOf<S: { x: Int }>(s: S - None) -> Int:
+  const struct{x} = s
+  x
+
+# needs no case for the values its right side takes out (B158, §11.4)
+fn needsNoCaseValuesRightSide(d: (Bool, Bool) - (true, true)) -> Int:
+  match d:
+    case (false, _): 1
+    case (true, false): 2
+
+fn g(a: Bool) -> Int:
+  const no: false = false
+  needsNoCaseValuesRightSide((a, no)) * 10 + needsNoCaseValuesRightSide((no, a))
+
+# needs no case for what it takes out as a tuple element (B158, §11.4)
+fn needsNoCaseWhatTakesOut(d: ((Bool, Bool) - (true, true), Int)) -> Int:
+  match d:
+    case ((false, _), _): 1
+    case ((true, false), _): 1
+
+# needs no case for what it takes out as a union member (B158, §11.4)
+fn needsNoCaseWhatTakesOut2(d: ((Bool, Bool) - (true, true)) | String) -> Int:
+  match d:
+    case (false, _): 1
+    case (true, false): 1
+    case String: 1
+
+# needs no case for what it takes out as a struct field (B158, §11.4)
+fn needsNoCaseWhatTakesOut3(d: H) -> Int:
+  match d:
+    case H{d is (false, _)}: 1
+    case H{d is (true, false)}: 1
+
+# needs no case for what it takes out as a variant payload (B158, §11.4)
+fn needsNoCaseWhatTakesOut4(d: E) -> Int:
+  match d:
+    case P((false, _)): 1
+    case P((true, false)): 1
+    case Q: 1
+
+# needs no case for what it takes out as an array item (B158, §11.4)
+fn needsNoCaseWhatTakesOut5(d: Array<(Bool, Bool) - (true, true)>) -> Int:
+  match d:
+    case []: 1
+    case [(false, _), ..._]: 1
+    case [(true, false), ..._]: 1
+
+# covers a generic recursive type, and what a difference inside one takes out
+struct Node<T> { v: T, next: Node<T>? }
+
+fn coversGenericRecursiveTypeWhatDifference(x: Node<Int>) -> Int:
+  match x:
+    case Node{v}: v
+
+enum L<T> { Cons(h: T, t: L<T>), Nil }
+
+fn coversGenericRecursiveTypeWhatDifference2(x: L<Int>) -> Int:
+  match x:
+    case Cons(h, _): h
+    case Nil: 0
+
+enum K<T> { More(d: (Bool, Bool) - (true, true), t: K<T>), Done(v: T) }
+
+fn coversGenericRecursiveTypeWhatDifference3(x: K<Int>) -> Int:
+  match x:
+    case More((false, _), _): 1
+    case More((true, false), _): 2
+    case Done(v): v
+
+# rules out a case only the values it takes out would reach (§11.3)
+fn rulesOutCaseOnlyValuesTakes(d: (Bool, Bool) - (true, true)) -> Int:
+  match d:
+    case (true, true): 0
+    #~^ 5422 `(true, true)`
+    case _: 1
+
+fn rulesOutCaseOnlyValuesTakes2(d: (Int, Int) - (0, 0)) -> Int:
+  match d:
+    case (0, 0): 0
+    #~^ 5422 `(0, 0)`
+    case _: 1
+
+# decides `is` a pattern only the values it takes out would match always false (§11.1)
+fn decidesPatternOnlyValuesTakesOut(d: (Bool, Bool) - (true, true)) -> Bool: d is (true, true)
+#~^ 5421 `d is (true, true)`
+
+fn decidesPatternOnlyValuesTakesOut2(d: (Int, Int) - (0, 0)) -> Bool: d is (0, 0)
+#~^ 5421 `d is (0, 0)`
+
+fn decidesPatternOnlyValuesTakesOut3(d: ((Bool, Bool) - (true, true), Int)) -> Bool: d is ((true, true), _)
+#~^ 5421 `d is ((true, true), _)`

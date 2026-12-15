@@ -1,0 +1,72 @@
+# A generic reads a narrowed name as each of its instantiations; a lambda sees what holds where it
+# is written; a literal a failed test leaves out of a type; a module constant read in a lambda or
+# a local fn; a tested operand runs once; is not binds nothing; not, and and or compose what their
+# parts teach; opposite outcomes of one test in different passes of a field loop (moved from
+# narrowing-flow.test.ts).
+
+# not of an and, where it fails
+fn notWhereFails(x: Int?, y: Int?) -> Int:
+  if not (x != none and y != none): 0 else: x + y
+
+# not of an or, where it holds
+fn notWhereHolds(x: Int?, y: Int?) -> Int:
+  if not (x == none or y == none): x + y else: 0
+
+# not of a not
+fn notNot(x: Int?, y: Int?) -> Int:
+  if not not (x != none and y != none): x + y else: 0
+
+# an or in the right of an and
+fn right(x: Int?, y: Int?) -> Int:
+  if x != none and (y != none or x > 5): x + (y ?? 0) else: 0
+
+# elif after an and
+fn elifAfter(x: Int?, y: Int?) -> Int:
+  if x != none and y != none: x + y elif x != none: x else: 0
+
+# elif after an or
+fn elifAfter2(x: Int?, y: Int?) -> Int:
+  if x == none or y == none: 0 elif x > y: x else: y
+
+# is not in the left of an and
+fn notLeft(x: Int?, y: Int?) -> Int:
+  if x is not None and y is not None: x + y else: 0
+
+# is not in the left of an or
+fn notLeft2(x: Int?, y: Int?) -> Int:
+  if x is None or y is None: 0 else: x + y
+
+# warns of none of them, which the passes decide differently
+struct P { a: Int, b: None, c: Int? }
+
+fn show(p: P) -> String:
+  [for k, v in ...p: if v != none: `${k}=${v + 1}` else: `${k}=n`].join(",")
+
+fn showIs(p: P) -> String:
+  [for k, v in ...p: if v is None: `${k}=n` elif v is Int: `${k}=${v + 1}` else: "?"].join(",")
+
+# refuses each name its pattern binds, once, and shows no use of it
+fn refusesEachNamePatternBindsOnce(x: Int | String) -> Bool: x is not Int as n
+#~^ 4026 `n`
+
+fn refusesEachNamePatternBindsOnce2(x: Int | String) -> Int:
+  if x is not n: n else: 0
+  #~^ 4026 `n` #~^ 4000 `n`
+
+# leaves the error of a constant to the one that names the fix, and a name that is none to nothing
+const limit = 5
+
+fn leavesErrorConstantOneThatNames(x: Int) -> Bool: x is not limit
+#~^ 4025 `limit`
+
+fn leavesErrorConstantOneThatNames2(x: Int | String) -> Bool: x is not _
+
+fn leavesErrorConstantOneThatNames3(x: Int?) -> Bool: x is not None and x is not 0
+
+# warns of a decided test as the value written
+fn warnsDecidedTestValueWritten(x: Int) -> Bool: x is not Int
+#~^ 5421 `x is not Int`
+
+fn warnsDecidedTestValueWritten2(x: Int?) -> Int:
+  if x != none: (if x == none: 1 else: 2) else: 3
+  #~^ 5421 `x == none`

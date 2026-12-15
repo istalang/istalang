@@ -1,0 +1,22 @@
+# a keyed read (§10.2) > is a compile error beside a field, a getter or a method of its name, at
+# the use (moved from keyed-reads.test.ts).
+
+struct Tagged:
+  name: String
+fn op_index<K in "name" | "id" | "size" | "note">(self: Tagged, key: K) -> String: key
+fn get id(self: Tagged) -> String: "id"
+fn size(self: Tagged) -> Int: 1
+
+struct Point { x: Int, y: Int }
+
+fn subject(c: Bool, n: Int, s: String):
+  const t = Tagged{name: "a"}
+  _ = t.name
+  #~^ 5226 `name`
+  _ = t.id
+  #~^ 5226 `id`
+  _ = t.size
+  #~^ 5226 `size`
+  _ = t.size()
+  #~^ 5226 `size`
+  _ = t.note

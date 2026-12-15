@@ -1,0 +1,130 @@
+# Proposal 19 behaviour table: row by row (moved from proposal-19-behaviour.test.ts).
+
+enum Decision:
+  Approved
+  Rejected(by: String, reason: String)
+  Pending(since: Int, note: Int?)
+
+struct Case:
+  d: Decision
+
+# row 1: `if x is not None: x + 1` reads x as an Int
+fn row1IfXNotNone(x: Int?) -> Int:
+  if x is not None: x + 1 else: 0
+
+# row 2: `if x != none: x + 1`
+fn row2IfXNoneX(x: Int?) -> Int:
+  if x != none: x + 1 else: 0
+
+# row 3: an early return teaches the rest of the block
+fn row3EarlyReturnTeachesRest(x: Int?) -> Int:
+  if x is None: return 0
+  x * 2
+
+# row 4: `if not (x is None): x + 1`
+fn row4IfNotXNone(x: Int?) -> Int:
+  if not (x is None): x + 1 else: 0
+
+# row 5: a disjunctive early return leaves both names present
+fn row5DisjunctiveEarlyReturnLeaves(a: Int?, b: Int?) -> Int:
+  if a is None or b is None: return -1
+  a + b
+
+# row 6: `if x is Int: x + 1` on Int | String
+fn row6IfXIntX(x: Int | String) -> String:
+  if x is Int: `${x + 1}` else: x
+
+# row 7: a `let x: Int? = …` starts a narrowing test like a parameter
+fn pick7(n: Int) -> Int?: if n > 0: n else: none
+
+fn row7LetXIntStarts(n: Int) -> Int:
+  let x: Int? = pick7(n)
+  #~^ 5009 `x`
+  if x is not None: x + 1 else: 0
+
+# row 8: `let x: Int? = none`, `x = 5`, then `x + 1`
+fn row8LetXIntNone(n: Int) -> Int:
+  let x: Int? = none
+  x = 5
+  x + 1
+
+# row 9: a `let` a lambda assigns does not narrow
+fn row9LetLambdaAssignsDoes(n: Int) -> Int:
+  let x: Int? = n
+  fn g():
+    x = none
+  g()
+  if x is not None: x + 1 else: 0
+  #~^ 5016 `x + 1`
+
+# row 11: `x is not Ok{value}` is still an error: is not binds nothing
+fn row11XNotOkValue(x: Result<Int>) -> Int:
+  if x is not Ok{value}: 0 else: 1
+  #~^ 5433 `Ok{value}` #~^ 4026 `value`
+
+# row 12: `case Rejected(by, ...) as r` then `r.by` reads the field
+fn row12CaseRejectedRThen(d: Decision) -> String:
+  match d:
+    case Rejected(...) as r: r.by
+    case _: "accepted"
+
+# row 13: `x ?? 0` after `if x is None: return 0` is a warning
+fn row13X0AfterIf(x: Int?) -> Int:
+  if x is None: return 0
+  x ?? 7
+  #~^ 5406 `x`
+
+# row 14: `5 ?? 0` is a warning, no longer an error
+fn row1450WarningNo() -> Int:
+  5 ?? 0
+  #~^ 5406 `5`
+
+# row 15: `x ?? y` on an unconstrained T compiles, at either instantiation
+fn row15XYUnconstrainedT<T>(x: T, y: T) -> T: x ?? y
+
+# row 16: `5?.toString()` is a warning
+fn row165ToStringWarning() -> String:
+  5?.toString() ?? ""
+  #~^ 5406 `5`
+
+fn row165ToStringWarning2() -> String:
+  5?.toString() ?? ""
+  #~^ 5406 `5`
+
+# row 17: a chained comparison narrows and runs its operand once
+fn pick18() -> Int?: 2
+
+fn row17ChainedComparisonNarrowsRuns(n: Int?) -> Int:
+  if none != n < 3: n + 1 else: 0
+
+# row 18: `let y = x` after a test reads as an Int
+fn row18LetYXAfter(x: Int?) -> Int:
+  if x != none:
+    let y = x
+    #~^ 5009 `y`
+    return y + 1
+  0
+
+# row 19: `y = none` after `let y = x` compiles: y is an Int?
+fn row19YNoneAfterLet(x: Int?) -> Int:
+  if x != none:
+    let y = x
+    y = none
+    return y ?? 9
+  0
+
+# row 20: `d is not Approved` then `d.by` on Decision | Int is still an error
+fn row20DNotApprovedThen(d: Decision | Int) -> String:
+  if d is not Approved: d.by else: ""
+  #~^ 5013 `by`
+
+# row 21: an `elif` narrowing makes always true warns 5421, suggesting else:
+type Status = "draft" | "sent"
+
+fn pr(s: String): none
+
+fn row21ElifNarrowingMakesAlways(s: Status):
+  if s is "draft": pr("D")
+  #~^ 5006 `pr("D")`
+  elif s is "sent": pr("S")
+  #~^ 5421 `s is "sent"` #~^ 5006 `pr("S")`

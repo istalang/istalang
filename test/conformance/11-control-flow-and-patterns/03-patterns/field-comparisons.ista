@@ -1,0 +1,21 @@
+# A field compared by an operator (moved from comparisons.test.ts).
+
+struct Point { x: Int, y: Int }
+
+# is refused by an ordering no compare takes, its match reporting no case left
+fn refusedOrderingNoCompareTakesMatch(p: Point) -> Int:
+  match p:
+    case Point{x < "s"}: 1
+    #~^ 5016 `x < "s"`
+
+# is refused by a value in error, its match reporting no case left
+fn refusedValueErrorMatchReportingNo(p: Point) -> Int:
+  match p:
+    case Point{x == missing()}: 1
+    #~^ 5103 `missing()`
+
+# is refused by an ordering with a value in error, its match reporting no case left
+fn refusedOrderingWithValueErrorMatch(p: Point) -> Int:
+  match p:
+    case Point{x < missing()}: 1
+    #~^ 5103 `missing()`

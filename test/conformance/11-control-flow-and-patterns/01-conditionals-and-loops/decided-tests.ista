@@ -1,0 +1,157 @@
+# A condition holding a literal; a test of a parameter bounded by traits alone; a test what
+# narrowing proved of its parts decides; a value-typed if/elif/else whose elif narrowing decides;
+# the else: a decided last elif suggests (moved from decided-tests.test.ts).
+
+import * as json from '/std/json'
+
+type Status = "draft" | "sent"
+
+struct Item:
+  v: Int?
+  s: Status
+
+fn pr(t: String):
+  return
+
+fn nn() -> None:
+  none
+
+# is given for an is
+fn show1(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+  if s is "draft": pr("D")
+  elif s is "sent": pr("S")
+  #~^ 5421 `s is "sent"`
+
+# is given for an is not
+fn show2(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+  if s is "draft": pr("D")
+  elif s is not "draft": pr("S")
+  #~^ 5421 `s is not "draft"`
+
+# is given for an ==
+fn show3(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+  if n != none: pr("D")
+  elif n == none: pr("S")
+  #~^ 5421 `n == none`
+
+# is given for a !=
+fn show4(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+  if n == none: pr("D")
+  elif n != none: pr("S")
+  #~^ 5421 `n != none`
+
+# is given for an == against a literal
+fn show5(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+  if s == "draft": pr("D")
+  elif s == "sent": pr("S")
+  #~^ 5421 `s == "sent"`
+
+# is given for a field
+fn show6(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+  if b.s is "draft": pr("D")
+  elif b.s is "sent": pr("S")
+  #~^ 5421 `b.s is "sent"`
+
+# is given for a parenthesized test
+fn show7(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+  if b.s is "draft": pr("D")
+  elif (b.s is "sent"): pr("S")
+  #~^ 5421 `b.s is "sent"`
+
+# is given for a tuple item
+fn show8(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+  if t.0 is "draft": pr("D")
+  elif t.0 is "sent": pr("S")
+  #~^ 5421 `t.0 is "sent"`
+
+# is given for a field compared with none
+fn show9(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+  if b.v == none: pr("D")
+  elif b.v != none: pr("S")
+  #~^ 5421 `b.v != none`
+
+# is given for the third test of a chain
+fn show10(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+  if b.s is "draft" and c: pr("a")
+  elif b.s is "sent": pr("b")
+  elif b.s is "draft": pr("c")
+  #~^ 5421 `b.s is "draft"`
+
+# is not given for the first test
+fn show11(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+  if s is "draft" or s is "sent": pr("D")
+  #~^ 5421 `s is "sent"`
+
+# is not given for an elif before another
+fn show12(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+  if s is "draft": pr("D")
+  elif s is "sent": pr("S")
+  #~^ 5421 `s is "sent"`
+  elif c: pr("x")
+
+# is not given for an elif before an else
+fn show13(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+  if s is "draft": pr("D")
+  elif s is "sent": pr("S")
+  #~^ 5421 `s is "sent"`
+  else: pr("x")
+
+# is not given for a part of the condition
+fn show14(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+  if s is "draft": pr("D")
+  elif s is "sent" and c: pr("S")
+  #~^ 5421 `s is "sent"`
+
+# is not given for a test binding a name
+fn show15(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+  if s is "draft": pr("D")
+  elif s is "sent" as u: pr(u)
+  #~^ 5421 `s is "sent" as u`
+
+# is not given for a call among its operands
+fn show16(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+  if c: pr("a")
+  elif nn() == none: pr("b")
+  #~^ 5421 `nn() == none`
+
+# is not given for a call tested by is
+fn show17(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+  if c: pr("a")
+  elif nn() is None: pr("b")
+  #~^ 5421 `nn() is None`
+
+# is warned of, its branch ruled out
+struct Bag { cache: Int?, value: Int }
+
+fn warnedBranchRuledOut(b: Bag) -> Int:
+  if b.cache == none: return 0
+  if b is Bag{cache is None}:
+  #~^ 5421 `b is Bag{cache is None}`
+    return "oops"
+  2
+
+# is worded as always false
+fn show19(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):
+  if b.v == none: return
+  if b is Item{v is None}: pr("x")
+  #~^ 5421 `b is Item{v is None}`
+
+# decides nothing of a T: Default that an optional may be
+fn isNone20<T: Default>(x: T) -> Bool: x is None
+
+# decides nothing of a T: Decodable that an optional may be
+fn isNone21<T: json.Decodable>(x: T) -> Bool: x is None
+
+# decides nothing, its branch checked, through an and
+fn decidesNothingBranchCheckedThrough(c: Bool) -> Int:
+  if c and false:
+    return "oops"
+    #~^ 5001 `"oops"`
+  2
+
+# decides nothing, its branch checked, through a not
+fn decidesNothingBranchCheckedThroughNot() -> Int:
+  if not true:
+    return "oops"
+    #~^ 5001 `"oops"`
+  2

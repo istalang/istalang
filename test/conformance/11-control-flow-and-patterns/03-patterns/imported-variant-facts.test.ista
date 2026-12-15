@@ -1,0 +1,14 @@
+# A proven variant's field read from another module runs as the module declaring the enum built it
+# (§11.3; moved from variant-facts.test.ts).
+
+import assertEq, Suite, Test, test from '/std/testing'
+import Decision from './imported-variant-facts-lib'
+
+fn rejectedBy() -> String:
+  const d: Decision = Decision.Rejected(by: "ann")
+  if d is Rejected(...): d.by else: "-"
+
+@Suite{"imported variant facts"}
+fn suite() -> Array<Test>: [
+  test("a proven variant's field read from another module", fn(): assertEq(rejectedBy(), "ann"))
+]
