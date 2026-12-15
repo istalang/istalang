@@ -48,14 +48,61 @@ scope without moving the forms library out of `examples/`; C5 keeps qualificatio
   would have to be stored by the host to be matched later.
 - **Shows in:** design.md §4, P3.
 
-## bpms-app becomes the end-to-end test
-
-- **Decided:** P4 moves `examples/bpms-app` onto the new surface and adds a test driving a leave request through
-  activations, run in `verify`.
-- **Why:** the example is the requirement's source; keeping it compiling keeps the proposal honest.
-- **Shows in:** plan.md § P4.
-
 ## Phases
 
-- **Decided:** six phases: P1 ∥ P2 → P3 → P4 ∥ P5 ∥ P6 (P5 after P1 only).
+- **Decided:** seven phases; see plan.md § Process.
 - **Why:** plan.md § Process.
+
+## No keys for lambdas at a constant's field paths (from the proposal review)
+
+- **Decided:** `runtime.keyOf` keys only top-level named functions and a top-level constant's lambda, both keyed by
+  §17.3 already. The interface export fails the build at a function part with no key.
+- **Why:** with named functions as compile-time values (proposal §4) the wiring names functions directly, so path
+  keys would be a second key spelling serving only forwarding lambdas, and would change when a field is renamed.
+- **Alternative:** keys `<const>.<field path>(<types>)` for every lambda in a constant (the first draft).
+- **Shows in:** proposal 26 §5, design.md §1/§3, P2, P4.
+
+## Proposal 10's function identity stays as it was
+
+- **Decided:** the first draft's edit ("parameter types always") is reverted; proposal 10 only gains that a host's
+  call into a context is new work on the newest release, and that an extern's type is per release.
+- **Why:** changing a non-overloaded function's parameters keeps its identity in proposal 10 on purpose (a
+  migration runs); the reviewer showed the edit changed substance, not spelling. Release choice has one owner.
+- **Shows in:** proposal 10 § Releases.
+
+## Activation: on the deployed program, `create`, `signal`, `wake`, one commit batch
+
+- **Decided:** `activate` is a `DeployedProgram` method; a call makes a missing context only with `create: true`;
+  the host's `signal` stops an activation waiting on slow host futures at the next commit; the result names
+  contexts whose watchers to wake; an activation's commits reach the store in one batch; the host serializes
+  activations per context, unchecked by the runtime; `Runtime.wake` is deleted (activate without a call), and
+  externs are bound by every host entry that runs code, never per runtime.
+- **Why:** each answers a reviewer finding (no program named for new contexts; silent empty contexts on a mistyped
+  key; in-flight jobs undefined; cross-context watchers; concurrency; two driving paths and two binding paths).
+- **Alternatives:** a runtime CAS on the store (proposal 9 leaves it for later); activations that always abandon
+  in-flight jobs (a job longer than an activation would never finish).
+- **Shows in:** proposal 26 §1, design.md §4, P3.
+
+## Effect keys name a position
+
+- **Decided:** the key is (context, segment or job, ordinal), the ordinal being the one random draws already use;
+  a host de-duplicates by key plus extern key and arguments; live runs outside a context carry none.
+- **Why:** a job, or a segment whose extern results differ on re-run, can make a different call at the same
+  position; de-duplicating by key alone would drop a real effect.
+- **Shows in:** proposal 26 §1, design.md §4, P3.
+
+## Natives charge fuel by declared cost
+
+- **Decided:** a native call costs one unit; natives whose work grows with a size argument rather than with values
+  built under fuel (`repeat`, `fill`, padding, range materialization) declare a proportional cost.
+- **Why:** otherwise one call stalls a runner within budget. Natives whose work is bounded by inputs already built
+  under fuel need no cost of their own.
+- **Shows in:** proposal 26 §9, design.md §6, P6.
+
+## bpms-app becomes its own last phase (from the plan review)
+
+- **Decided:** P7 moves bpms-app onto the new surface after P1, P4 and P5; P4 is the export only; P6 runs from the
+  start, P3 passing its budget through.
+- **Why:** bpms-app uses FormBuilder's API P5 changes and the `select` P1 fixes; as part of P4 it would build on
+  APIs changing in parallel.
+- **Shows in:** plan.md, task.yaml.

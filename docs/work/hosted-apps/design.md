@@ -25,29 +25,25 @@ r6 cross-check). Proposal 10 is not implemented here; nothing below may contradi
 
 ## 1. Starts
 
-A Definition start entry (`definition/tables`) is:
+A Definition start entry (`definition/tables/index.ts` `start`) becomes:
 
 ```ts
-interface Start {
-  key: string;            // §17.3 spelling; a constant's field path appended for keyed constant functions
-  kind: 'run' | 'context'; // 'run': a live or plain start makes a run; 'context': an ista start, called into a context
-  function: FunctionId;   // the wrapper: decodes Json arguments, calls the target
-  encode: FunctionId;     // the result encoder
-  target: FunctionId;     // the entry a closure of the start runs (its `body` for ==); what runtime.keyOf reads
-}
+const start = z.strictObject({
+  key: z.string(),               // §17.3 spelling, unchanged
+  function: functionId,          // the wrapper: decodes Json arguments, calls the target
+  encode: instanceReference,     // the result encoder, unchanged
+  target: functionId,            // the entry a closure of the start runs (its `body` for ==); what keyOf reads
+});
 ```
 
-- The start rule (`foundation/language/starts.ts`) decides both kinds: `run` as today; `context` = top-level, has a
-  body, not generic, by-value parameters, `ista` (sync or async), arguments `Decodable`, result `Encodable`.
-- **Keyed constant functions:** every function value at a field path of a top-level constant's computed value that
-  the start rule admits is a start with key `<constant key>.<field path>(<parameter types>)`, e.g.
-  `/pkg/app.app.forms.approve.run(Unit, /lib/bpms/people.Viewer, …)`. A *named* function at a path keeps its own
-  start key and adds none. One key spelling: the existing extern/start key writer extended with the path.
-- `ista build --start <name>` accepts both kinds; a build keeps every start named and every keyed constant function
-  of the constants it exports (§5).
-- `main` is optional in a Definition already; `compile` requires it only without `--start`.
+- A start's kind is derived, never stored: a target whose `mode` is ista is called into a context, any other
+  makes a run (`startsExecution` already derives from `mode`). One derivation, beside it.
+- The start rule (`foundation/language/starts.ts`) admits, besides today's: top-level, has a body, not generic,
+  by-value parameters, `ista` (sync or async), arguments `Decodable`, result `Encodable`.
+- `ista build --start <name>` accepts both kinds. `main` is optional in a Definition already; `compile` requires it
+  only without `--start`, and a manifest's `programs` entry names the entry module.
 
-Owner: P2 adds `target` and keyed constant functions; P3 adds `kind: 'context'`.
+Owner: P2 (`target`, no-`main` builds); P3 (ista starts and calling them into contexts).
 
 ## 2. Compile-time function values (P2)
 
@@ -61,9 +57,10 @@ Owner: P2 adds `target` and keyed constant functions; P3 adds `kind: 'context'`.
 
 ## 3. `runtime.keyOf` and `typeof` (P2)
 
-- `/std/runtime`: `fn keyOf<F>(f: F) -> String? where F` is any function type (the std's function-type bound).
-  Native: `closure.body ?? closure.function` looked up in a map target → key the codegen'd starts table derives
-  (memoized per program); `none` when the closure has captures or the entry is no start's target.
+- `/std/runtime`: `keyOf(f)` over any function type -> `String?`. Native: `closure.body ?? closure.function`
+  looked up in the map target → key derived from the program's starts table (memoized per program); `none` when
+  the closure has captures or its entry is no start's target. Keyed: top-level named functions and the lambda a
+  top-level constant holds, both already starts. No new key spelling.
 - `typeof(<value path>)` in a type: a name, module-qualified name, or field reads on one. Resolves to the binding's
   declared type, or the type inferred at its declaration; never a narrowed type. An overloaded or generic function
   name is an error at the operand. Contextual keyword: `typeof` before `(` in a type, as `any` (§2.2). Formatter,
@@ -71,55 +68,64 @@ Owner: P2 adds `target` and keyed constant functions; P3 adds `kind: 'context'`.
 
 ## 4. The host: activation (P3)
 
-`Runtime` (`runtime/host`) gains:
+`DeployedProgram` (`runtime/host/programs.ts`) gains `activate`; `Runtime.wake` is deleted, its callers activate
+without a call:
 
 ```ts
 activate(context: string, options: ActivationOptions): Promise<Activation>
 
 interface ActivationOptions {
-  call?: { id: string; start: string; arguments: Json }; // host-made call into the context; id chosen by the host
-  externs: ExternBinding;                                // this activation's binding (replaces the per-runtime one)
-  now: Instant;                                          // timers due by now fire; none later is waited for
-  budget?: Budget;                                       // P6
+  call?: { id: string; start: string; arguments: Json; create?: boolean }; // id chosen by the host
+  externs: ExternBinding;  // per activation; the per-runtime HostBinding.externs is removed
+  now: Instant;            // timers due by now fire; none later is waited for
+  signal?: AbortSignal;    // the host's abort: stop at the next commit
+  budget?: Budget;         // §6, passed through to the runs
 }
-interface Activation extends Advanced {                  // Advanced: state, spawned, logs, next timer, as `wake`
-  answers: readonly Answer[];                            // host-made calls that ended in this activation
-  waitingAt: readonly Waypoint[];
+interface Activation extends Advanced {        // Advanced: state, spawned, logs, next timer
+  answers: readonly Answer[];                  // host-made calls that ended in this activation
+  waitingAt: readonly Waypoint[];              // includes jobs still owed
+  wake: readonly string[];                     // contexts whose watchers wait on an instance that ended here
 }
 type Answer = { call: string } & ({ kind: 'returned'; value: Json } | { kind: 'panicked'; panic: PanicReport });
 ```
 
-- **Scope:** the activation loads the context and the instances it spawns (prefetched into an overlay over the
-  synchronous store, written back at the end), opens a runtime over exactly those (`OpenRuntimes.open` takes what to
-  resume), runs the program's `_serve` job loop in a live run it owns, and drives with the existing `runUntil`
-  up to `now`. At the end it disposes that runtime; unfinished jobs re-run at the next activation.
-- **Host calls:** defined as `rt.call(context) f(args)` with no live caller: `invokeIn` takes `{program, options}`
-  instead of reading them from a live run. The invocation persists the call id and its start's encoder in the
-  snapshot (snapshot format bump), so a later activation reports its end in `answers`.
-- **Effect keys:** `HostCall` gains `effect: string`, spelling (context, the segment or the job that made the call,
-  index of the call within it), equal when that segment or job re-runs (as random draws are in a segment, §19.2),
-  and `program` (the program identity). A job's part is the stable key it already re-runs under.
-- **Externs per activation:** the store-wide extern registry (`extern-signatures.ts`,
-  `InstanceStore.readExterns/writeExterns`) is deleted; §17.2's "refuses a program whose extern … different type"
-  becomes "a host binds each program's externs". §17.2's two statements on extern constants and snapshots become
-  one.
+- **Structural first (own commits, before activation):** `invokeIn` takes `{program, options}` instead of reading
+  them from a live caller; `OpenRuntimes.open` takes what to resume; the store-wide extern registry
+  (`extern-signatures.ts`, `InstanceStore.readExterns/writeExterns`) is deleted and every host entry that runs code
+  (`start`, `activate`, `retry`) takes its `ExternBinding`; `durable-world.ts` (449 lines) is split by concern.
+- **Scope:** the activation prefetches the context, the instances it spawned and those it watches into an overlay
+  over the synchronous store; opens a runtime over the context and its spawn; runs the program's `_serve` job loop
+  in a live run it owns; drives with the existing `runUntil` up to `now`, waiting for host futures jobs await until
+  nothing is ready or pending, or `signal` aborts (then it stops at the next commit). It writes the overlay back in
+  one store batch at the end and disposes the runtime; unfinished jobs re-run next activation.
+- **Calls:** `call` without `create` into a missing context is refused; a context made by another program is
+  refused. The invocation persists the call id and its start's encoder in the snapshot (snapshot format bump).
+- **Effect keys:** `HostCall` gains `effect: string | undefined`, spelling (context, the segment or job that made
+  the call, ordinal), the ordinal being the run's existing per-segment draw ordinal generalized to count extern
+  calls too (one counter, `runtime/run/run.ts`); a job's part is the stable key it re-runs under. Calls from live
+  runs outside a context have none. `HostCall` also gains `program` (the program identity).
+- **§17.2:** "refuses a program whose extern … different type" becomes "a host binds each program's externs"; its
+  two statements on extern constants and snapshots become one.
 - **One program identity** for a program deployed from a Definition and from a built module; a built module
-  (`istalang/live`) can be deployed into `createRuntime` and activated, so snapshots move between the two.
-- **Refusals instead of hangs:** a watched instance missing from the store that is no child of a resident is a
-  refusal, not "spawned but not made yet". `inspect` shows no wait for a job loop whose runtime is gone.
-- `Runtime.open` and `wake` keep their meaning; `wake` is `activate` without a call.
+  (`istalang/live`) deploys into `createRuntime` and activates, so snapshots move between the two.
+- **Refusals instead of hangs:** a watched instance absent from the store that is no child of a resident is a
+  refusal. `inspect` shows no wait for a job loop whose runtime is gone.
+- `Runtime.open` keeps its meaning for live code.
 
 ## 5. The interface export (P4)
 
-`ista build <entry> [--start …] --interface <file> [--const <name>]…` writes one JSON document, a persisted format
-(`defineFormat('istalang-interface', 1, …)`), from the same compilation as the module written beside it:
+`ista build <entry> [--start …] --interface <file> [--const <name>]…` writes one JSON document from the same
+compilation as the module written beside it. Homes: the interface is built in lowering's boundary folder
+(`compiler/lowering/synthesized/boundary/interface.ts`), beside the encoder and decoder, with the JSON Schema
+writer next to them (`json-schemas.ts`); its persisted format is `definition/formats/interface.ts`
+(`defineFormat('istalang-interface', 1, …)`); the CLI's build command composes them. No new layer.
 
 ```json
 {
   "program": "<program identity>",
   "packages": { "/lib/bpms": { "name": "…/bpms", "version": "0.1.0" } },
   "types": { "/pkg/balances.Balance": { "type": "object", "properties": { … }, "required": [ … ] } },
-  "starts": [{ "key": "…", "kind": "run|context", "mark": "live|ista|null", "async": true,
+  "starts": [{ "key": "…", "mark": "live|ista|null", "async": true,
                "parameters": [{ "name": "params", "type": <KeyType>, "schema": <JSON Schema> }],
                "result": { "type": <KeyType>, "schema": <JSON Schema> },
                "location": "/pkg/request:41:1", "reaches": ["<extern or constant key>", …] }],
@@ -130,26 +136,34 @@ type Answer = { call: string } & ({ kind: 'returned'; value: Json } | { kind: 'p
 }
 ```
 
+- A start's kind is its `mark` (ista: into a context); no second field.
 - `KeyType`: the structured key type the Definition already uses; never re-parsed text.
-- JSON Schema: one walk over the derived JSON forms, the third reader beside encoder and decoder; std codecs from a
-  small table (§17.4's list); a declared codec or a generic extern's type parameter is `{}`; recursion is `$ref`
-  into `types`.
+- JSON Schema: one walk over the derived JSON forms (`compiler/checker/rules/boundary/json-forms.ts`), the third
+  reader beside encoder and decoder; std codecs from a small table (§17.4's list); a declared codec or a generic
+  extern's type parameter is `{}`; recursion is `$ref` into `types`.
 - Reach: `reachedFromStarts` promoted from `definition/reached.test-kit.ts` to `definition/reached.ts`, rooted at
   any entry; over-approximate.
-- A constant's value: a synthesized entry writes it through the encoders, each function part as its start key
-  (known at compile time), run in process at build. Its locations come from the same walk.
+- A constant's value: a synthesized entry writes it through the encoders, run in process at build; a function part
+  is written through `runtime.keyOf`'s native and table (one function→key path), and a `none` fails the build at
+  that part's location. `locations` come from the compile-time constant walk (`ConstantForm` paths), each path
+  turned into a JSON pointer by the encoder's field naming (`JsonField.key`, `_type`).
+- The schema property test validates with a maintained JSON Schema validator (a dev dependency); that is a
+  different job from P5's input validation, which uses zod.
 
 ## 6. Run budgets (P6)
 
 ```ts
-interface Budget { fuel?: number; snapshotBytes?: number }
+interface Budget { fuel?: number; snapshotBytes?: number }   // owned by P6; P3 passes it through activate
 ```
 
 - Fuel: one unit per loop back edge and per function entry of the Definition's code, counted per step (a segment;
   a live run's stretch between waits). Codegen emits the decrement-and-check at loop headers and entries; the
-  counter lives in the run. Exhausted: the panic "A step ran longer than its budget allows." (§12 catalog).
+  counter lives in the run. A native call costs one unit; a native whose work grows with a size argument rather
+  than a value built under fuel (`repeat`, `fill`, padding, materializing a range) declares its cost beside it in
+  its natives table. Exhausted: the panic "A step ran longer than its budget allows." (§12 catalog).
 - Snapshot cap: checked where the snapshot writer already walks the state; exceeding it panics the step.
-- Set through `ActivationOptions.budget`, `HostBinding`, and `istalang/live`'s start options. Absent: unlimited.
+- Set through `HostBinding`/start options and `istalang/live`'s start options; whichever of P3 and P6 merges second
+  adds `ActivationOptions.budget`'s pass-through. Absent: unlimited.
 - The check's cost is measured with the existing benchmarks; unbudgeted runs pay nothing measurable.
 
 ## 7. Checker (P1)
@@ -167,13 +181,23 @@ interface Budget { fuel?: number; snapshotBytes?: number }
 
 ## 8. FormBuilder (P5)
 
-`required` means "must be answered" on every field type; `required: false` gives `Field<T?>`; an unanswered
-required field shows "Required" from its view whenever `read()` fails, `checks.answered()` is deleted, and a
-refusal is never `{}`. `serve` passes the current value with each `show` (`json.Json`). The generator validates
-its input against the form schema, writes imports by module path, and a cleared number/date field is unanswered.
+- `required` means "must be answered" on every field type; `required: false` gives `Field<T?>`. An unanswered
+  required field shows "Required" from its view whenever `read()` fails; `checks.answered()` is deleted; a
+  refusal is never `{}`.
+- `serve`'s `show` receives the current value as `json.Json`.
+- The generator (`generator/generate.ts`, 1133 lines) is split by concern first, in its own commit. Then its input
+  is validated by a zod schema from which `form-spec.ts`'s types are inferred (zod is the root's validation
+  library; the rules aren't restated); it writes imports by module path; a cleared number/date field is
+  unanswered.
 
-## 9. `examples/bpms-app` (P4)
+## 9. `examples/bpms-app` (P7)
 
-Uses the new surface: no `dev-main.ista`, `_startKey` replaced by `runtime.keyOf`, `random.uuid()` op keys replaced
-by effect keys, wiring with named functions. A test type-checks it and drives the leave request through
-activations against a stub host (the WALKTHROUGH's steps), so it stays green in `verify`.
+Uses the new surface: no `dev-main.ista`, `_startKey` replaced by `runtime.keyOf`, `random.uuid()` op keys
+replaced by effect keys, wiring with named functions, P5's FormBuilder API, `Outcome.Cancelled` qualified. A test
+type-checks it and drives the leave request through activations against a stub host (the WALKTHROUGH's steps), in
+`verify`.
+
+## Contract changes mid-flight
+
+A phase that finds a contract here wrong asks the tech-lead; the tech-lead updates this file first, then tells
+every affected running phase.

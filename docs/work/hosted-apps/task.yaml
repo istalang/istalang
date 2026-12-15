@@ -10,7 +10,7 @@ phases:
     needs: [p2]
     worktree: own
   - id: p4
-    title: Interface export and bpms-app
+    title: Interface export
     needs: [p3]
     worktree: own
   - id: p5
@@ -19,5 +19,8 @@ phases:
     worktree: own
   - id: p6
     title: Run budgets
-    needs: [p3]
+    worktree: own
+  - id: p7
+    title: bpms-app end to end
+    needs: [p1, p4, p5]
     worktree: own
