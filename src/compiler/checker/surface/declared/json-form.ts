@@ -98,6 +98,11 @@ export interface JsonFormQueries {
   /** The form `type`'s derived codecs are written from, which a type with derived codecs has. */
   readonly formOf: (type: Type) => DerivedForm;
   /**
+   * The form `type`'s derived codecs would be written from; undefined when its codecs are declared
+   * or it has none (a function type, a handle, a union other than an optional or of literals).
+   */
+  readonly derivedFormOf: (type: Type) => DerivedForm | undefined;
+  /**
    * The call writing or reading `type`, which may name type parameters, then met by their
    * constraints; undefined when it has none. Writing is `json.encode<type>`, over the codec
    * writing `type`; reading is that codec. A disposable host type has them, to cross to its own

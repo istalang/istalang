@@ -140,11 +140,15 @@ export class JsonForms implements JsonCodecs {
   }
 
   formOf(type: Type): DerivedForm {
+    return (
+      this.derivedFormOf(type) ??
+      unreachable(`${typeText(type)} has no JSON form, so no derived codec to write.`)
+    );
+  }
+
+  derivedFormOf(type: Type): DerivedForm | undefined {
     const form = this.#formOf(type);
-    if (form.kind === 'none' || form.kind === 'deferred') {
-      unreachable(`${typeText(type)} has no JSON form, so no derived codec to write.`);
-    }
-    return form;
+    return form.kind === 'none' || form.kind === 'deferred' ? undefined : form;
   }
 
   /** `type`'s form, kept by the spelling it is computed from: `type`'s, through no alias. */

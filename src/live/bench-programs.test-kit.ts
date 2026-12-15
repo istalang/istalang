@@ -27,7 +27,7 @@ import { compiledAt } from '../../test/golden/pipeline/index.ts';
 import { builtModule, releaseModule } from '../codegen/build/built-module.ts';
 import { emittedFunction } from '../codegen/emit.ts';
 import { compiledEncoded } from '../compiler/compile.test-kit.ts';
-import { reachedFromStarts } from '../definition/reached.test-kit.ts';
+import { reachedFromStarts } from '../definition/analysis/reached.ts';
 import type { Definition } from '../definition/tables/index.ts';
 import type { HostExterns } from '../runtime/host/boundary/host-natives.ts';
 import type { LiveProgram } from './program.ts';

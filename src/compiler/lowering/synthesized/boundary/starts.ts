@@ -22,6 +22,7 @@ import type { FunctionId } from '../../../../definition/table-ids.ts';
 import type { CodeFunction } from '../../../../definition/tables/functions.ts';
 import { isStartable, type StartShape } from '../../../../foundation/language/starts.ts';
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
+import type { Persistence } from '../../../../foundation/language/well-known/marks.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { type ConstantCode, lambdaRunBy } from '../../../checker/surface/declared/constant-form.ts';
 import { noSubstitution } from '../../../checker/types/parts/substitution.ts';
@@ -56,8 +57,8 @@ export interface Startable {
   readonly outcome: Type;
   /** Whether it is async, giving a future of its outcome. */
   readonly awaits: boolean;
-  /** Whether it is ista code, whose future is ista's, which a host calls into a context. */
-  readonly isIsta: boolean;
+  /** Its kind (§9.1), none when unmarked; ista code's future is ista's, called into a context. */
+  readonly mark: Persistence | undefined;
   /** The codec writing its outcome, which the runtime calls the moment it settles. */
   readonly encoder: ClosedCall;
 }
@@ -105,7 +106,7 @@ function functionStartable(
         parameters: parameters.map(({ type }) => type),
         outcome,
         awaits: awaits(declaration.qualifiers),
-        isIsta: shape.isIsta,
+        mark: declaration.qualifiers.kind,
       });
 }
 
@@ -120,6 +121,7 @@ function lambdaStartable(
     return undefined;
   }
   const signature: FunctionType = type;
+  const mark = persistenceOf(signature.mark);
   const shape: StartShape = {
     hasBody: true,
     isStatic: false,
@@ -128,7 +130,7 @@ function lambdaStartable(
       reference: passing.kind === 'reference',
     })),
     awaits: awaitedOf(checker, signature.result) !== undefined,
-    isIsta: persistenceOf(signature.mark) === 'ista',
+    isIsta: mark === 'ista',
   };
   if (!isStartable(shape)) {
     return undefined;
@@ -139,7 +141,7 @@ function lambdaStartable(
     parameters: signature.parameters.map(({ type: each }) => each),
     outcome: shape.awaits ? outcomeOf(checker, signature.result) : signature.result,
     awaits: shape.awaits,
-    isIsta: shape.isIsta,
+    mark,
   });
 }
 
@@ -176,11 +178,19 @@ function crossing(
   return encoder === undefined ? undefined : { ...signature, encoder };
 }
 
+/** Where a host's call runs `startable` (§17.3): ista code in a context, any other as a run. */
+export function runsOf({ mark }: Pick<Startable, 'mark'>) {
+  return mark === 'ista' ? ('context' as const) : ('run' as const);
+}
+
 /** Lists `startable` among what a host may start; the key it goes by. */
 export function listStart(lowering: Lowering, startable: Startable): string {
-  const { target, key, encoder, isIsta } = startable;
+  const { target, key, encoder } = startable;
   const entry = targetEntry(lowering, target);
-  lowering.tables.startIndex(target, { key, encoder, entry, runs: isIsta ? 'context' : 'run' });
+  lowering.tables.startIndex(
+    { kind: 'start', target },
+    { key, encoder, entry, runs: runsOf(startable) },
+  );
   return key;
 }
 
@@ -192,7 +202,7 @@ export function startEntry(lowering: Lowering, startable: Startable): CodeFuncti
   const header = tables.declarationHeader(target);
   const future = checker.wellKnownType(wellKnown.future, [
     outcome,
-    kindType(checker.typeRules, startable.isIsta ? 'ista' : 'live'),
+    kindType(checker.typeRules, startable.mark === 'ista' ? 'ista' : 'live'),
   ]);
   // A start takes no type parameters: the empty substitution is its one instance's.
   const given = tables.declared.concreteIn(

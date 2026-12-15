@@ -25,6 +25,10 @@ import type {
 } from '../../syntax/declarations/index.ts';
 import type { Dispatch } from '../calls/closed-calls.ts';
 import type { LoweringChecker } from '../declared-types.ts';
+import type {
+  ConstantLeaf,
+  LeavesAnchor,
+} from '../synthesized/boundary/program-interface/constant-export.ts';
 import type { EntryKeys } from './instances/entry-keys.ts';
 import type { ConversionEntry, NestedInstance } from './instances/index.ts';
 import type { NameParts } from './instances/instance-keys.ts';
@@ -60,6 +64,16 @@ export type LoweredEntry =
       readonly type: Type;
     }
   | { readonly kind: 'start'; readonly target: StartTarget }
+  /**
+   * The parts of the constants a program's interface exports that their codecs write, as one tuple
+   * (synthesized/boundary/constant-leaves.ts), lowered only in the build's own program running them,
+   * never in the module it describes.
+   */
+  | {
+      readonly kind: 'constantLeaves';
+      readonly anchor: LeavesAnchor;
+      readonly leaves: readonly ConstantLeaf[];
+    }
   | { readonly kind: 'contextConstant'; readonly declaration: ContextConstantDeclaration }
   | ConversionEntry
   | { readonly kind: 'dispatch'; readonly dispatch: Dispatch }

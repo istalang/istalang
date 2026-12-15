@@ -1,7 +1,8 @@
 /**
  * The program a command runs or builds (§17.1, proposal 18): the one rooted at the entry module,
- * compiled once it checks clean, which needs a `live async fn main()` there, of every start or
- * only those named (`ista build --start`). An entry is
+ * compiled once it checks clean, of every start, which needs a `live async fn main()` there, or
+ * only those named (`ista build --start`), its interface described when asked
+ * (`ista build --interface`). An entry is
  * named as a program of the package the toolchain runs in (its manifest's `programs`, `main` by
  * default), or as a file's path, `.ista` implied, whose package is the nearest manifest above it.
  * Diagnostics, warnings included, go to the error stream as `check` renders them; what stopped it is
@@ -9,8 +10,14 @@
  */
 
 import { dirname, relative, resolve } from 'node:path';
-import { compileProgram, diagnose } from '../compiler/compile.ts';
-import { moduleIdOf } from '../compiler/program/module-ids.ts';
+import {
+  compileDescribed,
+  compileProgram,
+  type DescribedCompilation,
+  diagnose,
+} from '../compiler/compile.ts';
+import { type ModuleId, moduleIdOf } from '../compiler/program/module-ids.ts';
+import type { Program } from '../compiler/program/program.ts';
 import type { Definition } from '../definition/tables/index.ts';
 import { packageRoot } from '../foundation/language/names/path-segments.ts';
 import { isProgramName } from '../packages/manifest.ts';
@@ -47,6 +54,40 @@ export function compiledEntry(
   entry: string | undefined,
   starts?: readonly string[],
 ): { readonly definition: Definition } | Stopped {
+  const loaded = loadedEntry(environment, entry);
+  if ('exit' in loaded) {
+    return loaded;
+  }
+  const compilation = compileProgram(loaded.program, loaded.root, starts);
+  return compilation.kind === 'compiled'
+    ? { definition: compilation.definition }
+    : stoppedBy(environment, loaded.path, compilation);
+}
+
+/** `compiledEntry`'s program, with its interface described (`ista build --interface`). */
+export function describedEntry(
+  environment: CliEnvironment,
+  entry: string | undefined,
+  starts: readonly string[] | undefined,
+  constants: readonly string[],
+):
+  | { readonly compilation: Extract<DescribedCompilation, { readonly kind: 'described' }> }
+  | Stopped {
+  const loaded = loadedEntry(environment, entry);
+  if ('exit' in loaded) {
+    return loaded;
+  }
+  const compilation = compileDescribed(loaded.program, loaded.root, starts, constants);
+  return compilation.kind === 'described'
+    ? { compilation }
+    : stoppedBy(environment, loaded.path, compilation);
+}
+
+/** The program rooted at the module `entry` names, its diagnostics reported; or why it has none. */
+function loadedEntry(
+  environment: CliEnvironment,
+  entry: string | undefined,
+): { readonly program: Program; readonly root: ModuleId; readonly path: string } | Stopped {
   const located = entryFileOf(environment, entry);
   if ('exit' in located) {
     return located;
@@ -60,22 +101,31 @@ export function compiledEntry(
     return { exit: exitCodes.couldNotRun };
   }
   reportDiagnostics(diagnose(program), environment.writeError);
-  const compilation = compileProgram(program, root, starts);
+  return { program, root, path: located.path };
+}
+
+/** Reports why `path`'s program wasn't compiled; the exit code it stops with. */
+function stoppedBy(
+  environment: CliEnvironment,
+  path: string,
+  compilation: Exclude<DescribedCompilation, { readonly kind: 'described' }>,
+): Stopped {
   switch (compilation.kind) {
     case 'failed':
       return { exit: exitCodes.problems };
     case 'noMain':
-      environment.writeError(`ista: ${located.path} declares no 'live async fn main()'.\n`);
+      environment.writeError(`ista: ${path} declares no 'live async fn main()'.\n`);
       return { exit: exitCodes.problems };
     case 'unstartable':
       for (const name of compilation.names) {
-        environment.writeError(
-          `ista: ${located.path} has no function a host may start named '${name}'.\n`,
-        );
+        environment.writeError(`ista: ${path} has no function a host may start named '${name}'.\n`);
       }
       return { exit: exitCodes.problems };
-    case 'compiled':
-      return { definition: compilation.definition };
+    case 'unconstant':
+      for (const name of compilation.names) {
+        environment.writeError(`ista: ${path} has no top-level constant named '${name}'.\n`);
+      }
+      return { exit: exitCodes.problems };
     default: {
       const unhandled: never = compilation;
       return unhandled;
