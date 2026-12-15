@@ -11,10 +11,11 @@
  * - A model renders each step: every place keeps the text it reads as, and a write changes only
  *   the variable it writes, never a holder made of it before (§7.2), so a program must give each
  *   place's text in the order its places were made, an expectation needing no oracle but the spec.
- * - A value also passes through constructs of most chapters into a new constant (`throughs`): a
- *   generic call, a tuple's destructuring, a match arm, a comprehension, a `Result`, a closure
- *   called in place, a generic struct, a trailing lambda, a `select` case. Each reads as its source
- *   did, so the model holds them as it holds a second holder.
+ * - A value also passes through a context of templates/holders.ts into a new constant, its body a
+ *   block expression (§10.1), so a construct a value passes through is spelled once for cases and
+ *   dense programs alike. A context fits a place of `_main` where its body alone reads the value,
+ *   it runs in ista code, fresh, and doesn't leave `_main`. It reads as its source did, so the
+ *   model holds it as it holds a second holder.
  * - Every second holder of a variable holds its `clone` (§7.2, proposal 25B rule 2), so a write
  *   copying a value another holder shares pays a copy the source asked for, which a run checking
  *   copies' causes demands; a closure captures a constant clone, never the variable a write changes.
@@ -22,7 +23,10 @@
  */
 
 import fc from 'fast-check';
+import { indented } from './generated.ts';
 import { events, holderHelpers, holders, type Kind, kinds } from './holding.ts';
+import { contexts } from './templates/holders.ts';
+import type { Case, Context } from './templates.ts';
 
 /** A drawn step: what it does, and the indexes it picks its operands by. */
 interface Step {
@@ -33,48 +37,32 @@ interface Step {
 
 const holderNames = Object.keys(holders) as (keyof typeof holders)[];
 
-/**
- * A value read through a construct of a chapter of its own into a new constant (§4–§15), which
- * reads as its source does: each is a line or lines binding `name` from `value`, and what they call.
- */
-const throughs = {
-  generic: (value: string, name: string) => [`const ${name} = passedOn(${value})`],
-  tupled: (value: string, name: string) => [`const ${name}, _ = (${value}, 0)`],
-  matched: (value: string, name: string) => [
-    `const ${name} = match chosen():`,
-    `  case 1: ${value}`,
-    '  case _: panic("unreached")',
-  ],
-  comprehended: (value: string, name: string) => [
-    `const ${name} = [for each in [${value}]: each][0]`,
-  ],
-  resulted: (value: string, name: string) => [
-    `const ${name} = match okOf(${value}):`,
-    '  case Ok(v): v',
-    '  case Err(_): panic("unreached")',
-  ],
-  called: (value: string, name: string) => [`const ${name} = (fn(): ${value})()`],
-  wrapped: (value: string, name: string) => [`const ${name} = Wrap{inner: ${value}}.inner`],
-  trailing: (value: string, name: string) => [`const ${name} = applied { ${value} }`],
-  selected: (value: string, name: string) => [
-    `const ${name} = await select:`,
-    `  case givenNow(${value}) as v: v`,
-    '  case neverFirst(): panic("unreached")',
-  ],
-} satisfies Record<string, (value: string, name: string) => readonly string[]>;
+/** A value only a context's body may read, to find where a context puts it. */
+const probed = 'probedValue';
 
-const throughNames = Object.keys(throughs) as (keyof typeof throughs)[];
+/** Whether `context` can pass a value at a place of `_main` (see the banner). */
+function fitsPlace(context: Context): boolean {
+  if (context.mark !== undefined || context.persisted || context.leaves || context.modules) {
+    return false;
+  }
+  const {
+    body,
+    declarations = [],
+    modules,
+  } = context.holding({
+    name: 'probe',
+    type: 'Int',
+    value: probed,
+    outcome: '',
+  });
+  return (
+    modules === undefined &&
+    !declarations.join('\n').includes(probed) &&
+    body.join('\n').includes(probed)
+  );
+}
 
-/** What the constructs `throughs` reads through call. */
-const throughHelpers = [
-  'fn passedOn<V>(v: V) -> V: v',
-  'fn chosen() -> Int: 1',
-  'fn okOf<V>(v: V) -> Result<V, String>: Ok(v)',
-  'struct Wrap<T> { inner: T }',
-  'fn applied<R>(f: fn() -> R) -> R: f()',
-  'ista async fn givenNow<V>(v: V) -> V: v',
-  'ista async fn neverFirst(): { await pauseIsta(); await pauseIsta() }',
-];
+const throughs = contexts.filter(fitsPlace);
 
 const operations = [
   'make',
@@ -82,7 +70,7 @@ const operations = [
   'reassign',
   'write',
   ...holderNames,
-  ...throughNames,
+  'through',
   'await',
   'commit',
   'cancel',
@@ -117,14 +105,49 @@ interface Place {
   readonly variable: boolean;
 }
 
+/**
+ * The body passing the value at `place` through `context` as the case named `name`, and what
+ * `context` declares for it, or nothing where the case doesn't fit it.
+ */
+function passedThrough(context: Context, place: Place, name: string) {
+  const passed: Case = {
+    name,
+    type: place.kind.type,
+    value: sourceOf(place),
+    outcome: JSON.stringify(place.shows),
+    ...(place.kind.optional ? { optional: true } : {}),
+  };
+  if (context.fits?.(passed) === false) {
+    return;
+  }
+  const { body, declarations = [] } = context.holding(passed);
+  return { body, declarations: [...(context.declarations ?? []), ...declarations] };
+}
+
+/** The line changing `target`, a variable, by `op`, and what it reads as then, where there is one. */
+function changeOf(op: 'reassign' | 'write', target: Place | undefined) {
+  const write = op === 'reassign' ? reassigning(target?.kind) : target?.kind.write;
+  return target === undefined || write === undefined
+    ? undefined
+    : { target, line: write.line(target.at), shows: write.shows };
+}
+
+/** A reassignment of a variable of `kind` to a value made again, as a write it makes. */
+function reassigning(kind: Kind | undefined) {
+  return kind && { line: (at: string) => `${at} = ${kind.make}`, shows: kind.shows };
+}
+
+/** A place's value as a second holder takes it: a variable's clone, a constant's own. */
+function sourceOf({ at, variable }: Place): string {
+  return variable ? `clone(${at})` : at;
+}
+
 /** The program `steps` make, each rendered through the model. */
 function programOf(steps: readonly Step[]): DenseProgram {
   const places: Place[] = [];
   const lines: string[] = [];
-  const used = new Set<Kind>();
+  const declarations: string[] = [];
   const fresh = (prefix: string) => `${prefix}${lines.length}`;
-  /** A place's value as a second holder takes it: a variable's clone, a constant's own. */
-  const source = ({ at, variable }: Place) => (variable ? `clone(${at})` : at);
   for (const { op, first, second } of steps) {
     const place = places[first % Math.max(places.length, 1)] as Place;
     const variables = places.filter((each) => each.variable);
@@ -134,66 +157,47 @@ function programOf(steps: readonly Step[]): DenseProgram {
       case 'makeVariable': {
         const kind: Kind = kinds[kindNames[first % kindNames.length] as keyof typeof kinds];
         const name = fresh('v');
-        used.add(kind);
+        declarations.push(...(kind.declarations ?? []));
         lines.push(`${op === 'make' ? 'const' : 'let'} ${name} = ${kind.make}`);
         places.push({ at: name, kind, shows: kind.shows, variable: op === 'makeVariable' });
         break;
       }
       case 'reassign':
-        if (target !== undefined) {
-          lines.push(`${target.at} = ${target.kind.make}`);
-          target.shows = target.kind.shows;
-        }
-        break;
       case 'write': {
-        const write = target?.kind.write;
-        if (target !== undefined && write !== undefined) {
-          lines.push(write.line(target.at));
-          target.shows = write.shows;
+        const change = changeOf(op, target);
+        if (change !== undefined) {
+          lines.push(change.line);
+          change.target.shows = change.shows;
         }
         break;
       }
-      case 'capture': {
-        const kept = fresh('k');
-        lines.push(`const ${kept} = ${source(place)}`);
-        const name = fresh('h');
-        const { make, at } = holders.capture(kept, name);
-        lines.push(`const ${name} = ${make}`);
-        places.push({ at, kind: place.kind, shows: place.shows, variable: false });
-        break;
-      }
+      case 'local':
+      case 'reassigned':
       case 'field':
       case 'element':
-      case 'mapValue': {
-        const name = fresh('h');
-        const { make, at } = holders[op](source(place), name);
-        lines.push(`const ${name} = ${make}`);
+      case 'mapValue':
+      case 'captured':
+      case 'destructured': {
+        const { lines: holding, at } = holders[op](sourceOf(place), fresh('h'));
+        lines.push(...holding);
         places.push({ at, kind: place.kind, shows: place.shows, variable: false });
         break;
       }
-      case 'generic':
-      case 'tupled':
-      case 'matched':
-      case 'comprehended':
-      case 'resulted':
-      case 'called':
-      case 'wrapped':
-      case 'trailing':
-      case 'selected': {
+      case 'through': {
         const name = fresh('t');
-        lines.push(...throughs[op](source(place), name));
-        places.push({ at: name, kind: place.kind, shows: place.shows, variable: false });
+        const passed = passedThrough(throughs[second % throughs.length] as Context, place, name);
+        if (passed !== undefined) {
+          lines.push(`const ${name} = {`, ...indented(passed.body), '}');
+          declarations.push(...passed.declarations);
+          places.push({ at: name, kind: place.kind, shows: place.shows, variable: false });
+        }
         break;
       }
       case 'await':
       case 'commit':
-        lines.push(...events[op](place.at, 'ista'));
-        break;
       case 'cancel':
-        lines.push(...events.cancel(source(place), 'ista', fresh('pending')));
-        break;
       case 'dispose':
-        lines.push(...events.dispose(place.at));
+        lines.push(...events[op].lines(sourceOf(place), 'ista', fresh('pending')));
         break;
       default:
         break;
@@ -203,9 +207,7 @@ function programOf(steps: readonly Step[]): DenseProgram {
   return {
     text: [
       "import * as runtime from '/std/runtime'",
-      ...holderHelpers,
-      ...throughHelpers,
-      ...[...used].flatMap(({ declarations = [] }) => declarations),
+      ...new Set([...holderHelpers, ...declarations]),
       'live async fn main() -> String: await runtime.run(runtime.id()) _main()',
       'ista async fn _main() -> String:',
       ...lines.map((line) => `  ${line}`),

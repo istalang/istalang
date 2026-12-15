@@ -8,13 +8,17 @@
  * reads its disposable's disposals before the ending, none, and after it, exactly one.
  *
  * - The disposable counts its disposals in a `Shared` cell its run reads (§19.1).
+ * - The callee holds it as a parameter or in each holder of ../holding.ts but a reassigned one,
+ *   whose first value is disposed as it is reassigned, a disposal no ending makes.
+ * - A shape starts the call: directly, through an outer async function, as a generic callee, or
+ *   from a closure, each owning how it declares the callee and calls it.
  * - A losing `select` case is disposed when the `select` ends (§15.4), so its call's disposable is.
  * - The call's value says which case won, and that the callee saw its disposable undisposed.
  */
 
-import { capitalized, type GeneratedRun, indented } from '../generated.ts';
+import { capitalized, type GeneratedRun, indented, type Mark } from '../generated.ts';
 import type { Grid, Row } from '../grids.ts';
-import { type EventMark, holderHelpers } from '../holding.ts';
+import { type Held, holderHelpers, holders } from '../holding.ts';
 
 /** What every cell declares: the counted disposable, and calls a `select` races against. */
 const declarations = [
@@ -32,31 +36,85 @@ const declarations = [
   '  "s"',
 ];
 
-type Mark = Exclude<EventMark, 'simple'>;
+interface Parameter {
+  readonly name: string;
+  readonly type: string;
+}
 
-/** How the callee holds its disposable: its parameters' tail, its lines, and the check it ends with. */
-const holdings = {
-  parameter: { parameter: ', held: Tracked', lines: [], at: 'held' },
-  local: { parameter: '', lines: ['const held = new Tracked{log}'], at: 'held' },
-  captured: {
-    parameter: '',
-    lines: ['const kept = new Tracked{log}', 'const held = fn(): kept'],
-    at: 'held()',
-  },
-  field: {
-    parameter: '',
-    lines: ['const holder = Holding{item: new Tracked{log}}'],
-    at: 'holder.item',
-  },
-} satisfies Record<string, { parameter: string; lines: readonly string[]; at: string }>;
+/** How the callee holds its disposable: the parameters and arguments that adds, and its lines. */
+interface Holding extends Held {
+  readonly parameters: readonly Parameter[];
+  readonly args: readonly string[];
+}
 
-/** How the call starts: its declarations, and its expression, given the callee's arguments. */
+const tracked = 'new Tracked{log}';
+
+const holdings: Readonly<Record<string, Holding>> = {
+  parameter: {
+    parameters: [{ name: 'held', type: 'Tracked' }],
+    args: [tracked],
+    lines: [],
+    at: 'held',
+  },
+  ...Object.fromEntries(
+    Object.entries(holders)
+      .filter(([name]) => name !== 'reassigned')
+      .map(([name, holder]) => [name, { parameters: [], args: [], ...holder(tracked, 'held') }]),
+  ),
+};
+
+/** The callee a cell starts: its head, parameters, the arguments its call passes, and its body. */
+interface Callee {
+  readonly name: string;
+  readonly head: string;
+  readonly parameters: readonly Parameter[];
+  readonly args: readonly string[];
+  readonly body: readonly string[];
+}
+
+/** A call started: its expression, and what it declares, the callee among it. */
+interface Started {
+  readonly call: string;
+  readonly declarations: readonly string[];
+}
+
+const declared = ({ head, name, parameters, body }: Callee, typeParameters = '') => [
+  `${head} ${name}${typeParameters}(${parameters.map((each) => `${each.name}: ${each.type}`).join(', ')}) -> String:`,
+  ...indented(body),
+];
+
+const called = (name: string, args: readonly string[]) => `${name}(${args.join(', ')})`;
+
 const shapes = {
-  direct: { start: (callee: string, args: string) => `${callee}(${args})` },
-  nested: { start: (callee: string, args: string) => `outer${capitalized(callee)}(${args})` },
-  generic: { start: (callee: string, args: string) => `${callee}(${args})` },
-  closure: { start: (callee: string, args: string) => `(fn(): ${callee}(${args}))()` },
-} satisfies Record<string, { start: (callee: string, args: string) => string }>;
+  direct: (callee) => ({ call: called(callee.name, callee.args), declarations: declared(callee) }),
+  nested: (callee) => {
+    const outer: Callee = {
+      ...callee,
+      name: `outer${capitalized(callee.name)}`,
+      body: [
+        `await ${called(
+          callee.name,
+          callee.parameters.map(({ name }) => name),
+        )}`,
+      ],
+    };
+    return {
+      call: called(outer.name, callee.args),
+      declarations: [...declared(callee), ...declared(outer)],
+    };
+  },
+  generic: (callee) => ({
+    call: called(callee.name, ['0', ...callee.args]),
+    declarations: declared(
+      { ...callee, parameters: [{ name: 'tag', type: 'U' }, ...callee.parameters] },
+      '<U>',
+    ),
+  }),
+  closure: (callee) => ({
+    call: `(fn(): ${called(callee.name, callee.args)})()`,
+    declarations: declared(callee),
+  }),
+} satisfies Record<string, (callee: Callee) => Started>;
 
 /** The lines ending a started call, `call`, and what the run's value then is. */
 const endings = {
@@ -106,32 +164,21 @@ export const grid: Grid<Dimension> = {
 
 function cellOf(row: Row<Dimension>, id: number): Omit<GeneratedRun, 'name'> {
   const mark = row.mark as Mark;
-  const head = `${mark} async fn`;
-  const holding = holdings[row.holding as keyof typeof holdings];
-  const shape = row.shape as keyof typeof shapes;
-  const callee = `holds${id}`;
-  const generic = shape === 'generic';
-  const parameters = `log: Shared<Int>${generic ? ', tag: U' : ''}${holding.parameter}`;
-  const args = `log${generic ? ', 0' : ''}${holding.parameter === '' ? '' : ', new Tracked{log}'}`;
-  const calleeDeclaration = [
-    `${head} ${callee}${generic ? '<U>' : ''}(${parameters}) -> String:`,
-    ...indented([
+  const holding = holdings[row.holding] as Holding;
+  const { call, declarations: started } = shapes[row.shape as keyof typeof shapes]({
+    name: `holds${id}`,
+    head: `${mark} async fn`,
+    parameters: [{ name: 'log', type: 'Shared<Int>' }, ...holding.parameters],
+    args: ['log', ...holding.args],
+    body: [
       ...holding.lines,
       `await pause${capitalized(mark)}()`,
       `if ${holding.at}->log->value == 0: "held" else: "disposed early"`,
-    ]),
-  ];
-  const outer =
-    shape === 'nested'
-      ? [
-          `${head} outer${capitalized(callee)}(log: Shared<Int>${holding.parameter}) -> String:`,
-          `  await ${callee}(log${holding.parameter === '' ? '' : ', held'})`,
-        ]
-      : [];
+    ],
+  });
   const ending = endings[row.ending as keyof typeof endings];
-  const call = shapes[shape].start(callee, args);
   return {
-    declarations: [...holderHelpers, ...declarations, ...calleeDeclaration, ...outer],
+    declarations: [...holderHelpers, ...declarations, ...started],
     body: [
       'const log = new Shared<Int>{value: 0}',
       ...ending(call, mark),
@@ -149,7 +196,7 @@ function cellOf(row: Row<Dimension>, id: number): Omit<GeneratedRun, 'name'> {
 const keptByWinner = { bug: 'B900', observed: { outcome: '"held:0,0"' } };
 
 export const knownBugs = {
-  'schedules · direct · parameter · selectWinner · ista': keptByWinner,
-  'schedules · generic · parameter · selectWinner · live': keptByWinner,
+  'schedules · generic · parameter · selectWinner · ista': keptByWinner,
+  'schedules · direct · parameter · selectWinner · live': keptByWinner,
   'schedules · nested · parameter · selectWinner · ista': keptByWinner,
 };

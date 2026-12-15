@@ -5,28 +5,14 @@
  * timing bugs (research/bug-history.md, P1). Every cell reads its value as made just before the exit,
  * value semantics (§7.2) saying nothing between changes it.
  *
- * - Kinds and holders are ../holding.ts's; a destructuring binds the value beside a discarded `_`.
+ * - Kinds and holders are ../holding.ts's.
  * - A wait before the exit puts a suspension between holding and leaving, as an `await` in a loop does.
  * - Every cell runs in ista code, waits being ista's, and its value is a `String`.
  */
 
 import { type GeneratedRun, indented, type RunBody } from '../generated.ts';
 import type { Grid, Row } from '../grids.ts';
-import { holderHelpers, holders, type Kind, kinds } from '../holding.ts';
-
-/** How a value is held: the lines making it and its holder, and where it reads. */
-const holdings = {
-  local: (kind: Kind) => ({ lines: [`const held = ${kind.make}`], at: 'held' }),
-  field: (kind: Kind) => heldBy(holders.field(kind.make, 'held')),
-  element: (kind: Kind) => heldBy(holders.element(kind.make, 'held')),
-  mapValue: (kind: Kind) => heldBy(holders.mapValue(kind.make, 'held')),
-  capture: (kind: Kind) => heldBy(holders.capture(kind.make, 'held')),
-  destructured: (kind: Kind) => ({ lines: [`const held, _ = (${kind.make}, 0)`], at: 'held' }),
-} satisfies Record<string, (kind: Kind) => { lines: readonly string[]; at: string }>;
-
-function heldBy({ make, at }: { make: string; at: string }) {
-  return { lines: [`const held = ${make}`], at };
-}
+import { type Held, holderHelpers, holders, type Kind, kinds } from '../holding.ts';
 
 /** A way control leaves the code holding a value. */
 interface Exit {
@@ -100,7 +86,7 @@ export const grid: Grid<Dimension> = {
   name: 'exits',
   dimensions: {
     kind: Object.keys(kinds),
-    holding: Object.keys(holdings),
+    holding: Object.keys(holders),
     exit: Object.keys(exits),
     wait: Object.keys(waits),
   },
@@ -109,17 +95,12 @@ export const grid: Grid<Dimension> = {
 
 function cellOf(row: Row<Dimension>, id: number): Omit<GeneratedRun, 'name'> {
   const kind: Kind = kinds[row.kind as keyof typeof kinds];
-  const { lines, at } = holdings[row.holding as keyof typeof holdings](kind);
+  const { lines, at }: Held = holders[row.holding as keyof typeof holders](kind.make, 'held');
   const exit: Exit = exits[row.exit as keyof typeof exits];
   const held = [...lines, ...waits[row.wait as keyof typeof waits]];
   const { body, declarations = [] } = exit.around(held, `(${kind.read(at)})`, id);
   return {
-    declarations: [
-      ...holderHelpers,
-      ...(kind.declarations ?? []),
-      'fn chosen() -> Int: 1',
-      ...declarations,
-    ],
+    declarations: [...holderHelpers, ...(kind.declarations ?? []), ...declarations],
     body,
     type: 'String',
     mark: 'ista',

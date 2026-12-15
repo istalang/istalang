@@ -21,7 +21,7 @@ import { unreachable } from '../../../src/foundation/structures/unreachable.ts';
 import type { StatedEnding } from '../harness/tree.ts';
 
 /** The code a body runs in (§9.1). */
-type Mark = 'ista' | 'live';
+export type Mark = 'ista' | 'live';
 
 /** A filed bug (§5): what its run or check shows today, exactly, until the bug is fixed. */
 export interface KnownBug<Observed> {
