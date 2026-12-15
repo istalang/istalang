@@ -1,0 +1,12 @@
+#@ spec: §6.4
+# A plain parameter stays read-only (§6.1, 5207): changed in its function's body or in a lambda's
+# expected as a plain `fn(T)`, which takes `mut` only where its type has it (§6.4, 5001).
+
+fn plainChanged(xs: Array<Int>): xs.push(1)
+#~^ 5207 `xs`
+
+fn apply(f: fn(Array<Int>) -> Int) -> Int: f([1])
+fn lambdaChangesAPlain(): _ = apply(fn(xs): { xs.push(1); xs.length() })
+#~^ 5207 `xs`
+fn lambdaWritesMutWhereNoneIsExpected(): _ = apply(fn(mut xs: Array<Int>) -> Int: { xs.push(1); xs.length() })
+#~^ 5001 `fn(mut xs: Array<Int>) -> Int: { xs.push(1); xs.length() }`

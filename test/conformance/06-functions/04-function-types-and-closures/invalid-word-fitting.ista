@@ -1,0 +1,35 @@
+#@ spec: §8.1
+# A function type records its parameters' words (§6.4): a function doing less with its argument fits
+# where one doing more is expected, never the other way (5001); a pack forwards its items' words
+# (§8.1). An `esc` a body never needs is warned of (5183).
+
+fn reads(xs: Array<Int>): ()
+fn keeps(esc xs: Array<Int>): ()
+#~^ 5183 `esc xs: Array<Int>`
+fn changes(mut xs: Array<Int>): ()
+#~^ 5184 `mut xs: Array<Int>`
+fn fitWhereMoreIsExpected():
+  const a: fn(esc Array<Int>) = reads
+  const b: fn(mut esc Array<Int>) = keeps
+  const c: fn(mut Array<Int>) = changes
+  _ = (a, b, c)
+fn keepsWhereNoneIsExpected():
+  const a: fn(Array<Int>) = keeps
+  #~^ 5001 `keeps`
+  _ = a
+fn changesWhereKeepingIsExpected():
+  const a: fn(esc Array<Int>) = changes
+  #~^ 5001 `changes`
+  _ = a
+
+fn logged<...A, R, M: Persistence, S: Captures>(esc f: Fn<A, R, M, S>) -> Fn<A, R, M, S>:
+  fn(...args: A) -> R: f(...args)
+fn keepsFirst(esc xs: Array<Int>, n: Int) -> Int: n
+#~^ 5183 `esc xs: Array<Int>`
+fn packForwardsWords():
+  const wrapped: fn(esc Array<Int>, Int) -> Int = logged(keepsFirst)
+  _ = wrapped
+fn packForwardsWordsNotExpected():
+  const wrapped: fn(Array<Int>, Int) -> Int = logged(keepsFirst)
+  #~^ 5001 `logged(keepsFirst)`
+  _ = wrapped
