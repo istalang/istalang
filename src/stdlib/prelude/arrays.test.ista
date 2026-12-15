@@ -125,3 +125,93 @@ fn arrays() -> Array<Test>: [
   ])
 ]
 
+
+struct Keyed { key: Int, position: Int }
+
+# test262's sort stability cases (built-ins/Array/prototype/sort/stability-11-elements.js,
+# stability-513-elements.js): many items under few keys, so a merge sort's split points cut runs
+# of equal items.
+fn sortsStably(count: Int) -> Bool:
+  let items = [for position in 0..count: Keyed{key: (position * 7) % 3, position}]
+  items.sort(fn(left, right): left.key - right.key)
+  [for i in 1..count: items[i - 1].key < items[i].key or (items[i - 1].key == items[i].key and items[i - 1].position < items[i].position)].every(fn ordered: ordered)
+
+fn readBelow() -> Int: [1, 2, 3][-4]
+
+fn readEmpty() -> Int:
+  const empty: Array<Int> = []
+  empty[0]
+
+fn writeAbove():
+  let xs = [1, 2, 3]
+  xs[3] = 4
+
+fn writeBelow():
+  let xs = [1, 2, 3]
+  xs[-4] = 0
+
+@Suite{"prelude › arrays at their ends"}
+fn ends() -> Array<Test>: [
+  test("pop gives the last item and removes it, or none from an empty array", fn(): {
+    let xs = [1, 2]
+    assertEq(xs.pop(), 2)
+    assertEq(xs, [1])
+    let empty: Array<Int> = []
+    assertEq(empty.pop(), none)
+    assertEq(empty, [])
+  })
+  test("at counts a negative index from the end and gives none outside either end", fn(): {
+    const xs = [1, 2, 3]
+    assertEq((xs.at(0), xs.at(-1), xs.at(-3)), (1, 3, 1))
+    assertEq((xs.at(3), xs.at(-4)), (none, none))
+    const empty: Array<Int> = []
+    assertEq((empty.at(0), empty.at(-1)), (none, none))
+  })
+  test("a negative index counts from the end for writes", fn(): {
+    let xs = [1, 2, 3]
+    xs[-3] = 7
+    xs[-1] = 9
+    assertEq(xs, [7, 2, 9])
+  })
+  test("indexing outside either end panics, reading or writing", async fn(): {
+    assertEq(await expectPanic(readBelow), "Index -4 is out of range for an array of length 3.")
+    assertEq(await expectPanic(readEmpty), "Index 0 is out of range for an array of length 0.")
+    assertEq(await expectPanic(writeAbove), "Index 3 is out of range for an array of length 3.")
+    assertEq(await expectPanic(writeBelow), "Index -4 is out of range for an array of length 3.")
+  })
+  test("indexOf and lastIndexOf find the first and last equal item, -1 in an empty array", fn(): {
+    assertEq(([1, 2, 1].indexOf(1), [1, 2, 1].lastIndexOf(1)), (0, 2))
+    const empty: Array<Int> = []
+    assertEq((empty.indexOf(1), empty.lastIndexOf(1), empty.includes(1)), (-1, -1, false))
+  })
+  test("join puts the separator only between items", fn(): {
+    const empty: Array<String> = []
+    assertEq(empty.join(", "), "")
+    assertEq(["a"].join(", "), "a")
+    assertEq(["a", "b", "c"].join(""), "abc")
+    assertEq(["a", "b"].join(" - "), "a - b")
+  })
+  test("flat and flatMap join one level only, empty arrays adding nothing", fn(): {
+    const nothing: Array<Array<Int>> = [[], []]
+    assertEq(nothing.flat(), [])
+    assertEq([1, 2].flatMap(fn n: [[n]]), [[1], [2]])
+  })
+  test("reverse leaves an empty array and a single item alone, and turns an even count", fn(): {
+    let empty: Array<Int> = []
+    empty.reverse()
+    let one = [1]
+    one.reverse()
+    let four = [1, 2, 3, 4]
+    four.reverse()
+    assertEq((empty, one, four), ([], [1], [4, 3, 2, 1]))
+  })
+  test("sort keeps equal items in order, however many there are", fn(): {
+    assert(sortsStably(11))
+    assert(sortsStably(513))
+  })
+  test("contains is includes, any is some and all is every", fn(): {
+    assert([1, 2].contains(2) and not [1, 2].contains(3))
+    assert([1, 2].any(isEven) and not [1, 3].any(isEven))
+    assert([2, 4].all(isEven) and not [2, 3].all(isEven))
+  })
+]
