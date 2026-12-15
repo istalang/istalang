@@ -321,6 +321,69 @@ describe("an interface's schemas", () => {
   );
 });
 
+/**
+ * One value of every type whose codecs the json module or the std declares (§17.4's table), as JSON a
+ * decoder takes: what json-schemas.ts states of each beside its codec is held to the codec here.
+ */
+const declared = `import Decimal from '/std/decimal'
+import Regex from '/std/regex'
+import Time, Duration, Zone, DateTime from '/std/time'
+import Json from '/std/json'
+
+struct Declared:
+  int: Int
+  float: Float
+  flag: Bool
+  text: String
+  nothing: Unit
+  decimal: Decimal
+  regex: Regex
+  time: Time
+  duration: Duration
+  zone: Zone
+  dateTime: DateTime
+  json: Json
+  maybe: Int?
+  list: Array<Int>
+  map: Map<String, Int>
+
+fn echoDeclared(value: Declared) -> Declared: value
+`;
+
+const declaredSample = {
+  int: 3,
+  float: 1.5,
+  flag: true,
+  text: 'a',
+  nothing: null,
+  decimal: '-12.5',
+  regex: 'a+',
+  time: '2026-10-25T12:00:00.000Z',
+  duration: 'PT1H30M',
+  zone: 'Europe/Berlin',
+  dateTime: '2026-10-25T12:00:00+01:00[Europe/Berlin]',
+  json: { any: [1, 'two', null] },
+  maybe: null,
+  list: [1, 2],
+  map: { a: 1 },
+};
+
+describe('the schemas of declared codecs', () => {
+  it('admit what each declared codec writes, and refuse a part of another type', async () => {
+    const { written, echo } = await echoing(declared);
+    const start = written.starts.find(({ key }) => key.startsWith('/pkg/main.echoDeclared('));
+    const valid = validator({ ...asObject(start?.result.schema ?? {}), $defs: written.types });
+    const out = await echo(start?.key ?? '', declaredSample);
+    expect(out).toBeDefined();
+    expect(valid(out)).toBe(true);
+    for (const key of Object.keys(declaredSample).filter((each) => each !== 'json')) {
+      const wrong = { ...(out as Record<string, unknown>) };
+      wrong[key] = otherThan(wrong[key]);
+      expect({ key, valid: valid(wrong) }).toEqual({ key, valid: false });
+    }
+  });
+});
+
 /** The interface of the program `main`, built for every function named `echo…`, and a way to start one. */
 async function echoing(main: string): Promise<{
   readonly written: ProgramInterface;
