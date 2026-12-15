@@ -39,13 +39,20 @@ PLAN IMPACT:
 
 DEFERRED:
 - Qp3f-1 (`case Never`: refused or ruled out?) is in spec-questions.md, untested until answered.
-- The coverage row for Map/Decimal+Float keyed fields (#76) is left to keyed-places.
 
 DEBT FILED:
 - debts.md: suites can't carry markers (the `-cases` split); owner lead/harness.
 
-QA: (see below)
-REVIEW: (see below)
+QA:
+- Round 1: "VERDICT: fail … 1. B701 is filed but not marked … 2. Moved assertions were left behind in files the phase owns" (tests-as-membership, matching, type-parameter-cases). QA wrote agreeing-tuples-with-none.ista (B701), committed here.
+- Round 2: "VERDICT: fail … One violation remains … the coverage ratchet fails … [4013, 'not covered yet (p3g)']".
+- Round 3: approve, recorded with `herd verdict` on 36901b055, no further text.
+
+REVIEW:
+- Round 1: "VERDICT: changes required". Shared preludes copied per case, names cut from TS titles, "(moved from X)" headers, four files over 400 lines, a lint failure, no report. Debt filed: suites can't carry markers.
+- Round 2: "everything from my report is fixed … One thing is left, and it blocks: check.test-kit.ts:8 … biome format".
+- Round 3: "p3f recheck b46dce27c: approve".
+- Round 4: "p3f recheck 36901b055: approve. Every marker moved over intact (the +/- sets are equal), and the two keyed-reads splits left say why in their headers."
 
 RISK:
 - B700, B701 and B702 are open:
