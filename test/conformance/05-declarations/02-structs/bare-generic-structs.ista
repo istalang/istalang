@@ -1,0 +1,19 @@
+# A generic struct without fields named bare (§5.2) is the one value of the instance its type
+# arguments give, written after its name or taken from what is expected of it, a call's parameter
+# among it, through a namespace too, as a variant without fields takes its enum's (§5.3).
+
+import * as lib from './bare-generic-structs-lib'
+
+struct Tag<T>
+struct Defaulted<T = String>
+fn takeTag(t: Tag<Int>) -> Int: 1
+fn takeDefaulted(t: Defaulted<Int>) -> Int: 2
+fn same<T>(a: T, b: T) -> T: a
+
+fn fromWhatIsExpected() -> Int:
+  const both = same(Tag, Tag<Int>)
+  const listed = [Tag, Tag<Int>]
+  takeTag(Tag) + takeDefaulted(Defaulted)
+
+fn takeLibTag(t: lib.Tag<Int>) -> Int: 1
+fn throughANamespace() -> Int: takeLibTag(lib.Tag)
