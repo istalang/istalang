@@ -212,3 +212,55 @@ checked by hand.
 - **Splits made for the line limit.** The generator and `Inference.reading` were cut where the line count
   needed a cut, not along concerns. The duplicated path walks and the "read it afresh" temporal coupling come
   from that.
+
+## Re-review of the fix commits (32581ff4d..a8e2250c0)
+
+```
+VERDICT: changes required (small)
+```
+
+This is a second opinion; validate before acting.
+
+**Fixed and checked:**
+- Every correctness finding.
+- QUALITY 1: one restore site, read-back calls built through `answering.ts`.
+- QUALITY 2: schema directions, `types` split into read/write, annotation `KeyType`, `runs` dropped.
+- QUALITY 6: one `HostEntry`, budgets merged field by field and validated, `retry`/`terminate` take it.
+- QUALITY 7, 8, 9, 10, 11, 12, 13, 14.
+- Debts: location text, formatter `qualified`, string search, snapshot bytes, fuel spender, `Recompute`, generator.
+
+### Must fix
+
+1. **DRY (introduced by the fixes): `noted-checks/any-entries.ts:62-74` rebuilds reach's callee closure by hand.**
+   - Its `calls` callback is word for word `rules/reach/index.ts:84-87`.
+   - Its `through` callback re-does `instantiatedBy`.
+   - `writtenCallsOf`, `passesOn` and `ownParametersOf` were exported only so this copy could exist.
+   - It also dedups by `spelledKey`, where reach dedups by `typeKey`, so an entry spelled through an alias is kept twice.
+   - Direction: export one "calls passing on own type parameters" helper and `instantiatedBy`, use them in
+     both places, and key by `typeKey`.
+   - Separately: the `any(C)` check is new behaviour (5156, a change to emptiness) shipped inside merge-fix
+     commits. It is authorized in decisions.md, but plan.md's P9b list should name it.
+2. **DRY (QUALITY 5, still open).** `typeof(f)` and `const copy = f` are still typed by two builders,
+   `declared-values.ts:85` `wholeFunctionType` and `named-functions.ts:169` `valueTypeOf`.
+   - They differ in which parameters they keep (argument slots against all of them) and where the mark comes
+     from (`markMaking` against `kindOfFunction`).
+   - Direction: one "whole function value type" that both call.
+3. **One shape per concept.** `surface/body/instantiated-conversions.ts:18` adds `TypePair {from,to}`, which
+   duplicates `PartPair` (`conversion-parts.ts:44`) and shares its name with a different type in
+   `paired-parts.ts:25`. Reuse `PartPair`.
+4. **One input per fact (INTEGRATION 2).** `held` is still read from both the unoptimized Definition
+   (`description.ts:187`) and the optimized one (`assemble.ts:76`). Describe externs from the optimized one only.
+5. **DRY (INTEGRATION 5).** `fits/index.ts:167-171` `partsConverted` builds the wrapping closure inline, where
+   `wrappedClosure` (`:195`) already does it. Have one call the other.
+
+### Filed as debt (in debts.md)
+
+- `textTypes` is held to the std only by a regex over a one-line `toJson` spelling. Derive it from the resolved
+  witness.
+- Whether a function is startable still comes from syntax (`function-roles.ts:29-30`), while its mark and
+  awaits now come from types.
+- `unionForMember` (`member-arguments.ts:68`) still prints the union with plain `typeText`, a second spelling.
+- `hostExternKeys` belongs in `definition/analysis/`. `lower.ts:262` writes
+  `Parameters<typeof listConstantLeaves>[2]` instead of `readonly ConstantLeaf[]`.
+- Splits made for the line limit: `body-locals.ts` `hereOf`, and `fact-entries.ts` holding the table's core
+  types away from the table.

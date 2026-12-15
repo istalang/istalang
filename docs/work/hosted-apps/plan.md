@@ -155,6 +155,8 @@ The merge review's compiler and interface findings, and the debts in that area:
   11 (`bpms-app.test.ts` reads through `interfaceFormat`), 13 (`body-checker/index.ts` under 400), 14 (compiler
   citations).
 - Correctness 3: `reaches` lists host externs (extern constants included); the proposal and design say so.
+- The verify failure (`laws.test.ts`): a generic converting `T: C` into `any(C)` refuses a union argument meeting C only
+  through a function of its own (5156, spec §8.3); the algebra no longer reads `T: C` as inside `any(C)` (decisions.md).
 - Integration 2 (`runs`/`held` read once), 4 (`keyOf`'s doc on `--start` builds), 5 (one `wrappedOrSame`).
 - Debts: start mark/async from one source; one location spelling; 5026/5021 admit lists read from the rule
   (instantiated generics excluded per design §2); formatter's qualified names and `typeof`.
