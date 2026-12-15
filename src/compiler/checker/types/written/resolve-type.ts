@@ -256,7 +256,7 @@ function notTypeDiagnostic(node: NamedType, name: string, entity: Entity) {
  */
 function namedType(resolution: Resolution, node: NamedType): Type {
   const { checker, module } = resolution;
-  const { name, entity, members } = namedPathOf(checker.bindings, module, node);
+  const { name, entity, members } = namedPathOf(checker.bindings, module, node.path);
   if (name === undefined || entity === undefined || members.some(isMissingName)) {
     return errorType;
   }
@@ -410,7 +410,7 @@ function passedItem(
       named?.kind === 'NamedType' &&
       args !== undefined &&
       unparenthesizedType(args) === holder &&
-      isFnType(checker, namedPathOf(checker.bindings, module, named).entity);
+      isFnType(checker, namedPathOf(checker.bindings, module, named.path).entity);
     if (!isFnItem) {
       reportWritten(resolution, checkerDiagnostics.misplacedItemPassing(node.span));
     }

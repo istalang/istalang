@@ -310,7 +310,7 @@ function judgedArgument(
     return {
       index,
       expected: inference.substituted(slot.type),
-      memberOf: inference.memberUnionOf(slot.type),
+      memberOf: inference.unionStoodForNow(slot.type),
     };
   }
   return inference.waits > waits ? 'waits' : 'fits';

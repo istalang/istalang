@@ -431,7 +431,7 @@ export class Inference {
    * The union a member parameter `declared` stands for (`T in U`, §8.1), with what this inference
    * found substituted: `keyof(R)` as `keyof(Balance)` once `R` is; undefined for any other type.
    */
-  memberUnionOf(declared: Type): Type | undefined {
+  unionStoodForNow(declared: Type): Type | undefined {
     const union = unionStoodFor(declared, this.#fitting);
     return union === undefined ? undefined : this.substituted(union);
   }

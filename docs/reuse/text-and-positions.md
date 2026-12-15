@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-11-28
+last_updated: 2026-12-15
 tags: [reuse, text, spans, positions, code-points]
 ---
 
@@ -19,6 +19,7 @@ tags: [reuse, text, spans, positions, code-points]
 - convert between UTF-16 offsets and 0-based `{ line, column }` on a `SourceText` → `lineMapOf`, `LineMap` (`src/foundation/text/line-map.ts`)
 - find the span of one line's text, without its line break → `LineMap.lineSpan` (`src/foundation/text/line-map.ts`); never `offsetAt` with a column past the line's end
 - convert a UTF-16 offset to 0-based `{ line, column }` from `lineStarts` alone → `positionIn` (`src/foundation/text/line-map.ts`)
+- write a position one-based, `line:column`, or `module:line:column` as traces, diagnostics and a program's interface spell it → `positionText`, `locationText` (`src/foundation/text/locations.ts`); never a template of your own
 - measure a line break (`\r\n`, `\n`, `\r`) at a UTF-16 offset → `lineBreakLength` (`src/foundation/text/line-map.ts`)
 - find where the line holding an offset starts or ends, with no line map → `lineStartAt`, `lineEndAt` (`src/foundation/text/line-map.ts`)
 - split a text into its lines, without their line breaks → `splitLines` (`src/foundation/text/line-map.ts`)

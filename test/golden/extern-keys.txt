@@ -115,8 +115,6 @@
 /std/strings._characterAt(String, Int)
 /std/strings._find(String, String, Int)
 /std/strings.graphemes(String)
-/std/strings.includes(String, String)
-/std/strings.indexOf(String, String, Int)
 /std/strings.length(String)
 /std/strings.op_add(String, String)
 /std/strings.op_compare(String, String)

@@ -61,7 +61,7 @@ import { typeText } from '../../types/text/type-text.ts';
 import { namedValues } from '../../types/type/fields/field-order.ts';
 import type { FieldMember } from '../../types/type/index.ts';
 import { declaredFieldOf, type FieldOwner } from '../../types/written/keys/declared-fields.ts';
-import { computeConstant } from '../computation/index.ts';
+import { computeConstant, computedValues } from '../computation/index.ts';
 import { isHint, placeholdersOf } from './hints/table.ts';
 import { unknownPlaceholder } from './hints/templates.ts';
 import { annotationTypeHead } from './named.ts';
@@ -396,7 +396,10 @@ export class Annotations implements AnnotationChecks {
       valueNamed: (name) => checker.constantNamed(module, name),
     });
     if (outcome.kind === 'refused') {
-      checker.report(module, checkerDiagnostics.annotationNotConstant(outcome.part.span));
+      checker.report(
+        module,
+        checkerDiagnostics.annotationNotConstant(outcome.part.span, computedValues),
+      );
     }
     return outcome.kind === 'computed' ? { node, type, form: outcome.form } : undefined;
   }

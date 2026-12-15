@@ -16,9 +16,10 @@ import type { BodyFacts, CheckedBody } from '../../../surface/body/checked-body.
 import type { FieldPass } from '../../../surface/body/checked-iteration.ts';
 import { mappedPropagation } from '../../../surface/body/propagation.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
+import { asChecked, type FactEntry, type FactName, madeFacts } from './fact-entries.ts';
 import { instantiatedDecision } from './instantiated-decisions.ts';
-import { type Instantiation, instantiationBy } from './instantiation.ts';
-import { joinedOf, type ToolRead, type ToolReads } from './joined-body.ts';
+import { instantiationBy } from './instantiation.ts';
+import { joinedOf, type ToolReads } from './joined-body.ts';
 import {
   distinctCallees,
   everyDistinct,
@@ -29,20 +30,6 @@ import {
   typesJoined,
 } from './pass-joins.ts';
 import { coreAt, type RecordedBody, throughCore } from './recorded-body.ts';
-
-/**
- * How a body answers one fact: read as `pass` checked it, from what it recorded (`bodyAt` reads
- * the passes nested in it); and read through an instantiation.
- */
-interface BodyFact<Fact> {
-  readonly at: (recorded: RecordedBody, pass: Pass, bodyAt: (pass: Pass) => CheckedBody) => Fact;
-  readonly instantiated: (fact: Fact, by: Instantiation) => Fact;
-}
-
-type FactName = keyof BodyFacts;
-
-/** How a body answers one fact, and how tools read it across passes if they do. */
-type FactEntry<Name extends FactName> = BodyFact<BodyFacts[Name]> & ToolRead<Name>;
 
 /**
  * How a body answers each fact of the contract: an entry per `BodyFacts` member, none missing, and
@@ -88,31 +75,7 @@ const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
     instantiated: asChecked,
     joined: firstRecorded,
   },
-  madeCalls: {
-    at:
-      ({ units }) =>
-      () => [
-        ...units.calls.entries().map(([site, call]) => ({ kind: 'call', site, call }) as const),
-        ...units.calls
-          .valueEntries()
-          .map(([site, call]) => ({ kind: 'value', site, call }) as const),
-        ...units.implicit.made(),
-        ...units.literals.made(),
-      ],
-    instantiated: asChecked,
-    joined: firstPass,
-  },
-  madeTypes: {
-    at:
-      ({ records, units }) =>
-      () =>
-        [
-          ...records.types.entries(),
-          ...records.expected.entries(),
-          ...units.variables.declaredTypes(),
-        ].map(([site, type]) => ({ site, type })),
-    instantiated: asChecked,
-  },
+  ...madeFacts,
   implicitCallOf: {
     at:
       ({ units }, pass) =>
@@ -407,9 +370,4 @@ function readThrough<Args extends unknown[], Answer>(
     const answer = read(...args);
     return answer === undefined ? undefined : part(answer);
   };
-}
-
-/** A fact an instantiation reads as checked: nothing it answers holds a type. */
-function asChecked<Fact>(fact: Fact): Fact {
-  return fact;
 }

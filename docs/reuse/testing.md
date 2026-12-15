@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-12-13
+last_updated: 2026-12-15
 tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 ---
 

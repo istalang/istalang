@@ -1,11 +1,9 @@
 /**
- * Values a program interface's JSON Schema admits (definition/formats/interface.ts), generated, for
- * property tests holding a schema to the codecs it describes. It reads the keywords the toolchain's
- * schemas use (compiler lowering/synthesized/boundary/program-interface/json-schemas.ts), and fails
- * on any other, so a new keyword there is generated here too.
- *
- * A `Float`'s `null` is never generated: a codec writes NaN as `null` but can't read it back
- * (§17.4), so a schema describing what is written admits more than a decoder reads.
+ * Values a program interface's JSON Schema of what is read admits (definition/formats/interface.ts),
+ * generated, for property tests holding a schema to the codecs it describes. It reads the keywords
+ * the toolchain's read schemas use (compiler
+ * lowering/synthesized/boundary/program-interface/json-schemas.ts), and fails on any other, so a new
+ * keyword there is generated here too.
  *
  * Rejected, checked 2026-12-15: `zod-fast-check` over `z.fromJSONSchema` (zod 3 only, last released
  * 2023), `json-schema-fast-check` (last released 2022), and `json-schema-faker` (maintained, but a
@@ -18,7 +16,7 @@ import type { JsonValue } from '../definition/formats/interface.ts';
 
 type Schema = Readonly<Record<string, unknown>>;
 
-/** The values `schema` admits, its `$ref`s resolved in `types`. */
+/** The values the read schema `schema` admits, its `$ref`s resolved in `types`, read's too. */
 export function admitted(
   schema: JsonValue,
   types: Readonly<Record<string, JsonValue>>,
@@ -60,8 +58,7 @@ function typed(
   types: Readonly<Record<string, JsonValue>>,
   depth: number,
 ): fc.Arbitrary<unknown> {
-  const type = Array.isArray(own.type) ? own.type.find((each) => each !== 'null') : own.type;
-  switch (type) {
+  switch (own.type) {
     case 'integer':
       return fc
         .bigInt({ min: -(2n ** 70n), max: 2n ** 70n })

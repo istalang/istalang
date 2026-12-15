@@ -34,7 +34,10 @@ import {
   hostConstantEntry,
   hostNativeEntry,
 } from './synthesized/boundary/host-externs.ts';
-import { constantLeavesEntry } from './synthesized/boundary/program-interface/constant-leaves.ts';
+import {
+  constantLeavesEntry,
+  constantLeavesKey,
+} from './synthesized/boundary/program-interface/constant-leaves.ts';
 import { startableOf, startEntry } from './synthesized/boundary/starts.ts';
 import { anyConversionEntry, anyFieldEntry, dispatchEntry } from './synthesized/trait-objects.ts';
 import type {
@@ -115,7 +118,7 @@ export const entryKinds: { readonly [Kind in EntryKind]: EntryKindRow<Kind> } = 
   },
   constantLeaves: {
     // One per program, the only kind of its program but what it reaches.
-    identity: () => 'constant leaves',
+    identity: () => constantLeavesKey,
     entry: constantLeavesEntry,
   },
   converting: {

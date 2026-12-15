@@ -28,16 +28,15 @@ import { type Checker, checkProgram } from './checker/check.ts';
 import { dataOf } from './checker/surface/declared/constant-data.ts';
 import { anyGroupingsIn } from './checker/types/written/spellings/any-grouping.ts';
 import { canonicalConditionsIn } from './checker/types/written/spellings/canonical-conditions.ts';
-import { lower, lowerStarts, lowerTests, type Suite } from './lowering/lower.ts';
 import {
-  assembledInterface,
-  type InterfaceOutcome,
-} from './lowering/synthesized/boundary/program-interface/assemble.ts';
-import { constantLeavesKey } from './lowering/synthesized/boundary/program-interface/constant-leaves.ts';
-import {
+  type DescribedProgram,
   type DescribedRoots,
   describeProgram,
-} from './lowering/synthesized/boundary/program-interface/describe.ts';
+  lower,
+  lowerStarts,
+  lowerTests,
+  type Suite,
+} from './lowering/lower.ts';
 import { optimize } from './optimizer/index.ts';
 import type { ConstantReading } from './program/constant-checks.ts';
 import type { ModuleId } from './program/module-ids.ts';
@@ -139,7 +138,9 @@ export interface DescribedBuild {
   readonly leaves:
     | { readonly definition: Definition; readonly key: string; readonly location: string }
     | undefined;
-  readonly interfaceOf: (written: string | undefined) => InterfaceOutcome;
+  readonly interfaceOf: (
+    written: string | undefined,
+  ) => ReturnType<DescribedProgram['interfaceOf']>;
 }
 
 const compiled = new WeakMap<Program, Map<string, Compilation>>();
@@ -202,26 +203,14 @@ function compiledDescribed(program: Program, roots: DescribedRoots): Compilation
     return { kind: 'unconstant', names: lowered.unnamedConstants };
   }
   const definition = optimize(lowered.definition);
-  const { leaves, described } = lowered;
+  const { leaves } = lowered;
   return {
     kind: 'compiled',
     definition,
     described: {
-      leaves:
-        leaves === undefined
-          ? undefined
-          : {
-              definition: optimize(leaves.definition),
-              key: constantLeavesKey,
-              location: leaves.location,
-            },
+      leaves: leaves && { ...leaves, definition: optimize(leaves.definition) },
       interfaceOf: (written) =>
-        assembledInterface(described, {
-          definition,
-          packages: program.packages,
-          leaves: leaves?.leaves ?? [],
-          written,
-        }),
+        lowered.interfaceOf({ definition, packages: program.packages, written }),
     },
   };
 }

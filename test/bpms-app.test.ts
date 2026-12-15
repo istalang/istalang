@@ -15,6 +15,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ista } from '../src/cli/cli.test-kit.ts';
+import { type InterfaceStart, interfaceFormat } from '../src/definition/formats/interface.ts';
 import { builtProgram } from '../src/live/built-program.test-kit.ts';
 import type { DeployedProgram } from '../src/runtime/host/entries/programs.ts';
 import { testRuntime } from '../src/runtime/runtime.test-kit.ts';
@@ -42,19 +43,12 @@ interface Wiring {
   readonly schedules: { readonly yearlyReset: { readonly run: string } };
 }
 
-/** One start the interface lists: its key, where it runs and whether it is ista or live. */
-interface ListedStart {
-  readonly key: string;
-  readonly mark: string;
-  readonly runs?: string;
-}
-
 interface Built {
   readonly program: DeployedProgram;
   readonly wiring: Wiring;
   /** The key of the library's door into a case, read from the interface. */
   readonly deliver: string;
-  readonly starts: readonly ListedStart[];
+  readonly starts: readonly InterfaceStart[];
   /** The keys of the host externs the interface lists, which the host binds. */
   readonly externs: readonly string[];
   readonly host: StubHost;
@@ -83,14 +77,12 @@ beforeAll(async () => {
     throw new Error(`ista build failed: ${run.err}`);
   }
   const text = readFileSync(module, 'utf8');
-  const { body } = JSON.parse(readFileSync(described, 'utf8')) as {
-    body: {
-      constants: { '/pkg/app.app': { value: Wiring }; [door]: { value: string } };
-      starts: ListedStart[];
-      externs: { key: string }[];
-    };
-  };
-  const wiring = body.constants['/pkg/app.app'].value;
+  const body = interfaceFormat.read(readFileSync(described, 'utf8'));
+  const wiring = body.constants['/pkg/app.app']?.value as unknown as Wiring;
+  const deliver = body.constants[door]?.value;
+  if (typeof deliver !== 'string') {
+    throw new Error(`The interface exports no ${door}.`);
+  }
   const live = await builtProgram(text);
   built = () => {
     const host = stubHost();
@@ -98,7 +90,7 @@ beforeAll(async () => {
     return {
       program,
       wiring,
-      deliver: body.constants[door].value,
+      deliver,
       host,
       starts: body.starts,
       externs: body.externs.map(({ key }) => key),

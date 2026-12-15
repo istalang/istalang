@@ -15,6 +15,7 @@ import { idOf } from '../compiler/program/program.test-kit.ts';
 import { decodeJson } from '../definition/formats/codec.ts';
 import { interfaceFormat, type ProgramInterface } from '../definition/formats/interface.ts';
 import { keyedTablesOf } from '../definition/tables/run-tables.ts';
+import { compareOrdered } from '../foundation/language/values/order.ts';
 import { tempProject as project } from '../project/project.test-kit.ts';
 import { realTime } from '../runtime/clock.ts';
 import { startLive } from '../runtime/program.ts';
@@ -114,6 +115,9 @@ fn rows() -> Table<Balance>: balances
 const forms = [approve, reject]
 `;
 
+/** The annotations' type, structured as every type in an interface is. */
+const title = { kind: 'named', name: '/pkg/main.Title', arguments: [] };
+
 describe('what an interface tells a host', () => {
   it('lists each start with its signature and the host externs it reaches', async () => {
     const written = await built({ 'main.ista': hosted }, '--start', 'approve', '--start', 'reject');
@@ -123,7 +127,6 @@ describe('what an interface tells a host', () => {
         { key: '/pkg/main.reject(Int)', reaches: [] },
         {
           key: '/pkg/main.approve(Int)',
-          runs: 'run',
           mark: null,
           async: false,
           parameters: [{ name: 'amount', type: { kind: 'primitive', name: 'Int' } }],
@@ -147,15 +150,17 @@ describe('what an interface tells a host', () => {
     ]);
     expect(written.externs.find(({ key }) => key === '/pkg/main.approver')).toMatchObject({
       kind: 'constant',
-      annotations: [{ type: '/pkg/main.Title', value: { text: 'Approver' } }],
+      annotations: [{ type: title, value: { text: 'Approver' } }],
       result: { schema: { $ref: '#/$defs/~1pkg~1main.Role' } },
     });
+    const balance = {
+      type: 'object',
+      properties: { days: { type: 'integer' }, person: { type: 'string' } },
+      required: ['days', 'person'],
+    };
     expect(written.types).toMatchObject({
-      '/pkg/main.Balance': {
-        type: 'object',
-        properties: { days: { type: 'integer' }, person: { type: 'string' } },
-        required: ['days', 'person'],
-      },
+      read: { '/pkg/main.Balance': balance },
+      write: { '/pkg/main.Balance': balance },
     });
   });
 
@@ -165,7 +170,7 @@ describe('what an interface tells a host', () => {
       constants: {
         '/pkg/main.forms': {
           value: ['/pkg/main.approve(Int)', '/pkg/main.reject(Int)'],
-          annotations: [{ type: '/pkg/main.Title', value: { text: 'The wiring' } }],
+          annotations: [{ type: title, value: { text: 'The wiring' } }],
           locations: { '': '/pkg/main:22:15', '/0': '/pkg/main:22:16', '/1': '/pkg/main:22:25' },
         },
       },
@@ -212,6 +217,40 @@ describe('what an interface tells a host', () => {
       code: 1,
       err: "ista: main.ista has no top-level constant named 'nothing'.\n",
     });
+  });
+});
+
+describe('the text an interface is written as', () => {
+  const files = {
+    'main.ista': `struct Zeta { z: Int, a: Int }
+struct Alpha { name: String, key: String }
+struct Pair { second: Zeta, first: Alpha }
+
+fn pair(value: Pair) -> Pair: value
+`,
+  };
+
+  it('is canonical whatever order the compiler walked its types and fields in', async () => {
+    const root = project(files);
+    const run = await ista(
+      root,
+      'build',
+      'main.ista',
+      '--out',
+      join(root, 'out.mjs'),
+      '--interface',
+      join(root, 'interface.json'),
+      '--start',
+      'pair',
+    );
+    expect(run.err).toBe('');
+    const text = readFileSync(join(root, 'interface.json'), 'utf8');
+    expect(interfaceFormat.write(interfaceFormat.read(text))).toBe(text);
+    // Types are met as `Pair`, `Zeta`, `Alpha`; the file lists them sorted, as every object is.
+    const types = Object.keys(interfaceFormat.read(text).types.write);
+    expect(types).toEqual([...types].sort(compareOrdered));
+    expect(types).toHaveLength(3);
+    expect(text).toContain('"required":["a","z"]');
   });
 });
 

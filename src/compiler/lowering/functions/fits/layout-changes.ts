@@ -2,9 +2,11 @@
  * Whether a conversion changes how a value is laid out (§8.1), so it must be built again: a rule
  * over the two types an instantiation made, apart from the code rebuilding one (parts.ts), so a
  * constant a conversion leaves as it is (../../tables/constants.ts) reads the same answer without
- * reaching code emission.
+ * reaching code emission. A function value converted part by part is wrapped, or used as it is, by
+ * one decision (`wrappingOf`), whether it is a constant or code's.
  */
 
+import type { FunctionId } from '../../../../definition/table-ids.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import {
   conversionParts,
@@ -14,7 +16,7 @@ import {
 import type { Fit } from '../../../checker/types/fitting/fit/index.ts';
 import { sameNormalForm } from '../../../checker/types/identity/identity.ts';
 import { UnfoldingPairs } from '../../../checker/types/identity/unfolding-pairs.ts';
-import { membersOf, type Type } from '../../../checker/types/type/index.ts';
+import { type FunctionType, membersOf, type Type } from '../../../checker/types/type/index.ts';
 import type { Lowering } from '../../context.ts';
 
 /**
@@ -79,4 +81,18 @@ function fitChangesLayout(
     default:
       return true;
   }
+}
+
+/**
+ * The entry wrapping a function value of `from` into `to`, where that changes its layout; undefined
+ * where a value of `from` already is one of `to`, used as it is.
+ */
+export function wrappingOf(
+  lowering: Lowering,
+  from: FunctionType,
+  to: FunctionType,
+): FunctionId | undefined {
+  return changesLayout(partRulesOf(lowering), from, to)
+    ? lowering.tables.index({ kind: 'wrapping', from, to })
+    : undefined;
 }
