@@ -45,7 +45,7 @@ UNTESTABLE ROWS (coverage-ch14-19.md), each with its reason:
 - 15.2.15 ("resolving a future costs what waits on it"): a cost claim, no observable value.
 - 15.3.14's race (a receiver racing `receive()` against `disposed()` of the same inbox): a
   receiver holding the inbox to receive keeps it alive, so the race needs a weak-only receive the
-  language doesn't have; the order half is QA's disposal-order.test.ista.
+  language doesn't have; the order half is inbox-watchers.test.ista's.
 - Release order of losers when a case expression panics: a panic ends the instance, and nothing
   after it can observe the order; the panic itself is case-expression-panic.ista.
 
