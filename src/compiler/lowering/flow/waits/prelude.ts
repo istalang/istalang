@@ -26,7 +26,7 @@ import type { Persistence } from '../../../../foundation/language/well-known/mar
 import { awaitFunction, waitFunctions } from '../../../../foundation/language/well-known/waits.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { type WaitFunction, waitArguments } from '../../../checker/surface/calls/wait-calls.ts';
-import { substitutionOf } from '../../../checker/surface/calls/witness-closing.ts';
+import { substitutionOf } from '../../../checker/surface/calls/witness-closing/index.ts';
 import { kindType } from '../../../checker/types/type/functions/code-kinds.ts';
 import type { NominalType, Type } from '../../../checker/types/type/index.ts';
 import { intType } from '../../../checker/types/type/primitives.ts';

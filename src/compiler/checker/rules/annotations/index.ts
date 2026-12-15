@@ -1,8 +1,8 @@
 /**
  * Annotations (§5.5): struct values computed at compile time, attached to fields, functions, struct
- * declarations and statements. ProgramChecker composes this unit; each item's annotations are
- * checked once, on first demand: by its declaration's check, a body's statement, the boundary's
- * forms or lowering. What they are checked against depends on the item alone: a field's on its type
+ * declarations, constants and statements. ProgramChecker composes this unit; each item's
+ * annotations are checked once, on first demand: by its declaration's check, a body's statement,
+ * the boundary's forms or lowering. What they are checked against depends on the item alone: a field's on its type
  * as declared, whatever instance of its struct asks, and an annotation's value is checked on its
  * own.
  *
@@ -16,8 +16,9 @@
  *   waits, `@Suite` on a function (rules/testing/index.ts says which), `lifetimes`' `@Holds` on an
  *   extern struct and `@Keeps` on an extern function, both of the std's only, since a host keeps no
  *   language values and other code shows what it holds (rules/lifetimes/type-facts/externs.ts reads
- *   them), and any other struct on fields, functions and struct declarations, kept for tools. The
- *   same annotation twice on one item says nothing new, so it is an error.
+ *   them), and any other struct on fields, functions, struct declarations and constants, extern
+ *   ones included, kept for tools. The same annotation twice on one item says nothing new, so it
+ *   is an error.
  * - A field's and a function's annotations are carried by every instance's entry (lowering), and
  *   their values are computed once, so they name none of their declaration's type parameters; a
  *   struct declaration's, which no entry carries, may (`@Holds<T>`).
@@ -60,7 +61,7 @@ import { typeText } from '../../types/text/type-text.ts';
 import { namedValues } from '../../types/type/fields/field-order.ts';
 import type { FieldMember } from '../../types/type/index.ts';
 import { declaredFieldOf, type FieldOwner } from '../../types/written/keys/declared-fields.ts';
-import { computeConstant } from '../computation/index.ts';
+import { computeConstant, computedValues } from '../computation/index.ts';
 import { isHint, placeholdersOf } from './hints/table.ts';
 import { unknownPlaceholder } from './hints/templates.ts';
 import { annotationTypeHead } from './named.ts';
@@ -395,7 +396,10 @@ export class Annotations implements AnnotationChecks {
       valueNamed: (name) => checker.constantNamed(module, name),
     });
     if (outcome.kind === 'refused') {
-      checker.report(module, checkerDiagnostics.annotationNotConstant(outcome.part.span));
+      checker.report(
+        module,
+        checkerDiagnostics.annotationNotConstant(outcome.part.span, computedValues),
+      );
     }
     return outcome.kind === 'computed' ? { node, type, form: outcome.form } : undefined;
   }

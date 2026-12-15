@@ -14,6 +14,7 @@
  *   `takeArrivals` runs what arrived from outside, a turn at a time, each also told to the world as
  *   an input a segment run again applies again (§14).
  * - **Natives** are bound per extern when the program loads (externs.ts).
+ * - **Fuel** (executions/fuel.ts) is the run's, refilled by the world at each step it drives.
  */
 
 import type { ExternSignature, SharedSignature } from '../../definition/tables/extern-signature.ts';
@@ -34,6 +35,7 @@ import { calledPrimitives, unreachableHere } from './compiled/primitives.ts';
 import { Traces } from './compiled/traces.ts';
 import { ValueBuilders } from './compiled/value-builders.ts';
 import { Executions, PARKED, STOP, STOPPED } from './executions/executions.ts';
+import { Fuel } from './executions/fuel.ts';
 import { PanicGuard } from './executions/panic-guard.ts';
 import { type PersistedReady, type Ready, ReadyQueue } from './executions/ready-queue.ts';
 import { Settler, type Settling } from './executions/settling.ts';
@@ -83,6 +85,8 @@ export class Run {
   readonly places: Places;
   readonly builders: ValueBuilders;
   readonly transients = new Transients(this);
+  /** What the step running now may still spend (§14, *Budgets*), which compiled code counts down. */
+  readonly fuel: Fuel;
   readonly queue = new ReadyQueue();
   readonly timers = new Timers();
   readonly arrivals = new Arrivals();
@@ -121,9 +125,11 @@ export class Run {
     this.instance = seams.instance;
     this.world = seams.world;
     this.seed = seams.seed;
+    this.fuel = new Fuel(seams.fuel);
     this.slots = new Slots(this);
-    this.values = valueSemanticsOf(tables.functions);
-    this.lifetimes = new Lifetimes(this.#disposer(), this.values, seams.holderTestMode);
+    const { spend } = this.fuel;
+    this.values = valueSemanticsOf(tables.functions).charging(spend);
+    this.lifetimes = new Lifetimes(this.#disposer(), this.values, spend, seams.holderTestMode);
     this.instances = new Instances(this.lifetimes.pin);
     this.places = new Places(this.lifetimes, this.values);
     this.builders = new ValueBuilders(this.lifetimes, this.values, tables.types, this.newId);
@@ -231,15 +237,7 @@ export class Run {
 
   /** The instance's next random draw (§19.2 `random`): a segment run again draws the same ones (§14). */
   draw(): Uint8Array {
-    this.instance.draws += 1;
-    return drawOf(this.seed, this.instance.draws - 1);
-  }
-
-  /**
-   * What `run` gives, run as a call of its own outside every execution (executions/executions.ts).
-   */
-  asCall<Result>(run: () => Result): Result | undefined {
-    return this.executions.asCall(run);
+    return drawOf(this.seed, this.instance.nextInSequence());
   }
 
   // Futures.
@@ -355,7 +353,7 @@ export class Run {
         this.#invoked(next);
       } else {
         const { closure, arguments: passed } = next;
-        const result = this.asCall(() => this.callValue(closure, passed)) as Value;
+        const result = this.executions.asCall(() => this.callValue(closure, passed)) as Value;
         this.lifetimes.letGo(result, closure, ...passed);
       }
     }
@@ -398,7 +396,9 @@ export class Run {
       return;
     }
     this.invocations.waitOnEnd(invocation);
-    const given = this.#guard.guarded(() => this.slots.started(closure, passed));
+    // Run as a call of its own, as a readied callback is: a plain function's waits (an inbox's
+    // `select`) name the call they stand in (`currentCall`), and none runs outside it.
+    const given = this.executions.asCall(() => this.slots.started(closure, passed));
     if (given instanceof Future) {
       this.invocations.attach(given, invocation);
     } else if (instance.end === undefined) {

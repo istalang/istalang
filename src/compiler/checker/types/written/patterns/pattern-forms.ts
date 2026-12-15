@@ -69,6 +69,7 @@ const covers: Handlers<Covering, TypeNode, [Type], Covered> = {
   NamedType: (covering, node, of) => namedCover(covering, node, of),
   LiteralType: tested,
   AnyType: tested,
+  TypeofType: tested,
   OptionalType: (covering, node, of) =>
     coveredBy([patternCoverOf(covering, of, node.inner)], ([inner = neverType]) =>
       optionalOf(inner, covering.checker.typeRules),
@@ -117,7 +118,7 @@ export function patternCoverOf(covering: Covering, of: Type, node: TypeNode): Co
  */
 function namedCover(covering: Covering, node: NamedType, of: Type): Covered {
   const { checker } = covering;
-  const { entity, members } = namedPathOf(checker.bindings, covering.module, node);
+  const { entity, members } = namedPathOf(checker.bindings, covering.module, node.path);
   if (entity === undefined) {
     return covered(covering.resolve(node));
   }

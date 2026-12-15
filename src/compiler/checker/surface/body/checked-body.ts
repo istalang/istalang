@@ -48,7 +48,7 @@ import type {
   TargetBinding,
   TargetOwner,
 } from '../patterns/checked-pattern.ts';
-import type { AssignedPart, SiteFit, ValueSite } from './checked-fit.ts';
+import type { AssignedPart, FitStep, SiteFit, ValueSite } from './checked-fit.ts';
 import type { CheckedFunction, NestedFunction } from './checked-function.ts';
 import type { CollectionForm, FieldPass, Iteration, IterationForm } from './checked-iteration.ts';
 import type { DecidedNode, Decision } from './decisions.ts';
@@ -139,6 +139,11 @@ export interface BodyFacts {
    * the type each value is expected to have where it is used, and each name's it declares.
    */
   readonly madeTypes: () => readonly MadeType[];
+  /**
+   * Every conversion the body records, nested functions' included, in every pass, each in the
+   * body's own types: what an instantiation fits again (`fitsAt`).
+   */
+  readonly madeFits: () => readonly FitStep[];
   /**
    * A call the language makes for the construct `node`, in `role`, with no call written for it
    * (resolution/applying/implicit.ts); undefined for a role the construct doesn't need.

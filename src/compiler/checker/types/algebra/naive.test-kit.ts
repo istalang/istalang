@@ -9,10 +9,17 @@
  * - A tuple splits by the textbook product rule; nominal and function values are their own types'
  *   down-sets (a value has one type, and is of every type above it); an `any` type holds what meets
  *   it and is covered by no concrete type; a type parameter reads as its bound when positive and
- *   as `Never` when negative.
+ *   as `Never` when negative, its traits only beside a member parameter, another open atom's
+ *   against a negative `any` type too: a union meets a trait through a function of its own (§8.2),
+ *   so a `T: C` may hold values of a type meeting no `C`, `none` of a `String?` meeting `Default`,
+ *   and is inside no `any(C)`.
  */
 
-import { openUpperBoundOf } from '../conditions/reading/open-bounds.ts';
+import {
+  openTypeBoundOf,
+  openUpperBoundOf,
+  unionStoodFor,
+} from '../conditions/reading/open-bounds.ts';
 import { typeKeys } from '../identity/type-keys.ts';
 import { mustHold } from '../type/answers.ts';
 import { isComputed, unfoldRecursive } from '../type/computed-types.ts';
@@ -138,7 +145,16 @@ export class NaiveTwin {
     if (pos.some((atom) => open(atom) && neg.some((other) => keyOf(other) === keyOf(atom)))) {
       return true;
     }
-    const bounds = pos.filter(open).flatMap((atom) => this.#boundOf(atom) ?? []);
+    const traitsCount = pos.some(
+      (atom) => atom.kind === 'parameter' && unionStoodFor(atom, this.#rules) !== undefined,
+    );
+    const negativeAny = neg.some((atom) => atom.kind === 'any');
+    const bounds = pos
+      .filter(open)
+      .flatMap(
+        (atom) =>
+          this.#boundOf(atom, traitsCount || (negativeAny && atom.kind !== 'parameter')) ?? [],
+      );
     if (bounds.length > 0) {
       return this.empty(
         [...pos.filter((atom) => !open(atom)), ...bounds],
@@ -151,8 +167,8 @@ export class NaiveTwin {
     );
   }
 
-  #boundOf(atom: Type): Type | undefined {
-    return openUpperBoundOf(atom, this.#rules);
+  #boundOf(atom: Type, traitsCount: boolean): Type | undefined {
+    return (traitsCount ? openUpperBoundOf : openTypeBoundOf)(atom, this.#rules);
   }
 
   #concreteEmpty(pos: readonly Type[], neg: readonly Type[]): boolean {

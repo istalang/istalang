@@ -34,6 +34,7 @@ import type { Value } from '../../definition/values/values.ts';
 import { codecHelpers } from '../../foundation/language/well-known/codecs.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
+import { costs, fixed } from '../../runtime/natives/costs.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import type { WithEncodings, WithResources } from '../../runtime/natives/run-capabilities.ts';
 import { Refusal } from '../../runtime/refusal.ts';
@@ -56,17 +57,18 @@ const json = knownTypeKey(wellKnown.json);
 export const jsonNatives = (
   keys: NativeKeys,
 ): Natives<NativeContext & WithResources & WithEncodings> => ({
-  [keys.of('_written', parameterKey('T'))]: ([value], context) => {
+  [keys.of('_written', parameterKey('T'))]: fixed(([value], context) => {
     const written = context.encodings.of(given(value), writtenAs(context));
     return arrayOf(written === undefined ? [] : [written]);
-  },
-  [keys.of('_remember', parameterKey('T'), json)]: ([value, written], context) => {
+  }),
+  [keys.of('_remember', parameterKey('T'), json)]: fixed(([value, written], context) => {
     context.encodings.remember(given(value), writtenAs(context), given(written));
     return given(written);
-  },
-  [keys.of('_write', json)]: ([value], context) =>
+  }),
+  [keys.of('_write', json)]: costs({ makes: true }, ([value], context) =>
     jsonText(given(value), jsonTypeOf(context.types)),
-  [keys.of('_read', 'String')]: ([source], context) => {
+  ),
+  [keys.of('_read', 'String')]: costs({ walks: [0] }, ([source], context) => {
     try {
       const read = jsonOfText(text(source), jsonTypeOf(context.types));
       return tupleValue([arrayOf([read]), '']);
@@ -76,17 +78,18 @@ export const jsonNatives = (
       }
       return tupleValue([arrayOf([]), `Not JSON: ${error.message}`]);
     }
-  },
-  [keys.of('_refuse', 'String')]: ([message]) => {
+  }),
+  [keys.of('_refuse', 'String')]: fixed(([message]) => {
     throw new Refusal('unfitJson', text(message));
-  },
-  [keys.of(codecHelpers.encodeHandle, parameterKey('T'))]: ([value], context) =>
+  }),
+  [keys.of(codecHelpers.encodeHandle, parameterKey('T'))]: fixed(([value], context) =>
     jsonOfPlain(hostPayloadOf(given(value), context), jsonTypeOf(context.types)),
-  [keys.of(codecHelpers.decodeHandle, json, 'String')]: ([value], context) => {
+  ),
+  [keys.of(codecHelpers.decodeHandle, json, 'String')]: fixed(([value], context) => {
     const type = namedType(context.signature.result);
     const payload = exactIntegers(plainOfJson(given(value), jsonTypeOf(context.types)));
     return isResourceType(context.types, type)
       ? context.resources.create(type, payload)
       : externValue(type, payload);
-  },
+  }),
 });

@@ -35,6 +35,7 @@ import type {
 import type { Annotation } from '../../syntax/items.ts';
 import type { Block } from '../../syntax/statements/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../syntax/tree/index.ts';
+import type { Identifier } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
 import type { Checker } from '../check.ts';
@@ -70,7 +71,8 @@ export type Instantiable = FunctionDeclaration | NominalDeclaration | TypeAliasD
 /**
  * What a use at `at` must pass once its module is checked: an instantiation's `typeArguments`
  * giving `parameter` an argument meeting its bounds (§8.1), or giving `declaration` arguments every
- * type `match` it reaches reduces for (§4.6); or a witness sought there passing over no function
+ * type `match` it reaches reduces for (§4.6) and every entry into an `any` type it reaches still
+ * fits (§8.3); or a witness sought there passing over no function
  * of the module that would meet it (§8.2).
  */
 export type NotedCheck =
@@ -82,7 +84,7 @@ export type NotedCheck =
       readonly typeArguments: Substitution;
     }
   | {
-      readonly kind: 'reduces';
+      readonly kind: 'instantiates';
       readonly at: AnchoredSpan;
       readonly declaration: Instantiable;
       readonly typeArguments: Substitution;
@@ -205,6 +207,11 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
   readonly errorCount: () => number;
   /** The type `node` denotes in `module`. */
   readonly resolveType: (module: ModuleId, node: TypeNode) => Type;
+  /**
+   * The type `name`, in `module`, checks to as a value of its own, nothing expected of it: what
+   * `const copy = name` gives, which `typeof` reads of a function (§5.2, §6.4).
+   */
+  readonly namedValueType: (module: ModuleId, name: Identifier) => Type;
   /**
    * The type checking resolved `node` to; undefined for one it never resolved, such as a pattern's
    * or a struct literal's type, which name a type rather than denote one. Asking reports nothing.

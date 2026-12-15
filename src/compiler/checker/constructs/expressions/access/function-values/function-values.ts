@@ -39,10 +39,9 @@ import {
   functionsAccepted,
   instantiatedValue,
   type MadeValue,
-  type NamedFunctions,
-  namedFunctions,
   ownChoice,
 } from './named-functions.ts';
+import { type NamedFunctions, namedFunctions } from './naming.ts';
 
 /** The type of the function `named` names as a value; the error type after a report. */
 export function checkFunctionValue(

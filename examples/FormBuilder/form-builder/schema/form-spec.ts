@@ -85,7 +85,6 @@ interface FieldTypes {
     literal: string;
     optionable: true;
     constraints: {
-      required?: Prop<boolean>;
       minLength?: Prop<number>;
       maxLength?: Prop<number>;
       pattern?: Prop<string>;
@@ -126,7 +125,13 @@ interface Rule {
 interface Rules {
   rules?: readonly Rule[];
 }
-type Constraints<T extends FieldType> = Rules & FieldTypes[T]['constraints'];
+/** Whether a field must be answered: by default it must. `false` makes it optional, and an
+ *  expression requires it while the expression holds. An empty text is no answer. */
+interface Presence {
+  required?: Prop<boolean>;
+}
+type Constraints<T extends FieldType> = Rules & Presence & FieldTypes[T]['constraints'];
+/** A repeat's `required`: at least one row. A repeat is never unanswered, so it isn't by default. */
 interface ItemsConstraints extends Rules {
   required?: Prop<boolean>;
   minItems?: Prop<number>;
@@ -139,16 +144,18 @@ interface StaticOptions<T extends OptionableType> {
   items: readonly { value: Literal<T>; label: Prop<string> }[];
 }
 /** Options from rows: `from` yields them (it may call a source), `value` and `label` map each,
- *  with `row` in scope, and `resolve` checks the submitted value. rowType, an Istalang type
- *  name, is needed only to store the picked row (store "snapshot"): the field then holds the
- *  row itself, and `value` only identifies it. With a widget that provides `search`,
- *  `from` reads the typed text as ctx.search. */
+ *  with `row` in scope, and `resolve` checks the submitted value. With a widget that provides
+ *  `search`, `from` reads the typed text as ctx.search. */
 interface RowOptions {
   from: Expr;
   value: Expr;
   label: Expr;
   resolve: Expr;
-  rowType?: string;
+}
+/** Row options of a field storing the picked row (store "snapshot"): the field holds the row
+ *  itself, of `rowType`, an Istalang type name, and `value` only identifies it. */
+interface SnapshotOptions extends RowOptions {
+  rowType: string;
 }
 type Options<T extends FieldType> = T extends OptionableType
   ? StaticOptions<T> | RowOptions
@@ -332,7 +339,9 @@ interface NodeBase {
   when?: Expr;
 }
 
-type Store = 'value' | 'none' | 'snapshot';
+/** Where a field keeps its value: at its path, or only in the form (`none`). An options field
+ *  may keep the picked row instead (`snapshot`, OptionsSlot). */
+type ValueStore = 'value' | 'none';
 
 // ── field ──
 type FieldNodeUsing<F extends FieldWidgetId> = {
@@ -349,23 +358,29 @@ type FieldNodeOf<T extends FieldType, W extends FieldWidgetFor<T>> = NodeBase & 
   label: Prop<string>;
   help?: Prop<string>;
   constraints?: Constraints<T>;
-} & FieldData<T, Widgets[W]['options'] extends 'none' ? 'value' | 'none' : Store> &
+} & FieldData<T> &
   UiSlot<W> &
   OptionsSlot<T, W>;
 
 /** With a path, the value is stored there. Without one, the field only shows `computed`.
  *  default: the initial value; computed: always derived, read-only. */
-type FieldData<T extends FieldType, S extends Store> =
-  | ({ path: Path; store?: S } & (
+type FieldData<T extends FieldType> =
+  | ({ path: Path } & (
       | { default?: Prop<Literal<T>>; computed?: never }
       | { computed: Expr; default?: never }
     ))
   | { path?: never; store?: never; default?: never; computed: Expr };
 
+/** A field's options and its `store`, decided together: only row options naming the row's type
+ *  keep the picked row. */
 type OptionsSlot<
   T extends FieldType,
   W extends FieldWidgetId,
-> = Widgets[W]['options'] extends 'required' ? { options: Options<T> } : { options?: never };
+> = Widgets[W]['options'] extends 'required'
+  ?
+      | { store?: ValueStore; options: Options<T> }
+      | (T extends OptionableType ? { store: 'snapshot'; options: SnapshotOptions } : never)
+  : { store?: ValueStore; options?: never };
 
 // ── repeat ──
 type RepeatNode<W extends RepeatWidgetId = RepeatWidgetId> = {

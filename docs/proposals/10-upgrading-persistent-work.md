@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-10
-last_updated: 2026-11-10
+last_updated: 2026-12-15
 tags: [proposal, runtime, persistence, versions, upgrade, migration]
 ---
 
@@ -58,8 +58,9 @@ Release `r2` adds a tax id. Instances of `r1` wait inside `getLicense`, which ca
 
 - **`ista release <name>` records the program as a release:** its definition and its frame schema, under `releases/<name>/`, committed with the code.
 - **A build holds every release not retired.** The program being built is the newest.
-- **A frame records its release.** New work runs on the newest: an invocation a context starts (proposal 9), a spawn, a call to a boundary function (rule 2).
+- **A frame records its release.** New work runs on the newest: an invocation a context starts (proposal 9) or a host starts in a context (proposal 26), a spawn, a call to a boundary function (rule 2).
 - **A function is the same across releases** when its key is: its module and name, with its parameter types only for an overloaded name. A type is the same when its key and definition are.
+- **An extern's type is per release.** A host binds each release's externs by key (proposal 26), so two releases may declare one key with different types.
 - **A function's version** is a hash of:
   - its body, and the bodies of the inline code it reaches, transitively (rule 2);
   - the types live at its suspension points and checkpoints;
@@ -94,6 +95,7 @@ Release `r2` adds a tax id. Instances of `r1` wait inside `getLicense`, which ca
 
 - **In an `ista async fn` or an unmarked `async fn`, whose `await`s commit in ista code, an `await` is a whole statement or a whole right side:** `await e`, `const x = await e`, `let x = await e`, `x = await e` or `return await e`.
   - `f(await a(), await b())` or `if (await x).ok:` is a compile error there. A `live async fn`'s `await`s are free.
+  - This is the one rule here that restricts the language. A host freezing the subset its apps are written in (proposal 26) wants it landed before that freeze.
 - **A frame is therefore:**
   - its release, its function, and the entry it came through (rule 6);
   - its suspension point;
@@ -260,6 +262,7 @@ Release `r2` adds a tax id. Instances of `r1` wait inside `getLicense`, which ca
   - *Versioning* is rewritten as this proposal's rules.
   - A committing `await` stands at statement level.
   - Frames are persisted by meaning.
+  - *Versioning*'s "its host starts its `main`" keeps proposal 26's "if it has one".
 - **§17.1:**
   - Work a context starts runs on the newest release.
   - The operator's view shows each frame's release.
@@ -311,7 +314,7 @@ Release `r2` adds a tax id. Instances of `r1` wait inside `getLicense`, which ca
 - **Packages:** a library shipping migration files for its own functions (§13.2).
 - **Upgrading at every commit,** as `spawnCrashingEveryAwait` crashes at every one: a sweep that moves a test's instance at each point in turn.
 - **What the generator suggests beyond holes,** such as a checkpoint after each `await` whose state already fits.
-- **Several processes on one store** running different builds.
+- **Several processes on one store** running different builds. Proposal 26's activation serves one context per activation, all from one build.
 - **Operator actions on single frames:** restart one, or keep one.
 
 ## Decisions (the human's)

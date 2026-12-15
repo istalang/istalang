@@ -634,3 +634,30 @@ ista async fn f() -> Array<S>:
     ).toEqual(none);
   });
 });
+
+describe("a second holder's report", () => {
+  /** The messages of the second holders `main` is reported with. */
+  const extraMessages = (main: string) =>
+    diagnoseModule(stdProgramOf({ main }), idOf('main'))
+      .diagnostics.filter(({ code }) => code === codes.extra)
+      .map(({ message }) => message);
+
+  it('names the variable still holding the value a write copies', () => {
+    const main = 'fn f():\n  let xs = [1, 2, 3]\n  let ys = xs\n  ys.push(4)\n  xs.push(5)';
+    expect(extraMessages(main)).toEqual([
+      "This is a second holder of a value that a call it runs copies while 'xs' still holds it: write clone(…) around it, so a clone causes the copy (§7.2).",
+    ]);
+  });
+
+  it('names state code running meanwhile opens, once where several hold after it', () => {
+    const main = `${orders}ista async fn tick(): ()
+ista async fn f(c: Cart):
+  const items = c->items
+  const again = items
+  await tick()
+  log(items.length() + again.length())`;
+    const messages = extraMessages(main);
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toContain('while state behind a handle still holds it');
+  });
+});

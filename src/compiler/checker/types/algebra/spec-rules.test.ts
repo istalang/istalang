@@ -82,8 +82,18 @@ describe("Rule 1: each form's values", () => {
     expect(empty('K')).toBe('no');
   });
 
-  it('reads T & any(C), for a T: C, as T', () => {
-    expect(met('U', 'any(Show)')).toBe('U');
+  it('reads T & any(C), for a T: C, as a meet, since T may hold a member meeting no C', () => {
+    expect(met('U', 'any(Show)')).toBe('U & any(Show)');
+  });
+
+  it('reads a T: C as sharing values with a type not meeting C, which a union holding it may meet', () => {
+    // A union meets a trait through a function of its own (§8.2): `Optional.default` makes `T?`
+    // `Default`, so `none` is a value of a `T: Default` that is a `String?`; for the same reason a
+    // `T: C` is inside no `any(C)`, which holds a value only as a member meeting C (§8.3).
+    expect(areDisjoint(named('U'), noneType, rules).kind).toBe('no');
+    expect(areDisjoint(named('U'), stringType, rules).kind).toBe('no');
+    expect(typeText(differenceOf(named('U'), noneType, rules))).toBe('U - None');
+    expect(below('U', 'any(Show)')).toBe('no');
   });
 });
 

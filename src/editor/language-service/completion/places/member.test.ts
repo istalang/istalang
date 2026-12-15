@@ -259,17 +259,20 @@ describe('member completion offers only what resolves there', () => {
   });
 
   it.each([
-    ['computed/keyed-members.ista', 'maybe?.city'],
-    ['computed/form-schema.ista', 'self.row.validate'],
-    ['computed/keyed-members.ista', 'self.m[key].scope'],
-    ['computed/invalid-keyed-members.ista', 'self.m[key].scope'],
-    ['values/invalid-shared-structs.ista', 'log?->value.push'],
+    ['10-expressions-and-operators/02-operators/keyed-members.ista', 'maybe?.city'],
+    ['08-generics-and-traits/06-shapes/form-schema.ista', 'self.row.validate'],
+    ['10-expressions-and-operators/02-operators/keyed-members.ista', 'self.m[key].scope'],
+    ['10-expressions-and-operators/02-operators/invalid-keyed-members.ista', 'self.m[key].scope'],
+    ['05-declarations/04-shared-structs/values-invalid-shared-structs.ista', 'log?->value.push'],
   ])('at %s, %s', (name, written) => {
     expect(unresolvedOffers(corpusSite(name, written))).toEqual([]);
   });
 
   it('leaves aside a site inside a reported error, which a probe there may change', () => {
-    const site = corpusSite('generics/invalid-local-uses.ista', 'xs.push');
+    const site = corpusSite(
+      '07-variables-and-references/01-variables/invalid-local-uses.ista',
+      'xs.push',
+    );
     expect(insideReportedError(site.main)(site.access)).toBe(true);
   });
 

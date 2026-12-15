@@ -33,6 +33,11 @@ export const traitObjectTemplates = {
     code: 5151,
     message: (trait: string) => `${trait} is already among this 'any' type's traits.`,
   },
+  memberOutsideAny: {
+    code: 5156,
+    message: (declaration: string, found: string, target: string) =>
+      `'${declaration}' converts a value of ${found} into ${target} here, which some member of it can't enter: a value enters an 'any' type as the member it is, and each member must meet its traits itself, not through a function the union declares (§8.3).`,
+  },
   genericDowncast: {
     code: 5154,
     message: (name: string) =>

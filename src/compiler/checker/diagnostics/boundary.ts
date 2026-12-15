@@ -44,7 +44,8 @@ export const boundaryTemplates = {
   },
   annotationNotConstant: {
     code: 5909,
-    message: () => 'An annotation field needs a value a top-level const can compute (§5.1).',
+    message: (computed: string) =>
+      `An annotation field needs a value compile time computes, as a top-level const does (§5.1): ${computed}.`,
   },
   untetheredDisposable: {
     code: 5910,

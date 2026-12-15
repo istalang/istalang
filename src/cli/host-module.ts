@@ -20,14 +20,23 @@ type LoadedHostModule =
  * Loads the host module at `path`, whose default export must be an object of functions. Whatever
  * its import throws is the module's own failing (a syntax error, a throw at its top level, an
  * import of its own that is missing), so it is reported as unfit, never as a toolchain bug.
+ *
+ * A host module may keep what it served in its top-level state, so a process running programs
+ * again names each `instance` it loads: a URL of its own is a module of its own, whatever other
+ * loads are in flight. Resetting a module registry instead is global: two loads overlapping share
+ * one module.
  */
-export async function loadHostModule(path: string): Promise<LoadedHostModule> {
+export async function loadHostModule(path: string, instance?: string): Promise<LoadedHostModule> {
   if (!existsSync(path)) {
     return { kind: 'unfit', problem: `no such file: ${path}` };
   }
+  const url = pathToFileURL(path);
+  if (instance !== undefined) {
+    url.searchParams.set('instance', instance);
+  }
   let loaded: unknown;
   try {
-    loaded = await import(pathToFileURL(path).href);
+    loaded = await import(url.href);
   } catch (error) {
     return { kind: 'unfit', problem: `${path} failed to load: ${String(error)}` };
   }

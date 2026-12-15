@@ -28,14 +28,13 @@ async function endsAsStated(_: undefined, { subject }: { readonly subject: Progr
     store: memoryStore(),
     clock: realTime,
     seed: randomBytes(seedBytes),
-    externs: await hostOf(subject),
     reports: {
       logs: (records) => logs.push(...records.map(logLine)),
       panicked: (instance, { message }) => unheard.push(`${instance}: ${message}`),
     },
   });
   const program = runtime.deploy(encodedOf(subject));
-  const { state, logs: own } = await program.start('run');
+  const { state, logs: own } = await program.start('run', { externs: await hostOf(subject) });
   logs.push(...own.map(logLine));
   switch (state.kind) {
     case 'finished':

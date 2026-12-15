@@ -1,0 +1,141 @@
+/**
+ * A program's interface (`ista build --interface`, proposal 26 §7): what a host reads of a built
+ * program as data, so it derives its manifest, install forms, table schemas and the reach an admin
+ * approves without a front end of its own. One document per build, describing exactly the module
+ * written beside it (`program` is that module's identity, the run tables' hash).
+ *
+ * - **Types travel structured** (`KeyType`, definition/keys/extern-key.ts), never as key text a host
+ *   would parse again; a JSON Schema alone loses a type's arguments (`Table<Balance>` is `{_key}` as
+ *   JSON), so every named type a listed type mentions has its schema in `types`.
+ * - **Schemas** are JSON Schema (2020-12) of a type's JSON the way it crosses (§17.4): what the
+ *   program reads, a start's parameters and an extern's result, as its codecs read it; what it
+ *   writes, a start's result and an extern's parameters, as they write it. `{"$ref":
+ *   "#/$defs/<key>"}` names a type in `types` of the same direction, which a reader gives as the
+ *   schema's `$defs` to validate with it.
+ * - **A constant's value** is its §17.4 JSON, every function in it written as its start key, with
+ *   where each JSON pointer into it is written in source.
+ * - Locations are `<module>:<line>:<column>`, one-based, as traces write them.
+ */
+
+import { z } from 'zod';
+import type { KeyType } from '../keys/extern-key.ts';
+import { defineFormat } from './format.ts';
+
+const persistence = z.enum(['live', 'ista']);
+
+/** A declared type as a key spells it, structured (definition/keys/extern-key.ts). */
+const keyType: z.ZodType<KeyType> = z.lazy(() =>
+  z.discriminatedUnion('kind', [
+    z.strictObject({ kind: z.literal('primitive'), name: z.string() }),
+    z.strictObject({ kind: z.literal('named'), name: z.string(), arguments: z.array(keyType) }),
+    z.strictObject({ kind: z.literal('parameter'), name: z.string() }),
+    z.strictObject({ kind: z.literal('tuple'), elements: z.array(keyType) }),
+    z.strictObject({
+      kind: z.literal('anonymous'),
+      fields: z.array(z.strictObject({ name: z.string(), type: keyType })),
+    }),
+    z.strictObject({
+      kind: z.literal('function'),
+      persistence: persistence.optional(),
+      parameters: z.array(keyType),
+      result: keyType,
+    }),
+    z.strictObject({ kind: z.literal('any'), traits: z.array(keyType) }),
+    z.strictObject({ kind: z.literal('literal'), text: z.string() }),
+    z.strictObject({ kind: z.literal('union'), members: z.array(keyType) }),
+    z.strictObject({ kind: z.literal('meet'), parts: z.array(keyType) }),
+    z.strictObject({ kind: z.literal('difference'), of: keyType, minus: keyType }),
+  ]),
+);
+
+/** A JSON value, an integer beyond a double's range a bigint, as the format's codec reads it. */
+export type JsonValue =
+  | null
+  | boolean
+  | number
+  | bigint
+  | string
+  | readonly JsonValue[]
+  | { readonly [key: string]: JsonValue };
+
+const jsonValue: z.ZodType<JsonValue> = z.lazy(() =>
+  z.union([
+    z.null(),
+    z.boolean(),
+    z.number(),
+    z.bigint(),
+    z.string(),
+    z.array(jsonValue),
+    z.record(z.string(), jsonValue),
+  ]),
+);
+
+/** A JSON Schema, as JSON. */
+const schema = jsonValue;
+
+const location = z.string();
+
+/** A value crossing: its type and the schema of its JSON. */
+const typed = z.strictObject({ type: keyType, schema });
+
+const parameter = z.strictObject({ name: z.string(), type: keyType, schema });
+
+/** A tool annotation (§9) on a declaration: its type and its value as JSON. */
+const annotation = z.strictObject({ type: keyType, value: jsonValue });
+
+const start = z.strictObject({
+  key: z.string(),
+  /** Its kind, `live` or `ista`, which says where a host's call runs it (§17.3); null for an unmarked function. */
+  mark: persistence.nullable(),
+  async: z.boolean(),
+  parameters: z.array(parameter),
+  result: typed,
+  location,
+  /** The keys of the host's externs it may call, at any depth. */
+  reaches: z.array(z.string()),
+});
+
+const extern = z.strictObject({
+  key: z.string(),
+  kind: z.enum(['fn', 'constant']),
+  mark: persistence.nullable(),
+  async: z.boolean(),
+  /** The declaring module's canonical name. */
+  module: z.string(),
+  parameters: z.array(parameter),
+  /** A function's result, a constant's type. */
+  result: typed,
+  annotations: z.array(annotation),
+  location,
+});
+
+const constant = z.strictObject({
+  value: jsonValue,
+  annotations: z.array(annotation),
+  /** Where each JSON pointer into `value` is written. */
+  locations: z.record(z.string(), location),
+});
+
+const programInterface = z.strictObject({
+  program: z.string(),
+  /** Each mount the program reads a package at (§13.2), with the package's name and version. */
+  packages: z.record(z.string(), z.strictObject({ name: z.string(), version: z.string() })),
+  /**
+   * The schema of every named type a listed type mentions, by key, in each direction a schema
+   * mentions it: as read where a schema read names it, as written where one written does.
+   */
+  types: z.strictObject({
+    read: z.record(z.string(), schema),
+    write: z.record(z.string(), schema),
+  }),
+  starts: z.array(start),
+  externs: z.array(extern),
+  constants: z.record(z.string(), constant),
+});
+
+export type ProgramInterface = z.output<typeof programInterface>;
+export type InterfaceStart = z.output<typeof start>;
+export type InterfaceExtern = z.output<typeof extern>;
+export type InterfaceAnnotation = z.output<typeof annotation>;
+
+export const interfaceFormat = defineFormat('istalang-interface', 1, programInterface);

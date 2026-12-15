@@ -88,8 +88,9 @@ import { checkedAt } from '../facts/index.ts';
 import { unitsRecorded } from '../facts/recorded-body.ts';
 import { settlingBy } from '../facts/settling.ts';
 import { reportedFit } from '../reported-fits.ts';
-import { BodyLocals, type Here } from '../scopes/body-locals.ts';
+import { BodyLocals } from '../scopes/body-locals.ts';
 import { BodyScopes, closed } from '../scopes/body-scopes.ts';
+import { hereOf } from '../scopes/here.ts';
 import { writtenFieldNames } from '../written-field-names.ts';
 import { WrittenTypes } from '../written-types.ts';
 import { diagnoseBody } from './diagnose.ts';
@@ -142,13 +143,7 @@ export class BodyChecker implements BodyContext {
       this.#records,
     ));
     this.narrowing = bodyNarrowing(checker, module, this, turns);
-    const here = (): Here => {
-      const { frames } = this.functions;
-      const words = this.sugars.here();
-      const facts = this.narrowing.current;
-      return (work) =>
-        words(() => this.functions.within(frames, () => this.narrowing.within(facts, work)));
-    };
+    const here = () => hereOf(this);
     this.locals = new BodyLocals({ checker, module, here });
     this.scopes = new BodyScopes({
       locals: this.locals,
@@ -271,8 +266,12 @@ export class BodyChecker implements BodyContext {
     return this.#record(node, inferLambda(this, node, parameters, guide));
   }
 
+  /**
+   * Records `value` as `node`'s type as written, a recursive type never unfolded: the type a call
+   * infers from it, and its static functions, are the alias's (§4.6).
+   */
   #record(node: Expression, value: Type): Type {
-    const type = this.chains.linked(this, node, unfolded(value));
+    const type = this.chains.linked(this, node, value);
     this.#keep(this.#records.types, node, type);
     return type;
   }

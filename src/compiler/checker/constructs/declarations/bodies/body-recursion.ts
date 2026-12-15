@@ -184,7 +184,7 @@ export class BodyRecursions {
     module: ModuleId,
     node: NamedType,
   ): readonly { readonly to: BodyOwner; readonly standing: Standing }[] {
-    const { entity, members } = namedPathOf(this.#checker.bindings, module, node);
+    const { entity, members } = namedPathOf(this.#checker.bindings, module, node.path);
     if (entity?.kind !== 'type') {
       return [];
     }
@@ -261,7 +261,7 @@ export class BodyRecursions {
    * parameter; guarded for any other type, which builds a type from them.
    */
   #argumentStandings(module: ModuleId, node: NamedType): readonly Standing[] {
-    const { entity, members } = namedPathOf(this.#checker.bindings, module, node);
+    const { entity, members } = namedPathOf(this.#checker.bindings, module, node.path);
     return members.length === 0 &&
       entity?.kind === 'type' &&
       entity.declaration.kind === 'TypeAliasDeclaration'
@@ -308,7 +308,7 @@ export class BodyRecursions {
     parameters: readonly TypeBinder[],
   ): readonly Standing[] {
     return this.#namedIn(module, node, unguardedStanding).flatMap(({ node: named, standing }) => {
-      const { entity, members } = namedPathOf(this.#checker.bindings, module, named);
+      const { entity, members } = namedPathOf(this.#checker.bindings, module, named.path);
       return members.length === 0 &&
         namesTypeParameter(entity) &&
         parameters.includes(entity.declaration)

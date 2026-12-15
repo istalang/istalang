@@ -5,9 +5,12 @@
  * reads of any outcome is JSON by the function's declared result.
  *
  * - Startable: a top-level function the rule of what a host may start admits
- *   (foundation/language/starts.ts), or a top-level constant holding a sendable lambda (§6.4),
- *   whose parameters can be read from JSON and whose outcome written. Its kind is its head's, a
- *   lambda's the checker's, so ista code, which a host never starts, gets no entry.
+ *   (foundation/language/starts.ts), or a top-level constant holding a lambda, whose parameters can
+ *   be read from JSON and whose outcome written; the rule reads both off their types (`shapeOf`),
+ *   but for what a function declaration is itself. Ista code is startable too, a host calling it into
+ *   a context (§17.3); its entry wraps it alike, the future it gives being ista's. A start's kind
+ *   and whether it awaits are read off its type alike for both (`codeOf`), and whether it is ista
+ *   decides both where it runs and its future's kind (`futureKindOf`).
  *   Anything else simply isn't startable.
  * - A start entry wraps the function (ir-first design, decision 7): it takes each argument as
  *   `Json` and decodes it, so JSON that doesn't fit fails the host's start before the function
@@ -18,19 +21,21 @@
  */
 
 import type { Register } from '../../../../definition/operands.ts';
+import type { FunctionId } from '../../../../definition/table-ids.ts';
 import type { CodeFunction } from '../../../../definition/tables/functions.ts';
 import { isStartable, type StartShape } from '../../../../foundation/language/starts.ts';
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
+import type { Persistence } from '../../../../foundation/language/well-known/marks.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import { type ConstantCode, lambdaRunBy } from '../../../checker/surface/declared/constant-form.ts';
 import { noSubstitution } from '../../../checker/types/parts/substitution.ts';
 import { kindType, persistenceOf } from '../../../checker/types/type/functions/code-kinds.ts';
-import { isSendableFunction } from '../../../checker/types/type/functions/function-qualifiers.ts';
-import { outcomeOf } from '../../../checker/types/type/functions/futures.ts';
+import { awaitedOf, outcomeOf } from '../../../checker/types/type/functions/futures.ts';
 import type { FunctionType, Type } from '../../../checker/types/type/index.ts';
-import { startShapeOf } from '../../../syntax/declarations/function-roles.ts';
+import { ownItems } from '../../../program/modules.ts';
+import { declaredStartShapeOf } from '../../../syntax/declarations/function-roles.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { ConstantDeclaration, Declaration } from '../../../syntax/declarations/index.ts';
-import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
 import type { Invalid } from '../../../syntax/tree/node.ts';
 import type { ClosedCall } from '../../calls/closed-calls.ts';
 import { emitCall } from '../../calls/emit-call.ts';
@@ -40,7 +45,7 @@ import { constantValue } from '../../tables/constants.ts';
 import type { StartTarget } from '../../tables/entries.ts';
 import { rootInstance } from '../../tables/instances/index.ts';
 import { keyOf } from '../../tables/keys/extern-keys.ts';
-import { declaredNameOf, qualifiedNameOf } from '../../tables/keys/names.ts';
+import { namesDeclaration } from '../../tables/keys/names.ts';
 import { SynthesizedCode } from '../index.ts';
 import { outcomeCodecCall } from './codec-calls.ts';
 import { jsonOf } from './host-externs.ts';
@@ -55,20 +60,18 @@ export interface Startable {
   readonly outcome: Type;
   /** Whether it is async, giving a future of its outcome. */
   readonly awaits: boolean;
+  /** Its kind (§9.1), none when unmarked; ista code's future is ista's, called into a context. */
+  readonly mark: Persistence | undefined;
   /** The codec writing its outcome, which the runtime calls the moment it settles. */
   readonly encoder: ClosedCall;
 }
 
 /** Every function of the program's own modules a host may start, in module and source order. */
 export function startables(lowering: Lowering): readonly Startable[] {
-  return [...lowering.checker.program.modules].flatMap(([, module]) =>
-    module.isStd === true
-      ? []
-      : module.tree.root.items.flatMap((item) => {
-          const startable = startableOf(lowering, item);
-          return startable === undefined ? [] : [startable];
-        }),
-  );
+  return ownItems(lowering.checker.program).flatMap((item) => {
+    const startable = startableOf(lowering, item);
+    return startable === undefined ? [] : [startable];
+  });
 }
 
 /** `item` as a host would start it; undefined when it isn't startable. */
@@ -91,17 +94,18 @@ function functionStartable(
   declaration: FunctionDeclaration,
 ): Startable | undefined {
   const { declared } = tables;
-  const shape = startShapeOf(declaration);
   const outcome = declared.writtenOutcomeOf(declaration);
-  const { parameters } = declared.writtenSignatureOf(declaration);
-  return !isStartable(shape) || outcome === undefined
+  const { parameters, result } = declared.writtenSignatureOf(declaration);
+  const code = codeOf(checker, checker.kindOf(declaration), result);
+  return !isStartable(shapeOf(declaredStartShapeOf(declaration), parameters, code)) ||
+    outcome === undefined
     ? undefined
     : crossing(checker, {
         target: declaration,
         key: keyOf(checker, declaration, parameters),
         parameters: parameters.map(({ type }) => type),
         outcome,
-        awaits: awaits(declaration.qualifiers),
+        ...code,
       });
 }
 
@@ -109,36 +113,71 @@ function lambdaStartable(
   { checker, tables }: Lowering,
   declaration: ConstantDeclaration,
 ): Startable | undefined {
-  const constant = tables.declared.writtenConstantOf(declaration);
-  const type = constant?.type;
-  if (
-    constant?.form?.kind !== 'function' ||
-    type?.kind !== 'function' ||
-    !isSendableFunction(type)
-  ) {
+  const type = tables.declared.writtenConstantOf(declaration)?.type;
+  // A constant's lambda captures nothing, so it is sendable whatever function type holds it (§6.4).
+  if (lambdaOf(tables, declaration) === undefined || type?.kind !== 'function') {
     return undefined;
   }
   const signature: FunctionType = type;
-  const shape: StartShape = {
-    hasBody: true,
-    isStatic: false,
-    isGeneric: false,
-    parameters: signature.parameters.map(({ passing }) => ({
-      reference: passing.kind === 'reference',
-    })),
-    awaits: awaits(constant.form.lambda.qualifiers),
-    isIsta: persistenceOf(signature.mark) === 'ista',
-  };
-  if (!isStartable(shape)) {
+  const code = codeOf(checker, signature.mark, signature.result);
+  const lambda = { hasBody: true, isStatic: false, isGeneric: false };
+  if (!isStartable(shapeOf(lambda, signature.parameters, code))) {
     return undefined;
   }
   return crossing(checker, {
     target: declaration,
     key: keyOf(checker, declaration, signature.parameters),
     parameters: signature.parameters.map(({ type: each }) => each),
-    outcome: shape.awaits ? outcomeOf(checker, signature.result) : signature.result,
-    awaits: shape.awaits,
+    outcome: code.awaits ? outcomeOf(checker, signature.result) : signature.result,
+    ...code,
   });
+}
+
+/**
+ * The shape the rule of what a host may start reads (foundation/language/starts.ts): what the
+ * declaration is, `declared`, and how its type takes `parameters` and what `code` it is.
+ */
+function shapeOf(
+  declared: Pick<StartShape, 'hasBody' | 'isStatic' | 'isGeneric'>,
+  parameters: readonly { readonly passing: { readonly kind: string } }[],
+  code: Pick<Startable, 'mark' | 'awaits'>,
+): StartShape {
+  return {
+    ...declared,
+    parameters: parameters.map(({ passing }) => ({ reference: passing.kind === 'reference' })),
+    awaits: code.awaits,
+    isIsta: code.mark === 'ista',
+  };
+}
+
+/** A start's kind (§9.1), from the code kind its type is marked with, and whether it gives a future. */
+function codeOf(
+  checker: LoweringChecker,
+  kind: Type,
+  result: Type,
+): Pick<Startable, 'mark' | 'awaits'> {
+  return { mark: persistenceOf(kind), awaits: awaitedOf(checker, result) !== undefined };
+}
+
+/** The lambda a constant's function value runs; undefined for a named function or any other value. */
+function lambdaOf(
+  tables: Lowering['tables'],
+  declaration: ConstantDeclaration,
+): Extract<ConstantCode, { kind: 'lambda' }> | undefined {
+  return lambdaRunBy(tables.declared.writtenConstantOf(declaration)?.form);
+}
+
+/**
+ * The entry a function value of `target` runs, which the start lists as its target: its
+ * function's own, or its constant's lambda's.
+ */
+function targetEntry(lowering: Lowering, target: StartTarget): FunctionId {
+  const { checker, tables } = lowering;
+  if (target.kind === 'FunctionDeclaration') {
+    return tables.index({ kind: 'instance', instance: rootInstance(checker, target) });
+  }
+  const code = lambdaOf(tables, target) ?? unreachable('A startable constant holds a lambda.');
+  return tables.index({ kind: 'nested', nested: { owner: code.owner, node: code.lambda } });
 }
 
 /** `signature` started when what it takes can be read from JSON and what it gives written. */
@@ -153,10 +192,24 @@ function crossing(
   return encoder === undefined ? undefined : { ...signature, encoder };
 }
 
+/** The kind of the future `startable` gives: ista code's is ista's, any other's live. */
+function futureKindOf({ mark }: Pick<Startable, 'mark'>): Persistence {
+  return mark === 'ista' ? 'ista' : 'live';
+}
+
+/** Where a host's call runs `startable` (§17.3): ista code in a context, any other as a run. */
+function runsOf(startable: Pick<Startable, 'mark'>) {
+  return futureKindOf(startable) === 'ista' ? ('context' as const) : ('run' as const);
+}
+
 /** Lists `startable` among what a host may start; the key it goes by. */
 export function listStart(lowering: Lowering, startable: Startable): string {
   const { target, key, encoder } = startable;
-  lowering.tables.startIndex(target, key, encoder);
+  const entry = targetEntry(lowering, target);
+  lowering.tables.startIndex(
+    { kind: 'start', target },
+    { key, encoder, entry, runs: runsOf(startable) },
+  );
   return key;
 }
 
@@ -168,7 +221,7 @@ export function startEntry(lowering: Lowering, startable: Startable): CodeFuncti
   const header = tables.declarationHeader(target);
   const future = checker.wellKnownType(wellKnown.future, [
     outcome,
-    kindType(checker.typeRules, 'live'),
+    kindType(checker.typeRules, futureKindOf(startable)),
   ]);
   // A start takes no type parameters: the empty substitution is its one instance's.
   const given = tables.declared.concreteIn(
@@ -198,19 +251,15 @@ function calledTarget(
   target: StartTarget,
   { values, given }: { readonly values: readonly Register[]; readonly given: Type },
 ): Register {
-  const { checker, tables } = code;
+  const { tables } = code;
   if (target.kind === 'FunctionDeclaration') {
-    return code.call(
-      tables.index({ kind: 'instance', instance: rootInstance(checker, target) }),
-      values,
-      given,
-    );
+    return code.call(targetEntry(code, target), values, given);
   }
   const constant = tables.declared.constantOf(target);
   if (constant?.form?.kind !== 'function' || constant.type === undefined) {
     return unreachable('A startable constant holds no lambda.');
   }
-  const closure = code.constant(constantValue(tables, constant.form), constant.type);
+  const closure = code.constant(constantValue(code, constant.form), constant.type);
   return emitCall(
     code,
     {
@@ -229,14 +278,9 @@ function startSpanOf(target: StartTarget) {
 
 /**
  * Whether `name` names `startable`, as a person names one (`ista build --start`, §17.3): by its
- * key, by its qualified name, or by its declared name alone, so a name without its parameters names
+ * key, or as its declaration is named (`namesDeclaration`), so a name without its parameters names
  * every overload.
  */
 export function namesStart(checker: LoweringChecker, name: string, startable: Startable): boolean {
-  const { target, key } = startable;
-  return (
-    name === key ||
-    name === qualifiedNameOf(checker, target) ||
-    name === declaredNameOf(checker, target).name
-  );
+  return name === startable.key || namesDeclaration(checker, name, startable.target);
 }

@@ -12,6 +12,8 @@
  *   (`lines`), which traces read.
  * - **A shared entry** reading its dictionary takes it from its closure as it enters
  *   (dictionaries.ts).
+ * - **Fuel** (control/fuel.ts): the entry spends a unit as it starts running, and each instruction a later one
+ *   jumps back to spends one as control reaches it.
  * - **A panic unwinding** through an entry holding counted values, or lends open, has it let go of
  *   them and end those lends unchecked, which the run does only where it passes the panic over
  *   (`unwound`, a termination's disposal).
@@ -21,6 +23,7 @@ import { controlFlowOf } from '../definition/analysis/cfg.ts';
 import { owningIn, registerClassesIn } from '../definition/analysis/forward.ts';
 import type { CodeFunction } from '../definition/tables/functions.ts';
 import type { BodyLine, LinePrinter } from './control/edges.ts';
+import { jumpedBackTo, spendingFuel } from './control/fuel.ts';
 import { jumpingBody } from './control/jumping.ts';
 import { structuredBody } from './control/structured/index.ts';
 import { dictionaryPrologue } from './dictionaries.ts';
@@ -44,8 +47,12 @@ export function emitEntry(scope: Omit<EntryScope, 'classOf' | 'unwinding'>): Emi
     classOf,
     unwinding: unwindingOf(entry, owningIn(entry, scope.types)),
   };
+  const revisited = jumpedBackTo(entry);
   const printer: LinePrinter = {
-    line: (instruction, at, edges) => emitInstruction(full, instruction, at, edges),
+    line: (instruction, at, edges) => {
+      const text = emitInstruction(full, instruction, at, edges);
+      return revisited.has(at) ? `${spendingFuel} ${text}` : text;
+    },
     resumed,
   };
   const lines: string[] = [];
@@ -96,13 +103,13 @@ function openingLines({
   const parameters = entry.parameters.length;
   const lines: string[] = [];
   if (onFrames) {
-    lines.push(`function f${index}(frame) {`, '  const cl = frame.closure;');
+    lines.push(`function f${index}(frame) {`, `  ${spendingFuel}`, '  const cl = frame.closure;');
     if (registers.length > 0) {
       lines.push(`  let [${registers.join(', ')}] = frame.registers;`);
     }
   } else {
     const arguments_ = registers.slice(0, parameters);
-    lines.push(`function f${index}(${[...arguments_, 'cl'].join(', ')}) {`);
+    lines.push(`function f${index}(${[...arguments_, 'cl'].join(', ')}) {`, `  ${spendingFuel}`);
     const captured = Array.from(
       { length: entry.captures },
       (_, at) => `${register(parameters + at)} = cl.captures[${at}]`,

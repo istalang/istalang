@@ -1,10 +1,10 @@
 ---
-description: how the run executes compiled code — one Run per instance, the World they meet through, arrivals, segments and commits, seeds, outcome encoders, function slots (mocks), snapshots, the host runtime (start, wake, retry, terminate, inspect), holders and disposal; read before changing src/runtime, the snapshot format, or the prelude's futures, resolvers, waits and slots
+description: how the run executes compiled code — one Run per instance, the World they meet through, arrivals, segments and commits, seeds, outcome encoders, function slots (mocks), snapshots, the host runtime (start, activate, retry, terminate, inspect), holders and disposal; read before changing src/runtime, the snapshot format, or the prelude's futures, resolvers, waits and slots
 owner: toolchain
 status: active
 applies_to: src/runtime, src/stdlib/prelude (async section)
 last_verified: 2026-12-09
-last_updated: 2026-12-14
+last_updated: 2026-12-15
 tags: [runtime, run, snapshot, durability, lifetimes, futures]
 ---
 
@@ -33,10 +33,13 @@ interpreter; a live run is a run that never commits.
   context answers because of them reaches a live run before its own timers due then decide what
   waited on both (`DurableWorld.fireDue`).
 - The one `World` is `host/durable-world.ts`, made from the one host binding (`host/binding.ts`:
-  natives, externs, clock, seed, store, reports). `startLive` (`runtime/program.ts`) runs over it
-  with a memory store that ends with the start, a test's world (`testing/test-world.ts`) with its
-  own, answering what the test asks; the host runtime runs over the host's store. Every driver
-  drives it with the one loop, `runUntil` (`host/world-driving.ts`).
+  natives, clock, seed, store, reports, budget). The host runtime makes one per host call that runs
+  code, bound to what that call gives (`HostEntry`: its externs, its budget laid over the runtime's
+  field by field, each field checked), over the host's store (`host/entries/hosting.ts`); an
+  activation's is scoped to one instance and what it spawns there. `startLive`
+  (`runtime/program.ts`) runs over a memory store that ends with the start, a test's world
+  (`testing/test-world.ts`) over its own, answering what the test asks. Every driver drives it with
+  the one loop, `runUntil` (`host/world-driving.ts`).
 
 ## What the run does and what the prelude does
 
@@ -106,6 +109,16 @@ Everything above them is Istalang in the prelude:
 `@Keeps` stands on a std function with a body when its body calls code the lifetime analysis can't
 follow (closures held in a resolver; a slot's queue read back through weak references): callers read
 it as a native, with exactly the summary its extern predecessor had (spec §5.5).
+
+**Fuel** (`run/executions/fuel.ts`, §14 *Budgets*) is the run's: compiled code counts it down
+(docs/arch/codegen.md); each native's call spends a unit and the cost its table entry declares
+(`natives/costs.ts`), charged in `bindNatives`; a collection change spends what it adds and moves
+(`changesOf`); a copy-on-write the parts it copies; `==` and a map key's hashing the steps they
+walk, through the run's charging view of the program's `ValueSemantics` (`charging`), which shares
+its tables; and string `+` the shorter part (`Fuel.concat`). The world refills it where a step starts: a resident's
+segment (`Resident.beginSegment`) or a live run's drive. Without a budget it hands out chunks, so the
+check costs the same either way. A host's `Budget` also caps a committed snapshot's UTF-8 bytes, which
+`commit` checks as it checks depth.
 
 ## Holders and disposal (`run/holders/lifetimes/index.ts`)
 
@@ -196,8 +209,10 @@ it as a native, with exactly the summary its extern predecessor had (spec §5.5)
   inputs on the instance as it last committed, read back, as a restart's is, into a fresh run of
   the program bound to its Definition's hash (a test binds a second build), which takes the instance
   over (`Arrivals.succeededBy`: what arrives later lands there), and stops at its first park, as the first
-  run did; that run commits and the first run's effects never leave. Answers of calls running across
-  the rerun come from the last commit (`Resident.answers`).
+  run did; that run commits and the first run's effects never leave. Calls running across the rerun
+  are answered as the world answered them at the last commit (`Resident.callsAtCommit`); an instance
+  read from the store answers a host's call from what its snapshot keeps of it, any other no one,
+  and a panicked one none, its panic having answered each (`readBackCalls`).
 - **Random source** (spec §19.2 `random`): each instance has a seed of its own, derived from the
   host's `seed` and what the instance is (`instanceSeed`, each kind under a prefix of its own): a
   context's from its key; a live run's, never persisted, from its name and the count of live runs
@@ -262,20 +277,36 @@ makes its mocks of it (testing.ista): `mock` binds a replacement recording its c
 
 ## The host runtime (`host/`)
 
-- `index.ts`: `createRuntime(binding)` gives
-  `deploy(text)`, `wake`, `retry`, `terminate`, `inspect` and `programOf`. A Definition is read,
-  validated and compiled in process once per hash and written to the store once, as it was given.
-- **Host turns** (`host-turns.ts`): the world's work runs synchronously to its end once begun, and a
-  host's extern runs inside it. So every host call that runs code (a start, a wake, a retry, a
-  termination) starts on a turn of its own: one an extern makes starts once the call it was made in
-  ended, and calls on one instance run one after another.
-- `programs.ts`: `DeployedProgram.start(name, {function?, arguments?, crashEveryAwait?})` runs a
-  live run named `name` (what `runtime.id()` reads). Its start entry decodes the arguments and calls
+- `index.ts`: `createRuntime(binding)`, a binding without externs, gives `deploy`, `retry`,
+  `terminate`, `inspect` and `programOf`. A program's identity is its run tables' hash, a
+  Definition's or a built module's alike; a Definition is read, validated and compiled in process
+  once per identity and written to the store under it, and a built module (`istalang/live`'s
+  `compiled`) is taken as it is, known until the runtime ends.
+- **A world per host call** (`hosting.ts`): each call that runs code runs in a world of its own over
+  the shared store, bound to the externs it gives, so nothing of it outlives the call but what it
+  committed. Which call runs an instance when is the host's to serialize.
+- **Host turns** (`entries/host-turns.ts`): a world's work runs synchronously to its end once begun, and a
+  host's extern runs inside it. So every host call that runs code starts on a turn of its own, one
+  an extern makes included.
+- `activation.ts`: `DeployedProgram.activate(context, {call?, now?, signal?, externs?, budget?})` runs one
+  instance in a world scoped to it until all of it waits, what it spawns there included. A host's
+  call into it (`instances/calls-into.ts` `fromHost`) persists its id and its start's encoder with
+  the invocation (`Invocation.host`), so whichever world holds the instance as the call ends reports
+  its answer (`instances/host-answers.ts`). Its jobs are served by the program's own job loop, in a
+  live run over a runtime the activation opens (`OpenRuntimes.serving`) and closes, whose calls into
+  the instance are withdrawn as the loop stops (`Invocations.withdraw`), so no instance waits on a
+  loop gone. Its commits are written to the store as one batch as it ends. Its result adds to
+  `Advanced` the answers, where the instance waits, and the instances that ended (`ended`).
+- **Effect keys** (`run/capabilities.ts`): an instance's extern call draws one, its name and the
+  call's place among its draws, so a segment run again keys its calls alike (`HostCall.effect`).
+- `programs.ts`: `DeployedProgram.start(name, {function?, arguments?, crashEveryAwait?, externs?, budget?})`
+  runs a live run named `name` (what `runtime.id()` reads). Its start entry decodes the arguments and calls
   the root without awaiting; the start's encoder, its outcome type's codec, runs the moment the
   root's outcome settles, and the live run finishes then: readied work never runs, suspended calls
   stop (spec §18). The instances it reached go on as far as they can without waiting.
 - **Runtimes over the store** (`host/live-runs/open-runtimes.ts`, spec §17.1): opening the first one resumes the
-  store's work, every instance stored there that hasn't ended read back for the world to run on.
+  store's work, every instance stored there that hasn't ended read back for the world to run on, a
+  scoped world's own alone.
   The earliest one open serves the jobs (`runtime._served`) of every instance running its live
   code's program that began since: running then, made since, or run again by a retry, whose panic
   ended the loop serving it. A `_Runtime` is a resource whose disposal is the runtime's own
@@ -289,6 +320,9 @@ makes its mocks of it (testing.ista): `mock` binds a replacement recording its c
   the panic); `terminate` disposes what it held
   then, a `dispose` that panics stopping none of the others (`Lifetimes.disposingPastPanics`), and
   commits it holding nothing, as happens at once to an isolated instance
-  (`runtime.isolate`, `terminatesOnPanic`, kept in its snapshot) whose segment panics; `inspect` reads the last commit: state (a finished one with
-  its outcome's JSON, where encoded), and where each parked execution waits (`parkedAt`: function,
-  waypoint, source location).
+  (`runtime.isolate`, `terminatesOnPanic`, kept in its snapshot) whose segment panics
+  (`instances/recovery.ts`); `inspect` and `programOf` read the last commit, running nothing
+  (`entries/standing.ts`): state (a finished one with its outcome's JSON, where encoded), and
+  where each parked execution waits (`parkedAt`: function, waypoint, source location).
+- **Residents** (`instances/residents.ts`): made new or read back from the store; watching one the
+  store lacks that no spawn is making is refused, never a wait that can't end.

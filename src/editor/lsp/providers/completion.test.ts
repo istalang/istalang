@@ -38,7 +38,9 @@ describe("an accepted item replaces what it completes, not the editor's word", (
    */
   async function accepted(lines: readonly string[], label: string): Promise<string | undefined> {
     const own = await connectedClient(conformanceDirectory);
-    const uri = pathToFileURL(`${conformanceDirectory}run/replaced-text.ista`).href;
+    const uri = pathToFileURL(
+      `${conformanceDirectory}12-errors-and-panics/00-errors-and-panics/replaced-text.ista`,
+    ).href;
     const source = createSourceText(uri, lines.join('\n'));
     await own.open(uri, source.text);
     const items = await own.completed({

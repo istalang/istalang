@@ -8,12 +8,14 @@
  * - **A panic** commits the instance as it stood before the failed segment, with the panic, the
  *   time the segment started and the call it was starting, if any, so a retry runs the segment
  *   again (§12) and a termination disposes what it held then (§16).
- * - **Too deep to persist** (§14): what it would commit panics at the await that commits it.
+ * - **Too deep or too large to persist** (§14): what it would commit panics at the await that
+ *   commits it. Large is past the host's budget (binding.ts `Budget`), in UTF-8 bytes of the text.
  * - **Letting out**: its effects on others, its end to what waits on it, and its log records, to
  *   the host advancing it or else the host's reports; a panicked segment's end alone.
  */
 
 import { bytesToHex } from '@noble/hashes/utils.js';
+import { utf8Length } from '../../../foundation/text/code-points.ts';
 import { traceText } from '../../run/compiled/traces.ts';
 import type { InstanceEnd } from '../../run/instances/instances.ts';
 import type { Run } from '../../run/run.ts';
@@ -22,16 +24,17 @@ import type { HostReports } from '../binding.ts';
 import type { Resident } from './resident.ts';
 import { auditCounts } from './snapshot/count-audit.ts';
 import { type PersistedStatus, type Snapshot, snapshotFormat } from './snapshot/format.ts';
-import { restore } from './snapshot/restore.ts';
-import { snapshotOf, TooDeep } from './snapshot/write.ts';
+import { snapshotOf, Unpersistable } from './snapshot/write.ts';
 import { parkedAt, tracedOf } from './waiting.ts';
 
 /** What committing needs of the world. */
 export interface CommitSeams {
   readonly store: InstanceStore;
   readonly reports: HostReports | undefined;
-  /** A fresh run of `resident`, as a rerun starts over from its last commit. */
-  readonly freshRun: (resident: Resident) => Run;
+  /** The UTF-8 bytes a committed snapshot may take (§14, *Budgets*); unlimited without. */
+  readonly snapshotBytes: number | undefined;
+  /** A fresh run of `resident`, read back as it last committed if it did. */
+  readonly committedRun: (resident: Resident) => Run;
 }
 
 /** Commits `resident`'s segment: run again first at every crash, then written, then let out. */
@@ -41,13 +44,15 @@ export function commit(resident: Resident, seams: CommitSeams): void {
   }
   const { startedAt } = resident;
   let snapshot: Snapshot;
+  let text: string;
   try {
     snapshot = written(resident, statusOf(resident.run.instance.end, startedAt));
+    text = withinBudget(snapshotFormat.write(snapshot), seams.snapshotBytes);
   } catch (error) {
-    if (!(error instanceof TooDeep)) {
+    if (!(error instanceof Unpersistable)) {
       throw error;
     }
-    const trace = tooDeepTrace(resident);
+    const trace = committingAwaitTrace(resident);
     resident.run.instance.ended({ kind: 'panicked', message: error.message, trace });
     const status: PersistedStatus = {
       kind: 'panicked',
@@ -56,9 +61,10 @@ export function commit(resident: Resident, seams: CommitSeams): void {
       segmentStartedAt: startedAt,
     };
     snapshot = written(resident, status);
+    text = snapshotFormat.write(snapshot);
   }
   try {
-    seams.store.writeSnapshot(resident.name, snapshotFormat.write(snapshot));
+    writeSnapshot(seams.store, resident.name, text);
   } catch (error) {
     // A write the store fails commits nothing: the instance stands as it last committed (§14).
     backToLastCommit(resident, seams);
@@ -70,7 +76,7 @@ export function commit(resident: Resident, seams: CommitSeams): void {
   resident.committed = snapshot;
   resident.replay = undefined;
   resident.run.executions.parkedSinceCommit = false;
-  resident.answers = new Map(
+  resident.callsAtCommit = new Map(
     resident.run.invocations
       .persisted()
       .map(({ future, invocation }) => [future.object, invocation]),
@@ -86,10 +92,15 @@ export function commitTerminated(
 ): void {
   const status: PersistedStatus = { kind: 'terminated', ...panic };
   const snapshot = { ...emptySnapshot(resident), ...header(resident, status) };
-  seams.store.writeSnapshot(resident.name, snapshotFormat.write(snapshot));
+  writeSnapshot(seams.store, resident.name, snapshotFormat.write(snapshot));
   resident.status = status;
   resident.committed = snapshot;
   letOut(resident, seams.reports);
+}
+
+/** Writes `text`, a snapshot of the instance `name`, to `store`: one commit. */
+function writeSnapshot(store: InstanceStore, name: string, text: string): void {
+  store.writeSnapshots(new Map([[name, text]]));
 }
 
 /** The status an instance commits with, ended as `end` says or still running. */
@@ -104,8 +115,22 @@ function statusOf(end: InstanceEnd | undefined, startedAt: bigint): PersistedSta
   return { kind: 'panicked', message: end.message, trace: end.trace, segmentStartedAt: startedAt };
 }
 
-/** Where the await a too-deep commit panics at stands, as a trace. */
-function tooDeepTrace(resident: Resident): string {
+/** `text`, a snapshot's, unless it takes more UTF-8 bytes than `limit`. */
+function withinBudget(text: string, limit: number | undefined): string {
+  if (limit === undefined) {
+    return text;
+  }
+  const bytes = utf8Length(text);
+  if (bytes > limit) {
+    throw new Unpersistable(
+      `A snapshot of ${bytes} bytes is larger than the ${limit} the host's budget allows.`,
+    );
+  }
+  return text;
+}
+
+/** Where the await an unpersistable commit panics at stands, as a trace. */
+function committingAwaitTrace(resident: Resident): string {
   const parked = resident.run.executions.lastParked;
   const at = parked === undefined ? undefined : parkedAt(resident.program, parked.frame);
   return traceText(tracedOf(resident.program), at?.frame === undefined ? [] : [at.frame]);
@@ -164,7 +189,7 @@ function letOut(resident: Resident, reports: HostReports | undefined): void {
     }
   }
   if (!failed && logs.length > 0) {
-    (resident.heardBy ?? reports?.logs)?.(logs);
+    reports?.logs(logs);
   }
 }
 
@@ -191,12 +216,8 @@ function backToLastCommit(resident: Resident, seams: CommitSeams): void {
   resident.effects = [];
   resident.logs = [];
   resident.endings = [];
-  resident.spawned = [];
   const replaced = resident.run;
-  resident.run = seams.freshRun(resident);
-  if (resident.committed !== undefined) {
-    restore(resident.run, resident.committed, resident.answers);
-  }
+  resident.run = seams.committedRun(resident);
   replaced.arrivals.succeededBy(resident.run.arrivals);
 }
 
@@ -217,7 +238,7 @@ function emptySnapshot({ name, lineage, seed }: Resident): Snapshot {
     status: { kind: 'active' },
     serial: 0,
     seed: bytesToHex(seed),
-    draws: 0,
+    sequence: 0,
     spawned: 0,
     crashEveryAwait: false,
     terminatesOnPanic: false,

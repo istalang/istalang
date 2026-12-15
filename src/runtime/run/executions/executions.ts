@@ -153,15 +153,18 @@ export class Executions {
   /**
    * What `run` gives, run as a call of its own: code the run calls outside every execution (a
    * readied callback, another instance's mock answered here) still has a call, which a wait it
-   * makes names (`currentCall`), though it never parks. Its panic ends an ista instance.
+   * makes names (`currentCall`), though it never parks; it has ended once `run` returns, so a
+   * wait outliving it (an inbox's) keeps an ended call. Its panic ends an ista instance.
    */
   asCall<Result>(run: () => Result): Result | undefined {
     const { instance, newId, guarded } = this.#seams;
     const outer = this.#running;
-    this.#running = new Execution(newId(), newId(), instance);
+    const call = new Execution(newId(), newId(), instance);
+    this.#running = call;
     try {
       return guarded(run);
     } finally {
+      call.ended = true;
       this.#running = outer;
     }
   }

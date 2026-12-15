@@ -12,7 +12,7 @@ import { stdProgramOf } from './binder/bind.test-kit.ts';
 import { binderDiagnostics } from './binder/diagnostics.ts';
 import { checkerDiagnostics } from './checker/diagnostics/index.ts';
 import { diagnosedAt } from './compile.test-kit.ts';
-import { diagnose, diagnoseModule } from './compile.ts';
+import { compileProgram, diagnose, diagnoseModule } from './compile.ts';
 import { programDiagnostics } from './program/diagnostics.ts';
 import { idOf, programOf } from './program/program.test-kit.ts';
 import type { Program } from './program/program.ts';
@@ -121,5 +121,55 @@ describe('one module diagnosed alone', () => {
     const alone = diagnoseModule(stdProgramOf({ 'main.ista': text }), main);
     const whole = diagnose(stdProgramOf({ 'main.ista': text })).get(main);
     expect(alone.diagnostics).toEqual(whole?.diagnostics);
+  });
+});
+
+describe('compileProgram', () => {
+  const noMain = stdProgramOf({ main: 'fn add(a: Int, b: Int) -> Int: a + b' });
+
+  it('builds named starts of a program with no main, which needs none', () => {
+    expect(compileProgram(noMain, idOf('main'), ['add'])).toMatchObject({
+      kind: 'compiled',
+      definition: {
+        starts: [expect.objectContaining({ key: '/pkg/main.add(Int, Int)' })],
+        purpose: { kind: 'program' },
+      },
+    });
+  });
+
+  it('starts a constant lambda taken as its declared function type, as any constant lambda', () => {
+    const typed = stdProgramOf({ main: 'const handle: live async fn(Int) -> Int = fn(n): n' });
+    expect(compileProgram(typed, idOf('main'), ['handle'])).toMatchObject({
+      kind: 'compiled',
+      definition: { starts: [expect.objectContaining({ key: '/pkg/main.handle(Int)' })] },
+    });
+  });
+
+  it('starts ista code as calls into a context, anything else as runs of their own (§17.3)', () => {
+    const marks = stdProgramOf({
+      main: [
+        "import Inbox from '/std/inbox'",
+        'ista const box = Inbox.create<Int>()',
+        'ista fn deliver(n: Int): box.send(n)',
+        'ista async fn next() -> Int: await box.receive()',
+        'const later: ista async fn(Int) -> Int = fn(n): n',
+        'live async fn fetch(n: Int) -> Int: n',
+        'fn add(a: Int, b: Int) -> Int: a + b',
+      ].join('\n'),
+    });
+    const built = compileProgram(marks, idOf('main'), ['deliver', 'next', 'later', 'fetch', 'add']);
+    const runs =
+      built.kind === 'compiled' ? built.definition.starts.map((s) => [s.key, s.runs]) : [];
+    expect(runs).toEqual([
+      ['/pkg/main.deliver(Int)', 'context'],
+      ['/pkg/main.next()', 'context'],
+      ['/pkg/main.later(Int)', 'context'],
+      ['/pkg/main.fetch(Int)', 'run'],
+      ['/pkg/main.add(Int, Int)', 'run'],
+    ]);
+  });
+
+  it('refuses to build a program with no main whole, as a run of it needs one', () => {
+    expect(compileProgram(noMain, idOf('main')).kind).toBe('noMain');
   });
 });

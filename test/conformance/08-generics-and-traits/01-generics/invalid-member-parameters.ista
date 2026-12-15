@@ -10,7 +10,7 @@ fn several(status: Status) -> String: describe(status)
 #~^ 5130 `status`
 
 fn outside() -> String: describe("archived")
-#~^ 5001 `"archived"`
+#~^ 5131 `"archived"`
 
 fn constrained<S in Status and Sendable>(s: S) -> String: s
 

@@ -3,7 +3,8 @@
  * once as a live run, its two host externs bridged to a subscribable state.
  *
  * - It runs on the page's main thread, in the page's realm (spec §3): `show` hands the tree
- *   straight to React, with no message channel between.
+ *   straight to React, with no message channel between. With each tree comes the form's whole
+ *   value as JSON, what a submit would give, so a host keeps it as a draft.
  * - `nextEvent` awaits the next event the frontend sends. Events sent before the run awaits one
  *   queue in order, so a burst of input is never dropped.
  * - A serving form is `waiting` while the run awaits an event with none queued: every event sent
@@ -23,7 +24,13 @@ import type { FormEvent, FormNode } from './tree.ts';
 /** What a served form shows: the tree, until its run ends. */
 export type FormState =
   | { readonly kind: 'starting' }
-  | { readonly kind: 'serving'; readonly tree: FormNode; readonly waiting: boolean }
+  | {
+      readonly kind: 'serving';
+      readonly tree: FormNode;
+      /** The whole value the tree shows, as JSON: a draft, unvalidated. */
+      readonly value: unknown;
+      readonly waiting: boolean;
+    }
   | { readonly kind: 'submitted'; readonly value: unknown }
   | { readonly kind: 'failed'; readonly message: string };
 
@@ -55,7 +62,7 @@ export type Sources = NonNullable<LiveStart['externs']>;
 export function formExternKeys(library: string) {
   return {
     nextEvent: `${library}/forms/form.nextEvent()`,
-    show: `${library}/forms/form.show(${library}/forms/tree.Node)`,
+    show: `${library}/forms/form.show(${library}/forms/tree.Node, /std/json.Json)`,
   } as const;
 }
 
@@ -78,8 +85,8 @@ export function serveForm(program: LiveProgram, start: FormStart): FormSession {
   const externs: Sources = {
     ...start.sources,
     [keys.nextEvent]: events.next,
-    [keys.show]: (tree: FormNode) => {
-      update({ kind: 'serving', tree, waiting: false });
+    [keys.show]: (tree: FormNode, value: unknown) => {
+      update({ kind: 'serving', tree, value, waiting: false });
       return null;
     },
   };

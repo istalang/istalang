@@ -1,8 +1,9 @@
 /** Instance keys and names: how an instance of an owner or a nested body is keyed and spelled. */
 
 import { lineMapOf } from '../../../../foundation/text/line-map.ts';
+import { positionText } from '../../../../foundation/text/locations.ts';
 import type { Span } from '../../../../foundation/text/span.ts';
-import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing.ts';
+import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing/index.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import { programModule } from '../../../program/modules.ts';
 import type { SyntaxTree } from '../../../syntax/tree/index.ts';
@@ -84,8 +85,7 @@ export function nestedNameParts(checker: LoweringChecker, nested: NestedInstance
 
 function lambdaPosition(checker: LoweringChecker, nested: NestedInstance): string {
   const { tree, span } = nestedPlace(checker, nested);
-  const { line, column } = lineMapOf(tree.source).positionAt(span.start);
-  return `${line + 1}:${column + 1}`;
+  return positionText(lineMapOf(tree.source).positionAt(span.start));
 }
 
 function ownerNameParts(checker: LoweringChecker, owner: BodyOwner): NameParts {

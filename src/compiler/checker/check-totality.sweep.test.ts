@@ -128,6 +128,11 @@ describe('checking is total', () => {
       'struct Counter:\n  next =(c: Counter) -> Int: 1\nimport fn m() -> Int:\n  const c = Counter{}\n  1',
       [5112, 5220, 2001, 2001, 2001, 2008, 5027, 2008, 2013],
     ],
+    [
+      // A member union holding a shape: its judge waited on a variable nothing binds.
+      'trait Node { fn Self.make(seed: Int) -> Self }\nstruct Group<S: in { [_]: Node }> { fields: S }\nfn g(x: Group<{}>) -> Int: 0',
+      [5148],
+    ],
   ])('reports what it once crashed or hung on: %s', (text, codes) => {
     expect(reported(text).codes).toEqual(codes);
   });
@@ -309,6 +314,18 @@ describe('checking is total', () => {
     ),
   )('explains a declaration reading itself at $name', ({ position, form }) => {
     const text = `${selfReadingPrelude}${position.declaration(form.replaceAll('P', position.self))}\n`;
+    expect(unexplainedErrorTypes(text)).toEqual([]);
+  });
+
+  it('closes no requirement on a type in error, which an analysis summing a call up still reaches', () => {
+    // A field loop calling `S[K].make` where a shape names a type no declaration gives (the error
+    // type), and a call instantiating it: the requirement stays open, as nothing runs it.
+    const text = [
+      'trait Node { fn Self.make(seed: Int) -> Self }',
+      'fn tagged<S: { id: exactly Tag, [_]: Node }>(seed: Int) -> S:',
+      '  struct{for K in keyof(S): [K]: S[K].make(seed)}',
+      '  const company: Company = tagged(7)',
+    ].join('\n');
     expect(unexplainedErrorTypes(text)).toEqual([]);
   });
 

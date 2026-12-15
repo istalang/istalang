@@ -1,7 +1,7 @@
 # The computed module (docs/work/done/computed/design.md; plan C1's criteria).
 
 import assertEq, expectPanic, Suite, Test, test from '/std/testing'
-import Computed, Graph from './computed'
+import Computed, Graph, Thunk from './computed'
 
 @Suite{"computed"}
 fn computedSuite() -> Array<Test>: [
@@ -29,7 +29,7 @@ fn computedSuite() -> Array<Test>: [
 ]
 
 # A computed of `graph` counting its evaluations in `runs`.
-fn counted<T: Inert>(graph: Graph, runs: Shared<Int>, esc eval: inert fn() -> T) -> Computed<T>:
+fn counted<T: Inert>(graph: Graph, runs: Shared<Int>, esc eval: Thunk<T>) -> Computed<T>:
   graph.computed(fn(): { runs->value += 1; eval() })
 
 fn onceAView():

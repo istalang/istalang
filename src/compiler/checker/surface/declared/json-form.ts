@@ -43,10 +43,14 @@ export type JsonField = { readonly name: string; readonly type: Type; readonly k
   | {
       readonly kind: 'key';
       readonly missing: { readonly kind: 'initializer' | 'none' | 'required' };
-      readonly codec: Readonly<Record<JsonDirection, FunctionCall>> | undefined;
+      /** A field's own codec in place of its type's: `@JsonBigInt`'s, an `Int` as its digits. */
+      readonly codec: FieldCodec | undefined;
     }
   | { readonly kind: 'skipped'; readonly missing: SkippedValue }
 );
+
+/** A field's own codec (§17.4), by what it writes, with its calls each way. */
+type FieldCodec = { readonly kind: 'bigInt' } & Readonly<Record<JsonDirection, FunctionCall>>;
 
 /**
  * The key naming an enum value's variant in its JSON object (§17.4), which the json module's
@@ -98,12 +102,22 @@ export interface JsonFormQueries {
   /** The form `type`'s derived codecs are written from, which a type with derived codecs has. */
   readonly formOf: (type: Type) => DerivedForm;
   /**
+   * The form `type`'s derived codecs would be written from; undefined when its codecs are declared
+   * or it has none (a function type, a handle, a union other than an optional or of literals).
+   */
+  readonly derivedFormOf: (type: Type) => DerivedForm | undefined;
+  /**
    * The call writing or reading `type`, which may name type parameters, then met by their
    * constraints; undefined when it has none. Writing is `json.encode<type>`, over the codec
    * writing `type`; reading is that codec. A disposable host type has them, to cross to its own
    * host, though it isn't Encodable or Decodable.
    */
   readonly codecOf: (type: Type, direction: JsonDirection) => ResolvedCall | undefined;
+  /**
+   * Whether `type` crosses as its text (§17.4's table): its reading codec, the witness the program
+   * finds, does nothing but call the json module's `decodeText`, as `Decimal.fromJson` does.
+   */
+  readonly crossesAsText: (type: Type) => boolean;
   /** The fields entry that evaluates omitted initializers, specialized for the decoded type. */
   readonly fieldsCall: (type: NominalType, variant?: string) => FunctionCall;
   /** The call to the json module's helper `name` with `typeArguments`. */

@@ -54,6 +54,7 @@ function helpers(throwing: string, unwound: unknown[][]): Record<string, unknown
     },
     unreachableHere: () => new Error('unreachable'),
     startsHere: () => false,
+    fuel: { left: Number.POSITIVE_INFINITY, ranOut: quiet },
     // biome-ignore lint/style/useNamingConvention: the name emitted code reads (emit.ts).
     NOT_REBOUND: Symbol('none'),
   };

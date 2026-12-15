@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-11-28
+last_updated: 2026-12-15
 tags: [reuse, text, spans, positions, code-points]
 ---
 
@@ -19,11 +19,13 @@ tags: [reuse, text, spans, positions, code-points]
 - convert between UTF-16 offsets and 0-based `{ line, column }` on a `SourceText` → `lineMapOf`, `LineMap` (`src/foundation/text/line-map.ts`)
 - find the span of one line's text, without its line break → `LineMap.lineSpan` (`src/foundation/text/line-map.ts`); never `offsetAt` with a column past the line's end
 - convert a UTF-16 offset to 0-based `{ line, column }` from `lineStarts` alone → `positionIn` (`src/foundation/text/line-map.ts`)
+- write a position one-based, `line:column`, or `module:line:column` as traces, diagnostics and a program's interface spell it → `positionText`, `locationText` (`src/foundation/text/locations.ts`); never a template of your own
 - measure a line break (`\r\n`, `\n`, `\r`) at a UTF-16 offset → `lineBreakLength` (`src/foundation/text/line-map.ts`)
 - find where the line holding an offset starts or ends, with no line map → `lineStartAt`, `lineEndAt` (`src/foundation/text/line-map.ts`)
 - split a text into its lines, without their line breaks → `splitLines` (`src/foundation/text/line-map.ts`)
 - count the spaces a line or text opens with, or the indentation of the line holding an offset → `leadingSpaceCount`, `indentationAt` (`src/foundation/text/line-map.ts`); never a regex of your own, nor `offset - column` for a line start
 - split a string into its Unicode code points → `codePoints` (`src/foundation/text/code-points.ts`)
+- count the bytes a string takes as UTF-8 without encoding it → `utf8Length` (`src/foundation/text/code-points.ts`)
 - tell a control character (C0, DEL, C1), which a terminal may act on → `isControlCharacter` (`src/foundation/text/code-points.ts`)
 - write a relative file path with `/`, whatever the platform's separator → `slashedPath` (`src/project/project-files.ts`)
 - count a string's Unicode code points without allocating an array → `codePointCount` (`src/foundation/text/code-points.ts`)

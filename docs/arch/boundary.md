@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-17
-last_updated: 2026-12-13
+last_updated: 2026-12-15
 tags: [boundary, json, externs, host, runtime, lowering]
 ---
 
@@ -107,8 +107,8 @@ its instance is numbered by, so its native sees only JSON:
 - The wrapper encodes each argument, calls the native entry, and reads the result
   (`synthesized/boundary/inbound.ts`): a result that doesn't decode panics the instance (`_hostResult`).
 - The native entry keeps the declared key (`/pkg/purchase.chargeCard(String, Int)`), so a host binds by
-  the signature it was written against, and carries its `declaredType` (the result), which the
-  runtime holds the host to across deploys (`runtime/host/boundary/extern-signatures.ts`).
+  the signature it was written against, and carries its `declaredType` (the result). A host binds
+  each program's externs itself; nothing holds two programs of a store to one type per key.
 - A host's extern is unmarked or live (the checker refuses one marked `ista` or generic over its
   mark, 5913): only the runtime fills an ista future, so ista code reaches a host's live extern
   through a job (`runtime.delegate`, spec §14). One returning a future is `live async`: its wrapper
@@ -156,11 +156,11 @@ its instance is numbered by, so its native sees only JSON:
 
 ## Starting runs
 
-A startable function (top-level, not generic, extern or ista code, or a constant holding a sendable
-lambda that isn't ista code; by-value parameters that can be read, an outcome that can be written;
-the rule is `foundation/language/starts.ts`'s, which the compiler, the checker, lowering and the
-Definition's validation read) gets a start, listed in the Definition's `starts` under its key with
-two entries (`lowering/synthesized/boundary/starts.ts`):
+A startable function (top-level, not generic, not extern, or a constant holding a lambda; by-value
+parameters that can be read, an outcome that can be written; the rule is
+`foundation/language/starts.ts`'s, which the compiler, the checker, lowering and the Definition's
+validation read) gets a start, listed in the Definition's `starts` under its key with two entries
+(`lowering/synthesized/boundary/starts.ts`), its target, and where it `runs`:
 
 - `function` decodes each argument from `Json`, a mismatch failing the host's start before anything
   runs, and calls the function, giving what it gives: an async one's future, unawaited.
@@ -169,21 +169,24 @@ two entries (`lowering/synthesized/boundary/starts.ts`):
   meanwhile runs, and what `main` held was disposed as it returned. An outcome JSON can't hold, one
   nesting too deep, refuses the start once the run finished (`checkJsonOut`).
 
-A start is live or simple code, its head's mark (spec §9.1): ista code runs only in an instance, a
-context live code calls, so `main` is `live async fn main()`. A spawned instance whose outcome's type a codec
+A start's mark (spec §9.1) says where it runs, stored as `runs` since a plain `ista fn`'s entry is
+simple code as an unmarked one's is: live or simple code as a `run` of its own, ista code only in a
+`context` a host activates (`runtime/host/entries/activation.ts`), never started otherwise (`notStartable`).
+`main` is `live async fn main()`. A spawned instance whose outcome's type a codec
 writes encodes it as it finishes (its `Instance<T>` entry's `encoder`, docs/arch/runtime.md), and a
-host reads that JSON as text (`host/programs.ts`, `outcomeText`); any other outcome reads as a
+host reads that JSON as text (`host/entries/programs.ts`, `outcomeText`); any other outcome reads as a
 primitive's text. What a host reads of a start's outcome is its encoded JSON, as JavaScript values or
 as text, which `ista run` prints.
 
-The host API (`runtime/host/index.ts`, `createRuntime`) deploys an encoded Definition (`deploy`),
-giving its program (`runtime/host/programs.ts`), whose `start` runs a function by key with JSON
-arguments as a live run named by the host; the `Runtime` wakes a stored instance (`wake`), reads
-its program and where it stands (`programOf`, `inspect`), and operates panicked instances: `retry`
-runs the failed segment again from where the instance stood before it, at the time it first
-started, replaying the call that started it; `terminate` disposes what it held then and commits it
-holding nothing (docs/arch/runtime.md). Each call that runs code starts on a turn of its own, so one
-a host's extern makes into the runtime starts once the call it was made in ended. No host fills an instance's future: what reaches an
+The host API (`runtime/host/index.ts`, `createRuntime`) deploys an encoded Definition or a built
+module (`deploy`), giving its program (`runtime/host/entries/programs.ts`), whose `start` runs a function by
+key with JSON arguments as a live run named by the host, and whose `activate` runs one context until
+it waits, maybe calling an ista start into it; the `Runtime` reads an instance's program and where
+it stands (`programOf`, `inspect`), and operates panicked instances: `retry` runs the failed segment
+again from where the instance stood before it, at the time it first started, replaying the call that
+started it; `terminate` disposes what it held then and commits it holding nothing
+(docs/arch/runtime.md). Each call that runs code runs in a world of its own, bound to the externs it
+gives, on a turn of its own. No host fills an instance's future: what reaches an
 instance from outside is a call into it as a context, a delegated job's result among them
 (`runtime.delegate`). A host names only its live runs, which never reach the store; the store's
 instances are contexts, named by the program's keys, and the instances they spawn, `<parent>/<n>`.
@@ -191,17 +194,21 @@ instances are contexts, named by the program's keys, and the instances they spaw
 ## The host contract
 
 The host API (`runtime/host/index.ts`) is asynchronous: every call that runs code (`start`,
-`wake`, `retry`, `terminate`) gives a promise, and a refusal rejects it, so a host awaits the same
+`activate`, `retry`, `terminate`) gives a promise, and a refusal rejects it, so a host awaits the same
 way whatever the code waits on. The others (`deploy`, `programOf`, `inspect`, `outcomeText`)
 answer at once. How the instances run is docs/arch/runtime.md's.
 
-- **Residency.** A runtime keeps each instance it runs in memory (`host/durable-world.ts`,
-  `Resident`): its next segment runs on the instance its last segment committed, and every commit
-  is written to the store before its effects leave it (§14). An instance the runtime doesn't hold is
-  read from the store with the Definition its snapshot names.
-- **The store's one driver.** While a runtime runs, it is its store's only driver: a store changed
-  under it is seen only by a runtime opened after (a restart, §14).
-- **Live runs.** A host starts live or simple code only (`host/programs.ts`), refusing an `ista`
+- **Residency.** A host call's world keeps each instance it runs in memory (`host/durable-world.ts`,
+  `Resident`) while the call runs: its next segment runs on the instance its last segment committed,
+  and every commit is written to the store before its effects leave it (§14), an activation's as one
+  batch as it ends. An instance a world doesn't hold is read from the store with the program its
+  snapshot names.
+- **One driver per instance.** Worlds share only the store, so two host calls running one instance
+  at once would each run it: the host serializes its calls per instance (a lease), and serves a store
+  either by activations or by live code holding `Runtime.open`, never both at once.
+- **Externs per program.** Each call binds the externs it gives, so a host binds each program's,
+  releases side by side in one store included; nothing checks one key's type across programs.
+- **Live runs.** A host starts live or simple code only (`host/entries/programs.ts`), refusing an `ista`
   entry (`notStartable`), and runs it outside any instance, in memory: `start` settles the moment
   its root call's outcome settles, and nothing of the run reaches the store. Its waits ride the
   host's event loop: its timers on the runtime's `Clock`, its host futures on the host's promises.
@@ -211,6 +218,31 @@ answer at once. How the instances run is docs/arch/runtime.md's.
   run as far as they can, and keep running after the live run finished until nothing is ready. What
   they report reaches the host through `HostReports`: log records, and a panic no call waits to
   hear.
+
+## Program interface
+
+`ista build --interface` (spec §17.3) writes what a host reads of a program as data, in its own
+persisted format (`definition/formats/interface.ts`), from the compilation that writes the module:
+lowering describes the starts it listed and the host externs the program declares
+(`compiler/lowering/synthesized/boundary/program-interface/description.ts`), each type as keys spell it, structured
+(`KeyType`), with the JSON Schema of its JSON the way it crosses (`JsonDirection`): what the program
+reads (a start's parameters, an extern's result) as its codecs read it, what it writes (a start's
+result, an extern's parameters) as they write it. The schemas are a third reader of the derived JSON
+forms beside the encoder and the decoder (`json-schemas.ts`), named types written once per direction
+and referred to by `$ref` into `$defs`, which a host gives as the interface's `types.read` or
+`types.write`. Lowering's entry runs the whole pass (`describeProgram`, `compiler/lowering/lower.ts`),
+and the compilation assembles the interface (`assemble.ts`) with what
+only the build knows: the module's identity, each start's reach in the optimized Definition
+(`definition/analysis/reached.ts`), the packages, and the JSON of exported values' leaves, which the
+CLI's one run gives (`cli/program-interface.ts`).
+
+A constant holding functions has no codec, yet its JSON must be the codecs' to the last tag and
+digit. Its value is walked at compile time (`constant-export.ts`) through every part whose codec is
+derived, as the encoder shapes it from the same form; each function is written as its start key;
+every other part is a *leaf*, written by its own codec (its type's, or a field's `@JsonBigInt`) in one
+run of a program of the build's own (`constant-leaves.ts`), lowered apart from the
+module it describes, its text read exactly. A property test holds a function-free constant's walked
+JSON equal to what its codec writes.
 
 ## Packages
 

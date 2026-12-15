@@ -8,21 +8,31 @@
 
 import { expect, it } from 'vitest';
 import { slowTestTimeout } from '../../test/timeouts.ts';
-import { reachedFromStarts } from '../definition/reached.test-kit.ts';
+import { reachedFromStarts } from '../definition/analysis/reached.ts';
 import { supplierDemo, supplierForm } from './bench-programs.test-kit.ts';
 
 /**
  * The most reached code entries each declaration has, as P2d leaves them (`npm run bench`): its
  * `T?` and literal unions taken as `String` fold whatever members `T` has, and a field loop over a
  * parameter runs at run time, so its instances fold whatever fields their struct has.
+ *
+ * hosted-apps P5 split FormBuilder's views and model by construct, so P2d's `views.build` (22) is
+ * now three declarations (9 + 8 + 6) and `model.read` (24) two (22 + 3): each one entry more, for
+ * the supplier's `notes`, whose conditional `required` makes it an optional `Field<String?>`, a
+ * value type of its own. `model.seen` (11) is 9 + 2 and `model.setJson` falls from 6 to 2, a
+ * `T?` parse folding whatever `T`.
  */
 const ceilings = {
-  '/pkg/form-builder/forms/views.build': 22,
-  '/pkg/form-builder/forms/model.List.make': 7,
-  '/pkg/form-builder/forms/model.read': 24,
+  '/pkg/form-builder/forms/views.build': 9,
+  '/pkg/form-builder/forms/repeat-views.build': 8,
+  '/pkg/form-builder/forms/variant-views.build': 6,
+  '/pkg/form-builder/forms/list.List.make': 7,
+  '/pkg/form-builder/forms/model.read': 22,
+  '/pkg/form-builder/forms/list.read': 3,
   '/pkg/form-builder/forms/model.Group.make': 9,
-  '/pkg/form-builder/forms/model.seen': 11,
-  '/pkg/form-builder/forms/model.setJson': 6,
+  '/pkg/form-builder/forms/model.seen': 9,
+  '/pkg/form-builder/forms/list.seen': 2,
+  '/pkg/form-builder/forms/model.setJson': 2,
   '/std/prelude._cursor': 7,
   '/std/json.toJson': 10,
 } as const;

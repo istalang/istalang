@@ -2,18 +2,20 @@
 # values and rows, a node two views write, variant tags, search) behaves as a pull: derived on
 # read, never written while a view is read (docs/work/done/computed/design.md).
 
+import Encodable from '/std/json'
 import assertEq, Suite, Test, test from '/std/testing'
 import Graph from '../computed/computed'
 import Form from './form'
-import Dynamic, Field, Group, Hidden, List, Local, Variant from './model'
+import List from './list'
+import Dynamic, Field, Group, Hidden, Local, Variant from './model'
+import Place, View from './place'
+import Recompute, RepeatView from './repeat-views'
+import CaseView, VariantView from './variant-views'
+import Choice, FieldView, LayoutView, Options from './views'
 import (
   FieldWidget, FormEvent, LayoutWidget, Node, RepeatWidget
   ValueKind, VariantWidget
 ) from './tree'
-import (
-  CaseView, Choice, FieldView, LayoutView, Options, Place
-  Recompute, RepeatView, VariantView, View
-) from './views'
 
 @Suite{"forms"}
 fn formsSuite() -> Array<Test>: [
@@ -56,7 +58,7 @@ fn open(m: Model, graph: Graph, esc children: Array<inert fn(Place) -> View>) ->
     }.build(at)
   )
 
-fn input<T: Inert>(key: String, field: Field<T>, kind: ValueKind) -> FieldView<T>:
+fn input<T: Inert & Encodable>(key: String, field: Field<T>, kind: ValueKind) -> FieldView<T>:
   FieldView{
     key
     field

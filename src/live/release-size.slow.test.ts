@@ -14,7 +14,14 @@
  * Entries printed as blocks and loops, not jumping through `pc`, a choice's arms entered once held
  * under its `if`/`else` or `case`s (js-minify P3): 483,791 raw and 54,943 brotli bytes. Code
  * optimized before it is built, let-gos exact, registers merged, dead code and jumps to the next
- * instruction gone (js-minify P2): 477,125 raw and 53,203 brotli bytes.
+ * instruction gone (js-minify P2): 477,125 raw and 53,203 brotli bytes. Fuel spent as each entry
+ * starts and at each instruction jumped back to (hosted-apps P6, §14 *Budgets*): 495,478 raw and
+ * 53,573 brotli bytes. FormBuilder's presence, drafts and optional fields (hosted-apps P5): 505,343
+ * raw and 54,420 brotli bytes, from 495,744 and 53,833 before it: 1,181 raw and 140 brotli for its
+ * own code (each `show` encoding the value, presence read by every view), the rest for the
+ * supplier's `notes`, an optional `Field<String?>` since its `required` is conditional, whose view,
+ * read and value instances fold with no `String` one's. A view's props taking a constant or a
+ * closure (`Expr`, hosted-apps P10), each read testing which: 511,969 raw and 54,834 brotli bytes.
  */
 
 import { brotliCompressSync } from 'node:zlib';
@@ -24,7 +31,7 @@ import { releaseModule } from '../codegen/build/built-module.ts';
 import { supplierDemo } from './bench-programs.test-kit.ts';
 
 /** The last measured size, rounded up: raw and brotli bytes of `supplierForm`'s release module. */
-const limits = { raw: 478_000, brotli: 54_000 };
+const limits = { raw: 512_000, brotli: 55_000 };
 
 it('the supplier form built for release alone stays within its size budget', {
   timeout: slowTestTimeout,

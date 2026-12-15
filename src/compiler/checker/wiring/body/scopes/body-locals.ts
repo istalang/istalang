@@ -13,13 +13,8 @@ import type { Locals } from '../../../contexts/body/locals.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import type { Substitution } from '../../../types/parts/substitution.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
+import type { Here } from './here.ts';
 import { type OpenLocals, openLocalsOf } from './open-locals.ts';
-
-/**
- * Runs work where it was made: in the functions being checked then, reporting in the words of the
- * sugar a node then being checked was built for (checker/constructs/desugaring/).
- */
-export type Here = <Result>(work: () => Result) => Result;
 
 /** What a body's locals are of, and how work waiting for them reaches the rest of its checker. */
 interface LocalSeams {

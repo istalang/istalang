@@ -12,6 +12,7 @@ import {
   codePointSlice,
   codePoints,
   codePointsAt,
+  utf8Length,
   utf16Offset,
 } from './code-points.ts';
 
@@ -67,6 +68,16 @@ describe('code points', () => {
           expect(codePointSlice(s, from, end)).toBe(points.slice(from, end).join(''));
         },
       ),
+    );
+  });
+});
+
+describe('UTF-8 length', () => {
+  it('is what an encoder writes, lone surrogates included', () => {
+    fc.assert(
+      fc.property(fc.string({ unit: 'binary' }), (text) => {
+        expect(utf8Length(text)).toBe(new TextEncoder().encode(text).byteLength);
+      }),
     );
   });
 });

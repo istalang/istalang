@@ -1,7 +1,8 @@
 /**
  * The capabilities a native reaches the running instance through, one per part of it: its futures
  * and host fillings (§17.2), weak references and resources (§16), random source and log (§19.2),
- * and the JSON it wrote values as (§17.4); the run's own primitives are run-primitives.ts's.
+ * the JSON it wrote values as (§17.4), and which start of its program a function value is
+ * (§19.2); the run's own primitives are run-primitives.ts's.
  */
 
 import type { TypeId } from '../../definition/table-ids.ts';
@@ -69,6 +70,15 @@ interface NativeRandom {
   readonly draw: () => Uint8Array;
 }
 
+/** The effects the host makes for the running instance (§17.3). */
+interface NativeEffects {
+  /**
+   * The key of the next one: the instance's name and the next number of its sequence, as a draw
+   * takes, so a segment run again keys its calls alike; none in a live run, which nothing runs again.
+   */
+  readonly key: () => string | undefined;
+}
+
 /**
  * The running instance's log (§19.2 `log`): a record joins its segment's, stamped with the instance
  * and the segment's start time, and reaches the host only once the segment commits.
@@ -101,9 +111,22 @@ export interface WithResources {
 export interface WithRandom {
   readonly random: NativeRandom;
 }
+export interface WithEffects {
+  readonly effects: NativeEffects;
+}
 export interface WithLogs {
   readonly logs: NativeLogs;
 }
 export interface WithEncodings {
   readonly encodings: NativeEncodings;
+}
+
+/** Which start of the running program a function value is (../run/start-keys.ts). */
+interface NativeStarts {
+  /** The key of the start `value` is; undefined for a value that is none. */
+  readonly keyOf: (value: Value) => string | undefined;
+}
+
+export interface WithStarts {
+  readonly starts: NativeStarts;
 }

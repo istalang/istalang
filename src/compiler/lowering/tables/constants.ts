@@ -2,7 +2,10 @@
  * Top-level constants (§5.1) and duration literals as Definition constants: the checker computed
  * their values (`ConstantForm`, checker/constructs/declarations/constants/constants.ts), and
  * lowering only turns each form into a persisted value, a struct's type into its table index, and a
- * lambda into a closure of no captures of its own entry, which the constant owns. Reading one is a
+ * function value into the closure a body would make of it: a lambda's of no captures of its own
+ * entry, which the constant owns; a named function's of the entry its value calls (§6.4), so `==`
+ * holds between the two; a converted one's of its pair's wrapping entry capturing it, where the
+ * conversion changes its layout, as functions/fits/ wraps a value at run time. Reading one is a
  * `constant` instruction like any literal's, interned by its value (tables.ts).
  */
 
@@ -18,13 +21,16 @@ import {
 } from '../../../definition/values/builders.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { decimalPayload } from '../../../foundation/language/values/decimal.ts';
+import { instanceOf } from '../../checker/surface/calls/witness-closing/index.ts';
 import type { CheckedAnnotation } from '../../checker/surface/declared/checked-annotation.ts';
-import type { ConstantForm } from '../../checker/surface/declared/constant-form.ts';
+import type { ConstantCode, ConstantForm } from '../../checker/surface/declared/constant-form.ts';
 import { unfolded } from '../../checker/types/type/computed-types.ts';
-import type { Type } from '../../checker/types/type/index.ts';
+import type { FunctionType, Type } from '../../checker/types/type/index.ts';
 import { isLiteralOrNone } from '../../checker/types/type/literals.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
+import type { Lowering } from '../context.ts';
 import type { CodeWriter } from '../functions/code/code-writer.ts';
+import { wrappingOf } from '../functions/fits/layout-changes.ts';
 import { variantIndexOf } from '../values/variant-values.ts';
 import type { DefinitionTables } from './tables.ts';
 
@@ -43,7 +49,8 @@ export function emitConstant(
  * The persisted value of a form the checker computed, each type it names laid out as lowering lays
  * it out (`concrete`): the form records what the value means, a difference's union as written.
  */
-export function constantValue(tables: DefinitionTables, form: ConstantForm): Value {
+export function constantValue(lowering: Lowering, form: ConstantForm): Value {
+  const { tables } = lowering;
   const { concrete } = tables.declared;
   switch (form.kind) {
     case 'primitive':
@@ -55,30 +62,27 @@ export function constantValue(tables: DefinitionTables, form: ConstantForm): Val
       // Making field types concrete preserves the outer struct or enum.
       const type = concrete(form.type) as typeof form.type;
       const index = tables.types.index(type);
-      const fields = form.fields.map((field) => constantValue(tables, field));
+      const fields = form.fields.map((field) => constantValue(lowering, field));
       return form.kind === 'struct'
         ? structValue(index, fields)
         : variantValue(index, variantIndexOf(tables.declared, type, form.name), fields);
     }
     case 'tuple':
     case 'array': {
-      const elements = form.elements.map((element) => constantValue(tables, element));
+      const elements = form.elements.map((element) => constantValue(lowering, element));
       return form.kind === 'tuple' ? tupleValue(elements) : arrayValue(elements);
     }
     case 'map':
       return mapValue(
         form.entries.map(([key, value]) => [
-          constantValue(tables, key),
-          constantValue(tables, value),
+          constantValue(lowering, key),
+          constantValue(lowering, value),
         ]),
       );
     case 'member':
-      return unionConstant(tables, form);
+      return unionConstant(lowering, form);
     case 'function':
-      return closureValue(
-        tables.index({ kind: 'nested', nested: { owner: form.owner, node: form.lambda } }),
-        [],
-      );
+      return functionConstant(lowering, form.code);
     default: {
       const unhandled: never = form;
       return unhandled;
@@ -86,31 +90,62 @@ export function constantValue(tables: DefinitionTables, form: ConstantForm): Val
   }
 }
 
+/** The closure a function value computed at compile time is (the banner). */
+function functionConstant(lowering: Lowering, code: ConstantCode): Value {
+  const { tables } = lowering;
+  switch (code.kind) {
+    case 'lambda':
+      return closureValue(
+        tables.index({ kind: 'nested', nested: { owner: code.owner, node: code.lambda } }),
+        [],
+      );
+    case 'named':
+      return closureValue(
+        tables.callIndex({
+          kind: 'function',
+          instance: instanceOf(code.call),
+          binding: code.call.binding,
+        }),
+        [],
+      );
+    case 'converted': {
+      const { concrete } = tables.declared;
+      const value = constantValue(lowering, code.value);
+      const from = concrete(code.from) as FunctionType;
+      const to = concrete(code.to) as FunctionType;
+      const wrapping = wrappingOf(lowering, from, to);
+      return wrapping === undefined ? value : closureValue(wrapping, [value]);
+    }
+    default: {
+      const unhandled: never = code;
+      return unhandled;
+    }
+  }
+}
+
 /** The concrete union's tag and payload, or its single remaining member after layout. */
-function unionConstant(
-  tables: DefinitionTables,
-  form: Extract<ConstantForm, { kind: 'member' }>,
-): Value {
+function unionConstant(lowering: Lowering, form: Extract<ConstantForm, { kind: 'member' }>): Value {
+  const { tables } = lowering;
   const { concrete } = tables.declared;
   // A union is an enum with a variant per member, a member of one value its tag
   // (type-table/index.ts), a recursive one what it unfolds to; one its differences stripped into
   // one type is that type's value.
   const union = unfolded(concrete(form.union));
   if (union.kind !== 'union') {
-    return constantValue(tables, form.value);
+    return constantValue(lowering, form.value);
   }
   const member = concrete(form.member);
   return variantValue(
     tables.types.index(union),
     tables.types.unionVariant(union, member),
-    isLiteralOrNone(member) ? [] : [constantValue(tables, form.value)],
+    isLiteralOrNone(member) ? [] : [constantValue(lowering, form.value)],
   );
 }
 
 /** The values of `annotations`, as an entry carries them for tools to read (§5.5). */
 export function annotationValues(
-  tables: DefinitionTables,
+  lowering: Lowering,
   annotations: readonly CheckedAnnotation[],
 ): Value[] {
-  return annotations.map(({ form }) => constantValue(tables, form));
+  return annotations.map(({ form }) => constantValue(lowering, form));
 }

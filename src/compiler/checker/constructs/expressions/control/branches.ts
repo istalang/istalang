@@ -7,12 +7,17 @@
  * type guides each tail. Without one, all live tails contribute to the same join. A construct
  * checks each condition or pattern before its branch body in source order.
  * Passed to a call that decides their type (§8.1), they take what their tails agree on.
+ *
+ * Each body runs from the facts its construct says reach it and nothing a sibling body left, and
+ * the construct goes on from the join of where its branches end: this one home keeps every
+ * branching construct from narrowing one body by another's assignments.
  */
 
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Block } from '../../../../syntax/statements/index.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
+import type { Facts } from '../../../contexts/narrowing-facts.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -25,6 +30,7 @@ export class Branches {
   readonly #node: Expression;
   readonly #expected: Type | undefined;
   readonly #produced: Produced[] = [];
+  readonly #ends: Facts[] = [];
 
   /** The branches of `node`, expected to have `expected`. */
   constructor(context: BodyContext, node: Expression, expected: Type | undefined) {
@@ -38,10 +44,24 @@ export class Branches {
     return this.#produced;
   }
 
-  /** Checks conditions and branch bodies in order, leaving their joint result open. */
-  add(body: Block): void {
+  /** Checks `body` from the facts `from`, keeping what it produces and where it ends. */
+  add(body: Block, from: Facts): void {
     const context = this.#context;
-    this.#produced.push(blockTail(context, body, context.block(body, this.#expected)));
+    const { end } = context.narrowing.flow(from, () => {
+      this.#produced.push(blockTail(context, body, context.block(body, this.#expected)));
+    });
+    this.#ends.push(end);
+  }
+
+  /** Keeps `facts` as a route past the construct that runs no body, as an `if`'s failing conditions. */
+  passBy(facts: Facts): void {
+    this.#ends.push(facts);
+  }
+
+  /** Goes on past the construct from the join of where its routes end. */
+  join(): void {
+    const { narrowing } = this.#context;
+    narrowing.advance(narrowing.join(this.#ends));
   }
 
   /**
