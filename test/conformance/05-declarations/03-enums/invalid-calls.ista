@@ -1,5 +1,6 @@
 # A variant is built only by its call (§5.3): braces after its name, `Ok{42}`, `Ok{v}`,
-# `Rejected{v}` or `Approved{1}`, name the call they mean, and leave no field missing and no type
+# `Rejected{v}`, `Verdict.Rejected{by: "legal"}` or `Approved{1}`, and a block below it (§3.2),
+# bare or qualified, name the call they mean, and leave no field missing and no type
 # argument to infer. A variant without fields takes no arguments, and a call needs the arguments its
 # fields do. A call's written type arguments are counted
 # once, and their constraints met, with or without fields. A failed call of a
@@ -189,3 +190,18 @@ fn shortOfOne() -> Two: Two.Make(Options.Empty)
 enum Pick { Items(a: Array<String>, b: Int) }
 fn positionalAfterNamed() -> Pick: Pick.Items(b: 1, [123])
 #~^ 2050 `[123]`
+
+fn asABlock() -> Verdict:
+  const v: Verdict = Rejected:
+  #~^ 5139 `Rejected:`
+    by: "legal"
+  v
+
+fn asAQualifiedBlock() -> Verdict:
+  const v: Verdict = Verdict.Rejected:
+  #~^ 5139 `Verdict.Rejected:`
+    by: "legal"
+  v
+
+fn inBracesWithAField() -> Verdict: Verdict.Rejected{by: "legal"}
+#~^ 5139 `Verdict.Rejected{by: "legal"}`
