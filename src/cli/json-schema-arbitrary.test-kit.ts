@@ -5,7 +5,8 @@
  * on any other, so a new keyword there is generated here too.
  *
  * A `Float`'s `null` is never generated: a codec writes NaN as `null` but can't read it back
- * (§17.4), so a schema describing what is written admits more than a decoder reads. *
+ * (§17.4), so a schema describing what is written admits more than a decoder reads.
+ *
  * Rejected, checked 2026-12-15: `zod-fast-check` over `z.fromJSONSchema` (zod 3 only, last released
  * 2023), `json-schema-fast-check` (last released 2022), and `json-schema-faker` (maintained, but a
  * random generator of its own: values it makes don't shrink, and it adds a dependency for this kit's

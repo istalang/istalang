@@ -165,7 +165,7 @@ function ownWitnesses(
   const { parameter, position, own, within } = bound;
   const { typeRules } = program;
   const traitBound =
-    guaranteedBy(typeRules.knownBoundsOf(parameterType(parameter))).traits[position] ??
+    traitBoundsOf(parameter, typeRules)[position] ??
     unreachable(`'${parameter.name.text}' has no trait bound ${position}.`);
   const mapped = substituteTraitBound(
     substituteTraitBound(traitBound, own, typeRules),
@@ -369,10 +369,15 @@ function givenWitness(
   if (given === undefined) {
     return undefined;
   }
-  const position = guaranteedBy(
-    program.typeRules.knownBoundsOf(parameterType(on)),
-  ).traits.findIndex((each) => sameTraitBound(each, traitBound));
+  const position = traitBoundsOf(on, program.typeRules).findIndex((each) =>
+    sameTraitBound(each, traitBound),
+  );
   return position === -1
     ? unreachable(`'${on.name.text}' has no trait bound ${traitBoundText(traitBound)}.`)
     : witnessCallAt(given[position], member);
+}
+
+/** `parameter`'s trait bounds, in its order: the order an instance's witnesses for it are given in. */
+function traitBoundsOf(parameter: TypeBinder, typeRules: Closer['typeRules']) {
+  return guaranteedBy(typeRules.knownBoundsOf(parameterType(parameter))).traits;
 }
