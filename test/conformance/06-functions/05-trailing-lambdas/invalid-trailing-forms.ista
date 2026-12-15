@@ -1,0 +1,55 @@
+# What a trailing lambda refuses (§6.5): a `return` in a block (5646); a last parameter that is no
+# function (5641); a block giving no `it` to a callback of two (5645); `it` hiding a variable or an
+# outer block's (5649); a value or a function taking none before the short form in a list, a missing
+# comma (5642); a `let` sent (5647), reported once though the call misfits too; and callbacks of
+# different arities a block can't tell apart (5648). The short form of more than one call and a
+# condition's braces are invalid-short-forms.ista's and invalid-condition-braces.ista's.
+
+fn retry(times: Int = 3, attempt: fn() -> Int) -> Int: attempt()
+fn save(n: Int) -> Int: n
+fn twice(n: Int) -> Int: n * 2
+fn use(n: Int): _ = n
+
+fn returnInABlock(): _ = retry { return 1 }
+#~^ 5646 `return 1`
+
+fn f(cb: fn(), y: Int): cb()
+fn lastIsNoFunction(): f(y: 2) { use(1) }
+#~^ 5641 `f`
+
+fn itOfTwo(): _ = [1].reduce(0) { it * 2 }
+#~^ 5645 `it`
+
+fn itHidesAVariable():
+  const it = 5
+  _ = [1].map { it * 2 }
+  #~^ 5649 `it`
+
+fn itHidesAnOuterBlocks(): _ = [[1]].map { it.map { it * 2 } }
+#~^ 5649 `it`
+
+fn aValueBeforeTheShortForm():
+  const a = 1
+  _ = [a twice(1)]
+  #~^ 5642 `a`
+
+fn aFunctionBeforeTheShortForm(): _ = [twice twice(1)]
+#~^ 5642 `twice`
+
+fn spawnLike(f: sendable fn() -> Int) -> Int: f()
+fn aLetSent():
+  let n = 1
+  #~^ 5009 `n`
+  _ = spawnLike save(n)
+  #~^ 5647 `n`
+
+fn aLetSentToAMisfit():
+  let n = 1
+  const s: String = spawnLike save(n)
+  #~^ 5647 `n`
+  n = 2
+
+fn pick(f: fn() -> Int) -> Int: f()
+fn pick(f: fn(Int) -> Int) -> Int: f(1)
+fn differentArities(): _ = pick { 1 }
+#~^ 5648 `pick { 1 }`
