@@ -1,0 +1,195 @@
+# The cases type-tests.test.ista runs, apart from it so the warnings they are written to draw are
+# marked here, the suite checking clean.
+
+trait Shows:
+  fn show(self: Self) -> String
+
+struct P { x: Int }
+
+fn show(self: P) -> String: "p"
+
+fn show(self: Int) -> String: "i"
+
+fn first<T>(x: T | Int) -> Int:
+  match x:
+    case T: 1
+    case Int: 2
+
+fn last<T>(x: T | Int) -> Int:
+  match x:
+    case Int: 2
+    case T: 1
+
+fn inside<T>(v: any(Shows)) -> Int:
+  match v:
+    case T: 1
+    case _: 2
+
+fn met<T, U>(x: U) -> Int:
+  match x:
+    case T: 1
+    case _: 2
+
+fn maybe<T>(x: T?) -> Int:
+  match x:
+    case T: 1
+    case none: 2
+
+fn f1(x: Bool | Int) -> String:
+  match x:
+    case true: "t"
+    case v: `${v}`
+
+ista async fn runsBinderNarrowedMemberLiteralLeft() -> String:
+  f1(true) + f1(false) + f1(3)
+
+fn show(x: any(Stringable)) -> String: `${x}`
+
+fn f2(x: any(Stringable)) -> String:
+  match x:
+    case Int: "int"
+    case rest: show(rest)
+
+ista async fn passesRestAnyTypeWhereAny() -> String:
+  f2(1) + f2("s") + f2(true)
+
+fn f3(x: any(Stringable)) -> String:
+  match x:
+    case Int: "int"
+    case rest:
+      match rest:
+        case String as s: s
+        case _: "other"
+
+ista async fn selectsTypeInsideRestAnyType() -> String:
+  f3(1) + f3("s") + f3(true)
+
+fn f4(x: "a" | Int) -> Bool: x is String
+
+ista async fn alwaysTrueLiteralTestedAgainstBase() -> Array<Bool>:
+  [f4("a"), f4(1)]
+
+fn isNone(x: (None,)) -> Bool: x is none
+#~^ 5421 `x is none`
+
+fn equalsNone(x: (None,)) -> Bool: x == none
+#~^ 5421 `x == none`
+
+fn matched(x: (None,)?) -> String:
+  match x:
+    case none: "none"
+    case _: "tuple"
+
+fn generic<T>(t: T) -> Bool: t == none
+
+ista async fn neverSeesOneElementTupleElement() -> String:
+  `${isNone((none,))} ${equalsNone((none,))} ${matched((none,))} ${matched(none)} ${generic((none,))}`
+
+fn f6(x: 1 | 2 | 3) -> Int:
+  match x:
+    case 1..=3: 1
+
+fn g6(x: 1 | 2) -> Int:
+  match x:
+    case 0..9: 1
+
+ista async fn selectsLiteralsRangeHoldsEachB130() -> Int:
+  f6(1) + f6(2) + f6(3) + g6(2)
+
+fn tested7<T>(x: Int) -> Bool: x is T
+
+ista async fn testsEachSubjectTypeInstantiationGives() -> String:
+  `${first<Int>(3)}|${first<String>("a")}|${first<String>(3)}|${last<Int>(3)}|${last<String>("a")}|${inside<Int>(1)}|${inside<P>(1)}|${inside<String>(1)}|${inside<P>(P{x: 1})}|${inside<any(Shows)>(1)}|${met<Int, Int>(1)}|${met<String, Int>(1)}|${met<Int, Int | String>("a")}|${tested7<Int>(3)}|${tested7<String>(3)}|${maybe<Int>(none)}|${maybe<Int>(1)}|${maybe<Int?>(none)}`
+
+trait Takes<T> { fn take(self: Self, t: T) -> Int }
+
+fn take(self: Int, t: Int) -> Int: t
+
+fn take(self: String, t: String) -> Int: 7
+
+fn kind<T>(x: Int | Bool, t: T) -> String:
+  match x:
+    case any(Takes<T>) as v: `${v.take(t)}`
+    case Int: "int"
+    case Bool: "bool"
+
+fn either<T>(x: Int | String, t: T) -> String:
+  match x:
+    case any(Takes<T>) as v: `t${v.take(t)}`
+    case _: "n"
+
+fn held<T>(x: Int) -> Bool: x is any(Takes<T>)
+
+ista async fn headsAnyXPatternWhoseTraits() -> String:
+  `${kind(1, 5)}|${kind(1, "s")}|${kind(true, 5)}|${either("a", "s")}|${either("a", 3)}|${held<Int>(1)}|${held<Bool>(1)}`
+
+fn rest<T>(x: (T | Int) - T) -> Int:
+  match x:
+    case Int as i: i
+
+fn other<T>(x: Int - T) -> Int: 1
+
+ista async fn takenOutDifferencePatternTests4() -> String:
+  `${rest<String>(3)}|${other<String>(2)}`
+
+fn tested10<T>(x: Int) -> Bool: x is T
+
+struct Box<V> { v: V }
+
+fn h<T>(x: any(Shows) - T) -> Int: 1
+
+fn g10<T>(x: any(Shows) - T, y: T) -> Int: 2
+
+fn m<T>(x: Box<Int | Bool>? - T) -> Int: 3
+
+ista async fn takenOutDifferenceWhateverTypeInstantiation() -> String:
+  `${h<Box<Int>>(3)}|${g10(3, Box{v: 1})}|${m<Box<Int | String>>(none)}`
+
+fn o<T>(x: Int - T) -> Int: 1
+
+fn p<T>(x: T, y: Int - T) -> Int: 2
+
+ista async fn infersTypeParameterDifferenceTakesOut() -> Int:
+  p("a", 2)
+
+fn isText<T>(x: T) -> Bool: x is String
+
+fn hasText<T>(x: T?) -> Bool: x is String
+
+fn textOf<T>(x: T) -> String:
+  match x:
+    case String as s: s
+    case _: "other"
+
+ista async fn testsTypeParameterSValuePer() -> String:
+  `${isText("a")}|${isText(1)}|${isText<Int | String>("b")}|${isText<Int | String>(2)}|${hasText<String>(none)}|${hasText("c")}|${textOf("d")}|${textOf(3)}|${textOf<any(Stringable)>("e")}|${textOf<any(Stringable)>(4)}`
+
+fn tested13<T>(x: T) -> String: if x is String as s: s + "!" else: "no"
+
+fn cased13<T>(x: T) -> Int:
+  match x:
+    case Int as n: n + 1
+    case _: 0
+
+ista async fn bindsMeetWithReadTypePattern() -> String:
+  `${tested13("a")}|${tested13(1)}|${cased13(1)}|${cased13("a")}`
+
+fn f14<T>(x: T?) -> Bool: x is "a"
+
+ista async fn comparesLiteralWithValueOnlyInstantiation() -> String:
+  `${f14("a")}|${f14("b")}|${f14(1)}`
+
+fn tested15<T>(x: T | Int) -> Bool: x is none
+
+fn cased15<T>(x: T | Int) -> String:
+  match x:
+    case none: "none"
+    case _: "other"
+
+ista async fn comparesNoneWithUnionOnlyInstantiation() -> String:
+  `${tested15<None>(none)}|${tested15<String>("a")}|${cased15<None>(none)}|${cased15<String>(1)}`
+
+fn text<T>(x: T | "a") -> Bool: x is String
+
+ista async fn testsMeetMemberInstantiationDecidesBeside() -> String:
+  `${text<String>("b")}|${text<String>("a")}|${text<Int>(1)}|${text<Int>("a")}`

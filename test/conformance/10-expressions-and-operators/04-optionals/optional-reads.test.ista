@@ -6,37 +6,10 @@
 # presence test.
 
 import assertEq, expectPanic, Suite, Test, test from '/std/testing'
-
-shared struct Node { value: Int, next: Node? }
-
-fn nextValue(head: Node) -> Int?: head->next?->value
-
-fn counted(log: Shared<Array<String>>, what: String, n: Int) -> Int:
-  log->value.push(what)
-  n
-
-fn optionalCalls(f: (fn(Int) -> Int)?, xs: Array<Int>?) -> (Int?, Int?, Array<String>):
-  const log: Shared<Array<String>> = new Shared{value: []}
-  (f?.(counted(log, "call", 1)), xs?.[counted(log, "index", 0)], clone(log->value))
-
-fn forced(x: Int?) -> Int:
-  x!
+import (Node, nextValue, optionalCalls, forced, scansAsNotEqual, Box, propagateThenRead, boxedDifference) from './optional-reads-cases'
 
 ista async fn forcedNone() -> String:
   await expectPanic(async fn(): forced(none))
-
-fn scansAsNotEqual(x: Int, y: Int) -> Bool: x!=y
-
-struct Box { v: Int }
-
-fn propagateThenRead(b: Box?) -> Int?:
-  const v = (b?).v
-  v + 1
-
-fn boxedDifference(x: any(Sendable) - Int) -> String:
-  match x ?? "absent":
-    case String as s: s
-    case _: "other"
 
 @Suite{"optional reads"}
 fn suite() -> Array<Test>: [
