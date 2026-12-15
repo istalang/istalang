@@ -240,13 +240,13 @@
                 "type": "text",
                 "widget": "textarea",
                 "label": "Description",
-                "default": "",
                 "ui": {
                   "rows": {
                     "expr": "if ctx.params.tier == \"gold\": 8 else: 4"
                   }
                 },
                 "constraints": {
+                  "required": false,
                   "maxLength": 2000
                 }
               },
@@ -641,7 +641,10 @@
               "type": "text",
               "widget": "input",
               "label": "Order",
-              "computed": "h.note ?? \"\""
+              "computed": "h.note ?? \"\"",
+              "constraints": {
+                "required": false
+              }
             }
           }
         ]

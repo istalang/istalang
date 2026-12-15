@@ -1,0 +1,147 @@
+# Presence: a field must be answered unless its type is optional, and a refusal always names the
+# field to fix. Its one home is the field's own read; its view shows "Required" from it, so no
+# check repeats it and no valid tree hides an unanswered field.
+
+import assertEq, Suite, Test, test from '/std/testing'
+import Graph from '../computed/computed'
+import * as checks from './checks'
+import Form, Problems from './form'
+import Field, Group from './model'
+import Place, View from './place'
+import FieldWidget, FormEvent, LayoutWidget, ValueKind from './tree'
+import FieldView, LayoutView from './views'
+
+@Suite{"presence"}
+fn presenceSuite() -> Array<Test>: [
+  test("an unanswered required field is refused by name", requiredByName)
+  test("an unanswered optional field reads none and passes", optionalPasses)
+  test("a default giving none is refused by name", noneDefault)
+  test("null clears a field, required or optional", nullClears)
+  test("a conditional requirement holds over an optional field while it is on", conditional)
+  test("an empty text is no answer", emptyText)
+]
+
+struct Model:
+  name: Field<String>
+  note: Field<String?>
+  days: Field<Int>
+
+type Seen = Group<Model>.Seen
+
+fn open(graph: Graph, esc views: inert fn(Model) -> Array<inert fn(Place) -> View>) -> Form<Model>:
+  const model = Group.make<Model>(graph, none)
+  const children = views(model.fields)
+  Form.open(
+    graph
+    model
+    fn at: LayoutView{
+      key: "n0"
+      widget: fn(): LayoutWidget.Wizard
+      children
+    }.build(at)
+  )
+
+fn input<T: Inert>(key: String, field: Field<T>, kind: ValueKind) -> FieldView<T>:
+  FieldView{
+    key
+    field
+    widget: fn(): FieldWidget.Input(none)
+    kind
+    label: fn(): key
+  }
+
+# Every field shown plainly, keyed by its name.
+fn plain(m: Model) -> Array<inert fn(Place) -> View>: [
+  fn at: input("name", m.name, ValueKind.Text).build(at)
+  fn at: input("note", m.note, ValueKind.Text).build(at)
+  fn at: input("days", m.days, ValueKind.Integer).build(at)
+]
+
+fn refused(problems: Problems) -> Result<String, Problems>:
+  Err(problems)
+
+fn validated(form: Form<Model>, value: Seen) -> Result<String, Problems>:
+  match form.validate(value):
+    case Ok(data):
+      Ok(`${data.name} ${data.note ?? "-"} ${data.days}`)
+    case Err(problems): Err(problems)
+
+ista async fn requiredByName():
+  const form = open(new Graph{}, plain)
+  assertEq(
+    validated(form, struct{name: none, note: none, days: 3})
+    refused(["name": ["Required"]])
+  )
+
+ista async fn optionalPasses():
+  const form = open(new Graph{}, plain)
+  assertEq(
+    validated(form, struct{name: "a", note: none, days: 3})
+    Ok("a - 3")
+  )
+  assertEq(form.model.fields.note.read(), Ok(none))
+
+ista async fn noneDefault():
+  const form = open(new Graph{}, fn m: [
+    fn at: input("name", m.name, ValueKind.Text).build(at)
+    fn at: input("note", m.note, ValueKind.Text).build(at)
+    fn at: FieldView{
+      ...input("days", m.days, ValueKind.Integer)
+      default: fn(): none
+    }.build(at)
+  ])
+  assertEq(
+    validated(form, struct{name: "a", note: none, days: none})
+    refused(["days": ["Required"]])
+  )
+
+ista async fn nullClears():
+  const form = open(new Graph{}, plain)
+  _ = form.view.drawn.read()
+  for (key, json) in [("name", "\"a\""), ("note", "\"b\""), ("days", "2")]:
+    form.apply(FormEvent.Set(key: key, value: json))
+  for key in ["name", "note", "days"]:
+    form.apply(FormEvent.Set(key: key, value: "null"))
+  assertEq(
+    form.model.seen()
+    struct{name: none, note: none, days: none}
+  )
+  form.apply(FormEvent.Submit)
+  assertEq(form.result(), Err(["name": ["Required"], "days": ["Required"]]))
+
+ista async fn conditional():
+  const on = new Shared<Bool>{value: true}
+  const form = open(new Graph{}, fn m: [
+    fn at: input("name", m.name, ValueKind.Text).build(at)
+    fn at: FieldView{
+      ...input("note", m.note, ValueKind.Text)
+      checks: [checks.required(fn(): on->value)]
+    }.build(at)
+    fn at: input("days", m.days, ValueKind.Integer).build(at)
+  ])
+  assertEq(
+    validated(form, struct{name: "a", note: none, days: 1})
+    refused(["note": ["Required"]])
+  )
+  on->value = false
+  const again = open(new Graph{}, fn m: [
+    fn at: input("name", m.name, ValueKind.Text).build(at)
+    fn at: FieldView{
+      ...input("note", m.note, ValueKind.Text)
+      checks: [checks.required(fn(): on->value)]
+    }.build(at)
+    fn at: input("days", m.days, ValueKind.Integer).build(at)
+  ])
+  assertEq(
+    validated(again, struct{name: "a", note: none, days: 1})
+    Ok("a - 1")
+  )
+
+ista async fn emptyText():
+  const form = open(new Graph{}, plain)
+  assertEq(
+    validated(form, struct{name: "", note: "", days: 1})
+    refused(["name": ["Required"]])
+  )
+  assertEq(form.model.fields.note.read(), Ok(none))
+  assertEq(form.model.seen(), struct{name: none, note: none, days: 1})
