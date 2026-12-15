@@ -14,9 +14,9 @@ import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { TypeofType } from '../../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { kindOfFunction } from '../../marks/function-kinds.ts';
 import { typeText } from '../../text/type-text.ts';
-import { sendableSend } from '../../type/functions/function-qualifiers.ts';
-import { functionType } from '../../type/functions/function-types.ts';
+import { namedFunctionType } from '../../type/functions/function-types.ts';
 import type { Type } from '../../type/index.ts';
 import { literalType } from '../../type/literals.ts';
 import { errorType } from '../../type/primitives.ts';
@@ -51,9 +51,10 @@ export function typeofWritten(written: Written, { path }: TypeofType): Type {
   const at = path.findIndex(
     (part) => checker.bindings.entityOf(module, part)?.kind !== 'namespace',
   );
-  const name = path[at];
-  const entity = name === undefined ? undefined : checker.bindings.entityOf(module, name);
-  if (name === undefined || entity === undefined) {
+  // A path of namespaces alone names a module, no value: its last name is reported.
+  const name = path[at] ?? path.at(-1) ?? path[0];
+  const entity = checker.bindings.entityOf(module, name);
+  if (entity === undefined) {
     // An unbound name is the binder's to report.
     return errorType;
   }
@@ -77,16 +78,15 @@ function valueTypeOf(checker: CheckerContext, entity: Entity): Type | undefined 
 }
 
 /**
- * A non-generic function's own type as a value: every parameter its own, and what its call gives
- * (§6.4), sendable, as every function named as a value is.
+ * A non-generic function's own type as a value, as a name checked as one with no expected type
+ * gives it (§6.4): every parameter its own, of the code it runs, an alias's target's.
  */
 function wholeFunctionType(checker: CheckerContext, declaration: FunctionDeclaration): Type {
-  return functionType({
-    send: sendableSend,
-    mark: checker.kindOf(declaration),
-    parameters: checker.parametersOf(declaration).map(({ type, passing }) => ({ type, passing })),
-    pack: undefined,
-    result: checker.resultOf(declaration),
+  const runs = checker.functionAliasOf(declaration) ?? declaration;
+  return namedFunctionType({
+    mark: kindOfFunction(checker, runs),
+    parameters: checker.parametersOf(runs).map(({ type, passing }) => ({ type, passing })),
+    result: checker.resultOf(runs),
   });
 }
 

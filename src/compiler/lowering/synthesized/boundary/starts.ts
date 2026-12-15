@@ -23,11 +23,10 @@ import type { CodeFunction } from '../../../../definition/tables/functions.ts';
 import { isStartable, type StartShape } from '../../../../foundation/language/starts.ts';
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { ConstantCode } from '../../../checker/surface/declared/constant-form.ts';
+import { type ConstantCode, lambdaRunBy } from '../../../checker/surface/declared/constant-form.ts';
 import { noSubstitution } from '../../../checker/types/parts/substitution.ts';
 import { kindType, persistenceOf } from '../../../checker/types/type/functions/code-kinds.ts';
-import { isSendableFunction } from '../../../checker/types/type/functions/function-qualifiers.ts';
-import { outcomeOf } from '../../../checker/types/type/functions/futures.ts';
+import { awaitedOf, outcomeOf } from '../../../checker/types/type/functions/futures.ts';
 import type { FunctionType, Type } from '../../../checker/types/type/index.ts';
 import { startShapeOf } from '../../../syntax/declarations/function-roles.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
@@ -113,7 +112,8 @@ function lambdaStartable(
 ): Startable | undefined {
   const type = tables.declared.writtenConstantOf(declaration)?.type;
   const code = lambdaOf(tables, declaration);
-  if (code === undefined || type?.kind !== 'function' || !isSendableFunction(type)) {
+  // A constant's lambda captures nothing, so it is sendable whatever function type holds it (§6.4).
+  if (code === undefined || type?.kind !== 'function') {
     return undefined;
   }
   const signature: FunctionType = type;
@@ -124,7 +124,7 @@ function lambdaStartable(
     parameters: signature.parameters.map(({ passing }) => ({
       reference: passing.kind === 'reference',
     })),
-    awaits: awaits(code.lambda.qualifiers),
+    awaits: awaitedOf(checker, signature.result) !== undefined,
     isIsta: persistenceOf(signature.mark) === 'ista',
   };
   if (!isStartable(shape)) {
@@ -139,13 +139,12 @@ function lambdaStartable(
   });
 }
 
-/** The lambda a constant holds, as the checker computed it; undefined for any other value. */
+/** The lambda a constant's function value runs; undefined for a named function or any other value. */
 function lambdaOf(
   tables: Lowering['tables'],
   declaration: ConstantDeclaration,
 ): Extract<ConstantCode, { kind: 'lambda' }> | undefined {
-  const form = tables.declared.writtenConstantOf(declaration)?.form;
-  return form?.kind === 'function' && form.code.kind === 'lambda' ? form.code : undefined;
+  return lambdaRunBy(tables.declared.writtenConstantOf(declaration)?.form);
 }
 
 /**

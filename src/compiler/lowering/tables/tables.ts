@@ -34,6 +34,7 @@ import type { ContextConstantDeclaration } from '../../syntax/declarations/index
 import type { SyntaxTree } from '../../syntax/tree/index.ts';
 import { type AnchoredSpan, spanIn } from '../../syntax/tree/positions.ts';
 import { type ClosedCall, leavesOut } from '../calls/closed-calls.ts';
+import type { Lowering } from '../context.ts';
 import { type DeclaredTypes, declaredTypesOf } from '../declared-types.ts';
 import { annotationValues } from './constants.ts';
 import {
@@ -69,6 +70,8 @@ export interface EntryHeader extends Pick<FunctionDefinition, 'module' | 'annota
 
 export class DefinitionTables {
   readonly #checker: Checker;
+  /** Lowering as these tables do it: their checker, and themselves. */
+  readonly #lowering: Lowering;
   /** Lowering's one reader of declared types, over the whole checker (../declared-types.ts). */
   readonly declared: DeclaredTypes;
   readonly types: TypeTable;
@@ -111,6 +114,7 @@ export class DefinitionTables {
     },
   ) {
     this.#checker = checker;
+    this.#lowering = { checker, tables: this };
     this.#classesOf = fold ? foldClasses : classesApart;
     this.declared = declaredTypesOf(checker);
     this.rebindable = rebindable;
@@ -122,8 +126,7 @@ export class DefinitionTables {
       {
         functionIndex: (instance) => this.index({ kind: 'instance', instance }),
         callIndex: (call) => this.callIndex(call),
-        annotationValues: (annotations) =>
-          annotationValues({ checker: this.#checker, tables: this }, annotations),
+        annotationValues: (annotations) => annotationValues(this.#lowering, annotations),
         declared: this.declared,
       },
       { requests, variantsRead: (any, count) => this.#functions.variantsRead(any, count) },
@@ -209,7 +212,7 @@ export class DefinitionTables {
 
   #functionAnnotations(module: ModuleId, declaration: FunctionDeclaration): Value[] {
     return annotationValues(
-      { checker: this.#checker, tables: this },
+      this.#lowering,
       this.#checker.annotations.of(module, declaration, functionPlace(declaration)),
     );
   }
@@ -236,7 +239,7 @@ export class DefinitionTables {
     );
     return {
       ...header,
-      annotations: annotationValues({ checker: this.#checker, tables: this }, annotations),
+      annotations: annotationValues(this.#lowering, annotations),
     };
   }
 
@@ -290,7 +293,7 @@ export class DefinitionTables {
    * them, then calling it (instances/own-entries.ts).
    */
   leavingOutIndex(instance: FunctionInstance): FunctionId {
-    const native = ownEntryOf({ checker: this.#checker, tables: this }, instance).kind === 'native';
+    const native = ownEntryOf(this.#lowering, instance).kind === 'native';
     return this.index({ kind: native ? 'externDefaults' : 'instance', instance });
   }
 

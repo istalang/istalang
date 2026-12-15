@@ -146,6 +146,14 @@ describe('compileProgram', () => {
     });
   });
 
+  it('starts a constant lambda taken as its declared function type, as any constant lambda', () => {
+    const typed = stdProgramOf({ main: 'const handle: live async fn(Int) -> Int = fn(n): n' });
+    expect(compileProgram(typed, idOf('main'), ['handle'])).toMatchObject({
+      kind: 'compiled',
+      definition: { starts: [expect.objectContaining({ key: '/pkg/main.handle(Int)' })] },
+    });
+  });
+
   it('refuses to build a program with no main whole, as a run of it needs one', () => {
     expect(compileProgram(noMain, idOf('main')).kind).toBe('noMain');
   });

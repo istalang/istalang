@@ -76,7 +76,6 @@
       "src/compiler/checker/types/type/computed-types.ts",
       "src/compiler/checker/types/type/functions/function-types.ts",
       "src/compiler/checker/types/type/literals.ts",
-      "src/compiler/checker/types/type/functions/function-qualifiers.ts",
       "src/compiler/checker/types/type/functions/futures.ts",
       // Relating recursive types as they unfold: lowering's conversions of parts derive with it too.
       "src/compiler/checker/types/written/names/named-types.ts",

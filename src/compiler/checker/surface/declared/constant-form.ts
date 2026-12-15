@@ -110,6 +110,23 @@ export function typesIn(form: ConstantForm): readonly Type[] {
   }
 }
 
+/**
+ * The lambda a function value runs, through every conversion taking it as a wider function type;
+ * undefined for a named function's value, which runs that function.
+ */
+export function lambdaRunBy(
+  form: ConstantForm | undefined,
+): Extract<ConstantCode, { kind: 'lambda' }> | undefined {
+  if (form?.kind !== 'function') {
+    return undefined;
+  }
+  const { code } = form;
+  if (code.kind === 'converted') {
+    return lambdaRunBy(code.value);
+  }
+  return code.kind === 'lambda' ? code : undefined;
+}
+
 /** The types a function value's code is built of: its instance's, and a conversion's pair. */
 function codeTypesIn(code: ConstantCode): readonly Type[] {
   switch (code.kind) {
