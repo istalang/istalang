@@ -5,7 +5,8 @@ import type { ValidatedForm } from './document.ts';
 import { Uses } from './emitter.ts';
 import { camel, declType, indent, istaString, pascal } from './istalang-text.ts';
 import { catalogAlias, catalogPath, collect, Unit } from './model.ts';
-import { UnitGen } from './unit-gen.ts';
+import { ModelTypes } from './model-types.ts';
+import { ViewGen } from './view-gen.ts';
 import { RUNTIME } from './widgets.ts';
 
 /**
@@ -68,12 +69,12 @@ export function generate(doc: ValidatedForm, sourceName: string, library: string
 
 /** A unit's declarations: params, ctx, model, and its view. */
 function unitSection(u: Unit, doc: ValidatedForm, uses: Uses): string {
-  const g = new UnitGen(u, doc, uses);
+  const types = new ModelTypes(u, uses);
   const P = pascal(u.name),
     c = camel(u.name);
   const aliases: string[] = [];
   const modelFields = [...u.model.fields].map(
-    ([k, f]) => `  ${k}: ${g.modelType(f, `data.${k}`, aliases)}`,
+    ([k, f]) => `  ${k}: ${types.modelType(f, `data.${k}`, aliases)}`,
   );
   const params = Object.entries<any>(u.def.params ?? {}).map(([k, t]) => `  ${k}: ${declType(t)}`);
   const ctx = u.isForm
@@ -81,7 +82,13 @@ function unitSection(u: Unit, doc: ValidatedForm, uses: Uses): string {
     : `struct ${P}Ctx:\n  user: User\n  paramsFrom: inert fn() -> ${P}Params\n\n` +
       `# Its params as its mount gives them, read when an expression reads them.\n` +
       `fn get params(self: ${P}Ctx) -> ${P}Params: (self.paramsFrom)()`;
-  const body = g.view(u.def.root, { lazy: new Map() }, new Map(), 'm', []);
+  const body = new ViewGen(u, doc, uses, types).view(
+    u.def.root,
+    { lazy: new Map() },
+    new Map(),
+    'm',
+    [],
+  );
   const sig = u.isForm
     ? `fn ${c}View(at: Place, m: ${P}Model, esc ctx: ${P}Ctx) -> View:`
     : `fn ${c}View(at: Place, m: ${P}Model, ctx: ${P}Ctx, k: String) -> View:`;

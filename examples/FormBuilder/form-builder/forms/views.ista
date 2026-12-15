@@ -29,8 +29,6 @@ enum Options<T>:
   Rows(from: inert fn() -> Array<Choice<T>>, resolve: inert fn() -> Bool)
   Search(from: inert fn(String) -> Array<Choice<T>>, resolve: inert fn() -> Bool) # `from` takes the typed text, ctx.search
 
-enum Recompute { RowsEdited, AnyEdit }
-
 # A field, as shown. One FieldView per writer: two views may hold one Field.
 struct FieldView<T: Inert>:
   key: String # n2; n6@r1 in a row; address/n2 in a mount
