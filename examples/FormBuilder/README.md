@@ -31,7 +31,7 @@ One Node package and one Istalang package (`package.ista`, so `/pkg/` is this fo
 
 A form's generated module sits beside its JSON, and imports the library by module path: under
 `/pkg/form-builder` here, or under the mount a package gives it (`generate.ts <form>.json --library
-/lib/forms`). Host extern keys follow module paths (`/pkg/form-builder/forms/form.show(…)`).
+/lib/forms/form-builder` where a package mounts FormBuilder at `/lib/forms`). Host extern keys follow module paths (`/pkg/form-builder/forms/form.show(…)`).
 
 ## Scripts
 
