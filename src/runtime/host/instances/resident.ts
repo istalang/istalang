@@ -87,6 +87,11 @@ export class Resident {
   effects: (() => void)[] = [];
   logs: LogRecord[] = [];
   endings: (() => void)[] = [];
+  /**
+   * The calls into it running as it last committed in this world, by their futures' ids: what a
+   * rerun from that commit answers them with, their callers still here (host-answers.ts).
+   */
+  callsAtCommit: ReadonlyMap<number, Invocation> = new Map();
   /** What waits on its end, told as it commits one (§17.1). */
   readonly endWatchers: ((end: InstanceEnd) => void)[] = [];
 

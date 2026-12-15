@@ -10,8 +10,8 @@
  *   An encoding that panics answers with the panic, and JSON that can't hold the outcome, nesting
  *   too deep, with a panic saying so. How the instance ended answers a call still running as it
  *   ends: its panic, or unanswered.
- * - **Read back**, a call is answered alike, whichever world holds the instance; in a panicked
- *   instance, by no one, its panic having answered it.
+ * - **Read back**, a host's call is answered alike, whichever world holds the instance; in a
+ *   panicked instance, by no one, its panic having answered it.
  */
 
 import { JsonError, jsonTypeOf, plainOfJson } from '../../../definition/values/json-values.ts';
@@ -33,17 +33,21 @@ export function hostInvocation(
 }
 
 /**
- * How each host's call running in `resident` as it is read back is answered: as one made there is,
- * to `report`; or by no one in a panicked instance, whose panic answered each already, so a retry
- * or termination answers it no second time (§17.1).
+ * How each call running in `resident` as it last committed is answered as it is read back: as this
+ * world answered it at that commit, its caller still here; else a host's as one made here is, to
+ * `report`, and any other by no one, its caller gone. In a panicked instance, by no one: its panic
+ * answered each caller hearing it, so a retry or termination answers none a second time (§17.1).
  */
-export function readBackHostCalls(
+export function readBackCalls(
   resident: Resident,
   report: (answer: Answer) => void,
-): (host: HostCallInto) => Invocation {
-  return resident.status.kind === 'panicked'
-    ? unheardInvocation
-    : (host) => hostInvocation(resident, host, report);
+): (future: number, host: HostCallInto | undefined) => Invocation {
+  if (resident.status.kind === 'panicked') {
+    return unheardInvocation;
+  }
+  return (future, host) =>
+    resident.callsAtCommit.get(future) ??
+    (host === undefined ? unheardInvocation() : hostInvocation(resident, host, report));
 }
 
 /** How the host's call `host` into `resident` is answered as it ends, to `report` at the commit. */

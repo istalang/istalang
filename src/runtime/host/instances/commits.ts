@@ -75,6 +75,11 @@ export function commit(resident: Resident, seams: CommitSeams): void {
   resident.committed = snapshot;
   resident.replay = undefined;
   resident.run.executions.parkedSinceCommit = false;
+  resident.callsAtCommit = new Map(
+    resident.run.invocations
+      .persisted()
+      .map(({ future, invocation }) => [future.object, invocation]),
+  );
   letOut(resident, seams.reports);
 }
 
