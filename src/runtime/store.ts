@@ -8,8 +8,6 @@
  *   runtime gave one spawned. Writing replaces the previous snapshot: a commit is one write, so a
  *   store whose writes are atomic keeps every instance at a committed state. A store lists the
  *   names it keeps, so a runtime opened over it resumes them all.
- * - The signatures of the externs its host implements are one text, which the runtime checks every
- *   Definition it deploys against (host/boundary/extern-signatures.ts).
  */
 
 export interface InstanceStore {
@@ -19,15 +17,12 @@ export interface InstanceStore {
   readonly writeSnapshot: (instance: string, text: string) => void;
   /** The names of the instances it keeps a snapshot of, in no particular order. */
   readonly instances: () => readonly string[];
-  readonly readExterns: () => string | undefined;
-  readonly writeExterns: (text: string) => void;
 }
 
 /** A store in memory, for tests and for runs that don't outlive their process. */
 export function memoryStore(): InstanceStore {
   const definitions = new Map<string, Uint8Array>();
   const snapshots = new Map<string, string>();
-  let externs: string | undefined;
   return {
     readDefinition: (hash) => definitions.get(hash),
     writeDefinition: (hash, bytes) => {
@@ -38,9 +33,5 @@ export function memoryStore(): InstanceStore {
       snapshots.set(instance, text);
     },
     instances: () => [...snapshots.keys()],
-    readExterns: () => externs,
-    writeExterns: (text) => {
-      externs = text;
-    },
   };
 }

@@ -4,11 +4,10 @@
  * code reaches.
  *
  * - A Definition arrives encoded with the bytes the store keeps (definition/definition.ts). Deploy
- *   checks the envelope and then the store's extern signatures (§17.2,
- *   host/boundary/extern-signatures.ts) before it stores the Definition, so a refused one is never
- *   stored. It checks them at every deploy, even of a hash already known, which a store may hold
- *   from before it checked; recording them again is idempotent. Each hash is compiled and stored
- *   once. Definitions loaded from the store are fully validated.
+ *   checks the envelope before it stores the Definition, so a refused one is never stored. Each hash
+ *   is compiled and stored once. Definitions loaded from the store are fully validated.
+ * - Externs are the host's to bind per program (§17.2): a key means one declaration within a
+ *   program by construction, so nothing is checked across the programs of a store.
  * - Instances are the world's (durable-world.ts): each committed to the store at every segment's
  *   end, so a runtime opened over the same store goes on where an earlier one committed (§14). One
  *   the world doesn't hold is read from the store with the Definition its snapshot names.
@@ -26,7 +25,6 @@ import { memo } from '../../foundation/structures/memo/index.ts';
 import { Refusal } from '../refusal.ts';
 import { compiledInProcess } from '../run/compiled/in-process.ts';
 import type { HostBinding } from './binding.ts';
-import { recordExternSignatures } from './boundary/extern-signatures.ts';
 import { DurableWorld } from './durable-world.ts';
 import { type InstanceCalls, instanceCalls } from './instance-calls.ts';
 import type { WorldProgram } from './instances/resident.ts';
@@ -50,7 +48,6 @@ export function createRuntime(binding: HostBinding): Runtime {
   const deploy = (encoded: EncodedDefinition): DeployedProgram => {
     requireDefinitionEnvelope(encoded.bytes);
     const program = byHash.get(encoded.hash) ?? worldProgram(encoded);
-    recordExternSignatures(binding.store, encoded.definition);
     memo(byHash, encoded.hash, () => {
       binding.store.writeDefinition(encoded.hash, encoded.bytes);
       return program;

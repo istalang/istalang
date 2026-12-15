@@ -1,7 +1,7 @@
 /**
  * The instance store behind `ista run --store <dir>`: a Definition's bytes at
- * `definitions/<hash>.bin`, an instance's snapshot at `instances/<name>.json`, and the types its
- * host's externs declare at `externs.json`, each as the runtime writes it (runtime/store.ts).
+ * `definitions/<hash>.bin` and an instance's snapshot at `instances/<name>.json`, each as the
+ * runtime writes it (runtime/store.ts).
  *
  * Each write goes to a temporary file in the same directory, which is then renamed over the old
  * one. A rename within one file system is atomic, so a crash mid-write leaves the previous commit
@@ -28,16 +28,11 @@ export function directoryStore(directory: string): InstanceStore {
       writeAtomically(instances, fileIn(instances, instance, json), text);
     },
     instances: () => storedNames(instances),
-    readExterns: () => readTextIfPresent(join(directory, externsFile)),
-    writeExterns: (text) => {
-      writeAtomically(directory, join(directory, externsFile), text);
-    },
   };
 }
 
 const json = '.json';
 const binary = '.bin';
-const externsFile = `externs${json}`;
 
 function fileIn(directory: string, name: string, extension: string): string {
   return join(directory, `${encodeURIComponent(name)}${extension}`);
