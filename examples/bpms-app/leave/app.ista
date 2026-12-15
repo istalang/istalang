@@ -1,8 +1,10 @@
 # The whole app on one page: every form, service, message, action, page and schedule, who may use
-# it, and the function that runs it. The host reads this value (§5.1, M3); nothing else is wired.
+# it, and the function that runs it. The host reads this value from the build's interface
+# (`ista build --interface … --const app`), each function as its start key; nothing else is wired.
 # Slots (roles, settings, tables) are the typed externs in roles.ista, settings.ista, balances.ista.
 #
-# Each `fn(…): f(…)` forwards to the function it wires; with X1 the wiring names it, `run: f`.
+# Each wiring names a top-level function, a compile-time value with a start key of its own (§5.1,
+# §17.3): a lambda here would have no key, and the build would refuse to export it.
 
 import Action, App, Form, Message, Page, Schedule, Service from '/lib/bpms/app'
 import * as adjust from './adjust'
@@ -20,7 +22,7 @@ const app = App:
   forms:
     approve: Form:
       title: "Approve leave"
-      run: fn(params, viewer, input): approve.approve(params, viewer, input)
+      run: approve.approve
 
   # What people start: a form, and the case its valid data starts.
   services:
@@ -29,30 +31,30 @@ const app = App:
       who: Roles(["employees"])
       form: Form:
         title: "Request leave"
-        run: fn(params, viewer, input): request.request(params, viewer, input)
-      start: fn(by, data): process.run(by.person, data)
+        run: request.request
+      start: process.run
 
   # What reaches a running case from outside.
   messages:
     cancel: Message:
       title: "Cancel the request"
       who: Starter
-      run: fn(by, reason): process.cancel(by, reason)
+      run: process.cancel
 
   actions:
     adjust: Action:
       title: "Set days left"
       who: Roles(["hr"])
-      run: fn(by, args): adjust.adjust(by, args)
+      run: adjust.adjust
 
   pages:
     myBalance: Page:
       title: "My days left"
       who: Roles(["employees"])
-      view: fn viewer: myBalance.myBalance(viewer)
+      view: myBalance.myBalance
 
   # Every Nowruz, in the installation's time zone.
   schedules:
     yearlyReset: Schedule:
       cron: "0 0 21 3 *"
-      run: fn at: yearlyReset.yearlyReset(at)
+      run: yearlyReset.yearlyReset

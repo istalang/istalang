@@ -395,7 +395,9 @@ export class Run {
       return;
     }
     this.invocations.waitOnEnd(invocation);
-    const given = this.#guard.guarded(() => this.slots.started(closure, passed));
+    // Run as a call of its own, as a readied callback is: a plain function's waits (an inbox's
+    // `select`) name the call they stand in (`currentCall`), and none runs outside it.
+    const given = this.executions.asCall(() => this.slots.started(closure, passed));
     if (given instanceof Future) {
       this.invocations.attach(given, invocation);
     } else if (instance.end === undefined) {

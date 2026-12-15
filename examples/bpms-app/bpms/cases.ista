@@ -1,4 +1,16 @@
-# What a case says about itself: the stage the requester, approvers and the assistant read.
+# What a case says about itself: the stage the requester, approvers and the assistant read (a
+# segment's extern call, so its effect key lets the host keep one per segment); and
+# whether its start ran already. A host calling a start twice into one context (a double submit)
+# starts two invocations (§17.1), so a case's start asks `begins()` first: the context constant
+# commits with the first start's segment, and every later start finds it set.
+
+ista const _begun = new Shared<Bool>{value: false}
+
+# Whether this is the context's first start; false for every later one.
+ista fn begins() -> Bool:
+  if _begun->value: return false
+  _begun->value = true
+  true
 
 extern fn _stage(title: String, facts: Map<String, String>)
 

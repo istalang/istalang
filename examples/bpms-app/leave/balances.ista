@@ -9,7 +9,7 @@ struct Balance { person: PersonId, left: Int }
 
 extern balances: Table<Balance>
 
-# In a case: a read that commits with it (D16).
+# In a case: a read the case awaits as a job (data.ista).
 ista async fn balanceOf(person: PersonId) -> Row<Balance>?:
   await data.first(balances.eq("person", person))
 
