@@ -15,6 +15,7 @@
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import type { Parameter } from '../../../../syntax/expressions/closures/parameters.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
@@ -69,11 +70,21 @@ export function diagnosticOf(
       return { ...checkerDiagnostics.cycleCall(site.span, callee?.name.text, holder), related };
     case 'separation': {
       const { reached, apart } = violation.separated;
-      const named = (input: Input) => parameterNamed(callee, input);
+      const parameters = [reached, apart].map((input) => parameterOf(callee, input));
+      const [reachedName, apartName] = parameters.map((parameter) => parameter?.name?.text);
       return {
         ...checkerDiagnostics.cycleSeparation(site.span, callee?.name.text, holder, {
-          reached: named(reached),
-          apart: named(apart),
+          reached: reachedName,
+          apart: apartName,
+          // A plain function value may hold anything (§16); one typed `sendable` or `inert` says
+          // it shares nothing, the one-word remedy a generic library has (§6.4).
+          plainFunctions: parameters.flatMap((parameter) =>
+            parameter?.name !== undefined &&
+            parameter.type?.kind === 'FunctionType' &&
+            parameter.type.qualifiers.send === undefined
+              ? [parameter.name.text]
+              : [],
+          ),
         }),
         related,
       };
@@ -94,9 +105,9 @@ export function diagnosticOf(
   }
 }
 
-/** The name of `callee`'s parameter that `input` is, or is a part of, where it has one. */
-function parameterNamed(callee: FunctionDeclaration | undefined, input: Input): string | undefined {
+/** `callee`'s parameter that `input` is, or is a part of, where it is a written one. */
+function parameterOf(callee: FunctionDeclaration | undefined, input: Input): Parameter | undefined {
   const root = rootInput(input);
   const parameter = root.kind === 'parameter' ? callee?.parameters[root.index] : undefined;
-  return parameter?.kind === 'Parameter' ? parameter.name?.text : undefined;
+  return parameter?.kind === 'Parameter' ? parameter : undefined;
 }
