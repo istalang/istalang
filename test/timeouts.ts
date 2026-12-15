@@ -1,9 +1,10 @@
 /**
- * How long a test may take, in two tiers. Suites of several worktrees run side by side: measured at
- * a load of about 20 on 12 cores, a test takes four to five times what it takes alone, and every
- * test took less than a third of its tier's limit. A test passing a third under that load is made
- * faster, split, or moved to the slow tier when its work is of that kind; test/limit-reporter.ts
- * warns of one.
+ * How long a test may take: the default limit, or the long one. Suites of several worktrees run
+ * side by side: measured at a load of about 20 on 12 cores, a test takes four to five times what it
+ * takes alone, and every test took less than a third of its limit. A test passing a third under
+ * that load is made faster, split, or given the long limit when its work is of that kind;
+ * test/limit-reporter.ts warns of one. Which project runs a test, quick or slow, is its file's name
+ * (vitest.config.ts), not its limit.
  *
  * A hook takes the limit of the tests it sets up: its work is theirs, shared.
  */

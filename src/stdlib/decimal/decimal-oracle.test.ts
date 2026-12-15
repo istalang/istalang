@@ -127,7 +127,7 @@ fn d(text: String) -> Decimal:
 }
 
 describe('decimal arithmetic', () => {
-  // Each run compiles a program over the whole decimal module: slow-tier work (test/timeouts.ts).
+  // Each run compiles a program over the whole decimal module: long-limit work (test/timeouts.ts).
   it('agrees with decimal.js on every operation', { timeout: slowTestTimeout }, async () => {
     await fc.assert(
       fc.asyncProperty(cases, async (generated) => {

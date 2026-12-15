@@ -7,7 +7,7 @@
  * every test running in-process on its own inputs. `slow` runs the rest, each costing seconds:
  *
  * - a sweep (`*.sweep.test.ts`), a check over the whole corpus, every program, document or name;
- * - slow-tier work (`*.slow.test.ts`, test/timeouts.ts): the build run as users run it, Git
+ * - slow-tier work (`*.slow.test.ts`): the build run as users run it, Git
  *   repositories on disk, a whole example app;
  * - the editor's tests.
  *
@@ -20,7 +20,7 @@
  * one file runs in slices side by side (test/slices.ts).
  *
  * A test's limit, longer than vitest's 5 s since suites of several worktrees run side by side,
- * and the slow tier's, are in test/timeouts.ts; test/limit-reporter.ts warns of a test or hook
+ * and the long one, are in test/timeouts.ts; test/limit-reporter.ts warns of a test or hook
  * nearing its limit.
  *
  * `.ista` imports become their text through the same plugin the build uses, so tests see what the

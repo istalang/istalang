@@ -49,7 +49,7 @@ function openDocument(uri: string, text: string): OpenDocument {
  * A client of a server for the corpus directory, with every document of `corpusDocuments` open,
  * shared by the tests of the calling file or `describe` block (`sharedClient`). It is ready once the
  * server published their diagnostics: it has checked the whole program then, so a test's first
- * request costs what it asks, not that check, which is slow-tier work.
+ * request costs what it asks, not that check, which is long-limit work.
  */
 export function sharedCorpusClient(): () => TestClient {
   return sharedClient(corpusClient, slowTestTimeout);

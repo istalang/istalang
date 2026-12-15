@@ -4,7 +4,7 @@
  * or `ista check` there diagnoses it, reports the errors its header states, which it reports alone
  * (src/compiler/compile.test.ts).
  *
- * The project is checked whole once, which is slow-tier work.
+ * The project is checked whole once, which is long-limit work.
  */
 
 import { beforeAll, describe, expect, it } from 'vitest';
