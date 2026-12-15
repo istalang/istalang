@@ -38,3 +38,8 @@ tags: [debts, hosted-apps]
 - [x] Fuel spender passed in three shapes (`Pick<Fuel,'spend'>`, `charging(steps)`, `run.fuel.spend`). Found in the merge review.
 - [x] P9b: `algebra/laws.test.ts` "removes a union as one removal after another" fails for seed -1297560073 (path "85"): `{x: Int, y: Int}` minus `any(Show) | U: Show` differs from removing each in turn; suspect P1's emptiness change (09760cd44). Paid in P9b: a spec hole (a generic `T: C` at a union meeting C only through its own function puts a member meeting no C into an `any(C)`); the human chose to refuse that instantiation (5156, noted-checks/any-entries.ts) and keep P8, so a `T: C` is no longer inside `any(C)` in the algebra; §8.3 notes it.
 - [x] P9c: `examples/bpms-app/WALKTHROUGH.md:201` calls a panic `Err`; it is the activation answer `panicked`
+- [ ] `textTypes` (`program-interface/json-schemas.ts`) held to the std by a regex over one `toJson` spelling; derive from the resolved witness. Found in the merge re-review.
+- [ ] Startability read from syntax (`function-roles.ts`) while a start's mark/awaits come from types (`boundary/starts.ts` `codeOf`); one source. Found in the merge re-review.
+- [ ] `unionForMember` (`fitting/member-arguments.ts`) spells the union with plain `typeText`, a 2nd spelling beside `memberMismatch`'s. Found in the merge re-review.
+- [ ] `hostExternKeys` belongs in `definition/analysis/`; `lower.ts` types leaves as `Parameters<typeof listConstantLeaves>[2]`. Found in the merge re-review.
+- [ ] Line-limit splits: `body-locals.ts` `hereOf`, `facts/fact-entries.ts` holding the table's core types away from the table. Found in the merge re-review.
