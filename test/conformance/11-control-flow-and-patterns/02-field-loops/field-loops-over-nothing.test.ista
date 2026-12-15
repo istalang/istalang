@@ -1,4 +1,4 @@
-# A loop over a struct with no fields; a value of type Never (moved from ruled-out-code.test.ts).
+# A loop over a struct with no fields; a value of type Never.
 
 import assertEq, Suite, Test, test from '/std/testing'
 
@@ -7,7 +7,7 @@ struct Empty
 trait Named:
   fn name(self: Self) -> String
 
-ista async fn acceptsBodyThatFitsAnyField() -> String:
+ista async fn acceptsBodyFitsAnyFieldReads() -> String:
   let seen: Array<String> = []
   for k, v in ...Empty:
     seen.push(`${k}:${v.name()}:${v.label}`)
@@ -39,7 +39,7 @@ ista async fn operatedSilentlyCodeCompilesRunsUp() -> String:
 fn suite() -> Array<Test>: [
   test(
     "accepts a body that fits any field, reads members of its value, and runs nothing"
-    async fn(): assertEq(await acceptsBodyThatFitsAnyField(), "0|0")
+    async fn(): assertEq(await acceptsBodyFitsAnyFieldReads(), "0|0")
   )
   test(
     "is operated on silently, and the code compiles and runs up to it"

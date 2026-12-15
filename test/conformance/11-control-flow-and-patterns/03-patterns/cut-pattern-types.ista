@@ -1,4 +1,4 @@
-# A pattern whose type is cut short (moved from cut-names.sweep.test.ts).
+# A pattern whose type is cut short.
 
 import * as runtime from '/std/runtime'
 

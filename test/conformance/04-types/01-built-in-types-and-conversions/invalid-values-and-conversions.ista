@@ -1,16 +1,16 @@
-# Checking reports (moved from check.test.ts).
+# Checking reports.
 
 struct Point { x: Int, y: Int }
 
 # a value of the wrong type
-fn subject1(c: Bool, n: Int, s: String):
+fn subjectInValue(c: Bool, n: Int, s: String):
   const x: Int = "a"
   #~^ 5001 `"a"`
 
 fn valueWrongType() -> Int: 1
 
 # a type used as a value
-fn subject2(c: Bool, n: Int, s: String):
+fn subjectInType(c: Bool, n: Int, s: String):
   Point
   #~^ 5011 `Point`
 

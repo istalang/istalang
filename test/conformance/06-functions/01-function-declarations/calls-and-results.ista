@@ -1,24 +1,24 @@
-# Checking accepts; checking reports (moved from check.test.ts).
+# Checking accepts; checking reports.
 
 struct Point { x: Int, y: Int }
 
 # a spread with no rest parameter to fill
 fn subject(c: Bool, n: Int, s: String):
-  spreadWithNoRestParameterFill(...[1])
+  spreadNoRestParameterFill(...[1])
   #~^ 5121 `[1]`
 
-fn spreadWithNoRestParameterFill() -> Int: 1
+fn spreadNoRestParameterFill() -> Int: 1
 
 # a call with the wrong number of arguments
-fn callWithWrongNumberArguments(a: Int) -> Int: a
+fn callWrongNumberArguments(a: Int) -> Int: a
 
-fn g2(): callWithWrongNumberArguments(1, 2)
-#~^ 5004 `callWithWrongNumberArguments(1, 2)`
+fn gInCall(): callWrongNumberArguments(1, 2)
+#~^ 5004 `callWrongNumberArguments(1, 2)`
 
 # an argument of the wrong type
 fn argumentWrongType(a: Int) -> Int: a
 
-fn g3(): argumentWrongType("a")
+fn gInArgument(): argumentWrongType("a")
 #~^ 5001 `"a"`
 
 # recursion without a declared result
@@ -36,7 +36,7 @@ fn bodyWrongType() -> Int:
   #~^ 5001 `"a"`
 
 # returns that disagree on an inferred result
-fn returnsThatDisagreeInferredResult(c: Bool):
+fn returnsDisagreeInferredResult(c: Bool):
   if c:
     return 1
   "a"
@@ -58,4 +58,4 @@ live async fn main():
   p.x + p.y
 
 # a prelude type with a default argument
-fn preludeTypeWithDefaultArgument(r: Result<Int>) -> Result<Int, Error>: r
+fn preludeTypeDefaultArgument(r: Result<Int>) -> Result<Int, Error>: r

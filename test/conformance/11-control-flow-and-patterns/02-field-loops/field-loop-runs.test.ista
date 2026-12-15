@@ -1,8 +1,7 @@
-# Field loop bodies at run time; field loops run at run time (moved from
-# field-loop-bodies.test.ts, field-loops.test.ts).
+# Field loop bodies at run time; field loops run at run time.
 
 import assertEq, Suite, Test, test from '/std/testing'
-import (runsEveryPassOneFieldMany, runsNoPassOverStructNo, returnsFromPassEachPassOwn, leavesPassEarly, runsLoopNestedAnother, buildsComprehensionEachPassStoringField, releasesReusesHeapValuesEachPass, closesOverPassSVariable, awaitsInsidePass, givesEachInstanceSharingEntryOwn, nestsLoopsOverTwoStructsDifferent, returnsFromNestedPass) from './field-loop-runs-cases'
+import (runsEveryPassOneFieldMany, runsNoPassOverStructNo, returnsPassEachPassOwnField, leavesPassEarly, runsLoopNestedAnother, buildsComprehensionEachPassStoringField, releasesReusesHeapValuesEachPass, closesOverPassVariable, awaitsInsidePass, givesEachInstanceSharingEntryOwn, nestsLoopsOverTwoStructsDifferent, returnsNestedPass) from './field-loop-runs-cases'
 
 @Suite{"field-loop-runs"}
 fn suite() -> Array<Test>: [
@@ -16,7 +15,7 @@ fn suite() -> Array<Test>: [
   )
   test(
     "returns from a pass, each pass its own field name"
-    async fn(): assertEq(await returnsFromPassEachPassOwn(), ["b", "none"])
+    async fn(): assertEq(await returnsPassEachPassOwnField(), ["b", "none"])
   )
   test(
     "leaves a pass early by `?`"
@@ -36,7 +35,7 @@ fn suite() -> Array<Test>: [
   )
   test(
     "closes over a pass's variable"
-    async fn(): assertEq(await closesOverPassSVariable(), [6, 14])
+    async fn(): assertEq(await closesOverPassVariable(), [6, 14])
   )
   test(
     "awaits inside a pass"
@@ -52,6 +51,6 @@ fn suite() -> Array<Test>: [
   )
   test(
     "returns from a nested pass"
-    async fn(): assertEq(await returnsFromNestedPass(), [14, -1])
+    async fn(): assertEq(await returnsNestedPass(), [14, -1])
   )
 ]

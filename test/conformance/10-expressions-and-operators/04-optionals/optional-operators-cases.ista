@@ -11,6 +11,8 @@ fn choose<T>(x: T, y: T) -> T: x ?? y
 
 struct Tagged { tags: Array<Int> }
 
+fn bumped(r: Result<Int, String>) -> Result<Int, String>: Ok(r? + 1)
+
 fn loud(count: &Int) -> Int:
   count += 1
   -1
@@ -74,29 +76,25 @@ ista async fn skipsArgumentsWhereChainReadsNone() -> Array<Int>:
   const absent = none as Int?
   [absent?.plus(tick(&count)) ?? -1, count]
 
-fn bumped9(r: Result<Int, String>) -> Result<Int, String>: Ok(r? + 1)
-
 ista async fn stillPropagatesErrorResult() -> String:
   const given: Result<Int, String> = Err("boom")
-  match bumped9(given):
+  match bumped(given):
     case Ok(value): `ok ${value}`
     case Err(reason): `err ${reason}`
-
-fn bumped10(r: Result<Int, String>) -> Result<Int, String>: Ok(r? + 1)
 
 ista async fn stillGivesValueOk() -> String:
   const given: Result<Int, String> = Ok(4)
-  match bumped10(given):
+  match bumped(given):
     case Ok(value): `ok ${value}`
     case Err(reason): `err ${reason}`
 
-fn bumped11(x: Int?) -> Int?:
+fn bumpedInPropagates(x: Int?) -> Int?:
   const inner = x?
   inner + 1
 
 ista async fn propagatesNoneOnlyIntoOptionalResult() -> Array<Int>:
   const absent: Int? = none
-  [bumped11(absent) ?? -9, bumped11(4) ?? -9]
+  [bumpedInPropagates(absent) ?? -9, bumpedInPropagates(4) ?? -9]
 
 ista async fn runsNoneNestedOptional() -> Int:
   const absent: Int?? = none

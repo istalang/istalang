@@ -1,4 +1,4 @@
-# A tuple pattern (moved from element-parts.test.ts).
+# A tuple pattern.
 
 # takes apart a value laid out as a tuple: a meet with one, a difference over one, Unit
 fn byCase<T>(x: (Bool, Bool) & T) -> Int:

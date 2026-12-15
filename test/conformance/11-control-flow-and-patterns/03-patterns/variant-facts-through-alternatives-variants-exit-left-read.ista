@@ -1,6 +1,7 @@
 #@ outcome: "o h - x"
-# variants tests left sharing a field of one type read it > through alternatives, or the variants
-# an exit left, read through the one held (moved from variant-reach.test.ts).
+# variants tests left sharing a field of one type read it: through alternatives, or the variants
+# an exit left, read through the one held. Apart from variant-facts.test.ista: a name it declares
+# means another thing in another case, so beside them it would report otherwise.
 
 enum Ticket:
   Open(owner: String, since: Int)

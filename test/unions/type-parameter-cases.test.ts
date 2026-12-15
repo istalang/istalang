@@ -8,27 +8,11 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import {
-  codesOf,
-  completionNamesAt,
-  hoverCodeAt,
-  joinedCalls,
-  runMain,
-} from '../written-types.test-kit.ts';
+import { completionNamesAt, hoverCodeAt } from '../written-types.test-kit.ts';
 
 describe('a type parameter heading a case', () => {
-  it('is taken out by a difference as a pattern tests it (§4.2)', async () => {
-    const taken = [
-      'fn rest<T>(x: (T | Int) - T) -> Int:',
-      '  match x:',
-      '    case Int as i: i',
-      'fn other<T>(x: Int - T) -> Int: 1',
-    ];
-    expect(codesOf(...taken)).toEqual([]);
+  it('is taken out by a difference as a pattern tests it (§4.2)', () => {
     expect(hoverCodeAt('fn f<T>(‸x: (T | Int) - T) -> Int: 0')).toEqual(['(variable) x: Int - T']);
-    expect(
-      await runMain('String', joinedCalls(['rest<String>(3)', 'other<String>(2)']), taken),
-    ).toBe('3|1');
   });
 
   it('is offered where a case names a type', () => {

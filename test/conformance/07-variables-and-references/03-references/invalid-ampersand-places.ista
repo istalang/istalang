@@ -1,4 +1,4 @@
-# Syntax the parser refuses: ampersand places (moved from the parser's grammar tests).
+# Syntax the parser refuses: ampersand places.
 
 # reports '&' on part of an argument, or outside a call (§7.3)
 fn case1():

@@ -1,92 +1,11 @@
-# ; a test runs as the match taking its value apart; a tested operand runs once; not, and and or
-# compose what their parts teach; reports; where a test holds and where it fails (moved from
-# narrowing-flow.test.ts, narrowing.test.ts).
+# ; a test runs as the match taking its value apart; reports; where a test holds and where it
+# fails.
 
 import assertEq, Suite, Test, test from '/std/testing'
-import (a, b, chainedComparison, chainedComparison2, caseCase, caseCase2, caseCase3, caseCase4, notCase, notCase2, notCase3, notCase4, parenthesizedNot, parenthesizedNot2, notWhereFails, notWhereHolds, notNot, right, elifAfter, elifAfter2, notLeft, notLeft2, optional, optional2, literal, literal2, union, union2, traitObject, traitObject2, genericInstanceEmptyingMeet, genericInstanceEmptyingMeet2, noneCase, noneCase2, elseNone, constantNone, notCase5, rightSide, rightSide2, chainedComparison3, holdingFailingBothNamesPresent, holdingFailingBothNamesPresent2, eachLaterElifElseReadWhat, narrowsChainedComparisonOperandComputedOnce, readsModuleConstantNarrowedWhereTested, readsModuleConstantNarrowedWhereTested2, keepsNameTestedNotNameShadowing, reachesLambdaBlockDeferredCallWritten, holds, reachesLambdaPostponedRightSideSettled, teachesEachPassFieldLoopOwn, runsChainWhoseLastTestNarrowing) from './narrowing-where-tests-hold-cases'
+import (a, b, optional, optional2, literal, literal2, union, union2, traitObject, traitObject2, genericInstanceEmptyingMeet, genericInstanceEmptyingMeet2, noneCase, noneCase2, elseNone, constantNone, notCase, rightSide, rightSide2, chainedComparison, holdingFailingBothNamesPresent, holdingFailingBothNamesPresent2, eachLaterElifElseReadWhat, narrowsChainedComparisonOperandComputedOnce, readsModuleConstantNarrowedWhereTested, readsModuleConstantNarrowedWhereTested2, keepsNameTestedNotNameShadowing, reachesLambdaBlockDeferredCallWritten, holds, reachesLambdaPostponedRightSideSettled, teachesEachPassFieldLoopOwn, runsChainWhoseLastTestNarrowing) from './narrowing-where-tests-hold-cases'
 
 @Suite{"narrowing-where-tests-hold"}
 fn suite() -> Array<Test>: [
-  test(
-    "a chained comparison"
-    async fn(): assertEq(await chainedComparison(), "y1")
-  )
-  test(
-    "a chained comparison (2)"
-    async fn(): assertEq(await chainedComparison2(), "n1")
-  )
-  test(
-    "an and"
-    async fn(): assertEq(await caseCase(), "y1")
-  )
-  test(
-    "an and (2)"
-    async fn(): assertEq(await caseCase2(), "n1")
-  )
-  test(
-    "an or"
-    async fn(): assertEq(await caseCase3(), "y1")
-  )
-  test(
-    "an or (2)"
-    async fn(): assertEq(await caseCase4(), "y1")
-  )
-  test(
-    "a not"
-    async fn(): assertEq(await notCase(), "y1")
-  )
-  test(
-    "a not (2)"
-    async fn(): assertEq(await notCase2(), "n1")
-  )
-  test(
-    "an is not"
-    async fn(): assertEq(await notCase3(), "y1")
-  )
-  test(
-    "an is not (2)"
-    async fn(): assertEq(await notCase4(), "n1")
-  )
-  test(
-    "a parenthesized is not"
-    async fn(): assertEq(await parenthesizedNot(), "y1")
-  )
-  test(
-    "a parenthesized is not (2)"
-    async fn(): assertEq(await parenthesizedNot2(), "n1")
-  )
-  test(
-    "not of an and, where it fails"
-    async fn(): assertEq(await notWhereFails(), "3|0|0|0|13")
-  )
-  test(
-    "not of an or, where it holds"
-    async fn(): assertEq(await notWhereHolds(), "3|0|0|0|13")
-  )
-  test(
-    "not of a not"
-    async fn(): assertEq(await notNot(), "3|0|0|0|13")
-  )
-  test(
-    "an or in the right of an and"
-    async fn(): assertEq(await right(), "3|0|0|9|13")
-  )
-  test(
-    "elif after an and"
-    async fn(): assertEq(await elifAfter(), "3|0|1|9|13")
-  )
-  test(
-    "elif after an or"
-    async fn(): assertEq(await elifAfter2(), "2|0|0|0|9")
-  )
-  test(
-    "is not in the left of an and"
-    async fn(): assertEq(await notLeft(), "3|0|0|0|13")
-  )
-  test(
-    "is not in the left of an or"
-    async fn(): assertEq(await notLeft2(), "3|0|0|0|13")
-  )
   test(
     "an optional"
     async fn(): assertEq(await optional(), "6none")
@@ -145,7 +64,7 @@ fn suite() -> Array<Test>: [
   )
   test(
     "not"
-    async fn(): assertEq(await notCase5(), "6")
+    async fn(): assertEq(await notCase(), "6")
   )
   test(
     "the right side of and"
@@ -156,8 +75,8 @@ fn suite() -> Array<Test>: [
     async fn(): assertEq(await rightSide2(), "false")
   )
   test(
-    "a chained comparison (3)"
-    async fn(): assertEq(await chainedComparison3(), "6")
+    "a chained comparison"
+    async fn(): assertEq(await chainedComparison(), "6")
   )
   test(
     "and holding, or failing: both names present"

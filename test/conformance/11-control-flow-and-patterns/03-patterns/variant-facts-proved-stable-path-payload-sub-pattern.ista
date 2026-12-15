@@ -1,6 +1,7 @@
 #@ outcome: "why -"
-# a variant fact travels as a type fact does > is proved of a stable path a payload sub-pattern
-# tests (moved from variant-reach.test.ts).
+# a variant fact travels as a type fact does: is proved of a stable path a payload sub-pattern
+# tests. Apart from variant-facts.test.ista: a name it declares means another thing in another
+# case, so beside them it would report otherwise.
 
 enum Decision:
   Approved

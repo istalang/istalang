@@ -1,12 +1,11 @@
-# A struct comprehension; an array comprehension over fields; elements holding keys (moved from
-# comprehensions.test.ts).
+# A struct comprehension; an array comprehension over fields; elements holding keys.
 
 struct Defaults { retries: Int, region: String }
 
 # refuses elements that agree on no type, with nothing expected
 struct Mixed { s: String, n: Int }
 
-fn refusesElementsThatAgreeNoType(m: Mixed) -> Int:
+fn refusesElementsAgreeNoTypeNothing(m: Mixed) -> Int:
   const xs = [for _, v in ...m: v]
   #~^ 5301 `v`
   xs.length()

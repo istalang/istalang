@@ -1,83 +1,83 @@
 # == between unrelated types; == between unrelated types in a chain (§10.2: each link checked as
-# written alone); == with a union on a side (moved from equality.test.ts).
+# written alone); == with a union on a side.
 
 fn isFive<T>(t: T) -> Bool: t == 5
 
 # s == name reports []
-fn sNameReports<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: s == name
+fn nameReports<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: s == name
 
 # name != s reports []
-fn nameSReports<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: name != s
+fn nameReports2<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: name != s
 
 # u == 1 reports []
-fn u1Reports<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: u == 1
+fn reports<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: u == 1
 
 # w == u reports []
-fn wUReports<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: w == u
+fn reports2<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: w == u
 
 # u == none reports [5421]
-fn uNoneReports5421<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: u == none
+fn noneReports5421<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: u == none
 #~^ 5421 `u == none`
 
 # u == true reports [5421]
-fn uTrueReports5421<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: u == true
+fn trueReports5421<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: u == true
 #~^ 5421 `u == true`
 
 # u == v reports [5016]
-fn uVReports5016<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: u == v
+fn reports5016<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: u == v
 #~^ 5016 `u == v`
 
 # t == 5 reports []
-fn t5Reports<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: t == 5
+fn reports3<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: t == 5
 
 # 5 != t reports []
-fn case5TReports<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: 5 != t
+fn reports4<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: 5 != t
 
 # t == none reports []
-fn tNoneReports<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: t == none
+fn noneReports<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: t == none
 
 # t == "a" reports []
-fn tReports<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: t == "a"
+fn reports5<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: t == "a"
 
 # t == one reports []
-fn tOneReports<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: t == one
+fn oneReports<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: t == one
 
 # w == "a" reports [5421]
-fn wReports5421<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: w == "a"
+fn reports5421<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: w == "a"
 #~^ 5421 `w == "a"`
 
 # one == w reports [5421]
-fn oneWReports5421<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: one == w
+fn oneReports5421<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: one == w
 #~^ 5421 `one == w`
 
 # n == 5 reports []
-fn n5Reports<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: n == 5
+fn reports6<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: n == 5
 
 # t == w reports [5016]
-fn tWReports5016<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: t == w
+fn reports50162<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: t == w
 #~^ 5016 `t == w`
 
 # name == w reports [5016]
-fn nameWReports5016<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: name == w
+fn nameReports5016<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: name == w
 #~^ 5016 `name == w`
 
 # t == 1.5 reports [5016]
-fn t15Reports5016<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: t == 1.5
+fn reports50163<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: t == 1.5
 #~^ 5016 `t == 1.5`
 
 # w == z reports [5421]
-fn wZReports5421<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: w == z
+fn reports54212<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: w == z
 #~^ 5421 `w == z`
 
 # z != t reports []
-fn zTReports<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: z != t
+fn reports7<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: z != t
 
 # runs where one side is a literal its types leave undecided, per instantiation
 struct Doc { n: Int }
 
 fn isNone<T>(t: T) -> Bool: t == none
 
-live async fn main21() -> Array<Bool>:
+live async fn mainInRuns() -> Array<Bool>:
   const missing: Int? = none
   [isFive(5), isFive(6), isFive("x"), isFive(Doc{n: 5}), isNone(missing), isNone(1)]
 
@@ -95,7 +95,7 @@ fn anyFive<T>(xs: Array<T>) -> Bool:
     if x == 5: return true
   false
 
-live async fn main22() -> Array<Bool>:
+live async fn mainInFits() -> Array<Bool>:
   const u: Int | String = 5
   const s: any(Stringable) = 5
   const k: 5 = 5
@@ -110,28 +110,28 @@ fn cmp(u: Int | String, w: Int) -> Array<Bool>:
   [u == true, u != true, w == "a", none == w, w != none]
   #~^ 5421 `u == true` #~^ 5421 `u != true` #~^ 5421 `w == "a"` #~^ 5421 `none == w` #~^ 5421 `w != none`
 
-live async fn main23() -> Array<Bool>: cmp(5, 3)
+live async fn mainInRuns2() -> Array<Bool>: cmp(5, 3)
 
 # t == 5 == w reports []
-fn t5WReports<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: t == 5 == w
+fn reports8<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: t == 5 == w
 
 # 5 == t == 5 reports [5421]
-fn case5T5Reports5421<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: 5 == t == 5
+fn reports54213<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: 5 == t == 5
 #~^ 5421 `t == 5`
 
 # w == 5 == t reports []
-fn w5TReports<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: w == 5 == t
+fn reports9<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: w == 5 == t
 
 # name == "a" == w reports [5421]
-fn nameWReports5421<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: name == "a" == w
+fn nameReports5421<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: name == "a" == w
 #~^ 5421 `"a" == w`
 
 # w == none == name reports [5421,5421]
-fn wNoneNameReports54215421<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: w == none == name
+fn noneNameReports54215421<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: w == none == name
 #~^ 5421 `w == none` #~^ 5421 `none == name`
 
 # t == w == 5 reports [5016]
-fn tW5Reports5016<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: t == w == 5
+fn reports50164<T>(s: "draft" | "sent", name: String, u: Int | String, v: Int | Bool, w: Int, one: "a", t: T, n: Never, z: None) -> Bool: t == w == 5
 #~^ 5016 `t == w`
 
 # runs each link per instantiation, a literal read in two links included
@@ -143,7 +143,7 @@ fn empty<T, U>(t: T, u: U) -> Bool: t == none == u
 
 fn mixed<T>(t: T, u: Int | String) -> Bool: u == 5 == t
 
-live async fn main30() -> Array<Bool>:
+live async fn mainInRuns3() -> Array<Bool>:
   const n: Int? = none
   [five(5, 5), five(5, 6), five("x", 5), minus(-5, -5), minus(5, -5), empty(n, n),
     empty(n, 1), mixed(5, 5), mixed("5", 5)]

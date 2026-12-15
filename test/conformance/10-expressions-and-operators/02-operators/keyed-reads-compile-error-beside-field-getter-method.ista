@@ -1,5 +1,6 @@
-# a keyed read (§10.2) > is a compile error beside a field, a getter or a method of its name, at
-# the use (moved from keyed-reads.test.ts).
+# a keyed read (§10.2): is a compile error beside a field, a getter or a method of its name, at
+# the use. Apart from keyed-reads.ista: its own `get`, `op_index`, `size` would clash, as
+# overloads taking the same receiver, with the other cases'.
 
 struct Tagged:
   name: String

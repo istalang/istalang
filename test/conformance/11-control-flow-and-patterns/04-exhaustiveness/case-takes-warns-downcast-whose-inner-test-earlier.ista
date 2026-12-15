@@ -1,5 +1,6 @@
-# what a case takes, by its contract > warns of a downcast whose inner test an earlier one made
-# whole (moved from case-takes-qa.test.ts).
+# what a case takes, by its contract: warns of a downcast whose inner test an earlier one made
+# whole. Apart from case-takes.ista: its own `show` would clash, as overloads taking the same
+# receiver, with the other cases'.
 
 trait Shows:
   fn show(self: Self) -> String

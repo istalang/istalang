@@ -1,15 +1,15 @@
 # A rest over a struct whose fields are known; a rest over a type parameter with a struct
-# constraint; where a rest stands (moved from rest-patterns.test.ts).
+# constraint; where a rest stands.
 
 struct Page { title: String, body: String }
 
 # reaches no field its constraint doesn’t name, and gives no shape without an expected type
-fn reachesNoFieldConstraintDoesnT<S: { title: String }>(s: S) -> String:
+fn reachesNoFieldConstraintDoesnName<S: { title: String }>(s: S) -> String:
   const struct{title, other} = s
   #~^ 5013 `other`
   title
 
-fn reachesNoFieldConstraintDoesnT2<S: { title: String }>(s: S) -> String:
+fn reachesNoFieldConstraintDoesnName2<S: { title: String }>(s: S) -> String:
   const struct{title, ...rest} = s
   const copy = struct{for k, v in ...rest: [k]: v}
   #~^ 5167 `k`

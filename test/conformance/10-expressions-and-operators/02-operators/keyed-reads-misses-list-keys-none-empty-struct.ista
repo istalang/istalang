@@ -1,5 +1,6 @@
-# a keyed read (§10.2) > misses list the keys, none for an empty struct's, after a getter whose
-# constraints fail (moved from keyed-reads.test.ts).
+# a keyed read (§10.2): misses list the keys, none for an empty struct's, after a getter whose
+# constraints fail. Apart from keyed-reads.ista: its own `get` would clash, as overloads taking
+# the same receiver, with the other cases'.
 
 struct Empty
 struct Reads<S: {}>:

@@ -1,4 +1,4 @@
-# Syntax the parser refuses: declaration syntax (moved from the parser's grammar tests).
+# Syntax the parser refuses: declaration syntax.
 
 # reports a missing initializer once
 fn case1():

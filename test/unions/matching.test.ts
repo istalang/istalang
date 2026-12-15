@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { reported } from '../../src/compiler/checker/check.test-kit.ts';
 import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
 import { slowTestTimeout } from '../timeouts.ts';
-import { codesOf, hoverCodeAt, runMain } from '../written-types.test-kit.ts';
+import { hoverCodeAt, runMain } from '../written-types.test-kit.ts';
 
 const matchDecls = [
   'type Status = "draft" | "sent" | "failed"',
@@ -27,7 +27,7 @@ const matchDecls = [
 ];
 
 describe('matching on unions and literal types (§3, §5)', () => {
-  it('selects all literal members of a base type when matching that base type', async () => {
+  it('selects all literal members of a base type when matching that base type', () => {
     const lines = [
       ...matchDecls,
       'fn split(x: Status | Int) -> String:',
@@ -38,13 +38,6 @@ describe('matching on unions and literal types (§3, §5)', () => {
     // A union flattens the aliases written in it (§4.2), so the members `case String` selects print
     // as the literals they are, not as the alias `Status` they came from.
     expect(hoverCodeAt(...lines)).toEqual(['(variable) s: "draft" | "sent" | "failed"']);
-    expect(
-      await runMain(
-        'String',
-        'split("sent") + ":" + split(7)',
-        lines.map((l) => l.replace('‸', '')),
-      ),
-    ).toBe('sent:7');
   });
 
   it('binds the alias a pattern names when it selects all of the alias union’s members', () => {
@@ -80,15 +73,6 @@ describe('matching on unions and literal types (§3, §5)', () => {
         '      1',
       ),
     ).toEqual(['(variable) rest: String | Bool']);
-
-    expect(
-      codesOf(
-        'fn guardedDoesNotNarrow(x: Int?, flag: Bool) -> Int:',
-        '  match x:',
-        '    case None if flag: 0',
-        '    case v: v + 1',
-      ),
-    ).toEqual([checkerDiagnostics.operatorTypes.code]);
   });
 });
 

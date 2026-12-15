@@ -1,4 +1,4 @@
-# Is not binds nothing (moved from narrowing-flow.test.ts).
+# Is not binds nothing.
 
 # refuses each name its pattern binds, once, and shows no use of it
 fn refusesEachNamePatternBindsOnce(x: Int | String) -> Bool: x is not Int as n
@@ -11,12 +11,12 @@ fn refusesEachNamePatternBindsOnce2(x: Int | String) -> Int:
 # leaves the error of a constant to the one that names the fix, and a name that is none to nothing
 const limit = 5
 
-fn leavesErrorConstantOneThatNames(x: Int) -> Bool: x is not limit
+fn leavesErrorConstantOneNamesFix(x: Int) -> Bool: x is not limit
 #~^ 4025 `limit`
 
-fn leavesErrorConstantOneThatNames2(x: Int | String) -> Bool: x is not _
+fn leavesErrorConstantOneNamesFix2(x: Int | String) -> Bool: x is not _
 
-fn leavesErrorConstantOneThatNames3(x: Int?) -> Bool: x is not None and x is not 0
+fn leavesErrorConstantOneNamesFix3(x: Int?) -> Bool: x is not None and x is not 0
 
 # warns of a decided test as the value written
 fn warnsDecidedTestValueWritten(x: Int) -> Bool: x is not Int

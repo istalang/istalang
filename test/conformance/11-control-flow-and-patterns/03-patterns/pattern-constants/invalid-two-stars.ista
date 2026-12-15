@@ -1,5 +1,4 @@
-# Two star imports of constants of one name are ambiguous in a pattern as in a read (§11.3, §13.1;
-# moved from pattern-constants.test.ts).
+# Two star imports of constants of one name are ambiguous in a pattern as in a read (§11.3, §13.1).
 
 import * from './lib'
 import * from './other'

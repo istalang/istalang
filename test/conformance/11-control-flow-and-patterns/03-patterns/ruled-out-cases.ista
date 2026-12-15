@@ -1,7 +1,6 @@
 # A case its subject’s type rules out, written over one type; a case that cannot run is reported
 # once, by its one owner (design 7); a field loop over fields of different types; a union subject;
-# one judge of what a pattern covers (design 7) (moved from ruled-out-patterns.test.ts,
-# tests-as-membership.test.ts).
+# one judge of what a pattern covers (design 7).
 
 struct P { x: Int }
 
@@ -43,7 +42,7 @@ fn guardedLiteralAnotherBase(x: Int) -> Int:
     case _: 1
 
 # a field compared with another base
-fn fieldComparedWithAnotherBase(x: P) -> Int:
+fn fieldComparedAnotherBase(x: P) -> Int:
   match x:
     case P{x == "a"}: 1
     #~^ 5422 `P{x == "a"}`
@@ -142,7 +141,7 @@ enum E:
 enum G:
   B
 
-fn anotherEnumSVariantWarnedOnce(e: E) -> Int:
+fn anotherEnumVariantWarnedOnceNever(e: E) -> Int:
   match e:
     case G.B: 0
     #~^ 5422 `G.B`
@@ -159,28 +158,28 @@ fn typeAnyValueNeverHoldsWarned(x: any(Named)) -> Int:
     case _: 1
 
 # a field compared with what its type never holds is warned of once, and never runs
-fn fieldComparedWithWhatTypeNever(p: P) -> Int:
+fn fieldComparedWhatTypeNeverHolds(p: P) -> Int:
   match p:
     case P{x == "c"}: 0
     #~^ 5422 `P{x == "c"}`
     case _: 1
 
 # rules out a literal outside it with one warning, no error
-fn rulesOutLiteralOutsideWithOne(x: "a" | "b") -> Int:
+fn rulesOutLiteralOutsideOneWarning(x: "a" | "b") -> Int:
   match x:
     case "c": 0
     #~^ 5422 `"c"`
     case _: 1
 
 # rules out a type outside it with one warning, no error
-fn rulesOutTypeOutsideWithOne(x: Int | String) -> Int:
+fn rulesOutTypeOutsideOneWarning(x: Int | String) -> Int:
   match x:
     case Bool: 0
     #~^ 5422 `Bool`
     case _: 1
 
 # keeps an alternative that runs, leaving out the one ruled out
-fn keepsAlternativeThatRunsLeavingOut(x: "a" | "b") -> String:
+fn keepsAlternativeRunsLeavingOutOne(x: "a" | "b") -> String:
   match x:
     case "c" | "a" as y: y
     case "b": "b"
@@ -198,5 +197,5 @@ fn decidesTypesWarnedOnce3(x: "a" | "b") -> Bool: x is "c"
 #~^ 5421 `x is "c"`
 
 # decides == against a type that never holds it by the types, warned of once
-fn decidesAgainstTypeThatNeverHolds(x: Int | String) -> Bool: x == true
+fn decidesAgainstTypeNeverHoldsTypes(x: Int | String) -> Bool: x == true
 #~^ 5421 `x == true`

@@ -1,30 +1,29 @@
-# Checking accepts; checking reports; top-level constants hold only what compile time computes
-# (moved from check.test.ts).
+# Checking accepts; checking reports; top-level constants hold only what compile time computes.
 
 # a top-level constant computed by a call
 fn g(): 1
 
-const x1 = g()
+const xInTop = g()
 #~^ 5026 `g()`
 
 # a top-level constant computed by arithmetic
-const x2 = 1 + 2
+const xInTop2 = 1 + 2
 #~^ 5026 `1 + 2`
 
 # a top-level constant computed by a branch, inside a struct
-struct P3 { x: Int }
+struct PInTop { x: Int }
 
-const p = P3{x: if true: 1 else: 2}
+const p = PInTop{x: if true: 1 else: 2}
 #~^ 5026 `if true: 1 else: 2`
 
 # a top-level constant not fitting its annotation
-const x4: Int = "one"
+const xInTop3: Int = "one"
 #~^ 5001 `"one"`
 
 # top-level constants used by functions and by each other
-struct P5 { x: Int, y: Int }
+struct PInTop2 { x: Int, y: Int }
 
-const origin = P5{x: zero, y: -1}
+const origin = PInTop2{x: zero, y: -1}
 
 const zero = 0
 
@@ -33,13 +32,13 @@ fn topLevelConstantsUsedFunctionsEach() -> Int: origin.x + origin.y
 # refuse a call, whatever else reports it
 fn one() -> Int: 1
 
-const x6 = one()
+const xInRefuse = one()
 #~^ 5026 `one()`
 
 # refuse a tuple element, whatever else reports it
 const t = (1, 2)
 
-const x7 = t.0
+const xInRefuse2 = t.0
 #~^ 5026 `t.0`
 
 # refuse a map literal of a type other than Map, which calls its functions, whatever else reports

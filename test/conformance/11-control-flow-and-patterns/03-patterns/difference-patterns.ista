@@ -1,4 +1,4 @@
-# A difference matched and taken apart (Rule 6) (moved from difference-patterns.test.ts).
+# A difference matched and taken apart (Rule 6).
 
 struct H { d: (Bool, Bool) - (true, true) }
 

@@ -10,9 +10,9 @@ import { stdProgramOf } from '../../src/compiler/binder/bind.test-kit.ts';
 import { checkProgram } from '../../src/compiler/checker/check.ts';
 import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
 import { idOf } from '../../src/compiler/program/program.test-kit.ts';
-import { codesOf, completionNamesAt, hoverCodeAt } from '../written-types.test-kit.ts';
+import { completionNamesAt, hoverCodeAt } from '../written-types.test-kit.ts';
 
-const { nonExhaustiveMatch, unreachableCase } = checkerDiagnostics;
+const { nonExhaustiveMatch } = checkerDiagnostics;
 
 /** A trait, and a struct and `Int` meeting it. */
 const shows = [
@@ -34,7 +34,6 @@ describe('what a case takes', () => {
       '    case ‸v: 2',
     ];
     expect(hoverCodeAt(...lines)).toEqual(['(variable) v: Int - 0 | E']);
-    expect(codesOf(...lines.map((line) => line.replace('‸', '')))).toEqual([unreachableCase.code]);
   });
 
   it('offers a downcast a value a difference left of an `any` type may hold', () => {

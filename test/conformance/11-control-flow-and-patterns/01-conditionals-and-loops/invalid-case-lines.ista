@@ -1,4 +1,4 @@
-# Syntax the parser refuses: case lines (moved from the parser's grammar tests).
+# Syntax the parser refuses: case lines.
 
 # reports a line that is not a case once, and keeps the cases around it
 fn case1():

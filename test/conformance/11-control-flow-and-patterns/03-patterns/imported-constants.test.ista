@@ -1,6 +1,6 @@
 # A constant of another module narrows as a constant of this one (§11.3): read through the module's
 # namespace, imported by name in either order of narrowed and declared reads, and under another name
-# (moved from narrowing-flow.test.ts).
+#.
 
 import assertEq, Suite, Test, test from '/std/testing'
 import * as lib from './imported-constants-lib'

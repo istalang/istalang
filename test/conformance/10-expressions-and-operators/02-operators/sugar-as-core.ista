@@ -1,4 +1,4 @@
-# A sugar checked as its core (moved from desugaring.test.ts).
+# A sugar checked as its core.
 
 # reports only what its core reports where an inference fails, no stale type
 struct Box<T, U> { value: T }
@@ -20,5 +20,5 @@ struct Bad { x: Int }
 
 fn toString(self: Bad) -> Int: self.x
 
-fn wordsTemplateValueSToStringGiving(b: Bad) -> String: `${b}`
+fn wordsTemplateValueToStringGivingNo(b: Bad) -> String: `${b}`
 #~^ 5060 `b`

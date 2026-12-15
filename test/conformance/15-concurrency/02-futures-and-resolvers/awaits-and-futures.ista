@@ -1,4 +1,4 @@
-# Checking accepts; checking reports (moved from check.test.ts).
+# Checking accepts; checking reports.
 
 import * as time from '/std/time'
 
@@ -7,7 +7,7 @@ ista fn awaitOutsideAsyncFunction(): await time.delay(1s)
 #~^ 5022 `await time.delay(1s)`
 
 # await on a value that is not a Future
-ista async fn awaitValueThatNotFuture(): await 1
+ista async fn awaitValueNotFuture(): await 1
 #~^ 5023 `1`
 
 # a future discarded

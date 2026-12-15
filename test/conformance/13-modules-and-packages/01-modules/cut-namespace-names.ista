@@ -1,4 +1,4 @@
-# A name a namespace does not export (moved from cut-names.sweep.test.ts).
+# A name a namespace does not export.
 
 import * as time from '/std/time'
 
@@ -13,16 +13,16 @@ fn reportedBinderAloneCalled():
   #~^ 4009 `missing`
 
 # reads a namespace before ?. as a value, which it is not: read
-fn readsNamespaceBeforeValueWhichNot():
+fn readsNamespaceBeforeValueNotRead():
   drop time?.now
   #~^ 5011 `time`
 
 # reads a namespace before ?. as a value, which it is not: called
-fn readsNamespaceBeforeValueWhichNot2():
+fn readsNamespaceBeforeValueNotCalled():
   drop time?.now()
   #~^ 5011 `time`
 
 # reads a namespace before ?. as a value, which it is not: cut short
-fn readsNamespaceBeforeValueWhichNot3():
+fn readsNamespaceBeforeValueNotCut():
   drop time?.
   #~^ 5011 `time` #~^ 2001 ``  ``

@@ -1,4 +1,4 @@
-# A field compared by an operator (moved from comparisons.test.ts).
+# A field compared by an operator.
 
 struct Point { x: Int, y: Int }
 
@@ -15,7 +15,7 @@ fn refusedValueErrorMatchReportingNo(p: Point) -> Int:
     #~^ 5103 `missing()`
 
 # is refused by an ordering with a value in error, its match reporting no case left
-fn refusedOrderingWithValueErrorMatch(p: Point) -> Int:
+fn refusedOrderingValueErrorMatchReporting(p: Point) -> Int:
   match p:
     case Point{x < missing()}: 1
     #~^ 5103 `missing()`

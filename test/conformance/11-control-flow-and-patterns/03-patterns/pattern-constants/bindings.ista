@@ -1,6 +1,5 @@
 # Qualified comparisons, explicit aliases, field shorthands and ordinary binding scopes bind or
-# compare as written, beside a constant of the same name (§11.3; moved from
-# pattern-constants.test.ts).
+# compare as written, beside a constant of the same name (§11.3).
 
 import * as limits from './lib'
 

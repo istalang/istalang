@@ -20,7 +20,7 @@ fn find<S: {[_]: Int}>(self: S, wanted: Int) -> String:
     if v == wanted: return k
   "none"
 
-ista async fn returnsFromPassEachPassOwn() -> Array<String>:
+ista async fn returnsPassEachPassOwnField() -> Array<String>:
   [find(struct{a: 1, b: 2, c: 3}, 2), find(struct{p: 5, q: 6}, 7)]
 
 struct Bad { at: Int }
@@ -77,7 +77,7 @@ fn fs<S: {[_]: Int}>(self: S) -> Int:
     n = n + g()
   n
 
-ista async fn closesOverPassSVariable() -> Array<Int>:
+ista async fn closesOverPassVariable() -> Array<Int>:
   [fs(struct{a: 1, b: 2}), fs(struct{q: 5, r: 1, s: 1})]
 
 ista async fn id(v: Int) -> Int: v
@@ -124,5 +124,5 @@ fn first<S: {[_]: Int}>(self: S) -> Int:
       if a + b == 5: return a * 10 + b
   -1
 
-ista async fn returnsFromNestedPass() -> Array<Int>:
+ista async fn returnsNestedPass() -> Array<Int>:
   [first(struct{a: 1, b: 4}), first(struct{a: 1, b: 1, c: 1})]

@@ -1,5 +1,5 @@
 # One constant reached through a named import and a star re-export is no ambiguity: the pattern is
-# refused as naming a constant (§11.3, §13.1; moved from pattern-constants.test.ts).
+# refused as naming a constant (§11.3, §13.1).
 
 import limit from './lib'
 import * from './api'

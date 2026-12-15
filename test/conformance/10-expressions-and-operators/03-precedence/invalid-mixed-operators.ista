@@ -1,4 +1,4 @@
-# Syntax the parser refuses: mixed operators (moved from the parser's grammar tests).
+# Syntax the parser refuses: mixed operators.
 
 # reports "a ?? b or c" once
 fn case1():

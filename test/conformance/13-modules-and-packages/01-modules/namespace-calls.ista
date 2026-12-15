@@ -1,5 +1,4 @@
-# A namespace import names a module, not a function: calling it is reported (moved from
-# check.test.ts).
+# A namespace import names a module, not a function: calling it is reported.
 
 import * as other from './namespace-lib'
 

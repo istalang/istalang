@@ -1,5 +1,4 @@
-# A struct comprehension; an array comprehension over fields; elements holding keys (moved from
-# comprehensions.test.ts).
+# A struct comprehension; an array comprehension over fields; elements holding keys.
 
 import assertEq, Suite, Test, test from '/std/testing'
 
@@ -53,7 +52,7 @@ struct SettingsForm { retries: Field<Int>, region: Field<String> }
 
 struct Defaults { retries: Int, region: String }
 
-fn current4(s: SettingsForm) -> { [F in keyof(SettingsForm)]: SettingsForm[F].Data? }:
+fn currentInBuilds(s: SettingsForm) -> { [F in keyof(SettingsForm)]: SettingsForm[F].Data? }:
   struct{for field, node in ...s: [field]: node.value}
 
 fn withExpected(d: Defaults) -> Defaults:
@@ -66,8 +65,8 @@ fn step(log: &Array<String>, tag: String, v: Int) -> Int:
   log.push(tag)
   v
 
-ista async fn buildsStructsWithWithoutExpectedType() -> String:
-  const cur = current4(SettingsForm{retries: Field{value: 3}, region: Field{value: none}})
+ista async fn buildsStructsWithoutExpectedTypeEvaluating() -> String:
+  const cur = currentInBuilds(SettingsForm{retries: Field{value: 3}, region: Field{value: none}})
   const exp = withExpected(Defaults{retries: 5, region: "eu"})
   const inf = withoutExpected(Defaults{retries: 7, region: "us"})
   let log: Array<String> = []
@@ -79,11 +78,11 @@ ista async fn buildsStructsWithWithoutExpectedType() -> String:
   const parts = [`${cur.retries ?? -1}:${cur.region ?? "none"}`, `${exp.retries}:${exp.region}`]
   `${parts.join("|")}|${inf.tag}:${inf.retries}|${log.join(",")}|${built.a}:${built.m}:${built.z}`
 
-fn current5<S: { [_]: exactly Field<Int> }>(s: S) -> { [F in keyof(S)]: S[F].Data? }:
+fn currentInBuilds2<S: { [_]: exactly Field<Int> }>(s: S) -> { [F in keyof(S)]: S[F].Data? }:
   struct{for field, node in ...s: [field]: node.value}
 
 ista async fn buildsMappedStructTypeOverConstrained() -> String:
-  const cur = current5(struct{b: Field<Int>{value: 1}, a: Field<Int>{value: none}})
+  const cur = currentInBuilds2(struct{b: Field<Int>{value: 1}, a: Field<Int>{value: none}})
   `${cur.a ?? -1}:${cur.b ?? 0}`
 
 @Suite{"field-comprehensions"}
@@ -102,7 +101,7 @@ fn suite() -> Array<Test>: [
   )
   test(
     "builds structs with and without an expected type, evaluating named fields first"
-    async fn(): assertEq(await buildsStructsWithWithoutExpectedType(), "3:none|5:eu|v1:7|named-z,named-first,comp-a,comp-m|20:30:9")
+    async fn(): assertEq(await buildsStructsWithoutExpectedTypeEvaluating(), "3:none|5:eu|v1:7|named-z,named-first,comp-a,comp-m|20:30:9")
   )
   test(
     "builds a mapped struct type over a constrained type parameter, generically"

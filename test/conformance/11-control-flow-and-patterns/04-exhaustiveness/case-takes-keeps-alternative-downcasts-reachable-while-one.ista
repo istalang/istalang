@@ -1,5 +1,6 @@
-# what a case takes, by its contract > keeps an alternative of downcasts reachable while one of
-# them is not taken (moved from case-takes-qa.test.ts).
+# what a case takes, by its contract: keeps an alternative of downcasts reachable while one of
+# them is not taken. Apart from case-takes.ista: its own `show` would clash, as overloads taking
+# the same receiver, with the other cases'.
 
 trait Shows:
   fn show(self: Self) -> String

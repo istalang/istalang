@@ -14,7 +14,6 @@ import { decodeJson } from '../../../../../../definition/formats/codec.ts';
 import { startToEnd, testRuntime } from '../../../../../../runtime/runtime.test-kit.ts';
 import { stdProgramOf } from '../../../../../binder/bind.test-kit.ts';
 import { compiledEncoded, diagnosedAt } from '../../../../../compile.test-kit.ts';
-import { reported } from '../../../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 
 /** A variant of Int fields, the first `required` without a default, maybe ending in a rest. */
@@ -251,11 +250,7 @@ function matching(subject: string, result: string, cases: readonly string[]): st
 }
 
 describe("braces after a variant's name in a pattern", () => {
-  const refusal = checkerDiagnostics.variantInBracesPattern.code;
-
   it('report nothing more, whatever they select, while a call pattern is told apart as a call', () => {
-    const braced = matching('Opt<Int> | Opt<String>', 'Int', ['case Some{value}: 1', 'case _: 0']);
-    expect(reported(braced).codes).toEqual([refusal]);
     const called = matching('Opt<Int> | Opt<String>', 'Int', ['case Some(value): 1', 'case _: 0']);
     const { diagnostics } = diagnosedAt(stdProgramOf({ 'main.ista': called }), 'main.ista');
     const telling = diagnostics.filter(

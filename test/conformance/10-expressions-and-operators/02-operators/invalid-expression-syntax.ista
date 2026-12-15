@@ -1,4 +1,4 @@
-# Syntax the parser refuses: expression syntax (moved from the parser's grammar tests).
+# Syntax the parser refuses: expression syntax.
 
 # reports "-2 ** 2" once
 fn case1():

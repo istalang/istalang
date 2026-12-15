@@ -1,4 +1,4 @@
-# Checking accepts (moved from check.test.ts).
+# Checking accepts.
 
 import Duration from '/std/time'
 
@@ -8,4 +8,4 @@ fn durationLiteralWithoutImportingTime() -> Int:
   d.value
 
 # a duration literal typed as time's Duration
-fn durationLiteralTypedTimeSDuration() -> Duration: 90m
+fn durationLiteralTypedTimeDuration() -> Duration: 90m

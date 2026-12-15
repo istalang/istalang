@@ -1,5 +1,5 @@
 # A pattern selecting several members of a union; match selectors; matching on unions and literal
-# types (§3, §5) (moved from matching.test.ts, selectors.test.ts, tests-as-membership.test.ts).
+# types (§3, §5).
 
 import assertEq, Suite, Test, test from '/std/testing'
 
@@ -35,7 +35,7 @@ fn contactTo(c: Contact) -> String:
     case Email{to}: "mail:" + to
     case Sms{number}: "sms:" + number
 
-ista async fn runsProposalDescribeLabelExamplesWith() -> String:
+ista async fn runsProposalDescribeLabelExamplesRemaining() -> String:
   `${describe(none)}|${describe(42)}|${describe("ok")}|${label("draft")}|${label("failed")}|${contactTo(Email{to: "cfo"})}`
 
 fn checkInt(x: Int?) -> String:
@@ -49,7 +49,7 @@ fn checkLit(x: Int?) -> String:
     case None: "none"
     case n: `other:${n}`
 
-ista async fn compilesCaseIntCase1Against() -> String:
+ista async fn compilesCaseIntCaseAgainstInt() -> String:
   `${checkInt(5)}:${checkInt(none)}:${checkLit(1)}:${checkLit(2)}:${checkLit(none)}`
 
 fn split(x: Status | Int) -> String:
@@ -113,11 +113,11 @@ ista async fn selectsShapeMembersFieldAliasReports() -> String:
 fn suite() -> Array<Test>: [
   test(
     "runs the proposal describe and label examples with remaining-type narrowing"
-    async fn(): assertEq(await runsProposalDescribeLabelExamplesWith(), "nothing|number 42|ok|Draft|Done|mail:cfo")
+    async fn(): assertEq(await runsProposalDescribeLabelExamplesRemaining(), "nothing|number 42|ok|Draft|Done|mail:cfo")
   )
   test(
     "compiles `case Int` and `case 1` against `Int?`, and rejects removed `Some`"
-    async fn(): assertEq(await compilesCaseIntCase1Against(), "int:5:none:one:other:2:none")
+    async fn(): assertEq(await compilesCaseIntCaseAgainstInt(), "int:5:none:one:other:2:none")
   )
   test(
     "selects all literal members of a base type when matching that base type"

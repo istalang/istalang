@@ -1,7 +1,7 @@
 # `==` between unrelated types (§10.2, proposal 21 Rule 14.3) runs where one side is a literal or
 # `none` its types leave undecided, per instantiation: the literal is fitted into each, through a
 # union, an `any`, a literal type and nesting, and a chain runs each link as written alone. A
-# comparison its types decide runs as decided (moved from equality.test.ts).
+# comparison its types decide runs as decided.
 
 import assertEq, Suite, Test, test from '/std/testing'
 import (perInstantiation, fittedThrough, decided, chains) from './unrelated-equality-cases'

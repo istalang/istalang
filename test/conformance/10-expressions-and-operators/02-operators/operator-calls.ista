@@ -1,5 +1,4 @@
-# A call written as another construct; a field loop's passes; parentheses (moved from
-# scope-protocol.test.ts).
+# A call written as another construct; a field loop's passes.
 
 import * as runtime from '/std/runtime'
 
@@ -11,19 +10,8 @@ fn show(x: Int) -> String: "int"
 
 fn show(x: String) -> String: "str"
 
-live async fn main(): await runtime.run(runtime.id()) _main()
-
-ista async fn _main(): 0
-
 struct Box:
   n: Int
-
-# leave what they hold postponed in the scope, as it stands alone
-fn apply<A, B>(x: A, f: fn(A) -> B) -> B: f(x)
-
-fn lambda() -> Int: apply(1, (fn x: x))
-
-fn value() -> Result<Int, String>: apply(1, (Result.Ok))
 
 # each settle a generic call they make on their own field
 fn literal(s: S) -> String: struct{for k, v in ...s: [k]: id(v)}.b
@@ -37,12 +25,16 @@ fn loop(s: S):
   for k, v in ...s:
     _ = id(v)
 
+live async fn main(): await runtime.run(runtime.id()) _main()
+
+ista async fn _main(): 0
+
 # takes the type expected of it, as a call does, to infer its function's result
 fn get empty<T>(self: Box) -> Array<T>: []
 
 fn op_index<T>(self: Box, i: Int) -> Array<T>: []
 
-fn main23() -> Unit:
+fn main2InTakes() -> Unit:
   const b = Box{n: 1}
   const a: Array<Int> = id(empty(b))
   const c: Array<Int> = id(b.empty)
@@ -53,7 +45,7 @@ fn op_negate<T>(self: Box) -> Array<T>: []
 
 fn op_add<T>(left: Box, right: Box) -> Array<T>: []
 
-fn main24() -> Unit:
+fn main2InGives() -> Unit:
   const b = Box{n: 1}
   const e: Array<Int> = -b
   const f: Array<Int> = b + b

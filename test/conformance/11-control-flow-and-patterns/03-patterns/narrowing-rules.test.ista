@@ -1,14 +1,13 @@
-# Proposal 19 behaviour table: row by row; proposal 19 rules beyond the table (moved from
-# proposal-19-behaviour.test.ts, proposal-19-rules.test.ts).
+# Proposal 19 behaviour table: row by row; proposal 19 rules beyond the table.
 
 import assertEq, Suite, Test, test from '/std/testing'
-import (variantFactXRejectedReadsField, variantFactCopyCarriesFailedTest, variantFactAlternativesSharingFieldOne, tuplePositionStoredFieldNarrowNames, declarationStartsNarrowedAnnotationStaysBound, row1IfXNotNone, writingThroughNarrowedLetActsPresent, row2IfXNoneX, whileTrueLoopLeftBreaksTheir, row3EarlyReturnTeachesRest, caseGuardNarrowsBodyMatchSubject, row4IfNotXNone, caseGuardNarrowsBodyMatchSubject2, row5DisjunctiveEarlyReturnLeaves, comprehensionFilterNarrowsProducedExpression, row6IfXIntX, overloadChosenNarrowedType, row7LetXIntStarts, row8LetXIntNone, row12CaseRejectedRThen, row13X0AfterIf, row1450WarningNo, row15XYUnconstrainedT, row17ChainedComparisonNarrowsRuns, row18LetYXAfter, row19YNoneAfterLet) from './narrowing-rules-cases'
+import (variantFactRejectedReadsFieldName, variantFactCopyCarriesFailedTest, variantFactAlternativesSharingFieldOne, tuplePositionStoredFieldNarrowNames, declarationStartsNarrowedAnnotationStaysBound, rowIfNotNoneReadsInt, writingThroughNarrowedLetActsPresent, rowIfNone, whileTrueLoopLeftBreaksTheir, rowEarlyReturnTeachesRestBlock, caseGuardNarrowsBodyMatchSubject, rowIfNotNone, caseGuardNarrowsBodyMatchSubject2, rowDisjunctiveEarlyReturnLeavesBoth, comprehensionFilterNarrowsProducedExpression, rowIfIntIntString, overloadChosenNarrowedType, rowLetIntStartsNarrowingTest, rowLetIntNoneThen, row12CaseRejectedThenReads, row13AfterIfNoneReturn, row14WarningNoLongerError, row15UnconstrainedCompilesEitherInstantiation, row17ChainedComparisonNarrowsRuns, row18LetAfterTestReads, row19NoneAfterLetCompiles) from './narrowing-rules-cases'
 
 @Suite{"narrowing-rules"}
 fn suite() -> Array<Test>: [
   test(
     "variant fact: `x is Rejected(...)` reads the field; the name keeps the enum type"
-    async fn(): assertEq(await variantFactXRejectedReadsField(), "a-")
+    async fn(): assertEq(await variantFactRejectedReadsFieldName(), "a-")
   )
   test(
     "variant fact: a copy carries it; a failed test of the only other tags proves it"
@@ -28,7 +27,7 @@ fn suite() -> Array<Test>: [
   )
   test(
     "row 1: `if x is not None: x + 1` reads x as an Int"
-    async fn(): assertEq(await row1IfXNotNone(), "n = 2none")
+    async fn(): assertEq(await rowIfNotNoneReadsInt(), "n = 2none")
   )
   test(
     "writing through a narrowed let acts on the present value"
@@ -36,7 +35,7 @@ fn suite() -> Array<Test>: [
   )
   test(
     "row 2: `if x != none: x + 1`"
-    async fn(): assertEq(await row2IfXNoneX(), "2 0")
+    async fn(): assertEq(await rowIfNone(), "2 0")
   )
   test(
     "a while true loop is left by its breaks: their facts hold after it"
@@ -44,7 +43,7 @@ fn suite() -> Array<Test>: [
   )
   test(
     "row 3: an early return teaches the rest of the block"
-    async fn(): assertEq(await row3EarlyReturnTeachesRest(), "8 0")
+    async fn(): assertEq(await rowEarlyReturnTeachesRestBlock(), "8 0")
   )
   test(
     "a case guard narrows its body; a match subject narrows inside each case"
@@ -52,7 +51,7 @@ fn suite() -> Array<Test>: [
   )
   test(
     "row 4: `if not (x is None): x + 1`"
-    async fn(): assertEq(await row4IfNotXNone(), "5 0")
+    async fn(): assertEq(await rowIfNotNone(), "5 0")
   )
   test(
     "a case guard narrows its body; a match subject narrows inside each case (2)"
@@ -60,7 +59,7 @@ fn suite() -> Array<Test>: [
   )
   test(
     "row 5: a disjunctive early return leaves both names present"
-    async fn(): assertEq(await row5DisjunctiveEarlyReturnLeaves(), "3 -1 -1 -1")
+    async fn(): assertEq(await rowDisjunctiveEarlyReturnLeavesBoth(), "3 -1 -1 -1")
   )
   test(
     "a comprehension filter narrows its produced expression"
@@ -68,7 +67,7 @@ fn suite() -> Array<Test>: [
   )
   test(
     "row 6: `if x is Int: x + 1` on Int | String"
-    async fn(): assertEq(await row6IfXIntX(), "2s")
+    async fn(): assertEq(await rowIfIntIntString(), "2s")
   )
   test(
     "an overload is chosen by the narrowed type"
@@ -76,27 +75,27 @@ fn suite() -> Array<Test>: [
   )
   test(
     "row 7: a `let x: Int? = …` starts a narrowing test like a parameter"
-    async fn(): assertEq(await row7LetXIntStarts(), "2 0")
+    async fn(): assertEq(await rowLetIntStartsNarrowingTest(), "2 0")
   )
   test(
     "row 8: `let x: Int? = none`, `x = 5`, then `x + 1`"
-    async fn(): assertEq(await row8LetXIntNone(), "6")
+    async fn(): assertEq(await rowLetIntNoneThen(), "6")
   )
   test(
     "row 12: `case Rejected(by, ...) as r` then `r.by` reads the field"
-    async fn(): assertEq(await row12CaseRejectedRThen(), "meaccepted")
+    async fn(): assertEq(await row12CaseRejectedThenReads(), "meaccepted")
   )
   test(
     "row 13: `x ?? 0` after `if x is None: return 0` is a warning"
-    async fn(): assertEq(await row13X0AfterIf(), "4 0")
+    async fn(): assertEq(await row13AfterIfNoneReturn(), "4 0")
   )
   test(
     "row 14: `5 ?? 0` is a warning, no longer an error"
-    async fn(): assertEq(await row1450WarningNo(), "5")
+    async fn(): assertEq(await row14WarningNoLongerError(), "5")
   )
   test(
     "row 15: `x ?? y` on an unconstrained T compiles, at either instantiation"
-    async fn(): assertEq(await row15XYUnconstrainedT(), "1 3 4")
+    async fn(): assertEq(await row15UnconstrainedCompilesEitherInstantiation(), "1 3 4")
   )
   test(
     "row 17: a chained comparison narrows and runs its operand once"
@@ -104,10 +103,10 @@ fn suite() -> Array<Test>: [
   )
   test(
     "row 18: `let y = x` after a test reads as an Int"
-    async fn(): assertEq(await row18LetYXAfter(), "2 0")
+    async fn(): assertEq(await row18LetAfterTestReads(), "2 0")
   )
   test(
     "row 19: `y = none` after `let y = x` compiles: y is an Int?"
-    async fn(): assertEq(await row19YNoneAfterLet(), "9")
+    async fn(): assertEq(await row19NoneAfterLetCompiles(), "9")
   )
 ]

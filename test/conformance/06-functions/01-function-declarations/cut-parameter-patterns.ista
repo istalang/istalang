@@ -1,19 +1,19 @@
-# A parameter whose pattern is cut short (moved from cut-names.sweep.test.ts).
+# A parameter whose pattern is cut short.
 
 struct Pair { a: Int }
 
 # is reported by the parser alone: a lambda's struct pattern
-const reportedParserAloneLambdaSStruct = fn(Pair.{a}): a
+const reportedParserAloneLambdaStructPattern = fn(Pair.{a}): a
 #~^ 2001 `{`
 
 # is reported by the parser alone: a lambda's name pattern
-const reportedParserAloneLambdaSName = fn(Int.) -> Int: 1
+const reportedParserAloneLambdaNamePattern = fn(Int.) -> Int: 1
 #~^ 2001 `)`
 
 # is reported by the parser alone: a function's struct pattern
-fn reportedParserAloneFunctionSStruct(Pair.{a}) -> Int: a
+fn reportedParserAloneFunctionStructPattern(Pair.{a}) -> Int: a
 #~^ 2001 `{`
 
 # is reported by the parser alone: a function's name pattern
-fn reportedParserAloneFunctionSName(Int.) -> Int: 1
+fn reportedParserAloneFunctionNamePattern(Int.) -> Int: 1
 #~^ 2001 `)`

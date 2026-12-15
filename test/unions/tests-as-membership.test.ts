@@ -14,7 +14,7 @@ import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index
 import { diagnosedAt } from '../../src/compiler/compile.test-kit.ts';
 import type { Diagnostic } from '../../src/foundation/diagnostics/diagnostic.ts';
 import type { Span } from '../../src/foundation/text/span.ts';
-import { codesOf, hoverCodeAt, runMain } from '../written-types.test-kit.ts';
+import { hoverCodeAt } from '../written-types.test-kit.ts';
 
 /** The hover of the binder `name` a case of `match x` binds, after `cases` on `x: type`. */
 function binderOf(
@@ -64,7 +64,6 @@ describe('exhaustiveness splits a type as the algebra does', () => {
     expect(diagnosticsOf(...byEachShape('any(Shape)')).map(({ message }) => message)).toEqual([
       "This 'match' doesn't handle _; add a case, or end with 'case _'.",
     ]);
-    expect(codesOf(...byEachShape('AnyShape'))).toEqual([]);
   });
 
   it('names a value of an open type the cases leave, as the algebra samples it', () => {
@@ -101,36 +100,17 @@ describe('what a case leaves of its subject is the difference (Rule 14.4)', () =
 });
 
 describe('a test is membership (Rule 9)', () => {
-  it('is always true for a literal tested against its base, and selects it in a union (B136)', async () => {
+  it('is always true for a literal tested against its base, and selects it in a union (B136)', () => {
     expect(decidedOf('fn f(x: "a") -> Bool: x is String')).toEqual([true]);
-    const declarations = ['fn f(x: "a" | Int) -> Bool: x is String'];
-    expect(codesOf(...declarations)).toEqual([]);
-    expect(await runMain('Array<Bool>', '[f("a"), f(1)]', declarations)).toEqual([true, false]);
   });
 
   it('is always true for a Bool tested against both its literals (Rule 7)', () => {
     expect(decidedOf('fn f(b: Bool) -> Bool: b is true | false')).toEqual([true]);
   });
 
-  it('never sees a one-element tuple as its element (B131)', async () => {
+  it('never sees a one-element tuple as its element (B131)', () => {
     expect(decidedOf('fn f(x: (None,)) -> Bool: x is none')).toEqual([false]);
     expect(decidedOf('fn f(x: (None,)) -> Bool: x == none')).toEqual([false]);
-    const declarations = [
-      'fn isNone(x: (None,)) -> Bool: x is none',
-      'fn equalsNone(x: (None,)) -> Bool: x == none',
-      'fn matched(x: (None,)?) -> String:',
-      '  match x:',
-      '    case none: "none"',
-      '    case _: "tuple"',
-      'fn generic<T>(t: T) -> Bool: t == none',
-    ];
-    expect(
-      await runMain(
-        'String',
-        '`${isNone((none,))} ${equalsNone((none,))} ${matched((none,))} ${matched(none)} ${generic((none,))}`',
-        declarations,
-      ),
-    ).toBe('false false tuple none false');
   });
 
   it('decides an equality whose literal side is parenthesized, as one written bare', () => {

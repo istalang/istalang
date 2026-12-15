@@ -1,6 +1,6 @@
 # `is not` binds nothing (§11.3): each name its pattern would bind is refused, as no use can see it;
 # a name over a constant is refused once, as binding over the constant; a pattern binding nothing is
-# refused nothing (moved from pattern-constants.test.ts).
+# refused nothing.
 
 enum E { A(n: Int), B }
 

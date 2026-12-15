@@ -1,4 +1,4 @@
-# Select (moved from statement-flow.test.ts).
+# Select.
 
 import Inbox from '/std/inbox'
 

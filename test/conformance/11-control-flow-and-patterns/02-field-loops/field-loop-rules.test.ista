@@ -1,5 +1,4 @@
-# A field loop; opposite outcomes of one test in different passes of a field loop (moved from
-# field-loops.test.ts, narrowing-flow.test.ts).
+# A field loop; opposite outcomes of one test in different passes of a field loop.
 
 import * as runtime from '/std/runtime'
 import assertEq, Suite, Test, test from '/std/testing'
@@ -27,13 +26,21 @@ fn validate<S: { [_]: FormNode }>(self: Group<S>, data: Group<S>.Data) -> Array<
     errors = [...errors, ...node.validate(data[field]).map(fn e: `${field}: ${e}`)]
   errors
 
-ista async fn visitsEveryStructSFieldsName() -> String:
+struct P { a: Int, b: None, c: Int? }
+
+fn show(p: P) -> String:
+  [for k, v in ...p: if v != none: `${k}=${v + 1}` else: `${k}=n`].join(",")
+
+fn showIs(p: P) -> String:
+  [for k, v in ...p: if v is None: `${k}=n` elif v is Int: `${k}=${v + 1}` else: "?"].join(",")
+
+ista async fn visitsEveryStructFieldsNameOrder() -> String:
   let order: Array<String> = []
   for k, v in ...Misordered{z: 1, a: 2, m: 3}:
     order.push(`${k}=${v}`)
   order.join(",")
 
-ista async fn visitsEveryStructSFieldsName2() -> String:
+ista async fn visitsEveryStructFieldsNameOrder2() -> String:
   let order: Array<String> = []
   for k, v in ...struct{z: 1, a: 2, m: 3}:
     order.push(`${k}=${v}`)
@@ -41,14 +48,14 @@ ista async fn visitsEveryStructSFieldsName2() -> String:
 
 struct Mixed { s: String, n: Int }
 
-fn show3(x: Int) -> String: `int ${x}`
+fn showInChecks(x: Int) -> String: `int ${x}`
 
-fn show3(x: String) -> String: `str ${x}`
+fn showInChecks(x: String) -> String: `str ${x}`
 
 ista async fn checksBodyOncePerFieldEach() -> String:
   let out = ""
   for k, v in ...Mixed{s: "a", n: 1}:
-    out = `${out}${k}:${show3(v)};`
+    out = `${out}${k}:${showInChecks(v)};`
   out
 
 fn names<S: { title: String, [_]: FormNode }>(form: S) -> Array<String>:
@@ -106,7 +113,7 @@ ista async fn loopBreakContinueLabelsAwaitDestructured() -> String:
 
 struct Pair { b: String, a: Int }
 
-ista async fn makesLambdaPerPassCapturingThat() -> String:
+ista async fn makesLambdaPerPassCapturingPass() -> String:
   let made: Array<fn() -> String> = []
   for k, v in ...Pair{b: "x", a: 1}:
     made.push(fn(): `${k}=${v}`)
@@ -120,55 +127,39 @@ fn doubled<S: { [_]: exactly Int }>(s: S) -> S:
     out[k] = v * 2
   out
 
-ista async fn hasSingleKeyYKeyReads() -> String:
+ista async fn hasSingleKeyKeyReadsWrites() -> String:
   let counts = Counts{b: 2, a: 1}
   for k, _ in ...counts:
     counts[k] += 10
   const twice = doubled(counts)
   `${counts.a},${counts.b}|${twice.a},${twice.b}`
 
-struct P10 { b: Int, a: Int }
+struct PInCompares { b: Int, a: Int }
 
-ista async fn comparesMatchesKeyWithAnyField() -> String:
+ista async fn comparesMatchesKeyAnyFieldName() -> String:
   let out = ""
-  for k, v in ...P10{b: 2, a: 1}:
+  for k, v in ...PInCompares{b: 2, a: 1}:
     const tag = match k:
       case "a": "first"
       case "b": "second"
     out = `${out}${tag}${if k == "b": "!" else: ""};`
   out
 
-struct P11 { a: Int, b: None, c: Int? }
-
-fn show11(p: P11) -> String:
-  [for k, v in ...p: if v != none: `${k}=${v + 1}` else: `${k}=n`].join(",")
-
-fn showIs11(p: P11) -> String:
-  [for k, v in ...p: if v is None: `${k}=n` elif v is Int: `${k}=${v + 1}` else: "?"].join(",")
-
 ista async fn eachPassRunsBranchOwnField() -> String:
-  `${show11(P11{a: 1, b: none, c: 3})} ${show11(P11{a: 1, b: none, c: none})}`
-
-struct P12 { a: Int, b: None, c: Int? }
-
-fn show12(p: P12) -> String:
-  [for k, v in ...p: if v != none: `${k}=${v + 1}` else: `${k}=n`].join(",")
-
-fn showIs12(p: P12) -> String:
-  [for k, v in ...p: if v is None: `${k}=n` elif v is Int: `${k}=${v + 1}` else: "?"].join(",")
+  `${show(P{a: 1, b: none, c: 3})} ${show(P{a: 1, b: none, c: none})}`
 
 ista async fn eachPassRunsBranchOwnField2() -> String:
-  `${showIs12(P12{a: 1, b: none, c: 3})} ${showIs12(P12{a: 1, b: none, c: none})}`
+  `${showIs(P{a: 1, b: none, c: 3})} ${showIs(P{a: 1, b: none, c: none})}`
 
 @Suite{"field-loop-rules"}
 fn suite() -> Array<Test>: [
   test(
     "visits every struct's fields in name order, a declaration's and a shape's"
-    async fn(): assertEq(await visitsEveryStructSFieldsName(), "a=2,m=3,z=1")
+    async fn(): assertEq(await visitsEveryStructFieldsNameOrder(), "a=2,m=3,z=1")
   )
   test(
     "visits every struct's fields in name order, a declaration's and a shape's (2)"
-    async fn(): assertEq(await visitsEveryStructSFieldsName2(), "a=2,m=3,z=1")
+    async fn(): assertEq(await visitsEveryStructFieldsNameOrder2(), "a=2,m=3,z=1")
   )
   test(
     "checks its body once per field, each pass choosing that field's overload"
@@ -192,15 +183,15 @@ fn suite() -> Array<Test>: [
   )
   test(
     "makes a lambda per pass, capturing that pass key and value"
-    async fn(): assertEq(await makesLambdaPerPassCapturingThat(), "a=1,b=x")
+    async fn(): assertEq(await makesLambdaPerPassCapturingPass(), "a=1,b=x")
   )
   test(
     "has a single key: y[key] reads and writes the field it names in y's type"
-    async fn(): assertEq(await hasSingleKeyYKeyReads(), "11,12|22,24")
+    async fn(): assertEq(await hasSingleKeyKeyReadsWrites(), "11,12|22,24")
   )
   test(
     "compares and matches its key with any field's name, warning of a case no pass reaches"
-    async fn(): assertEq(await comparesMatchesKeyWithAnyField(), "first;second!;")
+    async fn(): assertEq(await comparesMatchesKeyAnyFieldName(), "first;second!;")
   )
   test(
     "each pass runs the branch its own field reaches"

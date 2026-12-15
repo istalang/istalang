@@ -1,6 +1,6 @@
 # A proof past its budget; a value never none; a value that may be none; an operator on a type an
 # instance fixes; an operator on a type parameter; postfix ? beside a redundant one; running a
-# redundant chain; running a redundant operator (moved from optionals.test.ts).
+# redundant chain; running a redundant operator.
 
 fn plus(self: Int, n: Int) -> Int: self + n
 
@@ -27,7 +27,7 @@ fn warnsOnceAloneNotPanic(x: Int) -> Int: x!
 # warns once of a boxed value that excludes none
 type P = any(Sendable) - None
 
-fn warnsOnceBoxedValueThatExcludes(x: P) -> P: x ?? 1
+fn warnsOnceBoxedValueExcludesNone(x: P) -> P: x ?? 1
 #~^ 5406 `x`
 
 # warns once of a literal operand
@@ -59,21 +59,21 @@ fn warnsOnceRightChainReadPresent(a: Int?, b: Int, c: Int) -> Int: a ?? b ?? c
 #~^ 5406 `a ?? b`
 
 # keeps a chain's value optional, as Kotlin, Swift and TypeScript do
-fn keepsChainSValueOptionalKotlin(x: Int) -> Int: x?.plus(1)
+fn keepsChainValueOptionalKotlinSwift(x: Int) -> Int: x?.plus(1)
 #~^ 5406 `x` #~^ 5001 `x?.plus(1)`
 
 # flattens an optional the chain reads, never nesting it
-struct Box14 { zip: Int? }
+struct BoxInFlattens { zip: Int? }
 
-fn flattensOptionalChainReadsNeverNesting(x: Box14) -> Int?: x?.zip
+fn flattensOptionalChainReadsNeverNesting(x: BoxInFlattens) -> Int?: x?.zip
 #~^ 5406 `x`
 
 # reads a copy, so no method taking &self is called through it
-struct Box15 { n: Int }
+struct BoxInReads { n: Int }
 
-fn reset(self: &Box15): self.n = 0
+fn reset(self: &BoxInReads): self.n = 0
 
-fn readsCopySoNoMethodTaking(x: Box15): x?.reset()
+fn readsCopySoNoMethodTaking(x: BoxInReads): x?.reset()
 #~^ 5210 `x` #~^ 5406 `x`
 
 # is not warned of: an optional
@@ -112,10 +112,10 @@ fn notWarnedTypeParameterThroughChain<T>(x: T) -> T?: x?.id()
 fn id<T>(self: T) -> T: self
 
 # still warns of '!', which may panic
-fn stillWarnsWhichMayPanic(x: Int?) -> Int: x!
+fn stillWarnsMayPanic(x: Int?) -> Int: x!
 #~^ 5411 `x!`
 
-fn stillWarnsWhichMayPanic2<T>(x: T) -> T: x!
+fn stillWarnsMayPanic2<T>(x: T) -> T: x!
 #~^ 5411 `x!`
 
 # never warns: a union of more literals than a question may read
