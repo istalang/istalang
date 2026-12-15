@@ -1,0 +1,14 @@
+# Where a union holds both an array and a map type, an empty `[]` builds the array and an empty
+# `[:]` the map (spec §3.3).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn emptyOfUnion() -> (Bool, Bool):
+  const a: Array<Int> | Map<String, Int> = []
+  const m: Array<Int> | Map<String, Int> = [:]
+  (a is Array<Int>, m is Map<String, Int>)
+
+@Suite{"empty literals"}
+fn suite() -> Array<Test>: [
+  test("[] builds the array and [:] the map a union holds", fn(): assertEq(emptyOfUnion(), (true, true)))
+]

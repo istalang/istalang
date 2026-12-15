@@ -1,0 +1,88 @@
+# A value keeps its literals for a difference to test, while a type argument inferred from it takes
+# their bases, so an invariant position or the result holds no literal; and only the written
+# literal's position widens, a declared type beside it keeping its own (spec §4.3, §8.1). This
+# module checks clean.
+
+fn nz(n: Int - 0) -> Int: 0
+
+fn keep1<T>(x: T - (0, 0)) -> Map<T, Int>: [:]
+
+fn takes1(m: Map<(Int, Int), Int>) -> Int: 0
+
+fn infers1(x: Int) -> Int:
+  const k = keep1((1, 2))
+  takes1(k)
+
+fn keep2<T>(x: T - (0, 0)) -> Map<T, Int>: [:]
+
+fn takes2(m: Map<(Int, Int), Int>) -> Int: 0
+
+fn infers2(x: Int) -> Int:
+  const k = keep2((x, 2))
+  takes2(k)
+
+fn keep3<T>(x: T - 0) -> Map<T, Int>: [:]
+
+fn takes3(m: Map<Int, Int>) -> Int: 0
+
+fn infers3(x: Int) -> Int:
+  const k = keep3(1)
+  takes3(k)
+
+fn keep4<T>(x: T - (0, 0)) -> T: x
+
+fn takes4(m: Map<(Int, Int), Int>) -> Int: 0
+
+fn infers4(x: Int) -> Int:
+  const k = [keep4((1, 2)): 1]
+  takes4(k)
+
+fn keep5<T>(x: T - 0) -> T: x
+
+fn takes5(m: Map<Int, Int>) -> Int: 0
+
+fn infers5(x: Int) -> Int:
+  const k = [keep5(1): 1]
+  takes5(k)
+
+fn keep6<T>(a: T, k: fn(T) -> Int) -> Map<T, Int>: [:]
+
+fn takes6(m: Map<Int - 0, Int>) -> Int: 0
+
+fn infers6(x: Int) -> Int:
+  const k = keep6(1, nz)
+  takes6(k)
+
+type Status = "a" | "b"
+
+fn id<T>(x: T) -> T: x
+
+fn keeps1(c: Bool, k: "a") -> Int:
+  const r = id((1, k))
+  const s: "a" = r.1
+  0
+
+fn keeps2(c: Bool, k: Status) -> Int:
+  const r = id((1, k))
+  const s: Status = r.1
+  0
+
+fn keeps3(c: Bool, k: Status?) -> Int:
+  const r = id((1, k))
+  const s: Status? = r.1
+  0
+
+fn keeps4(c: Bool, k: sendable fn(Int) -> Int) -> Int:
+  const r = id((1, k))
+  const s: sendable fn(Int) -> Int = r.1
+  0
+
+fn keeps5(c: Bool, k: Status) -> Int:
+  const r = id((if c: 1 else: 2, k))
+  const s: Status = r.1
+  0
+
+fn keeps6(c: Bool, k: Status) -> Int:
+  const r = id([(1, k)])
+  const s: Array<(Int, Status)> = r
+  0

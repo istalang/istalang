@@ -1,0 +1,163 @@
+# What a type `match` case means: `case { … }:` the open test, `case struct { … }:` inclusion in
+# that anonymous struct type, `case exactly { … }:` identity, a bare type or trait by its own rule,
+# `case {}:` every struct. Each use below reduces to its first matching case's type, `Int` where
+# the case matches and `String` where it doesn't, so assigning it the other type's value is
+# reported (spec §4.6, §8.5).
+
+struct Point { x: Int, y: Int }
+
+struct Point3 { x: Int, y: Int, z: Int }
+
+struct Tagged { tag: String }
+
+struct Box<T> { v: T }
+
+type Status = "draft" | "sent"
+
+# Matches an open struct test.
+type Matches1<T> = match T:
+  case { id: Int }: Int
+  case _: String
+
+const matched1: Matches1<struct { id: Int, k: Int }> = 1
+
+const mismatched1: Matches1<struct { id: Int, k: Int }> = true
+#~^ 5001 `true`
+
+# Matches an open test of a declared struct.
+type Matches2<T> = match T:
+  case { x: Int }: Int
+  case _: String
+
+const matched2: Matches2<Point3> = 1
+
+const mismatched2: Matches2<Point3> = true
+#~^ 5001 `true`
+
+# Matches an exact struct.
+type Matches3<T> = match T:
+  case exactly { id: Int }: Int
+  case _: String
+
+const matched3: Matches3<struct { id: Int }> = 1
+
+const mismatched3: Matches3<struct { id: Int }> = true
+#~^ 5001 `true`
+
+# Matches inclusion in an anonymous struct.
+type Matches4<T> = match T:
+  case struct { id: Int }: Int
+  case _: String
+
+const matched4: Matches4<struct { id: Int }> = 1
+
+const mismatched4: Matches4<struct { id: Int }> = true
+#~^ 5001 `true`
+
+# Matches every struct.
+type Matches5<T> = match T:
+  case {}: Int
+  case _: String
+
+const matched5: Matches5<Point> = 1
+
+const mismatched5: Matches5<Point> = true
+#~^ 5001 `true`
+
+# Matches a trait.
+type Matches6<T> = match T:
+  case Comparable: Int
+  case _: String
+
+const matched6: Matches6<Int> = 1
+
+const mismatched6: Matches6<Int> = true
+#~^ 5001 `true`
+
+# Matches a type, by its argument's variance.
+type Matches7<T> = match T:
+  case Box<String>: Int
+  case _: String
+
+const matched7: Matches7<Box<"a">> = 1
+
+const mismatched7: Matches7<Box<"a">> = true
+#~^ 5001 `true`
+
+# Matches the members of an optional.
+type Matches8<T> = match T:
+  case Int?: Int
+  case _: String
+
+const matched8: Matches8<Int | String | None> = 1
+
+const mismatched8: Matches8<Int | String | None> = true
+#~^ 5001 `true`
+
+# Matches one member of a union, bound.
+type Matches9<T> = match T:
+  case Box<infer V in Status>: Int
+  case _: String
+
+const matched9: Matches9<Box<"draft">> = 1
+
+const mismatched9: Matches9<Box<"draft">> = true
+#~^ 5001 `true`
+
+# Doesn't match: exact refuses a wider struct.
+type Refuses10<T> = match T:
+  case exactly { id: Int }: Int
+  case _: String
+
+const refused10: Refuses10<struct { id: Int, k: Int }> = "s"
+
+# Doesn't match: inclusion refuses a declared struct.
+type Refuses11<T> = match T:
+  case struct { tag: String }: Int
+  case _: String
+
+const refused11: Refuses11<Tagged> = "s"
+
+# Doesn't match: a trait refuses what does not meet it.
+type Refuses12<T> = match T:
+  case Comparable: Int
+  case _: String
+
+const refused12: Refuses12<Point> = "s"
+
+# Doesn't match: a wider argument is no match for a narrower pattern.
+type Refuses13<T> = match T:
+  case Box<Int>: Int
+  case _: String
+
+const refused13: Refuses13<Box<Int?>> = "s"
+
+# Doesn't match: an in-binder refuses a type outside the union.
+type Refuses14<T> = match T:
+  case Box<infer V in Status>: Int
+  case _: String
+
+const refused14: Refuses14<Box<String>> = "s"
+
+# Doesn't match: `{}` refuses a non-struct.
+type Refuses15<T> = match T:
+  case {}: Int
+  case _: String
+
+const refused15: Refuses15<Int> = "s"
+
+# Binds through the open test, and keeps the inclusion test off a declared struct.
+type OpenBinds<T> = match T:
+  case { tag: infer K }: K
+  case _: String
+
+const openBound: OpenBinds<Tagged> = "x"
+
+type Inclusion<T> = match T:
+  case struct { tag: infer K }: Int
+  case _: String
+
+const declaredLeftOut: Inclusion<Tagged> = "x"
+
+const anonymousIncluded: Inclusion<struct { tag: String }> = "x"
+#~^ 5001 `"x"`

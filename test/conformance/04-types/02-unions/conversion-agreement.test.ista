@@ -1,0 +1,74 @@
+# The held producer is converted to the holder's representation when it is the value, across
+# branches, items, spreads, maps, returns, generic calls, field loops and generic instantiations
+# (spec §4.2).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn same<T>(a: T, b: T) -> T: a
+
+fn second<T>(a: T, b: T) -> T: b
+
+fn holdsNone(xs: Array<Int?>) -> Bool: xs.includes(none)
+
+fn firstOrMinusOne(xs: Array<Int?>) -> Int:
+  match xs[0]:
+    case Int as n: n
+    case None: -1
+
+fn convertedValue() -> String:
+  const xs: Array<Int> = [1]
+  const ys: Array<Int?> = [none]
+  const zs = if xs.length() > 0: xs else: ys
+  const ws = [xs, ys]
+  `${holdsNone(zs)} ${ws.length()}`
+
+fn ret1(c: Bool, xs: Array<Int>, ys: Array<Int?>):
+  if c:
+    return xs
+  ys
+
+fn ret2(c: Bool, xs: Array<Int>, ys: Array<Int?>):
+  if c:
+    return ys
+  xs
+
+fn genericPick<T>(c: Bool, xs: Array<T>, ys: Array<T?>) -> Array<T?>:
+  const branched = if c: xs else: ys
+  const reversed = if c: ys else: xs
+  if c: same(branched, ys) else: second(ys, reversed)
+
+struct S1 { a: Array<Int>, b: Array<Int?> }
+
+struct S2 { a: Array<Int?>, b: Array<Int> }
+
+fn rebuilt() -> Array<Int>:
+  const xs: Array<Int> = [10]
+  const ys: Array<Int?> = [none]
+  const if1 = if true: xs else: ys
+  const if2 = if false: ys else: xs
+  const arr1 = [xs, ys][0]
+  const arr2 = [ys, xs][1]
+  const sp1 = [...[xs], ...[ys]][0]
+  const sp2 = [...[ys], ...[xs]][1]
+  const mp1 = ["a": xs, "b": ys]["a"]
+  const mp2 = ["a": ys, "b": xs]["b"]
+  const msp1 = [...["a": xs], "b": ys]["a"]
+  const msp2 = [...["b": ys], "a": xs]["a"]
+  const r1 = ret1(true, xs, ys)
+  const r2 = ret2(false, xs, ys)
+  const sm1 = same(xs, ys)
+  const sm2 = second(ys, xs)
+  const fc1 = [for k, v in ...S1{a: xs, b: ys}: v][0]
+  const fc2 = [for k, v in ...S2{a: ys, b: xs}: v][1]
+  const gp1 = genericPick(true, xs, ys)
+  const gp2 = genericPick(false, ys, ys)
+  [firstOrMinusOne(if1), firstOrMinusOne(if2), firstOrMinusOne(arr1), firstOrMinusOne(arr2), firstOrMinusOne(sp1), firstOrMinusOne(sp2), firstOrMinusOne(mp1), firstOrMinusOne(mp2), firstOrMinusOne(msp1), firstOrMinusOne(msp2), firstOrMinusOne(r1), firstOrMinusOne(r2), firstOrMinusOne(sm1), firstOrMinusOne(sm2), firstOrMinusOne(fc1), firstOrMinusOne(fc2), firstOrMinusOne(gp1), firstOrMinusOne(gp2)]
+
+@Suite{"conversion agreement"}
+fn suite() -> Array<Test>: [
+  test("the held one is converted when it is the value", fn(): assertEq(convertedValue(), "false 2"))
+  test(
+    "held values are rebuilt in the holder's representation, whatever produced them"
+    fn(): assertEq(rebuilt(), [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, -1])
+  )
+]

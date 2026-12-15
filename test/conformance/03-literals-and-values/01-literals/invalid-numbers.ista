@@ -1,0 +1,38 @@
+# A number's `_` stands only between two digits; a radix prefix needs digits of its base; a suffix
+# is a duration unit or nothing, written lowercase, with no octal prefix; and a duration is a whole
+# number of its unit (spec §3.1). Each malformed literal is reported once, and keeps its kind.
+
+const doubledSeparator = 1__000
+#~^ 1005 `__`
+const trailingSeparator = 1_
+#~^ 1005 `_`
+const separatorBeforePoint = 1_.5
+#~^ 1005 `_`
+const separatorAfterExponent = 1e5_
+#~^ 1005 `_`
+const separatorAfterPrefix = 0x_1F
+#~^ 1005 `_`
+const prefixAlone = 0x
+#~^ 1006 `0x`
+const prefixAndSeparator = 0b_
+#~^ 1006 `0b_`
+const binaryTwo = 0b102
+#~^ 1007 `2`
+const hexG = 0x1G
+#~^ 1007 `G`
+const hexUnit = 0x10s
+#~^ 1007 `s`
+const unknownUnit = 5days
+#~^ 1008 `days`
+const upperPrefix = 0X1F
+#~^ 1008 `X1F`
+const octalPrefix = 0o17
+#~^ 1008 `o17`
+const bareExponent = 1e
+#~^ 1008 `e`
+const letters = 12abc
+#~^ 1008 `abc`
+const fractionalHours = 1.5h
+#~^ 1009 `1.5h`
+const exponentSeconds = 1e3s
+#~^ 1009 `1e3s`

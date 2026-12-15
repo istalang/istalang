@@ -1,0 +1,21 @@
+# No union of types other than `None` is inferred: where producers disagree, only the one
+# disagreeing with the optional the others agree on is reported (spec §4.2).
+
+fn bad(a: Bool, b: Bool, m: Map<String, Int>):
+  const u1 = if a: 1 else: "a"
+  #~^ 5005 `"a"`
+  const u2 = [1, "a"]
+  #~^ 5301 `"a"`
+  const u3 = if a: none elif b: 1 else: "a"
+  #~^ 5005 `"a"`
+  const u4 = if a: 1 elif b: none else: "a"
+  #~^ 5005 `"a"`
+  const u5 = if a: 1 elif b: "a" else: none
+  #~^ 5005 `"a"`
+  const u6 = [none, 1, "a"]
+  #~^ 5301 `"a"`
+  const u7 = [1, none, "a"]
+  #~^ 5301 `"a"`
+  const u8 = [1, "a", none]
+  #~^ 5301 `"a"`
+  _ = (u1, u2, u3, u4, u5, u6, u7, u8, m)

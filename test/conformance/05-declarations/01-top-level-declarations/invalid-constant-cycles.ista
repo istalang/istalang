@@ -1,0 +1,13 @@
+# Top-level declarations may appear in any order, but a constant defined through itself, directly
+# or through others, is refused (spec §5.1).
+
+const a = b
+#~^ 5027 `a`
+
+const b = c
+#~^ 5027 `b`
+
+const c = a
+#~^ 5027 `c`
+
+const d = 1

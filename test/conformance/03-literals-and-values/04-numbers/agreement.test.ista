@@ -1,0 +1,70 @@
+# Numeric producers agree on one representation, then each leaf is built in it, every call run
+# once: tuple items, branch results, generic arguments, generic struct fields and nullish
+# defaults; an overload prefers default numeric leaves, and a rejected candidate's destination
+# stays its own (spec §3.4, §4.2, §6.3).
+
+import Decimal from '/std/decimal'
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn pick<T>(a: T, b: T, c: T) -> T: b
+
+fn two(counter: &Int) -> 2: { counter += 1; 2 }
+
+fn first<T>(a: T, b: T) -> T: a
+
+fn leaves(d: Decimal, b: Bool) -> Bool:
+  let n = 0
+  const xs = [(two(&n), 1.234567890123456789), (d, d)]
+  const fromBranch = first(if b: 1.234567890123456789 else: 1, d)
+  const direct = pick(d, 1.234567890123456789, 1)
+  const x = if b: 1.234567890123456789 else: d
+  const y = if b: 2 else: d
+  xs[0].0.toString() == "2" and xs[0].1.toString() == "1.234567890123456789" and fromBranch.toString() == "1.234567890123456789" and x.toString() == direct.toString() and y.toString() == "2" and n == 1
+
+fn choose(xs: Array<Array<Float>>, tag: String) -> String: "wrong"
+
+fn choose(xs: Array<Array<Decimal>>, tag: Bool) -> String: xs[0][0].toString()
+
+fn reversedChoose(xs: Array<Array<Decimal>>, tag: Bool) -> String: xs[0][0].toString()
+
+fn reversedChoose(xs: Array<Array<Float>>, tag: String) -> String: "wrong"
+
+struct Box<T> { value: T }
+
+fn genericFields(d: Decimal) -> String:
+  const xs = [Box{value: 1}, Box{value: 1.234567890123456789}, Box{value: d}]
+  xs[1].value.toString()
+
+fn floats(xs: Array<Float>) -> Int: 1
+
+fn floats(xs: Array<Decimal>) -> Int: 2
+
+fn pairs(xs: (Int, Float)) -> Int: 1
+
+fn pairs(xs: (Float, Decimal)) -> Int: 2
+
+fn nested(xs: Array<Array<Float>>) -> Int: 1
+
+fn nested(xs: Array<Array<Decimal>>) -> Int: 2
+
+fn values(xs: Map<String, Float>) -> Int: 1
+
+fn values(xs: Map<String, Decimal>) -> Int: 2
+
+fn present(x: 2?) -> Float: x ?? 0.5
+
+fn exact(x: 2?) -> Decimal: x ?? 1.234567890123456789
+
+@Suite{"numeric agreement"}
+fn suite() -> Array<Test>: [
+  test("each leaf is built in the chosen representation, each call run once", fn(): assertEq(leaves(Decimal(3), true), true))
+  test("a rejected aggregate destination stays local to its candidate", fn(): assertEq(choose([[1.234567890123456789], [2]], true), "1.234567890123456789"))
+  test("a rejected aggregate destination stays local in the other order too", fn(): assertEq(reversedChoose([[1.234567890123456789], [2]], true), "1.234567890123456789"))
+  test("fresh generic struct fields are built in their joint representation", fn(): assertEq(genericFields(Decimal(3)), "1.234567890123456789"))
+  test(
+    "an overload prefers default numeric leaves"
+    fn(): assertEq((floats([1.5]), pairs((1, 1.5)), nested([[1.5], [2]]), values(["v": 1.5])), (1, 1, 1, 1))
+  )
+  test("a numeric optional payload is built only on its present branch", fn(): assertEq((present(2), present(none)), (2.0, 0.5)))
+  test("both nullish paths take the expected representation", fn(): assertEq((exact(2).toString(), exact(none).toString()), ("2", "1.234567890123456789")))
+]

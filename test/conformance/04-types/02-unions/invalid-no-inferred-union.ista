@@ -1,0 +1,18 @@
+# No union is inferred where neither producer holds the other (spec §4.2).
+
+fn same<T>(a: T, b: T) -> T: a
+
+fn mixed(c: Bool) -> Int:
+  const v = if c: 1 else: "a"
+  #~^ 5005 `"a"`
+  0
+
+fn mixedArrays(c: Bool, xs: Array<Int>, ys: Array<String>) -> Int:
+  const v = if c: xs else: ys
+  #~^ 5005 `ys`
+  0
+
+fn mixedSame(xs: Array<Int>, ys: Array<String>) -> Int:
+  _ = same(xs, ys)
+  #~^ 5100 `same(xs, ys)`
+  0

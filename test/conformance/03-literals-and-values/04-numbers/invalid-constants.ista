@@ -1,0 +1,58 @@
+# A stored value is converted only where written: an Int or a Float is not the Float or Decimal it
+# is returned as; a union of two fractional bases can't choose one for an integer; an integer a
+# Float or Decimal can't hold exactly is refused where it is built; and a value with a type, a
+# mutable binding, a call or a stored array has no source digits left (spec §3.4).
+
+import Decimal from '/std/decimal'
+import * as lib from './constants-lib'
+
+fn intAsFloat(n: Int) -> Float: n
+#~^ 5001 `n`
+
+fn floatAsDecimal(n: Float) -> Decimal: n
+#~^ 5001 `n`
+
+const ambiguous: Float | Decimal = 1
+#~^ 5222 `1`
+
+fn ambiguousPattern(x: Float | Decimal) -> Bool: x is 1
+#~^ 5222 `1`
+
+fn ambiguousImported(x: Float | Decimal) -> Bool: x is lib.one
+#~^ 5222 `one`
+
+fn floatLiteralType(x: 0.1): x
+#~^ 2001 `0.1`
+
+const inexact: Float = 9007199254740993
+#~^ 5032 `9007199254740993`
+
+fn takesFloat(x: Float): x
+
+fn inexactArgument(): takesFloat(9007199254740993)
+#~^ 5032 `9007199254740993`
+
+fn inexactComparison(x: Float) -> Bool: x == 9007199254740993
+#~^ 5032 `9007199254740993`
+
+const pastDecimal: Decimal = 1e999999999
+#~^ 5032 `1e999999999`
+
+const pastFloat: Float = 1e999999999
+
+fn annotated() -> Decimal: { const p: Float = 1.25; p }
+#~^ 5001 `{ const p: Float = 1.25; p }`
+
+fn mutable() -> Decimal: { let p = 1.25; p = 1.5; p }
+#~^ 5001 `{ let p = 1.25; p = 1.5; p }`
+
+fn called(): 1.25
+
+fn throughCall() -> Decimal: called()
+#~^ 5001 `called()`
+
+fn storedArray() -> Array<Float>: { const p = [1, 2]; p }
+#~^ 5001 `{ const p = [1, 2]; p }`
+
+fn wider<T in 1 | 2>(v: T) -> Float: v
+#~^ 5001 `v`

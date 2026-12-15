@@ -10,7 +10,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { specExamples } from '../../../test/spec-examples.ts';
-import { reportedOnce } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { textOf } from '../../foundation/text/span.ts';
 import { keywords } from '../syntax/tokens/words/keywords.ts';
 import { scannerDiagnostics } from './diagnostics.ts';
@@ -20,13 +19,11 @@ import {
   kindsAndTexts,
   lexemes,
   losslessnessViolations,
-  scanMalformed,
-  scannedPast,
   scanText,
   soleToken,
 } from './scan.test-kit.ts';
 
-const { tabIndentation, unexpectedCharacter } = scannerDiagnostics;
+const { unexpectedCharacter } = scannerDiagnostics;
 
 describe('totality and losslessness', () => {
   it('never throws and covers arbitrary UTF-16 text exactly', () => {
@@ -89,12 +86,6 @@ describe('comments and whitespace', () => {
       ['identifier', 'y'],
     ]);
   });
-
-  it('reports a byte order mark past the start of a file', () => {
-    expect(scanMalformed('x \uFEFF')).toEqual(
-      scannedPast(reportedOnce(unexpectedCharacter.code, '\uFEFF')),
-    );
-  });
 });
 
 describe('line starts', () => {
@@ -115,39 +106,7 @@ describe('line starts', () => {
   });
 });
 
-describe('tabs (§2.1)', () => {
-  it.each([
-    ['\tx', '\t'],
-    ['  \t  x', '\t'],
-  ])('reports a tab in the indentation of %j', (input, spanText) => {
-    expect(scanMalformed(input)).toEqual(scannedPast(reportedOnce(tabIndentation.code, spanText)));
-  });
-
-  it('reports one diagnostic per line, at the first tab', () => {
-    const scanned = scanText('\t\tx\n\ty');
-    expect(scanned.diagnostics.map((diagnostic) => diagnostic.span.start)).toEqual([0, 4]);
-  });
-
-  it.each([
-    ['between tokens', 'x\ty'],
-    ['on a comment-only line', '\t# note\nx'],
-    ['on a blank line', '\t\nx'],
-  ])('accepts a tab %s', (_, text) => {
-    expect(scanText(text).diagnostics).toEqual([]);
-  });
-});
-
 describe('unknown characters', () => {
-  it.each([
-    ['€', '€'],
-    ['😀', '😀'],
-    ['\\', '\\'],
-  ])('reports %j as one unexpected run', (input, spanText) => {
-    expect(scanMalformed(input)).toEqual(
-      scannedPast(reportedOnce(unexpectedCharacter.code, spanText)),
-    );
-  });
-
   it('groups a run of unknown characters into one token', () => {
     const scanned = scanText('€€😀¡ x');
     expect(kindsAndTexts(scanned)).toEqual([

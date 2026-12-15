@@ -1,0 +1,11 @@
+# A parameter takes each of `mut` and `esc` once, before its name, never a rest parameter's, and a
+# `&` parameter takes neither (spec §6.1, §7.3).
+
+fn twice(mut mut x: Int): ()
+#~^ 5185 `mut mut` #~^ 2143 `mut`
+
+fn rest(esc ...xs: Array<Int>): ()
+#~^ 2144 `esc`
+
+fn reference(mut x: &Int): ()
+#~^ 2145 `mut` #~^ 5185 `mut`

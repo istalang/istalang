@@ -1,14 +1,12 @@
 /**
  * Type grammar: every type form, trailing commas and line breaks inside brackets, `&T` only in a
- * parameter's type, the levels `|`, `&` and `-` bind at, the call-like and bare `any` and `keyof`,
- * and one diagnostic per malformed type.
+ * parameter's type, the levels `|`, `&` and `-` bind at, and the call-like and bare `any` and
+ * `keyof`. A malformed type's diagnostic is a conformance test (test/conformance/04-types/).
  */
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { reportedOnce } from '../../../foundation/diagnostics/diagnostic.test-kit.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
-import { parserDiagnostics } from '../diagnostics.ts';
 import {
   condition,
   dumpClean,
@@ -18,20 +16,9 @@ import {
   named,
   parseAs,
   part,
-  reported,
   typeBinder,
 } from '../parse.test-kit.ts';
 import { printType, typeShapeOf, typeTree } from './type-precedence.test-kit.ts';
-
-const {
-  expected,
-  misplacedReference,
-  operatorOperands,
-  removedBareStruct,
-  removedIsCondition,
-  unclosedBracket,
-  unionInsideAny,
-} = parserDiagnostics;
 
 describe('type forms', () => {
   it.each([
@@ -97,14 +84,6 @@ describe('union types', () => {
       { numRuns: 500 },
     );
   });
-
-  it.each([
-    ['A |', ''],
-    ['A | | B', '|'],
-    ['| A', '|'],
-  ])('reports %j once, a member missing', (text, spanText) => {
-    expect(reported('type', text)).toEqual(reportedOnce(expected.code, spanText));
-  });
 });
 
 describe('meets and differences (§4.2)', () => {
@@ -139,14 +118,6 @@ describe('meets and differences (§4.2)', () => {
       expect(dumpClean('type', text)).toBe(tree);
     },
   );
-
-  it.each([
-    ['A &', ''],
-    ['A -', ''],
-    ['A & | B', '|'],
-  ])('reports %j once, an operand missing', (text, spanText) => {
-    expect(reported('type', text)).toEqual(reportedOnce(expected.code, spanText));
-  });
 });
 
 describe('call-like `any(…)` and `keyof(…)` (§4.2)', () => {
@@ -165,21 +136,6 @@ describe('call-like `any(…)` and `keyof(…)` (§4.2)', () => {
   ])('reads %s', (text, tree) => {
     expect(dumpClean('type', text)).toBe(tree);
   });
-
-  it.each([
-    ['any(X, Y)', 'any(X, Y)', 'any(X & Y)'],
-    ['any()', 'any()', 'any(X)'],
-    ['keyof(S, Y)', 'keyof(S, Y)', 'keyof((S, Y))'],
-    ['keyof()', 'keyof()', 'keyof(S)'],
-  ])('reports %j once, suggesting the one operand', (text, spanText, suggestion) => {
-    expect(reported('type', text)).toEqual(reportedOnce(operatorOperands.code, spanText));
-    expect(parseAs('type', text).diagnostics[0]?.message).toContain(`'${suggestion}'`);
-  });
-
-  it('reports a union inside `any(…)` once, suggesting a union of `any`s', () => {
-    expect(reported('type', 'any(X | Y)')).toEqual(reportedOnce(unionInsideAny.code, 'X | Y'));
-    expect(parseAs('type', 'any(X | Y)').diagnostics[0]?.message).toContain("'any(X) | any(Y)'");
-  });
 });
 
 describe('a list of traits joined by `&`, after `extends` and inside `any(…)` alike (§8.1, §8.3)', () => {
@@ -197,18 +153,6 @@ describe('a list of traits joined by `&`, after `extends` and inside `any(…)` 
   ])('reads %s, each constraint as written', (text, tree) => {
     expect(dumpClean('type', text)).toBe(tree);
   });
-
-  it('reports the union in any(A | B) once', () => {
-    expect(reported('type', 'any(A | B)')).toEqual(reportedOnce(unionInsideAny.code, 'A | B'));
-    expect(parseAs('type', 'any(A | B)').diagnostics[0]?.message).toContain("'any(A) | any(B)'");
-  });
-
-  it.each(['any struct { a: Int }', 'any(struct { a: Int })', 'any({ a: Int } & B)'])(
-    'takes the struct type or shape in %j, reporting nothing',
-    (text) => {
-      expect(reported('type', text).codes).toEqual([]);
-    },
-  );
 });
 
 describe('bare `any` and `keyof` (§4.2)', () => {
@@ -255,17 +199,6 @@ describe('literal types', () => {
   ])('reads %s', (text, tree) => {
     expect(dumpClean('type', text)).toBe(tree);
   });
-
-  it.each([
-    ['1.5', '1.5'],
-    ['5d', '5d'],
-    ['none', 'none'],
-    ['-1.5', '1.5'],
-    ['-x', 'x'],
-    ['`t`', '`t`'],
-  ])('reports %j once: only a string, an integer or a bool is a type (§4.3)', (text, spanText) => {
-    expect(reported('type', text)).toEqual(reportedOnce(expected.code, spanText));
-  });
 });
 
 describe('anonymous struct types', () => {
@@ -300,62 +233,11 @@ describe('references (§7.3)', () => {
       `(ReferenceType (NamedType [Stack] [${named('T')}]))`,
     );
   });
-
-  it("reports '&T' anywhere else", () => {
-    expect(reported('type', '&Int')).toEqual(reportedOnce(misplacedReference.code, '&Int'));
-  });
-});
-
-describe('malformed types', () => {
-  it.each([
-    [',', expected.code, ','],
-    ['Map<String, int', unclosedBracket.code, '<'],
-    ['{ a Int }', expected.code, 'Int'],
-    ['{ a: Int b: Int }', expected.code, 'b'],
-    ['fn Int', expected.code, 'Int'],
-    ['struct', removedBareStruct.code, 'struct'],
-    ['(A, B', unclosedBracket.code, '('],
-  ])('reports %j once', (text, code, spanText) => {
-    expect(reported('type', text)).toEqual(reportedOnce(code, spanText));
-  });
-});
-
-describe('braces where a type stands (§8.1)', () => {
-  it.each([
-    'struct { [_]: Int }',
-    '{ a: Int, [_]: X & Y }',
-    'struct { a: Stringable }',
-    '{ a: struct { [_]: Int } }',
-  ])('parse every entry of %j, which only their site rules out', (text) => {
-    expect(reported('type', text)).toEqual({ codes: [], spanTexts: [] });
-  });
-});
-
-describe('the removed spellings (proposal 22)', () => {
-  it.each([
-    ['fn f<T is A>(): 1', 'fn f<T: A>(): 1'],
-    ['fn f<S in U is C>(): 1', 'fn f<S in U and C>(): 1'],
-    ['fn f<S: { a is C }>(): 1', 'fn f<S: { a: C }>(): 1'],
-    [
-      'type M<T> = match T:\n  case Box<infer V is C>: V\n  case _: 1',
-      'type M<T> = match T:\n  case Box<infer V: C>: V\n  case _: 1',
-    ],
-  ])("reports 'is' in %j once, read as its new spelling", (text, spelled) => {
-    expect(reported('module', text)).toEqual(reportedOnce(removedIsCondition.code, 'is'));
-    expect(dumpOf(parseAs('module', text))).toBe(dumpClean('module', spelled));
-  });
-
-  it("reports 'struct' alone once, read as '{}'", () => {
-    const text = 'type M<T> = match T:\n  case struct: 1\n  case _: 2';
-    expect(reported('module', text)).toEqual(reportedOnce(removedBareStruct.code, 'struct'));
-    expect(dumpOf(parseAs('module', text))).toBe(dumpClean('module', text.replace('struct', '{}')));
-  });
 });
 
 describe('a qualified type still being written', () => {
-  it('ends its path in a missing name after the dot, reported once', () => {
+  it('ends its path in a missing name after the dot', () => {
     expect(dumpOf(parseAs('type', 'time.'))).toBe('(NamedType [time <missing name>] [])');
-    expect(reported('type', 'time.')).toEqual(reportedOnce(expected.code, ''));
   });
 });
 

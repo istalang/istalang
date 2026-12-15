@@ -1,0 +1,181 @@
+# What an indented value builds is decided by its expected type and its entries: a nominal struct
+# with defaults, nested blocks, maps and arrays; an anonymous struct, an alias of one and a shared
+# struct through `new T:`; shorthand, a leading spread and a trailing struct comprehension; a map
+# of quoted keys, spreads and a later duplicate winning; a map keyed by a literal union and a
+# struct with a `default()`; arrays of items, nested items and keyed items; the one member of a
+# union it fits; and, untyped, an anonymous struct, a map or an array. Fields are evaluated in
+# written order, and top-level ones at compile time (spec §3.2).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Retry { times: Int = 3, backoffMs: Int = 200 }
+
+struct Service:
+  name: String
+  replicas: Int = 1
+  ports: Array<Int>
+  env: Map<String, String>
+  retry: Retry
+
+fn nominal() -> (String, Int, Array<Int>, String, String, Int, Int):
+  const api = Service:
+    name: "api"
+    ports:
+      - 80
+      - 443
+    env:
+      "LOG_LEVEL": "debug"
+      "x-region": "eu"
+    retry:
+      backoffMs: 500
+  (api.name, api.replicas, api.ports, api.env["LOG_LEVEL"], api.env["x-region"], api.retry.times, api.retry.backoffMs)
+
+type Point = { x: Int, y: Int }
+
+shared struct Counter { count: Int, tag: String = "c" }
+
+fn anonymousAndShared() -> String:
+  const p1 = Point:
+    y: 20, x: 10
+  const p2: { x: Int, y: Int } =
+    x: 5, y: 6
+  const c = new Counter:
+    count: 42
+  c->count += p1.x + p2.y
+  `${c->count}:${c->tag}`
+
+struct Scores { a: Int, b: Int, c: Int }
+
+fn shorthandSpreadComprehension() -> (Int, Int, Int, Int, Int, Int):
+  const a = 10
+  const base = Scores:
+    a
+    b: 20, c: 30
+  const updated = Scores:
+    ...base
+    b: 25
+  const rest = struct{b: 2, c: 3}
+  const comp = Scores:
+    a: 1
+    for k, v in ...rest: [k]: v * 10
+  (updated.a, updated.b, updated.c, comp.a, comp.b, comp.c)
+
+fn step(log: &Array<String>, label: String, value: Int) -> Int: { log.push(label); value }
+
+fn writtenOrder() -> (Array<String>, Int, Int):
+  let log: Array<String> = []
+  const s =
+    second: step(&log, "second", 2)
+    first: step(&log, "first", 1)
+  (log, s.first, s.second)
+
+fn quotedKeys() -> (String, String, String, String, Int):
+  const base: Map<String, String> =
+    "LOG_LEVEL": "info", "for": "loop"
+  const env: Map<String, String> =
+    ...base
+    "LOG_LEVEL": "debug"
+    "host": "prod.internal"
+    "dup": "first", "dup": "second"
+  (env["LOG_LEVEL"], env["for"], env["host"], env["dup"], env.size())
+
+type EnvKey = "region" | "tier"
+
+struct Dict { entries: Map<String, Int> }
+
+fn Dict.default() -> Dict: Dict{entries: [:]}
+
+fn op_setIndex(self: &Dict, key: String, value: Int): self.entries[key] = value
+
+fn literalKeysAndDefaults() -> (Bool, Int, Int):
+  const m: Map<EnvKey, Int> =
+    "region": 1, "tier": 2
+  const same: Map<EnvKey, Int> = ["region": 1, "tier": 2]
+  const d: Dict =
+    entries:
+      "alpha": 10, "beta": 20
+  (m == same, m.size(), d.entries["alpha"] + d.entries["beta"])
+
+fn arrays() -> (Array<Int>, Int, String, Int, Bool):
+  const extra = [10, 20]
+  const nums: Array<Int> =
+    - 1
+    - -1
+    - ...extra
+  const grid: Array<Array<Int>> =
+    -
+      - 1
+      - 2
+    - [3, 4]
+  const rows: Array<{ name: String, port: Int, meta: { ok: Bool } }> =
+    - name: "api"
+      port: 80
+      meta:
+        ok: true
+    - name: "worker"
+      port: 90
+      meta:
+        ok: false
+  (nums, grid[0][1] + grid[1][0], rows[0].name, rows[1].port, rows[0].meta.ok)
+
+struct Settings { retries: Int, region: String }
+
+struct Entry<S: {}, K in keyof(S)> { key: K, value: S[K] }
+
+type AnyEntry = Entry<Settings, "retries"> | Entry<Settings, "region">
+
+fn unionMember() -> (String, String, Bool):
+  const e: AnyEntry = Entry:
+    key: "region", value: "eu"
+  const u1: Settings | Array<Int> =
+    retries: 3, region: "us"
+  const u2: Settings | Array<Int> =
+    - 7
+    - 8
+  const opt: Settings? =
+    retries: 1, region: "ap"
+  const matched = match e:
+    case Entry<Settings, "region">{value}: value
+    case Entry<Settings, "retries">{value}: `${value}`
+  (matched, opt?.region ?? "none", u2 is Array<Int>)
+
+const untypedStruct =
+  x: 1, y: "two"
+
+const untypedMap =
+  "x": 1, "y": 2
+
+const untypedArray =
+  - 1
+  - 2
+
+fn untyped() -> ({ x: Int, y: String }, Map<String, Int>, Array<Int>): (untypedStruct, untypedMap, untypedArray)
+
+struct Pair { a: Int, b: Int = 5 }
+
+const first = Pair:
+  a: 2
+
+const table =
+  "k": first
+
+const items: Array<Pair> =
+  - first
+  - a: 10
+
+@Suite{"indented values by type"}
+fn suite() -> Array<Test>: [
+  test("a nominal struct takes defaults, nested blocks, maps and arrays", fn(): assertEq(nominal(), ("api", 1, [80, 443], "debug", "eu", 3, 500)))
+  test("an anonymous struct, an alias of one and a shared struct through new T:", fn(): assertEq(anonymousAndShared(), "58:c"))
+  test("shorthand names, a leading spread and a trailing struct comprehension", fn(): assertEq(shorthandSpreadComprehension(), (10, 25, 30, 1, 20, 30)))
+  test("fields are evaluated in written order, stored in declared order", fn(): assertEq(writtenOrder(), (["second", "first"], 1, 2)))
+  test("a map of quoted keys, spreads and a later duplicate winning", fn(): assertEq(quotedKeys(), ("debug", "loop", "prod.internal", "second", 4)))
+  test("a map keyed by a literal union, and a struct with a default() built as a struct", fn(): assertEq(literalKeysAndDefaults(), (true, 2, 30)))
+  test("arrays of items, glued negatives, spreads, nested items and keyed items", fn(): assertEq(arrays(), ([1, -1, 10, 20], 5, "api", 90, true)))
+  test("the one member of an expected union the value fits", fn(): assertEq(unionMember(), ("eu", "ap", true)))
+  test(
+    "an untyped one is an anonymous struct, a map or an array by its entries"
+    fn(): assertEq(untyped(), (struct{x: 1, y: "two"}, ["x": 1, "y": 2], [1, 2]))
+  )
+  test("top-level ones are computed at compile time", fn(): assertEq(items[0].a + items[0].b + items[1].a + table["k"].b, 22))
+]

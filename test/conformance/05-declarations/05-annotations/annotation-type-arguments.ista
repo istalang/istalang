@@ -1,0 +1,10 @@
+# An annotation names a struct with type arguments before the item on its line, whatever the
+# item's head (spec §5.5).
+
+struct Tag<T>
+
+@Tag<Int> fn plain() -> Int: 1
+
+@Tag<Int> ista fn ofIsta() -> Int: 1
+
+@Tag<Int> ista async fn later() -> Int: 1

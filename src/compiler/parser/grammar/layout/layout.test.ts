@@ -1,19 +1,14 @@
 /**
  * Layout (§2.1, §10.1): indented and one-line bodies, `;` between statements, `{…}`
  * blocks with layout inside them even within parentheses, and annotations on their own lines.
- * Each layout rule broken once costs one diagnostic at the offending token, and the declarations
- * after it still parse.
+ * A layout rule broken is a conformance test
+ * (test/conformance/02-lexical-structure/01-source-text/).
  */
 
 import { describe, expect, it } from 'vitest';
-import {
-  reportedNothing,
-  reportedOnce,
-} from '../../../../foundation/diagnostics/diagnostic.test-kit.ts';
 import type { Module } from '../../../syntax/declarations/index.ts';
 import { spanIn } from '../../../syntax/tree/positions.ts';
-import { dump, handMadeSpan } from '../../../syntax/tree/tree.test-kit.ts';
-import { parserDiagnostics } from '../../diagnostics.ts';
+import { dump } from '../../../syntax/tree/tree.test-kit.ts';
 import {
   block,
   bodyOf,
@@ -23,24 +18,8 @@ import {
   lines,
   moduleOf,
   parseAs,
-  reported,
   expressionStatement as statement,
 } from '../../parse.test-kit.ts';
-
-const {
-  expected,
-  unexpectedIndent,
-  inconsistentDedent,
-  expectedIndentedBlock,
-  semicolonAfterInlineBody,
-  blockWithoutSemicolon,
-  commaBetweenStatements,
-  topLevelStatement,
-  declarationInBlock,
-  danglingAnnotation,
-  invalidAnnotation,
-  misplacedAnnotation,
-} = parserDiagnostics;
 
 describe('bodies', () => {
   it.each([
@@ -67,10 +46,6 @@ describe('bodies', () => {
     ],
   ])('parses %s', (_name, text, tree) => {
     expect(dumpClean('statement', text)).toBe(tree);
-  });
-
-  it('measures a tab-indented line like any other, leaving the tab to the scanner', () => {
-    expect(reported('module', lines('fn f():', '\ta', '\tb')).codes).toEqual([]);
   });
 
   it('skips blank lines and comment lines inside a block', () => {
@@ -107,16 +82,6 @@ describe('if chains (§10.1)', () => {
     expect(dumpClean('statement', lines('if a: if b: 1', 'else: 2'))).toBe(
       statement(ifThen('a', block(statement(ifThen('b', bodyOf('1'), bodyOf('2')))))),
     );
-  });
-
-  it('keeps a line it crossed to when speculation fails', () => {
-    const text = lines('fn f():', '    x, if c: a', '    else: b');
-    expect(reported('module', text)).toEqual(reportedOnce(commaBetweenStatements.code, ','));
-  });
-
-  it('leaves an else at another column to the enclosing block', () => {
-    const text = lines('fn f():', '    if a:', '        1', 'else: 2');
-    expect(reported('module', text)).toEqual(reportedOnce(expected.code, 'else'));
   });
 });
 
@@ -198,73 +163,17 @@ describe('annotations', () => {
     expect(dumpClean('module', text)).toBe(
       '(Module [(ExternStructDeclaration _ S [(TypeBinder _ T _ _)] [] [] [(Annotation (TypeApplication Holds [(NamedType [T] [])])) (Annotation (StructLiteral (NamedType [Keeps] [(TupleType [(NamedType [A] []) (NamedType [B] [])])]) [(FieldInitializer x 1)]))])])',
     );
-    expect(reported('module', lines('@Holds<T>(1)', 'fn f(): 1'))).toEqual(
-      reportedOnce(invalidAnnotation.code, 'Holds<T>(1)'),
-    );
   });
 
   it('read type arguments before their item on its line, which no comparison goes on with', () => {
     expect(dumpClean('module', 'struct S<T> { @Tag<T> a: T }')).toBe(
       '(Module [(StructDeclaration S [(TypeBinder _ T _ _)] [(DeclaredField a (NamedType [T] []) _ [(Annotation (TypeApplication Tag [(NamedType [T] [])]))])] [])])',
     );
-    for (const item of ['fn f(): 1', 'ista fn f(): 1', 'async fn f(): 1']) {
-      expect(reported('module', `@Tag<Int> ${item}`)).toEqual(reportedNothing);
-    }
   });
 
   it("widen their item's span over them, a function's over its header", () => {
     const parsed = parseAs('module', lines('@A', 'fn f(): 1'));
     const [item] = (parsed.node as Module).items;
     expect(item && spanIn(parsed, item.span)).toEqual({ start: 0, end: '@A\nfn f():'.length });
-  });
-});
-
-describe('layout errors', () => {
-  const after = 'fn ok(): 1';
-
-  it.each([
-    ['an unexpected indent', lines('fn f():', '    a', '        b'), unexpectedIndent, 'b'],
-    ['an indented first declaration', '  fn f(): 1', unexpectedIndent, 'fn'],
-    ['an inconsistent dedent', lines('fn f():', '        a', '    b'), inconsistentDedent, 'b'],
-    ['a missing body', 'fn f():', expectedIndentedBlock, ''],
-    [
-      "';' after a one-line body",
-      lines('fn f():', '    if x: a; b'),
-      semicolonAfterInlineBody,
-      ';',
-    ],
-    [
-      "a one-line block without ';'",
-      lines('fn f():', '    x = { a }'),
-      blockWithoutSemicolon,
-      '{ a }',
-    ],
-    ['a top-level statement', 'a = 1', topLevelStatement, 'a = 1'],
-    [
-      'a declaration inside a block',
-      lines('fn f():', '    struct S { a: Int }'),
-      declarationInBlock,
-      'struct S { a: Int }',
-    ],
-    [
-      'an annotation followed by nothing',
-      lines('fn f():', '    @Waypoint{"a"}'),
-      danglingAnnotation,
-      '@Waypoint{"a"}',
-    ],
-    [
-      'an annotation on a match case',
-      lines('fn f():', '    match x:', '        @A', '        case 1: 2'),
-      misplacedAnnotation,
-      '@A',
-    ],
-  ])('reports %s once and parses on', (_name, text, diagnostic, spanText) => {
-    const source = lines(text, after);
-    expect(reported('module', source)).toEqual(reportedOnce(diagnostic.code, spanText));
-    const parsed = parseAs('module', source);
-    const { items } = parsed.node as Module;
-    expect(dump(parsed, items.at(-1) ?? { kind: 'Missing', span: handMadeSpan(0) })).toBe(
-      functionOf('ok', bodyOf('1')),
-    );
   });
 });

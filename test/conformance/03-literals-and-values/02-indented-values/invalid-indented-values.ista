@@ -1,0 +1,119 @@
+# An indented value opens only after `=`, `return`, an entry's `:` or an item's `-`, on the lines
+# below its opening; its lines are entries or items as its first line decides, a struct
+# comprehension comes last and alone of its kind, and an item's `-` stands apart from its value.
+# Each break of these is reported (spec §3.2).
+
+struct Config { retries: Int = 0, region: String = "" }
+
+struct Service { name: String }
+
+struct C { b: Int = 0 }
+
+struct Settings { extra: Int = 0 }
+
+fn labelled():
+  Config:
+  #~^ 2130 `Config`
+    const x = 1
+
+const gluedDash =
+  -1
+  #~^ 2042 `-1`
+
+const doubleDash =
+  - - 1
+  #~^ 2041 `-`
+
+const positional = C:
+  42
+  #~^ 2001 `42`
+
+const parenthesized = C:
+  (positional)
+  #~^ 2001 `(`
+
+const templateKey =
+  `key`: 1
+  #~^ 2001 `` `key` ``
+
+const sameLine = Config: retries: 3
+#~^ 2040 `retries` #~^ 2010 ``  ``
+
+const lambdaBlock = fn(x: Int):
+#~^ 2001 ``  ``
+  name: x
+  #~^ 2008 `name` #~^ 2130 `name:` #~^ 2013 `x`
+
+fn wrap(s: Service) -> Service: s
+
+const inParentheses = wrap(Service:
+  name: "api"
+  #~^ 4000 `name` #~^ 2001 `:`
+)
+
+const inBrackets = [Service:
+#~^ 5011 `Service`
+  name: "api"
+  #~^ 4000 `name` #~^ 2001 `:`
+]
+
+fn comprehensionFirst(rest: Settings):
+  _ = Settings:
+    for k, v in ...rest: [k]: v
+    #~^ 5015 `k`
+    extra: 1
+    #~^ 2032 `extra: 1`
+
+fn besideSpread(base: Settings, rest: Settings):
+  _ = Settings:
+    ...base
+    #~^ 2032 `...base`
+    for k, v in ...rest: [k]: v
+
+const itemAmongKeys =
+  a: 1
+  - 2
+  #~^ 2048 `- 2`
+
+const keyAmongItems =
+  - 1
+  a: 2
+  #~^ 2049 `a: 2`
+
+const quotedAmongNames =
+  a: 1
+  "b": 2
+  #~^ 2051 `"b": 2`
+
+const quotedBelowType = C:
+  "b": 2
+  #~^ 2051 `"b": 2`
+
+const itemBelowType = C:
+  - 2
+  #~^ 2048 `- 2`
+
+const nameAmongQuoted =
+  "a": 1
+  b: 2
+  #~^ 2052 `b: 2`
+
+fn comprehensionInMap(rest: Settings):
+  _ =
+    "a": 1
+    for k, v in ...rest: [k]: v
+    #~^ 2053 `for k, v in ...rest: [k]: v`
+
+const missingBlock: Config =
+#~^ 2010 ``  ``
+const afterMissing = 1
+
+const dedented = Config:
+    retries: 3
+  region: "eu"
+  #~^ 2009 `region`
+
+const indented = Config:
+  retries: 3
+    region: "eu"
+    #~^ 2008 `region`

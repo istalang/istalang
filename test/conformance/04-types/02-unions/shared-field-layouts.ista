@@ -1,0 +1,57 @@
+# A shared field is found by name in whichever member the value is, wherever each member stores
+# it, and a test of it narrows through `is not`, an early return, `and` and `or`, a loop's element,
+# a tuple's item and a field path; a field of different types reads as their union (spec §4.2).
+# This module checks clean.
+
+struct Tagged { tag: Int, v: Int }
+
+struct Mixed { v: Int, tag: String }
+
+struct Circle { kind: "circle", r: Float }
+
+struct Rect { w: Float, kind: "rect" }
+
+struct Arc { h: Float, n: Int, kind: "arc" | "circle" }
+
+struct Frame { shape: Circle | Rect }
+
+struct Bag<T> { v: T }
+
+fn narrows1(x: Circle | Rect) -> Float:
+  if x.kind is not "circle": x.w else: x.r
+
+fn narrows2(x: Circle | Rect) -> Float:
+  if x.kind is "rect": return x.w
+  x.r
+
+fn narrows3(x: Circle | Rect) -> Float:
+  if x.kind is not "circle": return x.w
+  x.r
+
+fn narrows4(x: Circle | Rect) -> Bool: x.kind is "circle" and x.r > 1.0
+
+fn narrows5(x: Circle | Rect) -> Bool: x.kind is "rect" or x.r > 1.0
+
+fn narrows6(x: Circle | Rect | Arc) -> String: if x.kind is not "rect": x.kind else: "rect"
+
+fn narrows7(f: Frame) -> Float:
+  if f.shape.kind is "circle": f.shape.r else: f.shape.w
+
+fn narrows8(t: (Circle | Rect, Int)) -> Float:
+  if t.0.kind is "circle": t.0.r else: 0.0
+
+fn narrows9(xs: Array<Circle | Rect>) -> Float:
+  let t = 0.0
+  for x in xs:
+    if x.kind is "circle": t += x.r else: t += x.w
+  t
+
+fn narrows10<S: { kind: "circle", r: Float } | { w: Float, kind: "rect" }>(s: S) -> Float:
+  if s.kind is not "circle": s.w else: s.r
+
+fn narrows11<S: Circle | Rect>(s: S) -> Float:
+  if s.kind is "circle": s.r else: s.w
+
+fn narrows12(x: Tagged | Mixed) -> Int | String: x.tag
+
+fn narrows13(x: Bag<Int> | Bag<String>) -> Int | String: x.v

@@ -1,0 +1,56 @@
+# `none` is `None` with no expected type; a literal type or a union of literals of one base fits
+# that base; values of literal types meeting with no expected type agree on their base; `==` and
+# `!=` take either operand fitting the other's type; and `a < 1 > (b)` with a literal or union type
+# argument is a generic call (spec §4.3).
+
+import toUpperCase from '/std/strings'
+import assertEq, Suite, Test, test from '/std/testing'
+
+type Status = "draft" | "sent" | "failed"
+
+fn noneAlone() -> Bool:
+  const x = none
+  x == none
+
+fn intoBase() -> String:
+  const s: Status = "draft"
+  const n: -1 | 42 = -1
+  const b: true = true
+  const upper = s.toUpperCase() + "!"
+  const sum = n + 10
+  `${upper}:${sum}:${not b}`
+
+fn agreeOnBase() -> String:
+  const k1: "a" = "a"
+  const k2: "b" = "b"
+  const xs = [k1, k2]
+  const branch = if true: k1 else: k2
+  const comp = [for x in xs: k1]
+  `${xs[0]}:${xs[1]}:${branch}:${comp.length()}`
+
+fn equality() -> String:
+  const s: Status = "draft"
+  const name: String = "draft"
+  const other: String = "archived"
+  const one: 1 = 1
+  const n: Int = 1
+  `${s == name}:${s != other}:${name == s}:${one == n}`
+
+fn pick<T in 1 | 2>(x: T) -> Int: x
+
+fn either<T>(x: T) -> String:
+  "called"
+
+fn genericCalls() -> String:
+  const c1 = pick<1>(1)
+  const c2 = either<Int | String>("ok")
+  `${c1}:${c2}`
+
+@Suite{"literal bases"}
+fn suite() -> Array<Test>: [
+  test("none is None with no expected type", fn(): assertEq(noneAlone(), true))
+  test("a literal type or a union of literals fits its base", fn(): assertEq(intoBase(), "DRAFT!:9:false"))
+  test("literal types meeting with no expected type agree on their base", fn(): assertEq(agreeOnBase(), "a:b:a:2"))
+  test("== and != take either operand fitting the other's type", fn(): assertEq(equality(), "true:true:true:true"))
+  test("a < 1 > (b) and a < Int | String > (b) are generic calls", fn(): assertEq(genericCalls(), "1:called"))
+]

@@ -1,0 +1,6 @@
+# Branches giving one generic type agree on its arguments, each taking what the others decide
+# (spec §4.3). This module checks clean.
+
+fn either(c: Bool) -> Result<Int, String>:
+  const r = if c: Ok(1) else: Err("no")
+  r

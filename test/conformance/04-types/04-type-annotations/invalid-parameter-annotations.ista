@@ -1,0 +1,4 @@
+# A declared function's parameter is annotated, unless a default gives its type (spec §4.4).
+
+fn bare(x) -> Int: 1
+#~^ 5129 `x`

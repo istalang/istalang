@@ -1,0 +1,22 @@
+# An annotation applies to the next item; one followed by nothing, one on a `match` case and one
+# written as a call rather than a struct or a struct literal are each reported once (spec §5.5).
+
+struct Note { name: String }
+
+struct Holds<T>
+
+struct A
+
+fn dangling():
+    @Note{"a"}
+    #~^ 2015 `@Note{"a"}`
+
+fn onCase(x: Int) -> Int:
+    match x:
+        @A
+        #~^ 2016 `@A`
+        case _: 2
+
+@Holds<Int>(1)
+#~^ 2017 `Holds<Int>(1)` #~^ 5104 `Holds<Int>(1)`
+fn called(): 1

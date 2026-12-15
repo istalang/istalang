@@ -1,0 +1,9 @@
+# Operators the precedence table leaves unordered can't be mixed without parentheses, as `??` with
+# `and` or `or`; and a prefix operator binding more loosely than the operator around it is
+# parenthesized (spec §10.3).
+
+fn mixed(a: Bool?, b: Bool) -> Bool: a ?? b and true
+#~^ 2003 `b and true`
+
+fn looser(a: Bool, b: Bool) -> Bool: a == not b
+#~^ 2005 `not`

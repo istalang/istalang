@@ -1,0 +1,105 @@
+# A difference takes a literal argument fitted as its call settles it, never widened first: through a
+# one-element tuple, a String one, a receiver, a scalar receiver, a pair and a meet another argument
+# decides; a receiver of literals widens and infers as an argument does and agrees with one beside
+# it; a pair of literals goes where a union holds the difference, several differences, or a
+# declared one; a one-element tuple's element is built where its conversion's type is expected; a
+# function taking the left side goes where one taking the difference is expected; and a field is
+# written where the right side holds no tuple (spec §4.2, §4.3, §4.5, §6.2). This module checks
+# clean.
+
+fn f1(c: Int - 0) -> Int: 0
+
+fn call1(x: Int) -> Int: f1((1,))
+
+fn f2(c: String - "") -> Int: 0
+
+fn call2(x: Int) -> Int: f2(("a",))
+
+fn m3(self: Int - 0) -> Int: 0
+
+fn call3(x: Int) -> Int: (1,).m3()
+
+fn m4(self: Int - 0) -> Int: 0
+
+fn call4(x: Int) -> Int: 1.m4()
+
+fn f5(d: (Int, Int) - (0, 0)) -> Int: 0
+
+fn call5(x: Int) -> Int: f5((1, 2))
+
+fn f6<T>(x: (Int, Int) & T, y: T) -> Int: 0
+
+fn call6(x: Int) -> Int: f6((1, 2), (3, 4))
+
+fn first7<A, B>(self: (A, B)) -> A: self.0
+
+fn call7() -> Int:
+  const y = (1, 2).first7()
+  const m = [y: 1]
+  m[3]
+
+fn id8<T>(self: T) -> T: self
+
+fn call8() -> Int:
+  const y = (1, 2).id8()
+  const m = [y: 1]
+  m[(3, 4)]
+
+fn takes(m: Map<(Int, Int), Int>) -> Int: 0
+
+fn keyed9<T>(self: T) -> Map<T, Int>: [:]
+
+fn call9() -> Int: takes((1, 2).keyed9())
+
+fn keyed10<T>(self: T) -> Map<T, Int>: [:]
+
+fn call10() -> Int: takes(keyed10((1, 2)))
+
+fn first11<T>(self: T, y: T) -> T: self
+
+fn call11() -> (Int, Int): (1, 2).first11((3, 4))
+
+fn f12(d: ((Int, Int) - (0, 0)) | (String, String)) -> Int: 0
+
+fn call12() -> Int: f12((1, 2))
+
+fn f13(d: ((Int, Int) - (0, 0)) | (Int, String)) -> Int: 0
+
+fn call13() -> Int: f13((1, 2))
+
+fn f14(d: ((Int, Int) - (0, 0)) | ((String, String) - ("", ""))) -> Int: 0
+
+fn call14() -> Int: f14(("a", "b"))
+
+fn f15(d: ((Int, Int) - (0, 0)) | ((Int, String) - (0, ""))) -> Int: 0
+
+fn call15() -> Int: f15((0, "a"))
+
+fn f16(d: ((Int, Int) - (0, 0)) | String) -> Int: 0
+
+fn call16() -> Int: f16((1, 2))
+
+fn tupled17(code: (Int,) - (0,)) -> Int: code.0
+
+fn call17() -> Int:
+  const c: (Int,) - (0,) = 3
+  0
+
+fn declaredPair() -> Int:
+  const d: (Int, Int) - (0, 0) = (1, 2)
+  0
+
+fn builtElement() -> Int:
+  const c: Array<Int> = ([],)
+  0
+
+fn h18(f: fn(Int - 0) -> Int) -> Int: f(1)
+
+fn id18(n: Int) -> Int: n
+
+fn g() -> Int: h18(id18)
+
+fn writes<T: { a: exactly Int }>(x: T? - None) -> T? - None:
+  let y = x
+  y.a = 1
+  y

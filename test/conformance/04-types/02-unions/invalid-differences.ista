@@ -1,0 +1,141 @@
+# A difference refuses a value its right side holds wherever a difference is expected: a literal,
+# a value that may be one, one into a constant, a field or a payload, one a conversion makes, the
+# right side of an `any`, `none` into `T - None` at `Int?`, and a pair or a tuple the difference over
+# a tupling element takes out; a union of literals takes no one-element tuple conversion; a `let`
+# holds it as written; its items are read-only, as a write could make a value its right side holds;
+# a literal receiver of a function changing it is no place; and a function meeting one side of a
+# function meet, or taking a difference where its left side is passed, is refused (spec §4.2, §4.5,
+# §6.2).
+
+fn retryable1(code: Int - 0) -> Bool: code >= 500
+
+fn mayBeOne(n: Int) -> Bool: retryable1(n)
+#~^ 5001 `n`
+
+fn retryable2(code: Int - 0) -> Bool: code >= 500
+
+fn tupledZero() -> Bool: retryable2((0,))
+#~^ 5001 `(0,)`
+
+fn retryable3(code: Int - 0) -> Bool: code >= 500
+
+fn tupledValue(t: (Int,)) -> Bool: retryable3(t)
+#~^ 5001 `t`
+
+fn tupled4(code: (Int,) - (0,)) -> Int: code.0
+
+fn tupledLiteral() -> Int: tupled4(0)
+#~^ 5001 `0`
+
+fn f5(c: Int - 0) -> Int: 0
+
+fn literalTakenOut() -> Int: f5((0,))
+#~^ 5001 `(0,)`
+
+fn f6(d: (Int, Int) - (0, 0)) -> Int: 0
+
+fn pairTakenOut() -> Int: f6((0, 0))
+#~^ 5001 `(0, 0)`
+
+fn m7(self: &Int) -> Int: 0
+
+fn changedScalar() -> Int: 1.m7()
+#~^ 5210 `1`
+
+fn m8(self: &(Int, Int)) -> Int: 0
+
+fn changedPair() -> Int: (1, 2).m8()
+#~^ 5210 `(1, 2)`
+
+fn f9(d: ((Int,), Int) - ((0,), 0)) -> Int: 0
+
+fn tuplingElement() -> Int: f9((0, 0))
+#~^ 5001 `(0, 0)`
+
+fn f10(d: ((Int, Int) - (0, 0)) | (String, String)) -> Int: 0
+
+fn unionTakenOut() -> Int: f10((0, 0))
+#~^ 5001 `(0, 0)`
+
+fn f11(d: ((Int, Int) - (0, 0)) | (Int, String)) -> Int: 0
+
+fn unionBesideIntTakenOut() -> Int: f11((0, 0))
+#~^ 5001 `(0, 0)`
+
+fn f12(d: ((Int, Int) - (0, 0)) | ((String, String) - ("", ""))) -> Int: 0
+
+fn severalTakenOut() -> Int: f12(("", ""))
+#~^ 5001 `("", "")`
+
+fn unionOfLiterals() -> Int:
+  const k: 1 | 2 = 1
+  const c: Int - 0 = (k,)
+  #~^ 5001 `(k,)`
+  0
+
+fn heldByLet(x: (Int, Int) - (0, 0)) -> Int:
+  let y = x
+  #~^ 5009 `y`
+  const s: String = y
+  #~^ 5001 `y`
+  1
+
+fn writesItem(x: (Int, Int) - (0, 0)) -> (Int, Int) - (0, 0):
+  let y = x
+  #~^ 5009 `y`
+  y.0 = 0
+  #~^ 5153 `y.0`
+  y
+
+fn writesNested(x: ((Int, Int), Int) - ((0, 0), Int)) -> ((Int, Int), Int) - ((0, 0), Int):
+  let y = x
+  #~^ 5009 `y`
+  y.0.1 = 0
+  #~^ 5153 `y.0`
+  y
+
+fn retryableInt13(code: Int - 0) -> Int: 1
+
+fn literalArgument() -> Int: retryableInt13(0)
+#~^ 5001 `0`
+
+fn intoConstant() -> Int:
+  const b: Int - 0 = 0
+  #~^ 5001 `0`
+  1
+
+struct F { code: Int - 0 }
+
+fn intoField() -> F: F{code: 0}
+#~^ 5001 `0`
+
+enum Outcome:
+  Failed(code: Int - 0)
+  Done
+
+fn intoPayload() -> Outcome: Outcome.Failed(code: 0)
+#~^ 5001 `0`
+
+fn f14(x: any(Stringable) - Int) -> Int: 1
+
+fn rightOfAny() -> Int: f14(5)
+#~^ 5001 `5`
+
+fn p15<T>(x: T - None) -> T: x
+
+fn noneAtOptional() -> Int?: p15<Int?>(none)
+#~^ 5001 `none`
+
+fn apply16(f: (fn(Int) -> Int?) & (fn(String) -> Int)) -> Int: f(1)
+
+fn one16(v: Int) -> Int?: v
+
+fn oneSide() -> Int: apply16(one16)
+#~^ 5001 `one16`
+
+fn h17(f: fn(Int) -> Int) -> Int: f(0)
+
+fn nz17(n: Int - 0) -> Int: n
+
+fn takesDifference() -> Int: h17(nz17)
+#~^ 5001 `nz17`

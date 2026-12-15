@@ -1,0 +1,10 @@
+# `any` takes a struct type or a shape, bare or in parentheses, and met with a trait (spec §8.3,
+# §8.6).
+
+trait B {}
+
+fn bare(x: any struct { a: Int }) -> Int: x.a
+
+fn called(x: any(struct { a: Int })) -> Int: x.a
+
+fn met(x: any({ a: Int } & B)) -> Int: x.a
