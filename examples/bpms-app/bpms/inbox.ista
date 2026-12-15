@@ -51,7 +51,7 @@ ista async fn ask<P: Encodable, S, D: Encodable & Decodable>(
   const answers = Inbox.create<json.Json>()
   _open->asks[key] = answers
   const forget = onExit { _ = _open->asks.delete(key) }
-  const run = runtime.keyOf(form.run) ?? panic("A form is wired by a top-level function, which has a key.")
+  const run = runtime.keyOf(form.run) ?? panic("A form is wired by a top-level function.")
   const item = _file(key, to, run, json.encode(params), title, due)
   const answer = await answers.receive()
   match json.decode<Answer<D>>(answer):
@@ -59,9 +59,9 @@ ista async fn ask<P: Encodable, S, D: Encodable & Decodable>(
     case Err(error): panic(error.message)
 
 # The host's door, which it calls in the case's context: an answer the form's `Check` accepted,
-# for the ask filed under `key`. The build exports `door` (`--const /lib/bpms/inbox.door`), so a
-# host reads its key from the interface beside the app's wiring, never from out of band. True when it took the ask; false once answered or
-# withdrawn.
+# for the ask filed under `key`. True when it took the ask; false once answered or withdrawn. The
+# build exports `door` (`--const /lib/bpms/inbox.door`), so a host reads its key from the
+# interface beside the app's wiring, never from out of band.
 ista fn deliver(key: String, esc answer: json.Json) -> Bool:
   match _open->asks.get(key):
     case None: false

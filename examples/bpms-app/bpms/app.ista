@@ -1,11 +1,11 @@
 # An app's wiring: one typed value, `const app = App: …` in the app's `app.ista`, a compile-time
-# value (§5.1) the host reads from the build's interface (`ista build --interface … --const app`).
+# value (§5.1) the host reads from the build's interface (`ista build … --const app`).
 #
 # Each section is a struct of named wirings, so a wiring's name is its field's and its types are
 # checked where it is written: a service's form gives exactly the data its workflow takes. Every
-# function a wiring holds is a top-level function the host starts or calls by its start key (§17.3),
-# which the interface writes in its place. A gate, `who`, is a fixed value: role names, each
-# checked by the host against an `extern <name>: Role` the interface lists.
+# function a wiring holds is a top-level function the host starts or calls by its start key
+# (§17.3), which the interface writes in its place. A gate, `who`, is a fixed value: role names,
+# each checked by the host against an `extern <name>: Role` the interface lists.
 
 import Time from '/std/time'
 import * as ui from './ui'

@@ -27,7 +27,8 @@ ista fn cancel(by: Viewer, reason: String):
   cancels.send(Cancel{by: by.person, reason})
 
 # How the wait for the approver ended.
-# `Cancelled` shares its name with the prelude's struct, so it is written `Outcome.Cancelled` (§5.3).
+# `Cancelled` shares its name with the prelude's struct, so it is written `Outcome.Cancelled`
+# (§5.3).
 enum Outcome:
   Answered(decision: Decision)
   Cancelled(cancel: Cancel)
