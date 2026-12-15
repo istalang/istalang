@@ -143,7 +143,8 @@ writer next to them (`json-schemas.ts`); its persisted format is `definition/for
   extern's type parameter is `{}`; recursion is `$ref` into `types`.
 - Reach: `reachedFromStarts` promoted from `definition/reached.test-kit.ts` to `definition/reached.ts`, rooted at
   any entry; over-approximate.
-- A constant's value: a synthesized entry writes it through the encoders, run in process at build; a function part
+- A constant's value: a synthesized entry writes it through the encoders, run in process by the CLI's build
+  command (lowering may not import the runtime); a function part
   is written through `runtime.keyOf`'s native and table (one function→key path), and a `none` fails the build at
   that part's location. `locations` come from the compile-time constant walk (`ConstantForm` paths), each path
   turned into a JSON pointer by the encoder's field naming (`JsonField.key`, `_type`).
