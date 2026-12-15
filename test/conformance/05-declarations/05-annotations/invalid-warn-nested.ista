@@ -1,0 +1,32 @@
+# A warned function declared inside another (§5.5) reports each use as a module function's does
+# (invalid-warn-module.ista): calls, wrong calls and a parenthesized or applied value.
+
+fn called() -> Int:
+  @Warn{"old"}
+  fn old(n: Int) -> Int: n
+  old(1)
+  #~^ 5915 `old(1)`
+
+fn calledWithNothing() -> Int:
+  @Warn{"old"}
+  fn old(n: Int) -> Int: n
+  old()
+  #~^ 5004 `old()`
+
+fn calledWrong() -> Int:
+  @Warn{"old"}
+  fn old(n: Int) -> Int: n
+  old(true)
+  #~^ 5001 `true`
+
+fn parenthesized() -> Int:
+  @Warn{"old"}
+  fn old(n: Int) -> Int: n
+  (old)(true)
+  #~^ 5915 `old` #~^ 5001 `true`
+
+fn applied() -> Int:
+  @Warn{"old"}
+  fn old(n: Int) -> Int: n
+  old<Int>(true)
+  #~^ 5020 `old<Int>(true)`
