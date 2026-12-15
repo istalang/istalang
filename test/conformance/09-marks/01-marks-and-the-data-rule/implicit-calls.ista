@@ -1,0 +1,32 @@
+# Implicit calls count (§9.1): a construct calling a function calls it as written code would, so
+# its mark is within the caller's. Indexing calls `op_index`, calling a struct value `op_call`,
+# `T(x)` the conversion `T.from`, and `x in c` `includes`; each of the other kind is refused where it
+# is made, and each of the code's own kind, or unmarked, is not. Assigning by index is
+# index-assignment-calls.ista's.
+
+struct Grid { n: Int }
+live fn op_index(self: Grid, at: Int) -> Int: at
+live fn op_call(self: Grid, x: Int) -> Int: x
+struct Meters { value: Int }
+live fn Meters.from(x: Int) -> Meters: Meters{value: x}
+live fn includes(self: Grid, x: Int) -> Bool: true
+
+ista fn indexed(g: Grid) -> Int: g[1]
+#~^ 5607 `g[1]`
+ista fn called(g: Grid) -> Int: g(1)
+#~^ 5607 `g(1)`
+ista fn converted() -> Meters: Meters(1)
+#~^ 5607 `Meters(1)`
+ista fn contains(g: Grid) -> Bool: 1 in g
+#~^ 5607 `1 in g`
+
+live fn liveIndexed(g: Grid) -> Int: g[1]
+live fn liveCalled(g: Grid) -> Int: g(1)
+live fn liveConverted() -> Meters: Meters(1)
+live fn liveContains(g: Grid) -> Bool: 1 in g
+
+struct Plain { n: Int }
+fn op_index(self: Plain, at: Int) -> Int: at
+fn op_call(self: Plain, x: Int) -> Int: x
+ista fn unmarkedIndexed(p: Plain) -> Int: p[1] + p(2)
+fn simpleIndexed(p: Plain) -> Int: p[1] + p(2)
