@@ -14,18 +14,18 @@
  *   run one after another, and a refusal rejects.
  */
 
-import type { Advanced, Inspection, LogRecord } from '../instance-state.ts';
-import { Refusal } from '../refusal.ts';
-import type { HostExterns } from './boundary/host-natives.ts';
-import type { DurableWorld } from './durable-world.ts';
+import type { Advanced, Inspection, LogRecord } from '../../instance-state.ts';
+import { Refusal } from '../../refusal.ts';
+import type { HostExterns } from '../boundary/host-natives.ts';
+import type { DurableWorld } from '../durable-world.ts';
+import { restart, terminate } from '../instances/recovery.ts';
+import type { Resident } from '../instances/resident.ts';
+import type { PersistedStatus } from '../instances/snapshot/format.ts';
+import { type Snapshot, snapshotFormat } from '../instances/snapshot/format.ts';
 import { hostTurn } from './host-turns.ts';
 import type { Hosting } from './hosting.ts';
-import { restart, terminate } from './instances/recovery.ts';
-import type { Resident } from './instances/resident.ts';
-import type { PersistedStatus } from './instances/snapshot/format.ts';
-import { type Snapshot, snapshotFormat } from './instances/snapshot/format.ts';
-import { committedInspection, stateOf } from './instances/standing.ts';
 import { type DeployedProgram, deployed } from './programs.ts';
+import { committedInspection, stateOf } from './standing.ts';
 
 export interface InstanceCalls {
   readonly retry: (instance: string, entry?: HostEntry) => Promise<Advanced>;

@@ -6,7 +6,7 @@
  * - A start is given the program's code, compiled once: a built program's when it was built
  *   (live/program.ts), a program in process by its caller (run/compiled/in-process.ts); so the
  *   runtime library a browser loads reaches no codegen. Each start is a run of its own.
- * - A start runs the start entry its key names, `main`'s with none (host/boundary/starts.ts), with
+ * - A start runs the start entry its key names, `main`'s with none (host/entries/starts.ts), with
  *   the host's JSON arguments, and drives the run until the outcome settles: what is ready first,
  *   then what arrives from a host, then the clock to the next timer, while anything is left to wait
  *   for. The outcome is the JSON its start encoded; a panic ends the run with its message and
@@ -16,8 +16,8 @@
 import type { KeyedTables } from '../definition/tables/run-tables.ts';
 import { jsonTypeOf, plainOfJson } from '../definition/values/json-values.ts';
 import type { HostBinding } from './host/binding.ts';
-import { Hosting } from './host/hosting.ts';
-import { deployed } from './host/programs.ts';
+import { Hosting } from './host/entries/hosting.ts';
+import { deployed } from './host/entries/programs.ts';
 import type { LogRecord } from './instance-state.ts';
 import type { CompiledProgram } from './run/compiled/instantiation.ts';
 import { memoryStore } from './store.ts';

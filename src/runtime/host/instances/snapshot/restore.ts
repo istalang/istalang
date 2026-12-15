@@ -21,13 +21,13 @@ import {
 } from '../../../../definition/tables/instance-reference.ts';
 import { frameOf, type RunFrame } from '../../../../definition/tables/run-tables.ts';
 import { closureOf } from '../../../../definition/values/kinds.ts';
-import { replacingParts } from '../../../../definition/values/replacing.ts';
+import { copied, replacingParts } from '../../../../definition/values/replacing.ts';
 import type { Value } from '../../../../definition/values/values.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { Refusal } from '../../../refusal.ts';
-import { type InstanceEnd, keptOutcome } from '../../../run/instances/instances.ts';
+import type { InstanceEnd } from '../../../run/instances/instances.ts';
 import type { Invocation } from '../../../run/instances/invocations.ts';
 import { Cell } from '../../../run/objects/cell.ts';
 import { Execution, type Frame } from '../../../run/objects/execution.ts';
@@ -388,4 +388,14 @@ export const hearsNothing = (): boolean => false;
 /** A call into the instance whose caller went with the runtime that ran it: answered to no one. */
 function unheardInvocation(): Invocation {
   return { answer: () => undefined, root: false, hears: hearsNothing };
+}
+
+/**
+ * What an instance's end keeps of the outcome its root returned, taken before its run finishes: a
+ * copy no count sees. The end keeps it for good, but holding it would keep the outcome's own
+ * disposables from being disposed as the run finishes, and that finishing may change in place what
+ * it no longer counts as held (proposal 25B, rule 3).
+ */
+export function keptOutcome(outcome: Value): Value {
+  return copied(outcome);
 }

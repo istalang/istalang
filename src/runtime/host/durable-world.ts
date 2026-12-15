@@ -16,10 +16,10 @@
  *   of its own, on the object it concerns (world.ts).
  * - **Order.** Residents run in the order their waiting turns arrived across every run, so what
  *   settles first runs first, whichever instance waits on it (§15.2).
- * - **Scope.** A world serves one host entry (index.ts). An activation's (activation.ts) runs one
- *   instance and those it spawns there, and reads any other only for its end, which the host
- *   activates in its turn: so a host serializing its activations per instance has one runtime run
- *   each instance at a time. Any other world runs whatever it holds.
+ * - **Scope.** A world serves one host entry (index.ts). An activation's (entries/activation.ts)
+ *   runs one instance and those it spawns there, and reads any other only for its end, which the
+ *   host activates in its turn: so a host serializing its activations per instance has one runtime
+ *   run each instance at a time. Any other world runs whatever it holds.
  * - **Host calls** are answered in `answers` as the instance commits them, in whichever world holds
  *   it as they end (instances/host-answers.ts); the instances whose end a commit made are `ended`.
  */
@@ -51,7 +51,7 @@ import { OpenRuntimes } from './live-runs/open-runtimes.ts';
 export interface WorldOptions {
   /** What a test's code asks of its world, when it runs a test (§18). */
   readonly testing?: TestingWorld;
-  /** The one instance it runs, with those it spawns: an activation's (activation.ts). */
+  /** The one instance it runs, with those it spawns: an activation's (entries/activation.ts). */
   readonly scope?: string;
   /** Where its live runs' seeds come from: its runtime's, counted across its worlds. */
   readonly liveSeeds?: LiveSeeds;

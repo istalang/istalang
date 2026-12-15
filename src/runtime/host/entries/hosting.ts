@@ -11,11 +11,11 @@
  *   one name draw apart whichever worlds run them.
  */
 
-import type { HostBinding } from './binding.ts';
-import type { HostExterns } from './boundary/host-natives.ts';
-import { DurableWorld } from './durable-world.ts';
-import type { WorldProgram } from './instances/resident.ts';
-import { LiveSeeds } from './live-runs/live-seeds.ts';
+import type { HostBinding } from '../binding.ts';
+import type { HostExterns } from '../boundary/host-natives.ts';
+import { DurableWorld } from '../durable-world.ts';
+import type { WorldProgram } from '../instances/resident.ts';
+import { LiveSeeds } from '../live-runs/live-seeds.ts';
 
 /** A runtime's binding: a host binding but for the externs, which each host entry gives. */
 export type RuntimeBinding = Omit<HostBinding, 'externs'>;
@@ -23,7 +23,7 @@ export type RuntimeBinding = Omit<HostBinding, 'externs'>;
 /** How one host entry's world differs from the runtime's binding. */
 export interface Entry {
   readonly externs?: HostExterns | undefined;
-  /** The one instance an activation runs (durable-world.ts `WorldOptions.scope`). */
+  /** The one instance an activation runs (../durable-world.ts `WorldOptions.scope`). */
   readonly scope?: string;
   /** What it binds besides: an activation's own store, reports and budget (activation.ts). */
   readonly binding?: Partial<Pick<HostBinding, 'store' | 'reports' | 'budget'>>;

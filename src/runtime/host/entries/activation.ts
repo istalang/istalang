@@ -3,9 +3,9 @@
  * can until all of it waits, and lets it go, so a case waiting for days costs only its snapshot and
  * any runner may take it next.
  *
- * - **One instance.** The activation's world runs the instance and what it spawns there, reading any
- *   other only for its end (durable-world.ts, scope). A host serializes activations of one instance
- *   (a lease); the runtime doesn't check it.
+ * - **One instance.** The activation's world runs the instance and what it spawns there, reading
+ *   any other only for its end (../durable-world.ts, scope). A host serializes activations of one
+ *   instance (a lease); the runtime doesn't check it.
  * - **A host's call** into it runs an ista start, as live code's `rt.call(key) f(args)` does, but
  *   makes the context only when told to (`create`), so a mistyped key is refused rather than made
  *   empty. Its answer comes in the activation it ends in, maybe a later one (instances/host-answers.ts).
@@ -25,27 +25,33 @@
  *   a host makes them idempotent by their effect keys instead).
  */
 
-import { closureValue } from '../../definition/values/builders.ts';
-import type { Value } from '../../definition/values/values.ts';
-import { unreachable } from '../../foundation/structures/unreachable.ts';
-import type { Advanced, Answer, LogRecord, StartOptions, WaitingPoint } from '../instance-state.ts';
-import { Refusal } from '../refusal.ts';
-import { Resource } from '../run/objects/resource.ts';
-import type { InstanceStore } from '../store.ts';
-import type { Budget } from './binding.ts';
-import type { HostExterns } from './boundary/host-natives.ts';
-import { jsonIn, startOf } from './boundary/starts.ts';
-import type { DurableWorld } from './durable-world.ts';
+import { closureValue } from '../../../definition/values/builders.ts';
+import type { Value } from '../../../definition/values/values.ts';
+import { unreachable } from '../../../foundation/structures/unreachable.ts';
+import type {
+  Advanced,
+  Answer,
+  LogRecord,
+  StartOptions,
+  WaitingPoint,
+} from '../../instance-state.ts';
+import { Refusal } from '../../refusal.ts';
+import { Resource } from '../../run/objects/resource.ts';
+import type { InstanceStore } from '../../store.ts';
+import type { Budget } from '../binding.ts';
+import type { HostExterns } from '../boundary/host-natives.ts';
+import type { DurableWorld } from '../durable-world.ts';
+import type { Resident, WorldProgram } from '../instances/resident.ts';
+import { runUntil } from '../world-driving.ts';
 import type { Hosting } from './hosting.ts';
-import type { Resident, WorldProgram } from './instances/resident.ts';
-import { inspectionOf, stateOf } from './instances/standing.ts';
-import { runUntil } from './world-driving.ts';
+import { inspectionOf, stateOf } from './standing.ts';
+import { jsonIn, startOf } from './starts.ts';
 
 /**
  * A host's call into the context it activates: the host's id of it, a start's key, its arguments,
  * and the options a context it makes keeps (§18).
  */
-export interface HostContextCall extends StartOptions {
+interface HostContextCall extends StartOptions {
   readonly id: string;
   readonly start: string;
   readonly arguments?: readonly unknown[];

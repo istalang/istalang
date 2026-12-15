@@ -4,10 +4,10 @@
  * runtime would tell it, and reading it runs nothing. One spawned that hasn't run yet is ready.
  */
 
-import type { Inspection, InstanceState } from '../../instance-state.ts';
-import type { Resident, WorldProgram } from './resident.ts';
-import type { Snapshot } from './snapshot/format.ts';
-import { waitingAt } from './waiting.ts';
+import type { Inspection, InstanceState, WaitingPoint } from '../../instance-state.ts';
+import type { Resident, WorldProgram } from '../instances/resident.ts';
+import type { Snapshot } from '../instances/snapshot/format.ts';
+import { parkedAt } from '../instances/waiting.ts';
 
 /** Where `resident` stands, and where each of its executions waits, as it last committed. */
 export function inspectionOf(resident: Resident): Inspection {
@@ -50,4 +50,23 @@ function committedState(committed: Snapshot | undefined): InstanceState {
         watching: watches.map(({ instance }) => instance),
       };
   }
+}
+
+/** Where each parked execution of the instance `committed`, a snapshot of `program`'s, waits. */
+function waitingAt(
+  program: WorldProgram,
+  committed: Snapshot | undefined,
+): readonly WaitingPoint[] {
+  if (committed === undefined) {
+    return [];
+  }
+  const { objects, live } = committed;
+  const executions = new Map(
+    objects.flatMap((object) => (object.kind === 'execution' ? [[object.id, object]] : [])),
+  );
+  return live.flatMap((id) => {
+    const execution = executions.get(id);
+    const at = execution?.parked === true ? parkedAt(program, execution) : undefined;
+    return at === undefined ? [] : [{ waypoint: at.waypoint, location: at.location }];
+  });
 }

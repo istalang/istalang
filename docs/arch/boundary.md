@@ -171,15 +171,15 @@ validation read) gets a start, listed in the Definition's `starts` under its key
 
 A start's mark (spec §9.1) says where it runs, stored as `runs` since a plain `ista fn`'s entry is
 simple code as an unmarked one's is: live or simple code as a `run` of its own, ista code only in a
-`context` a host activates (`runtime/host/activation.ts`), never started otherwise (`notStartable`).
+`context` a host activates (`runtime/host/entries/activation.ts`), never started otherwise (`notStartable`).
 `main` is `live async fn main()`. A spawned instance whose outcome's type a codec
 writes encodes it as it finishes (its `Instance<T>` entry's `encoder`, docs/arch/runtime.md), and a
-host reads that JSON as text (`host/programs.ts`, `outcomeText`); any other outcome reads as a
+host reads that JSON as text (`host/entries/programs.ts`, `outcomeText`); any other outcome reads as a
 primitive's text. What a host reads of a start's outcome is its encoded JSON, as JavaScript values or
 as text, which `ista run` prints.
 
 The host API (`runtime/host/index.ts`, `createRuntime`) deploys an encoded Definition or a built
-module (`deploy`), giving its program (`runtime/host/programs.ts`), whose `start` runs a function by
+module (`deploy`), giving its program (`runtime/host/entries/programs.ts`), whose `start` runs a function by
 key with JSON arguments as a live run named by the host, and whose `activate` runs one context until
 it waits, maybe calling an ista start into it; the `Runtime` reads an instance's program and where
 it stands (`programOf`, `inspect`), and operates panicked instances: `retry` runs the failed segment
@@ -208,7 +208,7 @@ answer at once. How the instances run is docs/arch/runtime.md's.
   either by activations or by live code holding `Runtime.open`, never both at once.
 - **Externs per program.** Each call binds the externs it gives, so a host binds each program's,
   releases side by side in one store included; nothing checks one key's type across programs.
-- **Live runs.** A host starts live or simple code only (`host/programs.ts`), refusing an `ista`
+- **Live runs.** A host starts live or simple code only (`host/entries/programs.ts`), refusing an `ista`
   entry (`notStartable`), and runs it outside any instance, in memory: `start` settles the moment
   its root call's outcome settles, and nothing of the run reaches the store. Its waits ride the
   host's event loop: its timers on the runtime's `Clock`, its host futures on the host's promises.
