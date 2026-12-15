@@ -29,12 +29,16 @@ const hour = 3_600_000n;
 const approveKey = /^\/pkg\/approve\.approve\(/u;
 const runKey = /^\/pkg\/process\.run\(/u;
 
+/** What the host reads of `/pkg/app.app`: each wired function as its start key. */
 interface Wiring {
   readonly forms: { readonly approve: { readonly run: string } };
   readonly services: {
     readonly requestLeave: { readonly form: { readonly run: string }; readonly start: string };
   };
   readonly messages: { readonly cancel: { readonly run: string } };
+  readonly actions: { readonly adjust: { readonly run: string } };
+  readonly pages: { readonly myBalance: { readonly view: string } };
+  readonly schedules: { readonly yearlyReset: { readonly run: string } };
 }
 
 /** One start the interface lists: its key, where it runs and whether it is ista or live. */
@@ -232,52 +236,25 @@ describe('a host running bpms-app', () => {
 
   it('lists every function the wiring holds as a start of its kind', () => {
     const { wiring, starts } = built();
-    const keysOf = (value: unknown): string[] => {
-      if (typeof value === 'string') {
-        return value.startsWith('/') ? [value] : [];
-      }
-      return typeof value === 'object' && value !== null
-        ? Object.values(value).flatMap(keysOf)
-        : [];
-    };
-    const { cron: _cron, who: _who, ...rest } = wiring as unknown as Record<string, unknown>;
-    const wired = keysOf(rest);
-    expect(wired).toHaveLength(7);
-    const listed = new Map(starts.map((start) => [start.key, start]));
-    expect(wired.filter((key) => !listed.has(key))).toEqual([]);
-    const marks = (names: readonly string[]) =>
-      names.map((name) => ({ key: name, mark: listed.get(name)?.mark }));
-    const w = wiring as unknown as {
-      forms: { approve: { run: string } };
-      services: { requestLeave: { form: { run: string }; start: string } };
-      pages: { myBalance: { view: string } };
-      actions: { adjust: { run: string } };
-      schedules: { yearlyReset: { run: string } };
-    };
-    expect(
-      marks([w.forms.approve.run, w.services.requestLeave.form.run, w.pages.myBalance.view]),
-    ).toEqual(
-      [w.forms.approve.run, w.services.requestLeave.form.run, w.pages.myBalance.view].map(
-        (key) => ({ key, mark: 'live' }),
-      ),
-    );
-    expect(
-      marks([w.services.requestLeave.start, w.actions.adjust.run, w.schedules.yearlyReset.run]),
-    ).toEqual(
-      [w.services.requestLeave.start, w.actions.adjust.run, w.schedules.yearlyReset.run].map(
-        (key) => ({ key, mark: 'ista' }),
-      ),
-    );
+    const { forms, services, messages, actions, pages, schedules } = wiring;
+    const liveKeys = [forms.approve.run, services.requestLeave.form.run, pages.myBalance.view];
+    const istaKeys = [
+      services.requestLeave.start,
+      messages.cancel.run,
+      actions.adjust.run,
+      schedules.yearlyReset.run,
+    ];
+    const marks = new Map(starts.map(({ key, mark }) => [key, mark]));
+    expect([...liveKeys, ...istaKeys].map((key) => ({ key, mark: marks.get(key) }))).toEqual([
+      ...liveKeys.map((key) => ({ key, mark: 'live' })),
+      ...istaKeys.map((key) => ({ key, mark: 'ista' })),
+    ]);
   });
 
   it('runs an action in a context of its own and a schedule once per occurrence', {
     timeout: slowTestTimeout,
   }, async () => {
-    const { program, wiring, host } = built();
-    const w = wiring as unknown as {
-      actions: { adjust: { run: string } };
-      schedules: { yearlyReset: { run: string } };
-    };
+    const { program, wiring: w, host } = built();
     const set = (id: string, left: bigint) =>
       program.activate(`adjust-${id}`, {
         call: call(id, w.actions.adjust.run, [viewer, { person: 'p1', left }], true),
