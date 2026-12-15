@@ -110,10 +110,10 @@ it('restores range cursors and a host-returned inclusive range in a fresh runtim
   const { store, clock } = first;
   clock.set(10n);
   const second = testRuntime({ store, clock, externs });
-  expect((await second.runtime.wake('p/1')).state.kind).toBe('waiting');
+  expect((await second.wake('p/1')).state.kind).toBe('waiting');
   clock.set(20n);
   const third = testRuntime({ store, clock, externs });
-  const { state } = await third.runtime.wake('p/1');
+  const { state } = await third.wake('p/1');
   expect(state.kind === 'finished' && third.programOf('p/1').outcomeText(state)).toBe('true');
   expect(seen).toEqual([{ start: 0n, end: { _type: 'Inclusive', value: -1n }, step: 1n }]);
 });

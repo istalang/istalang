@@ -11,7 +11,10 @@
 
 import { type Handlers, handlerOf } from '../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import { type FunctionInstance, substitutionOf } from '../checker/surface/calls/witness-closing.ts';
+import {
+  type FunctionInstance,
+  substitutionOf,
+} from '../checker/surface/calls/witness-closing/index.ts';
 import type { Lowering } from './context.ts';
 import { writtenBodyOf } from './functions/bodies.ts';
 import {
@@ -22,7 +25,8 @@ import {
   primitiveEntry,
   structEntry,
 } from './functions/built-entries.ts';
-import { convertingEntry, wrappingEntry } from './functions/fits/index.ts';
+import { convertingEntry } from './functions/fits/index.ts';
+import { wrappingEntry } from './functions/fits/wrapping.ts';
 import { accessorLowering, instanceLowering, nestedLowering } from './functions/index.ts';
 import { derivedCodecEntry } from './synthesized/boundary/codecs.ts';
 import {
@@ -30,6 +34,10 @@ import {
   hostConstantEntry,
   hostNativeEntry,
 } from './synthesized/boundary/host-externs.ts';
+import {
+  constantLeavesEntry,
+  constantLeavesKey,
+} from './synthesized/boundary/program-interface/constant-leaves.ts';
 import { startableOf, startEntry } from './synthesized/boundary/starts.ts';
 import { anyConversionEntry, anyFieldEntry, dispatchEntry } from './synthesized/trait-objects.ts';
 import type {
@@ -107,6 +115,11 @@ export const entryKinds: { readonly [Kind in EntryKind]: EntryKindRow<Kind> } = 
   start: {
     identity: (keys, { target }) => keys.declaration(target),
     entry: (lowering, { target }) => startEntry(lowering, startedBy(lowering, target)),
+  },
+  constantLeaves: {
+    // One per program, the only kind of its program but what it reaches.
+    identity: () => constantLeavesKey,
+    entry: constantLeavesEntry,
   },
   converting: {
     identity: (keys, { from, to }) => `${keys.type(from)}->${keys.type(to)}`,

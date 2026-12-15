@@ -176,7 +176,9 @@ function itemsNamedIn(
   const named = new Set<Declaration>();
   for (const node of nodesUnder(tree, item)) {
     const entity =
-      node.kind === 'NamedType' ? namedPathOf(checker.bindings, module, node).entity : undefined;
+      node.kind === 'NamedType'
+        ? namedPathOf(checker.bindings, module, node.path).entity
+        : undefined;
     // A declaration of another module has no holder here.
     const holder = entity?.kind === 'type' ? itemHolding(tree, entity.declaration) : undefined;
     if (holder !== undefined) {
@@ -202,7 +204,9 @@ export function reportedAskedBackwards(text: string) {
   // A node naming a trait is a constraint, never resolved as a type: only the types are asked.
   const namesTrait = (node: SyntaxNode) => {
     const entity =
-      node.kind === 'NamedType' ? namedPathOf(checker.bindings, module, node).entity : undefined;
+      node.kind === 'NamedType'
+        ? namedPathOf(checker.bindings, module, node.path).entity
+        : undefined;
     return entity?.kind === 'type' && entity.declaration.kind === 'TraitDeclaration';
   };
   for (const node of tree === undefined ? [] : nodesUnder(tree, tree.root).toReversed()) {

@@ -23,6 +23,7 @@ import {
 } from '../form-builder/renderer/form-session.ts';
 import { NodeView } from '../form-builder/renderer/node-view.tsx';
 import { type FormEvent, type FormNode, nodesOf } from '../form-builder/renderer/tree.ts';
+import { jsonOf } from '../form-builder/renderer/value-text.ts';
 import { type Sample, startOf } from './sample.ts';
 
 /** FormBuilder's folder, where its scripts run. */
@@ -121,6 +122,20 @@ function labelled(tree: FormNode, label: string): FormNode {
 
 const text = (value: unknown) => JSON.stringify(value);
 
+/** The whole value the form shows now, as its last `show` gave it. */
+function draftOf(state: FormState): unknown {
+  if (state.kind !== 'serving') {
+    throw new Error(`the form is ${state.kind}`);
+  }
+  return state.value;
+}
+
+/** The fields of every row of the repeat labelled `label` in `tree`, row by row. */
+const rowFields = (tree: FormNode, label: string) =>
+  (labelled(tree, label) as Repeat).rows.flatMap((row) =>
+    nodesOf(row.node).filter((node) => node._type === 'Field'),
+  );
+
 const errorsOf = (tree: FormNode) => nodesOf(tree).flatMap((node) => node.errors);
 
 /** What drawing `tree` gives, as markup. */
@@ -146,9 +161,7 @@ describe('the order form, served to a React renderer', { timeout: slowTestTimeou
 
     const items = labelled(form.tree(), 'Items');
     await form.send({ _type: 'AddRow', key: items.key });
-    const [sku, qty] = (labelled(form.tree(), 'Items') as Repeat).rows.flatMap((row) =>
-      nodesOf(row.node).filter((node) => node._type === 'Field'),
-    );
+    const [sku, qty] = rowFields(form.tree(), 'Items');
     expect([sku?.key, qty?.key]).not.toContain(undefined);
     await form.send({ _type: 'Set', key: sku?.key ?? '', value: text('sku-1') });
     await form.send({ _type: 'Set', key: qty?.key ?? '', value: '2' });
@@ -167,6 +180,34 @@ describe('the order form, served to a React renderer', { timeout: slowTestTimeou
       note: null,
       payment: { tag: 'card', value: { card: { last4: '1234' }, wire: null } },
     });
+  });
+});
+
+describe('the order form, drafted', { timeout: slowTestTimeout }, () => {
+  it("shows the form's whole value with each tree, before any submit", async () => {
+    const form = await served('order');
+    const country = labelled(await form.started(), 'Country') as Field;
+    expect(draftOf(form.session.state())).toMatchObject({ country: null, city: null, items: [] });
+    await form.send({ _type: 'Set', key: country.key, value: text('de') });
+    const city = labelled(form.tree(), 'City') as Field;
+    await form.send({ _type: 'Set', key: city.key, value: text('ber') });
+    expect(draftOf(form.session.state())).toMatchObject({ country: 'de', city: 'ber', items: [] });
+  });
+
+  it('takes an emptied number field as unanswered again', async () => {
+    const form = await served('order');
+    await form.started();
+    await form.send({ _type: 'AddRow', key: labelled(form.tree(), 'Items').key });
+    const [, qty] = rowFields(form.tree(), 'Items');
+    await form.send({ _type: 'Set', key: qty?.key ?? '', value: '2' });
+    await form.send({
+      _type: 'Set',
+      key: qty?.key ?? '',
+      value: jsonOf({ _type: 'Integer' }, '') ?? '',
+    });
+    expect(draftOf(form.session.state())).toMatchObject({ items: [{ qty: null }] });
+    const [, shown] = rowFields(treeOf(await form.send({ _type: 'Submit' })), 'Items');
+    expect(shown?.errors).toEqual(['Required']);
   });
 });
 

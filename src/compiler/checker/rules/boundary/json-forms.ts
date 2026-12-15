@@ -36,6 +36,7 @@ import {
   type CodecName,
   codecHelpers,
   derivedCodecs,
+  textCodecs,
   writeThrough,
 } from '../../../../foundation/language/well-known/codecs.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
@@ -86,7 +87,7 @@ import type {
   UnionType,
 } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/literals.ts';
-import { partMissing } from './codec-parts.ts';
+import { mappedPartsOf, type Part, partMissing, partsOf } from './codec-parts.ts';
 
 /** The two questions the unit asks of field annotations. */
 interface FieldAnnotations {
@@ -104,7 +105,16 @@ interface JsonFormSeams {
  * A type's form, or nothing to derive its codecs from, which no derived codec is written from:
  * `reason` is what it lacks, when there is more to say than the codec itself.
  */
-type FormOrNone = DerivedForm | { readonly kind: 'none'; readonly reason: TraitLack | undefined };
+type FormOrNone =
+  | DerivedForm
+  | { readonly kind: 'none'; readonly reason: TraitLack | undefined }
+  /**
+   * A form an instantiation decides: a mapped struct type whose keys aren't known yet (§5.2),
+   * which is an anonymous struct once they are, its codecs derived then (resolution/conformance/
+   * `awaitsInstantiation`). Meanwhile it crosses where each field it may have does, so no codec
+   * is ever written from it.
+   */
+  | { readonly kind: 'deferred'; readonly parts: readonly Part[] };
 
 /** A type with no JSON form of its own, nor a reason to give for it. */
 const formless = (): FormOrNone => ({ kind: 'none', reason: undefined });
@@ -131,11 +141,15 @@ export class JsonForms implements JsonCodecs {
   }
 
   formOf(type: Type): DerivedForm {
+    return (
+      this.derivedFormOf(type) ??
+      unreachable(`${typeText(type)} has no JSON form, so no derived codec to write.`)
+    );
+  }
+
+  derivedFormOf(type: Type): DerivedForm | undefined {
     const form = this.#formOf(type);
-    if (form.kind === 'none') {
-      unreachable(`${typeText(type)} has no JSON form, so no derived codec to write.`);
-    }
-    return form;
+    return form.kind === 'none' || form.kind === 'deferred' ? undefined : form;
   }
 
   /** `type`'s form, kept by the spelling it is computed from: `type`'s, through no alias. */
@@ -150,7 +164,8 @@ export class JsonForms implements JsonCodecs {
       return { kind: 'lacking', missing: form.reason };
     }
     const traitBound = wellKnownTraitBound(this.#seams.checker, jsonTraits[direction]);
-    const missing = search.enter(type, traitBound, () => partMissing(form, traitBound, search));
+    const parts = form.kind === 'deferred' ? form.parts : partsOf(form);
+    const missing = search.enter(type, traitBound, () => partMissing(parts, traitBound, search));
     if (missing !== undefined) {
       return { kind: 'lacking', missing };
     }
@@ -190,6 +205,24 @@ export class JsonForms implements JsonCodecs {
     return witnessCallAt(witnessesFor(site, type, traitBound), 0);
   }
 
+  crossesAsText(type: Type): boolean {
+    const read = this.codecOf(type, 'read');
+    if (read?.kind !== 'function') {
+      return false;
+    }
+    const { checker } = this.#seams;
+    const called = (checker.bodyOf(read.function)?.madeCalls() ?? []).flatMap(({ call }) =>
+      call.kind === 'function' ? [call.function] : [],
+    );
+    const [only, ...others] = called;
+    return (
+      only !== undefined &&
+      others.length === 0 &&
+      checker.moduleOf(only) === checker.inputs.role('json') &&
+      only.name.text === textCodecs.read
+    );
+  }
+
   callOf(name: CodecHelper, typeArguments: readonly Type[]): FunctionCall {
     return this.#jsonCall(name, typeArguments);
   }
@@ -221,7 +254,7 @@ export class JsonForms implements JsonCodecs {
     associated: formless,
     field: formless,
     keys: formless,
-    mapped: formless,
+    mapped: (_, type) => ({ kind: 'deferred', parts: mappedPartsOf(type) }),
     match: formless,
     error: formless,
   };
@@ -319,6 +352,7 @@ export class JsonForms implements JsonCodecs {
       missing: { kind: declaresDefault(field) ? 'initializer' : this.#missing(type) },
       codec: annotations.fieldHas(field, 'jsonBigInt')
         ? {
+            kind: 'bigInt',
             write: this.callOf(codecHelpers.encodeBigInt, []),
             read: this.callOf(codecHelpers.decodeBigInt, []),
           }

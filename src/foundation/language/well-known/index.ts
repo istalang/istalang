@@ -87,6 +87,9 @@ export const wellKnown = {
   regex: { role: 'regex', name: 'Regex' },
   /** A point in time, which the host boundary writes as ISO 8601 (§17.4). */
   time: { role: 'time', name: 'Time' },
+  /** A time zone and a local date-time, which cross as their text as `Time` does (§17.4). */
+  zone: { role: 'time', name: 'Zone' },
+  dateTime: { role: 'time', name: 'DateTime' },
   /** The marker trait of values that may leave an instance, derived rather than declared (§7.4). */
   sendable: { role: 'prelude', name: 'Sendable' },
   /**

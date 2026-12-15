@@ -14,7 +14,7 @@ import {
   type TracedFrame,
   tracedFrameOf,
 } from '../../run/compiled/traces.ts';
-import type { Resident, WorldProgram } from './resident.ts';
+import type { WorldProgram } from '../program.ts';
 
 /** What tracing reads of `program`: its tables and its code's debug information. */
 export function tracedOf({ tables, code }: WorldProgram): Traced {
@@ -45,20 +45,4 @@ export function parkedAt(
     location: instructionLocation(traced, index, at),
     frame: tracedFrameOf(traced, index, at),
   };
-}
-
-/** Where each of `resident`'s parked executions waits, as it last committed. */
-export function waitingAt(resident: Resident): readonly WaitingPoint[] {
-  if (resident.committed === undefined) {
-    return [];
-  }
-  const { objects, live } = resident.committed;
-  const executions = new Map(
-    objects.flatMap((object) => (object.kind === 'execution' ? [[object.id, object]] : [])),
-  );
-  return live.flatMap((id) => {
-    const execution = executions.get(id);
-    const at = execution?.parked === true ? parkedAt(resident.program, execution) : undefined;
-    return at === undefined ? [] : [{ waypoint: at.waypoint, location: at.location }];
-  });
 }

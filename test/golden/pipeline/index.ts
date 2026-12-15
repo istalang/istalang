@@ -6,13 +6,13 @@
  * (src/runtime), on a manual clock that moves only to the next due timer, from 0, and the
  * all-zero seed, so timers and random values repeat. A program runs its `main` as a host starts
  * it; a scenario's steps drive the host API (scenario-run.ts). A host module is loaded afresh for
- * each run, since it may keep state.
+ * each run, since it may keep state: the state a run's host keeps is its own module's, never a
+ * module it imports.
  *
  * Compiling is apart from running, so whatever runs a program many ways compiles it once.
  */
 
 import { join } from 'node:path';
-import { vi } from 'vitest';
 import { loadHostModule } from '../../../src/cli/host-module.ts';
 import { compileProgram, diagnose } from '../../../src/compiler/compile.ts';
 import type { ModuleId } from '../../../src/compiler/program/module-ids.ts';
@@ -117,10 +117,16 @@ export function recording(externs: HostExterns): RecordingHost {
   };
 }
 
-/** The externs of the host module at `path`, loaded afresh: a module may keep what it served. */
+/** How many host modules this process loaded, which names each load's instance. */
+let hostLoads = 0;
+
+/**
+ * The externs of the host module at `path`, as an instance of its own: a module may keep what it
+ * served, and runs may overlap (a run a timed-out test left going, with the next test's).
+ */
 async function freshHost(path: string): Promise<HostExterns> {
-  vi.resetModules();
-  const loaded = await loadHostModule(path);
+  hostLoads += 1;
+  const loaded = await loadHostModule(path, String(hostLoads));
   if (loaded.kind === 'unfit') {
     throw new Error(loaded.problem);
   }
@@ -151,7 +157,6 @@ async function shownByRun(
 ): Promise<Observation> {
   const binding = {
     natives: stdNatives,
-    externs: host.externs,
     clock: new ManualClock(),
     seed: new Uint8Array(32),
     ...(holderTestMode === undefined ? {} : { holderTestMode }),
@@ -161,7 +166,7 @@ async function shownByRun(
   const { end, logs } = await startLive(
     keyedTablesOf(encodeDefinition(definition)),
     binding,
-    start,
+    { ...start, externs: host.externs },
     live,
   );
   const shown = { logs: logs.map(logLine), hostCalls: host.calls };

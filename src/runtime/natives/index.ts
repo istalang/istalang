@@ -28,11 +28,13 @@ import type { RuntimeValues } from '../../definition/values/equality.ts';
 import type { Value } from '../../definition/values/values.ts';
 import type { WithContexts, WithInstances, WithTesting } from './instance-capabilities.ts';
 import type {
+  WithEffects,
   WithEncodings,
   WithFutures,
   WithLogs,
   WithRandom,
   WithResources,
+  WithStarts,
   WithWeakSide,
 } from './run-capabilities.ts';
 import type { WithRun } from './run-primitives.ts';
@@ -70,6 +72,11 @@ export interface NativeContext {
    * (run/holders/lifetimes/index.ts).
    */
   readonly changes: (position: number) => ValueChanges;
+  /**
+   * Spends `units` of the step's fuel (§14, *Budgets*) for the native's own work, one per element it
+   * walks or makes beyond the unit its call costs; out of fuel, the step panics.
+   */
+  readonly spend: (units: number) => void;
   /** Where every running frame is, innermost first, as an `Error`'s `trace` reads (§12). */
   readonly trace: () => string;
   /**
@@ -84,11 +91,13 @@ export type NativeCapabilities = WithFutures &
   WithWeakSide &
   WithResources &
   WithRandom &
+  WithEffects &
   WithLogs &
   WithInstances &
   WithTesting &
   WithContexts &
   WithEncodings &
+  WithStarts &
   WithRun;
 
 export type FullNativeContext = NativeContext & NativeCapabilities;

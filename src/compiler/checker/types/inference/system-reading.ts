@@ -170,6 +170,17 @@ export function fixedIn(type: Type, reading: SystemReading): Type {
   return fixed.size === 0 ? type : substitute(type, fixed, reading.fitting);
 }
 
+/** What is expected so far of `type`, open, when it is one of the system's variables (`expectationOf`). */
+export function expectationIn(
+  type: Type,
+  reading: SystemReading,
+  siblings = true,
+): Type | undefined {
+  return type.kind === 'variable' && reading.isVariable(type.variable)
+    ? expectationOf(type.variable, reading, siblings)
+    : undefined;
+}
+
 /**
  * What is expected of `variable` so far (i2-scope.md §3): the error type where it met it, as a
  * placeholder an unmade call abandoned did; what it is taken as, else its equality, else an upper

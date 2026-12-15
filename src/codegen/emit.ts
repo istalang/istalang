@@ -36,7 +36,15 @@ import { type LineFrame, lineFrameOf, type ProgramDebug, sourcesOf } from './pro
 const helpers = [
   [
     'rt',
-    ['equal', 'contextConstant', 'makeContextConstant', 'callValue', 'start', 'unreachableHere'],
+    [
+      'equal',
+      'contextConstant',
+      'makeContextConstant',
+      'callValue',
+      'start',
+      'unreachableHere',
+      'fuel',
+    ],
   ],
   [
     'rt.closureCalls',
@@ -70,6 +78,7 @@ const helpers = [
     ['load', 'storeRegister', 'storeCell', 'storeReference', 'reference', 'lend', 'endLend'],
   ],
   ['rt.transients', ['sharedTransient', 'shareTransient', 'unshareTransient']],
+  ['rt.fuel', ['concat']],
   ['rt.instances', ['ofEntry: instance', 'ofDictionaries: instances']],
   ['rt.executions', ['current: currentExecution']],
   ['rt.slots', ['rebound', 'startsHere']],

@@ -17,12 +17,27 @@ import { typeParametersOf } from './binders.ts';
 import { isFieldsFunction } from './field-defaults.ts';
 import type { FunctionDeclaration } from './functions.ts';
 
-/** What the rule reads of `declaration`, a top-level function. */
-export function startShapeOf(declaration: FunctionDeclaration): StartShape {
+/**
+ * What the rule reads of `declaration` itself, whatever its types say: whether it has a body, is
+ * static, is generic. Lowering reads the rest off its types (lowering/synthesized/boundary/starts.ts).
+ */
+export function declaredStartShapeOf(
+  declaration: FunctionDeclaration,
+): Pick<StartShape, 'hasBody' | 'isStatic' | 'isGeneric'> {
   return {
     hasBody: !declaration.isExtern,
     isStatic: declaration.owner !== undefined,
     isGeneric: typeParametersOf(declaration.typeParameters).length > 0,
+  };
+}
+
+/**
+ * What the rule reads of `declaration`, a top-level function, as written: what finds `main`
+ * before anything is checked.
+ */
+function startShapeOf(declaration: FunctionDeclaration): StartShape {
+  return {
+    ...declaredStartShapeOf(declaration),
     parameters: declaration.parameters.map((parameter) => ({
       reference: parameter.kind === 'Parameter' && writtenByReference(parameter),
     })),

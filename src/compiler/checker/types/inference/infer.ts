@@ -39,6 +39,7 @@
  */
 
 import type { NodeOf } from '../../../syntax/tree/node.ts';
+import { unionStoodFor } from '../conditions/reading/open-bounds.ts';
 import type { Admits } from '../fitting/expected.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
 import type { WrittenProducer } from '../fitting/producer.ts';
@@ -47,19 +48,9 @@ import { noSubstitution, type Substitution, substitute } from '../parts/substitu
 import { openKeysIn } from '../parts/type-parts.ts';
 import type { LiteralValue, OpenKey, Type } from '../type/index.ts';
 import type { InferenceSite, Matching, Written } from './matching.ts';
-import { numericLeaves } from './numeric-preferences.ts';
 import { type Settling, type SettlingOf, settlesFreely } from './settling/settle.ts';
 import { ConstraintSystem } from './system/index.ts';
-import { usesOf } from './system/uses.ts';
-import {
-  expectationOf,
-  fixedIn,
-  openIn,
-  tentativeIn,
-  tentativeOf,
-  unboundVariablesIn,
-  waitsOn,
-} from './system-reading.ts';
+import { openIn, type SystemReading, tentativeOf } from './system-reading.ts';
 import { type BoundUse, hasBounds } from './variable-bounds.ts';
 import { CallVariables, unsited } from './variables.ts';
 
@@ -221,6 +212,14 @@ export class Inference {
     return this.#system.mentionsVariable(type);
   }
 
+  /**
+   * The system's state, which system-reading.ts reads open types against (`tentativeIn`,
+   * `fixedIn`, `expectationIn`, …). Read it afresh at each use: `commitTo` moves to another system.
+   */
+  get reading(): SystemReading {
+    return this.#system.reading;
+  }
+
   /** Whether `parameter` is one this inference is finding. */
   isUnknown(parameter: OpenKey): boolean {
     return this.#variables.variableOf(parameter) !== undefined;
@@ -285,24 +284,11 @@ export class Inference {
   }
 
   /**
-   * The variables `type`, open, mentions that nothing has bounded yet, which a local's initializer
-   * leaves to the local's uses (proposal 21, Rule 3; system-reading.ts `unboundIn`).
-   */
-  unboundIn(type: Type): ReadonlySet<OpenKey> {
-    return unboundVariablesIn(type, this.#system.reading);
-  }
-
-  /**
    * Hands `base`, whose system this one's began as a copy of (`copying`), what it learned of
    * its variables and the `open` ones, as solved by default or as `mapped` supplies them.
    */
   handBackTo(base: Inference, open: ReadonlySet<OpenKey>, mapped?: (type: Type) => Type): void {
     this.#system.handBack(base.#system, open, mapped);
-  }
-
-  /** The uses that bound `variable`, a refused one among them: what a report of it names. */
-  usesOf(variable: OpenKey): readonly BoundUse[] {
-    return usesOf(this.#system.reading, variable);
   }
 
   /** Whether `uses`, as bounds of `parameter`, agree and settle it as `settling` says. */
@@ -340,31 +326,6 @@ export class Inference {
     }
   }
 
-  /** `type`, open, with what the system's variables' bounds tell so far (system-reading.ts). */
-  tentativeIn(type: Type): Type | undefined {
-    return tentativeIn(type, this.#system.reading);
-  }
-
-  /** The numeric leaves a candidate would build away from their base before it is chosen. */
-  numericLeaves(type: Type) {
-    return numericLeaves(type, this.#system.reading);
-  }
-
-  /** What is expected so far of `type`, open, when it is one of the system's variables. */
-  expectationOf(type: Type, siblings = true): Type | undefined {
-    return type.kind === 'variable' && this.#system.mentionsVariable(type)
-      ? expectationOf(type.variable, this.#system.reading, siblings)
-      : undefined;
-  }
-
-  /**
-   * Whether checking a value of `inputs`, open, waits on what judging values of `given` bounds
-   * (system-reading.ts `waitsOn`).
-   */
-  waitsOn(inputs: Type, given: readonly Type[]): boolean {
-    return waitsOn(inputs, given, this.#system.reading);
-  }
-
   /** Fixes what only a default decides of `types`, open, to it (system/fixing.ts `fixDefaults`). */
   fixDefaults(types: readonly Type[], settlingOf: SettlingOf): boolean {
     return this.#system.fixDefaults(types, settlingOf);
@@ -388,11 +349,6 @@ export class Inference {
     for (const variable of openIn(type, this.#system.reading)) {
       this.#system.fix(variable, settlingOf, site);
     }
-  }
-
-  /** `type`, open, with what is taken as found in place, the variables left open as they are. */
-  fixedIn(type: Type): Type {
-    return fixedIn(type, this.#system.reading);
   }
 
   /**
@@ -469,6 +425,15 @@ export class Inference {
   /** `declared` with what has been found so far substituted. */
   substituted(declared: Type): Type {
     return substitute(declared, this.substitution(), this.#fitting);
+  }
+
+  /**
+   * The union a member parameter `declared` stands for (`T in U`, §8.1), with what this inference
+   * found substituted: `keyof(R)` as `keyof(Balance)` once `R` is; undefined for any other type.
+   */
+  unionStoodForNow(declared: Type): Type | undefined {
+    const union = unionStoodFor(declared, this.#fitting);
+    return union === undefined ? undefined : this.substituted(union);
   }
 
   /**

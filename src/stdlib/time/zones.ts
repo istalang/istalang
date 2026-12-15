@@ -20,6 +20,7 @@ import { knownTypeKey, type NativeKeys } from '../../definition/keys/native-keys
 import { fieldValueOf, type NamedFields } from '../../definition/values/declared-values.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
+import { costs, fixed } from '../../runtime/natives/costs.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import { Panic } from '../../runtime/natives/panic.ts';
 import { arrayOf, int, text, textPayloadOf } from '../values/arguments.ts';
@@ -63,42 +64,45 @@ export const zoneNatives = (keys: NativeKeys): Natives<NativeContext> => {
   const zoneType = keys.type('Zone');
   const dateTimeType = keys.type('DateTime');
   return {
-    [keys.of('utc')]: (_, context) => resultExtern(context, utcId),
-    [keys.ofStatic('Zone', '_read', 'String')]: ([source], context) => {
+    [keys.of('utc')]: fixed((_, context) => resultExtern(context, utcId)),
+    [keys.ofStatic('Zone', '_read', 'String')]: costs({ walks: [0] }, ([source], context) => {
       const id = canonicalZone(text(source));
       return arrayOf(id === undefined ? [] : [itemExtern(context, id)]);
-    },
-    [keys.of('toString', zoneType)]: ([zone]) => textPayloadOf(zone),
-    [keys.of('toString', dateTimeType)]: ([dateTime], context) =>
+    }),
+    [keys.of('toString', zoneType)]: fixed(([zone]) => textPayloadOf(zone)),
+    [keys.of('toString', dateTimeType)]: fixed(([dateTime], context) =>
       plainOf(context, dateTime).toString(),
-    [keys.ofStatic('DateTime', '_read', 'String')]: ([source], context) => {
+    ),
+    [keys.ofStatic('DateTime', '_read', 'String')]: costs({ walks: [0] }, ([source], context) => {
       const read = readPlain(text(source));
       return arrayOf(read === undefined ? [] : [itemStruct(context, fieldsOf(read))]);
-    },
-    [keys.of('weekday', dateTimeType)]: ([dateTime], context) =>
+    }),
+    [keys.of('weekday', dateTimeType)]: fixed(([dateTime], context) =>
       BigInt(plainOf(context, dateTime).dayOfWeek),
-    [keys.of('addDays', dateTimeType, 'Int')]: ([dateTime, days], context) => {
+    ),
+    [keys.of('addDays', dateTimeType, 'Int')]: fixed(([dateTime, days], context) => {
       const plain = plainOf(context, dateTime);
       const later = withinRange(`The date ${int(days)} days after ${plain}`, () =>
         plain.add({ days: Number(int(days)) }),
       );
       return resultStruct(context, fieldsOf(later));
-    },
-    [keys.of('inZone', timeType, zoneType)]: ([time, zone], context) =>
+    }),
+    [keys.of('inZone', timeType, zoneType)]: fixed(([time, zone], context) =>
       resultStruct(context, fieldsOf(zonedOf(context, time, zone).toPlainDateTime())),
-    [keys.ofStatic(wellKnown.time.name, 'of', dateTimeType, zoneType)]: (
-      [dateTime, zone],
-      context,
-    ) => {
-      const plain = plainOf(context, dateTime);
-      const id = zoneIdOf(zone);
-      const zoned = withinRange(`${plain} in ${id}`, () =>
-        plain.toZonedDateTime(id, { disambiguation: 'compatible' }),
-      );
-      return resultMilliseconds(context, BigInt(zoned.epochMilliseconds));
-    },
-    [keys.of('format', timeType, zoneType)]: ([time, zone], context) =>
+    ),
+    [keys.ofStatic(wellKnown.time.name, 'of', dateTimeType, zoneType)]: fixed(
+      ([dateTime, zone], context) => {
+        const plain = plainOf(context, dateTime);
+        const id = zoneIdOf(zone);
+        const zoned = withinRange(`${plain} in ${id}`, () =>
+          plain.toZonedDateTime(id, { disambiguation: 'compatible' }),
+        );
+        return resultMilliseconds(context, BigInt(zoned.epochMilliseconds));
+      },
+    ),
+    [keys.of('format', timeType, zoneType)]: fixed(([time, zone], context) =>
       zonedOf(context, time, zone).toString({ timeZoneName: 'never', fractionalSecondDigits: 3 }),
+    ),
   };
 };
 

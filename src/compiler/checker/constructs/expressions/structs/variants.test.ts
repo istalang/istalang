@@ -6,7 +6,8 @@
  * any function type its fields fit, builds what calling it does, and is a function value capturing
  * nothing: sendable, and equal to another naming it. A variant without fields called with `()` is
  * warned of, its name alone saying as much; one whose fields all default or are a rest, or given
- * type arguments only a call carries, needs its `()`.
+ * type arguments only a call carries, needs its `()`. A bare name a variant shares with a type
+ * binds to the type, and a call or a call pattern of it says to qualify the variant (§5.3).
  */
 
 import fc from 'fast-check';
@@ -14,7 +15,8 @@ import { describe, expect, it } from 'vitest';
 import { slowTestTimeout } from '../../../../../../test/timeouts.ts';
 import { decodeJson } from '../../../../../definition/formats/codec.ts';
 import { startToEnd, testRuntime } from '../../../../../runtime/runtime.test-kit.ts';
-import { compiledEncoded } from '../../../../compile.test-kit.ts';
+import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
+import { compiledEncoded, diagnosedAt } from '../../../../compile.test-kit.ts';
 import { reported } from '../../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 
@@ -263,5 +265,51 @@ ista async fn _main(): 0\n`),
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main(): 0\n`;
     expect(reported(text).codes).toEqual([2050]);
+  });
+});
+
+describe('a bare variant name a type shares (§5.3)', () => {
+  const outcome = [
+    'struct Cancel { reason: String }',
+    'enum Outcome { Done, Cancelled(cancel: Cancel) }',
+  ];
+  const shares = [checkerDiagnostics.variantSharesTypeName.code];
+
+  it.each([
+    ['a call', 'fn f(c: Cancel) -> Outcome: Cancelled(c)'],
+    [
+      'a call pattern',
+      'fn f(o: Outcome) -> Int:\n  match o:\n    case Cancelled(c): 1\n    case _: 0',
+    ],
+  ])("as the prelude's type, in %s, says to qualify it", (_, use) => {
+    expect(reported([...outcome, use].join('\n')).codes).toEqual(shares);
+  });
+
+  it('as an imported type alike', () => {
+    const main = [
+      "import Shipped from '/pkg/shipped.ista'",
+      'enum Parcel { Packed, Shipped(at: Int) }',
+      'fn f() -> Parcel: Shipped(1)',
+    ].join('\n');
+    expect(reported(main, { 'shipped.ista': 'struct Shipped { at: Int }' }).codes).toEqual(shares);
+  });
+
+  it('names every enum having the variant, where none is expected', () => {
+    const main = [
+      ...outcome,
+      'enum Refund { Cancelled(cancel: Cancel) }',
+      'fn f(c: Cancel) -> Int:',
+      '  _ = Cancelled(c)',
+      '  0',
+    ].join('\n');
+    const { diagnostics } = diagnosedAt(stdProgramOf({ 'main.ista': main }), 'main.ista');
+    expect(diagnostics.map(({ message }) => message)).toEqual([
+      "'Cancelled' names a type here, though Outcome.Cancelled and Refund.Cancelled are variants of that name: write 'Outcome.Cancelled' or 'Refund.Cancelled', as a name a variant and a type share is qualified (§5.3).",
+    ]);
+  });
+
+  it('is meant qualified', () => {
+    const use = 'fn f(c: Cancel) -> Outcome: Outcome.Cancelled(c)';
+    expect(reported([...outcome, use].join('\n')).codes).toEqual([]);
   });
 });

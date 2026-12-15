@@ -1,7 +1,8 @@
 /**
  * Top-level constants (§5.1): values computable at compile time, which a Definition stores as
- * constants rather than code. ProgramChecker composes this unit and answers `constantOf` and
- * `constantNamed` through it.
+ * constants rather than code. ProgramChecker composes this unit and answers `constantOf`,
+ * `constantNamed` and `namedValueType` (a name checked as a value of its own, which `typeof` reads
+ * of a function, §5.2) through it.
  *
  * - A constant's initializer is checked like any expression, as a value of its own: its type is the
  *   annotation, which the initializer must fit, or else the initializer's own.
@@ -19,13 +20,14 @@
 import { sameItems } from '../../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { targetNames } from '../../../../syntax/patterns/readings.ts';
 import type { VariableDeclaration } from '../../../../syntax/statements/index.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { CheckedConstant } from '../../../check.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { computeConstant } from '../../../rules/computation/index.ts';
+import { computeConstant, computedValues } from '../../../rules/computation/index.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
 import { formAt, sameForm } from '../../../surface/declared/constant-form.ts';
 import type { TargetBinding } from '../../../surface/patterns/checked-pattern.ts';
@@ -47,6 +49,8 @@ interface ConstantSeams {
     declaration: VariableDeclaration,
     declared: Type | undefined,
   ) => CheckedBody;
+  /** Checks `value` in `module` as a value of its own, nothing expected of it. */
+  readonly checkValue: (module: ModuleId, value: Expression) => CheckedBody;
 }
 
 /** What a constant that has no value checks to: the error type, already reported. */
@@ -85,6 +89,8 @@ export class ConstantChecks {
    * constant whose value checks alike again cuts off there.
    */
   readonly #bodies: EntryTable<CheckerNote, VariableDeclaration, CheckedBody, ModuleId>;
+  /** Each name checked as a value of its own (`namedValueType`), by its node. */
+  readonly #namedValues: EntryTable<CheckerNote, Identifier, Type, ModuleId>;
 
   constructor(seams: ConstantSeams) {
     this.#seams = seams;
@@ -114,6 +120,15 @@ export class ConstantChecks {
         return this.#seams.checkConstant(module, declaration, declared);
       },
     });
+    this.#namedValues = seams.checker.entries.table({
+      name: 'named values',
+      compute: (name, module) => seams.checkValue(module, name).result,
+    });
+  }
+
+  /** The type `name`, in `module`, checks to as a value of its own: what `const copy = name` gives. */
+  namedValueType(module: ModuleId, name: Identifier): Type {
+    return this.#namedValues.get(name, module);
   }
 
   /**
@@ -180,7 +195,7 @@ export class ConstantChecks {
       valueNamed: (name) => this.constantNamed(module, name),
     });
     if (outcome.kind === 'refused') {
-      checker.report(module, checkerDiagnostics.notConstant(outcome.part.span));
+      checker.report(module, checkerDiagnostics.notConstant(outcome.part.span, computedValues));
     }
     const form = outcome.kind === 'computed' ? outcome.form : undefined;
     return {

@@ -19,7 +19,6 @@ import {
   type ExternSignature,
   externKey,
   type KeyType,
-  keyTypeText,
 } from '../../../../definition/keys/extern-key.ts';
 import { knownTypeKey } from '../../../../definition/keys/native-keys.ts';
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
@@ -70,11 +69,6 @@ export function keyOf(
   return externKey(signature);
 }
 
-/** The type a host extern provides, as declared (a function's result, a constant's type). */
-export function declaredTypeOf(checker: LoweringChecker, type: Type): string {
-  return keyTypeText(keyType(checker, type));
-}
-
 function passingOf(parameter: KeyedParameter): 'value' | 'reference' | 'rest' {
   if (parameter.passing.kind === 'reference') {
     return 'reference';
@@ -86,7 +80,7 @@ function passingOf(parameter: KeyedParameter): 'value' | 'reference' | 'rest' {
 type PartKeyType = (part: Type) => KeyType;
 
 /** `type` as keys spell it: whole where it is recursive (the banner), else by its parts. */
-function keyType(checker: LoweringChecker, type: Type): KeyType {
+export function keyType(checker: LoweringChecker, type: Type): KeyType {
   const part = (each: Type): KeyType => keyType(checker, each);
   return recursiveKeyType(checker, type, part) ?? ownKeyType(checker, type, part);
 }

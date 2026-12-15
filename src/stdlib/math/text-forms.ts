@@ -13,6 +13,7 @@
 import type { NativeKeys } from '../../definition/keys/native-keys.ts';
 import type { Value } from '../../definition/values/values.ts';
 import type { PrimitiveName } from '../../foundation/language/primitives.ts';
+import { costs } from '../../runtime/natives/costs.ts';
 import type { Native, NativeContext, Natives } from '../../runtime/natives/index.ts';
 import { arrayOf, text } from '../values/arguments.ts';
 
@@ -53,16 +54,16 @@ export const textFormNatives = (keys: NativeKeys): Natives<NativeContext> => ({
   ...Object.fromEntries(
     (['Int', 'Float'] as const).map((type) => [
       keys.of('toString', type),
-      ([value]: readonly Value[]) => primitiveText(value),
+      costs({ makes: true }, ([value]: readonly Value[]) => primitiveText(value)),
     ]),
   ),
   ...Object.fromEntries(
     (Object.keys(readers) as ParsedPrimitive[]).map((type) => [
       keys.ofStatic(type, '_read', 'String'),
-      (([source]) => {
+      costs({ walks: [0] }, (([source]) => {
         const read = readPrimitive(type, text(source));
         return arrayOf(read === undefined ? [] : [read]);
-      }) satisfies Native<NativeContext>,
+      }) satisfies Native<NativeContext>),
     ]),
   ),
 });

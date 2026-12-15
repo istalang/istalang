@@ -6,7 +6,7 @@
  * - A start is given the program's code, compiled once: a built program's when it was built
  *   (live/program.ts), a program in process by its caller (run/compiled/in-process.ts); so the
  *   runtime library a browser loads reaches no codegen. Each start is a run of its own.
- * - A start runs the start entry its key names, `main`'s with none (host/boundary/starts.ts), with
+ * - A start runs the start entry its key names, `main`'s with none (host/entries/starts.ts), with
  *   the host's JSON arguments, and drives the run until the outcome settles: what is ready first,
  *   then what arrives from a host, then the clock to the next timer, while anything is left to wait
  *   for. The outcome is the JSON its start encoded; a panic ends the run with its message and
@@ -15,15 +15,18 @@
 
 import type { KeyedTables } from '../definition/tables/run-tables.ts';
 import { jsonTypeOf, plainOfJson } from '../definition/values/json-values.ts';
-import type { HostBinding } from './host/binding.ts';
-import { DurableWorld } from './host/durable-world.ts';
-import { deployed } from './host/programs.ts';
+import type { HostBinding, HostEntry } from './host/binding.ts';
+import { Hosting } from './host/entries/hosting.ts';
+import { deployed } from './host/entries/programs.ts';
 import type { LogRecord } from './instance-state.ts';
 import type { CompiledProgram } from './run/compiled/instantiation.ts';
 import { memoryStore } from './store.ts';
 
-/** What a start is bound to: a host binding but for the store and reports, its own (`startLive`). */
-type StartBinding = Omit<HostBinding, 'store' | 'reports'>;
+/**
+ * What a start is bound to: a host binding but for the store and reports, its own (`startLive`), and
+ * the budget, its entry's.
+ */
+type StartBinding = Omit<HostBinding, 'store' | 'reports' | 'budget'>;
 
 /** How a live start ended: its outcome as JSON, its panic, or waiting on nothing left to come. */
 export type LiveEnd =
@@ -36,8 +39,11 @@ interface LiveRun {
   readonly logs: readonly LogRecord[];
 }
 
-/** What a start names: its key, `main`'s without one, its arguments as JSON, the run's name. */
-export interface Start {
+/**
+ * What a start names: its key, `main`'s without one, its arguments as JSON, the run's name; and
+ * what it binds (`HostEntry`).
+ */
+export interface Start extends HostEntry {
   readonly key?: string;
   readonly arguments?: readonly unknown[];
   readonly instance?: string;
@@ -69,7 +75,8 @@ export async function startLive(
   const logs: LogRecord[] = [];
   const program = { tables, hash, code: live.code };
   const { readBack } = live;
-  const world = new DurableWorld(
+  const { key, instance = 'run', ...request } = start;
+  const hosting = new Hosting(
     {
       ...binding,
       store: memoryStore(),
@@ -77,11 +84,10 @@ export async function startLive(
     },
     () => (readBack === undefined ? program : { ...program, code: readBack() }),
   );
-  const started = deployed(world, program);
-  const { state, logs: own } = await started.start(start.instance ?? 'run', {
-    ...(start.key === undefined ? {} : { function: start.key }),
-    ...(start.arguments === undefined ? {} : { arguments: start.arguments }),
-    ...(start.crashEveryAwait === undefined ? {} : { crashEveryAwait: start.crashEveryAwait }),
+  const started = deployed(hosting, program);
+  const { state, logs: own } = await started.start(instance, {
+    ...request,
+    ...(key === undefined ? {} : { function: key }),
   });
   logs.push(...own);
   switch (state.kind) {

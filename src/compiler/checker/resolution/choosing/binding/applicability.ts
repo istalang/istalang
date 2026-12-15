@@ -307,7 +307,11 @@ function judgedArgument(
     return { kind: 'severalMembers', index, parameter: several[0], found: several[1] };
   }
   if (!fits) {
-    return { index, expected: inference.substituted(slot.type) };
+    return {
+      index,
+      expected: inference.substituted(slot.type),
+      memberOf: inference.unionStoodForNow(slot.type),
+    };
   }
   return inference.waits > waits ? 'waits' : 'fits';
 }

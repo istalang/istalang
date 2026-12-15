@@ -11,6 +11,9 @@
 # - Every value here is inert (proposal 14), so the graph may hold cycles: a computed's closures,
 #   its value and what it reads may all reach the computed again.
 
+# What a computed evaluates: a closure over what it reads, run when it is read and out of date.
+type Thunk<T> = inert fn() -> T
+
 # The nodes that read one another, on one clock.
 shared struct Graph { now: Int = 0 }
 
@@ -21,7 +24,7 @@ shared struct _Dependency:
   checked: Int? = none
   reads: Array<_Dependency> = []
   active: Bool = false
-  refresh: inert fn() -> Bool # evaluates, keeps an unequal result, and says whether it kept one
+  refresh: Thunk<Bool> # evaluates, keeps an unequal result, and says whether it kept one
 
 # A value only the driver sets, between views.
 struct Source<T: Inert> { _dep: _Dependency, _cell: Shared<T> }
@@ -43,15 +46,15 @@ fn source<T: Inert>(self: Graph, value: T) -> Source<T>:
     _cell: new Shared<T>{value}
   }
 
-fn computed<T: Inert>(self: Graph, esc eval: inert fn() -> T) -> Computed<T>:
+fn computed<T: Inert>(self: Graph, esc eval: Thunk<T>) -> Computed<T>:
   self._computed(eval, none)
 
 # A computed whose own read in its first evaluation gets `initial`, as a later one gets the value
 # before: a fold's seed.
-fn computed<T: Inert>(self: Graph, esc eval: inert fn() -> T, initial: T) -> Computed<T>:
+fn computed<T: Inert>(self: Graph, esc eval: Thunk<T>, initial: T) -> Computed<T>:
   self._computed(eval, _Evaluated{value: initial})
 
-fn _computed<T: Inert>(self: Graph, esc eval: inert fn() -> T, before: _Evaluated<T>?) -> Computed<T>:
+fn _computed<T: Inert>(self: Graph, esc eval: Thunk<T>, before: _Evaluated<T>?) -> Computed<T>:
   const cell = new Shared<_Evaluated<T>?>{value: before}
   fn refresh() -> Bool:
     const next = _Evaluated{value: eval()}

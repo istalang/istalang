@@ -3,7 +3,7 @@
  * body and its defaults make, generic as checked, so the types in them may name the function's own
  * type parameters. The expansion rule judges a function by what it reaches
  * (constructs/declarations/expansion/functions.ts), and lowering closes the same calls per
- * instantiation (../../surface/calls/witness-closing.ts), so what one counts the other makes.
+ * instantiation (../../surface/calls/witness-closing/index.ts), so what one counts the other makes.
  *
  * - Every call a written call makes, at any depth through the witnesses it passes, a requirement
  *   call included (`callsMadeWith`): which function that runs is its caller's witness.
@@ -81,10 +81,7 @@ export function reachedCallsQuery(
         callee,
         typesMadeBy(checker, callee).map(({ type }) => type),
       ),
-    calls: (callee) =>
-      writtenCallsOf(checker, callee).flatMap(({ call }) =>
-        passesOn(call, ownParametersOf(callee)) ? [call] : [],
-      ),
+    calls: (callee) => passingCallsOf(checker, callee),
     through: (caller, call, items) =>
       unencodedBy(checker, caller, instantiatedBy(checker, call, items)),
     keyOf: (type) => checker.typeKeys.typeKey(type),
@@ -187,14 +184,37 @@ function passesOn(call: ResolvedCall, own: ReadonlySet<OpenKey>): call is Functi
   return call.kind === 'function' && call.typeArguments.some((type) => mentionsAnyOf(type, own));
 }
 
+/**
+ * The calls `declaration`'s code makes, through witnesses and waits, whose type arguments name its
+ * own type parameters: those an instantiation makes anew, through which a callee leaves it what an
+ * instantiation alone decides (callee-closure.ts).
+ */
+export function passingCallsOf(
+  checker: ReachSeams,
+  declaration: FunctionDeclaration,
+): readonly FunctionCall[] {
+  const own = ownParametersOf(declaration);
+  return writtenCallsOf(checker, declaration).flatMap(({ call }) =>
+    passesOn(call, own) ? [call] : [],
+  );
+}
+
 /** `types`, a callee's, as `call` instantiates them. */
 function instantiatedBy(
   checker: ReachSeams,
   call: FunctionCall,
   types: readonly Type[],
 ): readonly Type[] {
+  return types.map(instantiatedThrough(checker, call));
+}
+
+/** A type of a callee's as `call` instantiates it. */
+export function instantiatedThrough(
+  checker: Pick<ReachSeams, 'typeRules'>,
+  call: FunctionCall,
+): (type: Type) => Type {
   const substitution = substitutionFor(call.function.typeParameters, call.typeArguments);
-  return types.map((type) => substitute(type, substitution, checker.typeRules));
+  return (type) => substitute(type, substitution, checker.typeRules);
 }
 
 /**
@@ -221,7 +241,7 @@ function unencodedBy(
 }
 
 /** The type parameters `declaration` declares. */
-function ownParametersOf(declaration: FunctionDeclaration): ReadonlySet<OpenKey> {
+export function ownParametersOf(declaration: FunctionDeclaration): ReadonlySet<OpenKey> {
   return new Set<OpenKey>(typeParametersOf(declaration.typeParameters));
 }
 

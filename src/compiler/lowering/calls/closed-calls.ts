@@ -1,7 +1,8 @@
 /**
- * Closed calls (§8.1, §8.2): what a call the checker resolved inside a generic body targets in
- * one instance (tables/instances/index.ts) of that body, every type concrete. The checker closes it
- * (checker/surface/calls/witness-closing.ts); this module says which entry a closed call runs.
+ * Closed calls (§8.1, §8.2): what a call the checker resolved inside a generic body targets in one
+ * instance (tables/instances/index.ts) of that body, every type concrete. The checker closes it
+ * (checker/surface/calls/witness-closing/index.ts); this module says which entry a closed call
+ * runs.
  *
  * - A requirement on an `any` value, or a call through a union's trait (§8.2), stays a dispatch on
  *   the value's own type (`Dispatch`), which ../synthesized/trait-objects.ts writes once the
@@ -29,7 +30,7 @@ import {
   type FunctionInstance,
   instanceOf,
   substitutionOf,
-} from '../../checker/surface/calls/witness-closing.ts';
+} from '../../checker/surface/calls/witness-closing/index.ts';
 import type { Substitution } from '../../checker/types/parts/substitution.ts';
 import { traitAsAny } from '../../checker/types/parts/substitution.ts';
 import { typeText } from '../../checker/types/text/type-text.ts';

@@ -1,11 +1,7 @@
 /**
- * Functions named as values (§6.4): which functions a name means, and which of them, chosen by the
- * function type expected, as a call passing that type's parameters would choose it
- * (../../../../resolution/choosing/choice.ts). A top-level function is named by its name, plain
- * (`inc`) or through a namespace (`math.inc`), a static function through its type
- * (`Duration.zero`), and a variant with fields, its enum's constructor (§5.3), qualified
- * (`Result.Ok`) or bare (`Ok`), whose enum is then the one the expected function type's result is:
- * a variant without fields is a value, never a function. Nothing here records or reports, so
+ * Functions named as values (§6.4): which of the functions a name means (naming.ts) it is, chosen
+ * by the function type expected, as a call passing that type's parameters would choose it
+ * (../../../../resolution/choosing/choice.ts). Nothing here records or reports, so
  * checking a function value (constructs/expressions/access/function-values/function-values.ts) and
  * judging one a call is passed (constructs/expressions/postponed.ts) choose it alike.
  *
@@ -27,22 +23,11 @@
  * - A function's type as a value gives what its call gives, an async one's the future (§6.4).
  */
 
-import { staticName } from '../../../../../../foundation/language/names/static-names.ts';
-import type { FunctionsEntity } from '../../../../../binder/entities/functions.ts';
-import type { Entity } from '../../../../../binder/entities/index.ts';
-import type { VariantNaming } from '../../../../../binder/entities/types.ts';
-import { directFunction } from '../../../../../binder/function-names.ts';
 import type { TypeBinder } from '../../../../../syntax/declarations/binders.ts';
-import {
-  declaredFunctionName,
-  fieldsFunctionOf,
-} from '../../../../../syntax/declarations/field-defaults.ts';
-import type { MemberAccess } from '../../../../../syntax/expressions/access/index.ts';
-import type { Identifier } from '../../../../../syntax/tree/node.ts';
+import { declaredFunctionName } from '../../../../../syntax/declarations/field-defaults.ts';
 import type { BodyContext } from '../../../../contexts/body/body-context.ts';
 import { searchSite, type UseSite } from '../../../../contexts/use-site.ts';
 import { markMaking } from '../../../../resolution/applying/call-kinds.ts';
-import { staticTargetOf } from '../../../../resolution/choosing/argument-homes.ts';
 import {
   typeArgumentsInapplicability,
   writtenFor,
@@ -52,7 +37,7 @@ import type {
   SignatureSlot,
 } from '../../../../resolution/choosing/binding/call-arguments.ts';
 import { callMade } from '../../../../resolution/choosing/calls-made.ts';
-import { type Candidate, staticCandidates } from '../../../../resolution/choosing/candidates.ts';
+import type { Candidate } from '../../../../resolution/choosing/candidates.ts';
 import {
   type Application,
   type Choice,
@@ -61,135 +46,17 @@ import {
 } from '../../../../resolution/choosing/choice.ts';
 import type { ChosenInstantiation } from '../../../../resolution/chosen-instantiation.ts';
 import { instantiate } from '../../../../resolution/conformance/conformance.ts';
-import type { FunctionNaming } from '../../../../surface/calls/call-sites.ts';
 import type { Admits } from '../../../../types/fitting/expected.ts';
-import { expectedFunction, plainResultExpected } from '../../../../types/fitting/expected.ts';
+import { expectedFunction } from '../../../../types/fitting/expected.ts';
 import { type Substitution, substitute } from '../../../../types/parts/substitution.ts';
 import { openKeysIn } from '../../../../types/parts/type-parts.ts';
-import { typeText } from '../../../../types/text/type-text.ts';
-import { sendableSend } from '../../../../types/type/functions/function-qualifiers.ts';
-import { functionType } from '../../../../types/type/functions/function-types.ts';
+import { namedFunctionType } from '../../../../types/type/functions/function-types.ts';
 import { resolvedInto } from '../../../../types/type/functions/futures.ts';
 import type { FunctionType, Type } from '../../../../types/type/index.ts';
 import { openKeyType } from '../../../../types/type/index.ts';
 import { tupleElements } from '../../../../types/type/tuples.ts';
 import type { TypeRules } from '../../../../types/type/type-rules.ts';
-import { accessOwner } from '../../../../types/written/names/named-types.ts';
-import { variantMeant } from '../../../variants/bare-variants.ts';
-import { visibleFunctions } from './named-candidates.ts';
-
-/**
- * Functions an expression names as a value: where, by what name in messages, which, and any type
- * arguments written after the name.
- */
-export interface NamedFunctions {
-  readonly site: FunctionNaming;
-  readonly name: string;
-  /** The functions it may mean where a value of `expected` is wanted. */
-  readonly candidates: (expected: Type | undefined) => readonly Candidate[];
-  readonly written?: readonly Type[] | undefined;
-}
-
-/**
- * The functions `node` names, when it names functions: a top-level name, plain or through a
- * namespace, a type's static functions, or a variant's constructor, with any type arguments written
- * after it; undefined for anything else.
- */
-export function namedFunctions(
-  context: BodyContext,
-  node: FunctionNaming,
-): NamedFunctions | undefined {
-  if (node.kind === 'TypeApplication') {
-    const named = namedFunctions(context, node.target);
-    const written = node.typeArguments.map((argument) => context.resolveType(argument));
-    return named === undefined ? undefined : { ...named, site: node, written };
-  }
-  if (node.kind === 'Identifier') {
-    return namedBy(context, node, context.entityOf(node));
-  }
-  if (node.isOptional) {
-    return undefined;
-  }
-  const owner = accessOwner(context, node);
-  const qualified = context.entityOf(node.member);
-  if (qualified !== undefined) {
-    return namedBy(context, node, qualified);
-  }
-  const target = owner === undefined ? undefined : staticTargetOf(context.checker, owner);
-  if (owner === undefined || target === undefined) {
-    return undefined;
-  }
-  const name = node.member.text;
-  const candidates = staticCandidates(context.checker, context.module, target, name);
-  return candidates.length === 0
-    ? undefined
-    : { site: node, name: staticName(typeText(owner), name), candidates: () => candidates };
-}
-
-/** The functions `entity`, what `site` names, is: a top-level set, or a variant's constructor. */
-function namedBy(
-  context: BodyContext,
-  site: Identifier | MemberAccess,
-  entity: Entity | undefined,
-): NamedFunctions | undefined {
-  switch (entity?.kind) {
-    case 'functions':
-      return topLevelFunctions(context, site, entity);
-    case 'variant':
-    case 'variants':
-      return variantConstructors(context, site, entity);
-    default:
-      return undefined;
-  }
-}
-
-/** A top-level function set named at `site`: its overloads, and what ADL finds for a call. */
-function topLevelFunctions(
-  context: BodyContext,
-  site: Identifier | MemberAccess,
-  entity: FunctionsEntity,
-): NamedFunctions {
-  const name = site.kind === 'Identifier' ? site : site.member;
-  return {
-    site,
-    name: name.text,
-    candidates: () => visibleFunctions(context, site, entity),
-  };
-}
-
-/**
- * The constructor a variant's name may mean (§5.3): a qualified variant's own, undefined for one
- * without fields, a value and never a function; or, for a bare name where a function is expected,
- * that of the variant its result means (../../../variants/bare-variants.ts): with none expected, or
- * a value of another type, a bare name is the variant itself.
- */
-function variantConstructors(
-  context: BodyContext,
-  site: Identifier | MemberAccess,
-  naming: VariantNaming,
-): NamedFunctions | undefined {
-  const { checker } = context;
-  if (naming.kind === 'variant') {
-    const constructs = fieldsFunctionOf(naming.enum, naming.variant);
-    return constructs === undefined
-      ? undefined
-      : {
-          site,
-          name: declaredFunctionName(constructs),
-          candidates: () => [directFunction(constructs)],
-        };
-  }
-  return {
-    site,
-    name: naming.name,
-    candidates: (expected) => {
-      const result = plainResultExpected(expected, checker.fitting);
-      const chosen = result && variantMeant(checker.inputs, naming, result);
-      const constructs = chosen && fieldsFunctionOf(chosen.enum, chosen.variant);
-      return constructs === undefined ? [] : [directFunction(constructs)];
-    },
-  };
-}
+import type { NamedFunctions } from './naming.ts';
 
 /** Which parts of an expected type a call is still finding, as choosing asks them (§8.1). */
 type OpenParts = (part: Type) => boolean;
@@ -202,16 +69,21 @@ function mentionsOpen(type: Type, isOpen: OpenParts): boolean {
 /**
  * The function `named` means where a value of `shape` is expected while what it gives is still
  * open (constructs/expressions/postponed.ts): chosen by `shape`'s parameters, which are settled,
- * with its type parameters left the variables of its inference, those at the top of its result
- * standing there as a call's do, and its type as a value in them. Undefined when none takes the
- * parameters. It records and reports nothing.
+ * or, where `shape` ends in a pack, which gives no parameters to choose by, its lone function whole
+ * (`loneFunction`), defaults included, so `fn(Int, Int = 3)` passed for a `Fn<A, R>` makes `A`
+ * `(Int, Int)`; with its type parameters left the variables of its inference, those at the top of
+ * its result standing there as a call's do, and its type as a value in them. Undefined when none
+ * takes the parameters. It records and reports nothing.
  */
 export function openedValue(
   context: BodyContext,
   named: NamedFunctions,
   shape: FunctionType,
 ): { readonly application: Application; readonly type: FunctionType } | undefined {
-  const application = chosenFor(context, named, shape);
+  const application =
+    shape.pack === undefined
+      ? chosenFor(context, named, shape)
+      : loneFunction(context, named, shape);
   if (application === undefined) {
     return undefined;
   }
@@ -298,14 +170,11 @@ function valueTypeOf(
   placed: (declared: Type) => Type,
   mark: Type,
 ): FunctionType {
-  const pack = signature.parameters.find((slot) => slot.rest?.kind === 'pack');
-  return functionType({
-    send: sendableSend,
+  return namedFunctionType({
     mark,
     parameters: signature.parameters
-      .filter((slot, index) => slot !== pack && binding[index]?.kind === 'argument')
-      .map((slot) => ({ type: placed(slot.type), passing: slot.passing })),
-    pack: pack === undefined ? undefined : placed(pack.type),
+      .filter((slot, index) => slot.rest?.kind === 'pack' || binding[index]?.kind === 'argument')
+      .map((slot) => ({ type: placed(slot.type), passing: slot.passing, rest: slot.rest })),
     result: placed(signature.result()),
   });
 }
@@ -462,9 +331,12 @@ function ownArguments(
 }
 
 /**
- * The function `named` means that takes `shape`'s parameters exactly, as a call passing them would
- * choose it; none for a shape ending in a pack, whose parameters are known only once a function
- * is chosen (§8.1).
+ * The function `named` means that takes `shape`'s parameters, as a call passing them would choose
+ * it; none for a shape ending in a pack, whose parameters are known only once a function is chosen
+ * (§8.1). A parameter bounds a type parameter from below, as an argument does, so the shape's
+ * result can still choose it (§8.1 rule 2, `instantiatedValue`): `mk<T>(x: T?) -> Box<T>` as a
+ * `fn(String?) -> Box<String?>` is `mk<String?>`, where taking `String?` exactly would fix `T` to
+ * `String`.
  */
 function chosenFor(
   context: BodyContext,
@@ -477,7 +349,6 @@ function chosenFor(
   const arguments_ = shape.parameters.map((slot) => ({
     type: slot.type,
     passing: slot.passing.kind,
-    exact: true,
   }));
   const candidates = named.candidates(shape);
   const choice = chooseAsValue(context.checker, candidates, arguments_, {

@@ -20,6 +20,7 @@ import {
 } from '../../../surface/calls/call-sites.ts';
 import { memberUnionOf } from '../../../types/conditions/reading/guarantees.ts';
 import { misfitOf } from '../../../types/fitting/fit/index.ts';
+import { memberMismatch } from '../../../types/fitting/member-arguments.ts';
 import { isPlaceholder } from '../../../types/inference/variables.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -203,9 +204,19 @@ function explainMisfits(
   misfits: readonly Misfit[],
 ): void {
   const before = context.checker.errorCount();
-  for (const { index, expected } of misfits) {
+  for (const { index, expected, memberOf } of misfits) {
     const argument = request.arguments[index];
-    if (argument !== undefined) {
+    const found = argument?.literal ?? argument?.type;
+    if (argument !== undefined && memberOf !== undefined && found !== undefined) {
+      context.report(
+        memberMismatch(argument.node.span, {
+          parameter: typeText(expected),
+          union: memberOf,
+          found,
+          several: false,
+        }),
+      );
+    } else if (argument !== undefined) {
       explainMisfit(context, argument, expected);
     }
   }
@@ -240,11 +251,10 @@ function severalMembersReport(
   { index, parameter, found }: Extract<Inapplicability, { kind: 'severalMembers' }>,
 ): Diagnostic<AnchoredSpan> {
   const at = request.arguments[index]?.node.span ?? request.site.span;
-  const union = memberUnionOf(context.checker.conditionOf(parameter));
-  return checkerDiagnostics.severalMembersArgument(
-    at,
-    parameter.name.text,
-    union === undefined ? '_' : typeText(union),
-    typeText(found),
-  );
+  return memberMismatch(at, {
+    parameter: parameter.name.text,
+    union: memberUnionOf(context.checker.conditionOf(parameter)),
+    found,
+    several: true,
+  });
 }

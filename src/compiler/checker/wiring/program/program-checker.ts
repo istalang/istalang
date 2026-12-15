@@ -215,6 +215,7 @@ export class ProgramChecker implements CheckerContext {
       moduleOfItem: (node) => this.bindings.itemModuleOf(node),
       checkConstant: (module, declaration, declared) =>
         this.#valueBody(module, declared, undefined, (roots) => roots.checkConstant(declaration)),
+      checkValue: (module, value) => this.#checkValue(module, value),
     });
     this.contextConstants = new ContextConstantChecks(this, (module, declared, within, value) =>
       this.#checkValue(module, value, declared, within),
@@ -403,6 +404,10 @@ export class ProgramChecker implements CheckerContext {
 
   constantNamed(module: ModuleId, name: Identifier): CheckedConstant | undefined {
     return this.#constants.constantNamed(module, name);
+  }
+
+  namedValueType(module: ModuleId, name: Identifier): Type {
+    return this.#constants.namedValueType(module, name);
   }
 
   topLevelFunctions(module: ModuleId, name: string): readonly FunctionDeclaration[] {

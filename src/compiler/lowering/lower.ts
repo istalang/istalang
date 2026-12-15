@@ -10,8 +10,15 @@
  * An entry only the std decides is taken over from a program over the same std lowered before
  * (tables/std/std-lowering.ts), kept per process unless a caller passes the kept entries to read.
  * Which entry is lowered next is the caller's to choose too (`LoweringOptions.order`).
+ *
+ * A build describing its interface (`ista build --interface`, proposal 26 §7) lowers through here
+ * too (`describeProgram`): the constants it exports walked before the starts are listed, so each
+ * function they hold is listed as a start whatever the build names; then the interface described
+ * (synthesized/boundary/program-interface/); and the build's own program writing every exported
+ * value's leaves, lowered apart, so the module described holds none of it.
  */
 
+import { heldHostExterns } from '../../definition/analysis/reached.ts';
 import type { FunctionId } from '../../definition/table-ids.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { languageModules, runtimeModule } from '../../foundation/language/well-known/index.ts';
@@ -20,8 +27,29 @@ import { testingFunctions } from '../../foundation/language/well-known/testing.t
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Checker } from '../checker/check.ts';
 import { stdModuleId } from '../program/module-ids.ts';
+import type { PackageIdentity } from '../program/program.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
+import type { Lowering } from './context.ts';
 import { entryKinds, loweredEntry } from './entry-kinds.ts';
+import {
+  assembledInterface,
+  type InterfaceOutcome,
+} from './synthesized/boundary/program-interface/assemble.ts';
+import {
+  type ConstantLeaf,
+  leavesIn,
+} from './synthesized/boundary/program-interface/constant-export.ts';
+import {
+  constantLeavesKey,
+  listConstantLeaves,
+} from './synthesized/boundary/program-interface/constant-leaves.ts';
+import {
+  type DescribedInterface,
+  declarationLocation,
+  describedInterface,
+  exportedConstants,
+  exportedJsonsOf,
+} from './synthesized/boundary/program-interface/description.ts';
 import {
   listStart,
   namesStart,
@@ -39,7 +67,7 @@ import { DefinitionTables } from './tables/tables.ts';
  * process's by default; the order entries are lowered in, which a Definition never shows; and
  * whether instances fold (tables/folding/), which only a test comparing the two builds turns off.
  */
-interface LoweringOptions {
+export interface LoweringOptions {
   readonly std?: StdLowering;
   readonly order?: PendingOrder;
   readonly fold?: boolean;
@@ -73,45 +101,79 @@ export function lower(
   main: FunctionDeclaration,
   options: LoweringOptions = {},
 ): Definition {
-  return lowerProgram(checker, main, undefined, options).definition;
+  return lowerProgram(checker, { main, names: undefined }, options, preparingNothing).definition;
 }
 
 /**
  * The Definition of everything the startable functions `names` names reach (`namesStart`,
- * `ista build --start`), `main` among them only if named; and those of `names` naming none.
+ * `ista build --start`), `main`, where the program has one, among them only if named; and those of
+ * `names` naming none.
  */
 export function lowerStarts(
   checker: Checker,
-  main: FunctionDeclaration,
+  main: FunctionDeclaration | undefined,
   names: readonly string[],
   options: LoweringOptions = {},
 ): { readonly definition: Definition; readonly unnamed: readonly string[] } {
-  return lowerProgram(checker, main, names, options);
+  return lowerProgram(checker, { main, names }, options, preparingNothing);
 }
 
-/** A program's lowering, of every start or only those `names` names. */
-function lowerProgram(
+/** The functions a program's lowering starts from: `main`, and the starts `names` names. */
+interface ProgramRoots {
+  readonly main: FunctionDeclaration | undefined;
+  /** Every start when undefined (`namesStart`, `ista build --start`). */
+  readonly names: readonly string[] | undefined;
+}
+
+/** A program's lowering, its Definition and what it listed, with what `prepare` gave. */
+interface LoweredProgram<Prepared> {
+  readonly definition: Definition;
+  /** Those of the start names naming none. */
+  readonly unnamed: readonly string[];
+  /** The starts listed, in their order. */
+  readonly listed: readonly Startable[];
+  readonly prepared: Prepared;
+}
+
+/**
+ * What a caller adds to a program's lowering before it lists the starts: more starts to list,
+ * whatever `names` names, and what it keeps of the lowering.
+ */
+type Preparing<Prepared> = (lowering: Lowering) => {
+  readonly starts: readonly Startable[];
+  readonly prepared: Prepared;
+};
+
+/**
+ * A program's lowering, of every start or only those `roots` names, with what `prepare` adds:
+ * `main`, where the program has one, among the starts only if named.
+ */
+function lowerProgram<Prepared>(
   checker: Checker,
-  main: FunctionDeclaration,
-  names: readonly string[] | undefined,
+  { main, names }: ProgramRoots,
   options: LoweringOptions,
-): { readonly definition: Definition; readonly unnamed: readonly string[] } {
+  prepare: Preparing<Prepared>,
+): LoweredProgram<Prepared> {
   const tables = tablesOf(checker, false, options);
   const lowering = { checker, tables };
-  const started = startableOf(lowering, main);
-  if (started === undefined) {
+  const started = main === undefined ? undefined : startableOf(lowering, main);
+  if (main !== undefined && started === undefined) {
     unreachable("'main' can't be started; the checker should have said why.");
   }
   const every = startables(lowering);
   const named = (name: string) => (startable: Startable) => namesStart(checker, name, startable);
-  const chosen =
-    names === undefined
+  const { starts, prepared } = prepare(lowering);
+  const listed = withoutRepeats([
+    ...(names === undefined
       ? every
-      : every.filter((startable) => names.some((name) => named(name)(startable)));
-  const mainKey = chosen.some(({ key }) => key === started.key)
-    ? listStart(lowering, started)
-    : undefined;
-  for (const startable of chosen) {
+      : every.filter((startable) => names.some((name) => named(name)(startable)))),
+    ...starts,
+  ]);
+  const mainKey =
+    started !== undefined && listed.some(({ key }) => key === started.key)
+      ? listStart(lowering, started)
+      : undefined;
+  for (const startable of listed) {
     listStart(lowering, startable);
   }
   const jobServer = lowerReached(checker, tables);
@@ -121,7 +183,106 @@ function lowerProgram(
     ...(jobServer === undefined ? {} : { jobServer }),
   });
   const unnamed = (names ?? []).filter((name) => !every.some(named(name)));
-  return { definition, unnamed };
+  return { definition, unnamed, listed, prepared };
+}
+
+/** Nothing added to a program's lowering. */
+const preparingNothing: Preparing<undefined> = () => ({ starts: [], prepared: undefined });
+
+/** `listed` once each, by key, in their first order. */
+function withoutRepeats(listed: readonly Startable[]): readonly Startable[] {
+  return [...new Map(listed.map((startable) => [startable.key, startable])).values()];
+}
+
+/** What a program's interface asks of it: its roots, and the constants exported by name. */
+export interface DescribedRoots extends ProgramRoots {
+  /** By qualified name or name alone (`exportedConstants`). */
+  readonly constants: readonly string[];
+}
+
+/** A program lowered with its interface still to describe (`describeProgram`). */
+export interface DescribedProgram {
+  readonly definition: Definition;
+  /** Those of the start names naming none. */
+  readonly unnamed: readonly string[];
+  /** Those of the constant names naming none. */
+  readonly unnamedConstants: readonly string[];
+  /**
+   * The interface of the module `optimized` is, the optimized `definition`, whose host externs it
+   * lists: the one input every extern listed and every start's reach reads.
+   */
+  readonly describedAt: (optimized: Definition) => DescribedModule;
+}
+
+/** A module's interface: the build's program writing its exported values' leaves, then the interface. */
+export interface DescribedModule {
+  /** The leaves' program, started by `key`; none without leaves. */
+  readonly leaves:
+    | { readonly definition: Definition; readonly key: string; readonly location: string }
+    | undefined;
+  /** The interface, given what only the build has: its packages and the leaves' run's text. */
+  readonly interfaceOf: (built: {
+    readonly packages: ReadonlyMap<string, PackageIdentity>;
+    readonly written: string | undefined;
+  }) => InterfaceOutcome;
+}
+
+/**
+ * The Definition `lowerStarts` gives, with the top-level constants `roots.constants` names
+ * exported: each function they hold is listed as a start; its interface described once the module
+ * is optimized.
+ */
+export function describeProgram(
+  checker: Checker,
+  roots: DescribedRoots,
+  options: LoweringOptions = {},
+): DescribedProgram {
+  const lowered = lowerProgram(checker, roots, options, (pass) => {
+    const exported = exportedConstants(pass, roots.constants);
+    const starts = exported.functions.flatMap((target) => {
+      const startable = startableOf(pass, target);
+      return startable === undefined ? [] : [startable];
+    });
+    return { starts, prepared: { lowering: pass, exported } };
+  });
+  const { lowering, exported } = lowered.prepared;
+  const describedAt = (optimized: Definition): DescribedModule => {
+    const held = heldHostExterns(optimized);
+    const described = describedInterface(lowering, { listed: lowered.listed, held, exported });
+    const leaves = exportedJsonsOf(described).flatMap(leavesIn);
+    const { anchor } = described;
+    return {
+      leaves:
+        anchor === undefined || leaves.length === 0
+          ? undefined
+          : {
+              definition: lowerConstantLeaves(checker, anchor, leaves, options),
+              key: constantLeavesKey,
+              location: declarationLocation(lowering, anchor),
+            },
+      interfaceOf: (built) =>
+        assembledInterface(described, { ...built, definition: optimized, held, leaves }),
+    };
+  };
+  return {
+    definition: lowered.definition,
+    unnamed: lowered.unnamed,
+    unnamedConstants: exported.unnamed,
+    describedAt,
+  };
+}
+
+/** The program giving `leaves` (constant-leaves.ts), standing at `anchor`. */
+function lowerConstantLeaves(
+  checker: Checker,
+  anchor: NonNullable<DescribedInterface['anchor']>,
+  leaves: readonly ConstantLeaf[],
+  options: LoweringOptions,
+): Definition {
+  const tables = tablesOf(checker, false, options);
+  listConstantLeaves({ checker, tables }, anchor, leaves);
+  lowerReached(checker, tables);
+  return tables.finish({ kind: 'program' });
 }
 
 /** A `@Suite` function (§18), with the title its annotation gives. */
@@ -132,7 +293,9 @@ export interface Suite {
 
 /**
  * The Definition of a program's tests (§18): everything its `suites` and the testing module's
- * listing and running of their tests reach, which every test's instance starts from.
+ * listing and running of their tests reach, which every test's instance starts from, and the
+ * starts a whole build lists, so code under test reads a function's key (`runtime.keyOf`) as the
+ * build a host runs gives it.
  */
 export function lowerTests(
   checker: Checker,
@@ -140,6 +303,10 @@ export function lowerTests(
   options: LoweringOptions = {},
 ): Definition {
   const tables = tablesOf(checker, true, options);
+  const lowering = { checker, tables };
+  for (const startable of startables(lowering)) {
+    listStart(lowering, startable);
+  }
   const indexOf = (declaration: FunctionDeclaration) =>
     tables.index({ kind: 'instance', instance: rootInstance(checker, declaration) });
   const runner = (name: string) =>

@@ -192,8 +192,10 @@ export function builtIntoUnion(
 
 /**
  * A union's value put into the union `entry` variant by variant, each where `variants` says.
- * An inline placement is every instance's, so the register's union is each one's source; a slot's
- * differs by instance, whose source union no register states.
+ * The register's union is each instance's source only where nothing of the instruction reads a
+ * slot: a shared entry's registers are one member's, held as every other's (lowering/tables/
+ * folding/), so where its placement or the union it builds differs by instance, the source union
+ * differs too, and no register states it.
  */
 function membersPlaced(
   scope: PartScope,
@@ -201,7 +203,8 @@ function membersPlaced(
   { entry, variants }: { readonly entry: EnumEntry; readonly variants: readonly MemberPlacement[] },
 ): Reached | undefined {
   const held = scope.entry.registers[i.src]?.type;
-  const source = isSlot(i.placement) || held === undefined ? undefined : entryOf(scope, held);
+  const perInstance = isSlot(i.placement) || (i.type !== undefined && isSlot(i.type));
+  const source = perInstance || held === undefined ? undefined : entryOf(scope, held);
   if (source?.kind === 'enum' && source.variants.length !== variants.length) {
     return {
       issue: `its ${String(variants.length)} placements aren't ${source.name}'s ${String(source.variants.length)} variants.`,

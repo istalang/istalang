@@ -1,7 +1,8 @@
 /**
  * The conditions written at nested positions (types/written/names/nested-conditions.ts) a condition
  * owns, each its own variable: those in its own operands, none inside another one, an `infer`'s
- * condition or a shape's entry, each of which owns its own.
+ * condition or a shape's entry, each of which owns its own, nor in an `in`'s union, where one is a
+ * mistake (5148): a member union mentions earlier parameters only (§8.1).
  */
 
 import type { SyntaxNode, SyntaxTree } from '../../../../syntax/tree/index.ts';
@@ -18,6 +19,9 @@ export function nestedConditionsIn(
   written: WrittenIn,
   node: SyntaxNode,
 ): readonly NestedCondition[] {
+  if (isMemberUnionPart(node)) {
+    return [];
+  }
   return fieldChildrenOf(node).flatMap((child) => {
     const key = isPositionNode(child) ? nestedConditionAt(written, child) : undefined;
     if (key !== undefined) {
@@ -37,6 +41,11 @@ function ownsNothing(tree: SyntaxTree, node: SyntaxNode): boolean {
     default:
       return false;
   }
+}
+
+/** Whether `node` is an `in` part, whose union owns no nested condition (the banner). */
+function isMemberUnionPart(node: SyntaxNode): boolean {
+  return node.kind === 'ConditionPart' && node.relation === 'in';
 }
 
 function isPositionNode(node: SyntaxNode): node is TypeNode | ConditionNode {

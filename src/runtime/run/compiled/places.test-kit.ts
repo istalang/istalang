@@ -7,6 +7,7 @@
 import { holdersOf } from '../../../definition/values/builders.ts';
 import { valueSemanticsOf } from '../../../definition/values/equality.ts';
 import type { CompositeValue, Value } from '../../../definition/values/values.ts';
+import { unlimitedFuel } from '../executions/fuel.test-kit.ts';
 import { Lifetimes } from '../holders/lifetimes/index.ts';
 import { Cell } from '../objects/cell.ts';
 import type { Reference, Step } from '../objects/reference.ts';
@@ -24,7 +25,7 @@ export interface PlacesOverCell {
 export function placesOver(root: Value, copiesEveryWrite = false): PlacesOverCell {
   const copied: CompositeValue[] = [];
   const values = valueSemanticsOf([]);
-  const lifetimes = new Lifetimes(() => [], values, {
+  const lifetimes = new Lifetimes(() => [], values, unlimitedFuel.spend, {
     copiesEveryWrite,
     copied: (node) => copied.push(node),
   });

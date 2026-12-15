@@ -11,6 +11,7 @@
 
 import { unreachable } from '../structures/unreachable.ts';
 import { lineMapOf } from '../text/line-map.ts';
+import { locationText } from '../text/locations.ts';
 import type { SourceText } from '../text/source-text.ts';
 import { type Span, textOf } from '../text/span.ts';
 import type { Diagnostic } from './diagnostic.ts';
@@ -58,7 +59,8 @@ function renderDiagnostic(
 /** `head` after the `path:line:column` of `span`, then the line it starts on, underlined. */
 function excerpt(source: SourceText, span: Span, head: string): string {
   const lines = lineMapOf(source);
-  const { line, column } = lines.positionAt(span.start);
+  const position = lines.positionAt(span.start);
+  const { line, column } = position;
   const lineSpan = lines.lineSpan(line);
   const lineText = textOf(source, lineSpan);
   const underlined = Math.min(span.end, lineSpan.end) - span.start;
@@ -66,7 +68,7 @@ function excerpt(source: SourceText, span: Span, head: string): string {
   const number = String(line + 1);
   const gutter = ' '.repeat(number.length);
   return [
-    `${source.path}:${line + 1}:${column + 1}: ${head}`,
+    `${locationText(source.path, position)}: ${head}`,
     ` ${number} | ${lineText}`,
     ` ${gutter} | ${indent}${'^'.repeat(Math.max(underlined, 1))}`,
   ].join('\n');

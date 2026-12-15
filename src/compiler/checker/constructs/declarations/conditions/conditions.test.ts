@@ -10,13 +10,14 @@
 import { describe, expect, it } from 'vitest';
 import { binderDiagnostics } from '../../../../binder/diagnostics.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { codesOf } from './conditions.test-kit.ts';
+import { codesOf, spansOf } from './conditions.test-kit.ts';
 
 const {
   alternativeOfOneType,
   boundToOneType,
   conditionAsType,
   conditionEntryInStructType,
+  conditionInMemberUnion,
   exactlyOnBinder,
   fieldsOfHandle,
   mappedEntryInShape,
@@ -173,6 +174,17 @@ describe('braces by their site (decision 32)', () => {
     expect(codesOf('fn f(p: { x: Int, [_]: Int }) -> Int: 0')).toEqual([
       conditionEntryInStructType.code,
     ]);
+  });
+
+  it('refuses a condition where `in` takes the union to choose a member of, once', () => {
+    const lines = [
+      'trait Node { fn Self.make(seed: Int) -> Self }',
+      'struct Group<S: in { [_]: Node }> { fields: S }',
+      'fn make<S in { [_]: Node }>(s: S) -> Int: 0',
+      'fn use(g: Group<{}>) -> Int: make(struct{})',
+    ];
+    expect(codesOf(...lines)).toEqual([conditionInMemberUnion.code]);
+    expect(spansOf(...lines)).toEqual(['{ [_]: Node }', '{ [_]: Node }']);
   });
 
   it('reads a struct type where `struct` is written, and a shape where it is not', () => {

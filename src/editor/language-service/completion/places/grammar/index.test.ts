@@ -167,8 +167,8 @@ describe('completion offers the words the grammar takes where it stands', () => 
   });
 
   it.each([
-    ['computed/recursive-match.ista', 'const tree: TreeData<Tree> ='],
-    ['computed/form-schema.ista', 'const invalidOrder: Order ='],
+    ['04-types/06-type-aliases/recursive-match.ista', 'const tree: TreeData<Tree> ='],
+    ['08-generics-and-traits/06-shapes/form-schema.ista', 'const invalidOrder: Order ='],
   ])("at an indented value's first entry with entries below, in %s", (name, declared) => {
     const site = operands.find(
       (each) => each.name === name && each.text.slice(0, each.offset).trimEnd().endsWith(declared),

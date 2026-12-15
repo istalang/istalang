@@ -16,9 +16,9 @@ Istalang is one layered package in which each phase is a memoized function of an
 @source bind title="bindProgram and per-module binding" path=src/compiler/binder/bind.ts lines=1:30
 @source link title="Linker: imports, prelude, overloads" path=src/compiler/binder/link/index.ts lines=62:120
 @source lower title="lower: start entries and the worklist" path=src/compiler/lowering/lower.ts lines=68:89
-@source host title="Runtime host API and seams" path=src/runtime/host/index.ts lines=32:58
-@source wake title="A segment runs, then commits" path=src/runtime/host/durable-world.ts lines=343:364
-@source commit title="A panicked segment commits what stood before it" path=src/runtime/host/instances/commits.ts lines=124:134
+@source host title="Runtime host API and seams" path=src/runtime/host/index.ts lines=42:78
+@source advance title="A segment runs, then commits" path=src/runtime/host/durable-world.ts lines=321:342
+@source commit title="A panicked segment commits what stood before it" path=src/runtime/host/instances/commits.ts lines=152:165
 @source run title="ista run" path=src/cli/commands/run.ts lines=61:93
 @source memo title="memo over immutable inputs" path=src/foundation/structures/memo/index.ts lines=1:50
 @source workspace title="Language-service workspace" path=src/editor/language-service/workspace.ts lines=1:40
@@ -54,7 +54,7 @@ Two arrows are left out to keep the map readable. `formatter` imports only `synt
 | lower | lower | backend | emit |
 | def | Definition | database | emit |
 | deploy | deploy | backend | run |
-| advance | start / wake | backend | run |
+| advance | start / activate | backend | run |
 | scan > parse | tokens |
 | parse > build | SyntaxTree |
 | build > bind | Program |
@@ -73,7 +73,7 @@ Two arrows are left out to keep the map readable. `formatter` imports only `synt
 | st-lower | lower | A worklist from `main` and every startable function; generics are compiled once per instantiation. | phase-pipeline | lower |
 | st-def | Definition | Flat tables referring by index: modules, types, functions, constants and linear register code. | phase-pipeline | def |
 | st-deploy | deploy | Validates the text, binds each extern to a native, and stores it by content hash. | phase-pipeline | deploy |
-| st-advance | start / wake | `start` runs live code in memory to its end, its ista work in contexts; `wake` advances an instance segment after segment, every `await` of the driver ending a segment, which commits a snapshot. | phase-pipeline | advance |
+| st-advance | start / activate | `start` runs live code in memory to its end, its ista work in contexts; `activate` runs one instance segment after segment until it waits, every `await` ending a segment, which commits a snapshot. | phase-pipeline | advance |
 
 | Phase | Entry | Output | Memoized on |
 | --- | --- | --- | --- |
@@ -123,7 +123,7 @@ The CLI picks every implementation at its composition root: `memoryStore` or `di
 
 - A Definition is emitted once per hash as one ES module, `function(rt)`, which every `Run` instantiates over itself; there is no interpreter.
 - An `ista` frame is data: a frame record of registers and the label it parked at, so any `await` can be persisted.
-- A segment runs an instance until nothing is ready or a call parks, then commits.[](source:wake) A panicked segment commits the instance as it stood before, with its panic.[](source:commit)
+- A segment runs an instance until nothing is ready or a call parks, then commits.[](source:advance) A panicked segment commits the instance as it stood before, with its panic.[](source:commit)
 - A live run never commits: it runs in memory to its end, waiting on the host's promises and clock, and drives its contexts, the instances its ista work runs in, inside its own loop.
 - The runtime holds no timers of its own. A waiting state names the next due time, and its driver wakes it then on the host's `Clock`.
 - `crashEveryAwait` runs each segment twice from one snapshot and panics if the runs differ.

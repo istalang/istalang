@@ -3,9 +3,8 @@
 # doesn't fit a function giving another type; where none is, a variant whose fields it lacks; where
 # its enum is expected it is given its fields, and a
 # generic one needs a function type, as any generic function does. Where another enum, or a
-# function type its parameters don't take, is expected, it is its own function, which doesn't fit;
-# a generic one fits none, its parameters taking the expected ones exactly. A variant without
-# fields is a value, never a function.
+# function type its parameters don't take, is expected, it is its own function, which doesn't fit.
+# A variant without fields is a value, never a function.
 
 enum Verdict:
   Approved
@@ -32,6 +31,4 @@ fn main() -> Int:
   #~^ 5001 `Verdict.Rejected`
   const i: fn(Int) -> Verdict = Rejected
   #~^ 5001 `Rejected`
-  const j = [1].map(Wrap.Item)
-  #~^ 5507 `Wrap.Item`
   0

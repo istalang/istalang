@@ -59,6 +59,11 @@ export const callTemplates = {
     message: (name: string, named: string) =>
       `The recursive default of '${name}' must pass the parameters before it, in order, where it names '${named}': other type arguments would need endlessly many types (§8.1).`,
   },
+  variantSharesTypeName: {
+    code: 5108,
+    message: (name: string, qualified: readonly string[]) =>
+      `'${name}' names a type here, though ${qualified.join(' and ')} ${qualified.length === 1 ? 'is a variant' : 'are variants'} of that name: write ${qualified.map((each) => `'${each}'`).join(' or ')}, as a name a variant and a type share is qualified (§5.3).`,
+  },
   bareVariant: {
     code: 5107,
     message: (name: string, qualified: readonly string[]) =>
@@ -223,6 +228,11 @@ export const callTemplates = {
     code: 5135,
     message: (parameter: string) =>
       `'${parameter}' stands for one member of a union, and a member parameter is one type already, with no members to choose from: write the union itself after 'in' (§8.1).`,
+  },
+  conditionInMemberUnion: {
+    code: 5148,
+    message: (parameter: string) =>
+      `'${parameter}' stands for one member of the union after 'in', and this writes a condition (a trait, a shape or '_') where each member must be a type: write the condition after ':', as '<${parameter}: …>' (§8.1).`,
   },
   unstatedTypeParameter: {
     code: 5144,

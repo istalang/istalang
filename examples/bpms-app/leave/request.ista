@@ -6,8 +6,9 @@ import Viewer from '/lib/bpms/people'
 import Graph from '/lib/forms/form-builder/computed/computed'
 import Form as Built from '/lib/forms/form-builder/forms/form'
 import Field, Group from '/lib/forms/form-builder/forms/model'
+import Place, View from '/lib/forms/form-builder/forms/place'
 import FieldWidget, LayoutWidget, ValueKind from '/lib/forms/form-builder/forms/tree'
-import FieldView, LayoutView, Place, View from '/lib/forms/form-builder/forms/views'
+import FieldView, LayoutView from '/lib/forms/form-builder/forms/views'
 import daysLeft from './balances'
 
 struct Model:
@@ -21,7 +22,7 @@ type Request = Group<Model>.Data
 fn _view(at: Place, m: Model) -> View:
   LayoutView{
     key: "n1"
-    widget: fn(): LayoutWidget.Section(
+    widget: LayoutWidget.Section(
       title: "Request leave"
       description: none
       collapsible: none
@@ -31,26 +32,24 @@ fn _view(at: Place, m: Model) -> View:
       fn at: FieldView{
         key: "from"
         field: m.from
-        widget: fn(): FieldWidget.Datepicker
+        widget: FieldWidget.Datepicker
         kind: ValueKind.Date
         label: "From"
-        checks: [checks.answered()]
       }.build(at)
       fn at: FieldView{
         key: "days"
         field: m.days
-        widget: fn(): FieldWidget.Input(none)
+        widget: FieldWidget.Input(none)
         kind: ValueKind.Integer
         label: "Days"
-        checks: [checks.answered(), checks.min(fn(): 1)]
+        checks: [checks.min(1)]
       }.build(at)
       fn at: FieldView{
         key: "reason"
         field: m.reason
-        widget: fn(): FieldWidget.Textarea(3)
+        widget: FieldWidget.Textarea(3)
         kind: ValueKind.Text
         label: "Reason"
-        checks: [checks.answered()]
       }.build(at)
     ]
   }.build(at)

@@ -5,13 +5,17 @@
  * Never several, nor a type outside `U`, nor a type parameter that could be any type. Inference
  * fills one only so (types/inference/infer.ts `#filling`), and an argument is checked here; both
  * read the rule `isOneMember` states. Which parameters stand for one member (`standsForOneMember`)
- * and which written unions name one type already (`namesOneType`) live here too.
+ * and which written unions name one type already (`namesOneType`) live here too, and the one report
+ * of an argument that isn't one member (`memberMismatch`), whoever finds it: a call's arguments, a
+ * bound checked, a type's arguments.
  */
 
+import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import { declaredFunctionName } from '../../../syntax/declarations/field-defaults.ts';
 import type { Declaration } from '../../../syntax/declarations/index.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
+import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { parentOf } from '../../../syntax/tree/traversal.ts';
 import { writtenMemberOf } from '../../../syntax/types/conditions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
@@ -22,6 +26,7 @@ import { memberUnionOf } from '../conditions/reading/guarantees.ts';
 import { unionStoodFor } from '../conditions/reading/open-bounds.ts';
 import { hasMember } from '../identity/identity.ts';
 import { holdsOnlyKinds } from '../marks/marks.ts';
+import { unaliased } from '../parts/spellings.ts';
 import { typeText } from '../text/type-text.ts';
 import { isSimpleKind } from '../type/functions/code-kinds.ts';
 import type { Type, TypeParameterType, VariableType } from '../type/index.ts';
@@ -45,7 +50,8 @@ export function isOneMember(
  * Reports at `site` that `argument`, given `parameter`, is no one member of `union`. A mark
  * parameter is a member parameter as any (proposal 8, Rule 3): `K in Live` takes no `Ista`. The
  * bottom given where one of the two kinds is needed is simple code calling what needs a kind, which
- * a mark on that code mends, and is told so.
+ * a mark on that code mends, and is told so. A union in error is told nothing: it was reported where
+ * it is written, and taking any argument instead would make overloads look alike.
  */
 export function reportNotOneMember(
   site: UseSite,
@@ -53,17 +59,58 @@ export function reportNotOneMember(
   argument: Type,
   union: Type,
 ): void {
+  if (union.kind === 'error') {
+    return;
+  }
   const { checker } = site;
-  const [name, unionText, found] = [parameter.name.text, typeText(union), typeText(argument)];
+  const name = parameter.name.text;
   site.report((at) => {
     if (holdsOnlyKinds(union) && isSimpleKind(argument)) {
       return checkerDiagnostics.oneKindOfEither(at, kindHolderName(checker, parameter));
     }
     // Several members are one type within the union, which `within` takes (Rule 6).
     return membersOf(argument).length > 1 && isWithin(argument, union, checker.typeRules)
-      ? checkerDiagnostics.unionForMember(at, name, unionText, found)
-      : checkerDiagnostics.notMemberArgument(at, name, unionText, found);
+      ? checkerDiagnostics.unionForMember(at, name, unionText(union), typeText(argument))
+      : memberMismatch(at, { parameter: name, union, found: argument, several: false });
   });
+}
+
+/** What `memberMismatch` reports of: the parameter as named, its union, the argument's type. */
+interface MemberMismatch {
+  readonly parameter: string;
+  /** Undefined where no condition says it. */
+  readonly union: Type | undefined;
+  readonly found: Type;
+  /** Whether a value of `found` may be several members, rather than none. */
+  readonly several: boolean;
+}
+
+/**
+ * The report that an argument of `found` gave a member parameter no one member of `union`: several
+ * a value may be, to narrow first (5130), or none of them (5131). The union is spelled as written
+ * and listed where that reads otherwise: `keyof(Balance)` as `"days" | "person"`, or keys not known
+ * yet (§5.2).
+ */
+export function memberMismatch(
+  at: AnchoredSpan,
+  { parameter, union, found, several }: MemberMismatch,
+): Diagnostic<AnchoredSpan> {
+  const report = several
+    ? checkerDiagnostics.severalMembersArgument
+    : checkerDiagnostics.notMemberArgument;
+  return report(at, parameter, union === undefined ? '_' : unionText(union), typeText(found));
+}
+
+/**
+ * `union` spelled, and listed after where its members read otherwise: the one spelling every report
+ * of a member parameter's union gives (`memberMismatch`, `reportNotOneMember`).
+ */
+function unionText(union: Type): string {
+  const spelled = typeText(union);
+  const members = unaliased(union);
+  // Keys of a struct not known yet are opaque (§5.2): no list says which they are.
+  const listed = members.kind === 'keys' ? "keys this call doesn't know yet" : typeText(members);
+  return spelled === listed ? spelled : `${spelled}, ${listed}`;
 }
 
 /** How a message names what the kind parameter `parameter` is the kind of: its declaration. */

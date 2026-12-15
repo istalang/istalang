@@ -930,6 +930,16 @@ node({
   node: 'field',
   path: 'data.a',
   type: 'text',
+  widget: 'select',
+  label: 'A',
+  store: 'snapshot',
+  // @ts-expect-error a snapshot names the type of the row it stores
+  options: { from: 'x', value: 'row.id', label: 'row.name', resolve: 'true' },
+});
+node({
+  node: 'field',
+  path: 'data.a',
+  type: 'text',
   widget: 'textarea',
   label: 'A',
   // @ts-expect-error ui props are typed per widget, literal or expression
@@ -982,4 +992,30 @@ node({
   widget: 'input',
   label: 'A',
   constraints: { max: { expr: 'data.budget ?? 0' } },
+});
+// every field type takes `required`: false makes it optional, an expression requires it while it holds
+node({
+  node: 'field',
+  path: 'data.a',
+  type: 'integer',
+  widget: 'input',
+  label: 'A',
+  constraints: { required: false, min: 1 },
+});
+node({
+  node: 'field',
+  path: 'data.d',
+  type: 'date',
+  widget: 'datepicker',
+  label: 'D',
+  constraints: { required: { expr: 'data.a != none' } },
+});
+node({
+  node: 'field',
+  path: 'data.a',
+  type: 'boolean',
+  widget: 'checkbox',
+  label: 'A',
+  // @ts-expect-error required is a boolean prop
+  constraints: { required: 'yes' },
 });

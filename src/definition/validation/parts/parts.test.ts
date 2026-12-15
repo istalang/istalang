@@ -45,6 +45,15 @@ const types: TypeDefinition[] = [
       { name: '="b"', fields: [], literal: 'b' },
     ],
   },
+  {
+    kind: 'enum',
+    name: 'F',
+    ...common,
+    variants: [
+      { name: 'N', fields: [] },
+      { name: 'V', fields: [field('x')] },
+    ],
+  },
 ];
 
 /** Registers: 0 an `S`, 1 an `E`, 2 an `(Int, Int)`, 3 an `Int`, 4 a cell of an `Int`, 5 an `L`. */
@@ -239,6 +248,17 @@ describe("validation of code's parts", () => {
 
     it('passes a value built as the type its slot names, held alike, of its parts', () => {
       expect(issuesOf(sharedStruct, [[typed(0)], [typed(0)]])).toEqual([]);
+    });
+
+    it('passes a union put into the union its slot names, from a source its register states for another instance', () => {
+      const intoShared: Instruction = {
+        kind: 'intoUnion',
+        dst: 1,
+        src: 1,
+        placement: { kind: 'members', variants: [0, 1] },
+        type: { kind: 'slot', slot: 0 },
+      };
+      expect(issuesOf(intoShared, [[typed(1)], [typed(6)]])).toEqual([]);
     });
 
     it.each<[string, Instruction, DictionaryItem[][], string]>([

@@ -32,13 +32,18 @@ export const sourceModule = z.strictObject({
 
 /**
  * A function a host may start: the entry calling it with its arguments decoded from `Json`, which
- * gives what it gives, an async one's future unawaited; and the entry encoding its outcome as
- * `Json`, which a runtime calls as the outcome settles, with no wait between.
+ * gives what it gives, an async one's future unawaited; the entry encoding its outcome as `Json`,
+ * which a runtime calls as the outcome settles, with no wait between; its target, the entry a
+ * function value of it runs, by whose body `runtime.keyOf` finds the start (runtime/run/start-keys.ts);
+ * and where it runs (§17.3): live or simple code as a `run` of its own, ista code called into a
+ * `context`. Stored, not derived: a plain `ista fn`'s entry is simple code, as an unmarked one's is.
  */
 export const start = z.strictObject({
   key: z.string(),
   function: functionId,
   encode: instanceReference,
+  target: functionId,
+  runs: z.enum(['run', 'context']),
 });
 
 const program = z.strictObject({
@@ -58,6 +63,8 @@ const tests = z.strictObject({
 const purpose = z.discriminatedUnion('kind', [program, tests]);
 
 export type Purpose = z.output<typeof purpose>;
+
+export type Start = z.output<typeof start>;
 
 /** Whether a test may rebind any function of a Definition built for `purpose` (§18): one run by tests. */
 export function rebindsFunctions({ kind }: Purpose): boolean {

@@ -210,7 +210,7 @@ async function finishedHoldingEachOther(bCleanup: string, ...declarations: reado
   const test = testRuntime();
   await startToEnd(test, text, { instance: 'p' });
   test.clock.set(test.clock.now() + 1n);
-  await test.runtime.wake('p/1');
+  await test.wake('p/1');
   test.clock.set(test.clock.now() + 10n);
-  return { test, woken: await test.runtime.wake('p/1') };
+  return { test, woken: await test.wake('p/1') };
 }

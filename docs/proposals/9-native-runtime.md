@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-10
-last_updated: 2026-11-10
+last_updated: 2026-12-15
 tags: [proposal, runtime, native, persistence, host]
 ---
 
@@ -206,5 +206,5 @@ Today's JavaScript host becomes one more implementation of the OS layer and of s
 - Several processes sharing one store: a compare-and-swap on the root key, and which process runs which context.
 - The store's object format and collection.
 - How long an idle context is kept before it ends without a `delete`.
-- Scheduling: fairness between contexts, and loading and unloading them.
+- Scheduling: fairness between contexts. Loading and unloading one context at a time, by its host, is proposal 26's activation.
 - Whether jobs are visible to programs.

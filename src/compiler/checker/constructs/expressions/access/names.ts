@@ -17,7 +17,6 @@ import type { MemberAccess } from '../../../../syntax/expressions/access/index.t
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import { writtenMemberOf } from '../../../../syntax/types/conditions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
-import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { checkCallKind } from '../../../resolution/applying/call-kinds.ts';
 import { openTypeBoundOf, unionStoodFor } from '../../../types/conditions/reading/open-bounds.ts';
@@ -28,6 +27,7 @@ import { kindType } from '../../../types/type/functions/code-kinds.ts';
 import { isNominalEntity, membersOf, parameterType, type Type } from '../../../types/type/index.ts';
 import { isLiteralLike } from '../../../types/type/literals.ts';
 import { errorType } from '../../../types/type/primitives.ts';
+import { declaredOutsideBodies } from '../../../types/written/names/declared-values.ts';
 import { fieldlessStructOf } from '../../../types/written/names/named-types.ts';
 import { stops } from '../stopped-operations.ts';
 import {
@@ -36,7 +36,7 @@ import {
   variantNameAccepts,
 } from '../structs/variants.ts';
 import { checkFunctionValue, namedFunctionsAccepted } from './function-values/function-values.ts';
-import { namedFunctions } from './function-values/named-functions.ts';
+import { namedFunctions } from './function-values/naming.ts';
 
 export function checkName(
   context: BodyContext,
@@ -172,29 +172,6 @@ function readVariable(
     context.valueCalls.readLocal(name, local);
   }
   return type;
-}
-
-/**
- * The type `variable`'s declaration gives it outside every body (§5.1, §17.2): an extern constant's
- * written type, or a top-level constant's computed one; undefined for a variable a body or a
- * signature declares, whose type is that body's to say. The one rule for both, whether a body
- * reads the variable or a tool asks for it (lookup/denotations/index.ts).
- */
-export function declaredOutsideBodies(
-  checker: CheckerContext,
-  variable: VariableEntity,
-): Type | undefined {
-  const { owner } = variable;
-  if (owner.kind === 'ExternConstantDeclaration') {
-    return checker.resolveType(checker.moduleOf(owner), owner.type);
-  }
-  if (owner.kind === 'ContextConstantDeclaration') {
-    return checker.contextConstants.typeOf(owner);
-  }
-  const module = checker.bindings.moduleOf(variable);
-  return owner.kind === 'VariableDeclaration' && module !== undefined
-    ? checker.constantNamed(module, variable.name)?.type
-    : undefined;
 }
 
 /**

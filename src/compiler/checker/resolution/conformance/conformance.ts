@@ -448,10 +448,16 @@ function witnessChosen(
   const { application } = choice;
   const { inference, signature: chosen } = application;
   const instantiateWitness = () => instantiateAt(site, application, deeper(search));
+  const open = chosen.typeParameters.some((each) => inference.boundOf(each) === undefined);
+  if (!open) {
+    // The required result is expected of the witness, as a function value's expected type is of
+    // it (§6.4, §8.1 rule 2), advising only where it agrees: `Field.make<T>(…, data: T?) -> Field<T>`
+    // meets `Self.make` for `Field<String?>` with `T` as `String?`, not the `String` its parameter
+    // alone bounds it by; a result it can't give still reads as the wrong result below.
+    inference.expect(chosen.result(), signature.result());
+  }
   // Even a wrong result can identify a witness's type arguments for its shortfall.
-  const instantiation = chosen.typeParameters.some(
-    (parameter) => inference.boundOf(parameter) === undefined,
-  )
+  const instantiation = open
     ? inference.withTentativeEquality(chosen.result(), signature.result(), instantiateWitness)
     : instantiateWitness();
   if (isFailure(instantiation)) {
