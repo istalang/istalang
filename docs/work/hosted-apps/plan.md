@@ -15,12 +15,15 @@ Decisions taken for the human under autopilot: `decisions.md`.
 
 ## Process
 
-P1 ∥ P2, then P3 after P2, then P4 ∥ P5 ∥ P6 (P5 needs only P1). Every phase has its own worktree, review
-and QA, and the merge review is mandatory because branches run in parallel. Why this split: the checker fixes
-(P1) and the compile-time/key work (P2) touch different checker units and no runtime; P3 extends the start table
-P2 reshapes, so it follows; the export (P4), the forms example (P5) and budgets (P6) read finished contracts and
-share no files. P3 is the sensitive one (persisted formats, the host seam), so its examiners see it alone. Each
-phase edits its spec sections with its behaviour, and updates its `docs/arch` and `docs/reuse` lines.
+P1 ∥ P2 ∥ P6; P3 after P2; P4 after P3; P5 after P1; P7 after P1, P4 and P5. Every phase has its own worktree,
+review and QA; the merge review is mandatory because branches run in parallel. Why this split: the checker fixes
+(P1), the compile-time/key work (P2) and budgets (P6) touch different units and no shared contract; P3 extends the
+start table P2 reshapes; the export (P4) reads P2's and P3's contracts; FormBuilder (P5) needs P1's inference and
+codec fixes; bpms-app (P7) consumes nearly every phase, so it is the task's end-to-end and runs last. P3 is the
+sensitive one (persisted formats, the host seam), so its examiners see it alone. Parallel phases run only targeted
+tests; heavy suites run one at a time. Each phase edits its spec sections (proposal § Spec changes) with its
+behaviour, and its `docs/arch` and `docs/reuse` lines. Contract changes mid-flight go through the tech-lead, who
+updates design.md first and tells every affected phase.
 
 ## P1 · Checker fixes and diagnostics
 
@@ -30,7 +33,8 @@ four messages (design.md §7; proposal §10).
   C1 loop checks clean with no 5421/5001.
 - `await runtime.delegate fetch()` with `extern live async fn fetch() -> Json` checks; so does `json.parse(s)`
   into `Result<Json>`.
-- `const f: fn(String?) -> Box<String?> = mk` checks (Box invariant in T); `Field<String?>` meets `FormNode`.
+- A body-local `const f: fn(String?) -> Box<String?> = mk` checks (`mk` generic, Box invariant in T);
+  `Field<String?>` meets `FormNode`.
 - In a generic function over `M`, a struct mapped over `M`'s keys whose entries are `Encodable & Decodable`
   encodes and decodes; with an entry lacking the bound it is still refused.
 - The C3 repro names `"days" | "person"` and `"persn"`; the C5 repro says to write `Outcome.Cancelled`; 5725
@@ -39,43 +43,43 @@ four messages (design.md §7; proposal §10).
 
 ## P2 · Compile-time functions, keys and `typeof`
 
-Named functions as constant values, annotations on constants, keyed constant functions, `runtime.keyOf`, `typeof`
-in types (design.md §1–§3; proposal §4–§6, §8).
+Named functions as constant values, annotations on constants, start targets and `runtime.keyOf`, `typeof` in
+types, builds without `main` (design.md §1–§3; proposal §2, §4–§6, §8).
 - `const c = F(run: m.f)` and `@A{f: m.f}` check and `c.run == m.f`; `const a: live async fn(Int) -> Int = fn(n): n`
   checks.
 - `@A` stands on `const`, `ista const` and extern constants, and the Definition's entries carry it.
-- A lambda at a constant's field path is a start under `<const key>.<path>(<types>)`; `ista build --start` accepts
-  it; a named function at a path adds no start.
-- `runtime.keyOf` gives the key for a keyed constant lambda, a named top-level function and a function read from a
-  `fn(…)`-typed field; `none` for a capturing closure and a local lambda.
+- `runtime.keyOf` gives the start key for a named top-level function, a top-level constant's lambda, and either
+  read back from a `fn(…)`-typed field; `none` for a capturing closure and a local lambda.
 - `typeof(x)` resolves in type positions for names, qualified names and field reads, to the declared type;
   `typeof` as an ordinary name elsewhere still checks; overloaded or generic operands are refused.
+- `ista build --start f` without `main` builds; `ista run` without `main` still refuses.
 
 ## P3 · Host activation
 
-Context starts, builds without `main`, the activation API, effect keys, per-activation externs, one program
-identity (design.md §1, §4; proposal §1–§3).
-- `ista build --start f` without `main` builds; `ista run` without `main` still refuses.
-- An `ista` top-level function builds as a `context` start and is callable through `activate(…, {call})`.
+ista starts, the activation API, effect keys, externs per entry, one program identity (design.md §1, §4;
+proposal §1, §3). The structural commits (invokeIn, OpenRuntimes scope, registry deletion, durable-world split)
+come first, each on its own.
+- An `ista` top-level function builds as a start and is callable through `activate(…, {call})`; without `create`
+  a call into a missing context is refused; a context of another program is refused.
 - An activation test over a store: a call that waits on an `Inbox` returns no answer; a second activation
   delivering to it reports the first call's answer; jobs delegated in the context run within an activation; a job
-  cut off at an activation's end re-runs in the next.
-- Under `crashEveryAwait`, every extern call's effect key equals its key in the uncrashed run.
+  cut off by `signal` re-runs in the next; an instance watched from another context names that context in `wake`.
+- Under `crashEveryAwait`, every extern call's effect key equals its key in the uncrashed run, and random draws
+  still repeat.
 - Two programs declaring one extern key with different types activate in one store, each with its own binding.
 - A built module deploys into `createRuntime`, activates, and its snapshot reads back under the same identity.
-- A missing watched instance that is no child is a refusal; `inspect` shows no wait for a gone job loop.
+- An absent watched instance that is no child is a refusal; `inspect` shows no wait for a gone job loop.
 
-## P4 · Interface export and bpms-app
+## P4 · Interface export
 
-`ista build --interface` (design.md §5) and `examples/bpms-app` on the new surface (design.md §9).
-- The export of `examples/bpms-app/leave` validates against its format; its starts, externs, packages and the
-  `app` constant are present; `request`'s reach includes `/lib/bpms/_store.findRows(…)`; `Balance`'s columns are in
-  `types`.
+`ista build --interface` (design.md §5; proposal §7).
+- The export of `examples/bpms-app/leave` (or a corpus program shaped like it) validates against its format; its
+  starts, externs, packages and a `--const` constant are present; a start's reach includes the externs it calls;
+  a table row type's columns are in `types`.
 - Each schema accepts what the matching encoder writes and refuses a wrong-typed field (a property test over
   generated values of the corpus' boundary types).
-- The wiring's functions appear as start keys, and each locations entry points at its field's span.
-- bpms-app has no `dev-main.ista` and no `_startKey` stand-in; a test type-checks it and drives a leave request
-  through activations against a stub host to its end, in `verify`.
+- A constant's functions appear as start keys, a lambda at a field path fails the build at its span, and each
+  locations entry points at its field's span.
 
 ## P5 · FormBuilder
 
@@ -90,7 +94,15 @@ proposal §11).
 
 Fuel and snapshot caps (design.md §6; proposal §9).
 - An infinite loop under a fuel budget panics with the budget message at the same step every run and on retry; no
-  commit happens.
+  commit happens. `"x".repeat(n)` with a large `n` exhausts fuel.
 - A property test: programs under budget behave identically with and without fuel.
 - A snapshot over its cap panics the step that would commit it.
 - Benchmarks show no measurable cost without a budget, and the cost with one is reported.
+
+## P7 · bpms-app end to end
+
+`examples/bpms-app` on the new surface (design.md §9).
+- bpms-app has no `dev-main.ista`, no `_startKey` stand-in and no `random.uuid()` op keys; it type-checks.
+- Its interface export lists the wiring's forms as start keys.
+- A test drives a leave request through activations against a stub host (start, ask, answer, timer, end) and runs
+  in `verify`.

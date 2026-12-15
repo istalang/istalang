@@ -58,8 +58,8 @@ Release `r2` adds a tax id. Instances of `r1` wait inside `getLicense`, which ca
 
 - **`ista release <name>` records the program as a release:** its definition and its frame schema, under `releases/<name>/`, committed with the code.
 - **A build holds every release not retired.** The program being built is the newest.
-- **A frame records its release.** New work runs on the newest: an invocation a context starts (proposal 9), a spawn, a call to a boundary function (rule 2).
-- **A function is the same across releases** when its key is: its start key (§17.3), its module and name, or a constant's key and field path (proposal 26), with its parameter types always. A type is the same when its key and definition are.
+- **A frame records its release.** New work runs on the newest: an invocation a context starts (proposal 9) or a host starts in a context (proposal 26), a spawn, a call to a boundary function (rule 2).
+- **A function is the same across releases** when its key is: its module and name, with its parameter types only for an overloaded name. A type is the same when its key and definition are.
 - **An extern's type is per release.** A host binds each release's externs by key (proposal 26), so two releases may declare one key with different types.
 - **A function's version** is a hash of:
   - its body, and the bodies of the inline code it reaches, transitively (rule 2);
@@ -256,7 +256,7 @@ Release `r2` adds a tax id. Instances of `r1` wait inside `getLicense`, which ca
   - `unassigned`, as the whole pattern of `is`.
 - **§6.1:** boundary and inline `ista async fn`s. An `inline ista async fn` takes no checkpoint.
 - **§19.2:** `runtime.version()` gives the calling frame's release.
-- **§6.4:** a function value runs at the release that made it, or, naming a boundary function, at the target. This replaces "keeps it from crossing versions". A host's call by a function's start key (proposal 26) runs at the key function's target release too.
+- **§6.4:** a function value runs at the release that made it, or, naming a boundary function, at the target. This replaces "keeps it from crossing versions".
 - **§11.1:** the `checkpoint` statement. `x is unassigned` among the conditions decided by types, and a `const` assigned once in its branch.
 - **§14:**
   - *Versioning* is rewritten as this proposal's rules.

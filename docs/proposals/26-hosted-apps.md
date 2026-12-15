@@ -16,9 +16,11 @@ reference app is `examples/bpms-app` (a leave request over a stub host library `
 [WALKTHROUGH](../../examples/bpms-app/WALKTHROUGH.md) follows a request end to end). The host's own design lives
 in the Chysta repository (`docs/work/ista-apps/`).
 
-Every item here only **extends** the language: no program valid today becomes invalid. Where an item was already
-possible, the proposal says how and adds at most sugar. The evidence for every verdict (repro programs, spec
-quotes, code paths) is in `docs/work/hosted-apps/research/`.
+Every item here **extends** the language: no program valid today becomes invalid, except where a checker bug
+accepted an unsound program (§10's `select` fix) or chose a witness the spec doesn't give (§10's inference fixes).
+Where an item was already possible, the proposal says how and adds at most sugar. The evidence for every verdict
+(repro programs, spec quotes, code paths) is in `docs/work/hosted-apps/research/`; the spec sections it changes are
+listed at the end.
 
 Terms are the spec's. A **context** is an instance in the store named by a key (§17.1); it has no outcome of its
 own, only each **call** into it has an answer. A **start** is a function the host may call by its **start key**
@@ -31,30 +33,52 @@ every context of the store, and jobs run only while that live code runs) or driv
 instance with `wake`, which serves no jobs. A host whose cases wait for days wants neither: a waiting case should
 cost storage only, and any runner should be able to pick up any context.
 
-**An activation** takes one context, runs everything ready in it until all of it waits, and lets it go:
+**An activation** takes one context of a deployed program, runs everything ready in it until all of it waits,
+and lets it go:
 
 ```ts
-const result = await runtime.activate('case-41', {
-  call: { start: '/pkg/process.deliver(/lib/bpms/inbox.Answer)', arguments: answerJson }, // optional
-  externs,          // this activation's extern binding (§3 below)
-  now,              // what is due runs, nothing later is waited for
+const result = await program.activate('case-41', {
+  call: {                       // optional: a host-made call into the context
+    id: 'item-907',             // chosen by the host, echoed in the answer
+    start: '/pkg/process.deliver(/lib/bpms/inbox.Answer)',
+    arguments: answerJson,
+    create: false,              // only a call that may make the context makes it
+  },
+  externs,                      // this activation's extern binding (§3 below)
+  now,                          // timers due by now fire; nothing later is waited for
+  signal,                       // the host's abort, for jobs awaiting a slow host
 });
-// result: the committed state, spawned contexts, logs, waypoints (as `wake` and `inspect` give today),
-// plus `answers`: the end of every host-made call that ended in this activation, and the next timer.
+// result: the committed state, spawned contexts, logs, waypoints and the next timer (as `wake` and `inspect`
+// give today), `answers`: the end of every host-made call that ended here, and `wake`: the contexts whose
+// watchers wait on an instance that ended here.
 ```
 
-- **A host call into a context** is defined as what live code already does with `rt.call(key) f(args)`: the
-  host calls an `ista` start in the context named by the key, making the context if it's new. The start rule
-  gains these functions: top-level, not generic, `ista` (sync or async), arguments `Decodable`, result
-  `Encodable`. `ista build --start` accepts them.
+- **A host call into a context** is what live code already does with `rt.call(key) f(args)`: the host calls an
+  `ista` start in the context named by the key. The start rule gains these functions: top-level, not generic,
+  `ista` (sync or async), arguments `Decodable`, result `Encodable`. `ista build --start` accepts them. A call
+  makes a missing context only when it says `create`; otherwise a mistyped key is refused instead of silently
+  making an empty context. A context belongs to the program that made it; a call through another program is
+  refused (proposal 10 decides releases once it lands).
 - **Answers outlive the activation.** A call into a case that waits for days ends in some later activation, and
   that activation's `answers` carries it (JSON or the panic). The call's id and its result encoder persist with
   the invocation, as a spawned instance's encoder already does.
 - **Jobs run inside the activation**, by the program's existing `/std/runtime` job loop scoped to the activated
-  context and what it spawns. A job cut off when the activation ends re-runs next time (at least once, §14).
-- **Every extern call carries an effect key**: the context, the segment or job that made it, and the call's
-  position in it, the same when that segment or job re-runs. A host makes its effects idempotent by that key. This is the one way to identify an
-  effect; proposal 9's `runtime.jobKey()` stays for ista code that needs a job's own key.
+  context and what it spawns. The activation waits for the host futures its jobs await, until nothing is ready
+  and nothing is pending, or until the host aborts it; then it stops at the next commit, and a job cut off
+  re-runs at the next activation (at least once, §14). The result's waypoints show the jobs still owed.
+- **Watchers in other contexts.** An `Instance` may be watched from another context (§17.1). The result names
+  the contexts to wake, as §17.3's *wake watchers* already asks of the host.
+- **Effect keys.** Every extern call made in a context carries an effect key: the context, the segment or job that
+  made it, and its ordinal there, counted by the same ordinal that makes random draws repeat when a segment
+  re-runs (§19.2). The key names a *position*. A segment re-run with the same extern results makes the same calls,
+  but a job (live code) or a differing extern result can make a different call at the same position. So a host
+  de-duplicates by the key together with the call's extern key and arguments. Calls from live runs outside a
+  context carry no effect key. Proposal 9's `runtime.jobKey()` stays for ista code that needs a job's own key.
+- **One activation per context at a time.** The host serializes activations of a context (a lease); the runtime
+  doesn't check it. An activation's commits reach the store together at its end, and a crash before that re-runs
+  from the previous state.
+- **One way to drive a context.** `wake` becomes an activation without a call. Externs are bound by the host entry
+  that runs code (`start`, `activate`, `retry`), never once per runtime.
 - **A built module runs on the host's store** through the same API, under the same program identity as
   `createRuntime` gives it, so snapshots move between the two.
 
@@ -80,7 +104,8 @@ already is that, split per key); an async store (the activation prefetches what 
 
 `ista build <entry> --start <fn>` refuses a program without `live async fn main()`. A host never runs a program
 as a whole, so: a program has **at most one** `main`; `ista run` and a build of every start need it, a build of
-named starts doesn't. §14's "its host starts its `main`" becomes "its `main`, if it has one".
+named starts doesn't. A manifest's `programs` entry names the entry module, whether or not it declares a `main`
+(§13.2, §17.1). §14's "its host starts its `main`" becomes "its `main`, if it has one".
 
 ## 3. Externs are bound per activation
 
@@ -111,32 +136,31 @@ function type (`const a: live async fn(Int) -> Int = fn(n): n`, 5026 today).
 
 ## 5. Function keys
 
-**Every function value in a top-level constant's value is a start**, keyed by the constant's key extended by the
-field path, spelled as start keys are: `/pkg/app.app.forms.approve.run(Unit, /lib/bpms/people.Viewer, …)`. A named
-function placed there keeps its own start key. The host can call it like any start.
-
-**`runtime.keyOf(f) -> String?`** gives the start key of the code `f` runs, when `f` is a keyed start with no
-captures, and `none` otherwise. It reads the value, not its static type: a function stored in a field typed
-`fn(…)` still runs the same compiled entry, so its identity survives. The library hands the key to the host as a
-`String`:
+**`runtime.keyOf(f) -> String?`** gives the start key of the code `f` runs, when `f` is a top-level named function
+or the lambda a top-level constant holds (both already keyed by §17.3), and `none` otherwise. It reads the value,
+not its static type: a function stored in a field typed `fn(…)` still runs the same compiled entry, so its identity
+survives. The library hands the key to the host as a `String`:
 
 ```ista
+const app = App(forms: Forms(approve: approve.approve))     // §4: a named function in the wiring
+
 fn ask<P: Encodable>(to: Role, form: fn(P, Viewer, Input) -> Decision, params: P):
-  _file(to, runtime.keyOf(form) ?? panic("this form isn't wired in a constant"), json.encode(params))
+  _file(to, runtime.keyOf(form) ?? panic("this form isn't a top-level function"), json.encode(params))
 ```
 
-A function still never crosses the boundary (§6.4, §14, §17.4); a key does. Turning a key back into a function is
-the host's call by key (§1), into the same program (with proposal 10, at the key function's target release).
+A function still never crosses the boundary (§6.4, §14, §17.4); a key does, explicitly. Turning a key back into a
+function is the host's call by key (§1). The interface export (§7) writes the wiring's functions as their keys, and
+refuses at build time, at its location, a function part with no key, so a wiring mistake surfaces before a run.
 
-*Rejected:* function types `Encodable` as their key (a type can't tell a keyed function from a capturing closure,
-so it could only fail at run time, and it reverses §17.4); a `Start<F>` type only compile time builds (a second,
-non-callable shape for one function, for a guarantee the host can't rely on anyway, since it checks every key
-against the release's interface); keying every capture-free lambda (a local lambda's key would be its position,
-unstable across edits).
+*Rejected:* function types `Encodable` as their key (it makes every function type cross implicitly, reversing
+§17.4, and a type can't tell a keyed function from a capturing closure); a `Start<F>` type only compile time builds
+(a second, non-callable shape for one function); keys for lambdas at a constant's field paths (a second key
+spelling, unstable when a field is renamed, and unneeded once the wiring can name functions, §4); keying every
+capture-free lambda (a local lambda's key would be its position, unstable across edits).
 
 ## 6. `typeof` in types
 
-`typeof(x)` in a type names the declared type of a value, as in TypeScript: `keyof(typeof(app.forms))` is the
+`typeof(x)` in a type names the declared type of a value, like TypeScript's `typeof` but never narrowed: `keyof(typeof(app.forms))` is the
 form names of the wiring, without restating its type.
 
 - Its operand is a value path: a name, a module-qualified name, or field reads on one. It is not evaluated.
@@ -157,8 +181,8 @@ compilation as the module beside it:
 - **packages**: each mount's package name and version;
 - **types**: the JSON Schema of every named type mentioned, type arguments included (`Table<Balance>` is
   `{_key}` as JSON; the host reads `Balance`'s columns here);
-- **constants**: each `--const`'s value as §17.4 JSON, every function in it written as its start key, with the
-  source location of each JSON path.
+- **constants**: each `--const`'s value as §17.4 JSON, every function in it written as its start key (`keyOf`'s
+  answer; a function with none fails the build), with the source location of each JSON path.
 
 JSON Schemas derive from the same forms as the JSON codecs, in one home. Host-level rules need no compiler
 plug-in: most are types already (`who: Array<keyof(Roles)>` refuses a misspelled role at its span), and the
@@ -176,8 +200,10 @@ the interface export carries them: a role's title on `extern approver: Role`, an
 ## 9. Run budgets
 
 App code is written by the host's users, and one loop must not stall a runner. A host sets a **step budget**:
-fuel counted on the IR, one unit per loop back edge and per call, per step (a segment, or a live run's stretch
-between two waits). Every backend counts the same events, so exceeding it panics at the same point on every run
+fuel counted on the IR, one unit per loop back edge and per function entry, per step (a segment, or a live run's
+stretch between two waits). A native call costs one unit, and a native whose work grows with a size argument
+rather than with a value already built under fuel (`repeat`, `fill`, padding, materializing a range) costs units
+in proportion to that size, declared beside the native. Every backend counts the same events, so exceeding it panics at the same point on every run
 and every retry, and a panic commits nothing (§14). A host also caps a committed snapshot's size. Heap limits
 stay the host's (a worker's limits, mapped to a panic, as engine limits already are).
 
@@ -232,8 +258,25 @@ awaiting between views.
 
 ## Interplay with proposal 10
 
-Proposal 10 (upgrading persistent work) holds every release in one build. With it, an extern's type is per
-release, a call into an existing context runs on the context's release as proposal 10 decides, and a function's
-identity is spelled as its start key, parameter types always. Proposal 10 carries §2's change to §14's `main`
-sentence. Its rule that a committing `await` stands at statement level is a restriction; a host freezing the
-language subset its apps use wants it landed first.
+Proposal 10 (upgrading persistent work) holds every release in one build and owns the choice of release: a host's
+call into a context is new work, as an invocation a context starts is. With it, "program" in §1 and §3 reads
+"release", and an extern's type is per release. Proposal 10 carries §2's change to §14's `main` sentence. Its rule
+that a committing `await` stands at statement level is a restriction; a host freezing the language subset its apps
+use wants it landed first.
+
+## Spec changes
+
+- **§2.2:** `typeof` is a keyword only in a type before `(`.
+- **§5.1:** a named top-level, non-generic function is a compile-time value; the constant walk computes the
+  function conversions a body would (a capture-free plain function as an async function type).
+- **§5.2:** `typeof(<value path>)` beside `keyof`; a computed (mapped) struct type crosses when its entries do.
+- **§9:** tool annotations stand on `const`, `ista const` and extern constants.
+- **§12:** the budget panic.
+- **§13.2, §17.1:** "exactly one `main`" becomes "at most one"; a `programs` entry names the entry module.
+- **§14:** *Versioning*'s `main` sentence; effect keys; budgets (a step over budget panics, nothing commits).
+- **§15.4:** each `select` case's body starts from the facts after the case futures, not a sibling's.
+- **§17.2:** "Checked at deploy … refuses a program whose extern declaration has a different type" becomes "a host
+  binds each program's externs"; its two statements on extern constants and snapshots become one.
+- **§17.3:** the host may call an `ista` start into a context (beside "never starts ista code", "never calls program
+  functions directly" and "three forms"); activation, answers, `create`, effect keys, budgets.
+- **§19.2:** `runtime.keyOf`.
