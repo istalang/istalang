@@ -134,6 +134,7 @@ export const checkedSets: readonly CheckedEquivalence[] = [
       argument: ['fn subject() -> Stage: stageKept("lost")'],
       annotated: ['fn subject() -> Stage:', '  const v: Stage = "lost"', '  v'],
       result: ['fn subject() -> Stage: "lost"'],
+      boundFirst: ['fn subject() -> Stage:', '  const s = "lost"', '  stageKept(s)'],
     },
   },
 ];
