@@ -31,7 +31,7 @@ function lifetimes(checksCopyCauses = true, disposed: RunObject[] = []): Lifetim
       return [];
     },
     valueSemanticsOf([]),
-    unlimitedFuel,
+    unlimitedFuel.spend,
     { checksCopyCauses },
   );
 }
@@ -139,7 +139,7 @@ describe('a write copying a shared array, in a test build', () => {
   });
 
   it('passes where every write copies, as a node with one holder copies for no other', () => {
-    const run = new Lifetimes(() => [], valueSemanticsOf([]), unlimitedFuel, {
+    const run = new Lifetimes(() => [], valueSemanticsOf([]), unlimitedFuel.spend, {
       checksCopyCauses: true,
       copiesEveryWrite: true,
     });

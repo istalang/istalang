@@ -24,6 +24,7 @@ tags: [reuse, text, spans, positions, code-points]
 - split a text into its lines, without their line breaks → `splitLines` (`src/foundation/text/line-map.ts`)
 - count the spaces a line or text opens with, or the indentation of the line holding an offset → `leadingSpaceCount`, `indentationAt` (`src/foundation/text/line-map.ts`); never a regex of your own, nor `offset - column` for a line start
 - split a string into its Unicode code points → `codePoints` (`src/foundation/text/code-points.ts`)
+- count the bytes a string takes as UTF-8 without encoding it → `utf8Length` (`src/foundation/text/code-points.ts`)
 - tell a control character (C0, DEL, C1), which a terminal may act on → `isControlCharacter` (`src/foundation/text/code-points.ts`)
 - write a relative file path with `/`, whatever the platform's separator → `slashedPath` (`src/project/project-files.ts`)
 - count a string's Unicode code points without allocating an array → `codePointCount` (`src/foundation/text/code-points.ts`)
