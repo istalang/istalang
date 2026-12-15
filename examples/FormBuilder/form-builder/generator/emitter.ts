@@ -1,7 +1,7 @@
 // What every node's view is written with: keys, closures over a scope, props, widgets and checks,
 // recording what the module uses of the runtime so it imports that and nothing else.
 
-import type { AnyNode, AnyProp, FormDocument, Json } from './document.ts';
+import type { AnyProp, Json, ReadNode, ValidatedForm } from './document.ts';
 import {
   indent,
   isExpr,
@@ -41,9 +41,9 @@ export interface Access {
 /** Writes the parts of one unit's views: the form or a local def. */
 export class Emitter {
   u: Unit;
-  doc: FormDocument;
+  doc: ValidatedForm;
   uses: Uses;
-  constructor(u: Unit, doc: FormDocument, uses: Uses) {
+  constructor(u: Unit, doc: ValidatedForm, uses: Uses) {
     this.u = u;
     this.doc = doc;
     this.uses = uses;
@@ -137,7 +137,7 @@ export class Emitter {
   }
 
   // ── checks ──
-  checks(sc: Scope, n: AnyNode, kind: 'field' | 'items' | 'rules', canon?: string): string[] {
+  checks(sc: Scope, n: ReadNode, kind: 'field' | 'items' | 'rules', canon?: string): string[] {
     const out: string[] = [];
     const c = constraintsOf(n, canon ? this.u.def.types?.[canon] : undefined);
     const isFloatField = kind === 'field' && n.type === 'number';
@@ -182,7 +182,7 @@ export class Emitter {
   /** The common fields of a view struct: its key, its parent's ui and its `when`. */
   common(
     sc: Scope,
-    n: AnyNode,
+    n: ReadNode,
     key: string,
     parentWidget?: string,
   ): [string, string | undefined][] {
