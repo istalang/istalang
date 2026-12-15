@@ -3,8 +3,8 @@
  * (types/written/resolve-type.ts explains why later, and why every check is noted by then): the
  * arguments given for type parameters' conditions (§8.1), the type `match`es an instantiation
  * reaches, which must all reduce (reduction-requirements.ts), and the entries into `any` types it
- * reaches, which must all still fit (any-entries.ts), both noted as one `reduces` check of the
- * instantiation, and the witnesses sought there (unowned-witnesses.ts). The conditions themselves are resolved in
+ * reaches, which must all still fit (any-entries.ts), both noted as one `instantiates` check of
+ * the instantiation, and the witnesses sought there (unowned-witnesses.ts). The conditions themselves are resolved in
  * constructs/declarations/conditions/.
  *
  * A check is noted in the entry that resolved the arguments, so the module's check finds each
@@ -19,7 +19,6 @@ import type { EntryTable } from '../../../../../foundation/structures/memo/entri
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
-import { declaredFunctionName } from '../../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type {
   CheckerContext,
@@ -132,18 +131,18 @@ const checkRuns: Handlers<Checking, NotedCheck, [], void> = {
       );
     }
   },
-  reduces: ({ checker, site, requirements, anyEntries }, { declaration, typeArguments }) => {
+  instantiates: ({ checker, site, requirements, anyEntries }, { declaration, typeArguments }) => {
     const failure = requirements.failure(declaration, typeArguments);
     if (failure !== undefined) {
       site.report((at) => failureDiagnostic(checker.typeMatches, at, failure));
       return;
     }
     const misfit = anyEntries.misfit(declaration, typeArguments);
-    if (misfit !== undefined && declaration.kind === 'FunctionDeclaration') {
+    if (misfit !== undefined) {
       site.report((at) =>
         checkerDiagnostics.memberOutsideAny(
           at,
-          declaredFunctionName(declaration),
+          misfit.function,
           typeText(misfit.from),
           typeText(misfit.to),
         ),
@@ -168,7 +167,7 @@ const checkedBy: Handlers<
   { readonly checked: Checked; readonly typeArguments: Substitution }
 > = {
   meets: (_, { parameter, typeArguments }) => ({ checked: parameter, typeArguments }),
-  reduces: (_, { declaration, typeArguments }) => ({ checked: declaration, typeArguments }),
+  instantiates: (_, { declaration, typeArguments }) => ({ checked: declaration, typeArguments }),
   witness: (_, { required, traitBound, type }) => ({
     checked: required,
     typeArguments: traitBoundSubstitution(traitBound, type),

@@ -43,4 +43,17 @@ describe('an entry into an `any` type, at an instantiation', () => {
   it('takes the union where the generic code only bounds by the trait', () => {
     expect(codesFor('Int?', 'named(v)')).toEqual([]);
   });
+
+  it.each([
+    ['direct', 'x'],
+    ['through a generic callee', 'wrap(x)'],
+  ])('refuses it through mutually recursive generics, the entry %s', (_case, entry) => {
+    const program = [
+      ...described,
+      'fn ping<T: Describe>(x: T, n: Int) -> any(Describe): pong(x, n)',
+      `fn pong<T: Describe>(x: T, n: Int) -> any(Describe):\n  if n > 0:\n    return ping(x, n - 1)\n  ${entry}`,
+      'fn use(v: Int?) -> Unit:\n  _ = pong(v, 1)',
+    ];
+    expect(reported(program.join('\n')).codes).toEqual([memberOutsideAny.code]);
+  });
 });

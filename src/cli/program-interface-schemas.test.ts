@@ -136,7 +136,6 @@ describe('the schemas of declared codecs', () => {
   });
 });
 
-/** The interface of the program `main`, built for every function named `echo…`, and a way to start one. */
 describe('the two directions of a schema', () => {
   it('read admits what a reader does without or reads besides, which write refuses', async () => {
     const { written } = await echoing(boundary);
@@ -166,6 +165,7 @@ describe('the two directions of a schema', () => {
   });
 });
 
+/** The interface of the program `main`, built for every function named `echo…`, and a way to start one. */
 async function echoing(main: string): Promise<{
   readonly written: ProgramInterface;
   readonly echo: (key: string, value: unknown) => Promise<unknown>;
@@ -239,3 +239,95 @@ function wronged(value: unknown): unknown {
 function otherThan(value: unknown): unknown {
   return typeof value === 'string' ? 0 : 'x';
 }
+
+/** Host externs of both kinds, each reached by a start, over types crossing in one direction only. */
+const externs = `struct Cfg:
+  limit: Float
+  seed: Int @JsonBigInt
+  note: String = "none"
+
+struct Out:
+  ratio: Float
+  big: Int @JsonBigInt
+  tag: String = "x"
+
+struct OnlyRead { a: Int }
+struct OnlyWritten { b: Int }
+
+extern limits: OnlyRead
+extern fn compute(cfg: Cfg, ratio: Float) -> Out
+extern fn emit(w: OnlyWritten) -> Unit
+
+fn echoUse(cfg: Cfg) -> Float:
+  emit(OnlyWritten{b: 1})
+  compute(cfg, limits.a * 1.0).ratio
+`;
+
+describe('the directions of an extern', () => {
+  it("writes its parameters' schemas, reads its result's and a constant's", async () => {
+    const { written } = await echoing(`import JsonBigInt from '/std/json'\n${externs}`);
+    const extern = (key: string) => written.externs.find((each) => each.key === `/pkg/main.${key}`);
+    const compute = extern('compute(/pkg/main.Cfg, Float)');
+    const [cfg, ratio] = compute?.parameters ?? [];
+    const asWritten = validator(cfg?.schema ?? {}, written.types.write);
+    const asRead = validator(compute?.result.schema ?? {}, written.types.read);
+    const config = { limit: 1.5, seed: '3', note: 'n' };
+    // Written, a parameter holds every field; a result is read, so `tag` may be missing and `big` an integer.
+    expect(asWritten(config)).toBe(true);
+    expect(asWritten({ limit: 1.5, seed: '3' })).toBe(false);
+    expect(asRead({ ratio: 1.5, big: 3 })).toBe(true);
+    expect(asRead({ ratio: null, big: '3' })).toBe(false);
+    expect(ratio?.schema).toEqual({ type: ['number', 'null'] });
+    expect(compute?.result.schema).toEqual({ $ref: '#/$defs/~1pkg~1main.Out' });
+    expect(extern('limits')?.result.schema).toEqual({ $ref: '#/$defs/~1pkg~1main.OnlyRead' });
+    expect(Object.keys(written.types.read)).toContain('/pkg/main.OnlyRead');
+    expect(Object.keys(written.types.write)).toContain('/pkg/main.OnlyWritten');
+  });
+});
+
+describe('what a start reads', () => {
+  const person = {
+    name: 'a',
+    years: null,
+    id: '12',
+    tags: [],
+    scores: {},
+    pair: [1, true],
+    level: 'low',
+    shape: { _type: 'Empty' },
+  };
+  const { years: _years, ...withoutYears } = person;
+  const { name: _name, ...withoutName } = person;
+
+  it.each([
+    ['one without the field an initializer defaults', person],
+    ['one with it', { ...person, nick: 'n' }],
+    ['an @JsonBigInt read from an integer', { ...person, id: 12 }],
+    ['an optional field missing', withoutYears],
+    ['a required field missing', withoutName],
+    ['an integer for a string', { ...person, name: 1 }],
+    ['an unknown variant', { ...person, shape: { _type: 'Cube' } }],
+  ])("is what the parameter's read schema admits, the decoder's too: %s", async (_case, value) => {
+    const { written, echo } = await echoing(boundary);
+    const start = written.starts.find(({ key }) => key.startsWith('/pkg/main.echoPerson('));
+    const [parameter] = start?.parameters ?? [];
+    const admits = validator(parameter?.schema ?? {}, written.types.read)(value);
+    expect({ admits, decoded: (await echo(start?.key ?? '', value)) !== undefined }).toEqual({
+      admits,
+      decoded: admits,
+    });
+  });
+
+  it('refuses a Float that is null, as the decoder does, though a writer writes NaN as null', async () => {
+    const { written, echo } = await echoing('fn echoFloat(x: Float) -> Float: x');
+    const [start] = written.starts;
+    const asRead = validator(start?.parameters[0]?.schema ?? {}, written.types.read);
+    const asWritten = validator(start?.result.schema ?? {}, written.types.write);
+    expect({ read: asRead(null), written: asWritten(null) }).toEqual({
+      read: false,
+      written: true,
+    });
+    expect(await echo(start?.key ?? '', null)).toBeUndefined();
+    expect(await echo(start?.key ?? '', Number.NaN)).toBeUndefined();
+  });
+});

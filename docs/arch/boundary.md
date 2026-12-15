@@ -225,9 +225,13 @@ answer at once. How the instances run is docs/arch/runtime.md's.
 persisted format (`definition/formats/interface.ts`), from the compilation that writes the module:
 lowering describes the starts it listed and the host externs the program declares
 (`compiler/lowering/synthesized/boundary/program-interface/description.ts`), each type as keys spell it, structured
-(`KeyType`), with its JSON Schema, a third reader of the derived JSON forms beside the encoder and
-the decoder (`json-schemas.ts`), named types written once and referred to by `$ref` into `$defs`,
-which a host gives as the interface's `types`. The compilation assembles it (`assemble.ts`) with what
+(`KeyType`), with the JSON Schema of its JSON the way it crosses (`JsonDirection`): what the program
+reads (a start's parameters, an extern's result) as its codecs read it, what it writes (a start's
+result, an extern's parameters) as they write it. The schemas are a third reader of the derived JSON
+forms beside the encoder and the decoder (`json-schemas.ts`), named types written once per direction
+and referred to by `$ref` into `$defs`, which a host gives as the interface's `types.read` or
+`types.write`. Lowering's entry runs the whole pass (`describeProgram`, `compiler/lowering/lower.ts`),
+and the compilation assembles the interface (`assemble.ts`) with what
 only the build knows: the module's identity, each start's reach in the optimized Definition
 (`definition/analysis/reached.ts`), the packages, and the JSON of exported values' leaves, which the
 CLI's one run gives (`cli/program-interface.ts`).
@@ -236,7 +240,7 @@ A constant holding functions has no codec, yet its JSON must be the codecs' to t
 digit. Its value is walked at compile time (`constant-export.ts`) through every part whose codec is
 derived, as the encoder shapes it from the same form; each function is written as its start key;
 every other part is a *leaf*, written by its own codec (its type's, or a field's `@JsonBigInt`) in one
-run of a program of the build's own (`constant-leaves.ts`, `describe.ts`), lowered apart from the
+run of a program of the build's own (`constant-leaves.ts`), lowered apart from the
 module it describes, its text read exactly. A property test holds a function-free constant's walked
 JSON equal to what its codec writes.
 

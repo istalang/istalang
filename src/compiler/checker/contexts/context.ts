@@ -70,7 +70,8 @@ export type Instantiable = FunctionDeclaration | NominalDeclaration | TypeAliasD
 /**
  * What a use at `at` must pass once its module is checked: an instantiation's `typeArguments`
  * giving `parameter` an argument meeting its bounds (§8.1), or giving `declaration` arguments every
- * type `match` it reaches reduces for (§4.6); or a witness sought there passing over no function
+ * type `match` it reaches reduces for (§4.6) and every entry into an `any` type it reaches still
+ * fits (§8.3); or a witness sought there passing over no function
  * of the module that would meet it (§8.2).
  */
 export type NotedCheck =
@@ -82,7 +83,7 @@ export type NotedCheck =
       readonly typeArguments: Substitution;
     }
   | {
-      readonly kind: 'reduces';
+      readonly kind: 'instantiates';
       readonly at: AnchoredSpan;
       readonly declaration: Instantiable;
       readonly typeArguments: Substitution;

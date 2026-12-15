@@ -33,6 +33,16 @@ describe('meets, differences and call-like forms', () => {
   });
 });
 
+describe('typeof (§5.2)', () => {
+  it('breaks a long path inside its parentheses, as every call-like type does', () => {
+    const path =
+      'veryLongNameOne.veryLongNameTwo.veryLongNameThree.veryLongNameFour.veryLongNameFive';
+    const text = lines('const c: typeof(', `  ${path}.six`, ') = 1');
+    expect(formatText(text)).toBe(text);
+    expect(formatText(`const c: typeof(${path}.six) = 1`)).toBe(text);
+  });
+});
+
 describe('the bare forms', () => {
   it.each([
     ['type A = keyof S', 'type A = keyof(S)'],

@@ -21,6 +21,28 @@ import { type OpenLocals, openLocalsOf } from './open-locals.ts';
  */
 export type Here = <Result>(work: () => Result) => Result;
 
+/**
+ * Where `body`'s checking stands now, to run work there later: in the functions being checked, in
+ * the words of the sugar being checked, under the facts holding.
+ */
+export function hereOf<Frames, Facts>(body: {
+  readonly functions: {
+    readonly frames: Frames;
+    readonly within: <R>(frames: Frames, work: () => R) => R;
+  };
+  readonly sugars: { readonly here: () => Here };
+  readonly narrowing: {
+    readonly current: Facts;
+    readonly within: <R>(facts: Facts, work: () => R) => R;
+  };
+}): Here {
+  const { frames } = body.functions;
+  const words = body.sugars.here();
+  const facts = body.narrowing.current;
+  return (work) =>
+    words(() => body.functions.within(frames, () => body.narrowing.within(facts, work)));
+}
+
 /** What a body's locals are of, and how work waiting for them reaches the rest of its checker. */
 interface LocalSeams {
   readonly checker: Parameters<typeof openLocalsOf>[0];

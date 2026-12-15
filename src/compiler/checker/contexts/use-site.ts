@@ -102,10 +102,10 @@ export function useSite(checker: CheckerContext, module: ModuleId, at: AnchoredS
     report: (diagnosticAt) => checker.report(module, diagnosticAt(at)),
     toHost: false,
     instantiates: (declaration, typeArguments, witnesses = new Map()) => {
-      checker.noteCheck(module, { kind: 'reduces', at, declaration, typeArguments });
+      checker.noteCheck(module, { kind: 'instantiates', at, declaration, typeArguments });
       for (const witness of witnessCallsOf(witnesses)) {
         checker.noteCheck(module, {
-          kind: 'reduces',
+          kind: 'instantiates',
           at,
           declaration: witness.function,
           typeArguments: substitutionFor(
