@@ -22,7 +22,10 @@ export interface NativeCost {
   readonly walks?: readonly number[];
   /** Whether it spends a unit per element of what it gives. */
   readonly makes?: boolean;
-  /** Whether it spends for itself, through `NativeContext.spend`. */
+  /**
+   * Whether it spends for itself, through `NativeContext.spend`: a declaration for its reader and
+   * the natives sweep, which `bindNatives` charges nothing more for.
+   */
   readonly spendsItself?: boolean;
 }
 

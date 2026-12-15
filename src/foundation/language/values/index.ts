@@ -22,6 +22,10 @@
  *   value, where the earlier one stood, under the earlier key (`0.0` stays where `-0.0` is set).
  * - Every walk keeps its own stack, so a value of any depth compares and hashes without exhausting
  *   JavaScript's, maps keyed by maps included.
+ * - **What a walk costs** is told to `spend` (§14, *Budgets*): a step per part `==` compares or a
+ *   map's entry it matches, a step per part hashed and per UTF-16 unit of a string hashed. A run
+ *   charges its fuel through `charging`, which shares the program's hashes and tables, so every run
+ *   of a program keeps one table per map; compile time spends nothing.
  */
 
 export type Primitive = null | boolean | string | bigint | number;
@@ -55,26 +59,45 @@ interface ValueView<Value> {
  */
 export class ValueSemantics<Value> {
   readonly #view: ValueView<Value>;
-  readonly #tables = new WeakMap<MapOf<Value>, Map<number, number[]>>();
-  readonly #hashes = new WeakMap<object, number>();
+  readonly #tables: WeakMap<MapOf<Value>, Map<number, number[]>>;
+  readonly #hashes: WeakMap<object, number>;
+  /** Told the steps each walk took; nothing, unless `charging` made this. */
+  readonly #spend: (steps: number) => void;
 
-  constructor(view: ValueView<Value>) {
+  /** Over `view`; `charged`, a run's view of `sharing`, telling `spend` what each walk takes. */
+  constructor(
+    view: ValueView<Value>,
+    charged?: {
+      readonly spend: (steps: number) => void;
+      readonly sharing: ValueSemantics<Value>;
+    },
+  ) {
     this.#view = view;
+    if (charged === undefined) {
+      this.#spend = () => undefined;
+      this.#tables = new WeakMap();
+      this.#hashes = new WeakMap();
+    } else {
+      this.#spend = charged.spend;
+      this.#tables = charged.sharing.#tables;
+      this.#hashes = charged.sharing.#hashes;
+    }
+  }
+
+  /** These semantics, telling `spend` the steps each walk takes, its hashes and tables shared. */
+  charging(spend: (steps: number) => void): ValueSemantics<Value> {
+    return new ValueSemantics(this.#view, { spend, sharing: this });
   }
 
   #newMap(entries: (readonly [Value, Value])[]): MapOf<Value> {
     return this.#view.newMap?.(entries) ?? { kind: 'map', entries };
   }
 
-  /**
-   * `==`; `spend` is told how many steps the comparison walked, a part compared or a map's entry
-   * matched each, as a run's fuel counts them (§14, *Budgets*).
-   */
-  readonly equal = (first: Value, second: Value, spend?: (steps: number) => void): boolean => {
+  readonly equal = (first: Value, second: Value): boolean => {
     const frames: EqualFrame<Value>[] = [{ steps: [{ kind: 'pair', left: first, right: second }] }];
     let walked = 0;
     const done = (equal: boolean) => {
-      spend?.(walked);
+      this.#spend(walked);
       return equal;
     };
     for (let frame = frames.at(-1); frame !== undefined; frame = frames.at(-1)) {
@@ -246,7 +269,9 @@ export class ValueSemantics<Value> {
   #hashOf(value: Value): number {
     const hashes: number[] = [];
     const steps: HashStep<Value>[] = [{ kind: 'visit', value }];
+    let walked = 0;
     for (let step = steps.pop(); step !== undefined; step = steps.pop()) {
+      walked += 1;
       if (step.kind === 'join') {
         const partHashes = hashes.splice(hashes.length - step.parts, step.parts);
         const hash = partHashes.reduce(mix, mix(hashText(step.head), step.parts));
@@ -258,26 +283,29 @@ export class ValueSemantics<Value> {
         rememberHash(this.#hashes, step.value, hash);
         hashes.push(hash);
       } else {
-        this.#visitHashValue(step.value, hashes, steps);
+        walked += this.#visitHashValue(step.value, hashes, steps);
       }
     }
+    this.#spend(walked);
     return hashes.pop() ?? 0;
   }
 
-  #visitHashValue(value: Value, hashes: number[], steps: HashStep<Value>[]): void {
+  /** Visits `value` for its hash; the UTF-16 units of a string it hashed, which that walked. */
+  #visitHashValue(value: Value, hashes: number[], steps: HashStep<Value>[]): number {
     const known = typeof value === 'object' && value !== null ? this.#hashes.get(value) : undefined;
     if (known !== undefined) {
       hashes.push(known);
-      return;
+      return 0;
     }
     const shape = this.#view.shapeOf(value);
     if (shape.kind === 'primitive') {
       hashes.push(primitiveHash(shape.value));
-      return;
+      return typeof shape.value === 'string' ? shape.value.length : 0;
     }
     for (const next of partSteps(this.#view, value, shape)) {
       steps.push(next);
     }
+    return 0;
   }
 
   /** The positions of `map`'s entries by their key's structural hash. */
