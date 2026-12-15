@@ -2,8 +2,8 @@
 # spec's §17.3 lists, each through what a view shows, what an event changes, and what validating a
 # whole value gives. supplier-demo.ista runs it through the two live functions.
 
-import assertEq, Mock, mock, Suite, Test, test from '/std/testing'
 import * as json from '/std/json'
+import assertEq, Mock, mock, Suite, Test, test from '/std/testing'
 import Graph from '../../../form-builder/computed/computed'
 import Form, User, validate from '../../../form-builder/forms/form'
 import FormSnapshot, Group from '../../../form-builder/forms/model'
@@ -436,7 +436,8 @@ ista async fn draftRoundTrip():
   const wholeBack = json.decode<Group<SupplierModel>.Seen>(json.encode(whole))
   assertEq(wholeBack, Ok(whole))
   match wholeBack:
-    case Ok(back): assertEq(clone(open().validate(back)), clone(open().validate(whole)))
+    case Ok(back):
+      assertEq(clone(open().validate(back)), clone(open().validate(whole)))
     case Err(error): assertEq(error.message, "")
   const half = Group.make<SupplierModel>(new Graph{}, none).seen()
   const halfBack = json.decode<Group<SupplierModel>.Seen>(json.encode(half))

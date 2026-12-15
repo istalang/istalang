@@ -18,8 +18,8 @@
 import * as json from '/std/json'
 import Graph, Source from '../computed/computed'
 import FormNode, Group from './model'
+import Place, View from './place'
 import FormEvent, Node from './tree'
-import Place, View from './views'
 
 # A form, built: its model, its view, and whether it was submitted.
 struct Form<M: { [_]: FormNode }>:

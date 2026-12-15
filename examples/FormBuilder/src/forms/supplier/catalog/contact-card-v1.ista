@@ -4,8 +4,9 @@
 
 import User from '/pkg/form-builder/forms/form'
 import Field from '/pkg/form-builder/forms/model'
+import Place, View from '/pkg/form-builder/forms/place'
 import FieldWidget, LayoutWidget, ValueKind from '/pkg/form-builder/forms/tree'
-import FieldView, LayoutView, Place, View from '/pkg/form-builder/forms/views'
+import FieldView, LayoutView from '/pkg/form-builder/forms/views'
 
 struct Params { name: String }
 

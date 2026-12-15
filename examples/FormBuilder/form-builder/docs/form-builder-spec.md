@@ -706,15 +706,16 @@ The supplier form (`supplier.form.json`) is the full test. It compiles only if e
 import * as checks from '/pkg/form-builder/forms/checks'
 import Graph from '/pkg/form-builder/computed/computed'
 import Form, Problems, User from '/pkg/form-builder/forms/form'
-import Field, Group, Hidden, List, Variant from '/pkg/form-builder/forms/model'
+import List from '/pkg/form-builder/forms/list'
+import Field, Group, Hidden, Variant from '/pkg/form-builder/forms/model'
+import Place, View from '/pkg/form-builder/forms/place'
+import RepeatView from '/pkg/form-builder/forms/repeat-views'
+import CaseView, VariantView from '/pkg/form-builder/forms/variant-views'
+import Choice, FieldView, LayoutView, Options from '/pkg/form-builder/forms/views'
 import (
   FieldWidget, LayoutWidget, ParentUi, RepeatWidget, ValueKind
   VariantWidget
 ) from '/pkg/form-builder/forms/tree'
-import (
-  CaseView, Choice, FieldView, LayoutView, Options, Place
-  RepeatView, VariantView, View
-) from '/pkg/form-builder/forms/views'
 import * as approvals from '../../sources/approvals'
 import * as geo from '../../sources/geo'
 import * as logic from './order'

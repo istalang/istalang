@@ -6,8 +6,9 @@ import Viewer from '/lib/bpms/people'
 import Graph from '/lib/forms/form-builder/computed/computed'
 import Form as Built from '/lib/forms/form-builder/forms/form'
 import Field, Group from '/lib/forms/form-builder/forms/model'
+import Place, View from '/lib/forms/form-builder/forms/place'
 import FieldWidget, LayoutWidget, ValueKind from '/lib/forms/form-builder/forms/tree'
-import FieldView, LayoutView, Place, View from '/lib/forms/form-builder/forms/views'
+import FieldView, LayoutView from '/lib/forms/form-builder/forms/views'
 import daysLeft from './balances'
 
 struct Model:
