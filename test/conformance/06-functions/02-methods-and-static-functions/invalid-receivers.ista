@@ -1,0 +1,9 @@
+# A literal receiver is no place for a `self` taken by `&` (§6.2), a scalar or a tuple (5210).
+
+fn inc(self: &Int) -> Int: 1
+fn incsAScalar() -> Int: 1.inc()
+#~^ 5210 `1`
+
+fn incPair(self: &(Int, Int)) -> Int: 1
+fn incsATuple() -> Int: (1, 2).incPair()
+#~^ 5210 `(1, 2)`

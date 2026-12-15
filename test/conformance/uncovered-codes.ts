@@ -96,7 +96,6 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [5316, 'not covered yet (p3a)'],
   // 04-types
   [5006, 'not covered yet (p3a)'],
-  [5010, 'not covered yet (p3a)'],
   [5011, 'not covered yet (p3a)'],
   [5018, 'not covered yet (p3a)'],
   [5019, 'not covered yet (p3a)'],
@@ -120,7 +119,6 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [5164, 'not covered yet (p3b)'],
   [5166, 'not covered yet (p3b)'],
   [5168, 'not covered yet (p3b)'],
-  [5916, 'not covered yet (p3b)'],
   [5918, 'not covered yet (p3b)'],
   // 06-functions
   [5107, 'not covered yet (p3b)'],
@@ -134,7 +132,6 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [5140, 'not covered yet (p3b)'],
   [5141, 'not covered yet (p3b)'],
   [5142, 'not covered yet (p3b)'],
-  [5143, 'not covered yet (p3b)'],
   [5144, 'not covered yet (p3b)'],
   [5180, 'not covered yet (p3b)'],
   [5181, 'not covered yet (p3b)'],
@@ -151,7 +148,6 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [5507, 'added on main during P1, not covered yet (p3b)'],
   // 07-variables-and-references
   [5223, 'not covered yet (p3c)'],
-  [5224, 'not covered yet (p3c)'],
   [5225, 'not covered yet (p3c)'],
   [5226, 'not covered yet (p3c)'],
   [5230, 'not covered yet (p3c)'],
@@ -274,6 +270,4 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [5754, 'not covered yet (p3c)'],
   // 17-programs-and-the-host
   [5913, 'not covered yet (p3h)'],
-  [5915, 'not covered yet (p3h)'],
-  [5917, 'not covered yet (p3h)'],
 ];

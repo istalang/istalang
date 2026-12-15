@@ -1,0 +1,7 @@
+# The library function-aliases.test.ista calls through an alias (§5.5): a private generic target
+# with a default, spelled by an alias with other labels and another type parameter name.
+
+fn _join<T: Stringable>(first: T, second: T = first) -> String:
+  first.toString() + second.toString()
+
+@AliasFor{"_join"} fn pair<U: Stringable>(left: U, right: U) -> String
