@@ -22,7 +22,7 @@
 // path), emitter.ts and unit-gen.ts (each unit's views), module.ts (the whole module), with
 // widgets.ts and istalang-text.ts beneath them.
 //
-//   node generate.ts order.form.json [--library /lib/forms] > order.gen.ista
+//   node generate.ts order.form.json [--library /lib/forms/form-builder] > order.gen.ista
 
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, relative, resolve } from 'node:path';

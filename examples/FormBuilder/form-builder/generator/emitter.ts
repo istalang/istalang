@@ -12,7 +12,7 @@ import {
   templateSpans,
   variantCall,
 } from './istalang-text.ts';
-import { constraintsOf, type MNode, type Unit } from './model.ts';
+import { constraintsOf, type MNode, presenceOf, type Unit } from './model.ts';
 import { ENUM_PROPS, WIDGETS } from './widgets.ts';
 
 /** What a module uses of the runtime, so it imports that and nothing else. */
@@ -155,7 +155,8 @@ export class Emitter {
       else if (k === 'maxBytes') out.push(`checks.maxBytes(${lit(v)})`);
       else if (k === 'required') {
         if (kind === 'items' && v !== false) out.push(`checks.someItems(${P(v, k)})`);
-        else if (kind === 'field' && isExpr(v)) out.push(`checks.required(${P(v, k)})`);
+        else if (kind === 'field' && typeof presenceOf(v) === 'object')
+          out.push(`checks.required(${P(v, k)})`);
       } else out.push(`checks.${k}(${P(v, k)})`);
     }
     for (const r of c.rules ?? [])

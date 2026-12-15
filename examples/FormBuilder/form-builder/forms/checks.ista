@@ -8,14 +8,13 @@
 
 import * as regex from '/std/regex'
 import replaceAll from '/std/strings'
-import unanswered from './model'
 
 type Check<T> = inert fn(T?) -> String?
 
 enum Format { Email, Uri, Uuid }
 
 fn required<T>(esc on: inert fn() -> Bool) -> Check<T>:
-  fn v: if on() and unanswered(v): "Required" else: none
+  fn v: if on() and v == none: "Required" else: none
 
 fn someItems<T>(esc on: inert fn() -> Bool) -> Check<Array<T>>:
   fn v: if on() and (v?.length() ?? 0) == 0: "Required" else: none

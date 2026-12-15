@@ -47,7 +47,7 @@ export class UnitGen {
     const declared = n.canon === undefined ? undefined : this.u.def.types?.[n.canon];
     const t = declared ? declType(declared) : n.literals?.length ? n.literals.join(' | ') : n.type;
     if (MODEL_TYPES.has(t)) this.uses.name(t);
-    if (n.requiredBy > 0) return t;
+    if (n.required) return t;
     return t.includes(' | ') ? `(${t})?` : `${t}?`;
   }
 

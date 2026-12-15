@@ -144,3 +144,4 @@ ista async fn emptyText():
     refused(["name": ["Required"]])
   )
   assertEq(form.model.fields.note.read(), Ok(none))
+  assertEq(form.model.seen(), struct{name: none, note: none, days: 1})

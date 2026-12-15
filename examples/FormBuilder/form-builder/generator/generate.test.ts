@@ -99,6 +99,12 @@ describe('the generator', () => {
     expect(errors[0]).toMatch(new RegExp(`^probe\\.form\\.json:${line}:\\d+: `, 'u'));
   });
 
+  it('refuses a text that is not JSON before the schema check, which would take an expression', () => {
+    expect(
+      schemaErrors("{ id: 'probe' } // a TypeScript object, no JSON", 'probe.form.json'),
+    ).toEqual([expect.stringMatching(/^probe\.form\.json: isn't JSON: /u)]);
+  });
+
   it('makes a field of any type optional only when no writer requires it, in a module that checks', {
     timeout: slowTestTimeout,
   }, () => {

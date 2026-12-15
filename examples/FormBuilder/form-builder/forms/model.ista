@@ -65,34 +65,37 @@ fn Field.make<T: Inert>(graph: Graph, data: T?) -> Field<T>:
     derivation
     value: graph.computed(
       fn(): {
-        match derivation->value:
+        const given: T? = match derivation->value:
           case Entered: entry.read().value
           case Derivation.Default(eval): {
             const now = entry.read()
             if now.edited: now.value else: eval()
           }
           case Always(eval): eval()
+        _answer(given)
       }
-      data
+      _answer(data)
     )
   }
 
 fn seen<T: Inert>(self: Field<T>) -> T?: self.value.read()
 fn scope<T: Inert>(self: Field<T>) -> T?: self.seen()
-# Whether a value is no answer: none, or an empty text, as an emptied input gives it.
-fn unanswered<T>(v: T?) -> Bool:
+# A value as an answer: an empty text is none, as an emptied input gives it, so the value every
+# source makes (entered, a default, a computed value, a loaded draft) says it once, and what
+# expressions, drafts and the read see agree.
+fn _answer<T>(v: T?) -> T?:
   match v:
-    case None: true
-    case String as text: text == ""
-    case _: false
+    case String as text if text == "": none
+    case _: v
+
+# What a node's read refuses when something in it is unanswered.
+fn unanswered() -> Error: Error{message: "unanswered", code: "unanswered"}
 
 # Unanswered is an error unless T itself is optional: a `Field<String?>` reads none as its value.
 fn read<T: Inert>(self: Field<T>) -> Result<T>:
-  const v = self.value.read()
-  const answer: T? = if unanswered(v): none else: v
-  match answer:
+  match self.value.read():
     case T as given: Ok(given)
-    case _: Err(Error{message: "unanswered", code: "unanswered"})
+    case _: Err(unanswered())
 
 fn load<T: Inert>(self: Field<T>, esc v: T?) -> Unit:
   self.entry.set(Entry{value: v, edited: v != none})
@@ -282,8 +285,7 @@ fn seen(self: Dynamic) -> String?: self.value.read()
 fn scope(self: Dynamic) -> String?: self.seen()
 fn read(self: Dynamic) -> Result<String>:
   match self.value.read():
-    case None:
-      Err(Error{message: "unanswered", code: "unanswered"})
+    case None: Err(unanswered())
     case v: Ok(v)
 
 fn load(self: Dynamic, v: String?) -> Unit: self.value.set(v)

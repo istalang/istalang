@@ -1,7 +1,7 @@
 // The model: one node per path, collected from the form's nodes before anything is emitted.
 
 import type { AnyNode, FormDef, FormDocument } from './document.ts';
-import { camel, FIELD_TYPES, lit, litFloat, pascal } from './istalang-text.ts';
+import { camel, FIELD_TYPES, isExpr, lit, litFloat, pascal } from './istalang-text.ts';
 
 export type MNode =
   | {
@@ -11,8 +11,8 @@ export type MNode =
       local: boolean;
       w: Writers;
       canon?: string;
-      /** Writers requiring an answer; with none, the field's type is optional. */
-      requiredBy: number;
+      /** Whether a writer requires an answer always; else the field's type is optional. */
+      required: boolean;
     }
   | { k: 'group'; fields: Map<string, MNode> }
   | { k: 'list'; row: MNode | null; w: Writers }
@@ -119,7 +119,7 @@ export function collect(u: Unit, doc: FormDocument) {
           type: '',
           local: false,
           w: writers(),
-          requiredBy: 0,
+          required: false,
         }));
         if (r.parentVariant) {
           r.parentVariant.tagWritten = true; // the variant owns its tag; this field writes it
@@ -135,7 +135,8 @@ export function collect(u: Unit, doc: FormDocument) {
           f.literals = f.literals ? f.literals.filter((x) => items.includes(x)) : items; // writers intersect
         if (n.store === 'none') f.local = true;
         f.canon = r.canon;
-        if (answerRequired(constraintsOf(n, u.def.types?.[r.canon]).required)) f.requiredBy++;
+        if (presenceOf(constraintsOf(n, u.def.types?.[r.canon]).required) === 'always')
+          f.required = true;
         f.w.all++;
         if (h) f.w.hideable++;
         return;
@@ -160,7 +161,7 @@ export function collect(u: Unit, doc: FormDocument) {
           const single = item.node === 'field' && item.path === n.as;
           const mount = item.node === 'ref' && item.path === n.as;
           list.row = single
-            ? { k: 'field', type: '', local: false, w: writers(), requiredBy: 0 }
+            ? { k: 'field', type: '', local: false, w: writers(), required: false }
             : mount
               ? mountNode(item, doc)
               : group();
@@ -225,10 +226,15 @@ export function constraintsOf(n: AnyNode, declared: any): Record<string, any> {
 }
 
 /**
- * Whether a field's `required` asks for an answer always: absent or `true`. `false` makes it
- * optional, and an expression an optional field that a check requires while the expression holds.
+ * What a field's `required` says of its presence: absent or `true`, an answer always; `false`,
+ * optional; an expression, optional and required while the expression holds (a check).
  */
-const answerRequired = (required: unknown): boolean => required === undefined || required === true;
+export type Presence = 'always' | 'optional' | { readonly when: string };
+
+export function presenceOf(required: unknown): Presence {
+  if (required === undefined || required === true) return 'always';
+  return isExpr(required) ? { when: required.expr } : 'optional';
+}
 
 /** Every path in the order the schema first mentions it, so the model follows the schema. */
 function documentOrder(root: AnyNode): Map<string, number> {
