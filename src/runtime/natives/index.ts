@@ -33,6 +33,7 @@ import type {
   WithLogs,
   WithRandom,
   WithResources,
+  WithStarts,
   WithWeakSide,
 } from './run-capabilities.ts';
 import type { WithRun } from './run-primitives.ts';
@@ -94,6 +95,7 @@ export type NativeCapabilities = WithFutures &
   WithTesting &
   WithContexts &
   WithEncodings &
+  WithStarts &
   WithRun;
 
 export type FullNativeContext = NativeContext & NativeCapabilities;

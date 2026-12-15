@@ -389,5 +389,5 @@ export function globalRead(
       ? tables.declared.constantNamed(checker.moduleOf(owner), entity.name)?.form
       : undefined) ??
     unreachable(`'${entity.name.text}' has no value; the checker should have said so.`);
-  return context.constant(constantValue(context.tables, form), known, span);
+  return context.constant(constantValue(context, form), known, span);
 }

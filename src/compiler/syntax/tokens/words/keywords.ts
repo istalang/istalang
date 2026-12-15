@@ -64,6 +64,7 @@ const contextualWords = [
   'get',
   'by',
   'any',
+  'typeof',
   'infer',
   'extends',
   'within',

@@ -16,7 +16,7 @@ import {
   type FieldsNode,
   partsOf,
 } from '../../../../syntax/types/conditions.ts';
-import type { NamedType, TypeNode } from '../../../../syntax/types/index.ts';
+import type { FunctionType, NamedType, TypeNode } from '../../../../syntax/types/index.ts';
 
 /** How a type stands where it is written: guarded or not, and whether it must be known first. */
 export interface Standing {
@@ -76,12 +76,7 @@ export function typeChildrenOf(
     case 'TupleType':
       return guarded(node.elements);
     case 'FunctionType':
-      return guarded([
-        ...node.parameters.map((parameter) =>
-          parameter.kind === 'RestType' ? parameter.type : parameter,
-        ),
-        ...(node.returnType === undefined ? [] : [node.returnType]),
-      ]);
+      return guarded(functionTypeParts(node));
     case 'Fields':
       return guarded(node.entries.flatMap(entryTypesOf));
     case 'MemberType':
@@ -95,6 +90,7 @@ export function typeChildrenOf(
       return guarded(writtenOperands(node.condition));
     case 'LiteralType':
     case 'InferType':
+    case 'TypeofType':
     case 'Missing':
     case 'Invalid':
       return [];
@@ -103,6 +99,16 @@ export function typeChildrenOf(
       return unhandled;
     }
   }
+}
+
+/** The types a function type writes: its parameters', a rest's included, and its result's. */
+function functionTypeParts(node: FunctionType): readonly TypeNode[] {
+  return [
+    ...node.parameters.map((parameter) =>
+      parameter.kind === 'RestType' ? parameter.type : parameter,
+    ),
+    ...(node.returnType === undefined ? [] : [node.returnType]),
+  ];
 }
 
 /** `children`, each standing as `standing` says. */

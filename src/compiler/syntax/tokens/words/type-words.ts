@@ -16,7 +16,7 @@ export const conditionRelations = [
 
 /**
  * What starts a type (§4.2, §5.2, §8.3, §6.4): function types, anonymous structs, `any`'s values,
- * a struct's keys, a type `match` case's type variables, the literal types spelled as words, and a
+ * a struct's keys, a value's declared type, a type `match` case's type variables, the literal types spelled as words, and a
  * keyword condition standing for the type at a nested position of a condition.
  */
 export const typeWords = [
@@ -24,6 +24,7 @@ export const typeWords = [
   'struct',
   'any',
   'keyof',
+  'typeof',
   'infer',
   'true',
   'false',

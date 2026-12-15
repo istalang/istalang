@@ -130,7 +130,7 @@ function constantOf(
   const holdsNone = () => mayHold(mayBeNone(type, context.checker.typeRules), 'holds');
   return form.kind === 'primitive' && form.value === null && holdsNone()
     ? noneOf(context, type, span)
-    : context.constant(constantValue(context.tables, form), type, span);
+    : context.constant(constantValue(context, form), type, span);
 }
 
 function made(

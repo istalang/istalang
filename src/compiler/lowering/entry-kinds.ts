@@ -22,7 +22,8 @@ import {
   primitiveEntry,
   structEntry,
 } from './functions/built-entries.ts';
-import { convertingEntry, wrappingEntry } from './functions/fits/index.ts';
+import { convertingEntry } from './functions/fits/index.ts';
+import { wrappingEntry } from './functions/fits/wrapping.ts';
 import { accessorLowering, instanceLowering, nestedLowering } from './functions/index.ts';
 import { derivedCodecEntry } from './synthesized/boundary/codecs.ts';
 import {

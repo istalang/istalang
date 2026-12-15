@@ -140,6 +140,11 @@
           "captures": { "1": { "name": "keyword.operator.type.ista" } }
         },
         {
+          "comment": "A value's declared type in a type, `typeof(app.forms)` (spec §5.2): a keyword only before `(`.",
+          "match": "\\b(typeof)(?=\\()",
+          "captures": { "1": { "name": "keyword.operator.type.ista" } }
+        },
+        {
           "comment": "A condition's relation words before what they relate (proposal 22, Rule 7); test/vscode-grammar.test.ts holds them to the parser's.",
           "match": "\\b(extends|within|exactly)\\s+(?=[A-Za-z_({\"0-9-])",
           "captures": { "1": { "name": "keyword.operator.type.ista" } }
