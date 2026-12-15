@@ -1,0 +1,10 @@
+# A star-imported constant beside a star-imported function of its name is ambiguous in a pattern,
+# in either order (§11.3; moved from pattern-constants.test.ts).
+
+import * from './lib'
+import * from './fn-other'
+
+fn f(n: Int) -> Bool: n is limit
+#~^ 4022 `limit`
+
+fn shadowed(limit: Int) -> Bool: limit is limit

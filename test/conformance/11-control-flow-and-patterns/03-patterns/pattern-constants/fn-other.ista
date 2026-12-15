@@ -1,0 +1,3 @@
+# A second function of the same name.
+
+fn limit() -> Int: 3

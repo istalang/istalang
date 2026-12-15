@@ -1,0 +1,9 @@
+# Two star imports of functions of one name refuse nothing in a pattern: only ambiguity involving
+# a constant is refused (§11.3; moved from pattern-constants.test.ts).
+
+import * from './fn-lib'
+import * from './fn-other'
+
+fn f(n: Int) -> Bool: n is limit
+
+fn shadowed(limit: Int) -> Bool: limit is limit

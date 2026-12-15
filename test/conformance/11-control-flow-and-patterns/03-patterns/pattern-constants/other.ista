@@ -1,0 +1,3 @@
+# A second constant of the same name, for star imports that compete.
+
+const limit = 3

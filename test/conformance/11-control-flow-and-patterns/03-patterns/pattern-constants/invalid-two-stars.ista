@@ -1,0 +1,10 @@
+# Two star imports of constants of one name are ambiguous in a pattern as in a read (§11.3, §13.1;
+# moved from pattern-constants.test.ts).
+
+import * from './lib'
+import * from './other'
+
+fn f(n: Int) -> Bool: n is limit
+#~^ 4022 `limit`
+
+fn shadowed(limit: Int) -> Bool: limit is limit
