@@ -8,7 +8,7 @@ import Graph from '../computed/computed'
 import Form from './form'
 import List from './list'
 import Dynamic, Field, Group, Hidden, Local, Variant from './model'
-import Place, View from './place'
+import ViewNode from './place'
 import Recompute, RepeatView from './repeat-views'
 import CaseView, VariantView from './variant-views'
 import Choice, FieldView, LayoutView, Options from './views'
@@ -47,15 +47,15 @@ fn model(graph: Graph) -> Model:
   Group.make<Model>(graph, none).fields
 
 # A form of `m` showing `children` in one layout.
-fn open(m: Model, graph: Graph, esc children: Array<inert fn(Place) -> View>) -> Form<Model>:
+fn open(m: Model, graph: Graph, esc children: Array<ViewNode>) -> Form<Model>:
   Form.open(
     graph
     Group{fields: m}
-    fn at: LayoutView{
+    LayoutView{
       key: "n0"
       widget: fn(): LayoutWidget.Wizard
       children
-    }.build(at)
+    }
   )
 
 fn input<T: Inert & Encodable>(key: String, field: Field<T>, kind: ValueKind) -> FieldView<T>:
@@ -88,11 +88,11 @@ ista async fn defaultUntilEdited():
   const graph = new Graph{}
   const m = model(graph)
   const form = open(m, graph, [
-    fn at: input("count", m.count, ValueKind.Integer).build(at)
-    fn at: FieldView{
+    input("count", m.count, ValueKind.Integer)
+    FieldView{
       ...input("size", m.size, ValueKind.Text)
       default: fn(): if (m.count.seen() ?? 0) > 9: "L" else: "S"
-    }.build(at)
+    }
   ])
   _ = form.shown()
   assertEq(m.size.seen(), "S")
@@ -106,11 +106,11 @@ ista async fn computedValue():
   const graph = new Graph{}
   const m = model(graph)
   const form = open(m, graph, [
-    fn at: input("count", m.count, ValueKind.Integer).build(at)
-    fn at: FieldView{
+    input("count", m.count, ValueKind.Integer)
+    FieldView{
       ...input("score", m.score, ValueKind.Integer)
       value: fn(): (m.count.seen() ?? 0) * 2
-    }.build(at)
+    }
   ])
   form.enter("count", "3")
   assertEq(fieldOf(form.shown(), "score"), ("6", [], true))
@@ -121,17 +121,17 @@ ista async fn twoWriters():
   const graph = new Graph{}
   const m = model(graph)
   const form = open(m, graph, [
-    fn at: input("count", m.count, ValueKind.Integer).build(at)
-    fn at: FieldView{
+    input("count", m.count, ValueKind.Integer)
+    FieldView{
       ...input("e1", m.extra.node, ValueKind.Text)
       when: fn(): m.count.seen() == 1
       hide: m.extra.shown
-    }.build(at)
-    fn at: FieldView{
+    }
+    FieldView{
       ...input("e2", m.extra.node, ValueKind.Text)
       when: fn(): m.count.seen() == 2
       hide: m.extra.shown
-    }.build(at)
+    }
   ])
   m.extra.node.load("kept")
   assertEq(m.extra.seen(), none)
@@ -143,10 +143,10 @@ ista async fn twoWriters():
   assertEq(m.extra.seen(), none)
 
 # A repeat of `m.rows` whose rows show their `qty` as `qty` says, keyed qty@<row>.
-fn rowsOf(m: Model, computed: Bool, esc qty: inert fn(Row, String) -> FieldView<Int>) -> inert fn(
-  Place
-) -> View:
-  fn at: RepeatView{
+fn rowsOf(m: Model, computed: Bool, esc qty: inert fn(Row, String) -> FieldView<Int>) -> RepeatView<
+  Row
+>:
+  RepeatView{
     key: "rows"
     list: m.rows
     widget: fn(): RepeatWidget.Table(none)
@@ -160,8 +160,8 @@ fn rowsOf(m: Model, computed: Bool, esc qty: inert fn(Row, String) -> FieldView<
     computedRows: computed
     rowKey: fn r: r.id
     recomputeUntil: Recompute.RowsEdited
-    item: fn(row, key, at): qty(row, key).build(at)
-  }.build(at)
+    item: qty
+  }
 
 fn ids(m: Model) -> Array<String?>: [for r in m.rows.seen(): r.id]
 
@@ -174,7 +174,7 @@ ista async fn defaultRows():
   const graph = new Graph{}
   const m = model(graph)
   const form = open(m, graph, [
-    fn at: input("count", m.count, ValueKind.Integer).build(at)
+    input("count", m.count, ValueKind.Integer)
     rowsOf(m, false, plainQty)
   ])
   form.enter("count", "2")
@@ -191,7 +191,7 @@ ista async fn computedRows():
   const graph = new Graph{}
   const m = model(graph)
   const form = open(m, graph, [
-    fn at: input("count", m.count, ValueKind.Integer).build(at)
+    input("count", m.count, ValueKind.Integer)
     rowsOf(m, true, plainQty)
   ])
   form.enter("count", "2")
@@ -204,8 +204,8 @@ ista async fn defaultCase():
   const graph = new Graph{}
   const m = model(graph)
   const form = open(m, graph, [
-    fn at: input("count", m.count, ValueKind.Integer).build(at)
-    fn at: VariantView{
+    input("count", m.count, ValueKind.Integer)
+    VariantView{
       key: "pick"
       variant: m.pick
       widget: fn(): VariantWidget.Inline
@@ -213,14 +213,14 @@ ista async fn defaultCase():
       cases: struct{
         a: CaseView{
           label: fn(): "A"
-          body: fn at: input("x", m.pick.cases.a.fields.x, ValueKind.Text).build(at)
+          body: input("x", m.pick.cases.a.fields.x, ValueKind.Text)
         }
         b: CaseView{
           label: fn(): "B"
-          body: fn at: input("y", m.pick.cases.b.fields.y, ValueKind.Text).build(at)
+          body: input("y", m.pick.cases.b.fields.y, ValueKind.Text)
         }
       }
-    }.build(at)
+    }
   ])
   assertEq(m.pick.seen().tag, "a")
   form.enter("count", "2")
@@ -235,7 +235,7 @@ ista async fn searchOptions():
   const m = model(graph)
   const names = ["ann", "bob", "anna"]
   const form = open(m, graph, [
-    fn at: FieldView{
+    FieldView{
       ...input("size", m.size, ValueKind.Text)
       options: Options.Search(
         from: fn text: [
@@ -246,7 +246,7 @@ ista async fn searchOptions():
         ]
         resolve: fn(): true
       )
-    }.build(at)
+    }
   ])
   assertEq(fieldOf(form.shown(), "size")?.1, ["\"ann\"", "\"bob\"", "\"anna\""])
   form.apply(FormEvent.Search(key: "size", text: "nn"))
@@ -256,7 +256,7 @@ ista async fn rowsBoundAsMade():
   const graph = new Graph{}
   const m = model(graph)
   const form = open(m, graph, [
-    fn at: input("count", m.count, ValueKind.Integer).build(at)
+    input("count", m.count, ValueKind.Integer)
     rowsOf(
       m
       false
@@ -273,7 +273,7 @@ ista async fn rowDataOverDefault():
   const graph = new Graph{}
   const m = model(graph)
   const form = open(m, graph, [
-    fn at: input("count", m.count, ValueKind.Integer).build(at)
+    input("count", m.count, ValueKind.Integer)
     rowsOf(
       m
       false
@@ -290,7 +290,7 @@ ista async fn rowReadsItself():
   const graph = new Graph{}
   const m = model(graph)
   const form = open(m, graph, [
-    fn at: input("count", m.count, ValueKind.Integer).build(at)
+    input("count", m.count, ValueKind.Integer)
     rowsOf(
       m
       true
@@ -308,11 +308,11 @@ ista async fn secondWriter():
   const graph = new Graph{}
   const m = model(graph)
   const form = open(m, graph, [
-    fn at: FieldView{
+    FieldView{
       ...input("s1", m.size, ValueKind.Text)
       default: fn(): "S"
-    }.build(at)
-    fn at: input("s2", m.size, ValueKind.Text).build(at)
+    }
+    input("s2", m.size, ValueKind.Text)
   ])
   _ = form.shown()
   assertEq(m.size.seen(), "S")

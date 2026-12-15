@@ -11,7 +11,8 @@ import type { Instruction } from '../../definition/instructions/instruction.ts';
 import type { Place } from '../../definition/instructions/places.ts';
 import type { CodeFunction } from '../../definition/tables/functions.ts';
 import type { Edges } from '../control/edges.ts';
-import { unwindingOf } from '../unwinding.ts';
+import { register } from '../registers/names.ts';
+import { unwindingOf } from '../registers/unwinding.ts';
 import { type EntryScope, emitInstruction } from './index.ts';
 
 /** A scope over `entry`, each register's class as its declaration says. */
@@ -23,6 +24,7 @@ const scopeOf = (entry: CodeFunction = codeEntry([], [])): EntryScope => ({
   constants: [],
   dictionaries: [],
   onFrames: false,
+  nameOf: register,
   classOf: registerClassesIn(entry, []),
   unwinding: { unwound: [], readAfter: () => true },
 });
@@ -81,7 +83,7 @@ describe('a let-go', () => {
   it('empties only the registers a path after reads', () => {
     const readingFirst: EntryScope = {
       ...scope,
-      unwinding: { unwound: [], readAfter: (_, register) => register === 0 },
+      unwinding: { unwound: [], readAfter: (_, read) => read === 0 },
     };
     expect(emitted(readingFirst, letGo, 0)).toBe('r0 = letGo(r0, r1);');
   });

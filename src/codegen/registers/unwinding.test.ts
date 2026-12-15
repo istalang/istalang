@@ -1,12 +1,12 @@
 /**
  * What a catch over code written by hand lists and where a moved-out register is emptied
- * (unwinding.ts); the corpus sweep holds both to the verifier's states and to a
+ * (registers/unwinding.ts); the corpus sweep holds both to the verifier's states and to a
  * forward walk of what codegen writes over every program (test/sweep/checks/exact-catches.ts).
  */
 
 import { describe, expect, it } from 'vitest';
-import type { Instruction } from '../definition/instructions/instruction.ts';
-import { handWrittenEntry } from '../definition/validation/ownership.test-kit.ts';
+import type { Instruction } from '../../definition/instructions/instruction.ts';
+import { handWrittenEntry } from '../../definition/validation/ownership.test-kit.ts';
 import { unwindingOf } from './unwinding.ts';
 
 /** The analysis of `instructions`, its counted registers (1, 2) the ones let go of. */

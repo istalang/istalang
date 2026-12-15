@@ -83,12 +83,12 @@ export const RUNTIME = [
     ],
   },
   { path: 'forms/list', names: ['List'] },
-  { path: 'forms/place', names: ['Place', 'View'] },
+  { path: 'forms/place', names: ['ViewNode'] },
   { path: 'forms/repeat-views', names: ['RepeatView', 'Recompute'] },
   { path: 'forms/variant-views', names: ['VariantView', 'CaseView'] },
   {
     path: 'forms/views',
-    names: ['Options', 'Item', 'Choice', 'FieldView', 'LayoutView', 'DynamicView'],
+    names: ['Options', 'Item', 'Choice', 'FieldView', 'LayoutView', 'MountView', 'DynamicView'],
   },
   {
     path: 'forms/tree',
