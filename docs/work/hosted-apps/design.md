@@ -84,7 +84,7 @@ interface ActivationOptions {
 interface Activation extends Advanced {        // Advanced: state, spawned, logs, next timer
   answers: readonly Answer[];                  // host-made calls that ended in this activation
   waitingAt: readonly Waypoint[];              // includes jobs still owed
-  wake: readonly string[];                     // contexts whose watchers wait on an instance that ended here
+  watchersToWake: readonly string[];           // contexts whose watchers wait on an instance that ended here
 }
 type Answer = { call: string } & ({ kind: 'returned'; value: Json } | { kind: 'panicked'; panic: PanicReport });
 ```
@@ -159,9 +159,8 @@ interface Budget { fuel?: number; snapshotBytes?: number }   // owned by P6; P3 
 
 - Fuel: one unit per loop back edge and per function entry of the Definition's code, counted per step (a segment;
   a live run's stretch between waits). Codegen emits the decrement-and-check at loop headers and entries; the
-  counter lives in the run. A native call costs one unit; a native whose work grows with a size argument rather
-  than a value built under fuel (`repeat`, `fill`, padding, materializing a range) declares its cost beside it in
-  its natives table. Exhausted: the panic "A step ran longer than its budget allows." (§12 catalog).
+  counter lives in the run. A native call costs units in proportion to the elements it walks or makes (one for a
+  constant-time native), declared beside each native in its natives table. Exhausted: the panic "A step ran longer than its budget allows." (§12 catalog).
 - Snapshot cap: checked where the snapshot writer already walks the state; exceeding it panics the step.
 - Set through `HostBinding`/start options and `istalang/live`'s start options; whichever of P3 and P6 merges second
   adds `ActivationOptions.budget`'s pass-through. Absent: unlimited.

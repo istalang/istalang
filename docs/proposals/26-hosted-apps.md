@@ -49,12 +49,12 @@ const result = await program.activate('case-41', {
   signal,                       // the host's abort, for jobs awaiting a slow host
 });
 // result: the committed state, spawned contexts, logs, waypoints and the next timer (as `wake` and `inspect`
-// give today), `answers`: the end of every host-made call that ended here, and `wake`: the contexts whose
-// watchers wait on an instance that ended here.
+// give today), `answers`: the end of every host-made call that ended here, and `watchersToWake`: the contexts
+// whose watchers wait on an instance that ended here.
 ```
 
-- **A host call into a context** is what live code already does with `rt.call(key) f(args)`: the host calls an
-  `ista` start in the context named by the key. The start rule gains these functions: top-level, not generic,
+- **A host call into a context** is what live code already does with `rt.call(key) f(args)`, except that it
+  makes a missing context only when asked: the host calls an `ista` start in the context named by the key. The start rule gains these functions: top-level, not generic,
   `ista` (sync or async), arguments `Decodable`, result `Encodable`. `ista build --start` accepts them. A call
   makes a missing context only when it says `create`; otherwise a mistyped key is refused instead of silently
   making an empty context. A context belongs to the program that made it; a call through another program is
@@ -201,9 +201,8 @@ the interface export carries them: a role's title on `extern approver: Role`, an
 
 App code is written by the host's users, and one loop must not stall a runner. A host sets a **step budget**:
 fuel counted on the IR, one unit per loop back edge and per function entry, per step (a segment, or a live run's
-stretch between two waits). A native call costs one unit, and a native whose work grows with a size argument
-rather than with a value already built under fuel (`repeat`, `fill`, padding, materializing a range) costs units
-in proportion to that size, declared beside the native. Every backend counts the same events, so exceeding it panics at the same point on every run
+stretch between two waits). A native call costs units in proportion to the elements it walks or makes (one for a
+constant-time native), declared beside each native, so no native's work escapes the budget. Every backend counts the same events, so exceeding it panics at the same point on every run
 and every retry, and a panic commits nothing (§14). A host also caps a committed snapshot's size. Heap limits
 stay the host's (a worker's limits, mapped to a panic, as engine limits already are).
 

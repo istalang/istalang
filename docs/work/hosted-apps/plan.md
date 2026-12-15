@@ -63,7 +63,7 @@ come first, each on its own.
   a call into a missing context is refused; a context of another program is refused.
 - An activation test over a store: a call that waits on an `Inbox` returns no answer; a second activation
   delivering to it reports the first call's answer; jobs delegated in the context run within an activation; a job
-  cut off by `signal` re-runs in the next; an instance watched from another context names that context in `wake`.
+  cut off by `signal` re-runs in the next; an instance watched from another context names that context in `watchersToWake`.
 - Under `crashEveryAwait`, every extern call's effect key equals its key in the uncrashed run, and random draws
   still repeat.
 - Two programs declaring one extern key with different types activate in one store, each with its own binding.
