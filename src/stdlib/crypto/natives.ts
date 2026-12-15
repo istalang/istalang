@@ -17,6 +17,7 @@ import type { NativeKeys } from '../../definition/keys/native-keys.ts';
 import { tupleValue } from '../../definition/values/builders.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { base64Of, bytesOfBase64 } from '../../foundation/text/base64.ts';
+import { costs } from '../../runtime/natives/costs.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import { text, variantEntry } from '../values/arguments.ts';
 
@@ -81,39 +82,49 @@ export const cryptoNatives = (keys: NativeKeys): Natives<NativeContext> => {
   const hashType = keys.type('Hash');
   const encodingType = keys.type('Encoding');
   return {
-    [keys.of('hash', hashType, 'String', encodingType)]: ([algorithm, data, encoding], context) =>
-      variantEntry(context, encoding, encodings).encode(
-        variantEntry(context, algorithm, algorithms)(utf8ToBytes(text(data))),
-      ),
-    [keys.of('hmac', hashType, 'String', 'String', encodingType)]: (
-      [algorithm, key, data, encoding],
-      context,
-    ) =>
-      variantEntry(context, encoding, encodings).encode(
-        hmac(
-          variantEntry(context, algorithm, algorithms),
-          utf8ToBytes(text(key)),
-          utf8ToBytes(text(data)),
+    [keys.of('hash', hashType, 'String', encodingType)]: costs(
+      { walks: [1] },
+      ([algorithm, data, encoding], context) =>
+        variantEntry(context, encoding, encodings).encode(
+          variantEntry(context, algorithm, algorithms)(utf8ToBytes(text(data))),
         ),
-      ),
-    [keys.of('timingSafeEqual', 'String', 'String')]: ([a, b]) =>
+    ),
+    [keys.of('hmac', hashType, 'String', 'String', encodingType)]: costs(
+      { walks: [1, 2] },
+      ([algorithm, key, data, encoding], context) =>
+        variantEntry(context, encoding, encodings).encode(
+          hmac(
+            variantEntry(context, algorithm, algorithms),
+            utf8ToBytes(text(key)),
+            utf8ToBytes(text(data)),
+          ),
+        ),
+    ),
+    [keys.of('timingSafeEqual', 'String', 'String')]: costs({ walks: [0, 1] }, ([a, b]) =>
       equalInConstantTime(utf8ToBytes(text(a)), utf8ToBytes(text(b))),
-    [keys.of('encode', 'String', encodingType)]: ([source, encoding], context) =>
-      variantEntry(context, encoding, encodings).encode(utf8ToBytes(text(source))),
-    [keys.of('_decoded', 'String', encodingType)]: ([source, encoding], context) => {
-      const { name, encode, decode } = variantEntry(context, encoding, encodings);
-      const encoded = text(source);
-      const bytes = decode(encoded);
-      const canonical = name === 'hex' ? encoded.toLowerCase() : encoded;
-      if (bytes === undefined || encode(bytes) !== canonical) {
-        return pair('', `'${encoded}' is not ${name} text.`);
-      }
-      try {
-        return pair(strictUtf8.decode(bytes), '');
-      } catch {
-        return pair('', `'${encoded}' decodes to bytes that aren't UTF-8.`);
-      }
-    },
+    ),
+    [keys.of('encode', 'String', encodingType)]: costs(
+      { walks: [0] },
+      ([source, encoding], context) =>
+        variantEntry(context, encoding, encodings).encode(utf8ToBytes(text(source))),
+    ),
+    [keys.of('_decoded', 'String', encodingType)]: costs(
+      { walks: [0] },
+      ([source, encoding], context) => {
+        const { name, encode, decode } = variantEntry(context, encoding, encodings);
+        const encoded = text(source);
+        const bytes = decode(encoded);
+        const canonical = name === 'hex' ? encoded.toLowerCase() : encoded;
+        if (bytes === undefined || encode(bytes) !== canonical) {
+          return pair('', `'${encoded}' is not ${name} text.`);
+        }
+        try {
+          return pair(strictUtf8.decode(bytes), '');
+        } catch {
+          return pair('', `'${encoded}' decodes to bytes that aren't UTF-8.`);
+        }
+      },
+    ),
   };
 };
 

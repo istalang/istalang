@@ -5,7 +5,8 @@
  * - **One counted class.** Every heap value is counted but what lives behind a seam (a handle's
  *   state, a host's value): a run object on itself, a composite node on the node (node-counts.ts).
  *   A write changes a node in place only while it has one holder; else it copies it, the copy's
- *   parts held by the copy too. So one mechanism answers "may this write happen in place".
+ *   parts held by the copy too. So one mechanism answers "may this write happen in place". A copy
+ *   spends a unit of the step's fuel per part it copies (§14, *Budgets*).
  * - **What loses its last holder** lets go of what it held: a run object is disposed, a node
  *   releases its parts. Objects losing it together go in rounds, the newest first; what a disposed
  *   object held loses its holder only once that disposal is done, in the next round. A let-go
@@ -49,6 +50,7 @@ import {
 import { pushAll } from '../../../../foundation/structures/stack.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { panicOf } from '../../../natives/panic.ts';
+import type { Fuel } from '../../executions/fuel.ts';
 import { Reference, type Step } from '../../objects/reference.ts';
 import type { RunObject } from '../../objects/run-object.ts';
 import { partAt, replacedAt } from '../../objects/steps.ts';
@@ -92,6 +94,8 @@ export class Lifetimes {
   readonly lends: Lends;
   readonly #dispose: Disposer;
   readonly #values: RuntimeValues;
+  /** The step's fuel (executions/fuel.ts), which a copy spends a unit of per part it copies. */
+  readonly #fuel: Pick<Fuel, 'spend'>;
   /** What the test running it asks of its holders, if one does. */
   readonly testMode: HolderTestMode;
   /** The objects that lost their last holder, waiting for the round collecting them. */
@@ -104,9 +108,15 @@ export class Lifetimes {
   /** Whether a disposal's panic stops none of the others (`disposingPastPanics`). */
   #passesPanics = false;
 
-  constructor(dispose: Disposer, values: RuntimeValues, testMode: HolderTestMode = {}) {
+  constructor(
+    dispose: Disposer,
+    values: RuntimeValues,
+    fuel: Pick<Fuel, 'spend'>,
+    testMode: HolderTestMode = {},
+  ) {
     this.#dispose = dispose;
     this.#values = values;
+    this.#fuel = fuel;
     this.testMode = testMode;
     this.lends = new Lends(this);
   }
@@ -280,6 +290,7 @@ export class Lifetimes {
       checkCopyCause(node, lent);
     }
     this.testMode.copied?.(node);
+    this.#fuel.spend(childValues(node).length);
     const copy =
       node.kind === 'map' ? this.#values.copiedMap(node) : withChildValues(node, childValues(node));
     for (const child of childValues(copy)) {

@@ -4,7 +4,7 @@
  * value with its objects named by id.
  *
  * - A value deeper than `maximumDepth` can't be persisted (§14): writing it fails with
- *   `TooDeep`, which the instance panics with, at the await that would have committed it.
+ *   `Unpersistable`, which the instance panics with, at the await that would have committed it.
  * - A finished instance's outcome is written as any value is, a disposable one naming its object.
  * - A weak reference names its target only while the target lives, which it does only while
  *   something written holds it, so its target is written then anyway.
@@ -37,15 +37,12 @@ import { WeakReference } from '../../../run/objects/weak-reference.ts';
 import type { Run } from '../../../run/run.ts';
 import type { PersistedObject, PersistedRegister, PersistedStatus, Snapshot } from './format.ts';
 
-/** A value nesting deeper than an instance can persist (§14). */
-export class TooDeep extends Error {
-  override readonly name = 'TooDeep';
-
-  constructor(depth: number) {
-    super(
-      `A value nests ${depth} levels deep, deeper than the ${maximumDepth} an instance can persist.`,
-    );
-  }
+/**
+ * What an instance can't persist (§14): a value nesting too deep, or a snapshot larger than its
+ * host's budget allows; the instance panics with its message at the await that would commit it.
+ */
+export class Unpersistable extends Error {
+  override readonly name = 'Unpersistable';
 }
 
 /** What a snapshot names beside the run: its Definition, its status and its options. */
@@ -56,7 +53,7 @@ export interface Written {
   readonly terminatesOnPanic: boolean;
 }
 
-/** `run`'s instance as a snapshot; throws `TooDeep` for a value too deep to persist. */
+/** `run`'s instance as a snapshot; throws `Unpersistable` for a value too deep to persist. */
 export function snapshotOf(run: Run, written: Written): Snapshot {
   const { reached } = tally(run, written);
   return writtenWith(run, written, (named, objects, serial) =>
@@ -154,7 +151,9 @@ function sharingWriter({
   return (value) => {
     const depth = depthOf(value);
     if (depth > maximumDepth) {
-      throw new TooDeep(depth);
+      throw new Unpersistable(
+        `A value nests ${depth} levels deep, deeper than the ${maximumDepth} an instance can persist.`,
+      );
     }
     return writtenOf(value);
   };

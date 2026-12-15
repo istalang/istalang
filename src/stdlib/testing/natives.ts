@@ -20,6 +20,7 @@ import { instanceNameOf } from '../../definition/values/instance-handles.ts';
 import { closureOf } from '../../definition/values/kinds.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
+import { fixed } from '../../runtime/natives/costs.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import type { WithInstances, WithTesting } from '../../runtime/natives/instance-capabilities.ts';
 import { Panic } from '../../runtime/natives/panic.ts';
@@ -32,31 +33,38 @@ export const testingNatives = (keys: NativeKeys): Natives<Context> => {
   const ofInstance = (name: string, ...rest: readonly NativeParameter[]) =>
     keys.of(name, knownTypeKey(wellKnown.instance, parameterKey('R')), ...rest);
   return {
-    [keys.of('_bind', parameterKey('F'), parameterKey('F'))]: ([target, bound], context) =>
+    [keys.of('_bind', parameterKey('F'), parameterKey('F'))]: fixed(([target, bound], context) =>
       BigInt(context.testing.bind(namedFunction(target), given(bound))),
-    [keys.of('_unbind', 'Int')]: ([binding], context) => {
+    ),
+    [keys.of('_unbind', 'Int')]: fixed(([binding], context) => {
       context.testing.unbind(Number(int(binding)));
       return null;
-    },
+    }),
     [keys.of(
       'spawnCrashingEveryAwait',
       functionKey([], futureKey(parameterKey('T'), 'ista'), 'ista'),
-    )]: ([entry], context) =>
+    )]: fixed(([entry], context) =>
       context.instances.spawn(given(entry), declaredResult(context), { crashEveryAwait: true }),
-    [ofInstance('idle')]: ([handle], context) =>
+    ),
+    [ofInstance('idle')]: fixed(([handle], context) =>
       context.testing.watch(instanceNameOf(handle), { kind: 'idle' }),
-    [ofInstance('reaches', 'String')]: ([handle, label], context) =>
+    ),
+    [ofInstance('reaches', 'String')]: fixed(([handle, label], context) =>
       context.testing.watch(instanceNameOf(handle), { kind: 'waypoint', label: text(label) }),
-    [ofInstance('waitingAt')]: ([handle], context) =>
+    ),
+    [ofInstance('waitingAt')]: fixed(([handle], context) =>
       arrayOf(
         (context.testing.inspect(instanceNameOf(handle))?.waitingAt ?? []).map(
           ({ waypoint, location }) => waypoint ?? location,
         ),
       ),
-    [ofInstance('_stateName')]: ([handle], context) =>
-      context.testing.inspect(instanceNameOf(handle))?.state.kind ?? 'ready',
-    [keys.of('handle')]: (_, context) =>
+    ),
+    [ofInstance('_stateName')]: fixed(
+      ([handle], context) => context.testing.inspect(instanceNameOf(handle))?.state.kind ?? 'ready',
+    ),
+    [keys.of('handle')]: fixed((_, context) =>
       context.testing.handle(namedType(context.signature.result)),
+    ),
   };
 };
 

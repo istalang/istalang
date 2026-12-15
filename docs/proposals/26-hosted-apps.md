@@ -49,8 +49,8 @@ const result = await program.activate('case-41', {
   signal,                       // the host's abort, for jobs awaiting a slow host
 });
 // result: the committed state, spawned contexts, logs, waypoints and the next timer (as `wake` and `inspect`
-// give today), `answers`: the end of every host-made call that ended here, and `watchersToWake`: the contexts
-// whose watchers wait on an instance that ended here.
+// give today), `answers`: the end of every host-made call that ended here, and `ended`: the instances that
+// ended here, so the host wakes the contexts watching them.
 ```
 
 - **A host call into a context** is what live code already does with `rt.call(key) f(args)`, except that it
@@ -67,18 +67,20 @@ const result = await program.activate('case-41', {
   and nothing is pending, or until the host aborts it; then it stops at the next commit, and a job cut off
   re-runs at the next activation (at least once, §14). The result's waypoints show the jobs still owed.
 - **Watchers in other contexts.** An `Instance` may be watched from another context (§17.1). The result names
-  the contexts to wake, as §17.3's *wake watchers* already asks of the host.
-- **Effect keys.** Every extern call made in a context carries an effect key: the context, the segment or job that
-  made it, and its ordinal there, counted by the same ordinal that makes random draws repeat when a segment
-  re-runs (§19.2). The key names a *position*. A segment re-run with the same extern results makes the same calls,
-  but a job (live code) or a differing extern result can make a different call at the same position. So a host
-  de-duplicates by the key together with the call's extern key and arguments. Calls from live runs outside a
-  context carry no effect key. Proposal 9's `runtime.jobKey()` stays for ista code that needs a job's own key.
+  the instances that ended; the host, which already reads each context's `watching`, wakes those watching one, as
+  §17.3's *wake watchers* asks of it. Nothing new is stored.
+- **Effect keys.** Every extern call a context's segment makes carries an effect key: the context, the segment,
+  and the call's ordinal there, counted by the same ordinal that makes random draws repeat when a segment re-runs
+  (§19.2). The key names a *position*: a re-run whose extern results differ can make a different call there, so a
+  host de-duplicates by the key together with the call's extern key and arguments. Calls from live runs, jobs
+  included, carry none; a job's identity is proposal 9's `runtime.jobKey()`.
 - **One activation per context at a time.** The host serializes activations of a context (a lease); the runtime
   doesn't check it. An activation's commits reach the store together at its end, and a crash before that re-runs
   from the previous state.
 - **One way to drive a context.** `wake` becomes an activation without a call. Externs are bound by the host entry
-  that runs code (`start`, `activate`, `retry`), never once per runtime.
+  that runs code (`start`, `activate`, `retry`, `terminate`), each in a world of its own over the shared store,
+  never once per runtime. A host serves a store either by activations or by live code holding `Runtime.open`, not
+  both at once.
 - **A built module runs on the host's store** through the same API, under the same program identity as
   `createRuntime` gives it, so snapshots move between the two.
 

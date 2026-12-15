@@ -35,7 +35,7 @@ export function terminate(
   seams: RecoverySeams,
 ): void {
   restored(resident, seams);
-  resident.startedAt = seams.now();
+  resident.beginSegment(seams.now());
   const { run } = resident;
   run.lifetimes.disposingPastPanics(() => run.finish([]));
   commitTerminated(resident, panic, seams.commits);

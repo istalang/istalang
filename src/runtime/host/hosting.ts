@@ -25,8 +25,8 @@ export interface Entry {
   readonly externs?: HostExterns | undefined;
   /** The one instance an activation runs (durable-world.ts `WorldOptions.scope`). */
   readonly scope?: string;
-  /** What it binds besides: an activation's own store and reports (activation.ts). */
-  readonly binding?: Partial<Pick<HostBinding, 'store' | 'reports'>>;
+  /** What it binds besides: an activation's own store, reports and budget (activation.ts). */
+  readonly binding?: Partial<Pick<HostBinding, 'store' | 'reports' | 'budget'>>;
 }
 
 export class Hosting {

@@ -42,7 +42,7 @@ export function calledIn(
   const given = passed.map((each) => holder.lifetimes.adopt(crossing(each, within, hostJson)));
   const answer = within
     ? holder.callValue(called, given)
-    : holder.asCall(() => holder.callValue(called, given));
+    : holder.executions.asCall(() => holder.callValue(called, given));
   holder.lifetimes.letGo(...given);
   if (answer === undefined) {
     // The function panicked, ending the holder's instance; the call it answered ends with it.
