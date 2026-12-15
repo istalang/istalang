@@ -1,0 +1,27 @@
+# `==` between unrelated types (§10.2, proposal 21 Rule 14.3) runs where one side is a literal or
+# `none` its types leave undecided, per instantiation: the literal is fitted into each, through a
+# union, an `any`, a literal type and nesting, and a chain runs each link as written alone. A
+# comparison its types decide runs as decided.
+
+import assertEq, Suite, Test, test from '/std/testing'
+import (perInstantiation, fittedThrough, decided, chains) from './unrelated-equality-cases'
+
+@Suite{"unrelated equality"}
+fn suite() -> Array<Test>: [
+  test(
+    "runs where one side is a literal its types leave undecided, per instantiation"
+    fn(): assertEq(perInstantiation(), [true, false, false, false, true, false])
+  )
+  test(
+    "fits the literal into each instantiation, through a union, an any, a literal type and nesting"
+    fn(): assertEq(fittedThrough(), [true, true, true, true, false, false, false, true, true, false, true, false])
+  )
+  test(
+    "runs a comparison its types decide as decided, the example of Rule 14.3"
+    fn(): assertEq(decided(5, 3), [false, true, false, false, true])
+  )
+  test(
+    "runs each link of a chain per instantiation, a literal read in two links included"
+    fn(): assertEq(chains(), [true, false, false, true, false, true, false, true, false])
+  )
+]

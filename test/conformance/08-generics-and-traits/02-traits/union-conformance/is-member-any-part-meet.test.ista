@@ -1,0 +1,20 @@
+# a member with no function of its own
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+# is a member of an any part of a meet
+trait Describe { fn describe(self: Self) -> String }
+fn describe(self: Int) -> String: "int"
+fn describe(self: String) -> String: "str"
+fn describe(self: Int?) -> String: "maybe"
+fn h<A: Describe, B: Describe>(x: A & B) -> String: x.describe()
+ista async fn isMemberAnyPartMeet() -> String:
+  h<any(Describe), Int?>(none)
+
+@Suite{"a member with no function of its own"}
+fn suite() -> Array<Test>: [
+  test(
+    "is a member of an any part of a meet"
+    async fn(): assertEq(await isMemberAnyPartMeet(), "maybe")
+  )
+]

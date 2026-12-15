@@ -1,0 +1,56 @@
+# Field loop bodies at run time; field loops run at run time.
+
+import assertEq, Suite, Test, test from '/std/testing'
+import (runsEveryPassOneFieldMany, runsNoPassOverStructNo, returnsPassEachPassOwnField, leavesPassEarly, runsLoopNestedAnother, buildsComprehensionEachPassStoringField, releasesReusesHeapValuesEachPass, closesOverPassVariable, awaitsInsidePass, givesEachInstanceSharingEntryOwn, nestsLoopsOverTwoStructsDifferent, returnsNestedPass) from './field-loop-runs-cases'
+
+@Suite{"field-loop-runs"}
+fn suite() -> Array<Test>: [
+  test(
+    "runs every pass, one field or many, through `continue` and `break`"
+    async fn(): assertEq(await runsEveryPassOneFieldMany(), [4, 1, 4])
+  )
+  test(
+    "runs no pass over a struct of no fields"
+    async fn(): assertEq(await runsNoPassOverStructNo(), 0)
+  )
+  test(
+    "returns from a pass, each pass its own field name"
+    async fn(): assertEq(await returnsPassEachPassOwnField(), ["b", "none"])
+  )
+  test(
+    "leaves a pass early by `?`"
+    async fn(): assertEq(await leavesPassEarly(), ["ok 3", "bad -2"])
+  )
+  test(
+    "runs a loop nested in another"
+    async fn(): assertEq(await runsLoopNestedAnother(), [9, 36])
+  )
+  test(
+    "builds a comprehension, each pass storing its field"
+    async fn(): assertEq(await buildsComprehensionEachPassStoringField(), [2, 3, 11, 21, 31])
+  )
+  test(
+    "releases and reuses heap values each pass makes"
+    async fn(): assertEq(await releasesReusesHeapValuesEachPass(), ["a=x;b=y;", "q=z;"])
+  )
+  test(
+    "closes over a pass's variable"
+    async fn(): assertEq(await closesOverPassVariable(), [6, 14])
+  )
+  test(
+    "awaits inside a pass"
+    async fn(): assertEq(await awaitsInsidePass(), [3, 5])
+  )
+  test(
+    "gives each instance sharing an entry its own fields' values"
+    async fn(): assertEq(await givesEachInstanceSharingEntryOwn(), [1, 2, 3, 4, 5, 6, 7, 8, 9])
+  )
+  test(
+    "nests loops over two structs of different field counts"
+    async fn(): assertEq(await nestsLoopsOverTwoStructsDifferent(), [27, 2, 0])
+  )
+  test(
+    "returns from a nested pass"
+    async fn(): assertEq(await returnsNestedPass(), [14, -1])
+  )
+]

@@ -1,0 +1,227 @@
+# Mocks (§18): what a mock replaces, at which instantiation, how long it holds (released with its
+# holder, the newest reaching calls), the calls it records as tuples, a replacement answering a
+# spawned instance, defaults filled before the replacement runs, and a mocked dispose (§16) run
+# once, read back from a snapshot too (§14); an overloaded target picked by the expected type,
+# explicit type arguments, recorded clones, and arguments copied to the instance holding the mock,
+# so a non-sendable one panics the call; an extern no mock replaces panics its caller, and a mock of
+# an earlier test is gone in the next. What a replacement does for other instances, which B805
+# loses under crash-every-await, is mocks-across-instances.test.ista's.
+
+import * as runtime from '/std/runtime'
+import * as testing, assert, assertEq, expectPanic, FakeQueue, handle, idle, mock, Suite, Test, test from '/std/testing'
+import * as time from '/std/time'
+import Time from '/std/time'
+
+fn greet() -> String: "hello"
+
+ista async fn greetAsync(name: String) -> String: "hello " + name
+
+ista async fn hello() -> String: "hello"
+
+ista async fn spawned():
+  const mockGreet = mock(greetAsync, async fn(name: String): "hi " + name)
+  const mockHello = mock(hello, async fn(): "hi")
+  assertEq(await (spawn greetAsync("ada")).result(), Ok("hi ada"))
+  assertEq(await spawn(hello).result(), Ok("hello"))
+  assertEq(await runtime.isolate(hello), Ok("hello"))
+
+fn listed<T>(value: T) -> Array<T>: [value]
+
+ista async fn typed():
+  const mockListed = mock(listed<Int>, fn(value: Int): [value + 1])
+  assertEq(listed(1), [2])
+  assertEq(listed("a"), ["a"])
+
+fn one(a: Int) -> Int: a
+
+fn two(a: Int, b: String) -> Int: a
+
+ista async fn released():
+  const mockGreet = mock(greet, fn(): "outer")
+  const inner = mock(greet, fn(): "inner")
+  assertEq(greet(), "inner")
+  drop inner
+  assertEq(greet(), "outer")
+
+ista async fn recorded():
+  const nothing = mock(greet, fn(): "x")
+  const single = mock(one, fn(a: Int): a)
+  const pair = mock(two, fn(a: Int, b: String): a)
+  _ = greet()
+  _ = one(1)
+  _ = two(2, "b")
+  assertEq(nothing.calls(), [()])
+  assertEq(single.calls(), [(1,)])
+  assertEq(pair.calls(), [(2, "b")])
+
+fn describe(n: Int) -> String: "number"
+
+ista async fn describes() -> String:
+  describe(42)
+
+ista async fn native():
+  const mockDescribe = mock(describe, toString)
+  assertEq(await (spawn describes()).result(), Ok("42"))
+
+# The program's own read of a queue, its seam a test mocks.
+fn foo(a: Int, b: String = "hello") -> Int: a
+
+fn rep(a: Int, b: String) -> Int: a * 100
+
+ista async fn defaultsFilled():
+  const registration = mock(foo, rep)
+  assertEq(foo(10), 1000)
+
+fn target(a: Int = 1) -> String: String(a)
+
+ista async fn handedOverTrace():
+  const mockTarget = mock(target, fn(a: Int) -> String: Error{message: "m", code: String(a)}.trace)
+  assert("target" not in target(1))
+  assert("target" not in target())
+
+shared struct Lease:
+  id: Int
+
+fn dispose(self: Lease): ()
+
+ista async fn mockedDispose():
+  const m = mock(dispose, fn(self: Lease): ())
+  const l = new Lease{id: 1}
+  drop l
+  await time.delay(1s)
+  assertEq(m.calls().length(), 1)
+
+shared struct Counted:
+  id: Int
+  disposals: Shared<Int>
+
+fn dispose(self: Counted):
+  self->disposals->value += 1
+
+ista async fn countedDisposals() -> Int:
+  const real = new Shared{value: 0}
+  let mocked = 0
+  {
+    const m = mock(dispose, fn(self: Counted): {
+      mocked += 1
+    })
+    const l = new Counted{id: 1, disposals: real}
+    drop l
+    await time.delay(1s)
+    assertEq([mocked, m.calls().length()], [1, 1])
+  }
+  real->value
+
+ista async fn once():
+  assertEq(await countedDisposals(), 0)
+
+ista async fn onceReadBack():
+  assertEq(await (testing.spawnCrashingEveryAwait(countedDisposals)).result(), Ok(0))
+
+shared struct Inner:
+  id: Int
+  log: Shared<Array<String>>
+
+fn dispose(self: Inner):
+  self->log->value.push("inner disposed")
+
+shared struct Outer:
+  inner: Inner
+
+fn dispose(self: Outer): ()
+
+ista async fn held() -> Array<String>:
+  const log = new Shared<Array<String>>{value: []}
+  const m = mock(dispose, fn(self: Outer): ())
+  const inner = new Inner{id: 1, log}
+  const outer = new Outer{inner}
+  drop outer
+  await time.delay(1ms)
+  drop inner
+  log->value.push("inner dropped")
+  # m lets go at the end, where its disposal runs, so the result holds a clone of the log.
+  clone(log->value)
+
+ista async fn heldReadBack():
+  assertEq(await testing.spawnCrashingEveryAwait(held).result(), Ok(["inner disposed", "inner dropped"]))
+
+fn kept(mut xs: Array<Int>) -> Int: { xs.push(0); xs.length() - 1 }
+
+fn mutTarget():
+  const counted = mock(kept, fn(xs): xs.length() * 10)
+  assertEq(kept([1, 2]), 20)
+  assertEq(counted.calls(), [([1, 2],)])
+
+fn price(count: Int) -> Int: count * 10
+
+fn price(name: String) -> Int: name.length()
+
+ista async fn overloadByType():
+  const byCount = mock(price, fn(count: Int): 0)
+  assertEq(price(3), 0)
+  assertEq(price("pen"), 3)
+
+fn scaled(count: Int, factor: Int = 2) -> Int: count * factor
+
+ista async fn explicitTypes():
+  const typed = mock<(Int, Int), Int>(scaled, fn(count: Int, factor: Int): count + factor)
+  assertEq(scaled(3), 5)
+  assertEq(typed.calls(), [(3, 2)])
+
+fn total(xs: Array<Int>) -> Int: xs.length()
+
+ista async fn recordsClones():
+  const recorded = mock(total, fn(xs: Array<Int>): 0)
+  let xs = [1]
+  _ = total(xs)
+  xs.push(2)
+  assertEq(xs, [1, 2])
+  assertEq(recorded.calls(), [([1],)])
+
+shared struct Tally { value: Int }
+
+fn readTally(counter: Tally) -> Int: counter->value
+
+ista async fn readsTally() -> Int:
+  const counter = new Tally{value: 1}
+  readTally(counter)
+
+ista async fn unsendableAcross():
+  const mocked = mock(readTally, fn(counter: Tally): 7)
+  assert((await (spawn readsTally()).result()) is Err(_))
+
+extern fn bill(amount: Int) -> Int
+
+ista async fn unmockedPanics():
+  const message = await expectPanic(fn(): bill(1))
+  assert(message.includes("bill"))
+
+ista async fn mockedAnswers():
+  const replaced = mock(bill, fn(amount: Int): amount * 2)
+  assertEq(bill(4), 8)
+
+ista async fn mockReleasedByNextTest():
+  _ = await expectPanic(fn(): bill(1))
+
+@Suite{"mocks"}
+fn suite() -> Array<Test>: [
+  test("reach a spawned short form's call, not the function an instance starts with", spawned)
+  test("replace a generic function named with its type arguments, at that instantiation", typed)
+  test("are released with their holder, the newest reaching calls", released)
+  test("record each call as a tuple", recorded)
+  test("answer a spawned instance with a native replacement", native)
+  test("replace a function with defaults after its prologue computes omitted arguments", defaultsFilled)
+  test("leave no target frame in the trace when a call leaving defaults out hands over to a mock", handedOverTrace)
+  test("record calls to a mocked dispose of a shared struct across a commit", mockedDispose)
+  test("of a dispose recording the disposed value never dispose it again as they are released", once)
+  test("of a dispose recording the disposed value never dispose it again, read back from a snapshot", onceReadBack)
+  test("of a dispose leave what the disposed value held to its other holders, read back from a snapshot", heldReadBack)
+  test("hand their replacement a mut parameter living in a cell as its value, not the cell", mutTarget)
+  test("of an overloaded target replace the overload the expected type picks", overloadByType)
+  test("named with explicit type arguments take the target's parameters as a tuple, then its result", explicitTypes)
+  test("record clones of their arguments, so a later write copies nothing unmarked", recordsClones)
+  test("answer another instance with its arguments copied across, a non-sendable one panicking the call", unsendableAcross)
+  test("leave an extern no mock replaces panicking its caller", unmockedPanics)
+  test("replace an extern while held", mockedAnswers)
+  test("of an earlier test are gone in the next", mockReleasedByNextTest)
+]

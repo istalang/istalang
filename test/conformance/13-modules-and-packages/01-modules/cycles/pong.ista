@@ -1,0 +1,6 @@
+# The other side of `cycle-ping.ista`'s import cycle.
+
+import ping from './ping'
+
+fn pong(n: Int) -> Int:
+  if n == 0: 0 else: ping(n - 1) + 1

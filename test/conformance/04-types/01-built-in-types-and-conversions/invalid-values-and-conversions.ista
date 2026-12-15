@@ -1,0 +1,21 @@
+# Checking reports.
+
+struct Point { x: Int, y: Int }
+
+# a value of the wrong type
+fn subjectInValue(c: Bool, n: Int, s: String):
+  const x: Int = "a"
+  #~^ 5001 `"a"`
+
+fn valueWrongType() -> Int: 1
+
+# a type used as a value
+fn subjectInType(c: Bool, n: Int, s: String):
+  Point
+  #~^ 5011 `Point`
+
+fn typeUsedValue() -> Int: 1
+
+# a conversion spelled lowercase
+fn conversionSpelledLowercase() -> Int: int(1.5)
+#~^ 5126 `int(1.5)`

@@ -1,0 +1,2 @@
+struct Money { cents: Int }
+fn Money.zero() -> Money: Money{cents: 0}

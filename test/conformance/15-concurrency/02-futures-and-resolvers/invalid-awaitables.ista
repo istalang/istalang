@@ -1,0 +1,71 @@
+#@ spec: §19.1
+# What a wait waits on (§15.2, §19.1): `await` and a `select`'s case wait on an awaitable, any type
+# with a non-async, `Unit` `onAwait` taking a resolver, whose value is what the wait gives and whose
+# kind, the type's `Mode`, the code's must be. A type parameter's awaitable waits in its `Mode`,
+# which no kind is. A mark-generic awaitable waits in a mark-generic async function.
+
+struct IstaTicket:
+  type Mode = Ista
+ista fn onAwait(self: IstaTicket, done: Resolver<Int, Ista>): done.resolve(1)
+
+struct LiveTicket:
+  type Mode = Live
+live fn onAwait(self: LiveTicket, done: Resolver<Int, Live>): done.resolve(1)
+
+ista async fn istaAwaitsIsta() -> Int: 1 + await IstaTicket
+live async fn liveAwaitsLive() -> Int: 1 + await LiveTicket
+ista async fn istaAwaitsLive() -> Int: await LiveTicket
+#~^ 5608 `LiveTicket`
+
+ista async fn awaitsParameter<A: Awaitable<Int>>(awaited: A) -> Int: await awaited
+#~^ 5608 `awaited`
+
+ista async fn awaitsInt() -> Int: await 1
+#~^ 5023 `1`
+
+struct Odd {}
+fn onAwait(self: Odd, done: Int): ()
+ista async fn awaitsOdd(): await Odd
+#~^ 5023 `Odd`
+
+struct AsyncOdd { type Mode = Ista }
+ista async fn onAwait(self: AsyncOdd, done: Resolver<Int, Ista>): done.resolve(1)
+ista async fn awaitsAsyncOdd() -> Int: await AsyncOdd
+#~^ 5023 `AsyncOdd`
+
+struct NonUnitOdd { type Mode = Ista }
+ista fn onAwait(self: NonUnitOdd, done: Resolver<Int, Ista>) -> Int: 1
+ista async fn awaitsNonUnitOdd() -> Int: await NonUnitOdd
+#~^ 5023 `NonUnitOdd`
+
+ista async fn selectsIsta() -> Int:
+  await select:
+    case IstaTicket as got:
+      got
+live async fn liveSelectsIsta() -> Int:
+  await select:
+    case IstaTicket as got:
+    #~^ 5608 `IstaTicket`
+      got
+ista async fn selectsInt() -> Int:
+  await select:
+    case 1 as got:
+    #~^ 5600 `1`
+      got
+ista async fn selectsPanic() -> Int:
+  await select:
+    case panic("boom") as got:
+    #~^ 5600 `panic("boom")`
+      got
+live async fn selectsUnknown() -> Int:
+  await select:
+    case unknownVar as got:
+    #~^ 4000 `unknownVar`
+      got
+
+struct Custom<T, K in Persistence>:
+  value: T
+  type Mode = K
+K fn onAwait<T, K in Persistence>(esc self: Custom<T, K>, done: Resolver<T, K>): done.resolve(self.value)
+K async fn waitCustom<T, K in Persistence>(c: Custom<T, K>) -> T: await c
+ista async fn waitsCustom() -> Int: await waitCustom(Custom<Int, Ista>{value: 42})

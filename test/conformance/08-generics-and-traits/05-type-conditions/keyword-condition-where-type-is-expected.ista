@@ -1,0 +1,175 @@
+# a keyword condition where a type is expected (5870)
+
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Pixel { x: Int, y: Int }
+struct Label { title: String }
+struct Line { a: Point, b: Point }
+struct Link { next: Link? }
+struct Box<T> { v: T }
+struct Gen<A> { a: A, b: A }
+shared struct Lease { id: Int }
+type Status = "draft" | "sent"
+type Pt = Point
+fn name(self: Label) -> String: self.title
+struct Yy { y: Int }
+struct Pair<gives A, gives B> { a: A, b: B }
+struct Cell<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap<T: Box<Named>> { t: T }
+struct Wide<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier { id: Box<Int> }
+fn f(x: Box<within Int>) -> Int: 0
+#~^ 5870 `within Int`
+
+# is reported in "fn f(x: within Int) -> Int: 0"
+fn f2(x: within Int) -> Int: 0
+#~^ 5870 `within Int`
+
+# is reported in "fn f(x: exactly Int) -> Int: 0"
+fn f3(x: exactly Int) -> Int: 0
+#~^ 5870 `exactly Int`
+
+# is reported in "fn f(x: in Status) -> Int: 0"
+fn f4(x: in Status) -> Int: 0
+#~^ 5870 `in Status`
+
+# is reported in "fn f(x: extends Named) -> Int: 0"
+fn f5(x: extends Named) -> Int: 0
+#~^ 5870 `extends Named`
+
+# is reported in "fn f() -> within Int: 1"
+fn f6() -> within Int: 1
+#~^ 5870 `within Int`
+
+# is reported in "fn f(x: Box<within Int>) -> Int: 0"
+
+# is reported in "fn f(x: Box<extends Named>) -> Int: 0"
+fn f7(x: Box<extends Named>) -> Int: 0
+#~^ 5870 `extends Named`
+
+# is reported in "fn f(x: (within Int, String)) -> Int: 0"
+fn f8(x: (within Int, String)) -> Int: 0
+#~^ 5870 `within Int`
+
+# is reported in "fn f(x: fn(within Int) -> Int) -> Int: 0"
+fn f9(x: fn(within Int) -> Int) -> Int: 0
+#~^ 5870 `within Int`
+
+# is reported in "fn f(x: Array<within Int>) -> Int: 0"
+fn f10(x: Array<within Int>) -> Int: 0
+#~^ 5870 `within Int`
+
+# is reported in "fn f(x: Map<String, within Int>) -> Int: 0"
+fn f11(x: Map<String, within Int>) -> Int: 0
+#~^ 5870 `within Int`
+
+# is reported in "fn f(x: (within Int)?) -> Int: 0"
+fn f12(x: (within Int)?) -> Int: 0
+#~^ 5870 `within Int`
+
+# is reported in "fn f(x: any(within Int)) -> Int: 0"
+fn f13(x: any(within Int)) -> Int: 0
+#~^ 5870 `within Int`
+
+# is reported in "fn f<T = within Int>(t: T) -> Int: 0"
+fn f14<T = within Int>(t: T) -> Int: 0
+#~^ 5870 `within Int`
+
+# is reported in "fn f<T = Box<within Int>>(t: T) -> Int: 0"
+fn f15<T = Box<within Int>>(t: T) -> Int: 0
+#~^ 5870 `within Int`
+
+# is reported in "fn f() -> Box<within Int>: Box{v: 1}"
+fn f16() -> Box<within Int>: Box{v: 1}
+#~^ 5870 `within Int`
+
+# is reported in "type A = within Int"
+type A = within Int
+#~^ 5870 `within Int`
+
+# is reported in "type K = keyof(within Int)"
+type K = keyof(within Int)
+#~^ 5870 `within Int`
+
+# is reported in "struct S { a: within Int }"
+struct S { a: within Int }
+#~^ 5870 `within Int`
+
+# is reported in "struct S { a: Box<within Int> }"
+struct S2 { a: Box<within Int> }
+#~^ 5870 `within Int`
+
+# is reported in "const a: Box<within Int> = Box{v: 1}"
+const a: Box<within Int> = Box{v: 1}
+#~^ 5870 `within Int`
+
+# is reported in "trait Tr { fn m(self: Self, x: within Int) -> Int }"
+trait Tr { fn m(self: Self, x: within Int) -> Int }
+#~^ 5870 `within Int`
+
+# is reported in "trait Tr { fn m(self: Self, x: Box<within Int>) -> Int }"
+trait Tr2 { fn m(self: Self, x: Box<within Int>) -> Int }
+#~^ 5870 `within Int`
+
+# is reported in "trait Tr { fn m(self: Self) -> within Int }"
+trait Tr3 { fn m(self: Self) -> within Int }
+#~^ 5870 `within Int`
+
+# is reported in "type P<C> = match C:\n case Int: within Int\n case _: Bool"
+type P<C> = match C:
+  case Int: within Int
+  #~^ 5870 `within Int`
+  case _: Bool
+
+# is reported in "type P<C> = match C:\n case Int: Box<within Int>\n case _: Bool"
+type P2<C> = match C:
+  case Int: Box<within Int>
+  #~^ 5870 `within Int`
+  case _: Bool
+
+# is reported in "type P<C> = match C:\n case Int: Int\nconst a: P<within Int> = 1"
+struct Line2 { a2: Point, b: Point }
+struct Gen2<A> { a2: A, b: A }
+struct Pair2<gives A, gives B> { a2: A, b: B }
+struct Conv2<A, B> { a2: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+type P3<C> = match C:
+  case Int: Int
+const a2: P3<within Int> = 1
+#~^ 5870 `within Int`
+
+# is reported in "fn f<T>(t: T) -> Int: 0\nfn g() -> Int: f<Box<within Int>>(Box{v: 1})"
+fn f17<T>(t: T) -> Int: 0
+fn g() -> Int: f17<Box<within Int>>(Box{v: 1})
+#~^ 5870 `within Int`
+
+# is reported in "fn f(x: Box<Int> | Int) -> Int:\n if x is Box<within Int>: 1 else: 0"
+fn f18(x: Box<Int> | Int) -> Int:
+  if x is Box<within Int>: 1 else: 0
+  #~^ 5870 `within Int`
+
+# is reported once at the keyword condition
+
+# is no error inside a condition or a pattern: "fn f<T: Box<within Int?>>(t: T) -> Int: 0"
+fn f19<T: Box<within Int?>>(t: T) -> Int: 0
+
+# is no error inside a condition or a pattern: "fn f<T within Box<within Int?>>(t: T) -> Int: 0"
+fn f20<T within Box<within Int?>>(t: T) -> Int: 0
+
+# is no error inside a condition or a pattern: "shape S { a: Box<within Int> }"
+shape S3 { a: Box<within Int> }
+
+# is no error inside a condition or a pattern: "type P<C> = match C:\n case Box<within Int?>: Int\n case _: Bool"
+type P4<C> = match C:
+  case Box<within Int?>: Int
+  case _: Bool
+
+# is no error inside a condition or a pattern: "type P<C> = match C:\n case struct { id: within Int? }: Int\n case _: Bool"
+type P5<C> = match C:
+  case struct { id: within Int? }: Int
+  case _: Bool
+
+# is an error at a struct type’s field of a type position
+fn f21(x: struct { a: within Int }) -> Int: 0
+#~^ 5837 `a: within Int`

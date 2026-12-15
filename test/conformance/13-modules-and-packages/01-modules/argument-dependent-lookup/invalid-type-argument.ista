@@ -1,0 +1,8 @@
+# Only the arguments' own types count, not their type arguments (§13.1): `Box<Money>` finds
+# nothing in `Money`'s module.
+
+import Box from './box'
+import Money from './boxed-money'
+
+fn doubled(a: Box<Money>) -> Box<Money>: a + a
+#~^ 5016 `a + a`

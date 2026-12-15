@@ -8,11 +8,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { reportedOnce } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
-import { scannerDiagnostics } from './diagnostics.ts';
-import { kindsAndTexts, scanMalformed, scannedPast, scanText, soleToken } from './scan.test-kit.ts';
-
-const { invalidEscape, invalidUnicodeEscape, unterminatedString } = scannerDiagnostics;
+import { kindsAndTexts, scanText, soleToken } from './scan.test-kit.ts';
 
 const namedEscapes: Readonly<Record<string, string>> = {
   '\n': '\\n',
@@ -70,22 +66,6 @@ describe('valid strings', () => {
 });
 
 describe('malformed strings', () => {
-  it.each([
-    ['"open', unterminatedString.code, '"open'],
-    ["'open", unterminatedString.code, "'open"],
-    ['"ends in backslash\\', unterminatedString.code, '"ends in backslash\\'],
-    ['"\\q"', invalidEscape.code, '\\q'],
-    ['"\\😀"', invalidEscape.code, '\\😀'],
-    ['"\\u41"', invalidUnicodeEscape.code, '\\u'],
-    ['"\\u{}"', invalidUnicodeEscape.code, '\\u{}'],
-    ['"\\u{1234567}"', invalidUnicodeEscape.code, '\\u{1234567}'],
-    ['"\\u{110000}"', invalidUnicodeEscape.code, '\\u{110000}'],
-    ['"\\u{D800}"', invalidUnicodeEscape.code, '\\u{D800}'],
-    ['"\\u{41"', invalidUnicodeEscape.code, '\\u{41'],
-  ])('reports %s once and keeps scanning', (input, code, spanText) => {
-    expect(scanMalformed(input)).toEqual(scannedPast(reportedOnce(code, spanText)));
-  });
-
   it.each(['\n', '\r\n', '\r'])('ends an unterminated string at the line break %j', (lineBreak) => {
     expect(kindsAndTexts(scanText(`"open${lineBreak}x`))).toEqual([
       ['string', '"open'],
@@ -105,12 +85,9 @@ describe('malformed strings', () => {
   });
 });
 
-it('reads byte escapes in ordinary strings and templates and refuses ambiguous NULs', () => {
+it('reads byte escapes in ordinary strings and templates', () => {
   expect(soleToken(String.raw`"\r\0\xFF"`)).toMatchObject({ value: '\r\0ÿ' });
   expect(soleToken('`\\r\\0\\xFF`')).toMatchObject({ texts: [{ value: '\r\0ÿ' }] });
-  for (const source of [String.raw`"\012"`, String.raw`"\x1"`, String.raw`"\xGF"`]) {
-    expect(scanText(source).diagnostics).toHaveLength(1);
-  }
 });
 
 it('explains the octal reading of a NUL followed by a digit', () => {

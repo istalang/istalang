@@ -1,0 +1,19 @@
+# Calling a struct (§6.2) uses the overload its explicit `op_call` would: named, defaulted, generic,
+# optional and short forms of imported structs, through a field or a getter.
+
+import assertEq, Suite, Test, test from '/std/testing'
+import Scale, Box from './callable-structs-lib'
+
+fn apply(f: fn() -> String) -> String: f()
+fn optional(s: Scale?) -> Int?: s?.(n: 4)
+fn optionalBox(b: Box?) -> Int?: b?.scale(n: 3)
+
+fn everyForm() -> Bool:
+  const s = Scale{2}
+  const b = Box{scale: s}
+  s(n: 3) == 7 and b.scale(n: 4, extra: 2) == 10 and b.viaGetter(n: 3) == 7 and (apply s<String>("value")) == "value" and optionalBox(b) == 7 and optionalBox(none) == none and optional(none) == none and optional(s) == 9 and Scale(3)(n: 2) == 9
+
+@Suite{"callable structs"}
+fn suite() -> Array<Test>: [
+  test("named, defaulted, generic, optional and short forms of imported structs", fn(): assertEq(everyForm(), true))
+]

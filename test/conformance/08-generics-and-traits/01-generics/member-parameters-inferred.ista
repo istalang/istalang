@@ -1,0 +1,49 @@
+# member parameters (§8.1)
+
+import Encodable from '/std/json'
+
+type Status = "draft" | "sent" | "failed"
+fn describe<S in Status>(s: S) -> S: s
+fn either<T in Int | String>(x: T) -> T: x
+struct Table<R> { _key: String }
+struct Balance { person: String, days: Int }
+fn eq<R: { [_]: Encodable }, K in keyof(R)>(self: Table<R>, field: K, value: R[K]) -> Int: 0
+
+# are filled by a literal of a literal member
+fn main(status: Status, sent: "sent", one: 1, both: Int | String):
+  _ = describe("draft")
+
+# are filled by a value of one member
+fn main2(status: Status, sent: "sent", one: 1, both: Int | String):
+  _ = describe(sent)
+
+# are filled by a literal outside the union
+fn main3(status: Status, sent: "sent", one: 1, both: Int | String):
+  _ = describe("other")
+  #~^ 5131 `"other"`
+
+# are filled by a value of several members
+fn main4(status: Status, sent: "sent", one: 1, both: Int | String):
+  _ = describe(status)
+  #~^ 5130 `status`
+
+# are filled by a literal of a member base
+fn main5(status: Status, sent: "sent", one: 1, both: Int | String):
+  _ = either(1)
+
+# are filled by a literal type of a member base
+fn main6(status: Status, sent: "sent", one: 1, both: Int | String):
+  _ = either(one)
+
+# are filled by a value of several base members
+fn main7(status: Status, sent: "sent", one: 1, both: Int | String):
+  _ = either(both)
+  #~^ 5130 `both`
+
+# an argument outside the union names the keys a struct's settle to, and the literal as written
+fn use(t: Table<Balance>) -> Int: t.eq("persn", "u1")
+#~^ 5131 `"persn"`
+
+# an argument outside the union says when the keys are not known yet
+fn use2<R: { [_]: Encodable }>(t: Table<R>) -> Int: t.eq("person", 1)
+#~^ 5131 `"person"`

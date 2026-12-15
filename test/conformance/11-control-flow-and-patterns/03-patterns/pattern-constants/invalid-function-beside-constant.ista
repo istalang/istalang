@@ -1,0 +1,10 @@
+# A star-imported function beside a star-imported constant of its name is ambiguous in a pattern
+# (§11.3).
+
+import * from './fn-lib'
+import * from './other'
+
+fn f(n: Int) -> Bool: n is limit
+#~^ 4022 `limit`
+
+fn shadowed(limit: Int) -> Bool: limit is limit

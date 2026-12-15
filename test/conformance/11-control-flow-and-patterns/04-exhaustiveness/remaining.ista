@@ -1,0 +1,253 @@
+# A match over an enum judges what each case leaves (P64).
+
+enum D:
+  A(by: String)
+  R(by: String, reason: String)
+  E
+  Q(n: Int)
+
+# is exhaustive when every variant is taken, one by one, in alternatives or by a binder
+fn a(d: D) -> Int:
+  match d:
+    case A(_): 1
+    case R(_, _): 2
+    case E: 3
+    case Q(_): 4
+
+fn b(d: D) -> Int:
+  match d:
+    case A(_) | E: 1
+    case R(_, _) | Q(_): 2
+
+fn c(d: D) -> Int:
+  match d:
+    case A(_): 1
+    case E: 2
+    case other:
+      match other:
+        case R(_, _): 3
+        case Q(_): 4
+
+# reports a variant no unguarded case takes whole
+fn reportsVariantNoUnguardedCaseTakes(d: D) -> Int:
+  match d:
+  #~^ 5400 `d`
+    case A(_): 1
+    case Q(0): 2
+
+fn reportsVariantNoUnguardedCaseTakes2(d: D) -> Int:
+  match d:
+  #~^ 5400 `d`
+    case A(by) if by == "x": 1
+    case A(_): 2
+    case R(_, _): 3
+    case E: 4
+    case Q(n) if n > 0: 5
+
+fn reportsVariantNoUnguardedCaseTakes3(p: (D, Bool)) -> Int:
+  match p:
+  #~^ 5400 `p`
+    case (A(_), _): 1
+    case (E, true): 2
+    case (R(_, _), _): 3
+    case (Q(_), _): 4
+
+# warns of a case the earlier ones took, and one a test already ruled out
+fn warnsCaseEarlierOnesTookOne(d: D) -> Int:
+  match d:
+    case A(_): 1
+    case A("x"): 9
+    #~^ 5401 `A("x")`
+    case R(_, _) | E | Q(_): 2
+
+fn warnsCaseEarlierOnesTookOne2(d: D) -> Int:
+  if d is not A(_):
+    match d:
+      case R(_, _): 1
+      case E: 2
+      case Q(_): 3
+  else: 0
+
+fn warnsCaseEarlierOnesTookOne3(d: D) -> Int:
+  if d is not A(_):
+    match d:
+      case R(_, _): 1
+      case E: 2
+      case Q(_): 3
+      case A(_): 4
+      #~^ 5422 `A(_)`
+  else: 0
+
+fn warnsCaseEarlierOnesTookOne4(d: D) -> Int:
+  if d is not A(_):
+    match d:
+    #~^ 5400 `d`
+      case R(_, _): 1
+      case E: 2
+  else: 0
+
+# covers an 80-variant enum case by case
+enum Big:
+  V0(v: Int)
+  V1(v: Int)
+  V2(v: Int)
+  V3(v: Int)
+  V4(v: Int)
+  V5(v: Int)
+  V6(v: Int)
+  V7(v: Int)
+  V8(v: Int)
+  V9(v: Int)
+  V10(v: Int)
+  V11(v: Int)
+  V12(v: Int)
+  V13(v: Int)
+  V14(v: Int)
+  V15(v: Int)
+  V16(v: Int)
+  V17(v: Int)
+  V18(v: Int)
+  V19(v: Int)
+  V20(v: Int)
+  V21(v: Int)
+  V22(v: Int)
+  V23(v: Int)
+  V24(v: Int)
+  V25(v: Int)
+  V26(v: Int)
+  V27(v: Int)
+  V28(v: Int)
+  V29(v: Int)
+  V30(v: Int)
+  V31(v: Int)
+  V32(v: Int)
+  V33(v: Int)
+  V34(v: Int)
+  V35(v: Int)
+  V36(v: Int)
+  V37(v: Int)
+  V38(v: Int)
+  V39(v: Int)
+  V40(v: Int)
+  V41(v: Int)
+  V42(v: Int)
+  V43(v: Int)
+  V44(v: Int)
+  V45(v: Int)
+  V46(v: Int)
+  V47(v: Int)
+  V48(v: Int)
+  V49(v: Int)
+  V50(v: Int)
+  V51(v: Int)
+  V52(v: Int)
+  V53(v: Int)
+  V54(v: Int)
+  V55(v: Int)
+  V56(v: Int)
+  V57(v: Int)
+  V58(v: Int)
+  V59(v: Int)
+  V60(v: Int)
+  V61(v: Int)
+  V62(v: Int)
+  V63(v: Int)
+  V64(v: Int)
+  V65(v: Int)
+  V66(v: Int)
+  V67(v: Int)
+  V68(v: Int)
+  V69(v: Int)
+  V70(v: Int)
+  V71(v: Int)
+  V72(v: Int)
+  V73(v: Int)
+  V74(v: Int)
+  V75(v: Int)
+  V76(v: Int)
+  V77(v: Int)
+  V78(v: Int)
+  V79(v: Int)
+
+fn covers80VariantEnumCaseCase(b: Big) -> Int:
+  match b:
+    case V0(x): x
+    case V1(x): x
+    case V2(x): x
+    case V3(x): x
+    case V4(x): x
+    case V5(x): x
+    case V6(x): x
+    case V7(x): x
+    case V8(x): x
+    case V9(x): x
+    case V10(x): x
+    case V11(x): x
+    case V12(x): x
+    case V13(x): x
+    case V14(x): x
+    case V15(x): x
+    case V16(x): x
+    case V17(x): x
+    case V18(x): x
+    case V19(x): x
+    case V20(x): x
+    case V21(x): x
+    case V22(x): x
+    case V23(x): x
+    case V24(x): x
+    case V25(x): x
+    case V26(x): x
+    case V27(x): x
+    case V28(x): x
+    case V29(x): x
+    case V30(x): x
+    case V31(x): x
+    case V32(x): x
+    case V33(x): x
+    case V34(x): x
+    case V35(x): x
+    case V36(x): x
+    case V37(x): x
+    case V38(x): x
+    case V39(x): x
+    case V40(x): x
+    case V41(x): x
+    case V42(x): x
+    case V43(x): x
+    case V44(x): x
+    case V45(x): x
+    case V46(x): x
+    case V47(x): x
+    case V48(x): x
+    case V49(x): x
+    case V50(x): x
+    case V51(x): x
+    case V52(x): x
+    case V53(x): x
+    case V54(x): x
+    case V55(x): x
+    case V56(x): x
+    case V57(x): x
+    case V58(x): x
+    case V59(x): x
+    case V60(x): x
+    case V61(x): x
+    case V62(x): x
+    case V63(x): x
+    case V64(x): x
+    case V65(x): x
+    case V66(x): x
+    case V67(x): x
+    case V68(x): x
+    case V69(x): x
+    case V70(x): x
+    case V71(x): x
+    case V72(x): x
+    case V73(x): x
+    case V74(x): x
+    case V75(x): x
+    case V76(x): x
+    case V77(x): x
+    case V78(x): x
+    case V79(x): x

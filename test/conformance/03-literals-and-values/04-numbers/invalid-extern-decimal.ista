@@ -1,0 +1,6 @@
+# A Decimal declared anywhere but its standard module is no number a literal builds (spec §3.4).
+
+extern struct Decimal
+
+fn f() -> Decimal: 1.25
+#~^ 5001 `1.25`

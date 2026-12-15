@@ -1,0 +1,13 @@
+# a witness meets a requirement as a function value fits its type (proposal 22, Rule 1)
+
+# keeps two witnesses neither closer ambiguous, as two for a slot beside the owner
+trait Sink:
+  fn put(self: Self, x: Int) -> Int
+struct P:
+  base: Int
+fn put(self: P, x: Int?) -> Int: 1
+fn put(self: P, x: Int | String) -> Int: 2
+fn putGeneric<T: Sink>(t: T) -> Int: t.put(1)
+fn subject():
+  _ = putGeneric(P{base: 1})
+  #~^ 5101 `putGeneric(P{base: 1})`

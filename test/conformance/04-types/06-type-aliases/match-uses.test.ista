@@ -1,0 +1,77 @@
+# A type `match` use reached by instantiation agrees with the program written for its arguments,
+# recursive or not; one using itself with fixed arguments is one finite recursive type; a
+# `struct{…}` literal passed as an argument takes its type from the parameter, a recursive one
+# included; and a use no case matches lowers as a phantom type argument (spec §4.6, §8.1).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Node<T> { value: T, next: Array<Node<T>> }
+
+struct Leaf<T> { value: T }
+
+type Data<D> = match D:
+  case Node<infer T>: { value: T, next: Array<Data<D>> }
+  case Leaf<infer T>: { value: T }
+
+fn firstOf<D>(d: Data<D>, read: fn(Data<D>) -> Int) -> Int: read(d)
+
+fn generic() -> Int:
+  firstOf<Node<Int>>(struct{value: 4, next: []}, fn(d): d.value + d.next.length()) + firstOf<Leaf<Int>>(struct{value: 7}, fn(d): d.value)
+
+fn nodeFirst(d: Data<Node<Int>>) -> Int: d.value + d.next.length()
+
+fn leafFirst(d: Data<Leaf<Int>>) -> Int: d.value
+
+type T1<T> = match T:
+  case _: { next: Array<T1<Int>> }
+
+fn fixedArguments() -> Int:
+  const v: T1<String> = struct{next: [struct{next: []}, struct{next: []}]}
+  v.next.length()
+
+fn g(x: { a: Array<Int>, b: { c: Int? } }) -> Int: x.a.length() + (x.b.c ?? 1)
+
+fn h(x: { a: Array<Int> }) -> Int: 1
+
+fn emptyArgument() -> Int: h(struct{a: []})
+
+struct Field<T> { value: T? }
+
+struct Many<Row> { rows: Array<Row> }
+
+type TreeOf<D> = match D:
+  case Field<infer T>: T
+  case Many<infer R>: Array<TreeOf<R>>
+  case {}: { [F in keyof(D)]: TreeOf<D[F]> }
+
+struct Tree { label: Field<String>, children: Many<Tree> }
+
+fn count(t: TreeOf<Tree>) -> Int:
+  let total = 1
+  for child in t.children:
+    total += count(child)
+  total
+
+type RowOf<W> = match (W,):
+  case (infer T | None,): "optional"
+
+struct Tagged<W, R> { work: Fn<(), W> }
+
+fn tagged<W>(esc work: Fn<(), W>) -> Tagged<W, RowOf<W>>: Tagged<W, RowOf<W>>{work}
+
+fn phantoms() -> String:
+  const optional = tagged { [1].at(0) }
+  const plain = tagged { 5 }
+  `${optional.work() ?? 0}|${plain.work()}`
+
+@Suite{"type match uses"}
+fn suite() -> Array<Test>: [
+  test("a use reached by instantiation agrees with the one written for its arguments", fn(): assertEq((generic(), nodeFirst(struct{value: 4, next: []}) + leafFirst(struct{value: 7})), (11, 11)))
+  test("a use of itself with fixed arguments is one finite recursive type", fn(): assertEq(fixedArguments(), 2))
+  test("a struct literal argument takes its type from the parameter", fn(): assertEq((emptyArgument(), g(struct{a: [], b: struct{c: none}}) + g(struct{a: [1, 2], b: struct{c: none}})), (1, 4)))
+  test(
+    "a struct literal argument builds the recursive type its parameter expects"
+    fn(): assertEq(count(struct{label: "root", children: [struct{label: "a", children: []}, struct{label: "b", children: []}]}), 3)
+  )
+  test("a use no case matches lowers as a phantom type argument", fn(): assertEq(phantoms(), "1|5"))
+]

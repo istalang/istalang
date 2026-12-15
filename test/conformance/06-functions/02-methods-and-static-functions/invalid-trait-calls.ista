@@ -1,0 +1,8 @@
+#@ spec: §8.2
+# A trait names no type (§6.2, §8.2): nothing converts into it, so calling one is refused (5010).
+
+fn x() -> Int: 1
+
+fn callsATrait():
+  _ = Stringable(fn(): x())
+  #~^ 5010 `Stringable`

@@ -1,0 +1,46 @@
+# an entry into an `any` type, at an instantiation
+
+trait Describe { fn describe(self: Self) -> String }
+fn describe<T>(self: T?) -> String: "maybe"
+fn describe(self: Int) -> String: "int"
+fn wrap<T: Describe>(x: T) -> any(Describe): x
+fn outer<U: Describe>(x: U) -> any(Describe): wrap(x)
+fn named<T: Describe>(x: T) -> String: x.describe()
+
+# refuses a union whose member meets the traits only through the union
+fn use2(v: Int?) -> Unit:
+  _ = wrap(v)
+  #~^ 5156 `wrap(v)`
+
+# refuses it through a generic callee, where the outer call instantiates it
+fn use3(v: Int?) -> Unit:
+  _ = outer(v)
+  #~^ 5156 `outer(v)`
+
+# takes a type each of whose members meets the traits itself
+fn use4(v: Int) -> Unit:
+  _ = wrap(v)
+
+# takes the union where the generic code only bounds by the trait
+fn use5(v: Int?) -> Unit:
+  _ = named(v)
+
+# refuses it through mutually recursive generics, the entry direct
+fn ping<T: Describe>(x: T, n: Int) -> any(Describe): pong(x, n)
+fn pong<T: Describe>(x: T, n: Int) -> any(Describe):
+  if n > 0:
+    return ping(x, n - 1)
+  x
+fn use(v: Int?) -> Unit:
+  _ = pong(v, 1)
+  #~^ 5156 `pong(v, 1)`
+
+# refuses it through mutually recursive generics, the entry through a generic callee
+fn ping2<T: Describe>(x: T, n: Int) -> any(Describe): pong2(x, n)
+fn pong2<T: Describe>(x: T, n: Int) -> any(Describe):
+  if n > 0:
+    return ping2(x, n - 1)
+  wrap(x)
+fn use6(v: Int?) -> Unit:
+  _ = pong2(v, 1)
+  #~^ 5156 `pong2(v, 1)`

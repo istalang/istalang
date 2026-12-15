@@ -1,0 +1,12 @@
+#@ from: rust tests/ui/privacy/ (a private item re-exported)
+# A re-export lists names or a bare star (§13.1): `* as m` is no re-export; a private name stays
+# private across re-exports; a missing name forwards nothing.
+
+export (
+  * as lib
+  #~^ 4024 `* as lib`
+  _hidden
+  #~^ 4010 `_hidden`
+  nothing
+  #~^ 4009 `nothing`
+) from '../imports/lib'

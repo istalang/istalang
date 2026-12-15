@@ -1,0 +1,41 @@
+# A loop over the keys of a meet of open records.
+
+# visits each key once, in name order, a key both parts name included
+struct Wide { z: Bool, y: String, x: Int }
+
+struct Pair { x: Int, y: String }
+
+fn names<S: { x: Int }, T: { y: String }>(v: S & T) -> String:
+  let seen: Array<String> = []
+  for K in keyof(S & T):
+    _ = v[K]
+    seen.push(K)
+  seen.join(",")
+
+fn overlap<S: { x: Int }, T: { x: Int, y: String }>(v: S & T) -> String:
+  let seen: Array<String> = []
+  for K in keyof(S & T):
+    seen.push(K)
+  seen.join(",")
+
+fn typed<S: { x: Int }, T: { y: String }>(v: S & T) -> String:
+  let seen: Array<String> = []
+  for K in keyof(S & T):
+    match v[K]:
+      case Int as n: seen.push(`I${n}`)
+      case String as s: seen.push(`S${s}`)
+      case _: seen.push("?")
+  seen.join(",")
+
+# reports what a key one part names fails, in that pass
+fn bad<S: { x: Int }, T: { y: String }>(v: S & T) -> Int:
+  for K in keyof(S & T):
+    const n: Int = v[K]
+    #~^ 5001 `v[K]` #~^ 5001 `v[K]`
+  1
+
+fn ok<S: { x: Int }, T: { y: String }>(v: S & T) -> Int:
+  for K in keyof(S & T):
+    if K == "x":
+      const n: Int = v[K]
+  1

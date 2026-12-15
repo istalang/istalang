@@ -1,0 +1,199 @@
+# Loops.
+
+fn ok(x: Int) -> Bool:
+  true
+
+# a while true no break leaves is Never
+fn whileTrueNoBreakLeavesNever() -> Int:
+  while true:
+    return 1
+
+# one its own break leaves completes
+fn oneOwnBreakLeavesCompletes(c: Bool) -> Int:
+  while true:
+  #~^ 5001 `while true:`
+    if c: break
+    return 1
+
+# one an outer label breaks out of completes
+fn oneOuterLabelBreaksOutCompletes(c: Bool) -> Int:
+  outer: while true:
+  #~^ 5001 `outer: while true:`
+    while true:
+      if c: break outer
+      return 1
+
+# one whose only break never runs is Never
+fn oneWhoseOnlyBreakNeverRuns() -> Int:
+  while true:
+    return 1
+    break
+
+# one whose only break a decided test rules out is Never
+fn oneWhoseOnlyBreakDecidedTest() -> Int:
+  const x = 1
+  while true:
+    if x == none: break
+    #~^ 5421 `x == none`
+    return 1
+
+# a while whose condition may fail completes
+fn whileWhoseConditionMayFailCompletes(c: Bool) -> Int:
+  while c:
+  #~^ 5001 `while c:`
+    return 1
+
+# a break does not teach that the guard failed
+fn breakDoesNotTeachGuardFailed(x: Int?, c: Bool) -> Int:
+  while x == none:
+    if c: break
+  x + 1
+  #~^ 5016 `x + 1`
+
+# the guard failing teaches what follows
+fn guardFailingTeachesWhatFollows(x: Int?) -> Int:
+  while x == none:
+    return 0
+  x + 1
+
+# a for loop assigning the let forgets it at each turn
+fn loopAssigningLetForgetsEachTurn(xs: Array<Int>) -> Int:
+  let x: Int? = none
+  x = 1
+  for v in xs:
+    const y = x + 1
+    #~^ 5016 `x + 1`
+    x = none
+  0
+
+# a while loop assigning the let forgets it at each turn
+fn whileLoopAssigningLetForgetsEach(c: Bool) -> Int:
+  let x: Int? = none
+  x = 1
+  while c:
+    const y = x + 1
+    #~^ 5016 `x + 1`
+    x = none
+  0
+
+# a loop not assigning the let keeps what is known
+fn loopNotAssigningLetKeepsWhat(xs: Array<Int>) -> Int:
+  let x: Int? = none
+  x = 1
+  for v in xs:
+    const y = x + 1
+  x + 1
+
+# after a loop that assigned the let, it is forgotten
+fn afterLoopAssignedLetForgotten(xs: Array<Int>) -> Int:
+  let x: Int? = none
+  x = 1
+  for v in xs:
+    x = none
+  x + 1
+  #~^ 5016 `x + 1`
+
+# a loop sees an assignment made before it, until its own
+fn loopSeesAssignmentMadeBeforeUntil(xs: Array<Int?>) -> Int:
+  let x: Int? = none
+  for v in xs:
+    x = v
+    if x != none: return x + 1
+  0
+
+# a while's condition forgets what its body changes
+fn whileConditionForgetsWhatBodyChanges() -> Int:
+  let x: Int? = none
+  x = 1
+  while ok(x):
+    const y = x
+  0
+
+fn whileConditionForgetsWhatBodyChanges2() -> Int:
+  let x: Int? = none
+  x = 1
+  while ok(x):
+  #~^ 5001 `x`
+    x = none
+  0
+
+# a while's guard failing teaches what follows, whatever the body assigned
+fn whileGuardFailingTeachesWhatFollows() -> Int:
+  let x: Int? = none
+  while x == none:
+    x = 1
+  x + 1
+
+# a labelled continue leaves the inner loop for the outer
+fn labelledContinueLeavesInnerLoopOuter(x: Int?) -> Int:
+  outer: for a in [1, 2]:
+    for b in [1, 2]:
+      if x == none: continue outer
+      const z = x + 1
+  0
+
+# a labelled continue teaches nothing after the inner loop, which may not run
+fn labelledContinueTeachesNothingAfterInner(x: Int?) -> Int:
+  outer: for a in [1, 2]:
+    for b in [1, 2]:
+      if x == none: continue outer
+    const z = x + 1
+    #~^ 5016 `x + 1`
+  0
+
+# a labelled break teaches what holds after the outer loop
+fn labelledBreakTeachesWhatHoldsAfter(x: Int?) -> Int:
+  outer: while true:
+    while true:
+      if x != none: break outer
+  x + 1
+
+# a break of the inner loop does not exit the outer
+fn breakInnerLoopDoesNotExit(x: Int?, c: Bool) -> Int:
+  while c:
+    while true:
+      if x != none: break
+  x + 1
+  #~^ 5016 `x + 1`
+
+# a break from a match case in a while true
+fn breakMatchCaseWhileTrue(x: Int?) -> Int:
+  while true:
+    match x:
+      case None: const z = 1
+      case _: break
+  x + 1
+
+# a break teaches only what holds at it, not a failed guard
+fn breakTeachesOnlyWhatHoldsNot(x: Int?, c: Bool) -> Int:
+  while true:
+    if c: break
+  x + 1
+  #~^ 5016 `x + 1`
+
+# a while true left by breaks with different assignments joins them
+fn whileTrueLeftBreaksDifferentAssignments(c: Bool) -> Int:
+  let x: Int? = none
+  while true:
+    if c:
+      x = 1
+      break
+    x = none
+    break
+  x + 1
+  #~^ 5016 `x + 1`
+
+# code after a while true nothing leaves reads the incoming facts
+fn codeAfterWhileTrueNothingLeaves(x: Int?) -> Int:
+  while true:
+    if x == none: return 0
+    return x
+  x + 1
+  #~^ 5016 `x + 1`
+
+# a panic in a loop teaches the code after it
+fn panicLoopTeachesCodeAfter(x: Int?) -> Int:
+  for a in [1]:
+    if x == none: panic("x")
+    const y = x + 1
+  0

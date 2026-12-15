@@ -1,0 +1,69 @@
+#@ spec: §6.4
+# Parameter patterns (§6.1, §6.4) run as their declarations do: named, generic, annotated anonymous
+# struct, `{…}` and tuple patterns; nested patterns with renames, a struct rest and a nominal struct
+# converted; lambda patterns typed by the expected function type; `as self` methods, `as name`
+# named arguments and defaults using earlier pattern bindings; a spawned function's argument taken
+# apart in the instance it starts; and a pattern naming its type choosing an overload and inferring a
+# type argument.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Point { x: Int, y: Int }
+struct Pair<A, B> { first: A, second: B }
+type Rect = { w: Int, h: Int }
+fn sumPoint(Point{x, y}) -> Int: x + y
+fn joinPair(Pair<String, Int>{first, second as n}) -> String: `${first}:${n}`
+fn area(struct{w, h}: Rect) -> Int: w * h
+fn perim({w, h}: Rect) -> Int: 2 * (w + h)
+fn tupleSum((a, b): (Int, Int)) -> Int: a + b
+fn destructured() -> (Int, String, Int, Int, Int):
+  const p = Point{x: 3, y: 4}
+  const r: Rect = struct{w: 5, h: 6}
+  (sumPoint(p), joinPair(Pair{first: "k", second: 9}), area(r), perim(r), tupleSum((7, 8)))
+
+struct Pixel { x: Int, y: Int, z: Int }
+fn takeRest({x as px, ...rest}: { x: Int, y: Int, z: Int }) -> Int:
+  px * 100 + rest.y * 10 + rest.z
+
+struct Box<T> { value: T, weight: Int }
+fn lambdaPatterns() -> (Array<Int>, Array<Int>, Array<Int>, Array<String>, Array<String>):
+  const pts = [Point{x: 1, y: 2}, Point{x: 3, y: 4}]
+  const sums1 = pts.map(fn(struct{x, y}): x + y)
+  const sums2 = pts.map(fn({x, y}): x * y)
+  const sums3 = pts.map(fn(Point{x, y} as p): p.x + y)
+  const boxes = [Box{value: "a", weight: 10}, Box{value: "b", weight: 20}]
+  const labels = boxes.map(fn(Box{value, weight}): `${value}:${weight}`)
+  const pairs = [("x", 1), ("y", 2)]
+  const formatted = pairs.map(fn((k, v)): `${k}=${v}`)
+  (sums1, sums2, sums3, labels, formatted)
+
+struct Span { start: Int, end: Int }
+fn manhattan(Point{x, y} as self) -> Int: self.x + y
+fn shift(Point{x, y} as origin, dx: Int = x) -> Int: origin.x + y + dx
+fn window(Span{start, end} = Span{start: 2, end: 9}, step: Int = end - start) -> Int:
+  start * 100 + end * 10 + step
+fn namedAndDefaults() -> (Int, Int, Int, Int, Int, Int):
+  const p = Point{x: 4, y: 5}
+  (p.manhattan(), manhattan(p), shift(origin: p, dx: 10), shift(p), window(), window(Span{start: 1, end: 4}))
+
+ista async fn spawnedSum(Point{x, y} as p, (a, b): (Int, Int)) -> Int:
+  x * 1000 + y * 100 + p.x * 10 + a + b
+ista async fn spawned() -> Result<Int>: await (spawn spawnedSum(Point{x: 1, y: 2}, (3, 4))).result()
+
+struct FPoint { x: Float, y: Float }
+struct FRect { w: Float, h: Float }
+fn apply(f: fn(FPoint) -> Float) -> Float: f(FPoint{x: 1.0, y: 2.0})
+fn apply(f: fn(FRect) -> Float) -> Float: f(FRect{w: 3.0, h: 4.0})
+fn applyOnly<T>(f: fn(T) -> Float, value: T) -> Float: f(value)
+fn namingItsType() -> (Float, Float):
+  (apply(fn(FPoint{x, y}): x + y), applyOnly(fn(FRect{w, h}): w * h, FRect{w: 2.0, h: 5.0}))
+
+@Suite{"parameter patterns"}
+fn suite() -> Array<Test>: [
+  test("named, generic, anonymous, {…} and tuple patterns destructure", fn(): assertEq(destructured(), (7, "k:9", 30, 22, 15)))
+  test("nested patterns rename, keep a rest and convert a nominal struct", fn(): assertEq(takeRest(Pixel{x: 1, y: 2, z: 3}), 123))
+  test("lambda patterns take their types from the expected function type", fn(): assertEq(lambdaPatterns(), ([3, 7], [2, 12], [3, 7], ["a:10", "b:20"], ["x=1", "y=2"])))
+  test("as self, as name and defaults reading earlier pattern bindings", fn(): assertEq(namedAndDefaults(), (9, 9, 19, 13, 297, 143)))
+  test("a spawned function's argument is taken apart in its instance", async fn(): assertEq(await spawned(), Ok(1217)))
+  test("a pattern naming its type chooses an overload and infers a type argument", fn(): assertEq(namingItsType(), (3.0, 10.0)))
+]

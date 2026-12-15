@@ -1,0 +1,93 @@
+# A field loop; opposite outcomes of one test in different passes of a field loop.
+
+import Encodable from '/std/json'
+
+struct P { a: Int, b: Int }
+
+# is refused over what has no fields, with targets other than a key and a value
+fn refusedOverWhatHasNoFields(xs: Array<Int>):
+  for k, v in ...xs:
+  #~^ 5166 `xs`
+    ()
+
+struct PInRefused { a: Int }
+
+fn refusedOverWhatHasNoFields2(p: PInRefused):
+  for v in ...p:
+  #~^ 2030 `for v in ...p`
+    ()
+
+struct PInRefused2 { a: Int }
+
+fn refusedOverWhatHasNoFields3(p: PInRefused2):
+  for (k,), v in ...p:
+  #~^ 2031 `(k,)`
+    ()
+
+# reports an `if` in its header once, in a loop and in each comprehension alike
+fn reportsIfHeaderOnceLoopEach(p: P):
+  for k, v in ...p if v > 1:
+  #~^ 2037 `if v > 1`
+    ()
+
+fn reportsIfHeaderOnceLoopEach2(p: P) -> Int:
+  [for k, v in ...p if v > 1: v].length()
+  #~^ 2037 `if v > 1`
+
+fn reportsIfHeaderOnceLoopEach3(p: P) -> P:
+  P{for k, v in ...p if v > 1: [k]: v}
+  #~^ 2037 `if v > 1`
+
+# reports a mistake every pass makes alike once
+struct PInReports { b: Int, a: String }
+
+fn needs<T: Encodable>(t: T): ()
+
+fn reportsMistakeEveryPassMakesAlike(p: PInReports, made: fn() -> Int):
+  for _, _ in ...p:
+    const wrong: Int = "text"
+    #~^ 5001 `"text"`
+    needs(made)
+    #~^ 5101 `needs(made)`
+
+# reports a pattern it refuses once, its match reporting no case left
+struct PInReports2 { a: Int, b: String }
+
+fn reportsPatternRefusesOnceMatchReporting(p: PInReports2) -> Int:
+  let total = 0
+  for _, v in ...p:
+    total += match v:
+      case Int(n): 1
+      #~^ 5426 `Int`
+  total
+
+struct PInReports3 { a: Int, b: String }
+
+fn reportsPatternRefusesOnceMatchReporting2(p: PInReports3) -> Int:
+  let total = 0
+  for _, v in ...p:
+    total += match v:
+      case (n, m): 1
+      #~^ 5202 `(n, m)` #~^ 5202 `(n, m)`
+  total
+
+# compares and matches its key with any field's name, warning of a case no pass reaches
+struct PInCompares { b: Int, a: Int }
+
+fn comparesMatchesKeyAnyFieldName(p: PInCompares) -> Int:
+  let total = 0
+  for k, _ in ...p:
+    total += match k:
+      case "a" | "b": 1
+      case _: 2
+      #~^ 5401 `_`
+  total
+
+# warns of none of them, which the passes decide differently
+struct PInWarns { a: Int, b: None, c: Int? }
+
+fn show(p: PInWarns) -> String:
+  [for k, v in ...p: if v != none: `${k}=${v + 1}` else: `${k}=n`].join(",")
+
+fn showIs(p: PInWarns) -> String:
+  [for k, v in ...p: if v is None: `${k}=n` elif v is Int: `${k}=${v + 1}` else: "?"].join(",")

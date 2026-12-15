@@ -1,0 +1,7 @@
+# A range pattern's bounds are literals (spec §11.3).
+
+fn ranged(x: Int, low: Int) -> Int:
+  match x:
+    case low..10: 1
+    #~^ 2026 `low`
+    case _: 0

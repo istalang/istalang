@@ -1,0 +1,80 @@
+# Never meets a trait
+
+import assertEq, Suite, Test, test from '/std/testing'
+import * as json from '/std/json'
+
+# whose requirements take a receiver, so code generic over it checks and runs
+fn show<T: Stringable>(xs: Array<T>) -> String:
+  let out = ""
+  for x in xs: out = out + x.toString()
+  out
+ista async fn whoseRequirementsTakeReceiverSo() -> String:
+  const xs: Array<Never> = []
+  show(xs)
+
+# whose associated types are Never, which meets their bounds
+trait Keyed { type Key: Stringable, fn key(self: Self) -> Self.Key }
+fn use<T: Keyed>(xs: Array<T>) -> Int:
+  const keys: Array<T.Key> = [for x in xs: x.key()]
+  keys.length()
+ista async fn whoseAssociatedTypesAreNever() -> Int:
+  const xs: Array<Never> = []
+  use(xs)
+
+# whose operators take its values, as Addable<Self> does
+fn use2<T: Addable>(xs: Array<T>) -> Int:
+  for x in xs: _ = x + x
+  xs.length()
+ista async fn whoseOperatorsTakeValuesAs() -> Int:
+  const xs: Array<Never> = []
+  use2(xs)
+
+# called through a variant it fills, converted into an any, and by std code
+trait Shape { fn area(self: Self) -> Int }
+fn describe<E: Stringable>(r: Result<Int, E>) -> String:
+  match r:
+    case Ok(v): v.toString()
+    case Err(e): e.toString()
+fn shapes<T: Shape>(xs: Array<T>) -> Array<any(Shape)>: [for x in xs: x]
+ista async fn calledThroughVariantItFills() -> (String, Int, Int, String):
+  const ok: Result<Int, Never> = Ok(1)
+  let xs: Array<Never> = []
+  xs.sort()
+  (describe(ok), shapes(xs).length(), xs.length(), show2<Never>([]))
+fn show2<T: Stringable & Comparable>(xs: Array<T>) -> String:
+  let out = ""
+  for x in xs: out = out + x.toString()
+  out
+
+# requiring a field, which no value of it is there to read
+trait Named { name: String }
+fn use3<T: Named>(xs: Array<T>) -> Int:
+  for x in xs: _ = x.name
+  xs.length()
+ista async fn requiringFieldWhichNoValue() -> Int:
+  const xs: Array<Never> = []
+  use3(xs)
+
+@Suite{"Never meets a trait"}
+fn suite() -> Array<Test>: [
+  test(
+    "whose requirements take a receiver, so code generic over it checks and runs"
+    async fn(): assertEq(await whoseRequirementsTakeReceiverSo(), "")
+  )
+  test(
+    "whose associated types are Never, which meets their bounds"
+    async fn(): assertEq(await whoseAssociatedTypesAreNever(), 0)
+  )
+  test(
+    "whose operators take its values, as Addable<Self> does"
+    async fn(): assertEq(await whoseOperatorsTakeValuesAs(), 0)
+  )
+  test(
+    "called through a variant it fills, converted into an any, and by std code"
+    async fn(): assertEq(json.stringify(await calledThroughVariantItFills()), "[\"1\",0,0,\"\"]")
+  )
+  test(
+    "requiring a field, which no value of it is there to read"
+    async fn(): assertEq(await requiringFieldWhichNoValue(), 0)
+  )
+]

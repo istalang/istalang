@@ -1,0 +1,29 @@
+# A field loop takes two targets, the key a name or `_`, and no `if`; and a loop over a type's keys
+# declares one key, a name, over one type's keys (spec §11.2).
+
+struct P { a: Int, b: Int }
+
+fn oneTarget(p: P):
+  for k in ...p:
+  #~^ 2030 `for k in ...p`
+    _ = k
+
+fn patternKey(p: P):
+  for (k, j), v in ...p:
+  #~^ 2031 `(k, j)`
+    _ = v
+
+fn filtered(p: P):
+  for k, v in ...p if v > 0:
+  #~^ 2037 `if v > 0`
+    _ = v
+
+fn twoKeys<S: {}>(s: S):
+  for K, J in keyof(S):
+  #~^ 2054 `K, J`
+    _ = 1
+
+fn twoTypes<S: {}, T: {}>(s: S, t: T):
+  for K in keyof(S) | keyof(T):
+  #~^ 2055 `keyof(S) | keyof(T)`
+    _ = 1

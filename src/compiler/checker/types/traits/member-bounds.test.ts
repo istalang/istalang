@@ -1,16 +1,14 @@
 /**
- * Member bounds on associated types (§8.2): `type Mode in Persistence` makes `T.Mode` one member
- * of the union, as a member parameter is, so it is a member argument and a requirement's mark; a
- * type meets the bound with an associated type of its own that is one member, an extern struct's
- * included.
+ * Member bounds on associated types (§8.2): what the refusal of a type whose own associated type is
+ * no member says. What is met and refused is in the conformance tests
+ * (test/conformance/08-generics-and-traits/02-traits/).
  */
 
 import { describe, expect, it } from 'vitest';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { codesOf, reportedMessages, socket } from '../../rules/kinds/kinds.test-kit.ts';
+import { reportedMessages } from '../../rules/kinds/kinds.test-kit.ts';
 
-const { memberOfMemberParameter, notConforming, notMemberArgument, unknownMark } =
-  checkerDiagnostics;
+const { notConforming } = checkerDiagnostics;
 
 /** A trait whose requirement is of its `Mode`, a box of either kind, and code needing the trait. */
 const waits = [
@@ -22,28 +20,6 @@ const waits = [
 ];
 
 describe('an associated type bounded to members', () => {
-  it('is a member argument and a requirement mark of a type not known yet', () => {
-    expect(codesOf(...waits, 'fn hold<W: Waits<Int>>(box: Box<Int, W.Mode>): ()')).toEqual([]);
-  });
-
-  it('is no member argument unbounded', () => {
-    expect(
-      codesOf(
-        ...waits,
-        'trait Loose:\n  type Mode',
-        'fn hold<W: Loose>(box: Box<Int, W.Mode>): ()',
-      ),
-    ).toEqual([notMemberArgument.code]);
-  });
-
-  it('is met by a type whose own is one member', () => {
-    const now = [
-      'struct Now { type Mode = Ista }',
-      'ista fn wait(self: Now, into: Box<Int, Ista>): ()',
-    ];
-    expect(codesOf(...waits, ...now, 'ista fn main(): need(Now)')).toEqual([]);
-  });
-
   it('is refused for a type whose own is no member', () => {
     const plain = [
       'struct Plain { type Mode = Never }',
@@ -54,132 +30,5 @@ describe('an associated type bounded to members', () => {
     expect(messages[0]).toContain(
       "its associated type 'Mode' to meet its bound, but Plain.Mode isn't one member",
     );
-  });
-
-  it("is met by an extern struct's own, of either kind", () => {
-    const ticket = [
-      'extern shared struct Ticket<K in Persistence>:',
-      '  type Mode = K',
-      'K fn wait<K in Persistence>(self: Ticket<K>, into: Box<Int, K>): ()',
-    ];
-    expect(codesOf(...waits, ...ticket, 'live fn use(ticket: Ticket<Live>): need(ticket)')).toEqual(
-      [],
-    );
-    expect(codesOf(...waits, ...ticket, 'ista fn use(ticket: Ticket<Ista>): need(ticket)')).toEqual(
-      [],
-    );
-  });
-
-  it('is the kind of what holds it, which unmarked code may not', () => {
-    expect(codesOf(...waits, 'fn hold<W: Waits<Int>>(box: Box<Int, W.Mode>): ()')).toEqual([]);
-    expect(
-      codesOf(...waits, 'fn leak<W: Waits<Int>>(waiter: W) -> Future<Int, W.Mode>: leak(waiter)'),
-    ).not.toEqual([]);
-  });
-
-  it("passes through generic code, the requirement's mark instantiated", () => {
-    expect(codesOf(...waits, 'fn pass<W: Waits<Int>>(waiter: W): need(waiter)')).toEqual([]);
-    const producer = [
-      'trait Producer<K in Persistence>:',
-      '  K fn produce(self: Self) -> Future<Int, K>',
-      'ista fn run<P: Producer<Ista>>(p: P): const produced = p.produce()',
-    ];
-    expect(codesOf(...producer)).toEqual([]);
-  });
-
-  it('is no union standing for one type already, nor a mark unbounded', () => {
-    expect(codesOf('trait Bad:\n  type Mode in Self.Mode')).toEqual([memberOfMemberParameter.code]);
-    expect(codesOf('trait Bad<K in Persistence>:\n  type Mode in K')).toEqual([
-      memberOfMemberParameter.code,
-    ]);
-    expect(codesOf('trait Bad:\n  type Data\n  Self.Data fn bad(self: Self)')).toEqual([
-      unknownMark.code,
-    ]);
-  });
-
-  it('is of its members kinds, needing no simple bound', () => {
-    expect(
-      codesOf(
-        socket,
-        'trait HasItem:\n  type Item in Socket | Int',
-        'struct Plug { type Item = Socket }',
-        'fn needItem<T: HasItem>(of: T? = none): ()',
-        'live fn main(): needItem<Plug>()',
-      ),
-    ).toEqual([]);
-  });
-
-  it('holds its kind in a future of it, refused where the code may not hold it', () => {
-    const modes = ['trait Modes:', '  type Mode in Persistence'];
-    expect(codesOf(...modes, 'fn hold<W: Modes>(f: Future<Int, W.Mode>): ()')).toEqual([
-      checkerDiagnostics.unmarkedHolds.code,
-    ]);
-    expect(codesOf(...modes, 'live fn hold<W: Modes>(f: Future<Int, W.Mode>): ()')).toEqual([
-      checkerDiagnostics.kindsHeld.code,
-    ]);
-    expect(
-      codesOf(...modes, 'struct Mixed<W: Modes> { a: Future<Int, W.Mode>, b: Future<Int, Live> }'),
-    ).toEqual([checkerDiagnostics.holdsBothKinds.code]);
-  });
-
-  it('is a value of one member, as a member parameter is', () => {
-    expect(
-      codesOf(
-        'type Phase = "draft" | "sent"',
-        'trait Phased:',
-        '  type Mode in Phase',
-        'fn asPhase<W: Phased>(m: W.Mode) -> Phase: m',
-        'fn asString<W: Phased>(m: W.Mode) -> String: m',
-        'fn matchMode<W: Phased>(m: W.Mode) -> Int:',
-        '  match m:',
-        '    case "draft": 1',
-        '    case "sent": 2',
-      ),
-    ).toEqual([]);
-  });
-
-  it('bounds no member parameter', () => {
-    expect(
-      codesOf('trait Modes:\n  type Mode in Persistence', 'fn f<W: Modes, K in W.Mode>(x: K): ()'),
-    ).toEqual([memberOfMemberParameter.code]);
-  });
-
-  it('marks a requirement no `any` type can call', () => {
-    expect(
-      codesOf(
-        'trait Waits:',
-        '  type Mode in Persistence',
-        '  Self.Mode fn wait(self: Self)',
-        'fn take(x: any(Waits)): ()',
-      ),
-    ).toEqual([checkerDiagnostics.notObjectSafe.code]);
-  });
-
-  it('keys a struct when bounded to its keys', () => {
-    expect(
-      codesOf(
-        'trait Keyed<S: {}>:',
-        '  type Key in keyof(S)',
-        'fn read<S: {}, K: Keyed<S>>(s: S, k: K.Key) -> S[K.Key]: s[k]',
-        'type Sub<S: {}, K: Keyed<S>> = { [F in K.Key]: S[F] }',
-      ),
-    ).toEqual([]);
-  });
-
-  it('marks nothing outside its own trait, its function then simple', () => {
-    expect(
-      codesOf(
-        'trait Modes:',
-        '  type Mode in Persistence',
-        'W.Mode fn bad<W: Modes>(w: W): ()',
-        'fn caller<W: Modes>(w: W): bad(w)',
-      ),
-    ).toEqual([unknownMark.code]);
-  });
-
-  it('is no union listing itself, a bound needing itself', () => {
-    expect(
-      codesOf('trait Bad:', '  type Mode in Self.Mode | Live', 'fn f<B: Bad>(x: B.Mode): ()'),
-    ).toEqual([checkerDiagnostics.boundCycle.code]);
   });
 });

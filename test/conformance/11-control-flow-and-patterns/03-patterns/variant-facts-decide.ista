@@ -1,0 +1,176 @@
+# A proof on a union of two enums; no variant left of a union’s enum member leaves its other
+# members; the variant left of a union holding the enum, whatever order its tests ran in; the
+# variants a test left decide as a type would.
+
+enum Decision:
+  Approved
+  Rejected(by: String, reason: String)
+  Pending(since: Int, note: Int?)
+
+struct Case:
+  d: Decision
+
+fn take(x: &Decision): x = Approved
+
+fn reset(self: &Decision): self = Approved
+
+enum Other:
+  Plain
+  Counted(n: Int)
+
+# the variant first (d: Decision?)
+fn variantFirstDecision(d: Decision?) -> String:
+  if d is Approved or d is Pending(...): return "a"
+  if d is None: return "n"
+  d.by
+
+fn variantFirstDecision2(d: Decision?) -> String:
+  if d is Approved or d is Pending(...): return "a"
+  if d is None: return "n"
+  if d is Rejected(...): return "r"
+  #~^ 5421 `d is Rejected(...)`
+  "-"
+
+# the member first (d: Decision?)
+fn memberFirstDecision(d: Decision?) -> String:
+  if d is None: return "n"
+  if d is Approved or d is Pending(...): return "a"
+  d.by
+
+fn memberFirstDecision2(d: Decision?) -> String:
+  if d is None: return "n"
+  if d is Approved or d is Pending(...): return "a"
+  if d is Rejected(...): return "r"
+  #~^ 5421 `d is Rejected(...)`
+  "-"
+
+# the variant first (d: Decision | Int)
+fn variantFirstDecisionInt(d: Decision | Int) -> String:
+  if d is Approved or d is Pending(...): return "a"
+  if d is Int: return "n"
+  d.by
+
+fn variantFirstDecisionInt2(d: Decision | Int) -> String:
+  if d is Approved or d is Pending(...): return "a"
+  if d is Int: return "n"
+  if d is Rejected(...): return "r"
+  #~^ 5421 `d is Rejected(...)`
+  "-"
+
+# the member first (d: Decision | Int)
+fn memberFirstDecisionInt(d: Decision | Int) -> String:
+  if d is Int: return "n"
+  if d is Approved or d is Pending(...): return "a"
+  d.by
+
+fn memberFirstDecisionInt2(d: Decision | Int) -> String:
+  if d is Int: return "n"
+  if d is Approved or d is Pending(...): return "a"
+  if d is Rejected(...): return "r"
+  #~^ 5421 `d is Rejected(...)`
+  "-"
+
+# leaves no case for another to a match on an optional
+fn leavesNoCaseAnotherMatchOptional(d: Decision?) -> String:
+  if d is Approved or d is Pending(...): return "a"
+  match d:
+    case Rejected(...): "r"
+    case None: "o"
+
+fn leavesNoCaseAnotherMatchOptional2(d: Decision?) -> String:
+  if d is Approved: return "a"
+  match d:
+    case Approved: "a"
+    #~^ 5422 `Approved`
+    case _: "o"
+
+# leaves no case for another to a match on a union with Int
+fn leavesNoCaseAnotherMatchUnion(d: Decision | Int) -> String:
+  if d is Approved or d is Pending(...): return "a"
+  match d:
+    case Rejected(...): "r"
+    case Int: "o"
+
+fn leavesNoCaseAnotherMatchUnion2(d: Decision | Int) -> String:
+  if d is Approved: return "a"
+  match d:
+    case Approved: "a"
+    #~^ 5422 `Approved`
+    case _: "o"
+
+# of one’s variant reads its field
+fn oneVariantReadsField(d: Decision | Other) -> String:
+  if d is Rejected(...): d.by
+  else: "-"
+
+# of the other’s too
+fn otherToo(d: Decision | Other) -> String:
+  if d is Counted(...): d.n.toString()
+  else: "-"
+
+# through an as name
+fn throughName(d: Decision | Other) -> String:
+  match d:
+    case Rejected(...) as r: r.by
+    case _: "-"
+
+# so a test taking the whole member decides nothing, and what fails is the rest
+fn soTestTakingWholeMemberDecides(d: Decision?) -> String:
+  if d is Decision: return "d"
+  if d == none: "n" else: "-"
+  #~^ 5421 `d == none`
+
+fn soTestTakingWholeMemberDecides2(d: Decision?) -> String:
+  if d is Decision: return "d"
+  "n"
+
+# leave no case for another to the match
+fn leaveNoCaseAnotherMatch(d: Decision) -> String:
+  if d is Approved: return "-"
+  match d:
+    case Rejected(by, ...): by
+    case Pending(...): "p"
+
+# leave a variant possible a guard or a field test may have left
+fn leaveVariantPossibleGuardFieldTest(d: Decision) -> String:
+  if d is Rejected(by: "ann", ...): return "-"
+  match d:
+  #~^ 5400 `d`
+    case Rejected(...): "r"
+    case Pending(...): "p"
+
+fn leaveVariantPossibleGuardFieldTest2(d: Decision) -> String:
+  match d:
+    case Approved if d == Approved: "a"
+    case Pending(...): "p"
+    case _: d.by
+    #~^ 5013 `by`
+
+# join what each route leaves
+fn joinWhatEachRouteLeaves(d: Decision) -> String:
+  if d is Rejected(...) or d is Pending(...): const k = 0
+  else: return "-"
+  match d:
+    case Rejected(...): "r"
+    case Pending(...): "p"
+
+# warn of a case no value left reaches
+fn warnCaseNoValueLeftReaches(d: Decision) -> String:
+  if d is Approved: return "-"
+  match d:
+    case Approved: "a"
+    #~^ 5422 `Approved`
+    case _: "x"
+
+# decide a test taking every one left, or none
+fn decideTestTakingEveryOneLeft(d: Decision) -> String:
+  if d is Approved or d is Pending(...): return "-"
+  if d is Rejected(...): return "r"
+  #~^ 5421 `d is Rejected(...)`
+  "x"
+
+fn decideTestTakingEveryOneLeft2(d: Decision) -> String:
+  if d is Approved or d is Pending(...): return "-"
+  if d is Approved: return "a"
+  #~^ 5421 `d is Approved`
+  "x"

@@ -1,0 +1,21 @@
+# A recursive alias's meet at its argument is the one written with it; and a field a struct
+# constraint names, or every part names exactly, is written through a meet (spec §4.2). This module
+# checks clean.
+
+type Q = Int & (Int, Q)?
+
+type L<T> = T & (Int, L<T>)?
+
+fn reducedQ(x: Q) -> String: x
+
+fn reducedL(x: L<Int>) -> String: x
+
+fn set<T: { a: exactly Int? }>(x: { a: Int? } & T) -> { a: Int? } & T:
+  let y = x
+  y.a = none
+  y
+
+fn everyPart<T: { a: exactly Int }, U: { a: exactly Int }>(x: T & U) -> T & U:
+  let y = x
+  y.a = 2
+  y

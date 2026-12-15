@@ -1,0 +1,140 @@
+#@ spec: §8.2
+#@ spec: §9.1
+#@ spec: §10.2
+# What a getter (§5.2) refuses: it meets no struct constraint, while it meets a trait's field
+# requirement (§8.2); it is no key and fits no anonymous struct (5001); it is never assigned,
+# compound-assigned, changed through a field or referenced (5225), nor given in a literal (5013).
+# Its declaration takes only `self`, by value, and is not async (5223). A receiver failing its
+# constraints is reported as its call is, not as a missing field; a read explained otherwise keeps
+# its own report: inside an optional, behind a handle, a method. One name means one member (5505,
+# 5224). It is never the runtime's `dispose` (5226), and obeys the data rule (§9.1). An index taking
+# `&self` is refused by `[]` and keyed reads (§10.2); a keyed read gives its receiver type parameters
+# exactly, as a method call does.
+
+struct Person:
+  first: String
+  last: String
+fn get full(self: Person) -> String: `${self.first} ${self.last}`
+
+trait HasFull:
+  full: String
+fn named<S: { full: String }>(s: S) -> String: s.full
+fn titled<T: HasFull>(t: T) -> String: t.full
+fn constraints(p: Person):
+  _ = named(p)
+  #~^ 5134 `named(p)`
+  _ = titled(p)
+
+fn noKeyNoShape(p: Person):
+  const k: keyof(Person) = "full"
+  #~^ 5001 `"full"`
+  const s: { first: String, last: String, full: String } = p
+  #~^ 5001 `p`
+
+struct Count { count: Int }
+fn get boxed(self: Person) -> Count: Count{count: 1}
+fn change(s: &String): s = "D"
+fn changeInt(n: &Int): n = 2
+fn neverAPlace(given: Person):
+  let p = given
+  p = given
+  p.full = "C"
+  #~^ 5225 `full`
+  p.full += "!"
+  #~^ 5225 `full`
+  p.boxed.count = 2
+  #~^ 5225 `boxed`
+  change(&p.full)
+  #~^ 5225 `full`
+  changeInt(&p.boxed.count)
+  #~^ 5225 `boxed`
+  _ = Person{first: "A", last: "B", full: "C"}
+  #~^ 5013 `full`
+
+struct P:
+  n: Int
+fn get a(self: P, m: Int) -> Int: m
+#~^ 5223 `a`
+fn get b(self: &P) -> Int: self.n
+#~^ 5223 `b`
+ista async fn get c(self: P) -> Int: self.n
+#~^ 5223 `c`
+fn get d() -> Int: 1
+#~^ 5223 `d`
+fn get e(...self: Array<P>) -> Int: self.length()
+#~^ 5223 `e`
+
+struct Box<T>:
+  item: T
+struct Plain:
+  n: Int
+fn get label<T: Stringable>(self: Box<T>) -> String: self.item.toString()
+fn readFailing(): _ = Box{item: Plain{n: 1}}.label
+#~^ 5101 `Box{item: Plain{n: 1}}.label`
+fn calledFailing(): _ = label(Box{item: Plain{n: 1}})
+#~^ 5101 `label(Box{item: Plain{n: 1}})`
+
+trait Named:
+  fn named(self: Self) -> String
+fn get tag<T: Named>(self: T) -> String: self.named()
+struct Tagged:
+  tag: String
+shared struct Lease:
+  tag: String
+struct Other:
+  n: Int
+fn tag(self: Other) -> String: "other"
+fn explainedOtherwise():
+  const t = Tagged{tag: "p"} as Tagged?
+  _ = t.tag
+  #~^ 5409 `tag`
+  _ = new Lease{tag: "l"}.tag
+  #~^ 5221 `tag`
+  _ = Other{n: 1}.tag
+  #~^ 5504 `tag`
+
+struct Field:
+  name: String
+fn get name<T>(self: T) -> String: "x"
+fn fieldAndGetter(): _ = Field{name: "a"}.name
+#~^ 5224 `name`
+
+shared struct Disposed:
+  n: Int
+fn get dispose(self: Disposed): ()
+#~^ 5712 `dispose`
+fn readsDispose():
+  const l = new Disposed{n: 1}
+  _ = l.dispose
+  #~^ 5110 `l.dispose`
+
+struct Q:
+  n: Int
+ista fn get now(self: Q) -> Int: self.n + 1
+ista fn get slot(self: Q) -> Slot<Int>: Slot.create()
+fn unmarkedReadsNow(): _ = Q{n: 1}.now
+#~^ 5606 `Q{n: 1}.now`
+fn unmarkedHoldsSlot(): const owned = Q{n: 1}.slot
+#~^ 5609 `owned` #~^ 5606 `Q{n: 1}.slot`
+
+struct Indexed { v: Int }
+fn op_index(self: &Indexed, i: Int) -> Int: self.v + i
+fn op_index<K in "a">(self: &Indexed, k: K) -> Int: self.v
+fn indexes():
+  let b = Indexed{v: 1}
+  #~^ 5009 `b`
+  _ = b[0]
+  #~^ 5016 `b[0]`
+fn keys():
+  let b = Indexed{v: 1}
+  #~^ 5009 `b`
+  _ = b.a
+  #~^ 5013 `a`
+
+struct Scope<gives T> { v: T }
+fn op_index<T, K in "check" | "other">(self: Scope<T>, key: K) -> fn(T) -> Bool:
+  fn(x: T) -> Bool: x == self.v
+fn keyedExactly():
+  const s = Scope{v: 1}
+  const f: fn(Int?) -> Bool = s.check
+  #~^ 5001 `s.check`

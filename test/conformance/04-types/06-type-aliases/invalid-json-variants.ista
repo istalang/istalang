@@ -1,0 +1,9 @@
+# Json is a recursive union, not an enum, so it has no variant to take apart (spec §4.6, §19).
+
+import Json from '/std/json'
+
+fn f(j: Json) -> String:
+  match j:
+    case Text{value}: value
+    #~^ 4000 `Text`
+    case _: ""

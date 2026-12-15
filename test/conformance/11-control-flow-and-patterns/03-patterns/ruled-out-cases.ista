@@ -1,0 +1,201 @@
+# A case its subject’s type rules out, written over one type; a case that cannot run is reported
+# once, by its one owner (design 7); a field loop over fields of different types; a union subject;
+# one judge of what a pattern covers (design 7).
+
+struct P { x: Int }
+
+# a second case for a member
+fn secondCaseMember(x: Int | String) -> Int:
+  match x:
+    case Int: 1
+    case Int: 1
+    #~^ 5401 `Int`
+    case _: 1
+
+# a literal after every member
+fn literalAfterEveryMember(x: Int | String) -> Int:
+  match x:
+    case Int: 1
+    case String: 1
+    case 5: 1
+    #~^ 5401 `5`
+
+# a literal of another base
+fn literalAnotherBase(x: Int) -> Int:
+  match x:
+    case "a": 1
+    #~^ 5422 `"a"`
+    case _: 1
+
+# a literal of another base after a catch…
+fn literalAnotherBaseAfterCatch(x: Int) -> Int:
+  match x:
+    case _: 1
+    case "a": 1
+    #~^ 5422 `"a"`
+
+# a guarded literal of another base
+fn guardedLiteralAnotherBase(x: Int) -> Int:
+  match x:
+    case "a" if true: 1
+    #~^ 5422 `"a"`
+    case _: 1
+
+# a field compared with another base
+fn fieldComparedAnotherBase(x: P) -> Int:
+  match x:
+    case P{x == "a"}: 1
+    #~^ 5422 `P{x == "a"}`
+    case _: 1
+
+# none where none is held
+fn noneWhereNoneHeld(x: Int) -> Int:
+  match x:
+    case none: 1
+    #~^ 5422 `none`
+    case _: 1
+
+# a second none
+fn secondNone(x: Int?) -> Int:
+  match x:
+    case none: 1
+    case none: 1
+    #~^ 5401 `none`
+    case _: 1
+
+# a variant whose payload is empty (Rule …
+fn variantWhosePayloadEmptyRule(x: Result<Int, Never>) -> Int:
+  match x:
+    case Ok(v): 1
+    case Err(e): 1
+    #~^ 5422 `Err(e)`
+
+# decides a condition on a literal of another base, once
+fn decidesConditionLiteralAnotherBaseOnce(x: Int) -> Bool: x is "a"
+#~^ 5421 `x is "a"`
+
+# decides a condition on a variant whose payload is empty (Rule 8), once
+fn decidesConditionVariantWhosePayloadEmpty(x: Result<Int, Never>) -> Bool: x is Err(_)
+#~^ 5421 `x is Err(_)`
+
+# decides a condition on every value of a one-variant subject (Rule 8), once
+fn decidesConditionEveryValueOneVariant(x: Result<Int, Never>) -> Bool: x is Ok(_)
+#~^ 5421 `x is Ok(_)`
+
+# is always true for alternatives covering every variant
+enum Color { Red, Green }
+
+fn alwaysTrueAlternativesCoveringEveryVariant(c: Color) -> Bool: c is Red | Green
+#~^ 5421 `c is Red | Green`
+
+# matches each field by its type and its key, with nothing reported
+struct Mixed { a: Int, b: String, c: Bool }
+
+fn describe(m: Mixed) -> String:
+  let out = ""
+  for k, v in ...m:
+    const kind = match v:
+      case Int as n: `int ${n}`
+      case String as s: `str ${s}`
+      case _: "other"
+    const first = match k:
+      case "a": "A"
+      case _: "-"
+    out = `${out}${k}:${kind}${first};`
+  out
+
+# another type is warned of once, and never runs
+fn anotherTypeWarnedOnceNeverRuns(x: Int) -> Int:
+  match x:
+    case String: 0
+    #~^ 5422 `String`
+    case _: 1
+
+# a literal of another base is warned of once, and never runs
+fn literalAnotherBaseWarnedOnceNever(x: Int) -> Int:
+  match x:
+    case "c": 0
+    #~^ 5422 `"c"`
+    case _: 1
+
+# none where none is held is warned of once, and never runs
+fn noneWhereNoneHeldWarnedOnce(x: Int) -> Int:
+  match x:
+    case none: 0
+    #~^ 5422 `none`
+    case _: 1
+
+# another struct is warned of once, and never runs
+struct Q { x: Int }
+
+fn anotherStructWarnedOnceNeverRuns(p: P) -> Int:
+  match p:
+    case Q{x}: x
+    #~^ 5422 `Q{x}`
+    case _: 1
+
+# another enum's variant is warned of once, and never runs
+enum E:
+  A
+
+enum G:
+  B
+
+fn anotherEnumVariantWarnedOnceNever(e: E) -> Int:
+  match e:
+    case G.B: 0
+    #~^ 5422 `G.B`
+    case _: 1
+
+# a type an any value never holds is warned of once, and never runs
+trait Named:
+  fn name(self: Self) -> String
+
+fn typeAnyValueNeverHoldsWarned(x: any(Named)) -> Int:
+  match x:
+    case Int: 0
+    #~^ 5422 `Int`
+    case _: 1
+
+# a field compared with what its type never holds is warned of once, and never runs
+fn fieldComparedWhatTypeNeverHolds(p: P) -> Int:
+  match p:
+    case P{x == "c"}: 0
+    #~^ 5422 `P{x == "c"}`
+    case _: 1
+
+# rules out a literal outside it with one warning, no error
+fn rulesOutLiteralOutsideOneWarning(x: "a" | "b") -> Int:
+  match x:
+    case "c": 0
+    #~^ 5422 `"c"`
+    case _: 1
+
+# rules out a type outside it with one warning, no error
+fn rulesOutTypeOutsideOneWarning(x: Int | String) -> Int:
+  match x:
+    case Bool: 0
+    #~^ 5422 `Bool`
+    case _: 1
+
+# keeps an alternative that runs, leaving out the one ruled out
+fn keepsAlternativeRunsLeavingOutOne(x: "a" | "b") -> String:
+  match x:
+    case "c" | "a" as y: y
+    case "b": "b"
+
+# decides == by the types, warned of once
+fn decidesTypesWarnedOnce(x: "a" | "b") -> Bool: x == "c"
+#~^ 5421 `x == "c"`
+
+# decides != by the types, warned of once
+fn decidesTypesWarnedOnce2(x: "a" | "b") -> Bool: x != "c"
+#~^ 5421 `x != "c"`
+
+# decides is by the types, warned of once
+fn decidesTypesWarnedOnce3(x: "a" | "b") -> Bool: x is "c"
+#~^ 5421 `x is "c"`
+
+# decides == against a type that never holds it by the types, warned of once
+fn decidesAgainstTypeNeverHoldsTypes(x: Int | String) -> Bool: x == true
+#~^ 5421 `x == true`

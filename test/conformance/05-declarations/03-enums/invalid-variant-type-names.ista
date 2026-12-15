@@ -1,0 +1,21 @@
+# A bare name a variant shares with a type binds to the type (§5.3): a call or a call pattern of it
+# says to qualify the variant (5108), for the prelude's type and an imported one alike,
+# and where several enums have the variant; qualified, it is meant.
+
+import Shipped from './variant-type-names-lib'
+
+struct Cancel { reason: String }
+enum Outcome { Done, Cancelled(cancel: Cancel) }
+
+fn aCall(c: Cancel) -> Outcome: Cancelled(c)
+#~^ 5108 `Cancelled`
+fn aCallPattern(o: Outcome) -> Int:
+  match o:
+    case Cancelled(c): 1
+    #~^ 5108 `Cancelled`
+    case _: 0
+fn qualified(c: Cancel) -> Outcome: Outcome.Cancelled(c)
+
+enum Parcel { Packed, Shipped(at: Int) }
+fn anImportedType() -> Parcel: Shipped(1)
+#~^ 5108 `Shipped`

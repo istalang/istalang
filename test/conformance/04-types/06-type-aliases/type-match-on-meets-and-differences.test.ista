@@ -1,0 +1,53 @@
+# a type match on a meet or a difference over a type not known yet (bug 6)
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct S { a: Int }
+type Named<T> = match T:
+  case Int: String
+  case _: Bool
+type Has<T> = match T:
+  case { a: Int }: String
+  case _: Bool
+type Shown<T> = match T:
+  case infer U extends Stringable: String
+  case _: Bool
+type Listed<T> = match T:
+  case _: Array<T>
+
+# takes the case its instance matches
+fn f<T>(x: T & Int, n: Named<T & Int>) -> Named<T & Int>: n
+ista async fn takesCaseInstanceMatches() -> String:
+  f<Int>(1, "s")
+
+fn f2<T>(x: T & S, n: Has<T & S>) -> Has<T & S>: n
+ista async fn takesCaseInstanceMatches2() -> String:
+  f2<S>(S{a: 1}, "s")
+
+fn f3<T>(x: T - None, n: Shown<T - None>) -> Shown<T - None>: n
+ista async fn takesCaseInstanceMatches3() -> String:
+  f3<Int?>(1, "s")
+
+fn f4<T>(x: T - None, n: Listed<T - None>) -> Listed<T - None>: n
+ista async fn takesCaseInstanceMatches4() -> String:
+  f4<Int?>(1, [2]).length().toString()
+
+@Suite{"a type match on a meet or a difference over a type not known yet (bug 6)"}
+fn suite() -> Array<Test>: [
+  test(
+    "takes the case its instance matches: Named<T & Int>"
+    async fn(): assertEq(await takesCaseInstanceMatches(), "s")
+  )
+  test(
+    "takes the case its instance matches: Has<T & S>"
+    async fn(): assertEq(await takesCaseInstanceMatches2(), "s")
+  )
+  test(
+    "takes the case its instance matches: Shown<T - None>"
+    async fn(): assertEq(await takesCaseInstanceMatches3(), "s")
+  )
+  test(
+    "takes the case its instance matches: Listed<T - None>"
+    async fn(): assertEq(await takesCaseInstanceMatches4(), "1")
+  )
+]

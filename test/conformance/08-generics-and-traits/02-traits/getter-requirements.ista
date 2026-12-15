@@ -1,0 +1,103 @@
+# getter requirements
+
+trait HasSize:
+  size: Int
+struct Box:
+  items: Array<Int>
+fn get size(self: Box) -> Int: self.items.length()
+shared struct Lease:
+  n: Int
+fn get size(self: Lease) -> Int: self->n * 10
+struct Stored:
+  size: Int
+fn sizeOf<T: HasSize>(x: T) -> Int: x.size
+fn anySize(x: any(HasSize)) -> Int: x.size
+fn subject():
+  _ = 1
+fn stored<T: { size: Int }>(x: T) -> Int: x.size
+trait Priced:
+  fn get price(self: Self) -> Int
+fn priceOf<T: Priced>(t: T) -> Int: t.price
+
+# refuses a getter requirement taking more than its receiver, as any getter
+trait Wide:
+  fn get size(self: Self, n: Int) -> Int
+  #~^ 5223 `size`
+
+# refuses a getter requirement with a body, or reading another type than Self
+trait Odd:
+  fn get size(self: Self) -> Int: 1
+  #~^ 5811 `size`
+
+trait Odd2:
+  fn get size(self: Int) -> Int
+  #~^ 5812 `size`
+
+trait Odd3:
+  fn get size(self: Self) -> Int
+
+# refuses a getter requirement written twice, in either spelling
+trait Twice:
+  fn get size(self: Self) -> Int
+  size: Int
+  #~^ 5810 `size`
+
+trait Twice2:
+  size: Int
+  fn get size(self: Self) -> Int
+  #~^ 5810 `size`
+
+trait Twice3:
+  fn get size(self: Self) -> Int
+  fn get size(self: Self) -> Int
+  #~^ 5810 `size`
+
+trait Twice4:
+  size: Int
+  size: Int
+  #~^ 4005 `size`
+
+# never meets a struct constraint, which stored fields alone meet
+fn subject2():
+  _ = stored(Box{items: []})
+  #~^ 5134 `stored(Box{items: []})`
+
+fn subject3():
+  _ = stored(Stored{size: 1})
+
+# is met only by a getter giving the field its type, of a kind an unmarked requirement takes
+struct Text:
+  s: String
+fn get size(self: Text) -> String: self.s
+struct Plain:
+  n: Int
+fn size(self: Plain) -> Int: self.n
+struct Timed:
+  n: Int
+ista fn get size(self: Timed) -> Int: self.n
+fn subject4():
+  _ = sizeOf(Text{s: ""})
+  #~^ 5101 `sizeOf(Text{s: ""})`
+  _ = sizeOf(Plain{n: 1})
+  #~^ 5101 `sizeOf(Plain{n: 1})`
+  _ = sizeOf(Timed{n: 1})
+  #~^ 5101 `sizeOf(Timed{n: 1})`
+
+# refuses a shared struct whose field is read with `->`
+shared struct Lease2:
+  price: Int
+fn subject5():
+  _ = priceOf(Lease2{price: 1})
+  #~^ 5101 `priceOf(Lease2{price: 1})` #~^ 5218 `Lease2`
+
+# refuses a stored field whose type is wider than the getter gives
+struct Wide2:
+  price: Int?
+fn subject6():
+  _ = priceOf(Wide2{price: 1})
+  #~^ 5101 `priceOf(Wide2{price: 1})`
+
+# refuses an assignment to it through a type parameter
+fn reprice<T: Priced>(t: T):
+  t.price = 3
+  #~^ 5152 `price`

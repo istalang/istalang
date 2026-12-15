@@ -1,0 +1,40 @@
+# Metadata on a function or its alias (§5.5) never decides how a call resolves: a marker or a
+# callback annotation calling the function it decorates, constant metadata whose callback calls
+# the alias, and a requirement's metadata calling the requirement all check clean.
+
+struct Tag<T> { value: T }
+@Tag{3} fn tagged(): ()
+fn callsTagged(): tagged()
+
+struct Marker
+struct Meta { f: fn(Int) -> Int }
+
+@Marker @Meta{fn n: real(n)} fn real(n: Int) -> Int: n
+fn callsReal() -> Int: real(2)
+
+@Marker @Meta{fn n: old(n)} fn aliased(n: Int) -> Int: n
+@AliasFor{"aliased"} fn old(n: Int) -> Int
+fn callsOld() -> Int: old(2)
+
+const selfCalling = Meta{fn n: computed(n)}
+@selfCalling fn computed(n: Int) -> Int: n
+fn callsComputed() -> Int: computed(2)
+
+const aliasCalling = Meta{fn n: older(n)}
+@aliasCalling fn underlying(n: Int) -> Int: n
+@AliasFor{"underlying"} fn older(n: Int) -> Int
+fn callsOlder() -> Int: older(2)
+
+const typed: Meta = Meta{fn n: typedAlias(n)}
+fn typedTarget(n: Int) -> Int: n
+@typed @AliasFor{"typedTarget"} fn typedAlias(n: Int) -> Int
+fn callsTypedAlias() -> Int: typedAlias(2)
+
+const untyped = Meta{fn n: untypedAlias(n)}
+fn untypedTarget(n: Int) -> Int: n
+@untyped @AliasFor{"untypedTarget"} fn untypedAlias(n: Int) -> Int
+fn callsUntypedAlias() -> Int: untypedAlias(2)
+
+struct Reading { f: fn(any(Tagged)) -> Int }
+const reading: Reading = Reading{fn x: x.read()}
+trait Tagged { @reading fn read(self: Self) -> Int }

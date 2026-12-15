@@ -1,0 +1,65 @@
+# A mapped struct type (§5.2) maps over a struct's keys or a union of string literals naming fields,
+# once per `{ … }`: `keyof` of no struct (5160), a domain of no string literals (5162), a key that is
+# no field name (5163) and two mapped entries (5164) are refused. A constrained struct's named entry
+# is mapped too, so it needs what the mapping reads of it (5132). The struct mapped lends no default,
+# so a literal gives every field (5014). A generic mapped type keeps the keys it ranges over through
+# substitution, so a write by key is checked against each field (5001).
+
+type KeyofNoStruct = { [K in keyof(Int)]: Int }
+#~^ 5160 `Int`
+type DomainOfInts = { [K in Int]: String }
+#~^ 5162 `Int`
+type DomainOfIntLiterals = { [K in 1 | 2]: String }
+#~^ 5162 `1 | 2`
+type KeyNotAName = { [K in "not-valid"]: Int }
+#~^ 5163 `"not-valid"`
+type KeyPascalCase = { [K in "PascalField"]: Int }
+#~^ 5163 `"PascalField"`
+type TwoMappedEntries = { [A in "a"]: Int, [B in "b"]: Int }
+#~^ 5164 `[B in "b"]: Int`
+
+trait FormNode:
+  type Data
+  fn validate(self: Self, data: Self.Data) -> Array<String>
+type NamedEntryWithoutData<S: { title: String, [_]: FormNode }> = { [F in keyof(S)]: S[F].Data }
+#~^ 5132 `Data`
+
+struct Annotated {
+  id: Int = 10
+  name: String = "anon"
+}
+type Cloned = { [F in keyof(Annotated)]: Annotated[F] }
+fn missingDefault() -> Cloned: struct{id: 1}
+#~^ 5014 `struct{id: 1}`
+
+type Copy<S: {}> = { [F in keyof(S)]: S[F] }
+type Labels<S: {}> = { [F in keyof(S)]: Entry<S, F> }
+struct Entry<S: {}, K in keyof(S)> { key: K }
+
+fn writeByKey<T: { a: exactly Int, [_]: exactly String }>(x: Copy<T>, k: keyof(T)) -> Copy<T>:
+  let y = x
+  y[k] = true
+  #~^ 5001 `true` #~^ 5001 `true`
+  y
+
+fn writeByKeyNested<T: { a: exactly Int, [_]: exactly String }>(x: Copy<Copy<T>>, k: keyof(T)) -> Copy<Copy<T>>:
+  let y = x
+  y[k] = true
+  #~^ 5001 `true` #~^ 5001 `true`
+  y
+
+fn writeAField<T: { a: exactly Int, [_]: exactly String }>(x: Copy<T>, k: keyof(T)) -> Copy<T>:
+  let y = x
+  y.a = 1
+  y
+
+fn writeAnEntry<T: { a: exactly Int, [_]: exactly String }>(x: Labels<T>, k: keyof(T)) -> Labels<T>:
+  let y = x
+  y.a = Entry{key: "a"}
+  y
+
+fn writeAnEntryOfAnyKey<T: { a: exactly Int, [_]: exactly String }>(x: Labels<T>, k: keyof(T)) -> Labels<T>:
+  let y = x
+  y.a = Entry{key: k}
+  #~^ 5001 `k`
+  y

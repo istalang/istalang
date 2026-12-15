@@ -1,0 +1,20 @@
+# A blocking reference on a return path keeps a mutual group of aliases from closing once its
+# target is back in the group, each member reported; groups downstream of one another report in
+# written order (spec §4.6).
+
+type A = Array<B>
+#~^ 5106 `A`
+
+type B = A | keyof(C)
+#~^ 5106 `B`
+
+type C = { x: B }
+#~^ 5106 `C`
+
+type D<T> = Array<D<T> | E<Int> | F<T>>
+
+type E<T> = E<T>
+#~^ 5106 `E`
+
+type F<T> = Array<F<Bool>>
+#~^ 5128 `F`

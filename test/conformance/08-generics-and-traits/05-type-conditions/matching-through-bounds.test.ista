@@ -1,0 +1,19 @@
+# an exhaustive `match` through a bound (B245)
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+# runs a match through a bound
+fn d<S: Int | String>(s: S) -> String:
+  match s:
+    case Int: "i"
+    case String: "s"
+ista async fn runsMatchThroughBound() -> String:
+  `${d(1)}${d("a")}`
+
+@Suite{"an exhaustive `match` through a bound (B245)"}
+fn suite() -> Array<Test>: [
+  test(
+    "runs a match through a bound"
+    async fn(): assertEq(await runsMatchThroughBound(), "is")
+  )
+]

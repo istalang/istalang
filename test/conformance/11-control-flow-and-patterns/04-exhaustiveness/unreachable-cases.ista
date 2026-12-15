@@ -1,0 +1,51 @@
+# A case no value is left for is warned of, at the case's pattern (§11.4): after a wildcard, a
+# variant listed twice, a guarded case covered before it, an array no length is left for, a
+# negated zero after zero (Int or Float), and alternatives covered before them.
+
+enum Color { Red, Green, Blue }
+
+fn afterEveryValue(value: Color) -> String:
+  match value:
+    case _: "any"
+    case Red: "r"
+    #~^ 5401 `Red`
+
+fn variantTwice(value: Color) -> String:
+  match value:
+    case Red: "r"
+    case Red: "again"
+    #~^ 5401 `Red`
+    case _: "o"
+
+fn guardedCovered(value: Bool) -> String:
+  match value:
+    case _: "any"
+    case b if b: "t"
+    #~^ 5401 `b`
+
+fn noLengthLeft(value: Array<Int>) -> String:
+  match value:
+    case [..._]: "any"
+    case [x]: "one"
+    #~^ 5401 `[x]`
+
+fn negatedZero(value: Int) -> String:
+  match value:
+    case 0: "z"
+    case -0: "again"
+    #~^ 5401 `-0`
+    case _: "o"
+
+fn negatedFloatZero(value: Float) -> String:
+  match value:
+    case 0.0: "z"
+    case -0.0: "again"
+    #~^ 5401 `-0.0`
+    case _: "o"
+
+fn alternativesCovered(value: Color) -> String:
+  match value:
+    case Red | Blue: "rb"
+    case Green: "g"
+    case Red | Green: "again"
+    #~^ 5401 `Red | Green`

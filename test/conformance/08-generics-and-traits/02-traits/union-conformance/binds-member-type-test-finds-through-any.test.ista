@@ -1,0 +1,24 @@
+# a union with its own function
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+# binds the member a type test finds through the any
+trait Describe { fn describe(self: Self) -> String }
+fn describe(self: Int) -> String: "int"
+fn describe(self: String) -> String: "str"
+fn describe(self: Int?) -> String: "maybe"
+fn bound(m: Int?) -> String:
+  const d: any(Describe) = m
+  match d:
+    case Int as n: `${n + 1}`
+    case _: "other"
+ista async fn bindsMemberTypeTestFinds() -> String:
+  bound(5) + bound(none)
+
+@Suite{"a union with its own function"}
+fn suite() -> Array<Test>: [
+  test(
+    "binds the member a type test finds through the any"
+    async fn(): assertEq(await bindsMemberTypeTestFinds(), "6other")
+  )
+]

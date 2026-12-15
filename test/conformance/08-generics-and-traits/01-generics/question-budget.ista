@@ -1,0 +1,104 @@
+# a choice a question past its budget fails
+
+type Deep = (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, (Int, Int))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+fn takes(x: Deep - (Int, Int)) -> Int: 1
+type Deep2 = (Int, (Int, (Int, Int)))
+type Kept = Deep - (Int, Int)
+fn takes5(x: Deep2 - (Int, Int)) -> Int: 1
+
+# is too large to decide: a fit
+fn f2(d: Deep) -> Int:
+  const kept: Deep - (Int, Int) = d
+  #~^ 5381 `d`
+  1
+
+# is too large to decide: a call's choice
+fn f(d: Deep) -> Int:
+  takes(d)
+  #~^ 5381 `takes(d)`
+
+# is decided past the measure where no candidate's question needs it: an overload by its type
+fn takes3(x: Deep) -> Int: 2
+fn takes3(x: String) -> Int: 3
+fn f4(d: Deep) -> Int: takes3(d)
+
+# is decided past the measure where no candidate's question needs it: an overload by its count
+fn takes4(x: Deep) -> Int: 2
+fn takes4(x: Deep, y: Int) -> Int: 3
+fn f5(d: Deep) -> Int: takes4(d, 1)
+
+# is too large to decide: an overload's choice, one candidate past it
+fn takes2(x: Deep2 - (Int, Int)) -> Int: 1
+fn takes2(x: Deep2) -> Int: 2
+#~^ 5105 `takes2`
+fn f14(d: Deep2) -> Int:
+  takes2(d)
+  #~^ 5003 `takes2(d)`
+
+fn takes22(x: Deep - (Int, Int)) -> Int: 1
+fn takes22(x: Deep) -> Int: 2
+#~^ 5381 `takes22`
+fn f15(d: Deep) -> Int:
+  takes22(d)
+  #~^ 5381 `takes22(d)`
+
+# is too large to decide: a local's element read where a difference is taken
+fn reads(f6: fn() -> Kept) -> Int: 1
+fn f6(d: Deep) -> Int:
+  let xs = []
+  xs.push(d)
+  reads(fn(): xs[0])
+  #~^ 5381 `xs[0]`
+
+# is a mismatch where a decidable part fails it, as typed: a call's other argument
+fn h(x: Kept, y: String) -> Int: 1
+fn f7(d: Deep) -> Int:
+  h(d, 5)
+  #~^ 5001 `5`
+
+# is a mismatch where a decidable part fails it, as typed: a tuple's other item
+fn f8(d: Deep) -> Int:
+  const pair: (Kept, String) = (d, 5)
+  #~^ 5001 `(d, 5)`
+  1
+
+# is too large to decide: a pattern's choice
+fn f3(d: Deep - (Int, Int)) -> Int:
+  match d:
+    case Deep as e: e.0
+    #~^ 5381 `Deep`
+
+fn f32(d: Deep2 - (Int, Int)) -> Int:
+  match d:
+    case Deep2 as e: e.0
+
+# leaves a member past the budget among what a later case is left, reporting nothing
+fn f9(d: Deep | (Int, Int, Int)) -> Int:
+  match d:
+    case (a, b, c): 1
+    case _: 2
+
+# leaves a member past the budget among what a later case's binder is left, reporting nothing
+fn f10(d: Deep | (Int, Int, Int)) -> Int:
+  match d:
+    case (a, b, c): 1
+    case x: x.0
+
+# leaves a member past the budget among what an `is` is left, reporting nothing
+fn f11(d: Deep | (Int, Int, Int)) -> Int:
+  if d is (a, b, c): 1 else: 2
+
+# takes a difference apart by its left side, which asks nothing (B158)
+fn f12(d: Deep - (Int, Int)) -> Int:
+  match d:
+    case (a, b): a
+
+# is decided where the types are within the budget
+fn f22(d: Deep2) -> Int:
+  const kept: Deep2 - (Int, Int) = d
+  1
+
+fn f13(d: Deep2) -> Int:
+  const kept: Deep2 - Deep2 = d
+  #~^ 5001 `d`
+  1

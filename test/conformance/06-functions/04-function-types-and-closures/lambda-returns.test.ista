@@ -1,0 +1,34 @@
+#@ from: rust tests/ui/closures, tests/ui/return
+# `return` in a lambda returns from the lambda (§6.4), never from the function around it, whether the
+# lambda is called at once, passed on, or a local function.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn calledAtOnce() -> Int:
+  const f = fn(n: Int) -> Int: {
+    if n > 0:
+      return 1
+    2
+  }
+  f(5) + 10
+
+fn passedOn() -> Array<Int>:
+  [1, -1, 2].map(fn(n): {
+    if n < 0:
+      return 0
+    n * 10
+  })
+
+fn localFunction() -> String:
+  fn classify(n: Int) -> String:
+    if n == 0:
+      return "zero"
+    "other"
+  `${classify(0)} ${classify(3)} after`
+
+@Suite{"lambda returns"}
+fn suite() -> Array<Test>: [
+  test("a lambda called at once returns to its caller", fn(): assertEq(calledAtOnce(), 11))
+  test("a lambda passed on returns its own value", fn(): assertEq(passedOn(), [10, 0, 20]))
+  test("a local function's return leaves only it", fn(): assertEq(localFunction(), "zero other after"))
+]

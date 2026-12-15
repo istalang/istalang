@@ -1,0 +1,23 @@
+# a generic body's fit at an instance that reshapes its types (plan phase 8)
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+# runs a value reaching it through a struct's field and an enum's
+struct S<T> { v: (T,) | (Int?,) }
+enum E<T>:
+  A(v: (T,) | (Int?,))
+fn s<T>(x: T) -> S<T>: S<T>{v: x}
+fn e<T>(x: T) -> E<T>: E.A(v: x)
+fn payload(e: E<Int>) -> Int:
+  match e:
+    case A(v): v.0 ?? -1
+ista async fn runsValueReachingItThrough() -> Int:
+  (s<Int>(9).v.0 ?? -1) + payload(e<Int>(30))
+
+@Suite{"a generic body's fit at an instance that reshapes its types (plan phase 8)"}
+fn suite() -> Array<Test>: [
+  test(
+    "runs a value reaching it through a struct's field and an enum's payload"
+    async fn(): assertEq(await runsValueReachingItThrough(), 39)
+  )
+]

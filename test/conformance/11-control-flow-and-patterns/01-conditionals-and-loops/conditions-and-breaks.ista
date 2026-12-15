@@ -1,0 +1,31 @@
+# Checking accepts; checking reports.
+
+struct Point { x: Int, y: Int }
+
+# a condition that is not bool
+fn subjectInCondition(c: Bool, n: Int, s: String):
+  while n:
+  #~^ 5001 `n`
+    break
+
+fn conditionNotBool() -> Int: 1
+
+# a value in an if without else
+fn subjectInValue(c: Bool, n: Int, s: String):
+  if c: 1
+  #~^ 5006 `1`
+
+fn valueIfWithoutElse() -> Int: 1
+
+# break outside a loop
+fn subjectInBreak(c: Bool, n: Int, s: String):
+  break
+  #~^ 5017 `break`
+
+fn breakOutsideLoop() -> Int: 1
+
+# an if without else whose branches leave
+fn ifWithoutElseWhoseBranchesLeave(c: Bool) -> Int:
+  if c:
+    return 1
+  2

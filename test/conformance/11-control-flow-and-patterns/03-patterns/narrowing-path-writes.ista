@@ -1,0 +1,257 @@
+# A part is forgotten after a change that may reach it; a write through a narrowed part reaches
+# the stored value; an assignment teaches what it assigns.
+
+struct Box:
+  v: Int?
+
+struct Outer:
+  b: Box
+
+fn id(b: Box?) -> Box?:
+  b
+
+fn clear(self: &Box):
+  self.v = none
+
+fn clr(x: &Int?):
+  x = none
+
+fn clrBox(x: &Box):
+  x.v = none
+
+fn inc(x: &Int):
+  x += 1
+
+fn set(x: &Int?):
+  x = 100
+
+fn op_index(self: Box, key: Int) -> Int: key
+
+fn op_setIndex(self: &Box, key: Int, value: Int):
+  self.v = none
+
+# assigning the value whole
+fn assigningValueWhole() -> Int:
+  let b = Box{v: 5}
+  let o = Outer{b: b}
+  #~^ 5009 `o`
+  if b.v == none: return 0
+  if o.b.v == none: return 0
+  b = Box{v: none}
+  o.b.v + b.v
+  #~^ 5016 `o.b.v + b.v`
+
+# a parenthesized target
+fn parenthesizedTarget() -> Int:
+  let b = Box{v: 5}
+  let o = Outer{b: b}
+  #~^ 5009 `o`
+  if b.v == none: return 0
+  if o.b.v == none: return 0
+  (b).v = none
+  o.b.v + b.v
+  #~^ 5016 `o.b.v + b.v`
+
+# a doubly parenthesized target
+fn doublyParenthesizedTarget() -> Int:
+  let b = Box{v: 5}
+  let o = Outer{b: b}
+  #~^ 5009 `o`
+  if b.v == none: return 0
+  if o.b.v == none: return 0
+  ((b.v)) = none
+  o.b.v + b.v
+  #~^ 5016 `o.b.v + b.v`
+
+# a destructuring target
+fn destructuringTarget() -> Int:
+  let b = Box{v: 5}
+  let o = Outer{b: b}
+  if b.v == none: return 0
+  if o.b.v == none: return 0
+  (b.v, o.b.v) = (none, none)
+  o.b.v + b.v
+  #~^ 5016 `o.b.v + b.v`
+
+# a method taking it by &
+fn methodTaking() -> Int:
+  let b = Box{v: 5}
+  let o = Outer{b: b}
+  #~^ 5009 `o`
+  if b.v == none: return 0
+  if o.b.v == none: return 0
+  b.clear()
+  o.b.v + b.v
+  #~^ 5016 `o.b.v + b.v`
+
+# passing it by &
+fn passing() -> Int:
+  let b = Box{v: 5}
+  let o = Outer{b: b}
+  #~^ 5009 `o`
+  if b.v == none: return 0
+  if o.b.v == none: return 0
+  clrBox(&b)
+  o.b.v + b.v
+  #~^ 5016 `o.b.v + b.v`
+
+# a part passed by &
+fn partPassed() -> Int:
+  let b = Box{v: 5}
+  let o = Outer{b: b}
+  #~^ 5009 `o`
+  if b.v == none: return 0
+  if o.b.v == none: return 0
+  clr(&b.v)
+  o.b.v + b.v
+  #~^ 5016 `o.b.v + b.v`
+
+# a part passed by & through parentheses
+fn partPassedThroughParentheses() -> Int:
+  let b = Box{v: 5}
+  let o = Outer{b: b}
+  #~^ 5009 `o`
+  if b.v == none: return 0
+  if o.b.v == none: return 0
+  clr(&(b).v)
+  o.b.v + b.v
+  #~^ 5016 `o.b.v + b.v`
+
+# a nested part passed by &
+fn nestedPartPassed() -> Int:
+  let b = Box{v: 5}
+  #~^ 5009 `b`
+  let o = Outer{b: b}
+  if b.v == none: return 0
+  if o.b.v == none: return 0
+  clr(&o.b.v)
+  o.b.v + b.v
+  #~^ 5016 `o.b.v + b.v`
+
+# the value holding it passed by &
+fn valueHoldingPassed() -> Int:
+  let b = Box{v: 5}
+  #~^ 5009 `b`
+  let o = Outer{b: b}
+  if b.v == none: return 0
+  if o.b.v == none: return 0
+  clrBox(&o.b)
+  o.b.v + b.v
+  #~^ 5016 `o.b.v + b.v`
+
+# a method taking the value holding it by &
+fn methodTakingValueHolding() -> Int:
+  let b = Box{v: 5}
+  #~^ 5009 `b`
+  let o = Outer{b: b}
+  if b.v == none: return 0
+  if o.b.v == none: return 0
+  o.b.clear()
+  o.b.v + b.v
+  #~^ 5016 `o.b.v + b.v`
+
+# the root assigned whole
+fn rootAssignedWhole() -> Int:
+  let b = Box{v: 5}
+  #~^ 5009 `b`
+  let o = Outer{b: b}
+  if b.v == none: return 0
+  if o.b.v == none: return 0
+  o = Outer{b: Box{v: none}}
+  o.b.v + b.v
+  #~^ 5016 `o.b.v + b.v`
+
+# the middle assigned whole
+fn middleAssignedWhole() -> Int:
+  let b = Box{v: 5}
+  #~^ 5009 `b`
+  let o = Outer{b: b}
+  if b.v == none: return 0
+  if o.b.v == none: return 0
+  o.b = Box{v: none}
+  o.b.v + b.v
+  #~^ 5016 `o.b.v + b.v`
+
+# a local fn assigning it, called
+fn localFnAssigningCalled() -> Int:
+  let b = Box{v: 5}
+  let o = Outer{b: b}
+  #~^ 5009 `o`
+  if b.v == none: return 0
+  if o.b.v == none: return 0
+  fn m():
+    b.v = none
+  m()
+  o.b.v + b.v
+  #~^ 5016 `o.b.v + b.v`
+
+# a loop writing the part
+fn loopWritingPart() -> Int:
+  let b = Box{v: 5}
+  let o = Outer{b: b}
+  #~^ 5009 `o`
+  if b.v == none: return 0
+  if o.b.v == none: return 0
+  for i in 0..2:
+    b.v = none
+  o.b.v + b.v
+  #~^ 5016 `o.b.v + b.v`
+
+# a lambda written before a later write
+fn lambdaWrittenBeforeLaterWrite() -> Int:
+  let b = Box{v: 5}
+  let o = Outer{b: b}
+  #~^ 5009 `o`
+  if b.v == none: return 0
+  if o.b.v == none: return 0
+  const g = fn() -> Int: b.v + 1
+  #~^ 5016 `b.v + 1`
+  b.v = none
+  o.b.v + b.v
+  #~^ 5016 `o.b.v + b.v`
+
+# an element written, its container passed by &
+fn elementWrittenContainerPassed() -> Int:
+  let b = Box{v: 5}
+  let o = Outer{b: b}
+  if b.v == none: return 0
+  if o.b.v == none: return 0
+  b[0] = 9
+  o.b[0] = 3
+  o.b.v + b.v
+  #~^ 5016 `o.b.v + b.v`
+
+# an element written by a compound assignment
+fn elementWrittenCompoundAssignment() -> Int:
+  let b = Box{v: 5}
+  let o = Outer{b: b}
+  if b.v == none: return 0
+  if o.b.v == none: return 0
+  b[0] += 1
+  o.b[0] += 1
+  o.b.v + b.v
+  #~^ 5016 `o.b.v + b.v`
+
+# an element passed by &
+fn elementPassed() -> Int:
+  let b = Box{v: 5}
+  #~^ 5009 `b`
+  let o = Outer{b: b}
+  #~^ 5009 `o`
+  if b.v == none: return 0
+  if o.b.v == none: return 0
+  inc(&b[0])
+  #~^ 5311 `b[0]`
+  inc(&o.b[0])
+  #~^ 5311 `o.b[0]`
+  o.b.v + b.v
+  #~^ 5016 `o.b.v + b.v`
+
+# never narrows a part a local fn written before the test assigns
+fn neverNarrowsPartLocalFnWritten() -> Int:
+  let b = Box{v: 5}
+  fn m():
+    b.v = none
+  if b.v == none: return 0
+  b.v + 1
+  #~^ 5016 `b.v + 1`

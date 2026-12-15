@@ -1,0 +1,48 @@
+# contextual variance words `gives` and `takes` (§2.2, §8.1)
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+# allows `gives` and `takes` as ordinary identifiers outside type parameter prefixes
+struct Wrapper { takes: Int }
+fn takes(gives: Wrapper) -> Int: gives.takes
+struct Box<gives T> { gives: T, takes: Int }
+ista async fn allowsGivesAndTakesAs() -> Int:
+  const g = Wrapper{takes: 10}
+  const b: Box<Int?> = Box{gives: 20, takes: 30}
+  takes(g) + (b.gives ?? 0) + b.takes
+
+# flips variance when a covariant struct with an unused parameter stands in a function parameter
+struct Phantom<T> { n: Int }
+struct PhantomList<T> { next: PhantomList<T>? }
+struct Wrapper2<takes T> { f: fn(Phantom<T>) -> Int }
+struct ListHolder<takes T> { f: fn(PhantomList<T>) -> Int }
+ista async fn flipsVarianceWhenCovariantStruct() -> Int:
+  const h1: Wrapper2<Int?> = Wrapper2{f: fn(p): p.n + 1}
+  const h2: Wrapper2<Int> = h1
+  const lh1: ListHolder<Int?> = ListHolder{f: fn(_): 10}
+  const lh2: ListHolder<Int> = lh1
+  (h2.f)(Phantom{n: 31}) + (lh2.f)(PhantomList{next: none})
+
+# keeps self-contravariant `Loop<T>` invariant while recursive covariant `PhantomList<T>` converts
+struct Loop<T> { f: fn(Loop<T>) -> Int }
+struct PhantomList2<gives T> { next: PhantomList2<T>? }
+ista async fn keepsSelfContravariantLoopT() -> Bool:
+  const p1: PhantomList2<Int> = PhantomList2{next: PhantomList2{next: none}}
+  const p2: PhantomList2<Int?> = p1
+  p2.next != none
+
+@Suite{"contextual variance words `gives` and `takes` (§2.2, §8.1)"}
+fn suite() -> Array<Test>: [
+  test(
+    "allows `gives` and `takes` as ordinary identifiers outside type parameter prefixes"
+    async fn(): assertEq(await allowsGivesAndTakesAs(), 60)
+  )
+  test(
+    "flips variance when a covariant struct with an unused parameter stands in a function parameter"
+    async fn(): assertEq(await flipsVarianceWhenCovariantStruct(), 42)
+  )
+  test(
+    "keeps self-contravariant `Loop<T>` invariant while recursive covariant `PhantomList<T>` converts"
+    async fn(): assertEq(await keepsSelfContravariantLoopT(), true)
+  )
+]

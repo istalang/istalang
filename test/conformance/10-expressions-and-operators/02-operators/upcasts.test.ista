@@ -1,0 +1,20 @@
+# An upcast.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+ista async fn convertsValueIntoTypeWrittenFitting() -> String:
+  const a = 3 as Int?
+  const b = 4 as Int | String
+  const c = a as Int? ?? 0
+  const d = match b:
+    case Int as n: n
+    case String: 0
+  `${a == none} ${c + d}`
+
+@Suite{"upcasts"}
+fn suite() -> Array<Test>: [
+  test(
+    "converts the value into the type written, as fitting it there would"
+    async fn(): assertEq(await convertsValueIntoTypeWrittenFitting(), "false 7")
+  )
+]

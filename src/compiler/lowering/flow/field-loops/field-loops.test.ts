@@ -1,12 +1,12 @@
 /**
- * Field loops run at run time (docs/arch/definition.md, "Field loops"): instances whose passes
- * differ only in what a slot holds share one entry, whatever their field counts, and every way out
- * of a pass, a comprehension and a nested loop run as the unrolled loop would.
+ * The entries field loops lower to (docs/arch/definition.md, "Field loops"): instances whose passes
+ * differ only in what a slot holds share one entry, whatever their field counts, through every way
+ * out of a pass, a comprehension and a nested loop. What they give when run is the conformance
+ * tree's (test/conformance/11-control-flow-and-patterns/02-field-loops/field-loop-runs.test.ista).
  */
 
 import { describe, expect, it } from 'vitest';
 import { outcomesOf, reportsOf, testModule } from '../../../../runtime/testing/testing.test-kit.ts';
-import { mainGives } from '../../../../stdlib/prelude/prelude.test-kit.ts';
 import { lines } from '../../../parser/parse.test-kit.ts';
 import {
   definitionOf,
@@ -14,15 +14,12 @@ import {
   sharedEntries,
 } from '../../tables/folding/folding.test-kit.ts';
 
-/** The entries `name`'s instances make in a program, and what its `main` gives. */
-async function entriesAndResult(
+/** The entries `name`'s instances make in a program. */
+function entriesOf(
   name: string,
   { result, body, declarations }: { result: string; body: string; declarations: string },
-): Promise<{ readonly entries: readonly string[]; readonly gives: unknown }> {
-  return {
-    entries: entriesNamed(definitionOf(result, body, declarations), `/pkg/main.${name}<`),
-    gives: await mainGives(result, body, declarations),
-  };
+): readonly string[] {
+  return entriesNamed(definitionOf(result, body, declarations), `/pkg/main.${name}<`);
 }
 
 const sums = lines(
@@ -55,23 +52,16 @@ describe('field loops run at run time', () => {
     expect(sharedEntries(definition).get('/pkg/main.same<_>')).toBe(3);
   });
 
-  it('runs every pass, one field or many, through `continue` and `break`', async () => {
+  it('runs every pass, one field or many, through `continue` and `break`', () => {
     const body = lines(
       '[total(struct{x: 1, y: -5, z: 3}), total(struct{x: 1, y: 99, z: 3}), total(struct{x: 4})]',
     );
-    expect(
-      await entriesAndResult('total', { result: 'Array<Int>', body, declarations: sums }),
-    ).toEqual({
-      entries: ['/pkg/main.total<_>'],
-      gives: [4, 1, 4],
-    });
+    expect(entriesOf('total', { result: 'Array<Int>', body, declarations: sums })).toEqual([
+      '/pkg/main.total<_>',
+    ]);
   });
 
-  it('runs no pass over a struct of no fields', async () => {
-    expect(await mainGives('Int', 'total(struct{})', sums)).toBe(0);
-  });
-
-  it('returns from a pass, each pass its own field name', async () => {
+  it('returns from a pass, each pass its own field name', () => {
     const declarations = lines(
       'fn find<S: {[_]: Int}>(self: S, wanted: Int) -> String:',
       '  for k, v in ...self:',
@@ -79,15 +69,12 @@ describe('field loops run at run time', () => {
       '  "none"',
     );
     const body = '[find(struct{a: 1, b: 2, c: 3}, 2), find(struct{p: 5, q: 6}, 7)]';
-    expect(await entriesAndResult('find', { result: 'Array<String>', body, declarations })).toEqual(
-      {
-        entries: ['/pkg/main.find<_>'],
-        gives: ['b', 'none'],
-      },
-    );
+    expect(entriesOf('find', { result: 'Array<String>', body, declarations })).toEqual([
+      '/pkg/main.find<_>',
+    ]);
   });
 
-  it('leaves a pass early by `?`', async () => {
+  it('leaves a pass early by `?`', () => {
     const declarations = lines(
       'struct Bad { at: Int }',
       'fn checked(v: Int) -> Result<Int, Bad>: if v < 0: Err(Bad{at: v}) else: Ok(v)',
@@ -102,13 +89,12 @@ describe('field loops run at run time', () => {
       '    case Err(bad): `bad ${bad.at}`',
     );
     const body = '[shown(sum(struct{a: 1, b: 2})), shown(sum(struct{a: 1, b: -2, c: 3}))]';
-    expect(await entriesAndResult('sum', { result: 'Array<String>', body, declarations })).toEqual({
-      entries: ['/pkg/main.sum<_>'],
-      gives: ['ok 3', 'bad -2'],
-    });
+    expect(entriesOf('sum', { result: 'Array<String>', body, declarations })).toEqual([
+      '/pkg/main.sum<_>',
+    ]);
   });
 
-  it('runs a loop nested in another', async () => {
+  it('runs a loop nested in another', () => {
     const declarations = lines(
       'fn products<S: {[_]: Int}>(self: S) -> Int:',
       '  let n = 0',
@@ -118,15 +104,12 @@ describe('field loops run at run time', () => {
       '  n',
     );
     const body = '[products(struct{x: 1, y: 2}), products(struct{x: 1, y: 2, z: 3})]';
-    expect(
-      await entriesAndResult('products', { result: 'Array<Int>', body, declarations }),
-    ).toEqual({
-      entries: ['/pkg/main.products<_>'],
-      gives: [9, 36],
-    });
+    expect(entriesOf('products', { result: 'Array<Int>', body, declarations })).toEqual([
+      '/pkg/main.products<_>',
+    ]);
   });
 
-  it('builds a comprehension, each pass storing its field', async () => {
+  it('builds a comprehension, each pass storing its field', () => {
     const declarations = lines(
       'fn bumped<S: {[_]: Int}>(self: S) -> {[F in keyof(S)]: Int}:',
       '  struct{for f, v in ...self: [f]: v + 1}',
@@ -136,10 +119,9 @@ describe('field loops run at run time', () => {
       'const b = bumped(struct{p: 10, q: 20, r: 30})',
       '[a.x, a.y, b.p, b.q, b.r]',
     );
-    expect(await entriesAndResult('bumped', { result: 'Array<Int>', body, declarations })).toEqual({
-      entries: ['/pkg/main.bumped<_>'],
-      gives: [2, 3, 11, 21, 31],
-    });
+    expect(entriesOf('bumped', { result: 'Array<Int>', body, declarations })).toEqual([
+      '/pkg/main.bumped<_>',
+    ]);
   });
 
   it('keeps a loop unrolled in an entry run with no closure, as a suite function', async () => {

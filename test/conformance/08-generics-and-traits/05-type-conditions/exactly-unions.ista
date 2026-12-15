@@ -1,0 +1,350 @@
+# exactly a union, beside other relations
+
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Pixel { x: Int, y: Int }
+struct Label { title: String }
+struct Line { a: Point, b: Point }
+struct Link { next: Link? }
+struct Box<T> { v: T }
+struct Gen<A> { a: A, b: A }
+shared struct Lease { id: Int }
+type Status = "draft" | "sent"
+type Pt = Point
+fn name(self: Label) -> String: self.title
+fn f7<T: { v: exactly Int | String and (Int | String or Named) }>(t: T) -> Int: 0
+struct Yy { y: Int }
+struct Pair<gives A, gives B> { a: A, b: B }
+struct Cell<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap<T: Box<Named>> { t: T }
+struct Wide<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier { id: Box<Int> }
+fn f8<T: { v: exactly Int | String and (Int | String | Named) }>(t: T) -> Int: 0
+fn f2<T: { v: exactly Int | String and (Int or String) }>(t: T) -> Int: 0
+fn f9<T: { v: exactly Int | String and Int | String }>(t: T) -> Int: 0
+fn f10<T: { v: (Int or String) and exactly Int | String }>(t: T) -> Int: 0
+fn f11<T: { v: exactly Int | String and (Int or String or Named) }>(t: T) -> Int: 0
+fn f12<T: { v: exactly Point | Pixel and ({ x: Int } or { y: Int }) }>(t: T) -> Int: 0
+type P<C> = match C:
+  case Box<exactly Int | String and (Int or String)>: Int
+  case _: Bool
+fn g5<S: { v: exactly Int | String and (Int or String) }>(s: S) -> Int: 0
+fn g3<S: { v: exactly Int | String }>(s: S) -> Int: 0
+fn f<T: { v: exactly Int | String and (Int or String) }>(t: T) -> Int: g3(t)
+fn g2<S: { v: Int or String }>(s: S) -> Int: 0
+fn g6<S: { v: Int or Bool }>(s: S) -> Int: 0
+fn g7<S: Int or String>(s: S) -> Int: 0
+fn g8<S: { v: Int | String }>(s: S) -> Int: 0
+fn f14<T: Int or String>(t: T) -> Int: 0
+fn f15<T: extends Point or extends Yy>(t: T) -> Int: 0
+fn g10<S: { v: extends Yy }>(s: S) -> Int: 0
+fn g11<S: extends Point or extends Yy>(s: S) -> Int: 0
+
+# is met by the union, its members meeting `exactly Int | String and (Int | String or Named)` one by one
+
+fn g(a: Box<Int | String>) -> Int: f7(a)
+
+# is met by the union, its members meeting `exactly Int | String and (Int | String | Named)` one by one
+
+fn g54(a: Box<Int | String>) -> Int: f8(a)
+
+# is met by the union, its members meeting `exactly Int | String and (Int or String)` one by one
+
+fn g55(a: Box<Int | String>) -> Int: f2(a)
+
+# is met by the union, its members meeting `exactly Int | String and Int | String` one by one
+
+fn g56(a: Box<Int | String>) -> Int: f9(a)
+
+# is met by the union, its members meeting `(Int or String) and exactly Int | String` one by one
+
+fn g57(a: Box<Int | String>) -> Int: f10(a)
+
+# is met by the union, its members meeting `exactly Int | String and (Int or String or Named)` one by one
+
+fn g58(a: Box<Int | String>) -> Int: f11(a)
+
+# `exactly Int | String and (Int or String)` is not met by
+fn g12(a: Box<Int>) -> Int: f2(a)
+#~^ 5134 `f2(a)`
+
+fn g13(a: Box<Int | String | Bool>) -> Int: f2(a)
+#~^ 5134 `f2(a)`
+
+# `exactly Int | String and (Int or Named)` is not met by
+fn f22<T: { v: exactly Int | String and (Int or Named) }>(t: T) -> Int: 0
+fn g59(a: Box<Int | String>) -> Int: f22(a)
+#~^ 5134 `f22(a)`
+
+# reports `exactly Int | String and Int`, one member of the union meeting no alternative
+fn f23<T: { v: exactly Int | String and Int }>(t: T) -> Int: 0
+#~^ 5834 `{ v: exactly Int | String and Int }` #~^ 5834 `exactly Int | String and Int`
+
+# reports `exactly Int | String and (Int or Bool)`, one member of the union meeting no alternative
+fn f24<T: { v: exactly Int | String and (Int or Bool) }>(t: T) -> Int: 0
+#~^ 5834 `{ v: exactly Int | String and (Int or Bool) }` #~^ 5834 `exactly Int | String and (Int or Bool)`
+
+# `(exactly Int | String and Int) or (exactly Int | String and String)` is met by Box<Int | String>, each member taking an alternative of its own
+fn f25<T: { v: (exactly Int | String and Int) or (exactly Int | String and String) }>(t: T) -> Int: 0
+fn g60(a: Box<Int | String>) -> Int: f25(a)
+
+# `exactly Status and ("draft" or "sent")` is met by Box<Status>, each member taking an alternative of its own
+fn f26<T: { v: exactly Status and ("draft" or "sent") }>(t: T) -> Int: 0
+fn g14(a: Box<Status>) -> Int: f26(a)
+
+# `exactly Point | Pixel and ({ x: Int } or { y: Int })` is met by Box<Point | Pixel>, each member taking an alternative of its own
+fn g4(a: Box<Point | Pixel>) -> Int: f12(a)
+
+# `exactly Point | Pixel and { x: Int }` is not met by Box<Point | Pixel>, a shape taking one member at most
+fn f27<T: { v: exactly Point | Pixel and { x: Int } }>(t: T) -> Int: 0
+fn g410(a: Box<Point | Pixel>) -> Int: f27(a)
+#~^ 5134 `f27(a)`
+
+# `exactly Point | Pixel and ({ x: Int } or { y: Int })` is not met by Box<Point>, a shape taking one member at most
+fn g15(a: Box<Point>) -> Int: f12(a)
+#~^ 5134 `f12(a)`
+
+# reports a union one member of which an `or` beside `exactly` leaves out
+fn f28<T: { v: exactly Int | String | Bool and (Int or String) }>(t: T) -> Int: 0
+#~^ 5834 `{ v: exactly Int | String | Bool and (Int or String) }` #~^ 5834 `exactly Int | String | Bool and (Int or String)`
+
+# matches a case at a nested position, binding what the union pattern finds
+const a0: P<Box<Int | String>> = 1
+const a1: P<Box<Int | String>> = "s"
+#~^ 5001 `"s"`
+const a2: P<Box<Int | String>> = true
+#~^ 5001 `true`
+const a3: P<Box<Int | String>> = none
+#~^ 5001 `none`
+
+const a02: P<Box<Int>> = 1
+#~^ 5001 `1`
+const a12: P<Box<Int>> = "s"
+#~^ 5001 `"s"`
+const a22: P<Box<Int>> = true
+const a32: P<Box<Int>> = none
+#~^ 5001 `none`
+
+type P2<C> = match C:
+  case Box<exactly infer V | None and (Int or None)>: V
+  case _: Bool
+const a03: P2<Box<Int?>> = 1
+const a13: P2<Box<Int?>> = "s"
+#~^ 5001 `"s"`
+const a23: P2<Box<Int?>> = true
+#~^ 5001 `true`
+const a33: P2<Box<Int?>> = none
+#~^ 5001 `none`
+
+# `exactly Int | String` and `exactly Int | String and (Int or String)` are one condition, each implying the other
+fn f3<T: { v: exactly Int | String }>(t: T) -> Int: g5(t)
+
+# `exactly Int?` and `exactly Int? and (Int or None)` are one condition, each implying the other
+fn g16<S: { v: exactly Int? and (Int or None) }>(s: S) -> Int: 0
+fn f29<T: { v: exactly Int? }>(t: T) -> Int: g16(t)
+
+fn g17<S: { v: exactly Int? }>(s: S) -> Int: 0
+fn f30<T: { v: exactly Int? and (Int or None) }>(t: T) -> Int: g17(t)
+
+# `exactly Int | String` and `exactly Int | String and (Int | String | Named)` are one condition, each implying the other
+fn g18<S: { v: exactly Int | String and (Int | String | Named) }>(s: S) -> Int: 0
+fn f310<T: { v: exactly Int | String }>(t: T) -> Int: g18(t)
+
+fn f31<T: { v: exactly Int | String and (Int | String | Named) }>(t: T) -> Int: g3(t)
+
+# `exactly Int | String` implies an `or` the union meets member by member
+fn f311<T: { v: exactly Int | String }>(t: T) -> Int: g2(t)
+
+fn f312<T: { v: exactly Int | String }>(t: T) -> Int: g6(t)
+#~^ 5134 `g6(t)`
+
+# `exactly Int | String and (Int or String)` implies an `or` the union meets member by member
+fn f48<T: { v: exactly Int | String and (Int or String) }>(t: T) -> Int: g2(t)
+
+fn f49<T: { v: exactly Int | String and (Int or String) }>(t: T) -> Int: g6(t)
+#~^ 5134 `g6(t)`
+
+# `Int | String` implies `Int or String`, an `or` of types being their union
+fn f13<T: Int | String>(t: T) -> Int: g7(t)
+
+fn f32<T: { v: Int | String }>(t: T) -> Int: g2(t)
+
+# `within Int | String` implies `Int or String`, an `or` of types being their union
+fn f33<T: within Int | String>(t: T) -> Int: g7(t)
+
+fn f34<T: { v: within Int | String }>(t: T) -> Int: g2(t)
+
+# `Int or String` implies `Int | String`, an `or` of types being their union
+fn g19<S: Int | String>(s: S) -> Int: 0
+fn f35<T: Int or String>(t: T) -> Int: g19(t)
+
+fn f36<T: { v: Int or String }>(t: T) -> Int: g8(t)
+
+# `Status` implies `"draft" or "sent"`, an `or` of types being their union
+fn g20<S: "draft" or "sent">(s: S) -> Int: 0
+fn f37<T: Status>(t: T) -> Int: g20(t)
+
+fn g21<S: { v: "draft" or "sent" }>(s: S) -> Int: 0
+fn f38<T: { v: Status }>(t: T) -> Int: g21(t)
+
+# `Int?` implies `Int or None or Named`, an `or` of types being their union
+fn g22<S: Int or None or Named>(s: S) -> Int: 0
+fn f39<T: Int?>(t: T) -> Int: g22(t)
+
+fn g23<S: { v: Int or None or Named }>(s: S) -> Int: 0
+fn f40<T: { v: Int? }>(t: T) -> Int: g23(t)
+
+# takes a union of types for an `or` of them, and refuses a type outside it
+fn f41<T: true or false>(t: T) -> Int: 0
+fn g24(a: Bool) -> Int: f41(a)
+
+fn g25(a: Int | String) -> Int: f14(a)
+
+fn g26(a: Int | Bool) -> Int: f14(a)
+#~^ 5134 `f14(a)`
+
+fn g27<S: Int or Bool>(s: S) -> Int: 0
+fn f132<T: Int | String>(t: T) -> Int: g27(t)
+#~^ 5134 `g27(t)`
+
+# keeps a shape beside one it implies, each taking a member of its own
+fn g9(a: Point | Yy) -> Int: f15(a)
+
+fn f42<T: { v: extends Point or extends Yy }>(t: T) -> Int: 0
+fn g28(a: Box<Point | Yy>) -> Int: f42(a)
+
+fn g29(a: Point | Pixel | Yy) -> Int: f15(a)
+#~^ 5134 `f15(a)`
+
+fn f43<T: extends Yy>(t: T) -> Int: 0
+fn g92(a: Point | Yy) -> Int: f43(a)
+#~^ 5134 `f43(a)`
+
+# implies no shape by two alternatives, one member of a union at most taking it
+fn f4<T: { v: extends Point or extends Yy }>(t: T) -> Int: g10(t)
+#~^ 5134 `g10(t)`
+
+fn g30<S: { v: extends Yy or extends Point }>(s: S) -> Int: 0
+fn f410<T: { v: extends Point or extends Yy }>(t: T) -> Int: g30(t)
+
+fn g31<S: { v: extends Yy or { x: Int } }>(s: S) -> Int: 0
+fn f411<T: { v: extends Point or extends Yy }>(t: T) -> Int: g31(t)
+
+fn f44<T: { v: extends Point }>(t: T) -> Int: g10(t)
+
+# a type parameter meeting `extends Point or None` is passed on to `extends Point or None`, or refused
+fn g32<S: extends Point or None>(s: S) -> Int: 0
+fn f5<T: extends Point or None>(t: T) -> Int: g32(t)
+
+# a type parameter meeting `extends Point or extends Yy` is passed on to `extends Point or extends Yy`, or refused
+fn f6<T: extends Point or extends Yy>(t: T) -> Int: g11(t)
+
+# a type parameter meeting `extends Point or extends Yy` is passed on to `extends Yy or { x: Int }`, or refused
+fn g33<S: extends Yy or { x: Int }>(s: S) -> Int: 0
+fn f62<T: extends Point or extends Yy>(t: T) -> Int: g33(t)
+
+# a type parameter meeting `Named or None` is passed on to `None or Named`, or refused
+fn g34<S: None or Named>(s: S) -> Int: 0
+fn f45<T: Named or None>(t: T) -> Int: g34(t)
+
+# a type parameter meeting `Named or Int` is passed on to `Named or Int or String`, or refused
+fn g35<S: Named or Int or String>(s: S) -> Int: 0
+fn f16<T: Named or Int>(t: T) -> Int: g35(t)
+
+# a type parameter meeting `extends Point or None` is passed on to `extends Yy or Int?`, or refused
+fn g36<S: extends Yy or Int?>(s: S) -> Int: 0
+fn f56<T: extends Point or None>(t: T) -> Int: g36(t)
+
+# a type parameter meeting `extends Point or extends Yy` is passed on to `extends Yy`, or refused
+fn g37<S: extends Yy>(s: S) -> Int: 0
+fn f63<T: extends Point or extends Yy>(t: T) -> Int: g37(t)
+#~^ 5134 `g37(t)`
+
+# a type parameter meeting `extends Point or None` is passed on to `extends Point`, or refused
+fn g38<S: extends Point>(s: S) -> Int: 0
+fn f57<T: extends Point or None>(t: T) -> Int: g38(t)
+#~^ 5134 `g38(t)`
+
+# a type parameter meeting `Named or Int` is passed on to `Named`, or refused
+fn g39<S: Named>(s: S) -> Int: 0
+fn f162<T: Named or Int>(t: T) -> Int: g39(t)
+#~^ 5101 `g39(t)`
+
+# passes a type parameter on at a nested position, its own `or` implying the one asked
+fn g40<S: Box<extends Point or None>>(s: S) -> Int: 0
+fn f17<T: extends Point or None>(b: Box<T>) -> Int: g40(b)
+
+fn g41<S: Box<extends Point>>(s: S) -> Int: 0
+fn f172<T: extends Point or None>(b: Box<T>) -> Int: g41(b)
+#~^ 5134 `g41(b)`
+
+# a type parameter meeting `extends Point or extends Yy`, in the union `T?`, proves its share of `extends Point or extends Yy or None`, or is refused
+fn g42<S: extends Point or extends Yy or None>(s: S) -> Int: 0
+fn f18<T: extends Point or extends Yy>(t: T?) -> Int: g42(t)
+
+# a type parameter meeting `Named or Int`, in the union `T?`, proves its share of `Named or Int or None`, or is refused
+fn g43<S: Named or Int or None>(s: S) -> Int: 0
+fn f19<T: Named or Int>(t: T?) -> Int: g43(t)
+
+# a type parameter meeting `Named or Int`, in the union `T | String`, proves its share of `Named or Int | String`, or is refused
+fn g44<S: Named or Int | String>(s: S) -> Int: 0
+fn f46<T: Named or Int>(t: T | String) -> Int: g44(t)
+
+# a type parameter meeting `extends Point or extends Yy`, in the union `T | Pixel`, proves its share of `extends Point or extends Yy or { x: Int }`, or is refused
+fn g45<S: extends Point or extends Yy or { x: Int }>(s: S) -> Int: 0
+fn f20<T: extends Point or extends Yy>(t: T | Pixel) -> Int: g45(t)
+
+# a type parameter meeting `extends Point or extends Yy`, in the union `T | Pixel`, proves its share of `extends Point or extends Yy`, or is refused
+fn f202<T: extends Point or extends Yy>(t: T | Pixel) -> Int: g11(t)
+#~^ 5134 `g11(t)`
+
+# a type parameter meeting `extends Point or extends Yy`, in the union `T?`, proves its share of `extends Yy or None`, or is refused
+fn g46<S: extends Yy or None>(s: S) -> Int: 0
+fn f182<T: extends Point or extends Yy>(t: T?) -> Int: g46(t)
+#~^ 5134 `g46(t)`
+
+# a type parameter meeting `Named or Int`, in the union `T?`, proves its share of `Named or None`, or is refused
+fn g47<S: Named or None>(s: S) -> Int: 0
+fn f192<T: Named or Int>(t: T?) -> Int: g47(t)
+#~^ 5134 `g47(t)`
+
+# implies an `or` each alternative beside it implies an alternative of
+fn g48<S: { v: Int or Named }>(s: S) -> Int: 0
+fn f21<T: { v: exactly Int | Label and (Int or Named) }>(t: T) -> Int: g48(t)
+
+fn f212<T: { v: exactly Int | Label and (Int or Named) }>(t: T) -> Int: g2(t)
+#~^ 5134 `g2(t)`
+
+# implies nothing by an open exact type failing its other relations until it is known
+fn g49<S: { v: Bool }>(s: S) -> Int: 0
+fn f47<A, T: { v: exactly A and Int }>(t: T) -> Int: g49(t)
+#~^ 5134 `g49(t)`
+
+# implies `exactly Int | String and (Int or String)` in a body passing its parameter on, or is refused
+fn f50<T: { v: exactly Int | String and (Int or String) }>(t: T) -> Int: g5(t)
+
+# implies `exactly Int | String and (Int or String or Named)` in a body passing its parameter on, or is refused
+fn g50<S: { v: exactly Int | String and (Int or String or Named) }>(s: S) -> Int: 0
+fn f51<T: { v: exactly Int | String and (Int or String) }>(t: T) -> Int: g50(t)
+
+# implies `exactly Int | String` in a body passing its parameter on, or is refused
+
+# implies `Int | String` in a body passing its parameter on, or is refused
+fn f52<T: { v: exactly Int | String and (Int or String) }>(t: T) -> Int: g8(t)
+
+# implies `exactly Int | String and (Int or Named)` in a body passing its parameter on, or is refused
+fn g51<S: { v: exactly Int | String and (Int or Named) }>(s: S) -> Int: 0
+fn f53<T: { v: exactly Int | String and (Int or String) }>(t: T) -> Int: g51(t)
+#~^ 5134 `g51(t)`
+
+# implies `Named` in a body passing its parameter on, or is refused
+fn g52<S: { v: Named }>(s: S) -> Int: 0
+fn f54<T: { v: exactly Int | String and (Int or String) }>(t: T) -> Int: g52(t)
+#~^ 5134 `g52(t)`
+
+# implies `Int` in a body passing its parameter on, or is refused
+fn g53<S: { v: Int }>(s: S) -> Int: 0
+fn f55<T: { v: exactly Int | String and (Int or String) }>(t: T) -> Int: g53(t)
+#~^ 5134 `g53(t)`

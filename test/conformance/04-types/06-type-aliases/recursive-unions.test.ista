@@ -1,0 +1,45 @@
+# A recursive union and a recursive anonymous struct are written as aliases, and Json is one: its
+# literal needs no variant wrappers, and a pattern takes a member out by type (spec §4.6, §19).
+
+import * as json from '/std/json'
+import Json from '/std/json'
+import assertEq, Suite, Test, test from '/std/testing'
+
+type Tree = Int | Array<Tree>
+
+fn total(t: Tree) -> Int:
+  match t:
+    case Int as n: return n
+    case Array<Tree> as xs:
+      let s = 0
+      for x in xs:
+        s += total(x)
+      return s
+
+type List = { head: Int, tail: List? }
+
+fn listed() -> Int:
+  const l: List =
+    head: 7
+    tail:
+      head: 8
+      tail: none
+  l.head + (l.tail?.head ?? 0)
+
+fn literal() -> String:
+  const j: Json = ["a": 1, "b": [true, none]]
+  json.stringify(j)
+
+fn text() -> String:
+  const j: Json = "hello"
+  match j:
+    case String as value: value
+    case _: ""
+
+@Suite{"recursive unions"}
+fn suite() -> Array<Test>: [
+  test("a recursive union alias", fn(): assertEq(total([1, [2, [3, 4]]]), 10))
+  test("a recursive anonymous struct alias", fn(): assertEq(listed(), 15))
+  test("a Json literal without variant wrappers", fn(): assertEq(literal(), "{\"a\":1,\"b\":[true,null]}"))
+  test("a pattern takes a Json member out by type", fn(): assertEq(text(), "hello"))
+]

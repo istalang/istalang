@@ -1,0 +1,109 @@
+# A conversion of parts rebuilds each part at its own type: map values, tuple elements, a struct as
+# a shape, a generic struct's fields, a shape of shapes, literals into their base inside a
+# collection, an enum's payloads variant by variant, and a function as the closure wrapping it; a
+# top-level constant holds what the same conversion computes when it runs (spec §4.2, §5.1, §8.1).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+const narrowMap: Map<String, Array<Int>> = ["a": [1, 2], "b": [3]]
+
+const wideMap: Map<String, Array<Int?>> = narrowMap
+
+fn mapValues(wide: Map<String, Array<Int?>>) -> Int: (wide["a"][1] ?? 0) * 10 + (wide["b"][0] ?? 0)
+
+fn mapValuesLocal() -> Int:
+  const narrow: Map<String, Array<Int>> = ["a": [1, 2], "b": [3]]
+  const wide: Map<String, Array<Int?>> = narrow
+  mapValues(wide)
+
+const narrowTuple: (Int, Array<Int>, Map<String, Int>) = (1, [2], ["k": 3])
+
+const wideTuple: (Int?, Array<Int?>, Map<String, Int?>) = narrowTuple
+
+fn tupleElements(wide: (Int?, Array<Int?>, Map<String, Int?>)) -> Int: (wide.0 ?? 0) * 100 + (wide.1[0] ?? 0) * 10 + (wide.2["k"] ?? 0)
+
+fn tupleElementsLocal() -> Int:
+  const narrow: (Int, Array<Int>, Map<String, Int>) = (1, [2], ["k": 3])
+  const wide: (Int?, Array<Int?>, Map<String, Int?>) = narrow
+  tupleElements(wide)
+
+struct P { y: Array<Int>, x: Int }
+
+const narrowStruct: P = P{y: [2], x: 1}
+
+const wideStruct: {x: Int?, y: Array<Int?>} = narrowStruct
+
+fn structAsShape(wide: {x: Int?, y: Array<Int?>}) -> Int: (wide.x ?? 0) * 10 + (wide.y[0] ?? 0)
+
+fn structAsShapeLocal() -> Int:
+  const narrow: P = P{y: [2], x: 1}
+  const wide: {x: Int?, y: Array<Int?>} = narrow
+  structAsShape(wide)
+
+struct G<T> { z: Array<T>, a: Map<String, T>, m: (T, T) }
+
+const narrowGeneric: G<Int> = G{z: [1], a: ["k": 2], m: (3, 4)}
+
+const wideGeneric: G<Int?> = narrowGeneric
+
+fn genericFields(wide: G<Int?>) -> Int: (wide.z[0] ?? 0) * 1000 + (wide.a["k"] ?? 0) * 100 + (wide.m.0 ?? 0) * 10 + (wide.m.1 ?? 0)
+
+fn genericFieldsLocal() -> Int:
+  const narrow: G<Int> = G{z: [1], a: ["k": 2], m: (3, 4)}
+  const wide: G<Int?> = narrow
+  genericFields(wide)
+
+const narrowShapes: {a: Int, b: {c: Array<Int>}} = struct{a: 1, b: struct{c: [2]}}
+
+const wideShapes: {a: Int?, b: {c: Array<Int?>}} = narrowShapes
+
+fn shapes(wide: {a: Int?, b: {c: Array<Int?>}}) -> Int: (wide.a ?? 0) * 10 + (wide.b.c[0] ?? 0)
+
+fn shapesLocal() -> Int:
+  const narrow: {a: Int, b: {c: Array<Int>}} = struct{a: 1, b: struct{c: [2]}}
+  const wide: {a: Int?, b: {c: Array<Int?>}} = narrow
+  shapes(wide)
+
+type S = "a" | "b"
+
+const narrowLiterals: Map<String, Array<S>> = ["k": ["a", "b"]]
+
+const wideLiterals: Map<String, Array<String>> = narrowLiterals
+
+fn literals(wide: Map<String, Array<String>>) -> Int: if wide["k"][0] == "a" and wide["k"][1] == "b": 2 else: 0
+
+fn literalsLocal() -> Int:
+  const narrow: Map<String, Array<S>> = ["k": ["a", "b"]]
+  const wide: Map<String, Array<String>> = narrow
+  literals(wide)
+
+enum L<T>:
+  Nil
+  Cons(h: T, t: L<T>, w: Array<T>)
+
+fn sum(l: L<Int?>) -> Int:
+  match l:
+    case Nil: 0
+    case Cons(h, t, w): (h ?? 0) + (w[0] ?? 0) + sum(t)
+
+fn variants() -> Int:
+  const l: L<Int> = L.Cons(h: 1, t: L.Cons(h: 2, t: L.Nil, w: [20]), w: [10])
+  sum(l) + sum(L.Nil)
+
+fn h(x: Int) -> Int: x
+
+const fs: Array<fn(Int) -> Int> = [h]
+
+const fo: Array<fn(Int) -> Int?> = fs
+
+@Suite{"conversion parts"}
+fn suite() -> Array<Test>: [
+  test("map values, at run time and as a constant", fn(): assertEq((mapValuesLocal(), mapValues(wideMap)), (23, 23)))
+  test("tuple elements, at run time and as a constant", fn(): assertEq((tupleElementsLocal(), tupleElements(wideTuple)), (123, 123)))
+  test("a struct as a shape, fields in name order, at run time and as a constant", fn(): assertEq((structAsShapeLocal(), structAsShape(wideStruct)), (12, 12)))
+  test("a generic struct's fields, at run time and as a constant", fn(): assertEq((genericFieldsLocal(), genericFields(wideGeneric)), (1234, 1234)))
+  test("a shape of shapes, at run time and as a constant", fn(): assertEq((shapesLocal(), shapes(wideShapes)), (12, 12)))
+  test("literals into their base inside a collection, at run time and as a constant", fn(): assertEq((literalsLocal(), literals(wideLiterals)), (2, 2)))
+  test("an enum's payloads are converted variant by variant", fn(): assertEq(variants(), 33))
+  test("a function converted part by part is the closure wrapping it", fn(): assertEq(fo[0](5) ?? 0, 5))
+]

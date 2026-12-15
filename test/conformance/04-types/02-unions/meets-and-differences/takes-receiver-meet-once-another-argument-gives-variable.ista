@@ -1,0 +1,6 @@
+# a meet or a difference over a type not known yet
+
+# takes a receiver of a meet once another argument gives its variable
+fn m<T>(self: T & Int, y: T) -> Int: 0
+fn m(self: Int, y: String) -> Int: 1
+fn main() -> Int: 1.m(2)

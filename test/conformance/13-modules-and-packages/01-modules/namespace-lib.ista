@@ -1,0 +1,3 @@
+# A module a namespace import names (check-rows.ista).
+
+fn one() -> Int: 1

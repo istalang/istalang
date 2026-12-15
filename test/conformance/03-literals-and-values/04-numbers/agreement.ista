@@ -1,0 +1,150 @@
+# Numeric producers agree on one representation before their values are built: items, arguments,
+# map values, branch tails and an inferred function's returns join, in any order and through
+# nested aggregates, tuples, generic structs and optionals, with an empty array taking its
+# siblings' type; a stored item keeps its own (spec §3.4, §4.2). This module checks clean.
+
+import Decimal from '/std/decimal'
+
+fn pick<T>(a: T, b: T, c: T) -> T: b
+
+fn decimalValue(x: Decimal): ()
+
+fn decimals(x: Array<Decimal>): ()
+
+fn floats(x: Array<Array<Float>>): ()
+
+fn order1(d: Decimal):
+  const xs = [1, 2.5, d]
+  decimals(xs)
+  const x = pick(1, 2.5, d)
+  decimalValue(x)
+
+fn order2(d: Decimal):
+  const xs = [1, d, 2.5]
+  decimals(xs)
+  const x = pick(1, d, 2.5)
+  decimalValue(x)
+
+fn order3(d: Decimal):
+  const xs = [2.5, 1, d]
+  decimals(xs)
+  const x = pick(2.5, 1, d)
+  decimalValue(x)
+
+fn order4(d: Decimal):
+  const xs = [2.5, d, 1]
+  decimals(xs)
+  const x = pick(2.5, d, 1)
+  decimalValue(x)
+
+fn order5(d: Decimal):
+  const xs = [d, 1, 2.5]
+  decimals(xs)
+  const x = pick(d, 1, 2.5)
+  decimalValue(x)
+
+fn order6(d: Decimal):
+  const xs = [d, 2.5, 1]
+  decimals(xs)
+  const x = pick(d, 2.5, 1)
+  decimalValue(x)
+
+fn freshNested():
+  const xs = [([1]), [2.5]]
+  floats(xs)
+
+fn joined(d: Decimal, b: Bool):
+  const m = ["a": 1, "b": 2.5, "c": d]
+  decimalValue(m["a"])
+  const x = if b: 1.5 else: d
+  decimalValue(x)
+  const y = match b:
+    case true: d
+    case false: 2.5
+  decimalValue(y)
+  const g = fn(): {
+    if b: return 1.5
+    d
+  }
+  decimalValue(g())
+
+fn genericArrays(d: Decimal, b: Bool):
+  const x = pick([1], [2.5], [d])
+  decimals(x)
+
+fn nestedMapValues(d: Decimal, b: Bool):
+  const x = ["a": [1], "b": [2.5], "c": [d]]
+  decimals(x["a"])
+
+fn severalLevels(d: Decimal, b: Bool):
+  const x = [[[1]], [[2.5]], [[d]]]
+  decimals(x[0][0])
+
+fn storedBesideFresh(d: Decimal, b: Bool):
+  const ds = [d]
+  const x = [[1.5], ds]
+  decimals(x[0])
+
+fn branchArrays(d: Decimal, b: Bool):
+  const x = if b: [1] else: [d]
+  decimals(x)
+
+fn inferredReturn(d: Decimal, b: Bool):
+  const g = fn(): {
+    if b: return [1]
+    [d]
+  }
+  decimals(g())
+
+fn tupleParts(d: Decimal, b: Bool):
+  const x = [(1, 2.5), (d, d)]
+  decimalValue(x[0].0)
+  decimalValue(x[0].1)
+
+fn concreteTuple(d: Decimal, b: Bool):
+  const x: (Decimal, Float) = (2.5, 2)
+  decimalValue(x.0)
+
+fn branchArgument(d: Decimal, b: Bool):
+  const x = pick(if b: 2.5 else: 1, d, d)
+  decimalValue(x)
+
+fn build(d: Decimal, b: Bool):
+  if b: return [1]
+  [d]
+
+fn namedReturns(d: Decimal): decimals(build(d, false))
+
+fn buildLater(b: Bool, d: Decimal):
+  if b: return [1]
+  let xs = []
+  xs.push(d)
+  [xs[0]]
+
+fn localsAtUse(d: Decimal): decimals(buildLater(false, d))
+
+fn emptySibling1(d: Decimal):
+  const xs = [[1], [d], []]
+  decimals(xs[0])
+
+fn emptySibling2(d: Decimal):
+  const xs = [[], [1], [d]]
+  decimals(xs[0])
+
+fn emptySibling3(d: Decimal):
+  const xs = [[d], [], [1]]
+  decimals(xs[0])
+
+fn id<T>(v: T) -> T: v
+
+fn take(m: Map<(1, Int), String>): ()
+
+fn invariantKey(m: Map<(1, Int), String>, b: Bool):
+  const a = if b: m else: m
+  const x = id(m)
+  take(a)
+  take(x)
+
+fn pendingBeside(k: "a") -> "a":
+  const tuple = id((1.5, k))
+  tuple.1

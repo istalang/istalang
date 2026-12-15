@@ -1,0 +1,3 @@
+# The first declaration of a file stands at its first column (spec §2.1).
+  fn indented(): 1
+#~^ 2008 `fn`

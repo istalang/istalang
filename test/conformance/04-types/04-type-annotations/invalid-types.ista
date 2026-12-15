@@ -1,0 +1,28 @@
+# A type is a name, its type arguments in closed brackets, a tuple, a function type or fields in
+# braces, each written whole; one cut short or malformed is reported once (spec §4.4, §4.5, §5.2).
+
+import * as time from '/std/time'
+
+type Comma = ,
+#~^ 2001 `,` #~^ 2039 `,`
+
+type OpenArguments = Map<String, Int
+#~^ 2002 `<`
+
+type FieldWithoutColon = { a Int }
+#~^ 2001 `Int`
+
+type FieldsWithoutComma = { a: Int b: Int }
+#~^ 2001 `b`
+
+type FunctionWithoutParameters = fn Int
+#~^ 2001 `Int`
+
+type BareStruct = struct
+#~^ 2401 `struct`
+
+type OpenTuple = (Int, Int
+#~^ 2002 `(`
+
+fn qualifiedCut(x: time.) -> Int: 1
+#~^ 2001 `)`

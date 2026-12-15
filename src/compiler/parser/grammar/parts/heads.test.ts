@@ -1,22 +1,19 @@
 /**
  * Heads (§2.2): a head's modifiers stack in any order, giving the tree their print order gives, in
- * every form; a repeated, conflicting or misplaced one costs one diagnostic naming it, and one
- * implying another of its group (`sendable inert`) none, the tree holding the stronger.
+ * every form, and one implying another of its group (`sendable inert`) gives the tree of the
+ * stronger. A repeated, conflicting or misplaced one is a conformance test
+ * (test/conformance/02-lexical-structure/02-reserved-words-and-modifiers/).
  */
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { reportedOnce } from '../../../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { type HeadForm, headForms } from '../../../syntax/tokens/words/head-forms.ts';
 import {
   type ModifierGroup,
   type ModifierWord,
   modifierGroups,
 } from '../../../syntax/tokens/words/modifiers.ts';
-import { parserDiagnostics } from '../../diagnostics.ts';
-import { type Category, dumpClean, dumpOf, parseAs, reported } from '../../parse.test-kit.ts';
-
-const { conflictingModifiers, expected, misplacedModifier, repeatedModifier } = parserDiagnostics;
+import { type Category, dumpClean } from '../../parse.test-kit.ts';
 
 /** Where a form stands in a test: how its text is parsed, and what follows its head. */
 interface Place {
@@ -131,50 +128,4 @@ describe('a modifier implying another of its group', () => {
     );
     expect(dumpClean('module', 'fn f(inert: Int) -> Int: inert')).not.toContain('NOT CLEAN');
   });
-});
-
-describe('a stray modifier', () => {
-  it.each([
-    ['type', 'async async fn(A)', repeatedModifier, 'async'],
-    ['type', 'sendable sendable fn(A)', repeatedModifier, 'sendable'],
-    ['type', 'inert inert fn(A)', repeatedModifier, 'inert'],
-    ['type', 'sendable inert inert fn(A)', repeatedModifier, 'inert'],
-    ['type', 'inert sendable inert fn(A)', repeatedModifier, 'inert'],
-    ['type', 'live ista fn(A)', conflictingModifiers, 'ista'],
-    ['module', 'extern extern fn f()', repeatedModifier, 'extern'],
-    ['module', 'extern shared sendable struct H', conflictingModifiers, 'sendable'],
-    ['module', 'sendable extern live struct H', conflictingModifiers, 'live'],
-    ['module', 'trait T:\n  extern fn f()', misplacedModifier, 'extern'],
-  ] as const)('in %s `%s` is reported once, by name', (category, text, diagnostic, word) => {
-    expect(reported(category, text)).toEqual(reportedOnce(diagnostic.code, word));
-    const [message] = parseAs(category, text).diagnostics.map((each) => each.message);
-    expect(message).toContain(`'${word}'`);
-  });
-
-  it.each([
-    ['type', ['async', 'shared'], 'fn(A)', misplacedModifier],
-    ['type', ['sendable', 'extern'], 'fn(A)', misplacedModifier],
-    ['expression', ['async', 'sendable'], 'fn(x): x', misplacedModifier],
-    ['expression', ['inert'], 'fn(x): x', misplacedModifier],
-    ['module', ['inert'], 'fn f(): 1', misplacedModifier],
-    ['module', ['extern', 'inert'], 'struct H', misplacedModifier],
-    ['expression', ['async', 'extern'], 'fn(x): x', misplacedModifier],
-    ['module', ['async', 'sendable'], 'fn f(): 1', misplacedModifier],
-    ['module', ['extern', 'sendable'], 'fn f()', misplacedModifier],
-    ['module', ['extern', 'async'], 'fn()', expected],
-    ['module', ['extern', 'async'], 'struct H', misplacedModifier],
-    ['module', ['shared', 'async'], 'struct S', misplacedModifier],
-    ['module', ['shared', 'sendable'], 'struct S', misplacedModifier],
-    ['module', ['async'], 'struct S', misplacedModifier],
-  ] as const)(
-    'in %s, `%s %s` gives one tree and one report in either order',
-    (category, words, rest, diagnostic) => {
-      const [first, ...others] = [words, words.toReversed()].map((order) => {
-        const parsed = parseAs(category, `${order.join(' ')} ${rest}`);
-        return { tree: dumpOf(parsed), codes: parsed.diagnostics.map((each) => each.code) };
-      });
-      expect(others).toEqual([first]);
-      expect(first?.codes).toEqual([diagnostic.code]);
-    },
-  );
 });

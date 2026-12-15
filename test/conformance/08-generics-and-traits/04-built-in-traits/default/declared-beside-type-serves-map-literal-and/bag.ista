@@ -1,0 +1,4 @@
+struct Bag { n: Int }
+fn op_setIndex(self: &Bag, key: Int, value: Int):
+  self.n = value
+fn Bag.default() -> Bag: Bag{n: 0}

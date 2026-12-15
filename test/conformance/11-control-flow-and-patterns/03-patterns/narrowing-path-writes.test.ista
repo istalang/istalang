@@ -1,0 +1,69 @@
+# A part is forgotten after a change that may reach it; a write through a narrowed part reaches
+# the stored value; an assignment teaches what it assigns.
+
+import assertEq, Suite, Test, test from '/std/testing'
+import (noneCase, value, laterValue, compoundAssignment, writeThroughNarrowedRoot, letReads, keepsValueNarrowedWhereOnlyParts, forgetsRootLoopPassesWholeMethod, forgetsPartLoopPassesWholeMethod, forgetsWhatLoopPassesWholeHowever, twice, declared, nestedPartCompoundAssigned, tupleItems, eachPassLoopNarrowing) from './narrowing-path-writes-cases'
+
+@Suite{"narrowing-path-writes"}
+fn suite() -> Array<Test>: [
+  test(
+    "none"
+    async fn(): assertEq(await noneCase(), "9")
+  )
+  test(
+    "a value"
+    async fn(): assertEq(await value(), "6")
+  )
+  test(
+    "a later value"
+    async fn(): assertEq(await laterValue(), "6")
+  )
+  test(
+    "a compound assignment"
+    async fn(): assertEq(await compoundAssignment(), "6")
+  )
+  test(
+    "a write through a narrowed root"
+    async fn(): assertEq(await writeThroughNarrowedRoot(), "6")
+  )
+  test(
+    "let y = b.v, as C# reads it"
+    async fn(): assertEq(await letReads(), "67")
+  )
+  test(
+    "keeps the value narrowed where only its parts may change"
+    async fn(): assertEq(await keepsValueNarrowedWhereOnlyParts(), "9")
+  )
+  test(
+    "forgets its root a loop passes whole to a method its declared type alone has"
+    async fn(): assertEq(await forgetsRootLoopPassesWholeMethod(), "50")
+  )
+  test(
+    "forgets a part a loop passes whole to a method its declared type alone has"
+    async fn(): assertEq(await forgetsPartLoopPassesWholeMethod(), "50")
+  )
+  test(
+    "forgets what a loop passes whole however its start reads it, as its declared type names the method"
+    async fn(): assertEq(await forgetsWhatLoopPassesWholeHowever(), "an")
+  )
+  test(
+    "by & twice"
+    async fn(): assertEq(await twice(), "3")
+  )
+  test(
+    "by & as declared"
+    async fn(): assertEq(await declared(), "100")
+  )
+  test(
+    "a nested part, compound, by & and assigned"
+    async fn(): assertEq(await nestedPartCompoundAssigned(), "8")
+  )
+  test(
+    "tuple items"
+    async fn(): assertEq(await tupleItems(), "3 3")
+  )
+  test(
+    "each pass of a loop narrowing it"
+    async fn(): assertEq(await eachPassLoopNarrowing(), "7")
+  )
+]

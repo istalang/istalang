@@ -1,0 +1,17 @@
+# A required function with type parameters of its own is met by a function generic in the same way,
+# up to the names of its type parameters (§8.2), and by no function fixing them.
+
+trait Mappable { fn map<U>(self: Self, f: fn(Int) -> U) -> Array<U> }
+
+struct Generic { items: Array<Int> }
+fn map<V>(self: Generic, f: fn(Int) -> V) -> Array<V>: [for x in self.items: f(x)]
+
+struct Fixed { items: Array<Int> }
+fn map(self: Fixed, f: fn(Int) -> String) -> Array<String>: [for x in self.items: f(x)]
+
+fn mapped<T: Mappable>(x: T) -> Array<String>: x.map(fn n: String(n))
+
+fn usesGeneric() -> Array<String>: mapped(Generic{items: [1]})
+
+fn usesFixed() -> Array<String>: mapped(Fixed{items: [1]})
+#~^ 5101 `mapped(Fixed{items: [1]})`

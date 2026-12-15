@@ -1,17 +1,11 @@
 /**
- * `typeof(…)` in a type (§5.2) names the declared type of a value a module declares, bare or through
- * a namespace, then the fields read on it; never a narrowed type, and never a local's, a
- * parameter's, an overloaded or a generic function's. Everywhere else `typeof` is a name.
+ * `typeof(…)` in a type (§5.2) names the declared type of a value a module declares, then the fields
+ * read on it, spelled as a constant naming the value is typed. What it accepts and refuses is a
+ * conformance test (test/conformance/05-declarations/02-structs/typeof.ista, invalid-typeof.ista).
  */
 
 import { describe, expect, it } from 'vitest';
 import { spelledTypeOf } from '../../../../../../test/written-types.test-kit.ts';
-import {
-  reportedNothing,
-  reportedOnce,
-} from '../../../../../foundation/diagnostics/diagnostic.test-kit.ts';
-import { reported } from '../../../check.test-kit.ts';
-import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 
 const declarations = [
   'struct Forms { approve: Int, reject: String }',
@@ -52,67 +46,5 @@ describe('typeof', () => {
     const spelled = spelledTypeOf(`typeof(${name})`, named);
     expect(spelled).toContain('sendable fn(');
     expect(spelled).toBe(spelledTypeOf('typeof(copy)', named));
-  });
-
-  it('reads a value through a namespace', () => {
-    const main = `import * as other from '/pkg/other'
-const copy: typeof(other.app.title) = "x"`;
-    const others = { other: 'struct App { title: String }\nconst app = App{title: "t"}' };
-    expect(reported(main, others)).toEqual(reportedNothing);
-  });
-
-  it('takes the keys of a value with keyof', () => {
-    const main = `${declarations.join('\n')}
-fn form(name: keyof(typeof(app.forms))) -> String: name
-fn both() -> String: form("approve") + form("nope")`;
-    expect(reported(main).spanTexts).toEqual(['"nope"']);
-  });
-
-  it('names the declared type, never a narrowed one', () => {
-    const main = `const limit: Int? = 3
-fn f() -> Int?:
-  if limit != none:
-    const other: typeof(limit) = none
-    return other
-  none`;
-    expect(reported(main)).toEqual(reportedNothing);
-  });
-
-  it.each([
-    ['a parameter', 'fn f(x: Int) -> typeof(x): x', 'x'],
-    ['a local', 'fn f() -> Int:\n  const x = 1\n  const y: typeof(x) = x\n  y', 'x'],
-    [
-      'an overloaded function',
-      'fn g(n: Int): ()\nfn g(s: String): ()\nconst h: typeof(g) = g',
-      'g',
-    ],
-    ['a generic function', 'fn id<T>(t: T) -> T: t\nconst h: typeof(id) = id<Int>', 'id'],
-    ['a type', 'struct S { n: Int }\nfn f(s: typeof(S)): ()', 'S'],
-  ])('refuses %s', (_case, main, name) => {
-    expect(reported(main)).toEqual(reportedOnce(checkerDiagnostics.typeofNoValue.code, name));
-  });
-
-  it('refuses a namespace, which is no value, rather than naming no type', () => {
-    const main = `import * as other from '/pkg/other'
-fn f(x: typeof(other)) -> Int: 1`;
-    const others = { other: 'const k = 1' };
-    expect(reported(main, others)).toEqual(
-      reportedOnce(checkerDiagnostics.typeofNoValue.code, 'other'),
-    );
-  });
-
-  it('reports a field the value has none of', () => {
-    const main = 'struct P { x: Int }\nconst p = P{x: 1}\nconst q: typeof(p.y) = 1';
-    expect(reported(main)).toEqual(reportedOnce(checkerDiagnostics.unknownField.code, 'y'));
-  });
-
-  it('reports a constant typed by itself as a cycle', () => {
-    expect(reported('const a: typeof(a) = 1').codes).toEqual([
-      checkerDiagnostics.constantCycle.code,
-    ]);
-  });
-
-  it('leaves typeof a name anywhere but before ( in a type', () => {
-    expect(reported('fn f() -> Int:\n  const typeof = 1\n  typeof + 1')).toEqual(reportedNothing);
   });
 });

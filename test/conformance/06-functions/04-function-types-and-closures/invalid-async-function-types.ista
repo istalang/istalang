@@ -1,0 +1,55 @@
+#@ spec: §7.3
+#@ spec: §10.2
+# An element can't be lent by `&` to a call returning a future (§6.4, §7.3), a declared one or a
+# trait requirement's (5307); a collection's `op_setIndex` returning `Future<Unit>` is refused though
+# declared with a plain `fn` (§10.2, 5306); and an async function type or a future of one kind
+# doesn't fit the other kind's (5001).
+
+ista async fn later(x: &Int) -> Int:
+  x += 1
+  x
+ista fn starting(x: &Int) -> Future<Int, Ista>: later(&x)
+ista async fn lendsToADeclared():
+  let xs = [10]
+  _ = await starting(&xs[0])
+  #~^ 5307 `xs[0]`
+
+trait Mutator:
+  ista fn mutate(self: Self, x: &Int) -> Future<Int, Ista>
+struct M {}
+ista async fn mutate(self: M, x: &Int) -> Int:
+  x += 1
+  x
+ista async fn lendsToARequirement():
+  let xs = [10]
+  const m: any(Mutator) = M
+  _ = await m.mutate(&xs[0])
+  #~^ 5307 `xs[0]`
+
+struct Bag { values: Map<String, Int> }
+fn op_index(self: Bag, key: String) -> Int:
+  self.values[key]
+ista async fn laterSet() -> Unit:
+  ()
+ista fn op_setIndex(self: &Bag, key: String, value: Int) -> Future<Unit, Ista>:
+  _ = (self, key, value)
+  laterSet()
+ista async fn setsThroughAFuture():
+  let bag = Bag{values: [:]}
+  bag["a"] = 1
+  #~^ 5306 `bag["a"]`
+
+fn takesIsta(f: ista async fn() -> Int): ()
+fn liveIntoIsta(g: live async fn() -> Int):
+  takesIsta(g)
+  #~^ 5001 `g`
+
+fn takesIstaOptional(f: ista async fn() -> Int?): ()
+fn liveIntoIstaOptional(g: live async fn() -> Int):
+  takesIstaOptional(g)
+  #~^ 5001 `g`
+
+ista fn takesIstaFuture(f: Future<Int, Ista>): ()
+live fn liveFutureIntoIsta(g: Future<Never, Live>):
+  takesIstaFuture(g)
+  #~^ 5001 `g`

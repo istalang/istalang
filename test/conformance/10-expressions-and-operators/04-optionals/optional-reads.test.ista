@@ -1,0 +1,41 @@
+#@ from: ts conformance/expressions/optionalChaining, ts conformance/expressions/nullishCoalescing
+# The optional operators at run time (§10.4): `?->` reads behind an optional shared struct, `f?.(x)`
+# calls an optional function and `xs?.[i]` indexes an optional container, evaluating their
+# arguments only when there is one; `!` panics with "Force-unwrapped none." on none; `x!=y` is
+# `x != y`; `(a?).b` propagates first, then reads; and a difference over a boxed type keeps its
+# presence test.
+
+import assertEq, expectPanic, Suite, Test, test from '/std/testing'
+import (Node, nextValue, optionalCalls, forced, scansAsNotEqual, Box, propagateThenRead, boxedDifference) from './optional-reads-cases'
+
+ista async fn forcedNone() -> String:
+  await expectPanic(async fn(): forced(none))
+
+@Suite{"optional reads"}
+fn suite() -> Array<Test>: [
+  test(
+    "?-> reads behind an optional shared struct, none where there is none"
+    fn(): assertEq([nextValue(new Node{value: 1, next: new Node{value: 2, next: none}}), nextValue(new Node{value: 1, next: none})], [2, none])
+  )
+  test(
+    "f?.(x) and xs?.[i] evaluate their argument and index where there is one"
+    fn(): assertEq(optionalCalls(fn(n: Int) -> Int: n + 1, [7]), (2, 7, ["call", "index"]))
+  )
+  test(
+    "f?.(x) and xs?.[i] evaluate neither argument nor index on none"
+    fn(): assertEq(optionalCalls(none, none), (none, none, []))
+  )
+  test(
+    "! panics with \"Force-unwrapped none.\" on none"
+    async fn(): assertEq(await forcedNone(), "Force-unwrapped none.")
+  )
+  test("x!=y scans as x != y", fn(): assertEq([scansAsNotEqual(1, 2), scansAsNotEqual(3, 3)], [true, false]))
+  test(
+    "(a?).b propagates none first, then reads b"
+    fn(): assertEq([propagateThenRead(Box{v: 4}), propagateThenRead(none)], [5, none])
+  )
+  test(
+    "a difference over a boxed type keeps its presence test"
+    fn(): assertEq([boxedDifference(none), boxedDifference("here")], ["absent", "here"])
+  )
+]

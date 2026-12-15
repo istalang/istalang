@@ -1,0 +1,46 @@
+# A loop's head joins what its turns bring back.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+type Stage = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h"
+
+fn fInSettles(n: Int) -> String:
+  let x: Stage = "a"
+  let y: Int? = 0
+  for j in [1]:
+    y += j
+  let i = 0
+  while i < n:
+    if x == "a": x = "b"
+    elif x == "b": x = "c"
+    elif x == "c": x = "d"
+    elif x == "d": x = "e"
+    elif x == "e": x = "f"
+    elif x == "f": x = "g"
+    elif x == "g": x = "h"
+    i += y
+  x
+
+ista async fn settlesChainLongerThanHeadMay() -> String:
+  fInSettles(6)
+
+fn fInRuns() -> Int:
+  let x: Int? = 0
+  for i in [1, 2]:
+    x += i
+  x
+
+ista async fn runsChecked() -> String:
+  `${fInRuns()}`
+
+@Suite{"narrowing-loop-turns"}
+fn suite() -> Array<Test>: [
+  test(
+    "settles a chain longer than its head may widen, that loop alone forgetting what it changes"
+    async fn(): assertEq(await settlesChainLongerThanHeadMay(), "g")
+  )
+  test(
+    "runs as checked"
+    async fn(): assertEq(await runsChecked(), "3")
+  )
+]

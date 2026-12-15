@@ -1,0 +1,23 @@
+# a union with its own function
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+# compares as the member it holds, wherever it came from
+trait Describe { fn describe(self: Self) -> String }
+fn describe(self: Int) -> String: "int"
+fn describe(self: String) -> String: "str"
+fn describe(self: Int?) -> String: "maybe"
+fn compared(m: Int?, i: Int) -> Bool:
+  const a: any(Describe) = m
+  const b: any(Describe) = i
+  a == b
+ista async fn comparesAsMemberItHolds() -> Bool:
+  compared(5, 5)
+
+@Suite{"a union with its own function"}
+fn suite() -> Array<Test>: [
+  test(
+    "compares as the member it holds, wherever it came from"
+    async fn(): assertEq(await comparesAsMemberItHolds(), true)
+  )
+]

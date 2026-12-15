@@ -1,0 +1,26 @@
+# a union with its own function
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+# keys a map as the member it holds, wherever it came from
+trait Describe { fn describe(self: Self) -> String }
+fn describe(self: Int) -> String: "int"
+fn describe(self: String) -> String: "str"
+fn describe(self: Int?) -> String: "maybe"
+fn keyed(m: Int?, i: Int) -> Int:
+  const a: any(Describe) = m
+  const b: any(Describe) = i
+  let counts: Map<any(Describe), Int> = [:]
+  counts[a] = 1
+  counts[b] = 2
+  counts.size()
+ista async fn keysMapAsMemberIt() -> Int:
+  keyed(5, 5)
+
+@Suite{"a union with its own function"}
+fn suite() -> Array<Test>: [
+  test(
+    "keys a map as the member it holds, wherever it came from"
+    async fn(): assertEq(await keysMapAsMemberIt(), 1)
+  )
+]

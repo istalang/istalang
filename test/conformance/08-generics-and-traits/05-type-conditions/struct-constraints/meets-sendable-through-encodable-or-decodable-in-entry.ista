@@ -1,0 +1,8 @@
+# a trait implied by another
+
+import Encodable, Decodable from '/std/json'
+
+# meets Sendable through Encodable or Decodable, in an entry and in a case variable
+fn needSendable<S: { a: Sendable }>(s: S): ()
+fn fromEncodable<S: { a: Encodable }>(s: S): needSendable(s)
+fn fromDecodable<S: { a: Decodable }>(s: S): needSendable(s)

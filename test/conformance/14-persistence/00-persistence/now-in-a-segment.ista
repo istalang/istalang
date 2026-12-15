@@ -1,0 +1,16 @@
+#@ outcome: true
+# In ista code, now() is the time its segment started, so every call within one segment sees the
+# same time however long the segment runs (§14). A whole program, so the real-time sweep runs it on
+# a clock that moves while the segment spins.
+
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
+
+live async fn main() -> Bool: await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> Bool:
+  const before = time.now()
+  let spun = 0
+  for i in 0..300000: spun += i % 7
+  const after = time.now()
+  before == after and spun > 0

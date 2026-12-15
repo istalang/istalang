@@ -39,3 +39,12 @@ fn hello(a: Int, b: String = "x") -> Int: a
 ista async fn shorter():
   const shortMock = mock<(Int,), Int>(hello, fn(a: Int): a)
   #~^ 5954 `hello`
+
+fn foo(a: Int, b: String = "hello") -> Int: a
+
+# Named at a type leaving `b` out, the replacement would get an argument it doesn't take.
+fn rep(a: Int, c: Int = 100) -> Int: a * c
+
+ista async fn shorterThanItsReplacement():
+  const registration = mock<(Int,), Int>(foo, rep)
+  #~^ 5954 `foo`
