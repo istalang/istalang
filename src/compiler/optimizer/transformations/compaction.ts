@@ -5,11 +5,11 @@
  * allocates them, some of which code it drops never writes.
  */
 
-import { instruction as instructionSchema } from '../../definition/instructions/instruction.ts';
-import { referencesIn } from '../../definition/references.ts';
-import { withRegisters } from '../../definition/tables/code-edits.ts';
-import type { CodeFunction, RegisterEntry } from '../../definition/tables/functions.ts';
-import { unreachable } from '../../foundation/structures/unreachable.ts';
+import { instruction as instructionSchema } from '../../../definition/instructions/instruction.ts';
+import { referencesIn } from '../../../definition/references.ts';
+import { withRegisters } from '../../../definition/tables/code-edits.ts';
+import type { CodeFunction, RegisterEntry } from '../../../definition/tables/functions.ts';
+import { unreachable } from '../../../foundation/structures/unreachable.ts';
 
 /** `code` with its registers renumbered (the banner); `code` itself where none moves. */
 export function withCompactRegisters(code: CodeFunction): CodeFunction {

@@ -1,7 +1,7 @@
 /**
  * The checker through the coordinator, with the real prelude: one invalid case per rule, each
  * reporting its code over the text it explains; valid programs reporting nothing; the spec's and
- * the guide's module examples checking clean (totality: check-totality.test.ts).
+ * the guide's module examples checking clean (totality: check-totality.sweep.test.ts).
  *
  * Each module example is checked on its own, but §20.1's, which make one program together and are
  * checked joined. The examples that don't check clean yet are listed by section and place in it,

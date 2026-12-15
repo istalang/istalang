@@ -407,7 +407,7 @@ export class FlowWriter {
    * Goes on to `block`: the next pass where it is a field loop's top. Going back to a block written
    * already closes a loop, whose next turn starts with none of this turn's temporaries, so they are
    * let go of first: overwriting a register ends nothing. A jump to the block written next stays,
-   * which the optimizer deletes (compiler/optimizer/jumps.ts).
+   * which the optimizer deletes (compiler/optimizer/transformations/jumps.ts).
    */
   goTo(block: BlockId, span: AnchoredSpan): void {
     const target = this.#layout.towards(this.#block, block);

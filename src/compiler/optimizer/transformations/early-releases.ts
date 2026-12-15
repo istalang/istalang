@@ -9,11 +9,11 @@
  * label). Its timing shows only where `d` may reach a disposable (§16), which stays put.
  */
 
-import { type Instruction, operandsOf } from '../../definition/instructions/instruction.ts';
-import type { Register } from '../../definition/operands.ts';
-import { editedCode } from '../../definition/tables/code-edits.ts';
-import type { CodeFunction } from '../../definition/tables/functions.ts';
-import type { EntryFacts } from './entry-facts.ts';
+import { type Instruction, operandsOf } from '../../../definition/instructions/instruction.ts';
+import type { Register } from '../../../definition/operands.ts';
+import { editedCode } from '../../../definition/tables/code-edits.ts';
+import type { CodeFunction } from '../../../definition/tables/functions.ts';
+import type { EntryFacts } from '../entry-facts.ts';
 import { withoutReleases } from './releases.ts';
 
 /** A let-go moved above the write it stood after: from the let-go at `from`, of `register`, to `to`. */

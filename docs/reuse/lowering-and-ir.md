@@ -101,7 +101,7 @@ tags: [reuse, lowering, definition, ir, instructions]
 
 ### Add an optimization
 
-1. Write it as one transformation of a code entry in `src/compiler/optimizer/`, `(code, facts) => code`, editing only through `editedCode`/`withRegisters` and reading `EntryFacts` (`entry-facts.ts`), which keeps its pinned and observable registers out of every edit.
+1. Write it as one transformation of a code entry in `src/compiler/optimizer/transformations/`, `(code, facts) => code`, editing only through `editedCode`/`withRegisters` and reading `EntryFacts` (`entry-facts.ts`), which keeps its pinned and observable registers out of every edit.
 2. List it in the optimizer's order of transformations (`src/compiler/optimizer/index.ts`), which alone knows the order.
 3. Test it on hand-written code in `optimizer.test.ts`, the verifier finding nothing in what it gives; the sweep's `optimizing` row holds it to the unoptimized program over the corpus.
 

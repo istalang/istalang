@@ -8,10 +8,10 @@
  * `emptyBefore`, which the ownership verifier's states hold (test/sweep skipped-let-gos).
  */
 
-import { emptyBefore } from '../../definition/analysis/empty-registers.ts';
-import { editedCode } from '../../definition/tables/code-edits.ts';
-import type { CodeFunction } from '../../definition/tables/functions.ts';
-import type { EntryFacts } from './entry-facts.ts';
+import { emptyBefore } from '../../../definition/analysis/empty-registers.ts';
+import { editedCode } from '../../../definition/tables/code-edits.ts';
+import type { CodeFunction } from '../../../definition/tables/functions.ts';
+import type { EntryFacts } from '../entry-facts.ts';
 import { withoutReleases } from './releases.ts';
 
 /** `code` with each let-go and epilogue less the registers it finds empty. */

@@ -3,10 +3,10 @@
  * let-go left naming none goes, which falls through; a `return` stays, releasing what is left.
  */
 
-import { effectOf } from '../../definition/instructions/effects.ts';
-import type { Instruction } from '../../definition/instructions/instruction.ts';
-import type { Register } from '../../definition/operands.ts';
-import type { CodeFunction } from '../../definition/tables/functions.ts';
+import { effectOf } from '../../../definition/instructions/effects.ts';
+import type { Instruction } from '../../../definition/instructions/instruction.ts';
+import type { Register } from '../../../definition/operands.ts';
+import type { CodeFunction } from '../../../definition/tables/functions.ts';
 
 /** `subject` of `code` less its releases of the registers `drops` says; itself where none. */
 export function withoutReleases(

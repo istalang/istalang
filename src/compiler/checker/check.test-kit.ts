@@ -1,9 +1,7 @@
 /**
  * Checking a module as tests write it: `main.ista`, or another of several, beside the std modules,
  * its diagnostics read as codes over the text they explain, a statement placed in a function with a
- * few parameters to use, and the types a function's parameters are checked as. The std modules are
- * checked once per test file (compile.test-kit.ts `checkedAfterStd`), since checking a module reads
- * the bodies of the std functions it calls (static lifetimes' summaries).
+ * few parameters to use, and the types a function's parameters are checked as.
  */
 
 import { reportedIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
@@ -12,7 +10,7 @@ import type { Persistence } from '../../foundation/language/well-known/marks.ts'
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { type Span, textOf } from '../../foundation/text/span.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
-import { checkedAfterStd, diagnosedAt } from '../compile.test-kit.ts';
+import { diagnosedAt } from '../compile.test-kit.ts';
 import type { ModuleId } from '../program/module-ids.ts';
 import { idOf } from '../program/program.test-kit.ts';
 import type { Program } from '../program/program.ts';
@@ -22,7 +20,7 @@ import { isModuleDirective } from '../syntax/declarations/module-directives.ts';
 import type { SyntaxNode, SyntaxTree } from '../syntax/tree/index.ts';
 import { extentIn, nodesUnder } from '../syntax/tree/traversal.ts';
 import { isWrittenType } from '../syntax/types/readings.ts';
-import type { Checker } from './check.ts';
+import { type Checker, checkProgram } from './check.ts';
 import { checkerDiagnostics } from './diagnostics/index.ts';
 import type { DecidedWording } from './diagnostics/patterns.ts';
 import { itemHolding } from './lookup/holders.ts';
@@ -57,7 +55,6 @@ export function relatedReported(text: string): readonly (readonly string[])[] {
 /** `text` as module `main.ista`, checked after the std: its source and diagnostics. */
 function diagnosedMain(text: string) {
   const program = stdProgramOf({ 'main.ista': text });
-  checkedAfterStd(program);
   return diagnosedAt(program, 'main.ista');
 }
 
@@ -88,7 +85,6 @@ export function reportedCodes(text: string): readonly number[] {
 /** Everything reported for module `key` of `files`, beside the std modules. */
 export function reportedAt(key: string, files: Readonly<Record<string, string>>) {
   const program = stdProgramOf(files);
-  checkedAfterStd(program);
   const { source, diagnostics } = diagnosedAt(program, key);
   return reportedIn(source, diagnostics);
 }
@@ -102,7 +98,7 @@ export function reportedAt(key: string, files: Readonly<Record<string, string>>)
  */
 export function unexplainedErrorTypes(text: string): readonly string[] {
   const program = stdProgramOf({ 'main.ista': text });
-  const checker = checkedAfterStd(program);
+  const checker = checkProgram(program);
   const { source, diagnostics } = diagnosedAt(program, 'main.ista');
   const module = idOf('main.ista');
   const tree = program.modules.get(module)?.tree;
@@ -197,7 +193,7 @@ function itemsNamedIn(
  */
 export function reportedAskedBackwards(text: string) {
   const program = stdProgramOf({ 'main.ista': text });
-  const checker = checkedAfterStd(program);
+  const checker = checkProgram(program);
   if (!(checker instanceof ProgramChecker)) {
     return unreachable('checkProgram makes a ProgramChecker.');
   }

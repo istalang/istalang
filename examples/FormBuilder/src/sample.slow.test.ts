@@ -7,7 +7,7 @@
  * - The user's journey is the acceptance of the renderer: an invalid submit shows errors, every
  *   edit shows a new tree, and a valid submit ends the run with the value `order-demo` serves.
  * - Fields are found by label, never by node key, so a form's regenerated keys don't break the test;
- *   the demos' hosts (examples.test.ts) keep the key-level contract.
+ *   the demos' hosts (examples.slow.test.ts) keep the key-level contract.
  */
 
 import { spawnSync } from 'node:child_process';

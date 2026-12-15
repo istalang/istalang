@@ -8,7 +8,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { slowTestTimeout } from '../../../../../../test/timeouts.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
-import { checkedAfterStd } from '../../../../compile.test-kit.ts';
+
 import { compileProgram, diagnose } from '../../../../compile.ts';
 import { programModule } from '../../../../program/modules.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
@@ -85,7 +85,6 @@ describe('a program the checker accepts', () => {
     fc.assert(
       fc.property(typeBuilt, typeBuilt, dataBuilt, (a, b, data) => {
         const program = stdProgramOf({ main: programText(a, b, data) });
-        checkedAfterStd(program);
         const errors = [...diagnose(program).values()]
           .flatMap(({ diagnostics }) => diagnostics)
           .filter((diagnostic) => diagnostic.severity === 'error');
