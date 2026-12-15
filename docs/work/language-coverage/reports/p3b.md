@@ -49,7 +49,7 @@ QA:           VERDICT: pass. VIOLATIONS None. E2E TESTS ADDED None. Checked: ch0
               Recheck: pass, recorded. Finding: the merge (4925ec0da) dropped the variant block-form
               marker (5139, `const v: Verdict = Rejected:` + body); QA restored it as
               05-declarations/03-enums/invalid-variant-blocks.ista (2ddd4a157), checked to fail on a
-              wrong code. Other marker-count drops are cases moved, not lost.
+              wrong code; folded into invalid-calls.ista on the reviewer's nit (b70eb7593), approved. Other marker-count drops are cases moved, not lost.
 REVIEW:       First pass, changes required: (1) overload-choice.ista unrolled the order permutations by
               hand (582 lines) — fix: each case once, order independence a generator/property; (2) moved
               files sat beside P1a's in p3b's own sections, with exact duplicates (`[a twice(1)]` 5642,
@@ -59,7 +59,8 @@ REVIEW:       First pass, changes required: (1) overload-choice.ista unrolled th
               ported literally. Recheck 1: approve, nit (itemsOf re-parsed with a regex; use the
               parser). Recheck 2: changes — spanIn gives a function its header only, so the property
               tested nothing; use extentIn, and guard that the items in declared order report what the
-              module does. Recheck 3 (ac7aa4c86): approve.
+              module does. Recheck 3 (ac7aa4c86): approve. Recheck 4 (2ddd4a157): approve,
+              nit: fold the block cases into invalid-calls.ista (done). Recheck 5 (b70eb7593): approve.
 RISK:         Merge conflicts on uncovered-codes.ts hunks with other P3 branches. The formatter round
               trip treats `-> struct { … }` vs `{ … }` as a tree change, so write the canonical form.
               proposal-20-behaviour's fast-check property is slow under load.
