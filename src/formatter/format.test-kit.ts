@@ -17,13 +17,13 @@ import {
 import { bodyOf, type SyntaxNode, type SyntaxTree } from '../compiler/syntax/tree/index.ts';
 import { extentIn, nodesUnder } from '../compiler/syntax/tree/traversal.ts';
 import { dump, dumpViewed } from '../compiler/syntax/tree/tree.test-kit.ts';
-import { bareOperandOf, fieldsKindOf } from '../compiler/syntax/types/conditions.ts';
-import { isUnnamedType } from '../compiler/syntax/types/nested-positions.ts';
+import { fieldsKindOf } from '../compiler/syntax/types/conditions.ts';
 import { namedTypeText } from '../compiler/syntax/types/readings.ts';
 import type { FieldDeclaration } from '../compiler/syntax/types/structs.ts';
 import { simplifiedImportOf } from '../foundation/language/names/import-paths.ts';
 import { lineMapOf, splitLines } from '../foundation/text/line-map.ts';
 import { textOf } from '../foundation/text/span.ts';
+import { asksNothing } from './declarations.ts';
 import { isStructShaped } from './expressions/struct-values.ts';
 import { formatTree } from './format.ts';
 import { nodesInBrackets } from './layout/brackets.ts';
@@ -125,11 +125,8 @@ function asFormatted(tree: SyntaxTree, node: SyntaxNode): SyntaxNode {
   if (node.kind === 'KeyofType') {
     return { ...node, form: 'call' };
   }
-  if (node.kind === 'TypeBinder' && node.condition !== undefined) {
-    const operand = bareOperandOf(node.condition);
-    if (operand !== undefined && isUnnamedType(operand)) {
-      return { ...node, condition: undefined };
-    }
+  if (node.kind === 'TypeBinder' && node.condition !== undefined && asksNothing(node.condition)) {
+    return { ...node, condition: undefined };
   }
   const requirement = getterRequirementOf(tree, node);
   if (requirement !== undefined) {
