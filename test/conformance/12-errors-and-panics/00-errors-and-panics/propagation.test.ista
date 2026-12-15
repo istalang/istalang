@@ -100,7 +100,7 @@ fn suite() -> Array<Test>: [
   test("gives back a generic optional's present value", fn(): assertEq(echo<Int?>(9), 9))
   test(
     "returns none from a function whose result is None"
-    fn(): assertEq(absent<None>(none) is None, true)
+    fn(): assertEq(absent<None>(none), none)
   )
   test(
     "gives back each present alternative of a union holding None"
