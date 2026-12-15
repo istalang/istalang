@@ -97,7 +97,7 @@ describe('a lockfile', () => {
         }),
         { numRuns: 30 },
       );
-      // Compiles a lockfile each run: program after program, the slow tier's kind of work.
+      // Compiles a lockfile each run: program after program, the long limit's kind of work.
     },
     slowTestTimeout,
   );

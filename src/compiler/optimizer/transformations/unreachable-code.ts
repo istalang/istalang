@@ -4,10 +4,10 @@
  * no label kept moves.
  */
 
-import { successorsOf } from '../../definition/instructions/instruction.ts';
-import { editedCode } from '../../definition/tables/code-edits.ts';
-import type { CodeFunction } from '../../definition/tables/functions.ts';
-import { nodesReachedFrom } from '../../foundation/structures/graphs/reachable.ts';
+import { successorsOf } from '../../../definition/instructions/instruction.ts';
+import { editedCode } from '../../../definition/tables/code-edits.ts';
+import type { CodeFunction } from '../../../definition/tables/functions.ts';
+import { nodesReachedFrom } from '../../../foundation/structures/graphs/reachable.ts';
 
 /** `code` less what no path from its start reaches. */
 export function withoutUnreachableCode(code: CodeFunction): CodeFunction {

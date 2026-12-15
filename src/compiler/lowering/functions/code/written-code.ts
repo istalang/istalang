@@ -4,7 +4,7 @@
  *
  * - **Placing** turns each label into the position of the instruction after it, refusing a label
  *   jumped to and never placed, a bug in lowering. Every jump written stays, one to the next
- *   instruction too: the optimizer deletes those (compiler/optimizer/jumps.ts).
+ *   instruction too: the optimizer deletes those (compiler/optimizer/transformations/jumps.ts).
  * - **Written code is only appended to;** what it drops once written (`DroppedCode`), the passes
  *   of a field loop run at run time but its first (flow/field-loops/), their code and their own
  *   registers, is left out where the code is read and when it is finished, a pure step over it, so

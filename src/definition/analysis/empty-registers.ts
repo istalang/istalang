@@ -1,7 +1,8 @@
 /**
  * Which registers each instruction may find owning (`mayOwning`), and so which a let-go finds empty
- * (`emptyBefore`), for the optimizer to drop (compiler/optimizer/exact-releases.ts): most let-gos
- * lowering writes at a scope's end are of registers a move at their last use emptied already.
+ * (`emptyBefore`), for the optimizer to drop
+ * (compiler/optimizer/transformations/exact-releases.ts): most let-gos lowering writes at a scope's
+ * end are of registers a move at their last use emptied already.
  *
  * - **The verifier's effects** (../instructions/effects.ts `effectOf`), as a per-register flag
  *   (./forward.ts `mayFlagged`): whether a register may own, joined by union. The verifier's full states cost a

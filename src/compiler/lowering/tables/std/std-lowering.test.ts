@@ -13,7 +13,7 @@ import { isError } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import type { Checker } from '../../../checker/check.ts';
-import { checkedAfterStd } from '../../../compile.test-kit.ts';
+import { checkProgram } from '../../../checker/check.ts';
 import { diagnose, mainOf, suitesOf } from '../../../compile.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import { lower, lowerTests } from '../../lower.ts';
@@ -112,7 +112,7 @@ const checkers = new Map<Subject, Checker>();
 function checkerOf(subject: Subject): Checker {
   return memo(checkers, subject, () => {
     const program = stdProgramOf(subject.files);
-    const checker = checkedAfterStd(program);
+    const checker = checkProgram(program);
     const errors = [...diagnose(program).values()].flatMap(({ diagnostics }) =>
       diagnostics.filter(isError).map(({ message }) => message),
     );
