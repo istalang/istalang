@@ -1,0 +1,3 @@
+# An extern of the same short name as `externs-a.ista`'s, bound apart by its module's path (§13.1).
+
+extern fn chargeCard(id: String, amount: Int) -> Int

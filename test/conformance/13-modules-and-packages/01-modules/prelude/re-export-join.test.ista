@@ -1,0 +1,12 @@
+# A function imported under its public spelling in the source module joins the prelude's overloads
+# of its name (§13.1), a re-export's public name included.
+
+import assertEq, Suite, Test, test from '/std/testing'
+import length from './api'
+
+fn size(xs: Array<Int>) -> Int: length(xs)
+
+@Suite{"a re-export joining the prelude"}
+fn suite() -> Array<Test>: [
+  test("keeps the prelude's overloads of its public name", fn(): assertEq(size([1, 2]), 2))
+]

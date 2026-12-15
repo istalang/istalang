@@ -1,0 +1,3 @@
+# Re-exports `fail` as `panic`, a prelude name (§13.1).
+
+export fail as panic from './fail'
