@@ -225,3 +225,12 @@ scope without moving the forms library out of `examples/`; C5 keeps qualificatio
   union precisely means rewriting ~1,500 lines of an example's generator for no checked gain.
 - **Alternative:** make `form-spec.ts` a module, type-check the generator, rewrite it over the precise types.
 - **Shows in:** plan.md § P8.
+
+## Test builds keep the whole build's starts (P7's question)
+
+- **Decided:** `ista test` builds lower the starts a whole build lists, so `runtime.keyOf` answers in tests as in the
+  build a host runs.
+- **Why:** a test build listed no starts, so every library calling `keyOf` panicked in its own suites; code must
+  behave the same under test as deployed.
+- **Cost:** test builds lower every startable function's wrappers.
+- **Shows in:** P7.
