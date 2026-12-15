@@ -1,0 +1,37 @@
+# Argument-dependent lookup finds a function only for a call (§13.1): a bare function of an
+# argument's home is out of scope; a call through a namespace looks only in it; an import renamed
+# resolves to its own overloads in both call forms; an expected function type chooses only among
+# visible declarations; an extern struct is nominal, a built-in alias its primitive.
+
+import * as strings, length as measure, String as Text from '/std/strings'
+
+extern struct Other
+
+fn bareHome() -> fn(String) -> String: trim
+#~^ 4000 `trim`
+
+fn notString(xs: Array<Int>): strings.length(xs)
+#~^ 5001 `xs`
+
+fn notArray() -> fn(Array<Int>) -> Int: strings.length
+#~^ 5001 `strings.length`
+
+fn wrong(xs: Array<Int>): measure(xs)
+#~^ 5001 `xs`
+
+fn alsoWrong(xs: Array<Int>): xs.measure()
+#~^ 5214 `measure`
+
+fn same(x: Text) -> String: x
+
+fn only(x: Other) -> String: x
+#~^ 5001 `x`
+
+fn format(): strings.format(self: "abc")
+#~^ 5118 `self`
+
+fn graphemes(): strings.graphemes(self: "abc")
+#~^ 5118 `self`
+
+fn utf16Length(): strings.utf16Length(self: "abc")
+#~^ 5118 `self`

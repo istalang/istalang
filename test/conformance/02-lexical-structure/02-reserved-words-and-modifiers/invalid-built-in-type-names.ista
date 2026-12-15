@@ -1,0 +1,8 @@
+# The built-in types' names are no keywords, but only the standard primitive declarations may use
+# their own names (§2.2).
+
+struct String { text: Int }
+#~^ 4019 `String`
+
+enum Never { Ever }
+#~^ 4019 `Never`
