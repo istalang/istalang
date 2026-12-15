@@ -102,6 +102,14 @@ export function enclosed(
   return enclosedDoc(printer, owner, brackets, printer.print(inner));
 }
 
+/** A name a module or a type qualifies, its parts printed joined by `.`, never broken. */
+export function qualified(printer: Printer, path: readonly SyntaxNode[]): builders.Doc {
+  return builders.join(
+    '.',
+    path.map((name) => printer.print(name)),
+  );
+}
+
 /**
  * `inner`, printed already, between `open` and `close`, as `enclosed` prints one item: for what
  * stands inside as several nodes, as `any(A & B)`'s traits do.

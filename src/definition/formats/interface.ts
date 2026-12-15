@@ -7,9 +7,11 @@
  * - **Types travel structured** (`KeyType`, definition/keys/extern-key.ts), never as key text a host
  *   would parse again; a JSON Schema alone loses a type's arguments (`Table<Balance>` is `{_key}` as
  *   JSON), so every named type a listed type mentions has its schema in `types`.
- * - **Schemas** are JSON Schema (2020-12) of what each type's codecs write and read (§17.4),
- *   `{"$ref": "#/$defs/<key>"}` naming a type in `types`, which a reader gives as a schema's
- *   `$defs` to validate with it.
+ * - **Schemas** are JSON Schema (2020-12) of a type's JSON the way it crosses (§17.4): what the
+ *   program reads, a start's parameters and an extern's result, as its codecs read it; what it
+ *   writes, a start's result and an extern's parameters, as they write it. `{"$ref":
+ *   "#/$defs/<key>"}` names a type in `types` of the same direction, which a reader gives as the
+ *   schema's `$defs` to validate with it.
  * - **A constant's value** is its §17.4 JSON, every function in it written as its start key, with
  *   where each JSON pointer into it is written in source.
  * - Locations are `<module>:<line>:<column>`, one-based, as traces write them.
@@ -78,14 +80,12 @@ const typed = z.strictObject({ type: keyType, schema });
 
 const parameter = z.strictObject({ name: z.string(), type: keyType, schema });
 
-/** A tool annotation (§9) on a declaration: its type's qualified name and its value as JSON. */
-const annotation = z.strictObject({ type: z.string(), value: jsonValue });
+/** A tool annotation (§9) on a declaration: its type and its value as JSON. */
+const annotation = z.strictObject({ type: keyType, value: jsonValue });
 
 const start = z.strictObject({
   key: z.string(),
-  /** Where a host's call runs it (§17.3): a run of its own, or a context. */
-  runs: z.enum(['run', 'context']),
-  /** Its kind, `live` or `ista`; null for an unmarked function. */
+  /** Its kind, `live` or `ista`, which says where a host's call runs it (§17.3); null for an unmarked function. */
   mark: persistence.nullable(),
   async: z.boolean(),
   parameters: z.array(parameter),
@@ -120,7 +120,11 @@ const programInterface = z.strictObject({
   program: z.string(),
   /** Each mount the program reads a package at (§13.2), with the package's name and version. */
   packages: z.record(z.string(), z.strictObject({ name: z.string(), version: z.string() })),
-  types: z.record(z.string(), schema),
+  /** The schema of every named type a listed type mentions, by key, as it is read and as it is written. */
+  types: z.strictObject({
+    read: z.record(z.string(), schema),
+    write: z.record(z.string(), schema),
+  }),
   starts: z.array(start),
   externs: z.array(extern),
   constants: z.record(z.string(), constant),

@@ -42,8 +42,9 @@ extern fn version() -> String
 
 # The key a host calls `f` by (§17.3), read off the value itself, so a function kept in a field of
 # a wider function type keeps it: a top-level function's, or the lambda's a top-level constant
-# holds; none for any other function, a lambda capturing values or a local one, and for a value
-# that is no function. It is generic over the value, never its parameters and result: a call's
+# holds, among the starts the program was built with, so a build naming its starts (`--start`)
+# gives none for every other; none for any other function, a lambda capturing values or a local
+# one, and for a value that is no function. It is generic over the value, never its parameters and result: a call's
 # type arguments are its caller's data (§9.1), and a function value is simple data whatever it
 # returns, so ista code takes a live function's key.
 fn keyOf<F>(f: F) -> String?:

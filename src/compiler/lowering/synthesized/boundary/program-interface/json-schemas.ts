@@ -1,10 +1,14 @@
 /**
- * The JSON Schema of what a type's codecs write and read (§17.4), for a program's interface
- * (`ista build --interface`): the third reader of a type's derived form, beside the encoder and the
- * decoder, so a schema and a codec never disagree on a key, a tag or what may be missing.
+ * The JSON Schema of what a type's codecs write, or of what they read (§17.4), for a program's
+ * interface (`ista build --interface`): the third reader of a type's derived form, beside the
+ * encoder and the decoder, so a schema and a codec never disagree on a key, a tag or what may be
+ * missing. The two directions differ, so each has its own schemas: a writer writes every key and a
+ * `Float`'s NaN as `null`, a reader does without a key it can default and reads an `@JsonBigInt`
+ * from an integer too.
  *
  * - **Derived codecs** follow the form (checker rules/boundary/json-forms.ts): a struct is an object
- *   of its fields by their JSON keys, the ones a reader can't do without `required`; an enum one
+ *   of its fields by their JSON keys, each `required` as written, only those a reader can't do
+ *   without as read; an enum one
  *   object per variant, tagged by `_type`; a tuple an array of exactly its length; a literal, or a
  *   union of them, its values; a difference its left side's; a host type anything its host gives.
  *   Unknown keys are allowed, since readers ignore them.
@@ -27,7 +31,11 @@ import {
   type WellKnownDeclaration,
   wellKnown,
 } from '../../../../../foundation/language/well-known/index.ts';
-import type { DerivedForm, JsonField } from '../../../../checker/surface/declared/json-form.ts';
+import type {
+  DerivedForm,
+  JsonDirection,
+  JsonField,
+} from '../../../../checker/surface/declared/json-form.ts';
 import { variantTagKey } from '../../../../checker/surface/declared/json-form.ts';
 import { optionalInner } from '../../../../checker/types/identity/identity.ts';
 import { unfolded } from '../../../../checker/types/type/computed-types.ts';
@@ -45,8 +53,11 @@ function keyNameOf({ role, name }: WellKnownDeclaration): string {
   return `${stdModuleId(role)}.${name}`;
 }
 
-/** The std types crossing as their text (§17.4's table), by the name their key spells. */
-const textTypes: ReadonlySet<string> = new Set(
+/**
+ * The std types crossing as their text (§17.4's table), by the name their key spells: those whose
+ * `toJson` is `json.encodeText`, which json-schemas.test.ts holds this list to.
+ */
+export const textTypes: ReadonlySet<string> = new Set(
   [
     wellKnown.decimal,
     wellKnown.regex,
@@ -62,22 +73,24 @@ const jsonKey = keyNameOf(wellKnown.json);
 
 const anything: JsonSchema = {};
 
-/** The schemas of one program's types, each named type written once in `types`. */
+/** The schemas of one program's types in one direction, each named type written once in `types`. */
 export class JsonSchemas {
   readonly #checker: LoweringChecker;
+  readonly #direction: JsonDirection;
   readonly #types = new Map<string, JsonSchema>();
 
-  constructor(checker: LoweringChecker) {
+  constructor(checker: LoweringChecker, direction: JsonDirection) {
     this.#checker = checker;
+    this.#direction = direction;
   }
 
   /** Every named type a schema given so far refers to, by key. */
   get types(): Readonly<Record<string, JsonSchema>> {
-    return Object.fromEntries([...this.#types].sort(([a], [b]) => compareOrdered(a, b)));
+    return Object.fromEntries(this.#types);
   }
 
   /**
-   * The schema of the JSON `type`'s codecs write and read. Every named type its type arguments
+   * The schema of the JSON `type`'s codecs write, or read, as the direction is. Every named type its type arguments
    * name is written in `types` too, though its JSON may hold none of them (a table's handle names
    * its rows' type), since a host reads it there.
    */
@@ -94,7 +107,7 @@ export class JsonSchemas {
   #declared(type: Type, key: KeyType): JsonSchema | undefined {
     const checker = this.#checker;
     if (key.kind === 'primitive') {
-      return primitiveSchemas[key.name];
+      return primitiveSchemas[this.#direction][key.name];
     }
     if (key.kind === 'parameter') {
       return anything;
@@ -174,31 +187,43 @@ export class JsonSchemas {
     const properties: Record<string, JsonSchema> = { ...fixed };
     for (const field of crossing) {
       properties[field.key] =
-        field.codec?.kind === 'bigInt' ? bigIntSchema : this.schemaOf(field.type);
+        field.codec?.kind === 'bigInt' ? bigIntSchemas[this.#direction] : this.schemaOf(field.type);
     }
-    const required = [
-      ...Object.keys(fixed),
-      ...crossing.filter((field) => field.missing.kind === 'required').map(({ key }) => key),
-    ].sort(compareOrdered);
+    const needed =
+      this.#direction === 'write'
+        ? crossing
+        : crossing.filter((field) => field.missing.kind === 'required');
+    const required = [...Object.keys(fixed), ...needed.map(({ key }) => key)].sort(compareOrdered);
     return { type: 'object', properties, required };
   }
 }
 
-/** An `Int` written as the string of its digits (`@JsonBigInt`, §17.4). */
-const bigIntSchema: JsonSchema = { type: 'string', pattern: '^-?[0-9]+$' };
-
-/** The primitives' schemas (§17.4): a `Float` writes NaN and the infinities as `null`. */
-// biome-ignore-start lint/style/useNamingConvention: the keys are language type names.
-const primitiveSchemas: Readonly<Record<string, JsonSchema>> = {
-  Int: { type: 'integer' },
-  Float: { type: ['number', 'null'] },
-  Bool: { type: 'boolean' },
-  String: { type: 'string' },
-  Unit: { type: 'null' },
-  None: { type: 'null' },
-  Never: { not: {} },
+/** An `Int` written as the string of its digits (`@JsonBigInt`, §17.4), read from that or an integer. */
+const digits: JsonSchema = { type: 'string', pattern: '^-?[0-9]+$' };
+const bigIntSchemas: Readonly<Record<JsonDirection, JsonSchema>> = {
+  write: digits,
+  read: { anyOf: [{ type: 'integer' }, digits] },
 };
-// biome-ignore-end lint/style/useNamingConvention: the keys are language type names.
+
+/** The primitives' schemas (§17.4), alike both ways but a `Float`, written NaN and the infinities as `null`. */
+function primitives(float: JsonSchema): Readonly<Record<string, JsonSchema>> {
+  // biome-ignore-start lint/style/useNamingConvention: the keys are language type names.
+  return {
+    Int: { type: 'integer' },
+    Float: float,
+    Bool: { type: 'boolean' },
+    String: { type: 'string' },
+    Unit: { type: 'null' },
+    None: { type: 'null' },
+    Never: { not: {} },
+  };
+  // biome-ignore-end lint/style/useNamingConvention: the keys are language type names.
+}
+
+const primitiveSchemas: Readonly<Record<JsonDirection, Readonly<Record<string, JsonSchema>>>> = {
+  write: primitives({ type: ['number', 'null'] }),
+  read: primitives({ type: 'number' }),
+};
 
 /** A literal type's one value, as its JSON. */
 function literalJson({ value }: LiteralType): JsonSchema {

@@ -59,9 +59,9 @@ describe("an interface's schemas", () => {
       const { written, echo } = await echoed;
       const start = written.starts.find(({ key }) => key.startsWith(`/pkg/main.${name}(`));
       const [parameter] = start?.parameters ?? [];
-      const valid = validator({ ...asObject(start?.result.schema ?? {}), $defs: written.types });
+      const valid = validator(start?.result.schema ?? {}, written.types.write);
       await fc.assert(
-        fc.asyncProperty(admitted(parameter?.schema ?? {}, written.types), async (value) => {
+        fc.asyncProperty(admitted(parameter?.schema ?? {}, written.types.read), async (value) => {
           const out = await echo(start?.key ?? '', value);
           fc.pre(out !== undefined);
           expect(valid(out)).toBe(true);
@@ -124,7 +124,7 @@ describe('the schemas of declared codecs', () => {
   it('admit what each declared codec writes, and refuse a part of another type', async () => {
     const { written, echo } = await echoing(declared);
     const start = written.starts.find(({ key }) => key.startsWith('/pkg/main.echoDeclared('));
-    const valid = validator({ ...asObject(start?.result.schema ?? {}), $defs: written.types });
+    const valid = validator(start?.result.schema ?? {}, written.types.write);
     const out = await echo(start?.key ?? '', declaredSample);
     expect(out).toBeDefined();
     expect(valid(out)).toBe(true);
@@ -137,6 +137,35 @@ describe('the schemas of declared codecs', () => {
 });
 
 /** The interface of the program `main`, built for every function named `echo…`, and a way to start one. */
+describe('the two directions of a schema', () => {
+  it('read admits what a reader does without or reads besides, which write refuses', async () => {
+    const { written } = await echoing(boundary);
+    const start = written.starts.find(({ key }) => key.startsWith('/pkg/main.echoPerson('));
+    const [parameter] = start?.parameters ?? [];
+    const asRead = validator(parameter?.schema ?? {}, written.types.read);
+    const asWritten = validator(start?.result.schema ?? {}, written.types.write);
+    const person = {
+      name: 'a',
+      years: null,
+      id: '12',
+      tags: [],
+      scores: {},
+      pair: [1, true],
+      level: 'low',
+      shape: { _type: 'Empty' },
+    };
+    // `nick` has an initializer, so a reader does without it; `id` is read from an integer too.
+    for (const value of [person, { ...person, id: 12 }]) {
+      expect({ value, read: asRead(value), written: asWritten(value) }).toEqual({
+        value,
+        read: true,
+        written: false,
+      });
+    }
+    expect(asWritten({ ...person, nick: 'n' })).toBe(true);
+  });
+});
+
 async function echoing(main: string): Promise<{
   readonly written: ProgramInterface;
   readonly echo: (key: string, value: unknown) => Promise<unknown>;
@@ -175,9 +204,14 @@ async function echoing(main: string): Promise<{
   return { written: outcome.value, echo };
 }
 
-/** Whether a value meets `schema`, read by zod's JSON Schema reader. */
-function validator(schema: Readonly<Record<string, unknown>>): (value: unknown) => boolean {
-  const read = z.fromJSONSchema(schema as Parameters<typeof z.fromJSONSchema>[0]);
+/** Whether a value meets `schema`, its named types `types`, read by zod's JSON Schema reader. */
+function validator(
+  schema: JsonValue,
+  types: ProgramInterface['types']['read'],
+): (value: unknown) => boolean {
+  const read = z.fromJSONSchema({ ...asObject(schema), $defs: types } as Parameters<
+    typeof z.fromJSONSchema
+  >[0]);
   return (value) => read.safeParse(value).success;
 }
 

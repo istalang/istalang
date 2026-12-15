@@ -1,6 +1,6 @@
 /**
  * Call messages that lead to a fix: a key outside a `keyof` parameter's union names the union and
- * the key (5147), and a bare variant a prelude type shares its name with says to qualify it (5108).
+ * the key (5131), and a bare variant a prelude type shares its name with says to qualify it (5108).
  */
 
 import { describe, expect, it } from 'vitest';

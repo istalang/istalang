@@ -38,7 +38,7 @@ import { tableKey } from '../../tables/keys/names.ts';
 import { convertedIntoAny } from '../../values/into-any.ts';
 import { intoUnion } from '../../values/members/index.ts';
 import { rebuiltAs, tupleOf } from '../../values/struct-values.ts';
-import { changesLayout, partRulesOf } from './layout-changes.ts';
+import { changesLayout, partRulesOf, wrappingOf } from './layout-changes.ts';
 import { convertedFuture, type Rebuilding, rebuilt } from './parts.ts';
 import { splitInto } from './split.ts';
 
@@ -161,15 +161,18 @@ function partsConverted(
   to: Type,
   span: AnchoredSpan,
 ): Register {
-  if (!changesLayout(partRulesOf(context), typed.type, to)) {
-    return typed.register;
-  }
   const from = unfolded(typed.type);
   const target = unfolded(to);
   if (from.kind === 'function' && target.kind === 'function') {
-    return wrappedClosure(context, typed.register, { from, to: target }, span);
+    const entry = wrappingOf(context, from, target);
+    const type = context.tables.types.reference(target);
+    return entry === undefined
+      ? typed.register
+      : closureOf(context, { entry, captures: [typed.register] }, type, span);
   }
-  return convertingCall(context, typed, to, span);
+  return changesLayout(partRulesOf(context), typed.type, to)
+    ? convertingCall(context, typed, to, span)
+    : typed.register;
 }
 
 /** `typed` made a value of `to` by the entry converting their pair (`convertingEntry`). */

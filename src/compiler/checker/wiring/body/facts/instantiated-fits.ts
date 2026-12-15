@@ -13,6 +13,7 @@
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { Checker } from '../../../check.ts';
 import type { FitStep } from '../../../surface/body/checked-fit.ts';
+import { instantiatedPairs } from '../../../surface/body/instantiated-conversions.ts';
 import { numericType } from '../../../surface/declared/literal-forms.ts';
 import { isExact } from '../../../types/fitting/fit/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
@@ -36,12 +37,12 @@ export function instantiatedFits(
     const into = stepInto(made, expected, fitOf);
     return isExact(into.fit) ? [built] : [built, into];
   }
-  const member = fit.into?.member;
-  const reached = member === undefined ? found : concrete(member);
-  const steps = member === undefined ? [] : [stepInto(found, reached, fitOf)];
-  const into = stepInto(reached, expected, fitOf);
+  const steps = instantiatedPairs({ from, to, member: fit.into?.member }, concrete).map((pair) =>
+    stepInto(pair.from, pair.to, fitOf),
+  );
+  const into = steps.at(-1) ?? unreachable('A conversion fits its value into what is expected.');
   const kept = fit.into === undefined ? into : intoUnionAlways(into);
-  return [...steps, kept].filter((step) => !isExact(step.fit));
+  return [...steps.slice(0, -1), kept].filter((step) => !isExact(step.fit));
 }
 
 /**

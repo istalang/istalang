@@ -102,7 +102,7 @@ function casePatternOf(tree: SyntaxTree, parameter: TypeBinder): SyntaxNode | un
 
 /** The generic type, alias or trait `node` names, whose parameters constrain its arguments. */
 function constrainedBy(checker: CheckerContext, module: ModuleId, node: NamedType) {
-  const { entity, members } = namedPathOf(checker.bindings, module, node);
+  const { entity, members } = namedPathOf(checker.bindings, module, node.path);
   const declaration = members.length === 0 && entity?.kind === 'type' ? entity.declaration : null;
   return declaration !== null && isGenericDeclaration(declaration) ? declaration : undefined;
 }

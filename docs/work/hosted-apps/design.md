@@ -48,13 +48,15 @@ Owner: P2 (`target`, no-`main` builds); P3 (ista starts and calling them into co
 
 ## 2. Compile-time function values (P2)
 
-- `ConstantForm`'s function case admits a named function (top-level, non-generic) and lowers it to the closure a
+- `ConstantForm`'s function case admits a named function (top-level or static, with any type arguments it is given,
+  as §5.1 says) and lowers it to the closure a
   body gets for the same name. The constant walk computes function conversions lowering already writes (a plain
   capture-free function widened to an async function type).
 - Annotations: a `constant` place. Tool annotations stand on `const`, `ista const` and extern constants; their
   values go to the Definition's existing `annotations` field on the extern and context-constant entries, and to a
   constant's export.
-- 5026's message reads the §5.1 list from the one place the checker decides it.
+- 5026's message reads the §5.1 list from beside the walk deciding it (`computedValues`); 5021's alike, beside
+  `typeof`'s reading.
 
 ## 3. `runtime.keyOf` and `typeof` (P2)
 
@@ -127,25 +129,32 @@ compilation as the module written beside it. Homes: the interface is built in lo
 writer `json-schemas.ts`, `constant-export.ts`, `constant-leaves.ts`), beside the encoder and decoder; its persisted
 format is `definition/formats/interface.ts` (`istalang-interface` v1); the interface is an optional product of the
 one compilation (`compileProgram(…, describe?)`), and the CLI's build command runs the leaves program. No new layer.
-Named types are `{"$ref": "#/$defs/<key>"}`, with `types` given as `$defs`.
+Named types are `{"$ref": "#/$defs/<key>"}`, with `types.read` or `types.write` given as `$defs`: a schema
+describes its JSON the way it crosses, what the program reads (a start's parameters, an extern's result) as its codecs
+read it, what it writes (a start's result, an extern's parameters, a constant) as they write it (`JsonDirection`).
 
 ```json
 {
   "program": "<program identity>",
   "packages": { "/lib/bpms": { "name": "…/bpms", "version": "0.1.0" } },
-  "types": { "/pkg/balances.Balance": { "type": "object", "properties": { … }, "required": [ … ] } },
-  "starts": [{ "key": "…", "runs": "run|context", "mark": "live|ista|null", "async": true,
+  "types": { "read": { "/pkg/balances.Balance": { "type": "object", "properties": { … }, "required": [ … ] } },
+             "write": { … } },
+  "starts": [{ "key": "…", "mark": "live|ista|null", "async": true,
                "parameters": [{ "name": "params", "type": <KeyType>, "schema": <JSON Schema> }],
                "result": { "type": <KeyType>, "schema": <JSON Schema> },
                "location": "/pkg/request:41:1", "reaches": ["<host extern key>", …] }],
   "externs": [{ "key": "…", "kind": "constant|fn", "mark": "live|null", "async": false, "module": "/pkg/balances",
-                "type": <KeyType>, "schema": <JSON Schema>, "annotations": [ … ], "location": "…" }],
+                "type": <KeyType>, "schema": <JSON Schema>, "annotations": [{ "type": <KeyType>, "value": … }],
+                "location": "…" }],
   "constants": { "/pkg/app.app": { "value": <§17.4 JSON, functions as start keys>, "annotations": [ … ],
                                    "locations": { "<JSON pointer>": "<module:line:col>" } } }
 }
 ```
 
-- A start's kind is its Definition `runs` ('run' | 'context'), exported as `runs` beside `mark`.
+- A start's `mark` decides where a host's call runs it (`ista` in a context, else a run); the Definition stores
+  `runs` for the runtime, the interface doesn't repeat it.
+- The two directions differ: a writer writes every key and a `Float`'s NaN as `null`; a reader does without a key it
+  can default and reads an `@JsonBigInt` from an integer too.
 - An extern struct (`kind: type`) isn't exported: it has no key to bind; its values cross as its host's JSON.
 - `KeyType`: the structured key type the Definition already uses; never re-parsed text.
 - JSON Schema: one walk over the derived JSON forms (`compiler/checker/rules/boundary/json-forms.ts`), the third

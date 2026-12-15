@@ -88,12 +88,12 @@ import { checkedAt } from '../facts/index.ts';
 import { unitsRecorded } from '../facts/recorded-body.ts';
 import { settlingBy } from '../facts/settling.ts';
 import { reportedFit } from '../reported-fits.ts';
-import { BodyLocals, type Here } from '../scopes/body-locals.ts';
+import { BodyLocals } from '../scopes/body-locals.ts';
 import { BodyScopes, closed } from '../scopes/body-scopes.ts';
 import { writtenFieldNames } from '../written-field-names.ts';
 import { WrittenTypes } from '../written-types.ts';
 import { diagnoseBody } from './diagnose.ts';
-import { bodyNarrowing } from './narrowing.ts';
+import { bodyNarrowing, hereOf } from './narrowing.ts';
 import { BodyRoots } from './roots.ts';
 
 export class BodyChecker implements BodyContext {
@@ -142,13 +142,7 @@ export class BodyChecker implements BodyContext {
       this.#records,
     ));
     this.narrowing = bodyNarrowing(checker, module, this, turns);
-    const here = (): Here => {
-      const { frames } = this.functions;
-      const words = this.sugars.here();
-      const facts = this.narrowing.current;
-      return (work) =>
-        words(() => this.functions.within(frames, () => this.narrowing.within(facts, work)));
-    };
+    const here = () => hereOf(this);
     this.locals = new BodyLocals({ checker, module, here });
     this.scopes = new BodyScopes({
       locals: this.locals,

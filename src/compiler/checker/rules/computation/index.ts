@@ -39,6 +39,10 @@ import { fieldlessForm, structForm, variantCall } from './constructors.ts';
 import { computed, fittedBy, itemsOf, type Outcome, pairOf, refused, unknown } from './forms.ts';
 import type { ComputationScope } from './scope.ts';
 
+/** What compile time computes (§5.1), as a message lists it: what `Computation`'s walk takes. */
+export const computedValues =
+  'literals, lambdas, named functions, other constants, and tuples, structs, enum variants, arrays and maps built from them';
+
 /** What compile time makes of `initializer`. */
 export function computeConstant(initializer: Expression, scope: ComputationScope): Outcome {
   return new Computation(scope, new Map()).of(initializer);

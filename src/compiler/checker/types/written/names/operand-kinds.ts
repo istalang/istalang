@@ -48,7 +48,7 @@ export function operandOf(written: WrittenIn, node: TypeNode): Operand | undefin
         ? { kind: 'shape', written: node }
         : { kind: 'type' };
     case 'NamedType':
-      return namedOperandOf(namedPathOf(written.bindings, written.module, node), node);
+      return namedOperandOf(namedPathOf(written.bindings, written.module, node.path), node);
     default:
       return { kind: 'type' };
   }
