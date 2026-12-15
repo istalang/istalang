@@ -144,16 +144,18 @@ interface StaticOptions<T extends OptionableType> {
   items: readonly { value: Literal<T>; label: Prop<string> }[];
 }
 /** Options from rows: `from` yields them (it may call a source), `value` and `label` map each,
- *  with `row` in scope, and `resolve` checks the submitted value. rowType, an Istalang type
- *  name, is needed only to store the picked row (store "snapshot"): the field then holds the
- *  row itself, and `value` only identifies it. With a widget that provides `search`,
- *  `from` reads the typed text as ctx.search. */
+ *  with `row` in scope, and `resolve` checks the submitted value. With a widget that provides
+ *  `search`, `from` reads the typed text as ctx.search. */
 interface RowOptions {
   from: Expr;
   value: Expr;
   label: Expr;
   resolve: Expr;
-  rowType?: string;
+}
+/** Row options of a field storing the picked row (store "snapshot"): the field holds the row
+ *  itself, of `rowType`, an Istalang type name, and `value` only identifies it. */
+interface SnapshotOptions extends RowOptions {
+  rowType: string;
 }
 type Options<T extends FieldType> = T extends OptionableType
   ? StaticOptions<T> | RowOptions
@@ -370,7 +372,11 @@ type FieldData<T extends FieldType, S extends Store> =
 type OptionsSlot<
   T extends FieldType,
   W extends FieldWidgetId,
-> = Widgets[W]['options'] extends 'required' ? { options: Options<T> } : { options?: never };
+> = Widgets[W]['options'] extends 'required'
+  ?
+      | { store?: 'value' | 'none'; options: Options<T> }
+      | (T extends OptionableType ? { store: 'snapshot'; options: SnapshotOptions } : never)
+  : { options?: never };
 
 // ── repeat ──
 type RepeatNode<W extends RepeatWidgetId = RepeatWidgetId> = {

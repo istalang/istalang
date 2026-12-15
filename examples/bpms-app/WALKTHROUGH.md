@@ -193,8 +193,8 @@ or `job` while a data job is out) to operators.
 
 ## 8. Action, page, schedule
 
-- **Action:** the host checks `who`, then calls `adjust(by, args)` in a context of its own. The call's result is
-  `Ok`, or `Err` on a panic (§17.1).
+- **Action:** the host checks `who`, then calls `adjust(by, args)` in a context of its own. The call answers
+  `returned` with what `adjust` returns (`Ok`, or `Err` for a negative count), or `panicked` on a panic (§17.1).
 - **Page:** the host checks `who`, then runs `myBalance(viewer)` on the server as a live run. It returns a `ui.Node`
   tree the host draws, so no page code runs in the browser.
 - **Schedule:** at each `cron` occurrence, the host calls `yearlyReset(at)` in a context keyed by the occurrence; a

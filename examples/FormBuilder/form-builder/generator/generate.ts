@@ -19,8 +19,8 @@
 // its place in the JSON, never as an error in the generated module.
 //
 // The parts: validate.ts (the schema check), document.ts (the JSON read), model.ts (one node per
-// path), emitter.ts and unit-gen.ts (each unit's views), module.ts (the whole module), with
-// widgets.ts and istalang-text.ts beneath them.
+// path), model-types.ts (each unit's model types), emitter.ts and view-gen.ts (each unit's views),
+// module.ts (the whole module), with widgets.ts and istalang-text.ts beneath them.
 //
 //   node generate.ts order.form.json [--library /lib/forms/form-builder] > order.gen.ista
 
