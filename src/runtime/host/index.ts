@@ -67,8 +67,9 @@ export function createRuntime(binding: HostBinding): Runtime {
       );
     }
     requireDefinitionEnvelope(given.bytes);
-    // Stored once, whichever form of the program this runtime took first, so a runtime over the
-    // same store without its built module reads it from there.
+    // Written at its first deploy as a Definition, even after its built module, which writes
+    // nothing, took the identity: a runtime over the same store without the module reads it there.
+    // Once per runtime, as deploying it again changes nothing (deploy.test.ts).
     if (!stored.has(given.hash)) {
       binding.store.writeDefinition(given.hash, given.bytes);
       stored.add(given.hash);

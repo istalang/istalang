@@ -46,6 +46,7 @@ const working = compiledEncoded(
   lines(
     "import * as strings from '/std/strings'",
     "import * as log from '/std/log'",
+    "import Json from '/std/json'",
     'fn sum(n: Int) -> Int:',
     '  if n == 0: 0 else: n + sum(n - 1)',
     'live async fn work(loops: Int, depth: Int, text: String) -> Int:',
@@ -57,6 +58,11 @@ const working = compiledEncoded(
     '  strings.repeat("x", count).utf16Length()',
     'live async fn logged(text: String):',
     '  log.info("note", text)',
+    // Fields whose parts are shared, a tree of 2^n leaves built in n steps.
+    'live async fn loggedShared(n: Int):',
+    '  let shared: Json = 1',
+    '  for _ in 0..n: shared = [shared, clone(shared)]',
+    '  log.info("note", shared)',
     'live async fn main(): return',
   ),
 );
@@ -115,7 +121,7 @@ describe('a budget', () => {
     expect(await ended([10_000, 0, ''], { fuel: 1000 })).toMatchObject({
       kind: 'panicked',
       message: overBudget,
-      trace: expect.stringContaining('/pkg/main:7:'),
+      trace: expect.stringContaining('/pkg/main:8:'),
     });
   });
 
@@ -148,6 +154,11 @@ describe('a budget', () => {
       kind: 'panicked',
       message: overBudget,
     });
+    const shared = await startToEnd(testRuntime({ budget: { fuel: 50_000 } }), working, {
+      function: '/pkg/main.loggedShared(Int)',
+      arguments: [60],
+    });
+    expect(shared).toMatchObject({ kind: 'panicked', message: overBudget });
   });
 
   it('charges joining strings by what it makes, so a doubling repeat runs out', async () => {
@@ -269,5 +280,22 @@ describe("an entry's budget", () => {
       }),
       { numRuns: 20 },
     );
+  });
+
+  it('is refused on a start, a retry and a termination too, leaving the panicked instance as it was', async () => {
+    const test = testRuntime({ budget: { fuel: 10_000 } });
+    const program = test.runtime.deploy(spinning);
+    await program.start('main', {});
+    const panicked = test.runtime.inspect('c').state;
+    const unfit = [{ fuel: Number.NaN }, { snapshotBytes: -1 }, { fuel: 1.5 }];
+    const refused = unfit.flatMap((budget) => [
+      program.start('other', { budget }),
+      test.runtime.retry('c', { budget }),
+      test.runtime.terminate('c', { budget }),
+    ]);
+    for (const call of await Promise.allSettled(refused)) {
+      expect(call).toMatchObject({ status: 'rejected', reason: expect.any(Refusal) });
+    }
+    expect(test.runtime.inspect('c').state).toEqual(panicked);
   });
 });

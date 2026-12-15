@@ -353,7 +353,7 @@ export class DurableWorld implements World {
       return this.#runOf(resident);
     }
     const run = this.#runOf(resident, this.#bind(resident.program.hash));
-    restore(run, committed, readBackCalls(resident, this.#heard));
+    restore(run, committed, readBackCalls(resident, committed, this.#heard));
     return run;
   }
 

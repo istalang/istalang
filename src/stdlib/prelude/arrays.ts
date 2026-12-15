@@ -65,7 +65,7 @@ const changingNatives = (keys: NativeKeys): Natives<NativeContext> => ({
     context.changes(0).push([element ?? null]);
     return null;
   }),
-  [keys.of('_popLast', referenceKey(array))]: fixed((_values, context) => {
+  [keys.of('_popLast', referenceKey(array))]: byContext((_values, context) => {
     const popped = context.changes(0).pop();
     return popped === undefined ? unreachable('An empty array is popped.') : popped;
   }),
