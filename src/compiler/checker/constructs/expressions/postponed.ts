@@ -42,11 +42,8 @@ import { errorType, isPrimitive } from '../../types/type/primitives.ts';
 import { placeholderOf } from '../agreement/placeholders.ts';
 import { checkLambda, lambdaAccepts, writtenInputs } from '../closures/lambdas.ts';
 import { namedFunctionsAccepted, recordedValue } from './access/function-values/function-values.ts';
-import {
-  madeValue,
-  namedFunctions,
-  openedValue,
-} from './access/function-values/named-functions.ts';
+import { madeValue, openedValue } from './access/function-values/named-functions.ts';
+import { namedFunctions } from './access/function-values/naming.ts';
 import { memberAccepts, nameAccepts } from './access/names.ts';
 import { emptyArrayAdmits, emptyMapAdmits } from './collections/empty-collections.ts';
 import { comprehensionOf } from './structs/struct-comprehensions.ts';

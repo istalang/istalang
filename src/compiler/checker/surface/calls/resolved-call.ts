@@ -140,13 +140,19 @@ export function mapWitnessCalls(
   return new Map(
     [...witnesses].map(([parameter, constraints]) => [
       parameter,
-      constraints.map((met) =>
-        met.map(
-          (witness): Witness =>
-            witness.kind === 'call' ? { kind: 'call', call: map(witness.call) } : witness,
-        ),
-      ),
+      constraints.map((met) => mapMetCalls(met, map)),
     ]),
+  );
+}
+
+/** One constraint's `met` witnesses with each call `map` makes of it in its place. */
+export function mapMetCalls(
+  met: readonly Witness[],
+  map: (call: ResolvedCall) => ResolvedCall,
+): readonly Witness[] {
+  return met.map(
+    (witness): Witness =>
+      witness.kind === 'call' ? { kind: 'call', call: map(witness.call) } : witness,
   );
 }
 

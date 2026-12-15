@@ -25,7 +25,7 @@ import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { lineMapOf } from '../../../foundation/text/line-map.ts';
 import type { Checker } from '../../checker/check.ts';
 import { passesAll } from '../../checker/surface/calls/call-bindings.ts';
-import type { FunctionInstance } from '../../checker/surface/calls/witness-closing.ts';
+import type { FunctionInstance } from '../../checker/surface/calls/witness-closing/index.ts';
 import { constantPlace, functionPlace } from '../../checker/surface/declared/checked-annotation.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import { programModule } from '../../program/modules.ts';

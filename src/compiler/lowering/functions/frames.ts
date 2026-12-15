@@ -21,7 +21,7 @@ import type { Capture, NestedFunction } from '../../checker/surface/body/checked
 import {
   type FunctionInstance,
   substitutionOf,
-} from '../../checker/surface/calls/witness-closing.ts';
+} from '../../checker/surface/calls/witness-closing/index.ts';
 import { kindOfFunction } from '../../checker/types/marks/function-kinds.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import type { ContextConstantDeclaration } from '../../syntax/declarations/index.ts';

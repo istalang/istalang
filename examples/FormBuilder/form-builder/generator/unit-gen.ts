@@ -1,6 +1,6 @@
 // Emits one unit, the form or a local def: its model's types and its view, node by node.
 
-import type { AnyNode, FormDocument } from './document.ts';
+import type { ReadNode, ValidatedForm } from './document.ts';
 import { type Access, Emitter, type Scope, type Uses } from './emitter.ts';
 import {
   camel,
@@ -23,10 +23,10 @@ const isFloat = (valueType: string) => valueType === 'Float' || valueType === 'F
 /** Emits one unit: the form or a local def. */
 export class UnitGen {
   u: Unit;
-  doc: FormDocument;
+  doc: ValidatedForm;
   uses: Uses;
   emit: Emitter;
-  constructor(u: Unit, doc: FormDocument, uses: Uses) {
+  constructor(u: Unit, doc: ValidatedForm, uses: Uses) {
     this.u = u;
     this.doc = doc;
     this.uses = uses;
@@ -128,7 +128,7 @@ export class UnitGen {
 
   // ── nodes ──
   view(
-    n: AnyNode,
+    n: ReadNode,
     sc: Scope,
     env: Map<string, Access>,
     root: string,
@@ -149,7 +149,7 @@ export class UnitGen {
     switch (n.node) {
       case 'layout': {
         const children = (n.children ?? []).map(
-          (c: AnyNode) => `fn(at): ${this.view(c, sc, env, root, rowKeys, n.widget)}`,
+          (c: ReadNode) => `fn(at): ${this.view(c, sc, env, root, rowKeys, n.widget)}`,
         );
         return this.emit.built('LayoutView', [
           ...this.emit.common(sc, n, key, parentWidget),
@@ -191,7 +191,7 @@ export class UnitGen {
         const depth = rowKeys.length + 1;
         const rowVar = `row${depth}`;
         const r = `r${depth}`;
-        const item: AnyNode = n.item;
+        const item: ReadNode = n.item;
         const rowKeysIn = [...rowKeys, rowVar];
         let itemFn: string;
         if (l.row!.k === 'mount') {
@@ -274,7 +274,7 @@ export class UnitGen {
    * A mounted form: its own view, built at the mount's place with its own scope. Its params are
    * read as its expressions read them, so they track what the mount's expressions read.
    */
-  mount(n: AnyNode, sc: Scope, rowKeys: string[], model: string, hide?: string): string {
+  mount(n: ReadNode, sc: Scope, rowKeys: string[], model: string, hide?: string): string {
     const key = this.emit.key(rowKeys);
     const ref: string = n.form;
     const local = ref.startsWith('#');
@@ -298,7 +298,7 @@ export class UnitGen {
     return `${viewFn}(${at}, ${model}, ${ctxType}{user: ctx.user, paramsFrom: ${this.emit.close(sc, paramsVal)}}, ${key})`;
   }
 
-  options(sc: Scope, n: AnyNode, valueType: string): string {
+  options(sc: Scope, n: ReadNode, valueType: string): string {
     const o = n.options;
     if (o.items) {
       const itemLit = isFloat(valueType) ? litFloat : lit;
@@ -321,7 +321,7 @@ export class UnitGen {
     return `Options.Rows(from: ${this.emit.close(sc, rows)}, resolve: ${resolve})`;
   }
 
-  fieldValueType(n: AnyNode, node?: MNode): string {
+  fieldValueType(n: ReadNode, node?: MNode): string {
     if (node?.k === 'variant') return [...node.cases.keys()].map(istaString).join(' | ');
     if (node?.k === 'field') return this.fieldType(node);
     if (n.store === 'snapshot') return n.options.rowType;
