@@ -2,9 +2,12 @@
 
 import assertEq, expectPanic, Suite, Test, test from '/std/testing'
 
+struct Box<V> { v: V }
+struct Box2<T> { v: T }
+struct P { x: Int }
+fn read(v: Int?) -> String: (v ?? -1).toString()
 
 # runs no part of a function past a parameter an instantiation leaves of `Never`
-struct Box<V> { v: V }
 fn wrap<T>(t: T) -> Int:
   fn first(x: (Int, Int) & T) -> Int: x.0
   0
@@ -12,7 +15,6 @@ ista async fn runsNoPartFunctionPast() -> String:
   `${wrap<String>("s")}`
 
 # runs no part of a function past a parameter an instantiation leaves a tuple with a part of none
-struct Box2<V> { v: V }
 fn wrap2<T>(t: T) -> Int:
   fn first(p: ((Int, Int) & T, Int)) -> Int: p.0.0
   0
@@ -20,15 +22,13 @@ ista async fn runsNoPartFunctionPast2() -> String:
   `${wrap2<String>("s")}`
 
 # runs no part of a function past a parameter an instantiation leaves a struct with a field of none
-struct Box3<V> { v: V }
 fn wrap3<T>(t: T) -> Int:
-  fn first(b: Box3<(Int, Int) & T>) -> Int: b.v.0
+  fn first(b: Box<(Int, Int) & T>) -> Int: b.v.0
   0
 ista async fn runsNoPartFunctionPast3() -> String:
   `${wrap3<String>("s")}`
 
 # runs no part of a function past a parameter an instantiation leaves taken apart by a pattern
-struct Box4<V> { v: V }
 fn wrap4<T>(t: T) -> Int:
   fn first(((x, y), b): ((Int, Int) & T, Int)) -> Int: x
   0
@@ -104,11 +104,10 @@ ista async fn runsValueReachingItThrough5() -> Int:
   (err(p<Int>(Err((7,)))).0 ?? -1) + (err(q<Int?>(Err(20))) ?? -1)
 
 # runs a value reaching it through an optional chain
-struct Box5<T> { v: T }
-fn c<T>(b: Box5<(T,)>?) -> ((T,) | (Int?,))?: b?.v
-fn d<T>(b: Box5<Box5<T>>?) -> (Box5<T> | Box5<Int?>)?: b?.v
+fn c<T>(b: Box2<(T,)>?) -> ((T,) | (Int?,))?: b?.v
+fn d<T>(b: Box2<Box2<T>>?) -> (Box2<T> | Box2<Int?>)?: b?.v
 ista async fn runsValueReachingItThrough6() -> Int:
-  ((c<Int>(Box5{v: (5,)}) ?? (none,)).0 ?? -1) + (d<Int>(Box5{v: Box5{v: 60}})?.v ?? -100)
+  ((c<Int>(Box2{v: (5,)}) ?? (none,)).0 ?? -1) + (d<Int>(Box2{v: Box2{v: 60}})?.v ?? -100)
 
 # runs a value reaching it through a spread, a comprehension, an if and ??
 fn spread<T>(xs: Array<T - None>) -> Array<T>: [...xs, ...xs]
@@ -127,7 +126,6 @@ ista async fn runsValueReachingItThrough8() -> Int:
   (outer<Int>(8).0 ?? -1) + (made<Int?>(five)() ?? -1)
 
 # keeps the member of a union the generic check chose, which the instance would choose apart
-struct P { x: Int }
 fn tupled<T>(x: T) -> (T,) | Int: x
 fn shaped<T>(p: P) -> T | { x: Int }: p
 fn which(v: (Int,) | Int) -> Int:
@@ -152,16 +150,15 @@ ista async fn runsStructParametersFieldPut() -> String:
   text(get<R, "a">(4)) + text(get<R, "b">("q"))
 
 # releases a disposable an instance converts in two steps once, when its holder goes
-struct Box6<T> { v: T }
 fn wrap5<T>(x: T) -> (T,)?: x
 fn merge<T>(x: T) -> (T,) | (Deferred<Never>?,): x
-fn boxed<T>(x: Box6<T>) -> Box6<T> | Box6<Deferred<Never>?>: x
+fn boxed<T>(x: Box2<T>) -> Box2<T> | Box2<Deferred<Never>?>: x
 fn note(log: Shared<String>, s: String): log->value = log->value + s
 ista async fn releasesDisposableInstanceConvertsIn() -> String:
   const log = new Shared{value: ""}
   const wrapped = wrap5(onExit(fn(): note(log, "w")))
   const merged = merge<Deferred<Never>>(onExit(fn(): note(log, "m")))
-  const box = boxed<Deferred<Never>>(Box6{v: onExit(fn(): note(log, "b"))})
+  const box = boxed<Deferred<Never>>(Box2{v: onExit(fn(): note(log, "b"))})
   note(log, "1")
   drop wrapped
   note(log, "2")
@@ -183,21 +180,18 @@ trait Node:
 struct Opt:
   type Data = Int?
 fn kept<T: Node>(d: T.Data) -> T.Data?: d
-fn read(v: Int?) -> String: (v ?? -1).toString()
 ista async fn runsStructParametersKeysAnd() -> String:
   names(P2{x: 1, yy: 2}) + read(kept<Opt>(5)) + read(kept<Opt>(none))
 
 # runs a mapped type and a type match put into a union an instance reshapes, each laid out per instance
-struct P3 { x: Int }
 type Copy<S: {}> = { [K in keyof(S)]: S[K] }
 fn merged<S: {}>(m: Copy<S>) -> Copy<S> | { x: Int? }: m
 type Opt2<T> = match T:
   case Int: Int?
   case _: String
 fn kept2<T>(v: Opt2<T>) -> Opt2<T>?: v
-fn read2(v: Int?) -> String: (v ?? -1).toString()
 ista async fn runsMappedTypeAndType() -> String:
-  read2(merged<P3>(struct{x: 3}).x) + read2(kept2<Int>(4)) + read2(kept2<Int>(none)) + (kept2<Bool>("s") ?? "-")
+  read(merged<P>(struct{x: 3}).x) + read(kept2<Int>(4)) + read(kept2<Int>(none)) + (kept2<Bool>("s") ?? "-")
 
 # puts a struct parameter's keys into an any type their bound meets, converted per instance
 struct R2 { a: Int, bb: Int }

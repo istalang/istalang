@@ -2,7 +2,6 @@
 
 import assertEq, Suite, Test, test from '/std/testing'
 
-
 # meets the trait through a recursive union holding it (§4.6)
 trait Describe { fn describe(self: Self) -> String }
 type J = Int | Array<J>

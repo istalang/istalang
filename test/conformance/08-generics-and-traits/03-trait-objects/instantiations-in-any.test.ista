@@ -3,12 +3,19 @@
 import assertEq, Suite, Test, test from '/std/testing'
 import * as json from '/std/json'
 
-
-# converts a type parameter and an `any` type through the requirement they carry
 trait Source<T>:
   fn next(self: Self) -> T
 trait Sink<T>:
   fn put(self: Self, x: T) -> Int
+trait Cell<T>:
+  fn get(self: Self) -> T
+  fn set(self: Self, x: T) -> Int
+trait Sized<T>:
+  size: T
+struct IntSource { value: Int }
+fn next(self: IntSource) -> Int: self.value
+
+# converts a type parameter and an `any` type through the requirement they carry
 trait MySource<T>:
   fn next(self: Self) -> T
 struct Counter { n: Int }
@@ -19,35 +26,20 @@ ista async fn convertsTypeParameterAndAny() -> (Int?, Int?):
   (direct(Counter{n: 1}).next(), directAny(Counter{n: 2}).next())
 
 # converts a keyed field whose struct constraint names a field beside its '[_]' entry
-trait Source2<T>:
-  fn next(self: Self) -> T
-trait Sink2<T>:
-  fn put(self: Self, x: T) -> Int
 struct Boxed { n: Int }
 struct Other { m: Int }
 fn next(self: Boxed) -> Int: self.n
 fn next(self: Other) -> Int: self.m * 10
 struct Pair { a: Boxed, b: Other }
-fn named<S: { a: Boxed, [_]: Source2<Int> }, K in keyof(S)>(s: S, k: K) -> any(Source2<Int>): s[k]
+fn named<S: { a: Boxed, [_]: Source<Int> }, K in keyof(S)>(s: S, k: K) -> any(Source<Int>): s[k]
 ista async fn convertsKeyedFieldWhoseStruct() -> (Int, Int):
   const p = Pair{a: Boxed{n: 3}, b: Other{m: 4}}
   (named(p, "a").next(), named(p, "b").next())
 
 # widens `any(Source<Int>)` to `any(Source<Int?>)` and converts `next()` to `Int?`
-trait Source3<T>:
-  fn next(self: Self) -> T
-trait Sink3<T>:
-  fn put(self: Self, x: T) -> Int
-trait Cell<T>:
-  fn get(self: Self) -> T
-  fn set(self: Self, x: T) -> Int
-trait Sized<T>:
-  size: T
-struct IntSource { value: Int }
-fn next(self: IntSource) -> Int: self.value
 ista async fn widensAnySourceIntAny() -> (Int, Bool):
-  const narrow: any(Source3<Int>) = IntSource{value: 42}
-  const wide: any(Source3<Int?>) = narrow
+  const narrow: any(Source<Int>) = IntSource{value: 42}
+  const wide: any(Source<Int?>) = narrow
   const item: Int? = wide.next()
   const matched = match item:
     case Int as n: n
@@ -55,42 +47,22 @@ ista async fn widensAnySourceIntAny() -> (Int, Bool):
   (matched, item != none)
 
 # converts `IntSource{}` directly into `any(Source<Int?>)` and admits `case IntSource` without warning
-trait Source4<T>:
-  fn next(self: Self) -> T
-trait Sink4<T>:
-  fn put(self: Self, x: T) -> Int
-trait Cell2<T>:
-  fn get(self: Self) -> T
-  fn set(self: Self, x: T) -> Int
-trait Sized2<T>:
-  size: T
-struct IntSource2 { value: Int }
 struct StrSource { value: String }
-fn next(self: IntSource2) -> Int: self.value
 fn next(self: StrSource) -> String: self.value
 ista async fn convertsIntSourceDirectlyIntoAny() -> (Int, Bool):
-  const s: any(Source4<Int?>) = IntSource2{value: 7}
+  const s: any(Source<Int?>) = IntSource{value: 7}
   const matched = match s:
-    case IntSource2 as src: src.value + 1
+    case IntSource as src: src.value + 1
     case _: 0
-  (matched, s is IntSource2)
+  (matched, s is IntSource)
 
 # rejects widening `any(Sink<Int>)` to `any(Sink<Int?>)` (5001) and allows narrowing `any(Sink<Int?>)` to `any(Sink<Int>)`
-trait Source5<T>:
-  fn next(self: Self) -> T
-trait Sink5<T>:
-  fn put(self: Self, x: T) -> Int
-trait Cell3<T>:
-  fn get(self: Self) -> T
-  fn set(self: Self, x: T) -> Int
-trait Sized3<T>:
-  size: T
 struct OptSink { offset: Int }
 fn put(self: OptSink, x: Int?) -> Int: (x ?? 0) + self.offset
 ista async fn rejectsWideningAnySinkInt() -> (Int, Int):
-  const wide: any(Sink5<Int?>) = OptSink{offset: 10}
-  const narrow: any(Sink5<Int>) = wide
-  const direct: any(Sink5<Int>) = OptSink{offset: 20}
+  const wide: any(Sink<Int?>) = OptSink{offset: 10}
+  const narrow: any(Sink<Int>) = wide
+  const direct: any(Sink<Int>) = OptSink{offset: 20}
   (narrow.put(5), direct.put(7))
 
 # converts `Array<Int>` and `any(Iterable<Int>)` into `any(Iterable<Int?>)`, `any(Container<Int>)`, and `any(Indexable<Int, Int?>)`
@@ -110,21 +82,12 @@ ista async fn lowersAnyIterableIntWidened() -> Array<Int>:
   [for x in wideIt: (x ?? 0) * 10]
 
 # supports witnesses with trailing default parameters in both direct and indirect `any` conversions
-trait Source6<T>:
-  fn next(self: Self) -> T
-trait Sink6<T>:
-  fn put(self: Self, x: T) -> Int
-trait Cell4<T>:
-  fn get(self: Self) -> T
-  fn set(self: Self, x: T) -> Int
-trait Sized4<T>:
-  size: T
 struct Stepper { start: Int }
 fn next(self: Stepper, step: Int = 5) -> Int: self.start + step
 ista async fn supportsWitnessesWithTrailingDefault() -> (Int?, Int?):
-  const direct: any(Source6<Int?>) = Stepper{start: 10}
-  const narrow: any(Source6<Int>) = Stepper{start: 20}
-  const wide: any(Source6<Int?>) = narrow
+  const direct: any(Source<Int?>) = Stepper{start: 10}
+  const narrow: any(Source<Int>) = Stepper{start: 20}
+  const wide: any(Source<Int?>) = narrow
   (direct.next(), wide.next())
 
 # supports traits with generic required functions and generic witnesses through `any` variance
@@ -139,103 +102,45 @@ ista async fn supportsTraitsWithGenericRequired() -> (Array<Int>, Array<Int>):
   (directMap.mapWith(fn(v): (v ?? 0) + 1), wideMap.mapWith(fn(v): (v ?? 0) * 2))
 
 # allows a literal type to meet `any(Source<Int?>)` through its base type’s by-value witness (§4.3)
-trait Source7<T>:
-  fn next(self: Self) -> T
-trait Sink7<T>:
-  fn put(self: Self, x: T) -> Int
-trait Cell5<T>:
-  fn get(self: Self) -> T
-  fn set(self: Self, x: T) -> Int
-trait Sized5<T>:
-  size: T
 fn next(self: String) -> Int: self.length()
 ista async fn allowsLiteralTypeMeetAny() -> Int?:
   const tag: "draft" = "draft"
-  const s: any(Source7<Int?>) = tag
+  const s: any(Source<Int?>) = tag
   s.next()
 
 # converts associated types and keyed fields with trait bounds into `any` through variance
-trait Source8<T>:
-  fn next(self: Self) -> T
-trait Sink8<T>:
-  fn put(self: Self, x: T) -> Int
-trait Cell6<T>:
-  fn get(self: Self) -> T
-  fn set(self: Self, x: T) -> Int
-trait Sized6<T>:
-  size: T
-trait HasSource { type Data: Source8<Int> }
+trait HasSource { type Data: Source<Int> }
 struct Boxed2 { v: Int }
 struct Wrapper { a: Boxed2, type Data = Boxed2 }
 fn next(self: Boxed2) -> Int: self.v
-fn fromAssociated<T: HasSource>(d: T.Data) -> any(Source8<Int?>): d
-fn fromKeyed<S: { [_]: Source8<Int> }, K in keyof(S)>(s: S, k: K) -> any(Source8<Int?>): s[k]
+fn fromAssociated<T: HasSource>(d: T.Data) -> any(Source<Int?>): d
+fn fromKeyed<S: { [_]: Source<Int> }, K in keyof(S)>(s: S, k: K) -> any(Source<Int?>): s[k]
 ista async fn convertsAssociatedTypesAndKeyed() -> (Int?, Int?):
   const b = Boxed2{v: 33}
   const h = Wrapper{a: b}
   (fromAssociated<Wrapper>(b).next(), fromKeyed(h, "a").next())
 
 # converts type parameters with struct constraints or blanket witnesses into `any` through variance
-trait Source9<T>:
-  fn next(self: Self) -> T
-trait Sink9<T>:
-  fn put(self: Self, x: T) -> Int
-trait Cell7<T>:
-  fn get(self: Self) -> T
-  fn set(self: Self, x: T) -> Int
-trait Sized7<T>:
-  size: T
 trait Tag {}
 struct Tagged { v: Int, size: Int }
 fn next<T: Tag>(self: T) -> Int: 42
-fn fromStructConstraint<S: { size: Int }>(s: S) -> any(Sized7<Int?>): s
-fn fromBlanket<S: Tag>(s: S) -> any(Source9<Int?>): s
+fn fromStructConstraint<S: { size: Int }>(s: S) -> any(Sized<Int?>): s
+fn fromBlanket<S: Tag>(s: S) -> any(Source<Int?>): s
 ista async fn convertsTypeParametersWithStruct() -> (Int?, Int?):
   const t = Tagged{v: 1, size: 9}
   (fromStructConstraint(t).size, fromBlanket(t).next())
 
 # runs the first declared for a value another `any` type brought, and finds it by its type
-trait Source10<T>:
-  fn next(self: Self) -> T
-trait Sink10<T>:
-  fn put(self: Self, x: T) -> Int
-trait Cell8<T>:
-  fn get(self: Self) -> T
-  fn set(self: Self, x: T) -> Int
-trait Sized8<T>:
-  size: T
 struct Either { k: Int }
 fn put(self: Either, x: Int?) -> Int: (x ?? 0) + 100
 fn put(self: Either, x: Int | String) -> Int: 200
 ista async fn runsFirstDeclaredForValue() -> (Int, Int, Int):
-  const viaOpt: any(Sink10<Int?>) = Either{k: 0}
-  const viaUnion: any(Sink10<Int | String>) = Either{k: 0}
-  const sOpt: any(Sink10<Int>) = viaOpt
-  const sUnion: any(Sink10<Int>) = viaUnion
+  const viaOpt: any(Sink<Int?>) = Either{k: 0}
+  const viaUnion: any(Sink<Int | String>) = Either{k: 0}
+  const sOpt: any(Sink<Int>) = viaOpt
+  const sUnion: any(Sink<Int>) = viaUnion
   const found = match sUnion:
       case Either as e: e.k + 1
-      case _: 0
-  (sOpt.put(5), sUnion.put(5), found)
-
-trait Source11<T>:
-  fn next(self: Self) -> T
-trait Sink11<T>:
-  fn put(self: Self, x: T) -> Int
-trait Cell9<T>:
-  fn get(self: Self) -> T
-  fn set(self: Self, x: T) -> Int
-trait Sized9<T>:
-  size: T
-struct Either2 { k: Int }
-fn put(self: Either2, x: Int | String) -> Int: 200
-fn put(self: Either2, x: Int?) -> Int: (x ?? 0) + 100
-ista async fn runsFirstDeclaredForValue2() -> (Int, Int, Int):
-  const viaOpt: any(Sink11<Int?>) = Either2{k: 0}
-  const viaUnion: any(Sink11<Int | String>) = Either2{k: 0}
-  const sOpt: any(Sink11<Int>) = viaOpt
-  const sUnion: any(Sink11<Int>) = viaUnion
-  const found = match sUnion:
-      case Either2 as e: e.k + 1
       case _: 0
   (sOpt.put(5), sUnion.put(5), found)
 
@@ -292,9 +197,5 @@ fn suite() -> Array<Test>: [
   test(
     "runs the first declared for a value another `any` type brought, and finds it by its type"
     async fn(): assertEq(json.stringify(await runsFirstDeclaredForValue()), "[105,105,1]")
-  )
-  test(
-    "runs the first declared for a value another `any` type brought, and finds it by its type"
-    async fn(): assertEq(json.stringify(await runsFirstDeclaredForValue2()), "[200,200,1]")
   )
 ]

@@ -1,4 +1,4 @@
-# a bound within itself
+# bound cycles
 
 trait Named { fn name(self: Self) -> String }
 struct Point { x: Int, y: Int }

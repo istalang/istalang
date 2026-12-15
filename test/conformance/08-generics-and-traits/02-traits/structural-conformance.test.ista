@@ -2,7 +2,6 @@
 
 import assertEq, Suite, Test, test from '/std/testing'
 
-
 # checks and runs recursive CategoryModel through List<Group<CategoryModel>> and
 trait FormNode { type Data, type Seen, fn seen(self: Self) -> Self.Seen, fn read(self: Self) -> Result<Self.Data>, fn load(self: Self, esc v: Self.Seen) }
 shared struct Field<T> { value: T? = none, type Data = T, type Seen = T? }

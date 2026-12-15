@@ -1,6 +1,5 @@
-# a getter meets a field a trait requires (§8.2)
+# getter requirements
 
-# refuses a getter requirement taking more than its receiver, as any getter
 trait HasSize:
   size: Int
 struct Box:
@@ -13,190 +12,60 @@ struct Stored:
   size: Int
 fn sizeOf<T: HasSize>(x: T) -> Int: x.size
 fn anySize(x: any(HasSize)) -> Int: x.size
+fn subject():
+  _ = 1
+fn stored<T: { size: Int }>(x: T) -> Int: x.size
+trait Priced:
+  fn get price(self: Self) -> Int
+fn priceOf<T: Priced>(t: T) -> Int: t.price
+
+# refuses a getter requirement taking more than its receiver, as any getter
 trait Wide:
   fn get size(self: Self, n: Int) -> Int
   #~^ 5223 `size`
-fn subject():
-  _ = 1
 
 # refuses a getter requirement with a body, or reading another type than Self
-trait HasSize2:
-  size: Int
-struct Box2:
-  items: Array<Int>
-fn get size(self: Box2) -> Int: self.items.length()
-shared struct Lease2:
-  n: Int
-fn get size(self: Lease2) -> Int: self->n * 10
-struct Stored2:
-  size: Int
-fn sizeOf2<T: HasSize2>(x: T) -> Int: x.size
-fn anySize2(x: any(HasSize2)) -> Int: x.size
 trait Odd:
   fn get size(self: Self) -> Int: 1
   #~^ 5811 `size`
-fn subject2():
-  _ = 1
 
-trait HasSize3:
-  size: Int
-struct Box3:
-  items: Array<Int>
-fn get size(self: Box3) -> Int: self.items.length()
-shared struct Lease3:
-  n: Int
-fn get size(self: Lease3) -> Int: self->n * 10
-struct Stored3:
-  size: Int
-fn sizeOf3<T: HasSize3>(x: T) -> Int: x.size
-fn anySize3(x: any(HasSize3)) -> Int: x.size
 trait Odd2:
   fn get size(self: Int) -> Int
   #~^ 5812 `size`
-fn subject3():
-  _ = 1
 
-trait HasSize4:
-  size: Int
-struct Box4:
-  items: Array<Int>
-fn get size(self: Box4) -> Int: self.items.length()
-shared struct Lease4:
-  n: Int
-fn get size(self: Lease4) -> Int: self->n * 10
-struct Stored4:
-  size: Int
-fn sizeOf4<T: HasSize4>(x: T) -> Int: x.size
-fn anySize4(x: any(HasSize4)) -> Int: x.size
 trait Odd3:
   fn get size(self: Self) -> Int
-fn subject4():
-  _ = 1
 
 # refuses a getter requirement written twice, in either spelling
-trait HasSize5:
-  size: Int
-struct Box5:
-  items: Array<Int>
-fn get size(self: Box5) -> Int: self.items.length()
-shared struct Lease5:
-  n: Int
-fn get size(self: Lease5) -> Int: self->n * 10
-struct Stored5:
-  size: Int
-fn sizeOf5<T: HasSize5>(x: T) -> Int: x.size
-fn anySize5(x: any(HasSize5)) -> Int: x.size
 trait Twice:
   fn get size(self: Self) -> Int
   size: Int
   #~^ 5810 `size`
-fn subject5():
-  _ = 1
 
-trait HasSize6:
-  size: Int
-struct Box6:
-  items: Array<Int>
-fn get size(self: Box6) -> Int: self.items.length()
-shared struct Lease6:
-  n: Int
-fn get size(self: Lease6) -> Int: self->n * 10
-struct Stored6:
-  size: Int
-fn sizeOf6<T: HasSize6>(x: T) -> Int: x.size
-fn anySize6(x: any(HasSize6)) -> Int: x.size
 trait Twice2:
   size: Int
   fn get size(self: Self) -> Int
   #~^ 5810 `size`
-fn subject6():
-  _ = 1
 
-trait HasSize7:
-  size: Int
-struct Box7:
-  items: Array<Int>
-fn get size(self: Box7) -> Int: self.items.length()
-shared struct Lease7:
-  n: Int
-fn get size(self: Lease7) -> Int: self->n * 10
-struct Stored7:
-  size: Int
-fn sizeOf7<T: HasSize7>(x: T) -> Int: x.size
-fn anySize7(x: any(HasSize7)) -> Int: x.size
 trait Twice3:
   fn get size(self: Self) -> Int
   fn get size(self: Self) -> Int
   #~^ 5810 `size`
-fn subject7():
-  _ = 1
 
-trait HasSize8:
-  size: Int
-struct Box8:
-  items: Array<Int>
-fn get size(self: Box8) -> Int: self.items.length()
-shared struct Lease8:
-  n: Int
-fn get size(self: Lease8) -> Int: self->n * 10
-struct Stored8:
-  size: Int
-fn sizeOf8<T: HasSize8>(x: T) -> Int: x.size
-fn anySize8(x: any(HasSize8)) -> Int: x.size
 trait Twice4:
   size: Int
   size: Int
   #~^ 4005 `size`
-fn subject8():
-  _ = 1
 
 # never meets a struct constraint, which stored fields alone meet
-trait HasSize9:
-  size: Int
-struct Box9:
-  items: Array<Int>
-fn get size(self: Box9) -> Int: self.items.length()
-shared struct Lease9:
-  n: Int
-fn get size(self: Lease9) -> Int: self->n * 10
-struct Stored9:
-  size: Int
-fn sizeOf9<T: HasSize9>(x: T) -> Int: x.size
-fn anySize9(x: any(HasSize9)) -> Int: x.size
-fn stored<T: { size: Int }>(x: T) -> Int: x.size
-fn subject9():
-  _ = stored(Box9{items: []})
-  #~^ 5134 `stored(Box9{items: []})`
+fn subject2():
+  _ = stored(Box{items: []})
+  #~^ 5134 `stored(Box{items: []})`
 
-trait HasSize10:
-  size: Int
-struct Box10:
-  items: Array<Int>
-fn get size(self: Box10) -> Int: self.items.length()
-shared struct Lease10:
-  n: Int
-fn get size(self: Lease10) -> Int: self->n * 10
-struct Stored10:
-  size: Int
-fn sizeOf10<T: HasSize10>(x: T) -> Int: x.size
-fn anySize10(x: any(HasSize10)) -> Int: x.size
-fn stored2<T: { size: Int }>(x: T) -> Int: x.size
-fn subject10():
-  _ = stored2(Stored10{size: 1})
+fn subject3():
+  _ = stored(Stored{size: 1})
 
 # is met only by a getter giving the field its type, of a kind an unmarked requirement takes
-trait HasSize11:
-  size: Int
-struct Box11:
-  items: Array<Int>
-fn get size(self: Box11) -> Int: self.items.length()
-shared struct Lease11:
-  n: Int
-fn get size(self: Lease11) -> Int: self->n * 10
-struct Stored11:
-  size: Int
-fn sizeOf11<T: HasSize11>(x: T) -> Int: x.size
-fn anySize11(x: any(HasSize11)) -> Int: x.size
 struct Text:
   s: String
 fn get size(self: Text) -> String: self.s
@@ -206,39 +75,29 @@ fn size(self: Plain) -> Int: self.n
 struct Timed:
   n: Int
 ista fn get size(self: Timed) -> Int: self.n
-fn subject11():
-  _ = sizeOf11(Text{s: ""})
-  #~^ 5101 `sizeOf11(Text{s: ""})`
-  _ = sizeOf11(Plain{n: 1})
-  #~^ 5101 `sizeOf11(Plain{n: 1})`
-  _ = sizeOf11(Timed{n: 1})
-  #~^ 5101 `sizeOf11(Timed{n: 1})`
+fn subject4():
+  _ = sizeOf(Text{s: ""})
+  #~^ 5101 `sizeOf(Text{s: ""})`
+  _ = sizeOf(Plain{n: 1})
+  #~^ 5101 `sizeOf(Plain{n: 1})`
+  _ = sizeOf(Timed{n: 1})
+  #~^ 5101 `sizeOf(Timed{n: 1})`
 
 # refuses a shared struct whose field is read with `->`
-trait Priced:
-  fn get price(self: Self) -> Int
-shared struct Lease12:
+shared struct Lease2:
   price: Int
-fn priceOf<T: Priced>(t: T) -> Int: t.price
-fn subject12():
-  _ = priceOf(Lease12{price: 1})
-  #~^ 5101 `priceOf(Lease12{price: 1})` #~^ 5218 `Lease12`
+fn subject5():
+  _ = priceOf(Lease2{price: 1})
+  #~^ 5101 `priceOf(Lease2{price: 1})` #~^ 5218 `Lease2`
 
 # refuses a stored field whose type is wider than the getter gives
-trait Priced2:
-  fn get price(self: Self) -> Int
 struct Wide2:
   price: Int?
-fn priceOf2<T: Priced2>(t: T) -> Int: t.price
-fn subject13():
-  _ = priceOf2(Wide2{price: 1})
-  #~^ 5101 `priceOf2(Wide2{price: 1})`
+fn subject6():
+  _ = priceOf(Wide2{price: 1})
+  #~^ 5101 `priceOf(Wide2{price: 1})`
 
 # refuses an assignment to it through a type parameter
-trait Priced3:
-  fn get price(self: Self) -> Int
-fn reprice<T: Priced3>(t: T):
+fn reprice<T: Priced>(t: T):
   t.price = 3
   #~^ 5152 `price`
-fn subject14():
-  _ = 1

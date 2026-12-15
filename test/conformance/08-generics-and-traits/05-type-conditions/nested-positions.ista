@@ -1,4 +1,4 @@
-# a condition at a nested position of a condition
+# nested positions
 
 trait Named { fn name(self: Self) -> String }
 struct Point { x: Int, y: Int }
@@ -13,8 +13,6 @@ shared struct Lease { id: Int }
 type Status = "draft" | "sent"
 type Pt = Point
 fn name(self: Label) -> String: self.title
-
-# Box<Named> takes Box<Label>: true
 struct Yy { y: Int }
 struct Pair<gives A, gives B> { a: A, b: B }
 struct Cell<T> { get: fn() -> T, put: fn(T) -> Int }
@@ -22,887 +20,342 @@ struct Conv<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) 
 struct Wrap<T: Box<Named>> { t: T }
 struct Wide<T: struct { x: Int, y: _ }> { t: T }
 struct Carrier { id: Box<Int> }
-fn f<T: Box<Named>>(t: T) -> Int: 0
-fn g(a: Box<Label>) -> Int: f(a)
+fn f3<T: Box<Named>>(t: T) -> Int: 0
+fn f9<T: Box<Box<Named>>>(t: T) -> Int: 0
+fn f5<T: Box<{ x: Int }>>(t: T) -> Int: 0
+fn f10<T: Box<struct { x: Int }>>(t: T) -> Int: 0
+fn f2<T: Box<within Int?>>(t: T) -> Int: 0
+fn f11<T: Box<Box<within Int?>>>(t: T) -> Int: 0
+fn f12<T: Box<exactly Int?>>(t: T) -> Int: 0
+fn f13<T: Cell<exactly Int?>>(t: T) -> Int: 0
+fn f14<T: Cell<_>>(t: T) -> Int: 0
+fn f6<T: Box<_>>(t: T) -> Int: 0
+fn f15<T: (_, Int)>(t: T) -> Int: 0
+fn f7<T: (within Int, exactly String)>(t: T) -> Int: 0
+fn f16<T: Pair<Named, exactly Int>>(t: T) -> Int: 0
+fn f17<T: Array<Named>>(t: T) -> Int: 0
+fn f18<T: struct { y: exactly Int? }>(t: T) -> Int: 0
+fn f19<T: struct { id: Named }>(t: T) -> Int: 0
+fn f20<T: struct { id: within Int? }>(t: T) -> Int: 0
+fn f21<T: struct { id: Box<_> }>(t: T) -> Int: 0
+fn f<T: struct { x: Int, y: _ }>(t: T) -> Int: 0
+fn f8<T: { x: _ }>(t: T) -> Int: 0
+fn f4<T: Box<None or extends Point>>(t: T) -> Int: 0
+struct G2<A> { a: A }
+fn name(self: G2<Int>) -> String: ""
+
+# Box<Named> takes Box<Label>: true
+fn g2(a: Box<Label>) -> Int: f3(a)
 
 # Box<Named> takes Box<Int>: false
-struct Yy2 { y: Int }
-struct Pair2<gives A, gives B> { a: A, b: B }
-struct Cell2<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv2<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap2<T: Box<Named>> { t: T }
-struct Wide2<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier2 { id: Box<Int> }
-fn f2<T: Box<Named>>(t: T) -> Int: 0
-fn g2(a: Box<Int>) -> Int: f2(a)
-#~^ 5101 `f2(a)`
+fn g(a: Box<Int>) -> Int: f3(a)
+#~^ 5101 `f3(a)`
 
 # Box<Box<Named>> takes Box<Box<Label>>: true
-struct Yy3 { y: Int }
-struct Pair3<gives A, gives B> { a: A, b: B }
-struct Cell3<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv3<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap3<T: Box<Named>> { t: T }
-struct Wide3<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier3 { id: Box<Int> }
-fn f3<T: Box<Box<Named>>>(t: T) -> Int: 0
-fn g3(a: Box<Box<Label>>) -> Int: f3(a)
+fn g14(a: Box<Box<Label>>) -> Int: f9(a)
 
 # Box<Box<Named>> takes Box<Box<Int>>: false
-struct Yy4 { y: Int }
-struct Pair4<gives A, gives B> { a: A, b: B }
-struct Cell4<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv4<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap4<T: Box<Named>> { t: T }
-struct Wide4<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier4 { id: Box<Int> }
-fn f4<T: Box<Box<Named>>>(t: T) -> Int: 0
-fn g4(a: Box<Box<Int>>) -> Int: f4(a)
-#~^ 5101 `f4(a)`
+fn g7(a: Box<Box<Int>>) -> Int: f9(a)
+#~^ 5101 `f9(a)`
 
 # Box<{ x: Int }> takes Box<Point3>: true
-struct Yy5 { y: Int }
-struct Pair5<gives A, gives B> { a: A, b: B }
-struct Cell5<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv5<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap5<T: Box<Named>> { t: T }
-struct Wide5<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier5 { id: Box<Int> }
-fn f5<T: Box<{ x: Int }>>(t: T) -> Int: 0
-fn g5(a: Box<Point3>) -> Int: f5(a)
+fn g4(a: Box<Point3>) -> Int: f5(a)
 
 # Box<{ x: Int }> takes Box<Label>: false
-struct Yy6 { y: Int }
-struct Pair6<gives A, gives B> { a: A, b: B }
-struct Cell6<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv6<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap6<T: Box<Named>> { t: T }
-struct Wide6<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier6 { id: Box<Int> }
-fn f6<T: Box<{ x: Int }>>(t: T) -> Int: 0
-fn g6(a: Box<Label>) -> Int: f6(a)
-#~^ 5134 `f6(a)`
+fn g210(a: Box<Label>) -> Int: f5(a)
+#~^ 5134 `f5(a)`
 
 # Box<struct { x: Int }> takes Box<struct { x: Int }>: true
-struct Yy7 { y: Int }
-struct Pair7<gives A, gives B> { a: A, b: B }
-struct Cell7<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv7<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap7<T: Box<Named>> { t: T }
-struct Wide7<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier7 { id: Box<Int> }
-fn f7<T: Box<struct { x: Int }>>(t: T) -> Int: 0
-fn g7(a: Box<struct { x: Int }>) -> Int: f7(a)
+fn g15(a: Box<struct { x: Int }>) -> Int: f10(a)
 
 # Box<struct { x: Int }> takes Box<Point3>: false
-struct Yy8 { y: Int }
-struct Pair8<gives A, gives B> { a: A, b: B }
-struct Cell8<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv8<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap8<T: Box<Named>> { t: T }
-struct Wide8<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier8 { id: Box<Int> }
-fn f8<T: Box<struct { x: Int }>>(t: T) -> Int: 0
-fn g8(a: Box<Point3>) -> Int: f8(a)
-#~^ 5134 `f8(a)`
+fn g410(a: Box<Point3>) -> Int: f10(a)
+#~^ 5134 `f10(a)`
 
 # Box<within Int?> takes Box<Int>: true
-struct Yy9 { y: Int }
-struct Pair9<gives A, gives B> { a: A, b: B }
-struct Cell9<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv9<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap9<T: Box<Named>> { t: T }
-struct Wide9<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier9 { id: Box<Int> }
-fn f9<T: Box<within Int?>>(t: T) -> Int: 0
-fn g9(a: Box<Int>) -> Int: f9(a)
+fn g53(a: Box<Int>) -> Int: f2(a)
 
 # Box<within Int?> takes Box<Int?>: true
-struct Yy10 { y: Int }
-struct Pair10<gives A, gives B> { a: A, b: B }
-struct Cell10<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv10<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap10<T: Box<Named>> { t: T }
-struct Wide10<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier10 { id: Box<Int> }
-fn f10<T: Box<within Int?>>(t: T) -> Int: 0
-fn g10(a: Box<Int?>) -> Int: f10(a)
+fn g8(a: Box<Int?>) -> Int: f2(a)
 
 # Box<within Int?> takes Box<String>: false
-struct Yy11 { y: Int }
-struct Pair11<gives A, gives B> { a: A, b: B }
-struct Cell11<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv11<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap11<T: Box<Named>> { t: T }
-struct Wide11<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier11 { id: Box<Int> }
-fn f11<T: Box<within Int?>>(t: T) -> Int: 0
-fn g11(a: Box<String>) -> Int: f11(a)
-#~^ 5134 `f11(a)`
+fn g16(a: Box<String>) -> Int: f2(a)
+#~^ 5134 `f2(a)`
 
 # Box<within Int?> takes Box<Int | String>: false
-struct Yy12 { y: Int }
-struct Pair12<gives A, gives B> { a: A, b: B }
-struct Cell12<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv12<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap12<T: Box<Named>> { t: T }
-struct Wide12<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier12 { id: Box<Int> }
-fn f12<T: Box<within Int?>>(t: T) -> Int: 0
-fn g12(a: Box<Int | String>) -> Int: f12(a)
-#~^ 5134 `f12(a)`
+fn g17(a: Box<Int | String>) -> Int: f2(a)
+#~^ 5134 `f2(a)`
 
 # Box<Box<within Int?>> takes Box<Box<Int>>: true
-struct Yy13 { y: Int }
-struct Pair13<gives A, gives B> { a: A, b: B }
-struct Cell13<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv13<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap13<T: Box<Named>> { t: T }
-struct Wide13<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier13 { id: Box<Int> }
-fn f13<T: Box<Box<within Int?>>>(t: T) -> Int: 0
-fn g13(a: Box<Box<Int>>) -> Int: f13(a)
+fn g72(a: Box<Box<Int>>) -> Int: f11(a)
 
 # Box<Box<within Int?>> takes Box<Box<String>>: false
-struct Yy14 { y: Int }
-struct Pair14<gives A, gives B> { a: A, b: B }
-struct Cell14<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv14<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap14<T: Box<Named>> { t: T }
-struct Wide14<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier14 { id: Box<Int> }
-fn f14<T: Box<Box<within Int?>>>(t: T) -> Int: 0
-fn g14(a: Box<Box<String>>) -> Int: f14(a)
-#~^ 5134 `f14(a)`
+fn g18(a: Box<Box<String>>) -> Int: f11(a)
+#~^ 5134 `f11(a)`
 
 # Box<exactly Int?> takes Box<Int?>: true
-struct Yy15 { y: Int }
-struct Pair15<gives A, gives B> { a: A, b: B }
-struct Cell15<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv15<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap15<T: Box<Named>> { t: T }
-struct Wide15<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier15 { id: Box<Int> }
-fn f15<T: Box<exactly Int?>>(t: T) -> Int: 0
-fn g15(a: Box<Int?>) -> Int: f15(a)
+fn g82(a: Box<Int?>) -> Int: f12(a)
 
 # Box<exactly Int?> takes Box<Int>: false
-struct Yy16 { y: Int }
-struct Pair16<gives A, gives B> { a: A, b: B }
-struct Cell16<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv16<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap16<T: Box<Named>> { t: T }
-struct Wide16<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier16 { id: Box<Int> }
-fn f16<T: Box<exactly Int?>>(t: T) -> Int: 0
-fn g16(a: Box<Int>) -> Int: f16(a)
-#~^ 5134 `f16(a)`
+fn g54(a: Box<Int>) -> Int: f12(a)
+#~^ 5134 `f12(a)`
 
 # Cell<within Int?> takes Cell<Int>: true
-struct Yy17 { y: Int }
-struct Pair17<gives A, gives B> { a: A, b: B }
-struct Cell17<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv17<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap17<T: Box<Named>> { t: T }
-struct Wide17<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier17 { id: Box<Int> }
-fn f17<T: Cell17<within Int?>>(t: T) -> Int: 0
-fn g17(a: Cell17<Int>) -> Int: f17(a)
+fn f22<T: Cell<within Int?>>(t: T) -> Int: 0
+fn g5(a: Cell<Int>) -> Int: f22(a)
 
 # Cell<exactly Int?> takes Cell<Int?>: true
-struct Yy18 { y: Int }
-struct Pair18<gives A, gives B> { a: A, b: B }
-struct Cell18<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv18<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap18<T: Box<Named>> { t: T }
-struct Wide18<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier18 { id: Box<Int> }
-fn f18<T: Cell18<exactly Int?>>(t: T) -> Int: 0
-fn g18(a: Cell18<Int?>) -> Int: f18(a)
+fn g19(a: Cell<Int?>) -> Int: f13(a)
 
 # Cell<exactly Int?> takes Cell<Int>: false
-struct Yy19 { y: Int }
-struct Pair19<gives A, gives B> { a: A, b: B }
-struct Cell19<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv19<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap19<T: Box<Named>> { t: T }
-struct Wide19<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier19 { id: Box<Int> }
-fn f19<T: Cell19<exactly Int?>>(t: T) -> Int: 0
-fn g19(a: Cell19<Int>) -> Int: f19(a)
-#~^ 5134 `f19(a)`
+fn g59(a: Cell<Int>) -> Int: f13(a)
+#~^ 5134 `f13(a)`
 
 # Cell<_> takes Cell<Int>: true
-struct Yy20 { y: Int }
-struct Pair20<gives A, gives B> { a: A, b: B }
-struct Cell20<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv20<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap20<T: Box<Named>> { t: T }
-struct Wide20<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier20 { id: Box<Int> }
-fn f20<T: Cell20<_>>(t: T) -> Int: 0
-fn g20(a: Cell20<Int>) -> Int: f20(a)
+fn g510(a: Cell<Int>) -> Int: f14(a)
 
 # Cell<_> takes Box<Int>: false
-struct Yy21 { y: Int }
-struct Pair21<gives A, gives B> { a: A, b: B }
-struct Cell21<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv21<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap21<T: Box<Named>> { t: T }
-struct Wide21<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier21 { id: Box<Int> }
-fn f21<T: Cell21<_>>(t: T) -> Int: 0
-fn g21(a: Box<Int>) -> Int: f21(a)
-#~^ 5134 `f21(a)`
+fn g55(a: Box<Int>) -> Int: f14(a)
+#~^ 5134 `f14(a)`
 
 # Box<_> takes Box<Int>: true
-struct Yy22 { y: Int }
-struct Pair22<gives A, gives B> { a: A, b: B }
-struct Cell22<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv22<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap22<T: Box<Named>> { t: T }
-struct Wide22<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier22 { id: Box<Int> }
-fn f22<T: Box<_>>(t: T) -> Int: 0
-fn g22(a: Box<Int>) -> Int: f22(a)
+fn g56(a: Box<Int>) -> Int: f6(a)
 
 # Box<_> takes Label: false
-struct Yy23 { y: Int }
-struct Pair23<gives A, gives B> { a: A, b: B }
-struct Cell23<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv23<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap23<T: Box<Named>> { t: T }
-struct Wide23<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier23 { id: Box<Int> }
-fn f23<T: Box<_>>(t: T) -> Int: 0
-fn g23(a: Label) -> Int: f23(a)
-#~^ 5134 `f23(a)`
+fn g9(a: Label) -> Int: f6(a)
+#~^ 5134 `f6(a)`
 
 # (_, Int) takes (String, Int): true
-struct Yy24 { y: Int }
-struct Pair24<gives A, gives B> { a: A, b: B }
-struct Cell24<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv24<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap24<T: Box<Named>> { t: T }
-struct Wide24<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier24 { id: Box<Int> }
-fn f24<T: (_, Int)>(t: T) -> Int: 0
-fn g24(a: (String, Int)) -> Int: f24(a)
+fn g20(a: (String, Int)) -> Int: f15(a)
 
 # (_, Int) takes (String, String): false
-struct Yy25 { y: Int }
-struct Pair25<gives A, gives B> { a: A, b: B }
-struct Cell25<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv25<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap25<T: Box<Named>> { t: T }
-struct Wide25<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier25 { id: Box<Int> }
-fn f25<T: (_, Int)>(t: T) -> Int: 0
-fn g25(a: (String, String)) -> Int: f25(a)
-#~^ 5134 `f25(a)`
+fn g10(a: (String, String)) -> Int: f15(a)
+#~^ 5134 `f15(a)`
 
 # (within Int, exactly String) takes (Int, String): true
-struct Yy26 { y: Int }
-struct Pair26<gives A, gives B> { a: A, b: B }
-struct Cell26<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv26<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap26<T: Box<Named>> { t: T }
-struct Wide26<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier26 { id: Box<Int> }
-fn f26<T: (within Int, exactly String)>(t: T) -> Int: 0
-fn g26(a: (Int, String)) -> Int: f26(a)
+fn g21(a: (Int, String)) -> Int: f7(a)
 
 # (within Int, exactly String) takes (String, String): false
-struct Yy27 { y: Int }
-struct Pair27<gives A, gives B> { a: A, b: B }
-struct Cell27<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv27<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap27<T: Box<Named>> { t: T }
-struct Wide27<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier27 { id: Box<Int> }
-fn f27<T: (within Int, exactly String)>(t: T) -> Int: 0
-fn g27(a: (String, String)) -> Int: f27(a)
-#~^ 5134 `f27(a)`
+fn g102(a: (String, String)) -> Int: f7(a)
+#~^ 5134 `f7(a)`
 
 # (within Int, exactly String) takes (Int, String, Int): false
-struct Yy28 { y: Int }
-struct Pair28<gives A, gives B> { a: A, b: B }
-struct Cell28<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv28<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap28<T: Box<Named>> { t: T }
-struct Wide28<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier28 { id: Box<Int> }
-fn f28<T: (within Int, exactly String)>(t: T) -> Int: 0
-fn g28(a: (Int, String, Int)) -> Int: f28(a)
-#~^ 5134 `f28(a)`
+fn g22(a: (Int, String, Int)) -> Int: f7(a)
+#~^ 5134 `f7(a)`
 
 # Pair<Named, _> takes Pair<Label, Int>: true
-struct Yy29 { y: Int }
-struct Pair29<gives A, gives B> { a: A, b: B }
-struct Cell29<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv29<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap29<T: Box<Named>> { t: T }
-struct Wide29<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier29 { id: Box<Int> }
-fn f29<T: Pair29<Named, _>>(t: T) -> Int: 0
-fn g29(a: Pair29<Label, Int>) -> Int: f29(a)
+fn f23<T: Pair<Named, _>>(t: T) -> Int: 0
+fn g11(a: Pair<Label, Int>) -> Int: f23(a)
 
 # Pair<Named, exactly Int> takes Pair<Label, Int>: true
-struct Yy30 { y: Int }
-struct Pair30<gives A, gives B> { a: A, b: B }
-struct Cell30<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv30<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap30<T: Box<Named>> { t: T }
-struct Wide30<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier30 { id: Box<Int> }
-fn f30<T: Pair30<Named, exactly Int>>(t: T) -> Int: 0
-fn g30(a: Pair30<Label, Int>) -> Int: f30(a)
+fn g112(a: Pair<Label, Int>) -> Int: f16(a)
 
 # Pair<Named, exactly Int> takes Pair<Int, Int>: false
-struct Yy31 { y: Int }
-struct Pair31<gives A, gives B> { a: A, b: B }
-struct Cell31<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv31<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap31<T: Box<Named>> { t: T }
-struct Wide31<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier31 { id: Box<Int> }
-fn f31<T: Pair31<Named, exactly Int>>(t: T) -> Int: 0
-fn g31(a: Pair31<Int, Int>) -> Int: f31(a)
-#~^ 5101 `f31(a)`
+fn g23(a: Pair<Int, Int>) -> Int: f16(a)
+#~^ 5101 `f16(a)`
 
 # Array<Named> takes Array<Label>: true
-struct Yy32 { y: Int }
-struct Pair32<gives A, gives B> { a: A, b: B }
-struct Cell32<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv32<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap32<T: Box<Named>> { t: T }
-struct Wide32<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier32 { id: Box<Int> }
-fn f32<T: Array<Named>>(t: T) -> Int: 0
-fn g32(a: Array<Label>) -> Int: f32(a)
+fn g24(a: Array<Label>) -> Int: f17(a)
 
 # Array<Named> takes Array<Int>: false
-struct Yy33 { y: Int }
-struct Pair33<gives A, gives B> { a: A, b: B }
-struct Cell33<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv33<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap33<T: Box<Named>> { t: T }
-struct Wide33<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier33 { id: Box<Int> }
-fn f33<T: Array<Named>>(t: T) -> Int: 0
-fn g33(a: Array<Int>) -> Int: f33(a)
-#~^ 5101 `f33(a)`
+fn g25(a: Array<Int>) -> Int: f17(a)
+#~^ 5101 `f17(a)`
 
 # fn(_) -> Int takes fn(String) -> Int: true
-struct Yy34 { y: Int }
-struct Pair34<gives A, gives B> { a: A, b: B }
-struct Cell34<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv34<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap34<T: Box<Named>> { t: T }
-struct Wide34<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier34 { id: Box<Int> }
-fn f34<T: fn(_) -> Int>(t: T) -> Int: 0
-fn g34(a: fn(String) -> Int) -> Int: f34(a)
+fn f24<T: fn(_) -> Int>(t: T) -> Int: 0
+fn g26(a: fn(String) -> Int) -> Int: f24(a)
 
 # a struct type field: struct { y: exactly Int? } takes struct { y: Int? }: true
-struct Yy35 { y: Int }
-struct Pair35<gives A, gives B> { a: A, b: B }
-struct Cell35<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv35<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap35<T: Box<Named>> { t: T }
-struct Wide35<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier35 { id: Box<Int> }
-fn f35<T: struct { y: exactly Int? }>(t: T) -> Int: 0
-fn g35(a: struct { y: Int? }) -> Int: f35(a)
+fn g27(a: struct { y: Int? }) -> Int: f18(a)
 
 # a struct type field: struct { y: exactly Int? } takes struct { y: Int }: false
-struct Yy36 { y: Int }
-struct Pair36<gives A, gives B> { a: A, b: B }
-struct Cell36<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv36<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap36<T: Box<Named>> { t: T }
-struct Wide36<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier36 { id: Box<Int> }
-fn f36<T: struct { y: exactly Int? }>(t: T) -> Int: 0
-fn g36(a: struct { y: Int }) -> Int: f36(a)
-#~^ 5134 `f36(a)`
+fn g28(a: struct { y: Int }) -> Int: f18(a)
+#~^ 5134 `f18(a)`
 
 # a struct type field: struct { y: exactly Int } takes Yy: false
-struct Yy37 { y: Int }
-struct Pair37<gives A, gives B> { a: A, b: B }
-struct Cell37<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv37<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap37<T: Box<Named>> { t: T }
-struct Wide37<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier37 { id: Box<Int> }
-fn f37<T: struct { y: exactly Int }>(t: T) -> Int: 0
-fn g37(a: Yy37) -> Int: f37(a)
-#~^ 5134 `f37(a)`
+fn f25<T: struct { y: exactly Int }>(t: T) -> Int: 0
+fn g29(a: Yy) -> Int: f25(a)
+#~^ 5134 `f25(a)`
 
 # a struct type field: struct { id: Named } takes struct { id: Label }: true
-struct Yy38 { y: Int }
-struct Pair38<gives A, gives B> { a: A, b: B }
-struct Cell38<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv38<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap38<T: Box<Named>> { t: T }
-struct Wide38<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier38 { id: Box<Int> }
-fn f38<T: struct { id: Named }>(t: T) -> Int: 0
-fn g38(a: struct { id: Label }) -> Int: f38(a)
+fn g30(a: struct { id: Label }) -> Int: f19(a)
 
 # a struct type field: struct { id: Named } takes struct { id: Int }: false
-struct Yy39 { y: Int }
-struct Pair39<gives A, gives B> { a: A, b: B }
-struct Cell39<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv39<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap39<T: Box<Named>> { t: T }
-struct Wide39<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier39 { id: Box<Int> }
-fn f39<T: struct { id: Named }>(t: T) -> Int: 0
-fn g39(a: struct { id: Int }) -> Int: f39(a)
-#~^ 5101 `f39(a)`
+fn g6(a: struct { id: Int }) -> Int: f19(a)
+#~^ 5101 `f19(a)`
 
 # a struct type field: struct { id: within Int? } takes struct { id: Int }: true
-struct Yy40 { y: Int }
-struct Pair40<gives A, gives B> { a: A, b: B }
-struct Cell40<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv40<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap40<T: Box<Named>> { t: T }
-struct Wide40<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier40 { id: Box<Int> }
-fn f40<T: struct { id: within Int? }>(t: T) -> Int: 0
-fn g40(a: struct { id: Int }) -> Int: f40(a)
+fn g62(a: struct { id: Int }) -> Int: f20(a)
 
 # a struct type field: struct { id: within Int? } takes struct { id: String }: false
-struct Yy41 { y: Int }
-struct Pair41<gives A, gives B> { a: A, b: B }
-struct Cell41<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv41<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap41<T: Box<Named>> { t: T }
-struct Wide41<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier41 { id: Box<Int> }
-fn f41<T: struct { id: within Int? }>(t: T) -> Int: 0
-fn g41(a: struct { id: String }) -> Int: f41(a)
-#~^ 5134 `f41(a)`
+fn g31(a: struct { id: String }) -> Int: f20(a)
+#~^ 5134 `f20(a)`
 
 # a struct type field: struct { id: extends Point } takes struct { id: Point3 }: true
-struct Yy42 { y: Int }
-struct Pair42<gives A, gives B> { a: A, b: B }
-struct Cell42<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv42<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap42<T: Box<Named>> { t: T }
-struct Wide42<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier42 { id: Box<Int> }
-fn f42<T: struct { id: extends Point }>(t: T) -> Int: 0
-fn g42(a: struct { id: Point3 }) -> Int: f42(a)
+fn f26<T: struct { id: extends Point }>(t: T) -> Int: 0
+fn g32(a: struct { id: Point3 }) -> Int: f26(a)
 
 # a struct type field: struct { id: Box<_> } takes struct { id: Box<Int> }: true
-struct Yy43 { y: Int }
-struct Pair43<gives A, gives B> { a: A, b: B }
-struct Cell43<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv43<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap43<T: Box<Named>> { t: T }
-struct Wide43<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier43 { id: Box<Int> }
-fn f43<T: struct { id: Box<_> }>(t: T) -> Int: 0
-fn g43(a: struct { id: Box<Int> }) -> Int: f43(a)
+fn g33(a: struct { id: Box<Int> }) -> Int: f21(a)
 
 # a struct type field: struct { id: Box<_> } takes struct { id: Int }: false
-struct Yy44 { y: Int }
-struct Pair44<gives A, gives B> { a: A, b: B }
-struct Cell44<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv44<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap44<T: Box<Named>> { t: T }
-struct Wide44<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier44 { id: Box<Int> }
-fn f44<T: struct { id: Box<_> }>(t: T) -> Int: 0
-fn g44(a: struct { id: Int }) -> Int: f44(a)
-#~^ 5134 `f44(a)`
+fn g63(a: struct { id: Int }) -> Int: f21(a)
+#~^ 5134 `f21(a)`
 
 # `_` as a field of a struct type or as an entry > struct { x: Int, y: _ } takes
-struct Yy45 { y: Int }
-struct Pair45<gives A, gives B> { a: A, b: B }
-struct Cell45<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv45<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap45<T: Box<Named>> { t: T }
-struct Wide45<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier45 { id: Box<Int> }
-fn f45<T: struct { x: Int, y: _ }>(t: T) -> Int: 0
-fn g45(a: struct { x: Int, y: String }) -> Int: f45(a)
+fn g34(a: struct { x: Int, y: String }) -> Int: f(a)
 
 # `_` as a field of a struct type or as an entry > struct { id: struct { a: _ } } takes
-struct Yy46 { y: Int }
-struct Pair46<gives A, gives B> { a: A, b: B }
-struct Cell46<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv46<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap46<T: Box<Named>> { t: T }
-struct Wide46<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier46 { id: Box<Int> }
-fn f46<T: struct { id: struct { a: _ } }>(t: T) -> Int: 0
-fn g46(a: struct { id: struct { a: Int } }) -> Int: f46(a)
+fn f27<T: struct { id: struct { a: _ } }>(t: T) -> Int: 0
+fn g35(a: struct { id: struct { a: Int } }) -> Int: f27(a)
 
 # `_` as a field of a struct type or as an entry > { x: _ } takes Point
-struct Yy47 { y: Int }
-struct Pair47<gives A, gives B> { a: A, b: B }
-struct Cell47<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv47<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap47<T: Box<Named>> { t: T }
-struct Wide47<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier47 { id: Box<Int> }
-fn f47<T: { x: _ }>(t: T) -> Int: 0
-fn g47(a: Point) -> Int: f47(a)
+fn g3(a: Point) -> Int: f8(a)
 
 # `_` as a field of a struct type or as an entry > { x: Int, [_]: _ } takes Point
-struct Yy48 { y: Int }
-struct Pair48<gives A, gives B> { a: A, b: B }
-struct Cell48<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv48<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap48<T: Box<Named>> { t: T }
-struct Wide48<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier48 { id: Box<Int> }
-fn f48<T: { x: Int, [_]: _ }>(t: T) -> Int: 0
-fn g48(a: Point) -> Int: f48(a)
+fn f28<T: { x: Int, [_]: _ }>(t: T) -> Int: 0
+fn g310(a: Point) -> Int: f28(a)
 
 # `_` as a field of a struct type or as an entry > extends struct { x: _ } takes Point
-struct Yy49 { y: Int }
-struct Pair49<gives A, gives B> { a: A, b: B }
-struct Cell49<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv49<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap49<T: Box<Named>> { t: T }
-struct Wide49<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier49 { id: Box<Int> }
-fn f49<T: extends struct { x: _ }>(t: T) -> Int: 0
-fn g49(a: Point) -> Int: f49(a)
+fn f29<T: extends struct { x: _ }>(t: T) -> Int: 0
+fn g311(a: Point) -> Int: f29(a)
 
 # `_` as a field of a struct type or as an entry > struct { x: Int, y: _ } refuses
-struct Yy50 { y: Int }
-struct Pair50<gives A, gives B> { a: A, b: B }
-struct Cell50<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv50<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap50<T: Box<Named>> { t: T }
-struct Wide50<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier50 { id: Box<Int> }
-fn f50<T: struct { x: Int, y: _ }>(t: T) -> Int: 0
-fn g50(a: struct { x: Int }) -> Int: f50(a)
-#~^ 5134 `f50(a)`
+fn g36(a: struct { x: Int }) -> Int: f(a)
+#~^ 5134 `f(a)`
 
-struct Yy51 { y: Int }
-struct Pair51<gives A, gives B> { a: A, b: B }
-struct Cell51<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv51<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap51<T: Box<Named>> { t: T }
-struct Wide51<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier51 { id: Box<Int> }
-fn f51<T: struct { x: Int, y: _ }>(t: T) -> Int: 0
-fn g51(a: struct { x: Int, y: String, z: Int }) -> Int: f51(a)
-#~^ 5134 `f51(a)`
+fn g37(a: struct { x: Int, y: String, z: Int }) -> Int: f(a)
+#~^ 5134 `f(a)`
 
 # `_` as a field of a struct type or as an entry > struct { x: Int, y: _ } refuses Point
-struct Yy52 { y: Int }
-struct Pair52<gives A, gives B> { a: A, b: B }
-struct Cell52<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv52<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap52<T: Box<Named>> { t: T }
-struct Wide52<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier52 { id: Box<Int> }
-fn f52<T: struct { x: Int, y: _ }>(t: T) -> Int: 0
-fn g52(a: Point) -> Int: f52(a)
-#~^ 5134 `f52(a)`
+fn g312(a: Point) -> Int: f(a)
+#~^ 5134 `f(a)`
 
 # `_` as a field of a struct type or as an entry > struct { x: Int, y: _ } refuses
-struct Yy53 { y: Int }
-struct Pair53<gives A, gives B> { a: A, b: B }
-struct Cell53<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv53<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap53<T: Box<Named>> { t: T }
-struct Wide53<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier53 { id: Box<Int> }
-fn f53<T: struct { x: Int, y: _ }>(t: T) -> Int: 0
-fn g53(a: struct { x: String, y: Int }) -> Int: f53(a)
-#~^ 5134 `f53(a)`
+fn g38(a: struct { x: String, y: Int }) -> Int: f(a)
+#~^ 5134 `f(a)`
 
 # `_` as a field of a struct type or as an entry > { x: _ } refuses Label
-struct Yy54 { y: Int }
-struct Pair54<gives A, gives B> { a: A, b: B }
-struct Cell54<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv54<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap54<T: Box<Named>> { t: T }
-struct Wide54<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier54 { id: Box<Int> }
-fn f54<T: { x: _ }>(t: T) -> Int: 0
-fn g54(a: Label) -> Int: f54(a)
-#~^ 5134 `f54(a)`
+fn g92(a: Label) -> Int: f8(a)
+#~^ 5134 `f8(a)`
 
 # `_` as a field of a struct type or as an entry > is the same variable in a declared struct’s own condition
-struct Yy55 { y: Int }
-struct Pair55<gives A, gives B> { a: A, b: B }
-struct Cell55<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv55<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap55<T: Box<Named>> { t: T }
-struct Wide55<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier55 { id: Box<Int> }
-fn g55(w: Wide55<struct { x: Int }>) -> Int: 0
-#~^ 5134 `Wide55<struct { x: Int }>`
+fn g39(w: Wide<struct { x: Int }>) -> Int: 0
+#~^ 5134 `Wide<struct { x: Int }>`
 
 # `_` as a field of a struct type or as an entry > takes a struct type with the field in a declared struct’s condition
-struct Yy56 { y: Int }
-struct Pair56<gives A, gives B> { a: A, b: B }
-struct Cell56<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv56<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap56<T: Box<Named>> { t: T }
-struct Wide56<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier56 { id: Box<Int> }
-fn g56(w: Wide56<struct { x: Int, y: String }>) -> Int: 0
+fn g40(w: Wide<struct { x: Int, y: String }>) -> Int: 0
 
 # checks a written type argument against a nested condition of its parameter
-struct Yy57 { y: Int }
-struct Pair57<gives A, gives B> { a: A, b: B }
-struct Cell57<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv57<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap57<T: Box<Named>> { t: T }
-struct Wide57<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier57 { id: Box<Int> }
-fn g57(w: Wrap57<Box<Label>>) -> Int: 0
+fn g41(w: Wrap<Box<Label>>) -> Int: 0
 
-struct Yy58 { y: Int }
-struct Pair58<gives A, gives B> { a: A, b: B }
-struct Cell58<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv58<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap58<T: Box<Named>> { t: T }
-struct Wide58<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier58 { id: Box<Int> }
-fn g58(w: Wrap58<Box<Int>>) -> Int: 0
-#~^ 5101 `Wrap58<Box<Int>>`
+fn g42(w: Wrap<Box<Int>>) -> Int: 0
+#~^ 5101 `Wrap<Box<Int>>`
 
 # Box<None or extends Point> against Box<Point3> gives true
-struct Yy59 { y: Int }
-struct Pair59<gives A, gives B> { a: A, b: B }
-struct Cell59<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv59<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap59<T: Box<Named>> { t: T }
-struct Wide59<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier59 { id: Box<Int> }
-fn f55<T: Box<None or extends Point>>(t: T) -> Int: 0
-fn g59(a: Box<Point3>) -> Int: f55(a)
+fn g411(a: Box<Point3>) -> Int: f4(a)
 
 # Box<None or extends Point> against Box<None> gives true
-struct Yy60 { y: Int }
-struct Pair60<gives A, gives B> { a: A, b: B }
-struct Cell60<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv60<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap60<T: Box<Named>> { t: T }
-struct Wide60<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier60 { id: Box<Int> }
-fn f56<T: Box<None or extends Point>>(t: T) -> Int: 0
-fn g60(a: Box<None>) -> Int: f56(a)
+fn g43(a: Box<None>) -> Int: f4(a)
 
 # Box<None or extends Point> against Box<Point3?> gives true
-struct Yy61 { y: Int }
-struct Pair61<gives A, gives B> { a: A, b: B }
-struct Cell61<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv61<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap61<T: Box<Named>> { t: T }
-struct Wide61<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier61 { id: Box<Int> }
-fn f57<T: Box<None or extends Point>>(t: T) -> Int: 0
-fn g61(a: Box<Point3?>) -> Int: f57(a)
+fn g44(a: Box<Point3?>) -> Int: f4(a)
 
 # Box<None or extends Point> against Box<Label> gives false
-struct Yy62 { y: Int }
-struct Pair62<gives A, gives B> { a: A, b: B }
-struct Cell62<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv62<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap62<T: Box<Named>> { t: T }
-struct Wide62<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier62 { id: Box<Int> }
-fn f58<T: Box<None or extends Point>>(t: T) -> Int: 0
-fn g62(a: Box<Label>) -> Int: f58(a)
-#~^ 5134 `f58(a)`
+fn g211(a: Box<Label>) -> Int: f4(a)
+#~^ 5134 `f4(a)`
 
 # Box<within Int? and Comparable> against Box<Int> gives true
-struct Yy63 { y: Int }
-struct Pair63<gives A, gives B> { a: A, b: B }
-struct Cell63<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv63<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap63<T: Box<Named>> { t: T }
-struct Wide63<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier63 { id: Box<Int> }
-fn f59<T: Box<within Int? and Comparable>>(t: T) -> Int: 0
-fn g63(a: Box<Int>) -> Int: f59(a)
+fn f30<T: Box<within Int? and Comparable>>(t: T) -> Int: 0
+fn g57(a: Box<Int>) -> Int: f30(a)
 
 # Box<within Int and Named> against Box<Int> gives false
-struct Yy64 { y: Int }
-struct Pair64<gives A, gives B> { a: A, b: B }
-struct Cell64<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv64<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap64<T: Box<Named>> { t: T }
-struct Wide64<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier64 { id: Box<Int> }
-fn f60<T: Box<within Int and Named>>(t: T) -> Int: 0
-fn g64(a: Box<Int>) -> Int: f60(a)
-#~^ 5101 `f60(a)`
+fn f31<T: Box<within Int and Named>>(t: T) -> Int: 0
+fn g58(a: Box<Int>) -> Int: f31(a)
+#~^ 5101 `f31(a)`
 
 # Box<Named and Comparable> against Box<Label> gives false
-struct Yy65 { y: Int }
-struct Pair65<gives A, gives B> { a: A, b: B }
-struct Cell65<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv65<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap65<T: Box<Named>> { t: T }
-struct Wide65<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier65 { id: Box<Int> }
-fn f61<T: Box<Named and Comparable>>(t: T) -> Int: 0
-fn g65(a: Box<Label>) -> Int: f61(a)
-#~^ 5101 `f61(a)`
+fn f32<T: Box<Named and Comparable>>(t: T) -> Int: 0
+fn g212(a: Box<Label>) -> Int: f32(a)
+#~^ 5101 `f32(a)`
 
 # Box<(None or extends Point)> against Box<Point?> gives true
-struct Yy66 { y: Int }
-struct Pair66<gives A, gives B> { a: A, b: B }
-struct Cell66<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv66<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap66<T: Box<Named>> { t: T }
-struct Wide66<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier66 { id: Box<Int> }
-fn f62<T: Box<(None or extends Point)>>(t: T) -> Int: 0
-fn g66(a: Box<Point?>) -> Int: f62(a)
+fn f33<T: Box<(None or extends Point)>>(t: T) -> Int: 0
+fn g12(a: Box<Point?>) -> Int: f33(a)
 
 # meets member by member where a condition outside the argument doesn’t
-struct Yy67 { y: Int }
-struct Pair67<gives A, gives B> { a: A, b: B }
-struct Cell67<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv67<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap67<T: Box<Named>> { t: T }
-struct Wide67<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier67 { id: Box<Int> }
-fn f63<T: Box<None> or Box<extends Point>>(t: T) -> Int: 0
-fn g67(a: Box<Point?>) -> Int: f63(a)
-#~^ 5134 `f63(a)`
+fn f34<T: Box<None> or Box<extends Point>>(t: T) -> Int: 0
+fn g122(a: Box<Point?>) -> Int: f34(a)
+#~^ 5134 `f34(a)`
 
 # keeps a type argument a type where it is one bare type
-struct Yy68 { y: Int }
-struct Pair68<gives A, gives B> { a: A, b: B }
-struct Cell68<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv68<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap68<T: Box<Named>> { t: T }
-struct Wide68<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier68 { id: Box<Int> }
-fn f64(x: Box<Int?>) -> Int: 0
+fn f35(x: Box<Int?>) -> Int: 0
 
 # is an error at a position of a type
-struct Yy69 { y: Int }
-struct Pair69<gives A, gives B> { a: A, b: B }
-struct Cell69<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv69<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap69<T: Box<Named>> { t: T }
-struct Wide69<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier69 { id: Box<Int> }
-fn f65(x: Box<Int or None>) -> Int: 0
+fn f36(x: Box<Int or None>) -> Int: 0
 #~^ 5870 `Int or None`
 
-struct Yy70 { y: Int }
-struct Pair70<gives A, gives B> { a: A, b: B }
-struct Cell70<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv70<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap70<T: Box<Named>> { t: T }
-struct Wide70<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier70 { id: Box<Int> }
-fn f66(x: (Int or None, String)) -> Int: 0
+fn f37(x: (Int or None, String)) -> Int: 0
 #~^ 5870 `Int or None`
 
-struct Yy71 { y: Int }
-struct Pair71<gives A, gives B> { a: A, b: B }
-struct Cell71<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv71<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap71<T: Box<Named>> { t: T }
-struct Wide71<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier71 { id: Box<Int> }
-fn f67(x: fn(Int or None) -> Int) -> Int: 0
+fn f38(x: fn(Int or None) -> Int) -> Int: 0
 #~^ 5870 `Int or None`
 
-struct Yy72 { y: Int }
-struct Pair72<gives A, gives B> { a: A, b: B }
-struct Cell72<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv72<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap72<T: Box<Named>> { t: T }
-struct Wide72<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier72 { id: Box<Int> }
-fn f68(x: Int or None) -> Int: 0
+fn f39(x: Int or None) -> Int: 0
 #~^ 5870 `Int or None`
 
 # is written in
-fn f69<T: struct { x: Int, y: exactly Int? }>(t: T) -> Int: 0
+fn f40<T: struct { x: Int, y: exactly Int? }>(t: T) -> Int: 0
 
-fn f70<T: struct { x: Int, y: _ }>(t: T) -> Int: 0
+fn f41<T: (within Int?, String)>(t: T) -> Int: 0
 
-fn f71<T: Box<_>>(t: T) -> Int: 0
-
-fn f72<T: (within Int?, String)>(t: T) -> Int: 0
-
-fn f73<T: fn(within Int) -> Named>(t: T) -> Int: 0
+fn f42<T: fn(within Int) -> Named>(t: T) -> Int: 0
 
 # reads braces in a type argument as a shape
-fn f74<T: Box<{ x: Int }>>(t: T) -> Int: 0
-fn g68() -> Int: f74(Box{v: Point{x: 1, y: 2}})
+fn g45() -> Int: f5(Box{v: Point{x: 1, y: 2}})
 
 # meets a trait at a type argument by the argument meeting it
-fn f75<T: Box<Named>>(t: T) -> Int: 0
-fn g69() -> Int: f75(Box{v: Label{title: "a"}})
+fn g46() -> Int: f3(Box{v: Label{title: "a"}})
 
-fn f76<T: Box<Named>>(t: T) -> Int: 0
-fn g70() -> Int: f76(Box{v: 1})
-#~^ 5101 `f76(Box{v: 1})`
+fn g13() -> Int: f3(Box{v: 1})
+#~^ 5101 `f3(Box{v: 1})`
 
 # meets a keyword condition at a type argument by inclusion
-fn f77<T: Box<within Int?>>(t: T) -> Int: 0
-fn g71() -> Int: f77(Box{v: 1})
+fn g132() -> Int: f2(Box{v: 1})
 
-fn f78<T: Box<within Int?>>(t: T) -> Int: 0
-fn g72() -> Int: f78(Box{v: "a"})
-#~^ 5134 `f78(Box{v: "a"})`
+fn g47() -> Int: f2(Box{v: "a"})
+#~^ 5134 `f2(Box{v: "a"})`
 
 # reads `_` on a binder as no condition (Rule 2)
-fn f79<T: _>(t: T) -> Int: 0
-fn g73() -> Int: f79(1)
+fn f43<T: _>(t: T) -> Int: 0
+fn g48() -> Int: f43(1)
 
 # reads `_` as any type, at a struct type’s entry or a shape’s
-fn f80<T: struct { x: Int, y: _ }>(t: T) -> Int: 0
-fn g74(p: struct { x: Int, y: String }) -> Int: f80(p)
+fn g49(p: struct { x: Int, y: String }) -> Int: f(p)
 
-fn f81<T: { x: _ }>(t: T) -> Int: 0
-fn g75() -> Int: f81(Point{x: 1, y: 2})
+fn g50() -> Int: f8(Point{x: 1, y: 2})
 
 # binds a condition nested in a nested trait or join
-struct G2<A> { a: A }
-fn name(self: G2<Int>) -> String: ""
-fn f82<T: Box<Named & G2<_>>>(t: T) -> Int: 0
-fn g76() -> Int: f82(Box{v: G2{a: 1}})
+fn f44<T: Box<Named & G2<_>>>(t: T) -> Int: 0
+fn g51() -> Int: f44(Box{v: G2{a: 1}})
 
 type P<C> = match C:
-  case Box<Named & G22<within Int?>>: Int
+  case Box<Named & G2<within Int?>>: Int
   case _: Bool
-struct G22<A> { a: A }
-fn name(self: G22<Int>) -> String: ""
-const a: P<Box<G22<Int>>> = 1
+const a: P<Box<G2<Int>>> = 1
 
 # refuses a struct missing an entry a struct type condition asks for
-fn f83<T: struct { x: Int, y: _ }>(t: T) -> Int: 0
-fn g77() -> Int: f83(Label{title: "a"})
-#~^ 5134 `f83(Label{title: "a"})`
+fn g52() -> Int: f(Label{title: "a"})
+#~^ 5134 `f(Label{title: "a"})`
 
 # reports a keyword condition where a type is expected
-fn f84(x: within Int) -> Int: 0
+fn f45(x: within Int) -> Int: 0
 #~^ 5870 `within Int`
 
-fn f85(x: Box<within Int>) -> Int: 0
+fn f46(x: Box<within Int>) -> Int: 0
 #~^ 5870 `within Int`
 
 # takes `or`, as a type argument does
-struct Yy73 { y: Int }
-struct Pair73<gives A, gives B> { a: A, b: B }
-struct Cell73<T> { get: fn() -> T, put: fn(T) -> Int }
-struct Conv73<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
-struct Wrap73<T: Box<Named>> { t: T }
-struct Wide73<T: struct { x: Int, y: _ }> { t: T }
-struct Carrier73 { id: Box<Int> }
 type P2<C> = match C:
   case (Int or None, String): Int
   case _: Bool

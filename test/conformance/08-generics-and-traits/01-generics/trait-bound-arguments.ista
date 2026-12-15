@@ -1,8 +1,11 @@
-# a member parameter in a trait bound
+# trait bound arguments
 
 type Status = "draft" | "sent"
 trait Tagged<S in Status> { fn tag(self: Self) -> S }
 trait Named<S in Status> { fn name(self: Self) -> String }
+trait Producer<K in Persistence> { K fn produce(self: Self) -> Int }
+trait Shown<T: Stringable> { fn shown(self: Self) -> T }
+struct Bar { n: Int }
 
 # takes one member, a union of them suggesting within, mentioned or not
 fn f<T: Tagged<"draft">>(x: T) -> T: x
@@ -23,12 +26,10 @@ fn f5<T: Tagged<Status>>(x: T) -> T: x
 #~^ 5891 `Tagged<Status>`
 
 # takes one member where a requirement is of its mark
-trait Producer<K in Persistence> { K fn produce(self: Self) -> Int }
 fn f6<T: Producer<Live>>(x: T) -> T: x
 
-trait Producer2<K in Persistence> { K fn produce(self: Self) -> Int }
-fn f7<T: Producer2<Live | Ista>>(x: T) -> T: x
-#~^ 5615 `Producer2<Live | Ista>`
+fn f7<T: Producer<Live | Ista>>(x: T) -> T: x
+#~^ 5615 `Producer<Live | Ista>`
 
 # takes no type outside its union, alone or in a union
 fn f8<T: Tagged<Int>>(x: T) -> T: x
@@ -41,21 +42,14 @@ fn f9<T: Named<"draft" | "lost">>(x: T) -> T: x
 fn f10<S in Status, T: Tagged<S>>(x: T) -> T: x
 
 # meet their parameters' constraints
-trait Shown<T: Stringable> { fn shown(self: Self) -> T }
 fn f11<X: Shown<Int>>(x: X) -> X: x
 
-trait Shown2<T: Stringable> { fn shown(self: Self) -> T }
-struct Bar { n: Int }
-fn f12<X: Shown2<Bar>>(x: X) -> X: x
-#~^ 5101 `Shown2<Bar>`
+fn f12<X: Shown<Bar>>(x: X) -> X: x
+#~^ 5101 `Shown<Bar>`
 
 # meet them after any and in a struct bound too (§8.1: wherever it appears)
-trait Shown3<T: Stringable> { fn shown(self: Self) -> T }
-struct Bar2 { n: Int }
-fn f13(x: any(Shown3<Bar2>)) -> Int: 1
-#~^ 5101 `Shown3<Bar2>`
+fn f13(x: any(Shown<Bar>)) -> Int: 1
+#~^ 5101 `Shown<Bar>`
 
-trait Shown4<T: Stringable> { fn shown(self: Self) -> T }
-struct Bar3 { n: Int }
-struct Hold2<X: Shown4<Bar3>> { v: X }
-#~^ 5101 `Shown4<Bar3>`
+struct Hold2<X: Shown<Bar>> { v: X }
+#~^ 5101 `Shown<Bar>`

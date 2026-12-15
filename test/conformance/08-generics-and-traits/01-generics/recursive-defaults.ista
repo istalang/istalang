@@ -1,12 +1,12 @@
 # a default naming its own declaration
 
-# closes to the recursive type a use leaving it out stands for
 struct Tag<T = Array<Tag>> { t: T }
 fn size(x: Tag) -> Int: x.t.length()
 
+# closes to the recursive type a use leaving it out stands for
+
 # misfits as the recursive type it stands for
-struct Tag2<T = Array<Tag2>> { t: T }
-fn f(x: Tag2) -> Int: x
+fn f(x: Tag) -> Int: x
 #~^ 5001 `x`
 
 # checks with an alias putting it where it guards
@@ -17,23 +17,23 @@ struct A<T = B> { a: T? }
 struct B<U = A> { b: U? }
 
 # checks with an alias between
-type L = Array<Tag3>
-struct Tag3<T = L> { t: T }
+type L = Array<Tag2>
+struct Tag2<T = L> { t: T }
 
 # checks with earlier parameters passed on
 struct P<A, B = Array<P<A>>> { a: A, b: B }
 
 # checks with an optional field
-struct Tag4<T = Tag4> { t: T? }
+struct Tag3<T = Tag3> { t: T? }
 
 # reports an alias putting it bare
 type S2<T = S2> = T
 #~^ 5112 `T`
 
 # reports values holding themselves
-struct Tag5<T = Tag5> { t: T }
+struct Tag4<T = Tag4> { t: T }
 #~^ 5211 `T`
-fn f2(x: Tag5) -> Int: 0
+fn f2(x: Tag4) -> Int: 0
 
 # reports an earlier default in its place
 struct Node<V = Int, C = Array<Node>> { v: V, c: C }
@@ -44,12 +44,10 @@ struct P2<B = Array<P2>, C = Map<B, P2>> { b: B, c: C }
 #~^ 5142 `B` #~^ 5142 `C`
 
 # reports alike in whatever order its types are asked
-struct Tag6<T = Array<Tag6>> { t: T }
-fn size2(x: Tag6) -> Int: x.t.length()
 
 # explains what a broken one reads as the error type
 type List< = { head: Int, tail: List? }
 #~^ 2002 `<` #~^ 2001 `=` #~^ 2001 ``  ``
 
-struct Tag7<T = Tag7
+struct Tag5<T = Tag5
 #~^ 2002 `<`

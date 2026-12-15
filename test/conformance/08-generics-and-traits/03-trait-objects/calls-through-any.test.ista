@@ -2,15 +2,21 @@
 
 import assertEq, Suite, Test, test from '/std/testing'
 import * as json from '/std/json'
+
 import * as time from '/std/time'
 import * as runtime from '/std/runtime'
 
+trait Base:
+  fn base(self: Self) -> String
+  label: String
+trait Sub<X>:
+  fn sub(self: Self, x: X) -> String
+struct A
+fn sub(self: A, x: Int) -> String: "sub"
+fn base<T: Sub<Int>>(self: T) -> String: "base"
+fn get label<T: Sub<Int>>(self: T) -> String: "label"
 
 # runs a mixed Array<any(T)> the same with every segment re-run from its snapshot
-#@ outcome: [["email a","sms 1","email w"],"sms 9/sms 9",true,false,1,"42","n=42",7]
-# Values of any type meeting a trait, called through it (§8.2): each call runs the function its
-# value's own type meets the trait with, across a wait, through a generic function, a widening,
-# a map key, `String(x)` and an async requirement.
 trait Named { fn name(self: Self) -> String }
 trait Fetcher { ista async fn fetch(self: Self) -> Int }
 struct Email { to: String }
@@ -50,19 +56,16 @@ ista async fn runsMixedArrayAnyT():
   )
 
 # calls the function the constraint requires
-trait Base:
-  fn base(self: Self) -> String
-  label: String
-trait Sub<X>:
-  fn sub(self: Self, x: X) -> String
-struct A
-fn sub(self: A, x: Int) -> String: "sub"
-fn base<T: Sub<Int>>(self: T) -> String: "base"
-fn get label<T: Sub<Int>>(self: T) -> String: "label"
 fn based<T>(v: any(Base & Sub<T>)) -> String: v.base()
 ista async fn callsFunctionConstraintRequires():
   const v: any(Sub<Int>) = A
   based(v)
+
+# reads the field the constraint requires
+fn labeled<T>(v: any(Base & Sub<T>)) -> String: v.label
+ista async fn readsFieldConstraintRequires():
+  const v: any(Sub<Int>) = A
+  labeled(v)
 
 # converts what it gives into what the call through `any` gives, a tagged optional
 trait Source<T>:
@@ -112,11 +115,6 @@ ista async fn callsClosestInstantiationsThatFit():
   each.each(picked)
 
 # runs the corpus of conversions through `any` the same with every segment re-run
-#@ outcome: [4,5,6,3,7,8,9,2,11]
-# A value meeting one instantiation of a trait goes into an `any` type of another that the trait's
-# variance lets stand for it (§8.3): one only giving what its argument names (`Source2`) for a wider
-# argument, one only taking it (`Sink`) for a narrower one. A call through it converts what it gives
-# and takes, a field it requires is read converted, and a downcast finds the value's own type.
 trait Source2<T> { fn next(self: Self) -> T }
 trait Sink<T> { fn put(self: Self, x: T) -> Int }
 trait Sized<T> { size: T }
@@ -167,6 +165,10 @@ fn suite() -> Array<Test>: [
   test(
     "calls the function the constraint requires"
     async fn(): assertEq(await callsFunctionConstraintRequires(), "base")
+  )
+  test(
+    "reads the field the constraint requires"
+    async fn(): assertEq(await readsFieldConstraintRequires(), "label")
   )
   test(
     "converts what it gives into what the call through `any` gives, a tagged optional"

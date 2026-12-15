@@ -1,23 +1,19 @@
-# a route an instantiation makes dead
+# instantiation
 
-# holds no a write through what it narrows, refused as checked
 struct Point { x: Int, y: Int }
 struct A { a: Int, kind: "a" }
 struct B { b: Int, kind: "b" }
 fn inc(x: &Int):
   x += 1
+
+# holds no a write through what it narrows, refused as checked
 fn subject<S: A | B>(s: S):
   if s is A: s.a = 1
   #~^ 5153 `a`
 
 # holds no a pass by `&` through what it narrows, refused as checked
-struct Point2 { x: Int, y: Int }
-struct A2 { a: Int, kind: "a" }
-struct B2 { b: Int, kind: "b" }
-fn inc2(x: &Int):
-  x += 1
-fn subject2<S: A2 | B2>(s: S):
-  if s is A2: inc2(&s.a)
+fn subject2<S: A | B>(s: S):
+  if s is A: inc(&s.a)
   #~^ 5153 `a`
 
 # refuses or runs a difference tupled into its left side's tuple at an instance taking none out, never crashing

@@ -1,0 +1,147 @@
+# a case pattern binds its nested positions (Rule 7)
+
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Pixel { x: Int, y: Int }
+struct Label { title: String }
+struct Line { a: Point, b: Point }
+struct Link { next: Link? }
+struct Box<T> { v: T }
+struct Gen<A> { a: A, b: A }
+shared struct Lease { id: Int }
+type Status = "draft" | "sent"
+type Pt = Point
+fn name(self: Label) -> String: self.title
+type P4<C> = match C:
+  case Box<within Int?>: Int
+  case _: Bool
+type P2<C> = match C:
+  case Box<exactly Int?>: Int
+  case _: Bool
+type Q<T, U> = match (T,):
+  case (exactly U,): Int
+  case _: Bool
+type P3<C> = match C:
+  case Iterable<infer T>: T
+  case _: String
+
+# takes a keyword condition at a nested position
+type P5<C> = match C:
+  case Box<within Int?>: 1
+  case (within Int, exactly String): 2
+  case _: 3
+
+# matches a nested position by inclusion
+const a: P4<Box<Int>> = 1
+
+struct Line3 { a3: Point, b: Point }
+struct Gen3<A> { a3: A, b: A }
+const a3: P4<Box<String>> = true
+
+# joins what the members of a union bind apart
+struct Line4 { a4: Point, b: Point }
+struct Gen4<A> { a4: A, b: A }
+type P<C> = match C:
+  case struct { a4: Gen4<infer V> or Box<infer V> }: V
+  case _: Bool
+const a4: P<struct { a4: Gen4<Int> | Box<Int> }> = 1
+
+struct Line5 { a5: Point, b: Point }
+struct Gen5<A> { a5: A, b: A }
+type P10<C> = match C:
+  case struct { a5: Gen5<infer V> or Box<infer V> }: V
+  case _: Bool
+const a5: P10<struct { a5: Gen5<Int> | Box<Int> }> = true
+#~^ 5001 `true`
+
+struct Line6 { a6: Point, b: Point }
+struct Gen6<A> { a6: A, b: A }
+type P11<C> = match C:
+  case struct { a6: Gen6<infer V> or Box<infer V> }: V
+  case _: Bool
+const a6: P11<struct { a6: Gen6<Int> | Box<None> }> = none
+
+struct Line7 { a7: Point, b: Point }
+struct Gen7<A> { a7: A, b: A }
+type P12<C> = match C:
+  case struct { a7: Gen7<infer V> or Box<infer V> }: V
+  case _: Bool
+const a7: P12<struct { a7: Gen7<Int> | Box<String> }> = true
+
+# matches `exactly` at a nested position by equality
+struct Line8 { a8: Point, b: Point }
+struct Gen8<A> { a8: A, b: A }
+const a8: P2<Box<Int?>> = 1
+
+struct Line9 { a9: Point, b: Point }
+struct Gen9<A> { a9: A, b: A }
+const a9: P2<Box<Int>> = true
+
+struct Line17 { a17: Point, b: Point }
+struct Gen17<A> { a17: A, b: A }
+const a17: P2<Box<Int>> = 1
+#~^ 5001 `1`
+
+# matches a union whole as a one-element tuple, as 5892 suggests
+struct Line10 { a10: Point, b: Point }
+struct Gen10<A> { a10: A, b: A }
+const a10: Q<Int | String, Int | String> = 1
+
+struct Line11 { a11: Point, b: Point }
+struct Gen11<A> { a11: A, b: A }
+const a11: Q<Int, Int | String> = true
+
+struct Line12 { a12: Point, b: Point }
+struct Gen12<A> { a12: A, b: A }
+const a12: Q<Int, Int | String> = 1
+#~^ 5001 `1`
+
+# matches a shape at a nested position, binding the `infer` in its entries
+struct Line2 { a2: Point, b: Point }
+struct Gen2<A> { a2: A, b: A }
+type P6<C> = match C:
+  case Box<{ x: _ }>: Int
+  case _: Bool
+const a2: P6<Box<Point>> = 1
+
+struct Line22 { a22: Point, b: Point }
+struct Gen22<A> { a22: A, b: A }
+type P7<C> = match C:
+  case Box<{ x: infer X }>: X
+  case _: Bool
+const a22: P7<Box<Point>> = 1
+
+fn f<T: Box<{ x: _ }>>(t: T) -> Int: 0
+fn g() -> Int: f(Box{v: Point{x: 1, y: 2}})
+
+# matches a trait at a nested position
+struct Line18 { a18: Point, b: Point }
+struct Gen18<A> { a18: A, b: A }
+type P8<C> = match C:
+  case Box<Comparable>: Int
+  case _: Bool
+const a18: P8<Box<Int>> = 1
+
+# joins what a repeated variable binds at its positions
+struct Line13 { a13: Point, b: Point }
+struct Gen13<A> { a13: A, b: A }
+struct Pair<gives A, gives B> { a13: A, b: B }
+type P9<C> = match C:
+  case Pair<infer T, T>: T
+  case _: String
+const a13: P9<Pair<Int?, Int>> = none
+
+# binds `infer` through what the subject meets of a trait
+struct Line14 { a14: Point, b: Point }
+struct Gen14<A> { a14: A, b: A }
+const a14: P3<Array<Int>> = 1
+
+struct Line15 { a15: Point, b: Point }
+struct Gen15<A> { a15: A, b: A }
+const a15: P3<Array<Int>> = "s"
+#~^ 5001 `"s"`
+
+struct Line16 { a16: Point, b: Point }
+struct Gen16<A> { a16: A, b: A }
+const a16: P3<Int> = "s"

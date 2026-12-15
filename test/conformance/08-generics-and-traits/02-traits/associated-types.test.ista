@@ -1,19 +1,9 @@
 # associated types on structs, enums, and traits (§1)
 
 import assertEq, Suite, Test, test from '/std/testing'
+
 import Encodable from '/std/json'
 
-
-# keeps `type` contextual so `type: X` is still a field named `type` beside `type Data = T`
-struct Token<T>:
-  type: String
-  type Data = T
-  payload: Data
-ista async fn keepsTypeContextualSoType() -> String:
-  const t = Token<Int>{type: "bearer", payload: 7}
-  `${t.type}:${t.payload}`
-
-# substitutes `Type.Name` on generic types (including open type parameters) and chains `A.B.C`
 trait FormNode:
   type Data
   fn validate(self: Self, data: Self.Data) -> Array<String>
@@ -31,6 +21,21 @@ enum Outcome<T>:
   type Tag = "ok" | "err"
   Done(value: Payload, tag: Tag)
   Failed(reason: String)
+struct A { type Meta = Int }
+struct B { type Meta = String }
+fn label(self: A) -> String: "a"
+fn label(self: B) -> String: "b"
+
+# keeps `type` contextual so `type: X` is still a field named `type` beside `type Data = T`
+struct Token<T>:
+  type: String
+  type Data = T
+  payload: Data
+ista async fn keepsTypeContextualSoType() -> String:
+  const t = Token<Int>{type: "bearer", payload: 7}
+  `${t.type}:${t.payload}`
+
+# substitutes `Type.Name` on generic types (including open type parameters) and chains `A.B.C`
 struct Outer<T>:
   type Inner = Field<Array<T>>
 fn echo<T>(x: Outer<T>.Inner.Data) -> Array<T>: x
@@ -61,120 +66,44 @@ ista async fn callsStaticFunctionsThroughType() -> Int:
   direct + viaTrait + makeDefault<CountHolder>().n
 
 # treats `T.Data` on a constrained type parameter as opaque, equal only to itself and meeting its bound
-trait FormNode2:
-  type Data
-  fn validate(self: Self, data: Self.Data) -> Array<String>
-trait Keyed2:
-  type Key: Stringable & Encodable
-  fn key(self: Self) -> Self.Key
-struct Field2<T>:
-  value: T?
-  type Data = T
-fn validate<T>(self: Field2<T>, data: T) -> Array<String>:
-  if self.value == none: ["missing"] else: []
-struct Cell2<T> { value: T, type Data = T }
-enum Outcome2<T>:
-  type Payload = T
-  type Tag = "ok" | "err"
-  Done(value: Payload, tag: Tag)
-  Failed(reason: String)
 struct User { id: Int, type Key = Int }
 fn key(self: User) -> Int: self.id
-fn sameOpaque<A: Keyed2>(x: A.Key) -> A.Key: x
-fn formatKey<A: Keyed2>(item: A) -> String: `${item.key()}`
+fn sameOpaque<A: Keyed>(x: A.Key) -> A.Key: x
+fn formatKey<A: Keyed>(item: A) -> String: `${item.key()}`
 ista async fn treatsTDataOnConstrained() -> String:
   formatKey(User{id: 99})
 
 # substitutes `Self.Name` with the implementing type’s associated type when meeting trait requirements
-trait FormNode3:
-  type Data
-  fn validate(self: Self, data: Self.Data) -> Array<String>
-trait Keyed3:
-  type Key: Stringable & Encodable
-  fn key(self: Self) -> Self.Key
-struct Field3<T>:
-  value: T?
-  type Data = T
-fn validate<T>(self: Field3<T>, data: T) -> Array<String>:
-  if self.value == none: ["missing"] else: []
-struct Cell3<T> { value: T, type Data = T }
-enum Outcome3<T>:
-  type Payload = T
-  type Tag = "ok" | "err"
-  Done(value: Payload, tag: Tag)
-  Failed(reason: String)
-fn runNode<N: FormNode3>(node: N, data: N.Data) -> Array<String>:
+fn runNode<N: FormNode>(node: N, data: N.Data) -> Array<String>:
   node.validate(data)
 ista async fn substitutesSelfNameWithImplementing() -> String:
-  const a = runNode(Field3<Int>{value: 5}, 5)
-  const b = runNode(Field3<Int>{value: none}, 5)
+  const a = runNode(Field<Int>{value: 5}, 5)
+  const b = runNode(Field<Int>{value: none}, 5)
   `${a.length()}:${b[0]}`
 
 # counts `Self.Name` as `Self` for object safety (`any` and union member conformance)
-trait FormNode4:
-  type Data
-  fn validate(self: Self, data: Self.Data) -> Array<String>
-trait Keyed4:
-  type Key: Stringable & Encodable
-  fn key(self: Self) -> Self.Key
-struct Field4<T>:
-  value: T?
-  type Data = T
-fn validate<T>(self: Field4<T>, data: T) -> Array<String>:
-  if self.value == none: ["missing"] else: []
-struct Cell4<T> { value: T, type Data = T }
-enum Outcome4<T>:
-  type Payload = T
-  type Tag = "ok" | "err"
-  Done(value: Payload, tag: Tag)
-  Failed(reason: String)
 trait SafeWithAssoc:
   type Meta
   fn label(self: Self) -> String
-struct A { type Meta = Int }
-struct B { type Meta = String }
-fn label(self: A) -> String: "a"
-fn label(self: B) -> String: "b"
 ista async fn countsSelfNameAsSelf() -> String:
   const x: any(SafeWithAssoc) = A
   const u: A | B = B
   `${x.label()}:${u.label()}`
 
 # never infers a type parameter through an associated type `Field<T>.Data`
-trait FormNode5:
-  type Data
-  fn validate(self: Self, data: Self.Data) -> Array<String>
-trait Keyed5:
-  type Key: Stringable & Encodable
-  fn key(self: Self) -> Self.Key
-struct Field5<T>:
-  value: T?
-  type Data = T
-fn validate<T>(self: Field5<T>, data: T) -> Array<String>:
-  if self.value == none: ["missing"] else: []
-struct Cell5<T> { value: T, type Data = T }
-enum Outcome5<T>:
-  type Payload = T
-  type Tag = "ok" | "err"
-  Done(value: Payload, tag: Tag)
-  Failed(reason: String)
-fn onlyAssoc<T>(x: Field5<T>.Data) -> T: x
-fn withOther<T>(f: Field5<T>, x: Field5<T>.Data) -> T: x
+fn onlyAssoc<T>(x: Field<T>.Data) -> T: x
+fn withOther<T>(f: Field<T>, x: Field<T>.Data) -> T: x
 ista async fn neverInfersTypeParameterThrough() -> Int:
-  onlyAssoc<Int>(10) + withOther(Field5{value: 1}, 32)
+  onlyAssoc<Int>(10) + withOther(Field{value: 1}, 32)
 
 # still calls through the trait on a union value, each member with its own
 trait Labelled:
   type Meta
   fn label(self: Self) -> String
-struct A2 { type Meta = Int }
-struct B2 { type Meta = String }
-fn label(self: A2) -> String: "a"
-fn label(self: B2) -> String: "b"
 fn metaOf<T: Labelled>(x: T, meta: T.Meta) -> String: x.label()
 ista async fn stillCallsThroughTraitOn() -> String:
-  const u: A2 | B2 = B2
-  `${u.label()}${metaOf(A2, 7)}`
+  const u: A | B = B
+  `${u.label()}${metaOf(A, 7)}`
 
 # meets the bound of every trait requiring it
 trait Show:

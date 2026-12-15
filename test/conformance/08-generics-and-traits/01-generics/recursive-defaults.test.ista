@@ -2,7 +2,6 @@
 
 import assertEq, Suite, Test, test from '/std/testing'
 
-
 # closes to the recursive type a use leaving it out stands for
 struct Tag<T = Array<Tag>> { t: T }
 fn size(x: Tag) -> Int: x.t.length()

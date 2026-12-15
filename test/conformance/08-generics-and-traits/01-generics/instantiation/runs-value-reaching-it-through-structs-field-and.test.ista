@@ -2,7 +2,6 @@
 
 import assertEq, Suite, Test, test from '/std/testing'
 
-
 # runs a value reaching it through a struct's field and an enum's
 struct S<T> { v: (T,) | (Int?,) }
 enum E<T>:

@@ -1,91 +1,99 @@
-# an associated type bounded to members
+# associated types
 
 import Encodable from '/std/json'
 
-# is a member argument and a requirement mark of a type not known yet
 extern shared struct Box<T, K in Persistence>
 trait Waits<T>:
   type Mode in Persistence
   Self.Mode fn wait(self: Self, into: Box<T, Self.Mode>)
 fn need<W: Waits<Int>>(waiter: W): ()
 fn hold<W: Waits<Int>>(box: Box<Int, W.Mode>): ()
-
-# is no member argument unbounded
-extern shared struct Box2<T, K in Persistence>
-trait Waits2<T>:
-  type Mode in Persistence
-  Self.Mode fn wait(self: Self, into: Box2<T, Self.Mode>)
-fn need2<W: Waits2<Int>>(waiter: W): ()
-trait Loose:
-  type Mode
-fn hold2<W: Loose>(box: Box2<Int, W.Mode>): ()
-#~^ 5131 `Box2<Int, W.Mode>`
-
-# is met by a type whose own is one member
-extern shared struct Box3<T, K in Persistence>
-trait Waits3<T>:
-  type Mode in Persistence
-  Self.Mode fn wait(self: Self, into: Box3<T, Self.Mode>)
-fn need3<W: Waits3<Int>>(waiter: W): ()
-struct Now { type Mode = Ista }
-ista fn wait(self: Now, into: Box3<Int, Ista>): ()
-ista fn main(): need3(Now)
-
-# is refused for a type whose own is no member
-extern shared struct Box4<T, K in Persistence>
-trait Waits4<T>:
-  type Mode in Persistence
-  Self.Mode fn wait(self: Self, into: Box4<T, Self.Mode>)
-fn need4<W: Waits4<Int>>(waiter: W): ()
-struct Plain { type Mode = Never }
-fn wait(self: Plain, into: Box4<Int, Ista>): ()
-fn main2(): need4(Plain)
-#~^ 5101 `need4(Plain)`
-
-# is met by an extern struct's own, of either kind
-extern shared struct Box5<T, K in Persistence>
-trait Waits5<T>:
-  type Mode in Persistence
-  Self.Mode fn wait(self: Self, into: Box5<T, Self.Mode>)
-fn need5<W: Waits5<Int>>(waiter: W): ()
 extern shared struct Ticket<K in Persistence>:
   type Mode = K
-K fn wait<K in Persistence>(self: Ticket<K>, into: Box5<Int, K>): ()
-live fn use(ticket: Ticket<Live>): need5(ticket)
-
-extern shared struct Box6<T, K in Persistence>
-trait Waits6<T>:
+K fn wait<K in Persistence>(self: Ticket<K>, into: Box<Int, K>): ()
+trait Modes:
   type Mode in Persistence
-  Self.Mode fn wait(self: Self, into: Box6<T, Self.Mode>)
-fn need6<W: Waits6<Int>>(waiter: W): ()
-extern shared struct Ticket2<K in Persistence>:
-  type Mode = K
-K fn wait<K in Persistence>(self: Ticket2<K>, into: Box6<Int, K>): ()
-ista fn use2(ticket: Ticket2<Ista>): need6(ticket)
+struct Token<T>:
+  type: String
+  type Data = T
+  payload: Data
+trait FormNode:
+  type Data
+  fn validate(self: Self, data: Self.Data) -> Array<String>
+trait Keyed:
+  type Key: Stringable & Encodable
+  fn key(self: Self) -> Self.Key
+struct Field<T>:
+  value: T?
+  type Data = T
+fn validate<T>(self: Field<T>, data: T) -> Array<String>:
+  if self.value == none: ["missing"] else: []
+struct Cell<T> { value: T, type Data = T }
+enum Outcome<T>:
+  type Payload = T
+  type Tag = "ok" | "err"
+  Done(value: Payload, tag: Tag)
+  Failed(reason: String)
+struct Outer<T>:
+  type Inner = Field<Array<T>>
+fn echo<T>(x: Outer<T>.Inner.Data) -> Array<T>: x
+trait SafeWithAssoc:
+  type Meta
+  fn label(self: Self) -> String
+struct A { type Meta = Int }
+struct B { type Meta = String }
+fn label(self: A) -> String: "a"
+fn label(self: B) -> String: "b"
+trait Labelled:
+  type Meta
+  fn label(self: Self) -> String
+fn metaOf<T: Labelled>(x: T, meta: T.Meta) -> String: x.label()
+trait Node:
+  type Data
+struct List<R: Node>:
+  rows: Array<R>
+  type Data = Array<R.Data>
+struct Group<S: { [_]: Node }>:
+  fields: S
+  type Data = { [F in keyof(S)]: S[F].Data }
+struct Category:
+  name: Field<String>
+  children: List<Group<Category>>
+  #~^ 5136 `List<Group<Category>>` #~^ 5136 `Group<Category>`
+fn dataOf<S: { [_]: Node }>(g: Group<S>) -> Group<S>.Data:
+  panic("never")
+
+# is a member argument and a requirement mark of a type not known yet
+
+# is no member argument unbounded
+trait Loose:
+  type Mode
+fn hold2<W: Loose>(box: Box<Int, W.Mode>): ()
+#~^ 5131 `Box<Int, W.Mode>`
+
+# is met by a type whose own is one member
+struct Now { type Mode = Ista }
+ista fn wait(self: Now, into: Box<Int, Ista>): ()
+ista fn main(): need(Now)
+
+# is refused for a type whose own is no member
+struct Plain { type Mode = Never }
+fn wait(self: Plain, into: Box<Int, Ista>): ()
+fn main2(): need(Plain)
+#~^ 5101 `need(Plain)`
+
+# is met by an extern struct's own, of either kind
+live fn use(ticket: Ticket<Live>): need(ticket)
+
+ista fn use2(ticket: Ticket<Ista>): need(ticket)
 
 # is the kind of what holds it, which unmarked code may not
-extern shared struct Box7<T, K in Persistence>
-trait Waits7<T>:
-  type Mode in Persistence
-  Self.Mode fn wait(self: Self, into: Box7<T, Self.Mode>)
-fn need7<W: Waits7<Int>>(waiter: W): ()
-fn hold3<W: Waits7<Int>>(box: Box7<Int, W.Mode>): ()
 
-extern shared struct Box8<T, K in Persistence>
-trait Waits8<T>:
-  type Mode in Persistence
-  Self.Mode fn wait(self: Self, into: Box8<T, Self.Mode>)
-fn need8<W: Waits8<Int>>(waiter: W): ()
-fn leak<W: Waits8<Int>>(waiter: W) -> Future<Int, W.Mode>: leak(waiter)
+fn leak<W: Waits<Int>>(waiter: W) -> Future<Int, W.Mode>: leak(waiter)
 #~^ 5609 `Future<Int, W.Mode>`
 
 # passes through generic code, the requirement's mark instantiated
-extern shared struct Box9<T, K in Persistence>
-trait Waits9<T>:
-  type Mode in Persistence
-  Self.Mode fn wait(self: Self, into: Box9<T, Self.Mode>)
-fn need9<W: Waits9<Int>>(waiter: W): ()
-fn pass<W: Waits9<Int>>(waiter: W): need9(waiter)
+fn pass<W: Waits<Int>>(waiter: W): need(waiter)
 
 trait Producer<K in Persistence>:
   K fn produce(self: Self) -> Future<Int, K>
@@ -114,19 +122,13 @@ fn needItem<T: HasItem>(of: T? = none): ()
 live fn main3(): needItem<Plug>()
 
 # holds its kind in a future of it, refused where the code may not hold it
-trait Modes:
-  type Mode in Persistence
-fn hold4<W: Modes>(f: Future<Int, W.Mode>): ()
+fn hold3<W: Modes>(f: Future<Int, W.Mode>): ()
 #~^ 5609 `f: Future<Int, W.Mode>`
 
-trait Modes2:
-  type Mode in Persistence
-live fn hold5<W: Modes2>(f: Future<Int, W.Mode>): ()
+live fn hold4<W: Modes>(f: Future<Int, W.Mode>): ()
 #~^ 5610 `f: Future<Int, W.Mode>`
 
-trait Modes3:
-  type Mode in Persistence
-struct Mixed<W: Modes3> { a: Future<Int, W.Mode>, b: Future<Int, Live> }
+struct Mixed<W: Modes> { a: Future<Int, W.Mode>, b: Future<Int, Live> }
 #~^ 5615 `Mixed`
 
 # is a value of one member, as a member parameter is
@@ -141,30 +143,26 @@ fn matchMode<W: Phased>(m: W.Mode) -> Int:
     case "sent": 2
 
 # bounds no member parameter
-trait Modes4:
-  type Mode in Persistence
-fn f<W: Modes4, K in W.Mode>(x: K): ()
+fn f<W: Modes, K in W.Mode>(x: K): ()
 #~^ 5135 `W.Mode`
 
 # marks a requirement no `any` type can call
-trait Waits10:
+trait Waits2:
   type Mode in Persistence
   Self.Mode fn wait(self: Self)
-fn take(x: any(Waits10)): ()
-#~^ 5150 `Waits10`
+fn take(x: any(Waits2)): ()
+#~^ 5150 `Waits2`
 
 # keys a struct when bounded to its keys
-trait Keyed<S: {}>:
+trait Keyed2<S: {}>:
   type Key in keyof(S)
-fn read<S: {}, K: Keyed<S>>(s: S, k: K.Key) -> S[K.Key]: s[k]
-type Sub<S: {}, K: Keyed<S>> = { [F in K.Key]: S[F] }
+fn read<S: {}, K: Keyed2<S>>(s: S, k: K.Key) -> S[K.Key]: s[k]
+type Sub<S: {}, K: Keyed2<S>> = { [F in K.Key]: S[F] }
 
 # marks nothing outside its own trait, its function then simple
-trait Modes5:
-  type Mode in Persistence
-W.Mode fn bad<W: Modes5>(w: W): ()
+W.Mode fn bad<W: Modes>(w: W): ()
 #~^ 5692 `W.Mode`
-fn caller<W: Modes5>(w: W): bad(w)
+fn caller<W: Modes>(w: W): bad(w)
 
 # is no union listing itself, a bound needing itself
 trait Bad4:
@@ -173,269 +171,58 @@ trait Bad4:
 fn f2<B: Bad4>(x: B.Mode): ()
 
 # keeps `type` contextual so `type: X` is still a field named `type` beside `type Data = T`
-struct Token<T>:
-  type: String
-  type Data = T
-  payload: Data
 fn _probe(p0: Token<Int>.Data, p1: Int):
   ()
 
-struct Token2<T>:
-  type: String
-  type Data = T
-  payload: Data
-fn _forward(x: Token2<Int>.Data): { const y: Int = x; _ = y }
-fn _backward(x: Int): { const y: Token2<Int>.Data = x; _ = y }
+fn _forward(x: Token<Int>.Data): { const y: Int = x; _ = y }
+fn _backward(x: Int): { const y: Token<Int>.Data = x; _ = y }
 
 # substitutes `Type.Name` on generic types (including open type parameters) and chains `A.B.C`
-trait FormNode:
-  type Data
-  fn validate(self: Self, data: Self.Data) -> Array<String>
-trait Keyed2:
-  type Key: Stringable & Encodable
-  fn key(self: Self) -> Self.Key
-struct Field<T>:
-  value: T?
-  type Data = T
-fn validate<T>(self: Field<T>, data: T) -> Array<String>:
-  if self.value == none: ["missing"] else: []
-struct Cell<T> { value: T, type Data = T }
-enum Outcome<T>:
-  type Payload = T
-  type Tag = "ok" | "err"
-  Done(value: Payload, tag: Tag)
-  Failed(reason: String)
-struct Outer<T>:
-  type Inner = Field<Array<T>>
-fn echo<T>(x: Outer<T>.Inner.Data) -> Array<T>: x
 fn _probe2(p0: Outer<Int>.Inner.Data, p1: Array<Int>):
   ()
 
-trait FormNode2:
-  type Data
-  fn validate(self: Self, data: Self.Data) -> Array<String>
-trait Keyed3:
-  type Key: Stringable & Encodable
-  fn key(self: Self) -> Self.Key
-struct Field2<T>:
-  value: T?
-  type Data = T
-fn validate<T>(self: Field2<T>, data: T) -> Array<String>:
-  if self.value == none: ["missing"] else: []
-struct Cell2<T> { value: T, type Data = T }
-enum Outcome2<T>:
-  type Payload = T
-  type Tag = "ok" | "err"
-  Done(value: Payload, tag: Tag)
-  Failed(reason: String)
-struct Outer2<T>:
-  type Inner = Field2<Array<T>>
-fn echo2<T>(x: Outer2<T>.Inner.Data) -> Array<T>: x
-fn _forward2(x: Outer2<Int>.Inner.Data): { const y: Array<Int> = x; _ = y }
-fn _backward2(x: Array<Int>): { const y: Outer2<Int>.Inner.Data = x; _ = y }
+fn _forward2(x: Outer<Int>.Inner.Data): { const y: Array<Int> = x; _ = y }
+fn _backward2(x: Array<Int>): { const y: Outer<Int>.Inner.Data = x; _ = y }
 
 # treats `T.Data` on a constrained type parameter as opaque, equal only to itself and meeting its bound
-trait FormNode3:
-  type Data
-  fn validate(self: Self, data: Self.Data) -> Array<String>
-trait Keyed4:
-  type Key: Stringable & Encodable
-  fn key(self: Self) -> Self.Key
-struct Field3<T>:
-  value: T?
-  type Data = T
-fn validate<T>(self: Field3<T>, data: T) -> Array<String>:
-  if self.value == none: ["missing"] else: []
-struct Cell3<T> { value: T, type Data = T }
-enum Outcome3<T>:
-  type Payload = T
-  type Tag = "ok" | "err"
-  Done(value: Payload, tag: Tag)
-  Failed(reason: String)
-fn mismatchOpaque<A: Keyed4, B: Keyed4>(x: A.Key) -> B.Key: x
+fn mismatchOpaque<A: Keyed, B: Keyed>(x: A.Key) -> B.Key: x
 #~^ 5001 `x`
 
-trait FormNode4:
-  type Data
-  fn validate(self: Self, data: Self.Data) -> Array<String>
-trait Keyed5:
-  type Key: Stringable & Encodable
-  fn key(self: Self) -> Self.Key
-struct Field4<T>:
-  value: T?
-  type Data = T
-fn validate<T>(self: Field4<T>, data: T) -> Array<String>:
-  if self.value == none: ["missing"] else: []
-struct Cell4<T> { value: T, type Data = T }
-enum Outcome4<T>:
-  type Payload = T
-  type Tag = "ok" | "err"
-  Done(value: Payload, tag: Tag)
-  Failed(reason: String)
-fn concreteOpaque<A: Keyed5>(x: A.Key) -> String: x
+fn concreteOpaque<A: Keyed>(x: A.Key) -> String: x
 #~^ 5001 `x`
 
 # counts `Self.Name` as `Self` for object safety (`any` and union member conformance)
-trait FormNode5:
-  type Data
-  fn validate(self: Self, data: Self.Data) -> Array<String>
-trait Keyed6:
-  type Key: Stringable & Encodable
-  fn key(self: Self) -> Self.Key
-struct Field5<T>:
-  value: T?
-  type Data = T
-fn validate<T>(self: Field5<T>, data: T) -> Array<String>:
-  if self.value == none: ["missing"] else: []
-struct Cell5<T> { value: T, type Data = T }
-enum Outcome5<T>:
-  type Payload = T
-  type Tag = "ok" | "err"
-  Done(value: Payload, tag: Tag)
-  Failed(reason: String)
-trait SafeWithAssoc:
-  type Meta
-  fn label(self: Self) -> String
-struct A { type Meta = Int }
-struct B { type Meta = String }
-fn label(self: A) -> String: "a"
-fn label(self: B) -> String: "b"
-fn badAny1(x: any(FormNode5)): ()
-#~^ 5150 `FormNode5`
+fn badAny1(x: any(FormNode)): ()
+#~^ 5150 `FormNode`
 
-trait FormNode6:
-  type Data
-  fn validate(self: Self, data: Self.Data) -> Array<String>
-trait Keyed7:
-  type Key: Stringable & Encodable
-  fn key(self: Self) -> Self.Key
-struct Field6<T>:
-  value: T?
-  type Data = T
-fn validate<T>(self: Field6<T>, data: T) -> Array<String>:
-  if self.value == none: ["missing"] else: []
-struct Cell6<T> { value: T, type Data = T }
-enum Outcome6<T>:
-  type Payload = T
-  type Tag = "ok" | "err"
-  Done(value: Payload, tag: Tag)
-  Failed(reason: String)
-trait SafeWithAssoc2:
-  type Meta
-  fn label(self: Self) -> String
-struct A2 { type Meta = Int }
-struct B2 { type Meta = String }
-fn label(self: A2) -> String: "a"
-fn label(self: B2) -> String: "b"
-fn badAny2(x: any(Keyed7)): ()
-#~^ 5150 `Keyed7`
+fn badAny2(x: any(Keyed)): ()
+#~^ 5150 `Keyed`
 
-trait FormNode7:
-  type Data
-  fn validate(self: Self, data: Self.Data) -> Array<String>
-trait Keyed8:
-  type Key: Stringable & Encodable
-  fn key(self: Self) -> Self.Key
-struct Field7<T>:
-  value: T?
-  type Data = T
-fn validate<T>(self: Field7<T>, data: T) -> Array<String>:
-  if self.value == none: ["missing"] else: []
-struct Cell7<T> { value: T, type Data = T }
-enum Outcome7<T>:
-  type Payload = T
-  type Tag = "ok" | "err"
-  Done(value: Payload, tag: Tag)
-  Failed(reason: String)
-trait SafeWithAssoc3:
-  type Meta
-  fn label(self: Self) -> String
-struct A3 { type Meta = Int }
-struct B3 { type Meta = String }
-fn label(self: A3) -> String: "a"
-fn label(self: B3) -> String: "b"
-fn needForm<T: FormNode7>(x: T): ()
-fn badUnion(u: Field7<Int> | Field7<String>): needForm(u)
+fn needForm<T: FormNode>(x: T): ()
+fn badUnion(u: Field<Int> | Field<String>): needForm(u)
 #~^ 5101 `needForm(u)`
 
 # never infers a type parameter through an associated type `Field<T>.Data`
-trait FormNode8:
-  type Data
-  fn validate(self: Self, data: Self.Data) -> Array<String>
-trait Keyed9:
-  type Key: Stringable & Encodable
-  fn key(self: Self) -> Self.Key
-struct Field8<T>:
-  value: T?
-  type Data = T
-fn validate<T>(self: Field8<T>, data: T) -> Array<String>:
-  if self.value == none: ["missing"] else: []
-struct Cell8<T> { value: T, type Data = T }
-enum Outcome8<T>:
-  type Payload = T
-  type Tag = "ok" | "err"
-  Done(value: Payload, tag: Tag)
-  Failed(reason: String)
-fn onlyAssoc<T>(x: Field8<T>.Data) -> T: x
-fn withOther<T>(f: Field8<T>, x: Field8<T>.Data) -> T: x
+fn onlyAssoc<T>(x: Field<T>.Data) -> T: x
+fn withOther<T>(f: Field<T>, x: Field<T>.Data) -> T: x
 fn bad(): _ = onlyAssoc(42)
 #~^ 5100 `onlyAssoc(42)`
 
 # meets no trait requiring one as a type argument
-trait Labelled:
-  type Meta
-  fn label(self: Self) -> String
-struct A4 { type Meta = Int }
-struct B4 { type Meta = String }
-fn label(self: A4) -> String: "a"
-fn label(self: B4) -> String: "b"
-fn metaOf<T: Labelled>(x: T, meta: T.Meta) -> String: x.label()
-fn f3(u: A4 | B4) -> String: metaOf(u, 1)
+fn f3(u: A | B) -> String: metaOf(u, 1)
 #~^ 5101 `metaOf(u, 1)`
 
-trait Labelled2:
-  type Meta
-  fn label(self: Self) -> String
-struct A5 { type Meta = Int }
-struct B5 { type Meta = String }
-fn label(self: A5) -> String: "a"
-fn label(self: B5) -> String: "b"
-fn metaOf2<T: Labelled2>(x: T, meta: T.Meta) -> String: x.label()
-fn f4(u: A5 | B5) -> String: metaOf2<A5 | B5>(u, 1)
-#~^ 5101 `metaOf2<A5 | B5>(u, 1)`
+fn f4(u: A | B) -> String: metaOf<A | B>(u, 1)
+#~^ 5101 `metaOf<A | B>(u, 1)`
 
-trait Labelled3:
-  type Meta
-  fn label(self: Self) -> String
-struct A6 { type Meta = Int }
-struct B6 { type Meta = String }
-fn label(self: A6) -> String: "a"
-fn label(self: B6) -> String: "b"
-fn metaOf3<T: Labelled3>(x: T, meta: T.Meta) -> String: x.label()
-fn f5(x: any(Labelled3)) -> String: metaOf3<any(Labelled3)>(x, 1)
-#~^ 5101 `metaOf3<any(Labelled3)>(x, 1)`
+fn f5(x: any(Labelled)) -> String: metaOf<any(Labelled)>(x, 1)
+#~^ 5101 `metaOf<any(Labelled)>(x, 1)`
 
 # is read through no union or `any` type
-trait Labelled4:
-  type Meta
-  fn label(self: Self) -> String
-struct A7 { type Meta = Int }
-struct B7 { type Meta = String }
-fn label(self: A7) -> String: "a"
-fn label(self: B7) -> String: "b"
-fn metaOf4<T: Labelled4>(x: T, meta: T.Meta) -> String: x.label()
-fn f6(x: (A7 | B7).Meta): ()
+fn f6(x: (A | B).Meta): ()
 #~^ 5132 `Meta`
 
-trait Labelled5:
-  type Meta
-  fn label(self: Self) -> String
-struct A8 { type Meta = Int }
-struct B8 { type Meta = String }
-fn label(self: A8) -> String: "a"
-fn label(self: B8) -> String: "b"
-fn metaOf5<T: Labelled5>(x: T, meta: T.Meta) -> String: x.label()
-fn f7(x: (any(Labelled5)).Meta): ()
+fn f7(x: (any(Labelled)).Meta): ()
 #~^ 5132 `Meta`
 
 # is met only by a type meeting every bound
@@ -457,96 +244,39 @@ fn f8(): _ = both<OnlyShown>("x")
 #~^ 5101 `both<OnlyShown>("x")`
 
 # is reported where the instantiations reaching it are written
-trait Node:
-  type Data
-struct Field9<T>:
-  value: T?
-  type Data = T
-struct List<R: Node>:
-  rows: Array<R>
-  type Data = Array<R.Data>
-struct Group<S: { [_]: Node }>:
-  fields: S
-  type Data = { [F in keyof(S)]: S[F].Data }
-struct Category:
-  name: Field9<String>
-  children: List<Group<Category>>
-  #~^ 5136 `List<Group<Category>>` #~^ 5136 `Group<Category>`
 fn f9(d: Group<Category>.Data) -> Int: 0
 #~^ 5136 `Group<Category>`
 
 # is reported where a call inferring the instantiation is written
-trait Node2:
-  type Data
-struct Field10<T>:
-  value: T?
-  type Data = T
-struct List2<R: Node2>:
-  rows: Array<R>
-  type Data = Array<R.Data>
-struct Group2<S: { [_]: Node2 }>:
-  fields: S
-  type Data = { [F in keyof(S)]: S[F].Data }
-struct Category2:
-  name: Field10<String>
-  children: List2<Group2<Category2>>
-  #~^ 5136 `List2<Group2<Category2>>` #~^ 5136 `Group2<Category2>`
-fn dataOf<S: { [_]: Node2 }>(g: Group2<S>) -> Group2<S>.Data:
-  panic("never")
 fn main4() -> Int:
-  const g = Group2{fields: Category2{name: Field10{value: "a"}, children: List2{rows: []}}}
-  #~^ 5136 `Group2{fields: Category2{name: Field10{value: "a"}, children: List2{rows: []}}}` #~^ 5136 `List2{rows: []}`
+  const g = Group{fields: Category{name: Field{value: "a"}, children: List{rows: []}}}
+  #~^ 5136 `Group{fields: Category{name: Field{value: "a"}, children: List{rows: []}}}` #~^ 5136 `List{rows: []}`
   dataOf(g).children.length()
   #~^ 5136 `dataOf(g)`
 
 # is one error type however it is reached, which reports nothing more
-trait Node3:
-  type Data
-struct Field11<T>:
-  value: T?
-  type Data = T
-struct List3<R: Node3>:
-  rows: Array<R>
-  type Data = Array<R.Data>
-struct Group3<S: { [_]: Node3 }>:
-  fields: S
-  type Data = { [F in keyof(S)]: S[F].Data }
-struct Category3:
-  name: Field11<String>
-  children: List3<Group3<Category3>>
-  #~^ 5136 `List3<Group3<Category3>>` #~^ 5136 `Group3<Category3>`
-fn dataOf2<S: { [_]: Node3 }>(g: Group3<S>) -> Group3<S>.Data:
-  panic("never")
-fn h(g: Group3<Category3>) -> Group3<Category3>.Data:
-#~^ 5136 `Group3<Category3>` #~^ 5136 `Group3<Category3>`
-  dataOf2(g)
-  #~^ 5136 `dataOf2(g)`
-fn k(g: Group3<Category3>) -> Array<Group3<Category3>.Data>:
-#~^ 5136 `Group3<Category3>` #~^ 5136 `Group3<Category3>`
-  [dataOf2(g)]
-  #~^ 5136 `dataOf2(g)`
+fn h(g: Group<Category>) -> Group<Category>.Data:
+#~^ 5136 `Group<Category>` #~^ 5136 `Group<Category>`
+  dataOf(g)
+  #~^ 5136 `dataOf(g)`
+fn k(g: Group<Category>) -> Array<Group<Category>.Data>:
+#~^ 5136 `Group<Category>` #~^ 5136 `Group<Category>`
+  [dataOf(g)]
+  #~^ 5136 `dataOf(g)`
 
 # is a recursive type when its body is a type match
-trait Node4:
-  type Data
-struct Field12<T>:
-  value: T?
-  type Data = T
-struct List4<R: Node4>:
-  rows: Array<R>
-  type Data = Array<R.Data>
-struct Group4<S: { [_]: Node4 }>:
+struct Group2<S: { [_]: Node }>:
   fields: S
   type Data = match S:
     case _: { [F in keyof(S)]: S[F].Data }
-struct Category4:
-  name: Field12<String>
-  children: List4<Group4<Category4>>
-fn dataOf3<S: { [_]: Node4 }>(g: Group4<S>) -> Group4<S>.Data:
+struct Category2:
+  name: Field<String>
+  children: List<Group2<Category2>>
+fn dataOf2<S: { [_]: Node }>(g: Group2<S>) -> Group2<S>.Data:
   panic("never")
-fn f10(d: Group4<Category4>.Data) -> Int: d.children.length()
-fn h2(g: Group4<Category4>) -> Group4<Category4>.Data:
-  dataOf3(g)
+fn f10(d: Group2<Category2>.Data) -> Int: d.children.length()
+fn h2(g: Group2<Category2>) -> Group2<Category2>.Data:
+  dataOf2(g)
 
 # is reported on a type with no parameters, spelled as written
 struct Bad5:
@@ -587,28 +317,11 @@ type Shape = { a: Int }
 fn bad2(a: Shape.Data, b: (Int | String).Data, c: HostBox.Data, d: Int.Data): ()
 #~^ 5132 `Data` #~^ 5132 `Data` #~^ 5132 `Data` #~^ 5132 `Data`
 
-trait FormNode9:
-  type Data
-  fn validate(self: Self, data: Self.Data) -> Array<String>
-trait Keyed10:
-  type Key: Stringable & Encodable
-  fn key(self: Self) -> Self.Key
-struct Field13<T>:
-  value: T?
-  type Data = T
-fn validate<T>(self: Field13<T>, data: T) -> Array<String>:
-  if self.value == none: ["missing"] else: []
-struct Cell9<T> { value: T, type Data = T }
-enum Outcome9<T>:
-  type Payload = T
-  type Tag = "ok" | "err"
-  Done(value: Payload, tag: Tag)
-  Failed(reason: String)
 struct NoKey { id: Int }
 fn key(self: NoKey) -> Int: self.id
 struct BadKey { s: Slot<Int>, type Key = Slot<Int> }
 ista fn key(self: BadKey) -> Slot<Int>: self.s
-fn useKey<T: Keyed10>(x: T): ()
+fn useKey<T: Keyed>(x: T): ()
 ista fn test(a: NoKey, b: BadKey):
   useKey(a)
   #~^ 5101 `useKey(a)`

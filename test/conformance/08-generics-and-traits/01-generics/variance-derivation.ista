@@ -1,6 +1,8 @@
-# contextual variance words `gives` and `takes` (§2.2, §8.1)
+# variance derivation
 
 import * as inbox from "/std/inbox"
+
+type Status = "a" | "b"
 
 # reports two variance words on one type parameter (2310)
 extern struct Bad<gives takes T>
@@ -43,14 +45,12 @@ struct BadUnused<takes T> { n: Int }
 #~^ 5262 `T`
 enum BadEnum<takes T> { Some(v: T), Empty }
 #~^ 5262 `T`
-type Status = "a" | "b"
 struct BadMember<gives S in Status> { s: S }
 #~^ 5262 `S`
 
 # keeps handles, `&`, map keys, an invariant trait’s `any` constraints, member parameters and computed positions invariant
 trait HasData { type Data }
 trait Tag<T> { fn tag(self: Self, x: T) -> T }
-type Status2 = "a" | "b"
 type Match<T> = match T:
   case Int: Int
   case _: String
@@ -65,7 +65,7 @@ struct ByKeyof<S: { a: Int }> { k: keyof(S) }
 struct ByField<S: { a: Int }> { v: S["a"] }
 struct ByMapped<S: { [_]: Int }> { m: { [F in keyof(S)]: S[F] } }
 struct ByMatch<T> { m: Match<T> }
-struct ByMember<S in Status2> { s: S }
+struct ByMember<S in Status> { s: S }
 ista fn test(
   r: ByRef<Int>, sl: BySlot<Int>, sh: ByShared<Int>, ib: ByInbox<Int>,
   mk: ByMapKey<"a">, an: ByAny<Int>, md: ByMatch<Int>, mb: ByMember<"a">

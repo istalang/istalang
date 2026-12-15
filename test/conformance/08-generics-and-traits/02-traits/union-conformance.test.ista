@@ -2,6 +2,9 @@
 
 import assertEq, Suite, Test, test from '/std/testing'
 
+trait Describe { fn describe(self: Self) -> String }
+fn describe(self: Int) -> String: "int"
+fn describe(self: String) -> String: "str"
 
 # as a call on a union of the same types > ranks below a function the receiver takes itself
 trait Named:
@@ -37,6 +40,23 @@ ista async fn throughTraitWithParameterThat() -> Int:
   const s = Sinks{a: Ints{k: 0}, b: Wide{k: 0}}
   f(s, "a") * 10 + f(s, "b")
 
+# converts member by member into an optional any first (§4.2)
+fn describe(self: Int?) -> String: "maybe"
+fn optional(m: Int?) -> String:
+  const u: any(Describe)? = m
+  match u:
+    case None: "none"
+    case _: u.describe()
+ista async fn convertsMemberByMemberInto() -> String:
+  optional(5) + optional(none)
+
+# converts as whichever member it is
+fn shown(m: Int | String) -> String:
+  const d: any(Describe) = m
+  d.describe()
+ista async fn convertsAsWhicheverMemberIt() -> String:
+  shown(5) + shown("s")
+
 @Suite{"a call on a known struct's field by a key not known yet"}
 fn suite() -> Array<Test>: [
   test(
@@ -46,5 +66,13 @@ fn suite() -> Array<Test>: [
   test(
     "through a trait with a parameter that has no default > calls the function of the field each instantiation names"
     async fn(): assertEq(await throughTraitWithParameterThat(), 12)
+  )
+  test(
+    "converts member by member into an optional any first (§4.2)"
+    async fn(): assertEq(await convertsMemberByMemberInto(), "intnone")
+  )
+  test(
+    "converts as whichever member it is"
+    async fn(): assertEq(await convertsAsWhicheverMemberIt(), "intstr")
   )
 ]
