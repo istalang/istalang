@@ -71,14 +71,17 @@ const modelLine = (module: string, path: string) =>
     .find((line) => line.trim().startsWith(`${path}: Field<`))
     ?.trim();
 
-/** How `ista check` ends on `module`, written into FormBuilder's package. */
-function checked(module: string) {
-  const dir = mkdtempSync(join(formBuilder, 'src', 'generated-'));
+/** A package that mounts FormBuilder's as `/lib/forms`, as bpms-app's `leave` does. */
+const mounting = fileURLToPath(new URL('../../../bpms-app/leave', import.meta.url));
+
+/** How `ista check` ends on `module`, written under `package`'s folder `under`, FormBuilder's by default. */
+function checked(module: string, { package: root = formBuilder, under = 'src' } = {}) {
+  const dir = mkdtempSync(join(root, under, 'generated-'));
   try {
     const file = join(dir, 'probe.gen.ista');
     writeFileSync(file, module);
     const run = spawnSync(process.execPath, [ista, 'check', file], {
-      cwd: formBuilder,
+      cwd: root,
       encoding: 'utf8',
     });
     return { code: run.status, out: run.stdout };
@@ -118,5 +121,14 @@ describe('the generator', () => {
     );
     expect(() => libraryFor(tmpdir(), undefined)).toThrow(/--library/u);
     expect(libraryFor(tmpdir(), '/lib/forms')).toBe('/lib/forms');
+  });
+
+  it('writes a module that checks in a package mounting the library', {
+    timeout: slowTestTimeout,
+  }, () => {
+    const doc = formRequiring(requirements);
+    const module = generate(doc, 'probe.form.json', '/lib/forms/form-builder');
+    expect(module).not.toContain('/pkg/');
+    expect(checked(module, { package: mounting, under: '.' })).toEqual({ code: 0, out: '' });
   });
 });
