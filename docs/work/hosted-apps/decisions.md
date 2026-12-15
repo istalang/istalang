@@ -264,3 +264,11 @@ scope without moving the forms library out of `examples/`; C5 keeps qualificatio
 - **Why:** sound, and an extension (accepts more, warns less).
 - **Rejected:** B, restricting the `T: C` → `any(C)` conversion (restricts the language, reverts P1); C, pinning the seed (keeps unsound narrowing).
 - **Shows in:** P9b; `x is Int` on `any(C)` no longer "always false"; `case any(C)` not exact.
+
+## P9a: no `unanswered` on terminate; the answers map stays
+
+- **Question:** the merge review asked that retry/terminate keep a host call's answer (`unanswered` on terminate) and that `Resident.answers` go.
+- **Decided:** accepted keni's deviation. A context's panic already answers every host call in it (§17.3, §17.1), so terminate answering `unanswered` would be a second answer; the map stays as `callsAtCommit`, the in-world callers a crash rerun must answer (deleting it hung `delegate.test.ts`), read in one place.
+- **Why:** the spec settles it; the code proved the map needed.
+- **Alternatives:** a second answer on terminate (contradicts §17.1).
+- **Shows in:** plan.md § P9a, design.md §4, `host-answers.ts`.
