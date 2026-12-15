@@ -87,14 +87,10 @@ export class Resident {
   effects: (() => void)[] = [];
   logs: LogRecord[] = [];
   endings: (() => void)[] = [];
-  /** Where its log records go while a host advances it itself, rather than to the host's reports. */
-  heardBy: ((records: readonly LogRecord[]) => void) | undefined;
   /** The answers of the calls into it running as it last committed, by their futures' ids. */
   answers = new Map<number, Invocation>();
   /** What waits on its end, told as it commits one (§17.1). */
   readonly endWatchers: ((end: InstanceEnd) => void)[] = [];
-  /** The instances it spawned in the segment committing next. */
-  spawned: string[] = [];
 
   constructor(made: ResidentMade, runOf: (resident: Resident) => Run) {
     this.name = made.name;

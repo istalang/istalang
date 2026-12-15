@@ -16,6 +16,7 @@
 import type { KeyedTables } from '../definition/tables/run-tables.ts';
 import { jsonTypeOf, plainOfJson } from '../definition/values/json-values.ts';
 import type { HostBinding } from './host/binding.ts';
+import type { HostExterns } from './host/boundary/host-natives.ts';
 import { Hosting } from './host/entries/hosting.ts';
 import { deployed } from './host/entries/programs.ts';
 import type { LogRecord } from './instance-state.ts';
@@ -43,6 +44,8 @@ export interface Start {
   readonly instance?: string;
   /** Whether the contexts it makes crash at every await (§18). */
   readonly crashEveryAwait?: boolean;
+  /** The host's externs, written against JSON, which it binds the program's to (§17.2). */
+  readonly externs?: HostExterns;
 }
 
 /** The code a start runs. */
@@ -69,10 +72,10 @@ export async function startLive(
   const logs: LogRecord[] = [];
   const program = { tables, hash, code: live.code };
   const { readBack } = live;
-  const { externs, ...runtimeBinding } = binding;
+  const { externs } = start;
   const hosting = new Hosting(
     {
-      ...runtimeBinding,
+      ...binding,
       store: memoryStore(),
       reports: { logs: (records) => logs.push(...records), panicked: () => undefined },
     },

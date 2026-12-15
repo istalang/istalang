@@ -59,7 +59,7 @@ export function restore(
   }
   run.arrivals.restoredObjects(objects);
   const { instance } = run;
-  instance.draws = snapshot.draws;
+  instance.sequence = snapshot.sequence;
   instance.spawned = snapshot.spawned;
   for (const [name, value] of snapshot.contextConstants) {
     instance.contextConstants.made(name, restored(value));

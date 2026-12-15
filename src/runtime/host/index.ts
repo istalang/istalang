@@ -28,7 +28,8 @@ import { keyedTablesOf } from '../../definition/tables/run-tables.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { Refusal } from '../refusal.ts';
 import { compiledInProcess } from '../run/compiled/in-process.ts';
-import { Hosting, type RuntimeBinding } from './entries/hosting.ts';
+import type { HostBinding } from './binding.ts';
+import { Hosting } from './entries/hosting.ts';
 import { type InstanceCalls, instanceCalls } from './entries/instance-calls.ts';
 import { type DeployedProgram, deployed } from './entries/programs.ts';
 import type { WorldProgram } from './instances/resident.ts';
@@ -38,7 +39,7 @@ export interface Runtime extends InstanceCalls {
   readonly deploy: (program: EncodedDefinition | WorldProgram) => DeployedProgram;
 }
 
-export function createRuntime(binding: RuntimeBinding): Runtime {
+export function createRuntime(binding: HostBinding): Runtime {
   const byHash = new Map<string, WorldProgram>();
   const bind = (hash: string): WorldProgram =>
     memo(byHash, hash, () => {
@@ -64,7 +65,7 @@ export function createRuntime(binding: RuntimeBinding): Runtime {
       );
     }
     requireDefinitionEnvelope(given.bytes);
-    const { hash } = keyedTablesOf(given);
+    const { hash } = given;
     return deployed(
       hosting,
       memo(byHash, hash, () => {

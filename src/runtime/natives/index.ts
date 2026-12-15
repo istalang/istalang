@@ -28,6 +28,7 @@ import type { RuntimeValues } from '../../definition/values/equality.ts';
 import type { Value } from '../../definition/values/values.ts';
 import type { WithContexts, WithInstances, WithTesting } from './instance-capabilities.ts';
 import type {
+  WithEffects,
   WithEncodings,
   WithFutures,
   WithLogs,
@@ -90,6 +91,7 @@ export type NativeCapabilities = WithFutures &
   WithWeakSide &
   WithResources &
   WithRandom &
+  WithEffects &
   WithLogs &
   WithInstances &
   WithTesting &

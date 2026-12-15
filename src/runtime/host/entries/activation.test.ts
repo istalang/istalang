@@ -21,12 +21,17 @@ const cases = compiledEncoded(
     "import * as runtime from '/std/runtime'",
     "import * as random from '/std/random'",
     "import Inbox from '/std/inbox'",
+    "import * as log from '/std/log'",
     'extern live async fn charge(id: String) -> String',
     'extern fn note(text: String)',
     'ista const answers = Inbox.create<String>()',
     'ista async fn ask() -> String: await answers.receive()',
     'ista fn deliver(answer: String): answers.send(answer)',
     'ista async fn pay() -> String: await runtime.delegate charge("o1")',
+    'live async fn logged() -> String:',
+    '  log.info("job ran")',
+    '  "ok"',
+    'ista async fn payLogged() -> String: await runtime.delegate logged()',
     'ista async fn noted() -> String:',
     '  note("a")',
     '  note("b")',
@@ -40,6 +45,9 @@ const cases = compiledEncoded(
     'live async fn main(): return',
   ),
 );
+
+/** A location in the program's own module. */
+const ownModule = /^\/pkg\/main:/u;
 
 /** The externs of `cases`, answered. */
 const stubs: HostExterns = {
@@ -74,6 +82,15 @@ describe('an activation', () => {
     );
   });
 
+  it('answers a call into a context crashing at every await, in a later activation', async () => {
+    const program = hosted().runtime.deploy(cases);
+    await program.activate('case', { call: { ...call('a', 'ask()'), crashEveryAwait: true } });
+    const delivered = await program.activate('case', {
+      call: { ...call('d', 'deliver(String)', ['yes']), create: false },
+    });
+    expect(delivered.answers).toContainEqual({ call: 'a', kind: 'returned', value: 'yes' });
+  });
+
   it('refuses a call into a context the store lacks, unless the call may make it', async () => {
     const program = hosted().runtime.deploy(cases);
     await expect(
@@ -104,6 +121,13 @@ describe('an activation', () => {
     expect(paid.waitingAt).toEqual([]);
   });
 
+  it('keeps the log records of the jobs it serves', async () => {
+    const program = hosted().runtime.deploy(cases);
+    const paid = await program.activate('o', { call: call('p', 'payLogged()') });
+    expect(paid.answers).toEqual([{ call: 'p', kind: 'returned', value: 'ok' }]);
+    expect(paid.logs.map(({ message }) => message)).toContain('job ran');
+  });
+
   it("runs a job the host's abort cut off again in the next activation", async () => {
     let charges = 0;
     const controller = new AbortController();
@@ -123,7 +147,7 @@ describe('an activation', () => {
     });
     expect(cut.answers).toEqual([]);
     expect(cut.waitingAt).toEqual([
-      expect.objectContaining({ location: '/pkg/main:9:32' }),
+      expect.objectContaining({ location: expect.stringMatching(ownModule) }),
       expect.objectContaining({ waypoint: 'job' }),
     ]);
     const again = await program.activate('o');

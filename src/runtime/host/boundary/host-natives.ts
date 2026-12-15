@@ -47,7 +47,7 @@ import {
 import type { Value } from '../../../definition/values/values.ts';
 import type { Native, NativeContext, Natives } from '../../natives/index.ts';
 import { Panic } from '../../natives/panic.ts';
-import type { HostFilling, WithFutures, WithRandom } from '../../natives/run-capabilities.ts';
+import type { HostFilling, WithEffects, WithFutures } from '../../natives/run-capabilities.ts';
 import { Refusal } from '../../refusal.ts';
 
 /** What a host extern is told about the call it runs. */
@@ -96,7 +96,7 @@ export const callHostExtern = (
 /** A host's externs, by key: `/pkg/purchase.chargeCard(String, Int)`, `/pkg/purchase.approvalDeadline`. */
 export type HostExterns = Readonly<Record<string, HostExtern>>;
 
-type HostContext = NativeContext & WithFutures & WithRandom;
+type HostContext = NativeContext & WithFutures & WithEffects;
 
 /** Fails the wait of each resolver its host let go of unresolved. */
 const dropped = new FinalizationRegistry<() => void>((fail) => {
@@ -137,7 +137,7 @@ function hostNative(extern: HostExtern): Native<HostContext> {
     const call: HostCall = {
       instance: context.instance,
       program: context.version,
-      effect: context.random.effectKey(),
+      effect: context.effects.key(),
       resolver: () => {
         if (!running || filled === undefined) {
           throw new Panic(`The host's ${context.name} took a resolver for no future of its call.`);

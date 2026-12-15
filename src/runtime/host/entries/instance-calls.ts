@@ -14,18 +14,19 @@
  *   run one after another, and a refusal rejects.
  */
 
-import type { Advanced, Inspection, LogRecord } from '../../instance-state.ts';
+import type { Advanced, Inspection } from '../../instance-state.ts';
 import { Refusal } from '../../refusal.ts';
 import type { HostExterns } from '../boundary/host-natives.ts';
 import type { DurableWorld } from '../durable-world.ts';
 import { restart, terminate } from '../instances/recovery.ts';
 import type { Resident } from '../instances/resident.ts';
+import { unknownInstance } from '../instances/residents.ts';
 import type { PersistedStatus } from '../instances/snapshot/format.ts';
 import { type Snapshot, snapshotFormat } from '../instances/snapshot/format.ts';
 import { hostTurn } from './host-turns.ts';
 import type { Hosting } from './hosting.ts';
 import { type DeployedProgram, deployed } from './programs.ts';
-import { committedInspection, stateOf } from './standing.ts';
+import { advancedOf, committedInspection } from './standing.ts';
 
 export interface InstanceCalls {
   readonly retry: (instance: string, entry?: HostEntry) => Promise<Advanced>;
@@ -41,38 +42,30 @@ interface HostEntry {
 
 /** The calls a host makes on the instances of `hosting`'s runtime, each in a world of its own. */
 export function instanceCalls(hosting: Hosting): InstanceCalls {
-  const residentIn = (world: DurableWorld, instance: string): Resident => {
-    const resident = world.residents.held(instance);
-    if (resident === undefined) {
-      throw new Refusal('unknownInstance', `The store holds no instance '${instance}'.`);
-    }
-    return resident;
-  };
   const committed = (instance: string): Snapshot => {
     const text = hosting.binding.store.readSnapshot(instance);
     if (text === undefined) {
-      throw new Refusal('unknownInstance', `The store holds no instance '${instance}'.`);
+      throw unknownInstance(instance);
     }
     return snapshotFormat.read(text);
   };
+  /** Advances the panicked `instance` as `recover` does, in a world of the call's own. */
+  const recovered =
+    (recover: (world: DurableWorld, resident: Resident, status: Panicked) => void) =>
+    (instance: string, { externs }: HostEntry = {}) =>
+      hostTurn(() => {
+        const { world, logs } = hosting.instanceWorld(instance, { externs });
+        const resident = world.residents.held(instance) ?? throwing(unknownInstance(instance));
+        recover(world, resident, panicked(resident));
+        world.drain();
+        return advancedOf(world, instance, logs);
+      });
   const programOf = (snapshot: Snapshot) => hosting.bind(snapshot.definition);
   return {
-    retry: (instance, { externs } = {}) =>
-      hostTurn(() => {
-        const world = hosting.world({ externs, scope: instance });
-        const resident = residentIn(world, instance);
-        const status = panicked(resident);
-        return advanced(world, resident, () => retried(world, resident, status));
-      }),
-    terminate: (instance, { externs } = {}) =>
-      hostTurn(() => {
-        const world = hosting.world({ externs, scope: instance });
-        const resident = residentIn(world, instance);
-        const { message, trace } = panicked(resident);
-        return advanced(world, resident, () =>
-          terminate(resident, { message, trace }, world.recovery),
-        );
-      }),
+    retry: recovered(retried),
+    terminate: recovered((world, resident, { message, trace }) =>
+      terminate(resident, { message, trace }, world.recovery),
+    ),
     inspect: (instance) => {
       const snapshot = committed(instance);
       return committedInspection(programOf(snapshot), snapshot);
@@ -100,16 +93,7 @@ function retried(world: DurableWorld, resident: Resident, status: Panicked): voi
   resident.wake(status.segmentStartedAt);
 }
 
-/** Advances `resident` as `advance` does, its log records and spawns its host's to read. */
-function advanced(world: DurableWorld, resident: Resident, advance: () => void): Advanced {
-  const logs: LogRecord[] = [];
-  resident.heardBy = (records) => logs.push(...records);
-  resident.spawned = [];
-  try {
-    advance();
-    world.drain();
-  } finally {
-    resident.heardBy = undefined;
-  }
-  return { state: stateOf(resident), spawned: resident.spawned.splice(0), logs };
+/** `refusal`, thrown where an expression stands. */
+function throwing(refusal: Refusal): never {
+  throw refusal;
 }
