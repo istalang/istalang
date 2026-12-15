@@ -43,7 +43,7 @@ type Asked = (program: Program) => readonly ModuleId[];
 
 /**
  * Every module, the std's too: what shows a revision checks no std body again (`bodiesChecked`).
- * It checks the whole std, seconds per program, so only the slow tier's revisions properties ask
+ * It checks the whole std, seconds per program, so only the slow project's revisions properties ask
  * it; any other test asks the modules it owns (`ownModules`).
  */
 export const everyModule: Asked = (program) => [...program.modules.keys()];

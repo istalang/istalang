@@ -4,7 +4,7 @@
  *
  * Every rename re-diagnoses the whole corpus, a tenth of a second or more, so the work is split
  * into tests: one per name of the programs of computed types, every one renamed, and a sampled
- * property's runs `runsPerTest` a test, slow-tier work (test/timeouts.ts). The tests are
+ * property's runs `runsPerTest` a test, long-limit work (test/timeouts.ts). The tests are
  * dealt round slices, one per `rename-<n>.sweep.test.ts` beside this module (test/slices.ts), each
  * with a server of its own.
  */

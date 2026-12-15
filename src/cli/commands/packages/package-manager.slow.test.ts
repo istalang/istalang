@@ -4,7 +4,7 @@
  * how `vendor/` is laid out and pruned, what `verify` catches, the sharing `add` writes and the
  * renames it prints, and what is refused because a manifest someone else wrote asked for it.
  *
- * Each test runs the package manager over Git repositories, command after command: slow-tier work
+ * Each test runs the package manager over Git repositories, command after command: long-limit work
  * (test/timeouts.ts).
  */
 
