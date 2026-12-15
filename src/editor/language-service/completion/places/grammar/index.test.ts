@@ -11,7 +11,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { runPrograms } from '../../../../../../test/corpus/programs.ts';
+import { runPrograms } from '../../../../../../test/conformance/harness/tree.ts';
 import { slowTestTimeout } from '../../../../../../test/timeouts.ts';
 import { completionNamesAt } from '../../../../../../test/written-types.test-kit.ts';
 import { parserDiagnostics } from '../../../../../compiler/parser/diagnostics.ts';

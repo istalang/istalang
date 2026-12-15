@@ -1,0 +1,22 @@
+# A named argument must name a parameter, once, and every parameter without a default must be
+# given; a method's self is given before the dot, and a function value takes no names (§6.1).
+fn f(a: Int, b: Int = 2) -> Int: a + b
+
+struct S { n: Int }
+
+fn total(self: S, extra: Int = 0) -> Int: self.n + extra
+
+fn main():
+  const g = f
+  _ = f(1, c: 3)
+  #~^ 5118 `c`
+  _ = f(1, a: 3)
+  #~^ 5119 `a`
+  _ = f(b: 3)
+  #~^ 5120 `f(b: 3)`
+  _ = f(a: 1, a: 2)
+  #~^ 5119 `a`
+  _ = total(self: S{n: 1})
+  #~^ 5118 `self`
+  _ = g(a: 1, b: 2)
+  #~^ 5122 `1`

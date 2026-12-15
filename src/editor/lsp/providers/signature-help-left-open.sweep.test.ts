@@ -15,7 +15,7 @@
 
 import fc from 'fast-check';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { corpusDirectory } from '../../../../test/corpus/programs.ts';
+import { conformanceDirectory } from '../../../../test/conformance/harness/tree.ts';
 import { slowTestTimeout } from '../../../../test/timeouts.ts';
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
@@ -26,7 +26,7 @@ import { Workspace } from '../../language-service/workspace.ts';
 import { programDocuments as documents } from '../corpus-client.test-kit.ts';
 import { projectProgramLoader } from '../project-loader.ts';
 
-const workspace = new Workspace(projectProgramLoader(corpusDirectory));
+const workspace = new Workspace(projectProgramLoader(conformanceDirectory));
 
 /** The active signature and parameter at `offset` once `module`'s text is `text`. */
 function helpIn(module: ModuleId, text: string, offset: number): string {

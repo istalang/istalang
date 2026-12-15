@@ -1,0 +1,59 @@
+# Invalid computed-type constructs across §1–§8: self-referential associated type, associated
+# type clashing with a variant, non-conforming struct constraint, non-object-safe trait using
+# Self.Data, inference through associated type and type match, endless type match reduction,
+# &s[k] with a union key, multi-key write not fitting every field, compound assignment across
+# mixed-type keys, and struct comprehension without expected type over a constrained type
+# parameter.
+
+trait FormNode:
+  type Data
+  fn validate(self: Self, data: Self.Data) -> Array<String>
+
+struct Field<T> { value: T?, type Data = T }
+
+fn validate<T>(self: Field<T>, data: T) -> Array<String>: []
+
+struct SelfAssoc { type Loop = Loop }
+#~^ 5106 `Loop`
+
+enum VariantClash { Red, type Red = Int }
+#~^ 4005 `Red`
+
+type OnlyField<D> = match D:
+  case Field<infer T>: T
+
+type Endless<T> = match T:
+#~^ 5171 `Endless`
+  case _: Endless<Array<T>>
+
+struct Settings { retries: Int, region: String }
+
+fn needStruct<S: { [_]: FormNode }>(s: S): ()
+fn inferAssoc<T>(x: Field<T>.Data) -> T: x
+fn inferMatch<D>(x: OnlyField<D>) -> Int: 0
+fn takeRef(r: &(Int | String)): ()
+
+fn badObjectSafety(x: any(FormNode)): ()
+#~^ 5150 `FormNode`
+
+fn badEndless(x: Endless<Int>): ()
+
+fn badComprehension<S: { [_]: FormNode }>(s: S):
+  const out = struct{for k, v in ...s: [k]: v}
+  #~^ 5167 `k`
+  _ = out
+
+fn badUses(s: Settings, k: keyof(Settings)):
+  needStruct(123)
+  #~^ 5134 `needStruct(123)`
+  _ = inferAssoc(1)
+  #~^ 5100 `inferAssoc(1)`
+  _ = inferMatch(1)
+  #~^ 5100 `inferMatch(1)`
+  let m = s
+  takeRef(&m[k])
+  #~^ 5165 `k`
+  m[k] = 10
+  #~^ 5001 `10`
+  m[k] += 1
+  #~^ 5016 `m[k] += 1`

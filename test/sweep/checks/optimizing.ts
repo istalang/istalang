@@ -11,17 +11,16 @@
  */
 
 import { expect } from 'vitest';
-import { testProgramOf } from '../../../src/cli/commands/test.ts';
 import { checkProgram } from '../../../src/compiler/checker/check.ts';
-import { compileTests, mainOf, suitesOf } from '../../../src/compiler/compile.ts';
+import { mainOf, suitesOf } from '../../../src/compiler/compile.ts';
 import { lower, lowerTests } from '../../../src/compiler/lowering/lower.ts';
 import { optimize } from '../../../src/compiler/optimizer/index.ts';
 import type { Definition } from '../../../src/definition/tables/index.ts';
 import { validationIssues } from '../../../src/definition/validation/index.ts';
 import { outcomesOf, reportsOfDefinition } from '../../../src/runtime/testing/testing.test-kit.ts';
-import { observeCompiled, suiteDirectory } from '../../golden/pipeline/index.ts';
+import { observeCompiled } from '../../golden/pipeline/index.ts';
 import type { ProgramSubject, SuiteSubject } from '../../golden/subjects.ts';
-import { type Check, compiledOf, observedOf } from '../swept.ts';
+import { type Check, compiledOf, observedOf, suiteCompiledOf } from '../swept.ts';
 
 /** Holds that `definition` is verified and optimized already. */
 function settledAndValid(definition: Definition): number {
@@ -47,17 +46,13 @@ async function outcomesOfTests(definition: Definition): Promise<readonly string[
 }
 
 async function suiteAlike(_: undefined, { subject }: { readonly subject: SuiteSubject }) {
-  const { program, unloadable } = testProgramOf(suiteDirectory(subject.project), subject.paths);
-  const compiled = compileTests(program);
-  if (unloadable.length > 0 || compiled.kind !== 'compiled') {
-    throw new Error(`${subject.name} doesn't compile its tests: ${compiled.kind}`);
-  }
+  const { program, definition } = suiteCompiledOf(subject);
   const checker = checkProgram(program);
   const unoptimized = lowerTests(checker, suitesOf(program, checker));
-  const optimized = await outcomesOfTests(compiled.definition);
+  const optimized = await outcomesOfTests(definition);
   expect(optimized.length).toBeGreaterThan(0);
   expect(await outcomesOfTests(unoptimized)).toEqual(optimized);
-  return settledAndValid(compiled.definition);
+  return settledAndValid(definition);
 }
 
 export const optimizing: Check = {

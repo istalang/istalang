@@ -5,7 +5,7 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { specCode } from '../../../test/corpus/spec-examples.ts';
+import { specCode } from '../../../test/spec-examples.ts';
 import { slowTestTimeout } from '../../../test/timeouts.ts';
 import { tempProject as project } from '../../project/project.test-kit.ts';
 import { ista } from '../cli.test-kit.ts';
@@ -81,6 +81,23 @@ describe('ista test', () => {
     expect(await ista(root, 'test', '--filter', 'pass')).toEqual({
       code: 0,
       out: '✓ a › passes\n1 passed, 0 failed, 0 skipped.\n',
+      err: '',
+    });
+  });
+
+  it('marks a test failing as marked, with its reason, and counts it apart, exiting 0', async () => {
+    const root = project({
+      'a.test.ista': [
+        "import Suite, Test, test, failing from '/std/testing'",
+        'ista async fn fails() -> Unit:',
+        '  panic("on purpose")',
+        '@Suite{"a"}',
+        'fn suite() -> Array<Test>: [failing("B1: it panics", test("fails", fails))]',
+      ].join('\n'),
+    });
+    expect(await ista(root, 'test')).toEqual({
+      code: 0,
+      out: 'x a › fails\n    B1: it panics\n0 passed, 0 failed, 0 skipped, 1 failing as marked.\n',
       err: '',
     });
   });

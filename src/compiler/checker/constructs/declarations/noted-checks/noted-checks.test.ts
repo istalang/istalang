@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import formSchema from '../../../../../../test/corpus/computed/form-schema.ista';
+import formSchema from '../../../../../../test/conformance/08-generics-and-traits/06-shapes/form-schema.ista';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import { checkedApart } from '../../../check.test-kit.ts';

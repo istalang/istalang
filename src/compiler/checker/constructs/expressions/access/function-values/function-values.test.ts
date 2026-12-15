@@ -2,7 +2,7 @@
  * Functions named as values with type arguments written after the name (§8.1, §6.4): every way
  * of naming a function takes them, and the value is the function they instantiate, whatever types
  * they are. What each refusal reports is a corpus program
- * (`test/corpus/generics/invalid-applied-function-values.ista`), which states its positions.
+ * (`test/conformance/08-generics-and-traits/01-generics/invalid-applied-function-values.ista`), which states its positions.
  */
 
 import fc from 'fast-check';

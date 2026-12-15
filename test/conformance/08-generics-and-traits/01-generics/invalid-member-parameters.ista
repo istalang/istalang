@@ -1,0 +1,49 @@
+# Member parameters (§8.1) take one member of their union, whose union and default name only the
+# parameters before them, and type arguments in a pattern pick a member of a union only (§11.3).
+
+type Status = "draft" | "sent" | "failed"
+struct Box<T> { value: T }
+
+fn describe<S in Status>(s: S) -> String: s
+
+fn several(status: Status) -> String: describe(status)
+#~^ 5130 `status`
+
+fn outside() -> String: describe("archived")
+#~^ 5001 `"archived"`
+
+fn constrained<S in Status and Sendable>(s: S) -> String: s
+
+fn notUnion(b: Box<Int>) -> Int:
+  match b:
+    case Box<Int>{value}: value
+    #~^ 5419 `Int`
+
+fn target(b: Box<Int>) -> Int:
+  const Box<Int>{value} = b
+  #~^ 5419 `Int`
+  value
+
+fn arity(x: Box<Int> | Box<String>) -> Int:
+  match x:
+    case Box<Int, Int>{value}: 1
+    #~^ 5020 `Box<Int, Int>`
+    case _: 0
+
+fn selfMember<S in S>(s: S) -> String: s
+#~^ 4002 `S`
+
+fn mutualMembers<A in B, B in A>(a: A, b: B) -> Int: 0
+#~^ 4002 `B` #~^ 5135 `A`
+
+fn reversed<K in K | "b">(k: K) -> Bool: "b" == k
+#~^ 4002 `K`
+
+fn nested<K in Array<K> | "b">(k: K) -> Int: 0
+#~^ 4002 `K`
+
+struct Own<T = T> { value: T }
+#~^ 4002 `T`
+
+struct Later<A = B, B = Int> { a: A }
+#~^ 4002 `B`

@@ -1,0 +1,37 @@
+# Invalid associated types and struct constraints (§5.2, §8.1): an associated type referring to
+# itself, one named as a variant, a trait using `Self.Data` after `any`, an associated type a
+# struct lacks, two `[_]` entries, a value meeting no struct constraint, and inference through an
+# associated type.
+
+trait FormNode:
+  type Data
+  fn validate(self: Self, data: Self.Data) -> Array<String>
+
+struct Field<T> { value: T?, type Data = T }
+
+fn validate<T>(self: Field<T>, data: T) -> Array<String>: []
+
+struct SelfAssoc { type Loop = Loop }
+#~^ 5106 `Loop`
+
+enum VariantClash { Red, type Red = Int }
+#~^ 4005 `Red`
+
+fn needStruct<S: { [_]: FormNode }>(s: S): ()
+
+fn inferAssoc<T>(x: Field<T>.Data) -> T: x
+
+fn badObjectSafety(x: any(FormNode)): ()
+#~^ 5150 `FormNode`
+
+fn noSuch(x: Field<Int>.Missing): ()
+#~^ 5132 `Missing`
+
+fn twoOthers<S: { [_]: Int, [_]: Int }>(s: S): ()
+#~^ 5133 `[_]`
+
+fn badUses():
+  needStruct(123)
+  #~^ 5134 `needStruct(123)`
+  _ = inferAssoc(1)
+  #~^ 5100 `inferAssoc(1)`

@@ -3,6 +3,7 @@
  * a row, with what it holds of each kind of subject it checks (swept.ts).
  */
 
+import { acceptedLowers } from './checks/accepted-lowers.ts';
 import { copyEveryWrite } from './checks/copy-every-write.ts';
 import { crashEveryAwait } from './checks/crash-every-await.ts';
 import { exactCatches } from './checks/exact-catches.ts';
@@ -31,7 +32,8 @@ type CheckKind =
   | 'structuredControl'
   | 'stdReuse'
   | 'folding'
-  | 'optimizing';
+  | 'optimizing'
+  | 'acceptedLowers';
 
 export const checks = {
   golden,
@@ -47,4 +49,5 @@ export const checks = {
   stdReuse,
   folding,
   optimizing,
+  acceptedLowers,
 } satisfies Record<CheckKind, Check>;

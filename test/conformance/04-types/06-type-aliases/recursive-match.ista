@@ -1,0 +1,37 @@
+#@ outcome: "3|true|{\"children\":[{\"children\":[],\"value\":1}],\"value\":1}"
+# A type match whose reduction reaches itself is one recursive type (§4.6): its values are built,
+# read, compared and encoded as the struct type it stands for.
+import * as json from '/std/json'
+import * as runtime from '/std/runtime'
+
+struct Box<T> { value: T }
+
+struct Tree { value: Box<Int>, children: Array<Tree> }
+
+type TreeData<D> = match D:
+  case Box<infer T>: T
+  case Array<infer E>: Array<TreeData<E>>
+  case {}: { [F in keyof(D)]: TreeData<D[F]> }
+
+fn sumTree(t: TreeData<Tree>) -> Int:
+  let sum = t.value
+  for child in t.children: sum += sumTree(child)
+  sum
+
+live async fn main() -> String:
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> String:
+  const tree: TreeData<Tree> =
+    value: 1
+    children: [
+      struct{value: 1, children: []}
+      struct{value: 1, children: []}
+    ]
+  const small: TreeData<Tree> =
+    value: 1
+    children: [struct{value: 1, children: []}]
+  const same: TreeData<Tree> =
+    value: 1
+    children: [struct{value: 1, children: []}]
+  `${sumTree(tree)}|${small == same}|${json.stringify(small)}`

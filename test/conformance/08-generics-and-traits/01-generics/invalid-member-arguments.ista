@@ -1,0 +1,22 @@
+# A member parameter stands for exactly one member of its union (§8.1): a type argument written
+# for it, to a call or to a type, is one member, never several nor a type outside the union, nor a
+# type parameter that could be any type.
+
+fn pick<S in "a" | "b">(s: S) -> String: s
+struct Entry<K in "a" | "b"> { k: K }
+
+fn calls() -> String:
+  pick<"a" | "b">("a") + pick<"c">("c") + pick<String>("a")
+  #~^ 5891 `pick<"a" | "b">("a")` #~^ 5131 `pick<"c">("c")` #~^ 5131 `pick<String>("a")`
+
+fn entry(e: Entry<String>) -> String: e.k
+#~^ 5131 `Entry<String>`
+fn entries() -> Entry<"c">: Entry<"c">{k: "c"}
+#~^ 5131 `Entry<"c">` #~^ 5131 `Entry<"c">{k: "c"}`
+
+fn generic<T>(x: Array<T>) -> String: pick<Array<T>>(x)
+#~^ 5131 `pick<Array<T>>(x)`
+fn open<T>(e: Entry<T>) -> T: e.k
+#~^ 5131 `Entry<T>`
+fn nested<T>(e: Entry<Array<T>>): ()
+#~^ 5131 `Entry<Array<T>>`

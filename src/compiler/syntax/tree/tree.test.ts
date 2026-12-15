@@ -7,8 +7,8 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { invalidPrograms, runPrograms } from '../../../../test/corpus/programs.ts';
-import { specExamples } from '../../../../test/corpus/spec-examples.ts';
+import { invalidPrograms, runPrograms } from '../../../../test/conformance/harness/tree.ts';
+import { specExamples } from '../../../../test/spec-examples.ts';
 import { textOf } from '../../../foundation/text/span.ts';
 import { parseText } from '../../parser/parse.test-kit.ts';
 import type { Call } from '../expressions/calls/index.ts';

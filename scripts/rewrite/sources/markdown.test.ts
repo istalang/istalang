@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { applyEdits } from '../../../src/foundation/text/edits.ts';
-import { documentPaths, specExamples } from '../../../test/corpus/spec-examples.ts';
+import { documentPaths, specExamples } from '../../../test/spec-examples.ts';
 import { type Embedding, fileEditOf } from '../embedding.ts';
 import { embedMarkdown } from './markdown.ts';
 

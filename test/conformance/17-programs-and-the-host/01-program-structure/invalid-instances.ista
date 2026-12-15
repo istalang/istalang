@@ -1,0 +1,19 @@
+# An Instance<T> is what spawn gives (§17.1): its result() copies the outcome out, so T must be
+# sendable, and as a handle it never crosses to the host.
+
+import * as runtime from '/std/runtime'
+
+extern fn report(instance: Instance<Int>)
+#~^ 5101 `instance: Instance<Int>`
+
+ista fn slot() -> Slot<Int>: Slot.create<Int>()
+
+fn twice(n: Int) -> Int: n * 2
+
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main():
+  const s = spawn slot()
+  const result = await s.result()
+  #~^ 5101 `s.result()`
+  const n: Int = spawn twice(1)
+  #~^ 5001 `spawn twice(1)`

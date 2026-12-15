@@ -1,0 +1,28 @@
+#@ outcome: [3,2,true]
+# A program's own type takes the bitwise operators through `Bitwise` (§10.2), as a set of flags.
+
+import * as runtime from '/std/runtime'
+
+struct Flags { bits: Int }
+
+fn op_bitAnd(left: Flags, right: Flags) -> Flags:
+  Flags{left.bits & right.bits}
+
+fn op_bitOr(left: Flags, right: Flags) -> Flags:
+  Flags{left.bits | right.bits}
+
+fn op_bitXor(left: Flags, right: Flags) -> Flags:
+  Flags{left.bits ^ right.bits}
+
+fn op_bitNot(value: Flags) -> Flags: Flags{~value.bits}
+
+fn either<T: Bitwise>(left: T, right: T) -> T: left | right
+
+live async fn main() -> (Int, Int, Bool):
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> (Int, Int, Bool):
+  const read = Flags{1}
+  const write = Flags{2}
+  const both = either(read, write)
+  (both.bits, (both & ~read).bits, (both ^ write) == read)

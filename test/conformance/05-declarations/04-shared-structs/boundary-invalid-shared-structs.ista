@@ -1,0 +1,16 @@
+# A shared struct (§5.4) has an identity of its own, which stays in its instance: it has no JSON
+# form, so no extern a host implements takes or gives one, a `Shared` or a module's own alike (§17.2).
+
+import * as runtime from '/std/runtime'
+
+shared struct Counter { count: Int }
+
+extern fn counter() -> Counter
+#~^ 5101 `Counter`
+extern fn shared() -> Shared<Int>
+#~^ 5101 `Shared<Int>`
+extern fn bump(c: Counter)
+#~^ 5101 `c: Counter`
+
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main(): 0

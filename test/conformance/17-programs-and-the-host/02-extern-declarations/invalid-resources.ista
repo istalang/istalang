@@ -1,0 +1,37 @@
+# A host type a `dispose` makes disposable has values with an identity of their own (§17.2, §16):
+# an `extern shared struct` or `extern ephemeral struct`, never a value or `sendable`, neither
+# Encodable nor Decodable, which imply Sendable, and held by no extern constant, which every read
+# shares. It still crosses to its own host, kept in a resource while the program holds it.
+
+import * as json from '/std/json'
+import * as runtime from '/std/runtime'
+
+extern sendable struct Ticket
+
+extern shared struct Lease
+
+extern fn release(lease: Lease)
+
+fn dispose(self: Ticket): ()
+#~^ 5910 `dispose`
+
+fn dispose(self: Lease): release(self)
+
+extern fn open() -> Lease
+
+extern lease: Lease
+#~^ 5911 `Lease`
+
+extern fn keep(lease: Lease) -> Lease
+
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main():
+  const kept = keep(open())
+  release(kept)
+  json.encode(open())
+  #~^ 5101 `json.encode(open())`
+
+extern struct Receipt
+
+fn dispose(self: Receipt): ()
+#~^ 5910 `dispose`

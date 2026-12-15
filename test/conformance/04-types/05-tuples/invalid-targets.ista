@@ -1,0 +1,38 @@
+# A declaration's targets are irrefutable (§4.5): no literal, comparison or variant; a struct
+# target names a struct of the value's own type, and fields it has. An assignment writes each
+# place once: not twice, nor whole and in part, through a handle as on a variable (§5.4).
+
+struct Point { x: Int, y: Int }
+struct Pair { first: Int, second: Int }
+shared struct Cell { a: Int, b: Int }
+
+fn subject(n: Int, o: Int?):
+  const 1 = n
+  #~^ 5203 `1`
+  const Pair{first == 1} = Pair{first: 1, second: 2}
+  #~^ 5203 `first == 1`
+  const Pair{first} = Point{x: 1, y: 2}
+  #~^ 5001 `Pair`
+  const struct{second} = n
+  #~^ 5212 `struct{second}`
+  const Pair{third} = Pair{first: 1, second: 2}
+  #~^ 5013 `third`
+  const none = o
+  #~^ 5203 `none`
+  let u = 0
+  u, u = (1, 2)
+  #~^ 5217 `u`
+  let w = Pair{first: 1, second: 2}
+  w, w.first = (Pair{first: 3, second: 4}, 5)
+  #~^ 5217 `w.first`
+  (w.first, w.second), Pair{second: w.first} = (
+  #~^ 5217 `w.first`
+    (1, 2)
+    Pair{first: 3, second: 4}
+  )
+  const c = new Cell{a: 0, b: 0}
+  c->a, c->a = (1, 2)
+  #~^ 5217 `c->a`
+  const v = *c
+  *c, c->b = (v, 9)
+  #~^ 5217 `c->b`

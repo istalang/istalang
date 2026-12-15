@@ -1,0 +1,40 @@
+# A trait an `any` type takes is object safe: its functions take Self first and nowhere else, none
+# is static, and no field is built from Self (§8.3). Its traits are a set of traits.
+
+trait Same { fn same(self: Self, other: Self) -> Bool }
+
+trait Zero { fn Self.zero() -> Self }
+
+trait Copied { fn copied(self: Self) -> Self }
+
+trait Counted { fn count(n: Int) -> Int }
+
+trait Linked { next: Self? }
+
+trait Named { fn name(self: Self) -> String }
+
+fn same(x: any(Same)): ()
+#~^ 5150 `Same`
+
+fn zero(x: any(Zero)): ()
+#~^ 5150 `Zero`
+
+fn copied(x: any(Copied)): ()
+#~^ 5150 `Copied`
+
+fn counted(x: any(Counted)): ()
+#~^ 5150 `Counted`
+
+fn linked(x: any(Linked)): ()
+#~^ 5150 `Linked`
+
+fn twice(x: any(Named & Named)): ()
+#~^ 5151 `Named`
+
+fn number(x: any(Int)): ()
+#~^ 5830 `Int`
+
+fn comparable(x: any(Comparable)): ()
+#~^ 5150 `Comparable`
+
+fn iterable(x: any(Iterable<Int>)): ()

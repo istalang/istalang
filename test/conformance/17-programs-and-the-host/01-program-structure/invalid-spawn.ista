@@ -1,0 +1,38 @@
+# spawn (§17.1) takes a sendable function giving the new instance's outcome, which a trailing
+# lambda gives it (§6.5), all of it run in the new instance: so it can't share a `let`, which a
+# `const` before it copies, nor capture anything unsendable, a value of a plain function type
+# included, and its short form refuses a call among what it passes or calls on, which would read as
+# computed now. An extern and a function a constraint requires are called in the new instance as
+# anywhere.
+
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
+import Inbox from '/std/inbox'
+
+struct Job { box: Inbox<Int> }
+
+struct Id { value: Int }
+
+fn bump(n: &Int): n += 1
+
+ista fn run(self: Job) -> Int: 1
+
+fn show(self: Id) -> Int: self.value
+
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main():
+  let n = 1
+  spawn time.now()
+  spawn bump(&n)
+  #~^ 5647 `n`
+  const counting = fn(): n
+  spawn counting()
+  #~^ 5644 `counting`
+  spawn takesBox(Inbox.create<Int>())
+  #~^ 2140 `Inbox.create<Int>()`
+  _ = spawn Job{box: Inbox.create<Int>()}.run()
+  #~^ 2140 `Inbox.create<Int>()`
+
+ista fn doubled<T: Addable & Sendable>(x: T): spawn op_add(x, x)
+
+ista fn takesBox(box: Inbox<Int>): ()

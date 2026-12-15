@@ -16,7 +16,6 @@ import {
 import type { Definition } from '../definition/tables/index.ts';
 import { isError } from '../foundation/diagnostics/diagnostic.ts';
 import { memo } from '../foundation/structures/memo/index.ts';
-import { lineMapOf } from '../foundation/text/line-map.ts';
 import { stdProgramOf } from './binder/bind.test-kit.ts';
 import { bindProgram } from './binder/bind.ts';
 import { checkProgram } from './checker/check.ts';
@@ -126,15 +125,6 @@ export function diagnosedAt(program: Program, key: string): ModuleDiagnostics {
     throw new Error(`${key} was not loaded`);
   }
   return result;
-}
-
-/** The errors `diagnosed` reports, each as a corpus program's header states one (`# error: …`). */
-export function errorsAsStated({ source, diagnostics }: ModuleDiagnostics) {
-  const lines = lineMapOf(source);
-  return diagnostics.filter(isError).map((diagnostic) => {
-    const { line, column } = lines.positionAt(diagnostic.span.start);
-    return { code: diagnostic.code, line: line + 1, column: column + 1 };
-  });
 }
 
 /**

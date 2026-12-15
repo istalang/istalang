@@ -1,0 +1,49 @@
+# A field typed by its default counts towards endless instantiation as a written one does (§8.1),
+# once its default is checked: its type may name a generic type whose fields name its own again
+# with a type argument built from its parameter. A cycle that grows only through such a field is
+# cut at it, whichever field on the cycle grows the argument, so the field's type, never a written
+# one's, waits on its default; a cycle through several such fields is cut at each. A default
+# whose code walks a value of such a type meets it cut.
+
+import * as runtime from '/std/runtime'
+
+struct Phantom<T> { n: Int }
+
+struct Back<U> { n = 1, p = Phantom<U>{n: 2}, a: Ahead<(U,)>? }
+
+struct Ahead<T> { b = Back<T>{a: none} }
+#~^ 5125 `b`
+
+struct Box<U> { item: U, w: Wrap<U> }
+struct Wrap<T> { x = Phantom<Box<(T,)>>{n: 1} }
+#~^ 5125 `x`
+
+struct Rooted<T> { k: Int, b: Behind<T>? }
+struct Behind<U>:
+  p = Rooted<U>{k: 1, b: none}
+  #~^ 5125 `p`
+  a: Before<(U,)>?
+
+struct Before<T> { b = Behind<T>{a: none} }
+#~^ 5125 `b`
+
+struct Built<T> { f = build<T>() }
+#~^ 5125 `f`
+struct Building<U> { g = Built<U>{} }
+#~^ 5125 `g`
+fn build<T>() -> Building<(T,)>?: none
+
+struct Spun<U> { a: Spinning<(U,)>? }
+struct Spinning<T> { b = Spun<T>{a: none} }
+#~^ 5125 `b`
+struct Held { s = keep(Spun<Int>{a: none}) }
+fn keep<S: Sendable>(x: S) -> S: x
+fn holding(s = keep(Spun<Int>{a: none})) -> Int: 1
+
+live async fn main() -> Int:
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> Int:
+  const back = Back<Int>{a: none}
+  const box = Box<(Int,)>{item: (1,), w: Wrap<(Int,)>{}}
+  1

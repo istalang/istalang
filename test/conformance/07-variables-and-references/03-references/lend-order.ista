@@ -1,0 +1,28 @@
+#@ outcome: "9 [5]"
+# A call evaluates its arguments in the order written, then lends its places (§7.3): an element
+# passed by `&` is found where it stands once the arguments before and after it have run, so a
+# write those make is the element the callee sees and changes.
+
+import * as runtime from '/std/runtime'
+
+fn seen(value: &Int, after: Int) -> Int: value + after
+
+fn rewrite(m: &Map<String, Int>) -> Int:
+  m["a"] = 9
+  0
+
+fn setFirst(items: &Array<Int>, value: Int): items[0] = value
+
+fn grow(xs: &Array<Array<Int>>) -> Int:
+  xs[0] = [4]
+  5
+
+live async fn main() -> String:
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> String:
+  let m = ["a": 1]
+  const read = seen(&m["a"], rewrite(&m))
+  let xs = [[1]]
+  setFirst(&xs[0], grow(&xs))
+  String(read) + " " + "[" + String(xs[0][0]) + "]"

@@ -71,6 +71,8 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'quick',
+          // Each project hands its workers whether the run updates what tests record (-u).
+          globalSetup: ['test/updating-setup.ts'],
           isolate: false,
           include: tests,
           exclude: [...configDefaults.exclude, ...slowTests, ...typeTests],
@@ -81,7 +83,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'slow',
-          globalSetup: ['scripts/build-before-tests.ts'],
+          globalSetup: ['scripts/build-before-tests.ts', 'test/updating-setup.ts'],
           include: slowTests,
         },
       },

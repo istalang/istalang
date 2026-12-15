@@ -1,0 +1,14 @@
+#@ outcome: [3,3]
+# A spread's items take part in choosing the overload an array literal is passed to, as its
+# elements do (§8.1): `Int` items with `none` fit only `Array<Int?>`.
+
+import * as runtime from '/std/runtime'
+
+fn take(ys: Array<Int?>) -> Int: ys.length()
+
+fn take(ys: Array<String?>) -> Int: 0 - ys.length()
+
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main():
+  const xs = [1, 2]
+  (take([...xs, none]), take([none, ...xs]))

@@ -1,0 +1,28 @@
+# Mutually recursive callees leave the code giving their type arguments the instances their own
+# callees make (§17.4), as any callee does: a codec naming an instance of a bigger value is reported
+# where it names it.
+
+import * as json, Json from '/std/json'
+import * as runtime from '/std/runtime'
+
+struct Box<T> { v: T }
+
+fn toJson<T: json.Encodable & Sendable>(self: Box<T>) -> Json:
+  const found = deeper<Box<(T,)>>(1)
+  #~^ 5111 `deeper<Box<(T,)>>(1)`
+  json.encode(found)
+
+fn deeper<W>(n: Int) -> Int: if n > 0: other<W>(n - 1) else: 0
+
+fn other<W>(n: Int) -> Int: if n > 0: deeper<W>(n - 1) else: relay<W>()
+
+fn relay<V>() -> Int: peek<V>(none)
+
+fn peek<U>(instance: Instance<U>?) -> Int: 0
+
+live async fn main() -> Int:
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> Int:
+  const text = json.stringify(Box<Int>{v: 1})
+  1

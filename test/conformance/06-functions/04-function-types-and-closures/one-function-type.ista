@@ -1,0 +1,63 @@
+#@ outcome: ["o-3",6,[3,4],[2,null],5,8,[1,null],[{"_type":"Ok","value":2},{"_type":"Ok","value":3}]]
+# `async fn(A) -> R` is `fn(A) -> Future<R>`, one type (§6.4): a plain function giving a future
+# fits where an async one is expected as it is, and one giving a value fits made async, inside an
+# array too (§8.1), converting what it takes and gives; a generic one, or a variant's, gives the
+# future's value. A lambda's body gives the future's value, a plain one's made a future, or
+# the future itself.
+import * as runtime from '/std/runtime'
+
+struct Order { id: String }
+
+ista async fn retry(times: Int, call: ista async fn(String) -> Order) -> Order:
+  await call(`o-${times}`)
+
+ista async fn later(x: Int) -> Int: x + 1
+
+ista fn starting(x: Int) -> Future<Int, Ista>: later(x)
+
+live async fn main() -> (
+  String
+  Int
+  Array<Int>
+  Array<Int?>
+  Int
+  Int
+  Array<Int?>
+  Array<Result<Int, String>>
+):
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> (
+  String
+  Int
+  Array<Int>
+  Array<Int?>
+  Int
+  Int
+  Array<Int?>
+  Array<Result<Int, String>>
+):
+  const order = await retry(3, fn id: Order{id})
+  const viaFuture: ista async fn(Int) -> Int = starting
+  const plains: Array<fn() -> Int> = [fn(): 3, fn(): 4]
+  const asyncs: Array<ista async fn() -> Int> = plains
+  const widened: ista async fn(Int) -> Int? = fn(x: Int?) -> Int: (x ?? 0) * 2
+  const absent: ista async fn(Int) -> Int? = fn(x: Int?) -> Int?: none
+  const asyncLambda: ista fn(Int) -> Future<Int, Ista> = async fn x: await later(x)
+  const forwarded: ista async fn(Int) -> Int = fn x: later(x)
+  const returning: ista async fn(Int) -> Int? = fn x: {
+    if x > 0: return 1
+    none
+  }
+  const qualified: ista async fn(Int) -> Result<Int, String> = Result.Ok
+  const bare: ista async fn(Int) -> Result<Int, String> = Ok
+  (
+    order.id
+    await viaFuture(5)
+    [await asyncs[0](), await asyncs[1]()]
+    [await widened(1), await absent(1)]
+    await asyncLambda(4)
+    await forwarded(7)
+    [await returning(1), await returning(0)]
+    [await qualified(2), await bare(3)]
+  )

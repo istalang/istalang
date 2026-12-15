@@ -10,9 +10,9 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import namesLib from '../../../test/corpus/names/lib.ista';
-import namesMain from '../../../test/corpus/names/main.ista';
-import traitObjectShapes from '../../../test/corpus/trait-objects/shapes.ista';
+import traitObjectShapes from '../../../test/conformance/08-generics-and-traits/06-shapes/shapes.ista';
+import namesLib from '../../../test/conformance/13-modules-and-packages/01-modules/names-lib.ista';
+import namesMain from '../../../test/conformance/13-modules-and-packages/01-modules/names-main.ista';
 import { slowTestTimeout } from '../../../test/timeouts.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
@@ -49,7 +49,7 @@ const everyModuleFirsts = new WeakMap<Files, ProgramChecker>();
 const checkedEveryModule = (files: Files) =>
   memo(everyModuleFirsts, files, () => checkedRevision(stdProgramOf(files), everyModule));
 
-const names = { 'names/main': namesMain, 'names/lib': namesLib };
+const names = { 'names-main': namesMain, 'names-lib': namesLib };
 
 describe('a checker made after an earlier one', () => {
   it('answers every revision afresh after edits of an imported module, in every module', {
@@ -60,7 +60,7 @@ describe('a checker made after an earlier one', () => {
       fc.property(editSequences, (edits) => {
         const { incremental, fresh } = answeredBothWays(first, {
           files: names,
-          edited: 'names/lib',
+          edited: 'names-lib',
           edits,
         });
         expect(incremental).toEqual(fresh);
@@ -70,7 +70,7 @@ describe('a checker made after an earlier one', () => {
   });
 
   const twoModules = [
-    { name: 'names/', files: names, edited: 'names/main' },
+    { name: 'names/', files: names, edited: 'names-main' },
     ...stdTests.slice(0, 3).map(({ name, text }) => ({
       name,
       files: { 'main.test.ista': text },
@@ -158,7 +158,7 @@ describe('a checker made after an earlier one', () => {
   it('takes over, through checkProgram, the checker of the snapshot before, answering afresh', () => {
     const [first, second] = revisionsOf(stdProgramOf(names), {
       files: names,
-      edited: 'names/main',
+      edited: 'names-main',
       edits: [{ kind: 'append', item: 0 }],
     });
     if (first === undefined || second === undefined) {
@@ -288,7 +288,7 @@ describe('a checker made after an earlier one', () => {
   it('checks bodies in a first revision, and the edited one in the next', () => {
     const { checked } = bodiesChecked({
       files: names,
-      edited: 'names/main',
+      edited: 'names-main',
       edits: [{ kind: 'append', item: 0 }],
     });
     expect(checked.get(0)?.length).toBeGreaterThan(0);

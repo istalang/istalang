@@ -1,0 +1,10 @@
+# Each link of a chain is checked as its comparison alone would be; `in` needs an `includes`
+# taking the container and the item (§10.2).
+
+fn f(x: Int, y: Int, flag: Bool) -> Bool:
+  _ = 1 < "a" < 2
+  #~^ 5016 `1 < "a"` #~^ 5016 `"a" < 2`
+  _ = x < y == flag
+  #~^ 5016 `y == flag`
+  1 in 5
+  #~^ 5016 `1 in 5`

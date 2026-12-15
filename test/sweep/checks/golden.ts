@@ -4,25 +4,20 @@
  *
  * - A group's goldens are one JSON file, `test/golden/<group>.json`, by subject name. An entry
  *   holds only what the subject's source doesn't state, and a subject with nothing more to record
- *   has none, so the stated result keeps its one home. A suite's assertions state all of it, so a
- *   suite has no golden: it passes.
- * - Recording writes what each subject showed instead of checking it, except the `amended`
- *   group's, written by hand to spec amendments, and keeps the goldens of subjects it didn't run.
+ *   has none, so the stated result keeps its one home, and its one asserter: the conformance
+ *   runner holds a program to the ending it states. A suite's assertions state all of it, so a
+ *   suite has no golden, and what runs it elsewhere holds it to passing.
+ * - Recording writes what each subject showed instead of checking it, and keeps the goldens of
+ *   subjects it didn't run.
  */
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { expect } from 'vitest';
 import { compareOrdered } from '../../../src/foundation/language/values/order.ts';
 import { memo } from '../../../src/foundation/structures/memo/index.ts';
-import { type Ending, withoutEmpty } from '../../golden/observation.ts';
-import { runSuite } from '../../golden/pipeline/index.ts';
+import { withoutEmpty } from '../../golden/observation.ts';
 import { observeScenario } from '../../golden/pipeline/scenario-run.ts';
-import {
-  amendedGroup,
-  type ProgramSubject,
-  statedEnding,
-  subjectGroups,
-} from '../../golden/subjects.ts';
+import { type ProgramSubject, subjectGroups } from '../../golden/subjects.ts';
 import { type Check, observedOf, recording, type Swept } from '../swept.ts';
 
 /** A golden: what running its subject showed beyond what its source states. */
@@ -50,33 +45,21 @@ export function goldensOf(group: string): GroupGoldens {
   });
 }
 
-/**
- * What running a subject showed: its golden, and the ending its source states beside the part of
- * the ending shown in its place, both absent for a subject stating none.
- */
-interface Run {
-  readonly golden: Golden;
-  readonly stated?: Partial<Ending> | undefined;
-  readonly shown?: Partial<Ending>;
-}
-
-async function programRun(subject: ProgramSubject): Promise<Run> {
+/** What running `subject` showed beyond what its source states. */
+async function programGolden(subject: ProgramSubject): Promise<Golden> {
   const { logs, hostCalls, ending } = await observedOf(subject);
-  const stated = statedEnding(subject);
-  if (stated === undefined) {
-    return { golden: withoutEmpty({ ...ending, logs, hostCalls }) };
+  if (subject.stated === undefined) {
+    return withoutEmpty({ ...ending, logs, hostCalls });
   }
-  // A panic's frame is what its header leaves unstated; any other ending is stated whole.
-  const [shown, rest] =
-    'panic' in ending ? [{ panic: ending.panic }, { frame: ending.frame }] : [ending, {}];
-  return { golden: withoutEmpty({ ...rest, logs, hostCalls }), stated, shown };
+  // A panic's frame is what its directive leaves unstated; any other ending is stated whole.
+  const rest = 'panic' in ending ? { frame: ending.frame } : {};
+  return withoutEmpty({ ...rest, logs, hostCalls });
 }
 
-/** Holds `swept` to what it shows, its golden to what was recorded, or records it. */
-function held({ group, subject }: Swept, { golden: shownGolden, stated, shown }: Run): number {
-  expect(shown).toEqual(stated);
+/** Holds `swept`'s golden to what was recorded, or records it. */
+function held({ group, subject }: Swept, shownGolden: Golden): number {
   const goldens = goldensOf(group);
-  if (recording && group !== amendedGroup) {
+  if (recording) {
     goldens.ran.add(subject.name);
     if (Object.keys(shownGolden).length > 0) {
       goldens.fresh[subject.name] = shownGolden;
@@ -88,7 +71,7 @@ function held({ group, subject }: Swept, { golden: shownGolden, stated, shown }:
 }
 
 async function programHeld(_: undefined, swept: Swept & { readonly subject: ProgramSubject }) {
-  return held(swept, await programRun(swept.subject));
+  return held(swept, await programGolden(swept.subject));
 }
 
 /**
@@ -114,12 +97,8 @@ export const golden: Check = {
   holds: {
     stating: programHeld,
     example: programHeld,
-    suite: async (_, { subject }) => {
-      await runSuite(subject.project, subject.paths);
-      return 1;
-    },
     scenario: async (_, swept) =>
-      held(swept, { golden: { steps: await observeScenario(swept.subject.scenario) } }),
+      held(swept, { steps: await observeScenario(swept.subject.scenario) }),
   },
   record: written,
 };

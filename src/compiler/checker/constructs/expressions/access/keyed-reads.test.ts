@@ -2,7 +2,7 @@
  * Keyed reads (§10.2, constructs/declarations/functions/members/getters.ts): `x.k` read through an
  * `op_index` whose key is a member parameter, beside the members of its name, and the shapes of
  * `op_index` that serve one. Reading and calling them end to end is the corpus's
- * (test/corpus/computed/keyed-members.ista).
+ * (test/conformance/10-expressions-and-operators/02-operators/keyed-members.ista).
  */
 
 import { describe, expect, it } from 'vitest';

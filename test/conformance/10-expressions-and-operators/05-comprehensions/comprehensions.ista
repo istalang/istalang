@@ -1,0 +1,29 @@
+#@ outcome: "10,15 b 0:1,1:2,2:3 3 1,0 true"
+# Comprehensions (§10.5): over any iterable, kept by a condition, taking items apart like `for`, and
+# nested; the expected array's element type, through optionals around the array, guides the body.
+
+import * as runtime from '/std/runtime'
+
+live async fn main() -> String:
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> String:
+  const doubled = [for i in 1..5: 5 * i]
+  const small = [for x in doubled if x > 5 and x < 20: String(x)]
+  const big = [for key, value in ["a": 1, "b": 2] if value > 1: key]
+  const pairs = [for position in 0..3: (position, position + 1)]
+  const labels = [for (left, right) in pairs: String(left) + ":" + String(right)]
+  const grid = [for row in 0..2: [for column in 0..row: column]]
+  const optional: Array<Int?> = [for x in [1, 0]: x]
+  const wrapped: Array<Int?>? = [for x in [1]: x]
+  let flat = 0
+  for row in grid: flat += row.length()
+  const parts = [
+    small.join(",")
+    big.join(",")
+    labels.join(",")
+    String(flat + 2)
+    [for x in optional: if x == 1: "1" else: "0"].join(",")
+    String(wrapped == [1])
+  ]
+  parts.join(" ")

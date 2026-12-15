@@ -1,5 +1,5 @@
 ---
-description: phase test kits, fast-check arbitraries, spec-example extractors, corpus runners and Definition fixtures — read before writing or editing tests
+description: phase test kits, fast-check arbitraries, spec-example extractors, the conformance tree and its runner, and Definition fixtures — read before writing or editing tests
 owner: tech-lead
 status: active
 applies_to: istalang
@@ -20,7 +20,10 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - make nodes or spans by hand, in a segment that starts the text → `handMadeSpan` (`src/compiler/syntax/tree/tree.test-kit.ts`)
 - build the flow of a test's function `subject`, from its body or a whole source, with its checker → `subjectFlow`, `checkedSubject` (`src/compiler/checker/rules/flow/build/flow.test-kit.ts`); never a lookup of `subject` of your own
 - read where a node of a program's module stands in its text → `textSpanOf` (`src/compiler/program/program.test-kit.ts`)
-- read every corpus module, programs and module corpora alike → `corpusFiles` (`test/corpus/programs.ts`)
+- read every conformance module, its kind (whole program, suite, checked) and directives → `conformanceFiles`, `fileOf`, `moduleKeyOf`, `conformanceDirectory` (`test/conformance/harness/tree.ts`)
+- compile many `.ista` cases as one program and read each case's diagnostics, run its `main`, or run its suites, a case that breaks the batch built alone so it names itself → `batchOf` (`test/conformance/harness/batch.ts`); never a loop compiling one program per case
+- read or write a conformance file's markers and directives, or fit a module's diagnostics to its markers → `markersOf`, `directivesOf`, `markedIn`, `fitOf`, `withMarkers`, `withEnding`, `markerText` (`test/conformance/harness/stated.ts`)
+- record expectations instead of checking them (conformance markers and outcomes, goldens) → `updating`, vitest's `-u` (`test/updating.ts`)
 - run a property over every corpus file and spec example that parses clean, or explain a line past the width → `formattableInputs`, `commentTexts`, `unexplainedLongLines`; what a module's format re-parses to beside what it must, its imports compared as a set since the formatter merges and sorts them, and a struct value as the braced literal it builds since the formatter picks its form by width → `roundTripOf` (`src/formatter/format.test-kit.ts`); a dump that shows nodes as a reader takes them → `dumpViewed` (`src/compiler/syntax/tree/tree.test-kit.ts`)
 - check syntax tree span nesting or list error nodes → `spanViolations`, `errorNodes` (`src/compiler/syntax/tree/tree.test-kit.ts`)
 - parse a single grammar category or dump a clean parse → `parseAs`, `dumpClean`, `reported`, `lines` (`src/compiler/parser/parse.test-kit.ts`)
@@ -59,7 +62,7 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - generate random token/fragment soup or randomly mutated valid programs → `soupOf` (`test/soup.ts`), `brokenText` (`test/broken.ts`)
 - generate random `Value`s or deeply nested values → `valueArbitrary`, `nested` (`src/definition/values/values.test-kit.ts`)
 - check what a program, suite or host scenario shows when run against what was recorded before the IR-first rewrite, or add a subject or scenario → the goldens (`test/golden/golden.md`; `subjects.ts`, `scenarios/`, `pipeline/` the one seam a pipeline replaces)
-- run a long sweep in slices side by side, its items dealt round `<sweep>-<n>.sweep.test.ts` files → `sliceOf` (`test/slices.ts`)
+- run a long sweep in slices side by side, its items dealt round `<sweep>-<n>.sweep.test.ts` files (`<sweep>-<n>.test.ts` in the quick tier) → `sliceOf` (`test/slices.ts`)
 - give a test, or the hook setting its tests up, a limit: the default, or the long one for work over many whole programs → `testTimeout`, `slowTestTimeout` (`test/timeouts.ts`); a test or hook past a third of its limit is warned of at the run's end (`test/limit-reporter.ts`)
 - check something of every compiled corpus program, example and demo, compiling each once → a row of the corpus sweep (`test/sweep/checks.ts`; what a row reads of a subject, derived once: `compiledOf`, `encodedOf`, `observedOf` in `test/sweep/swept.ts`)
 - a Definition without where its code stands (spans, line starts), to compare two layouts of one program → `withoutPlaces` (`src/definition/definition.test-kit.ts`); a program's diagnostics positions aside → `diagnosticsWithoutPlaces` (`src/compiler/compile.test-kit.ts`)
@@ -73,8 +76,8 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - a compiled Definition's text edited into one a compiler never writes, a code entry's mode changed → `withModeChanged` (`src/definition/definition.test-kit.ts`)
 - generate programs of writes through arrays, maps, structs, closures and `&` paths, branches, loops, commits, constants, natives giving parts and `json.encode`, each with what value semantics says it gives → `caseSteps`, `aliasingProgram` (`src/runtime/run/aliasing.test-kit.ts`)
 - parse a text as a whole module through the parser's entry → `parseText` (`src/compiler/parser/parse.test-kit.ts`); whether a text is valid source, the one test every selection of clean inputs derives from, and the spec's module examples that pass it, neither eliding code with `…` nor holding `...` as a placeholder → `parsesClean`, `cleanModuleExamples` (`src/compiler/parser/clean-examples.test-kit.ts`)
-- read fenced code examples from the chapters of `docs/spec/` and `docs/guide.md`, or from a document's text in hand with where each code line stands → `specExamples`, `specCode`, `isPlaceholder`, `extractExamples`, `documentPaths`; whether a document is a spec chapter, and an example's section key (the spec as one document) → `isSpecDocument`, `sectionKey` (`test/corpus/spec-examples.ts`)
-- load `test/corpus/` valid/invalid programs → `runPrograms`, `invalidPrograms`, `corpusDirectory` (`test/corpus/programs.ts`); a module's errors as a corpus header states them → `errorsAsStated` (`src/compiler/compile.test-kit.ts`)
+- read fenced code examples from the chapters of `docs/spec/` and `docs/guide.md`, or from a document's text in hand with where each code line stands → `specExamples`, `specCode`, `isPlaceholder`, `extractExamples`, `documentPaths`; whether a document is a spec chapter, and an example's section key (the spec as one document) → `isSpecDocument`, `sectionKey` (`test/spec-examples.ts`)
+- load the conformance tree's whole programs, or its modules marking a diagnostic → `runPrograms`, `invalidPrograms` (`test/conformance/harness/tree.ts`)
 - see what a `FinalizationRegistry` is told: collect garbage until it is, a bounded number of times, since one collection is a sample, not a proof → `collectWhile` (`test/garbage.ts`)
 - use the M2.4 subset program and its outcome → `subsetSource`, `subsetOutcome` (`test/subset.ts`)
 
@@ -82,4 +85,20 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 
 - Test helpers in `*.test-kit.ts` return observations (such as `Reported` or `Ended`) and never call `expect(...)` themselves, so assertions stay in the test.
 - Tests needing std modules use `stdProgramOf` (`src/compiler/binder/bind.test-kit.ts`), which parses the std modules once per test file and reuses their trees.
-- Never copy spec example code into a test file; extract it by section heading with `specCode` / `specExamples` (`test/corpus/spec-examples.ts`).
+- Never copy spec example code into a test file; extract it by section heading with `specCode` / `specExamples` (`test/spec-examples.ts`).
+- A language-level test (only `.ista` in, only diagnostics, a run value or an outcome out) is a conformance file (`test/conformance/<chapter>/<section>/`), never a `*.test.ts` case; a test of a compiler unit's own API stays beside it. Its expectation comes from the spec, never from what the toolchain does today.
+- Recorded expectations update through vitest's `-u` alone (`test/updating.ts`), never an environment switch of their own.
+
+## Recipes
+
+### Add a conformance test
+
+1. Pick the section stating the rule: `test/conformance/<chapter>/<section>/`, named as `docs/spec/<chapter>/<section>.md`. The chapter's runner picks the file up, a slice file named for the chapter beside its folder, as `test/conformance/11-control-flow-and-patterns-1.test.ts`; a new chapter needs that one-line file, and a long chapter more slices.
+2. Write the rule as one of three kinds, read from what the file states:
+   - a suite, `<rule>.test.ista`, of `/std/testing` tests, for anything a test can assert: values, panics through `expectPanic`, waits;
+   - a checked module, `<rule>.ista`, for diagnostics: each error and warning marked on a line of its own below the line its span starts, `#~^ <code> \`<span text>\`` (`#~^^` two lines up, `#~v` the line below, for a line inside a template); each error in a declaration of its own so it can't cascade; none at all for a module that must check clean;
+   - a whole program, `<rule>.ista` opening with `#@ outcome: <json>` or `#@ panic: <message>`, only where a suite can't state it: a panic ending the run, the run's end, a live `main`.
+3. Optional directives first: `#@ spec: §n.m` for a rule outside the folder's section, `#@ from: <peer test>` for a port, `#@ modes: -<mode> (<reason>)`.
+4. A failure the spec backs is a bug, not a test to fix: file it in `docs/work/tracker.md`, then mark it — `failing("B<id>: <what>", test(…))` in a suite, `#@ known-bug: B<id>` in a module, its markers stating today's report and `#~?^ …` the spec's.
+5. Run the chapter's runner (`npx vitest run` on its slice files); `-u` rewrites markers and outcomes only after you checked the report is the spec's.
+6. When a code or section gains its first test, delete its line from `test/conformance/uncovered-codes.ts` or `uncovered-sections.ts` (`harness/coverage.test.ts` fails until you do).

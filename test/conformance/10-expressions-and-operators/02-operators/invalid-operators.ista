@@ -1,0 +1,12 @@
+# A prefix directly before `**`'s left operand reads either way, so it needs parentheses; bitwise
+# operators and shifts take ints only (§10.2).
+
+fn f(x: Float, n: Int) -> Int:
+  _ = -n ** 2
+  #~^ 2070 `-n ** 2`
+  _ = x & 1.0
+  #~^ 5001 `x` #~^ 5001 `1.0`
+  _ = n << 1.5
+  #~^ 5001 `1.5`
+  ~x
+  #~^ 5001 `x`

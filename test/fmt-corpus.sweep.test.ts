@@ -25,13 +25,13 @@ import { formatTree } from '../src/formatter/format.ts';
 import { tempProject } from '../src/project/project.test-kit.ts';
 import { loadProject } from '../src/project/project.ts';
 import { findProjectSources } from '../src/project/sources.ts';
-import { corpusDirectory, runPrograms } from './corpus/programs.ts';
+import { conformanceDirectory, runPrograms } from './conformance/harness/tree.ts';
 import { slowTestTimeout } from './timeouts.ts';
 
 /** A copy of the corpus on disk, its `.ista` files only. */
 function corpusCopy(): string {
   const root = tempProject({});
-  cpSync(corpusDirectory, root, {
+  cpSync(conformanceDirectory, root, {
     recursive: true,
     filter: (path) => !path.endsWith('.ts'),
   });

@@ -1,15 +1,16 @@
 /**
  * A sweep too long for one test file runs in slices, a file each, so vitest runs them in workers
- * side by side and no file holds the suite's wall clock. A slice is `<sweep>-<n>.sweep.test.ts`;
- * the files beside it of the same `<sweep>` are the other slices, so slicing finer is adding a
- * file. Items are dealt round the slices in order, so the heavy ones of a group spread.
+ * side by side and no file holds the suite's wall clock. A slice is `<sweep>-<n>.sweep.test.ts`, or
+ * `<sweep>-<n>.test.ts` for one the quick tier runs (a conformance chapter's); the files beside it
+ * of the same `<sweep>` are the other slices, so slicing finer is adding a file. Items are dealt
+ * round the slices in order, so the heavy ones of a group spread.
  */
 
 import { readdirSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const sliceName = /^(?<sweep>.+)-(?<number>\d+)\.sweep\.test\.ts$/u;
+const sliceName = /^(?<sweep>.+)-(?<number>\d+)\.(?:sweep\.)?test\.ts$/u;
 
 /** A slice of a sweep, by its place among the sweep's slices. */
 export interface Slice {
@@ -36,7 +37,9 @@ export function sliceOf(file: string): Slice {
 function parsed(name: string): { readonly sweep: string; readonly number: number } {
   const groups = sliceName.exec(name)?.groups;
   if (groups?.sweep === undefined) {
-    throw new Error(`${name} isn't named as a slice, <sweep>-<n>.sweep.test.ts`);
+    throw new Error(
+      `${name} isn't named as a slice, <sweep>-<n>.sweep.test.ts or <sweep>-<n>.test.ts`,
+    );
   }
   return { sweep: groups.sweep, number: Number(groups.number) };
 }

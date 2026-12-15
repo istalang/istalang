@@ -1,0 +1,28 @@
+#@ outcome: ["select ? from ?|2","hi x!",">a$b$","[1, 2]"]
+# disable-ista-formatter
+# A tagged template is the call it stands for: `tag(texts, values…)` through a function, a method or
+# a function value, so the tag's parameters decide what its values must be (§3.1).
+struct Query:
+  text: String
+  count: Int
+
+fn sql(parts: Array<String>, ...values: Array<any(Stringable)>) -> Query:
+  Query{text: parts.join("?"), count: values.length()}
+
+fn greet(parts: Array<String>, name: String) -> String:
+  parts[0] + name + parts[1]
+
+struct Db:
+  prefix: String
+
+fn query(self: Db, parts: Array<String>, ...values: Array<Int>) -> String:
+  self.prefix + parts.join("$")
+
+import * as runtime from '/std/runtime'
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main():
+  const id = 7
+  const q = sql`select ${id} from ${"t"}`
+  const db = Db{prefix: ">"}
+  const pair = fn(parts: Array<String>, first: Int, second: Int): `[${first}, ${second}]`
+  [`${q.text}|${q.count}`, greet`hi ${"x"}!`, db.query`a${1}b${2}`, pair`${1}${2}`]

@@ -5,16 +5,14 @@
  * Today's compiles a program to its Definition, emits it as JavaScript and runs it on the one run
  * (src/runtime), on a manual clock that moves only to the next due timer, from 0, and the
  * all-zero seed, so timers and random values repeat. A program runs its `main` as a host starts
- * it; a scenario's steps drive the host API (scenario-run.ts); a suite runs through `ista test`,
- * which fixes its own clock and seed per test. A host module is loaded afresh for each run, since
- * it may keep state.
+ * it; a scenario's steps drive the host API (scenario-run.ts). A host module is loaded afresh for
+ * each run, since it may keep state.
  *
  * Compiling is apart from running, so whatever runs a program many ways compiles it once.
  */
 
 import { join } from 'node:path';
 import { vi } from 'vitest';
-import { testModules } from '../../../src/cli/commands/test.ts';
 import { loadHostModule } from '../../../src/cli/host-module.ts';
 import { compileProgram, diagnose } from '../../../src/compiler/compile.ts';
 import type { ModuleId } from '../../../src/compiler/program/module-ids.ts';
@@ -193,32 +191,6 @@ export async function observeCompiled(
 /** The directory `project`'s tests run in: its own, or a temporary one holding its files. */
 export function suiteDirectory(project: SuiteProject): string {
   return 'files' in project ? tempProject(project.files) : project.directory;
-}
-
-/**
- * Runs the test modules `paths` in `project` as `ista test` does, every module under it without
- * any; throws with what it printed when the run doesn't pass.
- */
-export async function runSuite(project: SuiteProject, paths: readonly string[]): Promise<void> {
-  const directory = suiteDirectory(project);
-  let out = '';
-  let err = '';
-  const code = await testModules(
-    paths,
-    { timeout: '5000' },
-    {
-      cwd: directory,
-      write: (text) => {
-        out += text;
-      },
-      writeError: (text) => {
-        err += text;
-      },
-    },
-  );
-  if (code !== 0 || err !== '') {
-    throw new Error(`ista test exited ${String(code)}:\n${out}${err}`);
-  }
 }
 
 /** The externs `program`'s host module implements, loaded afresh; none without one. */

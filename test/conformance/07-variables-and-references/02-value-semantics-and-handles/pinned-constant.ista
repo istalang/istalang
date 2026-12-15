@@ -1,0 +1,22 @@
+#@ outcome: [0,0,1,0,7,8,9]
+# A constant is pinned (proposal 25B, rule 3; stress line 21): held for good, so a variable taking
+# it and changing it copies, and the constant stays as declared, however often it is read.
+
+import * as runtime from '/std/runtime'
+
+struct Point:
+  x: Int
+  y: Int
+
+const origin: Point = Point{x: 0, y: 0}
+const digits: Array<Int> = [7, 8]
+
+live async fn main() -> Array<Int>:
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> Array<Int>:
+  let p = origin
+  p.x = 1
+  let more = clone(digits)
+  more.push(9)
+  [origin.x, origin.y, p.x, p.y, ...more]
