@@ -72,16 +72,16 @@ function typeDeclarationDoc(
   );
 }
 
-/**
- * A binder's condition after its name: after `:` where it starts bare, else after a space, its
- * keyword starting it; none for `_`, which asks nothing (proposal 22, decision 23).
- */
 /** Whether a binder's `condition` is a bare `_`, which asks nothing, so the formatter leaves it out. */
 export function asksNothing(condition: ConditionNode): boolean {
   const operand = bareOperandOf(condition);
   return operand !== undefined && isUnnamedType(operand);
 }
 
+/**
+ * A binder's condition after its name: after `:` where it starts bare, else after a space, its
+ * keyword starting it; none for `_`, which asks nothing (proposal 22, decision 23).
+ */
 function conditionAfterName(printer: Printer, condition: ConditionNode | undefined): builders.Doc {
   if (condition === undefined || asksNothing(condition)) {
     return '';
