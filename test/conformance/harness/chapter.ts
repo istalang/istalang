@@ -66,17 +66,23 @@ export async function registerChapter(file: string): Promise<void> {
   });
 }
 
-/** How each of `files`' diagnostics fit its markers, its markers rewritten to fit when updating. */
-function fitsOf(files: readonly ConformanceFile[]): readonly { name: string; fit: Fit }[] {
+/**
+ * How each of `files`' diagnostics fit its markers, checked as one batch whose imports `modules`
+ * serve, the tree's by default; its markers rewritten to fit when updating.
+ */
+export function fitsOf(
+  files: readonly ConformanceFile[],
+  modules: Readonly<Record<string, string>> = conformanceModules,
+): readonly { name: string; fit: Fit }[] {
   const batch = batchOf(
-    conformanceModules,
+    modules,
     files.map(({ name }) => moduleKeyOf(name)),
   );
   return files.map(({ name, text, markers }) => {
     const reported = markedIn(batch.diagnostics(moduleKeyOf(name)));
     const fit = fitOf(markers.matched, reported);
     if (updating() && (fit.unmarked.length > 0 || fit.unmatched.length > 0)) {
-      writeFileSync(`${conformanceDirectory}${name}`, rewritten(name, text, reported));
+      writeFileSync(`${conformanceDirectory}${name}`, rewritten(name, text, reported, modules));
       return { name, fit: { unmarked: [], unmatched: [] } };
     }
     return { name, fit };
@@ -87,10 +93,15 @@ function fitsOf(files: readonly ConformanceFile[]): readonly { name: string; fit
  * `text`, the file `name`, its markers rewritten to name `reported`; throws when what it reports
  * then doesn't fit them, as where a marker line lands inside a template, for a hand to place.
  */
-function rewritten(name: string, text: string, reported: readonly Marked[]): string {
+function rewritten(
+  name: string,
+  text: string,
+  reported: readonly Marked[],
+  modules: Readonly<Record<string, string>>,
+): string {
   const marked = withMarkers(text, reported);
   const key = moduleKeyOf(name);
-  const again = markedIn(batchOf({ ...conformanceModules, [key]: marked }, [key]).diagnostics(key));
+  const again = markedIn(batchOf({ ...modules, [key]: marked }, [key]).diagnostics(key));
   const fit = fitOf(markersOf(marked).matched, again);
   if (fit.unmarked.length > 0 || fit.unmatched.length > 0) {
     throw new Error(

@@ -1,29 +1,22 @@
 /**
  * What a chapter's runner holds a batch of files to (docs/work/language-coverage/design.md §1–2),
- * through the same pieces chapter.ts composes: each file is read as the tree reads it, checked as
- * a module of one shared program, and fitted to its own markers only, so a file with a wrong
- * marker, or a diagnostic left unmarked, fails alone and by name.
+ * through its own `fitsOf`: each file is read as the tree reads it, checked as a module of one
+ * shared program, and fitted to its own markers only, so a file with a wrong marker, or a
+ * diagnostic left unmarked, fails alone and by name.
  */
 
 import { describe, expect, it } from 'vitest';
-import { batchOf } from './batch.ts';
-import { fitOf, markedIn } from './stated.ts';
-import { fileOf } from './tree.ts';
+import { fitsOf } from './chapter.ts';
+import { fileOf, moduleKeyOf } from './tree.ts';
 
 const clean = { unmarked: [], unmatched: [] };
 
-/** How each of `texts`, files by name, fits its markers, checked together as one program. */
+/** How each of `texts`, files by name, fits its markers, as the chapter runner fits a batch. */
 function fitsOfBatch(texts: Readonly<Record<string, string>>) {
   const files = Object.entries(texts).map(([name, text]) => fileOf(`04-types/01-x/${name}`, text));
-  const modules = Object.fromEntries(
-    files.map(({ name, text }) => [name.replace('.ista', ''), text]),
-  );
-  const batch = batchOf(modules);
+  const modules = Object.fromEntries(files.map(({ name, text }) => [moduleKeyOf(name), text]));
   return Object.fromEntries(
-    files.map(({ name, markers }) => [
-      name.split('/').at(-1),
-      fitOf(markers.matched, markedIn(batch.diagnostics(name.replace('.ista', '')))),
-    ]),
+    fitsOf(files, modules).map(({ name, fit }) => [name.split('/').at(-1), fit]),
   );
 }
 
