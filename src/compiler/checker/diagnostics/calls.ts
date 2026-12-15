@@ -229,6 +229,11 @@ export const callTemplates = {
     message: (parameter: string) =>
       `'${parameter}' stands for one member of a union, and a member parameter is one type already, with no members to choose from: write the union itself after 'in' (§8.1).`,
   },
+  conditionInMemberUnion: {
+    code: 5148,
+    message: (parameter: string) =>
+      `'${parameter}' stands for one member of the union after 'in', and this writes a condition (a trait, a shape or '_') where each member must be a type: write the condition after ':', as '<${parameter}: …>' (§8.1).`,
+  },
   unstatedTypeParameter: {
     code: 5144,
     message: (parameter: string, name: string) =>

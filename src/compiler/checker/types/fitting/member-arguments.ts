@@ -28,13 +28,16 @@ import type { Type, TypeParameterType, VariableType } from '../type/index.ts';
 import { membersOf, standingTypeParameterOf } from '../type/index.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 
-/** Whether `type` stands for one member of `union`, as a member parameter's argument must. */
+/**
+ * Whether `type` stands for one member of `union`, as a member parameter's argument must. A union
+ * in error, reported where it is written, takes any, so the mistake is reported once.
+ */
 export function isOneMember(
   union: Type,
   type: Type,
   rules: Pick<TypeRules, 'openBoundOf'>,
 ): boolean {
-  if (hasMember(union, type)) {
+  if (union.kind === 'error' || hasMember(union, type)) {
     return true;
   }
   const own = unionStoodFor(type, rules);

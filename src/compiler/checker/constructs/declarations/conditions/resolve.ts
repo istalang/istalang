@@ -41,7 +41,10 @@ import { emptyConjunction } from '../../../types/type/conditions/conditions.ts';
 import { type NestedCondition, parameterType, type Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { inferVariableOf } from '../../../types/written/matches/written-matches.ts';
+import { nestedConditionAt } from '../../../types/written/names/nested-conditions.ts';
+import { type WrittenIn, writtenInOf } from '../../../types/written/names/written-in.ts';
 import { impliedCondition } from './implied.ts';
+import { nestedConditionsIn } from './nested-ownership.ts';
 import { bareCondition, nestedVariablesOf, resolveCondition } from './reading.ts';
 import { readingIn } from './site-reading.ts';
 
@@ -204,7 +207,9 @@ interface Written {
 /**
  * The union `binder`'s `in` part names, `operand` resolved to `union`: a mapped entry's key's, less
  * every name its braces give a field of their own; the error type where it names one type rather
- * than members to choose from (`namesOneType`), a mistake reported here but for a mapped key.
+ * than members to choose from (`namesOneType`), a mistake reported here but for a mapped key, or
+ * where it writes a condition at a nested position (`{ [_]: Node }`), which no member is: a member
+ * union mentions earlier parameters only (§8.1).
  */
 function memberUnionWritten(
   { checker, module, binder, site: entry }: Written,
@@ -213,6 +218,13 @@ function memberUnionWritten(
 ): Type {
   const holding =
     entry?.kind === 'MappedField' ? parentOf(checker.inputs.treeOf(module), entry) : undefined;
+  if (writesNestedCondition(writtenInOf(checker, module), operand)) {
+    checker.report(
+      module,
+      checkerDiagnostics.conditionInMemberUnion(operand.span, binder.name.text),
+    );
+    return errorType;
+  }
   if (namesOneType(union, checker)) {
     if (entry?.kind !== 'MappedField') {
       const diagnostic = checkerDiagnostics.memberOfMemberParameter(operand.span, binder.name.text);
@@ -227,6 +239,14 @@ function memberUnionWritten(
     each.kind === 'FieldEntry' && each.field.kind === 'Identifier' ? [each.field.text] : [],
   );
   return withoutKeys(checker, union, named);
+}
+
+/** Whether `operand`, or a type it is built of, writes a condition at a nested position. */
+function writesNestedCondition(written: WrittenIn, operand: TypeNode): boolean {
+  return (
+    nestedConditionAt(written, operand) !== undefined ||
+    nestedConditionsIn(written, operand).length > 0
+  );
 }
 
 /** The binder declaring an `infer`'s variable (`inferVariableOf`). */
