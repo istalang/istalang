@@ -1,0 +1,16 @@
+# A generic value its bound proves a struct is callable (§6.2), its rest too.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Counted { n: Int }
+fn op_call<T: { n: Int }>(value: T) -> Int: value.n
+fn use<T: { n: Int }>(x: T) -> Int: x()
+fn op_call<T: {}>(value: T, n: Int) -> Int: n
+fn remainder<T: { n: Int }>(x: T) -> Int:
+  const struct{n, ...rest} = x
+  rest(n)
+
+@Suite{"callable bounds"}
+fn suite() -> Array<Test>: [
+  test("a generic value its bound proves a struct", fn(): assertEq(use(Counted{5}) == 5 and remainder(Counted{7}) == 7, true))
+]
