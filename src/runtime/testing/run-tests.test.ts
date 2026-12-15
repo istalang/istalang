@@ -7,8 +7,8 @@
 import { describe, expect, it } from 'vitest';
 import { outcomesOf, reportsOf, testModule } from './testing.test-kit.ts';
 
-/** A uuid and an integer a test drew, as its failure message gives them. */
-const uuidAndInteger = /^[\da-f-]{36} \d+$/u;
+/** A test of the suite "seeded" failing with the uuid and the integer it drew. */
+const seededDraws = /^seeded › \w+: failed: [\da-f-]{36} \d+$/u;
 
 /** How a test reaching a job no runtime serves fails: where it waits, and why. */
 const unservedJob =
@@ -116,14 +116,10 @@ ista async fn draws() -> Unit:
 @Suite{"seeded"}
 fn suite() -> Array<Test>: [test("draws", draws), test("other", draws)]
 `);
-    const drawnOnce = async () =>
-      (await reportsOf(source)).map(({ outcome }) =>
-        outcome.kind === 'failed' ? outcome.message : outcome.kind,
-      );
-    const drawn = await drawnOnce();
-    expect(await drawnOnce()).toEqual(drawn);
-    expect(drawn[0]).toMatch(uuidAndInteger);
-    expect(drawn[0]).not.toBe(drawn[1]);
+    const [draws, other] = outcomesOf(await reportsOf(source));
+    expect(outcomesOf(await reportsOf(source))).toEqual([draws, other]);
+    expect(draws).toMatch(seededDraws);
+    expect(draws?.split('failed: ')[1]).not.toBe(other?.split('failed: ')[1]);
   });
 });
 
