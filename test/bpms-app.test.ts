@@ -203,9 +203,7 @@ describe('a host running bpms-app', () => {
     expect(host.filed).toEqual([
       { key: expect.any(String), form: wiring.forms.approve.run, title: 'Leave for Sara, 3 days' },
     ]);
-    expect(host.stages).toEqual([
-      { text: 'Waiting for the approver', effect: expect.stringMatching(caseEffect) },
-    ]);
+    expect(host.stages).toEqual(['Waiting for the approver']);
 
     const again = await program.activate('case-1', {
       call: call('start-again', start, [viewer, request], true),
@@ -217,12 +215,7 @@ describe('a host running bpms-app', () => {
     expect(host.filed).toHaveLength(1);
 
     await program.activate('case-1', { now: 49n * hour });
-    expect(host.notices).toEqual([
-      {
-        text: "Sara's leave is waiting for your decision",
-        effect: expect.stringMatching(caseEffect),
-      },
-    ]);
+    expect(host.notices).toEqual(["Sara's leave is waiting for your decision"]);
 
     const [item] = host.filed;
     const delivered = await program.activate('case-1', {
@@ -236,7 +229,7 @@ describe('a host running bpms-app', () => {
       ]),
     );
     expect(host.rows).toEqual([{ id: 'row1', data: { person: 'p1', left: 23n } }]);
-    expect(host.stages.map(({ text }) => text)).toEqual(['Waiting for the approver', 'Approved']);
+    expect(host.stages).toEqual(['Waiting for the approver', 'Approved']);
     expect(host.closed).toEqual([item?.key]);
 
     const late = await program.activate('case-1', {
@@ -266,8 +259,8 @@ describe('a host running bpms-app', () => {
     expect(plain.effectKeys).toEqual(plain.effectKeys.map(() => expect.stringMatching(caseEffect)));
     expect(rerun.effectKeys.length).toBeGreaterThan(plain.effectKeys.length);
     expect(new Set(rerun.effectKeys)).toEqual(new Set(plain.effectKeys));
-    const seen = ({ stages, notices, rows }: StubHost) => ({ stages, notices, rows });
-    expect(seen(rerun)).toEqual(seen(plain));
+    const stateOf = ({ externs, effectKeys, ...state }: StubHost) => state;
+    expect(stateOf(rerun)).toEqual(stateOf(plain));
   });
 
   it('ends a case its requester cancels, withdrawing the item', {

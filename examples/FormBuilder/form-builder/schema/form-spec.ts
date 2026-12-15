@@ -339,7 +339,9 @@ interface NodeBase {
   when?: Expr;
 }
 
-type Store = 'value' | 'none' | 'snapshot';
+/** Where a field keeps its value: at its path, or only in the form (`none`). An options field
+ *  may keep the picked row instead (`snapshot`, OptionsSlot). */
+type ValueStore = 'value' | 'none';
 
 // ── field ──
 type FieldNodeUsing<F extends FieldWidgetId> = {
@@ -356,27 +358,29 @@ type FieldNodeOf<T extends FieldType, W extends FieldWidgetFor<T>> = NodeBase & 
   label: Prop<string>;
   help?: Prop<string>;
   constraints?: Constraints<T>;
-} & FieldData<T, Widgets[W]['options'] extends 'none' ? 'value' | 'none' : Store> &
+} & FieldData<T> &
   UiSlot<W> &
   OptionsSlot<T, W>;
 
 /** With a path, the value is stored there. Without one, the field only shows `computed`.
  *  default: the initial value; computed: always derived, read-only. */
-type FieldData<T extends FieldType, S extends Store> =
-  | ({ path: Path; store?: S } & (
+type FieldData<T extends FieldType> =
+  | ({ path: Path } & (
       | { default?: Prop<Literal<T>>; computed?: never }
       | { computed: Expr; default?: never }
     ))
   | { path?: never; store?: never; default?: never; computed: Expr };
 
+/** A field's options and its `store`, decided together: only row options naming the row's type
+ *  keep the picked row. */
 type OptionsSlot<
   T extends FieldType,
   W extends FieldWidgetId,
 > = Widgets[W]['options'] extends 'required'
   ?
-      | { store?: 'value' | 'none'; options: Options<T> }
+      | { store?: ValueStore; options: Options<T> }
       | (T extends OptionableType ? { store: 'snapshot'; options: SnapshotOptions } : never)
-  : { options?: never };
+  : { store?: ValueStore; options?: never };
 
 // ── repeat ──
 type RepeatNode<W extends RepeatWidgetId = RepeatWidgetId> = {

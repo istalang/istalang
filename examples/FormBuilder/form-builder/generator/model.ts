@@ -58,6 +58,9 @@ export interface Bound {
   readonly canon: string;
 }
 
+/** Where a path walk ends, and the variant whose tag the path names, if it names one. */
+export type Reached<At extends Bound> = At & { readonly tagOf?: MNode & { k: 'variant' } };
+
 /** How a path walk takes each step: into a group's field, or onto a variant's tag. */
 export interface PathSteps<At extends Bound> {
   field(at: At, group: MNode & { k: 'group' }, name: string, canon: string, last: boolean): At;
@@ -74,7 +77,7 @@ export function walkPath<At extends Bound>(
   data: At,
   env: ReadonlyMap<string, At>,
   steps: PathSteps<At>,
-): At {
+): Reached<At> {
   const [head, ...fields] = path.split('.');
   let at = head === 'data' ? data : env.get(head!);
   if (at === undefined) throw new Error(`${unit}: unbound variable "${head}" in path "${path}"`);
@@ -83,7 +86,7 @@ export function walkPath<At extends Bound>(
     const last = i === fields.length - 1;
     const node: MNode = at.node;
     if (node.k === 'variant') {
-      if (name === node.tag && last) return steps.tag(at, node, canon);
+      if (name === node.tag && last) return { ...steps.tag(at, node, canon), tagOf: node };
       throw new Error(
         `${unit}: "${path}" reaches into variant fields from outside; use its variable`,
       );
@@ -94,19 +97,14 @@ export function walkPath<At extends Bound>(
   return at;
 }
 
-/** A path resolved while the model is built: whether it names a variant's tag. */
-interface Resolved extends Bound {
-  readonly writesTag?: true;
-}
-
 /** Resolves a path to the model node it names, creating groups (and, via `make`, the last node). */
 function resolve(
   u: Unit,
   path: string,
   env: ReadonlyMap<string, Bound>,
   make?: () => MNode,
-): Resolved {
-  return walkPath<Resolved>(u.name, path, { node: u.model, canon: 'data' }, env, {
+): Reached<Bound> {
+  return walkPath(u.name, path, { node: u.model, canon: 'data' }, env, {
     field: (_, parent, name, canon, last) => {
       let node = parent.fields.get(name);
       if (node === undefined) {
@@ -116,7 +114,7 @@ function resolve(
       }
       return { node, canon };
     },
-    tag: (_, variant, canon) => ({ node: variant, canon, writesTag: true }),
+    tag: (_, variant, canon) => ({ node: variant, canon }),
   });
 }
 
@@ -155,11 +153,11 @@ export function collect(u: Unit, doc: ValidatedForm) {
           w: writers(),
           required: false,
         }));
-        const f = r.node;
-        if (r.writesTag && f.k === 'variant') {
-          f.tagWritten = true; // the variant owns its tag; this field writes it
+        if (r.tagOf) {
+          r.tagOf.tagWritten = true; // the variant owns its tag; this field writes it
           return;
         }
+        const f = r.node;
         if (f.k !== 'field') throw new Error(`${u.name}: "${n.path}" is a ${f.k}, not a field`);
         f.type = f.type || (snapshot ? n.options.rowType : FIELD_TYPES[n.type]);
         if (items && !snapshot)
