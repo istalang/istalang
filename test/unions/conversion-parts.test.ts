@@ -104,10 +104,19 @@ describe('a conversion of parts rebuilds each part at its own type (§8.1)', () 
   it('computes no constant for a conversion only the runtime makes, and says so', () => {
     expect(
       codesOf(
-        'fn h(x: Int) -> Int: x',
-        'const fs: Array<fn(Int) -> Int> = [h]',
-        'const fo: Array<fn(Int) -> Int?> = fs',
+        'const u: Int | String = 1',
+        'const xs: Array<Int | String> = [u]',
+        'const ys: Array<Int | String | Bool> = xs',
       ),
     ).toEqual([checkerDiagnostics.notConstant.code]);
+  });
+
+  it('computes a function converted part by part as the closure wrapping it (§5.1)', async () => {
+    const declarations = [
+      'fn h(x: Int) -> Int: x',
+      'const fs: Array<fn(Int) -> Int> = [h]',
+      'const fo: Array<fn(Int) -> Int?> = fs',
+    ];
+    expect(await runMain('Int', 'fo[0](5) ?? 0', declarations)).toBe(5);
   });
 });

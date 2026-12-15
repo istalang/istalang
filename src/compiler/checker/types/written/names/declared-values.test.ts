@@ -34,6 +34,11 @@ describe('typeof', () => {
     expect(spelledTypeOf(written, declarations)).toBe(spelled);
   });
 
+  it.each(['inc', 'later'])('names %s as a constant naming it is typed', (name) => {
+    const named = [...declarations, `const copy = ${name}`];
+    expect(spelledTypeOf(`typeof(${name})`, named)).toBe(spelledTypeOf('typeof(copy)', named));
+  });
+
   it('reads a value through a namespace', () => {
     const main = `import * as other from '/pkg/other'
 const copy: typeof(other.app.title) = "x"`;
@@ -70,6 +75,15 @@ fn f() -> Int?:
     ['a type', 'struct S { n: Int }\nfn f(s: typeof(S)): ()', 'S'],
   ])('refuses %s', (_case, main, name) => {
     expect(reported(main)).toEqual(reportedOnce(checkerDiagnostics.typeofNoValue.code, name));
+  });
+
+  it('refuses a namespace, which is no value, rather than naming no type', () => {
+    const main = `import * as other from '/pkg/other'
+fn f(x: typeof(other)) -> Int: 1`;
+    const others = { other: 'const k = 1' };
+    expect(reported(main, others)).toEqual(
+      reportedOnce(checkerDiagnostics.typeofNoValue.code, 'other'),
+    );
   });
 
   it('reports a field the value has none of', () => {
