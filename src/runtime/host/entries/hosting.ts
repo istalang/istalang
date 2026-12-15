@@ -3,28 +3,28 @@
  * their identity, and the count of its live starts.
  *
  * - **A world per host entry.** Each call a host makes that runs code (a start, an activation, a
- *   retry or termination) runs in a world of its own over the shared store, bound to the externs
- *   that call gives: so a host binds each program's externs where it runs it, two releases of one
- *   app side by side included (§17.2), and nothing of one call's world outlives it but what it
- *   committed. Which entry runs an instance when is the host's to serialize (an activation's lease).
+ *   retry or termination) runs in a world of its own over the shared store, bound to what that call
+ *   gives (`HostEntry`): its externs, so a host binds each program's where it runs it, two releases
+ *   of one app side by side included (§17.2), and its budget, over the runtime's field by field.
+ *   Nothing of one call's world outlives it but what it committed. Which entry runs an instance when is the host's to serialize (an activation's lease).
  * - **Live seeds** are counted across every world (live-runs/live-seeds.ts), so two starts under
  *   one name draw apart whichever worlds run them.
  */
 
 import type { LogRecord } from '../../instance-state.ts';
-import type { HostBinding } from '../binding.ts';
-import type { HostExterns } from '../boundary/host-natives.ts';
+import { type HostBinding, type HostEntry, mergedBudget } from '../binding.ts';
 import { DurableWorld } from '../durable-world.ts';
 import type { WorldProgram } from '../instances/resident.ts';
 import { LiveSeeds } from '../live-runs/live-seeds.ts';
 
-/** How one host entry's world differs from the runtime's binding. */
-export interface Entry {
-  readonly externs?: HostExterns | undefined;
-  /** The one instance it runs, with what it spawns there (../durable-world.ts `WorldOptions.scope`). */
+/**
+ * How a world differs from the runtime's binding beyond its entry's: the one instance it runs, with
+ * what it spawns there (../durable-world.ts `WorldOptions.scope`), and what it binds instead of the
+ * runtime's, an activation's own store and clock, an instance call's reports.
+ */
+interface WorldScope {
   readonly scope?: string;
-  /** What it binds instead of the runtime's: an activation's own store, budget and clock. */
-  readonly binding?: Partial<Pick<HostBinding, 'store' | 'budget' | 'clock'>>;
+  readonly binding?: Partial<Pick<HostBinding, 'store' | 'clock' | 'reports'>>;
 }
 
 /** The world of a host call running one instance, and the log records it committed. */
@@ -40,13 +40,17 @@ export class Hosting {
   readonly #liveSeeds = new LiveSeeds();
 
   constructor(binding: HostBinding, bind: (hash: string) => WorldProgram) {
-    this.binding = binding;
+    this.binding = { ...binding, budget: mergedBudget(binding.budget) };
     this.bind = bind;
   }
 
-  /** The world of one host entry, bound as `entry` says. */
-  world({ externs, scope, binding }: Entry = {}, reports = this.binding.reports): DurableWorld {
-    const bound = { ...this.binding, ...binding, ...(reports === undefined ? {} : { reports }) };
+  /** The world of one host entry, bound as `entry` and `scope` say. */
+  world({ externs, budget }: HostEntry = {}, { scope, binding }: WorldScope = {}): DurableWorld {
+    const bound = {
+      ...this.binding,
+      ...binding,
+      budget: mergedBudget(this.binding.budget, budget),
+    };
     return new DurableWorld(bound, this.bind, {
       liveSeeds: this.#liveSeeds,
       externs,
@@ -56,13 +60,19 @@ export class Hosting {
 
   /**
    * The world of a host call running the instance `instance` alone, with what it spawns there (an
-   * activation, a retry, a termination): the log records it commits are the call's result, never
-   * the host's reports, as is how it panicked (../entries/standing.ts `advancedOf`).
+   * activation, a retry, a termination), bound to `binding` instead of the runtime's: the log
+   * records it commits are the call's result, never the host's reports, as is how it panicked
+   * (../entries/standing.ts `advancedOf`).
    */
-  instanceWorld(instance: string, entry: Omit<Entry, 'scope'> = {}): InstanceWorld {
+  instanceWorld(
+    instance: string,
+    entry: HostEntry,
+    binding: Partial<Pick<HostBinding, 'store' | 'clock'>> = {},
+  ): InstanceWorld {
     const logs: LogRecord[] = [];
     const reports = { logs: (records: readonly LogRecord[]) => logs.push(...records), panicked };
-    return { world: this.world({ ...entry, scope: instance }, reports), logs };
+    const world = this.world(entry, { scope: instance, binding: { ...binding, reports } });
+    return { world, logs };
   }
 }
 
