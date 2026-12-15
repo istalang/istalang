@@ -27,7 +27,7 @@ import { isPrimitive, neverType } from '../primitives.ts';
 import type { TypeRules } from '../type-rules.ts';
 import { hasPreludeName } from '../well-known.ts';
 import { isSimpleKind, kindType, persistenceOf, simpleKind } from './code-kinds.ts';
-import { awaitedOf } from './futures.ts';
+import { outcomeOf } from './futures.ts';
 
 /** `Fn`'s default `Send` (the banner): plain. */
 const defaultSendability = 'plain' satisfies Sendability;
@@ -118,5 +118,5 @@ export function bodyValueOf(
   qualifiers: FunctionQualifiers,
   given: Type,
 ): Type {
-  return awaits(qualifiers) ? (awaitedOf(checker, given)?.value ?? given) : given;
+  return awaits(qualifiers) ? outcomeOf(checker, given) : given;
 }
