@@ -13,7 +13,7 @@
  *   code of two programs is one key, and what the cache keeps is numbered back the asking program's
  *   way. That is sound because optimizing commutes with renumbering: the result depends on the
  *   entry and the types alone (index.ts), never on what number a table gives anything
- *   (optimizer.test.ts holds it as a property).
+ *   (shared-entries.test.ts holds it as a property).
  * - **The types reached are part of the key**, transitively: what the optimizer reads of a type,
  *   whether its values are owned and whether they reach a disposable, may read the types it holds.
  * - **The key is the parts' JSON**, with the numbers JSON can't tell apart (bigints, non-finite
@@ -30,10 +30,15 @@
  */
 
 import { LRUCache } from 'lru-cache';
-import { type ReferenceKind, type Renumbering, renumbered } from '../../definition/references.ts';
+import {
+  type ReferenceKind,
+  type Renumbering,
+  renumbered,
+  tableKinds,
+} from '../../definition/references.ts';
 import { type CodeFunction, codeFunction } from '../../definition/tables/functions.ts';
 import { type RunType, runType } from '../../definition/tables/types.ts';
-import { memo } from '../../foundation/structures/memo/index.ts';
+import { FirstMetNumbering } from '../../foundation/structures/first-met.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 
 /** An optimization of one code entry, its types `types`. */
@@ -54,14 +59,6 @@ const codeSchema = codeFunction.pick({
 const editedSchema = codeFunction.pick({ registers: true, instructions: true, spans: true });
 
 type Edited = Pick<CodeFunction, 'registers' | 'instructions' | 'spans'>;
-
-const tableKinds: readonly ReferenceKind[] = [
-  'function',
-  'type',
-  'constant',
-  'module',
-  'dictionary',
-];
 
 /** How many optimized entries a process keeps (the banner). */
 const kept = 4096;
@@ -137,19 +134,15 @@ function exactly(_key: string, item: unknown): unknown {
   return item;
 }
 
-/** One table's numbers as first met, both ways. */
-interface KindNumbers {
-  readonly canonical: Map<number, number>;
-  readonly originals: number[];
-}
-
-/** Each table's numbers as first met, both ways. */
+/** Each table's numbers as first met, and the renumberings both ways (the banner). */
 class CanonicalNumbering {
-  readonly #kinds = new Map<ReferenceKind, KindNumbers>();
+  readonly #tables = new Map(
+    tableKinds.map((kind) => [kind, new FirstMetNumbering<number>()] as const),
+  );
 
-  /** Gives each number met its canonical one, the next of its kind the first time. */
+  /** Gives each number met its canonical one, the next of its table the first time. */
   readonly forward: Renumbering = Object.fromEntries(
-    tableKinds.map((kind) => [kind, (id: number) => this.#numbered(kind, id)]),
+    tableKinds.map((kind) => [kind, (id: number) => this.#of(kind).numberOf(id)]),
   );
 
   /** Gives each canonical number back the original it stands for. */
@@ -158,24 +151,14 @@ class CanonicalNumbering {
   );
 
   count(kind: ReferenceKind): number {
-    return this.#of(kind).originals.length;
+    return this.#of(kind).count;
   }
 
   original(kind: ReferenceKind, canonical: number): number {
-    return (
-      this.#of(kind).originals[canonical] ??
-      unreachable(
-        `The optimizer made up ${kind} ${String(canonical)}, which its entry never named.`,
-      )
-    );
+    return this.#of(kind).keyOf(canonical);
   }
 
-  #numbered(kind: ReferenceKind, id: number): number {
-    const { canonical, originals } = this.#of(kind);
-    return memo(canonical, id, () => originals.push(id) - 1);
-  }
-
-  #of(kind: ReferenceKind): KindNumbers {
-    return memo(this.#kinds, kind, () => ({ canonical: new Map(), originals: [] }));
+  #of(kind: ReferenceKind): FirstMetNumbering<number> {
+    return this.#tables.get(kind) ?? unreachable(`No table of kind ${kind}.`);
   }
 }
