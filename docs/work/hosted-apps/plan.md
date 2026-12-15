@@ -167,3 +167,13 @@ The merge review's compiler and interface findings, and the debts in that area:
 - Debts: the generator's path walk in one home, `Emitter` not mutating `Unit`, model types apart from view emission,
   `rowType` as a `form-spec.ts` rule where it can be; `Recompute` beside its user.
 - Integration 3: bpms-app's stub checks each effect key and a segment re-run keeps it.
+
+## P10 · bpms-app on the new constructs
+
+Asked by the human after P9: `examples/bpms-app` (both packages, `bpms` and `leave`) rewritten to the simplest form
+the language now allows: named functions as values wherever a lambda only forwards (`fn(x): f(x)` → `f`), `typeof`,
+annotations on constants, no-`main` builds, and any other construct this task or the spec offers that removes code.
+Where a remaining lambda or wrapper is forced by a library's API (FormBuilder's thunks), report the API change that
+would remove it instead of making it. Behaviour unchanged: the bpms-app tests and its walkthrough still hold, the
+walkthrough updated where its code changed. Criterion: no lambda or alias remains that a direct reference or an
+existing construct replaces; lines fall.
