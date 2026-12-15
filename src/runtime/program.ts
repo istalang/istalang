@@ -6,7 +6,7 @@
  * - A start is given the program's code, compiled once: a built program's when it was built
  *   (live/program.ts), a program in process by its caller (run/compiled/in-process.ts); so the
  *   runtime library a browser loads reaches no codegen. Each start is a run of its own.
- * - A start runs the start entry its key names, `main`'s with none (host/boundary/starts.ts), with
+ * - A start runs the start entry its key names, `main`'s with none (host/entries/starts.ts), with
  *   the host's JSON arguments, and drives the run until the outcome settles: what is ready first,
  *   then what arrives from a host, then the clock to the next timer, while anything is left to wait
  *   for. The outcome is the JSON its start encoded; a panic ends the run with its message and
@@ -16,8 +16,9 @@
 import type { KeyedTables } from '../definition/tables/run-tables.ts';
 import { jsonTypeOf, plainOfJson } from '../definition/values/json-values.ts';
 import type { HostBinding } from './host/binding.ts';
-import { DurableWorld } from './host/durable-world.ts';
-import { deployed } from './host/programs.ts';
+import type { HostExterns } from './host/boundary/host-natives.ts';
+import { Hosting } from './host/entries/hosting.ts';
+import { deployed } from './host/entries/programs.ts';
 import type { LogRecord } from './instance-state.ts';
 import type { CompiledProgram } from './run/compiled/instantiation.ts';
 import { memoryStore } from './store.ts';
@@ -43,6 +44,8 @@ export interface Start {
   readonly instance?: string;
   /** Whether the contexts it makes crash at every await (§18). */
   readonly crashEveryAwait?: boolean;
+  /** The host's externs, written against JSON, which it binds the program's to (§17.2). */
+  readonly externs?: HostExterns;
 }
 
 /** The code a start runs. */
@@ -69,7 +72,8 @@ export async function startLive(
   const logs: LogRecord[] = [];
   const program = { tables, hash, code: live.code };
   const { readBack } = live;
-  const world = new DurableWorld(
+  const { externs } = start;
+  const hosting = new Hosting(
     {
       ...binding,
       store: memoryStore(),
@@ -77,8 +81,9 @@ export async function startLive(
     },
     () => (readBack === undefined ? program : { ...program, code: readBack() }),
   );
-  const started = deployed(world, program);
+  const started = deployed(hosting, program);
   const { state, logs: own } = await started.start(start.instance ?? 'run', {
+    ...(externs === undefined ? {} : { externs }),
     ...(start.key === undefined ? {} : { function: start.key }),
     ...(start.arguments === undefined ? {} : { arguments: start.arguments }),
     ...(start.crashEveryAwait === undefined ? {} : { crashEveryAwait: start.crashEveryAwait }),

@@ -40,8 +40,17 @@ export class Instance {
   /** The instances it was spawned from, nearest first (§17.1); none for a live run or a context. */
   readonly lineage: readonly string[];
   readonly contextConstants = new ContextConstants();
-  /** How many random draws it has made (§19.2). */
-  draws = 0;
+  /**
+   * How many numbers of its sequence it took: a random draw takes the next (§19.2), as an effect
+   * key does (§17.3), so a segment run again takes the same ones.
+   */
+  sequence = 0;
+
+  /** The next number of its sequence, taken. */
+  nextInSequence(): number {
+    this.sequence += 1;
+    return this.sequence - 1;
+  }
   /** How many instances it spawned, which names the next. */
   spawned = 0;
   end: InstanceEnd | undefined;

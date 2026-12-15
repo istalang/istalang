@@ -65,12 +65,12 @@ function stoppingAfterFirstWrite(inner: InstanceStore): RecordingStore {
   let writes = 0;
   return recordingStore({
     ...inner,
-    writeSnapshot: (instance, text) => {
+    writeSnapshots: (snapshots) => {
       writes += 1;
       if (writes > 1) {
         throw new Error('the process stops');
       }
-      inner.writeSnapshot(instance, text);
+      inner.writeSnapshots(snapshots);
     },
   });
 }
@@ -224,9 +224,14 @@ describe('a context', () => {
       const function_ = encoded.definition.functions.findIndex(({ name }) => name === entry);
       const closure: Value = { kind: 'closure', function: function_, captures: [] };
       let ended: ContextCallEnd | undefined;
-      world.invokeIn(host, instance, { closure, passed: [], hears: () => true }, (end) => {
-        ended = end;
-      });
+      world.into.invoke(
+        { program, options: {} },
+        instance,
+        { closure, passed: [], hears: () => true },
+        (end) => {
+          ended = end;
+        },
+      );
       await runUntil(world, () => ended !== undefined);
       return ended ?? unreachable(`The call into ${instance} never ended.`);
     };

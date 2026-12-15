@@ -17,7 +17,7 @@ import { z } from 'zod';
 import { encodeJson } from '../../../definition/formats/codec.ts';
 import type { FunctionId } from '../../../definition/table-ids.ts';
 import type { FunctionDefinition } from '../../../definition/tables/functions.ts';
-import type { Definition, Purpose } from '../../../definition/tables/index.ts';
+import type { Definition, Purpose, Start } from '../../../definition/tables/index.ts';
 import { value } from '../../../definition/values/on-disk.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
@@ -303,12 +303,18 @@ export class DefinitionTables {
    */
   startIndex(
     target: StartTarget,
-    start: { readonly key: string; readonly encoder: ClosedCall; readonly entry: FunctionId },
+    start: {
+      readonly key: string;
+      readonly encoder: ClosedCall;
+      readonly entry: FunctionId;
+      readonly runs: Start['runs'];
+    },
   ): FunctionId {
     const index = this.index({ kind: 'start', target });
     const encode = { kind: 'entry', function: this.callIndex(start.encoder) } as const;
     if (!this.#starts.some((listed) => listed.function === index)) {
-      this.#starts.push({ key: start.key, function: index, encode, target: start.entry });
+      const { key, entry, runs } = start;
+      this.#starts.push({ key, function: index, encode, target: entry, runs });
     }
     return index;
   }

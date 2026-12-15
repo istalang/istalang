@@ -9,10 +9,10 @@ import type { InstanceReference } from '../../../definition/tables/instance-refe
 import type { KeyedTables } from '../../../definition/tables/run-tables.ts';
 import { copied } from '../../../definition/values/replacing.ts';
 import type { Value } from '../../../definition/values/values.ts';
-import type { LogRecord } from '../../instance-state.ts';
+import type { LogRecord, StartOptions } from '../../instance-state.ts';
 import type { CompiledProgram } from '../../run/compiled/instantiation.ts';
 import type { InstanceEnd, InvocationEnd } from '../../run/instances/instances.ts';
-import type { Invocation } from '../../run/instances/invocations.ts';
+import type { HostCallInto, Invocation } from '../../run/instances/invocations.ts';
 import type { Run } from '../../run/run.ts';
 import type { PersistedStatus, Replay, Snapshot } from './snapshot/format.ts';
 import { hearsNothing, rootInvocation } from './snapshot/restore.ts';
@@ -20,6 +20,15 @@ import { hearsNothing, rootInvocation } from './snapshot/restore.ts';
 /** The program a world runs: the tables its run reads, the hash it is known by, its code. */
 export interface WorldProgram extends KeyedTables {
   readonly code: CompiledProgram;
+}
+
+/**
+ * What calls into a context (§17.1): the program it runs, which a context it makes runs too, and
+ * the options such a context keeps (§18). A live run's start gives them, or a host calling in.
+ */
+export interface CallingProgram {
+  readonly program: WorldProgram;
+  readonly options: StartOptions;
 }
 
 /**
@@ -78,14 +87,10 @@ export class Resident {
   effects: (() => void)[] = [];
   logs: LogRecord[] = [];
   endings: (() => void)[] = [];
-  /** Where its log records go while a host advances it itself, rather than to the host's reports. */
-  heardBy: ((records: readonly LogRecord[]) => void) | undefined;
   /** The answers of the calls into it running as it last committed, by their futures' ids. */
   answers = new Map<number, Invocation>();
   /** What waits on its end, told as it commits one (§17.1). */
   readonly endWatchers: ((end: InstanceEnd) => void)[] = [];
-  /** The instances it spawned in the segment committing next. */
-  spawned: string[] = [];
 
   constructor(made: ResidentMade, runOf: (resident: Resident) => Run) {
     this.name = made.name;
@@ -163,7 +168,11 @@ export class Resident {
       return this.starting(replay.call);
     }
     const { call: closure, passed } = replay;
-    return invoking({ closure, passed, hears: hearsNothing }, () => undefined);
+    const call = { closure, passed, hears: hearsNothing };
+    return invoking(
+      call,
+      invocationOf(call, () => undefined),
+    );
   }
 
   /** How it ended, as what waits on its end is told; undefined while it runs. */
@@ -175,21 +184,34 @@ export class Resident {
 /**
  * A call into an instance: the closure it calls and what it passes, and whether its caller hears
  * the instance's panic: not once it let go of the call, and never the loop serving jobs, which
- * leaves it to the host (§17.3).
+ * leaves it to the host (§17.3); a host's call, which a snapshot keeps (host-answers.ts).
  */
 export interface CallInto {
   readonly closure: Value;
   readonly passed: readonly Value[];
   readonly hears: () => boolean;
+  readonly host?: HostCallInto;
 }
 
-/** The input starting `call` in an instance, `answer` told how it ended. */
-export function invoking(call: CallInto, answer: (end: InvocationEnd) => void): Input {
-  const { closure, passed, hears } = call;
+/** The invocation of `call` in an instance, `answer` told how it ended. */
+export function invocationOf(
+  { hears, host }: CallInto,
+  answer: (end: InvocationEnd) => void,
+): Invocation {
+  return { answer, root: false, hears, ...(host === undefined ? {} : { host }) };
+}
+
+/** The input starting `call` in an instance as `invocation`. */
+export function invoking({ closure, passed }: CallInto, invocation: Invocation): Input {
   return (run) => {
     const given = passed.map((each) => receivedIn(run, each));
-    run.invoke(receivedIn(run, closure), given, { answer, root: false, hears });
+    run.invoke(receivedIn(run, closure), given, invocation);
   };
+}
+
+/** The input withdrawing `invocation`, if it still runs (run/instances/invocations.ts). */
+export function withdrawing(invocation: Invocation): Input {
+  return (run) => run.invocations.withdraw(invocation);
 }
 
 /** A copy of `value`, from outside `run`, held by the call `run` is invoked with. */
