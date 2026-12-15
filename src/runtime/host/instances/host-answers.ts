@@ -22,6 +22,7 @@ import type { InvocationEnd } from '../../run/instances/instances.ts';
 import type { HostCallInto, Invocation } from '../../run/instances/invocations.ts';
 import { invocationOf, unheardInvocation } from './answering.ts';
 import type { Resident } from './resident.ts';
+import type { Snapshot } from './snapshot/format.ts';
 
 /** The invocation of the host's call `host` into `resident`, its answer going to `report`. */
 export function hostInvocation(
@@ -33,16 +34,18 @@ export function hostInvocation(
 }
 
 /**
- * How each call running in `resident` as it last committed is answered as it is read back: as this
- * world answered it at that commit, its caller still here; else a host's as one made here is, to
- * `report`, and any other by no one, its caller gone. In a panicked instance, by no one: its panic
- * answered each caller hearing it, so a retry or termination answers none a second time (§17.1).
+ * How each call running in `resident` as `committed`, its last commit, is answered as it is read
+ * back: as this world answered it at that commit, its caller still here; else a host's as one made
+ * here is, to `report`, and any other by no one, its caller gone. If that commit is its panic, by no
+ * one: the panic answered each caller hearing it, so a retry or termination answers none a second
+ * time (§17.1).
  */
 export function readBackCalls(
   resident: Resident,
+  committed: Snapshot,
   report: (answer: Answer) => void,
 ): (future: number, host: HostCallInto | undefined) => Invocation {
-  if (resident.status.kind === 'panicked') {
+  if (committed.status.kind === 'panicked') {
     return unheardInvocation;
   }
   return (future, host) =>

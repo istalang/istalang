@@ -6,7 +6,8 @@
  *   retry or termination) runs in a world of its own over the shared store, bound to what that call
  *   gives (`HostEntry`): its externs, so a host binds each program's where it runs it, two releases
  *   of one app side by side included (§17.2), and its budget, over the runtime's field by field.
- *   Nothing of one call's world outlives it but what it committed. Which entry runs an instance when is the host's to serialize (an activation's lease).
+ *   Nothing of one call's world outlives it but what it committed. Which entry runs an instance
+ *   when is the host's to serialize (an activation's lease).
  * - **Live seeds** are counted across every world (live-runs/live-seeds.ts), so two starts under
  *   one name draw apart whichever worlds run them.
  */
