@@ -1,0 +1,9 @@
+# Powers are the ** operator, so math declares no power function (§19.2 `math`); the quotient and
+# modulo functions take parameters named a and b, and no other names.
+import * as math from '/std/math'
+
+fn powered() -> Int: math.pow(2, 3)
+#~^ 4009 `pow`
+
+fn misnamed() -> Int: math.div(x: 7, y: 2)
+#~^ 5118 `x`
