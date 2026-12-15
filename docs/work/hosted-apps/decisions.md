@@ -256,3 +256,11 @@ scope without moving the forms library out of `examples/`; C5 keeps qualificatio
   false" for `T: Default` even at `T = String?` (a miscompile).
 - **Decided:** fixed in P8 as a bug fix, per §8.2; it only stops refusing and miscompiling.
 - **Shows in:** P8.
+
+## any(C) may hold a value whose own type meets no C (human decided)
+
+- **Question:** a generic `T: C` converts into `any(C)`, and a union meeting `C` through its own generic function (`toJson<T>(self: T?)`) lets `none` into `any(Encodable)`. The algebra read `any(C) & X` as empty for X not meeting C, contradicting P1's `T: C & X` non-empty (laws.test.ts seed -1297560073).
+- **Decided (by the human):** A. A positive `any(C)` empties no concrete atom, like `T: C`; a note in spec §8.3.
+- **Why:** sound, and an extension (accepts more, warns less).
+- **Rejected:** B, restricting the `T: C` → `any(C)` conversion (restricts the language, reverts P1); C, pinning the seed (keeps unsound narrowing).
+- **Shows in:** P9b; `x is Int` on `any(C)` no longer "always false"; `case any(C)` not exact.
