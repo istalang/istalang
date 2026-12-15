@@ -1,0 +1,23 @@
+phases:
+  - id: p1
+    title: Checker fixes and diagnostics
+    worktree: own
+  - id: p2
+    title: Compile-time functions, keys and typeof
+    worktree: own
+  - id: p3
+    title: Host activation
+    needs: [p2]
+    worktree: own
+  - id: p4
+    title: Interface export and bpms-app
+    needs: [p3]
+    worktree: own
+  - id: p5
+    title: FormBuilder
+    needs: [p1]
+    worktree: own
+  - id: p6
+    title: Run budgets
+    needs: [p3]
+    worktree: own

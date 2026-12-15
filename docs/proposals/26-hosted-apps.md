@@ -1,212 +1,239 @@
 ---
-description: proposal 26 of docs/proposals, requirements only — what a host running apps written in Istalang (a BPMS: forms, cases waiting on people, tables, pages, schedules) needs from the language, runtime and toolchain, as shown by examples/bpms-app; the MVP items, generic additions other designs wanted, and the bugs and issues hit while writing it; read before designing host-started contexts, the program interface, function keys or the forms library's next version
+description: proposal 26 of docs/proposals — what a host running apps written in Istalang (a BPMS: forms, cases waiting on people, tables, schedules) needs, evaluated against the spec and the code; the host's activation API (one context per activation, answers, effect keys, per-activation externs), builds without `main`, function keys and `runtime.keyOf`, named functions as compile-time values, annotations on constants, `typeof` in types, the program interface export, run budgets, and the checker bugs found; with what was rejected and why; read before designing host-driven activation, function keys, the interface export or budgets
 owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-12-15
 last_updated: 2026-12-15
-tags: [proposal, host, runtime, toolchain, contexts, forms, bpms]
+tags: [proposal, host, runtime, toolchain, contexts, starts, keys, budgets, checker]
 ---
 
-# Proposal: hosted apps — requirements
+# Proposal 26: hosted apps
 
-Requirements and problems only; the solutions are the implementer's. Every item comes from
-`examples/bpms-app` (a leave-request app over a stub host library `bpms`) or from three other designs of the same
-host, all type-checked at `84d88d2c4`. The example's
-[WALKTHROUGH](../../examples/bpms-app/WALKTHROUGH.md) shows what the host does at each step. In this example a
-**case** is a context (§17.1), and the host's **wiring** is one typed compile-time value, `const app = App: …`, in
-`leave/app.ista`.
+A host runs many small apps written in Istalang for many tenants: a BPMS where a **case** waits days for a
+person, an answer resumes it, and a runner that served it a moment ago may be serving another tenant now. The
+reference app is `examples/bpms-app` (a leave request over a stub host library `bpms`; its
+[WALKTHROUGH](../../examples/bpms-app/WALKTHROUGH.md) follows a request end to end). The host's own design lives
+in the Chysta repository (`docs/work/ista-apps/`).
 
-## A. MVP: what bpms-app needs
+Every item here only **extends** the language: no program valid today becomes invalid. Where an item was already
+possible, the proposal says how and adds at most sugar. The evidence for every verdict (repro programs, spec
+quotes, code paths) is in `docs/work/hosted-apps/research/`.
 
-**M1 · The host calls an `ista` function in a context by key.**
-- *Requirement:* the host starts an `ista` function in a context named by a key, with JSON arguments, and gets its
-  result, the way live code does with `rt.call(key) f(args)` (§17.1). It must not need live code or an open
-  `Runtime`.
-- *Idempotency:* a call that would make a context already in the store starts nothing new.
-- *Build:* `ista build` must accept these functions as starts. Today it answers "has no function a host may start".
-- *Why:* every durable entry needs it. It starts a case (a service's `start`), delivers an answer
-  (`inbox.deliver`), delivers a message (`cancel`), and runs an action or a schedule occurrence. Without it the
-  only route is a resident live `main` holding a `Runtime` for the life of the version.
-- *Shown in:* `leave/app.ista` (`start`, `messages`, `actions`, `schedules`), `bpms/inbox.ista` (`deliver`),
-  `leave/process.ista` (`cancel`).
+Terms are the spec's. A **context** is an instance in the store named by a key (§17.1); it has no outcome of its
+own, only each **call** into it has an answer. A **start** is a function the host may call by its **start key**
+(§17.3), such as `/pkg/purchase.chargeCard(String, Int)`.
 
-**M2 · A build for a host's starts needs no `main`.**
-- *Repro:* `ista build <entry> --start <fn>` on a module without `live async fn main()` gives "declares no 'live
-  async fn main()'". §17.1 ("every program has exactly one main") and §14 ("its host starts its main") assume one.
-- *Why:* the host never runs a version as a whole. Each entry is started on its own.
-- *Shown in:* `leave/dev-main.ista`, the stand-in.
+## 1. The host activates one context at a time
 
-**M3 · A program interface the host's build reads as data.**
-- *Requirement:* one export, per program:
-  - the compile-time value of a named constant (`/pkg/app.app`) as JSON, read as `/pkg/package` is read (§13.2);
-  - every start's key, mark and parameter and result JSON Schemas;
-  - every extern's key, kind and type, with the JSON Schema of an extern constant's type;
-  - the externs each start or wired function can reach;
-  - a diagnostic at a span for a host-level check, such as a `who` role name with no `Role` extern.
-- *Why:* the host derives its manifest, install form (from the settings type), table schemas (from `Table<R>`),
-  and the reach an admin approves, without a second ista front end. The bundle shows keys only.
-- *Shown in:* `leave/app.ista`, `leave/settings.ista`, `leave/balances.ista`, `leave/roles.ista`.
+Today a host serving persistent work either keeps a live `main` holding a `Runtime` (`Runtime.open` resumes
+every context of the store, and jobs run only while that live code runs) or drives `createRuntime` instance by
+instance with `wake`, which serves no jobs. A host whose cases wait for days wants neither: a waiting case should
+cost storage only, and any runner should be able to pick up any context.
 
-**M4 · A function value computed at compile time has a stable key.**
-- *Requirement:* a lambda in a top-level constant, keyed by its constant and field path
-  (`/pkg/app.app.forms.approve.run`), and a top-level function named as a value, keyed by its start key (§17.3).
-  - The key is what M3 exports for it.
-  - The key is what `json` and extern arguments encode it as (§17.4).
-  - The host can start or call it by that key.
-  - Decoding a key gives the function back only in the same program, at its type.
-- *Repro:* `extern fn _file(f: live async fn(Unit, Viewer) -> Int)` gives error 5101: "doesn't satisfy Encodable:
-  it needs a JSON form, which no function has".
-- *Why:* the wiring's functions are found by key. `inbox.ask(to, app.forms.approve, params)` must tell the host
-  which form to draw for the item, and the host must later run that form for the approver.
-- *Shown in:* `leave/app.ista`, and `bpms/inbox.ista` (`_startKey`, the stand-in returning `""`).
+**An activation** takes one context, runs everything ready in it until all of it waits, and lets it go:
 
-**M5 · Extern types checked per program, not per store.**
-- *Requirement:* §17.2 "The runtime refuses a program whose extern declaration has a different type from the one it
-  already holds under that name" must hold per program definition, not per store.
-- *Why:* two releases of one app run side by side in one store. A changed `Balance` changes
-  `extern balances: Table<Balance>`, and a new library major keeps its keys (see C4).
-- *Shown in:* `leave/balances.ista`.
-
-**M6 · A runtime API that activates a context without a resident runtime.**
-- *Requirement:* the runtime host API must, given a context, run its ready executions and jobs until all wait. It
-  returns:
-  - the commits and the outcome;
-  - the timers;
-  - the jobs it queued, each with a stable key;
-  - the extern effects of committed segments, which a discarded segment never yields;
-  - the waypoints;
-  - the logs.
-
-  The host stores these as it likes and lets the context go idle.
-- *Today:* `Runtime.open` resumes and serves a whole store from resident live code, and `/std/runtime`'s job loop is
-  live code. The ista code doesn't change.
-- *Why:* a case waits for days and must cost only storage. Runners are stateless and scaled out.
-- *Shown in:* `leave/process.ista` (`_decided` waits; effects `cases.stage`, `notify.send`, `inbox._file`).
-
-## B. Plus: generic additions other designs wanted
-
-**X1 · A top-level function named as a value is a compile-time value.**
-- *Repro:* `const app = App: … run: approve.approve` gives error 5026, "A top-level const needs a value compile time
-  computes". A forwarding lambda, `fn(params, viewer, input): approve.approve(params, viewer, input)`, passes.
-- *Why:* the wiring reads `run: approve.approve`, which is readability only, given M4.
-- *Shown in:* `leave/app.ista`.
-
-**X2 · Function values in annotation fields.**
-- *Repro:* `@Service{form: request}` gives error 5909, "An annotation field needs a value a top-level const can
-  compute".
-- *Why:* one of the designs declared entries by annotation (`@Service`, `@Form`, …), with a field naming the
-  function it pairs with. The example chose one `App` value instead.
-
-**X3 · Annotations on extern constants and top-level constants.**
-- *Repro:* `@Service{title: "y"}` on `extern other: Role` gives error 5903, "'@Service' has no meaning on an
-  extern constant". The same happens on a `const`.
-- *Why:* slots are extern constants. A role's title, or a table's indexes, would sit on the declaration itself.
-- *Shown in:* `leave/roles.ista`, `leave/balances.ista`.
-
-**X4 · Codecs for an associated type in generic code.**
-- *Repro:* in a generic function over `M`, `Group<M>.Seen` isn't `Decodable` (error 5101). Decoding a submitted
-  value had to be written once per form.
-- *Why:* the host library decodes and checks any form's value generically.
-- *Shown in:* a design that validated inside the library. The example avoids it, since the host decodes at the
-  start boundary.
-
-**X5 · Ista code calls into another context by key.**
-- *Requirement:* `runtime.call(key) f(args)` from ista code (proposal 9).
-- *Why:* a case messages another case, or an app hands work to a case of another app, without a host round trip.
-  Today only the host can deliver (M1).
-
-**X6 · Execution-time and memory budgets per run.**
-- *Requirement:* a budget the host sets for a run or an activation, enforced by the runtime on the server and in the
-  browser. Exceeding it ends the run with a deterministic panic, and nothing is committed.
-- *Why:* app code is written by the people who use the host, and one loop must not stall the others.
-
-**X7 · Split bundles.**
-- *Requirement:* the runtime and shared libraries in one chunk, each release's code in another.
-- *Today:* two forms and one page build to 722 KB with `dev-main.ista`. Each release repeats the runtime and the
-  forms library.
-
-## C. Bugs and issues found
-
-**C1 · Narrowing lost after a `select` with a `return` case.** Checker.
-
-```ista
-ista const a = Inbox.create<Int>()
-ista const b = Inbox.create<Int>()
-ista async fn f() -> Int:
-  let got: Int? = none
-  while got == none:
-    await select:
-      case a.receive() as x:
-        got = x
-      case b.receive() as y:
-        return y
-  got
+```ts
+const result = await runtime.activate('case-41', {
+  call: { start: '/pkg/process.deliver(/lib/bpms/inbox.Answer)', arguments: answerJson }, // optional
+  externs,          // this activation's extern binding (§3 below)
+  now,              // what is due runs, nothing later is waited for
+});
+// result: the committed state, spawned contexts, logs, waypoints (as `wake` and `inspect` give today),
+// plus `answers`: the end of every host-made call that ended in this activation, and the next timer.
 ```
 
-Warning 5421 ("always true") on `got == none`, then error 5001 ("Expected Int, found None") on the final `got`.
-Replacing `return y` with `got = y` checks clean. *Shown in:* `leave/process.ista` (`_decided` returns an
-`Outcome` to avoid it).
+- **A host call into a context** is defined as what live code already does with `rt.call(key) f(args)`: the
+  host calls an `ista` start in the context named by the key, making the context if it's new. The start rule
+  gains these functions: top-level, not generic, `ista` (sync or async), arguments `Decodable`, result
+  `Encodable`. `ista build --start` accepts them.
+- **Answers outlive the activation.** A call into a case that waits for days ends in some later activation, and
+  that activation's `answers` carries it (JSON or the panic). The call's id and its result encoder persist with
+  the invocation, as a spawned instance's encoder already does.
+- **Jobs run inside the activation**, by the program's existing `/std/runtime` job loop scoped to the activated
+  context and what it spawns. A job cut off when the activation ends re-runs next time (at least once, §14).
+- **Every extern call carries an effect key**: the context, the segment or job that made it, and the call's
+  position in it, the same when that segment or job re-runs. A host makes its effects idempotent by that key. This is the one way to identify an
+  effect; proposal 9's `runtime.jobKey()` stays for ista code that needs a job's own key.
+- **A built module runs on the host's store** through the same API, under the same program identity as
+  `createRuntime` gives it, so snapshots move between the two.
 
-**C2 · `Json` is not `Decodable`.**
-- *Repro:* `await runtime.delegate fetch()`, with `extern live async fn fetch() -> Json`, gives error 5101: "Bool |
-  Int | … doesn't satisfy Decodable: it needs a JSON form, which a union has only as an optional or as literals".
-- §17.4 gives `json.Json` identity codecs, and an extern may return it.
-- *Why:* the host's data and ask jobs return raw JSON. One design returned JSON text and parsed it again.
+Run-once needs nothing new. "Every call starts a new invocation" (§17.1, proposal 9) stays; a case's `start`
+guards itself with a context constant, which commits atomically with the case's first segment:
 
-**C3 · Key-typed parameter mismatches give an opaque message.** Diagnostic.
-- *Repro:* with `fn eq<R: { [_]: Encodable }, K in keyof(R)>(self: Table<R>, field: K, value: R[K])`, a misspelled
-  field (`balances.eq("persn", "u1")`) gives "Expected K, found String".
-- *Repro:* the same call with `R` not yet known (`data.eq("person", p)` inside an array) gives the same message.
-- It should name the field and the keys of `R`.
-- *Why:* app code is often written by an assistant, and diagnostics are its only teacher.
-- *Shown in:* `bpms/data.ista`, `leave/balances.ista`.
+```ista
+ista const started = new Shared<Bool>{value: false}
 
-**C4 · Extern keys hold the mount path.**
-- Keys are `/lib/bpms/_store.findRows(/lib/bpms/data.Query<R>, Int)`, so a host binding a library's externs depends
-  on where each app mounts it.
-- A dependency's deeper copy has other keys unless the root symlinks it (§13.2).
-- Two majors of one library at one mount have the same keys.
-- *Why:* the host binds its library's externs once, for every app and release. Today it can only require one fixed
-  mount and pick the binding by the release's lock.
-- *Shown in:* `leave/package.ista`.
+ista async fn start(params: Params) -> CaseId:
+  if started->value: return caseId()
+  started->value = true
+  …
+```
 
-**C5 · Variant name clashing with a prelude type.** Diagnostic.
-- *Repro:* `enum Outcome { Decided(decision: Decision), Cancelled(cancel: Cancel) }`, then `case Cancelled(cancel)`,
-  gives error 5426, "'Cancelled' isn't a variant". The constructor call gives error 5104, "Cancelled has no static
-  function 'from'".
-- The messages should say the name resolves to the prelude's `Cancelled` (§12).
-- *Shown in:* `leave/process.ista` (renamed `Withdrawn`).
+*Rejected:* idempotent host calls in the runtime (a second way to say "once" beside the context constant);
+returning queued jobs to the host (a job is a closure inside the snapshot, runnable only by activating anyway);
+reporting only the extern effects of committed segments (§14: extern effects aren't transactional; the effect key
+lets the host buffer or de-duplicate instead); a pure `activate(snapshot) → snapshot'` function (the store seam
+already is that, split per key); an async store (the activation prefetches what it reads).
 
-**C6 · Ownership diagnostics are hard to act on in generic library code.**
-- In `bpms/forms.ista` (`run`), two callbacks given together (`open`, `check`) gave error 5725 (a possible cycle
-  through a disposable). Only typing both `sendable` cleared it.
-- Matching on `open(none).validate(value)` across an `await` gave error 5230 until it was wrapped in `clone(…)`.
-- Neither message says which value is shared with what.
+## 2. A build of starts needs no `main`
 
-**C7 · FormBuilder: no optional field.** `Field<String?>` doesn't meet `FormNode`, so every field is required or
-hidden. *Why:* a comment, a note or an optional date are ordinary.
+`ista build <entry> --start <fn>` refuses a program without `live async fn main()`. A host never runs a program
+as a whole, so: a program has **at most one** `main`; `ista run` and a build of every start need it, a build of
+named starts doesn't. §14's "its host starts its `main`" becomes "its `main`, if it has one".
 
-**C8 · FormBuilder: a refusal with nothing to fix.** An empty field without `checks.answered()` fails `read()` and
-gives no node error, so `validate` refuses the submission with `{}`. *Why:* the submitter sees a refusal and no field
-to correct.
+## 3. Externs are bound per activation
 
-**C9 · FormBuilder's generator: `required` on an `integer` field emits `Check<String>`** (error 5001 in the
-generated module).
+§17.2 promises that a store refuses a program whose extern has a different type under the same key. Two releases
+of one app share a store, and the check compares type *names* only, so it is both too weak (a changed `Balance`
+passes) and too strict (a respelled result type fails). Within one program a key has one declaration by
+construction, so the store-wide registry checks nothing a single program can break. It goes: the host binds each
+program's externs, per activation, and the interface export (§7) tells it each extern's type. With proposal 10,
+"program" reads "release".
 
-**C10 · FormBuilder: sources are synchronous.**
-- Sources are `extern fn`s, so a server check can't await a lookup, and the browser can't show `Loading` while one
-  is out.
-- *Why:* every lookup the host serves is awaited (a job on the server, a request from the browser).
-- *Shown in:* `leave/request.ista`, whose days-left check runs after the form's own, in `forms.run`'s `check`.
+Extern keys keep their mount path (`/lib/bpms/_store.findRows(…)`), as proposal 18 decided ("a host binds each
+copy separately") and proposal 10 relies on. The interface export maps every mount to its package name and
+version, so a host binds by package, major and key relative to the mount.
 
-**C11 · FormBuilder: `serve` reports nothing until a valid submit.**
-- *Why:* the host keeps drafts, so it needs the current value with each `show`.
-- Drafts load already, through `Group.make(graph, draft)`.
+## 4. A named function is a compile-time value
 
-**Worked around, no change needed:**
-- A job's identity is invisible to the externs it calls. Writes carry a `random.uuid()` op key drawn in their
-  segment instead (§19.2): `bpms/data.ista`.
-- Durable signals for answers: an `Inbox` in an `ista const`, filled by a call into the context, as `/std/runtime`
-  does for job results (`bpms/inbox.ista`, with M1).
-- A mount is two segments (§13.1): `/chysta` was refused with error 6008, and the library mounts at `/lib/bpms`.
+A capture-free lambda is a compile-time value (§5.1), and §6.4 calls a named function "a closure that captures
+nothing", yet a constant naming one is refused:
+
+```ista
+const wiring = Forms(approve: approve.approve)   // today: 5026, "needs a value compile time computes"
+const wiring = Forms(approve: fn(p, v, i): approve.approve(p, v, i))   // passes
+```
+
+Both now pass, and the constant holds the same function value a body would get (`==` agrees). The same fix
+covers annotation fields (`@Service{form: request}`, 5909 today) and a capture-free lambda converted to an async
+function type (`const a: live async fn(Int) -> Int = fn(n): n`, 5026 today).
+
+## 5. Function keys
+
+**Every function value in a top-level constant's value is a start**, keyed by the constant's key extended by the
+field path, spelled as start keys are: `/pkg/app.app.forms.approve.run(Unit, /lib/bpms/people.Viewer, …)`. A named
+function placed there keeps its own start key. The host can call it like any start.
+
+**`runtime.keyOf(f) -> String?`** gives the start key of the code `f` runs, when `f` is a keyed start with no
+captures, and `none` otherwise. It reads the value, not its static type: a function stored in a field typed
+`fn(…)` still runs the same compiled entry, so its identity survives. The library hands the key to the host as a
+`String`:
+
+```ista
+fn ask<P: Encodable>(to: Role, form: fn(P, Viewer, Input) -> Decision, params: P):
+  _file(to, runtime.keyOf(form) ?? panic("this form isn't wired in a constant"), json.encode(params))
+```
+
+A function still never crosses the boundary (§6.4, §14, §17.4); a key does. Turning a key back into a function is
+the host's call by key (§1), into the same program (with proposal 10, at the key function's target release).
+
+*Rejected:* function types `Encodable` as their key (a type can't tell a keyed function from a capturing closure,
+so it could only fail at run time, and it reverses §17.4); a `Start<F>` type only compile time builds (a second,
+non-callable shape for one function, for a guarantee the host can't rely on anyway, since it checks every key
+against the release's interface); keying every capture-free lambda (a local lambda's key would be its position,
+unstable across edits).
+
+## 6. `typeof` in types
+
+`typeof(x)` in a type names the declared type of a value, as in TypeScript: `keyof(typeof(app.forms))` is the
+form names of the wiring, without restating its type.
+
+- Its operand is a value path: a name, a module-qualified name, or field reads on one. It is not evaluated.
+- It names the type the binding was declared with, or inferred at its declaration; narrowing inside a body
+  doesn't change it.
+- An overloaded or generic function's name has no single type: a compile error.
+- `typeof` is a keyword only in a type before `(`, as `any` is, so every name valid today stays valid.
+
+## 7. The program interface
+
+The host derives its manifest, install form, table schemas and the reach an admin approves from the program,
+without a second Istalang front end. `ista build … --interface <file> [--const <name>]…` writes, from the same
+compilation as the module beside it:
+
+- **starts**: key, mark, async, each parameter's and the result's type (structured) and JSON Schema, location,
+  and **reach**: the externs and constants each start can reach;
+- **externs**: key, kind, module, type and JSON Schema, location;
+- **packages**: each mount's package name and version;
+- **types**: the JSON Schema of every named type mentioned, type arguments included (`Table<Balance>` is
+  `{_key}` as JSON; the host reads `Balance`'s columns here);
+- **constants**: each `--const`'s value as §17.4 JSON, every function in it written as its start key, with the
+  source location of each JSON path.
+
+JSON Schemas derive from the same forms as the JSON codecs, in one home. Host-level rules need no compiler
+plug-in: most are types already (`who: Array<keyof(Roles)>` refuses a misspelled role at its span), and the
+others are reported by the host at the locations the export gives.
+
+*Rejected:* reading the constant as `/pkg/package` is read (that path writes no `_type`, ignores `@JsonName`,
+and spells `Duration` by its internals: a second JSON for one value).
+
+## 8. Annotations on constants and externs
+
+Tool annotations stand on `const`, `ista const` and extern constants too, where 5903 refuses them today, and
+the interface export carries them: a role's title on `extern approver: Role`, an index on
+`extern balances: Table<Balance>`. They mean nothing to the language.
+
+## 9. Run budgets
+
+App code is written by the host's users, and one loop must not stall a runner. A host sets a **step budget**:
+fuel counted on the IR, one unit per loop back edge and per call, per step (a segment, or a live run's stretch
+between two waits). Every backend counts the same events, so exceeding it panics at the same point on every run
+and every retry, and a panic commits nothing (§14). A host also caps a committed snapshot's size. Heap limits
+stay the host's (a worker's limits, mapped to a panic, as engine limits already are).
+
+*Rejected:* wall-clock deadlines and budgets per activation (a retry may pass or fail differently).
+
+## 10. Checker bugs and diagnostics found
+
+- **`select` cases see each other's narrowing.** Each case body runs from the facts its sibling cases left, which
+  is unsound: a value assigned in one case is read as assigned in another, checks clean and crashes. Cases fork
+  and join facts as `if` and `match` branches do, in one shared home.
+- **`Json` isn't inferred as `Json`.** Inference binds a type variable to the recursive alias's unfolded union, so
+  `await runtime.delegate fetch()` over an extern returning `Json` fails to find a `fromJson`. A variable binds to
+  the type as written.
+- **Inference ignores the expected result.** `Field<String?>` fails `FormNode` because `T?` given `String?`
+  infers `T = String`; §8.1 says the expected result type takes part.
+- **A mapped struct has no JSON form in generic code.** `Group<M>.Seen` (a struct mapped over `M`'s keys) isn't
+  `Encodable` even when every entry is. It meets a codec trait when each entry's type does, chosen at
+  instantiation.
+- **Messages:**
+  - a `keyof` argument mismatch says "Expected K, found String"; it names the keys (`"days" | "person"`) and the
+    literal as written, tuples included;
+  - a variant named like a prelude type (`case Cancelled(…)` in `enum Outcome`) is rightly refused, since §5.3
+    requires qualifying it, but the message says to write `Outcome.Cancelled`;
+  - a possible cycle through a disposable (5725) suggests a `sendable` or `inert` parameter;
+  - a shared-value error (5230) names the other holder, once.
+
+## 11. The forms example
+
+The FormBuilder example stays an example; a host writes its own forms library. Its gaps are fixed there:
+
+- **`required` means "must be answered" on every field type**, and `required: false` gives an optional field
+  (`Field<T?>`). With the inference fix this is one rule: an unanswered required field shows "Required", and a
+  refused submission always names the field to fix (today it can be refused with `{}`).
+- `serve` reports the current value with each `show`, for drafts (needs the mapped-struct codec above).
+- The generator writes imports by module path, so the library works under any mount, and a cleared number or
+  date field is unanswered again.
+
+Asynchronous sources need no change: an awaited lookup with a loading state runs on today's library, the driver
+awaiting between views.
+
+## Not in this proposal
+
+- **Cross-context calls from `ista` code** are proposal 9's `runtime.call(key) f(args)`. Across apps they go
+  through the host by key and JSON, since closures don't cross programs.
+- **Split bundles** exist already: a built module imports `istalang/live`, so a bundler shares the runtime between
+  releases; a host pins its version per release and builds with `--release`.
+- **Moving the forms library out of `examples/`**: a host writes its own.
+- Later, each its own proposal: JSON import with processors, a codegen-invariant fuzz test, an outline and
+  span-edit API, source maps (tracker F34).
+- Found while evaluating, outside this proposal: two unlinked copies of one package give an opaque 5100 where
+  §13.2 promises a message naming both copies.
+
+## Interplay with proposal 10
+
+Proposal 10 (upgrading persistent work) holds every release in one build. With it, an extern's type is per
+release, a call into an existing context runs on the context's release as proposal 10 decides, and a function's
+identity is spelled as its start key, parameter types always. Proposal 10 carries §2's change to §14's `main`
+sentence. Its rule that a committing `await` stands at statement level is a restriction; a host freezing the
+language subset its apps use wants it landed first.
