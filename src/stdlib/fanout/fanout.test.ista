@@ -7,6 +7,13 @@ import Inbox from '/std/inbox'
 import assertEq, Suite, Test, test from '/std/testing'
 import runAndReRun from '../testing/re-runs.test'
 
+# A subscription to a bus only this call holds, after one message was sent on it.
+ista fn subscribedToALocalBus(seen: Inbox<Int>) -> Future<Unit, Ista>:
+  const bus = fanout.create<Int>()
+  const subscription = bus.subscribe(fn(n: Int): seen.send(n))
+  bus.send(1)
+  subscription
+
 # The next `count` messages `seen` receives.
 ista async fn received(seen: Inbox<Int>, count: Int) -> Array<Int>:
   let messages: Array<Int> = []
@@ -98,5 +105,10 @@ fn fanoutSuite() -> Array<Test>: [
     drop bus
     await subscription
     assertEq(seen.pending(), [1, 2])
+  })
+  test("doesn't keep its bus alive: the bus goes with its last holder, ending the subscription", async fn(): {
+    const seen = Inbox.create<Int>()
+    await subscribedToALocalBus(seen)
+    assertEq(seen.pending(), [1])
   })
 ]

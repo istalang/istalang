@@ -1,0 +1,13 @@
+# A variant is named through its enum (§5.3): a name its enum doesn't declare is an error, as a
+# pattern's or as an expression's.
+
+enum Verdict { Approved, Rejected }
+
+fn matched(verdict: Verdict) -> Bool:
+  match verdict:
+    case Verdict.Pending: true
+    #~^ 4011 `Pending`
+    case _: false
+
+fn built() -> Verdict: Verdict.Pending
+#~^ 5104 `Pending`

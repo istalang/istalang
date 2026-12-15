@@ -1,0 +1,87 @@
+# Kinded data (§9.1): a live future and an `extern live struct` value are live, an ista future is
+# ista, and so is a value whose release runs code of a kind: a slot, whose `dispose` is the
+# runtime's ista one, and so an inbox. A type's kinds are read from its declarations, a `dispose`
+# taking it counting by its mark; a type declared holding both kinds is an error where it is
+# declared. A struct's defaults and a variant's constructor are of the kind their fields' written
+# types hold, so a field whose default makes data of a kind, or holds values whose kind the type
+# arguments decide, writes its type.
+
+import Inbox, Revertible from '/std/inbox'
+
+extern live struct Socket
+
+struct Both { s: Socket, slot: Slot<Int> }
+#~^ 5615 `Both`
+
+shared struct R { n: Int }
+ista async fn child() -> Int: 1
+ista fn dispose(self: R): _ = spawn child()
+live async fn releasesIstaCode() -> Int:
+  const r = new R{n: 1}
+  #~^ 5610 `r`
+  r->n
+
+live fn holdsRevertible(r: Revertible<Int>): ()
+#~^ 5610 `r: Revertible<Int>`
+
+shared struct InboxBox { inbox: Inbox<Int> = Inbox.create<Int>() }
+ista fn makeInboxBox() -> InboxBox: new InboxBox{}
+fn makeInboxBoxUnmarked() -> InboxBox: new InboxBox{}
+#~^ 5609 `InboxBox`
+
+struct SlotBox { slot = Slot.create<Int>() }
+#~^ 5606 `Slot.create<Int>()` #~^ 5616 `Slot.create<Int>()`
+ista fn makeSlotBox() -> SlotBox: SlotBox{}
+struct TypedSlotBox { slot: Slot<Int> = Slot.create<Int>() }
+ista fn makeTypedSlotBox() -> TypedSlotBox: TypedSlotBox{}
+
+fn nothing<T>() -> T?: none
+struct Envelope<T> { item = nothing<T>() }
+#~^ 5617 `item`
+struct Made<T: Default> { item = T.default() }
+#~^ 5617 `item`
+enum Maybe<T> { Just(item = nothing<T>()), Nothing }
+#~^ 5617 `item`
+type Id<T> = match T:
+  case Int: Int
+  case _: T
+fn nothingMatched<T>() -> Id<T>?: none
+struct Matched<T> { item = nothingMatched<T>() }
+#~^ 5617 `item`
+fn nothingField<S: {}, K in keyof(S)>() -> S[K]?: none
+struct Field<S: {}, K in keyof(S)> { item = nothingField<S, K>() }
+#~^ 5617 `item`
+shared struct Hook<T> { n: Int }
+live fn dispose(self: Hook<Int>): ()
+fn noHook<T>() -> Hook<T>?: none
+struct Hooked<T> { h = noHook<T>() }
+#~^ 5617 `h`
+struct TypedHooked<T> { h: Hook<T>? = noHook<T>() }
+struct TypedEnvelope<T> { item: T? = nothing<T>() }
+struct Counted<T> { n = 0, take: fn(T) -> Unit }
+struct Taker<T> { take = fn(x: T): () }
+struct Simple<T: Default & DataKind<Never>> { item = T.default() }
+
+shared struct Cleanup<M: Persistence> { run: Fn<(), Unit, M> }
+M fn dispose<M: Persistence>(self: Cleanup<M>): self->run()
+fn makeAndDrop<M: Persistence>(f: Fn<(), Unit, M>): const owned = new Cleanup<M>{run: f}
+#~^ 5609 `owned`
+M fn markedMakeAndDrop<M: Persistence>(f: Fn<(), Unit, M>): const owned = new Cleanup<M>{run: f}
+fn later() -> Deferred<Never>: onExit(fn(): ())
+
+trait Tag { fn tag(self: Self) -> Int }
+live fn tag(self: A) -> Int: 1
+fn takeTag<T: Tag>() -> Int: 0
+#~^ 5144 `T`
+struct A:
+  s: Socket
+  x = takeTag<A>()
+
+live fn tag(self: Looped) -> Int: 1
+shared struct Boxed<T> { value: T }
+fn dispose<T: Tag>(self: Boxed<T>): ()
+struct Looped { s: Socket, b: Boxed<Looped>? }
+fn bad(a: Looped): ()
+#~^ 5609 `a: Looped`
+ista fn worse(a: Looped): ()
+#~^ 5610 `a: Looped`

@@ -1,0 +1,5 @@
+#@ panic: futures.first was given no futures.
+# A race on an empty list panics in live code too (§19.2 `futures`).
+import * as futures from '/std/futures'
+
+live async fn main(): _ = await futures.race<Int, Live>([])

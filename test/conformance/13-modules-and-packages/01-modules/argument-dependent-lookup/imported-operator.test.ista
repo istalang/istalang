@@ -1,0 +1,16 @@
+# An operator declared in a module other than its type's is found once it is imported by name
+# (§13.1).
+
+import assertEq, Suite, Test, test from '/std/testing'
+import Money from './bare-money'
+import op_add from './ops'
+
+fn doubled(a: Money) -> Int: (a + a).cents
+
+@Suite{"an operator imported by name"}
+fn suite() -> Array<Test>: [
+  test(
+    "is found though its type's module doesn't declare it"
+    fn(): assertEq(doubled(Money{cents: 3}), 6)
+  )
+]

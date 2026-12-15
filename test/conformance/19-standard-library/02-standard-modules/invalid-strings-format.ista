@@ -1,0 +1,9 @@
+# A template's format takes its values as Strings (§19.2 `strings`): an Int or a Bool must be
+# written as text first.
+import * as strings from '/std/strings'
+
+fn counted(n: Int) -> String: strings.format("{} items", n)
+#~^ 5001 `n`
+
+fn flagged(on: Bool) -> String: "on: {}".format(on)
+#~^ 5001 `on`
