@@ -1,0 +1,33 @@
+#@ outcome: [3,30,5,0,10,20]
+# `futures.retry` with a trailing lambda (§6.5) retries on the `Err` a block's `?` gives, `times`
+# attempts, reading a `let` at each. A whole program, as its backoff waits seconds a test's real
+# time would run out on.
+
+import * as futures from '/std/futures'
+import * as runtime from '/std/runtime'
+
+fn failTwice(tries: Shared<Int>) -> Result<Int, String>:
+  tries->value += 1
+  if tries->value < 3: Err("not yet") else: Ok(tries->value)
+fn ship(tries: Shared<Int>) -> Result<Int, String>: Ok(tries->value * 10)
+fn fail(attempts: Shared<Int>) -> Result<Int, String>:
+  attempts->value += 1
+  Err("no")
+fn fetch(seen: Shared<Array<Int>>, id: &Int) -> Result<Int, String>:
+  seen->value = [...seen->value, id]
+  id += 10
+  Err("no")
+
+ista async fn retries() -> Array<Int>:
+  const tries = new Shared{value: 0}
+  const shipped = match await futures.retry { failTwice(tries)?; ship(tries) }:
+    case Ok(value): value
+    case Err(_): 0
+  const attempts = new Shared{value: 0}
+  _ = await futures.retry(5) { fail(attempts) }
+  const seen = new Shared<Array<Int>>{value: []}
+  let id = 0
+  _ = await futures.retry fetch(seen, &id)
+  [tries->value, shipped, attempts->value, ...seen->value]
+
+live async fn main() -> Array<Int>: await runtime.run(runtime.id()) retries()

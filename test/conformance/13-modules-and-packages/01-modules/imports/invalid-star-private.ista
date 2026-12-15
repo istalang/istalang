@@ -1,0 +1,9 @@
+# `import *` binds no private name (§13.1): names starting with `_` are no exports.
+
+import * from './lib'
+
+fn f() -> Int: _hidden()
+#~^ 5103 `_hidden()`
+
+fn read() -> Int: _hidden
+#~^ 4000 `_hidden`

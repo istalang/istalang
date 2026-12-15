@@ -1,0 +1,58 @@
+# Implicit calls count (§9.1): a construct calling a function calls it as written code would, so
+# its mark is within the caller's. An operator calls its function, `x in c` `includes`, a template
+# `toString`, a loop `iterate` and the cursor it gives, indexing `op_index`, calling a struct value
+# `op_call`, and `T(x)` the conversion `T.from`; each of the other kind is refused where it is made,
+# and each of the code's own kind, or unmarked, is not. Assigning by index is
+# invalid-index-assignment-calls.ista's.
+
+struct B { n: Int }
+ista fn op_compare(a: B, b: B) -> Int: 0
+ista fn includes(self: B, x: Int) -> Bool: true
+ista fn toString(self: B) -> String: ""
+ista fn iterate(self: B) -> fn() -> Step<Int>: fn(): Step.Done
+
+live fn compared(b: B):
+  _ = b < b
+  #~^ 5607 `b < b`
+
+live fn contained(b: B):
+  _ = 1 in b
+  #~^ 5607 `1 in b`
+
+live fn templated(b: B):
+  _ = `${b}`
+  #~^ 5607 `b`
+
+live fn looped(b: B):
+  for x in b: _ = x
+  #~^ 5607 `b`
+
+struct C { n: Int }
+fn iterate(self: C) -> live fn() -> Step<Int>: live fn(): Step.Done
+
+ista fn cursorCalled(c: C):
+  for x in c: _ = x
+  #~^ 5607 `c`
+
+struct Grid { n: Int }
+live fn op_index(self: Grid, at: Int) -> Int: at
+live fn op_call(self: Grid, x: Int) -> Int: x
+struct Meters { value: Int }
+live fn Meters.from(x: Int) -> Meters: Meters{value: x}
+
+ista fn indexed(g: Grid) -> Int: g[1]
+#~^ 5607 `g[1]`
+ista fn called(g: Grid) -> Int: g(1)
+#~^ 5607 `g(1)`
+ista fn converted() -> Meters: Meters(1)
+#~^ 5607 `Meters(1)`
+
+live fn liveIndexed(g: Grid) -> Int: g[1]
+live fn liveCalled(g: Grid) -> Int: g(1)
+live fn liveConverted() -> Meters: Meters(1)
+
+struct Plain { n: Int }
+fn op_index(self: Plain, at: Int) -> Int: at
+fn op_call(self: Plain, x: Int) -> Int: x
+ista fn unmarkedIndexed(p: Plain) -> Int: p[1] + p(2)
+fn simpleIndexed(p: Plain) -> Int: p[1] + p(2)

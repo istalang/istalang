@@ -1,0 +1,50 @@
+# The JSON mapping's edges (§17.4): Unit is null; a literal type or a union of literals reads only
+# its literals; a tuple's array has exactly its length, no longer; a map's keys are each key's
+# toString, read back through its parse; every object's keys are sorted in UTF-16 order, a surrogate
+# pair before a code unit above it; and a variant's rest field is written as an array under its
+# name. What a read fills or refuses is json-read.ista's and json-read-defaults.ista's.
+
+import * as json, JsonName from '/std/json'
+import assert, assertEq, Suite, Test, test from '/std/testing'
+
+struct Nothing { unit: Unit }
+
+struct Declared { zeta: Int, alpha: Int, mid: Int @JsonName{"Mid"} }
+
+enum Rest { Many(z: Int, ...tail: Array<Int>) }
+
+fn units():
+  assertEq(json.stringify(()), "null")
+  assertEq(json.stringify(Nothing{unit: ()}), `{"unit":null}`)
+  assertEq(json.parse<Nothing>(`{"unit":null}`), Ok(Nothing{unit: ()}))
+
+fn literals():
+  assertEq(json.parse<"draft" | "sent">(`"sent"`), Ok("sent"))
+  assert(json.parse<"draft" | "sent">(`"other"`) is Err(_))
+  assert(json.parse<1 | 2>(`3`) is Err(_))
+  assert(json.parse<true>(`false`) is Err(_))
+
+fn tuples():
+  assertEq(json.parse<(Int, Bool)>(`[1,true]`), Ok((1, true)))
+  assert(json.parse<(Int, Bool)>(`[1,true,3]`) is Err(_))
+
+fn mapKeys():
+  assertEq(json.stringify([10: "a", 9: "b"]), `{"10":"a","9":"b"}`)
+  assertEq(json.parse<Map<Int, String>>(`{"10":"a","9":"b"}`), Ok([10: "a", 9: "b"]))
+
+fn sortedKeys():
+  assertEq(json.stringify(Declared{zeta: 1, alpha: 2, mid: 3}), `{"Mid":3,"alpha":2,"zeta":1}`)
+  assertEq(json.stringify(["ﬀ": 1, "😀": 2, "é": 3, "z": 4]), `{"z":4,"é":3,"😀":2,"ﬀ":1}`)
+
+fn restFields():
+  assertEq(json.stringify(Rest.Many(1, 2, 3)), `{"_type":"Many","tail":[2,3],"z":1}`)
+
+@Suite{"the JSON mapping"}
+fn suite() -> Array<Test>: [
+  test("writes Unit as null and reads it back", units)
+  test("reads a literal type or a union of literals only from its literals", literals)
+  test("reads a tuple from an array of its length, never a longer one", tuples)
+  test("keys a map by each key's toString, read back through its parse", mapKeys)
+  test("sorts every object's keys in UTF-16 order", sortedKeys)
+  test("writes a variant's rest field as an array under its name", restFields)
+]

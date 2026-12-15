@@ -1,0 +1,13 @@
+# The prelude re-exports `try`, `catch` and `Cancelled` alone (§12, §19.1): the types the rows are
+# declared with are no names of a program.
+
+fn tried(t: Tried<Int, Never, Int>) -> Int: 1
+#~^ 4000 `Tried`
+
+fn caught(c: Caught<String, Int, Never>) -> Int: 1
+#~^ 4000 `Caught`
+
+fn row(r: RowOf<Int?>) -> Int: 1
+#~^ 4000 `RowOf`
+
+fn cancelled(c: Cancelled) -> Cancelled: c

@@ -1,0 +1,9 @@
+# A log's fields are of an Encodable type (§19.2 `log`), since a record reaches the host as JSON:
+# no function and no shared struct.
+import * as log from '/std/log'
+
+ista fn functionFields(): log.info("x", fn(): 1)
+#~^ 5101 `log.info("x", fn(): 1)`
+
+ista fn sharedFields(): log.info("x", new Shared<Int>{value: 1})
+#~^ 5101 `log.info("x", new Shared<Int>{value: 1})`

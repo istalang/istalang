@@ -1,0 +1,7 @@
+# A re-export adds names to the public interface only (§13.1): code in the forwarding module imports
+# any forwarded name it needs in its own scope.
+
+export a from '../imports/lib'
+
+fn used() -> Int: a()
+#~^ 5103 `a()`

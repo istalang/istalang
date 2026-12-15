@@ -1,0 +1,5 @@
+# Functions on an anonymous struct and a union, declared away from their callers (§13.1).
+
+fn norm(p: { x: Int, y: Int }) -> Int: p.x + p.y
+
+fn shown(v: Int | String) -> String: "shown"

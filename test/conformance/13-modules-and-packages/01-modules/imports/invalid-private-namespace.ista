@@ -1,0 +1,6 @@
+# Outside a test module, a namespace names no private declaration (§13.1).
+
+import * as lib from './lib'
+
+fn hidden() -> Int: lib._hidden()
+#~^ 4010 `_hidden`

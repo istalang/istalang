@@ -1,0 +1,17 @@
+# A top-level `const` may destructure its value as a local one does (§5.1, §4.5), each name a constant
+# of its own; a lambda in a compile-time value may read other constants.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Point { x: Int, y: Int }
+const (first, second) = (1, "two")
+const Point{x, y} = Point{x: 3, y: 4}
+const scale = 10
+const scaled: fn(Int) -> Int = fn(n: Int): n * scale
+
+@Suite{"destructured constants"}
+fn suite() -> Array<Test>: [
+  test("a tuple's items are constants of their own", fn(): assertEq((first, second), (1, "two")))
+  test("a struct's fields are constants of their own", fn(): assertEq(x + y, 7))
+  test("a constant lambda reads another constant", fn(): assertEq(scaled(2), 20))
+]

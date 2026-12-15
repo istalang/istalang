@@ -1,14 +1,13 @@
 /**
- * Mapped struct types (docs/proposals/4-computed-types.md §3): `{ [F in keyof(S)]: T }` and
- * `{ [K in "a" | "b"]: T }`, named entries before and after the mapped entry and skipping the keys
- * they name, the key as a literal type and `S[F]` as the field's type inside `T`, identity as a
- * shape, a nominal struct converted into an equal mapped shape, JSON codecs, and invalid mapped
- * types.
+ * Mapped struct types (§5.2) the checker makes identical to a hand-written shape:
+ * `{ [F in keyof(S)]: T }` and `{ [K in "a" | "b"]: T }`, named entries before and after the mapped
+ * entry and skipping the keys they name, the key as a literal type and `S[F]` as the field's type
+ * inside `T`. What they convert, encode and refuse is a conformance test
+ * (test/conformance/05-declarations/02-structs/).
  */
 
 import { describe, expect, it } from 'vitest';
-import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
-import { codesOf, compareWrittenTypes, runMain } from '../written-types.test-kit.ts';
+import { compareWrittenTypes } from '../written-types.test-kit.ts';
 import { sameComputedType } from './computed.test-kit.ts';
 
 const schemaDecls = [
@@ -86,68 +85,5 @@ describe('mapped struct types (§3)', () => {
         decls,
       ),
     ).toEqual(sameComputedType);
-  });
-
-  it('converts a nominal struct into an equal mapped shape, drops defaults and annotations from `S`, and encodes/decodes as JSON', async () => {
-    const decls = [
-      "import * as json from '/std/json'",
-      'struct Annotated {',
-      '  id: Int = 10 @json.JsonName{"custom_id"}',
-      '  name: String = "anon"',
-      '}',
-      'struct Plain { id: Int, name: String }',
-      'type Cloned = { [F in keyof(Annotated)]: Annotated[F] }',
-      'fn takeCloned(c: Cloned) -> String: json.stringify(c)',
-    ];
-    // Nominal `Plain` converts to `Cloned`, and `@JsonName{"custom_id"}` was NOT carried over:
-    expect(await runMain('String', 'takeCloned(Plain{id: 1, name: "ada"})', decls)).toBe(
-      '{"id":1,"name":"ada"}',
-    );
-
-    // Defaults from `Annotated` are NOT carried over to `Cloned`, so `struct{id: 1}` misses `name`:
-    expect(codesOf(...decls, 'fn missingDefault() -> Cloned: struct{id: 1}')).toEqual([
-      checkerDiagnostics.missingField.code,
-    ]);
-  });
-
-  it('rejects invalid mapped struct types', () => {
-    // Non-struct in `keyof`
-    expect(codesOf('type Bad1 = { [K in keyof(Int)]: Int }').length).toBeGreaterThan(0);
-    // Non-String-literal domain in `[K in U]`
-    expect(codesOf('type Bad2 = { [K in Int]: String }').length).toBeGreaterThan(0);
-    expect(codesOf('type Bad3 = { [K in 1 | 2]: String }').length).toBeGreaterThan(0);
-    // Invalid field name in literal union (not camelCase identifier)
-    expect(codesOf('type Bad4 = { [K in "not-valid"]: Int }').length).toBeGreaterThan(0);
-    expect(codesOf('type Bad5 = { [K in "PascalField"]: Int }').length).toBeGreaterThan(0);
-    // Two mapped entries in one `{ … }`
-    expect(codesOf('type Bad6 = { [A in "a"]: Int, [B in "b"]: Int }').length).toBeGreaterThan(0);
-    // Constrained `S` where a named entry of the constraint isn't overridden and lacks `.Data`
-    expect(
-      codesOf(
-        ...schemaDecls,
-        'type Bad7<S: { title: String, [_]: FormNode }> = { [F in keyof(S)]: S[F].Data }',
-      ).length,
-    ).toBeGreaterThan(0);
-  });
-
-  it('keeps the keys a mapped entry ranges over through substitution, so a generic mapped type checks writes by key', () => {
-    const copy = [
-      'type Copy<S: {}> = { [F in keyof(S)]: S[F] }',
-      'type Labels<S: {}> = { [F in keyof(S)]: Entry<S, F> }',
-      'struct Entry<S: {}, K in keyof(S)> { key: K }',
-    ];
-    const generic = (body: string, type = 'Copy<T>') => [
-      ...copy,
-      `fn g<T: { a: exactly Int, [_]: exactly String }>(x: ${type}, k: keyof(T)) -> ${type}:`,
-      '  let y = x',
-      `  ${body}`,
-      '  y',
-    ];
-    const mismatch = new Set([checkerDiagnostics.typeMismatch.code]);
-    expect(new Set(codesOf(...generic('y[k] = true')))).toEqual(mismatch);
-    expect(new Set(codesOf(...generic('y[k] = true', 'Copy<Copy<T>>')))).toEqual(mismatch);
-    expect(codesOf(...generic('y.a = 1'))).toEqual([]);
-    expect(codesOf(...generic('y.a = Entry{key: "a"}', 'Labels<T>'))).toEqual([]);
-    expect(codesOf(...generic('y.a = Entry{key: k}', 'Labels<T>')).length).toBeGreaterThan(0);
   });
 });

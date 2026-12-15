@@ -1,0 +1,18 @@
+# Assigning to an undeclared name is a compile error (§7.1); a transient's initializer runs at the
+# outermost call alone, so it can't read a variable of its function; `_` holds a value without a
+# name, so it can't be read.
+
+fn assigned() -> Int:
+  total = 1
+  #~^ 4001 `total`
+  1
+
+fn memoized(seed: Int) -> Int:
+  transient let memo: Int = seed
+  #~^ 4021 `seed`
+  memo
+
+fn unnamed() -> Int:
+  const _ = 1
+  _
+  #~^ 4014 `_`

@@ -1,0 +1,156 @@
+# A field a struct constraint names, `S["k"]`, has one kind, the one its entry allows (§9.2): the
+# data rule judging code holding `s.k` and a `DataKind` bound asked of it give the same answer. An
+# entry whose struct holds kinded data at any depth is of that kind (§9.1); `DataKind<K>` is an
+# upper bound. An entry nothing gives a kind is of the kinds its own struct constraints imply,
+# `DataKind<Never>` where there are none, every field held to them, the unnamed ones too. Each entry
+# below comes three times: held by unmarked code (refused where it may be live), and given to a
+# `DataKind<Never>` and a `DataKind<Live>` bound in live code (the first met only where it is
+# simple).
+
+extern live struct Socket
+trait Tag {}
+struct Inner { j: Socket }
+fn needsNever<T: DataKind<Never>>(t: T) -> Int: 1
+fn needsLive<T: DataKind<Live>>(t: T) -> Int: 1
+
+fn held1<S: { k: DataKind<Live> }>(s: S) -> Int:
+  const x = s.k
+  #~^ 5609 `x`
+  0
+live fn meetsNever1<S: { k: DataKind<Live> }>(s: S) -> Int: needsNever(s.k)
+#~^ 5101 `needsNever(s.k)`
+live fn meetsLive1<S: { k: DataKind<Live> }>(s: S) -> Int: needsLive(s.k)
+fn held2<S: { k: DataKind<Never> }>(s: S) -> Int:
+  const x = s.k
+  0
+live fn meetsNever2<S: { k: DataKind<Never> }>(s: S) -> Int: needsNever(s.k)
+live fn meetsLive2<S: { k: DataKind<Never> }>(s: S) -> Int: needsLive(s.k)
+fn held3<S: { k: Sendable }>(s: S) -> Int:
+  const x = s.k
+  0
+live fn meetsNever3<S: { k: Sendable }>(s: S) -> Int: needsNever(s.k)
+live fn meetsLive3<S: { k: Sendable }>(s: S) -> Int: needsLive(s.k)
+fn held4<S: { k: Tag }>(s: S) -> Int:
+  const x = s.k
+  0
+live fn meetsNever4<S: { k: Tag }>(s: S) -> Int: needsNever(s.k)
+live fn meetsLive4<S: { k: Tag }>(s: S) -> Int: needsLive(s.k)
+fn held5<S: { k: DataKind<Live> & { j: DataKind<Live> } }>(s: S) -> Int:
+  const x = s.k
+  #~^ 5609 `x`
+  0
+live fn meetsNever5<S: { k: DataKind<Live> & { j: DataKind<Live> } }>(s: S) -> Int: needsNever(s.k)
+#~^ 5101 `needsNever(s.k)`
+live fn meetsLive5<S: { k: DataKind<Live> & { j: DataKind<Live> } }>(s: S) -> Int: needsLive(s.k)
+fn held6<S: { k: DataKind<Live> & { j: Socket } }>(s: S) -> Int:
+  const x = s.k
+  #~^ 5609 `x`
+  0
+live fn meetsNever6<S: { k: DataKind<Live> & { j: Socket } }>(s: S) -> Int: needsNever(s.k)
+#~^ 5101 `needsNever(s.k)`
+live fn meetsLive6<S: { k: DataKind<Live> & { j: Socket } }>(s: S) -> Int: needsLive(s.k)
+fn held7<S: { k: DataKind<Live> & { j: Socket, n: Int } }>(s: S) -> Int:
+  const x = s.k
+  #~^ 5609 `x`
+  0
+live fn meetsNever7<S: { k: DataKind<Live> & { j: Socket, n: Int } }>(s: S) -> Int: needsNever(s.k)
+#~^ 5101 `needsNever(s.k)`
+live fn meetsLive7<S: { k: DataKind<Live> & { j: Socket, n: Int } }>(s: S) -> Int: needsLive(s.k)
+fn held8<S: { k: DataKind<Live> & { [_]: DataKind<Live> } }>(s: S) -> Int:
+  const x = s.k
+  #~^ 5609 `x`
+  0
+live fn meetsNever8<S: { k: DataKind<Live> & { [_]: DataKind<Live> } }>(s: S) -> Int: needsNever(s.k)
+#~^ 5101 `needsNever(s.k)`
+live fn meetsLive8<S: { k: DataKind<Live> & { [_]: DataKind<Live> } }>(s: S) -> Int: needsLive(s.k)
+fn held9<S: { k: DataKind<Live> & { n: Int } }>(s: S) -> Int:
+  const x = s.k
+  #~^ 5609 `x`
+  0
+live fn meetsNever9<S: { k: DataKind<Live> & { n: Int } }>(s: S) -> Int: needsNever(s.k)
+#~^ 5101 `needsNever(s.k)`
+live fn meetsLive9<S: { k: DataKind<Live> & { n: Int } }>(s: S) -> Int: needsLive(s.k)
+fn held10<S: { k: { j: DataKind<Live> } }>(s: S) -> Int:
+  const x = s.k
+  #~^ 5609 `x`
+  0
+live fn meetsNever10<S: { k: { j: DataKind<Live> } }>(s: S) -> Int: needsNever(s.k)
+#~^ 5101 `needsNever(s.k)`
+live fn meetsLive10<S: { k: { j: DataKind<Live> } }>(s: S) -> Int: needsLive(s.k)
+fn held11<S: { k: { j: Socket } }>(s: S) -> Int:
+  const x = s.k
+  #~^ 5609 `x`
+  0
+live fn meetsNever11<S: { k: { j: Socket } }>(s: S) -> Int: needsNever(s.k)
+#~^ 5101 `needsNever(s.k)`
+live fn meetsLive11<S: { k: { j: Socket } }>(s: S) -> Int: needsLive(s.k)
+fn held12<S: { k: { j: Socket, n: Int } }>(s: S) -> Int:
+  const x = s.k
+  #~^ 5609 `x`
+  0
+live fn meetsNever12<S: { k: { j: Socket, n: Int } }>(s: S) -> Int: needsNever(s.k)
+#~^ 5101 `needsNever(s.k)`
+live fn meetsLive12<S: { k: { j: Socket, n: Int } }>(s: S) -> Int: needsLive(s.k)
+fn held13<S: { k: { [_]: DataKind<Live> } }>(s: S) -> Int:
+  const x = s.k
+  #~^ 5609 `x`
+  0
+live fn meetsNever13<S: { k: { [_]: DataKind<Live> } }>(s: S) -> Int: needsNever(s.k)
+#~^ 5101 `needsNever(s.k)`
+live fn meetsLive13<S: { k: { [_]: DataKind<Live> } }>(s: S) -> Int: needsLive(s.k)
+fn held14<S: { k: { j: Tag } }>(s: S) -> Int:
+  const x = s.k
+  0
+live fn meetsNever14<S: { k: { j: Tag } }>(s: S) -> Int: needsNever(s.k)
+live fn meetsLive14<S: { k: { j: Tag } }>(s: S) -> Int: needsLive(s.k)
+
+# A live caller giving `S` as a struct whose field `k` is of the given type.
+struct Given1 { k: Socket }
+fn takes1<S: { k: Tag }>(s: S) -> Int:
+  const x = s.k
+  0
+live fn gives1(x: Given1) -> Int: takes1(x)
+#~^ 5134 `takes1(x)`
+struct Given2 { k: Inner }
+fn takes2<S: { k: { j: Tag } }>(s: S) -> Int:
+  const x = s.k
+  0
+live fn gives2(x: Given2) -> Int: takes2(x)
+#~^ 5134 `takes2(x)`
+struct Given3 { k: Inner }
+fn takes3<S: { k: { j: Socket } }>(s: S) -> Int:
+  const x = s.k
+  #~^ 5609 `x`
+  0
+live fn gives3(x: Given3) -> Int: takes3(x)
+struct Given4 { k: Int }
+fn takes4<S: { k: Tag }>(s: S) -> Int:
+  const x = s.k
+  0
+live fn gives4(x: Given4) -> Int: takes4(x)
+struct Given5 { k: Socket }
+fn takes5<S: { k: DataKind<Live> & Tag }>(s: S) -> Int:
+  const x = s.k
+  #~^ 5609 `x`
+  0
+live fn gives5(x: Given5) -> Int: takes5(x)
+
+# A struct whose named field is simple and whose unnamed one is live, given where the constraint
+# names only some of its fields.
+struct Unnamed { n: Int, sock: Socket }
+struct Holding { k: Unnamed }
+fn leaves1<S: { k: { n: Int } }>(s: S) -> Int:
+  const x = s.k
+  0
+live fn givesUnnamed1(x: Holding) -> Int: leaves1(x)
+#~^ 5134 `leaves1(x)`
+fn leaves2<S: { k: {} }>(s: S) -> Int:
+  const x = s.k
+  0
+live fn givesUnnamed2(x: Holding) -> Int: leaves2(x)
+#~^ 5134 `leaves2(x)`
+fn leaves3<S: { k: { n: Tag } }>(s: S) -> Int:
+  const x = s.k
+  0
+live fn givesUnnamed3(x: Holding) -> Int: leaves3(x)
+#~^ 5134 `leaves3(x)`

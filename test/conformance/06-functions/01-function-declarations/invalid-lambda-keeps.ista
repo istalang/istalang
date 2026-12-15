@@ -1,0 +1,30 @@
+# A lambda keeping a plain parameter of its function type keeps a `clone` instead (§6.1, §6.4, 5181):
+# through the std's own methods too, whose callbacks keep nothing; unless the taker's function type
+# says it keeps (S14). A lambda a struct field's default makes keeps to its function type.
+
+struct Line { n: Int }
+struct Order { id: Int, lines: Array<Line> = [] }
+shared struct Archive { all: Array<Order> = [], last: Array<Int> = [] }
+
+fn each(orders: Array<Order>, f: fn(Order)): for o in orders: f(o)
+fn keepsIt(orders: Array<Order>, a: Archive): each(orders, fn(o): a->all.push(o))
+#~^ 5181 `o`
+fn keepsAClone(orders: Array<Order>, a: Archive): each(orders, fn(o): a->all.push(clone(o)))
+
+fn stdKeepsIt(xs: Array<Order>, a: Archive) -> Bool: xs.some(fn(x): { a->all.push(x); true })
+#~^ 5181 `x`
+fn stdKeepsAClone(xs: Array<Order>, a: Archive) -> Bool: xs.some(fn(x): { a->all.push(clone(x)); true })
+fn stdKeepsAPart(xs: Array<Order>, a: Archive) -> Bool: xs.some(fn(x): { a->last.push(x.id); true })
+
+shared struct Bus { listeners: Array<fn(Array<Int>)> = [] }
+shared struct Kept { all: Array<Array<Int>> = [] }
+fn listen(bus: Bus, esc f: fn(Array<Int>)): bus->listeners.push(f)
+fn subscribe(bus: Bus, kept: Kept): listen(bus, fn(xs): kept->all.push(xs))
+#~^ 5181 `xs`
+shared struct KeepingBus { listeners: Array<fn(esc Array<Int>)> = [] }
+fn listenKeeping(bus: KeepingBus, esc f: fn(esc Array<Int>)): bus->listeners.push(f)
+fn subscribeKeeping(bus: KeepingBus, kept: Kept): listenKeeping(bus, fn(xs): kept->all.push(xs))
+
+shared struct Keeper { kept: Array<Array<Int>> = [] }
+struct Opener { into: Keeper, open: fn(Array<Int>) = fn(key: Array<Int>): into->kept.push(key) }
+#~^ 5181 `key: Array<Int>`

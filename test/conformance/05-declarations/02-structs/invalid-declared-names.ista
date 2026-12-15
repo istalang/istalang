@@ -1,0 +1,53 @@
+#@ spec: §5.1
+# A declared name (§5.1, §5.2) is one per scope and follows its convention: a repeated field, a
+# repeated top-level type, a constant named like a function and a prelude type redeclared are
+# refused; types, type parameters and variants are PascalCase and never a primitive's or `Self`;
+# values, functions and fields are camelCase, an operator spelling only on a function of a known
+# operator — each reported once, at the name. A static function of an enum and a top-level function
+# extending the prelude function of its name bind cleanly.
+
+struct Repeated { x: Int, x: Int }
+#~^ 4005 `x` #~^ 5907 `x`
+struct A { x: Int }
+struct A { y: Int }
+#~^ 4005 `A`
+fn a(): 1
+const a = 2
+#~^ 4005 `a`
+struct Result { value: Int }
+#~^ 4008 `Result`
+
+struct point { x: Int }
+#~^ 4012 `point`
+fn lowercaseParameter<t>(x: t): x
+#~^ 4012 `t`
+enum Lowercase { red, Green }
+#~^ 4012 `red`
+struct String { x: Int }
+#~^ 4019 `String`
+type Self = Int
+#~^ 4019 `Self`
+fn primitiveParameter<Bool>(): 1
+#~^ 4019 `Bool` #~^ 5144 `Bool`
+enum Json { Bool, Text }
+#~^ 4019 `Bool`
+
+const op_call = 1
+#~^ 4013 `op_call`
+fn _op_call(): 1
+#~^ 4013 `_op_call`
+fn Compute(): 1
+#~^ 4013 `Compute`
+fn op_apply(): 1
+#~^ 4013 `op_apply`
+struct Operator { op_add: Int }
+#~^ 4013 `op_add`
+struct Point { X: Int }
+#~^ 4013 `X`
+
+enum Shade { Red, Green }
+fn Shade.default() -> Shade: Shade.Red
+fn usesStatic() -> Shade: Shade.default()
+
+struct Book { title: String }
+fn read(self: Book): self.title

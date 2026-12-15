@@ -1,0 +1,7 @@
+# A module declaring a static function on another module's type (§6.2), imported by
+# invalid-static-visibility.ista.
+
+import Point from './static-visibility-point-lib'
+
+fn Point.half() -> Point: Point{x: 0}
+fn helper() -> Int: 1

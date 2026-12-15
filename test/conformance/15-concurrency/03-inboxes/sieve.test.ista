@@ -1,0 +1,56 @@
+#@ from: go test/chan/sieve1.go
+# A pipeline of executions talking through inboxes (§15.3): a generator sends every number, and each
+# prime found starts a filter between the last stage and a new inbox. Messages come out in the order
+# they were sent, each to its one receiver, so the primes come out in order, and every stage ends
+# once the end marker passes through it.
+
+import Inbox from '/std/inbox'
+import assertEq, Suite, Test, test from '/std/testing'
+
+const end = -1
+
+ista async fn generate(out: Inbox<Int>, limit: Int):
+  for n in 2..limit:
+    out.send(n)
+  out.send(end)
+
+ista async fn sift(input: Inbox<Int>, out: Inbox<Int>, prime: Int) -> Int:
+  let passed = 0
+  while true:
+    const n = await input.receive()
+    if n == end:
+      out.send(end)
+      return passed
+    if n % prime != 0:
+      out.send(n)
+      passed += 1
+  passed
+
+ista async fn primes(limit: Int) -> (Array<Int>, Int):
+  let source = Inbox.create<Int>()
+  const generating = generate(source, limit)
+  let found: Array<Int> = []
+  let stages: Array<Future<Int, Ista>> = []
+  while true:
+    const p = await source.receive()
+    if p == end: break
+    found.push(p)
+    const next = Inbox.create<Int>()
+    stages.push(sift(source, next, p))
+    source = next
+  await generating
+  let total = 0
+  for stage in stages:
+    total += await stage
+  (found, total)
+
+@Suite{"sieve"}
+fn suite() -> Array<Test>: [
+  test(
+    "a pipeline of filters gives the primes in order, each stage ending once the end passes"
+    async fn(): assertEq(
+      await primes(50)
+      ([2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47], 119)
+    )
+  )
+]

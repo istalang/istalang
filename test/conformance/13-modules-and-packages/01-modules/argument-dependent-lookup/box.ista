@@ -1,0 +1,3 @@
+# A generic type, whose type argument decides no lookup (§13.1).
+
+struct Box<T> { v: T }

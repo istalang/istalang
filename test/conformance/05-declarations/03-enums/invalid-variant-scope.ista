@@ -1,0 +1,24 @@
+# A bare variant (§5.3) of an enum only other modules of the program declare, none of them imported,
+# is no variant: not as a value with no enum expected, in a pattern on an optional or as an argument.
+# A bare variant two enums the module names have is refused, naming both qualified (5107).
+
+fn asAValue() -> Int:
+  const x = Red
+  #~^ 4000 `Red`
+  1
+
+fn inAPattern(x: Int?) -> Int:
+  match x:
+    case Red: 1
+    #~^ 4000 `Red`
+    case _: 0
+
+fn g(n: Int) -> Int: n
+fn asAnArgument() -> Int: g(Green)
+#~^ 4000 `Green`
+
+enum Health { Ok, Degraded }
+fn ambiguous(xs: Array<Int>) -> Int:
+  _ = xs.map(Ok)
+  #~^ 5107 `Ok`
+  0

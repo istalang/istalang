@@ -1,0 +1,11 @@
+# The open forms a wider-struct report names take a wider struct (§5.2): a type parameter extending
+# the struct, and one bounded by a struct shape.
+
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+
+fn extending<S extends Point>(p: S) -> Int: p.x
+fn callsExtending(q: Point3) -> Int: extending(q)
+
+fn shaped<S: { x: Int }>(p: S) -> Int: p.x
+fn callsShaped(q: Point3) -> Int: shaped(q)
