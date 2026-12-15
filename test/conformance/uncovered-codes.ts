@@ -148,11 +148,10 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   // 09-marks
   [5810, 'not covered yet (p3e)'],
   // 11-control-flow-and-patterns
-  [5402, 'not covered yet (p3f)'],
-  [5423, 'not covered yet (p3f)'],
-  [5424, 'not covered yet (p3f)'],
-  [5425, 'not covered yet (p3f)'],
-  [5436, 'not covered yet (p3f)'],
+  [5423, 'a parameter pattern rule of §6.1, not §11: covered with ch06 (p3b)'],
+  [5424, 'a parameter pattern rule of §6.1, not §11: covered with ch06 (p3b)'],
+  [5425, 'a parameter pattern rule of §6.1, not §11: covered with ch06 (p3b)'],
+  [5436, "a '?' propagation rule of §12, not §11: covered with ch12 (p3g)"],
   // 13-modules-and-packages
   [3000, 'not covered yet (p3g)'],
   [3001, 'not covered yet (p3g)'],
