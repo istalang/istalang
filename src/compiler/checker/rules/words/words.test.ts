@@ -58,6 +58,30 @@ fn copied(o: Order, into: Archive): into->all.push(clone(o))`;
     expect(reported('fn now(f: fn() -> Int) -> Int: f()')).toEqual(reportedNothing);
   });
 
+  it('is a union that may be a function alike, whatever its other members take', () => {
+    const thunk = 'type Thunk<T> = inert fn() -> T\ntype Check<T> = inert fn(T?) -> String?\n';
+    const captures = (parameters: string, type: string) =>
+      `${thunk}fn later${parameters} -> Check<${type}>:\n  fn v: if n == n: none else: "x"`;
+    const shapes: readonly (readonly [string, string])[] = [
+      ['(n: Int | Thunk<Int>)', 'Int'],
+      ['<T: Inert>(n: T | Thunk<T>)', 'T'],
+    ];
+    for (const [parameters, type] of shapes) {
+      expect(reported(captures(parameters, type)).codes).toEqual([codes.called]);
+      expect(reported(captures(parameters.replace('(n', '(esc n'), type))).toEqual(reportedNothing);
+    }
+  });
+
+  it('gives a union that may be a function only where what it gives may be one', () => {
+    const thunk = 'type Thunk<T> = inert fn() -> T\n';
+    const narrowed = (result: string, other: string) =>
+      `${thunk}fn read<T: Inert>(n: T | Thunk<T>) -> ${result}:\n  match n:\n    case Thunk<T> as f: ${other}\n    case v: v`;
+    expect(reported(narrowed('T', 'f()'))).toEqual(reportedNothing);
+    expect(
+      reported(narrowed('Thunk<T>', 'f').replace('case v: v', 'case v: fn(): v')).codes,
+    ).toEqual([codes.called]);
+  });
+
   it('is no escape where only a lambda that runs during the call calls it', () => {
     const throughMap =
       'fn each(f: fn(Int) -> Int, xs: Array<Int>) -> Array<Int>: xs.map(fn x: f(x))';

@@ -114,6 +114,15 @@ export class Lifetimes {
   }
 
   /**
+   * Whether a value of `type` holds a closure, directly or reached, whatever its instantiation: an
+   * enum holding a thunk does, a bare type parameter doesn't.
+   */
+  holdsClosure(type: Type): boolean {
+    const { topClosures, innerClosures } = this.#nodes.context.facts.knownReachOf(type);
+    return topClosures || innerClosures;
+  }
+
+  /**
    * What `call` does to what holds what, at the `nodes` grain (proposal 25B, rule 5), its types as
    * the call instantiates them: the one question copies ask of a call.
    */
