@@ -12,7 +12,7 @@ import {
   templateSpans,
   variantCall,
 } from './istalang-text.ts';
-import type { MNode, Unit } from './model.ts';
+import { constraintsOf, type MNode, type Unit } from './model.ts';
 import { ENUM_PROPS, WIDGETS } from './widgets.ts';
 
 /** What a module uses of the runtime, so it imports that and nothing else. */
@@ -139,13 +139,7 @@ export class Emitter {
   // ── checks ──
   checks(sc: Scope, n: AnyNode, kind: 'field' | 'items' | 'rules', canon?: string): string[] {
     const out: string[] = [];
-    // Validation is the union: the node's constraints, plus those its path's `types` entry declares.
-    const declared = canon ? this.u.def.types?.[canon] : undefined;
-    const fromTypes =
-      declared && typeof declared === 'object' && 'type' in declared
-        ? Object.fromEntries(Object.entries(declared).filter(([k]) => k !== 'type'))
-        : {};
-    const c = { ...fromTypes, ...(n.constraints ?? {}) };
+    const c = constraintsOf(n, canon ? this.u.def.types?.[canon] : undefined);
     const isFloatField = kind === 'field' && n.type === 'number';
     const P = (v: AnyProp, k: string) =>
       this.prop(
@@ -153,24 +147,16 @@ export class Emitter {
         v,
         (isFloatField && (k === 'min' || k === 'max')) || k === 'multipleOf' ? litFloat : lit,
       );
-    // A stored field must be answered unless it has a default or a computed value, or is
-    // `required`, which says the same of an empty value too.
-    if (
-      kind === 'field' &&
-      n.path &&
-      n.default === undefined &&
-      n.computed === undefined &&
-      c.required !== true
-    )
-      out.push('checks.answered()');
+    // A field's presence is its type's (model.ts): only a conditional `required` is a check.
     for (const [k, v] of Object.entries<any>(c)) {
       if (k === 'rules') continue;
       if (k === 'format') out.push(`checks.format(checks.Format.${pascal(v)})`);
       else if (k === 'accept') out.push(`checks.accept(${lit(v)})`);
       else if (k === 'maxBytes') out.push(`checks.maxBytes(${lit(v)})`);
-      else if (k === 'required')
-        out.push(kind === 'items' ? `checks.someItems(${P(v, k)})` : `checks.required(${P(v, k)})`);
-      else out.push(`checks.${k}(${P(v, k)})`);
+      else if (k === 'required') {
+        if (kind === 'items' && v !== false) out.push(`checks.someItems(${P(v, k)})`);
+        else if (kind === 'field' && isExpr(v)) out.push(`checks.required(${P(v, k)})`);
+      } else out.push(`checks.${k}(${P(v, k)})`);
     }
     for (const r of c.rules ?? [])
       out.push(
