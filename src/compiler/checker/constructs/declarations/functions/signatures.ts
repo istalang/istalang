@@ -34,7 +34,6 @@ import {
   writtenByReference,
 } from '../../../../syntax/expressions/closures/parameters.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
-import { awaits } from '../../../../syntax/tokens/words/qualifiers.ts';
 import { lastName } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { NamedType, TypeNode } from '../../../../syntax/types/index.ts';
@@ -48,7 +47,7 @@ import {
   packRestSlot,
   type RestSlot,
 } from '../../../types/type/functions/function-types.ts';
-import { awaitedOf } from '../../../types/type/functions/futures.ts';
+import { bodyValueOf } from '../../../types/type/functions/futures.ts';
 import {
   byReference,
   byValueWith,
@@ -383,8 +382,5 @@ export function declaredBodyResult(
   if (declaration.returnType === undefined) {
     return undefined;
   }
-  const declared = resolve(declaration.returnType);
-  return awaits(declaration.qualifiers)
-    ? (awaitedOf(checker, declared)?.value ?? declared)
-    : declared;
+  return bodyValueOf(checker, declaration.qualifiers, resolve(declaration.returnType));
 }

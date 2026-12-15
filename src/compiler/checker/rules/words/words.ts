@@ -6,8 +6,9 @@
  * flow, for changes a summary doesn't follow.
  *
  * - **A declared function** (a local `fn` too) writes its words: a plain parameter kept is an error
- *   offering `esc` or a `clone`, a word it never needs a warning. A function value kept or given in
- *   the result is called after the call, so it needs `esc` too (rule 4).
+ *   offering `esc` or a `clone`, a word it never needs a warning. A value that may be a function
+ *   (`mayBeFunction`, a union with one among its members too) kept or given in the result may be
+ *   called after the call, so it needs `esc` too (rule 4).
  * - **A rest parameter** writes no word, its items taking theirs from its pack (§6.4), so one it
  *   keeps keeps a `clone`, where the value may hold an unbounded node; a pack only handed on as
  *   one, spread or filling a callee's pack, passes each item as its words say (pack-forwards.ts).
@@ -39,8 +40,9 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { CheckedFunction } from '../../surface/body/checked-function.ts';
 import { referenceParameters } from '../../surface/flow/flow-graph.ts';
 import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
+import { bodyValueOf } from '../../types/type/functions/futures.ts';
 import type { ByValue } from '../../types/type/functions/passing.ts';
-import { type WordsTaken, wordsTakenBy } from '../../types/type/functions/words-taken.ts';
+import { mayBeFunction, wordsTakenBy } from '../../types/type/functions/words-taken.ts';
 import type { Type } from '../../types/type/index.ts';
 import { bodyFlowOf, codeBodiesOf, codeFlowsOf } from '../flow/function-code.ts';
 import { nestedFlowsOf } from '../lends/closure-writes.ts';
@@ -56,12 +58,14 @@ import { forwardsPackOnly } from './pack-forwards.ts';
 
 type WordsLifetimes = Pick<
   Lifetimes,
-  'summaryOf' | 'summaryAt' | 'closureSummaryOf' | 'followsCopiesOf'
+  'summaryOf' | 'summaryAt' | 'closureSummaryOf' | 'followsCopiesOf' | 'holdsClosure'
 >;
 
 /** A function whose words are checked: its parameters, what it does, and its flow if it has code. */
 interface Subject {
   readonly parameters: readonly NestedParameter[];
+  /** What its call gives: its result, or what the future an async one's call gives settles with. */
+  readonly given: Type;
   readonly summary: Summary;
   readonly flow: FlowFunction | undefined;
   /** Whether it is a lambda, whose words are its expected type's (the banner). */
@@ -104,6 +108,7 @@ export class Words {
         ? undefined
         : {
             parameters: checker.parametersOf(declaration),
+            given: bodyValueOf(checker, declaration.qualifiers, checker.resultOf(declaration)),
             summary: this.#lifetimes.summaryOf(declaration),
             flow,
             isLambda: false,
@@ -158,14 +163,16 @@ export class Words {
     if (taken === 'none' || passing.kind !== 'value') {
       return [];
     }
-    const isFunction = taken === 'esc';
-    const knowsKeeps = this.#knowsKeeps(type, taken);
+    const onlyFunctions = taken === 'esc';
+    const mayCall = mayBeFunction(type);
+    const knowsKeeps = this.#knowsKeeps(type, mayCall);
     const escapes =
       knowsKeeps &&
-      (keepsParameter(summary, index) || (isFunction && givesParameter(summary, index)));
+      (keepsParameter(summary, index) ||
+        (mayCall && givesParameter(summary, index, this.#lifetimes.holdsClosure(subject.given))));
     const written = node.kind === 'Parameter' ? node.words : undefined;
     if (escapes && !passing.esc) {
-      const kept = this.#keptDiagnostic(subject, { name, index, type, isFunction });
+      const kept = this.#keptDiagnostic(subject, { name, index, type, mayCall });
       return kept === undefined ? [] : [kept(node.span)];
     }
     return warnsOf(subject, index, written)
@@ -175,7 +182,7 @@ export class Words {
           name,
           escapes,
           knowsKeeps,
-          isFunction,
+          onlyFunctions,
           written,
           passing,
         })
@@ -184,7 +191,7 @@ export class Words {
 
   /** The warnings for words `subject`'s parameter writes and its body never needs. */
   #unneededWords(subject: Subject, read: ParameterReading): readonly Diagnostic<AnchoredSpan>[] {
-    const { index, span, name, escapes, knowsKeeps, isFunction, written, passing } = read;
+    const { index, span, name, escapes, knowsKeeps, onlyFunctions, written, passing } = read;
     // A word the lambda's expected type gave, not one it wrote, is no word of its own to drop.
     const esc = passing.esc && (written?.esc ?? true);
     const mut = passing.mut && (written?.mut ?? true);
@@ -194,7 +201,7 @@ export class Words {
       unneeded.push(checkerDiagnostics.escNeverKept(span, name));
     }
     // `mut` on a function value is misplaced (types/written/written-words.ts), not unneeded.
-    if (mut && !isFunction && !this.#changes(subject, index)) {
+    if (mut && !onlyFunctions && !this.#changes(subject, index)) {
       unneeded.push(checkerDiagnostics.mutNeverChanged(span, name));
     }
     return unneeded;
@@ -208,14 +215,14 @@ export class Words {
   }
 
   /**
-   * Whether the summaries tell whether a parameter of `type` is kept (the banner): a function value,
-   * or a value that may hold an unbounded node. Any other value is one node with the handles it
-   * holds, so keeping one of those reads as keeping it, which no copy follows from.
+   * Whether the summaries tell whether a parameter of `type` is kept (the banner): one that may be
+   * a function value (`mayCall`), or a value that may hold an unbounded node. Any other value is
+   * one node with the handles it holds, so keeping one of those reads as keeping it, which no copy
+   * follows from.
    */
-  #knowsKeeps(type: Type, taken: WordsTaken): boolean {
+  #knowsKeeps(type: Type, mayCall: boolean): boolean {
     return (
-      this.#lifetimes.followsCopiesOf(type) &&
-      (taken === 'esc' || this.#relations.holdsUnbounded(type))
+      this.#lifetimes.followsCopiesOf(type) && (mayCall || this.#relations.holdsUnbounded(type))
     );
   }
 
@@ -226,14 +233,14 @@ export class Words {
       readonly name: string;
       readonly index: number;
       readonly type: Type;
-      readonly isFunction: boolean;
+      readonly mayCall: boolean;
     },
   ): ((span: AnchoredSpan) => Diagnostic<AnchoredSpan>) | undefined {
-    const { name, index, type, isFunction } = kept;
+    const { name, index, type, mayCall } = kept;
     if (subject.isLambda && !this.#relations.holdsUnbounded(type)) {
       return undefined;
     }
-    if (isFunction && !subject.isLambda) {
+    if (mayCall && !subject.isLambda) {
       return (span) => checkerDiagnostics.functionParameterEscapes(span, name);
     }
     const sites = subject.flow === undefined ? [] : this.#keepSites(subject.flow, index, subject);
@@ -293,9 +300,9 @@ function isDropped(flow: FlowFunction, index: number): boolean {
 
 function subjectOf(
   checked: CheckedFunction,
-  { summary, flow, isLambda }: Omit<Subject, 'parameters'>,
+  { summary, flow, isLambda }: Omit<Subject, 'parameters' | 'given'>,
 ): Subject {
-  return { parameters: checked.parameters, summary, flow, isLambda };
+  return { parameters: checked.parameters, given: checked.result, summary, flow, isLambda };
 }
 
 /**
@@ -319,7 +326,8 @@ interface ParameterReading {
   readonly escapes: boolean;
   /** Whether the summaries tell a keep of it (`#knowsKeeps`). */
   readonly knowsKeeps: boolean;
-  readonly isFunction: boolean;
+  /** Whether every value of it is a function, where a `mut` is misplaced, not unneeded. */
+  readonly onlyFunctions: boolean;
   readonly written: ParameterWords | undefined;
   readonly passing: ByValue;
 }
