@@ -7,6 +7,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { mainGives } from '../../../../stdlib/prelude/prelude.test-kit.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { diagnosedAt } from '../../../compile.test-kit.ts';
 import { decidedWordingsOf, reported } from '../../check.test-kit.ts';
@@ -83,6 +84,31 @@ describe('a test what narrowing proved of its parts decides', () => {
       'alwaysFalse',
     ]);
   });
+});
+
+describe('a test of a parameter bounded by traits alone', () => {
+  // A union meets a trait through a function of its own (§8.2): `Optional.default` and
+  // `Optional.fromJson` make `T?` `Default` and `Decodable`, so such a `T` may be a `String?`
+  // holding `none`.
+  const bounded = [
+    ['Default', 'fn isNone<T: Default>(x: T) -> Bool: x is None'],
+    [
+      'Decodable',
+      "import * as json from '/std/json'\nfn isNone<T: json.Decodable>(x: T) -> Bool: x is None",
+    ],
+  ] as const;
+
+  it.each(bounded)('decides nothing of a T: %s that an optional may be', (_, isNone) => {
+    expect(reported(isNone).codes).toEqual([]);
+  });
+
+  it.each(bounded)(
+    'runs a T: %s as its instantiation at an optional makes it',
+    async (_, isNone) => {
+      const body = 'const v: String? = none\nif isNone<String?>(v): 1 else: 0';
+      expect(await mainGives('Int', body, isNone)).toBe(1);
+    },
+  );
 });
 
 describe('a condition holding a literal', () => {

@@ -85,6 +85,15 @@ describe("Rule 1: each form's values", () => {
   it('reads T & any(C), for a T: C, as T', () => {
     expect(met('U', 'any(Show)')).toBe('U');
   });
+
+  it('reads a T: C as sharing values with a type not meeting C, which a union holding it may meet', () => {
+    // A union meets a trait through a function of its own (§8.2): `Optional.default` makes `T?`
+    // `Default`, so `none` is a value of a `T: Default` that is a `String?`.
+    expect(areDisjoint(named('U'), noneType, rules).kind).toBe('no');
+    expect(areDisjoint(named('U'), stringType, rules).kind).toBe('no');
+    expect(typeText(differenceOf(named('U'), noneType, rules))).toBe('U - None');
+    expect(below('U', 'any(Show)')).toBe('yes');
+  });
 });
 
 function booleanPoints(width: number): readonly Type[] {

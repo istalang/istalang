@@ -183,10 +183,11 @@ class EmptinessQuestion implements Question {
     const concretePos = pos.filter((atom) => !isOpaque(atom));
     const concreteNeg = neg.filter((atom) => !isOpaque(atom));
     // Traits bound an open set (Rule 13), below no concrete type: they decide only against an
-    // `any` type or met with a concrete atom, a member parameter's union among them. Unions merging
-    // `T | None` while `T`'s bounds are resolved never ask them.
+    // `any` type, or a member parameter's union. Never against a concrete atom alone: a union meets
+    // a trait through a function of its own (§8.2), so a `T: Default` may be a `String?`, holding
+    // `none`, which meets no `Default` itself. Unions merging `T | None` while `T`'s bounds are
+    // resolved never ask them.
     const traitsDecide =
-      concretePos.length > 0 ||
       neg.some((atom) => atom.kind === 'any') ||
       pos.some(
         (atom) => atom.kind === 'parameter' && unionStoodFor(atom, this.rules) !== undefined,
