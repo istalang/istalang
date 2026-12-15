@@ -1,0 +1,106 @@
+# A repeat's view: a list's rows, each with its own view.
+#
+# - A row's view is built as its row is made: the list hands it each new row (list.ista), so
+#   nothing reads a row before its view binds it. The views are kept by row, in a memo the
+#   repeat's evaluation prunes to the rows it shows.
+
+import failing, hidden, orNone, shownErrors from './_drawing'
+import Check from './checks'
+import List, ListRow, RowsFrom from './list'
+import FormNode, Shown from './model'
+import Drawn, Label, Place, toFn, toValue, View from './place'
+import FormEvent, Node, ParentUi, RepeatWidget, Row from './tree'
+import Recompute from './views'
+
+# A repeat: a list's rows, each with its own view.
+struct RepeatView<R: FormNode & Inert>:
+  key: String
+  parent: (inert fn() -> ParentUi)? = none
+  when: (inert fn() -> Bool)? = none
+  list: List<R>
+  hide: Shown? = none
+  widget: inert fn() -> RepeatWidget
+  label: Label? = none
+  checks: Array<Check<Array<String>>> = [] # on its rows' keys: how many rows it has
+  canAdd: Bool = true # false: editableCount false, or computed rows
+  rows: (inert fn() -> Array<R.Seen>)? = none # a default, or computed rows
+  computedRows: Bool = false # rows always follow `rows`, read-only
+  rowKey: (inert fn(R.Seen) -> String?)? = none
+  recomputeUntil: Recompute = Recompute.AnyEdit
+  item: inert fn(R, String, Place) -> View # a row's view, from its node and key
+
+# A row and the view built for it.
+struct _RowView<R> { row: ListRow<R>, view: View }
+
+fn build<R: FormNode & Inert>(esc self: RepeatView<R>, at: Place) -> View:
+  const here = at.within(self.when, self.hide)
+  match self.rows:
+    case None: ()
+    case rows: {
+      const from: RowsFrom<R.Seen> = if self.computedRows:
+        RowsFrom.Always(rows, self.rowKey)
+      else:
+        RowsFrom.Default(rows, self.rowKey, follow: self.recomputeUntil == Recompute.RowsEdited)
+      self.list.derive(from)
+    }
+  const built = new Shared<Array<_RowView<R>>>{value: []}
+  self.list.bind(
+    fn row: built->value.push(
+      _RowView{row, view: (self.item)(row.node, row.key, here)}
+    )
+  )
+  # The views of the rows shown, each built as its row was made.
+  fn rowViews() -> Array<_RowView<R>>:
+    let views: Array<_RowView<R>> = []
+    for row in self.list.rows.read():
+      if built->value.filter(fn b: b.row == row).at(0) is _RowView<R> as each:
+        views.push(each)
+    built->value = views
+    views
+
+  fn draw() -> Drawn:
+    if not here.visible.read(): return hidden
+    const views = rowViews()
+    let rows: Array<Row> = []
+    let valid = true
+    for each in views: {
+      const drawn = each.view.drawn.read()
+      valid = valid and drawn.valid
+      if drawn.nodes.at(0) is Node as first:
+        rows.push(Row{key: each.row.key, node: first})
+    }
+    const keys = [for each in views: each.row.key]
+    const unique = [for i in 0..keys.length(): keys.indexOf(keys[i]) == i].every(fn first: first)
+    const duplicates: Array<String> = if unique: []
+    else: ["Duplicate row keys"]
+    const errors = [...failing(self.checks, keys), ...duplicates]
+    Drawn{
+      nodes: [
+        Node.Repeat(
+          key: self.key
+          widget: self.widget()
+          parent: orNone(self.parent)
+          label: orNone(self.label?.toFn())
+          rows: rows
+          canAdd: self.canAdd
+          errors: shownErrors(errors, self.list.entered.read().edited, here)
+        )
+      ]
+      valid: valid and errors.length() == 0
+    }
+
+  fn route(event: FormEvent) -> Bool:
+    match event:
+      case AddRow(key) if key == self.key: {
+        if self.canAdd and here.visible.read(): self.list.add()
+        true
+      }
+      case RemoveRow(key, row) if key == self.key: {
+        if self.canAdd and here.visible.read():
+          self.list.remove(row)
+        true
+      }
+      case _:
+        here.visible.read() and rowViews().some(fn each: each.view.route(event))
+
+  View{drawn: here.graph.computed(draw), route}

@@ -2,8 +2,9 @@
 #
 # A check is a plain function of the value, and its bounds are functions over the view's scope,
 # read when the check runs inside the node's evaluation: so a bound's reads are tracked with the
-# node's, and nothing here waits. The generator adds answered() to every stored field without a
-# default or computed value; required() is the schema's `required`: non-empty.
+# node's, and nothing here waits. Presence isn't a check: a field's own read refuses it unanswered,
+# and its view shows "Required" (_drawing.ista). required() is a conditional `required` over an
+# optional field, holding while `on` does; someItems() is a repeat's `required`: a row at least.
 
 import * as regex from '/std/regex'
 import replaceAll from '/std/strings'
@@ -12,13 +13,8 @@ type Check<T> = inert fn(T?) -> String?
 
 enum Format { Email, Uri, Uuid }
 
-fn answered<T>() -> Check<T>:
-  fn v: if v == none: "Required" else: none
-
-fn required(esc on: inert fn() -> Bool) -> Check<String>:
-  fn v: {
-    if on() and (v == none or v == ""): "Required" else: none
-  }
+fn required<T>(esc on: inert fn() -> Bool) -> Check<T>:
+  fn v: if on() and v == none: "Required" else: none
 
 fn someItems<T>(esc on: inert fn() -> Bool) -> Check<Array<T>>:
   fn v: if on() and (v?.length() ?? 0) == 0: "Required" else: none
