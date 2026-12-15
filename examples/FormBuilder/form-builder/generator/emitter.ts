@@ -193,11 +193,11 @@ export class Emitter {
     return `[\n  ${items.map((i) => indent(i, 2)).join(',\n  ')},\n]`;
   }
 
-  /** A view struct built at `at`, its fields one per line. */
-  built(name: string, fields: [string, string | undefined][]): string {
+  /** A view node (`ViewNode`), its fields one per line. */
+  node(name: string, fields: [string, string | undefined][]): string {
     this.uses.name(name);
     const fs = fields.filter(([, v]) => v !== undefined) as [string, string][];
-    return `${name}{\n  ${fs.map(([k, v]) => `${k}: ${indent(v, 2)}`).join(',\n  ')},\n}.build(at)`;
+    return `${name}{\n  ${fs.map(([k, v]) => `${k}: ${indent(v, 2)}`).join(',\n  ')},\n}`;
   }
 
   /** The common fields of a view struct: its key, its parent's ui and its `when`. */

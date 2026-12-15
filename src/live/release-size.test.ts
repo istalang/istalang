@@ -22,6 +22,10 @@
  * supplier's `notes`, an optional `Field<String?>` since its `required` is conditional, whose view,
  * read and value instances fold with no `String` one's. A view's props taking a constant or a
  * closure (`Expr`, hosted-apps P10), each read testing which: 511,969 raw and 54,834 brotli bytes.
+ * A form's view declared as nodes, built eagerly in one large entry (hosted-apps P11b), with its
+ * registers sharing names where they never hold values at once (codegen/registers/names.ts):
+ * 505,177 raw and 52,441 brotli bytes, where without the sharing the one entry's hundreds of
+ * two-letter names took it to 56,835 brotli bytes.
  */
 
 import { brotliCompressSync } from 'node:zlib';
@@ -31,7 +35,7 @@ import { releaseModule } from '../codegen/build/built-module.ts';
 import { supplierDemo } from './bench-programs.test-kit.ts';
 
 /** The last measured size, rounded up: raw and brotli bytes of `supplierForm`'s release module. */
-const limits = { raw: 512_000, brotli: 55_000 };
+const limits = { raw: 506_000, brotli: 53_000 };
 
 it('the supplier form built for release alone stays within its size budget', {
   timeout: slowTestTimeout,

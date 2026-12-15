@@ -80,10 +80,10 @@ export class ViewGen {
     const key = this.emit.key(rowKeys);
     switch (n.node) {
       case 'layout': {
-        const children = (n.children ?? []).map(
-          (c: ReadNode) => `fn(at): ${this.view(c, sc, env, root, rowKeys, n.widget)}`,
+        const children = (n.children ?? []).map((c: ReadNode) =>
+          this.view(c, sc, env, root, rowKeys, n.widget),
         );
-        return this.emit.built('LayoutView', [
+        return this.emit.node('LayoutView', [
           ...this.emit.common(sc, n, key, parentWidget),
           ['widget', this.emit.widget(sc, n.widget, n.ui)],
           ['label', n.label === undefined ? undefined : this.emit.prop(sc, n.label)],
@@ -100,7 +100,7 @@ export class ViewGen {
         if (field && node?.k === 'field' && node.local) field += '.node';
         const valueType = this.fieldValueType(n, target);
         const defaultLit = isFloat(valueType) ? litFloat : lit;
-        return this.emit.built('FieldView', [
+        return this.emit.node('FieldView', [
           ...this.emit.common(sc, n, key, parentWidget),
           ['field', field],
           ['hide', node && !writesTag && isHidden(node) ? `${target!.expr}.shown` : undefined],
@@ -127,19 +127,19 @@ export class ViewGen {
         const rowKeysIn = [...rowKeys, rowVar];
         let itemFn: string;
         if (l.row!.k === 'mount') {
-          itemFn = `fn(${r}, ${rowVar}, at): ${this.mount(item, sc, rowKeysIn, `${r}.fields`)}`;
+          itemFn = `fn(${r}, ${rowVar}): ${this.mount(item, sc, rowKeysIn, `${r}.fields`)}`;
         } else if (l.row!.k === 'field') {
           const inner: Scope = { lazy: new Map(sc.lazy).set(n.as, `${r}.scope()`) };
           const innerEnv = new Map(env).set(n.as, { node: l.row!, expr: r, canon });
-          itemFn = `fn(${r}, ${rowVar}, at): ${this.view(item, inner, innerEnv, root, rowKeysIn, n.widget)}`;
+          itemFn = `fn(${r}, ${rowVar}): ${this.view(item, inner, innerEnv, root, rowKeysIn, n.widget)}`;
         } else {
           const innerEnv = new Map(env).set(n.as, { node: l.row!, expr: r, canon });
           const body = this.view(item, sc, innerEnv, root, rowKeysIn, n.widget);
-          itemFn = `fn(${r}, ${rowVar}, at): {\n  const ${n.as} = ${r}.scope()\n  ${indent(body, 2)}\n}`;
+          itemFn = `fn(${r}, ${rowVar}): {\n  const ${n.as} = ${r}.scope()\n  ${indent(body, 2)}\n}`;
         }
         const editable = n.editableCount !== false && n.computed === undefined;
         const rows = n.computed === undefined ? n.default : { expr: n.computed };
-        return this.emit.built('RepeatView', [
+        return this.emit.node('RepeatView', [
           ...this.emit.common(sc, n, key, parentWidget),
           ['list', this.unhidden(l, expr)],
           ['hide', isHidden(l) ? `${expr}.shown` : undefined],
@@ -173,10 +173,10 @@ export class ViewGen {
           });
           const body = this.view(c.body, sc, innerEnv, root, rowKeys, n.widget);
           this.uses.name('CaseView');
-          return `${id}: CaseView{label: ${this.emit.prop(sc, c.label)}, body: fn(at): {\n  const ${n.as} = ${caseExpr}.scope()\n  ${indent(body, 2)}\n}}`;
+          return `${id}: CaseView{label: ${this.emit.prop(sc, c.label)}, body: {\n  const ${n.as} = ${caseExpr}.scope()\n  ${indent(body, 2)}\n}}`;
         });
         const checks = this.emit.checks(sc, n, 'rules');
-        return this.emit.built('VariantView', [
+        return this.emit.node('VariantView', [
           ...this.emit.common(sc, n, key, parentWidget),
           ['variant', vexpr],
           ['hide', isHidden(v) ? `${expr}.shown` : undefined],
@@ -190,7 +190,7 @@ export class ViewGen {
       }
       case 'ref': {
         const { node, expr } = this.access(n.path, env, root);
-        return this.emit.built('DynamicView', [
+        return this.emit.node('DynamicView', [
           ...this.emit.common(sc, n, key, parentWidget),
           ['value', this.unhidden(node, expr)],
           ['hide', isHidden(node) ? `${expr}.shown` : undefined],
@@ -203,8 +203,9 @@ export class ViewGen {
   }
 
   /**
-   * A mounted form: its own view, built at the mount's place with its own scope. Its params are
-   * read as its expressions read them, so they track what the mount's expressions read.
+   * A mounted form: its own view with its own scope, inside a `MountView` when its `when` or hiding
+   * gives it a place of its own. Its params are read as its expressions read them, so they track
+   * what the mount's expressions read.
    */
   mount(n: ReadNode, sc: Scope, rowKeys: string[], model: string, hide?: string): string {
     const key = this.emit.key(rowKeys);
@@ -223,11 +224,13 @@ export class ViewGen {
         ? paramsType
         : `${paramsType}{${params}}`;
     const viewFn = local ? `${prefix}View` : `${prefix}.view`;
-    const at =
-      n.when || hide
-        ? `at.within(${n.when ? this.emit.close(sc, n.when) : 'none'}, ${hide ?? 'none'})`
-        : 'at';
-    return `${viewFn}(${at}, ${model}, ${ctxType}{user: ctx.user, paramsFrom: ${this.emit.close(sc, paramsVal)}}, ${key})`;
+    const view = `${viewFn}(${model}, ${ctxType}{user: ctx.user, paramsFrom: ${this.emit.close(sc, paramsVal)}}, ${key})`;
+    if (!n.when && !hide) return view;
+    return this.emit.node('MountView', [
+      ['when', n.when ? this.emit.close(sc, n.when) : undefined],
+      ['hide', hide],
+      ['view', view],
+    ]);
   }
 
   options(sc: Scope, n: ReadNode, valueType: string): string {

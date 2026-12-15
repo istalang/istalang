@@ -10,7 +10,7 @@ import Graph from '/pkg/form-builder/computed/computed'
 import Form, Problems, User from '/pkg/form-builder/forms/form'
 import List from '/pkg/form-builder/forms/list'
 import Field, Group, Hidden, Variant from '/pkg/form-builder/forms/model'
-import Place, View from '/pkg/form-builder/forms/place'
+import ViewNode from '/pkg/form-builder/forms/place'
 import RepeatView from '/pkg/form-builder/forms/repeat-views'
 import CaseView, VariantView from '/pkg/form-builder/forms/variant-views'
 import Choice, FieldView, LayoutView, Options from '/pkg/form-builder/forms/views'
@@ -45,7 +45,7 @@ type OrderPaymentCases = {
   wire: Group<{ iban: Field<String> }>
 }
 
-fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
+fn orderView(m: OrderModel, ctx: OrderCtx) -> ViewNode:
   const data = Group{fields: m}.scope()
   LayoutView{
     key: "n1"
@@ -59,7 +59,7 @@ fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
       )
     ]
     children: [
-      fn at: FieldView{
+      FieldView{
         key: "n2"
         field: m.country
         widget: FieldWidget.Select(none)
@@ -86,8 +86,8 @@ fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
           ]
           resolve: fn(): geo.countries(ctx.params.region).some(fn c: c.id == data.country)
         )
-      }.build(at)
-      fn at: FieldView{
+      }
+      FieldView{
         key: "n3"
         when: fn(): data.country != none
         field: m.city.node
@@ -104,28 +104,28 @@ fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
           ]
           resolve: fn(): geo.cities(data.country ?? "").some(fn c: c.id == data.city)
         )
-      }.build(at)
-      fn at: RepeatView{
+      }
+      RepeatView{
         key: "n4"
         list: m.items
         widget: RepeatWidget.Table(none)
         label: "Items"
         checks: [checks.minItems(1)]
         canAdd: true
-        item: fn(r1, row1, at): {
+        item: fn(r1, row1): {
           const item = r1.scope()
           LayoutView{
             key: `n5@${row1}`
             widget: LayoutWidget.Tablerow
             children: [
-              fn at: FieldView{
+              FieldView{
                 key: `n6@${row1}`
                 field: r1.fields.sku
                 widget: FieldWidget.Input(none)
                 kind: ValueKind.Text
                 label: "SKU"
-              }.build(at)
-              fn at: FieldView{
+              }
+              FieldView{
                 key: `n7@${row1}`
                 parent: ParentUi.Tablerow(80)
                 field: r1.fields.qty
@@ -133,19 +133,19 @@ fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
                 kind: ValueKind.Integer
                 label: "Qty"
                 checks: [checks.min(1)]
-              }.build(at)
+              }
             ]
-          }.build(at)
+          }
         }
-      }.build(at)
-      fn at: FieldView{
+      }
+      FieldView{
         key: "n8"
         widget: FieldWidget.Input(none)
         kind: ValueKind.Integer
         label: "Total quantity"
         value: fn(): logic.totalQty(data.items)
-      }.build(at)
-      fn at: VariantView{
+      }
+      VariantView{
         key: "n9"
         variant: m.payment
         widget: VariantWidget.Inline
@@ -153,7 +153,7 @@ fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
         cases: struct{
           card: CaseView{
             label: "Credit card"
-            body: fn at: {
+            body: {
               const p = m.payment.cases.card.scope()
               FieldView{
                 key: "n10"
@@ -162,12 +162,12 @@ fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
                 kind: ValueKind.Text
                 label: "Last 4 digits"
                 checks: [checks.pattern("^[0-9]{4}$")]
-              }.build(at)
+              }
             }
           }
           wire: CaseView{
             label: "Bank transfer"
-            body: fn at: {
+            body: {
               const p = m.payment.cases.wire.scope()
               FieldView{
                 key: "n11"
@@ -175,12 +175,12 @@ fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
                 widget: FieldWidget.Input(none)
                 kind: ValueKind.Text
                 label: "IBAN"
-              }.build(at)
+              }
             }
           }
         }
-      }.build(at)
-      fn at: FieldView{
+      }
+      FieldView{
         key: "n12"
         when: fn(): logic.totalQty(data.items) > 100
         field: m.note.node
@@ -190,9 +190,9 @@ fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
         )
         kind: ValueKind.Text
         label: "Delivery note"
-      }.build(at)
+      }
     ]
-  }.build(at)
+  }
 
 # The form on a graph of its own.
 fn openOrder(params: OrderParams, user: User) -> Form<OrderModel>:
@@ -201,7 +201,7 @@ fn openOrder(params: OrderParams, user: User) -> Form<OrderModel>:
   Form.open(
     graph
     model
-    fn at: orderView(at, model.fields, OrderCtx{params, user})
+    orderView(model.fields, OrderCtx{params, user})
   )
 
 # ═══════════ The entry points its hosts start ═══════════

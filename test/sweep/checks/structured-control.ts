@@ -19,7 +19,11 @@ function structuredHeld(_: undefined, { subject }: { readonly subject: ProgramSu
   definition.functions.forEach((entry, index) => {
     if (entry.kind === 'code' && !runsOnFrames(entry) && controlFlowOf(entry).loops.reducible) {
       structured += 1;
-      if (emittedFunction(definition, index)?.lines.some((line) => line.includes('switch (pc)'))) {
+      if (
+        emittedFunction(definition, index, 'indexed')?.lines.some((line) =>
+          line.includes('switch (pc)'),
+        )
+      ) {
         jumping.push(entry.name);
       }
     }

@@ -3,13 +3,13 @@
 #
 # - A view binds its scope when built: each expression is a closure over the scope's variables,
 #   so no view takes a scope parameter, and a mounted form, a repeat's row or a variant's case is
-#   built with its own scope by generated code, never moved into by a view of its own.
+#   declared with its own scope by generated code, never moved into by a view of its own.
 
 import * as json, Decodable, Encodable from '/std/json'
 import Source, Thunk from '../computed/computed'
 import Check from './checks'
 import Dynamic, Field, FormSnapshot, Shown from './model'
-import Drawn, Expr, Place, toValue, View from './place'
+import Drawn, Expr, Place, toValue, View, ViewNode from './place'
 import FieldWidget, FormEvent, LayoutWidget, Node, Option, ParentUi, ValueKind from './tree'
 import (
   bindDerivation, derivation, failing, fieldErrors, hidden, orNone
@@ -134,11 +134,11 @@ struct LayoutView:
   widget: Expr<LayoutWidget>
   label: Expr<String>? = none # control layouts only
   checks: Array<Check<Unit>> = [] # rules; an `errors` layout shows only these
-  children: Array<inert fn(Place) -> View> = []
+  children: Array<ViewNode> = []
 
 fn build(self: LayoutView, at: Place) -> View:
   const here = at.within(self.when, none)
-  const children = [for child in self.children: child(here)]
+  const children = [for child in self.children: child.build(here)]
   fn draw() -> Drawn:
     if not here.visible.read(): return hidden
     let nodes: Array<Node> = []
@@ -167,6 +167,15 @@ fn build(self: LayoutView, at: Place) -> View:
     drawn: here.graph.computed(draw)
     route: fn event: children.some(fn child: child.route(event))
   }
+
+# A mounted form the form names: its own view, shown where `when` holds, writing `hide`.
+struct MountView:
+  when: Thunk<Bool>? = none
+  hide: Shown? = none
+  view: ViewNode
+
+fn build(esc self: MountView, at: Place) -> View:
+  self.view.build(at.within(self.when, self.hide))
 
 # A mounted form chosen at run time. The host runs its compiled module as an instance of its own,
 # which validates its data, and sends that data, JSON, as a Set to the mount's key; until then the
