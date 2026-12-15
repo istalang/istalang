@@ -65,7 +65,7 @@ async function started(
 ): Promise<Advanced> {
   const { tables } = program;
   const passed = request.arguments ?? [];
-  const start = startOf(tables, request.function, passed.length);
+  const start = startOf(tables, request.function, { count: passed.length, runs: 'run' });
   const logs: LogRecord[] = [];
   const run = world.liveRun(program, name, (record) => logs.push(record), request);
   try {

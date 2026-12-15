@@ -5,8 +5,9 @@
  *
  * - A host starts a function with a body of its own, declared on no type, and no type parameters,
  *   since it can name no type, taking every argument by value, since it can hand over no reference.
- * - It starts live or simple code only, which runs in memory: ista code runs in an instance, a
- *   context live code calls (§17.1).
+ * - Live or simple code it starts as a run of its own, in memory. Ista code runs in an instance, so
+ *   a host calls it into a context by key, as live code does (§17.1, §17.3); which of the two a start
+ *   is, its target's mode says (definition/tables/run-tables.ts `callsIntoContext`).
  * - `main` is one that is async and takes nothing, so a host starts it with nothing to give: live
  *   code, which opens what persists.
  */
@@ -31,7 +32,6 @@ export interface StartShape {
 export function isStartable(shape: StartShape): boolean {
   return (
     shape.hasBody &&
-    !shape.isIsta &&
     !shape.isStatic &&
     !shape.isGeneric &&
     shape.parameters.every(({ reference }) => !reference)
@@ -40,5 +40,5 @@ export function isStartable(shape: StartShape): boolean {
 
 /** Whether a function of `shape` may be the program's `main`. */
 export function isMainShaped(shape: StartShape): boolean {
-  return isStartable(shape) && shape.awaits && shape.parameters.length === 0;
+  return isStartable(shape) && !shape.isIsta && shape.awaits && shape.parameters.length === 0;
 }

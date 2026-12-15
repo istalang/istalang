@@ -5,9 +5,9 @@
  * reads of any outcome is JSON by the function's declared result.
  *
  * - Startable: a top-level function the rule of what a host may start admits
- *   (foundation/language/starts.ts), or a top-level constant holding a sendable lambda (§6.4),
- *   whose parameters can be read from JSON and whose outcome written. Its kind is its head's, a
- *   lambda's the checker's, so ista code, which a host never starts, gets no entry.
+ *   (foundation/language/starts.ts), or a top-level constant holding a lambda, whose parameters can
+ *   be read from JSON and whose outcome written. Ista code is startable too, a host calling it into
+ *   a context (§17.3); its entry wraps it alike, the future it gives being ista's.
  *   Anything else simply isn't startable.
  * - A start entry wraps the function (ir-first design, decision 7): it takes each argument as
  *   `Json` and decodes it, so JSON that doesn't fit fails the host's start before the function
@@ -56,6 +56,8 @@ export interface Startable {
   readonly outcome: Type;
   /** Whether it is async, giving a future of its outcome. */
   readonly awaits: boolean;
+  /** Whether it is ista code, whose future is ista's, which a host calls into a context. */
+  readonly isIsta: boolean;
   /** The codec writing its outcome, which the runtime calls the moment it settles. */
   readonly encoder: ClosedCall;
 }
@@ -103,6 +105,7 @@ function functionStartable(
         parameters: parameters.map(({ type }) => type),
         outcome,
         awaits: awaits(declaration.qualifiers),
+        isIsta: shape.isIsta,
       });
 }
 
@@ -136,6 +139,7 @@ function lambdaStartable(
     parameters: signature.parameters.map(({ type: each }) => each),
     outcome: shape.awaits ? outcomeOf(checker, signature.result) : signature.result,
     awaits: shape.awaits,
+    isIsta: shape.isIsta,
   });
 }
 
@@ -174,8 +178,9 @@ function crossing(
 
 /** Lists `startable` among what a host may start; the key it goes by. */
 export function listStart(lowering: Lowering, startable: Startable): string {
-  const { target, key, encoder } = startable;
-  lowering.tables.startIndex(target, { key, encoder, entry: targetEntry(lowering, target) });
+  const { target, key, encoder, isIsta } = startable;
+  const entry = targetEntry(lowering, target);
+  lowering.tables.startIndex(target, { key, encoder, entry, runs: isIsta ? 'context' : 'run' });
   return key;
 }
 
@@ -187,7 +192,7 @@ export function startEntry(lowering: Lowering, startable: Startable): CodeFuncti
   const header = tables.declarationHeader(target);
   const future = checker.wellKnownType(wellKnown.future, [
     outcome,
-    kindType(checker.typeRules, 'live'),
+    kindType(checker.typeRules, startable.isIsta ? 'ista' : 'live'),
   ]);
   // A start takes no type parameters: the empty substitution is its one instance's.
   const given = tables.declared.concreteIn(
