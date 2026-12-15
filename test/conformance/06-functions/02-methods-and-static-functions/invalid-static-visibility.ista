@@ -1,0 +1,14 @@
+# A static function is visible where a function would be (§6.2): declared in the calling module, in
+# the module of its type or in a module the caller imports (the prelude's are every module's); one
+# declared in a module the caller doesn't import is not (5104).
+
+import Point from './static-visibility-point'
+import helper from './static-visibility-imported'
+
+fn Point.zero() -> Point: Point{x: 0}
+
+fn own() -> Point: Point.zero()
+fn typesModule() -> Point: Point.unit()
+fn imported() -> Point: Point.half()
+fn unimported() -> Point: Point.hidden()
+#~^ 5104 `Point.hidden()`
