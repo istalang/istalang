@@ -1,0 +1,84 @@
+#@ spec: §11.2
+# Variants are declared in parentheses, called and named as values as functions are, and taken apart
+# by call patterns (§5.3, §11.2): a default among the fields, `Ok(v)` building `value`, a defaulted
+# field left to its default, a call's extra arguments going into the rest field, a variant named as
+# a function value qualified or bare, `case Ok(v)` binding the value, a bare variant pattern matching
+# any value of it, `case Expired()` matching `Expired`, `case List()` matching any `List`, and
+# `Expired()` being `Expired`.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+enum V { R(by: String, reason: String = "") }
+fn declaredInParentheses() -> String:
+  match V.R("x"):
+    case R(by, reason): by + reason
+
+fn built(v: Int) -> Result<Int>: Ok(v)
+fn okBuildsValue() -> Int:
+  match built(4):
+    case Ok(value): value
+    case _: 0
+
+enum Verdict:
+  Approved
+  Rejected(by: String, reason: String = "no reason given")
+
+fn defaultedField() -> String:
+  match Verdict.Rejected(by: "x"):
+    case Rejected(_, reason): reason
+    case _: ""
+
+enum Node:
+  Leaf
+  Group(title: String, ...children: Array<Node>)
+
+fn restField() -> Int:
+  match Node.Group("t", Node.Leaf, Node.Leaf):
+    case Group(_, ...children): children.length()
+    case _: 0
+
+fn qualifiedAsAValue() -> Bool:
+  const rs: Array<Result<Int>> = [1, 2].map(Result.Ok)
+  rs == [Ok(1), Ok(2)]
+
+fn bareAsAValue() -> Bool:
+  const f: fn(Int) -> Result<Int> = Ok
+  f(5) == Ok(5)
+
+fn callPatternBinds() -> Int:
+  const r: Result<Int> = Ok(7)
+  match r:
+    case Ok(v): v
+    case Err(_): 0
+
+fn barePatternMatchesAny() -> Bool:
+  match Verdict.Rejected("x"):
+    case Rejected as r: r == Rejected("x")
+    case _: false
+
+enum Decision { Approved, Expired }
+fn emptyCallPattern() -> Int:
+  match Decision.Expired:
+    case Expired(): 1
+    case _: 0
+
+enum Bag { List(...items: Array<Int>), Empty }
+fn emptyCallPatternOfARest() -> Int:
+  match Bag.List(1, 2):
+    case List(): 1
+    case _: 0
+
+@Suite{"variant calls"}
+fn suite() -> Array<Test>: [
+  test("a variant declares its fields in parentheses, a default among them", fn(): assertEq(declaredInParentheses(), "x"))
+  test("Ok(v) builds Ok with value v", fn(): assertEq(okBuildsValue(), 4))
+  test("a call leaves a variant's defaulted field to its default", fn(): assertEq(defaultedField(), "no reason given"))
+  test("a call's arguments past the fixed fields go into the rest field", fn(): assertEq(restField(), 2))
+  test("a variant named as a value is a function", fn(): assertEq(qualifiedAsAValue(), true))
+  test("a bare variant is a function value where the expected result is its enum", fn(): assertEq(bareAsAValue(), true))
+  test("case Ok(v) binds v to the value", fn(): assertEq(callPatternBinds(), 7))
+  test("a bare variant with fields matches any of its values", fn(): assertEq(barePatternMatchesAny(), true))
+  test("case Expired() matches Expired", fn(): assertEq(emptyCallPattern(), 1))
+  test("case List() matches any List", fn(): assertEq(emptyCallPatternOfARest(), 1))
+  test("Expired() is Expired", fn(): assertEq(Decision.Expired() == Decision.Expired, true))
+]
