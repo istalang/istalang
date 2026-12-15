@@ -1,0 +1,23 @@
+# A spread (§3.1) takes the items an iterable's cursor gives: a range its ints, an array its
+# elements, a string its characters, a map its (key, value) entries; into a map literal, entries or
+# tuples, a later key's value winning.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+@Suite{"spreads"}
+fn suite() -> Array<Test>: [
+  test("takes the items of a range, then an item", fn(): {
+    assertEq([...0..3, 9], [0, 1, 2, 9])
+  })
+  test("takes the items of an array, a string and a map into an array", fn(): {
+    assertEq([...["x"], ..."ab", ...[for k, _ in ["m": 1]: k]], ["x", "a", "b", "m"])
+  })
+  test("takes a map's entries into an array", fn(): {
+    const entries: Array<(String, Int)> = [...["m": 1]]
+    assertEq(entries, [("m", 1)])
+  })
+  test("takes a map and tuples into a map", fn(): {
+    const merged: Map<String, Int> = ["a": 0, ...["b": 1], ...[("c", 2)], "a": 3]
+    assertEq(merged, ["a": 3, "b": 1, "c": 2])
+  })
+]

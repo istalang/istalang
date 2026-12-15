@@ -1,0 +1,125 @@
+# ; a test runs as the match taking its value apart; reports; where a test holds and where it
+# fails.
+
+import assertEq, Suite, Test, test from '/std/testing'
+import (a, b, optional, optional2, literal, literal2, union, union2, traitObject, traitObject2, genericInstanceEmptyingMeet, genericInstanceEmptyingMeet2, noneCase, noneCase2, elseNone, constantNone, notCase, rightSide, rightSide2, chainedComparison, holdingFailingBothNamesPresent, holdingFailingBothNamesPresent2, eachLaterElifElseReadWhat, narrowsChainedComparisonOperandComputedOnce, readsModuleConstantNarrowedWhereTested, readsModuleConstantNarrowedWhereTested2, keepsNameTestedNotNameShadowing, reachesLambdaBlockDeferredCallWritten, holds, reachesLambdaPostponedRightSideSettled, teachesEachPassFieldLoopOwn, runsChainWhoseLastTestNarrowing) from './narrowing-where-tests-hold-cases'
+
+@Suite{"narrowing-where-tests-hold"}
+fn suite() -> Array<Test>: [
+  test(
+    "an optional"
+    async fn(): assertEq(await optional(), "6none")
+  )
+  test(
+    "an optional (2)"
+    async fn(): assertEq(await optional2(), "6none")
+  )
+  test(
+    "a literal"
+    async fn(): assertEq(await literal(), "one2s")
+  )
+  test(
+    "a literal (2)"
+    async fn(): assertEq(await literal2(), "one2s")
+  )
+  test(
+    "a union"
+    async fn(): assertEq(await union(), "2s")
+  )
+  test(
+    "a union (2)"
+    async fn(): assertEq(await union2(), "2s")
+  )
+  test(
+    "a trait object"
+    async fn(): assertEq(await traitObject(), "2s")
+  )
+  test(
+    "a trait object (2)"
+    async fn(): assertEq(await traitObject2(), "2s")
+  )
+  test(
+    "a generic instance emptying the meet"
+    async fn(): assertEq(await genericInstanceEmptyingMeet(), "2other")
+  )
+  test(
+    "a generic instance emptying the meet (2)"
+    async fn(): assertEq(await genericInstanceEmptyingMeet2(), "2other")
+  )
+  test(
+    "!= none"
+    async fn(): assertEq(await noneCase(), "6")
+  )
+  test(
+    "none !="
+    async fn(): assertEq(await noneCase2(), "6")
+  )
+  test(
+    "the else of == none"
+    async fn(): assertEq(await elseNone(), "6")
+  )
+  test(
+    "== a constant of None"
+    async fn(): assertEq(await constantNone(), "6")
+  )
+  test(
+    "not"
+    async fn(): assertEq(await notCase(), "6")
+  )
+  test(
+    "the right side of and"
+    async fn(): assertEq(await rightSide(), "true")
+  )
+  test(
+    "the right side of or"
+    async fn(): assertEq(await rightSide2(), "false")
+  )
+  test(
+    "a chained comparison"
+    async fn(): assertEq(await chainedComparison(), "6")
+  )
+  test(
+    "and holding, or failing: both names present"
+    async fn(): assertEq(await holdingFailingBothNamesPresent(), "3")
+  )
+  test(
+    "and holding, or failing: both names present (2)"
+    async fn(): assertEq(await holdingFailingBothNamesPresent2(), "3")
+  )
+  test(
+    "each later elif and the else read what the tests before them leave"
+    async fn(): assertEq(await eachLaterElifElseReadWhat(), "2sfalse")
+  )
+  test(
+    "narrows a chained comparison operand computed once, held for its links"
+    async fn(): assertEq(await narrowsChainedComparisonOperandComputedOnce(), "small")
+  )
+  test(
+    "reads a module constant narrowed where tested, and as declared first"
+    async fn(): assertEq(await readsModuleConstantNarrowedWhereTested(), "45")
+  )
+  test(
+    "reads a module constant narrowed where tested, and narrowed first"
+    async fn(): assertEq(await readsModuleConstantNarrowedWhereTested2(), "54")
+  )
+  test(
+    "keeps to the name tested, not a name shadowing it"
+    async fn(): assertEq(await keepsNameTestedNotNameShadowing(), "s")
+  )
+  test(
+    "reaches a lambda, a block and a deferred call written where it holds"
+    async fn(): assertEq(await reachesLambdaBlockDeferredCallWritten(), "6 7 12")
+  )
+  test(
+    "reaches a lambda postponed in the right side of an and, settled after its condition"
+    async fn(): assertEq(await reachesLambdaPostponedRightSideSettled(), "6")
+  )
+  test(
+    "teaches each pass of a field loop its own outcome"
+    async fn(): assertEq(await teachesEachPassFieldLoopOwn(), "a=2,b=n")
+  )
+  test(
+    "runs a chain whose last test narrowing decides"
+    async fn(): assertEq(await runsChainWhoseLastTestNarrowing(), "ab")
+  )
+]

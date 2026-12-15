@@ -1,0 +1,7 @@
+# A namespace import names a module, not a function: calling it is reported.
+
+import * as other from './namespace-lib'
+
+# a namespace called as a function
+fn namespaceCalledFunction(): other()
+#~^ 5010 `other`

@@ -1,0 +1,8 @@
+# A member type parameter `T in U` takes no union of several members (spec §8.1).
+
+type Status = "draft" | "sent" | "failed"
+
+fn describeStatus<S in Status>(s: S) -> String: s
+
+fn bad(s: Status) -> String: describeStatus(s)
+#~^ 5130 `s`

@@ -1,0 +1,14 @@
+# A parameter's default gives its type, and a function's result type is inferred from its body
+# (spec §4.4).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn retry(times = 3) -> Int: times * 2
+
+fn inferred(): 4
+
+@Suite{"annotations"}
+fn suite() -> Array<Test>: [
+  test("a default gives a parameter's type", fn(): assertEq(retry() + retry(times: 1), 8))
+  test("a result type is inferred from the body", fn(): assertEq(inferred() + 1, 5))
+]

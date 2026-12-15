@@ -1,0 +1,228 @@
+# A pattern selecting several members of a union; match selectors; matching on unions and literal
+# types (§3, §5).
+
+enum First { Shared, OnlyFirst }
+
+enum Second { Shared, OnlySecond }
+
+type Status = "draft" | "sent" | "failed"
+
+struct Box<T> { value: T }
+
+# compiles `case Int` and `case 1` against `Int?`, and rejects removed `Some`
+fn oldSome(x: Int?) -> Int:
+  match x:
+  #~^ 5400 `x`
+    case Some(value): value
+    #~^ 4000 `Some`
+    case None: 0
+
+# matches bare variants through enum members, and requires qualification when ambiguous
+fn bad(x: First | Second) -> Int:
+  match x:
+    case Shared: 1
+    #~^ 5418 `Shared`
+    case _: 0
+
+# matches generic union members bare when unique, and with type arguments when several instantiate
+# the generic
+type Point = { x: Int, y: Int }
+
+struct Email { to: String }
+
+struct Sms { number: String }
+
+type Contact = Email | Sms
+
+enum Decision:
+  Approved(by: String)
+  Expired
+
+fn ambiguousGeneric(x: Box<Int> | Box<String>) -> Int:
+  match x:
+    case Box{value}: 1
+    #~^ 5418 `Box{value}`
+    case _: 0
+
+# selects shape members by field or alias, and reports an error when several member shapes have
+# the fields
+fn ambiguousShape(x: { id: Int, a: Int } | { id: Int, b: String }) -> Int:
+  match x:
+    case struct{id}: id
+    #~^ 5418 `struct{id}`
+    case _: 0
+
+# narrows the remaining type after unguarded cases only, and binds a union on `A | B as x`
+fn guardedDoesNotNarrow(x: Int?, flag: Bool) -> Int:
+  match x:
+    case None if flag: 0
+    case v: v + 1
+    #~^ 5016 `v + 1`
+
+# checks exhaustiveness on unions and literal unions without `case _`
+fn incomplete(s: Status) -> Int:
+  match s:
+  #~^ 5400 `s`
+    case "draft": 1
+    case "sent": 2
+
+fn incompleteUnion(x: Int | String | Bool) -> Int:
+  match x:
+  #~^ 5400 `x`
+    case Int: 1
+    case String: 2
+
+# tells a tuple pattern to name its member through an alias (B146)
+type Pair = (Int, String)
+
+fn tellsTuplePatternNameMemberThrough(x: Pair | (Int, Bool)) -> Int:
+  match x:
+    case (n, s): n
+    #~^ 5418 `(n, s)`
+    case _: 0
+
+# is refused once: it covers nothing, and the match reports nothing of what it leaves
+struct BoxInRefused<V> { v: V }
+
+fn refusedOnceCoversNothingMatchReports(x: BoxInRefused<Int> | BoxInRefused<String>) -> Int:
+  match x:
+    case BoxInRefused{v}: 1
+    #~^ 5418 `BoxInRefused{v}`
+    case _: 0
+
+struct BoxInRefused2<V> { v: V }
+
+fn refusedOnceCoversNothingMatchReports2(x: BoxInRefused2<Int> | BoxInRefused2<String>) -> Int:
+  match x:
+    case BoxInRefused2{v}: 1
+    #~^ 5418 `BoxInRefused2{v}`
+
+# a guarded case leaves its member to a l…
+enum EInGuarded { A, B(n: Int) }
+
+fn guardedCaseLeavesMember(x: EInGuarded | Int | String) -> Int:
+  match x:
+  #~^ 5400 `x`
+    case A: 1
+    case B(n) if n > 1: 2
+    case Int: 3
+
+# a case an earlier case repeats is unrea…
+enum EInCase { A, B }
+
+fn caseEarlierCaseRepeatsUnrea(x: EInCase) -> Int:
+  match x:
+    case A: 1
+    case B: 2
+    case A: 3
+    #~^ 5401 `A`
+    case _: 4
+    #~^ 5401 `_`
+
+# a guarded tuple case covers nothing, so…
+fn guardedTupleCaseCoversNothingSo(x: (Bool, Bool)) -> Int:
+  match x:
+  #~^ 5400 `x`
+    case (true, _) if false: 1
+    case (false, true): 2
+    case (_, false): 3
+
+# arrays with open tails are missing by l…
+fn arraysOpenTailsAreMissing(x: Array<Bool>) -> Int:
+  match x:
+  #~^ 5400 `x`
+    case []: 0
+    case [true, ...r]: 1
+    case [_, false, ...r]: 2
+
+# a variant two member enums share is qua…
+fn variantTwoMemberEnumsShareQua(x: First | Second) -> Int:
+  match x:
+    case Shared: 1
+    #~^ 5418 `Shared`
+    case OnlyFirst: 2
+    case OnlySecond: 3
+
+# a generic type several members instanti…
+fn genericTypeSeveralMembersInstanti(x: Box<Int> | Box<String>) -> Int:
+  match x:
+    case Box{value}: 1
+    #~^ 5418 `Box{value}`
+    case Box<Int>{value}: 2
+
+# nested variants of a recursive subject …
+enum L { Nil, Cons(head: Bool, tail: L) }
+
+fn nestedVariantsRecursiveSubject(x: L) -> Int:
+  match x:
+  #~^ 5400 `x`
+    case Nil: 0
+    case Cons(true, Nil): 1
+    case Cons(false, Cons(_, _)): 2
+
+# a literal in an optional leaves the val…
+fn literalOptionalLeavesVal(x: Int | None) -> Int:
+  match x:
+  #~^ 5400 `x`
+    case None: 0
+    case 1: 1
+    case 2 | 3: 2
+
+# a literal outside a union of literals r…
+fn literalOutsideUnionLiterals(x: "a" | "b" | "c") -> Int:
+  match x:
+    case "a": 1
+    case "b": 2
+    case "d": 3
+    #~^ 5422 `"d"`
+    case String: 4
+
+# a Float literal may match a Float but c…
+fn floatLiteralMayMatchFloatBut(x: Int | Float) -> Int:
+  match x:
+  #~^ 5400 `x`
+    case 1.5: 1
+    case Int: 2
+
+# an enum with one variant is covered by …
+enum Only { One(n: Int) }
+
+fn enumOneVariantCovered(x: Only | Int) -> Int:
+  match x:
+    case One(n): n
+    case Int as m: m
+
+# type patterns on an any value leave the…
+fn typePatternsAnyValueLeave(x: any(Stringable)) -> Int:
+  match x:
+  #~^ 5400 `x`
+    case 1: 1
+    case "s": 2
+    case Int: 3
+    case Float: 4
+    case Bool: 5
+
+# tuple patterns select the tuple members…
+fn tuplePatternsSelectTupleMembers(x: (Int, Int) | (Int, Int, Int) | Array<Int>) -> Int:
+  match x:
+  #~^ 5400 `x`
+    case (a, b): 1
+    case (a, b, c): 2
+    case [first, ...rest]: 3
+
+# a pair of optionals is matched as a tup…
+fn pairOptionalsMatchedTup(x: Int?, y: Bool?) -> Int:
+  match (x, y):
+  #~^ 5400 `(x, y)`
+    case (None, None): 0
+    case (Int as n, true): n
+    case (_, false): 1
+
+# a literal type outside a union of integ…
+fn literalTypeOutsideUnionInteg(x: 1 | 2 | 3) -> Int:
+  match x:
+  #~^ 5400 `x`
+    case 1: 1
+    case 2: 2
+    case 4: 3
+    #~^ 5422 `4`

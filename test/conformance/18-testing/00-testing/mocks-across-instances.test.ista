@@ -1,0 +1,130 @@
+#@ modes: -crashEveryAwait (B805: a test crashing at every await loses what its mocks answer other instances)
+
+# Mocks across instances (§18): a mock applies to the instance holding it and to every instance
+# spawned from it, which calls the replacement in the holder, as a host's extern is called, a
+# future it returns followed across. So a spawned instance's calls reach the test's replacements and
+# records, an instance isn't idle while a segment of its calls a mock, spawnCrashingEveryAwait's
+# segments each call one twice, a host type's dispose reaches its mock once, in the instance owning
+# the value, and an answer is dropped when its caller let go of its future. The cases B805 loses when
+# the test itself crashes at every await, apart so the chapter's other suites keep that mode.
+
+import * as testing, assert, assertEq, FakeClock, FakeQueue, handle, idle, mock, Suite, Test, test from '/std/testing'
+import * as time from '/std/time'
+import Duration, Time from '/std/time'
+import acquire, acquiresAndLets, dispose, posts, postSent, Resource, Sent from './program-under-test'
+
+extern fn charge(amount: Int) -> String
+
+fn welcome() -> String: "hello"
+
+ista async fn report() -> String:
+  welcome() + " " + charge(5) + " " + time.now().value
+
+ista async fn child():
+  _ = charge(7)
+
+ista async fn parent() -> String:
+  spawn child()
+  await report()
+
+ista async fn everywhere():
+  const charged = mock(charge, fn(amount: Int): "charged " + amount)
+  const mockGreet = mock(welcome, fn(): "hi")
+  const mockNow = mock(time.now, fn(): Time{value: 42})
+  assertEq(await report(), "hi charged 5 42")
+  assertEq(await (spawn parent()).result(), Ok("hi charged 5 42"))
+  await time.delay(1s)
+  assertEq(charged.calls(), [(5,), (5,), (7,)])
+
+extern sendable struct Queue<T: Sendable>
+
+extern fn queueOf(name: String) -> Queue<Int>
+
+# The program's own read of a queue, its seam a test mocks.
+
+ista async fn receive<T: Sendable>(self: Queue<T>) -> T: panic("reached the host")
+
+ista async fn pollsThenWaits() -> Int:
+  const polled: Int = select:
+    case queueOf("q").receive() as n:
+      n
+    else:
+      0
+  polled + await queueOf("q").receive()
+
+ista async fn posted():
+  const fake = FakeQueue<Queue<Int>, Int>{make: handle}
+  const mockQueueOf = mock(queueOf, fake.open)
+  const mockReceive = mock(receive, fake.receive)
+  const started = spawn pollsThenWaits()
+  await started.idle()
+  fake.post("q", 5)
+  assertEq(await started.result(), Ok(5))
+
+fn first() -> Int: 1
+
+fn second() -> Int: 2
+
+ista async fn wakesAndCalls():
+  await time.delay(1s)
+  _ = first()
+  _ = second()
+  await time.delay(1s)
+
+ista async fn idleAfterCalls():
+  const clock = FakeClock{start: Time{value: 0}}
+  const mockNow = mock(time.now, clock.now)
+  const mockAt = mock(time.at, clock.at)
+  const mockFirst = mock(first, fn(): 10)
+  const seconds = mock(second, fn(): 20)
+  const started = spawn wakesAndCalls()
+  await started.idle()
+  clock.advance(1s)
+  await started.idle()
+  assertEq(seconds.calls().length(), 1)
+
+extern fn effect(n: Int) -> Int
+
+ista async fn twice() -> Int:
+  const n = effect(1)
+  await time.delay(1s)
+  n
+
+ista async fn crashing():
+  const effects = mock(effect, fn(n: Int): n)
+  _ = await testing.spawnCrashingEveryAwait(twice).result()
+  assertEq(effects.calls().length(), 2)
+
+ista async fn acquireAsync() -> Resource:
+  acquire()
+
+ista async fn mockedDispose():
+  const resource = handle<Resource>()
+  const mockAcquire = mock(acquire, fn(): resource)
+  const mockAcquireAsync = mock(acquireAsync, async fn() -> Resource: {
+    await time.delay(1ms)
+    resource
+  })
+  const disposed = mock(dispose, fn(given: Resource): ())
+  const acquired = acquire()
+  drop acquired
+  const received = await acquireAsync()
+  drop received
+  _ = await (spawn acquiresAndLets()).result()
+  assert(disposed.calls() == [resource, resource, resource])
+
+ista async fn handedOut():
+  const mockPost = mock(postSent, fn(n: Int): handle<Sent>())
+  const disposed = mock(dispose, fn(given: Sent): ())
+  _ = await (spawn posts()).result()
+  assertEq(disposed.calls().length(), 2)
+
+@Suite{"mocks across instances"}
+fn suite() -> Array<Test>: [
+  test("replace own, std and host functions, in the test and every instance it spawns or they spawn", everywhere)
+  test("drop an answer whose caller let go of its future, so a receive losing a select takes nothing", posted)
+  test("keep an instance from idling while a segment of it calls the test's mocks", idleAfterCalls)
+  test("record each of spawnCrashingEveryAwait's runs of a segment", crashing)
+  test("reach a host type's dispose a mock replaces", mockedDispose)
+  test("run a host type's dispose once, in the instance owning the value, never in the test that answered with it", handedOut)
+]

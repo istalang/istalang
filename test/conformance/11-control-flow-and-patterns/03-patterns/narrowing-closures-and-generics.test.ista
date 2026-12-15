@@ -1,0 +1,49 @@
+# A generic reads a narrowed name as each of its instantiations; a lambda sees what holds where it
+# is written; a module constant read in a lambda or a local fn.
+
+import assertEq, Suite, Test, test from '/std/testing'
+import (int, intOverValueInt, intOverTraitObject, notIntWhoseElseMakesMeet, noneWhoseFactReadBack, notNone, postponedLambdaConditionKeepsNarrowingCondition, local, block, localFnReturnedClosureBlockLambda, readsNameDeclaredLambdaWhereTested, readsNarrowedWhereTestedDeclaredWhere) from './narrowing-closures-and-generics-cases'
+
+@Suite{"narrowing-closures-and-generics"}
+fn suite() -> Array<Test>: [
+  test(
+    "x is Int"
+    async fn(): assertEq(await int(), "1zz5")
+  )
+  test(
+    "x is Int, over a value that is Int?"
+    async fn(): assertEq(await intOverValueInt(), "57")
+  )
+  test(
+    "x is Int, over a trait object"
+    async fn(): assertEq(await intOverTraitObject(), "40")
+  )
+  test(
+    "x is not Int, whose else makes the meet…"
+    async fn(): assertEq(await notIntWhoseElseMakesMeet(), "5other2other")
+  )
+  test(
+    "x != none, whose fact is read back as a…"
+    async fn(): assertEq(await noneWhoseFactReadBack(), "322")
+  )
+  test(
+    "x is not None on a T?"
+    async fn(): assertEq(await notNone(), "34a")
+  )
+  test(
+    "a postponed lambda in a condition keeps the narrowing of the condition"
+    async fn(): assertEq(await postponedLambdaConditionKeepsNarrowingCondition(), "600")
+  )
+  test(
+    "a local fn, a returned closure and a block lambda read the narrowed name"
+    async fn(): assertEq(await localFnReturnedClosureBlockLambda(), "502s80")
+  )
+  test(
+    "reads a name as declared in the lambda where it is tested there, and narrowed in the one beside it"
+    async fn(): assertEq(await readsNameDeclaredLambdaWhereTested(), "65n")
+  )
+  test(
+    "reads narrowed where tested, as declared where not, whichever is read first"
+    async fn(): assertEq(await readsNarrowedWhereTestedDeclaredWhere(), "1254")
+  )
+]

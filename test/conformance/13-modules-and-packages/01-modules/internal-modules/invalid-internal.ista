@@ -1,0 +1,5 @@
+# A module internal to another package can't be named in a path (§13.1): `/std/_endings` is the
+# standard library's own.
+
+import * as endings from '/std/_endings'
+#~^ 4027 `'/std/_endings'`

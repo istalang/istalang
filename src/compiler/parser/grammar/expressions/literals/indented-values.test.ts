@@ -1,13 +1,13 @@
 /**
  * Parsing indented values (proposal 5 §1): every opening token ('=', 'return', an entry's ':',
  * an item's '-'), anonymous and named 'T:' / 'new T:' forms, every entry and item shape,
- * alignment of '- key: value' siblings, one parse whatever the expected type, the entries a value's
- * form leaves out, and the places and forms the grammar refuses.
+ * alignment of '- key: value' siblings, one parse whatever the expected type, and the entries a
+ * value's form leaves out. The places and forms the grammar refuses are conformance tests
+ * (test/conformance/03-literals-and-values/02-indented-values/).
  */
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { reportedOnce } from '../../../../../foundation/diagnostics/diagnostic.test-kit.ts';
 import type { StructDeclaration } from '../../../../syntax/declarations/structs.ts';
 import type { VariableDeclaration } from '../../../../syntax/statements/index.ts';
 import {
@@ -16,8 +16,7 @@ import {
   spanViolations,
   strayBodies,
 } from '../../../../syntax/tree/tree.test-kit.ts';
-import { parserDiagnostics } from '../../../diagnostics.ts';
-import { lines, parseText, reported } from '../../../parse.test-kit.ts';
+import { lines, parseText } from '../../../parse.test-kit.ts';
 
 function moduleProblems(text: string): readonly string[] {
   const tree = parseText(text);
@@ -241,20 +240,6 @@ describe('entries, items, alignment and continuation (§1)', () => {
     expect(keyed).not.toContain('NamedType');
     expect(initializerDump('const xs =', lines('  - Point:', '      x: 1'))).toContain('NamedType');
   });
-
-  it('ends the indented value at the first line at or left of the opening line', () => {
-    const text = lines(
-      'fn f() -> Int:',
-      '  const a = Service:',
-      '    name: "api"',
-      '    retry:',
-      '      times: 3',
-      '  const b = 2',
-      '  a.retry.times + b',
-    );
-    expect(moduleProblems(text)).toEqual([]);
-    expect(parseText(text).root.items).toHaveLength(1);
-  });
 });
 
 describe('one parse whatever the expected type (§1, note 11)', () => {
@@ -291,94 +276,5 @@ describe('one parse whatever the expected type (§1, note 11)', () => {
       }),
       { numRuns: 50 },
     );
-  });
-});
-
-describe('nowhere else and parser refusals (§1)', () => {
-  it('refuses a body line "Config:" followed by an indented block', () => {
-    const text = lines('fn f():', '  Config:', '    const x = 1');
-    expect(reported('module', text).codes).toContain(2130);
-  });
-
-  it('keeps headers (if, while, for, match, case, select) as statement bodies', () => {
-    const text = lines(
-      'fn f(c: Bool, xs: Array<Int>):',
-      '  if c:',
-      '    const a = 1',
-      '  while c:',
-      '    break',
-      '  for x in xs:',
-      '    const b = x',
-    );
-    expect(moduleProblems(text)).toEqual([]);
-  });
-
-  it.each([
-    ['-1 at the start of a line (no space after "-")', lines('const xs =', '  -1'), '-1'],
-    ['- - 1 (an item expression starting with "- ")', lines('const xs =', '  - - 1'), '-'],
-    ['a positional expression in an indented value', lines('const x = Ok:', '  42'), '42'],
-    ['a parenthesized expression in an indented value', lines('const x = Ok:', '  (value)'), '('],
-    ['a template literal used as a key', lines('const x =', '  `key`: 1'), '`key`'],
-    ['entries on the opening line after T:', lines('const x = Service: name: "api"'), 'name'],
-    ['a lambda header followed by key: value', lines('const f = fn(x: Int):', '  name: x'), 'name'],
-    [
-      'an indented value inside parentheses',
-      lines('const x = f(Service:', '  name: "api"', ')'),
-      ':',
-    ],
-    ['an indented value inside brackets', lines('const xs = [Service:', '  name: "api"', ']'), ':'],
-  ])('reports %s', (_name, text, offending) => {
-    const result = reported('module', text);
-    expect(result.codes.length).toBeGreaterThan(0);
-    expect(result.spanTexts).toContain(offending);
-  });
-
-  it('reports a struct comprehension that is not the last entry or stands beside a spread', () => {
-    expect(
-      reported(
-        'module',
-        lines('const s = Settings:', '  for k, v in ...rest: [k]: v', '  extra: 1'),
-      ),
-    ).toEqual(reportedOnce(parserDiagnostics.structComprehensionLast.code, 'extra: 1'));
-    expect(
-      reported(
-        'module',
-        lines('const s = Settings:', '  ...base', '  for k, v in ...rest: [k]: v'),
-      ),
-    ).toEqual(reportedOnce(parserDiagnostics.structComprehensionLast.code, '...base'));
-  });
-
-  const { itemAmongKeys, keyAmongItems, quotedKeyInStruct } = parserDiagnostics;
-  const { nameAmongQuotedKeys, comprehensionInMap } = parserDiagnostics;
-  it.each([
-    ['an item among keys', 'const x =\n  a: 1\n  - 2', itemAmongKeys.code, '- 2'],
-    ['a key among items', 'const x =\n  - 1\n  a: 2', keyAmongItems.code, 'a: 2'],
-    ['a quoted key among names', 'const x =\n  a: 1\n  "b": 2', quotedKeyInStruct.code, '"b": 2'],
-    ['a quoted key below T:', 'const x = C:\n  "b": 2', quotedKeyInStruct.code, '"b": 2'],
-    ['an item below T:', 'const x = C:\n  - 2', itemAmongKeys.code, '- 2'],
-    ['a name among quoted keys', 'const x =\n  "a": 1\n  b: 2', nameAmongQuotedKeys.code, 'b: 2'],
-    [
-      'a struct comprehension among quoted keys',
-      'const x =\n  "a": 1\n  for k, v in ...r: [k]: v',
-      comprehensionInMap.code,
-      'for k, v in ...r: [k]: v',
-    ],
-  ])(
-    'reports %s, its first entry deciding what the value builds',
-    (_name, text, code, offending) => {
-      expect(reported('module', text)).toEqual(reportedOnce(code, offending));
-    },
-  );
-
-  it('reports missing blocks, inconsistent dedents and unexpected indents', () => {
-    expect(reported('module', lines('const a: Config =', 'const b = 1')).codes).toContain(
-      parserDiagnostics.expectedIndentedBlock.code,
-    );
-    expect(
-      reported('module', lines('const a = Config:', '    retries: 3', '  region: "eu"')).codes,
-    ).toContain(parserDiagnostics.inconsistentDedent.code);
-    expect(
-      reported('module', lines('const a = Config:', '  retries: 3', '    region: "eu"')).codes,
-    ).toContain(parserDiagnostics.unexpectedIndent.code);
   });
 });

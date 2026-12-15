@@ -1,0 +1,142 @@
+# A pattern selecting several members of a union; match selectors; matching on unions and literal
+# types (§3, §5).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+type Status = "draft" | "sent" | "failed"
+
+type Point = { x: Int, y: Int }
+
+struct Email { to: String }
+
+struct Sms { number: String }
+
+type Contact = Email | Sms
+
+enum Decision:
+  Approved(by: String)
+  Expired
+
+struct Box<T> { value: T }
+
+fn describe(x: Int | String | None) -> String:
+  match x:
+    case None: "nothing"
+    case Int as n: `number ${n}`
+    case s: s
+
+fn label(s: Status) -> String:
+  match s:
+    case "draft": "Draft"
+    case "sent" | "failed": "Done"
+
+fn contactTo(c: Contact) -> String:
+  match c:
+    case Email{to}: "mail:" + to
+    case Sms{number}: "sms:" + number
+
+ista async fn runsProposalDescribeLabelExamplesRemaining() -> String:
+  `${describe(none)}|${describe(42)}|${describe("ok")}|${label("draft")}|${label("failed")}|${contactTo(Email{to: "cfo"})}`
+
+fn checkInt(x: Int?) -> String:
+  match x:
+    case Int as n: `int:${n}`
+    case None: "none"
+
+fn checkLit(x: Int?) -> String:
+  match x:
+    case 1: "one"
+    case None: "none"
+    case n: `other:${n}`
+
+ista async fn compilesCaseIntCaseAgainstInt() -> String:
+  `${checkInt(5)}:${checkInt(none)}:${checkLit(1)}:${checkLit(2)}:${checkLit(none)}`
+
+fn split(x: Status | Int) -> String:
+  match x:
+    case String as s: s
+    case Int as n: String(n)
+
+ista async fn selectsAllLiteralMembersBaseType() -> String:
+  split("sent") + ":" + split(7)
+
+fn show(x: Decision | Int) -> String:
+  match x:
+    case Approved(by): by
+    case Expired: "exp"
+    case Int as n: String(n)
+
+ista async fn matchesBareVariantsThroughEnumMembers() -> String:
+  show(Approved("legal")) + ":" + show(Expired) + ":" + show(9)
+
+enum First { Shared, OnlyFirst }
+
+enum Second { Shared, OnlySecond }
+
+fn pick(x: First | Second) -> String:
+  match x:
+    case First.Shared: "f-shared"
+    case OnlyFirst: "f-only"
+    case Second.Shared: "s-shared"
+    case OnlySecond: "s-only"
+
+ista async fn matchesBareVariantsThroughEnumMembers2() -> String:
+  pick(First.Shared) + ":" + pick(Second.Shared)
+
+fn oneGeneric(x: Box<Int> | String) -> String:
+  match x:
+    case Box{value}: String(value)
+    case String as s: s
+
+fn twoGenerics(x: Box<Int> | Box<String>) -> String:
+  match x:
+    case Box<Int>{value}: `int:${value}`
+    case Box<String>{value}: `str:${value}`
+
+ista async fn matchesGenericUnionMembersBareWhen() -> String:
+  oneGeneric(Box{value: 3}) + ":" + twoGenerics(Box{value: 4}) + ":" + twoGenerics(Box{value: "hi"})
+
+fn byField(x: { a: Int } | { b: String }) -> String:
+  match x:
+    case struct{a}: String(a)
+    case struct{b}: b
+
+fn byAlias(x: Point | Int) -> String:
+  match x:
+    case Point as p: String(p.x + p.y)
+    case Int as n: String(n)
+
+ista async fn selectsShapeMembersFieldAliasReports() -> String:
+  byField(struct{a: 5}) + ":" + byField(struct{b: "ok"}) + ":" + byAlias(struct{x: 1, y: 2})
+
+@Suite{"union-selection"}
+fn suite() -> Array<Test>: [
+  test(
+    "runs the proposal describe and label examples with remaining-type narrowing"
+    async fn(): assertEq(await runsProposalDescribeLabelExamplesRemaining(), "nothing|number 42|ok|Draft|Done|mail:cfo")
+  )
+  test(
+    "compiles `case Int` and `case 1` against `Int?`, and rejects removed `Some`"
+    async fn(): assertEq(await compilesCaseIntCaseAgainstInt(), "int:5:none:one:other:2:none")
+  )
+  test(
+    "selects all literal members of a base type when matching that base type"
+    async fn(): assertEq(await selectsAllLiteralMembersBaseType(), "sent:7")
+  )
+  test(
+    "matches bare variants through enum members, and requires qualification when ambiguous"
+    async fn(): assertEq(await matchesBareVariantsThroughEnumMembers(), "legal:exp:9")
+  )
+  test(
+    "matches bare variants through enum members, and requires qualification when ambiguous (2)"
+    async fn(): assertEq(await matchesBareVariantsThroughEnumMembers2(), "f-shared:s-shared")
+  )
+  test(
+    "matches generic union members bare when unique, and with type arguments when several instantiate the generic"
+    async fn(): assertEq(await matchesGenericUnionMembersBareWhen(), "3:int:4:str:hi")
+  )
+  test(
+    "selects shape members by field or alias, and reports an error when several member shapes have the fields"
+    async fn(): assertEq(await selectsShapeMembersFieldAliasReports(), "5:ok:3")
+  )
+]

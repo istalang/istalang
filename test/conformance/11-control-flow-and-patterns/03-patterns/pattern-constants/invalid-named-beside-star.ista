@@ -1,0 +1,8 @@
+# A named import beside a star import of another constant of that name is ambiguous in a pattern
+# as in a read (§11.3, §13.1).
+
+import limit from './lib'
+import * from './other'
+
+fn f(n: Int) -> Bool: n is limit
+#~^ 4022 `limit`

@@ -1,0 +1,61 @@
+#@ spec: §6.4
+# A parameter's words (§6.1, §6.4) through running: a `mut` parameter is the callee's own to change,
+# its changes never reaching the caller, and captured it lives in a cell; a lambda takes its words
+# from the function type it is expected as, or writes them; `clone` gives its argument, sharing it.
+# A caller still reading what it passes to a `mut` parameter writes `clone` (§7.2; B500).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Point { x: Int, y: Int }
+fn grown(mut xs: Array<Int>) -> Int:
+  xs.push(9)
+  xs.length()
+fn moved(mut p: Point, by: Int) -> Int:
+  p.x += by
+  p = Point{x: p.x * 10, y: p.y}
+  p.x
+fn summed(mut Point{x, y}) -> Int:
+  x += 10
+  x + y
+fn countedFrom(base: Array<Int>, mut ns: Array<Int> = clone(base)) -> Int:
+  fn add(by: Int): ns.push(by)
+  add(2)
+  ns.length()
+fn counted(mut ns: Array<Int>) -> Int:
+  fn add(by: Int): ns.push(by)
+  add(2)
+  add(3)
+  ns.length()
+
+fn callerSeesNone() -> String:
+  const xs = [1, 2]
+  const p = Point{x: 1, y: 2}
+  `${grown(clone(xs))} ${xs.length()} ${moved(p, 2)} ${p.x} ${summed(p)} ${p.x}`
+
+fn capturedInACell() -> Int:
+  const base = [1]
+  counted(clone(base)) * 100 + countedFrom(base) * 10 + base.length()
+
+fn fold(xs: Array<Int>, mut acc: Array<Int>, f: fn(mut Array<Int>, Int) -> Array<Int>) -> Array<Int>:
+  for x in xs:
+    acc = f(acc, x)
+  acc
+
+fn lambdaWords() -> Int:
+  const inherited = fold([1, 2, 3], [], fn(acc, x): { acc.push(x); acc }).length()
+  const written = fold([1, 2], [], fn(mut acc: Array<Int>, x: Int) -> Array<Int>: { acc.push(x); acc }).length()
+  inherited * 100 + written
+
+fn cloned() -> Int:
+  let xs = [1, 2]
+  let ys = clone(xs)
+  ys.push(3)
+  xs.length() * 10 + ys.length()
+
+@Suite{"mut parameters"}
+fn suite() -> Array<Test>: [
+  test("a mut parameter is changed by its body alone, the caller seeing none of it", fn(): assertEq(callerSeesNone(), "3 2 30 1 13 1"))
+  test("a mut parameter lives in a cell a closure capturing it changes", fn(): assertEq(capturedInACell(), 321))
+  test("a lambda takes its words from the expected type, or writes them", fn(): assertEq(lambdaWords(), 302))
+  test("clone gives its argument, sharing it", fn(): assertEq(cloned(), 23))
+]

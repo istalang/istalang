@@ -1,0 +1,80 @@
+# A type `match` use no case matches is `Never`, however an instantiation reaches it: a field, an
+# alias, an optional parameter, a local, a call passing it on, a witness, a struct without fields,
+# a variant's associated type and a field default; nothing is reported until a value must meet it
+# (spec §4.6, §8.1). This module checks clean.
+
+struct Field<T> { value: T }
+
+type DataOf<D> = match D:
+  case Field<infer T>: T
+
+struct Repeat<R> { row: R }
+
+type Nested<D> = match D:
+  case Repeat<infer R>: Array<DataOf<R>>
+
+struct Holds<D> { data: DataOf<D> }
+
+type Rows<D> = Array<DataOf<D>>
+
+fn takes<D>(x: DataOf<D>?) -> Int: 0
+
+fn writes<D>(x: D) -> Int:
+  const kept: DataOf<D>? = none
+  0
+
+fn passes<E>(x: E) -> Int: takes<E>(none)
+
+fn calls() -> Int: takes<Int>(none) + writes<Int>(1) + passes<String>("a")
+
+fn types(holds: Holds<Int>, rows: Rows<Int>, nested: Nested<Repeat<Int>>): ()
+
+struct Wrap<T> { inner: T }
+
+trait Shows { fn show(self: Self) -> String }
+
+fn show<T>(self: Wrap<T>) -> String:
+  const kept: DataOf<T>? = none
+  "wrap"
+
+fn display<S: Shows>(x: S) -> String: x.show()
+
+fn passed() -> String: display(Wrap{inner: 1})
+
+struct Tag<D> { type Data = DataOf<D> }
+
+struct Tagged<D> { tag = Tag<D> }
+
+fn made<D>(x: D) -> D:
+  const _ = Tag<D>
+  x
+
+fn bare() -> Int:
+  const tagged = Tagged<Int>{}
+  made(1)
+
+enum Picked<T>:
+  Full(value: T)
+  type Data = match T:
+    case Int: String
+
+fn picked() -> Picked<String>: Picked.Full("x")
+
+type OnlyBox<D> = match D:
+  case Box<infer T>: T
+
+struct Box<T> { value: T }
+
+fn helper<D>() -> Int:
+  const _: OnlyBox<D>? = none
+  0
+
+struct Wrapper<D>:
+  x: Int = helper<D>()
+
+fn defaulted() -> Int: Wrapper<Int>{}.x
+
+enum Choice<D>:
+  Held(x: Int = helper<D>())
+
+fn chosen(c: Choice<Int>): ()

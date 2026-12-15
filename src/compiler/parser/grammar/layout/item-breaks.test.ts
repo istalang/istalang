@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { type Category, dumpClean, lines, reported } from '../../parse.test-kit.ts';
+import { type Category, dumpClean, lines } from '../../parse.test-kit.ts';
 
 describe('every bracketed list kind separated by line breaks (§6)', () => {
   it.each([
@@ -281,9 +281,7 @@ describe('lists the rule reaches beyond brackets', () => {
     expect(dumpClean('module', broken)).toBe(dumpClean('module', inline));
   });
 
-  it("ends a '<' left open where indentation says, so the next declaration still parses", () => {
-    const { codes } = reported('module', lines('const a: Array<', 'const b = 1', 'const c = 2'));
-    expect(codes).toEqual([2002, 2001]);
+  it("reads a '<' broken over lines as one list", () => {
     expect(dumpClean('module', lines('fn f(x: Map<', '  String', '  Int', '>) -> Int: 1'))).toBe(
       dumpClean('module', 'fn f(x: Map<String, Int>) -> Int: 1'),
     );
@@ -314,11 +312,9 @@ describe('lists the rule reaches beyond brackets', () => {
 });
 
 it.each(['-', '*', '**', '&', '..', '..=', '/'])(
-  'requires deeper indentation for leading %s continuations',
+  'continues an item with a leading %s indented deeper',
   (op) => {
-    const aligned = `[\n  10\n  ${op} 2\n]`;
     const nested = `[\n  10\n    ${op} 2\n]`;
-    expect(reported('expression', aligned).codes).toEqual([2110]);
     expect(dumpClean('expression', nested)).toBe(dumpClean('expression', `[10 ${op} 2]`));
   },
 );

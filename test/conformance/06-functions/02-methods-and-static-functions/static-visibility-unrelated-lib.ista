@@ -1,0 +1,5 @@
+# A module declaring a static function on another module's type (§6.2), which no caller imports.
+
+import Point from './static-visibility-point-lib'
+
+fn Point.hidden() -> Point: Point{x: 9}

@@ -1,0 +1,18 @@
+#@ spec: §16
+# A `dispose` beside a shared struct makes it disposable (§5.4, §16): only a shared struct or an extern
+# type has a single identity to dispose, so one declared for a struct, an enum or a primitive is
+# refused (5700).
+
+shared struct Lease { n: Int = 0 }
+fn dispose(self: Lease): ()
+
+struct Point { x: Int }
+fn dispose(self: Point): ()
+#~^ 5700 `dispose`
+
+enum Mode { On, Off }
+fn dispose(self: Mode): ()
+#~^ 5700 `dispose`
+
+fn dispose(self: Int): ()
+#~^ 5700 `dispose`

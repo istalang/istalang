@@ -1,0 +1,46 @@
+# An indented value opens after a typed `const`'s `=`, after `T:`, after `return`, under an array's
+# items and under a map field's quoted keys (spec §3.2).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Config { retries: Int, region: String = "eu" }
+
+fn typedConstant() -> Int:
+  const c: Config =
+    retries: 3
+  c.retries
+
+fn named() -> String:
+  const c = Config:
+    retries: 5
+  `${c.region}:${c.retries}`
+
+fn makeConfig() -> Config:
+  return
+    retries: 4
+    region: "us"
+
+fn items() -> Array<Int>:
+  const xs: Array<Int> =
+    - 1
+    - 2
+    - 3
+  xs
+
+struct Req { headers: Map<String, String> }
+
+fn quoted() -> String:
+  const r = Req:
+    headers:
+      "x-id": "1"
+      "x-env": "prod"
+  r.headers["x-id"] + ":" + r.headers["x-env"]
+
+@Suite{"indented value openings"}
+fn suite() -> Array<Test>: [
+  test("after a typed constant's =", fn(): assertEq(typedConstant(), 3))
+  test("after T:", fn(): assertEq(named(), "eu:5"))
+  test("after return, built for the return type", fn(): assertEq(`${makeConfig().region}:${makeConfig().retries}`, "us:4"))
+  test("as an array's items", fn(): assertEq(items(), [1, 2, 3]))
+  test("as a map field's quoted keys", fn(): assertEq(quoted(), "1:prod"))
+]

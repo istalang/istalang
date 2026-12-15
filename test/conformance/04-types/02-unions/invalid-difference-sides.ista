@@ -1,0 +1,61 @@
+# A difference's right side must be one a test tells apart; type arguments are taken off a union
+# only, as a pattern gives them; a bare generic name right of `-` or in a test can't stand beside a
+# type parameter or against an `any`, where it names no type, and takes nothing out of a type
+# parameter's values; and an unknown name inside one is reported once (spec §4.2, §11.3).
+
+trait Shows { fn show(self: Self) -> String }
+
+trait Sized { fn size(self: Self) -> Int }
+
+struct Point { x: Int, y: Int }
+
+struct Box<V> { v: V }
+
+type Pair<V> = (V, V)
+
+fn untestable1<T>(x: Int? - Array<Int>, t: T): ()
+#~^ 5140 `Array<Int>`
+
+fn untestable2<T>(x: Int - Never, t: T): ()
+#~^ 5140 `Never`
+
+fn untestable3<T>(x: Int - (fn() -> Int), t: T): ()
+#~^ 5140 `fn() -> Int`
+
+fn untestable4<T>(x: Int - Point["x"], t: T): ()
+#~^ 5140 `Point["x"]`
+
+fn notAUnion(x: Box<Int> - Box<String>): ()
+#~^ 5419 `Box<String>`
+
+fn wrongArity(x: (Box<Int> | Int) - Box<Int, Int>): ()
+#~^ 5020 `Box<Int, Int>`
+
+fn noSuchMember(x: (Int | String) - Box<Int>): ()
+#~^ 5140 `Box<Int>`
+
+fn besideParameter1<T>(x: (T) - Box): ()
+#~^ 5154 `Box`
+
+fn besideParameter2<T>(x: (T?) - Box): ()
+#~^ 5154 `Box`
+
+fn besideParameter3<T>(x: (T | Box<Int>) - Box): ()
+#~^ 5154 `Box`
+
+fn testedBeside<T>(x: T | Box<Int>) -> Bool: x is Box
+#~^ 5154 `Box`
+
+fn testedParameter<T>(x: T) -> Bool: x is Box
+#~^ 5154 `Box`
+
+fn againstAny(x: any(Stringable) - Box): ()
+#~^ 5154 `Box`
+
+fn outOfParameter<T>(x: T - Box): ()
+#~^ 5154 `Box`
+
+fn passesBox(): outOfParameter<Box<Int> | Int>(Box{v: 5})
+
+fn unknown(x: Int - Missing): ()
+#~^ 4000 `Missing`

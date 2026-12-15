@@ -1,0 +1,28 @@
+# What may be spawned (§17.1): an instance of a generic function, a lambda capturing a sendable
+# function value, and a generic function's instantiation as a value of a sendable function type,
+# each copied with what it captures into the new instance.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+ista async fn listed<T: Sendable>(value: T, times: Int) -> Array<T>: [for _ in 0..times: clone(value)]
+
+fn double(n: Int) -> Int: n * 2
+
+ista async fn generic():
+  assertEq(await (spawn listed("x", 2)).result(), Ok(["x", "x"]))
+  assertEq(await (spawn listed<Int?>(none, 1)).result(), Ok([none]))
+
+ista async fn capturedFunction():
+  const f: sendable fn(Int) -> Int = double
+  assertEq(await (spawn f(21)).result(), Ok(42))
+
+ista async fn instantiationValue():
+  const f: sendable ista async fn() -> Array<Int> = fn(): listed(3, 2)
+  assertEq(await spawn(f).result(), Ok([3, 3]))
+
+@Suite{"spawn and generics"}
+fn suite() -> Array<Test>: [
+  test("spawns an instance of a generic function", generic)
+  test("spawns a lambda calling a captured sendable function value", capturedFunction)
+  test("spawns a sendable function value calling a generic instantiation", instantiationValue)
+]

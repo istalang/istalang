@@ -1,0 +1,33 @@
+#@ from: ts conformance/enums; rust tests/ui/enum-discriminant
+# An enum's values (§5.3) are values like any other: equal by variant and fields, keys of a map,
+# matched through nesting, and the variants without fields of two enums never equal.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+enum Shape:
+  Circle(r: Int)
+  Rect(w: Int, h: Int)
+  Empty
+
+enum Wrapped { Some(shape: Shape), Nothing }
+
+fn equality() -> Array<Bool>:
+  [Shape.Circle(1) == Shape.Circle(1), Shape.Circle(1) == Shape.Circle(2), Shape.Rect(1, 2) == Shape.Rect(1, 2), Shape.Empty == Shape.Empty]
+
+fn keyed() -> Int:
+  const areas = [Shape.Circle(1): 3, Shape.Rect(2, 3): 6, Shape.Empty: 0]
+  areas[Shape.Rect(2, 3)] + areas.size()
+
+fn nested(w: Wrapped) -> Int:
+  match w:
+    case Some(Circle(r)): r
+    case Some(Rect(w, h)): w * h
+    case Some(Empty): -1
+    case Nothing: 0
+
+@Suite{"enum values"}
+fn suite() -> Array<Test>: [
+  test("variants compare by variant and fields", fn(): assertEq(equality(), [true, false, true, true]))
+  test("variants key a map", fn(): assertEq(keyed(), 9))
+  test("a match takes nested variants apart", fn(): assertEq([nested(Some(Circle(4))), nested(Some(Rect(2, 5))), nested(Some(Empty)), nested(Nothing)], [4, 10, -1, 0]))
+]

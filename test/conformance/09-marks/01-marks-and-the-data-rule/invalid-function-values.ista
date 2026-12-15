@@ -1,0 +1,118 @@
+# Function values and marks (§9.1, §6.4, §6.5): a function value is simple data whatever its mark.
+# Only a lambda infers its mark, from every value its body handles; a trailing lambda's short form
+# is a lambda. A generic function named as a value with its type arguments is of the least mark
+# allowing its callee, its conditions' witnesses and its type arguments' values. A function generic
+# over its kind takes the kind expected of it.
+
+extern live struct Socket
+shared struct LiveResource { n: Int }
+live fn dispose(self: LiveResource): ()
+live fn LiveResource.default() -> LiveResource: new LiveResource{n: 42}
+
+struct Envelope { s: Socket }
+fn infersFromParameter():
+  const f = fn(h: Envelope): 1
+  _ = f
+live fn infersFromCapture(h: Envelope):
+  const f = fn(): h
+  _ = f
+live fn infersFromNestedLambda(s: Socket):
+  const f = fn(): live fn(): s
+  _ = f
+fn makeEmptyOf<T>(of: T? = none) -> Int: 0
+live fn infersFromTypeArgument():
+  const f = fn(): makeEmptyOf<Socket>()
+  _ = f
+live fn infersFromLocal():
+  const f = fn(): { const s: Socket? = none; 0 }
+  _ = f
+
+fn touch<T>(x: T): ()
+fn keepSimple(f: fn() -> Unit): f()
+live fn shortFormHoldsSocket(s: Socket): keepSimple touch(s)
+#~^ 5616 `touch(s)`
+
+fn asIsta(esc f: ista fn() -> Unit) -> ista fn() -> Unit: f
+live fn shortFormCapturesStruct(h: Envelope) -> ista fn() -> Unit: asIsta touch(h)
+#~^ 5610 `touch(h)`
+live fn shortFormCapturesSocket(s: Socket) -> ista fn() -> Unit: asIsta touch(s)
+#~^ 5610 `touch(s)`
+
+ista fn runJob(j: sendable live async fn() -> Int): ()
+ista fn takenShortForm(charge: sendable live async fn(Int) -> Int): runJob charge(10)
+live async fn charge(a: Int) -> Int: a
+ista fn parenthesizedCall(): runJob (charge(10))
+#~^ 5001 `charge(10)` #~^ 5607 `charge(10)` #~^ 5610 `charge(10)`
+K async fn work<K in Persistence>(x: Int) -> Int: x
+fn queueUp(j: ista async fn() -> Int): _ = j
+fn markGenericShortForm(x: Int): queueUp work<Ista>(x)
+
+fn createAndDrop<T: Default>() -> Int:
+  const x = T.default()
+  0
+fn runSimple(f: fn() -> Int) -> Int: f()
+ista async fn shortFormWitness() -> Int: runSimple createAndDrop<LiveResource>()
+#~^ 5607 `createAndDrop<LiveResource>()` #~^ 5616 `createAndDrop<LiveResource>()`
+fn makeEmpty<T>() -> Int:
+  const xs: Array<T> = []
+  xs.length()
+ista async fn shortFormTypeArgument() -> Int: runSimple makeEmpty<Socket>()
+#~^ 5616 `makeEmpty<Socket>()`
+live fn valueOfWitness() -> fn() -> Int: createAndDrop<LiveResource>
+#~^ 5001 `createAndDrop<LiveResource>`
+
+struct Phantom<T> { tag: Int }
+fn Phantom.default<T: Default>() -> Phantom<T>:
+  const x = T.default()
+  Phantom<T>{tag: 0}
+fn createAndKeep<P: Default>() -> P: P.default()
+ista async fn witnessOfWitness() -> Int: createAndKeep<Phantom<LiveResource>>().tag
+#~^ 5101 `createAndKeep<Phantom<LiveResource>>()`
+
+fn createAndDropAgain<T: Default>() -> Int: { const x = T.default(); 0 }
+ista async fn instantiatesLive() -> Int: createAndDropAgain<LiveResource>()
+#~^ 5607 `createAndDropAgain<LiveResource>()` #~^ 5610 `createAndDropAgain<LiveResource>()`
+
+shared struct Guard<T> { value: T }
+live fn dispose(self: Guard<Int>): ()
+ista async fn concreteDisposal() -> Int: { const g = new Guard<Int>{value: 1}; g->value }
+#~^ 5610 `g`
+
+trait Action { fn Self.act() -> Int }
+live fn LiveResource.act() -> Int: 1
+trait HasActor { type Actor: Action & DataKind<Live> }
+fn trigger<X: HasActor>() -> Int: X.Actor.act()
+#~^ 5609 `X.Actor.act()`
+live fn liveTrigger<X: HasActor>() -> Int: X.Actor.act()
+
+K async fn two<K in Persistence>() -> Int: 2
+fn takesLive(f: live async fn() -> Int): _ = f
+ista async fn passesKindGeneric() -> Int:
+  takesLive(two)
+  0
+
+fn takesLiveAsync(f: live async fn() -> Int): ()
+ista fn asyncLambdaWhole(): takesLiveAsync(async fn() -> Int: 1)
+
+fn pick(f: live async fn(Int) -> Int) -> Int: 1
+fn pick(f: ista async fn(Int) -> Int) -> Int: 2
+fn picksByWrittenKind() -> Int: pick(live async fn(x): x)
+
+fn choose(g: live async fn() -> Int) -> Int: 1
+fn choose(g: ista async fn() -> Int) -> Int: 2
+fn plain() -> Int: 0
+fn ambiguousPlain(): _ = choose(plain)
+#~^ 5003 `choose(plain)`
+
+struct Order { id: String }
+ista async fn retryOrder(times: Int, call: ista async fn(String) -> Order) -> Order: await call("x")
+ista async fn plainLambdaAsAsync() -> String: (await retryOrder(3, fn(id): Order{id})).id
+
+ista fn functionValueIsSimple() -> live fn() -> String: live fn(): "hello"
+
+live fn hideLive(r: LiveResource) -> ista fn() -> Unit:
+  const d: any(Disposable) = r
+  ista fn(): { const copy = d; () }
+ista fn hideInIsta() -> any(Disposable): new LiveResource{n: 1}
+#~^ 5610 `new LiveResource{n: 1}`
+

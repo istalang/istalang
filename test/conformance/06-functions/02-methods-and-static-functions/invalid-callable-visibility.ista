@@ -1,0 +1,8 @@
+# An anonymous struct is callable only through an `op_call` overload the module sees (§6.2): with
+# only the struct imported, a call another overload of the library would take is refused (5506).
+
+import Box from './callable-anonymous-lib'
+
+fn seen(value: { value: Int }, b: Box) -> Int: value(b)
+fn unseen(value: { value: Int }): value(2)
+#~^ 5506 `value`

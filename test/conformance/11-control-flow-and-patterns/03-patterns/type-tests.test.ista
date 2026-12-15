@@ -1,0 +1,75 @@
+# A test is membership (Rule 9); a test only an instantiation decides; a type match binds a
+# variable to one type, in any order of members (Rule 14.5); a type match meets by its relations,
+# a type matched whole meeting what it refines (Rule 9); a type parameter heading a case; what a
+# case leaves of its subject is the difference (Rule 14.4).
+
+import assertEq, Suite, Test, test from '/std/testing'
+import (inside, tested, runsBinderNarrowedMemberLiteralLeft, passesRestAnyTypeWhereAny, selectsTypeInsideRestAnyType, alwaysTrueLiteralTestedAgainstBase, neverSeesOneElementTupleElement, selectsLiteralsRangeHoldsEachB130, testsEachSubjectTypeInstantiationGives, headsAnyPatternWhoseTraitsName, rest, other, takenOutDifferencePatternTests, takenOutDifferenceWhateverTypeInstantiation, infersTypeParameterDifferenceTakesOut, testsTypeParameterValuePerInstantiation, bindsMeetReadTypePatternNames, comparesLiteralValueOnlyInstantiationDecides, comparesNoneUnionOnlyInstantiationDecides, testsMeetMemberInstantiationDecidesBeside) from './type-tests-cases'
+
+@Suite{"type-tests"}
+fn suite() -> Array<Test>: [
+  test(
+    "runs a binder narrowed to a member and a literal left of a Bool"
+    async fn(): assertEq(await runsBinderNarrowedMemberLiteralLeft(), "tfalse3")
+  )
+  test(
+    "passes the rest of an any type where the any type is expected, and runs"
+    async fn(): assertEq(await passesRestAnyTypeWhereAny(), "intstrue")
+  )
+  test(
+    "selects a type inside the rest of an any type, as inside the any type"
+    async fn(): assertEq(await selectsTypeInsideRestAnyType(), "intsother")
+  )
+  test(
+    "is always true for a literal tested against its base, and selects it in a union (B136)"
+    async fn(): assertEq(await alwaysTrueLiteralTestedAgainstBase(), [true, false])
+  )
+  test(
+    "never sees a one-element tuple as its element (B131)"
+    async fn(): assertEq(await neverSeesOneElementTupleElement(), "false false tuple none false")
+  )
+  test(
+    "selects the literals a range holds, each (B130)"
+    async fn(): assertEq(await selectsLiteralsRangeHoldsEachB130(), 4)
+  )
+  test(
+    "tests each subject for the type its instantiation gives the parameter"
+    async fn(): assertEq(await testsEachSubjectTypeInstantiationGives(), "1|1|2|2|1|1|2|2|1|1|1|2|2|true|false|2|1|1")
+  )
+  test(
+    "heads an any(X) pattern whose traits name it, tested per instantiation (B172)"
+    async fn(): assertEq(await headsAnyPatternWhoseTraitsName(), "5|int|bool|t7|n|true|false")
+  )
+  test(
+    "is taken out by a difference as a pattern tests it (§4.2)"
+    async fn(): assertEq(await takenOutDifferencePatternTests(), "3|1")
+  )
+  test(
+    "is taken out by a difference whatever type an instantiation or inference gives it"
+    async fn(): assertEq(await takenOutDifferenceWhateverTypeInstantiation(), "1|2|3")
+  )
+  test(
+    "infers a type parameter a difference takes out only where another argument gives it"
+    async fn(): assertEq(await infersTypeParameterDifferenceTakesOut(), 2)
+  )
+  test(
+    "tests a type parameter's value per instantiation, as its meet (B157)"
+    async fn(): assertEq(await testsTypeParameterValuePerInstantiation(), "true|false|true|false|false|true|d|other|e|other")
+  )
+  test(
+    "binds the meet with `as`, read as the type the pattern names, at every instantiation"
+    async fn(): assertEq(await bindsMeetReadTypePatternNames(), "a!|no|2|0")
+  )
+  test(
+    "compares a literal with a value only an instantiation decides, as it runs"
+    async fn(): assertEq(await comparesLiteralValueOnlyInstantiationDecides(), "true|false|false")
+  )
+  test(
+    "compares none with a union only an instantiation decides, as it runs"
+    async fn(): assertEq(await comparesNoneUnionOnlyInstantiationDecides(), "true|false|none|other")
+  )
+  test(
+    "tests the meet of a member an instantiation decides beside one the body decides"
+    async fn(): assertEq(await testsMeetMemberInstantiationDecidesBeside(), "true|true|false|true")
+  )
+]

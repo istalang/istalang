@@ -1,0 +1,37 @@
+# A callable struct whose `op_call` takes it by reference as an ordinary first parameter (§6.2) is
+# passed as the place before the parentheses; called with `none`, nothing infers its item (5100),
+# and named with a value where the place goes, it is refused (5215). An open receiver is matched once
+# (5310).
+
+import Box, op_call from './callable-reference-lib'
+
+fn called(box: &Box<Int>): box(2)
+fn named(box: &Box<Int>): op_call(&box, 2)
+fn calledWithNone(box: &Box<Int>): box(none)
+#~^ 5100 `box(none)`
+fn namedWithNone(box: &Box<Int>): op_call(&box, none)
+#~^ 5100 `op_call(&box, none)`
+fn namedWithAValue(box: &Box<Int>): op_call(box, 2)
+#~^ 5215 `box`
+
+fn methodOpenReceiver():
+  let xs = []
+  _ = xs.includes("a")
+  xs.push("b")
+
+fn functionOpenReceiver():
+  let xs = []
+  _ = includes(xs, "a")
+  xs.push("b")
+
+fn methodOpenReceiverPushedOtherwise():
+  let xs = []
+  _ = xs.includes("a")
+  xs.push(1)
+  #~^ 5310 `xs.push(1)`
+
+fn functionOpenReceiverPushedOtherwise():
+  let xs = []
+  _ = includes(xs, "a")
+  xs.push(1)
+  #~^ 5310 `xs.push(1)`

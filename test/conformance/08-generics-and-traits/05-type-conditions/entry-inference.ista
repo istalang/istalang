@@ -1,0 +1,43 @@
+# An entry of a parameter's condition infers a type parameter from a nested type: an optional's
+# member, an array of arrays, a map's value, a tuple's item, through `exactly`, and under the
+# parameter's own bound (spec §8.5). This module checks clean.
+
+struct Wrap { value: Array<Int> }
+
+struct Opt { value: Array<Int?> }
+
+fn getOptional<V, S: { value: Array<V> }>(s: S) -> V: panic("")
+
+fn optional():
+  const a: Int? = getOptional(Opt{value: [1]})
+
+struct Nest { value: Array<Array<Int>> }
+
+fn getNested<V, S: { value: Array<Array<V>> }>(s: S) -> V: panic("")
+
+fn nested():
+  const a: Int = getNested(Nest{value: [[1]]})
+
+struct Dict { m: Map<String, Int> }
+
+fn getValue<V, S: { m: Map<String, V> }>(s: S) -> V: panic("")
+
+fn mapValue():
+  const a: Int = getValue(Dict{m: ["a": 1]})
+
+struct Pr { value: (Int, String) }
+
+fn getItem<A, B, S: { value: (A, B) }>(s: S) -> B: panic("")
+
+fn tupleItem():
+  const a: String = getItem(Pr{value: (1, "x")})
+
+fn getExactly<V, S: { value: exactly Array<V> }>(s: S) -> V: panic("")
+
+fn exactly():
+  const a: Int = getExactly(Wrap{value: [1]})
+
+fn getBounded<V: Int?, S: { value: Array<V> }>(s: S) -> V: panic("")
+
+fn bounded():
+  const a: Int = getBounded(Wrap{value: [1]})

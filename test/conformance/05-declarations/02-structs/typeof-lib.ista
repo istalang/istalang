@@ -1,0 +1,5 @@
+# A value typeof.ista names through a namespace.
+
+struct App { title: String }
+const app = App{title: "t"}
+const k = 1

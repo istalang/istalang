@@ -1,0 +1,33 @@
+# Json is a union of the plain types (§19.2 `json`), so the variant names an older design gave it
+# name nothing: not as a type, nor qualified by json (importing them: invalid-json-imports.ista).
+import * as json, Json from '/std/json'
+
+fn isNull(j: Json) -> Bool: j is Null
+#~^ 4000 `Null`
+fn isBoolean(j: Json) -> Bool: j is Boolean
+#~^ 4000 `Boolean`
+fn isInteger(j: Json) -> Bool: j is Integer
+#~^ 4000 `Integer`
+fn isNumber(j: Json) -> Bool: j is Number
+#~^ 4000 `Number`
+fn isText(j: Json) -> Bool: j is Text
+#~^ 4000 `Text`
+fn isList(j: Json) -> Bool: j is List
+#~^ 4000 `List`
+fn isObject(j: Json) -> Bool: j is Object
+#~^ 4000 `Object`
+
+fn qualifiedNull() -> Json: json.Null
+#~^ 4009 `Null`
+fn qualifiedBoolean() -> Json: json.Boolean
+#~^ 4009 `Boolean`
+fn qualifiedInteger() -> Json: json.Integer
+#~^ 4009 `Integer`
+fn qualifiedNumber() -> Json: json.Number
+#~^ 4009 `Number`
+fn qualifiedText() -> Json: json.Text
+#~^ 4009 `Text`
+fn qualifiedList() -> Json: json.List
+#~^ 4009 `List`
+fn qualifiedObject() -> Json: json.Object
+#~^ 4009 `Object`

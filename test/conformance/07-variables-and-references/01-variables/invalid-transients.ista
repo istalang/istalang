@@ -1,0 +1,19 @@
+# A `transient let` stands at the top of a function's body, before its other statements, and
+# declares one name (spec §7.1).
+
+fn inBlock(c: Bool) -> Int:
+  if c:
+    transient let n = 0
+    #~^ 5029 `transient let n = 0`
+  0
+
+fn late() -> Int:
+  const x = 1
+  transient let n = 0
+  #~^ 5029 `transient let n = 0`
+  x + n
+
+fn discarded() -> Int:
+  transient let _ = 0
+  #~^ 5030 `transient let _ = 0`
+  0

@@ -1,0 +1,32 @@
+# A one-element tuple and its element each fit where the other is expected, once, before a wrap into
+# `T?`; a value goes into a one-element tuple of its base, a literal's and a struct key's; and a
+# function taking every argument as it is beats one converting it (spec §4.2, §4.3, §4.5, §6.3).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn twice(x: Int) -> Int: x * 2
+
+fn pick(x: Int) -> String: "int " + x
+
+fn pick(x: (Int,)) -> String: "tuple"
+
+fn converted() -> (Int, (Int,), Int, String, Int?):
+  const one: (Int,) = 3
+  const back: Int = one
+  const wrapped: (Int,) = 4
+  const maybe: Int? = (7,)
+  (back, wrapped, twice((2,)) + 1, String(twice((3,))), maybe)
+
+fn take(x: (String,)) -> String: x.0
+
+fn literal() -> String: take("a")
+
+fn key<S: {}>(k: keyof(S)) -> String: take(k)
+
+@Suite{"single tuples"}
+fn suite() -> Array<Test>: [
+  test("a one-element tuple and its element fit where the other is expected, before a wrap into T?", fn(): assertEq(converted(), (3, (4,), 5, "6", 7)))
+  test("a function taking an argument as it is beats one converting it", fn(): assertEq((pick(1), pick((1,))), ("int 1", "tuple")))
+  test("a literal goes into a one-element tuple of its base", fn(): assertEq(literal(), "a"))
+  test("a struct key goes into a one-element tuple of String", fn(): assertEq(key<{ a: Int }>("a"), "a"))
+]

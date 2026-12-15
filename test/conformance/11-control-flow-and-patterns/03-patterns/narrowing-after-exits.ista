@@ -1,0 +1,31 @@
+# Match and filters; what follows an exit reads what the exit ruled out.
+
+# keeps the incoming facts in code after an exit
+fn keepsIncomingFactsCodeAfterExit(x: Int?) -> Int:
+  if x == none: return 0
+  return x
+  x + 1
+
+# joins only branches that complete
+fn joinsOnlyBranchesComplete(x: Int?, c: Bool) -> Int:
+  if c:
+    const n = 0
+  elif x == none:
+    return 0
+  x + 1
+  #~^ 5016 `x + 1`
+
+# a nested function returning exits only itself
+fn nestedFunctionReturningExitsOnlyItself(x: Int?) -> Int:
+  fn g() -> Int:
+    if x == none: return 0
+    x
+  x + g()
+  #~^ 5016 `x + g()`
+
+# what follows a match joins its cases
+fn whatFollowsMatchJoinsCases(x: Int?) -> Int:
+  match x:
+    case None: return 0
+    case _: const n = 0
+  x + 1

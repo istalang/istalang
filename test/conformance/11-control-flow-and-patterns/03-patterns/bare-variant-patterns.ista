@@ -1,0 +1,70 @@
+# A variant pattern is written as the variant is built (§11.3, §5.3): a bare variant with fields is
+# warned of, unless every field is Unit at the subject's type arguments; an empty call pattern of a
+# variant with no fields says no more than its name, and one of a variant with defaults matches
+# less than it seems.
+
+enum Verdict:
+  Approved
+  Rejected(by: String, reason = "no reason given")
+
+enum Bag { List(...items: Array<Int>), Empty }
+
+enum Option<T> { Some(value: T), Nothing }
+
+fn bareWithFields(subject: Verdict) -> Int:
+  match subject:
+    case Rejected: 1
+    #~^ 5431 `Rejected`
+    case Approved: 2
+
+fn bareBound(subject: Verdict) -> Int:
+  match subject:
+    case Rejected as r: 1
+    #~^ 5431 `Rejected`
+    case _: 2
+
+fn restWritten(subject: Verdict) -> Int:
+  match subject:
+    case Rejected(...): 1
+    case Approved: 2
+
+fn unitResult(subject: Result<Unit>) -> Int:
+  match subject:
+    case Ok: 1
+    case Err(_): 2
+
+fn unitOption(subject: Option<Unit>) -> Int:
+  match subject:
+    case Some: 1
+    case Nothing: 2
+
+fn bareErr(subject: Result<Unit>) -> Int:
+  match subject:
+    case Ok: 1
+    case Err: 2
+    #~^ 5431 `Err`
+
+fn bareOkOfParameter<T>(subject: Result<T>) -> Int:
+  match subject:
+    case Ok: 1
+    #~^ 5431 `Ok`
+    case Err(_): 2
+
+fn fieldlessCalled(subject: Verdict) -> Int:
+  match subject:
+    case Approved(): 1
+    #~^ 5138 `Approved()`
+    case _: 2
+
+fn defaultsCalled(subject: Bag) -> Int:
+  match subject:
+    case List(): 1
+    #~^ 5432 `List()`
+    case Empty: 2
+
+fn defaultsCalledAfterRest(subject: Bag) -> Int:
+  match subject:
+    case List(...): 1
+    case List(): 2
+    #~^ 5401 `List()` #~^ 5432 `List()`
+    case Empty: 3

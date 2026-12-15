@@ -1,0 +1,19 @@
+# Top-level declarations may appear in any order: a function, a struct, a constant and an alias
+# are used above where they are declared (spec §2.1).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn early() -> Int: later(Point{x: limit, y: 2})
+
+fn later(p: Coordinates) -> Int: p.x + p.y
+
+const limit = 3
+
+type Coordinates = Point
+
+struct Point { x: Int, y: Int }
+
+@Suite{"declaration order"}
+fn suite() -> Array<Test>: [
+  test("declarations are used above where they stand", fn(): assertEq(early(), 5))
+]

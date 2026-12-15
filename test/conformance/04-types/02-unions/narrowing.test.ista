@@ -1,0 +1,39 @@
+#@ from: ts conformance/controlFlow/controlFlowInstanceof.ts, controlFlowIfStatement.ts
+# A test of a union value narrows it where the test holds: in an `if` and its `else`, after an early
+# return, on the right of `and` and `or`, in a `while` body, and in a `match` arm; and assigning the
+# variable forgets what a test taught (spec §4.2, §11.1, §11.3).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn branches(x: Int | String) -> String:
+  if x is Int: `int ${x + 1}` else: `str ${x.length()}`
+
+fn earlyReturn(x: Int | String) -> Int:
+  if x is String: return x.length()
+  x * 10
+
+fn conjunctions(x: Int | String) -> (Bool, Bool):
+  (x is Int and x > 2, x is String or x > 2)
+
+fn looped(start: Int | String) -> Int:
+  let x = start
+  let steps = 0
+  while x is Int:
+    steps += x
+    x = if x > 3: "done" else: x + 1
+  steps
+
+fn arms(x: Int | String | Bool) -> String:
+  match x:
+    case Int as n: `${n + 1}`
+    case String as s: s
+    case _: "bool"
+
+@Suite{"narrowing"}
+fn suite() -> Array<Test>: [
+  test("an if and its else narrow a union", fn(): assertEq((branches(1), branches("ab")), ("int 2", "str 2")))
+  test("an early return narrows the rest", fn(): assertEq((earlyReturn("abc"), earlyReturn(2)), (3, 20)))
+  test("and and or narrow their right side", fn(): assertEq((conjunctions(3), conjunctions("a"), conjunctions(1)), ((true, true), (false, true), (false, false))))
+  test("a while condition narrows its body, and an assignment forgets it", fn(): assertEq(looped(1), 10))
+  test("a match arm narrows its value", fn(): assertEq((arms(1), arms("s"), arms(true)), ("2", "s", "bool")))
+]

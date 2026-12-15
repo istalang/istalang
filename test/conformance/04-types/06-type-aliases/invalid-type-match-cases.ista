@@ -1,0 +1,47 @@
+# A type `match`'s cases are told of as a whole: `case exactly` of a union is an error, a union
+# subject being matched member by member; and a case every type meeting it an earlier case takes
+# is unreachable, a warning, except where a type parameter may make two cases one in a single
+# instantiation, or an earlier case binds a variable (spec §4.6).
+
+struct Box<T> { v: T }
+
+type ExactlyUnion<T, U> = match T:
+  case exactly Int | String: 1
+  #~^ 5892 `exactly Int | String`
+  case _: 2
+
+type ExactlyMember<T, U> = match T:
+  case exactly Int: 1
+  case _: 2
+
+type NarrowerAfterWider<T, U> = match T:
+  case Box<String>: 1
+  case Box<"a">: 2
+  #~^ 5893 `Box<"a">`
+  case _: 3
+
+type MemberAfterUnion<T, U> = match T:
+  case Int?: 1
+  case None: 2
+  #~^ 5893 `None`
+  case _: 3
+
+type AfterDefault<T, U> = match T:
+  case _: 1
+  case Int: 2
+  #~^ 5893 `Int`
+
+type WiderAfterNarrower<T, U> = match T:
+  case Box<"a">: 1
+  case Box<String>: 2
+  case _: 3
+
+type MayCollapse<T, U> = match T:
+  case U: 1
+  case Int: 2
+  case _: 3
+
+type AfterBinding<T, U> = match T:
+  case Box<infer V>: 1
+  case Box<"a">: 2
+  case _: 3

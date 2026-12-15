@@ -1,0 +1,34 @@
+#@ from: go test/closure*.go, loopvar
+# Closures made in a loop (§6.4): the loop variable and a `let` declared in the body are fresh on each
+# iteration, while a `let` declared outside the loop is shared by every closure made in it.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn freshLoopVariables() -> Array<Int>:
+  let fs: Array<fn() -> Int> = []
+  for i in 0..3:
+    fs.push(fn(): i)
+  [for f in fs: f()]
+
+fn freshBodyLets() -> Array<Int>:
+  let fs: Array<fn() -> Int> = []
+  for i in 0..3:
+    let doubled = i * 2
+    fs.push(fn(): doubled)
+    doubled += 1
+  [for f in fs: f()]
+
+fn sharedOuterLet() -> Array<Int>:
+  let count = 0
+  let fs: Array<fn() -> Int> = []
+  for i in 0..3:
+    count += 1
+    fs.push(fn(): count)
+  [for f in fs: f()]
+
+@Suite{"loop captures"}
+fn suite() -> Array<Test>: [
+  test("each iteration's loop variable is its own", fn(): assertEq(freshLoopVariables(), [0, 1, 2]))
+  test("each iteration's body let is its own", fn(): assertEq(freshBodyLets(), [1, 3, 5]))
+  test("a let outside the loop is shared by every closure", fn(): assertEq(sharedOuterLet(), [3, 3, 3]))
+]

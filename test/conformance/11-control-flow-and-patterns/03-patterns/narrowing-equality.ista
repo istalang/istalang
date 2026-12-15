@@ -1,0 +1,342 @@
+# `==` and `!=` against a literal narrow as `is` and `is not` do; a comparison with a literal
+# narrows; a literal a failed test leaves out of a type.
+
+trait Named { fn name(self: Self) -> String }
+
+struct Point { x: Int, y: Int }
+
+struct Point3 { x: Int, y: Int, z: Int }
+
+struct Pixel { x: Int, y: Int }
+
+struct Label { title: String }
+
+struct Line { a: Point, b: Point }
+
+struct Link { next: Link? }
+
+struct Box<T> { v: T }
+
+struct Gen<A> { a: A, b: A }
+
+shared struct Lease { id: Int }
+
+type Status = "draft" | "sent"
+
+type Pt = Point
+
+fn name(self: Label) -> String: self.title
+
+struct Circle { kind: "circle", r: Float }
+
+struct Rect { w: Float, kind: "rect" }
+
+struct Arc { h: Float, n: Int, kind: "arc" | "circle" }
+
+struct Frame { shape: Circle | Rect }
+
+type St = "a" | "b" | "c"
+
+shared struct Acc { id: Int, owner: String }
+
+shared struct Dev { model: String, id: Int }
+
+shared struct Tag { model: String, id: String }
+
+shared struct S1 { kind: "s1", a: Int }
+
+shared struct S2 { b: Int, kind: "s2" }
+
+# reads fn f(k: St) -> "a": if k == "a": k else: "a"
+fn readsFnStIfElse(k: St) -> "a":
+  if k == "a": k else: "a"
+
+fn readsFnStIfElse2(k: St) -> "a":
+  if k is "a": k else: "a"
+
+# reads fn f(k: St) -> "b" | "c": if k != "a": k else: "b"
+fn readsFnStIfElse3(k: St) -> "b" | "c":
+  if k != "a": k else: "b"
+
+fn readsFnStIfElse4(k: St) -> "b" | "c":
+  if k is not "a": k else: "b"
+
+# reads fn f(k: St) -> "c": if k == "a": "c" elif k == "b": "c" else: k
+fn readsFnStIfElifElse(k: St) -> "c":
+  if k == "a": "c" elif k == "b": "c" else: k
+
+fn readsFnStIfElifElse2(k: St) -> "c":
+  if k is "a": "c" elif k is "b": "c" else: k
+
+# reads fn f(k: St) -> "c": if k == "a" or k == "b": "c" else: k
+fn readsFnStIfElse5(k: St) -> "c":
+  if k == "a" or k == "b": "c" else: k
+
+fn readsFnStIfElse6(k: St) -> "c":
+  if k is "a" or k is "b": "c" else: k
+
+# reads fn f(k: St) -> "b" | "c": if k == "a": return "b" k
+fn readsFnStIfReturn(k: St) -> "b" | "c":
+  if k == "a": return "b"
+  k
+
+fn readsFnStIfReturn2(k: St) -> "b" | "c":
+  if k is "a": return "b"
+  k
+
+# reads fn f(k: St) -> "a": if not (k != "a"): k else: "a"
+fn readsFnStIfNotElse(k: St) -> "a":
+  if not (k != "a"): k else: "a"
+
+fn readsFnStIfNotElse2(k: St) -> "a":
+  if not (k is not "a"): k else: "a"
+
+# reads fn f(k: St, ok: Bool) -> "a": if k == "a" and ok: k else: "a"
+fn readsFnStOkBoolIf(k: St, ok: Bool) -> "a":
+  if k == "a" and ok: k else: "a"
+
+fn readsFnStOkBoolIf2(k: St, ok: Bool) -> "a":
+  if k is "a" and ok: k else: "a"
+
+# reads fn f(x: Circle | Rect | Arc) -> Float: if x.kind == "circle": x.r else: 0.0
+fn readsFnCircleRectArcFloat(x: Circle | Rect | Arc) -> Float:
+  if x.kind == "circle": x.r else: 0.0
+  #~^ 5013 `r`
+
+fn readsFnCircleRectArcFloat2(x: Circle | Rect | Arc) -> Float:
+  if x.kind is "circle": x.r else: 0.0
+  #~^ 5013 `r`
+
+# reads fn f(x: Circle | Rect) -> Float: if x.kind != "rect": return x.r x.w
+fn readsFnCircleRectFloatIf(x: Circle | Rect) -> Float:
+  if x.kind != "rect": return x.r
+  x.w
+
+fn readsFnCircleRectFloatIf2(x: Circle | Rect) -> Float:
+  if x.kind is not "rect": return x.r
+  x.w
+
+# reads fn f(h: Frame) -> Float: if h.shape.kind == "circle": h.shape.r else: h.shape.w
+fn readsFnFrameFloatIfShape(h: Frame) -> Float:
+  if h.shape.kind == "circle": h.shape.r else: h.shape.w
+
+fn readsFnFrameFloatIfShape2(h: Frame) -> Float:
+  if h.shape.kind is "circle": h.shape.r else: h.shape.w
+
+# reads fn f(xs: Array<Circle | Rect>) -> Float: let t = 0.0 for x in xs: if x.kind == "circle": t
+# += x.r else: t += x.w t
+fn readsFnXsArrayCircleRect(xs: Array<Circle | Rect>) -> Float:
+  let t = 0.0
+  for x in xs:
+    if x.kind == "circle": t += x.r else: t += x.w
+  t
+
+fn readsFnXsArrayCircleRect2(xs: Array<Circle | Rect>) -> Float:
+  let t = 0.0
+  for x in xs:
+    if x.kind is "circle": t += x.r else: t += x.w
+  t
+
+# reads fn f(xs: Array<Circle | Rect>) -> Array<Float>: [for x in xs if x.kind == "circle": x.r]
+fn readsFnXsArrayCircleRect3(xs: Array<Circle | Rect>) -> Array<Float>: [for x in xs if x.kind == "circle": x.r]
+
+fn readsFnXsArrayCircleRect4(xs: Array<Circle | Rect>) -> Array<Float>: [for x in xs if x.kind is "circle": x.r]
+
+# reads fn f(f: &Frame) -> Float: if f.shape.kind == "circle": f.shape.r else: 0.0
+fn readsFnFrameFloatIfShape3(readsFnFrameFloatIfShape3: &Frame) -> Float:
+  if readsFnFrameFloatIfShape3.shape.kind == "circle": readsFnFrameFloatIfShape3.shape.r else: 0.0
+  #~^ 5013 `r`
+
+fn readsFnFrameFloatIfShape4(readsFnFrameFloatIfShape4: &Frame) -> Float:
+  if readsFnFrameFloatIfShape4.shape.kind is "circle": readsFnFrameFloatIfShape4.shape.r else: 0.0
+  #~^ 5013 `r`
+
+# reads fn f(x: Circle | Rect, y: Circle | Rect) -> Float: let z = x if z.kind == "circle": z = y
+# z.r else: 0.0
+fn readsFnCircleRectCircleRect(x: Circle | Rect, y: Circle | Rect) -> Float:
+  let z = x
+  if z.kind == "circle":
+    z = y
+    z.r
+    #~^ 5013 `r`
+  else: 0.0
+
+fn readsFnCircleRectCircleRect2(x: Circle | Rect, y: Circle | Rect) -> Float:
+  let z = x
+  if z.kind is "circle":
+    z = y
+    z.r
+    #~^ 5013 `r`
+  else: 0.0
+
+# reads fn f<S: Circle | Rect>(s: S) -> Float: if s.kind == "circle": s.r else: s.w
+fn readsFnCircleRectFloatIf3<S: Circle | Rect>(s: S) -> Float:
+  if s.kind == "circle": s.r else: s.w
+
+fn readsFnCircleRectFloatIf4<S: Circle | Rect>(s: S) -> Float:
+  if s.kind is "circle": s.r else: s.w
+
+# reads fn f(n: Int | String) -> String: if n != 1: "x" else: `${n + 1}`
+fn readsFnIntStringStringIf(n: Int | String) -> String:
+  if n != 1: "x" else: `${n + 1}`
+
+fn readsFnIntStringStringIf2(n: Int | String) -> String:
+  if n is not 1: "x" else: `${n + 1}`
+
+# and it narrows (rejecting nothing here): fn f(k: St) -> "a": if k == "a": k else: "a"
+fn narrowsRejectingNothingHereFnSt(k: St) -> "a":
+  if k == "a": k else: "a"
+
+# and it narrows (rejecting nothing here): fn f(k: St) -> "b" | "c": if k != "a": k else: "b"
+fn narrowsRejectingNothingHereFnSt2(k: St) -> "b" | "c":
+  if k != "a": k else: "b"
+
+# and it narrows (rejecting nothing here): fn f(k: St) -> "c": if k == "a": "c" elif k == "b": "c"
+# else: k
+fn narrowsRejectingNothingHereFnSt3(k: St) -> "c":
+  if k == "a": "c" elif k == "b": "c" else: k
+
+# and it narrows (rejecting nothing here): fn f(k: St) -> "c": if k == "a" or k == "b": "c" else:
+# k
+fn narrowsRejectingNothingHereFnSt4(k: St) -> "c":
+  if k == "a" or k == "b": "c" else: k
+
+# and it narrows (rejecting nothing here): fn f(k: St) -> "b" | "c": if k == "a": return "b" k
+fn narrowsRejectingNothingHereFnSt5(k: St) -> "b" | "c":
+  if k == "a": return "b"
+  k
+
+# and it narrows (rejecting nothing here): fn f(k: St) -> "a": if not (k != "a"): k else: "a"
+fn narrowsRejectingNothingHereFnSt6(k: St) -> "a":
+  if not (k != "a"): k else: "a"
+
+# and it narrows (rejecting nothing here): fn f(k: St, ok: Bool) -> "a": if k == "a" and ok: k
+# else: "a"
+fn narrowsRejectingNothingHereFnSt7(k: St, ok: Bool) -> "a":
+  if k == "a" and ok: k else: "a"
+
+# and it narrows (rejecting nothing here): fn f(x: Circle | Rect | Arc) -> Float: if x.kind ==
+# "circle": x.r else: 0.0
+fn narrowsRejectingNothingHereFnCircle(x: Circle | Rect | Arc) -> Float:
+  if x.kind == "circle": x.r else: 0.0
+  #~^ 5013 `r`
+
+# and it narrows (rejecting nothing here): fn f(x: Circle | Rect) -> Float: if x.kind != "rect":
+# return x.r x.w
+fn narrowsRejectingNothingHereFnCircle2(x: Circle | Rect) -> Float:
+  if x.kind != "rect": return x.r
+  x.w
+
+# and it narrows (rejecting nothing here): fn f(h: Frame) -> Float: if h.shape.kind == "circle":
+# h.shape.r else: h.shape.w
+fn narrowsRejectingNothingHereFnFrame(h: Frame) -> Float:
+  if h.shape.kind == "circle": h.shape.r else: h.shape.w
+
+# and it narrows (rejecting nothing here): fn f(xs: Array<Circle | Rect>) -> Float: let t = 0.0
+# for x in xs: if x.kind == "circle": t += x.r else: t += x.w t
+fn narrowsRejectingNothingHereFnXs(xs: Array<Circle | Rect>) -> Float:
+  let t = 0.0
+  for x in xs:
+    if x.kind == "circle": t += x.r else: t += x.w
+  t
+
+# and it narrows (rejecting nothing here): fn f(xs: Array<Circle | Rect>) -> Array<Float>: [for x
+# in xs if x.kind == "circle": x.r]
+fn narrowsRejectingNothingHereFnXs2(xs: Array<Circle | Rect>) -> Array<Float>: [for x in xs if x.kind == "circle": x.r]
+
+# and it narrows (rejecting nothing here): fn f(f: &Frame) -> Float: if f.shape.kind == "circle":
+# f.shape.r else: 0.0
+fn narrowsRejectingNothingHereFnFrame2(narrowsRejectingNothingHereFnFrame2: &Frame) -> Float:
+  if narrowsRejectingNothingHereFnFrame2.shape.kind == "circle": narrowsRejectingNothingHereFnFrame2.shape.r else: 0.0
+  #~^ 5013 `r`
+
+# and it narrows (rejecting nothing here): fn f(x: Circle | Rect, y: Circle | Rect) -> Float: let
+# z = x if z.kind == "circle": z = y z.r else: 0.0
+fn narrowsRejectingNothingHereFnCircle3(x: Circle | Rect, y: Circle | Rect) -> Float:
+  let z = x
+  if z.kind == "circle":
+    z = y
+    z.r
+    #~^ 5013 `r`
+  else: 0.0
+
+# and it narrows (rejecting nothing here): fn f<S: Circle | Rect>(s: S) -> Float: if s.kind ==
+# "circle": s.r else: s.w
+fn narrowsRejectingNothingHereFnCircle4<S: Circle | Rect>(s: S) -> Float:
+  if s.kind == "circle": s.r else: s.w
+
+# and it narrows (rejecting nothing here): fn f(n: Int | String) -> String: if n != 1: "x" else:
+# `${n + 1}`
+fn narrowsRejectingNothingHereFnInt(n: Int | String) -> String:
+  if n != 1: "x" else: `${n + 1}`
+
+# keeps a member whose field may hold the literal
+fn keepsMemberWhoseFieldMayHold(x: Circle | Rect | Arc) -> Float:
+  if x.kind == "circle": x.r else: 0.0
+  #~^ 5013 `r`
+
+# narrows nothing through a call, an index or a handle parameter
+fn g() -> St: "a"
+
+fn narrowsNothingThroughCallIndexHandle() -> "a":
+  if g() == "a": g() else: "a"
+  #~^ 5001 `g()`
+
+fn narrowsNothingThroughCallIndexHandle2(b: &St) -> "a":
+  if b == "a": b else: "a"
+  #~^ 5001 `b`
+
+# forgets the narrowing where the holder is assigned
+fn forgetsNarrowingWhereHolderAssigned(k: St) -> "a":
+  let m = k
+  if m == "a":
+    m = "b"
+    m
+    #~^ 5001 `m`
+  else: "a"
+
+# k: Status, giving "draft": if k == "draft": k else: "draft"
+fn statusGivingDraftIfDraftElse(k: Status) -> "draft":
+  if k == "draft": k else: "draft"
+
+# k: Status, giving "sent": if k == "draft": "sent" else: k
+fn statusGivingSentIfDraftSent(k: Status) -> "sent":
+  if k == "draft": "sent" else: k
+
+# k: Status, giving "sent": if k != "draft": k else: "sent"
+fn statusGivingSentIfDraftElse(k: Status) -> "sent":
+  if k != "draft": k else: "sent"
+
+# k: Status, giving "draft": if k != "draft": "draft" else: k
+fn statusGivingDraftIfDraftDraft(k: Status) -> "draft":
+  if k != "draft": "draft" else: k
+
+# k: Status, giving "draft": if "draft" == k: k else: "draft"
+fn statusGivingDraftIfDraftElse2(k: Status) -> "draft":
+  if "draft" == k: k else: "draft"
+
+# n: Int | String, giving Int: if n == 1: n else: 0
+fn intStringGivingIntIfElse(n: Int | String) -> Int:
+  if n == 1: n else: 0
+
+# n: Int | String, giving String: if n != 1: "x" else: `${n + 1}`
+fn intStringGivingStringIfElse(n: Int | String) -> String:
+  if n != 1: "x" else: `${n + 1}`
+
+# leaves the other values where it holds the literal’s difference
+fn leavesOtherValuesWhereHoldsLiteral(k: Status) -> "draft":
+  if k == "draft": "draft" else: k
+  #~^ 5001 `k`
+
+# narrows nothing across a numeric conversion, which compares `1.0`
+fn narrowsNothingAcrossNumericConversionCompares(n: Float) -> Float:
+  if n == 1: n else: 0.0
+
+fn narrowsNothingAcrossNumericConversionCompares2(n: Float?) -> Float:
+  if n == 1: n else: 0.0
+  #~^ 5001 `n`
+
+# narrows nothing against a value that isn’t one
+fn narrowsNothingAgainstValueIsnOne(k: Status, other: String) -> "draft":
+  if k == other: k else: "draft"
+  #~^ 5001 `k`

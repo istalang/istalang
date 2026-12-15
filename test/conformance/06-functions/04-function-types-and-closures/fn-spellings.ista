@@ -1,0 +1,49 @@
+# One function type, `Fn<Args, Result, Kind, Send>` (§6.4): an `Fn`'s parameters are a tuple, `(A,)`
+# for one, with `&T` items for parameters taken by reference; and a higher-order function written over
+# `M` and `S` keeps its argument's sendability and mark, joins marks through their order, and gives a
+# lambda or a local function the mark parameter expected or declared for it.
+
+fn bump(x: &Int): x = x + 1
+fn twice(f: Fn<(&Int,), Unit>, x: &Int):
+  f(&x)
+  f(&x)
+fn apply(f: Fn<(Int,), Int>, x: Int) -> Int: f(x)
+fn tuplesAndReferences():
+  let n = 1
+  twice(bump, &n)
+  _ = apply(fn(x): x * n, 2)
+
+fn logged<...A, R, M: Persistence, S: Captures>(esc f: Fn<A, R, M, S>) -> Fn<A, R, M, S>:
+  fn(...args: A) -> R: f(...args)
+fn area(width: Int, height: Int) -> Int: width * height
+fn keepsSendability():
+  let n = 1
+  n += 1
+  const sendable: sendable fn(Int, Int) -> Int = logged(area)
+  const plain: fn(Int) -> Int = logged(fn(x: Int) -> Int: x + n)
+  _ = (sendable, plain)
+
+fn choose<M: Persistence, S: Captures>(
+  first: Bool,
+  esc a: Fn<(Int,), Int, M, S>,
+  esc b: Fn<(Int,), Int, M, S>,
+) -> Fn<(Int,), Int, M, S>:
+  if first: a else: b
+M fn runBoth<...A, R, M: Persistence>(a: Fn<A, R, M>, b: Fn<A, R, M>) -> Int: 0
+fn inc(x: Int) -> Int: x + 1
+live fn liveInc(x: Int) -> Int: x + 1
+live fn joinsMarks(plainSimple: Fn<(Int,), Int, Never, Captures>):
+  const c2: Fn<(Int,), Int, Live, Never> = choose(false, inc, liveInc)
+  _ = (c2, runBoth(plainSimple, liveInc), runBoth(liveInc, plainSimple))
+
+ista fn makeWrapper<M: Persistence>(esc f: Fn<(), Int, M>) -> Fn<(), Int, M>:
+  fn() -> Int: f()
+fn wrapSecond<M1: Persistence, M2: Persistence>(
+  f: Fn<(), Int, M1>,
+  esc g: Fn<(), Int, M2>,
+) -> Fn<(), Int, M2>:
+  M2 fn helper() -> Int: g()
+  fn() -> Int: helper()
+
+live fn shout(x: Int) -> Int: x
+live fn keepsALiveMark() -> Array<Int>: [1].map(shout)

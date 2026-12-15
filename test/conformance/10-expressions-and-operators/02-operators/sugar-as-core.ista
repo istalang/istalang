@@ -1,0 +1,24 @@
+# A sugar checked as its core.
+
+# reports only what its core reports where an inference fails, no stale type
+struct Box<T, U> { value: T }
+
+fn reportsOnlyWhatCoreReportsWhere():
+  const x: Int = Box:
+  #~^ 5100 `Box:`
+    value: 1
+
+# joins the constraint scope it stands in, as its core does
+fn tag<T>(parts: Array<String>) -> T: panic("")
+
+fn pair<U>(a: U, b: U) -> U: a
+
+fn joinsConstraintScopeStandsCoreDoes() -> Int: pair(tag`a`, 1)
+
+# words a template value's toString giving no String as the template's, at the value
+struct Bad { x: Int }
+
+fn toString(self: Bad) -> Int: self.x
+
+fn wordsTemplateValueToStringGivingNo(b: Bad) -> String: `${b}`
+#~^ 5060 `b`

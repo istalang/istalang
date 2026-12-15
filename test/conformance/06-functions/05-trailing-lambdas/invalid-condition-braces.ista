@@ -1,0 +1,25 @@
+#@ spec: §11.1
+# A condition ends with `:` (§6.5, §11.1): braces after one read as a trailing lambda and are
+# reported with the `:` the condition lacks (2142); a trailing lambda inside a condition is read
+# before its `:`.
+
+fn go(): ()
+fn step(): ()
+
+fn ifWithBraces(ready: Bool):
+  if ready {
+  #~^ 5506 `ready` #~^ 2142 `{`
+    go()
+}
+#~^ 2010 ``  ``
+
+fn whileWithBraces(running: Bool):
+  while running { step() }
+  #~^ 5506 `running` #~^ 2142 `{ step() }` #~^ 2010 ``  ``
+
+fn forWithBraces(xs: Array<Int>):
+  for x in xs { go() }
+  #~^ 5506 `xs` #~^ 2142 `{ go() }` #~^ 2010 ``  ``
+
+fn lambdaInACondition(xs: Array<Int>):
+  if xs.any { it > 0 }: go()

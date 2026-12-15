@@ -4,10 +4,9 @@
  * out and a rest collecting the extra positional arguments, the value a call builds is the one the
  * call naming every field builds, its defaults written out. A variant named as a value (§5.3), as
  * any function type its fields fit, builds what calling it does, and is a function value capturing
- * nothing: sendable, and equal to another naming it. A variant without fields called with `()` is
- * warned of, its name alone saying as much; one whose fields all default or are a rest, or given
- * type arguments only a call carries, needs its `()`. A bare name a variant shares with a type
- * binds to the type, and a call or a call pattern of it says to qualify the variant (§5.3).
+ * nothing: sendable, and equal to another naming it. A bare name several enums' variants share
+ * with a type names each enum to qualify it by. What variant calls refuse and warn of is a
+ * conformance test (test/conformance/05-declarations/03-enums/).
  */
 
 import fc from 'fast-check';
@@ -17,8 +16,6 @@ import { decodeJson } from '../../../../../definition/formats/codec.ts';
 import { startToEnd, testRuntime } from '../../../../../runtime/runtime.test-kit.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { compiledEncoded, diagnosedAt } from '../../../../compile.test-kit.ts';
-import { reported } from '../../../check.test-kit.ts';
-import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 
 /** A variant of Int fields, the first `required` without a default, maybe ending in a rest. */
 interface GeneratedVariant {
@@ -176,127 +173,11 @@ describe('a variant named as a value', () => {
   });
 });
 
-const fieldlessCalled = checkerDiagnostics.fieldlessCalled.code;
-
-describe('a variant without fields called with `()`', () => {
-  const declared = [
-    'enum Verdict:',
-    '  Approved',
-    '  Rejected(by: String = "ops", reason = "no reason given")',
-    'enum Bag { Items(...xs: Array<Int>), Nothing }',
-    'enum Opt<T> { Some(value: T), Nothing }',
-    '',
-  ].join('\n');
-  const warnedOf = (body: string) =>
-    reported(`${declared}fn f() -> Array<Verdict>:\n  ${body}\nimport * as runtime from '/std/runtime'
-live async fn main(): await runtime.run(runtime.id()) _main()
-ista async fn _main(): 0\n`);
-
-  it('is warned of, bare or qualified, its name alone saying as much (§5.3)', () => {
-    expect(warnedOf('[Approved(), Verdict.Approved()]')).toEqual({
-      codes: [fieldlessCalled, fieldlessCalled],
-      spanTexts: ['Approved()', 'Verdict.Approved()'],
-    });
-  });
-
-  it("isn't when its fields all default or are a rest, or its type arguments need the call", () => {
-    const body = '_ = Bag.Items()\n  _ = Opt.Nothing<Int>()\n  [Rejected(), Verdict.Rejected()]';
-    expect(warnedOf(body)).toEqual({ codes: [], spanTexts: [] });
-  });
-});
-
-describe("a variant call's arguments", () => {
-  const declared = [
-    'struct Item<T> { value: T }',
-    'enum Options<T> { Items(items: Array<Item<T>>), One(item: Item<T>), Link(next: Options<T>?), Group(title: String, ...items: Array<Item<T>>), Empty }',
-    'enum Tagged<T> { Entry(items: Array<Item<"s" | "m">>, value: T) }',
-    'struct View<T> { options: Options<T>? = none }',
-    '',
-  ].join('\n');
-
-  it("take their fields' types once its type arguments are known, as its fields always did (§5.3)", () => {
-    const functions = [
-      'fn expected() -> Options<"s" | "m">: Options.Items([Item{value: "s"}])',
-      'fn inOptional() -> View<"s" | "m">: View<"s" | "m">{options: Options.One(Item{value: "m"})}',
-      'fn qualifiedInside() -> Options<Int>: Options.Link(Options.Empty)',
-      'fn written() -> Options<"s">: Options.Items<"s">([Item{value: "s"}])',
-      'fn defaulted() -> Result<Options<Int>>: Result.Ok<Options<Int>>(Options.Empty)',
-      'fn spread() -> Options<"s" | "m">: Options.Group("t", ...[Item{value: "s"}])',
-      'fn fixed() -> Tagged<Int>: Tagged.Entry([Item{value: "s"}], 42)',
-    ].join('\n');
-    expect(
-      reported(`${declared}${functions}\nimport * as runtime from '/std/runtime'
-live async fn main(): await runtime.run(runtime.id()) _main()
-ista async fn _main(): 0\n`),
-    ).toEqual({
-      codes: [],
-      spanTexts: [],
-    });
-  });
-
-  it("take no type arguments from a union holding several of the enum's instances", () => {
-    const text = [
-      'enum Opt<T> { Val(v: T), Empty }',
-      'enum Entry<K, V> { Pair(key: K, value: V) }',
-      'fn f() -> Opt<Int> | Opt<String>: Opt.Val("b")',
-      'fn g() -> Opt<Int> | Opt<String>: Val("b")',
-      'fn k() -> Entry<"retries", Int> | Entry<"region", String>: Entry.Pair("region", "eu")',
-      "import * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): 0",
-    ].join('\n');
-    expect(reported(text)).toEqual({ codes: [], spanTexts: [] });
-  });
-
-  it('are each judged against a field, beside one in error, and a call short of one is counted', () => {
-    const text = [
-      'enum Pair<T> { Make(a: T, xs: Array<T>) }',
-      'enum Both<T> { Make(a: T, b: T) }',
-      'enum Two { Make(opt: Options<Int>, reason: Int) }',
-      'fn f() -> Pair<Int>: Pair.Make("bad", [1, "wrong"])',
-      'fn g() -> Both<Int>: Both.Make("not an int", missing)',
-      'fn h() -> Two: Two.Make(Options.Empty)',
-      "import * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): 0",
-    ].join('\n');
-    expect(reported(`${declared}${text}`).codes).toEqual([5001, 5001, 5001, 4000, 5004]);
-  });
-
-  it('report an argument by position after a named one only as the parser did', () => {
-    const items = 'enum Pick { Items(a: Array<String>, b: Int) }\n';
-    const text = `${items}fn f() -> Pick: Pick.Items(b: 1, [123])\nimport * as runtime from '/std/runtime'
-live async fn main(): await runtime.run(runtime.id()) _main()
-ista async fn _main(): 0\n`;
-    expect(reported(text).codes).toEqual([2050]);
-  });
-});
-
 describe('a bare variant name a type shares (§5.3)', () => {
-  const outcome = [
-    'struct Cancel { reason: String }',
-    'enum Outcome { Done, Cancelled(cancel: Cancel) }',
-  ];
-  const shares = [checkerDiagnostics.variantSharesTypeName.code];
-
-  it.each([
-    ['a call', 'fn f(c: Cancel) -> Outcome: Cancelled(c)'],
-    [
-      'a call pattern',
-      'fn f(o: Outcome) -> Int:\n  match o:\n    case Cancelled(c): 1\n    case _: 0',
-    ],
-  ])("as the prelude's type, in %s, says to qualify it", (_, use) => {
-    expect(reported([...outcome, use].join('\n')).codes).toEqual(shares);
-  });
-
-  it('as an imported type alike', () => {
-    const main = [
-      "import Shipped from '/pkg/shipped.ista'",
-      'enum Parcel { Packed, Shipped(at: Int) }',
-      'fn f() -> Parcel: Shipped(1)',
-    ].join('\n');
-    expect(reported(main, { 'shipped.ista': 'struct Shipped { at: Int }' }).codes).toEqual(shares);
-  });
-
   it('names every enum having the variant, where none is expected', () => {
     const main = [
-      ...outcome,
+      'struct Cancel { reason: String }',
+      'enum Outcome { Done, Cancelled(cancel: Cancel) }',
       'enum Refund { Cancelled(cancel: Cancel) }',
       'fn f(c: Cancel) -> Int:',
       '  _ = Cancelled(c)',
@@ -306,10 +187,5 @@ describe('a bare variant name a type shares (§5.3)', () => {
     expect(diagnostics.map(({ message }) => message)).toEqual([
       "'Cancelled' names a type here, though Outcome.Cancelled and Refund.Cancelled are variants of that name: write 'Outcome.Cancelled' or 'Refund.Cancelled', as a name a variant and a type share is qualified (§5.3).",
     ]);
-  });
-
-  it('is meant qualified', () => {
-    const use = 'fn f(c: Cancel) -> Outcome: Outcome.Cancelled(c)';
-    expect(reported([...outcome, use].join('\n')).codes).toEqual([]);
   });
 });

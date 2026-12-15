@@ -1,0 +1,4 @@
+# A facade forwarding a group with a conflict reports nothing itself (§13.1): the module making
+# the group does.
+
+export * from './invalid-renamed-overloads'

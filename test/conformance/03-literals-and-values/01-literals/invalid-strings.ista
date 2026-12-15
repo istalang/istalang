@@ -1,0 +1,32 @@
+# A string literal ends on its line; an escape is one of the listed set, `\xNN` takes exactly two
+# hex digits, `\u{…}` one to six naming a scalar value, and `\0` before a digit is refused for its
+# octal reading (spec §3.1). Each malformed literal is reported once, and scanning goes on.
+
+const doubleOpen = "open
+#~^ 1002 `"open`
+const singleOpen = 'open
+#~^ 1002 `'open`
+const endsInBackslash = "ends in backslash\
+#~^ 1002 `"ends in backslash\`
+const unknownEscape = "\q"
+#~^ 1003 `\q`
+const escapedEmoji = "\😀"
+#~^ 1003 `\😀`
+const unicodeWithoutBraces = "\u41"
+#~^ 1004 `\u`
+const emptyUnicode = "\u{}"
+#~^ 1004 `\u{}`
+const longUnicode = "\u{1234567}"
+#~^ 1004 `\u{1234567}`
+const pastUnicode = "\u{110000}"
+#~^ 1004 `\u{110000}`
+const surrogate = "\u{D800}"
+#~^ 1004 `\u{D800}`
+const unclosedUnicode = "\u{41"
+#~^ 1004 `\u{41`
+const octalNul = "\012"
+#~^ 1018 `\01`
+const shortHex = "\x1"
+#~^ 1017 `\x1`
+const badHex = "\xGF"
+#~^ 1017 `\x`

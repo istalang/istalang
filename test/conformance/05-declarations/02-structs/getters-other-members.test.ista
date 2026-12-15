@@ -1,0 +1,23 @@
+# A getter (§5.2) leaves other types' members of its name alone: a method of another type, and a
+# getter of a function type called as one.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Bag:
+  items: Array<Int>
+fn get length(self: Bag) -> Int: self.items.length()
+struct Glass:
+  water: Int
+fn full(self: Glass) -> Bool: self.water >= 100
+fn get full(self: Bag) -> Bool: self.items.length() > 1
+struct Mapper:
+  factor: Int
+fn get map(self: Mapper) -> fn(Int) -> Int: fn(x): x * self.factor
+fn othersLeftAlone() -> Array<Int>:
+  const bag = Bag{items: [1, 2]}
+  [bag.length, if Glass{water: 100}.full(): 1 else: 0, Mapper{factor: 3}.map(4)]
+
+@Suite{"getters beside other members"}
+fn suite() -> Array<Test>: [
+  test("leaves other types' members of its name alone", fn(): assertEq(othersLeftAlone(), [2, 1, 12]))
+]

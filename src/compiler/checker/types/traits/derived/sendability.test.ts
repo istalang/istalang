@@ -1,18 +1,15 @@
 /**
- * Sendability's three levels (§6.4): what a closure is inferred to be from its captures, where a
- * function of each level fits, what an expected `inert` or `sendable` function refuses it to
- * capture, and what meets `Inert` (§7.4).
+ * Sendability's three levels (§6.4): what a closure is inferred to be from its captures, and what
+ * the refusal of a capture beyond an expected level says. Where each level fits, what it refuses to
+ * capture and what meets `Inert` (§7.4) are conformance tests
+ * in test/conformance/06-functions/04-function-types-and-closures/ and
+ * test/conformance/07-variables-and-references/04-sendable-and-inert-types/.
  */
 
 import { describe, expect, it } from 'vitest';
-import { reportedOnce } from '../../../../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { lines } from '../../../../parser/parse.test-kit.ts';
-import { reported } from '../../../check.test-kit.ts';
-import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { checkedMain } from '../../../lookup/lookup.test-kit.ts';
 import { typeText } from '../../text/type-text.ts';
-
-const { captureBeyondSendability, notConforming } = checkerDiagnostics;
 
 const declarations = lines(
   'shared struct Emitter:',
@@ -84,14 +81,6 @@ describe("a closure's sendability, inferred from its captures", () => {
   });
 
   it('keeps a sendability variable through a wrapper, joined with what its other captures tether', () => {
-    const wrapper = (captures: string) =>
-      lines(
-        declarations,
-        'fn wrapped<S: Captures>(esc f: Fn<(Int,), Int, Never, S>, m: Model) -> Fn<(Int,), Int, Never, S>:',
-        `  fn(n: Int) -> Int: f(n) + ${captures}`,
-      );
-    expect(reported(wrapper('1')).codes).toEqual([]);
-    expect(reported(wrapper('m->count')).codes).not.toEqual([]);
     expect(
       bumpType(
         ['fn bump(n: Int) -> Int: f(n) + m->count'],
@@ -101,49 +90,8 @@ describe("a closure's sendability, inferred from its captures", () => {
   });
 });
 
-describe('a function fits where one of its sendability or above is expected', () => {
-  it.each([
-    ['a sendable function where an inert one is', 'takeInert', 'sendable fn(Int) -> Int', true],
-    ['an inert function where a plain one is', 'takePlain', 'inert fn(Int) -> Int', true],
-    ['a plain function where an inert one is', 'takeInert', 'fn(Int) -> Int', false],
-    ['an inert function where a sendable one is', 'takeSendable', 'inert fn(Int) -> Int', false],
-  ])('%s: %s', (_title, taker, given, fits) => {
-    const text = lines(
-      declarations,
-      'fn takePlain(f: fn(Int) -> Int) -> Int: f(1)',
-      `fn main(g: ${given}) -> Int: ${taker}(g)`,
-    );
-    expect(reported(text).codes.length === 0).toBe(fits);
-  });
-});
-
 describe('a closure where an inert function is taken', () => {
-  it.each([
-    ['a disposable', 'fn main():', 'const l = new Lease{}\n_ = takeInert(fn(n): n + l->n)', 'l'],
-    [
-      'a Future',
-      'ista fn main(f: Future<Int, Ista>):',
-      '_ = takeInertIsta(fn(n): { const retained = f; n })',
-      'f',
-    ],
-    ['a plain function', 'fn main(g: fn(Int) -> Int):', '_ = takeInert(fn(n): g(n))', 'g'],
-    [
-      'a value of an unconstrained type parameter',
-      'fn main<T>(t: T):',
-      '_ = takeInert(fn(n): n + size(t))',
-      't',
-    ],
-  ])('reports capturing %s, where the capture is used', (_title, header, body, used) => {
-    const text = lines(
-      declarations,
-      'fn size<T>(t: T) -> Int: 1',
-      header,
-      ...body.split('\n').map((line) => `  ${line}`),
-    );
-    expect(reported(text)).toEqual(reportedOnce(captureBeyondSendability.code, used));
-  });
-
-  it('reports one error per non-inert capture, naming each', () => {
+  it("names each non-inert capture's type in its message", () => {
     const text = lines(
       declarations,
       'fn size<T>(t: T) -> Int: 1',
@@ -151,70 +99,11 @@ describe('a closure where an inert function is taken', () => {
       '  _ = takeInertIsta(fn(n): { const retained = f; g(n) + size(t) })',
     );
     const { checker, module } = checkedMain(text);
-    expect(reported(text)).toEqual({
-      codes: [
-        captureBeyondSendability.code,
-        captureBeyondSendability.code,
-        captureBeyondSendability.code,
-      ],
-      spanTexts: ['f', 'g', 't'],
-    });
     expect(checker.diagnosticsOf(module).map(({ message }) => message)).toEqual([
       expect.stringContaining('Future<Int, Ista>'),
       expect.stringContaining('fn(Int) -> Int'),
       expect.stringContaining("T isn't"),
     ]);
-  });
-
-  it('accepts capturing a handle with no dispose and an inert `let`', () => {
-    const body = [
-      'const m = new Model{}',
-      'let k = 1',
-      'k = 2',
-      '_ = takeInert(fn(n): n + m->count + k)',
-    ];
-    expect(reported(inMain(body)).codes).toEqual([]);
-  });
-
-  it('reports a local function capturing beyond the sendability taken as a lambda is', () => {
-    const body = [
-      'const l = new Lease{}',
-      'fn bump(n: Int) -> Int: n + l->n',
-      '_ = takeInert(bump)',
-    ];
-    expect(reported(inMain(body))).toEqual(reportedOnce(captureBeyondSendability.code, 'l'));
-    const multi = lines(
-      declarations,
-      'fn size<T>(t: T) -> Int: 1',
-      'ista fn main<T>(f: Future<Int, Ista>, g: fn(Int) -> Int, t: T):',
-      '  ista fn bump(n: Int) -> Int:',
-      '    const retained = f',
-      '    g(n) + size(t)',
-      '  _ = takeInertIsta(bump)',
-    );
-    expect(reported(multi)).toEqual({
-      codes: [
-        captureBeyondSendability.code,
-        captureBeyondSendability.code,
-        captureBeyondSendability.code,
-      ],
-      spanTexts: ['f', 'g', 't'],
-    });
-    const sendableBody = [
-      'const m = new Model{}',
-      'fn bump(n: Int) -> Int: n + m->count',
-      '_ = takeSendable(bump)',
-    ];
-    expect(reported(inMain(sendableBody))).toEqual(
-      reportedOnce(captureBeyondSendability.code, 'm'),
-    );
-    const assigned = [
-      'const l = new Lease{}',
-      'fn bump(n: Int) -> Int: n + l->n',
-      'const kept: inert fn(Int) -> Int = bump',
-      '_ = kept(1)',
-    ];
-    expect(reported(inMain(assigned))).toEqual(reportedOnce(captureBeyondSendability.code, 'l'));
   });
 
   it('names the sendability taken in its message', () => {
@@ -224,69 +113,5 @@ describe('a closure where an inert function is taken', () => {
     expect(checker.diagnosticsOf(module).map(({ message }) => message)).toEqual([
       expect.stringContaining('is inert, so what it captures must be inert'),
     ]);
-  });
-});
-
-describe('Inert', () => {
-  it.each([
-    ['Int', true],
-    ['Model', true],
-    ['Emitter', true],
-    ['Shared<Int>', true],
-    ['inert fn() -> Int', true],
-    ['sendable fn() -> Int', true],
-    ['WeakRef<Lease>', true],
-    ['Lease', false],
-    ['Shared<Lease>', false],
-    ['fn() -> Int', false],
-    ['Array<fn() -> Int>', false],
-  ])('holds for %s: %s', (type, isInert) => {
-    const text = lines(declarations, `fn main(value: Env<${type}>): ()`);
-    expect(reported(text).codes.includes(notConforming.code)).toBe(!isInert);
-  });
-
-  it.each([
-    ['a handle with no dispose', 'new Model{}', true],
-    ['a disposable', 'new Lease{}', false],
-    ['a closure capturing a disposable', 'fn(n: Int) -> Int: n + lease->n', false],
-    ['a closure capturing a Future', 'fn(n: Int) -> Int: { const retained = fut; n }', false],
-    ['a closure capturing a plain function', 'fn(n: Int) -> Int: g(n)', false],
-    ['a closure capturing an unconstrained T', 'fn(n: Int) -> Int: { _ = t; n }', false],
-    ['a closure capturing a handle with no dispose', 'fn(n: Int) -> Int: n + model->count', true],
-  ])('takes %s into `any(Inert)` only when it is inert', (_title, value, isInert) => {
-    const body = ['const lease = new Lease{}', 'const model = new Model{}', `keep(${value})`];
-    expect(
-      reported(inMain(body, '<T>(fut: Future<Int, Ista>, g: fn(Int) -> Int, t: T)', 'ista ')).codes
-        .length === 0,
-    ).toBe(isInert);
-  });
-
-  it.each([
-    ['Inert', true],
-    ['Sendable', true],
-    ['json.Encodable', true],
-    ['json.Decodable', true],
-    ['', false],
-  ])('holds for a type parameter constrained `%s`: %s', (constraint, isInert) => {
-    const parameter = constraint === '' ? 'T' : `T is ${constraint}`;
-    const text = lines(
-      'import * as json from "/std/json"',
-      declarations,
-      `fn main<${parameter}>(value: Env<T>): ()`,
-    );
-    expect(reported(text).codes.includes(notConforming.code)).toBe(!isInert);
-  });
-
-  it('holds for a recursive type unless something in its cycle is disposable', () => {
-    const chain = (field: string) =>
-      lines(
-        declarations,
-        'shared struct Chain:',
-        `  ${field}`,
-        '  next: Chain? = none',
-        'fn main(value: Env<Chain>): ()',
-      );
-    expect(reported(chain('n: Int = 0')).codes).toEqual([]);
-    expect(reported(chain('lease: Lease')).codes).toContain(notConforming.code);
   });
 });

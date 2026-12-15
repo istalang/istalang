@@ -12,14 +12,12 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { runPrograms } from '../../../test/conformance/harness/tree.ts';
 import { slowTestTimeout } from '../../../test/timeouts.ts';
-import { reportedOnce } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { diagnosedAt } from '../compile.test-kit.ts';
 import { parseText } from '../parser/parse.test-kit.ts';
 import { lastName } from '../syntax/tree/node.ts';
 import { spanIn } from '../syntax/tree/positions.ts';
 import { nodesUnder } from '../syntax/tree/traversal.ts';
-import { reported } from './check.test-kit.ts';
 
 /**
  * A corpus program with one name cut short: `from` starts what the dot follows, `at` is the name.
@@ -105,46 +103,10 @@ describe('a dot reading on into the next line', () => {
   });
 });
 
-describe('a name cut short where compile time computes', () => {
-  it('is reported by the parser alone in a top-level constant', () => {
-    expect(reported('const x = Int.\n').codes).toEqual([2001]);
-  });
-});
-
-describe('a parameter whose pattern is cut short', () => {
-  it.each([
-    ["a lambda's struct pattern", 'struct Pair { a: Int }\nconst f = fn(Pair.{a}): a\n'],
-    ["a lambda's name pattern", 'const f = fn(Int.) -> Int: 1\n'],
-    ["a function's struct pattern", 'struct Pair { a: Int }\nfn f(Pair.{a}) -> Int: a\n'],
-    ["a function's name pattern", 'fn f(Int.) -> Int: 1\n'],
-  ])('is reported by the parser alone: %s', (_, main) => {
-    expect(reported(main).codes).toEqual([2001]);
-  });
-});
-
 describe('a pattern whose type is cut short', () => {
   it("binds its names at the error type, so an or-pattern's alternatives still agree", () => {
     const cut = cuts.find(({ text, from, at }) => text.slice(from, at + 1) === 'B.{');
     expect(cut).toBeDefined();
     expect(cut === undefined ? [] : reportedAtCut(cut)).toEqual([]);
-  });
-});
-
-describe('a name a namespace does not export', () => {
-  it.each([
-    ['read', 'time.missing'],
-    ['called', 'time.missing()'],
-  ])('is reported by the binder alone, %s', (_, use) => {
-    const main = `import * as time from '/std/time'\nfn f():\n  drop ${use}\n`;
-    expect(reported(main)).toEqual(reportedOnce(4009, 'missing'));
-  });
-
-  it.each([
-    ['read', 'time?.now'],
-    ['called', 'time?.now()'],
-    ['cut short', 'time?.'],
-  ])('reads a namespace before ?. as a value, which it is not: %s', (_, use) => {
-    const main = `import * as time from '/std/time'\nfn f():\n  drop ${use}\n`;
-    expect(reported(main).codes).toContain(5011);
   });
 });

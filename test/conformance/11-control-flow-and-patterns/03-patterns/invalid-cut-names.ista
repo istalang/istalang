@@ -1,0 +1,43 @@
+# A pattern naming nothing (§11.3): one cut short is reported at the missing name only, and one
+# naming an undeclared type at the name only, in a match and a destructuring alike.
+
+struct Point { x: Int, y: Int }
+
+trait Named:
+  fn name(self: Self) -> String
+
+fn name(self: Point) -> String: "p"
+
+fn structPatternCut(value: Point) -> Int:
+  match value:
+    case Point.{x}: x
+    #~^ 2001 `{`
+    case _: 0
+
+fn destructuringCut(value: Point) -> Int:
+  const Point.{x} = value
+  #~^ 2001 `{`
+  x
+
+fn downcastCut(value: any(Named)) -> Int:
+  match value:
+    case Point.{x}: x
+    #~^ 2001 `{`
+    case _: 0
+
+fn downcastToNameCut(value: any(Named)) -> Int:
+  match value:
+    case Point.: 1
+    #~^ 2001 `:`
+    case _: 0
+
+fn structPatternUndeclared(value: Point) -> Int:
+  match value:
+    case Pont{x}: x
+    #~^ 4000 `Pont`
+    case _: 0
+
+fn destructuringUndeclared(value: Point) -> Int:
+  const Pont{x} = value
+  #~^ 4000 `Pont`
+  x

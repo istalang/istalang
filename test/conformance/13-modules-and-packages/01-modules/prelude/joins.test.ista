@@ -1,0 +1,15 @@
+# A top-level function imported under its public spelling joins the prelude's overloads of its
+# name (§13.1), whether a `*` brings it or it is named; one function reached by several paths, a
+# `*`, a re-export and a named import, is one.
+
+import assertEq, Suite, Test, test from '/std/testing'
+import * from './bool-add'
+import * from './bool-add-forwarded'
+
+@Suite{"functions joining the prelude"}
+fn suite() -> Array<Test>: [
+  test(
+    "take their place beside the prelude's overloads, once whatever the paths"
+    fn(): assertEq((op_add(true, false), false + false, 1 + 2), (true, false, 3))
+  )
+]

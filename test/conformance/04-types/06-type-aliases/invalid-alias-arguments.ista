@@ -1,0 +1,54 @@
+# An alias's use guards its type arguments only where the alias's body does: a transparent alias
+# giving its argument whole or in a union, a type `match` giving it whole, inspecting it or giving
+# what it infers from it whole, and such an alias a module namespace qualifies, leave it unguarded,
+# so an alias reaching itself through one is reported as one reaching itself directly is
+# (spec §4.6).
+
+import * as lib from './aliases-lib'
+
+type Direct = Direct | Int
+#~^ 5106 `Direct`
+
+fn takesDirect(x: Direct) -> Int: 0
+
+type Id<T> = T
+
+type ThroughId = Id<ThroughId>
+#~^ 5106 `ThroughId`
+
+fn takesThroughId(x: ThroughId) -> Int: 0
+
+type OrInt<T> = T | Int
+
+type ThroughUnion = OrInt<ThroughUnion>
+#~^ 5106 `ThroughUnion`
+
+fn takesThroughUnion(x: ThroughUnion) -> Int: 0
+
+type IdMatch<T> = match T:
+  case _: T
+
+type ThroughMatch = IdMatch<ThroughMatch>
+#~^ 5106 `ThroughMatch`
+
+fn takesThroughMatch(x: ThroughMatch) -> Int: 0
+
+type Flip<T> = match T:
+  case Array<infer U>: Int
+  case _: Array<T>
+
+type ThroughInspection = Flip<ThroughInspection>
+#~^ 5106 `ThroughInspection`
+
+fn takesThroughInspection(x: ThroughInspection) -> Int: 0
+
+type Inner<T> = match T:
+  case Array<infer U>: U
+
+type ThroughInferred = Inner<Array<ThroughInferred>>
+#~^ 5106 `ThroughInferred`
+
+fn takesThroughInferred(x: ThroughInferred) -> Int: 0
+
+type ThroughNamespace = lib.OrInt<ThroughNamespace>
+#~^ 5106 `ThroughNamespace`

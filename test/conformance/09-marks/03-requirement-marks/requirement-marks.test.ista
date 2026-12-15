@@ -1,0 +1,45 @@
+# Requirement marks at run (§9.3): a requirement generic over a kind, `K fn produce`, is met for
+# `Ista` by an ista function giving an ista future, which generic ista code calls and awaits; an
+# unmarked requirement is met by an unmarked function, called from code of any mark; and a function
+# generic over its mark meets a requirement as its instantiation does, running in the caller's kind.
+
+import * as runtime from '/std/runtime'
+import assertEq, Suite, Test, test from '/std/testing'
+
+trait Producer<K in Persistence> { K fn produce(self: Self) -> Future<Int, K> }
+
+struct Counter { n: Int }
+
+ista async fn later(n: Int) -> Int:
+  await runtime.commit()
+  n
+
+ista fn produce(self: Counter) -> Future<Int, Ista>: later(self.n * 2)
+
+ista async fn consume<P: Producer<Ista>>(p: P) -> Int: await p.produce()
+
+trait Sized { fn size(self: Self) -> Int }
+struct Stack { items: Array<Int> }
+fn size(self: Stack) -> Int: self.items.length()
+ista fn sizeOf<T: Sized>(x: T) -> Int: x.size()
+
+trait Runner { fn run(self: Self) -> Int }
+struct Twice { n: Int }
+M fn run<M: Persistence = Never>(self: Twice) -> Int: self.n * 2
+ista fn runVia<T: Runner>(x: T) -> Int: x.run()
+
+@Suite{"requirement marks"}
+fn suite() -> Array<Test>: [
+  test(
+    "a kind's requirement met by an ista function is awaited from generic ista code"
+    async fn(): assertEq(await consume(Counter{n: 3}), 6)
+  )
+  test(
+    "an unmarked requirement met by an unmarked function is called from ista code"
+    async fn(): assertEq(sizeOf(Stack{items: [1, 2, 3]}), 3)
+  )
+  test(
+    "a function generic over its mark meets an unmarked requirement in ista code"
+    async fn(): assertEq(runVia(Twice{n: 4}), 8)
+  )
+]

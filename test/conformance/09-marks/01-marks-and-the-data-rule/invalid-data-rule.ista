@@ -1,0 +1,117 @@
+# The data rule (§9.1): code handles only data its mark allows: its parameters and result, every
+# value its body and defaults compute, locals and temporaries included, every name it binds, what
+# its closures capture, and the type arguments of the calls it makes. A local function's and a
+# lambda's signature are judged as a declared one's; a top-level constant is simple code. One value
+# per function is reported, the mark it asks for mending them all.
+
+extern live struct Socket
+live fn open() -> Socket: panic("none")
+live fn getSocket() -> Socket: panic("none")
+live fn close(self: Socket): ()
+
+ista fn bothInTuple(x: (Future<Int, Ista>, Socket)): ()
+#~^ 5615 `x: (Future<Int, Ista>, Socket)`
+live fn bothInLiveTuple(x: (Socket, Future<Int, Ista>)): ()
+#~^ 5615 `x: (Socket, Future<Int, Ista>)`
+ista fn socketInFuture(x: Future<Socket, Ista>): ()
+#~^ 5615 `x: Future<Socket, Ista>`
+
+ista fn nested():
+  const a = live async fn() -> Future<Int, Ista>: 1
+  #~^ 5610 `live async fn() -> Future<Int, Ista>: 1`
+  live async fn b() -> Future<Int, Ista>: 1
+  #~^ 5610 `live async fn b() -> Future<Int, Ista>:`
+  ista fn c(s: Socket): ()
+  #~^ 5610 `ista fn c(s: Socket):`
+  fn d(s: Socket): ()
+  #~^ 5609 `fn d(s: Socket):`
+  _ = (a, b, c, d)
+
+fn holdsSocket(s: Socket): ()
+#~^ 5609 `s: Socket`
+fn holdsSlot(s: Slot<Int>): ()
+#~^ 5609 `s: Slot<Int>`
+ista fn istaHoldsSlot(s: Slot<Int>): ()
+live async fn writtenFutureOfOtherKind() -> Future<Int, Ista>: 1
+#~^ 5610 `Future<Int, Ista>`
+fn temporary(): getSocket().close()
+#~^ 5606 `getSocket()` #~^ 5609 `getSocket()` #~^ 5606 `getSocket().close()`
+
+fn twoValues(): _ = (getSocket(), getSocket())
+#~^ 5609 `(getSocket(), getSocket())` #~^ 5606 `getSocket()` #~^ 5606 `getSocket()`
+fn signatureOnce(s: Socket) -> Socket: s
+#~^ 5609 `s: Socket`
+fn acrossDefaults(n: Int = { const s = open(); 1 }) -> Int:
+#~^ 5609 `s` #~^ 5606 `open()`
+  const t = open()
+  #~^ 5606 `open()`
+  n
+
+live fn capturedPlain(s: Socket) -> fn() -> Unit: fn(): s.close()
+#~^ 5609 `fn(): s.close()` #~^ 5606 `s.close()`
+live fn capturedLive(s: Socket) -> live fn() -> Unit: fn(): s.close()
+
+live fn innerPlain(s: Socket) -> fn() -> Unit:
+  fn inner():
+  #~^ 5609 `fn inner():`
+    const copy = s
+    ()
+  inner
+
+live fn innerIsta(s: Socket) -> ista fn() -> Unit:
+  ista fn inner():
+  #~^ 5610 `ista fn inner():`
+    const copy = s
+    ()
+  inner
+
+struct Hold { s: Socket? }
+const topLevel = ista fn(): { const h = Hold{s: none}; () }
+#~^ 5610 `h`
+
+ista fn optionalLocal(): { const held: Socket? = none; () }
+#~^ 5610 `held`
+ista fn unionLocal(): { const held: Socket | Int = 1; () }
+#~^ 5610 `held`
+live fn capturedReassignment(s: Socket) -> ista fn() -> Unit:
+  let x: Socket? = s
+  ista fn(): { x = none; () }
+  #~^ 5610 `ista fn(): { x = none; () }`
+
+fn empty<T>() -> Array<T>: []
+struct Pair { a: Int, b: String }
+fn fieldLoopPasses(p: Pair):
+  for k, v in ...p:
+    const xs = empty<Socket>()
+    #~^ 5609 `empty<Socket>()`
+    _ = (k, v, xs)
+
+fn makeEmpty<T>() -> Int:
+  const xs: Array<T> = []
+  xs.length()
+ista fn instantiatesSocket() -> Int: makeEmpty<Socket>()
+#~^ 5610 `makeEmpty<Socket>()`
+
+type Unwrap<T> = match T:
+  case Int: Socket
+  case _: Int
+struct Wrapper<T> { value: Unwrap<T> }
+fn computedField(w: Wrapper<Int>): ()
+#~^ 5609 `w: Wrapper<Int>`
+
+ista async fn partsConversion() -> Int:
+  const t = (1, none)
+  const _: (Int, Socket?) = t
+  #~^ 5610 `t`
+  0
+
+ista async fn unnamedDeclaration() -> Int:
+  const _: Socket = panic("boom")
+  #~^ 5610 `panic("boom")`
+  0
+
+fn useA(a: A): ()
+struct A { x: Int = 1, f = fn(a: A) -> Int: 1 }
+
+ista fn functionValue() -> live fn() -> String: live fn(): "hello"
+

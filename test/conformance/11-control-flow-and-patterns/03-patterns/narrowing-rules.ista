@@ -1,0 +1,343 @@
+# Proposal 19 behaviour table: row by row; proposal 19 rules beyond the table.
+
+type Status = "draft" | "sent"
+
+fn pr(s: String): none
+
+enum Decision:
+  Approved
+  Rejected(by: String, reason: String)
+  Pending(since: Int, note: Int?)
+
+struct Case:
+  d: Decision
+
+# the `else:` hint is textual: the warning says to write else:
+fn elseHintTextualWarningSaysWrite(s: Status):
+  if s is "draft": pr("D")
+  #~^ 5006 `pr("D")`
+  elif s is "sent": pr("S")
+  #~^ 5421 `s is "sent"` #~^ 5006 `pr("S")`
+
+# after if d is not Approved, a match needs no `case Approved` and one is unreachable
+fn afterIfNotApprovedMatchNeeds(d: Decision) -> Int:
+  if d is Approved: return 0
+  match d:
+    case Rejected(...): 1
+    case Pending(...): 2
+
+fn afterIfNotApprovedMatchNeeds2(d: Decision) -> Int:
+  if d is Approved: return 0
+  match d:
+    case Approved: 9
+    #~^ 5422 `Approved`
+    case Rejected(...): 1
+    case Pending(...): 2
+
+# variant fact: `x is Rejected(...)` reads the field; the name keeps the enum type
+fn variantFactRejectedReadsFieldName(d: Decision) -> String:
+  if d is Rejected(...): return d.by
+  "-"
+
+# variant fact: a copy carries it; a failed test of the only other tags proves it
+fn variantFactCopyCarriesFailedTest(d: Decision) -> String:
+  if d is Rejected(...):
+    const e = d
+    return e.reason
+  "-"
+
+fn variantFactCopyCarriesFailedTest2(d: Decision) -> String:
+  if d is Approved or d is Pending(...): return "-"
+  d.by
+
+# variant fact: alternatives sharing a field of one type read it
+enum E:
+  One(n: Int)
+  Two(n: Int, m: Int)
+  Three
+
+fn variantFactAlternativesSharingFieldOne(d: E) -> Int:
+  match d:
+    case One(...) | Two(...): d.n
+    case Three: 0
+
+# variant fact: a sub-pattern on a stable path proves it
+struct Has { d: Decision }
+
+fn variantFactSubPatternStablePath(w: Has) -> String:
+  if w is Has{d is Rejected(...)}: return w.d.by
+  "-"
+
+# variant fields are read-only
+fn variantFieldsAreReadOnly(d: Decision) -> Int:
+  if d is Rejected(...):
+    d.by = "x"
+    #~^ 5153 `by`
+  0
+
+# `?.` and `x?` on a non-optional warn; `!` on a present value warns once
+fn nonOptionalWarnPresentValueWarns(x: Int) -> Int?:
+  x?.toString()
+  #~^ 5406 `x`
+  0
+
+fn nonOptionalWarnPresentValueWarns2(x: Int) -> Int:
+  x!
+  #~^ 5406 `x`
+
+# a tuple position and a stored field narrow as names do; a getter and an index do not
+fn tuplePositionStoredFieldNarrowNames(t: (Int?, Int)) -> Int:
+  if t.0 != none: t.0 + 1 else: 0
+
+fn tuplePositionStoredFieldNarrowNames2(xs: Array<Int?>) -> Int:
+  if xs[0] != none: xs[0] + 1 else: 0
+  #~^ 5016 `xs[0] + 1`
+
+# a narrowed type flows into inference: [x] is an Array<Int>, so push(none) fails
+fn narrowedTypeFlowsIntoInferenceArray(x: Int?) -> Int:
+  if x != none:
+    let xs = [x]
+    #~^ 5009 `xs`
+    xs.push(none)
+    #~^ 5001 `none`
+  0
+
+# a `let` loop forgets what its body assigns, at its start
+fn letLoopForgetsWhatBodyAssigns(n: Int) -> Int:
+  let x: Int? = 1
+  for i in 0..n:
+    const y = x + 1
+    #~^ 5016 `x + 1`
+    x = none
+  0
+
+# a declaration starts narrowed and its annotation stays the bound
+fn declarationStartsNarrowedAnnotationStaysBound() -> Int:
+  let x: Int? = 5
+  x = none
+  (x ?? 0) + 0
+
+fn declarationStartsNarrowedAnnotationStaysBound2() -> Int:
+  let x: Int? = 5
+  x = "s"
+  #~^ 5001 `"s"`
+  0
+
+# an un-annotated `let y = x` starts at x’s literal type and declares its base
+fn unAnnotatedLetStartsLiteralType(x: 1) -> 1:
+  let y = x
+  #~^ 5009 `y`
+  y
+
+fn unAnnotatedLetStartsLiteralType2(x: 1) -> Int:
+  let y = x
+  y = 2
+  y
+
+fn unAnnotatedLetStartsLiteralType3(x: 1) -> 1:
+  let y = x
+  y = x
+  y
+  #~^ 5001 `y`
+
+# an un-annotated `let` keeps a sendable initializer sendable; an assignment widens
+fn runInUn(unAnnotatedLetKeepsSendableInitializer: sendable fn(Int) -> Int) -> Int: unAnnotatedLetKeepsSendableInitializer(1)
+
+fn unAnnotatedLetKeepsSendableInitializer() -> Int:
+  let g = fn(n: Int) -> Int: n + 1
+  #~^ 5009 `g`
+  runInUn(g)
+
+fn runInUn2(unAnnotatedLetKeepsSendableInitializer2: sendable fn(Int) -> Int) -> Int: unAnnotatedLetKeepsSendableInitializer2(1)
+
+fn unAnnotatedLetKeepsSendableInitializer2() -> Int:
+  let g = fn(n: Int) -> Int: n + 1
+  g = fn(n: Int) -> Int: n + 1
+  runInUn2(g)
+  #~^ 5001 `g`
+
+# writing through a narrowed let acts on the present value
+struct Box { v: Int }
+
+fn grow(self: &Box): self.v += 1
+
+fn take(b: &Box): b.v += 10
+
+fn pickInWriting(n: Int) -> Box?: Box{v: n}
+
+fn writingThroughNarrowedLetActsPresent(n: Int) -> Int:
+  let b: Box? = pickInWriting(n)
+  if b != none:
+    b.v = 2
+    b.grow()
+    take(&b)
+    return b.v
+  0
+
+# row 1: `if x is not None: x + 1` reads x as an Int
+fn rowIfNotNoneReadsInt(x: Int?) -> Int:
+  if x is not None: x + 1 else: 0
+
+# row 2: `if x != none: x + 1`
+fn rowIfNone(x: Int?) -> Int:
+  if x != none: x + 1 else: 0
+
+# a while true loop is left by its breaks: their facts hold after it
+fn whileTrueLoopLeftBreaksTheir(x: Int?) -> Int:
+  while true:
+    if x != none: break
+    return 0
+  x + 1
+
+# row 3: an early return teaches the rest of the block
+fn rowEarlyReturnTeachesRestBlock(x: Int?) -> Int:
+  if x is None: return 0
+  x * 2
+
+# a case guard narrows its body; a match subject narrows inside each case
+fn caseGuardNarrowsBodyMatchSubject(x: Int?) -> Int:
+  match 1:
+    case _ if x != none: x + 1
+    case _: 0
+
+# row 4: `if not (x is None): x + 1`
+fn rowIfNotNone(x: Int?) -> Int:
+  if not (x is None): x + 1 else: 0
+
+# a case guard narrows its body; a match subject narrows inside each case
+fn caseGuardNarrowsBodyMatchSubject2(x: Int?) -> Int:
+  match x:
+    case None: 0
+    case _: x + 1
+
+# row 5: a disjunctive early return leaves both names present
+fn rowDisjunctiveEarlyReturnLeavesBoth(a: Int?, b: Int?) -> Int:
+  if a is None or b is None: return -1
+  a + b
+
+# a comprehension filter narrows its produced expression
+fn comprehensionFilterNarrowsProducedExpression(xs: Array<Int?>) -> Array<String>:
+  [for x in xs if x != none: `${x + 1}`]
+
+# row 6: `if x is Int: x + 1` on Int | String
+fn rowIfIntIntString(x: Int | String) -> String:
+  if x is Int: `${x + 1}` else: x
+
+# a lambda sees facts of where it is written, but not of a captured let assigned later
+fn lambdaSeesFactsWhereWrittenBut(x: Int?) -> Int:
+  if x != none:
+    const g = fn() -> Int: x + 1
+    return g()
+  0
+
+fn lambdaSeesFactsWhereWrittenBut2(x0: Int?) -> Int:
+  let x = x0
+  if x != none:
+    const g = fn() -> Int: x + 1
+    #~^ 5016 `x + 1`
+    x = none
+    return g()
+  0
+
+# a test narrowing is decided as a constant is: `x is Int` on an Int is always true
+fn testNarrowingDecidedConstantIntInt(x: Int) -> Bool:
+  x is Int
+  #~^ 5421 `x is Int`
+
+# row 7: a `let x: Int? = …` starts a narrowing test like a parameter
+fn pickInRow(n: Int) -> Int?: if n > 0: n else: none
+
+fn rowLetIntStartsNarrowingTest(n: Int) -> Int:
+  let x: Int? = pickInRow(n)
+  #~^ 5009 `x`
+  if x is not None: x + 1 else: 0
+
+# row 8: `let x: Int? = none`, `x = 5`, then `x + 1`
+fn rowLetIntNoneThen(n: Int) -> Int:
+  let x: Int? = none
+  x = 5
+  x + 1
+
+# row 9: a `let` a lambda assigns does not narrow
+fn rowLetLambdaAssignsDoesNot(n: Int) -> Int:
+  let x: Int? = n
+  fn g():
+    x = none
+  g()
+  if x is not None: x + 1 else: 0
+  #~^ 5016 `x + 1`
+
+# row 10: a read through a handle does not narrow
+shared struct H { when: Int? }
+
+fn row10ReadThroughHandleDoes(self: H) -> Int:
+  if self->when is not None: self->when + 1 else: 0
+  #~^ 5016 `self->when + 1`
+
+# row 11: `x is not Ok{value}` is still an error: is not binds nothing
+fn row11NotOkValueStill(x: Result<Int>) -> Int:
+  if x is not Ok{value}: 0 else: 1
+  #~^ 5433 `Ok{value}` #~^ 4026 `value`
+
+# row 12: `case Rejected(by, ...) as r` then `r.by` reads the field
+fn row12CaseRejectedThenReads(d: Decision) -> String:
+  match d:
+    case Rejected(...) as r: r.by
+    case _: "accepted"
+
+# row 13: `x ?? 0` after `if x is None: return 0` is a warning
+fn row13AfterIfNoneReturn(x: Int?) -> Int:
+  if x is None: return 0
+  x ?? 7
+  #~^ 5406 `x`
+
+# row 14: `5 ?? 0` is a warning, no longer an error
+fn row14WarningNoLongerError() -> Int:
+  5 ?? 0
+  #~^ 5406 `5`
+
+# row 15: `x ?? y` on an unconstrained T compiles, at either instantiation
+fn row15UnconstrainedCompilesEitherInstantiation<T>(x: T, y: T) -> T: x ?? y
+
+# row 16: `5?.toString()` is a warning
+fn row16ToStringWarning() -> String:
+  5?.toString() ?? ""
+  #~^ 5406 `5`
+
+fn row16ToStringWarning2() -> String:
+  5?.toString() ?? ""
+  #~^ 5406 `5`
+
+# row 17: a chained comparison narrows and runs its operand once
+fn pickInRow2() -> Int?: 2
+
+fn row17ChainedComparisonNarrowsRuns(n: Int?) -> Int:
+  if none != n < 3: n + 1 else: 0
+
+# row 18: `let y = x` after a test reads as an Int
+fn row18LetAfterTestReads(x: Int?) -> Int:
+  if x != none:
+    let y = x
+    #~^ 5009 `y`
+    return y + 1
+  0
+
+# row 19: `y = none` after `let y = x` compiles: y is an Int?
+fn row19NoneAfterLetCompiles(x: Int?) -> Int:
+  if x != none:
+    let y = x
+    y = none
+    return y ?? 9
+  0
+
+# row 20: `d is not Approved` then `d.by` on Decision | Int is still an error
+fn row20NotApprovedThenDecision(d: Decision | Int) -> String:
+  if d is not Approved: d.by else: ""
+  #~^ 5013 `by`
+
+# row 21: an `elif` narrowing makes always true warns 5421, suggesting else:
+fn row21ElifNarrowingMakesAlways(s: Status):
+  if s is "draft": pr("D")
+  #~^ 5006 `pr("D")`
+  elif s is "sent": pr("S")
+  #~^ 5421 `s is "sent"` #~^ 5006 `pr("S")`

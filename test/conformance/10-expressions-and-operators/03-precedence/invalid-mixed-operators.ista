@@ -1,0 +1,28 @@
+# Syntax the parser refuses: mixed operators.
+
+# reports "a ?? b or c" once
+fn case1():
+  _ = a ?? b or c
+  #~^ 4000 `a` #~^ 4000 `b` #~^ 2003 `b or c` #~^ 4000 `c`
+
+# reports "a or b ?? c" once
+fn case2():
+  _ = a or b ?? c
+  #~^ 4000 `a` #~^ 2003 `a or b` #~^ 5406 `a or b` #~^ 4000 `b` #~^ 4000 `c`
+
+# reports "a and b ?? c" once
+fn case3():
+  _ = a and b ?? c
+  #~^ 4000 `a` #~^ 2003 `a and b` #~^ 5406 `a and b` #~^ 4000 `b` #~^ 4000 `c`
+
+# reports "a + ..b" once
+fn case4():
+  _ = a + ..b
+  #~^ 4000 `a` #~^ 2005 `..` #~^ 4000 `b`
+
+# `??` beside `and` needs parentheses; so does a prefix operator binding more loosely than the operator around it (spec §10.3)
+fn mixed(a: Bool?, b: Bool) -> Bool: a ?? b and true
+#~^ 2003 `b and true`
+
+fn looser(a: Bool, b: Bool) -> Bool: a == not b
+#~^ 2005 `not`

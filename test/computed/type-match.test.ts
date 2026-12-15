@@ -1,14 +1,13 @@
 /**
- * Type `match` (§3.17, docs/proposals/4-computed-types.md §4): in aliases and associated types,
- * tuple subjects, `infer` (repeated and constrained), exact matching with the literal-to-base
- * exception, `case { … }` vs `case exactly { … }`, union distribution and `Never`, generic reduction vs
- * opaqueness, finite recursive type `match` (`DataOf<Tree>`), and endless reductions
- * (`W<T> -> W<Array<T>>`), judged by the expansion graph (pre-P4 debt #1).
+ * Type `match` (§4.6, docs/proposals/4-computed-types.md §4) as the types it reduces to: in aliases
+ * and associated types, tuple subjects, `infer` (repeated and constrained), exact matching with the
+ * literal-to-base exception, `case { … }` vs `case exactly { … }`, union distribution and `Never`,
+ * generic reduction, and a finite recursive type `match` (`TreeOf<Tree>`). How such uses check and
+ * run is a conformance test (test/conformance/04-types/06-type-aliases/).
  */
 
 import { describe, expect, it } from 'vitest';
-import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
-import { codesOf, compareWrittenTypes, runMain } from '../written-types.test-kit.ts';
+import { compareWrittenTypes } from '../written-types.test-kit.ts';
 import { sameComputedType } from './computed.test-kit.ts';
 
 const schemaDecls = [
@@ -156,7 +155,7 @@ describe('type `match` (§4 and pre-P4 debt #1)', () => {
     );
   });
 
-  it('reduces in a generic body when the first possible case always matches, and stays opaque otherwise', async () => {
+  it('reduces in a generic body when the first possible case always matches', () => {
     const decls = [
       ...dataOfDecls,
       // `DataOf<Field<T>>` always matches the first case `case Field<infer T>: T`, so it reduces to `T`
@@ -164,20 +163,10 @@ describe('type `match` (§4 and pre-P4 debt #1)', () => {
       // `DataOf<D>` for unconstrained `D` cannot reduce yet: equal to `DataOf<D>`, not to `D`
       'fn keepUnreduced<D>(x: DataOf<D>) -> DataOf<D>: x',
     ];
-    expect(
-      await runMain('Int', 'unwrapFieldData<Int>(15) + keepUnreduced<Field<Int>>(27)', decls),
-    ).toBe(42);
-
-    expect(codesOf(...dataOfDecls, 'fn badOpaque<D>(x: DataOf<D>) -> D: x')).toEqual([
-      checkerDiagnostics.typeMismatch.code,
-    ]);
-
-    expect(
-      codesOf(...dataOfDecls, 'fn badOtherOpaque<A, B>(x: DataOf<A>) -> DataOf<B>: x'),
-    ).toEqual([checkerDiagnostics.typeMismatch.code]);
+    expect(compareWrittenTypes('DataOf<Field<Int>>', 'Int', decls)).toEqual(sameComputedType);
   });
 
-  it('supports finite recursive type `match` (`DataOf<Tree>`) and reports endless reductions (`W<T> -> W<Array<T>>`) (pre-P4 debt #1)', async () => {
+  it('closes a finite recursive type `match` (`TreeOf<Tree>`) as its unfolding (pre-P4 debt #1)', () => {
     // `Tree` is finite (§5.2): its children sit in a collection, which a `Repeat`'s single row
     // isn't, so the recursive schema maps a `Many` of rows.
     const recursiveDecls = [
@@ -193,58 +182,17 @@ describe('type `match` (§4 and pre-P4 debt #1)', () => {
       'fn makeTree() -> TreeOf<Tree>:',
       '  struct{label: "root", children: [struct{label: "leaf", children: []}]}',
     ];
-    const treeFormDecls = [
-      ...recursiveDecls,
-      'type TreeData = TreeOf<Tree>',
-      'fn countNodes(t: TreeData) -> Int:',
-      '  let total = 1',
-      '  for child in t.children:',
-      '    total += countNodes(child)',
-      '  total',
-      'fn wide() -> TreeData:',
-      '  struct{label: "root", children: [struct{label: "a", children: []}, struct{label: "b", children: []}]}',
-    ];
-    expect(await runMain('Int', 'countNodes(wide()) + countNodes(makeTree())', treeFormDecls)).toBe(
-      5,
-    );
     expect(compareWrittenTypes('TreeOf<Tree>', 'TreeOf<Many<Tree>>', recursiveDecls).same).toBe(
       false,
     );
     expect(
       compareWrittenTypes('Array<TreeOf<Tree>>', 'TreeOf<Many<Tree>>', recursiveDecls),
     ).toEqual(sameComputedType);
-
-    // Endless expanding reduction: `W<T>` reduces to `W<Array<T>>`
-    expect(
-      codesOf('type W<T> = match T:', '  case _: W<Array<T>>', 'fn useW(x: W<Int>): ()').length,
-    ).toBeGreaterThan(0);
-
-    // Mutual expanding reduction between two type `match` aliases
-    expect(
-      codesOf(
-        'type Ping<T> = match T:',
-        '  case _: Pong<(T,)>',
-        'type Pong<U> = match U:',
-        '  case _: Ping<U>',
-        'fn usePing(x: Ping<Int>): ()',
-      ).length,
-    ).toBeGreaterThan(0);
   });
 
   it('reduces a use no case matches to `Never`, which a union subject loses, with nothing reported at the use', () => {
     const decls = ['type Strings<T> = match T:', '  case String: T'];
     expect(compareWrittenTypes('Strings<Int | String>', 'String', decls)).toEqual(sameComputedType);
     expect(compareWrittenTypes('Strings<Int>', 'Never', decls)).toEqual(sameComputedType);
-    expect(codesOf(...dataOfDecls, 'fn neverCalled(x: DataOf<Int>): ()')).toEqual([]);
-  });
-
-  it('refuses inference through a type `match`', () => {
-    expect(
-      codesOf(
-        ...dataOfDecls,
-        'fn inferThroughMatch<D>(x: DataOf<D>) -> Int: 1',
-        'fn callIt() -> Int: inferThroughMatch(42)',
-      ),
-    ).toEqual([checkerDiagnostics.cannotInfer.code]);
   });
 });
