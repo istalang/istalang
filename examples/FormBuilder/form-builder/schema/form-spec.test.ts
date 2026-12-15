@@ -930,6 +930,16 @@ node({
   node: 'field',
   path: 'data.a',
   type: 'text',
+  widget: 'select',
+  label: 'A',
+  store: 'snapshot',
+  // @ts-expect-error a snapshot names the type of the row it stores
+  options: { from: 'x', value: 'row.id', label: 'row.name', resolve: 'true' },
+});
+node({
+  node: 'field',
+  path: 'data.a',
+  type: 'text',
   widget: 'textarea',
   label: 'A',
   // @ts-expect-error ui props are typed per widget, literal or expression
