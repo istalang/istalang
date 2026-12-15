@@ -128,6 +128,11 @@ describe('checking is total', () => {
       'struct Counter:\n  next =(c: Counter) -> Int: 1\nimport fn m() -> Int:\n  const c = Counter{}\n  1',
       [5112, 5220, 2001, 2001, 2001, 2008, 5027, 2008, 2013],
     ],
+    [
+      // A member union holding a shape: its judge waited on a variable nothing binds.
+      'trait Node { fn Self.make(seed: Int) -> Self }\nstruct Group<S: in { [_]: Node }> { fields: S }\nfn g(x: Group<{}>) -> Int: 0',
+      [5148],
+    ],
   ])('reports what it once crashed or hung on: %s', (text, codes) => {
     expect(reported(text).codes).toEqual(codes);
   });
