@@ -3,8 +3,9 @@
 # code that takes its value and returns unit, it is found beside the type it disposes, and its
 # value can't escape it: `self` is used only as `*self`, through `->`, or passed to an extern, as
 # the receiver of an extern method too, its type arguments written or inferred. A `Shared` is the
-# prelude's shared struct, so only the prelude could declare its `dispose`. And `dispose` is the runtime's to call: code never calls it nor names it as a value, and it is
-# never a getter, which code reads.
+# prelude's shared struct, so only the prelude could declare its `dispose`. And `dispose` is the
+# runtime's to call: code never calls it nor names it as a value, and it is never a getter, which
+# code reads.
 
 import Encodable from '/std/json'
 
