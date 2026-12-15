@@ -113,6 +113,11 @@ export interface JsonFormQueries {
    * host, though it isn't Encodable or Decodable.
    */
   readonly codecOf: (type: Type, direction: JsonDirection) => ResolvedCall | undefined;
+  /**
+   * Whether `type` crosses as its text (§17.4's table): its reading codec, the witness the program
+   * finds, does nothing but call the json module's `decodeText`, as `Decimal.fromJson` does.
+   */
+  readonly crossesAsText: (type: Type) => boolean;
   /** The fields entry that evaluates omitted initializers, specialized for the decoded type. */
   readonly fieldsCall: (type: NominalType, variant?: string) => FunctionCall;
   /** The call to the json module's helper `name` with `typeArguments`. */

@@ -13,35 +13,8 @@ import type { Locals } from '../../../contexts/body/locals.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import type { Substitution } from '../../../types/parts/substitution.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
+import type { Here } from './here.ts';
 import { type OpenLocals, openLocalsOf } from './open-locals.ts';
-
-/**
- * Runs work where it was made: in the functions being checked then, reporting in the words of the
- * sugar a node then being checked was built for (checker/constructs/desugaring/).
- */
-export type Here = <Result>(work: () => Result) => Result;
-
-/**
- * Where `body`'s checking stands now, to run work there later: in the functions being checked, in
- * the words of the sugar being checked, under the facts holding.
- */
-export function hereOf<Frames, Facts>(body: {
-  readonly functions: {
-    readonly frames: Frames;
-    readonly within: <R>(frames: Frames, work: () => R) => R;
-  };
-  readonly sugars: { readonly here: () => Here };
-  readonly narrowing: {
-    readonly current: Facts;
-    readonly within: <R>(facts: Facts, work: () => R) => R;
-  };
-}): Here {
-  const { frames } = body.functions;
-  const words = body.sugars.here();
-  const facts = body.narrowing.current;
-  return (work) =>
-    words(() => body.functions.within(frames, () => body.narrowing.within(facts, work)));
-}
 
 /** What a body's locals are of, and how work waiting for them reaches the rest of its checker. */
 interface LocalSeams {

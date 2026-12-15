@@ -18,6 +18,7 @@
  * value's leaves, lowered apart, so the module described holds none of it.
  */
 
+import { heldHostExterns } from '../../definition/analysis/reached.ts';
 import type { FunctionId } from '../../definition/table-ids.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { languageModules, runtimeModule } from '../../foundation/language/well-known/index.ts';
@@ -34,7 +35,10 @@ import {
   assembledInterface,
   type InterfaceOutcome,
 } from './synthesized/boundary/program-interface/assemble.ts';
-import { leavesIn } from './synthesized/boundary/program-interface/constant-export.ts';
+import {
+  type ConstantLeaf,
+  leavesIn,
+} from './synthesized/boundary/program-interface/constant-export.ts';
 import {
   constantLeavesKey,
   listConstantLeaves,
@@ -45,7 +49,6 @@ import {
   describedInterface,
   exportedConstants,
   exportedJsonsOf,
-  hostExternKeys,
 } from './synthesized/boundary/program-interface/description.ts';
 import {
   listStart,
@@ -197,28 +200,37 @@ export interface DescribedRoots extends ProgramRoots {
   readonly constants: readonly string[];
 }
 
-/** A program lowered with its interface described (`describeProgram`). */
+/** A program lowered with its interface still to describe (`describeProgram`). */
 export interface DescribedProgram {
   readonly definition: Definition;
   /** Those of the start names naming none. */
   readonly unnamed: readonly string[];
   /** Those of the constant names naming none. */
   readonly unnamedConstants: readonly string[];
-  /** The build's program writing the exported values' leaves, the start `key`; none without leaves. */
+  /**
+   * The interface of the module `optimized` is, the optimized `definition`, whose host externs it
+   * lists: the one input every extern listed and every start's reach reads.
+   */
+  readonly describedAt: (optimized: Definition) => DescribedModule;
+}
+
+/** A module's interface: the build's program writing its exported values' leaves, then the interface. */
+export interface DescribedModule {
+  /** The leaves' program, started by `key`; none without leaves. */
   readonly leaves:
     | { readonly definition: Definition; readonly key: string; readonly location: string }
     | undefined;
-  /** The interface, given what only the build has: the module's Definition, its packages, the leaves' run's text. */
+  /** The interface, given what only the build has: its packages and the leaves' run's text. */
   readonly interfaceOf: (built: {
-    readonly definition: Definition;
     readonly packages: ReadonlyMap<string, PackageIdentity>;
     readonly written: string | undefined;
   }) => InterfaceOutcome;
 }
 
 /**
- * The Definition `lowerStarts` gives, its interface described, with the top-level constants
- * `roots.constants` names exported: each function they hold is listed as a start.
+ * The Definition `lowerStarts` gives, with the top-level constants `roots.constants` names
+ * exported: each function they hold is listed as a start; its interface described once the module
+ * is optimized.
  */
 export function describeProgram(
   checker: Checker,
@@ -234,26 +246,29 @@ export function describeProgram(
     return { starts, prepared: { lowering: pass, exported } };
   });
   const { lowering, exported } = lowered.prepared;
-  const described = describedInterface(lowering, {
-    listed: lowered.listed,
-    held: hostExternKeys(lowered.definition),
-    exported,
-  });
-  const leaves = exportedJsonsOf(described).flatMap(leavesIn);
-  const { anchor } = described;
+  const describedAt = (optimized: Definition): DescribedModule => {
+    const held = heldHostExterns(optimized);
+    const described = describedInterface(lowering, { listed: lowered.listed, held, exported });
+    const leaves = exportedJsonsOf(described).flatMap(leavesIn);
+    const { anchor } = described;
+    return {
+      leaves:
+        anchor === undefined || leaves.length === 0
+          ? undefined
+          : {
+              definition: lowerConstantLeaves(checker, anchor, leaves, options),
+              key: constantLeavesKey,
+              location: declarationLocation(lowering, anchor),
+            },
+      interfaceOf: (built) =>
+        assembledInterface(described, { ...built, definition: optimized, held, leaves }),
+    };
+  };
   return {
     definition: lowered.definition,
     unnamed: lowered.unnamed,
     unnamedConstants: exported.unnamed,
-    leaves:
-      anchor === undefined || leaves.length === 0
-        ? undefined
-        : {
-            definition: lowerConstantLeaves(checker, anchor, leaves, options),
-            key: constantLeavesKey,
-            location: declarationLocation(lowering, anchor),
-          },
-    interfaceOf: (built) => assembledInterface(described, { ...built, leaves }),
+    describedAt,
   };
 }
 
@@ -261,7 +276,7 @@ export function describeProgram(
 function lowerConstantLeaves(
   checker: Checker,
   anchor: NonNullable<DescribedInterface['anchor']>,
-  leaves: Parameters<typeof listConstantLeaves>[2],
+  leaves: readonly ConstantLeaf[],
   options: LoweringOptions,
 ): Definition {
   const tables = tablesOf(checker, false, options);

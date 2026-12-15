@@ -5,6 +5,7 @@
  * pair no longer fits (constructs/declarations/noted-checks/any-entries.ts).
  */
 
+import type { PartPair } from '../../types/fitting/conversion-parts.ts';
 import type { Type } from '../../types/type/index.ts';
 
 /** A conversion as an instantiation fits it again: its two types, and the member it went into. */
@@ -12,12 +13,6 @@ export interface InstantiatedConversion {
   readonly from: Type;
   readonly to: Type;
   readonly member: Type | undefined;
-}
-
-/** Two types a conversion joins, a value of `from` fitting `to`. */
-export interface TypePair {
-  readonly from: Type;
-  readonly to: Type;
 }
 
 /**
@@ -30,7 +25,7 @@ export interface TypePair {
 export function instantiatedPairs(
   { from, to, member }: InstantiatedConversion,
   concrete: (type: Type) => Type,
-): { readonly intoMember: TypePair | undefined; readonly into: TypePair } {
+): { readonly intoMember: PartPair | undefined; readonly into: PartPair } {
   const found = concrete(from);
   const reached = member === undefined ? found : concrete(member);
   return {

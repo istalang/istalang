@@ -1,7 +1,8 @@
 /**
  * What a Definition's starts reach: every function, type, constant and dictionary a path of
  * references leads to: what a program narrowed to those starts would ship, and the externs a host
- * approves for a start (its interface, `ista build --interface`).
+ * approves for a start (its interface, `ista build --interface`): those of the host's externs the
+ * Definition holds (`heldHostExterns`) that the start reaches (`reachedHostExterns`).
  *
  * References are found by walking each table's schema (../references.ts), so a reference a new
  * instruction or table field makes is followed as it is declared. An entry's `body` is not: it only
@@ -10,6 +11,7 @@
  * and renaming a type changes the count; a program built for the starts alone names one of its own.
  */
 
+import { compareOrdered } from '../../foundation/language/values/order.ts';
 import { nodesReachedFrom } from '../../foundation/structures/graphs/reachable.ts';
 import { type ReferenceKind, referencesIn } from '../references.ts';
 import { dictionary } from '../tables/dictionaries.ts';
@@ -91,3 +93,27 @@ const tableOf = {
   constant: 'constants',
   dictionary: 'dictionaries',
 } as const satisfies Record<Exclude<ReferenceKind, 'module'>, Table>;
+
+/** The keys of the host's externs `definition` holds. */
+export function heldHostExterns(definition: Definition): ReadonlySet<string> {
+  return new Set(
+    definition.functions.flatMap((entry) =>
+      entry.kind === 'extern' && entry.host !== undefined ? [entry.key] : [],
+    ),
+  );
+}
+
+/** The keys of the host externs, among `held`, the start keyed `key` reaches, sorted. */
+export function reachedHostExterns(
+  definition: Definition,
+  key: string,
+  held: ReadonlySet<string>,
+): string[] {
+  const { functions } = reachedFromStarts(definition, [key]);
+  return [...functions]
+    .flatMap((index) => {
+      const entry = definition.functions[index];
+      return entry?.kind === 'extern' && held.has(entry.key) ? [entry.key] : [];
+    })
+    .sort(compareOrdered);
+}

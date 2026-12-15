@@ -41,6 +41,12 @@ export const codecHelpers = {
 export type CodecHelper = (typeof codecHelpers)[keyof typeof codecHelpers];
 
 /**
+ * The json module's codecs of a type crossing as its text (§17.4's table): a type whose reading
+ * codec is the one `read` names, called alone, crosses as a string.
+ */
+export const textCodecs = { write: 'encodeText', read: 'decodeText' } as const;
+
+/**
  * The json module's function every value a host gets is written through (docs/arch/boundary.md):
  * it keeps the JSON of a value written before, so the host gets the same object for it again.
  */
