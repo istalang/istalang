@@ -6,9 +6,12 @@
  * flow, for changes a summary doesn't follow.
  *
  * - **A declared function** (a local `fn` too) writes its words: a plain parameter kept is an error
- *   offering `esc` or a `clone`, a word it never needs a warning. A value that may be a function
- *   (`mayBeFunction`, a union with one among its members too) kept or given in the result may be
- *   called after the call, so it needs `esc` too (rule 4).
+ *   offering `esc` or a `clone`, a word it never needs a warning. A parameter whose own value may
+ *   be a function (`mayBeFunction`, a union with one among its members too) kept or given in the
+ *   result may be called after the call, so it needs `esc` too (rule 4). The two sides ask apart on
+ *   purpose: the parameter's own value, its members only, since a tuple or struct holding a
+ *   function is a value, whose return is no keep (rule 4); and whether the result holds that
+ *   function anywhere (`Lifetimes.holdsClosure`), inside a product too.
  * - **A rest parameter** writes no word, its items taking theirs from its pack (§6.4), so one it
  *   keeps keeps a `clone`, where the value may hold an unbounded node; a pack only handed on as
  *   one, spread or filling a callee's pack, passes each item as its words say (pack-forwards.ts).

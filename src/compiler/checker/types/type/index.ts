@@ -410,6 +410,11 @@ export function typeParameterOf(type: Type): TypeBinder | undefined {
     : undefined;
 }
 
+/** Whether `type` is a type parameter or a call's variable alone, nothing built of one. */
+export function isBareOpen(type: Type): type is TypeParameterType | VariableType {
+  return type.kind === 'parameter' || type.kind === 'variable';
+}
+
 /** The key of `type` when it is a type parameter or a variable; undefined for any other type. */
 function openKeyOf(type: Type): OpenKey | undefined {
   if (type.kind === 'parameter') {
