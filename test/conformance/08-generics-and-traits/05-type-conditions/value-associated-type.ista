@@ -1,0 +1,26 @@
+# a value of an associated type
+
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Pixel { x: Int, y: Int }
+struct Label { title: String }
+struct Line { a: Point, b: Point }
+struct Link { next: Link? }
+struct Box<T> { v: T }
+struct Gen<A> { a: A, b: A }
+shared struct Lease { id: Int }
+type Status = "draft" | "sent"
+type Pt = Point
+fn name(self: Label) -> String: self.title
+
+# is a value of the type its requirement bounds it by
+trait HasItem:
+  type Item: Int?
+  fn item(self: Self) -> Self.Item
+fn f<T: HasItem>(t: T) -> Int?: t.item()
+
+trait HasItem2:
+  type Item within Int?
+  fn item(self: Self) -> Self.Item
+fn f2<T: HasItem2>(t: T) -> Int?: t.item()

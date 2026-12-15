@@ -1,0 +1,7 @@
+# a member with no function of its own
+
+# meets it where the requirement takes Self past the receiver, fitted contravariantly
+trait Same { fn same(self: Self, other: Self) -> Bool }
+fn same(self: Int?, other: Int?) -> Bool: true
+fn bounded<T: Same>(x: T) -> Bool: x.same(x)
+fn called() -> Bool: bounded(none)

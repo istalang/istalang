@@ -1,0 +1,71 @@
+# a struct type bound settles on the struct type (§8.5)
+
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Pixel { x: Int, y: Int }
+struct Label { title: String }
+struct Line { a: Point, b: Point }
+struct Link { next: Link? }
+struct Box<T> { v: T }
+struct Gen<A> { a: A, b: A }
+shared struct Lease { id: Int }
+type Status = "draft" | "sent"
+type Pt = Point
+fn name(self: Label) -> String: self.title
+
+# takes one declared
+fn px<T: struct { x: Int, y: Int }>(p: T) -> Int: p.x
+fn main() -> Int:
+  px(Pixel{x: 1, y: 2})
+  0
+
+# takes one beside the struct type, for one variable
+fn two<T: struct { x: Int, y: Int }>(a: T, b: T) -> Int: a.x
+fn main2() -> Int:
+  two(Pixel{x: 1, y: 2}, struct { x: 1, y: 2 })
+  0
+
+# takes an array of them
+fn pxs<T: struct { x: Int, y: Int }>(p: Array<T>) -> Int: 0
+fn main3() -> Int:
+  pxs([Pixel{x: 1, y: 2}])
+  0
+
+# takes an optional of one
+fn opt<T: struct { x: Int, y: Int }>(p: T?) -> Int: 0
+fn main4() -> Int:
+  opt(Pixel{x: 1, y: 2})
+  0
+
+# refuses a struct with more fields
+struct Wrong { x: Int, y: String }
+fn px2<T: struct { x: Int, y: Int }>(p: T) -> Int: p.x
+fn main5() -> Int:
+  px2(Point3{x: 1, y: 2, z: 3})
+  #~^ 5134 `px2(Point3{x: 1, y: 2, z: 3})`
+  0
+
+# refuses a struct with a field of another type
+struct Wrong2 { x: Int, y: String }
+fn px3<T: struct { x: Int, y: Int }>(p: T) -> Int: p.x
+fn main6() -> Int:
+  px3(Wrong2{x: 1, y: "s"})
+  #~^ 5134 `px3(Wrong2{x: 1, y: "s"})`
+  0
+
+# refuses a type that is no
+struct Wrong3 { x: Int, y: String }
+fn px4<T: struct { x: Int, y: Int }>(p: T) -> Int: p.x
+fn main7() -> Int:
+  px4(1)
+  #~^ 5134 `px4(1)`
+  0
+
+# refuses the declared struct written as the argument
+struct Wrong4 { x: Int, y: String }
+fn px5<T: struct { x: Int, y: Int }>(p: T) -> Int: p.x
+fn main8() -> Int:
+  px5<Pixel>(Pixel{x: 1, y: 2})
+  #~^ 5134 `px5<Pixel>(Pixel{x: 1, y: 2})`
+  0

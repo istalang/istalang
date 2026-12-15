@@ -1,0 +1,39 @@
+# a member whose result is computed from its own variables
+
+fn id<T>(x: T) -> T: x
+fn empty<U>() -> Array<U>: []
+struct Box<X> { value: X }
+struct Envelope<T> { box: Box<T>, other: T }
+struct Pair<T> { a: T, b: T }
+struct Two<T, U> { a: T, b: U }
+struct Plain { a: Int }
+struct EmptyStruct {}
+fn foo(s: String) -> Int: 0
+trait Node:
+  type Scope
+  fn scope(self: Self) -> Self.Scope
+struct Field<T>:
+  value: T?
+  type Scope = T?
+fn scope<T>(self: Field<T>) -> T?: self.value
+fn scopeOf<N: Node>(node: N) -> N.Scope: node.scope()
+fn text<T: Stringable>(value: T?) -> String: ""
+
+# gives what takes it the type it reduces to, however its variables were bounded
+fn f() -> String: text(scopeOf(Field{value: "x"}))
+
+fn f6() -> String: text(scopeOf(id(Field{value: "x"})))
+
+fn f7() -> String: text(scopeOf(Field{value: id("x")}))
+
+fn f8() -> String: text(id(scopeOf(Field{value: "x"})))
+
+# waits for a postponed argument that gives its variables before fixing them
+fn withNode<N: Node>(f: fn() -> N) -> N.Scope: f().scope()
+fn mapNode<T, N: Node>(x: T, f: fn(T) -> N) -> N.Scope: f(x).scope()
+fn withDefault<N: Node = Field<Int>>(f: fn(String) -> N) -> N.Scope: f("a").scope()
+fn f1() -> String?: withNode(fn(): Field{value: "x"})
+fn f2() -> String?: mapNode("x", fn(s: String): Field{value: s})
+fn f3() -> String?: withDefault(fn s: Field{value: s})
+fn f4() -> String: text(mapNode("x", fn s: Field{value: s}))
+fn f5() -> String: text(withNode(fn(): Field{value: "x"}))

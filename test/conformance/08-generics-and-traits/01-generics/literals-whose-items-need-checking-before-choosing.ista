@@ -1,0 +1,77 @@
+# literals whose items need checking before choosing
+
+import * as runtime from '/std/runtime'
+
+struct Item<T> { value: T }
+enum Options<T> { Items(items: Array<Item<T>>), One(item: Item<T>), Empty }
+enum Size { Small, Large }
+enum Decision { Expired, Kept }
+struct Box<T> { value: T }
+struct Pair<T> { a: T, b: T }
+struct Mix<T> { item: Item<T>, other: T }
+struct Envelope<T, U> { f: fn(T) -> U, arg: T }
+fn items<T>(xs: Array<Item<T>>) -> Options<T>: Options.Items(xs)
+fn boxed<T>(x: T) -> Box<T>: Box{value: x}
+fn twice<T>(esc f: fn(T) -> T) -> fn(T) -> T: fn x: f(f(x))
+fn id<T>(x: T) -> T: x
+fn pair<T>(a: T, b: T) -> Array<T>: [a, b]
+enum Outcome<T, E> { Good(value: T), Bad(error: E) }
+fn good<U>(g: fn(Int) -> Outcome<U, String>) -> Outcome<U, String>: g(1)
+fn optsOr<U>(g: fn(Int) -> Options<U>, fallback: U) -> Options<U>: g(1)
+fn goodPair<U>(p: (Int, fn(Int) -> Outcome<U, String>)) -> Outcome<U, String>: (p.1)(p.0)
+fn takeOutcome<U>(o: Outcome<U, String>) -> Outcome<U, String>: o
+struct WrapOutcome<U> { outcome: Outcome<U, String> }
+
+# checks computed items ahead so overloads and generic parameters see their types
+fn pickShape(x: { c: Int? }) -> String: "int"
+fn pickShape(x: { c: String }) -> String: "str"
+fn pickArr(x: Array<Int?>) -> String: "int"
+fn pickArr(x: Array<String?>) -> String: "str"
+fn useComputed():
+  _ = pickShape(struct{c: 1 + 2})
+  _ = pickArr([1 + 2, none])
+  _ = id([1 + 2, none])
+  _ = id([Size.Large, Small])
+  _ = id((struct{a: 1 + 2}, 1))
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main(): 0
+
+# keeps scalar literals fresh across branches, blocks, tuples and struct{…} in a scope
+fn apply<U>(f: fn() -> U) -> U: f()
+fn branchLit(c: Bool) -> Box<"s" | "m">: boxed(if c: "s" else: "m")
+fn idBranchLit(c: Bool) -> "s" | "m": id(if c: "s" else: "m")
+fn blockLit() -> Box<"s" | "m">: boxed({ const x = 1; "s" })
+fn tupleLit() -> Box<("s" | "m", Int)>: boxed(("s", 1))
+fn parenTupleLit() -> Box<("s" | "m", Int)>: boxed((("s"), 1))
+fn lambdaReturnLit(c: Bool) -> Box<"s" | "m">:
+  boxed(apply(fn(): {
+    if c: return "s"
+    "m"
+  }))
+fn lambdaTailLit() -> Box<"s" | "m">: boxed(apply(fn(): "m"))
+fn lambdaParenTailLit() -> Box<"s" | "m">: boxed(apply(fn(): ("m")))
+fn lambdaBlockTailLit() -> Box<"s" | "m">: boxed(apply(fn(): { const x = 1; "m" }))
+fn shapeLit() -> Box<{ a: "s" | "m" }>: boxed(struct{a: "s"})
+fn builtStructLit() -> Box<Item<"s" | "m">>: boxed(struct{value: "s"})
+live async fn main2(): await runtime.run(runtime.id()) _main2()
+ista async fn _main2(): 0
+
+# opens a scope for top-level branches and collection literals so agreeing parts and placeholders settle together (B38)
+fn topBareArray():
+  _ = [Small, Size.Large]
+fn topBareIf(c: Bool):
+  _ = if c: Small else: Size.Large
+fn b38NestedIfLiterals(c: Bool, d: Bool, k1: "a", k2: "b") -> String:
+  const x = if c: k1 else: (if d: k2 else: k2)
+  x
+fn b38SpreadArrayLiterals(k1: "a", k2: "b") -> Array<String>:
+  const xs = [k1, ...[k2]]
+  xs
+fn b38NestedIfOptional(c: Bool, d: Bool) -> Int?:
+  const x = if c: 1 else: (if d: 2 else: none)
+  x
+fn b38SpreadArrayOptional() -> Array<Int?>:
+  const xs = [1, ...[2, none]]
+  xs
+live async fn main3(): await runtime.run(runtime.id()) _main3()
+ista async fn _main3(): 0

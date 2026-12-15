@@ -1,0 +1,82 @@
+# endless instantiation
+
+import Json from '/std/json'
+import * as runtime from '/std/runtime'
+
+# never forms where a codec would spawn: an ista one meets no codec's requirement (§9.3)
+struct Box<T> { value: T }
+fn leaf<T: Sendable>(x: T) -> Box<T>: Box{value: x}
+ista fn toJson<T: Sendable>(self: Box<T>) -> Json:
+  _ = spawn leaf(self)
+  none
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main(): { _ = spawn leaf(1); 0 }
+
+# is reported through a requirement called on a struct condition's field, whose witness no list chooses
+trait Loop { fn step<X>(self: Self, x: X) -> Int }
+struct Counter { n: Int }
+fn step<X>(self: Counter, x: X) -> Int: run(Wrap{loop: self}, (x,))
+#~^ 5111 `run(Wrap{loop: self}, (x,))`
+struct Wrap { loop: Counter }
+fn run<S: { loop: Loop }, X>(s: S, x: X) -> Int: s.loop.step(x)
+
+# is reported through a requirement called on an associated type, whose witness no list chooses
+trait Loop2 { fn step<X>(self: Self, x: X) -> Int }
+struct Counter2 { n: Int }
+fn step<X>(self: Counter2, x: X) -> Int: run2<Home, (X,)>(self, (x,))
+#~^ 5111 `run2<Home, (X,)>(self, (x,))`
+trait Has { type Data: Loop2 }
+struct Home { n: Int, type Data = Counter2 }
+fn run2<H: Has, X>(d: H.Data, x: X) -> Int: d.step(x)
+
+# is reported through a requirement called on a struct condition's field, in a generic callee, whose witness no list chooses
+trait Loop3 { fn step<X>(self: Self, x: X) -> Int }
+struct Counter3 { n: Int }
+fn step<X>(self: Counter3, x: X) -> Int: run3(Wrap2{loop: self}, (x,))
+#~^ 5111 `run3(Wrap2{loop: self}, (x,))`
+struct Wrap2 { loop: Counter3 }
+fn run3<S: { loop: Loop3 }, X>(s: S, x: X) -> Int: inner(s, x)
+fn inner<S: { loop: Loop3 }, X>(s: S, x: X) -> Int: s.loop.step(x)
+
+# is reported through a requirement called on a struct condition's field, in a recursive callee, whose witness no list chooses
+trait Loop4 { fn step<X>(self: Self, x: X) -> Int }
+struct Counter4 { n: Int }
+fn step<X>(self: Counter4, x: X) -> Int: run4(Wrap3{loop: self}, (x,), 1)
+#~^ 5111 `run4(Wrap3{loop: self}, (x,), 1)`
+struct Wrap3 { loop: Counter4 }
+fn run4<S: { loop: Loop4 }, X>(s: S, x: X, n: Int) -> Int:
+  if n > 0: run4(s, x, n - 1) else: s.loop.step(x)
+
+# is reported through a requirement called on a struct condition's field, in mutually recursive callees (0), whose witness no list chooses
+trait Loop5 { fn step<X>(self: Self, x: X) -> Int }
+struct Counter5 { n: Int }
+fn step<X>(self: Counter5, x: X) -> Int: ping(Wrap4{loop: self}, (x,), 1)
+#~^ 5111 `ping(Wrap4{loop: self}, (x,), 1)`
+struct Wrap4 { loop: Counter5 }
+fn ping<S: { loop: Loop5 }, X>(s: S, x: X, n: Int) -> Int: if n > 0: pong(s, x, n - 1) else: 0
+fn pong<S: { loop: Loop5 }, X>(s: S, x: X, n: Int) -> Int: if n > 0: ping(s, x, n - 1) else: s.loop.step(x)
+
+# is reported through a requirement called on a struct condition's field, in mutually recursive callees (1), whose witness no list chooses
+trait Loop6 { fn step<X>(self: Self, x: X) -> Int }
+struct Counter6 { n: Int }
+fn step<X>(self: Counter6, x: X) -> Int: ping2(Wrap5{loop: self}, (x,), 1)
+#~^ 5111 `ping2(Wrap5{loop: self}, (x,), 1)`
+struct Wrap5 { loop: Counter6 }
+fn ping2<S: { loop: Loop6 }, X>(s: S, x: X, n: Int) -> Int: if n > 0: pong2(s, x, n - 1) else: 0
+fn pong2<S: { loop: Loop6 }, X>(s: S, x: X, n: Int) -> Int: if n > 0: ping2(s, x, n - 1) else: leaf2(s, x)
+fn leaf2<S: { loop: Loop6 }, X>(s: S, x: X) -> Int: s.loop.step(x)
+
+# is not reported through a requirement called on a struct condition's field when its argument never grows
+trait Loop7 { fn step<X>(self: Self, x: X) -> Int }
+struct Counter7 { n: Int }
+fn step<X>(self: Counter7, x: X) -> Int: run5(Wrap6{loop: self}, x)
+struct Wrap6 { loop: Counter7 }
+fn run5<S: { loop: Loop7 }, X>(s: S, x: X) -> Int: s.loop.step(x)
+
+# is not reported through a requirement called on an associated type when its argument never grows
+trait Loop8 { fn step<X>(self: Self, x: X) -> Int }
+struct Counter8 { n: Int }
+fn step<X>(self: Counter8, x: X) -> Int: run6<Home2, X>(Counter8{n: 0}, x)
+trait Has2 { type Data: Loop8 }
+struct Home2 { n: Int, type Data = Counter8 }
+fn run6<H: Has2, X>(d: H.Data, x: X) -> Int: d.step(x)

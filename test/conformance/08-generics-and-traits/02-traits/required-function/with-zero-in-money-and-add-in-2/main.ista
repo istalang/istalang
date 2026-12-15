@@ -1,0 +1,7 @@
+# with zero in money and add in main, is met only by functions beside the type or the trait: unmet true
+import Money from './money'
+import sum from './monoid'
+
+fn op_add(left: Money, right: Money) -> Money: Money{cents: left.cents + right.cents}
+fn main() -> Int: sum(Money{cents: 1}, Money{cents: 2}).cents
+#~^ 5101 `sum(Money{cents: 1}, Money{cents: 2})` #~^ 5145 `sum(Money{cents: 1}, Money{cents: 2})`

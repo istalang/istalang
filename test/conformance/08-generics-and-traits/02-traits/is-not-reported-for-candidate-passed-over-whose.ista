@@ -1,0 +1,12 @@
+# an endless search carried up
+
+# is not reported for a candidate passed over, whose bound is endless
+trait Bad { fn act(self: Self) -> Int }
+fn act<T: Bad>(self: T) -> Int: self.act()
+struct Box<T> { value: T }
+trait Show { fn show(self: Self) -> String }
+struct P { x: Int }
+fn show<V: { x: Bad }>(self: Box<V>) -> String: "b"
+fn show<T>(self: T) -> String: "t"
+fn shows<T: Show>(of: T) -> Int: 1
+fn main() -> Int: shows(Box{value: P{x: 1}})

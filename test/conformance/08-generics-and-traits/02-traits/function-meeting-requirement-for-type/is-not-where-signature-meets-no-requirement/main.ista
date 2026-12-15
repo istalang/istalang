@@ -1,0 +1,6 @@
+# is not where its signature meets no requirement, or its type is unknown
+import Point from './point'
+fn toString(self: Point) -> Int: 1
+fn show<T: Stringable>(x: T) -> String: x.toString()
+fn shown(p: Point) -> String: show(p)
+#~^ 5101 `show(p)`

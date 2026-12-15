@@ -1,0 +1,26 @@
+# a getter requirement beside others
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+
+# reads at the meet of the traits requiring it, a field and a getter alike
+trait A:
+  fn get x(self: Self) -> Int
+trait B:
+  x: Int?
+struct Stored:
+  x: 1
+struct Made:
+  n: Int
+fn get x(self: Made) -> 1: 1
+fn bump<T: A & B>(t: T) -> Int: t.x + 1
+ista async fn readsAtMeetTraitsRequiring() -> Array<Int>:
+  [bump(Stored{x: 1}), bump(Made{n: 9})]
+
+@Suite{"a getter requirement beside others"}
+fn suite() -> Array<Test>: [
+  test(
+    "reads at the meet of the traits requiring it, a field and a getter alike"
+    async fn(): assertEq(await readsAtMeetTraitsRequiring(), [2, 2])
+  )
+]

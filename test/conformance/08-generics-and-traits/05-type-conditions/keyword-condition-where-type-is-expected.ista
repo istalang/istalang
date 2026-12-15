@@ -1,0 +1,411 @@
+# a keyword condition where a type is expected (5870)
+
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Pixel { x: Int, y: Int }
+struct Label { title: String }
+struct Line { a: Point, b: Point }
+struct Link { next: Link? }
+struct Box<T> { v: T }
+struct Gen<A> { a: A, b: A }
+shared struct Lease { id: Int }
+type Status = "draft" | "sent"
+type Pt = Point
+fn name(self: Label) -> String: self.title
+
+# is reported in "fn f(x: within Int) -> Int: 0"
+struct Yy { y: Int }
+struct Pair<gives A, gives B> { a: A, b: B }
+struct Cell<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap<T: Box<Named>> { t: T }
+struct Wide<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier { id: Box<Int> }
+fn f(x: within Int) -> Int: 0
+#~^ 5870 `within Int`
+
+# is reported in "fn f(x: exactly Int) -> Int: 0"
+struct Yy2 { y: Int }
+struct Pair2<gives A, gives B> { a: A, b: B }
+struct Cell2<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv2<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap2<T: Box<Named>> { t: T }
+struct Wide2<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier2 { id: Box<Int> }
+fn f2(x: exactly Int) -> Int: 0
+#~^ 5870 `exactly Int`
+
+# is reported in "fn f(x: in Status) -> Int: 0"
+struct Yy3 { y: Int }
+struct Pair3<gives A, gives B> { a: A, b: B }
+struct Cell3<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv3<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap3<T: Box<Named>> { t: T }
+struct Wide3<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier3 { id: Box<Int> }
+fn f3(x: in Status) -> Int: 0
+#~^ 5870 `in Status`
+
+# is reported in "fn f(x: extends Named) -> Int: 0"
+struct Yy4 { y: Int }
+struct Pair4<gives A, gives B> { a: A, b: B }
+struct Cell4<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv4<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap4<T: Box<Named>> { t: T }
+struct Wide4<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier4 { id: Box<Int> }
+fn f4(x: extends Named) -> Int: 0
+#~^ 5870 `extends Named`
+
+# is reported in "fn f() -> within Int: 1"
+struct Yy5 { y: Int }
+struct Pair5<gives A, gives B> { a: A, b: B }
+struct Cell5<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv5<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap5<T: Box<Named>> { t: T }
+struct Wide5<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier5 { id: Box<Int> }
+fn f5() -> within Int: 1
+#~^ 5870 `within Int`
+
+# is reported in "fn f(x: Box<within Int>) -> Int: 0"
+struct Yy6 { y: Int }
+struct Pair6<gives A, gives B> { a: A, b: B }
+struct Cell6<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv6<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap6<T: Box<Named>> { t: T }
+struct Wide6<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier6 { id: Box<Int> }
+fn f6(x: Box<within Int>) -> Int: 0
+#~^ 5870 `within Int`
+
+# is reported in "fn f(x: Box<extends Named>) -> Int: 0"
+struct Yy7 { y: Int }
+struct Pair7<gives A, gives B> { a: A, b: B }
+struct Cell7<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv7<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap7<T: Box<Named>> { t: T }
+struct Wide7<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier7 { id: Box<Int> }
+fn f7(x: Box<extends Named>) -> Int: 0
+#~^ 5870 `extends Named`
+
+# is reported in "fn f(x: (within Int, String)) -> Int: 0"
+struct Yy8 { y: Int }
+struct Pair8<gives A, gives B> { a: A, b: B }
+struct Cell8<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv8<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap8<T: Box<Named>> { t: T }
+struct Wide8<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier8 { id: Box<Int> }
+fn f8(x: (within Int, String)) -> Int: 0
+#~^ 5870 `within Int`
+
+# is reported in "fn f(x: fn(within Int) -> Int) -> Int: 0"
+struct Yy9 { y: Int }
+struct Pair9<gives A, gives B> { a: A, b: B }
+struct Cell9<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv9<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap9<T: Box<Named>> { t: T }
+struct Wide9<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier9 { id: Box<Int> }
+fn f9(x: fn(within Int) -> Int) -> Int: 0
+#~^ 5870 `within Int`
+
+# is reported in "fn f(x: Array<within Int>) -> Int: 0"
+struct Yy10 { y: Int }
+struct Pair10<gives A, gives B> { a: A, b: B }
+struct Cell10<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv10<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap10<T: Box<Named>> { t: T }
+struct Wide10<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier10 { id: Box<Int> }
+fn f10(x: Array<within Int>) -> Int: 0
+#~^ 5870 `within Int`
+
+# is reported in "fn f(x: Map<String, within Int>) -> Int: 0"
+struct Yy11 { y: Int }
+struct Pair11<gives A, gives B> { a: A, b: B }
+struct Cell11<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv11<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap11<T: Box<Named>> { t: T }
+struct Wide11<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier11 { id: Box<Int> }
+fn f11(x: Map<String, within Int>) -> Int: 0
+#~^ 5870 `within Int`
+
+# is reported in "fn f(x: (within Int)?) -> Int: 0"
+struct Yy12 { y: Int }
+struct Pair12<gives A, gives B> { a: A, b: B }
+struct Cell12<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv12<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap12<T: Box<Named>> { t: T }
+struct Wide12<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier12 { id: Box<Int> }
+fn f12(x: (within Int)?) -> Int: 0
+#~^ 5870 `within Int`
+
+# is reported in "fn f(x: any(within Int)) -> Int: 0"
+struct Yy13 { y: Int }
+struct Pair13<gives A, gives B> { a: A, b: B }
+struct Cell13<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv13<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap13<T: Box<Named>> { t: T }
+struct Wide13<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier13 { id: Box<Int> }
+fn f13(x: any(within Int)) -> Int: 0
+#~^ 5870 `within Int`
+
+# is reported in "fn f<T = within Int>(t: T) -> Int: 0"
+struct Yy14 { y: Int }
+struct Pair14<gives A, gives B> { a: A, b: B }
+struct Cell14<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv14<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap14<T: Box<Named>> { t: T }
+struct Wide14<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier14 { id: Box<Int> }
+fn f14<T = within Int>(t: T) -> Int: 0
+#~^ 5870 `within Int`
+
+# is reported in "fn f<T = Box<within Int>>(t: T) -> Int: 0"
+struct Yy15 { y: Int }
+struct Pair15<gives A, gives B> { a: A, b: B }
+struct Cell15<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv15<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap15<T: Box<Named>> { t: T }
+struct Wide15<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier15 { id: Box<Int> }
+fn f15<T = Box<within Int>>(t: T) -> Int: 0
+#~^ 5870 `within Int`
+
+# is reported in "fn f() -> Box<within Int>: Box{v: 1}"
+struct Yy16 { y: Int }
+struct Pair16<gives A, gives B> { a: A, b: B }
+struct Cell16<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv16<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap16<T: Box<Named>> { t: T }
+struct Wide16<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier16 { id: Box<Int> }
+fn f16() -> Box<within Int>: Box{v: 1}
+#~^ 5870 `within Int`
+
+# is reported in "type A = within Int"
+struct Yy17 { y: Int }
+struct Pair17<gives A, gives B> { a: A, b: B }
+struct Cell17<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv17<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap17<T: Box<Named>> { t: T }
+struct Wide17<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier17 { id: Box<Int> }
+type A = within Int
+#~^ 5870 `within Int`
+
+# is reported in "type K = keyof(within Int)"
+struct Yy18 { y: Int }
+struct Pair18<gives A, gives B> { a: A, b: B }
+struct Cell18<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv18<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap18<T: Box<Named>> { t: T }
+struct Wide18<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier18 { id: Box<Int> }
+type K = keyof(within Int)
+#~^ 5870 `within Int`
+
+# is reported in "struct S { a: within Int }"
+struct Yy19 { y: Int }
+struct Pair19<gives A, gives B> { a: A, b: B }
+struct Cell19<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv19<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap19<T: Box<Named>> { t: T }
+struct Wide19<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier19 { id: Box<Int> }
+struct S { a: within Int }
+#~^ 5870 `within Int`
+
+# is reported in "struct S { a: Box<within Int> }"
+struct Yy20 { y: Int }
+struct Pair20<gives A, gives B> { a: A, b: B }
+struct Cell20<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv20<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap20<T: Box<Named>> { t: T }
+struct Wide20<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier20 { id: Box<Int> }
+struct S2 { a: Box<within Int> }
+#~^ 5870 `within Int`
+
+# is reported in "const a: Box<within Int> = Box{v: 1}"
+struct Yy21 { y: Int }
+struct Pair21<gives A, gives B> { a: A, b: B }
+struct Cell21<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv21<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap21<T: Box<Named>> { t: T }
+struct Wide21<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier21 { id: Box<Int> }
+const a: Box<within Int> = Box{v: 1}
+#~^ 5870 `within Int`
+
+# is reported in "trait Tr { fn m(self: Self, x: within Int) -> Int }"
+struct Yy22 { y: Int }
+struct Pair22<gives A, gives B> { a: A, b: B }
+struct Cell22<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv22<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap22<T: Box<Named>> { t: T }
+struct Wide22<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier22 { id: Box<Int> }
+trait Tr { fn m(self: Self, x: within Int) -> Int }
+#~^ 5870 `within Int`
+
+# is reported in "trait Tr { fn m(self: Self, x: Box<within Int>) -> Int }"
+struct Yy23 { y: Int }
+struct Pair23<gives A, gives B> { a: A, b: B }
+struct Cell23<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv23<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap23<T: Box<Named>> { t: T }
+struct Wide23<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier23 { id: Box<Int> }
+trait Tr2 { fn m(self: Self, x: Box<within Int>) -> Int }
+#~^ 5870 `within Int`
+
+# is reported in "trait Tr { fn m(self: Self) -> within Int }"
+struct Yy24 { y: Int }
+struct Pair24<gives A, gives B> { a: A, b: B }
+struct Cell24<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv24<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap24<T: Box<Named>> { t: T }
+struct Wide24<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier24 { id: Box<Int> }
+trait Tr3 { fn m(self: Self) -> within Int }
+#~^ 5870 `within Int`
+
+# is reported in "type P<C> = match C:\n case Int: within Int\n case _: Bool"
+struct Yy25 { y: Int }
+struct Pair25<gives A, gives B> { a: A, b: B }
+struct Cell25<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv25<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap25<T: Box<Named>> { t: T }
+struct Wide25<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier25 { id: Box<Int> }
+type P<C> = match C:
+  case Int: within Int
+  #~^ 5870 `within Int`
+  case _: Bool
+
+# is reported in "type P<C> = match C:\n case Int: Box<within Int>\n case _: Bool"
+struct Yy26 { y: Int }
+struct Pair26<gives A, gives B> { a: A, b: B }
+struct Cell26<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv26<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap26<T: Box<Named>> { t: T }
+struct Wide26<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier26 { id: Box<Int> }
+type P2<C> = match C:
+  case Int: Box<within Int>
+  #~^ 5870 `within Int`
+  case _: Bool
+
+# is reported in "type P<C> = match C:\n case Int: Int\nconst a: P<within Int> = 1"
+struct Yy27 { y: Int }
+struct Pair27<gives A, gives B> { a2: A, b: B }
+struct Cell27<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv27<A, B> { a2: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap27<T: Box<Named>> { t: T }
+struct Wide27<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier27 { id: Box<Int> }
+type P3<C> = match C:
+  case Int: Int
+const a2: P3<within Int> = 1
+#~^ 5870 `within Int`
+
+# is reported in "fn f<T>(t: T) -> Int: 0\nfn g() -> Int: f<Box<within Int>>(Box{v: 1})"
+struct Yy28 { y: Int }
+struct Pair28<gives A, gives B> { a: A, b: B }
+struct Cell28<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv28<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap28<T: Box<Named>> { t: T }
+struct Wide28<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier28 { id: Box<Int> }
+fn f17<T>(t: T) -> Int: 0
+fn g() -> Int: f17<Box<within Int>>(Box{v: 1})
+#~^ 5870 `within Int`
+
+# is reported in "fn f(x: Box<Int> | Int) -> Int:\n if x is Box<within Int>: 1 else: 0"
+struct Yy29 { y: Int }
+struct Pair29<gives A, gives B> { a: A, b: B }
+struct Cell29<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv29<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap29<T: Box<Named>> { t: T }
+struct Wide29<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier29 { id: Box<Int> }
+fn f18(x: Box<Int> | Int) -> Int:
+  if x is Box<within Int>: 1 else: 0
+  #~^ 5870 `within Int`
+
+# is reported once at the keyword condition
+fn f19(x: Box<within Int>) -> Int: 0
+#~^ 5870 `within Int`
+
+# is no error inside a condition or a pattern: "fn f<T: Box<within Int?>>(t: T) -> Int: 0"
+struct Yy30 { y: Int }
+struct Pair30<gives A, gives B> { a: A, b: B }
+struct Cell30<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv30<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap30<T: Box<Named>> { t: T }
+struct Wide30<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier30 { id: Box<Int> }
+fn f20<T: Box<within Int?>>(t: T) -> Int: 0
+
+# is no error inside a condition or a pattern: "fn f<T within Box<within Int?>>(t: T) -> Int: 0"
+struct Yy31 { y: Int }
+struct Pair31<gives A, gives B> { a: A, b: B }
+struct Cell31<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv31<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap31<T: Box<Named>> { t: T }
+struct Wide31<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier31 { id: Box<Int> }
+fn f21<T within Box<within Int?>>(t: T) -> Int: 0
+
+# is no error inside a condition or a pattern: "shape S { a: Box<within Int> }"
+struct Yy32 { y: Int }
+struct Pair32<gives A, gives B> { a: A, b: B }
+struct Cell32<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv32<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap32<T: Box<Named>> { t: T }
+struct Wide32<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier32 { id: Box<Int> }
+shape S3 { a: Box<within Int> }
+
+# is no error inside a condition or a pattern: "type P<C> = match C:\n case Box<within Int?>: Int\n case _: Bool"
+struct Yy33 { y: Int }
+struct Pair33<gives A, gives B> { a: A, b: B }
+struct Cell33<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv33<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap33<T: Box<Named>> { t: T }
+struct Wide33<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier33 { id: Box<Int> }
+type P4<C> = match C:
+  case Box<within Int?>: Int
+  case _: Bool
+
+# is no error inside a condition or a pattern: "type P<C> = match C:\n case struct { id: within Int? }: Int\n case _: Bool"
+struct Yy34 { y: Int }
+struct Pair34<gives A, gives B> { a: A, b: B }
+struct Cell34<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv34<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap34<T: Box<Named>> { t: T }
+struct Wide34<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier34 { id: Box<Int> }
+type P5<C> = match C:
+  case struct { id: within Int? }: Int
+  case _: Bool
+
+# is an error at a struct type’s field of a type position
+struct Yy35 { y: Int }
+struct Pair35<gives A, gives B> { a: A, b: B }
+struct Cell35<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv35<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap35<T: Box<Named>> { t: T }
+struct Wide35<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier35 { id: Box<Int> }
+fn f22(x: struct { a: within Int }) -> Int: 0
+#~^ 5837 `a: within Int`

@@ -1,0 +1,8 @@
+# a witness among bounded overloads
+
+# use(fn () -> Int: 1) chooses as a witness for a type missing the bound
+trait Named { fn name(self: Self) -> String }
+fn name<T: Stringable>(self: T) -> String: "bounded"
+fn name<U>(self: U) -> String: "any"
+fn use<N: Named>(x: N) -> String: x.name()
+fn main() -> String: use(fn () -> Int: 1)

@@ -1,0 +1,8 @@
+# a witness among bounded overloads
+
+# 1.name() chooses as a call
+trait Named { fn name(self: Self) -> String }
+fn name<T: Stringable>(self: T) -> String: "bounded"
+fn name<U>(self: U) -> String: "any"
+fn use<N: Named>(x: N) -> String: x.name()
+fn main() -> String: 1.name()

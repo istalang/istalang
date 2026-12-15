@@ -1,0 +1,77 @@
+# a program reading values through bounds
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Box<T> { v: T }
+struct Item { value: Int }
+struct Opt { value: Int? }
+struct Chain { next: Chain?, n: Int }
+struct Point { x: Int, y: Int }
+struct Meta { id: Int }
+struct Doc { meta: Meta? }
+struct Ints { value: Array<Int> }
+fn upcast<U, T: U>(t: T) -> U: t
+fn widened<T: Int?>(t: T) -> Int?: t
+fn boxed<V, T: Box<V>>(t: T) -> Box<V>: t
+fn items<V, T: Array<V>>(t: T) -> Array<V?>: t
+fn chained<U, V: U, T: V>(t: T) -> U: t
+fn get<V, S: { value: V }>(s: S) -> V: s.value
+fn following<U, T: { next: U? }>(t: T) -> U?: t.next
+fn getOpt<S: { value: Int? }>(s: S) -> Int?: s.value
+fn orZero<T: Int?>(t: T) -> Int:
+  if t is none: 0 else: t
+fn metaId<S: { meta: { id: Int }? }>(s: S) -> Int?: s.meta?.id
+fn metaOr<S: { meta: { id: Int }? }>(s: S) -> Int:
+  if s.meta is none: 0 else: s.meta.id
+fn pointX<T: Point?>(t: T) -> Int?: t?.x
+fn shapeId<T: { id: Int }?>(t: T) -> Int?: t?.id
+fn headOf<V, S: { value: Array<V> }>(s: S) -> V: s.value[0]
+fn head<T>(a: Array<T>) -> T: a[0]
+fn headOfAll<A: Array<Int>>(a: A) -> Int: head(a)
+
+# runs alike for a type exact and one converted into its bound
+ista async fn runsAlikeForTypeExact() -> String:
+  `${upcast<Int?, Int>(1)} ${widened(2)} ${widened(none)} ${items<Int, Array<Int>>([1, 2])[1]}`
+
+ista async fn runsAlikeForTypeExact2() -> String:
+  `${chained<Int?, Int?, Int>(4)} ${chained<Int?, Int?, Int?>(none)}`
+
+ista async fn runsAlikeForTypeExact3() -> String:
+  `${get<Int, Item>(Item{value: 3})} ${following<Chain, Chain>(Chain{next: Chain{next: none, n: 5}, n: 4})?.n}`
+
+ista async fn runsAlikeForTypeExact4() -> String:
+  `${getOpt(Item{value: 3})} ${getOpt(Opt{value: none})} ${getOpt(Opt{value: 9})}`
+
+ista async fn runsAlikeForTypeExact5() -> String:
+  `${orZero(5)} ${orZero(none)} ${metaId(Doc{meta: Meta{id: 3}})} ${metaOr(Doc{meta: none})} ${metaOr(Doc{meta: Meta{id: 4}})}`
+
+ista async fn runsAlikeForTypeExact6() -> String:
+  `${shapeId(Meta{id: 2})} ${shapeId(none)} ${pointX(none)} ${pointX(Point{x: 6, y: 0})} ${headOf<Int, Ints>(Ints{value: [7]})} ${headOfAll([8])}`
+
+@Suite{"a program reading values through bounds"}
+fn suite() -> Array<Test>: [
+  test(
+    "runs alike for a type exact and one converted into its bound: `${upcast<Int?, Int>(1)} ${widened(2)} ${widened(none)} ${items<Int, Array<Int>>([1, 2])[1]}`"
+    async fn(): assertEq(await runsAlikeForTypeExact(), "1 2 none 2")
+  )
+  test(
+    "runs alike for a type exact and one converted into its bound: `${chained<Int?, Int?, Int>(4)} ${chained<Int?, Int?, Int?>(none)}`"
+    async fn(): assertEq(await runsAlikeForTypeExact2(), "4 none")
+  )
+  test(
+    "runs alike for a type exact and one converted into its bound: `${get<Int, Item>(Item{value: 3})} ${following<Chain, Chain>(Chain{next: Chain{next: none, n: 5}, n: 4})?.n}`"
+    async fn(): assertEq(await runsAlikeForTypeExact3(), "3 5")
+  )
+  test(
+    "runs alike for a type exact and one converted into its bound: `${getOpt(Item{value: 3})} ${getOpt(Opt{value: none})} ${getOpt(Opt{value: 9})}`"
+    async fn(): assertEq(await runsAlikeForTypeExact4(), "3 none 9")
+  )
+  test(
+    "runs alike for a type exact and one converted into its bound: `${orZero(5)} ${orZero(none)} ${metaId(Doc{meta: Meta{id: 3}})} ${metaOr(Doc{meta: none})} ${metaOr(Doc{meta: Meta{id: 4}})}`"
+    async fn(): assertEq(await runsAlikeForTypeExact5(), "5 0 3 0 4")
+  )
+  test(
+    "runs alike for a type exact and one converted into its bound: `${shapeId(Meta{id: 2})} ${shapeId(none)} ${pointX(none)} ${pointX(Point{x: 6, y: 0})} ${headOf<Int, Ints>(Ints{value: [7]})} ${headOfAll([8])}`"
+    async fn(): assertEq(await runsAlikeForTypeExact6(), "2 none none 6 7 8")
+  )
+]

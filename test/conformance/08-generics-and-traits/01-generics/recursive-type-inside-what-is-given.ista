@@ -1,0 +1,35 @@
+# a recursive type inside what is given
+
+import * as runtime from '/std/runtime'
+
+type List<T> = { head: T, tail: List<T>? }
+
+# is matched as it unfolds, inside an optional
+fn headOf<T>(l: List<T>?) -> T?: l?.head
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main():
+  const l: List<Int> = struct{head: 1, tail: none}
+  const maybe: List<Int>? = l
+  const xs: Array<List<Int>> = [l]
+  const found = headOf(maybe)
+  const n: Int? = found
+
+# is matched as it unfolds, inside an array
+fn firstHead<T>(xs: Array<List<T>>) -> T: xs[0].head
+live async fn main2(): await runtime.run(runtime.id()) _main2()
+ista async fn _main2():
+  const l: List<Int> = struct{head: 1, tail: none}
+  const maybe: List<Int>? = l
+  const xs: Array<List<Int>> = [l]
+  const found = firstHead(xs)
+  const n: Int? = found
+
+# is matched as it unfolds, inside itself
+fn second<T>(l: List<T>) -> T?: l.tail?.head
+live async fn main3(): await runtime.run(runtime.id()) _main3()
+ista async fn _main3():
+  const l: List<Int> = struct{head: 1, tail: none}
+  const maybe: List<Int>? = l
+  const xs: Array<List<Int>> = [l]
+  const found = second(l)
+  const n: Int? = found

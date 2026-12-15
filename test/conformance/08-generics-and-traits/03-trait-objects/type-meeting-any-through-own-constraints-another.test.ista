@@ -1,0 +1,42 @@
+# a type meeting `any` through its own constraints of another trait (§8.3)
+
+import assertEq, Suite, Test, test from '/std/testing'
+import * as json from '/std/json'
+
+trait Source<T>:
+  fn next(self: Self) -> T
+trait Sink<T>:
+  fn put(self: Self, x: T) -> Int
+
+# converts a type parameter and an `any` type through the requirement they carry
+trait MySource<T>:
+  fn next(self: Self) -> T
+struct Counter { n: Int }
+fn next(self: Counter) -> Int: self.n
+fn direct<T: MySource<Int>>(x: T) -> any(Source<Int?>): x
+fn directAny(x: any(MySource<Int>)) -> any(Source<Int?>): x
+ista async fn convertsTypeParameterAndAny() -> (Int?, Int?):
+  (direct(Counter{n: 1}).next(), directAny(Counter{n: 2}).next())
+
+# converts a keyed field whose struct constraint names a field beside its '[_]' entry
+struct Boxed { n: Int }
+struct Other { m: Int }
+fn next(self: Boxed) -> Int: self.n
+fn next(self: Other) -> Int: self.m * 10
+struct Pair { a: Boxed, b: Other }
+fn named<S: { a: Boxed, [_]: Source<Int> }, K in keyof(S)>(s: S, k: K) -> any(Source<Int>): s[k]
+ista async fn convertsKeyedFieldWhoseStruct() -> (Int, Int):
+  const p = Pair{a: Boxed{n: 3}, b: Other{m: 4}}
+  (named(p, "a").next(), named(p, "b").next())
+
+@Suite{"a type meeting `any` through its own constraints of another trait (§8.3)"}
+fn suite() -> Array<Test>: [
+  test(
+    "converts a type parameter and an `any` type through the requirement they carry"
+    async fn(): assertEq(json.stringify(await convertsTypeParameterAndAny()), "[1,2]")
+  )
+  test(
+    "converts a keyed field whose struct constraint names a field beside its '[_]' entry"
+    async fn(): assertEq(json.stringify(await convertsKeyedFieldWhoseStruct()), "[3,40]")
+  )
+]

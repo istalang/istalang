@@ -1,0 +1,75 @@
+# a type `match` case in the new spellings reduces as the old ones do (Rule 7)
+
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Pixel { x: Int, y: Int }
+struct Label { title: String }
+struct Line { a: Point, b: Point }
+struct Link { next: Link? }
+struct Box<T> { v: T }
+struct Gen<A> { a: A, b: A }
+shared struct Lease { id: Int }
+type Status = "draft" | "sent"
+type Pt = Point
+fn name(self: Label) -> String: self.title
+
+# reads `extends`, `within`, `exactly` and `in` by their relation
+type M<T> = match T:
+  case extends Point: 1
+  case in Status: 4
+  case within Int: 2
+  case exactly String: 3
+  case _: 0
+fn main() -> Int:
+  const a: M<Point3> = 1
+  const b: M<Int> = 2
+  const c: M<String> = 3
+  const d: M<"draft"> = 4
+  const e: M<Bool> = 0
+  0
+
+# extends opens the fields: not Point3 as 0
+type M2<T> = match T:
+  case extends Point: 1
+  case _: 0
+fn main2() -> Int:
+  const a: M2<Point3> = 0
+  #~^ 5001 `0`
+  0
+
+# within refuses what is not inside
+type M3<T> = match T:
+  case within Int: 1
+  case _: 0
+fn main3() -> Int:
+  const a: M3<String> = 1
+  #~^ 5001 `1`
+  0
+
+# exactly refuses a literal for its base
+type M4<T> = match T:
+  case exactly String: 1
+  case _: 0
+fn main4() -> Int:
+  const a: M4<"a"> = 1
+  #~^ 5001 `1`
+  0
+
+# reads `or` and `and` between relations
+type M5<T> = match T:
+  case extends Named or extends Point: 1
+  case _: 0
+fn main5() -> Int:
+  const a: M5<Label> = 1
+  const b: M5<Point3> = 1
+  const c: M5<Int> = 0
+  0
+
+# refuses an operand of the wrong kind in a case, as in a binder
+type M6<T> = match T:
+  case extends Status: 1
+  #~^ 5830 `Status`
+  case _: 0
+fn main6() -> Int:
+  0

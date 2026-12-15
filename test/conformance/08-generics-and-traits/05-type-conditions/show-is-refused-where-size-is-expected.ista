@@ -1,0 +1,14 @@
+# a struct constraint implied by another
+
+# { a: Show } is refused where { a: Size } is expected
+trait Show:
+  fn show(self: Self) -> String
+trait Size:
+  fn size(self: Self) -> Int
+fn show(self: Int) -> String: ""
+fn show(self: String) -> String: self
+fn size(self: Int) -> Int: self
+fn size(self: Bool) -> Int: 1
+fn needs<S: { a: Size }>(s: S): ()
+fn gives<S: { a: Show }>(s: S): needs(s)
+#~^ 5134 `needs(s)`

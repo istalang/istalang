@@ -1,0 +1,110 @@
+# struct constraints (§2)
+
+import Encodable from '/std/json'
+
+# rejects non-structs (shared struct, extern struct, enum, tuple, union, primitive) and structs with non-conforming fields
+trait FormNode:
+  type Data
+  fn validate(self: Self, data: Self.Data) -> Array<String>
+trait Keyed:
+  type Key: Stringable & Encodable
+  fn key(self: Self) -> Self.Key
+struct Field<T>:
+  value: T?
+  type Data = T
+fn validate<T>(self: Field<T>, data: T) -> Array<String>:
+  if self.value == none: ["missing"] else: []
+struct Cell<T> { value: T, type Data = T }
+enum Outcome<T>:
+  type Payload = T
+  type Tag = "ok" | "err"
+  Done(value: Payload, tag: Tag)
+  Failed(reason: String)
+struct Empty
+struct NamedOnly { title: String, count: Int }
+struct FormWithTitle { title: String, age: Field<Int>, name: Field<String> }
+struct IntFields { a: Int, b: Int }
+shared struct SharedCounter { title: String }
+extern struct HostStruct
+enum Choice { One, Two }
+fn anyStruct<S: {}>(s: S) -> Int: 1
+fn allFormNodes<S: { [_]: FormNode }>(s: S) -> Int: 2
+fn titleAndNodes<S: { title: String, [_]: FormNode }>(s: S) -> String: s.title
+fn hasTitle<S: { title: String }>(s: S) -> String: s.title
+fn allInts<S: { [_]: Int }>(s: S) -> Int: 5
+fn badTypes(sh: SharedCounter, h: HostStruct, e: Choice, t: (Int, Int), u: NamedOnly | IntFields, n: Int):
+  _ = anyStruct(sh)
+  #~^ 5134 `anyStruct(sh)`
+  _ = anyStruct(h)
+  #~^ 5134 `anyStruct(h)`
+  _ = anyStruct(e)
+  #~^ 5134 `anyStruct(e)`
+  _ = anyStruct(t)
+  #~^ 5134 `anyStruct(t)`
+  _ = anyStruct(u)
+  #~^ 5134 `anyStruct(u)`
+  _ = anyStruct(n)
+  #~^ 5134 `anyStruct(n)`
+
+trait FormNode2:
+  type Data
+  fn validate(self: Self, data: Self.Data) -> Array<String>
+trait Keyed2:
+  type Key: Stringable & Encodable
+  fn key(self: Self) -> Self.Key
+struct Field2<T>:
+  value: T?
+  type Data = T
+fn validate<T>(self: Field2<T>, data: T) -> Array<String>:
+  if self.value == none: ["missing"] else: []
+struct Cell2<T> { value: T, type Data = T }
+enum Outcome2<T>:
+  type Payload = T
+  type Tag = "ok" | "err"
+  Done(value: Payload, tag: Tag)
+  Failed(reason: String)
+struct Empty2
+struct NamedOnly2 { title: String, count: Int }
+struct FormWithTitle2 { title: String, age: Field2<Int>, name: Field2<String> }
+struct IntFields2 { a: Int, b: Int }
+shared struct SharedCounter2 { title: String }
+extern struct HostStruct2
+enum Choice2 { One, Two }
+fn anyStruct2<S: {}>(s: S) -> Int: 1
+fn allFormNodes2<S: { [_]: FormNode2 }>(s: S) -> Int: 2
+fn titleAndNodes2<S: { title: String, [_]: FormNode2 }>(s: S) -> String: s.title
+fn hasTitle2<S: { title: String }>(s: S) -> String: s.title
+fn allInts2<S: { [_]: Int }>(s: S) -> Int: 5
+fn badFields():
+  _ = allFormNodes2(struct{note: "plain string"})
+  #~^ 5134 `allFormNodes2(struct{note: "plain string"})`
+  _ = titleAndNodes2(struct{title: 123, f: Field2<Int>{value: 1}})
+  #~^ 5134 `titleAndNodes2(struct{title: 123, f: Field2<Int>{value: 1}})`
+  _ = allInts2(struct{a: 1, b: "two"})
+  #~^ 5134 `allInts2(struct{a: 1, b: "two"})`
+
+# refuses accessing unstated fields on a constrained type parameter, struct constraints in type position, and two `[_]` entries
+fn readUnknown<S: { title: String }>(s: S) -> Int: s.other
+#~^ 5013 `other`
+
+fn badTypePos(x: struct): ()
+#~^ 2401 `struct`
+
+fn badTypePos2(x: struct { [_]: Int }): ()
+#~^ 5837 `[_]: Int`
+
+fn titled(x: any struct { title: String }): ()
+
+fn badTwoWildcards<S: { [_]: Int, [_]: Int }>(s: S): ()
+#~^ 5133 `[_]`
+
+# resolves aliases in `name: Type` entries of a struct constraint
+type Label = String
+fn readLabel<S: { name: Label }>(s: S) -> String: s.name
+fn _probe(p0: Label):
+  ()
+
+type Label2 = String
+fn readLabel2<S: { name: Label2 }>(s: S) -> String: s.name
+fn _probe2(p0: { name: String }):
+  ()

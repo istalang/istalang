@@ -1,0 +1,66 @@
+# a generic call or literal passed to a call
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Item<T> { value: T }
+enum Options<T> { Items(items: Array<Item<T>>), One(item: Item<T>), Empty }
+enum Size { Small, Large }
+enum Decision { Expired, Kept }
+struct Box<T> { value: T }
+struct Pair<T> { a: T, b: T }
+struct Mix<T> { item: Item<T>, other: T }
+struct Envelope<T, U> { f: fn(T) -> U, arg: T }
+fn items<T>(xs: Array<Item<T>>) -> Options<T>: Options.Items(xs)
+fn boxed<T>(x: T) -> Box<T>: Box{value: x}
+fn twice<T>(esc f: fn(T) -> T) -> fn(T) -> T: fn x: f(f(x))
+fn id<T>(x: T) -> T: x
+fn pair<T>(a: T, b: T) -> Array<T>: [a, b]
+enum Outcome<T, E> { Good(value: T), Bad(error: E) }
+fn good<U>(g: fn(Int) -> Outcome<U, String>) -> Outcome<U, String>: g(1)
+fn optsOr<U>(g: fn(Int) -> Options<U>, fallback: U) -> Options<U>: g(1)
+fn goodPair<U>(p: (Int, fn(Int) -> Outcome<U, String>)) -> Outcome<U, String>: (p.1)(p.0)
+fn takeOutcome<U>(o: Outcome<U, String>) -> Outcome<U, String>: o
+struct WrapOutcome<U> { outcome: Outcome<U, String> }
+
+# checks a lambda inside it once the outermost call's expected type gives its parameter
+ista async fn checksLambdaInsideItOnce() -> String:
+  const b: Box<fn(Int) -> Int> = boxed(twice(fn x: x + 1))
+  `${(b.value)(1)}`
+
+# lets a lambda's value join it where what it expects of the lambda's result is still open
+ista async fn letsLambdasValueJoinIt() -> String:
+  match good(fn x: Good(x + 1)):
+    case Good(value): `good ${value}`
+    case Bad(error): error
+
+# joins what the outermost call's other arguments give
+ista async fn joinsWhatOutermostCallsOther() -> String:
+  const xs = pair(id(1), id(none))
+  `${xs.length()} ${xs[1] ?? 0}`
+
+# builds a value at the type its type arguments settle to
+ista async fn buildsValueAtTypeType() -> String:
+  const o: Options<"s" | "m"> = items([Item{value: "s"}, Item{value: "m"}])
+  match o:
+    case Items(xs): `${xs.length()} ${xs[0].value}${xs[1].value}`
+    case _: ""
+
+@Suite{"a generic call or literal passed to a call"}
+fn suite() -> Array<Test>: [
+  test(
+    "checks a lambda inside it once the outermost call's expected type gives its parameter"
+    async fn(): assertEq(await checksLambdaInsideItOnce(), "3")
+  )
+  test(
+    "lets a lambda's value join it where what it expects of the lambda's result is still open"
+    async fn(): assertEq(await letsLambdasValueJoinIt(), "good 2")
+  )
+  test(
+    "joins what the outermost call's other arguments give"
+    async fn(): assertEq(await joinsWhatOutermostCallsOther(), "2 0")
+  )
+  test(
+    "builds a value at the type its type arguments settle to"
+    async fn(): assertEq(await buildsValueAtTypeType(), "2 sm")
+  )
+]

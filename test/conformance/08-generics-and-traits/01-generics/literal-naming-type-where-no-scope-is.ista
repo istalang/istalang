@@ -1,0 +1,22 @@
+# a literal naming its type, where no scope is open
+
+fn id<T>(x: T) -> T: x
+fn empty<U>() -> Array<U>: []
+struct Box<X> { value: X }
+struct Envelope<T> { box: Box<T>, other: T }
+struct Pair<T> { a: T, b: T }
+struct Two<T, U> { a: T, b: U }
+struct Plain { a: Int }
+struct EmptyStruct {}
+fn foo(s: String) -> Int: 0
+
+# opens one, so its fields infer together
+struct Item<T> { value: T }
+struct Mix<T> { item: Item<T>, other: T }
+enum Size { Small, Large }
+fn f() -> Int:
+  _ = Mix{item: Item{value: Small}, other: Size.Large}
+  0
+
+# suspends the scope across struct comprehension passes
+fn f2(p: Pair<Int>) -> Pair<Int>: Pair{for k, v in ...p: [k]: id(v)}

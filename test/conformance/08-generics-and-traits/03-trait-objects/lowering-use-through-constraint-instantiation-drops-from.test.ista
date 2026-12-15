@@ -1,0 +1,37 @@
+# lowering a use through a constraint an instantiation drops from its `any` type (§8.3)
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+trait Base:
+  fn base(self: Self) -> String
+  label: String
+trait Sub<X>:
+  fn sub(self: Self, x: X) -> String
+struct A
+fn sub(self: A, x: Int) -> String: "sub"
+fn base<T: Sub<Int>>(self: T) -> String: "base"
+fn get label<T: Sub<Int>>(self: T) -> String: "label"
+
+# calls the function the constraint requires
+fn based<T>(v: any(Base & Sub<T>)) -> String: v.base()
+ista async fn callsFunctionConstraintRequires():
+  const v: any(Sub<Int>) = A
+  based(v)
+
+# reads the field the constraint requires
+fn labeled<T>(v: any(Base & Sub<T>)) -> String: v.label
+ista async fn readsFieldConstraintRequires():
+  const v: any(Sub<Int>) = A
+  labeled(v)
+
+@Suite{"lowering a use through a constraint an instantiation drops from its `any` type (§8.3)"}
+fn suite() -> Array<Test>: [
+  test(
+    "calls the function the constraint requires"
+    async fn(): assertEq(await callsFunctionConstraintRequires(), "base")
+  )
+  test(
+    "reads the field the constraint requires"
+    async fn(): assertEq(await readsFieldConstraintRequires(), "label")
+  )
+]

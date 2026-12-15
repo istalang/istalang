@@ -1,0 +1,15 @@
+# a function value called with arguments still open
+
+# bounds them by its parameters, a pack spread beside them
+fn id<T>(x: T) -> T: x
+fn empty<U>() -> Array<U>: []
+struct Box<X> { value: X }
+struct Envelope<T> { box: Box<T>, other: T }
+struct Pair<T> { a: T, b: T }
+struct Two<T, U> { a: T, b: U }
+struct Plain { a: Int }
+struct EmptyStruct {}
+fn foo(s: String) -> Int: 0
+fn invokeOne<...A, R>(f: fn(Int, ...A) -> R, ...rest: A) -> R: f(id(1), ...rest)
+fn invokeMany<...A, R>(f: fn(Array<Int>, ...A) -> R, ...rest: A) -> R: f([1], ...rest)
+fn fill(f: fn(Array<Int>) -> Int) -> Int: f(empty())

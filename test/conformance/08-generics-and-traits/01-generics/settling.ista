@@ -1,0 +1,21 @@
+# settling
+
+fn id<T>(x: T) -> T: x
+fn empty<U>() -> Array<U>: []
+struct Box<X> { value: X }
+struct Envelope<T> { box: Box<T>, other: T }
+struct Pair<T> { a: T, b: T }
+struct Two<T, U> { a: T, b: U }
+struct Plain { a: Int }
+struct EmptyStruct {}
+fn foo(s: String) -> Int: 0
+
+# leaves no variable in what another settles to when it can’t be inferred
+fn f() -> Int: id(empty())[0]
+#~^ 5100 `empty()`
+
+# settles a variable bounded only through another after that one
+fn outer<T>(xs: Array<T>, x: T) -> T: x
+fn takeResults<T, E>(a: Result<T, E>, b: Result<T, E>) -> Int: 0
+fn f2() -> Int: outer(empty(), 1)
+fn g() -> Int: takeResults(Result.Ok(1), Result.Err("no"))

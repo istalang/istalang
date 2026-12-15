@@ -1,0 +1,56 @@
+# a shape names `Self`, the struct type meeting it (Rule 1)
+
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Pixel { x: Int, y: Int }
+struct Label { title: String }
+struct Line { a: Point, b: Point }
+struct Link { next: Link? }
+struct Box<T> { v: T }
+struct Gen<A> { a: A, b: A }
+shared struct Lease { id: Int }
+type Status = "draft" | "sent"
+type Pt = Point
+fn name(self: Label) -> String: self.title
+
+# accepts `Self` in a shape
+shape Chain { next: Self? }
+
+# is met by a struct whose field is its own type, and no other
+shape Chain2 { next: Self? }
+struct Stray { next: Link? }
+fn f<T extends Chain2>(t: T) -> Int: 0
+fn g() -> Int: f(Link{next: none})
+
+shape Chain3 { next: Self? }
+struct Stray2 { next: Link? }
+fn f2<T extends Chain3>(t: T) -> Int: 0
+fn g2() -> Int: f2(Stray2{next: none})
+#~^ 5134 `f2(Stray2{next: none})`
+
+# stands for the type parameter meeting it
+shape Exact { next: exactly Self? }
+fn f3<T extends Exact>(t: &T) -> T?:
+  t.next = none
+  t.next
+
+shape Exact2 { next: exactly Self? }
+fn f4<T extends Exact2>(t: T) -> Int: t.next
+#~^ 5001 `t.next`
+
+# is its field’s type in another shape’s entry
+shape Chain4 { next: Self? }
+struct Stray3 { next: Link? }
+fn f5<T extends { link: extends Chain4 }>(t: T) -> Int: 0
+fn g3() -> Int: f5(struct{link: Link{next: none}})
+
+shape Chain5 { next: Self? }
+struct Stray4 { next: Link? }
+fn f6<T extends { link: extends Chain5 }>(t: T) -> Int: 0
+fn g4() -> Int: f6(struct{link: Stray4{next: none}})
+#~^ 5134 `f6(struct{link: Stray4{next: none}})`
+
+# is unknown outside a trait or a shape
+struct Loose { next: Self? }
+#~^ 4000 `Self`

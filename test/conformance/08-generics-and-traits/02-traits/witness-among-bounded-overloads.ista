@@ -1,0 +1,9 @@
+# a witness among bounded overloads
+
+# explains a wrong witness result using the arguments its matching prefix identified
+trait Need { fn read(self: Self) -> (Int, String) }
+struct S {}
+fn read<T>(self: S) -> (T, Bool): panic("never")
+fn take<T: Need>(v: T) -> Int: 0
+fn f(s: S) -> Int: take(s)
+#~^ 5101 `take(s)`

@@ -1,0 +1,36 @@
+# several instantiations fitting, none closer (§8.2)
+
+import assertEq, Suite, Test, test from '/std/testing'
+import * as json from '/std/json'
+
+
+# runs the first declared for a value another `any` type brought, and finds it by its type
+trait Source<T>:
+  fn next(self: Self) -> T
+trait Sink<T>:
+  fn put(self: Self, x: T) -> Int
+trait Cell<T>:
+  fn get(self: Self) -> T
+  fn set(self: Self, x: T) -> Int
+trait Sized<T>:
+  size: T
+struct Either { k: Int }
+fn put(self: Either, x: Int?) -> Int: (x ?? 0) + 100
+fn put(self: Either, x: Int | String) -> Int: 200
+ista async fn runsFirstDeclaredForValue() -> (Int, Int, Int):
+  const viaOpt: any(Sink<Int?>) = Either{k: 0}
+  const viaUnion: any(Sink<Int | String>) = Either{k: 0}
+  const sOpt: any(Sink<Int>) = viaOpt
+  const sUnion: any(Sink<Int>) = viaUnion
+  const found = match sUnion:
+      case Either as e: e.k + 1
+      case _: 0
+  (sOpt.put(5), sUnion.put(5), found)
+
+@Suite{"several instantiations fitting, none closer (§8.2)"}
+fn suite() -> Array<Test>: [
+  test(
+    "runs the first declared for a value another `any` type brought, and finds it by its type"
+    async fn(): assertEq(json.stringify(await runsFirstDeclaredForValue()), "[105,105,1]")
+  )
+]

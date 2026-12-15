@@ -1,0 +1,42 @@
+# trait variance derivation and composition (§8.3, §8.2)
+
+import assertEq, Suite, Test, test from '/std/testing'
+import * as json from '/std/json'
+
+
+# converts callback arguments, multi-trait `any` objects, and unions through `any` at runtime
+trait Source<T>:
+  fn next(self: Self) -> T
+trait Sink<T>:
+  fn put(self: Self, x: T) -> Int
+trait Cell<T>:
+  fn get(self: Self) -> T
+  fn set(self: Self, x: T) -> Int
+trait Sized<T>:
+  size: T
+trait Subscribable<T> { fn onItem(self: Self, cb: fn(T) -> Int) -> Int }
+struct Emitter { v: Int }
+struct OptEmitter { v: Int? }
+fn onItem(self: Emitter, cb: fn(Int) -> Int) -> Int: cb(self.v)
+fn next(self: Emitter) -> Int: self.v
+fn next(self: OptEmitter) -> Int?: self.v
+fn put(self: OptEmitter, x: Int?) -> Int: (x ?? 0) + (self.v ?? 0)
+ista async fn convertsCallbackArgumentsMultiTrait() -> (Int, Int?, Int?, Int):
+  const sub: any(Subscribable<Int?>) = Emitter{v: 9}
+  const u: Emitter | OptEmitter = Emitter{v: 12}
+  const fromUnion: any(Source<Int?>) = u
+  const both: any(Source<Int?> & Sink<Int>) = OptEmitter{v: 5}
+  (
+    sub.onItem(fn(x: Int?): (x ?? 0) * 3),
+    fromUnion.next(),
+    both.next(),
+    both.put(8),
+  )
+
+@Suite{"trait variance derivation and composition (§8.3, §8.2)"}
+fn suite() -> Array<Test>: [
+  test(
+    "converts callback arguments, multi-trait `any` objects, and unions through `any` at runtime"
+    async fn(): assertEq(json.stringify(await convertsCallbackArgumentsMultiTrait()), "[27,12,5,13]")
+  )
+]

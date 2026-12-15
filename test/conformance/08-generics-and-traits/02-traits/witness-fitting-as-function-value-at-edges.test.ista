@@ -1,0 +1,98 @@
+# a witness fitting as a function value, at the edges (proposal 22, Rule 1; §6.4)
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+
+# meets with a parameter taking an any type where an Int is passed, through a type parameter and an any value
+trait T:
+  fn f(self: Self, a: Int) -> Int
+struct P:
+  n: Int
+fn f(self: P, a: any(Stringable)) -> Int: a.toString().length()
+fn generic<S: T>(s: S) -> Int: s.f(7)
+fn dynamic(s: any(T)) -> Int: s.f(7)
+ista async fn meetsWithParameterTakingAny() -> Array<Int>:
+  [generic(P{n: 1}), dynamic(P{n: 1})]
+
+# meets with a tuple parameter wider in one item, through a type parameter and an any value
+trait T2:
+  fn f(self: Self, a: (Int, Int)) -> Int
+struct P2:
+  n: Int
+fn f(self: P2, a: (Int?, Int)) -> Int: (a.0 ?? 0) + a.1
+fn generic2<S: T2>(s: S) -> Int: s.f((1, 2))
+fn dynamic2(s: any(T2)) -> Int: s.f((1, 2))
+ista async fn meetsWithTupleParameterWider() -> Array<Int>:
+  [generic2(P2{n: 1}), dynamic2(P2{n: 1})]
+
+# meets with several parameters wider at once, through a type parameter and an any value
+trait T3:
+  fn f(self: Self, a: Int, b: Array<Int>) -> Int
+struct P3:
+  n: Int
+fn f(self: P3, a: Int?, b: Array<Int?>) -> Int: self.n + (a ?? 0) + b.length()
+fn generic3<S: T3>(s: S) -> Int: s.f(1, [2, 3])
+fn dynamic3(s: any(T3)) -> Int: s.f(1, [2, 3])
+ista async fn meetsWithSeveralParametersWider() -> Array<Int>:
+  [generic3(P3{n: 1}), dynamic3(P3{n: 1})]
+
+# meets with a result function taking more and giving less (a result is covariant, its parameter contravariant), through a type parameter and an any value
+trait T4:
+  fn f(self: Self) -> fn(Int) -> Int?
+struct P4:
+  n: Int
+fn f(self: P4) -> fn(Int?) -> Int: fn x: (x ?? 0) + 1
+fn generic4<S: T4>(s: S) -> Int: s.f()(2) ?? 0
+fn dynamic4(s: any(T4)) -> Int: s.f()(2) ?? 0
+ista async fn meetsWithResultFunctionTaking() -> Array<Int>:
+  [generic4(P4{n: 1}), dynamic4(P4{n: 1})]
+
+# meets with a function parameter whose own result is wider, through a type parameter and an any value
+trait T5:
+  fn f(self: Self, cb: fn() -> Int) -> Int
+struct P5:
+  n: Int
+fn f(self: P5, cb: fn() -> Int?) -> Int: cb() ?? 0
+fn generic5<S: T5>(s: S) -> Int: s.f(fn(): 5)
+fn dynamic5(s: any(T5)) -> Int: s.f(fn(): 5)
+ista async fn meetsWithFunctionParameterWhose() -> Array<Int>:
+  [generic5(P5{n: 1}), dynamic5(P5{n: 1})]
+
+# follows a future's value where the witness gives a value narrower than the required one
+trait T6:
+  ista async fn run(self: Self, x: Int) -> Array<Int?>
+struct P6:
+  n: Int
+ista async fn run(self: P6, x: Int?) -> Array<Int>: [self.n + (x ?? 0)]
+ista async fn generic6<S: T6>(s: S) -> Int: ((await s.run(4))[0]) ?? 0
+ista async fn dynamic6(s: any(T6)) -> Int: ((await s.run(4))[0]) ?? 0
+ista async fn followsFuturesValueWhereWitness() -> Array<Int>:
+  [await generic6(P6{n: 1}), await dynamic6(P6{n: 2})]
+
+@Suite{"a witness fitting as a function value, at the edges (proposal 22, Rule 1; §6.4)"}
+fn suite() -> Array<Test>: [
+  test(
+    "meets with a parameter taking an any type where an Int is passed, through a type parameter and an any value"
+    async fn(): assertEq(await meetsWithParameterTakingAny(), [1, 1])
+  )
+  test(
+    "meets with a tuple parameter wider in one item, through a type parameter and an any value"
+    async fn(): assertEq(await meetsWithTupleParameterWider(), [3, 3])
+  )
+  test(
+    "meets with several parameters wider at once, through a type parameter and an any value"
+    async fn(): assertEq(await meetsWithSeveralParametersWider(), [4, 4])
+  )
+  test(
+    "meets with a result function taking more and giving less (a result is covariant, its parameter contravariant), through a type parameter and an any value"
+    async fn(): assertEq(await meetsWithResultFunctionTaking(), [3, 3])
+  )
+  test(
+    "meets with a function parameter whose own result is wider, through a type parameter and an any value"
+    async fn(): assertEq(await meetsWithFunctionParameterWhose(), [5, 5])
+  )
+  test(
+    "follows a future's value where the witness gives a value narrower than the required one"
+    async fn(): assertEq(await followsFuturesValueWhereWitness(), [5, 6])
+  )
+]

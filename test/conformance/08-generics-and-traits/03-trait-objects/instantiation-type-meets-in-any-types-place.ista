@@ -1,0 +1,168 @@
+# the instantiation a type meets in an `any` type’s place (§8.3)
+
+# finds it through what a requirement gives, for a trait giving it
+trait Source<T>:
+  fn next(self: Self) -> T
+trait Sink<T>:
+  fn put(self: Self, x: T) -> Int
+trait Cell<T>:
+  fn get(self: Self) -> T
+  fn set(self: Self, x: T) -> Int
+trait Sized<T>:
+  size: T
+struct Counter { n: Int }
+fn next(self: Counter) -> Int: self.n
+fn f() -> any(Source<Int?>): Counter{n: 1}
+
+# finds it through what a requirement takes, for a trait taking it
+trait Source2<T>:
+  fn next(self: Self) -> T
+trait Sink2<T>:
+  fn put(self: Self, x: T) -> Int
+trait Cell2<T>:
+  fn get(self: Self) -> T
+  fn set(self: Self, x: T) -> Int
+trait Sized2<T>:
+  size: T
+struct Loose { k: Int }
+fn put(self: Loose, x: Int?) -> Int: 1
+fn f2() -> any(Sink2<Int>): Loose{k: 1}
+
+# finds it through a required field
+trait Source3<T>:
+  fn next(self: Self) -> T
+trait Sink3<T>:
+  fn put(self: Self, x: T) -> Int
+trait Cell3<T>:
+  fn get(self: Self) -> T
+  fn set(self: Self, x: T) -> Int
+trait Sized3<T>:
+  size: T
+struct Box { size: Int }
+fn f3() -> any(Sized3<Int?>): Box{size: 1}
+
+# finds it through a generic witness, its own type parameters from the receiver
+trait Source4<T>:
+  fn next(self: Self) -> T
+trait Sink4<T>:
+  fn put(self: Self, x: T) -> Int
+trait Cell4<T>:
+  fn get(self: Self) -> T
+  fn set(self: Self, x: T) -> Int
+trait Sized4<T>:
+  size: T
+struct Wrap<U> { value: U }
+fn next<U>(self: Wrap<U>) -> U: self.value
+fn f4() -> any(Source4<Int?>): Wrap{value: 1}
+
+# finds it through a type parameter’s declared constraint
+trait Source5<T>:
+  fn next(self: Self) -> T
+trait Sink5<T>:
+  fn put(self: Self, x: T) -> Int
+trait Cell5<T>:
+  fn get(self: Self) -> T
+  fn set(self: Self, x: T) -> Int
+trait Sized5<T>:
+  size: T
+fn f5<T: Source5<Int>>(source: T) -> any(Source5<Int?>): source
+
+# finds it through another `any` type’s constraint
+trait Source6<T>:
+  fn next(self: Self) -> T
+trait Sink6<T>:
+  fn put(self: Self, x: T) -> Int
+trait Cell6<T>:
+  fn get(self: Self) -> T
+  fn set(self: Self, x: T) -> Int
+trait Sized6<T>:
+  size: T
+fn f6(source: any(Source6<Int>)) -> any(Source6<Int?>): source
+
+# finds none for a trait both giving and taking
+trait Source7<T>:
+  fn next(self: Self) -> T
+trait Sink7<T>:
+  fn put(self: Self, x: T) -> Int
+trait Cell7<T>:
+  fn get(self: Self) -> T
+  fn set(self: Self, x: T) -> Int
+trait Sized7<T>:
+  size: T
+fn f7(cell: any(Cell7<Int>)) -> any(Cell7<Int?>): cell
+#~^ 5001 `cell`
+
+# finds none for a wider argument for one taking
+trait Source8<T>:
+  fn next(self: Self) -> T
+trait Sink8<T>:
+  fn put(self: Self, x: T) -> Int
+trait Cell8<T>:
+  fn get(self: Self) -> T
+  fn set(self: Self, x: T) -> Int
+trait Sized8<T>:
+  size: T
+fn f8(sink: any(Sink8<Int>)) -> any(Sink8<Int?>): sink
+#~^ 5001 `sink`
+
+# finds none for a narrower one for one giving
+trait Source9<T>:
+  fn next(self: Self) -> T
+trait Sink9<T>:
+  fn put(self: Self, x: T) -> Int
+trait Cell9<T>:
+  fn get(self: Self) -> T
+  fn set(self: Self, x: T) -> Int
+trait Sized9<T>:
+  size: T
+fn f9(source: any(Source9<Int?>)) -> any(Source9<Int>): source
+#~^ 5001 `source`
+
+# refuses several that fit with none closer, naming them (5370)
+trait Source10<T>:
+  fn next(self: Self) -> T
+trait Sink10<T>:
+  fn put(self: Self, x: T) -> Int
+trait Cell10<T>:
+  fn get(self: Self) -> T
+  fn set(self: Self, x: T) -> Int
+trait Sized10<T>:
+  size: T
+struct Either { k: Int }
+fn put(self: Either, x: Int?) -> Int: 1
+fn put(self: Either, x: Int | String) -> Int: 2
+fn f10() -> any(Sink10<Int>): Either{k: 0}
+#~^ 5370 `Either{k: 0}`
+
+# finds a generic witness whose type parameter a function type it is given takes
+trait Transformer<T>:
+  fn transform(self: Self, pair: (Int, fn(T) -> Int)) -> T
+struct Gen { k: Int }
+fn transform<V>(self: Gen, pair: (V, fn(V) -> Int)) -> V: pair.0
+fn f11(x: Int?) -> Int: 7
+fn direct(gen: Gen) -> Int: transform(gen, (3, f11))
+fn wider(gen: Gen) -> any(Transformer<Int?>): gen
+fn widened(a: any(Transformer<Int>)) -> any(Transformer<Int?>): a
+
+# takes the closest of several that fit
+trait Each<T>:
+  fn each(self: Self, f12: fn(T) -> Unit)
+struct Both { k: Int }
+fn each(self: Both, f12: fn(Int) -> Unit): f12(1)
+fn each(self: Both, f12: fn(Int?) -> Unit): f12(none)
+fn f12() -> any(Each<Int? | String>): Both{k: 0}
+
+# keeps a union’s `any` member from taking a member meeting it only through variance
+trait Source11<T>:
+  fn next(self: Self) -> T
+trait Sink11<T>:
+  fn put(self: Self, x: T) -> Int
+trait Cell11<T>:
+  fn get(self: Self) -> T
+  fn set(self: Self, x: T) -> Int
+trait Sized11<T>:
+  size: T
+struct Counter2 { n: Int }
+fn next(self: Counter2) -> Int: self.n
+fn f13(c: Counter2) -> Counter2 | any(Source11<Int?>): c
+fn g(c: Counter2) -> any(Source11<Int?>): c

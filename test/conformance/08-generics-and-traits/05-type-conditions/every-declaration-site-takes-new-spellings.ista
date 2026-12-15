@@ -1,0 +1,54 @@
+# every declaration site takes the new spellings (Rule 2)
+
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Pixel { x: Int, y: Int }
+struct Label { title: String }
+struct Line { a: Point, b: Point }
+struct Link { next: Link? }
+struct Box<T> { v: T }
+struct Gen<A> { a: A, b: A }
+shared struct Lease { id: Int }
+type Status = "draft" | "sent"
+type Pt = Point
+fn name(self: Label) -> String: self.title
+
+# accepts
+struct W<T: Named> { t: T }
+
+struct W2<T extends Point> { t: T }
+
+struct W3<T within Status> { t: T }
+
+type Al<T: Named> = Array<T>
+
+type Al2<T extends Point> = Array<T>
+
+extern struct Ex<T: Named> {}
+
+trait Tr<T extends Point>:
+  fn go(self: Self, t: T) -> Int
+
+shape Sh<T: Named> { v: T }
+
+shape Sh2<T extends Point> { v: T }
+
+trait Holds:
+  type Key within Status
+  type Other: Status
+  type Third: Named
+  type Fourth extends Point
+  type Fifth in Status
+
+# refuses `exactly` on an associated type, as on a parameter
+trait Holds2:
+  type Key exactly Int
+  #~^ 5832 `exactly Int`
+
+# keeps a pack without a condition
+fn f<...A: Named>(a: A) -> Int: 0
+#~^ 5082 `A`
+
+fn f2<...A extends Named>(a: A) -> Int: 0
+#~^ 5082 `A`

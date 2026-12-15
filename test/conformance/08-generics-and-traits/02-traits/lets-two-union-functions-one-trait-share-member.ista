@@ -1,0 +1,9 @@
+# a member with no function of its own
+
+# lets two union functions of one trait share a member with a function of its own
+trait Describe { fn describe(self: Self) -> String }
+fn describe(self: Int) -> String: "int"
+fn describe(self: String) -> String: "str"
+fn describe(self: None) -> String: "none"
+fn describe(self: Int?) -> String: "a"
+fn describe(self: String?) -> String: "b"

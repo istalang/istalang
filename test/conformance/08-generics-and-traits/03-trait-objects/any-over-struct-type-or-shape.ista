@@ -1,0 +1,103 @@
+# any over a struct type or a shape
+
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Pixel { x: Int, y: Int }
+struct Label { title: String }
+struct Line { a: Point, b: Point }
+struct Link { next: Link? }
+struct Box<T> { v: T }
+struct Gen<A> { a: A, b: A }
+shared struct Lease { id: Int }
+type Status = "draft" | "sent"
+type Pt = Point
+fn name(self: Label) -> String: self.title
+
+# holds a struct type holding a wider
+fn f(p: any(Point)) -> Int: p.x
+fn g() -> Int: f(Point3{x: 1, y: 2, z: 3})
+
+# holds a shape
+fn f2(p: any({ x: Int })) -> Int: p.x
+fn g2() -> Int: f2(Point{x: 1, y: 2})
+
+# holds a struct type written in braces
+fn f3(p: any(struct { x: Int })) -> Int: p.x
+
+# holds a generic struct type
+fn f4(p: any(Box<Int>)) -> Int: p.v
+fn g3() -> Int: f4(Box{v: 1})
+
+# holds a trait beside a shape
+fn f5(p: any(Named & { title: String })) -> String: p.name() + p.title
+fn g4() -> String: f5(Label{title: "a"})
+
+# holds an entry within, in or exactly a type
+fn f6(p: any({ x: in 1 | 2, y: exactly Int, z: Int? })) -> Int: p.y
+
+# holds a field read by its getter
+fn get title(self: Point) -> String: "p"
+fn f7(p: any({ title: String })) -> String: p.title
+fn g5() -> String: f7(Point{x: 1, y: 2})
+
+# holds a field given within the entry
+fn f8(p: any({ x: Int? })) -> Int?: p.x
+fn g6() -> Int?: f8(Point{x: 1, y: 2})
+
+# holds a type parameter storing the field
+fn f9(p: any({ x: Int })) -> Int: p.x
+fn g7<T: { x: Int }>(t: T) -> Int: f9(t)
+
+# holds another any type whose fields give within
+fn f10(p: any(Point)) -> any({ x: Int? }): p
+
+# is one type whichever way its fields are joined
+fn f11(p: any({ x: Int, y: Int })) -> any(Point): p
+fn g8(p: any({ x: Int } & { y: Int })) -> any({ y: Int, x: Int }): p
+fn h(p: any(Pixel)) -> any({ x: Int }) & any({ y: Int }): p
+
+# holds no type lacking a field, and meets the trait it converts to, never the shape
+fn f12(p: any({ x: Int })) -> Int: 1
+fn g9() -> Int: f12(Label{title: "a"})
+#~^ 5001 `Label{title: "a"}`
+
+fn f13<T: Named>(t: T) -> Int: 1
+fn g10(p: any({ x: Int })) -> Int: f13(p)
+#~^ 5101 `f13(p)`
+
+# refuses a
+fn f14(p: any(Lease)) -> Int: 1
+#~^ 5838 `Lease`
+
+# refuses a type that is no
+fn f15(p: any(Int)) -> Int: 1
+#~^ 5830 `Int`
+
+# refuses an extends entry
+fn f16(p: any({ at: extends Point })) -> Int: 1
+#~^ 5813 `{ at: extends Point }`
+
+# refuses a trait entry
+fn f17(p: any({ who: Named })) -> Int: 1
+#~^ 5813 `{ who: Named }`
+
+# refuses an entry of alternatives
+fn f18(p: any({ x: Int or Named })) -> Int: 1
+#~^ 5813 `{ x: Int or Named }`
+
+# refuses [_]
+fn f19(p: any({ x: Int, [_]: Int })) -> Int: 1
+#~^ 5814 `{ x: Int, [_]: Int }`
+
+# refuses a shape of no fields
+fn f20(p: any({})) -> Int: 1
+#~^ 5815 `{}`
+
+# refuses a shape whose entry names its `Self`, and takes its other shapes
+shape Chain { next: Self?, n: Int }
+fn f21(c: any(Chain)) -> Int: 1
+#~^ 5813 `Chain`
+
+shape Counted { n: Int }
+fn f22(c: any(Counted)) -> Int: c.n

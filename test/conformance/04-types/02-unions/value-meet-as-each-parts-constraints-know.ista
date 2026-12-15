@@ -1,0 +1,29 @@
+# a value of a meet, as each part's constraints know it
+
+struct Named { title: String }
+struct Plain { title: String }
+trait Marked:
+  fn mark(self: Self) -> Int
+fn mark(self: Named) -> Int: 1
+
+# reads a field the struct constraint of a part names, into an untyped local
+fn titleOf<T: { title: String }>(x: T) -> String:
+  match x:
+    case any(Marked) as m:
+      const t = m.title
+      t + "x"
+    case _: "plain"
+
+# reads a field the struct constraint of a part names, into a `+`
+fn titleOf2<T: { title: String }>(x: T) -> String:
+  match x:
+    case any(Marked) as m:
+      m.title + "x"
+    case _: "plain"
+
+# reads a field the struct constraint of a part names, into a template
+fn titleOf3<T: { title: String }>(x: T) -> String:
+  match x:
+    case any(Marked) as m:
+      `${m.title}x`
+    case _: "plain"

@@ -1,0 +1,27 @@
+# what takes a call’s value, choosing inside its result
+
+# reaches a call through what an enclosing call is given, never making that its consumer
+fn id<T>(x: T) -> T: x
+fn pair<T>(a: T, b: T) -> Array<T>: [a, b]
+fn takeArr(xs: Array<Int?>) -> Int: 0
+struct Box<T> { value: T }
+trait Nullable:
+  fn isNone(self: Self) -> Bool
+fn isNone(self: Int?) -> Bool: self == none
+fn makeBox<T: Nullable>(x: T) -> Box<T>: Box{value: x}
+fn takeBox(b: Box<Int?>) -> Int: 0
+fn collect<T>(seed: T, accept: fn(T) -> Unit) -> Array<T>: [seed]
+fn needInts(xs: Array<Int>): ()
+fn withConsumer<U>(b: Box<U>, f: fn(U) -> Unit) -> Int: 0
+fn withConsumer3<U>(b: Box<U>, f: fn(U) -> Unit, g: fn(U) -> Unit) -> Int: 0
+ista fn withSlot<U>(b: Box<U>, s: Slot<U>) -> Int: 0
+ista fn withSlotReversed<U>(s: Slot<U>, b: Box<U>) -> Int: 0
+ista fn uses(acceptOpt: fn(Int?) -> Unit, s: Slot<Int?>):
+  needInts(collect(1, id(acceptOpt)))
+  needInts(collect(1, fn(x: Int?): ()))
+  _ = withConsumer(makeBox(1), acceptOpt)
+  _ = withConsumer(makeBox(1), fn(x: Int?): ())
+  _ = withConsumer(makeBox(none), fn(x: Int?): ())
+  _ = withConsumer3(makeBox(1), fn x: (), acceptOpt)
+  _ = withSlot(makeBox(1), s)
+  _ = withSlotReversed(s, makeBox(1))

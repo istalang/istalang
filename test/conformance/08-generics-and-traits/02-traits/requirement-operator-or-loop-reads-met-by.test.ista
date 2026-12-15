@@ -1,0 +1,33 @@
+# a requirement an operator or a loop reads, met by a witness giving less
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+
+# meets a requirement through the one an operator reads, as an index giving less
+fn second<C: Indexable<Int, Int?>>(c: C) -> Int: c[1] ?? 0
+ista async fn meetsRequirementThroughOneOperator() -> Int:
+  second([4, 5])
+
+# meets an iteration cursor giving less, through a type parameter and an any value
+fn sum<C: Iterable<Int?>>(c: C) -> Int:
+  let t = 0
+  for x in c: t += x ?? 0
+  t
+fn sumAny(c: any(Iterable<Int?>)) -> Int:
+  let t = 0
+  for x in c: t += x ?? 0
+  t
+ista async fn meetsIterationCursorGivingLess() -> Array<Int>:
+  [sum([4, 5]), sumAny([4, 5])]
+
+@Suite{"a requirement an operator or a loop reads, met by a witness giving less"}
+fn suite() -> Array<Test>: [
+  test(
+    "meets a requirement through the one an operator reads, as an index giving less"
+    async fn(): assertEq(await meetsRequirementThroughOneOperator(), 5)
+  )
+  test(
+    "meets an iteration cursor giving less, through a type parameter and an any value"
+    async fn(): assertEq(await meetsIterationCursorGivingLess(), [9, 9])
+  )
+]

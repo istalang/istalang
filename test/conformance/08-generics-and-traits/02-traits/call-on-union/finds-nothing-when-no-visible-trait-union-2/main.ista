@@ -1,0 +1,4 @@
+# finds nothing when no visible trait the union meets requires the function
+import Thing from './between'
+fn f(x: Int | Bool) -> Int: x.hidden()
+#~^ 5214 `hidden`

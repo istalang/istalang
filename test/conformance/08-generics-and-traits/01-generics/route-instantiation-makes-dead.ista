@@ -1,0 +1,17 @@
+# a route an instantiation makes dead
+
+struct Point { x: Int, y: Int }
+struct A { a: Int, kind: "a" }
+struct B { b: Int, kind: "b" }
+fn inc(x: &Int):
+  x += 1
+
+# holds no a write through what it narrows, refused as checked
+fn subject<S: A | B>(s: S):
+  if s is A: s.a = 1
+  #~^ 5153 `a`
+
+# holds no a pass by `&` through what it narrows, refused as checked
+fn subject2<S: A | B>(s: S):
+  if s is A: inc(&s.a)
+  #~^ 5153 `a`

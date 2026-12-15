@@ -1,0 +1,33 @@
+# an associated type in a parameter of a function type
+
+import * as runtime from '/std/runtime'
+
+# relates as the very same type, whichever side holds the variable
+trait View<S>:
+  fn draw(self: Self, s: S) -> Int
+struct Layout<S>:
+  f: fn(S) -> Int
+  kids: Array<any(View<S>)> = []
+fn draw<S>(self: Layout<S>, s: S) -> Int:
+  let total = self.f(s)
+  for kid in self.kids:
+    total = total + kid.draw(s)
+  total
+struct Scope { a: Int }
+fn takes<S>(v: any(View<S>), s: S) -> Int: v.draw(s)
+trait Node:
+  type Seen
+enum From<R: Node>:
+  Fn(key: fn(R.Seen) -> String?)
+struct Envelope<R: Node>:
+  key: fn(R.Seen) -> String?
+enum Gen<R>:
+  G(key: fn(R) -> String?)
+fn b<Q: Node>(esc key: fn(Q.Seen) -> String?) -> From<Q>:
+  From.Fn(key)
+fn h<Q: Node>(esc key: fn(Q.Seen) -> String?) -> Envelope<Q>:
+  Envelope{key}
+fn g<Q>(esc key: fn(Q) -> String?) -> Gen<Q>:
+  Gen.G(key)
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main(): 0

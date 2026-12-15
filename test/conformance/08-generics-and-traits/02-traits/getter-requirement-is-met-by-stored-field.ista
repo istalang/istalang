@@ -1,0 +1,20 @@
+# a getter requirement is met by a stored field of a struct, never of a shared one
+
+trait Priced:
+  fn get price(self: Self) -> Int
+
+# refuses a shared struct whose field is read with `->`
+shared struct Lease:
+  price: Int
+fn priceOf<T: Priced>(t: T) -> Int: t.price
+fn subject():
+  _ = priceOf(Lease{price: 1})
+  #~^ 5101 `priceOf(Lease{price: 1})` #~^ 5218 `Lease`
+
+# refuses a stored field whose type is wider than the getter gives
+struct Wide:
+  price: Int?
+fn priceOf2<T: Priced>(t: T) -> Int: t.price
+fn subject2():
+  _ = priceOf2(Wide{price: 1})
+  #~^ 5101 `priceOf2(Wide{price: 1})`

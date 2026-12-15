@@ -1,0 +1,21 @@
+# a parameter the error type met
+
+fn rows() -> Array<Missing>: []
+#~^ 4000 `Missing`
+fn first<T>(xs: Array<T>) -> T: xs[0]
+fn same<T>(a: T, b: T) -> T: a
+import * as runtime from '/std/runtime'
+live async fn main(): await runtime.run(runtime.id()) _main()
+
+# is the error type, which reports nothing more, for inside a method's receiver
+ista async fn _main():
+  const value = rows().length()
+
+# is the error type, which reports nothing more, for inside a function's argument
+ista async fn _main2():
+  const value = first(rows())
+
+# is the error type, which reports nothing more, for as a function's argument
+ista async fn _main3():
+  const value = same(missing, missing)
+  #~^ 4000 `missing` #~^ 4000 `missing`

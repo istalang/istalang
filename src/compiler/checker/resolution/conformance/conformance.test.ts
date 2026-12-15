@@ -8,11 +8,8 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { decodeJson } from '../../../../definition/formats/codec.ts';
-import { startToEnd, testRuntime } from '../../../../runtime/runtime.test-kit.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { directFunction } from '../../../binder/function-names.ts';
-import { compiledEncoded, diagnosedAt } from '../../../compile.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import { checkedApart, reported } from '../../check.test-kit.ts';
 import { checkProgram } from '../../check.ts';
@@ -34,11 +31,6 @@ function unmet(text: string, others: Readonly<Record<string, string>> = {}): boo
     throw new Error(`Unexpected diagnostics ${codes.join(', ')} in:\n${text}`);
   }
   return codes.includes(notConforming.code);
-}
-
-async function runSource(source: string): Promise<unknown> {
-  const state = await startToEnd(testRuntime(), compiledEncoded(source));
-  return state.kind === 'finished' ? decodeJson(String(state.outcome)) : state;
 }
 
 const fieldTypes = [
@@ -79,198 +71,6 @@ describe('a required field', () => {
   });
 });
 
-const monoid = [
-  'trait Monoid:',
-  '  fn Self.zero() -> Self',
-  '  fn op_add(left: Self, right: Self) -> Self',
-  'fn sum<T: Monoid>(a: T, b: T) -> T:',
-  '  T.zero() + a + b',
-].join('\n');
-
-describe('a required function', () => {
-  it.each([
-    [
-      'is met by a static and a prelude function in scope',
-      'fn Int.zero() -> Int: 0',
-      'sum(1, 2)',
-      false,
-    ],
-    ['is unmet when no function of its name is visible', '', 'sum(1, 2)', true],
-    [
-      'is unmet by a function giving another result',
-      'fn Int.zero() -> String: "0"',
-      'sum(1, 2)',
-      true,
-    ],
-    [
-      'is unmet by a function taking the type only wrapped into an optional',
-      [
-        'struct Money { cents: Int }',
-        'fn Money.zero() -> Money: Money{cents: 0}',
-        'fn op_add(left: Money?, right: Money?) -> Money: panic("unreached")',
-      ].join('\n'),
-      'sum(Money{cents: 1}, Money{cents: 2}).cents',
-      true,
-    ],
-    [
-      "is met by a type parameter's own constraint",
-      'fn Int.zero() -> Int: 0\nfn twice<U: Monoid>(a: U) -> U: sum(a, a)',
-      'twice(1)',
-      false,
-    ],
-  ])('%s', (_, declared, call, isUnmet) => {
-    expect(unmet(`${monoid}\n${declared}\nfn main() -> Int: ${call}`)).toBe(isUnmet);
-  });
-
-  it('is met through the module declaring the trait, without importing the functions', () => {
-    const lib = [
-      'trait Named { fn name(self: Self) -> String, fn Self.anonymous() -> Self }',
-      'fn name(self: Int) -> String: "int"',
-      'fn Int.anonymous() -> Int: 0',
-    ].join('\n');
-    const main = [
-      "import Named from '/pkg/lib'",
-      'fn named<T: Named>(value: T) -> String: value.name()',
-      'fn main() -> String: named(1)',
-    ].join('\n');
-    expect(unmet(main, { lib })).toBe(false);
-  });
-
-  it('is met through the module declaring the type, without importing the functions', () => {
-    const lib = [
-      'struct Money { cents: Int }',
-      'fn Money.zero() -> Money: Money{cents: 0}',
-      'fn op_add(left: Money, right: Money) -> Money: Money{cents: left.cents + right.cents}',
-    ].join('\n');
-    const call = 'sum(Money{cents: 1}, Money{cents: 2}).cents';
-    const main = `import Money from '/pkg/lib'\n${monoid}\nfn main() -> Int: ${call}`;
-    expect(unmet(main, { lib })).toBe(false);
-  });
-
-  it.each([
-    ['money', 'money', false],
-    ['main', 'money', true],
-    ['money', 'main', true],
-    ['main', 'main', true],
-  ])(
-    'with zero in %s and add in %s, is met only by functions beside the type or the trait: unmet %s',
-    (zeroIn, addIn, isUnmet) => {
-      const zero = 'fn Money.zero() -> Money: Money{cents: 0}';
-      const add =
-        'fn op_add(left: Money, right: Money) -> Money: Money{cents: left.cents + right.cents}';
-      const placed = (module: string) =>
-        [zeroIn === module ? zero : '', addIn === module ? add : ''].join('\n');
-      const money = `struct Money { cents: Int }\n${placed('money')}`;
-      const main = [
-        "import Money from '/pkg/money'",
-        "import sum from '/pkg/monoid'",
-        placed('main'),
-        'fn main() -> Int: sum(Money{cents: 1}, Money{cents: 2}).cents',
-      ].join('\n');
-      expect(unmet(main, { money, monoid })).toBe(isUnmet);
-    },
-  );
-});
-
-describe('a required static function', () => {
-  it.each([
-    ['dec', false],
-    ['main', true],
-  ])(
-    'taking a type declared in dec, with the function declared in %s, is unmet: %s',
-    (declaredIn, isUnmet) => {
-      const from = 'fn Money.from(value: Dec) -> Money: Money{cents: value.units}';
-      const placed = (module: string) => (declaredIn === module ? from : '');
-      const dec = `import Money from '/pkg/money'\nstruct Dec { units: Int }\n${placed('dec')}`;
-      const main = [
-        "import Money from '/pkg/money'\nimport Dec from '/pkg/dec'",
-        placed('main'),
-        'fn convert<T: Convertible<Dec>>(value: Dec) -> T: T(value)',
-        'fn main() -> Int: { const money: Money = convert(Dec{units: 2}); money.cents }',
-      ].join('\n');
-      expect(unmet(main, { money: 'struct Money { cents: Int }', dec })).toBe(isUnmet);
-    },
-  );
-});
-
-describe('Sendable', () => {
-  const declarations = [
-    'struct Envelope<T: Sendable> { value: T }',
-    'struct Money { cents: Int }',
-    'struct Handler { run: fn() -> Int }',
-    'struct Tree { children: Array<Tree> }',
-  ].join('\n');
-
-  it.each([
-    ['Int', true],
-    ['(Int, String)', true],
-    ['Money', true],
-    ['Tree', true],
-    ['Int?', true],
-    ['Handler', false],
-    ['fn() -> Int', false],
-    ['Array<fn() -> Int>', false],
-    ['Slot<Int>', false],
-  ])('holds for %s: %s', (type, isSendable) => {
-    const text = `${declarations}\nista fn open(envelope: Envelope<${type}>) -> Int: 1`;
-    expect(unmet(text)).toBe(!isSendable);
-  });
-
-  it.each([
-    ['a type parameter constrained Sendable', '<T: Sendable>', false],
-    ['an unconstrained type parameter', '<T>', true],
-  ])('holds for %s only', (_, parameters, isUnmet) => {
-    const text = `${declarations}\nfn wrap${parameters}(value: T) -> Envelope<T>: Envelope{value}`;
-    expect(unmet(text)).toBe(isUnmet);
-  });
-});
-
-describe('a derived trait', () => {
-  function needs(text: string): readonly string[] {
-    const main = `import * as json from "/std/json"\n${text}`;
-    const { diagnostics } = diagnosedAt(stdProgramOf({ 'main.ista': main }), 'main.ista');
-    return diagnostics.map(({ code, message }) => {
-      const needed = message.slice(message.indexOf('it needs ') + 'it needs '.length, -1);
-      return code === notConforming.code ? needed : `${code}: ${message}`;
-    });
-  }
-
-  it.each([
-    [
-      'Sendable, of a function',
-      'struct Sent<T: Sendable> { value: T }\nfn f(x: Sent<fn() -> Int>): ()',
-      'every value inside it to be sendable',
-    ],
-    [
-      'Encodable, of a handle, as Sendable first',
-      'ista fn f(x: Slot<Int>) -> String: json.stringify(x)',
-      'every value inside it to be sendable',
-    ],
-    [
-      'Encodable, of a sendable function',
-      'fn f(x: sendable fn() -> Int) -> String: json.stringify(x)',
-      'a JSON form, which no function has',
-    ],
-    [
-      'Encodable, of a struct holding one',
-      'struct Job { run: sendable fn() -> Int }\nfn f(x: Job) -> String: json.stringify(x)',
-      "its field 'run' to be Encodable",
-    ],
-    [
-      'Encodable, of a type parameter',
-      'fn f<T: Sendable>(x: T) -> String: json.stringify(x)',
-      "'toJson' as Encodable declares it",
-    ],
-    [
-      'Decodable, of a type parameter',
-      'fn f<T: Sendable>() -> Result<T>: json.parse("1")',
-      "'fromJson' as Decodable declares it",
-    ],
-  ])('%s says what it needs', (_, text, needed) => {
-    expect(needs(text)).toEqual([needed]);
-  });
-});
-
 describe('declared witness constraints and typed calls', () => {
   it('reports the unmet constraint on a declared witness instead of reporting the witness missing', () => {
     const text = [
@@ -308,39 +108,6 @@ describe('coinductive struct-constraint and union-member conformance', () => {
     '  Group{fields: CategoryModel{name: new Field<String>{}, children: new List<Group<CategoryModel>>{make: fn(): categoryModel()}}}',
   ].join('\n');
 
-  it('checks and runs recursive CategoryModel through List<Group<CategoryModel>> and { [_]: FormNode }', async () => {
-    const source = [
-      formBuilderBase,
-      "import * as runtime from '/std/runtime'\nlive async fn main() -> String: await runtime.run(runtime.id()) _main()\nista async fn _main() -> String:",
-      '  const root = categoryModel()',
-      '  root.load(struct{name: "Hardware", children: [struct{name: "Bolts", children: []}]})',
-      '  match root.read():',
-      '    case Ok(d): `${d.name}:${d.children.length()}`',
-      '    case Err(error): error.message',
-    ].join('\n');
-    expect(reported(source).codes).toEqual([]);
-    expect(await runSource(source)).toBe('Hardware:1');
-  });
-
-  it('checks and runs a recursive union meeting a user trait through its members', async () => {
-    const source = [
-      'trait Pretty { fn pretty(self: Self) -> String }',
-      'fn pretty(self: String) -> String: self',
-      'fn pretty(self: None) -> String: "none"',
-      'struct Group<S: { [_]: Pretty }> { fields: S }',
-      'fn pretty<S: { [_]: Pretty }>(self: Group<S>) -> String:',
-      '  `{${[for k, v in ...self.fields: `${k}=${v.pretty()}`].join(",")}}`',
-      'struct Node { label: String, next: Group<Node> | None }',
-      'fn showUnion(u: Group<Node> | None) -> String: u.pretty()',
-      "import * as runtime from '/std/runtime'\nlive async fn main() -> String: await runtime.run(runtime.id()) _main()\nista async fn _main() -> String:",
-      '  const leaf: Group<Node> | None = Group{fields: Node{label: "b", next: none}}',
-      '  const root: Group<Node> | None = Group{fields: Node{label: "a", next: leaf}}',
-      '  showUnion(root)',
-    ].join('\n');
-    expect(reported(source).codes).toEqual([]);
-    expect(await runSource(source)).toBe('{label=a,next={label=b,next=none}}');
-  });
-
   it('still refuses blanket, mutual-blanket and expanding witness cycles with 5114, and reports 5134 on a truly failing field', () => {
     const single =
       'trait Bad { fn act(self: Self) -> Int }\nfn act<T: Bad>(self: T) -> Int: self.act()\nfn main() -> Int: 1.act()';
@@ -370,27 +137,3 @@ describe('coinductive struct-constraint and union-member conformance', () => {
 
 // Ranking two overloads as declared judges their bounds, never by a witness search that chooses
 // between the same two again.
-describe('two overloads bounded by the trait they witness', () => {
-  it('rank without searching for their witness forever', () => {
-    const declarations = [
-      'trait Bad { fn act(self: Self) -> Int }',
-      'struct Box<T> { value: T }',
-      'fn act<T: Bad>(self: T) -> Int: 0',
-      'fn act<U: Bad>(self: Box<U>) -> Int: 1',
-    ].join('\n');
-    expect(reported(declarations).codes).toEqual([]);
-  });
-});
-
-describe('a type a struct constraint names exactly', () => {
-  // Equivalent types may be laid out apart, and a field a struct constraint names is read as it is.
-  it('is no equivalent one laid out apart', () => {
-    const pairs = '(Int, Bool) | (String, Bool)';
-    const declarations = [
-      'struct Box { held: (Int | String, Bool) }',
-      `fn via<S: { held: ${pairs} }>(s: S) -> ${pairs}: s.held`,
-    ].join('\n');
-    const source = `${declarations}\nfn main() -> Int:\n  _ = via(Box{held: ("x", true)})\n  1`;
-    expect(reported(source).codes).toEqual([unmetCondition.code]);
-  });
-});

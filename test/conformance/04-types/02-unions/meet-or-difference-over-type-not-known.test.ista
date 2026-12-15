@@ -1,0 +1,78 @@
+# a meet or a difference over a type not known yet
+
+import assertEq, Suite, Test, test from '/std/testing'
+import * as json from '/std/json'
+
+
+# takes a value once another argument has given its variable (bug 5)
+fn first<T>(x: T & Int, y: T) -> T: y
+ista async fn takesValueOnceAnotherArgument() -> Int:
+  first(1, 2)
+
+fn first2<T>(x: T - None, y: T) -> T: y
+ista async fn takesValueOnceAnotherArgument2() -> Int:
+  first2(1, 2)
+
+# converts the value whole once its variable is given
+fn f<T>(x: T & (Int,), y: T) -> Int: x.0
+ista async fn convertsValueWholeOnceVariable() -> Int:
+  f<(Int,)>(1, (2,))
+
+# counts for no overload where the meet at the variable given refuses the value
+fn f2<T>(x: T & (Int,)) -> Int: 0
+fn f2(x: Int?) -> Int: 1
+ista async fn countsForNoOverloadWhere() -> Int:
+  f2(1)
+
+# coexists with an overload taking its variable whole, which is less specific
+fn f3<T>(x: T & Int) -> Int: 0
+fn f3<U>(x: U) -> Int: 1
+ista async fn coexistsWithOverloadTakingVariable() -> Int:
+  f3(1) * 10 + f3("a")
+
+# chooses a function value through its meet as a call does
+fn f4<T>(x: T & Int) -> String: "meet"
+fn f4<U>(x: U) -> Bool: true
+ista async fn choosesFunctionValueThroughMeet() -> String:
+  const g: fn(Int) -> String = f4
+  g(1)
+
+# reads JSON as the instance it is, not as its known part
+fn read<T>(text: String) -> String:
+  match json.parse<T & (Int, Int)>(text):
+    case Ok(v): "read"
+    case Err(e): "refused"
+ista async fn readsJSONAsInstanceIt() -> String:
+  read<(1 | 2, Int)>("[2,0]") + read<(1 | 2, Int)>("[3,0]")
+
+@Suite{"a meet or a difference over a type not known yet"}
+fn suite() -> Array<Test>: [
+  test(
+    "takes a value once another argument has given its variable (bug 5)"
+    async fn(): assertEq(await takesValueOnceAnotherArgument(), 2)
+  )
+  test(
+    "takes a value once another argument has given its variable (bug 5)"
+    async fn(): assertEq(await takesValueOnceAnotherArgument2(), 2)
+  )
+  test(
+    "converts the value whole once its variable is given"
+    async fn(): assertEq(await convertsValueWholeOnceVariable(), 1)
+  )
+  test(
+    "counts for no overload where the meet at the variable given refuses the value"
+    async fn(): assertEq(await countsForNoOverloadWhere(), 1)
+  )
+  test(
+    "coexists with an overload taking its variable whole, which is less specific"
+    async fn(): assertEq(await coexistsWithOverloadTakingVariable(), 1)
+  )
+  test(
+    "chooses a function value through its meet as a call does"
+    async fn(): assertEq(await choosesFunctionValueThroughMeet(), "meet")
+  )
+  test(
+    "reads JSON as the instance it is, not as its known part"
+    async fn(): assertEq(await readsJSONAsInstanceIt(), "readrefused")
+  )
+]
