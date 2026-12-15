@@ -46,19 +46,21 @@ A whole-program file is the exception, used only where a suite cannot state the 
 
 ```ista
 fn main():
-  _ = f(a: 1, 2)   #~ 2050 `2`
+  _ = f(a: 1, 2)
+  #~^ 2050 `2`
   _ = g(
     true)
-#~^^ 5101 `g`
+  #~^^ 5101 `g`
 ```
 
-- `#~ <code> \`<span text>\`` on a code line: a diagnostic of that code whose span starts on this
-  line and whose span text (its first line, if it spans several) is `<span text>`.
-- Own-line `#~^`, `#~^^`, …: the same, for 1, 2, … lines above. `#~v` for the line below.
-- Every diagnostic must be marked; an unmarked one fails the file. A marker without a match fails.
+- Markers stand on their own line: `#~^ <code> \`<span text>\``, `#~^^`, … for a diagnostic whose
+  span starts 1, 2, … lines above; `#~v` for the line below. A marker never ends a code line, since
+  the formatter places such a comment by line breaks it treats as meaningless (B300).
+- Every error and warning (what `ista check` reports) must be marked; an unmarked one fails the
+  file. Hints are not marked. A marker without a match fails.
 - Span text, not a column, so formatting and inserted lines leave markers valid.
 - Errors in one file are independent: each sits in its own declaration so one cannot cascade.
-- `#~? <code> \`<span text>\`` (same placement forms): what the spec expects where a known bug
+- `#~?^ <code> \`<span text>\`` (same placement forms): what the spec expects where a known bug
   makes the toolchain report otherwise (§5). Not matched; documentation for the fixer.
 
 ### Header directives
@@ -112,8 +114,8 @@ run test, ≤ 2 ms per reject file.
 
 **Coverage ratchets**, both checked by tests in the runner (shapes in `contracts.md`):
 
-- **Codes:** every code in every diagnostic catalog (`test/diagnostic-catalogs.ts`) has at least
-  one marker, except codes listed in `test/conformance/uncovered-codes.ts`, each with its reason.
+- **Codes:** every error and warning code in every diagnostic catalog (`test/diagnostic-catalogs.ts`)
+  has at least one marker, except codes listed in `test/conformance/uncovered-codes.ts`, each with its reason.
 - **Sections:** every spec section file has a conformance folder (or, for ch 19, a std suite) with
   at least one test, except those listed in `test/conformance/uncovered-sections.ts`, each with its
   reason.
