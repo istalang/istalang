@@ -172,11 +172,14 @@ function compile(
     return { kind: 'failed' };
   }
   const main = mainOf(program, entry);
-  if (starts === undefined && main === undefined) {
+  // Exported constants name starts, their functions': with them a build names its starts, and needs
+  // no `main` (§17.3).
+  const named = starts ?? (describe?.constants.length ? [] : undefined);
+  if (named === undefined && main === undefined) {
     return { kind: 'noMain' };
   }
   if (describe !== undefined) {
-    return compiledDescribed(program, { main, names: starts, constants: describe.constants });
+    return compiledDescribed(program, { main, names: named, constants: describe.constants });
   }
   if (starts === undefined) {
     return main === undefined

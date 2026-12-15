@@ -22,8 +22,8 @@ import { slowTestTimeout } from './timeouts.ts';
 
 const leave = fileURLToPath(new URL('../examples/bpms-app/leave/', import.meta.url));
 
-/** The host's door into a case, which the build keeps as a start beside the wiring's. */
-const deliverKey = '/lib/bpms/inbox.deliver(String, /std/json.Json)';
+/** The constant naming the host's door into a case, which the build exports beside the wiring. */
+const door = '/lib/bpms/inbox.door';
 
 const hour = 3_600_000n;
 const approveKey = /^\/pkg\/approve\.approve\(/u;
@@ -37,9 +37,21 @@ interface Wiring {
   readonly messages: { readonly cancel: { readonly run: string } };
 }
 
+/** One start the interface lists: its key, where it runs and whether it is ista or live. */
+interface ListedStart {
+  readonly key: string;
+  readonly mark: string;
+  readonly runs?: string;
+}
+
 interface Built {
   readonly program: DeployedProgram;
   readonly wiring: Wiring;
+  /** The key of the library's door into a case, read from the interface. */
+  readonly deliver: string;
+  readonly starts: readonly ListedStart[];
+  /** The keys of the host externs the interface lists, which the host binds. */
+  readonly externs: readonly string[];
   readonly host: StubHost;
 }
 
@@ -116,12 +128,12 @@ function stubHost(): StubHost {
           .map((row) => ({ id: row.id, created: at, updated: at, data: row.data })),
       ),
     '/lib/bpms/_store.insertRow(String, String, R)': (
-      ...[op, , data]: readonly [string, string, never]
+      ...[op, , data]: readonly [string, string, Record<string, unknown>]
     ) =>
       Promise.resolve(
         once(op, () => {
           const id = `row${host.rows.length + 1}`;
-          host.rows.push({ id, data });
+          host.rows.push({ id, data: { ...data } });
           return id;
         }),
       ),
@@ -160,22 +172,33 @@ beforeAll(async () => {
     described,
     '--const',
     'app',
-    '--start',
-    deliverKey,
+    '--const',
+    door,
   );
   if (run.code !== 0) {
     throw new Error(`ista build failed: ${run.err}`);
   }
   const text = readFileSync(module, 'utf8');
   const { body } = JSON.parse(readFileSync(described, 'utf8')) as {
-    body: { constants: { '/pkg/app.app': { value: Wiring } } };
+    body: {
+      constants: { '/pkg/app.app': { value: Wiring }; [door]: { value: string } };
+      starts: ListedStart[];
+      externs: { key: string }[];
+    };
   };
   const wiring = body.constants['/pkg/app.app'].value;
   const live = await builtProgram(text);
   built = () => {
     const host = stubHost();
     const program = testRuntime({ externs: host.externs }).runtime.deploy(live.compiled);
-    return { program, wiring, host };
+    return {
+      program,
+      wiring,
+      deliver: body.constants[door].value,
+      host,
+      starts: body.starts,
+      externs: body.externs.map(({ key }) => key),
+    };
   };
 }, slowTestTimeout);
 
@@ -195,6 +218,11 @@ const call = (id: string, start: string, given: readonly unknown[], create = fal
 });
 
 describe('a host running bpms-app', () => {
+  it('binds exactly the host externs the interface lists', () => {
+    const { host, externs } = built();
+    expect(new Set(Object.keys(host.externs))).toEqual(new Set(externs));
+  });
+
   it('reads every wired function as a start key the build kept', () => {
     const { wiring } = built();
     expect(wiring.forms.approve.run).toMatch(approveKey);
@@ -202,10 +230,85 @@ describe('a host running bpms-app', () => {
     expect(wiring.messages.cancel.run).toBe('/pkg/process.cancel(/lib/bpms/people.Viewer, String)');
   });
 
-  it('starts a case once, files the approver item, reminds, takes the first answer and writes the balance', {
+  it('lists every function the wiring holds as a start of its kind', () => {
+    const { wiring, starts } = built();
+    const keysOf = (value: unknown): string[] => {
+      if (typeof value === 'string') {
+        return value.startsWith('/') ? [value] : [];
+      }
+      return typeof value === 'object' && value !== null
+        ? Object.values(value).flatMap(keysOf)
+        : [];
+    };
+    const { cron: _cron, who: _who, ...rest } = wiring as unknown as Record<string, unknown>;
+    const wired = keysOf(rest);
+    expect(wired).toHaveLength(7);
+    const listed = new Map(starts.map((start) => [start.key, start]));
+    expect(wired.filter((key) => !listed.has(key))).toEqual([]);
+    const marks = (names: readonly string[]) =>
+      names.map((name) => ({ key: name, mark: listed.get(name)?.mark }));
+    const w = wiring as unknown as {
+      forms: { approve: { run: string } };
+      services: { requestLeave: { form: { run: string }; start: string } };
+      pages: { myBalance: { view: string } };
+      actions: { adjust: { run: string } };
+      schedules: { yearlyReset: { run: string } };
+    };
+    expect(
+      marks([w.forms.approve.run, w.services.requestLeave.form.run, w.pages.myBalance.view]),
+    ).toEqual(
+      [w.forms.approve.run, w.services.requestLeave.form.run, w.pages.myBalance.view].map(
+        (key) => ({ key, mark: 'live' }),
+      ),
+    );
+    expect(
+      marks([w.services.requestLeave.start, w.actions.adjust.run, w.schedules.yearlyReset.run]),
+    ).toEqual(
+      [w.services.requestLeave.start, w.actions.adjust.run, w.schedules.yearlyReset.run].map(
+        (key) => ({ key, mark: 'ista' }),
+      ),
+    );
+  });
+
+  it('runs an action in a context of its own and a schedule once per occurrence', {
     timeout: slowTestTimeout,
   }, async () => {
     const { program, wiring, host } = built();
+    const w = wiring as unknown as {
+      actions: { adjust: { run: string } };
+      schedules: { yearlyReset: { run: string } };
+    };
+    const set = (id: string, left: bigint) =>
+      program.activate(`adjust-${id}`, {
+        call: call(id, w.actions.adjust.run, [viewer, { person: 'p1', left }], true),
+      });
+    expect((await set('a', 5n)).answers).toEqual([
+      { call: 'a', kind: 'returned', value: { _type: 'Ok', value: 5n } },
+    ]);
+    expect((await set('b', -1n)).answers).toEqual([
+      {
+        call: 'b',
+        kind: 'returned',
+        value: { _type: 'Err', error: "Days left can't be negative" },
+      },
+    ]);
+    expect(host.rows).toEqual([{ id: 'row1', data: { person: 'p1', left: 5n } }]);
+
+    const reset = (id: string) =>
+      program.activate('occurrence-1', {
+        call: call(id, w.schedules.yearlyReset.run, [new Date(0).toISOString()], true),
+      });
+    const first = await reset('r1');
+    const again = await reset('r2');
+    expect(first.answers).toEqual([{ call: 'r1', kind: 'returned', value: 1n }]);
+    expect(again.answers).toEqual([{ call: 'r2', kind: 'returned', value: 0n }]);
+    expect(host.rows[0]?.data.left).toBe(26n);
+  });
+
+  it('starts a case once, files the approver item, reminds, takes the first answer and writes the balance', {
+    timeout: slowTestTimeout,
+  }, async () => {
+    const { program, wiring, deliver, host } = built();
     const { start } = wiring.services.requestLeave;
     const started = await program.activate('case-1', {
       call: call('start', start, [viewer, request], true),
@@ -239,7 +342,7 @@ describe('a host running bpms-app', () => {
       data: { decision: 'approve', comment: 'enjoy' },
     };
     const delivered = await program.activate('case-1', {
-      call: call('answer', deliverKey, [item?.key, answer]),
+      call: call('answer', deliver, [item?.key, answer]),
       now: 50n * hour,
     });
     expect(delivered.answers).toEqual(
@@ -253,7 +356,7 @@ describe('a host running bpms-app', () => {
     expect(host.closed).toEqual([item?.key]);
 
     const late = await program.activate('case-1', {
-      call: call('late', deliverKey, [item?.key, answer]),
+      call: call('late', deliver, [item?.key, answer]),
       now: 51n * hour,
     });
     expect(late.answers).toEqual([{ call: 'late', kind: 'returned', value: false }]);

@@ -13,7 +13,7 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execPath } from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -24,7 +24,9 @@ import { isError } from '../src/foundation/diagnostics/diagnostic.ts';
 import { renderDiagnostics } from '../src/foundation/diagnostics/render.ts';
 import { testModuleSuffix } from '../src/foundation/language/well-known/testing.ts';
 import { memo } from '../src/foundation/structures/memo/index.ts';
+import { holdsManifestIn } from '../src/project/package-root.ts';
 import { loadProject, type Project } from '../src/project/project.ts';
+import { diskFiles } from '../src/project/project-files.ts';
 import { findProjectSources, findSources } from '../src/project/sources.ts';
 import { formBuilder, sampleForm, sampleForms } from './form-builder.ts';
 import { slowTestTimeout } from './timeouts.ts';
@@ -42,13 +44,13 @@ const projects = readdirSync(examples, { withFileTypes: true })
  */
 function packagesWithSuites(name: string): readonly string[] {
   const root = `${examples}${name}`;
-  const packages = existsSync(join(root, 'package.ista'))
+  const holdsManifest = holdsManifestIn(diskFiles);
+  const packages = holdsManifest(root)
     ? [root]
     : readdirSync(root, { withFileTypes: true })
-        .filter(
-          (entry) => entry.isDirectory() && existsSync(join(root, entry.name, 'package.ista')),
-        )
-        .map((entry) => join(root, entry.name));
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => join(root, entry.name))
+        .filter(holdsManifest);
   return packages.filter((folder) => findSources(folder, testModuleSuffix).length > 0);
 }
 
