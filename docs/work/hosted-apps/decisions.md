@@ -124,3 +124,17 @@ scope without moving the forms library out of `examples/`; C5 keeps qualificatio
   `runtime.keyOf` crash. P1 reports back if either is large.
 - **Alternative:** a todo.md item for a later task (the human's file; would leave `keyOf` crashing on such functions).
 - **Shows in:** debts.md, P1's report.
+
+## P3's contract questions: `ended`, effect keys for segments only, a world per host entry
+
+- **Decided:** (1) the activation reports `ended` instances, not watcher contexts; the host wakes contexts whose
+  `watching` names one. (2) Effect keys only on extern calls a context's segment makes; calls from live runs, jobs
+  included, carry none, and a job's identity stays proposal 9's `jobKey()`. (3) Each host entry (`start`,
+  `activate`, `retry`, `terminate`) runs in its own world over the shared store; a store is served by activations
+  or by live `Runtime.open`, not both at once.
+- **Why:** (1) watches live in the watcher's snapshot, which the host already reads; naming watchers would need a
+  store-wide index. (2) Attributing a call to its job needs execution-local job tagging, which is `jobKey()`'s
+  machinery, proposal 9's. (3) Binding externs per entry needs a world per entry.
+- **Consequence for you to review:** your decision 2 kept `jobKey()` in proposal 9. Until it lands, writes a job
+  makes (live externs) have no runtime key, so bpms-app keeps drawing an op key in the segment for those (P7).
+- **Shows in:** proposal 26 §1, design.md §4, plan.md § P3.
