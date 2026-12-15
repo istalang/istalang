@@ -58,6 +58,57 @@ fn copied(o: Order, into: Archive): into->all.push(clone(o))`;
     expect(reported('fn now(f: fn() -> Int) -> Int: f()')).toEqual(reportedNothing);
   });
 
+  it('is a union that may be a function alike, whatever its other members take', () => {
+    const thunk = 'type Thunk<T> = inert fn() -> T\ntype Check<T> = inert fn(T?) -> String?\n';
+    const captures = (parameters: string, type: string) =>
+      `${thunk}fn later${parameters} -> Check<${type}>:\n  fn v: if n == n: none else: "x"`;
+    const shapes: readonly (readonly [string, string])[] = [
+      ['(n: Int | Thunk<Int>)', 'Int'],
+      ['<T: Inert>(n: T | Thunk<T>)', 'T'],
+    ];
+    for (const [parameters, type] of shapes) {
+      expect(reported(captures(parameters, type)).codes).toEqual([codes.called]);
+      expect(reported(captures(parameters.replace('(n', '(esc n'), type))).toEqual(reportedNothing);
+    }
+  });
+
+  it('reads an async function by the value its future settles with, as a lambda is read', () => {
+    const source = (word: string) =>
+      `type Thunk<T> = inert fn() -> T\nlive async fn later(${word}n: Int | Thunk<Int>) -> Int | Thunk<Int>: n`;
+    expect(reported(source('')).codes).toEqual([codes.called]);
+    expect(reported(source('esc '))).toEqual(reportedNothing);
+  });
+
+  it('gives a union that may be a function only where what it gives may be one', () => {
+    const thunk = 'type Thunk<T> = inert fn() -> T\n';
+    const narrowed = (result: string, other: string) =>
+      `${thunk}fn read<T: Inert>(n: T | Thunk<T>) -> ${result}:\n  match n:\n    case Thunk<T> as f: ${other}\n    case v: v`;
+    expect(reported(narrowed('T', 'f()'))).toEqual(reportedNothing);
+    expect(
+      reported(narrowed('Thunk<T>', 'f').replace('case v: v', 'case v: fn(): v')).codes,
+    ).toEqual([codes.called]);
+  });
+
+  it('is a function given wherever the result holds a closure, kept in a handle, or handed to what keeps it', () => {
+    const prelude = `type Thunk<T> = inert fn() -> T
+shared struct Box { v: Int | Thunk<Int> = 0 }
+fn keeps(esc n: Int | Thunk<Int>, b: Box): b->v = n
+`;
+    const bodies: readonly (readonly [string, string])[] = [
+      ['n: Int | Thunk<Int>', ') -> Array<Int | Thunk<Int>>: [n]'],
+      ['n: Int | Thunk<Int>', ') -> (Int, Int | Thunk<Int>): (1, n)'],
+      ['f: fn() -> Int', ') -> Array<fn() -> Int>: [f]'],
+      ['f: fn() -> Int', ') -> (Int, fn() -> Int): (1, f)'],
+      ['n: Int | Thunk<Int>, b: Box', '): b->v = n'],
+      ['n: Int | Thunk<Int>, b: Box', '): keeps(n, b)'],
+    ];
+    for (const [parameters, rest] of bodies) {
+      const source = (word: string) => `${prelude}fn r(${word}${parameters}${rest}`;
+      expect(reported(source('')).codes, source('')).toEqual([codes.called]);
+      expect(reported(source('esc ')), source('esc ')).toEqual(reportedNothing);
+    }
+  });
+
   it('is no escape where only a lambda that runs during the call calls it', () => {
     const throughMap =
       'fn each(f: fn(Int) -> Int, xs: Array<Int>) -> Array<Int>: xs.map(fn x: f(x))';

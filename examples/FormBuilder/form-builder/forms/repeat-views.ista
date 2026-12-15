@@ -9,7 +9,7 @@ import Thunk from '../computed/computed'
 import Check from './checks'
 import List, ListRow, RowsFrom from './list'
 import FormNode, Shown from './model'
-import Drawn, Expr, Place, toFn, toValue, View from './place'
+import Drawn, Expr, Place, toFn, toValue, View, ViewNode from './place'
 import FormEvent, Node, ParentUi, RepeatWidget, Row from './tree'
 
 # When a repeat's computed default stops re-running: once a row is added or removed, or at any edit inside.
@@ -30,7 +30,7 @@ struct RepeatView<R: FormNode & Inert>:
   computedRows: Bool = false # rows always follow `rows`, read-only
   rowKey: (inert fn(R.Seen) -> String?)? = none
   recomputeUntil: Recompute = Recompute.AnyEdit
-  item: inert fn(R, String, Place) -> View # a row's view, from its node and key
+  item: inert fn(R, String) -> ViewNode # a row's view, from its node and key
 
 # A row and the view built for it.
 struct _RowView<R> { row: ListRow<R>, view: View }
@@ -50,7 +50,7 @@ fn build<R: FormNode & Inert>(esc self: RepeatView<R>, at: Place) -> View:
   const built = new Shared<Array<_RowView<R>>>{value: []}
   self.list.bind(
     fn row: built->value.push(
-      _RowView{row, view: (self.item)(row.node, row.key, here)}
+      _RowView{row, view: (self.item)(row.node, row.key).build(here)}
     )
   )
   # The views of the rows shown, each built as its row was made.

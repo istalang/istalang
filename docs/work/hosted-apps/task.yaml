@@ -43,3 +43,11 @@ phases:
   - id: p10
     title: "bpms-app on the new constructs"
     needs: [p9a, p9b, p9c]
+  - id: p11a
+    title: "Inference reads T off a closure's result"
+    needs: [p10]
+    worktree: own
+  - id: p11b
+    title: "LayoutView takes views directly"
+    needs: [p10]
+    worktree: own

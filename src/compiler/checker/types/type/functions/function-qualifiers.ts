@@ -20,12 +20,14 @@ import {
   type Sendability,
 } from '../../../../../foundation/language/well-known/marks.ts';
 import type { Modifiers } from '../../../../syntax/tokens/words/modifiers.ts';
-import type { FunctionQualifiers } from '../../../../syntax/tokens/words/qualifiers.ts';
+import { awaits, type FunctionQualifiers } from '../../../../syntax/tokens/words/qualifiers.ts';
+import type { Checker } from '../../../check.ts';
 import { type FunctionType, membersOf, type Type } from '../index.ts';
 import { isPrimitive, neverType } from '../primitives.ts';
 import type { TypeRules } from '../type-rules.ts';
 import { hasPreludeName } from '../well-known.ts';
 import { isSimpleKind, kindType, persistenceOf, simpleKind } from './code-kinds.ts';
+import { awaitedOf } from './futures.ts';
 
 /** `Fn`'s default `Send` (the banner): plain. */
 const defaultSendability = 'plain' satisfies Sendability;
@@ -105,4 +107,16 @@ export function kindSlotOf(
   qualifiers: FunctionQualifiers,
 ): Type {
   return writtenKindOf(rules, qualifiers) ?? simpleKind;
+}
+
+/**
+ * What the body of a function of `qualifiers` whose call gives `given` produces: `given` itself,
+ * or, for an async one, the value of the future it is.
+ */
+export function bodyValueOf(
+  checker: Pick<Checker, 'wellKnownType'>,
+  qualifiers: FunctionQualifiers,
+  given: Type,
+): Type {
+  return awaits(qualifiers) ? (awaitedOf(checker, given)?.value ?? given) : given;
 }

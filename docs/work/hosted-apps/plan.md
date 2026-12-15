@@ -177,3 +177,18 @@ construct this task or the spec offers that removes code. Where a remaining lamb
 API (FormBuilder's widget thunks), report the API change that would remove it instead of making it. Behaviour
 unchanged: the bpms-app tests and its walkthrough still hold, the walkthrough updated where its code changed.
 Criterion: no lambda or alias remains that a direct reference or an existing construct replaces; lines fall.
+
+## P11a · Inference reads T off a closure's result
+
+Asked by the human after P10: pay the debts.md inference line. A generic parameter typed `T | inert fn() -> T` given a
+closure infers `T` from the closure's result, using `T`'s bound (`T: Encodable` excludes the closure member), never the
+closure itself; `checks.min`/`max` drop their constant overload and take one `Expr<T>` each. Criterion: a checker test
+of the inference (closure and constant arguments, a bound that excludes and one that doesn't), and FormBuilder's
+suites green with the overloads gone.
+
+## P11b · LayoutView takes views directly
+
+Asked by the human after P10: `LayoutView.children` takes the views themselves instead of `fn at: X.build(at)`,
+through one trait the view kinds (field, layout, repeat, variant) share; the generator, the generated forms, the
+hand-written bpms-app forms and form-builder-spec follow. Criterion: no `fn at: … .build(at)` left in children;
+FormBuilder and bpms-app suites green; the supplier release budget not raised.

@@ -98,6 +98,7 @@ function unwoundAt(
     { kind: 'return', value: 0, releasing: [] },
   ]);
   const { lines } = emitEntry({
+    naming: 'indexed',
     index: 0,
     entry,
     functions: [entry],

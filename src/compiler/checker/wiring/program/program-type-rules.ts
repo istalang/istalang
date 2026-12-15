@@ -25,6 +25,7 @@ import { sameItems } from '../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import { withEmptied } from '../../../../foundation/structures/stack.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
+import { searchSite } from '../../contexts/use-site.ts';
 import {
   instantiationsOf,
   proposedInstantiations,
@@ -218,10 +219,18 @@ function algebraSeams(
   checker: CheckerContext,
 ): Pick<
   TypeRules,
-  'meets' | 'partsOf' | 'knownBoundsOf' | 'knownOf' | 'openBoundOf' | 'traitImplies'
+  | 'meets'
+  | 'meetsCondition'
+  | 'partsOf'
+  | 'knownBoundsOf'
+  | 'knownOf'
+  | 'openBoundOf'
+  | 'traitImplies'
 > {
   return {
     meets: (type, target) => membership(checker, type, target),
+    meetsCondition: (type, condition) =>
+      checker.rootGoals.meets(searchSite(checker), type, condition),
     partsOf: (type) => nominalPartsOf(checker, type),
     knownBoundsOf: (type) => knownBoundsOf(checker, type),
     knownOf: (type) => knownOf(checker, type),

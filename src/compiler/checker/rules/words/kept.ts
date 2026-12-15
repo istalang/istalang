@@ -14,10 +14,14 @@
  *   how a clone of it, or a value sharing its nodes, is kept, which the summary can't tell from an
  *   element of it kept: only the value itself counts, and an element kept is the copy demands' to
  *   find (rule 2), a second holder leaving.
- * - **Given** means its result, or the value a future it gives settles with, holds it: is it, or
- *   reaches it (a closure capturing it). For a value that is no keep (returning isn't keeping, rule
- *   4); for a function value it is a call after the call, which `esc` says (rule 4). A result read
- *   out of what a function value reaches, or given by calling it, holds no function.
+ * - **Given** means its result, or the value a future it gives settles with, holds it: reaches it
+ *   (a closure capturing it), or is it where that result holds a function itself. For a value that
+ *   is no keep (returning isn't keeping, rule 4); for one that may be a function it is a call after
+ *   the call, which `esc` says (rule 4). A result read out of what a function value reaches, or
+ *   given by calling it, holds no function; nor does one narrowed to a union's other members and
+ *   given where the result holds no function (`case v: v` after a function's case). The result's
+ *   type decides, never the narrowed value's: a result that may hold a function counts any value of
+ *   the parameter given in it, a conservative reading kept simple on purpose.
  */
 
 import { wordsTakenBy } from '../../types/type/functions/words-taken.ts';
@@ -54,10 +58,14 @@ function isDeeperPart(input: Input, whole: Input): boolean {
   return input.kind === 'path' && (sameInput(input.of, whole) || isDeeperPart(input.of, whole));
 }
 
-/** Whether what `summary`'s call gives holds parameter `index`'s value (the banner). */
-export function givesParameter(summary: Summary, index: number): boolean {
+/**
+ * Whether what `summary`'s call gives holds parameter `index`'s value (the banner), where
+ * `holdsFunction` says whether that result holds a function.
+ */
+export function givesParameter(summary: Summary, index: number, holdsFunction: boolean): boolean {
   return [...summary.result.relations, ...summary.gives.relations].some(
     ({ input, relation }) =>
-      (relation === 'aliases' || relation === 'reaches') && isOwnPartOf(input, index),
+      (relation === 'reaches' || (relation === 'aliases' && holdsFunction)) &&
+      isOwnPartOf(input, index),
   );
 }

@@ -8,7 +8,7 @@ import Graph from '../computed/computed'
 import * as checks from './checks'
 import Form, Problems from './form'
 import Field, Group from './model'
-import Place, View from './place'
+import ViewNode from './place'
 import FieldWidget, FormEvent, LayoutWidget, ValueKind from './tree'
 import FieldView, LayoutView from './views'
 
@@ -29,17 +29,17 @@ struct Model:
 
 type Seen = Group<Model>.Seen
 
-fn open(graph: Graph, esc views: inert fn(Model) -> Array<inert fn(Place) -> View>) -> Form<Model>:
+fn open(graph: Graph, esc views: inert fn(Model) -> Array<ViewNode>) -> Form<Model>:
   const model = Group.make<Model>(graph, none)
   const children = views(model.fields)
   Form.open(
     graph
     model
-    fn at: LayoutView{
+    LayoutView{
       key: "n0"
       widget: fn(): LayoutWidget.Wizard
       children
-    }.build(at)
+    }
   )
 
 fn input<T: Inert & Encodable>(key: String, field: Field<T>, kind: ValueKind) -> FieldView<T>:
@@ -52,10 +52,10 @@ fn input<T: Inert & Encodable>(key: String, field: Field<T>, kind: ValueKind) ->
   }
 
 # Every field shown plainly, keyed by its name.
-fn plain(m: Model) -> Array<inert fn(Place) -> View>: [
-  fn at: input("name", m.name, ValueKind.Text).build(at)
-  fn at: input("note", m.note, ValueKind.Text).build(at)
-  fn at: input("days", m.days, ValueKind.Integer).build(at)
+fn plain(m: Model) -> Array<ViewNode>: [
+  input("name", m.name, ValueKind.Text)
+  input("note", m.note, ValueKind.Text)
+  input("days", m.days, ValueKind.Integer)
 ]
 
 fn refused(problems: Problems) -> Result<String, Problems>:
@@ -84,12 +84,12 @@ ista async fn optionalPasses():
 
 ista async fn noneDefault():
   const form = open(new Graph{}, fn m: [
-    fn at: input("name", m.name, ValueKind.Text).build(at)
-    fn at: input("note", m.note, ValueKind.Text).build(at)
-    fn at: FieldView{
+    input("name", m.name, ValueKind.Text)
+    input("note", m.note, ValueKind.Text)
+    FieldView{
       ...input("days", m.days, ValueKind.Integer)
       default: fn(): none
-    }.build(at)
+    }
   ])
   assertEq(
     validated(form, struct{name: "a", note: none, days: none})
@@ -113,12 +113,12 @@ ista async fn nullClears():
 ista async fn conditional():
   const on = new Shared<Bool>{value: true}
   const form = open(new Graph{}, fn m: [
-    fn at: input("name", m.name, ValueKind.Text).build(at)
-    fn at: FieldView{
+    input("name", m.name, ValueKind.Text)
+    FieldView{
       ...input("note", m.note, ValueKind.Text)
       checks: [checks.required(fn(): on->value)]
-    }.build(at)
-    fn at: input("days", m.days, ValueKind.Integer).build(at)
+    }
+    input("days", m.days, ValueKind.Integer)
   ])
   assertEq(
     validated(form, struct{name: "a", note: none, days: 1})
@@ -126,12 +126,12 @@ ista async fn conditional():
   )
   on->value = false
   const again = open(new Graph{}, fn m: [
-    fn at: input("name", m.name, ValueKind.Text).build(at)
-    fn at: FieldView{
+    input("name", m.name, ValueKind.Text)
+    FieldView{
       ...input("note", m.note, ValueKind.Text)
       checks: [checks.required(fn(): on->value)]
-    }.build(at)
-    fn at: input("days", m.days, ValueKind.Integer).build(at)
+    }
+    input("days", m.days, ValueKind.Integer)
   ])
   assertEq(
     validated(again, struct{name: "a", note: none, days: 1})

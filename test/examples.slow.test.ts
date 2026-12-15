@@ -1,8 +1,9 @@
 /**
  * The example projects (examples/) check with no error, as `ista check` run in each finds them,
- * and every package of theirs holding suites passes them under `ista test` (a project of several
- * packages, such as bpms-app, tests each package where it stands, as its author runs it), each
- * project holding one at least: they show the language as it stands, so a change to it
+ * and every test module of theirs passes under `ista test`, run in its package as its author runs
+ * it, one module a test so that no test compiles a whole project's suites (a project of several
+ * packages, such as bpms-app, tests each package where it stands), each project holding one at
+ * least: they show the language as it stands, so a change to it
  * that breaks one fails here rather than leaving the example to rot. FormBuilder's forms also run
  * through their live functions as their hosts start them (`ista run --host`): a suite's tests are
  * ista code, which calls nothing live. Its generator, run as its users run it (Node's type
@@ -14,7 +15,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { execPath } from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -38,11 +39,18 @@ const projects = readdirSync(examples, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name);
 
+/** A test module of an example, and the package folder `ista test` runs it in. */
+interface ExampleSuite {
+  readonly project: string;
+  readonly folder: string;
+  readonly module: string;
+}
+
 /**
- * The packages of example project `name` holding test modules, as folders under examples/: the
- * project itself when it has a manifest, else each folder of it that has one.
+ * The test modules of example project `name`, each in its package: the project itself when it has
+ * a manifest, else each folder of it that has one.
  */
-function packagesWithSuites(name: string): readonly string[] {
+function suitesOf(name: string): readonly ExampleSuite[] {
   const root = `${examples}${name}`;
   const holdsManifest = holdsManifestIn(diskFiles);
   const packages = holdsManifest(root)
@@ -51,7 +59,13 @@ function packagesWithSuites(name: string): readonly string[] {
         .filter((entry) => entry.isDirectory())
         .map((entry) => join(root, entry.name))
         .filter(holdsManifest);
-  return packages.filter((folder) => findSources(folder, testModuleSuffix).length > 0);
+  return packages.flatMap((folder) =>
+    findSources(folder, testModuleSuffix).map((module) => ({
+      project: name,
+      folder,
+      module: relative(folder, module),
+    })),
+  );
 }
 
 const loaded = new Map<string, Project>();
@@ -85,14 +99,20 @@ describe('the examples', () => {
     expect(checked(name)).toEqual(clean);
   });
 
-  it.each(projects)('%s passes its suites', { timeout: slowTestTimeout }, async (name) => {
-    const packages = packagesWithSuites(name);
-    expect(packages).not.toEqual([]);
-    const runs = await Promise.all(packages.map((folder) => ista(folder, 'test')));
-    expect(runs.map(({ code, err }) => ({ code, err }))).toEqual(
-      packages.map(() => ({ code: 0, err: '' })),
-    );
+  it.each(projects)('%s holds test modules', (name) => {
+    expect(suitesOf(name)).not.toEqual([]);
   });
+
+  it.each(projects.flatMap(suitesOf))(
+    '$project passes $module',
+    {
+      timeout: slowTestTimeout,
+    },
+    async ({ folder, module }) => {
+      const { code, err } = await ista(folder, 'test', module);
+      expect({ code, err }).toEqual({ code: 0, err: '' });
+    },
+  );
 
   it('FormBuilder schema types (form-spec.ts and its type tests) pass tsc --strict', () => {
     expect(
