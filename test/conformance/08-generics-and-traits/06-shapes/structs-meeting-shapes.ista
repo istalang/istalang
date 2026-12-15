@@ -1,0 +1,78 @@
+# only a struct type meets a shape (option b)
+
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Pixel { x: Int, y: Int }
+struct Label { title: String }
+struct Line { a: Point, b: Point }
+struct Link { next: Link? }
+struct Box<T> { v: T }
+struct Gen<A> { a: A, b: A }
+shared struct Lease { id: Int }
+type Status = "draft" | "sent"
+type Pt = Point
+fn name(self: Label) -> String: self.title
+
+# refuses Never
+fn f<S: { x: Int }>(s: Array<S>) -> Int: 0
+fn main() -> Int: f<Never>([])
+#~^ 5134 `f<Never>([])`
+
+# refuses a union of structs
+fn f2<S: { x: Int }>(s: Array<S>) -> Int: 0
+fn main2() -> Int: f2<Point3 | Pixel>([])
+#~^ 5134 `f2<Point3 | Pixel>([])`
+
+# refuses a union of structs beside None
+fn f3<S: { x: Int } | None>(s: Array<S>) -> Int: 0
+fn main3() -> Int: f3<Point3 | Pixel | None>([])
+#~^ 5134 `f3<Point3 | Pixel | None>([])`
+
+# accepts an anonymous struct holding the fields
+fn f4<S: { x: Int }>(s: S) -> Int: s.x
+fn main4() -> Int: f4(struct { x: 1 })
+
+# reads an alias as what it names
+fn f5<T extends Pt>(t: T) -> Int: t.x
+
+# substitutes the struct type’s arguments
+fn f6<T extends Gen<Int>>(t: T) -> Int: 0
+fn main5() -> Int: f6(Gen{a: 1, b: 2})
+
+fn f7<T extends Gen<Int>>(t: T) -> Int: 0
+fn main6() -> Int: f7(Gen{a: "x", b: "y"})
+#~^ 5134 `f7(Gen{a: "x", b: "y"})`
+
+# keeps a field’s type a type: `extends Line` asks for `Point` fields, not their fields
+fn f8<T extends Line>(t: T) -> Int: 0
+struct Wide { a: Point3, b: Point3 }
+fn main7() -> Int: f8(Wide{a: Point3{x: 1, y: 2, z: 3}, b: Point3{x: 1, y: 2, z: 3}})
+#~^ 5134 `f8(Wide{a: Point3{x: 1, y: 2, z: 3}, b: Point3{x: 1, y: 2, z: 3}})`
+
+# opens a field by naming it a shape: `{ a: extends Point }`
+fn f9<T: { a: extends Point }>(t: T) -> Int: t.a.x
+struct Wide2 { a: Point3 }
+fn main8() -> Int: f9(Wide2{a: Point3{x: 1, y: 2, z: 3}})
+
+# refuses a union, whatever its members, and a non-struct, for a shape
+fn f10<S: { x: Int }>(s: S) -> Int: 0
+fn g(a: Point3 | Pixel) -> Int: f10(a)
+#~^ 5134 `f10(a)`
+
+fn f11<S: { x: Int }>(s: S) -> Int: 0
+fn g2(a: Int) -> Int: f11(a)
+#~^ 5134 `f11(a)`
+
+fn f12<S: { x: Int }>(s: S) -> Int: 0
+fn g3(a: Array<Int>) -> Int: f12(a)
+#~^ 5134 `f12(a)`
+
+# refuses a struct type given for a struct type’s `within`, as `f<Pixel>` is (decision 31)
+fn f13<T: struct { x: Int, y: Int }>(p: T) -> Int: 0
+fn g4(p: Pixel) -> Int: f13<Pixel>(p)
+#~^ 5134 `f13<Pixel>(p)`
+
+# refuses `extends` of a union holding a type, naming the alternative
+fn f14<T extends Point | None>(t: T) -> Int: 0
+#~^ 5830 `None`

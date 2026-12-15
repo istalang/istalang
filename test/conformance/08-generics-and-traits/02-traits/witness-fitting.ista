@@ -1,0 +1,169 @@
+# a witness among bounded overloads
+
+# explains a wrong witness result using the arguments its matching prefix identified
+trait Need { fn read(self: Self) -> (Int, String) }
+struct S {}
+fn read<T>(self: S) -> (T, Bool): panic("never")
+fn take<T: Need>(v: T) -> Int: 0
+fn f(s: S) -> Int: take(s)
+#~^ 5101 `take(s)`
+
+# refuses two witnesses neither closer than the other
+trait T:
+  fn f(self: Self, a: Int) -> Int
+struct P:
+  n: Int
+fn f(self: P, a: Int?) -> Int: 1
+fn f(self: P, a: Int | String) -> Int: 2
+fn use<S: T>(s: S) -> Int: 1
+fn subject():
+  _ = use(P{n: 1})
+  #~^ 5101 `use(P{n: 1})`
+
+# refuses an async witness where a plain function is required
+trait T2:
+  fn f(self: Self) -> Int
+struct P2:
+  n: Int
+ista async fn f(self: P2) -> Int: 1
+fn use2<S: T2>(s: S) -> Int: 1
+fn subject2():
+  _ = use2(P2{n: 1})
+  #~^ 5101 `use2(P2{n: 1})`
+
+# refuses a narrower parameter of an async witness
+trait T3:
+  ista async fn f(self: Self, a: Int?) -> Int
+struct P3:
+  n: Int
+ista async fn f(self: P3, a: Int) -> Int: 1
+fn use3<S: T3>(s: S) -> Int: 1
+fn subject3():
+  _ = use3(P3{n: 1})
+  #~^ 5101 `use3(P3{n: 1})`
+
+# refuses a function result that takes less where the requirement gives one taking more
+trait T4:
+  fn f(self: Self) -> fn(Int?) -> Int
+struct P4:
+  n: Int
+fn f(self: P4) -> fn(Int) -> Int: fn x: x
+fn use4<S: T4>(s: S) -> Int: 1
+fn subject4():
+  _ = use4(P4{n: 1})
+  #~^ 5101 `use4(P4{n: 1})`
+
+# refuses a witness taking the owner's parameter wider, the first where no receiver is
+struct P5:
+  n: Int
+fn op_add(left: P5?, right: P5) -> P5: right
+fn added<T: Addable>(a: T, b: T) -> T: a + b
+fn subject5():
+  _ = added(P5{n: 1}, P5{n: 2})
+  #~^ 5101 `added(P5{n: 1}, P5{n: 2})`
+
+# keeps two witnesses neither closer ambiguous, as two for a slot beside the owner
+trait Sink:
+  fn put(self: Self, x: Int) -> Int
+struct P6:
+  base: Int
+fn put(self: P6, x: Int?) -> Int: 1
+fn put(self: P6, x: Int | String) -> Int: 2
+fn putGeneric<T: Sink>(t: T) -> Int: t.put(1)
+fn subject6():
+  _ = putGeneric(P6{base: 1})
+  #~^ 5101 `putGeneric(P6{base: 1})`
+
+# takes a & owner exactly
+trait Bump:
+  fn bump(self: &Self, by: Self) -> Int
+struct P7:
+  n: Int
+fn bump(self: &P7?, by: P7) -> Int: 1
+fn bumpGeneric<T: Bump>(t: &T, by: T) -> Int: t.bump(by)
+fn subject7():
+  let a = P7{n: 1}
+  _ = bumpGeneric(&a, P7{n: 2})
+  #~^ 5101 `bumpGeneric(&a, P7{n: 2})`
+
+# refuses a result outside the required one
+trait Priced:
+  fn get price(self: Self) -> Int
+  fn cost(self: Self) -> Int
+struct Wide:
+  price: Int?
+fn cost(self: Wide) -> Int?: 1
+fn sum<T: Priced>(t: T) -> Int: t.price + t.cost()
+fn subject8():
+  _ = sum(Wide{price: 1})
+  #~^ 5101 `sum(Wide{price: 1})`
+
+# refuses a witness taking a narrower parameter
+trait Sink2:
+  fn put(self: Self, x: Int?) -> Int
+struct P8:
+  base: Int
+fn put(self: P8, x: Int) -> Int: x
+fn putGeneric2<T: Sink2>(t: T) -> Int: t.put(1)
+fn subject9():
+  _ = putGeneric2(P8{base: 1})
+  #~^ 5101 `putGeneric2(P8{base: 1})`
+
+# takes a & parameter exactly
+trait Sink3:
+  fn put(self: Self, x: &Int) -> Int
+struct P9:
+  base: Int
+fn put(self: P9, x: &Int?) -> Int: 1
+fn putGeneric3<T: Sink3>(t: T) -> Int:
+  let x = 1
+  t.put(&x)
+fn subject10():
+  _ = putGeneric3(P9{base: 1})
+  #~^ 5101 `putGeneric3(P9{base: 1})`
+
+# refuses a nested position against its composed variance
+trait Each:
+  fn each(self: Self, f: fn(Int) -> Int) -> Int
+struct W:
+  n: Int
+fn each(self: W, f: fn(Int?) -> Int) -> Int: f(self.n)
+fn eachGeneric<T: Each>(t: T) -> Int: t.each(fn x: x)
+fn subject11():
+  _ = eachGeneric(W{n: 1})
+  #~^ 5101 `eachGeneric(W{n: 1})`
+
+# takes a result no value has into any required one, as it takes Never
+struct Void:
+  never: Never
+trait Shown:
+  fn shown(self: Self) -> any(Stringable)
+struct Stuck:
+  void: Void
+fn shown(self: Stuck) -> Void: self.void
+fn show<T: Shown>(t: T) -> any(Stringable): t.shown()
+fn held(v: Void) -> any(Stringable): v
+
+# meets a requirement for an optional instantiation
+struct G { n: Int = 0 }
+trait Node:
+  type Seen: Inert
+  fn Self.make(g: G, data: Self.Seen?) -> Self
+struct Box<T: Inert>:
+  w: Shared<T?>
+  type Seen = T?
+fn Box.make<T: Inert>(g: G, data: T?) -> Box<T>: Box{w: new Shared<T?>{value: data}}
+fn need<N: Node>(n: N) -> Int: 1
+fn f2(b: Box<String?>) -> Int: need(b)
+
+# meets it for a required one alike
+struct G2 { n: Int = 0 }
+trait Node2:
+  type Seen: Inert
+  fn Self.make(g: G2, data: Self.Seen?) -> Self
+struct Box2<T: Inert>:
+  w: Shared<T?>
+  type Seen = T?
+fn Box2.make<T: Inert>(g: G2, data: T?) -> Box2<T>: Box2{w: new Shared<T?>{value: data}}
+fn need2<N: Node2>(n: N) -> Int: 1
+fn f3(b: Box2<String>) -> Int: need2(b)

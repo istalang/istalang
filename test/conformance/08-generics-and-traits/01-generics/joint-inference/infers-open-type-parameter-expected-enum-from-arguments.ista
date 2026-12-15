@@ -1,0 +1,31 @@
+# a variant call
+
+import * as runtime from '/std/runtime'
+
+# infers an open type parameter of its expected enum from its arguments
+struct Item<T> { value: T }
+enum Options<T> { Items(items: Array<Item<T>>), One(item: Item<T>), Empty }
+enum Size { Small, Large }
+enum Decision { Expired, Kept }
+struct Box<T> { value: T }
+struct Pair<T> { a: T, b: T }
+struct Mix<T> { item: Item<T>, other: T }
+struct Envelope<T, U> { f: fn(T) -> U, arg: T }
+fn items<T>(xs: Array<Item<T>>) -> Options<T>: Options.Items(xs)
+fn boxed<T>(x: T) -> Box<T>: Box{value: x}
+fn twice<T>(esc f: fn(T) -> T) -> fn(T) -> T: fn x: f(f(x))
+fn id<T>(x: T) -> T: x
+fn pair<T>(a: T, b: T) -> Array<T>: [a, b]
+enum Outcome<T, E> { Good(value: T), Bad(error: E) }
+fn good<U>(g: fn(Int) -> Outcome<U, String>) -> Outcome<U, String>: g(1)
+fn optsOr<U>(g: fn(Int) -> Options<U>, fallback: U) -> Options<U>: g(1)
+fn goodPair<U>(p: (Int, fn(Int) -> Outcome<U, String>)) -> Outcome<U, String>: (p.1)(p.0)
+fn takeOutcome<U>(o: Outcome<U, String>) -> Outcome<U, String>: o
+struct WrapOutcome<U> { outcome: Outcome<U, String> }
+fn direct() -> Outcome<Int, String>: takeOutcome(Good(5))
+fn unannotated():
+  _ = takeOutcome(Good(5))
+fn inStruct():
+  _ = WrapOutcome{outcome: Good(5)}
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main(): 0

@@ -1,21 +1,113 @@
-# settling
+# a postponed lambda's guide and joining
 
-fn id<T>(x: T) -> T: x
-fn empty<U>() -> Array<U>: []
-struct Box<X> { value: X }
-struct Envelope<T> { box: Box<T>, other: T }
+import * as runtime from '/std/runtime'
+import Json from '/std/json'
+
+# guides and settles a lambda whose result is partly open across blocks, branches, returns and composites
+struct Item<T> { value: T }
+enum Options<T> { Items(items: Array<Item<T>>), One(item: Item<T>), Empty }
+enum Size { Small, Large }
+enum Decision { Expired, Kept }
+struct Box<T> { value: T }
 struct Pair<T> { a: T, b: T }
+struct Mix<T> { item: Item<T>, other: T }
+struct Envelope<T, U> { f: fn(T) -> U, arg: T }
+fn items<T>(xs: Array<Item<T>>) -> Options<T>: Options.Items(xs)
+fn boxed<T>(x: T) -> Box<T>: Box{value: x}
+fn twice<T>(esc f: fn(T) -> T) -> fn(T) -> T: fn x: f(f(x))
+fn id<T>(x: T) -> T: x
+fn pair<T>(a: T, b: T) -> Array<T>: [a, b]
+enum Outcome<T, E> { Good(value: T), Bad(error: E) }
+fn good<U>(g: fn(Int) -> Outcome<U, String>) -> Outcome<U, String>: g(1)
+fn optsOr<U>(g: fn(Int) -> Options<U>, fallback: U) -> Options<U>: g(1)
+fn goodPair<U>(p: (Int, fn(Int) -> Outcome<U, String>)) -> Outcome<U, String>: (p.1)(p.0)
+fn takeOutcome<U>(o: Outcome<U, String>) -> Outcome<U, String>: o
+struct WrapOutcome<U> { outcome: Outcome<U, String> }
+fn parenBody():
+  _ = good(fn x: (Good(x + 1)))
+fn blockBody():
+  _ = good(fn x: { const y = x + 1; Good(y) })
+fn branchBody():
+  _ = good(fn x: if x > 0: Good(x) else: Bad("no"))
+fn returnBody():
+  _ = good(fn x: { const y = x + 1; return Good(y) })
+fn fieldlessWithFallback():
+  _ = optsOr(fn x: Empty, 42)
+fn qualifiedFieldlessWithFallback():
+  _ = optsOr(fn x: Options.Empty, 42)
+fn inTuple():
+  _ = goodPair((1, fn x: Good(x + 1)))
+fn guidedReturn(vs: Array<Int>) -> Array<Result<Int, String>>: vs.map(fn x: { const y = x; return Ok(y) })
+fn guidedQualifiedReturn(vs: Array<Int>) -> Array<Result<Int, String>>: vs.map(fn x: { const y = x; return Result.Ok(y) })
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main(): 0
+
+# gives a variant named as a value its type arguments
+type Status = "draft" | "sent" | "failed"
+fn pick<T>(a: T, b: T) -> T: a
+fn biggest<T: Comparable>(a: T, b: T) -> T: if a > b: a else: b
+fn sorted<T: Comparable>(xs: Array<T>) -> Array<T>: xs
+fn pair2<T>(a: T, b: T) -> Array<T>: [a, b]
+struct Box2<T> { value: T }
+fn single<T>(value: T) -> Box2<T>: Box2{value}
+fn holdsItem<T>(self: Array<T>, item: T) -> Bool: false
+fn main2(vs: Array<Int>, a: Int, b: Int, xs: Array<Int>, fields: Map<String, Json>):
+  const rs: Array<Result<Int, String>> = vs.map(Result.Ok)
+
+# guides a postponed lambda body without forcing a rejected or constrained expected type
+fn mapOne<T, U>(x: T, f: fn(T) -> U) -> U: f(x)
+fn main3():
+  const s: String = mapOne(1, fn x: x + 1)
+  #~^ 5001 `mapOne(1, fn x: x + 1)`
+
+# are fixed after what their bounds mention, as settling them all would
+struct Box3<T> { value: T }
+fn makeBox<T>(x: T) -> Box3<T>: Box3{value: x}
+fn pair3<W>(a: W, b: W) -> Array<W>: [a, b]
+fn withVal<U>(x: U, f: fn(U) -> Int) -> Int: f(x)
+fn g() -> Int: withVal(makeBox(1), fn b: b.value)
+fn h() -> Int: withVal(Box3{value: 1}, fn b: b.value)
+fn i() -> Int: withVal([1, 2], fn xs: xs.length())
+fn j() -> Int: withVal(pair3(1, 2), fn xs: xs[0] + 1)
+
+# sets aside an equality the expected type gives that the constraints refuse
+trait Tag:
+  fn tag(self: Self) -> Int
+struct Inv<T>:
+  value: T
+  set: fn(T) -> Unit
+fn tag(self: Inv<Int>) -> Int: self.value
+fn makeInv<T: Comparable>(x: T) -> Inv<T>: Inv{value: x, set: fn(_: T): ()}
+shared struct Cell<T> { value: T }
+fn makeCell<T: Comparable>(x: T) -> Cell<T>: new Cell{value: x}
+fn ok() -> Inv<Int?> | any(Tag): makeInv(1)
+fn f() -> Cell<Int?>: makeCell(1)
+#~^ 5001 `makeCell(1)`
+
+# leaves no variable in what another settles to when it can’t be inferred
+fn id2<T>(x: T) -> T: x
+fn empty<U>() -> Array<U>: []
+struct Box4<X> { value: X }
+struct Envelope2<T> { box: Box4<T>, other: T }
+struct Pair2<T> { a: T, b: T }
 struct Two<T, U> { a: T, b: U }
 struct Plain { a: Int }
 struct EmptyStruct {}
 fn foo(s: String) -> Int: 0
-
-# leaves no variable in what another settles to when it can’t be inferred
-fn f() -> Int: id(empty())[0]
+fn f2() -> Int: id2(empty())[0]
 #~^ 5100 `empty()`
 
 # settles a variable bounded only through another after that one
+fn id3<T>(x: T) -> T: x
+fn empty2<U>() -> Array<U>: []
+struct Box5<X> { value: X }
+struct Envelope3<T> { box: Box5<T>, other: T }
+struct Pair3<T> { a: T, b: T }
+struct Two2<T, U> { a: T, b: U }
+struct Plain2 { a: Int }
+struct EmptyStruct2 {}
+fn foo2(s: String) -> Int: 0
 fn outer<T>(xs: Array<T>, x: T) -> T: x
 fn takeResults<T, E>(a: Result<T, E>, b: Result<T, E>) -> Int: 0
-fn f2() -> Int: outer(empty(), 1)
-fn g() -> Int: takeResults(Result.Ok(1), Result.Err("no"))
+fn f3() -> Int: outer(empty2(), 1)
+fn g2() -> Int: takeResults(Result.Ok(1), Result.Err("no"))

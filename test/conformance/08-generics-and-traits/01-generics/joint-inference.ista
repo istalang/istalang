@@ -1,0 +1,60 @@
+# a generic call or literal passed to a call
+
+import * as runtime from '/std/runtime'
+
+# takes its type arguments from the outermost call's expected type
+struct Item<T> { value: T }
+enum Options<T> { Items(items: Array<Item<T>>), One(item: Item<T>), Empty }
+enum Size { Small, Large }
+enum Decision { Expired, Kept }
+struct Box<T> { value: T }
+struct Pair<T> { a: T, b: T }
+struct Mix<T> { item: Item<T>, other: T }
+struct Envelope<T, U> { f: fn(T) -> U, arg: T }
+fn items<T>(xs: Array<Item<T>>) -> Options<T>: Options.Items(xs)
+fn boxed<T>(x: T) -> Box<T>: Box{value: x}
+fn twice<T>(esc f: fn(T) -> T) -> fn(T) -> T: fn x: f(f(x))
+fn id<T>(x: T) -> T: x
+fn pair<T>(a: T, b: T) -> Array<T>: [a, b]
+enum Outcome<T, E> { Good(value: T), Bad(error: E) }
+fn good<U>(g: fn(Int) -> Outcome<U, String>) -> Outcome<U, String>: g(1)
+fn optsOr<U>(g: fn(Int) -> Options<U>, fallback: U) -> Options<U>: g(1)
+fn goodPair<U>(p: (Int, fn(Int) -> Outcome<U, String>)) -> Outcome<U, String>: (p.1)(p.0)
+fn takeOutcome<U>(o: Outcome<U, String>) -> Outcome<U, String>: o
+struct WrapOutcome<U> { outcome: Outcome<U, String> }
+fn joint() -> Options<"s" | "m">: items([Item{value: "s"}])
+fn nested() -> Box<"s" | "m">: boxed(id("s"))
+fn variant() -> Box<Result<Int?, String>>: boxed(Ok(5))
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main(): 0
+
+# bounds them by its parameters, a pack spread beside them
+fn id2<T>(x: T) -> T: x
+fn empty<U>() -> Array<U>: []
+struct Box2<X> { value: X }
+struct Envelope2<T> { box: Box2<T>, other: T }
+struct Pair2<T> { a: T, b: T }
+struct Two<T, U> { a: T, b: U }
+struct Plain { a: Int }
+struct EmptyStruct {}
+fn foo(s: String) -> Int: 0
+fn invokeOne<...A, R>(f: fn(Int, ...A) -> R, ...rest: A) -> R: f(id2(1), ...rest)
+fn invokeMany<...A, R>(f: fn(Array<Int>, ...A) -> R, ...rest: A) -> R: f([1], ...rest)
+fn fill(f: fn(Array<Int>) -> Int) -> Int: f(empty())
+
+# records its function as the scope settled it, wherever it stands in an argument
+fn id3<T>(x: T) -> T: x
+fn empty2<U>() -> Array<U>: []
+struct Box3<X> { value: X }
+struct Envelope3<T> { box: Box3<T>, other: T }
+struct Pair3<T> { a: T, b: T }
+struct Two2<T, U> { a: T, b: U }
+struct Plain2 { a: Int }
+struct EmptyStruct2 {}
+fn foo2(s: String) -> Int: 0
+enum Outcome2<T, E> { Good(value: T), Bad(error: E) }
+fn goodPair2<U>(p: (Int, fn(Int) -> Outcome2<U, String>)) -> Outcome2<U, String>: (p.1)(p.0)
+fn applyFirst<U>(fs: Array<fn(Int) -> U>) -> U: fs[0](1)
+fn f() -> Int:
+  _ = goodPair2((1, fn x: Good(x + 1)))
+  applyFirst([fn x: id3(x + 1)])

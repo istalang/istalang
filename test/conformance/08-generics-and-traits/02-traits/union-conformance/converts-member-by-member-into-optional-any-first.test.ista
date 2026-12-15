@@ -1,0 +1,25 @@
+# a union with its own function
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+
+# converts member by member into an optional any first (§4.2)
+trait Describe { fn describe(self: Self) -> String }
+fn describe(self: Int) -> String: "int"
+fn describe(self: String) -> String: "str"
+fn describe(self: Int?) -> String: "maybe"
+fn optional(m: Int?) -> String:
+  const u: any(Describe)? = m
+  match u:
+    case None: "none"
+    case _: u?.describe() ?? "unreached"
+ista async fn convertsMemberByMemberInto() -> String:
+  optional(5) + optional(none)
+
+@Suite{"a union with its own function"}
+fn suite() -> Array<Test>: [
+  test(
+    "converts member by member into an optional any first (§4.2)"
+    async fn(): assertEq(await convertsMemberByMemberInto(), "intnone")
+  )
+]

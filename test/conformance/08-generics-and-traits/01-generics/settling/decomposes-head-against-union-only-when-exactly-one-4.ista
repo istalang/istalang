@@ -1,0 +1,16 @@
+# the expected type, inside the result
+
+import Json from '/std/json'
+
+# decomposes a head against a union only when exactly one member matches
+type Status = "draft" | "sent" | "failed"
+fn pick<T>(a: T, b: T) -> T: a
+fn biggest<T: Comparable>(a: T, b: T) -> T: if a > b: a else: b
+fn sorted<T: Comparable>(xs: Array<T>) -> Array<T>: xs
+fn pair<T>(a: T, b: T) -> Array<T>: [a, b]
+struct Box<T> { value: T }
+fn single<T>(value: T) -> Box<T>: Box{value}
+fn holdsItem<T>(self: Array<T>, item: T) -> Bool: false
+fn main():
+  const x: Box<Int | String> | Box<Int?> = single(5)
+  #~^ 5222 `single(5)`
