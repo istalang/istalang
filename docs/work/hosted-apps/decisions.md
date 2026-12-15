@@ -165,3 +165,27 @@ scope without moving the forms library out of `examples/`; C5 keeps qualificatio
   is P7's first item.
 - **Why:** bpms-app delivers several answers to one case, so P7 needs it; no running phase owns the runtime now.
 - **Shows in:** debts.md, P7.
+
+## FormBuilder: a valid tree over a refusing model panics; computed fields follow the one `required` rule
+
+- **Question 1 (P5 review):** `Form.validate` panics when every shown node is valid but the model refuses (an
+  unshown, unanswered required field, which only a hand-written form can make).
+- **Decided:** keep the panic, naming the model error.
+- **Why:** it is an authoring error, not a submitter's; a refusal with nothing to fix is what C8 removed, and a loud,
+  deterministic failure points the author at it.
+- **Question 2 (P5 risk):** computed or defaulted fields that may be empty now need `required: false`.
+- **Decided:** keep the one rule you chose (`required` means "must be answered" on every type, default true).
+- **Why:** a second default for computed fields would be a second rule; the generator and spec say it once.
+- **Alternative for you to weigh:** computed fields optional by default.
+- **Shows in:** FormBuilder spec §4.4, P5.
+
+## A constant's JSON: a walk along function paths, leaves by the real codecs (P4's question)
+
+- **Decided:** the export walks the constant at compile time only along parts leading to a function; function-free
+  parts are written by their own type's codec, functions as their start keys. A property test holds the walk's
+  container shaping equal to the encoder's.
+- **Why:** writing the whole constant through the encoders needs a codec for function types, which §17.4 and
+  proposal 26 rule out; a build-only codec mode would make functions `Encodable` somewhere and add a mode to the
+  checker's codec search.
+- **Alternative:** build-only function codecs (one writer, a checker mode).
+- **Shows in:** design.md §5, P4.

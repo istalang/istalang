@@ -9,12 +9,17 @@
 #   which waits for each event on a host extern (an Inbox is ista, so live code takes none).
 # - The backend validates a whole value with one view of it: no replay of events.
 # - A form's errors by node key are read off its tree, which already holds what each node says
-#   once the form is submitted.
+#   once the form is submitted. Every node's view shows "Required" when its read refuses it
+#   unanswered, so a valid tree over a model that refuses its value is a broken invariant, never an
+#   empty refusal.
+# - Each tree the browser's driver shows carries the whole value as JSON, so a host keeping drafts
+#   has the current value with every draw (drafts load through `Group.make(graph, draft)`).
 
+import * as json from '/std/json'
 import Graph, Source from '../computed/computed'
 import FormNode, Group from './model'
+import Place, View from './place'
 import FormEvent, Node from './tree'
-import Place, View from './views'
 
 # A form, built: its model, its view, and whether it was submitted.
 struct Form<M: { [_]: FormNode }>:
@@ -49,7 +54,8 @@ fn result<M: { [_]: FormNode }>(self: Form<M>) -> Result<Group<M>.Data, Problems
   if not drawn.valid: return Err(problems(drawn.nodes))
   match self.model.read():
     case Ok(data): Ok(data)
-    case Err(...): Err(problems(drawn.nodes))
+    case Err(error):
+      panic(`the form's model refuses its value, which no shown node says: ${error.message}`)
 
 # The errors each node in `nodes` shows, by its key.
 fn problems(nodes: Array<Node>) -> Problems:
@@ -60,9 +66,10 @@ fn problems(nodes: Array<Node>) -> Problems:
         found[each.key()] = each.errors()
   found
 
-# The host's seam for a form served in the browser: the frontend's next event, and the tree to draw.
+# The host's seam for a form served in the browser: the frontend's next event, and the tree to draw
+# with the form's whole value, as a submit would give it.
 extern live async fn nextEvent() -> FormEvent
-extern live fn show(tree: Node)
+extern live fn show(tree: Node, value: json.Json)
 
 # The browser's: serves the form from the frontend's events, showing its tree after each, until a
 # valid submit, whose whole value it gives its host to submit: what the backend validates, local
@@ -73,7 +80,7 @@ live async fn serve<M: { [_]: FormNode }>(self: Form<M>) -> Group<M>.Seen:
       match self.result():
         case Ok(...): return self.model.seen()
         case Err(...): ()
-    show(self.view.drawn.read().nodes[0])
+    show(self.view.drawn.read().nodes[0], json.encode(self.model.seen()))
     self.apply(await nextEvent())
   }
   panic("unreachable")

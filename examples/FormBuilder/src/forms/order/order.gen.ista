@@ -5,18 +5,19 @@
 # a group's read field by field, so every read is tracked. forms/ does the rest.
 # Expressions are pasted from the schema verbatim.
 
-import * as checks from '../../../form-builder/forms/checks'
-import Graph from '../../../form-builder/computed/computed'
-import Form, Problems, User from '../../../form-builder/forms/form'
-import Field, Group, Hidden, List, Variant from '../../../form-builder/forms/model'
+import * as checks from '/pkg/form-builder/forms/checks'
+import Graph from '/pkg/form-builder/computed/computed'
+import Form, Problems, User from '/pkg/form-builder/forms/form'
+import List from '/pkg/form-builder/forms/list'
+import Field, Group, Hidden, Variant from '/pkg/form-builder/forms/model'
+import Place, View from '/pkg/form-builder/forms/place'
+import RepeatView from '/pkg/form-builder/forms/repeat-views'
+import CaseView, VariantView from '/pkg/form-builder/forms/variant-views'
+import Choice, FieldView, LayoutView, Options from '/pkg/form-builder/forms/views'
 import (
   FieldWidget, LayoutWidget, ParentUi, RepeatWidget, ValueKind
   VariantWidget
-) from '../../../form-builder/forms/tree'
-import (
-  CaseView, Choice, FieldView, LayoutView, Options, Place
-  RepeatView, VariantView, View
-) from '../../../form-builder/forms/views'
+) from '/pkg/form-builder/forms/tree'
 import * as approvals from '../../sources/approvals'
 import * as geo from '../../sources/geo'
 import * as logic from './order'
@@ -70,7 +71,6 @@ fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
         kind: ValueKind.Text
         label: fn(): "Country"
         checks: [
-          checks.answered()
           checks.rule(
             fn(): not logic.isBlocked(data.country)
             fn(): checks.t(
@@ -100,7 +100,6 @@ fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
         widget: fn(): FieldWidget.Select(none)
         kind: ValueKind.Text
         label: fn(): "City"
-        checks: [checks.answered()]
         options: Options.Rows(
           from: fn(): [
             for row in geo.cities(data.country ?? ""): Choice{
@@ -130,7 +129,6 @@ fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
                 widget: fn(): FieldWidget.Input(none)
                 kind: ValueKind.Text
                 label: fn(): "SKU"
-                checks: [checks.required(fn(): true)]
               }.build(at)
               fn at: FieldView{
                 key: `n7@${row1}`
@@ -139,7 +137,7 @@ fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
                 widget: fn(): FieldWidget.Input(none)
                 kind: ValueKind.Integer
                 label: fn(): "Qty"
-                checks: [checks.answered(), checks.min(fn(): 1)]
+                checks: [checks.min(fn(): 1)]
               }.build(at)
             ]
           }.build(at)
@@ -157,7 +155,6 @@ fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
         variant: m.payment
         widget: fn(): VariantWidget.Inline
         label: fn(): "Payment"
-        checks: [checks.answered()]
         cases: struct{
           card: CaseView{
             label: fn(): "Credit card"
@@ -169,7 +166,7 @@ fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
                 widget: fn(): FieldWidget.Input(none)
                 kind: ValueKind.Text
                 label: fn(): "Last 4 digits"
-                checks: [checks.answered(), checks.pattern(fn(): "^[0-9]{4}$")]
+                checks: [checks.pattern(fn(): "^[0-9]{4}$")]
               }.build(at)
             }
           }
@@ -183,7 +180,6 @@ fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
                 widget: fn(): FieldWidget.Input(none)
                 kind: ValueKind.Text
                 label: fn(): "IBAN"
-                checks: [checks.answered()]
               }.build(at)
             }
           }
@@ -199,7 +195,6 @@ fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
         )
         kind: ValueKind.Text
         label: fn(): "Delivery note"
-        checks: [checks.answered()]
       }.build(at)
     ]
   }.build(at)
