@@ -4,7 +4,7 @@ import { isBelow } from '../../algebra/questions.ts';
 import { unionStoodFor } from '../../conditions/reading/open-bounds.ts';
 import { hasMember, sharedLiteralBase } from '../../identity/identity.ts';
 import { partitionMembers } from '../../parts/union-partition.ts';
-import { budgetReadingOf, mustHold } from '../../type/answers.ts';
+import { budgetReadingOf, mayHold, mustHold } from '../../type/answers.ts';
 import { unfolded } from '../../type/computed-types.ts';
 import type { AnyType, Type, UnionType } from '../../type/index.ts';
 import { splitProducts } from '../conversion-parts.ts';
@@ -105,13 +105,37 @@ function baseMember(member: Type, expected: UnionType, rules: Matching): Type | 
 
 /**
  * The member of `expected` that is `found`'s own type: one written without a type parameter, else
- * one written with one that takes it, so inference binds a parameter only to what the others
- * don't take (§8.1).
+ * one written with one that takes it, so inference binds a parameter only to what the others don't
+ * take (§4.2, §8.1); among those, one whose parameter's condition its type surely meets first, then
+ * one it may meet, as while a closure's result is still open, then any: a closure given for an
+ * `Expr<T> = T | Thunk<T>` with `T: Encodable` goes into `Thunk<T>`, binding `T` to its result. A
+ * member that is a bare type parameter takes any value, so it is tried last, after the members
+ * built of one: `T | Thunk<T>` and `Thunk<T> | T` take a closure alike, as `Thunk<T>`.
  */
 function ownMember(found: Type, expected: UnionType, rules: Matching): Type | undefined {
   const { fixed, open } = partitionMembers(expected.members);
   const isOwn = (member: Type) => rules.exact(member, found);
-  return fixed.find(isOwn) ?? open.find(isOwn);
+  const fixedOwn = fixed.find(isOwn);
+  if (fixedOwn !== undefined) {
+    return fixedOwn;
+  }
+  // A member's condition is judged once, before any is related: judging binds nothing.
+  const fills = catchAllLast(open).map((member) => ({
+    member,
+    filled: rules.meetsCondition(found, rules.knownOf(member)),
+  }));
+  const reading = budgetReadingOf(rules);
+  const ownFilled = (holding: typeof mustHold) =>
+    fills.find(({ member, filled }) => holding(filled, reading) && isOwn(member))?.member;
+  // Filling only orders the members: one no member fills goes into the first that takes it, its
+  // parameter's condition then judged and reported as any argument's is (a private key's 5031).
+  return ownFilled(mustHold) ?? ownFilled(mayHold) ?? ownFilled(() => true);
+}
+
+/** `members` with the bare type parameters among them moved last, the rest in written order. */
+function catchAllLast(members: readonly Type[]): readonly Type[] {
+  const isBare = (member: Type) => member.kind === 'variable' || member.kind === 'parameter';
+  return [...members.filter((member) => !isBare(member)), ...members.filter(isBare)];
 }
 
 /**
