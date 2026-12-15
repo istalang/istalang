@@ -1,0 +1,166 @@
+# A `select`'s cases (§15.4, §15.2): evaluated top to bottom, a case expression holding an `await`
+# suspending before the later ones; each case holds what its expression creates, the winner's
+# holdings moving to the block around the `select` and the losers' released before the winner's body
+# runs; one future in two cases, or twice in a race, decides at the first; an awaitable deciding
+# through a `Resolver.of` callback loses to a case whose value arrived after its own; a case body
+# leaves the loop around it with `break`.
+
+import * as futures from '/std/futures'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn note(log: Shared<Array<String>>, text: String):
+  log->value = [...log->value, text]
+
+fn newLog() -> Shared<Array<String>>:
+  const empty: Array<String> = []
+  new Shared{value: empty}
+
+ista async fn fillAfterCommit(log: Shared<Array<String>>, gate: Slot<Int>):
+  await runtime.commit()
+  note(log, "filler runs")
+  await gate.put(1)
+
+ista async fn firstCase(log: Shared<Array<String>>, gate: Slot<Int>, s: Slot<Int>) -> Slot<Int>:
+  note(log, "first case starts")
+  _ = await gate.take()
+  note(log, "first case resumes")
+  s
+
+ista fn secondCase(log: Shared<Array<String>>, s: Slot<Int>) -> Future<Int, Ista>:
+  note(log, "second case evaluated")
+  s.read()
+
+ista async fn sequentialEvaluation() -> (Array<String>, Int):
+  const log = newLog()
+  const gate = Slot.create<Int>()
+  const s = Slot.create<Int>()
+  await s.put(7)
+  const filling = fillAfterCommit(log, gate)
+  const won = await select:
+    case (await firstCase(log, gate, s)).read() as v: v
+    case secondCase(log, s) as v: v * 10
+  await filling
+  (clone(log->value), won)
+
+ista fn counted(log: Shared<Array<String>>, text: String, f: Future<Int, Ista>) -> Future<Int, Ista>:
+  note(log, text)
+  f
+
+ista async fn bodiesSeeEveryExpression() -> Array<String>:
+  const log = newLog()
+  const s = Slot.create<Int>()
+  await s.put(1)
+  await select:
+    case counted(log, "first", s.read()):
+      clone(log->value)
+    case counted(log, "second", s.read()):
+      []
+
+ista async fn sleeper(log: Shared<Array<String>>, name: String):
+  const cleanup = onExit(fn(): note(log, "released " + name))
+  await time.delay(1h)
+
+ista fn alongside<T>(held: Future<Unit, Ista>, f: Future<T, Ista>) -> Future<T, Ista>: f
+
+ista async fn winnerHoldingsMove() -> Array<String>:
+  const log = newLog()
+  const s = Slot.create<Int>()
+  await s.put(1)
+  if true:
+    await select:
+      case alongside(sleeper(log, "winner's"), s.read()):
+        note(log, "winner body")
+      case alongside(sleeper(log, "loser's"), time.delay(1h)):
+        note(log, "loser body")
+    note(log, "block goes on")
+  note(log, "block ended")
+  clone(log->value)
+
+ista async fn sameFutureTwice() -> (Int, Int, Int):
+  const s = Slot.create<Int>()
+  const early = Slot.create<Int>()
+  await early.put(1)
+  const resolved = early.read()
+  const before = await select:
+    case resolved: 1
+    case resolved: 2
+  const later = s.read()
+  const filling = putAfterCommit(s, 5)
+  const together = await select:
+    case later: 1
+    case later: 2
+  const (position, _) = await futures.first([resolved, resolved])
+  (before, together, position)
+
+ista async fn putAfterCommit(s: Slot<Int>, value: Int):
+  await runtime.commit()
+  await s.put(value)
+
+ista fn offer(done: Resolver<Int, Ista>, value: Int):
+  _ = done.tryResolve(value)
+
+struct ViaCallback { from: Future<Int, Ista>, type Mode = Ista }
+
+ista fn onAwait(self: ViaCallback, done: Resolver<Int, Ista>):
+  self.from.onAwait(Resolver.of(fn(value: Int): offer(done, value)))
+
+ista async fn fillBoth(a: Slot<Int>, b: Slot<Int>):
+  await runtime.commit()
+  const first = a.put(1)
+  const second = b.put(2)
+
+ista async fn callbackLoses() -> Int:
+  const a = Slot.create<Int>()
+  const b = Slot.create<Int>()
+  const reading = a.read()
+  const filling = fillBoth(a, b)
+  await select:
+    case ViaCallback{from: reading} as x: x
+    case b.read() as y: y
+
+ista async fn breaksItsLoop() -> Int:
+  const s = Slot.create<Int>()
+  await s.put(5)
+  let passes = 0
+  while true:
+    passes += 1
+    await select:
+      case s.read():
+        break
+  passes
+
+@Suite{"select cases"}
+fn suite() -> Array<Test>: [
+  test(
+    "a case expression holding an await suspends there, the later cases evaluated after it resumes"
+    async fn(): assertEq(
+      await sequentialEvaluation()
+      (["first case starts", "filler runs", "first case resumes", "second case evaluated"], 7)
+    )
+  )
+  test(
+    "the winning body starts from what holds after every case expression"
+    async fn(): assertEq(await bodiesSeeEveryExpression(), ["first", "second"])
+  )
+  test(
+    "a winner's holdings live until the block around the select ends, a loser's go before the winner's body"
+    async fn(): assertEq(
+      await winnerHoldingsMove()
+      ["released loser's", "winner body", "block goes on", "released winner's", "block ended"]
+    )
+  )
+  test(
+    "one future in two cases, or twice in a race, decides at the first, resolved before or together"
+    async fn(): assertEq(await sameFutureTwice(), (1, 1, 0))
+  )
+  test(
+    "an awaitable deciding through a callback loses to a case whose value arrived after its own"
+    async fn(): assertEq(await callbackLoses(), 2)
+  )
+  test(
+    "a case body leaves the loop around the select with break"
+    async fn(): assertEq(await breaksItsLoop(), 1)
+  )
+]
