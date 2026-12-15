@@ -1,0 +1,25 @@
+# `extends`, `within`, `exactly` and `shape` are contextual words (§8.5, §2.2): keywords only where
+# a condition or a shape declaration starts, names everywhere else.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Figure { exactly: Int, extends: Int }
+
+fn measure(shape: Figure) -> Int: shape.exactly + shape.extends
+
+fn within(within: Int) -> Int: within * 2
+
+fn matched(x: Int) -> Int:
+  match x:
+    case 0: -1
+    case within: within + 1
+
+fn bound<T: extends Figure>(t: T) -> Int: t.exactly
+
+@Suite{"contextual words as names"}
+fn suite() -> Array<Test>: [
+  test("fields named exactly and extends, a parameter named shape", fn(): assertEq(measure(Figure{exactly: 1, extends: 2}), 3))
+  test("a function and its parameter named within", fn(): assertEq(within(4), 8))
+  test("a value match's case within binds a name", fn(): assertEq(matched(4), 5))
+  test("the same words still start a condition", fn(): assertEq(bound(Figure{exactly: 7, extends: 0}), 7))
+]
