@@ -2,7 +2,6 @@
 
 import assertEq, Suite, Test, test from '/std/testing'
 
-
 # runs a match through a bound
 fn d<S: Int | String>(s: S) -> String:
   match s:

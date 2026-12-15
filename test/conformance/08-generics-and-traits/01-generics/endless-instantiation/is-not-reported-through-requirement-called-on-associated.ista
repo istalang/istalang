@@ -1,0 +1,9 @@
+# endless instantiation
+
+# is not reported through a requirement called on an associated type when its argument never grows
+trait Loop { fn step<X>(self: Self, x: X) -> Int }
+struct Counter { n: Int }
+fn step<X>(self: Counter, x: X) -> Int: run<Home, X>(Counter{n: 0}, x)
+trait Has { type Data: Loop }
+struct Home { n: Int, type Data = Counter }
+fn run<H: Has, X>(d: H.Data, x: X) -> Int: d.step(x)

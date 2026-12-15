@@ -3,7 +3,6 @@
 import assertEq, Suite, Test, test from '/std/testing'
 import * as json from '/std/json'
 
-
 # converts callback arguments, multi-trait `any` objects, and unions through `any` at runtime
 trait Source<T>:
   fn next(self: Self) -> T

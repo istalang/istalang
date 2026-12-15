@@ -1,0 +1,28 @@
+# a pack and a case subject (Rules 2, 3)
+
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Pixel { x: Int, y: Int }
+struct Label { title: String }
+struct Line { a: Point, b: Point }
+struct Link { next: Link? }
+struct Box<T> { v: T }
+struct Gen<A> { a: A, b: A }
+shared struct Lease { id: Int }
+type Status = "draft" | "sent"
+type Pt = Point
+fn name(self: Label) -> String: self.title
+
+# refuses `...A within Status`
+fn f<...A within Status>(a: A) -> Int: 0
+#~^ 5082 `A`
+
+# refuses `...A in Status`
+fn f2<...A in Status>(a: A) -> Int: 0
+#~^ 5082 `A`
+
+# accepts `case _ extends C:`
+type M<T> = match T:
+  case _ extends Point: 1
+  case _: 2

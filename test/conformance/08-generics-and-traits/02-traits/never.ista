@@ -1,44 +1,42 @@
-# Never meets a trait
+# never
 
 import * as json from '/std/json'
+
+trait Marked
+trait Monoid { fn Self.zero() -> Self, fn combine(self: Self, other: Self) -> Self }
 
 # whose requirements take a receiver, so code generic over it checks and runs
 fn show<T: Stringable>(xs: Array<T>) -> String:
   let out = ""
   for x in xs: out = out + x.toString()
   out
-live async fn main() -> String:
+live async fn main2() -> String:
   const xs: Array<Never> = []
   show(xs)
 
 # with no requirement, derived or not
-trait Marked
 fn use<T: Marked>(xs: Array<T>) -> Int: xs.length()
-live async fn main2() -> Int:
+live async fn main() -> Int:
   const xs: Array<Never> = []
   use(xs)
 
-trait Marked2
 fn use2<T: Sendable>(xs: Array<T>) -> Int: xs.length()
-live async fn main3() -> Int:
+live async fn main4() -> Int:
   const xs: Array<Never> = []
   use2(xs)
 
-trait Marked3
 fn use3<T: Inert>(xs: Array<T>) -> Int: xs.length()
-live async fn main4() -> Int:
+live async fn main5() -> Int:
   const xs: Array<Never> = []
   use3(xs)
 
-trait Marked4
 fn use4<T: DataKind<Live>>(xs: Array<T>) -> Int: xs.length()
-live async fn main5() -> Int:
+live async fn main6() -> Int:
   const xs: Array<Never> = []
   use4(xs)
 
-trait Marked5
 fn use5<T: json.Encodable>(xs: Array<T>) -> Int: xs.length()
-live async fn main6() -> Int:
+live async fn main7() -> Int:
   const xs: Array<Never> = []
   use5(xs)
 
@@ -47,7 +45,7 @@ trait Keyed { type Key: Stringable, fn key(self: Self) -> Self.Key }
 fn use6<T: Keyed>(xs: Array<T>) -> Int:
   const keys: Array<T.Key> = [for x in xs: x.key()]
   keys.length()
-live async fn main7() -> Int:
+live async fn main8() -> Int:
   const xs: Array<Never> = []
   use6(xs)
 
@@ -55,13 +53,13 @@ live async fn main7() -> Int:
 fn use7<T: Addable>(xs: Array<T>) -> Int:
   for x in xs: _ = x + x
   xs.length()
-live async fn main8() -> Int:
+live async fn main9() -> Int:
   const xs: Array<Never> = []
   use7(xs)
 
 # whose requirement taking none of its values a function declared for another type meets
 fn use8<T: Addable<Int>>(xs: Array<T>) -> Int: xs.length()
-live async fn main9() -> Int:
+live async fn main10() -> Int:
   const xs: Array<Never> = []
   use8(xs)
 
@@ -72,7 +70,7 @@ fn describe<E: Stringable>(r: Result<Int, E>) -> String:
     case Ok(v): v.toString()
     case Err(e): e.toString()
 fn shapes<T: Shape>(xs: Array<T>) -> Array<any(Shape)>: [for x in xs: x]
-live async fn main10() -> (String, Int, Int, String):
+live async fn main3() -> (String, Int, Int, String):
   const ok: Result<Int, Never> = Ok(1)
   let xs: Array<Never> = []
   xs.sort()
@@ -102,22 +100,19 @@ live async fn main12() -> Int:
   #~^ 5101 `use10(xs)`
 
 # requiring a static function, which would run
-trait Monoid { fn Self.zero() -> Self, fn combine(self: Self, other: Self) -> Self }
 fn use11<T: Default>(xs: Array<T>) -> Int: xs.length()
 live async fn main13() -> Int:
   const xs: Array<Never> = []
   use11(xs)
   #~^ 5101 `use11(xs)`
 
-trait Monoid2 { fn Self.zero() -> Self, fn combine(self: Self, other: Self) -> Self }
 fn use12<T: json.Decodable>(xs: Array<T>) -> Int: xs.length()
 live async fn main14() -> Int:
   const xs: Array<Never> = []
   use12(xs)
   #~^ 5101 `use12(xs)`
 
-trait Monoid3 { fn Self.zero() -> Self, fn combine(self: Self, other: Self) -> Self }
-fn use13<T: Monoid3>(xs: Array<T>) -> Int: xs.length()
+fn use13<T: Monoid>(xs: Array<T>) -> Int: xs.length()
 live async fn main15() -> Int:
   const xs: Array<Never> = []
   use13(xs)

@@ -2,7 +2,6 @@
 
 import assertEq, Suite, Test, test from '/std/testing'
 
-
 # converts so in a generic body and at its instance alike
 trait Describe { fn describe(self: Self) -> String }
 fn describe(self: Int) -> String: "int"

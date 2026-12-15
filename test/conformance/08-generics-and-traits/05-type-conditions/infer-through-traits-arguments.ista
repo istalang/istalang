@@ -1,0 +1,141 @@
+# `infer` through a trait’s arguments (Rule 7)
+
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Pixel { x: Int, y: Int }
+struct Label { title: String }
+struct Line { a: Point, b: Point }
+struct Link { next: Link? }
+struct Box<T> { v: T }
+struct Gen<A> { a: A, b: A }
+shared struct Lease { id: Int }
+type Status = "draft" | "sent"
+type Pt = Point
+fn name(self: Label) -> String: self.title
+struct Yy { y: Int }
+struct Pair<gives A, gives B> { a: A, b: B }
+struct Cell<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap<T: Box<Named>> { t: T }
+struct Wide<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier { id: Box<Int> }
+type P<C> = match C:
+  case Iterable<infer T>: T
+  case _: Bool
+type P2<C> = match C:
+  case Iterable<within Int?>: Int
+  case _: Bool
+trait Emit<T> { fn emit(self: Self, x: T) -> Int }
+type E<C> = match C:
+  case Emit<infer T>: T
+  case _: Bool
+
+# binds Array<Int> to ["1"]
+const a0: P<Array<Int>> = 1
+const a1: P<Array<Int>> = "s"
+#~^ 5001 `"s"`
+const a2: P<Array<Int>> = true
+#~^ 5001 `true`
+const a3: P<Array<Int>> = none
+#~^ 5001 `none`
+
+# binds Array<String> to ["\"s\""]
+const a02: P<Array<String>> = 1
+#~^ 5001 `1`
+const a12: P<Array<String>> = "s"
+const a22: P<Array<String>> = true
+#~^ 5001 `true`
+const a32: P<Array<String>> = none
+#~^ 5001 `none`
+
+# binds Array<Int | String> to ["1","\"s\""]
+const a03: P<Array<Int | String>> = 1
+const a13: P<Array<Int | String>> = "s"
+const a23: P<Array<Int | String>> = true
+#~^ 5001 `true`
+const a33: P<Array<Int | String>> = none
+#~^ 5001 `none`
+
+# binds Array<Int> | Array<String> to ["1","\"s\""]
+const a04: P<Array<Int> | Array<String>> = 1
+const a14: P<Array<Int> | Array<String>> = "s"
+const a24: P<Array<Int> | Array<String>> = true
+#~^ 5001 `true`
+const a34: P<Array<Int> | Array<String>> = none
+#~^ 5001 `none`
+
+# binds Int to ["true"]
+const a05: P<Int> = 1
+#~^ 5001 `1`
+const a15: P<Int> = "s"
+#~^ 5001 `"s"`
+const a25: P<Int> = true
+const a35: P<Int> = none
+#~^ 5001 `none`
+
+# keeps a condition at a trait’s argument
+const a06: P2<Array<Int>> = 1
+const a16: P2<Array<Int>> = "s"
+#~^ 5001 `"s"`
+const a26: P2<Array<Int>> = true
+#~^ 5001 `true`
+const a36: P2<Array<Int>> = none
+#~^ 5001 `none`
+
+const a022: P2<Array<String>> = 1
+#~^ 5001 `1`
+const a122: P2<Array<String>> = "s"
+#~^ 5001 `"s"`
+const a222: P2<Array<String>> = true
+const a322: P2<Array<String>> = none
+#~^ 5001 `none`
+
+type P3<C> = match C:
+  case Iterable<infer T within Int?>: T
+  case _: Bool
+const a023: P3<Array<String>> = 1
+#~^ 5001 `1`
+const a123: P3<Array<String>> = "s"
+#~^ 5001 `"s"`
+const a223: P3<Array<String>> = true
+const a323: P3<Array<String>> = none
+#~^ 5001 `none`
+
+type P4<C> = match C:
+  case Iterable<exactly Int>: Int
+  case _: Bool
+const a07: P4<Array<Int>> = 1
+const a17: P4<Array<Int>> = "s"
+#~^ 5001 `"s"`
+const a27: P4<Array<Int>> = true
+#~^ 5001 `true`
+const a37: P4<Array<Int>> = none
+#~^ 5001 `none`
+
+type P5<C> = match C:
+  case Iterable<Comparable>: Int
+  case _: Bool
+const a08: P5<Array<Int>> = 1
+const a18: P5<Array<Int>> = "s"
+#~^ 5001 `"s"`
+const a28: P5<Array<Int>> = true
+#~^ 5001 `true`
+const a38: P5<Array<Int>> = none
+#~^ 5001 `none`
+
+# binds the closest of several instantiations a subject’s declarations give
+struct Dual { a: Int }
+fn emit(self: Dual, x: Int) -> Int: 1
+fn emit(self: Dual, x: Int?) -> Int: 1
+const a: E<Dual> = none
+
+struct Line2 { a4: Point, b: Point }
+struct Gen2<A> { a4: A, b: A }
+struct Pair2<gives A, gives B> { a4: A, b: B }
+struct Conv2<A, B> { a4: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Dual2 { a4: Int }
+fn emit(self: Dual2, x: Int) -> Int: 1
+fn emit(self: Dual2, x: Int?) -> Int: 1
+const a4: E<Dual2> = true
+#~^ 5001 `true`

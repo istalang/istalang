@@ -1,88 +1,49 @@
-# Sendable
+# derived traits
 
 import * as json from "/std/json"
 
-# holds for Int: true
 struct Envelope<T: Sendable> { value: T }
 struct Money { cents: Int }
 struct Handler { run: fn() -> Int }
 struct Tree { children: Array<Tree> }
+
+# holds for Int: true
 ista fn open(envelope: Envelope<Int>) -> Int: 1
 
 # holds for (Int, String): true
-struct Envelope2<T: Sendable> { value: T }
-struct Money2 { cents: Int }
-struct Handler2 { run: fn() -> Int }
-struct Tree2 { children: Array<Tree2> }
-ista fn open2(envelope: Envelope2<(Int, String)>) -> Int: 1
+ista fn open2(envelope: Envelope<(Int, String)>) -> Int: 1
 
 # holds for Money: true
-struct Envelope3<T: Sendable> { value: T }
-struct Money3 { cents: Int }
-struct Handler3 { run: fn() -> Int }
-struct Tree3 { children: Array<Tree3> }
-ista fn open3(envelope: Envelope3<Money3>) -> Int: 1
+ista fn open3(envelope: Envelope<Money>) -> Int: 1
 
 # holds for Tree: true
-struct Envelope4<T: Sendable> { value: T }
-struct Money4 { cents: Int }
-struct Handler4 { run: fn() -> Int }
-struct Tree4 { children: Array<Tree4> }
-ista fn open4(envelope: Envelope4<Tree4>) -> Int: 1
+ista fn open4(envelope: Envelope<Tree>) -> Int: 1
 
 # holds for Int?: true
-struct Envelope5<T: Sendable> { value: T }
-struct Money5 { cents: Int }
-struct Handler5 { run: fn() -> Int }
-struct Tree5 { children: Array<Tree5> }
-ista fn open5(envelope: Envelope5<Int?>) -> Int: 1
+ista fn open5(envelope: Envelope<Int?>) -> Int: 1
 
 # holds for Handler: false
-struct Envelope6<T: Sendable> { value: T }
-struct Money6 { cents: Int }
-struct Handler6 { run: fn() -> Int }
-struct Tree6 { children: Array<Tree6> }
-ista fn open6(envelope: Envelope6<Handler6>) -> Int: 1
-#~^ 5101 `Envelope6<Handler6>`
+ista fn open6(envelope: Envelope<Handler>) -> Int: 1
+#~^ 5101 `Envelope<Handler>`
 
 # holds for fn() -> Int: false
-struct Envelope7<T: Sendable> { value: T }
-struct Money7 { cents: Int }
-struct Handler7 { run: fn() -> Int }
-struct Tree7 { children: Array<Tree7> }
-ista fn open7(envelope: Envelope7<fn() -> Int>) -> Int: 1
-#~^ 5101 `Envelope7<fn() -> Int>`
+ista fn open7(envelope: Envelope<fn() -> Int>) -> Int: 1
+#~^ 5101 `Envelope<fn() -> Int>`
 
 # holds for Array<fn() -> Int>: false
-struct Envelope8<T: Sendable> { value: T }
-struct Money8 { cents: Int }
-struct Handler8 { run: fn() -> Int }
-struct Tree8 { children: Array<Tree8> }
-ista fn open8(envelope: Envelope8<Array<fn() -> Int>>) -> Int: 1
-#~^ 5101 `Envelope8<Array<fn() -> Int>>`
+ista fn open8(envelope: Envelope<Array<fn() -> Int>>) -> Int: 1
+#~^ 5101 `Envelope<Array<fn() -> Int>>`
 
 # holds for Slot<Int>: false
-struct Envelope9<T: Sendable> { value: T }
-struct Money9 { cents: Int }
-struct Handler9 { run: fn() -> Int }
-struct Tree9 { children: Array<Tree9> }
-ista fn open9(envelope: Envelope9<Slot<Int>>) -> Int: 1
-#~^ 5101 `Envelope9<Slot<Int>>`
+ista fn open9(envelope: Envelope<Slot<Int>>) -> Int: 1
+#~^ 5101 `Envelope<Slot<Int>>`
 
 # holds for a type parameter constrained Sendable only
-struct Envelope10<T: Sendable> { value: T }
-struct Money10 { cents: Int }
-struct Handler10 { run: fn() -> Int }
-struct Tree10 { children: Array<Tree10> }
-fn wrap<T: Sendable>(value: T) -> Envelope10<T>: Envelope10{value}
+fn wrap<T: Sendable>(value: T) -> Envelope<T>: Envelope{value}
 
 # holds for an unconstrained type parameter only
-struct Envelope11<T: Sendable> { value: T }
-struct Money11 { cents: Int }
-struct Handler11 { run: fn() -> Int }
-struct Tree11 { children: Array<Tree11> }
-fn wrap2<T>(value: T) -> Envelope11<T>: Envelope11{value}
-#~^ 5101 `Envelope11<T>` #~^ 5101 `Envelope11{value}`
+fn wrap2<T>(value: T) -> Envelope<T>: Envelope{value}
+#~^ 5101 `Envelope<T>` #~^ 5101 `Envelope{value}`
 
 # Sendable, of a function says what it needs
 struct Sent<T: Sendable> { value: T }

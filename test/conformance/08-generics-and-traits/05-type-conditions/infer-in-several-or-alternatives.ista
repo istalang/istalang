@@ -1,0 +1,186 @@
+# `infer` in several `or` alternatives (decision 33)
+
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Pixel { x: Int, y: Int }
+struct Label { title: String }
+struct Line { a: Point, b: Point }
+struct Link { next: Link? }
+struct Box<T> { v: T }
+struct Gen<A> { a: A, b: A }
+shared struct Lease { id: Int }
+type Status = "draft" | "sent"
+type Pt = Point
+fn name(self: Label) -> String: self.title
+struct Yy { y: Int }
+struct Pair<gives A, gives B> { a: A, b: B }
+struct Cell<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap<T: Box<Named>> { t: T }
+struct Wide<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier { id: Box<Int> }
+type P<C> = match C:
+  case Box<infer V> or Array<infer V>: V
+  case _: Bool
+type P2<C> = match C:
+  case Box<infer V within Int> or Array<infer V within String>: V
+  case _: Bool
+
+# ["case Box<infer V> or Array<infer V>: V"] on Array<Int> accepts ["1"]
+const a0: P<Array<Int>> = 1
+const a1: P<Array<Int>> = "s"
+#~^ 5001 `"s"`
+const a2: P<Array<Int>> = true
+#~^ 5001 `true`
+const a3: P<Array<Int>> = none
+#~^ 5001 `none`
+
+# ["case Box<infer V> or Array<infer V>: V"] on Box<String> accepts ["\"s\""]
+const a02: P<Box<String>> = 1
+#~^ 5001 `1`
+const a12: P<Box<String>> = "s"
+const a22: P<Box<String>> = true
+#~^ 5001 `true`
+const a32: P<Box<String>> = none
+#~^ 5001 `none`
+
+# ["case Box<infer V> or Array<infer V>: V"] on Box<Int> | Array<String> accepts ["1","\"s\""]
+const a03: P<Box<Int> | Array<String>> = 1
+const a13: P<Box<Int> | Array<String>> = "s"
+const a23: P<Box<Int> | Array<String>> = true
+#~^ 5001 `true`
+const a33: P<Box<Int> | Array<String>> = none
+#~^ 5001 `none`
+
+# ["case Box<infer V> or Array<infer V>: V"] on Label accepts ["true"]
+const a04: P<Label> = 1
+#~^ 5001 `1`
+const a14: P<Label> = "s"
+#~^ 5001 `"s"`
+const a24: P<Label> = true
+const a34: P<Label> = none
+#~^ 5001 `none`
+
+# ["case Box<infer V> or Array<infer V> or Pair<infer V, infer V>: V"] on Array<Int> accepts ["1"]
+type P3<C> = match C:
+  case Box<infer V> or Array<infer V> or Pair<infer V, infer V>: V
+  #~^ 4005 `V` #~^ 5871 `V`
+  case _: Bool
+const a09: P3<Array<Int>> = 1
+const a19: P3<Array<Int>> = "s"
+#~^ 5001 `"s"`
+const a29: P3<Array<Int>> = true
+#~^ 5001 `true`
+const a39: P3<Array<Int>> = none
+#~^ 5001 `none`
+
+# ["case Box<infer V within Int> or Array<infer V within String>: V"] on Box<Int> accepts ["1"]
+const a05: P2<Box<Int>> = 1
+const a15: P2<Box<Int>> = "s"
+#~^ 5001 `"s"`
+const a25: P2<Box<Int>> = true
+#~^ 5001 `true`
+const a35: P2<Box<Int>> = none
+#~^ 5001 `none`
+
+# ["case Box<infer V within Int> or Array<infer V within String>: V"] on Array<String> accepts ["\"s\""]
+const a06: P2<Array<String>> = 1
+#~^ 5001 `1`
+const a16: P2<Array<String>> = "s"
+const a26: P2<Array<String>> = true
+#~^ 5001 `true`
+const a36: P2<Array<String>> = none
+#~^ 5001 `none`
+
+# ["case Box<infer V within Int> or Array<infer V within String>: V"] on Array<Int> accepts ["true"]
+const a010: P2<Array<Int>> = 1
+#~^ 5001 `1`
+const a110: P2<Array<Int>> = "s"
+#~^ 5001 `"s"`
+const a210: P2<Array<Int>> = true
+const a310: P2<Array<Int>> = none
+#~^ 5001 `none`
+
+# ["case Box<infer V within Int> or Array<infer V within String>: V"] on Box<String> accepts ["true"]
+const a022: P2<Box<String>> = 1
+#~^ 5001 `1`
+const a122: P2<Box<String>> = "s"
+#~^ 5001 `"s"`
+const a222: P2<Box<String>> = true
+const a322: P2<Box<String>> = none
+#~^ 5001 `none`
+
+# ["case { id: infer K } or { key: infer K }: K"] on struct { key: Int } accepts ["1"]
+type P4<C> = match C:
+  case { id: infer K } or { key: infer K }: K
+  case _: Bool
+const a07: P4<struct { key: Int }> = 1
+const a17: P4<struct { key: Int }> = "s"
+#~^ 5001 `"s"`
+const a27: P4<struct { key: Int }> = true
+#~^ 5001 `true`
+const a37: P4<struct { key: Int }> = none
+#~^ 5001 `none`
+
+# ["case Pair<infer A, infer B> or Pair<infer B, infer A>: A"] on Pair<Int, Int> accepts ["1"]
+type P5<C> = match C:
+  case Pair<infer A, infer B> or Pair<infer B, infer A>: A
+  case _: Bool
+const a08: P5<Pair<Int, Int>> = 1
+const a18: P5<Pair<Int, Int>> = "s"
+#~^ 5001 `"s"`
+const a28: P5<Pair<Int, Int>> = true
+#~^ 5001 `true`
+const a38: P5<Pair<Int, Int>> = none
+#~^ 5001 `none`
+
+# names what one alternative does not infer: ["case Box<infer V> or Array<infer W>: V"]
+type P6<C> = match C:
+  case Box<infer V> or Array<infer W>: V
+  #~^ 5871 `V` #~^ 5871 `W`
+  case _: Bool
+
+# names what one alternative does not infer: ["case Int or Box<infer V>: V"]
+type P7<C> = match C:
+  case Int or Box<infer V>: V
+  #~^ 5871 `V`
+  case _: Bool
+
+# names what one alternative does not infer: ["case Box<infer V> or Array<infer V> or Int: V"]
+type P8<C> = match C:
+  case Box<infer V> or Array<infer V> or Int: V
+  #~^ 5871 `V` #~^ 5871 `V`
+  case _: Bool
+
+# names what one alternative does not infer: ["case Pair<infer A, infer B> or Pair<infer A, Int>: A"]
+type P9<C> = match C:
+  case Pair<infer A, infer B> or Pair<infer A, Int>: A
+  #~^ 5871 `B`
+  case _: Bool
+
+# names what one alternative does not infer: ["case Box<infer V> or Array<infer W>: Int"]
+type P10<C> = match C:
+  case Box<infer V> or Array<infer W>: Int
+  #~^ 5871 `V` #~^ 5871 `W`
+  case _: Bool
+
+# reports nothing for "case Box<Int> or Array<Int>: Int"
+type P11<C> = match C:
+  case Box<Int> or Array<Int>: Int
+  case _: Bool
+
+# reports nothing for "case (extends Named and Box<infer V>) or Array<infer V>: V"
+type P12<C> = match C:
+  case (extends Named and Box<infer V>) or Array<infer V>: V
+  case _: Bool
+
+# reports nothing for "case Box<Box<infer V>> or Array<infer V>: V"
+type P13<C> = match C:
+  case Box<Box<infer V>> or Array<infer V>: V
+  case _: Bool
+
+# reports nothing for "case infer V or Box<infer V>: Int"
+type P14<C> = match C:
+  case infer V or Box<infer V>: Int
+  case _: Bool

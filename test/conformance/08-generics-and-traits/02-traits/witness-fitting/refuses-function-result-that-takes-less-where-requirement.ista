@@ -1,0 +1,12 @@
+# a witness fitting as a function value, at the edges (proposal 22, Rule 1; §6.4)
+
+# refuses a function result that takes less where the requirement gives one taking more
+trait T:
+  fn f(self: Self) -> fn(Int?) -> Int
+struct P:
+  n: Int
+fn f(self: P) -> fn(Int) -> Int: fn x: x
+fn use<S: T>(s: S) -> Int: 1
+fn subject():
+  _ = use(P{n: 1})
+  #~^ 5101 `use(P{n: 1})`

@@ -1,4 +1,4 @@
-# a call that can’t be made
+# unmade calls
 
 fn id<T>(x: T) -> T: x
 fn empty<U>() -> Array<U>: []
@@ -9,6 +9,20 @@ struct Two<T, U> { a: T, b: U }
 struct Plain { a: Int }
 struct EmptyStruct {}
 fn foo(s: String) -> Int: 0
+fn takeInts(xs: Array<Int>) -> Int: 0
+fn defaultEmpty<T = Int>() -> Array<T>: []
+trait Node:
+  type Scope
+  fn scope(self: Self) -> Self.Scope
+struct Field<T>:
+  value: T?
+  type Scope = T?
+fn scope<T>(self: Field<T>) -> T?: self.value
+fn scopeOf<N: Node>(node: N) -> N.Scope: node.scope()
+fn text<T: Stringable>(value: T?) -> String: ""
+struct Case<Sc> { body: fn(Sc) -> Int }
+type S = { a: Int }
+struct Pick<Sc, C: {}> { sel: C, cases: { [K in keyof(C)]: Case<Sc> } }
 
 # reports its arguments as their scope settled them
 fn f() -> Int: foo(id(1))
@@ -32,7 +46,6 @@ fn f10() -> Int: foo(id(empty()))
 #~^ 5001 `id(empty())`
 
 # still reports a joined argument whose own bounds disagree
-fn takeInts(xs: Array<Int>) -> Int: 0
 fn f11() -> Int: takeInts([1, "wrong"])
 #~^ 5001 `"wrong"`
 
@@ -41,26 +54,22 @@ fn f12() -> Int: takePair(Pair{a: 1, b: "wrong"})
 #~^ 5380 `takePair(Pair{a: 1, b: "wrong"})` #~^ 5100 `Pair{a: 1, b: "wrong"}`
 
 fn pair<T>(a: T, b: T) -> Array<T>: [a, b]
-fn takeInts2(xs: Array<Int>) -> Int: 0
-fn f13() -> Int: takeInts2(pair(1, "wrong"))
-#~^ 5380 `takeInts2(pair(1, "wrong"))` #~^ 5100 `pair(1, "wrong")`
+fn f13() -> Int: takeInts(pair(1, "wrong"))
+#~^ 5380 `takeInts(pair(1, "wrong"))` #~^ 5100 `pair(1, "wrong")`
 
 # chooses by what only a default decides of what it is given, as that settles
-fn defaultEmpty<T = Int>() -> Array<T>: []
 fn pickArr(xs: Array<Int>) -> Int: 1
 fn pickArr(xs: Array<String>) -> Int: 2
 fn f14() -> Int: pickArr(defaultEmpty())
 
-fn defaultEmpty2<T = Int>() -> Array<T>: []
-fn pickArr2(xs: Array<Int>) -> Int: 1
-fn pickArr2(xs: Array<String>) -> Int: 2
-fn f15() -> Int: pickArr2(id(defaultEmpty2()))
-
-fn defaultEmpty3<T = Int>() -> Array<T>: []
 fn pickArr3(xs: Array<Int>) -> Int: 1
 fn pickArr3(xs: Array<String>) -> Int: 2
-fn g() -> Int: pickArr3(empty())
-#~^ 5003 `pickArr3(empty())`
+fn f15() -> Int: pickArr3(id(defaultEmpty()))
+
+fn pickArr5(xs: Array<Int>) -> Int: 1
+fn pickArr5(xs: Array<String>) -> Int: 2
+fn g() -> Int: pickArr5(empty())
+#~^ 5003 `pickArr5(empty())`
 
 # opens one, so its fields infer together
 struct Item<T> { value: T }
@@ -74,68 +83,23 @@ fn f16() -> Int:
 fn f17(p: Pair<Int>) -> Pair<Int>: Pair{for k, v in ...p: [k]: id(v)}
 
 # gives what takes it the type it reduces to, however its variables were bounded
-trait Node:
-  type Scope
-  fn scope(self: Self) -> Self.Scope
-struct Field<T>:
-  value: T?
-  type Scope = T?
-fn scope<T>(self: Field<T>) -> T?: self.value
-fn scopeOf<N: Node>(node: N) -> N.Scope: node.scope()
-fn text<T: Stringable>(value: T?) -> String: ""
 fn f18() -> String: text(scopeOf(Field{value: "x"}))
 
-trait Node2:
-  type Scope
-  fn scope(self: Self) -> Self.Scope
-struct Field2<T>:
-  value: T?
-  type Scope = T?
-fn scope<T>(self: Field2<T>) -> T?: self.value
-fn scopeOf2<N: Node2>(node: N) -> N.Scope: node.scope()
-fn text2<T: Stringable>(value: T?) -> String: ""
-fn f19() -> String: text2(scopeOf2(id(Field2{value: "x"})))
+fn f19() -> String: text(scopeOf(id(Field{value: "x"})))
 
-trait Node3:
-  type Scope
-  fn scope(self: Self) -> Self.Scope
-struct Field3<T>:
-  value: T?
-  type Scope = T?
-fn scope<T>(self: Field3<T>) -> T?: self.value
-fn scopeOf3<N: Node3>(node: N) -> N.Scope: node.scope()
-fn text3<T: Stringable>(value: T?) -> String: ""
-fn f20() -> String: text3(scopeOf3(Field3{value: id("x")}))
+fn f20() -> String: text(scopeOf(Field{value: id("x")}))
 
-trait Node4:
-  type Scope
-  fn scope(self: Self) -> Self.Scope
-struct Field4<T>:
-  value: T?
-  type Scope = T?
-fn scope<T>(self: Field4<T>) -> T?: self.value
-fn scopeOf4<N: Node4>(node: N) -> N.Scope: node.scope()
-fn text4<T: Stringable>(value: T?) -> String: ""
-fn f21() -> String: text4(id(scopeOf4(Field4{value: "x"})))
+fn f21() -> String: text(id(scopeOf(Field{value: "x"})))
 
 # waits for a postponed argument that gives its variables before fixing them
-trait Node5:
-  type Scope
-  fn scope(self: Self) -> Self.Scope
-struct Field5<T>:
-  value: T?
-  type Scope = T?
-fn scope<T>(self: Field5<T>) -> T?: self.value
-fn scopeOf5<N: Node5>(node: N) -> N.Scope: node.scope()
-fn text5<T: Stringable>(value: T?) -> String: ""
-fn withNode<N: Node5>(f: fn() -> N) -> N.Scope: f().scope()
-fn mapNode<T, N: Node5>(x: T, f: fn(T) -> N) -> N.Scope: f(x).scope()
-fn withDefault<N: Node5 = Field5<Int>>(f: fn(String) -> N) -> N.Scope: f("a").scope()
-fn f1() -> String?: withNode(fn(): Field5{value: "x"})
-fn f2() -> String?: mapNode("x", fn(s: String): Field5{value: s})
-fn f3() -> String?: withDefault(fn s: Field5{value: s})
-fn f4() -> String: text5(mapNode("x", fn s: Field5{value: s}))
-fn f5() -> String: text5(withNode(fn(): Field5{value: "x"}))
+fn withNode<N: Node>(f: fn() -> N) -> N.Scope: f().scope()
+fn mapNode<T, N: Node>(x: T, f: fn(T) -> N) -> N.Scope: f(x).scope()
+fn withDefault<N: Node = Field<Int>>(f: fn(String) -> N) -> N.Scope: f("a").scope()
+fn f1() -> String?: withNode(fn(): Field{value: "x"})
+fn f2() -> String?: mapNode("x", fn(s: String): Field{value: s})
+fn f3() -> String?: withDefault(fn s: Field{value: s})
+fn f4() -> String: text(mapNode("x", fn s: Field{value: s}))
+fn f5() -> String: text(withNode(fn(): Field{value: "x"}))
 
 # is judged once no other one still gives its inputs, each in turn
 fn chain<A, B, C>(f22: fn(A) -> B, g2: fn(B) -> C, x: A) -> C: g2(f22(x))
@@ -143,21 +107,16 @@ fn f22() -> Int: chain(fn x: x + 1, fn y: y * 2, 3)
 fn g2() -> Int: chain(fn x: x + 1, id(fn y: y * 2), 3)
 
 # waits on a held-back struct literal whose fields reach its inputs
-struct Case<Sc> { body: fn(Sc) -> Int }
 shared struct Cell<C> { c: C }
-struct Pick<Sc, C: {}> { sel: Cell<C>, cases: { [K in keyof(C)]: Case<Sc> } }
-type S = { a: Int }
-fn f23(c: Cell<{ x: Int }>) -> Pick<S, { x: Int }>:
-  Pick{sel: c, cases: struct{x: Case{body: fn(sc): sc.a}}}
+struct Pick2<Sc, C: {}> { sel: Cell<C>, cases: { [K in keyof(C)]: Case<Sc> } }
+fn f23(c: Cell<{ x: Int }>) -> Pick2<S, { x: Int }>:
+  Pick2{sel: c, cases: struct{x: Case{body: fn(sc): sc.a}}}
 
 # waits on what decides the form of a computed type expected of it
-struct Case2<Sc> { body: fn(Sc) -> Int }
 struct Lam<Sc, C: {}> { sel: C, cases: { [K in keyof(C)]: fn(Sc) -> Int } }
-struct Pick2<Sc, C: {}> { sel: C, cases: { [K in keyof(C)]: Case2<Sc> } }
-type S2 = { a: Int }
-fn f24() -> Lam<S2, { x: Int }>: Lam{sel: struct{x: 1}, cases: struct{x: fn(sc): sc.a}}
-fn g3() -> Pick2<S2, { x: Int }>:
-  Pick2{sel: struct{x: 1}, cases: struct{x: Case2{body: fn(sc): sc.a}}}
+fn f24() -> Lam<S, { x: Int }>: Lam{sel: struct{x: 1}, cases: struct{x: fn(sc): sc.a}}
+fn g3() -> Pick<S, { x: Int }>:
+  Pick{sel: struct{x: 1}, cases: struct{x: Case{body: fn(sc): sc.a}}}
 
 # waits on what another gives through a bound on what it takes
 fn apply<T, R>(f: fn(T) -> R, x: T) -> R: f(x)
@@ -172,12 +131,9 @@ fn run<Sc2>(v: Scoped<{ a: Int }, Sc2>) -> Int: 0
 fn h() -> Int: run(Scoped{view: Leaf{f: fn(x): x.inner.b}, scope: fn(sc): struct{a: sc.a, b: 1}})
 
 # judges first, where none is ready, one waiting on no other
-struct Case3<Sc> { body: fn(Sc) -> Int }
-struct Pick3<Sc, C: {}> { sel: C, cases: { [K in keyof(C)]: Case3<Sc> } }
-type S3 = { a: Int }
-fn runPick<C: {}>(p: Pick3<S3, C>) -> Int: 0
-fn f25() -> Pick3<S3, { x: fn(Int) -> Int }>: Pick3{cases: struct{x: Case3{body: fn(sc): sc.a}}, sel: struct{x: fn(n: Int): n}}
-fn g5() -> Int: runPick(Pick3{cases: struct{x: Case3{body: fn(sc): sc.a}}, sel: struct{x: fn(n: Int): n}})
+fn runPick<C: {}>(p: Pick<S, C>) -> Int: 0
+fn f25() -> Pick<S, { x: fn(Int) -> Int }>: Pick{cases: struct{x: Case{body: fn(sc): sc.a}}, sel: struct{x: fn(n: Int): n}}
+fn g5() -> Int: runPick(Pick{cases: struct{x: Case{body: fn(sc): sc.a}}, sel: struct{x: fn(n: Int): n}})
 
 # refuses a candidate it can be no value of, so overloads choose by it
 fn pick(f26: fn(Int) -> Int) -> Int: f26(1)

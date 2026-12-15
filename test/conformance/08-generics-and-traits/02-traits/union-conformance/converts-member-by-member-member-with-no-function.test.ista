@@ -2,7 +2,6 @@
 
 import assertEq, Suite, Test, test from '/std/testing'
 
-
 # converts member by member, a member with no function of its own running the union's
 trait Describe { fn describe(self: Self) -> String }
 fn describe(self: Int) -> String: "int"

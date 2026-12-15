@@ -1,14 +1,19 @@
 # a value of a parameter's difference, as the parameter's constraints know it
 
 import assertEq, Suite, Test, test from '/std/testing'
+
 import * as json from '/std/json'
 
-
-# reads a field its struct constraint names after `case none` (merge review must-fix 1)
 struct Named { title: String }
 trait Titled:
   title: String
 fn shout(self: Named) -> String: self.title
+struct Plain { title: String }
+trait Marked:
+  fn mark(self: Self) -> Int
+fn mark(self: Named) -> Int: 1
+
+# reads a field its struct constraint names after `case none` (merge review must-fix 1)
 fn titleOf<T: { title: String }>(x: T?) -> String:
   match x:
     case none: "none"
@@ -17,25 +22,16 @@ ista async fn readsFieldStructConstraintNames() -> String:
   titleOf(Named { title: "a" }) + titleOf<Named>(none)
 
 # reads a field a trait of its constraints requires, and calls through one
-struct Named2 { title: String }
-trait Titled2:
-  title: String
-fn shout(self: Named2) -> String: self.title
 trait Shouts:
   fn shout(self: Self) -> String
-fn titleOf2<T: Titled2 & Shouts>(x: T?) -> String:
+fn titleOf2<T: Titled & Shouts>(x: T?) -> String:
   match x:
     case none: "none"
     case v: v.title + v.shout()
 ista async fn readsFieldTraitConstraintsRequires() -> String:
-  titleOf2(Named2 { title: "a" })
+  titleOf2(Named { title: "a" })
 
 # reads a field the struct constraint of a part names, into an untyped local
-struct Named3 { title: String }
-struct Plain { title: String }
-trait Marked:
-  fn mark(self: Self) -> Int
-fn mark(self: Named3) -> Int: 1
 fn titleOf3<T: { title: String }>(x: T) -> String:
   match x:
     case any(Marked) as m:
@@ -43,35 +39,25 @@ fn titleOf3<T: { title: String }>(x: T) -> String:
       t + "x"
     case _: "plain"
 ista async fn readsFieldStructConstraintPart() -> String:
-  titleOf3(Named3 { title: "a" }) + titleOf3(Plain { title: "b" })
+  titleOf3(Named { title: "a" }) + titleOf3(Plain { title: "b" })
 
 # reads a field the struct constraint of a part names, into a `+`
-struct Named4 { title: String }
-struct Plain2 { title: String }
-trait Marked2:
-  fn mark(self: Self) -> Int
-fn mark(self: Named4) -> Int: 1
 fn titleOf4<T: { title: String }>(x: T) -> String:
   match x:
-    case any(Marked2) as m:
+    case any(Marked) as m:
       m.title + "x"
     case _: "plain"
 ista async fn readsFieldStructConstraintPart2() -> String:
-  titleOf4(Named4 { title: "a" }) + titleOf4(Plain2 { title: "b" })
+  titleOf4(Named { title: "a" }) + titleOf4(Plain { title: "b" })
 
 # reads a field the struct constraint of a part names, into a template
-struct Named5 { title: String }
-struct Plain3 { title: String }
-trait Marked3:
-  fn mark(self: Self) -> Int
-fn mark(self: Named5) -> Int: 1
 fn titleOf5<T: { title: String }>(x: T) -> String:
   match x:
-    case any(Marked3) as m:
+    case any(Marked) as m:
       `${m.title}x`
     case _: "plain"
 ista async fn readsFieldStructConstraintPart3() -> String:
-  titleOf5(Named5 { title: "a" }) + titleOf5(Plain3 { title: "b" })
+  titleOf5(Named { title: "a" }) + titleOf5(Plain { title: "b" })
 
 # takes a value once another argument has given its variable (bug 5)
 fn first<T>(x: T & Int, y: T) -> T: y

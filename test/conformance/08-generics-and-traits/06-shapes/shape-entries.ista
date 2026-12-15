@@ -1,4 +1,4 @@
-# a shape declaration (Rule 1)
+# shape entries
 
 trait Named { fn name(self: Self) -> String }
 struct Point { x: Int, y: Int }
@@ -13,16 +13,16 @@ shared struct Lease { id: Int }
 type Status = "draft" | "sent"
 type Pt = Point
 fn name(self: Label) -> String: self.title
+shape Priced { price: Int }
+fn f<S: { x: Int, [_]: Int }>(s: S) -> Int: 0
 
 # is met by a struct storing its fields, read by its entries
-shape Priced { price: Int }
 struct Item { price: Int, sku: String }
 fn cost<S: Priced>(s: S) -> Int: s.price
 fn main() -> Int: cost(Item{price: 1, sku: "a"})
 
 # refuses a struct without the shape's fields
-shape Priced2 { price: Int }
-fn cost2<S: Priced2>(s: S) -> Int: 0
+fn cost2<S: Priced>(s: S) -> Int: 0
 fn main2() -> Int: cost2(Label{title: "a"})
 #~^ 5134 `cost2(Label{title: "a"})`
 
@@ -33,60 +33,57 @@ fn get<S: Holding<Int>>(s: S) -> Int: s.value
 fn main3() -> Int: get(IntBox{value: 1})
 
 # is no type: a value typed by one is refused
-shape Priced3 { price: Int }
-fn f(p: Priced3) -> Int: 0
-#~^ 5835 `Priced3`
+fn f2(p: Priced) -> Int: 0
+#~^ 5835 `Priced`
 
 # may not ask for itself
 shape Loop { next: Loop }
 #~^ 5839 `Loop`
 
 # reads an entry naming a trait
-fn f2<S: { title: Stringable }>(s: S) -> Int: 0
-fn g(a: Label) -> Int: f2(a)
+fn f3<S: { title: Stringable }>(s: S) -> Int: 0
+fn g(a: Label) -> Int: f3(a)
 
 # reads an entry naming the subject itself
-fn f3<S: { next: S? }>(s: S) -> Int: 0
-fn g2(a: Link) -> Int: f3(a)
+fn f4<S: { next: S? }>(s: S) -> Int: 0
+fn g2(a: Link) -> Int: f4(a)
 
 # writes through `exactly`, and suggests it under a bare entry
-fn f4<S: { x: exactly Int }>(s: &S): s.x = 0
+fn f5<S: { x: exactly Int }>(s: &S): s.x = 0
 
-fn f5<S: { x: Int }>(s: &S): s.x = 0
+fn f6<S: { x: Int }>(s: &S): s.x = 0
 #~^ 5840 `0`
 
-fn f6<S: { x: Int }>(s: &S): s.x += 1
+fn f7<S: { x: Int }>(s: &S): s.x += 1
 #~^ 5840 `1`
 
-fn f7<S: { i: { n: Int } }>(s: &S): s.i.n = 0
+fn f8<S: { i: { n: Int } }>(s: &S): s.i.n = 0
 #~^ 5840 `0`
 
 # suggests no `exactly` the value would not meet
-fn f8<S: { x: Int }>(s: &S): s.x = "a"
+fn f9<S: { x: Int }>(s: &S): s.x = "a"
 #~^ 5001 `"a"`
 
 # takes every relation after its colon
-fn f9<S: { x: within Int, y: exactly String, z: extends Point, w: in Status, v: Named }>(s: S) -> Int: 0
+fn f10<S: { x: within Int, y: exactly String, z: extends Point, w: in Status, v: Named }>(s: S) -> Int: 0
 
 # meets `[_]` by every field the others do not name
-fn f10<S: { x: Int, [_]: Int }>(s: S) -> Int: 0
-fn main4() -> Int: f10(Point{x: 1, y: 2})
+fn main4() -> Int: f(Point{x: 1, y: 2})
 
-fn f11<S: { x: Int, [_]: Int }>(s: S) -> Int: 0
-fn main5() -> Int: f11(Label{title: "a"})
-#~^ 5134 `f11(Label{title: "a"})`
+fn main5() -> Int: f(Label{title: "a"})
+#~^ 5134 `f(Label{title: "a"})`
 
 # refuses a second `[_]`
-fn f12<S: { [_]: Int, [_]: Int }>(s: S) -> Int: 0
+fn f11<S: { [_]: Int, [_]: Int }>(s: S) -> Int: 0
 #~^ 5133 `[_]`
 
 # accepts a struct whose field is narrower than the entry
 struct Narrow { x: 1 }
-fn f13<S: { x: Int }>(s: S) -> Int: 0
-fn main6() -> Int: f13(Narrow{x: 1})
+fn f12<S: { x: Int }>(s: S) -> Int: 0
+fn main6() -> Int: f12(Narrow{x: 1})
 
 # is open in width, and met by an anonymous struct too
-fn f14<S: { x: Int }>(s: S) -> Int: s.x
+fn f13<S: { x: Int }>(s: S) -> Int: s.x
 fn main7() -> Int:
-  f14(Point3{x: 1, y: 2, z: 3})
-  f14(struct{x: 1, y: 2})
+  f13(Point3{x: 1, y: 2, z: 3})
+  f13(struct{x: 1, y: 2})

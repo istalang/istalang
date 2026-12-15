@@ -1,0 +1,36 @@
+# parentheses group conditions (Rule 2)
+
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Pixel { x: Int, y: Int }
+struct Label { title: String }
+struct Line { a: Point, b: Point }
+struct Link { next: Link? }
+struct Box<T> { v: T }
+struct Gen<A> { a: A, b: A }
+shared struct Lease { id: Int }
+type Status = "draft" | "sent"
+type Pt = Point
+fn name(self: Label) -> String: self.title
+fn f<T: (within Int or within String) and within Int?>(t: T) -> Int: 0
+
+# accepts a group `and` joins
+fn f2<T: (extends Named or extends Point) and within Status>(t: T) -> Int: 0
+
+# distributes `and` over a group’s `or`
+fn g() -> Int: f(1)
+
+fn g2() -> Int: f("a")
+#~^ 5134 `f("a")`
+
+# refuses `in` inside a grouped `or`
+fn f3<T: extends Named and (in Status or within String)>(t: T) -> Int: 0
+#~^ 5833 `in Status`
+
+# reads parentheses around a type as the type’s
+fn f4<T: (Int | None)?>(t: T) -> Int: 0
+
+fn f5<T: (Int, String)>(t: T) -> Int: 0
+
+fn f6<T: (Status)>(t: T) -> Int: 0

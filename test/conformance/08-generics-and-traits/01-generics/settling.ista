@@ -1,9 +1,8 @@
-# a postponed lambda's guide and joining
+# settling
 
 import * as runtime from '/std/runtime'
 import Json from '/std/json'
 
-# guides and settles a lambda whose result is partly open across blocks, branches, returns and composites
 struct Item<T> { value: T }
 enum Options<T> { Items(items: Array<Item<T>>), One(item: Item<T>), Empty }
 enum Size { Small, Large }
@@ -14,15 +13,38 @@ struct Mix<T> { item: Item<T>, other: T }
 struct Envelope<T, U> { f: fn(T) -> U, arg: T }
 fn items<T>(xs: Array<Item<T>>) -> Options<T>: Options.Items(xs)
 fn boxed<T>(x: T) -> Box<T>: Box{value: x}
-fn twice<T>(esc f: fn(T) -> T) -> fn(T) -> T: fn x: f(f(x))
 fn id<T>(x: T) -> T: x
 fn pair<T>(a: T, b: T) -> Array<T>: [a, b]
 enum Outcome<T, E> { Good(value: T), Bad(error: E) }
-fn good<U>(g: fn(Int) -> Outcome<U, String>) -> Outcome<U, String>: g(1)
-fn optsOr<U>(g: fn(Int) -> Options<U>, fallback: U) -> Options<U>: g(1)
 fn goodPair<U>(p: (Int, fn(Int) -> Outcome<U, String>)) -> Outcome<U, String>: (p.1)(p.0)
 fn takeOutcome<U>(o: Outcome<U, String>) -> Outcome<U, String>: o
 struct WrapOutcome<U> { outcome: Outcome<U, String> }
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main(): 0
+type Status = "draft" | "sent" | "failed"
+fn pick<T>(a: T, b: T) -> T: a
+fn biggest<T: Comparable>(a: T, b: T) -> T: if a > b: a else: b
+fn sorted<T: Comparable>(xs: Array<T>) -> Array<T>: xs
+fn single<T>(value: T) -> Box<T>: Box{value}
+fn holdsItem<T>(self: Array<T>, item: T) -> Bool: false
+fn takeArr(xs: Array<Int?>) -> Int: 0
+trait Nullable:
+  fn isNone(self: Self) -> Bool
+fn isNone(self: Int?) -> Bool: self == none
+fn makeBox<T: Nullable>(x: T) -> Box<T>: Box{value: x}
+fn takeBox(b: Box<Int?>) -> Int: 0
+fn empty<U>() -> Array<U>: []
+struct Box2<X> { value: X }
+struct Envelope2<T> { box: Box2<T>, other: T }
+struct Two<T, U> { a: T, b: U }
+struct Plain { a: Int }
+struct EmptyStruct {}
+fn foo(s: String) -> Int: 0
+
+# guides and settles a lambda whose result is partly open across blocks, branches, returns and composites
+fn twice<T>(esc f: fn(T) -> T) -> fn(T) -> T: fn x: f(f(x))
+fn good<U>(g: fn(Int) -> Outcome<U, String>) -> Outcome<U, String>: g(1)
+fn optsOr<U>(g: fn(Int) -> Options<U>, fallback: U) -> Options<U>: g(1)
 fn parenBody():
   _ = good(fn x: (Good(x + 1)))
 fn blockBody():
@@ -39,36 +61,145 @@ fn inTuple():
   _ = goodPair((1, fn x: Good(x + 1)))
 fn guidedReturn(vs: Array<Int>) -> Array<Result<Int, String>>: vs.map(fn x: { const y = x; return Ok(y) })
 fn guidedQualifiedReturn(vs: Array<Int>) -> Array<Result<Int, String>>: vs.map(fn x: { const y = x; return Result.Ok(y) })
-live async fn main(): await runtime.run(runtime.id()) _main()
-ista async fn _main(): 0
+
+# advises what an argument bounds after it, wherever the argument stands
+fn twice2<T>(esc f: fn(T) -> T) -> fn(T) -> T: fn x: f(f(x))
+fn good2<U>(g: fn(Int) -> Outcome<U, String>) -> Outcome<U, String>: g(1)
+fn optsOr2<U>(g: fn(Int) -> Options<U>, fallback: U) -> Options<U>: g(1)
+fn mapped(vs: Array<Int>) -> Array<Json>: vs.map(fn x: [x, "a"])
+fn built(x: Int) -> Item<Json>: Item{value: [x, "a"]}
+
+# is set aside where a lambda its call infers disagrees with it, reported at the call
+fn twice3<T>(esc f: fn(T) -> T) -> fn(T) -> T: fn x: f(f(x))
+fn good3<U>(g: fn(Int) -> Outcome<U, String>) -> Outcome<U, String>: g(1)
+fn optsOr3<U>(g: fn(Int) -> Options<U>, fallback: U) -> Options<U>: g(1)
+fn f(xs: Array<Int>) -> Int:
+  const ys: Array<String> = xs.map(fn x: {
+  #~^ 5001 `xs.map(fn x: {`
+    if x < 0: return 0
+    x + 1
+  })
+  ys.length()
+fn g(xs: Array<Int>) -> Int:
+  const ys: Array<String> = xs.map(fn x: {
+  #~^ 5001 `xs.map(fn x: {`
+    if x < 0: return id(0)
+    x + 1
+  })
+  ys.length()
 
 # gives a variant named as a value its type arguments
-type Status = "draft" | "sent" | "failed"
-fn pick<T>(a: T, b: T) -> T: a
-fn biggest<T: Comparable>(a: T, b: T) -> T: if a > b: a else: b
-fn sorted<T: Comparable>(xs: Array<T>) -> Array<T>: xs
-fn pair2<T>(a: T, b: T) -> Array<T>: [a, b]
-struct Box2<T> { value: T }
-fn single<T>(value: T) -> Box2<T>: Box2{value}
-fn holdsItem<T>(self: Array<T>, item: T) -> Bool: false
 fn main2(vs: Array<Int>, a: Int, b: Int, xs: Array<Int>, fields: Map<String, Json>):
   const rs: Array<Result<Int, String>> = vs.map(Result.Ok)
 
+# gives a lambda calling a qualified variant its type arguments
+fn main3(vs: Array<Int>, a: Int, b: Int, xs: Array<Int>, fields: Map<String, Json>):
+  const rs: Array<Result<Int, String>> = vs.map(fn x: Result.Ok(x))
+
+# gives a lambda calling a bare variant its type arguments
+fn main4(vs: Array<Int>, a: Int, b: Int, xs: Array<Int>, fields: Map<String, Json>):
+  const rs: Array<Result<Int, String>> = vs.map(fn x: Ok(x))
+
+# builds an array at the type it goes to
+fn main5(vs: Array<Int>, a: Int, b: Int, xs: Array<Int>, fields: Map<String, Json>):
+  const ys: Array<Int?> = pair(1, 2)
+
+# builds a struct at the type it goes to
+fn main6(vs: Array<Int>, a: Int, b: Int, xs: Array<Int>, fields: Map<String, Json>):
+  const box: Box<Int?> = single(5)
+
+# gives way where the parameter refuses it
+fn main7(vs: Array<Int>, a: Int, b: Int, xs: Array<Int>, fields: Map<String, Json>):
+  const ys: Array<Int?> = sorted(xs)
+
+# decomposes a head against a union only when exactly one member matches
+fn main8(vs: Array<Int>, a: Int, b: Int, xs: Array<Int>, fields: Map<String, Json>):
+  const x: Box<Int?> | String = single(5)
+
+fn main9(vs: Array<Int>, a: Int, b: Int, xs: Array<Int>, fields: Map<String, Json>):
+  const x: Box<Int> | String = single("bad")
+  #~^ 5001 `single("bad")`
+
+fn emptyBox<T>() -> Box<T>: panic("empty")
+fn main10():
+  const x: Box<Int> | Box<String> = emptyBox()
+  #~^ 5100 `emptyBox()`
+
+fn main11():
+  const x: Box<Int | String> | Box<Int?> = single(5)
+  #~^ 5222 `single(5)`
+
+# lets the value convert rather than choosing
+fn main12(vs: Array<Int>, a: Int, b: Int, xs: Array<Int>, fields: Map<String, Json>):
+  const top: Int? = biggest(a, b)
+
+# is taken as a written union no lower bound joins to
+fn main13(vs: Array<Int>, a: Int, b: Int, xs: Array<Int>, fields: Map<String, Json>):
+  const status: Status = pick("draft", "sent")
+
+# reads a map value at its own type
+fn main14(vs: Array<Int>, a: Int, b: Int, xs: Array<Int>, fields: Map<String, Json>):
+  const json: Json = fields.get("k")
+
+# never makes a call take what its arguments refuse
+fn main15(vs: Array<Int>, a: Int, b: Int, xs: Array<Int>, fields: Map<String, Json>):
+  const status: Status = pick(1, 2)
+  #~^ 5001 `pick(1, 2)`
+
+# gives its type arguments as they are, never widened by another argument
+fn main16(vs: Array<Int>, a: Int, b: Int, xs: Array<Int>, fields: Map<String, Json>):
+  _ = xs.holdsItem(none)
+  #~^ 5001 `none`
+
+# refuses a wider argument, its overloads those taking the receiver
+fn main17(vs: Array<Int>, a: Int, b: Int, xs: Array<Int>, fields: Map<String, Json>):
+  _ = xs.includes(none)
+  #~^ 5001 `none`
+
 # guides a postponed lambda body without forcing a rejected or constrained expected type
 fn mapOne<T, U>(x: T, f: fn(T) -> U) -> U: f(x)
-fn main3():
+fn main18():
   const s: String = mapOne(1, fn x: x + 1)
   #~^ 5001 `mapOne(1, fn x: x + 1)`
 
 # are fixed after what their bounds mention, as settling them all would
-struct Box3<T> { value: T }
-fn makeBox<T>(x: T) -> Box3<T>: Box3{value: x}
-fn pair3<W>(a: W, b: W) -> Array<W>: [a, b]
+fn makeBox2<T>(x: T) -> Box<T>: Box{value: x}
+fn pair2<W>(a: W, b: W) -> Array<W>: [a, b]
 fn withVal<U>(x: U, f: fn(U) -> Int) -> Int: f(x)
-fn g() -> Int: withVal(makeBox(1), fn b: b.value)
-fn h() -> Int: withVal(Box3{value: 1}, fn b: b.value)
+fn g2() -> Int: withVal(makeBox2(1), fn b: b.value)
+fn h() -> Int: withVal(Box{value: 1}, fn b: b.value)
 fn i() -> Int: withVal([1, 2], fn xs: xs.length())
-fn j() -> Int: withVal(pair3(1, 2), fn xs: xs[0] + 1)
+fn j() -> Int: withVal(pair2(1, 2), fn xs: xs[0] + 1)
+
+# is the parameter of a call it is passed to, as much as an expected type
+fn uses(c: Bool) -> Int:
+  takeBox(makeBox(1))
+live async fn main19(): await runtime.run(runtime.id()) _main2()
+ista async fn _main2(): uses(true)
+
+# reaches what a postponed argument gives where the call gives it at its top
+fn apply<A, B>(x: A, f: fn(A) -> B) -> B: f(x)
+fn t1() -> Result<Int, String>: apply(1, Result.Ok)
+fn t2() -> Array<Result<Int, String>>: apply(1, fn x: [Result.Ok(x)])
+fn t3() -> (Result<Int, String>, Int): apply(1, fn x: (Result.Ok(x), x))
+fn t4() -> Array<Box<Int?>>: apply(1, fn x: [makeBox(x)])
+
+# reaches a call through what an enclosing call is given, never making that its consumer
+fn collect<T>(seed: T, accept: fn(T) -> Unit) -> Array<T>: [seed]
+fn needInts(xs: Array<Int>): ()
+fn withConsumer<U>(b: Box<U>, f: fn(U) -> Unit) -> Int: 0
+fn withConsumer3<U>(b: Box<U>, f: fn(U) -> Unit, g: fn(U) -> Unit) -> Int: 0
+ista fn withSlot<U>(b: Box<U>, s: Slot<U>) -> Int: 0
+ista fn withSlotReversed<U>(s: Slot<U>, b: Box<U>) -> Int: 0
+ista fn uses2(acceptOpt: fn(Int?) -> Unit, s: Slot<Int?>):
+  needInts(collect(1, id(acceptOpt)))
+  needInts(collect(1, fn(x: Int?): ()))
+  _ = withConsumer(makeBox(1), acceptOpt)
+  _ = withConsumer(makeBox(1), fn(x: Int?): ())
+  _ = withConsumer(makeBox(none), fn(x: Int?): ())
+  _ = withConsumer3(makeBox(1), fn x: (), acceptOpt)
+  _ = withSlot(makeBox(1), s)
+  _ = withSlotReversed(s, makeBox(1))
 
 # sets aside an equality the expected type gives that the constraints refuse
 trait Tag:
@@ -81,33 +212,15 @@ fn makeInv<T: Comparable>(x: T) -> Inv<T>: Inv{value: x, set: fn(_: T): ()}
 shared struct Cell<T> { value: T }
 fn makeCell<T: Comparable>(x: T) -> Cell<T>: new Cell{value: x}
 fn ok() -> Inv<Int?> | any(Tag): makeInv(1)
-fn f() -> Cell<Int?>: makeCell(1)
+fn f2() -> Cell<Int?>: makeCell(1)
 #~^ 5001 `makeCell(1)`
 
 # leaves no variable in what another settles to when it can’t be inferred
-fn id2<T>(x: T) -> T: x
-fn empty<U>() -> Array<U>: []
-struct Box4<X> { value: X }
-struct Envelope2<T> { box: Box4<T>, other: T }
-struct Pair2<T> { a: T, b: T }
-struct Two<T, U> { a: T, b: U }
-struct Plain { a: Int }
-struct EmptyStruct {}
-fn foo(s: String) -> Int: 0
-fn f2() -> Int: id2(empty())[0]
+fn f3() -> Int: id(empty())[0]
 #~^ 5100 `empty()`
 
 # settles a variable bounded only through another after that one
-fn id3<T>(x: T) -> T: x
-fn empty2<U>() -> Array<U>: []
-struct Box5<X> { value: X }
-struct Envelope3<T> { box: Box5<T>, other: T }
-struct Pair3<T> { a: T, b: T }
-struct Two2<T, U> { a: T, b: U }
-struct Plain2 { a: Int }
-struct EmptyStruct2 {}
-fn foo2(s: String) -> Int: 0
 fn outer<T>(xs: Array<T>, x: T) -> T: x
 fn takeResults<T, E>(a: Result<T, E>, b: Result<T, E>) -> Int: 0
-fn f3() -> Int: outer(empty2(), 1)
-fn g2() -> Int: takeResults(Result.Ok(1), Result.Err("no"))
+fn f4() -> Int: outer(empty(), 1)
+fn g3() -> Int: takeResults(Result.Ok(1), Result.Err("no"))

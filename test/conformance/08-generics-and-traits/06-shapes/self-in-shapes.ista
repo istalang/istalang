@@ -1,4 +1,4 @@
-# `Self` in a generic shape is the struct type meeting it (Rule 1)
+# self in shapes
 
 trait Named { fn name(self: Self) -> String }
 struct Point { x: Int, y: Int }
@@ -13,66 +13,53 @@ shared struct Lease { id: Int }
 type Status = "draft" | "sent"
 type Pt = Point
 fn name(self: Label) -> String: self.title
-
-# takes the shape’s arguments, and the subject for `Self`
 shape Chained<T> { v: T, rest: Self? }
 struct Tail<T> { v: T, rest: Tail<T>? }
 fn f<S extends Chained<Int>>(s: S) -> Int: s.v
+shape Chain { next: Self? }
+struct Stray { next: Link? }
+fn f2<T extends Chain>(t: T) -> Int: 0
+shape Exact { next: exactly Self? }
+fn f3<T extends { link: extends Chain }>(t: T) -> Int: 0
+
+# takes the shape’s arguments, and the subject for `Self`
 fn g(r: Tail<Int>) -> Int: f(r)
 
-shape Chained2<T> { v: T, rest: Self? }
-struct Tail2<T> { v: T, rest: Tail2<T>? }
-fn f2<S extends Chained2<Int>>(s: S) -> Int: s.v
-fn g2(r: Tail2<String>) -> Int: f2(r)
-#~^ 5134 `f2(r)`
+fn g2(r: Tail<String>) -> Int: f(r)
+#~^ 5134 `f(r)`
 
 # refuses a struct whose field is another struct, not itself
 shape W { w: Self? }
 struct Rec { w: Link? }
-fn f3<T extends W>(t: T) -> Int: 0
-fn g3() -> Int: f3(Rec{w: none})
-#~^ 5134 `f3(Rec{w: none})`
+fn f4<T extends W>(t: T) -> Int: 0
+fn g3() -> Int: f4(Rec{w: none})
+#~^ 5134 `f4(Rec{w: none})`
 
 # is unknown in a bound that is no shape
-fn f4<T: { next: Self? }>(t: T) -> Int: 0
+fn f5<T: { next: Self? }>(t: T) -> Int: 0
 #~^ 4000 `Self`
 
 # accepts `Self` in a shape
-shape Chain { next: Self? }
 
 # is met by a struct whose field is its own type, and no other
-shape Chain2 { next: Self? }
-struct Stray { next: Link? }
-fn f5<T extends Chain2>(t: T) -> Int: 0
-fn g4() -> Int: f5(Link{next: none})
+fn g4() -> Int: f2(Link{next: none})
 
-shape Chain3 { next: Self? }
-struct Stray2 { next: Link? }
-fn f6<T extends Chain3>(t: T) -> Int: 0
-fn g5() -> Int: f6(Stray2{next: none})
-#~^ 5134 `f6(Stray2{next: none})`
+fn g5() -> Int: f2(Stray{next: none})
+#~^ 5134 `f2(Stray{next: none})`
 
 # stands for the type parameter meeting it
-shape Exact { next: exactly Self? }
-fn f7<T extends Exact>(t: &T) -> T?:
+fn f6<T extends Exact>(t: &T) -> T?:
   t.next = none
   t.next
 
-shape Exact2 { next: exactly Self? }
-fn f8<T extends Exact2>(t: T) -> Int: t.next
+fn f7<T extends Exact>(t: T) -> Int: t.next
 #~^ 5001 `t.next`
 
 # is its field’s type in another shape’s entry
-shape Chain4 { next: Self? }
-struct Stray3 { next: Link? }
-fn f9<T extends { link: extends Chain4 }>(t: T) -> Int: 0
-fn g6() -> Int: f9(struct{link: Link{next: none}})
+fn g6() -> Int: f3(struct{link: Link{next: none}})
 
-shape Chain5 { next: Self? }
-struct Stray4 { next: Link? }
-fn f10<T extends { link: extends Chain5 }>(t: T) -> Int: 0
-fn g7() -> Int: f10(struct{link: Stray4{next: none}})
-#~^ 5134 `f10(struct{link: Stray4{next: none}})`
+fn g7() -> Int: f3(struct{link: Stray{next: none}})
+#~^ 5134 `f3(struct{link: Stray{next: none}})`
 
 # is unknown outside a trait or a shape
 struct Loose { next: Self? }

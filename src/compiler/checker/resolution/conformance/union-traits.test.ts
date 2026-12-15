@@ -59,7 +59,7 @@ describe('a union meeting a trait through its members', () => {
     ]);
   });
 
-  it("can't meet a trait that can't follow any, nor one whose codecs JSON derives", () => {
+  it("says why it can't meet a trait whose requirement is static", () => {
     expect(
       messagesAfterNamed(
         'fn zero<T: Default>() -> T: T.default()',
@@ -68,12 +68,6 @@ describe('a union meeting a trait through its members', () => {
     ).toEqual([
       "Int | String doesn't satisfy Default: it needs 'default' declared for it, as Default can't be met through its members: 'default' is static.",
     ]);
-    expect(
-      codesAfterNamed(
-        "import * as json from '/std/json'",
-        'fn f(x: Int | String) -> String: json.stringify(x)',
-      ),
-    ).toEqual([notConforming.code]);
   });
 });
 

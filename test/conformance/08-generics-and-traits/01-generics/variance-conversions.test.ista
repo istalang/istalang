@@ -1,9 +1,11 @@
 # conversions composing inside types (§4.1, §5.2, §8.1, §6.4, §4.5)
 
 import assertEq, Suite, Test, test from '/std/testing'
+
 import * as json from "/std/json"
 import * as time from "/std/time"
 
+struct Box<T> { value: T }
 
 # converts `Array<Int>` into `Array<Int?>`, persists across a commit, and round-trips through JSON
 ista async fn convertsArrayIntIntoArray() -> String:
@@ -72,7 +74,6 @@ ista async fn convertsRecursiveTreeTList() -> String:
   `${sumTree(wideTree)}:${json.stringify(asJson)}:${sumList(wideList)}:${pt}`
 
 # commutes generic union-part conversions with instantiation when the target union collapses
-struct Box<T> { value: T }
 fn widenUnion<T>(x: T | Array<Int>) -> T | Array<Int?>: x
 fn widenBoxed<T>(b: Box<T | Array<Int>>) -> Box<T | Array<Int?>>: b
 ista async fn commutesGenericUnionPartConversions() -> Int:
@@ -88,21 +89,20 @@ ista async fn convertsTopLevelConstantsPart() -> String:
   `${strings[0]}:${strings[1]}`
 
 # compares structs, variants, and collections widened without layout change equal to freshly built ones
-struct Box2<T> { value: T }
 enum Choice<T> { Pick(value: T), Empty }
 ista async fn comparesStructsVariantsAndCollections() -> String:
-  const bLit: Box2<"s"> = Box2{value: "s"}
-  const bWide: Box2<String> = bLit
-  const bFresh: Box2<String> = Box2{value: "s"}
-  let map: Map<Box2<String>, Int> = [bWide: 1]
+  const bLit: Box<"s"> = Box{value: "s"}
+  const bWide: Box<String> = bLit
+  const bFresh: Box<String> = Box{value: "s"}
+  let map: Map<Box<String>, Int> = [bWide: 1]
   map[bFresh] = 2
   const cLit: Choice<"s"> = Choice.Pick("s")
   const cWide: Choice<String> = cLit
   const cFresh: Choice<String> = Choice.Pick("s")
   let cMap: Map<Choice<String>, Int> = [cWide: 10]
   cMap[cFresh] = 20
-  const arrLit: Array<Box2<"s">> = [bLit]
-  const arrWide: Array<Box2<String>> = arrLit
+  const arrLit: Array<Box<"s">> = [bLit]
+  const arrWide: Array<Box<String>> = arrLit
   `${bWide == bFresh}:${map.size()}:${map[bWide]}:${cWide == cFresh}:${cMap.size()}:${cMap[cWide]}:${arrWide == [bFresh]}`
 
 @Suite{"conversions composing inside types (§4.1, §5.2, §8.1, §6.4, §4.5)"}

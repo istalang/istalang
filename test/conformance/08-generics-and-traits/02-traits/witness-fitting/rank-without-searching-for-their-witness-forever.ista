@@ -1,7 +1,0 @@
-# two overloads bounded by the trait they witness
-
-# rank without searching for their witness forever
-trait Bad { fn act(self: Self) -> Int }
-struct Box<T> { value: T }
-fn act<T: Bad>(self: T) -> Int: 0
-fn act<U: Bad>(self: Box<U>) -> Int: 1

@@ -1,10 +1,9 @@
 # struct constraints (§2)
 
 import assertEq, Suite, Test, test from '/std/testing'
+
 import Encodable from '/std/json'
 
-
-# accepts nominal structs and shapes meeting each row of §2’s table, including open extra fields
 trait FormNode:
   type Data
   fn validate(self: Self, data: Self.Data) -> Array<String>
@@ -22,6 +21,8 @@ enum Outcome<T>:
   type Tag = "ok" | "err"
   Done(value: Payload, tag: Tag)
   Failed(reason: String)
+
+# accepts nominal structs and shapes meeting each row of §2’s table, including open extra fields
 struct Empty
 struct NamedOnly { title: String, count: Int }
 struct FormWithTitle { title: String, age: Field<Int>, name: Field<String> }
@@ -43,29 +44,12 @@ ista async fn acceptsNominalStructsAndShapes() -> String:
   `${c1}|${c2}|${c3}|${c4}|${c5}`
 
 # supports reading and writing named fields on a constrained type parameter, nested struct constraints, and `&` inside and outside braces
-trait FormNode2:
-  type Data
-  fn validate(self: Self, data: Self.Data) -> Array<String>
-trait Keyed2:
-  type Key: Stringable & Encodable
-  fn key(self: Self) -> Self.Key
-struct Field2<T>:
-  value: T?
-  type Data = T
-fn validate<T>(self: Field2<T>, data: T) -> Array<String>:
-  if self.value == none: ["missing"] else: []
-struct Cell2<T> { value: T, type Data = T }
-enum Outcome2<T>:
-  type Payload = T
-  type Tag = "ok" | "err"
-  Done(value: Payload, tag: Tag)
-  Failed(reason: String)
-fn renameTitle<S: { title: exactly String, meta: { tag: String }, [_]: FormNode2 & Sendable } & Sendable>(form: &S, next: String) -> String:
+fn renameTitle<S: { title: exactly String, meta: { tag: String }, [_]: FormNode & Sendable } & Sendable>(form: &S, next: String) -> String:
   const old = form.title + ":" + form.meta.tag
   form.title = next
   old
 ista async fn supportsReadingAndWritingNamed() -> String:
-  let form = struct{title: "v1", meta: struct{tag: "draft", rev: 1}, f: Field2<Int>{value: 3}}
+  let form = struct{title: "v1", meta: struct{tag: "draft", rev: 1}, f: Field<Int>{value: 3}}
   const before = renameTitle(&form, "v2")
   `${before}->${form.title}`
 

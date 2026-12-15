@@ -1,0 +1,10 @@
+# a required function
+
+# is unmet when no function of its name is visible
+trait Monoid:
+  fn Self.zero() -> Self
+  fn op_add(left: Self, right: Self) -> Self
+fn sum<T: Monoid>(a: T, b: T) -> T:
+  T.zero() + a + b
+fn main() -> Int: sum(1, 2)
+#~^ 5101 `sum(1, 2)`

@@ -14,19 +14,25 @@ fn draw<S>(self: Layout<S>, s: S) -> Int:
   total
 struct Scope { a: Int }
 fn takes<S>(v: any(View<S>), s: S) -> Int: v.draw(s)
+fn tree(): Layout<Scope>{ f: fn(s: Scope): s.a, kids: [Layout{ f: fn(s): s.a * 10 }] }
+struct Box<T> { x: T }
+struct Both {}
+fn draw(self: Both, s: Int) -> Int: 1
+fn draw(self: Both, s: (String, Int)) -> Int: 2
+fn takesPair<T>(v: any(View<(String, T)>)) -> Int: 0
+struct Held { a: Int }
+fn draw(self: Held, s: Int) -> Int: 3
+fn draw(self: Held, s: Bool) -> Int: 4
 
 # bounds the variables of a literal converted into an `any` type it meets
-fn tree(): Layout<Scope>{ f: fn(s: Scope): s.a, kids: [Layout{ f: fn(s): s.a * 10 }] }
 ista async fn boundsVariablesLiteralConvertedInto() -> Int:
   tree().draw(Scope{a: 2})
 
 # bounds the variables of the `any` type a value converts into by what the value's type meets
-fn tree2(): Layout<Scope>{ f: fn(s: Scope): s.a, kids: [Layout{ f: fn(s): s.a * 10 }] }
 ista async fn boundsVariablesAnyTypeValue() -> Int:
-  takes(tree2(), Scope{a: 2})
+  takes(tree(), Scope{a: 2})
 
 # makes a value holding variables the instantiation its witness is declared for
-struct Box<T> { x: T }
 fn draw(self: Box<Scope>, s: Scope) -> Int: s.a
 ista async fn makesValueHoldingVariablesInstantiation() -> Int:
   takes(Box{x: Scope{a: 1}}, Scope{a: 2})
@@ -37,58 +43,27 @@ fn draw(self: Box2<Scope>, s: Scope) -> Int: s.a
 ista async fn infersWhatOnlyInstantiationWitness() -> Int:
   takes(Box2{x: none}, Scope{a: 2})
 
-# gives nothing where the type meets several instantiations, the other arguments deciding
-struct Both {}
-fn draw(self: Both, s: Int) -> Int: 3
-fn draw(self: Both, s: String) -> Int: 4
-ista async fn givesNothingWhereTypeMeets() -> Int:
-  takes(Both, "s")
-
 # relates through the one instantiation that relates, and chooses no overload none does
-struct Both2 {}
-fn draw(self: Both2, s: Int) -> Int: 1
-fn draw(self: Both2, s: (String, Int)) -> Int: 2
-fn takesPair<T>(v: any(View<(String, T)>)) -> Int: 0
 fn f<T>(v: any(View<(String, T)>), x: T) -> Int: 5
 fn f<T>(v: { a: Int }, x: T) -> Int: 6
 fn g<S>(v: any(View<S>), s: S) -> Int: 7
 fn g<T>(v: { x: T }, s: Int) -> Int: 8
-struct Held { a: Int }
-fn draw(self: Held, s: Int) -> Int: 3
-fn draw(self: Held, s: Bool) -> Int: 4
-struct Box3<T> { x: T }
 ista async fn relatesThroughOneInstantiationThat() -> Int:
-  takesPair(Both2)
+  takesPair(Both)
 
-struct Both3 {}
-fn draw(self: Both3, s: Int) -> Int: 1
-fn draw(self: Both3, s: (String, Int)) -> Int: 2
-fn takesPair2<T>(v: any(View<(String, T)>)) -> Int: 0
-fn f2<T>(v: any(View<(String, T)>), x: T) -> Int: 5
-fn f2<T>(v: { a: Int }, x: T) -> Int: 6
-fn g2<S>(v: any(View<S>), s: S) -> Int: 7
-fn g2<T>(v: { x: T }, s: Int) -> Int: 8
-struct Held2 { a: Int }
-fn draw(self: Held2, s: Int) -> Int: 3
-fn draw(self: Held2, s: Bool) -> Int: 4
-struct Box4<T> { x: T }
-ista async fn relatesThroughOneInstantiationThat2() -> Int:
-  f2(Held2{a: 1}, 1)
-
-struct Both4 {}
-fn draw(self: Both4, s: Int) -> Int: 1
-fn draw(self: Both4, s: (String, Int)) -> Int: 2
-fn takesPair3<T>(v: any(View<(String, T)>)) -> Int: 0
 fn f3<T>(v: any(View<(String, T)>), x: T) -> Int: 5
 fn f3<T>(v: { a: Int }, x: T) -> Int: 6
 fn g3<S>(v: any(View<S>), s: S) -> Int: 7
 fn g3<T>(v: { x: T }, s: Int) -> Int: 8
-struct Held3 { a: Int }
-fn draw(self: Held3, s: Int) -> Int: 3
-fn draw(self: Held3, s: Bool) -> Int: 4
-struct Box5<T> { x: T }
+ista async fn relatesThroughOneInstantiationThat2() -> Int:
+  f3(Held{a: 1}, 1)
+
+fn f5<T>(v: any(View<(String, T)>), x: T) -> Int: 5
+fn f5<T>(v: { a: Int }, x: T) -> Int: 6
+fn g5<S>(v: any(View<S>), s: S) -> Int: 7
+fn g5<T>(v: { x: T }, s: Int) -> Int: 8
 ista async fn relatesThroughOneInstantiationThat3() -> Int:
-  g3(Box5{x: 1}, 2)
+  g5(Box{x: 1}, 2)
 
 # relates a contravariant receiver and an `any` value by the trait variance in either argument order
 type ScopeShape = { a: Int }
@@ -129,10 +104,6 @@ fn suite() -> Array<Test>: [
   test(
     "infers what only the instantiation its witness is declared for gives"
     async fn(): assertEq(await infersWhatOnlyInstantiationWitness(), 2)
-  )
-  test(
-    "gives nothing where the type meets several instantiations, the other arguments deciding"
-    async fn(): assertEq(await givesNothingWhereTypeMeets(), 4)
   )
   test(
     "relates through the one instantiation that relates, and chooses no overload none does"

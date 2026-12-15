@@ -1,4 +1,4 @@
-# a `within` bound joins inference (Rule 4)
+# inference through bounds
 
 trait Named { fn name(self: Self) -> String }
 struct Point { x: Int, y: Int }
@@ -13,8 +13,6 @@ shared struct Lease { id: Int }
 type Status = "draft" | "sent"
 type Pt = Point
 fn name(self: Label) -> String: self.title
-
-# settles a parameter on the join below its bound
 struct Item { value: Int }
 fn first<T: Int?>(xs: Array<T>) -> T: panic("")
 fn tag<T: Status>(s: T) -> Box<T>: panic("")
@@ -38,1172 +36,202 @@ fn makeTrait<T: Comparable>() -> Array<T>: []
 fn makeStruct<T: Box<Int>>() -> Array<T>: []
 fn px<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g():
+  const b: Box<Status> = tag("draft")
+fn max<X: Comparable>(xs: Array<X>) -> X?: none
+
+# settles a parameter on the join below its bound
+fn g2():
   const a = first([1, 2])
   const b: Int = a
 
 # settles on the bound where the literal’s base is refused
-struct Item2 { value: Int }
-fn first2<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag2<T: Status>(s: T) -> Box<T>: panic("")
-fn pick2<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast2<U, T: U>(t: T) -> U: panic("")
-fn hold2<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter2<U, T: U>(u: Box<U>, t: T): panic("")
-fn single2<X>(x: X) -> Array<X>: [x]
-fn make3<T: Int?>() -> Array<T>: []
-fn make22<T: Status = "draft">() -> Array<T>: []
-fn get4<V, S: { value: V }>(s: S) -> V: panic("")
-fn get22<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap2 { value: Array<Int> }
-fn get32<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf2<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt2 { value: Int? }
-fn tagIn2<S in Status>(s: S) -> Box<S>: panic("")
-fn two2<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo2<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait2<T: Comparable>() -> Array<T>: []
-fn makeStruct2<T: Box<Int>>() -> Array<T>: []
-fn px2<T: struct { x: Int, y: Int }>(p: T) -> T: p
-fn g2():
-  const b = tag2("draft")
+fn g3():
+  const b = tag("draft")
   const c: Box<Status> = b
 
-struct Item3 { value: Int }
-fn first3<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag3<T: Status>(s: T) -> Box<T>: panic("")
-fn pick3<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast3<U, T: U>(t: T) -> U: panic("")
-fn hold3<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter3<U, T: U>(u: Box<U>, t: T): panic("")
-fn single3<X>(x: X) -> Array<X>: [x]
-fn make4<T: Int?>() -> Array<T>: []
-fn make23<T: Status = "draft">() -> Array<T>: []
-fn get5<V, S: { value: V }>(s: S) -> V: panic("")
-fn get23<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap3 { value: Array<Int> }
-fn get33<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf3<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt3 { value: Int? }
-fn tagIn3<S in Status>(s: S) -> Box<S>: panic("")
-fn two3<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo3<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait3<T: Comparable>() -> Array<T>: []
-fn makeStruct3<T: Box<Int>>() -> Array<T>: []
-fn px3<T: struct { x: Int, y: Int }>(p: T) -> T: p
-fn g3():
-  const b = tag3("draft")
+fn g4():
+  const b = tag("draft")
   const c: Box<"draft"> = b
   #~^ 5001 `b`
 
 # hints a member parameter where one literal settles on the union bound
-struct Item4 { value: Int }
-fn first4<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag4<T: Status>(s: T) -> Box<T>: panic("")
-fn pick4<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast4<U, T: U>(t: T) -> U: panic("")
-fn hold4<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter4<U, T: U>(u: Box<U>, t: T): panic("")
-fn single4<X>(x: X) -> Array<X>: [x]
-fn make5<T: Int?>() -> Array<T>: []
-fn make24<T: Status = "draft">() -> Array<T>: []
-fn get6<V, S: { value: V }>(s: S) -> V: panic("")
-fn get24<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap4 { value: Array<Int> }
-fn get34<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf4<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt4 { value: Int? }
-fn tagIn4<S in Status>(s: S) -> Box<S>: panic("")
-fn two4<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo4<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait4<T: Comparable>() -> Array<T>: []
-fn makeStruct4<T: Box<Int>>() -> Array<T>: []
-fn px4<T: struct { x: Int, y: Int }>(p: T) -> T: p
-fn g4():
-  tag4("draft")
-
-struct Item5 { value: Int }
-fn first5<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag5<T: Status>(s: T) -> Box<T>: panic("")
-fn pick5<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast5<U, T: U>(t: T) -> U: panic("")
-fn hold5<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter5<U, T: U>(u: Box<U>, t: T): panic("")
-fn single5<X>(x: X) -> Array<X>: [x]
-fn make6<T: Int?>() -> Array<T>: []
-fn make25<T: Status = "draft">() -> Array<T>: []
-fn get7<V, S: { value: V }>(s: S) -> V: panic("")
-fn get25<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap5 { value: Array<Int> }
-fn get35<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf5<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt5 { value: Int? }
-fn tagIn5<S in Status>(s: S) -> Box<S>: panic("")
-fn two5<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo5<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait5<T: Comparable>() -> Array<T>: []
-fn makeStruct5<T: Box<Int>>() -> Array<T>: []
-fn px5<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g5():
-  pick5("draft", "draft")
+  tag("draft")
+
+fn g6():
+  pick("draft", "draft")
 
 # hints nothing where `in` would keep no literal, or the type was asked for
-struct Item6 { value: Int }
-fn first6<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag6<T: Status>(s: T) -> Box<T>: panic("")
-fn pick6<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast6<U, T: U>(t: T) -> U: panic("")
-fn hold6<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter6<U, T: U>(u: Box<U>, t: T): panic("")
-fn single6<X>(x: X) -> Array<X>: [x]
-fn make7<T: Int?>() -> Array<T>: []
-fn make26<T: Status = "draft">() -> Array<T>: []
-fn get8<V, S: { value: V }>(s: S) -> V: panic("")
-fn get26<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap6 { value: Array<Int> }
-fn get36<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf6<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt6 { value: Int? }
-fn tagIn6<S in Status>(s: S) -> Box<S>: panic("")
-fn two6<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo6<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait6<T: Comparable>() -> Array<T>: []
-fn makeStruct6<T: Box<Int>>() -> Array<T>: []
-fn px6<T: struct { x: Int, y: Int }>(p: T) -> T: p
-fn g6():
-  pick6("draft", "sent")
-
-struct Item7 { value: Int }
-fn first7<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag7<T: Status>(s: T) -> Box<T>: panic("")
-fn pick7<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast7<U, T: U>(t: T) -> U: panic("")
-fn hold7<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter7<U, T: U>(u: Box<U>, t: T): panic("")
-fn single7<X>(x: X) -> Array<X>: [x]
-fn make8<T: Int?>() -> Array<T>: []
-fn make27<T: Status = "draft">() -> Array<T>: []
-fn get9<V, S: { value: V }>(s: S) -> V: panic("")
-fn get27<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap7 { value: Array<Int> }
-fn get37<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf7<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt7 { value: Int? }
-fn tagIn7<S in Status>(s: S) -> Box<S>: panic("")
-fn two7<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo7<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait7<T: Comparable>() -> Array<T>: []
-fn makeStruct7<T: Box<Int>>() -> Array<T>: []
-fn px7<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g7():
-  const s: Status = "draft"
-  tag7(s)
+  pick("draft", "sent")
 
-struct Item8 { value: Int }
-fn first8<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag8<T: Status>(s: T) -> Box<T>: panic("")
-fn pick8<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast8<U, T: U>(t: T) -> U: panic("")
-fn hold8<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter8<U, T: U>(u: Box<U>, t: T): panic("")
-fn single8<X>(x: X) -> Array<X>: [x]
-fn make9<T: Int?>() -> Array<T>: []
-fn make28<T: Status = "draft">() -> Array<T>: []
-fn get10<V, S: { value: V }>(s: S) -> V: panic("")
-fn get28<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap8 { value: Array<Int> }
-fn get38<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf8<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt8 { value: Int? }
-fn tagIn8<S in Status>(s: S) -> Box<S>: panic("")
-fn two8<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo8<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait8<T: Comparable>() -> Array<T>: []
-fn makeStruct8<T: Box<Int>>() -> Array<T>: []
-fn px8<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g8():
-  tagIn8("draft")
+  const s: Status = "draft"
+  tag(s)
 
-struct Item9 { value: Int }
-fn first9<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag9<T: Status>(s: T) -> Box<T>: panic("")
-fn pick9<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast9<U, T: U>(t: T) -> U: panic("")
-fn hold9<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter9<U, T: U>(u: Box<U>, t: T): panic("")
-fn single9<X>(x: X) -> Array<X>: [x]
-fn make10<T: Int?>() -> Array<T>: []
-fn make29<T: Status = "draft">() -> Array<T>: []
-fn get11<V, S: { value: V }>(s: S) -> V: panic("")
-fn get29<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap9 { value: Array<Int> }
-fn get39<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf9<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt9 { value: Int? }
-fn tagIn9<S in Status>(s: S) -> Box<S>: panic("")
-fn two9<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo9<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait9<T: Comparable>() -> Array<T>: []
-fn makeStruct9<T: Box<Int>>() -> Array<T>: []
-fn px9<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g9():
-  const b: Box<Status> = tag9("draft")
+  tagIn("draft")
 
-struct Item10 { value: Int }
-fn first10<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag10<T: Status>(s: T) -> Box<T>: panic("")
-fn pick10<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast10<U, T: U>(t: T) -> U: panic("")
-fn hold10<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter10<U, T: U>(u: Box<U>, t: T): panic("")
-fn single10<X>(x: X) -> Array<X>: [x]
-fn make11<T: Int?>() -> Array<T>: []
-fn make210<T: Status = "draft">() -> Array<T>: []
-fn get12<V, S: { value: V }>(s: S) -> V: panic("")
-fn get210<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap10 { value: Array<Int> }
-fn get310<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf10<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt10 { value: Int? }
-fn tagIn10<S in Status>(s: S) -> Box<S>: panic("")
-fn two10<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo10<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait10<T: Comparable>() -> Array<T>: []
-fn makeStruct10<T: Box<Int>>() -> Array<T>: []
-fn px10<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g10():
-  upcast10("draft")
+  upcast("draft")
 
 # settles on the bound for two literals
-struct Item11 { value: Int }
-fn first11<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag11<T: Status>(s: T) -> Box<T>: panic("")
-fn pick11<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast11<U, T: U>(t: T) -> U: panic("")
-fn hold11<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter11<U, T: U>(u: Box<U>, t: T): panic("")
-fn single11<X>(x: X) -> Array<X>: [x]
-fn make12<T: Int?>() -> Array<T>: []
-fn make211<T: Status = "draft">() -> Array<T>: []
-fn get13<V, S: { value: V }>(s: S) -> V: panic("")
-fn get211<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap11 { value: Array<Int> }
-fn get311<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf11<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt11 { value: Int? }
-fn tagIn11<S in Status>(s: S) -> Box<S>: panic("")
-fn two11<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo11<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait11<T: Comparable>() -> Array<T>: []
-fn makeStruct11<T: Box<Int>>() -> Array<T>: []
-fn px11<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g11():
-  const p = pick11("draft", "sent")
+  const p = pick("draft", "sent")
   const q: Status = p
 
 # never refuses an argument: a value outside the bound fails the condition
-struct Item12 { value: Int }
-fn first12<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag12<T: Status>(s: T) -> Box<T>: panic("")
-fn pick12<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast12<U, T: U>(t: T) -> U: panic("")
-fn hold12<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter12<U, T: U>(u: Box<U>, t: T): panic("")
-fn single12<X>(x: X) -> Array<X>: [x]
-fn make13<T: Int?>() -> Array<T>: []
-fn make212<T: Status = "draft">() -> Array<T>: []
-fn get14<V, S: { value: V }>(s: S) -> V: panic("")
-fn get212<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap12 { value: Array<Int> }
-fn get312<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf12<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt12 { value: Int? }
-fn tagIn12<S in Status>(s: S) -> Box<S>: panic("")
-fn two12<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo12<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait12<T: Comparable>() -> Array<T>: []
-fn makeStruct12<T: Box<Int>>() -> Array<T>: []
-fn px12<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g12():
-  const a = tag12(1)
-  #~^ 5134 `tag12(1)`
+  const a = tag(1)
+  #~^ 5134 `tag(1)`
 
 # bounds both parameters of `T within U`
-struct Item13 { value: Int }
-fn first13<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag13<T: Status>(s: T) -> Box<T>: panic("")
-fn pick13<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast13<U, T: U>(t: T) -> U: panic("")
-fn hold13<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter13<U, T: U>(u: Box<U>, t: T): panic("")
-fn single13<X>(x: X) -> Array<X>: [x]
-fn make14<T: Int?>() -> Array<T>: []
-fn make213<T: Status = "draft">() -> Array<T>: []
-fn get15<V, S: { value: V }>(s: S) -> V: panic("")
-fn get213<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap13 { value: Array<Int> }
-fn get313<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf13<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt13 { value: Int? }
-fn tagIn13<S in Status>(s: S) -> Box<S>: panic("")
-fn two13<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo13<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait13<T: Comparable>() -> Array<T>: []
-fn makeStruct13<T: Box<Int>>() -> Array<T>: []
-fn px13<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g13():
-  const u = upcast13(1)
+  const u = upcast(1)
   const i: Int = u
 
-struct Item14 { value: Int }
-fn first14<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag14<T: Status>(s: T) -> Box<T>: panic("")
-fn pick14<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast14<U, T: U>(t: T) -> U: panic("")
-fn hold14<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter14<U, T: U>(u: Box<U>, t: T): panic("")
-fn single14<X>(x: X) -> Array<X>: [x]
-fn make15<T: Int?>() -> Array<T>: []
-fn make214<T: Status = "draft">() -> Array<T>: []
-fn get16<V, S: { value: V }>(s: S) -> V: panic("")
-fn get214<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap14 { value: Array<Int> }
-fn get314<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf14<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt14 { value: Int? }
-fn tagIn14<S in Status>(s: S) -> Box<S>: panic("")
-fn two14<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo14<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait14<T: Comparable>() -> Array<T>: []
-fn makeStruct14<T: Box<Int>>() -> Array<T>: []
-fn px14<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g14():
-  const s: Status = upcast14("draft")
+  const s: Status = upcast("draft")
 
 # settles on a struct type a declared struct is given for, converting it (§8.5)
-struct Item15 { value: Int }
-fn first15<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag15<T: Status>(s: T) -> Box<T>: panic("")
-fn pick15<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast15<U, T: U>(t: T) -> U: panic("")
-fn hold15<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter15<U, T: U>(u: Box<U>, t: T): panic("")
-fn single15<X>(x: X) -> Array<X>: [x]
-fn make16<T: Int?>() -> Array<T>: []
-fn make215<T: Status = "draft">() -> Array<T>: []
-fn get17<V, S: { value: V }>(s: S) -> V: panic("")
-fn get215<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap15 { value: Array<Int> }
-fn get315<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf15<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt15 { value: Int? }
-fn tagIn15<S in Status>(s: S) -> Box<S>: panic("")
-fn two15<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo15<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait15<T: Comparable>() -> Array<T>: []
-fn makeStruct15<T: Box<Int>>() -> Array<T>: []
-fn px15<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g15():
-  const p = px15(Pixel{x: 1, y: 2})
+  const p = px(Pixel{x: 1, y: 2})
   const q: struct { x: Int, y: Int } = p
 
-struct Item16 { value: Int }
-fn first16<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag16<T: Status>(s: T) -> Box<T>: panic("")
-fn pick16<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast16<U, T: U>(t: T) -> U: panic("")
-fn hold16<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter16<U, T: U>(u: Box<U>, t: T): panic("")
-fn single16<X>(x: X) -> Array<X>: [x]
-fn make17<T: Int?>() -> Array<T>: []
-fn make216<T: Status = "draft">() -> Array<T>: []
-fn get18<V, S: { value: V }>(s: S) -> V: panic("")
-fn get216<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap16 { value: Array<Int> }
-fn get316<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf16<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt16 { value: Int? }
-fn tagIn16<S in Status>(s: S) -> Box<S>: panic("")
-fn two16<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo16<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait16<T: Comparable>() -> Array<T>: []
-fn makeStruct16<T: Box<Int>>() -> Array<T>: []
-fn px16<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g16():
-  const p = px16(struct { x: 1, y: 2 })
+  const p = px(struct { x: 1, y: 2 })
 
 # feeds an entry’s variable from its subject
-struct Item17 { value: Int }
-fn first17<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag17<T: Status>(s: T) -> Box<T>: panic("")
-fn pick17<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast17<U, T: U>(t: T) -> U: panic("")
-fn hold17<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter17<U, T: U>(u: Box<U>, t: T): panic("")
-fn single17<X>(x: X) -> Array<X>: [x]
-fn make18<T: Int?>() -> Array<T>: []
-fn make217<T: Status = "draft">() -> Array<T>: []
-fn get19<V, S: { value: V }>(s: S) -> V: panic("")
-fn get217<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap17 { value: Array<Int> }
-fn get317<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf17<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt17 { value: Int? }
-fn tagIn17<S in Status>(s: S) -> Box<S>: panic("")
-fn two17<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo17<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait17<T: Comparable>() -> Array<T>: []
-fn makeStruct17<T: Box<Int>>() -> Array<T>: []
-fn px17<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g17():
-  const v = get19(Item17{value: 1})
+  const v = get(Item{value: 1})
   const i: Int = v
 
-struct Item18 { value: Int }
-fn first18<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag18<T: Status>(s: T) -> Box<T>: panic("")
-fn pick18<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast18<U, T: U>(t: T) -> U: panic("")
-fn hold18<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter18<U, T: U>(u: Box<U>, t: T): panic("")
-fn single18<X>(x: X) -> Array<X>: [x]
-fn make19<T: Int?>() -> Array<T>: []
-fn make218<T: Status = "draft">() -> Array<T>: []
-fn get20<V, S: { value: V }>(s: S) -> V: panic("")
-fn get218<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap18 { value: Array<Int> }
-fn get318<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf18<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt18 { value: Int? }
-fn tagIn18<S in Status>(s: S) -> Box<S>: panic("")
-fn two18<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo18<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait18<T: Comparable>() -> Array<T>: []
-fn makeStruct18<T: Box<Int>>() -> Array<T>: []
-fn px18<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g18():
-  const v = get218(Item18{value: 1})
+  const v = get2(Item{value: 1})
   const i: Int = v
 
 # matches an entry’s type against its field’s, as a parameter’s against an argument’s (decision 36)
-struct Item19 { value: Int }
-fn first19<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag19<T: Status>(s: T) -> Box<T>: panic("")
-fn pick19<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast19<U, T: U>(t: T) -> U: panic("")
-fn hold19<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter19<U, T: U>(u: Box<U>, t: T): panic("")
-fn single19<X>(x: X) -> Array<X>: [x]
-fn make20<T: Int?>() -> Array<T>: []
-fn make219<T: Status = "draft">() -> Array<T>: []
-fn get21<V, S: { value: V }>(s: S) -> V: panic("")
-fn get219<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap19 { value: Array<Int> }
-fn get319<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf19<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt19 { value: Int? }
-fn tagIn19<S in Status>(s: S) -> Box<S>: panic("")
-fn two19<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo19<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait19<T: Comparable>() -> Array<T>: []
-fn makeStruct19<T: Box<Int>>() -> Array<T>: []
-fn px19<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g19():
-  const v = get319(Wrap19{value: [1]})
+  const v = get3(Wrap{value: [1]})
   const i: Int = v
 
-struct Item20 { value: Int }
-fn first20<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag20<T: Status>(s: T) -> Box<T>: panic("")
-fn pick20<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast20<U, T: U>(t: T) -> U: panic("")
-fn hold20<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter20<U, T: U>(u: Box<U>, t: T): panic("")
-fn single20<X>(x: X) -> Array<X>: [x]
-fn make21<T: Int?>() -> Array<T>: []
-fn make220<T: Status = "draft">() -> Array<T>: []
-fn get30<V, S: { value: V }>(s: S) -> V: panic("")
-fn get220<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap20 { value: Array<Int> }
-fn get320<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf20<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt20 { value: Int? }
-fn tagIn20<S in Status>(s: S) -> Box<S>: panic("")
-fn two20<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo20<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait20<T: Comparable>() -> Array<T>: []
-fn makeStruct20<T: Box<Int>>() -> Array<T>: []
-fn px20<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g20():
-  const v = get320(Wrap20{value: [1]})
+  const v = get3(Wrap{value: [1]})
   const s: String = v
   #~^ 5001 `v`
 
 # matches a `within` type holding another parameter against the argument alike
-struct Item21 { value: Int }
-fn first21<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag21<T: Status>(s: T) -> Box<T>: panic("")
-fn pick21<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast21<U, T: U>(t: T) -> U: panic("")
-fn hold21<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter21<U, T: U>(u: Box<U>, t: T): panic("")
-fn single21<X>(x: X) -> Array<X>: [x]
-fn make30<T: Int?>() -> Array<T>: []
-fn make221<T: Status = "draft">() -> Array<T>: []
-fn get31<V, S: { value: V }>(s: S) -> V: panic("")
-fn get221<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap21 { value: Array<Int> }
-fn get321<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf21<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt21 { value: Int? }
-fn tagIn21<S in Status>(s: S) -> Box<S>: panic("")
-fn two21<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo21<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait21<T: Comparable>() -> Array<T>: []
-fn makeStruct21<T: Box<Int>>() -> Array<T>: []
-fn px21<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g21():
-  const v = firstOf21([1])
+  const v = firstOf([1])
   const i: Int = v
 
 # asks for the type argument
-struct Item22 { value: Int }
-fn first22<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag22<T: Status>(s: T) -> Box<T>: panic("")
-fn pick22<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast22<U, T: U>(t: T) -> U: panic("")
-fn hold22<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter22<U, T: U>(u: Box<U>, t: T): panic("")
-fn single22<X>(x: X) -> Array<X>: [x]
-fn make31<T: Int?>() -> Array<T>: []
-fn make222<T: Status = "draft">() -> Array<T>: []
-fn get40<V, S: { value: V }>(s: S) -> V: panic("")
-fn get222<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap22 { value: Array<Int> }
-fn get322<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf22<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt22 { value: Int? }
-fn tagIn22<S in Status>(s: S) -> Box<S>: panic("")
-fn two22<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo22<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait22<T: Comparable>() -> Array<T>: []
-fn makeStruct22<T: Box<Int>>() -> Array<T>: []
-fn px22<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g22():
-  make31()
-  #~^ 5100 `make31()`
+  make()
+  #~^ 5100 `make()`
 
 # takes the expected type, or the default
-struct Item23 { value: Int }
-fn first23<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag23<T: Status>(s: T) -> Box<T>: panic("")
-fn pick23<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast23<U, T: U>(t: T) -> U: panic("")
-fn hold23<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter23<U, T: U>(u: Box<U>, t: T): panic("")
-fn single23<X>(x: X) -> Array<X>: [x]
-fn make32<T: Int?>() -> Array<T>: []
-fn make223<T: Status = "draft">() -> Array<T>: []
-fn get41<V, S: { value: V }>(s: S) -> V: panic("")
-fn get223<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap23 { value: Array<Int> }
-fn get323<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf23<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt23 { value: Int? }
-fn tagIn23<S in Status>(s: S) -> Box<S>: panic("")
-fn two23<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo23<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait23<T: Comparable>() -> Array<T>: []
-fn makeStruct23<T: Box<Int>>() -> Array<T>: []
-fn px23<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g23():
-  const xs: Array<Int?> = make32()
+  const xs: Array<Int?> = make()
 
-struct Item24 { value: Int }
-fn first24<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag24<T: Status>(s: T) -> Box<T>: panic("")
-fn pick24<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast24<U, T: U>(t: T) -> U: panic("")
-fn hold24<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter24<U, T: U>(u: Box<U>, t: T): panic("")
-fn single24<X>(x: X) -> Array<X>: [x]
-fn make33<T: Int?>() -> Array<T>: []
-fn make224<T: Status = "draft">() -> Array<T>: []
-fn get42<V, S: { value: V }>(s: S) -> V: panic("")
-fn get224<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap24 { value: Array<Int> }
-fn get324<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf24<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt24 { value: Int? }
-fn tagIn24<S in Status>(s: S) -> Box<S>: panic("")
-fn two24<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo24<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait24<T: Comparable>() -> Array<T>: []
-fn makeStruct24<T: Box<Int>>() -> Array<T>: []
-fn px24<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g24():
-  const m = make224()
+  const m = make2()
   const n: Array<"draft"> = m
 
 # where the type itself fails a condition
-fn max<X: Comparable>(xs: Array<X>) -> X?: none
 fn top<T: Int>(xs: Array<T>) -> Int?: max(xs)
 
 # never reads a trait into a `within` bound
-fn max2<X: Comparable>(xs: Array<X>) -> X?: none
-fn bad<T: Point>(xs: Array<T>): max2(xs)
-#~^ 5841 `Point` #~^ 5101 `max2(xs)`
+fn bad<T: Point>(xs: Array<T>): max(xs)
+#~^ 5841 `Point` #~^ 5101 `max(xs)`
 
 # keeps the literal under `in`, as the table’s closing sentence has it
-struct Item25 { value: Int }
-fn first25<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag25<T: Status>(s: T) -> Box<T>: panic("")
-fn pick25<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast25<U, T: U>(t: T) -> U: panic("")
-fn hold25<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter25<U, T: U>(u: Box<U>, t: T): panic("")
-fn single25<X>(x: X) -> Array<X>: [x]
-fn make34<T: Int?>() -> Array<T>: []
-fn make225<T: Status = "draft">() -> Array<T>: []
-fn get43<V, S: { value: V }>(s: S) -> V: panic("")
-fn get225<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap25 { value: Array<Int> }
-fn get325<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf25<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt25 { value: Int? }
-fn tagIn25<S in Status>(s: S) -> Box<S>: panic("")
-fn two25<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo25<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait25<T: Comparable>() -> Array<T>: []
-fn makeStruct25<T: Box<Int>>() -> Array<T>: []
-fn px25<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g25():
-  const b = tagIn25("draft")
+  const b = tagIn("draft")
   const c: Box<"draft"> = b
 
 # joins a literal and a `None` below the bound `Int?`
-struct Item26 { value: Int }
-fn first26<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag26<T: Status>(s: T) -> Box<T>: panic("")
-fn pick26<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast26<U, T: U>(t: T) -> U: panic("")
-fn hold26<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter26<U, T: U>(u: Box<U>, t: T): panic("")
-fn single26<X>(x: X) -> Array<X>: [x]
-fn make35<T: Int?>() -> Array<T>: []
-fn make226<T: Status = "draft">() -> Array<T>: []
-fn get44<V, S: { value: V }>(s: S) -> V: panic("")
-fn get226<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap26 { value: Array<Int> }
-fn get326<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf26<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt26 { value: Int? }
-fn tagIn26<S in Status>(s: S) -> Box<S>: panic("")
-fn two26<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo26<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait26<T: Comparable>() -> Array<T>: []
-fn makeStruct26<T: Box<Int>>() -> Array<T>: []
-fn px26<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g26():
-  const v = two26(1, none)
+  const v = two(1, none)
   const i: Int? = v
 
-struct Item27 { value: Int }
-fn first27<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag27<T: Status>(s: T) -> Box<T>: panic("")
-fn pick27<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast27<U, T: U>(t: T) -> U: panic("")
-fn hold27<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter27<U, T: U>(u: Box<U>, t: T): panic("")
-fn single27<X>(x: X) -> Array<X>: [x]
-fn make36<T: Int?>() -> Array<T>: []
-fn make227<T: Status = "draft">() -> Array<T>: []
-fn get45<V, S: { value: V }>(s: S) -> V: panic("")
-fn get227<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap27 { value: Array<Int> }
-fn get327<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf27<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt27 { value: Int? }
-fn tagIn27<S in Status>(s: S) -> Box<S>: panic("")
-fn two27<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo27<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait27<T: Comparable>() -> Array<T>: []
-fn makeStruct27<T: Box<Int>>() -> Array<T>: []
-fn px27<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g27():
-  const v = two27(1, none)
+  const v = two(1, none)
   const i: Int = v
   #~^ 5001 `v`
 
 # gives an entry’s variable a lower bound, or both bounds under `exactly`
-struct Item28 { value: Int }
-fn first28<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag28<T: Status>(s: T) -> Box<T>: panic("")
-fn pick28<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast28<U, T: U>(t: T) -> U: panic("")
-fn hold28<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter28<U, T: U>(u: Box<U>, t: T): panic("")
-fn single28<X>(x: X) -> Array<X>: [x]
-fn make37<T: Int?>() -> Array<T>: []
-fn make228<T: Status = "draft">() -> Array<T>: []
-fn get46<V, S: { value: V }>(s: S) -> V: panic("")
-fn get228<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap28 { value: Array<Int> }
-fn get328<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf28<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt28 { value: Int? }
-fn tagIn28<S in Status>(s: S) -> Box<S>: panic("")
-fn two28<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo28<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait28<T: Comparable>() -> Array<T>: []
-fn makeStruct28<T: Box<Int>>() -> Array<T>: []
-fn px28<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g28():
-  const v = get46(Opt28{value: 1})
+  const v = get(Opt{value: 1})
   const i: Int? = v
 
-struct Item29 { value: Int }
-fn first29<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag29<T: Status>(s: T) -> Box<T>: panic("")
-fn pick29<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast29<U, T: U>(t: T) -> U: panic("")
-fn hold29<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter29<U, T: U>(u: Box<U>, t: T): panic("")
-fn single29<X>(x: X) -> Array<X>: [x]
-fn make38<T: Int?>() -> Array<T>: []
-fn make229<T: Status = "draft">() -> Array<T>: []
-fn get47<V, S: { value: V }>(s: S) -> V: panic("")
-fn get229<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap29 { value: Array<Int> }
-fn get329<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf29<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt29 { value: Int? }
-fn tagIn29<S in Status>(s: S) -> Box<S>: panic("")
-fn two29<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo29<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait29<T: Comparable>() -> Array<T>: []
-fn makeStruct29<T: Box<Int>>() -> Array<T>: []
-fn px29<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g29():
-  const v = get229(Opt29{value: 1})
+  const v = get2(Opt{value: 1})
   const i: Int? = v
 
-struct Item30 { value: Int }
-fn first30<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag30<T: Status>(s: T) -> Box<T>: panic("")
-fn pick30<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast30<U, T: U>(t: T) -> U: panic("")
-fn hold30<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter30<U, T: U>(u: Box<U>, t: T): panic("")
-fn single30<X>(x: X) -> Array<X>: [x]
-fn make39<T: Int?>() -> Array<T>: []
-fn make230<T: Status = "draft">() -> Array<T>: []
-fn get48<V, S: { value: V }>(s: S) -> V: panic("")
-fn get230<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap30 { value: Array<Int> }
-fn get330<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf30<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt30 { value: Int? }
-fn tagIn30<S in Status>(s: S) -> Box<S>: panic("")
-fn two30<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo30<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait30<T: Comparable>() -> Array<T>: []
-fn makeStruct30<T: Box<Int>>() -> Array<T>: []
-fn px30<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g30():
-  const v = get48(Opt30{value: 1})
+  const v = get(Opt{value: 1})
   const i: Int = v
   #~^ 5001 `v`
 
-struct Item31 { value: Int }
-fn first31<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag31<T: Status>(s: T) -> Box<T>: panic("")
-fn pick31<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast31<U, T: U>(t: T) -> U: panic("")
-fn hold31<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter31<U, T: U>(u: Box<U>, t: T): panic("")
-fn single31<X>(x: X) -> Array<X>: [x]
-fn make40<T: Int?>() -> Array<T>: []
-fn make231<T: Status = "draft">() -> Array<T>: []
-fn get49<V, S: { value: V }>(s: S) -> V: panic("")
-fn get231<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap31 { value: Array<Int> }
-fn get331<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf31<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt31 { value: Int? }
-fn tagIn31<S in Status>(s: S) -> Box<S>: panic("")
-fn two31<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo31<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait31<T: Comparable>() -> Array<T>: []
-fn makeStruct31<T: Box<Int>>() -> Array<T>: []
-fn px31<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g31():
-  const v = get231(Opt31{value: 1})
+  const v = get2(Opt{value: 1})
   const i: Int = v
   #~^ 5001 `v`
 
 # relates two parameters by `within` both ways, whichever the call fills
-struct Item32 { value: Int }
-fn first32<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag32<T: Status>(s: T) -> Box<T>: panic("")
-fn pick32<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast32<U, T: U>(t: T) -> U: panic("")
-fn hold32<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter32<U, T: U>(u: Box<U>, t: T): panic("")
-fn single32<X>(x: X) -> Array<X>: [x]
-fn make41<T: Int?>() -> Array<T>: []
-fn make232<T: Status = "draft">() -> Array<T>: []
-fn get50<V, S: { value: V }>(s: S) -> V: panic("")
-fn get232<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap32 { value: Array<Int> }
-fn get332<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf32<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt32 { value: Int? }
-fn tagIn32<S in Status>(s: S) -> Box<S>: panic("")
-fn two32<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo32<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait32<T: Comparable>() -> Array<T>: []
-fn makeStruct32<T: Box<Int>>() -> Array<T>: []
-fn px32<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g32():
-  const r = lo32(1, 2)
+  const r = lo(1, 2)
   const i: Int = r
 
 # takes the expected type into `U` of `T within U`
-struct Item33 { value: Int }
-fn first33<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag33<T: Status>(s: T) -> Box<T>: panic("")
-fn pick33<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast33<U, T: U>(t: T) -> U: panic("")
-fn hold33<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter33<U, T: U>(u: Box<U>, t: T): panic("")
-fn single33<X>(x: X) -> Array<X>: [x]
-fn make42<T: Int?>() -> Array<T>: []
-fn make233<T: Status = "draft">() -> Array<T>: []
-fn get51<V, S: { value: V }>(s: S) -> V: panic("")
-fn get233<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap33 { value: Array<Int> }
-fn get333<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf33<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt33 { value: Int? }
-fn tagIn33<S in Status>(s: S) -> Box<S>: panic("")
-fn two33<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo33<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait33<T: Comparable>() -> Array<T>: []
-fn makeStruct33<T: Box<Int>>() -> Array<T>: []
-fn px33<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g33():
-  const u: Int? = upcast33(1)
+  const u: Int? = upcast(1)
 
-struct Item34 { value: Int }
-fn first34<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag34<T: Status>(s: T) -> Box<T>: panic("")
-fn pick34<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast34<U, T: U>(t: T) -> U: panic("")
-fn hold34<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter34<U, T: U>(u: Box<U>, t: T): panic("")
-fn single34<X>(x: X) -> Array<X>: [x]
-fn make43<T: Int?>() -> Array<T>: []
-fn make234<T: Status = "draft">() -> Array<T>: []
-fn get52<V, S: { value: V }>(s: S) -> V: panic("")
-fn get234<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap34 { value: Array<Int> }
-fn get334<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf34<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt34 { value: Int? }
-fn tagIn34<S in Status>(s: S) -> Box<S>: panic("")
-fn two34<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo34<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait34<T: Comparable>() -> Array<T>: []
-fn makeStruct34<T: Box<Int>>() -> Array<T>: []
-fn px34<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g34():
-  const u: String = upcast34(1)
-  #~^ 5001 `upcast34(1)`
+  const u: String = upcast(1)
+  #~^ 5001 `upcast(1)`
 
 # adds no bound for a trait, and a struct bound is only its own
-struct Item35 { value: Int }
-fn first35<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag35<T: Status>(s: T) -> Box<T>: panic("")
-fn pick35<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast35<U, T: U>(t: T) -> U: panic("")
-fn hold35<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter35<U, T: U>(u: Box<U>, t: T): panic("")
-fn single35<X>(x: X) -> Array<X>: [x]
-fn make44<T: Int?>() -> Array<T>: []
-fn make235<T: Status = "draft">() -> Array<T>: []
-fn get53<V, S: { value: V }>(s: S) -> V: panic("")
-fn get235<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap35 { value: Array<Int> }
-fn get335<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf35<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt35 { value: Int? }
-fn tagIn35<S in Status>(s: S) -> Box<S>: panic("")
-fn two35<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo35<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait35<T: Comparable>() -> Array<T>: []
-fn makeStruct35<T: Box<Int>>() -> Array<T>: []
-fn px35<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g35():
-  makeTrait35()
-  #~^ 5100 `makeTrait35()`
+  makeTrait()
+  #~^ 5100 `makeTrait()`
 
-struct Item36 { value: Int }
-fn first36<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag36<T: Status>(s: T) -> Box<T>: panic("")
-fn pick36<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast36<U, T: U>(t: T) -> U: panic("")
-fn hold36<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter36<U, T: U>(u: Box<U>, t: T): panic("")
-fn single36<X>(x: X) -> Array<X>: [x]
-fn make45<T: Int?>() -> Array<T>: []
-fn make236<T: Status = "draft">() -> Array<T>: []
-fn get54<V, S: { value: V }>(s: S) -> V: panic("")
-fn get236<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap36 { value: Array<Int> }
-fn get336<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf36<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt36 { value: Int? }
-fn tagIn36<S in Status>(s: S) -> Box<S>: panic("")
-fn two36<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo36<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait36<T: Comparable>() -> Array<T>: []
-fn makeStruct36<T: Box<Int>>() -> Array<T>: []
-fn px36<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g36():
-  makeStruct36()
-  #~^ 5100 `makeStruct36()`
+  makeStruct()
+  #~^ 5100 `makeStruct()`
 
 # keeps the expected type an advice: a clashing one reports at the value
-struct Item37 { value: Int }
-fn first37<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag37<T: Status>(s: T) -> Box<T>: panic("")
-fn pick37<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast37<U, T: U>(t: T) -> U: panic("")
-fn hold37<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter37<U, T: U>(u: Box<U>, t: T): panic("")
-fn single37<X>(x: X) -> Array<X>: [x]
-fn make46<T: Int?>() -> Array<T>: []
-fn make237<T: Status = "draft">() -> Array<T>: []
-fn get55<V, S: { value: V }>(s: S) -> V: panic("")
-fn get237<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap37 { value: Array<Int> }
-fn get337<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf37<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt37 { value: Int? }
-fn tagIn37<S in Status>(s: S) -> Box<S>: panic("")
-fn two37<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo37<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait37<T: Comparable>() -> Array<T>: []
-fn makeStruct37<T: Box<Int>>() -> Array<T>: []
-fn px37<T: struct { x: Int, y: Int }>(p: T) -> T: p
-fn g37():
-  const b: Box<Status> = tag37("draft")
 
-struct Item38 { value: Int }
-fn first38<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag38<T: Status>(s: T) -> Box<T>: panic("")
-fn pick38<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast38<U, T: U>(t: T) -> U: panic("")
-fn hold38<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter38<U, T: U>(u: Box<U>, t: T): panic("")
-fn single38<X>(x: X) -> Array<X>: [x]
-fn make47<T: Int?>() -> Array<T>: []
-fn make238<T: Status = "draft">() -> Array<T>: []
-fn get56<V, S: { value: V }>(s: S) -> V: panic("")
-fn get238<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap38 { value: Array<Int> }
-fn get338<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf38<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt38 { value: Int? }
-fn tagIn38<S in Status>(s: S) -> Box<S>: panic("")
-fn two38<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo38<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait38<T: Comparable>() -> Array<T>: []
-fn makeStruct38<T: Box<Int>>() -> Array<T>: []
-fn px38<T: struct { x: Int, y: Int }>(p: T) -> T: p
-fn g38():
-  const n: Array<String> = make47()
-  #~^ 5001 `make47()`
+fn g37():
+  const n: Array<String> = make()
+  #~^ 5001 `make()`
 
 # refuses nothing at an argument: the condition judges the settled call
-struct Item39 { value: Int }
-fn first39<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag39<T: Status>(s: T) -> Box<T>: panic("")
-fn pick39<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast39<U, T: U>(t: T) -> U: panic("")
-fn hold39<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter39<U, T: U>(u: Box<U>, t: T): panic("")
-fn single39<X>(x: X) -> Array<X>: [x]
-fn make48<T: Int?>() -> Array<T>: []
-fn make239<T: Status = "draft">() -> Array<T>: []
-fn get57<V, S: { value: V }>(s: S) -> V: panic("")
-fn get239<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap39 { value: Array<Int> }
-fn get339<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf39<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt39 { value: Int? }
-fn tagIn39<S in Status>(s: S) -> Box<S>: panic("")
-fn two39<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo39<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait39<T: Comparable>() -> Array<T>: []
-fn makeStruct39<T: Box<Int>>() -> Array<T>: []
-fn px39<T: struct { x: Int, y: Int }>(p: T) -> T: p
+fn g38():
+  const a = first(["a"])
+  #~^ 5134 `first(["a"])`
+
 fn g39():
-  const a = first39(["a"])
-  #~^ 5134 `first39(["a"])`
+  const b = pick("draft", "zzz")
+  #~^ 5134 `pick("draft", "zzz")`
 
-struct Item40 { value: Int }
-fn first40<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag40<T: Status>(s: T) -> Box<T>: panic("")
-fn pick40<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast40<U, T: U>(t: T) -> U: panic("")
-fn hold40<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter40<U, T: U>(u: Box<U>, t: T): panic("")
-fn single40<X>(x: X) -> Array<X>: [x]
-fn make49<T: Int?>() -> Array<T>: []
-fn make240<T: Status = "draft">() -> Array<T>: []
-fn get58<V, S: { value: V }>(s: S) -> V: panic("")
-fn get240<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap40 { value: Array<Int> }
-fn get340<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf40<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt40 { value: Int? }
-fn tagIn40<S in Status>(s: S) -> Box<S>: panic("")
-fn two40<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo40<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait40<T: Comparable>() -> Array<T>: []
-fn makeStruct40<T: Box<Int>>() -> Array<T>: []
-fn px40<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g40():
-  const b = pick40("draft", "zzz")
-  #~^ 5134 `pick40("draft", "zzz")`
+  const v = get(Label{title: "a"})
+  #~^ 5134 `get(Label{title: "a"})`
 
-struct Item41 { value: Int }
-fn first41<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag41<T: Status>(s: T) -> Box<T>: panic("")
-fn pick41<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast41<U, T: U>(t: T) -> U: panic("")
-fn hold41<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter41<U, T: U>(u: Box<U>, t: T): panic("")
-fn single41<X>(x: X) -> Array<X>: [x]
-fn make50<T: Int?>() -> Array<T>: []
-fn make241<T: Status = "draft">() -> Array<T>: []
-fn get59<V, S: { value: V }>(s: S) -> V: panic("")
-fn get241<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap41 { value: Array<Int> }
-fn get341<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf41<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt41 { value: Int? }
-fn tagIn41<S in Status>(s: S) -> Box<S>: panic("")
-fn two41<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo41<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait41<T: Comparable>() -> Array<T>: []
-fn makeStruct41<T: Box<Int>>() -> Array<T>: []
-fn px41<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g41():
-  const v = get59(Label{title: "a"})
-  #~^ 5134 `get59(Label{title: "a"})`
+  const v = get3(Item{value: 1})
+  #~^ 5134 `get3(Item{value: 1})`
 
-struct Item42 { value: Int }
-fn first42<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag42<T: Status>(s: T) -> Box<T>: panic("")
-fn pick42<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast42<U, T: U>(t: T) -> U: panic("")
-fn hold42<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter42<U, T: U>(u: Box<U>, t: T): panic("")
-fn single42<X>(x: X) -> Array<X>: [x]
-fn make51<T: Int?>() -> Array<T>: []
-fn make242<T: Status = "draft">() -> Array<T>: []
-fn get60<V, S: { value: V }>(s: S) -> V: panic("")
-fn get242<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap42 { value: Array<Int> }
-fn get342<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf42<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt42 { value: Int? }
-fn tagIn42<S in Status>(s: S) -> Box<S>: panic("")
-fn two42<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo42<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait42<T: Comparable>() -> Array<T>: []
-fn makeStruct42<T: Box<Int>>() -> Array<T>: []
-fn px42<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g42():
-  const v = get342(Item42{value: 1})
-  #~^ 5134 `get342(Item42{value: 1})`
+  hold("x", Box{v: 1})
+  #~^ 5134 `hold("x", Box{v: 1})`
 
-struct Item43 { value: Int }
-fn first43<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag43<T: Status>(s: T) -> Box<T>: panic("")
-fn pick43<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast43<U, T: U>(t: T) -> U: panic("")
-fn hold43<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter43<U, T: U>(u: Box<U>, t: T): panic("")
-fn single43<X>(x: X) -> Array<X>: [x]
-fn make52<T: Int?>() -> Array<T>: []
-fn make243<T: Status = "draft">() -> Array<T>: []
-fn get61<V, S: { value: V }>(s: S) -> V: panic("")
-fn get243<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap43 { value: Array<Int> }
-fn get343<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf43<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt43 { value: Int? }
-fn tagIn43<S in Status>(s: S) -> Box<S>: panic("")
-fn two43<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo43<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait43<T: Comparable>() -> Array<T>: []
-fn makeStruct43<T: Box<Int>>() -> Array<T>: []
-fn px43<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g43():
-  hold43("x", Box{v: 1})
-  #~^ 5134 `hold43("x", Box{v: 1})`
+  holdAfter(Box{v: 1}, "x")
+  #~^ 5134 `holdAfter(Box{v: 1}, "x")`
 
-struct Item44 { value: Int }
-fn first44<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag44<T: Status>(s: T) -> Box<T>: panic("")
-fn pick44<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast44<U, T: U>(t: T) -> U: panic("")
-fn hold44<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter44<U, T: U>(u: Box<U>, t: T): panic("")
-fn single44<X>(x: X) -> Array<X>: [x]
-fn make53<T: Int?>() -> Array<T>: []
-fn make244<T: Status = "draft">() -> Array<T>: []
-fn get62<V, S: { value: V }>(s: S) -> V: panic("")
-fn get244<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap44 { value: Array<Int> }
-fn get344<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf44<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt44 { value: Int? }
-fn tagIn44<S in Status>(s: S) -> Box<S>: panic("")
-fn two44<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo44<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait44<T: Comparable>() -> Array<T>: []
-fn makeStruct44<T: Box<Int>>() -> Array<T>: []
-fn px44<T: struct { x: Int, y: Int }>(p: T) -> T: p
 fn g44():
-  holdAfter44(Box{v: 1}, "x")
-  #~^ 5134 `holdAfter44(Box{v: 1}, "x")`
-
-struct Item45 { value: Int }
-fn first45<T: Int?>(xs: Array<T>) -> T: panic("")
-fn tag45<T: Status>(s: T) -> Box<T>: panic("")
-fn pick45<T: Status>(a: T, b: T) -> T: panic("")
-fn upcast45<U, T: U>(t: T) -> U: panic("")
-fn hold45<U, T: U>(t: T, u: Box<U>): panic("")
-fn holdAfter45<U, T: U>(u: Box<U>, t: T): panic("")
-fn single45<X>(x: X) -> Array<X>: [x]
-fn make54<T: Int?>() -> Array<T>: []
-fn make245<T: Status = "draft">() -> Array<T>: []
-fn get63<V, S: { value: V }>(s: S) -> V: panic("")
-fn get245<V, S: { value: exactly V }>(s: S) -> V: panic("")
-struct Wrap45 { value: Array<Int> }
-fn get345<V, S: { value: Array<V> }>(s: S) -> V: panic("")
-fn firstOf45<V, S: Array<V>>(s: S) -> V: panic("")
-struct Opt45 { value: Int? }
-fn tagIn45<S in Status>(s: S) -> Box<S>: panic("")
-fn two45<T: Int?>(a: T, b: T) -> T: panic("")
-fn lo45<T, U: T>(a: T, b: U) -> T: panic("")
-fn makeTrait45<T: Comparable>() -> Array<T>: []
-fn makeStruct45<T: Box<Int>>() -> Array<T>: []
-fn px45<T: struct { x: Int, y: Int }>(p: T) -> T: p
-fn g45():
-  hold45(single45("a"), Box{v: [1]})
-  #~^ 5134 `hold45(single45("a"), Box{v: [1]})`
+  hold(single("a"), Box{v: [1]})
+  #~^ 5134 `hold(single("a"), Box{v: [1]})`

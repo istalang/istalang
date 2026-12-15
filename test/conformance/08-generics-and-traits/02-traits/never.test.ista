@@ -3,7 +3,6 @@
 import assertEq, Suite, Test, test from '/std/testing'
 import * as json from '/std/json'
 
-
 # whose requirements take a receiver, so code generic over it checks and runs
 fn show<T: Stringable>(xs: Array<T>) -> String:
   let out = ""

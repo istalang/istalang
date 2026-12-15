@@ -2,7 +2,6 @@
 
 import assertEq, Suite, Test, test from '/std/testing'
 
-
 # allows `gives` and `takes` as ordinary identifiers outside type parameter prefixes
 struct Wrapper { takes: Int }
 fn takes(gives: Wrapper) -> Int: gives.takes

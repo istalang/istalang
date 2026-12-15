@@ -1,0 +1,25 @@
+# a witness meets a requirement as a function value fits its type (proposal 22, Rule 1)
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+# converts the items and the spread of a rest parameter a witness takes laid out wider
+trait Summed:
+  fn summed(self: Self, ...xs: Array<Int>) -> String
+struct P:
+  n: Int
+fn summed(self: P, ...xs: Array<Int | String>) -> String: xs.map(fn x: if x == 1: "one" else: "other").join(",")
+fn items<T: Summed>(t: T) -> String: t.summed(1, 2)
+fn spread<T: Summed>(t: T, xs: Array<Int>) -> String: t.summed(...xs)
+fn both<T: Summed>(t: T, xs: Array<Int>) -> String: t.summed(1, ...xs, 1)
+fn itemsAny(t: any(Summed)) -> String: t.summed(1, 2)
+fn spreadAny(t: any(Summed), xs: Array<Int>) -> String: t.summed(...xs)
+ista async fn convertsItemsAndSpreadRest() -> Array<String>:
+  [items(P{n: 1}), spread(P{n: 1}, [1, 3]), both(P{n: 1}, [3]), itemsAny(P{n: 1}), spreadAny(P{n: 1}, [1, 1])]
+
+@Suite{"a witness meets a requirement as a function value fits its type (proposal 22, Rule 1)"}
+fn suite() -> Array<Test>: [
+  test(
+    "converts the items and the spread of a rest parameter a witness takes laid out wider"
+    async fn(): assertEq(await convertsItemsAndSpreadRest(), ["one,other", "one,other", "one,other,one", "one,other", "one,one"])
+  )
+]

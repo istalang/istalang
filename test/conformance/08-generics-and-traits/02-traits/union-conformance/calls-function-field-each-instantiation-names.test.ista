@@ -2,7 +2,6 @@
 
 import assertEq, Suite, Test, test from '/std/testing'
 
-
 # calls the function of the field each instantiation names
 trait Named:
   fn name(self: Self) -> String

@@ -2,7 +2,6 @@
 
 import assertEq, Suite, Test, test from '/std/testing'
 
-
 # compiles and runs a scoped view inside a mapped case with no type arguments written
 trait View<Sc> { fn run(self: Self, sc: Sc) -> Int }
 struct Leaf<Sc> { body: fn(Sc) -> Int }

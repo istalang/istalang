@@ -2,7 +2,6 @@
 
 import assertEq, Suite, Test, test from '/std/testing'
 
-
 # meets the trait through a union holding a struct key's base
 trait Describe { fn describe(self: Self) -> String }
 fn describe(self: String | Int) -> String: "union"
