@@ -16,6 +16,7 @@ import type { Advanced, Inspection, InstanceState, LogRecord } from '../instance
 import { Refusal } from '../refusal.ts';
 import type { DurableWorld } from './durable-world.ts';
 import { hostTurn } from './host-turns.ts';
+import { restart, terminate } from './instances/recovery.ts';
 import type { Resident } from './instances/resident.ts';
 import type { PersistedStatus } from './instances/snapshot/format.ts';
 import { waitingAt } from './instances/waiting.ts';
@@ -32,7 +33,7 @@ export interface InstanceCalls {
 /** The calls a host makes on the instances of `world`. */
 export function instanceCalls(world: DurableWorld): InstanceCalls {
   const residentOf = (instance: string): Resident => {
-    const resident = world.residents.get(instance) ?? world.load(instance);
+    const resident = world.residents.held(instance);
     if (resident === undefined) {
       throw new Refusal('unknownInstance', `The store holds no instance '${instance}'.`);
     }
@@ -56,7 +57,9 @@ export function instanceCalls(world: DurableWorld): InstanceCalls {
       hostTurn(() => {
         const resident = residentOf(instance);
         const { message, trace } = panicked(resident);
-        return advanced(world, resident, () => world.terminate(resident, { message, trace }));
+        return advanced(world, resident, () =>
+          terminate(resident, { message, trace }, world.recovery),
+        );
       }),
     inspect: (instance) => inspectionOf(residentOf(instance)),
     programOf: (instance) => deployed(world, residentOf(instance).program),
@@ -74,7 +77,7 @@ function panicked(resident: Resident): Panicked {
 
 /** Runs `resident`'s failed segment again, from where it stood before it (§12). */
 function retried(world: DurableWorld, resident: Resident, status: Panicked): void {
-  world.restart(resident);
+  restart(resident, world.recovery);
   const { replay } = status;
   if (replay !== undefined) {
     resident.feed(resident.replayed(replay), status.segmentStartedAt, replay);
