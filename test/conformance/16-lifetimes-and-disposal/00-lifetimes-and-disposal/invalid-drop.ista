@@ -1,14 +1,21 @@
-# `drop x` releases `x`, which no path may use afterwards (§16), unless a `let` is assigned again
-# first: in a later statement, after a branch that dropped it, or in a loop's next pass. Only what
-# the function holds itself can be dropped: not a capture, a reference parameter or a top-level
-# constant. A drop needs an owned variable that may hold a disposable. A disposable must be used,
-# and `onExit` takes a function of nothing returning unit.
+# `drop x` releases an owned variable whose type may reach a disposable (§16), a `mut` or `esc`
+# parameter, a holder, a function value or a type parameter included; never a definitely inert
+# one, a plain parameter, a capture, a reference, a top-level constant or an expression. A use some
+# path reaches from a `drop` is an error, reported once, until a `let` is assigned again: through
+# branches, short circuits, optional chains, `match` cases, loops and comprehensions carrying a drop
+# to their next pass, `break` and `continue`. A declaration run again, a binding made afresh and a
+# branch that leaves first make it usable again; a lambda uses what it captures where it is made.
+# The rule holds over any body: a function's, a parameter default's, a field default's.
 
 shared struct Lease { size: Int }
+
 fn dispose(self: Lease): ()
+
 const limit: Lease? = none
 
 fn size(lease: Lease) -> Int: lease->size
+
+struct Point { x: Int, y: Int }
 
 fn later() -> Int:
   const lease = new Lease{size: 1}
@@ -40,12 +47,6 @@ fn reference(lease: &Lease): drop lease
 fn top(): drop limit
 #~^ 5705 `limit`
 
-ista fn unused():
-  Slot.create<Int>()
-  #~^ 5025 `Slot.create<Int>()`
-  const cleanup = onExit(fn(): 1)
-  #~^ 5001 `1`
-
 fn inert():
   const count = 1
   drop count
@@ -54,3 +55,165 @@ fn inert():
 ista fn temporary():
   drop Slot.create<Int>()
   #~^ 5713 `Slot.create<Int>()`
+
+fn dropsAnInertArray(esc x: Array<Int>): drop x
+#~^ 5705 `x`
+
+fn dropsAPlainHolderParameter(x: Holder<Never>): drop x
+#~^ 5705 `x`
+
+fn dropsAnInertFunction(esc x: inert fn()): drop x
+#~^ 5705 `x`
+
+fn discardsThenDropsAnOwnedTypeParameter<T>(esc x: T): {
+  _ = x
+  drop x
+}
+
+fn dropsAMutDisposable<T: Disposable>(mut x: T): drop x
+
+struct HoldsAHolder { holder: Holder<Never> }
+
+fn dropsAStructHoldingAHolder(esc x: HoldsAHolder): drop x
+
+fn dropsAnOwnedFunction(esc x: fn()): drop x
+
+fn assignedAgain(c: Bool):
+  let t = new Lease{size: 1}
+  drop t
+  t = new Lease{size: 1}
+  const k = size(t)
+
+fn droppedOnAPathThatReturns(c: Bool):
+  const t = new Lease{size: 1}
+  if c:
+    drop t
+    return
+  const k = size(t)
+
+fn droppedInAnotherBranch(c: Bool):
+  const t = new Lease{size: 1}
+  if c: drop t else: const k = size(t)
+
+fn declaredAgainOnEachPass():
+  for i in 0..2:
+    const t = new Lease{size: 1}
+    drop t
+
+fn assignedAgainBeforeTheNextPass(c: Bool):
+  let t = new Lease{size: 1}
+  while c:
+    drop t
+    t = new Lease{size: 1}
+
+fn capturedBeforeTheDrop():
+  const t = new Lease{size: 1}
+  const f = fn(): size(t)
+  drop t
+
+fn boundAfreshByAConditionOnEachPass():
+  let r: Result<Lease, String> = Ok(new Lease{size: 1})
+  while r is Ok(t):
+    drop t
+    r = Err("b")
+
+fn boundAfreshByABranchOnEachPass():
+  const r = Ok(new Lease{size: 1}) as Result<Lease, String>
+  for i in 0..2:
+    if r is Ok(t): drop t
+
+fn droppedTwice():
+  const t = new Lease{size: 1}
+  drop t
+  drop t
+  #~^ 5704 `t`
+
+fn droppedThroughParentheses():
+  const t = new Lease{size: 1}
+  drop (t)
+  const k = size(t)
+  #~^ 5704 `t`
+
+fn usedAfterAShortCircuitThatMayDrop(c: Bool, n: Int):
+  const t = new Lease{size: 1}
+  if c or n > 0: drop t
+  const k = size(t)
+  #~^ 5704 `t`
+
+fn usedAfterAMatchCaseThatDrops(n: Int):
+  const t = new Lease{size: 1}
+  match n:
+    case 0: drop t
+    case _: ()
+  const k = size(t)
+  #~^ 5704 `t`
+
+fn usedAfterABreakCarriesItOut(c: Bool):
+  const t = new Lease{size: 1}
+  while c:
+    drop t
+    break
+  const k = size(t)
+  #~^ 5704 `t`
+
+fn usedByALambdaMadeAfter():
+  const t = new Lease{size: 1}
+  drop t
+  const f = fn(): size(t)
+  #~^ 5704 `t`
+
+fn usedInALaterFieldOfALiteral():
+  const t = new Lease{size: 1}
+  const p = Point{y: { drop t; 1 }, x: size(t)}
+  #~^ 5704 `t`
+
+fn usedWhenAnOptionalChainMaySkipTheAssignment():
+  let t = new Lease{size: 1}
+  drop t
+  const u = none as String?
+  const k = u?.at({ t = new Lease{size: 1}; 0 })
+  const j = size(t)
+  #~^ 5704 `t`
+
+fn usedEarlyInTheNextPass(c: Bool):
+  const t = new Lease{size: 1}
+  while c:
+    const k = size(t)
+    #~^ 5704 `t`
+    drop t
+    #~^ 5704 `t`
+
+fn usedAtTheTopAfterAContinue(c: Bool, n: Int):
+  let t = new Lease{size: 1}
+  while c:
+    const k = size(t)
+    #~^ 5704 `t`
+    if n > 0:
+      drop t
+      #~^ 5704 `t`
+      continue
+    t = new Lease{size: 1}
+
+fn usedEarlyInAComprehensionsNextPass():
+  const t = new Lease{size: 1}
+  const k = [for i in 0..2: { const m = size(t); drop t; m }]
+  #~^ 5704 `t` #~^ 5704 `t`
+
+fn droppedInAFunction() -> Int: {
+  const t = new Lease{size: 1}
+  drop t
+  size(t)
+  #~^ 5704 `t`
+}
+
+
+fn droppedInAParameterDefault(
+  a: Int = { const t = new Lease{size: 1}; drop t; size(t) }
+  #~^ 5704 `t`
+) -> Int:
+  a
+
+
+struct DroppedInAFieldDefault:
+  a: Int = { const t = new Lease{size: 1}; drop t; size(t) }
+  #~^ 5704 `t`

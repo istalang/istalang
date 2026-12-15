@@ -1,5 +1,6 @@
 # The compiler warns about a `let` never reassigned or mutated (§7.1), its field reads counting as
-# no change; in a `let` declaring several names, about each name never changed.
+# no change, in any body: a function's, a parameter default's, a field default's; in a `let`
+# declaring several names, about each name never changed.
 
 struct Point { x: Int, y: Int }
 
@@ -12,3 +13,17 @@ fn oneNameOfADestructuringNeverChanged():
   let a, b = (1, 2)
   #~^ 5009 `b`
   a = 3
+
+fn neverReassignedInAFunction() -> Int: { let t = 1; t }
+#~^ 5009 `t`
+
+fn neverReassignedInAParameterDefault(
+  a: Int = { let t = 1; t }
+  #~^ 5009 `t`
+) -> Int:
+  a
+
+
+struct NeverReassignedInAFieldDefault:
+  a: Int = { let t = 1; t }
+  #~^ 5009 `t`

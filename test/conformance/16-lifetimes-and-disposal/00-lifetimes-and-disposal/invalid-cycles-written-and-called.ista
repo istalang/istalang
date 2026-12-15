@@ -31,6 +31,19 @@ ista fn aNodeWrittenIntoItself():
   link(a, a)
   #~^ 5721 `link(a, a)`
 
+shared struct Partnered:
+  name: String
+  partner: Partnered? = none
+
+fn dispose(self: Partnered): ()
+
+fn twoLeasesHoldingEachOther():
+  const a = new Partnered{name: "a"}
+  const b = new Partnered{name: "b"}
+  b->partner = a
+  a->partner = b
+  #~^ 5720 `a->partner`
+
 ista fn aParentPointer():
   const node = new Node{lease: new Lease{n: 0}}
   const child = new Node{lease: new Lease{n: 1}}
@@ -176,7 +189,7 @@ ista fn aValueWrittenTwiceApartOnlyFromWhatItMayReach():
   const p = new Node{lease: new Lease{n: 3}, next: box}
   storeBoth(p, box, n)
   fn save():
-  #~^ 5722 `fn save():`
+    #~^ 5722 `fn save():`
     box->next = n
 
   save()
@@ -208,7 +221,6 @@ fn walk(
   #~^ 5721 `walk(x.next->value, z, 0)`
 ) -> Int:
   y
-
 
 fn useWalk(esc box: Walk):
   const n = new Node{lease: new Lease{n: 1}}

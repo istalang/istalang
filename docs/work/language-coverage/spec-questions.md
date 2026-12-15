@@ -33,9 +33,9 @@ nothing, so a plain argument is fine), but a requirement's body is unknown.
   warning stands.
 
 Recommended: (a). A witness's words must fit the requirement's (§6.1), so the requirement's
-`esc` is the only fact the generic body has. Shown in
-`test/conformance/16-lifetimes-and-disposal/00-lifetimes-and-disposal/invalid-cycles-at-instantiation.ista`
-(the 5183 marker states today's report).
+`esc` is the only fact the generic body has. No conformance file states either reading: the case
+it came from (`invalid-cycles-at-instantiation.ista`, a requirement linking two fields of `self`)
+is written without the words, and 5183 stays listed as uncovered.
 
 ## Qp3c-2 · §16 · Does a frame's hold of a value read through `WeakRef.deref()` close a cycle?
 

@@ -1,8 +1,12 @@
-# A value holding a future, a Result or a disposable must be used, at any depth (§16): a declared
-# struct holds its fields and an enum its variants' fields, as a tuple holds its elements, and a
-# value of a type parameter constrained to be Disposable is disposable. A recursive type holding
-# none of them may be discarded. An explicit discard, including one in a destructuring,
-# still needs an owner for every disposable.
+# Must-use values and discards (§16). A value holding a future, a `@MustUse` value such as a
+# `Result`, or a disposable must be used, at any depth: a declared struct holds its fields and an
+# enum its variants' fields, as a tuple holds its elements, and a `T: Disposable` is disposable; a
+# recursive type holding none may be left, and a `WeakRef`, which holds nothing, may be lost. `_ = e`
+# discards a value, never one whose static type contains a disposable: a future, an optional one,
+# one in a `Result`, a disposable variant payload, a `T: Disposable`, a field a type parameter's
+# shape names at any depth, an array whose element type its uses decide. Each wildcard of a
+# destructuring follows the rule, `..._` too; a parameter or loop pattern may ignore a part its
+# caller or iterable owns. A type guaranteeing no disposable storage may be discarded.
 
 import * as runtime from '/std/runtime'
 
@@ -11,6 +15,12 @@ struct Pending { job: Future<Int, Ista> }
 enum Outcome { Done(result: Result<Int>), Idle }
 
 struct Chain { value: Int, rest: Chain? }
+
+shared struct Lease
+
+fn dispose(self: Lease): ()
+
+fn toString(self: Lease) -> String: "lease"
 
 ista async fn work() -> Int: 1
 
@@ -31,9 +41,165 @@ ista async fn _main():
   #~^ 5025 `outcome()`
   chain()
 
+ista fn leavesASlot():
+  Slot.create<Int>()
+  #~^ 5025 `Slot.create<Int>()`
+  ()
+
+fn leavesABareResult(x: Result<Int, String>): { x; () }
+#~^ 5025 `x`
+
+ista fn weak(future: Future<Int, Ista>) -> WeakRef<Future<Int, Ista>>:
+  WeakRef.from(future)
+
+ista fn tuple(future: Future<Int, Ista>) -> (Future<Int, Ista>,):
+  (future,)
+
+ista fn losesAWeakReference(future: Future<Int, Ista>):
+  weak(future)
+  tuple(future)
+  #~^ 5025 `tuple(future)`
+  ()
+
 ista fn discardedParts():
   _ = Pending{job: work()}
   #~^ 5025 `_`
   const (_, answer) = (work(), 1)
   #~^ 5025 `_`
   _ = answer
+
+ista fn discardsAFuture(x: Future<Int, Ista>): _ = x
+#~^ 5025 `_`
+
+ista fn discardsAnOptionalFuture(x: Future<Int, Ista>?): _ = x
+#~^ 5025 `_`
+
+ista fn discardsAFutureInAResult(x: Result<Future<Int, Ista>, String>):
+  _ = x
+  #~^ 5025 `_`
+
+
+fn discardsADisposableTypeParameter<T: Disposable>(x: T): _ = x
+#~^ 5025 `_`
+
+enum Held { Leased(lease: Lease), Free }
+
+fn discardsADisposablePayload(h: Held): _ = h
+#~^ 5025 `_`
+
+ista fn discardsByAnAssignedWildcard(x: Future<Int, Ista>): {
+  let n = 0
+  n, _ = (1, x)
+  #~^ 5025 `_`
+  n
+}
+
+
+struct Counted { job: Future<Int, Ista>, n: Int }
+
+ista fn ignoresTheRestOfAStruct(p: Counted) -> Int:
+  const Counted{n, ..._} = p
+  #~^ 5025 `_`
+  n
+
+ista fn ignoresAPartAParameterPatternIsGiven((_, n): (Future<Int, Ista>, Int)) -> Int:
+  n
+
+ista fn ignoresAPartALoopPatternIsGiven(pairs: Array<(Future<Int, Ista>, Int)>) -> Int:
+  let total = 0
+  for (_, n) in pairs: total += n
+  total
+
+ista fn ignoresFuturesInALoop(xs: Array<Future<Int, Ista>>):
+  for _ in xs: ()
+
+fn discardsAResult(x: Result<Int, String>): _ = x
+
+fn discardsAnInstance(x: Instance<Result<Int, String>>): _ = x
+
+fn discardsAFieldOfALease<T: { lease: Lease }>(x: T): _ = x
+#~^ 5025 `_`
+
+fn discardsAnOptionalLeaseInATuple<T: { pair: (Bool, Lease?) }>(x: T):
+  _ = x
+  #~^ 5025 `_`
+
+
+fn discardsADisposableField<T: { resource: Disposable }>(x: T):
+  _ = x
+  #~^ 5025 `_`
+
+
+fn discardsANamedFieldOfADisposableWildcard<T: { item: Stringable } & { [_]: Disposable }>(x: T):
+  _ = x
+  #~^ 5025 `_`
+
+
+fn discardsANamedFieldOfALeaseWildcard<T: { item: Stringable } & { [_]: Lease }>(x: T):
+  _ = x
+  #~^ 5025 `_`
+
+
+fn discardsANestedShape<T: { nested: { lease: Lease } }>(x: T["nested"]):
+  _ = x
+  #~^ 5025 `_`
+
+
+trait HasRow { type Row: { inner: { lease: Disposable } } }
+
+fn discardsAnAssociatedShape<T: HasRow>(x: T.Row): _ = x
+#~^ 5025 `_`
+
+type Copy<S: {}> = { [K in keyof(S)]: S[K] }
+
+fn discardsAMappedShape<T: { lease: Lease }>(x: Copy<T>): _ = x
+#~^ 5025 `_`
+
+fn discardsARecursiveShape<T: { next: T?, resource: Lease }>(x: T):
+  _ = x
+  #~^ 5025 `_`
+
+
+trait HasLease { fn get lease(self: Self) -> Lease }
+
+fn discardsATraitField<T: HasLease>(x: T): _ = x
+
+fn discardsAShapeOfInts<T: { count: Int }>(x: T): _ = x
+
+fn discardsAShapeWithOnlyAWildcardLease<T: { count: Int, [_]: Lease }>(x: T):
+  _ = x
+
+fn discardsAnIntFieldBesideAWildcardLease<T: { count: Int, [_]: Lease }>(x: T):
+  _ = x.count
+
+fn discardsAWildcardLeaseAlone<T: { [_]: Lease }>(x: T): _ = x
+
+fn discardsARecursiveShapeOfNothing<T: { next: T? }>(x: T): _ = x
+
+fn discardsAnInferredArray():
+  let xs = []
+  xs.push(new Lease{})
+  xs
+  #~^ 5025 `xs`
+  _ = xs
+  #~^ 5025 `_`
+  ()
+
+fn give<T: { item: Stringable } & { [_]: Lease }>(x: T) -> Lease:
+  x.item
+
+fn keepIt<T: Disposable>(esc x: T): drop x
+
+fn release<T: { item: Stringable } & { [_]: Disposable }>(x: T):
+  keepIt(x.item)
+
+fn use(lease: Lease):
+  const item = give(struct{item: lease})
+  release(struct{item})
+
+fn leavesAStoredResultBare<T: { result: Result<Int> }>(x: T): {
+  _ = x
+  x
+  #~^ 5025 `x`
+  ()
+}
