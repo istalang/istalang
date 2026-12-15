@@ -2,6 +2,8 @@
 # below its opening; its lines are entries or items as its first line decides, a struct
 # comprehension comes last and alone of its kind, and an item's `-` stands apart from its value.
 # Each break of these is reported (spec §3.2).
+# Where the parser drops an entry or a line, what the checker then reads of the rest is marked
+# beside the parse error.
 
 struct Config { retries: Int = 0, region: String = "" }
 

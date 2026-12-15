@@ -2,8 +2,9 @@
 # optional of what the others agree on, in any order, each wrapped into it: `if`, `match`, `select`,
 # nested branches, function, async, local and lambda returns, array, map and indented literals,
 # top-level constants, spreads, literal types and written optionals, field comprehensions, and such
-# values passed to generic functions; a map spread's pairs widen through the literal
-# (spec §4.2, §10.1, §10.4).
+# values passed to generic functions; a `none` decides nothing of the others, a union of literals
+# holding the others is kept as written, and a `none` alone takes its type from where it goes; a
+# map spread's pairs widen through the literal (spec §4.2, §10.1, §10.4).
 
 import * as json from '/std/json'
 import assertEq, Suite, Test, test from '/std/testing'
@@ -187,6 +188,56 @@ fn mapSpreads() -> String:
   const j: json.Json = ["k": 3, ...m]
   `${after["a"] ?? -1}:${after["b"] ?? -1}:${before["a"] ?? -1}:${before.size()}:${listed["p"] ?? -1}:${json.stringify(j)}`
 
+fn foundOrNone(miss: Bool):
+  if miss: return none
+  7
+
+fn sameValue<T>(x: T) -> T: x
+
+fn sentOrDraft(yes: Bool, s: Status) -> Status:
+  const d: "draft" = "draft"
+  if yes: s else: d
+
+fn mixedJoins() -> String:
+  const yes = true
+  const x = if yes: 2 else: none
+  const y = if yes: none else: 2
+  const xs = [1, 2]
+  const ys = [none, ...xs, 3]
+  const zs = [...xs, none]
+  const ws = [none, ...[1, 2]]
+  const a: "a" = "a"
+  const b: "b" = "b"
+  const pairs = [none, (a, 1), (b, 2)]
+  const pick = fn(miss: Bool, first: Bool): {
+    if miss: return none
+    if first: return (a, 1)
+    (b, 2)
+  }
+  const nones: Array<Int?> = sameValue([none])
+  const parts = [
+    String(x ?? -1)
+    String(y ?? -1)
+    String(ys.length())
+    String(ys[0] ?? -1)
+    String(ys[1] ?? -1)
+    String(ys[3] ?? -1)
+    String(zs[0] ?? -1)
+    String(zs[2] ?? -1)
+    String(foundOrNone(false) ?? -1)
+    String(foundOrNone(true) ?? -1)
+    String(ws.length())
+    String(ws[0] ?? -1)
+    String(ws[1] ?? -1)
+    (pairs[2] ?? ("-", 0)).0
+    String((pairs[2] ?? ("-", 0)).1)
+    sentOrDraft(true, "sent")
+    (pick(false, false) ?? ("-", 0)).0
+    String(nones.length())
+    String(nones[0] ?? -1)
+  ]
+  parts.join(" ")
+
 @Suite{"optional joins"}
 fn suite() -> Array<Test>: [
   test("if, match and select join a value and none in any order", async fn(): assertEq(await branching(), "4:-1:-1:4:11:-1:9:-1"))
@@ -197,5 +248,6 @@ fn suite() -> Array<Test>: [
   test("literal types, literal unions, written optionals and composite literals join with none", fn(): assertEq(literalsAndOptionals(), "a:b:a:b:b:a:draft:a"))
   test("field comprehensions over concrete and generic structs join with none", fn(): assertEq(comprehensions(), "a:a:b:-1:7"))
   test("joined branches and literals pass to generic functions", fn(): assertEq(arguments(), "1:-1:-1:3:4:9:5:6:7:8:4:[1,null]:1"))
+  test("a none decides nothing of the others, a union of literals is kept and a none alone takes its type from where it goes", fn(): assertEq(mixedJoins(), "2 -1 4 -1 1 3 1 -1 7 -1 3 -1 1 b 2 sent b 1 -1"))
   test("a map spread's pairs widen through the literal on either side of none", fn(): assertEq(mapSpreads(), "1:-1:1:2:2:{\"a\":1,\"k\":3}"))
 ]

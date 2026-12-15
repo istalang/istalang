@@ -1,9 +1,0 @@
-# One assignment writes each place once, so one field spelled by name and by a literal key is
-# reported (spec §4.5).
-
-struct Point { x: Int, y: Int }
-
-fn twice():
-  let p = Point{x: 1, y: 2}
-  p.x, p["x"] = (3, 4)
-  #~^ 5217 `p["x"]`

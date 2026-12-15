@@ -56,3 +56,6 @@ fn storedArray() -> Array<Float>: { const p = [1, 2]; p }
 
 fn wider<T in 1 | 2>(v: T) -> Float: v
 #~^ 5001 `v`
+
+# What the marked declarations leave is a program, lowered by the checks-lower run mode.
+live async fn main(): ()

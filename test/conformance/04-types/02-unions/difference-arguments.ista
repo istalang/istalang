@@ -4,8 +4,8 @@
 # it; a pair of literals goes where a union holds the difference, several differences, or a
 # declared one; a one-element tuple's element is built where its conversion's type is expected; a
 # function taking the left side goes where one taking the difference is expected; and a field is
-# written where the right side holds no tuple (spec §4.2, §4.3, §4.5, §6.2). This module checks
-# clean.
+# written where the right side holds no tuple; and `Int - -1` takes `0` (spec §4.2, §4.3, §4.5,
+# §6.2). This module checks clean.
 
 fn f1(c: Int - 0) -> Int: 0
 
@@ -103,3 +103,7 @@ fn writes<T: { a: exactly Int }>(x: T? - None) -> T? - None:
   let y = x
   y.a = 1
   y
+
+fn notMinusOne(x: Int - -1) -> Int: x
+
+fn takesZero() -> Int: notMinusOne(0)

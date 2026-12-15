@@ -8,15 +8,6 @@
 import { describe, expect, it } from 'vitest';
 import { hoverCodeAt } from '../written-types.test-kit.ts';
 
-const _baseDecls = [
-  'type Status = "draft" | "sent" | "failed"',
-  'type Point = { x: Int, y: Int }',
-  'struct Pixel { x: Int, y: Int }',
-  'struct Email { to: String }',
-  'enum Color { Red, Green }',
-  'fn toString(self: Email) -> String: "mail:" + self.to',
-];
-
 describe('literal types (§4)', () => {
   it('gives `none` type `None` without needing an expected type', () => {
     expect(hoverCodeAt('fn f():', '  const x = no‸ne', '  _ = x')).toEqual(['None']);

@@ -29,3 +29,6 @@ fn storedArgument() -> Decimal: { let d: Decimal = 0; const saved = struct{value
 
 fn explicitArgument() -> Decimal: { let d: Decimal = 0; struct{value: d} = id<{ value: Float }>(struct{value: 1.25}); d }
 #~^ 5001 `d`
+
+# What the marked declarations leave is a program, lowered by the checks-lower run mode.
+live async fn main(): ()

@@ -6,6 +6,7 @@
 # a literal receiver of a function changing it is no place; and a function meeting one side of a
 # function meet, or taking a difference where its left side is passed, is refused (spec §4.2, §4.5,
 # §6.2).
+# A write goes through a `let` copy, whose never-reassigned warning is marked beside it.
 
 fn retryable1(code: Int - 0) -> Bool: code >= 500
 
@@ -139,3 +140,11 @@ fn nz17(n: Int - 0) -> Int: n
 
 fn takesDifference() -> Int: h17(nz17)
 #~^ 5001 `nz17`
+
+fn notMinusOne(x: Int - -1) -> Int: x
+
+fn takesMinusOne() -> Int: notMinusOne(-1)
+#~^ 5001 `-1`
+
+# What the marked declarations leave is a program, lowered by the checks-lower run mode.
+live async fn main(): ()

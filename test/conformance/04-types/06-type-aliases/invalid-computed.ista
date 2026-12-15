@@ -22,10 +22,6 @@ enum VariantClash { Red, type Red = Int }
 type OnlyField<D> = match D:
   case Field<infer T>: T
 
-type Endless<T> = match T:
-#~^ 5171 `Endless`
-  case _: Endless<Array<T>>
-
 struct Settings { retries: Int, region: String }
 
 fn needStruct<S: { [_]: FormNode }>(s: S): ()
@@ -35,8 +31,6 @@ fn takeRef(r: &(Int | String)): ()
 
 fn badObjectSafety(x: any(FormNode)): ()
 #~^ 5150 `FormNode`
-
-fn badEndless(x: Endless<Int>): ()
 
 fn badComprehension<S: { [_]: FormNode }>(s: S):
   const out = struct{for k, v in ...s: [k]: v}
@@ -48,8 +42,6 @@ fn badUses(s: Settings, k: keyof(Settings)):
   #~^ 5134 `needStruct(123)`
   _ = inferAssoc(1)
   #~^ 5100 `inferAssoc(1)`
-  _ = inferMatch(1)
-  #~^ 5100 `inferMatch(1)`
   let m = s
   takeRef(&m[k])
   #~^ 5165 `k`

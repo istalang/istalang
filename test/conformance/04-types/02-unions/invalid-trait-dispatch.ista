@@ -44,9 +44,11 @@ fn needDefault<T: Default>() -> T: T.default()
 
 fn needComparable<T: Comparable>(a: T, b: T) -> Int: op_compare(a, b)
 
-fn notObjectSafe(x: Int | String):
+fn staticRequirement():
   _ = needDefault<Int | String>()
   #~^ 5101 `needDefault<Int | String>()`
+
+fn secondSelf(x: Int | String):
   _ = needComparable(x, x)
   #~^ 5101 `needComparable(x, x)`
 
@@ -85,3 +87,6 @@ fn badUnused(x: Result<Int> | Int):
   makeMustUse(x)
   #~^ 5025 `makeMustUse(x)`
   return
+
+# What the marked declarations leave is a program, lowered by the checks-lower run mode.
+live async fn main(): ()

@@ -142,3 +142,6 @@ type Pick17<D> = match D:
 
 fn read17(x: Pick17<any(Show)>) -> Int: x
 #~^ 5001 `x`
+
+# What the marked declarations leave is a program, lowered by the checks-lower run mode.
+live async fn main(): ()
