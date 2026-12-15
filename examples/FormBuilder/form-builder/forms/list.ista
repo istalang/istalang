@@ -1,6 +1,6 @@
 # A repeat's data: its rows, each a node made from the row's type.
 
-import Computed, Graph, Source from '../computed/computed'
+import Computed, Graph, Source, Thunk from '../computed/computed'
 import FormNode from './model'
 
 # A repeat. R is the row's node: a Group, a single Field (a multiselect's choice), or a mounted form.
@@ -31,8 +31,8 @@ struct Rows<R>:
 # Where a list's rows come from, as its view says: by default, the data it was made with.
 enum RowsFrom<S>:
   # Rows from data until the user adds or removes one: made once, or followed while `follow`.
-  Default(eval: inert fn() -> Array<S>, key: (inert fn(S) -> String?)?, follow: Bool)
-  Always(eval: inert fn() -> Array<S>, key: (inert fn(S) -> String?)?) # read-only
+  Default(eval: Thunk<Array<S>>, key: (inert fn(S) -> String?)?, follow: Bool)
+  Always(eval: Thunk<Array<S>>, key: (inert fn(S) -> String?)?) # read-only
 
 # A row made from data, with the data, so a row is made again only when what it stands for changed.
 struct _Made<R, S> { data: S, row: ListRow<R> }

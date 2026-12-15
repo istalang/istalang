@@ -5,6 +5,7 @@
 # - A view binds what it says of its nodes (`derive`, `bind`, `Shown.add`) only where it says
 #   something, so a second writer leaves the first's binding alone.
 
+import Thunk from '../computed/computed'
 import Check from './checks'
 import Derivation, Field, unanswered from './model'
 import Encodable from '/std/json'
@@ -12,7 +13,7 @@ import Drawn, Expr, Place, toFn from './place'
 
 const hidden = Drawn{nodes: [], valid: true}
 
-fn orNone<X>(f: (inert fn() -> X)?) -> X?:
+fn orNone<X>(f: Thunk<X>?) -> X?:
   match f:
     case None: none
     case some: some()
@@ -20,7 +21,7 @@ fn orNone<X>(f: (inert fn() -> X)?) -> X?:
 # Where a view says a field's value comes from: a computed value, else a default; none when it
 # says neither. A default of `none` is no default.
 fn derivation<T: Encodable>(
-  esc computed: (inert fn() -> T?)?
+  esc computed: Thunk<T?>?
   initial: Expr<T?>
 ) -> Derivation<T>?:
   match computed:

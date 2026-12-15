@@ -9,7 +9,8 @@
 import * as regex from '/std/regex'
 import replaceAll from '/std/strings'
 import Encodable from '/std/json'
-import Expr, Thunk, toValue from './place'
+import Thunk from '../computed/computed'
+import Expr, toValue from './place'
 
 type Check<T> = inert fn(T?) -> String?
 
@@ -119,7 +120,7 @@ fn _atMost(size: Int, bound: Int, name: String) -> String?:
   if size > bound: `${name} is ${bound}` else: none
 
 # A rule: its message when `check` fails.
-fn rule<T>(esc check: inert fn() -> Bool, esc message: inert fn() -> String) -> Check<T>:
+fn rule<T>(esc check: Thunk<Bool>, esc message: Thunk<String>) -> Check<T>:
   fn v: {
     if check(): none else: message()
   }

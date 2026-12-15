@@ -14,7 +14,7 @@
 #   makes its fields by their types (proposal 17), so no form declares how its model is made.
 
 import * as json, Decodable, Encodable from '/std/json'
-import Computed, Graph, Source from '../computed/computed'
+import Computed, Graph, Source, Thunk from '../computed/computed'
 
 type Date = String # ISO date
 type DateTime = String # RFC 3339
@@ -40,8 +40,8 @@ struct Entry<T>:
 # Where a field's value comes from, as its view says.
 enum Derivation<T>:
   Entered
-  Default(eval: inert fn() -> T?) # until the field is edited
-  Always(eval: inert fn() -> T?) # a computed value, read-only
+  Default(eval: Thunk<T?>) # until the field is edited
+  Always(eval: Thunk<T?>) # a computed value, read-only
 
 # One value. The model and every view writing it hold the same handles.
 struct Field<T: Inert>:

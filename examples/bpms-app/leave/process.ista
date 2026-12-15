@@ -11,7 +11,7 @@ import Person, Viewer from '/lib/bpms/people'
 import Inbox from '/std/inbox'
 import app from './app'
 import Decision, Params from './approve'
-import balanceOf, setLeft from './balances'
+import changeLeft from './balances'
 import Request from './request'
 import approvers from './roles'
 import settings from './settings'
@@ -57,9 +57,7 @@ ista async fn run(viewer: Viewer, request: Request) -> String:
     case Outcome.Answered(decision): {
       match decision.decision:
         case "approve": {
-          const row = await balanceOf(by.id)
-          const left = row?.data.left ?? settings.yearlyDays
-          await setLeft(by.id, left - request.days, row)
+          await changeLeft(by.id) fn left: left - request.days
           cases.stage("Approved", ["comment": decision.comment])
           "approved"
         }

@@ -2,6 +2,7 @@
 # field to fix. Its one home is the field's own read; its view shows "Required" from it, so no
 # check repeats it and no valid tree hides an unanswered field.
 
+import Encodable from '/std/json'
 import assertEq, Suite, Test, test from '/std/testing'
 import Graph from '../computed/computed'
 import * as checks from './checks'
@@ -41,7 +42,7 @@ fn open(graph: Graph, esc views: inert fn(Model) -> Array<inert fn(Place) -> Vie
     }.build(at)
   )
 
-fn input<T: Inert>(key: String, field: Field<T>, kind: ValueKind) -> FieldView<T>:
+fn input<T: Inert & Encodable>(key: String, field: Field<T>, kind: ValueKind) -> FieldView<T>:
   FieldView{
     key
     field

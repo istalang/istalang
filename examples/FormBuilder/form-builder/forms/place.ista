@@ -8,7 +8,7 @@
 #   node is shown exactly when one of its writers is visible (`Shown`).
 
 import Encodable from '/std/json'
-import Computed, Graph, Source from '../computed/computed'
+import Computed, Graph, Source, Thunk from '../computed/computed'
 import Shown from './model'
 import FormEvent, Node from './tree'
 
@@ -19,7 +19,7 @@ struct Place:
   visible: Computed<Bool>
 
 # The place of a node `when` hides, writing the hidden data node `hide`.
-fn within(self: Place, esc when: (inert fn() -> Bool)?, hide: Shown?) -> Place:
+fn within(self: Place, esc when: Thunk<Bool>?, hide: Shown?) -> Place:
   const parent = self.visible
   const visible = match when:
     case None: parent
@@ -41,8 +41,7 @@ struct View:
 # What a view shows of a prop: its value, or the value computed when drawn. A form writes a
 # constant as it is (`label: "Name"`) and anything reading its scope as a closure. `T` is data
 # (`Encodable`), never a function, so a test tells the two apart.
-type Expr<T> = T | Thunk<T>
-type Thunk<T> = inert fn() -> T
+type Expr<T: Encodable> = T | Thunk<T>
 
 fn toFn<T: Encodable>(self: Expr<T>) -> Thunk<T>:
   match self:
