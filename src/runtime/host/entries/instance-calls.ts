@@ -58,7 +58,7 @@ export function instanceCalls(hosting: Hosting): InstanceCalls {
         const resident = world.residents.held(instance) ?? throwing(unknownInstance(instance));
         recover(world, resident, panicked(resident));
         world.drain();
-        return advancedOf(world, instance, logs);
+        return advancedOf(world, resident, logs);
       });
   const programOf = (snapshot: Snapshot) => hosting.bind(snapshot.definition);
   return {
