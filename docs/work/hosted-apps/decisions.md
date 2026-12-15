@@ -148,3 +148,13 @@ scope without moving the forms library out of `examples/`; C5 keeps qualificatio
   the heap limit already bounds.
 - **Alternative:** charge arithmetic in proportion to its operands' length.
 - **Shows in:** spec §14 *Budgets*, P6.
+
+## FormBuilder's generator validates with its TypeScript types, not zod (P5's question)
+
+- **Decided:** the generator type-checks the form JSON, embedded verbatim, as `const satisfies FormDocument` with
+  the TypeScript compiler API, reporting each error at the JSON's line and column.
+- **Why:** `form-spec.ts` relates field types, widgets and content policies at the type level; a zod schema would
+  be a rewrite that keeps those relations only as untyped refinements. One home for the rules. Costs 1–2 s per
+  generation.
+- **Alternative:** a zod schema with the types inferred from it (the plan's first choice).
+- **Shows in:** design.md §8, P5.
