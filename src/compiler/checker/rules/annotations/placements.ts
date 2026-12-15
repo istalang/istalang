@@ -35,8 +35,8 @@ export interface PlaceFacts {
 /**
  * Where each annotation means something: `'elsewhere'` when `place` is no place for it, a
  * diagnostic at its span when the place is right but the item can't take it, else nothing.
- * Annotations the toolchain doesn't read (`any`) mean something to tools on fields, functions and
- * struct declarations.
+ * Annotations the toolchain doesn't read (`any`) mean something to tools on fields, functions,
+ * struct declarations and constants, extern ones included (a host reads a role's title there).
  */
 export const placements: Record<
   Known | 'any',
@@ -98,7 +98,10 @@ export const placements: Record<
   takes: (place, context) => stdFunctionOnly(place, context, 'Takes'),
   sends: (place, context) => stdFunctionOnly(place, context, 'Sends'),
   any: (place) =>
-    place.kind === 'field' || place.kind === 'function' || place.kind === 'struct'
+    place.kind === 'field' ||
+    place.kind === 'function' ||
+    place.kind === 'struct' ||
+    place.kind === 'constant'
       ? undefined
       : 'elsewhere',
 };
@@ -124,6 +127,8 @@ export function placeText(place: Placed): string {
       return 'a field';
     case 'function':
       return 'a function';
+    case 'constant':
+      return place.isExtern ? 'an extern constant' : 'a constant';
     case 'struct':
       return place.isExtern ? 'an extern struct' : 'a struct declaration';
     case 'enum':

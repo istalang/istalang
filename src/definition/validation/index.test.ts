@@ -54,6 +54,7 @@ describe('the starts', () => {
     key,
     function: 0,
     encode: { kind: 'entry', function: 0 } as const,
+    target: 0,
   });
 
   it('refuses two starts of one key', () => {
@@ -66,6 +67,13 @@ describe('the starts', () => {
     const functions = [...program.functions, externEntry];
     const issues = validationIssues({ ...program, functions, starts: [extern] });
     expect(issues).toContain('start e(): it runs no code entry.');
+  });
+
+  it('refuses a start targeting no code entry', () => {
+    const extern = { ...start('e()'), target: 1 };
+    const functions = [...program.functions, externEntry];
+    const issues = validationIssues({ ...program, functions, starts: [extern] });
+    expect(issues).toContain('start e(): its target is no code entry.');
   });
 
   /** `program` with a shared extern reading its result from slot 0, and one dictionary of it. */

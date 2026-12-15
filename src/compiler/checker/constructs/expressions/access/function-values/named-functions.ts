@@ -67,8 +67,7 @@ import { expectedFunction, plainResultExpected } from '../../../../types/fitting
 import { type Substitution, substitute } from '../../../../types/parts/substitution.ts';
 import { openKeysIn } from '../../../../types/parts/type-parts.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
-import { sendableSend } from '../../../../types/type/functions/function-qualifiers.ts';
-import { functionType } from '../../../../types/type/functions/function-types.ts';
+import { namedFunctionType } from '../../../../types/type/functions/function-types.ts';
 import { resolvedInto } from '../../../../types/type/functions/futures.ts';
 import type { FunctionType, Type } from '../../../../types/type/index.ts';
 import { openKeyType } from '../../../../types/type/index.ts';
@@ -299,8 +298,7 @@ function valueTypeOf(
   mark: Type,
 ): FunctionType {
   const pack = signature.parameters.find((slot) => slot.rest?.kind === 'pack');
-  return functionType({
-    send: sendableSend,
+  return namedFunctionType({
     mark,
     parameters: signature.parameters
       .filter((slot, index) => slot !== pack && binding[index]?.kind === 'argument')
