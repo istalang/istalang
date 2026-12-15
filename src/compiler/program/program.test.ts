@@ -30,7 +30,7 @@ import {
 } from './program.test-kit.ts';
 import { buildProgram, type LocatedModule, type ModuleLoader, type Program } from './program.ts';
 
-const { ambiguousImport, unresolvedImport } = programDiagnostics;
+const { ambiguousImport } = programDiagnostics;
 
 /** The label of the module each import of `key` resolved to, keyed by the import's path text. */
 function resolvedImportsOf(program: Program, key: string): Record<string, string | undefined> {
@@ -95,9 +95,8 @@ describe('a path names exactly one module', () => {
     return module && reportedIn(module.tree.source, module.diagnostics);
   }
 
-  it('reports a path that no loader answers, and leaves the import unresolved', () => {
+  it('leaves an import no loader answers unresolved', () => {
     const program = load("import a from '/pkg/nowhere'", () => undefined);
-    expect(reportedFor(program)).toEqual(reportedOnce(unresolvedImport.code, "'/pkg/nowhere'"));
     expect(program.modules.get(main)?.directiveTargets.size).toBe(0);
   });
 

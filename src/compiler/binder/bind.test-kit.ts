@@ -18,6 +18,7 @@ import type { Files, ProgramOfOptions } from '../program/program.test-kit.ts';
 import { idOf, moduleAt, programOf } from '../program/program.test-kit.ts';
 import type { Program } from '../program/program.ts';
 import { nameDeclaredBy } from '../syntax/declarations/index.ts';
+import { boundName } from '../syntax/declarations/module-directives.ts';
 import type { Identifier } from '../syntax/tree/node.ts';
 import { nodesUnder, parentOf } from '../syntax/tree/traversal.ts';
 import { bindProgram } from './bind.ts';
@@ -154,14 +155,17 @@ const bindingPatterns = new Set(['NamePattern', 'BindFieldPattern', 'AsPattern',
 
 /**
  * Whether `resolved` names its entity by looking it up: not a part after the head of a qualified
- * name, which linking walks to; not a call only argument-dependent lookup can resolve; and not a
- * name that declares, every overload's own included.
+ * name, which linking walks to; not a call only argument-dependent lookup can resolve; not the other
+ * module's name a re-export or a renaming import names; and not a name that declares, every
+ * overload's own included.
  */
 export function isLookedUp(program: Program, { module, name, entity }: ResolvedName): boolean {
   const parent = parentOf(programModule(program, module).tree, name);
   if (parent?.kind === 'ImportedName') {
+    // A re-export's name, and an import's renamed one, name an export of the other module: the
+    // name bound in this module's scope, if any, is the alias.
     const directive = parentOf(programModule(program, module).tree, parent);
-    if (directive?.kind === 'ExportDeclaration') {
+    if (directive?.kind === 'ExportDeclaration' || boundName(parent) !== name) {
       return false;
     }
   }
