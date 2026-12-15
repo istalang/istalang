@@ -28,7 +28,7 @@
 import { closureValue } from '../../definition/values/builders.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import type { Advanced, Answer, LogRecord, WaitingPoint } from '../instance-state.ts';
+import type { Advanced, Answer, LogRecord, StartOptions, WaitingPoint } from '../instance-state.ts';
 import { Refusal } from '../refusal.ts';
 import { Resource } from '../run/objects/resource.ts';
 import type { InstanceStore } from '../store.ts';
@@ -41,8 +41,11 @@ import type { Resident, WorldProgram } from './instances/resident.ts';
 import { inspectionOf, stateOf } from './instances/standing.ts';
 import { runUntil } from './world-driving.ts';
 
-/** A host's call into the context it activates: the host's id of it, a start's key, its arguments. */
-export interface HostContextCall {
+/**
+ * A host's call into the context it activates: the host's id of it, a start's key, its arguments,
+ * and the options a context it makes keeps (§18).
+ */
+export interface HostContextCall extends StartOptions {
   readonly id: string;
   readonly start: string;
   readonly arguments?: readonly unknown[];
@@ -120,7 +123,9 @@ function called(
   if (held === undefined && call.create !== true) {
     throw new Refusal('unknownInstance', `The store holds no instance '${context}' to call into.`);
   }
-  world.into.fromHost({ program, options: {} }, context, {
+  const options =
+    call.crashEveryAwait === undefined ? {} : { crashEveryAwait: call.crashEveryAwait };
+  world.into.fromHost({ program, options }, context, {
     closure: closureValue(start.function, []),
     passed: passed.map((each) => jsonIn(program.tables, each)),
     hears: () => true,
