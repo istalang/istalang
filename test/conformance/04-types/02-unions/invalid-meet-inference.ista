@@ -1,0 +1,163 @@
+# Inference through a meet or a difference (§4.2, §8.1): what a value given through one leaves a type variable, and the calls that refuses.
+
+struct Named { title: String }
+trait Titled:
+  title: String
+fn shout(self: Named) -> String: self.title
+struct Plain { title: String }
+trait Marked:
+  fn mark(self: Self) -> Int
+fn mark(self: Named) -> Int: 1
+fn first<T>(x: T & Int, y: T) -> T: y
+fn only2<T>(x: T - None) -> Int: 0
+fn only<T>(x: T & Int) -> Int: 0
+fn take(x: Int) -> Int: x
+struct Box<T> { v: T }
+fn f<T>(x: (T, Int)) -> Int: 0
+type List<T> = (T, List<T>)?
+struct Cell<T> { put: fn(T) -> T }
+fn only3<T>(x: fn(T & Int) -> Int) -> Int: 0
+fn only4<T>(x: fn(T - None) -> Int) -> Int: 0
+
+# reads a field its struct constraint names after `case none` (merge review must-fix 1)
+fn titleOf<T: { title: String }>(x: T?) -> String:
+  match x:
+    case none: "none"
+    case v: v.title
+
+# reads a field a trait of its constraints requires, and calls through one
+trait Shouts:
+  fn shout(self: Self) -> String
+fn titleOf2<T: Titled & Shouts>(x: T?) -> String:
+  match x:
+    case none: "none"
+    case v: v.title + v.shout()
+
+# reads a field the struct constraint of a part names, into an untyped local
+fn titleOf3<T: { title: String }>(x: T) -> String:
+  match x:
+    case any(Marked) as m:
+      const t = m.title
+      t + "x"
+    case _: "plain"
+
+# reads a field the struct constraint of a part names, into a `+`
+fn titleOf4<T: { title: String }>(x: T) -> String:
+  match x:
+    case any(Marked) as m:
+      m.title + "x"
+    case _: "plain"
+
+# reads a field the struct constraint of a part names, into a template
+fn titleOf5<T: { title: String }>(x: T) -> String:
+  match x:
+    case any(Marked) as m:
+      `${m.title}x`
+    case _: "plain"
+
+# asks for the variable two values give types that do not join
+fn main3() -> String: first(1, "a")
+#~^ 5100 `first(1, "a")`
+
+# takes a value of a meet over another type parameter once its variable is given
+fn call2<U>(v: U & Int, y: U) -> U: first(v, y)
+
+# infers its variable from a value given for it > through a difference
+fn call<U>(v: U & Int, w: (U & Int) - 0) -> Int: only2(1)
+
+# infers its variable from a value given for it > through a difference inside an array
+fn only5<T>(x: Array<T - None>) -> Int: 0
+fn call3<U>(v: U & Int, w: (U & Int) - 0) -> Int: only5([1])
+
+# infers its variable from a value given for it > through a meet
+fn call9<U>(v: U & Int, w: (U & Int) - 0) -> Int: only(1)
+
+# infers its variable from a value given for it > through a meet given a value of a meet
+fn call4<U>(v: U & Int, w: (U & Int) - 0) -> Int: only(v)
+
+# infers its variable from a value given for it > through a difference given a value of one
+fn only6<T>(x: (T & Int) - 0) -> Int: 0
+fn call5<U>(v: U & Int, w: (U & Int) - 0) -> Int: only6(w)
+
+# infers its variable from a value given for it > refuses a value through a difference taking out what is given
+fn call6(n: Int?) -> Int: only2(n)
+#~^ 5001 `n`
+
+# infers its variable from a value given for it > refuses a value through a meet converting a value whole
+fn only7<T>(x: T & (Int,)) -> Int: 0
+fn call7(n: Int?) -> Int: only7(1)
+#~^ 5001 `1`
+
+# infers its variable from a value given for it > refuses a value through a meet untupling a value
+fn call8(n: Int?) -> Int: only((1,))
+#~^ 5001 `(1,)`
+
+# converts the value whole once its variable is given
+fn f2<T>(x: T & (Int,), y: T) -> Int: x.0
+fn main4() -> Int: f2(1, (2,))
+#~^ 5001 `1`
+
+# counts for no overload where the meet at the variable given refuses the value
+fn f3<T>(x: T & (Int,)) -> Int: 0
+fn f3(x: String) -> Int: 1
+fn main() -> Int: f3(1)
+#~^ 5001 `1`
+
+fn f4<T>(x: T & (Int,)) -> Int: 0
+fn f4(a: Int, b: Int) -> Int: 1
+fn main5() -> Int: f4(1)
+#~^ 5001 `1`
+
+# takes a result of a difference once its variable is found
+fn mk<T>(y: T) -> T - None: panic("")
+fn main2() -> Int: take(mk(1))
+
+# takes a result of a meet once its variable is found
+fn mk2<T>(y: T) -> T & Int: panic("")
+fn main22() -> Int: take(mk2(1))
+
+# infers from a value of a meet over the enclosing parameter, into a tuple
+fn g<U>(v: U & (Int, Int)) -> Int: f(v)
+
+# infers from a value of a meet over the enclosing parameter, into an array
+fn f5<T>(x: Array<T>) -> Int: 0
+fn g2<U>(v: U & Array<Int>) -> Int: f5(v)
+
+# infers from a value of a meet over the enclosing parameter, into a
+fn f6<T>(x: Box<T>) -> Int: 0
+fn g3<U>(v: U & Box<Int>) -> Int: f6(v)
+
+# infers from a value of a meet over the enclosing parameter, into a difference
+fn g4<U>(v: (U & (Int, Int)) - (0, 0)) -> Int: f(v)
+
+# coexists with an overload taking its variable whole, which is less specific
+fn f7<T>(x: T & Int) -> Int: 0
+fn f7<U>(x: U) -> Int: 1
+
+# infers its variable through an invariant argument
+fn only8<T>(x: Cell<T & Int>) -> Int: 0
+fn given(v: Cell<Int>) -> Int: only8(v)
+
+# infers its variable through an invariant difference
+fn only9<T>(x: Cell<T - None>) -> Int: 0
+fn given7(v: Cell<Int>) -> Int: only9(v)
+
+# infers its variable through a function type held invariantly
+fn only10<T>(x: Cell<fn(T & Int) -> Int>) -> Int: 0
+fn given3(v: Cell<fn(Int) -> Int>) -> Int: only10(v)
+
+# infers its variable through a recursive alias held invariantly
+fn only11<T>(x: Cell<List<T & Int>>) -> Int: 0
+fn given4(v: Cell<List<Int>>) -> Int: only11(v)
+
+# infers its variable through a function's parameter
+fn given5(v: fn(Int) -> Int) -> Int: only3(v)
+
+# infers its variable through a function's parameter given a union
+fn given2(v: fn(Int?) -> Int) -> Int: only3(v)
+
+# infers its variable through a function's difference parameter given a union
+fn given22(v: fn(Int?) -> Int) -> Int: only4(v)
+
+# infers its variable through a function's difference parameter given a wider union
+fn given6(v: fn(Int | String) -> Int) -> Int: only4(v)

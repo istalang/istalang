@@ -1,0 +1,10 @@
+# endless instantiation
+
+# is reported through a requirement called on an associated type, whose witness no list chooses
+trait Loop { fn step<X>(self: Self, x: X) -> Int }
+struct Counter { n: Int }
+fn step<X>(self: Counter, x: X) -> Int: run<Home, (X,)>(self, (x,))
+#~^ 5111 `run<Home, (X,)>(self, (x,))`
+trait Has { type Data: Loop }
+struct Home { n: Int, type Data = Counter }
+fn run<H: Has, X>(d: H.Data, x: X) -> Int: d.step(x)

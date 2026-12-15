@@ -1,0 +1,35 @@
+# An `any` type is normalized as it is built (§8.3): its traits are a set, so their order doesn't
+# matter and naming one twice is an error; a trait another implies drops out; `any(X) & any(Y)`
+# is `any(X & Y)`, or the side inside the other where one is; parentheses group as in a condition.
+# Each pair below converts both ways only where the two types are one.
+
+trait Show { fn show(self: Self) -> String }
+trait Tag { fn tag(self: Self) -> Int }
+trait Source<T> { fn next(self: Self) -> T }
+
+fn ordered(x: any(Show & Tag)) -> any(Tag & Show): x
+fn orderedBack(x: any(Tag & Show)) -> any(Show & Tag): x
+
+fn implied(x: any(Sendable & Inert)) -> any(Sendable): x
+fn impliedBack(x: any(Sendable)) -> any(Sendable & Inert): x
+
+fn met(x: any(Show) & any(Tag)) -> any(Show & Tag): x
+fn metBack(x: any(Show & Tag)) -> any(Show) & any(Tag): x
+
+fn inside(x: any(Source<Int>) & any(Source<Int?>)) -> any(Source<Int>): x
+fn insideBack(x: any(Source<Int>)) -> any(Source<Int>) & any(Source<Int?>): x
+
+fn grouped(x: any((Show))) -> any(Show): x
+fn groupedMeet(x: any((Show & Tag))) -> any(Show & Tag): x
+
+# a type with fewer traits is no type with more
+fn fewer(x: any(Show)) -> any(Show & Tag): x
+#~^ 5001 `x`
+
+# naming a trait twice
+fn twice(x: any(Show & Show)) -> Int: 0
+#~^ 5151 `Show`
+
+# a union inside is written as a union of `any` types
+fn union(x: any(Show | Tag)) -> Int: 0
+#~^ 2057 `Show | Tag`

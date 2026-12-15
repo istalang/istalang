@@ -1,0 +1,55 @@
+# A type `match` use is a type only when its reduction ends: one reaching itself again before any
+# struct type holds it, directly, by a case, through a union or another alias, is itself, as an
+# alias can't be, reported where it is written; and one a struct type holds whose values would hold
+# themselves is reported as a struct holding itself is (spec §4.6, §5.2).
+
+type A<T> = match T:
+  case _: A<T>
+
+fn takesA(x: A<Int>) -> Int: 1
+#~^ 5106 `A<Int>`
+
+fn holdsA():
+  const z: A<Int> = 1
+  #~^ 5106 `A<Int>`
+
+type L<T> = match T:
+  case Int: L<T>
+  case _: T
+
+fn takesL(x: L<Int>) -> Int: 1
+#~^ 5106 `L<Int>`
+
+fn holdsL():
+  const z: L<Int> = 1
+  #~^ 5106 `L<Int>`
+
+type U<T> = match T:
+  case _: U<T> | Int
+
+fn takesU(x: U<Int>) -> Int: 1
+#~^ 5106 `U<Int>`
+
+fn holdsU():
+  const z: U<Int> = 1
+  #~^ 5106 `U<Int>`
+
+type X1<T> = match T:
+  case Int: Y1<T>
+  case _: Int
+
+type Y1<T> = match T:
+  case _: X1<T>
+
+fn takesX1(x: X1<Int>) -> Int: 1
+#~^ 5106 `X1<Int>`
+
+fn holdsX1():
+  const z: X1<Int> = 1
+  #~^ 5106 `X1<Int>`
+
+type R<T> = match T:
+  case _: { a: R<T> }
+
+fn takesR(x: R<Int>) -> Int: 1
+#~^ 5211 `R<Int>`

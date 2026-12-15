@@ -1,0 +1,26 @@
+# Checking reports.
+
+struct Point { x: Int, y: Int }
+
+# reassigning a const
+fn subjectInReassigning(c: Bool, n: Int, s: String):
+  const k = 1
+  k = 2
+  #~^ 5008 `k`
+
+fn reassigningConst() -> Int: 1
+
+# a let never reassigned
+fn subjectInLet(c: Bool, n: Int, s: String):
+  let k = 1
+  #~^ 5009 `k`
+  k
+
+fn letNeverReassigned() -> Int: 1
+
+# assigning to a function
+fn subjectInAssigning(c: Bool, n: Int, s: String):
+  assigningFunction = 1
+  #~^ 5018 `assigningFunction`
+
+fn assigningFunction() -> Int: 1

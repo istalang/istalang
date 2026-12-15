@@ -1,0 +1,5 @@
+# A literal argument (§6.3) is built as a parameter's type only where its items fit it (5001).
+
+fn f(x: { c: Int? }) -> String: `f:${x.c ?? 0}`
+fn itemsDontFit() -> String: f(struct{c: "x"})
+#~^ 5001 `"x"`

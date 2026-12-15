@@ -1,0 +1,117 @@
+# A fresh value assigned is built for its destination: a local, a field, an element, a map value,
+# a field chosen by key at run time, a tuple's items and an anonymous struct's fields, each item
+# apart from its discarded siblings, through branches, indented values and generic calls; a stored
+# value keeps the representation its producer chose, and the value is evaluated before the key
+# it is written under (spec §3.4, §4.5, §10.2).
+
+import Decimal from '/std/decimal'
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Row { price: Decimal }
+
+fn update(xs: &Array<Decimal>) -> Decimal:
+  const digits = 1.00000000000000001
+  let r = Row{price: Decimal(0)}
+  r.price = digits
+  xs[0] = 2.5
+  let f: Float = 0.0
+  f = 2
+  let d: Decimal = 0
+  d = r.price
+  if f == 2.0: d else: xs[0]
+
+fn placesAssigned() -> Bool:
+  let xs: Array<Decimal> = [0]
+  let table: Map<String, Float> = [:]
+  table["x"] = 3
+  table["x"] == 3.0 and update(&xs).toString() == "1.00000000000000001" and xs[0] == 2.5
+
+struct Prices { exact: Decimal, binary: Float }
+
+fn write(row: &Prices, key: keyof(Prices)):
+  row[key] = 1.00000000000000001
+
+fn keyedAssigned() -> Bool:
+  let row = Prices{exact: Decimal(0), binary: 0.0}
+  write(&row, "binary")
+  write(&row, "exact")
+  row.binary == 1.0 and row.exact.toString() == "1.00000000000000001"
+
+struct Ledger { cash: Decimal, approx: Float }
+
+fn tick(counter: &Int) -> Int: { counter += 1; counter }
+
+fn assign(r: &Ledger, k: keyof(Ledger), c: Bool, counter: &Int) -> Decimal:
+  let d: Decimal = 0
+  (d, _), _ = ((if c: 1.00000000000000001 else: 2.5, tick(&counter)), tick(&counter))
+  let n = 0
+  r[k], n = (1.00000000000000002, tick(&counter))
+  d + Decimal(n)
+
+fn tupleItemsAssigned() -> Bool:
+  let row = Ledger{cash: Decimal(0), approx: 0.0}
+  let n = 0
+  const a = assign(&row, "cash", true, &n)
+  const b = assign(&row, "approx", false, &n)
+  a.toString() == "4.00000000000000001" and b == 8.5 and row.cash.toString() == "1.00000000000000002" and row.approx == 1.0 and n == 6
+
+fn extracted(c: Bool) -> Decimal:
+  let d: Decimal = 0
+  struct{value: d} = struct{value: 1.234567890123456789, sibling: 2}
+  let e: Decimal = 0
+  e, _ = if c: (2.00000000000000001, false) else: (3.5, true)
+  d + e
+
+fn guided(c: Bool) -> String:
+  let d: Decimal = 0
+  let xs: Array<Decimal> = []
+  struct{price: d, items: xs} = struct{price: if c: 1.234567890123456789 else: 2.25, items: [2.00000000000000001], other: false}
+  d.toString() + "," + xs[0].toString()
+
+fn branchesAndIndented(c: Bool) -> String:
+  let d: Decimal = 0
+  struct{value: d} = if c: struct{value: 1.00000000000000001, extra: true} else: struct{value: 2.5, extra: false}
+  let e: Decimal = 0
+  struct{value: e} =
+    value: if c: 1.234567890123456789 else: 0.5
+    other: 2
+  d.toString() + "," + e.toString()
+
+struct Cells { cash: Decimal, binary: Float }
+
+fn selectKey(log: &String) -> keyof(Cells): { log += "k"; "cash" }
+
+fn two(log: &String) -> 2: { log += "v"; 2 }
+
+fn valueBeforeKey() -> Bool:
+  let row = Cells{cash: Decimal(0), binary: 0.0}
+  let log = ""
+  row[selectKey(&log)] = two(&log)
+  log == "vk" and row.cash == 2
+
+fn id<T>(x: T) -> T: x
+
+fn choose<T>(left: T, right: T, first: Bool) -> T: if first: left else: right
+
+fn throughGenerics(first: Bool) -> String:
+  let d: Decimal = 0
+  let xs: Array<Decimal> = []
+  struct{value: d, extra: struct{items: xs}} = id(id(struct{extra: struct{items: [2.00000000000000001]}, value: 1.234567890123456789}))
+  let e: Decimal = 0
+  struct{value: e} = choose(struct{value: 3.00000000000000001, size: 1}, struct{value: 4.00000000000000001, size: 2}, first)
+  d.toString() + "," + xs[0].toString() + "," + e.toString()
+
+@Suite{"assignment destinations"}
+fn suite() -> Array<Test>: [
+  test("a local, a field, an element and a map value build what they're assigned", fn(): assertEq(placesAssigned(), true))
+  test("a field chosen by key at run time builds its own representation, keeping the digits", fn(): assertEq(keyedAssigned(), true))
+  test("a tuple's items are built apart from discarded siblings and the field chosen at run time", fn(): assertEq(tupleItemsAssigned(), true))
+  test("an anonymous struct's extracted field is built for its destination", fn(): assertEq(extracted(true).toString(), "3.234567890123456799"))
+  test("a branch and an aggregate are guided by their field's destination", fn(): assertEq(guided(true), "1.234567890123456789,2.00000000000000001"))
+  test("branch results and indented fields are guided by the same destination", fn(): assertEq(branchesAndIndented(true), "1.00000000000000001,1.234567890123456789"))
+  test("the value is evaluated before the key it is written under, once each", fn(): assertEq(valueBeforeKey(), true))
+  test(
+    "partial fields go through generic calls to their destination"
+    fn(): assertEq((throughGenerics(true), throughGenerics(false)), ("1.234567890123456789,2.00000000000000001,3.00000000000000001", "1.234567890123456789,2.00000000000000001,4.00000000000000001"))
+  )
+]

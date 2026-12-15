@@ -1,10 +1,23 @@
 # A variant is built only by its call (§5.3): braces after its name, `Ok{42}`, `Ok{v}`,
-# `Rejected{v}` or `Approved{1}`, name the call they mean, and leave no field missing and no type
+# `Rejected{v}`, `Verdict.Rejected{by: "legal"}` or `Approved{1}`, and a block below it (§3.2),
+# bare or qualified, name the call they mean, and leave no field missing and no type
 # argument to infer. A variant without fields takes no arguments, and a call needs the arguments its
 # fields do. A call's written type arguments are counted
 # once, and their constraints met, with or without fields. A failed call of a
 # variant with fields can't be spawned for its own failure only, and a field's `&`, refused, takes
-# no reference.
+# no reference. Braces declaring a variant are refused (2043), and a field after a defaulted one needs
+# a default (5113); a variant taken apart in braces is refused (5433). Warned: a bare variant pattern
+# of a variant with fields (5431), `case Expired()` and `Expired()` of one without fields (5138),
+# and `case List()` of one whose fields all default (5432).
+# Braces declaring a variant are refused with defaults, annotations or a rest among the fields or
+# none (2043). A variant without fields called with `()` is warned of, bare or qualified (5138), one
+# whose fields all default or are a rest, or given type arguments only a call carries, isn't. A
+# call's arguments take their fields' types once its type arguments are known, none from a union
+# holding several of the enum's instances; each is judged against its field, beside one in error
+# (5001), a missing one counted (5004), and one by position after a named one is reported only as
+# the parser does (2050).
+
+import JsonName from '/std/json'
 
 enum Verdict:
   Approved
@@ -80,3 +93,115 @@ fn unexpected(v: Int, t: String) -> Node:
 import * as runtime from '/std/runtime'
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main(): 0
+
+
+enum MissingDefault { R(a: Int = 0, b: Int) }
+#~^ 5113 `b`
+
+
+fn takenApartInBraces(v: Verdict) -> String:
+  match v:
+    case Rejected{by}: by
+    #~^ 5433 `Rejected{by}`
+    case Approved: ""
+
+fn barePattern(v: Verdict) -> Int:
+  match v:
+    case Rejected as r: 1
+    #~^ 5431 `Rejected`
+    case _: 0
+fn bareOkOfUnit(r: Result<Unit>) -> Int:
+  match r:
+    case Result.Ok: 1
+    case Err(_): 0
+
+enum Decision { Approved, Expired }
+fn emptyCallPattern(d: Decision) -> Int:
+  match d:
+    case Expired(): 1
+    #~^ 5138 `Expired()`
+    case _: 0
+fn calledWithoutFields() -> Decision: Decision.Expired()
+#~^ 5138 `Decision.Expired()`
+
+enum Bag { List(...items: Array<Int>), Empty }
+fn emptyCallPatternOfARest(b: Bag) -> Int:
+  match b:
+    case List(): 1
+    #~^ 5432 `List()`
+    case _: 0
+
+fn throughAsReadsTheField(v: Verdict) -> String:
+  match v:
+    case Rejected(...) as r: r.by
+    case _: ""
+
+enum E { V { a: Int, b: String = "x" @JsonName{"bee"} } }
+#~^ 2043 `{ a: Int, b: String = "x" @JsonName{"bee"} }`
+enum F { V { a: Int, ...b: Array<Int> } }
+#~^ 2043 `{ a: Int, ...b: Array<Int> }`
+enum G { V {} }
+#~^ 2043 `{}`
+
+enum Review:
+  Accepted
+  Declined(by: String = "ops", reason = "no reason given")
+enum Pouch { Items(...xs: Array<Int>), Nothing }
+enum Opt<T> { Some(value: T), Nothing }
+
+fn calledBare() -> Array<Review>: [Accepted()]
+#~^ 5138 `Accepted()`
+fn calledQualified() -> Array<Review>: [Review.Accepted()]
+#~^ 5138 `Review.Accepted()`
+fn callsTheyNeed() -> Array<Review>:
+  _ = Pouch.Items()
+  _ = Opt.Nothing<Int>()
+  [Declined(), Review.Declined()]
+
+struct Item<T> { value: T }
+enum Options<T> { Items(items: Array<Item<T>>), One(item: Item<T>), Link(next: Options<T>?), Group(title: String, ...items: Array<Item<T>>), Empty }
+enum Tagged<T> { Entry(items: Array<Item<"s" | "m">>, value: T) }
+struct View<T> { options: Options<T>? = none }
+
+fn expected() -> Options<"s" | "m">: Options.Items([Item{value: "s"}])
+fn inOptional() -> View<"s" | "m">: View<"s" | "m">{options: Options.One(Item{value: "m"})}
+fn qualifiedInside() -> Options<Int>: Options.Link(Options.Empty)
+fn written() -> Options<"s">: Options.Items<"s">([Item{value: "s"}])
+fn defaulted() -> Result<Options<Int>>: Result.Ok<Options<Int>>(Options.Empty)
+fn spread() -> Options<"s" | "m">: Options.Group("t", ...[Item{value: "s"}])
+fn fixed() -> Tagged<Int>: Tagged.Entry([Item{value: "s"}], 42)
+
+enum Single<T> { Val(v: T), Empty }
+enum Entry<K, V> { Pair(key: K, value: V) }
+fn severalQualified() -> Single<Int> | Single<String>: Single.Val("b")
+fn severalBare() -> Single<Int> | Single<String>: Val("b")
+fn severalPairs() -> Entry<"retries", Int> | Entry<"region", String>: Entry.Pair("region", "eu")
+
+enum Pair<T> { Make(a: T, xs: Array<T>) }
+enum Both<T> { Make(a: T, b: T) }
+enum Two { Make(opt: Options<Int>, reason: Int) }
+fn eachJudged() -> Pair<Int>: Pair.Make("bad", [1, "wrong"])
+#~^ 5001 `Pair.Make("bad", [1, "wrong"])` #~^ 5001 `1`
+fn besideAnError() -> Both<Int>: Both.Make("not an int", missing)
+#~^ 5001 `Both.Make("not an int", missing)` #~^ 4000 `missing`
+fn shortOfOne() -> Two: Two.Make(Options.Empty)
+#~^ 5004 `Two.Make(Options.Empty)`
+
+enum Pick { Items(a: Array<String>, b: Int) }
+fn positionalAfterNamed() -> Pick: Pick.Items(b: 1, [123])
+#~^ 2050 `[123]`
+
+fn asABlock() -> Verdict:
+  const v: Verdict = Rejected:
+  #~^ 5139 `Rejected:`
+    by: "legal"
+  v
+
+fn asAQualifiedBlock() -> Verdict:
+  const v: Verdict = Verdict.Rejected:
+  #~^ 5139 `Verdict.Rejected:`
+    by: "legal"
+  v
+
+fn inBracesWithAField() -> Verdict: Verdict.Rejected{by: "legal"}
+#~^ 5139 `Verdict.Rejected{by: "legal"}`

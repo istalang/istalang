@@ -26,3 +26,7 @@ fn main():
   #~^ 2100 `${}`
   _ = tag`wrong ${"text"}`
   #~^ 5001 `"text"`
+
+fn moreThanAValue(a: Int, c: Int) -> String:
+  `${a 1 c}` + "after"
+  #~^ 2001 `1`

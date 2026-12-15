@@ -1,0 +1,37 @@
+# A meet's items and fields read through its parts exist there: an item past a tuple part's arity, an
+# item of a part with none, a field no part names; and a field or an item an instance may narrow, or
+# one part names while another leaves it to its instance, is read-only (spec §4.2).
+# A write goes through a `let` copy, whose never-reassigned warning is marked beside it.
+
+fn third<T>(x: (Int, Int) & T) -> Int: x.2
+#~^ 5201 `x.2`
+
+fn item<T>(x: T & any(Stringable)) -> Int: x.0
+#~^ 5200 `x`
+
+fn c<T>(x: { a: Int? } & T) -> Int: x.b
+#~^ 5013 `b`
+
+fn clearField<T>(x: { a: Int? } & T) -> { a: Int? } & T:
+  let y = x
+  #~^ 5009 `y`
+  y.a = none
+  #~^ 5153 `a`
+  y
+
+fn clearItem<T>(x: (Int, Int?) & T) -> (Int, Int?) & T:
+  let y = x
+  #~^ 5009 `y`
+  y.1 = none
+  #~^ 5153 `y.1`
+  y
+
+fn leftOpen<T: { a: Int }, U>(x: T & U) -> T & U:
+  let y = x
+  #~^ 5009 `y`
+  y.a = 2
+  #~^ 5153 `a`
+  y
+
+# What the marked declarations leave is a program, lowered by the checks-lower run mode.
+live async fn main(): ()

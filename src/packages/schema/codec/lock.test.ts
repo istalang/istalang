@@ -126,4 +126,28 @@ describe('a lockfile', () => {
       spanTexts: ['"lib"', '"r"', '"one"'],
     });
   });
+  it('reports a folder, a commit and a hash that are wrong where they are written', () => {
+    const lockfile = [
+      "import Lock, Locked, Pinned from '/std/package'",
+      '',
+      'const lock = Lock:',
+      '  packages:',
+      '    "/lib/a": Locked:',
+      '      name: "github.com/o/r"',
+      '      version: "1.0.0"',
+      '      source: Pinned.Git(url: "github.com/o/r", ref: "v1", dir: "../up", commit: "abc", hash: "xyz")',
+      '    "/lib/b": Locked:',
+      '      name: "github.com/o/s"',
+      '      version: "1.0.0"',
+      '      source: Pinned.Path(dir: "/abs")',
+      '',
+    ].join('\n');
+    const read = readBack(lockfile);
+    expect(read.kind).toBe('invalid');
+    const diagnosed = read.kind === 'invalid' ? diagnose(read.program).get(rootLock) : undefined;
+    expect(diagnosed && reportedIn(diagnosed.source, diagnosed.diagnostics)).toEqual({
+      codes: [6021, 6022, 6023, 6021],
+      spanTexts: ['"../up"', '"abc"', '"xyz"', '"/abs"'],
+    });
+  });
 });

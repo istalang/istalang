@@ -1,0 +1,12 @@
+# A struct pattern doesn't take a shared struct apart (§5.4): its fields are its cell's, read with
+# `->` or `*x`, so `const Lease{n} = l` and a `case Lease{n}` are refused.
+
+shared struct Lease { n: Int = 0 }
+fn destructures(l: Lease) -> Int:
+  const Lease{n} = l
+  #~^ 5212 `Lease{n}`
+  n
+fn matches(l: Lease) -> Int:
+  match l:
+    case Lease{n}: n
+    #~^ 5212 `Lease{n}`

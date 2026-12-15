@@ -1,0 +1,72 @@
+#@ spec: §5.3
+# Enum constructors bind arguments, compute defaults and keep variant identity alike in a constant and
+# in running code (§5.1, §5.3): imported, inferred and defaulted variants, named and spread rests,
+# a constant widened converting only its variant's payload, a constant matched or compared after the
+# same payload conversion as equality, a generic union's comparison deferred to its instance, and a
+# generic default building a variant of an earlier field.
+
+import End, Label, last, Span from './constant-variants-lib'
+import * as lib from './constant-variants-lib'
+import assertEq, Suite, Test, test from '/std/testing'
+
+const alias = last
+const ends: Array<End<Int>> = [Open, End.Exclusive(-1), End.Inclusive(again: 4, at: 3)]
+const positions: Map<End<Int>, Int> = [last: 1, End.Exclusive(-1): 2, alias: 3]
+const many: End<Int> = Many(1, ...[2, 3])
+const named: End<Int> = Many(bounds: [1, 2, 3])
+
+@Label{end: Inclusive(-1)}
+fn computedAsRun() -> Bool:
+  const local: Array<End<Int>> = [Open, End.Exclusive(-1), End.Inclusive(3, 4)]
+  ends == local and last == End.Inclusive(-1, -1) and positions.size() == 2 and positions[alias] == 3 and many == named
+
+const item: End<Int> = Inclusive(-1)
+const widened: End<Int?> = item
+const empty = End.Open<Int>()
+fn widenedAsRun() -> Bool:
+  const local: End<Int?> = item
+  widened == local and empty == End.Open
+
+fn boxed(x: any(Sendable)) -> Bool: (x is lib.last) == (x == lib.last)
+fn isLast(x: lib.End<Int> | String) -> Bool:
+  match x:
+    case lib.last: true
+    case _: false
+fn isSingle(x: 1 | String) -> Bool:
+  match x:
+    case lib.single: true
+    case _: false
+
+const saved: Span<Int> = Span{start: -1}
+
+fn own(x: lib.End<Int?>) -> Bool: x is lib.last
+fn mixed(x: lib.End<Int?> | String) -> Bool: x is lib.last
+
+fn narrowSubject(x: lib.End<Int>) -> Bool: x is lib.wide
+fn wholeUnion(x: lib.End<Int> | lib.End<Bool>) -> Bool: x is lib.wide
+fn optional(x: Int?) -> Bool: x is lib.maybe
+
+fn isOne<T>(x: T?) -> Bool: x is lib.one
+
+@Suite{"constant variants"}
+fn suite() -> Array<Test>: [
+  test("imported, inferred and defaulted variants compute as running code does", fn(): assertEq(computedAsRun(), true))
+  test("a constant widened converts only its variant's payload", fn(): assertEq(widenedAsRun(), true))
+  test(
+    "a qualified constant matches its member of a union"
+    fn(): assertEq(isLast(lib.last) and not isLast(lib.End.Exclusive(-1)) and isSingle(1) and not isSingle("no") and boxed(lib.last) and boxed("other"), true)
+  )
+  test("a generic default builds a variant of an earlier field", fn(): assertEq(saved.end == End.Inclusive(-1), true))
+  test(
+    "a qualified constant compares after the same payload conversion as equality"
+    fn(): assertEq(own(lib.last) and mixed(lib.last) and not mixed("other") and not own(lib.End.Open), true)
+  )
+  test(
+    "a wider constant compares with a narrow subject or a whole union"
+    fn(): assertEq(narrowSubject(lib.last) and wholeUnion(lib.last) and not wholeUnion(lib.End.Inclusive(true)) and optional(1) and not optional(none), true)
+  )
+  test(
+    "a qualified constant's comparison waits for a generic union's instance"
+    fn(): assertEq(isOne<1>(1) and isOne<Int>(1) and not isOne<1>(none) and not isOne<String>("1"), true)
+  )
+]

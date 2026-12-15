@@ -1,0 +1,70 @@
+# Unions merge by inclusion through variance, a struct's keys not known yet merging into `String`;
+# one join is taken over all its types at once, the least wrapped, and over both sides of `??`;
+# open members of an invariant position relate in their written order, as a set, pairing one that
+# could equal either member, and type arguments given or found elsewhere settle a pairing; a literal
+# type widens in a covariant part of a join; a mapped type is one type whatever its named fields'
+# order; a product of a union goes where the union of its products is expected and back; and a
+# future of `Never` stands for any future of its kind (spec §4.2, §4.3, §8.1). This module checks
+# clean.
+
+fn keys<S: {}>(k: String | keyof(S)) -> String: k
+
+fn joinedIntFirst(c: Bool, x: Int, y: (Int,)) -> Int:
+  const v = if c: x else: y
+  v + 1
+
+fn joinedTupleFirst(c: Bool, x: Int, y: (Int,)) -> Int:
+  const v = if c: y else: x
+  v + 1
+
+fn orElse(x: "a"?) -> String: x ?? "b"
+
+fn test<A, B>(x: (A, Int) | (String, B)) -> Int: 0
+
+fn writtenOrder(x: (Bool, Int) | (String, Int)) -> Int: test(x)
+
+fn pair<A, B>(s: Shared<{ x: A } | { x: B }>) -> Int: 0
+
+fn given(s: Shared<{ x: Int } | { x: Bool }>) -> Int: pair<Int, Bool>(s)
+
+shared struct Box<T> { v: T }
+
+fn settled<A, B>(s: Shared<Box<A> | Box<B>>, a: A, b: B): ()
+
+fn settledInOrder(s: Shared<Box<Int> | Box<String>>): settled(s, 1, "x")
+
+fn settledReversed(s: Shared<Box<Int> | Box<String>>): settled(s, "x", 1)
+
+trait Conv<T> { fn conv(self: Self) -> T }
+
+fn pickConv<X>(v: Shared<any(Conv<(X, Bool)>) & any(Conv<(Int, Int)>)>) -> Int: 0
+
+fn witnessOrder(v: Shared<any(Conv<(String, Bool)>) & any(Conv<(Int, Int)>)>) -> Int: pickConv(v)
+
+fn take<A, B>(s: Shared<Box<A> | Array<B>>) -> Int: 0
+
+fn boxFirst(s: Shared<Box<String> | Array<Int>>) -> Int: take(s)
+
+fn arrayFirst(s: Shared<Array<Int> | Box<String>>) -> Int: take(s)
+
+fn pairs<A, B>(s: Shared<(A, Int) | (String, B)>) -> Int: 0
+
+fn tuplesInOrder(s: Shared<(Bool, Int) | (String, Float)>) -> Int: pairs(s)
+
+fn tuplesReversed(s: Shared<(String, Float) | (Bool, Int)>) -> Int: pairs(s)
+
+fn eitherMemberInOrder(s: Shared<(Bool, Int) | (String, Int)>) -> Int: pairs(s)
+
+fn eitherMemberReversed(s: Shared<(String, Int) | (Bool, Int)>) -> Int: pairs(s)
+
+struct Plain<T> { v: T }
+
+fn widenedJoin(c: Bool, xs0: Array<"a">, ys0: Array<"b">, b0: Plain<"a">, t0: ("a", Int)):
+  const j = if c: xs0 else: ys0
+  _ = j
+
+fn mapped<S: {}>(x: { b: Int, a: Int, [K in keyof(S)]: S[K] }) -> { a: Int, b: Int, [K in keyof(S)]: S[K] }: x
+
+fn give(t: (Int, String) | (Int, Bool)) -> (Int, String | Bool): t
+
+live fn never(x: Future<Never, Live>) -> Future<Int, Live>: x

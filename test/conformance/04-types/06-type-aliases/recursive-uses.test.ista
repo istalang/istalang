@@ -1,0 +1,75 @@
+# A value of a recursive use is taken apart where it is used, as its body's is: a tuple out of an
+# optional with `!` and `??` and through `?.`; a member a recursive member of a union holds goes
+# into the union through it, in a call and in a constant; a deep tuple literal runs into its alias;
+# an anonymous struct alias is built from braces and from an indented value; and a generic one is
+# matched by name with its arguments (spec §4.6).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+type Chain = (Int, Chain?)
+
+fn force(c: Chain?) -> Int:
+  const got = c!
+  return got.0
+
+fn orElse(c: Chain?) -> Int:
+  const got = c ?? (0, none)
+  return got.0
+
+fn first(c: Chain?) -> Int?: c?.0
+
+type Tree = Int | Array<Tree>
+
+fn wrap<U>(x: U) -> U | Tree | String: x
+
+fn isTree() -> Bool: wrap(42) is Tree
+
+fn widened() -> Int: picked(42)
+
+fn picked(x: Tree | Int | String) -> Int:
+  match x:
+    case Int as n: return n
+    case _: return 0
+
+const c: Tree | String = 42
+
+const d: Tree | String = [42]
+
+fn weight(t: Tree) -> Int:
+  match t:
+    case Int as n: return n
+    case Array<Tree> as items: return items.length()
+
+fn read(x: Tree | String) -> Int:
+  match x:
+    case Tree as t: return weight(t)
+    case String: return 0
+
+fn sum(c: Chain?) -> Int:
+  match c:
+    case None: return 0
+    case Chain as link: return link.0 + sum(link.1)
+
+type List = { head: Int, tail: List? }
+
+fn braces() -> List: List{head: 1, tail: none}
+
+fn indented() -> List:
+  return List:
+    head: 2
+    tail: none
+
+type Generic<T> = T | Array<Generic<T>>
+
+fn named(x: Generic<Int> | String) -> Bool: x is Generic<Int>
+
+@Suite{"recursive uses"}
+fn suite() -> Array<Test>: [
+  test("a tuple is taken out of an optional with ! and ??", fn(): assertEq(force((10, none)) + orElse(none) + orElse((5, none)), 15))
+  test("?. reads into a tuple", fn(): assertEq(first((7, none)), 7))
+  test("a member a recursive member holds goes into the union through it", fn(): assertEq((isTree(), widened()), (true, 42)))
+  test("it goes into a top-level constant through that member", fn(): assertEq(read(c) + read(d) + (if c is Tree and d is Tree: 100 else: 0), 143))
+  test("a deep tuple literal runs into its alias", fn(): assertEq(sum((1, (2, (3, none)))), 6))
+  test("a recursive anonymous struct alias is built from braces and from an indented value", fn(): assertEq(braces().head + indented().head, 3))
+  test("a generic recursive alias is matched by name with its arguments", fn(): assertEq(named(1) and named([2]) and not named("s"), true))
+]

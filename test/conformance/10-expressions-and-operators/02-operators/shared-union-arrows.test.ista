@@ -1,0 +1,93 @@
+# `->` on a union of shared structs (decision 38); `->` through a bound (decision 38 as amended);
+# `->` through a bound a type test narrowed runs as `.` does.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Circle { kind: "circle", r: Float }
+
+struct Rect { w: Float, kind: "rect" }
+
+struct Arc { h: Float, n: Int, kind: "arc" | "circle" }
+
+struct Frame { shape: Circle | Rect }
+
+type St = "a" | "b" | "c"
+
+shared struct Acc { id: Int, owner: String }
+
+shared struct Dev { model: String, id: Int }
+
+shared struct Tag { model: String, id: String }
+
+shared struct S1 { kind: "s1", a: Int }
+
+shared struct S2 { b: Int, kind: "s2" }
+
+fn fInRuns(x: Acc | Dev) -> Int: x->id
+
+ista async fn runsNewAccIdOwnerNew() -> String:
+  `${fInRuns(new Acc{id: 1, owner: "a"})} ${fInRuns(new Dev{model: "m", id: 7})} ${fInRuns(new Acc{id: 3, owner: "z"})}`
+
+fn fInRuns2(x: Acc | Tag) -> String: `${x->id}`
+
+ista async fn runsNewAccIdOwnerNew2() -> String:
+  `${fInRuns2(new Acc{id: 1, owner: "a"})} ${fInRuns2(new Tag{model: "m", id: "q"})}`
+
+fn fInRuns3(x: (Acc | Dev)?) -> String: `${x?->id}`
+
+ista async fn runsNewDevModelIdNone() -> String:
+  `${fInRuns3(new Dev{model: "m", id: 7})} ${fInRuns3(none)}`
+
+fn bump<S: Acc>(s: S):
+  s->id = 5
+
+fn idOf<S: Acc | Dev>(s: S) -> Int: s->id
+
+ista async fn runsWriteThroughBoundReadThrough() -> String:
+  const a = new Acc{id: 1, owner: "x"}
+  bump(a)
+  `${idOf(a)} ${idOf(new Dev{model: "m", id: 7})}`
+
+fn fInFn<S: S1 | S2>(s: S) -> Int:
+  if s is S1: s->a else: s->b
+
+ista async fn fnS1S2IntIfS1() -> String:
+  const both: S1 | S2 = new S2{b: 6, kind: "s2"}
+  `${fInFn(new S1{kind: "s1", a: 5})} ${fInFn(new S2{b: 6, kind: "s2"})} ${fInFn(both)}`
+
+fn fInFn2<S: S1 | S2>(s: S) -> Int:
+  match s:
+    case S1: s->a
+    case S2: s->b
+
+ista async fn fnS1S2IntMatchCase() -> String:
+  const both: S1 | S2 = new S2{b: 6, kind: "s2"}
+  `${fInFn2(new S1{kind: "s1", a: 5})} ${fInFn2(new S2{b: 6, kind: "s2"})} ${fInFn2(both)}`
+
+@Suite{"shared-union-arrows"}
+fn suite() -> Array<Test>: [
+  test(
+    "runs `\${f(new Acc{id: 1, owner: \"a\"})} \${f(new Dev{model: \"m\", id: 7})} \${f(new Acc{id: 3, owner: \"z\"})}`"
+    async fn(): assertEq(await runsNewAccIdOwnerNew(), "1 7 3")
+  )
+  test(
+    "runs `\${f(new Acc{id: 1, owner: \"a\"})} \${f(new Tag{model: \"m\", id: \"q\"})}`"
+    async fn(): assertEq(await runsNewAccIdOwnerNew2(), "1 q")
+  )
+  test(
+    "runs `\${f(new Dev{model: \"m\", id: 7})} \${f(none)}`"
+    async fn(): assertEq(await runsNewDevModelIdNone(), "7 none")
+  )
+  test(
+    "runs a write through a bound and a read through a union bound"
+    async fn(): assertEq(await runsWriteThroughBoundReadThrough(), "5 7")
+  )
+  test(
+    "fn f<S: S1 | S2>(s: S) -> Int:   if s is S1: s->a else: s->b"
+    async fn(): assertEq(await fnS1S2IntIfS1(), "5 6 6")
+  )
+  test(
+    "fn f<S: S1 | S2>(s: S) -> Int:   match s:     case S1: s->a     case S2: s->b"
+    async fn(): assertEq(await fnS1S2IntMatchCase(), "5 6 6")
+  )
+]

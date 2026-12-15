@@ -1,0 +1,12 @@
+# an endless search carried up
+
+# is reported once through a union member meeting the trait
+trait Bad { fn act(self: Self) -> Int }
+fn act<T: Bad>(self: T) -> Int: self.act()
+struct Box<T> { value: T }
+trait Show { fn show(self: Self) -> String }
+fn show(self: String) -> String: self
+fn show<T: Bad>(self: Box<T>) -> String: "b"
+fn shows<T: Show>(of: T) -> Int: 1
+fn main(u: Box<Int> | String) -> Int: shows(u)
+#~^ 5114 `shows(u)`

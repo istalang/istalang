@@ -1,0 +1,21 @@
+# A mapped struct type over a struct's keys (§5.2) takes the struct's fields, never its defaults or
+# annotations: a nominal struct converts into it, and it is written as JSON by its own field names.
+
+import * as json from '/std/json'
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Annotated {
+  id: Int = 10 @json.JsonName{"custom_id"}
+  name: String = "anon"
+}
+struct Plain { id: Int, name: String }
+type Cloned = { [F in keyof(Annotated)]: Annotated[F] }
+fn takeCloned(c: Cloned) -> String: json.stringify(c)
+
+@Suite{"mapped types"}
+fn suite() -> Array<Test>: [
+  test(
+    "a nominal struct converts into a mapped shape, which carries no annotation of the struct mapped"
+    fn(): assertEq(takeCloned(Plain{id: 1, name: "ada"}), "{\"id\":1,\"name\":\"ada\"}")
+  )
+]

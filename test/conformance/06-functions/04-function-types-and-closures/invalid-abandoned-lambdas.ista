@@ -1,0 +1,27 @@
+# A lambda given to a call no overload takes (§6.3, §6.4) reports only the call (5002): what only the
+# call would have bounded inside it settles to the error type, reporting nothing more. A call an
+# overload takes still reports what nothing infers (5100).
+
+struct Caught<E> { handler: fn(E) -> Int }
+fn catching<E>(esc handler: fn(E) -> Int) -> Caught<E>: Caught{handler}
+fn run(x: String, c: fn() -> Caught<Int>) -> Int: 0
+fn run(x: Bool, c: fn() -> Caught<Int>) -> Int: 0
+
+fn boundOnlyByTheCall() -> Int: run(5, fn(): catching(fn(e): 0))
+#~^ 5002 `run(5, fn(): catching(fn(e): 0))`
+
+fn go<E>(a: Int, g: fn(E) -> Int): ()
+fn go<E>(a: Bool, g: fn(E) -> Int): ()
+
+fn givingALiteral(): go("x", fn(e): 0)
+#~^ 5002 `go("x", fn(e): 0)`
+
+fn usingItsParameter(): go("x", fn(e): e.foo())
+#~^ 5002 `go("x", fn(e): e.foo())`
+
+fn callingInside(): go("x", fn(e): { const x = go("y", fn(z): 0); 0 })
+#~^ 5002 `go("x", fn(e): { const x = go("y", fn(z): 0); 0 })`
+#~^^ 5002 `go("y", fn(z): 0)`
+
+fn takenButInferringNothing(): go(1, fn(e): 0)
+#~^ 5100 `go(1, fn(e): 0)`

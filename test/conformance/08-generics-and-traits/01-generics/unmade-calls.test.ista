@@ -1,0 +1,38 @@
+# a placeholder
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+# compiles and runs a scoped view inside a mapped case with no type arguments written
+trait View<Sc> { fn run(self: Self, sc: Sc) -> Int }
+struct Leaf<Sc> { body: fn(Sc) -> Int }
+fn run<Sc>(self: Leaf<Sc>, sc: Sc) -> Int: (self.body)(sc)
+struct Scoped<Sc, Sc2> { scope: fn(Sc) -> Sc2, view: any(View<Sc2>) }
+fn run<Sc, Sc2>(self: Scoped<Sc, Sc2>, sc: Sc) -> Int: self.view.run((self.scope)(sc))
+struct CaseView<Sc> { label: fn(Sc) -> Int, body: any(View<Sc>) }
+struct VariantView<Sc, C: {}> { sel: C, cases: { [K in keyof(C)]: CaseView<Sc> } }
+fn run<Sc, C: {}>(self: VariantView<Sc, C>, sc: Sc) -> Int: 0
+fn pickX<Sc>(v: VariantView<Sc, { x: Int }>, sc: Sc) -> Int:
+  v.cases.x.label(sc) + v.cases.x.body.run(sc)
+fn makeView() -> VariantView<{ a: Int }, { x: Int }>:
+  VariantView{
+    sel: struct{x: 1}
+    cases: struct{
+      x: CaseView{
+        label: fn({a}): a * 10
+        body: Scoped{
+          scope: fn(sc): struct{a: sc.a, bonus: sc.a + 5}
+          view: Leaf{body: fn({a, bonus}): a + bonus}
+        }
+      }
+    }
+  }
+ista async fn compilesAndRunsScopedView() -> Int:
+  pickX(makeView(), struct{a: 3})
+
+@Suite{"a placeholder"}
+fn suite() -> Array<Test>: [
+  test(
+    "compiles and runs a scoped view inside a mapped case with no type arguments written"
+    async fn(): assertEq(await compilesAndRunsScopedView(), 41)
+  )
+]

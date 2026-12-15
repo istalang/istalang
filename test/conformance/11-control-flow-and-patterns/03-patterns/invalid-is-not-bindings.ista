@@ -1,0 +1,15 @@
+# `is not` binds nothing (§11.3): each name its pattern would bind is refused, as no use can see it;
+# a name over a constant is refused once, as binding over the constant; a pattern binding nothing is
+# refused nothing.
+
+enum E { A(n: Int), B }
+
+fn bindsNames(e: E, p: (Int, Int)) -> Bool: e is not A(n) and p is not (a, _ as b)
+#~^ 4026 `n` #~^ 5421 `p is not (a, _ as b)` #~^ 4026 `a` #~^ 4026 `b`
+
+const limit = 2
+
+fn overConstant(x: Int) -> Bool: x is not limit
+#~^ 4025 `limit`
+
+fn bindsNothing(e: E, x: Int?) -> Bool: e is not A(_) and x is not None

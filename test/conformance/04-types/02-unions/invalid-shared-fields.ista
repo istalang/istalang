@@ -1,0 +1,92 @@
+# A field every member names is read-only, the member read being unknown, and one member lacking
+# it, `None` among them, keeps it from being read; a literal test keeps each member whose field
+# may hold the literal; behind a union of shared structs the same holds, the whole value behind
+# can't be taken, members storing their fields alike are no exception, and a literal test read
+# through `->` narrows nothing, as another holder may write between (spec §4.2, §5.4).
+# A write goes through a `let` copy, whose never-reassigned warning is marked beside it.
+
+struct Circle { kind: "circle", r: Float }
+
+# `kind` stands at another place in each, so a read reaches it per member.
+struct Rect { w: Float, kind: "rect" }
+
+struct Arc { kind: "arc" | "circle", h: Float }
+
+shared struct Account { id: Int, owner: String }
+
+shared struct Device { model: String, id: Int }
+
+shared struct Twin { id: Int }
+
+shared struct Other { id: Int }
+
+shared struct TaggedA { kind: "a", r: Int }
+
+shared struct TaggedB { kind: "b" }
+
+fn refused25(x: Circle | Rect) -> Float: x.r
+#~^ 5013 `r`
+
+fn refused26<S: { kind: "circle", r: Float } | { kind: "rect", w: Float }>(s: S) -> Float: s.r
+#~^ 5013 `r`
+
+fn refused27(x: Circle?) -> String: x.kind
+#~^ 5409 `kind`
+
+fn refused28(x: Circle | Rect):
+  let y = x
+  #~^ 5009 `y`
+  y.kind = "circle"
+  #~^ 5153 `kind`
+
+fn refused29<S: { kind: "circle", r: Float } | { kind: "rect", w: Float }>(s: S):
+  let y = s
+  #~^ 5009 `y`
+  y.kind = "circle"
+  #~^ 5153 `kind`
+
+# An `Arc` may hold a `"circle"` too, so it stays.
+fn refused30(x: Circle | Rect | Arc) -> Float:
+  if x.kind is "circle": x.r else: 0.0
+  #~^ 5013 `r`
+
+fn refused31(x: Circle | Rect) -> Float:
+  if x.kind is "circle": x.w else: 0.0
+  #~^ 5013 `w`
+
+fn refused32<S: { kind: "circle", r: Float } | { kind: "rect", w: Float }>(s: S) -> Float:
+  if s.kind is "circle": 0.0 else: s.r
+  #~^ 5013 `r`
+
+fn refusedBehind33(x: Account | Device) -> String: x->owner
+#~^ 5013 `owner`
+
+fn refusedBehind34(x: Account | Device):
+  x->id = 3
+  #~^ 5153 `id`
+
+fn refusedBehind35(x: Account | Device):
+  const v = *x
+  #~^ 5220 `*x`
+
+fn refusedBehind36<S: Account | Device>(s: S) -> String: s->owner
+#~^ 5013 `owner`
+
+fn refusedBehind37<S: Account>(s: S):
+  const v = *s
+  #~^ 5220 `*s`
+
+fn writesAlike38(x: Twin | Other):
+  x->id = 3
+  #~^ 5153 `id`
+
+fn writesAlike39<S: Twin | Other>(x: S):
+  x->id = 3
+  #~^ 5153 `id`
+
+fn narrowsNothing40(x: TaggedA | TaggedB) -> Int:
+  if x->kind == "a": x->r else: 0
+  #~^ 5013 `r`
+
+# What the marked declarations leave is a program, lowered by the checks-lower run mode.
+live async fn main(): ()

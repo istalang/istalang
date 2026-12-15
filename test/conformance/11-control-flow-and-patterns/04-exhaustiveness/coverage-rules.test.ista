@@ -1,0 +1,29 @@
+#@ from: rust tests/ui/pattern/usefulness/empty-match.rs, rust tests/ui/pattern/usefulness/match-arm-statics.rs
+# Exhaustiveness when the program runs (§11.4): `Ok` alone covers a `Result<Int, Never>`, whose `Err`
+# holds no value; a range covers the literal members of a union it selects; `==` against a literal
+# counts as that pattern.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn neverFails(r: Result<Int, Never>) -> Int:
+  match r:
+    case Ok(v): v
+
+fn small(n: 1 | 2 | 3 | 7) -> String:
+  match n:
+    case 1..=3: "small"
+    case 7: "seven"
+
+struct Box { opt: Int? }
+
+fn present(b: Box) -> Bool:
+  match b:
+    case Box{opt == none}: false
+    case Box{opt is Int}: true
+
+@Suite{"coverage rules"}
+fn suite() -> Array<Test>: [
+  test("Ok alone covers a Result whose Err holds no value", fn(): assertEq(neverFails(Ok(4)), 4))
+  test("a range covers the literal members of a union it selects", fn(): assertEq([small(2), small(7)], ["small", "seven"]))
+  test("== against none counts as the none pattern", fn(): assertEq([present(Box{opt: none}), present(Box{opt: 1})], [false, true]))
+]

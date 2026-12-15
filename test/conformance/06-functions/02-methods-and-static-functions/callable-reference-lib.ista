@@ -1,0 +1,4 @@
+# A callable struct whose `op_call` takes it by reference as an ordinary first parameter (§6.2).
+
+struct Box<T> { item: T }
+fn op_call<T>(box: &Box<T>, esc item: T): box.item = item

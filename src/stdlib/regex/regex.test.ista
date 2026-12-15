@@ -123,3 +123,26 @@ fn suite() -> Array<Test>: [
     })
   ])
 ]
+
+fn matchesItself(text: String) -> Bool:
+  match regex.find(Regex{regex.escape(text)}, text):
+    case Match as found: found.text == text and found.index == 0
+    case None: false
+
+@Suite{"regex › names, replacements and escapes"}
+fn forms() -> Array<Test>: [
+  test("a group is named as (?<name>…) as well as (?P<name>…)", fn(): {
+    match regex.find(Regex{"(?<year>\\d{4})-(?P<month>\\d{2})"}, "on 2026-10"):
+      case Match as found: assertEq((found.named["year"], found.named["month"], found.index), ("2026", "10", 3))
+      case None: assert(false)
+  })
+  test("a group that took no part expands to nothing, $& to the match and $$ to a dollar", fn(): {
+    assertEq(regex.replace(Regex{"(a)|(b)"}, "b", "[$1|$2]"), "[|b]")
+    assertEq(regex.replaceAll(Regex{"\\d"}, "a1b2", "<$&$$>"), "a<1$>b<2$>")
+  })
+  test("escape gives the pattern matching any text literally", fn(): {
+    assert(matchesItself("a.b*c+?(x)[y]{2}|^$\\"))
+    assert(matchesItself("(?i)A"))
+    assert(not regex.test(Regex{regex.escape("a.c")}, "abc"))
+  })
+]

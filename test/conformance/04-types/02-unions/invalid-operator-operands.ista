@@ -1,0 +1,49 @@
+# A union, a meet and a difference need an operand on each side of their operator; `any(…)` and
+# `keyof(…)` take exactly one operand, `any(X & Y)` rather than `any(X, Y)`, and a union inside
+# `any(…)` is written as a union of `any`s (spec §4.2, §8.3).
+
+struct A
+
+struct B
+
+trait X {}
+
+trait Y {}
+
+struct S { a: Int }
+
+type UnionEnd = A |
+#~^ 2001 ``  ``
+
+type UnionDoubled = A | | B
+#~^ 2001 `|`
+
+type UnionStart = | A
+#~^ 2001 `|`
+
+type MeetEnd = A &
+#~^ 2001 ``  ``
+
+type DifferenceEnd = A -
+#~^ 2001 ``  ``
+
+type MeetThenUnion = A & | B
+#~^ 2001 `|`
+
+type AnyOfTwo = any(X, Y)
+#~^ 2056 `any(X, Y)`
+
+type AnyOfNone = any()
+#~^ 2056 `any()`
+
+type KeysOfTwo = keyof(S, Y)
+#~^ 2056 `keyof(S, Y)`
+
+type KeysOfNone = keyof()
+#~^ 2056 `keyof()`
+
+type AnyOfUnion = any(X | Y)
+#~^ 2057 `X | Y`
+
+type AnyOfUnionAgain = any(A | B)
+#~^ 2057 `A | B`

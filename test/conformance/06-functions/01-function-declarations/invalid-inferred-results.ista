@@ -1,0 +1,34 @@
+#@ spec: §12
+# A body's inferred result (§6.1, §12) is what its tail, its `return`s and each `?` exit agree on:
+# collection literals agree on their own (5001); a bare variant another enum the module names has is
+# still qualified (5107); an exit a guide can't take is reported at its `?` (5437), leaving its call
+# nothing to infer (5100), and so are an `Err` beside a value (5404) and an `Err` of another type
+# (5405).
+
+fn e() -> Result<Never, String>: Err("bad")
+fn collectionLiterals(s: String):
+  if s == "":
+    return [e()]
+  [Result.Ok(1)]
+  #~^ 5001 `[Result.Ok(1)]`
+
+enum Health { Ok, Degraded }
+fn ambiguousBareVariant(): Ok(1)
+#~^ 5107 `Ok`
+
+fn find(s: String) -> Int?: if s == "": none else: 1
+fn run<T, E>(work: Fn<(), Result<T, E>>) -> Result<T, E>: work()
+fn exitAGuideCantTake(s: String):
+  _ = run { find(s)? + 1 }
+  #~^ 5100 `run { find(s)? + 1 }` #~^ 5437 `find(s)?`
+
+fn errBesideAValue(x: Result<Int>, y: String):
+  _ = x?
+  #~^ 5404 `x?`
+  y
+
+fn count() -> Result<Int, Int>: Result.Ok(1)
+fn errOfAnotherType(x: Result<Int, String>):
+  _ = x?
+  #~^ 5405 `x?`
+  count()

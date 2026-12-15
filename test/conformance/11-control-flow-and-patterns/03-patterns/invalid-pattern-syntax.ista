@@ -1,0 +1,126 @@
+# Syntax the parser refuses: pattern syntax.
+
+# reports "Group(v, ...a, ...b)" once
+fn case1(x: Int) -> Int:
+  match x:
+    case Group(v, ...a, ...b): 0
+    #~^ 5107 `Group` #~^ 2071 `...b`
+    case _: 1
+    #~^ 5401 `_`
+
+# reports "Group(..., v)" once
+fn case2(x: Int) -> Int:
+  match x:
+    case Group(..., v): 0
+    #~^ 5107 `Group` #~^ 2072 `...`
+    case _: 1
+    #~^ 5401 `_`
+
+# reports "Group(\n ...\n v\n)" once
+fn case3(x: Int) -> Int:
+  match x:
+    case Group(
+    #~^ 5107 `Group`
+      ...
+      #~^ 2072 `...`
+      v
+    ): 0
+    case _: 1
+    #~^ 5401 `_`
+
+# reports "Rejected(reason: r, v)" once
+fn case4(x: Int) -> Int:
+  match x:
+    case Rejected(reason: r, v): 0
+    #~^ 4000 `Rejected` #~^ 2050 `v`
+    case _: 1
+
+# reports "Group(open: true, v, ...c)" once
+fn case5(x: Int) -> Int:
+  match x:
+    case Group(open: true, v, ...c): 0
+    #~^ 5107 `Group` #~^ 2050 `v`
+    case _: 1
+    #~^ 5401 `_`
+
+# reports "Group(open: true, ...c)" once
+fn case6(x: Int) -> Int:
+  match x:
+    case Group(open: true, ...c): 0
+    #~^ 5107 `Group` #~^ 2050 `...c`
+    case _: 1
+    #~^ 5401 `_`
+
+# reports "Ok(v" once
+fn case7(x: Int) -> Int:
+  match x:
+    case Ok(v: 0
+    #~^ 5001 `Ok` #~^ 2002 `(` #~^ 2001 ``  `` #~^ 2010 ``  `` #~^ 5001 ``  ``
+    case _: 1
+
+# reports "+" once, as an expected token
+fn case8(x: Int) -> Int:
+  match x:
+    case +: 0
+    #~^ 2001 `+` #~^ 2001 `+` #~^ 2001 `+` #~^ 2001 `:`
+    case _: 1
+    #~^ 5401 `_`
+
+# reports "Foo{42}" once, as an expected token
+fn case9(x: Int) -> Int:
+  match x:
+    case Foo{42}: 0
+    #~^ 4000 `Foo` #~^ 2001 `42`
+    case _: 1
+
+# reports "Foo{a b}" once, as an expected token
+fn case10(x: Int) -> Int:
+  match x:
+    case Foo{a b}: 0
+    #~^ 4000 `Foo` #~^ 2001 `b`
+    case _: 1
+
+# reports "Foo{a == }" once, as an expected token
+fn case11(x: Int) -> Int:
+  match x:
+    case Foo{a == }: 0
+    #~^ 4000 `Foo` #~^ 2001 `}`
+    case _: 1
+
+# reports "-x" once, as an expected token
+fn case12(x: Int) -> Int:
+  match x:
+    case -x: 0
+    #~^ 2001 `x` #~^ 2001 `x` #~^ 2130 `x:`
+    case _: 1
+    #~^ 5401 `_`
+
+# reports "x as" once, as an expected token
+fn case13(x: Int) -> Int:
+  match x:
+    case x as: 0
+    #~^ 2001 `:`
+    case _: 1
+    #~^ 5401 `_`
+
+# reports "struct" once, as an expected token
+fn case14(x: Int) -> Int:
+  match x:
+    case struct: 0
+    #~^ 2001 `:`
+    case _: 1
+    #~^ 5401 `_`
+
+# reports an unclosed struct pattern at its brace
+fn case15(x: Int) -> Int:
+  match x:
+    case Foo{a, b: 0
+    #~^ 4000 `Foo` #~^ 2002 `{` #~^ 2001 `:` #~^ 2001 ``  `` #~^ 2010 ``  `` #~^ 5001 ``  ``
+    case _: 1
+
+# reports a range bound that is not a literal
+fn case16(x: Int) -> Int:
+  match x:
+    case a..=5: 0
+    #~^ 2026 `a`
+    case _: 1

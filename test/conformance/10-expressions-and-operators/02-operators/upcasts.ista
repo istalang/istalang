@@ -1,0 +1,359 @@
+# An upcast.
+
+import * as runtime from '/std/runtime'
+
+enum D:
+  A
+  R(by: String)
+
+fn briefReadWider() -> Int:
+  let x: Int? = 5
+  #~^ 5009 `x`
+  (x as Int?) + 1
+  #~^ 5016 `(x as Int?) + 1`
+
+fn briefNarrowedStillInt() -> Int:
+  let x: Int? = 5
+  #~^ 5009 `x`
+  const y = x as Int?
+  x + 1
+
+fn wide() -> Int:
+  let x: Int? = 5
+  #~^ 5009 `x`
+  const y = x as Int?
+  y + 1
+  #~^ 5016 `y + 1`
+
+fn stringTextErr() -> Int:
+  const s = 5 as String
+  #~^ 5001 `5`
+  0
+
+fn downcastErr(x: Int?) -> Int:
+  const y = x as Int
+  #~^ 5001 `x`
+  y
+
+fn downcastAfterNarrowOk(x: Int?) -> Int:
+  if x != none:
+    const y = x as Int
+    return y
+  0
+
+fn literalOptOk() -> Int:
+  const x = 5 as Int?
+  x ?? 0
+
+fn literalWrongErr() -> Int:
+  const x = "a" as Int?
+  #~^ 5001 `"a"`
+  0
+
+fn unionType() -> Int:
+  const x = 5 as Int | String
+  match x:
+    case Int as n: n
+    case String: 0
+
+fn intFloatType() -> Int:
+  const a = 2 as Float
+  a + 1 + "x"
+  #~^ 5001 `a + 1 + "x"`
+
+fn arrayType() -> Int:
+  const xs = [1, 2] as Array<Int>
+  xs.length()
+
+fn emptyArrayExpected() -> Int:
+  const xs = [] as Array<Int>
+  xs.length()
+
+fn tupleType() -> Int:
+  const t = (1, "a") as (Int, String)
+  t.0
+
+fn fnTypeLambda() -> Int:
+  const g = fn(a: Int) -> Int: a + 1
+  const h = g as fn(Int) -> Int
+  h(1)
+
+fn bindingUnaffected(x: Int | String) -> Int:
+  if x is Int as n:
+    return n + 1
+  0
+
+fn bindingThenUpcast(x: Int | String) -> Int:
+  if x is Int as n:
+    const m = n as Int?
+    return m ?? 0
+  0
+
+fn matchBindingUnaffected(x: Int | String) -> Int:
+  match x:
+    case Int as n: n
+    case String as s: s.length()
+
+fn matchGuardUpcast(x: Int | String) -> Int:
+  match x:
+    case Int as n if (n as Int?) != none: n
+    case _: 0
+
+fn thenExpr(x: Int | String) -> Bool:
+  (x is Int) as Bool
+
+fn then(x: Int) -> Bool:
+  x as Int | String is Int
+
+fn paren(x: Int) -> Bool:
+  (x as Int | String) is Int
+
+fn header(xs: Array<Int>) -> Int:
+  let n = 0
+  for x in xs as Array<Int>:
+    n += x
+  n
+
+fn variantEnumResets(d: D) -> String:
+  if d is R(...):
+    return (d as D).by
+    #~^ 5013 `by`
+  "-"
+
+fn variantEnumKept(d: D) -> String:
+  if d is R(...):
+    const e = d as D
+    return d.by
+  "-"
+
+fn variantCtorEnum() -> String:
+  const e = R(by: "x") as D
+  e.by
+  #~^ 5013 `by`
+
+fn pick(x: Int) -> String: "int"
+
+fn pick(x: Int?) -> String: "opt"
+
+fn overloadChoiceWide() -> String:
+  let x: Int? = 5
+  #~^ 5009 `x`
+  pick(x as Int?)
+
+fn genericUpcast<T>(x: T) -> T?:
+  x as T?
+
+fn assignTargetErr() -> Int:
+  let x: Int? = 5
+  #~^ 5009 `x`
+  (x as Int?) = none
+  #~^ 2018 `(x as Int?)`
+  0
+
+fn take(x: &Int?) -> Unit:
+  x = none
+
+fn ampUpcastErr() -> Int:
+  let x: Int? = 5
+  #~^ 5009 `x`
+  take(&(x as Int?))
+  #~^ 2023 `(x as Int?)`
+  0
+
+fn neverUpcast() -> Int:
+  panic("x") as Int
+
+fn upcastDeclDeclaredType() -> Int:
+  let y: Int? = 5 as Int?
+  #~^ 5009 `y`
+  y + 1
+  #~^ 5016 `y + 1`
+
+fn upcastDeclStartWideNo5421() -> Int:
+  let y = 5 as Int?
+  #~^ 5009 `y`
+  if y == none:
+    return 1
+  2
+
+fn upcastDeclAssignNoneOk() -> Int:
+  let y = 5 as Int?
+  y = none
+  y ?? 0
+
+fn narrowedAfterUpcastDeclTest() -> Int:
+  let x: Int? = 5
+  #~^ 5009 `x`
+  let y = x as Int?
+  #~^ 5009 `y`
+  if y != none:
+    return y + 1
+  0
+
+fn literalType() -> Int:
+  const x = 1 as 1 | 2
+  0
+
+fn literalTypeErr() -> Int:
+  const x = 3 as 1 | 2
+  #~^ 5001 `3`
+  0
+
+struct P:
+  a: Int
+  b: Int
+
+fn structShape() -> Int:
+  const p = P{a: 1, b: 2} as P
+  p.a
+
+const k = 3 as Int?
+
+fn constModule() -> Int:
+  k ?? 0
+
+fn gInArgument(x: Int?) -> Int: x ?? 0
+
+fn argument() -> Int:
+  gInArgument(3 as Int?)
+
+fn returnCase() -> Int?:
+  return 3 as Int?
+
+fn list() -> Int:
+  const xs = [1 as Int?, none]
+  xs.length()
+
+struct SInStruct:
+  v: Int?
+
+fn structField() -> Int:
+  const s = SInStruct{v: 3 as Int?}
+  s.v ?? 0
+
+ista async fn selectBindingUnaffected(s: Slot<Int>) -> Int:
+  await select:
+    case s.read() as n: n
+    case s.take() as m: m
+
+ista async fn selectUpcastFutureParens(s: Slot<Int>) -> Int:
+  await select:
+    case (s.read() as Future<Int, Ista>) as n: n
+
+ista async fn selectUpcastBody(s: Slot<Int>) -> Int:
+  const r = await select:
+    case s.read() as n: n as Int?
+    case s.take() as m: m as Int?
+  r ?? 0
+
+fn importStill() -> Int: 1
+
+fn mapLiteral() -> Int:
+  const m = ["a": 1 as Int?]
+  0
+
+fn ifExpressionValue(c: Bool) -> Int:
+  const x = if c: 1 as Int? else: none
+  x ?? 0
+
+fn matchScrutinee(x: Int) -> Int:
+  match x as Int | String:
+    case Int as n: n
+    case String: 0
+
+fn patternAfterThenType(x: Int | String) -> Int:
+  if x is Int as n and (n as Int?) != none:
+    return n
+  0
+
+fn guardNoParens(x: Int | String) -> Int:
+  match x:
+    case Int as n if n as Int? != none: n
+    case _: 0
+
+fn afterCasePatternBindingConflict(x: Int | String) -> Int:
+  match x:
+    case Int as n: n as Int
+    case _: 0
+
+fn optionalThenCoalesceSpace(x: Int?) -> Int:
+  x as Int? ?? 0
+
+fn optionalCoalesceNospace(x: Int?) -> Int:
+  x as Int??0
+  #~^ 5001 `x` #~^ 5406 `x as Int`
+
+fn unionThenCoalesce(x: Int?) -> Int:
+  (x as Int | String | None) ?? 0 + 1
+  #~^ 5001 `(x as Int | String | None) ?? 0 + 1`
+
+fn assignRhs() -> Int:
+  let y: Int | String = 1
+  y = 2 as Int | String
+  0
+
+struct SInChain:
+  v: Int
+
+fn chainMemberAfterParen(s: SInChain) -> Int:
+  (s as SInChain).v
+
+fn refParam(x: &Int?) -> Int:
+  const y = x as Int?
+  y ?? 0
+
+fn handleDeref(x: Int) -> Int:
+  x as Int
+
+fn trailingLambdaArg(xs: Array<Int>) -> Int:
+  xs.map { it as Int? }.length()
+
+ista async fn gInAwait() -> Int: 1
+
+ista async fn awaitCase() -> Int:
+  const x = await gInAwait() as Int?
+  x ?? 0
+
+trait Shower:
+  fn show(self: Self) -> String
+
+struct Box { label: String }
+
+fn show(self: Box) -> String: self.label + "!"
+
+fn traitObjType() -> Int:
+  const s = Box{label: "a"} as any(Shower)
+  s.label + 1
+  #~^ 5013 `label`
+
+fn genericContainerUpcast(xs: Array<Int>) -> Int:
+  const ys = xs as Array<Int>
+  ys.length()
+
+fn neverAnyType() -> Int:
+  const x = panic("p") as Int
+  x
+
+fn narrowedDeclStart(x: Int | String) -> Int:
+  if x is Int:
+    let y = x as Int | String
+    #~^ 5009 `y`
+    if y is Int:
+      return 1
+  0
+
+fn upcastDecided5421None(x: Int) -> Int:
+  if (x as Int?) == none:
+    return 1
+  2
+
+fn upcastDecided5421(x: Int) -> Int:
+  if x is Int:
+  #~^ 5421 `x is Int`
+    return 1
+  2
+
+fn upcastWideNotDecided(x: Int) -> Int:
+  if (x as Int | String) is String:
+    return 1
+  2

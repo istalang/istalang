@@ -1,0 +1,8 @@
+# is met through the module declaring the type, without importing the functions
+import Money from './lib'
+trait Monoid:
+  fn Self.zero() -> Self
+  fn op_add(left: Self, right: Self) -> Self
+fn sum<T: Monoid>(a: T, b: T) -> T:
+  T.zero() + a + b
+fn main() -> Int: sum(Money{cents: 1}, Money{cents: 2}).cents

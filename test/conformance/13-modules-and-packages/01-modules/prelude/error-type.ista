@@ -1,0 +1,5 @@
+# A module declaring a type under a prelude name, which a module's declarations can't reuse
+# (§13.1), imported by a `*`.
+
+struct Error { x: Int }
+#~^ 4008 `Error`

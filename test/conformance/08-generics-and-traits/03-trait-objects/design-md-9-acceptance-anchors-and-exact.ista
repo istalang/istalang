@@ -1,0 +1,53 @@
+# design.md §9 acceptance anchors and exact `self` on witnesses (§8.2)
+
+trait Source<T>:
+  fn next(self: Self) -> T
+trait Sink<T>:
+  fn put(self: Self, x: T) -> Int
+trait Cell<T>:
+  fn get(self: Self) -> T
+  fn set(self: Self, x: T) -> Int
+trait Sized<T>:
+  size: T
+struct IntSource { value: Int }
+struct StrSource { value: String }
+fn next(self: IntSource) -> Int: self.value
+fn next(self: StrSource) -> String: self.value
+struct OptSink { offset: Int }
+fn put(self: OptSink, x: Int?) -> Int: (x ?? 0) + self.offset
+
+# converts `IntSource{}` directly into `any(Source<Int?>)` and admits `case IntSource` without warning
+fn check() -> Int:
+  const s: any(Source<Int?>) = IntSource{value: 7}
+  match s:
+    case IntSource as src: src.value
+    case _: 0
+
+fn ruledOut(s: any(Source<Int?>)) -> Int:
+  match s:
+    case StrSource: 1
+    #~^ 5422 `StrSource`
+    case _: 0
+
+# rejects widening `any(Sink<Int>)` to `any(Sink<Int?>)` (5001) and allows narrowing `any(Sink<Int?>)` to `any(Sink<Int>)`
+fn bad(s: any(Sink<Int>)) -> any(Sink<Int?>): s
+#~^ 5001 `s`
+
+struct IntSink { n: Int }
+fn put(self: IntSink, x: Int) -> Int: x + self.n
+fn badDirect() -> any(Sink<Int?>): IntSink{n: 1}
+#~^ 5101 `IntSink{n: 1}`
+
+# keeps `self` exact on witnesses and constraints, including when a trait uses `C = Self`
+trait Shown { fn shown(self: Self) -> String }
+trait ShownSelf<C = Self> { fn shownSelf(self: C) -> String }
+fn shown(self: Array<Int?>) -> String: "opts"
+fn shownSelf(self: Array<Int?>) -> String: "opts"
+fn takeShown<S: Shown>(s: S) -> String: s.shown()
+fn test(xs: Array<Int>):
+  _ = takeShown(xs)
+  #~^ 5101 `takeShown(xs)`
+  const a: any(Shown) = xs
+  #~^ 5101 `xs`
+  const b: any(ShownSelf) = xs
+  #~^ 5101 `xs`

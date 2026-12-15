@@ -1,0 +1,9 @@
+#@ spec: §15.1
+# A `let` sent through `spawn` is refused, asking for a `const` (§6.5, §15.1, 5647).
+
+ista async fn work(n: Int) -> Int: n
+ista async fn sendsALet():
+  let n = 1
+  n = 2
+  _ = spawn work(n)
+  #~^ 5647 `n`

@@ -7,10 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { diagnosedAt } from '../../../compile.test-kit.ts';
-import { reported } from '../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-
-const { endlessConformance, notConforming } = checkerDiagnostics;
 
 // A witness is chosen between the overloads a call chooses between: a candidate whose found
 // type arguments miss its bounds yields to one meeting them, judged on the goals the search runs,
@@ -33,44 +30,6 @@ describe('a witness among bounded overloads', () => {
     ]);
   });
 
-  const named = [
-    'trait Named { fn name(self: Self) -> String }',
-    'fn name<T: Stringable>(self: T) -> String: "bounded"',
-    'fn name<U>(self: U) -> String: "any"',
-    'fn use<N: Named>(x: N) -> String: x.name()',
-  ];
-  it.each([
-    ['1.name()', 'a call'],
-    ['use(1)', 'a witness for a type meeting the bound'],
-    ['use(fn () -> Int: 1)', 'a witness for a type missing the bound'],
-  ])('%s chooses as %s', (expression) => {
-    expect(reported([...named, `fn main() -> String: ${expression}`].join('\n')).codes).toEqual([]);
-  });
-
   // A candidate bounded by the goal its search runs would be a witness cycle never ending, so
   // its bound counts as unmet there and the other candidate is the witness.
-  const recursive = [
-    'trait Rec { fn act(self: Self) -> Int }',
-    'fn act<T: Rec>(self: T) -> Int: 0',
-    'fn act<U: Stringable>(self: U) -> Int: 1',
-    'fn use<R: Rec>(x: R) -> Int: x.act()',
-  ];
-  const mutual = [
-    'trait A { fn a(self: Self) -> Int }',
-    'trait B { fn b(self: Self) -> Int }',
-    'fn a<T: B>(self: T) -> Int: 0',
-    'fn a(self: Int) -> Int: 1',
-    'fn b<T: A>(self: T) -> Int: 0',
-    'fn b(self: Int) -> Int: 1',
-    'fn use<R: A>(x: R) -> Int: x.a()',
-  ];
-  it.each([
-    ['use(1)', 'a recursive trait', recursive, []],
-    ['use(fn () -> Int: 1)', 'a recursive trait', recursive, [notConforming.code]],
-    ['use(1)', 'mutually requiring traits', mutual, []],
-    ['use("x")', 'mutually requiring traits', mutual, [endlessConformance.code]],
-  ])('%s ends on %s', (expression, _name, declarations, codes) => {
-    const text = [...declarations, `fn main() -> Int: ${expression}`].join('\n');
-    expect(reported(text).codes).toEqual(codes);
-  });
 });

@@ -54,3 +54,7 @@ ista const x: Int = {
   x: for i in 0..2: break x
   1
 }
+
+# Only `ista` comes before a top-level `const`, which then holds one value per context.
+live const perContext = 1
+#~^ 2080 `live const`

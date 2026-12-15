@@ -1,0 +1,36 @@
+# A trailing lambda's short form (§6.5) is one call of names and literals: an inner call, an `await`,
+# a `?`, or a member or index read after the call computes something where it is written (2140). A
+# trailing `fn` declares at least one parameter (2141).
+
+struct Loaded { n: Int }
+fn retry<T>(body: fn() -> T): ()
+ista async fn retryAsync<T>(body: ista async fn() -> T): ()
+fn spawnLike<T>(body: fn() -> T): ()
+fn f(n: Int): ()
+fn g() -> Int: 1
+fn load(id: Int) -> Loaded: Loaded{n: id}
+fn process(self: Loaded): ()
+fn attempt() -> Result<Int, Error>: Ok(1)
+fn charge(r: Result<Int, Error>): ()
+fn save(n: Int): ()
+
+fn innerCall(): retry f(g())
+#~^ 2140 `g()`
+fn memberAfterACall(id: Int): retry load(id).process()
+#~^ 2140 `load(id)`
+fn questionMark() -> Result<Unit, Error>:
+  retry f(attempt()?)
+  #~^ 2140 `attempt()?` #~^ 5404 `attempt()?`
+  Ok(())
+ista async fn later() -> Int: 1
+ista async fn innerAwait(): await retryAsync f(await later())
+#~^ 2140 `await later()`
+fn fieldAfterTheCall(x: Int): retry load(x).n
+#~^ 2140 `load(x).n`
+fn items(n: Int) -> Array<Int>: [n]
+fn indexAfterTheCall(x: Int): retry items(x)[0]
+#~^ 2140 `items(x)[0]`
+fn variantCall(x: Int): spawnLike charge(Ok(x))
+#~^ 2140 `Ok(x)`
+fn noParameter(x: Int): retry fn(): save(x)
+#~^ 2141 `fn(): save(x)`

@@ -1,0 +1,23 @@
+# An `if` without `else` gives `Unit`; only a function is called, never a namespace; only a
+# variable, a field, an item or an element is assigned, never a function; and `await` waits on an
+# awaitable (spec §10.1, §10.2, §11.1, §15.2).
+
+import * as lib from './expression-kinds-lib'
+
+fn noElse(c: Bool) -> Int:
+  const x = if c: 1
+  #~^ 5006 `1`
+  0
+
+fn calledNamespace(): lib()
+#~^ 5010 `lib`
+
+fn helper() -> Int: 1
+
+fn assignedFunction():
+  helper = 1
+  #~^ 5018 `helper`
+
+ista async fn awaitsInt() -> Int:
+  await 1
+  #~^ 5023 `1`

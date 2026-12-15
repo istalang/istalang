@@ -1,0 +1,8 @@
+# One constant reached through a named import and a star re-export is no ambiguity: the pattern is
+# refused as naming a constant (§11.3, §13.1).
+
+import limit from './lib'
+import * from './api'
+
+fn f(n: Int) -> Bool: n is limit
+#~^ 4025 `limit`

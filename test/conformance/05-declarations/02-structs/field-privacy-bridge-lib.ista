@@ -1,0 +1,6 @@
+# A module re-exporting field-privacy-lib.ista's struct under another name, and making one.
+
+export Box as Exposed from './field-privacy-lib'
+import Box from './field-privacy-lib'
+
+fn make() -> Box: Box{}

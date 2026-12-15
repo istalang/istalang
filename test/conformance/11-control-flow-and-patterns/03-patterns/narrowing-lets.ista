@@ -1,0 +1,343 @@
+# A let narrows; writing through a narrowed let acts on its value.
+
+fn swap<T>(a: &T, b: &T):
+  const t = a
+  a = b
+  b = t
+
+struct Box:
+  v: Int
+
+fn id(b: Box?) -> Box?:
+  b
+
+fn clear(b: &Box?):
+  b = none
+
+# by its initializer, the type written its upper bound
+fn initializerTypeWrittenUpperBound() -> Int:
+  let x: Int? = 5
+  const y = x + 1
+  x = none
+  y
+
+fn initializerTypeWrittenUpperBound2() -> Int:
+  let x: Int? = 5
+  x = "s"
+  #~^ 5001 `"s"`
+  0
+
+fn initializerTypeWrittenUpperBound3(c: Bool) -> Int:
+  let x: Int? = 5
+  if c: x = none
+  x + 1
+  #~^ 5016 `x + 1`
+
+# to the members of a union its initializer may be, a type no union keeping what it is
+fn membersUnionInitializerMayBeType() -> Int:
+  const x: Int | String = 1
+  x + 1
+
+fn membersUnionInitializerMayBeType2() -> Int:
+  let xs: Array<Int?> = [1]
+  xs.push(none)
+  xs.length()
+
+fn membersUnionInitializerMayBeType3() -> Int:
+  const g: fn(Int) -> Int? = fn(x: Int) -> Int: x
+  g(1) ?? 0
+
+# not by a value converted into a member no type says, which leaves what follows as it was
+fn idInNot(x: Int?) -> Int?: x
+
+fn notValueConvertedIntoMemberNo() -> Int:
+  const x: Float? = 3
+  const z = idInNot(1)
+  if z != none: z + 1 else: 0
+
+# never as a transient, which every call nested in the outermost one shares
+fn neverTransientEveryCallNestedOutermost() -> Int:
+  transient let x: Int? = none
+  if x == none: x = 1
+  x ?? 0
+
+# not when a lambda assigns it
+fn notWhenLambdaAssigns() -> Int:
+  let x: Int? = 1
+  fn g():
+    x = none
+  if x != none: x + 1 else: 0
+  #~^ 5016 `x + 1`
+
+# a lambda created before a later assignment sees none of its facts
+fn lambdaCreatedBeforeLaterAssignmentSees() -> Int:
+  let x: Int? = none
+  x = 1
+  const g = fn() -> Int: x + 1
+  #~^ 5016 `x + 1`
+  x = none
+  g()
+
+# a local fn before a later assignment sees none of its facts
+fn localFnBeforeLaterAssignmentSees() -> Int:
+  let x: Int? = none
+  x = 1
+  fn g() -> Int: x + 1
+  #~^ 5016 `x + 1`
+  x = 2
+  g()
+
+# a lambda created after the last assignment sees its facts
+fn lambdaCreatedAfterLastAssignmentSees() -> Int:
+  let x: Int? = none
+  x = 1
+  const g = fn() -> Int: x + 1
+  g()
+
+# a lambda after an assignment in a loop that ended sees its facts
+fn lambdaAfterAssignmentLoopEndedSees(xs: Array<Int>) -> Int:
+  let x: Int? = none
+  for v in xs:
+    x = 1
+  x = 1
+  const g = fn() -> Int: x + 1
+  g()
+
+# a lambda sees the facts of an assignment of another let
+fn lambdaSeesFactsAssignmentAnotherLet() -> Int:
+  let x: Int? = none
+  let y: Int? = none
+  x = 1
+  const g = fn() -> Int: x + 1
+  y = 2
+  g()
+
+# a trailing lambda before a later assignment sees none of its facts
+fn trailingLambdaBeforeLaterAssignmentSees() -> Int:
+  let x: Int? = none
+  x = 1
+  const a = [1].map { x + it }
+  #~^ 5016 `x + it`
+  x = 2
+  0
+
+# a lambda in a loop assigning the outer let, written before the assignment, sees none of its
+# facts
+fn lambdaLoopAssigningOuterLetWritten(xs: Array<Int>) -> Int:
+  let x: Int? = none
+  x = 1
+  for v in xs:
+    const g = fn() -> Int: x + 1
+    #~^ 5016 `x + 1`
+    x = 2
+  0
+
+# a lambda in a loop assigning the outer let sees none of its facts even before the assignment
+fn lambdaLoopAssigningOuterLetSees(xs: Array<Int?>) -> Int:
+  let x: Int? = none
+  for v in xs:
+    if x != none:
+      const g = fn() -> Int: x + 1
+      #~^ 5016 `x + 1`
+    x = v
+  0
+
+# a local fn in a while assigning the outer let sees none of its facts
+fn localFnWhileAssigningOuterLet(c: Bool) -> Int:
+  let x: Int? = none
+  x = 1
+  while c:
+    fn g() -> Int: x + 1
+    #~^ 5016 `x + 1`
+    x = 2
+  0
+
+# a lambda in a loop that does not assign the let sees its facts
+fn lambdaLoopDoesNotAssignLet(xs: Array<Int>) -> Int:
+  let x: Int? = none
+  x = 1
+  for v in xs:
+    const g = fn() -> Int: x + 1
+  0
+
+# a lambda in a loop sees the facts of a let declared inside it, though assigned there
+fn lambdaLoopSeesFactsLetDeclared(xs: Array<Int>) -> Int:
+  for v in xs:
+    let x: Int? = none
+    x = v
+    const g = fn() -> Int: x + 1
+  0
+
+# a lambda in a loop sees none of the facts of a let declared inside it, assigned after
+fn lambdaLoopSeesNoneFactsLet(xs: Array<Int>) -> Int:
+  for v in xs:
+    let x: Int? = none
+    x = 1
+    const g = fn() -> Int: x + 1
+    #~^ 5016 `x + 1`
+    x = 2
+  0
+
+# a lambda assigning the let leaves it unnarrowed by assignment
+fn lambdaAssigningLetLeavesUnnarrowedAssignment() -> Int:
+  let x: Int? = none
+  x = 1
+  const g = fn(): { x = none; 1 }
+  x + 1
+  #~^ 5016 `x + 1`
+
+# a lambda assigning the let leaves it unnarrowed by a test
+fn lambdaAssigningLetLeavesUnnarrowedTest() -> Int:
+  let x: Int? = none
+  const g = fn(): { x = none; 1 }
+  if x != none: x + 1 else: 0
+  #~^ 5016 `x + 1`
+
+# a local fn assigning the let, written after its use, leaves it unnarrowed
+fn localFnAssigningLetWrittenAfter() -> Int:
+  let x: Int? = none
+  fn g():
+    x = none
+  x = 1
+  x + 1
+  #~^ 5016 `x + 1`
+
+# a closure sees the facts, and is judged sendable by the declared types it captures
+fn closureSeesFactsJudgedSendableDeclared(v: Int | String) -> Int:
+  if v is Int:
+    const g: sendable fn() -> Int = fn() -> Int: v + 1
+    return g()
+  0
+
+fn closureSeesFactsJudgedSendableDeclared2(v: Int | Future<Int>) -> Int:
+#~^ 5020 `Future<Int>`
+  if v is Int:
+    const g: sendable fn() -> Int = fn() -> Int: v + 1
+    return g()
+  0
+
+# an assignment of a narrowed value teaches it
+fn assignmentNarrowedValueTeaches(x: Int?) -> Int:
+  if x == none: return 0
+  let y: Int? = none
+  y = x
+  y + 1
+
+# an assignment of a wider value forgets
+fn assignmentWiderValueForgets(x: Int?) -> Int:
+  let y: Int? = none
+  y = 1
+  y = x
+  y + 1
+  #~^ 5016 `y + 1`
+
+# an assignment reads its value before it teaches
+fn assignmentReadsValueBeforeTeaches() -> Int:
+  let x: Int? = none
+  x = 1
+  x = x + 1
+  x + 1
+
+# an assignment of none teaches None
+fn assignmentNoneTeachesNone() -> Int:
+  let x: Int? = none
+  x = 1
+  x = none
+  x + 1
+  #~^ 5016 `x + 1`
+
+# a branch assigning in each arm joins them
+fn branchAssigningEachArmJoinsThem(c: Bool) -> Int:
+  let x: Int? = none
+  if c: x = 1 else: x = 2
+  x + 1
+
+# a branch assigning in one arm forgets
+fn branchAssigningOneArmForgets(c: Bool) -> Int:
+  let x: Int? = none
+  x = 1
+  if c: x = none
+  x + 1
+  #~^ 5016 `x + 1`
+
+# let y = x declares x’s type, narrowed as x reads
+fn letDeclaresTypeNarrowedReads(x: Int?) -> Int:
+  if x == none: return 0
+  let y = x
+  y = 2
+  y + 1
+
+# let y = x lets y be assigned none, which narrows it to None
+fn letLetsBeAssignedNoneNarrows(x: Int?) -> Int:
+  if x == none: return 0
+  let y = x
+  y = none
+  y + 1
+  #~^ 5016 `y + 1`
+
+# let y = x refuses what x’s declared type does
+fn letRefusesWhatDeclaredTypeDoes(x: Int?) -> Int:
+  if x == none: return 0
+  let y = x
+  y = "s"
+  #~^ 5001 `"s"`
+  0
+
+# a destructuring assignment never leaves a narrowing it can’t vouch for
+fn destructuringAssignmentNeverLeavesNarrowingCan() -> Int:
+  let a: Int? = none
+  let b: Int? = none
+  a = 1
+  b = none
+  (a, b) = (b, a)
+  a + 1
+  #~^ 5016 `a + 1`
+
+# a generic taking two & places infers from the declared types of a narrowed one
+fn genericTakingTwoPlacesInfersDeclared(x: Int?, y: Int?) -> Int:
+  let a = x
+  let b = y
+  if true:
+    swap(&a, &b)
+  a ?? 0
+
+fn genericTakingTwoPlacesInfersDeclared2(x: Int?, y: Int?) -> Int:
+  let a = x
+  let b = y
+  if a != none:
+    swap(&a, &b)
+  a ?? 0
+
+fn genericTakingTwoPlacesInfersDeclared3(x: Int?, y: Int?) -> Int:
+  let a = x
+  let b = y
+  if b == none:
+    swap(&a, &b)
+  a ?? 0
+
+# &x to a parameter of its declared type forgets it where the call stands
+fn parameterDeclaredTypeForgetsWhereCall() -> Int:
+  let b = id(Box{v: 1})
+  b = Box{v: 2}
+  b = id(none)
+  b.v
+  #~^ 5409 `v`
+
+fn parameterDeclaredTypeForgetsWhereCall2() -> Int:
+  let b = id(Box{v: 1})
+  b = Box{v: 2}
+  clear(&b)
+  b.v
+  #~^ 5409 `v`
+
+# &x to its declared type leaves it unknown right after the call
+fn clr(x: &Int?):
+  x = none
+
+fn declaredTypeLeavesUnknownRightAfter(c: Int?) -> Int:
+  let x = c
+  if x != none:
+    clr(&x)
+    return x + 1
+    #~^ 5016 `x + 1`
+  0

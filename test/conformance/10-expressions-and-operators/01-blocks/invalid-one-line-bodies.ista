@@ -1,0 +1,15 @@
+# A `;` directly after a one-line body is an error, so `if x: s1; s2` never reads as two statements
+# in the body; and a block on one line separates its statements with `;`, so a lone expression in
+# braces is one too (spec §10.1).
+
+fn alert(text: String): ()
+
+fn save(text: String): ()
+
+fn semicolonAfterBody(urgent: Bool, msg: String):
+  if urgent: alert(msg); save(msg)
+  #~^ 2011 `;`
+
+fn braced(msg: String):
+  _ = { alert(msg) }
+  #~^ 2012 `{ alert(msg) }`

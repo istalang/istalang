@@ -1,0 +1,6 @@
+# One side of an import cycle (§13.1): modules hold only declarations, so imports may form cycles.
+
+import pong from './pong'
+
+fn ping(n: Int) -> Int:
+  if n == 0: 0 else: pong(n - 1) + 1

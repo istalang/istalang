@@ -1,0 +1,3 @@
+# A module exporting a function under a prelude name (§13.1), which joins the prelude's overloads.
+
+fn op_add(a: Bool, b: Bool) -> Bool: a

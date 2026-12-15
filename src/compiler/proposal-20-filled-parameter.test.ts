@@ -4,7 +4,8 @@
  * declaration the call is checked as `g(args, cb: lambda)`, through a function value the lambda is
  * its last positional argument. Each property draws a parameter list (required values, values with
  * defaults, an array rest, the callback last) and a call (positional, named, spread), then holds the
- * trailing form to that named form and to what Rule 3 says each parameter receives.
+ * trailing form to that named form and to what Rule 3 says each parameter receives. Which last
+ * parameters take one is a conformance test (test/conformance/06-functions/05-trailing-lambdas/).
  */
 
 import fc from 'fast-check';
@@ -210,18 +211,4 @@ describe('the parameter a trailing lambda fills (Rule 3)', () => {
       { numRuns: 8 },
     );
   }, 60_000);
-
-  it.each([
-    ['an optional function', 'fn g(cb: (fn() -> Int)?) -> Int: 0'],
-    ['a type parameter', 'fn g<F>(cb: F) -> Int: 0'],
-    ['a value', 'fn g(cb: fn() -> Int, n: Int) -> Int: n'],
-  ])('is refused where the last parameter is %s', (_name, declaration) => {
-    const { codes } = reported([declaration, 'fn main() -> Int: g { 1 }'].join('\n'));
-    expect(codes).toContain(5641);
-  });
-
-  it('reads a function type through an alias', () => {
-    const declarations = ['type Callback = fn() -> Int', 'fn g(cb: Callback) -> Int: cb()'];
-    expect(reported([...declarations, 'fn main() -> Int: g { 1 }'].join('\n')).codes).toEqual([]);
-  });
 });

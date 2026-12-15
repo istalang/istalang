@@ -1,0 +1,17 @@
+# Enum variants and constants other modules compute with (§5.1, §5.3): variants with a default and a
+# rest, constants built of them, wider and optional constants, and a generic default building one
+# from an earlier field.
+
+enum End<T>:
+  Open
+  Exclusive(at: T)
+  Inclusive(at: T, again: T = at)
+  Many(...bounds: Array<T>)
+
+const last: End<Int> = Inclusive(-1)
+struct Label { end: End<Int> }
+const single: 1 = 1
+const wide: End<Int | Bool> = Inclusive(-1)
+const maybe: Int? = 1
+const one: 1 = 1
+struct Span<T> { start: T, end: End<T> = End.Inclusive(start) }

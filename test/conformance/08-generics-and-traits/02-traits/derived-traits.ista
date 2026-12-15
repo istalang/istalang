@@ -1,0 +1,72 @@
+# derived traits
+
+import * as json from "/std/json"
+
+struct Envelope<T: Sendable> { value: T }
+struct Money { cents: Int }
+struct Handler { run: fn() -> Int }
+struct Tree { children: Array<Tree> }
+
+# holds for Int: true
+ista fn open(envelope: Envelope<Int>) -> Int: 1
+
+# holds for (Int, String): true
+ista fn open2(envelope: Envelope<(Int, String)>) -> Int: 1
+
+# holds for Money: true
+ista fn open3(envelope: Envelope<Money>) -> Int: 1
+
+# holds for Tree: true
+ista fn open4(envelope: Envelope<Tree>) -> Int: 1
+
+# holds for Int?: true
+ista fn open5(envelope: Envelope<Int?>) -> Int: 1
+
+# holds for Handler: false
+ista fn open6(envelope: Envelope<Handler>) -> Int: 1
+#~^ 5101 `Envelope<Handler>`
+
+# holds for fn() -> Int: false
+ista fn open7(envelope: Envelope<fn() -> Int>) -> Int: 1
+#~^ 5101 `Envelope<fn() -> Int>`
+
+# holds for Array<fn() -> Int>: false
+ista fn open8(envelope: Envelope<Array<fn() -> Int>>) -> Int: 1
+#~^ 5101 `Envelope<Array<fn() -> Int>>`
+
+# holds for Slot<Int>: false
+ista fn open9(envelope: Envelope<Slot<Int>>) -> Int: 1
+#~^ 5101 `Envelope<Slot<Int>>`
+
+# holds for a type parameter constrained Sendable only
+fn wrap<T: Sendable>(value: T) -> Envelope<T>: Envelope{value}
+
+# holds for an unconstrained type parameter only
+fn wrap2<T>(value: T) -> Envelope<T>: Envelope{value}
+#~^ 5101 `Envelope<T>` #~^ 5101 `Envelope{value}`
+
+# Sendable, of a function says what it needs
+struct Sent<T: Sendable> { value: T }
+fn f(x: Sent<fn() -> Int>): ()
+#~^ 5101 `Sent<fn() -> Int>`
+
+# Encodable, of a handle, as Sendable first says what it needs
+ista fn f2(x: Slot<Int>) -> String: json.stringify(x)
+#~^ 5101 `json.stringify(x)`
+
+# Encodable, of a sendable function says what it needs
+fn f3(x: sendable fn() -> Int) -> String: json.stringify(x)
+#~^ 5101 `json.stringify(x)`
+
+# Encodable, of a struct holding one says what it needs
+struct Job { run: sendable fn() -> Int }
+fn f4(x: Job) -> String: json.stringify(x)
+#~^ 5101 `json.stringify(x)`
+
+# Encodable, of a type parameter says what it needs
+fn f5<T: Sendable>(x: T) -> String: json.stringify(x)
+#~^ 5101 `json.stringify(x)`
+
+# Decodable, of a type parameter says what it needs
+fn f6<T: Sendable>() -> Result<T>: json.parse("1")
+#~^ 5101 `json.parse("1")`

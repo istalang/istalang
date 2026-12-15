@@ -4,9 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { reportedOnce } from '../../../../foundation/diagnostics/diagnostic.test-kit.ts';
-import { parserDiagnostics } from '../../diagnostics.ts';
-import { dumpClean, reported } from '../../parse.test-kit.ts';
+import { dumpClean } from '../../parse.test-kit.ts';
 
 describe('levels and associativity', () => {
   it.each([
@@ -74,32 +72,6 @@ describe('is and ranges', () => {
     ['a..b == c', '(Binary (Range a b _) == c)'],
   ])('parses %s', (text, tree) => {
     expect(dumpClean('expression', text)).toBe(tree);
-  });
-});
-
-describe('reports', () => {
-  const { expected, mixedOperators, operatorNeedsParentheses, prefixBeforePower } =
-    parserDiagnostics;
-
-  it.each([
-    ['a ?? b or c', mixedOperators.code, 'b or c'],
-    ['a or b ?? c', mixedOperators.code, 'a or b'],
-    ['a and b ?? c', mixedOperators.code, 'a and b'],
-    ['a == not b', operatorNeedsParentheses.code, 'not'],
-    ['a + ..b', operatorNeedsParentheses.code, '..'],
-    ['-2 ** 2', prefixBeforePower.code, '-2 ** 2'],
-    ['~a ** b', prefixBeforePower.code, '~a ** b'],
-    ['await f ** 2', prefixBeforePower.code, 'await f ** 2'],
-    ['-x.y ** 2 ** 3', prefixBeforePower.code, '-x.y ** 2 ** 3'],
-    ['0..=', expected.code, ''],
-    ['1 +', expected.code, ''],
-    ['a // b', parserDiagnostics.removedFloorDivision.code, '//'],
-    ['1 + )', expected.code, ')'],
-    ['a +\nb', expected.code, ''],
-    // A `<` after an upcast's type opens its type arguments, as in TypeScript (§10.2).
-    ['x as Int < 2', parserDiagnostics.unclosedBracket.code, '<'],
-  ])('reports %j once', (text, code, spanText) => {
-    expect(reported('expression', text)).toEqual(reportedOnce(code, spanText));
   });
 });
 

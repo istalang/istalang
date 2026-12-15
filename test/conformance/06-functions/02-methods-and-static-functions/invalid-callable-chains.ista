@@ -1,0 +1,7 @@
+# A callable struct taking its receiver by reference (§6.2) can't be called through an optional
+# chain, which gives no place (5210).
+
+struct Counter { n: Int }
+fn op_call(self: &Counter): self.n += 1
+fn throughAChain(counter: Counter?): counter?.()
+#~^ 5210 `counter`

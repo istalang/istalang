@@ -1,0 +1,66 @@
+# a trait following any
+
+trait Tested<C = Self>:
+  fn joined(self: Self, other: C) -> Int
+
+# trait Tested: next: Self? is refused: its field 'next' has a type built from Self
+trait Tested2:
+  next: Self?
+fn taking(x: any(Tested2)):
+#~^ 5150 `Tested2`
+  ()
+
+# trait Tested: fn Self.zero() -> Self is refused: 'zero' is static
+trait Tested3:
+  fn Self.zero() -> Self
+fn taking3(x: any(Tested3)):
+#~^ 5150 `Tested3`
+  ()
+
+# trait Tested: fn count(n: Int) -> Int is refused: 'count' doesn't take Self first
+trait Tested4:
+  fn count(n: Int) -> Int
+fn taking4(x: any(Tested4)):
+#~^ 5150 `Tested4`
+  ()
+
+# trait Tested: fn same(self: Self, other: Self) -> Bool is refused: 'same' takes Self after its receiver
+trait Tested5:
+  fn same(self: Self, other: Self) -> Bool
+fn taking5(x: any(Tested5)):
+#~^ 5150 `Tested5`
+  ()
+
+# trait Tested: fn copied(self: Self) -> Array<Self> is refused: 'copied' gives a type built from Self
+trait Tested6:
+  fn copied(self: Self) -> Array<Self>
+fn taking6(x: any(Tested6)):
+#~^ 5150 `Tested6`
+  ()
+
+# trait Tested<C = Self>: fn joined(self: Self, other: C) -> Int is refused: 'joined' takes Self after its receiver
+fn taking7(x: any(Tested)):
+#~^ 5150 `Tested`
+  ()
+
+# trait Tested: fn name(self: Self) -> String is taken as
+trait Tested7:
+  fn name(self: Self) -> String
+fn taking8(x: any(Tested7)):
+  ()
+
+# trait Tested: fn rename(self: &Self, name: String) is taken as
+trait Tested8:
+  fn rename(self: &Self, name: String)
+fn taking9(x: any(Tested8)):
+  ()
+
+# trait Tested<C = Self>: fn joined(self: Self, other: C) -> Int is taken as
+fn taking2(x: any(Tested<Int>)):
+  ()
+
+# trait Tested: label: String is taken as
+trait Tested9:
+  label: String
+fn taking10(x: any(Tested9)):
+  ()

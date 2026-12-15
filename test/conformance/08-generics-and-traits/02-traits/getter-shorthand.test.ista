@@ -1,0 +1,27 @@
+# `value: Int` in a trait is the getter requirement `fn get value(self: Self) -> Int` (§8.2): a
+# struct's field or a getter meets it, generic code reads it with `.`, and so does a call through
+# an `any` type.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+trait Valued { value: Int }
+
+struct Stored { value: Int }
+
+struct Computed { half: Int }
+
+fn get value(self: Computed) -> Int: self.half * 2
+
+fn read<T: Valued>(x: T) -> Int: x.value
+
+fn summed(xs: Array<any(Valued)>) -> Int:
+  let total = 0
+  for x in xs: total += x.value
+  total
+
+@Suite{"a getter requirement written as a field"}
+fn suite() -> Array<Test>: [
+  test("a stored field meets it", fn(): assertEq(read(Stored{value: 3}), 3))
+  test("a getter meets it", fn(): assertEq(read(Computed{half: 4}), 8))
+  test("an any type reads it through its value's own type", fn(): assertEq(summed([Stored{value: 1}, Computed{half: 2}]), 5))
+]

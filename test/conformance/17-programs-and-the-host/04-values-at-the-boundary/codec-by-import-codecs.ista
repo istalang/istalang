@@ -1,0 +1,7 @@
+# A toJson of codec-by-import.ista's Point declared in another module, which declares no codec of
+# Point there.
+
+import Json from '/std/json'
+import Point from './codec-by-import'
+
+fn toJson(self: Point) -> Json: none

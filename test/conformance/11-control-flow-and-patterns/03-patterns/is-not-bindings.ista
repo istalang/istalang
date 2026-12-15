@@ -1,0 +1,27 @@
+# Is not binds nothing.
+
+# refuses each name its pattern binds, once, and shows no use of it
+fn refusesEachNamePatternBindsOnce(x: Int | String) -> Bool: x is not Int as n
+#~^ 4026 `n`
+
+fn refusesEachNamePatternBindsOnce2(x: Int | String) -> Int:
+  if x is not n: n else: 0
+  #~^ 4026 `n` #~^ 4000 `n`
+
+# leaves the error of a constant to the one that names the fix, and a name that is none to nothing
+const limit = 5
+
+fn leavesErrorConstantOneNamesFix(x: Int) -> Bool: x is not limit
+#~^ 4025 `limit`
+
+fn leavesErrorConstantOneNamesFix2(x: Int | String) -> Bool: x is not _
+
+fn leavesErrorConstantOneNamesFix3(x: Int?) -> Bool: x is not None and x is not 0
+
+# warns of a decided test as the value written
+fn warnsDecidedTestValueWritten(x: Int) -> Bool: x is not Int
+#~^ 5421 `x is not Int`
+
+fn warnsDecidedTestValueWritten2(x: Int?) -> Int:
+  if x != none: (if x == none: 1 else: 2) else: 3
+  #~^ 5421 `x == none`

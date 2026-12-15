@@ -1,0 +1,70 @@
+# the instantiation a type meets in an `any` type’s place (§8.3)
+
+trait Source<T>:
+  fn next(self: Self) -> T
+trait Sink<T>:
+  fn put(self: Self, x: T) -> Int
+trait Cell<T>:
+  fn get(self: Self) -> T
+  fn set(self: Self, x: T) -> Int
+trait Sized<T>:
+  size: T
+struct Counter { n: Int }
+fn next(self: Counter) -> Int: self.n
+
+# finds it through what a requirement gives, for a trait giving it
+fn f() -> any(Source<Int?>): Counter{n: 1}
+
+# finds it through what a requirement takes, for a trait taking it
+struct Loose { k: Int }
+fn put(self: Loose, x: Int?) -> Int: 1
+fn f2() -> any(Sink<Int>): Loose{k: 1}
+
+# finds it through a required field
+struct Box { size: Int }
+fn f3() -> any(Sized<Int?>): Box{size: 1}
+
+# finds it through a generic witness, its own type parameters from the receiver
+struct Wrap<U> { value: U }
+fn next<U>(self: Wrap<U>) -> U: self.value
+fn f4() -> any(Source<Int?>): Wrap{value: 1}
+
+# finds it through a type parameter’s declared constraint
+fn f5<T: Source<Int>>(source: T) -> any(Source<Int?>): source
+
+# finds it through another `any` type’s constraint
+fn f6(source: any(Source<Int>)) -> any(Source<Int?>): source
+
+# finds none for a trait both giving and taking
+fn f7(cell: any(Cell<Int>)) -> any(Cell<Int?>): cell
+#~^ 5001 `cell`
+
+# finds none for a wider argument for one taking
+fn f8(sink: any(Sink<Int>)) -> any(Sink<Int?>): sink
+#~^ 5001 `sink`
+
+# finds none for a narrower one for one giving
+fn f9(source: any(Source<Int?>)) -> any(Source<Int>): source
+#~^ 5001 `source`
+
+# finds a generic witness whose type parameter a function type it is given takes
+trait Transformer<T>:
+  fn transform(self: Self, pair: (Int, fn(T) -> Int)) -> T
+struct Gen { k: Int }
+fn transform<V>(self: Gen, pair: (V, fn(V) -> Int)) -> V: pair.0
+fn f10(x: Int?) -> Int: 7
+fn direct(gen: Gen) -> Int: transform(gen, (3, f10))
+fn wider(gen: Gen) -> any(Transformer<Int?>): gen
+fn widened(a: any(Transformer<Int>)) -> any(Transformer<Int?>): a
+
+# takes the closest of several that fit
+trait Each<T>:
+  fn each(self: Self, f11: fn(T) -> Unit)
+struct Both { k: Int }
+fn each(self: Both, f11: fn(Int) -> Unit): f11(1)
+fn each(self: Both, f11: fn(Int?) -> Unit): f11(none)
+fn f11() -> any(Each<Int? | String>): Both{k: 0}
+
+# keeps a union’s `any` member from taking a member meeting it only through variance
+fn f12(c: Counter) -> Counter | any(Source<Int?>): c
+fn g(c: Counter) -> any(Source<Int?>): c

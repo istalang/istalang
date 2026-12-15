@@ -1,0 +1,147 @@
+# A type `match` case whose pattern is a tuple, a shape, a nominal, a function or an `any` type
+# matches only a type of the same head, slot by slot in written order: a tuple pattern never
+# matches a shape of its arity, a nominal one never another declaration's instance, and a
+# function one needs the same passing and arity. Each `read` below takes the first case's `Int`
+# where it matches, and is reported where it falls to `case _`'s `String` (spec §4.6, §8.1).
+
+struct Box<T> { v: T }
+
+struct Cell<T> { v: T }
+
+trait Show { fn show(self: Self) -> String }
+
+trait Conv<T> { fn conv(self: Self) -> T }
+
+# Matches: tuple slots in order.
+type Pick1<D> = match D:
+  case (infer A, Bool): A
+  case _: String
+
+fn read1(x: Pick1<(Int, Bool)>) -> Int: x
+
+# Falls through: a tuple of another second slot.
+type Pick2<D> = match D:
+  case (infer A, Bool): A
+  case _: String
+
+fn read2(x: Pick2<(Int, String)>) -> Int: x
+#~^ 5001 `x`
+
+# Falls through: a tuple of another arity.
+type Pick3<D> = match D:
+  case (infer A, Bool): A
+  case _: String
+
+fn read3(x: Pick3<(Int, Bool, Bool)>) -> Int: x
+#~^ 5001 `x`
+
+# Falls through: a shape of the arity of a tuple pattern.
+type Pick4<D> = match D:
+  case (infer A, Bool): A
+  case _: String
+
+fn read4(x: Pick4<{ x: Int, y: Bool }>) -> Int: x
+#~^ 5001 `x`
+
+# Matches: shape fields by name.
+type Pick5<D> = match D:
+  case { x: infer A, y: Bool }: A
+  case _: String
+
+fn read5(x: Pick5<{ x: Int, y: Bool }>) -> Int: x
+
+# Falls through: a shape of another field name.
+type Pick6<D> = match D:
+  case { x: infer A, y: Bool }: A
+  case _: String
+
+fn read6(x: Pick6<{ x: Int, z: Bool }>) -> Int: x
+#~^ 5001 `x`
+
+# Falls through: a shape of fewer fields.
+type Pick7<D> = match D:
+  case { x: infer A, y: Bool }: A
+  case _: String
+
+fn read7(x: Pick7<{ x: Int }>) -> Int: x
+#~^ 5001 `x`
+
+# Falls through: a tuple of the arity of a shape pattern.
+type Pick8<D> = match D:
+  case { x: infer A, y: Bool }: A
+  case _: String
+
+fn read8(x: Pick8<(Int, Bool)>) -> Int: x
+#~^ 5001 `x`
+
+# Matches: one declaration instance.
+type Pick9<D> = match D:
+  case Box<infer A>: A
+  case _: String
+
+fn read9(x: Pick9<Box<Int>>) -> Int: x
+
+# Falls through: another declaration of one arity.
+type Pick10<D> = match D:
+  case Box<infer A>: A
+  case _: String
+
+fn read10(x: Pick10<Cell<Int>>) -> Int: x
+#~^ 5001 `x`
+
+# Matches: function parameters and result.
+type Pick11<D> = match D:
+  case fn(infer A) -> Bool: A
+  case _: String
+
+fn read11(x: Pick11<fn(Int) -> Bool>) -> Int: x
+
+# Falls through: a function of another result.
+type Pick12<D> = match D:
+  case fn(infer A) -> Bool: A
+  case _: String
+
+fn read12(x: Pick12<fn(Int) -> Int>) -> Int: x
+#~^ 5001 `x`
+
+# Falls through: a function of another arity.
+type Pick13<D> = match D:
+  case fn(infer A) -> Bool: A
+  case _: String
+
+fn read13(x: Pick13<fn(Int, Int) -> Bool>) -> Int: x
+#~^ 5001 `x`
+
+# Falls through: a function of another passing.
+type Pick14<D> = match D:
+  case fn(infer A) -> Bool: A
+  case _: String
+
+fn read14(x: Pick14<fn(&Int) -> Bool>) -> Int: x
+#~^ 5001 `x`
+
+# Matches: an any of the same traits.
+type Pick15<D> = match D:
+  case any(Conv<Int> & Show): Int
+  case _: String
+
+fn read15(x: Pick15<any(Conv<Int> & Show)>) -> Int: x
+
+# Falls through: an any of other traits.
+type Pick16<D> = match D:
+  case any(Conv<Int> & Show): Int
+  case _: String
+
+fn read16(x: Pick16<any(Conv<Int>)>) -> Int: x
+#~^ 5001 `x`
+
+# Falls through: an any of another trait.
+type Pick17<D> = match D:
+  case any(Conv<Int>): Int
+  case _: String
+
+fn read17(x: Pick17<any(Show)>) -> Int: x
+#~^ 5001 `x`
+
+# What the marked declarations leave is a program, lowered by the checks-lower run mode.
+live async fn main(): ()

@@ -1,0 +1,3 @@
+# A struct sharing its name with a variant invalid-variant-type-names.ista declares.
+
+struct Shipped { at: Int }

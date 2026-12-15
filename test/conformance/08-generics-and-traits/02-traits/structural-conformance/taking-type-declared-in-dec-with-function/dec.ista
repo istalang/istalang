@@ -1,0 +1,3 @@
+import Money from './money'
+struct Dec { units: Int }
+fn Money.from(value: Dec) -> Money: Money{cents: value.units}

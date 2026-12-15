@@ -1,0 +1,23 @@
+# A WeakMap keys only a Disposable, so its entries can go when their key does, and like
+# JavaScript's it can't be listed or counted (§19.2 `collections`).
+import * as json from '/std/json'
+import WeakMap from '/std/collections'
+import Inbox from '/std/inbox'
+
+type Boxes = WeakMap<Inbox<Int>, Int>
+
+ista fn intKeys(): _ = WeakMap.create<Int, String>()
+#~^ 5101 `WeakMap.create<Int, String>()`
+
+ista fn listed(map: Boxes):
+  for key, value in map: _ = value
+  #~^ 5302 `map`
+
+ista fn keysListed(map: Boxes) -> Array<Inbox<Int>>: map.keys()
+#~^ 5214 `keys`
+
+ista fn counted(map: Boxes) -> Int: map.size()
+#~^ 5214 `size`
+
+ista fn written(map: Boxes) -> String: json.stringify(map)
+#~^ 5101 `json.stringify(map)`

@@ -1,0 +1,25 @@
+# `typeof(…)` in a type (§5.2) names the declared type of a value a module declares, bare or through a
+# namespace, then the fields read on it: `keyof` takes its keys, and it is never a narrowed type.
+# Everywhere but before `(` in a type, `typeof` is a name.
+
+import * as other from './typeof-lib'
+
+struct Forms { approve: Int, reject: String }
+struct App { forms: Forms, title: String }
+const app = App{forms: Forms{approve: 1, reject: "no"}, title: "leave"}
+const limit: Int? = 3
+
+const copy: typeof(other.app.title) = "x"
+
+fn form(name: keyof(typeof(app.forms))) -> String: name
+fn known() -> String: form("approve")
+
+fn declaredNotNarrowed() -> Int?:
+  if limit != none:
+    const other: typeof(limit) = none
+    return other
+  none
+
+fn aName() -> Int:
+  const typeof = 1
+  typeof + 1

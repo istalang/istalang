@@ -1,0 +1,23 @@
+# What conditionals refuse (§11.1): an `if` without `else` giving a value, as an initializer or a
+# function's result; and cases of a `match` sharing a line, separated by `;` or `,`.
+
+fn initializer(n: Int):
+  const v = if n > 0: 1
+  #~^ 5006 `1`
+  _ = v
+
+fn result(n: Int) -> Int:
+  if n > 0: 1
+  #~^ 5001 `if n > 0: 1` #~^ 5006 `1`
+
+fn semicolonBetweenCases(n: Int) -> String:
+  match n:
+  #~^ 5400 `n`
+    case 1: "one"; case _: "other"
+    #~^ 2011 `;`
+
+fn commaBetweenCases(n: Int) -> String:
+  match n:
+    case 1: "one",
+    #~^ 2001 `,`
+    case _: "other"

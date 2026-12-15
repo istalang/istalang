@@ -1,0 +1,31 @@
+# a write under a bare entry suggests `exactly` (Rule 5)
+
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Pixel { x: Int, y: Int }
+struct Label { title: String }
+struct Line { a: Point, b: Point }
+struct Link { next: Link? }
+struct Box<T> { v: T }
+struct Gen<A> { a: A, b: A }
+shared struct Lease { id: Int }
+type Status = "draft" | "sent"
+type Pt = Point
+fn name(self: Label) -> String: self.title
+
+# names the entry it is written under, beside another that is already exact
+fn f<S: { x: exactly Int, y: Int }>(s: &S): s.y = 0
+#~^ 5840 `0`
+
+fn f2<S: { x: exactly Int, y: Int }>(s: &S): s.x = 0
+
+# suggests it for a value another subject’s entry gives, and not for the entry’s own value
+fn f3<S: { x: Int }, U: { x: Int }>(s: &S, esc u: U): s.x = u.x
+#~^ 5840 `u.x`
+
+fn f4<S: { x: Int }>(s: &S, esc t: S): s.x = t.x
+
+# does not suggest it for a value no `exactly` entry would take
+fn f5<S: { x: Int }>(s: &S): s.x = "a"
+#~^ 5001 `"a"`

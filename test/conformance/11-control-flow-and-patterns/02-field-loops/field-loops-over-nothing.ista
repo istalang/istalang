@@ -1,0 +1,64 @@
+# A loop over a struct with no fields; a value of type Never.
+
+struct Empty
+
+# checks its body once, so a mistake independent of the field is reported
+fn checksBodyOnceSoMistakeIndependent(e: Empty) -> Int:
+  for k, v in ...e:
+    missing(1)
+    #~^ 5103 `missing(1)`
+  0
+
+fn checksBodyOnceSoMistakeIndependent2(e: Empty) -> Int:
+  const total = 0
+  for _, v in ...e:
+    total = v
+    #~^ 5008 `total`
+  total
+
+fn twice(n: Int) -> Int: n * 2
+
+fn checksBodyOnceSoMistakeIndependent3(e: Empty) -> Array<Int>:
+  [for k, _ in ...e: twice("k")]
+  #~^ 5002 `twice("k")` #~^ 5001 `"k"`
+
+# accepts a body that fits any field, reads members of its value, and runs nothing
+trait Named:
+  fn name(self: Self) -> String
+
+fn acceptsBodyFitsAnyFieldReads() -> ():
+  let seen: Array<String> = []
+  for k, v in ...Empty:
+    seen.push(`${k}:${v.name()}:${v.label}`)
+  const keys = [for k, v in ...Empty: `${k}${v.size()}`]
+  const copy: {} = struct{for k, v in ...Empty: [k]: v.inner}
+  `${seen.length()}|${keys.length()}`
+  ()
+
+# is operated on silently, and the code compiles and runs up to it
+struct P { x: Int }
+
+fn stopped(flag: Bool) -> String:
+  if flag:
+    const n = panic("stop")
+    const sum = n.x + n.size() + -n
+    const text = `${n}${n[0]}${n.0}${n ?? 1}`
+    _ = n.y?.z
+    for k, v in ...n:
+      _ = `${k}${v.y}`
+    const label = match n:
+      case "a": "a"
+      case P{x}: `${x}`
+      case _: "other"
+    return `${sum}${text}${label}${n == "b"}${n < 3}${n is Int}`
+  "ran"
+
+# still reports what doesn't depend on it, and decides no condition
+fn stillReportsWhatDoesnDependDecides(e: Empty) -> Int:
+  let total = 0
+  for k, v in ...e:
+    if k == "a":
+      total += v
+    missing(v)
+    #~^ 5103 `missing(v)`
+  total

@@ -1,0 +1,4 @@
+# is met through the module declaring the trait, without importing the functions
+import Named from './lib'
+fn named<T: Named>(value: T) -> String: value.name()
+fn main() -> String: named(1)

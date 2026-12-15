@@ -1,0 +1,33 @@
+# A tested operand runs once; not, and and or compose what their parts teach.
+
+# not of an and, where it fails
+fn notWhereFails(x: Int?, y: Int?) -> Int:
+  if not (x != none and y != none): 0 else: x + y
+
+# not of an or, where it holds
+fn notWhereHolds(x: Int?, y: Int?) -> Int:
+  if not (x == none or y == none): x + y else: 0
+
+# not of a not
+fn notNot(x: Int?, y: Int?) -> Int:
+  if not not (x != none and y != none): x + y else: 0
+
+# an or in the right of an and
+fn right(x: Int?, y: Int?) -> Int:
+  if x != none and (y != none or x > 5): x + (y ?? 0) else: 0
+
+# elif after an and
+fn elifAfter(x: Int?, y: Int?) -> Int:
+  if x != none and y != none: x + y elif x != none: x else: 0
+
+# elif after an or
+fn elifAfter2(x: Int?, y: Int?) -> Int:
+  if x == none or y == none: 0 elif x > y: x else: y
+
+# is not in the left of an and
+fn notLeft(x: Int?, y: Int?) -> Int:
+  if x is not None and y is not None: x + y else: 0
+
+# is not in the left of an or
+fn notLeft2(x: Int?, y: Int?) -> Int:
+  if x is None or y is None: 0 else: x + y

@@ -1,0 +1,6 @@
+# is reported where a call chooses the witness a module it never imports grows
+import Loop, run from './lib'
+struct Counter { n: Int }
+fn step<X>(self: Counter, x: X) -> Int: run(Wrap{loop: self}, x)
+#~^ 5111 `run(Wrap{loop: self}, x)`
+struct Wrap { loop: Counter }

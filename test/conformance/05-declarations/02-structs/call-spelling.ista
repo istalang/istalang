@@ -1,0 +1,4 @@
+# The reserved call spelling (§5.2) stands on a function and on a trait's requirement.
+
+trait T { fn op_call(self: Self) -> Int }
+fn op_call(n: Int) -> Int: n

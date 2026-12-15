@@ -1,0 +1,5 @@
+# is no type through its import either
+import * as a from './a'
+struct It { price: Int }
+fn f(x: a.Priced) -> Int: 0
+#~^ 5835 `a.Priced`

@@ -1,0 +1,17 @@
+# the instantiation a type meets in an `any` type’s place (§8.3)
+
+# refuses several that fit with none closer, naming them (5370)
+trait Source<T>:
+  fn next(self: Self) -> T
+trait Sink<T>:
+  fn put(self: Self, x: T) -> Int
+trait Cell<T>:
+  fn get(self: Self) -> T
+  fn set(self: Self, x: T) -> Int
+trait Sized<T>:
+  size: T
+struct Either { k: Int }
+fn put(self: Either, x: Int?) -> Int: 1
+fn put(self: Either, x: Int | String) -> Int: 2
+fn f() -> any(Sink<Int>): Either{k: 0}
+#~^ 5370 `Either{k: 0}`

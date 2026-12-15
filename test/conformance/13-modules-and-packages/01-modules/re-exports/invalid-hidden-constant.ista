@@ -1,0 +1,11 @@
+#@ spec: §11.3
+# A constant arriving through a re-export chain is in scope as any import (§13.1), so a pattern's
+# bare name spelled as it would hide it (§11.3).
+
+import limit from './constants'
+
+fn atLimit(n: Int) -> Bool:
+  match n:
+    case limit: true
+    #~^ 4025 `limit`
+    case _: false

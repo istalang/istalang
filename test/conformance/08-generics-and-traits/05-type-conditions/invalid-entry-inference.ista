@@ -1,0 +1,14 @@
+# A type an entry infers is refused where another argument or the parameter's own bound
+# contradicts it (spec §8.5).
+
+struct Wrap { value: Array<Int> }
+
+fn getOr<V, S: { value: Array<V> }>(s: S, d: V) -> V: d
+
+const contradicted = getOr(Wrap{value: [1]}, "x")
+#~^ 5134 `getOr(Wrap{value: [1]}, "x")`
+
+fn getString<V: String, S: { value: Array<V> }>(s: S) -> V: panic("")
+
+const outsideBound = getString(Wrap{value: [1]})
+#~^ 5100 `getString(Wrap{value: [1]})`

@@ -1,0 +1,7 @@
+# taking a type declared in dec, with the function declared in main, is unmet: true
+import Money from './money'
+import Dec from './dec'
+fn Money.from(value: Dec) -> Money: Money{cents: value.units}
+fn convert<T: Convertible<Dec>>(value: Dec) -> T: T(value)
+fn main() -> Int: { const money: Money = convert(Dec{units: 2}); money.cents }
+#~^ 5101 `convert(Dec{units: 2})` #~^ 5145 `convert(Dec{units: 2})`

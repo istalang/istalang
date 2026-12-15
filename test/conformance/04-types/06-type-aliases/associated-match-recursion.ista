@@ -1,0 +1,26 @@
+# A recursive type `match` reached through an associated type reads as the associated type, inside
+# itself too (spec §4.6, §5.2). This module checks clean.
+
+trait Node:
+  type Data
+
+struct Field<T>:
+  value: T?
+  type Data = T
+
+struct List<R: Node>:
+  rows: Array<R>
+  type Data = Array<R.Data>
+
+struct Group<S: { [_]: Node }>:
+  fields: S
+  type Data = match S:
+    case _: { [F in keyof(S)]: S[F].Data }
+
+struct Category:
+  name: Field<String>
+  children: List<Group<Category>>
+
+fn read(d: Group<Category>.Data):
+  const a = d.children[0]
+  _ = a

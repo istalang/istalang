@@ -4,11 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { reportedOnce } from '../../../foundation/diagnostics/diagnostic.test-kit.ts';
-import { parserDiagnostics } from '../diagnostics.ts';
-import { dumpClean, named, parseAs, reported } from '../parse.test-kit.ts';
-
-const { expected, unclosedBracket } = parserDiagnostics;
+import { dumpClean, named, parseAs } from '../parse.test-kit.ts';
 
 describe('pattern forms', () => {
   it.each([
@@ -105,18 +101,6 @@ describe('call patterns (§11.3)', () => {
   ])('parses %j', (text, tree) => {
     expect(dumpClean('pattern', text)).toBe(tree);
   });
-
-  it.each([
-    ['Group(v, ...a, ...b)', parserDiagnostics.secondRest.code, '...b'],
-    ['Group(..., v)', parserDiagnostics.otherFieldsLast.code, '...'],
-    ['Group(\n  ...\n  v\n)', parserDiagnostics.otherFieldsLast.code, '...'],
-    ['Rejected(reason: r, v)', parserDiagnostics.positionalAfterNamed.code, 'v'],
-    ['Group(open: true, v, ...c)', parserDiagnostics.positionalAfterNamed.code, 'v'],
-    ['Group(open: true, ...c)', parserDiagnostics.positionalAfterNamed.code, '...c'],
-    ['Ok(v', unclosedBracket.code, '('],
-  ])('reports %j once', (text, code, spanText) => {
-    expect(reported('pattern', text)).toEqual(reportedOnce(code, spanText));
-  });
 });
 
 describe('patterns naming a generic type with its type arguments (§11.3)', () => {
@@ -143,24 +127,6 @@ describe('patterns naming a generic type with its type arguments (§11.3)', () =
   });
 });
 
-describe('malformed patterns', () => {
-  it.each([
-    ['+', '+'],
-    ['Foo{42}', '42'],
-    ['Foo{a b}', 'b'],
-    ['Foo{a == }', '}'],
-    ['-x', 'x'],
-    ['x as', ''],
-    ['struct', ''],
-  ])('reports %j once, as an expected token', (text, spanText) => {
-    expect(reported('pattern', text)).toEqual(reportedOnce(expected.code, spanText));
-  });
-
-  it('reports an unclosed struct pattern at its brace', () => {
-    expect(reported('pattern', 'Foo{a, b')).toEqual(reportedOnce(unclosedBracket.code, '{'));
-  });
-});
-
 describe('or, array and range patterns', () => {
   it.each([
     ['A | B as x', '(AsPattern (OrPattern [(NamePattern [A] []) (NamePattern [B] [])]) x)'],
@@ -175,11 +141,5 @@ describe('or, array and range patterns', () => {
     ['-3..=3', '(RangePattern (LiteralPattern (Unary - 3)) isInclusive (LiteralPattern 3))'],
   ])('parses %s', (text, tree) => {
     expect(dumpClean('pattern', text)).toBe(tree);
-  });
-
-  it('reports a range bound that is not a literal', () => {
-    expect(reported('pattern', 'a..=5')).toEqual(
-      reportedOnce(parserDiagnostics.rangeBound.code, 'a'),
-    );
   });
 });

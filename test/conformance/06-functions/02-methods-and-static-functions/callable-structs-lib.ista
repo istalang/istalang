@@ -1,0 +1,9 @@
+# Callable structs other modules call (§6.2): generic and defaulted `op_call` overloads, a static
+# function building one, and one read through a field and a getter.
+
+struct Scale { factor: Int }
+fn op_call<T>(self: Scale, value: T) -> T: value
+fn op_call(self: Scale, n: Int, extra: Int = 1) -> Int: self.factor * n + extra
+fn Scale.from(n: Int) -> Scale: Scale{n + 1}
+struct Box { scale: Scale }
+fn get viaGetter(self: Box) -> Scale: self.scale

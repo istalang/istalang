@@ -1,0 +1,13 @@
+#@ panic: over the limit
+# A job that panics panics the live code serving it (§14): the runtime main opens to run its
+# context serves the job, so main panics with the job's panic.
+
+import * as runtime from '/std/runtime'
+
+live async fn charge(amount: Int) -> Int:
+  if amount > 100: panic("over the limit")
+  amount
+
+live async fn main() -> Int: await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> Int: await runtime.delegate charge(500)

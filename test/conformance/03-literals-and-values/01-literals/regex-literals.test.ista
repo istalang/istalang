@@ -1,0 +1,19 @@
+# A slash literal is the standard module's Regex, in a constant too and whatever other `Regex` is
+# in scope; equal patterns and flags make equal values, its flags in canonical order (spec §3.1).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Regex { unrelated: Int }
+
+const prefix = /^ab/i
+
+const flagged = /x/si
+
+fn literals() -> Bool:
+  const same = prefix == /^ab/i
+  same and flagged == /x/is and flagged.pattern == "(?is)x" and prefix.test("ABc") and /[/]/.replaceAll("a/b", "!") == "a!b"
+
+@Suite{"regex literals"}
+fn suite() -> Array<Test>: [
+  test("a slash literal is the standard Regex, whatever Regex is in scope", fn(): assertEq(literals(), true))
+]

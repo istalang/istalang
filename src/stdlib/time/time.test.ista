@@ -1,7 +1,6 @@
 # The time module (spec §19.2): the ordering of times and durations, and zones: readings in a zone,
-# the instants a wall clock names across changes of offset, and their text; the rest of the module
-# is the corpus's. Berlin moves from +01:00 to +02:00 at 02:00 on 2026-03-29,
-# and back at 03:00 on 2026-10-25.
+# the instants a wall clock names across changes of offset, and their text. Berlin moves from
+# +01:00 to +02:00 at 02:00 on 2026-03-29, and back at 03:00 on 2026-10-25.
 
 import * as json from '/std/json'
 import * as time, DateTime, Duration, Time, Zone from '/std/time'
@@ -140,4 +139,41 @@ fn suite() -> Array<Test>: [
       assertEq(await expectPanic(february30), "There is no date and time 2026-02-30T00:00:00.000.")
     })
   ])
+]
+
+fn zone(id: String) -> Zone: parsed<Zone>(id)
+
+# A time read in `z` and written back reads as the same instant.
+fn formatsBack(t: Time, z: Zone) -> Bool: instant(t.format(z)) == t
+
+@Suite{"time › arithmetic and text"}
+fn arithmetic() -> Array<Test>: [
+  test("adds a duration to a time and to a duration", fn(): {
+    assertEq(noon + Duration{value: 90_000}, Time{value: noon.value + 90_000})
+    assertEq(Duration{value: 1500} + Duration{value: 500}, Duration{value: 2000})
+    assertEq(1s + 500ms, Duration{value: 1500})
+  })
+  test("writes a time as Date.toJSON does and a duration as Temporal.Duration does", fn(): {
+    assertEq(noon.toString(), "2026-10-25T12:00:00.000Z")
+    assertEq((90m).toString(), "PT1H30M")
+    assertEq(parsed<Duration>("PT1H30M"), 90m)
+    assertEq(instant("2026-10-25T12:00:00.000Z"), noon)
+  })
+  test("compares zones by their canonical id, as values and map keys", fn(): {
+    assertEq(zone("europe/berlin"), zone("Europe/Berlin"))
+    assert(zone("Europe/Berlin") != zone("Europe/Paris"))
+    let offices: Map<Zone, String> = [zone("Europe/Berlin"): "Berlin"]
+    offices[zone("EUROPE/BERLIN")] = "Berlin again"
+    offices[time.utc()] = "London"
+    assertEq(offices.size(), 2)
+    assertEq(offices.get(zone("europe/berlin")), "Berlin again")
+  })
+  test("formats in any zone, at any offset, as text Time.parse reads back", fn(): {
+    assertEq(noon.format(zone("Asia/Kolkata")), "2026-10-25T17:30:00.000+05:30")
+    assertEq(noon.format(zone("America/New_York")), "2026-10-25T08:00:00.000-04:00")
+    assertEq(noon.format(time.utc()), "2026-10-25T12:00:00.000+00:00")
+    const zones = [zone("Asia/Kolkata"), zone("America/New_York"), berlin(), zone("Pacific/Chatham"), time.utc()]
+    const times = [noon, Time{value: 0}, Time{value: -1_000_000_000_000}, Time{value: 4_102_444_800_123}]
+    assert(zones.every(fn z: times.every(fn t: formatsBack(t, z))))
+  })
 ]

@@ -1,0 +1,8 @@
+# A blocking reference to a declaration outside a mutual group of aliases doesn't keep the group
+# from closing (spec §4.6). This module checks clean.
+
+type A = Array<B>
+
+type B = A | keyof(C)
+
+type C = { x: Int }

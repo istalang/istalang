@@ -1,0 +1,73 @@
+#@ spec: §8.1
+# Async function types (§6.4, §8.1) check clean where they fit: a plain lambda's body and returns are
+# checked against the future or its value where `async fn(A) -> R` is expected, for a generic or
+# concrete callee, union, literal and variant returns and a named recursive lambda; `async fn(...A)
+# -> Never` fits `async fn(...A) -> R` on packs and constants; a plain lambda with written parameter
+# types prefers the overload taking it as-is; `K` is inferred across a widened future result; and a
+# pack inferred from a function type taking none takes its parameters as their tuple.
+
+ista async fn later(x: Int) -> Int: x + 1
+ista async fn fetchUser(id: String) -> String: id
+ista async fn retryGeneric<R>(call: ista async fn(String) -> R) -> R: await call("u1")
+ista async fn retryConcrete(call: ista async fn(String) -> String) -> String: await call("u1")
+
+ista async fn plainLambdasWhereAsyncIsExpected():
+  const forwarded: ista async fn(Int) -> Int = fn(x): later(x)
+  const retryInferred = await retryGeneric(fn(id): fetchUser(id))
+  const retryExplicit = await retryGeneric<String>(fn(id): fetchUser(id))
+  const retryConcreteResult = await retryConcrete(fn(id): fetchUser(id))
+  const unionReturns: ista async fn(Int) -> Int | String = fn(x): {
+    if x > 0:
+      return "positive"
+    1
+  }
+  const literalReturns: ista async fn(Int) -> "a" | "b" = fn(x): {
+    if x > 0:
+      return "a"
+    "b"
+  }
+  const singleLiteralReturn: ista async fn(Int) -> "a" = fn(x): {
+    return "a"
+  }
+  const bareVariantReturn: ista async fn(Int) -> Result<Int, String> = fn(x): {
+    if x == 0:
+      return Ok(0)
+    Err("no")
+  }
+  const recursiveNamed: ista async fn(Int) -> Int = fn fact(n): if n <= 1: 1 else: n * fact(n - 1)
+  _ = (
+    forwarded,
+    retryInferred,
+    retryExplicit,
+    retryConcreteResult,
+    unionReturns,
+    literalReturns,
+    singleLiteralReturn,
+    bareVariantReturn,
+    recursiveNamed,
+  )
+
+const diverged: sendable ista async fn(Int) -> Int = async fn(x: Int) -> Never: panic("no")
+fn wrap<...A>(esc f: ista async fn(...A) -> Never) -> ista async fn(...A) -> Int: f
+fn readsDiverged():
+  _ = diverged
+
+fn run(f: fn(Int) -> Int, y: Int?) -> String: "sync"
+fn run(f: ista async fn(Int) -> Int, y: Int) -> String: "async"
+fn prefersPlain():
+  _ = run(fn(x: Int): x + 1, 1)
+
+fn inferKind<K in Persistence>(f: Fn<(), Future<Int?, K>, K>): ()
+live fn watchLive(f: Future<Int, Live>) -> WeakRef<Future<Int, Live>>: WeakRef(f)
+ista fn infersK(g: ista async fn() -> Int):
+  inferKind(g)
+
+fn logged<...A, R>(esc f: Fn<A, R>) -> Fn<A, R>: f
+fn takesZero(f: fn() -> Int) -> Int: f()
+fn takesOne(f: fn(Int) -> Int) -> Int: f(1)
+fn takesTwo(f: fn(Int, String) -> Int) -> Int: f(1, "a")
+fn zero() -> Int: 0
+fn area(n: Int) -> Int: n * n
+fn combine(n: Int, s: String) -> Int: n
+fn packsOfFunctionTypes() -> Int:
+  takesZero(logged(zero)) + takesOne(logged(area)) + takesOne(logged(fn(n): n + 1)) + takesTwo(logged(combine))

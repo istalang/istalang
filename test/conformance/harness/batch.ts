@@ -33,14 +33,14 @@ import { memo } from '../../../src/foundation/structures/memo/index.ts';
 import type { Start } from '../../../src/runtime/program.ts';
 import type { TestReport } from '../../../src/runtime/testing/run-tests.ts';
 import { reportsOfDefinition } from '../../../src/runtime/testing/testing.test-kit.ts';
-import type { Observation } from '../../golden/observation.ts';
+import type { Ending, Observation } from '../../golden/observation.ts';
 import { observeCompiled } from '../../golden/pipeline/index.ts';
 
 /** The prefix a project module's id adds to its key (program.test-kit.ts `idOf`). */
 const projectPrefix = /^\/pkg\//u;
 
 /** How a batch's runs go: each context crashing at every await (§18), or as written. */
-interface Running {
+export interface Running {
   readonly crashEveryAwait?: boolean;
 }
 
@@ -92,6 +92,19 @@ export function batchOf(files: Files, roots: readonly string[] = Object.keys(fil
       return new Map(alone.flat());
     },
   };
+}
+
+/** How case `key`'s run in `batch` ended, as `running` says it runs, or why it couldn't be built. */
+export async function endedIn(
+  batch: Batch,
+  key: string,
+  running?: Running,
+): Promise<Ending | string> {
+  try {
+    return (await batch.observe(key, running)).ending;
+  } catch (error) {
+    return String(error);
+  }
 }
 
 /** The diagnostics of module `key` of `program`; throws when the program didn't load it. */
