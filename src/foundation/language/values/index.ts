@@ -66,9 +66,19 @@ export class ValueSemantics<Value> {
     return this.#view.newMap?.(entries) ?? { kind: 'map', entries };
   }
 
-  readonly equal = (first: Value, second: Value): boolean => {
+  /**
+   * `==`; `spend` is told how many steps the comparison walked, a part compared or a map's entry
+   * matched each, as a run's fuel counts them (§14, *Budgets*).
+   */
+  readonly equal = (first: Value, second: Value, spend?: (steps: number) => void): boolean => {
     const frames: EqualFrame<Value>[] = [{ steps: [{ kind: 'pair', left: first, right: second }] }];
+    let walked = 0;
+    const done = (equal: boolean) => {
+      spend?.(walked);
+      return equal;
+    };
     for (let frame = frames.at(-1); frame !== undefined; frame = frames.at(-1)) {
+      walked += 1;
       const step = frame.steps.pop();
       if (step === undefined) {
         frames.pop();
@@ -82,10 +92,10 @@ export class ValueSemantics<Value> {
           parent.steps.push({ kind: 'pair', left: candidates.value, right: matched[1] });
         }
       } else if (!(this.#step(step, frame.steps, frames) || backtrack(frames))) {
-        return false;
+        return done(false);
       }
     }
-    return true;
+    return done(true);
   };
 
   /** The position of `key`'s entry in `map`; undefined when `map` has no such key. */

@@ -2,8 +2,9 @@
  * The live runs a host's starts are running (§17.3): the program each runs and its options, and how
  * many the host started. None is ever persisted, so its name tells nothing of which start it is:
  * its random source is told apart from every other by the count of starts before it
- * (random-draws.ts `instanceSeed`), so two starts under one name draw apart. Each drive of one is
- * a step of its own (§14, *Budgets*), which its fuel is refilled for.
+ * (random-draws.ts `instanceSeed`), so two starts under one name draw apart. A live run's step is its
+ * stretch between two waits (§14, *Budgets*): its fuel is refilled as the world drives it after it
+ * had nothing ready, never as a drive a host cut short goes on.
  */
 
 import type { StartOptions } from '../../instance-state.ts';
@@ -49,24 +50,31 @@ export class LiveRuns {
   }
 
   /**
-   * Drives each run until it has nothing ready or `done` says the host's run is done, each a step of
-   * its own, its fuel whole as it starts (§14, *Budgets*); whether any ran anything.
+   * Drives each run until it has nothing ready or `done` says the host's run is done; whether any ran
+   * anything.
    */
   drive(done: () => boolean): boolean {
     let busy = false;
     for (const run of this.runs) {
-      run.fuel.refill();
+      refilledAfterWaiting(run);
       busy = run.takeArrivals(done) || busy;
       busy = run.drain(done) || busy;
     }
     return busy;
   }
 
-  /** Fires each run's timers due by `now`, each a step of its own. */
+  /** Fires each run's timers due by `now`. */
   fireDue(now: bigint): void {
     for (const run of this.runs) {
-      run.fuel.refill();
+      refilledAfterWaiting(run);
       run.fireDue(now);
     }
+  }
+}
+
+/** Starts `run`'s next step where it waited, having nothing ready: its fuel whole again. */
+function refilledAfterWaiting(run: Run): void {
+  if (run.queue.empty) {
+    run.fuel.refill();
   }
 }

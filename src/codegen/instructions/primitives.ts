@@ -4,7 +4,8 @@
  *
  * Integer division and remainder guard only the divisor, then use bigint's exact operators. A
  * negative shift, negative power or nonfinite conversion panics through the runtime; its float
- * comparison also supplies the result for an unordered pair.
+ * comparison also supplies the result for an unordered pair. Joining strings spends fuel through
+ * the run's `concat` (runtime/run/executions/fuel.ts), so a step can't build an unbounded string.
  */
 
 import type { PrimitiveOp } from '../../definition/instructions/primitive-ops.ts';
@@ -37,7 +38,7 @@ export const primitiveExpressions: Readonly<
   floatPower: ([a, b]) => `${a} ** ${b}`,
   floatNegate: ([a]) => `-${a}`,
   floatCompare: ([a, b]) => `floatCompare(${a}, ${b})`,
-  stringConcat: ([a, b]) => `${a} + ${b}`,
+  stringConcat: ([a, b]) => `concat(${a}, ${b})`,
   stringCompare: ([a, b]) => compare(a ?? '', b ?? ''),
   floatFromInt: ([a]) => `Number(${a})`,
   intFromFloat: ([a]) => `intFromFloat(${a})`,

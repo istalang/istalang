@@ -18,6 +18,7 @@ import {
   type Value,
 } from '../../../../definition/values/values.ts';
 import { Panic } from '../../../natives/panic.ts';
+import { unlimitedFuel } from '../../executions/fuel.test-kit.ts';
 import { Cell } from '../../objects/cell.ts';
 import type { RunObject } from '../../objects/run-object.ts';
 import { Lifetimes } from './index.ts';
@@ -30,6 +31,7 @@ function lifetimes(checksCopyCauses = true, disposed: RunObject[] = []): Lifetim
       return [];
     },
     valueSemanticsOf([]),
+    unlimitedFuel,
     { checksCopyCauses },
   );
 }
@@ -137,7 +139,7 @@ describe('a write copying a shared array, in a test build', () => {
   });
 
   it('passes where every write copies, as a node with one holder copies for no other', () => {
-    const run = new Lifetimes(() => [], valueSemanticsOf([]), {
+    const run = new Lifetimes(() => [], valueSemanticsOf([]), unlimitedFuel, {
       checksCopyCauses: true,
       copiesEveryWrite: true,
     });

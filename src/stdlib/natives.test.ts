@@ -1,7 +1,7 @@
 /**
  * The std natives table against the std modules' sources: every extern a program can call has a
  * native under the key lowering gives its declaration, a key no other declaration has, and no
- * native is left over.
+ * native is left over; and each declares what its work costs in fuel (§14, *Budgets*).
  */
 
 import { describe, expect, it } from 'vitest';
@@ -14,6 +14,7 @@ import { primitiveOfExtern } from '../definition/instructions/primitive-ops.ts';
 import { derivedCodecs } from '../foundation/language/well-known/codecs.ts';
 import { disposeFunction } from '../foundation/language/well-known/implicit-calls.ts';
 import { languageModules, runtimeModule } from '../foundation/language/well-known/index.ts';
+import { costOf } from '../runtime/natives/costs.ts';
 import { stdNatives } from './natives.ts';
 import { stdExterns } from './std-externs.test-kit.ts';
 
@@ -67,6 +68,13 @@ describe('std natives', () => {
         : [key],
     );
     expect(new Set(Object.keys(stdNatives))).toEqual(new Set(callable));
+  });
+
+  it('each declare what their work costs in fuel', () => {
+    const undeclared = Object.entries(stdNatives).flatMap(([key, native]) =>
+      costOf(native) === undefined ? [key] : [],
+    );
+    expect(undeclared).toEqual([]);
   });
 
   it('bind each extern declaration by a key of its own', () => {

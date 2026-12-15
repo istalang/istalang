@@ -17,6 +17,7 @@ import { mapValueOf } from '../../definition/values/kinds.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { operatorFunctions } from '../../foundation/language/well-known/implicit-calls.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
+import { fixed } from '../../runtime/natives/costs.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import { checkedEntry, checkedIndex } from '../../runtime/natives/indexing.ts';
 import { int } from '../values/arguments.ts';
@@ -29,33 +30,35 @@ const map = knownTypeKey(wellKnown.map, keyType, valueType);
 const entryTuple = ([key, value]: readonly [Value, Value]): Value => tupleValue([key, value]);
 
 export const mapNatives = (keys: NativeKeys): Natives<NativeContext> => ({
-  [keys.of('size', map)]: ([m]) => BigInt(mapValueOf(m).entries.length),
-  [keys.of('_find', map, keyType)]: ([m, k], { values }) =>
+  [keys.of('size', map)]: fixed(([m]) => BigInt(mapValueOf(m).entries.length)),
+  [keys.of('_find', map, keyType)]: fixed(([m, k], { values }) =>
     BigInt(values.entryPosition(mapValueOf(m), k ?? null) ?? -1),
-  [keys.of('_valueAt', map, 'Int')]: ([m, position]) => {
+  ),
+  [keys.of('_valueAt', map, 'Int')]: fixed(([m, position]) => {
     const { entries } = mapValueOf(m);
     return (entries[checkedIndex(int(position), entries.length, 'a map')] ?? [null, null])[1];
-  },
-  [keys.of('has', map, keyType)]: ([m, k], { values }) =>
-    values.entryPosition(mapValueOf(m), k ?? null) !== undefined,
-  [keys.of('delete', referenceKey(map), keyType)]: ([, k], context) =>
+  }),
+  [keys.of('has', map, keyType)]: fixed(
+    ([m, k], { values }) => values.entryPosition(mapValueOf(m), k ?? null) !== undefined,
+  ),
+  [keys.of('delete', referenceKey(map), keyType)]: fixed(([, k], context) =>
     context.changes(0).deleteEntry(k ?? null),
-  [keys.of(operatorFunctions.index, map, keyType)]: ([m, k], { values }) => {
+  ),
+  [keys.of(operatorFunctions.index, map, keyType)]: fixed(([m, k], { values }) => {
     const found = mapValueOf(m);
     return found.entries[checkedEntry(values, found, k ?? null)]?.[1] ?? null;
-  },
-  [keys.of(operatorFunctions.setIndex, referenceKey(map), keyType, valueType)]: (
-    [, k, v],
-    context,
-  ) => {
-    context.changes(0).setEntry(k ?? null, v ?? null);
-    return null;
-  },
-  [keys.of('_entryAt', map, 'Int')]: ([m, position]) => {
+  }),
+  [keys.of(operatorFunctions.setIndex, referenceKey(map), keyType, valueType)]: fixed(
+    ([, k, v], context) => {
+      context.changes(0).setEntry(k ?? null, v ?? null);
+      return null;
+    },
+  ),
+  [keys.of('_entryAt', map, 'Int')]: fixed(([m, position]) => {
     const { entries } = mapValueOf(m);
     return entryTuple(
       entries[checkedIndex(int(position), entries.length, 'a map')] ?? [null, null],
     );
-  },
-  [keys.ofStatic(wellKnown.map.name, 'default')]: () => mapValue([]),
+  }),
+  [keys.ofStatic(wellKnown.map.name, 'default')]: fixed(() => mapValue([])),
 });

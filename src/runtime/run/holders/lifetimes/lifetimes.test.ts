@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { arrayValue, holdersOf, tupleValue } from '../../../../definition/values/builders.ts';
 import { valueSemanticsOf } from '../../../../definition/values/equality.ts';
 import type { CompositeValue } from '../../../../definition/values/values.ts';
+import { unlimitedFuel } from '../../executions/fuel.test-kit.ts';
 import { Instance } from '../../instances/instances.ts';
 import { Cell } from '../../objects/cell.ts';
 import { Execution } from '../../objects/execution.ts';
@@ -23,7 +24,7 @@ const plainCell = { valueCounted: false, counted: false };
 
 /** `object` held, let go of and held again, under lifetimes disposing nothing of its own. */
 function heldAgain(object: RunObject): RunObject {
-  const lifetimes = new Lifetimes(() => [], valueSemanticsOf([]));
+  const lifetimes = new Lifetimes(() => [], valueSemanticsOf([]), unlimitedFuel);
   lifetimes.hold(object);
   lifetimes.letGo(object);
   lifetimes.hold(object);
@@ -48,7 +49,7 @@ describe('an object losing its last holder', () => {
 
 /** Lifetimes over no types, disposing nothing of their own, in the holder test mode `testMode`. */
 function lifetimesIn(testMode?: HolderTestMode): Lifetimes {
-  return new Lifetimes(() => [], valueSemanticsOf([]), testMode);
+  return new Lifetimes(() => [], valueSemanticsOf([]), unlimitedFuel, testMode);
 }
 
 describe('a node', () => {
@@ -146,7 +147,7 @@ describe('a write copying a node', () => {
     const spend = (units: number) => {
       spent.push(units);
     };
-    const lifetimes = new Lifetimes(() => [], valueSemanticsOf([]), {}, { spend });
+    const lifetimes = new Lifetimes(() => [], valueSemanticsOf([]), { spend });
     const node = arrayValue([1n, 2n, 3n]);
     lifetimes.hold(node);
     lifetimes.owned(node);

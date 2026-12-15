@@ -31,6 +31,7 @@ import { memo } from '../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Clock } from '../clock.ts';
 import type { LogRecord } from '../instance-state.ts';
+import { costOf, elementsIn } from '../natives/costs.ts';
 import type {
   FullNativeContext,
   Native,
@@ -93,6 +94,7 @@ export function bindNatives(
   return (index, signature) => {
     const { key } = functions[index] as { readonly key: string };
     const native = binding.natives[key] as Native;
+    const { walks = [], makes = false } = costOf(native) ?? {};
     let current: Call = { passed: [], removed: [] };
     let context: FullNativeContext | undefined;
     const references = signature.parameters.flatMap((parameter, at) =>
@@ -107,8 +109,6 @@ export function bindNatives(
           return answer;
         }
       }
-      // A native's call spends a unit, as an entry's start does (executions/fuel.ts).
-      fuel.spend(1);
       const outer = current;
       current = { passed: given, removed: [] };
       // A native reads what a `&` argument refers to, and changes it through `changes`.
@@ -118,6 +118,9 @@ export function bindNatives(
           : given.map((value, at) =>
               references.includes(at) ? run.places.deref(value as unknown as Reference) : value,
             );
+      // A native's call spends a unit, as an entry's start does, and what it declared it walks
+      // before it walks it (natives/costs.ts).
+      fuel.spend(walks.reduce((units, at) => units + elementsIn(values[at]), 1));
       context ??= contextOf(run, run.traces.nameOf(index, key), signature, {
         binding,
         capabilities,
@@ -125,6 +128,9 @@ export function bindNatives(
       });
       try {
         const result = native(values, context);
+        if (makes) {
+          fuel.spend(elementsIn(result));
+        }
         return run.lifetimes.adopt(result, current.removed);
       } finally {
         current = outer;
