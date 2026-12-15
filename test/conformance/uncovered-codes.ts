@@ -244,6 +244,5 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [5754, 'not covered yet (p3c)'],
   // 17-programs-and-the-host
   [5913, 'not covered yet (p3h)'],
-  [5915, 'not covered yet (p3h)'],
   [5917, 'not covered yet (p3h)'],
 ];

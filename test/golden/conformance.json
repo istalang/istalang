@@ -69,6 +69,15 @@
       "info after both {}"
     ]
   },
+  "19-standard-library/02-standard-modules/futures-live-panic-quorum-out-of-bounds.ista": {
+    "frame": "at /pkg/19-standard-library/02-standard-modules/futures-live-panic-quorum-out-of-bounds.main (/pkg/19-standard-library/02-standard-modules/futures-live-panic-quorum-out-of-bounds:5:33)"
+  },
+  "19-standard-library/02-standard-modules/futures-live-panic-race-of-none.ista": {
+    "frame": "at /pkg/19-standard-library/02-standard-modules/futures-live-panic-race-of-none.main (/pkg/19-standard-library/02-standard-modules/futures-live-panic-race-of-none:5:33)"
+  },
+  "19-standard-library/02-standard-modules/futures-live-panic-retry-of-no-attempt.ista": {
+    "frame": "at /pkg/19-standard-library/02-standard-modules/futures-live-panic-retry-of-no-attempt.main (/pkg/19-standard-library/02-standard-modules/futures-live-panic-retry-of-no-attempt:5:33)"
+  },
   "19-standard-library/03-built-in-types/panic-index.ista": {
     "frame": "at /pkg/19-standard-library/03-built-in-types/panic-index._main (/pkg/19-standard-library/03-built-in-types/panic-index:11:3)"
   },
