@@ -97,15 +97,13 @@ shared struct Child { parent: Parent? = none }
 
 struct Pair { p: Parent, ch: Child }
 
-trait SelfLinker { fn linkSelf(esc self: Self) }
+trait SelfLinker { fn linkSelf(self: Self) }
 
-fn linkSelf(esc self: Pair): self.ch->parent = self.p
+fn linkSelf(self: Pair): self.ch->parent = self.p
 
-fn runSelfLinkGeneric<T: SelfLinker>(esc x: T):
-  #~^ 5183 `esc x: T`
-  x.linkSelf()
+fn runSelfLinkGeneric<T: SelfLinker>(x: T): x.linkSelf()
 
-fn runSelfLinkCopy(esc x: Pair): x.linkSelf()
+fn runSelfLinkCopy(x: Pair): x.linkSelf()
 
 fn linksTwoFieldsOfSelf():
   const p = new Parent{lease: new Lease{n: 1}}

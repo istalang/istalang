@@ -1,9 +1,12 @@
 # Only a value with an identity of its own can be disposable (§16): a shared struct (§5.4), or an
 # extern type a host provides, never a plain struct, whose copies have none. A `dispose` is plain
 # code that takes its value and returns unit, it is found beside the type it disposes, and its
-# value can't escape it: `self` is used only as `*self`, through `->`, or passed to an extern. A
-# `Shared` is the prelude's shared struct, so only the prelude could declare its `dispose`. And
-# `dispose` is the runtime's to call, so it is never a getter, which code reads.
+# value can't escape it: `self` is used only as `*self`, through `->`, or passed to an extern, as
+# the receiver of an extern method too, its type arguments written or inferred. A `Shared` is the
+# prelude's shared struct, so only the prelude could declare its `dispose`. And `dispose` is the runtime's to call: code never calls it nor names it as a value, and it is
+# never a getter, which code reads.
+
+import Encodable from '/std/json'
 
 struct Plain { n: Int }
 
@@ -31,3 +34,23 @@ shared struct Gotten { name: String }
 
 fn get dispose(self: Gotten): ()
 #~^ 5712 `dispose`
+
+extern shared struct Handle
+
+extern fn release<T: Encodable>(self: Handle, tag: T)
+
+fn dispose(self: Handle):
+  self.release<Int>(1)
+  self.release(2)
+
+fn callsDispose(l: Lease):
+  dispose(l)
+  #~^ 5110 `dispose(l)`
+
+fn callsDisposeAsAMethod(l: Lease):
+  l.dispose()
+  #~^ 5110 `l.dispose()`
+
+fn namesDisposeAsAValue() -> fn(Lease) -> Unit:
+  dispose
+  #~^ 5110 `dispose`
