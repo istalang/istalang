@@ -216,5 +216,5 @@ helpers, the hand-written wrapper template, the duplicate `codesOf`s and `defini
 second project loader and run path the research lists (`research/test-infrastructure.md` §5) are
 deleted or folded in.
 
-Target: `npm test` wall time ≤ 50% of the baseline the lead measures before P1b, on an idle
-machine, while running strictly more language tests.
+Target: `npm test` CPU and wall time ≤ 50% of the base commit's, measured back to back, while
+running strictly more language tests.
