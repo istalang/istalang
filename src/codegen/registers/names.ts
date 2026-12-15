@@ -3,32 +3,32 @@
  * at once share a name, so a large entry declares few variables, which the minifier names one
  * letter each and which compress as the short names of small entries do.
  *
- * - **Sharing is coloring:** two registers interfere where one is written while the other is live
- *   after (liveness over what each instruction reads and writes,
- *   ../../definition/analysis/liveness.ts), where one is read and the other written by one
- *   instruction (codegen empties a moved-out source after writing its destination), and where both
- *   are given as the entry starts (its parameters and captures). Each register takes the lowest
- *   name its neighbours leave, in order of index.
- * - **Three pools** keep what codegen reads beside the instructions correct: the registers a
- *   panic's catch lets go of (unwinding.ts `unwound`) share only with each other, since
- *   the catch hands every name it lists to `unwound`, where each such register holds what it owns
- *   or nothing; a lend's or a transient's register keeps a name of its own, as the catch and the
- *   transient helpers read it outside the instructions that name it; every other register shares
- *   with the others like it.
+ * - **Sharing is coloring over the optimizer's facts** (../../definition/analysis/register-facts.ts,
+ *   one home for what a merge and a shared name rest on): two registers interfere where one is
+ *   written while the other is live after (`liveAtWritesOf`); where one is read and the other
+ *   written by one instruction, since codegen empties a moved-out source after writing its
+ *   destination; and where both hold a value as the entry starts (its parameters and captures, and
+ *   what is read before it is written). Each register takes the lowest name its neighbours leave,
+ *   in order of index.
+ * - **Two pools** keep what codegen reads beside the instructions correct: the registers a panic's
+ *   catch lets go of (unwinding.ts `unwound`) share only with each other, since the catch hands
+ *   every name it lists to `unwound`, where each such register holds what it owns or nothing; every
+ *   other register shares with the others like it. A pinned register (a lend's or a transient's,
+ *   which the catch and the transient helpers read outside the instructions naming it, or one a
+ *   write may skip) takes a name of its own.
  * - **An entry on a frame record keeps one name per register:** its frame saves and restores them
  *   by position.
- * - A debug build names each register by its index (`register`), so a reader of its
- *   code finds the IR's registers in it.
+ * - A debug build names each register by its index (`register`), so a reader of its code finds the
+ *   IR's registers in it.
  */
 
-import { liveBefore } from '../../definition/analysis/liveness.ts';
-import { operandsOf, successorsOf } from '../../definition/instructions/instruction.ts';
-import type { Register } from '../../definition/operands.ts';
 import {
-  type CodeFunction,
-  lendRegistersOf,
-  transientRegistersOf,
-} from '../../definition/tables/functions.ts';
+  liveAtWritesOf,
+  type RegisterFacts,
+  registerFactsOf,
+} from '../../definition/analysis/register-facts.ts';
+import type { Register } from '../../definition/operands.ts';
+import type { CodeFunction } from '../../definition/tables/functions.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 
 /** How an entry's code spells its registers. */
@@ -48,27 +48,27 @@ export function registerNamesOf(
   if (naming === 'indexed' || onFrames) {
     return { nameOf: register };
   }
-  const neighbours = interferenceOf(code);
+  const facts = registerFactsOf(code);
+  const neighbours = interferenceOf(facts);
   const caught = new Set(unwound);
-  const own = new Set<Register>([...lendRegistersOf(code), ...transientRegistersOf(code)]);
-  // A pool's names, by the pool's key: each own register is a pool of its own.
-  const pools = new Map<string, number[]>();
-  const poolOf = (each: Register): number[] => {
-    const key = own.has(each) ? `own ${String(each)}` : String(caught.has(each));
-    const pool = pools.get(key) ?? [];
-    pools.set(key, pool);
-    return pool;
-  };
+  const pools = { caught: [] as number[], free: [] as number[] };
   const colors: number[] = [];
   let made = 0;
+  const fresh = () => {
+    made += 1;
+    return made - 1;
+  };
   code.registers.forEach((_, each) => {
+    if (facts.pinned.has(each)) {
+      colors[each] = fresh();
+      return;
+    }
     const taken = new Set([...(neighbours[each] ?? [])].map((other) => colors[other]));
-    const pool = poolOf(each);
+    const pool = caught.has(each) ? pools.caught : pools.free;
     const free = pool.find((name) => !taken.has(name));
     if (free === undefined) {
-      pool.push(made);
-      colors[each] = made;
-      made += 1;
+      colors[each] = fresh();
+      pool.push(colors[each]);
     } else {
       colors[each] = free;
     }
@@ -79,16 +79,9 @@ export function registerNamesOf(
   };
 }
 
-/** Which registers of `code` interfere with each (the banner), by index. */
-function interferenceOf(code: CodeFunction): readonly ReadonlySet<Register>[] {
-  const uses = code.instructions.map((subject) => {
-    const { read, moved, written } = operandsOf(subject);
-    return { reads: [...read, ...moved], writes: written };
-  });
-  const live = liveBefore(code, {
-    reads: (at) => uses[at]?.reads ?? [],
-    writes: (at) => uses[at]?.writes ?? [],
-  });
+/** Which registers interfere with each (the banner), by index. */
+function interferenceOf(facts: RegisterFacts): readonly ReadonlySet<Register>[] {
+  const { code, uses, given, liveAfter } = facts;
   const neighbours = code.registers.map(() => new Set<Register>());
   const interfere = (one: Register, other: Register) => {
     if (one !== other) {
@@ -96,23 +89,40 @@ function interferenceOf(code: CodeFunction): readonly ReadonlySet<Register>[] {
       neighbours[other]?.add(one);
     }
   };
-  const given = code.parameters.length + code.captures;
-  const atStart = [...Array.from({ length: given }, (_, each) => each), ...(live[0] ?? [])];
+  code.registers.forEach((_, written) => {
+    for (const other of liveAtWritesOf(facts, written)) {
+      interfere(written, other);
+    }
+  });
+  code.instructions.forEach((_, at) => {
+    const writes = [...uses.writes(at)];
+    for (const written of writes) {
+      for (const other of [...uses.reads(at), ...writes]) {
+        interfere(written, other);
+      }
+    }
+  });
+  // What holds a value as the entry starts: what it is given, and what is live before its first
+  // instruction (read there, or live after it and not written by it).
+  const atStart = new Set<Register>(Array.from({ length: given }, (_, each) => each));
+  if (code.instructions.length > 0) {
+    const writtenFirst = new Set(uses.writes(0));
+    for (const register of uses.reads(0)) {
+      atStart.add(register);
+    }
+    for (const register of liveAfter(0)) {
+      if (!writtenFirst.has(register)) {
+        atStart.add(register);
+      }
+    }
+  }
   for (const one of atStart) {
     for (const other of atStart) {
       interfere(one, other);
     }
   }
-  code.instructions.forEach((subject, at) => {
-    const { reads, writes } = uses[at] ?? { reads: [], writes: [] };
-    const after = successorsOf(subject, at).flatMap((next) => [...(live[next] ?? [])]);
-    for (const written of writes) {
-      for (const other of [...after, ...reads, ...writes]) {
-        interfere(written, other);
-      }
-    }
-  });
   return neighbours;
 }
 
+/** The name a debug build gives register `index`: its index. */
 export const register = (index: Register): string => `r${index}`;
