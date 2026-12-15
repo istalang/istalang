@@ -281,3 +281,11 @@ scope without moving the forms library out of `examples/`; C5 keeps qualificatio
 - **Why:** the spec decides; excluding them would restrict the language.
 - **Alternatives:** change the code to exclude them (contradicts §5.1).
 - **Shows in:** design.md §2, P9b.
+
+## P11b: codegen register naming instead of a raised release budget
+
+- **Question:** building views eagerly (`children: [ViewNode]`) puts every node of a generated view in one function; its many registers get long names and brotli grows 54,778 → 56,835, over the 55,000 limit the plan keeps.
+- **Decided:** codegen names a large function's registers by use (shortest names to the most-used, reused by liveness) in P11b.
+- **Why:** a robust fix every program gains from; the plan said the budget is not raised; a raised limit would be a debt to pay before done anyway.
+- **Alternatives:** raise the limit to 57,000 with a debt; split generated view functions per child (works around codegen).
+- **Shows in:** P11b, codegen.
