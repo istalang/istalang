@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { compiledEncoded } from '../compiler/compile.test-kit.ts';
-import { encodeDefinition, readDefinition } from './definition.ts';
+import { definitionBytes, encodeDefinition, readDefinition } from './definition.ts';
 import { FormatError } from './formats/format.ts';
 
 const {
@@ -53,10 +53,10 @@ describe('a Definition persisted', () => {
   it('refuses bytes that are not a Definition, or break its rules', () => {
     expect(() => readDefinition(new Uint8Array([1, 2, 3]))).toThrow(FormatError);
     expect(() => readDefinition(bytes.subarray(0, bytes.length - 1))).toThrow(FormatError);
-    const outside = encodeDefinition({
+    const outside = definitionBytes({
       ...compiled,
       starts: compiled.starts.map((start) => ({ ...start, function: -1 })),
     });
-    expect(() => readDefinition(outside.bytes)).toThrow(negativeIndex);
+    expect(() => readDefinition(outside)).toThrow(negativeIndex);
   });
 });

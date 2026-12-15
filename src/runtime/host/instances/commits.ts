@@ -189,7 +189,7 @@ function letOut(resident: Resident, reports: HostReports | undefined): void {
     }
   }
   if (!failed && logs.length > 0) {
-    (resident.heardBy ?? reports?.logs)?.(logs);
+    reports?.logs(logs);
   }
 }
 
@@ -216,7 +216,6 @@ function backToLastCommit(resident: Resident, seams: CommitSeams): void {
   resident.effects = [];
   resident.logs = [];
   resident.endings = [];
-  resident.spawned = [];
   const replaced = resident.run;
   resident.run = seams.freshRun(resident);
   if (resident.committed !== undefined) {
@@ -242,7 +241,7 @@ function emptySnapshot({ name, lineage, seed }: Resident): Snapshot {
     status: { kind: 'active' },
     serial: 0,
     seed: bytesToHex(seed),
-    draws: 0,
+    sequence: 0,
     spawned: 0,
     crashEveryAwait: false,
     terminatesOnPanic: false,

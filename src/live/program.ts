@@ -66,7 +66,6 @@ export function program(embedded: EmbeddedTables, code: CompiledProgram): LivePr
         keyed,
         {
           natives: stdNatives,
-          ...(start.externs === undefined ? {} : { externs: start.externs }),
           clock: start.clock ?? realTime,
           seed: start.seed ?? crypto.getRandomValues(new Uint8Array(seedBytes)),
           ...(start.budget === undefined ? {} : { budget: start.budget }),
@@ -75,6 +74,7 @@ export function program(embedded: EmbeddedTables, code: CompiledProgram): LivePr
           ...(start.function === undefined ? {} : { key: start.function }),
           ...(start.arguments === undefined ? {} : { arguments: start.arguments }),
           ...(start.name === undefined ? {} : { instance: start.name }),
+          ...(start.externs === undefined ? {} : { externs: start.externs }),
         },
         { code },
       );

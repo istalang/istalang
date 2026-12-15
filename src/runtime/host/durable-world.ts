@@ -36,7 +36,7 @@ import type { Spawning, TestingWorld, World } from '../run/instances/world.ts';
 import type { Future } from '../run/objects/future.ts';
 import { Run } from '../run/run.ts';
 import type { HostBinding } from './binding.ts';
-import { withHost } from './boundary/host-natives.ts';
+import { type HostExterns, withHost } from './boundary/host-natives.ts';
 import { CallsInto } from './instances/calls-into.ts';
 import { atCommit, commit } from './instances/commits.ts';
 import { hostInvocation } from './instances/host-answers.ts';
@@ -55,6 +55,8 @@ export interface WorldOptions {
   readonly scope?: string;
   /** Where its live runs' seeds come from: its runtime's, counted across its worlds. */
   readonly liveSeeds?: LiveSeeds;
+  /** The host's externs, written against JSON, which it binds its programs' to (§17.2). */
+  readonly externs?: HostExterns | undefined;
 }
 
 export class DurableWorld implements World {
@@ -80,10 +82,10 @@ export class DurableWorld implements World {
   constructor(
     binding: HostBinding,
     bind: (hash: string) => WorldProgram,
-    { testing, scope, liveSeeds = new LiveSeeds() }: WorldOptions = {},
+    { testing, scope, liveSeeds = new LiveSeeds(), externs = {} }: WorldOptions = {},
   ) {
     this.binding = binding;
-    this.#natives = withHost(binding.natives, binding.externs ?? {});
+    this.#natives = withHost(binding.natives, externs);
     this.#bind = bind;
     this.#liveSeeds = liveSeeds;
     const began = ({ name, program }: Resident) => this.#runtimes.began(name, program.hash);

@@ -7,7 +7,8 @@
  *   since it can name no type, taking every argument by value, since it can hand over no reference.
  * - Live or simple code it starts as a run of its own, in memory. Ista code runs in an instance, so
  *   a host calls it into a context by key, as live code does (§17.1, §17.3); which of the two a start
- *   is, its target's mode says (definition/tables/run-tables.ts `callsIntoContext`).
+ *   is, its mark says, stored with it (definition/tables/index.ts `start.runs`), since a plain
+ *   `ista fn`'s entry is simple code as an unmarked one's is.
  * - `main` is one that is async and takes nothing, so a host starts it with nothing to give: live
  *   code, which opens what persists.
  */

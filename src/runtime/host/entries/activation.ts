@@ -1,7 +1,7 @@
 /**
- * Activating one context (§17.3): a host takes an instance of a deployed program, has it run what it
- * can until all of it waits, and lets it go, so a case waiting for days costs only its snapshot and
- * any runner may take it next.
+ * Activating one instance (§17.3), a context or one spawned: a host takes it, has it run what it can
+ * until all of it waits, and lets it go, so a case waiting for days costs only its snapshot and any
+ * runner may take it next.
  *
  * - **One instance.** The activation's world runs the instance and what it spawns there, reading
  *   any other only for its end (../durable-world.ts, scope). A host serializes activations of one
@@ -10,10 +10,13 @@
  *   makes the context only when told to (`create`), so a mistyped key is refused rather than made
  *   empty. Its answer comes in the activation it ends in, maybe a later one (instances/host-answers.ts).
  * - **Jobs** of the instances it runs are served by the program's own job loop (`/std/runtime`
- *   `_serve`), in a live run named as the instance, over a runtime the activation opens and closes:
- *   what it is cut off from re-runs next time, at least once (§14).
- * - **Time.** What is due by the host's clock as it activates fires; no later timer is waited for.
- *   The host's answers its jobs await are waited for until nothing is left, or the host aborts.
+ *   `_serve`), in a live run named as the instance, logging as the instance does, over a runtime
+ *   the activation opens (`OpenRuntimes.serving`, the opening `Runtime.open` makes without a live
+ *   opener to wait) and closes: what it is cut off from re-runs next time, at least once (§14).
+ *   Running `Runtime.open` itself would need a live entry the program lowers only if it reaches it.
+ * - **Time.** What is due by `now`, the host's clock unless it gives one, fires; no later timer is
+ *   waited for. The host's answers its jobs await are waited for until none is pending, or the host
+ *   aborts.
  * - **One batch.** What it commits reaches the host's store together as it ends (`InstanceStore`
  *   `writeSnapshots`); a failure before leaves the store as it was, and the next activation runs it
  *   again.
@@ -27,24 +30,18 @@
 
 import { closureValue } from '../../../definition/values/builders.ts';
 import type { Value } from '../../../definition/values/values.ts';
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type {
-  Advanced,
-  Answer,
-  LogRecord,
-  StartOptions,
-  WaitingPoint,
-} from '../../instance-state.ts';
+import type { Advanced, Answer, StartOptions, WaitingPoint } from '../../instance-state.ts';
 import { Refusal } from '../../refusal.ts';
-import { Resource } from '../../run/objects/resource.ts';
+import { jobServerOf, runtimeHandle } from '../../run/capabilities.ts';
 import type { InstanceStore } from '../../store.ts';
 import type { Budget } from '../binding.ts';
 import type { HostExterns } from '../boundary/host-natives.ts';
 import type { DurableWorld } from '../durable-world.ts';
 import type { Resident, WorldProgram } from '../instances/resident.ts';
+import { unknownInstance } from '../instances/residents.ts';
 import { runUntil } from '../world-driving.ts';
 import type { Hosting } from './hosting.ts';
-import { inspectionOf, stateOf } from './standing.ts';
+import { advancedOf, inspectionOf } from './standing.ts';
 import { jsonIn, startOf } from './starts.ts';
 
 /**
@@ -61,6 +58,8 @@ interface HostContextCall extends StartOptions {
 
 export interface ActivationOptions {
   readonly call?: HostContextCall;
+  /** When it runs, in milliseconds since the Unix epoch: the runtime's clock's time by default. */
+  readonly now?: bigint;
   /** The budget of each step it runs, in place of the runtime's (§14, *Budgets*). */
   readonly budget?: Budget;
   /** The externs the activation binds the program's to (§17.2). */
@@ -77,42 +76,41 @@ export interface Activation extends Advanced {
   readonly ended: readonly string[];
 }
 
-/** Activates the context `context` of `program`, as `options` say. */
+/** Activates the instance `instance` of `program`, as `options` say. */
 export async function activate(
   hosting: Hosting,
   program: WorldProgram,
-  context: string,
-  { call, externs, signal, budget = hosting.binding.budget }: ActivationOptions,
+  instance: string,
+  { call, now, budget, externs, signal }: ActivationOptions,
 ): Promise<Activation> {
+  const { clock } = hosting.binding;
+  const at = now ?? clock.now();
   const store = new Batch(hosting.binding.store);
-  const logs: LogRecord[] = [];
-  const reports = { logs: (records: readonly LogRecord[]) => logs.push(...records), panicked };
-  const binding = { store, reports, ...(budget === undefined ? {} : { budget }) };
-  const world = hosting.world({ externs, scope: context, binding });
-  const held = world.residents.held(context);
+  const binding = {
+    store,
+    clock: { now: () => at, until: clock.until },
+    ...(budget === undefined ? {} : { budget }),
+  };
+  const { world, logs } = hosting.instanceWorld(instance, { externs, binding });
+  const held = world.residents.held(instance);
   if (held !== undefined && held.program.hash !== program.hash) {
-    throw new Refusal('otherProgram', `The context '${context}' runs another program.`);
+    throw new Refusal('otherProgram', `The instance '${instance}' runs another program.`);
   }
   if (call !== undefined) {
-    called(world, program, context, { call, held });
+    called(world, program, instance, { call, held });
   } else if (held === undefined) {
-    throw new Refusal('unknownInstance', `The store holds no instance '${context}'.`);
+    throw unknownInstance(instance);
   }
-  const stopServing = servingJobs(world, program, context);
-  await runUntil(world, () => false, { deadline: hosting.binding.clock.now(), signal });
+  const stopServing = servingJobs(world, program, instance);
+  await runUntil(world, () => false, { deadline: at, waitsForHost: true, signal });
   stopServing?.();
   world.drain();
   store.write();
-  const resident = world.residents.get(context) ?? unreachable('An activated context is held.');
+  const resident = world.residents.get(instance);
   return {
-    state: stateOf(resident),
-    spawned: world.residents
-      .running()
-      .map(({ name }) => name)
-      .filter((name) => name !== context),
-    logs,
+    ...advancedOf(world, instance, logs),
     answers: world.answers,
-    waitingAt: inspectionOf(resident).waitingAt,
+    waitingAt: resident === undefined ? [] : inspectionOf(resident).waitingAt,
     ended: world.ended,
   };
 }
@@ -127,7 +125,7 @@ function called(
   const passed = call.arguments ?? [];
   const start = startOf(program.tables, call.start, { count: passed.length, runs: 'context' });
   if (held === undefined && call.create !== true) {
-    throw new Refusal('unknownInstance', `The store holds no instance '${context}' to call into.`);
+    throw unknownInstance(context);
   }
   const options =
     call.crashEveryAwait === undefined ? {} : { crashEveryAwait: call.crashEveryAwait };
@@ -141,44 +139,28 @@ function called(
 
 /**
  * Serves the jobs of the instances `world` runs with `program`'s job loop, as live code's open
- * runtime does (runtime.ista `Runtime.open`); what stops it, or none for a program that delegates
- * nothing and so has no loop.
+ * runtime does (runtime.ista `Runtime.open`), in a live run named `name`; what stops it, or none
+ * for a program that delegates nothing and so has no loop.
  */
 function servingJobs(
   world: DurableWorld,
   program: WorldProgram,
   name: string,
 ): (() => void) | undefined {
-  const { purpose } = program.tables;
-  const server = purpose.kind === 'program' ? purpose.jobServer : undefined;
+  const server = jobServerOf(program.tables);
   if (server === undefined) {
     return undefined;
   }
-  const run = world.liveRun(program, name, () => undefined);
-  const runtime = world.openServing(program);
-  const handle = new Resource(run.newId(), runtimeType(program, server), BigInt(runtime), () =>
-    world.close(runtime),
-  ) as unknown as Value;
+  const run = world.liveRun(program, name, (record) => world.binding.reports?.logs([record]));
+  const handle = runtimeHandle(run, server.runtime, world.openServing(program));
   const held = run.lifetimes.adopt(handle);
-  const serving = run.callInstance({ kind: 'entry', function: server }, [held]) as Value;
+  const serving = run.callInstance({ kind: 'entry', function: server.serve }, [held]) as Value;
   run.lifetimes.letGo(held);
   return () => {
     run.finish([serving]);
     world.endLive(run);
   };
 }
-
-/** The type of the runtime handle the job loop `server` takes, its parameter's (`_Runtime`). */
-function runtimeType({ tables }: WorldProgram, server: number): number {
-  const entry = tables.functions[server];
-  const parameter = entry?.kind === 'code' ? entry.frame?.registers[0]?.type : undefined;
-  return parameter?.kind === 'named'
-    ? parameter.type
-    : unreachable("A job loop takes its runtime's handle.");
-}
-
-/** A panic no call hears is the instance's state, which the activation's result says. */
-const panicked = (): void => undefined;
 
 /**
  * The host's store, its writes held back until the activation ends and then written as one batch;

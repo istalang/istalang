@@ -236,8 +236,7 @@ export class Run {
 
   /** The instance's next random draw (§19.2 `random`): a segment run again draws the same ones (§14). */
   draw(): Uint8Array {
-    this.instance.draws += 1;
-    return drawOf(this.seed, this.instance.draws - 1);
+    return drawOf(this.seed, this.instance.nextInSequence());
   }
 
   // Futures.

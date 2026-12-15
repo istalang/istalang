@@ -12,6 +12,7 @@ import type { EncodedDefinition } from '../definition/definition.ts';
 import { stdNatives } from '../stdlib/natives.ts';
 import { ManualClock } from './clock.ts';
 import type { HostBinding } from './host/binding.ts';
+import type { HostExterns } from './host/boundary/host-natives.ts';
 import type { Activation } from './host/entries/activation.ts';
 import type { DeployedProgram } from './host/entries/programs.ts';
 import { createRuntime, type Runtime } from './host/index.ts';
@@ -51,6 +52,8 @@ export const testSeed = new Uint8Array(seedBytes);
 interface TestRuntimeOptions extends Partial<Omit<HostBinding, 'store' | 'clock'>> {
   readonly store?: RecordingStore;
   readonly clock?: ManualClock;
+  /** The externs bound to every call that runs code. */
+  readonly externs?: HostExterns;
 }
 
 export interface TestRuntime {

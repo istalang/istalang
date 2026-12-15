@@ -68,8 +68,15 @@ interface NativeResources {
 interface NativeRandom {
   /** The next draw, 32 bytes; a segment that runs again draws the same ones (§14). */
   readonly draw: () => Uint8Array;
-  /** The key of the next effect the host makes for the instance, drawn alike; none in a live run. */
-  readonly effectKey: () => string | undefined;
+}
+
+/** The effects the host makes for the running instance (§17.3). */
+interface NativeEffects {
+  /**
+   * The key of the next one: the instance's name and the next number of its sequence, as a draw
+   * takes, so a segment run again keys its calls alike; none in a live run, which nothing runs again.
+   */
+  readonly key: () => string | undefined;
 }
 
 /**
@@ -103,6 +110,9 @@ export interface WithResources {
 }
 export interface WithRandom {
   readonly random: NativeRandom;
+}
+export interface WithEffects {
+  readonly effects: NativeEffects;
 }
 export interface WithLogs {
   readonly logs: NativeLogs;

@@ -282,7 +282,7 @@ makes its mocks of it (testing.ista): `mock` binds a replacement recording its c
 - **A world per host call** (`hosting.ts`): each call that runs code runs in a world of its own over
   the shared store, bound to the externs it gives, so nothing of it outlives the call but what it
   committed. Which call runs an instance when is the host's to serialize.
-- **Host turns** (`host-turns.ts`): a world's work runs synchronously to its end once begun, and a
+- **Host turns** (`entries/host-turns.ts`): a world's work runs synchronously to its end once begun, and a
   host's extern runs inside it. So every host call that runs code starts on a turn of its own, one
   an extern makes included.
 - `activation.ts`: `DeployedProgram.activate(context, {call?, externs?, signal?, budget?})` runs one

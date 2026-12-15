@@ -17,6 +17,7 @@
  *   test world's, which keeps none (§18).
  */
 
+import { frameOf, type RunTables } from '../../definition/tables/run-tables.ts';
 import { outcomeEncoderOf } from '../../definition/tables/type-facts.ts';
 import { closureValue, externValue } from '../../definition/values/builders.ts';
 import { instanceHandle } from '../../definition/values/instance-handles.ts';
@@ -52,7 +53,8 @@ export function capabilitiesOf(run: Run, seams: CapabilitySeams): NativeCapabili
       create: (type, payload) => new Resource(run.newId(), type, payload) as unknown as Value,
       payloadOf: (handle) => (handle as unknown as Resource).payload,
     },
-    random: { draw: () => run.draw(), effectKey: () => effectKeyOf(run) },
+    random: { draw: () => run.draw() },
+    effects: { key: () => effectKeyOf(run) },
     logs: {
       write: (record) =>
         seams.log({ instance: run.instance.name, time: seams.clock.now(), ...record }),
@@ -74,17 +76,9 @@ export function capabilitiesOf(run: Run, seams: CapabilitySeams): NativeCapabili
   };
 }
 
-/**
- * The key of the next effect `run`'s code has the host make (§17.3): numbered in the order of its
- * instance's draws, so a segment run again keys its calls alike; none in a live run, which nothing
- * runs again.
- */
+/** The key of the next effect `run`'s code has the host make (`NativeEffects`). */
 function effectKeyOf({ instance }: Run): string | undefined {
-  if (!instance.durable) {
-    return undefined;
-  }
-  instance.draws += 1;
-  return `${instance.name}#${instance.draws - 1}`;
+  return instance.durable ? `${instance.name}#${instance.nextInSequence()}` : undefined;
 }
 
 /** The encodings of a run in a test world, which keeps none, so a mock sees every codec call. */
@@ -126,10 +120,7 @@ function contextsOf(run: Run): NativeContexts {
     hostStore: (type) => externValue(type, 'host'),
     open: (_store, type) => {
       const future = new Future(run.newId());
-      run.world.open(run, future, (opener, runtime) => {
-        const close = () => opener.world.close(runtime);
-        return new Resource(opener.newId(), type, BigInt(runtime), close) as unknown as Value;
-      });
+      run.world.open(run, future, (opener, runtime) => runtimeHandle(opener, type, runtime));
       return future as unknown as Value;
     },
     call: (_runtime, call) => {
@@ -143,12 +134,38 @@ function contextsOf(run: Run): NativeContexts {
       return future as unknown as Value;
     },
     jobServer: () => {
-      const { purpose } = run.tables;
-      return purpose.kind === 'program' && purpose.jobServer !== undefined
-        ? closureValue(purpose.jobServer, [])
-        : undefined;
+      const server = jobServerOf(run.tables);
+      return server === undefined ? undefined : closureValue(server.serve, []);
     },
   };
+}
+
+/**
+ * The handle of the open runtime numbered `runtime`, a `_Runtime` of type `type`, made in `run`: a
+ * resource whose disposal, the runtime's own, closes it (runtime.ista).
+ */
+export function runtimeHandle(run: Run, type: number, runtime: number): Value {
+  const close = () => run.world.close(runtime);
+  return new Resource(run.newId(), type, BigInt(runtime), close) as unknown as Value;
+}
+
+/**
+ * The program's job server (§14, runtime.ista `_serve`), which lowering adds to a program that
+ * delegates, and the type of the runtime handle it is given, its one parameter's; none in a program
+ * that delegates nothing.
+ */
+export function jobServerOf(
+  program: Pick<RunTables, 'purpose' | 'functions'>,
+): { readonly serve: number; readonly runtime: number } | undefined {
+  const { purpose } = program;
+  const serve = purpose.kind === 'program' ? purpose.jobServer : undefined;
+  if (serve === undefined) {
+    return undefined;
+  }
+  const handle = frameOf(program, serve)?.registers[0]?.type;
+  return handle?.kind === 'named'
+    ? { serve, runtime: handle.type }
+    : unreachable('A job server takes its runtime handle.');
 }
 
 /** The number of the runtime `runtime`, a resource `open` made, names. */

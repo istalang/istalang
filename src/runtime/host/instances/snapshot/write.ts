@@ -189,7 +189,7 @@ function writtenWith(
     lineage: [...instance.lineage],
     serial: state.serial,
     seed: bytesToHex(run.seed),
-    draws: instance.draws,
+    sequence: instance.sequence,
     spawned: instance.spawned,
     live: state.live.map(named),
     timers: state.timers.map(({ at, future }) => ({ at, future: named(future) })),

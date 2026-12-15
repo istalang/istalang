@@ -4,10 +4,35 @@
  * runtime would tell it, and reading it runs nothing. One spawned that hasn't run yet is ready.
  */
 
-import type { Inspection, InstanceState, WaitingPoint } from '../../instance-state.ts';
+import { unreachable } from '../../../foundation/structures/unreachable.ts';
+import type {
+  Advanced,
+  Inspection,
+  InstanceState,
+  LogRecord,
+  WaitingPoint,
+} from '../../instance-state.ts';
+import type { DurableWorld } from '../durable-world.ts';
 import type { Resident, WorldProgram } from '../instances/resident.ts';
 import type { Snapshot } from '../instances/snapshot/format.ts';
 import { parkedAt } from '../instances/waiting.ts';
+
+/**
+ * What a host call running `instance` in `world` did (`Advanced`): where it stands, the instances
+ * it spawned there, and `logs`, the log records the call's world committed.
+ */
+export function advancedOf(
+  world: DurableWorld,
+  instance: string,
+  logs: readonly LogRecord[],
+): Advanced {
+  const resident = world.residents.get(instance) ?? unreachable(`A host call holds '${instance}'.`);
+  const spawned = world.residents
+    .running()
+    .map(({ name }) => name)
+    .filter((name) => name !== instance);
+  return { state: stateOf(resident), spawned, logs };
+}
 
 /** Where `resident` stands, and where each of its executions waits, as it last committed. */
 export function inspectionOf(resident: Resident): Inspection {
@@ -17,7 +42,7 @@ export function inspectionOf(resident: Resident): Inspection {
 }
 
 /** Where `resident` stands, as it last committed. */
-export function stateOf(resident: Resident): InstanceState {
+function stateOf(resident: Resident): InstanceState {
   return inspectionOf(resident).state;
 }
 

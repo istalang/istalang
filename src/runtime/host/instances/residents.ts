@@ -106,7 +106,9 @@ export class Residents {
     const hosts = snapshot.invocations.flatMap(({ future, host }) =>
       host === undefined ? [] : [[future, this.#seams.hostInvocation(resident, host)] as const],
     );
-    restore(resident.run, snapshot, new Map(hosts));
+    // Kept as the calls its last commit was answering, which a segment run again reads back too.
+    resident.answers = new Map(hosts);
+    restore(resident.run, snapshot, resident.answers);
     return resident;
   }
 
@@ -140,11 +142,16 @@ export class Residents {
     } else if (watched === undefined) {
       const awaiting = this.#awaitingSpawn.get(name);
       if (awaiting === undefined) {
-        throw new Refusal('unknownInstance', `The store holds no instance '${name}' to watch.`);
+        throw unknownInstance(name);
       }
       awaiting.push(told);
     } else {
       watched.endWatchers.push(told);
     }
   }
+}
+
+/** The refusal of a call naming an instance the store holds none of. */
+export function unknownInstance(name: string): Refusal {
+  return new Refusal('unknownInstance', `The store holds no instance '${name}'.`);
 }

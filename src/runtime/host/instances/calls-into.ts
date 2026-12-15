@@ -5,7 +5,7 @@
  * - **Spawns** are made as the parent's segment commits (§14), with a seed the parent draws, so a
  *   segment run again spawns alike; a scoped world runs what it spawns (residents.ts).
  * - **Calls into a context** make it if new, as the caller's program and options say. A live run's
- *   call into a context of another program is answered at once with that; a host's is refused.
+ *   call into a context of another program is answered at once with that.
  * - A call's answer leaves the context at its commit, a discarded segment's never; how the context
  *   ended answers a call still running as it ends. A host's call is answered through what the
  *   snapshot keeps of it (host-answers.ts).
@@ -15,7 +15,6 @@ import { copied } from '../../../definition/values/replacing.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import type { Answer } from '../../instance-state.ts';
 import { instanceSeed, seedBytes } from '../../random-draws.ts';
-import { Refusal } from '../../refusal.ts';
 import type { ContextCallEnd, InvocationEnd } from '../../run/instances/instances.ts';
 import type { HostCallInto } from '../../run/instances/invocations.ts';
 import type { Spawning } from '../../run/instances/world.ts';
@@ -71,7 +70,6 @@ export class CallsInto {
       child.encoder = encoder;
       child.terminatesOnPanic = options.terminatesOnPanic === true;
       child.unstarted = true;
-      owner?.spawned.push(name);
       child.feed(child.starting(sent), binding.clock.now(), { kind: 'start', call: sent });
     };
     if (owner === undefined) {
@@ -110,13 +108,11 @@ export class CallsInto {
 
   /**
    * Makes the host's call `into` in the context `key`, made as `calling` says if new, its answer
-   * heard as the context commits it; refused in a context of another program.
+   * heard as the context commits it. Its caller has refused a context of another program
+   * (../entries/activation.ts).
    */
   fromHost(calling: CallingProgram, key: string, into: CallInto & { host: HostCallInto }): void {
     const context = this.#contextOf(calling, key);
-    if (context.program.hash !== calling.program.hash) {
-      throw new Refusal('otherProgram', `The context '${key}' runs another program.`);
-    }
     this.#invoked(context, into, hostAnswer(context, into.host, this.#seams.heard));
   }
 
