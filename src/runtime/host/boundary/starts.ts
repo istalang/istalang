@@ -5,7 +5,8 @@
  *
  * - With no key, a host starts `main`'s start, which a program built only for tests lacks.
  * - A start taking another number of arguments than the host gives is refused before anything
- *   runs, as is a key the program lists nothing under.
+ *   runs, as is a key the program lists nothing under, and one asked to run where it doesn't: ista
+ *   code only in a context, anything else only as a run of its own (§17.3).
  * - A host's JSON becomes the json module's `Json` here, the one place it enters; JSON a value
  *   can't hold is refused. So is an outcome's `Json` that JSON can't hold, such as one nesting too
  *   deep, as the start ends.
@@ -25,13 +26,27 @@ type Startable = Pick<RunTables, 'starts' | 'purpose'>;
 
 type Start = RunTables['starts'][number];
 
-/** The start of the function `key` names, or `main`'s; refused when `count` doesn't fit. */
-export function startOf(program: Startable, key: string | undefined, count: number): Start {
+/**
+ * The start of the function `key` names, or `main`'s, which `runs` where asked; refused when it
+ * runs elsewhere or `count` doesn't fit.
+ */
+export function startOf(
+  program: Startable,
+  key: string | undefined,
+  { count, runs }: { readonly count: number; readonly runs: Start['runs'] },
+): Start {
   const named = key ?? (program.purpose.kind === 'program' ? program.purpose.main : undefined);
   const start = program.starts.find((each) => each.key === named);
   const what = key === undefined ? "'main'" : `'${key}'`;
   if (start === undefined) {
     throw new Refusal('notStartable', `The program has no ${what} a host can start.`);
+  }
+  if (start.runs !== runs) {
+    const where =
+      start.runs === 'context'
+        ? 'is ista code, which a host calls into a context'
+        : 'runs as a run of its own, never in a context';
+    throw new Refusal('notStartable', `${what} ${where}.`);
   }
   if (start.arity !== count) {
     throw new Refusal('notStartable', `${what} takes ${start.arity} arguments, not ${count}.`);
