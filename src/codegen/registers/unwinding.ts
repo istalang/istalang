@@ -1,27 +1,28 @@
 /**
- * What a panic unwinding through an entry's catch lets go of (`unwound`, entry.ts), and where a
+ * What a panic unwinding through an entry's catch lets go of (`unwound`, ../entry.ts), and where a
  * register its value moved out of must be emptied (`readAfter`): a catch listing every register it
  * may let go of costs a `try` in most entries and an emptying after every move, which a release
  * build pays for in bytes.
  *
  * - **The catch lists a register** that may own its value where an instruction may panic
- *   (../definition/instructions/effects.ts `mayPanic`), and each lend's: an unwinding
- *   termination ends lends unchecked (../definition/validation/lends.ts). A register owning nothing
- *   at every such instruction leaves the catch, and an entry listing none needs no catch at all.
+ *   (../../definition/instructions/effects.ts `mayPanic`), and each lend's: an unwinding
+ *   termination ends lends unchecked (../../definition/validation/lends.ts). A register owning
+ *   nothing at every such instruction leaves the catch, and an entry listing none needs no catch at
+ *   all.
  * - **A moved-out register is emptied** only where some path after reads what it held as owning
  *   before something writes it again: the catch at an instruction that may panic, a let-go, which
  *   codegen writes as it stands, or a `park`, which saves every register in its frame's record. The register a let-go or a lend's end empties is read the same way. Other
- *   reads of a moved-out register the verifier refuses (../definition/validation/ownership.ts).
- * - **Only owning registers hold what a let-go acts on** (../definition/analysis/forward.ts
+ *   reads of a moved-out register the verifier refuses (../../definition/validation/ownership.ts).
+ * - **Only owning registers hold what a let-go acts on** (../../definition/analysis/forward.ts
  *   `owningIn`): a plain value, a borrow and a transient's cell have no holder of the entry's to drop.
  */
 
-import { mayOwning } from '../definition/analysis/empty-registers.ts';
-import { liveBefore } from '../definition/analysis/liveness.ts';
-import { effectOf, mayPanic } from '../definition/instructions/effects.ts';
-import { successorsOf } from '../definition/instructions/instruction.ts';
-import type { Register } from '../definition/operands.ts';
-import { type CodeFunction, lendRegistersOf } from '../definition/tables/functions.ts';
+import { mayOwning } from '../../definition/analysis/empty-registers.ts';
+import { liveBefore } from '../../definition/analysis/liveness.ts';
+import { effectOf, mayPanic } from '../../definition/instructions/effects.ts';
+import { successorsOf } from '../../definition/instructions/instruction.ts';
+import type { Register } from '../../definition/operands.ts';
+import { type CodeFunction, lendRegistersOf } from '../../definition/tables/functions.ts';
 
 /** What a catch over `code` reads of its registers. */
 export interface Unwinding {

@@ -6,7 +6,6 @@ import Viewer from '/lib/bpms/people'
 import Graph from '/lib/forms/form-builder/computed/computed'
 import Form as Built from '/lib/forms/form-builder/forms/form'
 import Field, Group from '/lib/forms/form-builder/forms/model'
-import Place, View from '/lib/forms/form-builder/forms/place'
 import FieldWidget, LayoutWidget, ValueKind from '/lib/forms/form-builder/forms/tree'
 import FieldView, LayoutView from '/lib/forms/form-builder/forms/views'
 import daysLeft from './balances'
@@ -19,7 +18,7 @@ struct Model:
 type Seen = Group<Model>.Seen
 type Request = Group<Model>.Data
 
-fn _view(at: Place, m: Model) -> View:
+fn _view(m: Model) -> LayoutView:
   LayoutView{
     key: "n1"
     widget: LayoutWidget.Section(
@@ -29,35 +28,35 @@ fn _view(at: Place, m: Model) -> View:
       labels: none
     )
     children: [
-      fn at: FieldView{
+      FieldView{
         key: "from"
         field: m.from
         widget: FieldWidget.Datepicker
         kind: ValueKind.Date
         label: "From"
-      }.build(at)
-      fn at: FieldView{
+      }
+      FieldView{
         key: "days"
         field: m.days
         widget: FieldWidget.Input(none)
         kind: ValueKind.Integer
         label: "Days"
         checks: [checks.min(1)]
-      }.build(at)
-      fn at: FieldView{
+      }
+      FieldView{
         key: "reason"
         field: m.reason
         widget: FieldWidget.Textarea(3)
         kind: ValueKind.Text
         label: "Reason"
-      }.build(at)
+      }
     ]
-  }.build(at)
+  }
 
 fn _open(draft: Seen?) -> Built<Model>:
   const graph = new Graph{}
   const model = Group.make<Model>(graph, draft)
-  Built.open(graph, model, fn at: _view(at, model.fields))
+  Built.open(graph, model, _view(model.fields))
 
 # The form. In the browser it serves until a valid submit; on the server it checks the submitted
 # value, adding what only the server knows: the days left.

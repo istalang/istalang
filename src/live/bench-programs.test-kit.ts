@@ -29,6 +29,7 @@ import { emittedFunction } from '../codegen/emit.ts';
 import { compiledEncoded } from '../compiler/compile.test-kit.ts';
 import { reachedFromStarts } from '../definition/analysis/reached.ts';
 import type { Definition } from '../definition/tables/index.ts';
+import { memo } from '../foundation/structures/memo/index.ts';
 import type { HostExterns } from '../runtime/host/boundary/host-natives.ts';
 import type { LiveProgram } from './program.ts';
 
@@ -107,22 +108,28 @@ export function mixByHand(n: bigint): bigint {
   return total;
 }
 
+/** The supplier demo's Definitions compiled in this process, by the starts they keep. */
+const supplierDemos = new Map<string, Definition>();
+
 /**
  * FormBuilder's supplier demo, compiled when asked, as only its benchmark and test need it: of
- * every start, or only those `starts` names, as `ista build --start` does.
+ * every start, or only those `starts` names, as `ista build --start` does. Each is compiled once
+ * per process: a compile of the whole form takes most of what a test of it does.
  */
 export function supplierDemo(starts?: readonly string[]): Definition {
-  const { demo } = sampleForm('supplier');
-  const compiled = compiledAt(
-    formBuilder,
-    demo,
-    readFileSync(`${formBuilder}${demo}`, 'utf8'),
-    starts === undefined ? {} : { starts },
-  );
-  if ('problem' in compiled) {
-    throw new Error(compiled.problem);
-  }
-  return compiled.definition;
+  return memo(supplierDemos, JSON.stringify(starts ?? null), () => {
+    const { demo } = sampleForm('supplier');
+    const compiled = compiledAt(
+      formBuilder,
+      demo,
+      readFileSync(`${formBuilder}${demo}`, 'utf8'),
+      starts === undefined ? {} : { starts },
+    );
+    if ('problem' in compiled) {
+      throw new Error(compiled.problem);
+    }
+    return compiled.definition;
+  });
 }
 
 export const supplierForm =

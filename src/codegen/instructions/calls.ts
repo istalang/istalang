@@ -11,7 +11,6 @@ import type { InstructionOf } from '../../definition/instructions/instruction.ts
 import { type FunctionDefinition, startsExecution } from '../../definition/tables/functions.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { closureCallHelper, directCallArities } from '../calling-convention.ts';
-import { register } from '../literal.ts';
 import { type InstanceRead, type InstanceScope, instanceRead } from './dictionary-reads.ts';
 import { type HolderScope, holdsCounted } from './holders.ts';
 
@@ -26,11 +25,11 @@ export interface CallScope extends InstanceScope {
 export function callLine(scope: CallScope & HolderScope, call: Call): string {
   const emptied = call.arguments.flatMap((argument, at) =>
     argument.kind === 'handed' && holdsCounted(scope, argument.register)
-      ? [{ at, from: register(argument.register) }]
+      ? [{ at, from: scope.nameOf(argument.register) }]
       : [],
   );
   const handed = new Map(emptied.map(({ at }) => [at, `h${at}`]));
-  const line = `${register(call.dst)} = ${calleeCall(scope, call, argumentsOf(call, handed))};`;
+  const line = `${scope.nameOf(call.dst)} = ${calleeCall(scope, call, argumentsOf(scope, call, handed))};`;
   if (emptied.length === 0) {
     return line;
   }
@@ -39,10 +38,10 @@ export function callLine(scope: CallScope & HolderScope, call: Call): string {
 }
 
 /** What calls `call`'s callee with `passed`. */
-function calleeCall(scope: CallScope, call: Call, passed: string): string {
+function calleeCall(scope: CallScope & HolderScope, call: Call, passed: string): string {
   const { callee } = call;
   if (callee.kind === 'value') {
-    return closureCall(register(callee.register), call, passed);
+    return closureCall(scope.nameOf(callee.register), call, passed);
   }
   const instance = instanceRead(scope, callee);
   return instance.kind === 'closure'
@@ -51,18 +50,18 @@ function calleeCall(scope: CallScope, call: Call, passed: string): string {
 }
 
 /** The arguments of a call, an omitted one `undefined`, one handed over from its local in `handed`. */
-function argumentsOf(call: Call, handed: ReadonlyMap<number, string>): string {
+function argumentsOf(scope: HolderScope, call: Call, handed: ReadonlyMap<number, string>): string {
   return call.arguments
     .map((argument, at) => {
       switch (argument.kind) {
         case 'omitted':
           return 'undefined';
         case 'value':
-          return register(argument.register);
+          return scope.nameOf(argument.register);
         case 'handed':
-          return handed.get(at) ?? register(argument.register);
+          return handed.get(at) ?? scope.nameOf(argument.register);
         case 'whenGiven':
-          return `${register(argument.condition)} ? ${register(argument.register)} : undefined`;
+          return `${scope.nameOf(argument.condition)} ? ${scope.nameOf(argument.register)} : undefined`;
         default: {
           const unhandled: never = argument;
           return unreachable(`Unknown call argument ${String(unhandled)}.`);

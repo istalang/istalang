@@ -2,7 +2,7 @@
  * What a termination's unwinding lets go of (§12, §16), on programs the real compiler builds: a
  * `dispose` the termination runs holds a lease in a local of its own, then panics, its panic passed
  * over. Its catch lists only the registers that may own where an instruction may panic
- * (codegen/unwinding.ts), so each case panics at a different kind of instruction, and
+ * (codegen/registers/unwinding.ts), so each case panics at a different kind of instruction, and
  * the lease must be released all the same, never twice. The local reaches a tuple, which no limit
  * stops, so the panicking instruction is the only one that may panic while the local holds it.
  */
