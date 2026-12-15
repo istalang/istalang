@@ -13,7 +13,7 @@
  *   `none` it can't tell from its own.
  */
 
-import type { GeneratedRun, RunBody } from './generated.ts';
+import type { GeneratedRun, Mark, RunBody } from './generated.ts';
 
 /** A typed expression, and its value as a run's outcome shows it (JSON text). */
 export interface Case {
@@ -35,8 +35,10 @@ export interface Context {
   readonly modules?: Readonly<Record<string, string>>;
   /** Whether a run in it is persisted, each segment run again from its last commit. */
   readonly persisted?: boolean;
-  /** The code its run is (§9.1): ista unless it says live. */
-  readonly mark?: 'live';
+  /** The code its run is (§9.1): ista unless it says. */
+  readonly mark?: Mark;
+  /** Whether its body leaves the function holding it (`return`), so it is no block of another's. */
+  readonly leaves?: true;
   readonly fits?: (each: Case) => boolean;
   /** For `each`, the body giving its value, and what that body needs, named for it (`capitalized`). */
   readonly holding: (each: Case) => RunBody;

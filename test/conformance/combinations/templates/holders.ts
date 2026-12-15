@@ -1,12 +1,27 @@
 /**
  * Contexts every case goes into (../templates.ts): one per feature a value passes through on its
- * way to its use, each named for that feature.
+ * way to its use, each named for that feature, and one per holder of ../holding.ts, read back.
+ * Dense programs pass values through them too (../dense.ts), so each construct is spelled here once.
  */
 
 import { capitalized } from '../generated.ts';
+import { holderHelpers, holders } from '../holding.ts';
 import type { Context } from '../templates.ts';
 
+/** A context per holder, holding the value there and reading it back. */
+const heldContexts = Object.entries(holders).map(
+  ([name, holder]): Context => ({
+    name: `held${capitalized(name)}`,
+    declarations: holderHelpers,
+    holding: ({ value }) => {
+      const { lines, at } = holder(value, 'held');
+      return { body: [...lines, at] };
+    },
+  }),
+);
+
 export const contexts: readonly Context[] = [
+  ...heldContexts,
   { name: 'direct', holding: ({ value }) => ({ body: [value] }) },
   {
     name: 'genericArgument',
@@ -42,7 +57,7 @@ export const contexts: readonly Context[] = [
   },
   {
     name: 'matchArm',
-    declarations: ['fn chosen() -> Int: 1'],
+    declarations: holderHelpers,
     holding: ({ value }) => ({
       body: ['match chosen():', `  case 1: ${value}`, '  case _: panic("unreached")'],
     }),
@@ -56,10 +71,12 @@ export const contexts: readonly Context[] = [
   },
   {
     name: 'comprehension',
-    holding: ({ value }) => ({ body: [`[for _ in 0..1: ${value}][0]`] }),
+    // Over a one-item array, so a value read from a constant is kept once, never once a turn (§7.2).
+    holding: ({ value }) => ({ body: [`[for each in [${value}]: each][0]`] }),
   },
   {
     name: 'loopReturn',
+    leaves: true,
     holding: ({ value }) => ({
       body: ['for i in 0..3:', `  if i == 1: return ${value}`, 'panic("unreached")'],
     }),
@@ -75,20 +92,17 @@ export const contexts: readonly Context[] = [
     }),
   },
   {
-    name: 'capturedLocal',
-    holding: ({ value }) => ({
-      body: [`const captured = ${value}`, 'const read = fn(): captured', 'read()'],
-    }),
-  },
-  {
     name: 'unwrapped',
     fits: ({ optional }) => optional !== true,
     declarations: ['fn optionalOf<V>(v: V) -> V?: v'],
     holding: ({ value }) => ({ body: [`optionalOf(${value})!`] }),
   },
   {
-    name: 'destructuredTuple',
-    holding: ({ value }) => ({ body: [`const first, _ = (${value}, 0)`, 'first'] }),
+    name: 'resultArm',
+    declarations: ['fn okOf<V>(v: V) -> Result<V, String>: Ok(v)'],
+    holding: ({ value }) => ({
+      body: [`match okOf(${value}):`, '  case Ok(v): v', '  case Err(_): panic("unreached")'],
+    }),
   },
   {
     // §6.1: a default left out is computed where the call leaves it (P8 in research/bug-history.md).
@@ -145,28 +159,24 @@ export const contexts: readonly Context[] = [
     // §9.1: a case calls only unmarked code, so live code gives what ista code does.
     name: 'liveCode',
     mark: 'live',
+    declarations: holderHelpers,
     holding: ({ value }) => ({ body: [`const held = ${value}`, 'await pauseLive()', 'held'] }),
-    declarations: ['live async fn pauseLive(): ()'],
   },
   {
     name: 'acrossAwait',
-    declarations: ['ista async fn pauseIsta(): ()'],
+    declarations: holderHelpers,
     holding: ({ value }) => ({ body: [`const held = ${value}`, 'await pauseIsta()', 'held'] }),
   },
   {
-    // §15.4: a case's value is what the winning call gives, the losing call disposed.
+    // §15.4: a case's value is what the winning call gives back of its argument, the losing call disposed.
     name: 'selectCase',
-    declarations: [
-      'ista async fn pausedIsta(): ()',
-      'ista async fn neverFirst(): { await pausedIsta(); await pausedIsta() }',
-    ],
-    holding: ({ name, type, value }) => ({
+    declarations: [...holderHelpers, 'ista async fn givenNow<V>(v: V) -> V: v'],
+    holding: ({ value }) => ({
       body: [
         'await select:',
-        `  case given${capitalized(name)}() as v: v`,
+        `  case givenNow(${value}) as v: v`,
         '  case neverFirst(): panic("unreached")',
       ],
-      declarations: [`ista async fn given${capitalized(name)}() -> ${type}: ${value}`],
     }),
   },
   {
