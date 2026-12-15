@@ -14,24 +14,20 @@
 
 import { Refusal } from '../../refusal.ts';
 import type { InstanceEnd } from '../../run/instances/instances.ts';
-import type { HostCallInto, Invocation } from '../../run/instances/invocations.ts';
 import type { Run } from '../../run/run.ts';
 import type { InstanceStore } from '../../store.ts';
 import { Resident, type ResidentMade, type WorldProgram } from './resident.ts';
 import { type Snapshot, snapshotFormat } from './snapshot/format.ts';
-import { restore } from './snapshot/restore.ts';
 
 /** What the residents need of their world. */
 export interface ResidentSeams {
   readonly store: InstanceStore;
   /** The program bound to a Definition's hash. */
   readonly bind: (hash: string) => WorldProgram;
-  /** A fresh run of a resident. */
-  readonly runOf: (resident: Resident) => Run;
+  /** A fresh run of a resident, read back as it last committed if it did. */
+  readonly committedRun: (resident: Resident) => Run;
   /** Told of each resident made that hasn't ended, which begins a life (live-runs/open-runtimes.ts). */
   readonly began: (resident: Resident) => void;
-  /** The invocation of a host's call into a resident read back, answering it (host-answers.ts). */
-  readonly hostInvocation: (resident: Resident, host: HostCallInto) => Invocation;
 }
 
 export class Residents {
@@ -96,25 +92,14 @@ export class Residents {
     return text === undefined ? undefined : snapshotFormat.read(text);
   }
 
-  /**
-   * The instance `name`, resident again as `snapshot`, the store's of it, says: the host's calls
-   * still running in it answered as any it makes is.
-   */
+  /** The instance `name`, resident again as `snapshot`, the store's of it, says. */
   loaded(name: string, snapshot: Snapshot): Resident {
-    const program = this.#seams.bind(snapshot.definition);
-    const resident = this.made({ name, program, committed: snapshot });
-    const hosts = snapshot.invocations.flatMap(({ future, host }) =>
-      host === undefined ? [] : [[future, this.#seams.hostInvocation(resident, host)] as const],
-    );
-    // Kept as the calls its last commit was answering, which a segment run again reads back too.
-    resident.answers = new Map(hosts);
-    restore(resident.run, snapshot, resident.answers);
-    return resident;
+    return this.made({ name, program: this.#seams.bind(snapshot.definition), committed: snapshot });
   }
 
   /** A resident `made`, which begins a life if it runs; the watches of it a spawn left handed over. */
   made(made: ResidentMade): Resident {
-    const resident = new Resident(made, this.#seams.runOf);
+    const resident = new Resident(made, this.#seams.committedRun);
     this.#byName.set(made.name, resident);
     resident.endWatchers.push(...(this.#awaitingSpawn.get(made.name) ?? []));
     this.#awaitingSpawn.delete(made.name);

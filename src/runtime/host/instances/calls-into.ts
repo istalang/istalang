@@ -16,15 +16,16 @@ import type { Value } from '../../../definition/values/values.ts';
 import type { Answer } from '../../instance-state.ts';
 import { instanceSeed, seedBytes } from '../../random-draws.ts';
 import type { ContextCallEnd, InvocationEnd } from '../../run/instances/instances.ts';
-import type { HostCallInto } from '../../run/instances/invocations.ts';
+import type { HostCallInto, Invocation } from '../../run/instances/invocations.ts';
 import type { Spawning } from '../../run/instances/world.ts';
 import type { Run } from '../../run/run.ts';
 import type { HostBinding } from '../binding.ts';
-import { hostAnswer } from './host-answers.ts';
+import { invocationOf } from './answering.ts';
+import { hostInvocation } from './host-answers.ts';
 import {
+  type Called,
   type CallInto,
   type CallingProgram,
-  invocationOf,
   invoking,
   type Resident,
   type WorldProgram,
@@ -96,14 +97,15 @@ export class CallsInto {
       answer({ kind: 'otherProgram', instance: key });
       return () => undefined;
     }
-    return this.#invoked(context, into, (end) => {
+    const answered = (end: InvocationEnd) => {
       if (end.kind === 'returned') {
         const crossed = { ...end, value: copied(end.value) };
         context.effects.push(() => answer(crossed));
       } else {
         context.endings.push(() => answer(end));
       }
-    });
+    };
+    return this.#invoked(context, into, invocationOf(into, answered));
   }
 
   /**
@@ -111,9 +113,9 @@ export class CallsInto {
    * heard as the context commits it. Its caller has refused a context of another program
    * (../entries/activation.ts).
    */
-  fromHost(calling: CallingProgram, key: string, into: CallInto & { host: HostCallInto }): void {
+  fromHost(calling: CallingProgram, key: string, call: Called & { host: HostCallInto }): void {
     const context = this.#contextOf(calling, key);
-    this.#invoked(context, into, hostAnswer(context, into.host, this.#seams.heard));
+    this.#invoked(context, call, hostInvocation(context, call.host, this.#seams.heard));
   }
 
   /** The context `key`, held, read from the store, or made as `calling` says. */
@@ -130,12 +132,11 @@ export class CallsInto {
     );
   }
 
-  /** Feeds `context` the call `into`, `answered` told how it ended; what withdraws it. */
-  #invoked(context: Resident, into: CallInto, answered: (end: InvocationEnd) => void): () => void {
+  /** Feeds `context` the call `called` as `invocation`; what withdraws it. */
+  #invoked(context: Resident, called: Called, invocation: Invocation): () => void {
     const { clock } = this.#seams.binding;
-    const sent = { ...into, closure: copied(into.closure), passed: into.passed.map(copied) };
+    const sent = { closure: copied(called.closure), passed: called.passed.map(copied) };
     const replay = { kind: 'invocation', call: sent.closure, passed: sent.passed } as const;
-    const invocation = invocationOf(sent, answered);
     context.feed(invoking(sent, invocation), clock.now(), replay);
     return () => context.feed(withdrawing(invocation), clock.now());
   }
