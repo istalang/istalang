@@ -7,7 +7,7 @@
 
 import { isDeepStrictEqual } from 'node:util';
 import { describe, expect, it } from 'vitest';
-import { checkedSets, runSets } from './equivalences/forms.ts';
+import { checkedSets, runSets } from './equivalences/calls.ts';
 import { equivalenceChecks, equivalenceRuns } from './equivalences.ts';
 import type { GeneratedRun } from './generated.ts';
 import { generationsAt } from './generators.ts';
