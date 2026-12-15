@@ -1,3 +1,4 @@
+import { recordCheck } from '../../test/record.tmp.ts';
 /**
  * Whole programs compiled and diagnosed as an app does, for the tests of every phase from the
  * checker on: the runtime runs real programs without anyone writing their instructions by hand,
@@ -124,6 +125,7 @@ export function diagnosedAt(program: Program, key: string): ModuleDiagnostics {
   if (result === undefined) {
     throw new Error(`${key} was not loaded`);
   }
+  recordCheck(program, key, result.diagnostics, result.source.text);
   return result;
 }
 

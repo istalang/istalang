@@ -1,0 +1,75 @@
+# `==` between unrelated types (§10.2, proposal 21 Rule 14.3) runs where one side is a literal or
+# `none` its types leave undecided, per instantiation: the literal is fitted into each, through a
+# union, an `any`, a literal type and nesting, and a chain runs each link as written alone. A
+# comparison its types decide runs as decided (moved from equality.test.ts).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Doc { n: Int }
+
+struct Box<T> { v: T }
+
+fn isFive<T>(t: T) -> Bool: t == 5
+
+fn isNone<T>(t: T) -> Bool: t == none
+
+fn outer<T>(t: T) -> Bool: isFive(t)
+
+fn notA<T>(t: T) -> Bool: "a" != t
+
+fn boxed<T>(b: Box<T>) -> Bool: b.v == 5
+
+fn anyFive<T>(xs: Array<T>) -> Bool:
+  for x in xs:
+    if x == 5: return true
+  false
+
+fn perInstantiation() -> Array<Bool>:
+  const missing: Int? = none
+  [isFive(5), isFive(6), isFive("x"), isFive(Doc{n: 5}), isNone(missing), isNone(1)]
+
+fn fittedThrough() -> Array<Bool>:
+  const u: Int | String = 5
+  const s: any(Stringable) = 5
+  const k: 5 = 5
+  const m: Int? = 5
+  const f: Float = 5.0
+  const a: "a" | "b" = "a"
+  [isFive(u), isFive(s), isFive(k), outer(m), outer(none), isFive(f), notA(a), notA(u),
+    boxed(Box{v: 5}), boxed(Box{v: "5"}), anyFive([none, 5]), anyFive(["x"])]
+
+fn decided(u: Int | String, w: Int) -> Array<Bool>:
+  [u == true, u != true, w == "a", none == w, w != none]
+
+fn five<T>(t: T, w: Int) -> Bool: t == 5 == w
+
+fn minus<T>(t: T, w: Int) -> Bool: t == -5 == w
+
+fn empty<T, U>(t: T, u: U) -> Bool: t == none == u
+
+fn mixed<T>(t: T, u: Int | String) -> Bool: u == 5 == t
+
+fn chains() -> Array<Bool>:
+  const n: Int? = none
+  [five(5, 5), five(5, 6), five("x", 5), minus(-5, -5), minus(5, -5), empty(n, n),
+    empty(n, 1), mixed(5, 5), mixed("5", 5)]
+
+@Suite{"unrelated equality"}
+fn suite() -> Array<Test>: [
+  test(
+    "runs where one side is a literal its types leave undecided, per instantiation"
+    fn(): assertEq(perInstantiation(), [true, false, false, false, true, false])
+  )
+  test(
+    "fits the literal into each instantiation, through a union, an any, a literal type and nesting"
+    fn(): assertEq(fittedThrough(), [true, true, true, true, false, false, false, true, true, false, true, false])
+  )
+  test(
+    "runs a comparison its types decide as decided, the example of Rule 14.3"
+    fn(): assertEq(decided(5, 3), [false, true, false, false, true])
+  )
+  test(
+    "runs each link of a chain per instantiation, a literal read in two links included"
+    fn(): assertEq(chains(), [true, false, false, true, false, true, false, true, false])
+  )
+]

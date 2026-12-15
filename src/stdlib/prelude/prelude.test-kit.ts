@@ -1,3 +1,4 @@
+import { recordRun } from '../../../test/record.tmp.ts';
 /** Running a program's `main` for what the prelude's functions give it. */
 
 import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
@@ -19,7 +20,9 @@ export async function mainOutcome(
 live async fn main() -> ${result}: await runtime.run(runtime.id()) _main()
 ista async fn _main() -> ${result}:\n  ${block}`;
   const state = await startToEnd(testRuntime(), compiledEncoded(program));
-  return state.kind === 'finished' ? decodeJson(String(state.outcome)) : state;
+  const outcome = state.kind === 'finished' ? decodeJson(String(state.outcome)) : state;
+  recordRun(program, result, outcome);
+  return outcome;
 }
 
 /**
