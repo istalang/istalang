@@ -26,11 +26,19 @@ DEBT FILED: debts.md: the tree keys test modules `x.test.ista`, projects `/pkg/x
 BUGS FILED: B800 (an outcome counted at twice its depth against the 256 levels), B801 (a panic at a
   commit holding a too-deep value reported unheard once the test waits again), B803 (a panicked
   context answers a later call under crashEveryAwait), B804 (mock-fits tells a test module by its
-  id's `.test.ista`, so `ista check` refuses a replacement writing a test module's handle).
+  id's `.test.ista`, so `ista check` refuses a replacement writing a test module's handle; the tree
+  can't hold its case, which breaks the sweep's project-loaded suites, until the keying debt is
+  paid), B805 (with a test's contexts crashing at every await, what a mock's replacement does for
+  another instance is lost in the test: records empty, async answers never arrive).
+OPT-OUTS: `#@ modes: -crashEveryAwait` for B803 (context-after-panic.ista) and B805 (re-runs,
+  segments, spawn-options, host-types, instances, mocks suites); segments' reason notes B801's
+  case passes in that mode.
 QA:
 REVIEW:
 RISK: B801's repro depends on what the test does after hearing the panic; the B800/B801 `failing`
-  marks flip to red once fixed, as intended.
+  marks flip to red once fixed, as intended. Six suites skip crash-every-await until B805 is fixed,
+  so that mode doesn't check mocks answering other instances meanwhile. A sweep filtered by path
+  misses the chapter-wide subject `conformance-suites test/conformance/<chapter>`: filter by chapter.
 
 ## Rows of research/coverage-ch14-19.md, thin or missing
 
@@ -79,7 +87,7 @@ the tree (`.ista` in, diagnostics, value or outcome out) can't state; the test n
 | 18.8 setups | Covered: 18/setups.test.ista |
 | 18.11 overload by expected type | Covered: mocks.test.ista |
 | 18.12 explicit type arguments | Covered: mocks.test.ista |
-| 18.13 a replacement fits | Covered: invalid-mock-fit.test.ista, mocks.test.ista; B804 |
+| 18.13 a replacement fits | Covered: invalid-mock-fit.test.ista; writing a test module's handle (allowed) is B804's, which the tree can't state until the keying debt is paid |
 | 18.14 recorded clones | Covered: mocks.test.ista |
 | 18.15–18.18 mocking twice, across instances, spawn forms, calls() | Covered: mocks.test.ista |
 | 18.21 FakeQueue | Covered: host-types.test.ista |

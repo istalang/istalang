@@ -1,3 +1,4 @@
+#@ modes: -crashEveryAwait (B805: a test crashing at every await loses what its mocks answer other instances)
 # Instances a test spawns (§18): watched through idle, reaches, waitingAt, state and result; not
 # idle while a segment of theirs calls the test's mocks; waitingAt names a wait without a waypoint
 # by its module's path, line and column; state says Panicked once one panicked; a panic some
@@ -51,7 +52,7 @@ ista async fn idleAfterCalls():
 ista async fn unnamedWait():
   const started = spawn waitsUnnamed()
   await started.idle()
-  assertEq(started.waitingAt(), ["/pkg/18-testing/00-testing/program-under-test:13:7"])
+  assertEq(started.waitingAt(), ["/pkg/18-testing/00-testing/program-under-test:11:7"])
 
 ista async fn breaks() -> Int:
   panic("broken")

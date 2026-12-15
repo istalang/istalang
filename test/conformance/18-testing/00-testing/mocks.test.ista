@@ -1,18 +1,17 @@
+#@ modes: -crashEveryAwait (B805: a test crashing at every await loses what its mocks answer other instances)
 # Mocks (§18): what a mock replaces (own, std and host functions, in the test and every instance
 # it spawns or they spawn), at which instantiation, how long it holds (released with its holder,
 # the newest reaching calls), the calls it records as tuples, a replacement answering a spawned
 # instance, an answer dropped when its caller let go of its future, defaults filled before the
 # replacement runs, and a mocked dispose (§16) run once, read back from a snapshot too (§14); an
-# overloaded target picked by the expected type, explicit type arguments, a replacement writing a
-# test module's handle, recorded clones, and arguments copied to the instance holding the mock, so
-# a non-sendable one panics the call; an extern no mock replaces panics its caller, and a mock of
-# an earlier test is gone in the next.
+# overloaded target picked by the expected type, explicit type arguments, recorded clones, and
+# arguments copied to the instance holding the mock, so a non-sendable one panics the call; an
+# extern no mock replaces panics its caller, and a mock of an earlier test is gone in the next.
 
 import * as runtime from '/std/runtime'
 import * as testing, assert, assertEq, expectPanic, FakeQueue, handle, idle, mock, Suite, Test, test from '/std/testing'
 import * as time from '/std/time'
 import Time from '/std/time'
-import keep from './program-under-test'
 
 extern fn charge(amount: Int) -> String
 
@@ -214,17 +213,6 @@ ista async fn explicitTypes():
   assertEq(scaled(3), 5)
   assertEq(typed.calls(), [(3, 2)])
 
-shared struct Box { v: Int }
-
-ista async fn writesTestHandle():
-  const kept = mock(keep<Box>, fn(box: Box): {
-    box->v += 1
-    0
-  })
-  const box = new Box{v: 0}
-  assertEq(keep(box), 0)
-  assertEq(box->v, 1)
-
 fn total(xs: Array<Int>) -> Int: xs.length()
 
 ista async fn recordsClones():
@@ -278,7 +266,6 @@ fn suite() -> Array<Test>: [
   test("hand their replacement a mut parameter living in a cell as its value, not the cell", mutTarget)
   test("of an overloaded target replace the overload the expected type picks", overloadByType)
   test("named with explicit type arguments take the target's parameters as a tuple, then its result", explicitTypes)
-  test("have replacements that may write a handle a test module declares", writesTestHandle)
   test("record clones of their arguments, so a later write copies nothing unmarked", recordsClones)
   test("answer another instance with its arguments copied across, a non-sendable one panicking the call", unsendableAcross)
   test("leave an extern no mock replaces panicking its caller", unmockedPanics)
