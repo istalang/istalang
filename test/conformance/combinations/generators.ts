@@ -16,6 +16,7 @@
 
 import { readdirSync } from 'node:fs';
 import fc from 'fast-check';
+import { unreachable } from '../../../src/foundation/structures/unreachable.ts';
 import type { StatedEnding } from '../harness/tree.ts';
 import {
   type CheckedEquivalence,
@@ -115,24 +116,32 @@ export async function generationsAt(tier: Tier): Promise<readonly Generation[]> 
   }));
 }
 
-/** `run`, marked with `knownBug` when one marks it. */
+/** `run`, marked with `knownBug` when one marks it; throws where the mark observes codes. */
 function markedRun(
   run: GeneratedRun,
   knownBug: KnownBug<StatedEnding | readonly number[]> | undefined,
 ): GeneratedRun {
-  return knownBug === undefined || Array.isArray(knownBug.observed)
-    ? run
-    : { ...run, knownBug: knownBug as KnownBug<StatedEnding> };
+  if (knownBug === undefined) {
+    return run;
+  }
+  const { bug, observed } = knownBug;
+  return Array.isArray(observed)
+    ? unreachable(`${bug} marks the run ${run.name} with codes, as a check's`)
+    : { ...run, knownBug: { bug, observed: observed as StatedEnding } };
 }
 
-/** `check`, marked with `knownBug` when one marks it. */
+/** `check`, marked with `knownBug` when one marks it; throws where the mark observes an ending. */
 function markedCheck(
   check: GeneratedCheck,
   knownBug: KnownBug<StatedEnding | readonly number[]> | undefined,
 ): GeneratedCheck {
-  return knownBug !== undefined && Array.isArray(knownBug.observed)
-    ? { ...check, knownBug: knownBug as KnownBug<readonly number[]> }
-    : check;
+  if (knownBug === undefined) {
+    return check;
+  }
+  const { bug, observed } = knownBug;
+  return Array.isArray(observed)
+    ? { ...check, knownBug: { bug, observed } }
+    : unreachable(`${bug} marks the check ${check.name} with an ending, as a run's`);
 }
 
 /** `count` of `runs`, drawn from the seed, in their order. */

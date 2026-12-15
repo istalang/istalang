@@ -148,10 +148,24 @@ function moduleOfRuns(runs: readonly GeneratedRun[]): RunModule {
   ].join('\n');
   return {
     text,
-    modules: Object.assign({}, ...order.map(({ modules = {} }) => modules)),
+    modules: mergedModules(order.map(({ modules = {} }) => modules)),
     order,
     persisted: order.some(({ persisted }) => persisted === true),
   };
+}
+
+/** `each` as one set of modules by path; throws where two give one path different texts. */
+export function mergedModules(
+  each: readonly Readonly<Record<string, string>>[],
+): Readonly<Record<string, string>> {
+  const merged = new Map<string, string>();
+  for (const [path, text] of each.flatMap((modules) => Object.entries(modules))) {
+    if ((merged.get(path) ?? text) !== text) {
+      throw new Error(`Two runs need different modules at ${path}`);
+    }
+    merged.set(path, text);
+  }
+  return Object.fromEntries(merged);
 }
 
 /** `items` as a tuple, `(a,)` for one, or `none` for no item. */

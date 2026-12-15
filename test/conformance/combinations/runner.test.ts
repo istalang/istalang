@@ -87,7 +87,7 @@ describe('the combination runner', () => {
     });
     const runs = [clashing(first, '1'), clashing(second, '2')];
     const results = await resultsOf({ name: 'contexts', runs, checks: [] });
-    expect(failing(results)).toEqual([`${first?.name}, ${second?.name} together`]);
+    expect(failing(results)).toEqual([`combined module #1, of 2 runs from ${first?.name}`]);
   });
 
   it('runs a run with modules beside its own, and a persisted one', async () => {
