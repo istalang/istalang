@@ -18,9 +18,9 @@ import { fieldValueOf, structOf } from '../../definition/values/declared-values.
 import { closureFreeMap } from '../../definition/values/equality.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { codePointPositions } from '../../foundation/text/code-points.ts';
+import { costs } from '../../runtime/natives/costs.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import { Panic } from '../../runtime/natives/panic.ts';
-import { spending } from '../../runtime/natives/spending.ts';
 import { arrayOf, int, text } from '../values/arguments.ts';
 import { resultTypeArgument } from '../values/results.ts';
 import { compile, regexProblem } from './compile.ts';
@@ -31,37 +31,43 @@ const regexTypeName = 'Regex';
 export const regexNatives = (keys: NativeKeys): Natives<NativeContext> => {
   const regex = keys.type(regexTypeName);
   return {
-    [keys.ofStatic(regexTypeName, '_problem', 'String')]: ([source], context) =>
-      regexProblem(spending(context, text(source))) ?? '',
-    [keys.of('test', regex, 'String')]: ([pattern, s], context) =>
-      programOf(context, pattern).test(spending(context, text(s))),
-    [keys.of('_found', regex, 'String', 'Int')]: ([pattern, s, count], context) => {
-      const whole = spending(context, text(s));
-      const build = foundBuilder(context.types, resultTypeArgument(context, 0), whole);
-      const limit = int(count) < 0n ? Number.POSITIVE_INFINITY : Number(int(count));
-      const taken: Value[] = [];
-      for (const match of programOf(context, pattern).matchAll(whole)) {
-        if (taken.length >= limit) {
-          break;
+    [keys.ofStatic(regexTypeName, '_problem', 'String')]: costs(
+      { walks: [0] },
+      ([source]) => regexProblem(text(source)) ?? '',
+    ),
+    [keys.of('test', regex, 'String')]: costs({ walks: [1] }, ([pattern, s], context) =>
+      programOf(context, pattern).test(text(s)),
+    ),
+    [keys.of('_found', regex, 'String', 'Int')]: costs(
+      { walks: [1] },
+      ([pattern, s, count], context) => {
+        const whole = text(s);
+        const build = foundBuilder(context.types, resultTypeArgument(context, 0), whole);
+        const limit = int(count) < 0n ? Number.POSITIVE_INFINITY : Number(int(count));
+        const taken: Value[] = [];
+        for (const match of programOf(context, pattern).matchAll(whole)) {
+          if (taken.length >= limit) {
+            break;
+          }
+          taken.push(build(match));
         }
-        taken.push(build(match));
-      }
-      return arrayOf(taken);
-    },
-    [keys.of('replace', regex, 'String', 'String')]: ([pattern, s, replacement], context) =>
-      programOf(context, pattern)
-        .matcher(spending(context, text(s)))
-        .replaceFirst(text(replacement)),
-    [keys.of('replaceAll', regex, 'String', 'String')]: ([pattern, s, replacement], context) =>
-      spending(
-        context,
-        programOf(context, pattern)
-          .matcher(spending(context, text(s)))
-          .replaceAll(text(replacement)),
-      ),
-    [keys.of('split', regex, 'String')]: ([pattern, s], context) =>
-      arrayOf(split(programOf(context, pattern), spending(context, text(s)))),
-    [keys.of('escape', 'String')]: ([s], context) => RE2JS.quote(spending(context, text(s))),
+        return arrayOf(taken);
+      },
+    ),
+    [keys.of('replace', regex, 'String', 'String')]: costs(
+      { walks: [1] },
+      ([pattern, s, replacement], context) =>
+        programOf(context, pattern).matcher(text(s)).replaceFirst(text(replacement)),
+    ),
+    [keys.of('replaceAll', regex, 'String', 'String')]: costs(
+      { walks: [1], makes: true },
+      ([pattern, s, replacement], context) =>
+        programOf(context, pattern).matcher(text(s)).replaceAll(text(replacement)),
+    ),
+    [keys.of('split', regex, 'String')]: costs({ walks: [1] }, ([pattern, s], context) =>
+      arrayOf(split(programOf(context, pattern), text(s))),
+    ),
+    [keys.of('escape', 'String')]: costs({ walks: [0] }, ([s]) => RE2JS.quote(text(s))),
   };
 };
 

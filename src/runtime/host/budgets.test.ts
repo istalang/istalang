@@ -38,30 +38,32 @@ const spinning = compiledEncoded(
 );
 
 /**
- * `work` counting to `loops` in a loop, summing to `depth` by recursion, and measuring a string of
- * `text` code points, which the native walks.
+ * `work` counting to `loops` in a loop, summing to `depth` by recursion, and measuring `text`, the
+ * host's, which `length`, a native, walks.
  */
 const working = compiledEncoded(
   lines(
     "import * as strings from '/std/strings'",
     'fn sum(n: Int) -> Int:',
     '  if n == 0: 0 else: n + sum(n - 1)',
-    'live async fn work(loops: Int, depth: Int, text: Int) -> Int:',
+    'live async fn work(loops: Int, depth: Int, text: String) -> Int:',
     '  let counted = 0',
     '  while counted < loops:',
     '    counted += 1',
-    '  counted + sum(depth) + strings.repeat("x", text).length()',
+    '  counted + sum(depth) + text.length()',
+    'live async fn repeated(count: Int) -> Int:',
+    '  strings.repeat("x", count).utf16Length()',
     'live async fn main(): return',
   ),
 );
 
-/** What `working` does: loops, recursion depth, text length. */
-type Work = readonly [loops: number, depth: number, text: number];
+/** What `working` does: loops, recursion depth, the text it measures. */
+type Work = readonly [loops: number, depth: number, text: string];
 
 /** How `working` ends doing `work` under `budget`. */
 async function ended(work: Work, budget?: Budget) {
   return await startToEnd(testRuntime(budget === undefined ? {} : { budget }), working, {
-    function: '/pkg/main.work(Int, Int, Int)',
+    function: '/pkg/main.work(Int, Int, String)',
     arguments: [...work],
   });
 }
@@ -79,26 +81,70 @@ describe('a budget', () => {
   });
 
   it('panics a live run over its fuel, which finishes without one', async () => {
-    expect(await ended([10_000, 0, 0])).toMatchObject({ kind: 'finished' });
-    expect(await ended([10_000, 0, 0], { fuel: 1000 })).toMatchObject({
+    expect(await ended([10_000, 0, ''])).toMatchObject({ kind: 'finished' });
+    expect(await ended([10_000, 0, ''], { fuel: 1000 })).toMatchObject({
       kind: 'panicked',
       message: overBudget,
       trace: expect.stringContaining('/pkg/main:6:'),
     });
   });
 
-  it('charges recursion per call and a native per element it walks', async () => {
-    expect(await ended([0, 500, 0], { fuel: 1000 })).toMatchObject({ kind: 'finished' });
-    expect(await ended([0, 2000, 0], { fuel: 1000 })).toMatchObject({
+  it('charges recursion per call', async () => {
+    expect(await ended([0, 300, ''], { fuel: 1000 })).toMatchObject({ kind: 'finished' });
+    expect(await ended([0, 2000, ''], { fuel: 1000 })).toMatchObject({
       kind: 'panicked',
       message: overBudget,
       trace: expect.stringContaining('/pkg/main.sum'),
     });
-    expect(await ended([0, 0, 100_000], { fuel: 50_000 })).toMatchObject({
+  });
+
+  it('charges a native per element it walks', async () => {
+    const text = 'x'.repeat(100_000);
+    expect(await ended([0, 0, text], { fuel: 50_000 })).toMatchObject({
       kind: 'panicked',
       message: overBudget,
     });
-    expect(await ended([0, 0, 100_000], { fuel: 200_000 })).toMatchObject({ kind: 'finished' });
+    expect(await ended([0, 0, text], { fuel: 200_000 })).toMatchObject({ kind: 'finished' });
+  });
+
+  it('charges joining strings by what it makes, so a doubling repeat runs out', async () => {
+    const repeated = (count: number, budget?: Budget) =>
+      startToEnd(testRuntime(budget === undefined ? {} : { budget }), working, {
+        function: '/pkg/main.repeated(Int)',
+        arguments: [count],
+      });
+    expect(await repeated(1000, { fuel: 100_000 })).toMatchObject({ kind: 'finished' });
+    expect(await repeated(5_000_000, { fuel: 100_000 })).toMatchObject({
+      kind: 'panicked',
+      message: overBudget,
+      trace: expect.stringContaining('/std/strings.repeat'),
+    });
+  });
+
+  it('charges `==` per part it compares', async () => {
+    const comparing = compiledEncoded(
+      lines(
+        'live async fn same(n: Int) -> Bool:',
+        '  let xs: Array<Int> = []',
+        '  for i in 0..n: xs.push(i)',
+        '  let ys = clone(xs)',
+        '  ys.push(0)',
+        '  let equal = true',
+        '  for _ in 0..10: equal = xs == ys',
+        '  equal',
+        'live async fn main(): return',
+      ),
+    );
+    const compare = (budget: Budget) =>
+      startToEnd(testRuntime({ budget }), comparing, {
+        function: '/pkg/main.same(Int)',
+        arguments: [10_000],
+      });
+    expect(await compare({ fuel: 200_000 })).toMatchObject({ kind: 'finished', outcome: 'false' });
+    expect(await compare({ fuel: 60_000 })).toMatchObject({
+      kind: 'panicked',
+      message: overBudget,
+    });
   });
 
   it('leaves a program within it behaving as with none, and one that fits a budget fits any larger', async () => {
@@ -107,7 +153,7 @@ describe('a budget', () => {
         fc.tuple(
           fc.integer({ min: 0, max: 300 }),
           fc.integer({ min: 0, max: 200 }),
-          fc.integer({ min: 0, max: 2000 }),
+          fc.string({ maxLength: 2000 }),
         ),
         fc.integer({ min: 1, max: 4000 }),
         async (work, fuel) => {

@@ -78,6 +78,7 @@ const helpers = [
     ['load', 'storeRegister', 'storeCell', 'storeReference', 'reference', 'lend', 'endLend'],
   ],
   ['rt.transients', ['sharedTransient', 'shareTransient', 'unshareTransient']],
+  ['rt.fuel', ['concat']],
   ['rt.instances', ['ofEntry: instance', 'ofDictionaries: instances']],
   ['rt.executions', ['current: currentExecution']],
   ['rt.slots', ['rebound', 'startsHere']],

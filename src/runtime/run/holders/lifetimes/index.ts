@@ -50,7 +50,7 @@ import {
 import { pushAll } from '../../../../foundation/structures/stack.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { panicOf } from '../../../natives/panic.ts';
-import { Fuel } from '../../executions/fuel.ts';
+import type { Fuel } from '../../executions/fuel.ts';
 import { Reference, type Step } from '../../objects/reference.ts';
 import type { RunObject } from '../../objects/run-object.ts';
 import { partAt, replacedAt } from '../../objects/steps.ts';
@@ -111,8 +111,8 @@ export class Lifetimes {
   constructor(
     dispose: Disposer,
     values: RuntimeValues,
+    fuel: Pick<Fuel, 'spend'>,
     testMode: HolderTestMode = {},
-    fuel: Pick<Fuel, 'spend'> = new Fuel(undefined),
   ) {
     this.#dispose = dispose;
     this.#values = values;
