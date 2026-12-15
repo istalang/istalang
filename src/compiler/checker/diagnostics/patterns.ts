@@ -133,11 +133,6 @@ export const patternTemplates = {
     message: (name: string) =>
       `'${name}' isn't a variant: only a variant is taken apart as a call is written; take a struct apart in braces (§11.3).`,
   },
-  variantSharesTypeName: {
-    code: 5434,
-    message: (name: string, qualified: string) =>
-      `'${name}' names a type here, though ${qualified} is a variant of that name: write ${qualified}, as a name a variant and a type share is qualified (§5.3).`,
-  },
   callPatternArity: {
     code: 5427,
     message: (variant: string, maximum: number, found: number) =>
