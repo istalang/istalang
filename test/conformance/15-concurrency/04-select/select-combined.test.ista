@@ -1,0 +1,48 @@
+#@ spec: §12
+# A `select` (§15.4) in generic and failing code: a function generic over its kind races futures of
+# that kind as any code of it would, its type parameter deciding the cases' type; a case bound to a
+# `Result` hands it to `?` and `try` as any value (§12), the error leaving the function and the
+# losing case released as on any exit.
+
+import * as time from '/std/time'
+import assertEq, Suite, Test, test from '/std/testing'
+
+K async fn race<K in Persistence, T>(a: Future<T, K>, b: Future<T, K>) -> T:
+  await select:
+    case a as x: x
+    case b as y: y
+
+ista async fn racedGenerically() -> (Int, String):
+  const ints = Slot.create<Int>()
+  const never = Slot.create<Int>()
+  await ints.put(4)
+  const texts = Slot.create<String>()
+  const silent = Slot.create<String>()
+  await texts.put("b")
+  (await race(never.read(), ints.read()), await race(texts.read(), silent.read()))
+
+ista async fn attempt(s: Slot<Result<Int, String>>) -> Result<Int, String>:
+  const got = await select:
+    case s.read() as r: r
+    case time.delay(1h): Err("timeout")
+  Ok(got? + 1)
+
+ista async fn propagated() -> (Result<Int, String>, Result<Int, String>, Int):
+  const ok = Slot.create<Result<Int, String>>()
+  await ok.put(Ok(1))
+  const failed = Slot.create<Result<Int, String>>()
+  await failed.put(Err("no"))
+  const recovered = await try { await attempt(failed) } catch fn(_): 2
+  (await attempt(ok), await attempt(failed), recovered)
+
+@Suite{"select combined"}
+fn suite() -> Array<Test>: [
+  test(
+    "a function generic over its kind and its value type races futures as its caller's code would"
+    async fn(): assertEq(await racedGenerically(), (4, "b"))
+  )
+  test(
+    "a case bound to a Result hands its error to ? and try"
+    async fn(): assertEq(await propagated(), (Ok(2), Err("no"), 2))
+  )
+]
