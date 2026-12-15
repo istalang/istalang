@@ -43,3 +43,6 @@ phases:
   - id: p10
     title: "bpms-app on the new constructs"
     needs: [p9a, p9b, p9c]
+  - id: p10
+    title: "bpms-app on the new constructs"
+    needs: [p9a, p9b, p9c]

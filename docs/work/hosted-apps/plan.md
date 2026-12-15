@@ -177,3 +177,13 @@ Where a remaining lambda or wrapper is forced by a library's API (FormBuilder's 
 would remove it instead of making it. Behaviour unchanged: the bpms-app tests and its walkthrough still hold, the
 walkthrough updated where its code changed. Criterion: no lambda or alias remains that a direct reference or an
 existing construct replaces; lines fall.
+
+## P10 · bpms-app on the new constructs
+
+Asked by the human after P9: `examples/bpms-app` (both packages, `bpms` and `leave`) in the simplest form the language
+now allows. P7 already wires named functions in `app.ista`; this pass covers the rest: any lambda that only forwards
+(`fn(x): f(x)` → `f`), `typeof`, annotations on constants, overloads a default parameter would merge, and any other
+construct this task or the spec offers that removes code. Where a remaining lambda or wrapper is forced by a library's
+API (FormBuilder's widget thunks), report the API change that would remove it instead of making it. Behaviour
+unchanged: the bpms-app tests and its walkthrough still hold, the walkthrough updated where its code changed.
+Criterion: no lambda or alias remains that a direct reference or an existing construct replaces; lines fall.
