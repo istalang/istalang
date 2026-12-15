@@ -141,13 +141,11 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [5142, 'not covered yet (p3b)'],
   [5143, 'not covered yet (p3b)'],
   [5180, 'not covered yet (p3b)'],
-  [5181, 'not covered yet (p3b)'],
   [5182, 'not covered yet (p3b)'],
   [5183, 'not covered yet (p3b)'],
   [5184, 'not covered yet (p3b)'],
   [5185, 'not covered yet (p3b)'],
   [5186, 'not covered yet (p3b)'],
-  [5187, 'not covered yet (p3b)'],
   [5188, 'not covered yet (p3b)'],
   [5189, 'not covered yet (p3b)'],
   [5381, 'not covered yet (p3b)'],
@@ -243,6 +241,5 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [5753, 'not covered yet (p3c)'],
   [5754, 'not covered yet (p3c)'],
   // 17-programs-and-the-host
-  [5913, 'not covered yet (p3h)'],
   [5917, 'not covered yet (p3h)'],
 ];
