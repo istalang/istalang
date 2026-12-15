@@ -1,0 +1,3 @@
+# Forwards `constant.ista`'s constant.
+
+export * from './constant'

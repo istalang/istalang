@@ -1,0 +1,7 @@
+# An operator on a `Box` of this module's type: the type argument's module is no argument's home.
+
+import Box from './box'
+
+struct Money { cents: Int }
+
+fn op_add(left: Box<Money>, right: Box<Money>) -> Box<Money>: left

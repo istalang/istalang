@@ -1,0 +1,3 @@
+# A struct named `Point`, conflicting with `imports-lib`'s when forwarded together.
+
+struct Point { y: Int }

@@ -1,0 +1,11 @@
+# What the import tests of §13.1 import: functions, a struct and a private function.
+
+fn a() -> Int: 1
+
+fn b() -> Int: 2
+
+fn c() -> Int: 3
+
+struct Point { x: Int }
+
+fn _hidden() -> Int: 4

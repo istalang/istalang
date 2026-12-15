@@ -1,0 +1,24 @@
+# An enum reached through a re-export keeps its variants (§13.1, §5.3): built, qualified and taken
+# apart in patterns as through its own module.
+
+import assertEq, Suite, Test, test from '/std/testing'
+import * as direct from './verdicts'
+import Verdict from './verdicts-forwarded'
+
+fn shown(verdict: Verdict) -> String:
+  match verdict:
+    case Verdict.Approved: "approved"
+    case Rejected(reason): "rejected: " + reason
+
+fn same(verdict: direct.Verdict) -> Verdict: verdict
+
+@Suite{"a forwarded enum"}
+fn suite() -> Array<Test>: [
+  test(
+    "builds and matches its variants, the same type as its own module's"
+    fn(): assertEq([shown(Verdict.Approved), shown(same(direct.Verdict.Rejected("late")))], [
+      "approved"
+      "rejected: late"
+    ])
+  )
+]

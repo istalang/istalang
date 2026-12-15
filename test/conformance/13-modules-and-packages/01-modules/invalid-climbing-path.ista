@@ -1,0 +1,5 @@
+# A relative path never climbs out of the importing package (§13.1): one going above the package
+# root names no module.
+
+import a from '../../../../../imports-lib'
+#~^ 3000 `'../../../../../imports-lib'`

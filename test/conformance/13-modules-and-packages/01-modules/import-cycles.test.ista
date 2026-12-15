@@ -1,0 +1,8 @@
+#@ from: ts tests/cases/conformance/externalModules/ (circular imports)
+# Imports may form cycles (§13.1): each module of the cycle calls into the other.
+
+import assertEq, Suite, Test, test from '/std/testing'
+import ping from './cycle-ping'
+
+@Suite{"an import cycle"}
+fn suite() -> Array<Test>: [test("calls across the cycle", fn(): assertEq(ping(5), 5))]

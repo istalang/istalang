@@ -1,0 +1,17 @@
+# Internal modules (§13.1): this package's modules may name one in a path, and a public module's
+# re-export makes its names public; argument-dependent lookup reaches it as it reaches any module.
+
+import assertEq, Suite, Test, test from '/std/testing'
+import zero as internalZero from './_internal/money'
+import Cents, zero from './internal-public'
+
+fn added() -> Int:
+  (zero() + Cents{value: 2} + internalZero()).value
+
+@Suite{"internal modules"}
+fn suite() -> Array<Test>: [
+  test(
+    "are reached through a public re-export, by lookup and by this package's paths"
+    fn(): assertEq(added(), 2)
+  )
+]

@@ -1,0 +1,6 @@
+# `*` binds no name starting with `_`, even in a test module (§13.1).
+
+import * from './imports-lib'
+
+fn hidden() -> Int: _hidden()
+#~^ 5103 `_hidden()`

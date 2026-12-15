@@ -1,0 +1,9 @@
+# disable-ista-formatter
+# A module forwarding another's public declarations (§13.1): a list combining a bare star with
+# named and renamed items, and one in parentheses over several lines.
+
+export *, a as alpha from '../imports-lib'
+export (
+  b as beta
+  c as gamma
+) from '../imports-other'

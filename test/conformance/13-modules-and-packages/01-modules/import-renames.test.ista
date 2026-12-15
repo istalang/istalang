@@ -1,0 +1,18 @@
+# An import renaming a name (§13.1): `name as alias` binds the export as the alias, so one export
+# may be bound under several names; both forms of a named import bind alike.
+
+import assertEq, Suite, Test, test from '/std/testing'
+import a, a as again, a as first, b as second, Point as P from './imports-lib'
+
+fn sum() -> Int: first() + a() + again()
+
+fn moved(p: P) -> Int: p.x + second()
+
+@Suite{"an import renaming a name"}
+fn suite() -> Array<Test>: [
+  test("binds the alias to the export, under several names", fn(): assertEq(sum(), 3))
+  test(
+    "binds a renamed type and function"
+    fn(): assertEq(moved(P{x: 5}), 7)
+  )
+]

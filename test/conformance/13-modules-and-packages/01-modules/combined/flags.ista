@@ -1,0 +1,3 @@
+# A function under the prelude name `op_add`, for a type the prelude adds nothing for.
+
+fn op_add(left: Bool, right: Bool) -> Bool: left or right

@@ -1,0 +1,5 @@
+# A second module the import tests of §13.1 import, sharing `b` and `c` with imports-lib.
+
+fn b() -> Int: 3
+
+fn c() -> Int: 4

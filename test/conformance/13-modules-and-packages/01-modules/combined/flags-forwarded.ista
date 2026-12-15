@@ -1,0 +1,3 @@
+# Forwards `flags.ista`'s functions, so the same `op_add` has two paths.
+
+export * from './flags'

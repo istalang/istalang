@@ -1,0 +1,3 @@
+# One of `picks.ista`'s three `pick`s, indistinguishable from one.ista's.
+
+fn two(n: Int) -> Int: n
