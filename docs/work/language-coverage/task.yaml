@@ -1,0 +1,55 @@
+phases:
+  - id: p1a
+    title: Conformance format and runner
+    worktree: own
+  - id: p1b
+    title: Test speed
+    worktree: own
+  - id: p2
+    title: Combination engine
+    needs: [p1a, p1b]
+    worktree: own
+  - id: p3a
+    title: Lexical structure, literals, types (ch 02–04)
+    needs: [p1a, p1b]
+    worktree: own
+  - id: p3b
+    title: Declarations and functions (ch 05–06)
+    needs: [p1a, p1b]
+    worktree: own
+  - id: p3c
+    title: References and lifetimes (ch 07, 16)
+    needs: [p1a, p1b]
+    worktree: own
+  - id: p3d
+    title: Generics and traits (ch 08)
+    needs: [p1a, p1b]
+    worktree: own
+  - id: p3e
+    title: Marks and concurrency (ch 09, 15)
+    needs: [p1a, p1b]
+    worktree: own
+  - id: p3f
+    title: Expressions and control flow (ch 10–11)
+    needs: [p1a, p1b]
+    worktree: own
+  - id: p3g
+    title: Errors and modules (ch 12–13)
+    needs: [p1a, p1b]
+    worktree: own
+  - id: p3h
+    title: Persistence, host and testing (ch 14, 17, 18)
+    needs: [p1a, p1b]
+    worktree: own
+  - id: p3i
+    title: Standard library (ch 19)
+    needs: [p1a, p1b]
+    worktree: own
+  - id: p4a
+    title: Run-level combinations
+    needs: [p2]
+    worktree: own
+  - id: p4b
+    title: Checker-level equivalences
+    needs: [p2]
+    worktree: own
