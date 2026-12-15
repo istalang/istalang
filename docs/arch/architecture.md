@@ -409,8 +409,7 @@ src/
       live-runs/        the live runs a host's starts are running (index.ts); open-runtimes.ts (the runtimes live code
                           opens: resuming the store, serving jobs)
       boundary/         values crossing to the host: host-natives.ts (host externs, against JSON, as natives, and the filling
-                          of a host's futures), starts.ts (a start by key, its arguments from JSON),
-                          extern-signatures.ts (one name, one type across deploys)
+                          of a host's futures), starts.ts (a start by key, its arguments from JSON)
     run/                one Run per instance (run.ts): the program's code instantiated over it, its objects (objects/: a
                         reference and its lend, a path's steps, steps.ts); externs.ts
                         and run-primitives.ts (each extern bound to its native, with its capabilities; the run's own

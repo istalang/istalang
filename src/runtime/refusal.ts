@@ -15,7 +15,6 @@ type RefusalReason =
   | 'unfitJson'
   | 'notPanicked'
   | 'reservedName'
-  | 'externChanged'
   | 'notStartable'
   | 'unknownInstance'
   | 'unknownDefinition'
