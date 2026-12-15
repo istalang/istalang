@@ -211,6 +211,61 @@ describe('what an interface tells a host', () => {
   });
 });
 
+describe("a constant's value is its codecs' JSON, to the last digit and tag", () => {
+  const files = {
+    'main.ista': `import JsonBigInt from '/std/json'
+
+struct Plain:
+  count: Int
+  big: Int @JsonBigInt
+
+struct Wired:
+  count: Int
+  big: Int @JsonBigInt
+  run: fn(Int) -> Int
+
+fn other() -> Int: 0
+fn step(n: Int) -> Int: n
+
+const plain = Plain{count: 9007199254740993, big: 9007199254740993}
+const wired = Wired{count: 9007199254740993, big: 9007199254740993, run: step}
+`,
+  };
+
+  /** The text `--interface` wrote for `--const name`, whose JSON `value` is its last property. */
+  async function writtenText(name: string): Promise<string> {
+    const root = project(files);
+    const run = await ista(
+      root,
+      'build',
+      'main.ista',
+      '--out',
+      join(root, 'out.mjs'),
+      '--interface',
+      join(root, 'interface.json'),
+      '--start',
+      'other',
+      '--const',
+      name,
+    );
+    expect(run.err).toBe('');
+    return readFileSync(join(root, 'interface.json'), 'utf8');
+  }
+
+  it('keeps an Int wider than a double exactly', async () => {
+    expect(await writtenText('plain')).toContain('"count":9007199254740993');
+  });
+
+  it('keeps an Int wider than a double exactly beside a function', async () => {
+    expect(await writtenText('wired')).toContain('"count":9007199254740993');
+  });
+
+  it('writes a @JsonBigInt field as its digits, beside a function as without one', async () => {
+    expect(await writtenText('plain')).toContain('"big":"9007199254740993"');
+    expect(await writtenText('wired')).toContain('"big":"9007199254740993"');
+  });
+});
+
 /**
  * Boundary types of every form a schema writes: each start echoes what it reads. A type crossing
  * as text, such as a `Duration`, reads only its own text, which a schema of a string doesn't
