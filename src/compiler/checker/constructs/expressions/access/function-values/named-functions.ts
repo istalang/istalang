@@ -170,13 +170,11 @@ function valueTypeOf(
   placed: (declared: Type) => Type,
   mark: Type,
 ): FunctionType {
-  const pack = signature.parameters.find((slot) => slot.rest?.kind === 'pack');
   return namedFunctionType({
     mark,
     parameters: signature.parameters
-      .filter((slot, index) => slot !== pack && binding[index]?.kind === 'argument')
-      .map((slot) => ({ type: placed(slot.type), passing: slot.passing })),
-    pack: pack === undefined ? undefined : placed(pack.type),
+      .filter((slot, index) => slot.rest?.kind === 'pack' || binding[index]?.kind === 'argument')
+      .map((slot) => ({ type: placed(slot.type), passing: slot.passing, rest: slot.rest })),
     result: placed(signature.result()),
   });
 }

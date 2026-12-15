@@ -82,7 +82,7 @@ describe("each form's values (Rule 1)", () => {
   it('puts a type parameter below only what every instantiation is below', () => {
     expect(below('T', 'T | Int')).toBe('yes');
     expect(below('T', 'Int')).toBe('no');
-    expect(below('U', 'any(Show)')).toBe('yes');
+    expect(below('U', 'any(Show)')).toBe('no');
     expect(below('T & Int', 'T')).toBe('yes');
     expect(below('T & Int', 'Int')).toBe('yes');
     expect(empty('T')).toBe('no');

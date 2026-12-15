@@ -42,13 +42,37 @@ interface FunctionParts extends WrittenThrough {
   readonly result: Type;
 }
 
+/** A parameter a function named as a value takes, with what a rest one collects into. */
+export interface NamedParameter {
+  readonly type: Type;
+  readonly passing: ParameterSlot['passing'];
+  readonly rest?: RestSlot | undefined;
+}
+
 /**
  * The type of a function named as a value (§6.4): a closure that captures nothing, so sendable,
- * of its code's mark, taking the parameters given and giving what its call gives. The one rule a
- * name checked as a value and `typeof` read it by.
+ * of its code's mark, taking `parameters`, a pack's rest last, and giving what its call gives. The
+ * one rule a name checked as a value and `typeof` read it by.
  */
-export function namedFunctionType(parts: Omit<FunctionParts, 'send'>): FunctionType {
-  return functionType({ send: sendableSend, ...parts });
+export function namedFunctionType({
+  mark,
+  parameters,
+  result,
+}: {
+  readonly mark: Type;
+  readonly parameters: readonly NamedParameter[];
+  readonly result: Type;
+}): FunctionType {
+  const pack = parameters.find((parameter) => parameter.rest?.kind === 'pack');
+  return functionType({
+    send: sendableSend,
+    mark,
+    parameters: parameters
+      .filter((parameter) => parameter !== pack)
+      .map(({ type, passing }) => ({ type, passing })),
+    pack: pack?.type,
+    result,
+  });
 }
 
 /**

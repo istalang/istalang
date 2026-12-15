@@ -118,7 +118,7 @@ export function patternCoverOf(covering: Covering, of: Type, node: TypeNode): Co
  */
 function namedCover(covering: Covering, node: NamedType, of: Type): Covered {
   const { checker } = covering;
-  const { entity, members } = namedPathOf(checker.bindings, covering.module, node);
+  const { entity, members } = namedPathOf(checker.bindings, covering.module, node.path);
   if (entity === undefined) {
     return covered(covering.resolve(node));
   }

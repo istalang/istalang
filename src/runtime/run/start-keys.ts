@@ -1,5 +1,5 @@
 /**
- * Which start a function value is (`runtime.keyOf`, §19.2): the key of the start whose target runs
+ * Which start a function value is (`runtime.keyOf`, §19.2): the key (§17.3) of the start whose target runs
  * the same body, read off the value, never off its static type, so a function stored in a field of
  * a wider function type keeps its identity.
  *

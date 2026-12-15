@@ -20,8 +20,8 @@ import {
 } from '../../../surface/calls/call-sites.ts';
 import { memberUnionOf } from '../../../types/conditions/reading/guarantees.ts';
 import { misfitOf } from '../../../types/fitting/fit/index.ts';
+import { memberMismatch } from '../../../types/fitting/member-arguments.ts';
 import { isPlaceholder } from '../../../types/inference/variables.ts';
-import { unaliased } from '../../../types/parts/spellings.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { argumentListText } from '../../applying/argument-fit.ts';
@@ -208,7 +208,14 @@ function explainMisfits(
     const argument = request.arguments[index];
     const found = argument?.literal ?? argument?.type;
     if (argument !== undefined && memberOf !== undefined && found !== undefined) {
-      context.report(noMemberReport(argument.node.span, { expected, union: memberOf, found }));
+      context.report(
+        memberMismatch(argument.node.span, {
+          parameter: typeText(expected),
+          union: memberOf,
+          found,
+          several: false,
+        }),
+      );
     } else if (argument !== undefined) {
       explainMisfit(context, argument, expected);
     }
@@ -237,32 +244,6 @@ function explainMisfit(context: BodyContext, argument: WrittenArgument, expected
   }
 }
 
-/**
- * The report that an argument gave a member parameter `expected` (`K in U`) none of the members
- * of `union`, `U` as the call settled it, which it names spelled and listed: `keyof(Balance)` as
- * `"days" | "person"`, or keys not known yet (§8.1); `found` is the argument's type as written, a
- * literal's own.
- */
-function noMemberReport(
-  at: AnchoredSpan,
-  {
-    expected,
-    union,
-    found,
-  }: { readonly expected: Type; readonly union: Type; readonly found: Type },
-): Diagnostic<AnchoredSpan> {
-  const spelled = typeText(union);
-  const members = unaliased(union);
-  // Keys of a struct not known yet are opaque (§5.2): no list says which they are.
-  const listed = members.kind === 'keys' ? "keys this call doesn't know yet" : typeText(members);
-  return checkerDiagnostics.noMemberArgument(
-    at,
-    typeText(expected),
-    spelled === listed ? spelled : `${spelled}, ${listed}`,
-    typeText(found),
-  );
-}
-
 /** The report that an argument gave a member parameter several members of its union (§8.1). */
 function severalMembersReport(
   context: BodyContext,
@@ -270,11 +251,10 @@ function severalMembersReport(
   { index, parameter, found }: Extract<Inapplicability, { kind: 'severalMembers' }>,
 ): Diagnostic<AnchoredSpan> {
   const at = request.arguments[index]?.node.span ?? request.site.span;
-  const union = memberUnionOf(context.checker.conditionOf(parameter));
-  return checkerDiagnostics.severalMembersArgument(
-    at,
-    parameter.name.text,
-    union === undefined ? '_' : typeText(union),
-    typeText(found),
-  );
+  return memberMismatch(at, {
+    parameter: parameter.name.text,
+    union: memberUnionOf(context.checker.conditionOf(parameter)),
+    found,
+    several: true,
+  });
 }

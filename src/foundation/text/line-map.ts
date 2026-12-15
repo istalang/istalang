@@ -18,7 +18,8 @@ import { lastIndexAtMost } from '../structures/sorted.ts';
 import type { SourceText } from './source-text.ts';
 import type { Span } from './span.ts';
 
-interface Position {
+/** A zero-based line and column. */
+export interface Position {
   readonly line: number;
   readonly column: number;
 }

@@ -9,9 +9,10 @@
  * - A tuple splits by the textbook product rule; nominal and function values are their own types'
  *   down-sets (a value has one type, and is of every type above it); an `any` type holds what meets
  *   it and is covered by no concrete type; a type parameter reads as its bound when positive and
- *   as `Never` when negative, its traits only against a negative `any` type or beside a member
- *   parameter: a union meets a trait through a function of its own (§8.2), so a `T: C` may hold
- *   values of a type meeting no `C`, `none` of a `String?` meeting `Default`.
+ *   as `Never` when negative, its traits only beside a member parameter, another open atom's
+ *   against a negative `any` type too: a union meets a trait through a function of its own (§8.2),
+ *   so a `T: C` may hold values of a type meeting no `C`, `none` of a `String?` meeting `Default`,
+ *   and is inside no `any(C)`.
  */
 
 import {
@@ -144,12 +145,16 @@ export class NaiveTwin {
     if (pos.some((atom) => open(atom) && neg.some((other) => keyOf(other) === keyOf(atom)))) {
       return true;
     }
-    const traitsCount =
-      neg.some((atom) => atom.kind === 'any') ||
-      pos.some(
-        (atom) => atom.kind === 'parameter' && unionStoodFor(atom, this.#rules) !== undefined,
+    const traitsCount = pos.some(
+      (atom) => atom.kind === 'parameter' && unionStoodFor(atom, this.#rules) !== undefined,
+    );
+    const negativeAny = neg.some((atom) => atom.kind === 'any');
+    const bounds = pos
+      .filter(open)
+      .flatMap(
+        (atom) =>
+          this.#boundOf(atom, traitsCount || (negativeAny && atom.kind !== 'parameter')) ?? [],
       );
-    const bounds = pos.filter(open).flatMap((atom) => this.#boundOf(atom, traitsCount) ?? []);
     if (bounds.length > 0) {
       return this.empty(
         [...pos.filter((atom) => !open(atom)), ...bounds],

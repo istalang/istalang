@@ -2,8 +2,9 @@
  * The checks a use notes for its module, run once the module is checked
  * (types/written/resolve-type.ts explains why later, and why every check is noted by then): the
  * arguments given for type parameters' conditions (§8.1), the type `match`es an instantiation
- * reaches, which must all reduce (reduction-requirements.ts), and the witnesses sought there
- * (unowned-witnesses.ts). The conditions themselves are resolved in
+ * reaches, which must all reduce (reduction-requirements.ts), and the entries into `any` types it
+ * reaches, which must all still fit (any-entries.ts), both noted as one `instantiates` check of
+ * the instantiation, and the witnesses sought there (unowned-witnesses.ts). The conditions themselves are resolved in
  * constructs/declarations/conditions/.
  *
  * A check is noted in the entry that resolved the arguments, so the module's check finds each
@@ -27,6 +28,7 @@ import type {
   NotedCheck,
 } from '../../../contexts/context.ts';
 import { type UseSite, useSite } from '../../../contexts/use-site.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
   argumentWitnesses,
   parameterBounds,
@@ -34,7 +36,9 @@ import {
 import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goals.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
 import type { Substitution } from '../../../types/parts/substitution.ts';
+import { typeText } from '../../../types/text/type-text.ts';
 import { traitBoundSubstitution } from '../../../types/traits/trait-bounds/index.ts';
+import { AnyEntries } from './any-entries.ts';
 import { failureDiagnostic, ReductionRequirements } from './reduction-requirements.ts';
 import { UnownedWitnesses } from './unowned-witnesses.ts';
 
@@ -43,11 +47,13 @@ export class NotedChecks {
   /** Each check by `checkKey`, run with the note that asked for it. */
   readonly #checks: EntryTable<CheckerNote, string, void, CheckNote>;
   readonly #requirements: ReductionRequirements;
+  readonly #anyEntries: AnyEntries;
   readonly #unownedWitnesses: UnownedWitnesses;
 
   constructor(checker: CheckerContext) {
     this.#checker = checker;
     this.#requirements = new ReductionRequirements(checker);
+    this.#anyEntries = new AnyEntries(checker);
     this.#unownedWitnesses = new UnownedWitnesses(checker);
     this.#checks = checker.entries.table({
       name: 'noted checks',
@@ -96,6 +102,7 @@ export class NotedChecks {
       module,
       site: useSite(checker, module, check.at),
       requirements: this.#requirements,
+      anyEntries: this.#anyEntries,
       unownedWitnesses: this.#unownedWitnesses,
     };
     handlerOf(checkRuns, check)(checking, check);
@@ -108,6 +115,7 @@ interface Checking {
   readonly module: ModuleId;
   readonly site: UseSite;
   readonly requirements: ReductionRequirements;
+  readonly anyEntries: AnyEntries;
   readonly unownedWitnesses: UnownedWitnesses;
 }
 
@@ -123,10 +131,22 @@ const checkRuns: Handlers<Checking, NotedCheck, [], void> = {
       );
     }
   },
-  reduces: ({ checker, site, requirements }, { declaration, typeArguments }) => {
+  instantiates: ({ checker, site, requirements, anyEntries }, { declaration, typeArguments }) => {
     const failure = requirements.failure(declaration, typeArguments);
     if (failure !== undefined) {
       site.report((at) => failureDiagnostic(checker.typeMatches, at, failure));
+      return;
+    }
+    const misfit = anyEntries.misfit(declaration, typeArguments);
+    if (misfit !== undefined) {
+      site.report((at) =>
+        checkerDiagnostics.memberOutsideAny(
+          at,
+          misfit.function,
+          typeText(misfit.from),
+          typeText(misfit.to),
+        ),
+      );
     }
   },
   witness: ({ module, site, unownedWitnesses }, check) =>
@@ -147,7 +167,7 @@ const checkedBy: Handlers<
   { readonly checked: Checked; readonly typeArguments: Substitution }
 > = {
   meets: (_, { parameter, typeArguments }) => ({ checked: parameter, typeArguments }),
-  reduces: (_, { declaration, typeArguments }) => ({ checked: declaration, typeArguments }),
+  instantiates: (_, { declaration, typeArguments }) => ({ checked: declaration, typeArguments }),
   witness: (_, { required, traitBound, type }) => ({
     checked: required,
     typeArguments: traitBoundSubstitution(traitBound, type),

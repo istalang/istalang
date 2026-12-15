@@ -180,12 +180,13 @@ The host derives its manifest, install form, table schemas and the reach an admi
 without a second Istalang front end. `ista build … --interface <file> [--const <name>]…` writes, from the same
 compilation as the module beside it:
 
-- **starts**: key, mark, async, each parameter's and the result's type (structured) and JSON Schema, location,
+- **starts**: key, mark, async, each parameter's and the result's type (structured) and JSON Schema (a parameter's
+  as its codec reads it, the result's as its codec writes it), location,
   and **reach**: the host externs, extern constants included, each start can reach;
 - **externs**: key, kind, module, type and JSON Schema, location;
 - **packages**: each mount's package name and version;
 - **types**: the JSON Schema of every named type mentioned, type arguments included (`Table<Balance>` is
-  `{_key}` as JSON; the host reads `Balance`'s columns here);
+  `{_key}` as JSON; the host reads `Balance`'s columns here), as read and as written;
 - **constants**: each `--const`'s value as §17.4 JSON, every function in it written as its start key (`keyOf`'s
   answer; a function with none fails the build), with the source location of each JSON path.
 

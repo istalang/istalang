@@ -5,10 +5,11 @@
  * the text the leaves' program's run wrote (constant-leaves.ts), read exactly, so an `Int` beyond a
  * double's range keeps every digit.
  *
- * - An extern is listed when the Definition holds it, which is when some start reaches it; a
- *   start's reach is the host externs its entries reach, at any depth (definition/analysis/reached.ts).
+ * - An extern is listed when the optimized Definition holds it, which is when some start reaches
+ *   it; a start's reach is the host externs its entries reach, at any depth
+ *   (definition/analysis/reached.ts), both read off that one Definition.
  * - A hole is filled by its leaf, which the run wrote in the order the leaves were given.
- * - Every object's keys are sorted, as every codec writes them (§17.4).
+ * - An object's keys need no sorting here: the format's codec writes every object canonically.
  */
 
 import { reachedFromStarts } from '../../../../../definition/analysis/reached.ts';
@@ -24,8 +25,12 @@ import { compareOrdered } from '../../../../../foundation/language/values/order.
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { PackageIdentity } from '../../../../program/program.ts';
 import type { ConstantLeaf, ExportedJson } from './constant-export.ts';
-import { hostExternKeys } from './describe.ts';
-import type { DescribedAnnotation, DescribedInterface, DescribedProblem } from './description.ts';
+import {
+  type DescribedAnnotation,
+  type DescribedInterface,
+  type DescribedProblem,
+  hostExternKeys,
+} from './description.ts';
 
 /** A program's interface, or the problems that keep the build from writing one. */
 export type InterfaceOutcome =
@@ -55,6 +60,7 @@ export function assembledInterface(
   const fill = (json: ExportedJson) => filled(json, byLeaf);
   const annotated = (annotations: readonly DescribedAnnotation[]): InterfaceAnnotation[] =>
     annotations.map(({ type, json }) => ({ type, value: fill(json) }));
+  // What the optimized module holds, the one input every extern listed and every reach reads.
   const held = hostExternKeys(definition);
   return {
     kind: 'written',
@@ -66,10 +72,12 @@ export function assembledInterface(
         ...start,
         reaches: reachedExterns(definition, start.key, held),
       })),
-      externs: described.externs.map((extern) => ({
-        ...extern,
-        annotations: annotated(extern.annotations),
-      })),
+      externs: described.externs
+        .filter(({ key }) => held.has(key))
+        .map((extern) => ({
+          ...extern,
+          annotations: annotated(extern.annotations),
+        })),
       constants: Object.fromEntries(
         described.constants.map(({ key, json, annotations, locations }) => [
           key,
@@ -80,7 +88,7 @@ export function assembledInterface(
   };
 }
 
-/** `json` with each leaf's hole filled by what its codec wrote, every object's keys sorted. */
+/** `json` with each leaf's hole filled by what its codec wrote. */
 function filled(
   json: ExportedJson,
   leaves: ReadonlyMap<ConstantLeaf, JsonValue | undefined>,
@@ -97,11 +105,7 @@ function filled(
     case 'array':
       return json.items.map((item) => filled(item, leaves));
     case 'object':
-      return Object.fromEntries(
-        [...json.entries]
-          .sort(([a], [b]) => compareOrdered(a, b))
-          .map(([key, value]) => [key, filled(value, leaves)]),
-      );
+      return Object.fromEntries(json.entries.map(([key, value]) => [key, filled(value, leaves)]));
     default: {
       const unhandled: never = json;
       return unhandled;

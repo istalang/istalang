@@ -198,7 +198,7 @@ describe('member parameters (§8.1)', () => {
     [
       'a literal outside the union',
       'describe("other")',
-      [checkerDiagnostics.noMemberArgument.code],
+      [checkerDiagnostics.notMemberArgument.code],
     ],
     [
       'a value of several members',
@@ -225,12 +225,12 @@ describe('member parameters (§8.1)', () => {
     [
       "names the keys a struct's settle to, and the literal as written",
       'fn use(t: Table<Balance>) -> Int: t.eq("persn", "u1")',
-      `'K' stands for one member of keyof(Balance), "days" | "person", and "persn" is none of them (§8.1).`,
+      `'K' stands for one member of keyof(Balance), "days" | "person", which "persn" isn't (§8.1).`,
     ],
     [
       'says when the keys are not known yet',
       'fn use<R: { [_]: Encodable }>(t: Table<R>) -> Int: t.eq("person", 1)',
-      `'K' stands for one member of keyof(R), keys this call doesn't know yet, and "person" is none of them (§8.1).`,
+      `'K' stands for one member of keyof(R), keys this call doesn't know yet, which "person" isn't (§8.1).`,
     ],
   ])('an argument outside the union %s', (_case, use, message) => {
     const keyed = [

@@ -33,6 +33,7 @@ import type { ProgramDebug } from '../../../codegen/program-debug.ts';
 import type { RunTables } from '../../../definition/tables/run-tables.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { positionIn } from '../../../foundation/text/line-map.ts';
+import { locationText } from '../../../foundation/text/locations.ts';
 import { exhaustsStack, panicOf, wholeStack } from '../../natives/panic.ts';
 
 /** A stack frame's location: where it is, then its line and column. */
@@ -204,6 +205,5 @@ function locationOf({ tables, debug }: Traced, module: number, offset: number | 
   if (offset === undefined || lineStarts === undefined) {
     return id;
   }
-  const { line, column } = positionIn(lineStarts, offset);
-  return `${id}:${line + 1}:${column + 1}`;
+  return locationText(id, positionIn(lineStarts, offset));
 }

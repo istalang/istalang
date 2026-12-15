@@ -13,6 +13,10 @@
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { Checker } from '../../../check.ts';
 import type { FitStep } from '../../../surface/body/checked-fit.ts';
+import {
+  instantiatedPairs,
+  type TypePair,
+} from '../../../surface/body/instantiated-conversions.ts';
 import { numericType } from '../../../surface/declared/literal-forms.ts';
 import { isExact } from '../../../types/fitting/fit/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
@@ -33,13 +37,12 @@ export function instantiatedFits(
   if (fit.conversion.kind === 'numeric') {
     const made = numericType(fit.conversion.value);
     const built = { from: found, to: made, fit: { conversion: fit.conversion } };
-    const into = stepInto(made, expected, fitOf);
+    const into = stepInto({ from: made, to: expected }, fitOf);
     return isExact(into.fit) ? [built] : [built, into];
   }
-  const member = fit.into?.member;
-  const reached = member === undefined ? found : concrete(member);
-  const steps = member === undefined ? [] : [stepInto(found, reached, fitOf)];
-  const into = stepInto(reached, expected, fitOf);
+  const pairs = instantiatedPairs({ from, to, member: fit.into?.member }, concrete);
+  const steps = pairs.intoMember === undefined ? [] : [stepInto(pairs.intoMember, fitOf)];
+  const into = stepInto(pairs.into, fitOf);
   const kept = fit.into === undefined ? into : intoUnionAlways(into);
   return [...steps, kept].filter((step) => !isExact(step.fit));
 }
@@ -57,7 +60,7 @@ function intoUnionAlways(step: FitStep): FitStep {
 }
 
 /** The step of a value of `from` into `to`, which the generic body's check makes sure exists. */
-function stepInto(from: Type, to: Type, fitOf: Checker['fitOf']): FitStep {
+function stepInto({ from, to }: TypePair, fitOf: Checker['fitOf']): FitStep {
   const fit =
     fitOf(from, to) ??
     unreachable(`${typeText(from)} fits ${typeText(to)}, as its generic body was checked.`);
