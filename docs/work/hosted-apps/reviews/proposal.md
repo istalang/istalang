@@ -209,3 +209,75 @@ key, and the loss of the extern registry.
 - **Determinism is assumed past where it holds.** Effect keys, job re-runs and fuel are reasoned about as if all
   code were segment code. Jobs and natives are where it isn't (findings 3, 7, 10). The proposal should say, once,
   which code is deterministic, and derive each key and budget rule from that.
+
+---
+
+# Re-review at 68aeee381
+
+REVIEW: plan (proposal 26 and its edits to proposals 9 and 10, at HEAD)
+VERDICT: approve with debt
+
+This is a second opinion, not an instruction. Check each point yourself and decide on your own.
+
+## Findings 1–13
+
+| # | Status | How |
+|---|---|---|
+| 1 | fixed | Field-path keys are dropped and listed under *Rejected*. `keyOf` covers only what §17.3 already keys. The export refuses an unkeyed function part at build time. |
+| 2 | fixed | A *Spec changes* section now lists §2.2 through §19.2. "Extends" now names the bug-fix exceptions. |
+| 3 | fixed | The key is stated as a *position*. Hosts de-duplicate by the key, the extern key and the arguments. Live runs outside a context carry no key. |
+| 4 | fixed | Proposal 10 owns release choice. A host call is new work, so it runs on the newest release. P26 § Interplay only references this. Before proposal 10, a call through another program is refused. |
+| 5 | fixed | Proposal 10's identity rule is reverted. |
+| 6 | fixed | The sample is `program.activate`, with `call.id` shown. |
+| 7 | fixed | The activation waits for host futures until nothing is pending or the host aborts (`signal`). Jobs still owed show in the waypoints. |
+| 8 | fixed | The host leases one activation per context, and the activation's commits reach the store together at its end. |
+| 9 | fixed | The result has a `wake` field listing the contexts to wake. |
+| 10 | partly | Natives cost in proportion to size, but with an exemption (R1 below). |
+| 11 | fixed | The rejection now gives its real reason. |
+| 12 | fixed | `typeof` is described as "like TypeScript's … but never narrowed". |
+| 13 | fixed | A call makes a missing context only with `create`. |
+
+## Remaining
+
+### R1. medium · The fuel exemption for natives leaves time unbounded by fuel
+
+- **Where:** §9 (and design.md §6) charges in proportion to size only natives whose work grows "rather than with a
+  value already built under fuel".
+- **Failure scenario:**
+  - Build one array of 10⁶ items, paying about 10⁶ units.
+  - Loop 10⁴ times calling an O(n) native on it: sort, join, `contains`, or a structural copy.
+  - That costs about 10⁴ units for about 10¹⁰ work.
+  - Fuel then bounds time only as fuel × the largest value, so the guarantee depends on the host's heap cap, not
+    the budget.
+- **Simpler and robust:** one rule with no exemption: *a native costs units in proportion to the elements it walks
+  or makes*, declared beside it. The "already built" clause is the only part that needs judging per native. Drop
+  it.
+- **Fix in:** P6's spec edit (§9 and design.md §6).
+
+### R2. low · `wake` means two things (no punning)
+
+- §1 uses `wake` both for the result field ("contexts whose watchers…") and for the host operation ("`wake`
+  becomes an activation without a call").
+- Rename the field, for example `watchersToWake` or `wakeContexts`.
+- **Fix in:** P3.
+
+### R3. low · "A host call is what `rt.call` already does" is no longer exact
+
+- `rt.call` always makes a missing context (§17.1). A host call does so only with `create`.
+- Say "as `rt.call`, except that it makes a missing context only when it says `create`".
+- **Fix in:** P3's §17.3 edit.
+
+R1–R3 are one sentence each. They're filed against the phases that write those spec sections (P6 for R1, P3 for R2
+and R3) and need no new round of this review.
+
+## ROOT CAUSES
+
+The causes from the first review are addressed:
+
+- the workaround kept after its cause was removed;
+- no home for spec changes;
+- release choice written in two proposals;
+- determinism assumed past where it holds.
+
+R1 is the last trace of the determinism issue: a cost rule with a judgement-based exception where one uniform rule
+would hold.
