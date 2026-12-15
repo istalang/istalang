@@ -1,0 +1,7 @@
+# Argument-dependent lookup looks in the argument's type's own module (§13.1): an operator a third
+# module declares isn't found unless imported.
+
+import Money from './bare-money'
+
+fn doubled(a: Money) -> Money: a + a
+#~^ 5016 `a + a`

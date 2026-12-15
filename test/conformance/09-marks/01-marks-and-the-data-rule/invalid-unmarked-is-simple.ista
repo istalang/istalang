@@ -1,0 +1,48 @@
+# Unmarked is simple (§9.1): an unmarked function is simple whatever its signature or body, so a
+# timer, of a kind, is refused in it, and so is a wait on a future of a kind. An unmarked `async fn`,
+# whose future would have no kind, is an error, and so is an unmarked `async fn` type; a written
+# `Future<T>` names no kind. Only a lambda infers its mark: a local function is of its written one.
+
+import * as time from '/std/time'
+
+extern live struct Socket
+
+async fn two(x: Int) -> Int: x * 2
+#~^ 5612 `two`
+fn runsUnkinded(f: async fn() -> Int): ()
+#~^ 5612 `async fn() -> Int`
+type Later = async fn() -> Int
+#~^ 5612 `async fn() -> Int`
+fn unkindedLambda():
+  const f = async fn() -> Int: 1
+  #~^ 5612 `async fn() -> Int: 1`
+  const pending = f()
+
+fn futureOfNoKind(x: Future<Int>): ()
+#~^ 5020 `Future<Int>`
+
+fn makesTimer(): _ = time.delay(1s)
+#~^ 5613 `time.delay(1s)`
+
+K fn make<K in Persistence>() -> Future<Int, K>: panic("x")
+fn pollsIsta() -> Bool:
+  select:
+    case make<Ista>(): true
+    #~^ 5606 `make<Ista>()` #~^ 5609 `make<Ista>()` #~^ 5611 `make<Ista>()`
+    else: false
+
+shared struct Box { run: fn() -> Unit }
+ista fn makeBox(flag: Shared<Bool>) -> Box:
+  fn note(): flag->value = true
+  new Box{run: note}
+
+shared struct LaterBox { run: fn() -> Future<Int, Ista> }
+ista async fn x() -> Int: 1
+ista fn makeLater() -> LaterBox: new LaterBox{run: fn(): x()}
+#~^ 5609 `fn(): x()` #~^ 5606 `x()`
+
+live fn close(self: Socket): ()
+fn closer() -> live fn(Socket) -> Unit: fn(s: Socket): s.close()
+
+fn log(n: Int): ()
+fn defersSimple(n: Int): const cleanup = onExit log(n)

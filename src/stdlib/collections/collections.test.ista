@@ -95,3 +95,17 @@ fn weakMap() -> Array<Test>: [
     assertEq(await spawnCrashingEveryAwait(evictedAcrossSnapshots).result(), Ok("evicted"))
   })
 ]
+
+@Suite{"collections › a WeakMap is shared"}
+fn shared() -> Array<Test>: [
+  test("is one map through every holder, includes and in testing for a key alike", fn(): {
+    const map: Boxes = WeakMap.create()
+    const alias = map
+    const key = Inbox.create<Int>()
+    const other = Inbox.create<Int>()
+    alias.set(key, Inbox.create<Int>())
+    assert(map.has(key) and map.includes(key) and key in map)
+    assert(not map.includes(other) and other not in map)
+    assert(alias.delete(key) and not map.has(key))
+  })
+]

@@ -1,0 +1,19 @@
+# A host's live handle (§17.2): an `extern live struct` is live data, so an extern giving one is
+# marked live by the data rule; it isn't sendable, so it crosses from its host only as a disposable
+# host type, which a `dispose` beside it makes it, and a live handle without one never crosses.
+
+extern live struct Socket
+
+extern live fn closeSocket(socket: Socket)
+
+live fn dispose(self: Socket): closeSocket(self)
+
+extern live fn liveSocketOf(name: String) -> Socket
+
+extern fn socketOf(name: String) -> Socket
+#~^ 5609 `Socket`
+
+extern live struct Plain
+
+extern live fn plainOf(name: String) -> Plain
+#~^ 5101 `Plain`

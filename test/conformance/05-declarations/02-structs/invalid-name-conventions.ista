@@ -1,0 +1,17 @@
+# Types are PascalCase (§4.1); functions, variables and fields camelCase, a function also one of
+# the exact `op_` names (§5.2): a name breaking its convention is a compile error.
+
+struct point { x: Int }
+#~^ 4012 `point`
+
+struct Line { Start: Int }
+#~^ 4013 `Start`
+
+fn Measure() -> Int: 1
+#~^ 4013 `Measure`
+
+fn op_plus(a: Int, b: Int) -> Int: a
+#~^ 4013 `op_plus`
+
+const Limit = 1
+#~^ 4013 `Limit`

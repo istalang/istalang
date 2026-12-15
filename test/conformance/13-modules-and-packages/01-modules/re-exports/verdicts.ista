@@ -1,0 +1,3 @@
+# An enum, forwarded by `verdicts-forwarded.ista`.
+
+enum Verdict { Approved, Rejected(reason: String) }

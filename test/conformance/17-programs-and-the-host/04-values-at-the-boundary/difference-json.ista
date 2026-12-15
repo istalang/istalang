@@ -1,0 +1,64 @@
+#@ outcome: ["{\"code\":5}","$.code: expected Int - 0, found 0","refused","refused","refused","refused","refused","refused","refused","{\"code\":[0,1]}","{\"code\":[2,0]}","{\"code\":[1,0]}","$.code: expected an integer, found a string","5 6 none 7","8"]
+# A difference crosses as JSON as its left side, and reading one refuses a value of its right side
+# (§17.4, §4.2): a field `code: Int - 0` refuses `0`, and a tuple difference refuses what a tuple on
+# its right side holds, naming the field and what it expected, and reads what none holds. A
+# difference over a type parameter crosses by the codec of the type each instantiation reduces it
+# to, so a type has one codec however it is reached (§8.2).
+
+import * as json, Decodable, Encodable from '/std/json'
+
+struct Plain { code: Int - 0 }
+
+struct Pair { code: (Int, Int) - (0, 0) }
+
+struct PairOrOne { code: (Int, Int) - (0, Int) }
+
+struct Bools { code: (Bool, Bool) - (true, true) }
+
+struct Pairs { code: Array<(Int, Int) - (0, 0)> }
+
+struct MaybePair { code: ((Int, Int) - (0, 0))? }
+
+struct Nested { code: (Int - 0, Int) - (1, 1) }
+
+struct Either { code: (Int, Int) - ((0, 0) | (1, Int)) }
+
+fn read<S: Encodable & Decodable>(text: String) -> String:
+  match json.parse<S>(text):
+    case Ok(s): json.stringify(s)
+    case Err(e): e.message
+
+fn refused<S: Encodable & Decodable>(text: String) -> String:
+  const message = read<S>(text)
+  if message.startsWith("$.code") and ": expected " in message: "refused" else: message
+
+fn written<T: Encodable>(x: T?) -> String:
+  match x:
+    case None: "none"
+    case v: json.stringify(v)
+
+fn writingGeneric() -> String:
+  const absent = none as Int?
+  [written(5), written<Int?>(6), written(absent), json.stringify(7)].join(" ")
+
+fn writingOptional() -> String:
+  const present = 8 as Int?
+  json.stringify(present)
+
+live async fn main() -> Array<String>: [
+  read<Plain>(`{"code":5}`)
+  read<Plain>(`{"code":0}`)
+  refused<Pair>(`{"code":[0,0]}`)
+  refused<PairOrOne>(`{"code":[0,7]}`)
+  refused<Bools>(`{"code":[true,true]}`)
+  refused<Pairs>(`{"code":[[1,2],[0,0]]}`)
+  refused<MaybePair>(`{"code":[0,0]}`)
+  refused<Nested>(`{"code":[1,1]}`)
+  refused<Either>(`{"code":[1,5]}`)
+  read<Pair>(`{"code":[0,1]}`)
+  read<Either>(`{"code":[2,0]}`)
+  read<MaybePair>(`{"code":[1,0]}`)
+  read<Plain>(`{"code":"x"}`)
+  writingGeneric()
+  writingOptional()
+]

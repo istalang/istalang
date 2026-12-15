@@ -1,0 +1,19 @@
+#@ outcome: ["Err: refused","Ok: 8"]
+# An instance that panics with no call waiting to hear it fails the run, while one runtime.isolate
+# terminated was handled, so it fails nothing (§17.3): the run ends with main's outcome, though the
+# instance a context spawned through isolate panicked.
+
+import * as runtime from '/std/runtime'
+
+fn doubled(n: Int) -> Int:
+  if n % 2 == 1: panic("refused")
+  n * 2
+
+ista async fn halved(n: Int) -> String:
+  match await runtime.isolate(fn(): doubled(n)):
+    case Ok(value): "Ok: " + value
+    case Err(error): "Err: " + error.message
+
+live async fn main() -> Array<String>: await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> Array<String>: [await halved(3), await halved(4)]

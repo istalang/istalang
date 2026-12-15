@@ -1,0 +1,15 @@
+# An operator on a type declared in another module finds its function in the type's own module
+# without an import (§13.1).
+
+import assertEq, Suite, Test, test from '/std/testing'
+import Money from './money'
+
+fn doubled(a: Money) -> Int: (a + a).cents
+
+@Suite{"an operator on another module's type"}
+fn suite() -> Array<Test>: [
+  test(
+    "finds its function in the type's own module"
+    fn(): assertEq(doubled(Money{cents: 2}), 4)
+  )
+]

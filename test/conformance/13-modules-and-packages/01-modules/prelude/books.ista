@@ -1,0 +1,5 @@
+# A function `api.ista` re-exports under the prelude name `length`.
+
+struct Book
+
+fn count(self: Book) -> Int: 1
