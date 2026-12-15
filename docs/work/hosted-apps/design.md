@@ -80,7 +80,7 @@ activate(instance: string, options: ActivationOptions): Promise<Activation>   //
 
 interface ActivationOptions {
   call?: { id: string; start: string; arguments: readonly unknown[]; create?: boolean }; // positional JSON, as a start's
-  externs?: ExternBinding; // this entry's binding (default none); HostBinding.externs and RuntimeBinding are removed
+  externs?: HostExterns; // this entry's binding (default none); HostBinding.externs and RuntimeBinding are removed
   now?: bigint;            // overrides the binding's clock for this activation; timers due by it fire
   signal?: AbortSignal;    // the host's abort: stop at the next commit; otherwise host answers are awaited until none is pending
   budget?: Budget;         // §6; wins over the binding's
@@ -100,7 +100,7 @@ type Answer = { call: string } & (
   them from a live caller; `OpenRuntimes.open` takes what to resume; the store-wide extern registry
   (`extern-signatures.ts`, `InstanceStore.readExterns/writeExterns`) is deleted and every host entry that runs code
   (`start`, `activate`, `retry`, `terminate`) runs in a world of its own over the shared store with its
-  `ExternBinding`; `createRuntime` keeps only the deployed programs; `durable-world.ts` (449 lines) is split by concern.
+  `HostExterns`; `createRuntime` keeps only the deployed programs; `durable-world.ts` (449 lines) is split by concern.
 - **Scope:** the activation prefetches the context, the instances it spawned and those it watches into an overlay
   over the synchronous store; opens a runtime over the context and its spawn; runs the program's `_serve` job loop
   in a live run it owns; drives with the existing `runUntil` up to `now`, waiting for host futures jobs await until
@@ -108,10 +108,9 @@ type Answer = { call: string } & (
   one store batch at the end and disposes the runtime; unfinished jobs re-run next activation.
 - **Calls:** `call` without `create` into a missing context is refused; a context made by another program is
   refused. The invocation persists the call id and its start's encoder in the snapshot (snapshot format bump).
-- **Effect keys:** `HostCall` gains `effect: string | undefined`, spelling (context, segment, ordinal) for calls a
-  context's segment makes, the ordinal being the run's existing per-segment draw ordinal generalized to count
-  extern calls too: one counter, named for both (snapshot field included), the key served by an `effects`
-  capability beside `random`. Calls from live runs, jobs included, have none. `HostCall` also gains `program` (the program identity).
+- **Effect keys:** `HostCall` gains `effect: string | undefined`, spelled `<instance>#<n>` for calls a context's segment
+  makes, `n` the instance's sequence number (one counter over its life for random draws and effect keys, snapshot
+  field included), served by an `effects` capability beside `random`. Calls from live runs, jobs included, have none. `HostCall` also gains `program` (the program identity).
 - **§17.2:** "refuses a program whose extern … different type" becomes "a host binds each program's externs"; its
   two statements on extern constants and snapshots become one.
 - **One program identity** for a program deployed from a Definition and from a built module; a built module
@@ -138,7 +137,7 @@ Named types are `{"$ref": "#/$defs/<key>"}`, with `types` given as `$defs`.
   "starts": [{ "key": "…", "runs": "run|context", "mark": "live|ista|null", "async": true,
                "parameters": [{ "name": "params", "type": <KeyType>, "schema": <JSON Schema> }],
                "result": { "type": <KeyType>, "schema": <JSON Schema> },
-               "location": "/pkg/request:41:1", "reaches": ["<extern or constant key>", …] }],
+               "location": "/pkg/request:41:1", "reaches": ["<host extern key>", …] }],
   "externs": [{ "key": "…", "kind": "constant|fn", "mark": "live|null", "async": false, "module": "/pkg/balances",
                 "type": <KeyType>, "schema": <JSON Schema>, "annotations": [ … ], "location": "…" }],
   "constants": { "/pkg/app.app": { "value": <§17.4 JSON, functions as start keys>, "annotations": [ … ],
@@ -175,7 +174,7 @@ interface Budget { fuel?: number; snapshotBytes?: number }   // owned by P6; P3 
   counter lives in the run. A native call costs units in proportion to the elements it walks or makes (one for a
   constant-time native), declared beside each native in its natives table. Exhausted: the panic "A step ran longer than its budget allows." (§12 catalog).
 - Snapshot cap: checked where the snapshot writer already walks the state; exceeding it panics the step.
-- Set through `HostBinding`/start options and `istalang/live`'s start options; whichever of P3 and P6 merges second
+- Set through the runtime's binding, an activation's options and `istalang/live`'s start options (fuel only); whichever of P3 and P6 merges second
   adds `ActivationOptions.budget`'s pass-through. Absent: unlimited.
 - The check's cost is measured with the existing benchmarks; unbudgeted runs pay nothing measurable.
 
@@ -200,7 +199,7 @@ interface Budget { fuel?: number; snapshotBytes?: number }   // owned by P6; P3 
 - `serve`'s `show` receives the current value as `json.Json`.
 - The generator (`generator/generate.ts`, 1133 lines) is split by concern first, in its own commit. Then its input
   is validated against `form-spec.ts`'s own types: the JSON text, embedded verbatim, is type-checked as
-  `const satisfies FormDocument` with the TypeScript compiler API, errors reported at the JSON's line and column
+  `const satisfies FormDocument` with `tsc` (TypeScript 7 has no JS compiler API), errors reported at the JSON's line and column
   (one home for the rules; zod can't express the spec's type-level relations); it writes imports by module path; a cleared number/date field is
   unanswered.
 
