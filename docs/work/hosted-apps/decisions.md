@@ -297,3 +297,11 @@ scope without moving the forms library out of `examples/`; C5 keeps qualificatio
 - **Why:** keeps today's programs; aliases like `Expr<T>` become order-free.
 - **Rejected:** (a) an ambiguity error.
 - **Shows in:** P11a, spec §4.2.
+
+## Merge re-review 4: one ordering of a union's open members
+
+- **Question:** P11a orders a union's open members twice: condition tiers (`meetsCondition`: surely meets, may meet, any) and then bare type parameters last. For `T | Thunk<T>` the second alone decides. Keep the tiers (with a `T | U` example and test where the bound decides), or drop them?
+- **Decided:** drop the tiers and the `TypeRules.meetsCondition` seam (`RootGoals.meets` back to its old signature); keep bare-last; §8.1's example credits the order, not the bound.
+- **Why:** one mechanism for one rule, no conformance search on every open union fit (the hot `T?`), and it is exactly the rule the human chose ((b): a bare type parameter is tried last). `T | U` with two bare parameters is left to written order, as before P11a.
+- **Alternatives:** keep the tiers and justify them with a `T | U` case: more machinery for a shape no program here writes.
+- **Shows in:** `fitting/fit/union-fit.ts`, spec §8.1, `union-fill.test.ts`.
