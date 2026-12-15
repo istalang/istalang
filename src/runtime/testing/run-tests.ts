@@ -179,9 +179,10 @@ function listedOf(definition: Definition, outcome: Value): readonly Listed[] {
   return elementsOf(outcome).map((element) => {
     const field = (name: string) => fieldValueOf(definition.types, element, name);
     const title = field('title');
-    const skipped = field('skipped');
-    const only = field('only');
-    const failing = optionalValueOf(definition.types, field('failing'));
+    const marks = (name: string) => fieldValueOf(definition.types, field('marks'), name);
+    const skipped = marks('skipping');
+    const only = marks('focusing');
+    const failing = optionalValueOf(definition.types, marks('failing'));
     if (
       typeof title !== 'string' ||
       typeof skipped !== 'boolean' ||

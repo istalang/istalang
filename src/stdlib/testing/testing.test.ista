@@ -8,7 +8,7 @@ import * as runtime from '/std/runtime'
 import * as time, Duration, Time from '/std/time'
 import (
   * as testing
-  assert, assertEq, expectPanic, FakeClock, FakeQueue
+  Marks, assert, assertEq, expectPanic, failing, FakeClock, FakeQueue
   FakeReceipts, group, handle, idle, mock, only, Setup, setups
   skip, state, Suite, Test, test, withClock
 ) from '/std/testing'
@@ -38,15 +38,14 @@ ista async fn withFortyOne(body: ista async fn(Int) -> Unit):
 # The title and marks of `entry`, as the runner reads them.
 fn described(entry: Test) -> String:
   match entry:
-    case Case(title, _, skipped, only):
-      marked(title, skipped, only)
-    case Group(title, _, skipped, only):
-      marked(title, skipped, only)
+    case Case(title, _, marks):
+      marked(title, marks)
+    case Group(title, _, marks):
+      marked(title, marks)
 
-fn marked(title: String, skipped: Bool, only: Bool) -> String:
-  title + (if skipped: " skipped" else: "") + (
-    if only: " only" else: ""
-  )
+fn marked(title: String, marks: Marks) -> String:
+  const failing = if marks.failing is String as reason: " failing (" + reason + ")" else: ""
+  title + (if marks.skipping: " skipped" else: "") + (if marks.focusing: " only" else: "") + failing
 
 ista async fn panicsLater() -> Unit:
   await time.delay(Duration{value: 0})
@@ -91,12 +90,14 @@ fn tests() -> Array<Test>: [
   )
   test("hand a setup's environment to a plain body", withFortyOne, fn n: assertEq(n, 41))
   test("hand a setup's environment to an async body", withFortyOne, async fn n: assertEq(n, 41))
-  test("are marked by skip and only, as are groups, each mark kept", fn(): {
+  test("are marked by skip, only and failing, as are groups, each mark kept", fn(): {
     const plain = test("t", fn(): ())
     assertEq(described(plain), "t")
     assertEq(described(skip(plain)), "t skipped")
     assertEq(described(only(plain)), "t only")
     assertEq(described(only(skip(group("g", [plain])))), "g skipped only")
+    assertEq(described(failing("B1", plain)), "t failing (B1)")
+    assertEq(described(failing("B2", failing("B1", skip(plain)))), "t skipped failing (B2)")
   })
 ]
 

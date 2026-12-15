@@ -29,22 +29,19 @@ import { loadProject } from '../../src/project/project.ts';
 import {
   conformanceDirectory,
   conformanceFiles,
-  type RunProgram,
   runPrograms,
+  type StatedEnding,
 } from '../conformance/harness/tree.ts';
 import { formBuilder, sampleForms } from '../form-builder.ts';
 import { specCode, specExamples } from '../spec-examples.ts';
-import type { Ending } from './observation.ts';
 import type { ProgramRun, SuiteProject } from './pipeline/index.ts';
 import { type Scenario, scenarios } from './scenarios.ts';
-
-/** What a program's first line states it ends with. */
-type Stated = Pick<RunProgram, 'expects' | 'expected'>;
 
 export interface ProgramSubject extends ProgramRun {
   readonly kind: 'program';
   readonly name: string;
-  readonly stated?: Stated;
+  /** How its run must end, as its source states it; none for a source stating nothing. */
+  readonly stated?: StatedEnding;
 }
 
 export interface SuiteSubject {
@@ -70,14 +67,6 @@ export interface CheckedSubject {
 
 export type Subject = ProgramSubject | SuiteSubject | ScenarioSubject | CheckedSubject;
 
-/** The ending `subject`'s first line states, if it states one. */
-export function statedEnding({ stated }: ProgramSubject): Partial<Ending> | undefined {
-  if (stated === undefined) {
-    return undefined;
-  }
-  return stated.expects === 'outcome' ? { outcome: stated.expected } : { panic: stated.expected };
-}
-
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const stdlib = `${root}src/stdlib/`;
 
@@ -85,13 +74,13 @@ const stdlib = `${root}src/stdlib/`;
 const declaresMain = /^(?:live async )?fn main\(/mu;
 
 function conformanceSubjects(): ProgramSubject[] {
-  return runPrograms.map(({ name, text, expects, expected }) => ({
+  return runPrograms.map(({ name, text, stated }) => ({
     kind: 'program',
     name,
     directory: conformanceDirectory,
     path: name,
     text,
-    stated: { expects, expected },
+    stated,
   }));
 }
 

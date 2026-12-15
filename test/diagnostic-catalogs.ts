@@ -4,7 +4,7 @@
  * joins them without being listed.
  */
 
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import type { Severity } from '../src/foundation/diagnostics/diagnostic.ts';
 
 const catalogFile = /(?:^|\/)diagnostics(?:\/[^/]+)?\.ts$/u;
@@ -24,15 +24,36 @@ interface DeclaredCode {
   readonly severity: Severity;
 }
 
-/** A catalog entry's code, and its severity when it states one, written right after the code. */
-const declaredCode = /\bcode: (?<code>\d{4}),(?:\s*severity: '(?<severity>\w+)')?/gu;
+/** Whether `value` is a catalog's factory, or a template a catalog's part declares. */
+function isDeclared(
+  value: unknown,
+): value is { readonly code: number; readonly severity?: Severity } {
+  return (
+    (typeof value === 'function' || (typeof value === 'object' && value !== null)) &&
+    typeof (value as { code?: unknown }).code === 'number'
+  );
+}
 
-/** Every code any phase's catalog declares, an error unless its entry says otherwise. */
-export const declaredCodes: readonly DeclaredCode[] = catalogPaths.flatMap((path) =>
-  [...readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').matchAll(declaredCode)].map(
-    ({ groups }) => ({
-      code: Number(groups?.code),
-      severity: (groups?.severity ?? 'error') as Severity,
-    }),
-  ),
-);
+/**
+ * Every code any phase's catalog declares, an error unless it says otherwise, read from the
+ * catalogs' own entries: a catalog module's factories, a part's templates.
+ */
+export const declaredCodes: readonly DeclaredCode[] = [
+  ...new Map(
+    (
+      await Promise.all(
+        catalogPaths.map(async (path) =>
+          Object.values(
+            (await import(new URL(`../${path}`, import.meta.url).href)) as Record<string, unknown>,
+          ),
+        ),
+      )
+    )
+      .flat()
+      .flatMap((exported) =>
+        typeof exported === 'object' && exported !== null ? Object.values(exported) : [],
+      )
+      .filter(isDeclared)
+      .map(({ code, severity = 'error' }) => [code, { code, severity }] as const),
+  ).values(),
+];

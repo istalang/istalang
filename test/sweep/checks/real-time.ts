@@ -14,7 +14,7 @@ import { memoryStore } from '../../../src/runtime/store.ts';
 import { stdNatives } from '../../../src/stdlib/natives.ts';
 import { logLine } from '../../golden/observation.ts';
 import { hostOf } from '../../golden/pipeline/index.ts';
-import { type ProgramSubject, statedEnding } from '../../golden/subjects.ts';
+import type { ProgramSubject } from '../../golden/subjects.ts';
 import { type Check, encodedOf, observedOf } from '../swept.ts';
 
 /** A trace's line: a frame's name, then its module, line and column. */
@@ -39,11 +39,11 @@ async function endsAsStated(_: undefined, { subject }: { readonly subject: Progr
   logs.push(...own.map(logLine));
   switch (state.kind) {
     case 'finished':
-      expect({ outcome: program.outcomeText(state) }).toEqual(statedEnding(subject));
+      expect({ outcome: program.outcomeText(state) }).toEqual(subject.stated);
       break;
     case 'panicked':
     case 'terminated':
-      expect({ panic: state.message }).toEqual(statedEnding(subject));
+      expect({ panic: state.message }).toEqual(subject.stated);
       expect(state.trace.split('\n').filter((line) => !frameLine.test(line))).toEqual([]);
       break;
     default:

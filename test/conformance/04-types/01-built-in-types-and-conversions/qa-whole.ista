@@ -1,0 +1,2 @@
+#@ outcome: 2
+live async fn main() -> Int: 1

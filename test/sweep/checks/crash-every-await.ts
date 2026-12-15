@@ -24,14 +24,7 @@ import {
   type ProgramSubject,
   type SuiteSubject,
 } from '../../golden/subjects.ts';
-import {
-  type Check,
-  compiledOf,
-  observedOf,
-  optedOut,
-  type Swept,
-  suiteCompiledOf,
-} from '../swept.ts';
+import { type Check, compiledOf, observedOf, type Swept, suiteCompiledOf } from '../swept.ts';
 
 async function readBacksAlike(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
   let readBacks = 0;
@@ -56,8 +49,7 @@ async function readBacksAlike(_: undefined, { subject }: { readonly subject: Pro
 
 /**
  * A conformance chapter's tests end alike with every test's contexts crashing at every await, each
- * segment run again from its last commit, but those of a module opting out (`#@ modes:`); what it
- * holds of a chapter is each test. Other suites test what replays show, a mock's recorded calls or
+ * segment run again from its last commit; what it holds of a chapter is each test. Other suites test what replays show, a mock's recorded calls or
  * a seed a segment draws again, so the mode is the tree's (docs/work/language-coverage/design.md §3).
  */
 async function testsAlike(
@@ -67,8 +59,7 @@ async function testsAlike(
   if (group !== conformanceSuitesGroup) {
     return 0;
   }
-  const paths = subject.paths.filter((path) => !optedOut(path).has('crashEveryAwait'));
-  const { definition } = suiteCompiledOf({ ...subject, paths });
+  const { definition } = suiteCompiledOf(subject);
   const crashing = outcomesOf(await reportsOfDefinition(definition, { crashEveryAwait: true }));
   expect(crashing).toEqual(outcomesOf(await reportsOfDefinition(definition)));
   return crashing.length;

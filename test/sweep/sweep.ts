@@ -9,14 +9,23 @@
  * - A slice ends by showing each check held of something there, so a check gone vacuous fails
  *   rather than passing.
  * - A conformance file opting out of a mode (`#@ modes: -<check> (<reason>)`) has no test of that
- *   check, so its reason, a filed bug's id most often, stands where the check would.
+ *   check, a chapter's suites leaving it out (`sweptFor`), so its reason, a filed bug's id most
+ *   often, stands where the check would.
  */
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sliceOf } from '../slices.ts';
 import { slowTestTimeout } from '../timeouts.ts';
 import { checks } from './checks.ts';
-import { type Held, optedOut, recording, type Swept, sweptSubjects, visitOf } from './swept.ts';
+import {
+  type Held,
+  optedOut,
+  recording,
+  type Swept,
+  sweptFor,
+  sweptSubjects,
+  visitOf,
+} from './swept.ts';
 
 type Handler = (context: undefined, swept: Swept) => Held | Promise<Held>;
 
@@ -83,7 +92,7 @@ function describeSubject(swept: Swept, tallies: ReadonlyMap<string, Tally>): voi
         // biome-ignore lint/suspicious/useExpect: each check asserts what it holds (checks/).
         it(kind, { timeout: slowTestTimeout }, async () => {
           tally.ran += 1;
-          tally.held += await handler(undefined, visiting.current as Swept);
+          tally.held += await handler(undefined, sweptFor(visiting.current as Swept, kind));
         });
       }
     }

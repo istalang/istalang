@@ -98,6 +98,21 @@ export function optedOut(name: string): ReadonlySet<string> {
   return treeFiles.get(name)?.optedOut ?? new Set();
 }
 
+/**
+ * `swept` as check `kind` visits it: a suite without the conformance modules opting out of the
+ * check, the rest as it is, so every check honours `#@ modes:` alike, a chapter's suites one file at
+ * a time; the same object when nothing opts out, so what checks derive of it stays shared.
+ */
+export function sweptFor(swept: Swept, kind: string): Swept {
+  if (swept.kind !== 'suite') {
+    return swept;
+  }
+  const paths = swept.subject.paths.filter((path) => !optedOut(path).has(kind));
+  return paths.length === swept.subject.paths.length
+    ? swept
+    : { ...swept, subject: { ...swept.subject, paths } };
+}
+
 const compiles = new WeakMap<ProgramSubject, ReturnType<typeof compiledAt>>();
 const encodings = new WeakMap<ProgramSubject, EncodedDefinition>();
 const observations = new WeakMap<ProgramSubject, Promise<Observation>>();

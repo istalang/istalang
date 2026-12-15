@@ -2,7 +2,7 @@
 
 Inputs that tests across phases share, and every language-level test. Unit tests live beside their code (`src/**/*.test.ts`).
 
-- `conformance/`: every language-level test, by spec section, `conformance/<chapter>/<section>/` with folder names copied from `docs/spec/`; a test whose only input is `.ista` text and whose only assertion is diagnostics, a run value or a run outcome lives here, one calling a compiler unit's own API stays beside that unit. A std module's suites stay beside it (`src/stdlib/`), its compile errors come here. Its format (inline `#~` markers, `#@` directives, the three file kinds), its runner and its coverage lists are in `conformance/harness/` and `docs/reuse/testing.md` ("Add a conformance test").
+- `conformance/`: every language-level test, by spec section, `conformance/<chapter>/<section>/` with folder names copied from `docs/spec/`; a test whose only input is `.ista` text and whose only assertion is diagnostics, a run value or a run outcome lives here, one calling a compiler unit's own API stays beside that unit. A std module's suites stay beside it (`src/stdlib/`), its compile errors come here. Its format (`#~^` markers on lines of their own, `#@` directives, the three file kinds), its runner and its coverage lists are in `conformance/harness/` and `docs/reuse/testing.md` ("Add a conformance test").
 
 - `spec-examples.ts`: the spec's fenced examples, read from the chapters of `docs/spec/` when tests load. An example is `elided` when it contains `…` placeholders; its fence's info string says when it isn't a whole module (` ```ista statements`, ` ```ista fragment`).
 - `soup.ts`: random sequences of given fragments, for totality properties.

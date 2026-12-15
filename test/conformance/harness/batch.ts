@@ -44,13 +44,16 @@ interface Running {
   readonly crashEveryAwait?: boolean;
 }
 
+/** How a test of a case went: a test's report, or the failure of a case whose suites can't build. */
+export type CaseReport = Pick<TestReport, 'title' | 'outcome'>;
+
 export interface Batch {
   /** The diagnostics of case `key`, checked as a module of the batch. */
   readonly diagnostics: (key: string) => ModuleDiagnostics;
   /** What running case `key`'s `main` shows. */
   readonly observe: (key: string, running?: Running) => Promise<Observation>;
   /** The reports of every suite of the batch's cases, by the key of the case declaring it. */
-  readonly tests: (running?: Running) => Promise<ReadonlyMap<string, readonly TestReport[]>>;
+  readonly tests: (running?: Running) => Promise<ReadonlyMap<string, readonly CaseReport[]>>;
 }
 
 /** The cases `roots` of `files`, every file by default, as one batch; `files` serve their imports. */
@@ -120,13 +123,12 @@ async function reportsByCase(
   program: Program,
   definition: Definition,
   running: Running,
-): Promise<Map<string, readonly TestReport[]>> {
+): Promise<Map<string, readonly CaseReport[]>> {
   const declaring = suiteModules(program);
-  const byCase = new Map<string, TestReport[]>();
-  for (const report of await reportsOfDefinition(definition, running)) {
-    const module = declaring[report.suite] ?? failed(`suite ${report.suite}`);
-    const key = module.replace(projectPrefix, '');
-    byCase.set(key, [...(byCase.get(key) ?? []), report]);
+  const byCase = new Map<string, CaseReport[]>();
+  for (const { suite, title, outcome } of await reportsOfDefinition(definition, running)) {
+    const key = (declaring[suite] ?? failed(`suite ${suite}`)).replace(projectPrefix, '');
+    byCase.set(key, [...(byCase.get(key) ?? []), { title, outcome }]);
   }
   return byCase;
 }
@@ -142,9 +144,9 @@ function suiteModules(program: Program): readonly ModuleId[] {
 }
 
 /** A report failing case `key`, whose suites can't be built in `program`, with its diagnostics. */
-function unbuilt(key: string, program: Program): TestReport {
+function unbuilt(key: string, program: Program): CaseReport {
   const message = [`${key} can't be built:`, ...renderDiagnostics(diagnose(program))].join('\n');
-  return { title: key, outcome: { kind: 'failed', message, trace: '', logs: [] }, suite: -1 };
+  return { title: key, outcome: { kind: 'failed', message, trace: '', logs: [] } };
 }
 
 /** Throws that case `key` can't be built, with `program`'s diagnostics when given. */

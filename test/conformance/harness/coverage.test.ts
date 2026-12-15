@@ -21,6 +21,7 @@ const specDirectory = new URL('../../../docs/spec/', import.meta.url);
 const numbered = /^\d\d-/u;
 const sectionFile = /^\d\d-.*\.md$/u;
 const markdownExtension = /\.md$/u;
+const sliceFile = /^(?<chapter>\d\d-.+)-\d+\.test\.ts$/u;
 
 /** Every section of the spec's rule chapters, as `<chapter>/<section>`. */
 const sections = readdirSync(specDirectory)
@@ -84,6 +85,16 @@ describe('the sections the tree covers', () => {
     );
     expect(stale).toEqual([]);
     expect(listed.size).toBe(uncoveredSections.length);
+  });
+
+  it('runs every chapter holding a file, through a slice file named for it', () => {
+    const sliced = new Set(
+      readdirSync(conformanceDirectory).flatMap(
+        (file) => sliceFile.exec(file)?.groups?.chapter ?? [],
+      ),
+    );
+    const chapters = new Set(conformanceFiles.map(({ chapter }) => chapter));
+    expect([...chapters].filter((chapter) => !sliced.has(chapter))).toEqual([]);
   });
 
   it('holds every file of the tree in a section of the spec', () => {
