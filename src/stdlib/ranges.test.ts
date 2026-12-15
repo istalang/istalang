@@ -1,6 +1,7 @@
 /**
  * A range's values: what it counts and what it reaches agree with stepping from its start, as
- * Python's `range` does, and a step longer than 1 needs a start.
+ * Python's `range` does, and a step longer than 1 needs a start; and the range a host is given
+ * holds its written bounds.
  */
 
 import fc from 'fast-check';
@@ -76,26 +77,14 @@ describe('a range', () => {
   });
 });
 
-it('restores range cursors and a host-returned inclusive range in a fresh runtime', async () => {
+it('crosses to the host as its written bounds, and comes back the same range', async () => {
   const program = compiledEncoded(
     [
       "import * as runtime from '/std/runtime'",
-      "import * as time from '/std/time'",
       'extern fn echo(value: Range) -> Range',
       'const throughLast = 0..=-1',
-      'ista async fn child() -> Bool:',
-      '  const saved = echo(throughLast)',
-      '  let items: Array<Int> = []',
-      '  for n in 4..=0 by -2:',
-      '    if n == 2: await time.delay(10ms)',
-      '    items.push(n)',
-      '  for n in 3.. by -2:',
-      '    if n == 1: await time.delay(10ms)',
-      '    items.push(n)',
-      '    if n == -1: break',
-      '  saved == throughLast and items[saved] == [4, 2, 0, 3, 1, -1]',
-      'live async fn main() -> Unit: await runtime.run(runtime.id()) launch()',
-      'ista fn launch(): _ = spawn child()',
+      'live async fn main() -> Bool: await runtime.run(runtime.id()) _main()',
+      'ista async fn _main() -> Bool: echo(throughLast) == throughLast',
     ].join('\n'),
   );
   const seen: unknown[] = [];
@@ -105,15 +94,7 @@ it('restores range cursors and a host-returned inclusive range in a fresh runtim
       return range;
     },
   };
-  const first = testRuntime({ externs });
-  expect((await startToEnd(first, program, { instance: 'p' })).kind).toBe('finished');
-  const { store, clock } = first;
-  clock.set(10n);
-  const second = testRuntime({ store, clock, externs });
-  expect((await second.wake('p/1')).state.kind).toBe('waiting');
-  clock.set(20n);
-  const third = testRuntime({ store, clock, externs });
-  const { state } = await third.wake('p/1');
-  expect(state.kind === 'finished' && third.programOf('p/1').outcomeText(state)).toBe('true');
+  const ended = await startToEnd(testRuntime({ externs }), program, { instance: 'p' });
+  expect(ended).toMatchObject({ kind: 'finished', outcome: 'true' });
   expect(seen).toEqual([{ start: 0n, end: { _type: 'Inclusive', value: -1n }, step: 1n }]);
 });

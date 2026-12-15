@@ -1,0 +1,6 @@
+# A bare import keeps its items on the import's line (§13.1): broken before `from`, it is refused.
+
+import approve, Verdict
+#~^ 2001 ``  ``
+  from 'purchase/approve'
+  #~^ 2008 `from` #~^ 2013 `from`

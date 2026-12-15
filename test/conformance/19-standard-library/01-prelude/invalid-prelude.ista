@@ -1,0 +1,30 @@
+# What the prelude's declarations refuse (§19.1): a Slot is a handle, not sendable, so no sendable
+# function captures one and no spawn takes one; a WeakRef refers only to a Disposable; Slot.create
+# is ista code, which live code can't call; and a bare reference to a function of a primitive's
+# home module, such as trim, needs an import.
+
+ista fn sent(f: sendable ista async fn() -> Int): _ = f
+
+ista async fn readsSlot(slot: Slot<Int>) -> Int: await slot.read()
+
+ista fn capturesSlot():
+  const slot = Slot.create<Int>()
+  sent(async fn(): await slot.read())
+  #~^ 5644 `slot`
+
+ista fn spawnsWithSlot():
+  const slot = Slot.create<Int>()
+  _ = spawn readsSlot(slot)
+  #~^ 5644 `slot`
+
+fn weakToInt(n: Int): _ = WeakRef(n)
+#~^ 5101 `WeakRef(n)`
+
+# Live code can't hold the slot it would make either, and a slot is never discarded.
+live fn liveSlot(): _ = Slot.create<Int>()
+#~^ 5025 `_`
+#~^^ 5607 `Slot.create<Int>()`
+#~^^^ 5610 `Slot.create<Int>()`
+
+fn bareTrim(xs: Array<String>) -> Array<String>: xs.map(trim)
+#~^ 4000 `trim`

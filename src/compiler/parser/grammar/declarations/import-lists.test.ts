@@ -1,17 +1,15 @@
 /**
  * Parenthesized import lists and import renames (proposal 5 §7, note 11): 'import (a, b, c as see)
- * from "./lib"' as a bracketed list following §6's line-break rule, bare 'import a, b from "x"'
- * staying on one line, 'name as alias' binding rules and clash checks, and formatter round-trips
- * (bare on one line while the names fit, else in parentheses filling lines).
+ * from "./lib"' parses to the tree its one-line form does, following §6's line-break rule, and
+ * formatter round-trips (bare on one line while the names fit, else in parentheses filling lines).
+ * Which forms are refused and what each binds is conformance's
+ * (test/conformance/13-modules-and-packages/01-modules/).
  */
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { formatText } from '../../../../formatter/format.ts';
-import { mainGives } from '../../../../stdlib/prelude/prelude.test-kit.ts';
-import { binderDiagnostics } from '../../../binder/diagnostics.ts';
-import { reported as checkReported } from '../../../checker/check.test-kit.ts';
-import { dumpClean, lines, parseAs, reported } from '../../parse.test-kit.ts';
+import { dumpClean, lines } from '../../parse.test-kit.ts';
 
 describe('parenthesized import lists (§13.1, §6, §7)', () => {
   it.each([
@@ -69,33 +67,6 @@ describe('parenthesized import lists (§13.1, §6, §7)', () => {
       { numRuns: 50 },
     );
   });
-
-  it.each([
-    [
-      'bare import broken across lines after comma',
-      lines('import approve,', "  Verdict from 'purchase/approve'"),
-    ],
-    [
-      'bare import broken across lines without comma',
-      lines('import approve', "  Verdict from 'purchase/approve'"),
-    ],
-    [
-      'bare import broken before from',
-      lines('import approve, Verdict', "  from 'purchase/approve'"),
-    ],
-    [
-      'semicolon between parenthesized import names',
-      "import (approve; Verdict) from '/pkg/purchase/approve'",
-    ],
-    ['unclosed parenthesized import list', "import (approve, Verdict from 'purchase/approve'"],
-  ])('rejects %s', (_name, text) => {
-    expect(reported('module', text).codes.length).toBeGreaterThan(0);
-  });
-
-  it('recovers the module path when a parenthesized import list is still being typed', () => {
-    const parsed = parseAs('module', lines('import (', '  approve,', ") from '/std/time'"));
-    expect(parsed.diagnostics).toEqual([]);
-  });
 });
 
 describe('formatting parenthesized and bare imports (§7)', () => {
@@ -135,33 +106,5 @@ describe('import renames ("c as see") in bare and parenthesized imports (§7)', 
   ])('parses %s without diagnostics and formats it bare on one line', (_name, text) => {
     expect(dumpClean('module', text).startsWith('NOT CLEAN:')).toBe(false);
     expect(formatText(text)).toBe("import a, b, c as see from './lib'\n");
-  });
-
-  it('binds only the alias in scope, allows importing one export under two names, and checks clashes on bound names', async () => {
-    const decls = lines(
-      'import (',
-      '  Duration as Span',
-      '  Duration',
-      '  delay as waitFor',
-      ") from '/std/time'",
-      'fn makeSpan() -> Span: Span{value: 500}',
-    );
-    expect(await mainGives('Int', 'makeSpan().value + Duration{value: 100}.value', decls)).toBe(
-      600,
-    );
-
-    expect(
-      checkReported(lines("import Duration as Span from '/std/time'", 'fn f(d: Duration): ()'))
-        .codes,
-    ).toContain(binderDiagnostics.undeclared.code);
-
-    expect(
-      checkReported(lines("import Duration as Span, Time as Span from '/std/time'", 'fn f(): ()'))
-        .codes,
-    ).toContain(binderDiagnostics.duplicateImport.code);
-
-    expect(
-      checkReported(lines("import Duration as Array from '/std/time'", 'fn f(): ()')).codes,
-    ).toContain(binderDiagnostics.preludeClash.code);
   });
 });

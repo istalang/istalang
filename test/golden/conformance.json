@@ -41,7 +41,7 @@
     ]
   },
   "12-errors-and-panics/00-errors-and-panics/run-panic.ista": {
-    "frame": "at /pkg/12-errors-and-panics/00-errors-and-panics/run-panic.ratio (/pkg/12-errors-and-panics/00-errors-and-panics/run-panic:6:34)"
+    "frame": "at /pkg/12-errors-and-panics/00-errors-and-panics/run-panic.ratio (/pkg/12-errors-and-panics/00-errors-and-panics/run-panic:7:34)"
   },
   "14-persistence/00-persistence/job-panic.ista": {
     "frame": "at /pkg/14-persistence/00-persistence/job-panic.charge (/pkg/14-persistence/00-persistence/job-panic:8:20)"
@@ -52,8 +52,14 @@
   "14-persistence/00-persistence/recursion-limit.ista": {
     "frame": "at /pkg/14-persistence/00-persistence/recursion-limit.down (/pkg/14-persistence/00-persistence/recursion-limit:5:29)"
   },
+  "15-concurrency/02-futures-and-resolvers/callback-panic.ista": {
+    "frame": "at /pkg/15-concurrency/02-futures-and-resolvers/callback-panic.failed (/pkg/15-concurrency/02-futures-and-resolvers/callback-panic:7:24)"
+  },
   "15-concurrency/02-futures-and-resolvers/dropped-after-decision.ista": {
     "frame": "at /pkg/15-concurrency/02-futures-and-resolvers/dropped-after-decision._main (/pkg/15-concurrency/02-futures-and-resolvers/dropped-after-decision:22:5)"
+  },
+  "15-concurrency/04-select/case-expression-panic.ista": {
+    "frame": "at /pkg/15-concurrency/04-select/case-expression-panic.second (/pkg/15-concurrency/04-select/case-expression-panic:8:41)"
   },
   "16-lifetimes-and-disposal/00-lifetimes-and-disposal/cleanup-lets-go.ista": {
     "logs": [
@@ -68,6 +74,15 @@
   },
   "17-programs-and-the-host/01-program-structure/context-key-slash.ista": {
     "frame": "at /pkg/17-programs-and-the-host/01-program-structure/context-key-slash.main (/pkg/17-programs-and-the-host/01-program-structure/context-key-slash:11:15)"
+  },
+  "19-standard-library/02-standard-modules/futures-live-panic-quorum-out-of-bounds.ista": {
+    "frame": "at /pkg/19-standard-library/02-standard-modules/futures-live-panic-quorum-out-of-bounds.main (/pkg/19-standard-library/02-standard-modules/futures-live-panic-quorum-out-of-bounds:5:33)"
+  },
+  "19-standard-library/02-standard-modules/futures-live-panic-race-of-none.ista": {
+    "frame": "at /pkg/19-standard-library/02-standard-modules/futures-live-panic-race-of-none.main (/pkg/19-standard-library/02-standard-modules/futures-live-panic-race-of-none:5:33)"
+  },
+  "19-standard-library/02-standard-modules/futures-live-panic-retry-of-no-attempt.ista": {
+    "frame": "at /pkg/19-standard-library/02-standard-modules/futures-live-panic-retry-of-no-attempt.main (/pkg/19-standard-library/02-standard-modules/futures-live-panic-retry-of-no-attempt:5:33)"
   },
   "19-standard-library/03-built-in-types/panic-index.ista": {
     "frame": "at /pkg/19-standard-library/03-built-in-types/panic-index._main (/pkg/19-standard-library/03-built-in-types/panic-index:11:3)"

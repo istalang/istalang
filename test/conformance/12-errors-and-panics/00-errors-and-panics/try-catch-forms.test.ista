@@ -1,0 +1,59 @@
+# `try`/`catch` (§12) gives the work's value or the handler's result, `T | U`; `try { work }` takes
+# the short trailing form, and `catch { … }` a handler ignoring its error; a try nests in another's
+# work; `try` and `catch` are ordinary functions, not keywords, so a field may take their names.
+# `?` in a function returning an optional of a Result passes on both an Err and a none.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn parsed(text: String) -> Result<Int, String>:
+  if text == "": Err("empty") else: Ok(text.length())
+
+fn found(text: String) -> Int?:
+  if text == "": none else: text.length()
+
+fn either(text: String) -> Int | String:
+  try { parsed(text) } catch fn e: e
+
+fn fallback(text: String) -> Int: try { found(text) } catch { 0 }
+
+fn nested(outer: String, inner: String) -> Int:
+  try { Ok((try { parsed(inner) } catch fn e: -1) + parsed(outer)?) } catch fn e: -2
+
+struct Steps { try: Int, catch: Int }
+
+fn named() -> Int:
+  const steps = Steps{try: 1, catch: 2}
+  steps.try + steps.catch
+
+fn combined(x: Int?, r: Result<Int, String>) -> Result<Int, String>?:
+  Ok(x? + r?)
+
+fn shown(result: Result<Int, String>?) -> String:
+  match result:
+    case none: "none"
+    case Ok(value): `ok ${value}`
+    case Err(message): message
+
+@Suite{"try/catch forms"}
+fn suite() -> Array<Test>: [
+  test(
+    "gives the work's value or the handler's"
+    fn(): assertEq((either("ab") == 2, either("") == "empty"), (true, true))
+  )
+  test(
+    "takes a handler ignoring its error"
+    fn(): assertEq((fallback("abc"), fallback("")), (3, 0))
+  )
+  test(
+    "nests in another's work, the inner handler's result reaching the outer work"
+    fn(): assertEq((nested("ab", "abc"), nested("ab", ""), nested("", "abc")), (5, 1, -2))
+  )
+  test("leaves its names to fields", fn(): assertEq(named(), 3))
+  test(
+    "passes on both an Err and a none from a function returning an optional Result"
+    fn(): assertEq(
+      [shown(combined(1, Ok(2))), shown(combined(none, Ok(2))), shown(combined(1, Err("bad")))]
+      ["ok 3", "none", "bad"]
+    )
+  )
+]

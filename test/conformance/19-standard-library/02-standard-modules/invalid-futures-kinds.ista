@@ -1,0 +1,12 @@
+# The futures combinators are written once over the kind, `K in Persistence` (§19.2 `futures`,
+# §9.2), so one call taking a live future and an ista one infers no K: an inference error.
+import * as futures from '/std/futures'
+import * as time from '/std/time'
+
+# A live call can't make an ista timer either (§9.1), so the ista one is refused where it is made.
+live async fn mixed() -> (Int, Unit):
+  await futures.first([time.delay<Live>(1ms), time.delay<Ista>(1ms)])
+  #~^ 5100 `futures.first([time.delay<Live>(1ms), time.delay<Ista>(1ms)])`
+  #~^^ 5001 `time.delay<Ista>(1ms)`
+  #~^^^ 5607 `time.delay<Ista>(1ms)`
+  #~^^^^ 5610 `time.delay<Ista>(1ms)`

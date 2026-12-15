@@ -1,0 +1,141 @@
+# `?` on an optional (§12): it evaluates its operand once and returns `none` from the innermost
+# function; the presence test is the operand's checked type, alike across generic instantiations,
+# existential boxing (a boxed none absent, a boxed Result present) and an inferred optional result.
+
+import assertEq, expectPanic, Suite, Test, test from '/std/testing'
+
+fn tick(count: &Int, x: Int?) -> Int?:
+  count += 1
+  x
+
+fn evaluatedOnce() -> Array<Int>:
+  let count = 0
+  const twice: fn(Int?) -> Int? = fn x: tick(&count, x)? * 2
+  const missing = twice(none)
+  const present = twice(4)
+  [missing ?? -1, present ?? -1, count]
+
+fn seen<T>(x: T?) -> Bool?:
+  _ = x?
+  true
+
+fn boxed(x: any(Sendable)) -> Bool?:
+  _ = x?
+  true
+
+fn echo<T>(x: T?) -> T?: x?
+
+fn absent<T>(x: T?) -> None: { _ = x?; none }
+
+fn several(x: Int | String | None) -> Int | String | None: x?
+
+const ok: Result<Int, String> = Ok(1)
+
+const err: Result<Int, String> = Err("absent")
+
+fn first(xs: Array<Int>):
+  const n = xs.at(0)?
+  xs.at(n)
+
+type Other = any(Sendable) - Int
+
+fn pass(x: Other) -> Other: x?
+
+fn fallback(x: Other) -> Other: x ?? false
+
+type R = Result<Int, Array<R>>
+
+fn forward(x: R) -> R: Ok(x?)
+
+fn forwarded() -> Array<Bool>:
+  const ok: R = Ok(9)
+  const err: R = Err([ok])
+  [forward(ok) == ok, forward(err) == err]
+
+fn drive(x: Int?):
+  let xs = []
+  xs.push(1)
+  xs.push(none)
+  _ = x?
+  xs[0]
+
+fn driveNested(x: Int?) -> Int?:
+  let xs = []
+  xs.push(1)
+  xs.push(none)
+  fn first(z: Int?): { _ = z?; xs[0] }
+  first(x)
+
+ista async fn neverOperand() -> Int: panic("stopped")?
+
+@Suite{"propagation"}
+fn suite() -> Array<Test>: [
+  test(
+    "evaluates the operand once and returns from the innermost function on absence"
+    fn(): assertEq(evaluatedOnce(), [-1, 8, 2])
+  )
+  test(
+    "tests presence alike across a generic function's instantiations"
+    fn(): assertEq(
+      [seen<None>(none), seen<Int?>(7), seen<Int?>(none), seen<Result<Int, String>>(err)]
+      [none, true, none, true]
+    )
+  )
+  test(
+    "takes a boxed none as absent and a boxed Result as present"
+    fn(): assertEq([boxed(err), boxed(none), seen<any(Sendable)>(ok), seen<any(Sendable)>(none)], [
+      true
+      none
+      true
+      none
+    ])
+  )
+  test(
+    "gives back a boxed present value, and none for a boxed none"
+    fn(): assertEq(
+      (echo<any(Sendable)>(err) == err, echo<any(Sendable)>(none) == none)
+      (true, true)
+    )
+  )
+  test("gives back a generic optional's present value", fn(): assertEq(echo<Int?>(9), 9))
+  test(
+    "returns none from a function whose result is None"
+    fn(): assertEq(absent<None>(none) is None, true)
+  )
+  test(
+    "gives back each present alternative of a union holding None"
+    fn(): assertEq(
+      (several(1) == 1, several("x") == "x", several(none) == none)
+      (true, true, true)
+    )
+  )
+  test(
+    "accepts an independently inferred optional result"
+    fn(): assertEq([first([1, 4]) ?? -1, first([]) ?? -1], [4, -1])
+  )
+  test(
+    "keeps the other exclusions when a boxed difference can still hold none"
+    fn(): assertEq(
+      [
+        pass(none) == none
+        pass("text") == "text"
+        fallback(none) == false
+        fallback("text") == "text"
+      ]
+      [true, true, true, true]
+    )
+  )
+  test("propagates through a recursive Result alias", fn(): assertEq(forwarded(), [true, true]))
+  test(
+    "uses the local's settled optional type in a top-level function"
+    fn(): assertEq([drive(5) ?? -1, drive(none) ?? -1], [1, -1])
+  )
+  test(
+    "uses the local's settled optional type in a nested function with a capture"
+    fn(): assertEq([driveNested(5) ?? -1, driveNested(none) ?? -1], [1, -1])
+  )
+  test(
+    "reaches a Never operand and propagates its panic"
+    async fn(): assertEq(await expectPanic(neverOperand), "stopped")
+  )
+]
