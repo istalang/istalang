@@ -17,7 +17,11 @@
  * - A requirement on a type holding the error type stays open too: it is a mistake reported
  *   already, which the program never runs, though an analysis summing a callee up still closes it.
  * - Instances are keyed by their types alone: witnesses are coherent, the same for the same types
- *   wherever they are found (§8.2).
+ *   wherever they are found (§8.2). So a trait bound's witness whose type argument an instantiation
+ *   makes known is the one that type meets the bound with, as the program finds it for the type
+ *   (`TraitObjects.memberWitnesses`), never the witness generic code chose, substituted: `T?`'s
+ *   `Optional.fromJson<T>` at `T` a `String?` is `String?`'s own, `Optional.fromJson<String>`.
+ *   Substituted, it would be `Optional.fromJson<String?>`, another body under the same key.
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
@@ -35,15 +39,16 @@ import {
   substitutionFor,
   traitAsAny,
 } from '../../../types/parts/substitution.ts';
-import { mentionsError } from '../../../types/parts/type-parts.ts';
+import { mentionsError, openKeysIn } from '../../../types/parts/type-parts.ts';
 import { traitBoundText, typeText } from '../../../types/text/type-text.ts';
 import { membersOf, parameterType, type Type } from '../../../types/type/index.ts';
 import type { MembersRequirement, TraitBoundRequirement } from '../call-requirements.ts';
 import {
   type FunctionCall,
-  mapWitnessCalls,
+  mapMetCalls,
   type RequirementCall,
   type ResolvedCall,
+  type Witness,
   type Witnesses,
   witnessCallAt,
 } from '../resolved-call.ts';
@@ -115,8 +120,74 @@ export function closedFunctionCall(
     typeArguments: call.typeArguments.map((type) =>
       substitute(type, within.substitution, program.typeRules),
     ),
-    witnesses: mapWitnessCalls(call.witnesses, (each) => closedInside(each, within, program)),
+    witnesses: closedWitnesses(call, within, program),
   });
+}
+
+/**
+ * `call`'s witnesses inside `within`, as the banner says: each trait bound's met by its type
+ * argument's own where the instantiation makes that argument known, else closed inside `within`.
+ */
+function closedWitnesses(call: ResolvedCall, within: Closing, program: Closer): Witnesses {
+  const own = callSubstitution(call);
+  return new Map(
+    [...call.witnesses].map(([parameter, constraints]) => {
+      const argument = own.get(parameter);
+      const known =
+        argument === undefined ? undefined : madeKnown(argument, within.substitution, program);
+      const closed =
+        known === undefined
+          ? constraints.map((met) =>
+              mapMetCalls(met, (each) => closedInside(each, within, program)),
+            )
+          : constraints.map((_, position) =>
+              ownWitnesses(known, { parameter, position, own, within }, program),
+            );
+      return [parameter, closed] as const;
+    }),
+  );
+}
+
+/**
+ * What `known`, the type `parameter` stands for in an instance, meets the parameter's trait bound
+ * at `position` with, the bound mapped by the call's own substitution and then `within`'s.
+ */
+function ownWitnesses(
+  known: Type,
+  bound: {
+    readonly parameter: TypeBinder;
+    readonly position: number;
+    readonly own: Substitution;
+    readonly within: Closing;
+  },
+  program: Closer,
+): readonly Witness[] {
+  const { parameter, position, own, within } = bound;
+  const { typeRules } = program;
+  const traitBound =
+    guaranteedBy(typeRules.knownBoundsOf(parameterType(parameter))).traits[position] ??
+    unreachable(`'${parameter.name.text}' has no trait bound ${position}.`);
+  const mapped = substituteTraitBound(
+    substituteTraitBound(traitBound, own, typeRules),
+    within.substitution,
+    typeRules,
+  );
+  return (
+    program.traitObjects.memberWitnesses(traitAsAny(mapped, known), known) ??
+    unreachable(`${typeText(known)} meets ${traitBoundText(mapped)} without a witness.`)
+  );
+}
+
+/**
+ * `argument` as `substitution` makes it, where that makes it known: it named a type parameter the
+ * substitution maps, and names none left open, nor the error type; undefined otherwise.
+ */
+function madeKnown(argument: Type, substitution: Substitution, program: Closer): Type | undefined {
+  if (!openKeysIn(argument).some((key) => substitution.has(key))) {
+    return undefined;
+  }
+  const known = substitute(argument, substitution, program.typeRules);
+  return openKeysIn(known).length > 0 || mentionsError(known) ? undefined : known;
 }
 
 /**
@@ -139,9 +210,7 @@ export function closedInside(
   const typeArguments = resolved.typeArguments.map((type) =>
     substitute(type, substitution, program.typeRules),
   );
-  const witnesses = mapWitnessCalls(resolved.witnesses, (each) =>
-    closedInside(each, within, program),
-  );
+  const witnesses = closedWitnesses(resolved, within, program);
   const origin = resolved.requirement;
   if (origin.kind === 'computed' || origin.kind === 'keyed') {
     const on = substitute(origin.on, substitution, program.typeRules);
