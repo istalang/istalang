@@ -34,21 +34,15 @@ OPT-OUTS: `#@ modes: -crashEveryAwait` for B803 (context-after-panic.ista), B805
   mock answers another instance in, kept apart, one file per section: 14 re-runs, 17
   spawn-options, 18 mocks-across-instances) and B801 (14 persisted-depth, whose failing case passes
   in that mode); every other suite keeps the mode.
-QA (lefiza, final, a5b029c93):
-I've recorded `herd verdict p3h approve`. At a5b029c93 the slow sweeps pass and the quick conformance and unit suites pass.
+QA (lefiza, final, ccf47c708):
+Narrower opt-outs, everything green.
+I've recorded `herd verdict p3h approve` again, now at ca8306ca7. The ch14, ch17 and ch18 `conformance-suites` sweeps pass, and so do `test/conformance` and `src/runtime/testing` in the quick tier (633 tests).
 
-- **Slow sweeps:** the ch14, ch17 and ch18 `conformance-suites` run modes (slices 1, 4 and 5) pass. The six suites that fail under crash-at-every-await now opt out with `#@ modes: -crashEveryAwait` and bug B805. B805 covers a mock's recorded calls and answers coming back empty after a crash and resume.
-- **Quick suites:** the whole `test/conformance` tree plus `src/runtime/testing` pass, 633 tests.
-- **B804:** the mock case that only a real project refuses is dropped from the swept suites, so the ch18 chapter compiles again. B804 stays filed in the tracker and `debts.md`, but no conformance file shows it any more.
-- **5915 and 5917:** their reasons now say p3b covers them, but they still sit under the ch17 heading of `uncovered-codes.ts`. That's the minor misgrouping from my first report.
+The crash-mode opt-outs are narrower than before. Only `persisted-depth.test.ista` (B801), `re-runs.test.ista` (B805), `spawn-options.test.ista` (B805) and `mocks-across-instances.test.ista` (B805) opt out, plus `context-after-panic.ista` (B803). The other ch14, ch17 and ch18 suites run under crash-at-every-await again.
 
-REVIEW (zapela, final, a5b029c93):
-RECHECK p3h (a5b029c93): APPROVE. The B805 opt-outs follow the design rule (filed bug, stated reason, B301 precedent), and dropping writesTestHandle is right: a check-time 5187 under project keying fails the whole suite, and `failing` cannot express that. Note for the lead, not blocking: the opt-out works per file, so six suites lose the crash-every-await mode entirely. That includes re-runs, segments and spawn-options, whose subject is re-running, though B805 touches only the cases where a mock answers another instance. A per-test opt-out (P1a harness), or moving the B805-hit cases into one opted-out file, would keep the mode on everything else. Once B805 is fixed, remove all six headers together. Treat this as a second opinion; validate it yourself.
-
-RISK: B801's repro depends on what the test does after hearing the panic; the B800/B801 `failing`
-  marks flip to red once fixed, as intended. Until B805 is fixed, crash-every-await doesn't check mocks answering
-  other instances. A sweep filtered by path
-  misses the chapter-wide subject `conformance-suites test/conformance/<chapter>`: filter by chapter.
+REVIEW (zapela, final, ccf47c708):
+RECHECK p3h (ccf47c708, ca8306ca7): APPROVE. The split works. mocks-across-instances (§18 Across instances) and persisted-depth (§14, 256 levels) each test one rule. Crash mode now stays on mocks, instances, host-types and segments, and the opt-outs left (re-runs, spawn-options, context-after-panic) are files where every case is hit. Sharing the host types through program-under-test removes a duplicate. Optional nit: waitingAt pins program-under-test:12:7, and that line has already moved twice (13, 11, 12) as the helper grew. Putting waitsUnnamed first, or in a module of its own, would hold it still. Treat this as a second opinion; validate it yourself.
+(Nit left: moving waitsUnnamed would reopen both approvals for a line number.)
 
 ## Rows of research/coverage-ch14-19.md, thin or missing
 
@@ -227,3 +221,21 @@ Unchanged: the first layout came from moving one TS file at a time. The leftover
 ### Review, recheck (9003ddc68)
 
 RECHECK p3h (9003ddc68): APPROVE. The leftovers are fixed: skip cases moved to suites, mock cases to mocks, the select job to instances, the withMemo nit done. The report now gives each thin/missing row an outcome and explains why no peer test was ported. For the lead to carry forward (no action needed on p3h): host-test gaps 17.1.18 (earliest runtime serves) and 17.3.2 (starting a constant holding a lambda), and the uncovered-codes cross-group deletions (5181/5187 in p3b, 5606/5609 in p3e), which will conflict at merge. Treat this as a second opinion; validate it yourself.
+
+### QA and review at a5b029c93, before the lead's split of the B805 cases
+
+QA (lefiza, final, a5b029c93):
+I've recorded `herd verdict p3h approve`. At a5b029c93 the slow sweeps pass and the quick conformance and unit suites pass.
+
+- **Slow sweeps:** the ch14, ch17 and ch18 `conformance-suites` run modes (slices 1, 4 and 5) pass. The six suites that fail under crash-at-every-await now opt out with `#@ modes: -crashEveryAwait` and bug B805. B805 covers a mock's recorded calls and answers coming back empty after a crash and resume.
+- **Quick suites:** the whole `test/conformance` tree plus `src/runtime/testing` pass, 633 tests.
+- **B804:** the mock case that only a real project refuses is dropped from the swept suites, so the ch18 chapter compiles again. B804 stays filed in the tracker and `debts.md`, but no conformance file shows it any more.
+- **5915 and 5917:** their reasons now say p3b covers them, but they still sit under the ch17 heading of `uncovered-codes.ts`. That's the minor misgrouping from my first report.
+
+REVIEW (zapela, final, a5b029c93):
+RECHECK p3h (a5b029c93): APPROVE. The B805 opt-outs follow the design rule (filed bug, stated reason, B301 precedent), and dropping writesTestHandle is right: a check-time 5187 under project keying fails the whole suite, and `failing` cannot express that. Note for the lead, not blocking: the opt-out works per file, so six suites lose the crash-every-await mode entirely. That includes re-runs, segments and spawn-options, whose subject is re-running, though B805 touches only the cases where a mock answers another instance. A per-test opt-out (P1a harness), or moving the B805-hit cases into one opted-out file, would keep the mode on everything else. Once B805 is fixed, remove all six headers together. Treat this as a second opinion; validate it yourself.
+
+RISK: B801's repro depends on what the test does after hearing the panic; the B800/B801 `failing`
+  marks flip to red once fixed, as intended. Until B805 is fixed, crash-every-await doesn't check mocks answering
+  other instances. A sweep filtered by path
+  misses the chapter-wide subject `conformance-suites test/conformance/<chapter>`: filter by chapter.
