@@ -40,6 +40,7 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { CheckedFunction } from '../../surface/body/checked-function.ts';
 import { referenceParameters } from '../../surface/flow/flow-graph.ts';
 import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
+import { bodyValueOf } from '../../types/type/functions/futures.ts';
 import type { ByValue } from '../../types/type/functions/passing.ts';
 import { mayBeFunction, wordsTakenBy } from '../../types/type/functions/words-taken.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -107,7 +108,7 @@ export class Words {
         ? undefined
         : {
             parameters: checker.parametersOf(declaration),
-            given: givenBy(checker, declaration),
+            given: bodyValueOf(checker, declaration.qualifiers, checker.resultOf(declaration)),
             summary: this.#lifetimes.summaryOf(declaration),
             flow,
             isLambda: false,
@@ -295,14 +296,6 @@ function isDropped(flow: FlowFunction, index: number): boolean {
         operation.values.includes(parameter),
     ),
   );
-}
-
-/** What calling `declaration` gives (`Subject.given`): an async one's future's value. */
-function givenBy(checker: CheckerContext, declaration: FunctionDeclaration): Type {
-  const result = checker.resultOf(declaration);
-  return declaration.qualifiers.async === undefined
-    ? result
-    : (checker.typeRules.awaitedOf(result)?.value ?? result);
 }
 
 function subjectOf(
