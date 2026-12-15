@@ -52,6 +52,19 @@ fn unansweredErrors<D>(read: Result<D>) -> Array<String>:
     case Err(error) if error.code == unanswered().code: ["Required"]
     case _: []
 
+# What a view says of a field's value: "Required" when its read refuses it unanswered, then its
+# checks' messages, then a typed text that didn't parse. A view without a field shows its checks'.
+# One generic home, so each view's build calls it rather than spelling it per instance.
+fn fieldErrors<T: Inert>(field: Field<T>?, checks: Array<Check<T>>, v: T?) -> Array<String>:
+  let errors = match field:
+    case None: []
+    case f: unansweredErrors(f.read())
+  for message in failing(checks, v): errors.push(message)
+  match field?.entry.read().parseError:
+    case None: ()
+    case parseError: errors.push(parseError)
+  errors
+
 # What a node shows of its errors: all of them once touched or submitted, none before.
 fn shownErrors(errors: Array<String>, touched: Bool, at: Place) -> Array<String>:
   if touched or at.submitted.read(): errors else: []
