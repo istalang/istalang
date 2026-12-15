@@ -186,6 +186,11 @@ function declarationsIn(lines: readonly string[]): readonly string[] {
   }, []);
 }
 
+/** `lines` one level deeper, as a declaration's body under its head. */
+export function indented(lines: readonly string[]): readonly string[] {
+  return lines.map((line) => `  ${line}`);
+}
+
 /** `name` capitalized, so a declaration made for it reads as one camelCase or PascalCase name. */
 export function capitalized(name: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1);

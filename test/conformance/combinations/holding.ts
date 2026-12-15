@@ -8,7 +8,8 @@
  *   reads as then.
  * - A holder is a second place a value is held, made of it and read through.
  * - An event runs between making a value and reading it: a wait, a commit, a call keeping the value
- *   cancelled, a keeper of a clone disposed, or a panic.
+ *   cancelled, a keeper of a clone disposed, a panic, or a crash: a wait in a run persisted, its
+ *   contexts crashing at every await, which the generator running it marks persisted.
  *
  * What a program must give is each place's text, value semantics (§7.2) saying only a write to a
  * place changes what that place reads, never what another holder reads.
@@ -26,6 +27,8 @@ export interface Kind {
   readonly declarations?: readonly string[];
   /** A write in place to its value at `place`, a `let` variable, and what it reads as after. */
   readonly write?: { readonly line: (place: string) => string; readonly shows: string };
+  /** The word a parameter giving it back needs: `esc` for a function value (§6.1). */
+  readonly returnedAs?: 'esc';
 }
 
 export const kinds = {
@@ -84,6 +87,7 @@ export const kinds = {
     read: (p) => `\`\${(${p})(2)}\``,
     shows: '6',
     declarations: ['fn tripler() -> fn(Int) -> Int: { const k = 3; fn(n: Int): n * k }'],
+    returnedAs: 'esc',
   },
   disposable: {
     type: 'Lease',
@@ -106,6 +110,85 @@ export const kinds = {
     shows: 'u',
     declarations: ['fn eitherOf(x: Int | String) -> Int | String: x'],
   },
+  float: { type: 'Float', make: '2.5', read: (p) => `\`\${${p}}\``, shows: '2.5' },
+  bool: { type: 'Bool', make: 'true', read: (p) => `if ${p}: "yes" else: "no"`, shows: 'yes' },
+  // §14: an Int past a double's integers keeps every digit across a commit (research P10).
+  bigInt: {
+    type: 'Int',
+    make: '9007199254740993',
+    read: (p) => `\`\${${p}}\``,
+    shows: '9007199254740993',
+  },
+  literal: {
+    type: 'Tone',
+    make: 'loudest()',
+    read: (p) => p,
+    shows: 'loud',
+    declarations: ['type Tone = "soft" | "loud"', 'fn loudest() -> Tone: "loud"'],
+  },
+  tuple: {
+    type: '(Int, String)',
+    make: '(1, "t")',
+    read: (p) => `\`\${${p}.0}\${${p}.1}\``,
+    shows: '1t',
+    write: { line: (p) => `${p}.0 = 5`, shows: '5t' },
+  },
+  anonymous: {
+    type: '{ a: Int }',
+    make: 'struct{a: 3}',
+    read: (p) => `\`\${${p}.a}\``,
+    shows: '3',
+    write: { line: (p) => `${p}.a = 4`, shows: '4' },
+  },
+  // §7.2: a write into an element's field copies the element, never another holder's array.
+  nested: {
+    type: 'Array<Pin>',
+    make: '[Pin{at: 1}, Pin{at: 2}]',
+    read: (p) => `\`\${${p}[0].at}\${${p}[1].at}\``,
+    shows: '12',
+    write: { line: (p) => `${p}[0].at = 8`, shows: '82' },
+    declarations: ['struct Pin { at: Int }'],
+  },
+  result: {
+    type: 'Result<Int, String>',
+    make: 'okFive()',
+    read: (p) => `if ${p} is Ok(v): \`\${v}\` else: "err"`,
+    shows: '5',
+    declarations: ['fn okFive() -> Result<Int, String>: Ok(5)'],
+  },
+  duration: {
+    type: 'Duration',
+    make: '1500ms',
+    read: (p) => `\`\${${p}.value}\``,
+    shows: '1500',
+    declarations: ["import Duration from '/std/time'"],
+  },
+  sharedCell: {
+    type: 'Shared<Int>',
+    make: 'new Shared<Int>{value: 6}',
+    read: (p) => `\`\${${p}->value}\``,
+    shows: '6',
+  },
+  // §16: a weak reference holds nothing, so its target may be gone whenever it is read; held
+  // across events and commits it must read back alike either way (research P10, weak refs).
+  weakReference: {
+    type: 'WeakRef<Beacon>',
+    make: 'WeakRef(new Beacon{id: 2})',
+    read: (p) => `if ${p}.deref() is None: "weak" else: "weak"`,
+    shows: 'weak',
+    declarations: ['shared struct Beacon { id: Int }', 'fn dispose(self: Beacon): ()'],
+  },
+  traitObject: {
+    type: 'any(Named)',
+    make: 'Tag',
+    read: (p) => `${p}.name()`,
+    shows: 'tag',
+    declarations: [
+      'trait Named { fn name(self: Self) -> String }',
+      'struct Tag',
+      'fn name(self: Tag) -> String: "tag"',
+    ],
+  },
 } satisfies Record<string, Kind>;
 
 /**
@@ -115,6 +198,7 @@ export const kinds = {
 export const holderHelpers = [
   'struct Holding<T> { item: T }',
   'shared struct Keeper<T> { item: T }',
+  'shared struct Kept<T> { item: T }',
   'fn dispose<T>(self: Keeper<T>): ()',
   'fn released<T>(item: T): { const keeper = new Keeper{item: clone(item)}; () }',
   'ista async fn pauseIsta(): ()',
@@ -145,12 +229,14 @@ export const events = {
   ],
   dispose: (place: string) => [`released(${place})`],
   panic: () => ['panic("boom")'],
+  // §18: a wait in a run whose contexts crash at every await, so what follows reruns from the commit.
+  crash: (_place: string, mark: EventMark) => [`await pause${capitalized(mark)}()`],
 } satisfies Record<string, (place: string, mark: EventMark, name: string) => readonly string[]>;
 
 /** Whether code of `mark` can run `event` (§9.1). */
 export function canRun(mark: EventMark, event: keyof typeof events): boolean {
   if (mark === 'simple') {
-    return !['await', 'commit', 'cancel'].includes(event);
+    return !['await', 'commit', 'cancel', 'crash'].includes(event);
   }
   return event !== 'commit' || mark === 'ista';
 }
