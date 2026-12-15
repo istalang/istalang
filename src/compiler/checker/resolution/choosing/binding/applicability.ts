@@ -24,7 +24,6 @@ import { unreachable } from '../../../../../foundation/structures/unreachable.ts
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { Binding } from '../../../surface/calls/call-bindings.ts';
-import { unionStoodFor } from '../../../types/conditions/reading/open-bounds.ts';
 import type { Fitting } from '../../../types/fitting/fit/index.ts';
 import { Inference } from '../../../types/inference/infer.ts';
 import { isPlaceholder } from '../../../types/inference/variables.ts';
@@ -123,7 +122,7 @@ export function takenBy(
     (equal) => {
       const matching = { inference, equal };
       const matchPacks = () => packInapplicability(takes, binding, callArguments, matching);
-      return judgedArguments(callArguments, { slots, packed, matchPacks, fitting, ...matching });
+      return judgedArguments(callArguments, { slots, packed, matchPacks, ...matching });
     },
     (result) => !('kind' in result),
   );
@@ -224,8 +223,6 @@ export function typeArgumentsInapplicability(
  * `matchPacks` matches, saying why they don't fill it.
  */
 interface BoundArguments extends ArgumentMatching {
-  /** What a member parameter's union is read by (`memberOf`). */
-  readonly fitting: Fitting;
   readonly slots: ReadonlyMap<number, ArgumentSlot>;
   readonly packed: ReadonlySet<number>;
   readonly matchPacks: () => Inapplicability | undefined;
@@ -310,10 +307,11 @@ function judgedArgument(
     return { kind: 'severalMembers', index, parameter: several[0], found: several[1] };
   }
   if (!fits) {
-    // A member parameter's union, as the call settled it: `keyof(R)` as `keyof(Balance)`.
-    const union = unionStoodFor(slot.type, matching.fitting);
-    const memberOf = union === undefined ? undefined : inference.substituted(union);
-    return { index, expected: inference.substituted(slot.type), memberOf };
+    return {
+      index,
+      expected: inference.substituted(slot.type),
+      memberOf: inference.memberUnionOf(slot.type),
+    };
   }
   return inference.waits > waits ? 'waits' : 'fits';
 }

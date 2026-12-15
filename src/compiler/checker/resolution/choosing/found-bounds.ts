@@ -12,6 +12,7 @@ import { isFailure } from '../../contexts/goals.ts';
 import { searchSite } from '../../contexts/use-site.ts';
 import { typesNamedBy } from '../../types/conditions/reading/guarantees.ts';
 import type { Inference } from '../../types/inference/infer.ts';
+import { tentativeIn } from '../../types/inference/system-reading.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import type { OpenKey } from '../../types/type/index.ts';
@@ -36,7 +37,7 @@ export function foundMeetBounds(
   return parameters.every((parameter) => {
     // As the call settles it so far, as a `struct{…}` it decides; one still open waits.
     const bound = inference.boundOf(parameter);
-    const found = bound === undefined ? undefined : inference.tentativeIn(bound);
+    const found = bound === undefined ? undefined : tentativeIn(bound, inference.reading);
     if (found === undefined || mentionsAnyVariable(found)) {
       return true;
     }

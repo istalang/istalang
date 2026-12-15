@@ -10,11 +10,13 @@
 
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { Fit } from '../../../types/fitting/fit/index.ts';
+import { tentativeIn } from '../../../types/inference/system-reading.ts';
 import type { LowerBound } from '../../../types/inference/variable-bounds.ts';
 import { widened } from '../../../types/parts/widening.ts';
 import type { Type } from '../../../types/type/index.ts';
 import type { Taken } from '../binding/applicability.ts';
 import type { CallArgument, Inapplicability } from '../binding/call-arguments.ts';
+import { numericLeaves } from './numeric-preferences.ts';
 
 /** Prefer an applicable signature that keeps all the same numeric bases and at least one more. */
 export function preferringNumericBases<T extends Taken>(
@@ -30,7 +32,7 @@ export function preferringNumericBases<T extends Taken>(
     const leavesBuilt = new Set<LowerBound>();
     for (const [index, argument] of args.entries()) {
       if (argument.type !== undefined) {
-        for (const leaf of choice.inference.numericLeaves(argument.type).converted) {
+        for (const leaf of numericLeaves(argument.type, choice.inference.reading).converted) {
           leavesBuilt.add(leaf);
         }
       }
@@ -72,7 +74,7 @@ export function reshapesArguments(
   return callArguments.some((argument, index) => {
     if (
       argument.type !== undefined &&
-      taken.inference.numericLeaves(argument.type).converted.length > 0
+      numericLeaves(argument.type, taken.inference.reading).converted.length > 0
     ) {
       return true;
     }
@@ -131,13 +133,13 @@ function instantiatedFitOf(
 ): { readonly type: Type; readonly expected: Type; readonly fit: Fit | undefined } | undefined {
   const argument = callArguments[index];
   const given = argument?.literal ?? argument?.type;
-  const type = given === undefined ? undefined : inference.tentativeIn(given);
+  const type = given === undefined ? undefined : tentativeIn(given, inference.reading);
   const slot = slots.get(index);
   if (type === undefined || slot === undefined) {
     return undefined;
   }
   const declared = inference.substituted(slot.type);
-  const expected = inference.tentativeIn(declared) ?? declared;
+  const expected = tentativeIn(declared, inference.reading) ?? declared;
   return { type, expected, fit: checker.fitValue({ type, numeric: argument?.numeric }, expected) };
 }
 

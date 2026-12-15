@@ -43,7 +43,8 @@ import {
 } from '../../../types/written/names/named-types.ts';
 import { chooseVariant } from '../../variants/bare-variants.ts';
 import { checkFunctionValue } from '../access/function-values/function-values.ts';
-import { functionsAccepted, namedFunctions } from '../access/function-values/named-functions.ts';
+import { functionsAccepted } from '../access/function-values/named-functions.ts';
+import { namedFunctions } from '../access/function-values/naming.ts';
 
 /**
  * For a bare variant's name passed to a call that decides it (§8.1), the types it can take: an
