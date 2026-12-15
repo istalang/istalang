@@ -10,6 +10,8 @@
  *   An encoding that panics answers with the panic, and JSON that can't hold the outcome, nesting
  *   too deep, with a panic saying so. How the instance ended answers a call still running as it
  *   ends: its panic, or unanswered.
+ * - **Read back**, a call is answered alike, whichever world holds the instance; in a panicked
+ *   instance, by no one, its panic having answered it.
  */
 
 import { JsonError, jsonTypeOf, plainOfJson } from '../../../definition/values/json-values.ts';
@@ -18,6 +20,7 @@ import type { Value } from '../../../definition/values/values.ts';
 import type { Answer } from '../../instance-state.ts';
 import type { InvocationEnd } from '../../run/instances/instances.ts';
 import type { HostCallInto, Invocation } from '../../run/instances/invocations.ts';
+import { invocationOf, unheardInvocation } from './answering.ts';
 import type { Resident } from './resident.ts';
 
 /** The invocation of the host's call `host` into `resident`, its answer going to `report`. */
@@ -26,11 +29,25 @@ export function hostInvocation(
   host: HostCallInto,
   report: (answer: Answer) => void,
 ): Invocation {
-  return { answer: hostAnswer(resident, host, report), root: false, hears: heard, host };
+  return invocationOf({ hears: hostHears, host }, hostAnswer(resident, host, report));
+}
+
+/**
+ * How each host's call running in `resident` as it is read back is answered: as one made there is,
+ * to `report`; or by no one in a panicked instance, whose panic answered each already, so a retry
+ * or termination answers it no second time (§17.1).
+ */
+export function readBackHostCalls(
+  resident: Resident,
+  report: (answer: Answer) => void,
+): (host: HostCallInto) => Invocation {
+  return resident.status.kind === 'panicked'
+    ? unheardInvocation
+    : (host) => hostInvocation(resident, host, report);
 }
 
 /** How the host's call `host` into `resident` is answered as it ends, to `report` at the commit. */
-export function hostAnswer(
+function hostAnswer(
   resident: Resident,
   { call, encoder }: HostCallInto,
   report: (answer: Answer) => void,
@@ -78,4 +95,4 @@ function answerOf(resident: Resident, call: string, encode: () => unknown): Answ
 }
 
 /** A host hears the panic of the instance its call runs in, through the call's answer. */
-const heard = (): boolean => true;
+const hostHears = (): boolean => true;

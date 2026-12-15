@@ -11,11 +11,11 @@ import { copied } from '../../../definition/values/replacing.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import type { LogRecord, StartOptions } from '../../instance-state.ts';
 import type { CompiledProgram } from '../../run/compiled/instantiation.ts';
-import type { InstanceEnd, InvocationEnd } from '../../run/instances/instances.ts';
-import type { HostCallInto, Invocation } from '../../run/instances/invocations.ts';
+import type { InstanceEnd } from '../../run/instances/instances.ts';
+import type { Invocation } from '../../run/instances/invocations.ts';
 import type { Run } from '../../run/run.ts';
+import { type Hearing, rootInvocation, unheardInvocation } from './answering.ts';
 import type { PersistedStatus, Replay, Snapshot } from './snapshot/format.ts';
-import { hearsNothing, rootInvocation } from './snapshot/restore.ts';
 
 /** The program a world runs: the tables its run reads, the hash it is known by, its code. */
 export interface WorldProgram extends KeyedTables {
@@ -87,8 +87,6 @@ export class Resident {
   effects: (() => void)[] = [];
   logs: LogRecord[] = [];
   endings: (() => void)[] = [];
-  /** The answers of the calls into it running as it last committed, by their futures' ids. */
-  answers = new Map<number, Invocation>();
   /** What waits on its end, told as it commits one (§17.1). */
   readonly endWatchers: ((end: InstanceEnd) => void)[] = [];
 
@@ -168,11 +166,7 @@ export class Resident {
       return this.starting(replay.call);
     }
     const { call: closure, passed } = replay;
-    const call = { closure, passed, hears: hearsNothing };
-    return invoking(
-      call,
-      invocationOf(call, () => undefined),
-    );
+    return invoking({ closure, passed }, unheardInvocation());
   }
 
   /** How it ended, as what waits on its end is told; undefined while it runs. */
@@ -181,28 +175,17 @@ export class Resident {
   }
 }
 
-/**
- * A call into an instance: the closure it calls and what it passes, and whether its caller hears
- * the instance's panic: not once it let go of the call, and never the loop serving jobs, which
- * leaves it to the host (§17.3); a host's call, which a snapshot keeps (host-answers.ts).
- */
-export interface CallInto {
+/** What a call into an instance calls, and what it passes. */
+export interface Called {
   readonly closure: Value;
   readonly passed: readonly Value[];
-  readonly hears: () => boolean;
-  readonly host?: HostCallInto;
 }
 
-/** The invocation of `call` in an instance, `answer` told how it ended. */
-export function invocationOf(
-  { hears, host }: CallInto,
-  answer: (end: InvocationEnd) => void,
-): Invocation {
-  return { answer, root: false, hears, ...(host === undefined ? {} : { host }) };
-}
+/** A call into an instance, heard as `Hearing` says. */
+export interface CallInto extends Called, Hearing {}
 
 /** The input starting `call` in an instance as `invocation`. */
-export function invoking({ closure, passed }: CallInto, invocation: Invocation): Input {
+export function invoking({ closure, passed }: Called, invocation: Invocation): Input {
   return (run) => {
     const given = passed.map((each) => receivedIn(run, each));
     run.invoke(receivedIn(run, closure), given, invocation);

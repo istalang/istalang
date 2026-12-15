@@ -133,7 +133,6 @@ function called(
   world.into.fromHost({ program, options }, context, {
     closure: closureValue(start.function, []),
     passed: passed.map((each) => jsonIn(program.tables, each)),
-    hears: () => true,
     host: { call: call.id, encoder: start.encode },
   });
 }

@@ -65,13 +65,12 @@ export function createRuntime(binding: HostBinding): Runtime {
       );
     }
     requireDefinitionEnvelope(given.bytes);
-    const { hash } = given;
+    // Written at every deploy, whichever form of the program came first: a runtime over the same
+    // store without its built module reads it from there. Writing it again changes nothing.
+    binding.store.writeDefinition(given.hash, given.bytes);
     return deployed(
       hosting,
-      memo(byHash, hash, () => {
-        binding.store.writeDefinition(hash, given.bytes);
-        return worldProgram(given);
-      }),
+      memo(byHash, given.hash, () => worldProgram(given)),
     );
   };
   return { deploy, ...instanceCalls(hosting) };
