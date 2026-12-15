@@ -1,0 +1,67 @@
+#@ spec: §11.3
+# Names bind in their scope (§7.1): an undeclared value, type or `Self` outside a trait (4000); an
+# assignment to an undeclared name (4002… see markers); a local function or a variable used before
+# it is declared; a name after its block, loop or the expression or `if` that bound it by `is`; a
+# name declared twice in a block, two local functions of one name, a repeated parameter; reading
+# `_`; and a variable or destructuring target named against the convention — each reported once, at
+# the name.
+
+fn undeclaredValue() -> Int: missing
+#~^ 4000 `missing`
+fn undeclaredType(x: Missing): x
+#~^ 4000 `Missing`
+fn selfOutsideATrait(x: Self): x
+#~^ 4000 `Self`
+fn assignsUndeclared():
+  total = 1
+  #~^ 4001 `total`
+fn localFunctionBefore():
+  g()
+  #~^ 4002 `g`
+  fn g(): 1
+fn variableBefore() -> Int:
+  const y = x
+  #~^ 4002 `x`
+  const x = 1
+  y
+fn afterItsBlock() -> Int:
+  if true:
+    const x = 1
+  x
+  #~^ 4003 `x`
+fn afterTheLoop(xs: Array<Int>) -> Int:
+  for x in xs:
+    drop x
+    #~^ 5705 `x`
+  x
+  #~^ 4003 `x`
+fn afterTheExpression(r: Result<Int>) -> Int:
+  const ok = r is Ok(value) and value > 0
+  value
+  #~^ 4003 `value`
+fn afterItsIf(r: Result<Int>) -> Int:
+  if r is Ok(value):
+    drop value
+    #~^ 5705 `value`
+  value
+  #~^ 4003 `value`
+fn twiceInABlock():
+  const a = 1
+  const a = 2
+  #~^ 4005 `a`
+fn twoLocalFunctions():
+  fn g(): 1
+  fn g(): 2
+  #~^ 4005 `g`
+fn repeatedParameter(a: Int, a: Int): a
+#~^ 4005 `a`
+fn readsUnderscore():
+  _ = 1
+  drop _
+  #~^ 4014 `_`
+fn snakeCase():
+  const user_id = 1
+  #~^ 4013 `user_id`
+fn pascalCaseTarget(t: (Int, Int)):
+  const Lo, _ = t
+  #~^ 4013 `Lo`

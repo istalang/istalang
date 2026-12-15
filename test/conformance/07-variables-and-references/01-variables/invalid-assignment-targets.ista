@@ -1,0 +1,91 @@
+# Syntax the parser refuses: assignment targets.
+
+# reports f() = 2 once
+fn case1():
+  f() = 2
+  #~^ 2018 `f()` #~^ 5103 `f()`
+
+# reports a?.b = 1 once
+fn case2():
+  a?.b = 1
+  #~^ 4000 `a` #~^ 2018 `a?.b`
+
+# reports f().x = 1 once
+fn case3():
+  f().x = 1
+  #~^ 5103 `f()` #~^ 2018 `f().x`
+
+# reports a?.b[0] = 1 once
+fn case4():
+  a?.b[0] = 1
+  #~^ 4000 `a` #~^ 2018 `a?.b[0]`
+
+# reports a?->b = 1 once
+fn case5():
+  a?->b = 1
+  #~^ 4000 `a` #~^ 2018 `a?->b`
+
+# reports xs?.[0] = 1 once
+fn case6():
+  xs?.[0] = 1
+  #~^ 4000 `xs` #~^ 2018 `xs?.[0]`
+
+# reports xs?.[0] += 1 once
+fn case7():
+  xs?.[0] += 1
+  #~^ 4000 `xs` #~^ 2018 `xs?.[0]`
+
+# reports a?.b->c = 1 once
+fn case8():
+  a?.b->c = 1
+  #~^ 4000 `a` #~^ 2018 `a?.b->c`
+
+# reports a, b += 1 once
+fn case9():
+  a, b += 1
+  #~^ 4001 `a` #~^ 5202 `a, b += 1` #~^ 4001 `b` #~^ 2021 `+=`
+
+# reports (a, b) += t once
+fn case10():
+  (a, b) += t
+  #~^ 4001 `a` #~^ 4001 `b` #~^ 2021 `+=` #~^ 4000 `t`
+
+# reports ((a, b)) += t once
+fn case11():
+  ((a, b)) += t
+  #~^ 4001 `a` #~^ 4001 `b` #~^ 2021 `+=` #~^ 4000 `t`
+
+# reports "a == not b" once
+fn case12():
+  _ = a == not b
+  #~^ 4000 `a` #~^ 2005 `not` #~^ 4000 `b`
+
+# reports Pair{first} -= q once
+fn case13():
+  Pair{first} -= q
+  #~^ 4000 `Pair` #~^ 4001 `first` #~^ 2021 `-=` #~^ 4000 `q`
+
+# reports Pair{...p} = q once
+fn case14():
+  Pair{...p} = q
+  #~^ 4000 `Pair` #~^ 2018 `Pair{...p}` #~^ 4000 `q`
+
+# reports (a, f()) = t once
+fn case15():
+  (a, f()) = t
+  #~^ 2018 `(a, f())` #~^ 4001 `a` #~^ 5103 `f()` #~^ 4000 `t`
+
+# reports Pair{first: 1} = q once
+fn case16():
+  Pair{first: 1} = q
+  #~^ 4000 `Pair` #~^ 2018 `Pair{first: 1}` #~^ 4000 `q`
+
+# reports new Pair{first, second} = q once
+fn case17():
+  new Pair{first, second} = q
+  #~^ 2018 `new Pair{first, second}` #~^ 4000 `Pair` #~^ 4000 `first` #~^ 4000 `second` #~^ 4000 `q`
+
+# reports (new Pair{first}, b) = q once
+fn case18():
+  (new Pair{first}, b) = q
+  #~^ 2018 `(new Pair{first}, b)` #~^ 4000 `Pair` #~^ 4000 `first` #~^ 4001 `b` #~^ 4000 `q`

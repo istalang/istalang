@@ -1,0 +1,31 @@
+#@ known-bug: B500
+# A `mut` parameter is the callee's own copy (§6.1): a caller still reading the variable it passes
+# keeps a holder of its own, so the callee's change copies, and the copy must be written as a
+# `clone` where the second holder appears (§7.2, 5230), a default reading another parameter too. The
+# checker demands none, so a test build panics at the callee's write instead.
+
+fn grown(mut xs: Array<Int>) -> Int:
+  xs.push(9)
+  xs.length()
+
+fn callerStillReads() -> Int:
+  const xs = [1, 2]
+  const n = grown(xs)
+  #~?^ 5230 `xs`
+  n + xs.length()
+
+fn counted(mut ns: Array<Int>) -> Int:
+  fn add(by: Int): ns.push(by)
+  add(2)
+  ns.length()
+
+fn callerStillReadsACaptured() -> Int:
+  const base = [1]
+  const n = counted(base)
+  #~?^ 5230 `base`
+  n + base.length()
+
+fn countedFrom(base: Array<Int>, mut ns: Array<Int> = base) -> Int:
+#~?^ 5230 `base`
+  ns.push(2)
+  ns.length()

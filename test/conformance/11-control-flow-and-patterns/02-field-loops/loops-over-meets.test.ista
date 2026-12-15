@@ -1,0 +1,40 @@
+# A loop over the keys of a meet of open records.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Wide { z: Bool, y: String, x: Int }
+
+struct Pair { x: Int, y: String }
+
+fn names<S: { x: Int }, T: { y: String }>(v: S & T) -> String:
+  let seen: Array<String> = []
+  for K in keyof(S & T):
+    _ = v[K]
+    seen.push(K)
+  seen.join(",")
+
+fn overlap<S: { x: Int }, T: { x: Int, y: String }>(v: S & T) -> String:
+  let seen: Array<String> = []
+  for K in keyof(S & T):
+    seen.push(K)
+  seen.join(",")
+
+fn typed<S: { x: Int }, T: { y: String }>(v: S & T) -> String:
+  let seen: Array<String> = []
+  for K in keyof(S & T):
+    match v[K]:
+      case Int as n: seen.push(`I${n}`)
+      case String as s: seen.push(`S${s}`)
+      case _: seen.push("?")
+  seen.join(",")
+
+ista async fn visitsEachKeyOnceNameOrder() -> String:
+  `${names(Wide{z: true, y: "a", x: 1})}|${names(Pair{x: 1, y: "b"})}|${overlap(Wide{z: true, y: "a", x: 1})}|${typed(Wide{z: true, y: "a", x: 1})}`
+
+@Suite{"loops-over-meets"}
+fn suite() -> Array<Test>: [
+  test(
+    "visits each key once, in name order, a key both parts name included"
+    async fn(): assertEq(await visitsEachKeyOnceNameOrder(), "x,y,z|x,y|x,y,z|I1,Sa,?")
+  )
+]

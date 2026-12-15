@@ -1,0 +1,34 @@
+#@ from: zig test/behavior/comptime_memory.zig (inline for over fields)
+# A field loop's edges (§11.2): over a value of type Never it is checked once as code that never
+# runs, its key and value of type Never, whose operations report nothing; and a label on an outer
+# loop is reached from inside a pass, `continue outer` and `break outer` leaving every pass left.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Row { a: Int, b: Int, c: Int }
+
+fn overNever(x: Never) -> Int:
+  let n = 0
+  for k, v in ...x:
+    n += v.size() + k.length()
+  n
+
+fn neverOrZero(flag: Bool) -> Int: if flag: overNever(panic("never runs")) else: 0
+
+fn labelled(rows: Array<Row>) -> Array<String>:
+  let seen: Array<String> = []
+  outer: for row in rows:
+    for k, v in ...row:
+      if v < 0: continue outer
+      if v > 100: break outer
+      seen.push(`${k}${v}`)
+  seen
+
+@Suite{"field loop edges"}
+fn suite() -> Array<Test>: [
+  test("a loop over a value of type Never checks and reports nothing", fn(): assertEq(neverOrZero(false), 0))
+  test(
+    "continue outer and break outer leave a pass for the labelled loop"
+    fn(): assertEq(labelled([Row{a: 1, b: -1, c: 3}, Row{a: 4, b: 5, c: 6}, Row{a: 7, b: 200, c: 9}, Row{a: 0, b: 0, c: 0}]), ["a1", "a4", "b5", "c6", "a7"])
+  )
+]

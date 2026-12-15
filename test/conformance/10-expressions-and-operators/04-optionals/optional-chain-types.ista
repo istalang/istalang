@@ -1,0 +1,67 @@
+# The types an optional chain gives (§10.4): `?.` wraps a plain value once and keeps an optional one
+# as it is, a chain carries on through a plain link, `??` gives the plain type with a plain right
+# side and an optional with an optional one, and refuses a plain result where its right side is
+# optional. `!` is warned of wherever written, and on a value that isn't optional only as doing
+# nothing. A `&self` method through a chain has no place to act on.
+
+struct Inner { zip: Int?, code: Int }
+
+struct Outer { inner: Inner? }
+
+struct Plain { inner: Inner }
+
+fn wrapsOnce(outer: Outer?, plain: Plain?):
+  const v: Int? = outer?.inner?.code
+  v
+
+fn keepsOptional(outer: Outer?, plain: Plain?):
+  const v: Int? = outer?.inner?.zip
+  v
+
+fn throughPlainLink(outer: Outer?, plain: Plain?):
+  const v: Int? = plain?.inner.code
+  v
+
+fn plainFallback(outer: Outer?, plain: Plain?):
+  const v: Int = outer?.inner?.code ?? 0
+  v
+
+fn optionalFallback(outer: Outer?, plain: Plain?):
+  const v: Int? = outer?.inner?.zip ?? none
+  v
+
+fn optionalFallbackForPlain(outer: Outer?, plain: Plain?):
+  const fallback = 1 as Int?
+  const v: Int = outer?.inner?.zip ?? fallback
+  #~^ 5001 `outer?.inner?.zip ?? fallback`
+  v
+
+fn forcedLinks(outer: Outer?, plain: Plain?):
+  const v: Int = outer!.inner!.code
+  #~^ 5411 `outer!` #~^ 5411 `outer!.inner!`
+  v
+
+fn forcedChain(outer: Outer?, plain: Plain?):
+  const v: Int = (outer?.inner?.zip)!
+  #~^ 5411 `(outer?.inner?.zip)!`
+  v
+
+fn forcedAfterChain(outer: Outer?, plain: Plain?):
+  const v: Int = outer?.inner?.code!
+  #~^ 5411 `outer?.inner?.code!`
+  v
+
+fn forcedPlain(outer: Outer?, plain: Plain?):
+  const n = 1
+  n!
+  #~^ 5406 `n`
+
+fn reset(self: &Inner): self.code = 0
+
+fn resetRightAfterChain(outer: Outer?, plain: Plain?):
+  outer?.inner?.reset()
+  #~^ 5210 `outer?.inner`
+
+fn resetOnLaterLink(outer: Outer?, plain: Plain?):
+  plain?.inner.reset()
+  #~^ 5210 `plain?.inner`

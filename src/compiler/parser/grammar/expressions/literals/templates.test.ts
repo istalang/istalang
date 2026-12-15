@@ -4,9 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { reportedOnce } from '../../../../../foundation/diagnostics/diagnostic.test-kit.ts';
-import { parserDiagnostics } from '../../../diagnostics.ts';
-import { dumpClean, dumpOf, parseAs, reported } from '../../../parse.test-kit.ts';
+import { dumpClean, dumpOf, parseAs } from '../../../parse.test-kit.ts';
 
 describe('templates', () => {
   it.each([
@@ -46,20 +44,14 @@ describe('templates', () => {
     expect(parseAs('statement', 'f()\n`q`').rest).toBeGreaterThan(0);
   });
 
-  it('reports an empty value and keeps parsing after the template', () => {
-    expect(reported('expression', '`${}` + 1')).toEqual(
-      reportedOnce(parserDiagnostics.emptyTemplateValue.code, '${}'),
-    );
+  it('keeps parsing after a template with an empty value', () => {
     expect(dumpOf(parseAs('expression', '`${}` + 1'))).toBe(
       '(Binary (TemplateLiteral _ [(TemplateText ) (TemplateText )] [?]) + 1)',
     );
   });
 
-  it('reports what follows a value inside its braces, and nothing outside', () => {
+  it('says what follows a value inside its braces, and parses on outside', () => {
     const text = '`${a 1 c}` + 1';
-    expect(reported('expression', text)).toEqual(
-      reportedOnce(parserDiagnostics.expected.code, '1'),
-    );
     expect(parseAs('expression', text).diagnostics[0]?.message).toContain("Expected '}'");
     expect(parseAs('expression', text).rest).toBe(0);
   });

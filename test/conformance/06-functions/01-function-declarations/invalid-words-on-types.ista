@@ -1,0 +1,10 @@
+# A word on a type that takes none (§6.1, 5185): on a primitive, a handle and a future, `mut` on a
+# function value, and on a function type's item in either spelling.
+
+shared struct Box { n: Int }
+fn onEach(mut n: Int, esc b: Box, mut g: fn() -> Int) -> Int: n
+#~^ 5185 `mut` #~^ 5185 `esc` #~^ 5185 `mut`
+fn onAnItem(g: fn(mut Int)): g(1)
+#~^ 5185 `mut`
+fn onAnFnItem(g: Fn<(esc Int,), Unit>): g(1)
+#~^ 5185 `esc`

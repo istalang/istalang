@@ -1,0 +1,19 @@
+# A method can also be called as a plain function (§6.2): `push(&s, 3)` is the same call as
+# `s.push(3)`, and a `self` by value alike.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Stack { items: Array<Int> }
+fn push(self: &Stack, n: Int): self.items.push(n)
+fn size(self: Stack) -> Int: self.items.length()
+
+fn bothNotations() -> (Int, Int, Array<Int>):
+  let s = Stack{items: []}
+  s.push(3)
+  push(&s, 4)
+  (s.size(), size(s), s.items)
+
+@Suite{"method notations"}
+fn suite() -> Array<Test>: [
+  test("method and function notation call the same function", fn(): assertEq(bothNotations(), (2, 2, [3, 4])))
+]

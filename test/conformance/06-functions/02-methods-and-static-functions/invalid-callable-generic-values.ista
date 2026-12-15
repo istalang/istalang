@@ -1,0 +1,7 @@
+# A generic value is callable only where an `op_call` takes it (§6.2): an imported one whose receiver
+# is an anonymous struct takes no unbounded type parameter (5506).
+
+import op_call from './callable-anonymous-lib'
+
+fn use<T>(value: T): value(2)
+#~^ 5506 `value`

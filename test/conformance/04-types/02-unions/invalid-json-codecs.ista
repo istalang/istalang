@@ -1,0 +1,24 @@
+# A union neither optional nor of literals is neither Encodable nor Decodable (spec §4.2, §19).
+
+import * as json from '/std/json'
+
+struct Email { to: String }
+
+struct Sms { number: String }
+
+type Contact = Email | Sms
+
+fn encodesUnion(u: Int | String):
+  _ = json.stringify(u)
+  #~^ 5101 `json.stringify(u)`
+
+fn encodesStructs(c: Contact):
+  _ = json.stringify(c)
+  #~^ 5101 `json.stringify(c)`
+
+fn decodesUnion():
+  _ = json.parse<Int | String>("1")
+  #~^ 5101 `json.parse<Int | String>("1")`
+
+# What the marked declarations leave is a program, lowered by the checks-lower run mode.
+live async fn main(): ()

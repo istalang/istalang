@@ -1,0 +1,47 @@
+# A mapped struct type whose keys a type parameter gives (§17.4, §5.2) crosses where every field it
+# may have does, its codecs derived for the anonymous struct each instantiation makes it: written
+# and read at an instantiation, an optional entry included.
+
+import * as json, Decodable, Encodable, Json from '/std/json'
+import assertEq, Suite, Test, test from '/std/testing'
+
+trait Node:
+  type Seen: Inert & Encodable & Decodable
+
+struct Field<T: Inert & Encodable & Decodable>:
+  v: T
+  type Seen = T?
+
+struct Group<M: { [_]: Node }>:
+  m: M
+  type Seen = { [F in keyof(M)]: M[F].Seen }
+
+fn read<M: { [_]: Node }>(j: Json) -> Result<Group<M>.Seen>: json.decode<Group<M>.Seen>(j)
+
+fn write<M: { [_]: Node }>(s: Group<M>.Seen) -> Json: json.encode(s)
+
+struct Model { a: Field<Int>, b: Field<String> }
+
+struct OptionalModel { a: Field<Int>, b: Field<String?> }
+
+fn roundTrip() -> String:
+  match json.parse<Json>(`{"a": 3, "b": null}`):
+    case Ok(j):
+      match read<Model>(j):
+        case Ok(seen): json.stringify(write<Model>(seen))
+        case Err(e): e.message
+    case Err(e): e.message
+
+fn optionalRoundTrip() -> String:
+  match json.parse<Json>(`{"a": 3, "b": null}`):
+    case Ok(j):
+      match read<OptionalModel>(j):
+        case Ok(seen): json.stringify(write<OptionalModel>(seen))
+        case Err(e): e.message
+    case Err(e): e.message
+
+@Suite{"a mapped struct type whose keys a type parameter gives"}
+fn suite() -> Array<Test>: [
+  test("crosses where each field it may have does, written and read at an instantiation", fn(): assertEq(roundTrip(), `{"a":3,"b":null}`))
+  test("decodes and encodes at an instantiation, an optional entry included", fn(): assertEq(optionalRoundTrip(), `{"a":3,"b":null}`))
+]

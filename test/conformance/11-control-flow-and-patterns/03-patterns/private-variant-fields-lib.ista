@@ -1,0 +1,5 @@
+# The enum private-variant-fields.ista reads a private field of.
+
+enum Secret:
+  Open
+  Kept(_code: Int)

@@ -1,0 +1,5 @@
+# The constants pattern-values.test.ista compares with through a qualified name.
+
+const max = 10
+
+const min = -10

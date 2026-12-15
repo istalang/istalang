@@ -1,0 +1,70 @@
+#@ from: rust tests/ui/pattern/usefulness/integer-ranges, go test/switch.go
+# What patterns compare, when the program runs (§11.3): `as` after a literal binds its literal type;
+# a negative number is written `-1`, in a literal and a range bound alike; a qualified constant is
+# compared with `==`'s conversions; numeric literals take their representation from the subject, a
+# fractional one on a Decimal comparing exact decimals and an integer one on a Float comparing as
+# `==` does.
+
+import assertEq, Suite, Test, test from '/std/testing'
+import Decimal from '/std/decimal'
+import * as limits from './pattern-values-limits'
+
+type Status = "draft" | "sent"
+
+fn draftOnly(s: Status) -> "draft" | "none":
+  match s:
+    case "draft" as d: d
+    case _: "none"
+
+fn sign(n: Int) -> String:
+  match n:
+    case -1: "minus one"
+    case ..-2: "below"
+    case -1..=1: "near"
+    case _: "above"
+
+fn atLimit(n: Int) -> String:
+  match n:
+    case limits.max: "max"
+    case limits.min: "min"
+    case _: "within"
+
+fn atFloatLimit(x: Float) -> String:
+  match x:
+    case limits.max: "max"
+    case _: "other"
+
+fn decimal(text: String) -> Decimal:
+  match Decimal.parse(text):
+    case Ok(d): d
+    case Err(e): panic(e.message)
+
+fn exactDecimal(d: Decimal) -> String:
+  match d:
+    case 0.3: "three tenths"
+    case _: "other"
+
+fn floatByInteger(x: Float) -> String:
+  match x:
+    case 1: "one"
+    case 0.5: "half"
+    case _: "other"
+
+@Suite{"pattern values"}
+fn suite() -> Array<Test>: [
+  test("as after a literal binds its literal type", fn(): assertEq([draftOnly("draft"), draftOnly("sent")], ["draft", "none"]))
+  test(
+    "a negative number is written -1, in a literal and a range bound"
+    fn(): assertEq([sign(-1), sign(-5), sign(0), sign(1), sign(2)], ["minus one", "below", "near", "near", "above"])
+  )
+  test("a qualified constant compares as == does", fn(): assertEq([atLimit(10), atLimit(-10), atLimit(3)], ["max", "min", "within"]))
+  test("a qualified Int constant compares with a Float subject as == does", fn(): assertEq([atFloatLimit(10.0), atFloatLimit(10.5)], ["max", "other"]))
+  test(
+    "a fractional pattern on a Decimal compares exact decimals"
+    fn(): assertEq([exactDecimal(decimal("0.1") + decimal("0.2")), exactDecimal(decimal("0.31"))], ["three tenths", "other"])
+  )
+  test(
+    "an integer pattern on a Float compares as == does"
+    fn(): assertEq([floatByInteger(1.0), floatByInteger(0.5), floatByInteger(1.5)], ["one", "half", "other"])
+  )
+]

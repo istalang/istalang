@@ -1,0 +1,13 @@
+#@ panic: callback failed
+# A `Resolver.of` callback runs as a call of its own once the code resolving it waits (§15.2), so a
+# panic in it panics the instance like any bug (§12).
+
+import * as runtime from '/std/runtime'
+
+fn failed(value: Int): panic("callback failed")
+
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main():
+  const done = Resolver.of(fn(value: Int): failed(value))
+  done.resolve(1)
+  await runtime.commit()

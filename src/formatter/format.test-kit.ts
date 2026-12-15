@@ -19,6 +19,7 @@ import { extentIn, nodesUnder } from '../compiler/syntax/tree/traversal.ts';
 import { dump, dumpViewed } from '../compiler/syntax/tree/tree.test-kit.ts';
 import { namedTypeText } from '../compiler/syntax/types/readings.ts';
 import type { FieldDeclaration } from '../compiler/syntax/types/structs.ts';
+import { simplifiedImportOf } from '../foundation/language/names/import-paths.ts';
 import { lineMapOf, splitLines } from '../foundation/text/line-map.ts';
 import { textOf } from '../foundation/text/span.ts';
 import { isStructShaped } from './expressions/struct-values.ts';
@@ -68,16 +69,20 @@ export function roundTripOf(text: string) {
 
 /**
  * `tree` dumped as formatting keeps it: its items other than imports, in order, then what its
- * imports bind, one entry per item and path, sorted, since the formatter merges and sorts them and
- * drops a name a `*` of its path binds too (imports.ts); a struct value in braces or indented
- * alike, whose form its width picks (expressions/struct-values.ts); and an expression with or
- * without parentheses, which the formatter adds where they clarify
+ * imports bind, one entry per item and path, sorted, since the formatter merges and sorts them,
+ * writes each path simplified and drops a name a `*` of its path binds too (imports.ts); a struct
+ * value in braces or indented alike, whose form its width picks (expressions/struct-values.ts);
+ * and an expression with or without parentheses, which the formatter adds where they clarify
  * (expressions/clarifying-parentheses.ts) and the tree's shape already says.
  */
 function dumpAsFormatted(tree: SyntaxTree): string {
   const { items } = tree.root;
   const imports = items.filter(isModuleDirective);
-  const pathKey = (directive: ModuleDirective) => directive.kind + dump(tree, directive.path);
+  const pathKey = ({ kind, path }: ModuleDirective) =>
+    kind +
+    (path.kind === 'StringLiteral'
+      ? JSON.stringify(simplifiedImportOf(undefined, path.value))
+      : dump(tree, path));
   const allPaths = new Set(
     imports.flatMap((each) =>
       each.items.some((item) => item.kind === 'ImportedAll') ? [pathKey(each)] : [],

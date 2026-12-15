@@ -1,0 +1,11 @@
+# Syntax the parser refuses: label places.
+
+# reports a label before anything but a loop or block once: outer: if c: f()
+fn case1():
+  outer: if c: f()
+  #~^ 2130 `outer:` #~^ 4000 `c` #~^ 5103 `f()`
+
+# reports a label before anything but a loop or block once: outer: x = 1
+fn case2():
+  outer: x = 1
+  #~^ 2130 `outer:` #~^ 4001 `x`

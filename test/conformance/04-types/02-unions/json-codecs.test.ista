@@ -1,0 +1,45 @@
+# JSON encodes and decodes `T | None`, a collapsed `T??` and literal unions, refusing a literal
+# outside the union, a struct of such fields too; and `None` itself is `null` (spec §4.2, §19).
+
+import * as json from '/std/json'
+import assertEq, Suite, Test, test from '/std/testing'
+
+type Status = "draft" | "sent" | "failed"
+
+fn codecs() -> String:
+  const s1: Status = "sent"
+  const j1 = json.stringify(s1)
+  const p1 = match json.parse<Status>('"draft"'):
+    case Ok(value): value
+    case Err(error): "err"
+  const pBad = match json.parse<Status>('"archived"'):
+    case Ok(value): value
+    case Err(error): "err"
+  const n1: 1 | -1 | 42 = -1
+  const j2 = json.stringify(n1)
+  const p2 = match json.parse<1 | -1 | 42>("42"):
+    case Ok(value): value
+    case Err(error): 0
+  const p2Bad = match json.parse<1 | -1 | 42>("99"):
+    case Ok(value): value
+    case Err(error): 0
+  const optLit: Status? = none
+  const nestedOpt: Int?? = 7
+  `${j1}|${p1}|${pBad}|${j2}|${p2}|${p2Bad}|${json.stringify(optLit)}|${json.stringify(nestedOpt)}`
+
+struct Config { mode: Status, tag: Status?, flag: true }
+
+fn structOfLiterals() -> String: json.stringify(Config{mode: "draft", tag: none, flag: true})
+
+struct Wrapper { n: None }
+
+fn noneItself() -> String:
+  const n: None = none
+  `${json.stringify(n)}|${json.stringify(Wrapper{n: none})}`
+
+@Suite{"json codecs of unions"}
+fn suite() -> Array<Test>: [
+  test("T | None, T?? and literal unions encode and decode", fn(): assertEq(codecs(), "\"sent\"|draft|err|-1|42|0|null|7"))
+  test("a struct of literal and optional fields encodes", fn(): assertEq(structOfLiterals(), "{\"flag\":true,\"mode\":\"draft\",\"tag\":null}"))
+  test("None itself encodes as null", fn(): assertEq(noneItself(), "null|{\"n\":null}"))
+]

@@ -1,0 +1,28 @@
+#@ spec: §8.1
+# A function named as a value where what it gives is still open (§6.4, §8.1) infers its type
+# parameters with the call it is passed to, as a lambda calling it does; and a generic function named
+# where a function type is expected infers them from the expected result, as a call's.
+
+fn takeResults(rs: Array<Result<Int, String>>) -> Int: rs.length()
+fn apply<A, B>(x: A, f: fn(A) -> B) -> B: f(x)
+fn take<T>(r: Result<Int, T>, t: T) -> Int: 0
+fn pairWith<A, B>(a: A, f: fn(A) -> B, g: fn(B) -> Int) -> Int: g(f(a))
+fn takeResultString(r: Result<Int, String>) -> Int: 0
+
+fn mapped(vs: Array<Int>) -> Int: takeResults(vs.map(Result.Ok))
+fn appliedThenTaken() -> Int: take(apply(1, Result.Ok), "hello")
+fn paired() -> Int: pairWith(1, Result.Ok, takeResultString)
+fn mappedToExpected(vs: Array<Int>) -> Array<Result<Int, String>>: vs.map(Result.Ok)
+fn appliedToExpected() -> Result<Int, String>: apply(1, Result.Ok)
+
+fn mappedByALambda(vs: Array<Int>) -> Int: takeResults(vs.map(fn x: Result.Ok(x)))
+fn appliedThenTakenByALambda() -> Int: take(apply(1, fn x: Result.Ok(x)), "hello")
+fn pairedByALambda() -> Int: pairWith(1, fn x: Result.Ok(x), takeResultString)
+fn mappedToExpectedByALambda(vs: Array<Int>) -> Array<Result<Int, String>>: vs.map(fn x: Result.Ok(x))
+fn appliedToExpectedByALambda() -> Result<Int, String>: apply(1, fn x: Result.Ok(x))
+
+struct Box<T: Inert> { w: Shared<T?> }
+fn mk<T: Inert>(data: T?) -> Box<T>: Box{w: new Shared<T?>{value: data}}
+fn fromTheExpectedResult():
+  const f: fn(String?) -> Box<String?> = mk
+  const g: fn(String?) -> Box<String> = mk

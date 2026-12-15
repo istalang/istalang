@@ -1,0 +1,49 @@
+# Blocks are defined by indentation (spec §2.1, §10.1): a line indented past its block, a dedent to
+# no enclosing block's column, a header with no body, an `else` at another column than its `if`,
+# a statement at the top level and a declaration inside a block are each reported once, and
+# parsing goes on with the next declaration.
+
+fn a() -> Int: 1
+
+fn b() -> Int: 2
+
+fn unexpectedIndent():
+    _ = a()
+        _ = b()
+        #~^ 2008 `_`
+
+  fn indentedDeclaration(): 1
+  #~^ 2009 `fn`
+
+fn inconsistentDedent():
+        _ = a()
+    _ = b()
+    #~^ 2009 `_`
+
+fn missingBody():
+#~^ 2010 ``  ``
+fn afterMissingBody(): 1
+
+fn elseElsewhere(x: Bool):
+    if x:
+        _ = a()
+else: _ = b()
+#~^ 2001 `else`
+
+fn crossedLine(c: Bool):
+    _ = a(), if c: a()
+    #~^ 2039 `,`
+    else: b()
+
+topLevel = 1
+#~^ 2013 `topLevel = 1`
+
+fn declarationInBlock():
+    struct S { a: Int }
+    #~^ 2014 `struct S { a: Int }`
+
+fn tabIndented():
+	_ = a()
+#~^ 1010 `	`
+	_ = b()
+#~^ 1010 `	`

@@ -1,0 +1,162 @@
+# An upcast.
+
+fn g(a: Int?, b: Int) -> Int: b
+
+fn coalesceAfterNoWarn() -> Int:
+  let x: Int? = 5
+  #~^ 5009 `x`
+  x as Int? ?? 0
+
+fn coalesceWithoutWarns() -> Int:
+  let x: Int? = 5
+  #~^ 5009 `x`
+  x ?? 0
+  #~^ 5406 `x`
+
+fn coalesceParensNoWarn() -> Int:
+  let x: Int? = 5
+  #~^ 5009 `x`
+  (x as Int?) ?? 0
+
+fn coalesceChain() -> Int:
+  let x: Int? = 5
+  #~^ 5009 `x`
+  let y: Int? = none
+  #~^ 5009 `y`
+  x as Int? ?? y ?? 0
+
+fn chained() -> Int:
+  const x = 5 as Int? as Int | String | None
+  0
+
+fn precedencePlus() -> Int:
+  const a = 1 + 2 as Float
+  #~^ 5001 `1 + 2`
+  0
+
+fn precedencePlusOk() -> Int:
+  const a = (1 + 2) as Int?
+  a ?? 0
+
+fn precedenceCompareEq(x: Int?) -> Bool:
+  x as Int? == none
+
+fn precedenceCompareLt(a: Int, b: Int) -> Bool:
+  (a as Int) < b
+
+fn precedenceNot(x: Bool) -> Bool:
+  not x as Bool
+
+fn precedence(x: Bool, y: Bool) -> Bool:
+  x as Bool and y
+
+fn precedenceRange() -> Int:
+  const r = 1..3 as Range
+  0
+
+fn precedenceUnaryMinus(x: Int) -> Int:
+  -x as Int
+
+struct SInPrecedence:
+  v: Int?
+
+fn precedenceMember(s: SInPrecedence) -> Int:
+  s.v as Int? ?? 0
+
+fn postfixBefore(x: Int?) -> Int:
+  x! as Int
+  #~^ 5411 `x!`
+
+fn gInCall() -> Int: 1
+
+fn callBefore() -> Int:
+  gInCall() as Int
+
+fn indexBefore(xs: Array<Int>) -> Int:
+  xs[0] as Int
+
+struct SInChain:
+  v: Int
+
+fn chainBefore(s: SInChain?) -> Int?:
+  s?.v as Int?
+
+fn missingType(x: Int) -> Int:
+  x as
+  #~^ 2001 ``  ``
+
+fn unknownType(x: Int) -> Int:
+  x as Foo
+  #~^ 4000 `Foo`
+
+fn ifCond(x: Int) -> Int:
+  if (x as Int?) == none:
+    return 1
+  2
+
+fn lambdaBody() -> Int:
+  const g = fn(a: Int) -> Int?: a as Int?
+  g(1) ?? 0
+
+fn listCont(x: Int?) -> Int:
+  g(
+    x
+      as Int?,
+    2
+  )
+
+fn listContEnd(x: Int?) -> Int:
+  g(
+    x as
+      Int?,
+    2
+  )
+
+fn listItemTypeThenItem(x: Int?) -> Int:
+  g(
+    x as Int?
+    3
+  )
+
+fn listTypeNextLineStart(x: Int) -> Int:
+  const ys = [
+    x as Int?
+    none
+  ]
+  ys.length()
+
+fn listUnionMultiline(x: Int) -> Int:
+  const ys = [
+    x as Int | String
+    "a"
+  ]
+  ys.length()
+
+fn listTypeArgsNextLine(x: Int) -> Int:
+  const ys = [
+    [x] as Array<Int>
+    [3]
+  ]
+  ys.length()
+
+fn listArrayItemFollowedParenItem(x: Int) -> Int:
+  const ys = [
+    x as Int?
+    (1 as Int?)
+  ]
+  ys.length()
+
+fn listUnionThenNegativeItem(x: Int) -> Int:
+  const ys = [
+    x as Int | None
+    -1
+  ]
+  ys.length()
+
+fn listTypeThenNoneItem(x: Int) -> Int:
+  const ys = [
+    x as Int?
+    none
+    x as Int?
+  ]
+  ys.length()

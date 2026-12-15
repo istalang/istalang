@@ -1,0 +1,9 @@
+# Every alternative of a type `match` case joined by `or` infers the same names, so the case reads
+# them whichever matched; a name one alternative alone infers is reported (spec §4.6).
+
+struct Box<T> { v: T }
+
+type P<C> = match C:
+  case Box<infer V> or Array<infer W>: V
+  #~^ 5871 `V` #~^ 5871 `W`
+  case _: Bool

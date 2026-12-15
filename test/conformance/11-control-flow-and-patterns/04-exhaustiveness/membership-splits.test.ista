@@ -1,0 +1,18 @@
+# Exhaustiveness splits a type as the algebra does.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn f(r: Result<Int, Never>) -> Int:
+  match r:
+    case Ok(v): v
+
+ista async fn needsNoCaseVariantWhosePayload() -> Int:
+  f(Ok(4))
+
+@Suite{"membership-splits"}
+fn suite() -> Array<Test>: [
+  test(
+    "needs no case for a variant whose payload is empty (Rule 8)"
+    async fn(): assertEq(await needsNoCaseVariantWhosePayload(), 4)
+  )
+]

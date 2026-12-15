@@ -1,0 +1,39 @@
+# Compile time computes a constant exactly as running its initializer would (§5.1): one-element tuple
+# conversions on the initializer and its parts, a value put into a union at any depth, and a constant
+# or a struct without fields read through a namespace.
+
+import * as lib from './computed-constants-lib'
+import assertEq, Suite, Test, test from '/std/testing'
+
+const tupled: (Int,) = 3
+const untupled: Int = (4,)
+const nested: Array<(Int,)> = [5, (6,)]
+fn tuplesAsRun() -> Bool:
+  const localTupled: (Int,) = 3
+  const localUntupled: Int = (4,)
+  const localNested: Array<(Int,)> = [5, (6,)]
+  (tupled, untupled, nested) == (localTupled, localUntupled, localNested)
+
+const wrapped: Int? = 1
+const missing: Int? = none
+const mixed: Array<Int | String> = [1, "a"]
+const upcast = [1 as Int? | String, none as Int? | String]
+fn unionsAsRun() -> Bool:
+  const localWrapped: Int? = 1
+  const localMissing: Int? = none
+  const localMixed: Array<Int | String> = [1, "a"]
+  const localUpcast = [1 as Int? | String, none as Int? | String]
+  (wrapped, missing, mixed, upcast) == (localWrapped, localMissing, localMixed, localUpcast)
+
+const limit = lib.limit
+const marker = lib.Marker
+const tag: lib.Tag<Int> = lib.Tag
+@lib.Marker
+fn throughANamespace() -> Bool: (limit, marker, tag) == (3, lib.Marker, lib.Tag<Int>)
+
+@Suite{"computed constants"}
+fn suite() -> Array<Test>: [
+  test("one-element tuple conversions apply to the initializer and its parts", fn(): assertEq(tuplesAsRun(), true))
+  test("a value goes into a union as one of its members, at any depth", fn(): assertEq(unionsAsRun(), true))
+  test("a constant and a struct without fields read through a namespace", fn(): assertEq(throughANamespace(), true))
+]

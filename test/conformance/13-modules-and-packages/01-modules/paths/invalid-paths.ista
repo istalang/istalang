@@ -1,0 +1,4 @@
+# Each path must name exactly one module (§13.1): a path naming none is a compile error.
+
+import a from './nowhere'
+#~^ 3000 `'./nowhere'`

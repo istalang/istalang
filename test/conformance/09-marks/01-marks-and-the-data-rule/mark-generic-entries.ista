@@ -1,0 +1,36 @@
+#@ outcome: "simple 3, live 6 and 12, ista 9 and 18"
+# A function generic over its mark is compiled once per mark it is used at (§9.1, §9.2): one
+# program uses `each` at all three marks and `twice` at both kinds, its ista use waiting across a
+# commit, and each use computes what its own code would.
+
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
+
+M fn each<T, M: Persistence = Never>(xs: Array<T>, f: Fn<(T,), Int, M>) -> Int:
+  let total = 0
+  for x in xs:
+    total += f(x)
+  total
+
+K async fn twice<K in Persistence>(x: Int) -> Int:
+  await time.delay(1ms)
+  x * 2
+
+fn one(x: Int) -> Int: x
+live fn liveDouble(x: Int) -> Int: x * 2
+ista fn istaTriple(x: Int) -> Int: x * 3
+
+fn simpleSum() -> Int: each([1, 2], one)
+
+live async fn liveSums() -> String:
+  const summed = each([1, 2], liveDouble)
+  `${summed} and ${await twice(summed)}`
+
+ista async fn istaSums() -> String:
+  const summed = each([1, 2], istaTriple)
+  await runtime.commit()
+  `${summed} and ${await twice(summed)}`
+
+live async fn main() -> String:
+  const ista = await runtime.run(runtime.id()) istaSums()
+  `simple ${simpleSum()}, live ${await liveSums()}, ista ${ista}`

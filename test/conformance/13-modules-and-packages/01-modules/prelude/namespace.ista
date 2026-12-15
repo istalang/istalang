@@ -1,0 +1,5 @@
+# A namespace stays qualified (§13.1): `f.panic` is the facade's, beside the prelude's `panic`.
+
+import * as f from './facade'
+
+fn message() -> String: f.panic("ok")

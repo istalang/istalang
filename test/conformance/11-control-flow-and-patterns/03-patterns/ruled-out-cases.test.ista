@@ -1,0 +1,38 @@
+# A case its subject’s type rules out, written over one type; a case that cannot run is reported
+# once, by its one owner (design 7); a field loop over fields of different types; a union subject;
+# one judge of what a pattern covers (design 7).
+
+import assertEq, Suite, Test, test from '/std/testing'
+import (matchesEachFieldTypeKeyNothing, leavesCasesRunTheyAre, keepsAlternativeRunsLeavingOutOne, decidesTypesWarnedOnce, decidesTypesWarnedOnce2, decidesTypesWarnedOnce3, decidesAgainstTypeNeverHoldsTypes) from './ruled-out-cases-cases'
+
+@Suite{"ruled-out-cases"}
+fn suite() -> Array<Test>: [
+  test(
+    "matches each field by its type and its key, with nothing reported"
+    async fn(): assertEq(await matchesEachFieldTypeKeyNothing(), "a:int 1A;b:str x-;c:other-;")
+  )
+  test(
+    "leaves the cases that run as they are"
+    async fn(): assertEq(await leavesCasesRunTheyAre(), 5)
+  )
+  test(
+    "keeps an alternative that runs, leaving out the one ruled out"
+    async fn(): assertEq(await keepsAlternativeRunsLeavingOutOne(), "ab")
+  )
+  test(
+    "decides == by the types, warned of once"
+    async fn(): assertEq(await decidesTypesWarnedOnce(), false)
+  )
+  test(
+    "decides != by the types, warned of once"
+    async fn(): assertEq(await decidesTypesWarnedOnce2(), true)
+  )
+  test(
+    "decides is by the types, warned of once"
+    async fn(): assertEq(await decidesTypesWarnedOnce3(), false)
+  )
+  test(
+    "decides == against a type that never holds it by the types, warned of once"
+    async fn(): assertEq(await decidesAgainstTypeNeverHoldsTypes(), false)
+  )
+]

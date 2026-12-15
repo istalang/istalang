@@ -1,0 +1,55 @@
+# Exhaustiveness splits a type as the algebra does.
+
+trait Shape:
+  fn area(self: Self) -> Int
+
+struct Circle { r: Int }
+
+struct Square { s: Int }
+
+fn area(self: Circle) -> Int: self.r
+
+fn area(self: Square) -> Int: self.s
+
+type AnyShape = Circle | Square
+
+# needs no case for a variant whose payload is empty (Rule 8)
+enum Res<T, E> { Ok(value: T), Err(error: E) }
+
+fn needsNoCaseVariantWhosePayload(r: Res<Int, Never>) -> Int:
+  match r:
+    case Ok(v): v
+
+fn needsNoCaseVariantWhosePayload2(r: Result<Int, Never>) -> Int:
+  match r:
+    case Ok(v): v
+
+# covers an any type only by a case taking anything (Rule 13)
+fn coversAnyTypeOnlyCaseTaking(x: any(Shape)) -> Int:
+  match x:
+  #~^ 5400 `x`
+    case Circle: 1
+    case Square: 2
+
+fn coversAnyTypeOnlyCaseTaking2(x: AnyShape) -> Int:
+  match x:
+    case Circle: 1
+    case Square: 2
+
+# names a value of an open type the cases leave, as the algebra samples it
+fn namesValueOpenTypeCasesLeave(x: Int) -> Int:
+  match x:
+  #~^ 5400 `x`
+    case 0: 1
+    case 1: 1
+
+fn namesValueOpenTypeCasesLeave2(x: (String, Bool)) -> Int:
+  match x:
+  #~^ 5400 `x`
+    case ("", true): 1
+    case (_, false): 1
+
+fn namesValueOpenTypeCasesLeave3(x: Int - 0) -> Int:
+  match x:
+  #~^ 5400 `x`
+    case 1: 1

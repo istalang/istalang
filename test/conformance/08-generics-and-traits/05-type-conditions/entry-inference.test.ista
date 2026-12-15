@@ -1,0 +1,13 @@
+# An entry of a parameter's condition below its top infers a type parameter from the field it
+# meets, so a body reading through it runs (spec §8.5).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Wrap { value: Array<Int> }
+
+fn get<V, S: { value: Array<V> }>(s: S) -> V: s.value[0]
+
+@Suite{"entry inference"}
+fn suite() -> Array<Test>: [
+  test("a body reads through the parameter an entry inferred", fn(): assertEq(get(Wrap{value: [4, 5]}), 4))
+]

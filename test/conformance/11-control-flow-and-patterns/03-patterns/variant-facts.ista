@@ -1,0 +1,286 @@
+# A callee that may change a proven value forgets its variant; a name a pattern binds learns the
+# variant it proves of its part; a pattern’s type arguments on a subject narrowed out of its
+# union; a proven variant’s fields are read-only; a proven variant’s fields beside its type’s
+# members; a value no test proved to hold one variant reads none; a value proved to hold one
+# variant reads its fields; a variant fact travels as a type fact does; an optional proved to hold
+# one variant of its enum; variants tests left sharing a field of one type read it.
+
+enum Decision:
+  Approved
+  Rejected(by: String, reason: String)
+  Pending(since: Int, note: Int?)
+
+struct Case:
+  d: Decision
+
+fn take(x: &Decision): x = Approved
+
+fn reset(self: &Decision): self = Approved
+
+enum Callback:
+  Idle
+  Armed(run: fn() -> String)
+
+fn run(self: Callback) -> String: "m"
+
+enum Ticket:
+  Open(owner: String, since: Int)
+  Held(owner: String, why: String)
+  Closed(since: String)
+
+fn ownerOf(t: Ticket) -> String:
+  match t:
+    case Open(...) | Held(...): t.owner
+    case _: "-"
+
+fn left(t: Ticket) -> String:
+  if t is Closed(...): return "-"
+  t.owner
+
+# where an is holds
+fn whereHolds(d: Decision) -> String:
+  if d is Rejected(...): d.by
+  else: "-"
+
+# in a case on it
+fn caseCase(d: Decision) -> String:
+  match d:
+    case Rejected(...): d.by
+    case _: "-"
+
+# through its as name
+fn throughName(d: Decision) -> String:
+  match d:
+    case Rejected(...) as r: r.by
+    case _: "-"
+
+# through an is’s as name
+fn throughName2(d: Decision) -> String:
+  if d is Rejected(...) as r: r.by
+  else: "-"
+
+# with a field tested
+fn fieldTested(d: Decision) -> String:
+  if d is Rejected(by: "ann", ...): d.reason
+  else: "-"
+
+# where one variant is left
+fn whereOneVariantLeft(d: Decision) -> String:
+  if d is Approved or d is Pending(...): return "-"
+  d.by
+
+# after a case leaves one
+fn afterCaseLeavesOne(d: Decision) -> String:
+  match d:
+    case Approved: "-"
+    case Pending(...): "-"
+    case _: d.by
+
+# through a stable path
+fn throughStablePath(d: Decision) -> String:
+  const c = Case{d}
+  if c.d is Rejected(...): c.d.by
+  else: "-"
+
+# of a union’s enum member
+fn unionEnumMember(d: Decision) -> String:
+  const u: Decision | Int = d
+  if u is Rejected(...): u.by
+  else: "-"
+
+# in a case on a payload
+fn casePayload(o: Result<Decision, String>) -> String:
+  match o:
+    case Ok(Rejected(...) as r): r.by
+    case _: "-"
+
+# in an is on a payload
+fn payload(o: Result<Decision, String>) -> String:
+  if o is Ok(Rejected(...) as r): r.by
+  else: "-"
+
+# in a payload’s named field
+fn payloadNamedField(o: Result<Decision, String>) -> String:
+  match o:
+    case Ok(value: Rejected(...) as r): r.by
+    case _: "-"
+
+# and, binding the whole subject, what the cases before it left
+fn bindingWholeSubjectWhatCasesBefore(d: Decision) -> String:
+  match d:
+    case Approved: "-"
+    case Pending(...): "-"
+    case _ as r: r.by
+
+# passed by &
+fn passed(d: Decision) -> String:
+  let e = d
+  if e is Rejected(...):
+    take(&e)
+    return e.by
+    #~^ 5013 `by`
+  "-"
+
+# an &self method
+fn selfMethod(d: Decision) -> String:
+  let e = d
+  if e is Rejected(...):
+    e.reset()
+    return e.by
+    #~^ 5013 `by`
+  "-"
+
+# passed by & as a stable path
+fn passedStablePath(d: Decision) -> String:
+  let c = Case{d}
+  if c.d is Rejected(...):
+    take(&c.d)
+    return c.d.by
+    #~^ 5013 `by`
+  "-"
+
+# reads the field through ?., and not without it
+fn readsFieldThroughNotWithout(d: Decision?) -> String:
+  if d is Approved or d is Pending(...): return "-"
+  d?.by ?? "n"
+
+fn readsFieldThroughNotWithout2(d: Decision?) -> String:
+  if d is Approved or d is Pending(...): return "-"
+  d.by
+  #~^ 5409 `by`
+
+# before any test
+fn beforeAnyTest(d: Decision) -> String:
+  d.by
+  #~^ 5013 `by`
+
+# where two are left
+fn whereTwoAreLeft(d: Decision) -> String:
+  if d is Approved: return "-"
+  d.by
+  #~^ 5013 `by`
+
+# where a field test failed
+fn whereFieldTestFailed(d: Decision) -> String:
+  if d is Rejected(by: "ann", ...): return "-"
+  if d is Approved: return "-"
+  d.since.toString()
+  #~^ 5013 `since`
+
+# a field another variant has
+fn fieldAnotherVariantHas(d: Decision) -> String:
+  if d is Rejected(...): d.since.toString()
+  #~^ 5013 `since`
+  else: "-"
+
+# of a union a test left
+fn unionTestLeft(d: Decision) -> String:
+  const u: Decision | Int = d
+  if u is Approved: return "-"
+  u.by
+  #~^ 5013 `by`
+
+# after it is assigned another value
+fn afterAssignedAnotherValue(d: Decision) -> String:
+  let e = d
+  if e is Rejected(...):
+    e = Approved
+    return e.by
+    #~^ 5013 `by`
+  "-"
+
+fn takeInAssigned(s: &String): s = "y"
+
+fn assigned(d: Decision) -> String:
+  let e = d
+  if e is Rejected(...): e.by = "x"
+  #~^ 5153 `by`
+  e = d
+  "-"
+
+# passed by &
+fn takeInPassed(s: &String): s = "y"
+
+fn passed2(d: Decision) -> String:
+  let e = d
+  if e is Rejected(...): takeInPassed(&e.by)
+  #~^ 5153 `by`
+  e = d
+  "-"
+
+# are read beside a method of the name, and clash with it where called, as a struct’s do
+fn areReadBesideMethodNameClash(c: Callback) -> fn() -> String:
+  if c is Armed(...): c.run
+  else: fn(): "-"
+
+fn areReadBesideMethodNameClash2(c: Callback) -> String:
+  if c is Armed(...): c.run()
+  #~^ 5505 `run`
+  else: "-"
+
+# carried by a const copy
+fn carriedConstCopy(d: Decision) -> String:
+  if d is Rejected(...):
+    const e = d
+    return e.by
+  "-"
+
+# carried by a let copy
+fn carriedLetCopy(d: Decision) -> String:
+  if d is Rejected(...):
+    let e = d
+    e = d
+    return e.by
+  "-"
+
+# taught by an assigned constructor
+fn taughtAssignedConstructor(d: Decision) -> String:
+  let e = d
+  e = Rejected(by: "z", reason: "r")
+  e.by
+
+# taught by a declared constructor
+fn taughtDeclaredConstructor(d: Decision) -> String:
+  const e: Decision = Rejected(by: "z", reason: "r")
+  e.reason
+
+# decides a match on a value a constructor built
+fn decidesMatchValueConstructorBuilt(d: Decision) -> String:
+  const e: Decision = Approved
+  match e:
+    case Approved: "a"
+    case _: "-"
+    #~^ 5422 `_`
+
+# but not one of two types, nor one a variant lacks, nor written
+fn butNotOneTwoTypesNor(t: Ticket) -> String:
+  let u = t
+  #~^ 5009 `u`
+  if u is Closed(...): return "-"
+  u.since.toString()
+  #~^ 5013 `since`
+
+fn butNotOneTwoTypesNor2(t: Ticket) -> String:
+  let u = t
+  #~^ 5009 `u`
+  if u is Closed(...): return "-"
+  u.why
+  #~^ 5013 `why`
+
+fn butNotOneTwoTypesNor3(t: Ticket) -> String:
+  let u = t
+  #~^ 5009 `u`
+  if u is Closed(...): return "-"
+  u.owner = "z"
+  #~^ 5153 `owner`
+  "-"
+
+# are judged on its declared union, a member it no longer holds reached by no value
+struct Box<T> { v: T }
+
+fn areJudgedDeclaredUnionMemberNo() -> Int:
+  const r: Box<Int> | Box<String> = Box<Int>{v: 1}
+  match r:
+    case Box<Int>{v}: v
+    case Box<String>{v}: 0
+    #~^ 5422 `Box<String>{v}`

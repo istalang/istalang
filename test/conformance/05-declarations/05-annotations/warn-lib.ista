@@ -1,0 +1,10 @@
+# Overloads of which one is warned (§5.5), its message a constant, and an operator warned.
+
+const advice = "use modern"
+@Warn{message: advice}
+fn legacy(x: Int) -> Int: x
+fn legacy(x: String) -> String: x
+
+struct Amount { n: Int }
+@Warn{"old addition"}
+fn op_add(a: Amount, b: Amount) -> Amount: Amount{n: a.n + b.n}

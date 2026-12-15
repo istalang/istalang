@@ -1,0 +1,39 @@
+# A union collapses after a type parameter is substituted: `T | Int` at `Int`, `T?` at an optional,
+# `T | String` at a literal; `!` on an optional collapsed into `None` or a wider optional panics on
+# `none`; `Map<K, V?>.get` gives `V?`, a missing key and a stored `none` alike; and a struct may
+# reach itself guarded by a union (spec §4.2, §5.2).
+
+import assertEq, expectPanic, Suite, Test, test from '/std/testing'
+
+fn idOrInt<T>(x: T | Int) -> T | Int: x
+
+fn optOrNone<T>(x: T?) -> T?: x
+
+fn strOrLit<T>(x: T | String) -> T | String: x
+
+fn force<T>(x: T?) -> T: x!
+
+ista async fn forcedNoneOfOptional() -> Int?: force<Int?>(none)
+
+ista async fn forcedNone() -> None: force<None>(none)
+
+fn stored() -> String:
+  const m: Map<String, Int?> = ["present": 5, "empty": none]
+  const a: Int? = m.get("present")
+  const b: Int? = m.get("empty")
+  const c: Int? = m.get("missing")
+  `${a ?? -1}:${b == none}:${c == none}:${b == c}`
+
+struct Chain { value: Int, rest: Chain | Int }
+
+fn head(c: Chain) -> Int: c.value
+
+@Suite{"collapse under substitution"}
+fn suite() -> Array<Test>: [
+  test("unions collapse after substitution", fn(): assertEq(idOrInt<Int>(7) + (optOrNone<Int?>(3) ?? 0) + strOrLit<"a">("x").length(), 11))
+  test("! unwraps a collapsed optional", fn(): assertEq(force<Int?>(3) ?? 0, 3))
+  test("! panics on none of an optional collapsed into a wider one", async fn(): assertEq(await expectPanic(forcedNoneOfOptional), "Force-unwrapped none."))
+  test("! panics on none of an optional collapsed into None", async fn(): assertEq(await expectPanic(forcedNone), "Force-unwrapped none."))
+  test("Map<K, V?>.get gives V?, a missing key and a stored none alike", fn(): assertEq(stored(), "5:true:true:true"))
+  test("a struct reaches itself guarded by a union", fn(): assertEq(head(Chain{value: 1, rest: Chain{value: 2, rest: 3}}), 1))
+]

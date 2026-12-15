@@ -1,0 +1,22 @@
+# An alias's use guards its type arguments where the alias's body does: a nominal type's, a
+# transparent alias putting it in a field, a type `match` putting it in an array and inspecting
+# nothing, so the alias is recursive (spec §4.6). This module checks clean.
+
+struct Box<T> { value: T }
+
+type ThroughNominal = Int | Box<ThroughNominal>
+
+fn takesThroughNominal(x: ThroughNominal) -> Int: 0
+
+type Cell<T> = { v: T }
+
+type ThroughField = Int | Cell<ThroughField>
+
+fn takesThroughField(x: ThroughField) -> Int: 0
+
+type Wrap<T> = match T:
+  case _: Int | Array<T>
+
+type ThroughArray = Wrap<ThroughArray>
+
+fn takesThroughArray(x: ThroughArray) -> Int: 0

@@ -1,0 +1,18 @@
+#@ spec: §6.1
+# A witness does no more to its arguments than its requirement's words say (§8.2, §6.1): one writing
+# fewer words meets it, one writing `mut` where the requirement writes none doesn't (5101). A `mut` a
+# body never needs is warned of (5184).
+
+trait Stores:
+  fn store(self: Self, esc xs: Array<Int>)
+struct Box {}
+fn store(self: Box, xs: Array<Int>): ()
+fn witnessesDoingLess(): _ = (Box as any(Stores))
+
+trait Reads:
+  fn read(self: Self, xs: Array<Int>)
+struct Other {}
+fn read(self: Other, mut xs: Array<Int>): ()
+#~^ 5184 `mut xs: Array<Int>`
+fn witnessesDoingMore(): _ = (Other as any(Reads))
+#~^ 5101 `Other`

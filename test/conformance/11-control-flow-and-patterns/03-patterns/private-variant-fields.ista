@@ -1,0 +1,9 @@
+# A proven variant's fields beside its type's members keep a private field to the module declaring
+# it.
+
+import Secret from './private-variant-fields-lib'
+
+fn f(s: Secret) -> Int:
+  if s is Kept(...): s._code
+  #~^ 5031 `_code`
+  else: 0

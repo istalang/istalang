@@ -1,0 +1,5 @@
+# A product whose part is a union is refused where a product it splits into fits no member
+# (spec §4.2).
+
+fn f(t: (Int, String | Bool)) -> (Int, String) | (Int, Int): t
+#~^ 5001 `t`

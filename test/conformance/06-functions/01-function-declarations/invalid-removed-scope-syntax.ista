@@ -1,0 +1,27 @@
+# Syntax the parser refuses: removed scope syntax.
+
+# refuses the removed scope syntax hold let x = 1
+fn case1():
+  hold let x = 1
+  #~^ 4000 `hold` #~^ 2001 `let`
+
+# refuses the removed scope syntax hold _ = x
+fn case2():
+  hold _ = x
+  #~^ 4000 `hold` #~^ 2001 `_`
+
+# refuses the removed scope syntax hold(outer) const x = 1
+fn case3():
+  hold(outer) const x = 1
+  #~^ 4000 `outer` #~^ 2001 `const`
+
+# refuses the removed scope syntax batch: f()
+fn case4():
+  batch:
+  #~^ 2130 `batch`
+    f()
+
+# no longer reads `fn let`, the older spelling of `hold let`
+fn case5():
+  fn let x = 1
+  #~^ 2001 `let` #~^ 2001 `let` #~^ 2001 `let`

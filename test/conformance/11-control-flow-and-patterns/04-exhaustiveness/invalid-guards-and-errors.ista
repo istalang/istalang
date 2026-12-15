@@ -1,0 +1,26 @@
+# What covers nothing (§11.4): an `any` type has no list of types, so a match on one needs `case _`;
+# `==` against a constant acts as a guard; a case whose pattern is an error covers nothing, and what
+# the cases leave isn't reported beside it.
+
+const limit = 3
+
+struct Box { v: Int }
+
+fn anyNeedsWildcard(x: any(Stringable)) -> String:
+  match x:
+  #~^ 5400 `x`
+    case Int: "int"
+    case String: "string"
+
+fn constantAsGuard(b: Box) -> String:
+  match b:
+  #~^ 5400 `b`
+    case Box{v == limit}: "at limit"
+    case Box{v > limit}: "above"
+
+enum Color { Red, Green }
+
+fn erroneousPattern(c: Color) -> String:
+  match c:
+    case Purple: "purple"
+    #~^ 4000 `Purple`

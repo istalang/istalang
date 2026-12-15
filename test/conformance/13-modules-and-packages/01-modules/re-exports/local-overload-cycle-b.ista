@@ -1,0 +1,6 @@
+# The other side of `local-overload-cycle-a.ista`'s cycle.
+
+export * from './local-overload-cycle-a'
+#~^ 5105 `*`
+
+fn pick(n: Int) -> Int: n

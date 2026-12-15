@@ -1,0 +1,27 @@
+# Iterating (§8.4): `for` runs the cursor `iterate` gives, item by item, so a range never holds the
+# ints it covers, a map gives its entries in its order, and the cursor runs over a copy of what it
+# was given, so changing the original inside the loop changes nothing.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+@Suite{"iterating"}
+fn suite() -> Array<Test>: [
+  test("steps a range one int at a time, never holding the ints it covers", fn(): {
+    let last = 0
+    for i in 0..4_294_967_301:
+      last = i
+      if i == 3: break
+    assertEq(last, 3)
+  })
+  test("gives a map's entries in its order", fn(): {
+    assertEq([for k, v in ["b": 1, "a": 2]: k + v], ["b1", "a2"])
+  })
+  test("runs over what it was given, whatever the loop changes meanwhile", fn(): {
+    let xs = [1, 2]
+    let seen = 0
+    for x in clone(xs):
+      xs.push(x)
+      seen += 1
+    assertEq(seen, 2)
+  })
+]

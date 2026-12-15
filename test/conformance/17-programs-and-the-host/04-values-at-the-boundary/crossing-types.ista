@@ -1,0 +1,162 @@
+# Which types cross as JSON (§17.4, §8.4): those with codecs, declared or derived. A struct, an
+# enum, a tuple and a recursive type derive theirs from what they hold, a literal type or a union
+# of literals its literals, and a host type its host's JSON when its type arguments cross; a type
+# declaring one codec has the other neither derived nor otherwise; a function, a handle, a map
+# whose keys aren't Stringable and a union that is neither optional nor of literals have none.
+# Each type is asked of Encodable (writes) and of Decodable (reads) in a function of its own.
+
+import Decodable, Encodable, Json from '/std/json'
+import * as time from '/std/time'
+
+struct Point { x: Int }
+
+struct Tree { children: Array<Tree> }
+
+enum Shape:
+  Circle(radius: Float)
+  Dot
+
+struct Label { text: String }
+
+fn toJson(self: Label) -> Json: self.text
+
+struct Tagged { label: Label }
+
+extern struct Box<T>
+
+fn writes<T: Encodable>(of: T? = none) -> Int: 1
+
+fn reads<T: Decodable>(of: T? = none) -> Int: 1
+
+fn writes0() -> Int: writes<Int>()
+
+fn reads0() -> Int: reads<Int>()
+
+fn writes1() -> Int: writes<Unit>()
+
+fn reads1() -> Int: reads<Unit>()
+
+fn writes2() -> Int: writes<Json>()
+
+fn reads2() -> Int: reads<Json>()
+
+fn writes3() -> Int: writes<Point>()
+
+fn reads3() -> Int: reads<Point>()
+
+fn writes4() -> Int: writes<Tree>()
+
+fn reads4() -> Int: reads<Tree>()
+
+fn writes5() -> Int: writes<Shape>()
+
+fn reads5() -> Int: reads<Shape>()
+
+fn writes6() -> Int: writes<(Int, Point)>()
+
+fn reads6() -> Int: reads<(Int, Point)>()
+
+fn writes7() -> Int: writes<Array<Tree>?>()
+
+fn reads7() -> Int: reads<Array<Tree>?>()
+
+fn writes8() -> Int: writes<Map<Int, Shape>>()
+
+fn reads8() -> Int: reads<Map<Int, Shape>>()
+
+fn writes9() -> Int: writes<time.Duration>()
+
+fn reads9() -> Int: reads<time.Duration>()
+
+fn writes10() -> Int: writes<Label>()
+
+fn reads10() -> Int: reads<Label>()
+#~^ 5101 `reads<Label>()`
+
+fn writes11() -> Int: writes<Tagged>()
+
+fn reads11() -> Int: reads<Tagged>()
+#~^ 5101 `reads<Tagged>()`
+
+fn writes12() -> Int: writes<Array<Label>>()
+
+fn reads12() -> Int: reads<Array<Label>>()
+#~^ 5101 `reads<Array<Label>>()`
+
+fn writes13() -> Int: writes<Int??>()
+
+fn reads13() -> Int: reads<Int??>()
+
+fn writes14() -> Int: writes<fn() -> Int>()
+#~^ 5101 `writes<fn() -> Int>()`
+
+fn reads14() -> Int: reads<fn() -> Int>()
+#~^ 5101 `reads<fn() -> Int>()`
+
+fn writes15() -> Int: writes<Map<Point, Int>>()
+#~^ 5101 `writes<Map<Point, Int>>()`
+
+fn reads15() -> Int: reads<Map<Point, Int>>()
+#~^ 5101 `reads<Map<Point, Int>>()`
+
+fn writes16() -> Int: writes<Slot<Int>>()
+#~^ 5101 `writes<Slot<Int>>()`
+
+fn reads16() -> Int: reads<Slot<Int>>()
+#~^ 5101 `reads<Slot<Int>>()`
+
+fn writes17() -> Int: writes<Box<Int>>()
+
+fn reads17() -> Int: reads<Box<Int>>()
+
+fn writes18() -> Int: writes<Box<fn() -> Int>>()
+#~^ 5101 `writes<Box<fn() -> Int>>()`
+
+fn reads18() -> Int: reads<Box<fn() -> Int>>()
+#~^ 5101 `reads<Box<fn() -> Int>>()`
+
+fn writes19() -> Int: writes<"draft">()
+
+fn reads19() -> Int: reads<"draft">()
+
+fn writes20() -> Int: writes<true>()
+
+fn reads20() -> Int: reads<true>()
+
+fn writes21() -> Int: writes<"draft" | "sent">()
+
+fn reads21() -> Int: reads<"draft" | "sent">()
+
+fn writes22() -> Int: writes<1 | -1 | 42>()
+
+fn reads22() -> Int: reads<1 | -1 | 42>()
+
+fn writes23() -> Int: writes<("draft" | "sent")?>()
+
+fn reads23() -> Int: reads<("draft" | "sent")?>()
+
+fn writes24() -> Int: writes<Point | None>()
+
+fn reads24() -> Int: reads<Point | None>()
+
+fn writes25() -> Int: writes<"a" | 1>()
+
+fn reads25() -> Int: reads<"a" | 1>()
+
+fn writes26() -> Int: writes<Int | String>()
+#~^ 5101 `writes<Int | String>()`
+
+fn reads26() -> Int: reads<Int | String>()
+#~^ 5101 `reads<Int | String>()`
+
+fn writes27() -> Int: writes<Point | Shape>()
+#~^ 5101 `writes<Point | Shape>()`
+
+fn reads27() -> Int: reads<Point | Shape>()
+#~^ 5101 `reads<Point | Shape>()`
+
+fn writes28() -> Int: writes<Int | String | None>()
+#~^ 5101 `writes<Int | String | None>()`
+
+fn reads28() -> Int: reads<Int | String | None>()
+#~^ 5101 `reads<Int | String | None>()`

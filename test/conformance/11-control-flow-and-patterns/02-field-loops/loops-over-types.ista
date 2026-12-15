@@ -1,0 +1,97 @@
+# A loop over a type; a loop over a type is a field loop; a loop over a type, nested and
+# degenerate; a member parameter over literal types; a struct comprehension over a type.
+
+trait Node:
+  fn Self.make(seed: Int) -> Self
+
+struct Leaf:
+  value: Int
+
+fn Leaf.make(seed: Int) -> Leaf: Leaf{value: seed}
+
+struct Group<S: { [_]: Node }>:
+  fields: S
+
+fn Group.make<S: { [_]: Node }>(seed: Int) -> Group<S>:
+  Group{fields: struct{for K in keyof(S): [K]: S[K].make(seed)}}
+
+struct Inner { x: Leaf, y: Leaf }
+
+struct Model { a: Leaf, inner: Group<Inner> }
+
+struct Empty {}
+
+struct OrderLike { country: String, qty: Int, city: String }
+
+# makes no struct of a type parameter
+fn blank<S: { [_]: Node }>() -> S:
+  S{for K in keyof(S): [K]: 0}
+  #~^ 5012 `S`
+
+# runs over a struct with no field as code that never runs, reporting nothing
+fn runsOverStructNoFieldCode(seed: Int):
+  for K in keyof(Empty):
+    const key: String = K
+    _ = (key, Empty[K].make(seed))
+
+# reads S[K] before `.` as a type, holding no value of it
+extern live struct Socket
+
+fn Socket.defaultPort() -> Int: 80
+
+struct P { s: Socket }
+
+fn readsBeforeTypeHoldingNoValue() -> Int:
+  let port = 0
+  for K in keyof(P):
+    port = P[K].defaultPort()
+  port
+
+# reports a static member through a key naming no field, called or not, once, at the key
+fn reportsStaticMemberThroughKeyNaming(): _ = OrderLike[Int].make(1)
+#~^ 5161 `Int`
+
+fn reportsStaticMemberThroughKeyNaming2(): _ = OrderLike[Int].make
+#~^ 5161 `Int`
+
+# reads a static member uncalled through a pass over no field as it calls one
+fn readsStaticMemberUncalledThroughPass():
+  for K in keyof(Empty):
+    _ = Empty[K].make
+
+# checks type constraints and reductions on written types in every pass, not only the first
+struct Wrap<N: Node> { n: N }
+
+struct Mixed { a: Leaf, b: Int }
+
+fn checksTypeConstraintsReductionsWrittenTypes():
+  for K in keyof(Mixed):
+    const w: Wrap<Mixed[K]>? = none
+    #~^ 5101 `Wrap<Mixed[K]>`
+    _ = w
+
+struct OnlyA<A in "a"> {}
+
+struct Pair { a: Int, b: Int }
+
+fn checksTypeConstraintsReductionsWrittenTypes2():
+  for K in keyof(Pair):
+    const x: OnlyA<K>? = none
+    #~^ 5131 `OnlyA<K>`
+    _ = x
+
+# parses one key before 'keyof' and 'keyof' alone, and a value's header as before
+fn parsesOneKeyBeforeKeyofKeyof():
+  for K, V in keyof(OrderLike): _ = 1
+  #~^ 2054 `K, V`
+
+fn parsesOneKeyBeforeKeyofKeyof2():
+  for K in keyof(OrderLike) | "x": _ = 1
+  #~^ 2055 `keyof(OrderLike) | "x"`
+
+fn parsesOneKeyBeforeKeyofKeyof3(s: { a: Int }) -> { a: Int }: struct{for k, v in s: [k]: v}
+#~^ 2001 `s`
+
+# over String is no value
+fn describe<S in String>() -> String: S
+#~^ 5011 `S`

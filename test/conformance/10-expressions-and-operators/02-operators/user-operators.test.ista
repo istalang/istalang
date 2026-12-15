@@ -1,0 +1,162 @@
+#@ from: rust tests/ui/binop, go test/ken/divconst.go
+# Every operator is sugar for its named function (§10.2): a program's own type takes `-`, `*`, `/`,
+# `%`, unary `-`, `**`, the bitwise operators through `Bitwise` and the shifts through
+# `Shiftable`, by declaring the functions; generic code reaches them through the traits that require
+# them, and each function is a value like any other. Every compound assignment `x op= y` is
+# `x = x op y`, on a variable, a field, an element and through a handle.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Vec { x: Int, y: Int }
+
+fn op_add(left: Vec, right: Vec) -> Vec: Vec{x: left.x + right.x, y: left.y + right.y}
+
+fn op_subtract(left: Vec, right: Vec) -> Vec: Vec{x: left.x - right.x, y: left.y - right.y}
+
+fn op_multiply(left: Vec, right: Vec) -> Vec: Vec{x: left.x * right.x, y: left.y * right.y}
+
+fn op_multiply(left: Vec, factor: Int) -> Vec: Vec{x: left.x * factor, y: left.y * factor}
+
+fn op_divide(left: Vec, right: Vec) -> Vec: Vec{x: div(left.x, right.x), y: div(left.y, right.y)}
+
+fn op_remainder(left: Vec, right: Vec) -> Vec: Vec{x: left.x % right.x, y: left.y % right.y}
+
+fn op_negate(value: Vec) -> Vec: Vec{x: -value.x, y: -value.y}
+
+fn op_power(base: Vec, exponent: Int) -> Vec: Vec{x: base.x ** exponent, y: base.y ** exponent}
+
+struct Flags { bits: Int }
+
+fn op_bitAnd(left: Flags, right: Flags) -> Flags: Flags{bits: left.bits & right.bits}
+
+fn op_bitOr(left: Flags, right: Flags) -> Flags: Flags{bits: left.bits | right.bits}
+
+fn op_bitXor(left: Flags, right: Flags) -> Flags: Flags{bits: left.bits ^ right.bits}
+
+fn op_bitNot(value: Flags) -> Flags: Flags{bits: ~value.bits}
+
+fn op_shiftLeft(value: Flags, count: Int) -> Flags: Flags{bits: value.bits << count}
+
+fn op_shiftRight(value: Flags, count: Int) -> Flags: Flags{bits: value.bits >> count}
+
+fn arithmetic() -> Array<Vec>:
+  const a = Vec{x: 7, y: -7}
+  const b = Vec{x: 2, y: 3}
+  [a - b, a * b, a * 2, a / b, a % b, -a, b ** 3]
+
+fn bitwise() -> Array<Int>:
+  const a = Flags{bits: 12}
+  const b = Flags{bits: 10}
+  [(a & b).bits, (a | b).bits, (a ^ b).bits, (~a).bits, (a << 2).bits, (a >> 2).bits]
+
+fn difference<T: Subtractable>(a: T, b: T) -> T: a - b
+
+fn product<T: Multipliable>(a: T, b: T) -> T: a * b
+
+fn quotient<T: Divisible & Remaindering>(a: T, b: T) -> (T, T): (a / b, a % b)
+
+fn negated<T: Negatable>(a: T) -> T: -a
+
+fn masked<T: Bitwise>(a: T, b: T) -> T: (a & ~b) | (a ^ a)
+
+fn shifted<T: Shiftable>(a: T) -> T: (a << 3) >> 1
+
+fn generic() -> (Vec, Vec, (Vec, Vec), Vec, Int, Int, Int):
+  const a = Vec{x: 7, y: -7}
+  const b = Vec{x: 2, y: 3}
+  (difference(a, b), product(a, b), quotient(a, b), negated(a),
+    masked(Flags{bits: 14}, Flags{bits: 6}).bits, shifted(Flags{bits: 5}).bits, shifted(5))
+
+fn apply(f: fn(Vec, Vec) -> Vec, a: Vec, b: Vec) -> Vec: f(a, b)
+
+fn asValues() -> Array<Vec>:
+  const a = Vec{x: 9, y: 4}
+  const b = Vec{x: 2, y: 3}
+  [apply(op_subtract, a, b), apply(op_remainder, a, b), [b, a].map(op_negate)[1]]
+
+fn compoundOnInts() -> Array<Int>:
+  let n = 7
+  let seen: Array<Int> = []
+  n += 3
+  seen.push(n)
+  n -= 4
+  seen.push(n)
+  n *= 5
+  seen.push(n)
+  n %= 4
+  seen.push(n)
+  n **= 3
+  seen.push(n)
+  n &= 6
+  seen.push(n)
+  n |= 9
+  seen.push(n)
+  n ^= 3
+  seen.push(n)
+  n <<= 2
+  seen.push(n)
+  n >>= 3
+  seen.push(n)
+  seen
+
+fn compoundOnFloats() -> Array<Float>:
+  let f = 7.5
+  let seen: Array<Float> = []
+  f /= 2.5
+  seen.push(f)
+  f -= 0.5
+  seen.push(f)
+  f *= 4
+  seen.push(f)
+  seen
+
+struct Places { v: Vec, flags: Flags }
+
+shared struct Counter { n: Int }
+
+fn compoundOnPlaces() -> (Vec, Int, Array<Int>, Int):
+  let h = Places{v: Vec{x: 1, y: 1}, flags: Flags{bits: 1}}
+  h.v -= Vec{x: 3, y: 4}
+  h.v *= 2
+  h.flags <<= 4
+  h.flags |= Flags{bits: 3}
+  let xs = [10, 20, 30]
+  xs[1] -= 5
+  xs[2] %= 7
+  xs[0] **= 2
+  const c = new Counter{n: 6}
+  c->n *= 7
+  c->n -= 2
+  (h.v, h.flags.bits, xs, c->n)
+
+@Suite{"user operators"}
+fn suite() -> Array<Test>: [
+  test(
+    "a program's own type takes -, *, /, %, unary - and ** through the functions it declares"
+    fn(): assertEq(arithmetic(), [Vec{x: 5, y: -10}, Vec{x: 14, y: -21}, Vec{x: 14, y: -14}, Vec{x: 3, y: -2}, Vec{x: 1, y: -1}, Vec{x: -7, y: 7}, Vec{x: 8, y: 27}])
+  )
+  test(
+    "a program's own type takes &, |, ^, ~ through Bitwise's functions and << and >> through Shiftable's"
+    fn(): assertEq(bitwise(), [8, 14, 6, -13, 48, 3])
+  )
+  test(
+    "generic code reaches each operator through the trait requiring its function"
+    fn(): assertEq(generic(), (Vec{x: 5, y: -10}, Vec{x: 14, y: -21}, (Vec{x: 3, y: -2}, Vec{x: 1, y: -1}), Vec{x: -7, y: 7}, 8, 20, 20))
+  )
+  test(
+    "an operator's function is a value, passed and mapped as any function is"
+    fn(): assertEq(asValues(), [Vec{x: 7, y: 1}, Vec{x: 1, y: 1}, Vec{x: -9, y: -4}])
+  )
+  test(
+    "every compound assignment is the assignment of its operator's result"
+    fn(): assertEq(compoundOnInts(), [10, 6, 30, 2, 8, 0, 9, 10, 40, 5])
+  )
+  test(
+    "a compound division assigns the Float its operator gives"
+    fn(): assertEq(compoundOnFloats(), [3.0, 2.5, 10.0])
+  )
+  test(
+    "a compound assignment writes a field, an element and a part through a handle in place"
+    fn(): assertEq(compoundOnPlaces(), (Vec{x: -4, y: -6}, 19, [100, 15, 2], 40))
+  )
+]

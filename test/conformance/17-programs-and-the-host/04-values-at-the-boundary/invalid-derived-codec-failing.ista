@@ -1,0 +1,30 @@
+# A derived codec holding a type that fails (§17.4, B133): A derives no codec, failing at `u` after
+# `b` reaches it again through B, so both fail whichever is asked first, and what holds it fails
+# after a silent probe of it. Each order is asked of types of its own.
+
+import Encodable from '/std/json'
+
+fn writes<T: Encodable>(of: T? = none) -> Int: 1
+
+struct A1 { b: B1, u: Int | String }
+
+struct B1 { a: A1? }
+
+fn aThenB() -> Int: writes<A1>() + writes<B1>()
+#~^ 5101 `writes<A1>()` #~^ 5101 `writes<B1>()`
+
+struct A2 { b: B2, u: Int | String }
+
+struct B2 { a: A2? }
+
+fn bThenA() -> Int: writes<B2>() + writes<A2>()
+#~^ 5101 `writes<B2>()` #~^ 5101 `writes<A2>()`
+
+struct A3 { b: B3, u: Int | String }
+
+struct B3 { a: A3? }
+
+type Probe = A3 | any(Encodable)
+
+fn afterProbe() -> Int: writes<B3>()
+#~^ 5101 `writes<B3>()`

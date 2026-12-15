@@ -1,0 +1,69 @@
+# Lambdas, local functions and function values in every form (§6.4) check clean: typed, without
+# parentheses, typed by a generic call or by an expected type, a block body, a named lambda or a
+# local function calling itself, a top-level function or an overload as a value, a function-typed
+# field called directly and through parentheses or `?.`, an async lambda, a reference parameter
+# taken from the expected type, an optional function type, and a `let` a closure shares.
+
+fn apply<T, U>(value: T, f: fn(T) -> U) -> U: f(value)
+fn twice(f: fn(Int) -> Int, x: Int) -> Int: f(f(x))
+fn inc(n: Int) -> Int: n + 1
+fn pick(n: Int) -> Int: n
+fn pick(s: String) -> String: s
+struct Op { run: fn(Int) -> Int }
+
+fn typedLambda() -> Int:
+  const g = fn(x: Int): x * 2
+  g(3)
+
+fn withoutParentheses() -> Int: twice(fn x: x + 1, 1)
+
+fn typedByAGenericCall() -> String: apply(2, fn n: String(n))
+
+fn blockLambda() -> Int:
+  const g = fn(n: Int): { const m = n * 2; m + 1 }
+  g(1)
+
+fn namedLambdaCallingItself() -> Int:
+  const fact: fn(Int) -> Int = fn me(n): if n < 2: 1 else: n * me(n - 1)
+  fact(5)
+
+fn localFunctionCallingItself() -> Int:
+  fn down(n: Int) -> Int: if n == 0: 0 else: down(n - 1)
+  down(3)
+
+fn topLevelFunctionAsAValue() -> Int: twice(inc, 1)
+
+fn overloadByExpectedType() -> Int: twice(pick, 1)
+
+fn functionTypedField(op: Op) -> Int: op.run(1) + (op.run)(2)
+
+struct Tag<T> { n: Int }
+struct HoldTag { run: fn(Tag<Int>) -> Int }
+fn argumentsTypedByParameters(h: HoldTag, tagged: fn(Tag<Int>) -> Int, opt: (fn(Tag<Int>) -> Int)?) -> Int:
+  tagged(Tag{n: 1}) + (tagged)(Tag{n: 2}) + h.run(Tag{n: 3}) + (h.run)(Tag{n: 4}) + (opt?.(Tag{n: 5}) ?? 0)
+
+ista async fn asyncLambda() -> Int:
+  const later = async fn(n: Int): n + 1
+  await later(1)
+
+fn bump(f: fn(&Int) -> Int) -> Int:
+  let n = 1
+  f(&n)
+  n
+fn referenceFromTheExpectedType() -> Int: bump(fn(x): { x += 1; x })
+
+fn wrappedIntoAnOptional() -> Int:
+  const g = (fn(n): n * 2) as ((fn(Int) -> Int)?)?
+  (g ?? fn(n): n)(1)
+
+fn maybe(g: (fn(Int) -> Int)?, x: Int) -> Int: (g ?? fn(n): n)(x)
+fn forAnOptionalParameter() -> Int: maybe(fn(n): n + 1, 1)
+
+ista async fn boom() -> Never: panic("x")
+ista async fn forwardingANeverCall() -> Instance<Never>: spawn(fn(): boom())
+
+fn sharedLet() -> Int:
+  let count = 0
+  const bump = fn(): { count += 1; count }
+  count += 10
+  bump()

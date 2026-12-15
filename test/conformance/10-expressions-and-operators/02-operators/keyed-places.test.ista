@@ -1,0 +1,74 @@
+# A write through a key of several names.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Solo { a: Int? }
+
+fn resetInConverts<S: { [_]: exactly Int? }>(s: &S, k: keyof(S)):
+  s[k] = 0
+
+ista async fn convertsIntoOneFieldInstantiationLeaves() -> Int:
+  let s = Solo{a: none}
+  resetInConverts(&s, "a")
+  s.a ?? 7
+
+struct P2 { a: Int?, b: Int? }
+
+fn resetInConverts2<K in "a" | "b">(s: &P2, k: "a" | K):
+  s[k] = 0
+
+ista async fn convertsIntoOneFieldInstantiationLeaves2() -> Int:
+  let p = P2{a: none, b: none}
+  resetInConverts2<"a">(&p, "a")
+  p.a ?? 7
+
+struct Item { count: Int }
+
+struct Pair { left: Item, right: Item }
+
+fn setCount(p: &Pair, k: keyof(Pair)):
+  p[k].count = 1
+
+fn bump(p: &Pair, k: keyof(Pair)):
+  p[k].count += 5
+
+fn readCount(p: Pair, k: keyof(Pair)) -> Int: p[k].count
+
+ista async fn reachesPartWhicheverFieldNamesThrough() -> String:
+  let p = Pair{left: Item{count: 0}, right: Item{count: 0}}
+  setCount(&p, "right")
+  bump(&p, "right")
+  bump(&p, "left")
+  `${p.left.count}:${p.right.count}:${readCount(p, "right")}`
+
+struct Inner { x: Int?, y: Int? }
+
+struct Outer { first: Inner, second: Inner }
+
+fn set(o: &Outer, k: keyof(Outer), j: keyof(Inner)):
+  o[k][j] = 4
+
+ista async fn reachesFieldFieldWhenTwoKeys() -> String:
+  let o = Outer{first: Inner{x: none, y: none}, second: Inner{x: none, y: none}}
+  set(&o, "second", "y")
+  `${o.first.x ?? 0}${o.first.y ?? 0}${o.second.x ?? 0}${o.second.y ?? 0}`
+
+@Suite{"keyed-places"}
+fn suite() -> Array<Test>: [
+  test(
+    "converts into the one field an instantiation leaves the key naming"
+    async fn(): assertEq(await convertsIntoOneFieldInstantiationLeaves(), 0)
+  )
+  test(
+    "converts into the one field an instantiation leaves the key naming (2)"
+    async fn(): assertEq(await convertsIntoOneFieldInstantiationLeaves2(), 0)
+  )
+  test(
+    "reaches the part of whichever field it names through the steps past it"
+    async fn(): assertEq(await reachesPartWhicheverFieldNamesThrough(), "5:6:6")
+  )
+  test(
+    "reaches a field of a field when two keys of several names read the place"
+    async fn(): assertEq(await reachesFieldFieldWhenTwoKeys(), "0004")
+  )
+]

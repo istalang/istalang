@@ -1,0 +1,3 @@
+# A `pick` of String, distinct from `left.ista`'s and `right.ista`'s.
+
+fn pick(s: String) -> String: s

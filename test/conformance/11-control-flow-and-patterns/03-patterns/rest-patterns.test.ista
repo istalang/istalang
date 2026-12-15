@@ -1,0 +1,96 @@
+# A rest over a struct whose fields are known; a rest over a type parameter with a struct
+# constraint; where a rest stands.
+
+import * as json from '/std/json'
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Page { views: Int, title: String, draft: Bool }
+
+fn summarize(p: Page) -> String:
+  match p:
+    case Page{title == "", ...rest}: `untitled:${rest.views}:${rest.draft}`
+    case Page{title, ...rest} if p is Page{views == 0, ..._}: `zero:${title}:${rest.draft}`
+    case Page{title, ...rest}: `${title}:${rest.views}`
+
+fn keys(p: Page) -> String:
+  const struct{views, ...rest} = p
+  [for k, v in ...rest: `${k}=${v}`].join(",")
+
+fn twice(p: Page) -> String:
+  const struct{title, ...first} = p
+  const struct{views, ...second} = first
+  `${title}/${views}/${second.draft}`
+
+ista async fn bindsShapeFieldsLeftTargetsCases() -> String:
+  const a = summarize(Page{title: "", views: 10, draft: true})
+  const b = summarize(Page{title: "Home", views: 0, draft: false})
+  const c = summarize(Page{title: "Docs", views: 5, draft: false})
+  const d = keys(Page{title: "T", views: 1, draft: true})
+  const e = twice(Page{title: "T", views: 2, draft: false})
+  `${a}|${b}|${c}|${d}|${e}`
+
+struct Settings { retries: Int, region: String, debug: Bool }
+
+const struct{debug, ...base} = Settings{retries: 2, region: "eu", debug: true}
+
+fn total(xs: Array<Settings>) -> Int:
+  let n = 0
+  for struct{retries, ..._} in xs:
+    n += retries
+  n
+
+ista async fn shapeEqualLiteralFieldsSentJSON() -> String:
+  const same = base == struct{region: "eu", retries: 2}
+  const s = Settings{retries: 1, region: "us", debug: false}
+  const copy: { region: String, retries: Int } = struct{for k, v in ...base: [k]: v}
+  `${same}|${json.stringify(base)}|${total([s, s])}|${copy.region}|${debug}`
+
+trait FormNode:
+  type Data
+  fn validate(self: Self, data: Self.Data) -> Array<String>
+
+struct Field<T>:
+  value: T?
+  type Data = T
+
+fn validate<T>(self: Field<T>, data: T) -> Array<String>:
+  if self.value == none: ["missing"] else: []
+
+fn fieldNames<S: { title: String, [_]: FormNode }>(form: S) -> Array<String>:
+  const struct{title, ...rest} = form
+  [for field, _ in ...rest: `${title}.${field}`]
+
+fn checked<S: { title: String, [_]: FormNode }>(form: S) -> Int:
+  match form:
+    case struct{title == "", ...rest}: -1
+    case struct{...rest}: [for k, _ in ...rest: k].length()
+
+fn viaKeys<S: { id: exactly Int, [_]: exactly Int }>(s: S) -> Int:
+  const struct{id, ...rest} = s
+  let sum = id
+  for k, _ in ...rest:
+    sum += s[k]
+  sum
+
+ista async fn takesNamedFieldsNameLoopsComprehends() -> String:
+  const form = struct{title: "cfg", b: Field<Int>{value: 1}, a: Field<String>{value: "x"}}
+  const names = fieldNames(form)
+  const count = checked(form)
+  const sum = viaKeys(struct{id: 1, x: 10, y: 100})
+  `${names.join(",")}|${count}|${sum}`
+
+@Suite{"rest-patterns"}
+fn suite() -> Array<Test>: [
+  test(
+    "binds the shape of the fields left, in targets, cases and `is`, in name order"
+    async fn(): assertEq(await bindsShapeFieldsLeftTargetsCases(), "untitled:10:true|zero:Home:false|Docs:5|draft=true,title=T|T/2/false")
+  )
+  test(
+    "is a shape: equal to the literal of its fields, sent as JSON, and taken by a loop target"
+    async fn(): assertEq(await shapeEqualLiteralFieldsSentJSON(), "true|{\"region\":\"eu\",\"retries\":2}|2|eu|true")
+  )
+  test(
+    "takes the named fields by name and loops, comprehends and keys over the rest"
+    async fn(): assertEq(await takesNamedFieldsNameLoopsComprehends(), "cfg.a,cfg.b|3|111")
+  )
+]

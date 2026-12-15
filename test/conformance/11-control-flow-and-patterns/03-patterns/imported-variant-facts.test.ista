@@ -1,0 +1,10 @@
+# A proven variant's field read from another module runs as the module declaring the enum built it
+# (§11.3).
+
+import assertEq, Suite, Test, test from '/std/testing'
+import rejectedBy from './imported-variant-facts-cases'
+
+@Suite{"imported variant facts"}
+fn suite() -> Array<Test>: [
+  test("a proven variant's field read from another module", fn(): assertEq(rejectedBy(), "ann"))
+]

@@ -1,0 +1,36 @@
+# A head's mark (§9.2): a type parameter within `Persistence`, one standing for exactly one kind on an
+# async head, whose future takes it, or, on a trait's requirement, an associated type bounded to
+# marks. A head naming anything else is an error, and a body never reads a mark parameter as a value.
+
+Int fn intHead() -> Int: 1
+#~^ 5692 `Int`
+
+T fn unboundedHead<T>() -> Int: 1
+#~^ 5692 `T`
+
+Live fn kindHead() -> Int: 1
+#~^ 5692 `Live`
+
+S fn stringsHead<S in "a" | "b">() -> Int: 1
+#~^ 5692 `S`
+
+M async fn subsetAsyncHead<M: Persistence = Never>() -> Int: 1
+#~^ 5693 `M`
+
+M async fn liveAsyncHead<M: Live>() -> Int: 1
+#~^ 5693 `M`
+
+trait Unbounded:
+  type Mode
+  Self.Mode fn act(self: Self) -> Int
+  #~^ 5692 `Self.Mode`
+
+M fn readsMark<M: Persistence = Never>() -> Int:
+  const x = M
+  #~^ 5011 `M`
+  1
+
+K async fn readsKind<K in Persistence>() -> Int:
+  const x = K
+  #~^ 5011 `K`
+  1

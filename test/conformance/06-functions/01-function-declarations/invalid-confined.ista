@@ -1,0 +1,29 @@
+# A `confined` function writes only its parameters and their parts (§6.1, 5186). A confined
+# requirement binds its witnesses: each is declared confined (5188), and one writing an ambient input
+# is an error; through `any(Trait)` it is confined, so a confined function may call it.
+
+shared struct Box { n: Int }
+ista const log = new Box{n: 0}
+confined ista fn mine(b: Box): b->n = 1
+confined ista fn ambient(n: Int): log->n = n
+#~^ 5186 `ambient`
+
+struct Line { n: Int }
+struct Order { id: Int, lines: Array<Line> = [] }
+shared struct Archive { all: Array<Order> = [], last: Array<Int> = [] }
+
+shared struct Count { n: Int }
+ista const counter = new Count{n: 0}
+trait Sink: confined ista fn put(self: Self, o: Order)
+struct Unconfined { n: Int }
+ista fn put(self: Unconfined, o: Order): ()
+ista fn madeUnconfined() -> any(Sink): Unconfined{n: 1}
+#~^ 5188 `Unconfined{n: 1}`
+struct Confined { n: Int }
+confined ista fn put(self: Confined, o: Order): ()
+ista fn madeConfined() -> any(Sink): Confined{n: 1}
+struct Ambient { n: Int }
+confined ista fn put(self: Ambient, o: Order): counter->n = 1
+#~^ 5186 `put`
+ista fn madeAmbient() -> any(Sink): Ambient{n: 1}
+confined ista fn use(s: any(Sink), o: Order): s.put(o)

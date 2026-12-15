@@ -1,0 +1,74 @@
+# A type `match` whose use nests its subject deeper than it came in grows without end, directly,
+# through another alias or as an associated type, and is reported at the alias whose case makes the
+# use that grows; one rebuilding a tuple subject part by part, or two aliases neither of which
+# grows, are finite (spec §4.6, §8.1).
+
+struct Box<T> { value: T }
+
+type Swap<A, B> = match (A, B):
+  case (Box<infer X>, infer Y): Swap<Y, Box<X>>
+  case _: A
+
+fn swapped(x: Swap<Box<Int>, String>): ()
+
+type W<T> = match T:
+#~^ 5171 `W`
+  case _: W<Array<T>>
+
+fn grows(x: W<Int>): ()
+
+type D2<D> = match D:
+#~^ 5171 `D2`
+  case Box<infer T>: D2<Box<Box<T>>>
+  case _: D
+
+fn growsInferred(x: D2<Box<Int>>): ()
+
+type Ping<T> = match T:
+#~^ 5171 `Ping`
+  case _: Pong<(T,)>
+
+type Pong<U> = match U:
+  case _: Ping<U>
+
+fn growsThroughAnother(x: Ping<Int>): ()
+
+struct Node<T> { value: T, next: Array<Node<T>> }
+
+type Even<D> = match D:
+  case Node<infer T>: { value: T, next: Array<Odd<Node<T>>> }
+  case _: D
+
+type Odd<D> = match D:
+  case Node<infer T>: { value: T, next: Array<Even<Node<T>>> }
+  case _: D
+
+fn neitherGrows(x: Even<Node<Int>>): ()
+
+struct Grower<T>:
+  value: T
+  type Grow = match T:
+  #~^ 5171 `Grow`
+    case _: Grower<Array<T>>.Grow
+
+fn growsAssociated(x: Grower<Int>.Grow): ()
+
+type G<T> = match T:
+#~^ 5171 `G`
+  case _: G<Array<T>>
+
+fn growsAlias(x: G<Int>): ()
+
+struct Same<T>:
+  value: T
+  type Grow = match T:
+    case _: Same<T>.Grow
+
+fn sameAssociated(x: Same<Int>.Grow): ()
+#~^ 5106 `Same<Int>`
+
+type S<T> = match T:
+  case _: S<T>
+
+fn sameAlias(x: S<Int>): ()
+#~^ 5106 `S<Int>`

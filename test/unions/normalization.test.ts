@@ -2,20 +2,18 @@
  * Union and literal type normalization (docs/proposals/3-union-types.md §1, §3, §4, note 1, note 12):
  * precedence of `|`, set normalization (flattening, deduplication, `Never` removal, lone-member
  * collapse), literal-into-base and member-into-`any` absorption, nominal-vs-shape separation,
- * `T?` as `T | None` (`T??` as `T?`), collapse under generic substitution, and fast-check
- * properties holding `sameNormalForm` and `typeKey` to canonical set semantics.
+ * `T?` as `T | None` (`T??` as `T?`), and fast-check properties holding `sameNormalForm` and
+ * `typeKey` to canonical set semantics. How unions collapse under substitution at run time is a
+ * conformance test (test/conformance/04-types/02-unions/).
  */
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
 import { sameNormalForm } from '../../src/compiler/checker/types/identity/identity.ts';
 import { typeKeys } from '../../src/compiler/checker/types/identity/type-keys.ts';
 import {
-  codesOf,
   compareWrittenTypes,
   resolveWrittenTypes,
-  runMain,
   spelledTypeOf,
 } from '../written-types.test-kit.ts';
 
@@ -112,64 +110,12 @@ describe('union normalization (§1, §3, §4)', () => {
     expect(compared.sameKey).toBe(false);
   });
 
-  it('collapses unions after generic type-parameter substitution', async () => {
-    expect(
-      await runMain(
-        'Int',
-        'idOrInt<Int>(7) + (optOrNone<Int?>(3) ?? 0) + strOrLit<"a">("x").length()',
-        [
-          'fn idOrInt<T>(x: T | Int) -> T | Int: x',
-          'fn optOrNone<T>(x: T?) -> T?: x',
-          'fn strOrLit<T>(x: T | String) -> T | String: x',
-        ],
-      ),
-    ).toBe(11);
-  });
-
-  it('unwraps an optional collapsed into None or a wider optional with `!` as absent on none', async () => {
-    const declarations = ['fn force<T>(x: T?) -> T: x!'];
-    expect(await runMain('Int', 'force<Int?>(3) ?? 0', declarations)).toBe(3);
-    expect(await runMain('Int?', 'force<Int?>(none)', declarations)).toMatchObject({
-      kind: 'panicked',
-      message: 'Force-unwrapped none.',
-    });
-    expect(await runMain('None', 'force<None>(none)', declarations)).toMatchObject({
-      kind: 'panicked',
-      message: 'Force-unwrapped none.',
-    });
-  });
-
-  it('makes Map<K, V?>.get(k) return V?, with missing and stored none alike', async () => {
-    expect(
-      await runMain(
-        'String',
-        [
-          'const m: Map<String, Int?> = ["present": 5, "empty": none]',
-          'const a: Int? = m.get("present")',
-          'const b: Int? = m.get("empty")',
-          'const c: Int? = m.get("missing")',
-          '`${a ?? -1}:${b == none}:${c == none}:${b == c}`',
-        ].join('\n  '),
-      ),
-    ).toBe('5:true:true:true');
-  });
-
   it('spells union types, optionals, literals, and union aliases as written in typeText', () => {
     expect(spelledTypeOf('Status', ['type Status = "draft" | "sent"'])).toBe('Status');
     expect(spelledTypeOf('Int?', sharedDecls)).toBe('Int?');
     expect(spelledTypeOf('"draft"', sharedDecls)).toBe('"draft"');
     expect(spelledTypeOf('-1', sharedDecls)).toBe('-1');
     expect(spelledTypeOf('None', sharedDecls)).toBe('None');
-  });
-
-  it('allows a recursive struct whose self-reference is guarded by a union, and rejects recursive aliases', () => {
-    expect(
-      codesOf(
-        'struct Chain { value: Int, rest: Chain | Int }',
-        'fn head(c: Chain) -> Int: c.value',
-      ),
-    ).toEqual([]);
-    expect(codesOf('type Endless = Int | Endless')).toEqual([checkerDiagnostics.aliasCycle.code]);
   });
 });
 

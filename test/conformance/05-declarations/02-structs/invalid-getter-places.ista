@@ -1,0 +1,8 @@
+# A getter (§5.2) stands on a module's top-level function or a requirement, never an extern or a
+# static function (2081).
+
+extern fn get size(self: Int) -> Int
+#~^ 2081 `get`
+fn get Box.size(self: Box) -> Int: 1
+#~^ 2081 `get`
+struct Box

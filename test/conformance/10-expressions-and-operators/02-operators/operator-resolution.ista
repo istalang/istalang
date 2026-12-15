@@ -1,0 +1,23 @@
+# Checking accepts; checking reports.
+
+struct Point { x: Int, y: Int }
+
+# an operator no function takes
+fn subjectInOperator(c: Bool, n: Int, s: String):
+  n - "a"
+  #~^ 5016 `n - "a"`
+
+fn operatorNoFunctionTakes() -> Int: 1
+
+# == across types
+fn subjectInAcross(c: Bool, n: Int, s: String):
+  c == n
+  #~^ 5016 `c == n`
+
+fn acrossTypes() -> Int: 1
+
+# a compound assignment
+fn compoundAssignment() -> Float:
+  let x = 1.5
+  x += 2
+  x

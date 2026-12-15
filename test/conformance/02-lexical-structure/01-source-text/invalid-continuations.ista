@@ -1,0 +1,57 @@
+# A leading spaced `-`, `*`, `**`, `&`, `..`, `..=` or `/` continues the item above it only
+# indented deeper than the line where that item began; aligned with it, it is reported (spec §2.1).
+# And a `<` left open ends where indentation says, so the next declaration still parses.
+
+fn minus() -> Unit:
+  _ = [
+    10
+    - 2
+    #~^ 2110 `-`
+  ]
+
+fn times() -> Unit:
+  _ = [
+    10
+    * 2
+    #~^ 2110 `*`
+  ]
+
+fn power() -> Unit:
+  _ = [
+    10
+    ** 2
+    #~^ 2110 `**`
+  ]
+
+fn reference() -> Unit:
+  _ = [
+    10
+    & 2
+    #~^ 2110 `&`
+  ]
+
+fn range() -> Unit:
+  _ = [
+    10
+    .. 2
+    #~^ 2110 `..`
+  ]
+
+fn inclusiveRange() -> Unit:
+  _ = [
+    10
+    ..= 2
+    #~^ 2110 `..=`
+  ]
+
+fn divided() -> Unit:
+  _ = [
+    10
+    / 2
+    #~^ 2110 `/`
+  ]
+
+const a: Array<
+#~^ 5020 `Array<` #~^ 2002 `<` #~^ 2001 ``  ``
+const b = 1
+const c = 2

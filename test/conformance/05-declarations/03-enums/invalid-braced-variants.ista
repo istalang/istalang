@@ -1,0 +1,8 @@
+# A variant's fields are its parameters, in parentheses after its name, and one without fields is
+# its name alone (spec §5.3).
+
+enum Shape { Circle { r: Int }, Dot }
+#~^ 2043 `{ r: Int }`
+
+enum Empty { Nothing {}, Other }
+#~^ 2043 `{}`

@@ -1,0 +1,27 @@
+# A tuple pattern.
+
+# takes apart a value laid out as a tuple: a meet with one, a difference over one, Unit
+fn byCase<T>(x: (Bool, Bool) & T) -> Int:
+  match x:
+    case (true, _): 1
+    case (false, _): 2
+
+fn byMember<T>(x: ((Int, Int) & T)?) -> Int:
+  match x:
+    case (p, _): p
+    case none: 0
+
+fn declared<T>(x: (Int, Int) & T) -> Int:
+  const (p, q) = x
+  p + q
+
+fn difference(x: (Int, Int) - (0, 0)) -> Int:
+  const (p, q) = x
+  match x:
+    case (a, _): a + p + q
+
+fn unit(x: Int | ()) -> Int:
+  const () = ()
+  match x:
+    case (): 0
+    case Int as n: n

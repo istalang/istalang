@@ -1,0 +1,14 @@
+# Only an alias is in scope, so the export's own name is undeclared; two aliases alike, and an
+# alias taking a prelude name, are refused (§13.1).
+
+import (
+  Duration as Array
+  #~^ 4008 `Array`
+  Duration as Interval
+  Duration as Span
+  Time as Interval
+  #~^ 4006 `Interval`
+) from '/std/time'
+
+fn f(d: Duration) -> Span: d
+#~^ 4000 `Duration`

@@ -1,0 +1,7 @@
+# A struct with a getter other modules read and declare getters beside (§5.2).
+
+struct Person:
+  first: String
+  last: String
+
+fn get full(self: Person) -> String: `${self.first} ${self.last}`

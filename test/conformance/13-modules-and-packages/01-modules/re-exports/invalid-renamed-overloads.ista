@@ -1,0 +1,7 @@
+# Conflicting overloads forwarded under a new name are an error at the re-export contributing the
+# conflict (§13.1, §6.3); the distinct `pick` of String joins the set.
+
+export pick as choose from './left'
+export pick as choose from './right'
+#~^ 5105 `pick as choose`
+export pick as choose from './text'

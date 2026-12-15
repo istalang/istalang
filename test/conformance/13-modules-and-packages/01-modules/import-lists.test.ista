@@ -1,0 +1,15 @@
+# An import's names may stand in parentheses over several lines, and `as` binds an export under
+# another name (spec §13.1).
+
+import (
+  Duration
+  Time
+) from '/std/time'
+import Duration as Span from '/std/time'
+import assertEq, Suite, Test, test from '/std/testing'
+
+@Suite{"import lists"}
+fn suite() -> Array<Test>: [
+  test("parenthesized names over several lines are imported", fn(): assertEq(Duration{value: 3}.value + Time{value: 4}.value, 7))
+  test("as binds the export under another name", fn(): assertEq(Span{value: 12}.value, 12))
+]
