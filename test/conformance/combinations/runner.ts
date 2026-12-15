@@ -26,6 +26,7 @@ import {
   combinedModules,
   type GeneratedRun,
   type KnownBug,
+  mergedModules,
   moduleOf,
   type RunModule,
   valuesOf,
@@ -84,10 +85,12 @@ export async function resultsOf({ name, runs, checks }: Generation): Promise<rea
       return given.map((value, index) => [order[index] as GeneratedRun, value] as const);
     }),
   );
-  const alone = runs.filter((run) => !values.has(run));
+  const heldTogether = (run: GeneratedRun) =>
+    values.has(run) && isDeepStrictEqual({ outcome: values.get(run) }, expectedOf(run.expected));
+  const alone = runs.filter((run) => !heldTogether(run));
   const aloneEndings = await endingsOf(folder, alone.map(moduleOf));
   const runResults = runs.map((run): Result => {
-    const shown = values.has(run)
+    const shown = heldTogether(run)
       ? { outcome: values.get(run) }
       : shownOf(aloneEndings[alone.indexOf(run)] ?? '');
     const knownBug = run.knownBug && {
@@ -111,7 +114,7 @@ export async function resultsOf({ name, runs, checks }: Generation): Promise<rea
       knownBug,
     }),
   );
-  return [...runResults, ...meetingsBroken(combined, endings, runResults), ...checkResults];
+  return [...runResults, ...meetingsBroken(combined, endings, values, runResults), ...checkResults];
 }
 
 /** How each of `modules`, kept in `folder`, ended, built as one batch, or why it couldn't run. */
@@ -120,18 +123,16 @@ async function endingsOf(
   modules: readonly RunModule[],
 ): Promise<readonly (Ending | string)[]> {
   const key = (at: number) => `${folder}/module${at}`;
-  const files = Object.assign(
-    {},
-    ...modules.map(({ text, modules: beside }, at) => ({
-      [key(at)]: text,
-      ...Object.fromEntries(
-        Object.entries(beside).map(([path, each]) => [
-          `${folder}/${path.replace(currentFolder, '')}`,
-          each,
-        ]),
-      ),
-    })),
-  ) as Record<string, string>;
+  const beside = mergedModules(modules.map(({ modules: each }) => each));
+  const files = {
+    ...Object.fromEntries(modules.map(({ text }, at) => [key(at), text])),
+    ...Object.fromEntries(
+      Object.entries(beside).map(([path, text]) => [
+        `${folder}/${path.replace(currentFolder, '')}`,
+        text,
+      ]),
+    ),
+  };
   const batch = batchOf(
     files,
     modules.map((_, at) => key(at)),
@@ -144,30 +145,46 @@ async function endingsOf(
 }
 
 /**
- * A failing result for each of `combined` that didn't give its values though each of its runs
- * holds alone: what broke it is where their declarations met.
+ * A failing result for each run of `combined` that its module gave otherwise than it gives alone,
+ * and for each module that gave no values though each of its runs holds alone: what broke them is
+ * where their declarations met, so they are named by their module, its place among the
+ * generation's, which the same runs at the same seed rebuild.
  */
 function meetingsBroken(
   combined: readonly RunModule[],
   endings: readonly (Ending | string)[],
+  values: ReadonlyMap<GeneratedRun, unknown>,
   results: readonly Result[],
 ): readonly Result[] {
   const holds = (run: GeneratedRun) => {
     const result = results.find(({ name }) => name === run.name);
     return result !== undefined && isDeepStrictEqual(result.shown, result.stated);
   };
-  return combined.flatMap(({ order }, at) => {
+  return combined.flatMap(({ order }, at): readonly Result[] => {
+    const module = `combined module #${at + 1}`;
     const ending = endings[at] ?? '';
-    const gave = typeof ending === 'object' && 'outcome' in ending;
-    return gave || !order.every(holds)
-      ? []
-      : [
+    if (typeof ending === 'object' && 'outcome' in ending) {
+      return order
+        .filter(
+          (run) =>
+            holds(run) &&
+            !isDeepStrictEqual({ outcome: values.get(run) }, expectedOf(run.expected)),
+        )
+        .map((run) => ({
+          name: `${run.name}, in ${module}`,
+          shown: { outcome: values.get(run) },
+          stated: expectedOf(run.expected),
+        }));
+    }
+    return order.every(holds)
+      ? [
           {
-            name: `${order.map(({ name }) => name).join(', ')} together`,
+            name: `${module}, of ${order.length} runs from ${order[0]?.name}`,
             shown: typeof ending === 'string' ? ending : endingAsStated(ending),
             stated: 'each run giving its value',
           },
-        ];
+        ]
+      : [];
   });
 }
 
