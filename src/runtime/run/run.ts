@@ -127,7 +127,7 @@ export class Run {
     this.seed = seams.seed;
     this.fuel = new Fuel(seams.fuel);
     this.slots = new Slots(this);
-    this.values = valueSemanticsOf(tables.functions);
+    this.values = valueSemanticsOf(tables.functions).charging(this.fuel.spend);
     this.lifetimes = new Lifetimes(this.#disposer(), this.values, this.fuel, seams.holderTestMode);
     this.instances = new Instances(this.lifetimes.pin);
     this.places = new Places(this.lifetimes, this.values);
@@ -181,8 +181,7 @@ export class Run {
 
   // What compiled code calls besides its parts' helpers.
 
-  readonly equal = (first: Value, second: Value): boolean =>
-    this.values.equal(first, second, this.fuel.spend);
+  readonly equal = (first: Value, second: Value): boolean => this.values.equal(first, second);
 
   /** A new object's identity: newer objects have greater ones. */
   readonly newId = (): number => {

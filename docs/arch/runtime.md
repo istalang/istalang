@@ -110,8 +110,9 @@ it as a native, with exactly the summary its extern predecessor had (spec §5.5)
 **Fuel** (`run/executions/fuel.ts`, §14 *Budgets*) is the run's: compiled code counts it down
 (docs/arch/codegen.md); each native's call spends a unit and the cost its table entry declares
 (`natives/costs.ts`), charged in `bindNatives`; a collection change spends what it adds and moves
-(`changesOf`); a copy-on-write the parts it copies; `==` the steps it walks; and string `+` the
-shorter part (`Fuel.concat`). The world refills it where a step starts: a resident's
+(`changesOf`); a copy-on-write the parts it copies; `==` and a map key's hashing the steps they
+walk, through the run's charging view of the program's `ValueSemantics` (`charging`), which shares
+its tables; and string `+` the shorter part (`Fuel.concat`). The world refills it where a step starts: a resident's
 segment (`Resident.beginSegment`) or a live run's drive. Without a budget it hands out chunks, so the
 check costs the same either way. A host's `Budget` also caps a committed snapshot's UTF-8 bytes, which
 `commit` checks as it checks depth.

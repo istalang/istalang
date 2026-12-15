@@ -42,3 +42,30 @@ describe("a map's key table", () => {
     }
   });
 });
+
+describe('what a walk costs', () => {
+  it('is told to a charging view, per part compared and per unit of a string key hashed', () => {
+    const { values } = counting();
+    const spent: number[] = [];
+    const charged = values.charging((steps) => spent.push(steps));
+    const key = 'k'.repeat(1000);
+    const map = charged.mapOf([[key, 'value']]);
+    spent.length = 0;
+    expect(charged.entryValue(map, key)).toBe('value');
+    expect(spent.reduce((total, steps) => total + steps, 0)).toBeGreaterThanOrEqual(1000);
+    spent.length = 0;
+    expect(charged.equal(map, charged.mapOf([[key, 'value']]))).toBe(true);
+    expect(spent.reduce((total, steps) => total + steps, 0)).toBeGreaterThan(0);
+  });
+
+  it("shares the program's tables, so a charging view hashes no key the program hashed", () => {
+    const { values, reads } = counting();
+    const map = values.mapOf(Array.from({ length: 50 }, (_, index) => [`key ${index}`, '1']));
+    values.entryPosition(map, 'key 0');
+    const before = reads();
+    values.entryPosition(map, 'key 0');
+    const plain = reads() - before;
+    values.charging(() => undefined).entryPosition(map, 'key 0');
+    expect(reads() - before - plain).toBe(plain);
+  });
+});
