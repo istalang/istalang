@@ -102,3 +102,29 @@ No defects found. Two questions:
   lint failure instead of a review item.
 - **Line limit treated as the goal, not the signal.** `hereOf` is the same reflex the merge review flagged:
   cut where the count needs a cut, not where the concern ends.
+
+## Re-review of 3e881798d
+
+```
+VERDICT: approve
+```
+
+This is still a second opinion; check it yourself.
+
+Each must-fix item is paid:
+- `boundary.md` describes the two directions and `describeProgram` in `lower.ts`.
+- `hereOf` sits beside `Here`, and its `tsm.json` exception is gone.
+- The doc comment is back on `echoing`.
+- `instantiatedPairs` returns `{intoMember, into}`, so the `unreachable` is gone.
+- The check is renamed `instantiates`, and `AnyMisfit` carries the function's name.
+
+Correctness question 1 is resolved: `held` is read from the optimized Definition, and both the extern list and
+`reaches` read that one input.
+
+The any-entries rewrite now reuses the existing `calleeClosure`, the same rule that reach and expansion
+use for cycles, and drops its own memo table. That is less code, and it closes mutual recursion soundly,
+with a test for it.
+
+Still open, and not blocking:
+- The design §2 reversal has no decisions.md line.
+- An untracked `noted-checks/probe.test.ts` is in the worktree. Don't commit it.
