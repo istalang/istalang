@@ -70,6 +70,15 @@ interface NativeRandom {
   readonly draw: () => Uint8Array;
 }
 
+/** The effects the host makes for the running instance (§17.3). */
+interface NativeEffects {
+  /**
+   * The key of the next one: the instance's name and the next number of its sequence, as a draw
+   * takes, so a segment run again keys its calls alike; none in a live run, which nothing runs again.
+   */
+  readonly key: () => string | undefined;
+}
+
 /**
  * The running instance's log (§19.2 `log`): a record joins its segment's, stamped with the instance
  * and the segment's start time, and reaches the host only once the segment commits.
@@ -101,6 +110,9 @@ export interface WithResources {
 }
 export interface WithRandom {
   readonly random: NativeRandom;
+}
+export interface WithEffects {
+  readonly effects: NativeEffects;
 }
 export interface WithLogs {
   readonly logs: NativeLogs;

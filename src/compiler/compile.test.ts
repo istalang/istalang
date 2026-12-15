@@ -154,6 +154,30 @@ describe('compileProgram', () => {
     });
   });
 
+  it('starts ista code as calls into a context, anything else as runs of their own (§17.3)', () => {
+    const marks = stdProgramOf({
+      main: [
+        "import Inbox from '/std/inbox'",
+        'ista const box = Inbox.create<Int>()',
+        'ista fn deliver(n: Int): box.send(n)',
+        'ista async fn next() -> Int: await box.receive()',
+        'const later: ista async fn(Int) -> Int = fn(n): n',
+        'live async fn fetch(n: Int) -> Int: n',
+        'fn add(a: Int, b: Int) -> Int: a + b',
+      ].join('\n'),
+    });
+    const built = compileProgram(marks, idOf('main'), ['deliver', 'next', 'later', 'fetch', 'add']);
+    const runs =
+      built.kind === 'compiled' ? built.definition.starts.map((s) => [s.key, s.runs]) : [];
+    expect(runs).toEqual([
+      ['/pkg/main.deliver(Int)', 'context'],
+      ['/pkg/main.next()', 'context'],
+      ['/pkg/main.later(Int)', 'context'],
+      ['/pkg/main.fetch(Int)', 'run'],
+      ['/pkg/main.add(Int, Int)', 'run'],
+    ]);
+  });
+
   it('refuses to build a program with no main whole, as a run of it needs one', () => {
     expect(compileProgram(noMain, idOf('main')).kind).toBe('noMain');
   });

@@ -55,6 +55,7 @@ describe('the starts', () => {
     function: 0,
     encode: { kind: 'entry', function: 0 } as const,
     target: 0,
+    runs: 'run' as const,
   });
 
   it('refuses two starts of one key', () => {

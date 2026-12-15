@@ -18,10 +18,10 @@ extern approvalDeadline: Duration
 extern purchaseRequests: Queue<PurchaseRequest>     # a queue the host provides
 ```
 
-- **Provided by the host.** The host supplies each extern constant's value and keeps it outside instance snapshots, so it outlives every instance and every deploy.
+- **Provided by the host.** The host supplies each extern constant's value, which outlives every instance and every deploy; an instance keeps only the value it read (*Deterministic reads*, below).
 - **Sendable only.** An extern constant is `Decodable`, so sendable (§7.4), since any instance may read it. A function type, even a sendable one (§6.4), has no JSON form, so it never crosses.
 - **Constant binding.** An extern can't be reassigned. Its internal state can still change through its methods, for example when a message is sent into a queue the host provides.
-- **Checked at deploy.** The runtime refuses a program whose extern declaration has a different type from the one it already holds under that name, so one name always means one type.
+- **Bound per program.** Within a program a key names one declaration. A host binds each program's externs itself, so two programs in one store, two releases of an app, may declare one key with different types.
 - **Deterministic reads.** An instance reads an extern constant once, at its first read, and keeps that value in its snapshot for its whole life, so every segment, resumed or not, sees the same value.
 - **Values and handles.** An extern struct is a value unless a word between `extern` and `struct` makes it a handle (§7.2): `extern shared struct` has an identity in its instance, as a shared struct does (§5.4); `extern sendable struct` one every instance shares, such as a queue the host provides; `extern live struct` one in the process that made it, whose values are live data (§9.1). An extern value crosses as JSON, so it is sendable when its type arguments are, and so is a `sendable` handle; any other handle never is. An extern value's type parameters are invariant unless `gives` or `takes` says otherwise (§8.1); a handle's always are.
 - **Associated types.** An extern struct may declare associated types in an indented body, and nothing else there, its fields being the host's (§5.2): `extern shared struct Future<T, K in Persistence>` declares `type Mode = K`, by which it meets `Awaitable` (§19.1). A field written there is a compile error.

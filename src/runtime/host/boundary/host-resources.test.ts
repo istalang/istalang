@@ -89,7 +89,7 @@ describe('a disposable host type', () => {
     expect(released).toEqual([]);
     const restarted = testRuntime({ externs: host, store, clock });
     clock.set(1000n);
-    expect((await restarted.runtime.wake('test/1')).state).toMatchObject({
+    expect((await restarted.wake('test/1')).state).toMatchObject({
       kind: 'finished',
       outcome: 'a',
     });

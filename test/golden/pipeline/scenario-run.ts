@@ -9,6 +9,7 @@ import { type EncodedDefinition, encodeDefinition } from '../../../src/definitio
 import { compareOrdered } from '../../../src/foundation/language/values/order.ts';
 import { ManualClock } from '../../../src/runtime/clock.ts';
 import type { HostReports } from '../../../src/runtime/host/binding.ts';
+import type { HostExterns } from '../../../src/runtime/host/boundary/host-natives.ts';
 import { createRuntime, type Runtime } from '../../../src/runtime/host/index.ts';
 import type { Advanced, Inspection, InstanceState } from '../../../src/runtime/instance-state.ts';
 import { Refusal } from '../../../src/runtime/refusal.ts';
@@ -37,7 +38,6 @@ export async function observeScenario(scenario: Scenario): Promise<readonly unkn
       store,
       clock,
       seed: new Uint8Array(32),
-      externs: host.externs,
       reports: heard.reports,
     });
   let runtime = runtimeOver();
@@ -48,7 +48,10 @@ export async function observeScenario(scenario: Scenario): Promise<readonly unkn
       runtime = runtimeOver();
     }
     // biome-ignore lint/performance/noAwaitInLoops: steps run in order, each on what the last left.
-    const taken = await stepOrRefusal({ runtime, store, clock, definition }, step);
+    const taken = await stepOrRefusal(
+      { runtime, store, clock, definition, externs: host.externs },
+      step,
+    );
     const calls = host.calls.slice(callsShown);
     callsShown = host.calls.length;
     shown.push(withoutEmpty({ ...taken, ...heard.since(), hostCalls: calls }));
@@ -59,6 +62,8 @@ export async function observeScenario(scenario: Scenario): Promise<readonly unkn
 /** What a scenario's steps run against. */
 interface ScenarioWorld {
   readonly runtime: Runtime;
+  /** The host's externs, bound to every step that runs code. */
+  readonly externs: HostExterns;
   readonly store: InstanceStore;
   readonly clock: ManualClock;
   readonly definition: EncodedDefinition;
@@ -79,20 +84,22 @@ async function stepOrRefusal(world: ScenarioWorld, step: Step): Promise<Record<s
 
 /** Takes `step`, every kind of step but a restart, which replaces the runtime itself. */
 async function stepShown(world: ScenarioWorld, step: Step): Promise<Record<string, unknown>> {
-  const { runtime } = world;
+  const { runtime, externs } = world;
   const advanced = (instance: string, given: Advanced) => advancedShown(world, instance, given);
   if ('start' in step) {
     const { start, ...request } = step;
-    return advanced(start, await runtime.deploy(world.definition).start(start, request as never));
+    const program = runtime.deploy(world.definition);
+    return advanced(start, await program.start(start, { ...request, externs } as never));
   }
   if ('wake' in step) {
-    return advanced(step.wake, await runtime.wake(step.wake));
+    const program = runtime.programOf(step.wake);
+    return advanced(step.wake, await program.activate(step.wake, { externs }));
   }
   if ('retry' in step) {
-    return advanced(step.retry, await runtime.retry(step.retry));
+    return advanced(step.retry, await runtime.retry(step.retry, { externs }));
   }
   if ('terminate' in step) {
-    return advanced(step.terminate, await runtime.terminate(step.terminate));
+    return advanced(step.terminate, await runtime.terminate(step.terminate, { externs }));
   }
   if ('inspect' in step) {
     return inspectionShown(world, step.inspect, runtime.inspect(step.inspect));
