@@ -189,3 +189,11 @@ scope without moving the forms library out of `examples/`; C5 keeps qualificatio
   checker's codec search.
 - **Alternative:** build-only function codecs (one writer, a checker mode).
 - **Shows in:** design.md §5, P4.
+
+## A debts phase beside P7 (plan change)
+
+- **Decided:** P8 pays the debts found in P1–P5 outside bpms-app (a checker fuzz throw, two files at the line cap,
+  lowering order dependence, the generator's second document shape, std codec schemas' home, the schema test kit);
+  P7 also takes the `Inbox` restore crash and dissolves `test/hosted-apps/`. They run in parallel.
+- **Why:** every debt is paid before the task closes; P7 and P8 touch different units.
+- **Shows in:** plan.md § P7, § P8; task.yaml.

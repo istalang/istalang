@@ -123,9 +123,11 @@ type Answer = { call: string } & (
 
 `ista build <entry> [--start …] --interface <file> [--const <name>]…` writes one JSON document from the same
 compilation as the module written beside it. Homes: the interface is built in lowering's boundary folder
-(`compiler/lowering/synthesized/boundary/interface.ts`), beside the encoder and decoder, with the JSON Schema
-writer next to them (`json-schemas.ts`); its persisted format is `definition/formats/interface.ts`
-(`defineFormat('istalang-interface', 1, …)`); the CLI's build command composes them. No new layer.
+(`compiler/lowering/synthesized/boundary/program-interface/`: description, describe, assemble, the JSON Schema
+writer `json-schemas.ts`, `constant-export.ts`, `constant-leaves.ts`), beside the encoder and decoder; its persisted
+format is `definition/formats/interface.ts` (`istalang-interface` v1); the interface is an optional product of the
+one compilation (`compileProgram(…, describe?)`), and the CLI's build command runs the leaves program. No new layer.
+Named types are `{"$ref": "#/$defs/<key>"}`, with `types` given as `$defs`.
 
 ```json
 {
@@ -136,7 +138,7 @@ writer next to them (`json-schemas.ts`); its persisted format is `definition/for
                "parameters": [{ "name": "params", "type": <KeyType>, "schema": <JSON Schema> }],
                "result": { "type": <KeyType>, "schema": <JSON Schema> },
                "location": "/pkg/request:41:1", "reaches": ["<extern or constant key>", …] }],
-  "externs": [{ "key": "…", "kind": "constant|fn|type", "mark": "live|null", "async": false, "module": "/pkg/balances",
+  "externs": [{ "key": "…", "kind": "constant|fn", "mark": "live|null", "async": false, "module": "/pkg/balances",
                 "type": <KeyType>, "schema": <JSON Schema>, "annotations": [ … ], "location": "…" }],
   "constants": { "/pkg/app.app": { "value": <§17.4 JSON, functions as start keys>, "annotations": [ … ],
                                    "locations": { "<JSON pointer>": "<module:line:col>" } } }
@@ -144,6 +146,7 @@ writer next to them (`json-schemas.ts`); its persisted format is `definition/for
 ```
 
 - A start's kind is its Definition `runs` ('run' | 'context'), exported as `runs` beside `mark`.
+- An extern struct (`kind: type`) isn't exported: it has no key to bind; its values cross as its host's JSON.
 - `KeyType`: the structured key type the Definition already uses; never re-parsed text.
 - JSON Schema: one walk over the derived JSON forms (`compiler/checker/rules/boundary/json-forms.ts`), the third
   reader beside encoder and decoder; std codecs from a small table (§17.4's list); a declared codec or a generic
@@ -202,10 +205,12 @@ interface Budget { fuel?: number; snapshotBytes?: number }   // owned by P6; P3 
 
 ## 9. `examples/bpms-app` (P7)
 
-Uses the new surface: no `dev-main.ista`, `_startKey` replaced by `runtime.keyOf`, `random.uuid()` op keys
-replaced by effect keys, wiring with named functions, P5's FormBuilder API, `Outcome.Cancelled` qualified. A test
-type-checks it and drives the leave request through activations against a stub host (the WALKTHROUGH's steps), in
-`verify`.
+Uses the new surface: no `dev-main.ista`; `_startKey` replaced by `runtime.keyOf`; wiring names top-level functions
+(each a listed start, so `--const app` exports it); a segment's extern writes keyed by effect keys, while writes a
+job makes keep an op key drawn in the segment (jobs carry no effect key until proposal 9's `jobKey()`); P5's
+FormBuilder API; `Outcome.Cancelled` qualified. A test type-checks it, exports its interface, and drives the leave
+request through activations against a stub host (the WALKTHROUGH's steps), in `verify`. The repeated `Inbox` send
+after a restore (debts.md) is fixed first, in the runtime.
 
 ## Contract changes mid-flight
 
