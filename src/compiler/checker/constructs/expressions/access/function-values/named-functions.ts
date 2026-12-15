@@ -201,16 +201,21 @@ function mentionsOpen(type: Type, isOpen: OpenParts): boolean {
 /**
  * The function `named` means where a value of `shape` is expected while what it gives is still
  * open (constructs/expressions/postponed.ts): chosen by `shape`'s parameters, which are settled,
- * with its type parameters left the variables of its inference, those at the top of its result
- * standing there as a call's do, and its type as a value in them. Undefined when none takes the
- * parameters. It records and reports nothing.
+ * or, where `shape` ends in a pack, which gives no parameters to choose by, its lone function whole
+ * (`loneFunction`), defaults included, so `fn(Int, Int = 3)` passed for a `Fn<A, R>` makes `A`
+ * `(Int, Int)`; with its type parameters left the variables of its inference, those at the top of
+ * its result standing there as a call's do, and its type as a value in them. Undefined when none
+ * takes the parameters. It records and reports nothing.
  */
 export function openedValue(
   context: BodyContext,
   named: NamedFunctions,
   shape: FunctionType,
 ): { readonly application: Application; readonly type: FunctionType } | undefined {
-  const application = chosenFor(context, named, shape);
+  const application =
+    shape.pack === undefined
+      ? chosenFor(context, named, shape)
+      : loneFunction(context, named, shape);
   if (application === undefined) {
     return undefined;
   }
