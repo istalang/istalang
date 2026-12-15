@@ -1,0 +1,28 @@
+#@ known-bug: B802
+# A replacement fits its target (§18, proposal 25B rule 5): it may do no more to the call's
+# arguments than the target does, keeping none the target doesn't keep and writing no handle the
+# target doesn't write. The checker refuses a replacement keeping its argument, but not one writing
+# a handle argument its target only reads.
+
+import mock from '/std/testing'
+
+fn length(xs: Array<Int>) -> Int: xs.length()
+
+ista async fn keepsArgument():
+  const kept = new Shared<Array<Array<Int>>>{value: []}
+  const m = mock(length, fn(xs: Array<Int>): {
+  #~^ 5187 `fn(xs: Array<Int>): {` #~^ 5181 `xs: Array<Int>`
+    kept->value.push(xs)
+    0
+  })
+
+shared struct Counter { value: Int }
+
+fn read(counter: Counter) -> Int: counter->value
+
+ista async fn writesArgument():
+  const m = mock(read, fn(counter: Counter): {
+  #~?^ 5187 `fn(counter: Counter): {`
+    counter->value += 1
+    counter->value
+  })

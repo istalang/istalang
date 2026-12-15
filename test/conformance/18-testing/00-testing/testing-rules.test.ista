@@ -1,0 +1,125 @@
+# Rules of tests (§18) a passing suite states:
+# - setups(a, b): the first is outermost, preparing first and tearing down last, and holdings such
+#   as mocks a setup made are released when it ends;
+# - an overloaded mock target is picked by the expected type;
+# - a mock records clones of its arguments, so a later write of one copies nothing unmarked;
+# - a replacement answering another instance copies the arguments across, so a non-sendable one
+#   panics the call;
+# - FakeQueue's post and pending: messages a key's queue holds, oldest first, until received;
+# - an instance's inspection: waitingAt gives an await's source location where it has no waypoint,
+#   and state says Panicked once it panicked;
+# - instances a test spawned that still wait when it returns are dropped;
+# - failing(reason, test) passes while its body fails.
+
+import * as testing, assert, assertEq, calls, failing, FakeQueue, handle, idle, mock, setups, state, Suite, Test, test, waitingAt from '/std/testing'
+import * as time from '/std/time'
+
+extern fn seen(text: String)
+
+fn ignored(text: String): ()
+
+ista async fn withOuter(body: ista async fn(String) -> Unit):
+  seen("outer prepares")
+  await body("outer")
+  await time.delay(1ms)
+  seen("outer tears down")
+
+ista async fn withInner(body: ista async fn(String) -> Unit):
+  seen("inner prepares")
+  await body("inner")
+  seen("inner tears down")
+
+ista async fn setupsNest():
+  const recorded = mock(seen, ignored)
+  await setups(withOuter, withInner)(async fn(env: (String, String)): seen(env.0 + " and " + env.1))
+  assertEq(calls(recorded), [
+    ("outer prepares",), ("inner prepares",), ("outer and inner",), ("inner tears down",), ("outer tears down",)
+  ])
+
+fn greet() -> String: "hello"
+
+ista async fn withGreetMocked(body: ista async fn(Unit) -> Unit):
+  const mocked = mock(greet, fn(): "mocked")
+  await body(())
+
+ista async fn setupReleases():
+  await withGreetMocked(async fn(_: Unit): assertEq(greet(), "mocked"))
+  assertEq(greet(), "hello")
+
+fn price(count: Int) -> Int: count * 10
+
+fn price(name: String) -> Int: name.length()
+
+ista async fn overloadByType():
+  const byCount = mock(price, fn(count: Int): 0)
+  assertEq(price(3), 0)
+  assertEq(price("pen"), 3)
+
+fn total(xs: Array<Int>) -> Int: xs.length()
+
+ista async fn recordsClones():
+  const recorded = mock(total, fn(xs: Array<Int>): 0)
+  let xs = [1]
+  _ = total(xs)
+  xs.push(2)
+  assertEq(xs, [1, 2])
+  assertEq(recorded.calls(), [([1],)])
+
+shared struct Counter { value: Int }
+
+fn read(counter: Counter) -> Int: counter->value
+
+ista async fn readsCounter() -> Int:
+  const counter = new Counter{value: 1}
+  read(counter)
+
+ista async fn unsendableAcross():
+  const mocked = mock(read, fn(counter: Counter): 7)
+  assert((await (spawn readsCounter()).result()) is Err(_))
+
+extern sendable struct Queue<T: Sendable>
+
+ista async fn queued():
+  const fake = FakeQueue<Queue<Int>, Int>{make: handle}
+  fake.post("q", 1)
+  fake.post("q", 2)
+  assertEq(fake.pending("q"), [1, 2])
+  assertEq(await fake.receive(fake.open("q")), 1)
+  assertEq(fake.pending("q"), [2])
+  assertEq(fake.pending("other"), [])
+
+ista async fn waitsUnnamed():
+  _ = await Slot.create<Int>().take()
+
+ista async fn unnamedWait():
+  const started = spawn waitsUnnamed()
+  await started.idle()
+  const waits = started.waitingAt()
+  assertEq(waits.length(), 1)
+  # A test module's path with or without its .ista: Qp3h-1 (spec-questions.md).
+  assert(waits[0].startsWith("/pkg/18-testing/00-testing/testing-rules.test") and waits[0].endsWith(":92:7"))
+
+ista async fn breaks() -> Int: panic("broken")
+
+ista async fn panickedState():
+  const started = spawn breaks()
+  _ = await started.result()
+  assert(started.state() is Panicked)
+
+ista async fn leavesWaiting():
+  const started = spawn waitsUnnamed()
+  await started.idle()
+
+@Suite{"testing rules"}
+fn suite() -> Array<Test>: [
+  test("setups nest the first outermost, preparing first and tearing down last", setupsNest)
+  test("a setup's mocks are released when it ends", setupReleases)
+  test("an overloaded mock target is picked by the expected type", overloadByType)
+  test("a mock records clones of its arguments", recordsClones)
+  test("a replacement answering another instance with a non-sendable argument panics the call", unsendableAcross)
+  test("a fake queue holds what is posted to a key, oldest first, until received", queued)
+  test("waitingAt names an await without a waypoint by its source location", unnamedWait)
+  test("state says Panicked once the instance panicked", panickedState)
+  test("an instance still waiting when the test returns is dropped", leavesWaiting)
+  failing("its body fails, as marked", test("failing passes while its body fails", fn(): assertEq(1, 2)))
+]
