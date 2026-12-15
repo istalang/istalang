@@ -101,3 +101,30 @@ export function isControlCharacter(character: string): boolean {
   const code = character.codePointAt(0) ?? 0;
   return code <= lastC0Control || (code >= firstC1Control && code <= lastC1Control);
 }
+
+/** UTF-8's widths: a code unit below `ascii` takes a byte, one below `twoBytes` two. */
+const utf8Below = { ascii: 0x80, twoBytes: 0x8_00 } as const;
+/** The bytes UTF-8 gives a code point in the basic plane past `twoBytes`, and one beyond it. */
+const utf8Bytes = { basicPlane: 3, astral: 4 } as const;
+
+/**
+ * The bytes `s` takes as UTF-8, a lone surrogate the 3 of the replacement character an encoder
+ * writes for it; counted without encoding `s`.
+ */
+export function utf8Length(s: string): number {
+  let bytes = 0;
+  for (let offset = 0; offset < s.length; offset += 1) {
+    const unit = s.charCodeAt(offset);
+    if (unit < utf8Below.ascii) {
+      bytes += 1;
+    } else if (unit < utf8Below.twoBytes) {
+      bytes += 2;
+    } else if (codePointWidth(s, offset) === 2) {
+      bytes += utf8Bytes.astral;
+      offset += 1;
+    } else {
+      bytes += utf8Bytes.basicPlane;
+    }
+  }
+  return bytes;
+}

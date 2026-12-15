@@ -31,10 +31,10 @@ tags: [debts, hosted-apps]
 - [ ] `lowering/synthesized/boundary/starts.ts`: a start's mark/async read from syntax for functions, from types for lambdas; "is ista" decided in both `runsOf` and `startEntry`. Found in the merge review.
 - [ ] `module:line:col` spelled in three homes (`program-interface/description.ts`, `runtime/run/compiled/traces.ts`, `instance-keys.ts`); one `locationText` in `foundation/text`. Found in the merge review.
 - [ ] 5026's and 5021's admit lists hand-copied instead of read from the rule; the computation admits instantiated generic functions, which design §2 excludes. Found in the merge review.
-- [ ] strings: `includes`/`indexOf` are whole-string natives while `lastIndexOf`/`split`/`replace` are `.ista` over `_find`; move them to `.ista`, one way of charging a search. Found in the merge review.
-- [ ] Snapshot cap encodes the text a second time to count bytes (`instances/commits.ts`), holding twice the cap as it refuses. Found in the merge review.
+- [x] strings: `includes`/`indexOf` are whole-string natives while `lastIndexOf`/`split`/`replace` are `.ista` over `_find`; move them to `.ista`, one way of charging a search. Found in the merge review.
+- [x] Snapshot cap encodes the text a second time to count bytes (`instances/commits.ts`), holding twice the cap as it refuses. Found in the merge review.
 - [ ] Formatter prints a qualified name in three places (`types.ts` ×2, `patterns.ts`); `TypeofType` writes `typeof(` as text instead of `enclosed`. Found in the merge review.
 - [ ] FormBuilder `Recompute` lives in `views.ista`, used only by `repeat-views.ista`. Found in the merge review.
-- [ ] Fuel spender passed in three shapes (`Pick<Fuel,'spend'>`, `charging(steps)`, `run.fuel.spend`). Found in the merge review.
+- [x] Fuel spender passed in three shapes (`Pick<Fuel,'spend'>`, `charging(steps)`, `run.fuel.spend`). Found in the merge review.
 - [ ] P9b: `algebra/laws.test.ts` "removes a union as one removal after another" fails for seed -1297560073 (path "85"): `{x: Int, y: Int}` minus `any(Show) | U: Show` differs from removing each in turn; suspect P1's emptiness change (09760cd44)
 - [ ] P9c: `examples/bpms-app/WALKTHROUGH.md:201` calls a panic `Err`; it is the activation answer `panicked`

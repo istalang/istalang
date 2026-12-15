@@ -5,7 +5,10 @@
 
 extern struct String
 
-extern fn indexOf(self: String, search: String, from: Int = 0) -> Int
+fn indexOf(self: String, search: String, from: Int = 0) -> Int:
+  const start = if from <= 0: 0 else: utf16Length(self[0..from])
+  const found = self._find(search, start)
+  if found < 0: -1 else: self._between(0, found).length()
 
 fn lastIndexOf(self: String, search: String) -> Int:
   if search == "": return self.length()
@@ -154,7 +157,7 @@ fn at(self: String, index: Int) -> String?:
   const found = self[index..=index]
   if found == "": none else: found
 
-extern fn includes(self: String, search: String) -> Bool
+fn includes(self: String, search: String) -> Bool: self._find(search, 0) >= 0
 
 @AliasFor{"includes"}
 fn contains(self: String, search: String) -> Bool

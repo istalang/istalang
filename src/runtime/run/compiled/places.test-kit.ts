@@ -25,7 +25,7 @@ export interface PlacesOverCell {
 export function placesOver(root: Value, copiesEveryWrite = false): PlacesOverCell {
   const copied: CompositeValue[] = [];
   const values = valueSemanticsOf([]);
-  const lifetimes = new Lifetimes(() => [], values, unlimitedFuel, {
+  const lifetimes = new Lifetimes(() => [], values, unlimitedFuel.spend, {
     copiesEveryWrite,
     copied: (node) => copied.push(node),
   });

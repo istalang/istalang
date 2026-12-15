@@ -15,6 +15,7 @@
  */
 
 import { bytesToHex } from '@noble/hashes/utils.js';
+import { utf8Length } from '../../../foundation/text/code-points.ts';
 import { traceText } from '../../run/compiled/traces.ts';
 import type { InstanceEnd } from '../../run/instances/instances.ts';
 import type { Run } from '../../run/run.ts';
@@ -119,7 +120,7 @@ function withinBudget(text: string, limit: number | undefined): string {
   if (limit === undefined) {
     return text;
   }
-  const bytes = new TextEncoder().encode(text).byteLength;
+  const bytes = utf8Length(text);
   if (bytes > limit) {
     throw new Unpersistable(
       `A snapshot of ${bytes} bytes is larger than the ${limit} the host's budget allows.`,
