@@ -86,7 +86,7 @@ import type {
   UnionType,
 } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/literals.ts';
-import { partMissing } from './codec-parts.ts';
+import { mappedPartsOf, type Part, partMissing, partsOf } from './codec-parts.ts';
 
 /** The two questions the unit asks of field annotations. */
 interface FieldAnnotations {
@@ -104,7 +104,16 @@ interface JsonFormSeams {
  * A type's form, or nothing to derive its codecs from, which no derived codec is written from:
  * `reason` is what it lacks, when there is more to say than the codec itself.
  */
-type FormOrNone = DerivedForm | { readonly kind: 'none'; readonly reason: TraitLack | undefined };
+type FormOrNone =
+  | DerivedForm
+  | { readonly kind: 'none'; readonly reason: TraitLack | undefined }
+  /**
+   * A form an instantiation decides: a mapped struct type whose keys aren't known yet (§5.2),
+   * which is an anonymous struct once they are, its codecs derived then (resolution/conformance/
+   * `awaitsInstantiation`). Meanwhile it crosses where each field it may have does, so no codec
+   * is ever written from it.
+   */
+  | { readonly kind: 'deferred'; readonly parts: readonly Part[] };
 
 /** A type with no JSON form of its own, nor a reason to give for it. */
 const formless = (): FormOrNone => ({ kind: 'none', reason: undefined });
@@ -132,7 +141,7 @@ export class JsonForms implements JsonCodecs {
 
   formOf(type: Type): DerivedForm {
     const form = this.#formOf(type);
-    if (form.kind === 'none') {
+    if (form.kind === 'none' || form.kind === 'deferred') {
       unreachable(`${typeText(type)} has no JSON form, so no derived codec to write.`);
     }
     return form;
@@ -150,7 +159,8 @@ export class JsonForms implements JsonCodecs {
       return { kind: 'lacking', missing: form.reason };
     }
     const traitBound = wellKnownTraitBound(this.#seams.checker, jsonTraits[direction]);
-    const missing = search.enter(type, traitBound, () => partMissing(form, traitBound, search));
+    const parts = form.kind === 'deferred' ? form.parts : partsOf(form);
+    const missing = search.enter(type, traitBound, () => partMissing(parts, traitBound, search));
     if (missing !== undefined) {
       return { kind: 'lacking', missing };
     }
@@ -221,7 +231,7 @@ export class JsonForms implements JsonCodecs {
     associated: formless,
     field: formless,
     keys: formless,
-    mapped: formless,
+    mapped: (_, type) => ({ kind: 'deferred', parts: mappedPartsOf(type) }),
     match: formless,
     error: formless,
   };

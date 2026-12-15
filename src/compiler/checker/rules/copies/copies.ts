@@ -27,7 +27,7 @@ import { nestedFlowsOf } from '../lends/closure-writes.ts';
 import type { Lifetimes } from '../lifetimes/lifetimes.ts';
 import { isUnboundedSize } from '../lifetimes/type-facts/externs.ts';
 import { type TypeRelations, typeRelations } from '../lifetimes/type-facts/relations.ts';
-import { extraHoldersOf, keptInHolders, type SummaryAt } from './blame.ts';
+import { type ExtraHolder, extraHoldersOf, keptInHolders, type SummaryAt } from './blame.ts';
 import { cloneSitesOf, cloneUseDiagnostics } from './clone-uses.ts';
 import { type CopyEvent, copyEventsOf, holderValues } from './events.ts';
 import { type CopyFlow, copyFlowOf, type FlowParameters } from './flow-facts.ts';
@@ -129,14 +129,20 @@ export class Copies {
     if (event.caused) {
       return this.#causedMarks(copy, event, module);
     }
-    const extras = this.#extraHolders(copy, event);
-    if (extras.length === 0) {
+    // One missing `clone` makes every later holder of the value an extra one; the first is where
+    // the fix goes, and fixing it fixes the rest.
+    const [first] = this.#extraHolders(copy, event);
+    if (first === undefined) {
       return [checkerDiagnostics.uncausedCopy(written, event.by, reboundName(copy, event))];
     }
-    return extras.map((site) => ({
-      ...checkerDiagnostics.extraHolder(site, site, event.by),
-      related: [{ message: copyingNote[event.by], module, span: written }],
-    }));
+    const at = first.site.span;
+    const other = otherHolderText(copy, event);
+    return [
+      {
+        ...checkerDiagnostics.extraHolder(at, at, event.by, other),
+        related: [{ message: copyingNote[event.by], module, span: written }],
+      },
+    ];
   }
 
   /**
@@ -145,7 +151,7 @@ export class Copies {
    * handed a second holder, kept in it too where the node opened is an item it holds rather than
    * its own; else the other holders'.
    */
-  #extraHolders(copy: CopyFlow, event: CopyEvent): readonly AnchoredSpan[] {
+  #extraHolders(copy: CopyFlow, event: CopyEvent): readonly ExtraHolder[] {
     const { opener } = event.opening;
     const { at, holders } = event;
     const keeps =
@@ -155,12 +161,10 @@ export class Copies {
             keptInHolders(copy, this.#summaryAt, { opener: value, at, holders: [opener] }),
           );
     if (keeps.length > 0) {
-      return keeps.map(({ site }) => site.span);
+      return keeps;
     }
     const of = (value: number, kept: boolean) =>
-      extraHoldersOf(copy, this.#summaryAt, { value, at: event.at, kept }).map(
-        ({ site }) => site.span,
-      );
+      extraHoldersOf(copy, this.#summaryAt, { value, at: event.at, kept });
     const own = opener.kind === 'value' ? of(opener.value, !event.opening.own) : [];
     if (own.length > 0) {
       return own;
@@ -216,4 +220,24 @@ function reboundName(copy: CopyFlow, event: CopyEvent): string | undefined {
   const { opener } = event.opening;
   const found = opener.kind === 'value' ? copy.flow.values[opener.value] : undefined;
   return found?.kind === 'variable' ? found.entity.name.text : undefined;
+}
+
+/**
+ * How a report names the holder still holding the value `event` copies, beside the extra one: the
+ * state code running unseen opens, or the first of the holders beside the one copying it; a
+ * variable by its name, state by what holds it; undefined where the source names none.
+ */
+function otherHolderText(copy: CopyFlow, event: CopyEvent): string | undefined {
+  const [opener, ...beside] = event.holders;
+  const other = opener?.kind === 'kept' ? opener : beside[0];
+  if (other === undefined) {
+    return undefined;
+  }
+  if (other.kind === 'kept') {
+    return 'state behind a handle';
+  }
+  const value = copy.flow.values[other.value];
+  return value === undefined || value.kind === 'temporary'
+    ? undefined
+    : `'${value.entity.name.text}'`;
 }
