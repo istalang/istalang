@@ -1,0 +1,66 @@
+#@ from: rust tests/ui/iterators, go test/range.go
+# An array comprehension (§10.5): `is` bindings in its condition flow into its body; its body is one
+# expression, a block expression giving it several statements; it works on any Iterable, a
+# program's own too; `?` in its body returns from the enclosing function, mid-build; and its body
+# and condition may `await` in an async function, building the array across the waits.
+
+import assertEq, Suite, Test, test from '/std/testing'
+import * as time from '/std/time'
+
+fn values(results: Array<Result<Int>>) -> Array<Int>: [for r in results if r is Ok(value): value * 10]
+
+fn blockBodies(xs: Array<Int>) -> Array<String>: [for x in xs: { const twice = x * 2; `${x}:${twice}` }]
+
+struct Countdown { from: Int }
+
+fn iterate(self: Countdown) -> fn() -> Step<Int>:
+  let left = self.from
+  fn next() -> Step<Int>:
+    if left == 0: return Done
+    left -= 1
+    Next(left + 1)
+
+  next
+
+fn overOwnIterable() -> Array<Int>: [for n in Countdown{from: 4} if n != 2: n * n]
+
+fn parse(text: String) -> Result<Int>:
+  if text == "": Err(Error{message: "empty", code: "empty"}) else: Ok(text.length())
+
+fn lengths(texts: Array<String>) -> Result<Array<Int>>:
+  Ok([for t in texts: parse(t)?])
+
+fn firstNone(xs: Array<Int?>) -> Array<Int>?:
+  [for x in xs: x? + 1]
+
+ista async fn later(n: Int) -> Int:
+  await time.delay(1ms)
+  n
+
+ista async fn awaited(xs: Array<Int>) -> Array<Int>:
+  [for x in xs if (await later(x)) % 2 == 1: await later(x * 3)]
+
+@Suite{"comprehension bodies"}
+fn suite() -> Array<Test>: [
+  test(
+    "an is binding in the condition flows into the body"
+    fn(): assertEq(values([Ok(1), Err(Error{message: "m", code: "c"}), Ok(3)]), [10, 30])
+  )
+  test(
+    "a block expression gives the body several statements"
+    fn(): assertEq(blockBodies([1, 2]), ["1:2", "2:4"])
+  )
+  test("it works on a program's own Iterable", fn(): assertEq(overOwnIterable(), [16, 9, 1]))
+  test(
+    "? in its body returns the Err from the enclosing function, mid-build"
+    fn(): assertEq([lengths(["ab", "c"]) is Ok([2, 1]), lengths(["ab", "", "c"]) is Err(...)], [true, true])
+  )
+  test(
+    "? in its body returns none from the enclosing function"
+    fn(): assertEq([firstNone([1, 2]), firstNone([1, none, 3])], [[2, 3], none])
+  )
+  test(
+    "its condition and body await in an async function"
+    async fn(): assertEq(await awaited([1, 2, 3, 4, 5]), [3, 9, 15])
+  )
+]
