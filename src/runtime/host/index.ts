@@ -41,6 +41,8 @@ export interface Runtime extends InstanceCalls {
 
 export function createRuntime(binding: HostBinding): Runtime {
   const byHash = new Map<string, WorldProgram>();
+  /** The Definitions this runtime wrote to the store, by hash. */
+  const stored = new Set<string>();
   const bind = (hash: string): WorldProgram =>
     memo(byHash, hash, () => {
       const bytes = binding.store.readDefinition(hash);
@@ -65,9 +67,12 @@ export function createRuntime(binding: HostBinding): Runtime {
       );
     }
     requireDefinitionEnvelope(given.bytes);
-    // Written at every deploy, whichever form of the program came first: a runtime over the same
-    // store without its built module reads it from there. Writing it again changes nothing.
-    binding.store.writeDefinition(given.hash, given.bytes);
+    // Stored once, whichever form of the program this runtime took first, so a runtime over the
+    // same store without its built module reads it from there.
+    if (!stored.has(given.hash)) {
+      binding.store.writeDefinition(given.hash, given.bytes);
+      stored.add(given.hash);
+    }
     return deployed(
       hosting,
       memo(byHash, given.hash, () => worldProgram(given)),
