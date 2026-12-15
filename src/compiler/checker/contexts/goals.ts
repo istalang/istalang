@@ -2,7 +2,6 @@
 
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { Witness } from '../surface/calls/resolved-call.ts';
-import type { Answer } from '../types/type/answers.ts';
 import type { Condition, Shape } from '../types/type/conditions/conditions.ts';
 import type { Shortfall } from '../types/type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../types/type/index.ts';
@@ -37,11 +36,8 @@ export interface SoughtWitness {
 export interface RootGoals {
   /** The witness of every function `goal`'s trait requires, or the failure reported. */
   readonly witnesses: (site: UseSite, goal: TraitGoal) => readonly Witness[] | Failure;
-  /**
-   * Whether `subject` meets `condition`, judged at `site` as a probe does, reporting nothing; not
-   * yet while that depends on a type not known yet.
-   */
-  readonly meets: (site: UseSite, subject: Type, condition: Condition) => Answer;
+  /** Whether `subject` meets `condition`, judged at `site` as a probe does, reporting nothing. */
+  readonly meets: (site: UseSite, subject: Type, condition: Condition) => boolean;
   /** How `meets` asks at `site`: traits as the kept goals, active goals in a search of its own. */
   readonly asking: (site: UseSite) => Asking;
 }

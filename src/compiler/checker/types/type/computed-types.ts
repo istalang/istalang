@@ -13,15 +13,16 @@ import type { AliasDeclaration } from '../../../syntax/declarations/type-declara
 import type { RestPattern } from '../../../syntax/patterns/index.ts';
 import type { FieldsNode } from '../../../syntax/types/conditions.ts';
 import type { RecursiveLabel } from './alias-uses.ts';
-import type {
-  DifferenceType,
-  FieldMember,
-  NominalEntity,
-  NominalType,
-  Type,
-  TypeParameterType,
-  VariableType,
-  WrittenThrough,
+import {
+  type DifferenceType,
+  type FieldMember,
+  isBareOpen,
+  type NominalEntity,
+  type NominalType,
+  type Type,
+  type TypeParameterType,
+  type VariableType,
+  type WrittenThrough,
 } from './index.ts';
 
 /**
@@ -126,7 +127,7 @@ export function formDecidedBy(type: ComputedType): Type {
  * computed from one (§8.1).
  */
 export function isOpaque(type: Type): type is TypeParameterType | VariableType | ComputedType {
-  return type.kind === 'parameter' || type.kind === 'variable' || isComputed(type);
+  return isBareOpen(type) || isComputed(type);
 }
 
 /**

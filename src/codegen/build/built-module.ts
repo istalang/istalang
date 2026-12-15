@@ -9,8 +9,9 @@
  * - A release build (§17.3) keeps none, and is minified (swc): its traces are empty (§12). Its
  *   tables are the debug build's, so both builds of a program are one program, of one hash. Its
  *   registers share JavaScript names where they never hold values at once (../registers/names.ts),
- *   since swc's mangling names variables but never merges them, and a large entry's hundreds of
- *   variables would take two-letter names that compress poorly.
+ *   as code compiled in process does: swc's mangling names variables but never merges them, and a
+ *   large entry's hundreds of variables would take two-letter names that compress poorly. A debug
+ *   build names each by its index, for its reader.
  */
 
 import { minifySync } from '@swc/core';
@@ -19,15 +20,18 @@ import { embeddedOf, runTablesOf } from '../../definition/tables/run-tables.ts';
 import { emitProgram } from '../emit.ts';
 import { literal } from '../literal.ts';
 
-/** The module of a debug build of `definition`, its code keeping its debug information. */
+/**
+ * The module of a debug build of `definition`, its code keeping its debug information and naming
+ * each register by its index, as the IR does.
+ */
 export function builtModule(definition: Definition): string {
-  const { body, debug } = emitProgram(definition);
+  const { body, debug } = emitProgram(definition, { naming: 'indexed' });
   return moduleOf(definition, `{ debug: ${JSON.stringify(debug)}, ${instantiator(body)} }`);
 }
 
-/** The module of a release build of `definition`, registers sharing names where they may. */
+/** The module of a release build of `definition`. */
 export function releaseModule(definition: Definition): string {
-  const { body } = emitProgram(definition, { naming: 'shared' });
+  const { body } = emitProgram(definition);
   return minified(moduleOf(definition, `{ ${instantiator(body)} }`));
 }
 
