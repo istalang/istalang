@@ -69,9 +69,9 @@ const result = await program.activate('case-41', {
 - **Watchers in other contexts.** An `Instance` may be watched from another context (§17.1). The result names
   the instances that ended; the host, which already reads each context's `watching`, wakes those watching one, as
   §17.3's *wake watchers* asks of it. Nothing new is stored.
-- **Effect keys.** Every extern call a context's segment makes carries an effect key: the context, the segment,
-  and the call's ordinal there, counted by the same ordinal that makes random draws repeat when a segment re-runs
-  (§19.2). The key names a *position*: a re-run whose extern results differ can make a different call there, so a
+- **Effect keys.** Every extern call a context's segment makes carries an effect key, `<instance>#<n>`: the
+  instance's name and its sequence number, the one counter that also numbers random draws over the instance's life,
+  so a segment re-run repeats both (§19.2). The key names a *position*: a re-run whose extern results differ can make a different call there, so a
   host de-duplicates by the key together with the call's extern key and arguments. Calls from live runs, jobs
   included, carry none; a job's identity is proposal 9's `runtime.jobKey()`.
 - **One activation per context at a time.** The host serializes activations of a context (a lease); the runtime
@@ -181,7 +181,7 @@ without a second Istalang front end. `ista build … --interface <file> [--const
 compilation as the module beside it:
 
 - **starts**: key, mark, async, each parameter's and the result's type (structured) and JSON Schema, location,
-  and **reach**: the externs and constants each start can reach;
+  and **reach**: the host externs, extern constants included, each start can reach;
 - **externs**: key, kind, module, type and JSON Schema, location;
 - **packages**: each mount's package name and version;
 - **types**: the JSON Schema of every named type mentioned, type arguments included (`Table<Balance>` is
