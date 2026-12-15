@@ -39,6 +39,12 @@ RISK:         The slow sweep's acceptedLowers check fails a slice none of whose 
               `main`; 15 ch 03–04 reject files now end in `live async fn main(): ()` so the remainder
               of each lowers, and the full slow sweep passes (3702 tests). A phase growing the tree
               can redeal slices that way again.
+REOPEN:       After the merge, format.test.ts's round trip failed on any-struct-types.ista and
+              invalid-case-meanings.ista: the formatter writes its canonical forms (`struct`
+              dropped where a type stands, §5.2; a one-name bare `any X` as `any(X)`, §4.2), which
+              the kit's tree comparison read as changes. The kit now compares braces by
+              `fieldsKindOf` and a whole-taking `any` as called; `takesEveryOperand` (types.ts)
+              is the rule's one home (988be6ed7). Not a formatter bug.
 
 ## Coverage-map ledger, ch 02–04 rows marked thin or missing (research/coverage-ch02-08.md)
 
