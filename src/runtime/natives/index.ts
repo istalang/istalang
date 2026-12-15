@@ -70,6 +70,11 @@ export interface NativeContext {
    * (run/holders/lifetimes/index.ts).
    */
   readonly changes: (position: number) => ValueChanges;
+  /**
+   * Spends `units` of the step's fuel (§14, *Budgets*) for the native's own work, one per element it
+   * walks or makes beyond the unit its call costs; out of fuel, the step panics.
+   */
+  readonly spend: (units: number) => void;
   /** Where every running frame is, innermost first, as an `Error`'s `trace` reads (§12). */
   readonly trace: () => string;
   /**

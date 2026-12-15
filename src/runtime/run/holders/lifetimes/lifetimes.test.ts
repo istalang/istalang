@@ -3,7 +3,8 @@
  * was made counted: a call's handle (`_Call`) and a weak reference never are. Every heap value
  * is counted (proposal 25B, rule 3): a node just built is held by none, a native's result is adopted
  * by what holds it already, a pinned node never changes in place, and a write copies a node only
- * where another holder holds it, or always where a test says every write copies.
+ * where another holder holds it, or always where a test says every write copies, spending fuel by
+ * the parts it copies.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -136,5 +137,21 @@ describe('a write', () => {
     expect(copy).not.toBe(alone);
     expect(copy).toEqual(alone);
     expect(holdersOf(part)).toBe(1);
+  });
+});
+
+describe('a write copying a node', () => {
+  it("spends a unit of the step's fuel per part it copies, and none where it changes in place", () => {
+    const spent: number[] = [];
+    const spend = (units: number) => {
+      spent.push(units);
+    };
+    const lifetimes = new Lifetimes(() => [], valueSemanticsOf([]), {}, { spend });
+    const node = arrayValue([1n, 2n, 3n]);
+    lifetimes.hold(node);
+    lifetimes.owned(node);
+    lifetimes.hold(node);
+    lifetimes.owned(node);
+    expect(spent).toEqual([3]);
   });
 });

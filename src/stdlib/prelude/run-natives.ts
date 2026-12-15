@@ -13,6 +13,7 @@ import { elementsOf } from '../../definition/values/kinds.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import type { WithRun } from '../../runtime/natives/run-primitives.ts';
+import { spending } from '../../runtime/natives/spending.ts';
 import { arrayOf, given } from '../values/arguments.ts';
 
 const value = parameterKey('T');
@@ -50,9 +51,9 @@ const futureNatives = (keys: NativeKeys): RunNatives => {
     },
     [keys.of('_settleAll', knownTypeKey(wellKnown.array, future), value)]: (
       [futures, settled],
-      { run },
+      context,
     ) => {
-      run.settleAll(elementsOf(futures), given(settled));
+      context.run.settleAll(spending(context, elementsOf(futures)), given(settled));
       return null;
     },
     [keys.of('_pendingFuture')]: (_, { run }) => run.pendingFuture(),

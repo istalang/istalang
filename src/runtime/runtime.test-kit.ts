@@ -14,7 +14,7 @@ import { ManualClock } from './clock.ts';
 import type { HostBinding } from './host/binding.ts';
 import { createRuntime, type Runtime } from './host/index.ts';
 import type { DeployedProgram } from './host/programs.ts';
-import type { InstanceState, StartOptions } from './instance-state.ts';
+import type { InstanceState } from './instance-state.ts';
 import type { FullNativeContext } from './natives/index.ts';
 import { seedBytes } from './random-draws.ts';
 import { type InstanceStore, memoryStore } from './store.ts';
@@ -74,6 +74,7 @@ export function testRuntime({
   externs = {},
   seed = testSeed,
   reports,
+  budget,
   holderTestMode,
 }: TestRuntimeOptions = {}): TestRuntime {
   const inner = createRuntime({
@@ -83,6 +84,7 @@ export function testRuntime({
     seed,
     externs,
     ...(reports === undefined ? {} : { reports }),
+    ...(budget === undefined ? {} : { budget }),
     ...(holderTestMode === undefined ? {} : { holderTestMode }),
   });
   const starters = new Map<string, DeployedProgram>();
@@ -121,15 +123,19 @@ function endedOf(test: TestRuntime, instance: string, state: InstanceState): End
 }
 
 /**
- * Deploys `encoded` and starts its live `main` under the name `instance`, a run that drives its
- * contexts itself and has ended once its start returns; how it ended.
+ * Deploys `encoded` and starts its live `main`, or the start `request` names, under the name
+ * `instance`, a run that drives its contexts itself and has ended once its start returns; how it
+ * ended.
  */
 export async function startToEnd(
   test: TestRuntime,
   encoded: EncodedDefinition,
-  { instance = 'test', ...options }: StartOptions & { readonly instance?: string } = {},
+  {
+    instance = 'test',
+    ...request
+  }: NonNullable<Parameters<DeployedProgram['start']>[1]> & { readonly instance?: string } = {},
 ): Promise<Ended> {
-  const { state } = await test.runtime.deploy(encoded).start(instance, options);
+  const { state } = await test.runtime.deploy(encoded).start(instance, request);
   return endedOf(test, instance, state);
 }
 

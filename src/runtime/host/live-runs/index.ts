@@ -2,7 +2,8 @@
  * The live runs a host's starts are running (§17.3): the program each runs and its options, and how
  * many the host started. None is ever persisted, so its name tells nothing of which start it is:
  * its random source is told apart from every other by the count of starts before it
- * (random-draws.ts `instanceSeed`), so two starts under one name draw apart.
+ * (random-draws.ts `instanceSeed`), so two starts under one name draw apart. Each drive of one is
+ * a step of its own (§14, *Budgets*), which its fuel is refilled for.
  */
 
 import type { StartOptions } from '../../instance-state.ts';
@@ -45,5 +46,27 @@ export class LiveRuns {
   /** The live runs running now, in the order they started. */
   get runs(): readonly Run[] {
     return [...this.#running.keys()];
+  }
+
+  /**
+   * Drives each run until it has nothing ready or `done` says the host's run is done, each a step of
+   * its own, its fuel whole as it starts (§14, *Budgets*); whether any ran anything.
+   */
+  drive(done: () => boolean): boolean {
+    let busy = false;
+    for (const run of this.runs) {
+      run.fuel.refill();
+      busy = run.takeArrivals(done) || busy;
+      busy = run.drain(done) || busy;
+    }
+    return busy;
+  }
+
+  /** Fires each run's timers due by `now`, each a step of its own. */
+  fireDue(now: bigint): void {
+    for (const run of this.runs) {
+      run.fuel.refill();
+      run.fireDue(now);
+    }
   }
 }

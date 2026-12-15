@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-17
-last_updated: 2026-12-13
+last_updated: 2026-12-15
 tags: [reuse, runtime, snapshot, persistence, lifetimes, host]
 ---
 
@@ -22,7 +22,7 @@ How the run works: docs/arch/runtime.md.
 - what a run reads of a Definition: its run tables → `runTablesOf`, with its hash → `keyedTablesOf`; embed them in a built module and read them back → `embeddedText`, `embeddedTables`; an async entry's frame → `frameOf`; types `RunTables`, `RunFrame`, `KeyedTables` (`src/definition/tables/run-tables.ts`); a type entry as a run reads it, no label → `RunType` (`src/definition/tables/types.ts`), what helpers reading types at run time take
 - what only traces, `waitingAt()` and messages read, kept with the compiled code → `ProgramDebug`, `lineFrameOf`, `sourcesOf` (`src/codegen/program-debug.ts`); a function's name for a message, where the build keeps one → `Traces.nameOf` (`src/runtime/run/compiled/traces.ts`)
 - bytes as base64 and back, in Node and a browser → `base64Of`, `bytesOfBase64` (`src/foundation/text/base64.ts`)
-- read or write an instance's snapshot → `snapshotFormat`, `Snapshot` (`src/runtime/host/instances/snapshot/format.ts`); write one from a run → `snapshotOf`, `TooDeep` (`host/instances/snapshot/write.ts`); read one back into a fresh run → `restore`, `rootInvocation` (`host/instances/snapshot/restore.ts`)
+- read or write an instance's snapshot → `snapshotFormat`, `Snapshot` (`src/runtime/host/instances/snapshot/format.ts`); write one from a run → `snapshotOf`, `Unpersistable` (`host/instances/snapshot/write.ts`); read one back into a fresh run → `restore`, `rootInvocation` (`host/instances/snapshot/restore.ts`)
 - a run of one instance: calls, starts, parks, the ready queue, settling futures, timers, host fillings, its random draws → `Run` (`src/runtime/run/run.ts`); what a snapshot keeps of it beside its objects → `Run.persisted`, `Run.restored`
 - run an instance a table names (a start's encoder, a type's `dispose` or outcome encoder, a dictionary's item) → `Run.callInstance` (`src/runtime/run/run.ts`), its closure `Instances.of`, one per instance (`src/runtime/run/compiled/instances.ts`); the instance a closure runs as → `instanceRunning` (`src/definition/tables/instance-reference.ts`); the entry an instance runs → `instanceEntry` (`src/definition/tables/dictionaries.ts`); a dictionary's items as compiled code reads them are the code's own (`dictionaryTableLines`, `src/codegen/dictionaries.ts`)
 - act on a run's object from outside it, in whichever run of its instance the turn lands in, the turn kept as an input a segment run again applies again → `Arrivals.arrive`, `Arrivals.succeededBy` (`src/runtime/run/instances/arrivals.ts`), `Run.onArrivalTaken`
@@ -47,7 +47,7 @@ How the run works: docs/arch/runtime.md.
 - the entry encoding a spawned instance's outcome, from its `Instance<T>` type entry → `outcomeEncoderOf` (`src/definition/tables/type-facts.ts`)
 - create a host runtime: deploy, wake, retry, terminate, inspect → `createRuntime`, `Runtime` (`src/runtime/host/index.ts`); start a deployed program as a live run, read an outcome's JSON text → `DeployedProgram`, `deployed` (`src/runtime/host/programs.ts`); catch a host refusal → `Refusal` (`src/runtime/refusal.ts`)
 - run a program's live code to its end with a store of its own → `startLive` (`src/runtime/program.ts`), its code a built module's or compiled in process → `compiledInProcess` (`src/runtime/run/compiled/in-process.ts`); as a built module does → `program` (`src/live/program.ts`); write a built module, debug or release → `builtModule`, `releaseModule` (`src/codegen/build/built-module.ts`)
-- what a host binds every program to (natives, externs, clock, seed, store, reports) → `HostBinding`, `HostReports` (`src/runtime/host/binding.ts`); drive a world until something is done, a deadline passes or nothing can wake it → `runUntil` (`src/runtime/host/world-driving.ts`)
+- what a host binds every program to (natives, externs, clock, seed, store, reports, budget) → `HostBinding`, `HostReports`, `Budget` (`src/runtime/host/binding.ts`); count a step's fuel, refilled where the world starts a step → `Fuel` (`src/runtime/run/executions/fuel.ts`), `Resident.beginSegment`; drive a world until something is done, a deadline passes or nothing can wake it → `runUntil` (`src/runtime/host/world-driving.ts`)
 - read or wait on time, real or manual → `Clock`, `realTime`, `ManualClock` (`src/runtime/clock.ts`)
 - store Definitions and snapshots in memory → `memoryStore`, `InstanceStore` (`src/runtime/store.ts`); atomically in a directory → `directoryStore` (`src/cli/directory-store.ts`)
 - where an instance stands, what advancing it did, where it waits → `InstanceState`, `Advanced`, `Inspection`, `WaitingPoint`, `LogRecord` (`src/runtime/instance-state.ts`)
@@ -60,4 +60,5 @@ How the run works: docs/arch/runtime.md.
 - Runs meet only through the `World`; what crosses is copied, and an answer arrives in its run as a turn of its own (`Arrivals.arrive`), naming the object it acts on rather than capturing the run.
 - Whatever is random in an instance draws from its own seed (`Run.draw`), kept in its snapshot, so a segment run again draws alike; a seed a host's instance starts with derives from the host's by what the instance is → `instanceSeed`, `SeededInstance` (`src/runtime/random-draws.ts`), a live run's by its start → `LiveRuns` (`src/runtime/host/live-runs/index.ts`).
 - An instance's effects on others (answers, spawns, ends, log records) leave it only at its commit.
+- Fuel counts the Definition's events (codegen/control/fuel.ts) and natives' declared work, never time, so a step over budget panics at the same point on every run; a step's fuel is refilled only where the world starts one.
 - Natives speak primitives: an optional, a `Result` or an enum is built by the std's Istalang wrapping the native, never by the native.

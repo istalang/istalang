@@ -36,6 +36,7 @@ import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import type { WithEncodings, WithResources } from '../../runtime/natives/run-capabilities.ts';
+import { spending } from '../../runtime/natives/spending.ts';
 import { Refusal } from '../../runtime/refusal.ts';
 import { arrayOf, externPayloadOf, given, text } from '../values/arguments.ts';
 
@@ -65,10 +66,10 @@ export const jsonNatives = (
     return given(written);
   },
   [keys.of('_write', json)]: ([value], context) =>
-    jsonText(given(value), jsonTypeOf(context.types)),
+    spending(context, jsonText(given(value), jsonTypeOf(context.types))),
   [keys.of('_read', 'String')]: ([source], context) => {
     try {
-      const read = jsonOfText(text(source), jsonTypeOf(context.types));
+      const read = jsonOfText(spending(context, text(source)), jsonTypeOf(context.types));
       return tupleValue([arrayOf([read]), '']);
     } catch (error) {
       if (!(error instanceof JsonError)) {

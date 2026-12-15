@@ -6,7 +6,8 @@
  *
  * An array is a value, so a method taking `&self` changes it through its context
  * (runtime/natives/), which changes it in place only when nothing else holds it. Elements compare
- * with the built-in `==`.
+ * with the built-in `==`. What a slice makes costs fuel by its items (runtime/natives/spending.ts);
+ * a change's own cost is its context's (run/externs.ts `changesOf`).
  */
 
 import {
@@ -21,6 +22,7 @@ import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import { atPosition, checkedIndex } from '../../runtime/natives/indexing.ts';
+import { spending } from '../../runtime/natives/spending.ts';
 import { selected, selectionOf, sliced, splicesOf } from '../positions.ts';
 import { rangeOf } from '../ranges.ts';
 import { arrayOf, int, optionalInt } from '../values/arguments.ts';
@@ -35,14 +37,15 @@ export const arrayNatives = (keys: NativeKeys): Natives<NativeContext> => ({
   [keys.of('slice', array, 'Int', knownTypeKey(wellKnown.optional, 'Int'))]: (
     [xs, start, end],
     context,
-  ) => arrayOf(sliced(elementsOf(xs), int(start), optionalInt(context, end))),
+  ) => arrayOf(spending(context, sliced(elementsOf(xs), int(start), optionalInt(context, end)))),
   [keys.of(operatorFunctions.index, array, 'Int')]: ([xs, index]) => {
     const elements = elementsOf(xs);
     return elements[checkedIndex(int(index), elements.length, what)] ?? null;
   },
   [keys.of(operatorFunctions.index, array, range)]: ([xs, span], context) => {
     const elements = elementsOf(xs);
-    return arrayOf(selected(elements, selectionOf(rangeOf(context, span), elements.length)));
+    const selection = selectionOf(rangeOf(context, span), elements.length);
+    return arrayOf(spending(context, selected(elements, selection)));
   },
   [keys.ofStatic(wellKnown.array.name, 'default')]: () => arrayOf([]),
   [keys.of('_positionOf', 'Int', 'Int')]: ([index, length]) =>
@@ -88,8 +91,9 @@ const patternNatives = (keys: NativeKeys): Natives<NativeContext> => ({
     const elements = elementsOf(xs);
     return elements[checkedIndex(int(offset), elements.length, what)] ?? null;
   },
-  [keys.of('_patternRest', array, 'Int', 'Int')]: ([xs, before, after]) => {
+  [keys.of('_patternRest', array, 'Int', 'Int')]: ([xs, before, after], context) => {
     const elements = elementsOf(xs);
-    return arrayOf(elements.slice(Number(int(before)), elements.length - Number(int(after))));
+    const rest = elements.slice(Number(int(before)), elements.length - Number(int(after)));
+    return arrayOf(spending(context, rest));
   },
 });
