@@ -16,7 +16,6 @@
 
 import type { CodeFunction } from '../../definition/tables/functions.ts';
 import type { Definition } from '../../definition/tables/index.ts';
-import { runTablesOf } from '../../definition/tables/run-tables.ts';
 import type { RunType } from '../../definition/tables/types.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { type EntryFacts, entryFacts } from './entry-facts.ts';
@@ -56,7 +55,7 @@ const optimizedShared = sharedAcrossPrograms(optimizedEntry);
 
 /** `definition` with each code entry optimized (the banner). */
 export function optimize(definition: Definition): Definition {
-  const { types } = runTablesOf(definition);
+  const { types } = definition;
   return {
     ...definition,
     functions: definition.functions.map((entry) =>
