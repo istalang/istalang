@@ -30,6 +30,7 @@
 
 import { closureValue } from '../../../definition/values/builders.ts';
 import type { Value } from '../../../definition/values/values.ts';
+import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Advanced, Answer, StartOptions, WaitingPoint } from '../../instance-state.ts';
 import { Refusal } from '../../refusal.ts';
 import { jobServerOf, runtimeHandle } from '../../run/capabilities.ts';
@@ -106,11 +107,11 @@ export async function activate(
   stopServing?.();
   world.drain();
   store.write();
-  const resident = world.residents.get(instance);
+  const resident = world.residents.get(instance) ?? unreachable('An activated instance is held.');
   return {
-    ...advancedOf(world, instance, logs),
+    ...advancedOf(world, resident, logs),
     answers: world.answers,
-    waitingAt: resident === undefined ? [] : inspectionOf(resident).waitingAt,
+    waitingAt: inspectionOf(resident).waitingAt,
     ended: world.ended,
   };
 }

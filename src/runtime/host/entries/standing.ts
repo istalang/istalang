@@ -4,7 +4,6 @@
  * runtime would tell it, and reading it runs nothing. One spawned that hasn't run yet is ready.
  */
 
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type {
   Advanced,
   Inspection,
@@ -18,19 +17,18 @@ import type { Snapshot } from '../instances/snapshot/format.ts';
 import { parkedAt } from '../instances/waiting.ts';
 
 /**
- * What a host call running `instance` in `world` did (`Advanced`): where it stands, the instances
+ * What a host call running `resident` in `world` did (`Advanced`): where it stands, the instances
  * it spawned there, and `logs`, the log records the call's world committed.
  */
 export function advancedOf(
   world: DurableWorld,
-  instance: string,
+  resident: Resident,
   logs: readonly LogRecord[],
 ): Advanced {
-  const resident = world.residents.get(instance) ?? unreachable(`A host call holds '${instance}'.`);
   const spawned = world.residents
     .running()
     .map(({ name }) => name)
-    .filter((name) => name !== instance);
+    .filter((name) => name !== resident.name);
   return { state: stateOf(resident), spawned, logs };
 }
 
