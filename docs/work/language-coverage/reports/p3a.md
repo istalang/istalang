@@ -23,16 +23,28 @@ PLAN IMPACT:  P3c: uncovered-codes.ts lists 5311, 5312, 5313, 5315, 5316 (§7.3 
               11-02/11-03, 07-01/07-03, 05-*, 06-01/06-05, 08-01, 13-01, 15-04, 17-02.
 DEFERRED:     Qp3a-1 (spec-questions.md, §4.4 recursive lambda) awaits the human; no test for it.
 DEBT FILED:   none
-QA:           (pending)
-REVIEW:       (pending)
-RISK:         The slow sweep's acceptedLowers check holds of nothing in a slice whose reject files
-              have no `main` (slice-4 after the tree grew); see the sweep note below.
+QA:           savome, on e3ecd3aff: "VERDICT: fail. One small violation (the five ratchet entries
+              below), everything else I checked passes." (5311–5316 under // 03 as "not covered yet
+              (p3a)"; it added line-breaks.test.ts for §2.1 row 8). On fa314b376: "VERDICT: fail
+              (recorded `changes`). `fa314b376` leaves the one violation from my first run unfixed."
+              Told the lead's ruling (the lines stay; p3c deletes them at merge), it recorded approve
+              on d17672f49 (herd: p3a done).
+REVIEW:       ziruho, on e3ecd3aff: "VERDICT: changes required" (duplicate rule files beside P1a
+              ones, names after source TS files, `_` dead constants, several errors per declaration,
+              peer ports and a row ledger missing, 5311–5316). On fa314b376: "VERDICT: approve …
+              Accepted as the lead's call: 5311–5316 stay in ch03's group, handed to p3c in PLAN
+              IMPACT." Nits (line-breaks.test.ts location, 5300/2130 duplicates) fixed; on d17672f49:
+              "approve. Both nits are fixed."
+RISK:         The slow sweep's acceptedLowers check fails a slice none of whose reject files has a
+              `main`; 15 ch 03–04 reject files now end in `live async fn main(): ()` so the remainder
+              of each lowers, and the full slow sweep passes (3702 tests). A phase growing the tree
+              can redeal slices that way again.
 
 ## Coverage-map ledger, ch 02–04 rows marked thin or missing (research/coverage-ch02-08.md)
 
 - §2.1#3 declarations in any order: 02-lexical-structure/01-source-text/declaration-order.test.ista
 - §2.1#8 CR-only / CRLF programs: `.gitattributes` stores `*.ista` with `eol=lf`, so QA's
-  02-lexical-structure/line-breaks.test.ts builds one program with each break through `batchOf`.
+  02-lexical-structure/01-source-text/line-breaks.test.ts builds one program with each break through `batchOf`.
 - §2.1#12 leading spaced operator: invalid-continuations.ista, continuations.test.ista
 - §2.1#16 `café`: invalid-characters.ista; #17 no backslash continuation: same file (`\`)
 - §2.1#18 import's bare names on its line: 13-modules-and-packages/01-modules/invalid-import-lines.ista
