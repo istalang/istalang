@@ -1,0 +1,18 @@
+# `?` on a Result passes an `Err` on from a function whose result is inferred as a Result, and from
+# an async function awaiting one (§12).
+
+import * as runtime from '/std/runtime'
+
+fn parse(text: String) -> Result<Int>: Result.Ok(1)
+
+fn twice(text: String):
+  const n = parse(text)?
+  Result.Ok(n * 2)
+
+live async fn main() -> Result<Int>: await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> Result<Int>:
+  const n = (await later())?
+  Ok(n)
+
+ista async fn later() -> Result<Int>: parse("1")
