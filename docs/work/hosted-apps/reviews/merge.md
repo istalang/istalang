@@ -264,3 +264,19 @@ This is a second opinion; validate before acting.
   `Parameters<typeof listConstantLeaves>[2]` instead of `readonly ConstantLeaf[]`.
 - Splits made for the line limit: `body-locals.ts` `hereOf`, and `fact-entries.ts` holding the table's core
   types away from the table.
+
+## Re-review 2 (2e04f15b4..eb80c5327)
+
+```
+VERDICT: approve
+```
+
+All five open must-fix items are fixed:
+- `any-entries` uses reach's `passingCallsOf` and the shared instantiation, and keys by `typeKey`.
+- `typeof(f)` reads `namedValueType`, the same type `const copy = f` gets.
+- `PartPair` is reused.
+- `held` is read once, from the optimized Definition (`heldHostExterns`).
+- `partsConverted` calls `wrappedClosure`.
+
+The five debts from the first re-review are paid too. `c6664b847`, which gives each run its own copy of the
+host module, is a contained test-isolation fix; nothing to flag.
