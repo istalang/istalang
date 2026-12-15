@@ -17,9 +17,8 @@
 
 import { type EmbeddedTables, embeddedTables } from '../definition/tables/run-tables.ts';
 import { type Clock, realTime } from '../runtime/clock.ts';
-import type { Budget } from '../runtime/host/binding.ts';
-import type { HostExterns } from '../runtime/host/boundary/host-natives.ts';
-import type { WorldProgram } from '../runtime/host/instances/resident.ts';
+import type { Budget, HostEntry } from '../runtime/host/binding.ts';
+import type { WorldProgram } from '../runtime/host/program.ts';
 import type { LogRecord } from '../runtime/instance-state.ts';
 import { type LiveEnd, startLive } from '../runtime/program.ts';
 import { seedBytes } from '../runtime/random-draws.ts';
@@ -27,18 +26,20 @@ import type { CompiledProgram } from '../runtime/run/compiled/instantiation.ts';
 import { stdNatives } from '../stdlib/natives.ts';
 
 /** What a host starts a program with. */
-export interface LiveStart {
+export interface LiveStart extends Pick<HostEntry, 'externs'> {
   /** The key of the function to start; `main` without one. */
   readonly function?: string;
   readonly arguments?: readonly unknown[];
-  readonly externs?: HostExterns;
   /** The run's name, which `runtime.id()` reads. */
   readonly name?: string;
   readonly clock?: Clock;
   /** The secret seed of its random values, 32 bytes; random by default. */
   readonly seed?: Uint8Array;
-  /** What each step may spend (§14, *Budgets*); unlimited by default. */
-  readonly budget?: Budget;
+  /**
+   * What each step may spend (§14, *Budgets*); unlimited by default. Its fuel only: a live run
+   * commits no snapshot to cap.
+   */
+  readonly budget?: Pick<Budget, 'fuel'>;
 }
 
 /** How a run ended, with the records it logged. */
@@ -68,13 +69,13 @@ export function program(embedded: EmbeddedTables, code: CompiledProgram): LivePr
           natives: stdNatives,
           clock: start.clock ?? realTime,
           seed: start.seed ?? crypto.getRandomValues(new Uint8Array(seedBytes)),
-          ...(start.budget === undefined ? {} : { budget: start.budget }),
         },
         {
           ...(start.function === undefined ? {} : { key: start.function }),
           ...(start.arguments === undefined ? {} : { arguments: start.arguments }),
           ...(start.name === undefined ? {} : { instance: start.name }),
           ...(start.externs === undefined ? {} : { externs: start.externs }),
+          ...(start.budget === undefined ? {} : { budget: start.budget }),
         },
         { code },
       );

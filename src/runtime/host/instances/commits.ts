@@ -15,6 +15,7 @@
  */
 
 import { bytesToHex } from '@noble/hashes/utils.js';
+import { utf8Length } from '../../../foundation/text/code-points.ts';
 import { traceText } from '../../run/compiled/traces.ts';
 import type { InstanceEnd } from '../../run/instances/instances.ts';
 import type { Run } from '../../run/run.ts';
@@ -23,7 +24,6 @@ import type { HostReports } from '../binding.ts';
 import type { Resident } from './resident.ts';
 import { auditCounts } from './snapshot/count-audit.ts';
 import { type PersistedStatus, type Snapshot, snapshotFormat } from './snapshot/format.ts';
-import { restore } from './snapshot/restore.ts';
 import { snapshotOf, Unpersistable } from './snapshot/write.ts';
 import { parkedAt, tracedOf } from './waiting.ts';
 
@@ -33,8 +33,8 @@ export interface CommitSeams {
   readonly reports: HostReports | undefined;
   /** The UTF-8 bytes a committed snapshot may take (§14, *Budgets*); unlimited without. */
   readonly snapshotBytes: number | undefined;
-  /** A fresh run of `resident`, as a rerun starts over from its last commit. */
-  readonly freshRun: (resident: Resident) => Run;
+  /** A fresh run of `resident`, read back as it last committed if it did. */
+  readonly committedRun: (resident: Resident) => Run;
 }
 
 /** Commits `resident`'s segment: run again first at every crash, then written, then let out. */
@@ -76,7 +76,7 @@ export function commit(resident: Resident, seams: CommitSeams): void {
   resident.committed = snapshot;
   resident.replay = undefined;
   resident.run.executions.parkedSinceCommit = false;
-  resident.answers = new Map(
+  resident.callsAtCommit = new Map(
     resident.run.invocations
       .persisted()
       .map(({ future, invocation }) => [future.object, invocation]),
@@ -120,7 +120,7 @@ function withinBudget(text: string, limit: number | undefined): string {
   if (limit === undefined) {
     return text;
   }
-  const bytes = new TextEncoder().encode(text).byteLength;
+  const bytes = utf8Length(text);
   if (bytes > limit) {
     throw new Unpersistable(
       `A snapshot of ${bytes} bytes is larger than the ${limit} the host's budget allows.`,
@@ -217,10 +217,7 @@ function backToLastCommit(resident: Resident, seams: CommitSeams): void {
   resident.logs = [];
   resident.endings = [];
   const replaced = resident.run;
-  resident.run = seams.freshRun(resident);
-  if (resident.committed !== undefined) {
-    restore(resident.run, resident.committed, resident.answers);
-  }
+  resident.run = seams.committedRun(resident);
   replaced.arrivals.succeededBy(resident.run.arrivals);
 }
 

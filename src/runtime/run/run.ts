@@ -127,8 +127,9 @@ export class Run {
     this.seed = seams.seed;
     this.fuel = new Fuel(seams.fuel);
     this.slots = new Slots(this);
-    this.values = valueSemanticsOf(tables.functions).charging(this.fuel.spend);
-    this.lifetimes = new Lifetimes(this.#disposer(), this.values, this.fuel, seams.holderTestMode);
+    const { spend } = this.fuel;
+    this.values = valueSemanticsOf(tables.functions).charging(spend);
+    this.lifetimes = new Lifetimes(this.#disposer(), this.values, spend, seams.holderTestMode);
     this.instances = new Instances(this.lifetimes.pin);
     this.places = new Places(this.lifetimes, this.values);
     this.builders = new ValueBuilders(this.lifetimes, this.values, tables.types, this.newId);
