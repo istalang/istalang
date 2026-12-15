@@ -64,7 +64,7 @@ type WordsLifetimes = Pick<
 interface Subject {
   readonly parameters: readonly NestedParameter[];
   /** What its call gives: its result, or what the future an async one's call gives settles with. */
-  readonly result: Type;
+  readonly given: Type;
   readonly summary: Summary;
   readonly flow: FlowFunction | undefined;
   /** Whether it is a lambda, whose words are its expected type's (the banner). */
@@ -107,7 +107,7 @@ export class Words {
         ? undefined
         : {
             parameters: checker.parametersOf(declaration),
-            result: checker.resultOf(declaration),
+            given: givenBy(checker, declaration),
             summary: this.#lifetimes.summaryOf(declaration),
             flow,
             isLambda: false,
@@ -162,16 +162,16 @@ export class Words {
     if (taken === 'none' || passing.kind !== 'value') {
       return [];
     }
-    const isFunction = taken === 'esc';
-    const callable = mayBeFunction(type);
-    const knowsKeeps = this.#knowsKeeps(type, callable);
+    const onlyFunctions = taken === 'esc';
+    const mayCall = mayBeFunction(type);
+    const knowsKeeps = this.#knowsKeeps(type, mayCall);
     const escapes =
       knowsKeeps &&
       (keepsParameter(summary, index) ||
-        (callable && givesParameter(summary, index, this.#lifetimes.holdsClosure(subject.result))));
+        (mayCall && givesParameter(summary, index, this.#lifetimes.holdsClosure(subject.given))));
     const written = node.kind === 'Parameter' ? node.words : undefined;
     if (escapes && !passing.esc) {
-      const kept = this.#keptDiagnostic(subject, { name, index, type, callable });
+      const kept = this.#keptDiagnostic(subject, { name, index, type, mayCall });
       return kept === undefined ? [] : [kept(node.span)];
     }
     return warnsOf(subject, index, written)
@@ -181,7 +181,7 @@ export class Words {
           name,
           escapes,
           knowsKeeps,
-          isFunction,
+          onlyFunctions,
           written,
           passing,
         })
@@ -190,7 +190,7 @@ export class Words {
 
   /** The warnings for words `subject`'s parameter writes and its body never needs. */
   #unneededWords(subject: Subject, read: ParameterReading): readonly Diagnostic<AnchoredSpan>[] {
-    const { index, span, name, escapes, knowsKeeps, isFunction, written, passing } = read;
+    const { index, span, name, escapes, knowsKeeps, onlyFunctions, written, passing } = read;
     // A word the lambda's expected type gave, not one it wrote, is no word of its own to drop.
     const esc = passing.esc && (written?.esc ?? true);
     const mut = passing.mut && (written?.mut ?? true);
@@ -200,7 +200,7 @@ export class Words {
       unneeded.push(checkerDiagnostics.escNeverKept(span, name));
     }
     // `mut` on a function value is misplaced (types/written/written-words.ts), not unneeded.
-    if (mut && !isFunction && !this.#changes(subject, index)) {
+    if (mut && !onlyFunctions && !this.#changes(subject, index)) {
       unneeded.push(checkerDiagnostics.mutNeverChanged(span, name));
     }
     return unneeded;
@@ -214,13 +214,14 @@ export class Words {
   }
 
   /**
-   * Whether the summaries tell whether a parameter of `type` is kept (the banner): one that may be a
-   * function value (`callable`), or a value that may hold an unbounded node. Any other value is one node with the handles it
-   * holds, so keeping one of those reads as keeping it, which no copy follows from.
+   * Whether the summaries tell whether a parameter of `type` is kept (the banner): one that may be
+   * a function value (`mayCall`), or a value that may hold an unbounded node. Any other value is
+   * one node with the handles it holds, so keeping one of those reads as keeping it, which no copy
+   * follows from.
    */
-  #knowsKeeps(type: Type, callable: boolean): boolean {
+  #knowsKeeps(type: Type, mayCall: boolean): boolean {
     return (
-      this.#lifetimes.followsCopiesOf(type) && (callable || this.#relations.holdsUnbounded(type))
+      this.#lifetimes.followsCopiesOf(type) && (mayCall || this.#relations.holdsUnbounded(type))
     );
   }
 
@@ -231,14 +232,14 @@ export class Words {
       readonly name: string;
       readonly index: number;
       readonly type: Type;
-      readonly callable: boolean;
+      readonly mayCall: boolean;
     },
   ): ((span: AnchoredSpan) => Diagnostic<AnchoredSpan>) | undefined {
-    const { name, index, type, callable } = kept;
+    const { name, index, type, mayCall } = kept;
     if (subject.isLambda && !this.#relations.holdsUnbounded(type)) {
       return undefined;
     }
-    if (callable && !subject.isLambda) {
+    if (mayCall && !subject.isLambda) {
       return (span) => checkerDiagnostics.functionParameterEscapes(span, name);
     }
     const sites = subject.flow === undefined ? [] : this.#keepSites(subject.flow, index, subject);
@@ -296,11 +297,19 @@ function isDropped(flow: FlowFunction, index: number): boolean {
   );
 }
 
+/** What calling `declaration` gives (`Subject.given`): an async one's future's value. */
+function givenBy(checker: CheckerContext, declaration: FunctionDeclaration): Type {
+  const result = checker.resultOf(declaration);
+  return declaration.qualifiers.async === undefined
+    ? result
+    : (checker.typeRules.awaitedOf(result)?.value ?? result);
+}
+
 function subjectOf(
   checked: CheckedFunction,
-  { summary, flow, isLambda }: Omit<Subject, 'parameters' | 'result'>,
+  { summary, flow, isLambda }: Omit<Subject, 'parameters' | 'given'>,
 ): Subject {
-  return { parameters: checked.parameters, result: checked.result, summary, flow, isLambda };
+  return { parameters: checked.parameters, given: checked.result, summary, flow, isLambda };
 }
 
 /**
@@ -324,7 +333,8 @@ interface ParameterReading {
   readonly escapes: boolean;
   /** Whether the summaries tell a keep of it (`#knowsKeeps`). */
   readonly knowsKeeps: boolean;
-  readonly isFunction: boolean;
+  /** Whether every value of it is a function, where a `mut` is misplaced, not unneeded. */
+  readonly onlyFunctions: boolean;
   readonly written: ParameterWords | undefined;
   readonly passing: ByValue;
 }
