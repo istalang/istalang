@@ -1,0 +1,9 @@
+# A type `match` case gives one type, written after its colon or alone on the line below it
+# (spec §4.6).
+
+type Two<T> = match T:
+  case Int:
+    String
+    Bool
+    #~^ 2029 `Bool`
+  case _: Int

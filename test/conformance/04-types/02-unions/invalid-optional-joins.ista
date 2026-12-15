@@ -1,0 +1,45 @@
+# No union of types other than `None` is inferred: where producers disagree, only the one
+# disagreeing with the optional the others agree on is reported, in any order; and a call doesn't
+# infer one for its type parameter either (spec §4.2).
+
+fn disagree1(a: Bool, b: Bool):
+  _ = if a: 1 else: "a"
+  #~^ 5005 `"a"`
+
+fn disagree2(a: Bool, b: Bool):
+  _ = [1, "a"]
+  #~^ 5301 `"a"`
+
+fn disagree3(a: Bool, b: Bool):
+  _ = if a: none elif b: 1 else: "a"
+  #~^ 5005 `"a"`
+
+fn disagree4(a: Bool, b: Bool):
+  _ = if a: 1 elif b: none else: "a"
+  #~^ 5005 `"a"`
+
+fn disagree5(a: Bool, b: Bool):
+  _ = if a: 1 elif b: "a" else: none
+  #~^ 5005 `"a"`
+
+fn disagree6(a: Bool, b: Bool):
+  _ = [none, 1, "a"]
+  #~^ 5301 `"a"`
+
+fn disagree7(a: Bool, b: Bool):
+  _ = [1, none, "a"]
+  #~^ 5301 `"a"`
+
+fn disagree8(a: Bool, b: Bool):
+  _ = [1, "a", none]
+  #~^ 5301 `"a"`
+
+fn same<T>(a: T, b: T) -> T: a
+
+fn mixedSame(xs: Array<Int>, ys: Array<String>):
+  _ = same(xs, ys)
+  #~^ 5100 `same(xs, ys)`
+
+fn mixedArrays(c: Bool, xs: Array<Int>, ys: Array<String>):
+  _ = if c: xs else: ys
+  #~^ 5005 `ys`

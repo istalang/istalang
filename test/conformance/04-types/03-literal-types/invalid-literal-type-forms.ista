@@ -1,0 +1,22 @@
+# Only a string, an integer or a bool is a literal type; a float, a duration, `none`, a negated
+# float or name, and a template are not (spec §4.3).
+
+const x = 1
+
+type Fractional = 1.5
+#~^ 2001 `1.5`
+
+type Duration = 5d
+#~^ 2001 `5d`
+
+type Nothing = none
+#~^ 2001 `none`
+
+type NegatedFloat = -1.5
+#~^ 2001 `1.5`
+
+type NegatedName = -x
+#~^ 2001 `x`
+
+type Template = `t`
+#~^ 2001 `` `t` ``

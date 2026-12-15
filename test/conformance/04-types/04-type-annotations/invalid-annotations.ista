@@ -1,0 +1,11 @@
+# A type annotation names a type, never a value or a function (spec §4.4).
+
+const limit = 3
+
+fn helper() -> Int: 1
+
+fn valueAsType(x: limit) -> Int: 0
+#~^ 5019 `limit`
+
+fn functionAsType(x: helper) -> Int: 0
+#~^ 5019 `helper`

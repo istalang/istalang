@@ -1,0 +1,23 @@
+# One assignment may write two fields however spelled, and elements whose keys are known only when
+# running, even one literal key twice, left to right (spec §4.5).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Point { x: Int, y: Int }
+
+fn twoFields() -> Point:
+  let p = Point{x: 1, y: 2}
+  p.x, p["y"] = (3, 4)
+  p
+
+fn elements(i: Int, j: Int) -> Array<Int>:
+  let xs = [1, 2]
+  xs[i], xs[j] = (5, 6)
+  xs[0], xs[0] = (3, 4)
+  xs
+
+@Suite{"distinct places"}
+fn suite() -> Array<Test>: [
+  test("two fields, one by name and one by key", fn(): assertEq(twoFields(), Point{x: 3, y: 4}))
+  test("elements by keys known when running, one literal key twice, left to right", fn(): assertEq(elements(1, 1), [4, 6]))
+]

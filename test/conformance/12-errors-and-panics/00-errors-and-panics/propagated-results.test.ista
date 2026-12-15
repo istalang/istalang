@@ -1,0 +1,93 @@
+#@ from: rust tests/ui/try-trait/ (? converting the error type)
+# `?` on a Result (§12): its error converts into the enclosing function's error type, a union of
+# errors included (§4.2), in a generic function too; an inferred result agrees across its exits, an
+# Err exit giving `Result<Never, E>` and a body with both none and Err exits an optional Result.
+# To translate between an absent value and an error, `match` handles the alternatives.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct NotFound { key: String }
+
+struct Timeout { after: Int }
+
+fn find(key: String) -> Result<Int, NotFound>:
+  if key == "a": Ok(1) else: Err(NotFound{key})
+
+fn fetch(key: String) -> Result<Int, NotFound | Timeout>:
+  const found = find(key)?
+  if found > 5: Err(Timeout{after: found}) else: Ok(found * 10)
+
+fn described(result: Result<Int, NotFound | Timeout>) -> String:
+  match result:
+    case Ok(value): `ok ${value}`
+    case Err(NotFound{key}): `missing ${key}`
+    case Err(Timeout{after}): `timed out after ${after}`
+
+fn forwarded<E>(result: Result<Int, E>) -> Result<Int, E | Timeout>:
+  Ok(result? + 1)
+
+fn generic() -> Array<String>: [described(forwarded(find("a"))), described(forwarded(find("b")))]
+
+fn pass(x: Int?): x?
+
+fn onlyErr(r: Result<Int, String>):
+  _ = r?
+  panic("Ok never reaches here")
+
+fn both(x: Int?, r: Result<Int, String>):
+  const a = x?
+  const b = r?
+  Ok(a + b)
+
+fn shownNever(never: Result<Never, String>) -> String:
+  match never:
+    case Err(message): message
+
+fn shownBoth(result: Result<Int, String>?) -> String:
+  match result:
+    case none: "none"
+    case Ok(sum): `sum ${sum}`
+    case Err(message): message
+
+fn inferred() -> Array<String>:
+  const passed: Int? = pass(3)
+  [
+    String(passed ?? -1)
+    shownNever(onlyErr(Err("no")))
+    shownBoth(both(1, Ok(2)))
+    shownBoth(both(none, Ok(2)))
+    shownBoth(both(1, Err("bad")))
+  ]
+
+fn required(n: Int?) -> Result<Int, String>:
+  match n:
+    case none: Err("missing")
+    case value: Ok(value)
+
+fn maybe(r: Result<Int, String>) -> Int?:
+  match r:
+    case Err(_): none
+    case Ok(value): value
+
+@Suite{"propagated results"}
+fn suite() -> Array<Test>: [
+  test(
+    "convert their error into a union of errors"
+    fn(): assertEq([described(fetch("a")), described(fetch("b"))], ["ok 10", "missing b"])
+  )
+  test(
+    "convert their error in a generic function at its instantiation"
+    fn(): assertEq(generic(), ["ok 2", "missing b"])
+  )
+  test(
+    "infer a result agreeing across every exit"
+    fn(): assertEq(inferred(), ["3", "no", "sum 3", "none", "bad"])
+  )
+  test(
+    "translate between absent and error through match"
+    fn(): assertEq(
+      (required(none), required(2), maybe(Err("x")), maybe(Ok(4)))
+      (Err("missing"), Ok(2), none, 4)
+    )
+  )
+]

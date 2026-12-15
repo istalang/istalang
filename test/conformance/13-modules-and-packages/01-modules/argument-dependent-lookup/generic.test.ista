@@ -1,0 +1,14 @@
+# Argument-dependent lookup through generics (§13.1, §8.1): a generic function in one module finds
+# `+` on a type of another, which the instantiating module imports only by type.
+
+import assertEq, Suite, Test, test from '/std/testing'
+import Money from './money'
+import twice from './summing'
+
+@Suite{"lookup through a generic function"}
+fn suite() -> Array<Test>: [
+  test(
+    "finds the operator in the type's module at the instantiation"
+    fn(): assertEq(twice(Money{cents: 4}).cents, 8)
+  )
+]

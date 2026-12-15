@@ -1,30 +1,15 @@
-# json writes and reads only what is Encodable, or Decodable (§17.4): not a function, not a map whose
-# keys aren't Stringable, not an enum with a variant field keyed _type, which the tag uses; and a
-# type declaring a toJson but no fromJson is written but not read, since nothing is derived for it.
-# main's outcome is written as JSON for its host.
+# json writes only what is Encodable (§17.4): not an enum with a variant field keyed _type, which
+# the tag uses; and main's outcome is written as JSON for its host, so a function can't be one.
+# Which types cross is crossing-types.ista's.
 import * as json, JsonName from '/std/json'
 import * as runtime from '/std/runtime'
-
-struct Point { x: Int }
-
-struct Label { text: String }
-
-fn toJson(self: Label) -> json.Json: json.encode(self.text)
 
 enum Event { Typed(kind: String @JsonName{"_type"}) }
 
 fn uses():
-  const add = fn(n: Int): n + 1
-  _ = json.stringify(add)
-  #~^ 5101 `json.stringify(add)`
-  _ = json.stringify([Point{x: 1}: 1])
-  #~^ 5101 `json.stringify([Point{x: 1}: 1])`
   const event: Event = Typed("t")
   _ = json.stringify(event)
   #~^ 5101 `json.stringify(event)`
-  _ = json.stringify(Label{text: "ok"})
-  _ = json.parse<Label>("\"ok\"")
-  #~^ 5101 `json.parse<Label>("\"ok\"")`
 
 live async fn main() -> fn() -> Int:
 #~^ 5101 `fn() -> Int`

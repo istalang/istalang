@@ -1,0 +1,7 @@
+# An import's bare names stay on its line: a `,` ending it doesn't carry them to the next
+# (spec §2.1, §13.1).
+
+import Duration,
+#~^ 2001 ``  `` #~^ 2001 ``  ``
+  Time from '/std/time'
+  #~^ 2008 `Time` #~^ 2013 `Time`

@@ -1,0 +1,35 @@
+# A type no `any` member can hold is ruled out of a match, and a test of it decided (spec §8.3,
+# §11.3).
+
+trait Show { fn show(self: Self) -> String }
+
+trait Debug { fn debug(self: Self) -> String }
+
+struct Counter { n: Int }
+
+struct OnlyShow { n: Int }
+
+struct Plain { n: Int }
+
+fn show(self: Counter) -> String: "s"
+
+fn debug(self: Counter) -> String: "d"
+
+fn show(self: OnlyShow) -> String: "s"
+
+fn onlyShow(v: any(Show) & any(Debug)) -> String:
+  match v:
+    case Counter: "c"
+    case OnlyShow: "os"
+    #~^ 5422 `OnlyShow`
+    case _: "o"
+
+fn plain(v: any(Show) & any(Debug)) -> String:
+  match v:
+    case Counter: "c"
+    case Plain: "p"
+    #~^ 5422 `Plain`
+    case _: "o"
+
+fn either(v: any(Show) | any(Debug)) -> Bool: v is Plain
+#~^ 5421 `v is Plain`

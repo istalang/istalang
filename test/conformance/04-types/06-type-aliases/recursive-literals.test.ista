@@ -1,0 +1,115 @@
+# A literal is built as a recursive use at any depth and with any items, the way its body is:
+# calls, arithmetic, strings, arrays, maps and spreads mixed, into Json or an alias of its own,
+# returned or passed; overloads choose among such literals as among plain ones, the more specific
+# first, and a literal of agreeing items keeps its own type (spec §4.6, §6.3).
+
+import * as json from '/std/json'
+import Json from '/std/json'
+import assertEq, Suite, Test, test from '/std/testing'
+
+type Tree = Int | Array<Tree>
+
+fn t() -> Int: 3
+
+fn yes() -> Bool: true
+
+fn ints() -> Array<Int>: [1, 2]
+
+fn take(j: Json) -> Json: j
+
+fn parsed(text: String) -> Json:
+  match json.parse<Json>(text):
+    case Ok(value): value
+    case Err(error): panic(error.message)
+
+fn calls() -> Json: [yes(), yes()]
+
+fn arithmeticArray() -> Json: [1 + 1]
+
+fn arithmeticMap() -> Json: ["a": 1 + 1]
+
+fn besideString() -> Json: [1 + 1, "a"]
+
+fn besideArray() -> Json: [1 + 1, [2]]
+
+fn arrayFirst() -> Json: [[2], 1 + 1]
+
+fn callBesideMap() -> Json: [t(), ["k": 1]]
+
+fn mapBesideString() -> Json: ["a": 1 + 1, "b": "x"]
+
+fn twoLevels() -> Json: [["a": [t(), "b"]], 1 + 1]
+
+fn passedCallString() -> Json: take([t(), "a"])
+
+fn returnedCallString() -> Json: [t(), "a"]
+
+fn passedCallMap() -> Json: take(["a": t(), "b": "s"])
+
+fn returnedCallMap() -> Json: ["a": t(), "b": "s"]
+
+fn passedCallArithmetic() -> Json: take([t(), [1 + 1]])
+
+fn returnedCallArithmetic() -> Json: [t(), [1 + 1]]
+
+fn passedDeepMixed() -> Json: take([["a": [t(), "b"]], 1 + 1])
+
+fn returnedDeepMixed() -> Json: [["a": [t(), "b"]], 1 + 1]
+
+fn passedSpreadCall() -> Json: take([...ints(), "a"])
+
+fn returnedSpreadCall() -> Json: [...ints(), "a"]
+
+fn passedArraySpread() -> Json: take([[1 + 1], ...ints()])
+
+fn returnedArraySpread() -> Json: [[1 + 1], ...ints()]
+
+fn passedDeepSpread() -> Json: take([["a": [...ints(), "b"]], t()])
+
+fn returnedDeepSpread() -> Json: [["a": [...ints(), "b"]], t()]
+
+fn ownAlias() -> Tree: [1 + 1, [2]]
+
+fn g(j: Json) -> Int: 1
+
+fn g(x: Int) -> Int: 2
+
+fn k(t: Tree) -> Int: 10
+
+fn k(s: String) -> Int: 20
+
+fn a(j: Json) -> Int: 1
+
+fn a(xs: Array<String | Int>) -> Int: 2
+
+fn f(xs: Array<Int>) -> Int: 1
+
+fn f(xs: Array<String>) -> Int: 2
+
+fn first<T>(xs: Array<T>) -> T: xs[0]
+
+fn same<T>(a: T, b: T) -> Int: if a == b: 1 else: 0
+
+@Suite{"recursive literals"}
+fn suite() -> Array<Test>: [
+  test("calls in an array against Json", fn(): assertEq(calls(), parsed("[true, true]")))
+  test("arithmetic in an array against Json", fn(): assertEq(arithmeticArray(), parsed("[2]")))
+  test("arithmetic in a map against Json", fn(): assertEq(arithmeticMap(), parsed("{\"a\": 2}")))
+  test("arithmetic beside a String builds into Json, each item against Json", fn(): assertEq(besideString(), parsed("[2, \"a\"]")))
+  test("arithmetic beside an array builds into Json, each item against Json", fn(): assertEq(besideArray(), parsed("[2, [2]]")))
+  test("an array beside arithmetic builds into Json, each item against Json", fn(): assertEq(arrayFirst(), parsed("[[2], 2]")))
+  test("a call beside a map builds into Json, each item against Json", fn(): assertEq(callBesideMap(), parsed("[3, {\"k\": 1}]")))
+  test("a map of arithmetic beside a String builds into Json, each item against Json", fn(): assertEq(mapBesideString(), parsed("{\"a\": 2, \"b\": \"x\"}")))
+  test("mixed items two levels down builds into Json, each item against Json", fn(): assertEq(twoLevels(), parsed("[{\"a\": [3, \"b\"]}, 2]")))
+  test("a call beside a String passed as an argument builds as Json, as after return", fn(): assertEq((passedCallString(), returnedCallString()), (parsed("[3, \"a\"]"), parsed("[3, \"a\"]"))))
+  test("a map of a call beside a String passed as an argument builds as Json, as after return", fn(): assertEq((passedCallMap(), returnedCallMap()), (parsed("{\"a\": 3, \"b\": \"s\"}"), parsed("{\"a\": 3, \"b\": \"s\"}"))))
+  test("a call beside an array of arithmetic passed as an argument builds as Json, as after return", fn(): assertEq((passedCallArithmetic(), returnedCallArithmetic()), (parsed("[3, [2]]"), parsed("[3, [2]]"))))
+  test("mixed items two levels down passed as an argument builds as Json, as after return", fn(): assertEq((passedDeepMixed(), returnedDeepMixed()), (parsed("[{\"a\": [3, \"b\"]}, 2]"), parsed("[{\"a\": [3, \"b\"]}, 2]"))))
+  test("a spread of a call beside a String passed as an argument builds as Json, as after return", fn(): assertEq((passedSpreadCall(), returnedSpreadCall()), (parsed("[1, 2, \"a\"]"), parsed("[1, 2, \"a\"]"))))
+  test("an array of arithmetic beside a spread passed as an argument builds as Json, as after return", fn(): assertEq((passedArraySpread(), returnedArraySpread()), (parsed("[[2], 1, 2]"), parsed("[[2], 1, 2]"))))
+  test("a spread two levels down passed as an argument builds as Json, as after return", fn(): assertEq((passedDeepSpread(), returnedDeepSpread()), (parsed("[{\"a\": [1, 2, \"b\"]}, 3]"), parsed("[{\"a\": [1, 2, \"b\"]}, 3]"))))
+  test("arithmetic beside a nested array builds into an alias of its own", fn(): assertEq(ownAlias() is Tree, true))
+  test("overloads choose a literal of mixed items as one of plain items", fn(): assertEq(g([t(), "a"]) + k([t(), [1 + 1]]), 11))
+  test("the more specific of two overloads building a mixed literal is chosen", fn(): assertEq(a([t(), "a"]), 2))
+  test("a literal of agreeing items keeps its own type, choosing and inferring by it", fn(): assertEq(f([t(), 1 + 1]) + first([t(), t()]) + same((t(), 1), (t(), 1)), 5))
+]

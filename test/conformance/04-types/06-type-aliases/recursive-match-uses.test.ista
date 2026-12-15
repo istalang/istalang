@@ -1,0 +1,50 @@
+# A recursive type `match` use is a recursive type like any other: one type with a recursive alias
+# of its structure, both ways, and with another use reducing alike; a type `match` its own use is
+# given inside its body reduces once that use is closed, and closes when it holds itself in turn
+# (spec §4.6).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Node<T> { value: T, next: Array<Node<T>> }
+
+type Data<D> = match D:
+  case Node<infer T>: { value: T, next: Array<Data<D>> }
+
+type Chain = { value: Int, next: Array<Chain> }
+
+fn toChain(d: Data<Node<Int>>) -> Chain: d
+
+fn toData(c: Chain) -> Data<Node<Int>>: c
+
+struct Pair<T> { value: T, next: Array<Pair<T>> }
+
+type Other<D> = match D:
+  case Pair<infer T>: { value: T, next: Array<Other<D>> }
+
+fn cross(d: Data<Node<String>>) -> Other<Pair<String>>: d
+
+struct Leaf { v: Int }
+
+type Wrap<X> = match X:
+  case { n: infer K }: K
+  case _: String
+
+type Given<D> = match D:
+  case Leaf: { w: Array<Wrap<Given<D>>>, n: Int }
+
+fn first(a: Given<Leaf>) -> Int: a.w[0] + a.n
+
+type Box<X> = match X:
+  case { w: infer W }: { inner: W }
+
+type Holding<D> = match D:
+  case Leaf: { w: Array<Box<Holding<D>>>, n: Int }
+
+fn depth(a: Holding<Leaf>) -> Int: a.w.length() + a.w[0].inner[0].inner.length()
+
+@Suite{"recursive match uses"}
+fn suite() -> Array<Test>: [
+  test("a recursive match use and an alias of its structure are one type", fn(): assertEq(toData(toChain(struct{value: 3, next: [struct{value: 4, next: []}]})).next.length(), 1))
+  test("a type match its own use is given reduces once that use is closed", fn(): assertEq(first(struct{w: [5], n: 2}), 7))
+  test("a type match its own use is given closes when it holds itself", fn(): assertEq(depth(struct{w: [struct{inner: [struct{inner: []}]}], n: 1}), 1))
+]

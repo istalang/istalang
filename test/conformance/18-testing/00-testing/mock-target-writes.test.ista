@@ -1,0 +1,12 @@
+#@ spec: §6.1
+# A mock's replacement may write a handle its target writes too (§18).
+
+import Box from './mock-support-lib'
+import mock, Suite, test, Test from '/std/testing'
+
+fn fresh(b: Box) -> Int: { b->n = 2; 1 }
+
+@Suite{"s"}
+fn suite() -> Array<Test>: [
+  test("writes what the target writes", async fn(): { const m = mock(fresh, fn(b: Box): { b->n = 1; 1 }); drop m })
+]

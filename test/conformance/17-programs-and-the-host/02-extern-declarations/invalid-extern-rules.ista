@@ -1,0 +1,45 @@
+# Extern declarations (§17.2): an extern constant can't be reassigned; ista code reaches a host's
+# live extern only through a job; no handle but a `sendable` one is sendable; an extern value's
+# type parameters are invariant unless `gives` or `takes` says otherwise, and a handle's always are.
+
+import * as runtime from '/std/runtime'
+
+extern rate: Int
+
+fn changesRate():
+  rate = 2
+  #~^ 5008 `rate`
+
+extern live fn liveCount() -> Int
+
+ista async fn callsLive() -> Int: liveCount()
+#~^ 5607 `liveCount()`
+
+ista async fn delegatesLive() -> Int: await runtime.delegate liveCount()
+
+extern shared struct Cell
+
+ista async fn work(cell: Cell): ()
+
+ista async fn spawnsWithCell(cell: Cell): spawn work(cell)
+#~^ 5644 `cell`
+
+extern sendable struct Queue
+
+ista async fn consume(queue: Queue): ()
+
+ista async fn spawnsWithQueue(queue: Queue): spawn consume(queue)
+
+extern struct Box<T>
+
+extern struct Out<gives T>
+
+extern shared struct Held<T>
+
+fn invariantValue(box: Box<Int>) -> Box<Int?>: box
+#~^ 5001 `box`
+
+fn covariantValue(out: Out<Int>) -> Out<Int?>: out
+
+fn invariantHandle(held: Held<Int>) -> Held<Int?>: held
+#~^ 5001 `held`

@@ -1,0 +1,29 @@
+#@ from: ts conformance/types/literal/literalTypeWidening.ts
+# An inferred `const` keeps a literal's type, so it goes where the literal type is expected; a `let`
+# widens it to its base, so another value of the base is assigned to it; and literals agreeing in an
+# array or a branch widen to their base (spec §4.3, §7.1).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn draftOnly(s: "draft") -> String: s
+
+fn kept() -> String:
+  const c = "draft"
+  draftOnly(c)
+
+fn widened() -> String:
+  let l = "draft"
+  l = "sent"
+  l
+
+fn agreed(c: Bool) -> (Array<String>, String):
+  const k1: "a" = "a"
+  const k2: "b" = "b"
+  ([k1, k2], if c: k1 else: k2)
+
+@Suite{"literal widening"}
+fn suite() -> Array<Test>: [
+  test("an inferred const keeps the literal type", fn(): assertEq(kept(), "draft"))
+  test("a let widens to the base", fn(): assertEq(widened(), "sent"))
+  test("literals agreeing in an array or a branch widen to their base", fn(): assertEq(agreed(false), (["a", "b"], "b")))
+]

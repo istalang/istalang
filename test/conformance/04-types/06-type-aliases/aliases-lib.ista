@@ -1,0 +1,3 @@
+# What invalid-alias-arguments.ista imports: a transparent alias putting its argument in a union.
+
+type OrInt<T> = T | Int

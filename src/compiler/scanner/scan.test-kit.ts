@@ -12,7 +12,6 @@
 
 import fc from 'fast-check';
 import { soupOf } from '../../../test/soup.ts';
-import { type Reported, reportedIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { createSourceText, type SourceText } from '../../foundation/text/source-text.ts';
 import type { Span } from '../../foundation/text/span.ts';
 import { textOf } from '../../foundation/text/span.ts';
@@ -102,29 +101,6 @@ export function losslessnessViolations(scanned: ScannedText): readonly string[] 
     violations.push('a token is empty');
   }
   return violations;
-}
-
-interface MalformedScan extends Reported {
-  /** Whether the line after the malformed input still starts with the identifier `next`. */
-  readonly resumes: boolean;
-}
-
-/** Scans `input` then a line holding `next`: what was reported, and whether scanning went on. */
-export function scanMalformed(input: string): MalformedScan {
-  const scanned = scanText(`${input}\nnext`);
-  const last = scanned.tokens.at(-2);
-  return {
-    ...reportedIn(scanned.source, scanned.diagnostics),
-    resumes:
-      last?.kind === 'identifier' &&
-      last.firstOnLine &&
-      textOf(scanned.source, last.span) === 'next',
-  };
-}
-
-/** The MalformedScan of input that reported `reported` and was then scanned past. */
-export function scannedPast(reported: Reported): MalformedScan {
-  return { ...reported, resumes: true };
 }
 
 const fragments = [

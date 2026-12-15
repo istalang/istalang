@@ -1,0 +1,61 @@
+# A meet or a difference written in a type: a meet of traits in a condition constrains by each,
+# parentheses in `any(…)` group, a difference whose right side a test tells apart and a meet of
+# any two types are types, and a bare generic name right of `-` takes out what a type pattern
+# written alike selects, out of a recursive alias's union too (spec §4.2, §8.3). This module
+# checks clean.
+
+trait Shows { fn show(self: Self) -> String }
+
+trait Sized { fn size(self: Self) -> Int }
+
+struct Point { x: Int, y: Int }
+
+struct Box<V> { v: V }
+
+type Pair<V> = (V, V)
+
+fn both<T: Shows & Sized>(x: T) -> Int: x.size()
+
+fn grouped(x: any((Shows & Sized))): ()
+
+fn groupedOne(x: any((Shows))): ()
+
+fn written1<T>(x: Int - 0, t: T): ()
+
+fn written2<T>(x: any(Stringable) - Int, t: T): ()
+
+fn written3<T>(x: any(Shows) - Int, t: T): ()
+
+fn written4<T>(x: Int? - None, t: T): ()
+
+fn written5<T>(x: (Int | String) - Int, t: T): ()
+
+fn written6<T>(x: Bool - true, t: T): ()
+
+fn written7<T>(x: Int - 0 - 1, t: T): ()
+
+fn written8<T>(x: Int & Point, t: T): ()
+
+fn written9<T>(x: any Shows & T, t: T): ()
+
+fn written10<T>(x: any(Shows) & any(Sized), t: T): ()
+
+fn written11<T>(x: (fn(Int) -> Int?) & (fn(String) -> Int), t: T): ()
+
+fn selected1(x: (Box<Int> | Int) - Box): ()
+
+fn selected2(x: (Box<Int> | Box<String> | Int) - Box): ()
+
+fn selected3(x: (Box<Int> | Box<String>) - Box<Int>): ()
+
+fn selected4(x: ((Box<Int>, Int) | (Int, Int)) - (Box, Int)): ()
+
+fn selected5(x: (Box<Int>? | Int) - Box?): ()
+
+fn selected6(x: (Pair<Int> | Int) - Pair<Int>): ()
+
+fn selected7(x: (Box<Int> | any(Stringable)) - Box): ()
+
+type J = Box<J> | Int
+
+fn fromRecursive(x: J - Box) -> Int: x

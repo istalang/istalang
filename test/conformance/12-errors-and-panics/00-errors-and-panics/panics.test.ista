@@ -1,0 +1,35 @@
+# Panics never reach a `try` handler (§12): the instance stops with the work's panic. A `Result` of
+# sendable types is sendable data, so an instance may end with one.
+
+import assertEq, expectPanic, Suite, Test, test from '/std/testing'
+
+fn failing() -> Result<Int, String>: panic("in the work")
+
+ista async fn panicInWork() -> Int:
+  try { failing() } catch fn e: -1
+
+ista async fn replied(n: Int) -> Result<Int, String>:
+  if n > 0: Ok(n) else: Err("not positive")
+
+# The Result an instance ended with, none if it panicked.
+fn ended(result: Result<Result<Int, String>>) -> Result<Int, String>?:
+  match result:
+    case Ok(value): value
+    case Err(_): none
+
+ista async fn sentBack() -> (Result<Int, String>?, Result<Int, String>?):
+  const ok = spawn(fn(): replied(1))
+  const err = spawn(fn(): replied(0))
+  (ended(await ok.result()), ended(await err.result()))
+
+@Suite{"panics and results"}
+fn suite() -> Array<Test>: [
+  test(
+    "a panic in a try's work never reaches the handler"
+    async fn(): assertEq(await expectPanic(panicInWork), "in the work")
+  )
+  test(
+    "a Result of sendable types crosses to another instance"
+    async fn(): assertEq(await sentBack(), (Ok(1), Err("not positive")))
+  )
+]

@@ -155,6 +155,11 @@ export function withMarkers(text: string, reported: readonly Marked[]): string {
     .join('');
 }
 
+/** `ending` as a directive states one: a panic by its message alone, its frame naming a line. */
+export function endingAsStated(ending: Ending): Partial<Ending> {
+  return 'panic' in ending ? { panic: ending.panic } : ending;
+}
+
 /**
  * `text` with its ending directive rewritten to state `ending`, as `-u` records it; as it is for an
  * ending no directive states, a run left unsettled.

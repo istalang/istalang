@@ -1,0 +1,6 @@
+# A head's modifiers in either order make one head: here a function head with no name, reported
+# where its name should stand (spec §2.2); its twin, in the other order, is in
+# invalid-modifiers.ista.
+
+ista async extern fn()
+#~^ 5913 ``  `` #~^ 2001 `(`

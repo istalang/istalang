@@ -1,0 +1,10 @@
+# A test module other modules import (§13.1).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn x(): 1
+
+@Suite{"imported test module"}
+fn suite() -> Array<Test>: [
+  test("is imported by test modules only", fn(): assertEq(x(), 1))
+]

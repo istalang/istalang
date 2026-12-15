@@ -1,0 +1,12 @@
+# A body line `Name:` is a loop's label, so it needs a loop on its line: before a block, or left
+# dangling, it is reported (spec §3.2, §11.1).
+
+fn beforeBlock() -> Int:
+  Config:
+  #~^ 2130 `Config`
+    const x = 1
+  2
+
+fn dangling():
+  Config:
+  #~^ 2130 `Config:` #~^ 2001 ``  ``

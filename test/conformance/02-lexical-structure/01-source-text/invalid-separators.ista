@@ -1,0 +1,83 @@
+# Every list separates its items with `,`, and a `;` separates statements only, so a `;` between a
+# list's items and a `,` between statements are errors; the cases of a `match`, a `select` and a
+# type `match` stand one per line, separated by neither (spec §2.1).
+
+type Item = { sku: String; qty: Int }
+#~^ 2038 `;`
+
+struct Braced { id: Int; value: String }
+#~^ 2038 `;`
+
+struct Indented:
+  id: Int; value: String
+  #~^ 2038 `;`
+
+enum BracedColor { Red; Green; Blue }
+#~^ 2038 `;` #~^ 2038 `;`
+
+enum IndentedColor:
+  Red; Green
+  #~^ 2038 `;`
+
+enum Fields { V(a: Int; b: String) }
+#~^ 2038 `;`
+
+trait Members { fn a(self: Self); fn b(self: Self) }
+#~^ 2038 `;`
+
+fn constrained<S: { title: String; [_]: Sendable }>(s: S): ()
+#~^ 2038 `;`
+
+type Mapped = { id: String; [F in keyof(Pair)]: Pair[F] }
+#~^ 2038 `;`
+
+struct Pair { first: Int, second: Int }
+
+fn arrayItems() -> Array<Int>: [1; 2]
+#~^ 2038 `;`
+
+fn literalFields() -> Pair: Pair{first: 1; second: 2}
+#~^ 2038 `;`
+
+fn add(a: Int, b: Int) -> Int: a + b
+
+fn arguments() -> Int: add(1; 2)
+#~^ 2038 `;`
+
+fn first(): ()
+
+fn second(): ()
+
+fn callsInBlock():
+  first(), second()
+  #~^ 2039 `,`
+
+fn bracedCalls(): { first(), second() }
+#~^ 2039 `,`
+
+fn constants():
+  const a = 1, const b = 2
+  #~^ 2039 `,`
+
+fn matchSemicolon(x: Int) -> Int:
+  match x:
+    case _: 20; case 1: 10
+    #~^ 2011 `;`
+
+fn matchComma(x: Int) -> Int:
+  match x:
+    case _: 20, case 1: 10
+    #~^ 2001 `,`
+
+ista async fn selectSemicolon(a: Future<Int, Ista>, b: Future<Int, Ista>) -> Int:
+  await select:
+    case a as x: x; case b as y: y
+    #~^ 2011 `;`
+
+type CommaCases<T> = match T:
+  case Int: String, case _: Bool
+  #~^ 2001 `,`
+
+type SemicolonCases<T> = match T:
+  case Int: String; case _: Bool
+  #~^ 2011 `;`

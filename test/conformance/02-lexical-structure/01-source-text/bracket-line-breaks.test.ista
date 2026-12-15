@@ -1,0 +1,47 @@
+# Inside brackets a line break separates two items as `,` does, in a struct literal's braces, an
+# array and a call's arguments; a line starting with a glued `-` starts an item, and one starting
+# with a spaced `-` continues the one above (spec §2.1).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct P { id: String, qty: Int }
+
+fn braces() -> String:
+  const p = P{
+    id: "x"
+    qty: 2
+  }
+  `${p.id}:${p.qty}`
+
+fn g(a: Int, b: Int) -> Int: a * 10 + b
+
+fn itemsAndArguments() -> (Array<Int>, Int):
+  const xs = [
+    1
+    2
+  ]
+  const called = g(
+    1
+    2
+  )
+  (xs, called)
+
+fn gluedMinus() -> Array<Int>:
+  const a = 10
+  const xs = [a
+    -1]
+  xs
+
+fn spacedMinus() -> Array<Int>:
+  const a = 10
+  const xs = [a
+    - 1]
+  xs
+
+@Suite{"line breaks in brackets"}
+fn suite() -> Array<Test>: [
+  test("a struct literal's fields on their own lines", fn(): assertEq(braces(), "x:2"))
+  test("an array's items and a call's arguments on their own lines", fn(): assertEq(itemsAndArguments(), ([1, 2], 12)))
+  test("a glued - starts an item", fn(): assertEq(gluedMinus(), [10, -1]))
+  test("a spaced - continues the item above", fn(): assertEq(spacedMinus(), [9]))
+]

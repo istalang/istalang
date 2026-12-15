@@ -1,5 +1,5 @@
-# A tuple's element is named by a position it has (§4.5), and a tuple target names each element
-# once (§4.5).
+# A tuple's element is named by a position it has, a decimal number, and a tuple target names each
+# element once; only `=` assigns to several targets (§4.5).
 
 fn subject(n: Int):
   const y = n.0
@@ -12,3 +12,15 @@ fn subject(n: Int):
   let d = 0
   c, d = n
   #~^ 5202 `c, d = n`
+
+fn compound():
+  let a = 1
+  let b = 2
+  a, b += (1, 2)
+  #~^ 2021 `+=`
+
+fn named(t: (Int, Int)) -> Int: t.first
+#~^ 5013 `first`
+
+fn hex(t: (Int, Int)) -> Int: t.0x1
+#~^ 2200 `0x1`

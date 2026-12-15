@@ -1,0 +1,38 @@
+# Triple quotes are a docstring only on the first line of a body; anywhere else in expression
+# position they are a raw String: a later statement, a branch's body, a constant, a receiver on the
+# first line, a type `match` arm and an indented map's quoted key (spec §2.3, §3.1).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+const constant = """Raw."""
+
+fn later() -> String:
+  _ = 1
+  """Late."""
+
+fn branch(x: Bool) -> String:
+  if x:
+    """Raw."""
+  else:
+    "plain"
+
+fn receiver() -> String:
+  """Raw.""".toString()
+
+type Arm<T> = match T:
+  case _: """x"""
+
+fn arm() -> Arm<Int>: "x"
+
+const names: Map<String, Int> =
+  """a""": 1
+
+@Suite{"raw strings"}
+fn suite() -> Array<Test>: [
+  test("a later statement's triple quotes are its value", fn(): assertEq(later(), "Late."))
+  test("a branch's triple quotes are its value", fn(): assertEq(branch(true), "Raw."))
+  test("a constant's triple quotes are its value", fn(): assertEq(constant, "Raw."))
+  test("triple quotes with a method on their line are its receiver", fn(): assertEq(receiver(), "Raw."))
+  test("a type match arm's triple quotes are a literal type", fn(): assertEq(arm(), "x"))
+  test("an indented map's key may be triple quoted", fn(): assertEq(names["a"], 1))
+]

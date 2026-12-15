@@ -1,17 +1,296 @@
-# Checking reports.
+# Choosing among overloads (§6.3), seen through which result a call gets: each overload returns a
+# type of its own, and the call's result is annotated with the chosen one. Two candidates no rule
+# tells apart are ambiguous (5003), clashing where declared when some call fits both alike (5105).
+# That the choice never depends on the order the overloads are declared in is a property over these
+# modules (choice.test.ts).
 
-# arguments no overload takes
-fn argumentsNoOverloadTakes(a: Int): a
+# the most specific beats a function taking a union holding its parameter
+fn c1(a: Int) -> String: "narrow"
+fn c1(a: Int?) -> Bool: true
+fn c1Call():
+  const result: String = c1(1)
 
-fn argumentsNoOverloadTakes(a: String): a
+# a function taking a union is chosen for a value only it takes
+fn c2(a: Int) -> String: "narrow"
+fn c2(a: Int?) -> Bool: true
+fn c2Call():
+  const result: Bool = c2(none)
 
-fn gInArguments(): argumentsNoOverloadTakes(true)
-#~^ 5002 `argumentsNoOverloadTakes(true)`
+# the most specific beats a function taking a literal type's base
+fn c3(a: "a") -> String: "literal"
+fn c3(a: String) -> Bool: true
+fn c3Call():
+  const result: String = c3("a")
 
-# arguments several overloads take
-fn argumentsSeveralOverloadsTake(a: Int): a
+# a generic function taking a plain function as it is beats one making it async when T is inferred contravariantly
+fn c4<T>(g: fn(T) -> Unit) -> String: "sync"
+fn c4<T>(g: ista async fn(T) -> Unit) -> Bool: true
+fn c4Call():
+  const h: fn(Int) -> Unit = fn(_: Int): ()
+  const result: String = c4(h)
 
-fn argumentsSeveralOverloadsTake(a: String): a
+# a concrete function beats a generic one inferred
+fn c5<T>(a: T) -> Bool: true
+fn c5(a: Int) -> String: "c"
+fn c5Call():
+  const result: String = c5(5)
 
-fn gInArguments2(): argumentsSeveralOverloadsTake(panic("x"))
-#~^ 5003 `argumentsSeveralOverloadsTake(panic("x"))`
+# explicit type arguments choose among generic functions only
+fn c6<T>(a: T) -> Bool: true
+fn c6(a: Int) -> String: "c"
+fn c6Call():
+  const result: Bool = c6<Int>(5)
+
+# a generic function is chosen when it alone matches
+fn c7<T>(a: T) -> Bool: true
+fn c7(a: Int) -> String: "c"
+fn c7Call():
+  const result: Bool = c7("x")
+
+# only functions taking that many type arguments are considered
+fn c8<T>(a: T) -> Bool: true
+fn c8<T, U>(a: T) -> String: { const u: U? = none; "c" }
+fn c8Call():
+  const result: String = c8<Int, String>(5)
+
+# the more specific generic function as declared beats another the call instantiates alike
+fn c9<T>(a: T & Int) -> String: "meet"
+fn c9<U>(a: U) -> Bool: true
+fn c9Call():
+  const result: String = c9(1)
+
+# a generic function less specific as declared is chosen for a value only it takes
+fn c10<T>(a: T & Int) -> String: "meet"
+fn c10<U>(a: U) -> Bool: true
+fn c10Call():
+  const result: Bool = c10("a")
+
+# a generic function taking an instance of a type beats one taking its parameter whole
+fn c11<T>(a: Array<T>) -> String: "array"
+fn c11<U>(a: U) -> Bool: true
+fn c11Call():
+  const result: String = c11([1])
+
+# a generic function whose type parameter is bounded beats one taking any type
+fn c12<T: Stringable>(a: T) -> String: "bounded"
+fn c12<U>(a: U) -> Bool: true
+fn c12Call():
+  const result: String = c12(1)
+
+# a generic function whose found type argument misses its bound counts for none another takes
+fn c13<T: Stringable>(a: T) -> String: "bounded"
+fn c13<U>(a: U) -> Bool: true
+fn c13Call():
+  const result: Bool = c13(fn () -> Int: 1)
+
+# a generic function whose found type argument misses its struct constraint counts for none
+fn c14<S: { x: Int }>(s: S) -> String: "s"
+fn c14<U>(a: U) -> Bool: true
+fn c14Call():
+  const result: Bool = c14(2)
+
+# a struct literal a struct constraint takes as it settles goes to the bounded function
+fn c15<S: { x: Int }>(s: S) -> String: "s"
+fn c15<U>(a: U) -> Bool: true
+fn c15Call():
+  const result: String = c15(struct{x: 1})
+
+# a struct literal whose settled field type misses the struct constraint takes the other
+fn c16<S: { x: Int }>(s: S) -> String: "s"
+fn c16<U>(a: U) -> Bool: true
+fn c16Call():
+  const result: Bool = c16(struct{x: "a"})
+
+# a struct literal missing the field a struct constraint names takes the other
+fn c17<S: { x: Int }>(s: S) -> String: "s"
+fn c17<U>(a: U) -> Bool: true
+fn c17Call():
+  const result: Bool = c17(struct{y: 1})
+
+# a receiver whose found type argument misses its bound counts for none another takes
+fn c18<T: Stringable>(self: T) -> String: "bounded"
+fn c18<U>(self: U) -> Bool: true
+fn c18Call():
+  const result: Bool = (fn () -> Int: 1).c18()
+
+# a function value whose found type argument meets its bound takes the bounded one
+fn c19<T: Stringable>(a: T) -> String: "bounded"
+fn c19<U>(a: U) -> Bool: true
+fn c19Call():
+  const g: fn(Int) -> String = c19
+  const result: String = g(1)
+
+# a function value whose found type argument misses its bound takes the other
+fn c20<T: Stringable>(a: T) -> String: "bounded"
+fn c20<U>(a: U) -> Bool: true
+fn c20Call():
+  const g: fn(fn () -> Int) -> Bool = c20
+  const result: Bool = g(fn () -> Int: 1)
+
+# two generic functions each taking the other as declared are ambiguous
+fn c21<T>(a: T, b: T) -> String: "one"
+fn c21<U, V>(a: U, b: V) -> Bool: true
+fn c21Call():
+  const result: Int = c21(1, 1)
+  #~^ 5003 `c21(1, 1)`
+
+# two generic functions both matching are ambiguous, and clash
+fn c22<T>(a: T, b: Int) -> Bool: true
+fn c22<T>(a: Int, b: T) -> String: "c"
+#~^ 5105 `c22`
+fn c22Call():
+  const result: Int = c22(1, 2)
+  #~^ 5003 `c22(1, 2)`
+
+# a value fits an optional parameter by the implicit wrap
+fn c23(a: Int?) -> Bool: true
+fn c23(a: String) -> String: "c"
+fn c23Call():
+  const result: Bool = c23(1)
+
+# the '&' at the call tells a reference parameter from a value one
+fn c24(a: Int) -> Bool: true
+fn c24(a: &Int) -> String: "c"
+fn c24Call():
+  let n = 1
+  const result: String = c24(&n)
+
+# an argument the call decides takes only a parameter of a type it can be
+fn c25(a: Array<Int>) -> Bool: true
+fn c25(a: Int) -> String: "c"
+fn c25Call():
+  const result: Bool = c25([])
+
+# a tuple holding none takes only a tuple with an optional there
+fn c26(a: (Int, Int?)) -> Bool: true
+fn c26(a: (Int, String)) -> String: "c"
+fn c26Call():
+  const result: Bool = c26((1, none))
+
+# a tuple holding none keeps the types of its other elements
+fn c27(a: (Int, Int?)) -> Bool: true
+fn c27(a: (String, Int?)) -> String: "c"
+fn c27Call():
+  const result: Bool = c27((1, none))
+
+# an array literal holding none in any position keeps the types of its other elements
+fn c28(a: Array<Int?>) -> Bool: true
+fn c28(a: Array<String?>) -> String: "c"
+fn c28Call():
+  const result: String = c28(["a", none])
+
+# an array literal starting with none keeps the types of its later elements
+fn c29(a: Array<Int?>) -> Bool: true
+fn c29(a: Array<String?>) -> String: "c"
+fn c29Call():
+  const result: String = c29([none, "a"])
+
+# a map literal holding none keeps the types of its keys
+fn c30(a: Map<Int, Int?>) -> Bool: true
+fn c30(a: Map<String, Int?>) -> String: "c"
+fn c30Call():
+  const result: String = c30(["a": none])
+
+# an if expression holding none in any branch keeps the types of its other branches
+fn c31(a: Int?) -> Bool: true
+fn c31(a: String?) -> String: "c"
+fn c31Call():
+  const result: String = c31(if true: "a" else: none)
+
+# a tuple holding none fits an optional tuple parameter
+fn c32(a: (Int, Int?)?) -> Bool: true
+fn c32(a: String?) -> String: "c"
+fn c32Call():
+  const result: Bool = c32((1, none))
+
+# a tuple holding an anonymous struct literal and none guides the struct literal
+fn c33(a: ({ a: Int }, Int?)) -> Bool: true
+fn c33(a: (Int, String)) -> String: "c"
+fn c33Call():
+  const result: Bool = c33((struct{a: 1}, none))
+
+# an anonymous struct literal fits its own anonymous struct exactly, over a struct it converts to
+struct Pixel { x: Int, y: Int }
+fn c34(p: Pixel) -> String: "nominal"
+fn c34(p: { x: Int, y: Int }) -> Bool: true
+fn c34Call():
+  const result: Bool = c34(struct{x: 1, y: 2})
+
+# an anonymous struct literal fits its own anonymous struct exactly, over a struct a default fills
+struct WithDefault { x: Int, y: Int = 0 }
+fn c35(p: WithDefault) -> String: "nominal"
+fn c35(p: { x: Int }) -> Bool: true
+fn c35Call():
+  const result: Bool = c35(struct{x: 1})
+
+# a bare variant fits an optional enum parameter
+enum Color { Red, Blue }
+fn c36(a: Color?) -> Bool: true
+fn c36(a: Int?) -> String: "c"
+fn c36Call():
+  const result: Bool = c36(Red)
+
+# an overloaded function value fits an optional function parameter
+fn g(x: Int) -> Int: x
+fn g(x: String) -> String: x
+fn c37(a: (fn(Int) -> Int)?) -> Bool: true
+fn c37(a: Int?) -> String: "c"
+fn c37Call():
+  const result: Bool = c37(g)
+
+# a lambda in an array takes only an array of functions of its arity
+fn c38(a: Array<fn(Int) -> Int>) -> Bool: true
+fn c38(a: Array<fn(Int, Int) -> Int>) -> String: "c"
+fn c38Call():
+  const result: Bool = c38([fn(x): x])
+
+# an empty [] takes an array and a map alike
+fn c39(a: Array<Int>) -> Bool: true
+fn c39(a: Map<String, Int>) -> String: "c"
+fn c39Call():
+  const result: Int = c39([])
+  #~^ 5003 `c39([])`
+
+# a call leaving a parameter to its default chooses the function with it
+fn c40(a: Int, b: Int = 1) -> Bool: true
+fn c40(a: String) -> String: "c"
+fn c40Call():
+  const result: Bool = c40(1)
+
+# a function without a rest parameter beats one with
+fn c41(a: Int) -> Bool: true
+fn c41(...xs: Array<Int>) -> String: "c"
+fn c41Call():
+  const result: Bool = c41(1)
+
+# arguments past the fixed parameters take the function with a rest parameter
+fn c42(a: Int) -> Bool: true
+fn c42(...xs: Array<Int>) -> String: "c"
+fn c42Call():
+  const result: String = c42(1, 2)
+
+# a spread takes only the function with a rest parameter
+fn c43(a: Int) -> Bool: true
+fn c43(...xs: Array<Int>) -> String: "c"
+fn c43Call():
+  const result: String = c43(...[1])
+
+# a named argument rules out a function without a parameter of that name
+fn c44(a: Int) -> Bool: true
+fn c44(c: Int, d: String) -> String: "c"
+fn c44Call():
+  const result: String = c44(d: "x", c: 1)
+
+# a plain function takes the plain parameter over the async one
+fn c45(g: fn() -> Int) -> Bool: true
+fn c45(g: ista async fn() -> Int) -> String: "c"
+fn c45Call():
+  const g = fn() -> Int: 1
+  const result: Bool = c45(g)
+
+# an async function takes only the async parameter
+fn c46(g: fn() -> Int) -> Bool: true
+fn c46(g: ista async fn() -> Int) -> String: "c"
+fn c46Call():
+  const g = ista async fn() -> Int: 1
+  const result: String = c46(g)

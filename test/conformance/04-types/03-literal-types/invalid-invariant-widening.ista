@@ -1,0 +1,8 @@
+#@ known-bug: B450
+# A literal type widens only in a covariant part, so where an invariant part, a map's key, holds two
+# literals the branches don't agree (spec §4.3); today they do, as `Map<String, Int>`.
+
+fn keys(c: Bool, k1: "a", k2: "b"):
+  const m = if c: [k1: 1] else: [k2: 2]
+  #~?^ 5005 `[k2: 2]`
+  _ = m

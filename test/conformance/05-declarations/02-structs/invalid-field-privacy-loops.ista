@@ -1,0 +1,20 @@
+# A field loop's key (§5.2) compared to a private field's name of another module's struct is that
+# name written (5031), the field pass knowing the comparison true (5421); the same text read as a
+# plain `String` names nothing.
+
+import Box from './field-privacy-lib'
+
+fn comparesTheKey(b: Box) -> Bool:
+  let seen = false
+  for k, v in ...b:
+    const text: String = k
+    seen = k == "_n"
+    #~^ 5421 `k == "_n"` #~^ 5031 `"_n"`
+  seen
+
+fn comparesText(b: Box) -> Bool:
+  let seen = false
+  for k, v in ...b:
+    const text: String = k
+    seen = text == "_n"
+  seen

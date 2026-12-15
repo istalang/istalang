@@ -1,0 +1,5 @@
+# A constant and structs without fields other modules read through a namespace (§5.1).
+
+struct Marker
+struct Tag<T>
+const limit: Int = 3

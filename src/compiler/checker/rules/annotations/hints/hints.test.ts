@@ -1,15 +1,15 @@
 /**
  * Diagnostic hints (§5.5, §4.6, §16): a declaration's `@OnEmpty`, `@OnUnmet` and `@MustUse` word
  * the diagnostics about it, keeping their codes and spans, the compiler's own message and the note
- * related locations at the declaration, across modules and edits; `@MustUse` also makes a type's
- * values must-use, whatever its text; a placeholder naming nothing is refused where it is written.
+ * related locations at the declaration, across modules and edits; placeholders render as named,
+ * `{{` and `}}` as braces. Where hints stand and what they refuse is a conformance test
+ * (test/conformance/05-declarations/05-annotations/invalid-hints.ista).
  */
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { idOf, ownModules } from '../../../../program/program.test-kit.ts';
-import { reported } from '../../../check.test-kit.ts';
 import { checkedRevision } from '../../../revisions.test-kit.ts';
 import type { ProgramChecker } from '../../../wiring/program/program-checker.ts';
 import { worded } from './hints.test-kit.ts';
@@ -163,10 +163,6 @@ describe('@OnUnmet', () => {
     ].join('\n');
     expect(saying(worded(source))).toEqual([{ code: 5101, at: 'd(5)', message: 'Int lacks it' }]);
   });
-
-  it('takes no single-string short form, its message and note being two fields', () => {
-    expect(reported('@OnUnmet{"x"}\ntrait T { fn t(self: Self) -> Int }').codes).toEqual([5204]);
-  });
 });
 
 describe('@MustUse', () => {
@@ -206,19 +202,6 @@ describe('@MustUse', () => {
     ]);
   });
 
-  it('makes its values must-use whatever its text, one naming nothing refused at the annotation', () => {
-    const source = ['@MustUse{"{X}"}', 'struct S { v: Int }', 'fn f(): { S{v: 1}; () }'].join('\n');
-    expect(reported(source)).toEqual({
-      codes: [5918, 5025],
-      spanTexts: ['@MustUse{"{X}"}', 'S{v: 1}'],
-    });
-  });
-
-  it('accepts `_ =` for a value holding one', () => {
-    const source = [...tk, 'fn g() -> Tk<Int>?: none', 'fn f():', '  _ = g()', '  _ = mk()'];
-    expect(reported(source.join('\n')).codes).toEqual([]);
-  });
-
   it.each([
     ['itself', 'Result<Int, String>'],
     ['an optional', 'Result<Int, String>?'],
@@ -241,40 +224,9 @@ describe('@MustUse', () => {
       ]);
     },
   );
-
-  it('leaves a future undiscardable', () => {
-    expect(reported('ista fn f(x: Future<Int, Ista>): _ = x')).toEqual({
-      codes: [5025],
-      spanTexts: ['_'],
-    });
-  });
-});
-
-describe('where a hint stands', () => {
-  it.each([
-    ['@OnEmpty on a struct', '@OnEmpty{"x"}\nstruct S'],
-    ['@MustUse on a trait', '@MustUse{}\ntrait T { fn t(self: Self) -> Int }'],
-    ['@MustUse on an extern struct', '@MustUse{}\nextern struct X'],
-    ['@MustUse on a type alias', '@MustUse{}\ntype X = Int'],
-    ['@MustUse on a function', '@MustUse{}\nfn x(): ()'],
-  ])('refuses %s', (_name, source) => {
-    expect(reported(source).codes).toEqual([5903]);
-  });
 });
 
 describe('a hint’s placeholders', () => {
-  it.each([
-    ['@OnEmpty{"{Self}"}\ntype Strings<T> = match T:\n  case String: T', '@OnEmpty{"{Self}"}'],
-    [
-      '@OnUnmet{message: "m", note: "{Nope}"}\ntrait Shows { fn show(self: Self) -> String }',
-      '@OnUnmet{message: "m", note: "{Nope}"}',
-    ],
-    ['@MustUse{"oops {T"}\nstruct Open<T> { v: T }', '@MustUse{"oops {T"}'],
-    ['@Warn{"{T}"}\nfn w<T>(x: T): ()', '@Warn{"{T}"}'],
-  ])('refuse one naming nothing, or unclosed, at the annotation: %s', (source, annotation) => {
-    expect(reported(source)).toEqual({ codes: [5918], spanTexts: [annotation] });
-  });
-
   it('read `{{` as a brace and a lone `}` as itself', () => {
     const source = [...strings('a {{ b } c {T}'), 'fn t(x: Strings<Int>): ()', 'fn f(): t(1)'];
     expect(saying(worded(source.join('\n')))).toEqual([

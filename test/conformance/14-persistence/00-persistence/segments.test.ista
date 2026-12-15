@@ -1,0 +1,60 @@
+# Segments and what a commit keeps (§14), each run read back from a snapshot at every await
+# (spawnCrashingEveryAwait, §18): an await at any depth of a call chain is persisted and resumed;
+# and a value two holders share before a commit is one value after it, in a map, an array or a
+# closure's environment, while values copied before it stay apart. Where segments start and end,
+# seen through the calls a mock records, is re-runs.test.ista's; how deep a persisted value nests,
+# persisted-depth.test.ista's.
+
+import * as runtime from '/std/runtime'
+import * as testing, assertEq, Suite, Test, test from '/std/testing'
+import * as time from '/std/time'
+
+ista async fn deep(n: Int) -> Int:
+  if n == 0:
+    await time.delay(1ms)
+    return 0
+  1 + await deep(n - 1)
+
+ista async fn deepChain() -> Int: await deep(200)
+
+ista async fn deepAwait():
+  assertEq(await testing.spawnCrashingEveryAwait(deepChain).result(), Ok(200))
+
+ista async fn sharedAcrossCommit() -> Array<Int>:
+  const counter = new Shared{value: 0}
+  const byKey = ["k": counter]
+  const nested = [[counter]]
+  const bump = fn(): { counter->value += 1; () }
+  await runtime.commit()
+  byKey["k"]->value += 10
+  nested[0][0]->value += 100
+  bump()
+  await runtime.commit()
+  [counter->value, byKey["k"]->value, nested[0][0]->value]
+
+ista async fn sharingSurvives():
+  assertEq(await testing.spawnCrashingEveryAwait(sharedAcrossCommit).result(), Ok([111, 111, 111]))
+
+ista async fn copiedAcrossCommit() -> (Array<Array<Int>>, Array<Array<Int>>, Map<String, Array<Int>>, Map<String, Array<Int>>):
+  const first = [[1], [2]]
+  let second = clone(first)
+  const one = ["k": [1]]
+  let other = clone(one)
+  await runtime.commit()
+  second[0].push(9)
+  other["k"].push(9)
+  await runtime.commit()
+  (first, second, one, other)
+
+ista async fn valuesStayApart():
+  assertEq(
+    await testing.spawnCrashingEveryAwait(copiedAcrossCommit).result()
+    Ok(([[1], [2]], [[1, 9], [2]], ["k": [1]], ["k": [1, 9]]))
+  )
+
+@Suite{"segments"}
+fn suite() -> Array<Test>: [
+  test("an await deep in a call chain is persisted and resumed", deepAwait)
+  test("a handle shared in a map, an array and a closure's environment stays one value across commits", sharingSurvives)
+  test("values copied before a commit stay apart after it", valuesStayApart)
+]

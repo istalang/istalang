@@ -1,0 +1,143 @@
+#@ spec: §8.2
+#@ spec: §9.1
+# A getter (§5.2) reads as a field, computed by its call on every read, and is a function too: called
+# on its receiver or passed as a value; it chains through getters and optional chains; reads on
+# primitives, enums, tuples, anonymous structs and a shared struct's handle; converts its receiver
+# into what its `self` takes; takes type arguments from its receiver or the type expected of it; is
+# found like a method, beside an imported type or in the importing module; and gives a function a
+# call calls, read before the arguments, in an optional chain or a release too. A getter is never
+# stored: no part of equality, map hashing, patterns, a spread, a field loop or JSON. A getter of a
+# name is no member of the receiver's type beside its field or method of the name. An ista getter
+# reads in ista code (§9.1). Other types' members of a getter's name: getters-other-members.test.ista.
+
+import * as json from '/std/json'
+import assertEq, Suite, Test, test from '/std/testing'
+import Person, full from './getters-lib'
+
+const ada = Person{first: "Ada", last: "Lovelace"}
+
+fn asAFunction() -> Array<String>: [full(ada), [ada].map(full).at(0) ?? ""]
+
+struct Team:
+  lead: Person?
+fn get leader(self: Team) -> Person?: self.lead
+fn chained() -> Array<String>:
+  const empty = Team{lead: none}
+  const fullTeam = Team{lead: ada}
+  [empty.leader?.full ?? "none", fullTeam.leader?.full ?? "none"]
+
+enum Bit { Zero, One }
+fn get doubled(self: Int) -> Int: self * 2
+fn get flipped(self: Bit) -> Int:
+  match self:
+    case Zero: 1
+    case One: 0
+fn get swapped(self: (Int, Int)) -> Int: self.1 * 10 + self.0
+fn get area(self: { w: Int, h: Int }) -> Int: self.w * self.h
+fn onEveryKind() -> Array<Int>: [(7).doubled, Bit.Zero.flipped, (3, 4).swapped, struct{w: 5, h: 6}.area]
+
+fn insideAnOptional() -> Array<String>:
+  let p = none as Person?
+  const before = p?.full
+  p = ada as Person?
+  [before ?? "none", p?.full ?? "none"]
+
+shared struct Lease:
+  renewals: Int = 0
+fn get twice(self: Lease) -> Int: self->renewals * 2
+fn onAHandle() -> Int:
+  const l = new Lease{}
+  l->renewals = 3
+  l.twice
+
+struct A { n: Int }
+struct B { m: Int }
+struct Pixel { y: Int, x: Int }
+fn get tag(self: A | B) -> Int:
+  match self:
+    case A{n}: n
+    case B{m}: m
+fn get xCoord(self: { x: Int, y: Int }) -> Int: self.x
+
+struct Holding:
+  n: Int
+fn get empty<T>(self: Holding) -> Array<T>: []
+fn fromTheExpectedType() -> Array<Int>:
+  const e: Array<Int> = Holding{n: 1}.empty
+  e
+
+struct Box<T>:
+  items: Array<T>
+fn get first<T>(self: Box<T>) -> T?: self.items.at(0)
+
+fn get initials(self: Person) -> String: `${self.first.at(0) ?? ""}${self.last.at(0) ?? ""}`
+
+shared struct Log { sum: Int = 0 }
+struct Adder:
+  n: Int
+  log: Log
+fn get add(self: Adder) -> fn(Int) -> Int: fn(x): x + self.n
+fn get record(self: Adder) -> fn(Int) -> Unit:
+  const log = self.log
+  const n = self.n
+  fn(x): {
+    log->sum += x + n
+  }
+fn givesAFunction() -> Array<Int>:
+  const log = new Log{}
+  const a = Adder{n: 2, log}
+  const someAdder = a as Adder?
+  const noneAdder = none as Adder?
+  {
+    const cleanup = onExit a.record(10)
+  }
+  [a.add(3), someAdder?.add(4) ?? -1, noneAdder?.add(4) ?? -1, log->sum]
+
+fn neverStored() -> Array<Bool>:
+  const p = ada
+  const Person{first, last} = p
+  const copy = Person{...p}
+  const seen = [p: 1]
+  let keys: Array<String> = []
+  for k, _ in ...p:
+    keys.push(k)
+  [p == Person{first, last}, copy == p, seen[Person{first, last}] == 1, keys == ["first", "last"]]
+
+fn noPartOfJson() -> Array<String>:
+  const text = json.stringify(ada)
+  const back = match json.parse<Person>(text):
+    case Ok(p): p.full
+    case Err(_): ""
+  [text, back]
+
+trait Named:
+  fn named(self: Self) -> String
+fn get label<T: Named>(self: T) -> String: self.named()
+struct Plain:
+  label: String
+struct Other:
+  n: Int
+fn label(self: Other) -> String: "other"
+
+struct P:
+  n: Int
+ista fn get now(self: P) -> Int: self.n + 1
+
+@Suite{"getters"}
+fn suite() -> Array<Test>: [
+  test("reads as a field, computed by its call", fn(): assertEq(ada.full, "Ada Lovelace"))
+  test("is a function too, called or passed as a value", fn(): assertEq(asAFunction(), ["Ada Lovelace", "Ada Lovelace"]))
+  test("chains through getters and optional chains", fn(): assertEq(chained(), ["none", "Ada Lovelace"]))
+  test("reads on primitives, enums, tuples and anonymous structs", fn(): assertEq(onEveryKind(), [14, 1, 43, 30]))
+  test("reads inside an optional chain on the value inside", fn(): assertEq(insideAnOptional(), ["none", "Ada Lovelace"]))
+  test("reads with '.' on a shared struct's handle", fn(): assertEq(onAHandle(), 6))
+  test("converts its receiver into what its self takes", fn(): assertEq([A{n: 7}.tag, Pixel{y: 10, x: 3}.xCoord], [7, 3]))
+  test("takes type arguments its receiver leaves open from the type expected", fn(): assertEq(fromTheExpectedType(), []))
+  test("takes its type arguments from its receiver", fn(): assertEq(Box{items: [4, 5]}.first, 4))
+  test("is found like a method, beside an imported type or in the importing module", fn(): assertEq([ada.full, ada.initials], ["Ada Lovelace", "AL"]))
+  test("gives a function a call calls, also in an optional chain or a release", fn(): assertEq(givesAFunction(), [5, 6, -1, 12]))
+  test("is no part of equality, hashing, patterns, a spread or a field loop", fn(): assertEq(neverStored(), [true, true, true, true]))
+  test("is no part of its JSON", fn(): assertEq(noPartOfJson(), ["{\"first\":\"Ada\",\"last\":\"Lovelace\"}", "Ada Lovelace"]))
+  test("is no member beside a field or method of its name", fn(): assertEq([Plain{label: "plain"}.label, Other{n: 1}.label()], ["plain", "other"]))
+  test("an ista getter reads in ista code", fn(): assertEq(P{n: 4}.now, 5))
+]

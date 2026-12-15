@@ -1,0 +1,27 @@
+# Only a module, a function, a struct, an enum and a trait take a docstring: triple quotes after an
+# import or below a constant are a statement at the top level, as a plain string is there; and a
+# raw string below a declaration that goes on past its closing quotes documents nothing (spec §2.3).
+
+import * as t from '/std/time'
+"""Late."""
+#~^ 2013 `"""Late."""`
+"Late."
+#~^ 2013 `"Late."`
+
+const x = 1
+    """No."""
+    #~^ 2008 `"""No."""` #~^ 2013 `"""No."""`
+
+const z = 1
+    "No."
+    #~^ 2008 `"No."` #~^ 2013 `"No."`
+
+struct Tag
+
+struct X {}
+  """text"""; const surprise = 1
+  #~^ 2008 `"""text"""` #~^ 2013 `"""text"""`
+
+struct Y {}
+  """text""" @Tag
+  #~^ 2008 `"""text"""` #~^ 2013 `"""text"""`

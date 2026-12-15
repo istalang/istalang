@@ -1,0 +1,115 @@
+# A recursive alias is used without folding or unfolding: a value converts into it at any depth and
+# a match over it is exhaustive; one naming itself in a union inside its own union body flattens;
+# two aliases with equal bodies are one type, inside containers and across a domain boundary; a
+# literal against an alias flattening another builds the one member it fits; a static function on
+# it builds one; and recursion through a tuple or a function type, which have no entry of their
+# own, builds and runs (spec §4.6).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+type R = Int | Array<R?>
+
+fn count(r: R) -> Int:
+  match r:
+    case Int as n: return n
+    case Array<R?> as items: return items.length()
+
+type A = Int | Array<A>
+
+type B = Int | Array<B>
+
+fn mix(xs: Array<A>) -> Array<B>: xs
+
+type FormCategory = { name: String, children: Array<FormCategory> }
+
+type CrmCategory = { name: String, children: Array<CrmCategory> }
+
+fn saveTree(c: CrmCategory) -> Int: c.children.length()
+
+fn submitted() -> FormCategory:
+  return FormCategory{name: "a", children: [FormCategory{name: "b", children: []}]}
+
+type Tree = Int | Array<Tree>
+
+type Forest = Tree | Array<Forest>
+
+fn size(f: Forest) -> Int:
+  match f:
+    case Int: return 1
+    case Array<Tree> as items: return items.length()
+
+fn same(t: Tree) -> Forest: t
+
+fn one() -> Int:
+  const b: Forest = [1]
+  return size(b)
+
+fn two() -> Int:
+  const b: Forest = [1, [2]]
+  return size(b)
+
+type Generic<T> = T | Array<Generic<T>>
+
+fn Generic.leaf<T>(value: T) -> Generic<T>: value
+
+fn sumTree(t: Generic<Int>) -> Int:
+  match t:
+    case Int as n: n
+    case Array<Generic<Int>> as children:
+      let total = 0
+      for child in children:
+        total += sumTree(child)
+      total
+
+fn deepTree() -> Int:
+  const tree: Generic<Int> = [1, [2, 3], [[4], 5]]
+  sumTree(tree)
+
+type List = { head: Int, tail: List? }
+
+fn sumList(list: List?) -> Int:
+  match list:
+    case None: 0
+    case struct{head, tail}: head + sumList(tail)
+
+fn listed() -> Int:
+  const items: List =
+    head: 10
+    tail:
+      head: 20
+      tail:
+        head: 30
+        tail: none
+  sumList(items)
+
+type Chain = (Int, Chain?)
+
+fn total(c: Chain?) -> Int:
+  match c:
+    case None: return 0
+    case (n, rest): return n + total(rest)
+
+fn chained() -> Int:
+  const c: Chain = (1, (2, none))
+  return total(c)
+
+type Machine = fn(Int) -> Machine
+
+struct Envelope { step: Machine }
+
+fn start(n: Int) -> Machine: start
+
+fn steps(h: Envelope) -> Int: 2
+
+@Suite{"recursive aliases"}
+fn suite() -> Array<Test>: [
+  test("an alias naming itself in a union inside its union body flattens", fn(): assertEq(count([1, none, [2]]) + count(4), 7))
+  test("two aliases with equal bodies are one type, inside containers too", fn(): assertEq(mix([1, [2]]).length(), 2))
+  test("recursive form data passes into a function written with its own alias", fn(): assertEq(saveTree(submitted()), 1))
+  test("a literal against an alias flattening another builds the one member it fits", fn(): assertEq(size(same([1, 2, 3])) * 100 + one() * 10 + two(), 312))
+  test("a static function on a recursive alias builds one", fn(): assertEq(Generic.leaf(42) is Int, true))
+  test("values convert into a recursive union at any depth and match exhaustively", fn(): assertEq(deepTree(), 15))
+  test("a recursive anonymous struct is built and traversed", fn(): assertEq(listed(), 60))
+  test("a chain through a tuple and an optional is built and read", fn(): assertEq(chained(), 3))
+  test("a function type returning itself is held in a struct", fn(): assertEq(steps(Envelope{step: start}), 2))
+]

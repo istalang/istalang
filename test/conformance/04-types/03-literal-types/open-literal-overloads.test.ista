@@ -1,0 +1,43 @@
+# Choosing among overloads sees a tuple's literals as it sees a scalar literal argument's, generic
+# or not: one a difference takes out goes to the other overload (spec §4.3, §6.3).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn pairs(self: (Int, Int) - (0, 0)) -> String: "first"
+
+fn pairs(self: (Int, Int)) -> String: "second"
+
+fn pairsChosen(x: Int) -> Array<String>: [pairs((1, 2)), pairs((x, 2)), pairs((0, 0)), pairs((x, 0))]
+
+fn genericPairs<T>(self: T - (0, 0)) -> String: "first"
+
+fn genericPairs<T>(self: T) -> String: "second"
+
+fn genericPairsChosen(x: Int) -> Array<String>: [genericPairs((1, 2)), genericPairs((x, 2)), genericPairs((0, 0))]
+
+fn genericScalars<T>(self: T - 0) -> String: "first"
+
+fn genericScalars<T>(self: T) -> String: "second"
+
+fn genericScalarsChosen(x: Int) -> Array<String>: [genericScalars(1), genericScalars(0)]
+
+fn meets<T>(self: T & (Int, Int)) -> String: "first"
+
+fn meets<T>(self: T) -> String: "second"
+
+fn meetsChosen(x: Int) -> Array<String>: [meets((1, 2)), meets((x, 2)), meets((x, x))]
+
+fn scalarMeets<T>(self: T & Int) -> String: "first"
+
+fn scalarMeets<T>(self: T) -> String: "second"
+
+fn scalarMeetsChosen(x: Int) -> Array<String>: [scalarMeets(1)]
+
+@Suite{"open literal overloads"}
+fn suite() -> Array<Test>: [
+  test("beside pairs, a call chooses by its literals", fn(): assertEq(pairsChosen(5), ["first", "first", "second", "second"]))
+  test("beside genericPairs, a call chooses by its literals", fn(): assertEq(genericPairsChosen(5), ["first", "first", "second"]))
+  test("beside genericScalars, a call chooses by its literals", fn(): assertEq(genericScalarsChosen(5), ["first", "second"]))
+  test("beside meets, a call chooses by its literals", fn(): assertEq(meetsChosen(5), ["first", "first", "first"]))
+  test("beside scalarMeets, a call chooses by its literals", fn(): assertEq(scalarMeetsChosen(5), ["first"]))
+]

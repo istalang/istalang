@@ -1,0 +1,72 @@
+# A mark is a type within `Persistence` (§9.1, §9.2): `Never` for simple code, `Live` or `Ista`, so
+# a struct over a simple mark fits where one over a kind is expected, never one over the other kind.
+# A mark parameter stands for one kind at most, as every mark does: `Persistence` written as a mark,
+# or reached through type arguments, and a `Kind` built of two marks, `M | Live`, are errors where
+# they are written. Marks are types, never strings, and `Mark` names nothing.
+
+struct Box<M: Persistence> { f: Fn<(), Int, M> }
+fn liveBox() -> Box<Live>: Box<Live>{f: live fn(): 1}
+fn istaBox() -> Box<Ista>: Box<Ista>{f: ista fn(): 1}
+fn simpleBox() -> Box<Never>: Box<Never>{f: fn(): 1}
+fn wantsIsta(b: Box<Ista>) -> Int: 1
+
+fn simpleWhereIsta() -> Int: wantsIsta(simpleBox())
+fn liveWhereIsta() -> Int: wantsIsta(liveBox())
+#~^ 5001 `liveBox()`
+
+type Level = "simple" | "live"
+fn pickLevel<T in Level>(a: T, b: T) -> T: a
+fn levels() -> Level: pickLevel("simple", "live")
+#~^ 5891 `pickLevel("simple", "live")`
+
+fn stringKind(x: Future<Int, "ista">) -> Int: 1
+#~^ 5131 `Future<Int, "ista">`
+fn stringMark(x: Fn<(), Int, "simple">) -> Int: 1
+#~^ 5134 `Fn<(), Int, "simple">`
+fn stringLiveMark(x: Fn<(), Int, "live">) -> Int: 1
+#~^ 5134 `Fn<(), Int, "live">`
+fn markType<M in Mark>(x: Fn<(), Int, M>) -> Int: 1
+#~^ 4000 `Mark`
+
+fn bothInFunctionType(g: Fn<(), Int, Persistence>) -> Int: 1
+#~^ 5615 `Fn<(), Int, Persistence>`
+fn bothInStruct(b: Box<Persistence>) -> Int: 1
+#~^ 5615 `Box<Persistence>`
+fn bothInDataKind<T: DataKind<Persistence>>(x: T) -> Int: 1
+#~^ 5615 `DataKind<Persistence>`
+struct Outer<T: Persistence> { b: Box<T> }
+fn bothInNestedStruct(o: Outer<Persistence>) -> Int: 1
+#~^ 5615 `Outer<Persistence>`
+M fn bothInUnion<M: Persistence>(esc g: Fn<(), Int, M>) -> Fn<(), Int, M | Live>: g
+#~^ 5615 `Fn<(), Int, M | Live>`
+fn pickBox<M: Persistence>(a: Box<M>, b: Box<M>) -> Box<M>: a
+fn bothGivenOneParameter() -> Box<Ista>: pickBox(liveBox(), istaBox())
+#~^ 5615 `pickBox(liveBox(), istaBox())`
+
+fn pickAny<T>(a: T, b: T) -> T: a
+fn noTypeOfBoth() -> Int:
+  _ = pickAny(liveBox(), istaBox())
+  #~^ 5100 `pickAny(liveBox(), istaBox())`
+  1
+fn noArrayOfBoth() -> Int:
+  _ = [liveBox(), istaBox()]
+  #~^ 5301 `istaBox()`
+  1
+
+fn needsLiveData<T: DataKind<Live>>(x: T) -> Int: 1
+fn simpleMeetsLive() -> Int: needsLiveData(1)
+
+K fn onlyLive<K in Live>() -> Int: 1
+ista fn istaArgument() -> Int: onlyLive<Ista>()
+#~^ 5131 `onlyLive<Ista>()`
+M fn runLive<M: Live>(f: Fn<(), Int, M>) -> Int: f()
+K fn passAny<K in Persistence>(f: Fn<(), Int, K>) -> Int: runLive<K>(f)
+#~^ 5134 `runLive<K>(f)`
+fn intKind(x: Future<Int, Int>): ()
+#~^ 5131 `Future<Int, Int>`
+
+type Kinds = Live | Ista
+K async fn waitKinds<K in Kinds>(f: Fn<(), Future<Int, K>, K>) -> Int: await f()
+live fn one() -> Int: 1
+live async fn two() -> Int: 2
+live async fn subsetMarks() -> Int: runLive(one) + await waitKinds(two)

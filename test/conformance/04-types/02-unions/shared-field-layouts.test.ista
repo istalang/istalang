@@ -1,0 +1,63 @@
+# A shared field stored at different positions in each member runs from whichever member the value
+# is: narrowed by a test, through a bound in either order, by an early return, as a third member's
+# field, as a union of the members' types, in a loop and through a field path (spec §4.2).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Tagged { tag: Int, v: Int }
+
+struct Mixed { v: Int, tag: String }
+
+struct Circle { kind: "circle", r: Float }
+
+struct Rect { w: Float, kind: "rect" }
+
+struct Arc { h: Float, n: Int, kind: "arc" | "circle" }
+
+struct Frame { shape: Circle | Rect }
+
+struct Bag<T> { v: T }
+
+const circle = Circle{kind: "circle", r: 3.0}
+
+const rect = Rect{w: 2.0, kind: "rect"}
+
+fn tested(x: Circle | Rect) -> Float:
+  if x.kind is "circle": x.r else: x.w
+
+fn bounded<S: { kind: "circle", r: Float } | { w: Float, kind: "rect" }>(s: S) -> Float:
+  if s.kind is "circle": s.r else: s.w
+
+fn returnedEarly(x: Circle | Rect) -> Float:
+  if x.kind is not "circle": return x.w
+  x.r
+
+fn third(x: Rect | Arc) -> String: x.kind
+
+fn tags(x: Tagged | Mixed) -> String: `${x.tag}`
+
+fn bags(x: Bag<Int> | Bag<String>) -> String: `${x.v}`
+
+fn looped(xs: Array<Circle | Rect>) -> Float:
+  let t = 0.0
+  for x in xs:
+    if x.kind is "circle": t += x.r else: t += x.w
+  t
+
+fn framed(f: Frame) -> Float:
+  if f.shape.kind is "circle": f.shape.r else: f.shape.w
+
+@Suite{"shared field layouts"}
+fn suite() -> Array<Test>: [
+  test("a test narrows a field stored at different positions", fn(): assertEq((tested(rect), tested(circle)), (2.0, 3.0)))
+  test("a test narrows through a bound, in either order", fn(): assertEq((bounded(rect), bounded(circle), bounded(circle), bounded(rect)), (2.0, 3.0, 3.0, 2.0)))
+  test("an early return narrows the rest", fn(): assertEq((returnedEarly(rect), returnedEarly(circle)), (2.0, 3.0)))
+  test(
+    "a third member's field is read too"
+    fn(): assertEq((third(Arc{h: 1.0, n: 0, kind: "arc"}), third(rect), third(Arc{h: 1.0, n: 0, kind: "circle"})), ("arc", "rect", "circle"))
+  )
+  test("a field of different types reads as their union", fn(): assertEq((tags(Tagged{tag: 7, v: 1}), tags(Mixed{v: 1, tag: "x"})), ("7", "x")))
+  test("a generic field of different types reads as their union", fn(): assertEq((bags(Bag{v: 1}), bags(Bag{v: "s"})), ("1", "s")))
+  test("a loop's element narrows", fn(): assertEq(looped([rect, circle, rect]), 7.0))
+  test("a field path narrows", fn(): assertEq(framed(Frame{shape: rect}), 2.0))
+]
