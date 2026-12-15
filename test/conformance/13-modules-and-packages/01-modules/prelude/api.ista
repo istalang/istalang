@@ -1,0 +1,3 @@
+# Re-exports `count` under the prelude name `length` (§13.1).
+
+export count as length from './books'

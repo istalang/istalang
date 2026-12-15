@@ -1,0 +1,4 @@
+# A parenthesized import is a list (§13.1, §2.1), whose items `;` doesn't separate.
+
+import (a; b) from './lib'
+#~^ 2038 `;`
