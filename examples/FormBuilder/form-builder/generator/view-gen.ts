@@ -1,124 +1,56 @@
-// Emits one unit, the form or a local def: its model's types and its view, node by node.
+// Emits one unit's view, the form's or a local def's, node by node, over the model types
+// (model-types.ts) its fields hold.
 
 import type { ReadNode, ValidatedForm } from './document.ts';
 import { type Access, Emitter, type Scope, type Uses } from './emitter.ts';
 import {
   camel,
-  declType,
   FIELD_TYPES,
   indent,
   isExpr,
   istaString,
   lit,
   litFloat,
-  MODEL_TYPES,
   pascal,
 } from './istalang-text.ts';
-import { catalogAlias, isHidden, type MNode, type Unit } from './model.ts';
+import { catalogAlias, isHidden, type MNode, type Unit, walkPath } from './model.ts';
+import type { ModelTypes } from './model-types.ts';
 import { WIDGETS } from './widgets.ts';
 
 /** Whether a value type is a Float, optional or not: its literals are written with a `.0`. */
 const isFloat = (valueType: string) => valueType === 'Float' || valueType === 'Float?';
 
-/** Emits one unit: the form or a local def. */
-export class UnitGen {
+/** Emits one unit's view: the form's or a local def's. */
+export class ViewGen {
   u: Unit;
   doc: ValidatedForm;
   uses: Uses;
+  types: ModelTypes;
   emit: Emitter;
-  constructor(u: Unit, doc: ValidatedForm, uses: Uses) {
+  constructor(u: Unit, doc: ValidatedForm, uses: Uses, types: ModelTypes) {
     this.u = u;
     this.doc = doc;
     this.uses = uses;
+    this.types = types;
     this.emit = new Emitter(u, doc, uses);
   }
 
-  get P() {
-    return pascal(this.u.name);
-  }
-
-  // ── the model ──
-
-  /**
-   * A field node's value type: its path's declared type, its writers' literals, or its own;
-   * optional when no writer requires an answer.
-   */
-  fieldType(n: MNode & { k: 'field' }): string {
-    const declared = n.canon === undefined ? undefined : this.u.def.types?.[n.canon];
-    const t = declared ? declType(declared) : n.literals?.length ? n.literals.join(' | ') : n.type;
-    if (MODEL_TYPES.has(t)) this.uses.name(t);
-    if (n.required) return t;
-    return t.includes(' | ') ? `(${t})?` : `${t}?`;
-  }
-
-  /** The Istalang type of a model node; `aliases` gives a name to row and case types. */
-  modelType(n: MNode, canon: string, aliases: string[] = []): string {
-    const wrap = (t: string) => {
-      let x = t;
-      if (n.k === 'field' && n.local) x = `${this.uses.name('Local')}<${x}>`;
-      return isHidden(n) ? `${this.uses.name('Hidden')}<${x}>` : x;
-    };
-    switch (n.k) {
-      case 'field':
-        return wrap(`${this.uses.name('Field')}<${this.fieldType(n)}>`);
-      case 'group':
-        return `Group<${this.structType(n, canon, aliases)}>`;
-      case 'list': {
-        const rowName = this.rowName(canon);
-        const rowType =
-          n.row!.k === 'group'
-            ? `Group<${this.structType(n.row!, canon, aliases)}>`
-            : this.modelType(n.row!, canon, aliases);
-        aliases.push(`type ${rowName} = ${rowType}`);
-        return wrap(`${this.uses.name('List')}<${rowName}>`);
-      }
-      case 'variant': {
-        const name = this.named(canon, 'Cases');
-        const cases = [...n.cases]
-          .map(([id, g]) => `${id}: Group<${this.structType(g, `${canon}.${id}`, aliases)}>`)
-          .join(', ');
-        aliases.push(`type ${name} = { ${cases} }`);
-        return wrap(`${this.uses.name('Variant')}<${name}>`);
-      }
-      case 'mount':
-        return wrap(n.type);
-      case 'dynamic':
-        return wrap(this.uses.name('Dynamic'));
-    }
-  }
-  structType(g: MNode & { k: 'group' }, canon: string, aliases: string[]): string {
-    return `{ ${[...g.fields].map(([k, f]) => `${k}: ${this.modelType(f, `${canon}.${k}`, aliases)}`).join(', ')} }`;
-  }
-  rowName(canon: string): string {
-    return this.named(canon, 'Row');
-  }
-  /** The name of a type generated for the node at `canon`: the unit's, then its path's. */
-  named(canon: string, suffix: string): string {
-    return `${this.P}${pascal(canon.replace(/^data\./u, ''))}${suffix}`;
-  }
-
   /** Resolves a view path to the model, as an Istalang expression for its handle. */
-  access(path: string, env: Map<string, Access>, root: string): Access {
-    const segs = path.split('.');
-    let cur: Access;
-    if (segs[0] === 'data') cur = { node: this.u.model, expr: root, canon: 'data' };
-    else {
-      const a = env.get(segs[0]!);
-      if (!a) throw new Error(`unbound ${segs[0]}`);
-      cur = a;
-    }
-    for (let i = 1; i < segs.length; i++) {
-      const s = segs[i]!;
-      const node = cur.node;
-      if (node.k === 'variant')
-        return { node, expr: `${this.unhidden(node, cur.expr)}.tag`, canon: `${cur.canon}.${s}` };
-      if (node.k !== 'group') throw new Error(`bad path ${path}`);
-      const next = node.fields.get(s)!;
-      // a group reached through a variable is a Group value (.fields); the root is the model struct itself
-      const base = cur.expr === root ? `${root}.${s}` : `${cur.expr}.fields.${s}`;
-      cur = { node: next, expr: base, canon: `${cur.canon}.${s}` };
-    }
-    return cur;
+  access(path: string, env: ReadonlyMap<string, Access>, root: string): Access {
+    const data = { node: this.u.model, expr: root, canon: 'data' };
+    return walkPath<Access>(this.u.name, path, data, env, {
+      // A group reached through a variable is a Group value (.fields); the root is the model struct itself.
+      field: (at, group, name, canon) => ({
+        node: group.fields.get(name)!,
+        expr: at.expr === root ? `${root}.${name}` : `${at.expr}.fields.${name}`,
+        canon,
+      }),
+      tag: (at, variant, canon) => ({
+        node: variant,
+        expr: `${this.unhidden(variant, at.expr)}.tag`,
+        canon,
+      }),
+    });
   }
 
   /** The node a Hidden wraps, or the node itself. */
@@ -130,7 +62,7 @@ export class UnitGen {
   view(
     n: ReadNode,
     sc: Scope,
-    env: Map<string, Access>,
+    env: ReadonlyMap<string, Access>,
     root: string,
     rowKeys: string[],
     parentWidget?: string,
@@ -323,7 +255,7 @@ export class UnitGen {
 
   fieldValueType(n: ReadNode, node?: MNode): string {
     if (node?.k === 'variant') return [...node.cases.keys()].map(istaString).join(' | ');
-    if (node?.k === 'field') return this.fieldType(node);
+    if (node?.k === 'field') return this.types.fieldType(node);
     if (n.store === 'snapshot') return n.options.rowType;
     return FIELD_TYPES[n.type]!;
   }
