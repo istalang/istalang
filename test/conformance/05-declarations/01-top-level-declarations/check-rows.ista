@@ -1,0 +1,30 @@
+# Checking accepts; checking reports (moved from check.test.ts).
+
+# a top-level constant computed by a call
+fn g(): 1
+
+const x1 = g()
+#~^ 5026 `g()`
+
+# a top-level constant computed by arithmetic
+const x2 = 1 + 2
+#~^ 5026 `1 + 2`
+
+# a top-level constant computed by a branch, inside a struct
+struct P3 { x: Int }
+
+const p = P3{x: if true: 1 else: 2}
+#~^ 5026 `if true: 1 else: 2`
+
+# a top-level constant not fitting its annotation
+const x4: Int = "one"
+#~^ 5001 `"one"`
+
+# top-level constants used by functions and by each other
+struct P5 { x: Int, y: Int }
+
+const origin = P5{x: zero, y: -1}
+
+const zero = 0
+
+fn topLevelConstantsUsedFunctionsEach() -> Int: origin.x + origin.y

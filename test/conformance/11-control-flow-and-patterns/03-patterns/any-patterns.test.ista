@@ -1,0 +1,106 @@
+# An any(X) pattern (§11.3) (moved from any-patterns.test.ts).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+trait Shows:
+  fn show(self: Self) -> String
+
+trait Sized:
+  fn size(self: Self) -> Int
+
+struct A { n: Int }
+
+fn show(self: A) -> String: "A"
+
+fn size(self: A) -> Int: 1
+
+struct B { n: Int }
+
+fn show(self: B) -> String: "B"
+
+struct C { n: Int }
+
+fn size(self: C) -> Int: 3
+
+fn sizeOf1(x: A | B | C) -> String:
+  match x:
+    case any(Sized) as s: `sized ${s.size()}`
+    case rest: rest.show()
+
+ista async fn selectsMembersUnionWhoseTypeMeets() -> String:
+  `${sizeOf1(A{n: 1})}|${sizeOf1(B{n: 2})}|${sizeOf1(C{n: 3})}`
+
+fn both(x: any(Shows)) -> String:
+  match x:
+    case any(Sized) as s: `${s.show()}${s.size()}`
+    case _: "other"
+
+fn sized2(x: any(Shows)) -> Bool: x is any(Sized)
+
+ista async fn testsAnyValueSTypeInside() -> String:
+  `${both(A{n: 1})}|${both(B{n: 2})}|${sized2(A{n: 1})}|${sized2(B{n: 2})}`
+
+fn sized3<T>(x: T) -> Bool: x is any(Sized)
+
+ista async fn testsTypeParameterSValuePer() -> String:
+  `${sized3(A{n: 1})}|${sized3(B{n: 2})}|${sized3<any(Shows)>(A{n: 3})}`
+
+fn sizeOf4(x: any(Shows) | C) -> Int:
+  match x:
+    case any(Sized) as s: s.size()
+    case _: 0
+
+ista async fn bindsUnionMemberMeetingTraitsPart() -> String:
+  `${sizeOf4(A{n: 1})}|${sizeOf4(B{n: 2})}|${sizeOf4(C{n: 3})}`
+
+fn sized5<T>(x: T | C) -> Bool: x is any(Sized)
+
+ista async fn testsTypeParameterSMemberBeside() -> String:
+  `${sized5<A>(A{n: 1})}|${sized5<B>(B{n: 2})}|${sized5<B>(C{n: 3})}`
+
+fn kept(n: Int) -> Int:
+  match n:
+    case any: any + 1
+
+ista async fn leavesBareAnyNameWhichBinds() -> Int:
+  kept(1)
+
+fn sizeOf7(x: any(Shows)) -> Int:
+  match x:
+    case any(Sized) as s: s.size()
+    case _: 0
+
+ista async fn passesOverDowncastNoTypeInside() -> Int:
+  sizeOf7(B{n: 2})
+
+@Suite{"any-patterns"}
+fn suite() -> Array<Test>: [
+  test(
+    "selects the members of a union whose type meets its traits, and runs"
+    async fn(): assertEq(await selectsMembersUnionWhoseTypeMeets(), "sized 1|B|sized 3")
+  )
+  test(
+    "tests an any value's type inside when it runs, binding both traits"
+    async fn(): assertEq(await testsAnyValueSTypeInside(), "A1|other|true|false")
+  )
+  test(
+    "tests a type parameter's value per instantiation"
+    async fn(): assertEq(await testsTypeParameterSValuePer(), "true|false|true")
+  )
+  test(
+    "binds a union member meeting its traits in part as their meet, which reads through both"
+    async fn(): assertEq(await bindsUnionMemberMeetingTraitsPart(), "1|0|3")
+  )
+  test(
+    "tests a type parameter's member beside one the body decides, per instantiation"
+    async fn(): assertEq(await testsTypeParameterSMemberBeside(), "true|false|true")
+  )
+  test(
+    "leaves a bare any a name, which binds"
+    async fn(): assertEq(await leavesBareAnyNameWhichBinds(), 2)
+  )
+  test(
+    "passes over a downcast no type inside the any value meets, and runs"
+    async fn(): assertEq(await passesOverDowncastNoTypeInside(), 0)
+  )
+]

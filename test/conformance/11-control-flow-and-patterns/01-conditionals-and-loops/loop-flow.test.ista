@@ -1,0 +1,47 @@
+# Loops (moved from statement-flow.test.ts).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn f1(xs: Array<Int?>) -> Int:
+  const x = xs[1]
+  while true:
+    if x != none: break
+  x
+
+ista async fn whileTrueLeftBreakThatNarrows() -> String:
+  `${f1([none, 4])}`
+
+fn f2(x: Int?) -> Int:
+  outer: while true:
+    while true:
+      if x == none: return 0
+      break outer
+  x
+
+ista async fn labelledBreakOuterLoop() -> String:
+  `${f2(6) + f2(none)}`
+
+fn f3(n: Int) -> Int:
+  let i = 0
+  while true:
+    i += 1
+    if i > n: return i
+
+ista async fn whileTrueNoBreakLeavesRuns() -> String:
+  `${f3(3)}`
+
+@Suite{"loop-flow"}
+fn suite() -> Array<Test>: [
+  test(
+    "a while true left by a break that narrows"
+    async fn(): assertEq(await whileTrueLeftBreakThatNarrows(), "4")
+  )
+  test(
+    "a labelled break to an outer loop"
+    async fn(): assertEq(await labelledBreakOuterLoop(), "6")
+  )
+  test(
+    "a while true no break leaves runs as checked"
+    async fn(): assertEq(await whileTrueNoBreakLeavesRuns(), "4")
+  )
+]

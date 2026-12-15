@@ -1,0 +1,39 @@
+# Checking accepts; checking reports (moved from check.test.ts).
+
+import * as time from '/std/time'
+
+# await outside an async function
+ista fn awaitOutsideAsyncFunction(): await time.delay(1s)
+#~^ 5022 `await time.delay(1s)`
+
+# await on a value that is not a Future
+ista async fn awaitValueThatNotFuture(): await 1
+#~^ 5023 `1`
+
+# a future discarded
+ista async fn futureDiscarded():
+  time.delay(1s)
+  #~^ 5025 `time.delay(1s)`
+  1
+
+# a future discarded by a loop body
+ista fn futureDiscardedLoopBody(c: Bool):
+  while c:
+    time.delay(1s)
+    #~^ 5025 `time.delay(1s)`
+
+# awaiting an async call and a std extern
+ista async fn g() -> Int: 1
+
+ista async fn awaitingAsyncCallStdExtern() -> Int:
+  await time.at(time.now())
+  await g()
+
+# a future returned to the caller
+ista fn futureReturnedCaller() -> Future<Unit, Ista>: time.delay(1s)
+
+# a future returned through parentheses, a block, an if and a return
+ista fn futureReturnedThroughParenthesesBlockIf(c: Bool) -> Future<Unit, Ista>:
+  if c:
+    return (time.delay(1s))
+  { const d = 2s; if c: time.delay(d) else: time.delay(3s) }

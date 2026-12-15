@@ -27,61 +27,6 @@ const matchDecls = [
 ];
 
 describe('matching on unions and literal types (§3, §5)', () => {
-  it('runs the proposal describe and label examples with remaining-type narrowing', async () => {
-    const code = [
-      ...matchDecls,
-      'fn describe(x: Int | String | None) -> String:',
-      '  match x:',
-      '    case None: "nothing"',
-      '    case Int as n: `number ${n}`',
-      '    case s: s',
-      'fn label(s: Status) -> String:',
-      '  match s:',
-      '    case "draft": "Draft"',
-      '    case "sent" | "failed": "Done"',
-      'fn contactTo(c: Contact) -> String:',
-      '  match c:',
-      '    case Email{to}: "mail:" + to',
-      '    case Sms{number}: "sms:" + number',
-    ];
-    expect(
-      await runMain(
-        'String',
-        '`${describe(none)}|${describe(42)}|${describe("ok")}|${label("draft")}|${label("failed")}|${contactTo(Email{to: "cfo"})}`',
-        code,
-      ),
-    ).toBe('nothing|number 42|ok|Draft|Done|mail:cfo');
-  });
-
-  it('compiles `case Int` and `case 1` against `Int?`, and rejects removed `Some`', async () => {
-    expect(
-      await runMain(
-        'String',
-        '`${checkInt(5)}:${checkInt(none)}:${checkLit(1)}:${checkLit(2)}:${checkLit(none)}`',
-        [
-          'fn checkInt(x: Int?) -> String:',
-          '  match x:',
-          '    case Int as n: `int:${n}`',
-          '    case None: "none"',
-          'fn checkLit(x: Int?) -> String:',
-          '  match x:',
-          '    case 1: "one"',
-          '    case None: "none"',
-          '    case n: `other:${n}`',
-        ],
-      ),
-    ).toBe('int:5:none:one:other:2:none');
-
-    expect(
-      codesOf(
-        'fn oldSome(x: Int?) -> Int:',
-        '  match x:',
-        '    case Some(value): value',
-        '    case None: 0',
-      ).length,
-    ).toBeGreaterThan(0);
-  });
-
   it('selects all literal members of a base type when matching that base type', async () => {
     const lines = [
       ...matchDecls,
@@ -111,101 +56,6 @@ describe('matching on unions and literal types (§3, §5)', () => {
       '    case Int as n: String(n)',
     ];
     expect(hoverCodeAt(...lines)).toEqual(['(variable) s: Status = "draft" | "sent" | "failed"']);
-  });
-
-  it('matches bare variants through enum members, and requires qualification when ambiguous', async () => {
-    expect(
-      await runMain('String', 'show(Approved("legal")) + ":" + show(Expired) + ":" + show(9)', [
-        ...matchDecls,
-        'fn show(x: Decision | Int) -> String:',
-        '  match x:',
-        '    case Approved(by): by',
-        '    case Expired: "exp"',
-        '    case Int as n: String(n)',
-      ]),
-    ).toBe('legal:exp:9');
-
-    const twoEnums = ['enum First { Shared, OnlyFirst }', 'enum Second { Shared, OnlySecond }'];
-    expect(
-      await runMain('String', 'pick(First.Shared) + ":" + pick(Second.Shared)', [
-        ...twoEnums,
-        'fn pick(x: First | Second) -> String:',
-        '  match x:',
-        '    case First.Shared: "f-shared"',
-        '    case OnlyFirst: "f-only"',
-        '    case Second.Shared: "s-shared"',
-        '    case OnlySecond: "s-only"',
-      ]),
-    ).toBe('f-shared:s-shared');
-
-    expect(
-      codesOf(
-        ...twoEnums,
-        'fn bad(x: First | Second) -> Int:',
-        '  match x:',
-        '    case Shared: 1',
-        '    case _: 0',
-      ).length,
-    ).toBeGreaterThan(0);
-  });
-
-  it('matches generic union members bare when unique, and with type arguments when several instantiate the generic', async () => {
-    expect(
-      await runMain(
-        'String',
-        'oneGeneric(Box{value: 3}) + ":" + twoGenerics(Box{value: 4}) + ":" + twoGenerics(Box{value: "hi"})',
-        [
-          ...matchDecls,
-          'fn oneGeneric(x: Box<Int> | String) -> String:',
-          '  match x:',
-          '    case Box{value}: String(value)',
-          '    case String as s: s',
-          'fn twoGenerics(x: Box<Int> | Box<String>) -> String:',
-          '  match x:',
-          '    case Box<Int>{value}: `int:${value}`',
-          '    case Box<String>{value}: `str:${value}`',
-        ],
-      ),
-    ).toBe('3:int:4:str:hi');
-
-    expect(
-      codesOf(
-        ...matchDecls,
-        'fn ambiguousGeneric(x: Box<Int> | Box<String>) -> Int:',
-        '  match x:',
-        '    case Box{value}: 1',
-        '    case _: 0',
-      ).length,
-    ).toBeGreaterThan(0);
-  });
-
-  it('selects shape members by field or alias, and reports an error when several member shapes have the fields', async () => {
-    expect(
-      await runMain(
-        'String',
-        'byField(struct{a: 5}) + ":" + byField(struct{b: "ok"}) + ":" + byAlias(struct{x: 1, y: 2})',
-        [
-          'type Point = { x: Int, y: Int }',
-          'fn byField(x: { a: Int } | { b: String }) -> String:',
-          '  match x:',
-          '    case struct{a}: String(a)',
-          '    case struct{b}: b',
-          'fn byAlias(x: Point | Int) -> String:',
-          '  match x:',
-          '    case Point as p: String(p.x + p.y)',
-          '    case Int as n: String(n)',
-        ],
-      ),
-    ).toBe('5:ok:3');
-
-    expect(
-      codesOf(
-        'fn ambiguousShape(x: { id: Int, a: Int } | { id: Int, b: String }) -> Int:',
-        '  match x:',
-        '    case struct{id}: id',
-        '    case _: 0',
-      ).length,
-    ).toBeGreaterThan(0);
   });
 
   it('narrows the remaining type after unguarded cases only, and binds a union on `A | B as x`', () => {
@@ -239,27 +89,6 @@ describe('matching on unions and literal types (§3, §5)', () => {
         '    case v: v + 1',
       ),
     ).toEqual([checkerDiagnostics.operatorTypes.code]);
-  });
-
-  it('checks exhaustiveness on unions and literal unions without `case _`', () => {
-    expect(
-      codesOf(
-        'type Status = "draft" | "sent" | "failed"',
-        'fn incomplete(s: Status) -> Int:',
-        '  match s:',
-        '    case "draft": 1',
-        '    case "sent": 2',
-      ),
-    ).toEqual([checkerDiagnostics.nonExhaustiveMatch.code]);
-
-    expect(
-      codesOf(
-        'fn incompleteUnion(x: Int | String | Bool) -> Int:',
-        '  match x:',
-        '    case Int: 1',
-        '    case String: 2',
-      ),
-    ).toEqual([checkerDiagnostics.nonExhaustiveMatch.code]);
   });
 });
 

@@ -1,0 +1,43 @@
+# Checking accepts; checking reports (moved from check.test.ts).
+
+struct Point { x: Int, y: Int }
+
+# a literal of a type that is not a struct
+fn subject1(c: Bool, n: Int, s: String):
+  Int{}
+  #~^ 5012 `Int`
+
+fn literalTypeThatNotStruct() -> Int: 1
+
+# a field the struct lacks
+fn subject2(c: Bool, n: Int, s: String):
+  Point{x: 1, y: 2, z: 3}
+  #~^ 5013 `z`
+
+fn fieldStructLacks() -> Int: 1
+
+# a field given twice
+fn subject3(c: Bool, n: Int, s: String):
+  Point{x: 1, x: 2, y: 3}
+  #~^ 5015 `x`
+
+fn fieldGivenTwice() -> Int: 1
+
+# a missing field
+fn subject4(c: Bool, n: Int, s: String):
+  Point{x: 1}
+  #~^ 5014 `Point`
+
+fn missingField() -> Int: 1
+
+# reading a field the struct lacks
+fn subject5(c: Bool, n: Int, s: String):
+  Point{x: 1, y: 2}.z
+  #~^ 5013 `z`
+
+fn readingFieldStructLacks() -> Int: 1
+
+# a generic struct with its arguments
+struct Box<T> { value: T }
+
+fn genericStructWithArguments(b: Box<Int>) -> Int: b.value

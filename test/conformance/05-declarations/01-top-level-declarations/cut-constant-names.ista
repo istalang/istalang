@@ -1,0 +1,5 @@
+# A name cut short where compile time computes (moved from cut-names.sweep.test.ts).
+
+# is reported by the parser alone in a top-level constant
+const x = Int.
+#~^ 2001 ``  ``

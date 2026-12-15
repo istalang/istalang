@@ -1,0 +1,9 @@
+# Checking reports (moved from check.test.ts).
+
+# an extern the host implements taking a function, which isn't Encodable
+extern fn run(f: fn() -> Int)
+#~^ 5101 `f: fn() -> Int`
+
+# an extern the host implements taking a reference, which JSON cannot write back
+extern fn bump(n: &Int)
+#~^ 5901 `n: &Int`

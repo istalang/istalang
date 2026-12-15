@@ -1,0 +1,8 @@
+# iterate > reports a cursor giving an optional, whose stored none would read as the end (moved
+# from loops.test.ts).
+
+struct Holes { items: Array<Int?> }
+fn iterate(self: Holes) -> fn() -> Int?: fn(): none
+fn subject(holes: Holes):
+  for x in holes: x
+  #~^ 5302 `holes`

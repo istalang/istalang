@@ -1,0 +1,212 @@
+# A part narrows nothing where it may change between the test and the use; a part narrows where a
+# test on it holds; what a pattern’s parts teach (moved from path-reads.test.ts).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Box:
+  v: Int?
+
+struct Outer:
+  b: Box?
+
+ista async fn field() -> String:
+  const b = Box{v: 5}
+  if b.v != none: `${b.v + 1}` else: "n"
+
+ista async fn fieldThroughParentheses() -> String:
+  const b = Box{v: 5}
+  if (b).v != none: `${(b.v) + 1}` else: "n"
+
+ista async fn tupleItem() -> String:
+  const t: (Int?, String) = (5, "a")
+  if t.0 != none: `${t.0 + 1}` else: "n"
+
+ista async fn afterEarlyExit() -> String:
+  const t: (Int?, String) = (5, "a")
+  if t.0 == none: return "n"
+  `${t.0 + 1}`
+
+ista async fn chainedComparison() -> String:
+  const b = Box{v: 5}
+  if none != b.v < 9: `${b.v + 1}` else: "n"
+
+ista async fn pathThroughNarrowedPart() -> String:
+  const o = Outer{b: Box{v: 5}}
+  if o.b != none and o.b.v != none: `${o.b.v + 1}` else: "n"
+
+fn f7(b: Box) -> Int:
+  if b.v != none: b.v + 1 else: 0
+
+ista async fn valueParameter() -> String:
+  `${f7(Box{v: 5})}${f7(Box{v: none})}`
+
+struct A:
+  v: Int?
+
+struct B:
+  w: String
+  v: Int?
+
+fn g<S: { v: Int? }>(s: S) -> Int:
+  if s.v != none: s.v + 1 else: 0
+
+ista async fn readsFieldNameEachInstantiationWherever() -> String:
+  `${g(A{v: 1})} ${g(B{w: "w", v: 2})} ${g(B{w: "w", v: none})}`
+
+fn f9(b: Box) -> Int:
+  if b is Box{v is Int}: b.v + 1 else: 0
+
+ista async fn structPatternSField() -> String:
+  `${f9(Box{v: 3})}`
+
+fn f10(t: (Int?, String)) -> Int:
+  if t is (Int, _): t.0 + 1 else: 0
+
+ista async fn tuplePatternSItem() -> String:
+  `${f10((3, "a"))}`
+
+fn f11(b: Box) -> Int:
+  match b:
+    case Box{v is Int}: b.v + 1
+    case _: 0
+
+ista async fn caseSPattern() -> String:
+  `${f11(Box{v: 3})}`
+
+fn f12(x: Box | Int) -> Int:
+  if x is Box{v is Int}: x.v + 1 else: 0
+
+ista async fn unionSubject() -> String:
+  `${f12(Box{v: 3})}`
+
+fn f13(x: Box?) -> Int:
+  if x is Box{v is Int}: x.v + 1 else: 0
+
+ista async fn optionalSubject() -> String:
+  `${f13(Box{v: 3})}`
+
+struct Pair<A, B>:
+  a: A
+  b: B
+
+fn f14(p: Pair<Int?, Int?>) -> Int:
+  if p is Pair{a is Int, b is Int}: p.a + p.b else: 0
+
+ista async fn genericStructSFields() -> String:
+  `${f14(Pair{a: 1, b: 3})}`
+
+fn f15(t: ((Int?, Int?), Int?)) -> Int:
+  if t is ((Int, Int), _): t.0.0 + t.0.1 else: 0
+
+ista async fn nestedTuple() -> String:
+  `${f15(((1, 3), 3))}`
+
+fn f16(b: Box) -> Int:
+  match b:
+    case Box{v is Int} if b.v > 3: b.v
+    case Box{v is Int as q}: q + b.v - 2
+    case _: 0
+
+ista async fn caseSGuard() -> String:
+  `${f16(Box{v: 3})}`
+
+fn f17(t: (Int?, Int?)) -> Int:
+  if t is not (Int, _): return 0
+  t.0 + 1
+
+ista async fn earlyExitNot() -> String:
+  `${f17((3, 2))}`
+
+trait HasV:
+  v: Int?
+
+struct Stored:
+  v: Int?
+
+struct Calc:
+  seed: Int
+
+fn get v(self: Calc) -> Int?:
+  none
+
+fn useV<S: HasV>(s: S) -> Int:
+  if s.v != none: (s.v ?? 0) + 1 else: 0
+
+ista async fn readsRequiredFieldGetterMeetsGetter() -> String:
+  `${useV(Stored{v: 1})} ${useV(Calc{seed: 1})}`
+
+@Suite{"path-reads"}
+fn suite() -> Array<Test>: [
+  test(
+    "a field"
+    async fn(): assertEq(await field(), "6")
+  )
+  test(
+    "a field through parentheses"
+    async fn(): assertEq(await fieldThroughParentheses(), "6")
+  )
+  test(
+    "a tuple item"
+    async fn(): assertEq(await tupleItem(), "6")
+  )
+  test(
+    "after an early exit"
+    async fn(): assertEq(await afterEarlyExit(), "6")
+  )
+  test(
+    "a chained comparison"
+    async fn(): assertEq(await chainedComparison(), "6")
+  )
+  test(
+    "a path through a narrowed part"
+    async fn(): assertEq(await pathThroughNarrowedPart(), "6")
+  )
+  test(
+    "of a by-value parameter"
+    async fn(): assertEq(await valueParameter(), "60")
+  )
+  test(
+    "reads the field by name in each instantiation, wherever it lies"
+    async fn(): assertEq(await readsFieldNameEachInstantiationWherever(), "2 3 0")
+  )
+  test(
+    "a struct pattern’s field"
+    async fn(): assertEq(await structPatternSField(), "4")
+  )
+  test(
+    "a tuple pattern’s item"
+    async fn(): assertEq(await tuplePatternSItem(), "4")
+  )
+  test(
+    "a case’s pattern"
+    async fn(): assertEq(await caseSPattern(), "4")
+  )
+  test(
+    "a union subject"
+    async fn(): assertEq(await unionSubject(), "4")
+  )
+  test(
+    "an optional subject"
+    async fn(): assertEq(await optionalSubject(), "4")
+  )
+  test(
+    "a generic struct’s fields"
+    async fn(): assertEq(await genericStructSFields(), "4")
+  )
+  test(
+    "a nested tuple"
+    async fn(): assertEq(await nestedTuple(), "4")
+  )
+  test(
+    "a case’s guard"
+    async fn(): assertEq(await caseSGuard(), "4")
+  )
+  test(
+    "an early exit on is not"
+    async fn(): assertEq(await earlyExitNot(), "4")
+  )
+  test(
+    "reads a required field a getter meets as the getter gives it"
+    async fn(): assertEq(await readsRequiredFieldGetterMeetsGetter(), "2 0")
+  )
+]

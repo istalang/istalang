@@ -250,73 +250,8 @@ function matching(subject: string, result: string, cases: readonly string[]): st
   ].join('\n');
 }
 
-describe('a call pattern reports each mistake once', () => {
-  it.each([
-    [
-      'a field a spread passes over',
-      matching('Wide', 'Int', ['case Many(1, ...more): 1', 'case _: 0']),
-      [5428],
-      ['Many(1, ...more)'],
-    ],
-    [
-      'an argument by position after one by name',
-      matching('Verdict', 'String', ['case Rejected(by: "a", r): r', 'case _: ""']),
-      [2050],
-      ['r'],
-    ],
-    [
-      'a second spread',
-      matching('Node', 'Array<Node>', ['case Node.Group(t, ...one, ...two): two', 'case _: []']),
-      [2071],
-      ['...two'],
-    ],
-    [
-      "an array pattern's second rest",
-      matching('Array<Int>', 'Array<Int>', ['case [t, ...one, ...two]: two', 'case _: []']),
-      [2071],
-      ['...two'],
-    ],
-    [
-      'a variant of an enum the matched union lacks, with its type arguments',
-      matching('Int | String', 'Int', ['case Opt.Some<Int>(n): n', 'case _: 0']),
-      [5422],
-      ['Opt.Some<Int>(n)'],
-    ],
-    [
-      'a struct named against an enum',
-      matching('Verdict', 'Int', [
-        'case Point(x, y): 1',
-        'case Approved: 2',
-        'case Rejected(by, r): 3',
-      ]),
-      [5426],
-      ['Point'],
-    ],
-  ])('%s', (_, text, codes, spanTexts) => {
-    expect(reported(text)).toEqual({ codes, spanTexts });
-  });
-
-  it('takes no argument the parser recovered for a field', () => {
-    const text = matching('Verdict', 'String', ['case Rejected(by, reason, +): by', 'case _: ""']);
-    expect(reported(text).codes.every((code) => code < 3000)).toBe(true);
-  });
-});
-
 describe("braces after a variant's name in a pattern", () => {
   const refusal = checkerDiagnostics.variantInBracesPattern.code;
-
-  it.each([
-    ['against its own enum', 'Opt<Int>', ['case Some{value}: value', 'case Nothing: 0']],
-    ['against a type that rules it out', 'Int', ['case Opt.Some{value}: value', 'case _: 0']],
-    ['against Never', 'Never', ['case Opt.Some{value}: value']],
-    [
-      'against a union of two instances',
-      'Opt<Int> | Opt<String>',
-      ['case Some{value}: 1', 'case _: 0'],
-    ],
-  ])('are refused %s (§11.3)', (_, subject, cases) => {
-    expect(reported(matching(subject, 'Int', cases)).codes).toContain(refusal);
-  });
 
   it('report nothing more, whatever they select, while a call pattern is told apart as a call', () => {
     const braced = matching('Opt<Int> | Opt<String>', 'Int', ['case Some{value}: 1', 'case _: 0']);
@@ -329,14 +264,5 @@ describe("braces after a variant's name in a pattern", () => {
     expect(telling.map(({ message }) => message)).toEqual([
       expect.stringContaining('Some<Int>(…)'),
     ]);
-  });
-
-  it('cover their variant only when their items only bind', () => {
-    const text = matching('Verdict', 'Int', [
-      'case Rejected{reason == "late"}: 1',
-      'case Rejected(by, reason): 2',
-      'case Approved: 0',
-    ]);
-    expect(reported(text).codes).toEqual([refusal]);
   });
 });

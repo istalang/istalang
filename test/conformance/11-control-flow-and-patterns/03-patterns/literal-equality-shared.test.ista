@@ -1,0 +1,68 @@
+# `==` and `!=` against a literal narrow as `is` and `is not` do (moved from
+# literal-equality-shared.spec.test.ts).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Circle { kind: "circle", r: Float }
+
+struct Rect { w: Float, kind: "rect" }
+
+struct Arc { h: Float, n: Int, kind: "arc" | "circle" }
+
+struct Frame { shape: Circle | Rect }
+
+type St = "a" | "b" | "c"
+
+shared struct Acc { id: Int, owner: String }
+
+shared struct Dev { model: String, id: Int }
+
+shared struct Tag { model: String, id: String }
+
+shared struct S1 { kind: "s1", a: Int }
+
+shared struct S2 { b: Int, kind: "s2" }
+
+fn f1(n: Int | Float) -> String:
+  if n == 1: `one ${n + 1}` else: `${n}`
+
+ista async fn runsF10F1() -> String:
+  `${f1(1.0)} ${f1(1)} ${f1(2.5)}`
+
+fn f2(x: Circle | Rect | Arc) -> String:
+  if x.kind == "rect": `r${x.w}` elif x.kind != "circle": "other" else: `c${x.kind}`
+
+ista async fn runsFRectW20() -> String:
+  `${f2(Rect{w: 2.0, kind: "rect"})} ${f2(Circle{kind: "circle", r: 3.0})} ${f2(Arc{h: 1.0, n: 0, kind: "circle"})}`
+
+fn f3(k: St) -> Int:
+  if k == "a": 1 elif k == "b": 2 else: 3
+
+ista async fn runsFFBFC() -> String:
+  `${f3("a")} ${f3("b")} ${f3("c")}`
+
+fn f4(h: Frame) -> Float:
+  if h.shape.kind == "circle": h.shape.r else: h.shape.w
+
+ista async fn runsFFrameShapeRectW() -> String:
+  `${f4(Frame{shape: Rect{w: 2.0, kind: "rect"}})}`
+
+@Suite{"literal-equality-shared"}
+fn suite() -> Array<Test>: [
+  test(
+    "runs `\${f(1.0)} \${f(1)} \${f(2.5)}`"
+    async fn(): assertEq(await runsF10F1(), "1.0 one 2 2.5")
+  )
+  test(
+    "runs `\${f(Rect{w: 2.0, kind: \"rect\"})} \${f(Circle{kind: \"circle\", r: 3.0})} \${f(Arc{h: 1.0, n: 0, kind: \"circle\"})}`"
+    async fn(): assertEq(await runsFRectW20(), "r2.0 ccircle ccircle")
+  )
+  test(
+    "runs `\${f(\"a\")} \${f(\"b\")} \${f(\"c\")}`"
+    async fn(): assertEq(await runsFFBFC(), "1 2 3")
+  )
+  test(
+    "runs `\${f(Frame{shape: Rect{w: 2.0, kind: \"rect\"}})}`"
+    async fn(): assertEq(await runsFFrameShapeRectW(), "2.0")
+  )
+]

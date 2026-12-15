@@ -1,0 +1,7 @@
+# The constants imported-constants.test.ista narrows from another module.
+
+const limit: Int? = 4
+
+const k: Int | String = "s"
+
+fn peek() -> Int: limit ?? 0

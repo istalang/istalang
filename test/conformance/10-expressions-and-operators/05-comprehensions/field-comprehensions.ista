@@ -1,0 +1,41 @@
+# A struct comprehension; an array comprehension over fields; elements holding keys (moved from
+# comprehensions.test.ts).
+
+struct Defaults { retries: Int, region: String }
+
+# refuses elements that agree on no type, with nothing expected
+struct Mixed { s: String, n: Int }
+
+fn refusesElementsThatAgreeNoType(m: Mixed) -> Int:
+  const xs = [for _, v in ...m: v]
+  #~^ 5301 `v`
+  xs.length()
+
+# refuses fields given twice, unknown or missing, and fields not all known without a type
+struct Other { a: Int }
+
+fn noExpected<S: {}>(s: S):
+  const out = struct{for k, v in ...s: [k]: v}
+  #~^ 5167 `k`
+  _ = out
+
+fn twice(d: Defaults) -> Defaults:
+  Defaults{retries: 1, for k, v in ...d: [k]: v}
+  #~^ 5015 `k`
+
+fn unknown(o: Other) -> Defaults:
+  Defaults{for k, v in ...o: [k]: v}
+  #~^ 5014 `Defaults` #~^ 5014 `Defaults` #~^ 5013 `k`
+
+fn other<S: {}>(s: S) -> { [F in keyof(S)]: S[F] }:
+  struct{extra: 1, for k, v in ...s: [k]: v}
+  #~^ 5013 `extra`
+
+fn fewer<S: { title: String }>(s: S) -> { [F in keyof(S)]: S[F] }:
+  struct{for k, v in ...s: [k]: v, title: s.title}
+  #~^ 5015 `k` #~^ 2032 `title: s.title`
+
+# refuses brackets naming anything but its key
+fn wrongKey(d: Defaults) -> Defaults:
+  Defaults{for k, v in ...d: [v]: v}
+  #~^ 2033 `v`

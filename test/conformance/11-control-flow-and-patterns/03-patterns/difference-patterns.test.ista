@@ -1,0 +1,42 @@
+# A difference matched and taken apart (Rule 6) (moved from difference-patterns.test.ts).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn sum(d: (Int, Int) - (0, 0)) -> Int:
+  match d:
+    case (a, b): a + b
+
+fn spread(d: (Int, Int) - (0, 0)) -> Int:
+  const (a, b) = d
+  a * b
+
+fn both(x: Int) -> Int:
+  const two: 2 = 2
+  sum((x, two)) + spread((x, two))
+
+ista async fn takenApartTupleStructPatternLeft() -> Int:
+  both(3)
+
+fn f(d: (Bool, Bool) - (true, true)) -> Int:
+  match d:
+    case (false, _): 1
+    case (true, false): 2
+
+fn g(a: Bool) -> Int:
+  const no: false = false
+  f((a, no)) * 10 + f((no, a))
+
+ista async fn needsNoCaseValuesRightSide() -> Int:
+  g(true)
+
+@Suite{"difference-patterns"}
+fn suite() -> Array<Test>: [
+  test(
+    "is taken apart by a tuple or struct pattern as its left side (B158)"
+    async fn(): assertEq(await takenApartTupleStructPatternLeft(), 11)
+  )
+  test(
+    "needs no case for the values its right side takes out (B158, §11.4)"
+    async fn(): assertEq(await needsNoCaseValuesRightSide(), 21)
+  )
+]

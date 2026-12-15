@@ -1,0 +1,264 @@
+# A field loop; field loops run at run time (moved from field-loops.test.ts).
+
+import * as runtime from '/std/runtime'
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Misordered { z: Int, a: Int, m: Int }
+
+trait FormNode:
+  type Data
+  fn validate(self: Self, data: Self.Data) -> Array<String>
+
+struct Field<T>:
+  value: T?
+  type Data = T
+
+fn validate<T>(self: Field<T>, data: T) -> Array<String>:
+  if self.value == none: ["missing"] else: []
+
+struct Group<S: { [_]: FormNode }>:
+  fields: S
+  type Data = { [F in keyof(S)]: S[F].Data }
+
+fn validate<S: { [_]: FormNode }>(self: Group<S>, data: Group<S>.Data) -> Array<String>:
+  let errors: Array<String> = []
+  for field, node in ...self.fields:
+    errors = [...errors, ...node.validate(data[field]).map(fn e: `${field}: ${e}`)]
+  errors
+
+fn total<S: {[_]: Int}>(self: S) -> Int:
+  let n = 0
+  for _, v in ...self:
+    if v < 0: continue
+    if v == 99: break
+    n = n + v
+  n
+
+ista async fn visitsEveryStructSFieldsName() -> String:
+  let order: Array<String> = []
+  for k, v in ...Misordered{z: 1, a: 2, m: 3}:
+    order.push(`${k}=${v}`)
+  order.join(",")
+
+ista async fn visitsEveryStructSFieldsName2() -> String:
+  let order: Array<String> = []
+  for k, v in ...struct{z: 1, a: 2, m: 3}:
+    order.push(`${k}=${v}`)
+  order.join(",")
+
+struct Mixed { s: String, n: Int }
+
+fn show(x: Int) -> String: `int ${x}`
+
+fn show(x: String) -> String: `str ${x}`
+
+ista async fn checksBodyOncePerFieldEach() -> String:
+  let out = ""
+  for k, v in ...Mixed{s: "a", n: 1}:
+    out = `${out}${k}:${show(v)};`
+  out
+
+fn names<S: { title: String, [_]: FormNode }>(form: S) -> Array<String>:
+  let out: Array<String> = []
+  for k, _ in ...form:
+    out.push(k)
+  out
+
+ista async fn runsOverConstrainedTypeParameterNamed() -> String:
+  const form = struct{title: "t", z: Field<Int>{value: 1}, a: Field<String>{value: "x"}}
+  const group = Group{fields: struct{qty: Field<Int>{value: 3}, country: Field<String>{value: none}}}
+  `${names(form).join(",")}|${group.validate(struct{country: "x", qty: 1}).join(",")}`
+
+fn tags<S: { title: String, [_]: FormNode }>(form: S) -> Array<String>:
+  let out: Array<String> = []
+  for k, _ in ...form:
+    match k:
+      case "title": out.push("T")
+      case "region": out.push("R")
+      case _: out.push(k)
+    if k == "a": out.push("=a")
+  out
+
+ista async fn matchesKeyLiteralPatternsEveryPass() -> String:
+  const form = struct{title: "t", region: Field<String>{value: "eu"}, a: Field<Int>{value: 1}}
+  tags(form).join(",")
+
+struct Empty
+
+shared struct SharedPair { b: Int, a: Int }
+
+ista async fn runsOverNoFieldEmptyStruct() -> String:
+  let count: Int = 0
+  for _, _ in ...Empty:
+    count += 1
+  const pair = new SharedPair{b: 2, a: 1}
+  let shared: Array<String> = []
+  for k, v in ...*pair:
+    shared.push(`${k}=${v}`)
+  `${count}|${shared.join(",")}`
+
+struct Pairs { c: (Int, String), b: (Int, String), a: (Int, String) }
+
+ista async fn loopBreakContinueLabelsAwaitDestructured() -> String:
+  const pairs = Pairs{c: (3, "three"), b: (2, "two"), a: (1, "one")}
+  let seen: Array<String> = []
+  outer: for k, (number, name) in ...pairs:
+    await runtime.commit()
+    for _, _ in ...pairs:
+      if k == "a": continue outer
+      if k == "c": break outer
+      seen.push(`${k}:${number}:${name}`)
+      break
+  seen.join(",")
+
+struct Pair { b: String, a: Int }
+
+ista async fn makesLambdaPerPassCapturingThat() -> String:
+  let made: Array<fn() -> String> = []
+  for k, v in ...Pair{b: "x", a: 1}:
+    made.push(fn(): `${k}=${v}`)
+  [for each in made: each()].join(",")
+
+struct Counts { b: Int, a: Int }
+
+fn doubled<S: { [_]: exactly Int }>(s: S) -> S:
+  let out = s
+  for k, v in ...s:
+    out[k] = v * 2
+  out
+
+ista async fn hasSingleKeyYKeyReads() -> String:
+  let counts = Counts{b: 2, a: 1}
+  for k, _ in ...counts:
+    counts[k] += 10
+  const twice = doubled(counts)
+  `${counts.a},${counts.b}|${twice.a},${twice.b}`
+
+struct P { b: Int, a: Int }
+
+ista async fn comparesMatchesKeyWithAnyField() -> String:
+  let out = ""
+  for k, v in ...P{b: 2, a: 1}:
+    const tag = match k:
+      case "a": "first"
+      case "b": "second"
+    out = `${out}${tag}${if k == "b": "!" else: ""};`
+  out
+
+ista async fn runsEveryPassOneFieldMany() -> Array<Int>:
+  [total(struct{x: 1, y: -5, z: 3}), total(struct{x: 1, y: 99, z: 3}), total(struct{x: 4})]
+
+ista async fn runsNoPassOverStructNo() -> Int:
+  total(struct{})
+
+fn find<S: {[_]: Int}>(self: S, wanted: Int) -> String:
+  for k, v in ...self:
+    if v == wanted: return k
+  "none"
+
+ista async fn returnsFromPassEachPassOwn() -> Array<String>:
+  [find(struct{a: 1, b: 2, c: 3}, 2), find(struct{p: 5, q: 6}, 7)]
+
+struct Bad { at: Int }
+
+fn checked(v: Int) -> Result<Int, Bad>: if v < 0: Err(Bad{at: v}) else: Ok(v)
+
+fn sum<S: {[_]: Int}>(self: S) -> Result<Int, Bad>:
+  let n = 0
+  for _, v in ...self:
+    n = n + checked(v)?
+  Ok(n)
+
+fn shown(r: Result<Int, Bad>) -> String:
+  match r:
+    case Ok(n): `ok ${n}`
+    case Err(bad): `bad ${bad.at}`
+
+ista async fn leavesPassEarly() -> Array<String>:
+  [shown(sum(struct{a: 1, b: 2})), shown(sum(struct{a: 1, b: -2, c: 3}))]
+
+fn products<S: {[_]: Int}>(self: S) -> Int:
+  let n = 0
+  for _, a in ...self:
+    for _, b in ...self:
+      n = n + a * b
+  n
+
+ista async fn runsLoopNestedAnother() -> Array<Int>:
+  [products(struct{x: 1, y: 2}), products(struct{x: 1, y: 2, z: 3})]
+
+fn bumped<S: {[_]: Int}>(self: S) -> {[F in keyof(S)]: Int}:
+  struct{for f, v in ...self: [f]: v + 1}
+
+ista async fn buildsComprehensionEachPassStoringField() -> Array<Int>:
+  const a = bumped(struct{x: 1, y: 2})
+  const b = bumped(struct{p: 10, q: 20, r: 30})
+  [a.x, a.y, b.p, b.q, b.r]
+
+@Suite{"field-loop-rules"}
+fn suite() -> Array<Test>: [
+  test(
+    "visits every struct's fields in name order, a declaration's and a shape's"
+    async fn(): assertEq(await visitsEveryStructSFieldsName(), "a=2,m=3,z=1")
+  )
+  test(
+    "visits every struct's fields in name order, a declaration's and a shape's (2)"
+    async fn(): assertEq(await visitsEveryStructSFieldsName2(), "a=2,m=3,z=1")
+  )
+  test(
+    "checks its body once per field, each pass choosing that field's overload"
+    async fn(): assertEq(await checksBodyOncePerFieldEach(), "n:int 1;s:str a;")
+  )
+  test(
+    "runs over a constrained type parameter: its named entries, then the others"
+    async fn(): assertEq(await runsOverConstrainedTypeParameterNamed(), "a,title,z|country: missing")
+  )
+  test(
+    "matches its key by literal patterns in every pass, the others pass too"
+    async fn(): assertEq(await matchesKeyLiteralPatternsEveryPass(), "a,=a,R,T")
+  )
+  test(
+    "runs over no field of an empty struct, and over the value behind a shared struct"
+    async fn(): assertEq(await runsOverNoFieldEmptyStruct(), "0|a=1,b=2")
+  )
+  test(
+    "is a loop: break, continue, labels, await and a destructured value"
+    async fn(): assertEq(await loopBreakContinueLabelsAwaitDestructured(), "b:2:two")
+  )
+  test(
+    "makes a lambda per pass, capturing that pass key and value"
+    async fn(): assertEq(await makesLambdaPerPassCapturingThat(), "a=1,b=x")
+  )
+  test(
+    "has a single key: y[key] reads and writes the field it names in y's type"
+    async fn(): assertEq(await hasSingleKeyYKeyReads(), "11,12|22,24")
+  )
+  test(
+    "compares and matches its key with any field's name, warning of a case no pass reaches"
+    async fn(): assertEq(await comparesMatchesKeyWithAnyField(), "first;second!;")
+  )
+  test(
+    "runs every pass, one field or many, through `continue` and `break`"
+    async fn(): assertEq(await runsEveryPassOneFieldMany(), [4, 1, 4])
+  )
+  test(
+    "runs no pass over a struct of no fields"
+    async fn(): assertEq(await runsNoPassOverStructNo(), 0)
+  )
+  test(
+    "returns from a pass, each pass its own field name"
+    async fn(): assertEq(await returnsFromPassEachPassOwn(), ["b", "none"])
+  )
+  test(
+    "leaves a pass early by `?`"
+    async fn(): assertEq(await leavesPassEarly(), ["ok 3", "bad -2"])
+  )
+  test(
+    "runs a loop nested in another"
+    async fn(): assertEq(await runsLoopNestedAnother(), [9, 36])
+  )
+  test(
+    "builds a comprehension, each pass storing its field"
+    async fn(): assertEq(await buildsComprehensionEachPassStoringField(), [2, 3, 11, 21, 31])
+  )
+]

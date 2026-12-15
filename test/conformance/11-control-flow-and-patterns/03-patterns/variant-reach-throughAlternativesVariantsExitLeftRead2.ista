@@ -1,0 +1,20 @@
+#@ outcome: "o h - x"
+# variants tests left sharing a field of one type read it > through alternatives, or the variants
+# an exit left, read through the one held (moved from variant-reach.test.ts).
+
+enum Ticket:
+  Open(owner: String, since: Int)
+  Held(owner: String, why: String)
+  Closed(since: String)
+fn ownerOf(t: Ticket) -> String:
+  match t:
+    case Open(...) | Held(...): t.owner
+    case _: "-"
+fn left(t: Ticket) -> String:
+  if t is Closed(...): return "-"
+  t.owner
+
+import * as runtime from '/std/runtime'
+live async fn main() -> String: await runtime.run(runtime.id()) _main()
+ista async fn _main() -> String:
+  `${ownerOf(Open(owner: "o", since: 1))} ${ownerOf(Held(owner: "h", why: "w"))} ${ownerOf(Closed(since: "s"))} ${left(Held(owner: "x", why: "y"))}`

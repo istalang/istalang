@@ -1,0 +1,17 @@
+# Checking reports (moved from check.test.ts).
+
+# arguments no overload takes
+fn argumentsNoOverloadTakes(a: Int): a
+
+fn argumentsNoOverloadTakes(a: String): a
+
+fn g1(): argumentsNoOverloadTakes(true)
+#~^ 5002 `argumentsNoOverloadTakes(true)`
+
+# arguments several overloads take
+fn argumentsSeveralOverloadsTake(a: Int): a
+
+fn argumentsSeveralOverloadsTake(a: String): a
+
+fn g2(): argumentsSeveralOverloadsTake(panic("x"))
+#~^ 5003 `argumentsSeveralOverloadsTake(panic("x"))`

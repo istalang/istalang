@@ -1,0 +1,3 @@
+# The enum imported-variant-facts.test.ista proves a variant of.
+
+enum Decision { Approved, Rejected(by: String) }

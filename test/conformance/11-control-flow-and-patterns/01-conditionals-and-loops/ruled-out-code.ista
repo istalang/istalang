@@ -1,0 +1,199 @@
+# == between two types of one value each, the same one (Q94); a condition decided by types; a loop
+# over a struct with no fields; a member parameter compared with a literal no member is; a value
+# of type Never (moved from ruled-out-code.test.ts).
+
+struct Empty
+
+struct Mixed { count: Int, name: String, size: Int }
+
+struct Marker
+
+# checks its body once, so a mistake independent of the field is reported
+fn checksBodyOnceSoMistakeIndependent(e: Empty) -> Int:
+  for k, v in ...e:
+    missing(1)
+    #~^ 5103 `missing(1)`
+  0
+
+fn checksBodyOnceSoMistakeIndependent2(e: Empty) -> Int:
+  const total = 0
+  for _, v in ...e:
+    total = v
+    #~^ 5008 `total`
+  total
+
+fn twice(n: Int) -> Int: n * 2
+
+fn checksBodyOnceSoMistakeIndependent3(e: Empty) -> Array<Int>:
+  [for k, _ in ...e: twice("k")]
+  #~^ 5002 `twice("k")` #~^ 5001 `"k"`
+
+# accepts a body that fits any field, reads members of its value, and runs nothing
+trait Named:
+  fn name(self: Self) -> String
+
+fn acceptsBodyThatFitsAnyField() -> ():
+  let seen: Array<String> = []
+  for k, v in ...Empty:
+    seen.push(`${k}:${v.name()}:${v.label}`)
+  const keys = [for k, v in ...Empty: `${k}${v.size()}`]
+  const copy: {} = struct{for k, v in ...Empty: [k]: v.inner}
+  `${seen.length()}|${keys.length()}`
+  ()
+
+# is operated on silently, and the code compiles and runs up to it
+struct P { x: Int }
+
+fn stopped(flag: Bool) -> String:
+  if flag:
+    const n = panic("stop")
+    const sum = n.x + n.size() + -n
+    const text = `${n}${n[0]}${n.0}${n ?? 1}`
+    _ = n.y?.z
+    for k, v in ...n:
+      _ = `${k}${v.y}`
+    const label = match n:
+      case "a": "a"
+      case P{x}: `${x}`
+      case _: "other"
+    return `${sum}${text}${label}${n == "b"}${n < 3}${n is Int}`
+  "ran"
+
+# still reports what doesn't depend on it, and decides no condition
+fn stillReportsWhatDoesnTDepend(e: Empty) -> Int:
+  let total = 0
+  for k, v in ...e:
+    if k == "a":
+      total += v
+    missing(v)
+    #~^ 5103 `missing(v)`
+  total
+
+# rules out a field loop pass's branch, so each field's code is checked where it runs
+fn rulesOutFieldLoopPassS() -> String:
+  const m = Mixed{count: 2, name: "x", size: 5}
+  let total = 0
+  let names: Array<String> = []
+  for k, v in ...m:
+    if k == "count" or k == "size":
+      total += v
+    elif k == "name":
+      names = [...names, v]
+  let seen = ""
+  for k, v in ...m:
+    match k:
+      case "name": seen = `${seen}${v.length()}`
+      case _: seen = `${seen}+`
+  `${total}|${names.join(",")}|${seen}`
+
+# is warned of where it rules out code everywhere, and outside a loop too
+fn warnedWhereRulesOutCodeEverywhere(m: Mixed) -> Int:
+  let total = 0
+  #~^ 5009 `total`
+  for k, v in ...m:
+    if k == "missing":
+    #~^ 5421 `k == "missing"`
+      total += v
+  const k: "x" = "x"
+  if k == "y":
+  #~^ 5421 `k == "y"`
+    total = "ill-typed"
+  total
+
+# leaves a case it rules out out of what the cases cover
+fn leavesCaseRulesOutOutWhat(x: "a" | "b") -> Int:
+  match x:
+    case "c": 1
+    #~^ 5422 `"c"`
+    case _: 2
+
+# is decided false over the others' key for a name the constraint lists
+fn sizes<S: { title: String, [_]: Int }>(s: S) -> Int:
+  let total = 0
+  for k, v in ...s:
+    if k != "title":
+      total += v
+  total
+
+struct Doc { title: String, pages: Int, notes: Int }
+
+# compares, always unequal, and a case of it is ruled out
+fn typo<K in "a" | "b">(k: K) -> String:
+  match k:
+    case "c": k.missing()
+    #~^ 5422 `"c"`
+    case _: "other"
+
+fn typoEquals<K in "a" | "b">(k: K) -> Bool:
+  k == "c"
+  #~^ 5421 `k == "c"`
+
+# is always true for products naming one declaration twice
+struct Two { a: Marker, b: Marker }
+
+struct Box<T> { v: T }
+
+fn pairs12(a: (Marker, Marker), b: (Marker, Marker)) -> Bool: a == b
+#~^ 5421 `a == b`
+
+fn twos(a: Two, b: Two) -> Bool: a == b
+#~^ 5421 `a == b`
+
+fn boxes(a: (Box<Marker>, Box<None>), b: (Box<Marker>, Box<None>)) -> Bool: a == b
+#~^ 5421 `a == b`
+
+fn nested(a: Box<Box<Unit>>, b: Box<Box<Unit>>) -> Bool: a == b
+#~^ 5421 `a == b`
+
+# is always true for a struct, a shape and an enum of one variant whose parts each hold one
+struct W { u: Unit }
+
+struct Tagged { kind: "a" }
+
+enum One { A }
+
+struct Chain { next: Chain? }
+
+fn ws(a: W, b: W) -> Bool: a == b
+#~^ 5421 `a == b`
+
+fn tags13(a: Tagged, b: Tagged) -> Bool: a == b
+#~^ 5421 `a == b`
+
+fn ones(a: One, b: One) -> Bool: a == b
+#~^ 5421 `a == b`
+
+fn shapes(a: { kind: "a" }, b: { kind: "a" }) -> Bool: a == b
+#~^ 5421 `a == b`
+
+fn chains(a: Chain, b: Chain) -> Bool: a == b
+
+# is always true for a struct with no field, Unit and a tuple of literals, never a shared struct
+shared struct Cell
+
+fn markers(a: Marker, b: Marker) -> Bool: a == b
+#~^ 5421 `a == b`
+
+fn units(a: Unit, b: Unit) -> Bool: a == b
+#~^ 5421 `a == b`
+
+fn pairs14(a: (1, "x"), b: (1, "x")) -> Bool: a == b
+#~^ 5421 `a == b`
+
+fn cells(a: Cell, b: Cell) -> Bool: a == b
+
+# is always true for products of them and a generic struct with no field, never with a type
+# parameter or a handle
+struct Tag<T>
+
+extern struct Handle
+
+fn products(a: (Marker, None, ()), b: (Marker, None, ())) -> Int: if a == b: 1 else: 2
+#~^ 5421 `a == b`
+
+fn tags15<T>(a: Tag<T>, b: Tag<T>) -> Bool: a != b
+#~^ 5421 `a != b`
+
+fn held<T>(a: (T, Marker), b: (T, Marker)) -> Bool: a == b
+
+fn handles(a: Handle, b: Handle) -> Bool: a == b

@@ -67,10 +67,6 @@ describe('field loops run at run time', () => {
     });
   });
 
-  it('runs no pass over a struct of no fields', async () => {
-    expect(await mainGives('Int', 'total(struct{})', sums)).toBe(0);
-  });
-
   it('returns from a pass, each pass its own field name', async () => {
     const declarations = lines(
       'fn find<S: {[_]: Int}>(self: S, wanted: Int) -> String:',

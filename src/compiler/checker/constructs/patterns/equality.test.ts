@@ -12,57 +12,11 @@ import { compiledEncoded } from '../../../compile.test-kit.ts';
 import { reported } from '../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 
-const { decidedCondition, operatorTypes } = checkerDiagnostics;
+const { decidedCondition } = checkerDiagnostics;
 
 /** The codes reported for `comparison` between the parameters of a function generic over `T`. */
-function comparing(comparison: string): readonly number[] {
-  const parameters = [
-    's: "draft" | "sent"',
-    'name: String',
-    'u: Int | String',
-    'v: Int | Bool',
-    'w: Int',
-    'one: "a"',
-    't: T',
-    'n: Never',
-    'z: None',
-  ].join(', ');
-  return reported(`fn f<T>(${parameters}) -> Bool: ${comparison}`).codes;
-}
-
-describe('== with a union on a side', () => {
-  it.each([
-    ['s == name', []],
-    ['name != s', []],
-    ['u == 1', []],
-    ['w == u', []],
-    ['u == none', [decidedCondition.code]],
-    ['u == true', [decidedCondition.code]],
-    ['u == v', [operatorTypes.code]],
-  ])('%s reports %j', (comparison, codes) => {
-    expect(comparing(comparison)).toEqual(codes);
-  });
-});
 
 describe('== between unrelated types', () => {
-  it.each([
-    ['t == 5', []],
-    ['5 != t', []],
-    ['t == none', []],
-    ['t == "a"', []],
-    ['t == one', []],
-    ['w == "a"', [decidedCondition.code]],
-    ['one == w', [decidedCondition.code]],
-    ['n == 5', []],
-    ['t == w', [operatorTypes.code]],
-    ['name == w', [operatorTypes.code]],
-    ['t == 1.5', [operatorTypes.code]],
-    ['w == z', [decidedCondition.code]],
-    ['z != t', []],
-  ])('%s reports %j', (comparison, codes) => {
-    expect(comparing(comparison)).toEqual(codes);
-  });
-
   it('runs where one side is a literal its types leave undecided, per instantiation', async () => {
     const source = [
       'struct Doc { n: Int }',
@@ -126,18 +80,6 @@ describe('== between unrelated types', () => {
 });
 
 describe('== between unrelated types in a chain (§10.2: each link checked as written alone)', () => {
-  it.each([
-    ['t == 5 == w', []],
-    // The first link narrows `t` to `5` (proposal 22 decision 37), deciding the second.
-    ['5 == t == 5', [decidedCondition.code]],
-    ['w == 5 == t', []],
-    ['name == "a" == w', [decidedCondition.code]],
-    ['w == none == name', [decidedCondition.code, decidedCondition.code]],
-    ['t == w == 5', [operatorTypes.code]],
-  ])('%s reports %j', (comparison, codes) => {
-    expect(comparing(comparison)).toEqual(codes);
-  });
-
   it('runs each link per instantiation, a literal read in two links included', async () => {
     const source = [
       'fn five<T>(t: T, w: Int) -> Bool: t == 5 == w',

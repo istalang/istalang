@@ -1,0 +1,115 @@
+# A type parameter heading a case (moved from type-parameter-cases.test.ts).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+trait Shows:
+  fn show(self: Self) -> String
+
+struct P { x: Int }
+
+fn show(self: P) -> String: "p"
+
+fn show(self: Int) -> String: "i"
+
+fn first<T>(x: T | Int) -> Int:
+  match x:
+    case T: 1
+    case Int: 2
+
+fn last<T>(x: T | Int) -> Int:
+  match x:
+    case Int: 2
+    case T: 1
+
+fn inside<T>(v: any(Shows)) -> Int:
+  match v:
+    case T: 1
+    case _: 2
+
+fn met<T, U>(x: U) -> Int:
+  match x:
+    case T: 1
+    case _: 2
+
+fn tested<T>(x: Int) -> Bool: x is T
+
+fn maybe<T>(x: T?) -> Int:
+  match x:
+    case T: 1
+    case none: 2
+
+ista async fn testsEachSubjectTypeInstantiationGives() -> String:
+  `${first<Int>(3)}|${first<String>("a")}|${first<String>(3)}|${last<Int>(3)}|${last<String>("a")}|${inside<Int>(1)}|${inside<P>(1)}|${inside<String>(1)}|${inside<P>(P{x: 1})}|${inside<any(Shows)>(1)}|${met<Int, Int>(1)}|${met<String, Int>(1)}|${met<Int, Int | String>("a")}|${tested<Int>(3)}|${tested<String>(3)}|${maybe<Int>(none)}|${maybe<Int>(1)}|${maybe<Int?>(none)}`
+
+trait Takes<T> { fn take(self: Self, t: T) -> Int }
+
+fn take(self: Int, t: Int) -> Int: t
+
+fn take(self: String, t: String) -> Int: 7
+
+fn kind<T>(x: Int | Bool, t: T) -> String:
+  match x:
+    case any(Takes<T>) as v: `${v.take(t)}`
+    case Int: "int"
+    case Bool: "bool"
+
+fn either<T>(x: Int | String, t: T) -> String:
+  match x:
+    case any(Takes<T>) as v: `t${v.take(t)}`
+    case _: "n"
+
+fn held<T>(x: Int) -> Bool: x is any(Takes<T>)
+
+ista async fn headsAnyXPatternWhoseTraits() -> String:
+  `${kind(1, 5)}|${kind(1, "s")}|${kind(true, 5)}|${either("a", "s")}|${either("a", 3)}|${held<Int>(1)}|${held<Bool>(1)}`
+
+fn rest<T>(x: (T | Int) - T) -> Int:
+  match x:
+    case Int as i: i
+
+fn other<T>(x: Int - T) -> Int: 1
+
+ista async fn takenOutDifferencePatternTests4() -> String:
+  `${rest<String>(3)}|${other<String>(2)}`
+
+struct Box<V> { v: V }
+
+fn h<T>(x: any(Shows) - T) -> Int: 1
+
+fn g<T>(x: any(Shows) - T, y: T) -> Int: 2
+
+fn m<T>(x: Box<Int | Bool>? - T) -> Int: 3
+
+ista async fn takenOutDifferenceWhateverTypeInstantiation() -> String:
+  `${h<Box<Int>>(3)}|${g(3, Box{v: 1})}|${m<Box<Int | String>>(none)}`
+
+fn o<T>(x: Int - T) -> Int: 1
+
+fn p<T>(x: T, y: Int - T) -> Int: 2
+
+ista async fn infersTypeParameterDifferenceTakesOut() -> Int:
+  p("a", 2)
+
+@Suite{"type-parameter-cases"}
+fn suite() -> Array<Test>: [
+  test(
+    "tests each subject for the type its instantiation gives the parameter"
+    async fn(): assertEq(await testsEachSubjectTypeInstantiationGives(), "1|1|2|2|1|1|2|2|1|1|1|2|2|true|false|2|1|1")
+  )
+  test(
+    "heads an any(X) pattern whose traits name it, tested per instantiation (B172)"
+    async fn(): assertEq(await headsAnyXPatternWhoseTraits(), "5|int|bool|t7|n|true|false")
+  )
+  test(
+    "is taken out by a difference as a pattern tests it (§4.2)"
+    async fn(): assertEq(await takenOutDifferencePatternTests4(), "3|1")
+  )
+  test(
+    "is taken out by a difference whatever type an instantiation or inference gives it"
+    async fn(): assertEq(await takenOutDifferenceWhateverTypeInstantiation(), "1|2|3")
+  )
+  test(
+    "infers a type parameter a difference takes out only where another argument gives it"
+    async fn(): assertEq(await infersTypeParameterDifferenceTakesOut(), 2)
+  )
+]

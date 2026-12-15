@@ -1,0 +1,296 @@
+# ; a test runs as the match taking its value apart; reports; where a test holds and where it
+# fails (moved from narrowing.test.ts).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+const a: Int? = 1
+
+const b: Int? = 2
+
+const limit: Int? = 4
+
+fn f1(x: Int?) -> String:
+  if x is not None: `${x + 1}` else: "none"
+
+ista async fn optional() -> String:
+  f1(5) + f1(none)
+
+fn f2(x: Int?) -> String:
+  match x:
+    case None: "none"
+    case v: `${v + 1}`
+
+ista async fn optional2() -> String:
+  f2(5) + f2(none)
+
+fn f3(x: Int | String) -> String:
+  if x is 1: "one" else: `${x}`
+
+ista async fn literal() -> String:
+  f3(1) + f3(2) + f3("s")
+
+fn f4(x: Int | String) -> String:
+  match x:
+    case 1: "one"
+    case v: `${v}`
+
+ista async fn literal2() -> String:
+  f4(1) + f4(2) + f4("s")
+
+fn f5(x: Int | String) -> String:
+  if x is Int: `${x + 1}` else: x
+
+ista async fn union() -> String:
+  f5(1) + f5("s")
+
+fn f6(x: Int | String) -> String:
+  match x:
+    case Int as n: `${n + 1}`
+    case s: s
+
+ista async fn union2() -> String:
+  f6(1) + f6("s")
+
+fn f7(x: any(Stringable)) -> String:
+  if x is Int: `${x + 1}` else: x.toString()
+
+ista async fn traitObject() -> String:
+  f7(1) + f7("s")
+
+fn f8(x: any(Stringable)) -> String:
+  match x:
+    case Int as n: `${n + 1}`
+    case s: s.toString()
+
+ista async fn traitObject2() -> String:
+  f8(1) + f8("s")
+
+fn f9<T>(x: T) -> String:
+  if x is Int: `${x + 1}` else: "other"
+
+ista async fn genericInstanceEmptyingMeet() -> String:
+  f9(1) + f9("s")
+
+fn f10<T>(x: T) -> String:
+  match x:
+    case Int as n: `${n + 1}`
+    case _: "other"
+
+ista async fn genericInstanceEmptyingMeet2() -> String:
+  f10(1) + f10("s")
+
+ista async fn noneCase() -> String:
+  const x: Int? = 5
+  if x != none: `${x + 1}` else: "n"
+
+ista async fn noneCase2() -> String:
+  const x: Int? = 5
+  if none != x: `${x + 1}` else: "n"
+
+ista async fn elseNone() -> String:
+  const x: Int? = 5
+  if x == none: "n" else: `${x + 1}`
+
+ista async fn constantNone() -> String:
+  const x: Int? = 5
+  const empty: None = none
+  if x == empty: "n" else: `${x + 1}`
+
+ista async fn notCase() -> String:
+  const x: Int? = 5
+  if not (x is None): `${x + 1}` else: "n"
+
+ista async fn rightSide() -> String:
+  const x: Int? = 5
+  const big = x != none and x > 3
+  `${big}`
+
+ista async fn rightSide2() -> String:
+  const x: Int? = 5
+  const small = x == none or x < 3
+  `${small}`
+
+ista async fn chainedComparison() -> String:
+  const x: Int? = 5
+  if none != x < 9: `${x + 1}` else: "n"
+
+ista async fn holdingFailingBothNamesPresent() -> String:
+  if a != none and b != none: `${a + b}` else: "n"
+
+ista async fn holdingFailingBothNamesPresent2() -> String:
+  if a == none or b == none: "n" else: `${a + b}`
+
+fn f21(x: Int | String | Bool) -> String:
+  if x is Int: `${x + 1}` elif x is String: x else: `${not x}`
+
+ista async fn eachLaterElifElseReadWhat() -> String:
+  f21(1) + f21("s") + f21(true)
+
+fn next() -> Int?: 2
+
+ista async fn narrowsChainedComparisonOperandComputedOnce() -> String:
+  if none != next() < 3: "small" else: "n"
+
+ista async fn readsModuleConstantNarrowedWhereTested() -> String:
+  `${limit ?? 0}` + (if limit != none: `${limit + 1}` else: "n")
+
+ista async fn readsModuleConstantNarrowedWhereTested2() -> String:
+  (if limit != none: `${limit + 1}` else: "n") + `${limit ?? 0}`
+
+ista async fn keepsNameTestedNotNameShadowing() -> String:
+  const x: Int? = 5
+  if x != none:
+    const x = "s"
+    x
+  else: "n"
+
+fn twice(f: fn() -> Int) -> Int: f() + f()
+
+fn inc(n: Int) -> Int: n + 1
+
+ista async fn reachesLambdaBlockDeferredCallWritten() -> String:
+  const x: Int? = 5
+  if x != none:
+    const f = fn() -> Int: x + 1
+    `${f()} ${[1, 2].map { it + x }.at(1) ?? 0} ${twice inc(x)}`
+  else: "n"
+
+fn holds(f: fn(Int) -> Bool) -> Bool: f(1)
+
+ista async fn reachesLambdaPostponedRightSideSettled() -> String:
+  const x: Int? = 5
+  if x != none and holds(fn(n): n < x): `${x + 1}` else: "n"
+
+struct P { a: Int?, b: Int? }
+
+fn show(p: P) -> String:
+  [for k, v in ...p: if v != none: `${k}=${v + 1}` else: `${k}=n`].join(",")
+
+ista async fn teachesEachPassFieldLoopOwn() -> String:
+  show(P{a: 1, b: none})
+
+fn f29(x: Int | String) -> String:
+  if x is Int: "a" elif x is String: "b" else: "c"
+
+ista async fn runsChainWhoseLastTestNarrowing() -> String:
+  f29(1) + f29("s")
+
+@Suite{"narrowing-tests"}
+fn suite() -> Array<Test>: [
+  test(
+    "an optional"
+    async fn(): assertEq(await optional(), "6none")
+  )
+  test(
+    "an optional (2)"
+    async fn(): assertEq(await optional2(), "6none")
+  )
+  test(
+    "a literal"
+    async fn(): assertEq(await literal(), "one2s")
+  )
+  test(
+    "a literal (2)"
+    async fn(): assertEq(await literal2(), "one2s")
+  )
+  test(
+    "a union"
+    async fn(): assertEq(await union(), "2s")
+  )
+  test(
+    "a union (2)"
+    async fn(): assertEq(await union2(), "2s")
+  )
+  test(
+    "a trait object"
+    async fn(): assertEq(await traitObject(), "2s")
+  )
+  test(
+    "a trait object (2)"
+    async fn(): assertEq(await traitObject2(), "2s")
+  )
+  test(
+    "a generic instance emptying the meet"
+    async fn(): assertEq(await genericInstanceEmptyingMeet(), "2other")
+  )
+  test(
+    "a generic instance emptying the meet (2)"
+    async fn(): assertEq(await genericInstanceEmptyingMeet2(), "2other")
+  )
+  test(
+    "!= none"
+    async fn(): assertEq(await noneCase(), "6")
+  )
+  test(
+    "none !="
+    async fn(): assertEq(await noneCase2(), "6")
+  )
+  test(
+    "the else of == none"
+    async fn(): assertEq(await elseNone(), "6")
+  )
+  test(
+    "== a constant of None"
+    async fn(): assertEq(await constantNone(), "6")
+  )
+  test(
+    "not"
+    async fn(): assertEq(await notCase(), "6")
+  )
+  test(
+    "the right side of and"
+    async fn(): assertEq(await rightSide(), "true")
+  )
+  test(
+    "the right side of or"
+    async fn(): assertEq(await rightSide2(), "false")
+  )
+  test(
+    "a chained comparison"
+    async fn(): assertEq(await chainedComparison(), "6")
+  )
+  test(
+    "and holding, or failing: both names present"
+    async fn(): assertEq(await holdingFailingBothNamesPresent(), "3")
+  )
+  test(
+    "and holding, or failing: both names present (2)"
+    async fn(): assertEq(await holdingFailingBothNamesPresent2(), "3")
+  )
+  test(
+    "each later elif and the else read what the tests before them leave"
+    async fn(): assertEq(await eachLaterElifElseReadWhat(), "2sfalse")
+  )
+  test(
+    "narrows a chained comparison operand computed once, held for its links"
+    async fn(): assertEq(await narrowsChainedComparisonOperandComputedOnce(), "small")
+  )
+  test(
+    "reads a module constant narrowed where tested, and as declared first"
+    async fn(): assertEq(await readsModuleConstantNarrowedWhereTested(), "45")
+  )
+  test(
+    "reads a module constant narrowed where tested, and narrowed first"
+    async fn(): assertEq(await readsModuleConstantNarrowedWhereTested2(), "54")
+  )
+  test(
+    "keeps to the name tested, not a name shadowing it"
+    async fn(): assertEq(await keepsNameTestedNotNameShadowing(), "s")
+  )
+  test(
+    "reaches a lambda, a block and a deferred call written where it holds"
+    async fn(): assertEq(await reachesLambdaBlockDeferredCallWritten(), "6 7 12")
+  )
+  test(
+    "reaches a lambda postponed in the right side of an and, settled after its condition"
+    async fn(): assertEq(await reachesLambdaPostponedRightSideSettled(), "6")
+  )
+  test(
+    "teaches each pass of a field loop its own outcome"
+    async fn(): assertEq(await teachesEachPassFieldLoopOwn(), "a=2,b=n")
+  )
+  test(
+    "runs a chain whose last test narrowing decides"
+    async fn(): assertEq(await runsChainWhoseLastTestNarrowing(), "ab")
+  )
+]

@@ -1,0 +1,34 @@
+# A keyed read (§10.2) (moved from keyed-reads.test.ts).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Ops:
+  greet: fn(String) -> String
+  map: fn(fn(String) -> Int) -> Int
+  run: fn(fn() -> String) -> String
+
+struct Client<S: {}>:
+  ops: S
+
+fn op_index<S: {}, K in keyof(S)>(self: Client<S>, key: K) -> S[K]:
+  self.ops[key]
+
+fn word() -> String: "ok"
+
+ista async fn callsFunctionPerKeyReadGives() -> String:
+  const c = Client{
+    ops: Ops{
+      greet: fn(who: String) -> String: `hi ${who}`,
+      map: fn(f: fn(String) -> Int) -> Int: f("Ada"),
+      run: fn(job: fn() -> String) -> String: job(),
+    },
+  }
+  `${c.greet("Ada")}|${c.map(fn s: s.length())}|${c.run word()}`
+
+@Suite{"keyed-reads"}
+fn suite() -> Array<Test>: [
+  test(
+    "calls the function a per-key read gives, with its own signature and as a short form"
+    async fn(): assertEq(await callsFunctionPerKeyReadGives(), "hi Ada|3|ok")
+  )
+]
