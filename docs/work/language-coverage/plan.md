@@ -42,7 +42,6 @@ Partitions follow spec chapters that share a subsystem. Every phase has its own 
 - **Middle states.** A middle state may fail tests that a later phase owns. The phase report names
   them. The task branch is green before the merge review.
 - **Lead checkpoints.**
-  - Before P1b starts, the lead measures the `npm test` baseline (`reports/p1b-baseline.md`).
   - After P1a and P1b merge, the lead measures `design.md` §2's per-test cost targets. A miss goes
     back to the phase that owns the cause.
 
@@ -95,8 +94,9 @@ This phase consolidates no helpers; P5 does.
 
 Acceptance:
 
-- `npm test` wall time is ≤ 50% of the baseline in `reports/p1b-baseline.md`. Same machine, idle,
-  run under the lock, before and after.
+- `npm test` CPU time (user + sys) and wall time are each ≤ 50% of the base commit's. Both are
+  measured back to back under the lock, base then branch, and recorded in the report. CPU time is
+  the primary measure, because the machine is shared and rarely idle.
 - Every test that passed before still passes.
 - The commute property holds as a fast-check property.
 - No kit checks the whole std.
