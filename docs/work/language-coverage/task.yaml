@@ -47,9 +47,13 @@ phases:
     worktree: own
   - id: p4a
     title: Run-level combinations
-    needs: [p2]
+    needs: [p2, p3c, p3e, p3h]
     worktree: own
   - id: p4b
     title: Checker-level equivalences
-    needs: [p2]
+    needs: [p2, p3a, p3d]
+    worktree: own
+  - id: p5
+    title: One run path
+    needs: [p3a, p3b, p3c, p3d, p3e, p3f, p3g, p3h, p3i, p4a, p4b]
     worktree: own
