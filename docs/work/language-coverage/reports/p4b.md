@@ -9,8 +9,9 @@ equivalence generation isn't sampled) and in slow's sweep subjects.
 - `spellings.ts` (new, beside the engine): sets generated from one body and its spellings, so the
   copies a set compares can't drift. `spelledSet` writes one function per head spelling.
   `instantiationSet` writes a generic function and its instance and calls it inferred, given and
-  instantiated; `notInferred` states why a set can't infer, each reason checked by forcing the
-  call. Functions are named for their set, so no two sets' functions meet.
+  instantiated; `notInferred` states why a set can't infer: each reason was checked once, by
+  forcing the call, when written; no test re-checks it, so a checker that later infers there leaves
+  the set without its inferred member silently (review r43 nit). Functions are named for their set, so no two sets' functions meet.
 - `instantiations.ts`, §8.1, every form of the checker's `Type` union, generic ≡ instantiated:
   primitive, nominal (struct, enum), anonymous struct, tuple, function, type parameter, `any`,
   literal, union (collapsed, optional, nested optional), meet, difference, associated type,
@@ -79,7 +80,9 @@ a first draft disagreed, the cause was the set, never the toolchain, each agains
 No set reproduces the open B170, B176, B185, B236, B243 or B262 as filed.
 
 QA: (pending recheck)
-REVIEW: r43 first round, "VERDICT: changes required": must-fix 1, one generator (`spelledSet`
+REVIEW: r43 recheck (778ab1db6): "APPROVE". Nit: `notInferred` is a stored claim nothing
+re-derives, so the report now says so.
+r43 first round, "VERDICT: changes required": must-fix 1, one generator (`spelledSet`
 local to one file, about 45 pairs copied by hand); 2, `verdicts.ts` by role and `forms.ts`'s sets
 in other categories' homes; 3, two sets for §6.4. Correctness: 1, `instanceRecursive` labelled
 inferred but given; 2, a probe alike in both members; 3, durations missing `h` and `d`; 4,
