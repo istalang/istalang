@@ -1,0 +1,20 @@
+# Parameter words (§6.1) stand once each before a parameter's name, pattern or function type item.
+# A misplaced or repeated one costs one diagnostic naming it: repeated (2143), on a parameter's
+# type, a grouped type or a rest parameter, which collects its arguments (2144), on a reference
+# (2145). `confined` modifies a function's head, never a lambda's (2046). The repeated words are
+# still read, so `x` is also never kept nor changed (5183, 5184).
+
+fn repeated<T>(mut esc mut x: T): ()
+#~^ 5183 `mut esc mut x: T` #~^ 5184 `mut esc mut x: T` #~^ 2143 `mut`
+fn onTheType<T>(x: mut T): ()
+#~^ 2144 `mut`
+type Grouped<T> = fn((esc T)) -> T
+#~^ 2144 `esc`
+fn onARest(mut ...xs: Array<Int>): ()
+#~^ 2144 `mut`
+fn onAReference<T>(mut x: &T): ()
+#~^ 2145 `mut`
+type ReferenceItem<T> = fn(esc &T)
+#~^ 2145 `esc`
+const confinedLambda = confined fn(x: Int): x
+#~^ 2046 `confined`
