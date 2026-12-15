@@ -1,8 +1,9 @@
 /**
  * What each instruction does to its registers' ownership (`effectOf`), read by the ownership
  * verifier (../validation/ownership.ts) and by every analysis over a code entry's paths
- * (../analysis/), whether it may panic, which a catch over it reads (codegen/unwinding.ts), and
- * whether it is pure, which the optimizer reads before deleting it (compiler/optimizer/).
+ * (../analysis/), whether it may panic, which a catch over it reads
+ * (codegen/registers/unwinding.ts), and whether it is pure, which the optimizer reads before
+ * deleting it (compiler/optimizer/).
  *
  * A conditional write (`taken`) owns only on the jump to its label, as a context constant found or
  * a function bound to a slot: going on past it, its register stays empty.

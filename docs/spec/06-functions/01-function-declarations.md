@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-12-13
+last_updated: 2026-12-15
 tags: [language, spec]
 ---
 
@@ -32,7 +32,7 @@ extern fn chargeCard(id: String, amount: Int) -> Result<String>  # implemented b
 - **Which types take words.** A word says whether keeping or changing the argument may copy, so a primitive, a handle (a future among them), a struct's keys (`keyof(S)`), and an optional or a union of them take neither, and a function value takes `esc` alone, meaning it is called after the call, kept or returned. Every other value type takes both: structs, tuples, enums, arrays, maps, type parameters, `any`, and a union with a member of one of these, so a struct gaining a field changes no signature. A word on a type that takes none is an error.
 - **Words checked against the body.** What a function does with each argument is the summary its body, and what it calls, add up to (proposal 25B, rule 5), so a parameter kept through a callee counts as kept by the caller passing it on:
   - a plain parameter the function keeps after the call, in a handle's state, a `&` parameter's place, a global or a captured cell, is an error offering `esc` or a `clone(x)` where it is kept; returning it is no keep;
-  - a plain function parameter kept or returned, or captured by a closure that is, is an error offering `esc f`;
+  - a plain parameter that may be a function, a function value or a union with one among its members (`Int | inert fn() -> Int`, `T | inert fn() -> T`), kept, captured by a closure that is kept or returned, or returned where the result may hold a function, is an error offering `esc f`, whatever its other members take; returning only what it is narrowed to besides its functions, where the result holds none, is no keep;
   - an `esc` parameter never kept, and a `mut` one never changed nor handed to what changes it (a callee's `mut` parameter, or a variable written later), are warned of, unless the body `drop`s it;
   - a `confined` function writing an input other than its parameters and their parts (a global, a handle reached from no parameter, code it can't see) is an error naming what it writes.
   - a witness of a `confined` requirement is declared `confined` itself, as its words fit the requirement's: `confined` is a written claim, which no witness search infers, so a witness writing none is an error offering to write it; a call through `any(Trait)` to a `confined` requirement is confined.

@@ -1,10 +1,9 @@
 # contact-card-v1.ista — catalog form mounted by supplier.form.json, in the shape the generator
-# gives a local def: a model, made from its type on its mount's graph, and a view built at its
-# mount's place.
+# gives a local def: a model, made from its type on its mount's graph, and its view's node.
 
 import User from '/pkg/form-builder/forms/form'
 import Field from '/pkg/form-builder/forms/model'
-import Place, View from '/pkg/form-builder/forms/place'
+import ViewNode from '/pkg/form-builder/forms/place'
 import FieldWidget, LayoutWidget, ValueKind from '/pkg/form-builder/forms/tree'
 import FieldView, LayoutView from '/pkg/form-builder/forms/views'
 
@@ -17,22 +16,22 @@ fn get params(self: Ctx) -> Params: (self.paramsFrom)()
 
 struct Model { phone: Field<String> }
 
-fn view(at: Place, m: Model, ctx: Ctx, k: String) -> View:
+fn view(m: Model, ctx: Ctx, k: String) -> ViewNode:
   LayoutView{
     key: `${k}/n1`
-    widget: fn(): LayoutWidget.Section(
+    widget: LayoutWidget.Section(
       title: none
       description: none
       collapsible: none
       labels: none
     )
     children: [
-      fn at: FieldView{
+      FieldView{
         key: `${k}/n2`
         field: m.phone
-        widget: fn(): FieldWidget.Input(none)
+        widget: FieldWidget.Input(none)
         kind: ValueKind.Text
-        label: fn(): "Phone"
-      }.build(at)
+        label: "Phone"
+      }
     ]
-  }.build(at)
+  }

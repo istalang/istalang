@@ -33,8 +33,8 @@ async function readBacksAlike(_: undefined, { subject }: { readonly subject: Pro
     readBacks += 1;
     const indexes = [...built.functions.keys()];
     const shuffled = fc.shuffledSubarray(indexes, { minLength: indexes.length });
-    const [order] = fc.sample(shuffled, { seed: readBacks, numRuns: 1 });
-    return compiledInProcess(built, order);
+    const [order = indexes] = fc.sample(shuffled, { seed: readBacks, numRuns: 1 });
+    return compiledInProcess(built, { order });
   };
   const { definition } = compiledOf(subject);
   const crashing = await observeCompiled(

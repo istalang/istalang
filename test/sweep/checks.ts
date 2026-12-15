@@ -14,6 +14,7 @@ import { numbering } from './checks/numbering.ts';
 import { optimizing } from './checks/optimizing.ts';
 import { ownership } from './checks/ownership.ts';
 import { realTimeRun } from './checks/real-time.ts';
+import { sharedNames } from './checks/shared-names.ts';
 import { skippedLetGos } from './checks/skipped-let-gos.ts';
 import { stdReuse } from './checks/std-reuse.ts';
 import { structuredControl } from './checks/structured-control.ts';
@@ -33,7 +34,8 @@ type CheckKind =
   | 'stdReuse'
   | 'folding'
   | 'optimizing'
-  | 'acceptedLowers';
+  | 'acceptedLowers'
+  | 'sharedNames';
 
 export const checks = {
   golden,
@@ -50,4 +52,5 @@ export const checks = {
   folding,
   optimizing,
   acceptedLowers,
+  sharedNames,
 } satisfies Record<CheckKind, Check>;

@@ -1,8 +1,11 @@
 # Where a view is built and what it builds to: a place (its form's graph, submit flag and
 # visibility), a node's drawing, and the built `View` every kind of node builds to.
 #
-# - A built node is a `View`: its drawn nodes and validity as one computed, and how it routes an
-#   event. Every kind builds to that one shape, so a parent holds its children without `any`.
+# - A form declares its view as nodes that build (FieldView, LayoutView, …), a parent holding its
+#   children as `ViewNode`s, and builds each at its place into a `View`: its drawn nodes and
+#   validity as one computed, and how it routes an event. A closure can't meet a trait, so what
+#   needs a place of its own, a mounted form, is a node too (MountView). A node is `Inert`, as the
+#   computeds that draw it require of what they read (§8.3: an `any` is inert only through a trait).
 # - Visibility is a computed per place: a node's `when` and every ancestor's, read first, so a
 #   hidden node's expressions are never brought up to date (computed.ista), and a hidden data
 #   node is shown exactly when one of its writers is visible (`Shown`).
@@ -33,6 +36,13 @@ fn within(self: Place, esc when: Thunk<Bool>?, hide: Shown?) -> Place:
 # A node's drawing: its nodes, none when hidden, and whether it and everything in it is valid.
 struct Drawn { nodes: Array<Node>, valid: Bool }
 
+# What a node of a form's view does: build at its place.
+trait Builds:
+  fn build(esc self: Self, at: Place) -> View
+
+# A node of a form's view as the form declares it, whatever its kind.
+type ViewNode = any(Builds & Inert)
+
 # A built view node.
 struct View:
   drawn: Computed<Drawn>
@@ -43,7 +53,7 @@ struct View:
 # (`Encodable`), never a function, so a test tells the two apart.
 type Expr<T: Encodable> = T | Thunk<T>
 
-fn toFn<T: Encodable>(self: Expr<T>) -> Thunk<T>:
+fn toFn<T: Encodable>(esc self: Expr<T>) -> Thunk<T>:
   match self:
     case Thunk<T> as f: f
     case v: fn(): v
