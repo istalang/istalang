@@ -1,0 +1,119 @@
+#@ spec: §18
+#@ modes: -crashEveryAwait (B805: a test crashing at every await loses what its mocks answer other instances)
+# Segments seen through the calls a mock records (§14, §18 spawnCrashingEveryAwait, which runs each
+# segment twice before it commits). A segment run again, woken by what another instance sends,
+# takes what arrived as its first run did: one test per kind of arrival an ista instance waits on,
+# a mock's answer, another instance's end, and a test's watch on another instance. Contexts and
+# host futures answer only live code (`runtime.run`, live externs), which never runs again. An async
+# callee's first await hands control back to its caller without ending the segment, the caller's
+# next await committing both; and disposing a call stops it only at an await, so what it does
+# before its first await is done.
+
+import * as runtime from '/std/runtime'
+import * as testing, assertEq, calls, FakeClock, idle, mock, Suite, Test, test from '/std/testing'
+import * as time from '/std/time'
+import Duration, Time from '/std/time'
+
+extern fn seen(text: String)
+
+fn ignored(text: String): ()
+
+ista async fn waitsTwice():
+  await time.at(Time{value: 1})
+  seen("one")
+  await time.at(Time{value: 2})
+  seen("two")
+
+ista async fn mockAnswer():
+  const clock = FakeClock{start: Time{value: 0}}
+  const mockAt = mock(time.at, clock.at)
+  const recorded = mock(seen, ignored)
+  const waiting = testing.spawnCrashingEveryAwait(waitsTwice)
+  await waiting.idle()
+  clock.advance(Duration{value: 1})
+  await waiting.idle()
+  clock.advance(Duration{value: 1})
+  assertEq(await waiting.result(), Ok(()))
+  assertEq(calls(recorded), [("one",), ("one",), ("two",), ("two",)])
+
+ista async fn child() -> String: "c"
+
+fn text(outcome: Result<String>) -> String:
+  match outcome:
+    case Ok(value): value
+    case Err(error): error.message
+
+ista async fn awaitsTwo():
+  const first = spawn child()
+  const second = spawn child()
+  seen("spawned")
+  await runtime.commit()
+  const a = await first.result()
+  const b = await second.result()
+  seen("ended " + text(a) + text(b))
+
+ista async fn instanceEnd():
+  const recorded = mock(seen, ignored)
+  assertEq(await testing.spawnCrashingEveryAwait(awaitsTwo).result(), Ok(()))
+  assertEq(calls(recorded), [("spawned",), ("spawned",), ("ended cc",), ("ended cc",)])
+
+ista async fn waitsForTime():
+  await time.at(Time{value: 1})
+
+ista async fn watches():
+  const waiting = spawn waitsForTime()
+  await waiting.idle()
+  seen("idle")
+
+ista async fn watch():
+  const clock = FakeClock{start: Time{value: 0}}
+  const mockAt = mock(time.at, clock.at)
+  const recorded = mock(seen, ignored)
+  assertEq(await testing.spawnCrashingEveryAwait(watches).result(), Ok(()))
+  assertEq(calls(recorded), [("idle",), ("idle",)])
+
+ista async fn callee():
+  seen("callee before")
+  await time.delay(1ms)
+  seen("callee after")
+
+ista async fn caller():
+  seen("caller before")
+  const running = callee()
+  seen("caller between")
+  await running
+  seen("caller after")
+
+ista async fn calleeFirstAwait():
+  const recorded = mock(seen, ignored)
+  assertEq(await testing.spawnCrashingEveryAwait(caller).result(), Ok(()))
+  assertEq(calls(recorded), [
+    ("caller before",), ("callee before",), ("caller between",)
+    ("caller before",), ("callee before",), ("caller between",)
+    ("callee after",), ("caller after",)
+    ("callee after",), ("caller after",)
+  ])
+
+ista async fn stopsAtAwait():
+  seen("before its await")
+  await time.delay(1s)
+  seen("after its await")
+
+ista async fn dropsMidCall():
+  const running = stopsAtAwait()
+  drop running
+  await time.delay(2s)
+
+ista async fn disposedAtAwait():
+  const recorded = mock(seen, ignored)
+  assertEq(await (spawn dropsMidCall()).result(), Ok(()))
+  assertEq(calls(recorded), [("before its await",)])
+
+@Suite{"segments seen through a mock"}
+fn suite() -> Array<Test>: [
+  test("a segment run again takes a mock's answer again", mockAnswer)
+  test("a segment run again takes another instance's end again, each awaited in a segment of its own", instanceEnd)
+  test("a segment run again takes a test's watch on another instance again", watch)
+  test("an async callee's first await ends no segment, the caller's next await commits both", calleeFirstAwait)
+  test("disposing a call stops it at an await, after what it did before", disposedAtAwait)
+]

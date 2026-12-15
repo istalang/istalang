@@ -43,6 +43,9 @@
   "12-errors-and-panics/00-errors-and-panics/run-panic.ista": {
     "frame": "at /pkg/12-errors-and-panics/00-errors-and-panics/run-panic.ratio (/pkg/12-errors-and-panics/00-errors-and-panics/run-panic:7:34)"
   },
+  "14-persistence/00-persistence/job-panic.ista": {
+    "frame": "at /pkg/14-persistence/00-persistence/job-panic.charge (/pkg/14-persistence/00-persistence/job-panic:8:20)"
+  },
   "14-persistence/00-persistence/panic-too-deep.ista": {
     "frame": "at /pkg/14-persistence/00-persistence/panic-too-deep._main (/pkg/14-persistence/00-persistence/panic-too-deep:15:3)"
   },
@@ -68,6 +71,9 @@
       "info disposed 5 {}",
       "info after both {}"
     ]
+  },
+  "17-programs-and-the-host/01-program-structure/context-key-slash.ista": {
+    "frame": "at /pkg/17-programs-and-the-host/01-program-structure/context-key-slash.main (/pkg/17-programs-and-the-host/01-program-structure/context-key-slash:11:15)"
   },
   "19-standard-library/02-standard-modules/futures-live-panic-quorum-out-of-bounds.ista": {
     "frame": "at /pkg/19-standard-library/02-standard-modules/futures-live-panic-quorum-out-of-bounds.main (/pkg/19-standard-library/02-standard-modules/futures-live-panic-quorum-out-of-bounds:5:33)"
