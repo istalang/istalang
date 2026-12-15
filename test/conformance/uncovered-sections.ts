@@ -15,7 +15,6 @@ export const uncoveredSections: readonly (readonly [section: string, reason: str
   // 03-literals-and-values
   ['03-literals-and-values/02-indented-values', 'not covered yet (p3a)'],
   // 04-types
-  ['04-types/01-built-in-types-and-conversions', 'not covered yet (p3a)'],
   ['04-types/04-type-annotations', 'not covered yet (p3a)'],
   // 07-variables-and-references
   // 08-generics-and-traits
