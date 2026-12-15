@@ -1,3 +1,4 @@
+import { recordProgram } from '../../../test/record.tmp.ts';
 /**
  * Programs bound with the real prelude, and what tests observe of them: the binder's diagnostics
  * per module, which declaration a name resolves to, and every name resolved over the corpus.
@@ -43,11 +44,13 @@ export function preludeProgramOf(files: Files, previous?: Program): Program {
  */
 export function stdProgramOf(files: Files, previous?: Program, roots?: readonly string[]): Program {
   const options = stdEnvironment();
-  return programOf(files, {
+  const made = programOf(files, {
     ...options,
     roots,
     previous: previous ?? reusedBase('std-only', options),
   });
+  recordProgram(made, files);
+  return made;
 }
 
 const bases = new Map<string, Program>();

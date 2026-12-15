@@ -1,0 +1,9 @@
+# A pattern's bare name sees the candidates an ordinary read does (§11.3, §13.1): a star import
+# beside a local constant is ambiguous (moved from pattern-constants.test.ts).
+
+import * from './lib'
+
+const limit = 1
+
+fn f(n: Int) -> Bool: n is limit
+#~^ 4022 `limit`

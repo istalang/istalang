@@ -1,0 +1,3 @@
+# A module re-exporting lib's constant, the same entity under a second path.
+
+export limit from './lib'
