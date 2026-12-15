@@ -1,0 +1,55 @@
+# A loop variable and every variable declared in a loop body are fresh on each iteration (§7.1), so
+# closures created in different iterations never share them, while one declared outside the loop is
+# one cell every closure shares (§6.4).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn closuresOverLoopVariables() -> Array<Int>:
+  let reads: Array<fn() -> Int> = []
+  for i in 0..3: reads.push(fn(): i)
+  reads.map(fn read: read())
+
+fn closuresOverBodyVariables() -> Array<Int>:
+  let reads: Array<fn() -> Int> = []
+  for i in 0..3:
+    let doubled = i * 2
+    doubled += 1
+    reads.push(fn(): doubled)
+  reads.map(fn read: read())
+
+fn closuresOverAnOuterVariable() -> Array<Int>:
+  let reads: Array<fn() -> Int> = []
+  let shared = 0
+  for i in 0..3:
+    shared = i
+    reads.push(fn(): shared)
+  reads.map(fn read: read())
+
+fn closuresOverWhileBodyVariables() -> Array<Int>:
+  let reads: Array<fn() -> Int> = []
+  let i = 0
+  while i < 3:
+    const seen = i
+    reads.push(fn(): seen)
+    i += 1
+  reads.map(fn read: read())
+
+@Suite{"fresh loop variables"}
+fn suite() -> Array<Test>: [
+  test(
+    "a for loop's variable is fresh on each iteration"
+    fn(): assertEq(closuresOverLoopVariables(), [0, 1, 2])
+  )
+  test(
+    "a variable a loop body declares is fresh on each iteration"
+    fn(): assertEq(closuresOverBodyVariables(), [1, 3, 5])
+  )
+  test(
+    "a while body's variable is fresh on each iteration"
+    fn(): assertEq(closuresOverWhileBodyVariables(), [0, 1, 2])
+  )
+  test(
+    "a variable declared outside the loop is one cell"
+    fn(): assertEq(closuresOverAnOuterVariable(), [2, 2, 2])
+  )
+]

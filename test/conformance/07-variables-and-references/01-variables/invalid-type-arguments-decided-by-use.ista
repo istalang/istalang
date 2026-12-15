@@ -1,0 +1,307 @@
+#@ spec: §8.1
+# A local's type arguments its declaration didn't fix are decided by its uses (§7.1): what flows in
+# bounds them from below, a value written into an element or an entry too, and a place they are read
+# into from above; uses no one type allows are an error at the later one. A choice that needs them
+# now (an operator, a member, an overload, a conversion, a test, `??`, `match`, `==`, destructuring)
+# takes what the uses so far settle them to, judged as if that type were written, and asks for the
+# type where nothing has yet. `push(&xs, 1)` and `xs.push(1)` are one call (§6.2) and bound alike.
+
+import abs from '/std/math'
+
+struct Box<T> { v: T }
+
+fn show<T: Stringable>(x: T) -> String: String(x)
+
+fn over(a: Array<Int>) -> Int: 1
+
+fn over(a: Array<String>) -> Int: 2
+
+fn make<T>() -> Array<T>: []
+
+fn tag<T: Stringable, U>(x: T, ys: Array<U>) -> Int: 1
+
+fn opt(a: Array<Int?>) -> Int: 1
+
+fn pushedValuesJoin() -> Array<Int?>:
+  let xs = []
+  xs.push(1)
+  xs.push(none)
+  xs
+
+fn noneBoundIsNever() -> Int:
+  const xs = []
+  xs.length()
+
+fn takes(a: Array<Int | String>) -> Int: a.length()
+
+fn anUpperBoundTakesWhatNoJoinDoes() -> Int:
+  let xs = []
+  xs.push(1)
+  xs.push("a")
+  takes(xs)
+
+ista fn work() -> Int: 1
+
+ista fn holdersMarkIsTheLeastItsUsesAllow():
+  const hold = holder()
+  hold work()
+
+fn mapDefaultFlowingOut(xs = [:]): xs.size()
+#~^ 5300 `[:]`
+
+fn elementWrittenBoundsFromBelow() -> Array<Int>:
+  let xs = []
+  xs[0] = 1
+  xs
+
+fn entryWrittenBoundsFromBelow() -> Map<String, Int>:
+  let m = [:]
+  m["a"] = 1
+  m
+
+fn elementWrittenTwice() -> Array<Int?>:
+  let xs = []
+  xs[0] = 1
+  xs[0] = none
+  xs
+
+fn twoEntriesJoin() -> Map<String, Int?>:
+  let m = [:]
+  m["a"] = 1
+  m["b"] = none
+  m
+
+fn operatorOnAnElement() -> Int:
+  let xs = []
+  xs.push(1)
+  xs[0] + 1
+
+fn operatorOnAnIteratedItem() -> Int:
+  let xs = []
+  xs.push(1)
+  let total = 0
+  for x in xs: total += x
+  total
+
+fn methodOfAnElementsType() -> Int:
+  let xs = []
+  xs.push(-1)
+  xs[0].abs()
+
+fn fieldOfAnElement() -> Int:
+  let xs = []
+  xs.push(Box{v: 1})
+  xs[0].v
+
+fn methodOfTheLocalWithAConcreteReceiver() -> Int:
+  let xs = []
+  xs.push("a")
+  xs.join(",").length()
+
+fn methodRequiringATraitOfTheLocalsArgument() -> Int:
+  let xs = []
+  xs.push(2)
+  xs.push(1)
+  xs.sort()
+  xs[0]
+
+fn conversionRequiringATraitOfAnElement() -> Int:
+  let xs = []
+  xs.push(1)
+  String(xs[0]).length()
+
+fn genericCallRequiringATraitOfAnElementsType() -> Int:
+  let xs = []
+  xs.push(1)
+  show(xs[0]).length()
+
+fn coalescingOnAnElement() -> Int:
+  let xs = []
+  xs.push(1)
+  xs.push(none)
+  xs[0] ?? 0
+
+fn matchOnAnElement() -> Int:
+  let xs = []
+  xs.push(1)
+  match xs[0]:
+    case 1: 10
+    case n: n
+
+fn equalityOnAnElement() -> Int:
+  let xs = []
+  xs.push(1)
+  if xs[0] == 1: return 1
+  0
+
+fn elementDeclaredApart() -> Int:
+  let xs = []
+  xs.push((1, "a"))
+  const (n, s) = xs[0]
+  n + s.length()
+
+fn iteratedItemDeclaredApart() -> Int:
+  let xs = []
+  xs.push((1, "a"))
+  let total = 0
+  for (n, s) in xs: total += n
+  total
+
+fn elementAssignedApart() -> Int:
+  let xs = []
+  xs.push((1, "a"))
+  let n = 0
+  let s = ""
+  (n, s) = xs[0]
+  n
+
+fn coalescingBeforeAnythingDecides() -> Int:
+  const xs = []
+  #~^ 5300 `[]`
+  const n = xs[0] ?? 0
+  n
+
+fn matchBeforeAnythingDecides() -> Int:
+  const xs = []
+  #~^ 5300 `[]`
+  match xs[0]:
+    case 1: 10
+    case _: 0
+
+fn equalityBeforeAnythingDecides() -> Int:
+  const xs = []
+  #~^ 5300 `[]`
+  if xs[0] == 1: return 1
+  0
+
+fn missingMemberBeforeAnythingDecides() -> Int:
+  const xs = []
+  #~^ 5300 `[]`
+  const s = xs.nope()
+  0
+
+fn overloadBeforeAnythingDecides() -> Int:
+  const xs = []
+  #~^ 5300 `[]`
+  over(xs)
+
+fn testBeforeAnythingDecides() -> Int:
+  const xs = []
+  #~^ 5300 `[]`
+  if xs[0] is Int: return 1
+  0
+
+fn choiceDisagreeingWithTheBodySettling() -> Int:
+  let xs = []
+  xs.push(Box{v: none})
+  xs.push(Box{v: 2})
+  #~^ 5310 `xs.push(Box{v: 2})`
+  xs[0].v ?? 0
+
+fn bodySettlingDisagreeing() -> Int:
+  let xs = []
+  xs.push(Box{v: none})
+  xs.push(Box{v: 2})
+  #~^ 5310 `xs.push(Box{v: 2})`
+  xs.length()
+
+fn testSettledByTheUsesSoFar() -> Int:
+  let xs = []
+  xs.push(1)
+  if xs[0] is String:
+  #~^ 5421 `xs[0] is String`
+    return 1
+  0
+
+fn testOnAWrittenType() -> Int:
+  let xs: Array<Int> = []
+  xs.push(1)
+  if xs[0] is String:
+  #~^ 5421 `xs[0] is String`
+    return 1
+  0
+
+fn boundAsAMethod() -> Int:
+  let xs = []
+  const found = xs.includes("a")
+  xs.push(1)
+  #~^ 5310 `xs.push(1)`
+  0
+
+fn boundAsAFunction() -> Int:
+  let xs = []
+  const found = includes(xs, "a")
+  xs.push(1)
+  #~^ 5310 `xs.push(1)`
+  0
+
+fn callNoArgumentDecides() -> Int:
+  let xs = make()
+  xs.push(1)
+  xs.length()
+
+fn constrainedCallsOtherArguments() -> Int:
+  let xs = []
+  tag(1, xs)
+  xs.push("a")
+  xs.length()
+
+fn oneOpenLocalAssignedToAnother() -> Int:
+  let xs = []
+  xs.push(1)
+  let zs = []
+  zs = xs
+  zs.length()
+
+fn twoElementsWritten() -> Int:
+  let xs = []
+  xs[0] = 1
+  xs[1] = "a"
+  #~^ 5310 `xs[1]`
+  xs.length()
+
+fn aPushThenAnElementWritten() -> Int:
+  let xs = []
+  xs.push(1)
+  xs[1] = "a"
+  #~^ 5310 `xs[1]`
+  0
+
+fn twoEntriesWritten() -> Int:
+  let m = [:]
+  m["a"] = 1
+  m["b"] = "x"
+  #~^ 5310 `m["b"]`
+  m.size()
+
+fn anEntrySetByACallThenOneWritten() -> Int:
+  let m = [:]
+  m.op_setIndex("a", 1)
+  m["b"] = "x"
+  #~^ 5310 `m["b"]`
+  m.size()
+
+fn aPushThenAWiderArrayTakingIt() -> Int:
+  let xs = []
+  xs.push(1)
+  opt(xs)
+
+fn aPushThenAWiderPlaceReadingIt() -> Int:
+  let xs = []
+  xs.push(1)
+  const m: Int? = xs[0]
+  m ?? 0
+
+fn aWiderPlaceReadFirst() -> Int:
+  let xs = []
+  const m: Int? = xs[0]
+  xs.push(1)
+  xs.push(none)
+  m ?? 0
+
+fn entriesUnderKeysNoOneTypeAllows() -> Int:
+  let m = [:]
+  m["a"] = 1
+  m[2] = 1
+  #~^ 5310 `m[2]`
+  m.size()

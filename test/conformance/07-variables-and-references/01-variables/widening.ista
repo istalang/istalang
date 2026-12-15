@@ -1,0 +1,22 @@
+# A `let` without a written type widens its initializer's type (§7.1), since a later assignment
+# may give it any value of the wider type: a literal type to its base, and a sendable function type
+# to the plain one. A type parameter never widens.
+
+fn widensALiteral() -> Int:
+  let x = 1
+  x = 2
+  x
+
+fn top() -> Int: 1
+
+fn widensASendableFunction() -> Int:
+  let f = top
+  let n = 1
+  n = 2
+  f = fn(): n
+  f()
+
+fn keepsATypeParameter<T>(xs: Array<T>) -> T:
+  let best = xs[0]
+  best = xs[1]
+  best

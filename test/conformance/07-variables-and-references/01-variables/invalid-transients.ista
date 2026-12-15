@@ -1,19 +1,135 @@
-# A `transient let` stands at the top of a function's body, before its other statements, and
-# declares one name (spec §7.1).
+# What a transient variable may be (§7.1): it stands at the top of a function's body, several of
+# them leading it, and declares one name with `let` alone; its initializer reads no variable of its
+# function, a parameter, another transient, a capture or a future taken from a local; it is never
+# dropped (§16); and it isn't warned about as a `let` nothing changes. Every async call's future
+# holds every transient, so one kept in a transient is a cycle (§16), wherever the function keeping
+# it stands, and so is a cycle a recursion closes behind the value one holds.
 
-fn inBlock(c: Bool) -> Int:
+fn inABlock(c: Bool) -> Int:
   if c:
     transient let n = 0
     #~^ 5029 `transient let n = 0`
   0
 
-fn late() -> Int:
+fn afterAStatement() -> Int:
   const x = 1
   transient let n = 0
   #~^ 5029 `transient let n = 0`
   x + n
 
-fn discarded() -> Int:
+fn leading() -> Int:
+  transient let a = 0
+  transient let b = 1
+  a + b
+
+fn destructured() -> Int:
+  transient let (a, b) = (1, 2)
+  #~^ 5030 `transient let (a, b) = (1, 2)`
+  a + b
+
+fn wildcard() -> Int:
   transient let _ = 0
   #~^ 5030 `transient let _ = 0`
   0
+
+fn readsAParameter(initial: Int) -> Int:
+  transient let n = initial
+  #~^ 4021 `initial`
+  n
+
+fn readsATransient() -> Int:
+  transient let a = 0
+  transient let b = a
+  #~^ 4021 `a`
+  a + b
+
+fn readsACapture(captured: Int) -> Int:
+  fn inner() -> Int:
+    transient let x = captured
+    #~^ 4021 `captured`
+    x
+  inner()
+
+ista async fn readsAFutureTakenFromALocal() -> Int:
+  const never = Slot.create<Unit>()
+  transient let done = never.take()
+  #~^ 5029 `transient let done = never.take()`
+  #~^^ 4021 `never`
+  0
+
+ista async fn readsAFutureTakenFromAnOuterLocal() -> Int:
+  ista async fn worker() -> Int:
+    const never = Slot.create<Unit>()
+    transient let done = never.take()
+    #~^ 5029 `transient let done = never.take()`
+    #~^^ 4021 `never`
+    0
+  await worker()
+
+ista fn dropped(step: Int) -> Int:
+  transient let shared = Slot.create<Int>()
+  drop shared
+  #~^ 5705 `shared`
+  0
+
+ista async fn worker(slot: Slot<Unit>):
+  await slot.take()
+
+ista fn launch(slot: Slot<Unit>):
+  transient let running: Array<Future<Unit, Ista>> = []
+  running.push(worker(slot))
+  #~^ 5721 `running.push(worker(slot))`
+
+const constantLaunch = ista fn(slot: Slot<Unit>): { transient let running: Array<Future<Unit, Ista>> = []; running.push(worker(slot)) }
+#~^ 5721 `running.push(worker(slot))`
+
+ista const contextLaunch = ista fn(slot: Slot<Unit>): { transient let running: Array<Future<Unit, Ista>> = []; running.push(worker(slot)) }
+#~^ 5721 `running.push(worker(slot))`
+
+ista fn launchByDefault(slot: Slot<Unit>, start: ista fn(Slot<Unit>) -> Unit = ista fn(slot: Slot<Unit>): { transient let running: Array<Future<Unit, Ista>> = []; running.push(worker(slot)) }): start(slot)
+#~^ 5721 `running.push(worker(slot))`
+
+struct Launcher:
+  start: ista fn(Slot<Unit>) -> Unit = ista fn(slot: Slot<Unit>): { transient let running: Array<Future<Unit, Ista>> = []; running.push(worker(slot)) }
+  #~^ 5721 `running.push(worker(slot))`
+
+struct Box:
+  a: Int
+
+ista fn launchInAFieldLoop(slot: Slot<Unit>, box: Box):
+  for _, _ in ...box:
+    ista fn inner():
+      transient let running: Array<Future<Unit, Ista>> = []
+      running.push(worker(slot))
+      #~^ 5721 `running.push(worker(slot))`
+    inner()
+
+shared struct Lease:
+  n: Int
+
+fn dispose(self: Lease):
+  _ = self->n
+
+shared struct Node:
+  lease: Lease
+  next: Node? = none
+
+fn link(x: Node, first: Bool) -> Unit:
+  transient let prev: Node? = none
+  if first:
+    prev = x
+    link(x, false)
+    #~^ 5721 `link(x, false)`
+  elif prev is Node as p:
+    p->next = x
+
+fn transientConst() -> Int:
+  transient const n = 0
+  #~^ 4000 `transient`
+  #~^^ 2001 `const`
+  n
+  #~^ 4003 `n`
+
+fn neverChanged() -> Int:
+  transient let n = 0
+  n

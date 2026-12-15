@@ -1,0 +1,67 @@
+# Every copy event is written in the source (§7.2): of the holders a write finds, all but one come
+# from `clone`, demanded where the extra holder appears; keeping one value twice, in a handle's state
+# or in one collection, writes `clone` at the second keep; a `clone` counting for nothing warns, one
+# of a handle outside generic code and one at its source's last use; and where the checker can't
+# tell which holder a write copies for, as an async call's frame holding what it was given, it
+# reports the copy at the write as uncaused.
+
+shared struct Box { items: Array<Array<Int>> = [] }
+
+shared struct Outbox { n: Int }
+
+fn grown(xs: Array<Int>) -> Int:
+  let ys = xs
+  #~^ 5230 `xs`
+  ys.push(1)
+  xs.length()
+
+fn keptTwiceInState(box: Box, esc o: Array<Int>):
+  box->items.push(o)
+  box->items.push(o)
+  #~^ 5232 `o`
+
+fn keptTwiceInOneCollection(o: Array<Int>) -> Array<Array<Int>>:
+  let batch: Array<Array<Int>> = []
+  batch.push(o)
+  batch.push(o)
+  #~^ 5232 `o`
+  batch
+
+fn keptTwiceInATuple(xs: Array<Int>) -> (Array<Int>, Array<Int>):
+  (xs, xs)
+  #~^ 5232 `xs`
+
+fn cloneOfAHandle(h: Outbox) -> Outbox:
+  const y = clone(h)
+  #~^ 5233 `clone(h)`
+  y
+
+fn cloneOfAGenericValue<T>(x: T) -> T:
+  const y = clone(x)
+  y
+
+fn cloneAtItsSourcesLastUse() -> Int:
+  const xs = [1]
+  const a = clone(xs)
+  #~^ 5233 `clone(xs)`
+  let b = a
+  #~^ 5230 `a`
+  b.push(1)
+  a.length()
+
+struct S { n: Int }
+
+ista async fn tick(): ()
+
+ista async fn count(sigs: &Array<S>) -> Int:
+  const t = sigs
+  await tick()
+  t.length()
+
+ista async fn heldByAFrameAtAWait() -> Array<S>:
+  let sigs: Array<S> = []
+  const a = count(&sigs)
+  sigs.push(S{n: 1})
+  #~^ 5231 `sigs.push(S{n: 1})`
+  await a
+  sigs

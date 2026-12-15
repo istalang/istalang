@@ -1,0 +1,26 @@
+# Cleanups (§16). `onExit` gives a disposable `Deferred`, which must be kept: a bare `onExit f(x)`
+# would call `f` as soon as it is made. Its callback gives Unit and can't await. A `try` whose
+# work's outer form a type parameter decides fits no row (§12), so generic code cleans up with
+# `onExit` and a flag instead.
+
+import * as runtime from '/std/runtime'
+
+fn note(text: String): _ = text
+
+ista fn bare():
+  onExit note("now")
+  #~^ 5025 `onExit note("now")`
+  note("later")
+
+fn givesAValue():
+  const cleanup = onExit(fn(): 1)
+  #~^ 5001 `1`
+
+ista async fn awaits():
+  const cleanup = onExit { await runtime.commit() }
+  #~^ 5001 `{ await runtime.commit() }`
+  await runtime.commit()
+
+ista async fn tryOverGenericWork<T>(work: ista async fn() -> T, fallback: T) -> T:
+  await try { await work() } catch fn e: fallback
+  #~^ 5002 `try { await work() } catch fn e: fallback`

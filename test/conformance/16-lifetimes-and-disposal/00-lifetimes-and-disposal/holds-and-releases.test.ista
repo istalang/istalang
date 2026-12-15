@@ -1,0 +1,124 @@
+# What holds a disposable and when it is released (§16), observed through each `dispose`'s log: a
+# pending `take` holds its slot; discarding an opaque value, a closure, releases what it
+# captured at once; a `disposed()` future resolves after a `Deferred` is disposed; two weak
+# references to one value stay `==` after it is disposed. With other features: a generic container
+# of disposables disposes them last made first, each once; a map entry overwritten or deleted
+# releases its old value; and a variable dropped in a loop's pass, awaited across and assigned again
+# is released once per value.
+
+import * as runtime from '/std/runtime'
+import assertEq, Suite, Test, test from '/std/testing'
+
+shared struct Lease { name: String, log: Shared<Array<String>> }
+
+fn dispose(self: Lease):
+  self->log->value.push("disposed " + self->name)
+
+fn newLog() -> Shared<Array<String>>:
+  new Shared<Array<String>>{value: []}
+
+ista async fn pendingTakeHoldsItsSlot() -> (Bool, Int):
+  const slot = Slot.create<Int>()
+  const weak = WeakRef(slot)
+  const taking = slot.take()
+  drop slot
+  await runtime.commit()
+  const alive = weak.deref() != none
+  if weak.deref() is Slot<Int> as s:
+    const put = s.put(7)
+    drop put
+  (alive, await taking)
+
+fn capturing(lease: Lease) -> fn() -> String: fn(): lease->name
+
+fn opaqueDiscard() -> Array<String>:
+  const log = newLog()
+  _ = capturing(new Lease{name: "captured", log})
+  log->value.push("after the discard")
+  clone(log->value)
+
+ista async fn disposedAfterADeferred() -> Array<String>:
+  const log = newLog()
+  const cleanup = onExit { log->value.push("cleaned up") }
+  const watched = WeakRef(cleanup).disposed()
+  drop cleanup
+  await watched
+  log->value.push("watch resolved")
+  clone(log->value)
+
+fn weakReferencesAfterDisposal() -> (Bool, Bool):
+  const log = newLog()
+  const lease = new Lease{name: "a", log}
+  const first = WeakRef(lease)
+  const second = WeakRef(lease)
+  drop lease
+  (first == second, first.deref() == none)
+
+shared struct Bag<T> { items: Array<T> = [] }
+
+fn genericBag() -> Array<String>:
+  const log = newLog()
+  if true:
+    const bag = new Bag<Lease>{}
+    bag->items.push(new Lease{name: "1", log})
+    bag->items.push(new Lease{name: "2", log})
+    bag->items.push(new Lease{name: "3", log})
+  log->value.push("after the bag")
+  clone(log->value)
+
+fn mapEntries() -> Array<String>:
+  const log = newLog()
+  let leases: Map<String, Lease> = [:]
+  leases["a"] = new Lease{name: "first a", log}
+  leases["a"] = new Lease{name: "second a", log}
+  log->value.push("overwritten")
+  _ = leases.delete("a")
+  log->value.push("deleted")
+  clone(log->value)
+
+ista async fn droppedInALoop() -> Array<String>:
+  const log = newLog()
+  let lease = new Lease{name: "0", log}
+  for i in 1..3:
+    drop lease
+    await runtime.commit()
+    lease = new Lease{name: String(i), log}
+  log->value.push("loop done")
+  clone(log->value)
+
+@Suite{"holds and releases"}
+fn suite() -> Array<Test>: [
+  test(
+    "a pending take holds its slot, so the slot lives to be put into"
+    async fn(): assertEq(await pendingTakeHoldsItsSlot(), (true, 7))
+  )
+  test(
+    "discarding a closure releases what it captured at once"
+    fn(): assertEq(opaqueDiscard(), ["disposed captured", "after the discard"])
+  )
+  test(
+    "a disposed() future resolves after a Deferred is disposed"
+    async fn(): assertEq(await disposedAfterADeferred(), ["cleaned up", "watch resolved"])
+  )
+  test(
+    "two weak references to one value stay == after it is disposed"
+    fn(): assertEq(weakReferencesAfterDisposal(), (true, true))
+  )
+  test(
+    "a generic container of disposables disposes them last made first, each once"
+    fn(): assertEq(genericBag(), ["disposed 3", "disposed 2", "disposed 1", "after the bag"])
+  )
+  test(
+    "a map entry overwritten or deleted releases its old value"
+    fn(): assertEq(mapEntries(), [
+      "disposed first a"
+      "overwritten"
+      "disposed second a"
+      "deleted"
+    ])
+  )
+  test(
+    "a variable dropped in a loop's pass and assigned again is released once per value"
+    async fn(): assertEq(await droppedInALoop(), ["disposed 0", "disposed 1", "loop done"])
+  )
+]

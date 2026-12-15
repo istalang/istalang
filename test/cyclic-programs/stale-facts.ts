@@ -17,7 +17,7 @@ export const shelf = [
 ];
 
 /** A relayed callee re-reading a part an unknown call it made rewrote: `relayedRead()`. */
-export const relayedRead: CyclicCase = {
+const relayedRead: CyclicCase = {
   name: 'a relayed callee re-reading a part an unknown call it made rewrote',
   body: ['relayedRead()'],
   extra: [

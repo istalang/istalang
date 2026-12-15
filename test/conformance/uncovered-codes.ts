@@ -21,18 +21,11 @@ const linkGraph =
 export const uncoveredCodes: readonly (readonly [code: number, reason: string])[] = [
   // 02-lexical-structure
   // 03-literals-and-values
-  [5312, 'not covered yet (p3a)'],
-  [5313, 'not covered yet (p3a)'],
-  [5315, 'not covered yet (p3a)'],
-  [5316, 'not covered yet (p3a)'],
   // 04-types
   [5024, 'not covered yet (p3a)'],
   // 05-declarations
   // 06-functions
   // 07-variables-and-references
-  [5231, 'not covered yet (p3c)'],
-  [5232, 'not covered yet (p3c)'],
-  [5233, 'not covered yet (p3c)'],
   // 08-generics-and-traits
   // 09-marks
   // 11-control-flow-and-patterns
@@ -67,11 +60,6 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [6026, linkGraph],
   // 15-concurrency
   // 16-lifetimes-and-disposal
-  [5722, 'not covered yet (p3c)'],
-  [5723, 'not covered yet (p3c)'],
-  [5724, 'not covered yet (p3c)'],
-  [5725, 'not covered yet (p3c)'],
   [5752, 'not covered yet (p3c)'],
-  [5753, 'not covered yet (p3c)'],
   // 17-programs-and-the-host
 ];

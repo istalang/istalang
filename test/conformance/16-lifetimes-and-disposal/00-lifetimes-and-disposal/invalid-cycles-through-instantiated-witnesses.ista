@@ -1,0 +1,122 @@
+#@ spec: §8.1
+#@ spec: §8.3
+# A witness only an instantiation names closes a cycle through a disposable when run, so it is found
+# where the generic function is called (§16): a generic value or a meet put into an `any`, a value
+# put into one by a destructuring assignment, a requirement called on a shape's field, an associated
+# type, a union holding a type parameter, or a union meeting the trait member by member. Two parts of
+# one input linked in a recursive function, and two values that may alias after code nobody sees,
+# are related soundly.
+
+shared struct Lease { n: Int }
+
+fn dispose(self: Lease): ()
+
+shared struct Node { lease: Lease, next: Node? = none }
+
+struct Good { n: Int }
+
+trait Bad { fn tie(self: Self, other: Node) }
+
+fn tie(self: Node, other: Node): self->next = other
+
+fn tie(self: Good, other: Node): ()
+
+struct Carton<T> { node: Node, extra: T }
+
+fn tie<T>(self: Carton<T>, other: Node): self.node->next = other
+
+fn eraseCarton<T>(b: Carton<T>) -> any(Bad):
+  b
+  #~^ 5723 `b`
+
+ista fn genericValuePutIntoAnAny():
+  const n = new Node{lease: new Lease{n: 1}}
+  const e = eraseCarton(Carton{node: n, extra: 0})
+  e.tie(n)
+
+fn eraseMeet<T>(b: any Bad & T) -> any(Bad): b
+
+ista fn meetPutIntoAnAny():
+  const n = new Node{lease: new Lease{n: 1}}
+  const e = eraseMeet<Node>(n)
+  #~^ 5723 `eraseMeet<Node>(n)`
+  e.tie(n)
+
+struct Envelope { item: Node }
+
+ista fn valuePutIntoAnAnyByADestructuringAssignment():
+  const n = new Node{lease: new Lease{n: 1}}
+  const h = Envelope{item: n}
+  let b: (any(Bad))? = none
+  Envelope{item: b} = h
+  #~^ 5723 `b`
+  b?.tie(n)
+  #~^ 5406 `b`
+
+struct Field { f: Node }
+
+fn actField<S: { f: Bad }>(s: S, other: Node): s.f.tie(other)
+
+ista fn requirementOnAShapesField():
+  const n = new Node{lease: new Lease{n: 1}}
+  actField(Field{f: n}, n)
+  #~^ 5723 `actField(Field{f: n}, n)`
+
+trait HasData { type Data: Bad }
+
+struct Source { type Data = Node }
+
+fn actAssoc<T: HasData>(x: T.Data, other: Node): x.tie(other)
+
+ista fn requirementOnAnAssociatedType():
+  const n = new Node{lease: new Lease{n: 1}}
+  actAssoc<Source>(n, n)
+  #~^ 5723 `actAssoc<Source>(n, n)`
+
+fn actUnion<T: Bad>(x: Node | T, other: Node):
+  x.tie(other)
+  #~^ 5723 `x.tie(other)`
+
+ista fn requirementOnAUnionHoldingATypeParameter():
+  const n = new Node{lease: new Lease{n: 1}}
+  actUnion<Good>(n, n)
+
+fn act<T: Bad>(x: T, other: Node): x.tie(other)
+
+ista fn typeArgumentAUnionMeetingTheTraitMemberByMember():
+  const n = new Node{lease: new Lease{n: 1}}
+  const x: Node | Good = n
+  act(x, n)
+  #~^ 5721 `act(x, n)`
+
+fn eraseBad<T: Bad>(x: T) -> any(Bad): x
+
+ista fn genericValuePutIntoAnAnyAsAUnion():
+  const n = new Node{lease: new Lease{n: 1}}
+  const x: Node | Good = n
+  eraseBad(x).tie(n)
+  #~^ 5723 `eraseBad(x)`
+
+shared struct Tip { lease: Lease, crate: Crate? = none }
+
+shared struct Crate { tip: Tip? = none }
+
+struct Pair { a: Crate, b: Tip }
+
+fn linkRec(esc p: Pair, n: Int) -> ():
+  p.a->tip = p.b
+  #~^ 5720 `p.a->tip`
+  if n > 0: linkRec(p, n - 1)
+
+ista fn twoPartsOfOneInputLinkedRecursively():
+  const b = new Crate{}
+  const tip = new Tip{lease: new Lease{n: 1}, crate: b}
+  linkRec(Pair{a: b, b: tip}, 1)
+
+ista fn valuesThatMayAliasAfterUnseenCode(cond: Bool, unseen: ista fn(Node, Node) -> ()):
+  const a = new Node{lease: new Lease{n: 1}}
+  const b = if cond: a else: new Node{lease: new Lease{n: 2}}
+  unseen(a, b)
+  const next = a->next
+  b->next = next
+  #~^ 5720 `b->next`

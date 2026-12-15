@@ -1,6 +1,8 @@
 /**
  * What the std's externs hold and keep (§5.5): `@Holds` read by everything asking what a value
- * holds, `@Keeps` read by parameter position, and either refused off the std's externs.
+ * holds, `@Keeps` read by parameter position, and where the lifetime annotations stand inside the
+ * std. That a program's declarations take none is the conformance tree's
+ * (`test/conformance/05-declarations/05-annotations/invalid-std-only-lifetime-annotations.ista`).
  */
 
 import { describe, expect, it } from 'vitest';
@@ -17,7 +19,7 @@ import { stdModuleId } from '../../../../program/module-ids.ts';
 import { programModule } from '../../../../program/modules.ts';
 import { programOf } from '../../../../program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import { checkedApart, reported } from '../../../check.test-kit.ts';
+import { checkedApart } from '../../../check.test-kit.ts';
 import { heldTypes } from '../../../types/properties/value-walk.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { kindType } from '../../../types/type/functions/code-kinds.ts';
@@ -73,20 +75,6 @@ describe('what a value of an extern type holds', () => {
       '(Int, Slot<Int>)',
     ]);
   });
-
-  it('lets a weak reference to a future be lost, where a tuple of one must be used', () => {
-    const text = lines(
-      'ista fn weak(future: Future<Int, Ista>) -> WeakRef<Future<Int, Ista>>:',
-      '  WeakRef.from(future)',
-      'ista fn tuple(future: Future<Int, Ista>) -> (Future<Int, Ista>,):',
-      '  (future,)',
-      'ista fn main(future: Future<Int, Ista>):',
-      '  weak(future)',
-      '  tuple(future)',
-      '  ()',
-    );
-    expect(reported(text).codes).toEqual([5025]);
-  });
 });
 
 describe('what an extern function keeps', () => {
@@ -129,17 +117,6 @@ describe('where @Holds and @Keeps stand', () => {
     });
   });
 
-  it('is only the std: neither annotates a program, even on an extern', () => {
-    const text = lines(
-      "import Holds, Keeps from '/std/lifetimes'",
-      '@Holds<()>',
-      'extern struct Handle<T>',
-      '@Keeps{["x": ["y"]]}',
-      'extern fn keep(x: Handle<Int>, y: Int)',
-    );
-    expect(reported(text).codes).toEqual([5750, 5751]);
-  });
-
   it("is, for @Holds, only an extern struct, and for @Keeps any of the std's functions", () => {
     const text = lines(
       "import Holds, Keeps from '/std/lifetimes'",
@@ -161,19 +138,6 @@ describe('where @Holds and @Keeps stand', () => {
 
 describe('where @UnboundedSize, @Takes and @Sends stand (proposal 25B, rules 1 and 5; §17.1)', () => {
   const imports = "import Sends, Takes, UnboundedSize from '/std/lifetimes'";
-
-  it('is only the std: none annotates a program', () => {
-    const text = lines(
-      imports,
-      '@UnboundedSize',
-      'extern struct Rows<T>',
-      '@Takes',
-      'extern fn take(self: Rows<Int>) -> Int',
-      '@Sends',
-      'extern fn send(n: Int)',
-    );
-    expect(reported(text).codes).toEqual([5753, 5754, 5754]);
-  });
 
   it("is, for @UnboundedSize, only an extern struct, and for @Takes and @Sends any of the std's functions", () => {
     const text = lines(

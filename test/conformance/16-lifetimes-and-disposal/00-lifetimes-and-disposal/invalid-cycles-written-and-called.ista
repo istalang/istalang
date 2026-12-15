@@ -1,0 +1,258 @@
+# Every write or call that may close a cycle of holding through a disposable is found where it
+# closes (§16), and what builds a structure without one is accepted: a list built in a loop,
+# appending at the tail, a generic link given a value, a cycle of values reaching no disposable, a
+# closure calling itself through its `let` or a transient (§7.1), a link kept directed, sibling
+# handle fields kept apart until the caller links them. Defaults are followed into what they call.
+
+shared struct Lease { n: Int }
+
+fn dispose(self: Lease): ()
+
+shared struct Node { lease: Lease, next: Node? = none }
+
+fn link(x: Node, y: Node): x->next = y
+
+ista fn aListBuiltInALoop():
+  let prev: Node? = none
+  for i in 0..3:
+    prev = new Node{lease: new Lease{n: i}, next: prev}
+
+ista fn appendingAtTheTail():
+  let tail = new Node{lease: new Lease{n: 0}}
+  for i in 0..3:
+    const n = new Node{lease: new Lease{n: i}}
+    tail->next = n
+    tail = n
+
+ista fn aNodeWrittenIntoItself():
+  const a = new Node{lease: new Lease{n: 0}}
+  a->next = a
+  #~^ 5720 `a->next`
+  link(a, a)
+  #~^ 5721 `link(a, a)`
+
+shared struct Partnered:
+  name: String
+  partner: Partnered? = none
+
+fn dispose(self: Partnered): ()
+
+fn twoLeasesHoldingEachOther():
+  const a = new Partnered{name: "a"}
+  const b = new Partnered{name: "b"}
+  b->partner = a
+  a->partner = b
+  #~^ 5720 `a->partner`
+
+ista fn aParentPointer():
+  const node = new Node{lease: new Lease{n: 0}}
+  const child = new Node{lease: new Lease{n: 1}}
+  node->next = child
+  child->next = node
+  #~^ 5720 `child->next`
+
+ista async fn worker(s: Shared<Future<Unit, Ista>?>) -> Unit: ()
+
+ista fn anAsyncCallWrittenIntoWhatItHolds():
+  const s = new Shared<Future<Unit, Ista>?>{value: none}
+  s->value = worker(s)
+  #~^ 5720 `s->value`
+
+struct Pending { take: Future<Pending, Ista> }
+
+ista fn aSlotsOwnPendingTakePutIntoIt():
+  const s = Slot.create<Pending>()
+  const t = s.take()
+  const put = s.put(Pending{take: t})
+  #~^ 5721 `s.put(Pending{take: t})`
+
+fn linkGeneric<T>(a: Shared<T?>, esc b: T): a->value = b
+
+ista fn aGenericLinkGivenAValue():
+  const s = new Shared<Int?>{value: none}
+  linkGeneric(s, 3)
+
+ista fn aClosureCallingItselfThroughItsLet():
+  let f: fn() -> Int = fn(): 0
+  f = fn(): f()
+  _ = f()
+
+ista fn aClosureHoldingADisposableWrittenIntoItsOwnCell():
+  const l = new Lease{n: 1}
+  let f: fn() -> Int = fn(): l->n
+  f = fn(): l->n + f()
+  #~^ 5720 `f`
+  _ = f()
+
+ista fn aLetGivenAClosureHoldingADisposableButNotTheCell():
+  let f: fn() -> Int = fn(): 0
+  const l = new Lease{n: 1}
+  f = fn(): l->n
+  _ = f()
+
+ista fn aTransientGivenAClosureHoldingADisposableButNotTheCell():
+  transient let f: fn() -> Int = fn(): 0
+  const l = new Lease{n: 1}
+  f = fn(): l->n
+  _ = f()
+
+ista fn aLetGivenAClosureHoldingADisposableAndTheCell():
+  let f: fn() -> Int = fn(): 0
+  const l = new Lease{n: 1}
+  f = fn(): l->n + f()
+  #~^ 5720 `f`
+  _ = f()
+
+ista fn aTransientGivenAClosureHoldingADisposableAndTheCell():
+  transient let f: fn() -> Int = fn(): 0
+  const l = new Lease{n: 1}
+  f = fn(): l->n + f()
+  #~^ 5720 `f`
+  _ = f()
+
+shared struct Reader { reads: Array<Int> = [] }
+
+fn with(ctx: Reader, callback: fn(Reader?) -> Unit):
+  transient let current: Reader? = none
+  const outer = current
+  current = ctx
+  const cleanup = onExit(fn(): {
+    current = outer
+  })
+  callback(outer)
+
+ista fn aTransientNodeWrittenIntoItself():
+  transient let node = new Node{lease: new Lease{n: 1}}
+  node->next = node
+  #~^ 5720 `node->next`
+
+shared struct Ring { next: Ring? = none }
+
+ista fn aCycleReachingNoDisposable():
+  const r = new Ring{}
+  r->next = r
+
+trait SubTrait { fn dummy(self: Self) -> Int }
+
+struct SubImpl
+
+fn dummy(self: SubImpl) -> Int: 0
+
+trait Linker { fn connect(self: Self) -> Int }
+
+fn connect(self: any(SubTrait)) -> Int: self.dummy()
+
+ista fn anAnyMetByAnotherAny():
+  const s: any(SubTrait) = SubImpl
+  const l: any(Linker) = s
+  _ = l.connect()
+
+struct Pair { a: Node, b: Node }
+
+fn linkPair(esc p: Pair): p.a->next = p.b
+
+ista fn siblingFieldsKeptApartUntilTheCallerLinksThem():
+  const a = new Node{lease: new Lease{n: 1}}
+  const b = new Node{lease: new Lease{n: 2}}
+  linkPair(Pair{a, b})
+  linkPair(Pair{a, b: a})
+  #~^ 5721 `linkPair(Pair{a, b: a})`
+
+fn linkSpread(esc p: Pair):
+  const q = Pair{...p}
+  q.a->next = p.b
+
+ista fn aSpreadsFieldReadAsTheFieldItNames():
+  const a = new Node{lease: new Lease{n: 1}}
+  const b = new Node{lease: new Lease{n: 2}}
+  linkSpread(Pair{a, b})
+  linkSpread(Pair{a, b: a})
+  #~^ 5721 `linkSpread(Pair{a, b: a})`
+
+ista fn aLinkKeptDirected():
+  const a = new Node{lease: new Lease{n: 1}}
+  const b = new Node{lease: new Lease{n: 2}}
+  const c = new Node{lease: new Lease{n: 3}}
+  const d = new Node{lease: new Lease{n: 4}}
+  link(a, d)
+  link(a, b)
+  link(d, b)
+  b->next = c
+
+fn storeBoth(p: Node, box: Node, n: Node):
+  p->next = n
+  box->next = n
+
+ista fn aValueWrittenTwiceApartOnlyFromWhatItMayReach():
+  const n = new Node{lease: new Lease{n: 1}}
+  const box = new Node{lease: new Lease{n: 2}}
+  const p = new Node{lease: new Lease{n: 3}, next: box}
+  storeBoth(p, box, n)
+  fn save():
+    #~^ 5722 `fn save():`
+    box->next = n
+
+  save()
+
+fn linkDefaulted(a: Node, b: Node = makeNode()): a->next = b
+
+fn makeNode() -> Node:
+  const x = new Node{lease: new Lease{n: 1}}
+  x->next = x
+  #~^ 5720 `x->next`
+  linkDefaulted(x, x)
+  #~^ 5721 `linkDefaulted(x, x)`
+  x
+
+shared struct Cell { lease: Lease = fresh(), next: Cell? = none }
+
+fn fresh() -> Lease:
+  const c = new Cell{}
+  c->next = c
+  #~^ 5720 `c->next`
+  new Lease{n: 1}
+
+struct Walk { a: Node, b: Node, next: Shared<Walk> }
+
+fn walk(
+  x: Walk
+  z: Node
+  y: Int = { x.a->next = z; walk(x.next->value, z, 0) }
+  #~^ 5721 `walk(x.next->value, z, 0)`
+) -> Int:
+  y
+
+fn useWalk(esc box: Walk):
+  const n = new Node{lease: new Lease{n: 1}}
+  _ = walk(box, n)
+  _ = walk(box, box.a)
+  #~^ 5721 `walk(box, box.a)`
+
+fn linkRec(esc p: Pair, n: Int) -> ():
+  p.a->next = p.b
+  #~^ 5720 `p.a->next`
+  if n > 0: linkRec(p, n - 1)
+
+ista fn partsOfAnInputOfARecursiveGroup():
+  const x = new Node{lease: new Lease{n: 1}}
+  linkRec(Pair{a: x, b: x}, 1)
+
+fn makeFresh(a: Node, unused: Node = a) -> Node:
+  new Node{lease: new Lease{n: 1}}
+
+ista fn aResultRelatedToWhatItReturnsNotToItsDefaults():
+  const x = new Node{lease: new Lease{n: 0}}
+  const fresh = makeFresh(x)
+  x->next = fresh
+
+struct Duo { first: Node, second: Node }
+
+fn linkDuo(esc d: Duo): d.first->next = d.second
+
+ista fn onlyThePartsAHelperLinked():
+  const a = new Node{lease: new Lease{n: 0}}
+  const b = new Node{lease: new Lease{n: 1}}
+  linkDuo(Duo{first: a, second: b})
+  b->lease = new Lease{n: 2}
+  b->next = a
+  #~^ 5720 `b->next`
