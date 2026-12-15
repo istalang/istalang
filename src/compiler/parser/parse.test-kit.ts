@@ -1,3 +1,4 @@
+import { recordParse } from '../../../test/record.tmp.ts';
 /**
  * Shared helpers for the parser's tests.
  *
@@ -167,6 +168,7 @@ export const int = named('Int');
 /** What a parse reported: each diagnostic's code and the text its span covers. */
 export function reported(category: Category, text: string): Reported {
   const parsed = parseAs(category, text);
+  recordParse(category, text, parsed.diagnostics);
   return reportedIn(parsed.source, parsed.diagnostics);
 }
 

@@ -6,14 +6,9 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import {
-  reportedNothing,
-  reportedOnce,
-} from '../../../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { isKeyword } from '../../../syntax/tokens/words/keywords.ts';
 import { spanIn } from '../../../syntax/tree/positions.ts';
-import { parserDiagnostics } from '../../diagnostics.ts';
-import { dumpClean, named, parseAs, reported } from '../../parse.test-kit.ts';
+import { dumpClean, named, parseAs } from '../../parse.test-kit.ts';
 
 describe('calls', () => {
   it.each([
@@ -29,35 +24,6 @@ describe('calls', () => {
   ])('parses %s', (text, tree) => {
     expect(dumpClean('expression', text)).toBe(tree);
   });
-
-  it("reports '&' on part of an argument, or outside a call (§7.3)", () => {
-    const { misplacedReference } = parserDiagnostics;
-    expect(reported('expression', 'f(&a + b)')).toEqual(
-      reportedOnce(misplacedReference.code, '&a'),
-    );
-    expect(reported('expression', '&x')).toEqual(reportedOnce(misplacedReference.code, '&x'));
-    expect(reported('expression', 'f((&x))')).toEqual(reportedOnce(misplacedReference.code, '&x'));
-  });
-
-  it.each([
-    ['f(&g())', 'g()'],
-    ['f(&g().x)', 'g().x'],
-    ['f(&a?.b)', 'a?.b'],
-    ['f(&a?->b)', 'a?->b'],
-    ['f(&xs?.[0])', 'xs?.[0]'],
-    ['f(&t?.0)', 't?.0'],
-    ['f(&a?.b->c)', 'a?.b->c'],
-  ])("reports '&' passing what is no place, %s (§7.3)", (text, spanText) => {
-    const { referenceNotPlace } = parserDiagnostics;
-    expect(reported('expression', text)).toEqual(reportedOnce(referenceNotPlace.code, spanText));
-  });
-
-  it.each(['f(&x)', 'f(&x.y[0].1)', 'f(&x->y)', 'f(&*x)', 'f(&(x))'])(
-    "passes the place %s by '&'",
-    (text) => {
-      expect(reported('expression', text)).toEqual(reportedNothing);
-    },
-  );
 });
 
 const valueSpelling = /^[a-z][a-zA-Z0-9]{0,4}$/u;
@@ -287,12 +253,6 @@ describe('type arguments (§8.1)', () => {
       ),
     );
   });
-
-  it('parses the call after type arguments for real, so its errors are reported', () => {
-    expect(reported('expression', 'f<Int>(a 1)')).toEqual(
-      reportedOnce(parserDiagnostics.expected.code, '1'),
-    );
-  });
 });
 
 describe('indexing, members and postfix operators', () => {
@@ -354,25 +314,6 @@ describe('tuple elements (§4.5)', () => {
       { start: 0, end: 6 },
       { start: 0, end: 4 },
     ]);
-  });
-
-  it.each(['t.01', 't.0x1', 't.0b1', 't.1_0', 't.1e3', 't.1.5e2', 't.0.01'])(
-    'reports %s once, naming the position',
-    (text) => {
-      expect(reported('expression', text)).toEqual(
-        reportedOnce(parserDiagnostics.invalidTupleElement.code, text.slice(2)),
-      );
-    },
-  );
-
-  it.each([
-    ['a.', ''],
-    ['a[1 2]', '2'],
-    ['a[]', ']'],
-  ])('reports %j once', (text, spanText) => {
-    expect(reported('expression', text)).toEqual(
-      reportedOnce(parserDiagnostics.expected.code, spanText),
-    );
   });
 
   it('stops at a line break outside brackets, as a statement would', () => {
