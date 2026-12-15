@@ -215,3 +215,13 @@ scope without moving the forms library out of `examples/`; C5 keeps qualificatio
   user need asks for yet.
 - **Alternative:** a `@JsonSchema` annotation on declarations with declared codecs, also usable by user types.
 - **Shows in:** debts.md, P8.
+
+## FormBuilder's generator keeps a loose read view (P8's question)
+
+- **Decided:** `generator/document.ts` stays as the generator's read view of JSON already validated against
+  `form-spec.ts`, renamed so it no longer reads as a second `FormDocument`, its banner naming `form-spec.ts` the one
+  statement of the rules.
+- **Why:** the generator walks nodes generically and isn't type-checked anywhere; reading `form-spec.ts`'s mapped
+  union precisely means rewriting ~1,500 lines of an example's generator for no checked gain.
+- **Alternative:** make `form-spec.ts` a module, type-check the generator, rewrite it over the precise types.
+- **Shows in:** plan.md § P8.
