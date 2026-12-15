@@ -309,3 +309,75 @@ This is a second opinion; validate before acting.
 - **`validation/parts/built.ts` (`d50974d08`).** A shared entry's source union is read per instance where its
   type is a slot as well as its placement. The rule is general, its banner gives the reason, and a test was
   added.
+
+## Re-review 4 (506080c8f..8a8309b9b: P11a inference, P11b views as nodes and register naming)
+
+```
+VERDICT: changes required
+```
+
+This is a second opinion; validate before acting.
+
+**FormBuilder and bpms-app are clean.**
+- `Builds` / `ViewNode = any(Builds & Inert)` replaces every `fn at: ….build(at)`.
+- `MountView` makes a mounted form a node.
+- `checks.min`/`max` take one `Expr<T>` each.
+- `70e34ff2b` gives "registers an instruction reads" one home (`operandsOf.read`).
+
+### Must fix
+
+1. **DRY / no double standards: `codegen/registers/names.ts` re-derives register facts the optimizer already owns.**
+   - **Writes:** `interferenceOf` (`names.ts:84-86`) counts every `written` operand as written on every path.
+     `definition/instructions/effects.ts` says liveness reads writes through `writtenGoingOn`, and the
+     optimizer's `usesOf` (`optimizer/entry-facts.ts:100`) does. For `rebound`, the name allocator then assumes
+     the earlier value of `dst` dead on the path that goes on. Nothing reads that value today, so this is a
+     latent soundness risk rather than a bug.
+   - **Pinned registers:** `names.ts:54` lists lend and transient registers by hand, beside `pinnedOf`
+     (`entry-facts.ts:109`).
+   - **Interference:** `names.ts:interferenceOf` against `coalescing.ts:83` `interferes`.
+   - **Live after an instruction:** spelled three times (`names.ts`, `entry-facts.ts`, `unwinding.ts`
+     `readAfter`).
+   - Cost: naming shares JS names between registers, so a rule drift between the optimizer and codegen is a
+     silent miscompile in release builds only.
+   - Direction: register uses (`read` plus `writtenGoingOn`), the pinned set, `liveAfter` and interference
+     move into `definition/analysis/` beside `liveness.ts`, read by the optimizer, `unwinding.ts` and `names.ts`.
+2. **The shipped code is barely tested.**
+   - Every in-process test and golden run uses `indexed` names. Only the `sharedNames` sweep row runs
+     `shared`, and it compares output only, with no holder count audit.
+   - `terminated-unwinding.test.ts`, the case the catch's name pool exists for, never runs shared names.
+   - Direction: `compiledInProcess` defaults to `shared`, so tests run what ships. `indexed` stays for the
+     readable debug module. That also deletes the `naming` field threaded through the golden pipeline.
+3. **No double standards: two mechanisms order a union's open members** (`fitting/fit/union-fit.ts:116-138`).
+   - The condition tiers (`meetsCondition`, must, may, any) and `catchAllLast` (bare parameters last) both
+     order them.
+   - For `T | Thunk<T>`, `catchAllLast` alone decides: a closure binds `T = Int` with or without a bound.
+     Yet §8.1's example and `union-fill.test.ts`'s banner credit the bound ("as no function is `Encodable`").
+   - The tiers cost a new `TypeRules.meetsCondition` seam, a change to `RootGoals.meets`'s signature, and a
+     conformance search on every union fit with an open member, including the hot `T?`.
+   - Direction (simplest first): drop the tiers and the seam, keep `catchAllLast`, and fix §8.1's example. Or
+     keep them, but give §8.1 a `T | U` example where the bound decides, test it, and judge only when there
+     are 2 or more open members.
+4. **DRY, small:**
+   - `types/type/functions/futures.ts:147` `bodyValueOf` re-spells `outcomeOf`; use
+     `awaits(q) ? outcomeOf(checker, given) : given`.
+   - "Bare open type" is checked four times (`union-fit.ts` `isBare`, `bound-pairs.ts:35`,
+     `substitution.ts:79`, `computed-types.ts:129`); export one `isBareOpen` beside `openKeyOf`.
+5. **Spec wording.** §6.1 says a result that "may hold a function". The code counts only closures held whatever
+   the instantiation, so a `-> T` result holds none. `kept.ts`'s banner states it correctly; make §6.1 say the same.
+
+### Filed as debt (in debts.md)
+
+- `esc` for a parameter that may be a function: the parameter side asks `mayBeFunction` (top-level union
+  members), while the result side asks `holdsClosure` (it sees into products). So `(Int, Thunk<Int>)` returned
+  as given needs no `esc`, but `Int | Thunk<Int>` does.
+- `names.ts` pool keys mix two concepts in one string (`own n` / `'true'` / `'false'`).
+- `codegen/instructions/index.ts` is at 387 lines.
+- No optimizer test pins that a counter read only through a slot pass is live, as `70e34ff2b` now makes it.
+
+## Root cause (this round)
+
+- **Release-only paths drift from the shared analysis.** A size-driven feature (register sharing) re-derived
+  the analysis it depends on instead of reading the optimizer's, and it runs only in release, which the tests
+  barely exercise.
+- **Layered fixes.** P11a layered a second ordering fix (bare-last, `38c22bc9e`) over the first (condition
+  tiers, `5361204e9`) without removing the first once the second alone sufficed.
