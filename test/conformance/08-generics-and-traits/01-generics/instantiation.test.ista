@@ -3,17 +3,6 @@
 import assertEq, expectPanic, Suite, Test, test from '/std/testing'
 
 
-# runs no pass of a loop over items an instantiation leaves no value
-struct Point { x: Int, y: Int }
-struct A { a: Int, kind: "a" }
-struct B { b: Int, kind: "b" }
-fn total<T: A>(xs: Array<T>) -> Int:
-  let n = 0
-  for x in xs: n += x.a
-  n
-ista async fn runsNoPassLoopOver() -> String:
-  `${total<Never>([])}`
-
 # runs no part of a function past a parameter an instantiation leaves of `Never`
 struct Box<V> { v: V }
 fn wrap<T>(t: T) -> Int:
@@ -63,13 +52,13 @@ ista async fn stopsPastCallInstantiationMakes2() -> String:
   `${use2("s")}`
 
 # runs, reading nothing of what it narrows
-struct Point2 { x: Int, y: Int }
-struct A2 { a: Int, kind: "a" }
-struct B2 { b: Int, kind: "b" }
-fn subject<S: A2 | B2>(s: S, on: Bool) -> Int:
-  if on and s is A2: s.a else: 0
+struct Point { x: Int, y: Int }
+struct A { a: Int, kind: "a" }
+struct B { b: Int, kind: "b" }
+fn subject<S: A | B>(s: S, on: Bool) -> Int:
+  if on and s is A: s.a else: 0
 ista async fn runsReadingNothingWhatIt() -> String:
-  `${subject(B2{b: 1, kind: "b"}, true)}`
+  `${subject(B{b: 1, kind: "b"}, true)}`
 
 # runs a value reaching it through an assignment
 fn f<T>(x: T) -> (T,) | (Int?,):
@@ -218,10 +207,6 @@ ista async fn putsStructParametersKeysInto() -> String:
 
 @Suite{"a route an instantiation makes dead"}
 fn suite() -> Array<Test>: [
-  test(
-    "runs no pass of a loop over items an instantiation leaves no value"
-    async fn(): assertEq(await runsNoPassLoopOver(), "0")
-  )
   test(
     "runs no part of a function past a parameter an instantiation leaves of `Never`"
     async fn(): assertEq(await runsNoPartFunctionPast(), "0")

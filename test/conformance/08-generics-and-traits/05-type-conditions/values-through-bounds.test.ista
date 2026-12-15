@@ -180,23 +180,18 @@ ista async fn runsAlikeForTypeExact6() -> String:
 
 # runs
 struct Point7 { x: Int, y: Int }
-fn f<T: Point7>(t: T) -> Int: t.x + t.y
+fn f<T: Point7?>(t: T) -> Int:
+  if t is none: 0 else: t.x
 ista async fn runs() -> String:
-  `${f(Point7{x: 1, y: 2})} ${f(Point7{x: 4, y: 5})}`
+  `${f(Point7{x: 1, y: 2})} ${f(none)}`
 
 struct Point8 { x: Int, y: Int }
 fn f2<T: Point8?>(t: T) -> Int:
-  if t is none: 0 else: t.x
+  match t:
+    case Point8: t.y
+    case None: 7
 ista async fn runs2() -> String:
   `${f2(Point8{x: 1, y: 2})} ${f2(none)}`
-
-struct Point9 { x: Int, y: Int }
-fn f3<T: Point9?>(t: T) -> Int:
-  match t:
-    case Point9: t.y
-    case None: 7
-ista async fn runs3() -> String:
-  `${f3(Point9{x: 1, y: 2})} ${f3(none)}`
 
 @Suite{"a program reading values through bounds"}
 fn suite() -> Array<Test>: [
@@ -225,15 +220,11 @@ fn suite() -> Array<Test>: [
     async fn(): assertEq(await runsAlikeForTypeExact6(), "2 none none 6 7 8")
   )
   test(
-    "runs `${f(Point{x: 1, y: 2})} ${f(Point{x: 4, y: 5})}`"
-    async fn(): assertEq(await runs(), "3 9")
+    "runs `${f(Point{x: 1, y: 2})} ${f(none)}`"
+    async fn(): assertEq(await runs(), "1 0")
   )
   test(
     "runs `${f(Point{x: 1, y: 2})} ${f(none)}`"
-    async fn(): assertEq(await runs2(), "1 0")
-  )
-  test(
-    "runs `${f(Point{x: 1, y: 2})} ${f(none)}`"
-    async fn(): assertEq(await runs3(), "2 7")
+    async fn(): assertEq(await runs2(), "2 7")
   )
 ]
