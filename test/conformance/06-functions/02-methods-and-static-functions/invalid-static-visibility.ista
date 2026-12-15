@@ -2,8 +2,8 @@
 # the module of its type or in a module the caller imports (the prelude's are every module's); one
 # declared in a module the caller doesn't import is not (5104).
 
-import Point from './static-visibility-point'
-import helper from './static-visibility-imported'
+import Point from './static-visibility-point-lib'
+import helper from './static-visibility-imported-lib'
 
 fn Point.zero() -> Point: Point{x: 0}
 

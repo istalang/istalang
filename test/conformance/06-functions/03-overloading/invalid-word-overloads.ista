@@ -1,7 +1,0 @@
-#@ spec: §6.1
-# No word tells overloads apart (§6.3, §6.1): two functions differing only in their parameters'
-# words clash (5105). An `esc` a body never needs is warned of (5183).
-
-fn f(xs: Array<Int>): ()
-fn f(esc xs: Array<Int>): ()
-#~^ 5105 `f` #~^ 5183 `esc xs: Array<Int>`

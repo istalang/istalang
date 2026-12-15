@@ -2,7 +2,8 @@
  * Sendability's three levels (§6.4): what a closure is inferred to be from its captures, and what
  * the refusal of a capture beyond an expected level says. Where each level fits, what it refuses to
  * capture and what meets `Inert` (§7.4) are conformance tests
- * (test/conformance/06-functions/04-…/, 07-variables-and-references/04-…/).
+ * in test/conformance/06-functions/04-function-types-and-closures/ and
+ * test/conformance/07-variables-and-references/04-sendable-and-inert-types/.
  */
 
 import { describe, expect, it } from 'vitest';

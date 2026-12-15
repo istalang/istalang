@@ -3,7 +3,8 @@
  * spelling is its sugar, so each resolves to the type, key and text of its `Fn` spelling; `Args` is
  * a tuple, `(A,)` for one parameter, with `&T` items for parameters taken by reference; a type
  * whose slots are variables is written as `Fn`. What `Fn`s and mark heads check and refuse is a
- * conformance test (test/conformance/06-functions/04-…/, 09-marks/02-mark-parameters/).
+ * conformance test, in test/conformance/06-functions/04-function-types-and-closures/ and
+ * test/conformance/09-marks/02-mark-parameters/.
  */
 
 import fc from 'fast-check';

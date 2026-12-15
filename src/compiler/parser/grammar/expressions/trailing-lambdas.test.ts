@@ -1,7 +1,8 @@
 /**
  * The trees trailing lambdas (§6.5) parse to: the block, declared and short forms after a head,
  * which heads take one, and the hint a label on its own line gets. What a refused short form or a
- * condition's braces report is a conformance test (test/conformance/06-functions/05-…/).
+ * condition's braces report is a conformance test, in
+ * test/conformance/06-functions/05-trailing-lambdas/.
  */
 
 import { describe, expect, it } from 'vitest';

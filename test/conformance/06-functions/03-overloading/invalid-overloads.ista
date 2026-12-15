@@ -1,6 +1,8 @@
 # Overloads that some call fits alike clash (§6.3): through a generated default overload, by
 # `self` taken as a value and as a reference, or as generic functions each instantiating its own
 # type parameter, so a call both take is ambiguous too.
+# No word tells overloads apart (§6.1): two functions differing only in their parameters' words
+# clash (5105).
 
 import * as runtime from '/std/runtime'
 
@@ -21,3 +23,7 @@ fn either<T>(value: Int, other: T) -> Int: value
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main(): const chosen = either(1, 2)
 #~^ 5003 `either(1, 2)`
+
+fn f(xs: Array<Int>): ()
+fn f(esc xs: Array<Int>): ()
+#~^ 5105 `f` #~^ 5183 `esc xs: Array<Int>`

@@ -2,7 +2,7 @@
 # A test module (§5.2, §13.1) reads another module's private field only through a direct import of
 # its owner: a re-export under another name grants nothing (5031), nor does exporting it on.
 
-import Exposed, make from './field-privacy-bridge'
+import Exposed, make from './field-privacy-bridge-lib'
 export Box from './field-privacy-lib'
 
 fn read(b: Exposed = make()) -> Int: b._n

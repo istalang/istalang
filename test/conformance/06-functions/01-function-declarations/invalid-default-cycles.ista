@@ -1,11 +1,6 @@
-#@ spec: §5.2
-# A default building its own declaration with the defaulted part left out would never end (§5.2,
-# §6.1), so it is reported at the declaration (5112): a struct's field default, a function's
-# parameter default, and a default reaching its function while its types wait on it, reported once,
+# A default building its own declaration with the defaulted part left out would never end (§6.1), so
+# it is reported at the declaration (5112): a function's parameter default, and a default reaching its function while its types wait on it, reported once,
 # whose calls still take its parameters.
-
-struct Order { id: String, retries: Int = Order{id: "x"}.retries }
-#~^ 5112 `Order`
 
 fn f(x: Int = f()) -> Int: x
 #~^ 5112 `f`

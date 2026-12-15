@@ -2,7 +2,7 @@
 # `"_n"`, in either order (5031).
 
 import A from './field-privacy-own'
-import B from './field-privacy-b'
+import B from './field-privacy-b-lib'
 
 fn firstOrder() -> keyof(A) | keyof(B): "_n"
 #~^ 5031 `"_n"`
