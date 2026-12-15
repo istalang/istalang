@@ -5,10 +5,12 @@
  * against unoptimized, the formatter's round trip.
  *
  * Each is a combined module (generated.ts) of slow's share of a generation's runs ending with a
- * value, so the sweep's slices spread them.
+ * value, so the sweep's slices spread them. A sweep subject is one module's text, which its checks
+ * compile and format again, so a run needing modules beside its own stays out: the runner holds it
+ * in base mode alone.
  */
 
-import { combinable, combinedModules, combinedOutcome } from './generated.ts';
+import { combinable, combinedModules, outcomeOf } from './generated.ts';
 import { generationsAt } from './generators.ts';
 
 /** A combined program: its name, its text, and the outcome its run must end with. */
@@ -22,10 +24,12 @@ export interface CombinedProgram {
 export async function combinedPrograms(): Promise<readonly CombinedProgram[]> {
   const generations = await generationsAt('slow');
   return generations.flatMap(({ name, runs }) =>
-    combinedModules(runs.filter(combinable)).map(({ text, order }, at) => ({
+    combinedModules(
+      runs.filter((run) => combinable(run) && Object.keys(run.modules ?? {}).length === 0),
+    ).map(({ text, order }, at) => ({
       name: `${name} #${at + 1}`,
       text,
-      outcome: combinedOutcome(order),
+      outcome: outcomeOf(order),
     })),
   );
 }

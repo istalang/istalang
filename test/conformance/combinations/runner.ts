@@ -3,30 +3,45 @@
  * tier's share (generators.ts), a test per run and per check, named `<generation> › <name>`.
  *
  * - The runs ending with a value share combined modules (generated.ts), each started once, its
- *   tuple read back value by value; a combined module that doesn't end so, as when one run breaks
+ *   tuples read back value by value; a combined module that doesn't end so, as when one run breaks
  *   it, gives way to each of its runs built alone (../harness/batch.ts), so the failure names its
- *   run.
- * - A run that panics or states a known bug runs alone. A known bug's run passes while it ends
- *   otherwise than the spec says, and fails once it doesn't, so its fix removes the mark (§5).
+ *   run. Where every run of it then holds alone, what broke it is their meeting, which fails as the
+ *   module's own test.
+ * - A persisted run's module runs with its contexts crashing at every await (§18).
+ * - A run that panics or states a known bug runs alone. A known bug (§5) holds while its run or
+ *   check shows exactly what it observed, so a fix, or any other change, fails it.
  * - Everything runs as the file is collected, as the chapter runners do (../harness/chapter.ts).
  */
 
+import { isDeepStrictEqual } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import { isError } from '../../../src/foundation/diagnostics/diagnostic.ts';
 import type { Ending } from '../../golden/observation.ts';
 import type { Slice } from '../../slices.ts';
-import { batchOf } from '../harness/batch.ts';
+import { batchOf, endedIn } from '../harness/batch.ts';
 import { endingAsStated } from '../harness/stated.ts';
 import type { StatedEnding } from '../harness/tree.ts';
-import { combinable, combinedModules, type GeneratedRun, moduleOf } from './generated.ts';
+import {
+  combinable,
+  combinedModules,
+  type GeneratedRun,
+  type KnownBug,
+  moduleOf,
+  type RunModule,
+  valuesOf,
+} from './generated.ts';
 import { type Generation, generationsAt, type Tier } from './generators.ts';
 
-/** How a run or a check went: what it showed beside what it states, and its known bug. */
+/** The `./` an import path beside a module starts with. */
+const currentFolder = /^\.\//u;
+
+/** How a run or a check went: what it showed beside what the spec states, and its known bug. */
 export interface Result {
   readonly name: string;
   readonly shown: unknown;
   readonly stated: unknown;
-  readonly knownBug?: string | undefined;
+  /** Its known bug, observing what it shows as `shown` does. */
+  readonly knownBug?: KnownBug<unknown> | undefined;
 }
 
 /** Registers every generation's tests at `tier`'s share, or those of `slice` when given. */
@@ -43,12 +58,15 @@ export async function registerCombinations(tier: Tier, slice?: Slice): Promise<v
           expect(shown).toEqual(stated);
         },
       );
-      it.each(ofGeneration.filter(({ knownBug }) => knownBug !== undefined))(
-        '$name, known bug $knownBug',
-        ({ shown, stated, knownBug }) => {
-          expect(shown, `${knownBug} is fixed: remove its known-bug mark`).not.toEqual(stated);
-        },
-      );
+      it.each(
+        ofGeneration.flatMap(({ name: each, shown, knownBug }) =>
+          knownBug === undefined ? [] : [{ name: each, shown, ...knownBug }],
+        ),
+      )('$name, known bug $bug', ({ shown, observed, bug }) => {
+        expect(shown, `${bug} shows otherwise now: if fixed, remove its known-bug mark`).toEqual(
+          observed,
+        );
+      });
     });
   }
 }
@@ -57,34 +75,27 @@ export async function registerCombinations(tier: Tier, slice?: Slice): Promise<v
 export async function resultsOf({ name, runs, checks }: Generation): Promise<readonly Result[]> {
   const folder = `combinations/${name.replaceAll(/\W+/gu, '-')}`;
   const combined = combinedModules(runs.filter(combinable));
-  const combinedKey = (at: number) => `${folder}/combined${at}`;
-  const combinedBatch = batchOf(
-    Object.fromEntries(combined.map(({ text }, at) => [combinedKey(at), text])),
-  );
-  const endings = await Promise.all(
-    combined.map(async (_, at) => await observed(() => combinedBatch.observe(combinedKey(at)))),
-  );
+  const endings = await endingsOf(folder, combined);
   const values = new Map(
-    combined.flatMap(({ order }, at) =>
-      (valuesOf(endings[at] ?? '', order.length) ?? []).map(
-        (each, index) => [order[index] as GeneratedRun, each] as const,
-      ),
-    ),
-  );
-  const value = (run: GeneratedRun) => values.get(run);
-  const alone = runs.filter((run) => !combinable(run) || value(run) === undefined);
-  const aloneKey = (run: GeneratedRun) => `${folder}/run${runs.indexOf(run)}`;
-  const aloneBatch = batchOf(
-    Object.fromEntries(alone.map((run) => [aloneKey(run), moduleOf(run)])),
-  );
-  const runResults = await Promise.all(
-    runs.map(async (run): Promise<Result> => {
-      const shown = alone.includes(run)
-        ? shownOf(await observed(() => aloneBatch.observe(aloneKey(run))))
-        : { outcome: value(run) };
-      return { name: run.name, shown, stated: expectedOf(run.expected), knownBug: run.knownBug };
+    combined.flatMap(({ order }, at) => {
+      const ending = endings[at];
+      const given =
+        typeof ending === 'object' && 'outcome' in ending ? valuesOf(ending.outcome) : [];
+      return given.map((value, index) => [order[index] as GeneratedRun, value] as const);
     }),
   );
+  const alone = runs.filter((run) => !values.has(run));
+  const aloneEndings = await endingsOf(folder, alone.map(moduleOf));
+  const runResults = runs.map((run): Result => {
+    const shown = values.has(run)
+      ? { outcome: values.get(run) }
+      : shownOf(aloneEndings[alone.indexOf(run)] ?? '');
+    const knownBug = run.knownBug && {
+      ...run.knownBug,
+      observed: expectedOf(run.knownBug.observed),
+    };
+    return { name: run.name, shown, stated: expectedOf(run.expected), knownBug };
+  });
   const checkKey = (at: number) => `${folder}/check${at}`;
   const checkBatch = batchOf(
     Object.fromEntries(checks.map(({ text }, at) => [checkKey(at), text])),
@@ -100,36 +111,73 @@ export async function resultsOf({ name, runs, checks }: Generation): Promise<rea
       knownBug,
     }),
   );
-  return [...runResults, ...checkResults];
+  return [...runResults, ...meetingsBroken(combined, endings, runResults), ...checkResults];
 }
 
-/** How a run ended, or why it couldn't run. */
-async function observed(
-  observe: () => Promise<{ readonly ending: Ending }>,
-): Promise<Ending | string> {
-  try {
-    return (await observe()).ending;
-  } catch (error) {
-    return String(error);
-  }
+/** How each of `modules`, kept in `folder`, ended, built as one batch, or why it couldn't run. */
+async function endingsOf(
+  folder: string,
+  modules: readonly RunModule[],
+): Promise<readonly (Ending | string)[]> {
+  const key = (at: number) => `${folder}/module${at}`;
+  const files = Object.assign(
+    {},
+    ...modules.map(({ text, modules: beside }, at) => ({
+      [key(at)]: text,
+      ...Object.fromEntries(
+        Object.entries(beside).map(([path, each]) => [
+          `${folder}/${path.replace(currentFolder, '')}`,
+          each,
+        ]),
+      ),
+    })),
+  ) as Record<string, string>;
+  const batch = batchOf(
+    files,
+    modules.map((_, at) => key(at)),
+  );
+  return await Promise.all(
+    modules.map(
+      async ({ persisted }, at) => await endedIn(batch, key(at), { crashEveryAwait: persisted }),
+    ),
+  );
 }
 
-/** Each value of a combined module's `count` that `ending` gives, parsed; none when it gave none. */
-function valuesOf(ending: Ending | string, count: number): readonly unknown[] | undefined {
-  if (typeof ending === 'string' || !('outcome' in ending) || count === 0) {
-    return undefined;
-  }
-  const value: unknown = JSON.parse(ending.outcome);
-  return count === 1 ? [value] : (value as readonly unknown[]);
+/**
+ * A failing result for each of `combined` that didn't give its values though each of its runs
+ * holds alone: what broke it is where their declarations met.
+ */
+function meetingsBroken(
+  combined: readonly RunModule[],
+  endings: readonly (Ending | string)[],
+  results: readonly Result[],
+): readonly Result[] {
+  const holds = (run: GeneratedRun) => {
+    const result = results.find(({ name }) => name === run.name);
+    return result !== undefined && isDeepStrictEqual(result.shown, result.stated);
+  };
+  return combined.flatMap(({ order }, at) => {
+    const ending = endings[at] ?? '';
+    const gave = typeof ending === 'object' && 'outcome' in ending;
+    return gave || !order.every(holds)
+      ? []
+      : [
+          {
+            name: `${order.map(({ name }) => name).join(', ')} together`,
+            shown: typeof ending === 'string' ? ending : endingAsStated(ending),
+            stated: 'each run giving its value',
+          },
+        ];
+  });
 }
 
-/** `ending` as a run states one, its outcome parsed, or why it couldn't run. */
+/** `ending`, a module of one run's, as a run states one, or why it couldn't run. */
 function shownOf(ending: Ending | string): unknown {
   if (typeof ending === 'string') {
     return ending;
   }
   const stated = endingAsStated(ending);
-  return 'outcome' in stated ? { outcome: JSON.parse(stated.outcome) as unknown } : stated;
+  return 'outcome' in stated ? { outcome: valuesOf(stated.outcome)[0] } : stated;
 }
 
 /** `expected` as `shownOf` shows an ending. */

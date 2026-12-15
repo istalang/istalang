@@ -13,7 +13,7 @@
  *   `none` it can't tell from its own.
  */
 
-import type { GeneratedRun } from './generated.ts';
+import type { GeneratedRun, RunBody } from './generated.ts';
 
 /** A typed expression, and its value as a run's outcome shows it (JSON text). */
 export interface Case {
@@ -31,17 +31,13 @@ export interface Context {
   readonly name: string;
   /** What it declares for every case it holds. */
   readonly declarations?: readonly string[];
+  /** Modules beside the run's for every case it holds, by import path. */
+  readonly modules?: Readonly<Record<string, string>>;
+  /** Whether a run in it is persisted, each segment run again from its last commit. */
+  readonly persisted?: boolean;
   readonly fits?: (each: Case) => boolean;
-  /** For `each`, the body giving its value, and what that body needs declared, named for it. */
-  readonly holding: (each: Case) => {
-    readonly body: readonly string[];
-    readonly declarations?: readonly string[];
-  };
-}
-
-/** What a context declares for case `name` adds to its own name: the case's, capitalized. */
-export function forCase(name: string): string {
-  return name.charAt(0).toUpperCase() + name.slice(1);
+  /** For `each`, the body giving its value, and what that body needs, named for it (`capitalized`). */
+  readonly holding: (each: Case) => RunBody;
 }
 
 /** Every case of `cases` in every context of `contexts` it fits, a run named `<context> · <case>`. */
@@ -53,7 +49,7 @@ export function contextRuns(
     cases
       .filter((each) => context.fits?.(each) ?? true)
       .map((each): GeneratedRun => {
-        const { body, declarations = [] } = context.holding(each);
+        const { body, declarations = [], modules = {} } = context.holding(each);
         return {
           name: `${context.name} · ${each.name}`,
           declarations: [
@@ -61,9 +57,11 @@ export function contextRuns(
             ...(context.declarations ?? []),
             ...declarations,
           ],
+          modules: { ...context.modules, ...modules },
           body,
           type: each.type,
           mark: 'ista',
+          persisted: context.persisted ?? false,
           expected: { outcome: each.outcome },
         };
       }),
