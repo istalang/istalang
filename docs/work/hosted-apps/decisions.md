@@ -289,3 +289,11 @@ scope without moving the forms library out of `examples/`; C5 keeps qualificatio
 - **Why:** a robust fix every program gains from; the plan said the budget is not raised; a raised limit would be a debt to pay before done anyway.
 - **Alternatives:** raise the limit to 57,000 with a debt; split generated view functions per child (works around codegen).
 - **Shows in:** P11b, codegen.
+
+## A bare type parameter member is inferred last (human decided)
+
+- **Question:** a value filling two union members that both hold `T` went to the member written first: `fn f<T>(e: Thunk<T> | T)` at `fn(): 1` gave `T = Int`, `T | Thunk<T>` gave the closure, though `A | B` is `B | A`.
+- **Decided (by the human):** (b) a member that is a bare type parameter is tried last, the catch-all; both orders give `T = Int`. Spec §4.2 states it.
+- **Why:** keeps today's programs; aliases like `Expr<T>` become order-free.
+- **Rejected:** (a) an ambiguity error.
+- **Shows in:** P11a, spec §4.2.
