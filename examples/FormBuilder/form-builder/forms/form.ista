@@ -18,7 +18,7 @@
 import * as json from '/std/json'
 import Graph, Source from '../computed/computed'
 import FormNode, Group from './model'
-import Place, View from './place'
+import Place, View, ViewNode from './place'
 import FormEvent, Node from './tree'
 
 # A form, built: its model, its view, and whether it was submitted.
@@ -33,14 +33,14 @@ type Problems = Map<String, Array<String>>
 fn Form.open<M: { [_]: FormNode }>(
   graph: Graph
   model: Group<M>
-  view: fn(Place) -> View
+  view: ViewNode
 ) -> Form<M>:
   const submitted = graph.source(false)
   const at = Place:
     graph
     submitted
     visible: graph.computed(fn(): true)
-  Form{model, view: view(at), submitted}
+  Form{model, view: view.build(at), submitted}
 
 # Applies a frontend's event, between views. An event to a key not shown changes nothing.
 fn apply<M: { [_]: FormNode }>(self: Form<M>, event: FormEvent):

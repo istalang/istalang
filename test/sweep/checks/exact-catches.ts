@@ -1,6 +1,6 @@
 /**
  * Codegen's catch lists only the registers that may own where an instruction may panic, and empties
- * a moved-out register only where a path after reads it (codegen/unwinding.ts), so a
+ * a moved-out register only where a path after reads it (codegen/registers/unwinding.ts), so a
  * register missing from the catch leaks its holder on a termination, and one left holding what it
  * gave away is let go of twice. This row holds both to what the analysis doesn't derive them from:
  *
@@ -14,7 +14,7 @@
  */
 
 import { expect } from 'vitest';
-import { type Unwinding, unwindingOf } from '../../../src/codegen/unwinding.ts';
+import { type Unwinding, unwindingOf } from '../../../src/codegen/registers/unwinding.ts';
 import { forwardAnalysis, owningIn } from '../../../src/definition/analysis/forward.ts';
 import { effectOf, mayPanic } from '../../../src/definition/instructions/effects.ts';
 import { operandsOf } from '../../../src/definition/instructions/instruction.ts';

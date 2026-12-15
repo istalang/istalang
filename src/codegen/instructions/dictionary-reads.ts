@@ -19,11 +19,11 @@ import {
 } from '../../definition/tables/dictionaries.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import { register } from '../literal.ts';
+import type { RegisterSpelling } from '../registers/names.ts';
 import { builtInto, type HolderScope, holdsCounted } from './holders.ts';
 
 /** What reading an instance operand in an entry takes: the entry's index and the dictionaries. */
-export interface InstanceScope {
+export interface InstanceScope extends RegisterSpelling {
   readonly index: number;
   readonly dictionaries: readonly Dictionary[];
 }
@@ -58,7 +58,7 @@ export function instanceRead(scope: InstanceScope, operand: InstanceOperand): In
         carried: { closure: 'cl', dictionary: 'cl.dictionary' },
       };
     case 'slot': {
-      const closure = slotRead(operand);
+      const closure = slotRead(scope, operand);
       const carried = { closure, dictionary: `${closure}.dictionary` };
       const entry = slotEntryOf(scope.dictionaries, scope.index, operand.slot);
       return entry === undefined ? { kind: 'closure', carried } : { kind: 'entry', entry, carried };
@@ -89,15 +89,16 @@ export function closureLiteral(
 
 /** `operand` as code reads it: its fixed form as `fixed` spells it, or its slot's item. */
 export function operandRead<Fixed>(
+  scope: RegisterSpelling,
   operand: Fixed | SlotRead,
   fixed: (operand: Fixed) => string,
 ): string {
-  return isSlot(operand) ? slotRead(operand) : fixed(operand);
+  return isSlot(operand) ? slotRead(scope, operand) : fixed(operand);
 }
 
 /** The item slot `read` of the running entry's dictionary holds, at the pass its counter holds. */
-export function slotRead({ slot, pass }: SlotRead): string {
-  return pass === undefined ? `d[${slot}]` : `d[${slot}][${register(pass)}]`;
+export function slotRead(scope: RegisterSpelling, { slot, pass }: SlotRead): string {
+  return pass === undefined ? `d[${slot}]` : `d[${slot}][${scope.nameOf(pass)}]`;
 }
 
 /**

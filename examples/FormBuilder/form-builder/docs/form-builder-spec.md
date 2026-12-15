@@ -285,7 +285,7 @@ For the form and for each local def `d`, the generator emits:
 | Params and ctx structs | `struct OrderParams: region: String`, `struct OrderCtx { params: OrderParams, user: User }`; a def's ctx gives its params through a getter reading what its mount says, `fn get params(self: AddressCtx) -> AddressParams` |
 | The model struct: one node per top-level path | `struct OrderModel { country: Field<String>, city: Hidden<Field<String>>, items: List<OrderItemsRow>, … }` |
 | Aliases for row and case types | `type OrderItemsRow = Group<{ sku: Field<String>, qty: Field<Int> }>` |
-| The view, built at a place | `fn orderView(at: Place, m: OrderModel, ctx: OrderCtx) -> View`; for a def, `fn addressView(at, m, ctx, k: String)`, with `k` prefixing its keys |
+| The view, as its root node | `fn orderView(m: OrderModel, ctx: OrderCtx) -> ViewNode`; for a def, `fn addressView(m, ctx, k: String)`, with `k` prefixing its keys |
 | For the form only, its opening and entry points | `fn openOrder(params, user) -> Form<OrderModel>`, making its model from its type; `live async fn orderForm(params, user)`, giving the value to submit, and `live fn validateOrder(params, user, value)` |
 
 It also emits the `imports` (of the runtime, only what it uses), an import per catalog form (`import * as contactCard from './catalog/contact-card-v1'`, the major version in its name; a catalog form is a module in the shape a local def is generated in, exporting `Model`, `Params`, `Ctx` and `view()`), and the localization table. It imports the runtime by module path: `/pkg/form-builder/…` when the form lies in the library's package, else under the mount its caller gives (`--library /lib/forms/form-builder` where a package mounts FormBuilder at `/lib/forms`), as a package importing the library sees it. The JSON is first type-checked against `schema/form-spec.ts` (`generator/validate.ts`), so a mistake is reported at its line and column in the JSON, never as an error in the generated module. The Istalang formatter lays the module out, so `node form-builder/generator/generate.ts src/forms/order/order.form.json` reproduces the module checked in.
@@ -312,15 +312,15 @@ The model's fields follow the order in which the schema first mentions each path
 
 ### 5.3 Generating the view
 
-Pass 2 walks the tree again and emits a view node per schema node, each built at its parent's place: `FieldView{…}.build(at)`, a layout's children each `fn(at): …`.
+Pass 2 walks the tree again and emits a view node per schema node, a struct its parent holds: `FieldView{…}`, a layout's children the nodes themselves. `Form.open` builds the root at the form's place, and each node builds its children at its own.
 
 | Schema | View node |
 | --- | --- |
 | layout | `LayoutView` |
 | field | `FieldView`, holding the model's `Field` (none when pathless) and, if hideable, its `Hidden`'s `shown` |
-| repeat | `RepeatView`, whose `item` builds a row's view from the row's node and key |
+| repeat | `RepeatView`, whose `item` gives a row's view node from the row's node and key |
 | variant | `VariantView` with a `CaseView` per case |
-| static ref | the mounted form's view, built at the mount's place with that form's own scope |
+| static ref | the mounted form's view node, with that form's own scope; inside a `MountView` when the mount's `when` or hiding gives it a place of its own |
 | dynamic ref | `DynamicView` |
 
 Its rules:
@@ -328,7 +328,7 @@ Its rules:
 - **Closures.** Every expression is pasted into a closure over its scope, `fn(): <expr>`; a literal prop is written as it is, since every prop the runtime reads is an `Expr<T>`, a value or a closure giving one (`forms/place.ista`). The checker infers each closure's type from where it sits, so no generated code names a view's type.
 - **Widgets.** The widget and its ui props become one `Expr`: `FieldWidget.Select(none)`, or a closure when a ui prop is an expression or translated. A `ui.parent` alike.
 - **Scopes.** Every scope variable is a node's scope (`forms/model.ista`): `data` is the model's (`const data = Group{fields: m}.scope()`), a repeat's row binds its variable to its row's (`const item = r1.scope()`), and a variant's case to its case's (`const p = m.payment.cases.card.scope()`). A group's scope is a `GroupScope`, which reads each of its nodes by name through its keyed `index` (proposal 16): `data.company.size` reads that field alone, so every read is tracked. A list's and a variant's scope is its whole value. A row of a single field binds its variable inside each closure that names it, read off the row as the closure runs (`const region = r2.scope()`).
-- **Mounts.** A mount calls its form's view at its own place, with that form's scope: `addressView(at.within(when, hide), m.company.fields.address.node.fields, AddressCtx{user: ctx.user, paramsFrom: fn(): AddressParams{country: (…)}}, "n18")`. The mounted form's expressions read its params when they run, and so whatever the mount's expressions read. A def's model is made from its type holding the data it is made from, as a row's is.
+- **Mounts.** A mount calls its form's view, with that form's scope, inside a `MountView` placing it by the mount's `when` and hiding: `MountView{when: fn(): …, hide: m.company.fields.address.shown, view: addressView(m.company.fields.address.node.fields, AddressCtx{user: ctx.user, paramsFrom: fn(): AddressParams{country: (…)}}, "n18")}`. The mounted form's expressions read its params when they run, and so whatever the mount's expressions read. A def's model is made from its type holding the data it is made from, as a row's is.
 - **Keys.** Nodes are numbered in tree order: `n1`, `n2`… A key inside a repeat row adds the row's key (`n6@r1`; nested rows `n9@r1@r2`), and inside a mounted def its mount's key (`n18/n2`). Keys are stable within a version.
 - **Checks.**
   - Presence is no check: it is the field's type (§4.4). A `required: { expr }` becomes `checks.required(fn(): <expr>)`, and a repeat's `required` becomes `checks.someItems(…)`.
@@ -364,8 +364,8 @@ Every model node implements `FormNode`, with associated types `Data`, `Seen` and
 
 ### 6.2 The view
 
-The generated code describes each node with a struct, `FieldView`, `RepeatView`, `VariantView` (with `CaseView`s), `LayoutView` or `DynamicView`, and builds it at a `Place`: the form's graph and submit flag, and whether the parent is visible. A built node is a `View`: a computed of its drawn nodes and validity, and how it routes an event to a key it shows.
-- **Scopes are bound when built.** Every expression is a closure over the scope's variables: `data`, `ctx`, and the variables of enclosing repeats and variants. A scope variable is a node's scope (§5.3): a group's reads each field by name through its keyed `index`, so each read is tracked. A repeat's row, a variant's case and a mounted form are built with their own scope by generated code.
+The generated code describes each node with a struct, `FieldView`, `RepeatView`, `VariantView` (with `CaseView`s), `LayoutView`, `MountView` or `DynamicView`, each a `ViewNode` (`any(Builds & Inert)`, `forms/place.ista`), and builds it at a `Place`: the form's graph and submit flag, and whether the parent is visible. A built node is a `View`: a computed of its drawn nodes and validity, and how it routes an event to a key it shows.
+- **Scopes are bound when declared.** Every expression is a closure over the scope's variables: `data`, `ctx`, and the variables of enclosing repeats and variants. A scope variable is a node's scope (§5.3): a group's reads each field by name through its keyed `index`, so each read is tracked. A repeat's row, a variant's case and a mounted form are declared with their own scope by generated code.
 - **Visibility is a computed per place:** a node's `when` and every ancestor's. A hidden node draws nothing and its expressions are never brought up to date.
 - **Each node evaluates at most once per view,** and only when something it read changed: an edit re-draws the nodes reading it, and the others keep their drawings, the same objects.
 - **Errors** show once a node is touched or the form submitted; validity counts them all.
@@ -431,7 +431,7 @@ The design uses Istalang as the guide describes it: structs, enums, generics, tr
 | 11 | Recursive types through generic containers | A def mounting itself | `struct CategoryModel: children: List<Group<CategoryModel>>` | None needed if supported |
 | 12 | Struct constraints satisfied by nested anonymous structs of generic nodes | `Group<{ a: Field<String>, b: Hidden<Field<Int>> }>` | `S: { [_]: FormNode }` | None found |
 | 13 | Empty struct declarations | Params of a def with none | `struct CategoryParams {}` | A `Unit` field |
-| 14 | Closure parameter types inferred from the expected type | Every generated closure | `item: fn(r1, row1, at): …` | Spell each one out |
+| 14 | Closure parameter types inferred from the expected type | Every generated closure | `item: fn(r1, row1): …` | Spell each one out |
 | 15 | Keyed members (proposal 16) | Scope variables read field by field, each read tracked | `data.company.size` through `fn op_index<S, K in keyof S>(self: GroupScope<S>, key: K) -> S[K].Scope` | A generated getter per field |
 | 16 | Field loops over a type (proposal 17) | Making a model from its type | `struct{for K in keyof S: [K]: S[K].make(graph, data?.[K])}` | A generated factory per model |
 
@@ -708,7 +708,7 @@ import Graph from '/pkg/form-builder/computed/computed'
 import Form, Problems, User from '/pkg/form-builder/forms/form'
 import List from '/pkg/form-builder/forms/list'
 import Field, Group, Hidden, Variant from '/pkg/form-builder/forms/model'
-import Place, View from '/pkg/form-builder/forms/place'
+import ViewNode from '/pkg/form-builder/forms/place'
 import RepeatView from '/pkg/form-builder/forms/repeat-views'
 import CaseView, VariantView from '/pkg/form-builder/forms/variant-views'
 import Choice, FieldView, LayoutView, Options from '/pkg/form-builder/forms/views'
@@ -743,7 +743,7 @@ type OrderPaymentCases = {
   wire: Group<{ iban: Field<String> }>
 }
 
-fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
+fn orderView(m: OrderModel, ctx: OrderCtx) -> ViewNode:
   const data = Group{fields: m}.scope()
   LayoutView{
     key: "n1"
@@ -757,7 +757,7 @@ fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
       )
     ]
     children: [
-      fn at: FieldView{
+      FieldView{
         key: "n2"
         field: m.country
         widget: FieldWidget.Select(none)
@@ -784,8 +784,8 @@ fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
           ]
           resolve: fn(): geo.countries(ctx.params.region).some(fn c: c.id == data.country)
         )
-      }.build(at)
-      fn at: FieldView{
+      }
+      FieldView{
         key: "n3"
         when: fn(): data.country != none
         field: m.city.node
@@ -802,28 +802,28 @@ fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
           ]
           resolve: fn(): geo.cities(data.country ?? "").some(fn c: c.id == data.city)
         )
-      }.build(at)
-      fn at: RepeatView{
+      }
+      RepeatView{
         key: "n4"
         list: m.items
         widget: RepeatWidget.Table(none)
         label: "Items"
         checks: [checks.minItems(1)]
         canAdd: true
-        item: fn(r1, row1, at): {
+        item: fn(r1, row1): {
           const item = r1.scope()
           LayoutView{
             key: `n5@${row1}`
             widget: LayoutWidget.Tablerow
             children: [
-              fn at: FieldView{
+              FieldView{
                 key: `n6@${row1}`
                 field: r1.fields.sku
                 widget: FieldWidget.Input(none)
                 kind: ValueKind.Text
                 label: "SKU"
-              }.build(at)
-              fn at: FieldView{
+              }
+              FieldView{
                 key: `n7@${row1}`
                 parent: ParentUi.Tablerow(80)
                 field: r1.fields.qty
@@ -831,19 +831,19 @@ fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
                 kind: ValueKind.Integer
                 label: "Qty"
                 checks: [checks.min(1)]
-              }.build(at)
+              }
             ]
-          }.build(at)
+          }
         }
-      }.build(at)
-      fn at: FieldView{
+      }
+      FieldView{
         key: "n8"
         widget: FieldWidget.Input(none)
         kind: ValueKind.Integer
         label: "Total quantity"
         value: fn(): logic.totalQty(data.items)
-      }.build(at)
-      fn at: VariantView{
+      }
+      VariantView{
         key: "n9"
         variant: m.payment
         widget: VariantWidget.Inline
@@ -851,7 +851,7 @@ fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
         cases: struct{
           card: CaseView{
             label: "Credit card"
-            body: fn at: {
+            body: {
               const p = m.payment.cases.card.scope()
               FieldView{
                 key: "n10"
@@ -860,12 +860,12 @@ fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
                 kind: ValueKind.Text
                 label: "Last 4 digits"
                 checks: [checks.pattern("^[0-9]{4}$")]
-              }.build(at)
+              }
             }
           }
           wire: CaseView{
             label: "Bank transfer"
-            body: fn at: {
+            body: {
               const p = m.payment.cases.wire.scope()
               FieldView{
                 key: "n11"
@@ -873,12 +873,12 @@ fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
                 widget: FieldWidget.Input(none)
                 kind: ValueKind.Text
                 label: "IBAN"
-              }.build(at)
+              }
             }
           }
         }
-      }.build(at)
-      fn at: FieldView{
+      }
+      FieldView{
         key: "n12"
         when: fn(): logic.totalQty(data.items) > 100
         field: m.note.node
@@ -888,9 +888,9 @@ fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
         )
         kind: ValueKind.Text
         label: "Delivery note"
-      }.build(at)
+      }
     ]
-  }.build(at)
+  }
 
 # The form on a graph of its own.
 fn openOrder(params: OrderParams, user: User) -> Form<OrderModel>:
@@ -899,7 +899,7 @@ fn openOrder(params: OrderParams, user: User) -> Form<OrderModel>:
   Form.open(
     graph
     model
-    fn at: orderView(at, model.fields, OrderCtx{params, user})
+    orderView(model.fields, OrderCtx{params, user})
   )
 
 # ═══════════ The entry points its hosts start ═══════════

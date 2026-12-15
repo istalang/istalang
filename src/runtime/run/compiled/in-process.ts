@@ -5,15 +5,15 @@
  * codegen (live/program.ts).
  */
 
-import { emitProgram } from '../../../codegen/emit.ts';
+import { type Emitting, emitProgram } from '../../../codegen/emit.ts';
 import type { Definition } from '../../../definition/tables/index.ts';
 import type { CompiledProgram, Instantiator } from './instantiation.ts';
 
-/** The code of `definition`, its functions emitted in `order` (`emitProgram`). */
+/** The code of `definition`, its functions emitted as `emitting` says (`emitProgram`). */
 export function compiledInProcess(
   definition: Definition,
-  order?: readonly number[],
+  emitting: Emitting = {},
 ): CompiledProgram {
-  const { body, debug } = emitProgram(definition, order);
+  const { body, debug } = emitProgram(definition, emitting);
   return { instantiate: new Function('rt', body) as Instantiator, debug };
 }

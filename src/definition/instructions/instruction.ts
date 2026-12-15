@@ -42,8 +42,9 @@ type InstructionKind = Instruction['kind'];
 export type InstructionOf<Kind extends InstructionKind> = Extract<Instruction, { kind: Kind }>;
 
 /**
- * Everything an instruction refers to, by table; `written` are the registers it writes, `moved`
- * those of `read` whose holder it takes, which the ownership verifier and every backend read here.
+ * Everything an instruction refers to, by table; `read` are every register it reads, a slot read's
+ * pass counter among them, `written` those it writes, `moved` those of `read` whose holder it
+ * takes, which the ownership verifier and every backend read here.
  */
 export interface Operands {
   readonly read: readonly Register[];
@@ -229,15 +230,18 @@ function instanceUse(operand: InstanceOperand): Partial<Operands> {
 /** What an instruction refers to, by table. */
 export function operandsOf(subject: Instruction): Operands {
   const found = handlerOf(operandTable, subject)(undefined, subject);
+  const slots = found.slots ?? [];
+  // A slot read by pass reads its counter, a register like any other the instruction reads.
+  const counters = slots.flatMap(({ pass }) => (pass === undefined ? [] : [pass]));
   return {
-    read: found.read ?? [],
+    read: [...(found.read ?? []), ...counters],
     written: found.written ?? [],
     moved: found.moved ?? [],
     labels: found.labels ?? [],
     functions: found.functions ?? [],
     constants: found.constants ?? [],
     dictionaries: found.dictionaries ?? [],
-    slots: found.slots ?? [],
+    slots,
   };
 }
 
