@@ -1,6 +1,6 @@
 // The model: one node per path, collected from the form's nodes before anything is emitted.
 
-import type { AnyNode, FormDef, FormDocument } from './document.ts';
+import type { ReadNode, ValidatedDef, ValidatedForm } from './document.ts';
 import { camel, FIELD_TYPES, isExpr, lit, litFloat, pascal } from './istalang-text.ts';
 
 export type MNode =
@@ -44,9 +44,9 @@ export class Unit {
   model = group();
   keyCount = 0;
   name: string;
-  def: FormDef;
-  doc: FormDocument;
-  constructor(name: string, def: FormDef, doc: FormDocument) {
+  def: ValidatedDef;
+  doc: ValidatedForm;
+  constructor(name: string, def: ValidatedDef, doc: ValidatedForm) {
     this.name = name;
     this.def = def;
     this.doc = doc;
@@ -97,9 +97,9 @@ function resolve(
 }
 
 /** Pass 1: build the model. Structural nodes first, so a field writing a variant's tag finds the variant. */
-export function collect(u: Unit, doc: FormDocument) {
+export function collect(u: Unit, doc: ValidatedForm) {
   const walk = (
-    n: AnyNode,
+    n: ReadNode,
     env: Map<string, Bound>,
     hideable: boolean,
     phase: 'struct' | 'fields',
@@ -156,7 +156,7 @@ export function collect(u: Unit, doc: FormDocument) {
           if (h) list.w.hideable++;
         }
         // The row: a group, a single field (an item whose path is the variable), or a mounted form.
-        const item = n.item as AnyNode;
+        const item = n.item as ReadNode;
         if (!list.row) {
           const single = item.node === 'field' && item.path === n.as;
           const mount = item.node === 'ref' && item.path === n.as;
@@ -217,7 +217,7 @@ export function collect(u: Unit, doc: FormDocument) {
  * A node's constraints: its own over those its path's `types` entry declares, since validation is
  * the union and the node's own word on a shared key wins.
  */
-export function constraintsOf(n: AnyNode, declared: any): Record<string, any> {
+export function constraintsOf(n: ReadNode, declared: any): Record<string, any> {
   const fromTypes =
     declared && typeof declared === 'object' && 'type' in declared
       ? Object.fromEntries(Object.entries(declared).filter(([k]) => k !== 'type'))
@@ -237,7 +237,7 @@ export function presenceOf(required: unknown): Presence {
 }
 
 /** Every path in the order the schema first mentions it, so the model follows the schema. */
-function documentOrder(root: AnyNode): Map<string, number> {
+function documentOrder(root: ReadNode): Map<string, number> {
   const order = new Map<string, number>();
   const note = (canon: string) => {
     const segs = canon.split('.');
@@ -252,7 +252,7 @@ function documentOrder(root: AnyNode): Map<string, number> {
       '.',
     );
   };
-  const walk = (n: AnyNode, env: Map<string, string>) => {
+  const walk = (n: ReadNode, env: Map<string, string>) => {
     const c = n.path ? canonOf(n.path, env) : undefined;
     if (c) note(c);
     if (n.node === 'layout') for (const ch of n.children ?? []) walk(ch, env);
@@ -275,7 +275,7 @@ function sortModel(n: MNode, canon: string, order: Map<string, number>) {
   else if (n.k === 'variant') for (const [id, g] of n.cases) sortModel(g, `${canon}.${id}`, order);
 }
 
-function mountNode(n: AnyNode, doc: FormDocument): MNode {
+function mountNode(n: ReadNode, doc: ValidatedForm): MNode {
   const ref: string = n.form;
   if (ref.startsWith('#')) {
     const d = ref.slice(1);

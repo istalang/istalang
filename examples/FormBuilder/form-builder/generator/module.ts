@@ -1,7 +1,7 @@
 // The module generated from a form's JSON: its imports, translations, and one section per unit.
 
 import { formatText } from 'istalang/formatter';
-import type { FormDocument } from './document.ts';
+import type { ValidatedForm } from './document.ts';
 import { Uses } from './emitter.ts';
 import { camel, declType, indent, istaString, pascal } from './istalang-text.ts';
 import { catalogAlias, catalogPath, collect, Unit } from './model.ts';
@@ -12,7 +12,7 @@ import { RUNTIME } from './widgets.ts';
  * The module generated from `doc`, read from the file `sourceName`. `library` is this library's
  * module path as the generated module imports it (`/pkg/form-builder`, `/lib/forms`).
  */
-export function generate(doc: FormDocument, sourceName: string, library: string): string {
+export function generate(doc: ValidatedForm, sourceName: string, library: string): string {
   const units: Unit[] = Object.entries(doc.defs ?? {}).map(
     ([name, def]) => new Unit(name, def, doc),
   );
@@ -67,7 +67,7 @@ export function generate(doc: FormDocument, sourceName: string, library: string)
 }
 
 /** A unit's declarations: params, ctx, model, and its view. */
-function unitSection(u: Unit, doc: FormDocument, uses: Uses): string {
+function unitSection(u: Unit, doc: ValidatedForm, uses: Uses): string {
   const g = new UnitGen(u, doc, uses);
   const P = pascal(u.name),
     c = camel(u.name);

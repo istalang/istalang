@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { slowTestTimeout } from '../../../../test/timeouts.ts';
-import type { FormDocument } from './document.ts';
+import type { ValidatedForm } from './document.ts';
 import { libraryFor } from './generate.ts';
 import { generate } from './module.ts';
 import { schemaErrors } from './validate.ts';
@@ -42,7 +42,7 @@ const requirements = [
 ] as const;
 
 /** A form of one field per type and way of saying `required`, at `data.<type><way>`. */
-function formRequiring(required: readonly { name: string; required: unknown }[]): FormDocument {
+function formRequiring(required: readonly { name: string; required: unknown }[]): ValidatedForm {
   return {
     id: 'probe',
     version: '1.0.0',
