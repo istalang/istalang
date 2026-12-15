@@ -33,6 +33,8 @@ live fn useLive<T: LiveBound>() -> Int:
   const x = T.Data.default()
   0
 live fn liveGivesLive() -> Int: useLive<LiveBox>()
+ista fn istaCallsLiveBound() -> Int: useLive<LiveBox>()
+#~^ 5607 `useLive<LiveBox>()`
 fn unmarkedHoldsLiveBound<T: LiveBound>() -> Int:
   const x = T.Data.default()
   #~^ 5609 `x`
