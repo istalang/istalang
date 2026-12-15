@@ -1,0 +1,5 @@
+# A module between variant-scope.ista and the enum it names variants of.
+
+import Color from './variant-scope-colors'
+
+fn relay(c: Color) -> Int: 1
