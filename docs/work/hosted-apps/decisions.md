@@ -260,10 +260,10 @@ scope without moving the forms library out of `examples/`; C5 keeps qualificatio
 ## any(C) may hold a value whose own type meets no C (human decided)
 
 - **Question:** a generic `T: C` converts into `any(C)`, and a union meeting `C` through its own generic function (`toJson<T>(self: T?)`) lets `none` into `any(Encodable)`. The algebra read `any(C) & X` as empty for X not meeting C, contradicting P1's `T: C & X` non-empty (laws.test.ts seed -1297560073).
-- **Decided (by the human):** A. A positive `any(C)` empties no concrete atom, like `T: C`; a note in spec §8.3.
-- **Why:** sound, and an extension (accepts more, warns less).
-- **Rejected:** B, restricting the `T: C` → `any(C)` conversion (restricts the language, reverts P1); C, pinning the seed (keeps unsound narrowing).
-- **Shows in:** P9b; `x is Int` on `any(C)` no longer "always false"; `case any(C)` not exact.
+- **Decided (by the human):** first A (a positive `any(C)` empties no concrete atom), then, once A broke 17 tests (lost §11.3/§4.2 warnings; lowering crashed on a concrete meet such as `Plain & any(Marked)`, since `any(C)` came to mean one set as a slot and another as a test), B: a type parameter converts into `any(C)` only for a union whose members each meet C, checked where the generic is instantiated, an error otherwise; P1's parameter rule narrowed so `T: C` with an any-able C decides against concrete atoms again; a note in spec §8.3.
+- **Why:** sound, keeps today's semantics; restricts only a conversion that was unsound.
+- **Rejected:** A (above); A2, two meanings for `any(C)` (one representation per meaning, too large); C, pinning the seed (keeps unsound narrowing).
+- **Shows in:** P9b; spec §8.3.
 
 ## P9a: no `unanswered` on terminate; the answers map stays
 
