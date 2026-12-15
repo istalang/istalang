@@ -3,7 +3,8 @@
  * way to its use, each named for that feature.
  */
 
-import { type Context, forCase } from '../templates.ts';
+import { capitalized } from '../generated.ts';
+import type { Context } from '../templates.ts';
 
 export const contexts: readonly Context[] = [
   { name: 'direct', holding: ({ value }) => ({ body: [value] }) },
@@ -15,8 +16,8 @@ export const contexts: readonly Context[] = [
   {
     name: 'genericBody',
     holding: ({ name, type, value }) => ({
-      body: [`inGeneric${forCase(name)}(0)`],
-      declarations: [`fn inGeneric${forCase(name)}<V>(unused: V) -> ${type}: ${value}`],
+      body: [`inGeneric${capitalized(name)}(0)`],
+      declarations: [`fn inGeneric${capitalized(name)}<V>(unused: V) -> ${type}: ${value}`],
     }),
   },
   {
@@ -35,8 +36,8 @@ export const contexts: readonly Context[] = [
   {
     name: 'asyncCall',
     holding: ({ name, type, value }) => ({
-      body: [`await computed${forCase(name)}()`],
-      declarations: [`ista async fn computed${forCase(name)}() -> ${type}: ${value}`],
+      body: [`await computed${capitalized(name)}()`],
+      declarations: [`ista async fn computed${capitalized(name)}() -> ${type}: ${value}`],
     }),
   },
   {
@@ -49,8 +50,8 @@ export const contexts: readonly Context[] = [
   {
     name: 'fieldDefault',
     holding: ({ name, type, value }) => ({
-      body: [`Defaulted${forCase(name)}{}.value`],
-      declarations: [`struct Defaulted${forCase(name)} { value: ${type} = ${value} }`],
+      body: [`Defaulted${capitalized(name)}{}.value`],
+      declarations: [`struct Defaulted${capitalized(name)} { value: ${type} = ${value} }`],
     }),
   },
   {
@@ -93,8 +94,10 @@ export const contexts: readonly Context[] = [
     // §6.1: a default left out is computed where the call leaves it (P8 in research/bug-history.md).
     name: 'parameterDefault',
     holding: ({ name, type, value }) => ({
-      body: [`defaulted${forCase(name)}()`],
-      declarations: [`fn defaulted${forCase(name)}(given: ${type} = ${value}) -> ${type}: given`],
+      body: [`defaulted${capitalized(name)}()`],
+      declarations: [
+        `fn defaulted${capitalized(name)}(given: ${type} = ${value}) -> ${type}: given`,
+      ],
     }),
   },
   {
@@ -124,5 +127,26 @@ export const contexts: readonly Context[] = [
     name: 'restParameter',
     declarations: ['fn firstGiven<T>(...items: Array<T>) -> T: items[0]'],
     holding: ({ value }) => ({ body: [`firstGiven(${value})`] }),
+  },
+  {
+    // §13.1: a value passes through code of another module, generic there, instantiated here.
+    name: 'otherModule',
+    declarations: ["import carriedThrough, Carried from './carrying'"],
+    modules: {
+      './carrying': [
+        'struct Carried<T> { item: T }',
+        'fn carriedThrough<V>(make: fn() -> V) -> V: Carried{item: make()}.item',
+        '',
+      ].join('\n'),
+    },
+    holding: ({ value }) => ({ body: [`carriedThrough(fn(): Carried{item: ${value}}.item)`] }),
+  },
+  {
+    // §14: fresh ≡ persisted then resumed: each segment runs again from its last commit.
+    name: 'persisted',
+    persisted: true,
+    holding: ({ value }) => ({
+      body: [`const kept = ${value}`, 'await runtime.commit()', 'const again = kept', 'again'],
+    }),
   },
 ];

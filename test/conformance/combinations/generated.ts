@@ -1,18 +1,20 @@
 /**
  * What every generator of the combination engine makes (docs/work/language-coverage/design.md §4),
- * and the one way such a thing becomes `.ista` text: generators state cases, never programs.
+ * and the one way such a thing becomes `.ista` text: generators state runs, never programs.
  *
- * - A generated run is a function body with what it must give, the declarations it needs and the
- *   mark of the code it runs in. Assembly decides the rest, so a body runs alike whether its module
- *   holds it alone (`moduleOf`) or holds many (`combinedOf`).
- * - A combined module gives every body's value as one tuple, so one start shows them all, and a
- *   sweep subject of it (../../golden/subjects.ts) is held by every run mode at once. A body that
- *   must panic, or that states a known bug, ends or differs on its own, so it runs alone.
- * - Live code calls nothing ista (§9.1): an ista body runs in `_main`, under `runtime.run`, a live
- *   one in `main` itself, and the combined tuple is `_main`'s values, then the live ones.
+ * - A generated run is a function body with what it must give, the declarations and the modules
+ *   beside it it needs, the mark of the code it runs in, and whether it runs persisted, each segment
+ *   again from its last commit. Assembly decides the rest, so a body runs alike whether its module
+ *   holds it alone (`moduleOf`) or holds many (`combinedModules`).
+ * - A module gives its runs' values as two tuples: `_main`'s ista ones, run under `runtime.run`,
+ *   then `main`'s live ones, since live code calls nothing ista (§9.1). A tuple of one is `(v,)` and
+ *   a group of none is `()`, so every module's outcome reads the same way, however many it holds.
+ * - Combining many runs in one module halves what each costs to compile, the declarations, imports
+ *   and entry being written once. A body that must panic, or that states a known bug, ends or shows
+ *   on its own, so it runs alone.
  * - A generated check is a whole module, since what it reports is the module's own.
- * - Names are a generator's, unique within it, and stable: a name alone rebuilds its case, so a
- *   failing test is reproduced by its name, whatever seed sampled it.
+ * - Names are a generator's, unique within it, and stable: a name alone rebuilds its run, so a test
+ *   failing alone is reproduced by its name, whatever seed sampled it.
  */
 
 import { unreachable } from '../../../src/foundation/structures/unreachable.ts';
@@ -21,19 +23,32 @@ import type { StatedEnding } from '../harness/tree.ts';
 /** The code a body runs in (§9.1). */
 type Mark = 'ista' | 'live';
 
-/** A body to run, and how its run must end. */
-export interface GeneratedRun {
-  readonly name: string;
-  /** Module-level declarations it needs, unique in name across a generator's runs. */
-  readonly declarations: readonly string[];
-  /** The body of the async function giving its value, one line each, unindented. */
+/** A filed bug (§5): what its run or check shows today, exactly, until the bug is fixed. */
+export interface KnownBug<Observed> {
+  readonly bug: string;
+  readonly observed: Observed;
+}
+
+/** A body, and what it needs declared at the top of its module and in modules beside it. */
+export interface RunBody {
+  /** One line each, unindented. */
   readonly body: readonly string[];
-  /** The type of that value, as source writes it. */
+  /** Top-level declarations, one line each, a declaration's own lines indented under it. */
+  readonly declarations?: readonly string[];
+  /** Modules beside its own, by the path it imports each by, as `./carrying`, and their text. */
+  readonly modules?: Readonly<Record<string, string>>;
+}
+
+/** A body to run, and how its run must end. */
+export interface GeneratedRun extends RunBody {
+  readonly name: string;
+  /** The type of its value, as source writes it. */
   readonly type: string;
   readonly mark: Mark;
+  /** Whether it runs persisted: its contexts crash at every await, each segment run again (§18). */
+  readonly persisted?: boolean;
   readonly expected: StatedEnding;
-  /** A filed bug (§5) making it end otherwise today: it must, until the bug is fixed. */
-  readonly knownBug?: string;
+  readonly knownBug?: KnownBug<StatedEnding>;
 }
 
 /** A module to check, and the error codes it must report, in order. */
@@ -41,19 +56,15 @@ export interface GeneratedCheck {
   readonly name: string;
   readonly text: string;
   readonly codes: readonly number[];
-  readonly knownBug?: string;
+  readonly knownBug?: KnownBug<readonly number[]>;
 }
 
-const runtimeImport = "import * as runtime from '/std/runtime'";
-
-/** The module running `run` alone: its `main` gives its value. */
-export function moduleOf(run: GeneratedRun): string {
-  return combinedText([run]);
-}
-
-/** Whether `run` can share a combined module: it ends with its value, as the others do. */
-export function combinable(run: GeneratedRun): boolean {
-  return 'outcome' in run.expected && run.knownBug === undefined;
+/** A module of runs: its text, the modules beside it, and its runs, in the order it gives them. */
+export interface RunModule {
+  readonly text: string;
+  readonly modules: Readonly<Record<string, string>>;
+  readonly order: readonly GeneratedRun[];
+  readonly persisted: boolean;
 }
 
 /**
@@ -62,72 +73,90 @@ export function combinable(run: GeneratedRun): boolean {
  */
 const combinedRuns = 50;
 
-/** `runs` as combined modules (`combinedOf`), `combinedRuns` at most each, in order. */
-export function combinedModules(runs: readonly GeneratedRun[]): readonly Combined[] {
-  return Array.from({ length: Math.ceil(runs.length / combinedRuns) }, (_, at) =>
-    combinedOf(runs.slice(at * combinedRuns, (at + 1) * combinedRuns)),
-  );
+const runtimeImport = "import * as runtime from '/std/runtime'";
+
+/** The module running `run` alone. */
+export function moduleOf(run: GeneratedRun): RunModule {
+  return moduleOfRuns([run]);
 }
 
-/** A combined module: its text, and its tuple's order of runs. */
-export interface Combined {
-  readonly text: string;
-  readonly order: readonly GeneratedRun[];
+/** Whether `run` can share a combined module: it ends with its value, as the others do. */
+export function combinable(run: GeneratedRun): boolean {
+  return 'outcome' in run.expected && run.knownBug === undefined;
 }
 
-/**
- * The module giving each of `runs`' values as one tuple, `_main`'s ista ones first, then the live
- * ones, and that tuple's order of runs; each declaration written once, however many runs need it.
- */
-function combinedOf(runs: readonly GeneratedRun[]): Combined {
+/** `runs` as combined modules, persisted ones apart, `combinedRuns` at most each, in order. */
+export function combinedModules(runs: readonly GeneratedRun[]): readonly RunModule[] {
+  return [false, true].flatMap((persisted) => {
+    const ofMode = runs.filter((run) => (run.persisted ?? false) === persisted);
+    return Array.from({ length: Math.ceil(ofMode.length / combinedRuns) }, (_, at) =>
+      moduleOfRuns(ofMode.slice(at * combinedRuns, (at + 1) * combinedRuns)),
+    );
+  });
+}
+
+/** Each value a module's outcome gives, in the order of its runs. */
+export function valuesOf(outcome: string): readonly unknown[] {
+  const [ista, live] = JSON.parse(outcome) as [unknown[] | null, unknown[] | null];
+  return [...(ista ?? []), ...(live ?? [])];
+}
+
+/** The outcome JSON text of the module whose runs, in order, are `order`. */
+export function outcomeOf(order: readonly GeneratedRun[]): string {
+  const group = (mark: Mark) => {
+    const values = order
+      .filter((run) => run.mark === mark)
+      .map(({ name, expected }) =>
+        'outcome' in expected ? expected.outcome : unreachable(`${name} ends with no value`),
+      );
+    return values.length === 0 ? 'null' : `[${values.join(',')}]`;
+  };
+  return `[${group('ista')},${group('live')}]`;
+}
+
+/** `runs`, ista ones first, as one module giving their values. */
+function moduleOfRuns(runs: readonly GeneratedRun[]): RunModule {
   const order = [
     ...runs.filter(({ mark }) => mark === 'ista'),
     ...runs.filter(({ mark }) => mark === 'live'),
   ];
-  return { text: combinedText(order), order };
-}
-
-/** The outcome JSON text of the combined module whose runs, in order, are `order`. */
-export function combinedOutcome(order: readonly GeneratedRun[]): string {
-  const values = order.map(({ name, expected }) =>
-    'outcome' in expected ? expected.outcome : unreachable(`${name} ends with no value`),
-  );
-  return order.length === 1 ? (values[0] ?? '') : `[${values.join(',')}]`;
-}
-
-/** `order`'s runs, ista ones first, as one module whose `main` gives their values. */
-function combinedText(order: readonly GeneratedRun[]): string {
   const valueNamed = (at: number) => `value${at}`;
   const functions = order.flatMap(({ body, type, mark }, at) => [
     `${mark} async fn ${valueNamed(at)}() -> ${type}:`,
     ...body.map((line) => `  ${line}`),
   ]);
-  const ista = order.flatMap(({ mark }, at) => (mark === 'ista' ? [at] : []));
-  const live = order.flatMap(({ mark }, at) => (mark === 'live' ? [at] : []));
-  const typeOf = (ats: readonly number[]) =>
-    tupleOf(ats.map((at) => (order[at] as GeneratedRun).type));
-  const calls = (ats: readonly number[]) => tupleOf(ats.map((at) => `await ${valueNamed(at)}()`));
-  const mainType = typeOf([...ista, ...live]);
-  const fromIsta = ista.map((at) => `fromIsta${at}`);
-  const runIsta = 'await runtime.run(runtime.id()) _main()';
-  const entry =
-    live.length === 0
-      ? [`live async fn main() -> ${mainType}: ${runIsta}`]
-      : [
-          `live async fn main() -> ${mainType}:`,
-          ...(ista.length === 0 ? [] : [`  const ${fromIsta.join(', ')} = ${runIsta}`]),
-          `  ${tupleOf([...fromIsta, ...live.map((at) => `await ${valueNamed(at)}()`)])}`,
-        ];
-  const istaMain =
-    ista.length === 0 ? [] : [`ista async fn _main() -> ${typeOf(ista)}: ${calls(ista)}`];
-  return [
+  const of = (mark: Mark) => order.flatMap((run, at) => (run.mark === mark ? [at] : []));
+  const typesOf = (ats: readonly number[]) =>
+    groupOf(
+      ats.map((at) => (order[at] as GeneratedRun).type),
+      'Unit',
+    );
+  const callsOf = (ats: readonly number[]) =>
+    groupOf(
+      ats.map((at) => `await ${valueNamed(at)}()`),
+      '()',
+    );
+  const [ista, live] = [of('ista'), of('live')];
+  const istaPart = ista.length === 0 ? '()' : 'await runtime.run(runtime.id()) _main()';
+  const text = [
     runtimeImport,
-    ...new Set(order.flatMap(({ declarations }) => declarationsIn(declarations))),
+    ...new Set(order.flatMap(({ declarations = [] }) => declarationsIn(declarations))),
     ...functions,
-    ...entry,
-    ...istaMain,
+    `live async fn main() -> (${typesOf(ista)}, ${typesOf(live)}): (${istaPart}, ${callsOf(live)})`,
+    ...(ista.length === 0 ? [] : [`ista async fn _main() -> ${typesOf(ista)}: ${callsOf(ista)}`]),
     '',
   ].join('\n');
+  return {
+    text,
+    modules: Object.assign({}, ...order.map(({ modules = {} }) => modules)),
+    order,
+    persisted: order.some(({ persisted }) => persisted === true),
+  };
+}
+
+/** `items` as a tuple, `(a,)` for one, or `none` for no item. */
+function groupOf(items: readonly string[], none: string): string {
+  return items.length === 0 ? none : `(${items.join(', ')},)`;
 }
 
 /** `lines` as the declarations they hold, each a line and the indented lines under it. */
@@ -143,7 +172,7 @@ function declarationsIn(lines: readonly string[]): readonly string[] {
   }, []);
 }
 
-/** `items` as a tuple's parts, or the one item itself. */
-function tupleOf(items: readonly string[]): string {
-  return items.length === 1 ? (items[0] ?? '') : `(${items.join(', ')})`;
+/** `name` capitalized, so a declaration made for it reads as one camelCase or PascalCase name. */
+export function capitalized(name: string): string {
+  return name.charAt(0).toUpperCase() + name.slice(1);
 }

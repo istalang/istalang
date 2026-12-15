@@ -1,14 +1,12 @@
 /**
  * The combination runner names what fails (docs/work/language-coverage/plan.md § P2): a broken
  * expectation of each generator fails the one run or check it belongs to, by a name that rebuilds
- * it, whatever shares its combined module; a known bug passes until it is fixed; a dense program's
- * failing draw is reported with its seed.
+ * it, whatever shares its combined module, and runs meeting badly fail as their meeting; a known
+ * bug is marked with what it shows today.
  */
 
 import { isDeepStrictEqual } from 'node:util';
-import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { densePrograms } from './dense.ts';
 import { checkedSets, runSets } from './equivalences/forms.ts';
 import { equivalenceChecks, equivalenceRuns } from './equivalences.ts';
 import type { GeneratedRun } from './generated.ts';
@@ -69,28 +67,41 @@ describe('the combination runner', () => {
     expect(runs[2]?.name).toMatch(rowName);
   });
 
-  it('holds a known bug while its run shows otherwise than the spec, which its fix ends', async () => {
+  it('marks a known bug with what its run shows today, exactly', async () => {
     const [run] = contextRuns(cases.slice(0, 1), contexts.slice(0, 1));
-    const known = { ...(run as GeneratedRun), knownBug: 'B400', expected: { outcome: '0' } };
+    const known: GeneratedRun = {
+      ...(run as GeneratedRun),
+      expected: { outcome: '0' },
+      knownBug: { bug: 'B400', observed: { outcome: '34' } },
+    };
     const [result] = await resultsOf({ name: 'contexts', runs: [known], checks: [] });
-    expect(result).toMatchObject({
-      knownBug: 'B400',
-      stated: { outcome: 0 },
-      shown: { outcome: 34 },
+    expect(result).toMatchObject({ stated: { outcome: 0 }, shown: { outcome: 34 } });
+    expect(result?.knownBug).toEqual({ bug: 'B400', observed: { outcome: 34 } });
+  });
+
+  it('fails runs meeting badly in one module, each holding alone, as their meeting', async () => {
+    const [first, second] = contextRuns(cases.slice(0, 2), contexts.slice(0, 1)) as GeneratedRun[];
+    const clashing = (run: GeneratedRun | undefined, value: string): GeneratedRun => ({
+      ...(run as GeneratedRun),
+      declarations: [`fn clash() -> Int: ${value}`],
     });
+    const runs = [clashing(first, '1'), clashing(second, '2')];
+    const results = await resultsOf({ name: 'contexts', runs, checks: [] });
+    expect(failing(results)).toEqual([`${first?.name}, ${second?.name} together`]);
+  });
+
+  it('runs a run with modules beside its own, and a persisted one', async () => {
+    const runs = contextRuns(
+      cases.slice(0, 3),
+      contexts.filter(({ name }) => name === 'otherModule' || name === 'persisted'),
+    );
+    const results = await resultsOf({ name: 'contexts', runs, checks: [] });
+    expect(runs.some(({ persisted }) => persisted === true)).toBe(true);
+    expect(failing(results)).toEqual([]);
   });
 
   it("names quick's sample by its seed", async () => {
     const names = (await generationsAt('quick')).map(({ name }) => name);
     expect(names).toContain('contexts (seed 1)');
-  });
-
-  it('reports a dense program failing with the seed and the program that failed', () => {
-    const details = fc.check(
-      fc.property(densePrograms(), ({ outcome }) => outcome === '"broken"'),
-      { seed: 1, numRuns: 5 },
-    );
-    expect(details).toMatchObject({ failed: true, seed: 1 });
-    expect(details.counterexample?.[0]?.text).toContain('ista async fn _main() -> String:');
   });
 });

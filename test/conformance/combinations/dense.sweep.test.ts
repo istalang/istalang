@@ -8,8 +8,10 @@
  *   semantics says; copying on every write and crashing at every await change nothing it shows;
  *   and the ownership verifier passes its Definition.
  *
- * A program the checker rejects holds none of them, but most draws must be accepted, so the
- * property stays about programs that run. A find becomes a conformance file (§5).
+ * Every draw is rendered to check clean (dense.ts), so a draw reporting an error is the checker
+ * rejecting a program the spec allows, and one failing with none is lowering failing a program the
+ * checker accepts: each fails the property, shrunk to its fewest steps, under the seed it names. A
+ * find becomes a conformance file (§5).
  */
 
 import fc from 'fast-check';
@@ -23,21 +25,15 @@ import { sampleSeed } from './generators.ts';
 
 const draws = 60;
 
-/** What compiling a program gave: none, or the first error it reports, never a bare failure. */
-const reportedOrNone = /^(?:none|error \d+: )/u;
-
-it('lowers every dense program it accepts, which runs as value semantics says in every mode', {
+it('checks and compiles every dense program, which runs as value semantics says in every mode', {
   timeout: slowTestTimeout * 3,
 }, async () => {
-  const rejected: string[] = [];
   await fc.assert(
     fc.asyncProperty(densePrograms(), async ({ text, outcome }) => {
       const run = { directory: conformanceDirectory, path: 'dense.ista', text };
       const compiled = compiledAt(run.directory, run.path, text);
-      const problem = 'problem' in compiled ? compiled.problem : 'none';
-      expect(problem, 'a program reporting no error compiles').toMatch(reportedOrNone);
+      expect('problem' in compiled ? compiled.problem : 'compiled').toBe('compiled');
       if ('problem' in compiled) {
-        rejected.push(compiled.problem);
         return;
       }
       const { definition } = compiled;
@@ -65,5 +61,4 @@ it('lowers every dense program it accepts, which runs as value semantics says in
     }),
     { numRuns: draws, seed: sampleSeed },
   );
-  expect(rejected.length, rejected.join('\n')).toBeLessThan(draws / 2);
 });

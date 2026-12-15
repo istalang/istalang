@@ -4,7 +4,7 @@
  * escaped most (research/bug-history.md, P1 and P3). Every cell reads its value back after the
  * event and must find it as made, value semantics (§7.2) saying no event in between changes it.
  *
- * - A kind (../kinds.ts) makes its value and reads it as text, so every cell gives a `String`.
+ * - Kinds, holders and events are ../holding.ts's, so every cell gives a `String`.
  * - A position puts the value where it is held while the event runs, and says how to reach it;
  *   a parameter or a returned value holds it in a function of its own, where the event runs too.
  * - A mark is the head of the function holding it (§9.1): unmarked code can't wait, so the events
@@ -13,16 +13,21 @@
  *   commits, or panics, which ends the run with its message instead.
  */
 
-import type { GeneratedRun } from '../generated.ts';
+import type { GeneratedRun, RunBody } from '../generated.ts';
 import type { Grid, Row } from '../grids.ts';
-import { holderHelpers, type Kind, kinds } from '../kinds.ts';
+import {
+  canRun,
+  type EventMark,
+  events,
+  holderHelpers,
+  holders,
+  type Kind,
+  kinds,
+} from '../holding.ts';
 
 /** Where a value is held: its setup and how to reach it, around `around`, the event's lines. */
 interface Position {
-  readonly holding: (
-    kind: Kind,
-    around: Holding,
-  ) => { readonly body: readonly string[]; readonly declarations?: readonly string[] };
+  readonly holding: (kind: Kind, around: Holding) => RunBody;
 }
 
 /** What a position holds its value around: the event's lines at a place, and the code's head. */
@@ -43,6 +48,13 @@ const around = (setup: readonly string[], place: string, kind: Kind, { event }: 
   kind.read(place),
 ];
 
+/** A body holding a kind's value in `holder`, named `name`, around the event. */
+const heldBy =
+  (holder: (typeof holders)[keyof typeof holders], name: string) => (kind: Kind, at: Holding) => {
+    const { make, at: place } = holder(kind.make, name);
+    return { body: around([`const ${name} = ${make}`], place, kind, at) };
+  };
+
 const positions = {
   local: {
     holding: (kind, at) => ({ body: around([`const held = ${kind.make}`], 'held', kind, at) }),
@@ -52,30 +64,16 @@ const positions = {
       body: around([`let held = ${kind.make}`, `held = ${kind.make}`], 'held', kind, at),
     }),
   },
-  field: {
-    holding: (kind, at) => ({
-      body: around([`const holder = Holding{item: ${kind.make}}`], 'holder.item', kind, at),
-    }),
-  },
-  element: {
-    holding: (kind, at) => ({
-      body: around([`const items = [${kind.make}]`], 'items[0]', kind, at),
-    }),
-  },
-  mapValue: {
-    holding: (kind, at) => ({
-      body: around([`const byKey = ["k": ${kind.make}]`], 'byKey["k"]', kind, at),
-    }),
-  },
+  field: { holding: heldBy(holders.field, 'holder') },
+  element: { holding: heldBy(holders.element, 'items') },
+  mapValue: { holding: heldBy(holders.mapValue, 'byKey') },
   captured: {
-    holding: (kind, at) => ({
-      body: around(
-        [`const held = ${kind.make}`, 'const reader = fn(): held'],
-        'reader()',
-        kind,
-        at,
-      ),
-    }),
+    holding: (kind, at) => {
+      const { make, at: place } = holders.capture('held', 'reader');
+      return {
+        body: around([`const held = ${kind.make}`, `const reader = ${make}`], place, kind, at),
+      };
+    },
   },
   parameter: {
     holding: (kind, at) => ({
@@ -97,19 +95,10 @@ const positions = {
   },
 } satisfies Record<string, Position>;
 
-const heads = { simple: 'fn', ista: 'ista async fn', live: 'live async fn' } as const;
-
-type MarkName = keyof typeof heads;
-
-/** The lines of each event at `place`, in code of `mark`. */
-const events = {
-  none: () => [],
-  await: (_, mark) => [`await pause${capitalized(mark)}()`],
-  commit: () => ['await runtime.commit()'],
-  cancel: (place, mark) => [`const pending = kept${capitalized(mark)}(${place})`, 'drop pending'],
-  dispose: (place) => [`released(${place})`],
-  panic: () => ['panic("boom")'],
-} satisfies Record<string, (place: string, mark: MarkName) => readonly string[]>;
+const heads = { simple: 'fn', ista: 'ista async fn', live: 'live async fn' } satisfies Record<
+  EventMark,
+  string
+>;
 
 type Dimension = 'kind' | 'position' | 'mark' | 'event';
 
@@ -122,13 +111,9 @@ export const grid: Grid<Dimension> = {
     event: Object.keys(events),
   },
   constraints: [
-    // Unmarked code can't wait (§9.1), and only ista code commits (§14).
     {
       requires: ['mark', 'event'],
-      holds: ({ mark, event }) =>
-        mark === 'simple'
-          ? !['await', 'commit', 'cancel'].includes(event)
-          : event !== 'commit' || mark === 'ista',
+      holds: ({ mark, event }) => canRun(mark as EventMark, event as keyof typeof events),
     },
   ],
   cell: (row, id) => cellOf(row, id),
@@ -137,11 +122,11 @@ export const grid: Grid<Dimension> = {
 /** The run of `row`: its position's body, in a function of its mark when unmarked. */
 function cellOf(row: Row<Dimension>, id: number): Omit<GeneratedRun, 'name'> {
   const kind: Kind = kinds[row.kind as keyof typeof kinds];
-  const mark = row.mark as MarkName;
+  const mark = row.mark as EventMark;
   const event = events[row.event as keyof typeof events];
   const named = (name: string) => `${name}${id}`;
   const holding: Holding = {
-    event: (place) => event(place, mark),
+    event: (place) => event(place, mark, 'pending'),
     named,
     head: (name) => `${heads[mark]} ${named(name)}`,
     awaiting: mark === 'simple' ? '' : 'await ',
@@ -161,8 +146,4 @@ function cellOf(row: Row<Dimension>, id: number): Omit<GeneratedRun, 'name'> {
 
 function indented(lines: readonly string[]): readonly string[] {
   return lines.map((line) => `  ${line}`);
-}
-
-function capitalized(name: string): string {
-  return name.charAt(0).toUpperCase() + name.slice(1);
 }

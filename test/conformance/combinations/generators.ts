@@ -8,17 +8,22 @@
  * A tier asks for its share: quick a fixed sample of the context runs and pairs of each grid, slow
  * every context run and triples of each grid (design.md §4). A sample is drawn from a seed, the
  * same on every run, and named by it.
+ *
+ * Any of these files marks a run or a check a filed bug makes show otherwise (design.md §5) in its
+ * `knownBugs`, by the run's name, what it shows today beside it; a mark naming no run of either
+ * tier's share is stale, and fails every tier.
  */
 
 import { readdirSync } from 'node:fs';
 import fc from 'fast-check';
+import type { StatedEnding } from '../harness/tree.ts';
 import {
   type CheckedEquivalence,
   equivalenceChecks,
   equivalenceRuns,
   type RunEquivalence,
 } from './equivalences.ts';
-import type { GeneratedCheck, GeneratedRun } from './generated.ts';
+import type { GeneratedCheck, GeneratedRun, KnownBug } from './generated.ts';
 import { type Grid, gridRuns } from './grids.ts';
 import { type Case, type Context, contextRuns } from './templates.ts';
 
@@ -32,17 +37,22 @@ export interface Generation {
   readonly checks: readonly GeneratedCheck[];
 }
 
-interface TemplatesModule {
+/** What a generator's file marks: each run or check a filed bug makes show otherwise, by name. */
+interface Marking {
+  readonly knownBugs?: Readonly<Record<string, KnownBug<StatedEnding | readonly number[]>>>;
+}
+
+interface TemplatesModule extends Marking {
   readonly cases?: readonly Case[];
   readonly contexts?: readonly Context[];
 }
 
-interface EquivalencesModule {
+interface EquivalencesModule extends Marking {
   readonly runSets?: readonly RunEquivalence[];
   readonly checkedSets?: readonly CheckedEquivalence[];
 }
 
-interface GridModule {
+interface GridModule extends Marking {
   readonly grid: Grid<string>;
 }
 
@@ -52,7 +62,7 @@ const quickContextRuns = 60;
 /** The seed quick samples by, and dense programs are drawn from: another draws another sample. */
 export const sampleSeed = 1;
 
-/** Every generation, at `tier`'s share. */
+/** Every generation, at `tier`'s share, its runs and checks a filed bug makes show otherwise marked. */
 export async function generationsAt(tier: Tier): Promise<readonly Generation[]> {
   const templates = await modulesIn<TemplatesModule>('templates');
   const equivalences = await modulesIn<EquivalencesModule>('equivalences');
@@ -61,23 +71,68 @@ export async function generationsAt(tier: Tier): Promise<readonly Generation[]> 
     templates.flatMap(({ cases = [] }) => cases),
     templates.flatMap(({ contexts = [] }) => contexts),
   );
-  return [
+  const equivalence = {
+    runs: equivalenceRuns(equivalences.flatMap(({ runSets = [] }) => runSets)),
+    checks: equivalenceChecks(equivalences.flatMap(({ checkedSets = [] }) => checkedSets)),
+  };
+  const gridsAt = (strength: number) =>
+    grids.map(({ grid }) => ({
+      name: `grid ${grid.name}`,
+      runs: gridRuns(grid, strength),
+      checks: [],
+    }));
+  const generations: readonly Generation[] = [
     {
       name: tier === 'quick' ? `contexts (seed ${sampleSeed})` : 'contexts',
       runs: tier === 'quick' ? sampled(allContextRuns, quickContextRuns) : allContextRuns,
       checks: [],
     },
-    {
-      name: 'equivalences',
-      runs: equivalenceRuns(equivalences.flatMap(({ runSets = [] }) => runSets)),
-      checks: equivalenceChecks(equivalences.flatMap(({ checkedSets = [] }) => checkedSets)),
-    },
-    ...grids.map(({ grid }) => ({
-      name: `grid ${grid.name}`,
-      runs: gridRuns(grid, tier === 'quick' ? 2 : 3),
-      checks: [],
-    })),
+    { name: 'equivalences', ...equivalence },
+    ...gridsAt(tier === 'quick' ? 2 : 3),
   ];
+  const marks = Object.assign(
+    {},
+    ...[...templates, ...equivalences, ...grids].map(({ knownBugs }) => knownBugs),
+  ) as NonNullable<Marking['knownBugs']>;
+  const named = new Set(
+    [
+      allContextRuns,
+      equivalence.runs,
+      equivalence.checks,
+      ...[2, 3].flatMap((strength) => gridsAt(strength).map(({ runs }) => runs)),
+    ]
+      .flat()
+      .map(({ name }) => name),
+  );
+  const stale = Object.keys(marks).filter((name) => !named.has(name));
+  if (stale.length > 0) {
+    throw new Error(`Known bugs marking no run or check: ${stale.join(', ')}`);
+  }
+  return generations.map(({ name, runs, checks }) => ({
+    name,
+    runs: runs.map((run) => markedRun(run, marks[run.name])),
+    checks: checks.map((check) => markedCheck(check, marks[check.name])),
+  }));
+}
+
+/** `run`, marked with `knownBug` when one marks it. */
+function markedRun(
+  run: GeneratedRun,
+  knownBug: KnownBug<StatedEnding | readonly number[]> | undefined,
+): GeneratedRun {
+  return knownBug === undefined || Array.isArray(knownBug.observed)
+    ? run
+    : { ...run, knownBug: knownBug as KnownBug<StatedEnding> };
+}
+
+/** `check`, marked with `knownBug` when one marks it. */
+function markedCheck(
+  check: GeneratedCheck,
+  knownBug: KnownBug<StatedEnding | readonly number[]> | undefined,
+): GeneratedCheck {
+  return knownBug !== undefined && Array.isArray(knownBug.observed)
+    ? { ...check, knownBug: knownBug as KnownBug<readonly number[]> }
+    : check;
 }
 
 /** `count` of `runs`, drawn from the seed, in their order. */

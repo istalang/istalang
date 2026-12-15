@@ -23,7 +23,7 @@ import { describe, expect, it } from 'vitest';
 import type { Ending } from '../../golden/observation.ts';
 import { sliceOf } from '../../slices.ts';
 import { updating } from '../../updating.ts';
-import { type Batch, batchOf, type CaseReport } from './batch.ts';
+import { type Batch, batchOf, type CaseReport, endedIn } from './batch.ts';
 import {
   endingAsStated,
   type Fit,
@@ -139,13 +139,10 @@ async function endingsOf(
   );
 }
 
-/** How `file`'s run in `batch` ended, as a directive states it: a panic by its message alone. */
+/** How `file`'s run in `batch` ended, as a directive states it, or why it couldn't run. */
 async function shownBy(batch: Batch, file: ConformanceFile): Promise<Shown> {
-  try {
-    return endingAsStated((await batch.observe(moduleKeyOf(file.name))).ending);
-  } catch (error) {
-    return String(error);
-  }
+  const ended = await endedIn(batch, moduleKeyOf(file.name));
+  return typeof ended === 'string' ? ended : endingAsStated(ended);
 }
 
 /** Each test of `files`' suites, titled, with how it went. */
