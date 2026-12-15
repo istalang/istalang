@@ -25,6 +25,7 @@ import { sliceOf } from '../../slices.ts';
 import { updating } from '../../updating.ts';
 import { type Batch, batchOf, type CaseReport } from './batch.ts';
 import {
+  endingAsStated,
   type Fit,
   fitOf,
   type Marked,
@@ -141,8 +142,7 @@ async function endingsOf(
 /** How `file`'s run in `batch` ended, as a directive states it: a panic by its message alone. */
 async function shownBy(batch: Batch, file: ConformanceFile): Promise<Shown> {
   try {
-    const { ending } = await batch.observe(moduleKeyOf(file.name));
-    return 'panic' in ending ? { panic: ending.panic } : ending;
+    return endingAsStated((await batch.observe(moduleKeyOf(file.name))).ending);
   } catch (error) {
     return String(error);
   }
