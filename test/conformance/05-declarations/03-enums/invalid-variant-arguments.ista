@@ -1,0 +1,54 @@
+# A variant call (§5.3) binds its arguments as a call binds parameters (§6.1): a variant without
+# fields called with `()` is warned of, bare or qualified (5138), one whose fields all default or
+# are a rest, or given type arguments only a call carries, isn't. Its arguments take their fields'
+# types once its type arguments are known, none from a union holding several of the enum's
+# instances; each is judged against its field, beside one in error (5001), a missing one counted
+# (5004), and one by position after a named one is reported only as the parser does (2050).
+
+enum Verdict:
+  Approved
+  Rejected(by: String = "ops", reason = "no reason given")
+enum Bag { Items(...xs: Array<Int>), Nothing }
+enum Opt<T> { Some(value: T), Nothing }
+
+fn calledBare() -> Array<Verdict>: [Approved()]
+#~^ 5138 `Approved()`
+fn calledQualified() -> Array<Verdict>: [Verdict.Approved()]
+#~^ 5138 `Verdict.Approved()`
+fn callsTheyNeed() -> Array<Verdict>:
+  _ = Bag.Items()
+  _ = Opt.Nothing<Int>()
+  [Rejected(), Verdict.Rejected()]
+
+struct Item<T> { value: T }
+enum Options<T> { Items(items: Array<Item<T>>), One(item: Item<T>), Link(next: Options<T>?), Group(title: String, ...items: Array<Item<T>>), Empty }
+enum Tagged<T> { Entry(items: Array<Item<"s" | "m">>, value: T) }
+struct View<T> { options: Options<T>? = none }
+
+fn expected() -> Options<"s" | "m">: Options.Items([Item{value: "s"}])
+fn inOptional() -> View<"s" | "m">: View<"s" | "m">{options: Options.One(Item{value: "m"})}
+fn qualifiedInside() -> Options<Int>: Options.Link(Options.Empty)
+fn written() -> Options<"s">: Options.Items<"s">([Item{value: "s"}])
+fn defaulted() -> Result<Options<Int>>: Result.Ok<Options<Int>>(Options.Empty)
+fn spread() -> Options<"s" | "m">: Options.Group("t", ...[Item{value: "s"}])
+fn fixed() -> Tagged<Int>: Tagged.Entry([Item{value: "s"}], 42)
+
+enum Single<T> { Val(v: T), Empty }
+enum Entry<K, V> { Pair(key: K, value: V) }
+fn severalQualified() -> Single<Int> | Single<String>: Single.Val("b")
+fn severalBare() -> Single<Int> | Single<String>: Val("b")
+fn severalPairs() -> Entry<"retries", Int> | Entry<"region", String>: Entry.Pair("region", "eu")
+
+enum Pair<T> { Make(a: T, xs: Array<T>) }
+enum Both<T> { Make(a: T, b: T) }
+enum Two { Make(opt: Options<Int>, reason: Int) }
+fn eachJudged() -> Pair<Int>: Pair.Make("bad", [1, "wrong"])
+#~^ 5001 `Pair.Make("bad", [1, "wrong"])` #~^ 5001 `1`
+fn besideAnError() -> Both<Int>: Both.Make("not an int", missing)
+#~^ 5001 `Both.Make("not an int", missing)` #~^ 4000 `missing`
+fn shortOfOne() -> Two: Two.Make(Options.Empty)
+#~^ 5004 `Two.Make(Options.Empty)`
+
+enum Pick { Items(a: Array<String>, b: Int) }
+fn positionalAfterNamed() -> Pick: Pick.Items(b: 1, [123])
+#~^ 2050 `[123]`
