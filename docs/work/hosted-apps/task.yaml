@@ -28,3 +28,15 @@ phases:
     title: Debts
     needs: [p1, p4, p5]
     worktree: own
+  - id: p9a
+    title: "Merge fixes: host and budgets"
+    needs: [p8]
+    worktree: own
+  - id: p9b
+    title: "Merge fixes: compiler and interface"
+    needs: [p8]
+    worktree: own
+  - id: p9c
+    title: "Merge fixes: FormBuilder and tests"
+    needs: [p8]
+    worktree: own

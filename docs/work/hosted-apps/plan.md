@@ -122,3 +122,45 @@ The debts the task found outside P7 (debts.md), each fixed at its owner:
 - each std declared codec's schema beside its codec;
 - the JSON Schema → arbitrary test kit replaced by a maintained generator if one fits, else kept with its reason.
 Each item's test fails before its fix.
+
+## P9a · Merge fixes: host and budgets
+
+The merge review's (`reviews/merge.md`) runtime and budget findings, and the debts in that area:
+- Correctness 1 and Quality 1: a host call's answer is derived from its persisted `host` on every restore through
+  one `invocationOf`/`hostHears`; `Resident.answers` is gone; retry and terminate keep a running host call's answer
+  (`unanswered` on terminate), each with a test.
+- Correctness 2: deploying a Definition after a built module of the same identity still writes the Definition; a
+  test opens a runtime over that store without the built module.
+- Quality 6: one exported per-entry contract (`HostEntry {externs?, budget?}`) every request extends; budgets merged
+  field by field in one place (a test: an activation's `{fuel}` keeps the runtime's `snapshotBytes`); `retry`
+  takes a budget; `reports` folded into the binding; `LiveStart` takes fuel only.
+- Quality 7: every `Budget` field checked once as a non-negative safe integer where accepted.
+- Quality 8: `elementsIn` refuses a value it can't measure; one cost rule marked in the table; `log.write` charged
+  by size; the `fixed` natives spending in `changesOf` marked as such.
+- Quality 9 (`WorldProgram` home), 10 (`committed()` re-doing `Residents.stored`), 13 (`restore.ts` under 400),
+  14 (runtime citations, reuse lines).
+- Debts: snapshot cap counts bytes without a second encode; one fuel spender shape; string search in one form.
+
+## P9b · Merge fixes: compiler and interface
+
+The merge review's compiler and interface findings, and the debts in that area:
+- Quality 2: the interface's schemas carry a direction (parameters `read`, results and constants `write`), reusing
+  `JsonDirection`; an annotation's type is a `KeyType`; a start's `runs` is dropped (its `mark` decides it). Still
+  format v1 (unreleased).
+- Quality 3: the text-crossing std types are derived from their codecs, or enumerated by a test against them.
+- Quality 4: one member-mismatch diagnostic and renderer for 5130/5131/5147; one `memberUnionOf` name per meaning.
+- Quality 5: `typeof` reads paths through `namedPathOf` and types a function as `const copy = f` is typed.
+- Quality 9 (`compile.ts` through lowering's entry, the leaves key), 10 (`namesDeclaration`, key sorting),
+  11 (`bpms-app.test.ts` reads through `interfaceFormat`), 13 (`body-checker/index.ts` under 400), 14 (compiler
+  citations).
+- Correctness 3: `reaches` lists host externs (extern constants included); the proposal and design say so.
+- Integration 2 (`runs`/`held` read once), 4 (`keyOf`'s doc on `--start` builds), 5 (one `wrappedOrSame`).
+- Debts: start mark/async from one source; one location spelling; 5026/5021 admit lists read from the rule
+  (instantiated generics excluded per design §2); formatter's qualified names and `typeof`.
+
+## P9c · Merge fixes: FormBuilder and tests
+
+- Quality 12: generator tests write into a throwaway package in the OS tmpdir, never under `examples/`.
+- Debts: the generator's path walk in one home, `Emitter` not mutating `Unit`, model types apart from view emission,
+  `rowType` as a `form-spec.ts` rule where it can be; `Recompute` beside its user.
+- Integration 3: bpms-app's stub checks each effect key and a segment re-run keeps it.
