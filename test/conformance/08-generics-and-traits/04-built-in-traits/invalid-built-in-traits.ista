@@ -1,0 +1,33 @@
+# The built-in traits' own limits (§8.4): `DataKind<K>` takes one kind at most, so
+# `DataKind<Persistence>` is an error where it is written; `Disposable` is met only by shared
+# structs and extern types; `any(Default)`, whose requirement is static, and `any(Comparable)`,
+# whose requirement takes a second `Self`, can't follow `any` (§8.3).
+
+struct Plain { n: Int }
+
+struct Other { n: Int }
+
+shared struct Lease { n: Int }
+
+fn wide<T: DataKind<Persistence>>(x: T) -> Int: 0
+#~^ 5615 `DataKind<Persistence>`
+
+fn narrow<T: DataKind<Live>>(x: T) -> Int: 0
+
+fn dispose(self: Plain): ()
+#~^ 5700 `dispose`
+
+fn dispose(self: Lease): ()
+
+fn disposed<T: Disposable>(x: T) -> Int: 0
+
+fn usesOther() -> Int: disposed(Other{n: 1})
+#~^ 5101 `disposed(Other{n: 1})`
+
+fn usesLease(l: Lease) -> Int: disposed(l)
+
+fn defaults(x: any(Default)) -> Int: 0
+#~^ 5150 `Default`
+
+fn compared(x: any(Comparable)) -> Int: 0
+#~^ 5150 `Comparable`

@@ -1,0 +1,48 @@
+# A cursor holds what it runs over as `iterate` was given it, a copy (§8.4, §7.2), so changing the
+# variable inside the loop doesn't affect the iteration: an array pushed to and a map written, each
+# copy caused by `clone` as §7.2 asks (invalid-iteration-copies.ista), and a user type's own
+# `iterate` reading `self`.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Countdown { from: Int }
+
+fn iterate(self: Countdown) -> fn() -> Step<Int>:
+  let next = self.from
+  fn step() -> Step<Int>:
+    if next == 0:
+      return Done
+    next -= 1
+    Next(next + 1)
+  step
+
+fn pushedInside() -> Int:
+  let xs = [1, 2, 3]
+  let runs = 0
+  for x in clone(xs):
+    xs.push(x)
+    runs += 1
+  runs * 10 + xs.length()
+
+fn writtenInside() -> Int:
+  let m: Map<String, Int> = ["a": 1, "b": 2]
+  let runs = 0
+  for key, value in clone(m):
+    m["c" + key] = value
+    runs += 1
+  runs * 10 + m.size()
+
+fn ownCursor() -> Int:
+  let c = Countdown{from: 3}
+  let total = 0
+  for n in c:
+    c = Countdown{from: 10}
+    total += n
+  total
+
+@Suite{"a cursor iterates a copy"}
+fn suite() -> Array<Test>: [
+  test("an array pushed to inside its loop runs over its items at the start", fn(): assertEq(pushedInside(), 36))
+  test("a map written inside its loop runs over its entries at the start", fn(): assertEq(writtenInside(), 24))
+  test("a user type's cursor keeps the value iterate was given", fn(): assertEq(ownCursor(), 6))
+]

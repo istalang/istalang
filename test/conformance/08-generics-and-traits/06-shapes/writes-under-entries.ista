@@ -1,0 +1,15 @@
+# Reads and writes follow from `S["x"]` (§8.6): a place takes a value of its own type, so a write
+# needs `exactly`, while copying between two values of one `S` works under any entry; a `&self`
+# call takes the entry as it is (an update copy: update-copy.ista).
+
+fn setExact<S: { x: exactly Int }>(s: &S): s.x = 0
+
+fn setBare<S: { x: Int }>(s: &S): s.x = 0
+#~^ 5840 `0`
+
+fn copied<S: { title: String }>(s: &S, esc t: S): s.title = t.title
+
+fn pushedExact<S: { items: exactly Array<Int?> }>(s: &S): s.items.push(none)
+
+fn pushedBare<S: { items: Array<Int?> }>(s: &S): s.items.push(none)
+#~^ 5214 `push`

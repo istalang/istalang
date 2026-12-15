@@ -1,0 +1,13 @@
+# A shape has no mapped entry (§8.6): braces holding one where a condition stands are an error
+# suggesting `struct { … }`, in a shape declaration and inline alike.
+
+shape Keyed { [K in "a" | "b"]: Int }
+#~^ 5836 `[K in "a" | "b"]: Int`
+
+fn inline<S: { [K in "a"]: Int }>(s: S) -> Int: 0
+#~^ 5836 `[K in "a"]: Int`
+
+fn beside<S: { x: Int, [K in "y"]: Int }>(s: S) -> Int: 0
+#~^ 5836 `[K in "y"]: Int`
+
+fn asStruct<S: struct { [K in "a"]: Int }>(s: S) -> Int: 0

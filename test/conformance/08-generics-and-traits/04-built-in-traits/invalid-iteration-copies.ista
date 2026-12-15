@@ -1,0 +1,16 @@
+# A loop's cursor holds what it runs over (§8.4), so a write to it inside the loop finds a second
+# holder, a copy §7.2 asks `clone` to cause where the loop takes it.
+
+fn pushedInside() -> Int:
+  let xs = [1, 2, 3]
+  for x in xs:
+  #~^ 5230 `xs`
+    xs.push(x)
+  xs.length()
+
+fn writtenInside() -> Int:
+  let m: Map<String, Int> = ["a": 1]
+  for key, value in m:
+  #~^ 5230 `m`
+    m["c" + key] = value
+  m.size()
