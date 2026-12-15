@@ -1,10 +1,11 @@
 /** A union chooses its own member first, then probes alternatives in isolation. Existing
  * unions carry their selected members into the new representation without reinterpreting them. */
 import { isBelow } from '../../algebra/questions.ts';
+import { guaranteedBy } from '../../conditions/reading/guarantees.ts';
 import { unionStoodFor } from '../../conditions/reading/open-bounds.ts';
 import { hasMember, sharedLiteralBase } from '../../identity/identity.ts';
 import { partitionMembers } from '../../parts/union-partition.ts';
-import { budgetReadingOf, mustHold } from '../../type/answers.ts';
+import { type Answer, budgetReadingOf, mayHold, mustHold, yesAnswer } from '../../type/answers.ts';
 import { unfolded } from '../../type/computed-types.ts';
 import type { AnyType, Type, UnionType } from '../../type/index.ts';
 import { splitProducts } from '../conversion-parts.ts';
@@ -105,13 +106,27 @@ function baseMember(member: Type, expected: UnionType, rules: Matching): Type | 
 
 /**
  * The member of `expected` that is `found`'s own type: one written without a type parameter, else
- * one written with one that takes it, so inference binds a parameter only to what the others
- * don't take (§8.1).
+ * one written with one that its type fills (§4.2), so inference binds a parameter only to what the
+ * others don't take (§8.1) and only to what may meet its traits. A member surely filled goes before
+ * one filled only maybe, as while a closure's result is still open: a closure given for an
+ * `Expr<T> = T | Thunk<T>` with `T: Encodable` goes into `Thunk<T>`, binding `T` to its result.
  */
 function ownMember(found: Type, expected: UnionType, rules: Matching): Type | undefined {
   const { fixed, open } = partitionMembers(expected.members);
   const isOwn = (member: Type) => rules.exact(member, found);
-  return fixed.find(isOwn) ?? open.find(isOwn);
+  const reading = budgetReadingOf(rules);
+  const filledOwn = (holding: typeof mustHold) => (member: Type) =>
+    holding(fillsAnswer(found, member, rules), reading) && isOwn(member);
+  return fixed.find(isOwn) ?? open.find(filledOwn(mustHold)) ?? open.find(filledOwn(mayHold));
+}
+
+/**
+ * Whether a value of `found` fills `member`, one written with a type parameter: meets the traits
+ * `member` is known to meet (a parameter's or a variable's own; none for a type built of others).
+ */
+function fillsAnswer(found: Type, member: Type, rules: Matching): Answer {
+  const { traits } = guaranteedBy(rules.knownBoundsOf(member));
+  return traits.length === 0 ? yesAnswer : rules.meets(found, { kind: 'any', traitBounds: traits });
 }
 
 /**
