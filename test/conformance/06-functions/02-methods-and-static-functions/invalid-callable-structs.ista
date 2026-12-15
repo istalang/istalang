@@ -1,0 +1,17 @@
+# A callable struct (§6.2) keeps its own type, so it is no function value (5001), while its type name
+# still calls its static function. Calling a field beside a method taking any receiver needs
+# parentheses (5505).
+
+import Scale from './callable-structs-lib'
+
+fn asAFunction(s: Scale) -> fn(Int) -> Int: s
+#~^ 5001 `s`
+fn byTypeName() -> Scale: Scale(2)
+
+struct Call { n: Int }
+fn op_call(self: Call, x: Int) -> Int: self.n + x
+struct Row { apply: Call }
+fn apply<T>(self: T, x: Int) -> Int: x
+fn withoutParentheses(r: Row): r.apply(3)
+#~^ 5505 `apply`
+fn withParentheses(r: Row): (r.apply)(3)
