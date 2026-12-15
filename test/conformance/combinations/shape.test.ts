@@ -1,13 +1,12 @@
 /**
- * The combination engine's shape (docs/work/language-coverage/plan.md § P2), asserted without
- * running a program, so a later phase thinning a generator or a constraint fails here by name:
- * the seeded floor of contexts, cases, equivalence sets and grid dimensions; unique run names
- * (a name alone must rebuild a case); and every combination of a grid's values some row may hold
- * covered, at each tier's strength.
+ * The combination engine's shape (docs/work/language-coverage/plan.md § P2, § P4b), asserted
+ * without running a program, so a later phase thinning a generator or a constraint fails here by
+ * name: the floor of contexts, cases, equivalence sets (every generator file's, each of two
+ * spellings at least) and grid dimensions; unique run names (a name alone must rebuild a case); and
+ * every combination of a grid's values some row may hold covered, at each tier's strength.
  */
 
 import { describe, expect, it } from 'vitest';
-import { checkedSets, runSets } from './equivalences/forms.ts';
 import { generationsAt } from './generators.ts';
 import { grid } from './grids/holders.ts';
 import { gridRuns, type Row } from './grids.ts';
@@ -55,10 +54,15 @@ describe('the combination engine, seeded', () => {
     expect(runs?.length).toBe(fitted);
   });
 
-  it('holds at least 10 equivalence sets, each of two spellings or more', () => {
-    expect(runSets.length + checkedSets.length).toBeGreaterThanOrEqual(10);
-    for (const { name, members } of [...runSets, ...checkedSets]) {
-      expect(Object.keys(members).length, `${name} has one spelling`).toBeGreaterThanOrEqual(2);
+  it('holds at least 100 equivalence sets, each of two spellings or more', async () => {
+    const generation = (await generationsAt('quick')).find(({ name }) => name === 'equivalences');
+    const membersBySet = Map.groupBy(
+      [...(generation?.runs ?? []), ...(generation?.checks ?? [])],
+      ({ name }) => name.split(' · ')[0],
+    );
+    expect(membersBySet.size).toBeGreaterThanOrEqual(100);
+    for (const [name, members] of membersBySet) {
+      expect(members.length, `${name} has one spelling`).toBeGreaterThanOrEqual(2);
     }
   });
 
