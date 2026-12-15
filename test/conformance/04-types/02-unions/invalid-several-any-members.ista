@@ -17,11 +17,16 @@ fn debug(self: Counter) -> String: "d"
 
 fn show(self: OnlyShow) -> String: "s"
 
-fn both(v: any(Show) & any(Debug)) -> String:
+fn onlyShow(v: any(Show) & any(Debug)) -> String:
   match v:
     case Counter: "c"
     case OnlyShow: "os"
     #~^ 5422 `OnlyShow`
+    case _: "o"
+
+fn plain(v: any(Show) & any(Debug)) -> String:
+  match v:
+    case Counter: "c"
     case Plain: "p"
     #~^ 5422 `Plain`
     case _: "o"

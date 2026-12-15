@@ -9,11 +9,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../src/compiler/binder/bind.test-kit.ts';
-import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
 import { diagnosedAt } from '../../src/compiler/compile.test-kit.ts';
-
-const _itself = checkerDiagnostics.aliasCycle('' as never, '').code;
-const _holdsItself = checkerDiagnostics.recursiveField('' as never, '', '').code;
 
 describe('a type match use reaching itself with no struct type on the way', () => {
   it('names each use on the cycle itself, whichever is asked first', () => {

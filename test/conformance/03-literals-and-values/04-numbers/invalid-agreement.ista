@@ -34,11 +34,13 @@ fn pastFloat(d: Decimal): _ = [9007199254740993, 0.5]
 
 fn one(x: 1): ()
 
-fn build(b: Bool, n: 1):
+fn widenedItem(n: 1):
   const xs = [n]
-  const value = if b: n else: n
   one(xs[0])
   #~^ 5001 `xs[0]`
+
+fn widenedBranch(b: Bool, n: 1):
+  const value = if b: n else: n
   one(value)
   #~^ 5001 `value`
 
@@ -76,16 +78,22 @@ fn id<T>(v: T) -> T: v
 
 fn narrowTuple(v: (1, Int)): ()
 
-fn singletonParts(t: (1, Int), b: Bool):
+fn partsOfBranch(t: (1, Int), b: Bool):
   const x = if b: t else: t
-  const xs = [t, t]
-  const y = id(t)
   narrowTuple(x)
   #~^ 5001 `x`
+
+fn partsOfItem(t: (1, Int)):
+  const xs = [t, t]
   narrowTuple(xs[0])
   #~^ 5001 `xs[0]`
+
+fn partsOfCall(t: (1, Int)):
+  const y = id(t)
   narrowTuple(y)
   #~^ 5001 `y`
+
+fn guidedParts(t: (1, Int)):
   const guidedValue: (1, Int) = id(t)
   const guidedItems: Array<(1, Int)> = [t, t]
   narrowTuple(guidedValue)
@@ -95,3 +103,6 @@ fn guided(t: (1, Int), b: Bool) -> (1, Int): if b: t else: t
 
 fn storedOptional(x: Array<Int>?) -> Array<Float>: x ?? [0.5]
 #~^ 5001 `x ?? [0.5]` #~^ 5001 `[0.5]`
+
+# What the marked declarations leave is a program, lowered by the checks-lower run mode.
+live async fn main(): ()

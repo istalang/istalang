@@ -3,10 +3,9 @@
 # single field written positionally; a struct's fields known, present and given once, `new` exactly
 # for a shared struct, and no variant named before a block (spec §3.2, §5.3, §5.4).
 
-struct S { a: Int }
+struct S { a: Int = 0 }
 
 const itemsBelowType = S:
-#~^ 5014 `S`
   - 1
   #~^ 2048 `- 1`
 
@@ -31,10 +30,9 @@ const mixed =
   - 2
   #~^ 2048 `- 2`
 
-struct Named { name: String }
+struct Named { name: String = "" }
 
 const quotedForNominal = Named:
-#~^ 5014 `Named`
   "name": "api"
   #~^ 2051 `"name": "api"`
 
@@ -50,28 +48,27 @@ const keyOutsideUnion: Map<"a" | "b", Int> =
   "c": 1
   #~^ 5001 `"c"`
 
-struct Wrap { value: Int }
+struct Wrap { value: Int = 0 }
 
 const positional = Wrap:
-#~^ 5014 `Wrap`
   42
   #~^ 2001 `42`
 
-struct P { x: Int, y: Int }
+struct P { x: Int, y: Int = 0 }
 
 shared struct C { n: Int }
 
 const unknownField = P:
-#~^ 5014 `P`
   x: 1, z: 2
   #~^ 5013 `z`
 
-const missingField = P:
-#~^ 5014 `P`
+struct Q { x: Int, y: Int }
+
+const missingField = Q:
+#~^ 5014 `Q`
   x: 1
 
 const repeatedField = P:
-#~^ 5014 `P`
   x: 1, x: 2
   #~^ 5015 `x`
 
@@ -80,22 +77,25 @@ fn sharedWithoutNew() -> C:
   #~^ 5218 `C`
     n: 1
 
-fn newForPlain() -> P:
-  return new P:
-  #~^ 5219 `P`
+fn newForPlain() -> Q:
+  return new Q:
+  #~^ 5219 `Q`
     x: 1, y: 2
 
 enum Decision { Approved(by: String), Rejected(by: String, reason: String) }
 
-fn variants() -> (Decision, Decision):
+fn bareVariant() -> Decision:
   const d1: Decision = Approved:
   #~^ 5139 `Approved:`
     by: "alice"
+  d1
+
+fn qualifiedVariant() -> Decision:
   const d2 = Decision.Rejected:
   #~^ 5139 `Decision.Rejected:`
     by: "bob"
     reason: "budget"
-  (d1, d2)
+  d2
 
 fn variantOfItems() -> Result<Int>:
   return Ok:

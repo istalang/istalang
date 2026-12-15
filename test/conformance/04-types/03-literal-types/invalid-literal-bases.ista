@@ -2,13 +2,17 @@
 
 type Status = "draft" | "sent" | "failed"
 
-fn bad(name: String, num: Int):
-  const s1: Status = name
-  #~^ 5001 `name`
-  const s2: Status = "unknown"
-  #~^ 5001 `"unknown"`
-  const n1: 1 | 2 = num
-  #~^ 5001 `num`
-  const n2: 1 | 2 = 3
-  #~^ 5001 `3`
-  _ = (s1, s2, n1, n2)
+fn stringBase(name: String): _ = name as Status
+#~^ 5001 `name`
+
+const outsideStrings: Status = "unknown"
+#~^ 5001 `"unknown"`
+
+fn intBase(num: Int): _ = num as 1 | 2
+#~^ 5001 `num`
+
+const outsideInts: 1 | 2 = 3
+#~^ 5001 `3`
+
+# What the marked declarations leave is a program, lowered by the checks-lower run mode.
+live async fn main(): ()

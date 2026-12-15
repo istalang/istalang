@@ -3,6 +3,7 @@
 # an entry requiring it exactly, or a constraint reaching fields a part leaves unnamed, is refused;
 # and a field a trait requires isn't written through an `any`, a type parameter or a difference
 # over one (spec §4.2, §8.1).
+# A write goes through a `let` copy, whose never-reassigned warning is marked beside it.
 
 fn unconstrained<T>(x: T - None) -> Int: x.a
 #~^ 5013 `a`
@@ -72,3 +73,6 @@ fn throughDifference<T: Has>(x: T - None):
   #~^ 5009 `y`
   y.a = 1
   #~^ 5152 `a`
+
+# What the marked declarations leave is a program, lowered by the checks-lower run mode.
+live async fn main(): ()

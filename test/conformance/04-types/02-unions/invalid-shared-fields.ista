@@ -3,6 +3,7 @@
 # may hold the literal; behind a union of shared structs the same holds, the whole value behind
 # can't be taken, members storing their fields alike are no exception, and a literal test read
 # through `->` narrows nothing, as another holder may write between (spec §4.2, §5.4).
+# A write goes through a `let` copy, whose never-reassigned warning is marked beside it.
 
 struct Circle { kind: "circle", r: Float }
 
@@ -86,3 +87,6 @@ fn writesAlike39<S: Twin | Other>(x: S):
 fn narrowsNothing40(x: TaggedA | TaggedB) -> Int:
   if x->kind == "a": x->r else: 0
   #~^ 5013 `r`
+
+# What the marked declarations leave is a program, lowered by the checks-lower run mode.
+live async fn main(): ()

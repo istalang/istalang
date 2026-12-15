@@ -71,3 +71,6 @@ live fn widerFuture(x: Future<Int, Live>) -> Future<Int?, Live>: x
 
 fn neverGiving(s: Shared<fn() -> Never>) -> Shared<fn() -> Int>: s
 #~^ 5001 `s`
+
+# What the marked declarations leave is a program, lowered by the checks-lower run mode.
+live async fn main(): ()
