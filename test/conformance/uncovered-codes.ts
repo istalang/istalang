@@ -142,7 +142,6 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [5232, 'not covered yet (p3c)'],
   [5233, 'not covered yet (p3c)'],
   // 08-generics-and-traits
-  [5156, 'added on main during P1, not covered yet (p3d)'],
   [5882, 'not covered yet (p3d)'],
   // 09-marks
   // 11-control-flow-and-patterns
