@@ -100,7 +100,6 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [5021, 'added on main during P1, not covered yet (p3b)'],
   [5108, 'added on main during P1, not covered yet (p3b)'],
   [5161, 'not covered yet (p3b)'],
-  [5918, 'not covered yet (p3b)'],
   // 06-functions
   [5126, 'not covered yet (p3b)'],
   [5127, 'not covered yet (p3b)'],
