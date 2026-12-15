@@ -1,0 +1,72 @@
+#@ from: ts conformance/expressions/elementAccess, rust tests/ui/indexing
+# Indexing and keyed reads at run time (§10.2, §10.4): generic code indexes through an `Indexable`
+# condition; a keyed member reads through an optional chain, `x?.k` as `x?.["k"]`; a `Map` element
+# is a place, so `m[k] += 1` reads and writes it where it is, panicking as `op_index` does for a key
+# the map doesn't hold; and a comparison chain evaluates each operand once, stopping at the first
+# comparison that fails, with a program's own `op_compare`.
+
+import assertEq, expectPanic, Suite, Test, test from '/std/testing'
+
+fn firstOf<C: Indexable<Int, String>>(c: C) -> String: c[0]
+
+struct Labels { names: Array<String> }
+
+fn op_index(self: Labels, i: Int) -> String: self.names[i].toUpperCase()
+
+type Key = "a" | "b"
+
+struct Settings { first: Int, second: Int }
+
+fn op_index<K in Key>(self: Settings, key: K) -> Int: if key == "a": self.first else: self.second * 10
+
+fn keyedThroughChain(s: Settings?) -> (Int?, Int?):
+  (s?.a, s?.["b"])
+
+fn bumped() -> Map<String, Int>:
+  let m: Map<String, Int> = ["x": 1]
+  m["x"] += 4
+  m
+
+ista async fn missingKey() -> Map<String, Int>:
+  let m: Map<String, Int> = ["x": 1]
+  m["y"] += 1
+  m
+
+ista async fn bumpMissing() -> String:
+  await expectPanic(missingKey)
+
+struct Version { n: Int }
+
+fn op_compare(left: Version, right: Version) -> Int: left.n - right.n
+
+fn counted(log: Shared<Array<Int>>, n: Int) -> Version:
+  log->value.push(n)
+  Version{n}
+
+fn chain(a: Int, b: Int, c: Int) -> (Bool, Array<Int>):
+  const log: Shared<Array<Int>> = new Shared{value: []}
+  const ok = counted(log, a) < counted(log, b) <= counted(log, c)
+  (ok, clone(log->value))
+
+@Suite{"operator places"}
+fn suite() -> Array<Test>: [
+  test("generic code indexes through an Indexable condition", fn(): assertEq([firstOf(["x", "y"]), firstOf(Labels{names: ["ada"]})], ["x", "ADA"]))
+  test(
+    "a keyed member reads through an optional chain as its bracketed key does"
+    fn(): assertEq(keyedThroughChain(Settings{first: 1, second: 2}), (1, 20))
+  )
+  test("a keyed read through an optional chain is none on none", fn(): assertEq(keyedThroughChain(none), (none, none)))
+  test("a Map element compound-assigned is read and written where it is", fn(): assertEq(bumped(), ["x": 5]))
+  test(
+    "a Map element compound-assigned panics as op_index does for a missing key"
+    async fn(): assertEq((await bumpMissing()).length() > 0, true)
+  )
+  test(
+    "a chain through a program's own op_compare evaluates each operand once, in order"
+    fn(): assertEq(chain(1, 2, 3), (true, [1, 2, 3]))
+  )
+  test(
+    "a chain stops at the first comparison that fails, evaluating no operand after it"
+    fn(): assertEq(chain(2, 1, 3), (false, [2, 1]))
+  )
+]
