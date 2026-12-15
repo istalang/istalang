@@ -178,6 +178,26 @@ Acceptance:
 - Every spec-defined shorthand has an equivalence set.
 - Finds are filed and marked, with no duplicate of a P3 bug.
 
+## P4c · Slow-tier cost
+
+The slow sweep runs every conformance file through each run mode (`test/sweep/checks.ts`), so its
+cost grows with the tree. Spend each mode where it can find something (human's direction):
+
+- crash-every-await only on programs and suites that can suspend: read from the compiled program
+  (an await, a spawn or a commit point), never from a text match;
+- the formatter round trip on a stable sample of each chapter's files (chosen by a hash of the path,
+  so a run is reproducible), plus every file the formatter test already reads whole;
+- every other mode unchanged, or narrowed by the same rule where measurement shows it is a top cost
+  and can't observe a file that never runs (a reject file).
+
+Acceptance:
+
+- Slow tier CPU, measured back to back against the task branch before the phase, falls; the report
+  gives each mode's CPU before and after.
+- Every chapter keeps every mode on at least one file; a mode skipping a file says why in one
+  predicate beside the mode, not per file.
+- Every test that passed before still passes.
+
 ## P5 · One run path
 
 Over the TS tests remaining after P3, do `design.md` §7's "one way per job":
