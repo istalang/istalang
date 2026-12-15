@@ -93,10 +93,9 @@ scope without moving the forms library out of `examples/`; C5 keeps qualificatio
 
 ## Natives charge fuel by declared cost
 
-- **Decided:** a native call costs one unit; natives whose work grows with a size argument rather than with values
-  built under fuel (`repeat`, `fill`, padding, range materialization) declare a proportional cost.
-- **Why:** otherwise one call stalls a runner within budget. Natives whose work is bounded by inputs already built
-  under fuel need no cost of their own.
+- **Decided:** a native call costs units in proportion to the elements it walks or makes, declared per native.
+- **Why:** otherwise one call stalls a runner within budget; an exemption for values built under fuel still lets a
+  loop of O(n) natives over one built value escape (proposal re-review R1).
 - **Shows in:** proposal 26 §9, design.md §6, P6.
 
 ## bpms-app becomes its own last phase (from the plan review)
