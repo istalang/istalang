@@ -1,0 +1,2 @@
+trait Loop { fn step<X>(self: Self, x: X) -> Int }
+fn run<S: { loop: Loop }, X>(s: S, x: X) -> Int: s.loop.step((x,))

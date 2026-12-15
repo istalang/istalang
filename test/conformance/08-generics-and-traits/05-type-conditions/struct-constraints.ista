@@ -1,0 +1,226 @@
+# struct constraints
+
+import Encodable from '/std/json'
+
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Pixel { x: Int, y: Int }
+struct Label { title: String }
+struct Line { a: Point, b: Point }
+struct Link { next: Link? }
+struct Box<T> { v: T }
+struct Gen<A> { a: A, b: A }
+shared struct Lease { id: Int }
+type Status = "draft" | "sent"
+type Pt = Point
+fn name(self: Label) -> String: self.title
+fn px<T: struct { x: Int, y: Int }>(p: T) -> Int: p.x
+struct Wrong { x: Int, y: String }
+trait FormNode:
+  type Data
+  fn validate(self: Self, data: Self.Data) -> Array<String>
+trait Keyed:
+  type Key: Stringable & Encodable
+  fn key(self: Self) -> Self.Key
+struct Field<T>:
+  value: T?
+  type Data = T
+fn validate<T>(self: Field<T>, data: T) -> Array<String>:
+  if self.value == none: ["missing"] else: []
+struct Cell<T> { value: T, type Data = T }
+enum Outcome<T>:
+  type Payload = T
+  type Tag = "ok" | "err"
+  Done(value: Payload, tag: Tag)
+  Failed(reason: String)
+struct Empty
+struct NamedOnly { title: String, count: Int }
+struct FormWithTitle { title: String, age: Field<Int>, name: Field<String> }
+struct IntFields { a: Int, b: Int }
+shared struct SharedCounter { title: String }
+extern struct HostStruct
+enum Choice { One, Two }
+fn anyStruct<S: {}>(s: S) -> Int: 1
+fn allFormNodes<S: { [_]: FormNode }>(s: S) -> Int: 2
+fn titleAndNodes<S: { title: String, [_]: FormNode }>(s: S) -> String: s.title
+fn hasTitle<S: { title: String }>(s: S) -> String: s.title
+fn allInts<S: { [_]: Int }>(s: S) -> Int: 5
+type Label2 = String
+fn readLabel<S: { name: Label2 }>(s: S) -> String: s.name
+trait Show:
+  fn show(self: Self) -> String
+trait Size:
+  fn size(self: Self) -> Int
+fn show(self: Int) -> String: ""
+fn show(self: String) -> String: self
+fn size(self: Int) -> Int: self
+fn size(self: Bool) -> Int: 1
+fn needs<S: { [_]: Show }>(s: S): ()
+
+# takes one declared
+fn main() -> Int:
+  px(Pixel{x: 1, y: 2})
+  0
+
+# takes one beside the struct type, for one variable
+fn two<T: struct { x: Int, y: Int }>(a: T, b: T) -> Int: a.x
+fn main2() -> Int:
+  two(Pixel{x: 1, y: 2}, struct { x: 1, y: 2 })
+  0
+
+# takes an array of them
+fn pxs<T: struct { x: Int, y: Int }>(p: Array<T>) -> Int: 0
+fn main3() -> Int:
+  pxs([Pixel{x: 1, y: 2}])
+  0
+
+# takes an optional of one
+fn opt<T: struct { x: Int, y: Int }>(p: T?) -> Int: 0
+fn main4() -> Int:
+  opt(Pixel{x: 1, y: 2})
+  0
+
+# refuses a struct with more fields
+fn main5() -> Int:
+  px(Point3{x: 1, y: 2, z: 3})
+  #~^ 5134 `px(Point3{x: 1, y: 2, z: 3})`
+  0
+
+# refuses a struct with a field of another type
+fn main6() -> Int:
+  px(Wrong{x: 1, y: "s"})
+  #~^ 5134 `px(Wrong{x: 1, y: "s"})`
+  0
+
+# refuses a type that is no
+fn main7() -> Int:
+  px(1)
+  #~^ 5134 `px(1)`
+  0
+
+# refuses the declared struct written as the argument
+fn main8() -> Int:
+  px<Pixel>(Pixel{x: 1, y: 2})
+  #~^ 5134 `px<Pixel>(Pixel{x: 1, y: 2})`
+  0
+
+# rejects non-structs (shared struct, extern struct, enum, tuple, union, primitive) and structs with non-conforming fields
+fn badTypes(sh: SharedCounter, h: HostStruct, e: Choice, t: (Int, Int), u: NamedOnly | IntFields, n: Int):
+  _ = anyStruct(sh)
+  #~^ 5134 `anyStruct(sh)`
+  _ = anyStruct(h)
+  #~^ 5134 `anyStruct(h)`
+  _ = anyStruct(e)
+  #~^ 5134 `anyStruct(e)`
+  _ = anyStruct(t)
+  #~^ 5134 `anyStruct(t)`
+  _ = anyStruct(u)
+  #~^ 5134 `anyStruct(u)`
+  _ = anyStruct(n)
+  #~^ 5134 `anyStruct(n)`
+
+fn badFields():
+  _ = allFormNodes(struct{note: "plain string"})
+  #~^ 5134 `allFormNodes(struct{note: "plain string"})`
+  _ = titleAndNodes(struct{title: 123, f: Field<Int>{value: 1}})
+  #~^ 5134 `titleAndNodes(struct{title: 123, f: Field<Int>{value: 1}})`
+  _ = allInts(struct{a: 1, b: "two"})
+  #~^ 5134 `allInts(struct{a: 1, b: "two"})`
+
+# refuses accessing unstated fields on a constrained type parameter, struct constraints in type position, and two `[_]` entries
+fn readUnknown<S: { title: String }>(s: S) -> Int: s.other
+#~^ 5013 `other`
+
+fn badTypePos(x: struct): ()
+#~^ 2401 `struct`
+
+fn badTypePos2(x: struct { [_]: Int }): ()
+#~^ 5837 `[_]: Int`
+
+fn titled(x: any struct { title: String }): ()
+
+fn badTwoWildcards<S: { [_]: Int, [_]: Int }>(s: S): ()
+#~^ 5133 `[_]`
+
+# resolves aliases in `name: Type` entries of a struct constraint
+fn _probe(p0: Label2):
+  ()
+
+fn _probe2(p0: { name: String }):
+  ()
+
+# checks each extra field occurrence while recovering a declaration with duplicate names
+struct Duplicate { x: Int, x: String }
+#~^ 4005 `x` #~^ 5907 `x`
+fn need<T: { [_]: Int }>(v: T): ()
+fn use(value: Duplicate): need(value)
+#~^ 5134 `need(value)`
+
+# { a: Show, [_]: Show & Size } meets
+fn gives3<S: { a: Show, [_]: Show & Size }>(s: S): needs(s)
+
+# { a: exactly Int, [_]: Show } meets
+fn needs2<S: { a: Show & Size, [_]: Show }>(s: S): ()
+fn gives4<S: { a: exactly Int, [_]: Show }>(s: S): needs2(s)
+
+# { a: Int } & { [_]: Show } meets
+fn needs3<S: { a: Int, [_]: Show }>(s: S): ()
+fn gives5<S: { a: Int } & { [_]: Show }>(s: S): needs3(s)
+
+# { [_]: { x: Int } } meets
+fn needs4<S: { [_]: { x: Int } }>(s: S): ()
+fn gives<S: { [_]: { x: Int } }>(s: S): needs4(s)
+
+# { [_]: { x: exactly Int, [_]: Show } } meets
+fn needs5<S: { [_]: { [_]: Show } }>(s: S): ()
+fn gives6<S: { [_]: { x: exactly Int, [_]: Show } }>(s: S): needs5(s)
+
+# { a: { x: Int, y: Bool } } meets
+fn needs6<S: { a: { y: Bool } }>(s: S): ()
+fn gives7<S: { a: { x: Int, y: Bool } }>(s: S): needs6(s)
+
+# { a: Int, b: String } meets {}
+fn needs7<S: {}>(s: S): ()
+fn gives8<S: { a: Int, b: String }>(s: S): needs7(s)
+
+# { a: Show } is refused where { a: Size } is expected
+fn needs8<S: { a: Size }>(s: S): ()
+fn gives9<S: { a: Show }>(s: S): needs8(s)
+#~^ 5134 `needs8(s)`
+
+# { a: Bool, [_]: Show } is refused where { [_]: Show } is expected
+fn gives10<S: { a: Bool, [_]: Show }>(s: S): needs(s)
+#~^ 5134 `needs(s)`
+
+# { a: Int } is refused where { a: Int, b: Int } is expected
+fn needs9<S: { a: Int, b: Int }>(s: S): ()
+fn gives2<S: { a: Int }>(s: S): needs9(s)
+#~^ 5134 `needs9(s)`
+
+# { a: Int } is refused where { [_]: Show } is expected
+fn gives22<S: { a: Int }>(s: S): needs(s)
+#~^ 5134 `needs(s)`
+
+# { [_]: { x: Int } } is refused where { [_]: { x: Int, [_]: Show } } is expected
+fn needs10<S: { [_]: { x: Int, [_]: Show } }>(s: S): ()
+fn gives13<S: { [_]: { x: Int } }>(s: S): needs10(s)
+#~^ 5134 `needs10(s)`
+
+# { a: { x: Int } } is refused where { a: { x: String } } is expected
+fn needs11<S: { a: { x: String } }>(s: S): ()
+fn gives11<S: { a: { x: Int } }>(s: S): needs11(s)
+#~^ 5134 `needs11(s)`
+
+# meets Sendable through Encodable or Decodable, in an entry and in a case variable
+type UnboxSendable<D> = match D:
+  case Box<infer T extends Sendable>: T
+  case _: Never
+fn f<T: Encodable>(x: UnboxSendable<Box<T>>) -> T: x
+
+# names a trait with its arguments when one is missing
+trait Holds<T>:
+  fn held(self: Self) -> T
+fn needs12<S: { [_]: Holds<Int> }>(s: S): ()
+fn gives12<S: { [_]: Holds<String> }>(s: S): needs12(s)
+#~^ 5134 `needs12(s)`

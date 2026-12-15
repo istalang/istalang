@@ -1,0 +1,5 @@
+# is met through its import, and read by its entries
+import * as a from './a'
+struct It { price: Int }
+fn f<S: a.Priced>(s: S) -> Int: s.price
+fn main() -> Int: f(It{price: 1})

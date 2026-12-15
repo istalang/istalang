@@ -1,0 +1,3 @@
+struct Money { cents: Int }
+
+fn op_add(left: Money, right: Money) -> Money: Money{cents: left.cents + right.cents}

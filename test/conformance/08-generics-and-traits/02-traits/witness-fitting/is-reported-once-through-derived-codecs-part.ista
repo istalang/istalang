@@ -1,0 +1,13 @@
+# an endless search carried up
+
+import Encodable, Json from '/std/json'
+
+# is reported once through a derived codec's part
+trait Bad { fn act(self: Self) -> Int }
+fn act<T: Bad>(self: T) -> Int: self.act()
+struct Box<T> { value: T }
+fn toJson<T: Bad>(self: Box<T>) -> Json: 1
+struct Wrap { b: Box<Int> }
+fn writes<T: Encodable>(of: T? = none) -> Int: 1
+fn main() -> Int: writes<Wrap>()
+#~^ 5114 `writes<Wrap>()`

@@ -1,0 +1,3 @@
+# calls the function declared for the union beside its trait, though the caller sees none
+import Shown from './shown'
+fn f(x: Int | String) -> String: x.shown()

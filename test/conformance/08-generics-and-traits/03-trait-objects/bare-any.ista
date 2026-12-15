@@ -1,0 +1,22 @@
+# The bare form `any X` (§8.3): it takes the trait it names and every `&`-joined trait after it,
+# the first name that isn't a trait ends it, and a `?` applies to the whole unit, so
+# `any Show & Int?` is `(any(Show) & Int)?`, never `any(Show) & (Int?)`.
+
+trait Show { fn show(self: Self) -> String }
+trait Tag { fn tag(self: Self) -> Int }
+
+fn show(self: Int) -> String: "int"
+
+fn one(x: any Show) -> any(Show): x
+fn oneBack(x: any(Show)) -> any Show: x
+
+fn joined(x: any Show & Tag) -> any(Show & Tag): x
+fn joinedBack(x: any(Show & Tag)) -> any Show & Tag: x
+
+# the `?` holds the whole unit, so a `none` goes in
+fn optional(x: any Show & Int?) -> Int?: x
+fn absent() -> any Show & Int?: none
+
+# so its value may be absent where an `Int` is expected
+fn notInt(x: any Show & Int?) -> Int: x
+#~^ 5001 `x`

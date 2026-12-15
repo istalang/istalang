@@ -1,0 +1,46 @@
+# a type match on a meet or a difference over a type not known yet (bug 6)
+
+struct S { a: Int }
+type Named<T> = match T:
+  case Int: String
+  case _: Bool
+type Has<T> = match T:
+  case { a: Int }: String
+  case _: Bool
+type Shown<T> = match T:
+  case infer U extends Stringable: String
+  case _: Bool
+type Listed<T> = match T:
+  case _: Array<T>
+
+# takes no case in the generic body: a meet against a type
+fn f<T>(x: T & Int) -> Named<T & Int>: true
+#~^ 5001 `true`
+
+# takes no case in the generic body: a difference against a type
+fn f2<T>(x: T - None) -> Named<T - None>: true
+#~^ 5001 `true`
+
+# takes no case in the generic body: a meet against a struct constraint
+fn f3<T>(x: T & S) -> Has<T & S>: true
+#~^ 5001 `true`
+
+# takes no case in the generic body: a difference against a struct constraint
+fn f4<T>(x: T - None) -> Has<T - None>: true
+#~^ 5001 `true`
+
+# takes no case in the generic body: a difference against a constrained variable
+fn f5<T>(x: T - None) -> Shown<T - None>: true
+#~^ 5001 `true`
+
+# takes no case in the generic body: a meet against a constrained variable
+fn f6<T>(x: T & S) -> Shown<T & S>: true
+#~^ 5001 `true`
+
+# takes no case in the generic body: a meet, which may become a union
+fn f7<T>(x: T & Int) -> Listed<T & Int>: [x]
+#~^ 5001 `[x]`
+
+# takes no case in the generic body: a difference, which may become a union
+fn f8<T>(x: T - None) -> Listed<T - None>: [x]
+#~^ 5001 `[x]`

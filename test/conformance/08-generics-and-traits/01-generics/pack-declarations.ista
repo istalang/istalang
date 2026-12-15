@@ -1,0 +1,17 @@
+# A pack belongs to a function alone, with one rest (§8.1): a struct, an enum, a trait or an alias
+# takes none, and a function has one rest, an array or a pack.
+
+enum Wrapped<...A> { One(value: A) }
+#~^ 5081 `A`
+
+trait Holds<...A> { fn held(self: Self) -> A }
+#~^ 5081 `A`
+
+type Row<...A> = A
+#~^ 5081 `A`
+
+fn twoPacks<...A, ...B>(...a: A, ...b: B): ()
+#~^ 5115 `a`
+
+fn packAndArray<...A>(...a: A, ...rest: Array<Int>): ()
+#~^ 5115 `a`

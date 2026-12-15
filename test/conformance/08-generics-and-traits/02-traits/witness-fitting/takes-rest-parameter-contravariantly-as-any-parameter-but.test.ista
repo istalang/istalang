@@ -1,0 +1,22 @@
+# a witness meets a requirement as a function value fits its type (proposal 22, Rule 1)
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+# takes a rest parameter contravariantly, as any parameter but a &
+trait Summed:
+  fn summed(self: Self, ...xs: Array<Int>) -> Int
+struct P:
+  n: Int
+fn summed(self: P, ...xs: Array<Int?>) -> Int: xs.reduce(self.n, fn(a, x): a + (x ?? 0))
+fn total<T: Summed>(t: T) -> Int: t.summed(1, 2)
+fn spread<T: Summed>(t: T, xs: Array<Int>) -> Int: t.summed(...xs)
+ista async fn takesRestParameterContravariantlyAs() -> Array<Int>:
+  [total(P{n: 10}), spread(P{n: 10}, [3, 4])]
+
+@Suite{"a witness meets a requirement as a function value fits its type (proposal 22, Rule 1)"}
+fn suite() -> Array<Test>: [
+  test(
+    "takes a rest parameter contravariantly, as any parameter but a &"
+    async fn(): assertEq(await takesRestParameterContravariantlyAs(), [13, 17])
+  )
+]

@@ -1,0 +1,288 @@
+# a route an instantiation makes dead
+
+import assertEq, expectPanic, Suite, Test, test from '/std/testing'
+
+struct Box<V> { v: V }
+struct Box2<T> { v: T }
+struct P { x: Int }
+fn read(v: Int?) -> String: (v ?? -1).toString()
+
+# runs no part of a function past a parameter an instantiation leaves of `Never`
+fn wrap<T>(t: T) -> Int:
+  fn first(x: (Int, Int) & T) -> Int: x.0
+  0
+ista async fn runsNoPartFunctionPast() -> String:
+  `${wrap<String>("s")}`
+
+# runs no part of a function past a parameter an instantiation leaves a tuple with a part of none
+fn wrap2<T>(t: T) -> Int:
+  fn first(p: ((Int, Int) & T, Int)) -> Int: p.0.0
+  0
+ista async fn runsNoPartFunctionPast2() -> String:
+  `${wrap2<String>("s")}`
+
+# runs no part of a function past a parameter an instantiation leaves a struct with a field of none
+fn wrap3<T>(t: T) -> Int:
+  fn first(b: Box<(Int, Int) & T>) -> Int: b.v.0
+  0
+ista async fn runsNoPartFunctionPast3() -> String:
+  `${wrap3<String>("s")}`
+
+# runs no part of a function past a parameter an instantiation leaves taken apart by a pattern
+fn wrap4<T>(t: T) -> Int:
+  fn first(((x, y), b): ((Int, Int) & T, Int)) -> Int: x
+  0
+ista async fn runsNoPartFunctionPast4() -> String:
+  `${wrap4<String>("s")}`
+
+# stops past a call an instantiation makes give a value of `Never`
+fn make<T>(t: T) -> (Int, Int) & T: panic("made")
+fn use<T>(t: T) -> Int:
+  const p = make(t)
+  p.0
+ista async fn stopsPastCallInstantiationMakes() -> String:
+  `${use("s")}`
+
+# stops past a call an instantiation makes give a value a tuple with a part of none
+fn make2<T>(t: T) -> ((Int, Int) & T, Int): panic("made")
+fn use2<T>(t: T) -> Int:
+  const p = make2(t)
+  p.0.0
+ista async fn stopsPastCallInstantiationMakes2() -> String:
+  `${use2("s")}`
+
+# runs, reading nothing of what it narrows
+struct Point { x: Int, y: Int }
+struct A { a: Int, kind: "a" }
+struct B { b: Int, kind: "b" }
+fn subject<S: A | B>(s: S, on: Bool) -> Int:
+  if on and s is A: s.a else: 0
+ista async fn runsReadingNothingWhatIt() -> String:
+  `${subject(B{b: 1, kind: "b"}, true)}`
+
+# runs a value reaching it through an assignment
+fn f<T>(x: T) -> (T,) | (Int?,):
+  let r: (T,) | (Int?,) = (none,)
+  r = x
+  r
+ista async fn runsValueReachingItThrough() -> Int:
+  f<Int>(7).0 ?? -1
+
+# runs a value reaching it through a destructuring assignment
+fn f2<T>(x: T) -> (T,) | (Int?,):
+  let a: (T,) | (Int?,) = (none,)
+  let b: (T,) | (Int?,) = (none,)
+  (a, b) = (x, clone(x))
+  b
+ista async fn runsValueReachingItThrough2() -> Int:
+  f2<Int>(4).0 ?? -1
+
+# runs a value reaching it through a field's write through a reference
+struct H<T> { h: (T,) | (Int?,) }
+fn set<T>(s: &H<T>, esc x: T): s.h = x
+ista async fn runsValueReachingItThrough3() -> Int:
+  let s = H<Int>{h: (none,)}
+  set(&s, 8)
+  s.h.0 ?? -1
+
+# runs a value reaching it through a call's argument
+fn f3<T>(x: T) -> Array<(T,) | (Int?,)>:
+  let out: Array<(T,) | (Int?,)> = []
+  out.push(x)
+  out
+ista async fn runsValueReachingItThrough4() -> Int:
+  f3<Int>(41)[0].0 ?? -1
+
+# runs a value reaching it through a propagated error (?) and a difference…
+fn p<T>(r: Result<Int, (T,)>) -> Result<Int, (T,) | (Int?,)>: Ok(r? + 1)
+fn q<T>(r: Result<Int, T - None>) -> Result<Int, T>: Ok(r? + 1)
+fn err<E>(r: Result<Int, E>) -> E:
+  match r:
+    case Err(e): e
+    case Ok(_): panic("ok")
+ista async fn runsValueReachingItThrough5() -> Int:
+  (err(p<Int>(Err((7,)))).0 ?? -1) + (err(q<Int?>(Err(20))) ?? -1)
+
+# runs a value reaching it through an optional chain
+fn c<T>(b: Box2<(T,)>?) -> ((T,) | (Int?,))?: b?.v
+fn d<T>(b: Box2<Box2<T>>?) -> (Box2<T> | Box2<Int?>)?: b?.v
+ista async fn runsValueReachingItThrough6() -> Int:
+  ((c<Int>(Box2{v: (5,)}) ?? (none,)).0 ?? -1) + (d<Int>(Box2{v: Box2{v: 60}})?.v ?? -100)
+
+# runs a value reaching it through a spread, a comprehension, an if and ??
+fn spread<T>(xs: Array<T - None>) -> Array<T>: [...xs, ...xs]
+fn each<T>(xs: Array<T - None>) -> Array<T>: [for x in xs: x]
+fn pick<T>(c: Bool, x: T - None, y: T) -> T: if c: x else: y
+fn either<T>(x: T?, y: T - None) -> T: x ?? y
+ista async fn runsValueReachingItThrough7() -> Int:
+  (spread<Int?>([1, 2])[3] ?? -1) + (each<Int?>([10])[0] ?? -1) + (pick<Int?>(true, 100, none) ?? -1) + (either<Int?>(none, 1000) ?? -1)
+
+# runs a value reaching it through a generic call inside a generic body, a…
+fn inner<U>(x: U) -> (U,) | (Int?,): x
+fn outer<T>(x: T) -> (T,) | (Int?,): inner<T>(x)
+fn made<T>(esc g: fn() -> T - None) -> fn() -> T: g
+fn five() -> Int: 5
+ista async fn runsValueReachingItThrough8() -> Int:
+  (outer<Int>(8).0 ?? -1) + (made<Int?>(five)() ?? -1)
+
+# keeps the member of a union the generic check chose, which the instance would choose apart
+fn tupled<T>(x: T) -> (T,) | Int: x
+fn shaped<T>(p: P) -> T | { x: Int }: p
+fn which(v: (Int,) | Int) -> Int:
+  match v:
+    case (n,): n + 100
+    case _: 1
+fn kind(v: P | { x: Int }) -> Int:
+  match v:
+    case P: 1
+    case _: 2
+ista async fn keepsMemberUnionGenericCheck() -> Int:
+  which(tupled<Int>(5)) * 10 + kind(shaped<P>(P{x: 1}))
+
+# runs a struct parameter's field put where its entries' union is expected, laid out per instance (B139)
+struct R { a: Int, b: String }
+fn get<S: { a: Int, b: String }, K in "a" | "b">(x: S[K]) -> Int | String: x
+fn text(v: Int | String) -> String:
+  match v:
+    case Int as n: n.toString()
+    case String as s: s
+ista async fn runsStructParametersFieldPut() -> String:
+  text(get<R, "a">(4)) + text(get<R, "b">("q"))
+
+# releases a disposable an instance converts in two steps once, when its holder goes
+fn wrap5<T>(x: T) -> (T,)?: x
+fn merge<T>(x: T) -> (T,) | (Deferred<Never>?,): x
+fn boxed<T>(x: Box2<T>) -> Box2<T> | Box2<Deferred<Never>?>: x
+fn note(log: Shared<String>, s: String): log->value = log->value + s
+ista async fn releasesDisposableInstanceConvertsIn() -> String:
+  const log = new Shared{value: ""}
+  const wrapped = wrap5(onExit(fn(): note(log, "w")))
+  const merged = merge<Deferred<Never>>(onExit(fn(): note(log, "m")))
+  const box = boxed<Deferred<Never>>(Box2{v: onExit(fn(): note(log, "b"))})
+  note(log, "1")
+  drop wrapped
+  note(log, "2")
+  drop merged
+  note(log, "3")
+  drop box
+  log->value
+
+# runs a struct parameter's keys and an associated type, each laid out per instance
+struct P2 { x: Int, yy: Int }
+fn names<S: {}>(s: S) -> String:
+  let out = ""
+  for K in keyof(S):
+    const k: String = K
+    out = out + k
+  out
+trait Node:
+  type Data
+struct Opt:
+  type Data = Int?
+fn kept<T: Node>(d: T.Data) -> T.Data?: d
+ista async fn runsStructParametersKeysAnd() -> String:
+  names(P2{x: 1, yy: 2}) + read(kept<Opt>(5)) + read(kept<Opt>(none))
+
+# runs a mapped type and a type match put into a union an instance reshapes, each laid out per instance
+type Copy<S: {}> = { [K in keyof(S)]: S[K] }
+fn merged<S: {}>(m: Copy<S>) -> Copy<S> | { x: Int? }: m
+type Opt2<T> = match T:
+  case Int: Int?
+  case _: String
+fn kept2<T>(v: Opt2<T>) -> Opt2<T>?: v
+ista async fn runsMappedTypeAndType() -> String:
+  read(merged<P>(struct{x: 3}).x) + read(kept2<Int>(4)) + read(kept2<Int>(none)) + (kept2<Bool>("s") ?? "-")
+
+# puts a struct parameter's keys into an any type their bound meets, converted per instance
+struct R2 { a: Int, bb: Int }
+fn shown<S: {}>(k: keyof(S)) -> any(Stringable): k
+ista async fn putsStructParametersKeysInto() -> String:
+  shown<R2>("bb").toString()
+
+@Suite{"a route an instantiation makes dead"}
+fn suite() -> Array<Test>: [
+  test(
+    "runs no part of a function past a parameter an instantiation leaves of `Never`"
+    async fn(): assertEq(await runsNoPartFunctionPast(), "0")
+  )
+  test(
+    "runs no part of a function past a parameter an instantiation leaves a tuple with a part of none"
+    async fn(): assertEq(await runsNoPartFunctionPast2(), "0")
+  )
+  test(
+    "runs no part of a function past a parameter an instantiation leaves a struct with a field of none"
+    async fn(): assertEq(await runsNoPartFunctionPast3(), "0")
+  )
+  test(
+    "runs no part of a function past a parameter an instantiation leaves taken apart by a pattern"
+    async fn(): assertEq(await runsNoPartFunctionPast4(), "0")
+  )
+  test(
+    "stops past a call an instantiation makes give a value of `Never`"
+    async fn(): assertEq(await expectPanic(stopsPastCallInstantiationMakes), "made")
+  )
+  test(
+    "stops past a call an instantiation makes give a value a tuple with a part of none"
+    async fn(): assertEq(await expectPanic(stopsPastCallInstantiationMakes2), "made")
+  )
+  test(
+    "runs, reading nothing of what it narrows"
+    async fn(): assertEq(await runsReadingNothingWhatIt(), "0")
+  )
+  test(
+    "runs a value reaching it through an assignment"
+    async fn(): assertEq(await runsValueReachingItThrough(), 7)
+  )
+  test(
+    "runs a value reaching it through a destructuring assignment"
+    async fn(): assertEq(await runsValueReachingItThrough2(), 4)
+  )
+  test(
+    "runs a value reaching it through a field's write through a reference"
+    async fn(): assertEq(await runsValueReachingItThrough3(), 8)
+  )
+  test(
+    "runs a value reaching it through a call's argument"
+    async fn(): assertEq(await runsValueReachingItThrough4(), 41)
+  )
+  test(
+    "runs a value reaching it through a propagated error (?) and a difference…"
+    async fn(): assertEq(await runsValueReachingItThrough5(), 27)
+  )
+  test(
+    "runs a value reaching it through an optional chain"
+    async fn(): assertEq(await runsValueReachingItThrough6(), 65)
+  )
+  test(
+    "runs a value reaching it through a spread, a comprehension, an if and ??"
+    async fn(): assertEq(await runsValueReachingItThrough7(), 1112)
+  )
+  test(
+    "runs a value reaching it through a generic call inside a generic body, a…"
+    async fn(): assertEq(await runsValueReachingItThrough8(), 13)
+  )
+  test(
+    "keeps the member of a union the generic check chose, which the instance would choose apart"
+    async fn(): assertEq(await keepsMemberUnionGenericCheck(), 1052)
+  )
+  test(
+    "runs a struct parameter's field put where its entries' union is expected, laid out per instance (B139)"
+    async fn(): assertEq(await runsStructParametersFieldPut(), "4q")
+  )
+  test(
+    "releases a disposable an instance converts in two steps once, when its holder goes"
+    async fn(): assertEq(await releasesDisposableInstanceConvertsIn(), "1w2m3b")
+  )
+  test(
+    "runs a struct parameter's keys and an associated type, each laid out per instance"
+    async fn(): assertEq(await runsStructParametersKeysAnd(), "xyy5-1")
+  )
+  test(
+    "runs a mapped type and a type match put into a union an instance reshapes, each laid out per instance"
+    async fn(): assertEq(await runsMappedTypeAndType(), "34-1s")
+  )
+  test(
+    "puts a struct parameter's keys into an any type their bound meets, converted per instance"
+    async fn(): assertEq(await putsStructParametersKeysInto(), "bb")
+  )
+]

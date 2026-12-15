@@ -1,0 +1,9 @@
+#@ outcome: "3 9"
+# runs `${f(Point{x: 1, y: 2})} ${f(Point{x: 4, y: 5})}`
+struct Point { x: Int, y: Int }
+fn f<T: Point>(t: T) -> Int: t.x + t.y
+#~^ 5841 `Point`
+import * as runtime from '/std/runtime'
+live async fn main() -> String: await runtime.run(runtime.id()) _main()
+ista async fn _main() -> String:
+  `${f(Point{x: 1, y: 2})} ${f(Point{x: 4, y: 5})}`

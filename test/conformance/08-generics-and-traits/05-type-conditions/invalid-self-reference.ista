@@ -1,0 +1,26 @@
+# What a condition may name (§8.5): a binder's `within` and `in` name only earlier parameters, never
+# their own; inside an `extends` operand the binder may name itself, in a trait's arguments or in
+# an entry, but not where its bound must be known to read it.
+
+trait Into<T> { fn into(self: Self) -> T }
+
+fn ownTraitArgument<T: Into<T>>(x: T) -> Int: 0
+
+fn ownEntry<S: { next: S? }>(s: S) -> Int: 0
+
+fn earlierWithin<U, T within U>(t: T) -> Int: 0
+
+fn ownWithin<T within T>(t: T) -> Int: 0
+#~^ 5137 `T`
+
+fn ownIn<T in T | Int>(t: T) -> Int: 0
+#~^ 4002 `T`
+
+fn readsOwnField<S: { a: Int, b: S["a"] }>(s: S) -> Int: 0
+#~^ 5137 `S`
+
+fn readsOwnKeys<T: { a: keyof(T) }>(t: T) -> Int: 0
+#~^ 5137 `T`
+
+fn ownAnyArgument<T: Into<any(Into<T>) | T>>(t: T) -> Int: 0
+#~^ 5137 `T`

@@ -1,0 +1,4 @@
+# calls a function taking the union whole before any trait
+import Email, Sms from './named'
+fn name(self: Email | Sms) -> String: "whole"
+fn f(x: Email | Sms) -> String: x.name()

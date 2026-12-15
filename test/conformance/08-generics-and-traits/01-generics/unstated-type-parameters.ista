@@ -1,0 +1,22 @@
+# a function's type parameter
+
+# is refused where declared when only its own declaration names it
+fn describe<T, U>(self: Array<T>) -> String: "x"
+#~^ 5144 `U`
+fn probe<T: Stringable>() -> Int: 1
+#~^ 5144 `T`
+fn own<T: Wraps<T>>() -> Int: 1
+#~^ 5144 `T`
+trait Wraps<X> { fn wrapped(self: Self) -> X }
+
+# is named by its signature, its mark, a sibling's constraint or default, its body or its defaults, and used by a
+fn bound<S, T: { s: S }>(t: T) -> Int: 1
+fn decides<T, U = Array<T>>() -> U?: none
+fn result<T>() -> T?: none
+K fn marked<K: Persistence>(x: Int) -> Int: x
+fn shown<T: Default & Stringable>() -> String: T.default().toString()
+fn defaulted<T>(n: Int = { const t: T? = none; 1 }) -> Int: n
+fn counted<T>() -> Int:
+  transient let count = 0
+  count += 1
+  count

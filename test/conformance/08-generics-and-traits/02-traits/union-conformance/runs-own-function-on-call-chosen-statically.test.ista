@@ -1,0 +1,20 @@
+# a union with its own function
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+# runs its own function on a call chosen statically
+trait Describe { fn describe(self: Self) -> String }
+fn describe(self: Int) -> String: "int"
+fn describe(self: String) -> String: "str"
+fn describe(self: Int?) -> String: "maybe"
+fn direct(m: Int?) -> String: m.describe()
+ista async fn runsOwnFunctionOnCall() -> String:
+  direct(5) + direct(none)
+
+@Suite{"a union with its own function"}
+fn suite() -> Array<Test>: [
+  test(
+    "runs its own function on a call chosen statically"
+    async fn(): assertEq(await runsOwnFunctionOnCall(), "maybemaybe")
+  )
+]

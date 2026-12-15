@@ -1,0 +1,171 @@
+# matching through bounds
+
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Pixel { x: Int, y: Int }
+struct Label { title: String }
+struct Line { a: Point, b: Point }
+struct Link { next: Link? }
+struct Box<T> { v: T }
+struct Gen<A> { a: A, b: A }
+shared struct Lease { id: Int }
+type Status = "draft" | "sent"
+type Pt = Point
+fn name(self: Label) -> String: self.title
+struct Yy { y: Int }
+struct Pair<gives A, gives B> { a: A, b: B }
+struct Cell<T> { get: fn() -> T, put: fn(T) -> Int }
+struct Conv<A, B> { a: fn() -> A, putA: fn(A) -> Int, b: fn() -> B, putB: fn(B) -> Int }
+struct Wrap<T: Box<Named>> { t: T }
+struct Wide<T: struct { x: Int, y: _ }> { t: T }
+struct Carrier { id: Box<Int> }
+type P<C> = match C:
+  case Box<infer V> or Box<Box<infer V>>: V
+  case _: Bool
+type P2<C> = match C:
+  case Box<Box<infer V>> or Box<infer V>: V
+  case _: Bool
+type A<C> = match C:
+  case Box<infer V> or Box<Box<infer V>>: V
+  case _: Bool
+type B<C> = match C:
+  case Box<Box<infer V>> or Box<infer V>: V
+  case _: Bool
+const a: A<Box<Box<Int>>> = 1
+#~^ 5001 `1`
+const b: B<Box<Box<Int>>> = 1
+
+# accepts fn d<S: Int?>(s: S) -> Int: [" match s:"," case Int: 1"," case None: 0"]
+fn d<S: Int?>(s: S) -> Int:
+  match s:
+    case Int: 1
+    case None: 0
+
+# accepts fn d<S: Int | String>(s: S) -> Int: [" match s:"," case Int: 1"," case String: 0"]
+fn d2<S: Int | String>(s: S) -> Int:
+  match s:
+    case Int: 1
+    case String: 0
+
+# accepts fn d<S: Point | Label>(s: S) -> Int: [" match s:"," case Point: 1"," case Label: 0"]
+fn d3<S: Point | Label>(s: S) -> Int:
+  match s:
+    case Point: 1
+    case Label: 0
+
+# accepts fn d<S: Point?>(s: S) -> Int: [" match s:"," case Point: 1"," case _: 0"]
+fn d4<S: Point?>(s: S) -> Int:
+  match s:
+    case Point: 1
+    case _: 0
+
+# accepts fn d<S: Int?>(s: S) -> Int: [" match s:"," case _: 0"]
+fn d5<S: Int?>(s: S) -> Int:
+  match s:
+    case _: 0
+
+# accepts fn d<S: Int?>(s: S) -> Int: [" match s:"," case Int: 1"," case none: 0"]
+fn d6<S: Int?>(s: S) -> Int:
+  match s:
+    case Int: 1
+    case none: 0
+
+# reports a missing member of fn d<S: Int?>(s: S) -> Int: [" match s:"," case Int: 1"]
+fn d7<S: Int?>(s: S) -> Int:
+  match s:
+  #~^ 5400 `s`
+    case Int: 1
+
+# reports a missing member of fn d<S: Int?>(s: S) -> Int: [" match s:"," case None: 1"]
+fn d8<S: Int?>(s: S) -> Int:
+  match s:
+  #~^ 5400 `s`
+    case None: 1
+
+# reports a missing member of fn d<S: Int | String>(s: S) -> Int: [" match s:"," case Int: 1"]
+fn d9<S: Int | String>(s: S) -> Int:
+  match s:
+  #~^ 5400 `s`
+    case Int: 1
+
+# reports a missing member of fn d<S: Point | Label>(s: S) -> Int: [" match s:"," case Point: 1"]
+fn d10<S: Point | Label>(s: S) -> Int:
+  match s:
+  #~^ 5400 `s`
+    case Point: 1
+
+# reports a missing member of fn d<S: Int | String | None>(s: S) -> Int: [" match s:"," case Int: 1"," case None: 0"]
+fn d11<S: Int | String | None>(s: S) -> Int:
+  match s:
+  #~^ 5400 `s`
+    case Int: 1
+    case None: 0
+
+# still tells literal cases over a `within` subject to be declared `in` (Rule 6)
+fn d12<S: Status>(s: S) -> Int:
+  match s:
+  #~^ 5880 `s`
+    case "draft": 1
+    case "sent": 0
+
+# ["case Box<infer V> or Box<Box<infer V>>: V"] on Box<Box<Int>> accepts []
+const a0: P<Box<Box<Int>>> = 1
+#~^ 5001 `1`
+const a1: P<Box<Box<Int>>> = "s"
+#~^ 5001 `"s"`
+const a2: P<Box<Box<Int>>> = true
+#~^ 5001 `true`
+const a3: P<Box<Box<Int>>> = none
+#~^ 5001 `none`
+
+# ["case Box<Box<infer V>> or Box<infer V>: V"] on Box<Box<Int>> accepts ["1"]
+const a05: P2<Box<Box<Int>>> = 1
+const a15: P2<Box<Box<Int>>> = "s"
+#~^ 5001 `"s"`
+const a25: P2<Box<Box<Int>>> = true
+#~^ 5001 `true`
+const a35: P2<Box<Box<Int>>> = none
+#~^ 5001 `none`
+
+# ["case Box<infer V> or Box<Box<infer V>>: V"] on Box<Int> accepts ["1"]
+const a02: P<Box<Int>> = 1
+const a12: P<Box<Int>> = "s"
+#~^ 5001 `"s"`
+const a22: P<Box<Int>> = true
+#~^ 5001 `true`
+const a32: P<Box<Int>> = none
+#~^ 5001 `none`
+
+# ["case Box<Box<infer V>> or Box<infer V>: V"] on Box<Int> accepts ["1"]
+const a022: P2<Box<Int>> = 1
+const a122: P2<Box<Int>> = "s"
+#~^ 5001 `"s"`
+const a222: P2<Box<Int>> = true
+#~^ 5001 `true`
+const a322: P2<Box<Int>> = none
+#~^ 5001 `none`
+
+# ["case Box<infer V> or Array<infer V>: V"] on Array<Int> accepts ["1"]
+type P3<C> = match C:
+  case Box<infer V> or Array<infer V>: V
+  case _: Bool
+const a03: P3<Array<Int>> = 1
+const a13: P3<Array<Int>> = "s"
+#~^ 5001 `"s"`
+const a23: P3<Array<Int>> = true
+#~^ 5001 `true`
+const a33: P3<Array<Int>> = none
+#~^ 5001 `none`
+
+# ["case Box<infer V> or Box<Box<infer V>>: V"] on Box<Box<Int> | Int> accepts ["1"]
+const a04: P<Box<Box<Int> | Int>> = 1
+const a14: P<Box<Box<Int> | Int>> = "s"
+#~^ 5001 `"s"`
+const a24: P<Box<Box<Int> | Int>> = true
+#~^ 5001 `true`
+const a34: P<Box<Box<Int> | Int>> = none
+#~^ 5001 `none`
+
+# keeps each alias’s own order though the alternatives are the same set
+

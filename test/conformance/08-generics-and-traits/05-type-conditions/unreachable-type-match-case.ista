@@ -1,0 +1,22 @@
+# an unreachable type `match` case (Rule 7)
+
+# is warned of when earlier cases together cover every type it matches
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Point3 { x: Int, y: Int, z: Int }
+struct Pixel { x: Int, y: Int }
+struct Label { title: String }
+struct Line { a: Point, b: Point }
+struct Link { next: Link? }
+struct Box<T> { v: T }
+struct Gen<A> { a: A, b: A }
+shared struct Lease { id: Int }
+type Status = "draft" | "sent"
+type Pt = Point
+fn name(self: Label) -> String: self.title
+type M<T> = match T:
+  case Int: 1
+  case String: 2
+  case Int | String: 3
+  #~^ 5893 `Int | String`
+  case _: 4

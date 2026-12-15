@@ -1,0 +1,7 @@
+# a member with no function of its own
+
+# refuses two union functions of one trait covering it, at the declaration
+trait Describe { fn describe(self: Self) -> String }
+fn describe(self: Int?) -> String: "a"
+fn describe(self: String?) -> String: "b"
+#~^ 5141 `describe`

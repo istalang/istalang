@@ -1,0 +1,36 @@
+# instantiation
+
+struct Point { x: Int, y: Int }
+struct A { a: Int, kind: "a" }
+struct B { b: Int, kind: "b" }
+fn inc(x: &Int):
+  x += 1
+
+# holds no a write through what it narrows, refused as checked
+fn subject<S: A | B>(s: S):
+  if s is A: s.a = 1
+  #~^ 5153 `a`
+
+# holds no a pass by `&` through what it narrows, refused as checked
+fn subject2<S: A | B>(s: S):
+  if s is A: inc(&s.a)
+  #~^ 5153 `a`
+
+# refuses or runs a difference tupled into its left side's tuple at an instance taking none out, never crashing
+fn tupled<T>(x: T - None) -> (T,): x
+#~^ 5001 `x`
+fn either<T>(x: T - None) -> (T,) | String: x
+#~^ 5001 `x`
+fn first(v: (Int?,) | String) -> Int:
+  match v:
+    case (n,): n ?? -1
+    case _: -2
+fn use() -> Int:
+  (tupled<Int?>(3).0 ?? -1) + first(either<Int?>(40))
+
+# refuses a type match where only its cases' union is expected, its bound not known yet (B139)
+type Opt<T> = match T:
+  case Int: Int?
+  case _: String
+fn widened<T>(v: Opt<T>) -> Int? | String: v
+#~^ 5001 `v`

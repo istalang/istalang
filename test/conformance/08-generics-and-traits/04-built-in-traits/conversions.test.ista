@@ -1,0 +1,42 @@
+# `T(x)` (§8.4) is `T.from(x)`, which `Convertible` requires: `Int(x)` truncates toward zero and
+# panics on a float that is no number, `String(x)` goes through `toString`, `None` supplying
+# `"none"`, so `T?` is `Stringable` where `T` is; a type's own `from` converts, never clashing with
+# building it with braces.
+
+import assert, assertEq, expectPanic, Suite, Test, test from '/std/testing'
+
+struct Celsius { degrees: Float }
+struct Fahrenheit { degrees: Float }
+
+fn Celsius.from(f: Fahrenheit) -> Celsius: Celsius{degrees: (f.degrees - 32.0) * 5.0 / 9.0}
+
+fn shown<T: Stringable>(x: T) -> String: String(x)
+
+@Suite{"T(x) conversions"}
+fn suite() -> Array<Test>: [
+  test("Int truncates a positive float toward zero", fn(): assertEq(Int(3.7), 3))
+  test("Int truncates a negative float toward zero", fn(): assertEq(Int(-3.7), -3))
+  test("Float widens an int", fn(): assertEq(Float(3), 3.0))
+  test("String writes an int", fn(): assertEq(String(42), "42"))
+  test("String writes none", fn(): assertEq(String(none), "none"))
+  test("an optional of a Stringable type is Stringable, absent", fn(): assertEq(shown(nothing()), "none"))
+  test("an optional of a Stringable type is Stringable, present", fn(): assertEq(shown(some(5)), "5"))
+  test("a type's own from converts", fn(): assertEq(Celsius(Fahrenheit{degrees: 212.0}).degrees, 100.0))
+  test("braces still build the type", fn(): assertEq(Celsius{degrees: 1.5}.degrees, 1.5))
+  test(
+    "Int of a float that is no number panics"
+    async fn(): assert(await expectPanic(async fn(): Int(0.0 / 0.0)) != "")
+  )
+  test(
+    "Int of an infinity panics"
+    async fn(): assert(await expectPanic(async fn(): Int(1.0 / 0.0)) != "")
+  )
+  test(
+    "Int of a negative infinity panics"
+    async fn(): assert(await expectPanic(async fn(): Int(-1.0 / 0.0)) != "")
+  )
+]
+
+fn nothing() -> Int?: none
+
+fn some(n: Int) -> Int?: n

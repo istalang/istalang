@@ -1,0 +1,11 @@
+# endless instantiation
+
+# is reported through a requirement called on a struct condition's field, in mutually recursive callees (1), whose witness no list chooses
+trait Loop { fn step<X>(self: Self, x: X) -> Int }
+struct Counter { n: Int }
+fn step<X>(self: Counter, x: X) -> Int: ping(Wrap{loop: self}, (x,), 1)
+#~^ 5111 `ping(Wrap{loop: self}, (x,), 1)`
+struct Wrap { loop: Counter }
+fn ping<S: { loop: Loop }, X>(s: S, x: X, n: Int) -> Int: if n > 0: pong(s, x, n - 1) else: 0
+fn pong<S: { loop: Loop }, X>(s: S, x: X, n: Int) -> Int: if n > 0: ping(s, x, n - 1) else: leaf(s, x)
+fn leaf<S: { loop: Loop }, X>(s: S, x: X) -> Int: s.loop.step(x)

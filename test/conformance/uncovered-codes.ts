@@ -29,35 +29,12 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [5024, 'not covered yet (p3a)'],
   // 05-declarations
   // 06-functions
-  [5136, 'not covered yet (p3b)'],
-  [5137, 'not covered yet (p3b)'],
-  [5141, 'not covered yet (p3b)'],
-  [5142, 'not covered yet (p3b)'],
-  [5381, 'not covered yet (p3b)'],
   // 07-variables-and-references
   [5231, 'not covered yet (p3c)'],
   [5232, 'not covered yet (p3c)'],
   [5233, 'not covered yet (p3c)'],
   // 08-generics-and-traits
-  [5145, 'not covered yet (p3d)'],
-  [5148, 'added on main during P1, not covered yet (p3d)'],
-  [5156, 'added on main during P1, not covered yet (p3d)'],
-  [5815, 'not covered yet (p3d)'],
-  [5831, 'not covered yet (p3d)'],
-  [5832, 'not covered yet (p3d)'],
-  [5833, 'not covered yet (p3d)'],
-  [5834, 'not covered yet (p3d)'],
-  [5835, 'not covered yet (p3d)'],
-  [5836, 'not covered yet (p3d)'],
-  [5839, 'not covered yet (p3d)'],
-  [5840, 'not covered yet (p3d)'],
-  [5841, 'not covered yet (p3d)'],
-  [5842, 'not covered yet (p3d)'],
-  [5870, 'not covered yet (p3d)'],
-  [5880, 'not covered yet (p3d)'],
-  [5890, 'not covered yet (p3d)'],
   // 09-marks
-  [5810, 'a §8.2 rule: covered by p3d moving field-getters.test.ts'],
   // 11-control-flow-and-patterns
   // 13-modules-and-packages
   [3001, 'needs two loaders answering one path with different modules (program.test.ts)'],

@@ -1,0 +1,24 @@
+# a default meets its own conditions
+
+struct Socket { fd: Int }
+struct W<A, T: Stringable = A> { a: A }
+
+# where it is declared, standing alone
+struct V<T: Stringable = Socket> { n: Int }
+#~^ 5101 `Socket`
+
+fn h<T: Int? = String>(t: Array<T>) -> Int: 1
+#~^ 5134 `String`
+
+struct X<K in Persistence = Int> { n: Int }
+#~^ 5131 `Int`
+
+# accepts one meeting them
+struct V2<T: Stringable = Int, K: Persistence = Never> { n: Int }
+
+# where an instantiation fills it, naming another parameter
+
+fn use(w: W<Socket>) -> Int: 1
+#~^ 5101 `W<Socket>`
+
+trait Tr<T: Stringable = Self> { fn f(self: Self) -> Int }

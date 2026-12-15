@@ -1,0 +1,18 @@
+# a member with no function of its own
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+# meets a bound through it
+trait Describe { fn describe(self: Self) -> String }
+fn describe(self: Int?) -> String: "maybe"
+fn bounded<T: Describe>(x: T) -> String: x.describe()
+ista async fn meetsBoundThroughIt() -> String:
+  bounded(none) + bounded(5)
+
+@Suite{"a member with no function of its own"}
+fn suite() -> Array<Test>: [
+  test(
+    "meets a bound through it"
+    async fn(): assertEq(await meetsBoundThroughIt(), "maybemaybe")
+  )
+]

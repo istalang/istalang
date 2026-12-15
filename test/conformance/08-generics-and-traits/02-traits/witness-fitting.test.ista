@@ -1,0 +1,279 @@
+# a requirement an operator or a loop reads, met by a witness giving less
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct P:
+  n: Int
+
+# meets a requirement through the one an operator reads, as an index giving less
+fn second<C: Indexable<Int, Int?>>(c: C) -> Int: c[1] ?? 0
+ista async fn meetsRequirementThroughOneOperator() -> Int:
+  second([4, 5])
+
+# meets an iteration cursor giving less, through a type parameter and an any value
+fn sum<C: Iterable<Int?>>(c: C) -> Int:
+  let t = 0
+  for x in c: t += x ?? 0
+  t
+fn sumAny(c: any(Iterable<Int?>)) -> Int:
+  let t = 0
+  for x in c: t += x ?? 0
+  t
+ista async fn meetsIterationCursorGivingLess() -> Array<Int>:
+  [sum([4, 5]), sumAny([4, 5])]
+
+# meets with a parameter taking an any type where an Int is passed, through a type parameter and an any value
+trait T:
+  fn f(self: Self, a: Int) -> Int
+fn f(self: P, a: any(Stringable)) -> Int: a.toString().length()
+fn generic<S: T>(s: S) -> Int: s.f(7)
+fn dynamic(s: any(T)) -> Int: s.f(7)
+ista async fn meetsWithParameterTakingAny() -> Array<Int>:
+  [generic(P{n: 1}), dynamic(P{n: 1})]
+
+# meets with a tuple parameter wider in one item, through a type parameter and an any value
+trait T2:
+  fn f(self: Self, a: (Int, Int)) -> Int
+fn f(self: P, a: (Int?, Int)) -> Int: (a.0 ?? 0) + a.1
+fn generic2<S: T2>(s: S) -> Int: s.f((1, 2))
+fn dynamic2(s: any(T2)) -> Int: s.f((1, 2))
+ista async fn meetsWithTupleParameterWider() -> Array<Int>:
+  [generic2(P{n: 1}), dynamic2(P{n: 1})]
+
+# meets with several parameters wider at once, through a type parameter and an any value
+trait T3:
+  fn f(self: Self, a: Int, b: Array<Int>) -> Int
+fn f(self: P, a: Int?, b: Array<Int?>) -> Int: self.n + (a ?? 0) + b.length()
+fn generic3<S: T3>(s: S) -> Int: s.f(1, [2, 3])
+fn dynamic3(s: any(T3)) -> Int: s.f(1, [2, 3])
+ista async fn meetsWithSeveralParametersWider() -> Array<Int>:
+  [generic3(P{n: 1}), dynamic3(P{n: 1})]
+
+# meets with a result function taking more and giving less (a result is covariant, its parameter contravariant), through a type parameter and an any value
+trait T4:
+  fn f(self: Self) -> fn(Int) -> Int?
+fn f(self: P) -> fn(Int?) -> Int: fn x: (x ?? 0) + 1
+fn generic4<S: T4>(s: S) -> Int: s.f()(2) ?? 0
+fn dynamic4(s: any(T4)) -> Int: s.f()(2) ?? 0
+ista async fn meetsWithResultFunctionTaking() -> Array<Int>:
+  [generic4(P{n: 1}), dynamic4(P{n: 1})]
+
+# meets with a function parameter whose own result is wider, through a type parameter and an any value
+trait T5:
+  fn f(self: Self, cb: fn() -> Int) -> Int
+fn f(self: P, cb: fn() -> Int?) -> Int: cb() ?? 0
+fn generic5<S: T5>(s: S) -> Int: s.f(fn(): 5)
+fn dynamic5(s: any(T5)) -> Int: s.f(fn(): 5)
+ista async fn meetsWithFunctionParameterWhose() -> Array<Int>:
+  [generic5(P{n: 1}), dynamic5(P{n: 1})]
+
+# follows a future's value where the witness gives a value narrower than the required one
+trait T6:
+  ista async fn run(self: Self, x: Int) -> Array<Int?>
+ista async fn run(self: P, x: Int?) -> Array<Int>: [self.n + (x ?? 0)]
+ista async fn generic6<S: T6>(s: S) -> Int: ((await s.run(4))[0]) ?? 0
+ista async fn dynamic6(s: any(T6)) -> Int: ((await s.run(4))[0]) ?? 0
+ista async fn followsFuturesValueWhereWitness() -> Array<Int>:
+  [await generic6(P{n: 1}), await dynamic6(P{n: 2})]
+
+# converts a witness giving Array<Int> where Array<Int?> is required, generic and through any
+trait Source:
+  fn items(self: Self) -> Array<Int?>
+  fn get first(self: Self) -> Int?
+  fn get all(self: Self) -> Array<Int?>
+struct Stored:
+  first: Int
+  all: Array<Int>
+fn items(self: Stored) -> Array<Int>: self.all
+struct Made:
+  n: Int
+fn items(self: Made) -> Array<Int>: [self.n, self.n]
+fn get first(self: Made) -> Int: self.n
+fn get all(self: Made) -> Array<Int>: [self.n]
+fn count(xs: Array<Int?>) -> Int: xs.map(fn x: x ?? 0).reduce(0, fn(a, b): a + b)
+fn total<S: Source>(s: S) -> Int: count(s.items()) + (s.first ?? 0) + count(s.all)
+fn anyTotal(s: any(Source)) -> Int: count(s.items()) + (s.first ?? 0) + count(s.all)
+ista async fn convertsWitnessGivingArrayInt() -> Array<Int>:
+  const stored = Stored{first: 1, all: [2, 3]}
+  const made = Made{n: 4}
+  [total(stored), anyTotal(stored), total(made), anyTotal(made)]
+
+# takes a literal field and a literal result where their base is required
+trait Priced:
+  fn get price(self: Self) -> Int
+  fn cost(self: Self) -> Int
+struct P2:
+  price: 1
+fn cost(self: P2) -> 1: 1
+fn sum2<T: Priced>(t: T) -> Int: t.price + t.cost()
+fn sumAny2(t: any(Priced)) -> Int: t.price + t.cost()
+ista async fn takesLiteralFieldAndLiteral() -> Array<Int>:
+  [sum2(P2{price: 1}), sumAny2(P2{price: 1})]
+
+# converts what a call passes into a witness taking a wider parameter
+trait Sink:
+  fn put(self: Self, x: Int) -> Int
+fn putGeneric<T: Sink>(t: T, x: Int) -> Int: t.put(x)
+fn putAny(t: any(Sink), x: Int) -> Int: t.put(x)
+struct P3:
+  base: Int
+fn put(self: P3, x: Int?) -> Int: self.base + (x ?? 100)
+ista async fn convertsWhatCallPassesInto() -> Array<Int>:
+  [putGeneric(P3{base: 1}, 2), putAny(P3{base: 1}, 3)]
+
+# takes a parameter contravariantly whatever type it is given, the type itself included
+trait Mix<T>:
+  fn mix(self: Self, other: T) -> Int
+struct Q:
+  n: Int
+fn mix(self: P, other: Q?) -> Int: self.n + (other?.n ?? 10)
+fn mix(self: P, other: P?) -> Int: self.n + (other?.n ?? 20)
+fn mixed<T, U: Mix<T>>(u: U, t: T) -> Int: u.mix(t)
+ista async fn takesParameterContravariantlyWhateverType() -> Array<Int>:
+  [mixed(P{n: 1}, Q{n: 2}), mixed(P{n: 1}, P{n: 3})]
+
+# takes the type itself contravariantly but in the owner's parameter, receiver or first
+trait Joins:
+  fn join(self: Self, other: Self) -> Self
+fn join(self: P, other: P?) -> P: P{n: self.n + (other?.n ?? 10)}
+fn op_add(left: P, right: P?) -> P: P{n: left.n + (right?.n ?? 20)}
+fn joined<T: Joins>(a: T, b: T) -> T: a.join(b)
+fn added<T: Addable>(a: T, b: T) -> T: a + b
+ista async fn takesTypeItselfContravariantlyBut() -> Array<Int>:
+  [joined(P{n: 1}, P{n: 2}).n, added(P{n: 1}, P{n: 3}).n]
+
+# takes a rest parameter and a second `Self` slot contravariantly, only the owner's being exact
+trait Gather:
+  fn gather(self: Self, ...xs: Array<Int>) -> Int
+trait Merge:
+  fn merge(self: Self, other: Self, ...more: Array<Self>) -> Int
+fn gather(self: P, ...xs: Array<Int?>) -> Int: self.n + xs.length()
+fn merge(self: P, other: P?, ...more: Array<P?>) -> Int: self.n + (other?.n ?? 0) + more.length()
+fn gathered<T: Gather>(t: T) -> Int: t.gather(1, 2)
+fn merged<T: Merge>(t: T) -> Int: t.merge(t, t, t)
+ista async fn takesRestParameterAndSecond() -> Array<Int>:
+  [gathered(P{n: 5}), merged(P{n: 5})]
+
+# composes variance in a nested position: a parameter of a function parameter is covariant
+trait Each:
+  fn each(self: Self, f: fn(Int?) -> Int) -> Int
+struct W:
+  n: Int
+fn each(self: W, f: fn(Int) -> Int) -> Int: f(self.n)
+fn eachGeneric<T: Each>(t: T) -> Int: t.each(fn x: (x ?? 0) + 1)
+fn eachAny(t: any(Each)) -> Int: t.each(fn x: (x ?? 0) + 2)
+ista async fn composesVarianceInNestedPosition() -> Array<Int>:
+  [eachGeneric(W{n: 1}), eachAny(W{n: 1})]
+
+# follows a future's value, and takes a plain function where an async one is required
+trait Feed:
+  ista async fn next(self: Self) -> Int?
+struct Later:
+  n: Int
+ista async fn next(self: Later) -> Int: self.n
+struct Now:
+  n: Int
+fn next(self: Now) -> Int: self.n
+ista async fn pull<T: Feed>(t: T) -> Int: (await t.next()) ?? 0
+ista async fn pullAny(t: any(Feed)) -> Int: (await t.next()) ?? 0
+ista async fn followsFuturesValueAndTakes() -> Array<Int>:
+  [await pull(Later{n: 1}), await pullAny(Later{n: 2}), await pull(Now{n: 3}), await pullAny(Now{n: 4})]
+
+# converts a declared struct where an anonymous struct type is required
+struct Named:
+  x: Int
+trait Gives:
+  fn give(self: Self) -> struct { x: Int }
+fn give(self: P) -> Named: Named{x: self.n}
+fn use<T: Gives>(t: T) -> Int: t.give().x
+fn useAny(t: any(Gives)) -> Int: t.give().x
+ista async fn convertsDeclaredStructWhereAnonymous() -> Array<Int>:
+  [use(P{n: 1}), useAny(P{n: 2})]
+
+# converts an equivalent result laid out apart, a witness's and a stored field's
+trait Pairs:
+  fn pair(self: Self) -> (Int, Bool) | (String, Bool)
+  fn get held(self: Self) -> (Int, Bool) | (String, Bool)
+struct Box:
+  held: (Int | String, Bool)
+fn pair(self: Box) -> (Int | String, Bool): self.held
+fn shown(p: (Int, Bool) | (String, Bool)) -> String: if p == ("x", true): "x" else: "other"
+fn via<T: Pairs>(t: T) -> Array<String>: [shown(t.pair()), shown(t.held)]
+ista async fn convertsEquivalentResultLaidOut() -> Array<String>:
+  via(Box{held: ("x", true)})
+
+@Suite{"a requirement an operator or a loop reads, met by a witness giving less"}
+fn suite() -> Array<Test>: [
+  test(
+    "meets a requirement through the one an operator reads, as an index giving less"
+    async fn(): assertEq(await meetsRequirementThroughOneOperator(), 5)
+  )
+  test(
+    "meets an iteration cursor giving less, through a type parameter and an any value"
+    async fn(): assertEq(await meetsIterationCursorGivingLess(), [9, 9])
+  )
+  test(
+    "meets with a parameter taking an any type where an Int is passed, through a type parameter and an any value"
+    async fn(): assertEq(await meetsWithParameterTakingAny(), [1, 1])
+  )
+  test(
+    "meets with a tuple parameter wider in one item, through a type parameter and an any value"
+    async fn(): assertEq(await meetsWithTupleParameterWider(), [3, 3])
+  )
+  test(
+    "meets with several parameters wider at once, through a type parameter and an any value"
+    async fn(): assertEq(await meetsWithSeveralParametersWider(), [4, 4])
+  )
+  test(
+    "meets with a result function taking more and giving less (a result is covariant, its parameter contravariant), through a type parameter and an any value"
+    async fn(): assertEq(await meetsWithResultFunctionTaking(), [3, 3])
+  )
+  test(
+    "meets with a function parameter whose own result is wider, through a type parameter and an any value"
+    async fn(): assertEq(await meetsWithFunctionParameterWhose(), [5, 5])
+  )
+  test(
+    "follows a future's value where the witness gives a value narrower than the required one"
+    async fn(): assertEq(await followsFuturesValueWhereWitness(), [5, 6])
+  )
+  test(
+    "converts a witness giving Array<Int> where Array<Int?> is required, generic and through any"
+    async fn(): assertEq(await convertsWitnessGivingArrayInt(), [11, 11, 16, 16])
+  )
+  test(
+    "takes a literal field and a literal result where their base is required"
+    async fn(): assertEq(await takesLiteralFieldAndLiteral(), [2, 2])
+  )
+  test(
+    "converts what a call passes into a witness taking a wider parameter"
+    async fn(): assertEq(await convertsWhatCallPassesInto(), [3, 4])
+  )
+  test(
+    "takes a parameter contravariantly whatever type it is given, the type itself included"
+    async fn(): assertEq(await takesParameterContravariantlyWhateverType(), [3, 4])
+  )
+  test(
+    "takes the type itself contravariantly but in the owner's parameter, receiver or first"
+    async fn(): assertEq(await takesTypeItselfContravariantlyBut(), [3, 4])
+  )
+  test(
+    "takes a rest parameter and a second `Self` slot contravariantly, only the owner's being exact"
+    async fn(): assertEq(await takesRestParameterAndSecond(), [7, 12])
+  )
+  test(
+    "composes variance in a nested position: a parameter of a function parameter is covariant"
+    async fn(): assertEq(await composesVarianceInNestedPosition(), [2, 3])
+  )
+  test(
+    "follows a future's value, and takes a plain function where an async one is required"
+    async fn(): assertEq(await followsFuturesValueAndTakes(), [1, 2, 3, 4])
+  )
+  test(
+    "converts a declared struct where an anonymous struct type is required"
+    async fn(): assertEq(await convertsDeclaredStructWhereAnonymous(), [1, 2])
+  )
+  test(
+    "converts an equivalent result laid out apart, a witness's and a stored field's"
+    async fn(): assertEq(await convertsEquivalentResultLaidOut(), ["x", "x"])
+  )
+]

@@ -1,0 +1,19 @@
+# a member with no function of its own
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+# meets the trait through a union holding a struct key's base
+trait Describe { fn describe(self: Self) -> String }
+fn describe(self: String | Int) -> String: "union"
+fn bounded<T: Describe>(x: T) -> String: x.describe()
+fn keyed<S: { a: Int }>(k: keyof S) -> String: bounded(k)
+ista async fn meetsTraitThroughUnionHolding() -> String:
+  keyed<struct { a: Int }>("a")
+
+@Suite{"a member with no function of its own"}
+fn suite() -> Array<Test>: [
+  test(
+    "meets the trait through a union holding a struct key's base"
+    async fn(): assertEq(await meetsTraitThroughUnionHolding(), "union")
+  )
+]
