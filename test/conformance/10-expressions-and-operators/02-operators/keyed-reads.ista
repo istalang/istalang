@@ -1,0 +1,44 @@
+# A keyed read (§10.2).
+
+struct Point { x: Int, y: Int }
+
+# is a compile error beside a field, a getter or a method of its name, at the use
+struct Tagged:
+  name: String
+
+fn op_index<K in "name" | "id" | "size" | "note">(self: Tagged, key: K) -> String: key
+
+fn get id(self: Tagged) -> String: "id"
+
+fn size(self: Tagged) -> Int: 1
+
+fn subjectInCompile(c: Bool, n: Int, s: String):
+  const t = Tagged{name: "a"}
+  _ = t.name
+  #~^ 5226 `name`
+  _ = t.id
+  #~^ 5226 `id`
+  _ = t.size
+  #~^ 5226 `size`
+  _ = t.size()
+  #~^ 5226 `size`
+  _ = t.note
+
+# is read through an index taking a receiver and a key by value, every other parameter defaulted
+struct Box:
+  n: Int
+
+fn op_index<K in "a">(self: &Box, key: K) -> Int: 1
+
+struct Trio:
+  n: Int
+
+fn op_index<K in "a">(self: Trio, key: K, extra: Int) -> Int: extra
+
+fn subjectInRead(c: Bool, n: Int, s: String):
+  const b = Box{n: 1}
+  const t = Trio{n: 1}
+  _ = b.a
+  #~^ 5013 `a`
+  _ = t.a
+  #~^ 5013 `a`

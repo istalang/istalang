@@ -1,6 +1,6 @@
 # a keyed read (§10.2): serves only a receiver meeting its self's struct constraints and member
-# bounds. Apart from keyed-reads.ista: its own `get`, `size` would clash, as overloads taking the
-# same receiver, with the other cases'.
+# bounds. Apart from keyed-reads.ista: a name it declares means another thing in another case, so
+# beside them it would report otherwise.
 
 trait Node:
   fn size(self: Self) -> Int

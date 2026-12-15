@@ -267,6 +267,13 @@ fn rowLetLambdaAssignsDoesNot(n: Int) -> Int:
   if x is not None: x + 1 else: 0
   #~^ 5016 `x + 1`
 
+# row 10: a read through a handle does not narrow
+shared struct H { when: Int? }
+
+fn row10ReadThroughHandleDoes(self: H) -> Int:
+  if self->when is not None: self->when + 1 else: 0
+  #~^ 5016 `self->when + 1`
+
 # row 11: `x is not Ok{value}` is still an error: is not binds nothing
 fn row11NotOkValueStill(x: Result<Int>) -> Int:
   if x is not Ok{value}: 0 else: 1

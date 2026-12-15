@@ -13,6 +13,8 @@ fn show(self: Int) -> String: "i"
 
 type Rose = Array<Rose>
 
+fn show(self: String) -> String: "s"
+
 const c = 3
 
 # rules out a case only what a difference takes out of an open part reaches (§11.3)
@@ -172,6 +174,28 @@ fn warnsTypeTestGenericSubjectEarlier2<T>(x: T) -> Int:
     case Int: 1
     case String: 2
     case _: 3
+
+# warns of a downcast whose inner test an earlier one made whole
+fn warnsDowncastWhoseInnerTestEarlier(v: any(Shows)) -> Int:
+  match v:
+    case P{x == 0}: 0
+    case P{x == 0}: 1
+    #~^ 5401 `P{x == 0}`
+    case _: 2
+
+# keeps an alternative of downcasts reachable while one of them is not taken
+fn keepsAlternativeDowncastsReachableWhileOne(x: any(Shows)) -> Int:
+  match x:
+    case Int: 1
+    case Int | String: 2
+    case _: 3
+
+# covers an `any` type only with a case taking anything
+fn coversAnyTypeOnlyCaseTaking(x: any(Shows)) -> Int:
+  match x:
+  #~^ 5400 `x`
+    case Int: 1
+    case P: 2
 
 # reads ranges and comparisons as guards (§11.3)
 fn readsRangesComparisonsGuards11(x: Int) -> Int:
