@@ -12,7 +12,7 @@ import type { Value } from '../../../definition/values/values.ts';
 import type { LogRecord, StartOptions } from '../../instance-state.ts';
 import type { CompiledProgram } from '../../run/compiled/instantiation.ts';
 import type { InstanceEnd, InvocationEnd } from '../../run/instances/instances.ts';
-import type { Invocation } from '../../run/instances/invocations.ts';
+import type { HostCallInto, Invocation } from '../../run/instances/invocations.ts';
 import type { Run } from '../../run/run.ts';
 import type { PersistedStatus, Replay, Snapshot } from './snapshot/format.ts';
 import { hearsNothing, rootInvocation } from './snapshot/restore.ts';
@@ -175,20 +175,22 @@ export class Resident {
 /**
  * A call into an instance: the closure it calls and what it passes, and whether its caller hears
  * the instance's panic: not once it let go of the call, and never the loop serving jobs, which
- * leaves it to the host (§17.3).
+ * leaves it to the host (§17.3); a host's call, which a snapshot keeps (host-answers.ts).
  */
 export interface CallInto {
   readonly closure: Value;
   readonly passed: readonly Value[];
   readonly hears: () => boolean;
+  readonly host?: HostCallInto;
 }
 
 /** The input starting `call` in an instance, `answer` told how it ended. */
 export function invoking(call: CallInto, answer: (end: InvocationEnd) => void): Input {
-  const { closure, passed, hears } = call;
+  const { closure, passed, hears, host } = call;
+  const invocation = { answer, root: false, hears, ...(host === undefined ? {} : { host }) };
   return (run) => {
     const given = passed.map((each) => receivedIn(run, each));
-    run.invoke(receivedIn(run, closure), given, { answer, root: false, hears });
+    run.invoke(receivedIn(run, closure), given, invocation);
   };
 }
 

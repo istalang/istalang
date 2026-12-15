@@ -47,13 +47,21 @@ import {
 import type { Value } from '../../../definition/values/values.ts';
 import type { Native, NativeContext, Natives } from '../../natives/index.ts';
 import { Panic } from '../../natives/panic.ts';
-import type { HostFilling, WithFutures } from '../../natives/run-capabilities.ts';
+import type { HostFilling, WithFutures, WithRandom } from '../../natives/run-capabilities.ts';
 import { Refusal } from '../../refusal.ts';
 
 /** What a host extern is told about the call it runs. */
 export interface HostCall {
   /** The instance or live run calling, as the host named it in `start`. */
   readonly instance: string;
+  /** The identity of the program calling (§14 `runtime.version()`), whose externs a host binds. */
+  readonly program: string;
+  /**
+   * The key of this call in an instance, the same when its segment runs again, which a host makes
+   * its effect idempotent by, together with the extern and its arguments: a segment run again with
+   * other answers from the host may make another call at the same key. None in a live run (§17.3).
+   */
+  readonly effect: string | undefined;
   /**
    * The resolver of the live future an extern returning a `Future` gives a live run, taken while
    * the extern runs; the same one each time.
@@ -88,7 +96,7 @@ export const callHostExtern = (
 /** A host's externs, by key: `/pkg/purchase.chargeCard(String, Int)`, `/pkg/purchase.approvalDeadline`. */
 export type HostExterns = Readonly<Record<string, HostExtern>>;
 
-type HostContext = NativeContext & WithFutures;
+type HostContext = NativeContext & WithFutures & WithRandom;
 
 /** Fails the wait of each resolver its host let go of unresolved. */
 const dropped = new FinalizationRegistry<() => void>((fail) => {
@@ -128,6 +136,8 @@ function hostNative(extern: HostExtern): Native<HostContext> {
     let running = true;
     const call: HostCall = {
       instance: context.instance,
+      program: context.version,
+      effect: context.random.effectKey(),
       resolver: () => {
         if (!running || filled === undefined) {
           throw new Panic(`The host's ${context.name} took a resolver for no future of its call.`);

@@ -27,7 +27,7 @@ import { type Handlers, handlerOf } from '../../../../foundation/structures/kind
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { Refusal } from '../../../refusal.ts';
-import type { InstanceEnd } from '../../../run/instances/instances.ts';
+import { type InstanceEnd, keptOutcome } from '../../../run/instances/instances.ts';
 import type { Invocation } from '../../../run/instances/invocations.ts';
 import { Cell } from '../../../run/objects/cell.ts';
 import { Execution, type Frame } from '../../../run/objects/execution.ts';
@@ -38,7 +38,6 @@ import type { RunObject } from '../../../run/objects/run-object.ts';
 import { TransientScope } from '../../../run/objects/transient-scope.ts';
 import { WeakReference } from '../../../run/objects/weak-reference.ts';
 import type { Run } from '../../../run/run.ts';
-import { keptOutcome } from '../../programs.ts';
 import type { PersistedObject, PersistedRegister, Snapshot } from './format.ts';
 import { heldBy, heldByRun } from './holdings.ts';
 

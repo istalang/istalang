@@ -14,15 +14,15 @@
  * - Derived from a Definition alone (`runTablesOf`), memoized by it, never stored beside it.
  * - **Embedded as values, keyed by their text.** A built module holds them as a literal of its
  *   code (`embeddedOf`), which a browser receives compressed and its engine parses with the
- *   module, so a start runs no decoder of its own; the hash of their canonical JSON text is the
- *   program's identity there, as a Definition's bytes are in a store. Being the toolchain's own,
- *   they are checked for their format and version alone (`embeddedTables`).
+ *   module, so a start runs no decoder of its own. The hash of their canonical JSON text is the
+ *   program's identity (`keyedTablesOf`), whether a host runs it built or from its Definition, so
+ *   a snapshot moves between the two. Being the toolchain's own, they are checked for their format
+ *   and version alone (`embeddedTables`).
  */
 
 import { z } from 'zod';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import type { KeyedDefinition } from '../definition.ts';
 import { contentHash } from '../formats/binary-format.ts';
 import { defineFormat, requireEnvelope } from '../formats/format.ts';
 import { functionId, moduleId } from '../table-ids.ts';
@@ -97,9 +97,12 @@ export interface KeyedTables {
 
 const projections = new WeakMap<Definition, RunTables>();
 
-/** The tables a run of `keyed`'s Definition reads, known by its hash. */
-export function keyedTablesOf({ definition, hash }: KeyedDefinition): KeyedTables {
-  return { tables: runTablesOf(definition), hash };
+const identities = new WeakMap<RunTables, string>();
+
+/** The tables a run of `definition` reads, known by the program's identity, their hash. */
+export function keyedTablesOf({ definition }: { readonly definition: Definition }): KeyedTables {
+  const read = runTablesOf(definition);
+  return { tables: read, hash: memo(identities, read, () => embeddedOf(read).hash) };
 }
 
 /** The tables a run of `definition` reads. */

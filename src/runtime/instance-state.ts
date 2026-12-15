@@ -66,6 +66,16 @@ export interface Advanced {
   readonly logs: readonly LogRecord[];
 }
 
+/**
+ * How a host's call into an instance ended (§17.3), by the host's id of the call: what it gave, as
+ * the JSON a host works with; the instance's panic; or unanswered, the instance having ended first.
+ */
+export type Answer = { readonly call: string } & (
+  | { readonly kind: 'returned'; readonly value: unknown }
+  | { readonly kind: 'panicked'; readonly message: string; readonly trace: string }
+  | { readonly kind: 'unanswered' }
+);
+
 /** Where one execution waits: its waypoint, if the program named it, and its source location. */
 export interface WaitingPoint {
   readonly waypoint: string | undefined;

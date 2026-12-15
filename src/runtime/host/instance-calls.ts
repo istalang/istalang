@@ -1,8 +1,10 @@
 /**
- * What a host asks of one instance (§17.1): wake it, retry or terminate it once it panicked, inspect
- * it, read its program. An instance the world doesn't hold is read from the store first.
+ * What a host asks of one instance (§17.1): retry or terminate it once it panicked, inspect it, read
+ * its program. Retrying and terminating read the instance from the store into a world of the
+ * call's own, which runs it alone (hosting.ts); inspecting and reading its program read its last
+ * commit only, running nothing; waking one is activating it (activation.ts).
  *
- * - Waking, retrying or terminating says where the instance stands after (`Advanced`): waiting,
+ * - Retrying or terminating says where the instance stands after (`Advanced`): waiting,
  *   finished with its outcome, panicked or terminated, with the instances it spawned and the log
  *   records its committed segments wrote, which go to that call rather than the host's reports.
  * - A retry runs the failed segment again from the instance as it stood before it, at the time it
@@ -12,57 +14,70 @@
  *   run one after another, and a refusal rejects.
  */
 
-import type { Advanced, Inspection, InstanceState, LogRecord } from '../instance-state.ts';
+import type { Advanced, Inspection, LogRecord } from '../instance-state.ts';
 import { Refusal } from '../refusal.ts';
+import type { HostExterns } from './boundary/host-natives.ts';
 import type { DurableWorld } from './durable-world.ts';
 import { hostTurn } from './host-turns.ts';
+import type { Hosting } from './hosting.ts';
 import { restart, terminate } from './instances/recovery.ts';
 import type { Resident } from './instances/resident.ts';
 import type { PersistedStatus } from './instances/snapshot/format.ts';
-import { waitingAt } from './instances/waiting.ts';
+import { type Snapshot, snapshotFormat } from './instances/snapshot/format.ts';
+import { committedInspection, stateOf } from './instances/standing.ts';
 import { type DeployedProgram, deployed } from './programs.ts';
 
 export interface InstanceCalls {
-  readonly wake: (instance: string) => Promise<Advanced>;
-  readonly retry: (instance: string) => Promise<Advanced>;
-  readonly terminate: (instance: string) => Promise<Advanced>;
+  readonly retry: (instance: string, entry?: HostEntry) => Promise<Advanced>;
+  readonly terminate: (instance: string, entry?: HostEntry) => Promise<Advanced>;
   readonly inspect: (instance: string) => Inspection;
   readonly programOf: (instance: string) => DeployedProgram;
 }
 
-/** The calls a host makes on the instances of `world`. */
-export function instanceCalls(world: DurableWorld): InstanceCalls {
-  const residentOf = (instance: string): Resident => {
+/** What a host binds a call running an instance's code to: its externs. */
+interface HostEntry {
+  readonly externs?: HostExterns;
+}
+
+/** The calls a host makes on the instances of `hosting`'s runtime, each in a world of its own. */
+export function instanceCalls(hosting: Hosting): InstanceCalls {
+  const residentIn = (world: DurableWorld, instance: string): Resident => {
     const resident = world.residents.held(instance);
     if (resident === undefined) {
       throw new Refusal('unknownInstance', `The store holds no instance '${instance}'.`);
     }
     return resident;
   };
+  const committed = (instance: string): Snapshot => {
+    const text = hosting.binding.store.readSnapshot(instance);
+    if (text === undefined) {
+      throw new Refusal('unknownInstance', `The store holds no instance '${instance}'.`);
+    }
+    return snapshotFormat.read(text);
+  };
+  const programOf = (snapshot: Snapshot) => hosting.bind(snapshot.definition);
   return {
-    wake: (instance) =>
+    retry: (instance, { externs } = {}) =>
       hostTurn(() => {
-        const resident = residentOf(instance);
-        return resident.ended
-          ? { state: stateOf(resident), spawned: [], logs: [] }
-          : advanced(world, resident, () => resident.wake(world.binding.clock.now()));
-      }),
-    retry: (instance) =>
-      hostTurn(() => {
-        const resident = residentOf(instance);
+        const world = hosting.world({ externs, scope: instance });
+        const resident = residentIn(world, instance);
         const status = panicked(resident);
         return advanced(world, resident, () => retried(world, resident, status));
       }),
-    terminate: (instance) =>
+    terminate: (instance, { externs } = {}) =>
       hostTurn(() => {
-        const resident = residentOf(instance);
+        const world = hosting.world({ externs, scope: instance });
+        const resident = residentIn(world, instance);
         const { message, trace } = panicked(resident);
         return advanced(world, resident, () =>
           terminate(resident, { message, trace }, world.recovery),
         );
       }),
-    inspect: (instance) => inspectionOf(residentOf(instance)),
-    programOf: (instance) => deployed(world, residentOf(instance).program),
+    inspect: (instance) => {
+      const snapshot = committed(instance);
+      return committedInspection(programOf(snapshot), snapshot);
+    },
+    programOf: (instance) => deployed(hosting, programOf(committed(instance))),
   };
 }
 
@@ -97,30 +112,4 @@ function advanced(world: DurableWorld, resident: Resident, advance: () => void):
     resident.heardBy = undefined;
   }
   return { state: stateOf(resident), spawned: resident.spawned.splice(0), logs };
-}
-
-/** Where `resident` stands, and where each of its executions waits, as it last committed. */
-export function inspectionOf(resident: Resident): Inspection {
-  return { state: stateOf(resident), waitingAt: waitingAt(resident) };
-}
-
-/** Where `resident` stands, as a host reads it. */
-function stateOf(resident: Resident): InstanceState {
-  if (resident.unstarted) {
-    return { kind: 'ready' };
-  }
-  const { status, run } = resident;
-  switch (status.kind) {
-    case 'finished':
-      return { kind: 'finished', outcome: status.outcome, encoded: status.encoded };
-    case 'panicked':
-    case 'terminated':
-      return { kind: status.kind, message: status.message, trace: status.trace };
-    default:
-      return {
-        kind: 'waiting',
-        until: run.timers.next(),
-        watching: run.endWatches.persisted().map(({ instance }) => instance),
-      };
-  }
 }

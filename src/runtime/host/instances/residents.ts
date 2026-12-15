@@ -4,11 +4,14 @@
  *
  * - **Reading back.** An instance the world doesn't hold is read from the store with the program
  *   its snapshot names; one the store lacks is none.
+ * - **Scope.** A scoped world runs one instance and those it spawns there, and reads any other only
+ *   for its end (../durable-world.ts); any other world runs every one it holds.
  * - **Spawned, not yet made.** A spawn makes its child only as its parent's segment commits (§14),
  *   so a watch of it meanwhile waits here and is handed to the child as it is made.
  */
 
 import type { InstanceEnd } from '../../run/instances/instances.ts';
+import type { HostCallInto, Invocation } from '../../run/instances/invocations.ts';
 import type { Run } from '../../run/run.ts';
 import type { InstanceStore } from '../../store.ts';
 import { Resident, type ResidentMade, type WorldProgram } from './resident.ts';
@@ -24,6 +27,8 @@ export interface ResidentSeams {
   readonly runOf: (resident: Resident) => Run;
   /** Told of each resident made that hasn't ended, which begins a life (live-runs/open-runtimes.ts). */
   readonly began: (resident: Resident) => void;
+  /** The invocation of a host's call into a resident read back, answering it (host-answers.ts). */
+  readonly hostInvocation: (resident: Resident, host: HostCallInto) => Invocation;
 }
 
 export class Residents {
@@ -31,9 +36,32 @@ export class Residents {
   readonly #seams: ResidentSeams;
   /** What waits on the end of an instance spawned but not yet made, its parent's segment uncommitted. */
   readonly #awaitingSpawn = new Map<string, ((end: InstanceEnd) => void)[]>();
+  /** The names of the instances the world runs, when scoped; it runs every one otherwise. */
+  readonly #scope: Set<string> | undefined;
 
-  constructor(seams: ResidentSeams) {
+  constructor(seams: ResidentSeams, scope?: string) {
     this.#seams = seams;
+    this.#scope = scope === undefined ? undefined : new Set([scope]);
+  }
+
+  /** Whether the world is scoped to one instance. */
+  get scoped(): boolean {
+    return this.#scope !== undefined;
+  }
+
+  /** Whether `resident` runs here, rather than being read only for its end. */
+  runs(resident: Resident): boolean {
+    return this.#scope?.has(resident.name) ?? true;
+  }
+
+  /** The residents that run here, in the order they were made. */
+  running(): Resident[] {
+    return [...this.#byName.values()].filter((resident) => this.runs(resident));
+  }
+
+  /** The instance `name`, spawned here, runs here too. */
+  adopt(name: string): void {
+    this.#scope?.add(name);
   }
 
   get(name: string): Resident | undefined {
@@ -65,11 +93,17 @@ export class Residents {
     return text === undefined ? undefined : snapshotFormat.read(text);
   }
 
-  /** The instance `name`, resident again as `snapshot`, the store's of it, says. */
+  /**
+   * The instance `name`, resident again as `snapshot`, the store's of it, says: the host's calls
+   * still running in it answered as any it makes is.
+   */
   loaded(name: string, snapshot: Snapshot): Resident {
     const program = this.#seams.bind(snapshot.definition);
     const resident = this.made({ name, program, committed: snapshot });
-    restore(resident.run, snapshot);
+    const hosts = snapshot.invocations.flatMap(({ future, host }) =>
+      host === undefined ? [] : [[future, this.#seams.hostInvocation(resident, host)] as const],
+    );
+    restore(resident.run, snapshot, new Map(hosts));
     return resident;
   }
 
@@ -79,7 +113,7 @@ export class Residents {
     this.#byName.set(made.name, resident);
     resident.endWatchers.push(...(this.#awaitingSpawn.get(made.name) ?? []));
     this.#awaitingSpawn.delete(made.name);
-    if (!resident.ended) {
+    if (!resident.ended && this.runs(resident)) {
       this.#seams.began(resident);
     }
     return resident;

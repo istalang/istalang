@@ -167,7 +167,8 @@ describe('compileProgram', () => {
       ].join('\n'),
     });
     const built = compileProgram(marks, idOf('main'), ['deliver', 'next', 'later', 'fetch', 'add']);
-    const runs = built.kind === 'compiled' ? built.definition.starts.map((s) => [s.key, s.runs]) : [];
+    const runs =
+      built.kind === 'compiled' ? built.definition.starts.map((s) => [s.key, s.runs]) : [];
     expect(runs).toEqual([
       ['/pkg/main.deliver(Int)', 'context'],
       ['/pkg/main.next()', 'context'],

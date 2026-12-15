@@ -26,7 +26,7 @@ import type { Value } from '../../definition/values/values.ts';
 import { jobWaypoint } from '../../foundation/language/well-known/jobs.ts';
 import type { Clock } from '../clock.ts';
 import { DurableWorld } from '../host/durable-world.ts';
-import { inspectionOf } from '../host/instance-calls.ts';
+import { inspectionOf } from '../host/instances/standing.ts';
 import { runUntil } from '../host/world-driving.ts';
 import type { Inspection, LogRecord } from '../instance-state.ts';
 import type { Natives } from '../natives/index.ts';
@@ -98,11 +98,11 @@ export async function runInWorld(seams: TestSeams, call: WorldCall): Promise<End
       holderTestMode: testBuildHolders,
     },
     () => tested,
-    host,
+    { testing: host },
   );
   host.world = world;
   const closure = closureValue(call.function, []);
-  world.invokeIn(
+  world.into.invoke(
     { program: tested, options: {} },
     testInstance,
     { closure, passed: call.arguments, hears: () => true },

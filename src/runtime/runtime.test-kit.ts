@@ -11,6 +11,7 @@
 import type { EncodedDefinition } from '../definition/definition.ts';
 import { stdNatives } from '../stdlib/natives.ts';
 import { ManualClock } from './clock.ts';
+import type { Activation } from './host/activation.ts';
 import type { HostBinding } from './host/binding.ts';
 import { createRuntime, type Runtime } from './host/index.ts';
 import type { DeployedProgram } from './host/programs.ts';
@@ -32,9 +33,9 @@ export function recordingStore(inner: InstanceStore = memoryStore()): RecordingS
     ...inner,
     commits,
     definitions,
-    writeSnapshot: (instance, text) => {
-      commits.push(text);
-      inner.writeSnapshot(instance, text);
+    writeSnapshots: (snapshots) => {
+      commits.push(...snapshots.values());
+      inner.writeSnapshots(snapshots);
     },
     writeDefinition: (hash, bytes) => {
       definitions.push(hash);
@@ -53,9 +54,12 @@ interface TestRuntimeOptions extends Partial<Omit<HostBinding, 'store' | 'clock'
 }
 
 export interface TestRuntime {
+  /** The runtime, binding the test's externs to every call that runs code. */
   readonly runtime: Runtime;
   readonly store: RecordingStore;
   readonly clock: ManualClock;
+  /** Activates `instance` with no call (activation.ts), as a host wakes one. */
+  readonly wake: (instance: string) => Promise<Activation>;
   /**
    * The program that started `instance`: the one deployed through `runtime` and started under
    * that name, which a live run, kept by no runtime, needs to read its outcome; else the runtime's.
@@ -81,13 +85,17 @@ export function testRuntime({
     store,
     clock,
     seed,
-    externs,
     ...(reports === undefined ? {} : { reports }),
     ...(holderTestMode === undefined ? {} : { holderTestMode }),
   });
+  const binding = (program: DeployedProgram): DeployedProgram => ({
+    ...program,
+    start: (instance, request) => program.start(instance, { externs, ...request }),
+    activate: (context, options) => program.activate(context, { externs, ...options }),
+  });
   const starters = new Map<string, DeployedProgram>();
   const deploy: Runtime['deploy'] = (encoded) => {
-    const program = inner.deploy(encoded);
+    const program = binding(inner.deploy(encoded));
     return {
       ...program,
       start: async (instance, request) => {
@@ -96,11 +104,19 @@ export function testRuntime({
       },
     };
   };
+  const programOf = (instance: string) => binding(inner.programOf(instance));
   return {
-    runtime: { ...inner, deploy },
+    runtime: {
+      ...inner,
+      deploy,
+      programOf,
+      retry: (instance, entry) => inner.retry(instance, { externs, ...entry }),
+      terminate: (instance, entry) => inner.terminate(instance, { externs, ...entry }),
+    },
     store,
     clock,
-    programOf: (instance) => starters.get(instance) ?? inner.programOf(instance),
+    wake: async (instance) => await programOf(instance).activate(instance),
+    programOf: (instance) => starters.get(instance) ?? programOf(instance),
   };
 }
 

@@ -16,7 +16,7 @@
 import type { KeyedTables } from '../definition/tables/run-tables.ts';
 import { jsonTypeOf, plainOfJson } from '../definition/values/json-values.ts';
 import type { HostBinding } from './host/binding.ts';
-import { DurableWorld } from './host/durable-world.ts';
+import { Hosting } from './host/hosting.ts';
 import { deployed } from './host/programs.ts';
 import type { LogRecord } from './instance-state.ts';
 import type { CompiledProgram } from './run/compiled/instantiation.ts';
@@ -69,16 +69,18 @@ export async function startLive(
   const logs: LogRecord[] = [];
   const program = { tables, hash, code: live.code };
   const { readBack } = live;
-  const world = new DurableWorld(
+  const { externs, ...runtimeBinding } = binding;
+  const hosting = new Hosting(
     {
-      ...binding,
+      ...runtimeBinding,
       store: memoryStore(),
       reports: { logs: (records) => logs.push(...records), panicked: () => undefined },
     },
     () => (readBack === undefined ? program : { ...program, code: readBack() }),
   );
-  const started = deployed(world, program);
+  const started = deployed(hosting, program);
   const { state, logs: own } = await started.start(start.instance ?? 'run', {
+    ...(externs === undefined ? {} : { externs }),
     ...(start.key === undefined ? {} : { function: start.key }),
     ...(start.arguments === undefined ? {} : { arguments: start.arguments }),
     ...(start.crashEveryAwait === undefined ? {} : { crashEveryAwait: start.crashEveryAwait }),

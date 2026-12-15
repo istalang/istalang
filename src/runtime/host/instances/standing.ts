@@ -1,0 +1,53 @@
+/**
+ * Where an instance stands (§17.1, runtime/instance-state.ts), as a host reads it: derived from its
+ * last commit alone, its status, timers and end watches, so what a host is told is what a restarted
+ * runtime would tell it, and reading it runs nothing. One spawned that hasn't run yet is ready.
+ */
+
+import type { Inspection, InstanceState } from '../../instance-state.ts';
+import type { Resident, WorldProgram } from './resident.ts';
+import type { Snapshot } from './snapshot/format.ts';
+import { waitingAt } from './waiting.ts';
+
+/** Where `resident` stands, and where each of its executions waits, as it last committed. */
+export function inspectionOf(resident: Resident): Inspection {
+  return resident.unstarted
+    ? { state: { kind: 'ready' }, waitingAt: [] }
+    : committedInspection(resident.program, resident.committed);
+}
+
+/** Where `resident` stands, as it last committed. */
+export function stateOf(resident: Resident): InstanceState {
+  return inspectionOf(resident).state;
+}
+
+/** Where the instance `committed`, a snapshot of `program`'s, stands and waits; ready uncommitted. */
+export function committedInspection(
+  program: WorldProgram,
+  committed: Snapshot | undefined,
+): Inspection {
+  return { state: committedState(committed), waitingAt: waitingAt(program, committed) };
+}
+
+function committedState(committed: Snapshot | undefined): InstanceState {
+  if (committed === undefined) {
+    return { kind: 'ready' };
+  }
+  const { status, timers, watches } = committed;
+  switch (status.kind) {
+    case 'finished':
+      return { kind: 'finished', outcome: status.outcome, encoded: status.encoded };
+    case 'panicked':
+    case 'terminated':
+      return { kind: status.kind, message: status.message, trace: status.trace };
+    default:
+      return {
+        kind: 'waiting',
+        until: timers.reduce<bigint | undefined>(
+          (earliest, { at }) => (earliest === undefined || at < earliest ? at : earliest),
+          undefined,
+        ),
+        watching: watches.map(({ instance }) => instance),
+      };
+  }
+}

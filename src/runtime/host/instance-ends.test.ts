@@ -42,9 +42,9 @@ describe('a spawned instance', () => {
     const test = testRuntime();
     await startToEnd(test, text, { instance: 'p' });
     test.clock.set(test.clock.now() + 5n);
-    await test.runtime.wake('p/1');
+    await test.wake('p/1');
     expect(messages(await test.runtime.terminate('p/1'))).toEqual(['worker graceful cleanup']);
-    expect(messages(await test.runtime.wake('p/2'))).toEqual(['disposed awaited']);
+    expect(messages(await test.wake('p/2'))).toEqual(['disposed awaited']);
   });
 
   it("disposes its root's own defers before the outcome the root returns, spawned as a call or as a function value", async () => {
@@ -130,11 +130,11 @@ describe("a wait on another instance's end", () => {
 
     const restarted = testRuntime({ store, clock });
     clock.set(10n);
-    expect((await restarted.runtime.wake('o/1/1')).state).toMatchObject({
+    expect((await restarted.wake('o/1/1')).state).toMatchObject({
       kind: 'finished',
       outcome: 42n,
     });
-    expect((await restarted.runtime.wake('o/1')).state).toMatchObject({
+    expect((await restarted.wake('o/1')).state).toMatchObject({
       kind: 'finished',
       outcome: 42n,
     });
@@ -159,7 +159,7 @@ describe("a wait on another instance's end", () => {
       watching: [],
     });
     test.clock.set(5n);
-    expect((await test.runtime.wake('o/1')).state).toMatchObject({
+    expect((await test.wake('o/1')).state).toMatchObject({
       kind: 'finished',
       outcome: 7n,
     });
@@ -248,7 +248,7 @@ describe('a terminated instance', () => {
     );
     await startToEnd(test, text, { instance: 'p' });
     test.clock.set(test.clock.now() + 5n);
-    await test.runtime.wake('p/1');
+    await test.wake('p/1');
     await test.runtime.terminate('p/1');
     expect(records).toEqual(['disposed b', 'cleanup a', 'disposed a']);
   });
