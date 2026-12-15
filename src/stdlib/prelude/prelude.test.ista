@@ -209,4 +209,12 @@ fn declarations() -> Array<Test>: [
     assertEq(op_add("a", "b"), "a" + "b")
     assertEq(op_multiply(2.5, 2.0), 2.5 * 2.0)
   })
+  test("bracket reads and writes on strings, arrays and maps are their op_index and op_setIndex", fn(): {
+    let xs = [1, 2, 3]
+    let m = ["a": 1]
+    assertEq((op_index(xs, -1), op_index(xs, 0..2), op_index(m, "a"), op_index("abc", 1)), (xs[-1], xs[0..2], m["a"], "abc"[1]))
+    op_setIndex(&xs, 0, 9)
+    op_setIndex(&m, "b", 2)
+    assertEq((xs, m), ([9, 2, 3], ["a": 1, "b": 2]))
+  })
 ]

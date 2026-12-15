@@ -156,3 +156,16 @@ fn indexing() -> Array<Test>: [
     assert("b" in "abc" and "d" not in "abc")
   })
 ]
+
+@Suite{"strings › defaults and graphemes"}
+fn defaults() -> Array<Test>: [
+  test("padStart and padEnd fill with spaces by default", fn(): {
+    assertEq(("7".padStart(3), "7".padEnd(3)), ("  7", "7  "))
+    assertEq("abc".padEnd(2), "abc")
+  })
+  test("graphemes keeps a flag and a joined emoji sequence whole", fn(): {
+    assertEq("🇩🇪🇫🇷".graphemes(), ["🇩🇪", "🇫🇷"])
+    assertEq("a👨‍👩‍👧b".graphemes(), ["a", "👨‍👩‍👧", "b"])
+    assertEq("a👨‍👩‍👧b".length(), 7)
+  })
+]

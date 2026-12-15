@@ -87,6 +87,7 @@ fn suite() -> Array<Test>: [
     assertEq(id.length(), 36)
     assertEq([id[8], id[13], id[14], id[18], id[23]], ["-", "-", "4", "-", "-"])
     assert(["8", "9", "a", "b"].includes(id[19]))
+    assert([for c in id: "0123456789abcdef-".includes(c)].every(fn lower: lower))
     assert(random.uuid() != id)
   })
   test("a segment that runs again draws the same values", async fn(): {

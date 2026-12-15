@@ -1,0 +1,18 @@
+# A number finds math's functions as methods in its home module (§19.2 `math`, §13.1), with no
+# import of the names; math.test.ista imports them, so this file shows the home lookup alone.
+
+import * as math from '/std/math'
+import assertEq, Suite, Test, test from '/std/testing'
+
+@Suite{"math › methods from the home module"}
+fn suite() -> Array<Test>: [
+  test("abs, round, floor, ceil and sqrt need no import on a number", fn(): {
+    assertEq(((-3).abs(), (-2.5).abs()), (3, 2.5))
+    assertEq((2.5.round(), 2.5.round(math.Rounding.HalfEven), 2.7.floor(), 2.1.ceil()), (3.0, 2.0, 2.0, 3.0))
+    assertEq((9.sqrt(), 2.25.sqrt()), (3.0, 1.5))
+  })
+  test("the quotient and modulo functions take parameters named a and b", fn(): {
+    assertEq((math.div(a: -7, b: 2), math.floorDiv(a: -7, b: 2), math.mod(a: -7, b: 2)), (-3, -4, 1))
+    assertEq(math.floorDiv(b: 2, a: 7), 3)
+  })
+]
