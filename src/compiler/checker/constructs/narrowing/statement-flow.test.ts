@@ -1,6 +1,6 @@
 /**
- * What statements teach what follows them (proposal 19, Rule 2): an exit, a loop and a `match`,
- * and a filter. A `let` and the nested functions that capture it are in `let-narrowing.test.ts`.
+ * What statements teach what follows them (proposal 19, Rule 2): an exit, a loop, a `match`, a
+ * `select`, and a filter. A `let` and the nested functions that capture it are in `let-narrowing.test.ts`.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -262,5 +262,66 @@ describe('match and filters', () => {
 
   it("a comprehension's element reads its filter holding", async () => {
     expect(await gives('`${[for x in [1, none, 3] if x != none: x + 1].length()}`')).toBe('2');
+  });
+});
+
+describe('select', () => {
+  /** A module racing two inboxes in `ista async fn f() -> Int`, whose body is `body`. */
+  const racing = (...body: readonly string[]) =>
+    [
+      "import Inbox from '/std/inbox'",
+      'ista const a = Inbox.create<Int>()',
+      'ista const b = Inbox.create<Int>()',
+      'ista async fn f() -> Int:',
+      ...body.map((line) => `  ${line}`),
+    ].join('\n');
+
+  it('a case returning leaves what the other cases assign to the loop', () => {
+    expect(
+      codes(
+        racing(
+          'let got: Int? = none',
+          'while got == none:',
+          '  await select:',
+          '    case a.receive() as x:',
+          '      got = x',
+          '    case b.receive() as y:',
+          '      return y',
+          'got',
+        ),
+      ),
+    ).toEqual([]);
+  });
+
+  it("a case body reads none of what a sibling case's body assigned", () => {
+    expect(
+      codes(
+        racing(
+          'let got: Int? = none',
+          'await select:',
+          '  case a.receive() as x:',
+          '    got = x',
+          '    0',
+          '  case b.receive() as y:',
+          '    got + y',
+        ),
+      ),
+    ).toEqual([operatorTypes]);
+  });
+
+  it('what follows a select joins its cases', () => {
+    expect(
+      codes(
+        racing(
+          'let got: Int? = none',
+          'await select:',
+          '  case a.receive() as x:',
+          '    got = x',
+          '  case b.receive() as y:',
+          '    const n = y',
+          'got + 1',
+        ),
+      ),
+    ).toEqual([operatorTypes]);
   });
 });
