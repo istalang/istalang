@@ -1,0 +1,3 @@
+# What invalid-expression-kinds.ista imports as a namespace.
+
+const one = 1

@@ -1,0 +1,5 @@
+# What invalid-private-fields.ista imports: an enum whose variant keeps a private field.
+
+enum Secret:
+  Open
+  Kept(_code: Int)

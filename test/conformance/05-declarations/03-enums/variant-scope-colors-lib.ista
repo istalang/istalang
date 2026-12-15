@@ -1,0 +1,4 @@
+# The enum variant-scope.ista's bare variants are of, loaded through an import.
+
+enum Color { Red, Green }
+fn paint(c: Color) -> Int: 1

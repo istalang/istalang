@@ -1,0 +1,22 @@
+# Privacy follows the nominal struct and the module writing a private field's name (§5.2): a
+# structural key, a private field left out, a positional value, an unnamed variant field, a key read
+# through `keyof`, a mapped shape and a spread are no use of the name; a key type also taking text
+# or a structural key takes `"_n"`, and so does a member bound of a written type argument naming it.
+
+import Box, Choice from './field-privacy-lib'
+
+fn shape(b: Box) -> Int: { const s: { _n: Int } = b; s._n }
+fn made() -> Box: Box{}
+fn positional() -> Box: Box{2}
+fn unnamedVariant() -> Choice: Choice.Some(2)
+fn readKey(b: Box, k: keyof(Box)) -> Int: b[k]
+fn mapped(b: { [K in keyof(Box)]: Box[K] }) -> Int: b._n
+fn copied(b: Box) -> Box: Box{...b}
+
+fn orText() -> keyof(Box) | String: "_n"
+fn orTheLiteral() -> keyof(Box) | "_n": "_n"
+fn theLiteralOr() -> "_n" | keyof(Box): "_n"
+fn orAStructuralKey() -> keyof(Box) | keyof({ _n: Int }): "_n"
+
+type Identity<T> = T
+type Name = Identity<keyof(Box) & "_n">

@@ -1,0 +1,11 @@
+# Type arguments after a name are a call's only for a function (§6.4): after a variable or a
+# variant without fields they are refused (5508), the variant taking them only by a call.
+
+enum Signal<T> { Ready, Value(v: T) }
+fn onAVariable():
+  const n = 1
+  _ = n<Int>
+  #~^ 5508 `n`
+fn onAFieldlessVariant(): _ = Signal.Ready<Int>
+#~^ 5508 `Signal.Ready`
+fn byACall() -> Signal<Int>: Signal.Ready<Int>()

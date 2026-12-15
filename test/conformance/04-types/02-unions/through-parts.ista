@@ -1,0 +1,52 @@
+# A value's fields, items and keys read through a meet's or a difference's parts: a value of
+# `A - P` is an `A`, so it has the keys and field types its constraint names and its instance's
+# other keys, and passes where the constraint is required; one of `A & B` is a value of each part,
+# so it has its shape part's keys and its mapped part's field, a difference's items, and passes
+# where every part has a field exactly as required or meets the entry's trait; and `??` takes an
+# optional type parameter apart (spec §4.2, §5.2, §8.1). This module checks clean.
+
+struct AB { a: Int, b: String }
+
+fn keyed<T: { a: Int }>(x: T - None) -> keyof(T - None): "a"
+
+fn named<T: { a: Int }>(v: (T - None)["a"]) -> Int: v
+
+fn keys<T: { a: Int }>(k: keyof(T - None)) -> Int: 0
+
+fn otherKey() -> Int: keys<AB>("b")
+
+fn need<S: { a: Int }>(s: S) -> Int: s.a
+
+fn passed<T: { a: Int }>(x: T - None) -> Int: need(x)
+
+fn shapeKeys<T: { a: Int }>(x: { a: Int } & T) -> keyof({ a: Int } & T): "a"
+
+type Copy<S: {}> = { [F in keyof(S)]: S[F] }
+
+fn mapped<T: { a: Int }, U>(x: Copy<T> & U) -> Int:
+  x.a
+
+fn nestedKeys<T>(x: ({ a: Int } & T) - None) -> keyof(({ a: Int } & T) - None): "a"
+
+fn nestedField<T>(v: (({ a: Int } & T) - None)["a"]) -> Int: v
+
+fn set<S: { a: exactly Int }>(s: S) -> S:
+  let y = s
+  y.a = 2
+  y
+
+fn bothExactly<T: { a: exactly Int }, U: { a: exactly Int }>(x: T & U) -> Int: set(x).a
+
+fn partExactly<T: { a: exactly Int }>(x: T & { a: Int, b: Int }) -> Int: set(x).a
+
+fn show<S: { a: Stringable }>(s: S) -> String: s.a.toString()
+
+fn traitAndInt<T: { a: Stringable }>(x: T & { a: Int }) -> String: show(x)
+
+fn traitAndExactly<T: { a: Stringable }, U: { a: exactly Int }>(x: T & U) -> String: show(x)
+
+fn traitAndTrait<T: { a: Stringable }, U: { a: Stringable }>(x: T & U) -> String: show(x)
+
+fn items<T>(x: T & ((Int, Int) - (0, 0))) -> Int: x.0 + x.1
+
+fn either<T>(x: T?, y: T) -> T: x ?? y

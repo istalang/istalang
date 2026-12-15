@@ -1,0 +1,78 @@
+# A difference reads no field of an unconstrained type; a meet's field is read-only where an
+# instance may narrow it; a part leaving the field open, or parts meeting to a narrower type than
+# an entry requiring it exactly, or a constraint reaching fields a part leaves unnamed, is refused;
+# and a field a trait requires isn't written through an `any`, a type parameter or a difference
+# over one (spec §4.2, §8.1).
+# A write goes through a `let` copy, whose never-reassigned warning is marked beside it.
+
+fn unconstrained<T>(x: T - None) -> Int: x.a
+#~^ 5013 `a`
+
+type Copy<S: {}> = { [F in keyof(S)]: S[F] }
+
+fn writesMapped<T: { a: Int }, U>(x: Copy<T> & U) -> Int:
+  let y = x
+  #~^ 5009 `y`
+  y.a = 2
+  #~^ 5153 `a`
+  0
+
+fn setInt<S: { a: exactly Int }>(s: S) -> S:
+  let y = s
+  y.a = 2
+  y
+
+fn setOptional<S: { a: exactly Int? }>(s: S) -> S:
+  let y = s
+  y.a = none
+  y
+
+fn openPart<T>(x: (T & { a: Int, b: Int }) - None) -> Int:
+  setInt(x)
+  #~^ 5134 `setInt(x)`
+  0
+
+fn narrowerMeet<T>(x: { a: Int? } & T) -> Int:
+  setOptional(x)
+  #~^ 5134 `setOptional(x)`
+  0
+
+fn exactOptional<T: { a: exactly Int? }>(x: T & { a: Int }) -> Int:
+  setOptional(x)
+  #~^ 5134 `setOptional(x)`
+  0
+
+fn literalPart<T: { a: exactly Int }>(x: T & { a: 1 }) -> Int:
+  setInt(x)
+  #~^ 5134 `setInt(x)`
+  0
+
+fn openParameter<T: { a: exactly Int }, U>(x: T & U) -> Int:
+  setInt(x)
+  #~^ 5134 `setInt(x)`
+  0
+
+fn need<S: { a: Int, [_]: Int }>(s: S) -> Int: s.a
+
+fn unnamed<T: { a: Int, [_]: Int }, U: { a: Int, [_]: Int }>(x: T & U) -> Int: need(x)
+#~^ 5134 `need(x)`
+
+trait Has:
+  a: Int
+
+fn throughAny(x: &any(Has)):
+  x.a = 1
+  #~^ 5152 `a`
+
+fn throughParameter<T: Has>(x: &T):
+  x.a = 1
+  #~^ 5152 `a`
+
+fn throughDifference<T: Has>(x: T - None):
+  let y = x
+  #~^ 5009 `y`
+  y.a = 1
+  #~^ 5152 `a`
+
+# What the marked declarations leave is a program, lowered by the checks-lower run mode.
+live async fn main(): ()

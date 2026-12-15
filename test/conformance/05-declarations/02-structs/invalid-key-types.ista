@@ -1,0 +1,41 @@
+# A key of several fields (§5.2) is no single place: `&s[k]` and a method taking `&self` on it are
+# refused (5165), and so are a write that doesn't fit every field (5001) and `+=` on keys of mixed
+# types (5016). A key of fields of no one exact type reads as opaque (5001). An entry no member of
+# `AnyEntry` takes doesn't fit it, reported once (5001).
+
+struct Settings { retries: Int, region: String }
+
+fn takeRef(r: &(Int | String)): ()
+fn referenceToSeveralFields(s: Settings, k: keyof(Settings)):
+  let m = s
+  takeRef(&m[k])
+  #~^ 5165 `k`
+
+struct Lists { a: Array<Int>, b: Array<Int> }
+fn methodOnSeveralFields(s: Lists, k: keyof(Lists)):
+  let m = clone(s)
+  m[k].push(1)
+  #~^ 5165 `k`
+
+fn writeNotFittingEvery(s: Settings, k: keyof(Settings)):
+  let m = s
+  m[k] = 10
+  #~^ 5001 `10`
+
+fn compoundOnMixedTypes(s: Settings, k: keyof(Settings)):
+  let m = s
+  m[k] += 1
+  #~^ 5016 `m[k] += 1`
+
+trait Shown:
+  fn show(self: Self) -> String
+fn opaque<T: { a: Int, [_]: Shown }, K in keyof(T)>(t: T, k: K) -> Int:
+  t[k]
+  #~^ 5001 `t[k]`
+
+struct Entry<S: {}, K in keyof(S)> { key: K, value: S[K] }
+type AnyEntry<S: {}> = { [K in keyof(S)]: Entry<S, K> }[keyof(S)]
+fn entryOfNoMember() -> Int:
+  const c: AnyEntry<Settings> = Entry{key: "region", value: 3}
+  #~^ 5001 `Entry{key: "region", value: 3}`
+  1

@@ -1,0 +1,59 @@
+# A key's written domain (§5.2) keeps naming another module's private field through expansion and
+# reduction: an associated type, an optional, a union, a meet, a difference, an alias, a type match,
+# a constraint and recursion (5031); an accessible arm is filtered by its narrowed domain first; and
+# a literal is checked against a member bound inferred from it.
+
+import Box, Row, RowOf, MaybeKey, KeysWithNamedConstraint, Nested, Selected, SelectedRow from './field-privacy-keys-lib'
+
+fn associated() -> Row.Key: "_n"
+#~^ 5031 `"_n"`
+fn optional() -> Row.Key?: "_n"
+#~^ 5031 `"_n"`
+fn unionAfter() -> Int | Row.Key: "_n"
+#~^ 5031 `"_n"`
+fn unionBefore() -> Row.Key | Int: "_n"
+#~^ 5031 `"_n"`
+fn meet() -> Row.Key & String: "_n"
+#~^ 5031 `"_n"`
+fn meetBefore() -> String & keyof(Box): "_n"
+#~^ 5031 `"_n"`
+fn difference() -> keyof(Box) - "tag": "_n"
+#~^ 5031 `"_n"`
+fn alias() -> MaybeKey<keyof(Box)>: "_n"
+#~^ 5031 `"_n"`
+fn generic() -> RowOf<Box>.Key: "_n"
+#~^ 5031 `"_n"`
+fn constrained() -> KeysWithNamedConstraint<Box>: "_n"
+#~^ 5031 `"_n"`
+fn recursive() -> Nested: "_n"
+#~^ 5031 `"_n"`
+fn typeMatch() -> Selected<Int>: "_n"
+#~^ 5031 `"_n"`
+fn associatedMatch() -> SelectedRow<Int>.Key: "_n"
+#~^ 5031 `"_n"`
+
+fn parenthesized(flag: Bool) -> Nested: ("_n")
+#~^ 5031 `"_n"`
+fn branched(flag: Bool) -> Nested: if flag: "_n" else: "tag"
+#~^ 5031 `"_n"`
+
+struct Own { _n: Int, other: Int }
+fn narrowedArm() -> (keyof(Own) - "_n") | keyof(Box): "_n"
+#~^ 5031 `"_n"`
+
+type Maybe<T> = T | Int
+fn optionalBound<S: {}, K in keyof(S)>(b: S, k: K?) -> Int: 0
+fn optionalBoundCall() -> Int: optionalBound(Box{}, "_n")
+#~^ 5031 `"_n"`
+fn unionAfterBound<S: {}, K in keyof(S)>(b: S, k: K | Int) -> Int: 0
+fn unionAfterBoundCall() -> Int: unionAfterBound(Box{}, "_n")
+#~^ 5031 `"_n"`
+fn unionBeforeBound<S: {}, K in keyof(S)>(b: S, k: Int | K) -> Int: 0
+fn unionBeforeBoundCall() -> Int: unionBeforeBound(Box{}, "_n")
+#~^ 5031 `"_n"`
+fn aliasBound<S: {}, K in keyof(S)>(b: S, k: Maybe<K>) -> Int: 0
+fn aliasBoundCall() -> Int: aliasBound(Box{}, "_n")
+#~^ 5031 `"_n"`
+fn arrayBound<S: {}, K in keyof(S)>(b: S, k: Array<K?>) -> Int: 0
+fn arrayBoundCall() -> Int: arrayBound(Box{}, ["_n"])
+#~^ 5031 `"_n"`

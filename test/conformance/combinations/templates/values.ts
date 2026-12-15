@@ -1,0 +1,195 @@
+/**
+ * Cases every context holds (../templates.ts): one per feature a value can be made with, from
+ * arithmetic to handles, each named for that feature.
+ */
+
+import type { Case } from '../templates.ts';
+
+export const cases: readonly Case[] = [
+  { name: 'arithmetic', type: 'Int', value: '7 * 6 - 2 * (3 + 1)', outcome: '34' },
+  { name: 'quotient', type: 'Int', value: 'div(-7, 3) * 10 + -7 % 3', outcome: '-21' },
+  { name: 'floats', type: 'Float', value: '1.5 * 3 + 0.25', outcome: '4.75' },
+  { name: 'concatenation', type: 'String', value: '"ab" + "cd" + 3', outcome: '"abcd3"' },
+  { name: 'template', type: 'String', value: '`n=${3 + 4}!`', outcome: '"n=7!"' },
+  { name: 'spread', type: 'Array<Int>', value: '[...[1, 2], 3, ...[4]]', outcome: '[1,2,3,4]' },
+  { name: 'mapped', type: 'Array<Int>', value: '[1, 2, 3].map { it * 10 }', outcome: '[10,20,30]' },
+  {
+    name: 'filtered',
+    type: 'Array<Int>',
+    value: '[for x in [1, 2, 3, 4] if x % 2 == 0: x * x]',
+    outcome: '[4,16]',
+  },
+  { name: 'mapRead', type: 'Int', value: '["a": 1, "b": 2]["b"]', outcome: '2' },
+  {
+    name: 'mapBuilt',
+    type: 'Map<String, Int>',
+    value: '{ let m = ["a": 1]; m["b"] = 2; m }',
+    outcome: '{"a":1,"b":2}',
+  },
+  { name: 'destructured', type: 'Int', value: '{ const a, b = (3, 4); a * b }', outcome: '12' },
+  {
+    name: 'tupled',
+    type: '(String, Int)',
+    value: 'swappedPair((1, "x"))',
+    outcome: '["x",1]',
+    declarations: ['fn swappedPair<A, B>(p: (A, B)) -> (B, A): { const a, b = p; (b, a) }'],
+  },
+  {
+    name: 'defaults',
+    type: 'Int',
+    value: 'RetryPlan{}.backoff + RetryPlan{times: 5}.backoff',
+    outcome: '16',
+    declarations: ['struct RetryPlan { times: Int = 3, backoff = times * 2 }'],
+  },
+  {
+    name: 'updated',
+    type: 'Request',
+    value: 'Request{...Request{id: 1, label: "a"}, label: "b"}',
+    outcome: '{"id":1,"label":"b"}',
+    declarations: ['struct Request { id: Int, label: String }'],
+  },
+  {
+    name: 'variants',
+    type: 'Int',
+    value: 'areaOf(Shape.Square(side: 3)) + areaOf(Shape.Circle(r: 1))',
+    outcome: '12',
+    declarations: [
+      'enum Shape { Circle(r: Int), Square(side: Int) }',
+      'fn areaOf(s: Shape) -> Int:',
+      '  match s:',
+      '    case Circle(r): 3 * r * r',
+      '    case Square(side): side * side',
+    ],
+  },
+  {
+    name: 'chained',
+    type: 'String',
+    value: 'memberNamed("ann")?.name ?? "nobody"',
+    outcome: '"ann"',
+    declarations: [
+      'struct Member { name: String }',
+      'fn memberNamed(name: String) -> Member?: if name == "": none else: Member{name}',
+    ],
+  },
+  {
+    name: 'fallback',
+    type: 'Int',
+    value: '{ const missing: Int? = none; missing ?? 5 }',
+    outcome: '5',
+  },
+  {
+    name: 'optionalNone',
+    type: 'Int?',
+    value: '{ const xs: Array<Int> = []; xs.at(0) }',
+    outcome: 'null',
+    optional: true,
+  },
+  {
+    name: 'narrowed',
+    type: 'String',
+    value: 'described(4) + "," + described("z")',
+    outcome: '"int 4,text z"',
+    declarations: [
+      'fn described(x: Int | String) -> String:',
+      '  match x:',
+      '    case Int as n: "int " + n',
+      '    case s: "text " + s',
+    ],
+  },
+  {
+    name: 'literals',
+    type: 'Level',
+    value: 'flipped("low")',
+    outcome: '"high"',
+    declarations: [
+      'type Level = "low" | "high"',
+      'fn flipped(l: Level) -> Level: if l == "low": "high" else: "low"',
+    ],
+  },
+  {
+    name: 'traits',
+    type: 'String',
+    value: 'twice(Hound)',
+    outcome: '"woofwoof"',
+    declarations: [
+      'trait Speaks { fn sound(self: Self) -> String }',
+      'struct Hound',
+      'fn sound(self: Hound) -> String: "woof"',
+      'fn twice<T: Speaks>(x: T) -> String: x.sound() + x.sound()',
+    ],
+  },
+  {
+    name: 'captured',
+    type: 'Int',
+    value: '{ const n = 2; const add = fn(x: Int): x + n; add(5) }',
+    outcome: '7',
+  },
+  {
+    name: 'looped',
+    type: 'Int',
+    value: 'sumBelow(5)',
+    outcome: '10',
+    declarations: [
+      'fn sumBelow(n: Int) -> Int:',
+      '  let total = 0',
+      '  for i in 0..n: total += i',
+      '  total',
+    ],
+  },
+  {
+    name: 'recursive',
+    type: 'Int',
+    value: 'factorial(5)',
+    outcome: '120',
+    declarations: ['fn factorial(n: Int) -> Int: if n <= 1: 1 else: n * factorial(n - 1)'],
+  },
+  {
+    name: 'overloads',
+    type: 'String',
+    value: 'shown(1) + shown("a")',
+    outcome: '"ia"',
+    declarations: ['fn shown(x: Int) -> String: "i"', 'fn shown(x: String) -> String: x'],
+  },
+  {
+    name: 'anonymous',
+    type: '{ a: Int, b: String }',
+    value: 'struct{a: 1, b: "x"}',
+    outcome: '{"a":1,"b":"x"}',
+  },
+  {
+    name: 'propagated',
+    type: 'Result<Int, String>',
+    value: 'quartered(8)',
+    outcome: '{"_type":"Ok","value":2}',
+    declarations: [
+      'fn halved(n: Int) -> Result<Int, String>: if n % 2 == 0: Ok(div(n, 2)) else: Err("odd")',
+      'fn quartered(n: Int) -> Result<Int, String>: Ok(halved(halved(n)?)?)',
+    ],
+  },
+  {
+    name: 'fields',
+    type: 'Int',
+    value: 'fieldSum(Trio{a: 1, b: 20, c: 300})',
+    outcome: '321',
+    declarations: [
+      'struct Trio { a: Int, b: Int, c: Int }',
+      'fn fieldSum(t: Trio) -> Int:',
+      '  let sum = 0',
+      '  for _, v in ...t: sum += v',
+      '  sum',
+    ],
+  },
+  {
+    name: 'handles',
+    type: 'Int',
+    value: '{ const c = new Tally{n: 1}; c->n += 2; c->n }',
+    outcome: '3',
+    declarations: ['shared struct Tally { n: Int }'],
+  },
+  {
+    name: 'copies',
+    type: 'Int',
+    value: '{ const a = [1, 2]; let b = clone(a); b[0] = 9; a[0] * 100 + b[0] }',
+    outcome: '109',
+  },
+];

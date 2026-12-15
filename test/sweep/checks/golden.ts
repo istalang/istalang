@@ -88,7 +88,10 @@ function written(): void {
           compareOrdered(first, second),
         ),
       );
-      writeFileSync(file, `${JSON.stringify(sorted, undefined, 2)}\n`);
+      // A group whose subjects show nothing beyond what they state has no goldens, so no file.
+      if (Object.keys(sorted).length > 0 || existsSync(file)) {
+        writeFileSync(file, `${JSON.stringify(sorted, undefined, 2)}\n`);
+      }
     }
   }
 }

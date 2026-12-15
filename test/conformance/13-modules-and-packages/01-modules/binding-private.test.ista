@@ -1,0 +1,15 @@
+# A test module (§13.1) names the private declarations of the modules it imports, and imports
+# another test module and the program's other modules.
+
+import _hidden from './binding-imports-lib'
+import * as lib from './binding-imports-lib'
+import x from './binding-helper.test.ista'
+import a from './binding-imports-lib'
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn f(): lib._hidden()
+
+@Suite{"test module imports"}
+fn suite() -> Array<Test>: [
+  test("names a private declaration it imports", fn(): assertEq(f(), 1))
+]

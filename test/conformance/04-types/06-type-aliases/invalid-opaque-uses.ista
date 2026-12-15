@@ -1,0 +1,8 @@
+# A type `match` use over a type parameter stays opaque, since the parameter may be `Never`, a union
+# of no members (spec §4.6, §8.1).
+
+type T1<T> = match T:
+  case _: { next: Array<T1<Int>> }
+
+fn f<T>(x: T1<T>) -> Int: x.next.length()
+#~^ 5013 `next`

@@ -1,0 +1,6 @@
+# Handles a test's mocks write or leave alone (§18): a struct a target reads, and a journal behind a
+# context constant.
+
+shared struct Box { n: Int }
+shared struct Journal { xs: Array<Int> = [] }
+ista const journal = new Journal{}

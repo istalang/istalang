@@ -1,0 +1,25 @@
+#@ spec: §6.4
+# A head's mark (§9.2) names a mark parameter or an associated type bounded to marks (5692), and on
+# an async head one of the two kinds (5693).
+
+X fn unknownParameter<X>(): ()
+#~^ 5692 `X`
+M async fn notAKind<M: Persistence>() -> Int: 1
+#~^ 5693 `M`
+trait HasMode:
+  type Mode
+T.Mode fn unboundedAssociated<T: HasMode>(x: T): ()
+#~^ 5692 `T.Mode`
+struct NotAMark {}
+fn localHeadNamesAStruct():
+  NotAMark fn helper() -> Int: 1
+  #~^ 5692 `NotAMark`
+  _ = helper()
+trait Waits:
+  type Mode
+  Self.Mode fn wait(self: Self)
+  #~^ 5692 `Self.Mode`
+trait WaitsAsync:
+  type Mode: Persistence
+  Self.Mode async fn wait(self: Self) -> Int
+  #~^ 5693 `Self.Mode`

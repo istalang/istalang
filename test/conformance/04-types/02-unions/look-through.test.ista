@@ -1,0 +1,55 @@
+# A member an `any` member took whole is still a value of its own type inside it: a type or struct
+# pattern naming it downcasts through the `any` member; a value of it, or a union of such values,
+# goes into the union through that member; and a type whose `any` member took `None` whole holds
+# `none`, so `??`, `!` and `case none` test it, and `!` panics on it (spec §4.2, §11.3).
+
+import assertEq, expectPanic, Suite, Test, test from '/std/testing'
+
+trait Shows:
+  fn show(self: Self) -> String
+
+struct Plain { id: Int }
+
+struct Point { x: Int }
+
+fn show(self: Int) -> String: `i${self}`
+
+fn show(self: Point) -> String: `p${self.x}`
+
+fn show(self: String) -> String: self
+
+fn tag(v: Plain | any(Shows)) -> String:
+  match v:
+    case Int as n: `int:${n}`
+    case Point{x}: `point:${x}`
+    case Plain: "plain"
+    case _: "other"
+
+fn downcasts() -> Array<String>:
+  const s: any(Shows) = "s"
+  [tag(3), tag(Point{x: 2}), tag(Plain{id: 1}), tag(s)]
+
+fn throughMember() -> Array<String>:
+  const a: Int | Plain = 4
+  const b: Int | Plain = Plain{id: 1}
+  [tag(a), tag(b)]
+
+fn orSeven(x: any(Sendable)) -> any(Sendable): x ?? 7
+
+fn which(x: any(Sendable)) -> String:
+  match x:
+    case none: "none"
+    case Int as n: `int:${n}`
+    case _: "other"
+
+fn forced(x: Plain | any(Sendable)) -> String: which(x!)
+
+ista async fn forcedNone() -> String: forced(none)
+
+@Suite{"look through"}
+fn suite() -> Array<Test>: [
+  test("a pattern downcasts through the any member holding the type", fn(): assertEq(downcasts(), ["int:3", "point:2", "plain", "other"]))
+  test("a union goes into another through its any member", fn(): assertEq(throughMember(), ["int:4", "plain"]))
+  test("??, ! and case none test an any member holding None", fn(): assertEq([which(orSeven(none)), which(orSeven(2)), which(none), which("s"), forced(5)], ["int:7", "int:2", "none", "other", "int:5"]))
+  test("! panics forcing none out of an any member", async fn(): assertEq(await expectPanic(forcedNone) != "", true))
+]

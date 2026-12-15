@@ -5,19 +5,12 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { reportedOnce } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { textOf } from '../../foundation/text/span.ts';
 import type { Token } from '../syntax/tokens/index.ts';
 import { scannerDiagnostics } from './diagnostics.ts';
-import { losslessnessViolations, scanMalformed, scanText, soleToken } from './scan.test-kit.ts';
+import { losslessnessViolations, scanText, soleToken } from './scan.test-kit.ts';
 
-const {
-  invalidEscape,
-  templateNestingTooDeep,
-  unterminatedRawString,
-  unterminatedTemplate,
-  unterminatedTemplateValue,
-} = scannerDiagnostics;
+const { templateNestingTooDeep } = scannerDiagnostics;
 
 const q3 = '"""';
 const lineText = /^[a-z][a-z ]{0,8}$/u;
@@ -129,23 +122,7 @@ describe('docstrings', () => {
 });
 
 describe('malformed', () => {
-  it('reports a template with no closing backtick at its opening one', () => {
-    expect(scanMalformed('`open')).toMatchObject(reportedOnce(unterminatedTemplate.code, '`'));
-  });
-
-  it('reports a value with no closing brace at its ${', () => {
-    expect(scanMalformed('`a ${b')).toMatchObject(
-      reportedOnce(unterminatedTemplateValue.code, '${'),
-    );
-  });
-
-  it('reports a docstring with no closing delimiter at its opening one', () => {
-    expect(scanMalformed(`${q3}open`)).toMatchObject(reportedOnce(unterminatedRawString.code, q3));
-  });
-
-  it('reports a backslash ending a line of a template, and keeps the line break', () => {
-    const scanned = scanText('`a\\\nb`');
-    expect(scanned.diagnostics.map((each) => each.code)).toEqual([invalidEscape.code]);
+  it('keeps the line break after a backslash ending a line of a template', () => {
     expect(templateOf('`a\\\nb`').texts).toEqual(['a\nb']);
   });
 

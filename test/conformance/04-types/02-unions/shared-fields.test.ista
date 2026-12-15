@@ -1,0 +1,82 @@
+# A field every member of a union names runs from whichever member the value is: read, narrowed by
+# a literal test or a `match`, through a bound, a third member and a field; behind a union of
+# shared structs, read with `->`, through a bound, and written or passed by `&` through a bound
+# narrowed to one member, the branch dead at another (spec §4.2, §5.4).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Circle { kind: "circle", r: Float }
+
+struct Rect { w: Float, kind: "rect" }
+
+struct Arc { kind: "arc" | "circle", h: Float }
+
+struct Pair { s: Circle | Rect }
+
+fn kind(x: Circle | Rect) -> String: x.kind
+
+fn tested(x: Circle | Rect) -> Float:
+  if x.kind is "circle": x.r else: x.w
+
+fn matched(x: Circle | Rect) -> Float:
+  match x.kind:
+    case "circle": x.r
+    case "rect": x.w
+
+fn bounded<S: { kind: "circle", r: Float } | { kind: "rect", w: Float }>(s: S) -> Float:
+  if s.kind is "circle": s.r else: s.w
+
+fn boundedBoth() -> (Float, Float):
+  const x: Circle | Rect = Rect{w: 2.0, kind: "rect"}
+  (bounded(x), bounded(Circle{kind: "circle", r: 3.0}))
+
+fn three(x: Circle | Rect | Arc) -> String: x.kind
+
+fn throughField(b: Pair) -> Float:
+  if b.s.kind is "circle": b.s.r else: b.s.w
+
+shared struct Account { id: Int, owner: String }
+
+shared struct Device { model: String, id: Int }
+
+fn idOf(x: Account | Device) -> Int: x->id
+
+fn boundId<S: Account | Device>(s: S) -> Int: s->id
+
+fn ownerOf<S: Account>(s: S) -> String: s->owner
+
+fn nameOf<S: Account | Device>(s: S) -> String:
+  if s is Account: s->owner else: "d"
+
+fn bump<S: Account | Device>(s: S):
+  if s is Account: s->id = 7
+
+fn inc(n: &Int): n = n + 1
+
+fn bumpByReference<S: Account | Device>(s: S):
+  if s is Account: inc(&s->id)
+
+fn bumped() -> (Int, Int):
+  const written = new Account{id: 1, owner: "a"}
+  const passed = new Account{id: 1, owner: "a"}
+  bump(new Device{model: "m", id: 5})
+  bump(written)
+  bumpByReference(new Device{model: "m", id: 5})
+  bumpByReference(passed)
+  (written->id, passed->id)
+
+@Suite{"shared fields"}
+fn suite() -> Array<Test>: [
+  test("a shared field is read from the member the value is", fn(): assertEq(kind(Rect{w: 2.0, kind: "rect"}), "rect"))
+  test("a literal test narrows the holder", fn(): assertEq((tested(Rect{w: 2.0, kind: "rect"}), tested(Circle{kind: "circle", r: 3.0})), (2.0, 3.0)))
+  test("a match of the field narrows the holder", fn(): assertEq((matched(Rect{w: 2.0, kind: "rect"}), matched(Circle{kind: "circle", r: 3.0})), (2.0, 3.0)))
+  test("a literal test narrows through a bound", fn(): assertEq(boundedBoth(), (2.0, 3.0)))
+  test("a third member's field is read too", fn(): assertEq((three(Arc{kind: "circle", h: 1.0}), three(Rect{w: 2.0, kind: "rect"})), ("circle", "rect")))
+  test("a literal test narrows through a field", fn(): assertEq(throughField(Pair{s: Circle{kind: "circle", r: 3.0}}), 3.0))
+  test("a shared struct's field is read behind whichever the value is", fn(): assertEq((idOf(new Account{id: 1, owner: "a"}), idOf(new Device{model: "m", id: 7})), (1, 7)))
+  test(
+    "a shared struct's field is read through a bound"
+    fn(): assertEq((boundId(new Account{id: 1, owner: "a"}), boundId(new Device{model: "m", id: 7}), ownerOf(new Account{id: 2, owner: "o"}), nameOf(new Account{id: 3, owner: "n"})), (1, 7, "o", "n"))
+  )
+  test("a bound narrowed to one member writes and passes by &, dead at another", fn(): assertEq(bumped(), (7, 2)))
+]

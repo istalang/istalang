@@ -1,0 +1,46 @@
+# Host types in tests (§18, §16): handle<T>() makes a value equal to no other, which comes back the
+# same through a mock a spawned instance calls; a host type's dispose does nothing unless a mock
+# replaces it (mocks-across-instances.test.ista for one that does); and a FakeQueue holds what is
+# posted to a key, oldest first, until received.
+
+import assert, assertEq, FakeQueue, handle, mock, Suite, Test, test from '/std/testing'
+import acquire, acquiresAndLets, Resource from './program-under-test'
+
+extern sendable struct Queue
+
+extern fn open() -> Queue
+
+extern fn name(queue: Queue) -> String
+
+ista async fn opens() -> String:
+  name(open())
+
+ista async fn handles():
+  const queue = handle<Queue>()
+  assert(queue != handle<Queue>())
+  const mockOpen = mock(open, fn(): queue)
+  const mockName = mock(name, fn(given: Queue): if given == queue: "same" else: "other")
+  assertEq(await (spawn opens()).result(), Ok("same"))
+
+ista async fn unmockedDispose():
+  const resource = handle<Resource>()
+  const mockAcquire = mock(acquire, fn(): resource)
+  _ = await (spawn acquiresAndLets()).result()
+
+extern sendable struct Inbox<T: Sendable>
+
+ista async fn queued():
+  const fake = FakeQueue<Inbox<Int>, Int>{make: handle}
+  fake.post("q", 1)
+  fake.post("q", 2)
+  assertEq(fake.pending("q"), [1, 2])
+  assertEq(await fake.receive(fake.open("q")), 1)
+  assertEq(fake.pending("q"), [2])
+  assertEq(fake.pending("other"), [])
+
+@Suite{"host types"}
+fn suite() -> Array<Test>: [
+  test("handles equal no other, and come back the same through a mock a spawned instance calls", handles)
+  test("a host type's dispose does nothing unless a mock replaces it", unmockedDispose)
+  test("a fake queue holds what is posted to a key, oldest first, until received", queued)
+]

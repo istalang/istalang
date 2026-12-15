@@ -1,0 +1,10 @@
+# A qualified name's parts follow a namespace (`m.name`, §13.1) or an enum (`E.V`, §5.3): after
+# any other name, such as a constant's in a pattern, no name follows the `.`.
+
+const limits = 3
+
+fn atLimit(n: Int) -> Bool:
+  match n:
+    case limits.max: true
+    #~^ 4018 `max`
+    case _: false

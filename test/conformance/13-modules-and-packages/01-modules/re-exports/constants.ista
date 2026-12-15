@@ -1,0 +1,3 @@
+# Forwards a constant of `../imports/lib.ista`.
+
+export limit from '../imports/lib'

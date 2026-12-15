@@ -1,0 +1,34 @@
+#@ spec: §9.1
+# An `Fn`'s parameters are a tuple or a pack (§6.4, 5690), and `&` stands only on an item of its
+# tuple (5691). A higher-order function keeps a plain argument plain, so it fits no sendable type
+# (5001); invariant positions stay invariant in mark and sendability (5001); and ista code can't
+# call a live argument (§9.1, 5607).
+
+fn notATuple(g: Fn<Int, Int>): ()
+#~^ 5690 `Int`
+fn referenceItemOutsideAnFn(pair: (&Int, Int)): ()
+#~^ 5691 `&Int`
+
+fn logged<...A, R, M: Persistence, S: Captures>(esc f: Fn<A, R, M, S>) -> Fn<A, R, M, S>:
+  fn(...args: A) -> R: f(...args)
+fn plainIsNoSendable():
+  let n = 1
+  n += 1
+  const wrong: sendable fn(Int) -> Int = logged(fn(x: Int) -> Int: x + n)
+  #~^ 5001 `logged(fn(x: Int) -> Int: x + n)`
+  _ = wrong
+
+fn invariantSendability():
+  const cell: Shared<sendable fn() -> Int> = new Shared{value: fn() -> Int: 42}
+  const alias: Shared<fn() -> Int> = cell
+  #~^ 5001 `cell`
+  _ = alias
+
+fn invariantMark(f: Fn<(&Fn<(), Int, Never>,), Unit>):
+  const g: Fn<(&Fn<(), Int, Live>,), Unit> = f
+  #~^ 5001 `f`
+  _ = g
+
+live fn shout(x: Int) -> Int: x
+ista fn callsALiveArgument() -> Array<Int>: [1].map(shout)
+#~^ 5607 `[1].map(shout)`

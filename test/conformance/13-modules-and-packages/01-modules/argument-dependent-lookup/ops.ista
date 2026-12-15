@@ -1,0 +1,6 @@
+# An operator on `bare-money.ista`'s type, declared in a third module (§13.1).
+
+import Money from './bare-money'
+
+fn op_add(left: Money, right: Money) -> Money:
+  Money{cents: left.cents + right.cents}

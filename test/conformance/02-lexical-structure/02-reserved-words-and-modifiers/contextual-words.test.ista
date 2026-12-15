@@ -1,0 +1,43 @@
+# The contextual words are keywords only where the grammar expects them, and names elsewhere: a
+# field named `type`, a parameter named `mut`, functions named `get` and `hold`, and variables named
+# `from`, `any`, `by`, `within`, `exactly`, `shape`, `infer`, `live`, `ista`, `inert`, `sendable`,
+# `shared`, `new`, `export`, `gives`, `takes`, `extends`, `transient`, `typeof` and `confined`
+# (spec §2.2).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Tagged { type: String, esc: Int }
+
+fn get(t: Tagged) -> String: t.type
+
+fn hold(mut: Int) -> Int: mut + 1
+
+fn words() -> Int:
+  const from = 1
+  const any = 2
+  const by = 3
+  const within = 4
+  const exactly = 5
+  const shape = 6
+  const infer = 7
+  const live = 8
+  const ista = 9
+  const inert = 10
+  const sendable = 11
+  const shared = 12
+  const new = 13
+  const export = 14
+  const gives = 15
+  const takes = 16
+  const extends = 17
+  const transient = 18
+  const typeof = 19
+  const confined = 20
+  from + any + by + within + exactly + shape + infer + live + ista + inert + sendable + shared + new + export + gives + takes + extends + transient + typeof + confined
+
+@Suite{"contextual words"}
+fn suite() -> Array<Test>: [
+  test("a field may be named type and esc, a function get", fn(): assertEq(get(Tagged{type: "t", esc: 1}), "t"))
+  test("a parameter may be named mut, a function hold", fn(): assertEq(hold(1), 2))
+  test("the other contextual words are variables' names", fn(): assertEq(words(), 210))
+]

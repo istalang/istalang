@@ -1,0 +1,106 @@
+# A head's modifiers stand before its `fn` or `struct` in any order, each once and one word of each
+# group, and only where a head takes them; a stray one is reported once by name, whichever order it
+# is written in (spec §2.2).
+
+type F1 = ista async async fn(Int)
+#~^ 2044 `async`
+
+type F2 = sendable sendable fn(Int)
+#~^ 2044 `sendable`
+
+type F3 = inert inert fn(Int)
+#~^ 2044 `inert`
+
+type F4 = sendable inert inert fn(Int)
+#~^ 2044 `inert`
+
+type F5 = inert sendable inert fn(Int)
+#~^ 2044 `inert`
+
+type F6 = live ista fn(Int)
+#~^ 2045 `ista`
+
+extern extern fn repeated()
+#~^ 2044 `extern`
+
+extern shared sendable struct SharedSendable
+#~^ 2045 `sendable`
+
+sendable extern live struct SendableLive
+#~^ 2045 `live`
+
+trait T:
+  extern fn f()
+  #~^ 2046 `extern`
+
+type F7 = ista async shared fn(Int)
+#~^ 2046 `shared`
+
+type F8 = ista shared async fn(Int)
+#~^ 2046 `shared`
+
+type F9 = sendable extern fn(Int)
+#~^ 2046 `extern`
+
+type F10 = extern sendable fn(Int)
+#~^ 2046 `extern`
+
+const f11 = ista async sendable fn(x: Int): x
+#~^ 2046 `sendable`
+
+const f12 = ista sendable async fn(x: Int): x
+#~^ 2046 `sendable`
+
+const f13 = inert fn(x: Int): x
+#~^ 2046 `inert`
+
+inert fn inertFn(): 1
+#~^ 2046 `inert`
+
+extern inert struct InertHandle1
+#~^ 2046 `inert`
+
+inert extern struct InertHandle2
+#~^ 2046 `inert`
+
+const f14 = ista async extern fn(x: Int): x
+#~^ 2046 `extern`
+
+const f15 = ista extern async fn(x: Int): x
+#~^ 2046 `extern`
+
+ista async sendable fn asyncSendable1(): 1
+#~^ 2046 `sendable`
+
+ista sendable async fn asyncSendable2(): 1
+#~^ 2046 `sendable`
+
+extern sendable fn externSendable1()
+#~^ 2046 `sendable`
+
+sendable extern fn externSendable2()
+#~^ 2046 `sendable`
+
+extern ista async fn()
+#~^ 5913 ``  `` #~^ 2001 `(`
+
+extern async struct ExternAsync1
+#~^ 2046 `async`
+
+async extern struct ExternAsync2
+#~^ 2046 `async`
+
+shared async struct SharedAsync1
+#~^ 2046 `async`
+
+async shared struct SharedAsync2
+#~^ 2046 `async`
+
+shared sendable struct SharedSendable1
+#~^ 2046 `sendable`
+
+sendable shared struct SharedSendable2
+#~^ 2046 `sendable`
+
+async struct AsyncStruct
+#~^ 2046 `async`

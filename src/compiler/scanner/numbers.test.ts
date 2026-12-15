@@ -8,17 +8,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { reportedOnce } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
-import { scannerDiagnostics } from './diagnostics.ts';
-import { kindsAndTexts, scanMalformed, scannedPast, scanText, soleToken } from './scan.test-kit.ts';
-
-const {
-  fractionalDuration,
-  invalidDigit,
-  invalidNumericSuffix,
-  misplacedSeparator,
-  missingDigits,
-} = scannerDiagnostics;
+import { kindsAndTexts, scanText, soleToken } from './scan.test-kit.ts';
 
 const floatNotation = /[.e]/u;
 const millisecondsPerUnit = { ms: 1n, s: 1000n, m: 60_000n, h: 3_600_000n, d: 86_400_000n };
@@ -115,28 +105,6 @@ describe('valid literals', () => {
 });
 
 describe('malformed literals', () => {
-  it.each([
-    ['1__000', misplacedSeparator.code, '__'],
-    ['1_', misplacedSeparator.code, '_'],
-    ['1_.5', misplacedSeparator.code, '_'],
-    ['1e5_', misplacedSeparator.code, '_'],
-    ['0x_1F', misplacedSeparator.code, '_'],
-    ['0x', missingDigits.code, '0x'],
-    ['0b_', missingDigits.code, '0b_'],
-    ['0b102', invalidDigit.code, '2'],
-    ['0x1G', invalidDigit.code, 'G'],
-    ['0x10s', invalidDigit.code, 's'],
-    ['5days', invalidNumericSuffix.code, 'days'],
-    ['0X1F', invalidNumericSuffix.code, 'X1F'],
-    ['0o17', invalidNumericSuffix.code, 'o17'],
-    ['1e', invalidNumericSuffix.code, 'e'],
-    ['12abc', invalidNumericSuffix.code, 'abc'],
-    ['1.5h', fractionalDuration.code, '1.5h'],
-    ['1e3s', fractionalDuration.code, '1e3s'],
-  ])('reports %s once and keeps scanning', (input, code, spanText) => {
-    expect(scanMalformed(input)).toEqual(scannedPast(reportedOnce(code, spanText)));
-  });
-
   it('still yields one token of the intended kind', () => {
     expect(kindsAndTexts(scanText('1__0 0b12 5days 1.5h')).map(([kind]) => kind)).toEqual([
       'integer',

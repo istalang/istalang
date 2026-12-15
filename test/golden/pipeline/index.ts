@@ -17,10 +17,11 @@ import { loadHostModule } from '../../../src/cli/host-module.ts';
 import { compileProgram, diagnose } from '../../../src/compiler/compile.ts';
 import type { ModuleId } from '../../../src/compiler/program/module-ids.ts';
 import type { Program } from '../../../src/compiler/program/program.ts';
-import { encodeDefinition } from '../../../src/definition/definition.ts';
+import { type EncodedDefinition, encodeDefinition } from '../../../src/definition/definition.ts';
 import type { Definition } from '../../../src/definition/tables/index.ts';
 import { keyedTablesOf } from '../../../src/definition/tables/run-tables.ts';
 import { isError } from '../../../src/foundation/diagnostics/diagnostic.ts';
+import { memo } from '../../../src/foundation/structures/memo/index.ts';
 import { moduleIdIn } from '../../../src/project/file-loader.test-kit.ts';
 import { tempProject } from '../../../src/project/project.test-kit.ts';
 import { loadProject } from '../../../src/project/project.ts';
@@ -148,6 +149,14 @@ interface Observing {
   readonly holderTestMode?: HolderTestMode;
 }
 
+/**
+ * Each Definition's build and encoding, made once however many of its starts run: a batch
+ * (../../conformance/harness/batch.ts) starts hundreds from one Definition, and a run keeps its
+ * state in its instance, never in the build it instantiates.
+ */
+const builds = new WeakMap<Definition, CompiledProgram>();
+const encodings = new WeakMap<Definition, EncodedDefinition>();
+
 /** What running `definition`'s `main` on the run showed, started as `start` says. */
 async function shownByRun(
   definition: Definition,
@@ -161,10 +170,10 @@ async function shownByRun(
     seed: new Uint8Array(32),
     ...(holderTestMode === undefined ? {} : { holderTestMode }),
   };
-  const code = compiledInProcess(definition);
+  const code = memo(builds, definition, () => compiledInProcess(definition));
   const live = readBack === undefined ? { code } : { code, readBack: () => readBack(definition) };
   const { end, logs } = await startLive(
-    keyedTablesOf(encodeDefinition(definition)),
+    keyedTablesOf(memo(encodings, definition, () => encodeDefinition(definition))),
     binding,
     { ...start, externs: host.externs },
     live,

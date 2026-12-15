@@ -34,14 +34,18 @@ existing row, not a new id.
 ## Shared append-only files
 
 Each holds one entry per line, grouped under a `// ch NN` (or `## ch NN`) heading per chapter, sorted
-within it. A phase edits only its own chapters' groups, so merges are line-disjoint.
+within it. A phase only deletes the lines its tests cover, wherever they are filed; it never moves
+or re-adds a line. The lead resolves the merge conflicts this makes (ratchet seeds were grouped by
+catalog, not by the rule's chapter).
 
 - `test/conformance/uncovered-codes.ts`: `[code, 'reason'],` entries in one exported array, sorted by code within its chapter group (a code belongs to the chapter whose section states its rule).
 - `test/conformance/uncovered-sections.ts`: `['<chapter>/<section>', 'reason'],` entries, the same way.
 - `docs/work/language-coverage/spec-questions.md`: one `## Q<phase>-<n> · §<section> · <title>`
   per question (example program, readings, recommendation), under the phase's `# <phase>` heading.
-- `test/conformance/combinations/`: P2 owns the engine. P4a owns contexts and grids, P4b owns
-  equivalence sets; each adds files, never edits the other's.
+- `test/conformance/combinations/`: P2 owns the engine. P4a owns contexts and grids, and with them
+  the shared vocabulary `holding.ts` (kinds, holders, events, `canRun`) and the `cases` exports;
+  P4b owns equivalence sets and reads that vocabulary without editing it (a term it needs goes to
+  the lead). Each adds files, never edits the other's.
 
 ## Ownership of existing TS test files
 

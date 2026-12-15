@@ -1,13 +1,10 @@
 /**
- * ',' as the one list separator, with ';' only between statements (proposal 5 §4, note 8):
- * every list in §4's table parses with ',', statements keep ';', destructuring targets keep ',',
- * match/select/type-match cases stand one per line, and ';' in a list or ',' between statements
- * reports a diagnostic naming the right separator.
+ * ',' as the one list separator (proposal 5 §4): every list in §4's table parses with ',' to its
+ * tree. What separators a program may write, and the errors of the wrong one, are conformance
+ * tests (test/conformance/02-lexical-structure/01-source-text/).
  */
 
 import { describe, expect, it } from 'vitest';
-import { reportedOnce } from '../../../foundation/diagnostics/diagnostic.test-kit.ts';
-import { parserDiagnostics } from '../diagnostics.ts';
 import {
   condition,
   declaredField,
@@ -17,9 +14,7 @@ import {
   lines,
   moduleOf,
   named,
-  parseAs,
   part,
-  reported,
   typeBinder,
 } from '../parse.test-kit.ts';
 
@@ -115,108 +110,5 @@ describe('every list in §4 separates its items with ","', () => {
     ],
   ])('parses %s', (_name, category, text, expectedTree) => {
     expect(dumpClean(category, text)).toBe(expectedTree);
-  });
-});
-
-describe('statements keep ";" and destructuring targets keep "," (§4)', () => {
-  it.each([
-    ['two assignments sharing a line with ";"', 'fn f():\n  x = 1; y = 2'],
-    ['a one-line block expression with ";"', 'fn f(): { log(msg); save(msg) }'],
-    [
-      'a lambda with a one-line block body separated by ";"',
-      'const g = fn(msg): { log(msg); save(msg); msg.id }',
-    ],
-    ['top-level declarations sharing a line with ";"', 'struct A; struct B'],
-    [
-      'tuple assignment a, b = (b, a) and multi-target let a, b = t',
-      lines('fn f(t: (Int, Int)):', '  let a, b = t', '  a, b = (b, a)'),
-    ],
-  ])('parses %s without diagnostics', (_name, text) => {
-    expect(reported('module', text).codes).toEqual([]);
-  });
-});
-
-describe('match, select and type match cases stand one per line (§4)', () => {
-  it.each([
-    [
-      'match cases on one line with ";"',
-      lines('fn f(x: Int) -> Int:', '  match x:', '    case 1: 10; case _: 20'),
-    ],
-    [
-      'match cases on one line with ","',
-      lines('fn f(x: Int) -> Int:', '  match x:', '    case 1: 10, case _: 20'),
-    ],
-    [
-      'select cases on one line with ";"',
-      lines(
-        'ista async fn f(a: Future<Int, Ista>, b: Future<Int, Ista>) -> Int:',
-        '  await select:',
-        '    case a as x: x; case b as y: y',
-      ),
-    ],
-    [
-      'type match cases on one line with ","',
-      lines('type Out<T> = match T:', '  case Int: String, case _: Bool'),
-    ],
-    [
-      'type match cases on one line with ";"',
-      lines('type Out<T> = match T:', '  case Int: String; case _: Bool'),
-    ],
-  ])('rejects %s', (_name, text) => {
-    expect(reported('module', text).codes.length).toBeGreaterThan(0);
-  });
-});
-
-describe('";" between list items and "," between statements are errors (§4, note 8)', () => {
-  it.each([
-    ['anonymous struct type', 'type' as const, '{ sku: String; qty: Int }'],
-    ['struct declaration in braces', 'module' as const, 'struct Req { id: Int; value: String }'],
-    [
-      'struct declaration indented on one line',
-      'module' as const,
-      'struct Req:\n  id: Int; value: String',
-    ],
-    ['enum variants in braces', 'module' as const, 'enum Color { Red; Green; Blue }'],
-    ['enum variants indented on one line', 'module' as const, 'enum Color:\n  Red; Green'],
-    ['variant fields in parentheses', 'module' as const, 'enum E { V(a: Int; b: String) }'],
-    [
-      'trait members in braces',
-      'module' as const,
-      'trait T { fn a(self: Self); fn b(self: Self) }',
-    ],
-    [
-      'struct constraint entries',
-      'module' as const,
-      'fn f<S: { title: String; [_]: Sendable }>(s: S): ()',
-    ],
-    ['mapped struct type entries', 'type' as const, '{ id: String; [F in keyof(S)]: S[F] }'],
-    ['array literal', 'expression' as const, '[1; 2]'],
-    ['struct literal', 'expression' as const, 'Pair{first: 1; second: 2}'],
-    ['call arguments', 'expression' as const, 'f(1; 2)'],
-  ])('reports ";" in %s, naming "," as the separator', (_name, category, text) => {
-    const parsed = parseAs(category, text);
-    expect(parsed.diagnostics.length).toBeGreaterThan(0);
-    expect(reported(category, text).spanTexts).toContain(';');
-    expect(parsed.diagnostics.some((diagnostic) => diagnostic.message.includes("','"))).toBe(true);
-  });
-
-  it.each([
-    ['two call statements on one line in a block', lines('fn f():', '  first(), second()')],
-    ['two statements in a one-line braced block', 'fn f(): { first(), second() }'],
-    ['two variable declarations on one line', lines('fn f():', '  const a = 1, const b = 2')],
-  ])('reports "," between statements in %s, naming ";" as the separator', (_name, text) => {
-    const parsed = parseAs('module', text);
-    expect(parsed.diagnostics.length).toBeGreaterThan(0);
-    expect(reported('module', text).spanTexts).toContain(',');
-    expect(parsed.diagnostics.some((diagnostic) => diagnostic.message.includes("';'"))).toBe(true);
-  });
-
-  it('keeps semicolonAfterInlineBody (2011) and blockWithoutSemicolon (2012)', () => {
-    expect(reported('statement', 'if urgent: alert(msg); save(msg)')).toEqual(
-      reportedOnce(parserDiagnostics.semicolonAfterInlineBody.code, ';'),
-    );
-    expect(reported('expression', '{ alert(msg) }')).toEqual(
-      reportedOnce(parserDiagnostics.blockWithoutSemicolon.code, '{ alert(msg) }'),
-    );
   });
 });

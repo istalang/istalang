@@ -127,3 +127,45 @@ fn suite() -> Array<Test>: [
     assertEq("5".padStart(2, "0"), "05")
   })
 ]
+
+fn indexAbove() -> String: "a😀z"[3]
+
+fn indexBelow() -> String: "a😀z"[-4]
+
+fn indexEmpty() -> String: ""[0]
+
+@Suite{"strings › indexing"}
+fn indexing() -> Array<Test>: [
+  test("s[i] gives one code point, a negative index counting from the end", fn(): {
+    const s = "a😀z"
+    assertEq((s[0], s[1], s[-1], s[-3]), ("a", "😀", "z", "a"))
+    assertEq(s.length(), 3)
+  })
+  test("s[i] panics outside either end", async fn(): {
+    assertEq(await expectPanic(indexAbove), "Index 3 is out of range for a string of length 3.")
+    assertEq(await expectPanic(indexBelow), "Index -4 is out of range for a string of length 3.")
+    assertEq(await expectPanic(indexEmpty), "Index 0 is out of range for a string of length 0.")
+  })
+  test("s.at(i) gives none outside either end", fn(): {
+    const s = "a😀z"
+    assertEq((s.at(1), s.at(-1), s.at(-3)), ("😀", "z", "a"))
+    assertEq((s.at(3), s.at(-4), "".at(0), "".at(-1)), (none, none, none, none))
+  })
+  test("contains is includes, which in calls", fn(): {
+    assert("abc".contains("b") and not "abc".contains("d"))
+    assert("b" in "abc" and "d" not in "abc")
+  })
+]
+
+@Suite{"strings › defaults and graphemes"}
+fn defaults() -> Array<Test>: [
+  test("padStart and padEnd fill with spaces by default", fn(): {
+    assertEq(("7".padStart(3), "7".padEnd(3)), ("  7", "7  "))
+    assertEq("abc".padEnd(2), "abc")
+  })
+  test("graphemes keeps a flag and a joined emoji sequence whole", fn(): {
+    assertEq("🇩🇪🇫🇷".graphemes(), ["🇩🇪", "🇫🇷"])
+    assertEq("a👨‍👩‍👧b".graphemes(), ["a", "👨‍👩‍👧", "b"])
+    assertEq("a👨‍👩‍👧b".length(), 7)
+  })
+]

@@ -1,0 +1,33 @@
+# Every trailing-lambda form compiles (§6.5): a block, with arguments of its own, the short form,
+# given a name, a block or the short form of `it`, a declared lambda, a `&` argument, an `it` of an
+# outer block with the inner binding none, a block ignoring its parameters, a trailing lambda in a
+# condition, and a `?` returning from the block. A callback after a rest is filled from one (§6.1).
+
+fn retry(times: Int = 3, attempt: fn() -> Int) -> Int: attempt()
+fn save(n: Int) -> Int: n
+fn later(f: fn()): f()
+fn twice(n: Int) -> Int: n * 2
+fn pairUp(f: fn(Int, Int) -> Int) -> Int: f(1, 2)
+fn each(xs: Array<Int>, f: fn(Int)): for x in xs: f(x)
+fn use(n: Int): _ = n
+fn parsed() -> Result<Int, String>: Ok(1)
+fn tryTwice(attempt: fn() -> Result<Int, String>) -> Result<Int, String>: attempt()
+
+fn aBlock(): retry { save(1) }
+fn aBlockWithArguments(): retry(5) { save(1) }
+fn theShortForm(): retry save(1)
+fn theShortFormNamed(): retry(times: 2) save(1)
+fn aBlockOfIt(): _ = [1].map { it * 2 }
+fn theShortFormOfIt(): _ = [1].map twice(it)
+fn aDeclaredLambda(): _ = [1, 2].reduce(0) fn(acc, x): acc + x
+fn aReferenceArgument():
+  let xs = [1]
+  later push(&xs, 2)
+fn anOuterIt(): each([1]) { later { use(it) } }
+fn ignoringParameters(): _ = pairUp { 3 }
+fn inACondition():
+  if [1].some { it > 0 }: use(1)
+fn questionMarkReturns(): _ = tryTwice { const n = parsed()?; Ok(n) }
+
+fn log(level: Int, ...parts: Array<Int>, done: fn() -> Int) -> Int: done()
+fn afterARest() -> Int: log(1, 2, 3) { 4 }

@@ -1,0 +1,7 @@
+# A second module the import tests of §13.1 import, sharing `b`, `c` and `limit` with `lib.ista`.
+
+fn b() -> Int: 3
+
+fn c() -> Int: 4
+
+const limit = 6

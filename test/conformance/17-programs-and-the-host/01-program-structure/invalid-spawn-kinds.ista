@@ -1,0 +1,12 @@
+# spawn is ista (§17.1, §9.1): ista code may spawn, an ista fn too since spawn doesn't wait, while
+# live and unmarked code can't.
+
+ista async fn work() -> Int: 1
+
+ista fn startsFromIsta(): spawn work()
+
+live fn startsFromLive(): spawn work()
+#~^ 5607 `spawn work()`
+
+fn startsFromUnmarked(): spawn work()
+#~^ 5606 `spawn work()`

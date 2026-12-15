@@ -1,0 +1,16 @@
+# Branches and a body's results of one generic type agree on its type arguments together: an
+# argument only its default would settle takes what the others give, so a branch of
+# `Result<Never, String>` beside `Result.Ok(1)` makes a `Result<Int, String>`, in an `if` and as a
+# body returning both (spec §4.3). This module checks clean.
+
+fn e() -> Result<Never, String>: Err("no")
+
+fn branches(c: Bool) -> Result<Int, String>:
+  const r = if c: Result.Ok(1) else: e()
+  r
+
+fn returns(c: Bool):
+  if c: return Result.Ok(1)
+  e()
+
+fn returned(c: Bool) -> Result<Int, String>: returns(c)

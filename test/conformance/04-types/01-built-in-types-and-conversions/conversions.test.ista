@@ -1,0 +1,144 @@
+# The implicit conversions: a value goes into its own member of a union before converting to
+# another, else into the one member it converts to, through `any`, a shape, an async function, a
+# one-element tuple or a literal's base; a narrow union into a wider one; a literal, a lambda or a
+# bare variant built as the one member it fits; an error converting into the error union `?`
+# propagates to; and a type parameter inferred against a union from what its other members don't
+# take (spec §4.1, §4.2, §12.2).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+type Status = "draft" | "sent" | "failed"
+
+type Point = { x: Int, y: Int }
+
+struct Pixel { x: Int, y: Int }
+
+struct Email { to: String }
+
+enum Color { Red, Green }
+
+fn toString(self: Email) -> String: "mail:" + self.to
+
+fn which(v: Pixel | Point) -> String:
+  match v:
+    case Pixel{x}: "pixel:" + String(x)
+    case Point{x}: "point:" + String(x)
+
+ista async fn singleSteps() -> String:
+  const a: (any(Stringable)) | Bool = Email{to: "cfo"}
+  const b: Point | String = Pixel{x: 2, y: 5}
+  const c: (ista async fn(Int) -> Int) | String = fn(n: Int) -> Int: n + 1
+  const d: Int | String = (9,)
+  const e: (Int,) | String = 4
+  const f: "draft" = "draft"
+  const g: String | Bool = f
+  const aText = match a:
+    case Bool: "bool"
+    case s: String(s)
+  const bText = match b:
+    case Point{x, y}: String(x + y)
+    case s: s
+  const cVal = match c:
+    case String: 0
+    case fnVal: await fnVal(10)
+  const dVal = match d:
+    case Int as n: n
+    case _: 0
+  const eVal = match e:
+    case String: 0
+    case tup: tup.0
+  const gText = match g:
+    case Bool: "b"
+    case s: s
+  `${aText}|${bText}|${cVal}|${dVal}|${eVal}|${gText}`
+
+fn widened() -> String:
+  const small: "draft" | "sent" = "sent"
+  const wide: Status = small
+  const wider: String | Int = wide
+  match wider:
+    case Int as n: String(n)
+    case s: s
+
+fn builtFromMember() -> String:
+  const pt: Point | String = struct{x: 3, y: 4}
+  const arr: Array<Int>? = []
+  const mp: Map<String, Int>? = [:]
+  const fnU: (fn(Int) -> Int) | String = fn(x): x * 3
+  const col: Color | Int = Red
+  const lit: "draft" | Int = "draft"
+  const pSum = match pt:
+    case Point{x, y}: x + y
+    case _: 0
+  const aLen = arr?.length() ?? -1
+  const mLen = mp?.size() ?? -1
+  const fRes = match fnU:
+    case String: 0
+    case f: f(4)
+  const cRes = match col:
+    case Red: "r"
+    case Green: "g"
+    case Int: "i"
+  `${pSum}:${aLen}:${mLen}:${fRes}:${cRes}:${lit}`
+
+struct NotFound { id: String }
+
+struct Timeout { ms: Int }
+
+fn find(ok: Bool) -> Result<Int, NotFound>:
+  if ok: Ok(10) else: Err(NotFound{id: "p1"})
+
+fn wait(ok: Bool) -> Result<Int, Timeout>:
+  if ok: Ok(20) else: Err(Timeout{ms: 500})
+
+fn both(a: Bool, b: Bool) -> Result<Int, NotFound | Timeout>:
+  const x = find(a)?
+  const y = wait(b)?
+  Ok(x + y)
+
+fn show(r: Result<Int, NotFound | Timeout>) -> String:
+  match r:
+    case Ok(value): String(value)
+    case Err(error):
+      match error:
+        case NotFound{id}: "nf:" + id
+        case Timeout{ms}: "to:" + String(ms)
+
+fn unwrapOr<T>(x: T?, fallback: T) -> T: x ?? fallback
+
+fn fromUnion<T>(x: T | String) -> T:
+  match x:
+    case String: panic("str")
+    case v: v
+
+fn inferred() -> Int:
+  const a = unwrapOr(5, 0)
+  const b = unwrapOr(none, 9)
+  const c = 12 as Int?
+  const d = unwrapOr(c, 0)
+  const e = fromUnion(4)
+  a + b + d + e
+
+fn keepOpt<T>(x: T?) -> T?: x
+
+fn inferredOptionals() -> String:
+  const s = "sent" as Status
+  const so = "draft" as Status?
+  const u = "ok" as Int | String
+  const uo = 7 as (Int | String)?
+  const r1: Status? = keepOpt(s)
+  const r2: Status? = keepOpt(so)
+  const r3: (Int | String)? = keepOpt(u)
+  const r4: (Int | String)? = keepOpt(uo)
+  `${r1 ?? "failed"}:${r2 ?? "failed"}:${r3 ?? "n"}:${r4 ?? "n"}`
+
+@Suite{"conversions"}
+fn suite() -> Array<Test>: [
+  test("an exact member is preferred over a conversion", fn(): assertEq(which(Pixel{x: 3, y: 4}) + ":" + which(struct{x: 1, y: 2}), "pixel:3:point:1"))
+  test("a value converts into the one member any, a shape, an async fn, a 1-tuple or a base takes", async fn(): assertEq(await singleSteps(), "mail:cfo|7|11|9|4|draft"))
+  test("a narrow union converts into a wider one", fn(): assertEq(widened(), "sent"))
+  test("a literal, a lambda or a bare variant is built as the one member it fits", fn(): assertEq(builtFromMember(), "7:0:0:12:r:draft"))
+  test("? propagates an error converting into the function's error union", fn(): assertEq(`${show(both(true, true))}|${show(both(false, true))}|${show(both(true, false))}`, "30|nf:p1|to:500"))
+  test("a type parameter is inferred against a union from what its other members don't take", fn(): assertEq(inferred(), 30))
+  test("a type parameter inferred against an optional keeps a union or literal argument", fn(): assertEq(inferredOptionals(), "sent:draft:ok:7"))
+]

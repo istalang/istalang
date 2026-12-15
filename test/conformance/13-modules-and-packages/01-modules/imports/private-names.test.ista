@@ -1,0 +1,10 @@
+# A test module of the same package may name a `_` declaration of a module it imports (§13.1,
+# §18): by a named import, or through a namespace as `m._helper`.
+
+import assertEq, Suite, Test, test from '/std/testing'
+import * as lib, _hidden from './lib'
+
+@Suite{"private names in a test module"}
+fn suite() -> Array<Test>: [
+  test("are named by import and through a namespace", fn(): assertEq(_hidden() + lib._hidden(), 8))
+]

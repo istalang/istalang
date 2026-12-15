@@ -1,0 +1,25 @@
+# A value given without a field name is the only item in a struct literal's braces; only a field
+# of a struct's or a variant's declaration has a default; an associated type takes no type
+# parameters of its own; and a getter is read on a value, so it is neither extern nor static
+# (spec §5.2).
+
+struct Wrap { value: Int }
+
+struct Pair { a: Int, b: Int }
+
+fn positional() -> Pair: Pair{1, b: 2}
+#~^ 2006 `1` #~^ 5204 `1`
+
+fn defaulted(x: Int = 1, y: { a: Int = 2 }): ()
+#~^ 5113 `y` #~^ 2024 `2`
+
+struct Cell<T>:
+  value: T
+  type Data<U> = Array<T>
+  #~^ 2028 `Data<U`
+
+extern fn get remote(self: Wrap) -> Int
+#~^ 2081 `get`
+
+fn get Wrap.shared() -> Int: 1
+#~^ 2081 `get` #~^ 5223 `shared`

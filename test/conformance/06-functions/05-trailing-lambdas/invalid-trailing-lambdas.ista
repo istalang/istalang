@@ -1,0 +1,17 @@
+# A trailing `fn` declares at least one parameter, a lambda taking none written in braces; and a
+# condition ends with `:`, so braces after it are a trailing lambda given to the call before it
+# (spec §6.5, §11.1).
+
+fn each(xs: Array<Int>, f: fn(Int) -> Unit): ()
+
+fn run(f: fn() -> Unit): ()
+
+fn noParameters():
+  run fn: ()
+  #~^ 2141 `fn: ()` #~^ 2001 `:`
+
+fn check(xs: Array<Int>) -> Bool: true
+
+fn braced(xs: Array<Int>):
+  if check(xs) { () }
+  #~^ 5641 `check` #~^ 2142 `{ () }` #~^ 2010 ``  ``

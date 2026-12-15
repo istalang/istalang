@@ -1,0 +1,3 @@
+# An enum of the program no module imports, declaring variant names another enum declares too.
+
+enum Shade { Red, Blue }
