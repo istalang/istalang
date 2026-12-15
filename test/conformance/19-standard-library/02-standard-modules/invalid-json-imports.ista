@@ -1,17 +1,11 @@
 # The variant names an older design gave Json (§19.2 `json`) are no exports of json, so importing
 # one fails; apart from the names used in invalid-json-names.ista, since a failed import still
 # declares its name.
-import Null from '/std/json'
-#~^ 4009 `Null`
-import Boolean from '/std/json'
+import Boolean, Integer, List, Null, Number, Object, Text from '/std/json'
 #~^ 4009 `Boolean`
-import Integer from '/std/json'
-#~^ 4009 `Integer`
-import Number from '/std/json'
-#~^ 4009 `Number`
-import Text from '/std/json'
-#~^ 4009 `Text`
-import List from '/std/json'
-#~^ 4009 `List`
-import Object from '/std/json'
-#~^ 4009 `Object`
+#~^^ 4009 `Integer`
+#~^^^ 4009 `List`
+#~^^^^ 4009 `Null`
+#~^^^^^ 4009 `Number`
+#~^^^^^^ 4009 `Object`
+#~^^^^^^^ 4009 `Text`
