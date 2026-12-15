@@ -105,3 +105,13 @@ scope without moving the forms library out of `examples/`; C5 keeps qualificatio
 - **Why:** bpms-app uses FormBuilder's API P5 changes and the `select` P1 fixes; as part of P4 it would build on
   APIs changing in parallel.
 - **Shows in:** plan.md, task.yaml.
+
+## `typeof` takes top-level values only, for now (P2's question)
+
+- **Decided:** the operand is a top-level value (const, ista const, extern constant, non-generic non-overloaded
+  top-level function), bare or module-qualified, plus field reads; locals and parameters are refused with a message.
+- **Why:** written types resolve once per node, apart from a body's flow; `typeof(local)` would need body-checking
+  state, and an unannotated `let` has no type until the body is checked. The use found (`keyof(typeof(app.forms))`)
+  needs only top-level values. Lifting it later only extends.
+- **Alternative:** TypeScript's full reach (locals, parameters), at the cost of flow-dependent type resolution.
+- **Shows in:** proposal 26 §6, design.md §3, P2.
