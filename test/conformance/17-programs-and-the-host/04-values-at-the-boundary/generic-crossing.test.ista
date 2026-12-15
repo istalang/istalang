@@ -1,0 +1,34 @@
+# What crosses as JSON at an instantiation of a generic type (§17.4, §8.2): a generic struct's
+# derived codecs write and read each part through its type argument's codecs, a skipped field
+# taking its initializer and a missing one its default; a union of literals reads only its
+# literals inside a map's values or an optional too.
+
+import * as json, JsonSkip from '/std/json'
+import assert, assertEq, Suite, Test, test from '/std/testing'
+
+enum Shape { Circle(radius: Float), Dot }
+
+struct Page<T>:
+  items: Array<T>
+  cursor: String? = none
+  cache: Int = 7 @JsonSkip
+
+fn pages():
+  const page = Page<Shape>{items: [Shape.Circle(1.5), Shape.Dot], cursor: "c1", cache: 99}
+  const written = json.stringify(page)
+  assertEq(written, `{"cursor":"c1","items":[{"_type":"Circle","radius":1.5},{"_type":"Dot"}]}`)
+  assertEq(json.parse<Page<Shape>>(written), Ok(Page<Shape>{items: [Shape.Circle(1.5), Shape.Dot], cursor: "c1"}))
+  assertEq(json.parse<Page<Int>>(`{"items":[1,2]}`), Ok(Page<Int>{items: [1, 2]}))
+  assert(json.parse<Page<Int>>(`{"items":["1"]}`) is Err(_))
+
+fn literalsInside():
+  assertEq(json.parse<Map<String, "a" | "b">>(`{"k":"b"}`), Ok(["k": "b"]))
+  assert(json.parse<Map<String, "a" | "b">>(`{"k":"c"}`) is Err(_))
+  assertEq(json.parse<("a" | "b")?>(`null`), Ok(none))
+  assert(json.parse<("a" | "b")?>(`"c"`) is Err(_))
+
+@Suite{"generic crossing"}
+fn suite() -> Array<Test>: [
+  test("a generic struct crosses through its type argument's codecs, its skipped field taking its initializer", pages)
+  test("a union of literals reads only its literals inside a map or an optional", literalsInside)
+]

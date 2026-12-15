@@ -1,0 +1,8 @@
+#@ spec: §9.1
+# A `try` call's mark joins its work's and its handler's (§12, §9.1): an ista work with a live
+# handler is an error, no code being of both.
+
+ista fn istaParsed(text: String) -> Result<Int, String>: Err(text)
+live fn liveCount() -> Int: 1
+ista async fn istaWorkLiveHandler() -> Int: try { istaParsed("") } catch fn(e): liveCount()
+#~^ 5607 `liveCount()`

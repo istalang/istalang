@@ -1,0 +1,47 @@
+# A plain parameter kept in any holder (§6.1) is an error (5180), and none once it writes `esc`: a
+# handle in a global, a `&` parameter's place, a handle's map entry, a part of it bound to a struct,
+# a closure a handle keeps, a part of it holding an array, a callee keeping it, and a value of a type
+# parameter. Keeping an element or an item of it, or returning the closure capturing it, keeps none.
+
+struct Line { n: Int }
+struct Order { id: Int, lines: Array<Line> = [] }
+shared struct Archive { all: Array<Order> = [], last: Array<Int> = [] }
+
+ista const global = new Archive{}
+
+fn inAGlobal(o: Order): global->all.push(o)
+#~^ 5180 `o: Order` #~^ 5606 `global`
+fn inAPlace(o: Order, into: &Array<Order>): into.push(o)
+#~^ 5180 `o: Order`
+shared struct Idx { m: Map<String, Order> = [:] }
+fn inAMapEntry(o: Order, i: Idx): i->m["a"] = o
+#~^ 5180 `o: Order`
+struct Wrap { o: Order }
+fn aPartOfIt(o: Order, a: Archive): { const w = Wrap{o: o}; a->all.push(w.o) }
+#~^ 5180 `o: Order`
+shared struct Fns { all: Array<fn() -> Array<Line>> = [] }
+fn inAClosure(o: Order, s: Fns): s->all.push(fn(): o.lines)
+#~^ 5180 `o: Order`
+shared struct Rows { all: Array<Array<Line>> = [] }
+fn aPartHoldingAnArray(o: Order, r: Rows): r->all.push(o.lines)
+#~^ 5180 `o: Order`
+fn keep(esc o: Order, a: Archive): a->all.push(o)
+fn throughACallee(o: Order, a: Archive): keep(o, a)
+#~^ 5180 `o: Order`
+fn aTypeParameter<T>(x: T, into: Shared<Array<T>>): into->value.push(x)
+#~^ 5180 `x: T`
+
+fn inAGlobalEsc(esc o: Order): global->all.push(o)
+#~^ 5606 `global`
+fn inAPlaceEsc(esc o: Order, into: &Array<Order>): into.push(o)
+fn inAMapEntryEsc(esc o: Order, i: Idx): i->m["a"] = o
+fn aPartOfItEsc(esc o: Order, a: Archive): { const w = Wrap{o: o}; a->all.push(w.o) }
+fn inAClosureEsc(esc o: Order, s: Fns): s->all.push(fn(): o.lines)
+fn aPartHoldingAnArrayEsc(esc o: Order, r: Rows): r->all.push(o.lines)
+fn throughACalleeEsc(esc o: Order, a: Archive): keep(o, a)
+fn aTypeParameterEsc<T>(esc x: T, into: Shared<Array<T>>): into->value.push(x)
+
+fn items(os: Array<Order>, a: Archive): for o in os: a->all.push(o)
+fn element(os: Array<Order>, a: Archive): a->all.push(os[0])
+fn numbers(o: Order, a: Archive): a->last.push(o.id)
+fn closure(o: Order) -> fn() -> Int: fn(): o.id

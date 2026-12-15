@@ -1,0 +1,90 @@
+# What a parameter pattern refuses (§6.1): an overload clash with a plain parameter of its type
+# (5105); named arguments for a destructured parameter with no `as` name (5118); a change of a name
+# it binds, immutable (5008); a refutable pattern (5203); its type named twice (5423); a generic
+# struct without type arguments (5020); no type, written, expected or defaulted (5129, 5501); a
+# pattern at a `&` parameter or slot (5425); one on an extern or a requirement, which have no body
+# (5424); and lambda type arguments differing from the expected type's (5001). A default of a
+# parameter whose pattern names its type reads as one of an annotated parameter. A discarded part's
+# type is checked in a declaration (5025), never in a parameter.
+
+struct Point { x: Int, y: Int }
+struct Pair<A, B> { first: A, second: B }
+
+fn clash(Point{x, y}) -> Int: x + y
+fn clash(p: Point) -> Int: p.x
+#~^ 5105 `clash`
+
+fn norm(Point{x, y}) -> Int: x + y
+fn namedArguments(): _ = norm(x: 1, y: 2)
+#~^ 5118 `x`
+
+fn mutate(Point{x, y}) -> Int:
+  x = 10
+  #~^ 5008 `x`
+  x + y
+
+fn variantPattern(Ok(value): Result<Int>) -> Int: value
+#~^ 5203 `Ok(value)`
+struct Verdict { ok: Bool }
+fn comparisonPattern(Verdict{ok == false}) -> Int: 0
+#~^ 5203 `ok == false`
+fn literalPattern(0: Int) -> Int: 0
+#~^ 5203 `0`
+fn alternativePattern((a, 0) | (0, a): (Int, Int)) -> Int: a
+#~^ 5203 `(a, 0) | (0, a)`
+fn arrayPattern([a, b]: Array<Int>) -> Int: a + b
+#~^ 5203 `[a, b]`
+fn rangePattern(0..10: Int) -> Int: 0
+#~^ 5203 `0..10`
+
+fn typedTwice(Point{x, y}: Point) -> Int: x + y
+#~^ 5423 `Point`
+fn genericWithoutArguments(Pair{first, second}) -> Int: 0
+#~^ 5020 `Pair`
+fn untypedShorthand({x, y}) -> Int: x + y
+#~^ 5129 `{x, y}`
+fn untypedTuple((a, b)) -> Int: a + b
+#~^ 5129 `(a, b)`
+fn untypedName(x) -> Int: 1
+#~^ 5129 `x`
+fn referenceStruct({x, y}: &Point): ()
+#~^ 5425 `{x, y}`
+fn referenceTuple((a, b): &(Int, Int)): ()
+#~^ 5425 `(a, b)`
+extern fn externPattern(Point{x, y}) -> Int
+#~^ 5424 `Point{x, y}`
+trait T:
+  fn requirement(self: Self, Point{x, y}) -> Int
+  #~^ 5424 `Point{x, y}`
+fn lambdaUntyped() -> Int:
+  const f = fn({x, y}): x
+  #~^ 5501 `{x, y}`
+  0
+fn g(f: fn(Pair<Int, String>) -> Int) -> Int: 0
+fn lambdaTypeArguments() -> Int: g(fn(Pair<Int, Bool>{first, second}): first)
+#~^ 5001 `fn(Pair<Int, Bool>{first, second}): first`
+fn lambdaTypedTwice() -> Int:
+  const f = fn(Point{x, y}: Point): x
+  #~^ 5423 `Point`
+  f(Point{x: 1, y: 2})
+fn applyRef(cb: fn(&Point) -> Int, p: &Point) -> Int: cb(&p)
+fn lambdaAtAReference() -> Int:
+  let p = Point{x: 1, y: 2}
+  applyRef(fn({x, y}): x + y, &p)
+  #~^ 5425 `{x, y}`
+
+fn patternDefault(Point{x, y} = patternDefault(Point{x: 0, y: 0})) -> Point: Point{x: 1, y: 2}
+fn annotatedDefault(p: Point = annotatedDefault(Point{x: 0, y: 0})) -> Point: Point{x: 1, y: 2}
+
+shared struct Lease {}
+fn dispose(self: Lease): ()
+struct Holds { count: Int, value: Lease }
+fn discardsIs(b: Holds): { const Holds{value is _} = b; () }
+#~^ 5025 `_`
+fn discardsAs(b: Holds): { const Holds{value as _} = b; () }
+#~^ 5025 `_`
+fn discardsRest(b: Holds): { const Holds{count, ..._} = b; () }
+#~^ 5025 `_`
+fn parameterIs(Holds{value is _}): ()
+fn parameterAs(Holds{value as _}): ()
+fn parameterRest(Holds{count, ..._}): ()

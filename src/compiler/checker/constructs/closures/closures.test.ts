@@ -1,13 +1,12 @@
 /**
  * Lambdas, local functions and function values (§6.4) through the checker. What each nested
  * function captures is a property over nesting: a variable is captured by exactly the functions
- * between its declaration and its use. Errors are conformance modules
- * (`test/conformance/06-functions/04-function-types-and-closures/`), whose markers state them.
+ * between its declaration and its use. What closures accept and refuse is a conformance test
+ * (`test/conformance/06-functions/04-function-types-and-closures/`).
  */
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { reportedNothing } from '../../../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { programModule } from '../../../program/modules.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
@@ -15,17 +14,7 @@ import type { Program } from '../../../program/program.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import { nodesUnder } from '../../../syntax/tree/traversal.ts';
-import { reported } from '../../check.test-kit.ts';
 import { checkProgram } from '../../check.ts';
-
-const helpers = [
-  'fn apply<T, U>(value: T, f: fn(T) -> U) -> U: f(value)',
-  'fn twice(f: fn(Int) -> Int, x: Int) -> Int: f(f(x))',
-  'fn inc(n: Int) -> Int: n + 1',
-  'fn pick(n: Int) -> Int: n',
-  'fn pick(s: String) -> String: s',
-  'struct Op { run: fn(Int) -> Int }',
-].join('\n');
 
 /**
  * A function `f` whose body nests `depth` lambdas, each returning the next; `x` is declared as a
@@ -88,61 +77,5 @@ describe('captures across modules', () => {
     const [read] = lambdasIn(program, f);
     expect(checker.diagnosticsOf(idOf('main.ista'))).toEqual([]);
     expect(read !== undefined && checker.bodyOf(f)?.functionOf(read)?.captures).toEqual([]);
-  });
-});
-
-describe('closures accept', () => {
-  it.each([
-    ['a typed lambda', 'fn f() -> Int:\n  const g = fn(x: Int): x * 2\n  g(3)'],
-    ['a one-parameter lambda without parentheses', 'fn f() -> Int: twice(fn x: x + 1, 1)'],
-    ['a lambda typed by a generic call', 'fn f() -> String: apply(2, fn n: String(n))'],
-    [
-      'a block lambda',
-      'fn f() -> Int:\n  const g = fn(n: Int): { const m = n * 2; m + 1 }\n  g(1)',
-    ],
-    [
-      'a named lambda calling itself, typed by its expected type',
-      'fn f() -> Int:\n  const fact: fn(Int) -> Int = fn me(n): if n < 2: 1 else: n * me(n - 1)\n  fact(5)',
-    ],
-    [
-      'a local function with a declared result calling itself',
-      'fn f() -> Int:\n  fn down(n: Int) -> Int: if n == 0: 0 else: down(n - 1)\n  down(3)',
-    ],
-    ['a top-level function as a value', 'fn f() -> Int: twice(inc, 1)'],
-    ['an overload chosen by the expected type', 'fn f() -> Int: twice(pick, 1)'],
-    [
-      'a function-typed field, called directly and through parentheses',
-      'fn f(op: Op) -> Int: op.run(1) + (op.run)(2)',
-    ],
-    [
-      "a value's arguments typed by its parameters, through a variable, a field, parentheses and '?.'",
-      'struct Tag<T> { n: Int }\nstruct HoldTag { run: fn(Tag<Int>) -> Int }\nfn f(h: HoldTag, tagged: fn(Tag<Int>) -> Int, opt: (fn(Tag<Int>) -> Int)?) -> Int: tagged(Tag{n: 1}) + (tagged)(Tag{n: 2}) + h.run(Tag{n: 3}) + (h.run)(Tag{n: 4}) + (opt?.(Tag{n: 5}) ?? 0)',
-    ],
-    [
-      'an async lambda awaited through its value',
-      'ista async fn f() -> Int:\n  const later = async fn(n: Int): n + 1\n  await later(1)',
-    ],
-    [
-      'a lambda parameter taking a reference from its expected type, changed through it',
-      'fn bump(f: fn(&Int) -> Int) -> Int:\n  let n = 1\n  f(&n)\n  n\nfn f() -> Int: bump(fn(x): { x += 1; x })',
-    ],
-    [
-      'a lambda typed by the optional function type it is wrapped into',
-      'fn f() -> Int:\n  const g = (fn(n): n * 2) as ((fn(Int) -> Int)?)?\n  (g ?? fn(n): n)(1)',
-    ],
-    [
-      'a lambda passed for an optional function parameter',
-      'fn maybe(g: (fn(Int) -> Int)?, x: Int) -> Int: (g ?? fn(n): n)(x)\nfn f() -> Int: maybe(fn(n): n + 1, 1)',
-    ],
-    [
-      "a plain lambda forwarding a call, its future's value inferred though the call never gives",
-      'ista async fn boom() -> Never: panic("x")\nista async fn f() -> Instance<Never>: spawn(fn(): boom())',
-    ],
-    [
-      'a let shared with a closure and changed on both sides',
-      'fn f() -> Int:\n  let count = 0\n  const bump = fn(): { count += 1; count }\n  count += 10\n  bump()',
-    ],
-  ])('%s', (_case, body) => {
-    expect(reported(`${helpers}\n${body}`)).toEqual(reportedNothing);
   });
 });

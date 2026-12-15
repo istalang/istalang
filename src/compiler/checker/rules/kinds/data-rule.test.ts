@@ -153,47 +153,4 @@ describe('the data rule over generated programs', () => {
       { numRuns: 60 },
     );
   });
-
-  it('refuses generic instantiations, concrete-instantiation disposals and trait objects that cross worlds', () => {
-    expect(
-      reported(
-        lines(
-          'shared struct LiveResource { n: Int }',
-          'live fn dispose(self: LiveResource): ()',
-          'live fn LiveResource.default() -> LiveResource: new LiveResource{n: 42}',
-          'fn createAndDrop<T: Default>() -> Int: { const x = T.default(); 0 }',
-          "import * as runtime from '/std/runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: createAndDrop<LiveResource>()",
-        ),
-      ).codes,
-    ).not.toEqual([]);
-    expect(
-      reported(
-        lines(
-          'shared struct Guard<T> { value: T }',
-          'live fn dispose(self: Guard<Int>): ()',
-          "import * as runtime from '/std/runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: { const g = new Guard<Int>{value: 1}; g->value }",
-        ),
-      ).codes,
-    ).not.toEqual([]);
-    // An `any` value hiding live data is made only in live code, and no call or sendable crossing
-    // takes it to ista code, so an ista closure live code makes with it never runs.
-    const resource = [
-      'shared struct LiveResource { n: Int }',
-      'live fn dispose(self: LiveResource): ()',
-    ];
-    expect(
-      reported(
-        lines(
-          ...resource,
-          'live fn makeIstaDropper(r: LiveResource) -> ista fn() -> Unit:',
-          '  const d: any(Disposable) = r',
-          '  ista fn(): { const copy = d; () }',
-        ),
-      ).codes,
-    ).toEqual([]);
-    expect(
-      reported(lines(...resource, 'ista fn hide() -> any(Disposable): new LiveResource{n: 1}'))
-        .codes,
-    ).not.toEqual([]);
-  });
 });

@@ -1,16 +1,14 @@
 /**
- * Declarations that reach themselves while they are checked: each member of the cycle is reported
- * at itself and answers its stand-in, whichever was checked first, while what was checked on the
- * way (bodies, initializers, defaults) is kept for lowering and lookups.
+ * Declarations that reach themselves while they are checked keep what was checked on the way
+ * (bodies, initializers, defaults) for lowering and lookups. What a cycle reports is a conformance
+ * test (test/conformance/05-declarations/01-top-level-declarations/, 06-functions/01-…/).
  */
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { idOf } from '../program/program.test-kit.ts';
 import { targetNames } from '../syntax/patterns/readings.ts';
-import { reported } from './check.test-kit.ts';
 import { checkProgram } from './check.ts';
-import { checkerDiagnostics as reports } from './diagnostics/index.ts';
 
 /** The checker of `text` as module `main` beside the std modules, and its items by name. */
 function checkedItems(text: string) {
@@ -27,14 +25,6 @@ function checkedItems(text: string) {
 }
 
 describe('top-level constants defined through themselves', () => {
-  it('are reported at every constant of the cycle, whichever is checked first', () => {
-    const text = 'const a = b\nconst b = c\nconst c = a\nconst d = 1';
-    expect(reported(text)).toEqual({
-      codes: Array.from({ length: 3 }, () => reports.constantCycle.code),
-      spanTexts: ['a', 'b', 'c'],
-    });
-  });
-
   it('keep their initializers checked', () => {
     const { checker, named } = checkedItems('const a = b + 1\nconst b = a');
     const a = named('a');
@@ -42,39 +32,8 @@ describe('top-level constants defined through themselves', () => {
   });
 });
 
-describe('a default building its own declaration, the defaulted part left out', () => {
-  it.each([
-    ['struct Order { id: String, retries: Int = Order{id: "x"}.retries }', 'Order'],
-    ['fn f(x: Int = f()) -> Int: x', 'f'],
-  ])('is reported at the declaration, as it would never end: %s', (text, name) => {
-    expect(reported(text)).toEqual({ codes: [reports.defaultCycle.code], spanTexts: [name] });
-  });
-
-  it('checks where it passes the part itself', () => {
-    expect(
-      reported('struct Order { id: String, retries: Int = Order{id: "x", retries: 1}.retries }')
-        .codes,
-    ).toEqual([]);
-  });
-});
-
-describe('a default holding a lambda that names its own declaration', () => {
-  // A call inside a lambda counts for nothing, called where it is built or not (§6.1, decision 10).
-  it.each([
-    'fn f(g: fn() -> Int = fn() -> Int: f()) -> Int: 1',
-    'fn f(a: Int = (fn() -> Int: f())()) -> Int: a',
-    'struct S { n: Int = 1, g: fn() -> Int = fn() -> Int: S{}.n }',
-  ])('checks: %s', (text) => {
-    expect(reported(text).codes).toEqual([]);
-  });
-});
-
 describe('a default reaching its own function while its types wait on it', () => {
   const text = 'fn f(x: Int = 1, y = f(1, 2)) -> Int: x\nfn g() -> Int: f(1, 2)';
-
-  it('is reported once, at the function, whose calls still take its parameters', () => {
-    expect(reported(text)).toEqual({ codes: [reports.defaultCycle.code], spanTexts: ['f'] });
-  });
 
   it('keeps the parameters as written and the defaults checked', () => {
     const { checker, named } = checkedItems(text);

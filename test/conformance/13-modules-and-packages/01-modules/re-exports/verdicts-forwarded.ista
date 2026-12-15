@@ -1,0 +1,3 @@
+# Forwards `verdicts.ista`'s enum.
+
+export Verdict from './verdicts'

@@ -1,0 +1,18 @@
+# A malformed lambda (§6.4) is reported once, where its form breaks (2001): no parameter list, no
+# `:` before its body, no `fn`, or a parameter that is no name.
+
+fn noParameterList():
+  const f: fn() -> Int = fn: 5
+  #~^ 2001 `:`
+
+fn noColon():
+  const f: fn(Int) -> Int = fn(x) x
+  #~^ 2001 `x`
+
+fn noFn():
+  const f: ista async fn(Int) -> Int = async (x): x
+  #~^ 2001 `(`
+
+fn noName():
+  const f: fn(Int) -> Int = fn(+): 1
+  #~^ 2001 `+`

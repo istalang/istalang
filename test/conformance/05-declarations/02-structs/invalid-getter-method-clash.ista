@@ -1,0 +1,14 @@
+# A getter and a method of one name on one receiver (§5.2) are reported where declared and where a
+# read or a call finds both (5505).
+
+struct Person:
+  first: String
+  last: String
+fn get full(self: Person) -> String: `${self.first} ${self.last}`
+#~^ 5505 `full`
+fn full(self: Person, n: Int) -> String: "x"
+fn readsBoth(p: Person):
+  _ = p.full
+  #~^ 5505 `full`
+  _ = p.full(1)
+  #~^ 5505 `full`

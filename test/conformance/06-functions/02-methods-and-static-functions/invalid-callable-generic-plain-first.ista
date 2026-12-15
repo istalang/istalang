@@ -1,0 +1,13 @@
+# Every spelling of a call to a generic callable struct (§6.2) infers the same type arguments: the
+# call, `op_call` named or qualified, and the method form where the receiver is `self`; `none` for
+# the item fits none of them.
+
+import Box, op_call from './callable-generic-plain-first-lib'
+import * as lib from './callable-generic-plain-first-lib'
+
+fn called(box: Box<Int>) -> Int?: box(1)
+fn named(box: Box<Int>) -> Int?: op_call(box, 1)
+fn qualified(box: Box<Int>) -> Int?: lib.op_call(box, 1)
+fn calledWithNone(box: Box<Int>) -> Int?: box(none)
+fn namedWithNone(box: Box<Int>) -> Int?: op_call(box, none)
+fn qualifiedWithNone(box: Box<Int>) -> Int?: lib.op_call(box, none)

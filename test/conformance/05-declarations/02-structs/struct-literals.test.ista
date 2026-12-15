@@ -1,0 +1,25 @@
+# A `struct{…}` naming no type (§5.2) is built once what is expected of it is known: of an expected
+# union, the one member its fields give, defaults filling the rest.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct S { a: Int, b: Int = 2 }
+
+fn returned() -> S | Int: struct{a: 1}
+
+fn matched() -> Int:
+  const s: S | Int = struct{a: 1}
+  match s:
+    case S{b}: b
+    case _: 0
+
+fn returnedField() -> Int:
+  match returned():
+    case S{b}: b
+    case _: 0
+
+@Suite{"struct literals"}
+fn suite() -> Array<Test>: [
+  test("a struct{…} expected as a union builds the member its fields give", fn(): assertEq(matched(), 2))
+  test("a struct{…} returned as a union builds the member its fields give", fn(): assertEq(returnedField(), 2))
+]

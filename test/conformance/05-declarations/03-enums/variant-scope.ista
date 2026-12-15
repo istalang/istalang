@@ -1,0 +1,9 @@
+# A bare variant (§5.3) is a variant of an enum the module's own imports load, however indirect: it
+# is taken where its enum is expected, though the enum's name is not imported, and an unrelated
+# module of the program declaring the same variant name changes nothing.
+
+import paint from './variant-scope-colors-lib'
+import relay from './variant-scope-mid-lib'
+
+fn throughAFunctionsParameter() -> Int: paint(Red)
+fn throughAnImportOfAnImport() -> Int: relay(Red)

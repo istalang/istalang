@@ -1,0 +1,69 @@
+# `/std/package` types a manifest and a lockfile (§13.2): a `Package` holds its four required
+# fields and defaults the rest, a link's `Source.Git` defaults its `dir`, and the manifest's
+# constant is an ordinary compile-time value (§5.1). The checks the toolchain runs on a package's
+# own `/pkg/package` are tooling's, tested over projects on disk (src/packages/).
+
+import Lock, Locked, Package, Pinned, Source from '/std/package'
+import assertEq, Suite, Test, test from '/std/testing'
+
+const package = Package:
+  name: "github.com/acme/billing"
+  version: "0.3.0"
+  ista: "^0.1"
+  license: "MIT"
+  programs:
+    "main": "/pkg/main"
+  links:
+    "/lib/http-router": Source.Git(url: "github.com/owner/router", ref: "v1.4.2")
+    "/mono/shared": Source.Path(dir: "../shared")
+    "/lib/http-router:/lib/forms": Source.Symlink(path: "/lib/forms")
+
+const minimal = Package:
+  name: "github.com/acme/tool"
+  version: "1.0.0"
+  ista: "*"
+  license: "MIT"
+
+fn defaults() -> (String, Int, Int, String?, Int, Int):
+  (
+    minimal.description
+    minimal.authors.length()
+    minimal.keywords.length()
+    minimal.homepage
+    minimal.programs.size()
+    minimal.links.size()
+  )
+
+fn gitDir() -> String:
+  match package.links["/lib/http-router"]:
+    case Git(_, _, dir): dir
+    case _: "not a Git link"
+
+fn locked() -> String:
+  const lock = Lock:
+    packages:
+      "/lib/http-router": Locked:
+        name: "github.com/owner/router"
+        version: "1.4.2"
+        source: Pinned.Git(
+          url: "github.com/owner/router"
+          ref: "v1.4.2"
+          dir: ""
+          commit: "c"
+          hash: "h"
+        )
+  lock.packages["/lib/http-router"].version
+
+@Suite{"the package types"}
+fn suite() -> Array<Test>: [
+  test(
+    "default every field but the four required"
+    fn(): assertEq(defaults(), ("", 0, 0, none, 0, 0))
+  )
+  test(
+    "hold the links as written, a Git link's dir defaulting to the root"
+    fn(): assertEq(gitDir(), "")
+  )
+  test("hold a manifest's programs", fn(): assertEq(package.programs["main"], "/pkg/main"))
+  test("type a lockfile's entries", fn(): assertEq(locked(), "1.4.2"))
+]

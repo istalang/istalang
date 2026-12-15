@@ -1,0 +1,81 @@
+# A parameter its function keeps after the call writes `esc` (§6.1): a plain one kept is an error
+# offering `esc` or a `clone` (5180), also kept through a callee, never where it is returned or a
+# clone of it is kept. A function value called after the call, kept or returned writes `esc` (5182):
+# a union that may be a function alike, whatever its other members take; an async function read by
+# the value its future settles with; a function given wherever the result holds a closure, kept in a
+# handle or handed to what keeps it; never where a tuple or array holding a function is returned as
+# given, nor where only a lambda running during the call calls it.
+
+struct Line { n: Int }
+struct Order { id: Int, lines: Array<Line> = [] }
+shared struct Archive { all: Array<Order> = [], last: Array<Int> = [] }
+
+fn store(o: Order, into: Archive): into->all.push(o)
+#~^ 5180 `o: Order`
+fn storeEsc(esc o: Order, into: Archive): into->all.push(o)
+fn relay(o: Order, into: Archive): storeEsc(o, into)
+#~^ 5180 `o: Order`
+fn same(o: Order) -> Order: o
+fn copied(o: Order, into: Archive): into->all.push(clone(o))
+
+fn later(f: fn() -> Int) -> fn() -> Int: f
+#~^ 5182 `f: fn() -> Int`
+fn laterEsc(esc f: fn() -> Int) -> fn() -> Int: fn(): f() + 1
+fn now(f: fn() -> Int) -> Int: f()
+
+type Thunk<T> = inert fn() -> T
+type Check<T> = inert fn(T?) -> String?
+fn unionCaptured(n: Int | Thunk<Int>) -> Check<Int>:
+#~^ 5182 `n: Int | Thunk<Int>`
+  fn v: if n == n: none else: "x"
+fn unionCapturedEsc(esc n: Int | Thunk<Int>) -> Check<Int>:
+  fn v: if n == n: none else: "x"
+fn genericCaptured<T: Inert>(n: T | Thunk<T>) -> Check<T>:
+#~^ 5182 `n: T | Thunk<T>`
+  fn v: if n == n: none else: "x"
+fn genericCapturedEsc<T: Inert>(esc n: T | Thunk<T>) -> Check<T>:
+  fn v: if n == n: none else: "x"
+
+live async fn asyncGives(n: Int | Thunk<Int>) -> Int | Thunk<Int>: n
+#~^ 5182 `n: Int | Thunk<Int>`
+live async fn asyncGivesEsc(esc n: Int | Thunk<Int>) -> Int | Thunk<Int>: n
+
+fn readsTheValue<T: Inert>(n: T | Thunk<T>) -> T:
+  match n:
+    case Thunk<T> as f: f()
+    case v: v
+fn givesTheFunction<T: Inert>(n: T | Thunk<T>) -> Thunk<T>:
+#~^ 5182 `n: T | Thunk<T>`
+  match n:
+    case Thunk<T> as f: f
+    case v: fn(): v
+
+shared struct Box { v: Int | Thunk<Int> = 0 }
+fn keeps(esc n: Int | Thunk<Int>, b: Box): b->v = n
+fn heldPlain1(n: Int | Thunk<Int>) -> Array<Int | Thunk<Int>>: [n]
+#~^ 5182 `n: Int | Thunk<Int>`
+fn heldEsc1(esc n: Int | Thunk<Int>) -> Array<Int | Thunk<Int>>: [n]
+fn heldPlain2(n: Int | Thunk<Int>) -> (Int, Int | Thunk<Int>): (1, n)
+#~^ 5182 `n: Int | Thunk<Int>`
+fn heldEsc2(esc n: Int | Thunk<Int>) -> (Int, Int | Thunk<Int>): (1, n)
+fn heldPlain3(f: fn() -> Int) -> Array<fn() -> Int>: [f]
+#~^ 5182 `f: fn() -> Int`
+fn heldEsc3(esc f: fn() -> Int) -> Array<fn() -> Int>: [f]
+fn heldPlain4(f: fn() -> Int) -> (Int, fn() -> Int): (1, f)
+#~^ 5182 `f: fn() -> Int`
+fn heldEsc4(esc f: fn() -> Int) -> (Int, fn() -> Int): (1, f)
+fn heldPlain5(n: Int | Thunk<Int>, b: Box): b->v = n
+#~^ 5182 `n: Int | Thunk<Int>`
+fn heldEsc5(esc n: Int | Thunk<Int>, b: Box): b->v = n
+fn heldPlain6(n: Int | Thunk<Int>, b: Box): keeps(n, b)
+#~^ 5182 `n: Int | Thunk<Int>`
+fn heldEsc6(esc n: Int | Thunk<Int>, b: Box): keeps(n, b)
+
+fn tupleAsGiven(x: (Int, Thunk<Int>)) -> (Int, Thunk<Int>): x
+fn arrayAsGiven(x: Array<Thunk<Int>>) -> Array<Thunk<Int>>: x
+
+fn each(f: fn(Int) -> Int, xs: Array<Int>) -> Array<Int>: xs.map(fn x: f(x))
+fn run(body: fn(Int) -> Int) -> Int: body(1)
+fn outer(f: fn(Int) -> Int) -> Int: run(fn x: f(x))
+fn kept(f: fn(Int) -> Int) -> fn(Int) -> Int: fn x: f(x)
+#~^ 5182 `f: fn(Int) -> Int`

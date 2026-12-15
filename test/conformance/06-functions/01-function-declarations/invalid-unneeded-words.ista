@@ -1,0 +1,20 @@
+# A word its function never needs is warned of (§6.1): an `esc` parameter never kept (5183), a `mut`
+# one never changed nor handed to what changes it (5184), also of a value no summary follows. A
+# `mut` parameter changed directly, through what it is handed to or by a closure capturing it needs
+# its word.
+
+fn size(esc xs: Array<Int>) -> Int: xs.length()
+#~^ 5183 `esc xs: Array<Int>`
+fn fold<T, A>(xs: Array<T>, mut acc: A, f: fn(A, T)) -> A: { const first = acc; f(acc, xs[0]); first }
+#~^ 5184 `mut acc: A`
+fn viaLocal(mut xs: Array<Int>) -> Array<Int>: { const add = fn(): xs.push(1); add(); xs }
+fn viaResult(mut xs: Array<Int>) -> fn(): fn(): xs.push(1)
+fn sorted(mut xs: Array<Int>) -> Array<Int>: { xs.sort(); xs }
+fn grown(mut xs: Array<Int>) -> Array<Int>: { let ys = xs; ys.push(1); ys }
+fn relayed(mut xs: Array<Int>) -> Array<Int>: sorted(xs)
+struct Point { x: Int }
+fn moved(mut p: Point) -> Point: { p.x = 1; p }
+struct P { x: Int, y: Int }
+fn unchanged(mut p: P) -> P: p
+#~^ 5184 `mut p: P`
+fn changed(mut p: P) -> P: { p.x = 1; p }

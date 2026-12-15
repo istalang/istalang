@@ -1,0 +1,10 @@
+# A camelCase bare name in a pattern binds a new variable (§11.3), so one spelled as a constant in
+# scope would hide it: compared through a qualified name or a guard instead, it is an error.
+
+const limit = 5
+
+fn atLimit(n: Int) -> Bool:
+  match n:
+    case limit: true
+    #~^ 4025 `limit`
+    case _: false

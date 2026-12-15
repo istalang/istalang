@@ -71,4 +71,14 @@ fn rpcSuite() -> Array<Test>: [
     assertEq(await method.call(2), Ok(2))
     assertEq(served, [2])
   })
+  test("withdraws a call that loses a select before a server takes it", async fn(): {
+    const method = rpc.create<Int, Int>()
+    let served: Array<Int> = []
+    const winner = await select:
+      case method.call(1) as reply: "call"
+      case runtime.commit(): "commit"
+    const server = method.onMessage(fn(n: Int): { served.push(n); n })
+    assertEq((winner, await method.call(2)), ("commit", Ok(2)))
+    assertEq(served, [2])
+  })
 ]

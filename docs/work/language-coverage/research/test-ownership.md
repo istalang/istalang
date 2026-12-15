@@ -163,6 +163,7 @@ are not candidates and stay.
 | `src/compiler/variant-scope.test.ts` | 4 | ch13 |  |
 | `test/computed/key-types.test.ts` | 7 | ch10 | `keyof`, `S[K]` (§5.2) |
 | `test/computed/mapped-types.test.ts` | 6 |  | mapped struct types (§5.2) |
+| `src/compiler/checker/types/written/names/declared-values.test.ts` | 8 |  | `typeof` (§5.2); added on main after this research |
 
 ## p3c · ch 07, 16
 
