@@ -1,0 +1,21 @@
+#@ spec: §17.2
+# A module's top level holds declarations only (§5.1): a `let`, a lambda and a statement are reported
+# once each (2013), a function head without a body is malformed (2001) and so bodyless (5917), and an
+# extern takes no body (§17.2, 2019). A getter is a top-level function's form, never a local one's
+# (2014).
+
+extern fn withBody(): 1
+#~^ 2019 `1`
+fn noBody
+#~^ 5917 `noBody` #~^ 2001 ``  ``
+let x = 1
+#~^ 2013 `let x = 1`
+live fn(x): x
+#~^ 2013 `live fn(x): x`
+M fn(y): y
+#~^ 2013 `M`
+M fn z: z
+#~^ 2013 `M`
+fn local():
+  fn get g(self: Int) -> Int: 1
+  #~^ 2014 `fn get g(self: Int) -> Int: 1`

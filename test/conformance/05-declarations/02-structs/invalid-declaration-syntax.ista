@@ -1,0 +1,15 @@
+#@ spec: §5.1
+# A default stands only on a declared struct's field or a variant's (§5.1, §5.2): one on an anonymous
+# struct type's field or a trait's is reported once (2024). Getters stand on a module's top-level
+# function or a requirement, never an extern or a static function (2081).
+
+struct S { data: { n: Int = 1 } }
+#~^ 2024 `1`
+trait T { n: Int = 1 }
+#~^ 2024 `1`
+
+extern fn get size(self: Int) -> Int
+#~^ 2081 `get`
+fn get Box.size(self: Box) -> Int: 1
+#~^ 2081 `get`
+struct Box

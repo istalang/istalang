@@ -1,0 +1,6 @@
+# An extern struct's body (§17.2) declares no field, the host having fields of its own (2060).
+
+extern struct Zone:
+  name: String
+  #~^ 2060 `name: String`
+  type Mode = Live

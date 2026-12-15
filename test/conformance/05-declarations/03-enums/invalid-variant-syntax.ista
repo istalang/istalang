@@ -1,0 +1,11 @@
+# A variant declares its fields in parentheses (§5.3): braces, with defaults, annotations and a rest
+# among them or none, are refused once each (2043).
+
+import JsonName from '/std/json'
+
+enum E { V { a: Int, b: String = "x" @JsonName{"bee"} } }
+#~^ 2043 `{ a: Int, b: String = "x" @JsonName{"bee"} }`
+enum F { V { a: Int, ...b: Array<Int> } }
+#~^ 2043 `{ a: Int, ...b: Array<Int> }`
+enum G { V {} }
+#~^ 2043 `{}`

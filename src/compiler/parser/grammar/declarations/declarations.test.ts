@@ -1,12 +1,11 @@
 /**
- * Declaration grammar (§5.1): imports, structs (indented, braced, bare, with the indented field
- * sugar, shared or not), enums, traits, type aliases, every extern form, static functions, type
- * parameters with constraints and defaults, and the top-level-only rule for statements.
+ * The trees the declaration grammar (§5.1) parses to: imports, structs (indented, braced, bare, with
+ * the indented field sugar, shared or not), enums, traits, type aliases, every extern form, static
+ * functions, type parameters with constraints and defaults. What a malformed declaration reports is
+ * a conformance test (test/conformance/05-declarations/, 07-…/01-variables/, 13-…/01-modules/, …).
  */
 
 import { describe, expect, it } from 'vitest';
-import { reportedOnce } from '../../../../foundation/diagnostics/diagnostic.test-kit.ts';
-import { parserDiagnostics } from '../../diagnostics.ts';
 import {
   bodyOf,
   condition,
@@ -21,12 +20,9 @@ import {
   named,
   parseAs,
   part,
-  reported,
   restField,
   typeBinder,
 } from '../../parse.test-kit.ts';
-
-const { expected, topLevelStatement, externWithBody } = parserDiagnostics;
 
 const string = named('String');
 
@@ -55,16 +51,6 @@ describe('imports', () => {
     ],
   ])('parses %s', (text, tree) => {
     expect(dumpClean('module', text)).toBe(moduleOf(tree));
-  });
-
-  it.each([
-    ['import a from m', 'm'],
-    ['import a', ''],
-    ["import from '/std/time'", 'from'],
-    ["import a, from '/std/time'", 'from'],
-    ["import in from '/std/time'", 'in'],
-  ])('reports a malformed import once: %s', (text, spanText) => {
-    expect(reported('module', text)).toEqual(reportedOnce(expected.code, spanText));
   });
 
   it.each([
@@ -163,34 +149,15 @@ describe('type declarations', () => {
   });
 
   it.each([
-    ['struct S { data: { n: Int = 1 } }', '1'],
-    ['trait T { n: Int = 1 }', '1'],
-  ])('reports a default outside a declaration once: %s', (text, spanText) => {
-    expect(reported('module', text)).toEqual(
-      reportedOnce(parserDiagnostics.misplacedFieldDefault.code, spanText),
-    );
-  });
-
-  it.each([
     [
       'enum E { V { a: Int, b: String = "x" @JsonName{"bee"} } }',
       'V(a: Int, b: String = "x" @JsonName{"bee"})',
     ],
     ['enum E { V { a: Int, ...b: Array<Int> } }', 'V(a: Int, ...b: Array<Int>)'],
     ['enum E { V {} }', 'write V '],
-  ])("refuses a variant's fields in braces once, naming what to write: %s", (text, corrected) => {
-    const { diagnostics } = parseAs('module', text);
-    expect(diagnostics.map((diagnostic) => diagnostic.code)).toEqual([
-      parserDiagnostics.bracedVariant.code,
-    ]);
-    expect(diagnostics[0]?.message).toContain(corrected);
-  });
-
-  it("reads a variant's field type on its line, never as an indented block of fields", () => {
-    expect(reported('module', 'enum E:\n  V(a:\n  B').codes).toEqual([
-      expected.code,
-      parserDiagnostics.unclosedBracket.code,
-    ]);
+  ])("names what to write for a variant's fields in braces: %s", (text, corrected) => {
+    const [diagnostic] = parseAs('module', text).diagnostics;
+    expect(diagnostic?.message).toContain(corrected);
   });
 
   it('reads `shared` as a name where no `struct` follows it', () => {
@@ -232,17 +199,6 @@ describe('externs and functions', () => {
   ])('parses %s', (text, tree) => {
     expect(dumpClean('module', text)).toBe(moduleOf(tree));
   });
-
-  it.each([
-    ['extern fn f(): 1', externWithBody, '1'],
-    ['fn f', expected, ''],
-    ['let x = 1', topLevelStatement, 'let x = 1'],
-    ['live fn(x): x', topLevelStatement, 'live fn(x): x'],
-    ['M fn(x): x', topLevelStatement, 'M'],
-    ['M fn x: x', topLevelStatement, 'M'],
-  ])('reports %s once', (text, diagnostic, spanText) => {
-    expect(reported('module', text)).toEqual(reportedOnce(diagnostic.code, spanText));
-  });
 });
 
 describe('getters (§5.2)', () => {
@@ -257,18 +213,6 @@ describe('getters (§5.2)', () => {
     ['trait T:\n  fn get size(self: Self) -> Int', '(FunctionDeclaration isGetter _ size '],
   ])('reads %s', (text, tree) => {
     expect(dumpClean('module', text)).toContain(tree);
-  });
-
-  it.each([
-    ['extern fn get size(self: Int) -> Int', parserDiagnostics.misplacedGetter, 'get'],
-    ['fn get Box.size(self: Box) -> Int: 1', parserDiagnostics.misplacedGetter, 'get'],
-    [
-      'fn f():\n  fn get g(self: Int) -> Int: 1',
-      parserDiagnostics.declarationInBlock,
-      'fn get g(self: Int) -> Int: 1',
-    ],
-  ])('reports a getter in %s once', (text, diagnostic, spanText) => {
-    expect(reported('module', text)).toEqual(reportedOnce(diagnostic.code, spanText));
   });
 });
 
@@ -312,14 +256,6 @@ describe('member-bounded associated types (§8.2)', () => {
   });
 });
 
-describe('extern struct bodies (§17.2)', () => {
-  it('reports a field, the host having fields of its own', () => {
-    expect(reported('module', 'extern struct Zone:\n  name: String\n  type Mode = Live')).toEqual(
-      reportedOnce(parserDiagnostics.externStructField.code, 'name: String'),
-    );
-  });
-});
-
 describe('variance words', () => {
   it('reads `gives` and `takes` before a name or a pack', () => {
     expect(dumpClean('module', 'extern struct F<gives T, takes U, gives ...A>')).toContain(
@@ -329,12 +265,6 @@ describe('variance words', () => {
 
   it('reads a parameter named `gives` as a name', () => {
     expect(dumpClean('module', 'struct S<gives>')).toContain(`[${typeBinder('gives')}]`);
-  });
-
-  it('reports two variance words once, over both', () => {
-    expect(reported('module', 'struct S<gives takes T>')).toEqual(
-      reportedOnce(parserDiagnostics.twoVariances.code, 'gives takes'),
-    );
   });
 });
 
@@ -352,26 +282,5 @@ describe('context constants (proposal 9)', () => {
     ['ista const count: Int = 0', `(ContextConstantDeclaration count ${int} 0)`],
   ])('parses %s', (text, tree) => {
     expect(dumpClean('module', text)).toContain(tree);
-  });
-
-  it('reports a head of a top-level const whose kind is live, once', () => {
-    expect(reported('module', 'live const count = 0')).toEqual(
-      reportedOnce(parserDiagnostics.contextConstantWord.code, 'live const'),
-    );
-  });
-
-  it('reports a modifier a context constant takes none of as any head does', () => {
-    expect(reported('module', 'extern ista const count = 0')).toEqual(
-      reportedOnce(parserDiagnostics.misplacedModifier.code, 'extern'),
-    );
-    expect(reported('module', 'ista ista const count = 0')).toEqual(
-      reportedOnce(parserDiagnostics.repeatedModifier.code, 'ista'),
-    );
-  });
-
-  it('allows one only at the top level', () => {
-    expect(reported('module', 'fn f():\n  ista const count = 0')).toEqual(
-      reportedOnce(parserDiagnostics.declarationInBlock.code, 'ista const count = 0'),
-    );
   });
 });
