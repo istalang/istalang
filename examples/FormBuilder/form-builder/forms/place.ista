@@ -43,7 +43,7 @@ struct View:
 # (`Encodable`), never a function, so a test tells the two apart.
 type Expr<T: Encodable> = T | Thunk<T>
 
-fn toFn<T: Encodable>(self: Expr<T>) -> Thunk<T>:
+fn toFn<T: Encodable>(esc self: Expr<T>) -> Thunk<T>:
   match self:
     case Thunk<T> as f: f
     case v: fn(): v

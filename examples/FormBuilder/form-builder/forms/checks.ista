@@ -63,7 +63,7 @@ fn format(f: Format) -> Check<String>:
       }
   }
 
-fn min<T: Comparable & Inert & Encodable>(n: Expr<T>) -> Check<T>:
+fn min<T: Comparable & Inert & Encodable>(esc n: Expr<T>) -> Check<T>:
   fn v: {
     match v:
       case None: none
@@ -71,7 +71,7 @@ fn min<T: Comparable & Inert & Encodable>(n: Expr<T>) -> Check<T>:
         if val < n.toValue(): "Too small" else: none
   }
 
-fn max<T: Comparable & Inert & Encodable>(n: Expr<T>) -> Check<T>:
+fn max<T: Comparable & Inert & Encodable>(esc n: Expr<T>) -> Check<T>:
   fn v: {
     match v:
       case None: none

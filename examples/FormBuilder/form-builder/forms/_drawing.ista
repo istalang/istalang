@@ -22,7 +22,7 @@ fn orNone<X>(f: Thunk<X>?) -> X?:
 # says neither. A default of `none` is no default.
 fn derivation<T: Encodable>(
   esc computed: Thunk<T?>?
-  initial: Expr<T?>
+  esc initial: Expr<T?>
 ) -> Derivation<T>?:
   match computed:
     case None: {

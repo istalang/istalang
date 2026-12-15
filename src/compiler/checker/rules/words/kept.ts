@@ -54,10 +54,15 @@ function isDeeperPart(input: Input, whole: Input): boolean {
   return input.kind === 'path' && (sameInput(input.of, whole) || isDeeperPart(input.of, whole));
 }
 
-/** Whether what `summary`'s call gives holds parameter `index`'s value (the banner). */
-export function givesParameter(summary: Summary, index: number): boolean {
+/**
+ * Whether what `summary`'s call gives holds parameter `index`'s value (the banner): reaches it, as a
+ * closure capturing it does, or is it, where what it gives holds a function (`givesFunction`); a value narrowed to
+ * its other members and given (`case v: v` after a function's case) is no function given.
+ */
+export function givesParameter(summary: Summary, index: number, givesFunction: boolean): boolean {
   return [...summary.result.relations, ...summary.gives.relations].some(
     ({ input, relation }) =>
-      (relation === 'aliases' || relation === 'reaches') && isOwnPartOf(input, index),
+      (relation === 'reaches' || (relation === 'aliases' && givesFunction)) &&
+      isOwnPartOf(input, index),
   );
 }
