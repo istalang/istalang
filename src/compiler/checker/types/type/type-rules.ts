@@ -101,6 +101,12 @@ export interface TypeRules {
    */
   readonly meets: (type: Type, target: AnyType) => Answer;
   /**
+   * Whether a value of `type` meets `condition` (§8.1) as a call's type argument must, its whole
+   * condition judged (relations, shapes, traits), reporting nothing; not yet while that depends on
+   * a type not known yet.
+   */
+  readonly meetsCondition: (type: Type, condition: Condition) => Answer;
+  /**
    * What awaiting a value of `type` gives, where it is a future (§6.4), the program's `Future`
    * known by its entity; undefined for any other type. A future of `Never` is one of every value
    * (Rule 14.6).
