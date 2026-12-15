@@ -155,7 +155,7 @@ export function emitProgram(
 export function emittedFunction(
   definition: Definition,
   index: number,
-  naming: RegisterNaming = 'indexed',
+  naming: RegisterNaming,
 ): EmittedEntry | undefined {
   const { functions, types, constants, dictionaries } = definition;
   const entry = functions[index];

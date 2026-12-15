@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { codeEntry } from '../../definition/definition.test-kit.ts';
 import type { Instruction } from '../../definition/instructions/instruction.ts';
 import type { CodeFunction } from '../../definition/tables/functions.ts';
-import { registerNamesOf } from './names.ts';
+import { type RegisterSpelling, registerNamesOf } from './names.ts';
 
 const bool = { type: { kind: 'primitive', name: 'Bool' }, borrowed: false } as const;
 
@@ -30,7 +30,7 @@ const chain = entryOf(4, [
 
 /** The name of each of `code`'s registers, by index, as a release build spells them. */
 const shared = (code: CodeFunction, unwound: readonly number[] = []) => {
-  const nameOf = registerNamesOf(code, 'shared', { onFrames: false, unwound });
+  const { nameOf } = registerNamesOf(code, 'shared', { onFrames: false, unwound });
   return code.registers.map((_, each) => nameOf(each));
 };
 
@@ -60,14 +60,41 @@ describe('the names a release build gives registers', () => {
     expect(names[0]).not.toBe(names[1]);
   });
 
+  it("gives a slot read's pass counter a name of its own while the slot reads it", () => {
+    const names = shared(
+      entryOf(3, [
+        { kind: 'constant', dst: 0, constant: 0 },
+        { kind: 'constant', dst: 1, constant: 0 },
+        { kind: 'blankStruct', dst: 2, type: { kind: 'slot', slot: 0, pass: 0 } },
+        { kind: 'return', value: 1, releasing: [] },
+      ]),
+    );
+    expect(names[0]).not.toBe(names[1]);
+  });
+
   it("shares a catch's registers' names only among them", () => {
     const names = shared(chain, [1, 3]);
     expect(names[1]).toBe(names[3]);
     expect([names[0], names[2]]).not.toContain(names[1]);
   });
 
+  it('keeps a register live across a loop apart from every one the loop writes', () => {
+    const names = shared(
+      entryOf(3, [
+        { kind: 'constant', dst: 0, constant: 0 },
+        { kind: 'constant', dst: 1, constant: 0 },
+        { kind: 'branch', condition: 1, whenTrue: 3, whenFalse: 5 },
+        { kind: 'not', dst: 2, src: 1 },
+        { kind: 'jump', target: 1 },
+        { kind: 'return', value: 0, releasing: [] },
+      ]),
+    );
+    expect(names[0]).not.toBe(names[1]);
+    expect(names[0]).not.toBe(names[2]);
+  });
+
   it('names each register by its index in a debug build, and on a frame record', () => {
-    const namesOf = (nameOf: (register: number) => string) => [0, 1, 2, 3].map(nameOf);
+    const namesOf = ({ nameOf }: RegisterSpelling) => [0, 1, 2, 3].map(nameOf);
     const indexed = ['r0', 'r1', 'r2', 'r3'];
     expect(namesOf(registerNamesOf(chain, 'indexed', { onFrames: false, unwound: [] }))).toEqual(
       indexed,

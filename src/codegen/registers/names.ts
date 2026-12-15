@@ -44,9 +44,9 @@ export function registerNamesOf(
   code: CodeFunction,
   naming: RegisterNaming,
   { onFrames, unwound }: { readonly onFrames: boolean; readonly unwound: readonly Register[] },
-): RegisterSpelling['nameOf'] {
+): RegisterSpelling {
   if (naming === 'indexed' || onFrames) {
-    return register;
+    return { nameOf: register };
   }
   const neighbours = interferenceOf(code);
   const caught = new Set(unwound);
@@ -73,7 +73,10 @@ export function registerNamesOf(
       colors[each] = free;
     }
   });
-  return (each) => register(colors[each] ?? unreachable(`Register ${String(each)} is undeclared.`));
+  return {
+    nameOf: (each) =>
+      register(colors[each] ?? unreachable(`Register ${String(each)} is undeclared.`)),
+  };
 }
 
 /** Which registers of `code` interfere with each (the banner), by index. */
