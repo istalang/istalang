@@ -3,8 +3,10 @@
  * JSON and `Set` takes JSON, so a typed text is encoded by its kind: `10115` is a number only in a
  * number field.
  *
- * - A text that holds no value of the kind (an empty or half-typed number) encodes to nothing: the
- *   input keeps it as a draft, and the field keeps its last value.
+ * - An emptied input sets `null`, whatever its kind: the field is unanswered again, so an optional
+ *   field can be cleared and a required one says so.
+ * - A text that holds no value of the kind (a half-typed number) encodes to nothing: the input keeps
+ *   it as a draft, and the field keeps its last value.
  * - A number is encoded from the value it reads as, never from its text, which a number input lets
  *   hold what JSON doesn't (`.5`, `007`). An integer goes through `BigInt`, as an Int crosses as
  *   one, so its digits survive past 2^53; a number's JSON is shown as written, for the same reason.
@@ -80,9 +82,9 @@ export function textOf(kind: ValueKind, json: string | null): string {
   return json === null ? '' : kinds[kind._type].text(json);
 }
 
-/** The JSON `text` sets on a field of `kind`, or `undefined` when it holds no value. */
+/** The JSON `text` sets on a field of `kind`: `null` when emptied, `undefined` while it holds no value. */
 export function jsonOf(kind: ValueKind, text: string): string | undefined {
-  return kinds[kind._type].json(text);
+  return text === '' ? 'null' : kinds[kind._type].json(text);
 }
 
 /** `at` as a `datetime-local` input's value, in local time. */

@@ -5,21 +5,21 @@
 # a group's read field by field, so every read is tracked. forms/ does the rest.
 # Expressions are pasted from the schema verbatim.
 
-import * as checks from '../../../form-builder/forms/checks'
-import Graph from '../../../form-builder/computed/computed'
-import Form, Problems, User from '../../../form-builder/forms/form'
+import * as checks from '/pkg/form-builder/forms/checks'
+import Graph from '/pkg/form-builder/computed/computed'
+import Form, Problems, User from '/pkg/form-builder/forms/form'
 import (
   Date, DateTime, Dynamic, Field, FileId, Group, Hidden, List
   Local, Variant
-) from '../../../form-builder/forms/model'
+) from '/pkg/form-builder/forms/model'
 import (
   FieldWidget, Gap, LabelStyle, LayoutWidget, Orientation
   ParentUi, RepeatWidget, ValueKind, VariantWidget
-) from '../../../form-builder/forms/tree'
+) from '/pkg/form-builder/forms/tree'
 import (
   CaseView, Choice, DynamicView, FieldView, Item, LayoutView
   Options, Place, Recompute, RepeatView, VariantView, View
-) from '../../../form-builder/forms/views'
+) from '/pkg/form-builder/forms/views'
 import * as approvals from '../../sources/approvals'
 import * as geo from '../../sources/geo'
 import * as contactCard from './catalog/contact-card-v1'
@@ -63,7 +63,7 @@ fn addressView(at: Place, m: AddressModel, ctx: AddressCtx, k: String) -> View:
         widget: fn(): FieldWidget.Input(none)
         kind: ValueKind.Text
         label: fn(): "Street"
-        checks: [checks.required(fn(): true), checks.maxLength(fn(): 120)]
+        checks: [checks.maxLength(fn(): 120)]
       }.build(at)
       fn at: LayoutView{
         key: `${k}/n3`
@@ -76,7 +76,7 @@ fn addressView(at: Place, m: AddressModel, ctx: AddressCtx, k: String) -> View:
             widget: fn(): FieldWidget.Input(none)
             kind: ValueKind.Text
             label: fn(): "ZIP"
-            checks: [checks.answered(), checks.pattern(fn(): logic.zipPattern(ctx.params.country))]
+            checks: [checks.pattern(fn(): logic.zipPattern(ctx.params.country))]
           }.build(at)
           fn at: FieldView{
             key: `${k}/n5`
@@ -85,7 +85,6 @@ fn addressView(at: Place, m: AddressModel, ctx: AddressCtx, k: String) -> View:
             widget: fn(): FieldWidget.Input(none)
             kind: ValueKind.Text
             label: fn(): "City"
-            checks: [checks.answered()]
           }.build(at)
         ]
       }.build(at)
@@ -127,7 +126,6 @@ fn categoryView(at: Place, m: CategoryModel, ctx: CategoryCtx, k: String) -> Vie
         widget: fn(): FieldWidget.Input(none)
         kind: ValueKind.Text
         label: fn(): "Category"
-        checks: [checks.answered()]
       }.build(at)
       fn at: RepeatView{
         key: `${k}/n3`
@@ -163,7 +161,7 @@ struct SupplierModel:
     name: Field<String>
     vatId: Field<String>
     email: Field<String>
-    description: Field<String>
+    description: Field<String?>
     size: Field<"small" | "medium" | "large">
     legalForm: Field<"llc" | "plc" | "sole">
     capital: Hidden<Field<Float>>
@@ -187,7 +185,7 @@ struct SupplierModel:
   extraForm: Field<formsCatalog.Entry>
   extra: Hidden<Dynamic>
   score: Field<Int>
-  notes: Field<String>
+  notes: Field<String?>
   agree: Field<Bool>
 
 type SupplierPricesRegionsRow = Field<String>
@@ -205,7 +203,7 @@ type SupplierContactsRow = Group<{
 }>
 type SupplierCertificationsRow = Field<"iso9001" | "iso14001">
 type SupplierCategoriesRow = Group<CategoryModel>
-type SupplierHistoryRow = Group<{ note: Field<String> }>
+type SupplierHistoryRow = Group<{ note: Field<String?> }>
 type SupplierPaymentCases = {
   card: Group<{ holder: Field<String>, last4: Field<String> }>
   wire: Group<{ deposit: Group<{ amount: Field<Float>, currency: Field<"EUR" | "USD"> }> }>
@@ -256,11 +254,7 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
                     kind: ValueKind.Text
                     label: fn(): "Name"
                     help: fn(): "As registered"
-                    checks: [
-                      checks.required(fn(): true)
-                      checks.minLength(fn(): 2)
-                      checks.maxLength(fn(): 100)
-                    ]
+                    checks: [checks.minLength(fn(): 2), checks.maxLength(fn(): 100)]
                   }.build(at)
                   fn at: FieldView{
                     key: "n7"
@@ -269,7 +263,7 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
                     widget: fn(): FieldWidget.Input(none)
                     kind: ValueKind.Text
                     label: fn(): "VAT ID"
-                    checks: [checks.answered(), checks.pattern(fn(): "^[A-Z]{2}[0-9]{6,12}$")]
+                    checks: [checks.pattern(fn(): "^[A-Z]{2}[0-9]{6,12}$")]
                   }.build(at)
                 ]
               }.build(at)
@@ -279,7 +273,7 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
                 widget: fn(): FieldWidget.Input(none)
                 kind: ValueKind.Text
                 label: fn(): "Email"
-                checks: [checks.answered(), checks.format(checks.Format.Email)]
+                checks: [checks.format(checks.Format.Email)]
               }.build(at)
               fn at: FieldView{
                 key: "n9"
@@ -288,7 +282,6 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
                 kind: ValueKind.Text
                 label: fn(): "Confirm email"
                 checks: [
-                  checks.answered()
                   checks.rule(
                     fn(): data.confirmEmail == data.company.email
                     fn(): `The emails differ`
@@ -303,7 +296,6 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
                 )
                 kind: ValueKind.Text
                 label: fn(): "Description"
-                default: fn(): ""
                 checks: [checks.maxLength(fn(): 2000)]
               }.build(at)
               fn at: FieldView{
@@ -330,7 +322,6 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
                 widget: fn(): FieldWidget.Radio(Orientation.Horizontal)
                 kind: ValueKind.Text
                 label: fn(): "Legal form"
-                checks: [checks.answered()]
                 options: Options.Items([
                   Item{value: "llc", label: fn(): "LLC"}
                   Item{value: "plc", label: fn(): "PLC"}
@@ -345,7 +336,7 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
                 widget: fn(): FieldWidget.Input(none)
                 kind: ValueKind.Number
                 label: fn(): "Share capital"
-                checks: [checks.answered(), checks.min(fn(): 0.0), checks.multipleOf(fn(): 1000.0)]
+                checks: [checks.min(fn(): 0.0), checks.multipleOf(fn(): 1000.0)]
               }.build(at)
               fn at: FieldView{
                 key: "n14"
@@ -354,7 +345,6 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
                 kind: ValueKind.Integer
                 label: fn(): "Employees"
                 checks: [
-                  checks.answered()
                   checks.min(fn(): 1)
                   checks.max(
                     fn(): if data.company.size == "small": 50
@@ -379,11 +369,7 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
                 widget: fn(): FieldWidget.Datepicker
                 kind: ValueKind.Date
                 label: fn(): "Founded"
-                checks: [
-                  checks.answered()
-                  checks.min(fn(): "1800-01-01")
-                  checks.max(fn(): ctx.user.today)
-                ]
+                checks: [checks.min(fn(): "1800-01-01"), checks.max(fn(): ctx.user.today)]
               }.build(at)
               fn at: FieldView{
                 key: "n16"
@@ -391,11 +377,7 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
                 widget: fn(): FieldWidget.Upload(true)
                 kind: ValueKind.File
                 label: fn(): "Logo"
-                checks: [
-                  checks.answered()
-                  checks.accept(["image/png", "image/svg+xml"])
-                  checks.maxBytes(1048576)
-                ]
+                checks: [checks.accept(["image/png", "image/svg+xml"]), checks.maxBytes(1048576)]
               }.build(at)
               fn at: FieldView{
                 key: "n17"
@@ -403,7 +385,6 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
                 widget: fn(): FieldWidget.Select(none)
                 kind: ValueKind.Text
                 label: fn(): "Country"
-                checks: [checks.answered()]
                 options: Options.Rows(
                   from: fn(): [
                     for row in geo.countries(ctx.params.region): Choice{
@@ -435,7 +416,6 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
                 widget: fn(): FieldWidget.Select(none)
                 kind: ValueKind.Text
                 label: fn(): "Main city"
-                checks: [checks.answered()]
                 options: Options.Rows(
                   from: fn(): [
                     for row in geo.cities(data.company.country ?? ""): Choice{
@@ -456,7 +436,6 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
             widget: fn(): FieldWidget.Autocomplete("Type a name")
             kind: ValueKind.Text
             label: fn(): "Account manager"
-            checks: [checks.answered()]
             options: Options.Search(
               from: fn search: {
                 const ctx =
@@ -533,7 +512,7 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
                     widget: fn(): FieldWidget.Input(none)
                     kind: ValueKind.Number
                     label: fn(): "Price"
-                    checks: [checks.answered(), checks.min(fn(): 0.0)]
+                    checks: [checks.min(fn(): 0.0)]
                   }.build(at)
                   fn at: RepeatView{
                     key: `n28@${row1}`
@@ -548,7 +527,6 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
                       widget: fn(): FieldWidget.Choice
                       kind: ValueKind.Text
                       label: fn(): "Region"
-                      checks: [checks.answered()]
                       options: Options.Rows(
                         from: fn(): [
                           for row in geo.regions(): Choice{
@@ -597,7 +575,6 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
                     widget: fn(): FieldWidget.Input(none)
                     kind: ValueKind.Text
                     label: fn(): "Name"
-                    checks: [checks.answered()]
                   }.build(at)
                   fn at: FieldView{
                     key: `n33@${row1}`
@@ -606,7 +583,7 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
                     widget: fn(): FieldWidget.Input(none)
                     kind: ValueKind.Text
                     label: fn(): "Email"
-                    checks: [checks.answered(), checks.format(checks.Format.Email)]
+                    checks: [checks.format(checks.Format.Email)]
                   }.build(at)
                   fn at: FieldView{
                     key: `n34@${row1}`
@@ -643,7 +620,6 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
               widget: fn(): FieldWidget.Choice
               kind: ValueKind.Text
               label: fn(): "Certification"
-              checks: [checks.answered()]
               options: Options.Items([
                 Item{value: "iso9001", label: fn(): "ISO 9001"}
                 Item{value: "iso14001", label: fn(): "ISO 14001"}
@@ -698,7 +674,6 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
             widget: fn(): FieldWidget.Segmented
             kind: ValueKind.Text
             label: fn(): "Method"
-            checks: [checks.answered()]
             options: Options.Items([
               Item{value: "card", label: fn(): "Card"}
               Item{value: "wire", label: fn(): "Wire"}
@@ -730,7 +705,6 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
                         widget: fn(): FieldWidget.Input(none)
                         kind: ValueKind.Text
                         label: fn(): "Card holder"
-                        checks: [checks.answered()]
                       }.build(at)
                       fn at: FieldView{
                         key: "n47"
@@ -738,7 +712,7 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
                         widget: fn(): FieldWidget.Input(none)
                         kind: ValueKind.Text
                         label: fn(): "Last 4 digits"
-                        checks: [checks.answered(), checks.pattern(fn(): "^[0-9]{4}$")]
+                        checks: [checks.pattern(fn(): "^[0-9]{4}$")]
                       }.build(at)
                     ]
                   }.build(at)
@@ -759,7 +733,7 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
                         widget: fn(): FieldWidget.Raw
                         kind: ValueKind.Number
                         label: fn(): "Amount"
-                        checks: [checks.answered(), checks.min(fn(): 0.0)]
+                        checks: [checks.min(fn(): 0.0)]
                       }.build(at)
                       fn at: FieldView{
                         key: "n50"
@@ -767,7 +741,6 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
                         widget: fn(): FieldWidget.Choice
                         kind: ValueKind.Text
                         label: fn(): "Currency"
-                        checks: [checks.answered()]
                         options: Options.Items([
                           Item{value: "EUR", label: fn(): "€"}
                           Item{value: "USD", label: fn(): "$"}
@@ -811,7 +784,6 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
                     widget: fn(): FieldWidget.Select(none)
                     kind: ValueKind.Text
                     label: fn(): "Time window"
-                    checks: [checks.answered()]
                     options: Options.Items([
                       Item{value: "am", label: fn(): "Morning"}
                       Item{value: "pm", label: fn(): "Afternoon"}
@@ -829,7 +801,6 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
                     widget: fn(): FieldWidget.Datepicker
                     kind: ValueKind.Datetime
                     label: fn(): "Deliver at"
-                    checks: [checks.answered()]
                   }.build(at)
                 }
               }
@@ -841,7 +812,6 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
             widget: fn(): FieldWidget.Select(none)
             kind: ValueKind.Text
             label: fn(): "Additional questionnaire"
-            checks: [checks.answered()]
             options: Options.Rows(
               from: fn(): [
                 for row in formsCatalog.list(ctx.params.region): Choice{
@@ -904,10 +874,7 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
             widget: fn(): FieldWidget.Checkbox
             kind: ValueKind.Boolean
             label: fn(): "I accept the terms"
-            checks: [
-              checks.answered()
-              checks.rule(fn(): data.agree == true, fn(): `Please accept the terms`)
-            ]
+            checks: [checks.rule(fn(): data.agree == true, fn(): `Please accept the terms`)]
           }.build(at)
           fn at: LayoutView{
             key: "n63"

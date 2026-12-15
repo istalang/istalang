@@ -34,7 +34,6 @@ fn _view(at: Place, m: Model) -> View:
         widget: fn(): FieldWidget.Datepicker
         kind: ValueKind.Date
         label: "From"
-        checks: [checks.answered()]
       }.build(at)
       fn at: FieldView{
         key: "days"
@@ -42,7 +41,7 @@ fn _view(at: Place, m: Model) -> View:
         widget: fn(): FieldWidget.Input(none)
         kind: ValueKind.Integer
         label: "Days"
-        checks: [checks.answered(), checks.min(fn(): 1)]
+        checks: [checks.min(fn(): 1)]
       }.build(at)
       fn at: FieldView{
         key: "reason"
@@ -50,7 +49,6 @@ fn _view(at: Place, m: Model) -> View:
         widget: fn(): FieldWidget.Textarea(3)
         kind: ValueKind.Text
         label: "Reason"
-        checks: [checks.answered()]
       }.build(at)
     ]
   }.build(at)

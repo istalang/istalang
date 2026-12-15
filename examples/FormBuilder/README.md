@@ -3,8 +3,8 @@ description: layout and scripts of the FormBuilder example — read before addin
 owner: tech-lead
 status: active
 applies_to: examples/FormBuilder
-last_verified: 2026-12-13
-last_updated: 2026-12-13
+last_verified: 2026-12-15
+last_updated: 2026-12-15
 tags: [form-builder, example]
 ---
 
@@ -29,8 +29,9 @@ One Node package and one Istalang package (`package.ista`, so `/pkg/` is this fo
   - `sources/`: the sources both forms import, and their mocks, which the app and the demos'
     hosts share.
 
-A form's generated module sits beside its JSON, and the generator derives its imports of the
-library from that place. Host extern keys follow module paths (`/pkg/form-builder/forms/form.show(…)`).
+A form's generated module sits beside its JSON, and imports the library by module path: under
+`/pkg/form-builder` here, or under the mount a package gives it (`generate.ts <form>.json --library
+/lib/forms`). Host extern keys follow module paths (`/pkg/form-builder/forms/form.show(…)`).
 
 ## Scripts
 

@@ -2,11 +2,10 @@
 # gives a local def: a model, made from its type on its mount's graph, and a view built at its
 # mount's place.
 
-import * as checks from '../../../../form-builder/forms/checks'
-import User from '../../../../form-builder/forms/form'
-import Field from '../../../../form-builder/forms/model'
-import FieldWidget, LayoutWidget, ValueKind from '../../../../form-builder/forms/tree'
-import FieldView, LayoutView, Place, View from '../../../../form-builder/forms/views'
+import User from '/pkg/form-builder/forms/form'
+import Field from '/pkg/form-builder/forms/model'
+import FieldWidget, LayoutWidget, ValueKind from '/pkg/form-builder/forms/tree'
+import FieldView, LayoutView, Place, View from '/pkg/form-builder/forms/views'
 
 struct Params { name: String }
 
@@ -33,7 +32,6 @@ fn view(at: Place, m: Model, ctx: Ctx, k: String) -> View:
         widget: fn(): FieldWidget.Input(none)
         kind: ValueKind.Text
         label: fn(): "Phone"
-        checks: [checks.answered()]
       }.build(at)
     ]
   }.build(at)

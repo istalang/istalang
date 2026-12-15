@@ -3,8 +3,8 @@ description: specification and Istalang implementation design of the schema-base
 owner: tech-lead
 status: active
 applies_to: examples/FormBuilder
-last_verified: 2026-11-15
-last_updated: 2026-12-12
+last_verified: 2026-12-15
+last_updated: 2026-12-15
 tags: [form-builder, specification, istalang]
 ---
 
@@ -161,13 +161,16 @@ Sources are simple extern functions the host implements: the browser's by asking
 
 **Field types:** `text`, `number`, `integer`, `boolean`, `date`, `datetime`, `file`.
 
-**Presence and `required` are different.**
-- **Every stored field must be answered** unless it has a default (or is computed).
+**`required` is presence, on every field type.**
+- **A field must be answered** by default. `required: false` makes it optional: its type is `T?` (`Field<String?>`), and unanswered it reads `none`. `required: { expr }` makes it optional and requires it while the expression holds.
+- **An empty text is no answer**, and an emptied input sends `null`, whatever its kind, so a number or date can be cleared.
+- **A field's own read is the one home of presence:** its view shows "Required" whenever the model would refuse the value, so a refusal always names the field to fix. A default or computed value giving none is unanswered too.
+- **On a repeat, `required` means at least one row.** A repeat is never unanswered, so it isn't required by default.
 - **A value is always in the output** unless a `when` can hide it; then its key is optional.
-- **`required` means non-empty:** text not `""`, an array at least one item. It exists only on text and arrays.
 - **Booleans:** whether "unanswered" can be shown (a three-state toggle) is the widget's concern.
 
 **Constraints per type:**
+- every field: `required`;
 - text: `minLength`, `maxLength`, `pattern`, `format` (`email`, `uri`, `uuid`);
 - numbers: `min`, `max`, `multipleOf`;
 - dates: `min`, `max`;
@@ -285,7 +288,7 @@ For the form and for each local def `d`, the generator emits:
 | The view, built at a place | `fn orderView(at: Place, m: OrderModel, ctx: OrderCtx) -> View`; for a def, `fn addressView(at, m, ctx, k: String)`, with `k` prefixing its keys |
 | For the form only, its opening and entry points | `fn openOrder(params, user) -> Form<OrderModel>`, making its model from its type; `live async fn orderForm(params, user)`, giving the value to submit, and `live fn validateOrder(params, user, value)` |
 
-It also emits the `imports` (of the runtime, only what it uses), an import per catalog form (`import * as contactCard from './catalog/contact-card-v1'`, the major version in its name; a catalog form is a module in the shape a local def is generated in, exporting `Model`, `Params`, `Ctx` and `view()`), and the localization table. It imports the runtime by a relative path from beside the form's JSON, where the module is kept, to the library (`form-builder/`). The Istalang formatter lays the module out, so `node form-builder/generator/generate.ts src/forms/order/order.form.json` reproduces the module checked in.
+It also emits the `imports` (of the runtime, only what it uses), an import per catalog form (`import * as contactCard from './catalog/contact-card-v1'`, the major version in its name; a catalog form is a module in the shape a local def is generated in, exporting `Model`, `Params`, `Ctx` and `view()`), and the localization table. It imports the runtime by module path: `/pkg/form-builder/…` when the form lies in the library's package, else under the mount its caller gives (`--library /lib/forms`), as a package importing the library sees it. The JSON is first type-checked against `schema/form-spec.ts` (`generator/validate.ts`), so a mistake is reported at its line and column in the JSON, never as an error in the generated module. The Istalang formatter lays the module out, so `node form-builder/generator/generate.ts src/forms/order/order.form.json` reproduces the module checked in.
 
 ### 5.2 Deriving the model
 
@@ -293,7 +296,7 @@ Pass 1 walks the tree and builds the model from the paths. It first creates the 
 
 | Schema | Model node |
 | --- | --- |
-| A field's path | `Field<T>`, `T` from the field type: `String`, `Float`, `Int`, `Bool`, `Date`, `DateTime`, `FileId` |
+| A field's path | `Field<T>`, `T` from the field type: `String`, `Float`, `Int`, `Bool`, `Date`, `DateTime`, `FileId`; `T?` when no writer requires an answer (§4.4) |
 | Static options on every writer | `Field<"a" \| "b">`, the intersection of the writers' values |
 | `store: "snapshot"` | `Field<rowType>` |
 | A `types` entry | its declared type |
@@ -328,10 +331,9 @@ Its rules:
 - **Mounts.** A mount calls its form's view at its own place, with that form's scope: `addressView(at.within(when, hide), m.company.fields.address.node.fields, AddressCtx{user: ctx.user, paramsFrom: fn(): AddressParams{country: (…)}}, "n18")`. The mounted form's expressions read its params when they run, and so whatever the mount's expressions read. A def's model is made from its type holding the data it is made from, as a row's is.
 - **Keys.** Nodes are numbered in tree order: `n1`, `n2`… A key inside a repeat row adds the row's key (`n6@r1`; nested rows `n9@r1@r2`), and inside a mounted def its mount's key (`n18/n2`). Keys are stable within a version.
 - **Checks.**
-  - Every stored field without a default or computed value gets `checks.answered()`, unless it is `required: true`, which says that too.
+  - Presence is no check: it is the field's type (§4.4). A `required: { expr }` becomes `checks.required(fn(): <expr>)`, and a repeat's `required` becomes `checks.someItems(…)`.
   - Each constraint becomes a helper call taking closures (`checks.maxLength(fn(): 120)`), including those from the path's `types` entry.
   - A rule becomes `checks.rule(check, message)`.
-  - A variant whose own picker writes its tag, with no default, computed tag or field writing it, gets `checks.answered()`.
 - **Options.**
   - Static options become `Options.Items`.
   - Options from rows become `Options.Rows`, where `from` is `[for row in <from>: Choice{value: <value>, label: <label>}]`.
@@ -348,7 +350,7 @@ Every model node implements `FormNode`, with associated types `Data`, `Seen` and
 
 | Node | Data | Seen | Notes |
 | --- | --- | --- | --- |
-| `Field<T>` | `T` | `T?` | What the user entered (a source), and its value: entered, else a default until edited, or a computed value |
+| `Field<T>` | `T` | `T?` | What the user entered (a source), and its value: entered, else a default until edited, or a computed value. Its read refuses an unanswered value (none, or an empty text) unless `T` is optional |
 | `Group<S>` | `{ [F in keyof S]: S[F].Data }` (via `type match`) | the same, with `Seen` | |
 | `List<R>` | `Array<R.Data>` | `Array<R.Seen>` | The rows the user added or removed, else rows from data: a default, or computed rows, kept by `rowKey` |
 | `Variant<C>` | `{ tag: keyof C, value: { [K in keyof C]: C[K].Data? } }` | `{ tag: (keyof C)?, value: { [K in keyof C]: C[K].Seen? } }` | The tag is a `Field<keyof C>` |
@@ -373,12 +375,12 @@ The generated code describes each node with a struct, `FieldView`, `RepeatView`,
 - **Computed rows** follow their data, read-only.
 - **Keys:** with a `rowKey`, a row whose key stays keeps its node, and so its values; without one, a row is kept while its place and data stay.
 - **A repeat's checks count its rows:** they see the rows' keys, so what a row holds, answered or not, neither hides nor fakes a `minItems`, `maxItems` or `required` error.
-- **A variant's picker** reports an unanswered tag through `answered()` among the variant's checks, which take the tag, as a field's take its value.
+- **Presence shows where it is read:** a field's view, a variant's (for its tag) and a dynamic mount's show "Required" whenever their node's read refuses it unanswered. So a valid tree over a model that refuses its value is a broken invariant, which `result()` reports as a panic, never as an empty refusal.
 
 ### 6.3 The two live functions
 
 `forms/form.ista` gives each form, opened on a graph of its own, the steps both drivers share: `apply(event)` sets sources between views, and `result()` reads the tree and gives the data when valid, else the errors by node key.
-- **`serve`, the browser's:** shows the root's tree (`show`), awaits the next event (`nextEvent`), and applies it, until a submitted form is valid; then it gives the form's whole value, what the backend validates.
+- **`serve`, the browser's:** shows the root's tree with the form's whole value as JSON (`show(tree, value)`), awaits the next event (`nextEvent`), and applies it, until a submitted form is valid; then it gives the form's whole value, what the backend validates. The value each `show` carries is a draft a host may keep; a draft loads back through `Group.make(graph, draft)`.
   - `Set(key, value)` routes to the field or variant shown under `key`, which parses the JSON value into its type; to a dynamic mount, it is the mounted form's data, kept as it is.
   - `Search(key, text)` stores the typed text, which the field's options read.
   - `AddRow` and `RemoveRow` change a list.
@@ -701,24 +703,20 @@ The supplier form (`supplier.form.json`) is the full test. It compiles only if e
 # a group's read field by field, so every read is tracked. forms/ does the rest.
 # Expressions are pasted from the schema verbatim.
 
-import Graph from '../../../form-builder/computed/computed'
-import * as checks from '../../../form-builder/forms/checks'
-import Field, Group, List, Variant, Hidden from '../../../form-builder/forms/model'
+import * as checks from '/pkg/form-builder/forms/checks'
+import Graph from '/pkg/form-builder/computed/computed'
+import Form, Problems, User from '/pkg/form-builder/forms/form'
+import Field, Group, Hidden, List, Variant from '/pkg/form-builder/forms/model'
 import (
-  Place
-  View
-  Options
-  Choice
-  FieldView
-  RepeatView
-  VariantView
-  CaseView
-  LayoutView
-) from '../../../form-builder/forms/views'
-import FieldWidget, RepeatWidget, VariantWidget, LayoutWidget, ParentUi from '../../../form-builder/forms/tree'
-import Form, User, Problems from '../../../form-builder/forms/form'
-import * as geo from '../../sources/geo'
+  FieldWidget, LayoutWidget, ParentUi, RepeatWidget, ValueKind
+  VariantWidget
+) from '/pkg/form-builder/forms/tree'
+import (
+  CaseView, Choice, FieldView, LayoutView, Options, Place
+  RepeatView, VariantView, View
+) from '/pkg/form-builder/forms/views'
 import * as approvals from '../../sources/approvals'
+import * as geo from '../../sources/geo'
 import * as logic from './order'
 
 const translations: Map<String, Map<String, String>> = [
@@ -727,12 +725,9 @@ const translations: Map<String, Map<String, String>> = [
 
 # ═══════════ form "order" ═══════════
 
-struct OrderParams:
-  region: String
+struct OrderParams { region: String }
 
-struct OrderCtx:
-  params: OrderParams
-  user: User
+struct OrderCtx { params: OrderParams, user: User }
 
 struct OrderModel:
   country: Field<String>
@@ -747,7 +742,7 @@ type OrderPaymentCases = {
   wire: Group<{ iban: Field<String> }>
 }
 
-fn orderView(at: Place, m: OrderModel, ctx: OrderCtx) -> View:
+fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
   const data = Group{fields: m}.scope()
   LayoutView{
     key: "n1"
@@ -766,13 +761,13 @@ fn orderView(at: Place, m: OrderModel, ctx: OrderCtx) -> View:
       )
     ]
     children: [
-      fn(at): FieldView{
+      fn at: FieldView{
         key: "n2"
         field: m.country
         widget: fn(): FieldWidget.Select(none)
+        kind: ValueKind.Text
         label: fn(): "Country"
         checks: [
-          checks.answered()
           checks.rule(
             fn(): not logic.isBlocked(data.country)
             fn(): checks.t(
@@ -786,27 +781,33 @@ fn orderView(at: Place, m: OrderModel, ctx: OrderCtx) -> View:
         ]
         options: Options.Rows(
           from: fn(): [
-            for row in geo.countries(ctx.params.region): Choice{value: (row.id), label: (row.name)}
+            for row in geo.countries(ctx.params.region): Choice{
+              value: (row.id)
+              label: (row.name)
+            }
           ]
-          resolve: fn(): geo.countries(ctx.params.region).some(fn(c): c.id == data.country)
+          resolve: fn(): geo.countries(ctx.params.region).some(fn c: c.id == data.country)
         )
       }.build(at)
-      fn(at): FieldView{
+      fn at: FieldView{
         key: "n3"
         when: fn(): data.country != none
         field: m.city.node
         hide: m.city.shown
         widget: fn(): FieldWidget.Select(none)
+        kind: ValueKind.Text
         label: fn(): "City"
-        checks: [checks.answered()]
         options: Options.Rows(
           from: fn(): [
-            for row in geo.cities(data.country ?? ""): Choice{value: (row.id), label: (row.name)}
+            for row in geo.cities(data.country ?? ""): Choice{
+              value: (row.id)
+              label: (row.name)
+            }
           ]
-          resolve: fn(): geo.cities(data.country ?? "").some(fn(c): c.id == data.city)
+          resolve: fn(): geo.cities(data.country ?? "").some(fn c: c.id == data.city)
         )
       }.build(at)
-      fn(at): RepeatView{
+      fn at: RepeatView{
         key: "n4"
         list: m.items
         widget: fn(): RepeatWidget.Table(none)
@@ -819,74 +820,78 @@ fn orderView(at: Place, m: OrderModel, ctx: OrderCtx) -> View:
             key: `n5@${row1}`
             widget: fn(): LayoutWidget.Tablerow
             children: [
-              fn(at): FieldView{
+              fn at: FieldView{
                 key: `n6@${row1}`
                 field: r1.fields.sku
                 widget: fn(): FieldWidget.Input(none)
+                kind: ValueKind.Text
                 label: fn(): "SKU"
-                checks: [checks.required(fn(): true)]
               }.build(at)
-              fn(at): FieldView{
+              fn at: FieldView{
                 key: `n7@${row1}`
                 parent: fn(): ParentUi.Tablerow(80)
                 field: r1.fields.qty
                 widget: fn(): FieldWidget.Input(none)
+                kind: ValueKind.Integer
                 label: fn(): "Qty"
-                checks: [checks.answered(), checks.min(fn(): 1)]
+                checks: [checks.min(fn(): 1)]
               }.build(at)
             ]
           }.build(at)
         }
       }.build(at)
-      fn(at): FieldView{
+      fn at: FieldView{
         key: "n8"
         widget: fn(): FieldWidget.Input(none)
+        kind: ValueKind.Integer
         label: fn(): "Total quantity"
         value: fn(): logic.totalQty(data.items)
       }.build(at)
-      fn(at): VariantView{
+      fn at: VariantView{
         key: "n9"
         variant: m.payment
         widget: fn(): VariantWidget.Inline
         label: fn(): "Payment"
-        checks: [checks.answered()]
         cases: struct{
           card: CaseView{
             label: fn(): "Credit card"
-            body: fn(at): {
+            body: fn at: {
               const p = m.payment.cases.card.scope()
               FieldView{
                 key: "n10"
                 field: m.payment.cases.card.fields.last4
                 widget: fn(): FieldWidget.Input(none)
+                kind: ValueKind.Text
                 label: fn(): "Last 4 digits"
-                checks: [checks.answered(), checks.pattern(fn(): "^[0-9]{4}$")]
+                checks: [checks.pattern(fn(): "^[0-9]{4}$")]
               }.build(at)
             }
           }
           wire: CaseView{
             label: fn(): "Bank transfer"
-            body: fn(at): {
+            body: fn at: {
               const p = m.payment.cases.wire.scope()
               FieldView{
                 key: "n11"
                 field: m.payment.cases.wire.fields.iban
                 widget: fn(): FieldWidget.Input(none)
+                kind: ValueKind.Text
                 label: fn(): "IBAN"
-                checks: [checks.answered()]
               }.build(at)
             }
           }
         }
       }.build(at)
-      fn(at): FieldView{
+      fn at: FieldView{
         key: "n12"
         when: fn(): logic.totalQty(data.items) > 100
         field: m.note.node
         hide: m.note.shown
-        widget: fn(): FieldWidget.Textarea((if logic.totalQty(data.items) > 1000: 6 else: 3))
+        widget: fn(): FieldWidget.Textarea(
+          (if logic.totalQty(data.items) > 1000: 6 else: 3)
+        )
+        kind: ValueKind.Text
         label: fn(): "Delivery note"
-        checks: [checks.answered()]
       }.build(at)
     ]
   }.build(at)
@@ -895,19 +900,23 @@ fn orderView(at: Place, m: OrderModel, ctx: OrderCtx) -> View:
 fn openOrder(params: OrderParams, user: User) -> Form<OrderModel>:
   const graph = new Graph{}
   const model = Group.make<OrderModel>(graph, none)
-  Form.open(graph, model, fn(at): orderView(at, model.fields, OrderCtx{params, user}))
+  Form.open(
+    graph
+    model
+    fn at: orderView(at, model.fields, OrderCtx{params, user})
+  )
 
 # ═══════════ The entry points its hosts start ═══════════
 
 # The browser's: serves the form until a valid submit, and gives the value to submit.
-live async fn orderForm(params: OrderParams, user: User) -> Group<OrderModel>.Seen:
+live async fn orderForm(esc params: OrderParams, user: User) -> Group<OrderModel>.Seen:
   await openOrder(params, user).serve()
 
 # The backend's: validates a whole value.
 live fn validateOrder(
-  params: OrderParams
+  esc params: OrderParams
   user: User
-  value: Group<OrderModel>.Seen
+  esc value: Group<OrderModel>.Seen
 ) -> Result<Group<OrderModel>.Data, Problems>:
   openOrder(params, user).validate(value)
 ```
@@ -1017,7 +1026,6 @@ interface FieldTypes {
     literal: string;
     optionable: true;
     constraints: {
-      required?: Prop<boolean>;
       minLength?: Prop<number>;
       maxLength?: Prop<number>;
       pattern?: Prop<string>;
@@ -1058,7 +1066,13 @@ interface Rule {
 interface Rules {
   rules?: readonly Rule[];
 }
-type Constraints<T extends FieldType> = Rules & FieldTypes[T]['constraints'];
+/** Whether a field must be answered: by default it must. `false` makes it optional, and an
+ *  expression requires it while the expression holds. An empty text is no answer. */
+interface Presence {
+  required?: Prop<boolean>;
+}
+type Constraints<T extends FieldType> = Rules & Presence & FieldTypes[T]['constraints'];
+/** A repeat's `required`: at least one row. A repeat is never unanswered, so it isn't by default. */
 interface ItemsConstraints extends Rules {
   required?: Prop<boolean>;
   minItems?: Prop<number>;
@@ -1423,4 +1437,5 @@ interface FormDocument extends FormDef {
  *  including a changed condition or stored computed expression. Defaults never bump it. */
 type SemVer = `${number}.${number}.${number}`;
 ```
+
 

@@ -17,6 +17,9 @@ import {
 import { catalogAlias, isHidden, type MNode, type Unit } from './model.ts';
 import { WIDGETS } from './widgets.ts';
 
+/** Whether a value type is a Float, optional or not: its literals are written with a `.0`. */
+const isFloat = (valueType: string) => valueType === 'Float' || valueType === 'Float?';
+
 /** Emits one unit: the form or a local def. */
 export class UnitGen {
   u: Unit;
@@ -36,12 +39,16 @@ export class UnitGen {
 
   // ── the model ──
 
-  /** A field node's value type: its path's declared type, its writers' literals, or its own. */
+  /**
+   * A field node's value type: its path's declared type, its writers' literals, or its own;
+   * optional when no writer requires an answer.
+   */
   fieldType(n: MNode & { k: 'field' }): string {
     const declared = n.canon === undefined ? undefined : this.u.def.types?.[n.canon];
     const t = declared ? declType(declared) : n.literals?.length ? n.literals.join(' | ') : n.type;
     if (MODEL_TYPES.has(t)) this.uses.name(t);
-    return t;
+    if (n.requiredBy > 0) return t;
+    return t.includes(' | ') ? `(${t})?` : `${t}?`;
   }
 
   /** The Istalang type of a model node; `aliases` gives a name to row and case types. */
@@ -160,7 +167,7 @@ export class UnitGen {
         let field = target && (writesTag ? target.expr : this.unhidden(node!, target.expr));
         if (field && node?.k === 'field' && node.local) field += '.node';
         const valueType = this.fieldValueType(n, node);
-        const defaultLit = valueType === 'Float' ? litFloat : lit;
+        const defaultLit = isFloat(valueType) ? litFloat : lit;
         return this.emit.built('FieldView', [
           ...this.emit.common(sc, n, key, parentWidget),
           ['field', field],
@@ -236,13 +243,7 @@ export class UnitGen {
           this.uses.name('CaseView');
           return `${id}: CaseView{label: ${this.emit.prop(sc, c.label)}, body: fn(at): {\n  const ${n.as} = ${caseExpr}.scope()\n  ${indent(body, 2)}\n}}`;
         });
-        // The variant's own picker answers its tag, unless a default, a computed tag or a field does.
-        const picker = n.default === undefined && n.computed === undefined && !v.tagWritten;
-        const checks = [
-          ...(picker ? ['checks.answered()'] : []),
-          ...this.emit.checks(sc, n, 'rules'),
-        ];
-        if (checks.length) this.uses.checks = true;
+        const checks = this.emit.checks(sc, n, 'rules');
         return this.emit.built('VariantView', [
           ...this.emit.common(sc, n, key, parentWidget),
           ['variant', vexpr],
@@ -300,7 +301,7 @@ export class UnitGen {
   options(sc: Scope, n: AnyNode, valueType: string): string {
     const o = n.options;
     if (o.items) {
-      const itemLit = valueType === 'Float' ? litFloat : lit;
+      const itemLit = isFloat(valueType) ? litFloat : lit;
       this.uses.name('Item');
       const items = o.items.map(
         (it: any) => `Item{value: ${itemLit(it.value)}, label: ${this.emit.prop(sc, it.label)}}`,

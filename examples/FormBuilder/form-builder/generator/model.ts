@@ -4,7 +4,16 @@ import type { AnyNode, FormDef, FormDocument } from './document.ts';
 import { camel, FIELD_TYPES, lit, litFloat, pascal } from './istalang-text.ts';
 
 export type MNode =
-  | { k: 'field'; type: string; literals?: string[]; local: boolean; w: Writers; canon?: string }
+  | {
+      k: 'field';
+      type: string;
+      literals?: string[];
+      local: boolean;
+      w: Writers;
+      canon?: string;
+      /** Writers requiring an answer; with none, the field's type is optional. */
+      requiredBy: number;
+    }
   | { k: 'group'; fields: Map<string, MNode> }
   | { k: 'list'; row: MNode | null; w: Writers }
   | {
@@ -76,11 +85,10 @@ function resolve(
       );
     }
     if (node.k !== 'group') throw new Error(`${u.name}: "${path}" goes through a ${node.k}`);
-    let next: MNode | undefined = node.fields.get(s);
-    if (!next) {
-      if (last && make) next = make();
-      else if (last) throw new Error(`${u.name}: nothing writes "${path}"`);
-      else next = group();
+    let next = node.fields.get(s);
+    if (next === undefined) {
+      if (last && make === undefined) throw new Error(`${u.name}: nothing writes "${path}"`);
+      next = last && make !== undefined ? make() : group();
       node.fields.set(s, next);
     }
     node = next;
@@ -111,6 +119,7 @@ export function collect(u: Unit, doc: FormDocument) {
           type: '',
           local: false,
           w: writers(),
+          requiredBy: 0,
         }));
         if (r.parentVariant) {
           r.parentVariant.tagWritten = true; // the variant owns its tag; this field writes it
@@ -126,6 +135,7 @@ export function collect(u: Unit, doc: FormDocument) {
           f.literals = f.literals ? f.literals.filter((x) => items.includes(x)) : items; // writers intersect
         if (n.store === 'none') f.local = true;
         f.canon = r.canon;
+        if (answerRequired(constraintsOf(n, u.def.types?.[r.canon]).required)) f.requiredBy++;
         f.w.all++;
         if (h) f.w.hideable++;
         return;
@@ -150,7 +160,7 @@ export function collect(u: Unit, doc: FormDocument) {
           const single = item.node === 'field' && item.path === n.as;
           const mount = item.node === 'ref' && item.path === n.as;
           list.row = single
-            ? { k: 'field', type: '', local: false, w: writers() }
+            ? { k: 'field', type: '', local: false, w: writers(), requiredBy: 0 }
             : mount
               ? mountNode(item, doc)
               : group();
@@ -201,6 +211,24 @@ export function collect(u: Unit, doc: FormDocument) {
   walk(u.def.root, new Map(), false, 'fields');
   sortModel(u.model, 'data', documentOrder(u.def.root));
 }
+
+/**
+ * A node's constraints: its own over those its path's `types` entry declares, since validation is
+ * the union and the node's own word on a shared key wins.
+ */
+export function constraintsOf(n: AnyNode, declared: any): Record<string, any> {
+  const fromTypes =
+    declared && typeof declared === 'object' && 'type' in declared
+      ? Object.fromEntries(Object.entries(declared).filter(([k]) => k !== 'type'))
+      : {};
+  return { ...fromTypes, ...(n.constraints ?? {}) };
+}
+
+/**
+ * Whether a field's `required` asks for an answer always: absent or `true`. `false` makes it
+ * optional, and an expression an optional field that a check requires while the expression holds.
+ */
+const answerRequired = (required: unknown): boolean => required === undefined || required === true;
 
 /** Every path in the order the schema first mentions it, so the model follows the schema. */
 function documentOrder(root: AnyNode): Map<string, number> {

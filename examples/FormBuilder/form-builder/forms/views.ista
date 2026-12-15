@@ -86,6 +86,13 @@ fn _failing<T>(checks: Array<Check<T>>, v: T?) -> Array<String>:
       case message: errors.push(message)
   errors
 
+# "Required" when a node's read refuses it unanswered: the one home of presence, so a view shows it
+# whenever the model would refuse the value, and no check repeats it.
+fn _unanswered<D>(read: Result<D>) -> Array<String>:
+  match read:
+    case Err(...): ["Required"]
+    case Ok(...): []
+
 # What a node shows of its errors: all of them once touched or submitted, none before.
 fn _shown(errors: Array<String>, touched: Bool, at: Place) -> Array<String>:
   if touched or at.submitted.read(): errors else: []
@@ -134,7 +141,9 @@ fn build<T: Inert & Encodable & Decodable>(esc self: FieldView<T>, at: Place) ->
       case None: _maybe(self.value) ?? none
       case f: f.seen()
     let options: Array<Option> = []
-    let errors = _failing(self.checks, current)
+    let errors = match self.field:
+      case None: _failing(self.checks, current)
+      case f: [..._unanswered(f.read()), ..._failing(self.checks, current)]
     match self.field?.entry.read().parseError:
       case None: ()
       case parseError: errors.push(parseError)
@@ -307,7 +316,7 @@ struct VariantView<C: { [_]: FormNode & Inert }>:
   hide: Shown? = none
   widget: inert fn() -> VariantWidget
   label: Label? = none
-  checks: Array<Check<keyof(C)>> = [] # on the tag: answered() where its picker is the variant's
+  checks: Array<Check<keyof(C)>> = [] # on the tag
   default: (inert fn() -> (keyof(C))?)? = none # the initial case
   tag: (inert fn() -> (keyof(C))?)? = none # a computed tag
   cases: { [K in keyof(C)]: CaseView }
@@ -367,7 +376,7 @@ fn build<C: { [_]: FormNode & Inert }>(esc self: VariantView<C>, at: Place) -> V
     const parseError: Array<String> = match entry.parseError:
       case None: []
       case message: [message]
-    const errors = [..._failing(checks, tag.seen()), ...parseError]
+    const errors = [..._unanswered(tag.read()), ..._failing(checks, tag.seen()), ...parseError]
     Drawn{
       nodes: [
         Node.Variant(
@@ -478,8 +487,7 @@ fn build(self: DynamicView, at: Place) -> View:
     match self.schema():
       case None: _hidden
       case form: {
-        const errors: Array<String> = if self.value.value.read() == none: ["Required"]
-        else: []
+        const errors = _unanswered(self.value.read())
         Drawn{
           nodes: [
             Node.Mount(

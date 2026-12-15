@@ -10,7 +10,7 @@ import { RUNTIME } from './widgets.ts';
 
 /**
  * The module generated from `doc`, read from the file `sourceName`. `library` is this library's
- * folder as an import path from the generated module's folder, which imports the runtime through it.
+ * module path as the generated module imports it (`/pkg/form-builder`, `/lib/forms`).
  */
 export function generate(doc: FormDocument, sourceName: string, library: string): string {
   const units: Unit[] = Object.entries(doc.defs ?? {}).map(

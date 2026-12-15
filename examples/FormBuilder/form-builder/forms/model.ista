@@ -13,7 +13,7 @@
 # - Every node is made from its type (`make`), holding the data it is made from, if any: a group
 #   makes its fields by their types (proposal 17), so no form declares how its model is made.
 
-import * as json, Decodable from '/std/json'
+import * as json, Decodable, Encodable from '/std/json'
 import Computed, Graph, Source from '../computed/computed'
 
 type Date = String # ISO date
@@ -22,7 +22,7 @@ type FileId = String # an upload's id; the bytes travel separately
 
 trait FormNode:
   type Data
-  type Seen: Inert
+  type Seen: Inert & Encodable & Decodable # crosses to the host: each show carries it, a submit gives it
   type Scope
   fn Self.make(graph: Graph, data: Self.Seen?) -> Self
   fn seen(self: Self) -> Self.Seen
@@ -79,11 +79,20 @@ fn Field.make<T: Inert>(graph: Graph, data: T?) -> Field<T>:
 
 fn seen<T: Inert>(self: Field<T>) -> T?: self.value.read()
 fn scope<T: Inert>(self: Field<T>) -> T?: self.seen()
+# Whether a value is no answer: none, or an empty text, as an emptied input gives it.
+fn unanswered<T>(v: T?) -> Bool:
+  match v:
+    case None: true
+    case String as text: text == ""
+    case _: false
+
+# Unanswered is an error unless T itself is optional: a `Field<String?>` reads none as its value.
 fn read<T: Inert>(self: Field<T>) -> Result<T>:
-  match self.value.read():
-    case None:
-      Err(Error{message: "unanswered", code: "unanswered"})
-    case v: Ok(v)
+  const v = self.value.read()
+  const answer: T? = if unanswered(v): none else: v
+  match answer:
+    case T as given: Ok(given)
+    case _: Err(Error{message: "unanswered", code: "unanswered"})
 
 fn load<T: Inert>(self: Field<T>, esc v: T?) -> Unit:
   self.entry.set(Entry{value: v, edited: v != none})
@@ -92,10 +101,10 @@ fn load<T: Inert>(self: Field<T>, esc v: T?) -> Unit:
 fn derive<T: Inert>(self: Field<T>, derivation: Derivation<T>):
   self.derivation->value = derivation
 
-# What an event to a field writes, JSON-encoded.
+# What an event to a field writes, JSON-encoded; `null` leaves it unanswered, whatever T is.
 fn setJson<T: Inert & Decodable>(self: Field<T>, value: String):
   const before = self.entry.read()
-  match json.parse<T>(value):
+  match json.parse<T?>(value):
     case Ok(v):
       self.entry.set(Entry{value: v, edited: true, touched: true})
     case Err(error):
