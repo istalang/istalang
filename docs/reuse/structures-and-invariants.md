@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-12-14
+last_updated: 2026-12-15
 tags: [reuse, structures, memo, kind-table, invariants]
 ---
 
@@ -23,6 +23,7 @@ tags: [reuse, structures, memo, kind-table, invariants]
 - push an active item onto a work stack for the duration of a callback and pop in `finally` → `withPushed` (`src/foundation/structures/stack.ts`)
 - push an iterable onto an explicit stack without overflowing the JS call stack → `pushAll` (`src/foundation/structures/stack.ts`)
 - keep a group of items per key, adding them one at a time → `addToGroup` (`src/foundation/structures/groups.ts`); group a whole list by a key every item has → `Map.groupBy`
+- number keys in the order first met and read a number back to its key, renumbering a table into numbers of its own → `FirstMetNumbering` (`src/foundation/structures/first-met.ts`); never a `Map` and an array of your own
 - find the last of items kept in ascending order whose key is at most a value, by bisection → `lastIndexAtMost` (`src/foundation/structures/sorted.ts`); never a `while (low < high)` loop of your own
 - find strongly connected components → `stronglyConnected`, `GraphEdge`; select the labelled edges on cycles in input order and look up their components → `cyclicEdges` (`src/foundation/structures/graphs/strongly-connected.ts`)
 - collect the edges a graph known node by node reaches from some roots, each node's edges once → `edgesReachedFrom`; the nodes it reaches → `nodesReachedFrom` (`src/foundation/structures/graphs/reachable.ts`)

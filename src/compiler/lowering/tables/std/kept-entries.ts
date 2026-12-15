@@ -26,9 +26,9 @@ import type { FunctionId, TypeId } from '../../../../definition/table-ids.ts';
 import { type TypeDefinition, typeDefinition } from '../../../../definition/tables/types.ts';
 import { value } from '../../../../definition/values/on-disk.ts';
 import type { Value } from '../../../../definition/values/values.ts';
+import { FirstMetNumbering } from '../../../../foundation/structures/first-met.ts';
 import { nodesReachedFrom } from '../../../../foundation/structures/graphs/reachable.ts';
 import { addToGroup } from '../../../../foundation/structures/groups.ts';
-import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import { type UnfoldedFunction, unfoldedFunction } from '../folding/unfolded.ts';
@@ -76,31 +76,14 @@ export interface StdEntries {
   readonly isStdModule: (index: number) => boolean;
 }
 
-/** Keys of one kind, each numbered the first time the cache meets it. */
-interface KeyIds<Key> {
-  readonly keys: Key[];
-  readonly ids: Map<Key, number>;
-}
-
-function keyIds<Key>(): KeyIds<Key> {
-  return { keys: [], ids: new Map() };
-}
-
-function idOf<Key>({ keys, ids }: KeyIds<Key>, key: Key): number {
-  return memo(ids, key, () => keys.push(key) - 1);
-}
-
-function keyOf<Key>({ keys }: KeyIds<Key>, id: number): Key {
-  return keys[id] ?? unreachable(`The kept entries number no key ${String(id)}.`);
-}
-
 /** The kept entries of the programs over one std, for one build (the banner). */
 export class KeptEntries {
+  /** Keys of each kind, each numbered the first time the cache meets it. */
   readonly #ids = {
-    function: keyIds<string>(),
-    type: keyIds<string>(),
-    constant: keyIds<string>(),
-    module: keyIds<ModuleId>(),
+    function: new FirstMetNumbering<string>(),
+    type: new FirstMetNumbering<string>(),
+    constant: new FirstMetNumbering<string>(),
+    module: new FirstMetNumbering<ModuleId>(),
   };
   /** Each kept constant's value, by its id, referring by the cache's numbers. */
   readonly #constants: { readonly contents: Value }[] = [];
@@ -138,9 +121,9 @@ export class KeptEntries {
   #fromKeys(numbering: KeyNumbering): KeptRenumbering {
     const ids = this.#ids;
     const references = {
-      function: (id: number) => numbering.function(keyOf(ids.function, id)),
-      type: (id: number) => numbering.type(keyOf(ids.type, id)),
-      module: (id: number) => numbering.module(keyOf(ids.module, id)),
+      function: (id: number) => numbering.function(ids.function.keyOf(id)),
+      type: (id: number) => numbering.type(ids.type.keyOf(id)),
+      module: (id: number) => numbering.module(ids.module.keyOf(id)),
     };
     const constant = (id: number) =>
       numbering.constant(
@@ -189,13 +172,13 @@ export class KeptEntries {
   #toKeys(keys: ProgramKeys): KeptRenumbering {
     const ids = this.#ids;
     const references = {
-      function: (index: number) => idOf(ids.function, keys.function(index)),
-      type: (index: number) => idOf(ids.type, keys.type(index)),
-      module: (index: number) => idOf(ids.module, keys.module(index)),
+      function: (index: number) => ids.function.numberOf(keys.function(index)),
+      type: (index: number) => ids.type.numberOf(keys.type(index)),
+      module: (index: number) => ids.module.numberOf(keys.module(index)),
     };
     const constant = (index: number) => {
       const keyed = renumbered(value, keys.constant(index), references);
-      const id = idOf(ids.constant, encodeJson(z.encode(value, keyed)));
+      const id = ids.constant.numberOf(encodeJson(z.encode(value, keyed)));
       this.#constants[id] = { contents: keyed };
       return id;
     };
