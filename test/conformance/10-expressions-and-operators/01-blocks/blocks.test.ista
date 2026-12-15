@@ -1,0 +1,69 @@
+#@ from: ts conformance/statements/ifDoWhileStatements, rust tests/ui/expr/if
+# Every block is an expression whose value is its last expression (§10.1): a bare `{ … }` runs its
+# statements in order, scoping its variables, a one-line one holding a `;`; branching constructs are
+# expressions whose branches agree, a branch ending in a statement of type Never fitting any type;
+# `return` gives the indented value below it, built as the function's return type; and a dangling
+# `else` belongs to the nearest `if` whose line it lines up with.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn price(qty: Int) -> Int:
+  const total = { const base = 3 * qty; base + div(base, 3) }
+  total
+
+fn scoped() -> Int:
+  const x = 1
+  const y = { const x = 10; x + 1 }
+  x + y
+
+fn oneLineBody(urgent: Bool) -> Array<String>:
+  let log: Array<String> = []
+  if urgent: { log.push("alert"); log.push("save") }
+  log
+
+fn size(n: Int) -> String: if n < 10: "small" elif n < 100: "medium" else: "large"
+
+fn neverBranch(n: Int?) -> Int:
+  const v = match n:
+    case Int as k: k
+    case none: panic("none")
+  v + 1
+
+fn earlyNever(n: Int) -> String:
+  const label = if n > 0: "positive" else: return "stopped"
+  label
+
+struct Point { x: Int, y: Int }
+
+fn indentedReturn() -> Point:
+  return
+    x: 1
+    y: 2
+
+fn dangling(a: Bool, b: Bool) -> String:
+  let out = "none"
+  if a: if b: out = "both"
+  else: out = "a only"
+  out
+
+fn multiLine(n: Int) -> String:
+  const sign = if n < 0:
+    "negative"
+  elif n == 0:
+    "zero"
+  else:
+    "positive"
+  sign
+
+@Suite{"blocks"}
+fn suite() -> Array<Test>: [
+  test("a block's value is its last expression", fn(): assertEq(price(4), 16))
+  test("a block expression scopes its variables", fn(): assertEq(scoped(), 12))
+  test("a one-line body's block runs its statements in order", fn(): assertEq(oneLineBody(true), ["alert", "save"]))
+  test("if, elif and else on one line form an expression", fn(): assertEq([size(3), size(30), size(300)], ["small", "medium", "large"]))
+  test("a branch of type Never fits the type the other branches agree on", fn(): assertEq(neverBranch(4), 5))
+  test("a branch that returns leaves its function", fn(): assertEq([earlyNever(1), earlyNever(-1)], ["positive", "stopped"]))
+  test("return gives the indented value below it, built as the return type", fn(): assertEq(indentedReturn(), Point{x: 1, y: 2}))
+  test("a dangling else belongs to the nearest if on its column", fn(): assertEq([dangling(true, true), dangling(true, false), dangling(false, true)], ["both", "a only", "none"]))
+  test("a multi-line if is an initializer, elif and else at the if's column", fn(): assertEq([multiLine(-3), multiLine(0), multiLine(3)], ["negative", "zero", "positive"]))
+]
