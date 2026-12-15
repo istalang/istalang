@@ -30,7 +30,7 @@ import { isLiteralOrNone } from '../../checker/types/type/literals.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { Lowering } from '../context.ts';
 import type { CodeWriter } from '../functions/code/code-writer.ts';
-import { changesLayout, partRulesOf } from '../functions/fits/layout-changes.ts';
+import { wrappingOf } from '../functions/fits/layout-changes.ts';
 import { variantIndexOf } from '../values/variant-values.ts';
 import type { DefinitionTables } from './tables.ts';
 
@@ -113,9 +113,8 @@ function functionConstant(lowering: Lowering, code: ConstantCode): Value {
       const value = constantValue(lowering, code.value);
       const from = concrete(code.from) as FunctionType;
       const to = concrete(code.to) as FunctionType;
-      return changesLayout(partRulesOf(lowering), from, to)
-        ? closureValue(tables.index({ kind: 'wrapping', from, to }), [value])
-        : value;
+      const wrapping = wrappingOf(lowering, from, to);
+      return wrapping === undefined ? value : closureValue(wrapping, [value]);
     }
     default: {
       const unhandled: never = code;

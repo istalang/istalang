@@ -8,7 +8,7 @@
  * - An extern is listed when the Definition holds it, which is when some start reaches it; a
  *   start's reach is the host externs its entries reach, at any depth (definition/analysis/reached.ts).
  * - A hole is filled by its leaf, which the run wrote in the order the leaves were given.
- * - Every object's keys are sorted, as every codec writes them (§17.4).
+ * - An object's keys need no sorting here: the format's codec writes every object canonically.
  */
 
 import { reachedFromStarts } from '../../../../../definition/analysis/reached.ts';
@@ -24,7 +24,6 @@ import { compareOrdered } from '../../../../../foundation/language/values/order.
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { PackageIdentity } from '../../../../program/program.ts';
 import type { ConstantLeaf, ExportedJson } from './constant-export.ts';
-import { hostExternKeys } from './describe.ts';
 import type { DescribedAnnotation, DescribedInterface, DescribedProblem } from './description.ts';
 
 /** A program's interface, or the problems that keep the build from writing one. */
@@ -55,7 +54,7 @@ export function assembledInterface(
   const fill = (json: ExportedJson) => filled(json, byLeaf);
   const annotated = (annotations: readonly DescribedAnnotation[]): InterfaceAnnotation[] =>
     annotations.map(({ type, json }) => ({ type, value: fill(json) }));
-  const held = hostExternKeys(definition);
+  const held = new Set(described.externs.map(({ key }) => key));
   return {
     kind: 'written',
     value: {
@@ -80,7 +79,7 @@ export function assembledInterface(
   };
 }
 
-/** `json` with each leaf's hole filled by what its codec wrote, every object's keys sorted. */
+/** `json` with each leaf's hole filled by what its codec wrote. */
 function filled(
   json: ExportedJson,
   leaves: ReadonlyMap<ConstantLeaf, JsonValue | undefined>,
@@ -97,11 +96,7 @@ function filled(
     case 'array':
       return json.items.map((item) => filled(item, leaves));
     case 'object':
-      return Object.fromEntries(
-        [...json.entries]
-          .sort(([a], [b]) => compareOrdered(a, b))
-          .map(([key, value]) => [key, filled(value, leaves)]),
-      );
+      return Object.fromEntries(json.entries.map(([key, value]) => [key, filled(value, leaves)]));
     default: {
       const unhandled: never = json;
       return unhandled;

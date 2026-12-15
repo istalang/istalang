@@ -8,7 +8,7 @@
 import { builders } from 'prettier/doc';
 import type { Pattern, PatternPart } from '../compiler/syntax/patterns/index.ts';
 import type { StructPattern } from '../compiler/syntax/patterns/structs.ts';
-import { angled, bracketed, enclosed, tupleList } from './layout/lists.ts';
+import { angled, bracketed, enclosed, qualified, tupleList } from './layout/lists.ts';
 import type { Printer, Printers } from './printer.ts';
 
 const { join } = builders;
@@ -19,10 +19,7 @@ type PatternKind = Exclude<Pattern | PatternPart, { kind: 'Missing' | 'Invalid' 
 export const patternPrinters: Printers<PatternKind> = {
   WildcardPattern: () => '_',
   NamePattern: (printer, node) => [
-    join(
-      '.',
-      node.path.map((name) => printer.print(name)),
-    ),
+    qualified(printer, node.path),
     angled(printer, node.typeArguments),
   ],
   LiteralPattern: (printer, node) => printer.print(node.value),

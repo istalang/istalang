@@ -182,19 +182,23 @@ class EmptinessQuestion implements Question {
     }
     const concretePos = pos.filter((atom) => !isOpaque(atom));
     const concreteNeg = neg.filter((atom) => !isOpaque(atom));
-    // Traits bound an open set (Rule 13), below no concrete type: they decide only against an
-    // `any` type, or a member parameter's union. Never against a concrete atom alone: a union meets
-    // a trait through a function of its own (§8.2), so a `T: Default` may be a `String?`, holding
-    // `none`, which meets no `Default` itself. Unions merging `T | None` while `T`'s bounds are
-    // resolved never ask them.
-    const traitsDecide =
-      neg.some((atom) => atom.kind === 'any') ||
-      pos.some(
-        (atom) => atom.kind === 'parameter' && unionStoodFor(atom, this.rules) !== undefined,
-      );
+    // Traits bound an open set (Rule 13), below no concrete type: they decide beside a member
+    // parameter's union, and an open atom other than a type parameter's against an `any` type.
+    // Never a type parameter's alone: a union meets a trait through a function of its own (§8.2),
+    // so a `T: Default` may be a `String?`, holding `none`, which meets no `Default` itself, and a
+    // `T: C` is inside no `any(C)`, which holds a value only as a member meeting C (§8.3;
+    // noted-checks/any-entries.ts refuses an instantiation putting one there). Unions merging
+    // `T | None` while `T`'s bounds are resolved never ask them.
+    const traitsDecide = pos.some(
+      (atom) => atom.kind === 'parameter' && unionStoodFor(atom, this.rules) !== undefined,
+    );
     // What every instantiation of an open atom is below, its bounds only where they decide.
-    const boundOf = traitsDecide ? openUpperBoundOf : openTypeBoundOf;
-    const bounds = pos.filter(isOpaque).map((atom) => boundOf(atom, this.rules));
+    const negativeAny = neg.some((atom) => atom.kind === 'any');
+    const boundOf = (atom: Type) =>
+      traitsDecide || (negativeAny && atom.kind !== 'parameter')
+        ? openUpperBoundOf
+        : openTypeBoundOf;
+    const bounds = pos.filter(isOpaque).map((atom) => boundOf(atom)(atom, this.rules));
     const answer = bounds.some((bound) => bound !== undefined)
       ? this.#decided([...concretePos, ...bounds.filter((bound) => bound !== undefined)], neg)
       : this.#concreteEmpty(concretePos, concreteNeg);
@@ -206,13 +210,15 @@ class EmptinessQuestion implements Question {
   /**
    * Whether some open atom of `pos` has every value inside a negative `any` type, as the program
    * says (`meets`): through a witness for every type its bounds allow, or the trait's variance,
-   * which its bounds alone don't tell.
+   * which its bounds alone don't tell. A type parameter is, only as a member parameter, whose union
+   * says its members: a bare `T: C` may be a union meeting C through a function of its own.
    */
   #openWithin(pos: readonly Type[], neg: readonly Type[]): boolean {
     const targets = neg.filter((atom): atom is AnyType => atom.kind === 'any');
     return pos.some(
       (atom) =>
         isOpaque(atom) &&
+        (atom.kind !== 'parameter' || unionStoodFor(atom, this.rules) !== undefined) &&
         targets.some(
           (target) => this.#read(1) && mustHold(this.rules.meets(atom, target), 'fails'),
         ),

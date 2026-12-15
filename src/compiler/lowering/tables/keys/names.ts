@@ -59,6 +59,19 @@ export function qualifiedNameOf(checker: LoweringChecker, declaration: NamedDecl
   return qualifiedName(declaredNameOf(checker, declaration));
 }
 
+/**
+ * Whether `name` names `declaration` as a person names one, on a command line (`ista build --start`,
+ * `--const`): by its qualified name, or by its declared name alone.
+ */
+export function namesDeclaration(
+  checker: LoweringChecker,
+  name: string,
+  declaration: NamedDeclaration,
+): boolean {
+  const declared = declaredNameOf(checker, declaration);
+  return name === qualifiedName(declared) || name === declared.name;
+}
+
 /** A declaration's name and its module's canonical name, which `qualifiedNameOf` joins. */
 export function declaredNameOf(
   checker: LoweringChecker,

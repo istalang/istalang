@@ -21,6 +21,7 @@ import type { Type } from '../../type/index.ts';
 import { literalType } from '../../type/literals.ts';
 import { errorType } from '../../type/primitives.ts';
 import { reportWritten, type Written } from '../written.ts';
+import { namedPathOf } from './named-paths.ts';
 
 /**
  * The type `variable`'s declaration gives it outside every body (§5.1, §17.2): an extern constant's
@@ -48,23 +49,23 @@ export function declaredOutsideBodies(
 /** The type `typeof(path)` names (the banner); the error type, reported, where it names none. */
 export function typeofWritten(written: Written, { path }: TypeofType): Type {
   const { checker, module } = written;
-  const at = path.findIndex(
-    (part) => checker.bindings.entityOf(module, part)?.kind !== 'namespace',
-  );
-  // A path of namespaces alone names a module, no value: its last name is reported.
-  const name = path[at] ?? path.at(-1) ?? path[0];
-  const entity = checker.bindings.entityOf(module, name);
-  if (entity === undefined) {
+  const { name, entity, members } = namedPathOf(checker.bindings, module, path);
+  if (name === undefined || entity === undefined) {
     // An unbound name is the binder's to report.
     return errorType;
   }
+  // A path of namespaces alone names a module, no value: its last name is reported.
   const value = valueTypeOf(checker, entity);
   if (value === undefined) {
-    reportWritten(written, checkerDiagnostics.typeofNoValue(name.span, name.text));
+    reportWritten(written, checkerDiagnostics.typeofNoValue(name.span, name.text, typeofValues));
     return errorType;
   }
-  return fieldsRead(written, value, path.slice(at + 1));
+  return fieldsRead(written, value, members);
 }
+
+/** The values `typeof` names, as a message lists them: what `valueTypeOf` takes. */
+const typeofValues =
+  'a constant, a context or extern constant, or a function neither generic nor overloaded';
 
 /** The declared type of the value `entity` is, as `typeof` reads it; undefined for any other. */
 function valueTypeOf(checker: CheckerContext, entity: Entity): Type | undefined {
@@ -85,7 +86,7 @@ function wholeFunctionType(checker: CheckerContext, declaration: FunctionDeclara
   const runs = checker.functionAliasOf(declaration) ?? declaration;
   return namedFunctionType({
     mark: kindOfFunction(checker, runs),
-    parameters: checker.parametersOf(runs).map(({ type, passing }) => ({ type, passing })),
+    parameters: checker.parametersOf(runs),
     result: checker.resultOf(runs),
   });
 }

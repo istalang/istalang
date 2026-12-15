@@ -221,7 +221,7 @@ function unencodedBy(
 }
 
 /** The type parameters `declaration` declares. */
-function ownParametersOf(declaration: FunctionDeclaration): ReadonlySet<OpenKey> {
+export function ownParametersOf(declaration: FunctionDeclaration): ReadonlySet<OpenKey> {
   return new Set<OpenKey>(typeParametersOf(declaration.typeParameters));
 }
 

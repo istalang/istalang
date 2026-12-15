@@ -45,6 +45,7 @@ import {
   enclosedDoc,
   fieldList,
   parenthesized,
+  qualified,
   tupleList,
 } from './layout/lists.ts';
 import type { Printer, Printers } from './printer.ts';
@@ -56,10 +57,7 @@ type TypeKind = Exclude<TypeNode | TypePart, { kind: 'Missing' | 'Invalid' }>;
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
 export const typePrinters: Printers<TypeKind> = {
   NamedType: (printer, node) => [
-    join(
-      '.',
-      node.path.map((name) => printer.print(name)),
-    ),
+    qualified(printer, node.path),
     angled(printer, node.typeArguments),
   ],
   OptionalType: (printer, node) => [operandTighterThanDifference(printer, node.inner), '?'],
@@ -117,12 +115,8 @@ export const typePrinters: Printers<TypeKind> = {
   ],
   KeyofType: (printer, node) => ['keyof', enclosed(printer, node, ['(', ')'], node.owner)],
   TypeofType: (printer, node) => [
-    'typeof(',
-    join(
-      '.',
-      node.path.map((name) => printer.print(name)),
-    ),
-    ')',
+    'typeof',
+    enclosedDoc(printer, node, ['(', ')'], qualified(printer, node.path)),
   ],
   InferType: (printer, node) => ['infer ', printer.print(node.parameter)],
   ConditionType: (printer, node) => printer.print(node.condition),

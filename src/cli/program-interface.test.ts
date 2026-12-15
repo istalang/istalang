@@ -114,6 +114,9 @@ fn rows() -> Table<Balance>: balances
 const forms = [approve, reject]
 `;
 
+/** The annotations' type, structured as every type in an interface is. */
+const title = { kind: 'named', name: '/pkg/main.Title', arguments: [] };
+
 describe('what an interface tells a host', () => {
   it('lists each start with its signature and the host externs it reaches', async () => {
     const written = await built({ 'main.ista': hosted }, '--start', 'approve', '--start', 'reject');
@@ -123,7 +126,6 @@ describe('what an interface tells a host', () => {
         { key: '/pkg/main.reject(Int)', reaches: [] },
         {
           key: '/pkg/main.approve(Int)',
-          runs: 'run',
           mark: null,
           async: false,
           parameters: [{ name: 'amount', type: { kind: 'primitive', name: 'Int' } }],
@@ -147,15 +149,17 @@ describe('what an interface tells a host', () => {
     ]);
     expect(written.externs.find(({ key }) => key === '/pkg/main.approver')).toMatchObject({
       kind: 'constant',
-      annotations: [{ type: '/pkg/main.Title', value: { text: 'Approver' } }],
+      annotations: [{ type: title, value: { text: 'Approver' } }],
       result: { schema: { $ref: '#/$defs/~1pkg~1main.Role' } },
     });
+    const balance = {
+      type: 'object',
+      properties: { days: { type: 'integer' }, person: { type: 'string' } },
+      required: ['days', 'person'],
+    };
     expect(written.types).toMatchObject({
-      '/pkg/main.Balance': {
-        type: 'object',
-        properties: { days: { type: 'integer' }, person: { type: 'string' } },
-        required: ['days', 'person'],
-      },
+      read: { '/pkg/main.Balance': balance },
+      write: { '/pkg/main.Balance': balance },
     });
   });
 
@@ -165,7 +169,7 @@ describe('what an interface tells a host', () => {
       constants: {
         '/pkg/main.forms': {
           value: ['/pkg/main.approve(Int)', '/pkg/main.reject(Int)'],
-          annotations: [{ type: '/pkg/main.Title', value: { text: 'The wiring' } }],
+          annotations: [{ type: title, value: { text: 'The wiring' } }],
           locations: { '': '/pkg/main:22:15', '/0': '/pkg/main:22:16', '/1': '/pkg/main:22:25' },
         },
       },
