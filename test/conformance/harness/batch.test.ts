@@ -60,8 +60,8 @@ describe('a batch of suites', () => {
     const tests = [
       'failing("group", group("g", [test("a", fn(): assertEq(1, 2)), failing("own", test("b", fn(): assertEq(1, 2)))]))',
     ].join(', ');
-    const imports = "import Suite, Test, test, group, failing, assertEq from '/std/testing'";
-    const text = [imports, '@Suite{"s"}', `fn tests() -> Array<Test>: [${tests}]`].join('\n');
+    const header = "import Suite, Test, test, group, failing, assertEq from '/std/testing'";
+    const text = [header, '@Suite{"s"}', `fn tests() -> Array<Test>: [${tests}]`].join('\n');
     const reports = (await batchOf({ 'm.test.ista': text }).tests()).get('m.test.ista') ?? [];
     expect(reports.map(({ outcome }) => outcome)).toMatchObject([
       { kind: 'failing', reason: 'group' },
