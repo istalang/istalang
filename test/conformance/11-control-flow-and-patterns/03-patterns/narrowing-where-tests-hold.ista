@@ -1,0 +1,55 @@
+# ; a test runs as the match taking its value apart; a tested operand runs once; not, and and or
+# compose what their parts teach; reports; where a test holds and where it fails (moved from
+# narrowing-flow.test.ts, narrowing.test.ts).
+
+# not of an and, where it fails
+fn notWhereFails(x: Int?, y: Int?) -> Int:
+  if not (x != none and y != none): 0 else: x + y
+
+# not of an or, where it holds
+fn notWhereHolds(x: Int?, y: Int?) -> Int:
+  if not (x == none or y == none): x + y else: 0
+
+# not of a not
+fn notNot(x: Int?, y: Int?) -> Int:
+  if not not (x != none and y != none): x + y else: 0
+
+# an or in the right of an and
+fn right(x: Int?, y: Int?) -> Int:
+  if x != none and (y != none or x > 5): x + (y ?? 0) else: 0
+
+# elif after an and
+fn elifAfter(x: Int?, y: Int?) -> Int:
+  if x != none and y != none: x + y elif x != none: x else: 0
+
+# elif after an or
+fn elifAfter2(x: Int?, y: Int?) -> Int:
+  if x == none or y == none: 0 elif x > y: x else: y
+
+# is not in the left of an and
+fn notLeft(x: Int?, y: Int?) -> Int:
+  if x is not None and y is not None: x + y else: 0
+
+# is not in the left of an or
+fn notLeft2(x: Int?, y: Int?) -> Int:
+  if x is None or y is None: 0 else: x + y
+
+# nothing where the test reaches the use
+fn nothingWhereTestReachesUse(x: Int?) -> Int:
+  if x != none: x + 1 else: 0
+
+# a use where the test fails, as before narrowing
+fn useWhereTestFailsBeforeNarrowing(x: Int?) -> Bool: x is not None or x > 1
+#~^ 5016 `x > 1`
+
+# an is not's decided value as its own
+fn notSDecidedValueOwn(x: Int) -> Bool: x is not String
+#~^ 5421 `x is not String`
+
+fn notSDecidedValueOwn2(x: Int) -> Bool: x is not Int
+#~^ 5421 `x is not Int`
+
+# a final test narrowing decides, which then rules out the else
+fn finalTestNarrowingDecidesWhichThen(x: Int | String) -> String:
+  if x is Int: "a" elif x is String: "b" else: "c"
+  #~^ 5421 `x is String`

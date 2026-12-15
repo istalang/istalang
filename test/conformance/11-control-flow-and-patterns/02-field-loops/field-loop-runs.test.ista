@@ -1,6 +1,65 @@
-# Field loop bodies at run time (moved from field-loop-bodies.test.ts).
+# Field loop bodies at run time; field loops run at run time (moved from
+# field-loop-bodies.test.ts, field-loops.test.ts).
 
 import assertEq, Suite, Test, test from '/std/testing'
+
+fn total<S: {[_]: Int}>(self: S) -> Int:
+  let n = 0
+  for _, v in ...self:
+    if v < 0: continue
+    if v == 99: break
+    n = n + v
+  n
+
+ista async fn runsEveryPassOneFieldMany() -> Array<Int>:
+  [total(struct{x: 1, y: -5, z: 3}), total(struct{x: 1, y: 99, z: 3}), total(struct{x: 4})]
+
+ista async fn runsNoPassOverStructNo() -> Int:
+  total(struct{})
+
+fn find<S: {[_]: Int}>(self: S, wanted: Int) -> String:
+  for k, v in ...self:
+    if v == wanted: return k
+  "none"
+
+ista async fn returnsFromPassEachPassOwn() -> Array<String>:
+  [find(struct{a: 1, b: 2, c: 3}, 2), find(struct{p: 5, q: 6}, 7)]
+
+struct Bad { at: Int }
+
+fn checked(v: Int) -> Result<Int, Bad>: if v < 0: Err(Bad{at: v}) else: Ok(v)
+
+fn sum<S: {[_]: Int}>(self: S) -> Result<Int, Bad>:
+  let n = 0
+  for _, v in ...self:
+    n = n + checked(v)?
+  Ok(n)
+
+fn shown(r: Result<Int, Bad>) -> String:
+  match r:
+    case Ok(n): `ok ${n}`
+    case Err(bad): `bad ${bad.at}`
+
+ista async fn leavesPassEarly() -> Array<String>:
+  [shown(sum(struct{a: 1, b: 2})), shown(sum(struct{a: 1, b: -2, c: 3}))]
+
+fn products<S: {[_]: Int}>(self: S) -> Int:
+  let n = 0
+  for _, a in ...self:
+    for _, b in ...self:
+      n = n + a * b
+  n
+
+ista async fn runsLoopNestedAnother() -> Array<Int>:
+  [products(struct{x: 1, y: 2}), products(struct{x: 1, y: 2, z: 3})]
+
+fn bumped<S: {[_]: Int}>(self: S) -> {[F in keyof(S)]: Int}:
+  struct{for f, v in ...self: [f]: v + 1}
+
+ista async fn buildsComprehensionEachPassStoringField() -> Array<Int>:
+  const a = bumped(struct{x: 1, y: 2})
+  const b = bumped(struct{p: 10, q: 20, r: 30})
+  [a.x, a.y, b.p, b.q, b.r]
 
 fn joined<S: {[_]: String}>(self: S) -> String:
   let s = ""
@@ -69,8 +128,32 @@ fn first<S: {[_]: Int}>(self: S) -> Int:
 ista async fn returnsFromNestedPass() -> Array<Int>:
   [first(struct{a: 1, b: 4}), first(struct{a: 1, b: 1, c: 1})]
 
-@Suite{"field-loop-bodies"}
+@Suite{"field-loop-runs"}
 fn suite() -> Array<Test>: [
+  test(
+    "runs every pass, one field or many, through `continue` and `break`"
+    async fn(): assertEq(await runsEveryPassOneFieldMany(), [4, 1, 4])
+  )
+  test(
+    "runs no pass over a struct of no fields"
+    async fn(): assertEq(await runsNoPassOverStructNo(), 0)
+  )
+  test(
+    "returns from a pass, each pass its own field name"
+    async fn(): assertEq(await returnsFromPassEachPassOwn(), ["b", "none"])
+  )
+  test(
+    "leaves a pass early by `?`"
+    async fn(): assertEq(await leavesPassEarly(), ["ok 3", "bad -2"])
+  )
+  test(
+    "runs a loop nested in another"
+    async fn(): assertEq(await runsLoopNestedAnother(), [9, 36])
+  )
+  test(
+    "builds a comprehension, each pass storing its field"
+    async fn(): assertEq(await buildsComprehensionEachPassStoringField(), [2, 3, 11, 21, 31])
+  )
   test(
     "releases and reuses heap values each pass makes"
     async fn(): assertEq(await releasesReusesHeapValuesEachPass(), ["a=x;b=y;", "q=z;"])

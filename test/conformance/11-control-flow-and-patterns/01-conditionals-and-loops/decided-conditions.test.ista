@@ -1,0 +1,153 @@
+# == between two types of one value each, the same one (Q94); a condition decided by types; a
+# condition holding a literal; a member parameter compared with a literal no member is; a test of
+# a parameter bounded by traits alone; a test what narrowing proved of its parts decides; a
+# value-typed if/elif/else whose elif narrowing decides; the else: a decided last elif suggests
+# (moved from decided-tests.test.ts, ruled-out-code.test.ts).
+
+import * as json from '/std/json'
+import assertEq, Suite, Test, test from '/std/testing'
+
+type Status = "draft" | "sent"
+
+struct Item:
+  v: Int | String
+  s: Status
+
+struct Mixed { count: Int, name: String, size: Int }
+
+ista async fn rulesOutFieldLoopPassS() -> String:
+  const m = Mixed{count: 2, name: "x", size: 5}
+  let total = 0
+  let names: Array<String> = []
+  for k, v in ...m:
+    if k == "count" or k == "size":
+      total += v
+    elif k == "name":
+      names = [...names, v]
+  let seen = ""
+  for k, v in ...m:
+    match k:
+      case "name": seen = `${seen}${v.length()}`
+      case _: seen = `${seen}+`
+  `${total}|${names.join(",")}|${seen}`
+
+fn sizes<S: { title: String, [_]: Int }>(s: S) -> Int:
+  let total = 0
+  for k, v in ...s:
+    if k != "title":
+      total += v
+  total
+
+struct Doc { title: String, pages: Int, notes: Int }
+
+ista async fn decidedFalseOverOthersKeyName() -> Int:
+  sizes(Doc{title: "t", pages: 3, notes: 4})
+
+fn typo<K in "a" | "b">(k: K) -> String:
+  match k:
+    case "c": k.missing()
+    case _: "other"
+
+fn typoEquals<K in "a" | "b">(k: K) -> Bool:
+  k == "c"
+
+ista async fn comparesAlwaysUnequalCaseRuledOut() -> String:
+  `${typo("a")}|${typoEquals("b")}`
+
+struct Marker
+
+struct Tag<T>
+
+fn products(a: (Marker, None, ()), b: (Marker, None, ())) -> Int: if a == b: 1 else: 2
+
+fn tags<T>(a: Tag<T>, b: Tag<T>) -> Bool: a != b
+
+fn held<T>(a: (T, Marker), b: (T, Marker)) -> Bool: a == b
+
+ista async fn alwaysTrueProductsThemGenericStruct() -> Int:
+  products((Marker, none, ()), (Marker, none, ())) * 10 + (if tags<Int>(Tag, Tag): 1 else: 2)
+
+fn isNone5<T: Default>(x: T) -> Bool: x is None
+
+ista async fn runsTDefaultInstantiationOptionalMakes() -> Int:
+  const v: String? = none
+  if isNone5<String?>(v): 1 else: 0
+
+fn isNone6<T: json.Decodable>(x: T) -> Bool: x is None
+
+ista async fn runsTDecodableInstantiationOptionalMakes() -> Int:
+  const v: String? = none
+  if isNone6<String?>(v): 1 else: 0
+
+fn f7(b: Item, t: (Status, Int)) -> Int:
+  const r = if b.s is "draft": 1 elif b.s is "sent": 2 else: "three"
+  if r is Int: r else: 0
+
+ista async fn runsDecidingBranchField() -> String:
+  `${f7(Item{v: 1, s: "draft"}, ("draft", 0))} ${f7(Item{v: 1, s: "sent"}, ("sent", 0))}`
+
+fn f8(b: Item, t: (Status, Int)) -> Int:
+  const r = if t.0 is "draft": 1 elif t.0 is "sent": 2 else: "three"
+  if r is Int: r else: 0
+
+ista async fn runsDecidingBranchTupleItem() -> String:
+  `${f8(Item{v: 1, s: "draft"}, ("draft", 0))} ${f8(Item{v: 1, s: "sent"}, ("sent", 0))}`
+
+fn f9(b: Item) -> Int:
+  let acc = 0
+  for i in 0..3:
+    acc += if b.s is "draft": i elif b.s is "sent": 10 else: 100
+  acc
+
+ista async fn givesEachPartSOwnBranch() -> String:
+  `${f9(Item{v: 1, s: "sent"})} ${f9(Item{v: 1, s: "draft"})}`
+
+fn f10(b: Item) -> String:
+  if b.v is Int: `i${b.v + 1}` elif b.v is String: `s${b.v}` else: "never"
+
+ista async fn choosesArmUnionPartSTest() -> String:
+  `${f10(Item{v: 1, s: "sent"})} ${f10(Item{v: "x", s: "sent"})}`
+
+@Suite{"decided-conditions"}
+fn suite() -> Array<Test>: [
+  test(
+    "rules out a field loop pass's branch, so each field's code is checked where it runs"
+    async fn(): assertEq(await rulesOutFieldLoopPassS(), "7|x|+1+")
+  )
+  test(
+    "is decided false over the others' key for a name the constraint lists"
+    async fn(): assertEq(await decidedFalseOverOthersKeyName(), 7)
+  )
+  test(
+    "compares, always unequal, and a case of it is ruled out"
+    async fn(): assertEq(await comparesAlwaysUnequalCaseRuledOut(), "other|false")
+  )
+  test(
+    "is always true for products of them and a generic struct with no field, never with a type parameter or a handle"
+    async fn(): assertEq(await alwaysTrueProductsThemGenericStruct(), 12)
+  )
+  test(
+    "runs a T: Default as its instantiation at an optional makes it"
+    async fn(): assertEq(await runsTDefaultInstantiationOptionalMakes(), 1)
+  )
+  test(
+    "runs a T: Decodable as its instantiation at an optional makes it"
+    async fn(): assertEq(await runsTDecodableInstantiationOptionalMakes(), 1)
+  )
+  test(
+    "runs the deciding branch, a field"
+    async fn(): assertEq(await runsDecidingBranchField(), "1 2")
+  )
+  test(
+    "runs the deciding branch, a tuple item"
+    async fn(): assertEq(await runsDecidingBranchTupleItem(), "1 2")
+  )
+  test(
+    "gives each part’s own branch, in a loop and as an operand"
+    async fn(): assertEq(await givesEachPartSOwnBranch(), "30 3")
+  )
+  test(
+    "chooses the arm of a union a part’s test leaves"
+    async fn(): assertEq(await choosesArmUnionPartSTest(), "i2 sx")
+  )
+]

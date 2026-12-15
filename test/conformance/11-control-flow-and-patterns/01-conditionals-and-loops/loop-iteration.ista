@@ -1,0 +1,5 @@
+# Iterate (moved from loops.test.ts).
+
+struct P { x: Int }
+
+struct Wrap<T> { inner: T }

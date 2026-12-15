@@ -1,10 +1,12 @@
 # A callee that may change a proven value forgets its variant; a name a pattern binds learns the
-# variant it proves of its part; a proof on a union of two enums; a proven variant’s fields are
-# read-only; a proven variant’s fields beside its type’s members; a value no test proved to hold
-# one variant reads none; a value proved to hold one variant reads its fields; an optional proved
-# to hold one variant of its enum; no variant left of a union’s enum member leaves its other
-# members; the variant left of a union holding the enum, whatever order its tests ran in; the
-# variants a test left decide as a type would (moved from variant-facts.test.ts).
+# variant it proves of its part; a pattern’s type arguments on a subject narrowed out of its
+# union; a proof on a union of two enums; a proven variant’s fields are read-only; a proven
+# variant’s fields beside its type’s members; a value no test proved to hold one variant reads
+# none; a value proved to hold one variant reads its fields; a variant fact travels as a type fact
+# does; an optional proved to hold one variant of its enum; no variant left of a union’s enum
+# member leaves its other members; the variant left of a union holding the enum, whatever order
+# its tests ran in; the variants a test left decide as a type would; variants tests left sharing a
+# field of one type read it (moved from variant-facts.test.ts, variant-reach.test.ts).
 
 enum Decision:
   Approved
@@ -25,6 +27,20 @@ enum Callback:
   Armed(run: fn() -> String)
 
 fn run(self: Callback) -> String: "m"
+
+enum Ticket:
+  Open(owner: String, since: Int)
+  Held(owner: String, why: String)
+  Closed(since: String)
+
+fn ownerOf(t: Ticket) -> String:
+  match t:
+    case Open(...) | Held(...): t.owner
+    case _: "-"
+
+fn left(t: Ticket) -> String:
+  if t is Closed(...): return "-"
+  t.owner
 
 # where an is holds
 fn take1(x: &Decision): x = Approved
@@ -454,3 +470,80 @@ fn decideTestTakingEveryOneLeft2(d: Decision) -> String:
   if d is Approved: return "a"
   #~^ 5421 `d is Approved`
   "x"
+
+# carried by a const copy
+fn take53(x: &Decision): x = Approved
+
+fn carriedConstCopy(d: Decision) -> String:
+  if d is Rejected(...):
+    const e = d
+    return e.by
+  "-"
+
+# carried by a let copy
+fn take54(x: &Decision): x = Approved
+
+fn carriedLetCopy(d: Decision) -> String:
+  if d is Rejected(...):
+    let e = d
+    e = d
+    return e.by
+  "-"
+
+# taught by an assigned constructor
+fn take55(x: &Decision): x = Approved
+
+fn taughtAssignedConstructor(d: Decision) -> String:
+  let e = d
+  e = Rejected(by: "z", reason: "r")
+  e.by
+
+# taught by a declared constructor
+fn take56(x: &Decision): x = Approved
+
+fn taughtDeclaredConstructor(d: Decision) -> String:
+  const e: Decision = Rejected(by: "z", reason: "r")
+  e.reason
+
+# decides a match on a value a constructor built
+fn take57(x: &Decision): x = Approved
+
+fn decidesMatchValueConstructorBuilt(d: Decision) -> String:
+  const e: Decision = Approved
+  match e:
+    case Approved: "a"
+    case _: "-"
+    #~^ 5422 `_`
+
+# but not one of two types, nor one a variant lacks, nor written
+fn butNotOneTwoTypesNor(t: Ticket) -> String:
+  let u = t
+  #~^ 5009 `u`
+  if u is Closed(...): return "-"
+  u.since.toString()
+  #~^ 5013 `since`
+
+fn butNotOneTwoTypesNor2(t: Ticket) -> String:
+  let u = t
+  #~^ 5009 `u`
+  if u is Closed(...): return "-"
+  u.why
+  #~^ 5013 `why`
+
+fn butNotOneTwoTypesNor3(t: Ticket) -> String:
+  let u = t
+  #~^ 5009 `u`
+  if u is Closed(...): return "-"
+  u.owner = "z"
+  #~^ 5153 `owner`
+  "-"
+
+# are judged on its declared union, a member it no longer holds reached by no value
+struct Box<T> { v: T }
+
+fn areJudgedDeclaredUnionMemberNo() -> Int:
+  const r: Box<Int> | Box<String> = Box<Int>{v: 1}
+  match r:
+    case Box<Int>{v}: v
+    case Box<String>{v}: 0
+    #~^ 5422 `Box<String>{v}`

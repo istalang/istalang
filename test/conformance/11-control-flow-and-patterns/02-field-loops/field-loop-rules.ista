@@ -1,4 +1,5 @@
-# A field loop; field loops run at run time (moved from field-loops.test.ts).
+# A field loop; opposite outcomes of one test in different passes of a field loop (moved from
+# field-loops.test.ts, narrowing-flow.test.ts).
 
 import Encodable from '/std/json'
 
@@ -86,3 +87,12 @@ fn comparesMatchesKeyWithAnyField(p: P10) -> Int:
       case _: 2
       #~^ 5401 `_`
   total
+
+# warns of none of them, which the passes decide differently
+struct P11 { a: Int, b: None, c: Int? }
+
+fn show(p: P11) -> String:
+  [for k, v in ...p: if v != none: `${k}=${v + 1}` else: `${k}=n`].join(",")
+
+fn showIs(p: P11) -> String:
+  [for k, v in ...p: if v is None: `${k}=n` elif v is Int: `${k}=${v + 1}` else: "?"].join(",")

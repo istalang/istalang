@@ -1,4 +1,5 @@
-# Matching on unions and literal types (§3, §5) (moved from matching.test.ts).
+# A pattern selecting several members of a union; match selectors; matching on unions and literal
+# types (§3, §5) (moved from matching.test.ts, selectors.test.ts, tests-as-membership.test.ts).
 
 import assertEq, Suite, Test, test from '/std/testing'
 
@@ -108,7 +109,7 @@ fn byAlias(x: Point | Int) -> String:
 ista async fn selectsShapeMembersFieldAliasReports() -> String:
   byField(struct{a: 5}) + ":" + byField(struct{b: "ok"}) + ":" + byAlias(struct{x: 1, y: 2})
 
-@Suite{"union-matching"}
+@Suite{"union-selection"}
 fn suite() -> Array<Test>: [
   test(
     "runs the proposal describe and label examples with remaining-type narrowing"

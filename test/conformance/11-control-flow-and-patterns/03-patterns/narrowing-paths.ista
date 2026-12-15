@@ -1,11 +1,10 @@
-# A part is forgotten after a change that may reach it; a write through a narrowed part reaches
-# the stored value; an assignment teaches what it assigns (moved from path-writes.test.ts).
+# A part is forgotten after a change that may reach it; a part narrows nothing where it may change
+# between the test and the use; a part narrows where a test on it holds; a write through a
+# narrowed part reaches the stored value; an assignment teaches what it assigns; what a pattern’s
+# parts teach (moved from path-reads.test.ts, path-writes.test.ts).
 
 struct Box:
   v: Int?
-
-struct Outer:
-  b: Box
 
 fn id(b: Box?) -> Box?:
   b
@@ -31,9 +30,12 @@ fn op_setIndex(self: &Box, key: Int, value: Int):
   self.v = none
 
 # assigning the value whole
+struct Outer1:
+  b: Box
+
 fn assigningValueWhole() -> Int:
   let b = Box{v: 5}
-  let o = Outer{b: b}
+  let o = Outer1{b: b}
   #~^ 5009 `o`
   if b.v == none: return 0
   if o.b.v == none: return 0
@@ -42,9 +44,12 @@ fn assigningValueWhole() -> Int:
   #~^ 5016 `o.b.v + b.v`
 
 # a parenthesized target
+struct Outer2:
+  b: Box
+
 fn parenthesizedTarget() -> Int:
   let b = Box{v: 5}
-  let o = Outer{b: b}
+  let o = Outer2{b: b}
   #~^ 5009 `o`
   if b.v == none: return 0
   if o.b.v == none: return 0
@@ -53,9 +58,12 @@ fn parenthesizedTarget() -> Int:
   #~^ 5016 `o.b.v + b.v`
 
 # a doubly parenthesized target
+struct Outer3:
+  b: Box
+
 fn doublyParenthesizedTarget() -> Int:
   let b = Box{v: 5}
-  let o = Outer{b: b}
+  let o = Outer3{b: b}
   #~^ 5009 `o`
   if b.v == none: return 0
   if o.b.v == none: return 0
@@ -64,9 +72,12 @@ fn doublyParenthesizedTarget() -> Int:
   #~^ 5016 `o.b.v + b.v`
 
 # a destructuring target
+struct Outer4:
+  b: Box
+
 fn destructuringTarget() -> Int:
   let b = Box{v: 5}
-  let o = Outer{b: b}
+  let o = Outer4{b: b}
   if b.v == none: return 0
   if o.b.v == none: return 0
   (b.v, o.b.v) = (none, none)
@@ -74,9 +85,12 @@ fn destructuringTarget() -> Int:
   #~^ 5016 `o.b.v + b.v`
 
 # a method taking it by &
+struct Outer5:
+  b: Box
+
 fn methodTaking() -> Int:
   let b = Box{v: 5}
-  let o = Outer{b: b}
+  let o = Outer5{b: b}
   #~^ 5009 `o`
   if b.v == none: return 0
   if o.b.v == none: return 0
@@ -85,9 +99,12 @@ fn methodTaking() -> Int:
   #~^ 5016 `o.b.v + b.v`
 
 # passing it by &
+struct Outer6:
+  b: Box
+
 fn passing() -> Int:
   let b = Box{v: 5}
-  let o = Outer{b: b}
+  let o = Outer6{b: b}
   #~^ 5009 `o`
   if b.v == none: return 0
   if o.b.v == none: return 0
@@ -96,9 +113,12 @@ fn passing() -> Int:
   #~^ 5016 `o.b.v + b.v`
 
 # a part passed by &
+struct Outer7:
+  b: Box
+
 fn partPassed() -> Int:
   let b = Box{v: 5}
-  let o = Outer{b: b}
+  let o = Outer7{b: b}
   #~^ 5009 `o`
   if b.v == none: return 0
   if o.b.v == none: return 0
@@ -107,9 +127,12 @@ fn partPassed() -> Int:
   #~^ 5016 `o.b.v + b.v`
 
 # a part passed by & through parentheses
+struct Outer8:
+  b: Box
+
 fn partPassedThroughParentheses() -> Int:
   let b = Box{v: 5}
-  let o = Outer{b: b}
+  let o = Outer8{b: b}
   #~^ 5009 `o`
   if b.v == none: return 0
   if o.b.v == none: return 0
@@ -118,10 +141,13 @@ fn partPassedThroughParentheses() -> Int:
   #~^ 5016 `o.b.v + b.v`
 
 # a nested part passed by &
+struct Outer9:
+  b: Box
+
 fn nestedPartPassed() -> Int:
   let b = Box{v: 5}
   #~^ 5009 `b`
-  let o = Outer{b: b}
+  let o = Outer9{b: b}
   if b.v == none: return 0
   if o.b.v == none: return 0
   clr(&o.b.v)
@@ -129,10 +155,13 @@ fn nestedPartPassed() -> Int:
   #~^ 5016 `o.b.v + b.v`
 
 # the value holding it passed by &
+struct Outer10:
+  b: Box
+
 fn valueHoldingPassed() -> Int:
   let b = Box{v: 5}
   #~^ 5009 `b`
-  let o = Outer{b: b}
+  let o = Outer10{b: b}
   if b.v == none: return 0
   if o.b.v == none: return 0
   clrBox(&o.b)
@@ -140,10 +169,13 @@ fn valueHoldingPassed() -> Int:
   #~^ 5016 `o.b.v + b.v`
 
 # a method taking the value holding it by &
+struct Outer11:
+  b: Box
+
 fn methodTakingValueHolding() -> Int:
   let b = Box{v: 5}
   #~^ 5009 `b`
-  let o = Outer{b: b}
+  let o = Outer11{b: b}
   if b.v == none: return 0
   if o.b.v == none: return 0
   o.b.clear()
@@ -151,21 +183,27 @@ fn methodTakingValueHolding() -> Int:
   #~^ 5016 `o.b.v + b.v`
 
 # the root assigned whole
+struct Outer12:
+  b: Box
+
 fn rootAssignedWhole() -> Int:
   let b = Box{v: 5}
   #~^ 5009 `b`
-  let o = Outer{b: b}
+  let o = Outer12{b: b}
   if b.v == none: return 0
   if o.b.v == none: return 0
-  o = Outer{b: Box{v: none}}
+  o = Outer12{b: Box{v: none}}
   o.b.v + b.v
   #~^ 5016 `o.b.v + b.v`
 
 # the middle assigned whole
+struct Outer13:
+  b: Box
+
 fn middleAssignedWhole() -> Int:
   let b = Box{v: 5}
   #~^ 5009 `b`
-  let o = Outer{b: b}
+  let o = Outer13{b: b}
   if b.v == none: return 0
   if o.b.v == none: return 0
   o.b = Box{v: none}
@@ -173,9 +211,12 @@ fn middleAssignedWhole() -> Int:
   #~^ 5016 `o.b.v + b.v`
 
 # a local fn assigning it, called
+struct Outer14:
+  b: Box
+
 fn localFnAssigningCalled() -> Int:
   let b = Box{v: 5}
-  let o = Outer{b: b}
+  let o = Outer14{b: b}
   #~^ 5009 `o`
   if b.v == none: return 0
   if o.b.v == none: return 0
@@ -186,9 +227,12 @@ fn localFnAssigningCalled() -> Int:
   #~^ 5016 `o.b.v + b.v`
 
 # a loop writing the part
+struct Outer15:
+  b: Box
+
 fn loopWritingPart() -> Int:
   let b = Box{v: 5}
-  let o = Outer{b: b}
+  let o = Outer15{b: b}
   #~^ 5009 `o`
   if b.v == none: return 0
   if o.b.v == none: return 0
@@ -198,9 +242,12 @@ fn loopWritingPart() -> Int:
   #~^ 5016 `o.b.v + b.v`
 
 # a lambda written before a later write
+struct Outer16:
+  b: Box
+
 fn lambdaWrittenBeforeLaterWrite() -> Int:
   let b = Box{v: 5}
-  let o = Outer{b: b}
+  let o = Outer16{b: b}
   #~^ 5009 `o`
   if b.v == none: return 0
   if o.b.v == none: return 0
@@ -211,9 +258,12 @@ fn lambdaWrittenBeforeLaterWrite() -> Int:
   #~^ 5016 `o.b.v + b.v`
 
 # an element written, its container passed by &
+struct Outer17:
+  b: Box
+
 fn elementWrittenContainerPassed() -> Int:
   let b = Box{v: 5}
-  let o = Outer{b: b}
+  let o = Outer17{b: b}
   if b.v == none: return 0
   if o.b.v == none: return 0
   b[0] = 9
@@ -222,9 +272,12 @@ fn elementWrittenContainerPassed() -> Int:
   #~^ 5016 `o.b.v + b.v`
 
 # an element written by a compound assignment
+struct Outer18:
+  b: Box
+
 fn elementWrittenCompoundAssignment() -> Int:
   let b = Box{v: 5}
-  let o = Outer{b: b}
+  let o = Outer18{b: b}
   if b.v == none: return 0
   if o.b.v == none: return 0
   b[0] += 1
@@ -233,10 +286,13 @@ fn elementWrittenCompoundAssignment() -> Int:
   #~^ 5016 `o.b.v + b.v`
 
 # an element passed by &
+struct Outer19:
+  b: Box
+
 fn elementPassed() -> Int:
   let b = Box{v: 5}
   #~^ 5009 `b`
-  let o = Outer{b: b}
+  let o = Outer19{b: b}
   #~^ 5009 `o`
   if b.v == none: return 0
   if o.b.v == none: return 0
@@ -248,6 +304,9 @@ fn elementPassed() -> Int:
   #~^ 5016 `o.b.v + b.v`
 
 # never narrows a part a local fn written before the test assigns
+struct Outer20:
+  b: Box
+
 fn neverNarrowsPartLocalFnWritten() -> Int:
   let b = Box{v: 5}
   fn m():
@@ -255,3 +314,102 @@ fn neverNarrowsPartLocalFnWritten() -> Int:
   if b.v == none: return 0
   b.v + 1
   #~^ 5016 `b.v + 1`
+
+# meets what was known of a part with what the pattern proves of it
+type S3 = "a" | "b" | "c"
+
+struct W:
+  s: S3
+
+fn meetsWhatWasKnownPartWith(w: W) -> Bool:
+  if w.s is not "c":
+    if w is W{s is "a" | "c"}:
+      return w.s is "a"
+      #~^ 5421 `w.s is "a"`
+  false
+
+# teaches nothing of a part an or-pattern’s alternatives don’t all test
+struct Outer22:
+  b: Box?
+
+fn teachesNothingPartPatternSAlternatives(b: Box) -> Int:
+  if b is Box{v is Int} | Box{v is None}: b.v + 1 else: 0
+  #~^ 5421 `b is Box{v is Int} | Box{v is None}` #~^ 5016 `b.v + 1`
+
+# a getter
+struct Outer23:
+  b: Box?
+
+fn get w(self: Box) -> Int?: self.v
+
+fn getter(b: Box) -> Int:
+  if b.w != none: b.w + 1 else: 0
+  #~^ 5016 `b.w + 1`
+
+# a trait’s required field, which a getter may meet
+struct Outer24:
+  b: Box?
+
+trait HasV:
+  v: Int?
+
+fn traitSRequiredFieldWhichGetter<S: HasV>(s: S) -> Int:
+  if s.v != none: s.v + 1 else: 0
+  #~^ 5016 `s.v + 1`
+
+# a reference parameter
+struct Outer25:
+  b: Box?
+
+fn referenceParameter(b: &Box) -> Int:
+  if b.v != none: b.v + 1 else: 0
+  #~^ 5016 `b.v + 1`
+
+# an index
+struct Outer26:
+  b: Box?
+
+fn index(xs: Array<Int?>) -> Int:
+  if xs[0] != none: xs[0] + 1 else: 0
+  #~^ 5016 `xs[0] + 1`
+
+# a call
+struct Outer27:
+  b: Box?
+
+fn mk() -> Box: Box{v: 1}
+
+fn call() -> Int:
+  if mk().v != none: mk().v + 1 else: 0
+  #~^ 5016 `mk().v + 1`
+
+# a handle
+struct Outer28:
+  b: Box?
+
+shared struct H { v: Int? }
+
+fn handle(h: H) -> Int:
+  if h->v != none: h->v + 1 else: 0
+  #~^ 5016 `h->v + 1`
+
+# an ista constant
+struct Outer29:
+  b: Box?
+
+ista const k: Box = Box{v: 5}
+
+ista fn istaConstant() -> Int:
+  if k.v != none: k.v + 1 else: 0
+  #~^ 5016 `k.v + 1`
+
+# an extern constant
+struct Outer30:
+  b: Box?
+
+extern const e: (Int?, Int)
+#~^ 2046 `extern` #~^ 2001 ``  ``
+
+fn externConstant() -> Int:
+  if e.0 != none: e.0 + 1 else: 0
+  #~^ 5606 `e` #~^ 5606 `e` #~^ 5016 `e.0 + 1`

@@ -81,7 +81,7 @@ ista async fn caseGuardReadsPatternBodyGuard() -> String:
 ista async fn comprehensionSElementReadsFilterHolding() -> String:
   `${[for x in [1, none, 3] if x != none: x + 1].length()}`
 
-@Suite{"statement-flow"}
+@Suite{"narrowing-after-exits"}
 fn suite() -> Array<Test>: [
   test(
     "a return"

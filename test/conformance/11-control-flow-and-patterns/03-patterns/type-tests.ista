@@ -1,0 +1,295 @@
+# A test is membership (Rule 9); a test only an instantiation decides; a type match binds a
+# variable to one type, in any order of members (Rule 14.5); a type match meets by its relations,
+# a type matched whole meeting what it refines (Rule 9); a type parameter heading a case; what a
+# case leaves of its subject is the difference (Rule 14.4) (moved from instantiated-tests.test.ts,
+# tests-as-membership.test.ts, type-parameter-cases.test.ts).
+
+struct Wrap<T> { v: T }
+
+type Rest<T> = match T:
+  case Wrap<infer U | None>: U
+  case _: "no"
+
+trait Takes<T> { fn take(self: Self, t: T) -> Int }
+
+fn take(self: Int, t: Int) -> Int: t
+
+fn take(self: String, t: String) -> Int: 7
+
+fn o<T>(x: Int - T) -> Int: 1
+
+fn p<T>(x: T, y: Int - T) -> Int: 2
+
+struct Point { x: Int }
+
+# passes the rest of an any type where the any type is expected, and runs
+fn show(x: any(Stringable)) -> String: `${x}`
+
+fn passesRestAnyTypeWhereAny(x: any(Stringable)) -> String:
+  match x:
+    case Int: "int"
+    case rest: show(rest)
+
+# selects a type inside the rest of an any type, as inside the any type
+fn selectsTypeInsideRestAnyType(x: any(Stringable)) -> String:
+  match x:
+    case Int: "int"
+    case rest:
+      match rest:
+        case String as s: s
+        case _: "other"
+
+# is always true for a literal tested against its base, and selects it in a union (B136)
+fn alwaysTrueLiteralTestedAgainstBase(x: "a") -> Bool: x is String
+#~^ 5421 `x is String`
+
+fn alwaysTrueLiteralTestedAgainstBase2(x: "a" | Int) -> Bool: x is String
+
+# is always true for a Bool tested against both its literals (Rule 7)
+fn alwaysTrueBoolTestedAgainstBoth(b: Bool) -> Bool: b is true | false
+#~^ 5421 `b is true | false`
+
+# never sees a one-element tuple as its element (B131)
+fn neverSeesOneElementTupleElement(x: (None,)) -> Bool: x is none
+#~^ 5421 `x is none`
+
+fn neverSeesOneElementTupleElement2(x: (None,)) -> Bool: x == none
+#~^ 5421 `x == none`
+
+# selects the literals a range holds, each (B130)
+fn selectsLiteralsRangeHoldsEachB130(x: 1 | 2 | 3) -> Int:
+  match x:
+    case 1..=3: 1
+
+fn g(x: 1 | 2) -> Int:
+  match x:
+    case 0..9: 1
+
+# decides an equality whose literal side is parenthesized, as one written bare
+fn decidesEqualityWhoseLiteralSideParenthesized(u: Int) -> Bool: u == "a"
+#~^ 5421 `u == "a"`
+
+fn decidesEqualityWhoseLiteralSideParenthesized2(u: Int) -> Bool: u == ("a")
+#~^ 5421 `u == ("a")`
+
+# matches a literal and a difference whole by their base, and inside another type by its variance
+struct Box11<T> { v: T }
+
+type Tag<T> = match T:
+  case String: "str"
+  case Box11<Int>: "box"
+  case _: "other"
+
+fn a11(x: Tag<"a">) -> "str": x
+
+fn b11(x: Tag<String - "">) -> "str": x
+
+fn c(x: Tag<Box11<Int - 0>>) -> "box": x
+
+# reduces Each<Wrap<Box<Int> | Box<String> | None>> to "no"
+struct Box12<T> { v: T }
+
+type Each12<T> = match T:
+  case Wrap<Box12<infer U>?>: U
+  case _: "no"
+
+type Beside12<T> = match T:
+  case Wrap<Box12<infer U> | Box12<String>>: U
+  case _: "no"
+
+fn a12(x: Each12<Wrap<Box12<Int> | Box12<String> | None>>) -> "no": x
+
+fn b12(x: "no") -> Each12<Wrap<Box12<Int> | Box12<String> | None>>: x
+
+# reduces Each<Wrap<Box<String> | Box<Int> | None>> to "no"
+struct Box13<T> { v: T }
+
+type Each13<T> = match T:
+  case Wrap<Box13<infer U>?>: U
+  case _: "no"
+
+type Beside13<T> = match T:
+  case Wrap<Box13<infer U> | Box13<String>>: U
+  case _: "no"
+
+fn a13(x: Each13<Wrap<Box13<String> | Box13<Int> | None>>) -> "no": x
+
+fn b13(x: "no") -> Each13<Wrap<Box13<String> | Box13<Int> | None>>: x
+
+# reduces Rest<Wrap<None | Int | String>> to Int | String
+struct Box14<T> { v: T }
+
+type Each14<T> = match T:
+  case Wrap<Box14<infer U>?>: U
+  case _: "no"
+
+type Beside14<T> = match T:
+  case Wrap<Box14<infer U> | Box14<String>>: U
+  case _: "no"
+
+fn a14(x: Rest<Wrap<None | Int | String>>) -> Int | String: x
+
+fn b14(x: Int | String) -> Rest<Wrap<None | Int | String>>: x
+
+# tests each subject for the type its instantiation gives the parameter
+trait Shows:
+  fn show(self: Self) -> String
+
+struct P { x: Int }
+
+fn show(self: P) -> String: "p"
+
+fn show(self: Int) -> String: "i"
+
+fn first<T>(x: T | Int) -> Int:
+  match x:
+    case T: 1
+    case Int: 2
+
+fn last<T>(x: T | Int) -> Int:
+  match x:
+    case Int: 2
+    case T: 1
+
+fn inside<T>(v: any(Shows)) -> Int:
+  match v:
+    case T: 1
+    case _: 2
+
+fn met<T, U>(x: U) -> Int:
+  match x:
+    case T: 1
+    case _: 2
+
+fn tested15<T>(x: Int) -> Bool: x is T
+
+fn maybe<T>(x: T?) -> Int:
+  match x:
+    case T: 1
+    case none: 2
+
+# covers only its own values, taking none apart
+fn coversOnlyOwnValuesTakingNone<T>(x: Int) -> Int:
+  match x:
+  #~^ 5400 `x`
+    case T: 1
+
+fn coversOnlyOwnValuesTakingNone2<T>(x: T | Int) -> Int:
+  match x:
+    case T{a}: 1
+    #~^ 5212 `T{a}`
+    case _: 2
+
+# heads an any(X) pattern whose traits name it, tested per instantiation (B172)
+fn headsAnyXPatternWhoseTraits<T>(x: Int) -> Int:
+  match x:
+  #~^ 5400 `x`
+    case any(Takes<T>): 1
+
+fn kind<T>(x: Int | Bool, t: T) -> String:
+  match x:
+    case any(Takes<T>) as v: `${v.take(t)}`
+    case Int: "int"
+    case Bool: "bool"
+
+fn either<T>(x: Int | String, t: T) -> String:
+  match x:
+    case any(Takes<T>) as v: `t${v.take(t)}`
+    case _: "n"
+
+fn held<T>(x: Int) -> Bool: x is any(Takes<T>)
+
+# rules out a concrete any(X) the subject does not meet
+fn rulesOutConcreteAnyXSubject(x: Int) -> Int:
+  match x:
+    case any(Takes<String>): 1
+    #~^ 5422 `any(Takes<String>)`
+    case _: 2
+
+# is taken out by a difference as a pattern tests it (§4.2)
+fn rest<T>(x: (T | Int) - T) -> Int:
+  match x:
+    case Int as i: i
+
+fn other<T>(x: Int - T) -> Int: 1
+
+# infers a type parameter a difference takes out only where another argument gives it
+fn k22() -> Int: o(2)
+#~^ 5100 `o(2)`
+
+fn k23() -> Int: p(1, 2)
+#~^ 5001 `2`
+
+# tests a type parameter's value per instantiation, as its meet (B157)
+fn isText<T>(x: T) -> Bool: x is String
+
+fn hasText<T>(x: T?) -> Bool: x is String
+
+fn textOf<T>(x: T) -> String:
+  match x:
+    case String as s: s
+    case _: "other"
+
+# binds the meet with `as`, read as the type the pattern names, at every instantiation
+fn tested25<T>(x: T) -> String: if x is String as s: s + "!" else: "no"
+
+fn cased25<T>(x: T) -> Int:
+  match x:
+    case Int as n: n + 1
+    case _: 0
+
+# leaves the cases after a type test only an instantiation decides reachable (§11.4)
+fn leavesCasesAfterTypeTestOnly<T>(x: T) -> Int:
+  match x:
+    case String: 1
+    case _: 2
+
+fn leavesCasesAfterTypeTestOnly2<T>(x: T?) -> Int:
+  match x:
+    case String: 1
+    case _: 2
+
+# compares a literal with a value only an instantiation decides, as it runs
+fn comparesLiteralWithValueOnlyInstantiation<T>(x: T?) -> Bool: x is "a"
+
+# compares none with a union only an instantiation decides, as it runs
+fn tested29<T>(x: T | Int) -> Bool: x is none
+
+fn cased29<T>(x: T | Int) -> String:
+  match x:
+    case none: "none"
+    case _: "other"
+
+# refuses taking apart a value an instantiation decides, once (5435)
+fn refusesTakingApartValueInstantiationDecides<T>(p: T) -> Int:
+  match p:
+    case Point{x}: x
+    #~^ 5435 `Point{x}`
+    case _: 0
+
+fn refusesTakingApartValueInstantiationDecides2<T>(p: T) -> Int:
+  match p:
+    case Point{x}: x
+    #~^ 5435 `Point{x}`
+
+# reports a variant taking apart a value an instantiation decides once, covering nothing (§11.4)
+enum R { Ok(v: Int), Err(e: String) }
+
+fn reportsVariantTakingApartValueInstantiation<T>(x: T) -> Int:
+  match x:
+    case R.Ok(v): v
+    #~^ 5001 `R.Ok`
+    case _: 0
+
+# reports a tuple of another size than a type parameter's value once, deciding nothing
+fn reportsTupleAnotherSizeThanType<T>(x: T) -> Bool: x is (_, _)
+#~^ 5202 `(_, _)`
+
+# never answers false for an instance a bare generic name selects beside a type parameter
+struct Box34<V> { v: V }
+
+fn neverAnswersFalseInstanceBareGeneric<T>(x: T | Box34<Int>) -> Bool: x is Box34
+#~^ 5154 `Box34`
+
+# tests the meet of a member an instantiation decides beside one the body decides
+fn text<T>(x: T | "a") -> Bool: x is String

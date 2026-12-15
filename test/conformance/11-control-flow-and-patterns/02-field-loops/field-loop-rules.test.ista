@@ -1,4 +1,5 @@
-# A field loop; field loops run at run time (moved from field-loops.test.ts).
+# A field loop; opposite outcomes of one test in different passes of a field loop (moved from
+# field-loops.test.ts, narrowing-flow.test.ts).
 
 import * as runtime from '/std/runtime'
 import assertEq, Suite, Test, test from '/std/testing'
@@ -26,14 +27,6 @@ fn validate<S: { [_]: FormNode }>(self: Group<S>, data: Group<S>.Data) -> Array<
     errors = [...errors, ...node.validate(data[field]).map(fn e: `${field}: ${e}`)]
   errors
 
-fn total<S: {[_]: Int}>(self: S) -> Int:
-  let n = 0
-  for _, v in ...self:
-    if v < 0: continue
-    if v == 99: break
-    n = n + v
-  n
-
 ista async fn visitsEveryStructSFieldsName() -> String:
   let order: Array<String> = []
   for k, v in ...Misordered{z: 1, a: 2, m: 3}:
@@ -48,14 +41,14 @@ ista async fn visitsEveryStructSFieldsName2() -> String:
 
 struct Mixed { s: String, n: Int }
 
-fn show(x: Int) -> String: `int ${x}`
+fn show3(x: Int) -> String: `int ${x}`
 
-fn show(x: String) -> String: `str ${x}`
+fn show3(x: String) -> String: `str ${x}`
 
 ista async fn checksBodyOncePerFieldEach() -> String:
   let out = ""
   for k, v in ...Mixed{s: "a", n: 1}:
-    out = `${out}${k}:${show(v)};`
+    out = `${out}${k}:${show3(v)};`
   out
 
 fn names<S: { title: String, [_]: FormNode }>(form: S) -> Array<String>:
@@ -134,66 +127,38 @@ ista async fn hasSingleKeyYKeyReads() -> String:
   const twice = doubled(counts)
   `${counts.a},${counts.b}|${twice.a},${twice.b}`
 
-struct P { b: Int, a: Int }
+struct P10 { b: Int, a: Int }
 
 ista async fn comparesMatchesKeyWithAnyField() -> String:
   let out = ""
-  for k, v in ...P{b: 2, a: 1}:
+  for k, v in ...P10{b: 2, a: 1}:
     const tag = match k:
       case "a": "first"
       case "b": "second"
     out = `${out}${tag}${if k == "b": "!" else: ""};`
   out
 
-ista async fn runsEveryPassOneFieldMany() -> Array<Int>:
-  [total(struct{x: 1, y: -5, z: 3}), total(struct{x: 1, y: 99, z: 3}), total(struct{x: 4})]
+struct P11 { a: Int, b: None, c: Int? }
 
-ista async fn runsNoPassOverStructNo() -> Int:
-  total(struct{})
+fn show11(p: P11) -> String:
+  [for k, v in ...p: if v != none: `${k}=${v + 1}` else: `${k}=n`].join(",")
 
-fn find<S: {[_]: Int}>(self: S, wanted: Int) -> String:
-  for k, v in ...self:
-    if v == wanted: return k
-  "none"
+fn showIs11(p: P11) -> String:
+  [for k, v in ...p: if v is None: `${k}=n` elif v is Int: `${k}=${v + 1}` else: "?"].join(",")
 
-ista async fn returnsFromPassEachPassOwn() -> Array<String>:
-  [find(struct{a: 1, b: 2, c: 3}, 2), find(struct{p: 5, q: 6}, 7)]
+ista async fn eachPassRunsBranchOwnField() -> String:
+  `${show11(P11{a: 1, b: none, c: 3})} ${show11(P11{a: 1, b: none, c: none})}`
 
-struct Bad { at: Int }
+struct P12 { a: Int, b: None, c: Int? }
 
-fn checked(v: Int) -> Result<Int, Bad>: if v < 0: Err(Bad{at: v}) else: Ok(v)
+fn show12(p: P12) -> String:
+  [for k, v in ...p: if v != none: `${k}=${v + 1}` else: `${k}=n`].join(",")
 
-fn sum<S: {[_]: Int}>(self: S) -> Result<Int, Bad>:
-  let n = 0
-  for _, v in ...self:
-    n = n + checked(v)?
-  Ok(n)
+fn showIs12(p: P12) -> String:
+  [for k, v in ...p: if v is None: `${k}=n` elif v is Int: `${k}=${v + 1}` else: "?"].join(",")
 
-fn shown(r: Result<Int, Bad>) -> String:
-  match r:
-    case Ok(n): `ok ${n}`
-    case Err(bad): `bad ${bad.at}`
-
-ista async fn leavesPassEarly() -> Array<String>:
-  [shown(sum(struct{a: 1, b: 2})), shown(sum(struct{a: 1, b: -2, c: 3}))]
-
-fn products<S: {[_]: Int}>(self: S) -> Int:
-  let n = 0
-  for _, a in ...self:
-    for _, b in ...self:
-      n = n + a * b
-  n
-
-ista async fn runsLoopNestedAnother() -> Array<Int>:
-  [products(struct{x: 1, y: 2}), products(struct{x: 1, y: 2, z: 3})]
-
-fn bumped<S: {[_]: Int}>(self: S) -> {[F in keyof(S)]: Int}:
-  struct{for f, v in ...self: [f]: v + 1}
-
-ista async fn buildsComprehensionEachPassStoringField() -> Array<Int>:
-  const a = bumped(struct{x: 1, y: 2})
-  const b = bumped(struct{p: 10, q: 20, r: 30})
-  [a.x, a.y, b.p, b.q, b.r]
+ista async fn eachPassRunsBranchOwnField2() -> String:
+  `${showIs12(P12{a: 1, b: none, c: 3})} ${showIs12(P12{a: 1, b: none, c: none})}`
 
 @Suite{"field-loop-rules"}
 fn suite() -> Array<Test>: [
@@ -238,27 +203,11 @@ fn suite() -> Array<Test>: [
     async fn(): assertEq(await comparesMatchesKeyWithAnyField(), "first;second!;")
   )
   test(
-    "runs every pass, one field or many, through `continue` and `break`"
-    async fn(): assertEq(await runsEveryPassOneFieldMany(), [4, 1, 4])
+    "each pass runs the branch its own field reaches"
+    async fn(): assertEq(await eachPassRunsBranchOwnField(), "a=2,b=n,c=4 a=2,b=n,c=n")
   )
   test(
-    "runs no pass over a struct of no fields"
-    async fn(): assertEq(await runsNoPassOverStructNo(), 0)
-  )
-  test(
-    "returns from a pass, each pass its own field name"
-    async fn(): assertEq(await returnsFromPassEachPassOwn(), ["b", "none"])
-  )
-  test(
-    "leaves a pass early by `?`"
-    async fn(): assertEq(await leavesPassEarly(), ["ok 3", "bad -2"])
-  )
-  test(
-    "runs a loop nested in another"
-    async fn(): assertEq(await runsLoopNestedAnother(), [9, 36])
-  )
-  test(
-    "builds a comprehension, each pass storing its field"
-    async fn(): assertEq(await buildsComprehensionEachPassStoringField(), [2, 3, 11, 21, 31])
+    "each pass runs the branch its own field reaches (2)"
+    async fn(): assertEq(await eachPassRunsBranchOwnField2(), "a=2,b=n,c=4 a=2,b=n,c=n")
   )
 ]

@@ -1,4 +1,5 @@
-# Proposal 19 rules beyond the table (moved from proposal-19-rules.test.ts).
+# Proposal 19 behaviour table: row by row; proposal 19 rules beyond the table (moved from
+# proposal-19-behaviour.test.ts, proposal-19-rules.test.ts).
 
 import assertEq, Suite, Test, test from '/std/testing'
 
@@ -50,16 +51,22 @@ fn f5() -> Int:
 ista async fn declarationStartsNarrowedAnnotationStaysBound() -> String:
   `${f5()}`
 
+fn f6(x: Int?) -> String:
+  if x is not None: `n = ${x + 1}` else: "none"
+
+ista async fn row1IfXNotNone() -> String:
+  f6(1) + f6(none)
+
 struct Box { v: Int }
 
 fn grow(self: &Box): self.v += 1
 
 fn take(b: &Box): b.v += 10
 
-fn pick6(n: Int) -> Box?: Box{v: n}
+fn pick7(n: Int) -> Box?: Box{v: n}
 
-fn f6(n: Int) -> Int:
-  let b: Box? = pick6(n)
+fn f7(n: Int) -> Int:
+  let b: Box? = pick7(n)
   if b != none:
     b.v = 2
     b.grow()
@@ -68,48 +75,150 @@ fn f6(n: Int) -> Int:
   0
 
 ista async fn writingThroughNarrowedLetActsPresent() -> String:
-  `${f6(1)}`
+  `${f7(1)}`
 
-fn f7(x: Int?) -> Int:
+fn f8(x: Int?) -> Int:
+  if x != none: x + 1 else: 0
+
+ista async fn row2IfXNoneX() -> String:
+  `${f8(1)} ${f8(none)}`
+
+fn f9(x: Int?) -> Int:
   while true:
     if x != none: break
     return 0
   x + 1
 
 ista async fn whileTrueLoopLeftBreaksTheir() -> String:
-  `${f7(3)} ${f7(none)}`
+  `${f9(3)} ${f9(none)}`
 
-fn f8(x: Int?) -> Int:
+fn f10(x: Int?) -> Int:
+  if x is None: return 0
+  x * 2
+
+ista async fn row3EarlyReturnTeachesRest() -> String:
+  `${f10(4)} ${f10(none)}`
+
+fn f11(x: Int?) -> Int:
   match 1:
     case _ if x != none: x + 1
     case _: 0
 
 ista async fn caseGuardNarrowsBodyMatchSubject() -> String:
-  `${f8(1)} ${f8(none)}`
+  `${f11(1)} ${f11(none)}`
 
-fn f9(x: Int?) -> Int:
+fn f12(x: Int?) -> Int:
+  if not (x is None): x + 1 else: 0
+
+ista async fn row4IfNotXNone() -> String:
+  `${f12(4)} ${f12(none)}`
+
+fn f13(x: Int?) -> Int:
   match x:
     case None: 0
     case _: x + 1
 
 ista async fn caseGuardNarrowsBodyMatchSubject2() -> String:
-  `${f9(1)} ${f9(none)}`
+  `${f13(1)} ${f13(none)}`
 
-fn f10(xs: Array<Int?>) -> Array<String>:
+fn f14(a: Int?, b: Int?) -> Int:
+  if a is None or b is None: return -1
+  a + b
+
+ista async fn row5DisjunctiveEarlyReturnLeaves() -> String:
+  `${f14(1, 2)} ${f14(none, 2)} ${f14(1, none)} ${f14(none, none)}`
+
+fn f15(xs: Array<Int?>) -> Array<String>:
   [for x in xs if x != none: `${x + 1}`]
 
 ista async fn comprehensionFilterNarrowsProducedExpression() -> String:
-  `${f10([1, none, 3]).join(",")}`
+  `${f15([1, none, 3]).join(",")}`
 
-fn pick11(n: Int) -> String: "i"
+fn f16(x: Int | String) -> String:
+  if x is Int: `${x + 1}` else: x
 
-fn pick11(n: Int?) -> String: "o"
+ista async fn row6IfXIntX() -> String:
+  f16(1) + f16("s")
 
-fn f11(x: Int?) -> String:
-  if x != none: pick11(x) else: pick11(x)
+fn pick17(n: Int) -> String: "i"
+
+fn pick17(n: Int?) -> String: "o"
+
+fn f17(x: Int?) -> String:
+  if x != none: pick17(x) else: pick17(x)
 
 ista async fn overloadChosenNarrowedType() -> String:
-  f11(1) + f11(none)
+  f17(1) + f17(none)
+
+fn pick18(n: Int) -> Int?: if n > 0: n else: none
+
+fn f18(n: Int) -> Int:
+  let x: Int? = pick18(n)
+  if x is not None: x + 1 else: 0
+
+ista async fn row7LetXIntStarts() -> String:
+  `${f18(1)} ${f18(0)}`
+
+fn f19(n: Int) -> Int:
+  let x: Int? = none
+  x = 5
+  x + 1
+
+ista async fn row8LetXIntNone() -> String:
+  `${f19(0)}`
+
+fn f20(d: Decision) -> String:
+  match d:
+    case Rejected(...) as r: r.by
+    case _: "accepted"
+
+ista async fn row12CaseRejectedRThen() -> String:
+  f20(Rejected("me", "x")) + f20(Approved)
+
+fn f21(x: Int?) -> Int:
+  if x is None: return 0
+  x ?? 7
+
+ista async fn row13X0AfterIf() -> String:
+  `${f21(4)} ${f21(none)}`
+
+fn f22() -> Int:
+  5 ?? 0
+
+ista async fn row1450WarningNo() -> String:
+  `${f22()}`
+
+fn f23<T>(x: T, y: T) -> T: x ?? y
+
+ista async fn row15XYUnconstrainedT() -> String:
+  `${f23<Int>(1, 2)} ${f23<Int?>(none, 3) ?? 0} ${f23<Int?>(4, 3) ?? 0}`
+
+fn pick24() -> Int?: 2
+
+fn f24(n: Int?) -> Int:
+  if none != n < 3: n + 1 else: 0
+
+ista async fn row17ChainedComparisonNarrowsRuns() -> String:
+  `${f24(2)} ${f24(none)} ${f24(9)}`
+
+fn f25(x: Int?) -> Int:
+  if x != none:
+    let y = x
+    return y + 1
+  0
+
+ista async fn row18LetYXAfter() -> String:
+  `${f25(1)} ${f25(none)}`
+
+fn f26(x: Int?) -> Int:
+  if x != none:
+    let y = x
+    y = none
+    return y ?? 9
+  0
+
+ista async fn row19YNoneAfterLet() -> String:
+  `${f26(1)}`
 
 @Suite{"narrowing-rules"}
 fn suite() -> Array<Test>: [
@@ -134,27 +243,87 @@ fn suite() -> Array<Test>: [
     async fn(): assertEq(await declarationStartsNarrowedAnnotationStaysBound(), "6")
   )
   test(
+    "row 1: `if x is not None: x + 1` reads x as an Int"
+    async fn(): assertEq(await row1IfXNotNone(), "n = 2none")
+  )
+  test(
     "writing through a narrowed let acts on the present value"
     async fn(): assertEq(await writingThroughNarrowedLetActsPresent(), "13")
+  )
+  test(
+    "row 2: `if x != none: x + 1`"
+    async fn(): assertEq(await row2IfXNoneX(), "2 0")
   )
   test(
     "a while true loop is left by its breaks: their facts hold after it"
     async fn(): assertEq(await whileTrueLoopLeftBreaksTheir(), "4 0")
   )
   test(
+    "row 3: an early return teaches the rest of the block"
+    async fn(): assertEq(await row3EarlyReturnTeachesRest(), "8 0")
+  )
+  test(
     "a case guard narrows its body; a match subject narrows inside each case"
     async fn(): assertEq(await caseGuardNarrowsBodyMatchSubject(), "2 0")
+  )
+  test(
+    "row 4: `if not (x is None): x + 1`"
+    async fn(): assertEq(await row4IfNotXNone(), "5 0")
   )
   test(
     "a case guard narrows its body; a match subject narrows inside each case (2)"
     async fn(): assertEq(await caseGuardNarrowsBodyMatchSubject2(), "2 0")
   )
   test(
+    "row 5: a disjunctive early return leaves both names present"
+    async fn(): assertEq(await row5DisjunctiveEarlyReturnLeaves(), "3 -1 -1 -1")
+  )
+  test(
     "a comprehension filter narrows its produced expression"
     async fn(): assertEq(await comprehensionFilterNarrowsProducedExpression(), "2,4")
   )
   test(
+    "row 6: `if x is Int: x + 1` on Int | String"
+    async fn(): assertEq(await row6IfXIntX(), "2s")
+  )
+  test(
     "an overload is chosen by the narrowed type"
     async fn(): assertEq(await overloadChosenNarrowedType(), "io")
+  )
+  test(
+    "row 7: a `let x: Int? = …` starts a narrowing test like a parameter"
+    async fn(): assertEq(await row7LetXIntStarts(), "2 0")
+  )
+  test(
+    "row 8: `let x: Int? = none`, `x = 5`, then `x + 1`"
+    async fn(): assertEq(await row8LetXIntNone(), "6")
+  )
+  test(
+    "row 12: `case Rejected(by, ...) as r` then `r.by` reads the field"
+    async fn(): assertEq(await row12CaseRejectedRThen(), "meaccepted")
+  )
+  test(
+    "row 13: `x ?? 0` after `if x is None: return 0` is a warning"
+    async fn(): assertEq(await row13X0AfterIf(), "4 0")
+  )
+  test(
+    "row 14: `5 ?? 0` is a warning, no longer an error"
+    async fn(): assertEq(await row1450WarningNo(), "5")
+  )
+  test(
+    "row 15: `x ?? y` on an unconstrained T compiles, at either instantiation"
+    async fn(): assertEq(await row15XYUnconstrainedT(), "1 3 4")
+  )
+  test(
+    "row 17: a chained comparison narrows and runs its operand once"
+    async fn(): assertEq(await row17ChainedComparisonNarrowsRuns(), "3 0 0")
+  )
+  test(
+    "row 18: `let y = x` after a test reads as an Int"
+    async fn(): assertEq(await row18LetYXAfter(), "2 0")
+  )
+  test(
+    "row 19: `y = none` after `let y = x` compiles: y is an Int?"
+    async fn(): assertEq(await row19YNoneAfterLet(), "9")
   )
 ]
