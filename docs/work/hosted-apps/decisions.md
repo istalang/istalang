@@ -197,3 +197,11 @@ scope without moving the forms library out of `examples/`; C5 keeps qualificatio
   P7 also takes the `Inbox` restore crash and dissolves `test/hosted-apps/`. They run in parallel.
 - **Why:** every debt is paid before the task closes; P7 and P8 touch different units.
 - **Shows in:** plan.md § P7, § P8; task.yaml.
+
+## `runtime.keyOf` takes any value (P7's question)
+
+- **Decided:** `fn keyOf<F>(f: F) -> String?`; `none` for anything that isn't a keyed start.
+- **Why:** with `Fn<A, R, M>` the result type is a type argument, so ista code can't pass a live async function
+  (its future is live data, §9.1); no std trait names "any function" without its result.
+- **Alternative:** a new std trait for function values regardless of result; a second shape for one need.
+- **Shows in:** spec §19.2, design.md §3, P7.

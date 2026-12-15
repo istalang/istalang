@@ -58,7 +58,8 @@ Owner: P2 (`target`, no-`main` builds); P3 (ista starts and calling them into co
 
 ## 3. `runtime.keyOf` and `typeof` (P2)
 
-- `/std/runtime`: `keyOf(f)` over any function type -> `String?`. Native: `closure.body ?? closure.function`
+- `/std/runtime`: `keyOf<F>(f: F) -> String?`, generic over the value: a bound over function types would carry the
+  result type, which ista code can't hold when it is a live future (§9.1); anything not a keyed start gives `none`. Native: `closure.body ?? closure.function`
   looked up in the map target → key derived from the program's starts table (memoized per program); `none` when
   the closure has captures or its entry is no start's target. Keyed: top-level named functions and the lambda a
   top-level constant holds, both already starts. No new key spelling.
