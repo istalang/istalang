@@ -2,7 +2,7 @@
 # items alike, through a list in parentheses too; multiple paths to one declaration expose it once.
 
 import assertEq, Suite, Test, test from '/std/testing'
-import a as viaLib from '../imports-lib'
+import a as viaLib from '../imports/lib'
 import * as forwarding, a, alpha, beta, Point from './forwarding'
 
 fn listed() -> Int:

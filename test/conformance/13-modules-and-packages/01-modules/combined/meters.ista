@@ -1,6 +1,0 @@
-# A type with its operator in its own module, which `summing.ista` never imports.
-
-struct Meters { value: Int }
-
-fn op_add(left: Meters, right: Meters) -> Meters:
-  Meters{value: left.value + right.value}

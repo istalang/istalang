@@ -1,3 +1,0 @@
-# One of `picks.ista`'s three `pick`s.
-
-fn one(n: Int) -> Int: n

@@ -1,9 +1,0 @@
-# disable-ista-formatter
-# A parenthesized import list may end its last line with `,` (§13.1, §2.1), as one still being
-# typed does.
-
-import (
-  a,
-) from './imports-lib'
-
-fn one() -> Int: a()

@@ -1,7 +1,0 @@
-# Externs are bound by their module's path and their name (§13.1), so two modules' externs of one
-# short name are two functions, each called through its namespace.
-
-import * as a from './externs-a'
-import * as b from './externs-b'
-
-fn both() -> Int: a.chargeCard("x") + b.chargeCard("y", 2)

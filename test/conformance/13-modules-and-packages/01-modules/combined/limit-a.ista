@@ -1,3 +1,0 @@
-# A constant named `limit`, which `limit-b.ista` exports too.
-
-const limit = 5

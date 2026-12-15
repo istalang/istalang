@@ -1,3 +1,0 @@
-# One side of the re-exported overloads `forwarded.ista` checks together.
-
-fn f(a: Int) -> Int: a

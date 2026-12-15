@@ -1,6 +1,0 @@
-# Distinct functions re-exported under one public name form an overload set (§13.1, §6.3), checked
-# together even with no local function or caller: indistinguishable ones are an error.
-
-export f from './left'
-export g as f from './right'
-#~^ 5105 `g as f`
