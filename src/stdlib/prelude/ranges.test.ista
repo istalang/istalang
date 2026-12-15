@@ -89,3 +89,39 @@ fn ranges() -> Array<Test>: [
     }
   )
 ]
+
+fn sliceStepZero() -> Array<Int>: [1, 2, 3][.. by 0]
+
+fn textStepZero() -> String: "abc"[0..2 by 0]
+
+@Suite{"prelude › range iteration"}
+fn iteration() -> Array<Test>: [
+  test("0..=2 and 0..3 visit the same ints, though distinct values", fn(): {
+    assertEq([for i in 0..=2: i], [for i in 0..3: i])
+  })
+  test("iterate and test membership in absolute ints, never from the end", fn(): {
+    assertEq([for i in -3..0: i], [-3, -2, -1])
+    assert(-1 in -3..0 and 0 not in -3..0 and -4 not in -3..0)
+  })
+  test("include an inclusive end only when a step lands on it", fn(): {
+    assertEq([for i in 0..=7 by 3: i], [0, 3, 6])
+    assertEq([for i in 0..=6 by 3: i], [0, 3, 6])
+    assert(7 not in 0..=7 by 3 and 6 in 0..=6 by 3)
+  })
+  test("an end lying the other way gives an empty range", fn(): {
+    assertEq([for i in 5..0: i], [])
+    assertEq([for i in 0..=5 by -1: i], [])
+    assert(3 not in 5..0)
+  })
+  test("an open end counts down until the loop leaves", fn(): {
+    let seen: Array<Int> = []
+    for i in 10.. by -1:
+      seen.push(i)
+      if i == 7: break
+    assertEq(seen, [10, 9, 8, 7])
+  })
+  test("a step of 0 panics in a slice too", async fn(): {
+    assertEq(await expectPanic(sliceStepZero), "The range .. by 0 has a step of 0.")
+    assertEq(await expectPanic(textStepZero), "The range 0..2 by 0 has a step of 0.")
+  })
+]

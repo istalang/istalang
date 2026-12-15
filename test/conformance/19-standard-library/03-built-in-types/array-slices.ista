@@ -1,0 +1,22 @@
+#@ outcome: [true,true,true,true,true,true,true,true]
+# `xs.slice(start, end)` selects the same span as a forward range with that exclusive or omitted
+# end (§19.3), on an array and on a string alike, wherever its bounds fall. Each call warns to use
+# the range subscript, which is what a whole program may hold and run.
+import * as runtime from '/std/runtime'
+
+live async fn main() -> Array<Bool>:
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> Array<Bool>:
+  const xs = [1, 2, 3]
+  const s = "abc"
+  [
+    xs.slice() == xs[..] and xs.slice() == [1, 2, 3]
+    xs.slice(-2) == xs[-2..] and xs.slice(-2) == [2, 3]
+    xs.slice(-99) == xs[-99..]
+    xs.slice(1, 99) == xs[1..99]
+    xs.slice(2, 1) == xs[2..1] and xs.slice(2, 1) == []
+    xs.slice(0, -1) == xs[0..-1] and xs.slice(0, -1) == [1, 2]
+    s.slice(1) == s[1..] and s.slice(1) == "bc"
+    s.slice(-2, -1) == s[-2..-1] and s.slice(-2, -1) == "b"
+  ]

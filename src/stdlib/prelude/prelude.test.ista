@@ -161,3 +161,52 @@ fn instances() -> Array<Test>: [
     assert(first == first and first != spawn answers())
   })
 ]
+
+fn increment(n: Int) -> Int: n + 1
+
+fn bump(counter: Shared<Int>): counter->value += 1
+
+ista async fn twice(n: Int) -> Int: n * 2
+
+fn parsedBack<T: Parsable & Stringable>(value: T) -> Result<T>: T.parse(value.toString())
+
+fn optionalDefault<T: Default>() -> T: T.default()
+
+@Suite{"prelude › declarations"}
+fn declarations() -> Array<Test>: [
+  test("Fn spells a function type, its kind and send defaulted or written", fn(): {
+    const short: Fn<(Int,), Int> = increment
+    const written: Fn<(Int,), Int, Never, Captures> = increment
+    const plain: fn(Int) -> Int = short
+    assertEq((short(1), written(2), plain(3)), (2, 3, 4))
+  })
+  test("Optional.default() is none, as every optional's static functions are", fn(): {
+    const direct: Int? = Optional.default()
+    assertEq(direct, none)
+    assertEq(optionalDefault<String?>(), none)
+  })
+  test("Int, Float, Bool and String are Stringable and Parsable", fn(): {
+    assertEq(parsedBack(42), Ok(42))
+    assertEq(parsedBack(2.5), Ok(2.5))
+    assertEq(parsedBack(true), Ok(true))
+    assertEq(parsedBack("any text"), Ok("any text"))
+    assertEq(Float.parse("x") is Err(...), true)
+  })
+  test("the re-exported lifetimes names need no import", async fn(): {
+    const ran = new Shared<Int>{value: 0}
+    {
+      const deferred: Deferred<Ista> = onExit(fn(): bump(ran))
+    }
+    assertEq(ran->value, 1)
+    assertEq(await start(fn(): twice(4)), 8)
+  })
+  test("a primitive function's overloads join the prelude: xs.map(length) on strings", fn(): {
+    assertEq(["ab", "c"].map(length), [2, 1])
+    assertEq([[1, 2], []].map(length), [2, 0])
+  })
+  test("an explicit operator call selects the declaration the operator does", fn(): {
+    assertEq(op_add(1, 2), 1 + 2)
+    assertEq(op_add("a", "b"), "a" + "b")
+    assertEq(op_multiply(2.5, 2.0), 2.5 * 2.0)
+  })
+]

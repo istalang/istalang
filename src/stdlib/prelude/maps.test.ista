@@ -23,3 +23,43 @@ fn maps() -> Array<Test>: [
     assert(ages.containsKey("ada") and not ages.contains("bob"))
   })
 ]
+
+@Suite{"prelude › map order and keys"}
+fn order() -> Array<Test>: [
+  test("setting a key it holds keeps the entry's place, a new key going last", fn(): {
+    let m = ["a": 1, "b": 2, "c": 3]
+    m["a"] = 10
+    m["d"] = 4
+    assertEq(m.keys(), ["a", "b", "c", "d"])
+    assertEq(m.values(), [10, 2, 3, 4])
+  })
+  test("delete removes the entry and tells whether it held the key; set again, the key goes last", fn(): {
+    let m = ["a": 1, "b": 2, "c": 3]
+    assertEq((m.delete("a"), m.delete("a")), (true, false))
+    assertEq((m.size(), m.has("a"), m.get("a")), (2, false, none))
+    m["a"] = 1
+    assertEq(m.keys(), ["b", "c", "a"])
+  })
+  test("iterates, lists its entries and spreads in that order", fn(): {
+    let m = ["b": 1, "a": 2]
+    m["c"] = 3
+    assertEq(m.entries(), [("b", 1), ("a", 2), ("c", 3)])
+    assertEq([for k, v in m: (k, v)], m.entries())
+    assertEq([...m], m.entries())
+    const spread: Map<String, Int> = [...m, "z": 0]
+    assertEq(spread.keys(), ["b", "a", "c", "z"])
+  })
+  test("compares keys with ==, so a NaN key is stored but never found again, and -0.0 finds 0.0", fn(): {
+    const nan = 0.0 / 0.0
+    let m: Map<Float, Int> = [1.0: 1]
+    m[nan] = 2
+    assertEq(m.size(), 2)
+    assertEq((m.get(nan), m.has(nan), nan in m), (none, false, false))
+    m[0.0] = 3
+    assertEq((m.get(-0.0), m.get(0.5 + 0.5)), (3, 1))
+  })
+  test("two maps are == when they hold equal values for equal keys, whatever their order", fn(): {
+    assert(["a": 1, "b": 2] == ["b": 2, "a": 1])
+    assert(["a": 1] != ["a": 2] and ["a": 1] != ["a": 1, "b": 2])
+  })
+]

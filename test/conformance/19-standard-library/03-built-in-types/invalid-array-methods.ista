@@ -1,0 +1,36 @@
+# Arrays have no forEach, concat or splice, since for iterates, a spread concatenates and assigning
+# to a range splices (§19.3); join is for an Array<String>, flat for an Array<Array<T>>, sort()
+# for a Comparable T, and sort and reverse work in place, so they need a mutable receiver.
+
+struct Point { x: Int }
+
+fn eachItem(xs: Array<Int>):
+  xs.forEach(fn x: x)
+  #~^ 5214 `forEach`
+
+fn joined(xs: Array<Int>, ys: Array<Int>) -> Array<Int>: xs.concat(ys)
+#~^ 5214 `concat`
+
+fn spliced(xs: Array<Int>):
+  xs.splice(0, 1)
+  #~^ 5214 `splice`
+
+fn numbersJoined(xs: Array<Int>) -> String: xs.join(", ")
+#~^ 5214 `join`
+
+fn flattened(xs: Array<Int>) -> Array<Int>: xs.flat()
+#~^ 5214 `flat`
+
+fn pointsSorted(points: &Array<Point>):
+  points.sort()
+  #~^ 5101 `points.sort()`
+
+fn sortedConstant():
+  const xs = [3, 1, 2]
+  xs.sort()
+  #~^ 5207 `xs`
+
+fn reversedConstant():
+  const xs = [1, 2]
+  xs.reverse()
+  #~^ 5207 `xs`
