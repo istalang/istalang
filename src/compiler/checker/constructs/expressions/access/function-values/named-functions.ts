@@ -462,9 +462,12 @@ function ownArguments(
 }
 
 /**
- * The function `named` means that takes `shape`'s parameters exactly, as a call passing them would
- * choose it; none for a shape ending in a pack, whose parameters are known only once a function
- * is chosen (§8.1).
+ * The function `named` means that takes `shape`'s parameters, as a call passing them would choose
+ * it; none for a shape ending in a pack, whose parameters are known only once a function is chosen
+ * (§8.1). A parameter bounds a type parameter from below, as an argument does, so the shape's
+ * result can still choose it (§8.1 rule 2, `instantiatedValue`): `mk<T>(x: T?) -> Box<T>` as a
+ * `fn(String?) -> Box<String?>` is `mk<String?>`, where taking `String?` exactly would fix `T` to
+ * `String`.
  */
 function chosenFor(
   context: BodyContext,
@@ -477,7 +480,6 @@ function chosenFor(
   const arguments_ = shape.parameters.map((slot) => ({
     type: slot.type,
     passing: slot.passing.kind,
-    exact: true,
   }));
   const candidates = named.candidates(shape);
   const choice = chooseAsValue(context.checker, candidates, arguments_, {
