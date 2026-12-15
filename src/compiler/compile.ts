@@ -11,6 +11,7 @@
  * know which to clear.
  */
 
+import type { JsonSchema } from '../definition/formats/interface.ts';
 import type { Definition } from '../definition/tables/index.ts';
 import {
   compareDiagnostics,
@@ -29,6 +30,15 @@ import { dataOf } from './checker/surface/declared/constant-data.ts';
 import { anyGroupingsIn } from './checker/types/written/spellings/any-grouping.ts';
 import { canonicalConditionsIn } from './checker/types/written/spellings/canonical-conditions.ts';
 import { lower, lowerStarts, lowerTests, type Suite } from './lowering/lower.ts';
+import {
+  assembledInterface,
+  type InterfaceOutcome,
+} from './lowering/synthesized/boundary/program-interface/assemble.ts';
+import { constantLeavesKey } from './lowering/synthesized/boundary/program-interface/constant-leaves.ts';
+import {
+  describeProgram,
+  type ExportedLeaves,
+} from './lowering/synthesized/boundary/program-interface/describe.ts';
 import { optimize } from './optimizer/index.ts';
 import type { ConstantReading } from './program/constant-checks.ts';
 import type { ModuleId } from './program/module-ids.ts';
@@ -150,6 +160,64 @@ function compile(
   return unnamed.length === 0
     ? { kind: 'compiled', definition: optimize(definition) }
     : { kind: 'unstartable', names: unnamed };
+}
+
+/** A program compiled with its interface described, or why it couldn't be. */
+export type DescribedCompilation =
+  | {
+      readonly kind: 'described';
+      readonly definition: Definition;
+      /**
+       * The program writing the exported values' leaves, which the build runs, starting it by
+       * `key`; none without leaves.
+       */
+      readonly leaves: (ExportedLeaves & { readonly key: string }) | undefined;
+      /** The interface, given the JSON the leaves' program wrote, in order. */
+      readonly interfaceOf: (leaves: readonly JsonSchema[]) => InterfaceOutcome;
+    }
+  | Exclude<Compilation, { readonly kind: 'compiled' }>
+  /** Each of `names` names no top-level constant of the program's own modules. */
+  | { readonly kind: 'unconstant'; readonly names: readonly string[] };
+
+/**
+ * `compileProgram`'s Definition with the program's interface described (`ista build --interface`),
+ * the top-level constants `constants` names exported, each function they hold kept as a start.
+ */
+export function compileDescribed(
+  program: Program,
+  entry: ModuleId,
+  starts: readonly string[] | undefined,
+  constants: readonly string[],
+): DescribedCompilation {
+  if (hasErrors(program)) {
+    return { kind: 'failed' };
+  }
+  const main = mainOf(program, entry);
+  if (starts === undefined && main === undefined) {
+    return { kind: 'noMain' };
+  }
+  const lowered = describeProgram(checkProgram(program), { main, names: starts, constants });
+  if (lowered.unnamed.length > 0) {
+    return { kind: 'unstartable', names: lowered.unnamed };
+  }
+  if (lowered.unnamedConstants.length > 0) {
+    return { kind: 'unconstant', names: lowered.unnamedConstants };
+  }
+  const definition = optimize(lowered.definition);
+  return {
+    kind: 'described',
+    definition,
+    leaves:
+      lowered.leaves === undefined
+        ? undefined
+        : {
+            ...lowered.leaves,
+            definition: optimize(lowered.leaves.definition),
+            key: constantLeavesKey,
+          },
+    interfaceOf: (leaves) =>
+      assembledInterface(lowered.described, { definition, packages: program.packages, leaves }),
+  };
 }
 
 /** A program's tests compiled for running (§18), or why they couldn't be. */
