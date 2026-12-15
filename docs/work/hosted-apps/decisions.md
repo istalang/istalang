@@ -165,3 +165,16 @@ scope without moving the forms library out of `examples/`; C5 keeps qualificatio
   is P7's first item.
 - **Why:** bpms-app delivers several answers to one case, so P7 needs it; no running phase owns the runtime now.
 - **Shows in:** debts.md, P7.
+
+## FormBuilder: a valid tree over a refusing model panics; computed fields follow the one `required` rule
+
+- **Question 1 (P5 review):** `Form.validate` panics when every shown node is valid but the model refuses (an
+  unshown, unanswered required field, which only a hand-written form can make).
+- **Decided:** keep the panic, naming the model error.
+- **Why:** it is an authoring error, not a submitter's; a refusal with nothing to fix is what C8 removed, and a loud,
+  deterministic failure points the author at it.
+- **Question 2 (P5 risk):** computed or defaulted fields that may be empty now need `required: false`.
+- **Decided:** keep the one rule you chose (`required` means "must be answered" on every type, default true).
+- **Why:** a second default for computed fields would be a second rule; the generator and spec say it once.
+- **Alternative for you to weigh:** computed fields optional by default.
+- **Shows in:** FormBuilder spec §4.4, P5.
