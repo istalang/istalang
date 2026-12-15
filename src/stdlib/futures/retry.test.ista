@@ -1,0 +1,74 @@
+# futures.retry (spec §19.2): up to `times` attempts, waiting `backoff` before the first retry and
+# twice as long before each next one, its attempt a trailing lambda; each scenario runs in the
+# test's own instance and, where it waits, in one re-running every segment (§18).
+
+import * as futures from '/std/futures'
+import * as time from '/std/time'
+import (
+  assertEq, expectPanic, FakeClock, idle
+  spawnCrashingEveryAwait, Suite, Test, test, withClock
+) from '/std/testing'
+import runAndReRun from '../testing/re-runs.test'
+
+type Outcome = Result<Int, String>
+
+# Retries, its default three times, a second apart as named past the default it leaves out, an
+# attempt that succeeds the third time: the outcome, and when each attempt started.
+ista async fn succeedingThirdTime() -> (Outcome, Array<Int>):
+  let startedAt: Array<Int> = []
+  const attempt = async fn() -> Outcome: {
+    startedAt.push(time.now().value)
+    if startedAt.length() < 3: Err("failed")
+    else: Ok(startedAt.length())
+  }
+  (await futures.retry(backoff: 1s, attempt: attempt), startedAt)
+
+# Moves `clock` through the backoffs of `retrying`, an instance running `succeedingThirdTime`.
+ista async fn backingOff(clock: FakeClock, retrying: Instance<(Outcome, Array<Int>)>):
+  await retrying.idle()
+  clock.advance(1s)
+  await retrying.idle()
+  clock.advance(2s)
+  assertEq(await retrying.result(), Ok((Ok(3), [0, 1000, 3000])))
+
+# Retries, twice a second apart, a plain attempt that always fails.
+ista async fn failingTwice() -> Outcome:
+  let attempts = 0
+  await futures.retry(2, 1s, fn() -> Outcome: {
+    attempts += 1
+    Err("attempt " + attempts)
+  })
+
+ista async fn succeedingFirstTime() -> Outcome:
+  await futures.retry(attempt: fn() -> Outcome: Ok(1))
+
+@Suite{"futures › retry"}
+ista fn retrySuite() -> Array<Test>: [
+  test(
+    "waits backoff before the first retry and twice as long before the next"
+    withClock
+    async fn clock: {
+      await backingOff(clock, spawn succeedingThirdTime())
+    }
+  )
+  test(
+    "waits backoff before the first retry and twice as long before the next, with every segment re-run"
+    withClock
+    async fn clock: {
+      await backingOff(clock, spawnCrashingEveryAwait(succeedingThirdTime))
+    }
+  )
+  test("gives the last Err once every attempt failed", withClock, async fn clock: {
+    const retrying = spawn failingTwice()
+    await retrying.idle()
+    clock.advance(1s)
+    assertEq(await retrying.result(), Ok(Err("attempt 2")))
+  })
+  ...runAndReRun("gives the first Ok without waiting", succeedingFirstTime, Ok(1))
+  test("panics with no attempt to make", async fn(): {
+    const message = await expectPanic(
+      async fn(): await futures.retry(0, attempt: fn() -> Outcome: Ok(1))
+    )
+    assertEq(message, "retry needs at least one attempt, not 0.")
+  })
+]
