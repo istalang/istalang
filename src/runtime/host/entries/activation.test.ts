@@ -255,10 +255,7 @@ describe('an activation', () => {
 
   it("runs a built program's contexts, which its Definition reads back under the same identity", async () => {
     const store = recordingStore();
-    const built = builtProgram(
-      embeddedOf(runTablesOf(cases.definition)),
-      compiledInProcess(cases.definition),
-    );
+    const built = builtCases();
     const first = testRuntime({ store, externs: stubs }).runtime.deploy(built.compiled);
     await first.activate('case', { call: call('a', 'ask()') });
     const second = testRuntime({ store, externs: stubs }).runtime.deploy(cases);
@@ -268,4 +265,21 @@ describe('an activation', () => {
     });
     expect(delivered.answers).toContainEqual({ call: 'a', kind: 'returned', value: 'yes' });
   });
+
+  it('stores a Definition deployed after its built module, for a runtime without the module', async () => {
+    const store = recordingStore();
+    const { runtime } = testRuntime({ store, externs: stubs });
+    await runtime.deploy(builtCases().compiled).activate('case', { call: call('a', 'ask()') });
+    runtime.deploy(cases);
+    const later = testRuntime({ store, externs: stubs }).runtime;
+    expect(later.inspect('case').state.kind).toBe('waiting');
+  });
 });
+
+/** `cases` as a built module would give it: its tables and its code. */
+function builtCases() {
+  return builtProgram(
+    embeddedOf(runTablesOf(cases.definition)),
+    compiledInProcess(cases.definition),
+  );
+}

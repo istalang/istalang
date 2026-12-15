@@ -16,13 +16,12 @@
 
 import type { Advanced, Inspection } from '../../instance-state.ts';
 import { Refusal } from '../../refusal.ts';
-import type { HostExterns } from '../boundary/host-natives.ts';
+import type { HostEntry } from '../binding.ts';
 import type { DurableWorld } from '../durable-world.ts';
 import { restart, terminate } from '../instances/recovery.ts';
 import type { Resident } from '../instances/resident.ts';
-import { unknownInstance } from '../instances/residents.ts';
-import type { PersistedStatus } from '../instances/snapshot/format.ts';
-import { type Snapshot, snapshotFormat } from '../instances/snapshot/format.ts';
+import { storedSnapshot, unknownInstance } from '../instances/residents.ts';
+import type { PersistedStatus, Snapshot } from '../instances/snapshot/format.ts';
 import { hostTurn } from './host-turns.ts';
 import type { Hosting } from './hosting.ts';
 import { type DeployedProgram, deployed } from './programs.ts';
@@ -35,26 +34,16 @@ export interface InstanceCalls {
   readonly programOf: (instance: string) => DeployedProgram;
 }
 
-/** What a host binds a call running an instance's code to: its externs. */
-interface HostEntry {
-  readonly externs?: HostExterns;
-}
-
 /** The calls a host makes on the instances of `hosting`'s runtime, each in a world of its own. */
 export function instanceCalls(hosting: Hosting): InstanceCalls {
-  const committed = (instance: string): Snapshot => {
-    const text = hosting.binding.store.readSnapshot(instance);
-    if (text === undefined) {
-      throw unknownInstance(instance);
-    }
-    return snapshotFormat.read(text);
-  };
+  const committed = (instance: string): Snapshot =>
+    storedSnapshot(hosting.binding.store, instance) ?? throwing(unknownInstance(instance));
   /** Advances the panicked `instance` as `recover` does, in a world of the call's own. */
   const recovered =
     (recover: (world: DurableWorld, resident: Resident, status: Panicked) => void) =>
-    (instance: string, { externs }: HostEntry = {}) =>
+    (instance: string, entry: HostEntry = {}) =>
       hostTurn(() => {
-        const { world, logs } = hosting.instanceWorld(instance, { externs });
+        const { world, logs } = hosting.instanceWorld(instance, entry);
         const resident = world.residents.held(instance) ?? throwing(unknownInstance(instance));
         recover(world, resident, panicked(resident));
         world.drain();

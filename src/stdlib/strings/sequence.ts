@@ -31,9 +31,6 @@ const what = 'a string';
 
 export const stringNatives = (keys: NativeKeys): Natives<NativeContext> => ({
   [keys.of('length', 'String')]: costs({ walks: [0] }, ([s]) => BigInt(codePointCount(text(s)))),
-  [keys.of('includes', 'String', 'String')]: costs({ walks: [0] }, ([s, search]) =>
-    text(s).includes(text(search)),
-  ),
   [keys.of(operatorFunctions.index, 'String', 'Int')]: costs({ walks: [0] }, ([s, index]) => {
     const whole = text(s);
     return codePointAtPosition(whole, checkedIndex(int(index), codePointCount(whole), what));

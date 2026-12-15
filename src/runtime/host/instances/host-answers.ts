@@ -10,6 +10,8 @@
  *   An encoding that panics answers with the panic, and JSON that can't hold the outcome, nesting
  *   too deep, with a panic saying so. How the instance ended answers a call still running as it
  *   ends: its panic, or unanswered.
+ * - **Read back**, a host's call is answered alike, whichever world holds the instance; in a
+ *   panicked instance, by no one, its panic having answered it.
  */
 
 import { JsonError, jsonTypeOf, plainOfJson } from '../../../definition/values/json-values.ts';
@@ -18,7 +20,9 @@ import type { Value } from '../../../definition/values/values.ts';
 import type { Answer } from '../../instance-state.ts';
 import type { InvocationEnd } from '../../run/instances/instances.ts';
 import type { HostCallInto, Invocation } from '../../run/instances/invocations.ts';
+import { invocationOf, unheardInvocation } from './answering.ts';
 import type { Resident } from './resident.ts';
+import type { Snapshot } from './snapshot/format.ts';
 
 /** The invocation of the host's call `host` into `resident`, its answer going to `report`. */
 export function hostInvocation(
@@ -26,11 +30,31 @@ export function hostInvocation(
   host: HostCallInto,
   report: (answer: Answer) => void,
 ): Invocation {
-  return { answer: hostAnswer(resident, host, report), root: false, hears: heard, host };
+  return invocationOf({ hears: hostHears, host }, hostAnswer(resident, host, report));
+}
+
+/**
+ * How each call running in `resident` as `committed`, its last commit, is answered as it is read
+ * back: as this world answered it at that commit, its caller still here; else a host's as one made
+ * here is, to `report`, and any other by no one, its caller gone. If that commit is its panic, by no
+ * one: the panic answered each caller hearing it, so a retry or termination answers none a second
+ * time (§17.1).
+ */
+export function readBackCalls(
+  resident: Resident,
+  committed: Snapshot,
+  report: (answer: Answer) => void,
+): (future: number, host: HostCallInto | undefined) => Invocation {
+  if (committed.status.kind === 'panicked') {
+    return unheardInvocation;
+  }
+  return (future, host) =>
+    resident.callsAtCommit.get(future) ??
+    (host === undefined ? unheardInvocation() : hostInvocation(resident, host, report));
 }
 
 /** How the host's call `host` into `resident` is answered as it ends, to `report` at the commit. */
-export function hostAnswer(
+function hostAnswer(
   resident: Resident,
   { call, encoder }: HostCallInto,
   report: (answer: Answer) => void,
@@ -78,4 +102,4 @@ function answerOf(resident: Resident, call: string, encode: () => unknown): Answ
 }
 
 /** A host hears the panic of the instance its call runs in, through the call's answer. */
-const heard = (): boolean => true;
+const hostHears = (): boolean => true;

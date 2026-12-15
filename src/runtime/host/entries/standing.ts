@@ -12,9 +12,10 @@ import type {
   WaitingPoint,
 } from '../../instance-state.ts';
 import type { DurableWorld } from '../durable-world.ts';
-import type { Resident, WorldProgram } from '../instances/resident.ts';
+import type { Resident } from '../instances/resident.ts';
 import type { Snapshot } from '../instances/snapshot/format.ts';
 import { parkedAt } from '../instances/waiting.ts';
+import type { WorldProgram } from '../program.ts';
 
 /**
  * What a host call running `resident` in `world` did (`Advanced`): where it stands, the instances

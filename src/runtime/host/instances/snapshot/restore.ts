@@ -15,20 +15,15 @@
  */
 
 import { parkAt, transientRegistersOf } from '../../../../definition/tables/functions.ts';
-import {
-  type InstanceReference,
-  instanceRunning,
-} from '../../../../definition/tables/instance-reference.ts';
+import { instanceRunning } from '../../../../definition/tables/instance-reference.ts';
 import { frameOf, type RunFrame } from '../../../../definition/tables/run-tables.ts';
 import { closureOf } from '../../../../definition/values/kinds.ts';
-import { copied, replacingParts } from '../../../../definition/values/replacing.ts';
+import { replacingParts } from '../../../../definition/values/replacing.ts';
 import type { Value } from '../../../../definition/values/values.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { Refusal } from '../../../refusal.ts';
-import type { InstanceEnd } from '../../../run/instances/instances.ts';
-import type { Invocation } from '../../../run/instances/invocations.ts';
+import type { HostCallInto, Invocation } from '../../../run/instances/invocations.ts';
 import { Cell } from '../../../run/objects/cell.ts';
 import { Execution, type Frame } from '../../../run/objects/execution.ts';
 import { Future } from '../../../run/objects/future.ts';
@@ -38,18 +33,19 @@ import type { RunObject } from '../../../run/objects/run-object.ts';
 import { TransientScope } from '../../../run/objects/transient-scope.ts';
 import { WeakReference } from '../../../run/objects/weak-reference.ts';
 import type { Run } from '../../../run/run.ts';
+import { rootInvocation } from '../answering.ts';
 import type { PersistedObject, PersistedRegister, Snapshot } from './format.ts';
 import { heldBy, heldByRun } from './holdings.ts';
 
 /**
  * Reads `snapshot` back into `run`, a fresh run of the instance it names. Its root invocation ends
- * the instance again as it returns; any other is answered as `answers` says, by its future's id, or
- * goes on answering no one, its caller gone with the runtime that ran it.
+ * the instance again as it returns; any other is answered as `callAt` says, by its future's id and
+ * what the snapshot keeps of a host's call (../host-answers.ts).
  */
 export function restore(
   run: Run,
   snapshot: Snapshot,
-  answers: ReadonlyMap<number, Invocation> = new Map(),
+  callAt: (future: number, host: HostCallInto | undefined) => Invocation,
 ): void {
   const objects = madeObjects(run, snapshot);
   const reading = readingOf(snapshot, objects);
@@ -85,12 +81,9 @@ export function restore(
       }
       return { call: restored(ready.call), arguments: ready.arguments.map(restored) };
     }),
-    invocations: snapshot.invocations.map(({ future: id, root }) => {
-      const answer = answers.get(id) ?? unheardInvocation();
-      return {
-        future: object(id) as Future,
-        invocation: root ? rootInvocation(run, snapshot.encoder) : answer,
-      };
+    invocations: snapshot.invocations.map(({ future, root, host }) => {
+      const invocation = root ? rootInvocation(run, snapshot.encoder) : callAt(future, host);
+      return { future: object(future) as Future, invocation };
     }),
   });
   counted(run, objects);
@@ -341,61 +334,4 @@ function registerOf(register: PersistedRegister, { object, restored }: Reading):
     return new Reference(object(cell) as Cell, path as readonly Step[]) as unknown as Value;
   }
   return restored(register.value);
-}
-
-/** The invocation of an instance's spawned call: its return finishes the instance (§17.1). */
-export function rootInvocation(run: Run, encoder: InstanceReference | undefined): Invocation {
-  return {
-    answer: (end) => {
-      if (end.kind === 'unanswered') {
-        unreachable("An instance's root call waits on no end, its own being the instance's.");
-      }
-      run.instance.ended(
-        end.kind === 'returned' ? finished(run, end.value, end.holder, encoder) : end,
-      );
-    },
-    root: true,
-    hears: hearsNothing,
-  };
-}
-
-/**
- * How `run`'s instance ends, its root call having returned `outcome`, which `holder` holds: its
- * outcome encoded by `encoder` in the instance (§17.1), as a mock replacing it answers, then the run
- * finished, letting go of `holder` and of all else the instance holds (§16); panicked if encoding
- * or a disposal panics; the end keeping the outcome as returned (`keptOutcome`).
- */
-function finished(
-  run: Run,
-  outcome: Value,
-  holder: Value,
-  encoder: InstanceReference | undefined,
-): InstanceEnd {
-  try {
-    const encoded =
-      encoder === undefined ? {} : { encoded: run.callInstance(encoder, [outcome]) as Value };
-    const kept = keptOutcome(outcome);
-    run.finish([holder]);
-    return { kind: 'finished', outcome: kept, ...encoded };
-  } catch (error) {
-    return { kind: 'panicked', ...run.traces.panicOf(error) };
-  }
-}
-
-/** The `hears` of an invocation whose caller never hears the instance's panic. */
-export const hearsNothing = (): boolean => false;
-
-/** A call into the instance whose caller went with the runtime that ran it: answered to no one. */
-function unheardInvocation(): Invocation {
-  return { answer: () => undefined, root: false, hears: hearsNothing };
-}
-
-/**
- * What an instance's end keeps of the outcome its root returned, taken before its run finishes: a
- * copy no count sees. The end keeps it for good, but holding it would keep the outcome's own
- * disposables from being disposed as the run finishes, and that finishing may change in place what
- * it no longer counts as held (proposal 25B, rule 3).
- */
-export function keptOutcome(outcome: Value): Value {
-  return copied(outcome);
 }

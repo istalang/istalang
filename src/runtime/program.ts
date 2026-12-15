@@ -15,16 +15,18 @@
 
 import type { KeyedTables } from '../definition/tables/run-tables.ts';
 import { jsonTypeOf, plainOfJson } from '../definition/values/json-values.ts';
-import type { HostBinding } from './host/binding.ts';
-import type { HostExterns } from './host/boundary/host-natives.ts';
+import type { HostBinding, HostEntry } from './host/binding.ts';
 import { Hosting } from './host/entries/hosting.ts';
 import { deployed } from './host/entries/programs.ts';
 import type { LogRecord } from './instance-state.ts';
 import type { CompiledProgram } from './run/compiled/instantiation.ts';
 import { memoryStore } from './store.ts';
 
-/** What a start is bound to: a host binding but for the store and reports, its own (`startLive`). */
-type StartBinding = Omit<HostBinding, 'store' | 'reports'>;
+/**
+ * What a start is bound to: a host binding but for the store and reports, its own (`startLive`), and
+ * the budget, its entry's.
+ */
+type StartBinding = Omit<HostBinding, 'store' | 'reports' | 'budget'>;
 
 /** How a live start ended: its outcome as JSON, its panic, or waiting on nothing left to come. */
 export type LiveEnd =
@@ -37,15 +39,16 @@ interface LiveRun {
   readonly logs: readonly LogRecord[];
 }
 
-/** What a start names: its key, `main`'s without one, its arguments as JSON, the run's name. */
-export interface Start {
+/**
+ * What a start names: its key, `main`'s without one, its arguments as JSON, the run's name; and
+ * what it binds (`HostEntry`).
+ */
+export interface Start extends HostEntry {
   readonly key?: string;
   readonly arguments?: readonly unknown[];
   readonly instance?: string;
   /** Whether the contexts it makes crash at every await (§18). */
   readonly crashEveryAwait?: boolean;
-  /** The host's externs, written against JSON, which it binds the program's to (§17.2). */
-  readonly externs?: HostExterns;
 }
 
 /** The code a start runs. */
@@ -72,7 +75,7 @@ export async function startLive(
   const logs: LogRecord[] = [];
   const program = { tables, hash, code: live.code };
   const { readBack } = live;
-  const { externs } = start;
+  const { key, instance = 'run', ...request } = start;
   const hosting = new Hosting(
     {
       ...binding,
@@ -82,11 +85,9 @@ export async function startLive(
     () => (readBack === undefined ? program : { ...program, code: readBack() }),
   );
   const started = deployed(hosting, program);
-  const { state, logs: own } = await started.start(start.instance ?? 'run', {
-    ...(externs === undefined ? {} : { externs }),
-    ...(start.key === undefined ? {} : { function: start.key }),
-    ...(start.arguments === undefined ? {} : { arguments: start.arguments }),
-    ...(start.crashEveryAwait === undefined ? {} : { crashEveryAwait: start.crashEveryAwait }),
+  const { state, logs: own } = await started.start(instance, {
+    ...request,
+    ...(key === undefined ? {} : { function: key }),
   });
   logs.push(...own);
   switch (state.kind) {

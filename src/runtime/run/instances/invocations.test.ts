@@ -23,7 +23,7 @@ function answering(root: boolean) {
       return [];
     },
     valueSemanticsOf([]),
-    unlimitedFuel,
+    unlimitedFuel.spend,
   );
   const invocations = new Invocations(new Instance('c', true), lifetimes);
   const future = new Future(1);

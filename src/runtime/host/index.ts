@@ -32,7 +32,7 @@ import type { HostBinding } from './binding.ts';
 import { Hosting } from './entries/hosting.ts';
 import { type InstanceCalls, instanceCalls } from './entries/instance-calls.ts';
 import { type DeployedProgram, deployed } from './entries/programs.ts';
-import type { WorldProgram } from './instances/resident.ts';
+import type { WorldProgram } from './program.ts';
 
 export interface Runtime extends InstanceCalls {
   /** Deploys a program: a Definition, or a built module's tables and code (`istalang/live`). */
@@ -41,6 +41,8 @@ export interface Runtime extends InstanceCalls {
 
 export function createRuntime(binding: HostBinding): Runtime {
   const byHash = new Map<string, WorldProgram>();
+  /** The Definitions this runtime wrote to the store, by hash. */
+  const stored = new Set<string>();
   const bind = (hash: string): WorldProgram =>
     memo(byHash, hash, () => {
       const bytes = binding.store.readDefinition(hash);
@@ -65,13 +67,16 @@ export function createRuntime(binding: HostBinding): Runtime {
       );
     }
     requireDefinitionEnvelope(given.bytes);
-    const { hash } = given;
+    // Written at its first deploy as a Definition, even after its built module, which writes
+    // nothing, took the identity: a runtime over the same store without the module reads it there.
+    // Once per runtime, as deploying it again changes nothing (deploy.test.ts).
+    if (!stored.has(given.hash)) {
+      binding.store.writeDefinition(given.hash, given.bytes);
+      stored.add(given.hash);
+    }
     return deployed(
       hosting,
-      memo(byHash, hash, () => {
-        binding.store.writeDefinition(hash, given.bytes);
-        return worldProgram(given);
-      }),
+      memo(byHash, given.hash, () => worldProgram(given)),
     );
   };
   return { deploy, ...instanceCalls(hosting) };
