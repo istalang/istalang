@@ -21,6 +21,7 @@ import { StdLowering } from './std-lowering.ts';
 
 const runMain = 'live async fn main() -> Int: await runtime.run(runtime.id()) _main()';
 const imports = "import * as runtime from '/std/runtime'";
+const jsonImport = "import * as json from '/std/json'";
 
 /** Programs reaching different parts of the std, each lowered by `build`. */
 const programs = [
@@ -65,6 +66,27 @@ const programs = [
     },
   },
   {
+    name: 'a std generic at an optional',
+    files: {
+      main: [imports, jsonImport, runMain, 'ista async fn _main() -> Int:', parsed('String?')].join(
+        '\n',
+      ),
+    },
+  },
+  {
+    name: 'a std generic at an optional of a type parameter, instantiated at an optional',
+    files: {
+      main: [
+        imports,
+        jsonImport,
+        'fn decoded<T: json.Decodable>() -> Int:',
+        parsed('T?'),
+        runMain,
+        'ista async fn _main() -> Int: decoded<String?>()',
+      ].join('\n'),
+    },
+  },
+  {
     name: 'a test module, lowered as a test build',
     files: {
       'main.test.ista': [
@@ -102,6 +124,11 @@ function flatMapTests(before: string): string {
     '  }),',
     ']',
   ].join('\n');
+}
+
+/** A body parsing `"null"` as a `type`, through the std's `json.parse`. */
+function parsed(type: string): string {
+  return `  match json.parse<${type}>("null"):\n    case Ok(_): 1\n    case Err(_): 0`;
 }
 
 type Subject = (typeof programs)[number];
@@ -157,6 +184,18 @@ describe('a program lowered after others over its std', () => {
       ),
       { numRuns: 6 },
     );
+  });
+
+  it('lowers a witness its generic code chose as the one its instantiation chooses, after it', {
+    timeout: slowTestTimeout,
+  }, () => {
+    // `T?`'s `Optional.fromJson<T>` at a `String?` `T` is `String?`'s: `Optional.fromJson<String>`.
+    const [concrete, generic] = programs.filter(({ name }) =>
+      name.startsWith('a std generic at'),
+    ) as [Subject, Subject];
+    const std = new StdLowering();
+    loweredHash(concrete, std);
+    expect(loweredHash(generic, std)).toBe(loweredHash(generic, new StdLowering()));
   });
 
   it("lowers a test build mocking a std generic as with nothing kept, after one that doesn't mock it", {
