@@ -94,13 +94,18 @@ export class Emitter {
    */
   prop(sc: Scope, v: AnyProp, asLiteral: (j: Json) => string = lit): string {
     if (isExpr(v)) return this.close(sc, v.expr);
-    if (typeof v === 'string' && this.doc.localization?.[v]) return `fn(): ${this.translated(v)}`;
+    if (this.#readsScope(v)) return this.close(sc, this.translated(v as string));
     return asLiteral(v as Json);
   }
 
-  /** An `Expr` built as `body`: as it is when it reads nothing when drawn, else a closure. */
-  #drawn(sc: Scope, body: string, reads: boolean): string {
-    return reads ? this.close(sc, body) : body;
+  /** Whether a prop reads the scope when drawn: an expression, or a string with a translation. */
+  #readsScope(v: AnyProp | undefined): boolean {
+    return isExpr(v) || (typeof v === 'string' && this.doc.localization?.[v] !== undefined);
+  }
+
+  /** An `Expr` built as `body`: as it is when none of `props` reads the scope, else a closure. */
+  #drawn(sc: Scope, body: string, props: readonly (AnyProp | undefined)[]): string {
+    return props.some((v) => this.#readsScope(v)) ? this.close(sc, body) : body;
   }
 
   /** The widget with its ui props, as one `Expr`. */
@@ -108,19 +113,12 @@ export class Emitter {
     const info = WIDGETS[id];
     if (!info) throw new Error(`unknown widget ${id}`);
     this.uses.name(info.enumName);
-    let reads = false;
     const field = (name: string, v: AnyProp | undefined): string => {
       if (v === undefined) return 'none';
-      if (isExpr(v)) {
-        reads = true;
-        return `(${v.expr})`;
-      }
+      if (isExpr(v)) return `(${v.expr})`;
       if (typeof v === 'string' && ENUM_PROPS[name])
         return `${this.uses.name(ENUM_PROPS[name])}.${pascal(v)}`;
-      if (typeof v === 'string' && this.doc.localization?.[v]) {
-        reads = true;
-        return this.translated(v);
-      }
+      if (this.#readsScope(v)) return this.translated(v as string);
       return info.ui[name]?.startsWith('Float') ? litFloat(v as Json) : lit(v as Json);
     };
     const props = Object.keys(info.ui);
@@ -130,7 +128,11 @@ export class Emitter {
           props.map((p) => [p, field(p, ui[p])]),
         )
       : `${info.enumName}.${info.variant}`;
-    return this.#drawn(sc, body, reads);
+    return this.#drawn(
+      sc,
+      body,
+      props.map((p) => ui[p]),
+    );
   }
 
   /** ui.parent: what the parent widget reads about this node. */
@@ -148,8 +150,11 @@ export class Emitter {
         p[k] === undefined ? 'none' : isExpr(p[k]) ? `(${p[k].expr})` : asLit(k, p[k]),
       ]),
     );
-    const reads = props.some((k) => isExpr(p[k]));
-    return this.#drawn(sc, body, reads);
+    return this.#drawn(
+      sc,
+      body,
+      props.map((k) => p[k]),
+    );
   }
 
   // ── checks ──

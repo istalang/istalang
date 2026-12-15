@@ -231,6 +231,27 @@ describe('a host running bpms-app', () => {
     expect(late.answers).toEqual([{ call: 'late', kind: 'returned', value: false }]);
   });
 
+  it('sets the days left of a person who has a balance row, in the row, as an action and an approval both do', {
+    timeout: slowTestTimeout,
+  }, async () => {
+    const { program, wiring: w, deliver, host } = built();
+    host.rows.push({ id: 'row0', data: { person: 'p1', left: 10n } });
+    await program.activate('adjust-a', {
+      call: call('a', w.actions.adjust.run, [viewer, { person: 'p1', left: 8n }], true),
+    });
+    expect(host.rows).toEqual([{ id: 'row0', data: { person: 'p1', left: 8n } }]);
+
+    await program.activate('case-1', {
+      call: call('start', w.services.requestLeave.start, [viewer, request], true),
+      now: 0n,
+    });
+    await program.activate('case-1', {
+      call: call('answer', deliver, [host.filed[0]?.key, approval]),
+      now: hour,
+    });
+    expect(host.rows).toEqual([{ id: 'row0', data: { person: 'p1', left: 5n } }]);
+  });
+
   it('keys every effect of a case by its segment, a segment run again keying it alike', {
     timeout: slowTestTimeout,
   }, async () => {

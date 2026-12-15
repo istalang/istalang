@@ -2,6 +2,7 @@
 # its own scope.
 
 import bindDerivation, derivation, fieldErrors, hidden, shownErrors from './_drawing'
+import Thunk from '../computed/computed'
 import Check from './checks'
 import Entry, Field, FormNode, Shown, Variant from './model'
 import Drawn, Expr, Place, toValue, View from './place'
@@ -11,14 +12,14 @@ import FormEvent, Node, Option, ParentUi, VariantWidget from './tree'
 struct VariantView<C: { [_]: FormNode & Inert }>:
   key: String
   parent: Expr<ParentUi>? = none
-  when: (inert fn() -> Bool)? = none
+  when: Thunk<Bool>? = none
   variant: Variant<C>
   hide: Shown? = none
   widget: Expr<VariantWidget>
   label: Expr<String>? = none
   checks: Array<Check<keyof(C)>> = [] # on the tag
   default: Expr<(keyof(C))?> = none # the initial case
-  tag: (inert fn() -> (keyof(C))?)? = none # a computed tag
+  tag: Thunk<(keyof(C))?>? = none # a computed tag
   cases: { [K in keyof(C)]: CaseView }
 
 # A case: its label, and its body, built with the case's own scope.

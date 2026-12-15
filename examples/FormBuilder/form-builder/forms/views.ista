@@ -6,7 +6,7 @@
 #   built with its own scope by generated code, never moved into by a view of its own.
 
 import * as json, Decodable, Encodable from '/std/json'
-import Source from '../computed/computed'
+import Source, Thunk from '../computed/computed'
 import Check from './checks'
 import Dynamic, Field, FormSnapshot, Shown from './model'
 import Drawn, Expr, Place, toValue, View from './place'
@@ -26,21 +26,21 @@ struct Choice<T>:
 
 enum Options<T>:
   Items(items: Array<Item<T>>)
-  Rows(from: inert fn() -> Array<Choice<T>>, resolve: inert fn() -> Bool)
-  Search(from: inert fn(String) -> Array<Choice<T>>, resolve: inert fn() -> Bool) # `from` takes the typed text, ctx.search
+  Rows(from: Thunk<Array<Choice<T>>>, resolve: Thunk<Bool>)
+  Search(from: inert fn(String) -> Array<Choice<T>>, resolve: Thunk<Bool>) # `from` takes the typed text, ctx.search
 
 # A field, as shown. One FieldView per writer: two views may hold one Field.
-struct FieldView<T: Inert>:
+struct FieldView<T: Inert & Encodable>:
   key: String # n2; n6@r1 in a row; address/n2 in a mount
   parent: Expr<ParentUi>? = none
-  when: (inert fn() -> Bool)? = none
+  when: Thunk<Bool>? = none
   field: Field<T>? = none # none: pathless, shows `value` only
   hide: Shown? = none # the hidden node wrapping `field`, if `when` can hide it
   widget: Expr<FieldWidget>
   kind: ValueKind
   label: Expr<String>
   help: Expr<String>? = none
-  value: (inert fn() -> T?)? = none # a computed value: read-only
+  value: Thunk<T?>? = none # a computed value: read-only
   default: Expr<T?> = none # until the user edits the field
   checks: Array<Check<T>> = []
   options: Options<T>? = none
@@ -59,7 +59,7 @@ fn build<T: Inert & Encodable & Decodable>(esc self: FieldView<T>, at: Place) ->
       case f: f.seen()
     let options: Array<Option> = []
     let errors = fieldErrors(self.field, self.checks, current)
-    const resolves: (inert fn() -> Bool)? = match self.options:
+    const resolves: Thunk<Bool>? = match self.options:
       case None: none
       case Items(items): {
         options = [
@@ -130,7 +130,7 @@ fn build<T: Inert & Encodable & Decodable>(esc self: FieldView<T>, at: Place) ->
 struct LayoutView:
   key: String
   parent: Expr<ParentUi>? = none
-  when: (inert fn() -> Bool)? = none
+  when: Thunk<Bool>? = none
   widget: Expr<LayoutWidget>
   label: Expr<String>? = none # control layouts only
   checks: Array<Check<Unit>> = [] # rules; an `errors` layout shows only these
@@ -174,11 +174,11 @@ fn build(self: LayoutView, at: Place) -> View:
 struct DynamicView:
   key: String
   parent: Expr<ParentUi>? = none
-  when: (inert fn() -> Bool)? = none
+  when: Thunk<Bool>? = none
   value: Dynamic
   hide: Shown? = none
   label: Expr<String>? = none
-  schema: inert fn() -> FormSnapshot?
+  schema: Thunk<FormSnapshot?>
 
 fn build(self: DynamicView, at: Place) -> View:
   const here = at.within(self.when, self.hide)

@@ -5,6 +5,7 @@
 #   repeat's evaluation prunes to the rows it shows.
 
 import failing, hidden, shownErrors from './_drawing'
+import Thunk from '../computed/computed'
 import Check from './checks'
 import List, ListRow, RowsFrom from './list'
 import FormNode, Shown from './model'
@@ -18,7 +19,7 @@ enum Recompute { RowsEdited, AnyEdit }
 struct RepeatView<R: FormNode & Inert>:
   key: String
   parent: Expr<ParentUi>? = none
-  when: (inert fn() -> Bool)? = none
+  when: Thunk<Bool>? = none
   list: List<R>
   hide: Shown? = none
   widget: Expr<RepeatWidget>
