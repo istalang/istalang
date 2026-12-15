@@ -211,6 +211,15 @@ export function testedFit(fit: Fit | undefined): Fit | undefined {
 
 /** `matchConversion` inside one match, whose parts share its pairs being related. */
 function matched(found: Type, expected: Type, rules: Matching): Fit | undefined {
+  // Unfolding takes a value apart; it names no type (§4.6). So a recursive type fits exactly as
+  // written first, binding a variable to the type itself: `T` given a `Json` is `Json`, whose
+  // static functions a witness search finds, never the union it unfolds to.
+  if (
+    (found.kind === 'recursive' || expected.kind === 'recursive') &&
+    rules.exact(expected, found)
+  ) {
+    return exactFit;
+  }
   const value = unfolded(found);
   const place = unfolded(expected);
   return (

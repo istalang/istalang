@@ -164,3 +164,27 @@ describe('a derived codec holding a field the expansion rule cuts', () => {
     expect(reported(text).codes).toEqual([checkerDiagnostics.expandingType.code]);
   });
 });
+
+describe('Json inferred for a type parameter', () => {
+  // Inference binds a variable to the recursive alias as written, whose static functions are the
+  // codecs, never to the union it unfolds to (§4.6, §17.4).
+  it.each([
+    ['a value of it', 'fn need<T: Decodable>(x: T) -> T: x\nfn f(j: Json) -> Json: need(j)'],
+    [
+      'what parse gives',
+      "import * as json from '/std/json'\nfn f(s: String) -> Result<Json>: json.parse(s)",
+    ],
+    [
+      "a job's result",
+      [
+        "import * as runtime from '/std/runtime'",
+        'extern live async fn fetch() -> Json',
+        'ista async fn f() -> Json:',
+        '  const r = await runtime.delegate fetch()',
+        '  r',
+      ].join('\n'),
+    ],
+  ])('decodes %s', (_, source) => {
+    expect(reported(`${declarations}\n${source}`).codes).toEqual([]);
+  });
+});
