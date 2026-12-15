@@ -108,6 +108,10 @@ type Answer = { call: string } & (
   one store batch at the end and disposes the runtime; unfinished jobs re-run next activation.
 - **Calls:** `call` without `create` into a missing context is refused; a context made by another program is
   refused. The invocation persists the call id and its start's encoder in the snapshot (snapshot format bump).
+  A call is answered once: a context's panic answers every host call running in it, so a retry or termination
+  answers none again (no `unanswered` there). Read back, a call is answered as the world answered it at the last
+  commit (`Resident.callsAtCommit`, which a crash-at-every-await rerun needs for in-world callers), else a host's
+  from its snapshot, else no one (`readBackCalls`).
 - **Effect keys:** `HostCall` gains `effect: string | undefined`, spelled `<instance>#<n>` for calls a context's segment
   makes, `n` the instance's sequence number (one counter over its life for random draws and effect keys, snapshot
   field included), served by an `effects` capability beside `random`. Calls from live runs, jobs included, have none. `HostCall` also gains `program` (the program identity).
