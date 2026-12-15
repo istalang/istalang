@@ -9,7 +9,7 @@ import * as json, Decodable, Encodable from '/std/json'
 import Source from '../computed/computed'
 import Check from './checks'
 import Dynamic, Field, FormSnapshot, Shown from './model'
-import Drawn, Label, Place, toFn, toValue, View from './place'
+import Drawn, Expr, Place, toValue, View from './place'
 import FieldWidget, FormEvent, LayoutWidget, Node, Option, ParentUi, ValueKind from './tree'
 import (
   bindDerivation, derivation, failing, fieldErrors, hidden, orNone
@@ -18,7 +18,7 @@ import (
 
 struct Item<T>:
   value: T
-  label: Label # a static option
+  label: Expr<String> # a static option
 
 struct Choice<T>:
   value: T
@@ -32,16 +32,16 @@ enum Options<T>:
 # A field, as shown. One FieldView per writer: two views may hold one Field.
 struct FieldView<T: Inert>:
   key: String # n2; n6@r1 in a row; address/n2 in a mount
-  parent: (inert fn() -> ParentUi)? = none
+  parent: Expr<ParentUi>? = none
   when: (inert fn() -> Bool)? = none
   field: Field<T>? = none # none: pathless, shows `value` only
   hide: Shown? = none # the hidden node wrapping `field`, if `when` can hide it
-  widget: inert fn() -> FieldWidget
+  widget: Expr<FieldWidget>
   kind: ValueKind
-  label: Label
-  help: Label? = none
+  label: Expr<String>
+  help: Expr<String>? = none
   value: (inert fn() -> T?)? = none # a computed value: read-only
-  default: (inert fn() -> T?)? = none # until the user edits the field
+  default: Expr<T?> = none # until the user edits the field
   checks: Array<Check<T>> = []
   options: Options<T>? = none
 
@@ -97,11 +97,11 @@ fn build<T: Inert & Encodable & Decodable>(esc self: FieldView<T>, at: Place) ->
       nodes: [
         Node.Field(
           key: self.key
-          widget: self.widget()
+          widget: self.widget.toValue()
           kind: self.kind
-          parent: orNone(self.parent)
+          parent: self.parent?.toValue()
           label: self.label.toValue()
-          help: orNone(self.help?.toFn())
+          help: self.help?.toValue()
           value: encoded
           options: options
           errors: shownErrors(errors, self.field?.entry.read().touched ?? false, here)
@@ -129,10 +129,10 @@ fn build<T: Inert & Encodable & Decodable>(esc self: FieldView<T>, at: Place) ->
 # A layout: its children in place, and the rules it shows once submitted.
 struct LayoutView:
   key: String
-  parent: (inert fn() -> ParentUi)? = none
+  parent: Expr<ParentUi>? = none
   when: (inert fn() -> Bool)? = none
-  widget: inert fn() -> LayoutWidget
-  label: Label? = none # control layouts only
+  widget: Expr<LayoutWidget>
+  label: Expr<String>? = none # control layouts only
   checks: Array<Check<Unit>> = [] # rules; an `errors` layout shows only these
   children: Array<inert fn(Place) -> View> = []
 
@@ -153,9 +153,9 @@ fn build(self: LayoutView, at: Place) -> View:
       nodes: [
         Node.Layout(
           key: self.key
-          widget: self.widget()
-          parent: orNone(self.parent)
-          label: orNone(self.label?.toFn())
+          widget: self.widget.toValue()
+          parent: self.parent?.toValue()
+          label: self.label?.toValue()
           errors: shownErrors(errors, false, here)
           children: nodes
         )
@@ -173,11 +173,11 @@ fn build(self: LayoutView, at: Place) -> View:
 # mount is unanswered.
 struct DynamicView:
   key: String
-  parent: (inert fn() -> ParentUi)? = none
+  parent: Expr<ParentUi>? = none
   when: (inert fn() -> Bool)? = none
   value: Dynamic
   hide: Shown? = none
-  label: Label? = none
+  label: Expr<String>? = none
   schema: inert fn() -> FormSnapshot?
 
 fn build(self: DynamicView, at: Place) -> View:
@@ -192,8 +192,8 @@ fn build(self: DynamicView, at: Place) -> View:
           nodes: [
             Node.Mount(
               key: self.key
-              parent: orNone(self.parent)
-              label: orNone(self.label?.toFn())
+              parent: self.parent?.toValue()
+              label: self.label?.toValue()
               form: form
               errors: shownErrors(errors, false, here)
             )

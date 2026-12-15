@@ -1,44 +1,46 @@
 # What a field's, a repeat's or a rule's checks say of a value: an error message, or none.
 #
-# A check is a plain function of the value, and its bounds are functions over the view's scope,
-# read when the check runs inside the node's evaluation: so a bound's reads are tracked with the
-# node's, and nothing here waits. Presence isn't a check: a field's own read refuses it unanswered,
+# A check is a plain function of the value, and its bounds are constants or functions over the
+# view's scope, read when the check runs inside the node's evaluation: so a bound's reads are
+# tracked with the node's, and nothing here waits. Presence isn't a check: a field's own read refuses it unanswered,
 # and its view shows "Required" (_drawing.ista). required() is a conditional `required` over an
 # optional field, holding while `on` does; someItems() is a repeat's `required`: a row at least.
 
 import * as regex from '/std/regex'
 import replaceAll from '/std/strings'
+import Encodable from '/std/json'
+import Expr, Thunk, toValue from './place'
 
 type Check<T> = inert fn(T?) -> String?
 
 enum Format { Email, Uri, Uuid }
 
-fn required<T>(esc on: inert fn() -> Bool) -> Check<T>:
-  fn v: if on() and v == none: "Required" else: none
+fn required<T>(esc on: Expr<Bool>) -> Check<T>:
+  fn v: if on.toValue() and v == none: "Required" else: none
 
-fn someItems<T>(esc on: inert fn() -> Bool) -> Check<Array<T>>:
-  fn v: if on() and (v?.length() ?? 0) == 0: "Required" else: none
+fn someItems<T>(esc on: Expr<Bool>) -> Check<Array<T>>:
+  fn v: if on.toValue() and (v?.length() ?? 0) == 0: "Required" else: none
 
-fn minLength(esc n: inert fn() -> Int) -> Check<String>:
+fn minLength(esc n: Expr<Int>) -> Check<String>:
   fn v: {
     match v:
       case None: none
-      case s: _atLeast(s.length(), n(), "Minimum length")
+      case s: _atLeast(s.length(), n.toValue(), "Minimum length")
   }
 
-fn maxLength(esc n: inert fn() -> Int) -> Check<String>:
+fn maxLength(esc n: Expr<Int>) -> Check<String>:
   fn v: {
     match v:
       case None: none
-      case s: _atMost(s.length(), n(), "Maximum length")
+      case s: _atMost(s.length(), n.toValue(), "Maximum length")
   }
 
-fn pattern(esc p: inert fn() -> String) -> Check<String>:
+fn pattern(esc p: Expr<String>) -> Check<String>:
   fn v: {
     match v:
       case None: none
       case s: {
-        match regex.Regex.parse(p()):
+        match regex.Regex.parse(p.toValue()):
           case Ok(re):
             if re.test(s): none else: "Invalid format"
           case Err(...): "Invalid format"
@@ -60,7 +62,7 @@ fn format(f: Format) -> Check<String>:
       }
   }
 
-fn min<T: Comparable & Inert>(esc n: inert fn() -> T) -> Check<T>:
+fn min<T: Comparable & Inert & Encodable>(esc n: Thunk<T>) -> Check<T>:
   fn v: {
     match v:
       case None: none
@@ -68,7 +70,7 @@ fn min<T: Comparable & Inert>(esc n: inert fn() -> T) -> Check<T>:
         if val < n(): "Too small" else: none
   }
 
-fn max<T: Comparable & Inert>(esc n: inert fn() -> T) -> Check<T>:
+fn max<T: Comparable & Inert & Encodable>(esc n: Thunk<T>) -> Check<T>:
   fn v: {
     match v:
       case None: none
@@ -76,9 +78,14 @@ fn max<T: Comparable & Inert>(esc n: inert fn() -> T) -> Check<T>:
         if val > n(): "Too large" else: none
   }
 
-fn multipleOf(esc n: inert fn() -> Float) -> Check<Float>:
+# A constant bound. `min` and `max` are generic, and given a closure for an `Expr<T>` the checker
+# takes the closure itself for `T`, so a constant bound is an overload of its own.
+fn min<T: Comparable & Inert & Encodable>(n: T) -> Check<T>: min(fn(): n)
+fn max<T: Comparable & Inert & Encodable>(n: T) -> Check<T>: max(fn(): n)
+
+fn multipleOf(esc n: Expr<Float>) -> Check<Float>:
   fn v: {
-    match (v, n()):
+    match (v, n.toValue()):
       case (Float as val, step) if step != 0.0: {
         const q = val / step
         if Float(Int(q)) == q: none else: "Invalid step"
@@ -89,18 +96,18 @@ fn multipleOf(esc n: inert fn() -> Float) -> Check<Float>:
 fn accept(types: Array<String>) -> Check<String>: fn v: none
 fn maxBytes(n: Int) -> Check<String>: fn v: none
 
-fn minItems<T>(esc n: inert fn() -> Int) -> Check<Array<T>>:
+fn minItems<T>(esc n: Expr<Int>) -> Check<Array<T>>:
   fn v: {
     match v:
       case None: none
-      case items: _atLeast(items.length(), n(), "Minimum items")
+      case items: _atLeast(items.length(), n.toValue(), "Minimum items")
   }
 
-fn maxItems<T>(esc n: inert fn() -> Int) -> Check<Array<T>>:
+fn maxItems<T>(esc n: Expr<Int>) -> Check<Array<T>>:
   fn v: {
     match v:
       case None: none
-      case items: _atMost(items.length(), n(), "Maximum items")
+      case items: _atMost(items.length(), n.toValue(), "Maximum items")
   }
 
 # The message for a size below its minimum, `bound`; none at or above it.

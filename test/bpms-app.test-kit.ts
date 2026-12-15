@@ -69,11 +69,11 @@ export function stubHost(): StubHost {
     };
   /** The externs a case's segments call for their effects. */
   const effects: Record<string, Extern> = {
-    '/lib/bpms/cases._stage(String, /std/prelude.Map<String, String>)': (title: string) => {
+    '/lib/bpms/cases.stage(String, /std/prelude.Map<String, String>)': (title: string) => {
       host.stages.push(title);
       return null;
     },
-    '/lib/bpms/notify._send(/lib/bpms/inbox.Audience, String)': (
+    '/lib/bpms/notify.send(/lib/bpms/inbox.Audience, String)': (
       ...[, text]: readonly [unknown, string]
     ) => {
       host.notices.push(text);

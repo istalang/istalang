@@ -58,36 +58,36 @@ fn addressView(at: Place, m: AddressModel, ctx: AddressCtx, k: String) -> View:
   const data = Group{fields: m}.scope()
   LayoutView{
     key: `${k}/n1`
-    widget: fn(): LayoutWidget.Labeled(LabelStyle.Top)
+    widget: LayoutWidget.Labeled(LabelStyle.Top)
     children: [
       fn at: FieldView{
         key: `${k}/n2`
         field: m.street
-        widget: fn(): FieldWidget.Input(none)
+        widget: FieldWidget.Input(none)
         kind: ValueKind.Text
-        label: fn(): "Street"
-        checks: [checks.maxLength(fn(): 120)]
+        label: "Street"
+        checks: [checks.maxLength(120)]
       }.build(at)
       fn at: LayoutView{
         key: `${k}/n3`
-        widget: fn(): LayoutWidget.Hstack(gap: Gap.Sm, labels: none)
+        widget: LayoutWidget.Hstack(gap: Gap.Sm, labels: none)
         children: [
           fn at: FieldView{
             key: `${k}/n4`
-            parent: fn(): ParentUi.Hstack(1.0)
+            parent: ParentUi.Hstack(1.0)
             field: m.zip
-            widget: fn(): FieldWidget.Input(none)
+            widget: FieldWidget.Input(none)
             kind: ValueKind.Text
-            label: fn(): "ZIP"
+            label: "ZIP"
             checks: [checks.pattern(fn(): logic.zipPattern(ctx.params.country))]
           }.build(at)
           fn at: FieldView{
             key: `${k}/n5`
-            parent: fn(): ParentUi.Hstack(3.0)
+            parent: ParentUi.Hstack(3.0)
             field: m.city
-            widget: fn(): FieldWidget.Input(none)
+            widget: FieldWidget.Input(none)
             kind: ValueKind.Text
-            label: fn(): "City"
+            label: "City"
           }.build(at)
         ]
       }.build(at)
@@ -116,25 +116,20 @@ fn categoryView(at: Place, m: CategoryModel, ctx: CategoryCtx, k: String) -> Vie
   const data = Group{fields: m}.scope()
   LayoutView{
     key: `${k}/n1`
-    widget: fn(): LayoutWidget.Section(
-      title: none
-      description: none
-      collapsible: none
-      labels: none
-    )
+    widget: LayoutWidget.Section(title: none, description: none, collapsible: none, labels: none)
     children: [
       fn at: FieldView{
         key: `${k}/n2`
         field: m.name
-        widget: fn(): FieldWidget.Input(none)
+        widget: FieldWidget.Input(none)
         kind: ValueKind.Text
-        label: fn(): "Category"
+        label: "Category"
       }.build(at)
       fn at: RepeatView{
         key: `${k}/n3`
         list: m.children
-        widget: fn(): RepeatWidget.List(addLabel: "Add subcategory", reorderable: none)
-        label: fn(): "Subcategories"
+        widget: RepeatWidget.List(addLabel: "Add subcategory", reorderable: none)
+        label: "Subcategories"
         canAdd: true
         item: fn(r1, row1, at): categoryView(
           at
@@ -221,7 +216,7 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
   const data = Group{fields: m}.scope()
   LayoutView{
     key: "n1"
-    widget: fn(): LayoutWidget.Wizard
+    widget: LayoutWidget.Wizard
     children: [
       fn at: LayoutView{
         key: "n2"
@@ -247,43 +242,43 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
             children: [
               fn at: LayoutView{
                 key: "n5"
-                widget: fn(): LayoutWidget.Hstack(gap: Gap.Md, labels: none)
+                widget: LayoutWidget.Hstack(gap: Gap.Md, labels: none)
                 children: [
                   fn at: FieldView{
                     key: "n6"
-                    parent: fn(): ParentUi.Hstack(2.0)
+                    parent: ParentUi.Hstack(2.0)
                     field: m.company.fields.name
-                    widget: fn(): FieldWidget.Input("ACME Ltd.")
+                    widget: FieldWidget.Input("ACME Ltd.")
                     kind: ValueKind.Text
-                    label: fn(): "Name"
-                    help: fn(): "As registered"
-                    checks: [checks.minLength(fn(): 2), checks.maxLength(fn(): 100)]
+                    label: "Name"
+                    help: "As registered"
+                    checks: [checks.minLength(2), checks.maxLength(100)]
                   }.build(at)
                   fn at: FieldView{
                     key: "n7"
-                    parent: fn(): ParentUi.Hstack(1.0)
+                    parent: ParentUi.Hstack(1.0)
                     field: m.company.fields.vatId
-                    widget: fn(): FieldWidget.Input(none)
+                    widget: FieldWidget.Input(none)
                     kind: ValueKind.Text
-                    label: fn(): "VAT ID"
-                    checks: [checks.pattern(fn(): "^[A-Z]{2}[0-9]{6,12}$")]
+                    label: "VAT ID"
+                    checks: [checks.pattern("^[A-Z]{2}[0-9]{6,12}$")]
                   }.build(at)
                 ]
               }.build(at)
               fn at: FieldView{
                 key: "n8"
                 field: m.company.fields.email
-                widget: fn(): FieldWidget.Input(none)
+                widget: FieldWidget.Input(none)
                 kind: ValueKind.Text
-                label: fn(): "Email"
+                label: "Email"
                 checks: [checks.format(checks.Format.Email)]
               }.build(at)
               fn at: FieldView{
                 key: "n9"
                 field: m.confirmEmail.node
-                widget: fn(): FieldWidget.Input(none)
+                widget: FieldWidget.Input(none)
                 kind: ValueKind.Text
-                label: fn(): "Confirm email"
+                label: "Confirm email"
                 checks: [
                   checks.rule(
                     fn(): data.confirmEmail == data.company.email
@@ -298,19 +293,19 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
                   (if ctx.params.tier == "gold": 8 else: 4)
                 )
                 kind: ValueKind.Text
-                label: fn(): "Description"
-                checks: [checks.maxLength(fn(): 2000)]
+                label: "Description"
+                checks: [checks.maxLength(2000)]
               }.build(at)
               fn at: FieldView{
                 key: "n11"
                 field: m.company.fields.size
-                widget: fn(): FieldWidget.Select(none)
+                widget: FieldWidget.Select(none)
                 kind: ValueKind.Text
-                label: fn(): "Size"
-                default: fn(): "small"
+                label: "Size"
+                default: "small"
                 options: Options.Items([
-                  Item{value: "small", label: fn(): "Small"}
-                  Item{value: "medium", label: fn(): "Medium"}
+                  Item{value: "small", label: "Small"}
+                  Item{value: "medium", label: "Medium"}
                   Item{
                     value: "large"
                     label: fn(): if ctx.params.tier == "gold":
@@ -322,13 +317,13 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
               fn at: FieldView{
                 key: "n12"
                 field: m.company.fields.legalForm
-                widget: fn(): FieldWidget.Radio(Orientation.Horizontal)
+                widget: FieldWidget.Radio(Orientation.Horizontal)
                 kind: ValueKind.Text
-                label: fn(): "Legal form"
+                label: "Legal form"
                 options: Options.Items([
-                  Item{value: "llc", label: fn(): "LLC"}
-                  Item{value: "plc", label: fn(): "PLC"}
-                  Item{value: "sole", label: fn(): "Sole trader"}
+                  Item{value: "llc", label: "LLC"}
+                  Item{value: "plc", label: "PLC"}
+                  Item{value: "sole", label: "Sole trader"}
                 ])
               }.build(at)
               fn at: FieldView{
@@ -336,19 +331,19 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
                 when: fn(): data.company.legalForm != "sole"
                 field: m.company.fields.capital.node
                 hide: m.company.fields.capital.shown
-                widget: fn(): FieldWidget.Input(none)
+                widget: FieldWidget.Input(none)
                 kind: ValueKind.Number
-                label: fn(): "Share capital"
-                checks: [checks.min(fn(): 0.0), checks.multipleOf(fn(): 1000.0)]
+                label: "Share capital"
+                checks: [checks.min(0.0), checks.multipleOf(1000.0)]
               }.build(at)
               fn at: FieldView{
                 key: "n14"
                 field: m.company.fields.employees
-                widget: fn(): FieldWidget.Input(none)
+                widget: FieldWidget.Input(none)
                 kind: ValueKind.Integer
-                label: fn(): "Employees"
+                label: "Employees"
                 checks: [
-                  checks.min(fn(): 1)
+                  checks.min(1)
                   checks.max(
                     fn(): if data.company.size == "small": 50
                     elif data.company.size == "medium": 250
@@ -369,25 +364,25 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
               fn at: FieldView{
                 key: "n15"
                 field: m.company.fields.founded
-                widget: fn(): FieldWidget.Datepicker
+                widget: FieldWidget.Datepicker
                 kind: ValueKind.Date
-                label: fn(): "Founded"
-                checks: [checks.min(fn(): "1800-01-01"), checks.max(fn(): ctx.user.today)]
+                label: "Founded"
+                checks: [checks.min("1800-01-01"), checks.max(fn(): ctx.user.today)]
               }.build(at)
               fn at: FieldView{
                 key: "n16"
                 field: m.company.fields.logo
-                widget: fn(): FieldWidget.Upload(true)
+                widget: FieldWidget.Upload(true)
                 kind: ValueKind.File
-                label: fn(): "Logo"
+                label: "Logo"
                 checks: [checks.accept(["image/png", "image/svg+xml"]), checks.maxBytes(1048576)]
               }.build(at)
               fn at: FieldView{
                 key: "n17"
                 field: m.company.fields.country
-                widget: fn(): FieldWidget.Select(none)
+                widget: FieldWidget.Select(none)
                 kind: ValueKind.Text
-                label: fn(): "Country"
+                label: "Country"
                 options: Options.Rows(
                   from: fn(): [
                     for row in geo.countries(ctx.params.region): Choice{
@@ -416,9 +411,9 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
                 when: fn(): data.company.country != none
                 field: m.company.fields.city.node
                 hide: m.company.fields.city.shown
-                widget: fn(): FieldWidget.Select(none)
+                widget: FieldWidget.Select(none)
                 kind: ValueKind.Text
-                label: fn(): "Main city"
+                label: "Main city"
                 options: Options.Rows(
                   from: fn(): [
                     for row in geo.cities(data.company.country ?? ""): Choice{
@@ -436,9 +431,9 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
           fn at: FieldView{
             key: "n20"
             field: m.manager
-            widget: fn(): FieldWidget.Autocomplete("Type a name")
+            widget: FieldWidget.Autocomplete("Type a name")
             kind: ValueKind.Text
-            label: fn(): "Account manager"
+            label: "Account manager"
             options: Options.Search(
               from: fn search: {
                 const ctx =
@@ -458,22 +453,22 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
           fn at: FieldView{
             key: "n21"
             field: m.creditLimit
-            widget: fn(): FieldWidget.Input(none)
+            widget: FieldWidget.Input(none)
             kind: ValueKind.Integer
-            label: fn(): "Credit limit"
+            label: "Credit limit"
             default: fn(): crm.creditLimit(data.company.vatId ?? "") ?? 0
           }.build(at)
         ]
       }.build(at)
       fn at: LayoutView{
         key: "n22"
-        widget: fn(): LayoutWidget.Step(title: "Catalog", labels: none)
+        widget: LayoutWidget.Step(title: "Catalog", labels: none)
         children: [
           fn at: RepeatView{
             key: "n23"
             list: m.prices
-            widget: fn(): RepeatWidget.Table(none)
-            label: fn(): "Prices"
+            widget: RepeatWidget.Table(none)
+            label: "Prices"
             canAdd: false
             rows: fn(): [
               for p in ctx.params.products: struct{
@@ -489,47 +484,47 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
               const price = r1.scope()
               LayoutView{
                 key: `n24@${row1}`
-                widget: fn(): LayoutWidget.Tablerow
+                widget: LayoutWidget.Tablerow
                 children: [
                   fn at: FieldView{
                     key: `n25@${row1}`
                     field: r1.fields.sku
-                    widget: fn(): FieldWidget.Input(none)
+                    widget: FieldWidget.Input(none)
                     kind: ValueKind.Text
-                    label: fn(): "SKU"
+                    label: "SKU"
                     value: fn(): price.sku ?? ""
                   }.build(at)
                   fn at: FieldView{
                     key: `n26@${row1}`
-                    parent: fn(): ParentUi.Tablerow(240)
+                    parent: ParentUi.Tablerow(240)
                     field: r1.fields.name
-                    widget: fn(): FieldWidget.Input(none)
+                    widget: FieldWidget.Input(none)
                     kind: ValueKind.Text
-                    label: fn(): "Product"
-                    default: fn(): ""
+                    label: "Product"
+                    default: ""
                   }.build(at)
                   fn at: FieldView{
                     key: `n27@${row1}`
-                    parent: fn(): ParentUi.Tablerow(100)
+                    parent: ParentUi.Tablerow(100)
                     field: r1.fields.amount
-                    widget: fn(): FieldWidget.Input(none)
+                    widget: FieldWidget.Input(none)
                     kind: ValueKind.Number
-                    label: fn(): "Price"
-                    checks: [checks.min(fn(): 0.0)]
+                    label: "Price"
+                    checks: [checks.min(0.0)]
                   }.build(at)
                   fn at: RepeatView{
                     key: `n28@${row1}`
                     list: r1.fields.regions
-                    widget: fn(): RepeatWidget.Multiselect(none)
-                    label: fn(): "Regions"
-                    checks: [checks.someItems(fn(): true)]
+                    widget: RepeatWidget.Multiselect(none)
+                    label: "Regions"
+                    checks: [checks.someItems(true)]
                     canAdd: true
                     item: fn(r2, row2, at): FieldView{
                       key: `n29@${row1}@${row2}`
                       field: r2
-                      widget: fn(): FieldWidget.Choice
+                      widget: FieldWidget.Choice
                       kind: ValueKind.Text
-                      label: fn(): "Region"
+                      label: "Region"
                       options: Options.Rows(
                         from: fn(): [
                           for row in geo.regions(): Choice{
@@ -551,10 +546,10 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
           fn at: RepeatView{
             key: "n30"
             list: m.contacts
-            widget: fn(): RepeatWidget.List(addLabel: "Add contact", reorderable: true)
-            label: fn(): "Contacts"
+            widget: RepeatWidget.List(addLabel: "Add contact", reorderable: true)
+            label: "Contacts"
             checks: [
-              checks.minItems(fn(): 1)
+              checks.minItems(1)
               checks.maxItems(
                 fn(): if ctx.params.tier == "gold": 10 else: 3
               )
@@ -564,7 +559,7 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
               const contact = r1.scope()
               LayoutView{
                 key: `n31@${row1}`
-                widget: fn(): LayoutWidget.Section(
+                widget: LayoutWidget.Section(
                   title: none
                   description: none
                   collapsible: none
@@ -573,28 +568,28 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
                 children: [
                   fn at: FieldView{
                     key: `n32@${row1}`
-                    parent: fn(): ParentUi.Section(1)
+                    parent: ParentUi.Section(1)
                     field: r1.fields.name
-                    widget: fn(): FieldWidget.Input(none)
+                    widget: FieldWidget.Input(none)
                     kind: ValueKind.Text
-                    label: fn(): "Name"
+                    label: "Name"
                   }.build(at)
                   fn at: FieldView{
                     key: `n33@${row1}`
-                    parent: fn(): ParentUi.Section(1)
+                    parent: ParentUi.Section(1)
                     field: r1.fields.email
-                    widget: fn(): FieldWidget.Input(none)
+                    widget: FieldWidget.Input(none)
                     kind: ValueKind.Text
-                    label: fn(): "Email"
+                    label: "Email"
                     checks: [checks.format(checks.Format.Email)]
                   }.build(at)
                   fn at: FieldView{
                     key: `n34@${row1}`
                     field: r1.fields.primary
-                    widget: fn(): FieldWidget.Toggle
+                    widget: FieldWidget.Toggle
                     kind: ValueKind.Boolean
-                    label: fn(): "Primary contact"
-                    default: fn(): false
+                    label: "Primary contact"
+                    default: false
                   }.build(at)
                   fn at: contactCard.view(
                     at
@@ -614,26 +609,26 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
           fn at: RepeatView{
             key: "n36"
             list: m.certifications
-            widget: fn(): RepeatWidget.Checkboxes(Orientation.Vertical)
-            label: fn(): "Certifications"
+            widget: RepeatWidget.Checkboxes(Orientation.Vertical)
+            label: "Certifications"
             canAdd: true
             item: fn(r1, row1, at): FieldView{
               key: `n37@${row1}`
               field: r1
-              widget: fn(): FieldWidget.Choice
+              widget: FieldWidget.Choice
               kind: ValueKind.Text
-              label: fn(): "Certification"
+              label: "Certification"
               options: Options.Items([
-                Item{value: "iso9001", label: fn(): "ISO 9001"}
-                Item{value: "iso14001", label: fn(): "ISO 14001"}
+                Item{value: "iso9001", label: "ISO 9001"}
+                Item{value: "iso14001", label: "ISO 14001"}
               ])
             }.build(at)
           }.build(at)
           fn at: RepeatView{
             key: "n38"
             list: m.categories
-            widget: fn(): RepeatWidget.Cards(addLabel: "Add category", title: "Category")
-            label: fn(): "Categories"
+            widget: RepeatWidget.Cards(addLabel: "Add category", title: "Category")
+            label: "Categories"
             canAdd: true
             item: fn(r1, row1, at): categoryView(
               at
@@ -648,8 +643,8 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
           fn at: RepeatView{
             key: "n40"
             list: m.history
-            widget: fn(): RepeatWidget.List(addLabel: none, reorderable: none)
-            label: fn(): "Previous orders"
+            widget: RepeatWidget.List(addLabel: none, reorderable: none)
+            label: "Previous orders"
             canAdd: false
             rows: fn(): crm.orders(data.company.vatId ?? "")
             computedRows: true
@@ -658,9 +653,9 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
               FieldView{
                 key: `n41@${row1}`
                 field: r1.fields.note
-                widget: fn(): FieldWidget.Input(none)
+                widget: FieldWidget.Input(none)
                 kind: ValueKind.Text
-                label: fn(): "Order"
+                label: "Order"
                 value: fn(): h.note ?? ""
               }.build(at)
             }
@@ -669,33 +664,33 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
       }.build(at)
       fn at: LayoutView{
         key: "n42"
-        widget: fn(): LayoutWidget.Step(title: "Payment", labels: none)
+        widget: LayoutWidget.Step(title: "Payment", labels: none)
         children: [
           fn at: FieldView{
             key: "n43"
             field: m.payment.tag
-            widget: fn(): FieldWidget.Segmented
+            widget: FieldWidget.Segmented
             kind: ValueKind.Text
-            label: fn(): "Method"
+            label: "Method"
             options: Options.Items([
-              Item{value: "card", label: fn(): "Card"}
-              Item{value: "wire", label: fn(): "Wire"}
-              Item{value: "invoice", label: fn(): "Invoice"}
+              Item{value: "card", label: "Card"}
+              Item{value: "wire", label: "Wire"}
+              Item{value: "invoice", label: "Invoice"}
             ])
           }.build(at)
           fn at: VariantView{
             key: "n44"
             variant: m.payment
-            widget: fn(): VariantWidget.Panel("Details")
-            label: fn(): "Payment details"
+            widget: VariantWidget.Panel("Details")
+            label: "Payment details"
             cases: struct{
               card: CaseView{
-                label: fn(): "Card"
+                label: "Card"
                 body: fn at: {
                   const pay = m.payment.cases.card.scope()
                   LayoutView{
                     key: "n45"
-                    widget: fn(): LayoutWidget.Section(
+                    widget: LayoutWidget.Section(
                       title: none
                       description: none
                       collapsible: none
@@ -705,48 +700,48 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
                       fn at: FieldView{
                         key: "n46"
                         field: m.payment.cases.card.fields.holder
-                        widget: fn(): FieldWidget.Input(none)
+                        widget: FieldWidget.Input(none)
                         kind: ValueKind.Text
-                        label: fn(): "Card holder"
+                        label: "Card holder"
                       }.build(at)
                       fn at: FieldView{
                         key: "n47"
                         field: m.payment.cases.card.fields.last4
-                        widget: fn(): FieldWidget.Input(none)
+                        widget: FieldWidget.Input(none)
                         kind: ValueKind.Text
-                        label: fn(): "Last 4 digits"
-                        checks: [checks.pattern(fn(): "^[0-9]{4}$")]
+                        label: "Last 4 digits"
+                        checks: [checks.pattern("^[0-9]{4}$")]
                       }.build(at)
                     ]
                   }.build(at)
                 }
               }
               wire: CaseView{
-                label: fn(): "Wire"
+                label: "Wire"
                 body: fn at: {
                   const pay = m.payment.cases.wire.scope()
                   LayoutView{
                     key: "n48"
-                    widget: fn(): LayoutWidget.Money
-                    label: fn(): "Deposit"
+                    widget: LayoutWidget.Money
+                    label: "Deposit"
                     children: [
                       fn at: FieldView{
                         key: "n49"
                         field: m.payment.cases.wire.fields.deposit.fields.amount
-                        widget: fn(): FieldWidget.Raw
+                        widget: FieldWidget.Raw
                         kind: ValueKind.Number
-                        label: fn(): "Amount"
-                        checks: [checks.min(fn(): 0.0)]
+                        label: "Amount"
+                        checks: [checks.min(0.0)]
                       }.build(at)
                       fn at: FieldView{
                         key: "n50"
                         field: m.payment.cases.wire.fields.deposit.fields.currency
-                        widget: fn(): FieldWidget.Choice
+                        widget: FieldWidget.Choice
                         kind: ValueKind.Text
-                        label: fn(): "Currency"
+                        label: "Currency"
                         options: Options.Items([
-                          Item{value: "EUR", label: fn(): "€"}
-                          Item{value: "USD", label: fn(): "$"}
+                          Item{value: "EUR", label: "€"}
+                          Item{value: "USD", label: "$"}
                         ])
                       }.build(at)
                     ]
@@ -754,17 +749,17 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
                 }
               }
               invoice: CaseView{
-                label: fn(): "Invoice"
+                label: "Invoice"
                 body: fn at: {
                   const pay = m.payment.cases.invoice.scope()
                   FieldView{
                     key: "n51"
                     field: m.payment.cases.invoice.fields.terms
-                    widget: fn(): FieldWidget.Input(none)
+                    widget: FieldWidget.Input(none)
                     kind: ValueKind.Integer
-                    label: fn(): "Payment terms (days)"
-                    default: fn(): 30
-                    checks: [checks.min(fn(): 7), checks.max(fn(): 90)]
+                    label: "Payment terms (days)"
+                    default: 30
+                    checks: [checks.min(7), checks.max(90)]
                   }.build(at)
                 }
               }
@@ -773,37 +768,37 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
           fn at: VariantView{
             key: "n52"
             variant: m.delivery
-            widget: fn(): VariantWidget.Inline
-            label: fn(): "Delivery"
-            default: fn(): "standard"
+            widget: VariantWidget.Inline
+            label: "Delivery"
+            default: "standard"
             cases: struct{
               standard: CaseView{
-                label: fn(): "Standard"
+                label: "Standard"
                 body: fn at: {
                   const d = m.delivery.cases.standard.scope()
                   FieldView{
                     key: "n53"
                     field: m.delivery.cases.standard.fields.window
-                    widget: fn(): FieldWidget.Select(none)
+                    widget: FieldWidget.Select(none)
                     kind: ValueKind.Text
-                    label: fn(): "Time window"
+                    label: "Time window"
                     options: Options.Items([
-                      Item{value: "am", label: fn(): "Morning"}
-                      Item{value: "pm", label: fn(): "Afternoon"}
+                      Item{value: "am", label: "Morning"}
+                      Item{value: "pm", label: "Afternoon"}
                     ])
                   }.build(at)
                 }
               }
               express: CaseView{
-                label: fn(): "Express"
+                label: "Express"
                 body: fn at: {
                   const d = m.delivery.cases.express.scope()
                   FieldView{
                     key: "n54"
                     field: m.delivery.cases.express.fields.at
-                    widget: fn(): FieldWidget.Datepicker
+                    widget: FieldWidget.Datepicker
                     kind: ValueKind.Datetime
-                    label: fn(): "Deliver at"
+                    label: "Deliver at"
                   }.build(at)
                 }
               }
@@ -812,9 +807,9 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
           fn at: FieldView{
             key: "n55"
             field: m.extraForm
-            widget: fn(): FieldWidget.Select(none)
+            widget: FieldWidget.Select(none)
             kind: ValueKind.Text
-            label: fn(): "Additional questionnaire"
+            label: "Additional questionnaire"
             options: Options.Rows(
               from: fn(): [
                 for row in formsCatalog.list(ctx.params.region): Choice{
@@ -830,14 +825,14 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
             when: fn(): data.extraForm != none
             value: m.extra.node
             hide: m.extra.shown
-            label: fn(): "Questionnaire"
+            label: "Questionnaire"
             schema: fn(): data.extraForm?.schema
           }.build(at)
         ]
       }.build(at)
       fn at: LayoutView{
         key: "n57"
-        widget: fn(): LayoutWidget.Step(title: "Review", labels: none)
+        widget: LayoutWidget.Step(title: "Review", labels: none)
         children: [
           fn at: LayoutView{
             key: "n58"
@@ -847,45 +842,45 @@ fn supplierView(at: Place, m: SupplierModel, esc ctx: SupplierCtx) -> View:
           }.build(at)
           fn at: FieldView{
             key: "n59"
-            widget: fn(): FieldWidget.Input(none)
+            widget: FieldWidget.Input(none)
             kind: ValueKind.Number
-            label: fn(): "Catalog value"
+            label: "Catalog value"
             value: fn(): logic.catalogValue(data.prices)
           }.build(at)
           fn at: FieldView{
             key: "n60"
             field: m.score
-            widget: fn(): FieldWidget.Input(none)
+            widget: FieldWidget.Input(none)
             kind: ValueKind.Integer
-            label: fn(): "Risk score"
+            label: "Risk score"
             value: fn(): logic.score(data.company.employees ?? 0, data.certifications.length())
           }.build(at)
           fn at: FieldView{
             key: "n61"
             field: m.notes
-            widget: fn(): FieldWidget.Textarea(none)
+            widget: FieldWidget.Textarea(none)
             kind: ValueKind.Text
             label: fn(): if ctx.params.tier == "gold":
               "Notes for your account manager"
             else: "Notes"
-            default: fn(): ""
+            default: ""
             checks: [checks.required(fn(): (data.score ?? 0) > 70)]
           }.build(at)
           fn at: FieldView{
             key: "n62"
             field: m.agree
-            widget: fn(): FieldWidget.Checkbox
+            widget: FieldWidget.Checkbox
             kind: ValueKind.Boolean
-            label: fn(): "I accept the terms"
+            label: "I accept the terms"
             checks: [checks.rule(fn(): data.agree == true, fn(): `Please accept the terms`)]
           }.build(at)
           fn at: LayoutView{
             key: "n63"
-            widget: fn(): LayoutWidget.Divider
+            widget: LayoutWidget.Divider
           }.build(at)
           fn at: LayoutView{
             key: "n64"
-            widget: fn(): LayoutWidget.Errors
+            widget: LayoutWidget.Errors
             checks: [
               checks.rule(
                 fn(): data.contacts.some(fn c: c.primary == true)

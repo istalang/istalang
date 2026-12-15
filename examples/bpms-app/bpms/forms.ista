@@ -21,18 +21,12 @@ enum Output<S, D>:
   Valid(data: D)
   Invalid(problems: Problems)
 
-# A form run either way: `open` builds it, from a draft or empty.
+# A form run either way: `open` builds it, from a draft or empty; `check` adds what only the server
+# can check, after the form's own.
 live async fn run<M: { [_]: FormNode }>(
   open: sendable fn(Group<M>.Seen?) -> Built<M>
   esc input: Input<Group<M>.Seen>
-) -> Output<Group<M>.Seen, Group<M>.Data>:
-  await run(open, input) fn data: none
-
-# The same, with checks only the server can make, after the form's own.
-live async fn run<M: { [_]: FormNode }>(
-  open: sendable fn(Group<M>.Seen?) -> Built<M>
-  esc input: Input<Group<M>.Seen>
-  check: sendable live async fn(Group<M>.Data) -> Problems?
+  check: sendable live async fn(Group<M>.Data) -> Problems? = _unchecked
 ) -> Output<Group<M>.Seen, Group<M>.Data>:
   match input:
     case Serve(draft): Submitted(await open(draft).serve())
@@ -47,6 +41,8 @@ live async fn run<M: { [_]: FormNode }>(
             case problems: Invalid(problems)
         }
     }
+
+live async fn _unchecked<D>(data: D) -> Problems?: none
 
 # A checked answer, as the host resumes an ask with it.
 struct Answer<D> { by: Person, at: Time, data: D }

@@ -132,7 +132,7 @@ An **expression** (`Expr`) is an Istalang expression, pasted into the generated 
 
 Everything an expression calls returns at once; see §4.3.
 
-A **prop** (`Prop<T>`) is anything that may be computed: a JSON literal, or `{ "expr": "…" }`. The generator emits a closure giving either: a literal as an Istalang literal, an expression pasted as it is. Props include:
+A **prop** (`Prop<T>`) is anything that may be computed: a JSON literal, or `{ "expr": "…" }`. The generator emits it as the runtime's `Expr<T>`: a literal as an Istalang literal, as it is; an expression, or a string with a translation, as a closure giving it. Props include:
 - labels, help, and every widget ui prop;
 - `ui.parent` props;
 - defaults;
@@ -325,14 +325,14 @@ Pass 2 walks the tree again and emits a view node per schema node, each built at
 
 Its rules:
 
-- **Closures.** Every expression is pasted into a closure over its scope, `fn(): <expr>`, and a literal prop becomes `fn(): <literal>`. The checker infers each closure's type from where it sits, so no generated code names a view's type.
-- **Widgets.** The widget and its ui props become one closure: `fn(): FieldWidget.Select(none)`.
+- **Closures.** Every expression is pasted into a closure over its scope, `fn(): <expr>`; a literal prop is written as it is, since every prop the runtime reads is an `Expr<T>`, a value or a closure giving one (`forms/place.ista`). The checker infers each closure's type from where it sits, so no generated code names a view's type.
+- **Widgets.** The widget and its ui props become one `Expr`: `FieldWidget.Select(none)`, or a closure when a ui prop is an expression or translated. A `ui.parent` alike.
 - **Scopes.** Every scope variable is a node's scope (`forms/model.ista`): `data` is the model's (`const data = Group{fields: m}.scope()`), a repeat's row binds its variable to its row's (`const item = r1.scope()`), and a variant's case to its case's (`const p = m.payment.cases.card.scope()`). A group's scope is a `GroupScope`, which reads each of its nodes by name through its keyed `index` (proposal 16): `data.company.size` reads that field alone, so every read is tracked. A list's and a variant's scope is its whole value. A row of a single field binds its variable inside each closure that names it, read off the row as the closure runs (`const region = r2.scope()`).
 - **Mounts.** A mount calls its form's view at its own place, with that form's scope: `addressView(at.within(when, hide), m.company.fields.address.node.fields, AddressCtx{user: ctx.user, paramsFrom: fn(): AddressParams{country: (…)}}, "n18")`. The mounted form's expressions read its params when they run, and so whatever the mount's expressions read. A def's model is made from its type holding the data it is made from, as a row's is.
 - **Keys.** Nodes are numbered in tree order: `n1`, `n2`… A key inside a repeat row adds the row's key (`n6@r1`; nested rows `n9@r1@r2`), and inside a mounted def its mount's key (`n18/n2`). Keys are stable within a version.
 - **Checks.**
   - Presence is no check: it is the field's type (§4.4). A `required: { expr }` becomes `checks.required(fn(): <expr>)`, and a repeat's `required` becomes `checks.someItems(…)`.
-  - Each constraint becomes a helper call taking closures (`checks.maxLength(fn(): 120)`), including those from the path's `types` entry.
+  - Each constraint becomes a helper call taking its bound as a prop (`checks.maxLength(120)`, `checks.max(fn(): ctx.user.today)`), including those from the path's `types` entry.
   - A rule becomes `checks.rule(check, message)`.
 - **Options.**
   - Static options become `Options.Items`.
@@ -747,12 +747,7 @@ fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
   const data = Group{fields: m}.scope()
   LayoutView{
     key: "n1"
-    widget: fn(): LayoutWidget.Section(
-      title: "Order"
-      description: none
-      collapsible: none
-      labels: none
-    )
+    widget: LayoutWidget.Section(title: "Order", description: none, collapsible: none, labels: none)
     checks: [
       checks.rule(
         fn(): logic.totalQty(data.items) <=
@@ -765,9 +760,9 @@ fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
       fn at: FieldView{
         key: "n2"
         field: m.country
-        widget: fn(): FieldWidget.Select(none)
+        widget: FieldWidget.Select(none)
         kind: ValueKind.Text
-        label: fn(): "Country"
+        label: "Country"
         checks: [
           checks.rule(
             fn(): not logic.isBlocked(data.country)
@@ -795,9 +790,9 @@ fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
         when: fn(): data.country != none
         field: m.city.node
         hide: m.city.shown
-        widget: fn(): FieldWidget.Select(none)
+        widget: FieldWidget.Select(none)
         kind: ValueKind.Text
-        label: fn(): "City"
+        label: "City"
         options: Options.Rows(
           from: fn(): [
             for row in geo.cities(data.country ?? ""): Choice{
@@ -811,31 +806,31 @@ fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
       fn at: RepeatView{
         key: "n4"
         list: m.items
-        widget: fn(): RepeatWidget.Table(none)
-        label: fn(): "Items"
-        checks: [checks.minItems(fn(): 1)]
+        widget: RepeatWidget.Table(none)
+        label: "Items"
+        checks: [checks.minItems(1)]
         canAdd: true
         item: fn(r1, row1, at): {
           const item = r1.scope()
           LayoutView{
             key: `n5@${row1}`
-            widget: fn(): LayoutWidget.Tablerow
+            widget: LayoutWidget.Tablerow
             children: [
               fn at: FieldView{
                 key: `n6@${row1}`
                 field: r1.fields.sku
-                widget: fn(): FieldWidget.Input(none)
+                widget: FieldWidget.Input(none)
                 kind: ValueKind.Text
-                label: fn(): "SKU"
+                label: "SKU"
               }.build(at)
               fn at: FieldView{
                 key: `n7@${row1}`
-                parent: fn(): ParentUi.Tablerow(80)
+                parent: ParentUi.Tablerow(80)
                 field: r1.fields.qty
-                widget: fn(): FieldWidget.Input(none)
+                widget: FieldWidget.Input(none)
                 kind: ValueKind.Integer
-                label: fn(): "Qty"
-                checks: [checks.min(fn(): 1)]
+                label: "Qty"
+                checks: [checks.min(1)]
               }.build(at)
             ]
           }.build(at)
@@ -843,41 +838,41 @@ fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
       }.build(at)
       fn at: FieldView{
         key: "n8"
-        widget: fn(): FieldWidget.Input(none)
+        widget: FieldWidget.Input(none)
         kind: ValueKind.Integer
-        label: fn(): "Total quantity"
+        label: "Total quantity"
         value: fn(): logic.totalQty(data.items)
       }.build(at)
       fn at: VariantView{
         key: "n9"
         variant: m.payment
-        widget: fn(): VariantWidget.Inline
-        label: fn(): "Payment"
+        widget: VariantWidget.Inline
+        label: "Payment"
         cases: struct{
           card: CaseView{
-            label: fn(): "Credit card"
+            label: "Credit card"
             body: fn at: {
               const p = m.payment.cases.card.scope()
               FieldView{
                 key: "n10"
                 field: m.payment.cases.card.fields.last4
-                widget: fn(): FieldWidget.Input(none)
+                widget: FieldWidget.Input(none)
                 kind: ValueKind.Text
-                label: fn(): "Last 4 digits"
-                checks: [checks.pattern(fn(): "^[0-9]{4}$")]
+                label: "Last 4 digits"
+                checks: [checks.pattern("^[0-9]{4}$")]
               }.build(at)
             }
           }
           wire: CaseView{
-            label: fn(): "Bank transfer"
+            label: "Bank transfer"
             body: fn at: {
               const p = m.payment.cases.wire.scope()
               FieldView{
                 key: "n11"
                 field: m.payment.cases.wire.fields.iban
-                widget: fn(): FieldWidget.Input(none)
+                widget: FieldWidget.Input(none)
                 kind: ValueKind.Text
-                label: fn(): "IBAN"
+                label: "IBAN"
               }.build(at)
             }
           }
@@ -892,7 +887,7 @@ fn orderView(at: Place, m: OrderModel, esc ctx: OrderCtx) -> View:
           (if logic.totalQty(data.items) > 1000: 6 else: 3)
         )
         kind: ValueKind.Text
-        label: fn(): "Delivery note"
+        label: "Delivery note"
       }.build(at)
     ]
   }.build(at)

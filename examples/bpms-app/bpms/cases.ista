@@ -12,7 +12,4 @@ ista fn begins() -> Bool:
   _begun->value = true
   true
 
-extern fn _stage(title: String, facts: Map<String, String>)
-
-fn stage(title: String, facts: Map<String, String> = [:]):
-  _stage(title, facts)
+extern fn stage(title: String, facts: Map<String, String> = [:])

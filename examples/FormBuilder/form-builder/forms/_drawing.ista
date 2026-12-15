@@ -7,7 +7,8 @@
 
 import Check from './checks'
 import Derivation, Field, unanswered from './model'
-import Drawn, Place from './place'
+import Encodable from '/std/json'
+import Drawn, Expr, Place, toFn from './place'
 
 const hidden = Drawn{nodes: [], valid: true}
 
@@ -17,16 +18,16 @@ fn orNone<X>(f: (inert fn() -> X)?) -> X?:
     case some: some()
 
 # Where a view says a field's value comes from: a computed value, else a default; none when it
-# says neither.
-fn derivation<T>(
+# says neither. A default of `none` is no default.
+fn derivation<T: Encodable>(
   esc computed: (inert fn() -> T?)?
-  esc initial: (inert fn() -> T?)?
+  initial: Expr<T?>
 ) -> Derivation<T>?:
   match computed:
     case None: {
       match initial:
         case None: none
-        case d: Derivation.Default(d)
+        case d: Derivation.Default(toFn<T?>(d))
     }
     case v: Derivation.Always(v)
 

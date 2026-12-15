@@ -1,30 +1,30 @@
 # A variant's view: a picker writing its tag, and the active case's view, each case built with
 # its own scope.
 
-import bindDerivation, derivation, fieldErrors, hidden, orNone, shownErrors from './_drawing'
+import bindDerivation, derivation, fieldErrors, hidden, shownErrors from './_drawing'
 import Check from './checks'
 import Entry, Field, FormNode, Shown, Variant from './model'
-import Drawn, Label, Place, toFn, toValue, View from './place'
+import Drawn, Expr, Place, toValue, View from './place'
 import FormEvent, Node, Option, ParentUi, VariantWidget from './tree'
 
 # A variant: a picker writing its tag, and the active case's view.
 struct VariantView<C: { [_]: FormNode & Inert }>:
   key: String
-  parent: (inert fn() -> ParentUi)? = none
+  parent: Expr<ParentUi>? = none
   when: (inert fn() -> Bool)? = none
   variant: Variant<C>
   hide: Shown? = none
-  widget: inert fn() -> VariantWidget
-  label: Label? = none
+  widget: Expr<VariantWidget>
+  label: Expr<String>? = none
   checks: Array<Check<keyof(C)>> = [] # on the tag
-  default: (inert fn() -> (keyof(C))?)? = none # the initial case
+  default: Expr<(keyof(C))?> = none # the initial case
   tag: (inert fn() -> (keyof(C))?)? = none # a computed tag
   cases: { [K in keyof(C)]: CaseView }
 
 # A case: its label, and its body, built with the case's own scope.
-struct CaseView { label: Label, body: inert fn(Place) -> View }
+struct CaseView { label: Expr<String>, body: inert fn(Place) -> View }
 
-struct _CaseBuilt { id: String, label: Label, view: View }
+struct _CaseBuilt { id: String, label: Expr<String>, view: View }
 
 fn build<C: { [_]: FormNode & Inert }>(esc self: VariantView<C>, at: Place) -> View:
   const here = at.within(self.when, self.hide)
@@ -45,7 +45,7 @@ fn build<C: { [_]: FormNode & Inert }>(esc self: VariantView<C>, at: Place) -> V
     cases.push(
       _CaseBuilt{
         id
-        label: c.label.toFn()
+        label: c.label
         view: c.body(here.within(fn(): active() == id, none))
       }
     )
@@ -67,9 +67,9 @@ fn build<C: { [_]: FormNode & Inert }>(esc self: VariantView<C>, at: Place) -> V
       nodes: [
         Node.Variant(
           key: key
-          widget: widget()
-          parent: orNone(parent)
-          label: orNone(label?.toFn())
+          widget: widget.toValue()
+          parent: parent?.toValue()
+          label: label?.toValue()
           cases: [
             for c in cases: Option{
               value: c.id

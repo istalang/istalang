@@ -3,7 +3,6 @@
 # the host calls `run` and `cancel` into it by their start keys.
 
 import * as cases from '/lib/bpms/cases'
-import * as data from '/lib/bpms/data'
 import * as notify from '/lib/bpms/notify'
 import * as time from '/std/time'
 import Answer from '/lib/bpms/forms'
@@ -12,7 +11,7 @@ import Person, Viewer from '/lib/bpms/people'
 import Inbox from '/std/inbox'
 import app from './app'
 import Decision, Params from './approve'
-import Balance, balanceOf, balances from './balances'
+import balanceOf, setLeft from './balances'
 import Request from './request'
 import approvers from './roles'
 import settings from './settings'
@@ -58,19 +57,9 @@ ista async fn run(viewer: Viewer, request: Request) -> String:
     case Outcome.Answered(decision): {
       match decision.decision:
         case "approve": {
-          match await balanceOf(by.id):
-            case None:
-              _ = await data.insert(
-                balances
-                Balance{
-                  person: by.id
-                  left: settings.yearlyDays - request.days
-                }
-              )
-            case row:
-              _ = await data.update(
-                balances.patch(row.id).set("left", row.data.left - request.days)
-              )
+          const row = await balanceOf(by.id)
+          const left = row?.data.left ?? settings.yearlyDays
+          await setLeft(by.id, left - request.days, row)
           cases.stage("Approved", ["comment": decision.comment])
           "approved"
         }
@@ -94,4 +83,3 @@ ista async fn _decided(approval: Future<Answer<Decision>, Ista>, by: Person) -> 
         reminder = time.delay(1d)
       }
   }
-  panic("unreachable")

@@ -3,7 +3,9 @@
  * typing a plain function parameter `sendable` or `inert`, and a value a wait may copy (5230) names
  * its other holder, once. They are read off the real FormBuilder library as bpms-app uses it, its
  * `forms.ista` laid over the disk with the author's workaround removed, since a plain program
- * doesn't reach them.
+ * doesn't reach them. 5725 needs a call handing a plain parameter on beside a closure, which
+ * `forms.ista` no longer makes (its server checks are a defaulted parameter), so the test adds
+ * the overload that did.
  */
 
 import { join } from 'node:path';
@@ -24,6 +26,16 @@ const otherHolder = /while state behind a handle still holds it/u;
 
 const bpms = fileURLToPath(new URL('../../../../../examples/bpms-app/bpms/', import.meta.url));
 const forms = join(bpms, 'forms.ista');
+
+/** A `run` handing its plain `open` on beside a closure of its own, which 5725 is read off. */
+const forwardingRun = `# A form run with no server-only checks.
+live async fn run<M: { [_]: FormNode }>(
+  open: fn(Group<M>.Seen?) -> Built<M>
+  esc input: Input<Group<M>.Seen>
+) -> Output<Group<M>.Seen, Group<M>.Data>:
+  await run(open, input) fn data: none
+
+# A checked answer`;
 
 /** The errors bpms reports with its `forms.ista` rewritten by `edits`, laid over the disk. */
 function errorsWith(...edits: readonly (readonly [string, string])[]): string {
@@ -49,6 +61,8 @@ describe('the ownership messages, read off FormBuilder as a library shows them',
     const errors = errorsWith(
       ['open: sendable fn', 'open: fn'],
       ['check: sendable live', 'check: live'],
+      [' = _unchecked\n', '\n'],
+      ['# A checked answer', forwardingRun],
     );
     expect(errors).toMatch(separationCode);
     expect(errors).toMatch(sendableRemedy);

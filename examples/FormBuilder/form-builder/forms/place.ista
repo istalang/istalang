@@ -7,6 +7,7 @@
 #   hidden node's expressions are never brought up to date (computed.ista), and a hidden data
 #   node is shown exactly when one of its writers is visible (`Shown`).
 
+import Encodable from '/std/json'
 import Computed, Graph, Source from '../computed/computed'
 import Shown from './model'
 import FormEvent, Node from './tree'
@@ -37,14 +38,18 @@ struct View:
   drawn: Computed<Drawn>
   route: inert fn(FormEvent) -> Bool # applies an event meant for a key it shows, between views
 
-# A label: text, or text computed when drawn.
-type Label = String | inert fn() -> String
-fn toFn(esc self: Label):
-  match self:
-    case String as s: fn(): s
-    case _ as f: f
+# What a view shows of a prop: its value, or the value computed when drawn. A form writes a
+# constant as it is (`label: "Name"`) and anything reading its scope as a closure. `T` is data
+# (`Encodable`), never a function, so a test tells the two apart.
+type Expr<T> = T | Thunk<T>
+type Thunk<T> = inert fn() -> T
 
-fn toValue(self: Label):
+fn toFn<T: Encodable>(self: Expr<T>) -> Thunk<T>:
   match self:
-    case String as s: s
-    case _ as f: f()
+    case Thunk<T> as f: f
+    case v: fn(): v
+
+fn toValue<T: Encodable>(self: Expr<T>) -> T:
+  match self:
+    case Thunk<T> as f: f()
+    case v: v
