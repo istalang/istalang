@@ -1,0 +1,80 @@
+#@ from: go test/defer.go
+#@ from: go test/deferfin.go
+# `onExit` cleanups (§16), ported from Go's `defer` by rule, not by verdict: several kept in one block
+# run last made first as it ends, on a `return` and a `break` as on falling through; a cleanup reads
+# a captured variable when it runs, where Go evaluates a deferred call's arguments at once, and a
+# `const` declared before it keeps a value as it is then; one registered with a holder runs when the
+# holder is released.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn note(log: Shared<Array<String>>, text: String):
+  log->value.push(text)
+
+fn newLog() -> Shared<Array<String>>:
+  new Shared<Array<String>>{value: []}
+
+fn lastMadeFirst(log: Shared<Array<String>>):
+  const first = onExit note(log, "first")
+  const second = onExit note(log, "second")
+  const third = onExit note(log, "third")
+  note(log, "body")
+
+fn onReturn(log: Shared<Array<String>>, early: Bool) -> Int:
+  const cleanup = onExit note(log, "cleaned")
+  if early: return 1
+  note(log, "late")
+  2
+
+fn perPass(log: Shared<Array<String>>):
+  for i in 0..3:
+    const cleanup = onExit note(log, `pass ${i}`)
+    if i == 1: break
+    note(log, `body ${i}`)
+
+fn readsWhenItRuns(log: Shared<Array<String>>):
+  let state = "before"
+  const kept = state
+  const cleanup = onExit note(log, `${state} / ${kept}`)
+  state = "after"
+
+fn heldByAHolder(log: Shared<Array<String>>):
+  if true:
+    const hold = holder()
+    hold onExit note(log, "held cleanup")
+    note(log, "holder made")
+  note(log, "holder gone")
+
+fn logOf(run: fn(Shared<Array<String>>) -> Unit) -> Array<String>:
+  const log = newLog()
+  run(log)
+  clone(log->value)
+
+@Suite{"cleanups"}
+fn suite() -> Array<Test>: [
+  test(
+    "several in one block run last made first as it ends"
+    fn(): assertEq(logOf(lastMadeFirst), ["body", "third", "second", "first"])
+  )
+  test(
+    "one runs on a return"
+    fn(): assertEq(
+      logOf(fn log: {
+        _ = onReturn(log, true)
+      })
+      ["cleaned"]
+    )
+  )
+  test(
+    "each loop pass runs its own, a break included"
+    fn(): assertEq(logOf(perPass), ["body 0", "pass 0", "pass 1"])
+  )
+  test(
+    "a cleanup reads a captured variable when it runs, a const as it was"
+    fn(): assertEq(logOf(readsWhenItRuns), ["after / before"])
+  )
+  test(
+    "one registered with a holder runs as the holder is released"
+    fn(): assertEq(logOf(heldByAHolder), ["holder made", "held cleanup", "holder gone"])
+  )
+]

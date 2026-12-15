@@ -1,0 +1,24 @@
+# The `lifetimes` module's `Holds`, `Keeps`, `UnboundedSize`, `Takes` and `Sends` annotate the std's
+# declarations only (§5.5): none annotates a program's, even an extern's.
+
+import Holds, Keeps, Sends, Takes, UnboundedSize from '/std/lifetimes'
+
+@Holds<()>
+#~^ 5750 `@Holds<()>`
+extern struct Handle<T>
+
+@Keeps{["x": ["y"]]}
+#~^ 5751 `@Keeps{["x": ["y"]]}`
+extern fn keep(x: Handle<Int>, y: Int)
+
+@UnboundedSize
+#~^ 5753 `@UnboundedSize`
+extern struct Rows<T>
+
+@Takes
+#~^ 5754 `@Takes`
+extern fn take(self: Rows<Int>) -> Int
+
+@Sends
+#~^ 5754 `@Sends`
+extern fn send(n: Int)

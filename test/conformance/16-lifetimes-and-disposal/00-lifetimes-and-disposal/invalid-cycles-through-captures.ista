@@ -1,0 +1,96 @@
+# A closure carries the value or cell at its own capture position (§16, §6.4): a cycle is found
+# through what it captures and gives, never through a same-typed sibling it only reads, an operand
+# gone out of scope, or what a captured cell held before a later write; and an async call keeps what
+# its closure captured as its result after the closure's block ends.
+
+import * as time from '/std/time'
+
+fn producerGivesTheHolderItKeeps():
+  const keep = holder<Never>()
+  const child = holder<Never>()
+  keep(fn(): {
+  #~^ 5721 `keep(fn(): {`
+    const inspected = keep
+    const other = child
+    keep
+  })
+
+fn producerGivesASibling():
+  const keep = holder<Never>()
+  const child = holder<Never>()
+  keep(fn(): {
+    const inspected = keep
+    const other = child
+    child
+  })
+
+fn closureGivesTheHolderAfterItsLocalEnds():
+  const keep = holder<Never>()
+  const child = holder<Never>()
+  const choose = {
+    const saved = keep
+    fn(): { const inspected = keep; saved }
+  }
+  const value = choose()
+  keep(fn(): value)
+  #~^ 5721 `keep(fn(): value)`
+
+fn closureGivesASiblingAfterItsLocalEnds():
+  const keep = holder<Never>()
+  const child = holder<Never>()
+  const choose = {
+    const saved = child
+    fn(): { const inspected = keep; saved }
+  }
+  const value = choose()
+  keep(fn(): value)
+
+fn cellLaterHoldingTheHolder():
+  const keep = holder<Never>()
+  const child = holder<Never>()
+  let selected = keep
+  const choose = fn(): { const inspected = keep; selected }
+  selected = keep
+  keep(choose)
+  #~^ 5721 `keep(choose)`
+
+fn cellLaterHoldingASibling():
+  const keep = holder<Never>()
+  const child = holder<Never>()
+  let selected = keep
+  const choose = fn(): { const inspected = keep; selected }
+  selected = child
+  keep(choose)
+
+shared struct Node { next: Node? = none }
+
+fn dispose(self: Node): ()
+
+ista async fn asyncResultIsTheTarget():
+  const target = new Node{}
+  const child = new Node{}
+  const pending = {
+    const saved = target
+    const job = ista async fn() -> Node: {
+      await time.delay(1s)
+      saved
+    }
+    job()
+  }
+  const got = await pending
+  target->next = got
+  #~^ 5720 `target->next`
+
+ista async fn asyncResultIsASibling():
+  const target = new Node{}
+  const child = new Node{}
+  const pending = {
+    const saved = child
+    const job = ista async fn() -> Node: {
+      await time.delay(1s)
+      saved
+    }
+    job()
+  }
+  const got = await pending
+  target->next = got

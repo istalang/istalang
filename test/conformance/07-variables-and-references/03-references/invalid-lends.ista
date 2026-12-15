@@ -1,0 +1,187 @@
+# What a call passed places by `&` may do with them (§7.3). Its places overlap by path, one variable
+# twice or two elements of one container, never parts of one element its path tells apart nor of two
+# containers; two handles that may be one overlap by the path after the handle. A lent place goes
+# to no async call, nor to a `&` parameter a sync callee passes on to one; no closure the call is
+# given may write it, through a variable or a handle, though one may read it; the callee writes no
+# handle that may hold it, nor, where other code reaches it behind a handle, a handle of that type of
+# its own; and one lent on to a function the caller passes is checked at the caller.
+# An element of a container other than an `Array` or a `Map`, or of a type parameter's, or a slice,
+# is no place, though an assignment opening nothing through it writes it back whole.
+
+struct Point { x: Int, y: Int }
+
+fn swap(first: &Int, second: &Int):
+  const kept = first
+  first = second
+  second = kept
+
+fn oneVariableTwice():
+  let a = 1
+  swap(&a, &a)
+  #~^ 5308 `a`
+
+fn twoElementsOfOneContainer():
+  let xs = [1, 2]
+  swap(&xs[0], &xs[1])
+  #~^ 5308 `xs[1]`
+
+fn partsTheirPathsTellApart():
+  let points = [Point{x: 1, y: 2}]
+  let ys = [3]
+  swap(&points[0].x, &points[0].y)
+  swap(&points[0].x, &ys[0])
+
+struct Cart { n: Int }
+
+shared struct User { cart: Cart }
+
+fn both(a: &Cart, b: &Cart): a.n += b.n
+
+fn twoHandlesThatMayBeOne():
+  const u = new User{cart: Cart{n: 1}}
+  const w = new User{cart: Cart{n: 2}}
+  both(&u->cart, &w->cart)
+  #~^ 5309 `w->cart`
+
+ista async fn later(x: &Int): x += 1
+
+ista fn starting(x: &Int):
+  const started = later(&x)
+  drop started
+
+ista fn lentToAsync():
+  let xs = [10]
+  starting(&xs[0])
+  #~^ 5315 `xs[0]`
+  let x = 1
+  starting(&x)
+  const direct = later(&xs[0])
+  #~^ 5307 `xs[0]`
+  drop direct
+
+fn setThenPeek(value: &Int, peek: fn() -> Int) -> Int:
+  value = 5
+  peek()
+
+fn readByAClosure():
+  let m = ["a": 1]
+  const peek = fn() -> Int: m["a"]
+  _ = setThenPeek(&m["a"], peek)
+
+fn writtenByAClosure():
+  let m = ["a": 1]
+  const peek = fn() -> Int: { m = [:]; 0 }
+  _ = setThenPeek(&m["a"], peek)
+  #~^ 5312 `m["a"]`
+
+fn addedToByAClosure():
+  let m = ["a": 1]
+  const peek = fn() -> Int: { m["b"] = 2; 0 }
+  _ = setThenPeek(&m["a"], peek)
+  #~^ 5312 `m["a"]`
+
+shared struct State { cart: Cart }
+
+fn reset(self: &Cart, state: State): state->cart = Cart{n: 0}
+
+fn writtenThroughItsHandle():
+  const state = new State{cart: Cart{n: 1}}
+  state->cart.reset(state)
+  #~^ 5313 `state->cart`
+
+fn updateAt(m: &Map<String, Array<Int>>, key: String, f: fn(&Array<Int>)):
+  f(&m[key])
+
+fn lentOnToAWritingFunction():
+  let m = ["a": [0]]
+  updateAt(&m, "a", fn v: { m = [:]; v.push(1) })
+  #~^ 5316 `m`
+
+fn lentOnToAFunctionWritingOnlyIt():
+  let m = ["a": [0]]
+  updateAt(&m, "a", fn v: v.push(1))
+
+struct Basket { items: Array<Int>, n: Int }
+
+shared struct Shopper { cart: Basket }
+
+fn viaClosure(x: &Int, f: fn()): f()
+
+fn viaClosureOf(x: &Int, shopper: Shopper, f: fn(Shopper)):
+  f(shopper)
+
+fn handleWrittenByACapturingClosure():
+  const u = new Shopper{cart: Basket{n: 1, items: [1]}}
+  viaClosure(&u->cart.items[0], fn(): {
+  #~^ 5312 `u->cart.items[0]`
+    u->cart = Basket{items: [], n: 0}
+  })
+
+fn handleWrittenByAClosureItIsPassedTo():
+  const u = new Shopper{cart: Basket{n: 1, items: [1]}}
+  viaClosureOf(&u->cart.items[0], u, fn v: {
+  #~^ 5312 `u->cart.items[0]`
+    v->cart = Basket{items: [], n: 0}
+  })
+
+fn handleReadByAClosure():
+  const u = new Shopper{cart: Basket{n: 1, items: [1]}}
+  viaClosure(&u->cart.items[0], fn(): {
+    _ = u->cart.n
+  })
+
+struct Row { x: Int, items: Array<Int> }
+
+struct Grid { rows: Array<Row> }
+
+fn op_index(self: Grid, key: Int) -> Row: self.rows[key]
+
+fn op_setIndex(self: &Grid, key: Int, esc value: Row):
+  self.rows[key] = value
+
+fn bump(x: &Int): x += 1
+
+fn userElementPassed():
+  const g = Grid{rows: [Row{x: 1, items: [1]}]}
+  bump(&g[0].x)
+  #~^ 5311 `g[0]`
+
+fn userElementOpened():
+  const g = Grid{rows: [Row{x: 1, items: [1]}]}
+  g[0].items[0] = 2
+  #~^ 5311 `g[0]`
+
+fn userElementWrittenBackWhole():
+  let g = Grid{rows: [Row{x: 1, items: [1]}]}
+  g[0].x = 2
+  g[0] = Row{x: 3, items: []}
+
+fn bumpFirst<C: Indexable<Int, Int> & IndexAssignable<Int, Int>>(c: &C):
+  bump(&c[0])
+  #~^ 5311 `c[0]`
+
+
+fn typeParameterElement():
+  let xs = [1]
+  bumpFirst(&xs)
+
+fn clear(xs: &Array<Int>): xs = []
+
+fn slicePassed():
+  const xs = [1, 2, 3]
+  clear(&xs[0..2])
+  #~^ 5311 `xs[0..2]`
+
+shared struct Registry { states: Array<State> = [] }
+
+ista const registry = new Registry{}
+
+ista fn resetAll(self: &Cart):
+  for s in registry->states: s->cart = Cart{n: 0}
+  self.n = 5
+
+ista fn writesAHandleOfItsOwnThatOtherCodeReaches():
+  const u = new State{cart: Cart{n: 1}}
+  registry->states.push(u)
+  u->cart.resetAll()
+  #~^ 5314 `u->cart`

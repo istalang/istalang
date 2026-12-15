@@ -1,0 +1,236 @@
+# Transient variables (§7.1): the outermost call of a function makes one, every call nested in it
+# shares it, through other functions and in an async call nested in it after it has returned, and
+# the next outermost call starts afresh, as a spawned instance does. Each generic instance has its
+# own; any function declares them, a live one too, several in one body; closures and `&` change one; and it is
+# released when the last call sharing it ends, disposing what it holds (§16). Its initializer reads
+# what the module gives a name its function's variables hide.
+
+import * as runtime from '/std/runtime'
+import assertEq, spawnCrashingEveryAwait, Suite, Test, test from '/std/testing'
+
+fn paths(n: Int, calls: Shared<Int>) -> Int:
+  transient let memo: Map<Int, Int> = [:]
+  calls->value += 1
+  if n <= 1: return 1
+  if memo.has(n): return memo[n]
+  const total = paths(n - 1, calls) + paths(n - 2, calls)
+  memo[n] = total
+  total
+
+fn deepest(depth: Int) -> Int:
+  transient let level = 0
+  level += 1
+  if depth > 0: deepest(depth - 1) else: level
+
+fn nested(callback: fn(Int) -> String) -> String:
+  transient let depth = 0
+  depth += 1
+  const cleanup = onExit(fn(): {
+    depth -= 1
+  })
+  callback(depth)
+
+struct Tree<T> { label: T, children: Array<Tree<T>> }
+
+fn render<T>(esc node: Tree<T>, esc text: fn(T) -> String) -> String:
+  nested(fn depth: {
+    const below = node.children.map(fn child: render(clone(child), text)).join("")
+    `${depth}${text(node.label)};${below}`
+  })
+
+fn wrapped(node: Tree<Int>) -> String:
+  const inner = Tree{label: "x", children: []}
+  render(node, fn n: `${n}${render(inner, fn s: s)}`)
+
+fn tally<T>(value: T, inner: fn() -> Int) -> Int:
+  transient let count = 0
+  count += 1
+  inner() * 10 + count
+
+fn bump(n: &Int): n += 1
+
+fn shared(depth: Int) -> Int:
+  transient let count = 0
+  const add = fn(): {
+    count += 10
+  }
+  add()
+  bump(&count)
+  if depth > 0: shared(depth - 1) else: count
+
+ista fn marked(depth: Int) -> Int:
+  transient let level = 0
+  level += 1
+  if depth > 0: marked(depth - 1) else: level
+
+ista async fn waiting(depth: Int) -> Int:
+  transient let level = 0
+  level += 1
+  await runtime.commit()
+  if depth > 0: await waiting(depth - 1) else: level
+
+ista fn visit(log: Shared<Array<Int>>, depth: Int) -> Array<Future<Unit, Ista>>:
+  transient let count = 0
+  count += 1
+  log->value.push(count)
+  if depth == 0: return []
+  [revisit(log, depth - 1)]
+
+ista async fn revisit(log: Shared<Array<Int>>, depth: Int):
+  await runtime.commit()
+  for each in visit(log, depth): await each
+
+ista async fn visits() -> Array<Int>:
+  const log = new Shared<Array<Int>>{value: []}
+  for each in visit(log, 1): await each
+  for each in visit(log, 0): await each
+  log->value
+
+ista async fn spawning() -> Int:
+  transient let level = 0
+  level += 1
+  const child = spawnCrashingEveryAwait(async fn(): await waiting(2))
+  assertEq(await child.result(), Ok(3))
+  level
+
+shared struct Lease { log: Shared<Array<String>> }
+
+fn dispose(self: Lease): self->log->value.push("disposed")
+
+fn leased(depth: Int, log: Shared<Array<String>>) -> Unit:
+  transient let lease: Lease? = none
+  if lease == none: lease = new Lease{log}
+  log->value.push(`call ${depth}`)
+  if depth > 0: leased(depth - 1, log)
+
+fn leasedLog() -> Array<String>:
+  const log = new Shared<Array<String>>{value: []}
+  leased(2, log)
+  log->value.push("after")
+  log->value
+
+live fn liveDepth(n: Int) -> Int:
+  transient let d = 0
+  d += 1
+  if n > 0: liveDepth(n - 1) else: d
+
+fn genericTransient<T>(esc item: T, rest: Array<T>) -> Int:
+  transient let seen: Array<T> = []
+  transient let steps = 0
+  seen.push(item)
+  steps += 1
+  for next in rest: _ = genericTransient(next, [])
+  seen.length() * 10 + steps
+
+fn withLocalAndLambda() -> (Int, Int):
+  fn localRec(n: Int) -> Int:
+    transient let acc = 0
+    acc += n
+    if n > 0: localRec(n - 1) else: acc
+
+  const lam = fn self(n: Int) -> Int: {
+    transient let acc = 0
+    acc += n
+    if n > 0: self(n - 1) else: acc
+  }
+  (localRec(4), lam(4))
+
+ista fn startChain(log: Shared<Array<String>>, step: Int) -> Future<Int, Ista>?:
+  transient let lease: Lease? = none
+  transient let count = 0
+  if lease == none: lease = new Lease{log}
+  count += 1
+  log->value.push(`enter ${step}:${count}`)
+  if step == 0: return none
+  laterStep(log, step - 1)
+
+ista async fn laterStep(log: Shared<Array<String>>, step: Int) -> Int:
+  await runtime.commit()
+  const next = startChain(log, step)
+  if next != none: _ = await next
+  log->value.push(`exit ${step}`)
+  step
+
+ista async fn chained() -> Array<String>:
+  const log = new Shared<Array<String>>{value: []}
+  const fut = startChain(log, 2)
+  log->value.push("outer returned")
+  if fut != none: _ = await fut
+  log->value.push("all done")
+  clone(log->value)
+
+const seed = 42
+
+fn withParam(seed: Int) -> Int:
+  transient let memo = seed
+  memo + seed
+
+fn withLaterLocal() -> Int:
+  transient let memo = seed
+  const seed = 10
+  memo + seed
+
+@Suite{"transient variables"}
+fn suite() -> Array<Test>: [
+  test(
+    "share one memo across a recursion, so it takes linear calls, and start afresh at the next outermost call"
+    fn(): {
+      const calls = new Shared{value: 0}
+      const ways = paths(30, calls)
+      const again = paths(30, calls)
+      assertEq((ways, again, calls->value), (1_346_269, 1_346_269, 118))
+    }
+  )
+  test("start afresh at every outermost call", fn(): assertEq((deepest(3), deepest(1)), (4, 2)))
+  test(
+    "are shared through other functions, so a non-generic one serves every instance"
+    fn(): assertEq(
+      wrapped(
+        Tree{label: 1, children: [Tree{label: 2, children: []}]}
+      )
+      "112x;;223x;;"
+    )
+  )
+  test(
+    "are one per generic instance of the function declaring them"
+    fn(): assertEq(tally(1, fn(): tally("a", fn(): tally(2, fn(): 0))), 212)
+  )
+  test("are changed through a closure capturing one and through &", fn(): assertEq(shared(2), 33))
+  test(
+    "are declared by marked and async functions alike"
+    async fn(): assertEq((marked(2), await waiting(2)), (3, 3))
+  )
+  test(
+    "are shared with an async call nested in the outermost one after that has returned"
+    async fn(): assertEq(await visits(), [1, 2, 1])
+  )
+  test(
+    "start afresh in a spawned instance, and survive a restore at every await"
+    async fn(): assertEq(await spawning(), 1)
+  )
+  test(
+    "are released when the outermost call returns, disposing what they hold"
+    fn(): assertEq(leasedLog(), ["call 2", "call 1", "call 0", "disposed", "after"])
+  )
+  test(
+    "are declared by generic, local and lambda functions, several in one body"
+    fn(): assertEq((genericTransient("a", ["b", "c"]), withLocalAndLambda()), (33, (10, 10)))
+  )
+  test(
+    "live on in an async call nested in the outermost one, disposed when the last ends"
+    async fn(): assertEq(await chained(), [
+      "enter 2:1"
+      "outer returned"
+      "enter 1:2"
+      "enter 0:3"
+      "exit 0"
+      "exit 1"
+      "disposed"
+      "all done"
+    ])
+  )
+  test(
+    "read in their initializer what the module gives a name their function's variables hide"
+    fn(): assertEq((withParam(1), withLaterLocal()), (43, 52))
+  )
+]

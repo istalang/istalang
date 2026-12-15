@@ -1,0 +1,110 @@
+# Which types are sendable and inert, derived (§7.4), as the built-in `Sendable` and `Inert` traits
+# a type parameter's condition asks for (§8.4). Sendable: a primitive or a literal type, a struct,
+# an enum, a tuple or a union of sendable parts, recursive ones included unless something in their
+# cycle isn't, a `T: Sendable` and a sendable function type; never a handle such as an inbox or a
+# `Shared`, a plain function, a type parameter without the condition, or what contains one. Inert:
+# every sendable type, a shared struct declaring no `dispose`, a `Shared` and a `WeakRef` of inert
+# parts, an inert function type and a `T: Inert`; never a disposable, a plain function, an
+# unbounded `any`, a type parameter without the condition, or what holds one. A sendable function
+# refers to code, so an extern declaration whose types contain one is a compile error.
+
+import Inbox from '/std/inbox'
+
+fn sends<T: Sendable>(x: T): ()
+
+fn staysInert<T: Inert>(x: T): ()
+
+struct Point { x: Int, y: Int }
+
+enum Shape { Circle(r: Int), Square(side: Int) }
+
+enum Numbers { More(head: Int, tail: Numbers), Done }
+
+struct Mailbox { box: Inbox<Int> }
+
+enum Mailboxes { More(box: Inbox<Int>, tail: Mailboxes), Done }
+
+shared struct Counter { n: Int }
+
+shared struct Lease { n: Int }
+
+fn dispose(self: Lease): ()
+
+shared struct Link { next: Link? = none }
+
+fn top() -> Int: 1
+
+ista fn sendableValues(p: Point, s: Shape, n: Numbers, either: Int | String):
+  sends(1)
+  sends("a")
+  sends(p)
+  sends(s)
+  sends(n)
+  sends((1, "a"))
+  sends(either)
+  sends(top)
+
+ista fn unsendableValues(m: Mailbox, ms: Mailboxes, plain: fn() -> Int):
+  sends(Inbox.create<Int>())
+  #~^ 5101 `sends(Inbox.create<Int>())`
+  sends(m)
+  #~^ 5101 `sends(m)`
+  sends(ms)
+  #~^ 5101 `sends(ms)`
+  sends(new Counter{n: 1})
+  #~^ 5101 `sends(new Counter{n: 1})`
+  sends(plain)
+  #~^ 5101 `sends(plain)`
+
+fn sendableParameter<T: Sendable>(x: T): sends(x)
+
+fn unconstrainedParameter<T>(x: T): sends(x)
+#~^ 5101 `sends(x)`
+
+fn sendableClosure():
+  const n = 1
+  sends(fn(): n)
+
+fn closureOverALet():
+  let n = 1
+  n = 2
+  sends(fn(): n)
+  #~^ 5101 `sends(fn(): n)`
+
+ista fn inertValues(p: Point, c: Counter, link: Link, lease: Lease, inertFn: inert fn() -> Int):
+  staysInert(1)
+  staysInert(p)
+  staysInert(c)
+  staysInert(link)
+  staysInert(new Shared<Int>{value: 1})
+  staysInert(WeakRef(lease))
+  staysInert(inertFn)
+  staysInert(top)
+
+ista fn valuesThatArentInert(lease: Lease, plain: fn() -> Int, shown: any(Stringable)):
+  staysInert(lease)
+  #~^ 5101 `staysInert(lease)`
+  staysInert(new Shared<Lease>{value: lease})
+  #~^ 5101 `staysInert(new Shared<Lease>{value: lease})`
+  staysInert(plain)
+  #~^ 5101 `staysInert(plain)`
+  staysInert(shown)
+  #~^ 5101 `staysInert(shown)`
+
+fn inertParameter<T: Inert>(x: T): staysInert(x)
+
+fn unconstrainedInert<T>(x: T): staysInert(x)
+#~^ 5101 `staysInert(x)`
+
+fn inertClosureOverALet():
+  let n = 1
+  n = 2
+  staysInert(fn(): n)
+
+extern fn hostTakesCode(f: sendable fn() -> Int)
+#~^ 5101 `f: sendable fn() -> Int`
+
+struct Callback { run: sendable fn() -> Int }
+
+extern fn hostTakesAStructHoldingCode(c: Callback)
+#~^ 5101 `c: Callback`

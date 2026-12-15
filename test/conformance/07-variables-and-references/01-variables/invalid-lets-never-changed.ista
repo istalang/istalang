@@ -1,0 +1,14 @@
+# The compiler warns about a `let` never reassigned or mutated (§7.1), its field reads counting as
+# no change; in a `let` declaring several names, about each name never changed.
+
+struct Point { x: Int, y: Int }
+
+fn onlyRead():
+  let p = Point{x: 1, y: 2}
+  #~^ 5009 `p`
+  const q = p.x
+
+fn oneNameOfADestructuringNeverChanged():
+  let a, b = (1, 2)
+  #~^ 5009 `b`
+  a = 3

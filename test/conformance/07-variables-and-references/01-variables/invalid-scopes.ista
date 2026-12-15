@@ -1,0 +1,56 @@
+# Variables are block scoped (§7.1): one declared in a block doesn't exist after it; assigning an
+# undeclared name, declaring a name twice in one block, two local functions included, are errors;
+# a nested block may shadow a name from an enclosing one. Types and values share one namespace per
+# scope, so a value named as a type clashes with it, besides breaking the value naming convention. A `let` widens its initializer's literal type and a sendable function type, since a later
+# assignment may give it any value of the wider type; a type parameter never widens.
+
+struct Item { n: Int }
+
+const Item = 1
+#~^ 4005 `Item`
+#~^^ 4013 `Item`
+
+fn goneAfterItsBlock(c: Bool) -> Int:
+  if c: const inner = 1
+  inner
+  #~^ 4003 `inner`
+
+fn assignsAnUndeclaredName():
+  undeclared = 1
+  #~^ 4001 `undeclared`
+
+fn declaresANameTwice():
+  const twice = 1
+  const twice = 2
+  #~^ 4005 `twice`
+
+fn declaresTwoLocalFunctions():
+  fn local(): ()
+  fn local(n: Int): ()
+  #~^ 4005 `local`
+
+fn shadowsInANestedBlock(c: Bool) -> Int:
+  const n = 1
+  if c:
+    const n = 2
+    return n
+  n
+
+fn widensALiteral() -> Int:
+  let x = 1
+  x = 2
+  x
+
+fn top() -> Int: 1
+
+fn widensASendableFunction() -> Int:
+  let f = top
+  let n = 1
+  n = 2
+  f = fn(): n
+  f()
+
+fn keepsATypeParameter<T>(xs: Array<T>) -> T:
+  let best = xs[0]
+  best = xs[1]
+  best

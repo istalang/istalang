@@ -1,0 +1,154 @@
+#@ spec: §6.4
+# A callee storing what a function it was passed gives (a producer): its caller runs that function
+# where it passes it, so its result reaches the destination as the caller's state says, through an
+# argument, a capture or a weak reference, past every write the callee makes before or after, and a
+# cycle through a disposable it closes is found at the caller (§16). Results kept across loop
+# iterations that close none, receipts and pending futures among them, are accepted.
+
+import Inbox from '/std/inbox'
+
+shared struct Node { next: Node? = none }
+
+fn dispose(self: Node): ()
+
+fn install(target: Node, make: fn() -> Node?):
+  const result = make()
+  target->next = result
+
+ista async fn job(box: Inbox<Int>): _ = await box.receive()
+
+ista fn receiptsAndFuturesKeptAcrossIterations(box: Inbox<Int>):
+  const keep = holder()
+  for _ in 0..2:
+    keep box.sendRevertible(1)
+    keep job(box)
+
+fn usingChild(target: Node, child: Node):
+  install(target, fn(): child)
+
+ista fn obligationLiftedThroughTheProducer():
+  const target = new Node{}
+  const child = new Node{}
+  for _ in 0..2: usingChild(target, child)
+  usingChild(target, target)
+  #~^ 5721 `usingChild(target, target)`
+
+ista fn destinationReturnedThroughAWeakReference():
+  const target = new Node{}
+  const child = new Node{}
+  target->next = child
+  const weak = WeakRef(target)
+  install(target, fn(): weak.deref())
+  #~^ 5721 `install(target, fn(): weak.deref())`
+
+ista fn destinationReturnedThroughAWeakReferenceBesideASharedChild():
+  const target = new Node{}
+  const child = new Node{}
+  target->next = child
+  const weak = WeakRef(target)
+  install(target, fn(): { const kept = child; weak.deref() })
+  #~^ 5721 `install(target, fn(): { const kept = child; weak.deref() })`
+
+fn producerReassigningACapturedVariable():
+  let target = new Node{}
+  const saved = target
+  const child = new Node{}
+  install(target, fn(): { target = child; saved })
+  #~^ 5721 `install(target, fn(): { target = child; saved })`
+
+fn discard(): ()
+
+fn installAfterInertWork(target: Node, make: fn() -> Node?, flag: Bool):
+  _ = 1
+  const value = make()
+  target->next = value
+
+fn installBeforeInertWork(target: Node, make: fn() -> Node?, flag: Bool):
+  const value = make()
+  _ = 1
+  target->next = value
+
+fn installAfterAnInertHelper(target: Node, make: fn() -> Node?, flag: Bool):
+  discard()
+  const value = make()
+  target->next = value
+
+fn installAcrossAJoin(target: Node, make: fn() -> Node?, flag: Bool):
+  if flag: _ = 1 else: _ = 2
+  const value = make()
+  target->next = value
+
+ista fn independentResultsKeptAcrossInertWork():
+  const target = new Node{}
+  const child = new Node{}
+  for _ in 0..2: installAfterInertWork(target, fn(): child, false)
+  for _ in 0..2:
+    installBeforeInertWork(target, fn(): child, false)
+  for _ in 0..2:
+    installAfterAnInertHelper(target, fn(): child, false)
+  for _ in 0..2: installAcrossAJoin(target, fn(): child, false)
+
+fn saveThroughALocal(target: Node, make: fn() -> Node?):
+  const choose = make
+  target->next = choose()
+
+fn producerCopiedToALocal():
+  const target = new Node{}
+  const child = new Node{}
+  for _ in 0..2: saveThroughALocal(target, fn(): child)
+  saveThroughALocal(target, fn(): target)
+  #~^ 5721 `saveThroughALocal(target, fn(): target)`
+
+fn saveReadBefore(target: Node, cell: Shared<Node>, make: fn() -> Node):
+  const saved = cell->value
+  const produced = make()
+  target->next = saved
+
+fn mutableReadBeforeTheProducerChangesTheCell():
+  const target = new Node{}
+  const child = new Node{}
+  const cell = new Shared{value: target}
+  saveReadBefore(target, cell, fn(): {
+  #~^ 5721 `saveReadBefore(target, cell, fn(): {`
+    cell->value = child
+    child
+  })
+
+fn saveAfterWriting(target: Node, cell: Shared<Node>, make: fn() -> Node):
+  cell->value = target
+  const produced = make()
+  target->next = produced
+
+fn writeBeforeRunningTheProducer():
+  const target = new Node{}
+  const cell = new Shared{value: new Node{}}
+  saveAfterWriting(target, cell, fn(): cell->value)
+  #~^ 5721 `saveAfterWriting(target, cell, fn(): cell->value)`
+
+fn saveFallback(target: Node, make: fn() -> Node, fallback: Node = target):
+  const produced = make()
+  target->next = fallback
+
+fn omittedDefaultOnAnEarlierArgument():
+  const target = new Node{}
+  saveFallback(target, fn(): new Node{})
+  #~^ 5721 `saveFallback(target, fn(): new Node{})`
+
+fn relay(target: Node, cb: fn() -> Node?): install(target, cb)
+
+fn callbackForwardedThroughAParameter():
+  const target = new Node{}
+  relay(target, fn(): target)
+  #~^ 5721 `relay(target, fn(): target)`
+
+shared struct Box { pending: Future<Box, Ista>? = none }
+
+ista fn installPending(box: Box, make: ista fn() -> Future<Box, Ista>):
+  const request = make()
+  box->pending = request
+
+ista fn producerAdaptedToAReadyFuture():
+  const box = new Box{}
+  const get = fn(): box
+  installPending(box, get)
+  #~^ 5721 `installPending(box, get)`
