@@ -1,3 +1,4 @@
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { type MapOf, ValueSemantics } from './index.ts';
 
@@ -67,5 +68,41 @@ describe('what a walk costs', () => {
     const plain = reads() - before;
     values.charging(() => undefined).entryPosition(map, 'key 0');
     expect(reads() - before - plain).toBe(plain);
+  });
+
+  it('is the same whether a run remembered the hashes or reads its values back fresh', () => {
+    const plain: fc.Arbitrary<Plain> = fc.letrec<{ value: Plain }>((tie) => ({
+      value: fc.oneof(
+        { depthSize: 'small', withCrossShrink: true },
+        fc.string({ maxLength: 8 }),
+        fc
+          .array(fc.tuple(fc.string({ maxLength: 4 }), tie('value')), { maxLength: 3 })
+          .map((entries): Plain => ({ kind: 'map', entries })),
+      ),
+    })).value;
+    fc.assert(
+      fc.property(
+        fc.array(fc.tuple(plain, fc.string()), { maxLength: 6 }),
+        plain,
+        (entries, key) => {
+          /** What looking `key` up in a map of `entries` spends on semantics remembering `warm`'s hashes or none. */
+          const lookup = (warm: boolean) => {
+            const { values } = counting();
+            const map = values.mapOf(entries);
+            if (warm) {
+              values.entryPosition(map, key);
+            }
+            let spent = 0;
+            values
+              .charging((steps) => {
+                spent += steps;
+              })
+              .entryPosition(map, key);
+            return spent;
+          };
+          expect(lookup(true)).toBe(lookup(false));
+        },
+      ),
+    );
   });
 });
