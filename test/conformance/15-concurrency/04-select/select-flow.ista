@@ -1,0 +1,40 @@
+# Select.
+
+import Inbox from '/std/inbox'
+
+ista const a = Inbox.create<Int>()
+
+ista const b = Inbox.create<Int>()
+
+# a case returning leaves what the other cases assign to the loop
+ista async fn caseReturningLeavesWhatOtherCases() -> Int:
+  let got: Int? = none
+  while got == none:
+    await select:
+      case a.receive() as x:
+        got = x
+      case b.receive() as y:
+        return y
+  got
+
+# a case body reads none of what a sibling case's body assigned
+ista async fn caseBodyReadsNoneWhatSibling() -> Int:
+  let got: Int? = none
+  await select:
+    case a.receive() as x:
+      got = x
+      0
+    case b.receive() as y:
+      got + y
+      #~^ 5016 `got + y`
+
+# what follows a select joins its cases
+ista async fn whatFollowsSelectJoinsCases() -> Int:
+  let got: Int? = none
+  await select:
+    case a.receive() as x:
+      got = x
+    case b.receive() as y:
+      const n = y
+  got + 1
+  #~^ 5016 `got + 1`

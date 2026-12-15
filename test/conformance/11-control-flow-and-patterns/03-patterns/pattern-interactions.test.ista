@@ -1,0 +1,60 @@
+#@ from: kotlin compiler/testData/diagnostics/tests/smartCasts, swift test/Constraints/patterns.swift
+# Patterns across other constructs (§11.3, §11.4): a test through a shared struct's handle narrows
+# nothing, so the value is bound first, `h->state is P as v`; a variant proven before an `await`
+# is read after it, the value a `const` nothing else can change; a generic `match` on a
+# `Result<T, E>` instantiated with `E = Never` takes the `Ok` case; and a value upcast into an `any`
+# type or a union is matched for what it holds.
+
+import assertEq, Suite, Test, test from '/std/testing'
+import * as time from '/std/time'
+
+enum State { Idle, Busy(job: String, since: Int) }
+
+shared struct Machine { state: State }
+
+fn jobOf(m: Machine) -> String:
+  if m->state is Busy(job, ...) as busy: `${job}@${busy.since}`
+  else: "idle"
+
+ista async fn provenAcrossAwait(s: State) -> String:
+  if s is not Busy(...): return "idle"
+  await time.delay(1ms)
+  s.job
+
+fn unwrapOr<T, E>(r: Result<T, E>, fallback: T) -> T:
+  match r:
+    case Ok(v): v
+    case Err(_): fallback
+
+fn neverFailing(r: Result<Int, Never>) -> Int: unwrapOr(r, 0)
+
+fn describe(x: any(Stringable)) -> String:
+  match x:
+    case Int as n: `int ${n}`
+    case String as s: `string ${s}`
+    case _: "other"
+
+fn upcastThenMatched() -> Array<String>:
+  [describe(5 as any(Stringable)), describe("a" as any(Stringable)), describe(true as any(Stringable))]
+
+fn memberOf(x: Int | String | Bool) -> String:
+  match x:
+    case Int | Bool as v: `scalar ${v}`
+    case String as s: s
+
+fn upcastIntoUnion() -> Array<String>: [memberOf(1 as Int | String | Bool), memberOf("t" as Int | String | Bool)]
+
+@Suite{"pattern interactions"}
+fn suite() -> Array<Test>: [
+  test(
+    "a test through a handle binds its value first and reads it bound"
+    fn(): assertEq([jobOf(new Machine{state: Busy(job: "build", since: 3)}), jobOf(new Machine{state: Idle})], ["build@3", "idle"])
+  )
+  test(
+    "a variant proven before an await is read after it"
+    async fn(): assertEq([await provenAcrossAwait(Busy(job: "x", since: 1)), await provenAcrossAwait(Idle)], ["x", "idle"])
+  )
+  test("a generic match on a Result whose E is Never takes Ok", fn(): assertEq(neverFailing(Ok(9)), 9))
+  test("a value upcast into an any type matches what it holds", fn(): assertEq(upcastThenMatched(), ["int 5", "string a", "other"]))
+  test("a value upcast into a union matches its member", fn(): assertEq(upcastIntoUnion(), ["scalar 1", "t"]))
+]

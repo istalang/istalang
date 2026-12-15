@@ -1,0 +1,22 @@
+# Checking accepts; checking reports.
+
+struct Point { x: Int, y: Int }
+
+# branches of different types
+fn subjectInBranches(c: Bool, n: Int, s: String):
+  const v = if c: 1 else: "a"
+  #~^ 5005 `"a"`
+
+fn branchesDifferentTypes() -> Int: 1
+
+# branches of different types assigned to _
+fn subjectInBranches2(c: Bool, n: Int, s: String):
+  _ = if c: 1 else: "a"
+  #~^ 5005 `"a"`
+
+fn branchesDifferentTypesAssigned() -> Int: 1
+
+# never wherever a value is expected
+fn neverWhereverValueExpected(c: Bool) -> Int:
+  const x: Int = if c: 1 else: panic("x")
+  x

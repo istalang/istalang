@@ -1,0 +1,42 @@
+# A comparison calls `op_compare` by the overload rules (§10.2, §6.3), in a binary comparison, a
+# chain's link and a pattern's field ordering alike: two that fit alike are ambiguous (and clash
+# where declared), and one whose condition isn't met is reported at the comparison.
+
+struct P { x: Int }
+
+fn op_compare<T>(a: P, b: T) -> Int: 0
+
+fn op_compare<T>(a: T, b: P) -> Int: 0
+#~^ 5105 `op_compare`
+
+struct Envelope { item: P }
+
+fn ambiguousBinary(p: P, h: Envelope) -> Bool:
+  p < p
+  #~^ 5003 `p < p`
+
+fn ambiguousChainLink(p: P, h: Envelope) -> Bool:
+  p < p < p
+  #~^ 5003 `p < p` #~^ 5003 `p < p`
+
+fn ambiguousFieldOrdering(p: P, h: Envelope) -> Bool:
+  h is Envelope{item < p}
+  #~^ 5003 `item < p`
+
+struct Wrap<T> { inner: T }
+
+fn op_compare<T: Comparable>(a: Wrap<T>, b: Wrap<T>) -> Int: op_compare(a.inner, b.inner)
+
+struct WrapEnvelope { item: Wrap<P> }
+
+fn unmetBinary(w: Wrap<P>, h: WrapEnvelope) -> Bool:
+  w < w
+  #~^ 5101 `w < w`
+
+fn unmetChainLink(w: Wrap<P>, h: WrapEnvelope) -> Bool:
+  w < w < w
+  #~^ 5101 `w < w` #~^ 5101 `w < w`
+
+fn unmetFieldOrdering(w: Wrap<P>, h: WrapEnvelope) -> Bool:
+  h is WrapEnvelope{item < w}
+  #~^ 5101 `item < w`

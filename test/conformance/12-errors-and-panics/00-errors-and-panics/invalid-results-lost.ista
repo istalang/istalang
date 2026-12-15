@@ -1,0 +1,31 @@
+# A Result must be used (§12): one lost is reported, also as a `Result?` from `?.` and inside a
+# tuple. `?` is refused outside any function, as in a parameter's default. An `Error` may leave its
+# trace out; another struct with a `trace` field may not.
+
+struct Form { name: String }
+
+fn validate(self: Form) -> Result<Int>: Result.Ok(1)
+
+fn twice(r: Result<Int>) -> (Result<Int>, Int): (r, 2)
+
+fn lostThroughChain(form: Form?):
+  form?.validate()
+  #~^ 5025 `form?.validate()`
+  0
+
+fn lostInTuple(form: Form?):
+  twice(Ok(1))
+  #~^ 5025 `twice(Ok(1))`
+  0
+
+fn parse() -> Result<Int>: Result.Ok(1)
+
+fn propagateInDefault(n: Int = parse()?) -> Int: n
+#~^ 5408 `parse()?`
+
+struct Note { message: String, trace: String }
+
+fn traceLeftOut():
+  const e = Error{message: "m", code: "c"}
+  const n = Note{message: "m"}
+  #~^ 5014 `Note`

@@ -1,0 +1,34 @@
+#@ from: go test/ken/simparith.go, ts conformance/expressions/binaryOperators
+# The fixed precedence table (§10.3), tightest first, binary operators of a level grouping to the
+# left but `**`, which groups to the right: postfix over `**` over prefix over multiplication over
+# addition over shifts over `&` over `^` over `|` over ranges over `as` over comparisons over `not`
+# over `and` over `or` over `??`.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn arithmetic() -> Array<Int>:
+  [2 + 3 * 4, (2 + 3) * 4, 10 - 4 - 3, 2 ** 3 ** 2, (-2) ** 2, -(2 ** 2), 2 * 3 ** 2, 7 - 2 * 3 % 4]
+
+fn bitwise() -> Array<Int>:
+  [1 + 2 << 3, 1 << 2 + 1, 6 & 3 ^ 1, 6 | 3 & 1, 12 ^ 6 | 1, ~1 + 3]
+
+fn ranges() -> Array<Array<Int>>:
+  [[for i in 1 + 1..2 * 3: i], [for i in 0..10 by 2 + 1: i]]
+
+fn logic(a: Bool, b: Bool, c: Bool) -> Array<Bool>:
+  [not a and b, not (a and b), a or b and c, (a or b) and c, not a == b]
+
+fn fallback(x: Int?, flag: Bool) -> Array<Int>:
+  [x ?? 1 + 1, (x ?? 1) + 1, if (x ?? 0) > 0 or flag: 1 else: 0]
+
+fn asLevel(n: Int) -> Bool: n as Int? == none
+
+@Suite{"precedence"}
+fn suite() -> Array<Test>: [
+  test("multiplication binds over addition, ** over both and to the right", fn(): assertEq(arithmetic(), [14, 20, 3, 512, 4, -4, 18, 5]))
+  test("shifts bind looser than addition, then &, ^, | in that order", fn(): assertEq(bitwise(), [24, 8, 3, 7, 11, 1]))
+  test("a range's bounds and step are additions", fn(): assertEq(ranges(), [[2, 3, 4, 5], [0, 3, 6, 9]]))
+  test("not binds over and, and over or, comparisons over not", fn(): assertEq(logic(true, false, true), [false, true, true, true, true]))
+  test("?? binds loosest of all", fn(): assertEq([fallback(none, false), fallback(3, false)], [[2, 2, 0], [3, 4, 1]]))
+  test("as binds tighter than a comparison", fn(): assertEq([asLevel(1)], [false]))
+]

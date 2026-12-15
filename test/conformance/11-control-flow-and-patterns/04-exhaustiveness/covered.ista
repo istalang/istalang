@@ -1,0 +1,89 @@
+# What covers a `match` subject's values (§11.4): every variant, a wildcard or binding name, both
+# Bools, a member and none, products of tuples and fields case by case, arrays by length, and
+# alternatives, nested ones too.
+
+enum Color { Red, Green, Blue }
+
+enum Shape:
+  Circle(radius: Int)
+  Square(side: Int)
+
+struct Point { x: Int, y: Int }
+
+struct Box { opt: Int? }
+
+fn everyVariant(value: Color) -> String:
+  match value:
+    case Red: "r"
+    case Green: "g"
+    case Blue: "b"
+
+fn wildcard(value: Color) -> String:
+  match value:
+    case Red: "r"
+    case _: "other"
+
+fn trueAndFalse(value: Bool) -> String:
+  match value:
+    case true: "t"
+    case false: "f"
+
+fn memberAndNone(value: Int?) -> String:
+  match value:
+    case Int as n: String(n)
+    case none: "none"
+
+fn bindingName(value: Int) -> String:
+  match value:
+    case n: String(n)
+
+fn tupleOfBools(value: (Bool, Bool)) -> String:
+  match value:
+    case (true, true): "a"
+    case (true, false): "b"
+    case (false, _): "c"
+
+fn variantFields(value: Shape) -> String:
+  match value:
+    case Circle(radius): "c"
+    case Square(...): "s"
+
+fn structTakenApart(value: Point) -> String:
+  match value:
+    case Point{x == 0}: "axis"
+    case Point{}: "elsewhere"
+
+fn literalInVariantField(value: Shape?) -> String:
+  match value:
+    case Circle(1): "unit"
+    case Circle(...): "circle"
+    case Square(...): "square"
+    case none: "none"
+
+fn equalToNone(value: Box) -> String:
+  match value:
+    case Box{opt == none}: "none"
+    case Box{opt is Int}: "some"
+
+fn alternatives(value: Color) -> String:
+  match value:
+    case Red | Green: "warm"
+    case Blue: "cold"
+
+fn alternativesInTuple(value: (Bool, Bool)) -> String:
+  match value:
+    case (true | false, true): "t"
+    case (_, false): "f"
+
+fn arraysByLength(value: Array<Int>) -> String:
+  match value:
+    case []: "none"
+    case [x]: "one"
+    case [x, y, ...rest]: "more"
+
+fn restAtEitherEnd(value: Array<Bool>) -> String:
+  match value:
+    case [..._, true]: "t"
+    case [false, ..._]: "f"
+    case [true, ...middle, false]: "tf"
+    case []: "e"

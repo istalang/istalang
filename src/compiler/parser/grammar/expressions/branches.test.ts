@@ -4,8 +4,6 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { reportedOnce } from '../../../../foundation/diagnostics/diagnostic.test-kit.ts';
-import { parserDiagnostics } from '../../diagnostics.ts';
 import {
   block,
   bodyOf as body,
@@ -14,10 +12,7 @@ import {
   ifThen,
   lines,
   named,
-  reported,
 } from '../../parse.test-kit.ts';
-
-const { elseNotLast, expected } = parserDiagnostics;
 
 describe('if', () => {
   it('is a value with one-line branches', () => {
@@ -39,11 +34,6 @@ describe('match', () => {
         `(Match d [(MatchCase (StructPattern ${named('Approved')} [(BindFieldPattern by _)] _) _ ${body('by')}) (MatchCase (StructPattern ${named('Rejected')} [(BindFieldPattern reason why)] _) (Binary why != "") ${body('why')}) (MatchCase (WildcardPattern) _ ${body('"x"')})])`,
       ),
     );
-  });
-
-  it('reports a line that is not a case once, and keeps the cases around it', () => {
-    const text = lines('match x:', '    foo()', '    case 1: 2');
-    expect(reported('statement', text)).toEqual(reportedOnce(expected.code, 'foo'));
   });
 });
 
@@ -80,11 +70,6 @@ describe('select', () => {
         `(Select [(SelectCase (Binary f ?? g) v ${body('v')}) (SelectCase ${upcast} w ${body('w')})] _)`,
       ),
     );
-  });
-
-  it('reports an else before another case once', () => {
-    const text = lines('select:', '    else: 1', '    case a: 2');
-    expect(reported('statement', text)).toEqual(reportedOnce(elseNotLast.code, 'else: 1'));
   });
 });
 

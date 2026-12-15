@@ -1,0 +1,115 @@
+# The cases decided-conditions.test.ista runs, apart from it so the warnings they are written to draw are
+# marked here, the suite checking clean.
+
+import * as json from '/std/json'
+
+type Status = "draft" | "sent"
+
+struct Item:
+  v: Int | String
+  s: Status
+
+struct Mixed { count: Int, name: String, size: Int }
+
+ista async fn rulesOutFieldLoopPassBranch() -> String:
+  const m = Mixed{count: 2, name: "x", size: 5}
+  let total = 0
+  let names: Array<String> = []
+  for k, v in ...m:
+    if k == "count" or k == "size":
+      total += v
+    elif k == "name":
+      names = [...names, v]
+  let seen = ""
+  for k, v in ...m:
+    match k:
+      case "name": seen = `${seen}${v.length()}`
+      case _: seen = `${seen}+`
+  `${total}|${names.join(",")}|${seen}`
+
+fn sizes<S: { title: String, [_]: Int }>(s: S) -> Int:
+  let total = 0
+  for k, v in ...s:
+    if k != "title":
+      total += v
+  total
+
+struct Doc { title: String, pages: Int, notes: Int }
+
+ista async fn decidedFalseOverOthersKeyName() -> Int:
+  sizes(Doc{title: "t", pages: 3, notes: 4})
+
+fn typo<K in "a" | "b">(k: K) -> String:
+  match k:
+    case "c": k.missing()
+    #~^ 5422 `"c"`
+    case _: "other"
+
+fn typoEquals<K in "a" | "b">(k: K) -> Bool:
+  k == "c"
+  #~^ 5421 `k == "c"`
+
+ista async fn comparesAlwaysUnequalCaseRuledOut() -> String:
+  `${typo("a")}|${typoEquals("b")}`
+
+struct Marker
+
+struct Tag<T>
+
+fn products(a: (Marker, None, ()), b: (Marker, None, ())) -> Int: if a == b: 1 else: 2
+#~^ 5421 `a == b`
+
+fn tags<T>(a: Tag<T>, b: Tag<T>) -> Bool: a != b
+#~^ 5421 `a != b`
+
+fn held<T>(a: (T, Marker), b: (T, Marker)) -> Bool: a == b
+
+ista async fn alwaysTrueProductsThemGenericStruct() -> Int:
+  products((Marker, none, ()), (Marker, none, ())) * 10 + (if tags<Int>(Tag, Tag): 1 else: 2)
+
+fn isNoneInRuns<T: Default>(x: T) -> Bool: x is None
+
+ista async fn runsDefaultInstantiationOptionalMakes() -> Int:
+  const v: String? = none
+  if isNoneInRuns<String?>(v): 1 else: 0
+
+fn isNoneInRuns2<T: json.Decodable>(x: T) -> Bool: x is None
+
+ista async fn runsDecodableInstantiationOptionalMakes() -> Int:
+  const v: String? = none
+  if isNoneInRuns2<String?>(v): 1 else: 0
+
+fn fInRuns(b: Item, t: (Status, Int)) -> Int:
+  const r = if b.s is "draft": 1 elif b.s is "sent": 2 else: "three"
+  #~^ 5421 `b.s is "sent"`
+  if r is Int: r else: 0
+  #~^ 5421 `r is Int`
+
+ista async fn runsDecidingBranchField() -> String:
+  `${fInRuns(Item{v: 1, s: "draft"}, ("draft", 0))} ${fInRuns(Item{v: 1, s: "sent"}, ("sent", 0))}`
+
+fn fInRuns2(b: Item, t: (Status, Int)) -> Int:
+  const r = if t.0 is "draft": 1 elif t.0 is "sent": 2 else: "three"
+  #~^ 5421 `t.0 is "sent"`
+  if r is Int: r else: 0
+  #~^ 5421 `r is Int`
+
+ista async fn runsDecidingBranchTupleItem() -> String:
+  `${fInRuns2(Item{v: 1, s: "draft"}, ("draft", 0))} ${fInRuns2(Item{v: 1, s: "sent"}, ("sent", 0))}`
+
+fn fInGives(b: Item) -> Int:
+  let acc = 0
+  for i in 0..3:
+    acc += if b.s is "draft": i elif b.s is "sent": 10 else: 100
+    #~^ 5421 `b.s is "sent"`
+  acc
+
+ista async fn givesEachPartOwnBranchLoop() -> String:
+  `${fInGives(Item{v: 1, s: "sent"})} ${fInGives(Item{v: 1, s: "draft"})}`
+
+fn fInChooses(b: Item) -> String:
+  if b.v is Int: `i${b.v + 1}` elif b.v is String: `s${b.v}` else: "never"
+  #~^ 5421 `b.v is String`
+
+ista async fn choosesArmUnionPartTestLeaves() -> String:
+  `${fInChooses(Item{v: 1, s: "sent"})} ${fInChooses(Item{v: "x", s: "sent"})}`

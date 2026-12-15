@@ -1,0 +1,55 @@
+# What leaves a `match` subject's values uncovered (§11.4), reported at the subject: a missing
+# variant, literals of a type with no finite list, a guarded case, a comparison or an alternative
+# of comparisons acting as a guard, a missing combination, arrays of only some lengths, and ranges
+# over Int, which act as guards.
+
+enum Color { Red, Green, Blue }
+
+struct Point { x: Int, y: Int }
+
+fn missingVariant(value: Color) -> String:
+  match value:
+  #~^ 5400 `value`
+    case Red: "r"
+    case Green: "g"
+
+fn intLiterals(value: Int) -> String:
+  match value:
+  #~^ 5400 `value`
+    case 0: "zero"
+    case 1: "one"
+
+fn guardedCase(value: Color) -> String:
+  match value:
+  #~^ 5400 `value`
+    case c if c == Red: "r"
+    case Green: "g"
+    case Blue: "b"
+
+fn comparisonAsGuard(value: Point) -> String:
+  match value:
+  #~^ 5400 `value`
+    case Point{x > 0}: "right"
+
+fn missingCombination(value: (Bool, Bool)) -> String:
+  match value:
+  #~^ 5400 `value`
+    case (true, _): "a"
+    case (_, true): "b"
+
+fn someLengths(value: Array<Int>) -> String:
+  match value:
+  #~^ 5400 `value`
+    case []: "none"
+    case [x]: "one"
+
+fn alternativeAsGuard(value: Point) -> String:
+  match value:
+  #~^ 5400 `value`
+    case Point{x > 0} | Point{y > 0}: "q"
+
+fn rangesAsGuards(value: Int) -> String:
+  match value:
+  #~^ 5400 `value`
+    case ..0: "n"
+    case 0..: "p"

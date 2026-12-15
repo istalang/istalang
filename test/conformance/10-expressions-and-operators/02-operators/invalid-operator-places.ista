@@ -1,0 +1,20 @@
+# What operators refuse (§10.2): a `Map<String, V>` has no keyed members, its `op_index` taking any
+# String; a String has no `op_setIndex`; `and`, `or` and `not` aren't overloadable, taking Bools
+# only; and `x < y == flag` doesn't read as
+# `(x < y) == flag`.
+
+fn mapMember(m: Map<String, Int>) -> Int: m.limit
+#~^ 5013 `limit`
+
+fn stringElement():
+  let s = "abc"
+  s[0] = "x"
+  #~^ 5303 `s[0]`
+
+struct Toggle { on: Bool }
+
+fn notOverloaded(a: Toggle, b: Toggle) -> Toggle: a and b
+#~^ 5001 `a` #~^ 5001 `a and b` #~^ 5001 `b`
+
+fn misreadChain(x: Int, y: Int, flag: Bool) -> Bool: x < y == flag
+#~^ 5016 `y == flag`

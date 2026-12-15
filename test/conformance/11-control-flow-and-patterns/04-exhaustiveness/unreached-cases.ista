@@ -1,0 +1,45 @@
+# A case no value reaches.
+
+type Status = "draft" | "sent"
+
+struct Item:
+  v: Int?
+  s: Status
+
+fn pr(t: String):
+  return
+
+fn nn() -> None:
+  none
+
+# is reported for what narrowing left of a name (5422)
+fn reportedWhatNarrowingLeftName5422(n: Int?):
+  if n == none: return
+  match n:
+    case None: pr("n")
+    #~^ 5422 `None`
+    case _: pr("v")
+
+# is reported for what narrowing left of a field (5422)
+fn reportedWhatNarrowingLeftField5422(b: Item):
+  if b.s is "draft": return
+  match b.s:
+    case "draft": pr("x")
+    #~^ 5422 `"draft"`
+    case "sent": pr("y")
+
+# is reported for what narrowing left of a tuple item (5422)
+fn reportedWhatNarrowingLeftTupleItem(t: (Int?, Int)):
+  if t.0 == none: return
+  match t.0:
+    case None: pr("n")
+    #~^ 5422 `None`
+    case _: pr("v")
+
+# is reported as the cases before took it otherwise (5401)
+fn reportedCasesBeforeTookOtherwise5401(b: Item):
+  if b.s is "draft": return
+  match b.s:
+    case "sent": pr("y")
+    case _: pr("z")
+    #~^ 5401 `_`

@@ -1,0 +1,31 @@
+# The cases optional-reads.test.ista runs, apart from it so the warnings they are written to draw are
+# marked here, the suite checking clean.
+
+shared struct Node { value: Int, next: Node? }
+
+fn nextValue(head: Node) -> Int?: head->next?->value
+
+fn counted(log: Shared<Array<String>>, what: String, n: Int) -> Int:
+  log->value.push(what)
+  n
+
+fn optionalCalls(f: (fn(Int) -> Int)?, xs: Array<Int>?) -> (Int?, Int?, Array<String>):
+  const log: Shared<Array<String>> = new Shared{value: []}
+  (f?.(counted(log, "call", 1)), xs?.[counted(log, "index", 0)], clone(log->value))
+
+fn forced(x: Int?) -> Int:
+  x!
+  #~^ 5411 `x!`
+
+fn scansAsNotEqual(x: Int, y: Int) -> Bool: x!=y
+
+struct Box { v: Int }
+
+fn propagateThenRead(b: Box?) -> Int?:
+  const v = (b?).v
+  v + 1
+
+fn boxedDifference(x: any(Sendable) - Int) -> String:
+  match x ?? "absent":
+    case String as s: s
+    case _: "other"

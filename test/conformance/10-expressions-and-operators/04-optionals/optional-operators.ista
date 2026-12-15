@@ -1,0 +1,129 @@
+# A proof past its budget; a value never none; a value that may be none; an operator on a type an
+# instance fixes; an operator on a type parameter; postfix ? beside a redundant one; running a
+# redundant chain; running a redundant operator.
+
+import Big from './big-literal-union'
+
+fn plus(self: Int, n: Int) -> Int: self + n
+
+# warns once of ??
+fn warnsOnce(x: Int) -> Int: x ?? 0
+#~^ 5406 `x`
+
+# warns once of ?.
+fn warnsOnce2(x: Int) -> Int?: x?.plus(1)
+#~^ 5406 `x`
+
+# warns once of ? on a plain function result
+fn warnsOncePlainFunctionResult(x: Int) -> Int: x?
+#~^ 5406 `x`
+
+# warns once of ? inside an optional function
+fn warnsOnceInsideOptionalFunction(x: Int) -> Int?: x?
+#~^ 5406 `x`
+
+# warns once of ! alone, not as a panic
+fn warnsOnceAloneNotPanic(x: Int) -> Int: x!
+#~^ 5406 `x`
+
+# warns once of a boxed value that excludes none
+type P = any(Sendable) - None
+
+fn warnsOnceBoxedValueExcludesNone(x: P) -> P: x ?? 1
+#~^ 5406 `x`
+
+# warns once of a literal operand
+fn warnsOnceLiteralOperand() -> Int: 5 ?? 0
+#~^ 5406 `5`
+
+# warns once of ?. reading an index
+fn warnsOnceReadingIndex(x: Array<Int>) -> Int?: x?.[0]
+#~^ 5406 `x`
+
+# warns once of ?. calling a function value
+fn g(n: Int) -> Int: n
+
+fn warnsOnceCallingFunctionValue() -> Int?: g?.(1)
+#~^ 5406 `g`
+
+# warns once of ?-> reading a shared struct
+shared struct S { count: Int }
+
+fn warnsOnceReadingSharedStruct(s: S) -> Int?: s?->count
+#~^ 5406 `s`
+
+# warns once of a union without none
+fn warnsOnceUnionWithoutNone(x: Int | String) -> Int | String: x ?? 1
+#~^ 5406 `x`
+
+# warns once of the right of a chain, read present
+fn warnsOnceRightChainReadPresent(a: Int?, b: Int, c: Int) -> Int: a ?? b ?? c
+#~^ 5406 `a ?? b`
+
+# keeps a chain's value optional, as Kotlin, Swift and TypeScript do
+fn keepsChainValueOptionalKotlinSwift(x: Int) -> Int: x?.plus(1)
+#~^ 5406 `x` #~^ 5001 `x?.plus(1)`
+
+# flattens an optional the chain reads, never nesting it
+struct BoxInFlattens { zip: Int? }
+
+fn flattensOptionalChainReadsNeverNesting(x: BoxInFlattens) -> Int?: x?.zip
+#~^ 5406 `x`
+
+# reads a copy, so no method taking &self is called through it
+struct BoxInReads { n: Int }
+
+fn reset(self: &BoxInReads): self.n = 0
+
+fn readsCopySoNoMethodTaking(x: BoxInReads): x?.reset()
+#~^ 5210 `x` #~^ 5406 `x`
+
+# is not warned of: an optional
+fn notWarnedOptional(x: Int?) -> Int: x ?? 0
+
+# is not warned of: None
+fn notWarnedNone(x: None) -> Int: x ?? 0
+
+# is not warned of: a union holding None
+fn notWarnedUnionHoldingNone(x: Int | String | None) -> Int | String: x ?? 0
+
+# is not warned of: an any type taking none
+fn notWarnedAnyTypeTakingNone(x: any(Sendable)) -> any(Sendable): x ?? 0
+
+# is not warned of: a type parameter
+fn choose<T>(x: T, y: T) -> T: x ?? y
+
+# is not warned of: a type parameter, propagated
+fn notWarnedTypeParameterPropagated<T>(x: T) -> T?: x?
+
+# is not warned of: None
+fn notWarnedNone2(x: None) -> Int?: x?
+
+# is not warned of: an optional of a type parameter
+fn notWarnedOptionalTypeParameter<T>(x: T?, y: T?) -> T?: x ?? y
+
+# is not warned of: a chain of optionals
+fn notWarnedChainOptionals(a: Int?, b: Int?, c: Int) -> Int: a ?? b ?? c
+
+# is not warned of: a nested optional
+fn notWarnedNestedOptional(x: Int??) -> Int?: x ?? 0
+
+# is not warned of: a type parameter through a chain
+fn notWarnedTypeParameterThroughChain<T>(x: T) -> T?: x?.id()
+
+fn id<T>(self: T) -> T: self
+
+# still warns of '!', which may panic
+fn stillWarnsMayPanic(x: Int?) -> Int: x!
+#~^ 5411 `x!`
+
+fn stillWarnsMayPanic2<T>(x: T) -> T: x!
+#~^ 5411 `x!`
+
+# never warns: a union of more literals than a question may read
+
+fn neverWarnsUnionMoreLiteralsThan(x: Big) -> Big: x ?? 0
+
+# propagates none only into an optional result
+fn propagatesNoneOnlyIntoOptionalResult(x: Int?) -> Int: x? + 1
+#~^ 5437 `x?`

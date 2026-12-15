@@ -1,0 +1,7 @@
+# Checking reports.
+
+# a type with too few type arguments
+struct Pair<A, B> { first: A, second: B }
+
+fn typeTooFewTypeArguments(p: Pair<Int>): 1
+#~^ 5020 `Pair<Int>`

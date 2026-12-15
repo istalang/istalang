@@ -11,224 +11,15 @@
 
 import { describe, expect, it } from 'vitest';
 import { type SpecExample, sectionKey, specExamples } from '../../../test/spec-examples.ts';
-import { subsetSource } from '../../../test/subset.ts';
-import {
-  reportedIn,
-  reportedNothing,
-  reportedOnce,
-} from '../../foundation/diagnostics/diagnostic.test-kit.ts';
+import { reportedIn, reportedOnce } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { preludeProgramOf } from '../binder/bind.test-kit.ts';
 import { diagnose } from '../compile.ts';
 import { cleanModuleExamples } from '../parser/clean-examples.test-kit.ts';
 import { idOf } from '../program/program.test-kit.ts';
-import { inFunction, reported, reportedCodes, reportedProblems } from './check.test-kit.ts';
 import { checkProgram } from './check.ts';
 import { checkerDiagnostics as reports } from './diagnostics/index.ts';
 
-const importTime = "import * as time from '/std/time'";
-
-describe('checking reports', () => {
-  it.each([
-    ['a value of the wrong type', 'const x: Int = "a"', reports.typeMismatch, '"a"'],
-    ['a condition that is not bool', 'while n:\n  break', reports.typeMismatch, 'n'],
-    ['an operator no function takes', 'n - "a"', reports.operatorTypes, 'n - "a"'],
-    ['== across types', 'c == n', reports.operatorTypes, 'c == n'],
-    ['branches of different types', 'const v = if c: 1 else: "a"', reports.branchTypes, '"a"'],
-    [
-      'branches of different types assigned to _',
-      '_ = if c: 1 else: "a"',
-      reports.branchTypes,
-      '"a"',
-    ],
-    ['a value in an if without else', 'if c: 1', reports.ifWithoutElse, '1'],
-    ['reassigning a const', 'const k = 1\nk = 2', reports.constReassigned, 'k'],
-    ['a let never reassigned', 'let k = 1\nk', reports.letNeverReassigned, 'k'],
-    ['break outside a loop', 'break', reports.outsideLoop, 'break'],
-    ['assigning to a function', 'f = 1', reports.notAssignable, 'f'],
-    ['a type used as a value', 'Point', reports.notValue, 'Point'],
-    ['a literal of a type that is not a struct', 'Int{}', reports.notStruct, 'Int'],
-    ['a field the struct lacks', 'Point{x: 1, y: 2, z: 3}', reports.unknownField, 'z'],
-    ['a field given twice', 'Point{x: 1, x: 2, y: 3}', reports.repeatedField, 'x'],
-    ['a missing field', 'Point{x: 1}', reports.missingField, 'Point'],
-    ['reading a field the struct lacks', 'Point{x: 1, y: 2}.z', reports.unknownField, 'z'],
-    ['a trait used as a type', 'const x: Comparable = 1', reports.notType, 'Comparable'],
-    ['a spread with no rest parameter to fill', 'f(...[1])', reports.spreadWithoutRest, '[1]'],
-  ])('%s', (_case, body, report, spanText) => {
-    expect(reported(`${inFunction(body)}\nfn f() -> Int: 1\n`)).toEqual(
-      reportedOnce(report.code, spanText),
-    );
-  });
-
-  it.each([
-    [
-      'a call with the wrong number of arguments',
-      'fn f(a: Int) -> Int: a\nfn g(): f(1, 2)',
-      reports.argumentCount,
-      'f(1, 2)',
-    ],
-    [
-      'an argument of the wrong type',
-      'fn f(a: Int) -> Int: a\nfn g(): f("a")',
-      reports.typeMismatch,
-      '"a"',
-    ],
-    [
-      'arguments no overload takes',
-      'fn f(a: Int): a\nfn f(a: String): a\nfn g(): f(true)',
-      reports.noMatchingOverload,
-      'f(true)',
-    ],
-    [
-      'arguments several overloads take',
-      'fn f(a: Int): a\nfn f(a: String): a\nfn g(): f(panic("x"))',
-      reports.ambiguousCall,
-      'f(panic("x"))',
-    ],
-    ['recursion without a declared result', 'fn f(n: Int): f(n)', reports.recursiveReturnType, 'f'],
-    [
-      'a top-level constant computed by a call',
-      'fn g(): 1\nconst x = g()',
-      reports.notConstant,
-      'g()',
-    ],
-    [
-      'a top-level constant computed by arithmetic',
-      'const x = 1 + 2',
-      reports.notConstant,
-      '1 + 2',
-    ],
-    [
-      'a top-level constant computed by a branch, inside a struct',
-      'struct P { x: Int }\nconst p = P{x: if true: 1 else: 2}',
-      reports.notConstant,
-      'if true: 1 else: 2',
-    ],
-    [
-      'a top-level constant not fitting its annotation',
-      'const x: Int = "one"',
-      reports.typeMismatch,
-      '"one"',
-    ],
-    [
-      "an extern the host implements taking a function, which isn't Encodable",
-      'extern fn run(f: fn() -> Int)',
-      reports.notConforming,
-      'f: fn() -> Int',
-    ],
-    [
-      'a returned value of the wrong type',
-      'fn f() -> Int:\n  return "a"',
-      reports.typeMismatch,
-      '"a"',
-    ],
-    ['a body of the wrong type', 'fn f() -> Int:\n  "a"', reports.typeMismatch, '"a"'],
-    [
-      'returns that disagree on an inferred result',
-      'fn f(c: Bool):\n  if c:\n    return 1\n  "a"',
-      reports.typeMismatch,
-      '"a"',
-    ],
-    [
-      'a conversion spelled lowercase',
-      'fn f() -> Int: int(1.5)',
-      reports.lowercaseConversion,
-      'int(1.5)',
-    ],
-    [
-      'a type with too few type arguments',
-      'struct Pair<A, B> { first: A, second: B }\nfn f(p: Pair<Int>): 1',
-      reports.typeArgumentCount,
-      'Pair<Int>',
-    ],
-    [
-      'type arguments on an associated type its owner lacks, reported once, for the name',
-      'fn f() -> Int.Array<Int>: []',
-      reports.noAssociatedType,
-      'Array',
-    ],
-    [
-      'a namespace called as a function',
-      "import * as other from '/pkg/other.ista'\nfn f(): other()",
-      reports.notCallable,
-      'other',
-    ],
-    [
-      'await outside an async function',
-      `${importTime}\nista fn f(): await time.delay(1s)`,
-      reports.awaitOutsideAsync,
-      'await time.delay(1s)',
-    ],
-    [
-      'await on a value that is not a Future',
-      'ista async fn f(): await 1',
-      reports.awaitNeedsFuture,
-      '1',
-    ],
-    [
-      'a future discarded',
-      `${importTime}\nista async fn f():\n  time.delay(1s)\n  1`,
-      reports.unusedValue,
-      'time.delay(1s)',
-    ],
-    [
-      'a future discarded by a loop body',
-      `${importTime}\nista fn f(c: Bool):\n  while c:\n    time.delay(1s)`,
-      reports.unusedValue,
-      'time.delay(1s)',
-    ],
-    [
-      'an extern the host implements taking a reference, which JSON cannot write back',
-      'extern fn bump(n: &Int)',
-      reports.hostReference,
-      'n: &Int',
-    ],
-  ])('%s', (_case, text, report, spanText) => {
-    expect(reported(text, { 'other.ista': '' })).toEqual(reportedOnce(report.code, spanText));
-  });
-});
-
 describe('checking accepts', () => {
-  it.each([
-    ['the subset program', subsetSource],
-    [
-      'never wherever a value is expected',
-      'fn f(c: Bool) -> Int:\n  const x: Int = if c: 1 else: panic("x")\n  x',
-    ],
-    [
-      'an if without else whose branches leave',
-      'fn f(c: Bool) -> Int:\n  if c:\n    return 1\n  2',
-    ],
-    ['a compound assignment', 'fn f() -> Float:\n  let x = 1.5\n  x += 2\n  x'],
-    [
-      'a generic struct with its arguments',
-      'struct Box<T> { value: T }\nfn f(b: Box<Int>) -> Int: b.value',
-    ],
-    ['a prelude type with a default argument', 'fn f(r: Result<Int>) -> Result<Int, Error>: r'],
-    [
-      'awaiting an async call and a std extern',
-      `${importTime}\nista async fn g() -> Int: 1\nista async fn f() -> Int:\n  await time.at(time.now())\n  await g()`,
-    ],
-    [
-      'a future returned to the caller',
-      `${importTime}\nista fn f() -> Future<Unit, Ista>: time.delay(1s)`,
-    ],
-    [
-      'a future returned through parentheses, a block, an if and a return',
-      `${importTime}\nista fn f(c: Bool) -> Future<Unit, Ista>:\n  if c:\n    return (time.delay(1s))\n  { const d = 2s; if c: time.delay(d) else: time.delay(3s) }`,
-    ],
-    ['a duration literal without importing time', 'fn f() -> Int:\n  const d = 5d\n  d.value'],
-    [
-      'top-level constants used by functions and by each other',
-      'struct P { x: Int, y: Int }\nconst origin = P{x: zero, y: -1}\nconst zero = 0\nfn f() -> Int: origin.x + origin.y',
-    ],
-    [
-      "a duration literal typed as time's Duration",
-      "import Duration from '/std/time'\nfn f() -> Duration: 90m",
-    ],
-  ])('%s', (_case, text) => {
-    expect(reportedProblems(text)).toEqual(reportedNothing);
-  });
-
   it('reports a duration literal where the program lacks the time module', () => {
     const program = preludeProgramOf({ 'main.ista': 'fn f(): 5d' });
     const result = diagnose(program).get(idOf('main.ista'));
@@ -256,23 +47,6 @@ describe('recursion without declared results', () => {
     const { code } = reports.recursiveReturnType;
     expect(reportsWhenFirst('a.ista')).toEqual([[code], [code]]);
     expect(reportsWhenFirst('b.ista')).toEqual([[code], [code]]);
-  });
-});
-
-describe('top-level constants hold only what compile time computes', () => {
-  it.each([
-    ['a call', 'fn one() -> Int: 1\nconst x = one()', 'one()', reports.notConstant],
-    ['a tuple element', 'const t = (1, 2)\nconst x = t.0', 't.0', reports.notConstant],
-    [
-      'a map literal of a type other than Map, which calls its functions',
-      'struct Bag {}\nfn Bag.default() -> Bag: Bag\nfn op_setIndex(self: &Bag, key: Int, value: Int):\n  return\nconst b: Bag = [1: 1]',
-      '[1: 1]',
-      reports.notConstant,
-    ],
-  ])('refuse %s, whatever else reports it', (_case, text, spanText, report) => {
-    const { codes, spanTexts } = reported(text);
-    const pairs = codes.map((code, index) => [code, spanTexts[index]]);
-    expect(pairs).toContainEqual([report.code, spanText]);
   });
 });
 
@@ -353,21 +127,6 @@ function checkedExamples(): readonly CheckedExample[] {
 
 describe('doc examples', () => {
   const examples = checkedExamples();
-  const unchecked = examples.flatMap((example) => {
-    const codes = uncheckedExamples.get(example.key);
-    return codes === undefined ? [] : [{ ...example, codes }];
-  });
-
-  it.each(examples.filter(({ key }) => !uncheckedExamples.has(key)))(
-    'check clean: $document:$line',
-    ({ text }) => {
-      expect(reported(text)).toEqual(reportedNothing);
-    },
-  );
-
-  it.each(unchecked)('report only the codes listed: $document:$line', ({ text, codes }) => {
-    expect(reportedCodes(text)).toEqual(codes);
-  });
 
   it('list only examples that exist', () => {
     const keys = new Set(examples.map(({ key }) => key));

@@ -1,0 +1,8 @@
+# A write through a key of several names.
+
+# refuses an element written past it, whose op_setIndex takes the place by '&'
+struct Pair { left: Array<Int>, right: Array<Int> }
+
+fn setFirst(p: &Pair, k: keyof(Pair)):
+  p[k][0] = 1
+  #~^ 5165 `k`

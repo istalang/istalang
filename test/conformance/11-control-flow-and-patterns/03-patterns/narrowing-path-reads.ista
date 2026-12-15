@@ -1,0 +1,80 @@
+# A part narrows nothing where it may change between the test and the use; a part narrows where a
+# test on it holds; what a pattern’s parts teach.
+
+struct Box:
+  v: Int?
+
+struct Outer:
+  b: Box?
+
+# meets what was known of a part with what the pattern proves of it
+type S3 = "a" | "b" | "c"
+
+struct W:
+  s: S3
+
+fn meetsWhatWasKnownPartWhat(w: W) -> Bool:
+  if w.s is not "c":
+    if w is W{s is "a" | "c"}:
+      return w.s is "a"
+      #~^ 5421 `w.s is "a"`
+  false
+
+# teaches nothing of a part an or-pattern’s alternatives don’t all test
+fn teachesNothingPartPatternAlternativesDon(b: Box) -> Int:
+  if b is Box{v is Int} | Box{v is None}: b.v + 1 else: 0
+  #~^ 5421 `b is Box{v is Int} | Box{v is None}` #~^ 5016 `b.v + 1`
+
+# a getter
+fn get w(self: Box) -> Int?: self.v
+
+fn getter(b: Box) -> Int:
+  if b.w != none: b.w + 1 else: 0
+  #~^ 5016 `b.w + 1`
+
+# a trait’s required field, which a getter may meet
+trait HasV:
+  v: Int?
+
+fn traitRequiredFieldGetterMayMeet<S: HasV>(s: S) -> Int:
+  if s.v != none: s.v + 1 else: 0
+  #~^ 5016 `s.v + 1`
+
+# a reference parameter
+fn referenceParameter(b: &Box) -> Int:
+  if b.v != none: b.v + 1 else: 0
+  #~^ 5016 `b.v + 1`
+
+# an index
+fn index(xs: Array<Int?>) -> Int:
+  if xs[0] != none: xs[0] + 1 else: 0
+  #~^ 5016 `xs[0] + 1`
+
+# a call
+fn mk() -> Box: Box{v: 1}
+
+fn call() -> Int:
+  if mk().v != none: mk().v + 1 else: 0
+  #~^ 5016 `mk().v + 1`
+
+# a handle
+shared struct H { v: Int? }
+
+fn handle(h: H) -> Int:
+  if h->v != none: h->v + 1 else: 0
+  #~^ 5016 `h->v + 1`
+
+# an ista constant
+ista const k: Box = Box{v: 5}
+
+ista fn istaConstant() -> Int:
+  if k.v != none: k.v + 1 else: 0
+  #~^ 5016 `k.v + 1`
+
+# an extern constant
+extern const e: (Int?, Int)
+#~^ 2046 `extern` #~^ 2001 ``  ``
+
+fn externConstant() -> Int:
+  if e.0 != none: e.0 + 1 else: 0
+  #~^ 5606 `e` #~^ 5606 `e` #~^ 5016 `e.0 + 1`

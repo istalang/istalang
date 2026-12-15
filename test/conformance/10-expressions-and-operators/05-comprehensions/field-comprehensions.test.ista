@@ -1,0 +1,110 @@
+# A struct comprehension; an array comprehension over fields; elements holding keys.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct P { b: Int, a: Int }
+
+trait FormNode:
+  type Data
+  fn validate(self: Self, data: Self.Data) -> Array<String>
+
+struct Field<T>:
+  value: T?
+  type Data = T
+
+fn validate<T>(self: Field<T>, data: T) -> Array<String>:
+  if self.value == none: ["missing"] else: []
+
+struct Misordered { z: Int, a: Int, m: Int }
+
+struct Empty
+
+ista async fn givesOneElementPerFieldName() -> String:
+  const s = Misordered{z: 1, a: 2, m: 3}
+  const keys = [for k, _ in ...s: k]
+  const tens: Array<Int> = [for _, v in ...s: v * 10]
+  const empty = [for k, _ in ...Empty: k]
+  const optional: Array<Int?> = [for k, v in ...s: if k == "a": none else: v]
+  `${keys.join(",")}|${tens.map(fn t: `${t}`).join(",")}|${empty.length()}|${optional[1] ?? 0}`
+
+ista async fn agreeArrayLiteralSameValuesDoes() -> String:
+  const pairs = [for k, v in ...P{b: 1, a: 2}: (k, v)]
+  const ka: "a" = "a"
+  const kb: "b" = "b"
+  const written = [(ka, 2), (kb, 1)]
+  const both: Array<(String, Int)> = [...pairs, ...written]
+  both.map(fn pair: `${pair.0}${pair.1}`).join(",")
+
+fn twice(n: Int) -> Int: n * 2
+
+ista async fn agreeWhateverExpressionsGiveOtherItems() -> String:
+  const p = P{b: 1, a: 2}
+  const sums = [for k, v in ...p: (k, v + 1)]
+  const calls = [for k, v in ...p: (k, twice(v))]
+  const texts = [for k, v in ...p: (k, `${v}`)]
+  const ka: "a" = "a"
+  const kb: "b" = "b"
+  const written = [(ka, 1 + 1), (kb, 2 + 2)]
+  const all: Array<(String, Int)> = [...sums, ...calls, ...written]
+  `${all.map(fn pair: `${pair.0}${pair.1}`).join(",")};${texts.length()}`
+
+struct SettingsForm { retries: Field<Int>, region: Field<String> }
+
+struct Defaults { retries: Int, region: String }
+
+fn currentInBuilds(s: SettingsForm) -> { [F in keyof(SettingsForm)]: SettingsForm[F].Data? }:
+  struct{for field, node in ...s: [field]: node.value}
+
+fn withExpected(d: Defaults) -> Defaults:
+  Defaults{for k, v in ...d: [k]: v}
+
+fn withoutExpected(d: Defaults):
+  struct{tag: "v1", for k, v in ...d: [k]: v}
+
+fn step(log: &Array<String>, tag: String, v: Int) -> Int:
+  log.push(tag)
+  v
+
+ista async fn buildsStructsWithoutExpectedTypeEvaluating() -> String:
+  const cur = currentInBuilds(SettingsForm{retries: Field{value: 3}, region: Field{value: none}})
+  const exp = withExpected(Defaults{retries: 5, region: "eu"})
+  const inf = withoutExpected(Defaults{retries: 7, region: "us"})
+  let log: Array<String> = []
+  const built = struct{
+    z: step(&log, "named-z", 9),
+    first: step(&log, "named-first", 0),
+    for k, v in ...struct{m: 30, a: 20}: [k]: step(&log, `comp-${k}`, v)
+  }
+  const parts = [`${cur.retries ?? -1}:${cur.region ?? "none"}`, `${exp.retries}:${exp.region}`]
+  `${parts.join("|")}|${inf.tag}:${inf.retries}|${log.join(",")}|${built.a}:${built.m}:${built.z}`
+
+fn currentInBuilds2<S: { [_]: exactly Field<Int> }>(s: S) -> { [F in keyof(S)]: S[F].Data? }:
+  struct{for field, node in ...s: [field]: node.value}
+
+ista async fn buildsMappedStructTypeOverConstrained() -> String:
+  const cur = currentInBuilds2(struct{b: Field<Int>{value: 1}, a: Field<Int>{value: none}})
+  `${cur.a ?? -1}:${cur.b ?? 0}`
+
+@Suite{"field-comprehensions"}
+fn suite() -> Array<Test>: [
+  test(
+    "gives one element per field in name order, agreeing on one type"
+    async fn(): assertEq(await givesOneElementPerFieldName(), "a,m,z|20,30,10|0|3")
+  )
+  test(
+    "agree as an array literal of the same values does, each built as the widened type"
+    async fn(): assertEq(await agreeArrayLiteralSameValuesDoes(), "a2,b1,a2,b1")
+  )
+  test(
+    "agree whatever expressions give the other items, checked once"
+    async fn(): assertEq(await agreeWhateverExpressionsGiveOtherItems(), "a3,b2,a4,b2,a2,b4;2")
+  )
+  test(
+    "builds structs with and without an expected type, evaluating named fields first"
+    async fn(): assertEq(await buildsStructsWithoutExpectedTypeEvaluating(), "3:none|5:eu|v1:7|named-z,named-first,comp-a,comp-m|20:30:9")
+  )
+  test(
+    "builds a mapped struct type over a constrained type parameter, generically"
+    async fn(): assertEq(await buildsMappedStructTypeOverConstrained(), "-1:1")
+  )
+]

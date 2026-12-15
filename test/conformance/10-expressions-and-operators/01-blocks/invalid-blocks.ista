@@ -1,0 +1,17 @@
+# What blocks refuse (§10.1): a one-line block holding no `;`, since braces around one expression add
+# nothing; a `;` straight after a one-line body; and branches that agree on no type.
+
+fn print(text: String): _ = text
+
+fn bracedAlone(urgent: Bool):
+  if urgent: { print("x") }
+  #~^ 2012 `{ print("x") }`
+
+fn semicolonAfterBody(x: Bool):
+  if x: print("a"); print("b")
+  #~^ 2011 `;`
+
+fn disagreeing(n: Int) -> String:
+  const v = if n > 0: "yes" else: 1
+  #~^ 5005 `1`
+  "done"
