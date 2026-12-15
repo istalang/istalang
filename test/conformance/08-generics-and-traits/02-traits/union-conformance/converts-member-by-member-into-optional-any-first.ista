@@ -1,0 +1,16 @@
+#@ outcome: "intnone"
+# converts member by member into an optional any first (§4.2)
+trait Describe { fn describe(self: Self) -> String }
+fn describe(self: Int) -> String: "int"
+fn describe(self: String) -> String: "str"
+fn describe(self: Int?) -> String: "maybe"
+fn optional(m: Int?) -> String:
+  const u: any(Describe)? = m
+  match u:
+    case None: "none"
+    case _: u?.describe() ?? "unreached"
+    #~^ 5406 `u`
+import * as runtime from '/std/runtime'
+live async fn main() -> String: await runtime.run(runtime.id()) _main()
+ista async fn _main() -> String:
+  optional(5) + optional(none)
