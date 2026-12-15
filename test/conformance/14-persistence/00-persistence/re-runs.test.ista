@@ -1,10 +1,13 @@
 #@ spec: §18
 #@ modes: -crashEveryAwait (B805: a test crashing at every await loses what its mocks answer other instances)
-# A segment run again (§14, §18 spawnCrashingEveryAwait), woken by what another instance sends,
-# takes what arrived as its first run did, so each segment's calls to a mock are recorded twice:
-# one test per kind of arrival an ista instance waits on, a mock's answer, another instance's end,
-# and a test's watch on another instance. Contexts and host futures answer only live code
-# (`runtime.run`, live externs), which never runs again.
+# Segments seen through the calls a mock records (§14, §18 spawnCrashingEveryAwait, which runs each
+# segment twice before it commits). A segment run again, woken by what another instance sends,
+# takes what arrived as its first run did: one test per kind of arrival an ista instance waits on,
+# a mock's answer, another instance's end, and a test's watch on another instance. Contexts and
+# host futures answer only live code (`runtime.run`, live externs), which never runs again. An async
+# callee's first await hands control back to its caller without ending the segment, the caller's
+# next await committing both; and disposing a call stops it only at an await, so what it does
+# before its first await is done.
 
 import * as runtime from '/std/runtime'
 import * as testing, assertEq, calls, FakeClock, idle, mock, Suite, Test, test from '/std/testing'
@@ -69,9 +72,48 @@ ista async fn watch():
   assertEq(await testing.spawnCrashingEveryAwait(watches).result(), Ok(()))
   assertEq(calls(recorded), [("idle",), ("idle",)])
 
-@Suite{"a segment run again, woken by what another instance sends"}
+ista async fn callee():
+  seen("callee before")
+  await time.delay(1ms)
+  seen("callee after")
+
+ista async fn caller():
+  seen("caller before")
+  const running = callee()
+  seen("caller between")
+  await running
+  seen("caller after")
+
+ista async fn calleeFirstAwait():
+  const recorded = mock(seen, ignored)
+  assertEq(await testing.spawnCrashingEveryAwait(caller).result(), Ok(()))
+  assertEq(calls(recorded), [
+    ("caller before",), ("callee before",), ("caller between",)
+    ("caller before",), ("callee before",), ("caller between",)
+    ("callee after",), ("caller after",)
+    ("callee after",), ("caller after",)
+  ])
+
+ista async fn stopsAtAwait():
+  seen("before its await")
+  await time.delay(1s)
+  seen("after its await")
+
+ista async fn dropsMidCall():
+  const running = stopsAtAwait()
+  drop running
+  await time.delay(2s)
+
+ista async fn disposedAtAwait():
+  const recorded = mock(seen, ignored)
+  assertEq(await (spawn dropsMidCall()).result(), Ok(()))
+  assertEq(calls(recorded), [("before its await",)])
+
+@Suite{"segments seen through a mock"}
 fn suite() -> Array<Test>: [
-  test("takes a mock's answer again", mockAnswer)
-  test("takes another instance's end again, each awaited in a segment of its own", instanceEnd)
-  test("takes a test's watch on another instance again", watch)
+  test("a segment run again takes a mock's answer again", mockAnswer)
+  test("a segment run again takes another instance's end again, each awaited in a segment of its own", instanceEnd)
+  test("a segment run again takes a test's watch on another instance again", watch)
+  test("an async callee's first await ends no segment, the caller's next await commits both", calleeFirstAwait)
+  test("disposing a call stops it at an await, after what it did before", disposedAtAwait)
 ]

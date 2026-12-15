@@ -1,12 +1,10 @@
-#@ modes: -crashEveryAwait (B805: a test crashing at every await loses what its mocks answer other instances)
 # Host types in tests (§18, §16): handle<T>() makes a value equal to no other, which comes back the
 # same through a mock a spawned instance calls; a host type's dispose does nothing unless a mock
-# replaces it, and reaches the mock when one does, once, in the instance owning the value, never in
-# the test that answered with it; a FakeQueue holds what is posted to a key, oldest first, until
-# received.
+# replaces it (mocks-across-instances.test.ista for one that does); and a FakeQueue holds what is
+# posted to a key, oldest first, until received.
 
 import assert, assertEq, FakeQueue, handle, mock, Suite, Test, test from '/std/testing'
-import * as time from '/std/time'
+import acquire, acquiresAndLets, Resource from './program-under-test'
 
 extern sendable struct Queue
 
@@ -24,54 +22,10 @@ ista async fn handles():
   const mockName = mock(name, fn(given: Queue): if given == queue: "same" else: "other")
   assertEq(await (spawn opens()).result(), Ok("same"))
 
-extern shared struct Resource
-
-extern fn dispose(self: Resource)
-
-extern fn acquire() -> Resource
-
-ista async fn acquireAsync() -> Resource:
-  acquire()
-
-ista async fn acquiresAndLets() -> Unit:
-  const acquired = acquire()
-  drop acquired
-
 ista async fn unmockedDispose():
   const resource = handle<Resource>()
   const mockAcquire = mock(acquire, fn(): resource)
   _ = await (spawn acquiresAndLets()).result()
-
-ista async fn mockedDispose():
-  const resource = handle<Resource>()
-  const mockAcquire = mock(acquire, fn(): resource)
-  const mockAcquireAsync = mock(acquireAsync, async fn() -> Resource: {
-    await time.delay(1ms)
-    resource
-  })
-  const disposed = mock(dispose, fn(given: Resource): ())
-  const acquired = acquire()
-  drop acquired
-  const received = await acquireAsync()
-  drop received
-  _ = await (spawn acquiresAndLets()).result()
-  assert(disposed.calls() == [resource, resource, resource])
-
-extern shared struct Sent
-
-extern fn dispose(self: Sent)
-
-extern fn postSent(n: Int) -> Sent
-
-ista async fn posts() -> Unit:
-  const firstPost = postSent(1)
-  const secondPost = postSent(2)
-
-ista async fn handedOut():
-  const mockPost = mock(postSent, fn(n: Int): handle<Sent>())
-  const disposed = mock(dispose, fn(given: Sent): ())
-  _ = await (spawn posts()).result()
-  assertEq(disposed.calls().length(), 2)
 
 extern sendable struct Inbox<T: Sendable>
 
@@ -88,7 +42,5 @@ ista async fn queued():
 fn suite() -> Array<Test>: [
   test("handles equal no other, and come back the same through a mock a spawned instance calls", handles)
   test("a host type's dispose does nothing unless a mock replaces it", unmockedDispose)
-  test("a host type's dispose reaches the mock replacing it", mockedDispose)
-  test("a host type's dispose runs once, in the instance owning the value, never in the test that answered with it", handedOut)
   test("a fake queue holds what is posted to a key, oldest first, until received", queued)
 ]

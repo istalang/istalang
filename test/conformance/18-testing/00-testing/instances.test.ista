@@ -1,10 +1,9 @@
-#@ modes: -crashEveryAwait (B805: a test crashing at every await loses what its mocks answer other instances)
-# Instances a test spawns (§18): watched through idle, reaches, waitingAt, state and result; not
-# idle while a segment of theirs calls the test's mocks; waitingAt names a wait without a waypoint
-# by its module's path, line and column; state says Panicked once one panicked; a panic some
-# instance waits for fails no test, the waiter reading it as an Err; spawnCrashingEveryAwait runs
-# each segment twice before committing it; one still waiting when the test returns is dropped; and
-# a test runs no job, yet one whose job loses a select, withdrawn before any runtime serves it, passes.
+# Instances a test spawns (§18): watched through idle, reaches, waitingAt, state and result;
+# waitingAt names a wait without a waypoint by its module's path, line and column; state says
+# Panicked once one panicked; a panic some instance waits for fails no test, the waiter reading it
+# as an Err; one still waiting when the test returns is dropped; and a test runs no job, yet one
+# whose job loses a select, withdrawn before any runtime serves it, passes. What an instance does
+# through the test's mocks is mocks-across-instances.test.ista's.
 
 import * as testing, assert, assertEq, FakeClock, idle, mock, reaches, state, Suite, Test, test, waitingAt from '/std/testing'
 import * as time from '/std/time'
@@ -27,32 +26,10 @@ ista async fn watched():
   assertEq(await started.result(), Ok("woke"))
   assert(started.state() is Finished)
 
-fn first() -> Int: 1
-
-fn second() -> Int: 2
-
-ista async fn wakesAndCalls():
-  await time.delay(1s)
-  _ = first()
-  _ = second()
-  await time.delay(1s)
-
-ista async fn idleAfterCalls():
-  const clock = FakeClock{start: Time{value: 0}}
-  const mockNow = mock(time.now, clock.now)
-  const mockAt = mock(time.at, clock.at)
-  const mockFirst = mock(first, fn(): 10)
-  const seconds = mock(second, fn(): 20)
-  const started = spawn wakesAndCalls()
-  await started.idle()
-  clock.advance(1s)
-  await started.idle()
-  assertEq(seconds.calls().length(), 1)
-
 ista async fn unnamedWait():
   const started = spawn waitsUnnamed()
   await started.idle()
-  assertEq(started.waitingAt(), ["/pkg/18-testing/00-testing/program-under-test:11:7"])
+  assertEq(started.waitingAt(), ["/pkg/18-testing/00-testing/program-under-test:12:7"])
 
 ista async fn breaks() -> Int:
   panic("broken")
@@ -65,18 +42,6 @@ ista async fn panickedState():
 ista async fn awaited():
   const outcome = await (spawn breaks()).result()
   assert(outcome is Err(error) and error.message == "broken" and error.code == "panic")
-
-extern fn effect(n: Int) -> Int
-
-ista async fn twice() -> Int:
-  const n = effect(1)
-  await time.delay(1s)
-  n
-
-ista async fn crashing():
-  const effects = mock(effect, fn(n: Int): n)
-  _ = await testing.spawnCrashingEveryAwait(twice).result()
-  assertEq(effects.calls().length(), 2)
 
 ista async fn leavesWaiting():
   const started = spawn waitsUnnamed()
@@ -100,11 +65,9 @@ ista async fn unmockedReceive(clock: FakeClock):
 @Suite{"instances"}
 ista fn suite() -> Array<Test>: [
   test("are watched through idle, reaches, waitingAt, state and result", watched)
-  test("aren't idle while a segment of theirs calls the test's mocks", idleAfterCalls)
   test("waitingAt names a wait without a waypoint by its source location", unnamedWait)
   test("state says Panicked once the instance panicked", panickedState)
   test("fail no test with a panic some instance waits for, which reads it as an Err", awaited)
-  test("run each segment twice before committing it with spawnCrashingEveryAwait", crashing)
   test("an instance still waiting when the test returns is dropped", leavesWaiting)
   test("a job losing a select is withdrawn before any runtime serves it, though a test runs no job", testing.withClock, unmockedReceive)
 ]

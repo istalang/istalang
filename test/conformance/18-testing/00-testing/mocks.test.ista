@@ -1,40 +1,18 @@
-#@ modes: -crashEveryAwait (B805: a test crashing at every await loses what its mocks answer other instances)
-# Mocks (§18): what a mock replaces (own, std and host functions, in the test and every instance
-# it spawns or they spawn), at which instantiation, how long it holds (released with its holder,
-# the newest reaching calls), the calls it records as tuples, a replacement answering a spawned
-# instance, an answer dropped when its caller let go of its future, defaults filled before the
-# replacement runs, and a mocked dispose (§16) run once, read back from a snapshot too (§14); an
-# overloaded target picked by the expected type, explicit type arguments, recorded clones, and
-# arguments copied to the instance holding the mock, so a non-sendable one panics the call; an
-# extern no mock replaces panics its caller, and a mock of an earlier test is gone in the next.
+# Mocks (§18): what a mock replaces, at which instantiation, how long it holds (released with its
+# holder, the newest reaching calls), the calls it records as tuples, a replacement answering a
+# spawned instance, defaults filled before the replacement runs, and a mocked dispose (§16) run
+# once, read back from a snapshot too (§14); an overloaded target picked by the expected type,
+# explicit type arguments, recorded clones, and arguments copied to the instance holding the mock,
+# so a non-sendable one panics the call; an extern no mock replaces panics its caller, and a mock of
+# an earlier test is gone in the next. What a replacement does for other instances, which B805
+# loses under crash-every-await, is mocks-across-instances.test.ista's.
 
 import * as runtime from '/std/runtime'
 import * as testing, assert, assertEq, expectPanic, FakeQueue, handle, idle, mock, Suite, Test, test from '/std/testing'
 import * as time from '/std/time'
 import Time from '/std/time'
 
-extern fn charge(amount: Int) -> String
-
 fn greet() -> String: "hello"
-
-ista async fn report() -> String:
-  greet() + " " + charge(5) + " " + time.now().value
-
-ista async fn child():
-  _ = charge(7)
-
-ista async fn parent() -> String:
-  spawn child()
-  await report()
-
-ista async fn everywhere():
-  const charged = mock(charge, fn(amount: Int): "charged " + amount)
-  const mockGreet = mock(greet, fn(): "hi")
-  const mockNow = mock(time.now, fn(): Time{value: 42})
-  assertEq(await report(), "hi charged 5 42")
-  assertEq(await (spawn parent()).result(), Ok("hi charged 5 42"))
-  await time.delay(1s)
-  assertEq(charged.calls(), [(5,), (5,), (7,)])
 
 ista async fn greetAsync(name: String) -> String: "hello " + name
 
@@ -85,30 +63,7 @@ ista async fn native():
   const mockDescribe = mock(describe, toString)
   assertEq(await (spawn describes()).result(), Ok("42"))
 
-extern sendable struct Queue<T: Sendable>
-
-extern fn queueOf(name: String) -> Queue<Int>
-
 # The program's own read of a queue, its seam a test mocks.
-ista async fn receive<T: Sendable>(self: Queue<T>) -> T: panic("reached the host")
-
-ista async fn pollsThenWaits() -> Int:
-  const polled: Int = select:
-    case queueOf("q").receive() as n:
-      n
-    else:
-      0
-  polled + await queueOf("q").receive()
-
-ista async fn posted():
-  const fake = FakeQueue<Queue<Int>, Int>{make: handle}
-  const mockQueueOf = mock(queueOf, fake.open)
-  const mockReceive = mock(receive, fake.receive)
-  const started = spawn pollsThenWaits()
-  await started.idle()
-  fake.post("q", 5)
-  assertEq(await started.result(), Ok(5))
-
 fn foo(a: Int, b: String = "hello") -> Int: a
 
 fn rep(a: Int, b: String) -> Int: a * 100
@@ -250,13 +205,11 @@ ista async fn mockReleasedByNextTest():
 
 @Suite{"mocks"}
 fn suite() -> Array<Test>: [
-  test("replace own, std and host functions, in the test and every instance it spawns or they spawn", everywhere)
   test("reach a spawned short form's call, not the function an instance starts with", spawned)
   test("replace a generic function named with its type arguments, at that instantiation", typed)
   test("are released with their holder, the newest reaching calls", released)
   test("record each call as a tuple", recorded)
   test("answer a spawned instance with a native replacement", native)
-  test("drop an answer whose caller let go of its future, so a receive losing a select takes nothing", posted)
   test("replace a function with defaults after its prologue computes omitted arguments", defaultsFilled)
   test("leave no target frame in the trace when a call leaving defaults out hands over to a mock", handedOverTrace)
   test("record calls to a mocked dispose of a shared struct across a commit", mockedDispose)
