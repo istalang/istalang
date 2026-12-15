@@ -37,6 +37,7 @@ import { withHost } from './boundary/host-natives.ts';
 import { atCommit, type CommitSeams, commit, commitTerminated } from './instances/commits.ts';
 import {
   type CallInto,
+  type CallingProgram,
   firstArrived,
   invoking,
   Resident,
@@ -133,7 +134,10 @@ export class DurableWorld implements World {
       heard = false;
     });
     const into = { closure: call, passed: [], hears: () => heard };
-    this.invokeIn(caller, key, into, (end) =>
+    // Only a live run calls into a context, the call rule keeping ista code from its natives
+    // (proposal 8, Rule 2), which it makes with the run's program and options (§17.1, §18).
+    const calling = this.#live.of(caller) ?? unreachable('A context call of no live run.');
+    this.invokeIn(calling, key, into, (end) =>
       caller.arrivals.arrive(future, (run, answered) =>
         run.settleArrived(answered, instanceEnding(end)),
       ),
@@ -141,14 +145,15 @@ export class DurableWorld implements World {
   };
 
   /**
-   * Makes `into` in the context `key` (§17.1); `answer` is told how it ended as the context
-   * commits, or at once when the context runs another program than `caller`'s.
+   * Makes `into` in the context `key` (§17.1), made as `calling` says if new; `answer` is told how
+   * it ended as the context commits, or at once when the context runs another program.
    */
-  invokeIn(caller: Run, key: string, into: CallInto, answer: (end: ContextCallEnd) => void): void {
-    // Only a live run calls into a context, the call rule keeping ista code from its natives
-    // (proposal 8, Rule 2), which it makes with the run's program and options (§17.1, §18).
-    const { program, options } =
-      this.#live.of(caller) ?? unreachable('A context call of no live run.');
+  invokeIn(
+    { program, options }: CallingProgram,
+    key: string,
+    into: CallInto,
+    answer: (end: ContextCallEnd) => void,
+  ): void {
     const context =
       this.residents.get(key) ??
       this.load(key) ??

@@ -101,10 +101,9 @@ export async function runInWorld(seams: TestSeams, call: WorldCall): Promise<End
     host,
   );
   host.world = world;
-  const root = world.liveRun(tested, 'host', (record) => logs.push(record));
   const closure = closureValue(call.function, []);
   world.invokeIn(
-    root,
+    { program: tested, options: {} },
     testInstance,
     { closure, passed: call.arguments, hears: () => true },
     (end) => {
