@@ -2,6 +2,8 @@
 # - setups(a, b): the first is outermost, preparing first and tearing down last, and holdings such
 #   as mocks a setup made are released when it ends;
 # - an overloaded mock target is picked by the expected type;
+# - explicit type arguments name the target's parameters as a tuple, then its result;
+# - a replacement may write a handle a test module declares, though its target doesn't;
 # - a mock records clones of its arguments, so a later write of one copies nothing unmarked;
 # - a replacement answering another instance copies the arguments across, so a non-sendable one
 #   panics the call;
@@ -13,6 +15,7 @@
 
 import * as testing, assert, assertEq, calls, failing, FakeQueue, handle, idle, mock, setups, state, Suite, Test, test, waitingAt from '/std/testing'
 import * as time from '/std/time'
+import keep from './mock-fit-program'
 
 extern fn seen(text: String)
 
@@ -55,6 +58,24 @@ ista async fn overloadByType():
   assertEq(price(3), 0)
   assertEq(price("pen"), 3)
 
+fn scaled(count: Int, factor: Int = 2) -> Int: count * factor
+
+ista async fn explicitTypes():
+  const typed = mock<(Int, Int), Int>(scaled, fn(count: Int, factor: Int): count + factor)
+  assertEq(scaled(3), 5)
+  assertEq(typed.calls(), [(3, 2)])
+
+shared struct Box { v: Int }
+
+ista async fn writesTestHandle():
+  const kept = mock(keep<Box>, fn(box: Box): {
+    box->v += 1
+    0
+  })
+  const box = new Box{v: 0}
+  assertEq(keep(box), 0)
+  assertEq(box->v, 1)
+
 fn total(xs: Array<Int>) -> Int: xs.length()
 
 ista async fn recordsClones():
@@ -96,8 +117,8 @@ ista async fn unnamedWait():
   await started.idle()
   const waits = started.waitingAt()
   assertEq(waits.length(), 1)
-  # A test module's path with or without its .ista: Qp3h-1 (spec-questions.md).
-  assert(waits[0].startsWith("/pkg/18-testing/00-testing/testing-rules.test") and waits[0].endsWith(":92:7"))
+  # The tree keys a test module with its .ista, as no project does (debts.md); §17.3 spells it without.
+  assert(waits[0].startsWith("/pkg/18-testing/00-testing/testing-rules.test") and waits[0].endsWith(":113:7"))
 
 ista async fn breaks() -> Int: panic("broken")
 
@@ -115,6 +136,8 @@ fn suite() -> Array<Test>: [
   test("setups nest the first outermost, preparing first and tearing down last", setupsNest)
   test("a setup's mocks are released when it ends", setupReleases)
   test("an overloaded mock target is picked by the expected type", overloadByType)
+  test("explicit type arguments name the target's parameters, then its result", explicitTypes)
+  test("a replacement may write a handle a test module declares", writesTestHandle)
   test("a mock records clones of its arguments", recordsClones)
   test("a replacement answering another instance with a non-sendable argument panics the call", unsendableAcross)
   test("a fake queue holds what is posted to a key, oldest first, until received", queued)

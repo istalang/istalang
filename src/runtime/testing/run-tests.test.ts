@@ -7,6 +7,9 @@
 import { describe, expect, it } from 'vitest';
 import { outcomesOf, reportsOf, testModule } from './testing.test-kit.ts';
 
+/** A uuid and an integer a test drew, as its failure message gives them. */
+const uuidAndInteger = /^[\da-f-]{36} \d+$/u;
+
 /** How a test reaching a job no runtime serves fails: where it waits, and why. */
 const unservedJob =
   /^The test waits on nothing that can wake it: .*test at \/pkg\/main\.test\.ista:\d+:30, test at job \(\/std\/runtime:\d+:\d+\)\. A job runtime\.delegate queued waits for a runtime to serve it, which a test has none of: mock the ista function delegating it\.$/u;
@@ -101,6 +104,26 @@ fn broken() -> Array<Test>: panic("no tests")
 fn suite() -> Array<Test>: broken()
 `);
     expect(outcomesOf(await reportsOf(source))).toEqual(['broken: failed: no tests']);
+  });
+
+  it('draws the same random values on every run of a test, from a seed its full title makes', async () => {
+    const source = testModule(`
+import * as random from '/std/random'
+
+ista async fn draws() -> Unit:
+  panic(random.uuid() + " " + random.integer(0..1000000))
+
+@Suite{"seeded"}
+fn suite() -> Array<Test>: [test("draws", draws), test("other", draws)]
+`);
+    const drawnOnce = async () =>
+      (await reportsOf(source)).map(({ outcome }) =>
+        outcome.kind === 'failed' ? outcome.message : outcome.kind,
+      );
+    const drawn = await drawnOnce();
+    expect(await drawnOnce()).toEqual(drawn);
+    expect(drawn[0]).toMatch(uuidAndInteger);
+    expect(drawn[0]).not.toBe(drawn[1]);
   });
 });
 
