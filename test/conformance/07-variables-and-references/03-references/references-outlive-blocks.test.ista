@@ -1,0 +1,40 @@
+# A referenced variable's storage stays alive until every call holding a reference to it has ended,
+# even when its block ends first (§7.3): an async call given a `let` by `&` writes it after the
+# block that declared it is gone, and a call given the same variable again sees those writes.
+
+import * as runtime from '/std/runtime'
+import assertEq, Suite, Test, test from '/std/testing'
+
+ista async fn appendLater(log: &Array<String>, text: String):
+  await runtime.commit()
+  log.push(text)
+
+ista async fn writtenAfterItsBlock() -> Int:
+  const pending = {
+    let log: Array<String> = []
+    const later = appendLater(&log, "late")
+    log.push("early")
+    later
+  }
+  await pending
+  1
+
+ista async fn twoCallsOnOneVariable() -> Array<String>:
+  let log: Array<String> = []
+  const a = appendLater(&log, "a")
+  const b = appendLater(&log, "b")
+  await a
+  await b
+  log
+
+@Suite{"references outliving blocks"}
+fn suite() -> Array<Test>: [
+  test(
+    "an async call writes a variable after the block declaring it ends"
+    async fn(): assertEq(await writtenAfterItsBlock(), 1)
+  )
+  test(
+    "two calls given one variable by & both write it"
+    async fn(): assertEq(await twoCallsOnOneVariable(), ["a", "b"])
+  )
+]

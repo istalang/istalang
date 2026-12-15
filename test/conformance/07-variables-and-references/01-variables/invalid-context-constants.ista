@@ -1,4 +1,60 @@
-# Only `ista` comes before a top-level `const`, which then holds one value per context (spec §7.1).
+# A context constant (§7.1): its initializer runs as ista code that can't await, of its written type
+# where one is written; reading one is an ista call, which the call rule judges where it is read
+# (§9.1), in a lambda as anywhere; a constant computed while compiling refuses one; constants that
+# infer their types from each other are a cycle at each; and an initializer is in no function, so a
+# label may take the constant's name.
 
+import * as runtime from '/std/runtime'
+
+shared struct Count { value: Int }
+
+ista const count = new Count{value: 0}
+
+ista fn bump() -> Int:
+  count->value = count->value + 1
+  count->value
+
+live fn readLive() -> Int: count->value
+#~^ 5607 `count`
+
+fn readUnmarked() -> Int: count->value
+#~^ 5606 `count`
+
+fn readInALambda() -> Int:
+  const f = fn(): count->value
+  #~^ 5606 `count`
+  f()
+
+const copied = count
+#~^ 5026 `count`
+
+ista const a = b
+#~^ 5027 `a`
+ista const b = a
+#~^ 5027 `b`
+
+ista const awaited = await runtime.commit()
+#~^ 5022 `await runtime.commit()`
+
+ista const mistyped: Int = "x"
+#~^ 5001 `"x"`
+
+live fn live() -> Int: 1
+
+ista const fromLive = live()
+#~^ 5607 `live()`
+
+extern live struct Socket
+
+ista const socket: Socket = 1
+#~^ 5610 `Socket`
+#~^^ 5001 `1`
+
+ista const x: Int = {
+  x: for i in 0..2: break x
+  1
+}
+
+# Only `ista` comes before a top-level `const`, which then holds one value per context.
 live const perContext = 1
 #~^ 2080 `live const`

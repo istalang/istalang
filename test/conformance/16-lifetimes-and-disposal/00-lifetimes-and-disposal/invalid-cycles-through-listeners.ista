@@ -1,0 +1,143 @@
+# An observer whose listener captures its owner (§16, §6.4): where listeners are inert the cycle
+# reaches no disposable and is allowed; where they are plain, or the owner holds a future, the
+# registration closing it is found. An inert listener may capture nothing that isn't inert: not a
+# model holding a disposable or a future, a plain function, or a disposable.
+
+shared struct Lease { n: Int }
+
+fn dispose(self: Lease): ()
+
+shared struct EmitterInert:
+  listeners: Array<inert ista fn(Int) -> Unit> = []
+
+fn on(self: EmitterInert, esc f: inert ista fn(Int) -> Unit):
+  self->listeners = [...self->listeners, f]
+
+shared struct ModelInert:
+  emitter: EmitterInert
+  count: Int = 0
+  tag: Int = 0
+
+ista fn wireInert(m: ModelInert, g: fn(Int) -> Int, l: Lease):
+  ista fn bump(n: Int): m->count += 1
+  m->emitter.on(bump)
+
+shared struct EmitterPlain:
+  listeners: Array<ista fn(Int) -> Unit> = []
+
+fn on(self: EmitterPlain, esc f: ista fn(Int) -> Unit):
+  self->listeners = [...self->listeners, f]
+
+shared struct ModelPlain:
+  emitter: EmitterPlain
+  count: Int = 0
+  tag: Int = 0
+
+ista fn wirePlain(m: ModelPlain, g: fn(Int) -> Int, l: Lease):
+  ista fn bump(n: Int): m->count += 1
+  m->emitter.on(bump)
+  #~^ 5721 `m->emitter.on(bump)`
+
+shared struct EmitterHoldingAFuture:
+  listeners: Array<ista fn(Int) -> Unit> = []
+
+fn on(self: EmitterHoldingAFuture, esc f: ista fn(Int) -> Unit):
+  self->listeners = [...self->listeners, f]
+
+shared struct ModelHoldingAFuture:
+  emitter: EmitterHoldingAFuture
+  count: Int = 0
+  pending: Future<Int, Ista>? = none
+
+ista fn wireHoldingAFuture(m: ModelHoldingAFuture, g: fn(Int) -> Int, l: Lease):
+  ista fn bump(n: Int): m->count += 1
+  m->emitter.on(bump)
+  #~^ 5721 `m->emitter.on(bump)`
+
+shared struct EmitterWrittenDirectly:
+  listeners: Array<ista fn(Int) -> Unit> = []
+
+fn on(self: EmitterWrittenDirectly, esc f: ista fn(Int) -> Unit):
+  self->listeners = [...self->listeners, f]
+
+shared struct ModelWrittenDirectly:
+  emitter: EmitterWrittenDirectly
+  count: Int = 0
+  tag: Int = 0
+
+ista fn wireWrittenDirectly(m: ModelWrittenDirectly, g: fn(Int) -> Int, l: Lease):
+  ista fn bump(n: Int): m->count += l->n
+  m->emitter->listeners = [bump]
+  #~^ 5720 `m->emitter->listeners`
+
+shared struct EmitterInertOverADisposable:
+  listeners: Array<inert ista fn(Int) -> Unit> = []
+
+fn on(self: EmitterInertOverADisposable, esc f: inert ista fn(Int) -> Unit):
+  self->listeners = [...self->listeners, f]
+
+shared struct ModelInertOverADisposable:
+  emitter: EmitterInertOverADisposable
+  count: Int = 0
+  lease: Lease
+
+ista fn wireInertOverADisposable(m: ModelInertOverADisposable, g: fn(Int) -> Int, l: Lease):
+  ista fn bump(n: Int): m->count += 1
+  #~^ 5644 `m`
+  m->emitter.on(bump)
+
+shared struct EmitterInertOverAFuture:
+  listeners: Array<inert ista fn(Int) -> Unit> = []
+
+fn on(self: EmitterInertOverAFuture, esc f: inert ista fn(Int) -> Unit):
+  self->listeners = [...self->listeners, f]
+
+shared struct ModelInertOverAFuture:
+  emitter: EmitterInertOverAFuture
+  count: Int = 0
+  pending: Future<Int, Ista>? = none
+
+ista fn wireInertOverAFuture(m: ModelInertOverAFuture, g: fn(Int) -> Int, l: Lease):
+  ista fn bump(n: Int): m->count += 1
+  #~^ 5644 `m`
+  m->emitter.on(bump)
+
+shared struct EmitterInertCapturingAPlainFunction:
+  listeners: Array<inert ista fn(Int) -> Unit> = []
+
+fn on(self: EmitterInertCapturingAPlainFunction, esc f: inert ista fn(Int) -> Unit):
+  self->listeners = [...self->listeners, f]
+
+shared struct ModelInertCapturingAPlainFunction:
+  emitter: EmitterInertCapturingAPlainFunction
+  count: Int = 0
+  tag: Int = 0
+
+ista fn wireInertCapturingAPlainFunction(
+  m: ModelInertCapturingAPlainFunction
+  g: fn(Int) -> Int
+  l: Lease
+):
+  ista fn bump(n: Int): m->count += g(n)
+  #~^ 5644 `g`
+  m->emitter.on(bump)
+
+shared struct EmitterInertCapturingADisposable:
+  listeners: Array<inert ista fn(Int) -> Unit> = []
+
+fn on(self: EmitterInertCapturingADisposable, esc f: inert ista fn(Int) -> Unit):
+  self->listeners = [...self->listeners, f]
+
+shared struct ModelInertCapturingADisposable:
+  emitter: EmitterInertCapturingADisposable
+  count: Int = 0
+  tag: Int = 0
+
+ista fn wireInertCapturingADisposable(
+  m: ModelInertCapturingADisposable
+  g: fn(Int) -> Int
+  l: Lease
+):
+  ista fn bump(n: Int): m->count += l->n
+  #~^ 5644 `l`
+  m->emitter.on(bump)

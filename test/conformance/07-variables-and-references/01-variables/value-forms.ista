@@ -1,0 +1,96 @@
+#@ spec: §4.5
+#@ spec: §5.2
+#@ spec: §6.2
+#@ spec: §7.3
+# The valid forms of struct literals, tuples, destructuring, places, references and methods check
+# clean: every literal form, `struct{…}` taking the expected type or a spread, branches sharing the
+# first one's anonymous type, destructuring at any depth, assigning to tuples and structs of places,
+# to elements and fields, references to variables, fields and elements, passed on and changed
+# through, methods by value and by reference, parenthesized targets, and a top-level constant
+# destructured.
+
+struct Point { x: Int, y: Int }
+
+struct Pair { first: Int, second: Int }
+
+struct Id { value: String }
+
+struct Empty
+
+fn grow(self: &Point, by: Int): self.x += by
+
+fn sum(self: Point) -> Int: self.x + self.y
+
+fn bump(n: &Int): n += 1
+
+fn everyLiteralForm(s: String):
+  const x = 1
+  const y = 2
+  const p = Point{x, y}
+  const q = Point{...p, y: 5}
+  const i = Id{"a"}
+  const j = Id{(s)}
+  const e = Empty
+
+fn anonymousTakingTheExpectedType():
+  const p: Point = struct{x: 1, y: 2}
+
+fn anonymousTakingASpread():
+  const p = Point{x: 1, y: 2}
+  const q = struct{...p, x: 3}
+  const r: Point = q
+
+fn branchesSharingTheFirstOnesAnonymousType(c: Bool):
+  const v = if c: struct{a: 1} else: struct{a: 2}
+  const w = v.a
+
+fn anonymousTypeTakingALiteral(s: String):
+  const v: { a: Int, b: String } = struct{a: 1, b: s}
+  const w = v.b
+
+fn destructuringAtAnyDepth():
+  const (a, b), Pair{first, second as t} = (
+    (1, 2)
+    Pair{first: 3, second: 4}
+  )
+  const sum = a + b + first + t
+
+fn assigningToTuplesAndStructsOfPlaces():
+  let a = 0
+  let p = Pair{first: 0, second: 0}
+  (a, p.first), Pair{second: p.second} = (
+    (1, 2)
+    Pair{first: 3, second: 4}
+  )
+
+fn elementAndFieldAssignment():
+  let t = (1, Point{x: 1, y: 2})
+  t.0 = 3
+  t.1.x += 1
+
+fn referencesToVariablesFieldsAndElements():
+  let k = 1
+  bump(&k)
+  let t = (1, 2)
+  bump(&t.0)
+  let p = Point{x: 1, y: 2}
+  bump(&p.x)
+
+fn methodsByValueAndByReference():
+  let p = Point{x: 1, y: 2}
+  p.grow(1)
+  const total = p.sum()
+
+fn parenthesizedTargets():
+  let x = 0
+  (x) = 1
+  let y = 0
+  ((y, _)) = (3, 4)
+
+fn twice(n: &Int):
+  bump(&n)
+  bump(&n)
+
+const lo, Pair{second as hi} = (1, Pair{first: 2, second: 3})
+
+fn destructuredConstant() -> Int: lo + hi

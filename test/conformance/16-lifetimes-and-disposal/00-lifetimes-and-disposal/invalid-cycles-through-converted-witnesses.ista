@@ -1,0 +1,83 @@
+#@ spec: §8.1
+# A witness a part-by-part conversion puts into an `any` (§8.1) is found closing a cycle through a
+# disposable (§16) wherever the part sits, as for a value put in directly: an array's items, a map's
+# values, a tuple's element, a struct's, an anonymous struct's or an enum's field, an array in a
+# tuple. Converted parts whose witness closes none are harmless.
+
+shared struct Lease { n: Int }
+
+fn dispose(self: Lease): ()
+
+shared struct Node { lease: Lease, next: Node? = none }
+
+trait Bad { fn tie(self: Self, other: Node) }
+
+fn tie(self: Node, other: Node): self->next = other
+
+struct Plain { n: Int }
+
+fn tie(self: Plain, other: Node): ()
+
+struct Box<T> { v: T }
+
+enum Choice<T> { Some(v: T), Nothing }
+
+fn unwrapped(c: Choice<any(Bad)>) -> any(Bad):
+  match c:
+    case Some(v): v
+    case Nothing: panic("none")
+
+ista fn throughAnArrayItem():
+  const n = new Node{lease: new Lease{n: 1}}
+  const raw: Array<Node> = [n]
+  const xs: Array<any(Bad)> = raw
+  #~^ 5723 `raw`
+  xs[0].tie(n)
+
+ista fn throughAMapValue():
+  const n = new Node{lease: new Lease{n: 1}}
+  const raw: Map<String, Node> = ["k": n]
+  const xs: Map<String, any(Bad)> = raw
+  #~^ 5723 `raw`
+  xs["k"].tie(n)
+
+ista fn throughATupleElement():
+  const n = new Node{lease: new Lease{n: 1}}
+  const raw: (Node, Int) = (n, 1)
+  const xs: (any(Bad), Int) = raw
+  #~^ 5723 `raw`
+  xs.0.tie(n)
+
+ista fn throughAStructField():
+  const n = new Node{lease: new Lease{n: 1}}
+  const raw: Box<Node> = Box{v: n}
+  const xs: Box<any(Bad)> = raw
+  #~^ 5723 `raw`
+  xs.v.tie(n)
+
+ista fn throughAnAnonymousStructField():
+  const n = new Node{lease: new Lease{n: 1}}
+  const raw: Box<Node> = Box{v: n}
+  const xs: { v: any(Bad) } = raw
+  #~^ 5723 `raw`
+  xs.v.tie(n)
+
+ista fn throughAnEnumPayload():
+  const n = new Node{lease: new Lease{n: 1}}
+  const raw: Choice<Node> = Choice.Some(v: n)
+  const xs: Choice<any(Bad)> = raw
+  #~^ 5723 `raw`
+  unwrapped(xs).tie(n)
+
+ista fn throughAnArrayInsideATuple():
+  const n = new Node{lease: new Lease{n: 1}}
+  const raw: (Array<Node>, Int) = ([n], 1)
+  const xs: (Array<any(Bad)>, Int) = raw
+  #~^ 5723 `raw`
+  xs.0[0].tie(n)
+
+ista fn throughHarmlessParts():
+  const n = new Node{lease: new Lease{n: 1}}
+  const raw: Array<Plain> = [Plain{n: 1}]
+  const xs: Array<any(Bad)> = raw
+  xs[0].tie(n)

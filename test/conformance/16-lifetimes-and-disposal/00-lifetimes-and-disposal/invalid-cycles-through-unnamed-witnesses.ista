@@ -1,0 +1,50 @@
+#@ spec: §8.1
+#@ spec: §8.3
+# A witness a call can't name where it is made, put into an `any` or named as a function value,
+# closes a cycle through a disposable when run, so it is found where the value goes in or the
+# function is named (§16): a generic witness at its types as instantiated, and a witness writing into
+# a handle its parameter reaches.
+
+shared struct Lease { n: Int }
+
+fn dispose(self: Lease): ()
+
+shared struct Box<T> { lease: Lease, value: T? = none }
+
+shared struct Node { box: Box<Node> }
+
+trait Setter<V> { fn putIn(self: Self, esc v: V) }
+
+fn putIn<T>(self: Box<T>, esc v: T): self->value = v
+
+ista fn genericWitnessInAnAny():
+  const b = new Box<Node>{lease: new Lease{n: 1}}
+  const n = new Node{box: b}
+  const s: any(Setter<Node>) = b
+  #~^ 5723 `b`
+  s.putIn(n)
+
+ista fn genericFunctionNamedAsAValue():
+  const b = new Box<Node>{lease: new Lease{n: 1}}
+  const n = new Node{box: b}
+  const f = putIn<Node>
+  #~^ 5722 `putIn<Node>`
+  f(b, n)
+  #~^ 5721 `f(b, n)`
+
+shared struct Inner { lease: Lease, next: Inner? = none }
+
+shared struct Outer { inner: Inner }
+
+fn getInner(o: Outer) -> Inner: o->inner
+
+trait LinksOuter { fn linkOuter(self: Self, x: Inner) }
+
+fn linkOuter(self: Outer, x: Inner): getInner(self)->next = x
+
+ista fn witnessWritingIntoAHandleItsParameterReaches():
+  const i = new Inner{lease: new Lease{n: 1}}
+  const o = new Outer{inner: i}
+  const b: any(LinksOuter) = o
+  #~^ 5723 `o`
+  b.linkOuter(i)
