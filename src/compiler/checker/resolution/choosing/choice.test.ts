@@ -9,7 +9,9 @@ import fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
 import { conformanceFiles } from '../../../../../test/conformance/harness/tree.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
+import { parseText } from '../../../parser/parse.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
+import { spanIn } from '../../../syntax/tree/positions.ts';
 import { checkedApart, reported } from '../../check.test-kit.ts';
 import { typeText } from '../../types/text/type-text.ts';
 
@@ -17,20 +19,13 @@ const choices =
   conformanceFiles.find(({ name }) => name.endsWith('03-overloading/overload-choice.ista'))?.text ??
   '';
 
-/** A top-level item's first line: a declaration, never its body, a comment or a marker. */
-const itemStart = /^(?:fn|struct|enum|trait|type|const) /u;
-
-/** The module's top-level items, each with the lines below it, comments and markers dropped. */
+/** The module's top-level items, each its own text as the parser spans it, comments left out. */
 function itemsOf(text: string): readonly string[] {
-  const items: string[][] = [];
-  for (const line of text.split('\n')) {
-    if (itemStart.test(line)) {
-      items.push([line]);
-    } else if (line.startsWith('  ')) {
-      items.at(-1)?.push(line);
-    }
-  }
-  return items.map((lines) => lines.join('\n'));
+  const tree = parseText(text);
+  return tree.root.items.map((item) => {
+    const { start, end } = spanIn(tree, item.span);
+    return text.slice(start, end);
+  });
 }
 
 /** What checking `items` in this order reports, each diagnostic as its code and span text. */
