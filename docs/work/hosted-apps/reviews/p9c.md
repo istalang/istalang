@@ -87,3 +87,12 @@ Still accurate. The change is confined to examples and tests.
 - Question, out of scope: bpms store ops carry their own `op` idempotency key beside the runtime's effect
   key. The stub's shared `once` map makes them look like one mechanism. If they are one concept, a later
   feature could retire `op`.
+
+## RE-REVIEW (75e0fe970) — approve
+
+- Q1: every effectful extern (`_stage`, `_send`, `_file`, `dispose`) goes through one `keyed` wrapper keyed by
+  extern and effect key; the re-run test compares the whole host state (`stateOf`), no projection. Resolved,
+  correctness nit 1 included.
+- Q2: `FieldData` lost `S`; `OptionsSlot` alone decides `store` (`ValueStore` vs `snapshot`). Resolved.
+- Q3: `walkPath` returns `Reached<At>` with `tagOf`; `model.ts` and `view-gen.ts` both read it. Resolved.
+- Nit 2: the hardcoded name now states why it fails loudly. Accepted.
