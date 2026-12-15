@@ -1,0 +1,8 @@
+# A function value's call gives every argument by position (§6.1, §6.4): a named argument names no
+# parameter of it.
+
+fn add(a: Int, b: Int) -> Int: a + b
+fn byName() -> Int:
+  const f = add
+  f(a: 1, b: 2)
+  #~^ 5122 `1`

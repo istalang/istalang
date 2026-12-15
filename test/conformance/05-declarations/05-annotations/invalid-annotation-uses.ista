@@ -1,0 +1,26 @@
+# An annotation is checked at compile time (§5.5): an unknown one, a misspelled field and a wrong
+# value type are errors. The `lifetimes` module's `Takes` and `Sends` are the std's only.
+
+import Takes, Sends from '/std/lifetimes'
+
+struct Tag { label: String }
+
+@Unknown
+#~^ 4000 `Unknown`
+fn unknownAnnotation(): ()
+
+@Tag{lable: "x"}
+#~^ 5014 `Tag` #~^ 5013 `lable`
+fn misspelledField(): ()
+
+@Tag{label: 1}
+#~^ 5001 `1`
+fn wrongValueType(): ()
+
+@Takes
+#~^ 5754 `@Takes`
+fn takes(xs: Array<Int>) -> Int: 0
+
+@Sends
+#~^ 5754 `@Sends`
+fn sends(f: fn()): ()

@@ -1,0 +1,5 @@
+# A shared struct and a function of its module that argument-dependent lookup finds (§5.4, §13.1).
+
+shared struct Counter { n: Int = 0 }
+fn bump(self: Counter): self->n += 1
+fn total(c: Counter) -> Int: c->n
