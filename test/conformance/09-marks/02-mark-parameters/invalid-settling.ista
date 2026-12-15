@@ -147,8 +147,8 @@ K async fn callerKind<K in Persistence>() -> Int:
 
 K async fn retry<K in Persistence, T>(f: Fn<(), Future<T, K>, K>, times: Int) -> T: await f()
 live async fn fetch() -> Int: 1
-ista fn decidedAbove(): _ = retry(fetch, 3)
-#~^ 5025 `_` #~^ 5607 `retry(fetch, 3)` #~^ 5610 `retry(fetch, 3)`
+ista async fn decidedAbove() -> Int: await retry(fetch, 3)
+#~^ 5607 `retry(fetch, 3)` #~^ 5608 `retry(fetch, 3)` #~^ 5610 `retry(fetch, 3)`
 
 M fn mkDefault<M: Persistence = Never>() -> Fn<(), Int, M>: fn(): 1
 fn settlesByDefault() -> Int: mkDefault()()

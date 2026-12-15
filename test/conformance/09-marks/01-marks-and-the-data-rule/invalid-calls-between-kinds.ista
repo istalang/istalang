@@ -1,40 +1,10 @@
 # Calls follow from the data rule (§9.1): a callee's mark is within its caller's, so ista code
-# calls nothing live, live code nothing ista, and unmarked code nothing marked. Implicit calls count
-# as written ones: an operator's function, `includes` behind `in`, `toString` behind a template,
-# `iterate` and the cursor a loop calls. A short form is a lambda, held and called by its taker
-# alone; defaults are computed in their function, of its kind.
+# calls nothing live, live code nothing ista, and unmarked code nothing marked. A short form is a
+# lambda, held and called by its taker alone; defaults are computed in their function, of its kind.
+# The calls a construct makes are invalid-implicit-calls.ista's.
 
 import * as time from '/std/time'
 import Inbox from '/std/inbox'
-
-struct B { n: Int }
-ista fn op_compare(a: B, b: B) -> Int: 0
-ista fn includes(self: B, x: Int) -> Bool: true
-ista fn toString(self: B) -> String: ""
-ista fn iterate(self: B) -> fn() -> Step<Int>: fn(): Step.Done
-
-live fn compared(b: B):
-  _ = b < b
-  #~^ 5607 `b < b`
-
-live fn contained(b: B):
-  _ = 1 in b
-  #~^ 5607 `1 in b`
-
-live fn templated(b: B):
-  _ = `${b}`
-  #~^ 5607 `b`
-
-live fn looped(b: B):
-  for x in b: _ = x
-  #~^ 5607 `b`
-
-struct C { n: Int }
-fn iterate(self: C) -> live fn() -> Step<Int>: live fn(): Step.Done
-
-ista fn cursorCalled(c: C):
-  for x in c: _ = x
-  #~^ 5607 `c`
 
 live async fn charge(a: Int) -> Int: a
 ista fn runJob(j: sendable live async fn() -> Int): ()
@@ -49,11 +19,6 @@ ista fn istaDefault(id: Int = defaultId()) -> Int: id
 live fn liveId() -> Int: 1
 live fn liveDefault(id: Int = liveId()) -> Int: id
 ista async fn timerDefault(t: Future<Unit, Ista> = time.delay(5s)): await t
-
-K async fn retry<K in Persistence, T>(f: Fn<(), Future<T, K>, K>) -> T: await f()
-live async fn fetchLive() -> Int: 1
-ista async fn retriedLive() -> Int: await retry(fetchLive)
-#~^ 5607 `retry(fetchLive)` #~^ 5608 `retry(fetchLive)` #~^ 5610 `retry(fetchLive)`
 
 ista async fn background() -> Int: 1
 fn startBackground(): const pending = background()
