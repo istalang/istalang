@@ -22,6 +22,7 @@ import type { Value } from '../../definition/values/values.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import { Panic } from '../../runtime/natives/panic.ts';
+import { spending } from '../../runtime/natives/spending.ts';
 import { arrayOf, int, text, textPayloadOf } from '../values/arguments.ts';
 import { itemExtern, itemStruct, resultExtern, resultStruct } from '../values/results.ts';
 import { millisecondsOf, resultMilliseconds } from './fields.ts';
@@ -65,14 +66,14 @@ export const zoneNatives = (keys: NativeKeys): Natives<NativeContext> => {
   return {
     [keys.of('utc')]: (_, context) => resultExtern(context, utcId),
     [keys.ofStatic('Zone', '_read', 'String')]: ([source], context) => {
-      const id = canonicalZone(text(source));
+      const id = canonicalZone(spending(context, text(source)));
       return arrayOf(id === undefined ? [] : [itemExtern(context, id)]);
     },
     [keys.of('toString', zoneType)]: ([zone]) => textPayloadOf(zone),
     [keys.of('toString', dateTimeType)]: ([dateTime], context) =>
       plainOf(context, dateTime).toString(),
     [keys.ofStatic('DateTime', '_read', 'String')]: ([source], context) => {
-      const read = readPlain(text(source));
+      const read = readPlain(spending(context, text(source)));
       return arrayOf(read === undefined ? [] : [itemStruct(context, fieldsOf(read))]);
     },
     [keys.of('weekday', dateTimeType)]: ([dateTime], context) =>

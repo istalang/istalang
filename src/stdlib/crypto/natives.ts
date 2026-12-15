@@ -18,6 +18,7 @@ import { tupleValue } from '../../definition/values/builders.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { base64Of, bytesOfBase64 } from '../../foundation/text/base64.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
+import { spending } from '../../runtime/natives/spending.ts';
 import { text, variantEntry } from '../values/arguments.ts';
 
 /** An encoding of bytes as text: its name, and both ways; `decode` gives none for what it can't read. */
@@ -83,7 +84,7 @@ export const cryptoNatives = (keys: NativeKeys): Natives<NativeContext> => {
   return {
     [keys.of('hash', hashType, 'String', encodingType)]: ([algorithm, data, encoding], context) =>
       variantEntry(context, encoding, encodings).encode(
-        variantEntry(context, algorithm, algorithms)(utf8ToBytes(text(data))),
+        variantEntry(context, algorithm, algorithms)(utf8ToBytes(spending(context, text(data)))),
       ),
     [keys.of('hmac', hashType, 'String', 'String', encodingType)]: (
       [algorithm, key, data, encoding],
@@ -92,17 +93,22 @@ export const cryptoNatives = (keys: NativeKeys): Natives<NativeContext> => {
       variantEntry(context, encoding, encodings).encode(
         hmac(
           variantEntry(context, algorithm, algorithms),
-          utf8ToBytes(text(key)),
-          utf8ToBytes(text(data)),
+          utf8ToBytes(spending(context, text(key))),
+          utf8ToBytes(spending(context, text(data))),
         ),
       ),
-    [keys.of('timingSafeEqual', 'String', 'String')]: ([a, b]) =>
-      equalInConstantTime(utf8ToBytes(text(a)), utf8ToBytes(text(b))),
+    [keys.of('timingSafeEqual', 'String', 'String')]: ([a, b], context) =>
+      equalInConstantTime(
+        utf8ToBytes(spending(context, text(a))),
+        utf8ToBytes(spending(context, text(b))),
+      ),
     [keys.of('encode', 'String', encodingType)]: ([source, encoding], context) =>
-      variantEntry(context, encoding, encodings).encode(utf8ToBytes(text(source))),
+      variantEntry(context, encoding, encodings).encode(
+        utf8ToBytes(spending(context, text(source))),
+      ),
     [keys.of('_decoded', 'String', encodingType)]: ([source, encoding], context) => {
       const { name, encode, decode } = variantEntry(context, encoding, encodings);
-      const encoded = text(source);
+      const encoded = spending(context, text(source));
       const bytes = decode(encoded);
       const canonical = name === 'hex' ? encoded.toLowerCase() : encoded;
       if (bytes === undefined || encode(bytes) !== canonical) {

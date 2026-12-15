@@ -25,6 +25,7 @@ import {
 import { rebindsFunctions } from '../../definition/tables/index.ts';
 import type { RunTables } from '../../definition/tables/run-tables.ts';
 import type { TypeReference } from '../../definition/tables/types.ts';
+import { mapValueOf } from '../../definition/values/kinds.ts';
 import type { ClosureOf, CompositeValue, Value } from '../../definition/values/values.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
@@ -57,6 +58,8 @@ export interface RunSeams {
   readonly log: (record: LogRecord) => void;
   /** The program's version, its Definition's content hash, which `runtime.version()` gives (§17.1). */
   readonly version: string;
+  /** The fuel units each step may spend (§14, *Budgets*); unlimited without. */
+  readonly fuel?: number | undefined;
   /** What a test asks of its holders (`HolderTestMode`); nothing, outside a test. */
   readonly holderTestMode?: HolderTestMode | undefined;
 }
@@ -96,6 +99,7 @@ export function bindNatives(
       parameter.kind === 'reference' ? [at] : [],
     );
     const rebindable = rebindsFunctions(run.tables.purpose);
+    const { fuel } = run;
     return ((...given: Value[]) => {
       if (rebindable && !run.slots.startsHere(index)) {
         const answer = run.slots.rebound(index, given);
@@ -103,6 +107,8 @@ export function bindNatives(
           return answer;
         }
       }
+      // A native's call spends a unit, as an entry's start does (executions/fuel.ts).
+      fuel.spend(1);
       const outer = current;
       current = { passed: given, removed: [] };
       // A native reads what a `&` argument refers to, and changes it through `changes`.
@@ -167,6 +173,7 @@ function contextOf(
       const now = call();
       return changesOf(run, now.passed[position] as unknown as Reference, now.removed);
     },
+    spend: run.fuel.spend,
     trace: () => run.traces.here(),
     callerTrace: () => run.traces.callerHere(),
   };
@@ -194,8 +201,11 @@ function changesOf(run: Run, reference: Reference, removed: Value[]): ValueChang
     }
   };
   const elements = () => (unique() as { elements: Value[] }).elements;
+  // Fuel (§14, *Budgets*): a unit per item added, and per item a splice moves to make room or close up.
+  const { spend } = run.fuel;
   return {
     push: (items) => {
+      spend(items.length);
       kept(items);
       elements().push(...items);
     },
@@ -205,8 +215,10 @@ function changesOf(run: Run, reference: Reference, removed: Value[]): ValueChang
       return popped;
     },
     splice: (start, count, items) => {
+      const changed = elements();
+      spend(items.length + (count === items.length ? 0 : changed.length - start));
       kept(items);
-      released(elements().splice(start, count, ...items));
+      released(changed.splice(start, count, ...items));
     },
     setEntry: (key, value) => {
       kept([key, value]);
@@ -214,7 +226,9 @@ function changesOf(run: Run, reference: Reference, removed: Value[]): ValueChang
       released(replaced === undefined ? [] : [replaced[0], replaced[1]]);
     },
     deleteEntry: (key) => {
-      const deleted = run.values.deleteEntryInPlace(unique() as never, key);
+      const map = mapValueOf(unique());
+      spend(map.entries.length);
+      const deleted = run.values.deleteEntryInPlace(map, key);
       released(deleted === undefined ? [] : [deleted[0], deleted[1]]);
       return deleted !== undefined;
     },

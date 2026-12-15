@@ -121,11 +121,20 @@ export class Resident {
    */
   feed(input: Input, at: bigint, replay?: Replay): void {
     if (this.inputs.length === 0) {
-      this.startedAt = at;
+      this.beginSegment(at);
       this.replay = replay;
     }
     this.inputs.push(input);
     input(this.run);
+  }
+
+  /**
+   * Starts a segment at `at`: its clock reads `at` all segment long, and its run's fuel is whole
+   * again (§14), so a segment run again reads and spends what its first run did.
+   */
+  beginSegment(at: bigint): void {
+    this.startedAt = at;
+    this.run.fuel.refill();
   }
 
   /** Starts a segment at `at` firing its timers due by then, if any are; whether any were. */

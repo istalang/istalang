@@ -4,6 +4,9 @@
  * and never split one; the runtime holds it as a JavaScript string, whose iterator gives code
  * points. Its cursor steps by UTF-16 offset instead (`_characterAt`), so each step reads one code
  * point where it starts.
+ *
+ * Counting code points walks the whole string, so what does spends fuel by its UTF-16 units first
+ * (runtime/natives/spending.ts, §14 *Budgets*).
  */
 
 import { knownTypeKey, type NativeKeys } from '../../definition/keys/native-keys.ts';
@@ -18,6 +21,7 @@ import {
 } from '../../foundation/text/code-points.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import { checkedIndex } from '../../runtime/natives/indexing.ts';
+import { spending } from '../../runtime/natives/spending.ts';
 import { selectionOf } from '../positions.ts';
 import { rangeOf } from '../ranges.ts';
 import { int, text } from '../values/arguments.ts';
@@ -26,14 +30,16 @@ const range = knownTypeKey(wellKnown.range);
 const what = 'a string';
 
 export const stringNatives = (keys: NativeKeys): Natives<NativeContext> => ({
-  [keys.of('length', 'String')]: ([s]) => BigInt(codePointCount(text(s))),
-  [keys.of('includes', 'String', 'String')]: ([s, search]) => text(s).includes(text(search)),
-  [keys.of(operatorFunctions.index, 'String', 'Int')]: ([s, index]) => {
-    const whole = text(s);
+  [keys.of('length', 'String')]: ([s], context) =>
+    BigInt(codePointCount(spending(context, text(s)))),
+  [keys.of('includes', 'String', 'String')]: ([s, search], context) =>
+    spending(context, text(s)).includes(text(search)),
+  [keys.of(operatorFunctions.index, 'String', 'Int')]: ([s, index], context) => {
+    const whole = spending(context, text(s));
     return codePointAtPosition(whole, checkedIndex(int(index), codePointCount(whole), what));
   },
   [keys.of(operatorFunctions.index, 'String', range)]: ([s, span], context) => {
-    const whole = text(s);
+    const whole = spending(context, text(s));
     const selection = selectionOf(rangeOf(context, span), codePointCount(whole));
     return selection.kind === 'span'
       ? codePointSlice(whole, selection.start, selection.end)

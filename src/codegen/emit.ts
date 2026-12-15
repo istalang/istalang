@@ -36,7 +36,15 @@ import { type LineFrame, lineFrameOf, type ProgramDebug, sourcesOf } from './pro
 const helpers = [
   [
     'rt',
-    ['equal', 'contextConstant', 'makeContextConstant', 'callValue', 'start', 'unreachableHere'],
+    [
+      'equal',
+      'contextConstant',
+      'makeContextConstant',
+      'callValue',
+      'start',
+      'unreachableHere',
+      'fuel',
+    ],
   ],
   [
     'rt.closureCalls',

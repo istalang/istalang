@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-12-02
+last_updated: 2026-12-15
 tags: [reuse, stdlib, natives, ranges, positions, time, decimal]
 ---
 
@@ -19,6 +19,7 @@ tags: [reuse, stdlib, natives, ranges, positions, time, decimal]
 - list every std module's source by name, or name a std module → `stdModuleSources`, `StdModuleName` (`src/stdlib/std-sources.ts`)
 - get the combined std natives table or the list of std module records → `stdNatives` (`src/stdlib/natives.ts`), `stdModules` (`src/stdlib/std-modules.ts`)
 - type a native function/table by the capabilities it uses, or throw a language panic → `Native`, `Natives`, `NativeContext` (`src/runtime/natives/index.ts`), `Panic` (`src/runtime/natives/panic.ts`)
+- spend a step's fuel for a native's own work, a unit per element it walks or makes, before walking → `NativeContext.spend` (`src/runtime/natives/index.ts`), `spending` (`src/runtime/natives/spending.ts`); never a native left walking free (§14, *Budgets*)
 - request futures, weak refs, resources, instances, the random source, the log, contexts, testing or the JSON written in a native's context → `WithFutures`, `WithWeakSide`, `WithResources`, `WithRandom`, `WithLogs`, `WithEncodings` (`src/runtime/natives/run-capabilities.ts`), `WithInstances`, `WithContexts`, `WithTesting` (`src/runtime/natives/instance-capabilities.ts`)
 - register a resolver on a future, resolve one, make a `Resolver.of` or `Resolver.at` one, give one an `onCancel` callback, or use a slot → write it in Istalang over the prelude's futures, resolvers and `Slot<T>` (`src/stdlib/prelude/prelude.ista`), whose natives are the run's own primitives (`src/stdlib/prelude/run-natives.ts` over `src/runtime/run/run-primitives.ts`); no native capability waits
 - reach a live run's contexts (open a runtime, call into a context, serve its jobs) in a native's context → `WithContexts`, `NativeContexts` (`src/runtime/natives/instance-capabilities.ts`)

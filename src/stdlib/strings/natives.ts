@@ -12,6 +12,10 @@
  * so a segment re-run on a newer Node may map a newly assigned code point differently. A string
  * longer than JavaScript can hold is a limit the program ran into, so building one panics (§12),
  * as the run makes every such limit do (runtime/natives/panic.ts `panicOf`).
+ *
+ * Each native spends fuel by the UTF-16 units it walks before walking them (§14, *Budgets*): the
+ * whole string where it counts code points or maps every one, from the offset to the match where it
+ * searches.
  */
 
 import { knownTypeKey, type NativeKeys } from '../../definition/keys/native-keys.ts';
@@ -23,6 +27,7 @@ import {
   utf16Offset,
 } from '../../foundation/text/code-points.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
+import { spending } from '../../runtime/natives/spending.ts';
 import { sliceBounds } from '../positions.ts';
 import { arrayOf, int, optionalInt, text } from '../values/arguments.ts';
 
@@ -40,26 +45,33 @@ function graphemeSegmenter(): Intl.Segmenter {
 
 export const stringsNatives = (keys: NativeKeys): Natives<NativeContext> => ({
   ...stringNatives(keys),
-  [keys.of('indexOf', 'String', 'String', 'Int')]: ([s, search, from]) => {
-    const whole = text(s);
+  [keys.of('indexOf', 'String', 'String', 'Int')]: ([s, search, from], context) => {
+    const whole = spending(context, text(s));
     const found = whole.indexOf(text(search), utf16Offset(whole, Number(int(from))));
     return found < 0 ? -1n : BigInt(codePointPositions(whole)(found));
   },
   [keys.of('slice', 'String', 'Int', optionalIntKey)]: ([s, start, end], context) => {
-    const whole = text(s);
+    const whole = spending(context, text(s));
     const bounds = sliceBounds(codePointCount(whole), int(start), optionalInt(context, end));
     return codePointSlice(whole, bounds.start, bounds.end);
   },
-  [keys.of('trim', 'String')]: ([s]) => text(s).trim(),
-  [keys.of('trimStart', 'String')]: ([s]) => text(s).trimStart(),
-  [keys.of('trimEnd', 'String')]: ([s]) => text(s).trimEnd(),
-  [keys.of('toUpperCase', 'String')]: ([s]) => text(s).toUpperCase(),
-  [keys.of('toLowerCase', 'String')]: ([s]) => text(s).toLowerCase(),
-  [keys.of('graphemes', 'String')]: ([s]) =>
-    arrayOf([...graphemeSegmenter().segment(text(s))].map(({ segment }) => segment)),
+  [keys.of('trim', 'String')]: ([s], context) => spending(context, text(s)).trim(),
+  [keys.of('trimStart', 'String')]: ([s], context) => spending(context, text(s)).trimStart(),
+  [keys.of('trimEnd', 'String')]: ([s], context) => spending(context, text(s)).trimEnd(),
+  [keys.of('toUpperCase', 'String')]: ([s], context) => spending(context, text(s)).toUpperCase(),
+  [keys.of('toLowerCase', 'String')]: ([s], context) => spending(context, text(s)).toLowerCase(),
+  [keys.of('graphemes', 'String')]: ([s], context) =>
+    arrayOf(
+      [...graphemeSegmenter().segment(spending(context, text(s)))].map(({ segment }) => segment),
+    ),
   [keys.of('utf16Length', 'String')]: ([s]) => BigInt(text(s).length),
-  [keys.of('_find', 'String', 'String', 'Int')]: ([s, search, offset]) =>
-    BigInt(text(s).indexOf(text(search), Number(int(offset)))),
-  [keys.of('_between', 'String', 'Int', 'Int')]: ([s, start, end]) =>
-    text(s).slice(Number(int(start)), Number(int(end))),
+  [keys.of('_find', 'String', 'String', 'Int')]: ([s, search, offset], context) => {
+    const whole = text(s);
+    const start = Number(int(offset));
+    const found = whole.indexOf(text(search), start);
+    context.spend((found < 0 ? whole.length : found + text(search).length) - start);
+    return BigInt(found);
+  },
+  [keys.of('_between', 'String', 'Int', 'Int')]: ([s, start, end], context) =>
+    spending(context, text(s).slice(Number(int(start)), Number(int(end)))),
 });
