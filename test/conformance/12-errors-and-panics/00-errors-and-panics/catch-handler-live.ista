@@ -1,0 +1,9 @@
+#@ outcome: 4
+#@ spec: §9.1
+# A `try`/`catch` over a simple work runs a live handler in live code (§12, §9.1): the handler is
+# of the code's kind, the work simple (B241).
+
+fn parsed(text: String) -> Result<Int, String>: Err(text)
+live fn fallback(error: String) -> Int: error.length()
+
+live async fn main() -> Int: try { parsed("four") } catch fn(e): fallback(e)

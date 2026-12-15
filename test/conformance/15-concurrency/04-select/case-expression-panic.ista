@@ -1,0 +1,14 @@
+#@ panic: no second case
+# A panic while a `select` evaluates its cases (§15.4, §12) panics the instance like any bug: the
+# cases evaluated before it never get to wait.
+
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
+
+ista fn second() -> Future<Unit, Ista>: panic("no second case")
+
+live async fn main(): await runtime.run(runtime.id()) _main()
+ista async fn _main():
+  await select:
+    case time.delay(1ms): ()
+    case second(): ()
