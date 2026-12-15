@@ -9,9 +9,10 @@
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
+import { ownModules } from '../../../program/program.test-kit.ts';
 import { checkedApart, reported } from '../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { answered, checkedRevision, everyModule } from '../../revisions.test-kit.ts';
+import { answered, checkedRevision } from '../../revisions.test-kit.ts';
 import {
   codes,
   decidedCondition,
@@ -375,7 +376,7 @@ describe('an edit of an enum another module reads a variant fact of', () => {
       { 'main.ista': header + main, lib: library.replace(before, after) },
       first,
     );
-    const previous = checkedRevision(first, everyModule);
+    const previous = checkedRevision(first, ownModules);
     const incremental = answered(checkedApart(second, { previous }));
     expect(incremental).toEqual(answered(checkedApart(second)));
     const seen = [...incremental.diagnostics.values()].flat().map(({ code }) => code);

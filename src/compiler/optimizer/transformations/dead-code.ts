@@ -10,12 +10,12 @@
  *   disposable is reached from is let go of unseen.
  */
 
-import { effectOf, isPure } from '../../definition/instructions/effects.ts';
-import { type Instruction, operandsOf } from '../../definition/instructions/instruction.ts';
-import type { Register } from '../../definition/operands.ts';
-import { editedCode } from '../../definition/tables/code-edits.ts';
-import type { CodeFunction } from '../../definition/tables/functions.ts';
-import type { EntryFacts } from './entry-facts.ts';
+import { effectOf, isPure } from '../../../definition/instructions/effects.ts';
+import { type Instruction, operandsOf } from '../../../definition/instructions/instruction.ts';
+import type { Register } from '../../../definition/operands.ts';
+import { editedCode } from '../../../definition/tables/code-edits.ts';
+import type { CodeFunction } from '../../../definition/tables/functions.ts';
+import type { EntryFacts } from '../entry-facts.ts';
 import { withoutReleases } from './releases.ts';
 
 /** `code` less each instruction whose value nothing uses (the banner). */

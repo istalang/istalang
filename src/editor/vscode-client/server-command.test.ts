@@ -52,7 +52,7 @@ describe('the language server the extension starts', () => {
   });
 
   it('starts a server that answers and ends as the protocol says', async () => {
-    const { command, args = [], options } = serverExecutable(builtCli, tempProject({}));
+    const { command, args = [], options } = serverExecutable(builtCli(), tempProject({}));
     const { client, exited } = clientOf(spawn(command, args, options));
     const { capabilities } = await client.sendRequest(InitializeRequest.type, initializeParams);
     expect(capabilities.documentSymbolProvider).toBe(true);

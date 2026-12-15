@@ -14,7 +14,7 @@ import type { LiveProgram, LiveStart } from './program.ts';
 
 /** The module `text` written into a folder under `dist/`, removed after the file's tests, and loaded. */
 export async function builtProgram(text: string): Promise<LiveProgram> {
-  const folder = mkdtempSync(fileURLToPath(new URL('bench-', distRoot)));
+  const folder = mkdtempSync(fileURLToPath(new URL('bench-', distRoot())));
   afterAll(() => {
     rmSync(folder, { recursive: true, force: true });
   });

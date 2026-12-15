@@ -201,9 +201,10 @@ Speed fixes (P1b):
 - **Lazy std check:** the test kits stop checking the whole std per worker; std answers are
   computed as programs ask for them. Std correctness stays covered by `test:std` and the sweep.
   One std-check mode for every kit, which the batched primitive uses too.
-- **Optimized std reuse:** the optimizer's result for a kept std entry is cached in the
-  kept-entries numbering and reused across programs. A property asserts that renumbering commutes
-  with optimizing.
+- **Optimized entries shared across programs:** an entry is optimized once per content per
+  process (`compiler/optimizer/shared-entries.ts`), keyed by its code and the types it reaches in a
+  canonical first-met numbering, std or not. A property asserts that optimizing commutes with
+  renumbering.
 - **dist built only for the tests that need it:** the build-before-tests setup is scoped to the
   dist-dependent tests (CLI, exports, built-program kits, examples, benchmarks), or skipped when
   `dist/` is newer than every source. The CLI end-to-end test still runs current code.

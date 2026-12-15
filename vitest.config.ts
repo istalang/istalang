@@ -3,28 +3,35 @@
  * tests and inputs live under test/. The include globs encode that layout; a test file outside
  * them never runs.
  *
- * Two projects split the suite for iterating. A sweep (`*.sweep.test.ts`) runs a check over the
- * whole corpus, every program, document or name, and costs seconds. `quick` is what compiler work
- * iterates on: every test but the editor's and the sweeps outside the compiler, which `slow` runs.
+ * Two projects split the suite for iterating, by a file's name. `quick` is what work iterates on:
+ * every test running in-process on its own inputs. `slow` runs the rest, each costing seconds:
+ *
+ * - a sweep (`*.sweep.test.ts`), a check over the whole corpus, every program, document or name;
+ * - slow-tier work (`*.slow.test.ts`): the build run as users run it, Git
+ *   repositories on disk, a whole example app;
+ * - the editor's tests.
+ *
  * A run of every project (`npm run test:full`, `verify`) runs both.
  *
  * `quick` runs its files unisolated: the files a worker runs share one module graph, so they parse
- * and check the std modules once (`stdProgramOf`, `checkedAfterStd`) and the compiler stays JIT-warm,
- * which roughly halves the project's CPU time. Module state is therefore shared across files: a
- * test keeps nothing but what it derives from its inputs, nothing that hangs on which files ran
- * before. A sweep too long for one file runs in slices side by side (test/slices.ts).
+ * the std modules once (`stdProgramOf`) and the compiler stays JIT-warm, which roughly halves the
+ * project's CPU time. Module state is therefore shared across files: a test keeps nothing but what
+ * it derives from its inputs, nothing that hangs on which files ran before. A sweep too long for
+ * one file runs in slices side by side (test/slices.ts).
  *
  * A test's limit, longer than vitest's 5 s since suites of several worktrees run side by side,
- * and the slow tier's, are in test/timeouts.ts; test/limit-reporter.ts warns of a test or hook
+ * and the long one, are in test/timeouts.ts; test/limit-reporter.ts warns of a test or hook
  * nearing its limit.
  *
  * `.ista` imports become their text through the same plugin the build uses, so tests see what the
- * package embeds. The package is built before the tests run, so the CLI's end-to-end test always
- * runs the current code.
+ * package embeds. `slow` builds the package before its tests run, so what runs the build always runs
+ * the current code; `quick` builds nothing, and a quick test asking for the build fails, naming the
+ * tier it belongs to (test/built-modules.test-kit.ts).
  *
  * What a test or a benchmark imports from the build (`dist/`) Node loads itself, as an app does,
  * not the module runner, whose export getters cost a call across modules more than the call:
- * editor/language-service/edit.bench.ts times the code that ships.
+ * editor/language-service/edit.bench.ts times the code that ships. Benchmarks time the build, so
+ * they are `slow`'s.
  */
 
 import { configDefaults, defineConfig } from 'vitest/config';
@@ -41,22 +48,21 @@ const tests = [
 
 /**
  * FormBuilder's schema type tests are checked by tsc, never run: `form-spec.test.ts` holds forms
- * that must type-check or fail to (test/examples.test.ts).
+ * that must type-check or fail to (test/examples.slow.test.ts).
  */
 const typeTests = ['examples/FormBuilder/form-builder/schema/**'];
 
-/** What `slow` runs and `quick` leaves out. */
+const anyTest = /\*\.test\.ts$/u;
+
+/** What `slow` runs and `quick` leaves out (the banner). */
 const slowTests = [
   'src/editor/**/*.test.ts',
-  'src/!(compiler)/**/*.sweep.test.ts',
-  'test/**/*.sweep.test.ts',
-  'scripts/**/*.sweep.test.ts',
+  ...tests.map((pattern) => pattern.replace(anyTest, '*.{sweep,slow}.test.ts')),
 ];
 
 export default defineConfig({
   plugins: [istaTextPlugin()],
   test: {
-    globalSetup: ['scripts/build-before-tests.ts', 'test/updating-setup.ts'],
     server: { deps: { external: [/\/dist\//u] } },
     testTimeout,
     reporters: ['default', new LimitReporter()],
@@ -65,18 +71,20 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'quick',
+          // Each project hands its workers whether the run updates what tests record (-u).
+          globalSetup: ['test/updating-setup.ts'],
           isolate: false,
           include: tests,
           exclude: [...configDefaults.exclude, ...slowTests, ...typeTests],
+          benchmark: { include: [] },
         },
       },
       {
         extends: true,
         test: {
           name: 'slow',
+          globalSetup: ['scripts/build-before-tests.ts', 'test/updating-setup.ts'],
           include: slowTests,
-          // Benchmarks are quick's, so each runs once.
-          benchmark: { include: [] },
         },
       },
     ],

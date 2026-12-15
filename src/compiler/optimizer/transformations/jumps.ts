@@ -11,10 +11,10 @@
  *   then needs no block to leave: 0.5% of the supplier form's release code, measured.
  */
 
-import { instruction as instructionSchema } from '../../definition/instructions/instruction.ts';
-import { renumbered } from '../../definition/references.ts';
-import { editedCode } from '../../definition/tables/code-edits.ts';
-import type { CodeFunction } from '../../definition/tables/functions.ts';
+import { instruction as instructionSchema } from '../../../definition/instructions/instruction.ts';
+import { renumbered } from '../../../definition/references.ts';
+import { editedCode } from '../../../definition/tables/code-edits.ts';
+import type { CodeFunction } from '../../../definition/tables/functions.ts';
 
 /** `code` with its jumps threaded and those to the next instruction deleted. */
 export function withThreadedJumps(code: CodeFunction): CodeFunction {

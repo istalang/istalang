@@ -4,7 +4,7 @@
  * an editor or `ista check` there diagnoses it, reports what its markers name, as it does batched
  * with its chapter (conformance/harness/chapter.ts), so batching a case never changes what it shows.
  *
- * The project is checked whole once, which is slow-tier work.
+ * The project is checked whole once, which is long-limit work.
  */
 
 import { beforeAll, describe, expect, it } from 'vitest';

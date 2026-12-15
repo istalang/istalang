@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
-import { checkedAfterStd, diagnosedAt } from '../../../../compile.test-kit.ts';
+import { diagnosedAt } from '../../../../compile.test-kit.ts';
 import { reported } from '../../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 
@@ -51,7 +51,6 @@ describe('a hint toward `T: C` for `T: any(C)`', () => {
     const program = stdProgramOf({
       'main.ista': `${traits}\nfn f<T: any(Shown & Sized)>(t: T) -> Int: 0\n`,
     });
-    checkedAfterStd(program);
     const { diagnostics } = diagnosedAt(program, 'main.ista');
     expect(diagnostics.map((each) => traitsForAny.argumentsOf(each))).toEqual([
       ['T', 'any(Shown & Sized)', 'Shown & Sized'],

@@ -7,8 +7,9 @@
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
+import { ownModules } from '../../../program/program.test-kit.ts';
 import { checkedApart } from '../../check.test-kit.ts';
-import { answered, checkedRevision, everyModule } from '../../revisions.test-kit.ts';
+import { answered, checkedRevision } from '../../revisions.test-kit.ts';
 
 const header = "import E, L, Box, Pt, Num from '/pkg/lib'\n";
 
@@ -74,7 +75,7 @@ describe('an edit of what a match reads in another module', () => {
       { 'main.ista': header + main, lib: library.replace(before, after) },
       first,
     );
-    const previous = checkedRevision(first, everyModule);
+    const previous = checkedRevision(first, ownModules);
     const incremental = answered(checkedApart(second, { previous }));
     expect(incremental).toEqual(answered(checkedApart(second)));
     const seen = [...incremental.diagnostics.values()].flat().map(({ code }) => code);

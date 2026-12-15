@@ -61,7 +61,8 @@ interface Reference<Kind> {
   readonly id: number;
 }
 
-const tableKinds: readonly ReferenceKind[] = [
+/** Every kind of table a Definition refers into. */
+export const tableKinds: readonly ReferenceKind[] = [
   'function',
   'type',
   'constant',

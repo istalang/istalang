@@ -5,7 +5,7 @@
  */
 
 import { stdProgramOf } from '../../../compiler/binder/bind.test-kit.ts';
-import { checkedAfterStd } from '../../../compiler/compile.test-kit.ts';
+
 import { type ModuleId, projectPathOf, stdNameOf } from '../../../compiler/program/module-ids.ts';
 import { programModule } from '../../../compiler/program/modules.ts';
 import { idOf } from '../../../compiler/program/program.test-kit.ts';
@@ -17,12 +17,10 @@ import { spanOfUse } from './declarations.ts';
 import { type NameEdit, renameEdits } from './rename.ts';
 
 /**
- * A program of `files`, keyed by import path, and its names, the `nth` written as `text` in `key`;
- * its checker is made after the std modules' (`checkedAfterStd`).
+ * A program of `files`, keyed by import path, and its names, the `nth` written as `text` in `key`.
  */
 export function navigable(files: Readonly<Record<string, string>>) {
   const program = stdProgramOf(files);
-  checkedAfterStd(program);
   const named = (key: string, text: string, nth = 0): NamePlace => {
     const module = idOf(key);
     const { tree } = programModule(program, module);
