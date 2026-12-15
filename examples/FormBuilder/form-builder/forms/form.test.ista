@@ -8,9 +8,9 @@ import Form from './form'
 import List from './list'
 import Dynamic, Field, Group, Hidden, Local, Variant from './model'
 import Place, View from './place'
-import RepeatView from './repeat-views'
+import Recompute, RepeatView from './repeat-views'
 import CaseView, VariantView from './variant-views'
-import Choice, FieldView, LayoutView, Options, Recompute from './views'
+import Choice, FieldView, LayoutView, Options from './views'
 import (
   FieldWidget, FormEvent, LayoutWidget, Node, RepeatWidget
   ValueKind, VariantWidget
