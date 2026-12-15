@@ -1,11 +1,14 @@
 /**
  * A range's values: what it counts and what it reaches agree with stepping from its start, as
- * Python's `range` does, and a step longer than 1 needs a start.
+ * Python's `range` does, and a step longer than 1 needs a start; and the range a host is given
+ * holds its written bounds.
  */
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { compiledEncoded } from '../compiler/compile.test-kit.ts';
 import { Panic } from '../runtime/natives/panic.ts';
+import { startToEnd, testRuntime } from '../runtime/runtime.test-kit.ts';
 import { bounded, countOf, reaches } from './ranges.ts';
 
 const ints = fc.bigInt({ min: -40n, max: 40n });
@@ -72,4 +75,26 @@ describe('a range', () => {
       reaches({ start: undefined, end: { kind: 'Exclusive', value: 5n }, step: 2n }, 1n),
     ).toThrow(Panic);
   });
+});
+
+it('crosses to the host as its written bounds, and comes back the same range', async () => {
+  const program = compiledEncoded(
+    [
+      "import * as runtime from '/std/runtime'",
+      'extern fn echo(value: Range) -> Range',
+      'const throughLast = 0..=-1',
+      'live async fn main() -> Bool: await runtime.run(runtime.id()) _main()',
+      'ista async fn _main() -> Bool: echo(throughLast) == throughLast',
+    ].join('\n'),
+  );
+  const seen: unknown[] = [];
+  const externs = {
+    '/pkg/main.echo(/std/prelude.Range)': (range: unknown) => {
+      seen.push(range);
+      return range;
+    },
+  };
+  const ended = await startToEnd(testRuntime({ externs }), program, { instance: 'p' });
+  expect(ended).toMatchObject({ kind: 'finished', outcome: 'true' });
+  expect(seen).toEqual([{ start: 0n, end: { _type: 'Inclusive', value: -1n }, step: 1n }]);
 });

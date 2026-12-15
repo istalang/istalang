@@ -2,6 +2,4 @@
 # A quorum of more than the futures given panics in live code too (§19.2 `futures`).
 import * as futures from '/std/futures'
 
-fn same<T>(got: T, expected: T) -> Bool: got == expected
-
-live async fn main() -> Bool: same(await futures.quorum<Int, String, Live>(1, []), Ok([]))
+live async fn main(): _ = await futures.quorum<Int, String, Live>(1, [])

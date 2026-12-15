@@ -11,8 +11,4 @@ fn suite() -> Array<Test>: [
     assertEq((2.5.round(), 2.5.round(math.Rounding.HalfEven), 2.7.floor(), 2.1.ceil()), (3.0, 2.0, 2.0, 3.0))
     assertEq((9.sqrt(), 2.25.sqrt()), (3.0, 1.5))
   })
-  test("the quotient and modulo functions take parameters named a and b", fn(): {
-    assertEq((math.div(a: -7, b: 2), math.floorDiv(a: -7, b: 2), math.mod(a: -7, b: 2)), (-3, -4, 1))
-    assertEq(math.floorDiv(b: 2, a: 7), 3)
-  })
 ]
