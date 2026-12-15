@@ -280,3 +280,32 @@ All five open must-fix items are fixed:
 
 The five debts from the first re-review are paid too. `c6664b847`, which gives each run its own copy of the
 host module, is a contained test-isolation fix; nothing to flag.
+
+## Re-review 3 (eb80c5327..ec6a97f56: P10, validation fix)
+
+```
+VERDICT: approve
+```
+
+This is a second opinion; validate before acting.
+
+- **bpms-app on the new constructs (P10).** Code falls, and nothing duplicates.
+  - The extern wrappers `_stage`/`_send` collapse into externs with defaults.
+  - The `query`/`eq` overload pairs collapse into one `Table<R> | Linked<R>` receiver.
+  - The two `run` overloads collapse into one defaulted `check`.
+  - The balance read-modify-write, written twice, now has one home (`changeLeft`, with `_leftOf` shared with
+    the lookup), and a test drives both of its callers.
+- **FormBuilder `Expr<T: Encodable> = T | Thunk<T>`.** One home for "a constant or a computed prop"
+  (`toValue`/`toFn`), replacing `Label`'s String-only case.
+  - The `Encodable` bound is what makes the match decidable, and it is stated.
+  - The props that stay `Thunk` are defensible: `when`, `value`, `schema` and `rule` only make sense computed.
+  - The constant overloads of `checks.min`/`max` are a quarantined workaround with their reason inline, and
+    they are filed as a debt.
+  - On that debt's wording: under `T: Encodable`, a closure can't be `T`, so the gap is that inference doesn't
+    use the bound to rule out a member. It is not that inference "takes the closure". Whoever fixes it should
+    look there.
+- **Release size.** The limit rises by 6 KB raw for the per-prop test. That is an accepted trade, recorded in
+  the test's banner.
+- **`validation/parts/built.ts` (`d50974d08`).** A shared entry's source union is read per instance where its
+  type is a slot as well as its placement. The rule is general, its banner gives the reason, and a test was
+  added.
