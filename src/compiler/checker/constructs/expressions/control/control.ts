@@ -34,13 +34,11 @@ export function checkIf(context: BodyContext, node: If, expected: Type | undefin
     if (elseBody !== undefined) {
       context.decisions.decide(elseBody, false);
     }
+  } else if (elseBody === undefined) {
+    // Where every condition fails, nothing runs.
+    branches.passBy(failing);
   } else {
-    // Where every condition fails, the `else` runs, or nothing does.
-    if (elseBody === undefined) {
-      branches.passBy(failing);
-    } else {
-      branches.add(elseBody, failing);
-    }
+    branches.add(elseBody, failing);
   }
   branches.join();
   if (elseBody !== undefined) {
