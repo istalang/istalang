@@ -1,0 +1,15 @@
+#@ spec: §18
+# A getter is a call to every rule of calls (§5.2): one giving a handle is a suite's effect (§18).
+
+import Suite, Test, test from '/std/testing'
+
+shared struct Lease:
+  n: Int
+fn get lease(self: Int) -> Lease: new Lease{n: self}
+ista async fn passes(): ()
+
+@Suite{"s"}
+fn tests() -> Array<Test>:
+  _ = 1.lease
+  #~^ 5951 `1.lease`
+  [test("a", passes)]

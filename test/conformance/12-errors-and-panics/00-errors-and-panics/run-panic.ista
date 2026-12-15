@@ -1,5 +1,6 @@
 #@ panic: Division by zero.
-# A bug panics the instance (§12); the trace names where each frame stood.
+# A bug panics the instance (§12), and the panic's trace names where its frame stood: the golden
+# records it, which a suite's `expectPanic` can't read (bugs-panic.test.ista states which bugs panic).
 
 import * as runtime from '/std/runtime'
 

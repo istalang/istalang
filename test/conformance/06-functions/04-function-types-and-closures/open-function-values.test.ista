@@ -1,0 +1,30 @@
+#@ spec: §8.1
+# A function named as a value (§6.4, §8.1) runs as the function its settled parameters chose,
+# instantiated as the scope solved it; a generic variant named for a generic call takes the
+# parameter types the call gives; and a function with a default named where a pack is expected fills
+# the pack with every parameter, its defaults left out only where other arguments settle the pack.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn pairWith<A, B>(a: A, f: fn(A) -> B, g: fn(B) -> Int) -> Int: g(f(a))
+fn unwrapped(r: Result<Int, String>) -> Int:
+  match r:
+    case Ok(value): value
+    case Err(error): error.length()
+
+enum Wrap<T> { Item(value: T?) }
+fn wrappedByAGenericCall() -> Int:
+  match [1].map(Wrap.Item)[0]:
+    case Wrap.Item(value): value ?? 0
+
+fn dflt(a: Int, b: Int = 3) -> Int: a + b
+fn apply<...A, R>(f: fn(...A) -> R, ...args: A) -> R: f(...args)
+fn packOf<...A, R, M: Persistence = Never>(f: Fn<A, R, M>) -> Int: 0
+
+@Suite{"open function values"}
+fn suite() -> Array<Test>: [
+  test("runs as the function its settled parameters chose", fn(): assertEq(pairWith(42, Result.Ok, unwrapped), 42))
+  test("a generic variant takes the parameter types the call gives", fn(): assertEq(wrappedByAGenericCall(), 1))
+  test("a function with a default fills a pack with every parameter", fn(): assertEq(apply(dflt, 1, 2) + packOf(dflt), 3))
+  test("its defaults are left out where other arguments settle the pack first", fn(): assertEq(apply(dflt, 1), 4))
+]

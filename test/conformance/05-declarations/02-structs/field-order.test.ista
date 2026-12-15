@@ -1,0 +1,21 @@
+#@ spec: §17.4
+#@ spec: §19.3
+# Every struct lays its fields out in name order (§5.2), which no reader of its value sees: JSON is
+# read into a struct field by field in name order, reporting the first mismatch (§17.4), and a range
+# is built by its fields, whatever order they are laid out in (§19.3).
+
+import * as json from '/std/json'
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Late { b: Int, a: Int }
+
+fn firstMismatch() -> String:
+  match json.parse<Late>("{}"):
+    case Ok(value): "parsed"
+    case Err(error): error.message
+
+@Suite{"field order"}
+fn suite() -> Array<Test>: [
+  test("JSON is read in name order, reporting the first mismatch", fn(): assertEq(firstMismatch(), "$.a: missing"))
+  test("a range is built by its fields", fn(): assertEq([for i in 1..7 by 2: i], [1, 3, 5]))
+]

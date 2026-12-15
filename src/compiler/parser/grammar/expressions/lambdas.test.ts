@@ -1,12 +1,11 @@
 /**
- * Lambdas (§6.4) and parameter lists: every lambda form, defaults, rest and reference parameters,
- * and a body that ends at the next `,` or `)`.
+ * The trees lambdas (§6.4) and parameter lists parse to: every lambda form, defaults, rest and
+ * reference parameters, and a body that ends at the next `,` or `)`. What a malformed one reports is
+ * a conformance test (test/conformance/06-functions/04-function-types-and-closures/).
  */
 
 import { describe, expect, it } from 'vitest';
-import { reportedOnce } from '../../../../foundation/diagnostics/diagnostic.test-kit.ts';
-import { parserDiagnostics } from '../../diagnostics.ts';
-import { dumpClean, int, reported } from '../../parse.test-kit.ts';
+import { dumpClean, int } from '../../parse.test-kit.ts';
 
 const param = (name: string, type = '_', value = '_') => `(Parameter _ ${name} _ ${type} ${value})`;
 
@@ -46,17 +45,6 @@ describe('lambda forms', () => {
     );
     expect(dumpClean('expression', 'xs.filter(fn a: a > 0)')).toBe(
       `(Call (MemberAccess xs filter) [(Lambda _ [${param('a')}] _ (Binary a > 0))])`,
-    );
-  });
-
-  it.each([
-    ['fn: 5', ':'],
-    ['fn(x) x', 'x'],
-    ['async (x): x', '('],
-    ['fn(+): x', '+'],
-  ])('reports the malformed lambda %j once', (text, spanText) => {
-    expect(reported('expression', text)).toEqual(
-      reportedOnce(parserDiagnostics.expected.code, spanText),
     );
   });
 });

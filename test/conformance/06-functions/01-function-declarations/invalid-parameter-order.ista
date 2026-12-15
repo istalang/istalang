@@ -1,0 +1,13 @@
+# Parameter order (§6.1): defaults and an array rest may come before a callback; a value after a
+# default needs one (5113) and a value after a rest is refused (5115); two overloads a trailing
+# lambda tells apart from no other clash (5105).
+
+fn defaultsBeforeACallback(a: Int = 1, cb: fn()): cb()
+fn restBeforeACallback(level: Int, ...parts: Array<Int>, done: fn()): done()
+fn valueAfterADefault(a: Int = 1, b: Int): _ = b
+#~^ 5113 `b`
+fn valueAfterARest(...xs: Array<Int>, b: Int): _ = b
+#~^ 5115 `xs`
+fn clash(x: Int = 0, cb: fn()): cb()
+fn clash(cb: fn()): cb()
+#~^ 5105 `clash`

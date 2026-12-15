@@ -1,0 +1,18 @@
+# A `Never` lower bound bounds no member parameter (§8.1), however it is given: an `Array<Never>`
+# argument leaves a member parameter to its other bounds or its default, and one nothing else
+# bounds is asked for (5100), never refused as a member (5131).
+
+type Status = "a" | "b"
+fn nothing() -> Array<Never>: []
+
+fn statuses<S in Status>(xs: Array<S>) -> Int: 1
+fn givenNever(ys: Array<Never>) -> Int: statuses(ys)
+#~^ 5100 `statuses(ys)`
+fn madeNever() -> Int: statuses(nothing())
+#~^ 5100 `statuses(nothing())`
+
+fn statusesAnd<S in Status>(xs: Array<S>, y: S) -> Int: 1
+fn otherBound() -> Int: statusesAnd(nothing(), "b")
+
+fn statusesDefault<S in Status = "a">(xs: Array<S>) -> Int: 1
+fn byDefault() -> Int: statusesDefault(nothing())

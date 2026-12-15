@@ -312,3 +312,18 @@ fn suite() -> Array<Test>: [
     })
   ])
 ]
+
+fn cubed<T: Powerable<Int>>(x: T) -> T: x ** 3
+
+fn negativeDivided() -> Decimal: decimal.divide(Decimal(1), Decimal(3), -1)
+
+@Suite{"decimal › generic powers and places"}
+fn generic() -> Array<Test>: [
+  test("a Decimal is Powerable<Int>, so generic code raises it", fn(): {
+    assertEq(cubed(Decimal(2)), Decimal(8))
+    assertEq(cubed(d("-1.5")), d("-3.375"))
+  })
+  test("divide panics on a negative count of places", async fn(): {
+    assertEq(await expectPanic(negativeDivided), "A Decimal can't have -1 places after the point.")
+  })
+]

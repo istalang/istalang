@@ -1,0 +1,24 @@
+#@ outcome: [4,2,0,3,1,-1]
+# A loop over a range holds its cursor, not its ints, so waiting mid-loop, committing and resuming
+# (§14) goes on from the next step: over an inclusive range stepping down, and over an open end
+# counting down until the loop breaks (§19.3). A range kept across the waits keeps its written
+# bounds. The crash-every-await mode resumes each wait from a snapshot.
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
+
+const throughLast = 0..=-1
+
+live async fn main() -> Array<Int>:
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> Array<Int>:
+  const saved = throughLast
+  let items: Array<Int> = []
+  for n in 4..=0 by -2:
+    if n == 2: await time.delay(10ms)
+    items.push(n)
+  for n in 3.. by -2:
+    if n == 1: await time.delay(10ms)
+    items.push(n)
+    if n == -1: break
+  if saved == throughLast and saved.end == RangeEnd.Inclusive(-1): items else: []

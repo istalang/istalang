@@ -1,0 +1,22 @@
+# A callable struct's receiver (§6.2) is evaluated once, before the arguments, and one taken by `&`
+# is updated.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct State { n: Int }
+fn op_call(self: &State, n: Int): self.n = n
+struct Adder { n: Int }
+fn op_call(self: Adder, n: Int) -> Int: self.n + n
+fn receiver(xs: &Array<Int>) -> Adder: { xs.push(1); Adder{1} }
+fn argument(xs: &Array<Int>) -> Int: { xs.push(2); 2 }
+
+fn receiverOnce() -> Bool:
+  let xs: Array<Int> = []
+  let state = State{0}
+  state(receiver(&xs)(argument(&xs)))
+  state.n == 3 and xs == [1, 2]
+
+@Suite{"callable receivers"}
+fn suite() -> Array<Test>: [
+  test("a receiver is evaluated once, before its arguments, and updated by reference", fn(): assertEq(receiverOnce(), true))
+]

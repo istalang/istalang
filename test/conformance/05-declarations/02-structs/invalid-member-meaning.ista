@@ -1,0 +1,18 @@
+#@ spec: §6.2
+# A name on a receiver means a method only where the method's `self` takes the receiver (§5.2,
+# §6.2): otherwise it is no field to read (5013) and no member to call (5214) (B22). A method taking
+# the receiver read as a value is refused (5504), with no clash with another type's field.
+
+fn noMethodTakesIt(n: Int):
+  const a = n.filter
+  #~^ 5013 `filter`
+  const b = n.filter(fn(m: Int) -> Bool: true)
+  #~^ 5214 `filter`
+
+struct Envelope:
+  filter: fn(Int) -> Bool
+
+fn readAsAValue(h: Envelope, xs: Array<Int>) -> Bool:
+  const f = xs.filter
+  #~^ 5504 `filter`
+  h.filter(1)

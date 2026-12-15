@@ -1,0 +1,45 @@
+# `typeof(…)` (§5.2) names a value a module declares: a parameter, a local, an overloaded or a generic
+# function, a type and a namespace are none (5021); a literal naming no field of the value is no key
+# of it, as an argument it fits no `keyof` (5001), as a type's index it is no key (5161); a field it
+# has none of is unknown (5013); and a constant typed by itself is a cycle (5027).
+
+import * as other from './typeof-lib'
+
+struct Forms { approve: Int, reject: String }
+struct App { forms: Forms, title: String }
+const app = App{forms: Forms{approve: 1, reject: "no"}, title: "leave"}
+fn form(name: keyof(typeof(app.forms))) -> String: name
+fn notAKey() -> String: form("nope")
+#~^ 5001 `"nope"`
+
+fn aParameter(x: Int) -> typeof(x): x
+#~^ 5021 `x`
+fn aLocal() -> Int:
+  const x = 1
+  const y: typeof(x) = x
+  #~^ 5021 `x`
+  y
+fn g(n: Int): ()
+fn g(s: String): ()
+const overloaded: typeof(g) = g
+#~^ 5021 `g`
+fn id<T>(t: T) -> T: t
+const generic: typeof(id) = id<Int>
+#~^ 5021 `id`
+struct S { n: Int }
+fn aType(s: typeof(S)): ()
+#~^ 5021 `S`
+fn aNamespace(x: typeof(other)) -> Int: 1
+#~^ 5021 `other`
+
+struct P { x: Int }
+const p = P{x: 1}
+const q: typeof(p.y) = 1
+#~^ 5013 `y`
+type NoKey = typeof(p)["y"]
+#~^ 5161 `"y"`
+type NoKeyOfAStruct = P["y"]
+#~^ 5161 `"y"`
+
+const a: typeof(a) = 1
+#~^ 5027 `a`

@@ -1,0 +1,72 @@
+# Requirement marks (§9.3): a requirement carries a mark written on its head as a function's is. A
+# requirement of a kind is met by a function of that kind or an unmarked one, and an unmarked
+# requirement by an unmarked function or one of the implementing type's kind, so `Socket`'s
+# `live fn dispose` meets `Disposable`'s unmarked one and a revertible send is disposable. A
+# function generic over its mark meets any, as its instantiation does, and its kind there is that of
+# all it calls through its own conditions: `Phantom<T>`'s unmarked `default` calling `T.default()`
+# doesn't meet `Default` for `Phantom<LiveResource>`.
+
+import Inbox, Revertible from '/std/inbox'
+
+extern live struct Socket
+extern live fn dispose(self: Socket)
+
+trait Producer<K in Persistence> { K fn produce(self: Self) -> Future<Int, K> }
+trait UnmarkedProducer<K in Persistence> { fn produce(self: Self) -> Future<Int, K> }
+#~^ 5609 `Future<Int, K>`
+
+live fn weakSocket(s: Socket) -> WeakRef<Socket>: WeakRef(s)
+ista fn weakRevertible(r: Revertible<Int>) -> WeakRef<Revertible<Int>>: WeakRef(r)
+
+live fn act(self: Socket): ()
+trait Acts { fn act(self: Self) }
+fn via<T: Acts>(x: T): x.act()
+live fn socketActs(s: Socket): via(s)
+trait IstaActs { ista fn act(self: Self) }
+ista fn viaIsta<T: IstaActs>(x: T): x.act()
+live fn socketActsIsta(s: Socket): viaIsta(s)
+#~^ 5101 `viaIsta(s)`
+
+ista fn act(self: Inbox<Int>): ()
+trait LiveActs { live fn act(self: Self) }
+live fn viaLive<T: LiveActs>(x: T): x.act()
+ista fn inboxActsLive(i: Inbox<Int>): viaLive(i)
+#~^ 5101 `viaLive(i)`
+
+trait Runner { fn run(self: Self) -> Int }
+fn runVia<T: Runner>(x: T) -> Int: x.run()
+struct KindGeneric { n: Int }
+K fn run<K in Persistence = Live>(self: KindGeneric) -> Int: 1
+ista fn kindGenericWitness() -> Int: runVia(KindGeneric{n: 1})
+#~^ 5101 `runVia(KindGeneric{n: 1})`
+struct MarkGeneric { n: Int }
+M fn run<M: Persistence = Never>(self: MarkGeneric) -> Int: 1
+ista fn markGenericWitness() -> Int: runVia(MarkGeneric{n: 1})
+struct IstaRun { n: Int }
+ista fn run(self: IstaRun) -> Int: 1
+ista fn istaWitnessForSimple() -> Int: runVia(IstaRun{n: 1})
+#~^ 5101 `runVia(IstaRun{n: 1})`
+struct PlainRun { n: Int }
+fn run(self: PlainRun) -> Int: 1
+ista fn plainWitness() -> Int: runVia(PlainRun{n: 1})
+live fn run(self: Socket) -> Int: 1
+live fn socketRuns(s: Socket) -> Int: runVia(s)
+
+shared struct LiveResource { n: Int }
+live fn dispose(self: LiveResource): ()
+live fn LiveResource.default() -> LiveResource: new LiveResource{n: 42}
+struct Plain { n: Int }
+fn Plain.default() -> Plain: Plain{n: 0}
+struct Phantom<T> { tag: Int }
+fn Phantom.default<T: Default>() -> Phantom<T>:
+  _ = T.default()
+  Phantom<T>{tag: 0}
+trait HasItem { type Item: Default }
+struct LiveItem { n: Int = 0, type Item = Phantom<LiveResource> }
+struct PlainItem { n: Int = 0, type Item = Phantom<Plain> }
+fn trigger<X: HasItem>() -> Int:
+  _ = X.Item.default()
+  0
+ista fn phantomOfLive() -> Int: trigger<LiveItem>()
+#~^ 5101 `trigger<LiveItem>()`
+ista fn phantomOfPlain() -> Int: trigger<PlainItem>()

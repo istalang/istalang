@@ -1,0 +1,5 @@
+# An import names what it imports, then `from` and its path (§13.1): one without `from` is
+# malformed, reported once (2001).
+
+import a
+#~^ 2001 ``  ``

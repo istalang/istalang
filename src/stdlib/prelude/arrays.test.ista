@@ -1,0 +1,219 @@
+# Arrays (§19.3): the methods with JavaScript's names, those taking a function, and their order,
+# boundaries and panics.
+
+import assert, assertEq, expectPanic, group, Suite, Test, test from '/std/testing'
+
+struct Item { name: String, rank: Int }
+
+fn byRank(left: Item, right: Item) -> Int: left.rank - right.rank
+
+fn isEven(n: Int) -> Bool: n % 2 == 0
+
+fn panicsOnThree(n: Int) -> Bool:
+  if n == 3: panic("three")
+  false
+
+@Suite{"prelude › arrays"}
+fn arrays() -> Array<Test>: [
+  group("transforming", [
+    test("map gives each item's result, in order", fn(): {
+      assertEq([1, 2, 3].map(fn n: n * 10), [10, 20, 30])
+      assertEq([1, 2].map(fn n: "#" + n), ["#1", "#2"])
+    })
+    test("filter keeps the items its test accepts, in order", fn(): {
+      assertEq([1, 2, 3, 4].filter(isEven), [2, 4])
+      assertEq([1, 3].filter(isEven), [])
+    })
+    test("flatMap joins each item's array", fn(): {
+      assertEq([1, 2].flatMap(fn n: [n, n]), [1, 1, 2, 2])
+      assertEq([1, 2].flatMap(fn n: [for _ in 0..0: n]), [])
+    })
+    test("flat joins the arrays of an array, one level deep", fn(): {
+      assertEq([[1], [], [2, 3]].flat(), [1, 2, 3])
+      assertEq([[[1]], [[2]]].flat(), [[1], [2]])
+    })
+    test("reduce folds from the initial value, which an empty array gives back", fn(): {
+      assertEq([1, 2, 3].reduce(0) fn(sum, n): sum + n, 6)
+      assertEq([1, 2].reduce(">", fn(text, n): text + n), ">12")
+      const empty: Array<Int> = []
+      assertEq(empty.reduce(7, fn(sum, n): sum + n), 7)
+    })
+  ])
+  group("searching", [
+    test("unique keeps the first equal item in order", fn(): {
+      const a = Item{name: "a", rank: 1}
+      const b = Item{name: "b", rank: 2}
+      const items = [b, a, Item{name: "b", rank: 2}]
+      assertEq(items.unique(), [b, a])
+      assertEq(items.length(), 3)
+      const nan = 0.0 / 0.0
+      const floats = [-0.0, 0.0, nan, nan].unique()
+      assertEq(floats.length(), 3)
+      assert(1.0 / floats[0] < 0.0)
+    })
+    test("find and findIndex give the first item its test accepts", fn(): {
+      assertEq([1, 2, 3, 4].find(isEven), 2)
+      assertEq([1, 2, 3, 4].findIndex(isEven), 1)
+    })
+    test("findLast and findLastIndex give the last", fn(): {
+      assertEq([1, 2, 3, 4, 5].findLast(isEven), 4)
+      assertEq([1, 2, 3, 4, 5].findLastIndex(isEven), 3)
+    })
+    test("a search that finds nothing gives none or -1", fn(): {
+      assertEq([1, 3].find(isEven), none)
+      assertEq([1, 3].findLast(isEven), none)
+      assertEq([1, 3].findIndex(isEven), -1)
+      assertEq([1, 3].findLastIndex(isEven), -1)
+    })
+    test("some and every", fn(): {
+      assert([1, 2].some(isEven))
+      assert([1, 2].any(predicate: isEven))
+      assert(not [1, 3].some(isEven))
+      assert([2, 4].every(isEven))
+      assert(not [2, 3].every(isEven))
+      assert(not [2, 3].all(predicate: isEven))
+      const empty: Array<Int> = []
+      assert(not empty.some(isEven))
+      assert(empty.every(isEven))
+    })
+    test("a search stops at the first item it finds", fn(): {
+      assertEq([1, 2, 3].find(fn n: n == 2 or panicsOnThree(n)), 2)
+      assert([2, 3].some(fn n: isEven(n) or panicsOnThree(n)))
+    })
+    test("a panic in the function a method calls panics the caller", async fn(): {
+      assertEq(await expectPanic(fn(): [1, 2, 3].filter(panicsOnThree)), "three")
+    })
+    test("lastIndexOf gives the last position of an equal item, or -1", fn(): {
+      assertEq([1, 2, 1].lastIndexOf(1), 2)
+      assertEq([1, 2].lastIndexOf(3), -1)
+    })
+  ])
+  group("ordering", [
+    test("sort orders Comparable items in place", fn(): {
+      let numbers = [3, 1, 2, 1]
+      numbers.sort()
+      assertEq(numbers, [1, 1, 2, 3])
+      let words = ["b", "c", "a"]
+      words.sort()
+      assertEq(words, ["a", "b", "c"])
+    })
+    test("sort orders by a comparator, keeping level items in order", fn(): {
+      let items = [
+        Item{name: "c", rank: 2}
+        Item{name: "a", rank: 1}
+        Item{name: "d", rank: 2}
+        Item{name: "b", rank: 1}
+      ]
+      items.sort(byRank)
+      assertEq(items.map(fn item: item.name), ["a", "b", "c", "d"])
+      items.sort(fn(left, right): right.rank - left.rank)
+      assertEq(items.map(fn item: item.name), ["c", "d", "a", "b"])
+    })
+    test("sort leaves an empty array and a single item alone", fn(): {
+      let empty: Array<Int> = []
+      empty.sort()
+      assertEq(empty, [])
+      let one = [5]
+      one.sort()
+      assertEq(one, [5])
+    })
+    test("reverse reverses in place", fn(): {
+      let numbers = [1, 2, 3]
+      numbers.reverse()
+      assertEq(numbers, [3, 2, 1])
+    })
+  ])
+]
+
+struct Keyed { key: Int, position: Int }
+
+fn inOrder(left: Keyed, right: Keyed) -> Bool:
+  left.key < right.key or (left.key == right.key and left.position < right.position)
+
+# test262's sort stability cases (built-ins/Array/prototype/sort/stability-11-elements.js,
+# stability-513-elements.js): many items under few keys, so a merge sort's split points cut runs
+# of equal items.
+fn sortsStably(count: Int) -> Bool:
+  let items = [for position in 0..count: Keyed{key: (position * 7) % 3, position}]
+  items.sort(fn(left, right): left.key - right.key)
+  [for i in 1..count: i].every(fn i: inOrder(items[i - 1], items[i]))
+
+fn readBelow() -> Int: [1, 2, 3][-4]
+
+fn readEmpty() -> Int:
+  const empty: Array<Int> = []
+  empty[0]
+
+fn writeAbove():
+  let xs = [1, 2, 3]
+  xs[3] = 4
+
+fn writeBelow():
+  let xs = [1, 2, 3]
+  xs[-4] = 0
+
+@Suite{"prelude › arrays at their ends"}
+fn ends() -> Array<Test>: [
+  test("pop gives the last item and removes it, or none from an empty array", fn(): {
+    let xs = [1, 2]
+    assertEq(xs.pop(), 2)
+    assertEq(xs, [1])
+    let empty: Array<Int> = []
+    assertEq(empty.pop(), none)
+    assertEq(empty, [])
+  })
+  test("at counts a negative index from the end and gives none outside either end", fn(): {
+    const xs = [1, 2, 3]
+    assertEq((xs.at(0), xs.at(-1), xs.at(-3)), (1, 3, 1))
+    assertEq((xs.at(3), xs.at(-4)), (none, none))
+    const empty: Array<Int> = []
+    assertEq((empty.at(0), empty.at(-1)), (none, none))
+  })
+  test("a negative index counts from the end for writes", fn(): {
+    let xs = [1, 2, 3]
+    xs[-3] = 7
+    xs[-1] = 9
+    assertEq(xs, [7, 2, 9])
+  })
+  test("indexing outside either end panics, reading or writing", async fn(): {
+    assertEq(await expectPanic(readBelow), "Index -4 is out of range for an array of length 3.")
+    assertEq(await expectPanic(readEmpty), "Index 0 is out of range for an array of length 0.")
+    assertEq(await expectPanic(writeAbove), "Index 3 is out of range for an array of length 3.")
+    assertEq(await expectPanic(writeBelow), "Index -4 is out of range for an array of length 3.")
+  })
+  test("indexOf and lastIndexOf find the first and last equal item, -1 in an empty array", fn(): {
+    assertEq(([1, 2, 1].indexOf(1), [1, 2, 1].lastIndexOf(1)), (0, 2))
+    const empty: Array<Int> = []
+    assertEq((empty.indexOf(1), empty.lastIndexOf(1), empty.includes(1)), (-1, -1, false))
+  })
+  test("join puts the separator only between items", fn(): {
+    const empty: Array<String> = []
+    assertEq(empty.join(", "), "")
+    assertEq(["a"].join(", "), "a")
+    assertEq(["a", "b", "c"].join(""), "abc")
+    assertEq(["a", "b"].join(" - "), "a - b")
+  })
+  test("flat and flatMap join one level only, empty arrays adding nothing", fn(): {
+    const nothing: Array<Array<Int>> = [[], []]
+    assertEq(nothing.flat(), [])
+    assertEq([1, 2].flatMap(fn n: [[n]]), [[1], [2]])
+  })
+  test("reverse leaves an empty array and a single item alone, and turns an even count", fn(): {
+    let empty: Array<Int> = []
+    empty.reverse()
+    let one = [1]
+    one.reverse()
+    let four = [1, 2, 3, 4]
+    four.reverse()
+    assertEq((empty, one, four), ([], [1], [4, 3, 2, 1]))
+  })
+  test("sort keeps equal items in order, however many there are", fn(): {
+    assert(sortsStably(11))
+    assert(sortsStably(513))
+  })
+  test("contains is includes, any is some and all is every", fn(): {
+    assert([1, 2].contains(2) and not [1, 2].contains(3))
+    assert([1, 2].any(isEven) and not [1, 3].any(isEven))
+    assert([2, 4].all(isEven) and not [2, 3].all(isEven))
+  })
+]

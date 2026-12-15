@@ -1,0 +1,111 @@
+# A struct's field named with a leading `_` is private to its module (§5.2): another module writing
+# its name is refused (5031), whether it reads, writes, builds, binds, matches, types a key with it
+# or passes it as a type argument, through any spelling of `keyof` its domain keeps.
+
+import Box, Ref, Choice from './field-privacy-lib'
+
+fn f1(b: Box) -> Int: b._n
+#~^ 5031 `_n`
+
+fn f2(b: Box) -> Int: b["_n"]
+#~^ 5031 `"_n"`
+
+fn f3() -> Box: Box{_n: 2}
+#~^ 5031 `_n`
+
+fn f4() -> keyof(Box): "_n"
+#~^ 5031 `"_n"`
+
+fn f5(r: Ref) -> Int: r->_n
+#~^ 5031 `_n`
+
+fn f6(b: Box) -> Int: { const Box{_n as n} = b; n }
+#~^ 5031 `_n`
+
+fn f7() -> Choice: Choice.Some(_n: 3)
+#~^ 5031 `_n`
+
+fn f8(_n: Int) -> Box: Box{_n}
+#~^ 5031 `_n`
+
+fn f9(b: Box): { let v = b; v._n = 2 }
+#~^ 5031 `_n`
+
+fn f10(b: Box): { let v = b; v["_n"] = 2 }
+#~^ 5031 `"_n"`
+
+fn f11(c: Choice) -> Bool: c is Choice.Some(_n: _)
+#~^ 5031 `_n`
+
+type N12 = Box["_n"]
+#~^ 5031 `"_n"`
+
+type N13 = Box["_n" & String]
+#~^ 5031 `"_n"`
+
+type N14 = Box[("_n"? & String)]
+#~^ 5031 `"_n"`
+
+fn f15() -> keyof(Box)?: "_n"
+#~^ 5031 `"_n"`
+
+fn f16() -> keyof(Box) | Int: "_n"
+#~^ 5031 `"_n"`
+
+fn f17() -> keyof(Box) | "other": "_n"
+#~^ 5031 `"_n"`
+
+fn takes18(k: keyof(Box)?) -> Int: 1
+fn f18() -> Int: takes18("_n")
+#~^ 5031 `"_n"`
+
+struct Tag19<K19 in keyof(Box)>
+const t19 = Tag19<"_n" - "other">
+#~^ 5031 `"_n"`
+
+fn make20<T>(e: {}) -> T & Box: struct{_n: 19, for k, v in ...e: [k]: v}
+#~^ 5031 `_n`
+
+struct Tag21<K21 in keyof(Box)>
+const t21 = Tag21<"_n">
+#~^ 5031 `"_n"`
+
+struct Tag22<K22 in keyof(Box)>
+@Tag22<"_n">
+#~^ 5031 `"_n"`
+fn f22() -> Int: 1
+
+enum E23<K23 in keyof(Box)> { Empty, Some(n: Int) }
+fn f23() -> Bool: E23.Empty<"_n">() is E23.Empty
+#~^ 5031 `"_n"`
+
+struct Tag24<K24 in keyof(Box) = "_n"> { n: Int }
+#~^ 5031 `"_n"`
+
+fn f25<T>(s: T & Box) -> Int: { const struct{_n as n} = s; n }
+#~^ 5031 `_n`
+
+fn f26(r: Ref, flag: Bool) -> Int: (*r)[if flag: "_n" else: "pub"]
+#~^ 5031 `"_n"`
+
+type Key27 = keyof(Box)
+fn key27() -> Key27: "_n"
+#~^ 5031 `"_n"`
+
+type K28<T> = match T:
+  case Int: keyof(Box)
+  case _: String
+fn key28() -> K28<Int>: "_n"
+#~^ 5031 `"_n"`
+
+struct Entry29<K29 in keyof(Box)> { id: Int }
+fn f29() -> Int: { const e = Entry29<"_n">{id: 1}; e.id }
+#~^ 5031 `"_n"`
+
+type Key30<K30 in keyof(Box)> = K30
+type N30 = Key30<"_n">
+#~^ 5031 `"_n"`
+
+fn key31<K31 in keyof(Box)>() -> K31?: none
+fn f31() -> Int: { _ = key31<"_n">(); 0 }
+#~^ 5031 `"_n"`

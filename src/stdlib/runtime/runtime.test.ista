@@ -1,5 +1,6 @@
-# The runtime module's `id`, `version` and `isolate` (spec §19.2, §17.1); `commit` is the corpus's.
-# `isolate`'s failing case is a panic it gives back as an `Err`.
+# The runtime module's `id`, `version`, `keyOf` and `isolate` (spec §19.2, §17.1); `id` in a
+# context and `commit` are the conformance tree's. `isolate`'s failing case is a panic it gives back
+# as an `Err`.
 
 import * as runtime from '/std/runtime'
 import assert, assertEq, Suite, Test, test from '/std/testing'
@@ -22,9 +23,16 @@ fn suite() -> Array<Test>: [
     assertEq(runtime.version().length(), 64)
     assertEq(await (spawn ownVersion()).result(), Ok(runtime.version()))
   })
-  test("isolate gives a function's result, or its panic as an Err", async fn(): {
+  test("isolate gives a function's result, or its panic as an Err carrying its trace", async fn(): {
     assertEq(await runtime.isolate(fn(): three()), Ok(3))
     const failed = await runtime.isolate(fn(): broken())
     assert(failed is Err(error) and error.message == "broken" and error.code == "panic")
+    assert(failed is Err(error) and error.trace.includes(".broken ("))
+  })
+  test("keyOf gives a top-level function's key in a test program, and none for a capturing lambda", fn(): {
+    const key = runtime.keyOf(three)
+    assert(key is String and key.endsWith(".three()"))
+    const n = 2
+    assertEq(runtime.keyOf(fn(): n + 1), none)
   })
 ]

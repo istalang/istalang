@@ -1,0 +1,5 @@
+# A named import joins the prelude's overloads of its name (§13.1), and they are checked together:
+# `panic(String) -> String` and the prelude's `panic(String) -> Never` can't be told apart.
+
+import panic from './facade'
+#~^ 5105 `panic`

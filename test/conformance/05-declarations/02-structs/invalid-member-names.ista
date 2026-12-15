@@ -1,0 +1,19 @@
+# One meaning per name (§5.2): a getter or method declared for a concrete receiver beside a field,
+# getter or method of its name is reported at the declaration, with no use (5224, 5505); a generic
+# receiver's clash is left to each use, and other types' members are left alone.
+
+struct S { n: Int, m: Int }
+fn get n(self: S) -> Int: 1
+#~^ 5224 `n`
+fn m(self: S, x: Int) -> Int: x
+#~^ 5505 `m`
+fn get k(self: S) -> Int: 2
+#~^ 5505 `k`
+fn k(self: S, x: Int) -> Int: x
+
+struct P { tag: Int }
+struct Q { other: Int }
+fn get tag<T>(self: T) -> Int: 1
+fn tag(self: Q) -> Int: 2
+fn usesTheClash(p: P) -> Int: p.tag
+#~^ 5224 `tag`

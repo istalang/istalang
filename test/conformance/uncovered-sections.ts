@@ -13,17 +13,8 @@ export const uncoveredSections: readonly (readonly [section: string, reason: str
   // 03-literals-and-values
   // 04-types
   // 07-variables-and-references
-  ['07-variables-and-references/04-sendable-and-inert-types', 'not covered yet (p3c)'],
   // 08-generics-and-traits
-  // 09-marks
-  ['09-marks/01-marks-and-the-data-rule', 'not covered yet (p3e)'],
-  ['09-marks/02-mark-parameters', 'not covered yet (p3e)'],
-  ['09-marks/03-requirement-marks', 'not covered yet (p3e)'],
   // 10-expressions-and-operators
   // 13-modules-and-packages
-  ['13-modules-and-packages/02-packages', 'not covered yet (p3g)'],
   // 17-programs-and-the-host
-  ['17-programs-and-the-host/03-host-interface', 'not covered yet (p3h)'],
-  // 19-standard-library
-  ['19-standard-library/02-standard-modules', 'not covered yet (p3i)'],
 ];

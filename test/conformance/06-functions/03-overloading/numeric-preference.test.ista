@@ -1,0 +1,17 @@
+# Among overloads taking a numeric producer alike (§6.3, §3.4), the one keeping its default
+# representation wins: an integer prefers `Int`, a fractional constant `Float`, items inside a fresh
+# aggregate argument too.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn f(x: Int) -> String: "Int"
+fn f(x: Float) -> String: "Float"
+fn g(xs: Array<Int>) -> String: "Int"
+fn g(xs: Array<Float>) -> String: "Float"
+
+@Suite{"numeric preference"}
+fn suite() -> Array<Test>: [
+  test("an integer prefers Int", fn(): assertEq(f(1), "Int"))
+  test("a fractional constant prefers Float", fn(): assertEq(f(1.5), "Float"))
+  test("items inside a fresh array keep their representation", fn(): assertEq((g([1, 2]), g([1.5])), ("Int", "Float")))
+]

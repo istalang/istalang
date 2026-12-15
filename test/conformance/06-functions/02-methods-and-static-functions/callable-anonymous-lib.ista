@@ -1,0 +1,6 @@
+# `op_call` overloads taking an anonymous struct (§6.2), which a caller must see to call one.
+
+struct Box { value: Int }
+fn op_call(self: Box) -> Int: self.value
+fn op_call(self: { value: Int }, offset: Int) -> Int: self.value + offset
+fn op_call(self: { value: Int }, b: Box) -> Int: self.value + b.value

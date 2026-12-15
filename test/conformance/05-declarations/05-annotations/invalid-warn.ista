@@ -1,0 +1,45 @@
+# A `@Warn` (§5.5) warns at each committed use of the declaration it is on, call or function value,
+# through a renamed re-export too, leaving other overloads alone (5915); at a local function used
+# directly or read as a value; at an implicit operator's use; once at a use a field loop specializes.
+# It is a function's annotation only (5903).
+
+import legacy as old from './warn-api'
+import Amount from './warn-lib'
+
+fn callsTheWarned() -> Int: old(1)
+#~^ 5915 `old(1)`
+fn callsTheOther() -> String: old("x")
+fn namesTheWarned() -> fn(Int) -> Int: old
+#~^ 5915 `old`
+fn namesTheOther() -> fn(String) -> String: old
+
+fn outer() -> Int:
+  @Warn{"use modern"}
+  fn local(n: Int) -> Int: n
+  const callback = local
+  #~^ 5915 `local`
+  callback(local(3))
+  #~^ 5915 `local(3)`
+
+@Warn{"no"}
+#~^ 5903 `@Warn{"no"}`
+struct Item
+
+struct Hook { call: fn() -> Int }
+@Warn{"old"}
+@Hook{fn(): f()}
+#~^ 5915 `f()`
+fn f() -> Int: 1
+
+fn adds(a: Amount): a + a
+#~^ 5915 `a + a`
+
+fn noOverloadTakesIt(): old(true)
+#~^ 5002 `old(true)`
+
+struct Pair { x: Int, y: Int }
+@Warn{"use another function"}
+fn older<T>(value: T) -> Unit: ()
+fn fieldLoop(a: Pair):
+  for K in keyof(Pair): older(a[K])
+  #~^ 5915 `older(a[K])`

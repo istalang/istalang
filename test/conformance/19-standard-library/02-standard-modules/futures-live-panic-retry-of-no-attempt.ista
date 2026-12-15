@@ -1,0 +1,5 @@
+#@ panic: retry needs at least one attempt, not 0.
+# A retry given fewer than one attempt panics in live code too (§19.2 `futures`).
+import * as futures from '/std/futures'
+
+live async fn main(): _ = await futures.retry(0, attempt: fn() -> Result<Int, String>: Ok(1))

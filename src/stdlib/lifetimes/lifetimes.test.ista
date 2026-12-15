@@ -1,11 +1,18 @@
 # The lifetimes module's Holder (spec §19.2, §16): what it keeps lives as long as it does, and is
 # released with it, last first, a disposable disposed and a future cancelled.
 
+import * as runtime from '/std/runtime'
 import assertEq, Suite, Test, test from '/std/testing'
 
 type Events = Shared<Array<String>>
 
 fn events() -> Events: new Shared<Array<String>>{value: []}
+
+# A job noting that it ran, then waiting a commit before giving 7.
+ista async fn noted(log: Events) -> Int:
+  log->value.push("job ran")
+  await runtime.commit()
+  7
 
 # Keeps two deferred records in a holder that ends with this call.
 fn keepTwo(log: Events):
@@ -81,5 +88,12 @@ fn suite() -> Array<Test>: [
     _ = retainedWork(log, never)
     _ = runningHolder(log, never)
     assertEq(log->value, ["cancelled", "cancelled"])
+  })
+  test("start calls its job at once and gives its future", async fn(): {
+    const log = events()
+    const started = start(fn(): noted(log))
+    log->value.push("after start")
+    assertEq(await started, 7)
+    assertEq(log->value, ["job ran", "after start"])
   })
 ]

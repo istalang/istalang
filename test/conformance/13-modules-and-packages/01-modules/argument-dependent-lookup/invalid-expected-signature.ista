@@ -1,0 +1,7 @@
+# An expected function type chooses among the ordinary visible declarations only (§13.1): a local
+# `trim` of Int doesn't fit, and the strings module's `trim` isn't visible bare.
+
+fn trim(n: Int) -> Int: n
+
+fn probe() -> fn(String) -> String: trim
+#~^ 5001 `trim`
