@@ -206,14 +206,11 @@ function explainMisfits(
   const before = context.checker.errorCount();
   for (const { index, expected, memberOf } of misfits) {
     const argument = request.arguments[index];
-    if (argument === undefined) {
-      continue;
-    }
-    const found = argument.literal ?? argument.type;
-    if (memberOf === undefined || found === undefined) {
-      explainMisfit(context, argument, expected);
-    } else {
+    const found = argument?.literal ?? argument?.type;
+    if (argument !== undefined && memberOf !== undefined && found !== undefined) {
       context.report(noMemberReport(argument.node.span, { expected, union: memberOf, found }));
+    } else if (argument !== undefined) {
+      explainMisfit(context, argument, expected);
     }
   }
   if (context.checker.errorCount() === before) {

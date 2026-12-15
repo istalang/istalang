@@ -219,17 +219,17 @@ describe('a generic function named as a value where a function type is expected'
 
 describe('a function with a default parameter named where a pack is expected', () => {
   // Nothing gives the parameters to choose by, so it is its whole function, defaults included.
-  const declarations = [
+  const packed = [
     'fn dflt(a: Int, b: Int = 3) -> Int: a + b',
     'fn apply<...A, R>(f: fn(...A) -> R, ...args: A) -> R: f(...args)',
     'fn packOf<...A, R, M: Persistence = Never>(f: Fn<A, R, M>) -> Int: 0',
   ].join('\n');
 
   it('fills the pack with every parameter', async () => {
-    expect(await mainGives('Int', 'apply(dflt, 1, 2) + packOf(dflt)', declarations)).toBe(3);
+    expect(await mainGives('Int', 'apply(dflt, 1, 2) + packOf(dflt)', packed)).toBe(3);
   });
 
   it('leaves its defaults out where the other arguments settle the pack first', async () => {
-    expect(await mainGives('Int', 'apply(dflt, 1)', declarations)).toBe(4);
+    expect(await mainGives('Int', 'apply(dflt, 1)', packed)).toBe(4);
   });
 });

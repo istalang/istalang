@@ -448,9 +448,7 @@ function witnessChosen(
   const { application } = choice;
   const { inference, signature: chosen } = application;
   const instantiateWitness = () => instantiateAt(site, application, deeper(search));
-  const open = chosen.typeParameters.some(
-    (parameter) => inference.boundOf(parameter) === undefined,
-  );
+  const open = chosen.typeParameters.some((each) => inference.boundOf(each) === undefined);
   if (!open) {
     // The required result is expected of the witness, as a function value's expected type is of
     // it (§6.4, §8.1 rule 2), advising only where it agrees: `Field.make<T>(…, data: T?) -> Field<T>`
