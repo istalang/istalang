@@ -7,7 +7,10 @@
  *
  * - A debug build keeps the code's debug information (../program-debug.ts), which traces read.
  * - A release build (§17.3) keeps none, and is minified (swc): its traces are empty (§12). Its
- *   tables are the debug build's, so both builds of a program are one program, of one hash.
+ *   tables are the debug build's, so both builds of a program are one program, of one hash. Its
+ *   registers share JavaScript names where they never hold values at once (../registers/names.ts),
+ *   since swc's mangling names variables but never merges them, and a large entry's hundreds of
+ *   variables would take two-letter names that compress poorly.
  */
 
 import { minifySync } from '@swc/core';
@@ -22,9 +25,9 @@ export function builtModule(definition: Definition): string {
   return moduleOf(definition, `{ debug: ${JSON.stringify(debug)}, ${instantiator(body)} }`);
 }
 
-/** The module of a release build of `definition`. */
+/** The module of a release build of `definition`, registers sharing names where they may. */
 export function releaseModule(definition: Definition): string {
-  const { body } = emitProgram(definition);
+  const { body } = emitProgram(definition, { naming: 'shared' });
   return minified(moduleOf(definition, `{ ${instantiator(body)} }`));
 }
 

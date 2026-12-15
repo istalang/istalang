@@ -53,6 +53,15 @@ type; and the instantiated code states each plain entry's arity beside its entri
   starts at 0 for a frame that hasn't parked yet. The run resumes the frame with
   the position its wait was decided for (`frame.decision`). Frames are data, the snapshot's own
   shape (design decision 3).
+- **Register names** (`registers/names.ts`): a debug build names register `n` `rN`, so its code
+  reads as the IR. A release build gives registers that never hold values at once one name, so a
+  large entry declares few variables, which swc's mangling (it names variables, never merges them)
+  makes one letter each: interference is liveness over the instructions' reads and writes, plus a
+  source and destination of one instruction, plus what is given at entry. The catch's registers
+  share only among themselves (it lists each name once, which holds what one of them owns or
+  nothing), a lend's or transient's register keeps its own name, and an entry on a frame record
+  keeps one name per register, its frame saving them by position. The corpus sweep runs every
+  program both ways (test/sweep/checks/shared-names.ts).
 - **Fuel** (`control/fuel.ts`, §14 *Budgets*): every entry spends a unit of the run's `fuel` as it starts
   running, and every instruction a later one jumps back to spends one as control reaches it, the
   check written inline (`if (--fuel.left < 0) fuel.ranOut();`). Every cycle goes back in instruction

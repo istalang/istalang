@@ -1,11 +1,11 @@
-# A variant's view: a picker writing its tag, and the active case's view, each case built with
+# A variant's view: a picker writing its tag, and the active case's view, each case declared with
 # its own scope.
 
 import bindDerivation, derivation, fieldErrors, hidden, shownErrors from './_drawing'
 import Thunk from '../computed/computed'
 import Check from './checks'
 import Entry, Field, FormNode, Shown, Variant from './model'
-import Drawn, Expr, Place, toValue, View from './place'
+import Drawn, Expr, Place, toValue, View, ViewNode from './place'
 import FormEvent, Node, Option, ParentUi, VariantWidget from './tree'
 
 # A variant: a picker writing its tag, and the active case's view.
@@ -22,8 +22,8 @@ struct VariantView<C: { [_]: FormNode & Inert }>:
   tag: Thunk<(keyof(C))?>? = none # a computed tag
   cases: { [K in keyof(C)]: CaseView }
 
-# A case: its label, and its body, built with the case's own scope.
-struct CaseView { label: Expr<String>, body: inert fn(Place) -> View }
+# A case: its label, and its body, declared with the case's own scope.
+struct CaseView { label: Expr<String>, body: ViewNode }
 
 struct _CaseBuilt { id: String, label: Expr<String>, view: View }
 
@@ -47,7 +47,7 @@ fn build<C: { [_]: FormNode & Inert }>(esc self: VariantView<C>, at: Place) -> V
       _CaseBuilt{
         id
         label: c.label
-        view: c.body(here.within(fn(): active() == id, none))
+        view: c.body.build(here.within(fn(): active() == id, none))
       }
     )
   }

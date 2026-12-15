@@ -28,8 +28,8 @@ import { jumpingBody } from './control/jumping.ts';
 import { structuredBody } from './control/structured/index.ts';
 import { dictionaryPrologue } from './dictionaries.ts';
 import { type EntryScope, emitInstruction, resumed } from './instructions/index.ts';
-import { register } from './literal.ts';
-import { unwindingOf } from './unwinding.ts';
+import { type RegisterNaming, registerNamesOf } from './registers/names.ts';
+import { unwindingOf } from './registers/unwinding.ts';
 
 /** An entry's function text, its lines, and the instruction each line is, by its position. */
 export interface EmittedEntry {
@@ -38,22 +38,25 @@ export interface EmittedEntry {
   readonly instructions: readonly number[];
 }
 
-/** The function of the entry `scope` describes. */
-export function emitEntry(scope: Omit<EntryScope, 'classOf' | 'unwinding'>): EmittedEntry {
+/** What an entry's function is emitted from: its scope, and how its registers are named. */
+export type EntrySource = Omit<EntryScope, 'classOf' | 'unwinding' | 'nameOf'> & {
+  readonly naming?: RegisterNaming;
+};
+
+/** The function of the entry `scope` describes, its registers named by index unless it says. */
+export function emitEntry({ naming = 'indexed', ...scope }: EntrySource): EmittedEntry {
   const { entry, onFrames } = scope;
   const classOf = registerClassesIn(entry, scope.types);
-  const full: EntryScope = {
-    ...scope,
-    classOf,
-    unwinding: unwindingOf(entry, owningIn(entry, scope.types)),
-  };
+  const unwinding = unwindingOf(entry, owningIn(entry, scope.types));
+  const nameOf = registerNamesOf(entry, naming, { onFrames, unwound: unwinding.unwound });
+  const full: EntryScope = { ...scope, classOf, unwinding, nameOf };
   const revisited = jumpedBackTo(entry);
   const printer: LinePrinter = {
     line: (instruction, at, edges) => {
       const text = emitInstruction(full, instruction, at, edges);
       return revisited.has(at) ? `${spendingFuel} ${text}` : text;
     },
-    resumed,
+    resumed: (park, edges) => resumed(full, park, edges),
   };
   const lines: string[] = [];
   const instructions: number[] = [];
@@ -61,10 +64,11 @@ export function emitEntry(scope: Omit<EntryScope, 'classOf' | 'unwinding'>): Emi
     lines.push(text);
     instructions.push(at);
   };
-  for (const opening of openingLines(scope)) {
+  for (const opening of openingLines(full)) {
     line(opening);
   }
-  const counted = full.unwinding.unwound.map(register);
+  // Registers sharing a name are listed once: the name holds what one of them owns, or nothing.
+  const counted = [...new Set(unwinding.unwound.map(nameOf))];
   if (counted.length > 0) {
     line('  try {');
   }
@@ -98,8 +102,9 @@ function openingLines({
   entry,
   index,
   onFrames,
-}: Pick<EntryScope, 'entry' | 'index' | 'onFrames'>): string[] {
-  const registers = entry.registers.map((_, each) => register(each));
+  nameOf,
+}: Pick<EntryScope, 'entry' | 'index' | 'onFrames' | 'nameOf'>): string[] {
+  const registers = entry.registers.map((_, each) => nameOf(each));
   const parameters = entry.parameters.length;
   const lines: string[] = [];
   if (onFrames) {
@@ -112,9 +117,14 @@ function openingLines({
     lines.push(`function f${index}(${[...arguments_, 'cl'].join(', ')}) {`, `  ${spendingFuel}`);
     const captured = Array.from(
       { length: entry.captures },
-      (_, at) => `${register(parameters + at)} = cl.captures[${at}]`,
+      (_, at) => `${nameOf(parameters + at)} = cl.captures[${at}]`,
     );
-    const declared = [...captured, ...registers.slice(parameters + entry.captures)];
+    // A name registers share is declared once, and never again where a parameter or capture has it.
+    const given = new Set(registers.slice(0, parameters + entry.captures));
+    const locals = new Set(
+      registers.slice(parameters + entry.captures).filter((each) => !given.has(each)),
+    );
+    const declared = [...captured, ...locals];
     if (declared.length > 0) {
       lines.push(`  let ${declared.join(', ')};`);
     }

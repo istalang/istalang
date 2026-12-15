@@ -22,7 +22,7 @@ export function generate(doc: ValidatedForm, sourceName: string, library: string
   for (const u of units) collect(u, doc);
 
   const uses = new Uses();
-  for (const always of ['Graph', 'Group', 'User', 'Place', 'View']) uses.name(always);
+  for (const always of ['Graph', 'Group', 'User', 'ViewNode']) uses.name(always);
   const sections = units.map((u) => unitSection(u, doc, uses));
   sections.push(entries(main));
 
@@ -90,8 +90,8 @@ function unitSection(u: Unit, doc: ValidatedForm, uses: Uses): string {
     [],
   );
   const sig = u.isForm
-    ? `fn ${c}View(at: Place, m: ${P}Model, esc ctx: ${P}Ctx) -> View:`
-    : `fn ${c}View(at: Place, m: ${P}Model, ctx: ${P}Ctx, k: String) -> View:`;
+    ? `fn ${c}View(m: ${P}Model, ctx: ${P}Ctx) -> ViewNode:`
+    : `fn ${c}View(m: ${P}Model, ctx: ${P}Ctx, k: String) -> ViewNode:`;
   const view = `${sig}\n  const data = Group{fields: m}.scope()\n  ${indent(body, 2)}`;
 
   const parts = [
@@ -106,7 +106,7 @@ function unitSection(u: Unit, doc: ValidatedForm, uses: Uses): string {
     uses.name('Form');
     uses.name('Problems');
     parts.push(
-      `# The form on a graph of its own.\nfn open${P}(params: ${P}Params, user: User) -> Form<${P}Model>:\n  const graph = new Graph{}\n  const model = Group.make<${P}Model>(graph, none)\n  Form.open(graph, model, fn(at): ${c}View(at, model.fields, ${P}Ctx{params, user}))`,
+      `# The form on a graph of its own.\nfn open${P}(params: ${P}Params, user: User) -> Form<${P}Model>:\n  const graph = new Graph{}\n  const model = Group.make<${P}Model>(graph, none)\n  Form.open(graph, model, ${c}View(model.fields, ${P}Ctx{params, user}))`,
     );
   }
   return parts.filter((part) => part !== undefined).join('\n\n');

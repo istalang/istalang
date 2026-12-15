@@ -35,7 +35,7 @@ import type { Value } from '../../definition/values/values.ts';
 import { type Handlers, handlerOf } from '../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { type Edges, when } from '../control/edges.ts';
-import { constantExpression, literal, register } from '../literal.ts';
+import { constantExpression, literal } from '../literal.ts';
 import { callLine } from './calls.ts';
 import { closureLiteral, operandRead, slotRead } from './dictionary-reads.ts';
 import {
@@ -64,20 +64,20 @@ export interface EntryScope extends EntryHolders {
 }
 
 /** `dst = expression`, then what its holding takes. */
-function assigned(dst: Register, expression: string, keep: string): string {
-  return `${register(dst)} = ${expression};${keep}`;
+function assigned(scope: EntryScope, dst: Register, expression: string, keep: string): string {
+  return `${scope.nameOf(dst)} = ${expression};${keep}`;
 }
 
 /** A place's path as the runtime walks it (runtime/run/objects/reference.ts `Step`). */
-function pathOf(place: Place): string {
+function pathOf(scope: EntryScope, place: Place): string {
   const steps = place.path.map((step) => {
     switch (step.kind) {
       case 'tuple':
         return `{ kind: 'tuple', index: ${step.index} }`;
       case 'element':
-        return `{ kind: 'element', key: ${register(step.key)} }`;
+        return `{ kind: 'element', key: ${scope.nameOf(step.key)} }`;
       default:
-        return `{ kind: 'field', index: ${operandRead(step.field, String)} }`;
+        return `{ kind: 'field', index: ${operandRead(scope, step.field, String)} }`;
     }
   });
   return `[${steps.join(', ')}]`;
@@ -91,8 +91,8 @@ const storeHelpers = {
 } as const satisfies Record<Place['root']['kind'], string>;
 
 /** The expression a place's root is read by, as `load` and `reference` take it. */
-function rootOf(place: Place): string {
-  return `${literal(place.root.kind)}, ${register(place.root.register)}`;
+function rootOf(scope: EntryScope, place: Place): string {
+  return `${literal(place.root.kind)}, ${scope.nameOf(place.root.register)}`;
 }
 
 /**
@@ -104,7 +104,7 @@ function builtType(scope: EntryScope, built: Building): string {
   if (type === undefined) {
     return unreachable(`Register ${String(built.dst)} names no entry.`);
   }
-  return operandRead(type, String);
+  return operandRead(scope, type, String);
 }
 
 /** The registers `values` as an array's elements. */
@@ -113,50 +113,49 @@ function listed(values: readonly string[]): string {
 }
 
 /** A new variant `variant` of the enum entry `type`, holding `fields`, `into` its last argument (`builtInto`). */
-function variantOf(
-  type: string,
-  variant: string,
-  fields: readonly Register[],
-  into: string,
-): string {
-  return `variant(${type}, ${variant}, ${listed(fields.map(register))}${into})`;
+function variantOf(type: string, variant: string, fields: readonly string[], into: string): string {
+  return `variant(${type}, ${variant}, ${listed(fields)}${into})`;
 }
 
 /** Each kind's line, of the instruction at `at`. */
 const emitters: Handlers<EntryScope, Instruction, [at: number, edges: Edges], string> = {
   constant: (scope, i) =>
     assigned(
+      scope,
       i.dst,
-      operandRead(i.constant, (constant) => constantExpression(scope.constants, constant)),
+      operandRead(scope, i.constant, (constant) => constantExpression(scope.constants, constant)),
       '',
     ),
-  move: (scope, i, at) => assigned(i.dst, register(i.src), movedOut(scope, i, at)),
+  move: (scope, i, at) => assigned(scope, i.dst, scope.nameOf(i.src), movedOut(scope, i, at)),
   copy: (scope, i) =>
     i.cause === 'clone'
-      ? assigned(i.dst, clonedRead(scope, i.dst, i.src), '')
-      : assigned(i.dst, register(i.src), held(scope, i.dst)),
+      ? assigned(scope, i.dst, clonedRead(scope, i.dst, i.src), '')
+      : assigned(scope, i.dst, scope.nameOf(i.src), held(scope, i.dst)),
   tuple: (scope, i, at) =>
     assigned(
+      scope,
       i.dst,
-      `tuple(${listed(i.elements.map(register))}${builtInto(scope, i.dst)})`,
+      `tuple(${listed(i.elements.map(scope.nameOf))}${builtInto(scope, i.dst)})`,
       movedOut(scope, i, at),
     ),
   struct: (scope, i, at) =>
     assigned(
+      scope,
       i.dst,
-      `struct(${builtType(scope, i)}, ${listed(i.fields.map(register))}${builtInto(scope, i.dst)})`,
+      `struct(${builtType(scope, i)}, ${listed(i.fields.map(scope.nameOf))}${builtInto(scope, i.dst)})`,
       movedOut(scope, i, at),
     ),
   // Its fields are stored one by one (definition/instructions/data.ts).
   blankStruct: (scope, i) =>
-    assigned(i.dst, `struct(${builtType(scope, i)}, []${builtInto(scope, i.dst)})`, ''),
+    assigned(scope, i.dst, `struct(${builtType(scope, i)}, []${builtInto(scope, i.dst)})`, ''),
   variant: (scope, i, at) =>
     assigned(
+      scope,
       i.dst,
       variantOf(
         builtType(scope, i),
-        operandRead(i.variant, String),
-        i.fields,
+        operandRead(scope, i.variant, String),
+        i.fields.map(scope.nameOf),
         builtInto(scope, i.dst),
       ),
       movedOut(scope, i, at),
@@ -165,36 +164,41 @@ const emitters: Handlers<EntryScope, Instruction, [at: number, edges: Edges], st
     const { placement } = i;
     switch (placement.kind) {
       case 'itself':
-        return assigned(i.dst, register(i.src), movedOut(scope, i, at));
+        return assigned(scope, i.dst, scope.nameOf(i.src), movedOut(scope, i, at));
       case 'member':
         return assigned(
+          scope,
           i.dst,
           variantOf(
             builtType(scope, i),
             String(placement.variant),
-            [i.src],
+            [scope.nameOf(i.src)],
             builtInto(scope, i.dst),
           ),
           movedOut(scope, i, at),
         );
       default: {
         // A union's variants, or a slot's placement, which only the run tells apart.
-        const placed = operandRead(placement, literal);
+        const placed = operandRead(scope, placement, literal);
         return assigned(
+          scope,
           i.dst,
-          `intoUnion(${register(i.src)}, ${placed}, ${builtType(scope, i)}${builtInto(scope, i.dst)})`,
+          `intoUnion(${scope.nameOf(i.src)}, ${placed}, ${builtType(scope, i)}${builtInto(scope, i.dst)})`,
           movedOut(scope, i, at),
         );
       }
     }
   },
-  literalOf: (_, i) => `${register(i.dst)} = literalOf(${register(i.src)});`,
+  literalOf: (scope, i) => `${scope.nameOf(i.dst)} = literalOf(${scope.nameOf(i.src)});`,
   array: (scope, i, at) => {
     const counted = holdsCounted(scope, i.dst);
     const items = i.elements.map((element) =>
-      element.spread ? `...items(${register(element.value)}, ${counted})` : register(element.value),
+      element.spread
+        ? `...items(${scope.nameOf(element.value)}, ${counted})`
+        : scope.nameOf(element.value),
     );
     return assigned(
+      scope,
       i.dst,
       `array(${listed(items)}${builtInto(scope, i.dst)})`,
       movedOut(scope, i, at),
@@ -204,10 +208,11 @@ const emitters: Handlers<EntryScope, Instruction, [at: number, edges: Edges], st
     const counted = holdsCounted(scope, i.dst);
     const entries = i.entries.map((entry) =>
       entry.kind === 'spread'
-        ? `...entries(${register(entry.value)}, ${counted})`
-        : `[${register(entry.key)}, ${register(entry.value)}]`,
+        ? `...entries(${scope.nameOf(entry.value)}, ${counted})`
+        : `[${scope.nameOf(entry.key)}, ${scope.nameOf(entry.value)}]`,
     );
     return assigned(
+      scope,
       i.dst,
       `mapOf([${entries.join(', ')}]${builtInto(scope, i.dst)})`,
       movedOut(scope, i, at),
@@ -216,84 +221,92 @@ const emitters: Handlers<EntryScope, Instruction, [at: number, edges: Edges], st
   // The collection's holder becomes `dst`'s: the same value, or the copy `owned` made of it.
   append: (scope, i, at) =>
     assigned(
+      scope,
       i.dst,
-      `append(${register(i.collection)}, ${register(i.item)})`,
+      `append(${scope.nameOf(i.collection)}, ${scope.nameOf(i.item)})`,
       movedOut(scope, i, at),
     ),
   appendEntry: (scope, i, at) =>
     assigned(
+      scope,
       i.dst,
-      `appendEntry(${register(i.collection)}, ${register(i.key)}, ${register(i.value)}, ${holdsCounted(scope, i.dst)})`,
+      `appendEntry(${scope.nameOf(i.collection)}, ${scope.nameOf(i.key)}, ${scope.nameOf(i.value)}, ${holdsCounted(scope, i.dst)})`,
       movedOut(scope, i, at),
     ),
   closure: (scope, i, at) =>
     assigned(
+      scope,
       i.dst,
-      closureLiteral(scope, i.instance, i.captures.map(register).join(', '), i.dst),
+      closureLiteral(scope, i.instance, i.captures.map(scope.nameOf).join(', '), i.dst),
       movedOut(scope, i, at),
     ),
-  currentClosure: (_, i) => `${register(i.dst)} = cl;`,
-  tupleItem: (_, i) => `${register(i.dst)} = ${register(i.src)}.elements[${i.index}];`,
-  structField: (_, i) =>
-    `${register(i.dst)} = ${register(i.src)}.fields[${operandRead(i.field, String)}];`,
-  variantField: (_, i) => `${register(i.dst)} = ${register(i.src)}.fields[${i.field}];`,
-  equal: (_, i) => `${register(i.dst)} = equal(${register(i.left)}, ${register(i.right)});`,
-  not: (_, i) => `${register(i.dst)} = !${register(i.src)};`,
-  order: (_, i) => {
+  currentClosure: (scope, i) => `${scope.nameOf(i.dst)} = cl;`,
+  tupleItem: (scope, i) => `${scope.nameOf(i.dst)} = ${scope.nameOf(i.src)}.elements[${i.index}];`,
+  structField: (scope, i) =>
+    `${scope.nameOf(i.dst)} = ${scope.nameOf(i.src)}.fields[${operandRead(scope, i.field, String)}];`,
+  variantField: (scope, i) => `${scope.nameOf(i.dst)} = ${scope.nameOf(i.src)}.fields[${i.field}];`,
+  equal: (scope, i) =>
+    `${scope.nameOf(i.dst)} = equal(${scope.nameOf(i.left)}, ${scope.nameOf(i.right)});`,
+  not: (scope, i) => `${scope.nameOf(i.dst)} = !${scope.nameOf(i.src)};`,
+  order: (scope, i) => {
     const operators = { less: '<', lessOrEqual: '<=', greater: '>', greaterOrEqual: '>=' };
-    return `${register(i.dst)} = ${register(i.comparison)} ${operators[i.relation]} 0n;`;
+    return `${scope.nameOf(i.dst)} = ${scope.nameOf(i.comparison)} ${operators[i.relation]} 0n;`;
   },
-  primitive: (_, i) =>
-    `${register(i.dst)} = ${primitiveExpressions[i.op](i.operands.map(register))};`,
+  primitive: (scope, i) =>
+    `${scope.nameOf(i.dst)} = ${primitiveExpressions[i.op](i.operands.map(scope.nameOf))};`,
   newCell: (scope, i, at) => {
     // A shared struct's cell holds a counted struct, though its handle may be plain.
     const valueCounted = holdsCounted(scope, i.value);
     const counted = holdsCounted(scope, i.dst);
     const shared = transientRegistersOf(scope.entry).includes(i.dst);
     const dispose = disposing(scope, i);
-    const made_ = `${register(i.dst)} = cell(${register(i.value)}, ${valueCounted}, ${counted}${dispose});${movedOut(scope, i, at)}`;
+    const made_ = `${scope.nameOf(i.dst)} = cell(${scope.nameOf(i.value)}, ${valueCounted}, ${counted}${dispose});${movedOut(scope, i, at)}`;
     return shared
-      ? `${made_} shareTransient(${transient(scope, i.dst)}, ${register(i.dst)});`
+      ? `${made_} shareTransient(${transient(scope, i.dst)}, ${scope.nameOf(i.dst)});`
       : made_;
   },
   load: (scope, i) => {
     const borrowed = scope.entry.registers[i.dst]?.borrowed === true;
     return assigned(
+      scope,
       i.dst,
-      `load(${rootOf(i.place)}, ${pathOf(i.place)})`,
+      `load(${rootOf(scope, i.place)}, ${pathOf(scope, i.place)})`,
       borrowed ? '' : held(scope, i.dst),
     );
   },
   store: (scope, i, at) => {
     const counted = holdsCounted(scope, i.value);
-    const written = `${storeHelpers[i.place.root.kind]}(${register(i.place.root.register)}, ${pathOf(i.place)}, ${register(i.value)}, ${counted})`;
+    const written = `${storeHelpers[i.place.root.kind]}(${scope.nameOf(i.place.root.register)}, ${pathOf(scope, i.place)}, ${scope.nameOf(i.value)}, ${counted})`;
     const done = movedOut(scope, i, at);
     return i.place.root.kind === 'register'
-      ? `${register(i.place.root.register)} = ${written};${done}`
+      ? `${scope.nameOf(i.place.root.register)} = ${written};${done}`
       : `${written};${done}`;
   },
-  reference: (_, i) => `${register(i.dst)} = reference(${rootOf(i.place)}, ${pathOf(i.place)});`,
-  lend: (_, i) => `${register(i.into)} = lend(${rootOf(i.place)}, ${pathOf(i.place)});`,
+  reference: (scope, i) =>
+    `${scope.nameOf(i.dst)} = reference(${rootOf(scope, i.place)}, ${pathOf(scope, i.place)});`,
+  lend: (scope, i) =>
+    `${scope.nameOf(i.into)} = lend(${rootOf(scope, i.place)}, ${pathOf(scope, i.place)});`,
   // An ended lend's register is emptied where a panic unwinding past it would end it twice
-  // (codegen/unwinding.ts).
+  // (codegen/registers/unwinding.ts).
   endLend: (scope, i, at) =>
-    `endLend(${register(i.reference)});${emptiedAfter(scope, [i.reference], at)}`,
+    `endLend(${scope.nameOf(i.reference)});${emptiedAfter(scope, [i.reference], at)}`,
   // A call sharing a transient shares it on too, so each call's `return` unshares its own.
   transient: (scope, i, _, edges) =>
-    `${register(i.dst)} = sharedTransient(${transient(scope, i.dst)}); ${when(`${register(i.dst)} !== undefined`, edges.to(i.target))}`,
+    `${scope.nameOf(i.dst)} = sharedTransient(${transient(scope, i.dst)}); ${when(`${scope.nameOf(i.dst)} !== undefined`, edges.to(i.target))}`,
   contextConstant: (scope, i, _, edges) =>
-    `${register(i.dst)} = contextConstant(${literal(i.name)}); ${when(`${register(i.dst)} !== undefined`, `${held(scope, i.dst)} ${edges.to(i.target)}`)}`,
-  makeContextConstant: (_, i) => `makeContextConstant(${literal(i.name)}, ${register(i.value)});`,
+    `${scope.nameOf(i.dst)} = contextConstant(${literal(i.name)}); ${when(`${scope.nameOf(i.dst)} !== undefined`, `${held(scope, i.dst)} ${edges.to(i.target)}`)}`,
+  makeContextConstant: (scope, i) =>
+    `makeContextConstant(${literal(i.name)}, ${scope.nameOf(i.value)});`,
   jump: (_, i, __, edges) => edges.to(i.target),
-  branch: (_, i, __, edges) => edges.branch(register(i.condition), i.whenTrue, i.whenFalse),
-  switch: (_, i, __, edges) => {
-    const variant = `${register(i.value)}.variant`;
-    const position = i.order === undefined ? variant : `${slotRead(i.order)}[${variant}]`;
+  branch: (scope, i, __, edges) => edges.branch(scope.nameOf(i.condition), i.whenTrue, i.whenFalse),
+  switch: (scope, i, __, edges) => {
+    const variant = `${scope.nameOf(i.value)}.variant`;
+    const position = i.order === undefined ? variant : `${slotRead(scope, i.order)}[${variant}]`;
     return edges.dispatch(position, i.targets, i.otherwise);
   },
   return: (scope, i) => {
-    const counted = i.releasing.map(register);
-    const value = register(i.value);
+    const counted = i.releasing.map(scope.nameOf);
+    const value = scope.nameOf(i.value);
     const released = (also: readonly string[]) =>
       counted.length + also.length === 0 ? '' : `letGo(${[...counted, ...also].join(', ')}); `;
     const returned = `${released([])}${transientEnds(scope)}return ${value};`;
@@ -307,16 +320,17 @@ const emitters: Handlers<EntryScope, Instruction, [at: number, edges: Edges], st
   unreachable: () => 'throw unreachableHere();',
   call: (scope, i) => callLine(scope, i),
   currentCall: (scope, i) =>
-    `${register(i.dst)} = ${startsExecution(scope.entry) ? 'frame.execution' : 'currentExecution()'};`,
-  given: (_, i, __, edges) => when(`${register(i.parameter)} !== undefined`, edges.to(i.target)),
+    `${scope.nameOf(i.dst)} = ${startsExecution(scope.entry) ? 'frame.execution' : 'currentExecution()'};`,
+  given: (scope, i, __, edges) =>
+    when(`${scope.nameOf(i.parameter)} !== undefined`, edges.to(i.target)),
   rebound: (scope, i, _, edges) => {
-    const passed = i.arguments.map(register).join(', ');
+    const passed = i.arguments.map(scope.nameOf).join(', ');
     // The register holds an answer only where a bound function gives one, never the marker of none.
-    return `if (!started) { const answer = rebound(${scope.index}, [${passed}]); if (answer !== NOT_REBOUND) { ${register(i.dst)} = answer; ${edges.to(i.landing)} } }`;
+    return `if (!started) { const answer = rebound(${scope.index}, [${passed}]); if (answer !== NOT_REBOUND) { ${scope.nameOf(i.dst)} = answer; ${edges.to(i.landing)} } }`;
   },
   // A stop goes on past the line, so it never falls through.
   park: (scope, i, at, edges) => {
-    const saved = scope.entry.registers.map((_, index) => register(index)).join(', ');
+    const saved = scope.entry.registers.map((_, index) => scope.nameOf(index)).join(', ');
     return `if (frame.stopping) { ${edges.away(i.stop)} } frame.parkedAt = ${at}; frame.registers = [${saved}]; return PARKED;`;
   },
   stopped: () => 'return STOPPED;',
@@ -341,7 +355,7 @@ function disposing(scope: EntryScope, i: InstructionOf<'newCell'>): string {
     return '';
   }
   if (isSlot(type)) {
-    return `, ${slotRead(type)}`;
+    return `, ${slotRead(scope, type)}`;
   }
   return disposeOf(scope.types, type) === undefined ? '' : `, ${String(type)}`;
 }
@@ -349,7 +363,7 @@ function disposing(scope: EntryScope, i: InstructionOf<'newCell'>): string {
 /** Before a `return`: the transients this call shared stop being shared with calls nested later. */
 function transientEnds(scope: EntryScope): string {
   return transientRegistersOf(scope.entry)
-    .map((each) => `unshareTransient(${transient(scope, each)}, ${register(each)}); `)
+    .map((each) => `unshareTransient(${transient(scope, each)}, ${scope.nameOf(each)}); `)
     .join('');
 }
 
@@ -367,7 +381,7 @@ export function emitInstruction(
  * The line a frame parked at `park` resumes at, which takes the position its wait was decided for,
  * then falls into the instruction after the `park`.
  */
-export function resumed(park: InstructionOf<'park'>, edges: Edges): string {
-  const decision = register(park.dst);
+export function resumed(scope: EntryScope, park: InstructionOf<'park'>, edges: Edges): string {
+  const decision = scope.nameOf(park.dst);
   return `${decision} = frame.decision; frame.decision = undefined; ${when(`${decision} === STOP`, edges.to(park.stop))}`;
 }

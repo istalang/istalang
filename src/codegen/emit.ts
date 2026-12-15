@@ -28,6 +28,7 @@ import { dictionaryTableLines } from './dictionaries.ts';
 import { type EmittedEntry, emitEntry } from './entry.ts';
 import { constantLines, literal } from './literal.ts';
 import { type LineFrame, lineFrameOf, type ProgramDebug, sourcesOf } from './program-debug.ts';
+import type { RegisterNaming } from './registers/names.ts';
 
 /**
  * The helpers the body takes into locals, by the part of the run (runtime/run/run.ts) holding them;
@@ -91,13 +92,21 @@ export interface EmittedProgram {
   readonly debug: ProgramDebug;
 }
 
-/**
- * The code of `definition`, its functions emitted in `order`, each index once: a test's second
- * build of one Definition takes another (docs/work/done/ir-first/contracts.md), meaning the same.
- */
+/** How a program's code is emitted. */
+export interface Emitting {
+  /**
+   * The order its functions are emitted in, each index once: a test's second build of one
+   * Definition takes another (docs/work/done/ir-first/contracts.md), meaning the same.
+   */
+  readonly order?: readonly number[];
+  /** How each entry's registers are named: by index unless it says (registers/names.ts). */
+  readonly naming?: RegisterNaming;
+}
+
+/** The code of `definition`, emitted as `emitting` says. */
 export function emitProgram(
   definition: Definition,
-  order: readonly number[] = [...definition.functions.keys()],
+  { order = [...definition.functions.keys()], naming = 'indexed' }: Emitting = {},
 ): EmittedProgram {
   const { functions } = definition;
   const body: string[] = [];
@@ -125,7 +134,7 @@ export function emitProgram(
   }
   for (const index of order) {
     const entry = functions[index];
-    const emitted = emittedFunction(definition, index);
+    const emitted = emittedFunction(definition, index, naming);
     emitted?.lines.forEach((text, at) => {
       const instruction = emitted.instructions[at] ?? -1;
       line(
@@ -143,7 +152,11 @@ export function emitProgram(
 }
 
 /** The JavaScript function of `definition`'s entry `index`; none for an extern. */
-export function emittedFunction(definition: Definition, index: number): EmittedEntry | undefined {
+export function emittedFunction(
+  definition: Definition,
+  index: number,
+  naming: RegisterNaming = 'indexed',
+): EmittedEntry | undefined {
   const { functions, types, constants, dictionaries } = definition;
   const entry = functions[index];
   return entry?.kind === 'code'
@@ -155,6 +168,7 @@ export function emittedFunction(definition: Definition, index: number): EmittedE
         constants,
         dictionaries,
         onFrames: runsOnFrames(entry),
+        naming,
       })
     : undefined;
 }

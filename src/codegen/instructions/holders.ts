@@ -13,11 +13,11 @@
 import type { RegisterClass } from '../../definition/analysis/forward.ts';
 import { type Instruction, operandsOf } from '../../definition/instructions/instruction.ts';
 import type { Register } from '../../definition/operands.ts';
-import { register } from '../literal.ts';
-import type { Unwinding } from '../unwinding.ts';
+import type { RegisterSpelling } from '../registers/names.ts';
+import type { Unwinding } from '../registers/unwinding.ts';
 
 /** Each register's class (definition/analysis/forward.ts `registerClassesIn`). */
-export interface HolderScope {
+export interface HolderScope extends RegisterSpelling {
   readonly classOf: (register: Register) => RegisterClass | undefined;
 }
 
@@ -46,7 +46,7 @@ export function holdsCounted(scope: HolderScope, index: Register): boolean {
  * one is built held already (`builtInto`).
  */
 export function held(scope: HolderScope, index: Register): string {
-  return holdsCounted(scope, index) ? ` hold(${register(index)});` : '';
+  return holdsCounted(scope, index) ? ` hold(${scope.nameOf(index)});` : '';
 }
 
 /**
@@ -63,12 +63,12 @@ export function builtInto(scope: HolderScope, dst: Register): string {
  * gives the value held once more, or in a test build a copy of its own (proposal 25B, rule 3).
  */
 export function clonedRead(scope: HolderScope, dst: Register, src: Register): string {
-  return holdsCounted(scope, dst) ? `cloned(${register(src)})` : register(src);
+  return holdsCounted(scope, dst) ? `cloned(${scope.nameOf(src)})` : scope.nameOf(src);
 }
 
 /**
- * Those of `registers` a path after instruction `at` reads (../unwinding.ts `readAfter`): the catch,
- * a let-go or a `park`, which would find what they gave away there.
+ * Those of `registers` a path after instruction `at` reads (../registers/unwinding.ts `readAfter`):
+ * the catch, a let-go or a `park`, which would find what they gave away there.
  */
 function readAfter(scope: EntryHolders, registers: readonly Register[], at: number) {
   return registers.filter((each) => scope.unwinding.readAfter(at, each));
@@ -81,7 +81,7 @@ export function emptiedAfter(
   at: number,
 ): string {
   const cleared = readAfter(scope, registers, at);
-  return cleared.length === 0 ? '' : ` ${cleared.map(register).join(' = ')} = undefined;`;
+  return cleared.length === 0 ? '' : ` ${cleared.map(scope.nameOf).join(' = ')} = undefined;`;
 }
 
 /**
@@ -92,8 +92,8 @@ export function letGoOf(scope: EntryHolders, registers: readonly Register[], at:
   if (registers.length === 0) {
     return '';
   }
-  const cleared = readAfter(scope, registers, at).map(register);
-  const call = `letGo(${registers.map(register).join(', ')});`;
+  const cleared = readAfter(scope, registers, at).map(scope.nameOf);
+  const call = `letGo(${registers.map(scope.nameOf).join(', ')});`;
   return cleared.length === 0 ? call : `${cleared.join(' = ')} = ${call}`;
 }
 
