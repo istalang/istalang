@@ -14,6 +14,8 @@
  * - A requirement on an `any` value, on a union's trait (§8.2), on a meet whose instance meets the
  *   trait only through its variance, or on another function's type parameters stays open: the
  *   value's own type, or that function's call, decides it later.
+ * - A requirement on a type holding the error type stays open too: it is a mistake reported
+ *   already, which the program never runs, though an analysis summing a callee up still closes it.
  * - Instances are keyed by their types alone: witnesses are coherent, the same for the same types
  *   wherever they are found (§8.2).
  */
@@ -33,6 +35,7 @@ import {
   substitutionFor,
   traitAsAny,
 } from '../../types/parts/substitution.ts';
+import { mentionsError } from '../../types/parts/type-parts.ts';
 import { traitBoundText, typeText } from '../../types/text/type-text.ts';
 import { membersOf, parameterType, type Type } from '../../types/type/index.ts';
 import type { Binding, RestItem } from './call-bindings.ts';
@@ -143,7 +146,7 @@ export function closedInside(
   if (origin.kind === 'computed' || origin.kind === 'keyed') {
     const on = substitute(origin.on, substitution, program.typeRules);
     const through = substituteAny(origin.through, substitution, program.typeRules);
-    if (awaitsInstantiation(on)) {
+    if (awaitsInstantiation(on) || mentionsError(on)) {
       return { ...resolved, requirement: { ...origin, on, through }, typeArguments, witnesses };
     }
     const witness =
