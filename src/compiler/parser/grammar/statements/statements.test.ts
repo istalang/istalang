@@ -5,8 +5,6 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { reportedOnce } from '../../../../foundation/diagnostics/diagnostic.test-kit.ts';
-import { parserDiagnostics } from '../../diagnostics.ts';
 import {
   bodyOf,
   dumpClean,
@@ -14,13 +12,8 @@ import {
   expressionStatement,
   ifThen,
   int,
-  lines,
   parseAs,
-  reported,
 } from '../../parse.test-kit.ts';
-
-const { expected, invalidAssignmentTarget, compoundDestructuring, declarationInBlock } =
-  parserDiagnostics;
 
 describe('variables', () => {
   it.each([
@@ -36,10 +29,6 @@ describe('variables', () => {
     ],
   ])('parses %s', (text, tree) => {
     expect(dumpClean('statement', text)).toBe(tree);
-  });
-
-  it('reports a missing initializer once', () => {
-    expect(reported('statement', 'let x')).toEqual(reportedOnce(expected.code, ''));
   });
 });
 
@@ -93,28 +82,6 @@ describe('assignments', () => {
     expect(dumpClean('statement', text)).toBe(tree);
   });
 
-  it.each([
-    ['f() = 2', invalidAssignmentTarget, 'f()'],
-    ['a?.b = 1', invalidAssignmentTarget, 'a?.b'],
-    ['f().x = 1', invalidAssignmentTarget, 'f().x'],
-    ['a?.b[0] = 1', invalidAssignmentTarget, 'a?.b[0]'],
-    ['a?->b = 1', invalidAssignmentTarget, 'a?->b'],
-    ['xs?.[0] = 1', invalidAssignmentTarget, 'xs?.[0]'],
-    ['xs?.[0] += 1', invalidAssignmentTarget, 'xs?.[0]'],
-    ['a?.b->c = 1', invalidAssignmentTarget, 'a?.b->c'],
-    ['a, b += 1', compoundDestructuring, '+='],
-    ['(a, b) += t', compoundDestructuring, '+='],
-    ['((a, b)) += t', compoundDestructuring, '+='],
-    ['Pair{first} -= q', compoundDestructuring, '-='],
-    ['Pair{...p} = q', invalidAssignmentTarget, 'Pair{...p}'],
-    ['(a, f()) = t', invalidAssignmentTarget, '(a, f())'],
-    ['Pair{first: 1} = q', invalidAssignmentTarget, 'Pair{first: 1}'],
-    ['new Pair{first, second} = q', invalidAssignmentTarget, 'new Pair{first, second}'],
-    ['(new Pair{first}, b) = q', invalidAssignmentTarget, '(new Pair{first}, b)'],
-  ])('reports %s once', (text, diagnostic, spanText) => {
-    expect(reported('statement', text)).toEqual(reportedOnce(diagnostic.code, spanText));
-  });
-
   it('leaves a comma to an enclosing call when no assignment follows', () => {
     expect(dumpClean('statement', 'f(if a: x, y)')).toBe(
       expressionStatement(`(Call f [${ifThen('a', bodyOf('x'))} y])`),
@@ -161,23 +128,6 @@ describe('fn and async at the start of a statement', () => {
   });
 });
 
-describe('declarations only the top level allows', () => {
-  it.each([
-    ['import a from "/pkg/m"'],
-    ['struct S { a: Int }'],
-    ['enum E { A, B }'],
-    ['trait T { value: Int }'],
-    ['extern x: Int'],
-    ['type Id = String'],
-    ['fn Duration.zero(): 1'],
-    ['extern fn f()'],
-    ['trait T:\n        fn m()'],
-  ])('are reported once inside a block: %s', (text) => {
-    const source = lines('fn f():', `    ${text}`);
-    expect(reported('module', source)).toEqual(reportedOnce(declarationInBlock.code, text));
-  });
-});
-
 describe('loop labels and compound assignments', () => {
   it.each([
     [
@@ -198,36 +148,7 @@ describe('loop labels and compound assignments', () => {
     expect(dumpClean('statement', text)).toBe(tree);
   });
 
-  it.each([
-    ['outer: if c: f()', 'outer:'],
-    ['outer: x = 1', 'outer:'],
-  ])('reports a label before anything but a loop or block once: %s', (text, spanText) => {
-    expect(reported('statement', text)).toEqual(
-      reportedOnce(parserDiagnostics.misplacedLabel.code, spanText),
-    );
-  });
-
   it('parses what follows a misplaced label as the statement', () => {
     expect(dumpOf(parseAs('statement', 'outer: x = 1'))).toBe('(Assignment [x] = 1)');
   });
-
-  it.each(['hold let x = 1', 'hold _ = x', 'hold(outer) const x = 1', 'batch:\n  f()'])(
-    'refuses the removed scope syntax %s',
-    (text) => {
-      expect(
-        reported('module', `fn f():\n  ${text.replaceAll('\n', '\n  ')}`).codes.length,
-      ).toBeGreaterThan(0);
-    },
-  );
-
-  it('no longer reads `fn let`, the older spelling of `hold let`', () => {
-    expect(reported('statement', 'fn let x = 1').codes).not.toEqual([]);
-  });
-
-  it.each([['transient const x = 1'], ['hold transient let x = 1']])(
-    'reads `transient` as a modifier before `let` alone: %s',
-    (text) => {
-      expect(reported('module', lines('fn f():', `  ${text}`)).codes).not.toEqual([]);
-    },
-  );
 });

@@ -1,0 +1,6 @@
+# Syntax the parser refuses: call after type arguments (moved from the parser's grammar tests).
+
+# parses the call after type arguments for real, so its errors are reported
+fn case1():
+  _ = f<Int>(a 1)
+  #~^ 4000 `a` #~^ 2001 `1`

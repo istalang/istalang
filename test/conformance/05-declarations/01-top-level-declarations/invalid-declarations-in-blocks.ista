@@ -1,0 +1,47 @@
+# Syntax the parser refuses: declarations in blocks (moved from the parser's grammar tests).
+
+# are reported once inside a block: import a from "/pkg/m"
+fn case1():
+    import a from "/pkg/m"
+    #~^ 2014 `import a from "/pkg/m"`
+
+# are reported once inside a block: struct S { a: Int }
+fn case2():
+    struct S { a: Int }
+    #~^ 2014 `struct S { a: Int }`
+
+# are reported once inside a block: enum E { A, B }
+fn case3():
+    enum E { A, B }
+    #~^ 2014 `enum E { A, B }`
+
+# are reported once inside a block: trait T { value: Int }
+fn case4():
+    trait T { value: Int }
+    #~^ 2014 `trait T { value: Int }`
+
+# are reported once inside a block: extern x: Int
+fn case5():
+    extern x: Int
+    #~^ 2014 `extern x: Int`
+
+# are reported once inside a block: type Id = String
+fn case6():
+    type Id = String
+    #~^ 2014 `type Id = String`
+
+# are reported once inside a block: fn Duration.zero(): 1
+fn case7():
+    fn Duration.zero(): 1
+    #~^ 2014 `fn Duration.zero(): 1`
+
+# are reported once inside a block: extern fn f()
+fn case8():
+    extern fn f()
+    #~^ 2014 `extern fn f()`
+
+# are reported once inside a block: trait T: fn m()
+fn case9():
+    trait T:
+    #~^ 2014 `trait T:`
+        fn m()

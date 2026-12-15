@@ -1,0 +1,36 @@
+# Syntax the parser refuses: tuple positions (moved from the parser's grammar tests).
+
+# reports t.01 once, naming the position
+fn case1():
+  _ = t.01
+  #~^ 2200 `01`
+
+# reports t.0x1 once, naming the position
+fn case2():
+  _ = t.0x1
+  #~^ 2200 `0x1`
+
+# reports t.0b1 once, naming the position
+fn case3():
+  _ = t.0b1
+  #~^ 2200 `0b1`
+
+# reports t.1_0 once, naming the position
+fn case4():
+  _ = t.1_0
+  #~^ 2200 `1_0`
+
+# reports t.1e3 once, naming the position
+fn case5():
+  _ = t.1e3
+  #~^ 2200 `1e3`
+
+# reports t.1.5e2 once, naming the position
+fn case6():
+  _ = t.1.5e2
+  #~^ 2200 `1.5e2`
+
+# reports t.0.01 once, naming the position
+fn case7():
+  _ = t.0.01
+  #~^ 2200 `0.01`

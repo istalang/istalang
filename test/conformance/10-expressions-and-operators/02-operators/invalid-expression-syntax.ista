@@ -1,0 +1,68 @@
+# Syntax the parser refuses: expression syntax (moved from the parser's grammar tests).
+
+# reports "-2 ** 2" once
+fn case1():
+  _ = -2 ** 2
+  #~^ 2070 `-2 ** 2`
+
+# reports "~a ** b" once
+fn case2():
+  _ = ~a ** b
+  #~^ 2070 `~a ** b` #~^ 4000 `a` #~^ 4000 `b`
+
+# reports "await f ** 2" once
+fn case3():
+  _ = await f ** 2
+  #~^ 2070 `await f ** 2` #~^ 5022 `await f ** 2` #~^ 4000 `f`
+
+# reports "-x.y ** 2 ** 3" once
+fn case4():
+  _ = -x.y ** 2 ** 3
+  #~^ 2070 `-x.y ** 2 ** 3` #~^ 4000 `x`
+
+# reports "0..=" once
+fn case5():
+  _ = 0..=
+  #~^ 2001 ``  ``
+
+# reports "1 +" once
+fn case6():
+  _ = 1 +
+  #~^ 2001 ``  ``
+
+# reports "a // b" once
+fn case7():
+  _ = a // b
+  #~^ 2073 `//`
+
+# reports "1 + )" once
+fn case8():
+  _ = 1 + )
+  #~^ 2001 `)`
+
+# reports "a +\nb" once
+fn case9():
+  _ = a +
+  #~^ 4000 `a` #~^ 2001 ``  ``
+  b
+  #~^ 4000 `b`
+
+# reports "x as Int < 2" once
+fn case10():
+  _ = x as Int < 2
+  #~^ 4000 `x` #~^ 5020 `Int < 2` #~^ 2002 `<`
+
+# reports "a." once
+fn case11():
+  _ = a.
+  #~^ 4000 `a` #~^ 2001 ``  ``
+
+# reports "a[1 2]" once
+fn case12():
+  _ = a[1 2]
+  #~^ 4000 `a` #~^ 2001 `2`
+
+# reports "a[]" once
+fn case13():
+  _ = a[]
+  #~^ 4000 `a` #~^ 2001 `]`

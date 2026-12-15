@@ -1,0 +1,16 @@
+# Syntax the parser refuses: declaration syntax (moved from the parser's grammar tests).
+
+# reports a missing initializer once
+fn case1():
+  let x
+  #~^ 5009 `x` #~^ 2001 ``  ``
+
+# reads `transient` as a modifier before `let` alone: transient const x = 1
+fn case2():
+  transient const x = 1
+  #~^ 4000 `transient` #~^ 2001 `const`
+
+# reads `transient` as a modifier before `let` alone: hold transient let x = 1
+fn case3():
+  hold transient let x = 1
+  #~^ 4000 `hold` #~^ 2001 `transient`

@@ -1,0 +1,76 @@
+# Syntax the parser refuses: ampersand places (moved from the parser's grammar tests).
+
+# reports '&' on part of an argument, or outside a call (§7.3)
+fn case1():
+  _ = f(&a + b)
+  #~^ 2004 `&a` #~^ 4000 `a` #~^ 4000 `b`
+
+# reports '&' on part of an argument, or outside a call (§7.3)
+fn case2():
+  _ = &x
+  #~^ 2004 `&x` #~^ 4000 `x`
+
+# reports '&' on part of an argument, or outside a call (§7.3)
+fn case3():
+  _ = f((&x))
+  #~^ 2004 `&x` #~^ 4000 `x`
+
+# reports '&' passing what is no place, f(&g()) (§7.3)
+fn case4():
+  _ = f(&g())
+  #~^ 2023 `g()` #~^ 5103 `g()`
+
+# reports '&' passing what is no place, f(&g().x) (§7.3)
+fn case5():
+  _ = f(&g().x)
+  #~^ 5103 `g()` #~^ 2023 `g().x`
+
+# reports '&' passing what is no place, f(&a?.b) (§7.3)
+fn case6():
+  _ = f(&a?.b)
+  #~^ 4000 `a` #~^ 2023 `a?.b`
+
+# reports '&' passing what is no place, f(&a?->b) (§7.3)
+fn case7():
+  _ = f(&a?->b)
+  #~^ 4000 `a` #~^ 2023 `a?->b`
+
+# reports '&' passing what is no place, f(&xs?.[0]) (§7.3)
+fn case8():
+  _ = f(&xs?.[0])
+  #~^ 4000 `xs` #~^ 2023 `xs?.[0]`
+
+# reports '&' passing what is no place, f(&t?.0) (§7.3)
+fn case9():
+  _ = f(&t?.0)
+  #~^ 4000 `t` #~^ 2023 `t?.0`
+
+# reports '&' passing what is no place, f(&a?.b->c) (§7.3)
+fn case10():
+  _ = f(&a?.b->c)
+  #~^ 4000 `a` #~^ 2023 `a?.b->c`
+
+# passes the place f(&x) by '&'
+fn case11():
+  _ = f(&x)
+  #~^ 4000 `x`
+
+# passes the place f(&x.y[0].1) by '&'
+fn case12():
+  _ = f(&x.y[0].1)
+  #~^ 4000 `x`
+
+# passes the place f(&x->y) by '&'
+fn case13():
+  _ = f(&x->y)
+  #~^ 4000 `x`
+
+# passes the place f(&*x) by '&'
+fn case14():
+  _ = f(&*x)
+  #~^ 4000 `x`
+
+# passes the place f(&(x)) by '&'
+fn case15():
+  _ = f(&(x))
+  #~^ 4000 `x`
