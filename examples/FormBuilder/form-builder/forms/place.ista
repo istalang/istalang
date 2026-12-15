@@ -1,0 +1,50 @@
+# Where a view is built and what it builds to: a place (its form's graph, submit flag and
+# visibility), a node's drawing, and the built `View` every kind of node builds to.
+#
+# - A built node is a `View`: its drawn nodes and validity as one computed, and how it routes an
+#   event. Every kind builds to that one shape, so a parent holds its children without `any`.
+# - Visibility is a computed per place: a node's `when` and every ancestor's, read first, so a
+#   hidden node's expressions are never brought up to date (computed.ista), and a hidden data
+#   node is shown exactly when one of its writers is visible (`Shown`).
+
+import Computed, Graph, Source from '../computed/computed'
+import Shown from './model'
+import FormEvent, Node from './tree'
+
+# Where a view is built: its form's graph and submit flag, and whether its parent is visible.
+struct Place:
+  graph: Graph
+  submitted: Source<Bool>
+  visible: Computed<Bool>
+
+# The place of a node `when` hides, writing the hidden data node `hide`.
+fn within(self: Place, esc when: (inert fn() -> Bool)?, hide: Shown?) -> Place:
+  const parent = self.visible
+  const visible = match when:
+    case None: parent
+    case shows:
+      self.graph.computed(fn(): parent.read() and shows())
+  match hide:
+    case None: ()
+    case shown: shown.add(visible)
+  Place{graph: self.graph, submitted: self.submitted, visible}
+
+# A node's drawing: its nodes, none when hidden, and whether it and everything in it is valid.
+struct Drawn { nodes: Array<Node>, valid: Bool }
+
+# A built view node.
+struct View:
+  drawn: Computed<Drawn>
+  route: inert fn(FormEvent) -> Bool # applies an event meant for a key it shows, between views
+
+# A label: text, or text computed when drawn.
+type Label = String | inert fn() -> String
+fn toFn(esc self: Label):
+  match self:
+    case String as s: fn(): s
+    case _ as f: f
+
+fn toValue(self: Label):
+  match self:
+    case String as s: s
+    case _ as f: f()

@@ -141,7 +141,7 @@ describe('the examples', () => {
         { sku: 'p1', name: 'Widget', amount: 1.5, regions: ['eu'] },
         { sku: 'p2', name: 'Gadget', amount: 2.5, regions: ['eu'] },
       ],
-      history: [{ note: 'first' }, { note: '' }],
+      history: [{ note: 'first' }, { note: null }], // an empty text is no answer
       extra: '{"answer":"yes"}',
     });
     const data = {

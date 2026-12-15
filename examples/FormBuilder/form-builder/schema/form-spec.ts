@@ -85,7 +85,6 @@ interface FieldTypes {
     literal: string;
     optionable: true;
     constraints: {
-      required?: Prop<boolean>;
       minLength?: Prop<number>;
       maxLength?: Prop<number>;
       pattern?: Prop<string>;
@@ -126,7 +125,13 @@ interface Rule {
 interface Rules {
   rules?: readonly Rule[];
 }
-type Constraints<T extends FieldType> = Rules & FieldTypes[T]['constraints'];
+/** Whether a field must be answered: by default it must. `false` makes it optional, and an
+ *  expression requires it while the expression holds. An empty text is no answer. */
+interface Presence {
+  required?: Prop<boolean>;
+}
+type Constraints<T extends FieldType> = Rules & Presence & FieldTypes[T]['constraints'];
+/** A repeat's `required`: at least one row. A repeat is never unanswered, so it isn't by default. */
 interface ItemsConstraints extends Rules {
   required?: Prop<boolean>;
   minItems?: Prop<number>;

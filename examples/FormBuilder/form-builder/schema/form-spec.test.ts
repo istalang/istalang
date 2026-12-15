@@ -983,3 +983,29 @@ node({
   label: 'A',
   constraints: { max: { expr: 'data.budget ?? 0' } },
 });
+// every field type takes `required`: false makes it optional, an expression requires it while it holds
+node({
+  node: 'field',
+  path: 'data.a',
+  type: 'integer',
+  widget: 'input',
+  label: 'A',
+  constraints: { required: false, min: 1 },
+});
+node({
+  node: 'field',
+  path: 'data.d',
+  type: 'date',
+  widget: 'datepicker',
+  label: 'D',
+  constraints: { required: { expr: 'data.a != none' } },
+});
+node({
+  node: 'field',
+  path: 'data.a',
+  type: 'boolean',
+  widget: 'checkbox',
+  label: 'A',
+  // @ts-expect-error required is a boolean prop
+  constraints: { required: 'yes' },
+});

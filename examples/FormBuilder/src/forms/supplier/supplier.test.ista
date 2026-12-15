@@ -2,6 +2,7 @@
 # spec's §17.3 lists, each through what a view shows, what an event changes, and what validating a
 # whole value gives. supplier-demo.ista runs it through the two live functions.
 
+import * as json from '/std/json'
 import assertEq, Mock, mock, Suite, Test, test from '/std/testing'
 import Graph from '../../../form-builder/computed/computed'
 import Form, User, validate from '../../../form-builder/forms/form'
@@ -36,6 +37,7 @@ fn supplierSuite() -> Array<Test>: [
   test("a whole value's rows are made from it, keyed as the browser keys them", loadedRows)
   test("a repeat's checks count its rows, whatever the rows hold", repeatCounts)
   test("a whole value's rows of the recursive def are made from it", recursiveValue)
+  test("the JSON a show carries loads back as a draft, whole or half-filled", draftRoundTrip)
 ]
 
 const user = User:
@@ -350,7 +352,7 @@ ista async fn computedRows():
   form.enter("n7", "\"DE123456\"")
   assertEq(rowKeys(form, "n40"), ["c1", "c2"])
   assertEq(value(form, "n41@c1"), "\"first\"")
-  assertEq(value(form, "n41@c2"), "\"\"")
+  assertEq(value(form, "n41@c2"), none) # an empty text is no answer
 
 ista async fn outsideTag():
   const mocks = mocked()
@@ -425,6 +427,21 @@ ista async fn loadedRows():
     case Ok(...): assertEq("valid", "invalid")
     case Err(problems):
       assertEq(problems, ["n27@p1": ["Required"]])
+
+# What `show` hands the host is `json.encode(model.seen())`: decoded and made into a form again, it
+# is the same value, so a host keeping drafts loses nothing of a variant, a hidden field or a repeat.
+ista async fn draftRoundTrip():
+  const mocks = mocked()
+  const whole = complete()
+  const wholeBack = json.decode<Group<SupplierModel>.Seen>(json.encode(whole))
+  assertEq(wholeBack, Ok(whole))
+  match wholeBack:
+    case Ok(back):
+      assertEq(clone(open().validate(back)), clone(open().validate(whole)))
+    case Err(error): assertEq(error.message, "")
+  const half = Group.make<SupplierModel>(new Graph{}, none).seen()
+  const halfBack = json.decode<Group<SupplierModel>.Seen>(json.encode(half))
+  assertEq(halfBack, Ok(half))
 
 ista async fn recursiveValue():
   const mocks = mocked()
