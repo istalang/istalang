@@ -23,6 +23,12 @@ REVIEW:       First pass, changes required:
               Questions: the diagnostics oracle shared the server's loader; the path match was relative to `lsp/`.
               Recheck at ee16e7550, APPROVE. The slice-0 scenarios moved to `definition.test.ts` and a new `signature-help.test.ts`. `readEdited` restores in a `finally` and the workspace is private. The scan is shared through `spellings.test-kit.ts`, and `definition.sweep.ts` has a banner. The diagnostics sweep checks against `projectProgram` again, and `specifierOf` handles paths outside `lsp/`.
               Recheck at 29bc4974f, APPROVE.
+AFTER MERGE:  `herd phase update` brought P8a, P8b and P8c in.
+              - `run-path.test.ts`: P8c's version, a table of rules each tested against the spellings it bans, with the editor "no server or workspace of its own" rule added to the table.
+              - `test/spellings.test-kit.ts`: deleted.
+              - `editor-sweeps.test.ts`: keeps the two file-structure checks.
+              - corpus kit: on P8c's `sampledWithImports`.
+              Floor clean (tsc, biome, knip, cohesion, citations). Quick rule files 26/26; slow provider tests 27/27; editor slices 8223/8223, run at load average 66.
 RISK:         CPU and wall time, measured on one base under the heavy lock:
               - before: 2268 s user CPU, 477 s wall, 24 files, 8008 tests, with the old references test timing out.
               - after, first commit: 1531 s user CPU (−32%), 180 s wall (−62%), 8 slices of 125–144 s each, 8226 tests, all passing.
