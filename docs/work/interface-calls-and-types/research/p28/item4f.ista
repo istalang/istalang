@@ -1,0 +1,5 @@
+fn g(xs: Array<Int>) -> Array<Int>:
+  xs.map { 
+    const y = it * 2
+    y + 1
+  }

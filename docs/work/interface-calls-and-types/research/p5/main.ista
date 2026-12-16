@@ -1,0 +1,14 @@
+extern fn record(x: Int) -> Int
+
+struct Button:
+  run: fn(Int) -> Int
+
+fn submit(x: Int) -> Int: record(x)
+fn view() -> Button: Button{run: submit}
+fn apply(f: fn(Int) -> Int, x: Int) -> Int: f(x)
+fn indirect(x: Int) -> Int: apply(submit, x)
+fn pure(x: Int) -> Int: x
+fn names() -> Int:
+  let b = Button{run: submit}
+  1
+const viewer = fn(x: Int) -> Int: x

@@ -1,0 +1,5 @@
+struct Box { n: Int }
+fn op_call(self: Box, f: fn() -> Int) -> Int: self.n + f()
+
+fn main():
+  const d = (Box{n: 1}) { 2 }
