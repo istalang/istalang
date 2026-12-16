@@ -123,17 +123,45 @@ async function corpusClient(): Promise<CorpusClient> {
 }
 
 /**
- * A workspace over the corpus project, loaded as the server's loads it, for a sweep driving the
- * workspace a server serves rather than the protocol. A sweep writing to it writes back what it
- * changed before its test ends.
+ * A workspace over the corpus project, loaded as the server's loads it, which only `readEdited`
+ * writes to, and writes back.
  */
-export const corpusWorkspace = new Workspace(projectProgramLoader(corpus.directory));
+const corpusWorkspace = new Workspace(projectProgramLoader(corpus.directory));
 
 /**
- * The corpus project as `ista check` loads it, which the corpus client's documents equal: the
- * workspace's, before anything is written to it, checked once for every sweep (check.ts memoizes).
+ * The corpus project as the server loads it, which the corpus client's documents equal: the
+ * workspace's, checked once for every sweep (check.ts memoizes).
  */
 export const corpusProgram: Program = corpusWorkspace.program;
+
+/** Whether every corpus module was diagnosed in the workspace, which edits' checkers take over from. */
+let diagnosedWhole = false;
+
+/**
+ * What `read` finds in the corpus program once `module`'s text is `text`, driving the workspace a
+ * server serves rather than the protocol; the text is written back after, `read` throwing or not.
+ * The first call diagnoses the corpus whole, so each edit's checker takes over from it, as the
+ * server's does once it has published.
+ */
+export function readEdited<T>(module: ModuleId, text: string, read: (program: Program) => T): T {
+  if (!diagnosedWhole) {
+    for (const each of corpusProgram.modules.keys()) {
+      corpusWorkspace.diagnosticsOf(each);
+    }
+    diagnosedWhole = true;
+  }
+  const before = corpusWorkspace.openTexts.get(module);
+  corpusWorkspace.write(module, text);
+  try {
+    return read(corpusWorkspace.program);
+  } finally {
+    if (before === undefined) {
+      corpusWorkspace.close(module);
+    } else {
+      corpusWorkspace.write(module, before);
+    }
+  }
+}
 
 /** A document of `corpusDocuments` that `corpusProgram` holds, with its module and tree there. */
 export interface ProgramDocument {

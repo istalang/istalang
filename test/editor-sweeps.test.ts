@@ -6,25 +6,28 @@
  * workspace, would set the corpus up again.
  */
 
-import { globSync, readFileSync } from 'node:fs';
-import { relative } from 'node:path';
+import { dirname, relative } from 'node:path';
 import { expect, it } from 'vitest';
-
-const root = new URL('../', import.meta.url);
+import { sourcesMatching, sourceText, spellingsIn } from './spellings.test-kit.ts';
 
 const entry = 'src/editor/lsp/editor-corpus.sweep.ts';
 
 /** What opens a server or a workspace, which the corpus client kit alone does. */
-const opening =
-  /\b(?:connectedClient|sharedClient|sharedCorpusClient|serveLanguage)\(|new Workspace\(/u;
+const opening = [
+  /\b(?:connectedClient|sharedClient|sharedCorpusClient|serveLanguage)\(|new Workspace\(/u,
+];
 
 /** A slice's file name. */
 const sliceFile = /\/editor-corpus-\d+\.sweep\.test\.ts$/u;
 
-const sweepTests = globSync('src/editor/**/*.sweep.test.ts', { cwd: root });
-const sweepModules = globSync('src/editor/**/*.sweep.ts', { cwd: root }).filter(
-  (path) => path !== entry,
-);
+const sweepTests = sourcesMatching('src/editor/**/*.sweep.test.ts');
+const sweepModules = sourcesMatching('src/editor/**/*.sweep.ts').filter((path) => path !== entry);
+
+/** How the entry imports the module at `path`. */
+function specifierOf(path: string): string {
+  const from = relative(dirname(entry), path);
+  return `'${from.startsWith('.') ? from : `./${from}`}'`;
+}
 
 it('reads the editor sweeps it checks', () => {
   expect(sweepTests.length).toBeGreaterThan(0);
@@ -35,15 +38,11 @@ it('runs editor sweeps in the editor corpus slices alone', () => {
   expect(sweepTests.filter((path) => !sliceFile.test(path))).toEqual([]);
 });
 
-it('lists every editor sweep module in the slices, none opening a server or workspace', () => {
-  const listed = readFileSync(new URL(entry, root), 'utf8');
-  const strays = sweepModules.flatMap((path) => {
-    const imported = `'./${relative('src/editor/lsp', path)}'`;
-    const found = opening.exec(readFileSync(new URL(path, root), 'utf8'));
-    return [
-      ...(listed.includes(imported) ? [] : [`${path}: not in ${entry}`]),
-      ...(found === null ? [] : [`${path}: ${found[0]}`]),
-    ];
-  });
-  expect(strays).toEqual([]);
+it('lists every editor sweep module in the slices', () => {
+  const listed = sourceText(entry);
+  expect(sweepModules.filter((path) => !listed.includes(specifierOf(path)))).toEqual([]);
+});
+
+it('opens no server or workspace in an editor sweep module', () => {
+  expect(spellingsIn(sweepModules, opening)).toEqual([]);
 });

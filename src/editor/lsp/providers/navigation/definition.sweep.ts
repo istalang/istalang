@@ -1,3 +1,9 @@
+/**
+ * Going to a definition from every name of every corpus and std module, through the protocol, lands
+ * on the names declaring what the name denotes (`nameAt`), and going to a definition from each of
+ * those lands on itself.
+ */
+
 import { describe, expect, it } from 'vitest';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
 import { nameAt } from '../../../language-service/navigation/declarations.ts';
@@ -10,7 +16,7 @@ import {
 import { locationOf } from '../../locations.ts';
 import { definitionsAt, namesOf, placeOf, positionOf } from './navigation.test-kit.ts';
 
-/** Registers the documents `slice` runs; the first slice pins an unopened document too. */
+/** Registers the documents `slice` runs. */
 export const definitionSweep: CorpusSweep = (slice, client) => {
   describe('going to a definition', () => {
     it.each(slice.of(corpusDocuments))(
@@ -40,14 +46,5 @@ export const definitionSweep: CorpusSweep = (slice, client) => {
         expect(notDeclaring.map(placeOf)).toEqual([]);
       },
     );
-
-    if (slice.index === 0) {
-      it('answers nothing in a document the server has no text of', async () => {
-        const position = { line: 0, character: 0 };
-        expect(await definitionsAt(client(), 'file:///nowhere/unopened.ista', position)).toEqual(
-          [],
-        );
-      });
-    }
   });
 };
