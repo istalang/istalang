@@ -87,6 +87,7 @@ export function readReceiver(
  * Whether `receiver`, a method's or `op_call`'s (§6.2), is read open in its call's scope, as an
  * argument is, rather than settled before the call: a struct literal, whose written name finds its
  * methods, so its type arguments wait for what the call's arguments and expected type give it.
+ * Not any call: its result may be a bare variable with no head to find members by (tracker Q245).
  */
 export function joinsItsCall(receiver: Expression): boolean {
   const bare = unparenthesized(receiver);
