@@ -121,9 +121,9 @@ export function checkNested(
       return scope.returns.result(context, () => header.tail(declaredResult));
     }),
   );
-  // What the scope it stands in judges later inside it may capture more, and what its body gave
-  // and its parameters' types settle with the scope (wiring/body/scopes/constraint-scope.ts): it is
-  // recorded again then.
+  // What the scope it stands in judges later inside it may capture more, and what its body gave and
+  // its parameters' types settle with the scope (wiring/body/scopes/constraint-scope/index.ts): it
+  // is recorded again then.
   const finished = (produces: Type, solved?: (type: Type) => Type): FunctionType =>
     recordedNested(context, { ...header, node, scope }, produces, solved);
   const type = finished(result);

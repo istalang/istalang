@@ -1,0 +1,16 @@
+# A local declared inside a lambda that is an argument (§7.1) is the lambda body's own: it settles
+# by its uses in that body, as it does where the call is a statement of its own, and the call's
+# scope, open while the lambda is judged, neither holds it nor waits on it.
+
+fn run(f: fn() -> Int) -> Int: f()
+
+fn runWith<T>(a: T, f: fn(T) -> Int) -> Int: f(a)
+
+fn declaredInsideAnArgument() -> Int:
+  run(fn(): { let ys = []; ys.push(1); 0 })
+
+fn declaredInsideAGenericCallsArgument() -> Int:
+  runWith(1, fn x: { let ys = []; ys.push(x); 0 })
+
+fn readAfterAGenericCall() -> Int:
+  runWith(1, fn x: { let ys = []; ys.push(x); ys[0] })

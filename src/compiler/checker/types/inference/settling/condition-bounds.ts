@@ -13,9 +13,9 @@
  * - An entry naming a type that holds others of the call's parameters deeper (`value: Array<V>`,
  *   decision 36) is matched against each value its subject is given, as a parameter's type is
  *   against an argument's: the subject is related to `any({ value }<Array<V>>)`, the entry as a
- *   type, by the bound store (system/bounding/bounds/index.ts `BoundRules.matchedAgainst`), so
- *   `Wrap{value: [1]}` gives `V` an `Int`. A within naming such a type (`S: Array<V>`) is matched
- *   alike, as itself.
+ *   type, by the bound store (system/bounding/bounds/bound-rules.ts `BoundRules.matchedAgainst`),
+ *   so `Wrap{value: [1]}` gives `V` an `Int`. A within naming such a type (`S: Array<V>`) is
+ *   matched alike, as itself.
  *
  * Settling reads the own and entry bounds beside those matching found (`BoundSource`,
  * ../system-reading.ts): they never refuse an argument, as the conditions they come from are judged

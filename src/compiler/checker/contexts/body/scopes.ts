@@ -2,13 +2,14 @@
  * A body's constraint scopes, as the constructs checked in them see them
  * (docs/work/done/variance-inference/i2-scope.md): the members that join one, and what a construct asks
  * of the current one. The scopes themselves, and the protocol placing each expression in them, are
- * wiring/body/ (constraint-scope.ts, body-scopes.ts, scope-protocol.ts).
+ * wiring/body/ (constraint-scope/index.ts, body-scopes.ts, scope-protocol.ts).
  *
  * This is the body's contract, so it names inference, whose system of variables a scope is; only
  * what checks a body imports it, never the type model (.dependency-cruiser.mjs).
  */
 
 import type { Expression } from '../../../syntax/expressions/index.ts';
+import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { Admits } from '../../types/fitting/expected.ts';
 import type { Inference } from '../../types/inference/infer.ts';
 import type { Settling } from '../../types/inference/settling/settle.ts';
@@ -112,12 +113,30 @@ export interface Scopes {
    */
   readonly guided: (type: Type) => Type;
   /**
-   * Fixes what only a default decides of `types`, open in the current scope, to that default: what
-   * settling would make of it, nothing bounding it otherwise (settle.ts rule 5), so a call can
-   * choose by it now, `pickArr(empty())` of `fn empty<T = Int>()` taking `pickArr(xs: Array<Int>)`;
-   * whether it fixed any.
+   * `types`, what a call no candidate takes is given, with what they hold settled for it to choose
+   * again (§7.1, §8.1): each variable by its own policy, a local's by its uses so far, as a choice
+   * made now (`settledNow`), a scope's only where a default alone decides it, as it will settle
+   * (`pickArr(empty())` for `fn empty<T = Int>() -> Array<T>` chooses as `Array<Int>`); undefined
+   * where they hold nothing so settled.
    */
-  readonly fixDefaults: (types: readonly (Type | undefined)[]) => boolean;
+  readonly settledToChoose: (
+    types: readonly (Type | undefined)[],
+    site: NodeOf<string>,
+  ) => readonly (Type | undefined)[] | undefined;
+  /**
+   * `type`, read by a choice made now (proposal 21, Rule 2: a member of a value of it, the overload
+   * an argument of it chooses, a decided comparison), with what it holds settled first in the
+   * system owning it, each variable by its own policy: a local's by its uses so far, a scope's as
+   * its call settles it, the placeholders giving it judged first; one nothing decides yet is
+   * reported, read as the error type (wiring/body/scopes/settle-now.ts).
+   */
+  readonly settledNow: (type: Type, site: NodeOf<string>) => Type;
+  /**
+   * `type`, a value's read to choose by it now (a member, a pattern, `??`): settled first where it
+   * is itself a variable (`settledNow`), as `xs[0]` of an open `xs` is; a type holding one further
+   * in, as `xs` itself, stays open.
+   */
+  readonly choosing: (type: Type, site: NodeOf<string>) => Type;
   /**
    * Gives the error type where each of `types` still open in the current scope goes, those of
    * arguments a call that can't be made took, so variables only that call would have bounded

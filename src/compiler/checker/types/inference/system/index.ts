@@ -1,10 +1,10 @@
 /**
  * The inference of the calls and literals of one constraint scope (design.md §4,
- * wiring/body/scopes/constraint-scope.ts), as one system of their variables (../variables.ts): the
- * bounds matching gives them (bounding/bounds/index.ts, relating/relate.ts, relating/equal.ts), the
- * types given some outright, the notes a failed or partial match leaves, and settling them
- * (../settling/settle.ts). Inference (../infer.ts) speaks for one call in its parameters' names;
- * this class meets only the variables standing for them.
+ * wiring/body/scopes/constraint-scope/index.ts), as one system of their variables
+ * (../variables.ts): the bounds matching gives them (bounding/bounds/index.ts, relating/relate.ts,
+ * relating/equal.ts), the types given some outright, the notes a failed or partial match leaves,
+ * and settling them (../settling/settle.ts). Inference (../infer.ts) speaks for one call in its
+ * parameters' names; this class meets only the variables standing for them.
  *
  * - A candidate's system starts as a copy of its scope's (`joining`), so each candidate a call
  *   chooses among matches in a system of its own and leaves the scope untouched; the chosen one's
@@ -51,14 +51,7 @@ import type { CallVariables } from '../variables.ts';
 import { VariableBinding } from './bounding/binding.ts';
 import { BoundStore } from './bounding/bounds/index.ts';
 import { MatchNotes } from './bounding/notes.ts';
-import {
-  expectedChoiceIn,
-  type Fixing,
-  fixDefaultsIn,
-  fixTowardIn,
-  fixVariable,
-  guidedThrough,
-} from './fixing.ts';
+import { expectedChoiceIn, type Fixing } from './fixing.ts';
 import {
   abandonedFrom,
   atTopOf,
@@ -71,9 +64,13 @@ import { Solution } from './solution.ts';
 import { settlesOn } from './uses.ts';
 import { VariableTable } from './variable-table.ts';
 
-/** What a system starts from: one it copies, and whether it notes a use refused (binding.ts). */
+/**
+ * What a system starts from: one it copies, lent to it where it owns those variables until it hands
+ * them back (`handBack`), and whether it notes a use refused (binding.ts), as one lent does.
+ */
 interface Starting {
   readonly copying?: ConstraintSystem | undefined;
+  readonly lent?: boolean | undefined;
   readonly notesConflictingUses?: boolean | undefined;
 }
 
@@ -93,14 +90,20 @@ export class ConstraintSystem {
   readonly reading: SystemReading;
   /** What settling reads of this system. */
   readonly #view: SettlingView;
-  /** How choices made now read and fix this system (fixing.ts). */
-  readonly #fixing: Fixing;
+  /** How choices made now read and fix this system (fixing.ts), which its inference runs. */
+  readonly fixing: Fixing;
+
+  /** Whether a use a body's local refuses is noted rather than failing (binding.ts). */
+  readonly notesConflictingUses: boolean;
+  /** The system lent to this one (`Starting.lent`), until this one hands back to it. */
+  #lender: ConstraintSystem | undefined;
 
   /** A system holding no variables yet, but those of `copying`, as they are bound. */
-  constructor(fitting: Fitting, { copying, notesConflictingUses = false }: Starting = {}) {
+  constructor(fitting: Fitting, { copying, lent = false, ...starting }: Starting = {}) {
+    this.notesConflictingUses = (lent ? copying : starting)?.notesConflictingUses === true;
     this.reading = this.#readingOf(fitting);
     this.#view = settlingViewOf(this.reading, this.#variables.atTop);
-    this.#fixing = {
+    this.fixing = {
       reading: this.reading,
       view: this.#view,
       fixAs: (variable, type, site) =>
@@ -141,13 +144,18 @@ export class ConstraintSystem {
       joining: joiningOf(fitting),
       callOf: (variable) => this.#variables.callOf(variable),
       isHeldOpen: (variable) => this.#variables.isHeldOpen(variable),
-      notesConflictingUses,
+      notesConflictingUses: this.notesConflictingUses,
       tentative: (variables) => tentativeSubstitution(this.reading, variables),
       match: () => this.#matching,
     });
     this.#rules = conversionRulesOf(ops);
     if (copying !== undefined) {
       this.adopt(copying);
+      if (lent) {
+        this.#lender = copying;
+        this.#variables.borrowAll();
+        copying.#store.lend();
+      }
     }
   }
 
@@ -239,27 +247,7 @@ export class ConstraintSystem {
 
   /** Rule 2 alone for `variable` (settle.ts): what the expected type chooses for it, if anything. */
   expectedChoiceFor(variable: OpenKey, settling: Settling): Type | undefined {
-    return expectedChoiceIn(this.#fixing, variable, settling);
-  }
-
-  /** Settles `variable` now and takes it as found from here on (fixing.ts `fixVariable`). */
-  fix(variable: OpenKey, settlingOf: SettlingOf, site?: Matching['site']): void {
-    fixVariable(this.#fixing, variable, settlingOf, { site });
-  }
-
-  /** Fixes what only a default decides of `types` to it (fixing.ts); whether it fixed any. */
-  fixDefaults(types: readonly Type[], settlingOf: SettlingOf): boolean {
-    return fixDefaultsIn(this.#fixing, types, settlingOf);
-  }
-
-  /** Fixes what the placeholders `waiting` wait on (fixing.ts); whether anything was. */
-  fixToward(waiting: readonly Type[], settlingOf: SettlingOf): boolean {
-    return fixTowardIn(this.#fixing, waiting, settlingOf);
-  }
-
-  /** `type` with what is fixed in place, the expected type's choice guiding the rest (fixing.ts). */
-  guidedIn(type: Type, settlingOf: SettlingOf): Type {
-    return guidedThrough(this.#fixing, type, settlingOf);
+    return expectedChoiceIn(this.fixing, variable, settling);
   }
 
   /** What `variable` is taken as found as, given or fixed (../system-reading.ts). */
@@ -306,6 +294,11 @@ export class ConstraintSystem {
     return settlesOn({ store: this.#store, view: this.#view }, variable, uses, settling);
   }
 
+  /** Whether the system is solved (`solve`). */
+  get isSolved(): boolean {
+    return this.#solution !== undefined;
+  }
+
   /** The variables solving left open (`solve`), which stand for themselves. */
   get open(): ReadonlySet<OpenKey> {
     return this.#solution?.open ?? new Set();
@@ -322,6 +315,10 @@ export class ConstraintSystem {
     open: ReadonlySet<OpenKey>,
     asSolved = (type: Type) => this.solved(type),
   ): void {
+    if (base === this.#lender) {
+      base.#store.reclaim();
+      this.#lender = undefined;
+    }
     const held = this.#variables.handBack(base.#variables, open, asSolved);
     for (const variable of held) {
       this.#store.handTo(base.#store, variable, held, asSolved);
@@ -364,6 +361,7 @@ export class ConstraintSystem {
       fallbackOf: (variable) => this.#notes.fallbackOf(variable),
       refusedOf: (variable) => this.#notes.refusedUses.get(variable) ?? [],
       variables: () => this.#variables.keys(),
+      standsForItself: (variable) => this.#variables.standsForItself(variable),
     };
   }
 

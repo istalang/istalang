@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { invalidPrograms, runPrograms } from '../../../../../test/conformance/harness/tree.ts';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { checkProgram } from '../../../../compiler/checker/check.ts';
+import { mentionsError } from '../../../../compiler/checker/types/parts/type-parts.ts';
 import type { Program } from '../../../../compiler/program/program.ts';
 import { isMethod } from '../../../../compiler/syntax/declarations/function-roles.ts';
 import type { MemberAccess } from '../../../../compiler/syntax/expressions/access/index.ts';
@@ -113,10 +114,18 @@ function unresolvedOffers({ main, access }: MemberSite): readonly string[] {
           start <= span.start && nameStart < span.end && span.end <= start + written.length,
       )
       .map(({ code }) => code);
+    // A receiver an earlier report left in error (a local whose uses disagree, 5310) calls
+    // whatever it is offered silently, choosing nothing: no member missing.
+    const probedAccess = parentOf(probed.tree, probedName);
+    const receiver =
+      probedAccess?.kind === 'MemberAccess'
+        ? checker.lookup.bodyHolding(probed.module, probedAccess)?.typeOf(probedAccess.target)
+        : undefined;
     return (
       denoted.some(({ declared }) => declared.kind === 'field' || declared.kind === 'function') ||
       (reported.length > 0 && reported.every((code) => undecided.has(code))) ||
-      (reported.length === 0 && asksForType)
+      (reported.length === 0 &&
+        (asksForType || (receiver !== undefined && mentionsError(receiver))))
     );
   };
   const resolved = new Set(

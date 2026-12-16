@@ -22,6 +22,8 @@ interface LocalSeams {
   readonly module: ModuleId;
   /** Runs work later where it is made now. */
   readonly here: () => Here;
+  /** The live scope's system, owning the open locals' variables while open (body-scopes.ts `live`). */
+  readonly live: () => Inference | undefined;
 }
 
 export class BodyLocals implements Locals {
@@ -41,7 +43,7 @@ export class BodyLocals implements Locals {
 
   /** The body's open locals, made from the first a declaration leaves open. */
   opened(): OpenLocals {
-    this.#locals ??= openLocalsOf(this.#seams.checker, this.#seams.module);
+    this.#locals ??= openLocalsOf(this.#seams.checker, this.#seams.module, this.#seams.live);
     return this.#locals;
   }
 
@@ -80,14 +82,6 @@ export class BodyLocals implements Locals {
     }
     this.opened().bound(found, place, site);
     return true;
-  }
-
-  choosing(type: Type, site: NodeOf<string>): Type {
-    return type.kind === 'variable' ? this.settledNow(type, site) : type;
-  }
-
-  settledNow(type: Type, site: NodeOf<string>): Type {
-    return this.#locals?.holds(type) === true ? this.#locals.settleNow(type, site) : type;
   }
 
   holdsOpen(type: Type): boolean {

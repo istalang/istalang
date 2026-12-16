@@ -20,6 +20,11 @@ function messagesOf(text: string): readonly string[] {
 }
 
 describe('a choice made now on an open local (Rule 2)', () => {
+  it('names what a call chosen again after settling its arguments read them as', () => {
+    const text = inF(['let xs = []', 'xs.push(1)', 'xs.push(none)', 'const k = xs[0] + 1', '0']);
+    expect(messagesOf(text)).toEqual([expect.stringContaining("isn't defined for Int? and Int")]);
+  });
+
   it.each([
     ['an array', inF(['let xs = []', 'xs.push(1)', 'const s = xs.nope()', '0']), 'Array<Int>'],
     ['a map', inF(['let m = [:]', 'm["a"] = 1', 'const s = m.nope()', '0']), 'Map<String, Int>'],

@@ -14,8 +14,8 @@
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { Substitution } from '../../parts/substitution.ts';
 import { substitute } from '../../parts/substitution.ts';
-import { mentionsAnyOf, openKeysIn } from '../../parts/type-parts.ts';
-import type { OpenKey, Type } from '../../type/index.ts';
+import { mentionsAnyOf, mentionsError, openKeysIn } from '../../parts/type-parts.ts';
+import { type OpenKey, openKeyType, type Type } from '../../type/index.ts';
 import {
   expectedChoiceOf,
   type Settling,
@@ -26,6 +26,22 @@ import {
 import { fixedIn, openIn, type SystemReading, settlingViewOf } from '../system-reading.ts';
 import { type Bound, hasBounds, mentionedBy, relativesOf } from '../variable-bounds.ts';
 import { defaultsIn, fixedSubstitution, settledBefore, tentativeSubstitution } from './reading.ts';
+
+/** Where a choice made now fixes: at `site`, if any. */
+export interface FixingAt {
+  readonly site?: NodeOf<string> | undefined;
+  /** Of a type's variables, those to settle, the rest left as they stand; every one if not given. */
+  readonly among?: ((variable: OpenKey) => boolean) | undefined;
+}
+
+/**
+ * How fixing jointly solves its trial (`Inference.fixJointly`): holding `standing` open, another
+ * system's to settle, and running the solve, a probe, through `probing`.
+ */
+export interface JointFixing {
+  readonly standing: ReadonlySet<OpenKey>;
+  readonly probing: (solve: () => void) => void;
+}
 
 /** What fixing reads of a system, and how it fixes a variable. */
 export interface Fixing {
@@ -46,26 +62,32 @@ export function expectedChoiceIn(
 
 /**
  * Settles `variable` now and fixes it, after what it waits on, in the order settling all of them
- * would (design.md §4, `settledBefore`); each as `settlingOf` says.
+ * would (design.md §4, `settledBefore`); each as `settlingOf` says, but one another system settles
+ * (`standsForItself`), read as standing for itself, never fixed.
  */
 export function fixVariable(
   fixing: Fixing,
   variable: OpenKey,
   settlingOf: SettlingOf,
-  {
-    site,
-    fixed = new Set<OpenKey>(),
-  }: { readonly site?: NodeOf<string> | undefined; fixed?: Set<OpenKey> } = {},
+  { site, fixed = new Set<OpenKey>() }: FixingAt & { fixed?: Set<OpenKey> } = {},
 ): void {
   const { reading, view, fixAs } = fixing;
+  if (reading.standsForItself(variable)) {
+    return;
+  }
   fixed.add(variable);
-  for (const other of settledBefore(variable, reading)) {
+  const before = settledBefore(variable, reading);
+  for (const other of before) {
     if (!fixed.has(other)) {
       fixVariable(fixing, other, settlingOf, { site, fixed });
     }
   }
-  // It reads what is fixed so far, as settling them all reads what it settled before.
-  const known = fixedSubstitution(reading, reading.variables());
+  // It reads what is fixed so far, as settling them all reads what it settled before, and one
+  // another system settles as standing for itself, as solving reads what it holds open.
+  const known = new Map(fixedSubstitution(reading, reading.variables()));
+  for (const other of before.filter(reading.standsForItself)) {
+    known.set(other, openKeyType(other));
+  }
   const settled = settleOne(variable, known, view, settlingOf(variable))?.type;
   if (settled !== undefined) {
     fixAs(variable, settled, site);
@@ -73,15 +95,61 @@ export function fixVariable(
 }
 
 /**
+ * The variables `type`, open, mentions, those `among` says if given, and what each waits on before
+ * it settles (`settledBefore`), none fixed yet: what settling `type` now settles.
+ */
+function settledWith(
+  type: Type,
+  reading: SystemReading,
+  among: (variable: OpenKey) => boolean = () => true,
+): ReadonlySet<OpenKey> {
+  const settled = new Set<OpenKey>();
+  const add = (variable: OpenKey) => {
+    if (!settled.has(variable)) {
+      settled.add(variable);
+      settledBefore(variable, reading).forEach(add);
+    }
+  };
+  openIn(type, reading).filter(among).forEach(add);
+  return settled;
+}
+
+/**
+ * Fixes each variable `type`, open, mentions, those `among` says if given, and what it waits on
+ * (`settledWith`), to what solving
+ * every variable together gives it (`solving`), at `site` if given: as settling would, so a default
+ * is never committed before what a later relation brings (a lambda's open agreement) reaches the
+ * variable. `solving` is given what `type` settles with, to solve holding open what else another
+ * system settles; one whose solution mentions a variable or that none was found for stays open.
+ */
+export function fixJointlyIn(
+  { reading, fixAs }: Fixing,
+  type: Type,
+  solving: (settled: ReadonlySet<OpenKey>) => (type: Type) => Type,
+  { site, among }: FixingAt = {},
+): void {
+  const settled = settledWith(type, reading, among);
+  const solved = solving(settled);
+  for (const variable of settled) {
+    const found = solved(openKeyType(variable));
+    if (!(mentionsError(found) || openKeysIn(found).some(reading.isVariable))) {
+      fixAs(variable, found, site);
+    }
+  }
+}
+
+/**
  * Fixes what only a default decides of `types` to it (`defaultsIn`): what settling would make of it,
- * nothing else bounding it; whether it fixed any.
+ * nothing else bounding it, but one another system settles; whether it fixed any.
  */
 export function fixDefaultsIn(
   { reading, fixAs }: Fixing,
   types: readonly Type[],
   settlingOf: SettlingOf,
 ): boolean {
-  const fixing = types.flatMap((type) => [...defaultsIn(type, reading, settlingOf)]);
+  const fixing = types
+    .flatMap((type) => [...defaultsIn(type, reading, settlingOf)])
+    .filter(([variable]) => !reading.standsForItself(variable));
   for (const [variable, type] of fixing) {
     fixAs(variable, type);
   }
@@ -90,7 +158,7 @@ export function fixDefaultsIn(
 
 /**
  * Fixes what the placeholders `waiting`, open, wait on, by what bounds it that mentions no variable
- * (system/fixing.ts `fixingToward`); whether anything was.
+ * (system/fixing.ts `fixingToward`), but one another system settles; whether anything was.
  */
 export function fixTowardIn(
   { reading, fixAs }: Fixing,
@@ -99,11 +167,13 @@ export function fixTowardIn(
 ): boolean {
   const variables = waiting.flatMap((type) => (type.kind === 'variable' ? [type.variable] : []));
   const view = settlingViewOf(reading, new Set());
-  const fixing = fixingToward(variables, reading, view, settlingOf);
+  const fixing = [...fixingToward(variables, reading, view, settlingOf)].filter(
+    ([variable]) => !reading.standsForItself(variable),
+  );
   for (const [variable, type] of fixing) {
     fixAs(variable, type);
   }
-  return fixing.size > 0;
+  return fixing.length > 0;
 }
 
 /**

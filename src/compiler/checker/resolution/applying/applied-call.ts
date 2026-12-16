@@ -6,7 +6,7 @@
  * ranking the implicit conversions (choosing/choice.ts) and fitting an argument, its conversion and
  * wraps included (argument-fit.ts), each happen in one place for every call. Choosing
  * (`chooseCall`) and completing (`completeCall`) are apart, so a written call completes once the
- * constraint scope it stands in settles (wiring/body/scopes/constraint-scope.ts); a call the
+ * constraint scope it stands in settles (wiring/body/scopes/constraint-scope/index.ts); a call the
  * language makes applies at once (`applyCall`).
  *
  * - An argument of the error type was reported already, so a call nothing chosen for reports
@@ -75,12 +75,16 @@ export interface CallApplication {
   /** The type the call is to give, which advises its type arguments once it is chosen. */
   readonly expected?: Type | undefined;
   /**
-   * The inference of the constraint scope the call joins (wiring/body/scopes/constraint-scope.ts),
-   * which each candidate's system starts as a copy of; none for a call settled on its own.
+   * The inference of the constraint scope the call joins
+   * (wiring/body/scopes/constraint-scope/index.ts), which each candidate's system starts as a copy
+   * of; none for a call settled on its own.
    */
   readonly scope?: Inference | undefined;
-  /** Reports why no candidate takes the arguments, given each one's reason. */
-  readonly none: (reasons: readonly Inapplicability[]) => void;
+  /**
+   * Reports why no candidate takes `given`, its arguments as the choice read them, settled where it
+   * settled them, given each candidate's reason.
+   */
+  readonly none: (reasons: readonly Inapplicability[], given: CallApplication['arguments']) => void;
 }
 
 /** A call made: what was chosen and instantiated, what each argument fills, and what it gives. */
@@ -135,18 +139,20 @@ export function chooseCall(context: BodyContext, request: CallApplication): Call
       : { ...argument, ...checker.producerOf(context.module, argument.node, argument.type) },
   );
   const choice = choiceOf(context, candidates, argumentsGiven, given);
-  if (choice.kind !== 'chosen' && request.arguments.some(({ type }) => holdsOpen(context, type))) {
-    // A choice made now first settles what a local's uses still decide of its arguments (Rule 2).
-    const settled = request.arguments.map((argument) =>
-      argument.type === undefined
-        ? argument
-        : { ...argument, type: context.locals.settledNow(argument.type, request.node) },
-    );
-    // One nothing decided yet was reported where it was left open, so the choice says no more.
-    if (settled.some(({ type }) => type !== undefined && mentionsError(type))) {
+  const types = request.arguments.map(({ type }) => type);
+  const settled =
+    choice.kind === 'chosen' ? undefined : context.scopes.settledToChoose(types, request.node);
+  if (settled !== undefined) {
+    // A choice made now first settles what its arguments hold, each by its own policy (Rule 2,
+    // §8.1); one nothing decided yet was reported where it was left open, so it says no more.
+    if (settled.some((type) => type !== undefined && mentionsError(type))) {
       return { kind: 'none', report: () => undefined };
     }
-    return chooseCall(context, { ...request, arguments: settled });
+    const retried = request.arguments.map((argument, index) => ({
+      ...argument,
+      type: settled[index],
+    }));
+    return chooseCall(context, { ...request, arguments: retried });
   }
   if (choice.kind !== 'chosen') {
     // An argument of the error type was reported already; it fits anything, so a call it leaves no
@@ -235,7 +241,7 @@ function reportUnchosen(
   }
   const again = askedAgain();
   if (again.kind === 'none') {
-    request.none(again.reasons);
+    request.none(again.reasons, request.arguments);
   } else {
     const question = `Which '${request.name}' this calls`;
     context.report(checkerDiagnostics.questionTooLarge(request.span, question));

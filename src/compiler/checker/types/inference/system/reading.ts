@@ -6,7 +6,7 @@
 
 import { type Substitution, substitute } from '../../parts/substitution.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
-import { membersOf, type OpenKey, type Type } from '../../type/index.ts';
+import { membersOf, type OpenKey, openKeyType, type Type } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
 import type { Settling } from '../settling/settle.ts';
 import { waitedOn } from '../settling/settle-order.ts';
@@ -46,7 +46,8 @@ export function fixedByBounds(variable: OpenKey, reading: SystemReading): Type |
   }
   const inside = new Map<OpenKey, Type>();
   for (const other of openKeysIn(found).filter(reading.isVariable)) {
-    const fixed = reading.fixedOf(other);
+    const fixed =
+      reading.fixedOf(other) ?? (reading.standsForItself(other) ? openKeyType(other) : undefined);
     if (fixed === undefined) {
       return undefined;
     }
