@@ -240,6 +240,8 @@ function endInSegment(tree: SyntaxTree, node: Listed): number {
     : node.span.to;
 }
 
+const whitespace = /\s/u;
+
 /**
  * Where the text `body`'s parse read ends, from its segment's start: its last token before the next
  * segment or the text's end. Recovery reads past a block's span, as a stray `,` below its last
@@ -256,7 +258,7 @@ function readTo(tree: SyntaxTree, body: Block): number {
     const comment = commentEnding(end);
     if (comment !== undefined) {
       end = comment.span.start;
-    } else if (/\s/u.test(text[end - 1] ?? '')) {
+    } else if (whitespace.test(text[end - 1] ?? '')) {
       end -= 1;
     } else {
       break;
