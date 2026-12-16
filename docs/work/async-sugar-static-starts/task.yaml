@@ -1,7 +1,0 @@
-phases:
-  - id: p1
-    title: Unmarked async fn generic over its mark
-    worktree: own
-  - id: p2
-    title: Static functions are starts
-    worktree: own
