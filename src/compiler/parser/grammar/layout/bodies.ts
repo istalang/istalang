@@ -14,7 +14,6 @@
 import type { Docstring } from '../../../syntax/declarations/index.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import { spanAcross } from '../../../syntax/tree/positions.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
 import type { Parser } from '../../parser.ts';
 import { parseDocstring, type WithDocstring } from './docstrings.ts';
@@ -186,7 +185,11 @@ function entered<Item, Extra>(
   });
 }
 
-/** From the first item to the end of the last, its body included, or empty where one would be. */
+/**
+ * From the first item to the last token the body's parse read: the last item's end, its body
+ * included, or past a separator recovery took after it, so the span covers what the parse read
+ * (incremental reuse compares it); empty where an item would be.
+ */
 function spanOfItems(parser: Parser, items: Items<SyntaxNode>): AnchoredSpan {
   const [first] = items;
   const last = items.at(-1);
@@ -194,7 +197,9 @@ function spanOfItems(parser: Parser, items: Items<SyntaxNode>): AnchoredSpan {
     const at = parser.cursor.previousEnd;
     return parser.anchor({ start: at, end: at });
   }
-  return spanAcross(first.span, parser.wholeSpanOf(last));
+  const { start } = parser.textSpanOf(first.span);
+  const end = Math.max(parser.textSpanOf(parser.wholeSpanOf(last)).end, parser.cursor.previousEnd);
+  return parser.anchor({ start, end });
 }
 
 /** A body that isn't there: reported where it should start. */
