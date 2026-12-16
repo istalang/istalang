@@ -296,3 +296,22 @@ describe("what a shape entry's declaring name denotes", () => {
     expect(at('meta', 0)).toEqual(['field meta: S["meta"]']);
   });
 });
+
+describe("what a read through a rest binding's field denotes", () => {
+  const { checker, module, named } = checkedMain(
+    'struct Page { views: Int, draft: Bool }\nfn bound(p: Page) -> Int:\n  const struct{draft, ...rest} = p\n  rest.views\nfn matched(p: Page) -> Int:\n  match p:\n    case Page{draft, ...rest}: rest.views\n',
+  );
+  const declaringNodeOf = (nth: number) => {
+    const [denotation] = checker.lookup.denotationsOf(module, named('views', nth));
+    return denotation?.declared.kind === 'field'
+      ? denotation.declared.field.declared?.node
+      : undefined;
+  };
+
+  it('is the field of the struct it was taken from, as declared there', () => {
+    const declared = declaringNodeOf(0);
+    expect(declared).toBeDefined();
+    expect(declaringNodeOf(1)).toBe(declared);
+    expect(declaringNodeOf(2)).toBe(declared);
+  });
+});

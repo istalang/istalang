@@ -10,6 +10,7 @@
  *   `{ [F in keyof(S) - "title"]: S[F] }`. Built through the program's type rules, it is the
  *   shape of those fields for a struct whose fields are known, and opaque until an instantiation
  *   makes them known otherwise, so field loops, comprehensions and keys take it as any other.
+ *   The fields known stand in it as written fields, keeping their declarations for navigation.
  */
 
 import type { RestPattern } from '../../../../../syntax/patterns/index.ts';
@@ -17,13 +18,14 @@ import type { StructPattern } from '../../../../../syntax/patterns/structs.ts';
 import type { FieldTarget } from '../../../../../syntax/statements/targets.ts';
 import type { Identifier } from '../../../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../../../contexts/body/body-context.ts';
+import type { CheckerContext } from '../../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { declaredFieldAtKey } from '../../../../surface/fields/checked-field.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
 import { type FieldMember, keyParameter, type Type } from '../../../../types/type/index.ts';
 import { literalType } from '../../../../types/type/literals.ts';
 import { errorType } from '../../../../types/type/primitives.ts';
-import { keyedFieldType, knownKeys, type TypeRules } from '../../../../types/type/type-rules.ts';
+import { keyedFieldType, knownKeys } from '../../../../types/type/type-rules.ts';
 import { guardShape } from '../../exhaustiveness/shape-forms.ts';
 import type { Refusing } from '../outcomes/refusals.ts';
 import type { HeadName } from '../taking/covers.ts';
@@ -88,15 +90,24 @@ function fieldTypeNamed(taking: Reporting, part: ValuePart, name: Identifier): T
 /**
  * The struct of the fields of `of` but those `named` names, written at `rest`: the mapped type of
  * its keys left, each to its field's type (§11.3); the error type when `of` is no struct, which
- * was reported where the pattern took it apart.
+ * was reported where the pattern took it apart. The fields `of` is known to have stand written
+ * in it, so each keeps its declaration (a key's read reduces before the mapping could see it).
  */
-function restType(rules: TypeRules, of: Type, named: readonly string[], rest: RestPattern): Type {
-  const keys = knownKeys(rules.keysOf(of, named));
+function restType(
+  checker: CheckerContext,
+  of: Type,
+  named: readonly string[],
+  rest: RestPattern,
+): Type {
+  const rules = checker.typeRules;
+  const fields = (checker.fieldsOf(of) ?? []).filter((field) => !named.includes(field.name));
+  const without = [...named, ...fields.map((field) => field.name)];
+  const keys = knownKeys(rules.keysOf(of, without));
   if (keys === undefined) {
     return errorType;
   }
   const value = keyedFieldType(rules, of, keyParameter(rest, keys));
-  return rules.mappedType({ origin: rest, named: [], parameter: rest, keys, value });
+  return rules.mappedType({ origin: rest, named: fields, parameter: rest, keys, value });
 }
 
 /**
@@ -120,7 +131,7 @@ export function takeStruct(
   const { rest } = node;
   if (rest !== undefined) {
     const type = restType(
-      walk.context.checker.typeRules,
+      walk.context.checker,
       part.type,
       items.map((item) => item.name.text),
       rest,
