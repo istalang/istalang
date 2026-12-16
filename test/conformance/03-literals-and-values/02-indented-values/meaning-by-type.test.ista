@@ -137,7 +137,9 @@ fn unionMember() -> (String, String, Bool):
   const matched = match e:
     case Entry<Settings, "region">{value}: value
     case Entry<Settings, "retries">{value}: `${value}`
+    #~^ 5422 `Entry<Settings, "retries">{value}`
   (matched, opt?.region ?? "none", u2 is Array<Int>)
+  #~^ 5406 `opt` #~^ 5421 `u2 is Array<Int>`
 
 const untypedStruct =
   x: 1, y: "two"

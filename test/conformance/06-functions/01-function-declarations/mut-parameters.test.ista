@@ -15,6 +15,7 @@ fn moved(mut p: Point, by: Int) -> Int:
   p = Point{x: p.x * 10, y: p.y}
   p.x
 fn summed(mut Point{x, y}) -> Int:
+#~^ 5184 `mut Point{x, y}`
   x += 10
   x + y
 fn countedFrom(base: Array<Int>, mut ns: Array<Int> = clone(base)) -> Int:
@@ -48,6 +49,7 @@ fn lambdaWords() -> Int:
 
 fn cloned() -> Int:
   let xs = [1, 2]
+  #~^ 5009 `xs`
   let ys = clone(xs)
   ys.push(3)
   xs.length() * 10 + ys.length()

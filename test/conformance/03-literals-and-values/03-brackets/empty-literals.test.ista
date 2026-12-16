@@ -7,6 +7,7 @@ fn emptyOfUnion() -> (Bool, Bool):
   const a: Array<Int> | Map<String, Int> = []
   const m: Array<Int> | Map<String, Int> = [:]
   (a is Array<Int>, m is Map<String, Int>)
+  #~^ 5421 `a is Array<Int>` #~^ 5421 `m is Map<String, Int>`
 
 @Suite{"empty literals"}
 fn suite() -> Array<Test>: [

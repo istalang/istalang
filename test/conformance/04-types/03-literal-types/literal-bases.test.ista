@@ -11,6 +11,7 @@ type Status = "draft" | "sent" | "failed"
 fn noneAlone() -> Bool:
   const x = none
   x == none
+  #~^ 5421 `x == none`
 
 fn intoBase() -> String:
   const s: Status = "draft"

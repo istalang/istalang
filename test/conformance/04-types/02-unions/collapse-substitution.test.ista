@@ -12,6 +12,7 @@ fn optOrNone<T>(x: T?) -> T?: x
 fn strOrLit<T>(x: T | String) -> T | String: x
 
 fn force<T>(x: T?) -> T: x!
+#~^ 5411 `x!`
 
 ista async fn forcedNoneOfOptional() -> Int?: force<Int?>(none)
 

@@ -1,7 +1,7 @@
 /**
  * A conformance chapter's tests (docs/work/language-coverage/design.md §2): registered by a slice
  * file named for its chapter, `<chapter>-<n>.test.ts` beside the chapter's folder (../../slices.ts),
- * one test per checked module, per whole program and per test of a suite.
+ * one test per checked module and suite for its markers, per whole program and per test of a suite.
  *
  * - Each kind is one batch (batch.ts): the chapter's checked modules diagnosed as one program,
  *   its whole programs compiled into one Definition and started each, its suites run as one test
@@ -51,9 +51,18 @@ export async function registerChapter(file: string): Promise<void> {
   const chapter = basename(fileURLToPath(file)).replace(sliceSuffix, '');
   const files = sliceOf(file).of(conformanceFiles.filter((each) => each.chapter === chapter));
   const ofKind = (kind: ConformanceFile['kind']) => files.filter((each) => each.kind === kind);
-  const checked = fitsOf(ofKind('checked'));
+  const suiteFiles = ofKind('suite');
+  const suiteBatch = batchOf(
+    conformanceModules,
+    suiteFiles.map(({ name }) => moduleKeyOf(name)),
+  );
+  // A suite checks clean as a checked module does: its warnings are marked (design §2).
+  const checked = [
+    ...fitsOf(ofKind('checked')),
+    ...fitsOf(suiteFiles, conformanceModules, suiteBatch),
+  ];
   const wholes = await endingsOf(ofKind('whole'));
-  const suites = await reportsOf(ofKind('suite'));
+  const suites = await reportsOf(suiteFiles, suiteBatch);
   describe(chapter, () => {
     it.each(checked)('$name reports exactly what it marks', ({ fit }) => {
       expect(fit).toEqual({ unmarked: [], unmatched: [] });
@@ -69,16 +78,17 @@ export async function registerChapter(file: string): Promise<void> {
 
 /**
  * How each of `files`' diagnostics fit its markers, checked as one batch whose imports `modules`
- * serve, the tree's by default; its markers rewritten to fit when updating.
+ * serve, the tree's by default, or as `batch`, one already holding them; its markers rewritten to
+ * fit when updating.
  */
 export function fitsOf(
   files: readonly ConformanceFile[],
   modules: Readonly<Record<string, string>> = conformanceModules,
-): readonly { name: string; fit: Fit }[] {
-  const batch = batchOf(
+  batch: Batch = batchOf(
     modules,
     files.map(({ name }) => moduleKeyOf(name)),
-  );
+  ),
+): readonly { name: string; fit: Fit }[] {
   return files.map(({ name, text, markers }) => {
     const reported = markedIn(batch.diagnostics(moduleKeyOf(name)));
     const fit = fitOf(markers.matched, reported);
@@ -145,14 +155,11 @@ async function shownBy(batch: Batch, file: ConformanceFile): Promise<Shown> {
   return typeof ended === 'string' ? ended : endingAsStated(ended);
 }
 
-/** Each test of `files`' suites, titled, with how it went. */
+/** Each test of `files`' suites, run as `batch`, titled, with how it went. */
 async function reportsOf(
   files: readonly ConformanceFile[],
+  batch: Batch,
 ): Promise<readonly (CaseReport & { name: string })[]> {
-  const batch = batchOf(
-    conformanceModules,
-    files.map(({ name }) => moduleKeyOf(name)),
-  );
   const byCase = await batch.tests();
   return files.flatMap(({ name }) => {
     const reports = byCase.get(moduleKeyOf(name)) ?? [];
