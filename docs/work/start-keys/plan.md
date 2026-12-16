@@ -1,0 +1,55 @@
+---
+description: start-keys plan — process and the one phase that makes keyOf targets and constants' functions starts; read before forking or examining start-keys
+owner: tech-lead
+status: active
+applies_to: istalang
+last_verified: 2026-12-16
+last_updated: 2026-12-16
+tags: [plan, starts, keyOf]
+---
+
+# Start keys: plan
+
+Requested by muki (ista-apps design); Arash approved the design defaults on 2026-12-16. The final state
+is in `design.md`.
+
+## Process
+
+There is one phase. A fork implements it; one review and one QA pass examine it. There is no separate
+merge review, because the phase review sees the whole merged diff.
+
+**Why one phase:** both rules change one thing, the list of starts in `lowerProgram` and the interface
+that describes it. Split in two, each half would study the same code to the same depth. The work
+touches the start table every host reads, so it gets a review as well as QA.
+
+## P1 · keyOf targets and constants' functions as starts
+
+**Scope**
+
+- **Spec:** amend §17.3 "Building a program" and the §19.2 `runtime` row so they state rules 1 and 2
+  of `design.md`.
+- **Lowering:**
+  - Rule 1 in every build kind (whole, `--start`, `--const`, the test program), with lowering
+    listing new starts until none appears.
+  - Rule 2 for whole builds, through the walk `--const` already uses for a constant's functions.
+- **Tests:**
+  - Conformance and lowering tests for both rules and their edges.
+  - A slow-tier CLI test of muki's repro, built as `--const home` and as a whole build.
+- **Docs:** the architecture and reuse lines on starts.
+
+**Acceptance criteria**
+
+1. Repro, `--const home`: the interface lists `open</pkg/pg.Home>(String)` and `Home.render`. Starting
+   `open<Home>` with `"Sara"` gives the JSON in `design.md`.
+2. Repro, whole build: the starts include `main`, `Home.render` and `open</pkg/pg.Home>(String)`, and
+   `main` gives the same JSON.
+3. A `--start main` build whose `main` reaches `keyOf(X.f)` lists `X.f`, and `keyOf` gives its key.
+4. A generic static reached by `keyOf` through a type parameter at two instantiations gives two starts,
+   one per instance, with distinct keys.
+5. `keyOf` on a named function a host can't start gives `none`, and the build succeeds without it.
+6. `keyOf` on a function value known only at run time behaves exactly as before.
+7. A whole build skips a constant's function that a host can't start and succeeds. A `--const` build
+   of the same constant still fails, at the same place, with the same message.
+8. A test program's `keyOf` gives the keys a whole build gives (rules 1 and 2).
+9. Each added start appears in `--interface` with its key, schemas and `calls`.
+10. `npm run verify` passes.
