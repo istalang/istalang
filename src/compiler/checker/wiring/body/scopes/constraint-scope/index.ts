@@ -278,7 +278,11 @@ export class ConstraintScope {
    * `type`, read by a choice made now at `site`, with what it holds settled in the scope's system
    * (../settle-now.ts), each placeholder giving what it waits on judged first, as settling would.
    */
-  settledNow(type: Type, site: NodeOf<string>, among?: SettlingNow['among']): Type {
+  settledNow(
+    type: Type,
+    site: NodeOf<string>,
+    { among, probing }: Pick<SettlingNow, 'among' | 'probing'>,
+  ): Type {
     const system = this.lending;
     if (system === undefined) {
       return type;
@@ -291,6 +295,7 @@ export class ConstraintScope {
       locals: this.#locals,
       reporting: this.#reporting,
       among,
+      probing,
     });
   }
 

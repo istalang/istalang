@@ -44,6 +44,8 @@ export interface SettlingNow {
    * uses; any other the system holds, a lender scope's included, is solved with the type.
    */
   readonly standing: ReadonlySet<OpenKey>;
+  /** Runs the trial solve settling it, a probe, so a choice its checks ask for commits nothing. */
+  readonly probing: (solve: () => void) => void;
   readonly locals: LocalsSettledNow | undefined;
   readonly reporting: VariableReporting;
   /** Of the type's variables, those the choice settles, the rest left open; every one if not given. */
@@ -55,7 +57,7 @@ export function settledNow(type: Type, site: NodeOf<string>, now: SettlingNow): 
   const { system, locals } = now;
   locals?.readByChoices(type, system, site);
   const { among = () => true } = now;
-  system.fixJointly(type, now.settlingOf, { site, among }, now.standing);
+  system.fixJointly(type, now.settlingOf, { site, among }, now);
   for (const variable of openIn(fixedIn(type, system.reading), system.reading).filter(among)) {
     if (locals !== undefined && locals.settlingOf(variable) !== undefined) {
       locals.reportUnsettled(variable, system);

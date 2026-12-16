@@ -34,6 +34,15 @@ export interface FixingAt {
   readonly among?: ((variable: OpenKey) => boolean) | undefined;
 }
 
+/**
+ * How fixing jointly solves its trial (`Inference.fixJointly`): holding `standing` open, another
+ * system's to settle, and running the solve, a probe, through `probing`.
+ */
+export interface JointFixing {
+  readonly standing: ReadonlySet<OpenKey>;
+  readonly probing: (solve: () => void) => void;
+}
+
 /** What fixing reads of a system, and how it fixes a variable. */
 export interface Fixing {
   readonly reading: SystemReading;

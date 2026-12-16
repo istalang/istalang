@@ -65,8 +65,8 @@ export class BodyScopes implements Scopes {
   #current: ConstraintScope | undefined;
   /** The scopes still open but made not current around the current one, innermost last. */
   readonly #around: ConstraintScope[] = [];
-  /** How many choices made now are settling (`#settledNow`), its trial solving reading the rest. */
-  #choosingNow = 0;
+  /** How many trial solves of choices made now are running (`#probing`), which commit nothing. */
+  #probes = 0;
 
   readonly decidesItems: (expected: Type) => boolean;
 
@@ -299,27 +299,28 @@ export class BodyScopes implements Scopes {
    * of its variables `among` says if given (settle-now.ts).
    */
   #settledNow(type: Type, site: NodeOf<string>, among?: (variable: OpenKey) => boolean): Type {
-    if (this.#choosingNow > 0) {
+    if (this.#probes > 0) {
       // A choice made now settles by solving a trial copy, a probe: what checking that asks of a
       // choice made in turn (a witness instantiated) reads the type as it stands, so nothing commits.
       return type;
     }
-    this.#choosingNow += 1;
-    try {
-      return this.#settledNowIn(type, site, among);
-    } finally {
-      this.#choosingNow -= 1;
-    }
-  }
-
-  /** `#settledNow`, settling in the live scope, else in the open locals. */
-  #settledNowIn(type: Type, site: NodeOf<string>, among?: (variable: OpenKey) => boolean): Type {
+    const probing = (solve: () => void) => this.#probing(solve);
     const live = this.#live();
     if (live !== undefined) {
-      return live.settledNow(type, site, among);
+      return live.settledNow(type, site, { among, probing });
     }
     const locals = this.#seams.locals.held;
-    return locals?.holds(type) === true ? locals.settleNow(type, site) : type;
+    return locals?.holds(type) === true ? locals.settleNow(type, site, probing) : type;
+  }
+
+  /** Runs `solve`, a choice made now's trial solve, as a probe (`#settledNow`). */
+  #probing(solve: () => void): void {
+    this.#probes += 1;
+    try {
+      solve();
+    } finally {
+      this.#probes -= 1;
+    }
   }
 
   choosing(type: Type, site: NodeOf<string>): Type {
