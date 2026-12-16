@@ -8,9 +8,7 @@
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import { primitiveOnceSpelled } from '../../../../../foundation/language/primitives.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import type { Call } from '../../../../syntax/expressions/calls/index.ts';
 import { calledName, endsInShortForm } from '../../../../syntax/expressions/calls/readings.ts';
-import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { concerning } from '../../../contexts/diagnostic-about.ts';
@@ -88,10 +86,6 @@ export function explainNone(
 ): void {
   const { site, name, candidates } = request;
   const [reason] = reasons;
-  if (isCalling(site) && callsNoValue(site, request.receiver, reasons)) {
-    context.report(checkerDiagnostics.missingComma(site.callee.span));
-    return;
-  }
   // A trailing lambda no candidate can take is that, whatever else each refuses.
   const takesNoTrailing =
     reasons.length > 0 && reasons.every(({ kind }) => kind === 'takesNoTrailing');
@@ -119,27 +113,6 @@ export function explainNone(
     const onUnion = first?.type?.kind === 'union';
     context.report(noOverloadTakes(request, onUnion));
   }
-}
-
-/**
- * Whether `site` calls its `receiver`, a value, before the short form of a trailing lambda (§6.5) that no
- * candidate takes as its receiver: no callable value, so an item likely missing its comma, as a value
- * no function is (`[Stat{…} draw(x)]`). Decided from the reasons choosing gave, so no second fit of
- * the receiver runs before choosing.
- */
-function callsNoValue(
-  site: Call,
-  receiver: Expression | undefined,
-  reasons: readonly Inapplicability[],
-): boolean {
-  return (
-    site.callee === receiver &&
-    endsInShortForm(site) &&
-    reasons.length > 0 &&
-    reasons.every(
-      (reason) => reason.kind === 'arguments' && reason.misfits.some(({ index }) => index === 0),
-    )
-  );
 }
 
 /** That no function of the call's name takes its arguments, about their types. */
