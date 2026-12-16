@@ -25,7 +25,7 @@ import { errorType } from '../../../types/type/primitives.ts';
 import { reportUndecided, type VariableReporting } from './undecided.ts';
 
 /** What settling now needs of a body's open locals, whose variables it settles by their policy. */
-export interface LocalsSettledNow {
+interface LocalsSettledNow {
   /** How a variable a local's uses decide settles; undefined for any other. */
   readonly settlingOf: (variable: OpenKey) => Settling | undefined;
   /** Bounds what a choice reads a variable as before its uses decide it, where told, in `system`. */
