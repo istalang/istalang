@@ -37,13 +37,13 @@ export function parse(source: SourceText, scanned: ScanResult, previous?: Syntax
     source,
     root,
     regexes,
-    bases: parser.bases,
+    bases: parser.segments.bases,
     comments: scanned.comments,
     diagnostics,
   };
   return previous === undefined
-    ? { ...parsed, bodies: bodiesHeldBy([root], parser.recordedBodies) }
-    : reusingSegments({ ...parsed, bodies: parser.recordedBodies }, previous);
+    ? { ...parsed, bodies: bodiesHeldBy([root], parser.bodies.recorded) }
+    : reusingSegments({ ...parsed, bodies: parser.bodies.recorded }, previous);
 }
 
 /** A broken list marks an item whose leading symbol would continue the previous item with a space. */

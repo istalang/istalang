@@ -21,7 +21,7 @@ import { unfoldRecursive } from '../type/computed-types.ts';
 import type { Type } from '../type/index.ts';
 import { wellKnownArguments } from '../type/well-known.ts';
 import { sameNormalForm } from './identity.ts';
-import { typeKeys } from './type-keys.ts';
+import { typeKeys } from './type-keys/index.ts';
 
 /**
  * A recursive alias `R` of one body kind: its body, a literal of `depth` levels, and its measure.

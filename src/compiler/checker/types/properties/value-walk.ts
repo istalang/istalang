@@ -34,7 +34,7 @@ import { type Handlers, handlerOf } from '../../../../foundation/structures/kind
 import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import { writtenFieldGroups } from '../../../syntax/declarations/field-defaults.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { typeKeys } from '../identity/type-keys.ts';
+import { typeKeys } from '../identity/type-keys/index.ts';
 import { substitute, substitutionFor } from '../parts/substitution.ts';
 import { isOpaque, type MatchType, unfolded } from '../type/computed-types.ts';
 import { nominalPartsOf } from '../type/fields/field-projections.ts';

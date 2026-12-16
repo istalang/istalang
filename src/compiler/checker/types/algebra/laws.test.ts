@@ -13,7 +13,7 @@ import {
   constructorsOf,
   constructorsTaken,
 } from '../../constructs/patterns/exhaustiveness/constructors-of.ts';
-import { typeKeys } from '../identity/type-keys.ts';
+import { typeKeys } from '../identity/type-keys/index.ts';
 import { typeText } from '../text/type-text.ts';
 import { type Answer, mustHold } from '../type/answers.ts';
 import type { Type } from '../type/index.ts';

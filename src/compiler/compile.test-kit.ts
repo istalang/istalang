@@ -21,7 +21,7 @@ import { stdProgramOf } from './binder/bind.test-kit.ts';
 import { bindProgram } from './binder/bind.ts';
 import { checkProgram } from './checker/check.ts';
 import { isCycle } from './checker/rules/lifetimes/lifetimes.test-kit.ts';
-import { typeKeys } from './checker/types/identity/type-keys.ts';
+import { typeKeys } from './checker/types/identity/type-keys/index.ts';
 import { diagnose, type ModuleDiagnostics, mainOf } from './compile.ts';
 import { lower } from './lowering/lower.ts';
 import { optimize } from './optimizer/index.ts';

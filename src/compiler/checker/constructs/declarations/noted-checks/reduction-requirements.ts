@@ -47,7 +47,7 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { codeBodiesOf } from '../../../rules/flow/function-code.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
 import { functionCallsWithin } from '../../../surface/calls/call-walks.ts';
-import { typeKeys } from '../../../types/identity/type-keys.ts';
+import { typeKeys } from '../../../types/identity/type-keys/index.ts';
 import { isKnown } from '../../../types/parts/knowing.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import {

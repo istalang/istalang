@@ -128,7 +128,7 @@ export class JsonForms implements JsonCodecs {
   readonly #seams: JsonFormSeams;
   /**
    * Each type's form, by the spelled key of the type through no alias
-   * (types/identity/type-keys.ts).
+   * (types/identity/type-keys/index.ts).
    */
   readonly #forms: EntryTable<CheckerNote, string, FormOrNone, Type>;
 

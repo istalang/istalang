@@ -8,7 +8,7 @@ import { stdProgramOf } from '../src/compiler/binder/bind.test-kit.ts';
 import { codesOf } from '../src/compiler/checker/check.test-kit.ts';
 import { type Checker, checkProgram } from '../src/compiler/checker/check.ts';
 import { sameNormalForm } from '../src/compiler/checker/types/identity/identity.ts';
-import { typeKeys } from '../src/compiler/checker/types/identity/type-keys.ts';
+import { typeKeys } from '../src/compiler/checker/types/identity/type-keys/index.ts';
 import { typeText } from '../src/compiler/checker/types/text/type-text.ts';
 import type { Type } from '../src/compiler/checker/types/type/index.ts';
 import { idOf } from '../src/compiler/program/program.test-kit.ts';

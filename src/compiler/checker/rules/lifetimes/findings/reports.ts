@@ -19,7 +19,7 @@ import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { expectedFunction } from '../../../types/fitting/expected.ts';
-import { typeKeys } from '../../../types/identity/type-keys.ts';
+import { typeKeys } from '../../../types/identity/type-keys/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { sendabilityOf } from '../../../types/type/functions/function-qualifiers.ts';
 import type { Type } from '../../../types/type/index.ts';

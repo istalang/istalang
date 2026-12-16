@@ -8,7 +8,7 @@
 import { aliases, shows } from '../algebra/recursion/closing.test-kit.ts';
 import type { LiteralValue, Type } from '../type/index.ts';
 import { boolType } from '../type/primitives.ts';
-import { typeKeys } from './type-keys.ts';
+import { typeKeys } from './type-keys/index.ts';
 
 /** A type of a group's bodies, read through its placeholders. */
 interface Side {

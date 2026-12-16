@@ -15,7 +15,7 @@ import type { SignatureParameter } from '../../../check.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { distributedOf } from '../../../types/conditions/reading/distributed.ts';
-import { typesNamedBy } from '../../../types/conditions/reading/guarantees.ts';
+import { typesNamedBy } from '../../../types/conditions/reading/named-types.ts';
 import { mentions } from '../../../types/parts/type-parts.ts';
 import { traitBoundText, typeText } from '../../../types/text/type-text.ts';
 import type { Condition } from '../../../types/type/conditions/conditions.ts';

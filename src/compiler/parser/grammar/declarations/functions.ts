@@ -76,7 +76,7 @@ export function parseFunction(parser: Parser, place: FunctionPlace): FunctionDec
     ...documentedBy(doc),
   };
   if (body !== undefined) {
-    parser.addBody(declaration, body);
+    parser.bodies.add(declaration, body);
   }
   return declaration;
 }

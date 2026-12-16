@@ -9,7 +9,7 @@
 import { unfolded } from '../type/computed-types.ts';
 import type { Type } from '../type/index.ts';
 import { sameNormalForm } from './identity.ts';
-import { typeKeys } from './type-keys.ts';
+import { typeKeys } from './type-keys/index.ts';
 
 /** The pairs of types being related as they unfold, by key; each holds when met again. */
 export class UnfoldingPairs {
