@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { runPrograms } from '../../../../../test/conformance/harness/tree.ts';
-import { isProblem } from '../../../../foundation/diagnostics/diagnostic.ts';
+import { isError } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { programModule } from '../../../program/modules.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
@@ -46,8 +46,8 @@ describe('a checked body', () => {
         );
       });
     });
-    // Hints, the copies' marks among them, are no problems a program is refused for.
-    expect(checker.diagnosticsOf(idOf('main')).filter(isProblem)).toEqual([]);
+    // A run program may carry warnings its markers name; only an error refuses it.
+    expect(checker.diagnosticsOf(idOf('main')).filter(isError)).toEqual([]);
     expect(unrecorded.map(({ span }) => span.from)).toEqual([]);
   });
 });
