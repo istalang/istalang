@@ -1,5 +1,5 @@
 ---
-description: plan of async-sugar-static-starts — two parallel phases: an unmarked async fn generic over its mark, static functions as starts
+description: plan of async-sugar-static-starts — two parallel phases: an unmarked async fn generic over its mark; statics and generic instantiations as starts
 owner: tech-lead
 status: active
 applies_to: istalang
@@ -12,45 +12,55 @@ tags: [plan, marks, starts]
 
 ## Process
 
-Two phases, running in parallel, each in its own worktree. The two features share no logic. They touch one file
-in common, `foundation/language/starts.ts` and the shape builder in `syntax/declarations/function-roles.ts`:
-P1 owns `isGeneric` there, and P2 owns `isStatic`. A conflict is settled by `herd phase update`. Each phase gets
-a cold reviewer and a QA agent, because both are language rules with conformance surface. A merge review is
-required because the phases run in parallel. The target state is in [design.md](design.md). Each phase edits
-its own spec sections; no proposal docs.
+Two phases in parallel, each in its own worktree. They share no logic. The one place they meet is the start
+shape (`foundation/language/starts.ts`, `declaredStartShapeOf` in `syntax/declarations/function-roles.ts`).
+P2 owns both: it deletes `isStatic` and takes `isGeneric` out of `isStartable`. P1 changes nothing there, since
+its implicit binder makes the shape generic through the tree. Each phase gets a cold reviewer and a QA agent,
+since both are language rules with conformance surface. The merge review is mandatory because the phases run in
+parallel. After the merge I run one e2e where the features meet, below. Target state: [design.md](design.md).
+Each phase edits its own spec sections; there are no proposal docs.
 
 ## P1 · Unmarked async fn generic over its mark
 
-Build design.md §1: an unmarked `async fn` head with no own type parameters gets an implicit mark parameter,
-added where the checker builds the head. Externs, function types and heads with type parameters stay errors.
-Remove std/test `K` marks that this makes redundant: a sole type parameter `K` named only on the head. Update
-§9.1, §9.2, §9.3 and the cheat sheet.
+Build design.md §1. First step: the parser synthesizes the implicit `in Persistence` binder and mark for
+unmarked async top-level/static/method/requirement heads with no `<…>`. Readers that show a head as written
+skip them. Reword diagnostic 5612 for the three forms still refused. Update §9.1, §9.2, §9.3, the cheat sheet,
+and architecture.md's syntax-tree contract.
 
 Criteria:
 - `async fn pause() -> Int: await time.delay(1s); 1` checks, and runs when called from both `ista` and `live`
   code. Its timer takes the caller's kind.
 - A trait requirement `async fn fetch(self: Self) -> Int` is met by both a `live async fn` and an `ista async fn`
   implementation, and each is called through the trait in its own kind.
-- These stay errors, each a conformance case: `async fn f<T>(x: T)`, `extern async fn f()`, an
-  `async fn() -> Int` type, and a body calling a `live` function directly.
-- An unmarked `async fn main()` is not `main`, and `ista run` reports the missing `main`. An unmarked
-  `async fn` is never a start (`ista build --start` on one fails).
-- No other diagnostic changes: the full suite is green apart from tests that assert the removed error.
+- These stay errors, each a conformance case: `async fn f<T>(x: T)` (5612, new text), `extern async fn f()`, an
+  `async fn() -> Int` type, and an unmarked async body calling a `live` function.
+- A local unmarked `async fn` inside `live` code that calls `live` code still checks.
+- The formatter prints `async fn f()` back unchanged. Hover and signature help show the head as written.
+- An unmarked `async fn main()` is not `main`. No other diagnostic changes.
 
-## P2 · Static functions are starts
+## P2 · Statics and generic instantiations are starts
 
-Build design.md §2: statics admitted by the start rule (except statics of generic types), keyed
-`module.Owner.name(params)` through the existing extern-key spelling. Make them nameable by `--start`, kept by
-whole builds and `--const`, listed in the interface, and given keys by `runtime.keyOf`, also through a type
-parameter. Update §6.2, §17.3 and §19.2. Remove example-app workarounds that exist only because statics weren't
-starts.
+Build design.md §2. First step: check how a `V.render` value lowers in an instance (concrete entry or wrapper)
+and fix it to the entry if needed. Then: delete `isStatic`, move genericity out of `isStartable` into the
+instantiation a start names, key generic starts with their type arguments, and accept type arguments in
+`--start` names and constants. The whole build starts every default-decided generic function. Update §6.2,
+§8.1, §17.3 and §19.2.
 
 Criteria:
 - `ista build --start Approval.render` and `--start /pkg/views.Approval.render` build a module whose start
   `/pkg/views.Approval.render(/pkg/views.Approval, /pkg/views.Comment)` a host starts and gets the result from.
-- A whole build lists that start. `--interface` describes it.
-- `--const app` with `Page{load: Home.load}` exports the key and keeps the start.
-- In generic `draw<V: View>`, `runtime.keyOf(V.render)` gives `Approval.render`'s key for `V = Approval`, and
-  `none` when the static is not a start of the build.
-- A static of a generic type is not a start, and naming it fails the build.
-- Two starts with one key (a dotted module name against a static) fail the build with a message naming both.
+  A whole build lists it, and `--interface` describes it.
+- `fn Box.of(x: Int) -> Box<Int>` on generic `Box<T>` is a start.
+- `--start 'wrap<Int>'` for `fn wrap<T: Encodable & Decodable>(x: T) -> T` builds start `/pkg/m.wrap<Int>(Int)`.
+  `--start wrap` fails with "name its type arguments". `fn wrap<T = Int>` starts with `--start wrap` at `Int`.
+- `K async fn tick<K in Persistence>() -> Int` starts at `Live` with no arguments named, keyed `/pkg/m.tick<Live>()`.
+- `--start 'wrap<Socket>'` (fails the bound) fails with the checker's message.
+- `--const app` with `Page{load: Home.load, view: show<Home>}` exports both keys and keeps both starts.
+- `runtime.keyOf(V.render)` in `draw<V: View>` at `V = Approval` gives `Approval.render`'s key, and `none` when it
+  isn't a start of the build. `runtime.keyOf(show<Home>)` gives that instantiation's key.
+- Two starts sharing one key fail the build with a message naming both.
+
+## After merge · e2e (lead)
+
+An unmarked `async fn Home.load(v: Viewer) -> Home` is started by `--start Home.load` at `Live`, keyed
+`/pkg/m.Home.load<Live>(/pkg/m.Viewer)`, and appears in a whole build and through `runtime.keyOf`.
