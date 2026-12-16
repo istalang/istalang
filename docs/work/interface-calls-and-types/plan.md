@@ -12,7 +12,7 @@ its test and the §17.3 / boundary.md paragraph (ownership below), so neither wa
 review and a QA (P1 is a soundness analysis; P2 changes a persisted format). Parallel ⇒ merge
 review of the task branch.
 
-Shared files: `definition/formats/interface.ts` (P1 owns the version bump to 2 and `start.calls`;
+Shared files: `definition/formats/interface.ts` (P1 owns `start.calls`;
 P2 owns `constant` and `annotation`), `cli/program-interface.test.ts`, spec §17.3's `--interface` /
 `--const` sentences and boundary.md "Program interface" (each phase edits its own sentences). The
 second phase to merge resolves conflicts through `herd phase update`.
@@ -21,7 +21,7 @@ second phase to merge resolves conflicts through `herd phase update`.
 
 Scope: `design.md` § Calls. Per-instruction tables tell a call from a name; `calls` is a fixpoint
 over direct calls plus, wherever an invocation through a function value is reached, every function
-the program names; it replaces `reaches` in the interface (format v2).
+the program names; it replaces `reaches` in the interface (format version unchanged: no programs exist).
 
 Criteria:
 - `research/p5b`'s register/fire program: `register` calls `[]`, `fire` calls `[/pkg/main.record(Int)]`.

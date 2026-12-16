@@ -45,7 +45,7 @@ the set is joined whole). Interface: the host externs among the called functions
 **Contract**: `definition/analysis/` gains the called-set analysis beside `reached.ts`;
 `reachedFromStarts` keeps answering "what a build narrowed to these starts ships" (names included,
 since a named function's code must ship) and loses the interface role (its banner says so).
-`InterfaceStart.reaches` → `calls`; `interfaceFormat` version 2. Spec §17.3's "the host's externs it
+`InterfaceStart.reaches` → `calls`; `interfaceFormat` stays version 1 (no programs exist). Spec §17.3's "the host's externs it
 may call at any depth" stays, naming state-carried function values.
 
 **Property**: every extern (std native or host) a run invokes is in the start's called set.
