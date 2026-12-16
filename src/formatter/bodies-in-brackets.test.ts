@@ -85,6 +85,22 @@ describe('indented bodies inside brackets (§2.1)', () => {
     expect(formatText(formatted)).toBe(formatted);
   });
 
+  it("keeps a long guard of a match's case in brackets on its line, which a block holds", () => {
+    const long = 'a'.repeat(30);
+    const text =
+      status +
+      lines(
+        `fn f(n: Int, ${long}: Int) -> Array<String>: [`,
+        '  match n:',
+        `    case 1 if ${long} + ${long} + ${long} + ${long} + ${long} > ${long}: "big"`,
+        '    case _: "small"',
+        ']',
+      );
+    const { actual, expected, formatted } = roundTripOf(text);
+    expect(actual).toEqual(expected);
+    expect(formatText(formatted)).toBe(formatted);
+  });
+
   it("keeps a select's cases in brackets round-tripping", () => {
     const text = lines(
       'ista async fn f(a: Slot<Int>, b: Slot<Int>) -> Array<Int>: [',
