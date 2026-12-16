@@ -62,15 +62,21 @@ export interface Compiled {
   readonly definition: Definition;
 }
 
+/** Done to a program loaded before it compiles, to a module it roots, such as numbering its identities in an order of its own. */
+export type Prepare = (program: Program, module: ModuleId) => void;
+
 /** What a compile may choose: what is done first to the program, and the starts it keeps. */
 interface CompileChoices {
-  /** Done to the program loaded, such as numbering its identities in an order of its own. */
-  readonly prepare?: (program: Program, module: ModuleId) => void;
+  readonly prepare?: Prepare;
   /** The only starts kept, as `ista build --start` names them. */
   readonly starts?: readonly string[];
 }
 
-/** The module `text` at `path` in `directory` compiled as `choices` say; or the first error it reports. */
+/**
+ * The module `text` at `path` in `directory` compiled as `choices` say; or the first error it
+ * reports. The project is loaded as `ista` loads one from disk (`loadProject`), its other modules,
+ * host module and layout read there; in-memory cases load through `batchOf` instead.
+ */
 export function compiledAt(
   directory: string,
   path: string,
