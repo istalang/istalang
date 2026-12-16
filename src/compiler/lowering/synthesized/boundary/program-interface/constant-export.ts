@@ -34,8 +34,8 @@ import type {
   ConstantForm,
 } from '../../../../checker/surface/declared/constant-form.ts';
 import type { DerivedForm, JsonField } from '../../../../checker/surface/declared/json-form.ts';
-import { noJsonFormText, variantTagKey } from '../../../../checker/surface/declared/json-form.ts';
-import { optionalInner } from '../../../../checker/types/identity/identity.ts';
+import { variantTagKey } from '../../../../checker/surface/declared/json-form.ts';
+import { noJsonFormText } from '../../../../checker/surface/declared/json-formless.ts';
 import { namedValues } from '../../../../checker/types/type/fields/field-order.ts';
 import type { Type } from '../../../../checker/types/type/index.ts';
 import { arrayElement, wellKnownArguments } from '../../../../checker/types/type/well-known.ts';
@@ -141,7 +141,7 @@ class Walk {
       case 'function':
         return this.#function(form.code, at);
       case 'member':
-        if (!this.#crosses(form.union)) {
+        if (!this.#lowering.checker.json.tellsMembersApart(form.union)) {
           return this.#refuse(at, `this part needs ${noJsonFormText('union')}`);
         }
         // `none` is an optional's only member without a value of its own (§17.4).
@@ -250,18 +250,6 @@ class Walk {
     const writes =
       fieldCodec || this.#lowering.checker.json.codecOf(leaf.type, 'write') !== undefined;
     return writes ? { kind: 'leaf', leaf } : this.#refuse(at, "this part can't be written as JSON");
-  }
-
-  /**
-   * Whether a value of `union` can say which member it is (§17.4, checker rules/boundary/
-   * json-forms.ts): as an optional of a type that can, or as a literal.
-   */
-  #crosses(union: Type): boolean {
-    const inner = optionalInner(union);
-    if (inner !== undefined) {
-      return inner.kind !== 'union' || this.#crosses(inner);
-    }
-    return this.#lowering.checker.json.derivedFormOf(union)?.kind === 'literals';
   }
 
   /** A function's start key (the banner); refused when it has none. */
