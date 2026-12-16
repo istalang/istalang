@@ -325,3 +325,131 @@ describe("an exported constant's walk", () => {
     );
   });
 });
+
+describe('a part an `any` type holds', () => {
+  const trees = `trait Component<E> { fn render(self: Self) -> String }
+enum Did { Done }
+struct Stat { label: String }
+struct Respond<E> { label: String, did: E }
+struct Card<E> { title: String, children: Array<any(Component<E>)> = [] }
+fn render(self: Stat) -> String: self.label
+fn render<E>(self: Respond<E>) -> String: self.label
+fn other() -> Int: 0
+const home = Card<Did>{title: "Home", children: [Stat{label: "Days"}, Respond<Did>{label: "Go", did: Did.Done}]}
+`;
+
+  it('is written as its held type writes it, that type beside it by its pointer', async () => {
+    const written = await built({ 'main.ista': trees }, '--start', 'other', '--const', 'home');
+    if (!('constants' in written)) {
+      throw new Error(written.err);
+    }
+    const constant = written.constants['/pkg/main.home'];
+    if (constant === undefined) {
+      throw new Error('home is exported');
+    }
+    const did = { kind: 'named', name: '/pkg/main.Did', arguments: [] };
+    expect(constant).toMatchObject({
+      value: {
+        title: 'Home',
+        children: [{ label: 'Days' }, { label: 'Go', did: { _type: 'Done' } }],
+      },
+      held: {
+        '/children/0': {
+          type: { kind: 'named', name: '/pkg/main.Stat', arguments: [] },
+          schema: ref('/pkg/main.Stat'),
+        },
+        '/children/1': {
+          type: { kind: 'named', name: '/pkg/main.Respond', arguments: [did] },
+          schema: ref('/pkg/main.Respond</pkg/main.Did>'),
+        },
+      },
+    });
+    expect(Object.keys(constant.held)).toHaveLength(2);
+    const { write } = written.types;
+    expect(write['/pkg/main.Card</pkg/main.Did>']).toMatchObject({
+      properties: { children: { type: 'array', items: {} } },
+    });
+    expect(validator(constant.schema, write)(constant.value)).toBe(true);
+    const { children } = constant.value as { children: unknown[] };
+    for (const [pointer, part] of Object.entries(constant.held)) {
+      const value = children[Number(pointer.split('/').at(-1))];
+      expect(validator(part.schema, write)(value)).toBe(true);
+    }
+  });
+
+  const shows = `trait Shows { fn show(self: Self) -> String }
+trait Named { fn name(self: Self) -> String }
+struct Stat { label: String }
+struct Note { text: String }
+fn show(self: Stat) -> String: self.label
+fn show(self: Note) -> String: self.text
+fn name(self: Stat) -> String: self.label
+fn other() -> Int: 0
+`;
+  const stat = { kind: 'named', name: '/pkg/main.Stat', arguments: [] };
+  const note = { kind: 'named', name: '/pkg/main.Note', arguments: [] };
+
+  it.each([
+    [
+      'an `any` value',
+      'const both: any(Shows & Named) = Stat{label: "a"}\nconst c: any(Shows) = both',
+      { '': stat },
+    ],
+    [
+      "a union's value",
+      'const u: Stat | Note = Note{text: "a"}\nconst c: any(Shows) = u',
+      { '': note },
+    ],
+    [
+      'items converted part by part',
+      'const xs: Array<any(Shows & Named)> = [Stat{label: "a"}]\nconst c: Array<any(Shows)> = xs',
+      { '/0': stat },
+    ],
+    ['a literal', 'const c: any(Stringable) = "x"', { '': { kind: 'primitive', name: 'String' } }],
+    [
+      'a type spelled with a difference',
+      'struct Pair<T> { v: T }\nfn show<T>(self: Pair<T>) -> String: "p"\nconst c: any(Shows) = Pair<Int - 0>{v: 1}',
+      {
+        '': {
+          kind: 'named',
+          name: '/pkg/main.Pair',
+          arguments: [
+            {
+              kind: 'difference',
+              of: { kind: 'primitive', name: 'Int' },
+              minus: { kind: 'literal', text: '0' },
+            },
+          ],
+        },
+      },
+    ],
+  ])('is held as the run holds it, from %s', async (_, constant, held) => {
+    const written = await built(
+      { 'main.ista': `${shows}${constant}\n` },
+      '--start',
+      'other',
+      '--const',
+      'c',
+    );
+    if (!('constants' in written)) {
+      throw new Error(written.err);
+    }
+    const types = Object.entries(written.constants['/pkg/main.c']?.held ?? {}).map(
+      ([pointer, part]) => [pointer, part.type],
+    );
+    expect(Object.fromEntries(types)).toEqual(held);
+  });
+
+  it('is refused where a part of it no codec writes is written', async () => {
+    const source = `${shows}struct Home { left: Int }
+struct Away { left: Int }
+struct Mixed { view: Home | Away }
+fn show(self: Mixed) -> String: "m"
+const c: any(Shows) = Mixed{view: Home{left: 1}}
+`;
+    expect(await built({ 'main.ista': source }, '--start', 'other', '--const', 'c')).toMatchObject({
+      code: 1,
+      err: expect.stringContaining('this part needs a JSON form'),
+    });
+  });
+});

@@ -7,8 +7,8 @@
  * converted part by part (§8.1), each part as the checker fits it, as lowering converts a value
  * (lowering/functions/fits/). A function value made async or converted part by part stays a
  * function value, of the pair of types (constant-form.ts `ConstantCode`), which lowering wraps where
- * the conversion changes its layout. The others, a union widened member by member and a value into
- * an `any` type, need the runtime, so they are refused. A recursive
+ * the conversion changes its layout. A value put into an `any` type is held as the run holds it
+ * (`heldForm`). A union widened member by member needs the runtime, so it is refused. A recursive
  * union's members are flattened into a union holding it (§4.6), so every member a form names is its
  * union's own.
  */
@@ -28,7 +28,8 @@ import {
 } from '../../types/fitting/conversion-parts.ts';
 import type { Fit } from '../../types/fitting/fit/index.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
-import type { FunctionType, Type } from '../../types/type/index.ts';
+import type { AnyType, FunctionType, Type } from '../../types/type/index.ts';
+import { baseOf } from '../../types/type/literals.ts';
 import { tupleType } from '../../types/type/tuples.ts';
 
 /** How computing a part of an initializer went: computed, refused, or already in error. */
@@ -78,7 +79,7 @@ function fittedForm(
   }
   const { union, member } = into;
   return union.kind === 'union' && member !== undefined
-    ? { kind: 'member', union, member, value: converted }
+    ? { kind: 'member', holder: union, member, value: converted }
     : undefined;
 }
 
@@ -120,6 +121,7 @@ function convertedForm(
     case 'async':
       return convertedFunction({ form, from }, conversion.to);
     case 'any':
+      return heldForm({ form, from }, conversion.to);
     case 'split':
       return undefined;
     case 'undecided':
@@ -128,6 +130,22 @@ function convertedForm(
       const unhandled: never = conversion;
       return unhandled;
     }
+  }
+}
+
+/**
+ * `form` as the value the `any` type `holder` holds (§8.3), the one place that decides what it holds,
+ * as the run does (lowering/values/into-any.ts): another `any` type's value its held value, a
+ * union's the value of its member, any other its own, a literal's as its base's (§4.3).
+ */
+function heldForm({ form, from }: TypedForm, holder: AnyType): ConstantForm {
+  switch (form.kind) {
+    case 'any':
+      return { ...form, holder };
+    case 'member':
+      return heldForm({ form: form.value, from: form.member }, holder);
+    default:
+      return { kind: 'any', holder, member: baseOf(from), value: form };
   }
 }
 

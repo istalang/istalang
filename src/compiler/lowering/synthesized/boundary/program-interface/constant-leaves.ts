@@ -46,7 +46,11 @@ export function constantLeavesEntry(
     mode: 'simple',
   });
   const written = leaves.map((leaf: ConstantLeaf) => {
-    const value = code.constant(constantValue(code, leaf.form), leaf.type);
+    // A leaf's type is as written, which picks its codec; its register's is laid out.
+    const value = code.constant(
+      constantValue(code, leaf.form),
+      tables.declared.concrete(leaf.type),
+    );
     const write =
       leaf.codec === undefined
         ? codecCall(checker, undefined, leaf.type, 'write')
