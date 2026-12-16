@@ -12,6 +12,7 @@
  */
 
 import { nodesReachedFrom } from '../../foundation/structures/graphs/reachable.ts';
+import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { type ReferenceKind, referencesIn } from '../references.ts';
 import { dictionary } from '../tables/dictionaries.ts';
 import { functionDefinition } from '../tables/functions.ts';
@@ -61,20 +62,25 @@ const schemas = {
   dictionaries: dictionary,
 };
 
-/** The entries `node`'s entry refers to. */
+/** The entries `node`'s entry refers to; a dangling reference breaks the oracle loudly. */
 function referencedBy(definition: Definition, node: Node): readonly Node[] {
   const [table, at] = node.split(':') as [Table, string];
   const index = Number(at);
-  const entry =
-    table === 'functions' ? runOf(definition.functions[index]) : definition[table][index];
-  return referencesOf(schemas[table], entry);
+  const dangling = (): never => unreachable(`${node} is referenced but not defined.`);
+  if (table === 'functions') {
+    return referencesOf(schemas.functions, runOf(definition.functions[index] ?? dangling()));
+  }
+  // The index, not the entry, is checked: a constant's value may be `null`.
+  if (index >= definition[table].length) {
+    dangling();
+  }
+  return referencesOf(schemas[table], definition[table][index]);
 }
 
 /** `entry` as a run reads it: without the `body` only `==` reads (the banner). */
-function runOf(entry: Definition['functions'][number] | undefined): unknown {
-  if (entry === undefined) {
-    return entry;
-  }
+function runOf(
+  entry: Definition['functions'][number],
+): Omit<Definition['functions'][number], 'body'> {
   const { body: _, ...run } = entry;
   return run;
 }
