@@ -13,9 +13,10 @@
  *   item and what recovery made of the rest of its line, or annotations waiting for their item) is
  *   reused whole. A trait heading its members' segments is reused only with all of them, since its
  *   node holds them.
- * - A body is reused when the text its parse read is alike and its function's header was, which
- *   decides the column it is laid out from. A reused header whose body changed keeps its node with the new body: a
- *   function's identity is its header (syntax/tree/index.ts).
+ * - A body is reused when its text is alike and its function's header was, which decides the column
+ *   it is laid out from. Its span runs to the last token its parse read, a separator recovery took
+ *   after its last statement included (layout/bodies.ts). A reused header whose body changed keeps
+ *   its node with the new body: a function's identity is its header (syntax/tree/index.ts).
  * - Old runs are matched to new ones by text, in order, so an item moved or repeated is found too.
  *   The module's own segment (its root and docstring), the comments and the diagnostics are always
  *   the new parse's.
@@ -186,12 +187,8 @@ class SegmentReuse {
     if (oldBody === undefined || body === undefined || body.span.segment === fresh.span.segment) {
       return;
     }
-    const before = segmentText(
-      this.#previous,
-      oldBody.span.segment,
-      readTo(this.#previous, oldBody),
-    );
-    const after = segmentText(this.#fresh, body.span.segment, readTo(this.#fresh, body));
+    const before = segmentText(this.#previous, oldBody.span.segment, oldBody.span.to);
+    const after = segmentText(this.#fresh, body.span.segment, body.span.to);
     if (sameSegmentText(before, after)) {
       this.#move(oldBody.span.segment, body.span.segment);
     } else {
@@ -238,33 +235,6 @@ function endInSegment(tree: SyntaxTree, node: Listed): number {
   return body?.span.segment === node.span.segment
     ? Math.max(node.span.to, body.span.to)
     : node.span.to;
-}
-
-const whitespace = /\s/u;
-
-/**
- * Where the text `body`'s parse read ends, from its segment's start: its last token before the next
- * segment or the text's end. Recovery reads past a block's span, as a stray `,` below its last
- * statement makes an empty statement at that statement's end, so the span alone can't tell two
- * bodies apart; the line breaks and comments after its last token change nothing it parsed.
- */
-function readTo(tree: SyntaxTree, body: Block): number {
-  const start = tree.bases.get(body.span.segment) ?? unreachable('A body has no start.');
-  const { text } = tree.source;
-  const later = [...tree.bases.values()].filter((base) => base > start);
-  let end = Math.min(text.length, ...later);
-  const commentEnding = (at: number) => tree.comments.find(({ span }) => span.end === at);
-  while (end > start) {
-    const comment = commentEnding(end);
-    if (comment !== undefined) {
-      end = comment.span.start;
-    } else if (whitespace.test(text[end - 1] ?? '')) {
-      end -= 1;
-    } else {
-      break;
-    }
-  }
-  return Math.max(end - start, body.span.to);
 }
 
 /** The runs of `trait`'s members heading segments of their own; none when it heads none. */
