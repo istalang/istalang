@@ -62,7 +62,10 @@ export interface Compiled {
   readonly definition: Definition;
 }
 
-/** Done to a program loaded before it compiles, to a module it roots, such as numbering its identities in an order of its own. */
+/**
+ * Done to a program loaded before it compiles, to a module it roots, such as numbering its
+ * identities in an order of its own.
+ */
 export type Prepare = (program: Program, module: ModuleId) => void;
 
 /** What a compile may choose: what is done first to the program, and the starts it keeps. */
