@@ -43,6 +43,7 @@ import type { StringLiteral } from '../../../../syntax/expressions/literals/lite
 import { structComprehensionOpener } from '../../../../syntax/expressions/structs/index.ts';
 import { isStringKind } from '../../../../syntax/tokens/index.ts';
 import type { NamedType } from '../../../../syntax/types/index.ts';
+import { endsLine } from '../../../cursor/tokens.ts';
 import { parserDiagnostics } from '../../../diagnostics.ts';
 import type { Parser } from '../../../parser.ts';
 import { parseBlockBelow } from '../../layout/bodies.ts';
@@ -58,16 +59,10 @@ import { parseStructComprehension, reportAfterComprehension } from './struct-lit
  * indented value when the line ends here or in `T:`, else an expression.
  */
 export function parseValue(parser: Parser, opener: number): Expression {
-  if (endsLine(parser)) {
+  if (endsLine(parser.cursor.kind)) {
     return parseBlockValue(parser, opener, undefined);
   }
   return parseNamedValue(parser, opener) ?? parser.expression();
-}
-
-/** Whether the line ends at the cursor, so only an indented value can follow on the lines below. */
-function endsLine(parser: Parser): boolean {
-  const { kind } = parser.cursor;
-  return kind === 'lineBreak' || kind === 'end';
 }
 
 /** The type an indented value names, `T` of `T:` or `new T:`, with whether `new` built it. */
@@ -83,7 +78,7 @@ function parseNamedValue(parser: Parser, opener: number): IndentedValue | undefi
   if (named === undefined) {
     return undefined;
   }
-  if (!endsLine(parser)) {
+  if (!endsLine(parser.cursor.kind)) {
     parser.report(parserDiagnostics.valueAfterOpening(parser.nextSpan));
     skipUntil(parser, []);
   }
@@ -197,7 +192,7 @@ function parseEntry(parser: Parser): IndentedEntry {
     const value = parseValue(parser, start);
     return { kind: 'FieldInitializer', span: parser.spanFrom(start), name, value };
   }
-  if (cursor.at('identifier') && (next === ',' || next === 'lineBreak' || next === 'end')) {
+  if (cursor.at('identifier') && (next === ',' || endsLine(next))) {
     const name = parser.identifier();
     return { kind: 'FieldInitializer', span: name.span, name, value: undefined };
   }
@@ -241,9 +236,7 @@ function atLineStart(parser: Parser, kind: '-'): boolean {
 function gluedToNext(parser: Parser): boolean {
   const { cursor } = parser;
   const next = cursor.peek(1);
-  return (
-    next.kind !== 'lineBreak' && next.kind !== 'end' && next.span.start === cursor.token.span.end
-  );
+  return !endsLine(next.kind) && next.span.start === cursor.token.span.end;
 }
 
 /** `- value`, from its `-`. */
@@ -256,7 +249,7 @@ function parseItem(parser: Parser): IndentedItem {
 
 function parseItemValue(parser: Parser, dash: number): IndentedItem['value'] {
   const { cursor } = parser;
-  if (endsLine(parser)) {
+  if (endsLine(parser.cursor.kind)) {
     return parseBlockValue(parser, dash, undefined);
   }
   if (cursor.at(spreadOpener)) {
@@ -285,7 +278,7 @@ function startsKeyedValue(parser: Parser): boolean {
     return true;
   }
   const after = cursor.kindAt(2);
-  const opensBlock = after === 'lineBreak' || after === 'end';
+  const opensBlock = endsLine(after);
   return cursor.at('identifier') && (!opensBlock || bindsInPattern(parser.textOf(cursor.token)));
 }
 
