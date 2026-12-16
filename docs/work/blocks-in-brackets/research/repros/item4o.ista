@@ -1,8 +1,0 @@
-enum Status { Waiting, Done }
-fn badges(status: Status) -> Array<String>:
-  [
-    "Leave"
-    match status:
-      case _: "done"
-    "after"
-  ]

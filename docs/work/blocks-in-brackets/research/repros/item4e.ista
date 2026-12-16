@@ -1,5 +1,0 @@
-fn g(xs: Array<Int>) -> Array<Int>:
-  xs.map(fn x:
-    const y = x * 2
-    y + 1
-  )

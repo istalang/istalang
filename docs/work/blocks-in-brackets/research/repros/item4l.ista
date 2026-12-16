@@ -1,9 +1,0 @@
-fn badges(n: Int) -> Array<String>:
-  [
-    "Leave"
-    if n > 1:
-      const s = "big"
-      s
-    else:
-      "small"
-  ]
