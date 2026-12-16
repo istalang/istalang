@@ -28,7 +28,6 @@ import type {
 import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { FunctionCall } from '../../../../checker/surface/calls/resolved-call.ts';
-import { instanceOf } from '../../../../checker/surface/calls/witness-closing/index.ts';
 import type {
   ConstantCode,
   ConstantForm,
@@ -42,7 +41,7 @@ import { arrayElement, wellKnownArguments } from '../../../../checker/types/type
 import type { ConstantDeclaration } from '../../../../syntax/declarations/index.ts';
 import type { Lowering } from '../../../context.ts';
 import type { StartTarget } from '../../../tables/entries.ts';
-import { startableOf } from '../starts.ts';
+import { startableOf, startTargetOf } from '../starts.ts';
 import { pointerToken } from './json-schemas.ts';
 
 /** A part written by a codec at build time: its type's, or its field's own. */
@@ -254,7 +253,7 @@ class Walk {
 
   /** A function's start key (the banner); refused when it has none. */
   #function(code: ConstantCode, at: ExportedPart): ExportedJson {
-    const target = this.#startedBy(code, at);
+    const target = startTargetOf(code, at.path.length === 0 ? this.#own : undefined);
     const startable = target === undefined ? undefined : startableOf(this.#lowering, target);
     if (target === undefined || startable === undefined) {
       return this.#refuse(
@@ -264,22 +263,6 @@ class Walk {
     }
     this.functions.push(target);
     return { kind: 'key', key: startable.key };
-  }
-
-  /** What a host starts to run `code`: the function it names, or the walked constant's own lambda. */
-  #startedBy(code: ConstantCode, at: ExportedPart): StartTarget | undefined {
-    switch (code.kind) {
-      case 'named':
-        return { kind: 'instance', instance: instanceOf(code.call) };
-      case 'lambda':
-        return at.path.length === 0 ? this.#own : undefined;
-      case 'converted':
-        return code.value.kind === 'function' ? this.#startedBy(code.value.code, at) : undefined;
-      default: {
-        const unhandled: never = code;
-        return unhandled;
-      }
-    }
   }
 
   #refuse(at: ExportedPart, message: string): ExportedJson {
