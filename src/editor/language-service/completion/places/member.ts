@@ -242,7 +242,15 @@ function valueMembers(
   { tree, body, access }: ValueAccess,
 ): readonly Candidate[] {
   const base = body.chainOf(linkOf(tree, access))?.base;
-  const receivers = base === undefined ? body.typesOf(access.target) : [base];
+  // One source per access: the type its member was looked up on where it recorded one, which a
+  // target joining its scope may have settled to an error since; its target's type otherwise.
+  const lookedUpOn = body.lookupTypesOf(access);
+  const receivers =
+    base === undefined
+      ? lookedUpOn.length > 0
+        ? lookedUpOn
+        : body.typesOf(access.target)
+      : [base];
   // A value its tests left some variants of its enum has the fields they share (proposal 19).
   const variants = body.variantsOf(access.target);
   return offeredByEvery(

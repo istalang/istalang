@@ -48,6 +48,9 @@ import { type StoppingOperand, stoppedOperation } from '../stopped-operations.ts
  *
  * A link's handler reads its target through `target` and nothing else: every expression's type
  * passes through `linked` (BodyChecker.expression), so no link kind can leave its chain unrecorded.
+ * A target outside an optional chain joins the scope of what reads it, as an argument does (§8.1),
+ * a bare variable settled now, as nothing is found on one; a chain's links read theirs settled,
+ * the chain's base recorded from it.
  */
 export class OptionalChains implements Chains {
   /** The type each link's step works on, recorded when its handler reads its target. */
@@ -66,11 +69,10 @@ export class OptionalChains implements Chains {
     if (step === undefined) {
       unreachable(`A ${link.kind} is no link; the checker asked the wrong node.`);
     }
-    const targetType = context.settled(step.target);
     if (!isOptionallyChained(link)) {
-      return targetType;
+      return context.scopes.choosing(context.expression(step.target), step.target);
     }
-    const base = this.#baseOf(context, step, targetType);
+    const base = this.#baseOf(context, step, context.settled(step.target));
     this.#bases.set(link, base);
     return base;
   }

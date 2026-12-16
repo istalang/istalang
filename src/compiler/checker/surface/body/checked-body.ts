@@ -10,6 +10,7 @@
 import type { Entity } from '../../../binder/entities/index.ts';
 import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { MemberAccess } from '../../../syntax/expressions/access/index.ts';
 import type { Call } from '../../../syntax/expressions/calls/index.ts';
 import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type {
@@ -106,6 +107,11 @@ interface MadeType {
 export interface BodyFacts {
   /** The type of an expression of this body; undefined for one never checked. */
   readonly typeOf: (expression: Expression) => Type | undefined;
+  /**
+   * The type a member access's member was looked up on, as its target was read then; undefined for
+   * an access that looked up nothing on a value (a namespace's member, a static, a name cut short).
+   */
+  readonly lookedUpOn: (access: MemberAccess) => Type | undefined;
   /**
    * The type a type written in this body denotes, as the pass reads it: in a loop over a type's
    * keys, each pass's key bound (§11.2); undefined for one the body never resolved.

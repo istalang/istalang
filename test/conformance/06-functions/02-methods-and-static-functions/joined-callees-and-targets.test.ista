@@ -1,0 +1,45 @@
+#@ spec: §8.1
+# A callee, a receiver and the target of a field, index, tuple element or `->` join the inference of
+# what reads them, as an argument does (§6.2, §8.1): `bag().put([])` gives `bag` the `T` that
+# `put(bag(), [])` does, and a chain of calls is one inference. Where an open type can't answer
+# what is read of it, it is settled first, as a choice made now (§7.1).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Bag<T> { label: String, items: Array<T> }
+fn bag<T>() -> Bag<T>: Bag{label: "b", items: []}
+fn put<T>(self: Bag<T>, xs: Array<T>) -> Bag<T>: Bag{label: self.label, items: xs}
+fn chain<T>(self: Bag<T>, xs: Array<T>) -> Bag<T>: Bag{label: self.label, items: [...self.items, ...xs]}
+fn op_call<T>(self: Bag<T>, xs: Array<T>) -> Int: xs.length()
+fn grid<T>() -> Array<Array<T>>: [[]]
+fn pairOf<A>() -> (Array<A>, Int): ([], 0)
+shared struct Cell<T> { v: Array<T> }
+fn cell<T>() -> Cell<T>: new Cell{v: []}
+fn same<T>(a: T, b: T) -> T: a
+struct Box<T> { v: T }
+fn boxed<T>(v: T) -> Box<T>: Box{v}
+fn get doubled(self: Box<Int>) -> Int: self.v * 2
+
+fn received() -> Bag<Int>: bag().put([])
+fn called() -> Int: bag()([1, 2])
+fn chained() -> Bag<Int>: Bag{label: "x", items: []}.chain([]).put([1])
+fn asArgument() -> Bag<Int>: put(bag(), [])
+fn field() -> Array<Int>: bag().items
+fn indexed() -> Array<Int>: grid()[0]
+fn element() -> Array<Int>: pairOf().0
+fn behind() -> Array<Int>: cell()->v
+fn settledNow(xs: Array<Int?>, ys: Array<Int>) -> Bool: same(xs, ys).includes(none)
+fn gotten() -> Int: boxed(4).doubled
+fn joinedAfter() -> String: [1, 2].map(fn n: `${n}`).join(",")
+
+@Suite{"joined callees, receivers and link targets"}
+fn suite() -> Array<Test>: [
+  test("a call's result received infers from the call", fn(): assertEq(received().items.length(), 0)),
+  test("a call's result called infers from the call", fn(): assertEq(called(), 2)),
+  test("a chain of calls is one inference", fn(): assertEq(chained().items, [1])),
+  test("as its plain call does", fn(): assertEq(asArgument().items.length(), 0)),
+  test("a field, index, element and arrow target", fn(): assertEq(field().length() + indexed().length() + element().length() + behind().length(), 0)),
+  test("an open type that can't answer settles first", fn(): assertEq(settledNow([1, none], [2]), true)),
+  test("a method on a result its lambda decides", fn(): assertEq(joinedAfter(), "1,2")),
+  test("a getter its result finds once settled", fn(): assertEq(gotten(), 8))
+]

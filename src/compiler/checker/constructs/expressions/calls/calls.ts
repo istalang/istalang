@@ -184,8 +184,9 @@ function callMethod(context: BodyContext, call: WrittenCall, read: MemberRead): 
   const candidates = callableThrough(checker, callee, methods);
   const insideReceiver = () => insideOptional(receiver.span, receiving, '.');
   if (candidates.length === 0) {
-    // A receiver settled here that nothing decided yet was reported where it was left open (Rule 2).
-    if (receiving === receiverType || !mentionsError(receiving)) {
+    // A receiver settled by a choice made now that nothing decided yet was reported where it was
+    // left open (Rule 2), as any other error it holds was where it arose.
+    if (!mentionsError(receiving)) {
       context.report(
         methods.length > 0
           ? checkerDiagnostics.receiverNotPlace(receiver.span, name)

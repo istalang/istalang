@@ -1,0 +1,25 @@
+#@ spec: §8.1
+# A call's result called, given a method or read joins the inference of what calls or reads it,
+# which stays honest: what nothing gives a parameter is still 5100, at the call that left it open,
+# once, and what disagrees is the error where the plain call's would be (§6.2).
+
+struct Bag<T> { label: String, items: Array<T> }
+fn bag<T>() -> Bag<T>: Bag{label: "b", items: []}
+fn put<T>(self: Bag<T>, xs: Array<T>) -> Bag<T>: self
+fn size<T>(self: Bag<T>) -> Int: 0
+fn op_call<T>(self: Bag<T>, xs: Array<T>) -> Int: 0
+fn id<T>(x: T) -> T: x
+fn empty<T>() -> Array<T>: []
+
+fn receivedUnknown() -> Int: bag().put([]).size()
+#~^ 5100 `bag()`
+fn receivedNothing() -> Int: bag().size()
+#~^ 5100 `bag()`
+fn calledUnknown() -> Int: bag()([])
+#~^ 5100 `bag()`
+fn disagreeing() -> Bag<String>: bag().put([1])
+#~^ 5001 `bag().put([1])`
+fn readUnknown() -> String: bag().label
+#~^ 5100 `bag()`
+fn heldOpenOnce() -> Int: id(empty())[0]
+#~^ 5100 `empty()`

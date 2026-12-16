@@ -27,17 +27,18 @@ import { widened } from '../../../types/parts/widening.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { tupleType } from '../../../types/type/tuples.ts';
 import { writtenLiteral } from '../../../types/written/written-literals.ts';
+import { membersReadNow } from '../access/member-access.ts';
 import { writtenArgument } from './call-arguments.ts';
 
 /**
  * The receiver of the method call `link`, `x` of `x.f(…)`: what it is looked up as (`receiver`),
  * the argument it is given to the call as and what `f` means on it, found by that argument as the
- * call matches it. One written of literals alone, never a link of a chain, is read open in the
- * call's scope, as an argument is, its literals settling as the `self` chosen says, and looked up
- * as a literal argument is matched, a `self` by value seeing its literals and `&self` the value
- * they build, so `1.m()` chooses as `m(1)` does. A struct literal is read open too, and looked up
- * and given as its type (`joinsItsCall`). Any other is read settled (`chains.target`), looked up and
- * given as it is.
+ * call matches it. It is read open in the call's scope, as an argument is (§6.2, §8.1), unless it
+ * continues an optional chain (`chains.target`). One written of literals alone is looked up as a
+ * literal argument is matched, its literals settling as the `self` chosen says, a `self` by value
+ * seeing its literals and `&self` the value they build, so `1.m()` chooses as `m(1)` does. Any
+ * other is looked up and given as it is read, settled first where its open type can't answer
+ * (`membersReadNow`).
  */
 export function readReceiver(
   context: BodyContext,
@@ -54,16 +55,14 @@ export function readReceiver(
     const argument = receiverArgument(context, access.target, type);
     return { receiver: { type, numeric: argument.numeric }, argument };
   };
-  const continues = isOptionallyChained(link);
-  if (!continues && joinsItsCall(access.target)) {
-    const type = context.expression(access.target);
-    return { ...asGiven(type), members: named({ type }) };
-  }
-  const literals = continues ? undefined : literalsWrittenAs(access.target);
+  const literals = isOptionallyChained(link) ? undefined : literalsWrittenAs(access.target);
   if (literals === undefined) {
-    const target = context.chains.target(context, link);
-    // A receiver its tests left some variants of its enum has their shared fields (proposal 19).
-    const members = named({ type: target }, context.narrowing.variantsOf(access.target));
+    const { type: target, members } = membersReadNow(
+      context,
+      access,
+      context.chains.target(context, link),
+      link,
+    );
     // A variable narrowing narrowed is still its declared type's receiver where the narrowed one
     // names nothing (`self: &Box?`): passed whole, so nothing is known of it after (proposal 19).
     const stored = context.narrowing.narrowedFrom(access.target);
@@ -82,17 +81,6 @@ export function readReceiver(
       ? { type: widened(literals, 'built', context.checker.typeRules), writtenTuple: literals }
       : { type: argument.type ?? literals, numeric, literal };
   return { receiver, argument, members: named(receiver) };
-}
-
-/**
- * Whether `receiver`, a method's or `op_call`'s (§6.2), is read open in its call's scope, as an
- * argument is, rather than settled before the call: a struct literal, whose written name finds its
- * methods, so its type arguments wait for what the call's arguments and expected type give it.
- * Not any call: its result may be a bare variable with no head to find members by (tracker Q246).
- */
-export function joinsItsCall(receiver: Expression): boolean {
-  const bare = unparenthesized(receiver);
-  return bare.kind === 'StructLiteral' || bare.kind === 'NewStructLiteral';
 }
 
 /**

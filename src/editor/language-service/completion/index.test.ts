@@ -42,6 +42,15 @@ describe('completion', () => {
     );
   });
 
+  it("offers a call's result the members its read found, though the call fails once settled", () => {
+    const lines = [
+      'struct Phantom<T> { tag: Int }',
+      'struct Plain { x: Int }',
+      'fn kept<P: Default>() -> P: P.default()',
+    ];
+    expect(names(...lines, 'fn f() -> Int: kept<Phantom<Plain>>().ta‸g')).toContain('tag');
+  });
+
   it("offers a type's statics, and an enum's variants", () => {
     expect(names(...pair, 'fn f() -> Pair: Pair.ze‸ro()')).toContain('zero');
     expect(names('enum Color:', '  Red', '  Green', 'fn f() -> Color: Color.R‸ed')).toEqual([

@@ -30,6 +30,7 @@ import { unreachable } from '../../../../../foundation/structures/unreachable.ts
 import { namesImplicitParameter } from '../../../../binder/entities/implicit-parameters.ts';
 import type { Entity } from '../../../../binder/entities/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { MemberAccess } from '../../../../syntax/expressions/access/index.ts';
 import type { FieldLoopHeader } from '../../../../syntax/expressions/collections.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Block, Statement } from '../../../../syntax/statements/index.ts';
@@ -142,6 +143,7 @@ export class BodyChecker implements BodyContext {
     ({ recordField: this.recordField, recordKey: this.recordKey } = writtenFieldNames(
       this,
       this.#records,
+      this.#recorded,
     ));
     this.narrowing = bodyNarrowing(checker, module, this, turns);
     const here = () => hereOf(this);
@@ -307,6 +309,10 @@ export class BodyChecker implements BodyContext {
 
   recordType(node: Expression, type: Type): void {
     this.#keep(this.#records.types, node, type);
+  }
+
+  recordLookedUpOn(access: MemberAccess, type: Type): void {
+    this.#keep(this.#records.lookedUpOn, access, type);
   }
 
   expect(node: Expression, expected: Type | undefined): Type {
