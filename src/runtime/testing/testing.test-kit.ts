@@ -1,8 +1,8 @@
 /**
  * Running test programs in memory (§18): a Definition built to run tests, run by `runTests` on a
  * manual clock, which jumps to each time the run waits until, so a test waiting on a timer takes no
- * real time. A test module's source builds through the batched primitive
- * (test/main-runs.test-kit.ts `reportsOf`, `testDefinitionOf`).
+ * real time: the runner the batch's suites run on. A test module's source, written, built and its
+ * outcomes read, is the main-runs kit's (test/main-runs.test-kit.ts).
  */
 
 import { encodeDefinition } from '../../definition/definition.ts';
@@ -47,26 +47,4 @@ export async function reportsOfDefinition(
     reports.push(report);
   }
   return reports;
-}
-
-/** Each report as its title and how it went, with a failure's message. */
-export function outcomesOf(reports: readonly TestReport[]): readonly string[] {
-  return reports.map(({ title, outcome }) =>
-    outcome.kind === 'failed'
-      ? `${title}: failed: ${outcome.message}`
-      : `${title}: ${outcome.kind}`,
-  );
-}
-
-/** A test module: the imports the runner tests' programs use, then `body`. */
-export function testModule(body: string): string {
-  return [
-    "import Suite, Test, test, group, skip, only, assert, assertEq, FakeClock, FakeQueue, mock, calls, handle from '/std/testing'",
-    "import idle, reaches, waitingAt, state from '/std/testing'",
-    "import Decodable from '/std/json'",
-    "import * as testing from '/std/testing'",
-    "import * as time from '/std/time'",
-    "import Time, Duration from '/std/time'",
-    body,
-  ].join('\n');
 }

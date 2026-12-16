@@ -6,8 +6,13 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { definitionOf, programRunning, reportsOf } from '../../../../../test/main-runs.test-kit.ts';
-import { outcomesOf, testModule } from '../../../../runtime/testing/testing.test-kit.ts';
+import {
+  definitionOf,
+  outcomesOf,
+  programRunning,
+  reportsOf,
+  testModule,
+} from '../../../../../test/main-runs.test-kit.ts';
 import { lines } from '../../../parser/parse.test-kit.ts';
 import { entriesNamed, sharedEntries } from '../../tables/folding/folding.test-kit.ts';
 

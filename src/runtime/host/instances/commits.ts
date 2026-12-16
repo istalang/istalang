@@ -91,19 +91,19 @@ export function commit(resident: Resident, seams: CommitSeams): boolean {
   return letOut(resident, before, seams.reports);
 }
 
-/** Commits `resident`, terminated (§12), holding nothing; whether this commit ended its instance. */
+/** Commits `resident`, terminated (§12), holding nothing. */
 export function commitTerminated(
   resident: Resident,
   panic: { readonly message: string; readonly trace: string },
   seams: CommitSeams,
-): boolean {
+): void {
   const status: PersistedStatus = { kind: 'terminated', ...panic };
   const snapshot = { ...emptySnapshot(resident), ...header(resident, status) };
   writeSnapshot(seams.store, resident.name, snapshotFormat.write(snapshot));
   const before = resident.status;
   resident.status = status;
   resident.committed = snapshot;
-  return letOut(resident, before, seams.reports);
+  letOut(resident, before, seams.reports);
 }
 
 /** Writes `text`, a snapshot of the instance `name`, to `store`: one commit. */

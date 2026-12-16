@@ -25,12 +25,13 @@ import type { Definition } from '../../../src/definition/tables/index.ts';
 import { memo } from '../../../src/foundation/structures/memo/index.ts';
 import { compiledInProcess } from '../../../src/runtime/run/compiled/in-process.ts';
 import type { CompiledProgram } from '../../../src/runtime/run/compiled/instantiation.ts';
-import { outcomesOf, reportsOfDefinition } from '../../../src/runtime/testing/testing.test-kit.ts';
+import { reportsOfDefinition } from '../../../src/runtime/testing/testing.test-kit.ts';
 import {
   conformanceSuitesGroup,
   type ProgramSubject,
   type SuiteSubject,
 } from '../../golden/subjects.ts';
+import { outcomesOf } from '../../main-runs.test-kit.ts';
 import {
   type Check,
   compiledOf,

@@ -4,8 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
-import { diagnosedAt } from '../../../../compile.test-kit.ts';
+import { diagnosedMain } from '../../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 
 const { widerStruct } = checkerDiagnostics;
@@ -20,12 +19,8 @@ const structs = [
 ];
 
 describe('the wider-struct report', () => {
-  const argumentsFor = (line: string) => {
-    const program = stdProgramOf({ 'main.ista': [...structs, line, ''].join('\n') });
-    return diagnosedAt(program, 'main.ista').diagnostics.map((each) =>
-      widerStruct.argumentsOf(each),
-    );
-  };
+  const argumentsFor = (line: string) =>
+    diagnosedMain([...structs, line, '']).diagnostics.map((each) => widerStruct.argumentsOf(each));
 
   it('names the wider struct inside the type found, and the struct type it stands for', () => {
     expect(argumentsFor('fn f(q: Box<Point3>) -> Box<Point>: q')).toEqual([

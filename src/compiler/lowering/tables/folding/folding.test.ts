@@ -6,14 +6,16 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { definitionOf, mainGives, programRunning } from '../../../../../test/main-runs.test-kit.ts';
+import {
+  definitionOf,
+  mainGives,
+  programRunning,
+  testDefinitionOf,
+} from '../../../../../test/main-runs.test-kit.ts';
 import { readsDictionary } from '../../../../definition/tables/extern-signature.ts';
-import { renderDiagnostics } from '../../../../foundation/diagnostics/render.ts';
 import { heard, leases } from '../../../../runtime/host/instance-ends.test-kit.ts';
 import { startToEnd, testRuntime } from '../../../../runtime/runtime.test-kit.ts';
-import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { compiledEncoded } from '../../../compile.test-kit.ts';
-import { compileTests, diagnose } from '../../../compile.ts';
 import { lines } from '../../../parser/parse.test-kit.ts';
 import { entriesNamed, sharedEntries } from './folding.test-kit.ts';
 
@@ -287,14 +289,9 @@ describe('folding externs', () => {
       '@Suite{"lengths"}',
       `fn suite() -> Array<Test>: [test("all", fn(): assert(${lengths} == 3))]`,
     );
-    const program = stdProgramOf({ 'main.test.ista': source });
-    const compiled = compileTests(program);
-    if (compiled.kind !== 'compiled') {
-      const problems = renderDiagnostics(diagnose(program));
-      throw new Error(`The test module didn't compile:\n${problems.join('\n')}`);
-    }
-    const { functions } = compiled.definition;
-    const instances = entriesNamed(compiled.definition, '/std/prelude.length');
+    const definition = testDefinitionOf(source);
+    const { functions } = definition;
+    const instances = entriesNamed(definition, '/std/prelude.length');
     expect(instances.length).toBeGreaterThanOrEqual(3);
     expect(functions.every((entry) => entry.kind !== 'extern' || !readsDictionary(entry))).toBe(
       true,
