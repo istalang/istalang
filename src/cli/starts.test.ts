@@ -157,6 +157,36 @@ const wiring = Wiring{wrap: wrap<Int>, render: Approval.render}
   });
 });
 
+describe('naming a start by its key (§17.3)', () => {
+  const generic = `${views}
+fn Box.make<T: Encodable & Decodable>(value: T) -> Box<T>: Box{value: value}
+K async fn tick<K in Persistence>() -> Int: 1
+K async fn carry<T, K in Persistence>(value: T) -> T: value
+`;
+
+  it.each([
+    '/pkg/main.Approval.render(/pkg/main.Approval, /pkg/main.Comment)',
+    '/pkg/main.wrap<Int>(Int)',
+    '/pkg/main.wrap</pkg/main.Approval>(/pkg/main.Approval)',
+    '/pkg/main.Box.make<Int>(Int)',
+    '/pkg/main.tick</std/prelude.Live>()',
+  ])('starts what the key %s names, as a build lists it', async (key) => {
+    expect(await startKeys({ 'main.ista': generic }, '--start', key)).toEqual([key]);
+  });
+
+  it('starts a generic static and a function generic over a type and its mark, at the types written', async () => {
+    expect(await startKeys({ 'main.ista': generic }, '--start', 'Box.make<Int>')).toEqual([
+      '/pkg/main.Box.make<Int>(Int)',
+    ]);
+    expect(await startKeys({ 'main.ista': generic }, '--start', 'carry<Int, Live>')).toEqual([
+      '/pkg/main.carry<Int, /std/prelude.Live>(Int)',
+    ]);
+    expect(await startKeys({ 'main.ista': generic }, '--start', 'Box.make')).toContain(
+      "Can't infer 'T' for 'Box.make'",
+    );
+  });
+});
+
 /** What a host gets starting `key` with `args`, of `main` built with the starts `names`. */
 async function startedGives(
   main: string,
