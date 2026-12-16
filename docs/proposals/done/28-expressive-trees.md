@@ -1,7 +1,7 @@
 ---
 description: proposal 28 of docs/proposals — requirements for writing typed trees of values tersely: type inference from the expected type into generic struct literals and collection items, callable structs chosen before their arguments are inferred, a trailing block after a struct literal, a match inside brackets, an interface that tells calls from references, and constant exports that carry types; requirements only, no design; read before changing inference, callable structs, trailing lambdas, match, or the program interface
 owner: tech-lead
-status: active
+status: done
 applies_to: istalang
 last_verified: 2026-12-16
 last_updated: 2026-12-16
@@ -50,6 +50,8 @@ fn view() -> any(Component<Did>):
 - **Related cases:**
   - an argument whose expected type is a generic function's parameter: error 5100, "Can't infer 'S'";
   - the items of an array returned from a block lambda.
+- **Built** (tree-inference): a witness generic in a trait parameter meets every instantiation of it, so the
+  root's type argument is inferred from the expected type; a misfit item is reported at the item (spec §8.1).
 
 ## 2. Choosing a callable struct's `op_call` before its arguments are inferred
 
@@ -65,6 +67,8 @@ fn view() -> any(Component<Did>):
 ```
 
 **Today:** error 5380, "Which 'op_call' this calls can't be chosen while what it is given is still inferred".
+- **Built** (tree-inference): reduced to item 1; a struct literal written as callee or receiver joins its call's
+  inference (spec §8.1).
 
 ## 3. A trailing block after a struct literal
 
@@ -80,6 +84,7 @@ Panel{title: "Leave"} {[
 
 - **Today:** error 2001, "Expected ';', a line break or the end, found '{'".
 - **It parses only as `Panel{title: "Leave"}() {[ … ]}`.**
+- **Built** (trailing-block-heads): any postfix value operand takes a trailing lambda (spec §6.5).
 
 ## 4. A multi-line `match` inside brackets
 
@@ -113,6 +118,8 @@ fn view() -> Button: Button{run: submit}                    # names `submit`, ca
 
 - **Today:** `reaches` for `view` lists `record`'s extern, the same as for `submit`.
 - **The result:** a host can't tell from the interface that `view` calls no extern.
+- **Superseded** (drop-start-calls): no host needs a per-start list; a start may call any host extern the
+  program holds, and the interface lists those once.
 
 ## 6. Constant exports carry static types
 
@@ -126,3 +133,6 @@ const home = Page{title: "Home", view: Home{left: 0}}
 
 **Today:** the export writes `{"title": "Home", "view": {"left": 0}}` with no type. A host reading it can't tell
 that `view` is a `Home`.
+
+- **Built** (interface-calls-and-types): a `--const` export carries its root `type` and `schema`; a part no codec
+  can write fails the build.

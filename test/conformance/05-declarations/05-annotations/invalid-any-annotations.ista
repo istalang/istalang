@@ -1,0 +1,22 @@
+# An annotation's value may not hold a value of an `any` type (§5.5), though a top-level constant
+# may (§5.1): it is kept with what it annotates, at any depth of its value (5919).
+
+trait Shows { fn show(self: Self) -> String }
+struct Stat { label: String }
+fn show(self: Stat) -> String: self.label
+
+struct Widget { shown: any(Shows) }
+struct Widgets { shown: Array<any(Shows)> }
+
+@Widget{shown: Stat{label: "a"}}
+#~^ 5919 `Widget{shown: Stat{label: "a"}}`
+fn direct(): ()
+
+@Widgets{shown: [Stat{label: "b"}]}
+#~^ 5919 `Widgets{shown: [Stat{label: "b"}]}`
+fn nested(): ()
+
+struct Plain { label: String }
+
+@Plain{label: "c"}
+fn plain(): ()
