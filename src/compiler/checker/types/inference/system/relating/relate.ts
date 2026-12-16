@@ -41,7 +41,7 @@ import type { Fitting } from '../../../fitting/fit/index.ts';
 import { type Advise, adviseTupleLiterals } from '../../../fitting/fit/literal-advice.ts';
 import { pairedTraitBound } from '../../../fitting/fit/paired-parts.ts';
 import { fitsByParts, type PartsRelation, pairsFit } from '../../../fitting/fit/parts.ts';
-import type { ProposedInstantiation } from '../../../fitting/met-instantiation.ts';
+import { type ProposedInstantiation, proposedAt } from '../../../fitting/met-instantiation.ts';
 import { sameNormalForm } from '../../../identity/identity.ts';
 import type { UnfoldingPairs } from '../../../identity/unfolding-pairs.ts';
 import { reducesOnceKnown } from '../../../parts/knowing.ts';
@@ -378,7 +378,7 @@ function relatedThroughProposed(target: AnyType, found: Type, relating: Relating
     const relates = ({ self, traitBound: met }: ProposedInstantiation) =>
       (sameNormalForm(self, found) || relating.equal(self, found)) &&
       pairsFit(
-        pairedTraitBound(met, sought, () => variances),
+        pairedTraitBound(proposedAt(met, sought), sought, () => variances),
         partsRelation(relating),
       );
     return throughOne(fitting.proposedInstantiations(found, traitBound.trait), relating, (each) =>
