@@ -73,3 +73,18 @@ tags: [decisions, autopilot]
 - **Why:** one cohesive scope each (harness/TS vs `.ista` tree and std), all three in parallel, which shortens the critical path.
 - **Alternatives:** everything in P5 (one huge mixed diff); P5 waiting for P4e (serial).
 - **Shows in:** `plan.md § P5`, `§ P6`, `task.yaml`, `debts.md`.
+
+## P6: no std recorder; `assertOk` added to `/std/testing`
+- **Question:** 29 files hand-copy `note`/`newLog`, and 23 of them are whole programs, which §18 bars from importing `/std/testing`. Separately, 8 test modules hand-roll a `Result` unwrap.
+- **Decided:**
+  - Delete the `note` copies and inline `log->value.push(text)` (and the `Shared` literal) at each call. Nothing is added to std.
+  - Add `assertOk<T>(result: Result<T>) -> T` to `/std/testing`, with a line in spec §18. It panics with the error's message, and replaces the 8 unwraps.
+  - "Whole programs that exist only to carry a warning" turns out to be 3 files, and only those are converted. Value-outcome whole programs stay whole by design (design §1).
+- **Why:** a recorder only suites could use would be a second way; `note` is one line. `assertOk` sits in the assert family, like Rust's `unwrap` and Go testing's `require.NoError`.
+- **Alternatives:** a suites-only recorder; a shared tree helper module (a new import mechanism); naming it `unwrap`.
+- **Shows in:** P6's diff, `docs/spec` §18, `stdlib/testing`.
+
+## P6 plan text amended to the approved scope
+- **Decided:** `plan.md § P6` now states the decisions above: `assertOk`, inlined logs, and acceptance "no suite declares its own event log or `Result` unwrap". It also folds the 13 `<rule>-cases.ista` + suite pairs into single suites, the same disease as the Format-gap lines.
+- **Why:** QA examined the plan's original letter. Four ch17 whole programs keep an `unwrap` that defaults to `[]`, because they can't import `/std/testing`; a prelude `Result` method for them is a spec question for you.
+- **Shows in:** `plan.md § P6`.
