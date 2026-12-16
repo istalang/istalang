@@ -24,7 +24,8 @@ type ConditionShortfall =
   | { readonly kind: 'notWithin'; readonly within: Type }
   /** It meets no alternative of an `or`: what it lacks for each. */
   | { readonly kind: 'noAlternative'; readonly each: readonly AlternativeLack[] }
-  | { readonly kind: 'unmetTrait'; readonly bound: TraitBound }
+  /** The type standing where the trait is asked, at the subject or a position inside it, lacks it. */
+  | { readonly kind: 'unmetTrait'; readonly type: Type; readonly bound: TraitBound }
   | { readonly kind: 'noStruct' }
   /** No field `field`; `inEveryPart`: none every part of a meet fixes. */
   | { readonly kind: 'noField'; readonly field: string; readonly inEveryPart: boolean }
