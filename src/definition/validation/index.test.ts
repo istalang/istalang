@@ -50,7 +50,7 @@ describe('the starts', () => {
     key,
     function: 0,
     encode: { kind: 'entry', function: 0 } as const,
-    target: 0,
+    target: { kind: 'entry', function: 0 } as const,
     runs: 'run' as const,
   });
 
@@ -67,7 +67,7 @@ describe('the starts', () => {
   });
 
   it('refuses a start targeting no code entry', () => {
-    const extern = { ...start('e()'), target: 1 };
+    const extern = { ...start('e()'), target: { kind: 'entry', function: 1 } as const };
     const functions = [...program.functions, externEntry];
     const issues = validationIssues({ ...program, functions, starts: [extern] });
     expect(issues).toContain('start e(): its target is no code entry.');
