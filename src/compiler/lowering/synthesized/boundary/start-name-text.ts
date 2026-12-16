@@ -16,10 +16,11 @@
  * - A key's parameters are not read: its instance, once closed, gives its key, which the key must be.
  */
 
+import { casedAsType } from '../../../../foundation/language/names/naming.ts';
 import { createSourceText } from '../../../../foundation/text/source-text.ts';
 import type { QualifiedName } from '../../../checker/surface/calls/start-names.ts';
 import { parseTypeArgumentList } from '../../../parser/parse.ts';
-import type { ModuleId } from '../../../program/module-ids.ts';
+import { type ModuleId, moduleIdOf } from '../../../program/module-ids.ts';
 import type { Program } from '../../../program/program.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import { spanIn } from '../../../syntax/tree/positions.ts';
@@ -114,11 +115,8 @@ function closingAngle(text: string, opened: number): number | undefined {
   return undefined;
 }
 
-/** A type's name: capitalized (§4.1). */
-const typeName = /^[A-Z]\w*$/u;
-
-/** A module path, then `.` and a type's name: `/pkg/order.gen.Line`. */
-const qualifiedType = /\/[\w./-]*\.[A-Z]\w*/gu;
+/** A module path, then `.` and a name: `/pkg/order.gen.Line`, a type's when cased as one. */
+const qualifiedType = /\/[\w./-]*\.\w+/gu;
 
 /**
  * `text` with each type a module qualifies read as its bare name (the banner), and, by where each
@@ -148,9 +146,14 @@ function moduleSplit(
   spelled: string,
 ): { readonly module: ModuleId; readonly name: string } | undefined {
   for (let dot = spelled.lastIndexOf('.'); dot > 0; dot = spelled.lastIndexOf('.', dot - 1)) {
-    const module = [...program.modules.keys()].find((id) => id === spelled.slice(0, dot));
+    const module = moduleIdOf(spelled.slice(0, dot));
     const name = spelled.slice(dot + 1);
-    if (module !== undefined && typeName.test(name)) {
+    if (
+      module !== undefined &&
+      program.modules.has(module) &&
+      !name.includes('.') &&
+      casedAsType(name)
+    ) {
       return { module, name };
     }
   }
