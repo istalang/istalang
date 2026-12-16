@@ -10,7 +10,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { sameNormalForm } from '../../src/compiler/checker/types/identity/identity.ts';
-import { typeKeys } from '../../src/compiler/checker/types/identity/type-keys.ts';
+import { typeKeys } from '../../src/compiler/checker/types/identity/type-keys/index.ts';
 import {
   compareWrittenTypes,
   resolveWrittenTypes,

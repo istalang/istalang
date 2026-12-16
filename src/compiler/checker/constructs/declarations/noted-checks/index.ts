@@ -34,7 +34,7 @@ import {
   parameterBounds,
 } from '../../../resolution/conformance/parameter-bounds.ts';
 import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goals.ts';
-import { typeKeys } from '../../../types/identity/type-keys.ts';
+import { typeKeys } from '../../../types/identity/type-keys/index.ts';
 import type { Substitution } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { traitBoundSubstitution } from '../../../types/traits/trait-bounds/index.ts';

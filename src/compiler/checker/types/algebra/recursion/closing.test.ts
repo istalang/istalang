@@ -11,7 +11,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import { bisimilar } from '../../identity/recursive-bisimulation.test-kit.ts';
-import { typeKeys } from '../../identity/type-keys.ts';
+import { typeKeys } from '../../identity/type-keys/index.ts';
 import { substitute } from '../../parts/substitution.ts';
 import type { ParameterKey, Type } from '../../type/index.ts';
 import { boolType, intType, stringType } from '../../type/primitives.ts';

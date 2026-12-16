@@ -82,7 +82,7 @@ import { reachedCallsQuery } from '../../rules/reach/index.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import { type Fit, type Fitting, fitOf, matchConversion } from '../../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
-import { typeKeys } from '../../types/identity/type-keys.ts';
+import { typeKeys } from '../../types/identity/type-keys/index.ts';
 import { programKinds } from '../../types/properties/kind-entries.ts';
 import { boundKindsOf } from '../../types/traits/derived/data-kind.ts';
 import { programSendability } from '../../types/traits/derived/sendability-entries.ts';

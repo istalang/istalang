@@ -20,7 +20,7 @@ import { distinctItems } from '../../../../foundation/structures/equality.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { optionalOf } from '../algebra/index.ts';
 import { sameNormalForm } from '../identity/identity.ts';
-import { typeKeys } from '../identity/type-keys.ts';
+import { typeKeys } from '../identity/type-keys/index.ts';
 import { widened } from '../parts/widening.ts';
 import type { Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
