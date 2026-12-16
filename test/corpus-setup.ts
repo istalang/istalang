@@ -1,13 +1,13 @@
 /**
- * Writes the editor sweeps' corpus project (corpus-client.test-kit.ts) once for the slow project's
+ * Writes the editor sweeps' corpus project (src/editor/lsp/corpus-client.test-kit.ts) once for the slow project's
  * run, and removes it when the run ends. Every file of every worker reads it, so it outlives them
  * all, and the run is the lifetime whose end has a teardown that runs: a fork worker is stopped
- * with SIGTERM, past its process's exit listeners (test/teardowns.ts).
+ * with SIGTERM, past its process's exit listeners (teardowns.ts).
  */
 
 import type { TestProject } from 'vitest/node';
-import { sampledWithImports } from '../../../test/conformance/harness/sample.ts';
-import { removedProject, writtenProject } from '../../project/project.test-kit.ts';
+import { removedProject, writtenProject } from '../src/project/project.test-kit.ts';
+import { sampledWithImports } from './conformance/harness/sample.ts';
 
 declare module 'vitest' {
   export interface ProvidedContext {

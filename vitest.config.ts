@@ -91,7 +91,7 @@ export default defineConfig({
           globalSetup: [
             'scripts/build-before-tests.ts',
             'test/updating-setup.ts',
-            'src/editor/lsp/corpus-setup.ts',
+            'test/corpus-setup.ts',
           ],
           include: slowTests,
         },
