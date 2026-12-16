@@ -70,3 +70,27 @@ RISK:
 - Warnings in ruled-out code: equivalence runs fail on errors only, so a spurious warning the old property caught (anything but 5421/5009) now passes. Ruled-out code's codes are still pinned by the tree's checked modules for §11.1/§11.2.
 - Fixed draws: the field-loop sets always run the same 6 structs (seed 1), where the old properties drew new ones each run. That makes names reproducible (the engine's rule), at the price of the old drift over the 325 shape×order space. Raise `structsDrawn` to widen it.
 - Quick's context share is one in 11 by name hash, 86 runs today. It grows with the corpus, so a large growth of contexts or cases may want a larger `contextsOneIn`.
+
+## Reopened: `ruled-out-patterns.test.ts` flake (lead, #105190, #105502)
+
+- **The failure was a timeout, not a counterexample.**
+  - The lead's merge run recorded only the test's name.
+  - The property took 7.6 s alone, of the 20 s default limit, with no `longTestTimeout`, and it ran under the loaded full quick suite.
+  - To find any real counterexample, every field shape, declaration order and target the property could draw went through the engine's batched runner: 6525 runs, all agreeing with their stated outcomes.
+- **Moved into the engine, as the others went.**
+  - `equivalences/field-loops.ts` gains two sets per drawn struct.
+  - `typeMatches<n>`: the loop over the struct and the passes by hand, matching each value's type and key.
+  - `keyMatches<n>`: the generic loop, too, matching keys alone, the other fields' types unknown (§8.1). Their outcome is stated: each field's `i10`/`sa`/`btrue` and its `!`/`.` mark.
+  - `test/computed/ruled-out-patterns.test.ts`, whose only tests were those two properties, is deleted.
+- **Reviewer recheck nits taken:**
+  - `typeMatches` and `keyMatches` are two named builders over one pass builder, with no behaviour-selecting boolean;
+  - one `kinds` table gives each field type its letter, for the `match` and the stated outcome alike.
+  - Slow equivalences after it: 554 passed.
+- **Lead's integration findings:**
+  - the unsorted imports in `equivalences.ts` are sorted;
+  - `shares` is no longer exported (knip).
+- **Tests:**
+  - quick combinations and `test/computed`: 1081 passed;
+  - slow combinations: 5799 passed;
+  - typecheck, biome, knip and citations are clean.
+  - Quick `combinations.test.ts`: 21.4 s wall, 966 tests.

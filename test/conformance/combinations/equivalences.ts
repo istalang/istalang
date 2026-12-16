@@ -11,7 +11,7 @@
  */
 
 import { type GeneratedCheck, type GeneratedRun, runName } from './generated.ts';
-import { heldAsIs, type Case, contextRuns } from './templates.ts';
+import { type Case, contextRuns, heldAsIs } from './templates.ts';
 
 /** A case spelled several ways: expressions of its type meaning the same, each giving its outcome. */
 export interface RunEquivalence extends Omit<Case, 'value'> {
