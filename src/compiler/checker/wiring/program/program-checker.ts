@@ -228,9 +228,9 @@ export class ProgramChecker implements CheckerContext {
       withDefaults: (declaration, check) => this.#withDefaults(declaration, check),
     });
     this.#statics = new StaticFunctions(this);
-    this.startInstance = startInstancesOf(this);
     this.#conditions = new Conditions(this, this.bindings.declarationModuleOf);
     this.#notedChecks = new NotedChecks(this);
+    this.startInstance = startInstancesOf(this, (module) => this.#notedChecks.checkNoted(module));
     this.lifetimes = new Lifetimes(this);
     this.#moduleChecks = new ModuleChecks(
       this,

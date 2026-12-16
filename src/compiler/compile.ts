@@ -20,7 +20,7 @@ import {
 import type { DataPath } from '../foundation/language/values/constant-data.ts';
 import { entryFunction } from '../foundation/language/well-known/index.ts';
 import { memo } from '../foundation/structures/memo/index.ts';
-import { createSourceText, type SourceText } from '../foundation/text/source-text.ts';
+import type { SourceText } from '../foundation/text/source-text.ts';
 import type { Span } from '../foundation/text/span.ts';
 import { aliasReplacementsOf } from './alias-rewrites/index.ts';
 import { bindProgram } from './binder/bind.ts';
@@ -36,13 +36,8 @@ import {
   lowerTests,
   type Suite,
 } from './lowering/lower.ts';
-import type {
-  StartClash,
-  UnnamedStart,
-  WrittenStartName,
-} from './lowering/synthesized/boundary/start-names.ts';
+import type { StartClash, UnnamedStart } from './lowering/synthesized/boundary/start-names.ts';
 import { optimize } from './optimizer/index.ts';
-import { parseTypeArgumentList } from './parser/parse.ts';
 import type { ConstantReading } from './program/constant-checks.ts';
 import type { ModuleId } from './program/module-ids.ts';
 import { programModule } from './program/modules.ts';
@@ -152,7 +147,7 @@ const compiled = new WeakMap<Program, Map<string, Compilation>>();
 
 /**
  * The Definition that runs `entry`'s `main`, when the program has no errors (§17.1); with
- * `starts`, of only the functions those name (`namesStart`, `ista build --start`), `main` among them
+ * `starts`, of only the starts those name (`startsNamed`, `ista build --start`), `main` among them
  * only if named, so a program a host only starts by name needs none; with `describe`, its interface
  * described too, the top-level constants it names exported, each function they hold kept as a start.
  */
@@ -184,15 +179,7 @@ function compile(
   if (named === undefined && main === undefined) {
     return { kind: 'noMain' };
   }
-  const written = named === undefined ? undefined : named.map(writtenStartName);
-  const unparsed = (written ?? []).flatMap((name) => ('reasons' in name ? [name] : []));
-  if (unparsed.length > 0) {
-    return { kind: 'unstartable', names: unparsed };
-  }
-  const names =
-    written === undefined
-      ? undefined
-      : { entry, written: written.flatMap((name) => ('reasons' in name ? [] : [name])) };
+  const names = named === undefined ? undefined : { entry, written: named };
   if (describe !== undefined) {
     return compiledDescribed(program, { main, names, constants: describe.constants });
   }
@@ -211,24 +198,6 @@ function refusedStarts({
     return { kind: 'unstartable', names: unnamed };
   }
   return clashes.length > 0 ? { kind: 'clashingStarts', clashes } : undefined;
-}
-
-/**
- * `text`, a host's name for a start (`ista build --start`), as lowering reads it: a key or a
- * function's name, and the type arguments written after a name ending in `>`, parsed apart; or why
- * they don't parse. A key ends in its parameters' `)`, so no key is read so.
- */
-function writtenStartName(text: string): WrittenStartName | UnnamedStart {
-  const opened = text.indexOf('<');
-  if (!text.endsWith('>') || opened <= 0) {
-    return { text, name: text, typeArguments: undefined };
-  }
-  const { typeArguments, diagnostics } = parseTypeArgumentList(
-    createSourceText(text, text.slice(opened)),
-  );
-  return diagnostics.length > 0
-    ? { text, reasons: diagnostics.map(({ message }) => message) }
-    : { text, name: text.slice(0, opened), typeArguments };
 }
 
 /** `program` compiled from `roots` with its interface described (`compileProgram`). */

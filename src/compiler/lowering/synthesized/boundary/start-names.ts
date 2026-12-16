@@ -17,27 +17,18 @@ import type { ModuleId } from '../../../program/module-ids.ts';
 import { ownItems } from '../../../program/modules.ts';
 import { declaredStartShapeOf } from '../../../syntax/declarations/function-roles.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { Lowering } from '../../context.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
 import { startDeclarationOf } from '../../tables/entries.ts';
 import { namesDeclaration } from '../../tables/keys/names.ts';
+import { readStartName } from './start-name-text.ts';
 import { type Startable, startableOf } from './starts.ts';
-
-/** A name a host gives for a start, as the build reads it (the banner). */
-export interface WrittenStartName {
-  /** As the host wrote it. */
-  readonly text: string;
-  /** Its key, or its function's name, before any type arguments. */
-  readonly name: string;
-  /** The type arguments written after it, parsed apart; undefined when it writes none. */
-  readonly typeArguments: readonly TypeNode[] | undefined;
-}
 
 /** The names a host gives its starts, read at the top level of the program's `entry` module. */
 export interface StartNames {
   readonly entry: ModuleId;
-  readonly written: readonly WrittenStartName[];
+  /** As a host writes them (start-name-text.ts). */
+  readonly written: readonly string[];
 }
 
 /**
@@ -62,33 +53,49 @@ export interface NamedStarts {
   readonly reasons: readonly string[];
 }
 
-/** What `written` names, given `every` start of a whole build and the program's `entry` module. */
+/** What `text` names, given `every` start of a whole build and the program's `entry` module. */
 export function startsNamed(
   lowering: Lowering,
   { entry, every }: { readonly entry: ModuleId; readonly every: readonly Startable[] },
-  written: WrittenStartName,
+  text: string,
 ): NamedStarts {
   const { checker } = lowering;
-  const { name, typeArguments } = written;
+  const read = readStartName(checker.program, text);
+  if (read.kind === 'unread') {
+    return { startables: [], reasons: read.reasons };
+  }
+  const { name, typeArguments, isKey } = read;
   const whole =
     typeArguments === undefined
-      ? every.filter((startable) => namesStart(checker, name, startable))
+      ? every.filter(
+          ({ key, target }) =>
+            key === text || (!isKey && namesDeclaration(checker, name, startDeclarationOf(target))),
+        )
       : [];
-  const closings = instantiable(checker)
-    .filter(
-      (declaration) =>
-        (typeArguments !== undefined || declaredStartShapeOf(declaration).isGeneric) &&
-        namesDeclaration(checker, name, declaration),
-    )
-    .map((declaration) =>
-      checker.startInstance({ module: entry, declaration, typeArguments: typeArguments ?? [] }),
-    );
+  const closings =
+    isKey && typeArguments === undefined
+      ? []
+      : instantiable(checker)
+          .filter(
+            (declaration) =>
+              (typeArguments !== undefined || declaredStartShapeOf(declaration).isGeneric) &&
+              namesDeclaration(checker, name, declaration),
+          )
+          .map((declaration) =>
+            checker.startInstance({
+              module: entry,
+              declaration,
+              typeArguments: typeArguments?.nodes ?? [],
+              qualified: typeArguments?.qualified ?? new Map(),
+            }),
+          );
   const instances = closings.flatMap((closing) => {
     const startable =
       closing.kind === 'instance'
         ? startableOf(lowering, { kind: 'instance', instance: closing.instance })
         : undefined;
-    return startable === undefined ? [] : [startable];
+    // A key names the one start keyed so, whatever its parameters say of the instance.
+    return startable === undefined || (isKey && startable.key !== text) ? [] : [startable];
   });
   const reasons = closings.flatMap((closing) =>
     closing.kind === 'refused' ? closing.diagnostics.map(({ message }) => message) : [],
@@ -100,15 +107,5 @@ export function startsNamed(
 function instantiable(checker: LoweringChecker): readonly FunctionDeclaration[] {
   return ownItems(checker.program).flatMap((item) =>
     item.kind === 'FunctionDeclaration' && declaredStartShapeOf(item).hasBody ? [item] : [],
-  );
-}
-
-/**
- * Whether `name` names `startable`, as a person names one: by its key, or as its declaration is
- * named (`namesDeclaration`), so a name without its parameters names every overload.
- */
-function namesStart(checker: LoweringChecker, name: string, startable: Startable): boolean {
-  return (
-    name === startable.key || namesDeclaration(checker, name, startDeclarationOf(startable.target))
   );
 }

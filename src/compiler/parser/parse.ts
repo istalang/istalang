@@ -17,6 +17,7 @@ import type { RegexToken, ScanResult, Token } from '../syntax/tokens/index.ts';
 import { matchPunctuator } from '../syntax/tokens/lexical/punctuators.ts';
 import { visitTokens } from '../syntax/tokens/walk.ts';
 import type { SyntaxTree } from '../syntax/tree/index.ts';
+import type { SegmentBases } from '../syntax/tree/positions.ts';
 import type { TypeNode } from '../syntax/types/index.ts';
 import { parseModule } from './grammar/declarations/declaration.ts';
 import { lineStartRole } from './grammar/expressions/expression.ts';
@@ -55,6 +56,8 @@ export function parse(source: SourceText, scanned: ScanResult, previous?: Syntax
  */
 export function parseTypeArgumentList(source: SourceText): {
   readonly typeArguments: readonly TypeNode[];
+  /** Where their segment lies in `source`. */
+  readonly bases: SegmentBases;
   readonly diagnostics: readonly Diagnostic[];
 } {
   const scanned = scan(source);
@@ -63,7 +66,11 @@ export function parseTypeArgumentList(source: SourceText): {
   if (parser.cursor.kind !== 'end') {
     parser.reportExpected('the end of the type arguments');
   }
-  return { typeArguments, diagnostics: [...scanned.diagnostics, ...parser.diagnostics] };
+  return {
+    typeArguments,
+    bases: parser.segments,
+    diagnostics: [...scanned.diagnostics, ...parser.diagnostics],
+  };
 }
 
 /** A broken list marks an item whose leading symbol would continue the previous item with a space. */

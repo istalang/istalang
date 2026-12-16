@@ -50,12 +50,12 @@ export function explain(
       context.report(bindingReport(request, reason));
       return;
     case 'pack':
-    case 'packTypeArgument':
       context.report(packReport(request, reason));
       return;
+    case 'packTypeArgument':
     case 'typeArgumentCount':
       context.report(
-        typeArgumentCountReport(site.span, name, reason, request.typeArguments?.length ?? 0),
+        typeArgumentsReport(site.span, name, reason, request.typeArguments?.length ?? 0),
       );
       return;
     case 'reference': {
@@ -171,13 +171,9 @@ function bindingReport(request: ExplainedCall, reason: BindingFailure): Diagnost
 /** The report saying why a pack's arguments, or a written pack, don't fill it (§8.1). */
 function packReport(
   request: ExplainedCall,
-  reason: Extract<Inapplicability, { kind: 'pack' | 'packTypeArgument' }>,
+  reason: Extract<Inapplicability, { kind: 'pack' }>,
 ): Diagnostic<AnchoredSpan> {
   const { site } = request;
-  if (reason.kind === 'packTypeArgument') {
-    const { parameter, type } = reason;
-    return checkerDiagnostics.packTypeArgument(site.span, parameter.name.text, typeText(type));
-  }
   const at = request.arguments[reason.index]?.node.span ?? site.span;
   const { expected, found } = reason;
   return found === undefined
@@ -258,13 +254,23 @@ function severalMembersReport(
   });
 }
 
-/** That `name` takes `count` type arguments, outside the range `reason` gives, the bound passed named. */
-export function typeArgumentCountReport(
+/**
+ * Why the `count` type arguments written for `name` don't suit it (`typeArgumentsInapplicability`):
+ * too few or too many, the bound passed named, or one for a pack that isn't a tuple type.
+ */
+export function typeArgumentsReport(
   at: AnchoredSpan,
   name: string,
-  reason: Extract<Inapplicability, { kind: 'typeArgumentCount' }>,
+  reason: Extract<Inapplicability, { kind: 'typeArgumentCount' | 'packTypeArgument' }>,
   count: number,
-) {
+): Diagnostic<AnchoredSpan> {
+  if (reason.kind === 'packTypeArgument') {
+    return checkerDiagnostics.packTypeArgument(
+      at,
+      reason.parameter.name.text,
+      typeText(reason.type),
+    );
+  }
   const expected = count > reason.maximum ? reason.maximum : reason.minimum;
   return checkerDiagnostics.typeArgumentCount(at, name, expected, count);
 }

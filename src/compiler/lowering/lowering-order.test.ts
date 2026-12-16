@@ -17,7 +17,7 @@ import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { checkProgram } from '../checker/check.ts';
 import { diagnose, mainOf } from '../compile.ts';
 import { idOf } from '../program/program.test-kit.ts';
-import { lower } from './lower.ts';
+import { lowerStarts } from './lower.ts';
 import { StdLowering } from './tables/std/std-lowering.ts';
 
 const main = programRunning(
@@ -70,10 +70,10 @@ describe('a program lowered', () => {
     const { checker, entry } = checkedProgram();
     const hashOf = (order?: (count: number) => number) =>
       encodeDefinition(
-        lower(checker, entry, {
+        lowerStarts(checker, entry, undefined, {
           std: new StdLowering(),
           ...(order === undefined ? {} : { order }),
-        }),
+        }).definition,
       ).hash;
     const asked = hashOf();
     fc.assert(

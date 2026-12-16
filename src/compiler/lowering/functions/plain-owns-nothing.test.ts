@@ -16,7 +16,7 @@ import { stdProgramOf } from '../../binder/bind.test-kit.ts';
 import { checkProgram } from '../../checker/check.ts';
 import { mainOf } from '../../compile.ts';
 import { idOf } from '../../program/program.test-kit.ts';
-import { lower } from '../lower.ts';
+import { lowerStarts } from '../lower.ts';
 
 const program = programRunning(
   undefined,
@@ -81,7 +81,7 @@ describe('plain values own nothing', () => {
     if (main === undefined) {
       throw new Error('main has no entry.');
     }
-    const { plain, counted } = letGoRegisters(lower(checker, main));
+    const { plain, counted } = letGoRegisters(lowerStarts(checker, main, undefined).definition);
     expect(plain).toEqual([]);
     expect(counted.length).toBeGreaterThan(0);
   });

@@ -103,7 +103,8 @@ live async fn main() -> Int: 1
       'wrap<View>': "'View' is not a type.",
       'wrap<Int, Int>': "'wrap' takes 1 type argument, found 2.",
       'wrap<fn() -> Int>': 'Encodable',
-      'wrap<Int> x>': 'Expected the end of the type arguments',
+      'wrap<Int> x>': 'writes no type arguments a host can read',
+      'wrap<Int Int>': 'Expected',
       'wrap<Int': "has no function a host may start named 'wrap<Int'",
     };
     const refused = await Promise.all(
@@ -113,6 +114,23 @@ live async fn main() -> Int: 1
       expect(refused[index]).toContain(`has no function a host may start named '${name}'`);
       expect(refused[index]).toContain(reason);
     }
+  });
+
+  it("refuses a type argument breaking a nested type's condition, as a use in source is", async () => {
+    const main = `${views}
+trait Tag:
+  fn label(self: Self) -> String
+struct Tagged<T: Tag> { value: Int }
+`;
+    const refused = await startKeys({ 'main.ista': main }, '--start', 'wrap<Tagged<Int>>');
+    expect(refused).toContain("has no function a host may start named 'wrap<Tagged<Int>>'");
+    expect(refused).toContain("Int doesn't satisfy Tag");
+  });
+
+  it('reads a type a host qualifies by its module, as a key spells it', async () => {
+    expect(await startKeys({ 'main.ista': views }, '--start', 'wrap</pkg/main.Approval>')).toEqual([
+      '/pkg/main.wrap</pkg/main.Approval>(/pkg/main.Approval)',
+    ]);
   });
 
   it('refuses a build two of whose starts share a key', async () => {
