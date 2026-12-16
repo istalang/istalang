@@ -46,3 +46,24 @@ fn called() -> any(Component<Did>):
 fn calledThroughStruct() -> any(Component<Did>):
   Panel{title: "Leave"}([Stat{label: "Days"}, Bad{label: "x"}, Respond{label: "Cancel", value: Did.Cancel}])
   #~^ 5101 `Bad{label: "x"}`
+
+fn mapped() -> Map<String, any(Component<Did>)>:
+  ["days": Stat{label: "Days"}, "bad": Bad{label: "x"}]
+  #~^ 5101 `Bad{label: "x"}`
+
+fn twice<S>(a: any(Component<S>), b: any(Component<S>)) -> Int: 0
+
+fn twoArguments() -> Int:
+  twice(Stat{label: "Days"}, Bad{label: "x"})
+  #~^ 5001 `Bad{label: "x"}`
+
+fn wrongInstantiation() -> Array<any(Component<Did>)>:
+  [Stat{label: "Days"}, Respond{label: "Cancel", value: 3}]
+  #~^ 5101 `Respond{label: "Cancel", value: 3}`
+
+fn ids<T>(xs: Array<T>) -> Array<T>: xs
+
+fn uninferred() -> Array<Array<Int>>:
+  ids([[1], ["x"]])
+  #~^ 5100 `ids([[1], ["x"]])`
+  #~^^ 5301 `["x"]`
