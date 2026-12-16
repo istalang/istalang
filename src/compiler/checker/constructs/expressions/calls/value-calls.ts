@@ -290,20 +290,15 @@ function valueNamed(callee: Expression): string {
 
 /**
  * Why a callee of `calleeType` can't be called: no function; or, before the short form of a
- * trailing lambda, the comma likely missing after it (§6.5), as after a function taking none.
+ * trailing lambda, the comma likely missing after it (§6.5), as after a function taking none. A
+ * callee named by a path reads as written, `a` or `m.a`; any other head by its type, `Stat`.
  */
 function notFunctionReport(node: Call, callee: Expression, calleeType: Type) {
-  const text = calleeText(callee);
-  return endsInShortForm(node) && text !== undefined
-    ? checkerDiagnostics.missingComma(callee.span, text)
-    : checkerDiagnostics.notFunction(callee.span, typeText(calleeType));
-}
-
-/** How a callee named by a path reads, `a` or `m.a`; undefined for any other. */
-function calleeText(callee: Expression): string | undefined {
-  return qualifiedPath(callee)
-    ?.map(({ text }) => text)
-    .join('.');
+  if (!endsInShortForm(node)) {
+    return checkerDiagnostics.notFunction(callee.span, typeText(calleeType));
+  }
+  const path = qualifiedPath(callee)?.map(({ text }) => text);
+  return checkerDiagnostics.missingComma(callee.span, path?.join('.') ?? typeText(calleeType));
 }
 
 /** The slots a function value's type takes its arguments in: by position, unnamed, its pack last. */
