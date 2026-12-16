@@ -37,7 +37,11 @@ The structural change comes first, in a commit of its own:
 - the shared step from a constant's code to its start, and the walk that collects a constant's
   functions.
 
-The two rules follow, in the order below.
+Next, a bug fix the rules depend on: a build with two instances of one generic function as starts
+crashes, `Unreachable: Function 3 folded away`. muki's repros are in `research/two*.ista`. Each
+instance has to be a start of its own whether a constant, `--start` or `keyOf` lists it, folded
+instances included. The fix belongs where folding and starts meet, not in one caller. The two rules
+follow, in the order below.
 
 - **Spec:** amend §17.3 "Building a program" and the §19.2 `runtime` row so they state rule 1, and that
   a whole build skips a constant's function a host can't start. Rule 2 itself is already in §17.3.
@@ -71,4 +75,6 @@ The two rules follow, in the order below.
     `keyOf` target in the program (`lowering-order.test.ts`).
 12. A key clash involving a start added by rule 1 is reported as `clashingStarts`.
 13. A whole build finds a function held inside a part that has a declared codec.
-14. `npm run verify` passes.
+14. Each of muki's `research/two*.ista` repros builds, with `--const` and with `--start` naming both
+    instances, and each instance starts and gives its own result.
+15. `npm run verify` passes.
