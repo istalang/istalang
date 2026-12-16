@@ -1,13 +1,13 @@
 /**
- * What a scope's placeholder waits on before it can be judged (constraint-scope.ts): what must be
- * fixed of what is expected of it, read off the expectation's shape alone, so the scope's judging
- * order and its reduction of computed types ask one rule.
+ * What a scope's placeholder waits on before it can be judged (constraint-scope/index.ts): what
+ * must be fixed of what is expected of it, read off the expectation's shape alone, so the scope's
+ * judging order and its reduction of computed types ask one rule.
  */
 
-import { builtFrom, expectedFunction } from '../../../types/fitting/expected.ts';
-import { formDecidedBy, isComputed } from '../../../types/type/computed-types.ts';
-import type { Type } from '../../../types/type/index.ts';
-import { tupleType } from '../../../types/type/tuples.ts';
+import { builtFrom, expectedFunction } from '../../../../types/fitting/expected.ts';
+import { formDecidedBy, isComputed } from '../../../../types/type/computed-types.ts';
+import type { Type } from '../../../../types/type/index.ts';
+import { tupleType } from '../../../../types/type/tuples.ts';
 
 /**
  * What must be fixed before a value can be checked against `expectation`: a function's inputs, and

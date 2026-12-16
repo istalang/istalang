@@ -98,7 +98,7 @@ export class Inference {
 
   /**
    * A system lent to a scope opened while this one is open: a copy of this one's, noting a use a
-   * body's local refuses as this one does (wiring/body/scopes/constraint-scope.ts).
+   * body's local refuses as this one does (wiring/body/scopes/constraint-scope/index.ts).
    */
   lent(): Inference {
     return new Inference([], this.#fitting, undefined, {
@@ -110,7 +110,7 @@ export class Inference {
   /**
    * Moves this inference into `scope`'s system, which takes on everything matching found in its
    * own: a chosen candidate's, whose system started as a copy of the scope's
-   * (wiring/body/scopes/constraint-scope.ts).
+   * (wiring/body/scopes/constraint-scope/index.ts).
    */
   commitTo(scope: Inference): void {
     if (scope.#system !== this.#system) {

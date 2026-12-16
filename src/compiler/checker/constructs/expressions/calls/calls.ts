@@ -74,7 +74,7 @@ import { methodsFor } from './method-receivers.ts';
 import { checkValueCall, valueParameterTypes } from './value-calls.ts';
 
 /**
- * Checks a call in the current constraint scope (wiring/body/scopes/constraint-scope.ts); one
+ * Checks a call in the current constraint scope (wiring/body/scopes/constraint-scope/index.ts); one
  * continuing an optional chain, whose value the chain carries and wraps (access/optionals.ts), in a
  * scope of its own, once what it is called on is read.
  */

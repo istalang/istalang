@@ -21,7 +21,7 @@ export interface Functions {
   readonly frames: readonly FunctionFrame[];
   /**
    * Runs `check` inside `frames` again, as a constraint scope checks what it postponed inside the
-   * functions it was written in (wiring/body/scopes/constraint-scope.ts).
+   * functions it was written in (wiring/body/scopes/constraint-scope/index.ts).
    */
   readonly within: <Result>(frames: readonly FunctionFrame[], check: () => Result) => Result;
   /** Runs `check` inside `scope`; while its type isn't known, using its own name is reported. */

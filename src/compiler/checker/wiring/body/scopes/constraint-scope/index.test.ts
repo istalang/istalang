@@ -5,19 +5,22 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { invalidPrograms, runPrograms } from '../../../../../../test/conformance/harness/tree.ts';
-import { longTestTimeout } from '../../../../../../test/timeouts.ts';
-import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
-import { programModule } from '../../../../program/modules.ts';
-import { idOf } from '../../../../program/program.test-kit.ts';
-import { functionsOf } from '../../../../syntax/declarations/field-defaults.ts';
-import type { Expression } from '../../../../syntax/expressions/index.ts';
-import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
-import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
-import { diagnosedMain } from '../../../check.test-kit.ts';
-import { checkProgram } from '../../../check.ts';
-import { expressionHandlers } from '../../../constructs/expressions/expressions.ts';
-import { mentionsAnyVariable } from '../../../types/inference/variables.ts';
+import {
+  invalidPrograms,
+  runPrograms,
+} from '../../../../../../../test/conformance/harness/tree.ts';
+import { longTestTimeout } from '../../../../../../../test/timeouts.ts';
+import { stdProgramOf } from '../../../../../binder/bind.test-kit.ts';
+import { programModule } from '../../../../../program/modules.ts';
+import { idOf } from '../../../../../program/program.test-kit.ts';
+import { functionsOf } from '../../../../../syntax/declarations/field-defaults.ts';
+import type { Expression } from '../../../../../syntax/expressions/index.ts';
+import type { SyntaxNode } from '../../../../../syntax/tree/index.ts';
+import { nodesUnder } from '../../../../../syntax/tree/traversal.ts';
+import { diagnosedMain } from '../../../../check.test-kit.ts';
+import { checkProgram } from '../../../../check.ts';
+import { expressionHandlers } from '../../../../constructs/expressions/expressions.ts';
+import { mentionsAnyVariable } from '../../../../types/inference/variables.ts';
 
 const declarations = [
   'fn id<T>(x: T) -> T: x',

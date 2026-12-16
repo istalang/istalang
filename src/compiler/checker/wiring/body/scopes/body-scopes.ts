@@ -1,7 +1,8 @@
 /**
- * A body's constraint scopes (docs/work/done/variance-inference/i2-scope.md, constraint-scope.ts): which
- * one is current, and in which one each expression is checked, as the scope protocol places it
- * (scope-protocol.ts). BodyChecker checks and records; this decides the scope that happens in.
+ * A body's constraint scopes (docs/work/done/variance-inference/i2-scope.md,
+ * constraint-scope/index.ts): which one is current, and in which one each expression is checked, as
+ * the scope protocol places it (scope-protocol.ts). BodyChecker checks and records; this decides
+ * the scope that happens in.
  *
  * - An expression that opens a scope where none is current settles it once it is checked, on every
  *   path, a throw included. One checked with no scope current (a boundary, a literal decided by
@@ -30,7 +31,7 @@ import type { Inference } from '../../../types/inference/infer.ts';
 import { mentionsAnyVariable } from '../../../types/inference/variables.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
 import type { BodyLocals } from './body-locals.ts';
-import { ConstraintScope, type ScopeSettling } from './constraint-scope.ts';
+import { ConstraintScope, type ScopeSettling } from './constraint-scope/index.ts';
 import type { Here } from './here.ts';
 import { placeOf, standingOf } from './scope-protocol.ts';
 import type { VariableReporting } from './undecided.ts';
@@ -154,7 +155,7 @@ export class BodyScopes implements Scopes {
 
   /**
    * A scope of its own, borrowing from the innermost open scope holding a system, else from the
-   * open locals, if any (constraint-scope.ts).
+   * open locals, if any (constraint-scope/index.ts).
    */
   #newScope(): ConstraintScope {
     const locals = this.#seams.locals.held;

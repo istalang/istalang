@@ -9,12 +9,12 @@
  * - The system is a root inference holding only these variables, their owner while no scope is
  *   open. A constraint scope opened while one is borrows them, its system a copy of its lender's,
  *   so the calls it joins see them as unknown, and hands back what it learned of them once it has
- *   settled its own (constraint-scope.ts). While it is open it owns them: every use, choice made
- *   now and new local acts on the innermost scope owning them (`#owner`), so no second system
- *   holds them live and a choice reads every use so far. A use bounds them by its
- *   position, as a call bounds its own variables: a value flowing in from below, a place read into
- *   from above, and an exact position, as a method's receiver, makes the callee's own parameter one
- *   of them (types/inference/infer.ts `matchReceiver`). Each bound records the use that gave it.
+ *   settled its own (constraint-scope/index.ts). While it is open it owns them: every use, choice
+ *   made now and new local acts on the innermost scope owning them (`#owner`), so no second system
+ *   holds them live and a choice reads every use so far. A use bounds them by its position, as a
+ *   call bounds its own variables: a value flowing in from below, a place read into from above, and
+ *   an exact position, as a method's receiver, makes the callee's own parameter one of them
+ *   (types/inference/infer.ts `matchReceiver`). Each bound records the use that gave it.
  * - What is checked against a type holding them waits for them to settle (`whenSettled`), and a
  *   place one is read into outside any scope bounds it as an argument would (`bound`).
  * - A choice made now (Rule 2) settles what it reads first (`settleNow`): a member of a value whose
@@ -127,8 +127,8 @@ export class OpenLocals {
 
   /**
    * Holds `opened`, variables a local's initializer's scope left to the uses of the local they went
-   * into (constraint-scope.ts), open, each settling as `settlingOf` says; the scope hands them to
-   * its lender, their owner from then on.
+   * into (constraint-scope/index.ts), open, each settling as `settlingOf` says; the scope hands
+   * them to its lender, their owner from then on.
    */
   holdOpened(opened: ReadonlySet<OpenKey>, settlingOf: SettlingOf): void {
     for (const variable of opened) {
