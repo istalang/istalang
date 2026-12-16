@@ -98,6 +98,8 @@ fn badges(status: Status) -> Array<String>:
 - **Today:** error 2001, "Expected ',', a line break or ']', found 'case'", together with error 5400 on the
   `match`.
 - **The branch must move to a function of its own.**
+- **Built** (blocks-in-brackets): inside brackets a body whose next line stands deeper than its header opens an
+  indented block (spec §2.1).
 
 ## 5. The interface tells calls from references
 
