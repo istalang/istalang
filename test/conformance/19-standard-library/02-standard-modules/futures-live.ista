@@ -3,7 +3,8 @@
 # live kind where its futures are live. Live timers order what arrives, so no scenario needs a slot,
 # which is ista data. main runs each scenario and gives the names of those that got other than they
 # expect. Their panics: futures-live-panic-*.ista. Under a real clock a wait lasts at least its
-# duration, so the retry's waits are bounded below.
+# duration, so the retry's waits are bounded below, and the waits racing each other stand 10 ms
+# apart, as a loaded machine starts two timers a millisecond or more apart.
 import * as futures from '/std/futures'
 import * as time from '/std/time'
 
@@ -18,21 +19,21 @@ live async fn outcome(delay: time.Duration, value: Outcome) -> Outcome: await af
 fn same<T>(got: T, expected: T) -> Bool: got == expected
 
 live async fn allArrivingOutOfOrder() -> Bool:
-  same(await futures.all([outcome(2ms, Ok(1)), outcome(1ms, Ok(2))]), Ok([1, 2]))
+  same(await futures.all([outcome(20ms, Ok(1)), outcome(10ms, Ok(2))]), Ok([1, 2]))
 live async fn allWithOneFailing() -> Bool:
-  same(await futures.all([outcome(2ms, Ok(1)), outcome(1ms, Err("b"))]), Err("b"))
+  same(await futures.all([outcome(20ms, Ok(1)), outcome(10ms, Err("b"))]), Err("b"))
 live async fn allOfNone() -> Bool: same(await futures.all<Int, String, Live>([]), Ok([]))
 live async fn allSettledWithOneFailing() -> Bool:
-  same(await futures.allSettled([outcome(2ms, Ok(1)), outcome(1ms, Err("b"))]), [Ok(1), Err("b")])
-live async fn raceOfTwo() -> Bool: same(await futures.race([after(2ms, 1), after(1ms, 2)]), 2)
-live async fn firstOfTwo() -> Bool: same(await futures.first([after(2ms, 1), after(1ms, 2)]), (1, 2))
+  same(await futures.allSettled([outcome(20ms, Ok(1)), outcome(10ms, Err("b"))]), [Ok(1), Err("b")])
+live async fn raceOfTwo() -> Bool: same(await futures.race([after(20ms, 1), after(10ms, 2)]), 2)
+live async fn firstOfTwo() -> Bool: same(await futures.first([after(20ms, 1), after(10ms, 2)]), (1, 2))
 live async fn firstOfTwoResolvedAlready() -> Bool:
-  const (a, b) = (after(2ms, 1), after(1ms, 2))
-  await time.delay(3ms)
+  const (a, b) = (after(20ms, 1), after(10ms, 2))
+  await time.delay(30ms)
   same(await futures.first([a, b]), (0, 1))
 live async fn firstInSelect() -> Bool:
-  const (a, b) = (after(1ms, 10), after(1ms, 20))
-  await time.delay(2ms)
+  const (a, b) = (after(10ms, 10), after(10ms, 20))
+  await time.delay(20ms)
   const won = await select:
     case futures.first([a]) as pair: pair.1
     case b as v: v
@@ -41,17 +42,17 @@ live async fn firstInSelect() -> Bool:
     case futures.first([b]) as pair: pair.1
   same((won, lost), (10, 10))
 live async fn anyAfterAnError() -> Bool:
-  same(await futures.any([outcome(1ms, Err("a")), outcome(2ms, Ok(2))]), Ok(2))
+  same(await futures.any([outcome(10ms, Err("a")), outcome(20ms, Ok(2))]), Ok(2))
 live async fn anyAllFailing() -> Bool:
-  same(await futures.any([outcome(2ms, Err("a")), outcome(1ms, Err("b"))]), Err(["a", "b"]))
+  same(await futures.any([outcome(20ms, Err("a")), outcome(10ms, Err("b"))]), Err(["a", "b"]))
 live async fn anyOfNone() -> Bool: same(await futures.any<Int, String, Live>([]), Err([]))
 live async fn quorumReached() -> Bool:
-  const two = futures.quorum(2, [outcome(3ms, Ok(2)), outcome(2ms, Err("a")), outcome(1ms, Ok(3))])
+  const two = futures.quorum(2, [outcome(30ms, Ok(2)), outcome(20ms, Err("a")), outcome(10ms, Ok(3))])
   same(await two, Ok([3, 2]))
 live async fn quorumOutOfReach() -> Bool:
-  same(await futures.quorum(2, [outcome(2ms, Err("a")), outcome(9ms, Ok(2)), outcome(1ms, Err("c"))]), Err(["a", "c"]))
-live async fn quorumOfZero() -> Bool: same(await futures.quorum(0, [outcome(1ms, Ok(1))]), Ok([]))
-live async fn timeoutInTime() -> Bool: same(await futures.timeout(after(1ms, 1), 50ms), 1)
+  same(await futures.quorum(2, [outcome(20ms, Err("a")), outcome(90ms, Ok(2)), outcome(10ms, Err("c"))]), Err(["a", "c"]))
+live async fn quorumOfZero() -> Bool: same(await futures.quorum(0, [outcome(10ms, Ok(1))]), Ok([]))
+live async fn timeoutInTime() -> Bool: same(await futures.timeout(after(10ms, 1), 50ms), 1)
 live async fn timeoutPassed() -> Bool: same(await futures.timeout(after(90ms, 1), 50ms), none)
 live async fn retrySucceedingThirdTime() -> Bool:
   const attempts = new Shared<Array<Int>>{value: []}
