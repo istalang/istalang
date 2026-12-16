@@ -20,6 +20,7 @@ import type { SyntaxNode, SyntaxTree } from '../../syntax/tree/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import { ancestorsOf, nodesUnder, parentOf } from '../../syntax/tree/traversal.ts';
 import { type Checker, checkProgram } from '../check.ts';
+import { entityInBody } from '../surface/body/chosen-names.ts';
 import type { Denotation, JoinedBody } from '../surface/denotation.ts';
 import { sameNormalForm } from '../types/identity/identity.ts';
 import type { Type } from '../types/type/index.ts';
@@ -138,7 +139,7 @@ function chosenFor(
   const { value } = naming;
   const field = body.fieldGivenBy(name);
   const read = member === undefined ? undefined : body.fieldReadOf(member);
-  const entity = checker.bindings.entityOf(module, name);
+  const entity = entityInBody({ checker, module, body }, name);
   const memberCalls = value.kind === 'MemberAccess' ? body.callsAt(value) : [];
   // Calling a struct value through a variable, getter or field reads the written name.
   const called =
@@ -154,7 +155,7 @@ function chosenFor(
     ...(field === undefined && read === undefined
       ? []
       : [denotes((declared) => declared.kind === 'field' && declared.field.name === name.text)]),
-    ...(entity === undefined || isOverloadChosen ? [] : boundAs(body, name, entity)),
+    ...(entity === undefined || isOverloadChosen ? [] : boundAs(entity)),
   ];
 }
 
@@ -176,11 +177,8 @@ function denotes(
   return ({ declared }) => declares(declared);
 }
 
-function boundAs(
-  body: JoinedBody,
-  name: Identifier,
-  entity: Entity,
-): readonly ((denotation: Denotation) => boolean)[] {
+/** Checks that a denotation declares `entity`, a name's entity as binding and checking chose it. */
+function boundAs(entity: Entity): readonly ((denotation: Denotation) => boolean)[] {
   switch (entity.kind) {
     case 'functions': {
       const { overloads } = entity;
@@ -191,12 +189,9 @@ function boundAs(
               declared.kind === 'function' && overloads.includes(declared.declaration),
           ];
     }
-    case 'variants': {
-      const chosen = body.chosenEntityOf(name);
-      return chosen === undefined
-        ? []
-        : [({ declared }) => declared.kind === 'variant' && declared.entity === chosen];
-    }
+    case 'variants':
+      // A bare variant's own entity is what checking chose; left open, checking chose none.
+      return [];
     default:
       return [({ declared }) => 'entity' in declared && declared.entity === entity];
   }
