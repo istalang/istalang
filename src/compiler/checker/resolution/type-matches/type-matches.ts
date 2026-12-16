@@ -50,32 +50,29 @@ import { withPushed } from '../../../../foundation/structures/collections/stack.
 import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { AliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
-import type { FieldsNode } from '../../../syntax/types/conditions.ts';
-import { unparenthesizedType } from '../../../syntax/types/readings.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
-import { searchSite } from '../../contexts/use-site.ts';
 import { recursiveOf } from '../../types/algebra/recursion/index.ts';
-import { conditionTypesMapped } from '../../types/conditions/condition/index.ts';
-import { admitsUnion } from '../../types/conditions/reading/guarantees.ts';
 import { typeKeys } from '../../types/identity/type-keys/index.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
-import { type Substitution, substitute, substitutionFor } from '../../types/parts/substitution.ts';
-import { errorIn, mapChildren } from '../../types/parts/type-parts.ts';
+import { substitutionFor } from '../../types/parts/substitution.ts';
+import { errorIn } from '../../types/parts/type-parts.ts';
 import { selfHoldingField } from '../../types/properties/finiteness.ts';
 import type { RecursiveLabel } from '../../types/type/alias-uses.ts';
 import { budgetAnswer, type NotYet, pendingAnswer } from '../../types/type/answers.ts';
 import { type MatchType, unfoldRecursive } from '../../types/type/computed-types.ts';
-import {
-  nominalType,
-  type RecursiveUse,
-  standingTypeParameterOf,
-  type Type,
-} from '../../types/type/index.ts';
+import { nominalType, type RecursiveUse, type Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../types/type/primitives.ts';
 import { writtenUnion } from '../../types/written/keys/literal-key.ts';
-import type { CaseForm, TypeMatchForm } from '../../types/written/matches/type-match.ts';
-import { silentAsking } from '../conformance/conformance.ts';
-import { type Met, meets } from '../meets/index.ts';
+import { caseMet, instantiated, type MatchInstance, mayBecomeUnion } from './case-matching.ts';
+import {
+  type Recursion,
+  type RecursionVerdict,
+  type Reducing,
+  reducingWith,
+  sameRecursion,
+  structCaseOf,
+  type UnderWay,
+} from './under-way.ts';
 
 /**
  * What reducing one member of a subject found: the type of the case it matched, none it matched,
@@ -88,39 +85,6 @@ type MemberReduction =
 
 /** How deep reductions may nest before one is taken as endless, which declarations report. */
 const deepestReduction = 256;
-
-/**
- * What reducing a use found of one reached again while its reduction was under way (the banner):
- * `use` is recursive, its case writing `origin`; or no struct type holds it on its way back, so it
- * would be itself, no type.
- */
-type RecursionVerdict =
-  | { readonly kind: 'recursive'; readonly origin: FieldsNode; readonly use: RecursiveUse }
-  | { readonly kind: 'itself' };
-
-/** The verdicts finding a use's recursion reached, by type key. */
-type Recursion = ReadonlyMap<string, RecursionVerdict>;
-
-/**
- * A use being reduced, and the case it picked once it picked one with no union distributing: until
- * then its cases' patterns are being matched, so a reduction reaching it again was reached from a
- * pattern, which no struct type it writes holds.
- */
-interface UnderWay {
-  readonly use: RecursiveUse;
-  picked?: CaseForm | undefined;
-}
-
-/**
- * Reductions under way: the uses being reduced, in order, by type key; while finding which uses are
- * recursive, what was found so far, kept nowhere else (`#recursionOf`); and while closing recursive
- * uses, the index of each among the bodies closing (`#closed`).
- */
-interface Reducing {
-  readonly underWay: Map<string, UnderWay>;
-  readonly found?: Map<string, RecursionVerdict> | undefined;
-  readonly closing?: ReadonlyMap<string, number> | undefined;
-}
 
 export class TypeMatchReductions {
   readonly #checker: CheckerContext;
@@ -366,101 +330,6 @@ export class TypeMatchReductions {
     }
     return { kind: 'unmatched' };
   }
-}
-
-/** What `reduce` gives, with `use` under way in `scope` meanwhile. */
-function reducingWith(
-  scope: Reducing,
-  key: string,
-  use: RecursiveUse,
-  reduce: (underWay: UnderWay) => Type,
-): Type {
-  const underWay: UnderWay = { use };
-  scope.underWay.set(key, underWay);
-  try {
-    return reduce(underWay);
-  } finally {
-    scope.underWay.delete(key);
-  }
-}
-
-/** The struct type the case `picked` writes, when it writes one. */
-function structCaseOf(picked: CaseForm | undefined): FieldsNode | undefined {
-  const written = picked === undefined ? undefined : unparenthesizedType(picked.node.type);
-  return written?.kind === 'Fields' ? written : undefined;
-}
-
-/**
- * Whether two findings reached the same uses with the same verdicts, each writing one struct type.
- */
-function sameRecursion(first: Recursion, second: Recursion): boolean {
-  return (
-    first.size === second.size &&
-    [...first].every(([key, verdict]) => {
-      const other = second.get(key);
-      return (
-        other?.kind === verdict.kind &&
-        (verdict.kind === 'itself' ||
-          (other.kind === 'recursive' && other.origin === verdict.origin))
-      );
-    })
-  );
-}
-
-/** A use's type match, its parameters' arguments, and the subject they give it. */
-interface MatchInstance {
-  readonly form: TypeMatchForm;
-  readonly substitution: Substitution;
-  readonly subject: Type;
-}
-
-/**
- * Whether `subject`, matched whole, meets `form`'s pattern (proposal 22, Rule 7), with its
- * declaration's parameters given their arguments, each type in it rebuilt as `instantiated` does.
- */
-function caseMet(
-  checker: CheckerContext,
-  subject: Type,
-  { pattern }: CaseForm,
-  substitution: Substitution,
-): Met {
-  const instance = conditionTypesMapped(
-    pattern,
-    (type) => instantiated(checker, type, substitution),
-    checker.typeRules,
-  );
-  return meets(subject, instance, silentAsking(searchSite(checker)));
-}
-
-/**
- * `type` with `substitution` applied, every use of a type `match` in it reduced as far as it
- * allows: a case's type and patterns resolve with the uses in them unreduced
- * (types/written/matches/type-match.ts), so with nothing to substitute it is still built again by
- * the rules at every level, each computed type reduced as far as its parts allow.
- */
-function instantiated(checker: CheckerContext, type: Type, substitution: Substitution): Type {
-  const rules = checker.typeRules;
-  const rebuilt = (part: Type): Type => mapChildren(part, rebuilt, rules);
-  return substitution.size === 0 ? rebuilt(type) : substitute(type, substitution, rules);
-}
-
-/**
- * Whether `type`, not known yet, may become a union, which would distribute (§4.6): any type
- * parameter or computed type may, but one member of a union (`K in U`, a mapped key), a pack, and a
- * type its condition makes one member or a struct (`admitsUnion`).
- */
-function mayBecomeUnion(checker: CheckerContext, type: Type): boolean {
-  if (type.kind === 'mapped') {
-    return false;
-  }
-  if (type.kind !== 'parameter' && type.kind !== 'variable') {
-    return true;
-  }
-  const declaration = standingTypeParameterOf(type);
-  if (type.memberOf !== undefined || declaration === undefined) {
-    return type.memberOf === undefined;
-  }
-  return !declaration.isPack && admitsUnion(checker.conditionOf(declaration));
 }
 
 /**
