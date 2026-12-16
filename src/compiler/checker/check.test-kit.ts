@@ -65,10 +65,16 @@ export function relatedReported(text: string): readonly (readonly string[])[] {
   return diagnostics.map(({ related = [] }) => related.map(({ span }) => textOf(source, span)));
 }
 
-/** `text` (lines joined) as module `main.ista`, checked after the std: its source and diagnostics. */
-export function diagnosedMain(text: string | readonly string[]): ModuleDiagnostics {
-  const program = stdProgramOf({ 'main.ista': typeof text === 'string' ? text : text.join('\n') });
-  return diagnosedAt(program, 'main.ista');
+/**
+ * `text` (lines joined) as module `main.ista`, checked after the std, `others` beside it: its source
+ * and diagnostics.
+ */
+export function diagnosedMain(
+  text: string | readonly string[],
+  others: Readonly<Record<string, string>> = {},
+): ModuleDiagnostics {
+  const main = typeof text === 'string' ? text : text.join('\n');
+  return diagnosedAt(stdProgramOf({ 'main.ista': main, ...others }), 'main.ista');
 }
 
 /** How each of `diagnostics` that warns of a decided test (5421) is worded; undefined for others. */

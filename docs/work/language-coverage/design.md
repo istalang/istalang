@@ -171,6 +171,8 @@ A failing expectation that the spec backs is a bug. It is not fixed in this task
 - **In a marker file:** `#@ known-bug: B<id>`. Its `#~` markers record what the toolchain reports
   today and must match exactly, as in any marker file; `#~?` markers record what the spec expects.
   A fix changes the report, so the file fails until its markers become the spec's.
+- **A suite whose markers record a bug** is a marker file too: `#@ known-bug: B<id>` covers its
+  markers and `failing("B<id>: …", …)` its tests, one id for both.
 - **A whole-program file:** `#@ known-bug:` with the observed `outcome`/`panic`, and the spec's in a
   `#@ spec-outcome:` line.
 - A crash (internal error) found by a generator becomes a known-bug conformance file.

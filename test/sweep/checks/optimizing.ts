@@ -18,16 +18,14 @@ import { optimize } from '../../../src/compiler/optimizer/index.ts';
 import type { Definition } from '../../../src/definition/tables/index.ts';
 import { validationIssues } from '../../../src/definition/validation/index.ts';
 import { outcomesOf, reportsOfDefinition } from '../../../src/runtime/testing/testing.test-kit.ts';
-import { observeCompiled } from '../../golden/pipeline/index.ts';
 import type { ProgramSubject, SuiteSubject } from '../../golden/subjects.ts';
 import {
   type Check,
-  compiledOf,
-  heldNamingItsFile,
+  definitionHeld,
   observedOf,
+  observedWith,
   oncePerDefinition,
   type Relowering,
-  reloweredOf,
   suiteCompiledOf,
 } from '../swept.ts';
 
@@ -42,10 +40,10 @@ const settledAndValid = oncePerDefinition((definition) => {
 const unoptimizing: Relowering = (checker, main) => lower(checker, main);
 
 async function programAlike(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
-  const unoptimized = reloweredOf(subject, unoptimizing);
-  const { start } = compiledOf(subject);
-  expect(await observeCompiled(unoptimized, subject, start)).toEqual(await observedOf(subject));
-  return heldNamingItsFile(subject, (each) => settledAndValid(compiledOf(each).definition));
+  expect(await observedWith(subject, { relowering: unoptimizing })).toEqual(
+    await observedOf(subject),
+  );
+  return definitionHeld(subject, settledAndValid);
 }
 
 /** How each test of `definition` ends, by title, on a manual clock (the runtime's test kit). */

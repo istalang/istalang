@@ -341,7 +341,8 @@ Acceptance:
 The merge review's test-path findings (owner P8c): one codes reader; the remaining snippet compile
 and run paths fold into `batchOf` or the main-runs kit; the sweep checks share one compile-and-observe
 unit and one file-naming wrapper; a mode-dependent `failing` mark is fixed at its cause, not opted
-out; a suite carries `failing(` alone, never with `#@ known-bug`.
+out; a suite whose markers record a bug carries `#@ known-bug` for them beside `failing(`
+for its tests, one id (design §5).
 
 Acceptance:
 

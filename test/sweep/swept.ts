@@ -22,6 +22,7 @@ import { type Checker, checkProgram } from '../../src/compiler/checker/check.ts'
 import { compileTests, mainOf } from '../../src/compiler/compile.ts';
 import type { Program } from '../../src/compiler/program/program.ts';
 import type { FunctionDeclaration } from '../../src/compiler/syntax/declarations/functions.ts';
+import { reachedFromStarts } from '../../src/definition/analysis/reached.ts';
 import type { EncodedDefinition } from '../../src/definition/definition.ts';
 import type { Definition } from '../../src/definition/tables/index.ts';
 import type { Handlers } from '../../src/foundation/structures/kind-table.ts';
@@ -36,6 +37,7 @@ import {
   encodedDefinitionOf,
   observeCompiled,
   type Prepare,
+  type RunWay,
   suiteDirectory,
 } from '../golden/pipeline/index.ts';
 import {
@@ -226,6 +228,16 @@ export function heldNamingItsFile(
   }
 }
 
+/**
+ * The functions `subject`'s run reaches, by index into its Definition: from its own start in a
+ * batch's Definition, from every start of one compiled for it alone.
+ */
+export function reachedOf(subject: ProgramSubject): ReadonlySet<number> {
+  const { definition, start } = compiledOf(subject);
+  const keys = start.key === undefined ? definition.starts.map(({ key }) => key) : [start.key];
+  return reachedFromStarts(definition, keys).functions;
+}
+
 /** `subject`'s Definition encoded, as a host deploys it. */
 export function encodedOf(subject: ProgramSubject): EncodedDefinition {
   return encodedDefinitionOf(compiledOf(subject).definition);
@@ -261,8 +273,16 @@ export function oncePerDefinition(
 export function definitionCheck(holds: (definition: Definition) => Held): Check {
   const held = oncePerDefinition(holds);
   const ofProgram = (_: undefined, { subject }: { readonly subject: ProgramSubject }) =>
-    heldNamingItsFile(subject, (each) => held(compiledOf(each).definition));
+    definitionHeld(subject, held);
   return { holds: { stating: ofProgram, example: ofProgram } };
+}
+
+/** What `held` holds of `subject`'s Definition, a failure naming its file (`heldNamingItsFile`). */
+export function definitionHeld(
+  subject: ProgramSubject,
+  held: (definition: Definition) => Held,
+): Held {
+  return heldNamingItsFile(subject, (each) => held(compiledOf(each).definition));
 }
 
 /** A way of lowering a program again, which a check holds beside the program's compile. */
@@ -310,8 +330,24 @@ const observations = new WeakMap<ProgramSubject, Promise<Observation>>();
 
 /** What `subject` showed run as the goldens run it. */
 export function observedOf(subject: ProgramSubject): Promise<Observation> {
-  return memo(observations, subject, () => {
-    const { definition, start } = compiledOf(subject);
-    return observeCompiled(definition, subject, start);
-  });
+  return memo(observations, subject, () => observedWith(subject));
+}
+
+/** How a check runs a program beside the goldens' run: started and observed `way`, lowered again by `relowering`. */
+export interface SweptRun extends RunWay {
+  readonly relowering?: Relowering;
+}
+
+/**
+ * What `subject` shows run `run`: its compile's Definition, or the program lowered again as
+ * `run.relowering` does, from its own start, `run.start` beside it, observed `run.observing`.
+ */
+export function observedWith(
+  subject: ProgramSubject,
+  { relowering, start, observing }: SweptRun = {},
+): Promise<Observation> {
+  const compiled = compiledOf(subject);
+  const definition =
+    relowering === undefined ? compiled.definition : reloweredOf(subject, relowering);
+  return observeCompiled(definition, subject, { ...compiled.start, ...start }, observing);
 }
