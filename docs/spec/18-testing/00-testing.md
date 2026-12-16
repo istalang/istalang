@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-12-15
+last_updated: 2026-12-16
 tags: [language, spec]
 ---
 
@@ -81,7 +81,7 @@ For the test, `pending(key)` gives the messages waiting in a key's queue, oldest
 
 **Waypoints.** `@Waypoint{"approval"}` on a statement that awaits gives that suspension point a name, for `reaches` and `waitingAt`, and for the host's operator view, which can show an instance as waiting at `approval`.
 
-**Failures.** The library's `assert` and `assertEq` panic on failure, and a panic in the test or in an instance it spawned fails the test at once, with that instance's message and trace, unless some instance waits for that instance's end through `result()`, which then gives the panic as an `Err`. `assert(condition)` and `assert(condition, message)` take a `Bool`; `assertEq(actual, expected)` takes any `Encodable` type, every struct, enum and tuple deriving it (§17.4), and its message shows both as JSON: `expected "expired", found "approved"`. Other values are compared with `assert(a == b)`.
+**Failures.** The library's `assert` and `assertEq` panic on failure, and a panic in the test or in an instance it spawned fails the test at once, with that instance's message and trace, unless some instance waits for that instance's end through `result()`, which then gives the panic as an `Err`. `assert(condition)` and `assert(condition, message)` take a `Bool`; `assertEq(actual, expected)` takes any `Encodable` type, every struct, enum and tuple deriving it (§17.4), and its message shows both as JSON: `expected "expired", found "approved"`. Other values are compared with `assert(a == b)`. `assertOk(result)` gives the value inside a `Result`, and panics with its error's message when it is an `Err`.
 
 `await expectPanic(f)` passes only if `f` panics, and gives the panic's message. A panic freezes the instance it happens in (§12), so `f`, a sendable plain or `async` function taking nothing, is spawned as an instance of its own, and `expectPanic` waits for its `result()`, so that panic doesn't fail the test. `expectPanic` panics when `f` returns instead.
 

@@ -3,21 +3,18 @@
 # (proposal 25B, rule 3; stress line 20): the lease `record` reads last is still held while `debit`
 # runs, and disposed only as the block ends.
 
-fn note(log: Shared<Array<String>>, text: String):
-  log->value.push(text)
-
 shared struct Lease { log: Shared<Array<String>> }
 
-fn dispose(self: Lease): note(self->log, "disposed")
+fn dispose(self: Lease): self->log->value.push("disposed")
 
 fn acquireLock(log: Shared<Array<String>>) -> Lease:
   new Lease{log}
 
 live async fn record(lease: Lease):
-  note(lease->log, "recorded")
+  lease->log->value.push("recorded")
 
 fn debit(log: Shared<Array<String>>):
-  note(log, "debited")
+  log->value.push("debited")
 
 live async fn guarded(log: Shared<Array<String>>):
   const lease = acquireLock(log)

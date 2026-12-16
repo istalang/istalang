@@ -6,14 +6,11 @@
 import * as runtime from '/std/runtime'
 import Inbox from '/std/inbox'
 
-fn note(log: Shared<Array<String>>, entry: String):
-  log->value = [...log->value, entry]
-
 ista async fn worker(jobs: Inbox<Int>, log: Shared<Array<String>>) -> Unit:
   await try {
     const job = await jobs.receive()
-    note(log, "job " + String(job))
-  } catch fn e: note(log, "cleaned up")
+    log->value.push("job " + String(job))
+  } catch fn e: log->value.push("cleaned up")
 
 live async fn main() -> String:
   await runtime.run(runtime.id()) _main()
@@ -23,5 +20,5 @@ ista async fn _main() -> String:
   const log = new Shared{value: empty}
   const jobs = Inbox.create<Int>()
   { const running = worker(jobs, log); jobs.send(3) }
-  note(log, "job unhandled")
+  log->value.push("job unhandled")
   log->value.join(" | ")

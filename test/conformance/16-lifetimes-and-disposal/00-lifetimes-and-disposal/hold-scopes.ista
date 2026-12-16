@@ -5,11 +5,8 @@
 import * as runtime from '/std/runtime'
 import * as time from '/std/time'
 
-fn note(log: Shared<Array<String>>, text: String):
-  log->value = [...log->value, text]
-
 ista async fn sleeper(id: Int, log: Shared<Array<String>>):
-  const cleanup = onExit(fn(): note(log, "stopped " + String(id)))
+  const cleanup = onExit(fn(): log->value.push("stopped " + String(id)))
   await time.delay(1h)
 
 ista async fn rows(log: Shared<Array<String>>):
@@ -19,9 +16,9 @@ ista async fn rows(log: Shared<Array<String>>):
       for j in 0..2:
         hold sleeper(10 * i + j, log)
         await time.delay(1ms)
-      note(log, "row " + String(i))
+      log->value.push("row " + String(i))
   }
-  note(log, "rows done")
+  log->value.push("rows done")
 
 ista async fn breaking(log: Shared<Array<String>>):
   outer: for i in 0..3:
@@ -29,7 +26,7 @@ ista async fn breaking(log: Shared<Array<String>>):
     for j in 0..3:
       if j == 2: break outer
       hold sleeper(20 + j, log)
-  note(log, "broke out")
+  log->value.push("broke out")
 
 ista async fn counting(log: Shared<Array<String>>):
   let k = 0
@@ -39,22 +36,22 @@ ista async fn counting(log: Shared<Array<String>>):
       k += 1
       hold sleeper(30 + k, log)
       if k < 3: continue passes
-      note(log, "last pass")
+      log->value.push("last pass")
   }
-  note(log, "while done")
+  log->value.push("while done")
 
 ista async fn batched(log: Shared<Array<String>>):
   {
     const hold = holder()
     for i in 0..2: hold sleeper(40 + i, log)
-    note(log, "batch started")
+    log->value.push("batch started")
   }
-  note(log, "after batch")
+  log->value.push("after batch")
 
 ista async fn whole(log: Shared<Array<String>>):
   const hold = holder()
   for i in 0..1: hold sleeper(50 + i, log)
-  note(log, "function done")
+  log->value.push("function done")
 
 live async fn main() -> String:
   await runtime.run(runtime.id()) _main()

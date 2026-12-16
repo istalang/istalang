@@ -6,18 +6,15 @@ import * as runtime from '/std/runtime'
 
 shared struct Lease { log: Shared<Array<String>>, id: Int }
 
-fn note(log: Shared<Array<String>>, entry: String):
-  log->value = [...log->value, entry]
-
 fn dispose(self: Lease):
-  note(self->log, "disposed " + String(self->id))
+  self->log->value.push("disposed " + String(self->id))
 
 fn checked(log: Shared<Array<String>>, n: Int) -> Bool:
-  note(log, "check")
+  log->value.push("check")
   n < 2
 
 fn opened(lease: Lease) -> Int:
-  note(lease->log, "lease " + String(lease->id))
+  lease->log->value.push("lease " + String(lease->id))
   lease->id
 
 live async fn main() -> String:
@@ -30,5 +27,5 @@ ista async fn _main() -> String:
   while checked(log, n):
     n += 1
     opened(new Lease{log, id: n})
-  note(log, "after")
+  log->value.push("after")
   log->value.join(", ")

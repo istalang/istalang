@@ -9,10 +9,7 @@ shared struct Lease:
   name: String
   log: Shared<Array<String>>
 
-fn dispose(self: Lease): note(self->log, "disposed " + self->name)
-
-fn note(log: Shared<Array<String>>, text: String):
-  log->value.push(text)
+fn dispose(self: Lease): self->log->value.push("disposed " + self->name)
 
 fn lease(name: String, log: Shared<Array<String>>) -> Lease:
   new Lease{name, log}
@@ -20,18 +17,18 @@ fn lease(name: String, log: Shared<Array<String>>) -> Lease:
 fn drain(log: Shared<Array<String>>):
   let xs = [lease("a", log), lease("b", log)]
   const popped = xs.pop()
-  note(log, "popped b")
+  log->value.push("popped b")
   drop popped
   xs[0] = lease("c", log)
-  note(log, "replaced a")
+  log->value.push("replaced a")
   let m: Map<Int, Lease> = [:]
   m[1] = lease("k", log)
   const found = m.delete(1)
-  note(log, "deleted k")
+  log->value.push("deleted k")
   m[2] = lease("v", log)
   m[2] = lease("w", log)
-  note(log, "overwrote v")
-  note(log, "end")
+  log->value.push("overwrote v")
+  log->value.push("end")
 
 live async fn main() -> String:
   await runtime.run(runtime.id()) _main()

@@ -4,7 +4,7 @@
 import * as random from '/std/random'
 import * as runtime from '/std/runtime'
 import (
-  assert, assertEq, calls, expectPanic, mock
+  assert, assertEq, assertOk, calls, expectPanic, mock
   spawnCrashingEveryAwait, Suite, Test, test
 ) from '/std/testing'
 
@@ -25,18 +25,12 @@ ista async fn drawsThenCommits():
   seen(random.integer(0..1_000_000_000_000))
   await runtime.commit()
 
-# What an instance that finished gave; a panic when it didn't.
-fn finishedWith(outcome: Result<String>) -> String:
-  match outcome:
-    case Ok(value): value
-    case Err(error): panic(error.message)
-
 ista async fn spawnsThenDraws():
   const first = spawn drawsUuid()
   const second = spawn drawsUuid()
   seenText(random.uuid())
   await runtime.commit()
-  seenText(finishedWith(await first.result()) + " " + finishedWith(await second.result()))
+  seenText(assertOk(await first.result()) + " " + assertOk(await second.result()))
   await runtime.commit()
 
 ista async fn drawsUuid() -> String: random.uuid()
