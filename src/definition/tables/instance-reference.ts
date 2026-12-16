@@ -34,6 +34,11 @@ export const namedInstanceReference = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('instance'), dictionary: namedDictionaryId }),
 ]);
 
+/** What tells instances apart as a map's key: the entry, or the dictionary where the entry is shared. */
+export function instanceKey(instance: InstanceReference): string {
+  return instance.kind === 'entry' ? `f${instance.function}` : `d${instance.dictionary}`;
+}
+
 /** The instance a closure of entry `entry` runs as, carrying `dictionary` where its entry is shared. */
 export function instanceRunning(entry: FunctionId, dictionary?: DictionaryId): InstanceReference {
   return dictionary === undefined

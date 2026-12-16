@@ -169,6 +169,9 @@
       "src/compiler/parser/parse.ts",
       // The one index rule, and references into the Definition's and the snapshot's tables.
       "src/definition/table-ids.ts",
+      // The instance reference every table, run state and snapshot holds, and the one key telling
+      // instances apart, which the run's transients and its start keys read.
+      "src/definition/tables/instance-reference.ts",
       // What a code entry's paths leave in its registers: the dataflow every pass over a Definition
       // reads (codegen's catches, the optimizer's let-gos).
       "src/definition/analysis/empty-registers.ts",
