@@ -31,7 +31,11 @@ import {
   namedFunctionId,
   typeId,
 } from './table-ids.ts';
-import { type InstanceReference, instanceReference } from './tables/instance-reference.ts';
+import {
+  type InstanceReference,
+  instanceReference,
+  namedInstanceReference,
+} from './tables/instance-reference.ts';
 import { closure } from './values/on-disk.ts';
 import type { ClosureOf } from './values/values.ts';
 
@@ -158,7 +162,7 @@ function compile(schema: ZodSchema): Walk | undefined {
     };
   }
   const { def } = (schema as z.core.$ZodTypes)._zod;
-  if (schema === instanceReference) {
+  if (schema === instanceReference || schema === namedInstanceReference) {
     return renamedWalk(unionWalk(schema), (value, { reference }) =>
       reference(value as InstanceReference),
     );

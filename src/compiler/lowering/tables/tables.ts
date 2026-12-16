@@ -328,7 +328,8 @@ export class DefinitionTables {
     if (
       !this.#starts.some((listed) => listed.row.key === key && sameStarted(listed.started, started))
     ) {
-      this.#starts.push({ started, row: { key, function: index, encode, target: entry, runs } });
+      const target = { kind: 'entry', function: entry } as const;
+      this.#starts.push({ started, row: { key, function: index, encode, target, runs } });
     }
     return index;
   }
