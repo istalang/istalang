@@ -76,12 +76,12 @@ export function sweepSlice(file: string): void {
   for (const dealt of unitsOf(file)) {
     const [first] = dealt;
     const unit = first === undefined ? undefined : batchedOf(first)?.unit;
-    if (unit === undefined) {
+    if (first !== undefined && unit !== undefined) {
+      describeBatch(`${first.group} ${unit.name}`, unit, dealt, talliesOf);
+    } else {
       for (const swept of dealt) {
         describeSubject(swept, talliesOf(swept), () => undefined);
       }
-    } else {
-      describeBatch(first?.group ?? '', unit, dealt, talliesOf);
     }
   }
 
@@ -124,16 +124,16 @@ function batchedOf(swept: Swept): Batched | undefined {
 }
 
 /**
- * Registers the tests of the subjects `batch` of `unit`, on one visit of the batch, which goes once
+ * Registers, under `title`, the tests of the subjects `batch` of `unit`, on one visit of the batch, which goes once
  * its last subject is done, so what its subjects derived of it, its compile first, goes with it.
  */
 function describeBatch(
-  group: string,
+  title: string,
   unit: BatchUnit,
   batch: readonly Swept[],
   talliesOf: (swept: Swept) => (kind: string) => readonly Tally[],
 ): void {
-  describe(`${group} ${unit.name}`, () => {
+  describe(title, () => {
     const visiting: { unit?: BatchUnit | undefined } = {};
     beforeAll(() => {
       visiting.unit = batchVisitOf(unit);

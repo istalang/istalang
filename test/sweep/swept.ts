@@ -26,6 +26,7 @@ import type { EncodedDefinition } from '../../src/definition/definition.ts';
 import type { Definition } from '../../src/definition/tables/index.ts';
 import type { Handlers } from '../../src/foundation/structures/kind-table.ts';
 import { memo } from '../../src/foundation/structures/memo/index.ts';
+import { unreachable } from '../../src/foundation/structures/unreachable.ts';
 import {
   type Batch,
   batchOf,
@@ -109,9 +110,11 @@ export const sweptSubjects: readonly Swept[] = [...subjectGroups].flatMap(([grou
  * so a visit's goes once the visit does, rather than with the process.
  */
 export function visitOf(swept: Swept, unit: BatchUnit | undefined): Swept {
-  if ((swept.kind === 'stating' || swept.kind === 'example') && swept.subject.batched) {
-    const batched = { ...swept.subject.batched, unit: unit ?? swept.subject.batched.unit };
-    return { ...swept, subject: { ...swept.subject, batched } };
+  if ('batched' in swept.subject && swept.subject.batched !== undefined) {
+    // A batched subject's visit falling back to its own unit would keep the batch's compile as
+    // long as the process.
+    const batched = { ...swept.subject.batched, unit: unit ?? unreachable('a batch visit') };
+    return { ...swept, subject: { ...swept.subject, batched } } as Swept;
   }
   return { ...swept, subject: { ...swept.subject } } as Swept;
 }
