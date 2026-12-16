@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-17
-last_updated: 2026-12-15
+last_updated: 2026-12-16
 tags: [boundary, json, externs, host, runtime, lowering]
 ---
 
@@ -156,10 +156,13 @@ its instance is numbered by, so its native sees only JSON:
 
 ## Starting runs
 
-A startable function (top-level, not generic, not extern, or a constant holding a lambda; by-value
-parameters that can be read, an outcome that can be written; the rule is
-`foundation/language/starts.ts`'s, which the compiler, the checker, lowering and the Definition's
-validation read) gets a start, listed in the Definition's `starts` under its key with two entries
+A startable function (an instance of a top-level or static function with a body, every type
+parameter given an argument, or a constant holding a lambda; by-value parameters that can be read,
+an outcome that can be written; the rule is `foundation/language/starts.ts`'s, which the compiler,
+the checker, lowering and the Definition's validation read) gets a start: a whole build lists every
+one with no type parameters, and a generic one is listed at the instance a host's name
+(`start-names.ts`, closed by `Checker.startInstance`) or an exported constant gives. Each is
+listed in the Definition's `starts` under its key with two entries
 (`lowering/synthesized/boundary/starts.ts`), its target, and where it `runs`:
 
 - `function` decodes each argument from `Json`, a mismatch failing the host's start before anything

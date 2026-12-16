@@ -36,6 +36,8 @@ export const layers = {
     'compiler/binder',
   ],
   'compiler/lowering': [
+    // A host's start names are text, whose type arguments lowering parses as it reads them.
+    'compiler/parser',
     'foundation/text',
     'foundation/diagnostics',
     'compiler/syntax',
@@ -193,6 +195,7 @@ export const checkerSurface = [
   'surface/body/equality-fit.ts',
   'surface/calls/call-bindings.ts',
   'surface/calls/resolved-call.ts',
+  'surface/calls/start-names.ts',
   'surface/calls/wait-calls.ts',
   'surface/calls/witness-closing/index.ts',
   'surface/declared/checked-annotation.ts',

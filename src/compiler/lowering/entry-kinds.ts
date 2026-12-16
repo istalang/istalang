@@ -113,7 +113,8 @@ export const entryKinds: { readonly [Kind in EntryKind]: EntryKindRow<Kind> } = 
       ),
   },
   start: {
-    identity: (keys, { target }) => keys.declaration(target),
+    identity: (keys, { target }) =>
+      target.kind === 'instance' ? instanceKey(keys, target.instance) : keys.declaration(target),
     entry: (lowering, { target }) => startEntry(lowering, startedBy(lowering, target)),
   },
   constantLeaves: {

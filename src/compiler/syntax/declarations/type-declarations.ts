@@ -3,7 +3,9 @@
  */
 
 import type { Annotatable } from '../items.ts';
+import type { SyntaxTree } from '../tree/index.ts';
 import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
+import { parentOf } from '../tree/traversal.ts';
 import type { FieldsNode } from '../types/conditions.ts';
 import type { TypeNode } from '../types/index.ts';
 import type { FieldDeclaration } from '../types/structs.ts';
@@ -66,4 +68,13 @@ export function declaresCondition(node: {
   readonly kind: string;
 }): node is TraitDeclaration | ShapeDeclaration {
   return node.kind === 'TraitDeclaration' || node.kind === 'ShapeDeclaration';
+}
+
+/** The trait `declaration` is a requirement of, in `tree`; undefined for any other function. */
+export function requiringTrait(
+  tree: SyntaxTree,
+  declaration: FunctionDeclaration,
+): TraitDeclaration | undefined {
+  const holder = parentOf(tree, declaration);
+  return holder?.kind === 'TraitDeclaration' ? holder : undefined;
 }

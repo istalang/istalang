@@ -35,6 +35,11 @@ export interface TypeBinder extends NodeOf<'TypeBinder'> {
   readonly name: Identifier;
   readonly condition: ConditionNode | undefined;
   readonly defaultType: TypeNode | undefined;
+  /**
+   * Put there by the parser rather than written: an unmarked async function's mark (§9.2). Its name
+   * is one no code can spell, and what prints a head as written leaves it out.
+   */
+  readonly isImplicit: boolean;
 }
 
 export type TypeParameters = readonly (TypeBinder | Invalid)[];
@@ -42,6 +47,16 @@ export type TypeParameters = readonly (TypeBinder | Invalid)[];
 /** The type parameters a declaration introduces, leaving out what the parser couldn't read. */
 export function typeParametersOf(parameters: TypeParameters): readonly TypeBinder[] {
   return parameters.filter((parameter) => parameter.kind === 'TypeBinder');
+}
+
+/**
+ * The type parameters a declaration's head writes, which written type arguments and a head printed
+ * as written name: all but an implicit mark parameter (`TypeBinder.isImplicit`).
+ */
+export function writtenTypeParametersOf<Parameter extends TypeBinder | Invalid>(
+  parameters: readonly Parameter[],
+): readonly Parameter[] {
+  return parameters.filter((parameter) => parameter.kind !== 'TypeBinder' || !parameter.isImplicit);
 }
 
 /** A declaration that takes type parameters, which the whole declaration sees. */

@@ -25,9 +25,13 @@
 import { selfType } from '../../../foundation/language/well-known/index.ts';
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
 import type { AssociatingDeclaration } from '../../syntax/declarations/associated-types.ts';
-import { type TypeParameters, typeParametersOf } from '../../syntax/declarations/binders.ts';
+import {
+  type TypeParameters,
+  typeParametersOf,
+  writtenTypeParametersOf,
+} from '../../syntax/declarations/binders.ts';
 import { fieldsFunctionOf } from '../../syntax/declarations/field-defaults.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
+import { type FunctionDeclaration, implicitMarkOf } from '../../syntax/declarations/functions.ts';
 import type { Declaration } from '../../syntax/declarations/index.ts';
 import { nameDeclaredBy } from '../../syntax/declarations/index.ts';
 import type { DeclaredStruct, ExternStructDeclaration } from '../../syntax/declarations/structs.ts';
@@ -70,14 +74,14 @@ export function bindFunction(
     if (node.owner !== undefined) {
       binder.use(node.owner, scope, 'type');
     }
-    defineTypeParameters(binder, node.typeParameters, inner);
+    defineTypeParameters(binder, writtenTypeParametersOf(node.typeParameters), inner);
     binder.annotations(node, inner);
   } else if (node.name !== undefined) {
     binder.declareVariable(inner, node.name, node);
   }
   binder.enter(node, inner);
-  if (node.kind === 'FunctionDeclaration' && node.mark !== undefined) {
-    binder.walk.type(binder, node.mark, inner);
+  if (node.kind === 'FunctionDeclaration') {
+    bindMark(binder, node, inner);
   }
   bindParameters(binder, node, inner);
   if (node.returnType !== undefined) {
@@ -310,6 +314,26 @@ function typeParameterScope(
   binder.annotations(node, inner);
   binder.enter(node, inner);
   return inner;
+}
+
+/**
+ * `node`'s mark: a written one names a mark where the head stands. An implicit one (§9.2) stands
+ * in no scope, since nothing written names it: the head's mark denotes it, and its bound is named
+ * from the universe, past every type parameter and the module's own declarations, so it is the
+ * prelude's `Persistence` even where a module wrongly declares one (4008), and nothing cascades.
+ */
+function bindMark(binder: LocalBinder, node: FunctionDeclaration, scope: Scope): void {
+  const { mark } = node;
+  const implicit = implicitMarkOf(node);
+  if (mark === undefined) {
+    return;
+  }
+  if (implicit === undefined) {
+    binder.walk.type(binder, mark, scope);
+    return;
+  }
+  binder.record(mark.path[0], typeEntity(binder.module, implicit));
+  bindBinderAhead(binder, implicit, scope.universe());
 }
 
 function defineTypeParameters(binder: LocalBinder, parameters: TypeParameters, scope: Scope): void {

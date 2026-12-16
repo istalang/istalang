@@ -12,7 +12,7 @@ import { checkProgram } from '../../src/compiler/checker/check.ts';
 import { typeKeys } from '../../src/compiler/checker/types/identity/type-keys/index.ts';
 import { ProgramChecker } from '../../src/compiler/checker/wiring/program/program-checker.ts';
 import { compileTests, diagnose } from '../../src/compiler/compile.ts';
-import { lower } from '../../src/compiler/lowering/lower.ts';
+import { lowerStarts } from '../../src/compiler/lowering/lower.ts';
 import { parse, scan } from '../../src/compiler/parser/parse.ts';
 import { projectModuleId } from '../../src/compiler/program/module-ids.ts';
 import type { FunctionDeclaration } from '../../src/compiler/syntax/declarations/functions.ts';
@@ -143,11 +143,11 @@ async function profileFormBuilder(outDir: string | undefined, fbDir: string) {
   if (fbMain === undefined) {
     throw new Error('Missing synthetic main');
   }
-  lower(fbChecker, fbMain);
+  lowerStarts(fbChecker, fbMain);
   typeKeyCalls = 0;
   uniqueTypeObjects.clear();
   const fbLowerProf = await withCpuProfile(outDir, 'formbuilder-lower', () =>
-    lower(fbChecker, fbMain),
+    lowerStarts(fbChecker, fbMain),
   );
   const lowerTypeStats = {
     typeKeyCalls,

@@ -15,7 +15,7 @@ import { type RunType, runType } from '../../definition/tables/types.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { checkProgram } from '../checker/check.ts';
 import { diagnose, mainOf } from '../compile.ts';
-import { lower } from '../lowering/lower.ts';
+import { lowerStarts } from '../lowering/lower.ts';
 import { idOf } from '../program/program.test-kit.ts';
 import { optimize, optimizedEntry } from './index.ts';
 
@@ -81,7 +81,7 @@ function lowered(source: string): Definition {
       `${source}\ndoesn't compile: ${errors.map(({ message }) => message).join('; ')}`,
     );
   }
-  return lower(checker, main);
+  return lowerStarts(checker, main).definition;
 }
 
 const definitions = sources.map(lowered);

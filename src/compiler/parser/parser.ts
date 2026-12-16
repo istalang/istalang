@@ -155,6 +155,14 @@ export class Parser {
   }
 
   /**
+   * Whether the item starting at `start` is a module's own, or a member of one, rather than nested
+   * in a body: a header segment is begun for such an item alone (segment-places.ts).
+   */
+  isModuleItem(start: number): boolean {
+    return this.segments.isHeaderItem(start);
+  }
+
+  /**
    * Runs `parse`, the body of a function starting at `start`, from here on: as a segment of its
    * own when that function is the item of the header segment being parsed, in the segment around
    * it when it is nested in one, as a local function is.

@@ -213,7 +213,7 @@ function writtenFunctionType(resolution: Resolution, node: FunctionTypeNode): Ty
   // An unmarked function type is simple (proposal 8, Rule 4), but its future must be of a kind.
   const kind = kindSlotOf(resolution.checker.typeRules, node.qualifiers);
   if (awaits(node.qualifiers) && isSimpleKind(kind)) {
-    reportWritten(resolution, checkerDiagnostics.unkindedFuture(node.span));
+    reportWritten(resolution, checkerDiagnostics.unkindedFuture(node.span, 'type'));
   }
   return functionType({
     send: sendSlotOf(resolution.checker.typeRules, node.qualifiers),

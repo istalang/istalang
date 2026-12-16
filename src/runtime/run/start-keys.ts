@@ -6,14 +6,13 @@
  * - A function value widened to a wider function type is its pair's wrapping entry capturing the
  *   value (definition/tables/functions.ts `wrapping`), so the wrappers are seen through.
  * - Only a closure capturing nothing is a start's: a capturing one carries values no key names.
- * - A start's target and the value's entry are compared by body, as `==` compares closures
- *   (`bodyOf`): the entry a function value of a function runs may be the one computing the
- *   parameters its type leaves out, the same body.
+ * - A start's target and the value's entry are compared as entries, never by body as `==` compares
+ *   closures (`bodyOf`): instances of one generic function share a body, and only the instance a
+ *   start names is that start's (§17.3). Instances whose code folded to one entry are one.
  * - Derived from the run tables alone, memoized by them.
  */
 
 import type { FunctionId } from '../../definition/table-ids.ts';
-import { bodyOf } from '../../definition/tables/functions.ts';
 import type { RunTables } from '../../definition/tables/run-tables.ts';
 import { isComposite, type Value } from '../../definition/values/values.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
@@ -28,18 +27,16 @@ export function startKeyOf(tables: RunTables, value: Value): string | undefined 
   if (entry?.kind === 'code' && entry.wrapping === true) {
     return inner === undefined ? undefined : startKeyOf(tables, inner);
   }
-  return inner === undefined
-    ? keysByBody(tables).get(bodyOf(tables.functions, value.function))
-    : undefined;
+  return inner === undefined ? keysByTarget(tables).get(value.function) : undefined;
 }
 
-const keysByBodies = new WeakMap<RunTables, ReadonlyMap<FunctionId, string>>();
+const keysByTargets = new WeakMap<RunTables, ReadonlyMap<FunctionId, string>>();
 
-/** Each start's key by the body its target runs. */
-function keysByBody(tables: RunTables): ReadonlyMap<FunctionId, string> {
+/** Each start's key by the entry it targets. */
+function keysByTarget(tables: RunTables): ReadonlyMap<FunctionId, string> {
   return memo(
-    keysByBodies,
+    keysByTargets,
     tables,
-    () => new Map(tables.starts.map(({ key, target }) => [bodyOf(tables.functions, target), key])),
+    () => new Map(tables.starts.map(({ key, target }) => [target, key])),
   );
 }

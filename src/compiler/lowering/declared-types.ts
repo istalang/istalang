@@ -18,8 +18,8 @@
  * - What is identity, never laid out, reads the types as written: an extern's key, a declared type
  *   persisted for the host, the type a codec is chosen by (so a difference's decoder checks
  *   membership), the future a dispatch asks of before its instance makes it concrete, a call's
- *   parameter nodes (`writtenSignatureOf`, `writtenConstantOf`, `writtenOutcomeOf`,
- *   `writtenTypeOf`). A written type is laid out only through `concreteIn`.
+ *   parameter nodes (`writtenSignatureOf`, `writtenConstantOf`, `writtenTypeOf`). A written type
+ *   is laid out only through `concreteIn`.
  *
  * The checker's own readers keep the types as written, which hovers and messages show.
  */
@@ -110,8 +110,6 @@ export interface DeclaredTypes {
   readonly writtenSignatureOf: (declaration: FunctionDeclaration) => WrittenSignature;
   /** What the top-level constant `declaration` was checked to, its type as written (the banner). */
   readonly writtenConstantOf: (declaration: VariableDeclaration) => CheckedConstant | undefined;
-  /** What a start's `declaration` gives, as written (the banner); undefined for no body. */
-  readonly writtenOutcomeOf: (declaration: FunctionDeclaration) => Type | undefined;
   /** The type the extern constant `declaration` is declared of, as written (the banner). */
   readonly writtenTypeOf: (declaration: ExternConstantDeclaration) => Type;
 }
@@ -178,7 +176,6 @@ export function declaredTypesOf(checker: Checker): DeclaredTypes {
       result: checker.resultOf(declaration),
     }),
     writtenConstantOf: (declaration) => checker.constantOf(declaration),
-    writtenOutcomeOf: (declaration) => checker.bodyOf(declaration)?.result,
     writtenTypeOf: (declaration) =>
       checker.lookup.typeOfNode(checker.moduleOf(declaration), declaration.type) ??
       unreachable(`The extern constant '${declaration.name.text}' was never checked.`),
