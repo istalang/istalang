@@ -1,7 +1,8 @@
 # A type `match` use is a type only when its reduction ends: one reaching itself again before any
-# struct type holds it, directly, by a case, through a union or another alias, is itself, as an
-# alias can't be, reported where it is written; and one a struct type holds whose values would hold
-# themselves is reported as a struct holding itself is (spec §4.6, §5.2).
+# struct type holds it, directly, by a case, through a union or another alias, or by a case's
+# pattern, which must know it to pick its case, even inside an `infer` variable's constraint, is
+# itself, as an alias can't be, reported where it is written; and one a struct type holds whose
+# values would hold themselves is reported as a struct holding itself is (spec §4.6, §5.2).
 
 type A<T> = match T:
   case _: A<T>
@@ -53,3 +54,18 @@ type R<T> = match T:
 
 fn takesR(x: R<Int>) -> Int: 1
 #~^ 5211 `R<Int>`
+
+type P<T> = match T:
+  case P<T>: Int
+  case _: String
+
+fn takesP(x: P<Int>) -> Int: 1
+#~^ 5106 `P<Int>`
+
+struct Node<T> { value: T, next: Array<Node<T>> }
+
+type Data<D> = match D:
+  case Node<infer T: { value: T, next: Array<Data<D>> }>: { value: T }
+
+fn takesData(x: Data<Node<Int>>) -> Int: 1
+#~^ 5106 `Data<Node<Int>>`

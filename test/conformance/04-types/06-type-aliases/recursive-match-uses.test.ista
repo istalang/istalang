@@ -1,6 +1,7 @@
 # A recursive type `match` use is a recursive type like any other: one type with a recursive alias
 # of its structure, both ways, and with another use reducing alike; a type `match` its own use is
-# given inside its body reduces once that use is closed, and closes when it holds itself in turn
+# given inside its body reduces once that use is closed, and closes when it holds itself in turn;
+# and a case's pattern naming a recursive use that reaches it picks a case as any type there does
 # (spec §4.6).
 
 import assertEq, Suite, Test, test from '/std/testing'
@@ -42,9 +43,19 @@ type Holding<D> = match D:
 
 fn depth(a: Holding<Leaf>) -> Int: a.w.length() + a.w[0].inner[0].inner.length()
 
+type Picks<X> = match X:
+  case _: { kids: Array<Picked<X>> }
+
+type Picked<X> = match X:
+  case Picks<X>: Int
+  case _: String
+
+fn firstKid(p: Picks<Int>) -> String: p.kids[0]
+
 @Suite{"recursive match uses"}
 fn suite() -> Array<Test>: [
   test("a recursive match use and an alias of its structure are one type", fn(): assertEq(toData(toChain(struct{value: 3, next: [struct{value: 4, next: []}]})).next.length(), 1))
   test("a type match its own use is given reduces once that use is closed", fn(): assertEq(first(struct{w: [5], n: 2}), 7))
   test("a type match its own use is given closes when it holds itself", fn(): assertEq(depth(struct{w: [struct{inner: [struct{inner: []}]}], n: 1}), 1))
+  test("a pattern naming a recursive use that reaches it picks a case", fn(): assertEq(firstKid(struct{kids: ["a"]}), "a"))
 ]

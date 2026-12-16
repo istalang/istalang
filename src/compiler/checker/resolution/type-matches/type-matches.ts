@@ -39,9 +39,11 @@
  *   but those verdicts (`#recursionOf`): it depends on the use alone, never on what was reduced
  *   before it, so each use on such a cycle is recursive whichever was asked first, and every
  *   reduction reading it records that, so a later revision takes over no verdict its program no
- *   longer gives. What is under way is the only state beside the entries, and it lasts as long as
- *   the reduction it describes; a reduction inside a finding or a closing is kept by neither, since
- *   it holds their placeholders.
+ *   longer gives. A use on the cycle is held by the struct type of the case it picked, recorded as
+ *   it picks it, never matched again: one reached from its own patterns picked none, and matching
+ *   them again would reach it again. What is under way, each use with the case it picked, is the
+ *   only state beside the entries, and it lasts as long as the reduction it describes; a reduction
+ *   inside a finding or a closing is kept by neither, since it holds their placeholders.
  */
 
 import { withPushed } from '../../../../foundation/structures/collections/stack.ts';
@@ -100,12 +102,22 @@ type RecursionVerdict =
 type Recursion = ReadonlyMap<string, RecursionVerdict>;
 
 /**
+ * A use being reduced, and the case it picked once it picked one with no union distributing: until
+ * then its cases' patterns are being matched, so a reduction reaching it again was reached from a
+ * pattern, which no struct type it writes holds.
+ */
+interface UnderWay {
+  readonly use: RecursiveUse;
+  picked?: CaseForm | undefined;
+}
+
+/**
  * Reductions under way: the uses being reduced, in order, by type key; while finding which uses are
  * recursive, what was found so far, kept nowhere else (`#recursionOf`); and while closing recursive
  * uses, the index of each among the bodies closing (`#closed`).
  */
 interface Reducing {
-  readonly underWay: Map<string, RecursiveUse>;
+  readonly underWay: Map<string, UnderWay>;
   readonly found?: Map<string, RecursionVerdict> | undefined;
   readonly closing?: ReadonlyMap<string, number> | undefined;
 }
@@ -178,8 +190,8 @@ export class TypeMatchReductions {
       return kept ? this.#closings.get(spelled, use) : this.#closed(use);
     }
     const spelled = typeKeys.spelledKey(this.#useOf(declaration, typeArguments));
-    return reducingWith(scope, key, use, () =>
-      kept ? this.#reductions.get(spelled, use) : this.#reduced(use),
+    return reducingWith(scope, key, use, (underWay) =>
+      kept ? this.#reductions.get(spelled, use) : this.#reduced(use, underWay),
     );
   }
 
@@ -198,7 +210,7 @@ export class TypeMatchReductions {
     const scope: Reducing = { underWay: new Map(), closing };
     const bodies = withPushed(this.#scopes, scope, () =>
       group.map(([each, eachUse]) =>
-        reducingWith(scope, each, eachUse, () => this.#reduced(eachUse)),
+        reducingWith(scope, each, eachUse, (underWay) => this.#reduced(eachUse, underWay)),
       ),
     );
     const closed = recursiveOf({
@@ -241,16 +253,19 @@ export class TypeMatchReductions {
   #recursionOf(key: string, use: RecursiveUse): Recursion {
     const found = new Map<string, RecursionVerdict>();
     const scope: Reducing = { underWay: new Map(), found };
-    withPushed(this.#scopes, scope, () => reducingWith(scope, key, use, () => this.#reduced(use)));
+    withPushed(this.#scopes, scope, () =>
+      reducingWith(scope, key, use, (underWay) => this.#reduced(use, underWay)),
+    );
     return found;
   }
 
   /**
    * A use reached while its own reduction is under way, which only finding a use's recursion meets
    * (normal reductions read each use's verdict first, so they never come back to one): each use on
-   * that cycle whose case writes a struct type is recursive from now on; when none does, no struct
-   * type holds any of them on its way back, so each would be itself, no type (§4.6). Each verdict
-   * depends on its use alone, so whichever use was entered first, every one is found alike.
+   * that cycle whose picked case writes a struct type is recursive from now on; when none does, no
+   * struct type holds any of them on its way back, so each would be itself, no type (§4.6). A use
+   * reached from its own patterns picked no case (the banner). Each verdict depends on its use
+   * alone, so whichever use was entered first, every one is found alike.
    */
   #reachedAgain(scope: Reducing, key: string, use: RecursiveUse): Type {
     const { underWay, found } = scope;
@@ -259,7 +274,7 @@ export class TypeMatchReductions {
     }
     const cycle = [...underWay].slice([...underWay.keys()].indexOf(key));
     const origins = cycle.map(
-      ([each, eachUse]) => [each, eachUse, this.#structCaseOf(eachUse)] as const,
+      ([each, { use: eachUse, picked }]) => [each, eachUse, structCaseOf(picked)] as const,
     );
     const guarded = origins.some(([, , origin]) => origin !== undefined);
     for (const [each, eachUse, origin] of origins) {
@@ -274,20 +289,6 @@ export class TypeMatchReductions {
       : { kind: 'error', unreduced: { use, cause: 'itself' } };
   }
 
-  /** The struct type the case `use` picks writes, when it writes one and no union distributes. */
-  #structCaseOf(use: RecursiveUse): FieldsNode | undefined {
-    const instance = this.#instanceOf(use);
-    if (instance === undefined) {
-      return undefined;
-    }
-    const { form, substitution, subject } = instance;
-    const picked = form.cases.find(
-      (each) => caseMet(this.#checker, subject, each, substitution).kind === 'yes',
-    );
-    const written = picked === undefined ? undefined : unparenthesizedType(picked.node.type);
-    return subject.kind !== 'union' && written?.kind === 'Fields' ? written : undefined;
-  }
-
   /** `use`'s type match, its parameters' arguments, and the subject they give it. */
   #instanceOf({ declaration, arguments: typeArguments }: RecursiveUse): MatchInstance | undefined {
     const checker = this.#checker;
@@ -299,19 +300,22 @@ export class TypeMatchReductions {
     return { form, substitution, subject: instantiated(checker, form.subject, substitution) };
   }
 
-  #reduced(use: RecursiveUse): Type {
+  /** `use` reduced, the case it picks recorded on `underWay` when it is under way (`UnderWay`). */
+  #reduced(use: RecursiveUse, underWay?: UnderWay): Type {
     const instance = this.#instanceOf(use);
     if (instance === undefined || instance.subject.kind === 'error') {
       return errorType;
     }
-    const { form, substitution, subject } = instance;
+    const { subject } = instance;
     if (isPrimitive(subject, 'Never')) {
       return neverType;
     }
-    const members = subject.kind === 'union' ? subject.members : [subject];
+    const distributes = subject.kind === 'union';
+    const members = distributes ? subject.members : [subject];
+    const picking = distributes ? undefined : underWay;
     const reduced: Type[] = [];
     for (const member of members) {
-      const each = this.#memberReduced(use.declaration, form, substitution, member);
+      const each = this.#memberReduced(use.declaration, instance, member, picking);
       // Kept open: a not yet leaves the use unreduced, saying why, rather than deciding it now.
       if (each === budgetAnswer) {
         return { kind: 'error', unreduced: { use, cause: 'budget' } };
@@ -324,12 +328,15 @@ export class TypeMatchReductions {
     return writtenUnion(reduced, this.#checker.typeRules);
   }
 
-  /** The type the first case matching `member` gives, or why there is none (the banner). */
+  /**
+   * The type the first case matching `member` gives, or why there is none (the banner); the case
+   * is recorded on `picking` before its type is reduced, which may reach the use again.
+   */
   #memberReduced(
     declaration: AliasDeclaration,
-    form: TypeMatchForm,
-    substitution: Substitution,
+    { form, substitution }: MatchInstance,
     member: Type,
+    picking: UnderWay | undefined,
   ): MemberReduction {
     const checker = this.#checker;
     if (awaitsInstantiation(member) && mayBecomeUnion(checker, member)) {
@@ -349,6 +356,9 @@ export class TypeMatchReductions {
         return met;
       }
       if (met.kind === 'yes') {
+        if (picking !== undefined) {
+          picking.picked = each;
+        }
         const caseType = checker.typeMatches.caseTypeOf(declaration, each.node);
         const type = instantiated(checker, caseType, new Map([...inCase, ...met.bound]));
         return { kind: 'reduced', type };
@@ -359,13 +369,25 @@ export class TypeMatchReductions {
 }
 
 /** What `reduce` gives, with `use` under way in `scope` meanwhile. */
-function reducingWith(scope: Reducing, key: string, use: RecursiveUse, reduce: () => Type): Type {
-  scope.underWay.set(key, use);
+function reducingWith(
+  scope: Reducing,
+  key: string,
+  use: RecursiveUse,
+  reduce: (underWay: UnderWay) => Type,
+): Type {
+  const underWay: UnderWay = { use };
+  scope.underWay.set(key, underWay);
   try {
-    return reduce();
+    return reduce(underWay);
   } finally {
     scope.underWay.delete(key);
   }
+}
+
+/** The struct type the case `picked` writes, when it writes one. */
+function structCaseOf(picked: CaseForm | undefined): FieldsNode | undefined {
+  const written = picked === undefined ? undefined : unparenthesizedType(picked.node.type);
+  return written?.kind === 'Fields' ? written : undefined;
 }
 
 /**
