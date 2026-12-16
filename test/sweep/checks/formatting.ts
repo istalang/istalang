@@ -12,16 +12,14 @@
  * collapses. Comments stay put, and an import with one after it on its line or with an annotation
  * isn't moved, nor split when it holds one.
  *
- * A batch's programs (a conformance chapter's) are formatted a sample at a time, a quarter of them
- * and one at least, taken by the hash of each case's key, so the sample stays put as cases come and
- * go, and each chapter keeps the mode; every other program is formatted. Each formats alike or
+ * A batch's programs (a conformance chapter's) are formatted a sample at a time
+ * (../../conformance/harness/sample.ts), so each chapter keeps the mode; every other program is
+ * formatted. Each formats alike or
  * not alone, so a sample holds what the mode holds of the rest, while compiling each program it
  * formats on its own twice more; src/formatter/format.test.ts formats every file of the tree.
  */
 
 import { isDeepStrictEqual } from 'node:util';
-import { sha256 } from '@noble/hashes/sha2.js';
-import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
 import { expect } from 'vitest';
 import { diagnosticsWithoutPlaces } from '../../../src/compiler/compile.test-kit.ts';
 import { parseText } from '../../../src/compiler/parser/parse.test-kit.ts';
@@ -30,31 +28,17 @@ import type { SyntaxTree } from '../../../src/compiler/syntax/tree/index.ts';
 import { extentIn } from '../../../src/compiler/syntax/tree/traversal.ts';
 import { withoutPlaces } from '../../../src/definition/definition.test-kit.ts';
 import { formatTree } from '../../../src/formatter/format.ts';
-import { compareOrdered } from '../../../src/foundation/language/values/order.ts';
 import { lineMapOf, lineStartAt } from '../../../src/foundation/text/line-map.ts';
 import { encloses, textOf } from '../../../src/foundation/text/span.ts';
+import { sampleOf } from '../../conformance/harness/sample.ts';
 import type { Observation } from '../../golden/observation.ts';
 import { compiledAt, observeCompiled } from '../../golden/pipeline/index.ts';
 import type { ProgramSubject } from '../../golden/subjects.ts';
 import { type Check, compiledAloneOf, type Held, observedOf } from '../swept.ts';
 
-/** One in how many of a batch's programs is formatted (the banner). */
-const sampledOneIn = 4;
-
 /** Whether `subject` is a program the round trip formats (the banner). */
 function sampled({ batched }: ProgramSubject): boolean {
-  if (batched === undefined) {
-    return true;
-  }
-  const byHash = batched.cases.toSorted((first, second) =>
-    compareOrdered(hashOf(first), hashOf(second)),
-  );
-  return byHash.indexOf(batched.key) < Math.ceil(byHash.length / sampledOneIn);
-}
-
-/** `text`'s SHA-256, in hex. */
-function hashOf(text: string): string {
-  return bytesToHex(sha256(utf8ToBytes(text)));
+  return batched === undefined || sampleOf(batched.cases).has(batched.key);
 }
 
 async function behavesAlike(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
