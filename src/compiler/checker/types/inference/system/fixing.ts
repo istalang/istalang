@@ -86,7 +86,7 @@ export function fixVariable(
  * The variables `type`, open, mentions, those `among` says if given, and what each waits on before
  * it settles (`settledBefore`), none fixed yet: what settling `type` now settles.
  */
-export function settledWith(
+function settledWith(
   type: Type,
   reading: SystemReading,
   among: (variable: OpenKey) => boolean = () => true,
