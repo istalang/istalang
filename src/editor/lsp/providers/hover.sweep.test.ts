@@ -2,10 +2,10 @@
  * Hovers over every corpus and std module, through the protocol. Every name the identifier query
  * answers, every key the key query does, every node checking typed and every written type is shown
  * somewhere: where it is the innermost node holding the offset that has a name or a type, or, for a
- * written type, at its last name. There, a name shows each of its types, and any other node its
- * own, or those of the node it shows as (hover.ts `shownAs`): the `x->` of `x->f` none, being the
- * member read's link, as `.` is, and a short form's block none, its call showing. A node holding no offset
- * (a `Missing` one) has nothing to hover over.
+ * written type, at its last name, a literal type at its literal. There, a name shows each of its
+ * types, and any other node its own, or those of the node it shows as (hover.ts `shownAs`): the
+ * `x->` of `x->f` none, being the member read's link, as `.` is, and a short form's block none, its
+ * call showing. A node holding no offset (a `Missing` one) has nothing to hover over.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -78,12 +78,30 @@ function shownAt(
   return offsets;
 }
 
+/**
+ * The offset `node` is shown at: its own, or, for a written type, that of the part showing it: a
+ * named type's last name, a literal type's literal.
+ */
+function offsetShowing(
+  offsets: ReadonlyMap<SyntaxNode, number>,
+  node: SyntaxNode,
+): number | undefined {
+  const own = offsets.get(node);
+  if (own !== undefined) {
+    return own;
+  }
+  if (node.kind === 'NamedType') {
+    return offsets.get(lastName(node.path));
+  }
+  return node.kind === 'LiteralType' ? offsets.get(node.value) : undefined;
+}
+
 function shownText(hover: Hover | null): string {
   return hover !== null && MarkupContent.is(hover.contents) ? hover.contents.value : '';
 }
 
 describe('hover over the corpus', () => {
-  it.each(documents)('$uri', async ({ uri, module, tree }) => {
+  it.each(documents)('$name', async ({ uri, module, tree }) => {
     const types = new Map<SyntaxNode, readonly string[] | undefined>();
     const shown = (node: SyntaxNode) => {
       if (!types.has(node)) {
@@ -95,9 +113,7 @@ describe('hover over the corpus', () => {
     const wrong = await Promise.all(
       nodesUnder(tree, tree.root).map(async (node) => {
         const texts = shown(node);
-        const offset =
-          offsets.get(node) ??
-          (node.kind === 'NamedType' ? offsets.get(lastName(node.path)) : undefined);
+        const offset = offsetShowing(offsets, node);
         const { line, character } = rangeOf(tree.source, spanIn(tree, node.span)).start;
         if (texts === undefined) {
           return [];

@@ -255,3 +255,44 @@ fn main() -> Tag<Int>:
     ]);
   });
 });
+
+describe("what a field's declaring name in a struct type denotes", () => {
+  const at = (source: string, name: string, nth: number) => {
+    const { checker, module, named } = checkedMain(source);
+    return described(checker.lookup.denotationsOf(module, named(name, nth)));
+  };
+
+  it('is the field, in a plain alias', () => {
+    expect(at('type P = { x: Int }\nfn main(p: P) -> Int: p.x\n', 'x', 0)).toEqual([
+      'field x: Int',
+    ]);
+  });
+
+  it("is the field, in a recursive alias's body", () => {
+    const list = 'type List = { head: Int, tail: List? }\nfn main(l: List) -> Int: l.head\n';
+    expect(at(list, 'head', 0)).toEqual(['field head: Int']);
+    expect(at(list, 'tail', 0)).toEqual(['field tail: List?']);
+  });
+
+  it('is the field, beside a mapped member', () => {
+    const mapped =
+      'type Mapped<S: {}> = { id: String, [F in keyof(S)]: S[F] }\nfn main(m: Mapped<{ n: Int }>) -> String: m.id\n';
+    expect(at(mapped, 'id', 0)).toEqual(['field id: String']);
+  });
+});
+
+describe("what a shape entry's declaring name denotes", () => {
+  const { checker, module, named } = checkedMain(
+    'fn metaId<S: { meta: { id: Int }? }>(s: S) -> Int?: s.meta?.id\nfn getOpt<T: { value: Int? }>(t: T) -> Int?: t.value\n',
+  );
+  const at = (name: string, nth: number) =>
+    described(checker.lookup.denotationsOf(module, named(name, nth)));
+
+  it('is the field with the type its bound gives', () => {
+    expect(at('value', 0)).toEqual(['field value: Int?']);
+  });
+
+  it('is the field a read through it gives, where its condition bounds no type', () => {
+    expect(at('meta', 0)).toEqual(['field meta: S["meta"]']);
+  });
+});

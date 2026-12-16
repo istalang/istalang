@@ -29,6 +29,8 @@ import { projectProgramLoader } from './project-loader.ts';
 import { connectedClient, sharedClient, type TestClient } from './server.test-kit.ts';
 
 export interface OpenDocument {
+  /** Its path in the conformance tree, or its std module's name: what a test is titled by. */
+  readonly name: string;
   readonly uri: string;
   readonly text: string;
   /** The document parsed on its own, to state what the server must answer. */
@@ -71,16 +73,16 @@ export const corpusDocumentsOf = projectDocuments(corpus.directory, () => corpus
 /** Every corpus module, by its file's URI, then every std module, by its document's (`uriOf`). */
 export const corpusDocuments: readonly OpenDocument[] = [
   ...corpus.files.map(({ name, text }) =>
-    openDocument(pathToFileURL(`${corpus.directory}${name}`).href, text),
+    openDocument(name, pathToFileURL(`${corpus.directory}${name}`).href, text),
   ),
   ...Object.entries(stdModuleSources).map(([name, text]) =>
-    openDocument(corpusDocumentsOf.uriOf(stdModuleId(name)), text),
+    openDocument(name, corpusDocumentsOf.uriOf(stdModuleId(name)), text),
   ),
 ];
 
-function openDocument(uri: string, text: string): OpenDocument {
+function openDocument(name: string, uri: string, text: string): OpenDocument {
   const source = createSourceText(uri, text);
-  return { uri, text, tree: parse(source, scan(source)) };
+  return { name, uri, text, tree: parse(source, scan(source)) };
 }
 
 /**
@@ -106,6 +108,7 @@ export const corpusProgram: Program = projectProgramLoader(corpus.directory)(new
 
 /** A document of `corpusDocuments` that `corpusProgram` holds, with its module and tree there. */
 export interface ProgramDocument {
+  readonly name: string;
   readonly uri: string;
   readonly module: ModuleId;
   readonly tree: SyntaxTree;
@@ -114,8 +117,10 @@ export interface ProgramDocument {
 /**
  * Every document of `corpusDocuments` that `corpusProgram` holds: what a test states answers from.
  */
-export const programDocuments: readonly ProgramDocument[] = corpusDocuments.flatMap(({ uri }) => {
-  const module = corpusDocumentsOf.moduleOf(uri);
-  const tree = corpusProgram.modules.get(module)?.tree;
-  return tree === undefined ? [] : [{ uri, module, tree }];
-});
+export const programDocuments: readonly ProgramDocument[] = corpusDocuments.flatMap(
+  ({ name, uri }) => {
+    const module = corpusDocumentsOf.moduleOf(uri);
+    const tree = corpusProgram.modules.get(module)?.tree;
+    return tree === undefined ? [] : [{ name, uri, module, tree }];
+  },
+);
