@@ -35,6 +35,8 @@ export interface Kind {
   readonly words?: readonly Word[];
   /** Whether its type holds `none`. */
   readonly optional?: true;
+  /** Whether only ista code makes or reads it (§9.1): an ista function makes it, or a wait reads it. */
+  readonly ista?: true;
 }
 
 /** A by-value parameter's word (§6.1). */
@@ -222,6 +224,65 @@ export const kinds = {
       'fn name(self: Tag) -> String: "tag"',
     ],
     words: valueWords,
+  },
+  none: { type: 'None', make: 'none', read: (p) => `\`\${${p}}\``, shows: 'none' },
+  time: {
+    type: 'Time',
+    make: 'Time{value: 5}',
+    read: (p) => `\`\${${p}.value}\``,
+    shows: '5',
+    write: { line: (p) => `${p}.value = 6`, shows: '6' },
+    words: valueWords,
+    declarations: ["import Time from '/std/time'"],
+  },
+  range: {
+    type: 'Range',
+    make: '2..5',
+    read: (p) => `\`\${[for each in ${p}: each].length()}\``,
+    shows: '3',
+    write: { line: (p) => `${p}.step = 2`, shows: '2' },
+    words: valueWords,
+  },
+  // §15.1: a slot's read leaves it full, so every holder reads its value.
+  slot: {
+    type: 'Slot<Int>',
+    make: 'await fullSlot()',
+    read: (p) => `\`\${await ${p}.read()}\``,
+    shows: '4',
+    declarations: [
+      'ista async fn fullSlot() -> Slot<Int>: { const s = Slot.create<Int>(); await s.put(4); s }',
+    ],
+    ista: true,
+  },
+  // §15.2: a future resolves once and stays resolved, so it is awaited again by every holder.
+  future: {
+    type: 'Future<Int, Ista>',
+    make: 'laterFive()',
+    read: (p) => `\`\${await ${p}}\``,
+    shows: '5',
+    declarations: ['ista async fn laterFive() -> Int: 5'],
+    ista: true,
+  },
+  // §15.3: `pending` lists the messages without receiving them.
+  inbox: {
+    type: 'Inbox<Int>',
+    make: 'filledInbox()',
+    read: (p) => `\`\${${p}.pending()[0]}\``,
+    shows: '3',
+    declarations: [
+      "import Inbox from '/std/inbox'",
+      'ista fn filledInbox() -> Inbox<Int>: { const box = Inbox.create<Int>(); box.send(3); box }',
+    ],
+    ista: true,
+  },
+  // §17.1: an instance `spawn` started ends with its function's value, its outcome.
+  instance: {
+    type: 'Instance<Int>',
+    make: 'spawn sevenLater()',
+    read: (p) => `if await ${p}.result() is Ok(v): \`\${v}\` else: "err"`,
+    shows: '7',
+    declarations: ['ista async fn sevenLater() -> Int: 7'],
+    ista: true,
   },
 } satisfies Record<string, Kind>;
 
