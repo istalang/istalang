@@ -45,11 +45,18 @@ function freeGaps(text: string): readonly Gap[] {
   const tree = parseText(text);
   const { tokens } = scan(tree.source);
   const inBrackets = nodesInBrackets(tree);
-  const nodes = nodesUnder(tree, tree.root);
   const isFree = (node: SyntaxNode | undefined): boolean =>
     node !== undefined && inBrackets.has(node);
+  // The deepest node starting or ending at an offset is the last of `nodesUnder`'s there, indexed
+  // once: a search per gap is quadratic in a corpus file's size.
+  const deepest = { start: new Map<number, SyntaxNode>(), end: new Map<number, SyntaxNode>() };
+  for (const node of nodesUnder(tree, tree.root)) {
+    const extent = extentIn(tree, node);
+    deepest.start.set(extent.start, node);
+    deepest.end.set(extent.end, node);
+  }
   const deepestAt = (offset: number, edge: 'start' | 'end'): SyntaxNode | undefined =>
-    nodes.findLast((node) => extentIn(tree, node)[edge] === offset);
+    deepest[edge].get(offset);
   const multiLineStarts = tokens
     .filter((token) => token.kind === 'template' || token.kind === 'rawString')
     .filter((token) => lineBreak.test(text.slice(token.span.start, token.span.end)))

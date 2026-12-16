@@ -5,7 +5,14 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { invalidPrograms } from '../../test/conformance/harness/tree.ts';
+import { type Batch, batchOf } from '../../test/conformance/harness/batch.ts';
+import { sampledByChapter } from '../../test/conformance/harness/sample.ts';
+import {
+  conformanceModules,
+  invalidPrograms,
+  moduleKeyOf,
+} from '../../test/conformance/harness/tree.ts';
+import type { Prepare } from '../../test/golden/pipeline/index.ts';
 import { codesIn, reportedIn } from '../foundation/diagnostics/diagnostic.test-kit.ts';
 import { stdlibLoader, stdRoles } from '../stdlib/stdlib-loader.ts';
 import { stdProgramOf } from './binder/bind.test-kit.ts';
@@ -120,12 +127,29 @@ describe('a cycle growing through defaults of two modules', () => {
 });
 
 describe('one module diagnosed alone', () => {
-  it.each(invalidPrograms)('reports in $name what diagnosing every module does', ({ text }) => {
-    const main = idOf('main.ista');
-    const alone = diagnoseModule(stdProgramOf({ 'main.ista': text }), main);
-    const whole = diagnose(stdProgramOf({ 'main.ista': text })).get(main);
-    expect(alone.diagnostics).toEqual(whole?.diagnostics);
-  });
+  /** Asks each case's module alone, before `diagnose` asks the rest of the program. */
+  const askedOneByOne: Prepare = (program, module) => {
+    diagnoseModule(program, module);
+  };
+  const byChapter = Map.groupBy(sampledByChapter(invalidPrograms), ({ chapter }) => chapter);
+
+  // Each chapter's sample of the corpus is one batch, so the std modules are checked once per
+  // chapter, not per case: what's held is the coordinator's, which any case shows. The cases are
+  // loaded and asked one by one in reverse, so each case's module is diagnosed before the cases
+  // loaded ahead of it are; a difference fails the case, whichever order caused it. That a
+  // checker's answers don't hang on the std modules' being checked first is the order sweep's
+  // (checker/order.sweep.ts), which asks them in random orders.
+  it.each([...byChapter])(
+    'reports in each case of %s what diagnosing every module does',
+    (_, files) => {
+      const keys = files.map(({ name }) => moduleKeyOf(name));
+      const whole = batchOf(conformanceModules, keys);
+      const alone = batchOf(conformanceModules, keys.toReversed());
+      const diagnosticsBy = (batch: Batch, prepare?: Prepare) =>
+        Object.fromEntries(keys.map((key) => [key, batch.diagnostics(key, prepare).diagnostics]));
+      expect(diagnosticsBy(alone, askedOneByOne)).toEqual(diagnosticsBy(whole));
+    },
+  );
 });
 
 describe('compileProgram', () => {
