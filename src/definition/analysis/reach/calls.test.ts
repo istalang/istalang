@@ -162,4 +162,57 @@ ista fn clear(): handler->value = pure
     );
     expect(calls).toMatchObject({ '/pkg/main.clear()': [record] });
   });
+
+  it.each([
+    {
+      holder: 'a struct field',
+      declaration: 'struct Box { f: fn(Int) -> Int }',
+      type: 'Box',
+      empty: 'Box{f: pure}',
+      full: 'Box{f: fn(x: Int) -> Int: x + r->n}',
+    },
+    {
+      holder: 'an optional',
+      declaration: '',
+      type: 'Optional<fn(Int) -> Int>',
+      empty: 'none',
+      full: 'fn(x: Int) -> Int: x + r->n',
+    },
+    {
+      holder: 'an array',
+      declaration: '',
+      type: 'Array<fn(Int) -> Int>',
+      empty: '[]',
+      full: '[fn(x: Int) -> Int: x + r->n]',
+    },
+    {
+      holder: 'a recursive struct',
+      declaration: 'struct Node { f: fn(Int) -> Int, next: Node? }',
+      type: 'Node',
+      empty: 'Node{f: pure, next: none}',
+      full: 'Node{f: pure, next: Node{f: fn(x: Int) -> Int: x + r->n, next: none}}',
+    },
+  ])(
+    'counts a disposer of what $holder holds, as a start lets it go',
+    ({ declaration, type, empty, full }) => {
+      const calls = callsOf(
+        `${header}
+shared struct Res { n: Int }
+fn dispose(self: Res):
+  _ = record(self->n)
+
+fn pure(x: Int) -> Int: x
+${declaration}
+ista const handler = new Shared<${type}>{value: ${empty}}
+ista fn register():
+  const r = new Res{n: 1}
+  handler->value = ${full}
+ista fn clear(): handler->value = ${empty}
+`,
+        'register',
+        'clear',
+      );
+      expect(calls).toMatchObject({ '/pkg/main.clear()': [record] });
+    },
+  );
 });
