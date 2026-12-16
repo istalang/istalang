@@ -10,7 +10,7 @@ import { idOf } from '../../../../program/program.test-kit.ts';
 
 /** How many conditions of `main` the canonical form joins with `&` and `|`. */
 function joinedIn(main: string): number {
-  return formattingOf(stdProgramOf({ main }), idOf('main')).conditions?.joined.size ?? 0;
+  return formattingOf(stdProgramOf({ main }), idOf('main')).conditions.joined.size;
 }
 
 describe('the canonical form of a condition', () => {
