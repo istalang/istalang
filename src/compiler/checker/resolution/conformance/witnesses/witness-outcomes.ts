@@ -33,6 +33,7 @@ import type { Shape } from '../../../types/type/conditions/conditions.ts';
 import type { EndlessSearch, Shortfall } from '../../../types/type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { traitNameOf } from '../../../types/type/traits/trait.ts';
+import { nestedShortfalls } from '../shortfalls/standing.ts';
 
 /** How deeply witness searches nest before one counts as endless. */
 export const maximumDepth = 16;
@@ -323,19 +324,6 @@ export function endlessIn(shortfall: Shortfall): EndlessSearch | undefined {
   return shortfall.kind === 'endless'
     ? shortfall
     : nestedShortfalls(shortfall)
-        .map(endlessIn)
+        .map(({ lacks }) => endlessIn(lacks))
         .find((each) => each !== undefined);
-}
-
-/** The shortfalls `shortfall` nests, judged of its alternatives or its parts. */
-function nestedShortfalls(shortfall: Shortfall): readonly Shortfall[] {
-  switch (shortfall.kind) {
-    case 'noAlternative':
-      return shortfall.each.map(({ lacks }) => lacks);
-    case 'entry':
-    case 'associated':
-      return [shortfall.lacks];
-    default:
-      return [];
-  }
 }

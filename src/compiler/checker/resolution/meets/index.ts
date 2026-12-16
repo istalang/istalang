@@ -59,9 +59,8 @@ import type {
 } from '../../types/type/conditions/conditions.ts';
 import type { AlternativeLack, Shortfall } from '../../types/type/conditions/shortfalls.ts';
 import type { OpenKey, Type } from '../../types/type/index.ts';
-import { errorType } from '../../types/type/primitives.ts';
 import { bindJoined, relatesWithin } from './inclusion.ts';
-import { type Judged, lacking, type Matching, matchingOf, tried } from './matching.ts';
+import { bindToError, type Judged, lacking, type Matching, matchingOf, tried } from './matching.ts';
 import { heldApart } from './members.ts';
 import { relatesExactly } from './relations.ts';
 import { conditionBinds, shapeJudged } from './shapes.ts';
@@ -369,9 +368,7 @@ function ownConditionsJudged(
       if (unbound() === 'waits') {
         return pendingAnswer;
       }
-      for (const { variable } of waiting) {
-        matching.bound.set(variable, errorType);
-      }
+      bindToError(matching, { variables: waiting.map(({ variable }) => variable) });
       ready = waiting;
     }
     const judged = everyAsked<Judged>(

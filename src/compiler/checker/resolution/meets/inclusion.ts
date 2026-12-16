@@ -155,7 +155,7 @@ function collect(relating: Relating, written: Type, given: Type, variance: Varia
     return yesAnswer;
   }
   if (subject.kind === 'error') {
-    bindToError(matching, [pattern]);
+    bindToError(matching, { patterns: [pattern] });
     return yesAnswer;
   }
   const variable = variableOf(matching, pattern);

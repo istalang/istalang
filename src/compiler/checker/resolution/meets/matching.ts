@@ -118,19 +118,23 @@ export function bindVariable(matching: Matching, variable: OpenKey, type: Type):
 }
 
 /**
- * Each of the question's variables that `patterns` mention or `conditions` find, bound to the error
- * type where nothing bound it: a relation meeting the error type, reported where it was made, holds,
- * and the error stands for what the relation would have bound there (./index.ts `Unbound`).
+ * Each of the question's variables an error took the place of bound to the error type where
+ * nothing bound it: the error, reported where it was made, stands for what would have bound them
+ * (./index.ts `Unbound`). They are `variables`, and those `patterns` mention or `conditions` find.
  */
 export function bindToError(
   matching: Matching,
-  patterns: readonly Type[],
-  conditions: readonly Condition[] = [],
+  took: {
+    readonly variables?: readonly OpenKey[];
+    readonly patterns?: readonly Type[];
+    readonly conditions?: readonly Condition[];
+  },
 ): void {
+  const { variables = [], patterns = [], conditions = [] } = took;
   const named = [...patterns, ...conditions.flatMap(typesNamedBy)]
     .flatMap(openKeysIn)
     .filter((key) => matching.variables.has(key));
-  for (const variable of [...named, ...conditions.flatMap(allVariablesOf)]) {
+  for (const variable of [...variables, ...named, ...conditions.flatMap(allVariablesOf)]) {
     if (!matching.bound.has(variable)) {
       matching.bound.set(variable, errorType);
     }
