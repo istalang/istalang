@@ -23,7 +23,7 @@ import {
   type Value,
   withChildValues,
 } from '../../../../definition/values/values.ts';
-import { pushAll } from '../../../../foundation/structures/stack.ts';
+import { pushAll } from '../../../../foundation/structures/collections/stack.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { isNode } from '../../../run/holders/lifetimes/node-counts.ts';
 import type { Instance } from '../../../run/instances/instances.ts';

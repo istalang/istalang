@@ -3,7 +3,7 @@
  * Give each trial the complete public set: a third, more specific candidate can resolve a tie.
  */
 
-import { addToGroup } from '../../../../../foundation/structures/groups.ts';
+import { addToGroup } from '../../../../../foundation/structures/collections/groups.ts';
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { introductionsOf } from '../../../../binder/bindings.ts';
 import type { Entity } from '../../../../binder/entities/index.ts';

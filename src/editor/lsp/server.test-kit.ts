@@ -38,7 +38,7 @@ import {
   StreamMessageReader,
   StreamMessageWriter,
 } from 'vscode-languageserver/node';
-import { addToGroup } from '../../foundation/structures/groups.ts';
+import { addToGroup } from '../../foundation/structures/collections/groups.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { serveLanguage } from './server.ts';
 

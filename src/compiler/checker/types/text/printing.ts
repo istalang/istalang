@@ -6,7 +6,7 @@
  * an earlier one's.
  */
 
-import { addToGroup } from '../../../../foundation/structures/groups.ts';
+import { addToGroup } from '../../../../foundation/structures/collections/groups.ts';
 import type { Site } from '../../../syntax/types/conditions.ts';
 import type { RecursiveType } from '../type/computed-types.ts';
 import type { NominalEntity } from '../type/index.ts';

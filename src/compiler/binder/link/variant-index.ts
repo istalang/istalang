@@ -7,7 +7,7 @@
  * else its project declares.
  */
 
-import { addToGroup } from '../../../foundation/structures/groups.ts';
+import { addToGroup } from '../../../foundation/structures/collections/groups.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import { modulesLoadedWith } from '../../program/modules.ts';

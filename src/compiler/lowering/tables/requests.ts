@@ -10,8 +10,8 @@
  */
 
 import type { ReferenceKind } from '../../../definition/references.ts';
+import { withPushed } from '../../../foundation/structures/collections/stack.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
-import { withPushed } from '../../../foundation/structures/stack.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 
 /**

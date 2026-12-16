@@ -13,7 +13,7 @@ import {
 } from 'vscode-languageserver/node';
 import { programModule } from '../../../../compiler/program/modules.ts';
 import type { Program } from '../../../../compiler/program/program.ts';
-import { addToGroup } from '../../../../foundation/structures/groups.ts';
+import { addToGroup } from '../../../../foundation/structures/collections/groups.ts';
 import { spelledName } from '../../../language-service/navigation/declarations.ts';
 import {
   type NameEdit,
