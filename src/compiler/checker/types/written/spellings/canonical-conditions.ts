@@ -12,7 +12,8 @@
  * - `and` and `or` of bare terms (parts, and groups of them) write as `&` and `|`: the bare form reads a meet part by part, and
  *   a union subject meets `or` member by member, as it meets a union; but not in a shape `any`
  *   takes, whose entries give one type each (`inAnyShapeEntry`).
- * - An `infer` variable keeps its keyword (decision 23's exception), so its bare parts gain one.
+ * - An `infer` variable keeps its keyword (decision 23's exception), so its bare parts gain one;
+ *   alternatives holding one keep `and` and `or`, which a meet's and a union's members read otherwise.
  * - A name naming nothing leaves its part as written: no rewrite is decided on a guess.
  */
 
@@ -31,6 +32,7 @@ import {
 } from '../../../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import { isUnnamedType } from '../../../../syntax/types/nested-positions.ts';
+import { inferTypesIn } from '../../../../syntax/types/type-matches.ts';
 import { bareJoins, boundJoins, namedKindsOf, type OperandKind } from '../names/operand-kinds.ts';
 import type { WrittenIn } from '../names/written-in.ts';
 
@@ -124,14 +126,20 @@ function isAnyKind(): boolean {
 /**
  * Whether every term of `condition` is bare in canonical form, so its `and` and `or` may write as `&`
  * and `|`: a part whose names all resolve, `_` none, or a group whose condition is. Never in an
- * `infer` variable's condition, which keeps its keywords, nor in a shape `any` takes.
+ * `infer` variable's condition, which keeps its keywords, nor in a shape `any` takes, nor where a
+ * term holds an `infer` variable: `or` alternatives each bind its names (§4.6), which a union's
+ * members holding variables don't.
  */
 function termsBare(
   written: WrittenIn,
   condition: ConditionNode,
   relations: CanonicalConditions['relations'],
 ): boolean {
-  if (inInferCondition(written.tree, condition) || inAnyShapeEntry(written.tree, condition)) {
+  if (
+    inInferCondition(written.tree, condition) ||
+    inAnyShapeEntry(written.tree, condition) ||
+    inferTypesIn(condition).length > 0
+  ) {
     return false;
   }
   return condition.alternatives
