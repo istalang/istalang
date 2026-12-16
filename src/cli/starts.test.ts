@@ -257,3 +257,28 @@ fn keys() -> Array<String?>: [keyOfRender<Approval>(), runtime.keyOf(wrap<Int>),
     ]);
   });
 });
+
+describe('an unmarked async fn as a start', () => {
+  const pages = `${runtimeImport}
+struct Viewer { name: String }
+struct Home { left: Int }
+async fn Home.load(viewer: Viewer) -> Home: Home{left: viewer.name.length()}
+struct Page { load: live async fn(Viewer) -> Home }
+const app = Page{load: Home.load}
+fn loadKey() -> String?: runtime.keyOf(app.load)
+`;
+  const loadKey = '/pkg/main.Home.load</std/prelude.Live>(/pkg/main.Viewer)';
+
+  it('starts at Live, keyed by its implicit mark, which no name can write', async () => {
+    expect(await startKeys({ 'main.ista': pages }, '--start', 'Home.load')).toEqual([loadKey]);
+    expect(await startKeys({ 'main.ista': pages }, '--start', 'Home.load<Live>')).toContain(
+      "'load' takes 0 type arguments, found 1.",
+    );
+  });
+
+  it('runs, and runtime.keyOf gives its key', async () => {
+    const names = ['Home.load', 'loadKey'];
+    expect(await startedGives(pages, names, loadKey, [{ name: 'Ann' }])).toEqual({ left: 3n });
+    expect(await startedGives(pages, names, '/pkg/main.loadKey()', [])).toBe(loadKey);
+  });
+});
