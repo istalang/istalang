@@ -10,11 +10,15 @@
 
 import { builders } from 'prettier/doc';
 import { membersAsWritten } from '../compiler/syntax/declarations/associated-types.ts';
-import type { TypeParameters } from '../compiler/syntax/declarations/binders.ts';
+import {
+  type TypeParameters,
+  writtenTypeParametersOf,
+} from '../compiler/syntax/declarations/binders.ts';
 import {
   type FunctionDeclaration,
   functionWords,
   headModifiers,
+  writtenMarkOf,
 } from '../compiler/syntax/declarations/functions.ts';
 import type {
   Declaration,
@@ -101,14 +105,15 @@ function functionDoc(printer: Printer, node: FunctionDeclaration): builders.Doc 
   const [beforeMark, afterMark] = modifiersAroundMark(modifiers);
   // A named mark is a node whose comments, written before the head, print before all its words,
   // ahead of the group a body may break.
+  const mark = writtenMarkOf(node);
   const marked =
-    node.mark === undefined
+    mark === undefined
       ? modifiersText(modifiers)
-      : printer.withComments(node.mark, [beforeMark, namedTypeText(node.mark), ' ', afterMark]);
+      : printer.withComments(mark, [beforeMark, namedTypeText(mark), ' ', afterMark]);
   const header = [
     `${functionWords(node)} `,
     node.owner === undefined ? '' : [printer.print(node.owner), '.'],
-    named(printer, node.name, node.typeParameters),
+    named(printer, node.name, writtenTypeParametersOf(node.typeParameters)),
     bracketed(printer, node, ['(', ')'], node.parameters),
     node.returnType === undefined ? '' : [' -> ', printer.print(node.returnType)],
   ];

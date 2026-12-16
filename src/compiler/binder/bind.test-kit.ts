@@ -155,8 +155,8 @@ const bindingPatterns = new Set(['NamePattern', 'BindFieldPattern', 'AsPattern',
 /**
  * Whether `resolved` names its entity by looking it up: not a part after the head of a qualified
  * name, which linking walks to; not a call only argument-dependent lookup can resolve; not the other
- * module's name a re-export or a renaming import names; and not a name that declares, every
- * overload's own included.
+ * module's name a re-export or a renaming import names; not a name that declares, every
+ * overload's own included; and not a name written nowhere.
  */
 export function isLookedUp(program: Program, { module, name, entity }: ResolvedName): boolean {
   const parent = parentOf(programModule(program, module).tree, name);
@@ -180,5 +180,7 @@ export function isLookedUp(program: Program, { module, name, entity }: ResolvedN
     (entity.kind === 'functions' && entity.overloads.some((overload) => overload.name === name)) ||
     (entity.kind === 'variable' && bindingPatterns.has(parent?.kind ?? ''));
   const findsNoOverload = entity.kind === 'functions' && entity.overloads.length === 0;
-  return !(isTail || isDeclaring || findsNoOverload);
+  // An empty name is written nowhere: the parser's, an implicit mark parameter's and its bound.
+  const isUnwritten = name.span.from === name.span.to;
+  return !(isTail || isDeclaring || findsNoOverload || isUnwritten);
 }

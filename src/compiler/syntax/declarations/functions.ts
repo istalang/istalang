@@ -40,6 +40,19 @@ export interface FunctionDeclaration
   readonly returnType: TypeNode | undefined;
 }
 
+/**
+ * The mark `declaration`'s head writes; none where it is implicit, which the parser gives an
+ * unmarked async head along with its mark parameter (`TypeBinder.isImplicit`).
+ */
+export function writtenMarkOf(
+  declaration: Pick<FunctionDeclaration, 'mark' | 'typeParameters'>,
+): NamedType | undefined {
+  const isImplicit = declaration.typeParameters.some(
+    (parameter) => parameter.kind === 'TypeBinder' && parameter.isImplicit,
+  );
+  return isImplicit ? undefined : declaration.mark;
+}
+
 /** The modifiers `declaration`'s head writes: its qualifiers, and its `confined` and `extern`. */
 export function headModifiers(
   declaration: Pick<FunctionDeclaration, 'isConfined' | 'isExtern' | 'qualifiers'>,

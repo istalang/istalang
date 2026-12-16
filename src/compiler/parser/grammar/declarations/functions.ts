@@ -1,7 +1,8 @@
 /**
  * Function declarations (§5.2, §6.1, §6.2, §8.2): top-level and local functions, getters
  * (`fn get full(self: Person)`), static functions declared on a type (`fn Duration.zero()`), trait
- * requirements, and extern functions.
+ * requirements, and extern functions. An unmarked async one with no type parameters is generic over
+ * its mark, which the parser adds (implicit-marks.ts).
  *
  * `get` makes a getter only before a name, since `fn get(`, `fn get<` and `fn get.` name a function
  * `get`, and nothing else may follow a function's name. A trait requires a field instead, which a
@@ -31,6 +32,7 @@ import { documentedBy, type WithDocstring } from '../layout/docstrings.ts';
 import { parseDocumentedStatementBody } from '../parts/bodies/blocks.ts';
 import { parseParameters } from '../parts/functions.ts';
 import { parseFunctionHead } from '../parts/heads.ts';
+import { withImplicitMark } from './implicit-marks.ts';
 import { parseTypeParameters } from './type-parameters.ts';
 
 /** Where a function is declared: a module's or a block's item, or a trait's requirement. */
@@ -55,7 +57,15 @@ export function parseFunction(parser: Parser, place: FunctionPlace): FunctionDec
   if (getter !== undefined && misplaced !== undefined) {
     parser.report(parserDiagnostics.misplacedGetter(getter, misplaced));
   }
-  const typeParameters = parseTypeParameters(parser);
+  const qualifiers = qualifiersOf(modifiers);
+  const { typeParameters, mark: headMark } = withImplicitMark(parser, {
+    qualifiers,
+    mark,
+    typeParameters: parseTypeParameters(parser),
+    isExtern,
+    isTopLevel: place === 'trait' || parser.segments.isHeaderItem(start),
+    name,
+  });
   const hasParameters = cursor.at('(');
   const parameters = hasParameters ? parseParameters(parser) : missingParameters(parser);
   const returnType = cursor.eat('->') === undefined ? undefined : parser.type();
@@ -66,8 +76,8 @@ export function parseFunction(parser: Parser, place: FunctionPlace): FunctionDec
     isConfined: modifiers.confined !== undefined,
     isExtern,
     isGetter: getter !== undefined,
-    qualifiers: qualifiersOf(modifiers),
-    mark,
+    qualifiers,
+    mark: headMark,
     owner,
     name,
     typeParameters,

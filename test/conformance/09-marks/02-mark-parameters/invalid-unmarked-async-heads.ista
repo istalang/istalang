@@ -1,0 +1,37 @@
+# An unmarked `async fn` is generic over its mark only where its head declares no type parameters
+# (§9.2): generic code writes its own mark. An extern can't be generic over its mark (§17.2), and a
+# local function is of its written kind (§9.1), so each stays an unmarked async head of no kind. The
+# implicit mark has no name, so a call can't give it, and its code calls no code of a kind. An
+# implementation of one kind doesn't meet an unmarked async requirement, which code of either kind
+# calls.
+
+async fn withTypeParameters<T>(x: T) -> T: x
+#~^ 5612 `withTypeParameters`
+
+extern async fn hostWork() -> Int
+#~^ 5612 `hostWork`
+
+fn holdsLocal():
+  async fn local() -> Int: 1
+  #~^ 5612 `async fn local() -> Int:`
+
+live fn liveOnly() -> Int: 1
+
+async fn callsLive() -> Int: liveOnly()
+#~^ 5607 `liveOnly()`
+
+async fn pause() -> Int: 1
+
+live async fn givesMark() -> Int: await pause<Live>()
+#~^ 5020 `pause<Live>()`
+
+trait Fetches { async fn fetch(self: Self) -> Int }
+
+struct Remote { n: Int }
+
+live async fn fetch(self: Remote) -> Int: self.n
+
+K async fn total<F: Fetches, K in Persistence>(f: F) -> Int: await f.fetch()
+
+live async fn remoteTotal() -> Int: await total(Remote{n: 1})
+#~^ 5101 `total(Remote{n: 1})`

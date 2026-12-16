@@ -200,4 +200,9 @@ describe('compileProgram', () => {
   it('refuses to build a program with no main whole, as a run of it needs one', () => {
     expect(compileProgram(noMain, idOf('main')).kind).toBe('noMain');
   });
+
+  it("takes no unmarked 'async fn main()' for main: it is generic over its mark (§9.2)", () => {
+    const unmarked = stdProgramOf({ main: 'async fn main() -> Int: 1' });
+    expect(compileProgram(unmarked, idOf('main')).kind).toBe('noMain');
+  });
 });

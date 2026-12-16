@@ -243,11 +243,18 @@ export class LocalBinder {
     return defined;
   }
 
-  /** Declares the name of `declaration`, a type parameter or an associated type, as a type. */
+  /**
+   * Declares the name of `declaration`, a type parameter or an associated type, as a type. An
+   * implicit mark parameter's name is no written one, so no convention holds it.
+   */
   declareType(scope: Scope, declaration: TypeBinder | AssociatedType): void {
-    this.declare(scope, declaration.name, typeEntity(this.module, declaration), {
-      convention: 'type',
-    });
+    const isImplicit = declaration.kind === 'TypeBinder' && declaration.isImplicit;
+    this.declare(
+      scope,
+      declaration.name,
+      typeEntity(this.module, declaration),
+      isImplicit ? {} : { convention: 'type' },
+    );
   }
 
   /** Declares the local name of `owner`, which may itself be a function. */
