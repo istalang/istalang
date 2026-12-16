@@ -1,0 +1,107 @@
+# A top-level constant holding `any` values reads as one built at run time in every shape the
+# language builds them in (§5.1, §8.3): a generic holder and trait, an `any` value holding a struct
+# holding more `any` values, another constant naming it, an optional, a tuple, an enum payload and
+# the defaults of a struct field and a variant field, and a held type spelled with a difference
+# (§4.3), laid out as run time lays it out.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+trait Component<E> { fn render(self: Self) -> String }
+enum Did { Done }
+struct Stat { label: String }
+struct Respond<E> { label: String, did: E }
+struct Card<E>:
+  title: String
+  children: Array<any(Component<E>)> = []
+
+fn render(self: Stat) -> String: self.label
+fn render<E>(self: Respond<E>) -> String: self.label + "!"
+fn render<E>(self: Card<E>) -> String:
+  self.title + "[" + self.children.map(fn c: c.render()).join(", ") + "]"
+
+const home = Card<Did>:
+  title: "Home"
+  children: [
+    Stat{label: "Days"}
+    Respond<Did>{label: "Go", did: Did.Done}
+  ]
+fn homeAsRun() -> Card<Did>:
+  Card<Did>{
+    title: "Home"
+    children: [
+      Stat{label: "Days"}
+      Respond<Did>{label: "Go", did: Did.Done}
+    ]
+  }
+
+const inner: any(Component<Did>) = Stat{label: "in"}
+const outer: any(Component<Did>) = Card<Did>:
+  title: "outer"
+  children: [inner, home]
+fn outerAsRun() -> any(Component<Did>):
+  Card<Did>{
+    title: "outer"
+    children: [Stat{label: "in"}, homeAsRun()]
+  }
+
+const alias = home
+fn through<T>(value: T) -> T: value
+
+const nothing: any(Component<Did>)? = none
+struct Shapes:
+  optional: any(Component<Did>)?
+  pair: (any(Component<Did>), Int)
+
+const shapes = Shapes{optional: none, pair: (Stat{label: "t"}, 1)}
+
+enum Place { Filled(item: any(Component<Did>)), Empty }
+const filled = Place.Filled(Stat{label: "s"})
+
+struct Defaulted:
+  items: Array<any(Component<Did>)> = [Stat{label: "d"}]
+  one: any(Component<Did>) = Stat{label: "e"}
+
+enum Variant:
+  Carry(item: any(Component<Did>) = Stat{label: "v"})
+
+const defaulted = Defaulted{}
+const carried = Variant.Carry()
+
+struct Pair<T> { v: T }
+fn show<T>(self: Pair<T>) -> String: "pair"
+trait Shows { fn show(self: Self) -> String }
+const laidOut: any(Shows) = Pair<Int - 0>{v: 1}
+fn laidOutAsRun() -> Bool:
+  const local: any(Shows) = Pair<Int - 0>{v: 1}
+  laidOut == local and laidOut.show() == "pair"
+
+@Suite{"any constant shapes"}
+fn suite() -> Array<Test>: [
+  test("a generic tree equals one built at run time", fn(): assertEq(home == homeAsRun(), true))
+  test("its children render through the trait", fn(): assertEq(home.render(), "Home[Days, Go!]"))
+  test("an `any` value holding `any` values", fn(): assertEq(outer.render(), outerAsRun().render()))
+  test("and is equal to the one built at run time", fn(): assertEq(outer == outerAsRun(), true))
+  test("another constant naming it", fn(): assertEq(alias.render(), "Home[Days, Go!]"))
+  test("a generic function taking it", fn(): assertEq(through(home).render(), "Home[Days, Go!]"))
+  test("an optional's none", fn(): assertEq(nothing == none, true))
+  test(
+    "a struct's optional and tuple"
+    fn(): assertEq(shapes.pair.0.render() + (shapes.optional == none), "ttrue")
+  )
+  test(
+    "an enum payload"
+    fn(): match filled:
+      case Place.Filled(item): assertEq(item.render(), "s")
+      case Place.Empty: assertEq("empty", "filled")
+  )
+  test(
+    "a struct field's default"
+    fn(): assertEq(defaulted.items[0].render() + defaulted.one.render(), "de")
+  )
+  test(
+    "a variant field's default"
+    fn(): match carried:
+      case Variant.Carry(item): assertEq(item.render(), "v")
+  )
+  test("a held type spelled with a difference", fn(): assertEq(laidOutAsRun(), true))
+]

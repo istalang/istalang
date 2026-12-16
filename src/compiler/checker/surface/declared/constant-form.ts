@@ -17,6 +17,7 @@ import { sameNormalForm } from '../../types/identity/identity.ts';
 import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
 import { laidOut, namedValues } from '../../types/type/fields/field-order.ts';
 import type {
+  AnyType,
   FieldMember,
   FunctionType,
   NominalType,
@@ -53,7 +54,10 @@ export type ConstantCode =
 
 /**
  * Struct fields follow layout order and variant fields follow declaration order. A union records
- * the selected member. A function value records its code (`ConstantCode`).
+ * the selected member, and an `any` type the type of the value it holds (§8.3): never an `any`
+ * type or a union, a literal's base (rules/computation/forms.ts builds it), so whatever reads it
+ * adds no rule of its own. Both name their type `holder`, so what treats them alike reads one
+ * shape. A function value records its code (`ConstantCode`).
  */
 export type ConstantForm =
   | Extract<NumericValue, { kind: 'decimal' }>
@@ -74,7 +78,13 @@ export type ConstantForm =
   | MapOf<ConstantForm>
   | {
       readonly kind: 'member';
-      readonly union: UnionType;
+      readonly holder: UnionType;
+      readonly member: Type;
+      readonly value: ConstantForm;
+    }
+  | {
+      readonly kind: 'any';
+      readonly holder: AnyType;
       readonly member: Type;
       readonly value: ConstantForm;
     }
@@ -82,25 +92,28 @@ export type ConstantForm =
 
 /**
  * The types `form`'s value is built of, each a type lowering gives an entry (lowering/tables/
- * constants.ts): a struct's or enum's type, a union and its member, and a closure's
+ * constants.ts): a struct's or enum's type, a union or `any` type and its member, and a closure's
  * specialization. The type of a field or function annotation is fixed across instances (§5.5).
  */
 export function typesIn(form: ConstantForm): readonly Type[] {
+  return [...formsIn(form)].flatMap(ownTypesOf);
+}
+
+/** The types `form` names itself, its parts' left to `formsIn`. */
+function ownTypesOf(form: ConstantForm): readonly Type[] {
   switch (form.kind) {
     case 'decimal':
-      return [form.type];
     case 'struct':
     case 'variant':
-      return [form.type, ...form.fields.flatMap(typesIn)];
-    case 'tuple':
-    case 'array':
-      return form.elements.flatMap(typesIn);
-    case 'map':
-      return form.entries.flatMap(([key, value]) => [...typesIn(key), ...typesIn(value)]);
+      return [form.type];
     case 'member':
-      return [form.union, form.member, ...typesIn(form.value)];
+    case 'any':
+      return [form.holder, form.member];
     case 'function':
       return codeTypesIn(form.code);
+    case 'tuple':
+    case 'array':
+    case 'map':
     case 'primitive':
       return [];
     default: {
@@ -127,7 +140,10 @@ export function lambdaRunBy(
   return code.kind === 'lambda' ? code : undefined;
 }
 
-/** The types a function value's code is built of: its instance's, and a conversion's pair. */
+/**
+ * The types a function value's code names: its instance's, and a conversion's pair, whose value
+ * is a part of its own (`partsOf`).
+ */
 function codeTypesIn(code: ConstantCode): readonly Type[] {
   switch (code.kind) {
     case 'lambda':
@@ -135,7 +151,7 @@ function codeTypesIn(code: ConstantCode): readonly Type[] {
     case 'named':
       return code.call.typeArguments;
     case 'converted':
-      return [code.from, code.to, ...typesIn(code.value)];
+      return [code.from, code.to];
     default: {
       const unhandled: never = code;
       return unhandled;
@@ -216,9 +232,9 @@ export const formSemantics = new ValueSemantics<ConstantForm>({
     if (first.kind === 'function' && second.kind === 'function') {
       return sameBody(first.code, second.code);
     }
-    if (first.kind === 'member' && second.kind === 'member') {
+    if ((first.kind === 'member' || first.kind === 'any') && second.kind === first.kind) {
       return (
-        sameNormalForm(first.union, second.union) && sameNormalForm(first.member, second.member)
+        sameNormalForm(first.holder, second.holder) && sameNormalForm(first.member, second.member)
       );
     }
     return first.kind === second.kind;
@@ -266,8 +282,8 @@ export function sameForm(first: ConstantForm, second: ConstantForm): boolean {
   const pending: [ConstantForm, ConstantForm][] = [[first, second]];
   for (let pair = pending.pop(); pair !== undefined; pair = pending.pop()) {
     const [left, right] = pair;
-    const leftParts = left.kind === 'map' ? left.entries.flat() : partsOf(left);
-    const rightParts = right.kind === 'map' ? right.entries.flat() : partsOf(right);
+    const leftParts = childrenOf(left);
+    const rightParts = childrenOf(right);
     if (!(sameHeads(left, right) && leftParts.length === rightParts.length)) {
       return false;
     }
@@ -300,9 +316,10 @@ function sameHeads(left: ConstantForm, right: ConstantForm): boolean {
     case 'function':
       return right.kind === 'function' && sameCode(left.code, right.code);
     case 'member':
+    case 'any':
       return (
-        right.kind === 'member' &&
-        sameNormalFormSpelled(left.union, right.union) &&
+        right.kind === left.kind &&
+        sameNormalFormSpelled(left.holder, right.holder) &&
         sameNormalFormSpelled(left.member, right.member)
       );
     default:
@@ -368,6 +385,20 @@ function sameOwner(left: ConstantClosureOwner, right: ConstantClosureOwner): boo
   }
 }
 
+/** The forms directly inside `form`, in order: its parts, or a map's keys and values by entry. */
+function childrenOf(form: ConstantForm): readonly ConstantForm[] {
+  return form.kind === 'map' ? form.entries.flat() : partsOf(form);
+}
+
+/** `form` and every form inside it, at any depth, outermost first. */
+export function* formsIn(form: ConstantForm): Iterable<ConstantForm> {
+  const pending = [form];
+  for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+    yield next;
+    pending.push(...[...childrenOf(next)].reverse());
+  }
+}
+
 /**
  * The parts of a form that isn't a primitive or a map, in order: a converted function's, the value
  * its wrapper captures.
@@ -383,6 +414,7 @@ function partsOf(form: ConstantForm): readonly ConstantForm[] {
     case 'array':
       return form.elements;
     case 'member':
+    case 'any':
       return [form.value];
     default:
       return [];
