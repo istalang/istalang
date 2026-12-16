@@ -42,8 +42,8 @@ The two rules follow, in the order below.
 - **Spec:** amend §17.3 "Building a program" and the §19.2 `runtime` row so they state rule 1, and that
   a whole build skips a constant's function a host can't start. Rule 2 itself is already in §17.3.
 - **Lowering:**
-  - Rule 1 in every build kind (whole, `--start`, `--const`, the test program), with lowering
-    listing new starts until none appears.
+  - Rule 1 in every build kind (whole, `--start`, `--const`, the test program), listed from call
+    lowering inside the worklist.
   - Rule 2 inside `startables()`, through the walk that collects a constant's functions.
 - **Tests:**
   - Conformance and lowering tests for both rules and their edges.
