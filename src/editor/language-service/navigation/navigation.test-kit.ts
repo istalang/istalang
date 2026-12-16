@@ -6,6 +6,7 @@
 
 import { stdProgramOf } from '../../../compiler/binder/bind.test-kit.ts';
 import { checkProgram } from '../../../compiler/checker/check.ts';
+import { entityInBody } from '../../../compiler/checker/surface/body/chosen-names.ts';
 
 import { type ModuleId, projectPathOf, stdNameOf } from '../../../compiler/program/module-ids.ts';
 import { programModule } from '../../../compiler/program/modules.ts';
@@ -73,15 +74,23 @@ export function renamed(program: Program, use: NamePlace, newName: string) {
 }
 
 /**
- * Whether `use` names what it denotes through a renaming import's or re-export's alias, as the
- * binder bound it: such a use is the alias's, not the export's (§13.1). Read of the binder, never
- * of navigation, so the references a property expects aren't navigation's own answer.
+ * Whether `use` reaches what `declaring` declares through a renaming import's or re-export's
+ * alias, as the binder bound it: such a use is the alias's, not the export's (§13.1). Only the
+ * route to `declaring`'s own entity counts, since one name may join several routes. Read of the
+ * binder and checker, never of navigation, so the references a property expects aren't
+ * navigation's own answer.
  */
-export function isAliasUse(program: Program, use: NamePlace): boolean {
-  return (
-    use.name.kind === 'Identifier' &&
-    checkProgram(program)
-      .bindings.originsOf(use.module, use.name)
-      .some(({ spelling }) => spelling !== 'declaration')
+export function isAliasUse(program: Program, declaring: NamePlace, use: NamePlace): boolean {
+  if (declaring.name.kind !== 'Identifier' || use.name.kind !== 'Identifier') {
+    return false;
+  }
+  const checker = checkProgram(program);
+  const { module, name } = declaring;
+  const declared = entityInBody(
+    { checker, module, body: checker.lookup.bodyHolding(module, name) },
+    name,
   );
+  return checker.bindings
+    .originsOf(use.module, use.name)
+    .some(({ entity, spelling }) => entity === declared && spelling !== 'declaration');
 }

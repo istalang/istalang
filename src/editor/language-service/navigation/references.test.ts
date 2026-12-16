@@ -129,7 +129,7 @@ function missedUses(
   }
   const found = namesDenoting(program, declaring.at);
   const isFound = (use: NamePlace) =>
-    found.some((each) => isSamePlace(each, use)) || isAliasUse(program, use);
+    found.some((each) => isSamePlace(each, use)) || isAliasUse(program, declaring.at, use);
   return (byEntity.get(declaring.declared.entity) ?? [])
     .filter((use) => !isFound(use))
     .map((use) => `${use.module}:${spanOfUse(program, use).start} ${spelledName(use.name)}`);
