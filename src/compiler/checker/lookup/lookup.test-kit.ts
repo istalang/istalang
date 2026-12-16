@@ -9,6 +9,7 @@
  */
 
 import { memo } from '../../../foundation/structures/memo/index.ts';
+import { SpelledParts } from '../../../foundation/structures/spelled-parts.ts';
 import { stdProgramOf } from '../../binder/bind.test-kit.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import { idOf } from '../../program/program.test-kit.ts';
@@ -153,34 +154,32 @@ function nodeNames(program: Program): (value: object) => string | undefined {
 /**
  * `value` spelled whole, a node of the program by its name and anything else part by part, so two
  * answers spell alike only when they are alike and name the same nodes: a node an earlier snapshot
- * made, such as a dead alias's declaration, spells as its parts, not as a name.
+ * made, such as a dead alias's declaration, spells as its parts, not as a name. Each distinct object
+ * is spelled once (`SpelledParts`), as an answer reaches one type by many paths.
  */
-function spelled(
-  value: unknown,
-  nodeName: (value: object) => string | undefined,
-  open = new Set<object>(),
-): string {
-  if (typeof value === 'function') {
-    return 'fn';
-  }
-  if (value === null || typeof value !== 'object') {
-    return String(value);
-  }
-  const name = nodeName(value);
-  if (name !== undefined) {
-    return name;
-  }
-  if (open.has(value)) {
-    return 'cycle';
-  }
-  open.add(value);
-  const entries =
-    value instanceof Map || value instanceof Set || Array.isArray(value)
-      ? [...(value as Iterable<unknown>)].map((each, index) => [String(index), each])
-      : Object.entries(value).toSorted(([one], [other]) => (one < other ? -1 : 1));
-  const parts = entries.map(([key, each]) => `${key}:${spelled(each, nodeName, open)}`);
-  open.delete(value);
-  return `{${parts.join(',')}}`;
+function spelled(value: unknown, nodeName: (value: object) => string | undefined): string {
+  const open = new Set<object>();
+  const parts: SpelledParts<object> = new SpelledParts((object) => {
+    open.add(object);
+    const entries =
+      object instanceof Map || object instanceof Set || Array.isArray(object)
+        ? [...(object as Iterable<unknown>)].map((each, index) => [String(index), each])
+        : Object.entries(object).toSorted(([one], [other]) => (one < other ? -1 : 1));
+    const spelledEntries = entries.map(([key, each]) => `${key}:${spelledPart(each)}`);
+    open.delete(object);
+    return `{${spelledEntries.join(',')}}`;
+  });
+  const spelledPart = (part: unknown): string => {
+    if (typeof part === 'function') {
+      return 'fn';
+    }
+    if (part === null || typeof part !== 'object') {
+      return String(part);
+    }
+    return nodeName(part) ?? (open.has(part) ? 'cycle' : parts.refOf(part));
+  };
+  const whole = spelledPart(value);
+  return `${parts.table()}${whole}`;
 }
 
 /**

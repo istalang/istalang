@@ -120,6 +120,20 @@ describe('a spelled key', () => {
   );
 });
 
+describe('a spelled key of a type written through nested aliases', () => {
+  /** `type`'s spelled key length, written as `depth` uses of an alias nested in each other. */
+  const keyLength = (depth: number): number => {
+    const written = `${'N<'.repeat(depth)}Int${'>'.repeat(depth)}`;
+    const { types } = resolveWrittenTypes([written], ['type N<T> = (Int, T)']);
+    const [type] = types;
+    return type === undefined ? 0 : typeKeys.spelledKey(type).length;
+  };
+
+  it("grows with its distinct parts, though each alias's argument is in its expansion too", () => {
+    expect(keyLength(20)).toBeLessThan(3 * keyLength(10));
+  });
+});
+
 describe('a result kept for a type, computed from it as spelled', () => {
   it('answers each spelling with its own, as a JSON form does', () => {
     const { checker, types } = resolveWrittenTypes([
