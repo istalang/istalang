@@ -104,6 +104,12 @@ export interface TypeMembers {
   readonly statics: readonly FunctionDeclaration[];
   /** What declares each associated type it has (§5.2): its own, or its traits' requirements. */
   readonly associatedTypes: readonly (AssociatedType | RequiredAssociatedType)[];
+  /**
+   * The names a read, or a call, through a value of it finds two meanings of (§5.2), every such
+   * use an error: a field beside a getter, any member beside a keyed index's key, a field or a
+   * getter beside a method.
+   */
+  readonly clashing: { readonly reads: ReadonlySet<string>; readonly calls: ReadonlySet<string> };
 }
 
 /** What tools ask of a checked program, by module and node. */
