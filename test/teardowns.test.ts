@@ -1,11 +1,14 @@
 /**
  * The one-way teardown rule (docs/reuse/testing.md), held mechanically: no module but a test file or
  * a setup file registers a vitest hook at its top level, since a module shared by a worker's files
- * is evaluated once, binding such a hook to the first file alone (test/teardowns.ts).
+ * is evaluated once, binding such a hook to the first file alone (test/teardowns.ts). And each queue
+ * drains at its own boundary: a test's cleanups once it ends, in whichever file of the worker it
+ * runs, which shows the setup's hooks bound to this file too; a file's only once the file ends.
  */
 
 import { globSync, readFileSync } from 'node:fs';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { fileDone, whenFileDone, whenTestDone } from './teardowns.ts';
 
 const root = new URL('../', import.meta.url);
 
@@ -27,4 +30,35 @@ it('finds no vitest hook at a shared module top level', () => {
   expect(
     modules.filter((path) => topLevelHook.test(readFileSync(new URL(path, root), 'utf8'))),
   ).toEqual([]);
+});
+
+describe('a cleanup queued for the test running', () => {
+  let ran = false;
+
+  it('waits for the test to end', () => {
+    whenTestDone(() => {
+      ran = true;
+    });
+    expect(ran).toBe(false);
+  });
+
+  it('has run once it ended', () => {
+    expect(ran).toBe(true);
+  });
+});
+
+describe('a cleanup queued for the file running', () => {
+  let ran = false;
+
+  it('waits past the end of the test queuing it', () => {
+    whenFileDone(() => {
+      ran = true;
+    });
+  });
+
+  it('runs when the file is done, as the setup has it', async () => {
+    expect(ran).toBe(false);
+    await fileDone();
+    expect(ran).toBe(true);
+  });
 });

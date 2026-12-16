@@ -88,10 +88,11 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'slow',
-          globalSetup: ['scripts/build-before-tests.ts', 'test/updating-setup.ts'],
-          // A worker keeps what the kits of every file it ran derived (the corpus program, the
-          // swept subjects): measured up to 3.1 GB, near V8's default old space of 4 GB.
-          execArgv: ['--max-old-space-size=8192'],
+          globalSetup: [
+            'scripts/build-before-tests.ts',
+            'test/updating-setup.ts',
+            'src/editor/lsp/corpus-setup.ts',
+          ],
           include: slowTests,
         },
       },

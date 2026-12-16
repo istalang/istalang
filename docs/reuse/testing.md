@@ -36,7 +36,7 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - parse a single grammar category or dump a clean parse → `parseAs`, `dumpClean`, `reported`, `lines` (`src/compiler/parser/parse.test-kit.ts`)
 - generate random token soup in parser tests → `tokenSoup`, `parenFreeSoup` (`src/compiler/parser/parse.test-kit.ts`)
 - generate random operator trees → `operatorTree`, `printFull`, `printMinimal`, `shapeOf` (`src/compiler/parser/grammar/expressions/precedence.test-kit.ts`)
-- make a real project on disk, removed after the test → `tempProject`; one module state shares across a worker's files → `sharedTempProject`; write a file whose mtime is settled, as a kept reading of the disk asks (`DiskReadings`) → `settledFile` (`src/project/project.test-kit.ts`)
+- make a real project on disk, removed after the test → `tempProject`; one every file of a run reads, written by a global setup that `provide`s it → `writtenProject`, `removedProject` (as `src/editor/lsp/corpus-setup.ts`); write a file whose mtime is settled, as a kept reading of the disk asks (`DiskReadings`) → `settledFile` (`src/project/project.test-kit.ts`)
 - talk LSP to a language server in memory (open, change, close documents; await published diagnostics, failing on an error the server logs; read highlighting decoded), or share one client among a file's tests → `connectedClient`, `sharedClient`, `TestClient` (`src/editor/lsp/server.test-kit.ts`)
 - run a property over every corpus (the tree's `sampledWithImports`) and std module open in one language server, shared by a file's tests and ready once the server has checked them → `sharedCorpusClient`, `corpusDocuments`, `corpus` (`src/editor/lsp/corpus-client.test-kit.ts`)
 - state the diagnostics a language server must publish, as `ista check` reports them → `checked`, `projectProgram`, `fileUriOf` (`src/editor/lsp/diagnostics.test-kit.ts`)
@@ -100,7 +100,7 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - An in-memory module's id is a project's: its key without `.ista` (`idOf`), a test module one by its file's name.
 - Never copy spec example code into a test file; extract it by section heading with `specCode` / `specExamples` (`test/spec-examples.ts`).
 - A language-level test (only `.ista` in, only diagnostics, a run value or an outcome out) is a conformance file (`test/conformance/<chapter>/<section>/`), never a `*.test.ts` case; a test of a compiler unit's own API stays beside it. Its expectation comes from the spec, never from what the toolchain does today.
-- A kit's cleanup is queued with `whenTestDone`, `whenFileDone` or `whenWorkerDone` (`test/teardowns.ts`), never a vitest hook at the kit's top level: files run unisolated, so such a hook binds to the first file importing the kit alone.
+- A kit's cleanup is queued with `whenTestDone` or `whenFileDone` (`test/teardowns.ts`), never a vitest hook at the kit's top level: files run unisolated, so such a hook binds to the first file importing the kit alone. State every file shares and something must remove belongs to the run (a global setup and its teardown), never the worker, whose exit listeners a SIGTERM skips.
 - Recorded expectations update through vitest's `-u` alone (`test/updating.ts`), never an environment switch of their own.
 
 ## Recipes
