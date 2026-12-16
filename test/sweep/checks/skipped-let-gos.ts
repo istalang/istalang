@@ -14,8 +14,7 @@ import { owningIn } from '../../../src/definition/analysis/forward.ts';
 import type { CodeFunction } from '../../../src/definition/tables/functions.ts';
 import type { RunType } from '../../../src/definition/tables/types.ts';
 import { mayOwnBefore } from '../../../src/definition/validation/ownership.ts';
-import type { ProgramSubject } from '../../golden/subjects.ts';
-import { type Check, compiledOf } from '../swept.ts';
+import { definitionCheck } from '../swept.ts';
 
 /** The registers of `code` wrongly called empty, each as the instruction it is called so before. */
 function wronglyEmpty(
@@ -41,13 +40,10 @@ function wronglyEmpty(
   return { claims, wrong };
 }
 
-function emptiesHold(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
-  const { definition } = compiledOf(subject);
+export const skippedLetGos = definitionCheck((definition) => {
   const found = definition.functions
     .filter((code) => code.kind === 'code')
     .map((code) => wronglyEmpty(code, definition.types));
   expect(found.flatMap(({ wrong }) => wrong)).toEqual([]);
   return found.reduce((total, { claims }) => total + claims, 0);
-}
-
-export const skippedLetGos: Check = { holds: { stating: emptiesHold, example: emptiesHold } };
+});
