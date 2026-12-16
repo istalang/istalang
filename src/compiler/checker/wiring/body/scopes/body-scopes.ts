@@ -28,11 +28,12 @@ import type {
   Scopes,
 } from '../../../contexts/body/scopes.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
+import { settlesFreely } from '../../../types/inference/settling/settle.ts';
 import { fixedIn } from '../../../types/inference/system-reading.ts';
 import { mentionsAnyVariable } from '../../../types/inference/variables.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
 import type { BodyLocals } from './body-locals.ts';
-import { ConstraintScope, type ScopeSettling } from './constraint-scope/index.ts';
+import { ConstraintScope, type Lender, type ScopeSettling } from './constraint-scope/index.ts';
 import type { Here } from './here.ts';
 import { placeOf, standingOf } from './scope-protocol.ts';
 import type { VariableReporting } from './undecided.ts';
@@ -80,7 +81,7 @@ export class BodyScopes implements Scopes {
   here(): InScope {
     const scope = this.#current;
     return (check) => {
-      scope?.includeLocals(this.#seams.locals.held);
+      scope?.includeLocals(this.#seams.locals.held, this.#lender());
       return this.#current === scope ? check() : this.#within(scope, check);
     };
   }
@@ -154,22 +155,34 @@ export class BodyScopes implements Scopes {
     return false;
   }
 
-  /**
-   * A scope of its own, borrowing from the innermost open scope holding a system, else from the
-   * open locals, if any (constraint-scope/index.ts).
-   */
+  /** A scope of its own, borrowing from what owns the body's open variables (`#lender`). */
   #newScope(): ConstraintScope {
-    const locals = this.#seams.locals.held;
-    const lender = this.#openScopes().find((scope) => scope.lending !== undefined)?.lending;
-    return new ConstraintScope(lender ?? locals?.root, locals);
+    return new ConstraintScope(this.#lender(), this.#seams.locals.held);
   }
 
   /**
-   * The system of the innermost open scope holding every one of `held`, the body's open locals'
-   * variables, which owns them while it is open (open-locals.ts); undefined where none does.
+   * The open scope whose system owns every variable open in the body now, the open locals' and
+   * every outer scope's: the innermost one with a system, which borrowed from the one before it
+   * (constraint-scope/index.ts); undefined where none has one, the open locals then owning theirs.
    */
-  owning(held: ReadonlySet<OpenKey>): Inference | undefined {
-    return this.#openScopes().find((scope) => scope.knowsAll(held))?.lending;
+  #live(): ConstraintScope | undefined {
+    return this.#openScopes().find((scope) => scope.lending !== undefined);
+  }
+
+  /** The system of the live scope (`#live`), which the body's open locals act on while it is open. */
+  get live(): Inference | undefined {
+    return this.#live()?.lending;
+  }
+
+  /** What a scope opened now borrows from: the live scope, else the open locals, if any. */
+  #lender(): Lender | undefined {
+    const locals = this.#seams.locals.held;
+    return (
+      this.#live()?.asLender ??
+      (locals === undefined
+        ? undefined
+        : { system: locals.root, policy: (each) => locals.settlingOf(each) ?? settlesFreely })
+    );
   }
 
   /** The scopes open, the current one first, then those around it, innermost first. */
@@ -277,7 +290,7 @@ export class BodyScopes implements Scopes {
     if (!(defaulted || types.some(holdsLocals))) {
       return undefined;
     }
-    const root = this.#current?.lending;
+    const root = this.live;
     return root === undefined
       ? byUses
       : byUses.map((type) => (type === undefined ? type : fixedIn(type, root.reading)));
@@ -288,9 +301,9 @@ export class BodyScopes implements Scopes {
    * of its variables `among` says if given (settle-now.ts).
    */
   #settledNow(type: Type, site: NodeOf<string>, among?: (variable: OpenKey) => boolean): Type {
-    const owner = this.#openScopes().find((scope) => scope.knowsAny(type));
-    if (owner !== undefined) {
-      return owner.settledNow(type, site, { reporting: this.#seams.reporting, among });
+    const live = this.#live();
+    if (live !== undefined) {
+      return live.settledNow(type, site, { reporting: this.#seams.reporting, among });
     }
     const locals = this.#seams.locals.held;
     return locals?.holds(type) === true ? locals.settleNow(type, site) : type;

@@ -10,8 +10,9 @@
  *   open. A constraint scope opened while one is borrows them, its system a copy of its lender's,
  *   so the calls it joins see them as unknown, and hands back what it learned of them once it has
  *   settled its own (constraint-scope/index.ts). While it is open it owns them: every use, choice
- *   made now and new local acts on the innermost scope owning them (`#owner`), so no second system
- *   holds them live and a choice reads every use so far. A use bounds them by its position, as a
+ *   made now and new local acts on the live scope (`owner`), the innermost with a system, so no
+ *   second system holds them live, the root taking none meanwhile, and a choice reads every use so
+ *   far. A use bounds them by its position, as a
  *   call bounds its own variables: a value flowing in from below, a place read into from above, and
  *   an exact position, as a method's receiver, makes the callee's own parameter one of them
  *   (types/inference/infer.ts `matchReceiver`). Each bound records the use that gave it.
@@ -67,7 +68,7 @@ export class OpenLocals {
   readonly #reporting: VariableReporting;
   readonly #root: Inference;
   /** The innermost open scope's system holding every one of `held`, if any (`#owner`). */
-  readonly #scopeOwning: (held: ReadonlySet<OpenKey>) => Inference | undefined;
+  readonly #liveScope: () => Inference | undefined;
   /** The variables held open, each settling as the construct that left it open settles it. */
   readonly #settlings = new Map<OpenKey, Settling>();
   /** What flows out of the body, where a variable no use bounds is left undecided. */
@@ -80,12 +81,12 @@ export class OpenLocals {
   constructor(
     fitting: Fitting,
     reporting: VariableReporting,
-    scopeOwning: (held: ReadonlySet<OpenKey>) => Inference | undefined,
+    liveScope: () => Inference | undefined,
   ) {
     this.#fitting = fitting;
     this.#reporting = reporting;
     this.#root = new Inference([], fitting, undefined, { notesConflictingUses: true });
-    this.#scopeOwning = scopeOwning;
+    this.#liveScope = liveScope;
   }
 
   /** The system holding the variables while no scope owns them, which a scope borrows from. */
@@ -157,7 +158,7 @@ export class OpenLocals {
   settleNow(type: Type, site: NodeOf<string>): Type {
     return settledNow(type, site, {
       system: this.owner(),
-      settlingOf: () => settlesFreely,
+      settlingOf: (variable) => this.settlingOf(variable) ?? settlesFreely,
       standing: new Set(),
       locals: this,
       reporting: this.#reporting,
@@ -227,9 +228,9 @@ export class OpenLocals {
     return settled;
   }
 
-  /** The system owning the variables now: the innermost open scope holding them, else the root. */
+  /** The system owning the variables now: the live scope's (body-scopes.ts `live`), else the root. */
   owner(): Inference {
-    return this.#scopeOwning(this.held()) ?? this.#root;
+    return this.#liveScope() ?? this.#root;
   }
 
   /**
@@ -269,12 +270,12 @@ export class OpenLocals {
 
 /**
  * The open locals of a body in `module`, inferring and reporting through `checker`, owned while a
- * scope holding them is open by the innermost one (`scopeOwning`).
+ * scope is open by the live one (`liveScope`, body-scopes.ts).
  */
 export function openLocalsOf(
   checker: Pick<CheckerContext, 'fitting' | 'report' | 'moduleOf' | 'inputs'>,
   module: ModuleId,
-  scopeOwning: (held: ReadonlySet<OpenKey>) => Inference | undefined,
+  liveScope: () => Inference | undefined,
 ): OpenLocals {
-  return new OpenLocals(checker.fitting, variableReportingOf(checker, module), scopeOwning);
+  return new OpenLocals(checker.fitting, variableReportingOf(checker, module), liveScope);
 }

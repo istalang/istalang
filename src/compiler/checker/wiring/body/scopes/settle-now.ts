@@ -37,7 +37,7 @@ interface LocalsSettledNow {
 /** Where a choice made now settles: the system owning what it reads, and how its variables settle. */
 export interface SettlingNow {
   readonly system: Inference;
-  /** How the system's own variables settle; a local's settles by its own policy. */
+  /** How each variable the system holds settles, by its own policy. */
   readonly settlingOf: SettlingOf;
   /** Variables another system settles, which stay open unless the type needs them. */
   readonly standing: ReadonlySet<OpenKey>;
@@ -51,10 +51,8 @@ export interface SettlingNow {
 export function settledNow(type: Type, site: NodeOf<string>, now: SettlingNow): Type {
   const { system, locals } = now;
   locals?.readByChoices(type, system, site);
-  const settlingOf: SettlingOf = (variable) =>
-    locals?.settlingOf(variable) ?? now.settlingOf(variable);
   const { among = () => true } = now;
-  system.fixJointly(type, settlingOf, { site, standing: now.standing, among });
+  system.fixJointly(type, now.settlingOf, { site, among }, now.standing);
   for (const variable of openIn(fixedIn(type, system.reading), system.reading).filter(among)) {
     if (locals !== undefined && locals.settlingOf(variable) !== undefined) {
       locals.reportUnsettled(variable, system);

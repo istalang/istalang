@@ -64,9 +64,13 @@ import { Solution } from './solution.ts';
 import { settlesOn } from './uses.ts';
 import { VariableTable } from './variable-table.ts';
 
-/** What a system starts from: one it copies, and whether it notes a use refused (binding.ts). */
+/**
+ * What a system starts from: one it copies, lent to it where it owns those variables until it hands
+ * them back (`handBack`), and whether it notes a use refused (binding.ts), as one lent does.
+ */
 interface Starting {
   readonly copying?: ConstraintSystem | undefined;
+  readonly lent?: boolean | undefined;
   readonly notesConflictingUses?: boolean | undefined;
 }
 
@@ -91,10 +95,12 @@ export class ConstraintSystem {
 
   /** Whether a use a body's local refuses is noted rather than failing (binding.ts). */
   readonly notesConflictingUses: boolean;
+  /** The system lent to this one (`Starting.lent`), until this one hands back to it. */
+  #lender: ConstraintSystem | undefined;
 
   /** A system holding no variables yet, but those of `copying`, as they are bound. */
-  constructor(fitting: Fitting, { copying, notesConflictingUses = false }: Starting = {}) {
-    this.notesConflictingUses = notesConflictingUses;
+  constructor(fitting: Fitting, { copying, lent = false, ...starting }: Starting = {}) {
+    this.notesConflictingUses = (lent ? copying : starting)?.notesConflictingUses === true;
     this.reading = this.#readingOf(fitting);
     this.#view = settlingViewOf(this.reading, this.#variables.atTop);
     this.fixing = {
@@ -138,13 +144,17 @@ export class ConstraintSystem {
       joining: joiningOf(fitting),
       callOf: (variable) => this.#variables.callOf(variable),
       isHeldOpen: (variable) => this.#variables.isHeldOpen(variable),
-      notesConflictingUses,
+      notesConflictingUses: this.notesConflictingUses,
       tentative: (variables) => tentativeSubstitution(this.reading, variables),
       match: () => this.#matching,
     });
     this.#rules = conversionRulesOf(ops);
     if (copying !== undefined) {
       this.adopt(copying);
+      if (lent) {
+        this.#lender = copying;
+        copying.#store.lend();
+      }
     }
   }
 
@@ -304,6 +314,10 @@ export class ConstraintSystem {
     open: ReadonlySet<OpenKey>,
     asSolved = (type: Type) => this.solved(type),
   ): void {
+    if (base === this.#lender) {
+      base.#store.reclaim();
+      this.#lender = undefined;
+    }
     const held = this.#variables.handBack(base.#variables, open, asSolved);
     for (const variable of held) {
       this.#store.handTo(base.#store, variable, held, asSolved);

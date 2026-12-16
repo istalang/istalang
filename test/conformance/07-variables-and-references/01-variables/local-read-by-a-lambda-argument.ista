@@ -1,0 +1,17 @@
+# A local read as an argument next to a lambda that is judged in the call (§7.1) gives the lambda's
+# parameter the type its uses so far gave it, not the call's type parameter: `xs[0]` of an
+# `Array<Int>` local is an `Int` inside `fn x: x + 1`, as it is for a `const` or a literal.
+
+fn apply<A, B>(a: A, f: fn(A) -> B) -> B: f(a)
+
+fn outer(a: Int, b: Int) -> Int: a + b
+
+fn readByTheLambdaOfAStatement() -> Int:
+  let xs = []
+  xs.push(1)
+  apply(xs[0], fn x: x + 1)
+
+fn readByTheLambdaInsideACall() -> Int:
+  let xs = []
+  xs.push(1)
+  outer(0, apply(xs[0], fn x: x + 1))

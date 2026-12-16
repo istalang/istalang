@@ -21,6 +21,8 @@ export interface InferenceSite {
    * (`commitTo`).
    */
   readonly copying?: Inference | undefined;
+  /** Whether `copying` is lent to it, owning its variables until it hands them back. */
+  readonly lent?: boolean | undefined;
   /** Whether a use a body's local refuses is noted rather than failing (system/index.ts). */
   readonly notesConflictingUses?: boolean | undefined;
 }

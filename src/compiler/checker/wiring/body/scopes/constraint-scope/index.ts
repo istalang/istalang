@@ -40,7 +40,12 @@ import { type Expression, unparenthesized } from '../../../../../syntax/expressi
 import type { NodeOf } from '../../../../../syntax/tree/node.ts';
 import type { PostponedMember, ScopeMember } from '../../../../contexts/body/scopes.ts';
 import { Inference } from '../../../../types/inference/infer.ts';
-import type { SettlingOf } from '../../../../types/inference/settling/settle.ts';
+import {
+  type Settling,
+  type SettlingOf,
+  settlesFreely,
+} from '../../../../types/inference/settling/settle.ts';
+import type { Policy } from '../../../../types/inference/system/fixing.ts';
 import {
   fixedIn,
   unboundVariablesIn,
@@ -52,6 +57,15 @@ import type { OpenKey, Type } from '../../../../types/type/index.ts';
 import type { OpenLocals } from '../open-locals.ts';
 import { type SettlingNow, settledNow } from '../settle-now.ts';
 import { ScopePlaceholders } from './placeholders.ts';
+
+/**
+ * What a scope borrows from (the banner): the system owning the body's open variables when it
+ * opens, the innermost open scope's or the open locals', and how each variable it holds settles.
+ */
+export interface Lender {
+  readonly system: Inference;
+  readonly policy: SettlingOf;
+}
 
 /** What settling a scope does through the body context. */
 export interface ScopeSettling {
@@ -71,8 +85,8 @@ export interface LocalOpening {
 export class ConstraintScope {
   /** The body's open locals, including those established by statements between result producers. */
   #locals: OpenLocals | undefined;
-  /** The system the scope's started as a copy of, which it hands back to once solved. */
-  #lender: Inference | undefined;
+  /** What the scope's system started as a copy of, which it hands back to once solved. */
+  #lender: Lender | undefined;
   #root: Inference | undefined;
   /** The variables the scope's system took on from another (`#borrow`), which it never settles. */
   readonly #borrowed = new Set<OpenKey>();
@@ -81,8 +95,7 @@ export class ConstraintScope {
   readonly #memberAt = new Map<Expression, ScopeMember>();
   readonly #placeholders = new ScopePlaceholders({
     root: () => this.#root,
-    settlingOf: () => this.#settlingOf(),
-    standing: () => this.#standing(),
+    policy: () => this.#ownPolicy(),
   });
   /** What waits for the scope to be solved: records written open, reports of calls not made. */
   readonly #waiting: ((solved: (type: Type) => Type) => void)[] = [];
@@ -90,38 +103,37 @@ export class ConstraintScope {
   /**
    * A scope borrowing from `lender`, if any (../body-scopes.ts), beside the body's open `locals`.
    */
-  constructor(lender: Inference | undefined, locals: OpenLocals | undefined) {
+  constructor(lender: Lender | undefined, locals: OpenLocals | undefined) {
     this.#locals = locals;
     if (lender !== undefined) {
       this.#borrowFrom(lender);
     }
   }
 
-  /** Incorporates local declarations and uses made while this scope was suspended for statements. */
-  includeLocals(locals: OpenLocals | undefined): void {
+  /**
+   * Incorporates local declarations and uses made while this scope was suspended for statements:
+   * borrowing from `lender`, what owns them, where it has no system yet.
+   */
+  includeLocals(locals: OpenLocals | undefined, lender: Lender | undefined): void {
     if (locals === undefined) {
       return;
     }
     this.#locals = locals;
-    if (this.#root === undefined) {
-      this.#borrowFrom(locals.owner());
+    if (this.#root === undefined && lender !== undefined) {
+      this.#borrowFrom(lender);
     } else {
       this.#knowLocals();
     }
   }
 
   /**
-   * Whether the scope's system holds every one of `held`, the body's open locals' variables, so it
-   * owns them while open (../open-locals.ts).
+   * The scope as a scope opened while it is open borrows from it: its system, while it lends
+   * (`lending`), and how each variable it holds settles, its own as its members say, a borrowed one
+   * as its own lender says.
    */
-  knowsAll(held: ReadonlySet<OpenKey>): boolean {
-    const root = this.lending;
-    return root !== undefined && [...held].every((variable) => root.reading.isVariable(variable));
-  }
-
-  /** Whether `type` mentions a variable the scope's system holds while it lends (`lending`). */
-  knowsAny(type: Type): boolean {
-    return this.lending?.mentionsVariables(type) === true;
+  get asLender(): Lender | undefined {
+    const system = this.lending;
+    return system === undefined ? undefined : { system, policy: (each) => this.#policy(each) };
   }
 
   /**
@@ -182,9 +194,7 @@ export class ConstraintScope {
 
   /** Fixes what only a default decides of `types` to it (`Scopes.fixDefaults`); whether any. */
   fixDefaults(types: readonly Type[]): boolean {
-    return (
-      this.#root?.fixDefaults(types, this.#settlingOf(), { standing: this.#standing() }) === true
-    );
+    return this.#root?.fixDefaults(types, this.#ownPolicy()) === true;
   }
 
   /** Runs `work` once the scope is solved, with its types as solved, before its members complete. */
@@ -258,12 +268,17 @@ export class ConstraintScope {
             (variable) => !standing.has(variable),
           ),
     );
-    root.solveJointly(this.#settlingOf(), new Set([...standing, ...opened]));
+    const settlingOf = this.#settlingOf();
+    root.solveJointly(settlingOf, new Set([...standing, ...opened]));
     const locals = opened.size > 0 ? (this.#locals ?? opening?.locals()) : this.#locals;
-    locals?.holdOpened(opened, this.#settlingOf());
-    const lender = this.#lender ?? locals?.root;
+    locals?.holdOpened(opened, settlingOf);
+    const lender = this.#lender?.system ?? locals?.root;
     if (lender !== undefined) {
-      root.handBackTo(lender, opened);
+      // A local declared while the scope owned the locals' variables went into it: it goes back too.
+      const declared = [...(locals?.held() ?? [])].filter(
+        (variable) => root.reading.isVariable(variable) && !lender.reading.isVariable(variable),
+      );
+      root.handBackTo(lender, new Set([...opened, ...declared]));
     }
   }
 
@@ -283,7 +298,7 @@ export class ConstraintScope {
     this.#placeholders.judgeAll(type);
     return settledNow(type, site, {
       system,
-      settlingOf: this.#settlingOf(),
+      settlingOf: (each) => this.#policy(each),
       standing: this.#standing(),
       locals: this.#locals,
       reporting,
@@ -307,15 +322,39 @@ export class ConstraintScope {
       this.#placeholders.judgeGiving(waited);
       const gifts = this.#placeholders.gifts();
       if (root.isBoundedIn(waited) && !waitsOn(waited, gifts, root.reading)) {
-        root.fixIn(waited, this.#settlingOf(), { standing: this.#standing() });
+        root.fixIn(waited, this.#ownPolicy());
       }
     }
     return fixedIn(type, root.reading);
   }
 
-  /** How each variable of the scope settles, as the member it stands for settles it. */
+  /** How each variable the scope settles itself settles, as solving reads it (`#ownPolicy`). */
   #settlingOf(): SettlingOf {
-    return Inference.settlingsOf(this.#members);
+    const own = this.#ownPolicy();
+    return (variable) => own(variable) ?? settlesFreely;
+  }
+
+  /**
+   * How each variable of the scope's own settles, as the member it stands for settles it; none for
+   * one another system settles (`#standing`), which the scope's fixing reads as it stands.
+   */
+  #ownPolicy(): Policy {
+    const members = Inference.settlingsOf(this.#members);
+    const standing = this.#standing();
+    return (variable) =>
+      standing.has(variable) ? undefined : (members(variable) ?? settlesFreely);
+  }
+
+  /**
+   * How each variable the scope's system holds settles, by its own policy: a local's by its uses,
+   * one borrowed from a scope as that scope says, the scope's own as its members do.
+   */
+  #policy(variable: OpenKey): Settling {
+    return (
+      this.#locals?.settlingOf(variable) ??
+      (this.#borrowed.has(variable) ? this.#lender?.policy(variable) : undefined) ??
+      this.#settlingOf()(variable)
+    );
   }
 
   /**
@@ -327,9 +366,9 @@ export class ConstraintScope {
   }
 
   /** Starts the scope's system as a copy of `lender`'s, every variable of it borrowed. */
-  #borrowFrom(lender: Inference): void {
+  #borrowFrom(lender: Lender): void {
     this.#lender = lender;
-    this.#root = lender.lent();
+    this.#root = lender.system.lent();
     this.#borrow(this.#root.reading.variables());
     this.#knowLocals();
   }
@@ -348,7 +387,8 @@ export class ConstraintScope {
   #knowLocals(): void {
     const locals = this.#locals;
     const root = this.#root;
-    if (locals === undefined || root === undefined || this.knowsAll(locals.held())) {
+    const held = [...(locals?.held() ?? [])];
+    if (locals === undefined || root === undefined || held.every(root.reading.isVariable)) {
       return;
     }
     locals.shareWith(root);
