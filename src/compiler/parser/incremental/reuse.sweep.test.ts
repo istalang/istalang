@@ -131,6 +131,12 @@ describe('a tree parsed after an edit', () => {
     expect(told(parsed(text, before))).toEqual(told(parsed(text)));
   });
 
+  it('parses a body again when what its parse read past its last statement changed', () => {
+    const before = parsed('fn f():\n  g(x)\n');
+    const text = 'fn f():\n  g(x)\n ,\n';
+    expect(told(parsed(text, before))).toEqual(told(parsed(text)));
+  });
+
   it('parses an item again when the indentation its line begins with changed', () => {
     const before = parsed('fn f() -> Int:\n  1\n');
     const after = parsed(' fn f() -> Int:\n  1\n', before);
