@@ -5,7 +5,8 @@
  * meaning, as `A & B` and `B & A` are one condition, and keep their written order as spelled.
  */
 
-import { boundKeyOf, typeKeys } from '../../identity/type-keys.ts';
+import { typeKeys } from '../../identity/type-keys/index.ts';
+import { boundKeyOf } from '../../identity/type-keys/structure.ts';
 import type {
   Alternative,
   Condition,

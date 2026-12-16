@@ -1,9 +1,9 @@
 /**
  * The keys the algebra knows types and questions by, and the one order it lists types in.
  *
- * - A type's identity key (../identity/type-keys.ts) reads no program's rules. A question's key is
- *   its positive and negative types' keys as two sets, so a question is one whatever order its
- *   types came in.
+ * - A type's identity key (../identity/type-keys/index.ts) reads no program's rules. A question's
+ *   key is its positive and negative types' keys as two sets, so a question is one whatever order
+ *   its types came in.
  * - An identity key numbers declarations by when their modules were first keyed, which differs
  *   between runs, so it orders nothing (note 3: never a creation counter). The algebra lists types
  *   by a key spelling each declaration by its module and name instead, unions' members sorted
@@ -20,7 +20,8 @@
 import { compareOrdered } from '../../../../foundation/language/values/order.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
-import { type IdentitySpelling, typeKeys } from '../identity/type-keys.ts';
+import { typeKeys } from '../identity/type-keys/index.ts';
+import type { IdentitySpelling } from '../identity/type-keys/structure.ts';
 import type { ParameterKey, Type, Variable } from '../type/index.ts';
 import {
   type ConvertedParameter,

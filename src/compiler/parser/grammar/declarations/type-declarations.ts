@@ -190,7 +190,7 @@ function parseAssociatedHead(parser: Parser) {
  */
 export function parseTrait(parser: Parser): TraitDeclaration {
   const { start, name, typeParameters } = parseTypeHead(parser);
-  const rules = { ...traitMemberRules, headsSegments: parser.isHeaderItem(start) };
+  const rules = { ...traitMemberRules, headsSegments: parser.segments.isHeaderItem(start) };
   const { value: members, doc, segmentsStart } = parseMembers(parser, rules, start);
   const span =
     segmentsStart === undefined

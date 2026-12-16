@@ -204,13 +204,13 @@ describe('the language service', () => {
 
   it('still names things `infer`, a contextual word', () => {
     expect(
-      codesOf(
+      codesOf([
         'struct Words { infer: Int, word: String }',
         'fn infer(word: Int) -> Int: word + 1',
         'fn useWords() -> Int:',
         '  const w = Words{infer: 2, word: "k"}',
         '  infer(w.infer)',
-      ),
+      ]),
     ).toEqual([]);
   });
 

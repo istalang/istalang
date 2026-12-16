@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
-import type { Span } from '../../../foundation/text/span.ts';
+import { codesIn } from '../../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { checkerDiagnostics } from '../diagnostics/index.ts';
 import type { Denotation } from '../surface/denotation.ts';
 import { typeText } from '../types/text/type-text.ts';
@@ -136,11 +135,6 @@ describe('what an identifier denotes', () => {
     expect(members?.statics.map(({ name }) => name.text)).toEqual(['unit']);
   });
 });
-
-/** The codes of `diagnostics`, in order. */
-function codesIn(diagnostics: readonly Diagnostic<Span, string>[]): readonly number[] {
-  return diagnostics.map(({ code }) => code);
-}
 
 /** A variant without fields called with `()`, warned of yet still checked (§5.3). */
 const fieldlessCalled = checkerDiagnostics.fieldlessCalled.code;

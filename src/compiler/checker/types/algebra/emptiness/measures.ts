@@ -9,7 +9,7 @@
  */
 
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
-import { typeKeys } from '../../identity/type-keys.ts';
+import { typeKeys } from '../../identity/type-keys/index.ts';
 import type { Type } from '../../type/index.ts';
 import { typeChildren } from '../../type/type-children.ts';
 

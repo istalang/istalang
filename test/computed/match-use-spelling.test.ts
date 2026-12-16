@@ -4,8 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { stdProgramOf } from '../../src/compiler/binder/bind.test-kit.ts';
-import { diagnosedAt } from '../../src/compiler/compile.test-kit.ts';
+import { diagnosedMain } from '../../src/compiler/checker/check.test-kit.ts';
 import { hoverCodeAt } from '../written-types.test-kit.ts';
 
 const declarations = [
@@ -38,9 +37,7 @@ describe("an associated type's unreduced use", () => {
       '    case _: Bool',
       'fn f<T>(b: Bad<T>) -> Int: b.y',
     ].join('\n');
-    const messages = diagnosedAt(stdProgramOf({ main }), 'main').diagnostics.map(
-      (diagnostic) => diagnostic.message,
-    );
+    const messages = diagnosedMain(main).diagnostics.map((diagnostic) => diagnostic.message);
     expect(messages).toEqual(['Expected Int, found Bad<T>.Data.']);
   });
 });

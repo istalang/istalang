@@ -150,3 +150,13 @@ tags: [decisions, autopilot]
   independently.
 - Alternatives: one phase (would serialize two independent measurements); waiting for P8a–c
   (they don't touch these surfaces).
+
+## P9a also cuts quick's two long poles
+
+- Question: P9a found quick already runs `isolate: false`; its wall time (180 s) is held by
+  `compile.test.ts` (104 s) and `accepted-aliases.test.ts` (78 s), not loading. Widen P9a?
+- Decided: yes; P9a cuts both poles at their cause (batching or per-chapter sampling), plan text
+  amended.
+- Why: the human asked for faster tests; module reuse alone can't move quick's wall clock.
+- Alternatives: drop the quick criterion (leaves the biggest quick cost); split them into more
+  files (more wall parallelism, same CPU).

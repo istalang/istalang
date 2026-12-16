@@ -11,7 +11,7 @@ import { checkedApart, parameterTypesOf } from '../../../check.test-kit.ts';
 import { differenceOf, isTestable, meetOf, meetOfAll, unionOf } from '../../algebra/index.ts';
 import { laidOutElementsOf } from '../../algebra/layout.ts';
 import { universe } from '../../algebra/universe.test-kit.ts';
-import { typeKeys } from '../../identity/type-keys.ts';
+import { typeKeys } from '../../identity/type-keys/index.ts';
 import { typeText } from '../../text/type-text.ts';
 import { membersOf, type Type } from '../../type/index.ts';
 import { literalType } from '../../type/literals.ts';

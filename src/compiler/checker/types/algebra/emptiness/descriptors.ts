@@ -1,7 +1,8 @@
 /**
  * Each type's descriptor (proposal 21, Rule 1): the type as a union of clauses, each the values of
  * every positive atom that are of none of its negative types. Derived from the type's normal form,
- * never stored in it, memoized per type object, as type keys are (../../identity/type-keys.ts).
+ * never stored in it, memoized per type object, as type keys are
+ * (../../identity/type-keys/index.ts).
  *
  * - An atom is a type no question splits further: a primitive or a literal (`Bool` reads as `true |
  *   false`), a tuple, an anonymous struct, a nominal type, a function type, an `any` type, a type

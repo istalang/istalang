@@ -8,6 +8,7 @@
 import { join } from 'node:path';
 import { diagnose } from '../../compiler/compile.ts';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
+import { codesIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import type { CopyPath } from '../../foundation/language/names/package-paths.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
@@ -117,7 +118,7 @@ export function diagnosticsOf(
 }
 
 export function projectCodesOf(root: string): readonly number[] {
-  return [...diagnosticsOf(root).values()].flat().map(({ code }) => code);
+  return codesIn([...diagnosticsOf(root).values()].flat());
 }
 
 export function messagesOf(root: string): readonly string[] {
