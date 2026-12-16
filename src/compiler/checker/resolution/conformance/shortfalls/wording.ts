@@ -8,7 +8,7 @@
 import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
-import { noJsonFormText } from '../../../surface/declared/json-form.ts';
+import { noJsonFormText } from '../../../surface/declared/json-formless.ts';
 import {
   alternativeText,
   type ConditionSpelling,

@@ -9,9 +9,7 @@
  *   type or a union of literals its literal, as its base writes it, read back by each base's codec
  *   in turn: a literal's JSON says which it is. A difference crosses as its left side, and reading
  *   one refuses a value its right side holds (proposal 21, Rule 6).
- * - A union crosses only as `T | None`, through the json module's codecs of `T?`, or as literals:
- *   which member a value of any other union is would need a tag of its own, and how codecs read an
- *   untagged member is left open until codecs move into the language (§21).
+ * - A union crosses only as `T | None` or as literals (union-forms.ts).
  * - What a struct, an enum or a tuple holds crosses through its own codecs, which are coherent
  *   witnesses (§8.4), so a derived codec is the same wherever its type is used; so do a host
  *   value's type arguments, whose values its host's JSON holds, so a `Box<fn() -> Int>` crosses no
@@ -69,7 +67,6 @@ import {
   variantTagKey,
 } from '../../surface/declared/json-form.ts';
 import { admitsNone } from '../../types/algebra/index.ts';
-import { sameNormalForm } from '../../types/identity/identity.ts';
 import { unaliased } from '../../types/parts/spellings.ts';
 import { isTethered } from '../../types/properties/handles.ts';
 import { typeText } from '../../types/text/type-text.ts';
@@ -78,16 +75,10 @@ import { budgetReadingOf, mustHold } from '../../types/type/answers.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
 import type { JsonFormless, TraitLack } from '../../types/type/conditions/shortfalls.ts';
 import { declaresDefault } from '../../types/type/fields/field-defaults.ts';
-import type {
-  FieldMember,
-  LiteralType,
-  NominalType,
-  StructValueType,
-  Type,
-  UnionType,
-} from '../../types/type/index.ts';
+import type { FieldMember, NominalType, StructValueType, Type } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/literals.ts';
 import { mappedPartsOf, type Part, partMissing, partsOf } from './codec-parts.ts';
+import { literalsForm, tellsMembersApart } from './union-forms.ts';
 
 /** The two questions the unit asks of field annotations. */
 interface FieldAnnotations {
@@ -205,6 +196,8 @@ export class JsonForms implements JsonCodecs {
     return witnessCallAt(witnessesFor(site, type, traitBound), 0);
   }
 
+  readonly tellsMembersApart = tellsMembersApart;
+
   crossesAsText(type: Type): boolean {
     const read = this.codecOf(type, 'read');
     if (read?.kind !== 'function') {
@@ -240,7 +233,7 @@ export class JsonForms implements JsonCodecs {
       type,
       groups: [{ base: baseOf(type), literals: [type] }],
     }),
-    // Only an optional or a union of literals has a codec (§17.4).
+    // Only an optional or a union of literals has a codec (§17.4, union-forms.ts).
     union: (_, type) => literalsForm(type) ?? noForm('union'),
     // A value of a meet has both types: it takes the form of the side that has one.
     meet: (_, type) => {
@@ -386,23 +379,4 @@ export class JsonForms implements JsonCodecs {
     const candidates = checker.languageFunctions('json', name).map(directFunction);
     return callWithTypes(checker, candidates, typeArguments, site);
   }
-}
-
-/** The form of `union` when its members are literals, grouped by base; undefined otherwise. */
-function literalsForm(union: UnionType): DerivedForm | undefined {
-  const literals = union.members.filter((member) => member.kind === 'literal');
-  if (literals.length < union.members.length) {
-    return undefined;
-  }
-  const groups: { base: Type; literals: LiteralType[] }[] = [];
-  for (const literal of literals) {
-    const base = baseOf(literal);
-    const group = groups.find((each) => sameNormalForm(each.base, base));
-    if (group === undefined) {
-      groups.push({ base, literals: [literal] });
-    } else {
-      group.literals.push(literal);
-    }
-  }
-  return { kind: 'literals', type: union, groups };
 }

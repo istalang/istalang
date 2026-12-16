@@ -17,8 +17,7 @@ import { startLive } from '../runtime/program.ts';
 import { Refusal } from '../runtime/refusal.ts';
 import { compiledInProcess } from '../runtime/run/compiled/in-process.ts';
 import { stdNatives } from '../stdlib/natives.ts';
-import { admitted } from './json-schema-arbitrary.test-kit.ts';
-import { validator } from './program-interface.test-kit.ts';
+import { admitted, validator } from './json-schema-arbitrary.test-kit.ts';
 import { programInterface } from './program-interface.ts';
 
 /**
