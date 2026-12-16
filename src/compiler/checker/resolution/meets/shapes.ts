@@ -70,7 +70,7 @@ export function shapeJudged(
   entry: EntryJudge,
 ): Judged {
   if (subject.kind === 'error') {
-    bindToError(matching, [], entryConditionsOf(written));
+    bindToError(matching, { conditions: entryConditionsOf(written) });
     return yesAnswer;
   }
   const { checker } = matching.asking;

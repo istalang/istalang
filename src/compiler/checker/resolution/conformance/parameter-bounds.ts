@@ -7,9 +7,9 @@
  * - A mark parameter's argument first: a mark holds one kind at most (proposal 23, Rule 3), so one
  *   holding both, written or inferred, is refused here, every instantiation judged as one. Then
  *   its member union, its shape and its traits, whose witnesses an instantiation calls. The first
- *   unmet ends it, so an argument is reported once; one built of the error type, never: its error
- *   was reported where it was made, and the judge makes one thing of it (../meets/index.ts
- *   `Unbound`).
+ *   unmet ends it, so an argument is reported once; one falling short at a type built of the error
+ *   type, never: its error was reported where it was made, and the judge makes one thing of it
+ *   (../meets/index.ts `Unbound`).
  * - The goals are the asker's (`ArgumentGoals`): the program's root goals, or a witness search's,
  *   which also says what an unmet bound with no witness fails as. A witness search's probe of its
  *   candidates' bounds asks its own (conformance.ts `candidateBoundGoals`).
@@ -31,13 +31,13 @@ import { openTypeBoundOf } from '../../types/conditions/reading/open-bounds.ts';
 import { reportNotOneMember } from '../../types/fitting/member-arguments.ts';
 import { holdsBothKinds, isMarkParameter } from '../../types/marks/marks.ts';
 import { type Substitution, traitBoundOn } from '../../types/parts/substitution.ts';
-import { mentionsError } from '../../types/parts/type-parts.ts';
 import { conditionText } from '../../types/text/condition-text.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { budgetReadingOf, mustHold } from '../../types/type/answers.ts';
 import type { Condition } from '../../types/type/conditions/conditions.ts';
 import type { Type } from '../../types/type/index.ts';
 import { meets } from '../meets/index.ts';
+import { fallsShortAtError } from './shortfalls/standing.ts';
 import { shortfallText, shortfallWording } from './shortfalls/wording.ts';
 import type { ArgumentGoals } from './witnesses/root-goals.ts';
 import { endlessIn } from './witnesses/witness-outcomes.ts';
@@ -83,13 +83,14 @@ export function argumentWitnesses(
   if (met.kind === 'yes') {
     return met.witnesses;
   }
-  // An argument built of the error type was reported where that type was made, and its unmet bound
-  // is one more diagnostic about it, spelling the error `?`: it fails unreported, whatever else it
-  // misses (`Pair<Nope, String>` for `Pair<_, Int>`).
-  if (mentionsError(argument)) {
+  const shortfall = met.shortfall ?? unreachable('A bound names no variable.');
+  // An argument falling short at a type built of the error type, itself or a part of it as a
+  // declared struct's field, falls short as that error made it, reported where it was made: one
+  // more diagnostic would spell the error `?`, so it fails unreported (`Pair<Nope, String>` for
+  // `Pair<_, Int>`, a field `tag: Nope` for `{ tag: _ }`).
+  if (fallsShortAtError(argument, shortfall)) {
     return 'failed';
   }
-  const shortfall = met.shortfall ?? unreachable('A bound names no variable.');
   switch (shortfall.kind) {
     case 'notOneMember':
       reportNotOneMember(site, parameter, argument, shortfall.union);

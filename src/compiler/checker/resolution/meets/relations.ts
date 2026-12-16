@@ -45,7 +45,7 @@ export function relatesExactly(matching: Matching, pattern: Type, subject: Type)
 /** Whether `type` is exactly `pattern`, both written through no alias (the banner). */
 function exactly(matching: Matching, pattern: Type, type: Type): Answer {
   if (type.kind === 'error' || pattern.kind === 'error') {
-    bindToError(matching, [pattern]);
+    bindToError(matching, { patterns: [pattern] });
     return yesAnswer;
   }
   if (isKnown(pattern) && isKnown(type)) {

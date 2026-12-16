@@ -1,6 +1,7 @@
 # a field whose type names nothing meets a shape entry binding a variable, which stands for the
 # error there: the name is reported once, and the case reduces to the error type, which takes any
-# value (§4.6, §8.5)
+# value; a bound the field falls short of asks nothing more of a call passing the struct (§4.6,
+# §8.1, §8.5)
 
 struct Tagged { tag: Nope }
 #~^ 4000 `Nope`
@@ -18,3 +19,11 @@ type NestedBinds<T> = match T:
   case _: String
 
 const nestedBound: NestedBinds<Nested> = 1
+
+fn tagged<T: { tag: _ }>(t: T) -> Int: 0
+
+fn taggedCall(t: Tagged) -> Int: tagged(t)
+
+fn nested<T: { inner: { tag: _ } }>(t: T) -> Int: 0
+
+fn nestedCall(n: Nested) -> Int: nested(n)
