@@ -47,3 +47,7 @@ fn use(t: Table<Balance>) -> Int: t.eq("persn", "u1")
 # an argument outside the union says when the keys are not known yet
 fn use2<R: { [_]: Encodable }>(t: Table<R>) -> Int: t.eq("person", 1)
 #~^ 5131 `"person"`
+
+# are filled by a variable its own bound keeps among the members, judged once it settles
+live async fn lengthLater(s: String) -> Int: s.length()
+live async fn caught() -> Int: await op_call(try { await lengthLater("") }, fn(): catch fn e: 0)
