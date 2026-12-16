@@ -95,7 +95,10 @@ describe('ista fmt over the corpus', () => {
     expect(formatted.badSyntax).toBe(badSyntax.text);
   });
 
-  it('leaves what the modules it runs no program of report as it was', () => {
+  // Diagnosing every module of the tree is long-limit work, as the `beforeAll` is.
+  it('leaves what the modules it runs no program of report as it was', {
+    timeout: slowTestTimeout,
+  }, () => {
     expect(problemsFormattingKeeps(formatted.project)).toEqual(problemsFormattingKeeps(original));
   });
 });
