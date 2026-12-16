@@ -52,6 +52,24 @@ fn nested() -> Array<Caller?>:
     [who(), inner()]
   outer()
 
+fn readsDirectly(_: Int) -> Caller?: __caller
+
+fn throughNative() -> Array<Caller?>: [1].map(readsDirectly)
+
+fn namedInside() -> Array<Caller?>:
+  const lambda = fn() -> Caller?: __caller
+  fn local() -> Caller?: __caller
+  [__caller, lambda(), local()]
+
+fn namedInsideIsOneKey() -> Bool: namedInside() == [who(), who(), who()] and who() != none
+
+fn alikeHolding() -> Array<Caller?>:
+  const one = fn(_: Int) -> Caller?: (fn() -> Caller?: who())()
+  #~^ 5190 `who()`
+  const two = fn(_: Int) -> Caller?: (fn() -> Caller?: who())()
+  #~^ 5190 `who()`
+  [one(1), two(1)]
+
 fn handedOn() -> Caller?: who(__caller: __caller)
 fn handing() -> Bool: handedOn() == who()
 
@@ -83,6 +101,9 @@ fn tests() -> Array<Test>: [
   test("lambdas are told apart by type, else by code", fn(): assert(distinct(lambdas())))
   test("lambdas alike in type and code pass nothing", fn(): assertEq(alike(), [none, none]))
   test("a lambda inside another is keyed from it", fn(): assert(distinct(nested())))
+  test("a closure a native calls passes nothing", fn(): assertEq(throughNative(), [none]))
+  test("naming it in a lambda or a local function reads its function's", fn(): assert(namedInsideIsOneKey()))
+  test("a lambda inside lambdas alike has no key either", fn(): assertEq(alikeHolding(), [none, none]))
   test("a name hands a function's own caller on", fn(): assert(handing()))
   test("a caller's key survives awaits and commits", async fn(): assert(await restored()))
   test("it survives the instance restored at every await", async fn():

@@ -86,9 +86,9 @@ export interface FunctionCallToEmit {
   readonly arguments: readonly (Register | Argument)[];
   /**
    * The key, spelled, of the function the call is written in, which a callee's `__caller` takes
-   * where the call leaves it out (§6.1); none for a call no keyed function writes.
+   * where the call leaves it out (§6.1), asked only then; none for a call no keyed function writes.
    */
-  readonly caller?: string | undefined;
+  readonly caller?: (() => string | undefined) | undefined;
 }
 
 /**
@@ -247,14 +247,19 @@ function defaultParameter(
   declared: SignatureParameter | undefined,
   made: Register[],
 ): Register | Argument {
-  if (caller === undefined || declared === undefined || !isCallerParameter(declared.node)) {
+  const key = declared !== undefined && isCallerParameter(declared.node) ? caller?.() : undefined;
+  if (key === undefined || declared === undefined) {
     return omitted;
   }
   const { tables } = context;
   const member = context.checker.wellKnownType(wellKnown.caller) ?? unreachable('No `Caller`.');
   const holder = declared.type.kind === 'union' ? declared.type : unreachable('`Caller?` is one.');
-  const key = externValue(tables.types.index(member), spellingDigest(caller));
-  const passed = context.constant(memberConstant(tables, { holder, member }, key), holder, span);
+  const keyValue = externValue(tables.types.index(member), spellingDigest(key));
+  const passed = context.constant(
+    memberConstant(tables, { holder, member }, keyValue),
+    holder,
+    span,
+  );
   made.push(passed);
   return passed;
 }

@@ -20,8 +20,10 @@ import type {
 } from '../../syntax/declarations/type-declarations.ts';
 import { targetNames } from '../../syntax/patterns/readings.ts';
 import type { VariableDeclaration } from '../../syntax/statements/index.ts';
-import type { NominalDeclaration } from '../types/type/index.ts';
-import { type Trait, traitNameOf } from '../types/type/traits/trait.ts';
+import type { IdentitySpelling } from '../types/identity/type-keys/structure.ts';
+import type { MappedType, MatchType } from '../types/type/computed-types.ts';
+import type { NominalDeclaration, VariableType } from '../types/type/index.ts';
+import { isTrait, type Trait, traitNameOf } from '../types/type/traits/trait.ts';
 
 /**
  * A declaration a compiled program names: a function, a type, a top-level constant, an extern one
@@ -93,4 +95,28 @@ function nameOf(declaration: NamedDeclaration): string {
 export function qualifiedTraitNameOf(checker: DeclarationModules, trait: Trait): string {
   // A converted trait is its fields, the same in every program: no module qualifies it.
   return trait.kind === 'ConvertedTrait' ? traitNameOf(trait) : qualifiedNameOf(checker, trait);
+}
+
+/**
+ * Identities spelled by their declarations' qualified names, as table keys and callers' keys
+ * (§6.1) spell them: a trait's `Self` by its trait, any other type parameter by its name, which a
+ * generic body's every instance spells alike; a type still open (an inference variable, a type
+ * not reduced yet) as `open` spells it, which no concrete type holds.
+ */
+export function qualifiedIdentities(
+  checker: DeclarationModules,
+  open: (type: VariableType | MappedType | MatchType) => string,
+): IdentitySpelling {
+  return {
+    entity: (entity) => qualifiedNameOf(checker, entity.declaration),
+    trait: (trait) => qualifiedTraitNameOf(checker, trait),
+    parameter: ({ declaration }) => {
+      if (isTrait(declaration)) {
+        return `'${qualifiedTraitNameOf(checker, declaration)}`;
+      }
+      return `'${'name' in declaration ? declaration.name.text : declaration.kind}`;
+    },
+    variable: open,
+    unreduced: open,
+  };
 }

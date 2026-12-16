@@ -42,6 +42,7 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { checkHostBoundary, crossesToHost } from '../../rules/boundary/host-boundary.ts';
 import { checkKeylessCalls } from '../../rules/callers/keyless-calls.ts';
 import { checkDisposeDeclaration, isDisposeFunction } from '../../rules/disposal/disposal.ts';
+import { codeBodiesOf } from '../../rules/flow/function-code.ts';
 import {
   checkConstantKinds,
   checkDataKinds,
@@ -115,7 +116,7 @@ function checkFunction(
   checker.defaultsOf(node);
   checker.resultOf(node);
   checker.bodyOf(node);
-  checkKeylessCalls(checker, module, node);
+  checkKeylessCalls(checker, module, codeBodiesOf(checker, node));
   checkStatedTypeParameters(checker, module, node);
   hintTraitsForAny(checker, module, node);
   checkMemberName(checker, module, node);
@@ -140,9 +141,10 @@ function checkFieldDefaults(
   fieldsFunction: FunctionDeclaration | undefined,
 ): void {
   if (fieldsFunction !== undefined) {
+    const module = checker.moduleOf(fieldsFunction);
     checker.parametersOf(fieldsFunction);
-    checker.defaultsOf(fieldsFunction);
-    checkDataKinds(checker, checker.moduleOf(fieldsFunction), fieldsFunction);
+    checkKeylessCalls(checker, module, [checker.defaultsOf(fieldsFunction)]);
+    checkDataKinds(checker, module, fieldsFunction);
   }
 }
 
@@ -292,6 +294,7 @@ const declarationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], voi
   VariableDeclaration: (checker, node, module) => {
     checker.annotations.of(module, node, constantPlace(node));
     checker.constantOf(node);
+    checkKeylessCalls(checker, module, [checker.constantBodyOf(node)]);
     checkConstantKinds(checker, module, node);
   },
 };

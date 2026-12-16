@@ -1,24 +1,27 @@
 /**
  * A call that would pass its caller's key and can't (§6.1): its callee takes `__caller`, which the
  * call leaves out, from a lambda its siblings leave no key (caller-keys.ts), so the callee reads
- * `none`, as through a function value, where its author would expect a key. Warned of at the
- * call, once its function's code and defaults are checked; a call naming `__caller` gives its own.
+ * `none`, as through a function value, where its author would expect a key. Warned of at the call,
+ * once the bodies holding it are checked: a function's code and defaults, a constant's initializer,
+ * a struct's field defaults. A call naming `__caller` gives its own.
+ *
+ * Rejected: warning as a body is diagnosed (wiring/body/body-checker/diagnose.ts). A lambda's key
+ * reads its siblings' types from the body holding them, the very body being finished there.
  */
 
 import type { ModuleId } from '../../../program/module-ids.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import { isCallerParameter } from '../../../syntax/declarations/functions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 
-/** Warns of each call `declaration`'s code and defaults make that leaves out a key it can't pass. */
+/** Warns of each call `bodies`, all of `module`, make that leaves out a key it can't pass. */
 export function checkKeylessCalls(
   checker: CheckerContext,
   module: ModuleId,
-  declaration: FunctionDeclaration,
+  bodies: readonly (CheckedBody | undefined)[],
 ): void {
-  const bodies = [checker.bodyOf(declaration), checker.defaultsOf(declaration)];
   for (const made of bodies.flatMap((body) => body?.madeCalls() ?? [])) {
     const { call, site } = made;
     if (
