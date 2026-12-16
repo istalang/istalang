@@ -26,8 +26,10 @@ Sound, over-approximate. A function only named as a value is not called.
 
 **Invocation sites**: a `call` whose callee is a value; a call of a native extern with a parameter
 whose declared type is a function type (derived from the extern entry's signature, never a list:
-`spawn`, `runtime._isolated`, `_called`, `_jobCalled`, test-only `_bind`'s siblings; `_keyOf<F>` is
-not one).
+`spawn`, `runtime._isolated`, `_called`, `_jobCalled`, test-only `spawnCrashingEveryAwait`; `_keyOf<F>`
+reads its argument and is not one). A native that invokes an argument whose parameter isn't
+function-typed (research names `testing._bind<F>`) breaks the rule: its declaration is fixed so the
+rule holds; the property test catches any missed.
 
 **Address-taken set**: every function the Definition names in a name position, memoized per
 Definition.
