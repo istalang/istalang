@@ -1,0 +1,14 @@
+# An unmarked async head's implicit mark (§9.2) is bounded by the prelude's `Persistence`, whatever
+# the module declares: a module declaring `Persistence` is reported once, for the prelude name it
+# reuses (§13.1), and its unmarked async heads stay generic over their mark.
+
+import * as time from '/std/time'
+
+type Persistence = Int
+#~^ 4008 `Persistence`
+
+async fn pause() -> Int:
+  await time.delay(1ms)
+  1
+
+ista async fn waits() -> Int: await pause()

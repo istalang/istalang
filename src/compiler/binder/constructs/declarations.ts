@@ -318,20 +318,22 @@ function typeParameterScope(
 
 /**
  * `node`'s mark: a written one names a mark where the head stands. An implicit one (§9.2) stands
- * in no scope, since nothing written names it: the head's mark denotes it, and its bound, the
- * prelude's `Persistence`, is named from the module's top level, which no type parameter around
- * it shadows and no declaration there may (a prelude name, binder link/top-level/rules.ts).
+ * in no scope, since nothing written names it: the head's mark denotes it, and its bound is named
+ * from the universe, past every type parameter and the module's own declarations, so it is the
+ * prelude's `Persistence` even where a module wrongly declares one (4008), and nothing cascades.
  */
 function bindMark(binder: LocalBinder, node: FunctionDeclaration, scope: Scope): void {
+  const { mark } = node;
   const implicit = implicitMarkOf(node);
-  if (implicit === undefined || node.mark === undefined) {
-    if (node.mark !== undefined) {
-      binder.walk.type(binder, node.mark, scope);
-    }
+  if (mark === undefined) {
     return;
   }
-  binder.record(node.mark.path[0], typeEntity(binder.module, implicit));
-  bindBinderAhead(binder, implicit, scope.topLevel());
+  if (implicit === undefined) {
+    binder.walk.type(binder, mark, scope);
+    return;
+  }
+  binder.record(mark.path[0], typeEntity(binder.module, implicit));
+  bindBinderAhead(binder, implicit, scope.universe());
 }
 
 function defineTypeParameters(binder: LocalBinder, parameters: TypeParameters, scope: Scope): void {

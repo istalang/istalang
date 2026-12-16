@@ -31,7 +31,7 @@ import { callSubstitution } from '../../surface/calls/witness-closing/index.ts';
 import { unionOf } from '../../types/algebra/index.ts';
 import { isWithin } from '../../types/conditions/implication.ts';
 import { kindOfFunction } from '../../types/marks/function-kinds.ts';
-import { holdsBothKinds } from '../../types/marks/marks.ts';
+import { holdsBothKinds, isMarkParameter } from '../../types/marks/marks.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { kindText } from '../../types/text/kind-text.ts';
@@ -65,10 +65,13 @@ interface ChosenCall {
  * the caller's own constraints, judged as the function its caller's caller chooses for it.
  *
  * A witness of a generic required function is instantiated at the required function's own type
- * parameters, which each call through the requirement inside the callee decides, within the
- * callee's kind, and the call rule judges there. So a witness's kind naming one is judged here as
- * the callee's: `K async fn total<F: Fetches, K in Persistence>` called from ista code chooses a
- * `fetch` generic over its mark, which runs in `total`'s kind.
+ * parameters, which each call through the requirement inside the callee decides. Its mark is one
+ * of them: a call bounds its callee's mark by its caller's (§9.2), so each such call bounds it by
+ * the callee's kind, and the call rule judges it there. So a witness's kind naming the required
+ * function's own mark is judged here as the callee's: `K async fn total<F: Fetches, K in
+ * Persistence>` called from ista code chooses a `fetch` generic over its mark, which runs in
+ * `total`'s kind. Its other type parameters the inner call decides freely, bounded by nothing of
+ * the callee's, so none of them is replaced.
  */
 function callsChosenBy(checker: CheckerContext, call: ResolvedCall): readonly ChosenCall[] {
   const calleeKind = kindOfCall(checker, call);
@@ -82,19 +85,19 @@ function callsChosenBy(checker: CheckerContext, call: ResolvedCall): readonly Ch
     const kind = kindOfCall(checker, each);
     const decidedInside = new Map(
       openKeysIn(kind)
-        .filter((key) => isRequiredFunctionParameter(checker, key))
+        .filter((key) => isRequiredFunctionMark(checker, key))
         .map((key) => [key, calleeKind] as const),
     );
     return [{ call: each, kind: substitute(kind, decidedInside, checker.typeRules) }];
   });
 }
 
-/** Whether `key` is a type parameter of a trait's required function, its own, not its trait's. */
-function isRequiredFunctionParameter(
-  checker: Pick<CheckerContext, 'moduleOf' | 'inputs'>,
+/** Whether `key` is the mark parameter of a trait's required function, its own, not its trait's. */
+function isRequiredFunctionMark(
+  checker: Pick<CheckerContext, 'moduleOf' | 'inputs' | 'typeRules'>,
   key: OpenKey,
 ): boolean {
-  if (key.kind !== 'TypeBinder') {
+  if (key.kind !== 'TypeBinder' || !isMarkParameter(checker, key)) {
     return false;
   }
   const tree = checker.inputs.treeOf(checker.moduleOf(key));
