@@ -14,7 +14,7 @@ import {
   requireValid,
 } from '../definition/definition.ts';
 import type { Definition } from '../definition/tables/index.ts';
-import { isError } from '../foundation/diagnostics/diagnostic.ts';
+import { isError, isProblem } from '../foundation/diagnostics/diagnostic.ts';
 import { memo } from '../foundation/structures/memo/index.ts';
 import { stdProgramOf } from './binder/bind.test-kit.ts';
 import { bindProgram } from './binder/bind.ts';
@@ -140,14 +140,17 @@ export function numberBackwards(program: Program, module: ModuleId): void {
   }
 }
 
-/** Each diagnostic of `program` by module path, positions aside, as formatting a module moves them. */
-export function diagnosticsWithoutPlaces(program: Program) {
-  return [...diagnose(program).values()].flatMap(({ source, diagnostics }) =>
-    diagnostics.map(({ severity, code, message }) => ({
-      path: source.path,
-      severity,
-      code,
-      message,
-    })),
-  );
+/**
+ * What formatting keeps of `program`'s diagnostics: each problem by module path, code and severity,
+ * in one order. Formatting moves positions, reorders imports and respells what messages spell (an
+ * `or` as `|`, an alias by its target, which drops the hint naming it), never what is refused.
+ */
+export function problemsFormattingKeeps(program: Program) {
+  return [...diagnose(program).values()]
+    .flatMap(({ source, diagnostics }) =>
+      diagnostics
+        .filter(isProblem)
+        .map(({ severity, code }) => `${source.path} ${severity} ${code}`),
+    )
+    .toSorted();
 }
