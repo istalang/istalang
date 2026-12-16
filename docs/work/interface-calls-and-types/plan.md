@@ -5,7 +5,7 @@ last_updated: 2026-12-16
 ---
 # interface-calls-and-types
 
-Design: `design.md`. Research: `research/p28-interface.md` (repros in `research/p5`, `p5b`, `p6`, `p28`).
+Design: `design.md`. Research: `research/p28-interface.md`.
 
 **Process.** Two parallel phases, each in its own worktree: they share only the interface format,
 its test and the §17.3 / boundary.md paragraph (ownership below), so neither waits. Each gets a
