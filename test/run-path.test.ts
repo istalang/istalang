@@ -13,7 +13,9 @@
  *   `codesIn` (or the checker kit's `codesOf` over it), never mapping diagnostics by hand;
  * - a corpus sweep check observes a program's run through `observedWith` (../sweep/swept.ts), its
  *   compile's start and Definition or one lowered again; only the formatting check, which compiles
- *   the program's formatted text, a program of its own, observes that one itself.
+ *   the program's formatted text, a program of its own, observes that one itself;
+ * - an editor sweep module opens no language server or workspace: the editor corpus slices open
+ *   one each, shared by every sweep (test/editor-sweeps.test.ts holds which files are sweeps).
  *
  * Which tests may call `startToEnd` stays a review rule: a test reading what only a host shows
  * (its store's commits, a wake, an instance's logs, a Definition run as given) needs it, and no
@@ -127,6 +129,19 @@ const rules: Readonly<Record<string, Rule>> = {
     found: firstOf(/\bcompileTests\(/u),
     banned: ['const compiled = compileTests(program);'],
     reads: isTestCode,
+  },
+  'opens a language server or workspace for the editor sweeps in their slices alone': {
+    allowed: ['src/editor/lsp/editor-corpus.sweep.ts'],
+    found: firstOf(
+      /\b(?:connectedClient|sharedClient|sharedCorpusClient|serveLanguage)\(/u,
+      /\bnew Workspace\(/u,
+    ),
+    banned: [
+      'const client = sharedCorpusClient();',
+      'await connectedClient(corpus.directory)',
+      'const workspace = new Workspace(projectProgramLoader(root));',
+    ],
+    reads: (path) => path.startsWith('src/editor/') && path.endsWith('.sweep.ts'),
   },
   'observes a program in a sweep check through observedWith alone': {
     allowed: ['test/sweep/checks/formatting.ts'],

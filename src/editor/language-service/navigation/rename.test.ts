@@ -112,6 +112,20 @@ describe('renaming', () => {
     expect(refusal('const s: Size =\n  width: 1\n')).toBe(braces);
   });
 
+  it('leaves the field of an anonymous struct type matching the struct by shape alone (§5.2)', () => {
+    // As TypeScript does: the type names no declaration, so `copy` stops fitting once renamed.
+    const declarations = [
+      'struct Settings { retries: Int, region: String, debug: Bool }',
+      'const struct{debug, ...base} = Settings{retries: 2, region: "eu", debug: true}',
+    ];
+    const copy =
+      '\nfn f() -> String:\n  const copy: { region: String, retries: Int } = struct{for k, v in ...base: [k]: v}\n  copy.region\n';
+    const { program, named } = navigable({ main: `${declarations.join('\n')}${copy}` });
+    expect(renamed(program, named('main', 'retries'), 'attempts')).toEqual({
+      main: `${declarations.join('\n').replaceAll('retries', 'attempts')}${copy}`,
+    });
+  });
+
   it('renames the String literals that name a field as its key, and only those (§5.2)', () => {
     const { program, named } = navigable({
       main: [

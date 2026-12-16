@@ -78,11 +78,11 @@ interface DiagnosticsWait {
  * share: a test calls the function returned. Making it gets `timeout`, as a hook's work is its
  * tests'.
  */
-export function sharedClient(
-  connect: () => Promise<TestClient>,
+export function sharedClient<Client extends TestClient>(
+  connect: () => Promise<Client>,
   timeout?: number,
-): () => TestClient {
-  let client: TestClient | undefined;
+): () => Client {
+  let client: Client | undefined;
   beforeAll(async () => {
     client = await connect();
   }, timeout);
