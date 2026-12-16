@@ -117,6 +117,49 @@ const home = Page{title: "Home", view: Away{left: 0}}
   });
 });
 
+describe('a union no codec writes, wherever the walk reaches it', () => {
+  const members = 'struct Home { left: Int }\nstruct Away { left: Int }\nfn other() -> Int: 0\n';
+  const refused =
+    'this part needs a JSON form, which a union has only as an optional or as literals';
+
+  it.each([
+    ['a root', 'const c: Home | Away = Away{left: 1}'],
+    ['an optional of one', 'const c: (Home | Away)? = Away{left: 1}'],
+    ['an array element', 'const c: Array<Home | Away> = [Home{left: 1}]'],
+    ['a map value', 'const c: Map<String, Home | Away> = ["a": Home{left: 1}]'],
+    ['a tuple part', 'const c: (Int, Home | Away) = (1, Home{left: 1})'],
+    ['a literal and a type', 'const c: "a" | Int = 3'],
+    ['an annotation part', 'struct Tag { v: Home | Away }\n@Tag{v: Home{left: 1}}\nconst c = 1'],
+  ])('is refused as %s', async (_, constant) => {
+    const written = await built(
+      { 'main.ista': `${members}${constant}\n` },
+      '--start',
+      'other',
+      '--const',
+      'c',
+    );
+    expect(written).toMatchObject({ code: 1, err: expect.stringContaining(refused) });
+  });
+
+  it('is written when it is literals, with or without an optional', async () => {
+    const written = await built(
+      { 'main.ista': `${members}const c: ("a" | "b")? = "a"\n` },
+      '--start',
+      'other',
+      '--const',
+      'c',
+    );
+    expect(written).toMatchObject({
+      constants: {
+        '/pkg/main.c': {
+          schema: { anyOf: [{ enum: ['a', 'b'] }, { type: 'null' }] },
+          value: 'a',
+        },
+      },
+    });
+  });
+});
+
 describe("a constant's value is its codecs' JSON, to the last digit and tag", () => {
   const files = {
     'main.ista': `import JsonBigInt from '/std/json'
