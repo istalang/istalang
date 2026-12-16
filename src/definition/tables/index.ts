@@ -16,7 +16,7 @@
 
 import { z } from 'zod';
 import { offset } from '../operands.ts';
-import { functionId } from '../table-ids.ts';
+import { functionId, namedFunctionId } from '../table-ids.ts';
 import { value } from '../values/on-disk.ts';
 import { dictionary } from './dictionaries.ts';
 import { functionDefinition } from './functions.ts';
@@ -42,7 +42,7 @@ export const start = z.strictObject({
   key: z.string(),
   function: functionId,
   encode: instanceReference,
-  target: functionId,
+  target: namedFunctionId,
   runs: z.enum(['run', 'context']),
 });
 

@@ -134,12 +134,23 @@ describe('what an interface tells a host', () => {
     });
   });
 
-  it("lists a delegated job's calls under every start its context runs", async () => {
+  it("lists a delegated job's calls under the start delegating it alone", async () => {
     const written = await built({ 'main.ista': delegating }, '--start', 'queue', '--start', 'pure');
     expect(callsOf(written)).toEqual({
       '/pkg/main.queue()': ['/pkg/main.notify(Int)'],
-      '/pkg/main.pure(Int)': ['/pkg/main.notify(Int)'],
+      '/pkg/main.pure(Int)': [],
     });
+  });
+
+  it("lists a capture's disposer under a start letting go of a function value", async () => {
+    const written = await built(
+      { 'main.ista': releasing },
+      '--start',
+      'register',
+      '--start',
+      'clear',
+    );
+    expect(callsOf(written)).toMatchObject({ '/pkg/main.clear()': ['/pkg/main.release(Int)'] });
   });
 
   it("lists the host externs the module holds, with their annotations and types' schemas", async () => {
@@ -444,6 +455,20 @@ fn pure(x: Int) -> Int: x
 ista const handler = new Shared<sendable fn(Int) -> Int>{value: pure}
 ista fn register(): handler->value = submit
 ista fn fire(x: Int) -> Int: handler->value(x)
+`;
+
+/** A start letting go of a function value another start stored, whose capture's disposer calls an extern. */
+const releasing = `extern fn release(x: Int)
+
+shared struct Res { n: Int }
+fn dispose(self: Res): release(self->n)
+
+fn pure(x: Int) -> Int: x
+ista const handler = new Shared<fn(Int) -> Int>{value: pure}
+ista fn register():
+  const r = new Res{n: 1}
+  handler->value = fn(x: Int) -> Int: x + r->n
+ista fn clear(): handler->value = pure
 `;
 
 /** A start delegating a job that calls a host's extern, and one beside it delegating none. */

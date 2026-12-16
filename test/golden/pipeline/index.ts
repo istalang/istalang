@@ -129,17 +129,17 @@ export function recording(externs: HostExterns): RecordingHost {
 }
 
 /**
- * `table`'s functions, each noting its key in `invoked` as it is called, carrying what its function
+ * `table`'s functions, each noting its key in `noted` as it is called, carrying what its function
  * carries: a native's declared cost.
  */
 function notingCalls<Called extends (...given: never[]) => unknown>(
   table: Readonly<Record<string, Called>>,
-  invoked: Set<string>,
+  noted: Set<string>,
 ): Record<string, Called> {
   return Object.fromEntries(
     Object.entries(table).map(([key, called]) => {
       const noting = ((...given: Parameters<Called>) => {
-        invoked.add(key);
+        noted.add(key);
         return called(...given);
       }) as Called;
       return [key, Object.assign(noting, called)];
@@ -177,7 +177,7 @@ export interface Observing {
   readonly readBack?: ReadBack;
   readonly holderTestMode?: HolderTestMode;
   /** Where the key of every extern the run calls is noted, a std native's or a host's. */
-  readonly invoked?: Set<string>;
+  readonly externsCalled?: Set<string>;
 }
 
 /** A way a program runs: how it starts beside its start's key, and how the run is observed. */
@@ -233,10 +233,10 @@ async function shownByRun(
   definition: Definition,
   host: RecordingHost = recording({}),
   start: Start = {},
-  { readBack, holderTestMode, invoked }: Observing = {},
+  { readBack, holderTestMode, externsCalled }: Observing = {},
 ): Promise<Observation> {
   const binding = {
-    natives: invoked === undefined ? stdNatives : notingCalls(stdNatives, invoked),
+    natives: externsCalled === undefined ? stdNatives : notingCalls(stdNatives, externsCalled),
     clock: new ManualClock(),
     seed: new Uint8Array(32),
     ...(holderTestMode === undefined ? {} : { holderTestMode }),
@@ -244,7 +244,8 @@ async function shownByRun(
   const world = worldProgramOf(definition);
   const { code } = world;
   const live = readBack === undefined ? { code } : { code, readBack: () => readBack(definition) };
-  const externs = invoked === undefined ? host.externs : notingCalls(host.externs, invoked);
+  const externs =
+    externsCalled === undefined ? host.externs : notingCalls(host.externs, externsCalled);
   const { end, logs } = await startLive(world, binding, { ...start, externs }, live);
   const shown = { logs: logs.map(logLine), hostCalls: host.calls };
   switch (end.kind) {

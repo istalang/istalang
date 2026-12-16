@@ -7,12 +7,12 @@
  *
  * - An extern is listed when the optimized Definition holds it (`held`, which describing read off
  *   the same Definition), which is when some start reaches it; a start's calls are the host externs
- *   a run of it may call, at any depth (definition/analysis/calls.ts).
+ *   a run of it may call, at any depth (definition/analysis/reach/calls.ts).
  * - A hole is filled by its leaf, which the run wrote in the order the leaves were given.
  * - An object's keys need no sorting here: the format's codec writes every object canonically.
  */
 
-import { calledHostExterns } from '../../../../../definition/analysis/calls.ts';
+import { calledHostExterns } from '../../../../../definition/analysis/reach/calls.ts';
 import { decodeJson } from '../../../../../definition/formats/codec.ts';
 import type {
   InterfaceAnnotation,
@@ -79,6 +79,15 @@ export function assembledInterface(
       ),
     },
   };
+}
+
+/** The keys of the host's externs `definition` holds. */
+export function heldHostExterns(definition: Definition): ReadonlySet<string> {
+  return new Set(
+    definition.functions.flatMap((entry) =>
+      entry.kind === 'extern' && entry.host !== undefined ? [entry.key] : [],
+    ),
+  );
 }
 
 /** `json` with each leaf's hole filled by what its codec wrote. */

@@ -141,4 +141,4 @@ export type InterfaceStart = z.output<typeof start>;
 export type InterfaceExtern = z.output<typeof extern>;
 export type InterfaceAnnotation = z.output<typeof annotation>;
 
-export const interfaceFormat = defineFormat('istalang-interface', 2, programInterface);
+export const interfaceFormat = defineFormat('istalang-interface', 1, programInterface);

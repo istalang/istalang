@@ -46,7 +46,7 @@
     "contract": [
       // What a Definition's starts may call: a reading of the Definition, as its validation and
       // analysis are, which the build's interface and the corpus sweep read.
-      "src/definition/analysis/calls.ts",
+      "src/definition/analysis/reach/calls.ts",
       // Beneath every layer: the language's vocabulary, generic structures and source text.
       "src/foundation/language/**",
       "src/foundation/structures/**",
