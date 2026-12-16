@@ -106,3 +106,29 @@ tags: [decisions, autopilot]
 - **Why:** withholding those names is a product change to completion, outside a test-coverage task, and of unclear value.
 - **Alternatives:** (b) change completion to withhold them; (c) leave the debt open as a todo.
 - **Shows in:** P7's diff (editor sweeps, scenario tests).
+
+## Merge review "changes": all findings taken, in three parallel phases
+- **Question:** the merge review asked for changes:
+  - **3 must-fix:**
+    - the checker has two contradicting error policies;
+    - the combination engine has two value vocabularies;
+    - quick-vs-slow budgets live in four homes.
+  - **5 filed debts:**
+    - 7 codes readers;
+    - snippet paths outside `batchOf`;
+    - equivalence properties outside the engine;
+    - sweep-check repetition;
+    - run-name building.
+  - **A correctness question:** `spelledKey` may cost quadratic time on deep types.
+  - **Nits:** over-cap files, a mode opt-out hiding a mark mismatch.
+
+  Take them all, or ship with debts?
+- **Decided:** take every finding, since every debt is paid before the task is done. Each goes to one of three parallel phases by concern: **P8a** checker, **P8b** combination engine, **P8c** test paths. The merge review then rechecks.
+- **Why:**
+  - the error policy is a latent false accept;
+  - the engine vocabularies double every future kind;
+  - you asked for maximal coverage that stays maintainable.
+
+  The phases share no files.
+- **Alternatives:** fix must-fix only and leave the rest as todo items; run one serial fix phase.
+- **Shows in:** `plan.md § P8a–c`, `debts.md`.

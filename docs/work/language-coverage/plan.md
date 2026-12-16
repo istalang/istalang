@@ -306,3 +306,44 @@ Acceptance:
 - The `unmetTrait` wording has a test that failed before its fix (conformance markers state codes, not messages).
 - No editor sweep lists an exclusion that copies a service rule; each still passes on the sample.
 - Each listed debt is ticked; every test that passed before still passes.
+
+## P8a · Checker policy after review
+
+The merge review's checker findings (`debts.md`, owner P8a): one policy for an argument or subject
+built of the error type, owned in one place, with its invariant enforced or carried as a variant;
+`spelledKey`'s cost measured on a deep non-repeating type and kept linear; the three over-cap files
+this branch grew are split first (structural commit, then the fix).
+
+Acceptance:
+
+- One home decides what an error-built type means to a bound or type-condition question; no comment
+  describes a rejected policy that is live elsewhere.
+- A test builds a deep non-repeating type and bounds `spelledKey`'s work; the repeated-alias case
+  stays linear.
+- No file over 400 lines is changed; every test that passed before still passes.
+
+## P8b · Combination engine, one vocabulary
+
+The merge review's engine findings (owner P8b): one value shape for kinds, cases and equivalence
+members; one budget table per generation kind, with `sampleOf` as the only sampler; one way to name
+a run; `generated.ts` and `dense.ts` wrap `main` one way; in-memory draws run through `batchOf` (or
+design §7 states the exception); the fast-check commute properties outside the engine move into
+`combinations/equivalences/`.
+
+Acceptance:
+
+- No converter between two engine value shapes remains, and `tier === 'quick'` is written once.
+- Quick combination tests stay within their current wall time; slow keeps the full space.
+- Each listed debt is ticked; every test that passed before still passes.
+
+## P8c · Test paths, one way each
+
+The merge review's test-path findings (owner P8c): one codes reader; the remaining snippet compile
+and run paths fold into `batchOf` or the main-runs kit; the sweep checks share one compile-and-observe
+unit and one file-naming wrapper; a mode-dependent `failing` mark is fixed at its cause, not opted
+out; a suite carries `failing(` alone, never with `#@ known-bug`.
+
+Acceptance:
+
+- `tsm` finds one codes reader; `run-path.test.ts` (or a rule beside it) catches each folded path.
+- Each listed debt is ticked; every test that passed before still passes.
