@@ -66,14 +66,12 @@ interface Share {
   readonly setsOneIn: number;
   /** Of each grid, the rows covering every combination of this many dimensions' values. */
   readonly gridStrength: number;
-  /** The dense programs drawn (dense.sweep.test.ts); quick, whose tests are slices, draws none. */
-  readonly denseDraws: number;
 }
 
 /** Each tier's share (the banner): quick's samples keep about 60 context runs and ¼ of the sets. */
 export const shares = {
-  quick: { contextsOneIn: 11, setsOneIn: 4, gridStrength: 2, denseDraws: 0 },
-  slow: { contextsOneIn: 1, setsOneIn: 1, gridStrength: 3, denseDraws: 60 },
+  quick: { contextsOneIn: 11, setsOneIn: 4, gridStrength: 2 },
+  slow: { contextsOneIn: 1, setsOneIn: 1, gridStrength: 3 },
 } satisfies Record<Tier, Share>;
 
 /** Every generation, at `tier`'s share, its runs and checks a filed bug makes show otherwise marked. */

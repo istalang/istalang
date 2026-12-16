@@ -25,7 +25,9 @@ import { longTestTimeout } from '../../timeouts.ts';
 import { batchOf } from '../harness/batch.ts';
 import { densePrograms } from './dense.ts';
 import { sampleSeed } from './generated.ts';
-import { shares } from './generators.ts';
+
+/** The programs drawn: a space's size, which a tier's share (generators.ts) doesn't scale. */
+const draws = 60;
 
 /** The key a draw's program is loaded under, a batch of its own. */
 const drawn = 'dense';
@@ -47,6 +49,6 @@ it('checks and compiles every dense program, which runs as value semantics says 
         expect(await batch.observe(drawn, way)).toEqual(shown);
       }
     }),
-    { numRuns: shares.slow.denseDraws, seed: sampleSeed },
+    { numRuns: draws, seed: sampleSeed },
   );
 });

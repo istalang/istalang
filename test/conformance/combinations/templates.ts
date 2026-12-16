@@ -13,7 +13,7 @@
  *   `none` it can't tell from its own.
  * - Every value of the engine is `Typed`: a case adds its expression and outcome, a kind
  *   (holding.ts) how it is made and read back, and an equivalence set (equivalences.ts) is a case
- *   spelled several ways, each member run as a case with no context holding it (`runOf`).
+ *   spelled several ways, each member a case its set holds as written (`asWritten`).
  */
 
 import { type GeneratedRun, type Mark, type RunBody, runName } from './generated.ts';
@@ -59,25 +59,29 @@ export function contextRuns(
   contexts: readonly Context[],
 ): readonly GeneratedRun[] {
   return contexts.flatMap((context) =>
-    cases.filter((each) => context.fits?.(each) ?? true).map((each) => runOf(each, context)),
+    cases
+      .filter((each) => context.fits?.(each) ?? true)
+      .map((each): GeneratedRun => {
+        const { body, declarations = [], modules = {} } = context.holding(each);
+        return {
+          name: runName(context.name, each.name),
+          declarations: [
+            ...(each.declarations ?? []),
+            ...(context.declarations ?? []),
+            ...declarations,
+          ],
+          modules: { ...context.modules, ...modules },
+          body,
+          type: each.type,
+          mark: context.mark ?? 'ista',
+          persisted: context.persisted ?? false,
+          expected: { outcome: each.outcome },
+        };
+      }),
   );
 }
 
-/** The run of `each` held by `context`, or alone, its value the body, where no context holds it. */
-export function runOf(each: Case, context?: Context): GeneratedRun {
-  const {
-    body,
-    declarations = [],
-    modules = {},
-  } = context?.holding(each) ?? { body: [each.value] };
-  return {
-    name: context === undefined ? each.name : runName(context.name, each.name),
-    declarations: [...(each.declarations ?? []), ...(context?.declarations ?? []), ...declarations],
-    modules: { ...context?.modules, ...modules },
-    body,
-    type: each.type,
-    mark: context?.mark ?? 'ista',
-    persisted: context?.persisted ?? false,
-    expected: { outcome: each.outcome },
-  };
+/** The context named `name` holding a case as it is, its value the body: an equivalence set's. */
+export function asWritten(name: string): Context {
+  return { name, holding: ({ value }) => ({ body: [value] }) };
 }

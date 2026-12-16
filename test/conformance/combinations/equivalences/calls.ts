@@ -159,14 +159,18 @@ export const runSets: readonly RunEquivalence[] = [
       'fn laterDifference(x: Int, y: Int) -> Int: x - y',
       'fn keptCall(esc f: fn() -> Int) -> fn() -> Int: f',
     ],
-    members: {
-      short:
-        '({ let a = 4; const f = keptCall laterSum(a, 3); a = a + 1; f() }, { let a = 4; const f = keptCall laterDifference(a, 3); a = a + 1; f() })',
-      block:
-        '({ let a = 4; const f = keptCall { laterSum(a, 3) }; a = a + 1; f() }, { let a = 4; const f = keptCall { laterDifference(a, 3) }; a = a + 1; f() })',
-      argument:
-        '({ let a = 4; const f = keptCall(fn(): laterSum(a, 3)); a = a + 1; f() }, { let a = 4; const f = keptCall(fn(): laterDifference(a, 3)); a = a + 1; f() })',
-    },
+    members: Object.fromEntries(
+      Object.entries({
+        short: (call: string) => `keptCall ${call}`,
+        block: (call: string) => `keptCall { ${call} }`,
+        argument: (call: string) => `keptCall(fn(): ${call})`,
+      }).map(([form, kept]) => [
+        form,
+        `(${['laterSum', 'laterDifference']
+          .map((callee) => `{ let a = 4; const f = ${kept(`${callee}(a, 3)`)}; a = a + 1; f() }`)
+          .join(', ')})`,
+      ]),
+    ),
   },
   {
     // A local `fn` declaration is a lambda bound to a `const` at that point, captures included
