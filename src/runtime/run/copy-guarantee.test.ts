@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { valueSemanticsWays } from '../../../test/golden/pipeline/index.ts';
-import { programGives, runtimeImport } from '../../../test/main-runs.test-kit.ts';
+import { programEnding, runtimeImport } from '../../../test/main-runs.test-kit.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import { errorCodesOf } from '../../compiler/checker/check.test-kit.ts';
 
@@ -47,8 +47,8 @@ async function fares(body: string) {
   if (errors.length > 0) {
     return { rejected: errors };
   }
-  const gives = await programGives(text, {}, valueSemanticsWays.counted);
-  return { ended: typeof gives === 'number' ? 'finished' : JSON.stringify(gives) };
+  const ending = await programEnding(text, {}, valueSemanticsWays.counted);
+  return { ended: 'outcome' in ending ? 'finished' : JSON.stringify(ending) };
 }
 
 const programs: Readonly<Record<string, string>> = {

@@ -4,8 +4,8 @@
  * runs a snippet, through the batched primitive (conformance/harness/batch.ts), so a snippet runs
  * on the goldens' run path, its manual clock and seed, as every conformance case does.
  *
- * A run that doesn't finish gives its ending as the goldens show it (`{ panic, frame }`,
- * `{ unsettled }`), so a test asserts on one shape whichever way a program ended.
+ * A run's value is its outcome; a test of how a run ends reads its ending as the goldens show it
+ * (`{ outcome }`, `{ panic, frame }`, `{ unsettled }`).
  */
 
 import { blockUnder } from '../src/compiler/parser/parse.test-kit.ts';
@@ -79,17 +79,29 @@ export function definitionOf(
   return batchFor(main, others).compiled(mainKey).definition;
 }
 
+/** How the program `main`, `others` beside it, ended run `way`, as the goldens show it. */
+export async function programEnding(
+  main: string,
+  others: Readonly<Record<string, string>> = {},
+  way?: RunWay,
+): Promise<Ending> {
+  return (await batchFor(main, others).observe(mainKey, way)).ending;
+}
+
 /**
- * What the program `main` gives, `others` beside it, run `way`: its outcome read from JSON, or its
- * ending when it doesn't finish.
+ * What the program `main` gives, `others` beside it, run `way`: its outcome read from JSON; throws,
+ * showing how it ended, when it doesn't finish.
  */
 export async function programGives(
   main: string,
   others: Readonly<Record<string, string>> = {},
   way?: RunWay,
 ): Promise<unknown> {
-  const { ending } = await batchFor(main, others).observe(mainKey, way);
-  return outcomeOf(ending);
+  const ending = await programEnding(main, others, way);
+  if (!('outcome' in ending)) {
+    throw new Error(`The program didn't finish: ${JSON.stringify(ending)}`);
+  }
+  return decodeJson(ending.outcome);
 }
 
 /** What a program whose ista `_main` gives `result` gives (`programRunning`). */
@@ -99,9 +111,4 @@ export async function mainGives(
   ...declarations: string[]
 ): Promise<unknown> {
   return await programGives(programRunning(result, body, ...declarations));
-}
-
-/** `ending`'s outcome read from JSON, or `ending` itself when the run didn't finish. */
-function outcomeOf(ending: Ending): unknown {
-  return 'outcome' in ending ? decodeJson(ending.outcome) : ending;
 }
