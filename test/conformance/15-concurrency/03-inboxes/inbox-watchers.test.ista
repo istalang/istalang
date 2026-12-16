@@ -23,9 +23,8 @@ ista async fn watch<T>(inbox: WeakRef<Inbox<T>>, log: Shared<Array<String>>, tol
   log->value.push(told)
 
 ista async fn everyWatcherTold() -> (Array<String>, Array<String>):
-  const empty: Array<String> = []
-  const log = new Shared{value: empty}
-  let before = empty
+  const log = new Shared<Array<String>>{value: []}
+  let before: Array<String> = []
   const (a, b, c) = {
     const box = Inbox.create<Int>()
     const weak = WeakRef(box)
@@ -43,8 +42,7 @@ shared struct Token { log: Shared<Array<String>> }
 ista fn dispose(self: Token): self->log->value.push("message deleted")
 
 ista async fn deletedBeforeSignals() -> Array<String>:
-  const empty: Array<String> = []
-  const log = new Shared{value: empty}
+  const log = new Shared<Array<String>>{value: []}
   const (a, b) = {
     const box = Inbox.create<Token>()
     box.send(new Token{log: log})
