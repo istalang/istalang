@@ -79,7 +79,7 @@ A host starts a function with a body, by-value parameters, `Decodable` arguments
   - else each parameter's written default (`<T = Int>`);
   - else, for a mark parameter, implicit or written, the host's settling: a host start is live code calling, so
     a mark nothing else fixes settles as a call from live code settles it (§9.2).
-  A type parameter left with none of these fails the start where it is named ("name its type arguments").
+  A type parameter left with none of these fails the start where it is named, with the checker's message.
   Arguments that don't meet the parameter's bounds fail the same way, with the checker's own message.
 
   **One reader, one closing.** One reader (`readStartName`) reads a host's start text in four forms: a name, a
