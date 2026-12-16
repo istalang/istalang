@@ -5,8 +5,8 @@
  * type it stands for, an anonymous struct among them (§4.6).
  */
 
+import { addToGroup } from '../../../../../foundation/structures/collections/groups.ts';
 import { sameEntries, sameItems } from '../../../../../foundation/structures/equality.ts';
-import { addToGroup } from '../../../../../foundation/structures/groups.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import {

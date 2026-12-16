@@ -26,8 +26,8 @@
  *   checkVarianceMarkers holds it to.
  */
 
+import { addToGroup } from '../../../../foundation/structures/collections/groups.ts';
 import { stronglyConnected } from '../../../../foundation/structures/graphs/strongly-connected.ts';
-import { addToGroup } from '../../../../foundation/structures/groups.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { StructDeclaration } from '../../../syntax/declarations/structs.ts';

@@ -6,7 +6,7 @@
  */
 import { isPrivate } from '../../../foundation/language/names/naming.ts';
 import { compareOrdered } from '../../../foundation/language/values/order.ts';
-import { addToGroup } from '../../../foundation/structures/groups.ts';
+import { addToGroup } from '../../../foundation/structures/collections/groups.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import type { Program } from '../../program/program.ts';

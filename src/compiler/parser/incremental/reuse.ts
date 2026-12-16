@@ -22,9 +22,9 @@
  *   the new parse's.
  */
 
+import { addToGroup } from '../../../foundation/structures/collections/groups.ts';
+import { lastIndexAtMost } from '../../../foundation/structures/collections/sorted.ts';
 import { sameItems } from '../../../foundation/structures/equality.ts';
-import { addToGroup } from '../../../foundation/structures/groups.ts';
-import { lastIndexAtMost } from '../../../foundation/structures/sorted.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { lineStartAt } from '../../../foundation/text/line-map.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';

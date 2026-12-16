@@ -9,7 +9,7 @@
  * - Values are walked on a stack of their own: a constant nests as deep as a value may.
  */
 
-import { pushAll } from '../../foundation/structures/stack.ts';
+import { pushAll } from '../../foundation/structures/collections/stack.ts';
 import { type Dictionary, type DictionaryItem, isSlot } from '../tables/dictionaries.ts';
 import type { FunctionDefinition, SignatureType } from '../tables/functions.ts';
 import type { Definition } from '../tables/index.ts';

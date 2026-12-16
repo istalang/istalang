@@ -8,7 +8,7 @@
  * (constructs/declarations/noted-checks/reduction-requirements.ts).
  */
 
-import { withPushed } from '../../../../foundation/structures/stack.ts';
+import { withPushed } from '../../../../foundation/structures/collections/stack.ts';
 import type {
   AssociatedType,
   RequiredAssociatedType,

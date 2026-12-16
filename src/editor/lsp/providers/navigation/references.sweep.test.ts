@@ -16,7 +16,7 @@ import type { StringLiteral } from '../../../../compiler/syntax/expressions/lite
 import type { SyntaxTree } from '../../../../compiler/syntax/tree/index.ts';
 import type { Identifier } from '../../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
-import { addToGroup } from '../../../../foundation/structures/groups.ts';
+import { addToGroup } from '../../../../foundation/structures/collections/groups.ts';
 import { lineMapOf } from '../../../../foundation/text/line-map.ts';
 import { type NamePlace, nameAt } from '../../../language-service/navigation/declarations.ts';
 import { isAliasUse } from '../../../language-service/navigation/navigation.test-kit.ts';
