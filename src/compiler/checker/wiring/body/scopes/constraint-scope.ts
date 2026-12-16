@@ -34,7 +34,7 @@
  */
 
 import type { PostponedMember, ScopeMember } from '../../../contexts/body/scopes.ts';
-import { builtFrom, expectedFunction } from '../../../types/fitting/expected.ts';
+import { expectedFunction } from '../../../types/fitting/expected.ts';
 import { Inference } from '../../../types/inference/infer.ts';
 import type { SettlingOf } from '../../../types/inference/settling/settle.ts';
 import {
@@ -44,11 +44,11 @@ import {
   waitsOn,
 } from '../../../types/inference/system-reading.ts';
 import { computedTypesIn, mentionsAnyOf, openKeysIn } from '../../../types/parts/type-parts.ts';
-import { formDecidedBy, isComputed } from '../../../types/type/computed-types.ts';
+import { formDecidedBy } from '../../../types/type/computed-types.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
 import { membersOf } from '../../../types/type/index.ts';
-import { tupleType } from '../../../types/type/tuples.ts';
 import type { OpenLocals } from './open-locals.ts';
+import { waitedOnBy } from './waited-on.ts';
 
 /** What settling a scope does through the body context. */
 export interface ScopeSettling {
@@ -371,25 +371,4 @@ export class ConstraintScope {
   #settlingOf(): SettlingOf {
     return Inference.settlingsOf(this.#members);
   }
-}
-
-/**
- * What must be fixed before a value can be checked against `expectation`: a function's inputs, and
- * what decides the type a computed one reduces to (`formDecidedBy`); undefined for any other.
- */
-function waitedOnBy(expectation: Type | undefined): Type | undefined {
-  const shape = expectedFunction(expectation);
-  if (shape !== undefined) {
-    return inputsOf(shape);
-  }
-  const target = builtFrom(expectation);
-  return target !== undefined && isComputed(target) ? formDecidedBy(target) : undefined;
-}
-
-/** What a function of `shape` takes: its parameters' types and its pack, as one tuple. */
-function inputsOf(shape: NonNullable<ReturnType<typeof expectedFunction>>): Type {
-  return tupleType([
-    ...shape.parameters.map((parameter) => parameter.type),
-    ...(shape.pack === undefined ? [] : [shape.pack]),
-  ]);
 }
