@@ -7,9 +7,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { diagnosedAt } from '../../../compile.test-kit.ts';
-import { decidedWordingsOf } from '../../check.test-kit.ts';
+import { decidedWordingsOf, diagnosedMain } from '../../check.test-kit.ts';
 
 const declarations = [
   'type Status = "draft" | "sent"',
@@ -22,7 +20,7 @@ const declarations = [
 /** How each 5421 `body` reports is worded, in `show`, whose names `s`, `n`, `b`, `t`, `c` it tests. */
 const wordings = (body: string) => {
   const text = `${declarations}fn show(s: Status, n: Int?, b: Item, t: (Status, Int), c: Bool):\n${body}\n`;
-  const { diagnostics } = diagnosedAt(stdProgramOf({ 'main.ista': text }), 'main.ista');
+  const { diagnostics } = diagnosedMain(text);
   return decidedWordingsOf(diagnostics).filter((wording) => wording !== undefined);
 };
 

@@ -1,19 +1,17 @@
 /**
- * Running test programs in memory (§18): a test module's source compiled with the std modules and
- * run by `runTests` on a manual clock, which jumps to each time the run waits until, so a test
- * waiting on a timer takes no real time.
+ * Running test programs in memory (§18): a Definition built to run tests, run by `runTests` on a
+ * manual clock, which jumps to each time the run waits until, so a test waiting on a timer takes no
+ * real time. A test module's source builds through the batched primitive
+ * (test/main-runs.test-kit.ts `reportsOf`, `testDefinitionOf`).
  */
 
-import { stdProgramOf } from '../../compiler/binder/bind.test-kit.ts';
-import { compileTests, diagnose } from '../../compiler/compile.ts';
 import { encodeDefinition } from '../../definition/definition.ts';
 import type { Definition } from '../../definition/tables/index.ts';
-import { renderDiagnostics } from '../../foundation/diagnostics/render.ts';
 import { stdNatives } from '../../stdlib/natives.ts';
 import { ManualClock } from '../clock.ts';
 import { runTests, type TestReport } from './run-tests.ts';
 
-interface ReportsOptions {
+export interface ReportsOptions {
   readonly filter?: string;
   /** How long a test may run, in milliseconds of the manual clock. */
   readonly timeout?: bigint;
@@ -21,25 +19,6 @@ interface ReportsOptions {
   readonly tick?: (before: bigint) => bigint;
   /** Whether every test's contexts crash at every await (§18). */
   readonly crashEveryAwait?: boolean;
-}
-
-/** The reports of running the tests of `source`, a test module importing what it needs. */
-export async function reportsOf(
-  source: string,
-  options: ReportsOptions = {},
-): Promise<readonly TestReport[]> {
-  return await reportsOfDefinition(testDefinitionOf(source), options);
-}
-
-/** The Definition built to run the tests of `source`, a test module importing what it needs. */
-export function testDefinitionOf(source: string): Definition {
-  const program = stdProgramOf({ 'main.test.ista': source });
-  const compiled = compileTests(program);
-  if (compiled.kind !== 'compiled') {
-    const problems = renderDiagnostics(diagnose(program));
-    throw new Error(`The test module didn't compile (${compiled.kind}):\n${problems.join('\n')}`);
-  }
-  return compiled.definition;
 }
 
 /** The reports of running the tests of `definition`, one built to run tests. */

@@ -5,8 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { diagnosedAt } from '../../../compile.test-kit.ts';
+import { diagnosedMain } from '../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 
 const { notObjectSafe } = checkerDiagnostics;
@@ -17,7 +16,7 @@ const { notObjectSafe } = checkerDiagnostics;
  */
 function unsafety(declaration: string, trait = 'Tested') {
   const text = `${declaration}\n\nfn taking(x: any(${trait})):\n  ()\n`;
-  const { diagnostics } = diagnosedAt(stdProgramOf({ 'main.ista': text }), 'main.ista');
+  const { diagnostics } = diagnosedMain(text);
   return {
     codes: diagnostics.map(({ code }) => code),
     reasons: diagnostics.map(({ message }) =>

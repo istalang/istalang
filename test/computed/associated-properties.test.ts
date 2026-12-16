@@ -79,7 +79,7 @@ function literalOf(fields: readonly GeneratedField[]): string {
 
 /** What checking a call of `needs` on the literal of `fields` reports. */
 function reportedFor(constraint: string, fields: readonly GeneratedField[]): readonly number[] {
-  return codesOf(`fn needs<S: ${constraint}>(s: S): ()`, `fn use(): needs(${literalOf(fields)})`);
+  return codesOf([`fn needs<S: ${constraint}>(s: S): ()`, `fn use(): needs(${literalOf(fields)})`]);
 }
 
 const notMet = [checkerDiagnostics.unmetCondition.code];
@@ -118,14 +118,14 @@ describe('meeting a struct constraint (§2)', () => {
       'fn outer<S: { title: String, count: Int, [_]: Int }>(s: S) -> String: inner(s)',
       'fn wider<S: { title: String }>(s: S) -> String: inner(s)',
     ];
-    expect(codesOf(...declarations.slice(0, 2))).toEqual([]);
-    expect(codesOf(declarations[0] ?? '', declarations[2] ?? '')).toEqual(notMet);
+    expect(codesOf(declarations.slice(0, 2))).toEqual([]);
+    expect(codesOf([declarations[0] ?? '', declarations[2] ?? ''])).toEqual(notMet);
     const call = 'outer(struct{title: "t", count: 1, extra: 2})';
     expect(await mainGives('String', call, ...declarations.slice(0, 2))).toBe('t');
   });
 
   it('names an associated type after a struct in a type, which it lacks', () => {
-    expect(codesOf('struct P { x: Int }', 'const p: P.Q = P{x: 1}')).toEqual([
+    expect(codesOf(['struct P { x: Int }', 'const p: P.Q = P{x: 1}'])).toEqual([
       checkerDiagnostics.noAssociatedType.code,
     ]);
   });

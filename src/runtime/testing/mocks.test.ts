@@ -6,7 +6,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { outcomesOf, reportsOf, testModule } from './testing.test-kit.ts';
+import { reportsOf } from '../../../test/main-runs.test-kit.ts';
+import { outcomesOf, testModule } from './testing.test-kit.ts';
 
 describe('mocks', () => {
   it('fail the test when a replacement answering a spawned instance panics', async () => {

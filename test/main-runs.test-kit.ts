@@ -1,8 +1,10 @@
 /**
  * A program's `main` run for the value it gives, as TS tests write one: the one spelling of the
  * live `main` that runs an ista function in a context of its own (§17.1), and the one way a test
- * runs a snippet, through the batched primitive (conformance/harness/batch.ts), so a snippet runs
- * on the goldens' run path, its manual clock and seed, as every conformance case does.
+ * compiles and runs a snippet, through the batched primitive (conformance/harness/batch.ts), so a
+ * snippet runs on the goldens' run path, its manual clock and seed, as every conformance case does.
+ * A test module's tests build there too, and run through `reportsOfDefinition`, the runner the
+ * batch's suites run on, which a test of the runner's own options (filter, timeout, clock) calls.
  *
  * A run's value is its outcome; a test of how a run ends reads its ending as the goldens show it
  * (`{ outcome }`, `{ panic, frame }`, `{ unsettled }`).
@@ -12,6 +14,11 @@ import { blockUnder } from '../src/compiler/parser/parse.test-kit.ts';
 import { decodeJson } from '../src/definition/formats/codec.ts';
 import type { Definition } from '../src/definition/tables/index.ts';
 import { memo } from '../src/foundation/structures/memo/index.ts';
+import type { TestReport } from '../src/runtime/testing/run-tests.ts';
+import {
+  type ReportsOptions,
+  reportsOfDefinition,
+} from '../src/runtime/testing/testing.test-kit.ts';
 import { type Batch, batchOf } from './conformance/harness/batch.ts';
 import type { Ending } from './golden/observation.ts';
 import type { RunWay } from './golden/pipeline/index.ts';
@@ -65,10 +72,25 @@ const mainKey = 'main';
 /** Each program's batch, once per test file however many compiles and runs ask. */
 const batches = new Map<string, Batch>();
 
-/** The batch of the program `main` rooted alone, `others` serving its imports. */
-function batchFor(main: string, others: Readonly<Record<string, string>>): Batch {
-  const files = { [mainKey]: main, ...others };
-  return memo(batches, JSON.stringify(files), () => batchOf(files, [mainKey]));
+/** The key a test's test module is loaded under: a test module by its file's name (§18). */
+const testModuleKey = 'main.test.ista';
+
+/** The batch of `files` rooted at `root` alone, the others serving its imports. */
+function batchFor(files: Readonly<Record<string, string>>, root: string = mainKey): Batch {
+  return memo(batches, JSON.stringify(files), () => batchOf(files, [root]));
+}
+
+/** The Definition built to run the tests of `source`, a test module importing what it needs. */
+export function testDefinitionOf(source: string): Definition {
+  return batchFor({ [testModuleKey]: source }, testModuleKey).testsCompiled(testModuleKey);
+}
+
+/** The reports of running the tests of `source`, a test module importing what it needs. */
+export async function reportsOf(
+  source: string,
+  options: ReportsOptions = {},
+): Promise<readonly TestReport[]> {
+  return await reportsOfDefinition(testDefinitionOf(source), options);
 }
 
 /** The Definition of the program `main`, `others` beside it; throws, with its diagnostics, when it doesn't compile. */
@@ -76,7 +98,7 @@ export function definitionOf(
   main: string,
   others: Readonly<Record<string, string>> = {},
 ): Definition {
-  return batchFor(main, others).compiled(mainKey).definition;
+  return batchFor({ [mainKey]: main, ...others }).compiled(mainKey).definition;
 }
 
 /** How the program `main`, `others` beside it, ended run `way`, as the goldens show it. */
@@ -85,7 +107,7 @@ export async function programEnding(
   others: Readonly<Record<string, string>> = {},
   way?: RunWay,
 ): Promise<Ending> {
-  return (await batchFor(main, others).observe(mainKey, way)).ending;
+  return (await batchFor({ [mainKey]: main, ...others }).observe(mainKey, way)).ending;
 }
 
 /**

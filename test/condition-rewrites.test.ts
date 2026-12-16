@@ -10,7 +10,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../src/compiler/binder/bind.test-kit.ts';
-import { diagnosedAt } from '../src/compiler/compile.test-kit.ts';
+import { diagnosedMain } from '../src/compiler/checker/check.test-kit.ts';
 import { formattingOf } from '../src/compiler/compile.ts';
 import { programModule } from '../src/compiler/program/modules.ts';
 import { idOf } from '../src/compiler/program/program.test-kit.ts';
@@ -148,7 +148,7 @@ function caseProgramText(pattern: string): string {
  * name another code for the same refusal.
  */
 function refusalsOf(text: string): ReadonlySet<string> {
-  const { source, diagnostics } = diagnosedAt(stdProgramOf({ 'main.ista': text }), 'main.ista');
+  const { source, diagnostics } = diagnosedMain(text);
   const refused = new Set<string>();
   for (const diagnostic of diagnostics.filter(isError)) {
     const before = source.text.slice(0, lineEndAt(source.text, diagnostic.span.start));
