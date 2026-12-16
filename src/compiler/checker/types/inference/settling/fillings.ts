@@ -6,9 +6,11 @@
  * value's own type, keeps it where an upper bound holds a literal of that base (§4.3), so a
  * difference tests the literal; a type argument takes the base, an upper bound refusing it chosen
  * instead (settle.ts rule 4), so no literal reaches an invariant position or a result (§8.1). For a
- * member parameter, the one member they all are.
+ * member parameter, the one member they all are; a variable bounded by members alone fills it
+ * as it stands, its being one member judged once it settles.
  */
 
+import { openTypeBoundOf } from '../../conditions/reading/open-bounds.ts';
 import type { Fitting } from '../../fitting/fit/index.ts';
 import type { Joining } from '../../fitting/join.ts';
 import { isOneMember } from '../../fitting/member-arguments.ts';
@@ -49,7 +51,12 @@ export function fillingOf(
   if (isPack(openKeyType(parameter)) && !fillsPack(given)) {
     return fillsNothing;
   }
-  if (union === undefined || given.kind === 'error' || isPrimitive(given, 'Never')) {
+  if (
+    union === undefined ||
+    given.kind === 'error' ||
+    isPrimitive(given, 'Never') ||
+    boundWithinMembers(union, given, fitting)
+  ) {
     return { kind: 'fills', type: given };
   }
   const memberOf = (type: Type) =>
@@ -62,6 +69,18 @@ export function fillingOf(
   return members.every((member) => member !== undefined)
     ? { kind: 'severalMembers' }
     : fillsNothing;
+}
+
+/**
+ * Whether `given` is a variable bounded by members of `union` alone, so it fills a member
+ * parameter as it stands and being one member is judged on what it settles to. A variable that
+ * may settle outside the union is refused, or an overload's clash would hang on declaration order.
+ */
+function boundWithinMembers(union: Type, given: Type, fitting: Fitting): boolean {
+  const bound = given.kind === 'variable' ? openTypeBoundOf(given, fitting) : undefined;
+  return (
+    bound !== undefined && membersOf(bound).every((member) => isOneMember(union, member, fitting))
+  );
 }
 
 /**
