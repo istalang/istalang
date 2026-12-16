@@ -9,11 +9,10 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../../../../../test/timeouts.ts';
-import { decodeJson } from '../../../../../../definition/formats/codec.ts';
-import { startToEnd, testRuntime } from '../../../../../../runtime/runtime.test-kit.ts';
+import { mainGives } from '../../../../../../../test/main-runs.test-kit.ts';
+import { longTestTimeout } from '../../../../../../../test/timeouts.ts';
 import { stdProgramOf } from '../../../../../binder/bind.test-kit.ts';
-import { compiledEncoded, diagnosedAt } from '../../../../../compile.test-kit.ts';
+import { diagnosedAt } from '../../../../../compile.test-kit.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 
 /** A variant of Int fields, the first `required` without a default, maybe ending in a rest. */
@@ -189,14 +188,9 @@ function matcher(name: string, pattern: string, bound: readonly string[]): strin
   ].join('\n');
 }
 
-async function outcomeOf(source: string): Promise<unknown> {
-  const state = await startToEnd(testRuntime(), compiledEncoded(source));
-  return state.kind === 'finished' ? decodeJson(String(state.outcome)) : state;
-}
-
 describe('a call pattern', () => {
   it('matches and binds what the call pattern naming each field it gives does', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     await fc.assert(
       fc.asyncProperty(
@@ -209,15 +203,17 @@ describe('a call pattern', () => {
         ),
         async ({ variant, pattern, values }) => {
           const bound = boundNames(pattern);
-          const source = [
+          const body = [
+            `const values: Array<E> = [${values.map((value) => literal(variant, value)).join(', ')}, E.Other]`,
+            '[values.map(byCall).join(";"), values.map(byName).join(";")]',
+          ].join('\n');
+          const outcome = await mainGives(
+            'Array<String>',
+            body,
             declaration(variant),
             matcher('byCall', callPattern(pattern), bound),
             matcher('byName', namedPattern(pattern), bound),
-            "import * as runtime from '/std/runtime'\nlive async fn main() -> Array<String>: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Array<String>:",
-            `  const values: Array<E> = [${values.map((value) => literal(variant, value)).join(', ')}, E.Other]`,
-            '  [values.map(byCall).join(";"), values.map(byName).join(";")]',
-          ].join('\n');
-          const outcome = await outcomeOf(source);
+          );
           expect(Array.isArray(outcome)).toBe(true);
           const [byCall = '', byName] = outcome as readonly string[];
           expect(byCall).toBe(byName);

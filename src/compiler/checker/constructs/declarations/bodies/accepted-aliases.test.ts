@@ -6,7 +6,8 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../../../../test/timeouts.ts';
+import { mainProgram } from '../../../../../../test/main-runs.test-kit.ts';
+import { longTestTimeout } from '../../../../../../test/timeouts.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 
 import { compileProgram, diagnose } from '../../../../compile.ts';
@@ -54,7 +55,9 @@ const dataBuilt = fc
 
 /** A program of the helpers, `A`, `B` and a struct whose `Data` is a type `match`, all used. */
 function programText(a: string, b: string, data: string): string {
-  return [
+  return mainProgram(
+    'Int',
+    '0',
     ...helpers,
     'struct S:',
     '  x: Int',
@@ -63,9 +66,7 @@ function programText(a: string, b: string, data: string): string {
     `type A = ${a}`,
     `type B = ${b}`,
     'fn f(a: A, b: B, d: S.Data) -> Int: 0',
-    "import * as runtime from '/std/runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int:",
-    '  0',
-  ].join('\n');
+  );
 }
 
 /** Why a type lowering would meet is none: the error type, or a type `match` use not reduced. */
@@ -80,7 +81,7 @@ function unexplained(type: Type): string | undefined {
 
 describe('a program the checker accepts', () => {
   it('uses no type a diagnostic should have explained, and lowers', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, () => {
     fc.assert(
       fc.property(typeBuilt, typeBuilt, dataBuilt, (a, b, data) => {

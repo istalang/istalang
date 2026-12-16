@@ -9,8 +9,8 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { definitionOf, mainProgram } from '../../../../../../test/main-runs.test-kit.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
-import { compiledDefinition } from '../../../../compile.test-kit.ts';
 import { lines } from '../../../../parser/parse.test-kit.ts';
 import { programModule } from '../../../../program/modules.ts';
 import { type Files, idOf } from '../../../../program/program.test-kit.ts';
@@ -150,19 +150,16 @@ describe('identity, typeKey, normal forms, substitution and union absorption (§
 
 describe('a recursive type in a compiled program (docs/arch/definition.md)', () => {
   const entryNames = (main: string, others: Files = {}) =>
-    compiledDefinition(stdProgramOf({ 'main.ista': main, ...others }), 'main.ista').types.map(
-      (entry) => entry.name,
-    );
-  const program = lines(
-    "import Tree from '/pkg/a.ista'\nimport * as runtime from '/std/runtime'",
+    definitionOf(main, others).types.map((entry) => entry.name);
+  const program = mainProgram(
+    'Int',
+    lines('const f: Forest = [1, [2]]', 'return size(f)'),
+    "import Tree from '/pkg/a'",
     'type Forest = Tree | Array<Forest>',
     'fn size(f: Forest) -> Int:',
     '  match f:',
     '    case Int as n: return n',
     '    case _: return 2',
-    'live async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int:',
-    '  const f: Forest = [1, [2]]',
-    '  return size(f)',
   );
 
   it('names one entry for equal recursive types by their structure, whichever alias was written', () => {

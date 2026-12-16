@@ -4,13 +4,14 @@
  * a clash with a home module's function is reported at its declaration.
  */
 import { describe, expect, it } from 'vitest';
+import { mainProgram } from '../../../test/main-runs.test-kit.ts';
 import { tempProject as project } from '../../project/project.test-kit.ts';
 import { ista } from '../cli.test-kit.ts';
 
 const oneError = /1 error, 0 warnings\.\n$/u;
 
-const entry = (body: string) =>
-  `import * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main() -> Array<Int>:\n${body}\n`;
+/** A program whose `_main` gives `body`'s array, written as at a module's top level. */
+const entry = (body: string) => `${mainProgram('Array<Int>', body)}\n`;
 
 describe('home modules through the CLI', () => {
   it('runs one declaration reached by import, re-export, namespace and call, through a project math', async () => {
@@ -19,14 +20,14 @@ describe('home modules through the CLI', () => {
 import Text from '/pkg/facade'
 import length from '/pkg/facade'
 import trim from '/std/strings'
-${entry(`  const t: Text = "  hi "
-  let sized = ["a", "bb"].map(length)
-  sized.push(t.trim().length())
-  sized.push(trim(t).length())
-  sized.push(strings.trim(t).length())
-  sized.push(sqrt(16).toString().length() + (7).abs())
-  sized.push("a{}b{1}".format("x", "y").length())
-  sized`)}`,
+${entry(`const t: Text = "  hi "
+let sized = ["a", "bb"].map(length)
+sized.push(t.trim().length())
+sized.push(trim(t).length())
+sized.push(strings.trim(t).length())
+sized.push(sqrt(16).toString().length() + (7).abs())
+sized.push("a{}b{1}".format("x", "y").length())
+sized`)}`,
       'facade.ista':
         "export String as Text from '/std/strings'\nexport length from '/std/strings'\n",
       'math.ista': 'fn sqrt(x: Float) -> Float: 0.0\nfn projectOnly() -> Int: 1\n',
@@ -68,7 +69,7 @@ ${entry(`  const t: Text = "  hi "
 
   it("still resolves the prelude's private helpers a desugared form calls, whatever the program imports", async () => {
     const root = project({
-      'main.ista': `${entry('  [for i in 0..=3: i]')}\nfn g() -> Bool: 2 in 0..=3\n`,
+      'main.ista': `${entry('[for i in 0..=3: i]')}\nfn g() -> Bool: 2 in 0..=3\n`,
       'math.ista': 'fn projectOnly() -> Int: 1\n',
     });
     expect(await ista(root, 'run', 'main.ista')).toEqual({ code: 0, out: '[0,1,2,3]\n', err: '' });

@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../../test/timeouts.ts';
+import { longTestTimeout } from '../../../../test/timeouts.ts';
 import { builtModule, releaseModule } from '../../../codegen/build/built-module.ts';
 import { builtProgram } from '../../../live/built-program.test-kit.ts';
 import { recordingStore, testRuntime } from '../../runtime.test-kit.ts';
@@ -20,7 +20,7 @@ describe('a built module', () => {
   it.each(builds)(
     'deployed from a %s build runs the program a Definition did',
     {
-      timeout: slowTestTimeout,
+      timeout: longTestTimeout,
     },
     async (_name, build) => {
       const store = recordingStore();

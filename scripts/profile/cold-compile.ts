@@ -27,6 +27,7 @@ import { createRuntime } from '../../src/runtime/host/index.ts';
 import { memoryStore } from '../../src/runtime/store.ts';
 import { runTests } from '../../src/runtime/testing/run-tests.ts';
 import { stdNatives } from '../../src/stdlib/natives.ts';
+import { liveMain, runtimeImport } from '../../test/main-runs.test-kit.ts';
 import { round, withCpuProfile } from './cpu-profile.ts';
 import { formBuilderProgram, programOf, stdTestsProgram } from './inputs.ts';
 
@@ -42,11 +43,7 @@ interface Loaded {
   readonly host: (encoded: EncodedDefinition, lap: Lap) => Promise<void>;
 }
 
-const minimalMain = [
-  "import * as runtime from '/std/runtime'",
-  'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
-  'ista async fn _main() -> Int: 0',
-].join('\n');
+const minimalMain = [runtimeImport, liveMain('Int'), 'ista async fn _main() -> Int: 0'].join('\n');
 
 const testTimeoutMs = 5000n;
 

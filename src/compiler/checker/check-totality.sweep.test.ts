@@ -12,7 +12,7 @@ import { brokenText } from '../../../test/broken.ts';
 import { conformanceDirectory, runPrograms } from '../../../test/conformance/harness/tree.ts';
 import { specExamples } from '../../../test/spec-examples.ts';
 import { subsetSource } from '../../../test/subset.ts';
-import { slowTestTimeout } from '../../../test/timeouts.ts';
+import { longTestTimeout } from '../../../test/timeouts.ts';
 import {
   reported,
   reportedAskedBackwards,
@@ -329,7 +329,7 @@ describe('checking is total', () => {
     expect(unexplainedErrorTypes(text)).toEqual([]);
   });
 
-  it('never throws on broken programs', { timeout: slowTestTimeout }, () => {
+  it('never throws on broken programs', { timeout: longTestTimeout }, () => {
     fc.assert(
       fc.property(brokenText([subsetSource, ...corpusTexts, ...modules]), (text) => {
         expect(unexplainedErrorTypes(text)).toEqual([]);

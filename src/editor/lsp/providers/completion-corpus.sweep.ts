@@ -16,7 +16,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { sliceOf } from '../../../../test/slices.ts';
-import { slowTestTimeout } from '../../../../test/timeouts.ts';
+import { longTestTimeout } from '../../../../test/timeouts.ts';
 import { isLookedUp, resolvedNames } from '../../../compiler/binder/bind.test-kit.ts';
 import { checkProgram } from '../../../compiler/checker/check.ts';
 import { checkerDiagnostics } from '../../../compiler/checker/diagnostics/index.ts';
@@ -89,7 +89,7 @@ export function completionCorpusSlice(file: string): void {
         );
         expect(unoffered.flat()).toEqual([]);
       },
-      slowTestTimeout,
+      longTestTimeout,
     );
   });
 }

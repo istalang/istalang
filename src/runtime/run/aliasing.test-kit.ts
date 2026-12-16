@@ -19,6 +19,7 @@
  */
 
 import fc from 'fast-check';
+import { liveMain } from '../../../test/main-runs.test-kit.ts';
 
 type Side = 'left' | 'right';
 
@@ -140,7 +141,7 @@ import * as runtime from '/std/runtime'
 
 ${declarations}
 ${rendered.map(({ text: body }) => body).join('\n')}
-live async fn main() -> Array<Int>: await runtime.run(runtime.id()) _main()
+${liveMain('Array<Int>')}
 ista async fn _main() -> Array<Int>:
 ${awaited.join('\n')}
   [${shown}]

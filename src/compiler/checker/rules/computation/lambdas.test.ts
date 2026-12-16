@@ -4,8 +4,8 @@
  * annotation code may hold is a conformance test (test/conformance/05-declarations/05-annotations/).
  */
 import { expect, it } from 'vitest';
+import { programGives } from '../../../../../test/main-runs.test-kit.ts';
 import { readDefinition } from '../../../../definition/definition.ts';
-import { startToEnd, testRuntime } from '../../../../runtime/runtime.test-kit.ts';
 import { compiledEncoded } from '../../../compile.test-kit.ts';
 
 it('invokes closures from distinct generic defaults and persists annotation closures', async () => {
@@ -40,5 +40,5 @@ live async fn main() -> Bool:
       }),
     ),
   );
-  expect(await startToEnd(testRuntime(), encoded)).toEqual({ kind: 'finished', outcome: 'true' });
+  expect(await programGives(main)).toBe(true);
 });

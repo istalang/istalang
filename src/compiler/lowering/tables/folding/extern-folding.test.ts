@@ -6,17 +6,16 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { definitionOf, mainGives, mainProgram } from '../../../../../test/main-runs.test-kit.ts';
 import {
   externSignatureOf,
   signatureTypeIn,
 } from '../../../../definition/tables/extern-signature.ts';
 import type { Definition } from '../../../../definition/tables/index.ts';
 import { testModule } from '../../../../runtime/testing/testing.test-kit.ts';
-import { mainGives } from '../../../../stdlib/prelude/prelude.test-kit.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { compileTests } from '../../../compile.ts';
 import { lines } from '../../../parser/parse.test-kit.ts';
-import { definitionOf } from './folding.test-kit.ts';
 
 /** Structs held alike and unlike, to push, pop and encode through one generic extern. */
 const declarations = lines(
@@ -48,7 +47,7 @@ function externsKeyed(definition: Definition, key: string) {
 
 describe('a generic extern', () => {
   it('has one entry for every instance of it a program reaches', () => {
-    const definition = definitionOf('Int', `${pushes}\nints.length()`, declarations);
+    const definition = definitionOf(mainProgram('Int', `${pushes}\nints.length()`, declarations));
     const pushed = externsKeyed(definition, '/std/prelude.push(');
     expect(pushed.length).toBe(1);
     const keys = definition.functions.flatMap((entry) =>
@@ -58,7 +57,7 @@ describe('a generic extern', () => {
   });
 
   it('completes its signature per instance from the dictionary its call passes', () => {
-    const definition = definitionOf('Int', `${pushes}\nints.length()`, declarations);
+    const definition = definitionOf(mainProgram('Int', `${pushes}\nints.length()`, declarations));
     const [entry] = externsKeyed(definition, '/std/prelude.push(');
     expect(entry).toBeDefined();
     if (entry === undefined) {
@@ -124,9 +123,7 @@ describe('a generic extern', () => {
       return;
     }
     const folded = definitionOf(
-      'Int',
-      'let ints: Array<Int> = []\nints.push(1)\nints.length()',
-      declarations,
+      mainProgram('Int', 'let ints: Array<Int> = []\nints.push(1)\nints.length()', declarations),
     );
     expect(externsKeyed(compiled.definition, '/std/prelude.push(').length).toBeGreaterThan(
       externsKeyed(folded, '/std/prelude.push(').length,

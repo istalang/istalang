@@ -7,7 +7,8 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../../../test/timeouts.ts';
+import { liveMain, runtimeImport } from '../../../../../test/main-runs.test-kit.ts';
+import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { encodeDefinition } from '../../../../definition/definition.ts';
 import { isError } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
@@ -19,8 +20,6 @@ import { idOf } from '../../../program/program.test-kit.ts';
 import { lower, lowerTests } from '../../lower.ts';
 import { StdLowering } from './std-lowering.ts';
 
-const runMain = 'live async fn main() -> Int: await runtime.run(runtime.id()) _main()';
-const imports = "import * as runtime from '/std/runtime'";
 const jsonImport = "import * as json from '/std/json'";
 
 /** Programs reaching different parts of the std, each lowered by `build`. */
@@ -29,9 +28,9 @@ const programs = [
     name: 'generic instances over the std and over its own types',
     files: {
       main: [
-        imports,
+        runtimeImport,
         'struct Money:\n  cents: Int',
-        runMain,
+        liveMain('Int'),
         'ista async fn _main() -> Int:',
         '  const sums = [Money{cents: 1}, Money{cents: 2}].map(fn(m: Money) -> Int: m.cents)',
         '  const named: Map<String, Int> = ["a": 1]',
@@ -43,9 +42,9 @@ const programs = [
     name: 'closures compared, a union and an optional',
     files: {
       main: [
-        imports,
+        runtimeImport,
         'fn made<T>(x: T) -> fn() -> Int: fn() -> Int: 1',
-        runMain,
+        liveMain('Int'),
         'ista async fn _main() -> Int:',
         '  const pick: Int | String = "a"',
         '  const maybe: Int? = none',
@@ -59,8 +58,8 @@ const programs = [
     name: 'a delegated job, which reaches the job server',
     files: {
       main: [
-        imports,
-        runMain,
+        runtimeImport,
+        liveMain('Int'),
         'ista async fn _main() -> Int: await runtime.delegate(fn() -> Int: 4)',
       ].join('\n'),
     },
@@ -68,20 +67,24 @@ const programs = [
   {
     name: 'a std generic at an optional',
     files: {
-      main: [imports, jsonImport, runMain, 'ista async fn _main() -> Int:', parsed('String?')].join(
-        '\n',
-      ),
+      main: [
+        runtimeImport,
+        jsonImport,
+        liveMain('Int'),
+        'ista async fn _main() -> Int:',
+        parsed('String?'),
+      ].join('\n'),
     },
   },
   {
     name: 'a std generic at an optional of a type parameter, instantiated at an optional',
     files: {
       main: [
-        imports,
+        runtimeImport,
         jsonImport,
         'fn decoded<T: json.Decodable>() -> Int:',
         parsed('T?'),
-        runMain,
+        liveMain('Int'),
         'ista async fn _main() -> Int: decoded<String?>()',
       ].join('\n'),
     },
@@ -167,7 +170,7 @@ const coldHashes = new Map<Subject, string>();
 
 describe('a program lowered after others over its std', () => {
   it('lowers to what it lowers to with nothing kept, whatever came before it', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, () => {
     fc.assert(
       fc.property(
@@ -187,7 +190,7 @@ describe('a program lowered after others over its std', () => {
   });
 
   it('lowers a witness its generic code chose as the one its instantiation chooses, after it', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, () => {
     // `T?`'s `Optional.fromJson<T>` at a `String?` `T` is `String?`'s: `Optional.fromJson<String>`.
     const [concrete, generic] = programs.filter(({ name }) =>
@@ -199,7 +202,7 @@ describe('a program lowered after others over its std', () => {
   });
 
   it("lowers a test build mocking a std generic as with nothing kept, after one that doesn't mock it", {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, () => {
     const [unmocked, mocked] = programs.slice(-2) as [Subject, Subject];
     const std = new StdLowering();

@@ -15,7 +15,8 @@ import { describe, expect, it } from 'vitest';
 import { sameNormalForm } from '../../src/compiler/checker/types/identity/identity.ts';
 import { typeKeys } from '../../src/compiler/checker/types/identity/type-keys.ts';
 import { memo } from '../../src/foundation/structures/memo/index.ts';
-import { compareWrittenTypes, resolveWrittenTypes, runMain } from '../written-types.test-kit.ts';
+import { mainGives } from '../main-runs.test-kit.ts';
+import { compareWrittenTypes, resolveWrittenTypes } from '../written-types.test-kit.ts';
 
 const declarations = [
   'struct Email { to: String }',
@@ -54,10 +55,10 @@ describe('an `any` member absorbing after substitution (§4.2, §8.1)', () => {
 
   it('gives a generic function instantiated the values of the union written for it', async () => {
     expect(
-      await runMain(
+      await mainGives(
         'Bool',
-        'const a: any(Stringable) = "hello"\n  wrap<String>(a) == wrap<String>("hello")',
-        declarations,
+        'const a: any(Stringable) = "hello"\nwrap<String>(a) == wrap<String>("hello")',
+        ...declarations,
       ),
     ).toBe(true);
   });
@@ -148,7 +149,7 @@ const outcomes = new Map<string, Promise<unknown>>();
  */
 function ranMain(result: string, body: string, declared: readonly string[]): Promise<unknown> {
   const key = JSON.stringify([result, body, declared]);
-  return memo(outcomes, key, () => runMain(result, body, declared));
+  return memo(outcomes, key, () => mainGives(result, body, ...declared));
 }
 
 /** A type argument as written, and values of it, as written. */
@@ -251,7 +252,7 @@ describe('generic code on values of members an `any` member took whole (§4.2, �
           `[${all.map(([call]) => call).join(', ')}]`,
         ];
         expect(
-          await ranMain('Array<String>', body.join('\n  '), [...declarations, ...generic]),
+          await ranMain('Array<String>', body.join('\n'), [...declarations, ...generic]),
         ).toEqual(all.map(([, expected]) => expected));
       }),
       { numRuns: 30 },
@@ -288,7 +289,7 @@ describe('commutation: generic code instantiated, or written for the type it is 
           ...values.map((value, index) => `const a${index}: ${type} = ${value}`),
           `[${[...all, ...written].join(', ')}]`,
         ];
-        const results = await ranMain('Array<String>', body.join('\n  '), [
+        const results = await ranMain('Array<String>', body.join('\n'), [
           ...declarations,
           ...generic,
           ...writtenFor(type),

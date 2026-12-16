@@ -23,7 +23,7 @@ const declarations = [
 ].join('\n');
 
 /** What checking `lines` after the declarations above reports, by code. */
-export function codesOf(...lines: readonly string[]): readonly number[] {
+export function codesBeside(...lines: readonly string[]): readonly number[] {
   return reportedCodes([declarations, ...lines, ''].join('\n'));
 }
 

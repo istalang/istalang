@@ -12,7 +12,8 @@
 
 import process from 'node:process';
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../test/timeouts.ts';
+import { liveMain } from '../../../test/main-runs.test-kit.ts';
+import { longTestTimeout } from '../../../test/timeouts.ts';
 import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
 import type { EncodedDefinition } from '../../definition/definition.ts';
 import { testRuntime } from '../../runtime/runtime.test-kit.ts';
@@ -43,7 +44,7 @@ fn decimalText(text: String) -> String:
     case Ok(value): String(value)
     case Err(error): panic(error.message)
 
-live async fn main() -> Int: await runtime.run(runtime.id()) _main()
+${liveMain('Int')}
 ista async fn _main() -> Int: ${expression}
 `);
 }
@@ -76,7 +77,7 @@ const fastest = (runs: readonly Run[]): number => Math.min(...runs.map(({ time }
 describe('string code', () => {
   it.each(Object.entries(operations))(
     '%s takes time linear in its text',
-    { timeout: slowTestTimeout },
+    { timeout: longTestTimeout },
     async (_, operation) => {
       const runSmall = deployedRun(operation(4000));
       const runLarge = deployedRun(operation(40_000));

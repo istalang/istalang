@@ -1,0 +1,19 @@
+#@ spec: §18
+#@ known-bug: B804
+# A mock's replacement may write a handle the test module declares (§18, proposal 25B rule 5). The
+# checker tells a test module by its id ending in `.test.ista`, which no project gives it, so it
+# refuses the replacement below (5187); the marker holds the toolchain to that until B804 is fixed,
+# when it goes and this file becomes a suite.
+
+import mock, Suite, test, Test from '/std/testing'
+
+shared struct Box:
+  v: Int
+
+fn read(b: Box) -> Int: b->v
+
+@Suite{"s"}
+fn suite() -> Array<Test>: [
+  test("writes a box the test module declares", async fn(): { const m = mock(read, fn(b: Box): { b->v += 1; 0 }); drop m })
+  #~^ 5187 `fn(b: Box): { b->v += 1; 0 }`
+]

@@ -145,10 +145,37 @@ type ReadBack = (definition: Definition) => CompiledProgram;
  * How a run observed goes beside its start: each read back from a snapshot into `readBack`'s build,
  * and its holders in the test mode `holderTestMode` says (runtime/run/holders/lifetimes/).
  */
-interface Observing {
+export interface Observing {
   readonly readBack?: ReadBack;
   readonly holderTestMode?: HolderTestMode;
 }
+
+/** A way a program runs: how it starts beside its start's key, and how the run is observed. */
+export interface RunWay {
+  readonly start?: Start;
+  readonly observing?: Observing;
+}
+
+/**
+ * Writes in place where one holder is counted, every count audited at each commit
+ * (host/instances/snapshot/count-audit.ts) and every copy a write pays checked for the `clone` that
+ * asked for it (runtime/testing/copy-causes.ts), as in a test build.
+ */
+const audited = { audits: true, checksCopyCauses: true };
+
+/**
+ * The ways a program runs that must each show what value semantics shows (proposal 25B, rule 3):
+ * counted, copying on every write, which keeps value semantics whatever the counts say, and
+ * crashing at every await, each segment read back from its snapshot, so the counts and sharing a
+ * commit keeps are those the run had.
+ */
+export const valueSemanticsWays: Readonly<
+  Record<'counted' | 'copyingEveryWrite' | 'crashingEveryAwait', RunWay>
+> = {
+  counted: { observing: { holderTestMode: audited } },
+  copyingEveryWrite: { observing: { holderTestMode: { copiesEveryWrite: true } } },
+  crashingEveryAwait: { start: { crashEveryAwait: true }, observing: { holderTestMode: audited } },
+};
 
 /**
  * Each Definition's build and encoding, made once however many of its starts run: a batch

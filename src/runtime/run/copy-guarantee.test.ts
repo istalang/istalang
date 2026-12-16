@@ -5,7 +5,7 @@
  * copy causes checked, finishes. The accepted ones are the demand's misses, caught by the runtime.
  */
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../test/timeouts.ts';
+import { longTestTimeout } from '../../../test/timeouts.ts';
 import { reportedErrorCodes } from '../../compiler/checker/check.test-kit.ts';
 import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
 import { startToEnd, testRuntime } from '../runtime.test-kit.ts';
@@ -148,7 +148,7 @@ const programs: Readonly<Record<string, string>> = {
 
 describe('a program the checker accepts', () => {
   for (const [name, body] of Object.entries(programs)) {
-    it(`never makes an uncaused copy: ${name}`, { timeout: slowTestTimeout }, async () => {
+    it(`never makes an uncaused copy: ${name}`, { timeout: longTestTimeout }, async () => {
       const outcome = await fares(body);
       // Either the checker asks for a `clone`, or the test build finds no uncaused copy.
       expect('rejected' in outcome ? 'rejected' : outcome.ended).not.toContain('panicked');

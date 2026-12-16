@@ -9,11 +9,9 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../../test/timeouts.ts';
-import { decodeJson } from '../../../definition/formats/codec.ts';
+import { definitionOf, mainProgram, programGives } from '../../../../test/main-runs.test-kit.ts';
+import { longTestTimeout } from '../../../../test/timeouts.ts';
 import { compareOrdered } from '../../../foundation/language/values/order.ts';
-import { startToEnd, testRuntime } from '../../../runtime/runtime.test-kit.ts';
-import { compiledEncoded, mainDefinition } from '../../compile.test-kit.ts';
 
 /**
  * camelCase names whose UTF-16 order differs from any other: `aB` before `aa`, `z10` before `z9`.
@@ -70,14 +68,13 @@ function inNameOrder(fields: readonly { readonly name: string }[]): readonly str
 
 describe('struct layout', () => {
   it("lists a declared struct's fields in name order, as its anonymous struct's entry does (§5.2)", () => {
-    const { types } = mainDefinition(
-      [
-        'struct P { y: Int, x: Int, aZ: Int }',
-        "import * as runtime from '/std/runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int:",
-        '  const p = P{y: 1, x: 2, aZ: 3}',
-        '  const shape: { y: Int, x: Int, aZ: Int } = p',
-        '  p.x + shape.y',
-      ].join('\n'),
+    const body = [
+      'const p = P{y: 1, x: 2, aZ: 3}',
+      'const shape: { y: Int, x: Int, aZ: Int } = p',
+      'p.x + shape.y',
+    ].join('\n');
+    const { types } = definitionOf(
+      mainProgram('Int', body, 'struct P { y: Int, x: Int, aZ: Int }'),
     );
     const fieldNames = (name: string) =>
       types.flatMap((type) =>
@@ -88,32 +85,27 @@ describe('struct layout', () => {
   });
 
   it('gives every field its value, defaults evaluated in declaration order', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     await fc.assert(
       fc.asyncProperty(declaredFields, async (fields) => {
         const reads = fields.map(({ name }) => `s.${name}`).join(', ');
         const shapeReads = fields.map(({ name }) => `shape.${name}`).join(', ');
         const shapeType = fields.map(({ name }) => `${name}: Int`).join(', ');
-        const main = [
-          declaration(fields),
-          "import * as runtime from '/std/runtime'\nlive async fn main() -> (Array<Int>, Array<Int>): await runtime.run(runtime.id()) _main()\nista async fn _main() -> (Array<Int>, Array<Int>):",
-          `  const s = ${literal(fields)}`,
-          `  const shape: { ${shapeType} } = s`,
-          `  ([${reads}], [${shapeReads}])`,
+        const body = [
+          `const s = ${literal(fields)}`,
+          `const shape: { ${shapeType} } = s`,
+          `([${reads}], [${shapeReads}])`,
         ].join('\n');
-        const { types } = mainDefinition(main);
+        const main = mainProgram('(Array<Int>, Array<Int>)', body, declaration(fields));
+        const { types } = definitionOf(main);
         const entry = types.find((type) => type.name === '/pkg/main.S');
         expect(entry?.kind === 'struct' && entry.fields.map((f) => f.name)).toEqual(
           inNameOrder(fields),
         );
-        const state = await startToEnd(testRuntime(), compiledEncoded(main));
         const expected = expectedValues(fields);
         const values = fields.map(({ name }) => expected[name]);
-        expect(state.kind === 'finished' && decodeJson(String(state.outcome))).toEqual([
-          values,
-          values,
-        ]);
+        expect(await programGives(main)).toEqual([values, values]);
       }),
       { numRuns: 40 },
     );

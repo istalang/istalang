@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { mainDefinition } from '../../compiler/compile.test-kit.ts';
+import { definitionOf, liveMain, runtimeImport } from '../../../test/main-runs.test-kit.ts';
 import type { Definition } from '../tables/index.ts';
 import { reachedFromStarts } from './reached.ts';
 
@@ -14,8 +14,8 @@ import { reachedFromStarts } from './reached.ts';
  * fold together.
  */
 function twoStarts(enumName: string): Definition {
-  return mainDefinition(`
-import * as runtime from '/std/runtime'
+  return definitionOf(`
+${runtimeImport}
 
 enum ${enumName}:
   On
@@ -29,10 +29,10 @@ struct Box<T>:
 
 fn wrap<T>(value: T) -> Box<T>: Box{value: value}
 
-live async fn main() -> Bool: await runtime.run(runtime.id()) _ofEnum()
+${liveMain('Bool', '_ofEnum()')}
 ista async fn _ofEnum() -> Bool: wrap(${enumName}.On).value == ${enumName}.On
 
-live async fn ofPoint() -> Int: await runtime.run(runtime.id()) _ofPoint()
+${liveMain('Int', '_ofPoint()', 'ofPoint')}
 ista async fn _ofPoint() -> Int: wrap(Point{x: 1}).value.x
 `);
 }

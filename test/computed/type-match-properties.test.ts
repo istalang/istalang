@@ -6,7 +6,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { compareWrittenTypes, runMain } from '../written-types.test-kit.ts';
+import { mainGives } from '../main-runs.test-kit.ts';
+import { compareWrittenTypes } from '../written-types.test-kit.ts';
 import { sameComputedType } from './computed.test-kit.ts';
 
 const declarations = [
@@ -33,11 +34,13 @@ describe('a type match under instantiation', () => {
     'gives what the substituted program gives, instantiated with $written',
     async ({ written, value }) => {
       const result = `Unwrap<${written}>`;
-      const generic = await runMain(result, `kept<${written}>(${value})`, declarations);
-      const substituted = await runMain(result, `direct(${value})`, [
+      const generic = await mainGives(result, `kept<${written}>(${value})`, ...declarations);
+      const substituted = await mainGives(
+        result,
+        `direct(${value})`,
         ...declarations,
         `fn direct(x: ${result}) -> ${result}: x`,
-      ]);
+      );
       expect(generic).toEqual(substituted);
     },
   );

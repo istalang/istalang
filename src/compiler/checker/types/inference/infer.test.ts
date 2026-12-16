@@ -6,7 +6,8 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../../../test/timeouts.ts';
+import { mainProgram } from '../../../../../test/main-runs.test-kit.ts';
+import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { diagnosedAt } from '../../../compile.test-kit.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
@@ -16,12 +17,11 @@ const argumentTexts = ['1', 'maybe', '2', '"x"', 'none'];
 
 function reportedCodes(argumentsText: readonly string[]): readonly number[] {
   return reportedErrors(
-    [
+    mainProgram(
+      undefined,
+      ['const maybe = 3 as Int?', `const result = same(${argumentsText.join(', ')})`].join('\n'),
       'fn same<T>(a: T, b: T, c: T) -> T: a',
-      "import * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
-      '  const maybe = 3 as Int?',
-      `  const result = same(${argumentsText.join(', ')})`,
-    ].join('\n'),
+    ),
   );
 }
 
@@ -35,7 +35,7 @@ function reportedErrors(main: string): readonly number[] {
 
 describe('type-argument inference', () => {
   it('reports the same for every order of the same arguments', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, () => {
     fc.assert(
       fc.property(

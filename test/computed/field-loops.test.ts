@@ -9,8 +9,9 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../timeouts.ts';
-import { hoverCodeAt, runMain } from '../written-types.test-kit.ts';
+import { mainGives } from '../main-runs.test-kit.ts';
+import { longTestTimeout } from '../timeouts.ts';
+import { hoverCodeAt } from '../written-types.test-kit.ts';
 import { generatedFieldsArbitrary } from './computed.test-kit.ts';
 
 /** Runs `lines` as `main`'s body, giving a String. */
@@ -18,7 +19,7 @@ async function runText(
   lines: readonly string[],
   declarations: readonly string[],
 ): Promise<unknown> {
-  return await runMain('String', lines.join('\n  '), declarations);
+  return await mainGives('String', lines.join('\n'), ...declarations);
 }
 
 describe('a field loop in an editor', () => {
@@ -36,7 +37,7 @@ describe('a field loop in an editor', () => {
 
 describe('the commute law of a field loop', () => {
   it('agrees: generic and instantiated, over the concrete struct, and written out by hand', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     await fc.assert(
       fc.asyncProperty(generatedFieldsArbitrary, async (fields) => {

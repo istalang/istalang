@@ -8,11 +8,12 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { codesOf } from '../../src/compiler/checker/check.test-kit.ts';
 import { parseText } from '../../src/compiler/parser/parse.test-kit.ts';
 import { formatText, formatTree } from '../../src/formatter/format.ts';
 import { brokenText } from '../broken.ts';
 import { soupOf } from '../soup.ts';
-import { codesOf, completionNamesAt, hoverCodeAt } from '../written-types.test-kit.ts';
+import { completionNamesAt, hoverCodeAt } from '../written-types.test-kit.ts';
 import { declaredPlacesAt, formatRoundTrip } from './computed.test-kit.ts';
 
 const computedSource = [

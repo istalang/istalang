@@ -5,18 +5,14 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { definitionOf } from '../written-types.test-kit.ts';
+import { definitionOf, mainProgram } from '../main-runs.test-kit.ts';
 
 describe('an extern taking a difference', () => {
   /** The keys of `main`'s externs, `declaration` called by `call` from a live `main`. */
   function keysOf(declaration: string, call: string): readonly string[] {
-    const main = [
-      "import * as runtime from '/std/runtime'",
-      "import * as json from '/std/json'",
-      'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
-      'ista async fn _main() -> Int:',
-    ].join('\n');
-    const definition = definitionOf(declaration, main, `  ${call}`);
+    const definition = definitionOf(
+      mainProgram('Int', call, declaration, "import * as json from '/std/json'"),
+    );
     return definition.functions.flatMap((each) =>
       each.kind === 'extern' && each.key.startsWith('/pkg/main.') ? [each.key] : [],
     );

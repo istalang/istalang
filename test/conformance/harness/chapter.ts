@@ -88,9 +88,12 @@ export function fitsOf(
     modules,
     files.map(({ name }) => moduleKeyOf(name)),
   ),
-): readonly { name: string; fit: Fit }[] {
+): readonly { name: string; fit: Fit | string }[] {
   return files.map(({ name, text, markers }) => {
-    const reported = markedIn(batch.diagnostics(moduleKeyOf(name)));
+    const reported = reportedBy(batch, name);
+    if (typeof reported === 'string') {
+      return { name, fit: reported };
+    }
     const fit = fitOf(markers.matched, reported);
     if (updating() && (fit.unmarked.length > 0 || fit.unmatched.length > 0)) {
       writeFileSync(`${conformanceDirectory}${name}`, rewritten(name, text, reported, modules));
@@ -98,6 +101,15 @@ export function fitsOf(
     }
     return { name, fit };
   });
+}
+
+/** What the file `name` reports in `batch`, by marker, or what checking it alone threw. */
+function reportedBy(batch: Batch, name: string): readonly Marked[] | string {
+  try {
+    return markedIn(batch.diagnostics(moduleKeyOf(name)));
+  } catch (error) {
+    return `${name} can't be checked: ${String(error)}`;
+  }
 }
 
 /**

@@ -8,12 +8,10 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../../../test/timeouts.ts';
+import { definitionOf, mainGives, mainProgram } from '../../../../../test/main-runs.test-kit.ts';
+import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { resolveWrittenTypes } from '../../../../../test/written-types.test-kit.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { mainGives } from '../../../../stdlib/prelude/prelude.test-kit.ts';
-import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { compiledDefinition } from '../../../compile.test-kit.ts';
 import { tableKey } from './names.ts';
 
 const modules = {
@@ -23,17 +21,15 @@ const modules = {
 
 /** The type entries' names of a program whose `main` calls `first`, then `second`. */
 function entryNames(first: string, second: string): readonly string[] {
-  const main = [
-    "import FormTree from '/pkg/a.ista'",
-    "import CrmTree from '/pkg/b.ista'\nimport * as runtime from '/std/runtime'",
+  const main = mainProgram(
+    'Int',
+    `return ${first}([1, [2]]) + ${second}([3])`,
+    "import FormTree from '/pkg/a'",
+    "import CrmTree from '/pkg/b'",
     'fn fromForm(t: FormTree<Int>) -> Int: 1',
     'fn fromCrm(t: CrmTree<Int>) -> Int: 2',
-    'live async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int:',
-    `  return ${first}([1, [2]]) + ${second}([3])`,
-  ].join('\n');
-  return compiledDefinition(stdProgramOf({ 'main.ista': main, ...modules }), 'main.ista').types.map(
-    (entry) => entry.name ?? '',
   );
+  return definitionOf(main, modules).types.map((entry) => entry.name ?? '');
 }
 
 describe("a generic recursive alias's instantiation in a compiled program", () => {
@@ -99,7 +95,7 @@ const spelledReads = aliasName.chain((alias) =>
 
 describe('a union holding a recursive type no alias names', () => {
   it('holds `none` as `None` through every spelling, whichever lowering meets first', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     await fc.assert(
       fc.asyncProperty(spelledReads, async ({ alias, reads }) => {

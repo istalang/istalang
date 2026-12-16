@@ -5,6 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { liveMain, runtimeImport } from '../../../../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../../../../compiler/compile.test-kit.ts';
 import { lines } from '../../../../compiler/parser/parse.test-kit.ts';
 import { isComposite } from '../../../../definition/values/values.ts';
@@ -15,7 +16,7 @@ import { snapshotFormat } from './format.ts';
 function waitingWith(held: string) {
   return compiledEncoded(
     lines(
-      "import * as runtime from '/std/runtime'",
+      runtimeImport,
       "import * as time from '/std/time'",
       'ista async fn child() -> Array<Int>:',
       '  const xs = [1, 2, 3]',
@@ -23,7 +24,7 @@ function waitingWith(held: string) {
       '  await time.delay(10ms)',
       '  ys.push(4)',
       '  [...xs, ...ys]',
-      'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
+      liveMain('Int'),
       'ista async fn _main() -> Int:',
       '  _ = spawn child()',
       '  0',

@@ -8,10 +8,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { stdProgramOf } from '../../src/compiler/binder/bind.test-kit.ts';
+import { codesOf, reportedMessages } from '../../src/compiler/checker/check.test-kit.ts';
 import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
-import { diagnosedAt } from '../../src/compiler/compile.test-kit.ts';
-import { codesOf } from '../written-types.test-kit.ts';
 
 /** A form model whose `Group<S>.Data` is written with `body`, over a struct holding itself. */
 function model(body: readonly string[]): readonly string[] {
@@ -35,15 +33,6 @@ function model(body: readonly string[]): readonly string[] {
 
 /** A generic function giving a group's `Data`, so a call infers the instantiation reaching it. */
 const dataOf = ['fn dataOf<S: { [_]: Node }>(g: Group<S>) -> Group<S>.Data:', '  panic("never")'];
-
-/** The codes checking `lines` reports, and their messages. */
-function reportedMessages(...lines: readonly string[]) {
-  const { diagnostics } = diagnosedAt(stdProgramOf({ main: lines.join('\n') }), 'main');
-  return {
-    codes: diagnostics.map((diagnostic) => diagnostic.code),
-    messages: diagnostics.map((diagnostic) => diagnostic.message),
-  };
-}
 
 describe('an associated type reaching itself through an instantiation', () => {
   it('is a recursive type when its body is a type match', () => {

@@ -10,8 +10,8 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { formatText } from '../../src/formatter/format.ts';
-import { slowTestTimeout } from '../timeouts.ts';
-import { runMain } from '../written-types.test-kit.ts';
+import { mainGives } from '../main-runs.test-kit.ts';
+import { longTestTimeout } from '../timeouts.ts';
 import { type GeneratedField, generatedFieldsArbitrary } from './computed.test-kit.ts';
 
 /** Runs `lines` as `main`'s body, giving a String. */
@@ -19,7 +19,7 @@ async function runText(
   lines: readonly string[],
   declarations: readonly string[],
 ): Promise<unknown> {
-  return await runMain('String', lines.join('\n  '), declarations);
+  return await mainGives('String', lines.join('\n'), ...declarations);
 }
 
 describe('where a rest stands', () => {
@@ -59,7 +59,7 @@ function splitText(named: GeneratedField, rest: readonly GeneratedField[]): stri
 
 describe('the commute law for rests', () => {
   it('agrees generic, over the concrete struct and written by hand, empty rests included', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     await fc.assert(
       fc.asyncProperty(generatedFieldsArbitrary, async (fields) => {

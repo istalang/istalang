@@ -15,7 +15,7 @@ import { execFileSync } from 'node:child_process';
 import { chmodSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../../test/timeouts.ts';
+import { longTestTimeout } from '../../../../test/timeouts.ts';
 import { tempProject } from '../../../project/project.test-kit.ts';
 import { istaProcessWith, type Run } from '../../cli.test-kit.ts';
 import { testRepository } from './vendoring/git.test-kit.ts';
@@ -178,6 +178,6 @@ describe('a package with a dependency whose own dependency has two versions', ()
       succeeds(second);
       expect(second.out, second.name).toBe('"forms-1.7 | router+forms-1.7"\n');
     },
-    slowTestTimeout,
+    longTestTimeout,
   );
 });

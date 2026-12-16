@@ -8,6 +8,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { liveMain, runtimeImport } from '../../../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
 import { lines } from '../../../compiler/parser/parse.test-kit.ts';
 import { startToEnd, testRuntime } from '../../runtime.test-kit.ts';
@@ -27,7 +28,7 @@ async function releasedAfter(...dispose: string[]): Promise<readonly unknown[]> 
   });
   const program = compiledEncoded(
     lines(
-      "import * as runtime from '/std/runtime'",
+      runtimeImport,
       "import * as time from '/std/time'",
       'extern shared struct Lease',
       'extern fn open(name: String) -> Lease',
@@ -36,7 +37,7 @@ async function releasedAfter(...dispose: string[]): Promise<readonly unknown[]> 
       'shared struct Pack { rows: Array<Array<Int>> }',
       'fn boom(): panic("boom")',
       ...dispose,
-      'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
+      liveMain('Int'),
       'ista async fn _main() -> Int:',
       '  const pack = new Pack{rows: [[1]]}',
       '  await time.delay(1s)',

@@ -7,6 +7,7 @@ import { chmodSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
 import { describe, expect, it } from 'vitest';
+import { mainProgram } from '../../test/main-runs.test-kit.ts';
 import { tempProject as project } from '../project/project.test-kit.ts';
 import { ista } from './cli.test-kit.ts';
 
@@ -15,8 +16,7 @@ const otherPeoplesCode = /node_modules|vendor|hidden/u;
 const versionNumber = /^\d+\.\d+\.\d+/u;
 
 const valid = {
-  'main.ista':
-    "import helper from '/pkg/lib/helper'\nimport * as runtime from '/std/runtime'\n\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): helper()\n",
+  'main.ista': mainProgram(undefined, 'helper()', "import helper from '/pkg/lib/helper'"),
   'lib/helper.ista': "import main from '../main'\n\nfn helper() -> Int: 1\n",
 };
 
@@ -52,8 +52,11 @@ describe('ista check', () => {
   });
 
   it('fails on a name error across modules, showing where', async () => {
-    const main =
-      "import helper, missing from '/pkg/lib/helper'\nimport * as runtime from '/std/runtime'\n\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): helper()\n";
+    const main = mainProgram(
+      undefined,
+      'helper()',
+      "import helper, missing from '/pkg/lib/helper'",
+    );
     const run = await ista(project({ ...valid, 'main.ista': main }), 'check');
     expect(run.code).toBe(1);
     expect(run.out).toContain(

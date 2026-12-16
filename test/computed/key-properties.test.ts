@@ -9,8 +9,9 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { compareOrdered } from '../../src/foundation/language/values/order.ts';
-import { slowTestTimeout } from '../timeouts.ts';
-import { compareWrittenTypes, runMain } from '../written-types.test-kit.ts';
+import { mainGives } from '../main-runs.test-kit.ts';
+import { longTestTimeout } from '../timeouts.ts';
+import { compareWrittenTypes } from '../written-types.test-kit.ts';
 import { generatedFieldsArbitrary, sameComputedType } from './computed.test-kit.ts';
 
 describe('keys and mapped types of generated structs', () => {
@@ -44,7 +45,7 @@ describe('keys and mapped types of generated structs', () => {
   });
 
   it('reads and writes a field by a generic key as by its name, one key or several', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     await fc.assert(
       fc.asyncProperty(generatedFieldsArbitrary, fc.nat(), async (fields, pick) => {
@@ -59,7 +60,7 @@ describe('keys and mapped types of generated structs', () => {
           '  s[k] = v',
         ];
         const init = fields.map((f) => `${f.name}: ${f.value}`).join(', ');
-        const outcome = await runMain(
+        const outcome = await mainGives(
           'Bool',
           [
             `let s = Gen{${init}}`,
@@ -70,8 +71,8 @@ describe('keys and mapped types of generated structs', () => {
             `writeAt(&s, "${field.name}", ${field.nextValue})`,
             `const written = s.${field.name} == ${field.nextValue}`,
             'one and several and written',
-          ].join('\n  '),
-          declarations,
+          ].join('\n'),
+          ...declarations,
         );
         expect(outcome).toBe(true);
       }),

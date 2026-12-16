@@ -18,6 +18,7 @@
  */
 
 import { unreachable } from '../../../src/foundation/structures/unreachable.ts';
+import { runtimeImport } from '../../main-runs.test-kit.ts';
 import type { StatedEnding } from '../harness/tree.ts';
 
 /** The code a body runs in (§9.1). */
@@ -72,8 +73,6 @@ export interface RunModule {
  * Node (B400), and the sweep's run modes cost what a program's awaits times its size does.
  */
 const combinedRuns = 50;
-
-const runtimeImport = "import * as runtime from '/std/runtime'";
 
 /** The module running `run` alone. */
 export function moduleOf(run: GeneratedRun): RunModule {
@@ -140,7 +139,7 @@ function moduleOfRuns(runs: readonly GeneratedRun[]): RunModule {
   const istaPart = ista.length === 0 ? '()' : 'await runtime.run(runtime.id()) _main()';
   const text = [
     runtimeImport,
-    ...new Set(order.flatMap(({ declarations = [] }) => declarationsIn(declarations))),
+    ...declarationsOf(order),
     ...functions,
     `live async fn main() -> (${typesOf(ista)}, ${typesOf(live)}): (${istaPart}, ${callsOf(live)})`,
     ...(ista.length === 0 ? [] : [`ista async fn _main() -> ${typesOf(ista)}: ${callsOf(ista)}`]),
@@ -171,6 +170,14 @@ export function mergedModules(
 /** `items` as a tuple, `(a,)` for one, or `none` for no item. */
 function groupOf(items: readonly string[], none: string): string {
   return items.length === 0 ? none : `(${items.join(', ')},)`;
+}
+
+/**
+ * The declarations `runs` make, each once by its text: what a module combining them holds, so two
+ * runs declaring one name two ways break it (shape.test.ts holds a generation to one way).
+ */
+export function declarationsOf(runs: readonly GeneratedRun[]): readonly string[] {
+  return [...new Set(runs.flatMap(({ declarations = [] }) => declarationsIn(declarations)))];
 }
 
 /** `lines` as the declarations they hold, each a line and the indented lines under it. */

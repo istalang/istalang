@@ -6,10 +6,9 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../../test/timeouts.ts';
-import { decodeJson } from '../../../definition/formats/codec.ts';
-import { startToEnd, testRuntime } from '../../../runtime/runtime.test-kit.ts';
-import { compiledEncoded } from '../../compile.test-kit.ts';
+import { valueSemanticsWays } from '../../../../test/golden/pipeline/index.ts';
+import { programGives } from '../../../../test/main-runs.test-kit.ts';
+import { longTestTimeout } from '../../../../test/timeouts.ts';
 
 /** What `main` gives and how many nodes its writes copied, in each of the two write modes. */
 async function ranBothWays(main: string) {
@@ -20,13 +19,8 @@ async function ranBothWays(main: string) {
       copies += 1;
     },
   };
-  const encoded = compiledEncoded(main);
-  const run = async (options: NonNullable<Parameters<typeof testRuntime>[0]>) => {
-    const state = await startToEnd(testRuntime(options), encoded);
-    return state.kind === 'finished' ? decodeJson(state.outcome) : state;
-  };
-  const gives = await run({ holderTestMode: counted });
-  const copyingGives = await run({ holderTestMode: { copiesEveryWrite: true } });
+  const gives = await programGives(main, {}, { observing: { holderTestMode: counted } });
+  const copyingGives = await programGives(main, {}, valueSemanticsWays.copyingEveryWrite);
   return { gives, copyingGives, copies };
 }
 
@@ -132,7 +126,7 @@ live async fn main() -> Array<Int>:
 
 describe('letting go at a last use, across control flow', () => {
   for (const { name, main, gives } of cases) {
-    it(name, { timeout: slowTestTimeout }, async () => {
+    it(name, { timeout: longTestTimeout }, async () => {
       const ran = await ranBothWays(main);
       expect(ran.gives).toEqual(gives);
       expect(ran.copyingGives).toEqual(gives);
@@ -250,7 +244,7 @@ live async fn main() -> String:
 
 describe('letting go at a last use, of a held read of what may reach a disposable', () => {
   for (const { name, main, gives } of heldDisposables) {
-    it(name, { timeout: slowTestTimeout }, async () => {
+    it(name, { timeout: longTestTimeout }, async () => {
       const ran = await ranBothWays(leases + main);
       expect(ran.gives).toEqual(gives);
       expect(ran.copyingGives).toEqual(gives);
@@ -260,7 +254,7 @@ describe('letting go at a last use, of a held read of what may reach a disposabl
 
 describe('letting go at a last use, of what may reach a disposable', () => {
   for (const { name, main, gives } of disposing) {
-    it(name, { timeout: slowTestTimeout }, async () => {
+    it(name, { timeout: longTestTimeout }, async () => {
       const ran = await ranBothWays(main);
       expect(ran.gives).toEqual(gives);
       expect(ran.copyingGives).toEqual(gives);
@@ -341,7 +335,7 @@ live async fn main() -> Array<Int>:
 
 describe('letting go at a last use, of a read holding its value', () => {
   for (const { name, main, gives } of holding) {
-    it(name, { timeout: slowTestTimeout }, async () => {
+    it(name, { timeout: longTestTimeout }, async () => {
       const ran = await ranBothWays(main);
       expect(ran.gives).toEqual(gives);
       expect(ran.copyingGives).toEqual(gives);
@@ -351,7 +345,7 @@ describe('letting go at a last use, of a read holding its value', () => {
 
 describe('letting go at a last use, where the write can only be in place', () => {
   it('reassigning from the variable itself in a loop copies nothing', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     const ran = await ranBothWays(`
 fn grown(mut xs: Array<Int>, x: Int) -> Array<Int>:

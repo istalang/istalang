@@ -8,7 +8,7 @@
 import { Decimal } from 'decimal.js';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { mainGives } from '../prelude/prelude.test-kit.ts';
+import { mainGives } from '../../../test/main-runs.test-kit.ts';
 import { decimalJsRoundings, type Rounding, roundings } from './rounding-oracle.test-kit.ts';
 
 const declarations = `import * as math from '/std/math'

@@ -6,14 +6,14 @@
 
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../test/timeouts.ts';
+import { longTestTimeout } from '../../../test/timeouts.ts';
 import { corpus } from './corpus-client.test-kit.ts';
 import { checked, fileUriOf, projectProgram } from './diagnostics.test-kit.ts';
 import { connectedClient } from './server.test-kit.ts';
 
 describe('the diagnostics an open document gets', () => {
   it('are what ista check reports for its module, for every corpus module', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     const client = await connectedClient(corpus.directory);
     const files = corpus.files.map(({ name, text }) => ({

@@ -30,7 +30,7 @@
 
 import { brotliCompressSync } from 'node:zlib';
 import { expect, it } from 'vitest';
-import { slowTestTimeout } from '../../test/timeouts.ts';
+import { longTestTimeout } from '../../test/timeouts.ts';
 import { releaseModule } from '../codegen/build/built-module.ts';
 import { supplierDemo } from './bench-programs.test-kit.ts';
 
@@ -38,7 +38,7 @@ import { supplierDemo } from './bench-programs.test-kit.ts';
 const limits = { raw: 506_000, brotli: 53_000 };
 
 it('the supplier form built for release alone stays within its size budget', {
-  timeout: slowTestTimeout,
+  timeout: longTestTimeout,
 }, () => {
   const text = releaseModule(supplierDemo(['supplierForm']));
   const size = { raw: Buffer.byteLength(text), brotli: brotliCompressSync(text).byteLength };

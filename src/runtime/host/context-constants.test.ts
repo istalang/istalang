@@ -7,6 +7,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { liveMain, runtimeImport } from '../../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
 import { lines } from '../../compiler/parser/parse.test-kit.ts';
 import { startToEnd, testRuntime } from '../runtime.test-kit.ts';
@@ -16,7 +17,7 @@ describe("an instance's context constants", () => {
   it('are disposed with what they hold once the instance ends, a host extern lease included', async () => {
     const text = compiledEncoded(
       lines(
-        "import * as runtime from '/std/runtime'",
+        runtimeImport,
         'extern shared struct Lease',
         'extern fn makeLease() -> Lease',
         'extern fn dispose(self: Lease)',
@@ -64,7 +65,7 @@ describe("an instance's context constants", () => {
       });
       const text = compiledEncoded(
         lines(
-          "import * as runtime from '/std/runtime'",
+          runtimeImport,
           'shared struct Count:',
           '  value: Int',
           'ista const made = new Count{value: 0}',
@@ -113,7 +114,7 @@ describe("an instance's context constants", () => {
         '  const call = pending',
         '  const lease = later',
         '  0',
-        'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
+        liveMain('Int'),
         'ista async fn _main() -> Int:',
         '  _ = spawn _reads()',
         '  0',
@@ -137,7 +138,7 @@ describe("an instance's context constants", () => {
         '  _touch()',
         '  await time.delay(1s)',
         '  panic("boom")',
-        'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
+        liveMain('Int'),
       ),
     );
     const test = testRuntime();
@@ -201,7 +202,7 @@ async function finishedHoldingEachOther(bCleanup: string, ...declarations: reado
       '  const y = b',
       '  await time.delay(10ms)',
       '  0',
-      'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
+      liveMain('Int'),
       'ista async fn _main() -> Int:',
       '  _ = spawn _reads()',
       '  0',

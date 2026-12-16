@@ -6,20 +6,17 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { definitionOf, mainProgram } from '../../../../../test/main-runs.test-kit.ts';
 import { outcomesOf, reportsOf, testModule } from '../../../../runtime/testing/testing.test-kit.ts';
 import { lines } from '../../../parser/parse.test-kit.ts';
-import {
-  definitionOf,
-  entriesNamed,
-  sharedEntries,
-} from '../../tables/folding/folding.test-kit.ts';
+import { entriesNamed, sharedEntries } from '../../tables/folding/folding.test-kit.ts';
 
 /** The entries `name`'s instances make in a program. */
 function entriesOf(
   name: string,
   { result, body, declarations }: { result: string; body: string; declarations: string },
 ): readonly string[] {
-  return entriesNamed(definitionOf(result, body, declarations), `/pkg/main.${name}<`);
+  return entriesNamed(definitionOf(mainProgram(result, body, declarations)), `/pkg/main.${name}<`);
 }
 
 const sums = lines(
@@ -47,7 +44,7 @@ describe('field loops run at run time', () => {
       'const c = same(struct{x: Bar{b: 7}, y: Foo{a: 8}, z: Foo{a: 9}})',
       '[a.y.a, a.z.b, b.y.b, c.x.b, c.z.a]',
     );
-    const definition = definitionOf('Array<Int>', body, declarations);
+    const definition = definitionOf(mainProgram('Array<Int>', body, declarations));
     expect(entriesNamed(definition, '/pkg/main.same<')).toEqual(['/pkg/main.same<_>']);
     expect(sharedEntries(definition).get('/pkg/main.same<_>')).toBe(3);
   });
