@@ -48,7 +48,7 @@ import type { OpenKey, TraitBound, Type } from '../../types/type/index.ts';
 import { isPrimitive } from '../../types/type/primitives.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { flipped, type Variance } from '../../types/type/variance-lattice.ts';
-import { type Matching, mentionsVariable, variableOf } from './matching.ts';
+import { bindToError, type Matching, mentionsVariable, variableOf } from './matching.ts';
 import { relatesExactly } from './relations.ts';
 
 /**
@@ -151,7 +151,11 @@ function collect(relating: Relating, written: Type, given: Type, variance: Varia
   const { matching } = relating;
   const pattern = unaliased(written);
   const subject = unaliased(given);
-  if (!mentionsVariable(matching, pattern) || subject.kind === 'error') {
+  if (!mentionsVariable(matching, pattern)) {
+    return yesAnswer;
+  }
+  if (subject.kind === 'error') {
+    bindToError(matching, { patterns: [pattern] });
     return yesAnswer;
   }
   const variable = variableOf(matching, pattern);
