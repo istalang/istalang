@@ -12,6 +12,7 @@ import { checkedApart } from '../../check.test-kit.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import { typeText } from '../text/type-text.ts';
 import type { OpenKey, Type } from '../type/index.ts';
+import { tupleType } from '../type/tuples.ts';
 import { Inference } from './infer.ts';
 import { destinationIn, expectationIn } from './system-reading.ts';
 
@@ -68,6 +69,13 @@ describe('converting bounds', () => {
     expect(expectationIn(variable, inference.reading)).toBeUndefined();
     const destination = destinationIn(variable, inference.reading);
     expect(destination === undefined ? undefined : typeText(destination)).toBe('any(Component<E>)');
+  });
+
+  it('are left behind by no match that converts and then fails', () => {
+    const { inference, variable } = givenStatAndBad();
+    // The first item converts; the second, a `Bad` where a `Stat` goes, fails the whole match.
+    expect(inference.match(tupleType([component, stat]), tupleType([variable, bad]))).toBe(false);
+    expect(convertingOf(inference, variable)).toEqual([]);
   });
 
   it('are left behind by no probe that fails', () => {

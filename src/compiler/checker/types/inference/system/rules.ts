@@ -100,24 +100,28 @@ export function conversionRulesOf(ops: SystemOperations): ConversionRules {
     // Only advises, as the expected type does: set aside where it disagrees (bounds/index.ts).
     advise,
     entersAny: (found, target) =>
-      atomic(
-        () => held(convertsIntoAny(target, found, relating)) && convertedFrom(found, target, ops),
-      ),
+      atomic(() => {
+        const converts = held(convertsIntoAny(target, found, relating));
+        if (converts) {
+          noteConverting(found, target, ops);
+        }
+        return converts;
+      }),
   };
 }
 
 /**
- * Notes that `found`, where it is one of the system's variables, converts into `target`: true, as
- * a converting bound refuses nothing. Only a bare variable's upper bound is refused for a conversion
- * to hold instead, and only into an `any` type does a variable convert (no tuple's, function's,
- * struct literal's or parts' conversion applies to one). Made in the conversion that held, it goes
- * with it where the match rolls back.
+ * Notes that `found`, where it is one of the system's variables, converts into `target`, made in
+ * the conversion that held, so it goes with it where the match rolls back. Into an `any` type is
+ * the one conversion a bare variable makes that leaves where it goes unbounded: a function's
+ * (made async) and a struct literal's, by parts or by a literal's base need a value of that form,
+ * and a one-element tuple's relates the variable to the element by an ordinary bound
+ * (fitting/fit/conversions/conversion.ts `ownConvertedInto`).
  */
-function convertedFrom(found: Type, target: Type, ops: SystemOperations): true {
+function noteConverting(found: Type, target: Type, ops: SystemOperations): void {
   if (found.kind === 'variable' && ops.isUnknown(found.variable)) {
     ops.binding().converting(found.variable, target);
   }
-  return true;
 }
 
 /** The rules the bound store checks bounds by, matching through the system. */

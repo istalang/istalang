@@ -24,3 +24,13 @@ fn twoBranches(c: Bool) -> Int:
 fn threeBranches(a: Bool, b: Bool) -> Int:
   take(if a: Stat{label: "Days"} elif b: Bad{label: "x"} else: Respond{label: "Cancel", value: Did.Cancel}, Did.Done)
   #~^ 5101 `Bad{label: "x"}`
+
+fn takeAll<E>(cs: Array<any(Component<E>)>, e: E) -> Int: 0
+
+fn branchAsItem(c: Bool) -> Int:
+  takeAll([if c: Stat{label: "Days"} else: Bad{label: "x"}], Did.Done)
+  #~^ 5101 `Bad{label: "x"}`
+
+fn threeBranchesAsItem(a: Bool, b: Bool) -> Int:
+  takeAll([if a: Stat{label: "Days"} elif b: Bad{label: "x"} else: Respond{label: "Cancel", value: Did.Cancel}], Did.Done)
+  #~^ 5101 `Bad{label: "x"}`
