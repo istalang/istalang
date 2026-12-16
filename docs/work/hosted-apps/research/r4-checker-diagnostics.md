@@ -11,7 +11,7 @@ tags: [research, hosted-apps, checker, narrowing, inference, codecs, diagnostics
 
 WHY THIS RESEARCH EXISTS
 The human is building a BPMS host ("Chysta") that runs apps written in Istalang. A different agent wrote
-`docs/proposals/26-hosted-apps.md`, a list of requirements (M1–M6 MVP, X1–X7 additions, C1–C11 bugs) drawn
+`docs/proposals/done/26-hosted-apps.md`, a list of requirements (M1–M6 MVP, X1–X7 additions, C1–C11 bugs) drawn
 from `examples/bpms-app` (read its WALKTHROUGH.md) and from the host's own design docs at
 `/Users/arash/Projects/wisdomise/chysta/.work/ista-apps/docs/work/ista-apps/` (spec.md, design.md, designs/, research/).
 That agent may have misread the language or its spec (`docs/spec/`). Some items may already be possible with

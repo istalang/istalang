@@ -18,7 +18,7 @@ symlinks `bpms`'s copy of it to its own (§13.2), so both see one copy.
 `cd leave && ista check` and `cd bpms && ista check` are clean, and `cd bpms && ista test` runs the library's
 suites. `test/bpms-app.test.ts` builds the app with its interface and drives the leave request through activations
 against a stub host, as the steps below say. The host API it uses is
-[proposal 26](../../docs/proposals/26-hosted-apps.md)'s.
+[proposal 26](../../docs/proposals/done/26-hosted-apps.md)'s.
 
 ## 0. Flow map
 
