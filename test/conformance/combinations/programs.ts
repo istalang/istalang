@@ -5,7 +5,7 @@
  * against unoptimized, the formatter's round trip.
  *
  * Each is a combined module (generated.ts) of slow's share of a generation's runs ending with a
- * value, so the sweep's slices spread them. A sweep subject is one module's text, which its checks
+ * value, a generation's compiled as one batch. A sweep subject is one module's text, which its checks
  * compile and format again, so a run needing modules beside its own stays out: the runner holds it
  * in base mode alone.
  */
@@ -14,22 +14,29 @@ import { combinable, combinedModules, outcomeOf } from './generated.ts';
 import { generationsAt } from './generators.ts';
 
 /** A combined program: its name, its text, and the outcome its run must end with. */
-export interface CombinedProgram {
+interface CombinedProgram {
   readonly name: string;
   readonly text: string;
   readonly outcome: string;
 }
 
+/** A generation's combined programs, under its name. */
+export interface CombinedGeneration {
+  readonly name: string;
+  readonly programs: readonly CombinedProgram[];
+}
+
 /** Every generation's runs ending with a value, at slow's share, as combined programs. */
-export async function combinedPrograms(): Promise<readonly CombinedProgram[]> {
+export async function combinedGenerations(): Promise<readonly CombinedGeneration[]> {
   const generations = await generationsAt('slow');
-  return generations.flatMap(({ name, runs }) =>
-    combinedModules(
+  return generations.map(({ name, runs }) => ({
+    name,
+    programs: combinedModules(
       runs.filter((run) => combinable(run) && Object.keys(run.modules ?? {}).length === 0),
     ).map(({ text, order }, at) => ({
       name: `${name} #${at + 1}`,
       text,
       outcome: outcomeOf(order),
     })),
-  );
+  }));
 }

@@ -25,13 +25,17 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { diagnose } from '../../src/compiler/compile.ts';
 import { projectModuleId } from '../../src/compiler/program/module-ids.ts';
+import type { Files } from '../../src/compiler/program/program.test-kit.ts';
 import { isError } from '../../src/foundation/diagnostics/diagnostic.ts';
 import { isTestModulePath } from '../../src/foundation/language/well-known/testing.ts';
 import { loadProject } from '../../src/project/project.ts';
-import { combinedPrograms } from '../conformance/combinations/programs.ts';
+import { combinedGenerations } from '../conformance/combinations/programs.ts';
 import {
+  chapterOf,
   conformanceDirectory,
   conformanceFiles,
+  conformanceModules,
+  moduleKeyOf,
   runPrograms,
   type StatedEnding,
 } from '../conformance/harness/tree.ts';
@@ -45,6 +49,27 @@ export interface ProgramSubject extends ProgramRun {
   readonly name: string;
   /** How its run must end, as its source states it; none for a source stating nothing. */
   readonly stated?: StatedEnding;
+  /** The batch it compiles in beside others; compiled alone without one. */
+  readonly batched?: Batched;
+}
+
+/** A program's place in a batch: the batch, and its case's key there. */
+export interface Batched {
+  readonly unit: BatchUnit;
+  readonly key: string;
+}
+
+/**
+ * Programs compiled together as one batch (../conformance/harness/batch.ts): what the batch is,
+ * never the batch compiled, which whatever compiles it keeps as long as it needs it.
+ */
+export interface BatchUnit {
+  /** What tells the batch apart from others, such as its chapter. */
+  readonly name: string;
+  /** Its cases' modules, and every module they import. */
+  readonly files: Files;
+  /** The key of every case of the batch. */
+  readonly cases: readonly string[];
 }
 
 export interface SuiteSubject {
@@ -76,15 +101,49 @@ const stdlib = `${root}src/stdlib/`;
 /** A spec example declaring the `main` a host starts. */
 const declaresMain = /^(?:live async )?fn main\(/mu;
 
+/** The tree's whole programs, a chapter's compiled as one batch, as the tree's runner does. */
 function conformanceSubjects(): ProgramSubject[] {
-  return runPrograms.map(({ name, text, stated }) => ({
-    kind: 'program',
+  const byChapter = Map.groupBy(runPrograms, ({ name }) => chapterOf(name));
+  return [...byChapter].flatMap(([chapter, programs]) =>
+    batchedSubjects(
+      chapter,
+      conformanceModules,
+      programs.map(({ name, text, stated }) => ({
+        key: moduleKeyOf(name),
+        subject: {
+          kind: 'program',
+          name,
+          directory: conformanceDirectory,
+          path: name,
+          text,
+          stated,
+        },
+      })),
+    ),
+  );
+}
+
+/** A program of a batch: its case's key there, and the subject it is but for its batch. */
+interface BatchedProgram {
+  readonly key: string;
+  readonly subject: Omit<ProgramSubject, 'batched'>;
+}
+
+/** `programs`, compiled as the one batch named `name`, whose imports `files` serve beside them. */
+function batchedSubjects(
+  name: string,
+  files: Files,
+  programs: readonly BatchedProgram[],
+): ProgramSubject[] {
+  const unit: BatchUnit = {
     name,
-    directory: conformanceDirectory,
-    path: name,
-    text,
-    stated,
-  }));
+    files: {
+      ...files,
+      ...Object.fromEntries(programs.map(({ key, subject }) => [key, subject.text])),
+    },
+    cases: programs.map(({ key }) => key),
+  };
+  return programs.map(({ key, subject }) => ({ ...subject, batched: { unit, key } }));
 }
 
 function specExampleSubjects(): ProgramSubject[] {
@@ -180,16 +239,39 @@ function conformanceSuiteSubjects(): SuiteSubject[] {
   }));
 }
 
-/** The combination engine's programs, each stating the tuple of its runs' values. */
+/**
+ * How many of a generation's combined programs share a batch: each holds fifty runs, so a batch of
+ * a whole generation (the holders' grid: 47) builds a Definition that, with what checks derive of
+ * it, outgrows a worker's heap.
+ */
+const combinedPerBatch = 12;
+
+/**
+ * The combination engine's programs, each stating the tuple of its runs' values, a generation's
+ * compiled `combinedPerBatch` at a time.
+ */
 async function combinationSubjects(): Promise<ProgramSubject[]> {
-  return (await combinedPrograms()).map(({ name, text, outcome }) => ({
-    kind: 'program',
-    name,
-    directory: conformanceDirectory,
-    path: 'combined.ista',
-    text,
-    stated: { outcome },
-  }));
+  return (await combinedGenerations()).flatMap(({ name, programs }) => {
+    const subjects = programs.map(({ name: program, text, outcome }, at) => ({
+      key: `combined${String(at + 1)}`,
+      subject: {
+        kind: 'program' as const,
+        name: program,
+        directory: conformanceDirectory,
+        path: 'combined.ista',
+        text,
+        stated: { outcome },
+      },
+    }));
+    const chunks = Math.ceil(subjects.length / combinedPerBatch);
+    return Array.from({ length: chunks }, (_, chunk) =>
+      batchedSubjects(
+        `${name} ${String(chunk + 1)}/${String(chunks)}`,
+        {},
+        subjects.slice(chunk * combinedPerBatch, (chunk + 1) * combinedPerBatch),
+      ),
+    ).flat();
+  });
 }
 
 /** Every subject, by the group whose golden file records it. */

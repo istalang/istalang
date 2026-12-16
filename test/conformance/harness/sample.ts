@@ -1,0 +1,53 @@
+/**
+ * A stable sample of the conformance tree, for what costs too much to run over every file of it and
+ * holds of each file alone: a quarter of a group's files, one at least, the first by the SHA-256 of
+ * their names, so the sample stays put as files come and go, and every group keeps one.
+ *
+ * - The sweep formats a sample of each chapter's whole programs (../../sweep/checks/formatting.ts).
+ * - Editor sweeps serve a project of each chapter's sample, with every file of the tree it imports
+ *   (src/editor/lsp/corpus-client.test-kit.ts): a server over the whole tree checks every module of
+ *   it per sweep.
+ * - The checker's and parser's edit sweeps edit each chapter's sample (`sampledByChapter`), each
+ *   file a property's runs of its own.
+ */
+
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
+import { compareOrdered } from '../../../src/foundation/language/values/order.ts';
+import { memo } from '../../../src/foundation/structures/memo/index.ts';
+import { chapterOf } from './tree.ts';
+
+/** One in how many of a group's files a sample takes (the banner). */
+const sampledOneIn = 4;
+
+const samples = new WeakMap<readonly string[], ReadonlySet<string>>();
+
+/** Of `names`, a group's, the sample (the banner), taken once however often it is asked. */
+export function sampleOf(names: readonly string[]): ReadonlySet<string> {
+  return memo(samples, names, () => firstByHash(names));
+}
+
+/** Of `names`, the first by hash, as many as the sample takes. */
+function firstByHash(names: readonly string[]): ReadonlySet<string> {
+  const byHash = names
+    .map((name) => ({ name, hash: hashOf(name) }))
+    .toSorted((first, second) => compareOrdered(first.hash, second.hash));
+  return new Set(byHash.slice(0, Math.ceil(byHash.length / sampledOneIn)).map(({ name }) => name));
+}
+
+/** `text`'s SHA-256, in hex. */
+function hashOf(text: string): string {
+  return bytesToHex(sha256(utf8ToBytes(text)));
+}
+
+/** Of `files`, the tree's, each chapter's sample, in their order. */
+export function sampledByChapter<File extends { readonly name: string }>(
+  files: readonly File[],
+): readonly File[] {
+  const sampled = new Set(
+    [...Map.groupBy(files, ({ name }) => chapterOf(name)).values()].flatMap((chapterFiles) => [
+      ...sampleOf(chapterFiles.map(({ name }) => name)),
+    ]),
+  );
+  return files.filter(({ name }) => sampled.has(name));
+}

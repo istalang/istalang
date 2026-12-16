@@ -22,8 +22,7 @@ import type { Register } from '../../../src/definition/operands.ts';
 import type { CodeFunction } from '../../../src/definition/tables/functions.ts';
 import type { RunType } from '../../../src/definition/tables/types.ts';
 import { mayOwnBefore } from '../../../src/definition/validation/ownership.ts';
-import type { ProgramSubject } from '../../golden/subjects.ts';
-import { type Check, compiledOf } from '../swept.ts';
+import { definitionCheck } from '../swept.ts';
 
 /** How `code`'s catch and emptyings fall short, and how many registers it leaves unemptied. */
 function shortfalls(
@@ -105,13 +104,10 @@ function staleReads(
   return { unemptied, wrong: issues.map((issue) => `${code.name}: ${issue}`) };
 }
 
-function catchesHold(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
-  const { definition } = compiledOf(subject);
+export const exactCatches = definitionCheck((definition) => {
   const found = definition.functions
     .filter((code) => code.kind === 'code')
     .map((code) => shortfalls(code, definition.types));
   expect(found.flatMap(({ wrong }) => wrong)).toEqual([]);
   return found.reduce((total, { unemptied }) => total + unemptied, 0);
-}
-
-export const exactCatches: Check = { holds: { stating: catchesHold, example: catchesHold } };
+});

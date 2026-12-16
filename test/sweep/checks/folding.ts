@@ -10,22 +10,21 @@
  */
 
 import { expect } from 'vitest';
-import { checkProgram } from '../../../src/compiler/checker/check.ts';
-import { mainOf } from '../../../src/compiler/compile.ts';
 import { lower } from '../../../src/compiler/lowering/lower.ts';
 import type { Observation } from '../../golden/observation.ts';
 import { observeCompiled } from '../../golden/pipeline/index.ts';
 import type { ProgramSubject } from '../../golden/subjects.ts';
-import { type Check, compiledOf, observedOf } from '../swept.ts';
+import { type Check, compiledOf, observedOf, type Relowering, reloweredOf } from '../swept.ts';
+
+/** A program lowered without folding a constant. */
+const unfolding: Relowering = (checker, main) => lower(checker, main, { fold: false });
 
 async function unfoldedAlike(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
-  const { program, entry } = compiledOf(subject);
-  const main = mainOf(program, entry);
-  if (main === undefined) {
-    throw new Error(`${subject.name} has no main.`);
-  }
-  const unfolded = lower(checkProgram(program), main, { fold: false });
-  const shown = await observeCompiled(unfolded, subject);
+  const shown = await observeCompiled(
+    reloweredOf(subject, unfolding),
+    subject,
+    compiledOf(subject).start,
+  );
   expect(placed(shown)).toEqual(placed(await observedOf(subject)));
   return 1;
 }

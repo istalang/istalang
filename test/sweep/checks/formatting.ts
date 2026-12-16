@@ -2,8 +2,9 @@
  * `ista fmt` changes how a program reads, never what it does: the program formatted reports what
  * the original does, positions aside, and compiles to the same Definition but for where its code
  * stands (`withoutPlaces`); only when they differ anyway, as a lambda's name holds its place, do
- * both run, ending alike but for a panic's frame, which names a line. A program fmt leaves as it
- * is holds nothing. The CLI's side of `ista fmt` is test/fmt-corpus.sweep.test.ts's.
+ * both run, ending alike but for a panic's frame, which names a line. A layout fmt formats back to
+ * the program's own text holds without compiling, and one fmt leaves as it is holds nothing. The
+ * CLI's side of `ista fmt` is test/fmt-corpus.sweep.test.ts's.
  *
  * The corpus is kept formatted, so its text alone would leave the check with little to format. Each
  * program is also formatted from a scrambled copy, laid out as formatting never leaves one but
@@ -11,6 +12,12 @@
  * formatter hoists, merges and sorts back, and a blank line more before each other item, which it
  * collapses. Comments stay put, and an import with one after it on its line or with an annotation
  * isn't moved, nor split when it holds one.
+ *
+ * A batch's programs (a conformance chapter's) are formatted a sample at a time
+ * (../../conformance/harness/sample.ts), so each chapter keeps the mode; every other program is
+ * formatted. Each formats alike or
+ * not alone, so a sample holds what the mode holds of the rest, while compiling each program it
+ * formats on its own twice more; src/formatter/format.test.ts formats every file of the tree.
  */
 
 import { isDeepStrictEqual } from 'node:util';
@@ -24,12 +31,21 @@ import { withoutPlaces } from '../../../src/definition/definition.test-kit.ts';
 import { formatTree } from '../../../src/formatter/format.ts';
 import { lineMapOf, lineStartAt } from '../../../src/foundation/text/line-map.ts';
 import { encloses, textOf } from '../../../src/foundation/text/span.ts';
+import { sampleOf } from '../../conformance/harness/sample.ts';
 import type { Observation } from '../../golden/observation.ts';
 import { compiledAt, observeCompiled } from '../../golden/pipeline/index.ts';
 import type { ProgramSubject } from '../../golden/subjects.ts';
-import { type Check, compiledOf, type Held, observedOf } from '../swept.ts';
+import { type Check, compiledAloneOf, type Held, observedOf } from '../swept.ts';
+
+/** Whether `subject` is a program the round trip formats (the banner). */
+function sampled({ batched }: ProgramSubject): boolean {
+  return batched === undefined || sampleOf(batched.unit.cases).has(batched.key);
+}
 
 async function behavesAlike(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
+  if (!sampled(subject)) {
+    return { skipped: "outside its batch's sample (../../conformance/harness/sample.ts)" };
+  }
   const tree = parseText(subject.text);
   const written = await formatsAlike(subject, tree);
   const scrambled = await formatsAlike(subject, parseText(scrambledText(tree)));
@@ -38,20 +54,23 @@ async function behavesAlike(_: undefined, { subject }: { readonly subject: Progr
 
 /**
  * Whether `tree`, a layout of `subject`'s program, formats to a program behaving as `subject`
- * does: 1 when that held, 0 when formatting leaves `subject`'s text as it is.
+ * does: 1 when that held, 0 when formatting leaves the layout as it is.
  */
 async function formatsAlike(subject: ProgramSubject, tree: SyntaxTree): Promise<Held> {
   // The formatter itself, which formats a module its banner keeps as written too.
   const text = formatTree(tree);
   expect(text).toBeDefined();
-  if (text === undefined || text === subject.text) {
+  if (text === undefined || text === tree.source.text) {
     return 0;
+  }
+  if (text === subject.text) {
+    return 1;
   }
   const formatted = compiledAt(subject.directory, subject.path, text);
   if ('problem' in formatted) {
     throw new Error(`${subject.name} formatted doesn't compile: ${formatted.problem}`);
   }
-  const original = compiledOf(subject);
+  const original = compiledAloneOf(subject);
   expect(problemsFormattingKeeps(formatted.program)).toEqual(
     problemsFormattingKeeps(original.program),
   );

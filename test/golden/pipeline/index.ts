@@ -31,6 +31,7 @@ import {
   type HostCall,
   type HostExterns,
 } from '../../../src/runtime/host/boundary/host-natives.ts';
+import type { WorldProgram } from '../../../src/runtime/host/program.ts';
 import { type Start, startLive } from '../../../src/runtime/program.ts';
 import { compiledInProcess } from '../../../src/runtime/run/compiled/in-process.ts';
 import type { CompiledProgram } from '../../../src/runtime/run/compiled/instantiation.ts';
@@ -154,8 +155,21 @@ interface Observing {
  * (../../conformance/harness/batch.ts) starts hundreds from one Definition, and a run keeps its
  * state in its instance, never in the build it instantiates.
  */
-const builds = new WeakMap<Definition, CompiledProgram>();
+const worldPrograms = new WeakMap<Definition, WorldProgram>();
 const encodings = new WeakMap<Definition, EncodedDefinition>();
+
+/** `definition` encoded, as a host deploys it, once however many ask. */
+export function encodedDefinitionOf(definition: Definition): EncodedDefinition {
+  return memo(encodings, definition, () => encodeDefinition(definition));
+}
+
+/** `definition` as a world runs it, its tables and its build, once however many ask. */
+export function worldProgramOf(definition: Definition): WorldProgram {
+  return memo(worldPrograms, definition, () => ({
+    ...keyedTablesOf(encodedDefinitionOf(definition)),
+    code: compiledInProcess(definition),
+  }));
+}
 
 /** What running `definition`'s `main` on the run showed, started as `start` says. */
 async function shownByRun(
@@ -170,14 +184,10 @@ async function shownByRun(
     seed: new Uint8Array(32),
     ...(holderTestMode === undefined ? {} : { holderTestMode }),
   };
-  const code = memo(builds, definition, () => compiledInProcess(definition));
+  const world = worldProgramOf(definition);
+  const { code } = world;
   const live = readBack === undefined ? { code } : { code, readBack: () => readBack(definition) };
-  const { end, logs } = await startLive(
-    keyedTablesOf(memo(encodings, definition, () => encodeDefinition(definition))),
-    binding,
-    { ...start, externs: host.externs },
-    live,
-  );
+  const { end, logs } = await startLive(world, binding, { ...start, externs: host.externs }, live);
   const shown = { logs: logs.map(logLine), hostCalls: host.calls };
   switch (end.kind) {
     case 'finished':

@@ -10,6 +10,7 @@
 
 import { globSync, readFileSync } from 'node:fs';
 import fc from 'fast-check';
+import { sampledByChapter } from '../../../test/conformance/harness/sample.ts';
 import { invalidPrograms, runPrograms } from '../../../test/conformance/harness/tree.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import { bodyOf, type SyntaxNode, type SyntaxTree } from '../syntax/tree/index.ts';
@@ -32,6 +33,15 @@ export const stdTests: readonly ModuleText[] = globSync('*/*.test.ista', {
 
 /** The corpus programs, valid and not, and the std test modules. */
 export const editedTexts: readonly ModuleText[] = [...runPrograms, ...invalidPrograms, ...stdTests];
+
+/**
+ * `editedTexts` as the slow tier's sweeps edit them: each chapter's sample of the corpus programs
+ * (test/conformance/harness/sample.ts), and every std test module.
+ */
+export const sampledEditedTexts: readonly ModuleText[] = [
+  ...sampledByChapter([...runPrograms, ...invalidPrograms]),
+  ...stdTests,
+];
 
 /** An edit of a module's text, its positions taken modulo what the text has. */
 export type Edit =
