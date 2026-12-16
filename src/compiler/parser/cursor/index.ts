@@ -11,7 +11,10 @@
  *   its column, and layout decides from the next line's column whether the block goes on
  *   (grammar/layout/index.ts).
  * - In a list, `[1, 2]`, `f(a, b)` or `{ a: Int, b: Int }`, line breaks are read past as in
- *   brackets, and the parser decides where one separates two items (grammar/layout/item-breaks.ts).
+ *   brackets, and the parser decides where one separates two items (grammar/layout/item-breaks.ts),
+ *   or where a body after `:` opens a block on the lines below (grammar/layout/bodies.ts). A block
+ *   opened there ends at any line shallower than its own, the list's lines holding no column, and
+ *   ends its item there, as one ends a statement outside brackets.
  *   A `<…>` list, `<` being no bracket, ends at a line heading no deeper than its `<`'s own, unless
  *   its `>` heads that line: that line break ends it as one ends a line-sensitive region.
  * Regions nest. A region also records the closer that ends it, so recovery knows which closing
@@ -31,7 +34,7 @@
  * leaves the rest (`=`, `>`, `>=`) behind as the next token, which may close another `<…>` in turn.
  *
  * `mark` and `reset` undo speculation completely: the position, a split, and a line break
- * crossed in the current region since the mark.
+ * crossed or a block ended in the current region since the mark.
  */
 
 import { withPushed } from '../../../foundation/structures/collections/stack.ts';
@@ -39,12 +42,12 @@ import type { Span } from '../../../foundation/text/span.ts';
 import type { Token, TokenKind } from '../../syntax/tokens/index.ts';
 import {
   type BracketOpener,
-  bracketClosers,
   type Closer,
   type Opener,
   openers,
 } from '../../syntax/tokens/lexical/brackets.ts';
 import type { SlashGoals } from '../../syntax/tokens/slash-goals.ts';
+import { groupEnd, isPastEnd } from './groups.ts';
 import {
   angleListRegion,
   blockBracesRegion,
@@ -76,6 +79,7 @@ interface CursorMark {
   readonly index: number;
   readonly remainder: Token | undefined;
   readonly regionStart: number;
+  readonly blockEnd: number | undefined;
 }
 
 export class Cursor {
@@ -214,6 +218,7 @@ export class Cursor {
       index: this.#index,
       remainder: this.#remainder,
       regionStart: this.#current.start,
+      blockEnd: this.#current.blockEnd,
       goalMark: this.#goals?.mark(),
     };
   }
@@ -226,6 +231,7 @@ export class Cursor {
     this.#index = mark.index;
     this.#remainder = mark.remainder;
     this.#current.start = mark.regionStart;
+    this.#current.blockEnd = mark.blockEnd;
   }
 
   /** The first token on the line where `offset` falls, whose column is the line's indentation. */
@@ -245,31 +251,16 @@ export class Cursor {
     this.#current.start = this.#index;
   }
 
-  /**
-   * Skips a whole bracket group, the cursor at its opener. Inside the group line breaks don't
-   * count, as in the group's own region, and skipping stops early at a closer of an enclosing
-   * region; a group no closer matches ends where its region would. It loops rather than
-   * recursing, so no depth of nesting can exhaust the stack.
-   */
+  /** Skips a whole bracket group, the cursor at its opener (groups.ts). */
   skipGroup(): void {
-    const pending: Region[] = [];
-    do {
-      const { kind } = this.#rawAt(this.#index);
-      const closer = bracketClosers.get(kind);
-      if (closer !== undefined) {
-        const own = bracketRegion(this.#index, closer, this.#unclosedEnd(this.#index));
-        pending.push(entered(own, pending.at(-1) ?? this.#current));
-      } else if (pending.some((group) => group.closer === kind)) {
-        pending.splice(pending.findLastIndex((group) => group.closer === kind));
-      } else if (kind === 'end' || this.closesAny(kind)) {
-        return;
-      }
-      this.#remainder = undefined;
-      this.#index += 1;
-      while (pending.length > 0 && this.#isPastEnd(this.#index, pending.at(-1))) {
-        pending.pop();
-      }
-    } while (pending.length > 0);
+    const reading = {
+      tokenAt: (index: number) => this.#rawAt(index),
+      unclosedEnd: (opener: number) => this.#unclosedEnd(opener),
+      closesAny: (kind: TokenKind) => this.closesAny(kind),
+      region: this.#current,
+    };
+    this.#index = groupEnd(reading, this.#index);
+    this.#remainder = undefined;
   }
 
   /** The closer that ends the current region, if any. */
@@ -300,6 +291,11 @@ export class Cursor {
     return token.firstOnLine && token.kind !== 'end' && !this.#isPastEnd(index);
   }
 
+  /** Whether the token `ahead` positions on starts the line a block in the current list ended at. */
+  endsBlockInList(ahead = 0): boolean {
+    return this.startsLineInList(ahead) && this.#index + ahead === this.#current.blockEnd;
+  }
+
   /** Marks the start of this item, so continuation indentation is relative to its first line. */
   startListItem(): void {
     this.#current.listItemStart = this.token.span.start;
@@ -314,9 +310,13 @@ export class Cursor {
     return this.#current.column;
   }
 
-  /** The column of the nearest block enclosing the current region. */
+  /**
+   * The column of the nearest block enclosing the current region inside the nearest brackets: the
+   * nearest region a line break doesn't end is a block, holding its column, or a bracket or a list,
+   * whose lines may stand at any column (§2.1), holding none.
+   */
   get enclosingBlockColumn(): number | undefined {
-    return this.#enclosing.findLast((region) => region.column !== undefined)?.column;
+    return this.#enclosing.findLast((region) => region.lineBreaks !== 'end')?.column;
   }
 
   /** Runs `parse` inside the bracket `opener` opens, which its closer ends; the cursor past it. */
@@ -343,7 +343,11 @@ export class Cursor {
 
   /** Runs `parse` inside a block at `column`, starting at the next token. */
   inBlock<Result>(column: number, parse: () => Result): Result {
-    return this.#inLineRegion(blockRegion(this.#current.closer, column), parse);
+    const result = this.#inLineRegion(blockRegion(this.#current.closer, column), parse);
+    if (this.#current.lineBreaks === 'betweenItems') {
+      this.#current.blockEnd = this.#index;
+    }
+    return result;
   }
 
   /** Runs `parse` where line breaks are ignored, as in brackets, though no closer ends it. */
@@ -420,8 +424,8 @@ export class Cursor {
   }
 
   /** Whether `index` is at or past where a bracket no closer matches ends the current region. */
-  #isPastEnd(index: number, region: Region | undefined = this.#current): boolean {
-    return region?.until !== undefined && this.#rawAt(index).span.start >= region.until;
+  #isPastEnd(index: number): boolean {
+    return isPastEnd(this.#rawAt(index), this.#current);
   }
 
   /**
