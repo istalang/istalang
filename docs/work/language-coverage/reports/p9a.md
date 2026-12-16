@@ -59,6 +59,8 @@ UNCOVERED
 
 ROOT CAUSES
 None.
+QA recheck:   (r80 zafila) of the commits since eeb6735, through d13436a3c (task branch with p9b merged in): "zafila (r80) recorded approve on p9a."
 REVIEW:       (r79 zumabo) recheck of a7f2c6aca: APPROVE. corpus-setup.ts now sits under test/; depcruise src is clean; config, kit banner and reuse line point at the new path. The heap debt stays open until the per-worker heap measurement settles it. As always, check this yourself.
               First round (changes required): whenWorkerDone never ran (fork SIGTERM) → corpus moved to a globalSetup; local parameterTypesOf → kit's generalized; 8 GB ceiling filed as debt; Q1 reversal confound (comment states it, order sweep cited); Q2 queue-drain tests added. Second round: corpus-setup.ts in src broke depcruise → moved under test/.
+MERGE:        p9b's shared corpus workspace builds on `corpus.directory`, now the run's (test/corpus-setup.ts); editor-corpus slices 1–2 and hover.test pass in one worker (2074 tests).
 RISK:         Slow-tier 120 s limits are thin under heavy concurrent load (QA saw 5 timeouts at load 40–60; none in the lock-held runs). The measurement files QA saw are removed.
