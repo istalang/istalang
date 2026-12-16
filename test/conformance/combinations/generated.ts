@@ -14,12 +14,33 @@
  *   on its own, so it runs alone.
  * - A generated check is a whole module, since what it reports is the module's own.
  * - Names are a generator's, unique within it, and stable: a name alone rebuilds its run, so a test
- *   failing alone is reproduced by its name, whatever seed sampled it.
+ *   failing alone is reproduced by its name, whatever seed sampled it. A name is its parts, as a
+ *   context and its case, or a set and its member, joined once (`runName`) and read back once
+ *   (`namePartsOf`).
+ * - A module's live `main` gives a tuple of its ista group, run in a context of its own as every
+ *   live `main` does (`contextRun`, ../../main-runs.test-kit.ts), beside its live group: the kit's
+ *   `liveMain` gives the ista call's value alone, so the tuple is written here.
  */
 
 import { unreachable } from '../../../src/foundation/structures/unreachable.ts';
 import { contextRun, runtimeImport } from '../../main-runs.test-kit.ts';
 import type { StatedEnding } from '../harness/tree.ts';
+
+/** The seed every draw of the engine is drawn from: dense programs, drawn sets. Another draws others. */
+export const sampleSeed = 1;
+
+/** Between a name's parts. */
+const namePartsBetween = ' · ';
+
+/** The name of a run or check made of `parts`, as a context and the case it holds. */
+export function runName(...parts: readonly string[]): string {
+  return parts.join(namePartsBetween);
+}
+
+/** The parts `name` was made of (`runName`). */
+export function namePartsOf(name: string): readonly string[] {
+  return name.split(namePartsBetween);
+}
 
 /** The code a body runs in (§9.1). */
 export type Mark = 'ista' | 'live';
@@ -122,7 +143,7 @@ function moduleOfRuns(runs: readonly GeneratedRun[]): RunModule {
   const valueNamed = (at: number) => `value${at}`;
   const functions = order.flatMap(({ body, type, mark }, at) => [
     `${mark} async fn ${valueNamed(at)}() -> ${type}:`,
-    ...body.map((line) => `  ${line}`),
+    ...indented(body),
   ]);
   const of = (mark: Mark) => order.flatMap((run, at) => (run.mark === mark ? [at] : []));
   const typesOf = (ats: readonly number[]) =>
@@ -193,7 +214,8 @@ function declarationsIn(lines: readonly string[]): readonly string[] {
   }, []);
 }
 
-/** `lines` one level deeper, as a declaration's body under its head. */
+/** `lines` one level deeper, as a declaration's body under its head: the engine's lines, where the
+ *  parser kit's `blockUnder` takes one text under one head. */
 export function indented(lines: readonly string[]): readonly string[] {
   return lines.map((line) => `  ${line}`);
 }

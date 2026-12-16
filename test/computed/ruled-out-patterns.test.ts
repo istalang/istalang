@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { codesOf } from '../../src/compiler/checker/check.test-kit.ts';
 import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
 import { mainGives } from '../main-runs.test-kit.ts';
-import { type GeneratedField, generatedFieldsArbitrary } from './computed.test-kit.ts';
+import { type GeneratedField, generatedFieldsArbitrary } from './generated-fields.test-kit.ts';
 
 const { heldNoValue, decidedCondition, unreachableCase } = checkerDiagnostics;
 
