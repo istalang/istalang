@@ -57,7 +57,7 @@ import {
   strengthOf,
   type VariableBounds,
 } from '../../../variable-bounds.ts';
-import { type BoundsRelating, holdsItself, relatingOf, weakerOf } from './bound-pairs.ts';
+import { type BoundsRelating, holdsItself, isItself, relatingOf, weakerOf } from './bound-pairs.ts';
 
 /** What checking bounds against each other needs. */
 export interface BoundRules {
@@ -288,6 +288,9 @@ export class BoundStore {
       unreachable('A system lent to a scope took a bound: what owns its variables is the scope.');
     }
     const { role, bound } = use;
+    if (isItself(parameter, bound.type)) {
+      return true;
+    }
     if (holdsItself(parameter, bound.type)) {
       return false;
     }

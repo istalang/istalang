@@ -293,7 +293,7 @@ export class ConstraintScope {
     return settledNow(type, site, {
       system,
       settlingOf: (each) => this.#policy(each),
-      standing: this.#standing(),
+      standing: this.#locals?.held() ?? new Set(),
       locals: this.#locals,
       reporting,
       among,
