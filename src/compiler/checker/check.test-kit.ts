@@ -49,7 +49,7 @@ export function reportedMessages(...lines: readonly string[]) {
 }
 
 /** The error codes reported for `text` as module `main.ista`: what stops a program from compiling. */
-export function reportedErrorCodes(text: string): readonly number[] {
+export function errorCodesOf(text: string): readonly number[] {
   return diagnosedMain(text)
     .diagnostics.filter(isError)
     .map(({ code }) => code);
@@ -87,8 +87,8 @@ export function decidedValuesOf(
 }
 
 /** The codes `text` reports as module `main.ista`, each once, in order. */
-export function reportedCodes(text: string): readonly number[] {
-  return [...new Set(reported(text).codes)].sort((left, right) => left - right);
+export function distinctCodesOf(text: string): readonly number[] {
+  return [...new Set(codesOf(text))].sort((left, right) => left - right);
 }
 
 /** Everything reported for module `key` of `files`, beside the std modules. */

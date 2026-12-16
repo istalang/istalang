@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { mainProgram } from '../../test/main-runs.test-kit.ts';
+import { programRunning, runtimeImport } from '../../test/main-runs.test-kit.ts';
 import type { KeyedDefinition } from '../definition/definition.ts';
 import { startToEnd, testRuntime } from '../runtime/runtime.test-kit.ts';
 import { compiledEncoded } from './compile.test-kit.ts';
@@ -45,7 +45,7 @@ describe('proposal 8 behaviour table: kinds', () => {
       lines(
         twice,
         'live async fn fromLive() -> Int: await twice(1)',
-        mainProgram('Int', 'await twice(2)'),
+        programRunning('Int', 'await twice(2)'),
       ),
     );
     expect(modesOf(text, '/pkg/main.twice')).toEqual(['ista', 'live']);
@@ -56,7 +56,7 @@ describe('proposal 8 behaviour table: kinds', () => {
     expect(await startToEnd(live, fromLive)).toEqual({ kind: 'finished', outcome: '2' });
     expect(live.store.commits).toEqual([]);
     const ista = testRuntime();
-    const fromIsta = compiledEncoded(lines(twice, mainProgram('Int', 'await twice(2)')));
+    const fromIsta = compiledEncoded(lines(twice, programRunning('Int', 'await twice(2)')));
     expect(await startToEnd(ista, fromIsta)).toEqual({ kind: 'finished', outcome: '4' });
     expect(ista.store.commits.length).toBeGreaterThan(0);
   });
@@ -71,7 +71,7 @@ describe('proposal 8 behaviour table: kinds', () => {
   it('an ista main commits at its wait, as every main did', async () => {
     const test = testRuntime();
     const text = compiledEncoded(
-      mainProgram('Int', lines('await time.delay(5ms)', '7'), timeImport),
+      programRunning('Int', lines('await time.delay(5ms)', '7'), timeImport),
     );
     expect(await startToEnd(test, text)).toEqual({ kind: 'finished', outcome: '7' });
     expect(test.store.commits.length).toBeGreaterThan(0);
@@ -79,7 +79,7 @@ describe('proposal 8 behaviour table: kinds', () => {
   it('ista code delegates a live call instead of making it', async () => {
     const delegated = compiledEncoded(
       lines(
-        "import * as runtime from '/std/runtime'",
+        runtimeImport,
         'extern live async fn get(u: String) -> String',
         'extern live fn charge(id: String) -> Int',
         'ista async fn f() -> String:',
@@ -118,7 +118,7 @@ describe('proposal 8 behaviour table: kinds', () => {
         'live async fn fetchLive() -> Int: 1',
         'ista async fn fetchIsta() -> Int: 2',
         'live async fn inLive() -> Int: await retry(fetchLive, 3)',
-        mainProgram('Int', 'await retry(fetchIsta, 3)'),
+        programRunning('Int', 'await retry(fetchIsta, 3)'),
       ),
     );
     expect(modesOf(text, '/pkg/main.retry')).toEqual(['ista', 'live']);

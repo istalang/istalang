@@ -43,9 +43,6 @@ import { reportsOfDefinition } from '../../../src/runtime/testing/testing.test-k
 import type { Ending, Observation } from '../../golden/observation.ts';
 import { type Compiled, observeCompiled, type RunWay } from '../../golden/pipeline/index.ts';
 
-/** How a batch's test run goes: each context crashing at every await (§18), or as written. */
-type TestRunning = Pick<Start, 'crashEveryAwait'>;
-
 /** Done to a program loaded before it compiles, to each case's module: `compiledAt`'s `prepare`. */
 export type Prepare = (program: Program, module: ModuleId) => void;
 
@@ -67,12 +64,12 @@ export interface Batch {
    * alone when the batch doesn't build; throws when neither does.
    */
   readonly compiled: (key: string, prepare?: Prepare) => CaseCompiled;
-  /** The diagnostics of case `key`, checked as a module of the batch. */
-  readonly diagnostics: (key: string) => ModuleDiagnostics;
+  /** The diagnostics of case `key`, checked as a module of the batch, `prepare` done first. */
+  readonly diagnostics: (key: string, prepare?: Prepare) => ModuleDiagnostics;
   /** What running case `key`'s `main` shows, run `way`. */
   readonly observe: (key: string, way?: RunWay) => Promise<Observation>;
   /** The reports of every suite of the batch's cases, by the key of the case declaring it. */
-  readonly tests: (running?: TestRunning) => Promise<ReadonlyMap<string, readonly CaseReport[]>>;
+  readonly tests: (way?: RunWay) => Promise<ReadonlyMap<string, readonly CaseReport[]>>;
 }
 
 /** Of each program loaded from a batch's roots, the roots that share one program. */
@@ -104,17 +101,61 @@ export function batchOf(files: Files, roots: readonly string[] = Object.keys(fil
   };
   const sharing = (key: string) => shared().includes(key);
   const batched = () => programOf(shared());
+  const settlements = new Map<Prepare | undefined, Map<string, Settled<unknown>>>();
+  /** `ask` of the program of the cases `keys`, `prepare` done first, settled once. */
+  const settled = <T>(
+    what: string,
+    keys: readonly string[],
+    ask: (program: Program, roots: readonly string[]) => T,
+    prepare?: Prepare,
+  ): Settled<T> =>
+    memo(
+      memo(settlements, prepare, () => new Map()),
+      `${what}\n${keys.join('\n')}`,
+      () => settledOf(() => ask(programOf(keys, prepare), keys)),
+    ) as Settled<T>;
+  /**
+   * Whether asking `what` of the shared program threw though no case throws it alone: a crash only
+   * the cases together show, which fails every one of them, naming the batch (design §2).
+   */
+  const crashedTogether = <T>(
+    what: string,
+    together: Settled<T>,
+    ask: (program: Program, roots: readonly string[]) => T,
+    prepare?: Prepare,
+  ): together is { readonly thrown: unknown } =>
+    'thrown' in together &&
+    !shared().some((each) => 'thrown' in settled(what, [each], ask, prepare));
+  /**
+   * What `ask` gives of `key`'s program: the shared one's or, where asking that throws, `key`'s
+   * alone, so a crash one case causes fails that case alone.
+   */
+  const askedOf = <T>(
+    what: string,
+    key: string,
+    ask: (program: Program, roots: readonly string[]) => T,
+    prepare?: Prepare,
+  ): T => {
+    if (sharing(key)) {
+      const together = settled(what, shared(), ask, prepare);
+      if ('answer' in together) {
+        return together.answer;
+      }
+      if (crashedTogether(what, together, ask, prepare)) {
+        return batchCrashed(shared().length, together.thrown);
+      }
+    }
+    return answerOf(settled(what, [key], ask, prepare));
+  };
   const caseCompiled = (key: string, prepare?: Prepare) =>
-    (sharing(key)
-      ? unlessThrown(() => startOf(programOf(shared(), prepare), shared(), key))
-      : undefined) ??
-    startOf(programOf([key], prepare), [key], key) ??
+    startIn(askedOf('compile', key, compiledIn, prepare), key) ??
+    startIn(answerOf(settled('compile', [key], compiledIn, prepare)), key) ??
     failed(key, programOf([key], prepare));
   return {
     compiled: caseCompiled,
-    diagnostics: (key) =>
-      (sharing(key) ? unlessThrown(() => diagnosedIn(batched(), key)) : undefined) ??
-      diagnosedIn(programOf([key]), key),
+    diagnostics: (key, prepare) =>
+      askedOf('diagnose', key, diagnose, prepare).get(idOf(key)) ??
+      failed(key, programOf([key], prepare)),
     observe: async (key, way = {}) => {
       const { definition, start } = caseCompiled(key);
       return await observeCompiled(
@@ -124,27 +165,67 @@ export function batchOf(files: Files, roots: readonly string[] = Object.keys(fil
         way.observing,
       );
     },
-    tests: async (running = {}) => {
-      const compiled = unlessThrown(() => compileTests(batched()));
-      const together =
-        compiled?.kind === 'compiled'
-          ? await reportsByCase(batched(), shared(), compiled.definition, running)
-          : new Map<string, readonly CaseReport[]>();
+    tests: async (way = {}) => {
+      const running = way.start ?? {};
+      const together = settled('tests', shared(), compileTests);
+      const ranTogether = 'answer' in together && together.answer.kind === 'compiled';
+      const byCase = ranTogether
+        ? await reportsByCase(batched(), shared(), together.answer.definition, running)
+        : new Map<string, readonly CaseReport[]>();
+      const onlyTogether = crashedTogether('tests', together, compileTests);
       const alone = await Promise.all(
         roots
-          .filter((key) => compiled?.kind !== 'compiled' || !sharing(key))
+          .filter((key) => !(ranTogether && sharing(key)))
           .map(async (key) => {
-            const program = programOf([key]);
-            const each = unlessThrown(() => compileTests(program));
-            if (each?.kind === 'compiled') {
-              return [...(await reportsByCase(program, [key], each.definition, running))];
+            if (onlyTogether && sharing(key)) {
+              return [[key, [failing(key, batchCrashMessage(shared().length, together))]] as const];
             }
-            return each?.kind === 'noTests' ? [] : [[key, [unbuilt(key, program)]] as const];
+            const program = programOf([key]);
+            const own = settled('tests', [key], compileTests);
+            if ('thrown' in own) {
+              return [
+                [key, [failing(key, `${key} can't be built: ${String(own.thrown)}`)]] as const,
+              ];
+            }
+            if (own.answer.kind === 'compiled') {
+              return [...(await reportsByCase(program, [key], own.answer.definition, running))];
+            }
+            return own.answer.kind === 'noTests' ? [] : [[key, [unbuilt(key, program)]] as const];
           }),
       );
-      return new Map([...together, ...alone.flat()]);
+      return new Map([...byCase, ...alone.flat()]);
     },
   };
+}
+
+/** What asking settled into: its answer, or what the toolchain threw. */
+type Settled<T> = { readonly answer: T } | { readonly thrown: unknown };
+
+/** `ask()`, settled: its answer, or what it threw. */
+function settledOf<T>(ask: () => T): Settled<T> {
+  try {
+    return { answer: ask() };
+  } catch (thrown) {
+    return { thrown };
+  }
+}
+
+/** `settled`'s answer; throws again what it threw. */
+function answerOf<T>(settled: Settled<T>): T {
+  if ('thrown' in settled) {
+    throw settled.thrown;
+  }
+  return settled.answer;
+}
+
+/** Why every case of a batch of `size` fails when only the cases together crash. */
+function batchCrashMessage(size: number, { thrown }: { readonly thrown: unknown }): string {
+  return `The batch of ${size} cases crashed, though no case alone does: ${String(thrown)}`;
+}
+
+/** Throws that the batch of `size` cases crashed, `thrown`, though no case alone does. */
+function batchCrashed(size: number, thrown: unknown): never {
+  throw new Error(batchCrashMessage(size, { thrown }));
 }
 
 /** Whether `tree` declares a transient (§7.1). */
@@ -152,18 +233,6 @@ function declaresTransient(tree: SyntaxTree): boolean {
   return nodesUnder(tree, tree.root).some(
     (node) => node.kind === 'VariableDeclaration' && node.isTransient,
   );
-}
-
-/**
- * `ask()`, or undefined when it throws: what a batch asks of all its cases at once falls back to
- * each case alone (design §2), as a toolchain crash on one case would otherwise fail all of them.
- */
-function unlessThrown<T>(ask: () => T): T | undefined {
-  try {
-    return ask();
-  } catch {
-    return undefined;
-  }
 }
 
 /** How case `key`'s run in `batch` ended, run `way`, or why it couldn't be built. */
@@ -175,28 +244,22 @@ export async function endedIn(batch: Batch, key: string, way?: RunWay): Promise<
   }
 }
 
-/** The diagnostics of module `key` of `program`; throws when the program didn't load it. */
-function diagnosedIn(program: Program, key: string): ModuleDiagnostics {
-  return diagnose(program).get(idOf(key)) ?? failed(key, program);
-}
-
-/** Case `key` of `program`, rooted at `roots`, compiled; undefined when the program doesn't compile. */
-function startOf(
-  program: Program,
-  roots: readonly string[],
-  key: string,
-): CaseCompiled | undefined {
+/** `program`, rooted at `roots`, compiled from the first root with a `main`; undefined when it doesn't compile. */
+function compiledIn(program: Program, roots: readonly string[]): Compiled | undefined {
   const root = roots.find((each) => mainOf(program, idOf(each)) !== undefined);
   const entry = root === undefined ? undefined : idOf(root);
   const compiled = entry === undefined ? undefined : compileProgram(program, entry);
-  if (entry === undefined || compiled?.kind !== 'compiled') {
-    return undefined;
-  }
-  const { definition } = compiled;
-  const start = definition.starts.find((each) => each.key === `${idOf(key)}.main()`);
-  return start === undefined
+  return entry === undefined || compiled?.kind !== 'compiled'
     ? undefined
-    : { program, entry, definition, start: { key: start.key } };
+    : { program, entry, definition: compiled.definition };
+}
+
+/** Case `key` of `compiled`, with the start running its `main`; undefined where none does. */
+function startIn(compiled: Compiled | undefined, key: string): CaseCompiled | undefined {
+  const start = compiled?.definition.starts.find((each) => each.key === `${idOf(key)}.main()`);
+  return compiled === undefined || start === undefined
+    ? undefined
+    : { ...compiled, start: { key: start.key } };
 }
 
 /**
@@ -207,7 +270,7 @@ async function reportsByCase(
   program: Program,
   roots: readonly string[],
   definition: Definition,
-  running: TestRunning,
+  running: Start,
 ): Promise<Map<string, readonly CaseReport[]>> {
   const declaring = suiteModules(program);
   const keys = new Map(roots.map((key) => [idOf(key), key]));
@@ -230,17 +293,16 @@ function suiteModules(program: Program): readonly ModuleId[] {
   });
 }
 
-/**
- * A report failing case `key`, whose suites can't be built in `program`, with its diagnostics, or
- * what diagnosing it threw.
- */
+/** A report failing case `key`, whose suites can't be built in `program`, with its diagnostics. */
 function unbuilt(key: string, program: Program): CaseReport {
-  let message: string;
-  try {
-    message = [`${key} can't be built:`, ...renderDiagnostics(diagnose(program))].join('\n');
-  } catch (error) {
-    message = `${key} can't be built: ${String(error)}`;
-  }
+  return failing(
+    key,
+    [`${key} can't be built:`, ...renderDiagnostics(diagnose(program))].join('\n'),
+  );
+}
+
+/** A report failing case `key` with `message`. */
+function failing(key: string, message: string): CaseReport {
   return { title: key, outcome: { kind: 'failed', message, trace: '', logs: [] } };
 }
 

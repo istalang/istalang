@@ -5,7 +5,7 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { mainProgram } from '../../../test/main-runs.test-kit.ts';
+import { programRunning, runtimeImport } from '../../../test/main-runs.test-kit.ts';
 import { specCode } from '../../../test/spec-examples.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import { tempProject as project } from '../../project/project.test-kit.ts';
@@ -47,7 +47,7 @@ describe('ista test', () => {
     const root = project({
       'a.test.ista': suiteModule('a'),
       'nested/b.test.ista': passingModule('b'),
-      'main.ista': mainProgram(undefined, '()'),
+      'main.ista': programRunning(undefined, '()'),
     });
     const run = await ista(root, 'test');
     expect(run.code).toBe(1);
@@ -149,7 +149,7 @@ describe('ista test', () => {
       'a.test.ista': [
         "import Suite, Test, test from '/std/testing'",
         "import * as log from '/std/log'",
-        "import * as runtime from '/std/runtime'",
+        runtimeImport,
         'ista async fn fails() -> Unit:',
         '  log.info("kept", struct{n: 1})',
         '  await runtime.commit()',

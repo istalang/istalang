@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { mainProgram } from '../../../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../../../test/main-runs.test-kit.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { diagnosedAt } from '../../../compile.test-kit.ts';
 
@@ -13,7 +13,7 @@ const id = 'fn id<T>(x: T) -> T: x';
 
 /** The messages checking `function` beside `id` reports. */
 function messagesOf(function_: string): readonly string[] {
-  const text = mainProgram(undefined, '0', id, function_);
+  const text = programRunning(undefined, '0', id, function_);
   return diagnosedAt(stdProgramOf({ main: text }), 'main').diagnostics.map(
     ({ message }) => message,
   );

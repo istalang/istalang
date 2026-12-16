@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { definitionOf, mainGives, mainProgram } from '../../../../../test/main-runs.test-kit.ts';
+import { definitionOf, mainGives, programRunning } from '../../../../../test/main-runs.test-kit.ts';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { lines } from '../../../parser/parse.test-kit.ts';
 import { entriesNamed, sharedEntries } from './folding.test-kit.ts';
@@ -35,7 +35,7 @@ describe('folding across union layouts', () => {
   it('shares one entry among instances whose T has 2 or 3 members', {
     timeout: longTestTimeout,
   }, () => {
-    const definition = definitionOf(mainProgram('Array<String>', calls, optionals));
+    const definition = definitionOf(programRunning('Array<String>', calls, optionals));
     const shared = sharedEntries(definition);
     for (const generic of ['present', 'widened', 'spelled']) {
       const named = entriesNamed(definition, `/pkg/main.${generic}<`);

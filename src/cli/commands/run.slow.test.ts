@@ -8,12 +8,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
 import { describe, expect, it } from 'vitest';
-import { mainProgram } from '../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../test/main-runs.test-kit.ts';
 import { tempProject as project } from '../../project/project.test-kit.ts';
 import { builtCli, ista } from '../cli.test-kit.ts';
 
 /** A program that logs and then waits: its run writes the record once that segment committed. */
-const waitingProgram = mainProgram(
+const waitingProgram = programRunning(
   undefined,
   [
     'const start = time.now()',

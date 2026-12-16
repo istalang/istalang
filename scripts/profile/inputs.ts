@@ -18,7 +18,7 @@ import { loadProject } from '../../src/project/project.ts';
 import { findProjectSources, findSources } from '../../src/project/sources.ts';
 import { stdModuleSources } from '../../src/stdlib/std-sources.ts';
 import { stdEnvironment } from '../../src/stdlib/stdlib-loader.ts';
-import { mainProgram } from '../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../test/main-runs.test-kit.ts';
 
 export const repoRoot = resolve(import.meta.dirname, '../..');
 export const formBuilderDir = resolve(repoRoot, 'examples/FormBuilder');
@@ -57,7 +57,7 @@ export function formBuilderEntry(): {
 } {
   const mainId = projectModuleId('main-entry');
   const mainLines = [
-    mainProgram(
+    programRunning(
       'Int',
       'const _f1 = sup.supplierForm\nconst _f2 = ord.orderForm\n0',
       "import * as sup from './src/forms/supplier/supplier.gen'",

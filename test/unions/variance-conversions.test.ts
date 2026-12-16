@@ -5,9 +5,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { compiledEncoded } from '../../src/compiler/compile.test-kit.ts';
-import { startToEnd, testRuntime } from '../../src/runtime/runtime.test-kit.ts';
-import { mainProgram } from '../main-runs.test-kit.ts';
+import { valueSemanticsWays } from '../golden/pipeline/index.ts';
+import { programGives, programRunning } from '../main-runs.test-kit.ts';
 
 describe('conversions composing inside types (§4.1, §5.2, §8.1, §6.4, §4.5)', () => {
   it('converts `Array<Int>` into `Array<Int?>`, persists across a commit, and round-trips through JSON', async () => {
@@ -22,13 +21,10 @@ describe('conversions composing inside types (§4.1, §5.2, §8.1, §6.4, §4.5)
       '  case Err(_): -1',
       '`${text}:${decoded}`',
     ].join('\n');
-    const source = mainProgram('String', body, ...decls);
-    const env = testRuntime();
-    const ended = await startToEnd(env, compiledEncoded(source));
-    expect(env.store.commits.length).toBeGreaterThan(0);
-    for (const instance of env.store.instances()) {
-      expect(() => env.runtime.inspect(instance)).not.toThrow();
-    }
-    expect(ended).toEqual({ kind: 'finished', outcome: '"[10,20,30]:60"' });
+    // Crashing at every await reads each commit back, as the persisted value must read.
+    const source = programRunning('String', body, ...decls);
+    expect(await programGives(source, {}, valueSemanticsWays.crashingEveryAwait)).toBe(
+      '[10,20,30]:60',
+    );
   });
 });

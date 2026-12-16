@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { definitionOf, mainGives, mainProgram } from '../../../../../test/main-runs.test-kit.ts';
+import { definitionOf, mainGives, programRunning } from '../../../../../test/main-runs.test-kit.ts';
 import {
   externSignatureOf,
   signatureTypeIn,
@@ -47,7 +47,9 @@ function externsKeyed(definition: Definition, key: string) {
 
 describe('a generic extern', () => {
   it('has one entry for every instance of it a program reaches', () => {
-    const definition = definitionOf(mainProgram('Int', `${pushes}\nints.length()`, declarations));
+    const definition = definitionOf(
+      programRunning('Int', `${pushes}\nints.length()`, declarations),
+    );
     const pushed = externsKeyed(definition, '/std/prelude.push(');
     expect(pushed.length).toBe(1);
     const keys = definition.functions.flatMap((entry) =>
@@ -57,7 +59,9 @@ describe('a generic extern', () => {
   });
 
   it('completes its signature per instance from the dictionary its call passes', () => {
-    const definition = definitionOf(mainProgram('Int', `${pushes}\nints.length()`, declarations));
+    const definition = definitionOf(
+      programRunning('Int', `${pushes}\nints.length()`, declarations),
+    );
     const [entry] = externsKeyed(definition, '/std/prelude.push(');
     expect(entry).toBeDefined();
     if (entry === undefined) {
@@ -123,7 +127,7 @@ describe('a generic extern', () => {
       return;
     }
     const folded = definitionOf(
-      mainProgram('Int', 'let ints: Array<Int> = []\nints.push(1)\nints.length()', declarations),
+      programRunning('Int', 'let ints: Array<Int> = []\nints.push(1)\nints.length()', declarations),
     );
     expect(externsKeyed(compiled.definition, '/std/prelude.push(').length).toBeGreaterThan(
       externsKeyed(folded, '/std/prelude.push(').length,

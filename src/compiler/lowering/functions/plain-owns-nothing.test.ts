@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { liveMain } from '../../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../../test/main-runs.test-kit.ts';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
 import { effectOf } from '../../../definition/instructions/effects.ts';
 import type { Definition } from '../../../definition/tables/index.ts';
@@ -18,10 +18,15 @@ import { mainOf } from '../../compile.ts';
 import { idOf } from '../../program/program.test-kit.ts';
 import { lower } from '../lower.ts';
 
-const program = `
-import * as runtime from '/std/runtime'
-
-enum Mode:
+const program = programRunning(
+  undefined,
+  `const bump = counter()
+let total = 0
+for i in [1, 2, 3]:
+  const p = scale(Point{x: i, y: i}, bump())
+  total += p.x + p.y
+String(total)`,
+  `enum Mode:
   On
   Off
 
@@ -43,16 +48,8 @@ fn counter() -> fn() -> Int:
     step += 1
     step
   next
-
-${liveMain()}
-ista async fn _main():
-  const bump = counter()
-  let total = 0
-  for i in [1, 2, 3]:
-    const p = scale(Point{x: i, y: i}, bump())
-    total += p.x + p.y
-  String(total)
-`;
+`,
+);
 
 /** Every register a let-go or a return's `releasing` names in `definition` (`effectOf`), as `entry: rN at pc (kind)`, by lifetime. */
 function letGoRegisters(definition: Definition): Record<'plain' | 'counted', string[]> {

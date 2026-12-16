@@ -9,7 +9,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { definitionOf, mainProgram, programGives } from '../../../../test/main-runs.test-kit.ts';
+import { definitionOf, programGives, programRunning } from '../../../../test/main-runs.test-kit.ts';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
 import { compareOrdered } from '../../../foundation/language/values/order.ts';
 
@@ -74,7 +74,7 @@ describe('struct layout', () => {
       'p.x + shape.y',
     ].join('\n');
     const { types } = definitionOf(
-      mainProgram('Int', body, 'struct P { y: Int, x: Int, aZ: Int }'),
+      programRunning('Int', body, 'struct P { y: Int, x: Int, aZ: Int }'),
     );
     const fieldNames = (name: string) =>
       types.flatMap((type) =>
@@ -97,7 +97,7 @@ describe('struct layout', () => {
           `const shape: { ${shapeType} } = s`,
           `([${reads}], [${shapeReads}])`,
         ].join('\n');
-        const main = mainProgram('(Array<Int>, Array<Int>)', body, declaration(fields));
+        const main = programRunning('(Array<Int>, Array<Int>)', body, declaration(fields));
         const { types } = definitionOf(main);
         const entry = types.find((type) => type.name === '/pkg/main.S');
         expect(entry?.kind === 'struct' && entry.fields.map((f) => f.name)).toEqual(

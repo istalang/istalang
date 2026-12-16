@@ -5,6 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { runtimeImport } from '../../../test/main-runs.test-kit.ts';
 import { outcomesOf, reportsOf, testModule } from './testing.test-kit.ts';
 
 /** A test of the suite "seeded" failing with the uuid and the integer it drew. */
@@ -169,7 +170,7 @@ fn failing() -> Array<Test>: [test("unmocked", unmocked), test("forever", foreve
 
   it('fails on a job it delegates, which no runtime serves in a test, saying where and why', async () => {
     const source = testModule(`
-import * as runtime from '/std/runtime'
+${runtimeImport}
 extern live fn charge(id: String) -> Int
 
 ista async fn pays() -> Int: await runtime.delegate charge("o1")

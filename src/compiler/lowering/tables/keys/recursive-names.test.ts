@@ -8,7 +8,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { definitionOf, mainGives, mainProgram } from '../../../../../test/main-runs.test-kit.ts';
+import { definitionOf, mainGives, programRunning } from '../../../../../test/main-runs.test-kit.ts';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { resolveWrittenTypes } from '../../../../../test/written-types.test-kit.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
@@ -21,7 +21,7 @@ const modules = {
 
 /** The type entries' names of a program whose `main` calls `first`, then `second`. */
 function entryNames(first: string, second: string): readonly string[] {
-  const main = mainProgram(
+  const main = programRunning(
     'Int',
     `return ${first}([1, [2]]) + ${second}([3])`,
     "import FormTree from '/pkg/a'",

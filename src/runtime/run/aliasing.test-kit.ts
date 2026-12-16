@@ -19,7 +19,7 @@
  */
 
 import fc from 'fast-check';
-import { liveMain } from '../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../test/main-runs.test-kit.ts';
 
 type Side = 'left' | 'right';
 
@@ -133,19 +133,16 @@ export function aliasingProgram(cases: readonly (readonly Step[])[]): {
   // Even cases run on frames, odd ones on the host's stack (codegen.md, "Entries").
   const rendered = cases.map((steps, at) => renderedCase(steps, `case${at}`, at % 2 === 0));
   const awaited = rendered.map((_, at) =>
-    at % 2 === 0 ? `  const r${at} = await case${at}()` : `  const r${at} = case${at}()`,
+    at % 2 === 0 ? `const r${at} = await case${at}()` : `const r${at} = case${at}()`,
   );
   const shown = rendered.map((_, at) => `...r${at}, -2`).join(', ');
-  const text = `import * as json from '/std/json'
-import * as runtime from '/std/runtime'
-
-${declarations}
-${rendered.map(({ text: body }) => body).join('\n')}
-${liveMain('Array<Int>')}
-ista async fn _main() -> Array<Int>:
-${awaited.join('\n')}
-  [${shown}]
-`;
+  const text = programRunning(
+    'Array<Int>',
+    [...awaited, `[${shown}]`].join('\n'),
+    "import * as json from '/std/json'",
+    declarations,
+    ...rendered.map(({ text: body }) => body),
+  );
   return { text, expected: rendered.flatMap(({ expected }) => [...expected, -2]) };
 }
 

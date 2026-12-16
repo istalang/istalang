@@ -5,7 +5,7 @@
  */
 
 import { expect, it } from 'vitest';
-import { programGives } from '../../../test/main-runs.test-kit.ts';
+import { programGives, runtimeImport } from '../../../test/main-runs.test-kit.ts';
 import { lines } from '../../compiler/parser/parse.test-kit.ts';
 
 it('keys a function named from another module, and one held in a constant of a wider type', async () => {
@@ -19,7 +19,7 @@ it('keys a function named from another module, and one held in a constant of a w
   };
   const main = lines(
     "import * as forms from '/pkg/forms'",
-    "import * as runtime from '/std/runtime'",
+    runtimeImport,
     'struct Wiring { approve: fn(Int) -> Int?, later: live async fn(Int) -> Int, top: fn(Int) -> Int }',
     'const wired = Wiring{approve: forms.approve, later: forms.later, top: forms.top}',
     'live async fn main() -> Array<String?>:',
@@ -40,7 +40,7 @@ it('keys a function named from another module, and one held in a constant of a w
 
 it('gives a static function no key, and ista code the keys live code has', async () => {
   const main = lines(
-    "import * as runtime from '/std/runtime'",
+    runtimeImport,
     'struct Wire {}',
     'fn Wire.zero(n: Int) -> Int: 0 * n',
     'fn inc(n: Int) -> Int: n + 1',

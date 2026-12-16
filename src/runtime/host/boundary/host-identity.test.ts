@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { liveMain, runtimeImport } from '../../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
 import { keyedTablesOf } from '../../../definition/tables/run-tables.ts';
 import { stdNatives } from '../../../stdlib/natives.ts';
@@ -25,13 +25,12 @@ interface Showing {
 /** What `show` got at each call, `_main`'s `body` running in an instance. */
 async function shown({ declarations, key }: Showing, body: readonly string[]): Promise<unknown[]> {
   const program = compiledEncoded(
-    [
-      "import Json from '/std/json'\nimport * as json from '/std/json'\nimport * as runtime from '/std/runtime'",
+    programRunning(
+      undefined,
+      body.join('\n'),
+      "import Json from '/std/json'\nimport * as json from '/std/json'",
       ...declarations,
-      liveMain(),
-      'ista async fn _main():',
-      ...body.map((line) => `  ${line}`),
-    ].join('\n'),
+    ),
   );
   const seen: unknown[] = [];
   const host: HostExterns = {
@@ -257,21 +256,21 @@ describe('a value given to a host again', () => {
 
   it('is the same object for a disposable host value kept, dereferenced from a WeakRef, and disposed', async () => {
     const program = compiledEncoded(
-      [
-        runtimeImport,
+      programRunning(
+        undefined,
+        [
+          'const lease = open()',
+          'const weak = WeakRef(lease)',
+          'const leases = [lease]',
+          'show(leases, lease)',
+          'show(leases, weak.deref())',
+        ].join('\n'),
         'extern shared struct Lease',
         'extern fn open() -> Lease',
         'extern fn show(leases: Array<Lease>, found: Lease?)',
         'extern fn release(lease: Lease)',
         'fn dispose(self: Lease): release(self)',
-        liveMain(),
-        'ista async fn _main():',
-        '  const lease = open()',
-        '  const weak = WeakRef(lease)',
-        '  const leases = [lease]',
-        '  show(leases, lease)',
-        '  show(leases, weak.deref())',
-      ].join('\n'),
+      ),
     );
     const seen: unknown[] = [];
     const released: unknown[] = [];
@@ -352,18 +351,16 @@ describe('one object given as two types', () => {
 describe('a value two instances give a host', () => {
   it("is written by each instance's codec, reading its own context constant", async () => {
     const program = compiledEncoded(
-      [
-        "import Json from '/std/json'\nimport * as runtime from '/std/runtime'",
+      programRunning(
+        undefined,
+        ['show(shared)', 'show(shared)'].join('\n'),
+        "import Json from '/std/json'",
         'ista const label: String = runtime.id()',
         'struct Item { name: String }',
         'ista fn toJson(self: Item) -> Json: label',
         'const shared = Item{name: "a"}',
         'extern fn show(item: Item)',
-        liveMain(),
-        'ista async fn _main():',
-        '  show(shared)',
-        '  show(shared)',
-      ].join('\n'),
+      ),
     );
     const seen: unknown[] = [];
     const host: HostExterns = {

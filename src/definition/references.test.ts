@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { definitionOf, mainProgram } from '../../test/main-runs.test-kit.ts';
+import { definitionOf, programRunning } from '../../test/main-runs.test-kit.ts';
 import { startToEnd, testRuntime } from '../runtime/runtime.test-kit.ts';
 import { encodeDefinition } from './definition.ts';
 import { renumbered } from './references.ts';
@@ -13,7 +13,7 @@ import { type Definition, tables } from './tables/index.ts';
 import { validationIssues } from './validation/index.ts';
 
 const program = definitionOf(
-  mainProgram(
+  programRunning(
     'String',
     [
       'const shapes: Array<Shape> = [Square(2), Dot]',

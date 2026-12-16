@@ -11,7 +11,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { mainProgram } from '../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../test/main-runs.test-kit.ts';
 import { specCode } from '../../../test/spec-examples.ts';
 import { tempProject as project } from '../../project/project.test-kit.ts';
 import { ista } from '../cli.test-kit.ts';
@@ -24,7 +24,7 @@ const laterRejected = /^panic: The host's \/pkg\/main\.later rejected: no\n/u;
 const requestsFailed = /^panic: The host's \/pkg\/main\.receive rejected: no more requests\n/u;
 
 /** A program receiving an order from a host queue and charging it through the host. */
-const program = mainProgram(
+const program = programRunning(
   'String',
   [
     'const order = await runtime.delegate { orders().receive() }',
@@ -233,7 +233,7 @@ describe('ista run --host', () => {
         'const band = Band{low: 2}',
         '',
       ].join('\n'),
-      'main.ista': mainProgram(
+      'main.ista': programRunning(
         'Int',
         [
           'const band = limits.band',
@@ -252,7 +252,7 @@ describe('ista run --host', () => {
 
   it("reads a host function's undefined as JSON.stringify writes it", async () => {
     const root = project({
-      'main.ista': mainProgram(
+      'main.ista': programRunning(
         'Bool',
         ['note("a")', 'lookup() == none and found().name == none'].join('\n'),
         'struct Found:',
@@ -279,7 +279,7 @@ describe('ista run --host', () => {
 
   it('panics the live code waiting on a promise that rejects, though another still pends', async () => {
     const root = project({
-      'main.ista': mainProgram(
+      'main.ista': programRunning(
         'String',
         [
           'const failing = runtime.delegate later("fail")',
@@ -319,7 +319,7 @@ describe('ista run --host', () => {
   it("runs spec §20.1's purchase in place, to the outcome its charge gives", async () => {
     const { run, ...logged } = await runSpec([
       ...specCode('20.1 Purchase approval', (code) => !code.includes('spawn purchase')),
-      mainProgram(
+      programRunning(
         'String',
         'await purchase(PurchaseRequest{id: "p1", item: "laptop", amount: 900})',
       ),
@@ -336,7 +336,7 @@ describe('ista run --host', () => {
       ...specCode('20.3 Broadcast with expiry').map((code) =>
         code.replace("import * as time from '/std/time'\n", ''),
       ),
-      mainProgram('String', 'await announce("hello", ["ann", "bob"], 10ms)\n"done"'),
+      programRunning('String', 'await announce("hello", ["ann", "bob"], 10ms)\n"done"'),
     ]);
     expect(run).toEqual({ code: 0, out: '"done"\n', err: '' });
     expect(logged).toEqual({

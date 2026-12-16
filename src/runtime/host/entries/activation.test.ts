@@ -6,6 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { runtimeImport } from '../../../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
 import { lines } from '../../../compiler/parser/parse.test-kit.ts';
 import { embeddedOf, runTablesOf } from '../../../definition/tables/run-tables.ts';
@@ -18,7 +19,7 @@ import type { HostCall, HostExterns } from '../boundary/host-natives.ts';
 /** A case asking for an answer, delivered by a later call, and paying through a job. */
 const cases = compiledEncoded(
   lines(
-    "import * as runtime from '/std/runtime'",
+    runtimeImport,
     "import * as random from '/std/random'",
     "import Inbox from '/std/inbox'",
     "import * as log from '/std/log'",

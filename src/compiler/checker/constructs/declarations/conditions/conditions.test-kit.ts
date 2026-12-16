@@ -4,7 +4,7 @@
  * the shared-field tests read.
  */
 
-import { reported, reportedCodes } from '../../../check.test-kit.ts';
+import { distinctCodesOf, reported } from '../../../check.test-kit.ts';
 
 const declarations = [
   'trait Named { fn name(self: Self) -> String }',
@@ -24,7 +24,7 @@ const declarations = [
 
 /** What checking `lines` after the declarations above reports, by code. */
 export function codesBeside(...lines: readonly string[]): readonly number[] {
-  return reportedCodes([declarations, ...lines, ''].join('\n'));
+  return distinctCodesOf([declarations, ...lines, ''].join('\n'));
 }
 
 /** The text of each span reported for `lines` checked after the declarations above, in order. */

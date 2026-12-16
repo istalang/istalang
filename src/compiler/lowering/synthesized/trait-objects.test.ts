@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { definitionOf, mainProgram } from '../../../../test/main-runs.test-kit.ts';
+import { definitionOf, programRunning } from '../../../../test/main-runs.test-kit.ts';
 import type { Definition } from '../../../definition/tables/index.ts';
 
 const named = [
@@ -23,7 +23,7 @@ const named = [
 
 /** The Definition of a program whose `_main` runs `body` beside `named` and `declarations`. */
 function compiled(body: readonly string[], ...declarations: string[]): Definition {
-  return definitionOf(mainProgram(undefined, body.join('\n'), ...named, ...declarations));
+  return definitionOf(programRunning(undefined, body.join('\n'), ...named, ...declarations));
 }
 
 /** The variants of the enum entry named `name`. */

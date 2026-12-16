@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { definitionOf, mainProgram } from '../../../test/main-runs.test-kit.ts';
+import { definitionOf, programRunning } from '../../../test/main-runs.test-kit.ts';
 import { stdProgramOf } from '../../compiler/binder/bind.test-kit.ts';
 import { compileTests } from '../../compiler/compile.ts';
 import { lines } from '../../compiler/parser/parse.test-kit.ts';
@@ -127,7 +127,7 @@ describe('a code entry', () => {
 describe('a slot read by pass', () => {
   /** A program whose `total` runs its field loop at run time, folded over two field counts. */
   const looping = definitionOf(
-    mainProgram(
+    programRunning(
       'Int',
       'total(struct{x: 1, y: 2}) + total(struct{x: 1, y: 2, z: 3})',
       lines(

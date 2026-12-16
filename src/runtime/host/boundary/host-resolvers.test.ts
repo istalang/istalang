@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { collectWhile } from '../../../../test/garbage.ts';
-import { liveMain } from '../../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
 import type { EncodedDefinition } from '../../../definition/definition.ts';
 import type { Advanced } from '../../instance-state.ts';
@@ -16,8 +16,10 @@ import type { HostCall, HostExterns, HostResolver } from './host-natives.ts';
 /** The program whose live code waits on a host's `fetch`, as only live code may (Rule 9). */
 function liveProgram(): EncodedDefinition {
   return compiledEncoded(
-    [
-      "import * as time from '/std/time'\nimport * as runtime from '/std/runtime'",
+    programRunning(
+      undefined,
+      '0',
+      "import * as time from '/std/time'",
       'extern live fn fetch(name: String) -> Future<Int, Live>',
       'live async fn fetched() -> Int:',
       '  1 + await fetch("a")',
@@ -30,9 +32,7 @@ function liveProgram(): EncodedDefinition {
       '      n',
       '    case time.delay(5ms):',
       '      0',
-      liveMain(),
-      'ista async fn _main(): 0',
-    ].join('\n'),
+    ),
   );
 }
 

@@ -24,7 +24,7 @@
  */
 
 import fc from 'fast-check';
-import { liveMain, runtimeImport } from '../../main-runs.test-kit.ts';
+import { programRunning } from '../../main-runs.test-kit.ts';
 import { indented } from './generated.ts';
 import { events, holderHelpers, holders, type Kind, kinds } from './holding.ts';
 import { contexts } from './templates/holders.ts';
@@ -207,15 +207,11 @@ function programOf(steps: readonly Step[]): DenseProgram {
   }
   const reads = places.map(({ at, kind }) => `(${kind.read(at)})`);
   return {
-    text: [
-      runtimeImport,
+    text: programRunning(
+      'String',
+      [...lines, `[${reads.join(', ')}].join("|")`].join('\n'),
       ...new Set([...holderHelpers, ...declarations]),
-      liveMain('String'),
-      'ista async fn _main() -> String:',
-      ...lines.map((line) => `  ${line}`),
-      `  [${reads.join(', ')}].join("|")`,
-      '',
-    ].join('\n'),
+    ),
     outcome: JSON.stringify(places.map(({ shows }) => shows).join('|')),
   };
 }

@@ -7,7 +7,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { definitionOf, mainProgram } from '../../../../../../test/main-runs.test-kit.ts';
+import { definitionOf, programRunning } from '../../../../../../test/main-runs.test-kit.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { diagnosedAt } from '../../../../compile.test-kit.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
@@ -132,7 +132,7 @@ describe('what takes a call’s value, choosing inside its result', () => {
     'fn takeBox(b: Box<Int?>) -> Int: 0',
   ].join('\n');
   const mainOf = (...lines: readonly string[]) =>
-    mainProgram(
+    programRunning(
       undefined,
       'uses(true)',
       consumers,
@@ -166,7 +166,7 @@ describe('what takes a call’s value, choosing inside its result', () => {
     ] as const;
     fc.assert(
       fc.property(fc.constantFrom(...typed), ([type, a, b]) => {
-        const main = mainProgram(
+        const main = programRunning(
           undefined,
           'drop (passed(), expected())',
           'fn pair<T>(a: T, b: T) -> Array<T>: [a, b]',

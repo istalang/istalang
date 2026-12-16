@@ -6,14 +6,14 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { definitionOf, mainProgram } from '../../../../test/main-runs.test-kit.ts';
+import { definitionOf, programRunning } from '../../../../test/main-runs.test-kit.ts';
 import { parseAs } from '../../parser/parse.test-kit.ts';
 import { childrenOf } from '../tree/traversal.ts';
 import { fieldsFunctionsOf, isFieldsFunction } from './field-defaults.ts';
 
 describe('fieldsFunctionOf', () => {
   it('qualifies enum variant field-default functions with their enum name', () => {
-    const main = mainProgram(
+    const main = programRunning(
       '(Shape, Icon)',
       '(Shape.Circle(), Icon.Circle())',
       'enum Shape:',
@@ -28,7 +28,7 @@ describe('fieldsFunctionOf', () => {
   });
 
   it("names a struct's entry computing its defaults after the struct", () => {
-    const main = mainProgram(
+    const main = programRunning(
       'Retry',
       'Retry{label: "a"}',
       'struct Retry:',

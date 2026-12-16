@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { reported } from '../../../check.test-kit.ts';
+import { codesOf } from '../../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 
 describe('select', () => {
@@ -24,7 +24,7 @@ describe('select', () => {
       '        return y',
       '  got',
     ].join('\n');
-    expect(reported(source).codes).toEqual([]);
+    expect(codesOf(source)).toEqual([]);
   });
 
   it("refuses a case reading what a sibling case's body assigned", () => {
@@ -39,7 +39,7 @@ describe('select', () => {
       '    case b.receive() as y:',
       '      got + y',
     ].join('\n');
-    expect(reported(source).codes).toEqual([checkerDiagnostics.operatorTypes.code]);
+    expect(codesOf(source)).toEqual([checkerDiagnostics.operatorTypes.code]);
   });
 
   it('joins the cases that end: after it, only what every ending case assigned holds', () => {
@@ -53,7 +53,7 @@ describe('select', () => {
         `    case b.receive() as y: ${second}`,
         '  got + 1',
       ].join('\n');
-    expect(reported(assignsBoth('{ got = y; 0 }')).codes).toEqual([]);
-    expect(reported(assignsBoth('0')).codes).not.toEqual([]);
+    expect(codesOf(assignsBoth('{ got = y; 0 }'))).toEqual([]);
+    expect(codesOf(assignsBoth('0'))).not.toEqual([]);
   });
 });

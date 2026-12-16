@@ -13,12 +13,11 @@ import { isCycle } from '../src/compiler/checker/rules/lifetimes/lifetimes.test-
 import { diagnosedAt } from '../src/compiler/compile.test-kit.ts';
 import { isError } from '../src/foundation/diagnostics/diagnostic.ts';
 import { cyclicPrograms } from './cyclic-programs/index.ts';
-import { liveMain, programGives, runtimeImport } from './main-runs.test-kit.ts';
+import { programGives, programRunning } from './main-runs.test-kit.ts';
 import { longTestTimeout } from './timeouts.ts';
 
 const declarations = [
   "import Inbox from '/std/inbox'",
-  runtimeImport,
   'shared struct Lease:',
   '  n: Int',
   'fn dispose(self: Lease): ()',
@@ -68,20 +67,17 @@ const declarations = [
   'ista async fn linkThenWait(x: Node, y: Node):',
   '  x->next = y',
   '  await runtime.commit()',
-  liveMain('Int'),
 ];
 
-/** The start of `_main`, which every soup's statements follow. */
+/** The start of `_main`'s body, which every soup's statements follow. */
 const mainStart = [
-  'ista async fn _main() -> Int:',
-  '  const a = new Node{lease: new Lease{n: 1}}',
-  '  const b = new Node{}',
-  '  const c = new Node{lease: new Lease{n: 2}}',
-  '  const box = Inbox.create<Node>()',
-  '  const keep = new Keeper{}',
-  '  const w = new Watch{}',
+  'const a = new Node{lease: new Lease{n: 1}}',
+  'const b = new Node{}',
+  'const c = new Node{lease: new Lease{n: 2}}',
+  'const box = Inbox.create<Node>()',
+  'const keep = new Keeper{}',
+  'const w = new Watch{}',
 ];
-
 /**
  * Statements over `a`, `b`, `c`, `box`, the keeper `keep` and the watch `w`, each checking on its
  * own but for a cycle it closes.
@@ -132,14 +128,12 @@ const fragments = [
 
 /** `body`'s statements run in `_main`, after the declarations, then a commit. */
 function programOf(body: readonly string[], extra: readonly string[] = []): string {
-  return [
+  return programRunning(
+    'Int',
+    [...mainStart, ...body, 'await runtime.commit()', '0'].join('\n'),
     ...declarations,
     ...extra,
-    ...mainStart,
-    ...body.map((line) => `  ${line}`),
-    '  await runtime.commit()',
-    '  0',
-  ].join('\n');
+  );
 }
 
 describe('static lifetimes over fragment soups', () => {
