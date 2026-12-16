@@ -17,10 +17,11 @@
 import type { Asking } from '../../contexts/goals.ts';
 import { variablesOf } from '../../types/conditions/condition/index.ts';
 import { conditionsWithin } from '../../types/conditions/reading/entry-rows.ts';
+import { typesNamedBy } from '../../types/conditions/reading/named-types.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { UnfoldingPairs } from '../../types/identity/unfolding-pairs.ts';
 import { isKnown } from '../../types/parts/knowing.ts';
-import { mentionsAnyOf } from '../../types/parts/type-parts.ts';
+import { mentionsAnyOf, openKeysIn } from '../../types/parts/type-parts.ts';
 import {
   type Answer,
   mustHold,
@@ -34,6 +35,7 @@ import {
 import type { Condition } from '../../types/type/conditions/conditions.ts';
 import type { Shortfall } from '../../types/type/conditions/shortfalls.ts';
 import type { OpenKey, Type } from '../../types/type/index.ts';
+import { errorType } from '../../types/type/primitives.ts';
 
 /** A question's variables, and what they have bound so far. */
 export interface Matching {
@@ -113,6 +115,26 @@ export function bindVariable(matching: Matching, variable: OpenKey, type: Type):
     return yesAnswer;
   }
   return isKnown(bound) && isKnown(type) ? noAnswer : pendingAnswer;
+}
+
+/**
+ * Each of the question's variables that `patterns` mention or `conditions` find, bound to the error
+ * type where nothing bound it: a relation meeting the error type, reported where it was made, holds,
+ * and the error stands for what the relation would have bound there (./index.ts `Unbound`).
+ */
+export function bindToError(
+  matching: Matching,
+  patterns: readonly Type[],
+  conditions: readonly Condition[] = [],
+): void {
+  const named = [...patterns, ...conditions.flatMap(typesNamedBy)]
+    .flatMap(openKeysIn)
+    .filter((key) => matching.variables.has(key));
+  for (const variable of [...named, ...conditions.flatMap(allVariablesOf)]) {
+    if (!matching.bound.has(variable)) {
+      matching.bound.set(variable, errorType);
+    }
+  }
 }
 
 /** A question of `condition` asked through `asking`, nothing bound yet. */
