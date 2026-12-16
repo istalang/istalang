@@ -6,6 +6,8 @@
  * - The sweep formats a sample of each chapter's whole programs (../../sweep/checks/formatting.ts).
  * - Editor sweeps serve a project of a sample of each chapter's files, with every file of the tree
  *   they import (`sampledTree`): a server over the whole tree checks every module of it per sweep.
+ * - The checker's and parser's edit sweeps edit each chapter's sample (`sampledByChapter`), each
+ *   file a property's runs of its own.
  */
 
 import { join } from 'node:path';
@@ -15,7 +17,7 @@ import { compareOrdered } from '../../../src/foundation/language/values/order.ts
 import { moduleIdIn } from '../../../src/project/file-loader.test-kit.ts';
 import { tempProject } from '../../../src/project/project.test-kit.ts';
 import { loadProject } from '../../../src/project/project.ts';
-import { type ConformanceFile, conformanceDirectory, conformanceFiles } from './tree.ts';
+import { type ConformanceFile, chapterOf, conformanceDirectory, conformanceFiles } from './tree.ts';
 
 /** One in how many of a group's files a sample takes (the banner). */
 const sampledOneIn = 4;
@@ -31,6 +33,18 @@ function hashOf(text: string): string {
   return bytesToHex(sha256(utf8ToBytes(text)));
 }
 
+/** Of `files`, the tree's, each chapter's sample, in their order. */
+export function sampledByChapter<File extends { readonly name: string }>(
+  files: readonly File[],
+): readonly File[] {
+  const sampled = new Set(
+    [...Map.groupBy(files, ({ name }) => chapterOf(name)).values()].flatMap((chapterFiles) => [
+      ...sampleOf(chapterFiles.map(({ name }) => name)),
+    ]),
+  );
+  return files.filter(({ name }) => sampled.has(name));
+}
+
 /** A project of some of the tree's files, at their paths in it. */
 export interface SampledTree {
   /** Its directory, ending in a separator. */
@@ -43,12 +57,9 @@ export interface SampledTree {
  * import, in path order: made once per test file, which removes it once done.
  */
 export function sampledTree(): SampledTree {
-  const sampled = [...Map.groupBy(conformanceFiles, ({ chapter }) => chapter).values()].flatMap(
-    (chapterFiles) => [...sampleOf(chapterFiles.map(({ name }) => name))],
-  );
   const { program } = loadProject(
     conformanceDirectory,
-    sampled.map((name) => join(conformanceDirectory, name)),
+    sampledByChapter(conformanceFiles).map(({ name }) => join(conformanceDirectory, name)),
   );
   const files = conformanceFiles.filter(({ name }) =>
     program.modules.has(moduleIdIn(join(conformanceDirectory, name), conformanceDirectory)),

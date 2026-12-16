@@ -25,10 +25,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { diagnose } from '../../src/compiler/compile.ts';
 import { projectModuleId } from '../../src/compiler/program/module-ids.ts';
+import type { Files } from '../../src/compiler/program/program.test-kit.ts';
 import { isError } from '../../src/foundation/diagnostics/diagnostic.ts';
 import { isTestModulePath } from '../../src/foundation/language/well-known/testing.ts';
 import { loadProject } from '../../src/project/project.ts';
-import { combinedPrograms } from '../conformance/combinations/programs.ts';
+import { combinedGenerations } from '../conformance/combinations/programs.ts';
 import { type Batch, batchOf } from '../conformance/harness/batch.ts';
 import {
   conformanceDirectory,
@@ -94,29 +95,49 @@ const declaresMain = /^(?:live async )?fn main\(/mu;
 /** The tree's whole programs, a chapter's compiled as one batch, as the tree's runner does. */
 function conformanceSubjects(): ProgramSubject[] {
   const byChapter = Map.groupBy(
-    conformanceFiles.filter(({ kind }) => kind === 'whole'),
-    ({ chapter }) => chapter,
-  );
-  return [...byChapter].flatMap(([chapter, files]) => {
-    const cases = files.map(({ name }) => moduleKeyOf(name));
-    const batch = batchOf(conformanceModules, cases);
-    return files.flatMap((file) => {
+    conformanceFiles.flatMap((file) => {
       const run = runProgramOf(file);
-      return run === undefined
-        ? []
-        : [
-            {
-              kind: 'program' as const,
-              name: file.name,
-              directory: conformanceDirectory,
-              path: file.name,
-              text: file.text,
-              stated: run.stated,
-              batched: { name: chapter, batch, key: moduleKeyOf(file.name), cases },
-            },
-          ];
-    });
-  });
+      return run === undefined ? [] : [{ file, stated: run.stated }];
+    }),
+    ({ file }) => file.chapter,
+  );
+  return [...byChapter].flatMap(([chapter, programs]) =>
+    batchedSubjects(
+      chapter,
+      conformanceModules,
+      programs.map(({ file: { name, text }, stated }) => ({
+        key: moduleKeyOf(name),
+        subject: {
+          kind: 'program',
+          name,
+          directory: conformanceDirectory,
+          path: name,
+          text,
+          stated,
+        },
+      })),
+    ),
+  );
+}
+
+/** A program of a batch: its case's key there, and the subject it is but for its batch. */
+interface BatchedProgram {
+  readonly key: string;
+  readonly subject: Omit<ProgramSubject, 'batched'>;
+}
+
+/** `programs`, compiled as the one batch named `name`, whose imports `files` serve beside them. */
+function batchedSubjects(
+  name: string,
+  files: Files,
+  programs: readonly BatchedProgram[],
+): ProgramSubject[] {
+  const cases = programs.map(({ key }) => key);
+  const batch = batchOf(
+    { ...files, ...Object.fromEntries(programs.map(({ key, subject }) => [key, subject.text])) },
+    cases,
+  );
+  return programs.map(({ key, subject }) => ({ ...subject, batched: { name, batch, key, cases } }));
 }
 
 function specExampleSubjects(): ProgramSubject[] {
@@ -212,16 +233,25 @@ function conformanceSuiteSubjects(): SuiteSubject[] {
   }));
 }
 
-/** The combination engine's programs, each stating the tuple of its runs' values. */
+/** The combination engine's programs, each stating the tuple of its runs' values, a generation's one batch. */
 async function combinationSubjects(): Promise<ProgramSubject[]> {
-  return (await combinedPrograms()).map(({ name, text, outcome }) => ({
-    kind: 'program',
-    name,
-    directory: conformanceDirectory,
-    path: 'combined.ista',
-    text,
-    stated: { outcome },
-  }));
+  return (await combinedGenerations()).flatMap(({ name, programs }) =>
+    batchedSubjects(
+      name,
+      {},
+      programs.map(({ name: program, text, outcome }, at) => ({
+        key: `combined${String(at + 1)}`,
+        subject: {
+          kind: 'program',
+          name: program,
+          directory: conformanceDirectory,
+          path: 'combined.ista',
+          text,
+          stated: { outcome },
+        },
+      })),
+    ),
+  );
 }
 
 /** Every subject, by the group whose golden file records it. */

@@ -64,11 +64,16 @@ export const conformanceFiles: readonly ConformanceFile[] = readdirSync(conforma
  */
 export function fileOf(name: string, text: string): ConformanceFile {
   const directives = directivesOf(text);
-  const chapter = name.split('/')[0] ?? '';
+  const chapter = chapterOf(name);
   const markers = named(name, () => markersOf(text));
   const optedOut = named(name, () => optedOutModes(directives));
   const kind = kindOf(name, directives, markers);
   return { name, text, chapter, kind, directives, markers, optedOut };
+}
+
+/** The spec chapter's folder the file `name` sits in. */
+export function chapterOf(name: string): string {
+  return name.split('/')[0] ?? '';
 }
 
 /** What `read` reads of the file `name`, a problem in it named by the file. */
