@@ -64,3 +64,13 @@ describe('going to a definition, for a client taking links', () => {
     expect(bound?.targetRange).toEqual(range(5, 2, 5, 42));
   });
 });
+
+describe('going to a definition', () => {
+  it('answers nothing in a document the server has no text of', async () => {
+    const found = await client().connection.sendRequest(DefinitionRequest.type, {
+      textDocument: { uri: fileUriOf(join(root, 'unopened.ista')) },
+      position: { line: 0, character: 0 },
+    });
+    expect(found ?? []).toEqual([]);
+  });
+});

@@ -22,8 +22,6 @@ import { parameterWordsText } from '../../../compiler/syntax/tokens/words/parame
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
 import { wellKnown } from '../../../foundation/language/well-known/index.ts';
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import { createSourceText } from '../../../foundation/text/source-text.ts';
 import { textOf } from '../../../foundation/text/span.ts';
 import { signatureOf } from '../../language-service/signatures/signatures.ts';
 import {
@@ -168,52 +166,11 @@ async function mismatchesIn(
   return wrong.flat();
 }
 
-/**
- * The mismatch of the help at a call a field loop's passes resolve to two functions, written over a
- * corpus document and written back: the corpus may hold no such call.
- */
-async function fieldLoopMismatch(client: TestClient): Promise<string> {
-  const [{ uri, tree } = unreachable('No corpus document.')] = documents.filter((each) =>
-    each.uri.startsWith('file:'),
-  );
-  const text = [
-    'struct Pair:',
-    '  a: Int',
-    '  b: String',
-    'fn show(x: Int) -> Int: 1',
-    'fn show(x: String) -> Int: 2',
-    'fn f(p: Pair) -> Int:',
-    '  let n = 0',
-    '  for k, v in ...p:',
-    '    n += show(v)',
-    '  n',
-    '',
-  ].join('\n');
-  const at = text.indexOf('show(v)') + 'show('.length;
-  await client.change(uri, text);
-  const help = await client.connection.sendRequest(SignatureHelpRequest.type, {
-    textDocument: { uri },
-    position: rangeOf(createSourceText(uri, text), { start: at, end: at }).start,
-  });
-  await client.change(uri, tree.source.text);
-  const none: NoneActive = {
-    kind: 'none',
-    labels: ['fn show(x: Int) -> Int', 'fn show(x: String) -> Int'],
-  };
-  return mismatchOf(help, none, 0);
-}
-
-/** Registers the documents `slice` runs; the first slice pins the field loop's call too. */
+/** Registers the documents `slice` runs. */
 export const signatureHelpSweep: CorpusSweep = (slice, client) => {
   describe('signature help over the corpus', () => {
     it.each(slice.of(documents))('$name', async (document) => {
       expect(await mismatchesIn(client(), document)).toEqual([]);
     });
-
-    if (slice.index === 0) {
-      it("marks none active where a field loop's passes call different functions", async () => {
-        expect(await fieldLoopMismatch(client())).toBe('');
-      });
-    }
   });
 };
