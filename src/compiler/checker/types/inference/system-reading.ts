@@ -60,6 +60,11 @@ export interface SystemReading {
   readonly refusedOf: (variable: OpenKey) => readonly BoundUse[];
   /** The system's variables. */
   readonly variables: () => Iterable<OpenKey>;
+  /**
+   * Whether another system settles `variable`, a body's local's or one borrowed, so this one holds
+   * it open: it is never fixed here, and reads as standing for itself.
+   */
+  readonly standsForItself: (variable: OpenKey) => boolean;
 }
 
 /**

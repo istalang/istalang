@@ -16,6 +16,8 @@ export class VariableTable {
   readonly #given = new Map<OpenKey, Type>();
   /** The variables a body's locals hold open for their uses (`holdOpen`), as tables copy them. */
   readonly #heldOpen = new Set<OpenKey>();
+  /** The variables taken on from a system lent to this one (`borrow`), whose own they stay. */
+  readonly #borrowed = new Set<OpenKey>();
   /** The variables atop their own construct's result (`yieldsAtTop`), which rule 2 doesn't choose. */
   readonly #atTop = new Set<OpenKey>();
   /** Counts calls added, types given and tables adopted. */
@@ -85,9 +87,34 @@ export class VariableTable {
     return this.#heldOpen.has(variable);
   }
 
-  /** Takes on `other`'s variables, the types given them, and which stand atop or are held open. */
+  /** Notes every variable so far as borrowed: the table's system was lent another's. */
+  borrowAll(): void {
+    for (const variable of this.#calls.keys()) {
+      this.#borrowed.add(variable);
+    }
+  }
+
+  isBorrowed(variable: OpenKey): boolean {
+    return this.#borrowed.has(variable);
+  }
+
+  /**
+   * Whether another system settles `variable`, so this one holds it open, standing for itself: a
+   * body's local's, or one borrowed.
+   */
+  standsForItself(variable: OpenKey): boolean {
+    return this.#heldOpen.has(variable) || this.#borrowed.has(variable);
+  }
+
+  /**
+   * Takes on `other`'s variables, the types given them, and which stand atop, are held open or
+   * borrowed.
+   */
   adopt(other: VariableTable): void {
     this.holdOpen(other.#heldOpen);
+    for (const variable of other.#borrowed) {
+      this.#borrowed.add(variable);
+    }
     for (const [variable, call] of other.#calls) {
       this.#calls.set(variable, call);
     }
