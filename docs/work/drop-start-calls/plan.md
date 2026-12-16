@@ -8,7 +8,7 @@ last_updated: 2026-12-16
 Design: `design.md`. Decided by muki (ista-design-muki), the end user, the human deferring:
 install-time approval is per app, so the held externs suffice; bundling and mocking bind every
 extern anyway; render code calling no extern is enforced by marks and the browser refusing stubs.
-Supersedes proposal 28 item 5.
+Supersedes proposal 28 item 5 (`docs/proposals/done/28-expressive-trees.md`).
 
 **Process.** One phase, built in the lead's session (a deletion; no fork needed for context), in
 the task's worktree. One cold review. QA skipped: the change removes a field and an analysis, no
@@ -19,7 +19,7 @@ merge review is skipped: the one phase review sees the whole merged diff.
 
 Scope: `design.md`. Delete the per-start called-set analysis, its interface field, its tests and
 sweep row, and the Definition's `invoked` extern-parameter flag; keep the program's held host
-externs (`externs`); update spec §17.3, `docs/arch`, `docs/reuse`, proposal 28.
+externs (`externs`); update spec §17.3, `docs/arch`, `docs/reuse`.
 
 Criteria:
 - The interface format's `start` has no `calls`; `externs` lists every host extern the module

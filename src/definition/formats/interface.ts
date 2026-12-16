@@ -92,11 +92,6 @@ const start = z.strictObject({
   parameters: z.array(parameter),
   result: typed,
   location,
-  /**
-   * The keys of the host's externs a run of it may call, at any depth, through function values
-   * another start stored included; never those it only names.
-   */
-  calls: z.array(z.string()),
 });
 
 const extern = z.strictObject({
@@ -134,6 +129,7 @@ const programInterface = z.strictObject({
     write: z.record(z.string(), schema),
   }),
   starts: z.array(start),
+  /** Every host extern the module holds: any start may call any of them, so none lists its own. */
   externs: z.array(extern),
   constants: z.record(z.string(), constant),
 });
