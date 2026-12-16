@@ -23,7 +23,7 @@
  *   share one entry as code instances do, a type they differ in read from the dictionary their call
  *   passes (`signatureType`), so its native is bound once per instance it runs as. Which of its
  *   parameters' functions its native may call (`invoked`) is stated, since no instance's types tell:
- *   what a program may call through function values (../analysis/calls.ts) reads it.
+ *   what a program may call through function values (../analysis/reach/calls.ts) reads it.
  */
 
 import { z } from 'zod';

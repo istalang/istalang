@@ -5,9 +5,12 @@
  * of it; another start's resumed in the same activation are not.
  *
  * - **Calls, never names.** An entry's references are walked by its table's schema (./nodes.ts),
- *   less those that only name what a function value runs: a table's are told by their schema (a
- *   closure value's, a start's target), an instruction's by the operand table (a `closure`'s
- *   instance), and a dictionary's instance item by how its entry reads the slot.
+ *   less those that only name what a function value runs, which their schema tells (a closure
+ *   value's, a `closure`'s instance, a start's target, the job server: ../../references.ts); a
+ *   dictionary's instance item, which no schema says how its entry reads, by the operand table's
+ *   reads of its slot, as a closure of `own`, which names no entry.
+ * - **What may run as a function value** (`namedIn`) is what the table entries and the program's
+ *   purpose name, never a start's target: `runtime.keyOf` reads it, and nothing runs it as a value.
  * - **A function value may run wherever one is called.** One start may store it in state (a
  *   `Shared`, a context constant, a snapshot) and another call it, so which values reach a call is
  *   no question of one start; following them is a whole-program points-to analysis. So every
@@ -18,22 +21,22 @@
  * - **Letting go of a function value runs its captures' disposers**, found by their runtime type,
  *   which nothing static names where the value goes (./disposers.ts).
  * - **A delegated job is the delegator's**, run by the job server, which `_jobServer` gives live
- *   code as a value, so it is named, and is reached where the delegator's run calls a value.
+ *   code as a value, so its schema names it, and is reached where the delegator's run calls a value.
  */
 
 import { compareOrdered } from '../../../foundation/language/values/order.ts';
 import { nodesReachedFrom } from '../../../foundation/structures/graphs/reachable.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
-import { instruction as instructionSchema } from '../../instructions/instruction.ts';
-import { type Dictionary, instanceOperand, isSlot } from '../../tables/dictionaries.ts';
+import { type Dictionary, isSlot } from '../../tables/dictionaries.ts';
 import type { CodeFunction, FunctionDefinition } from '../../tables/functions.ts';
-import { type Definition, start } from '../../tables/index.ts';
+import { type Definition, purpose, start } from '../../tables/index.ts';
 import { instanceReference } from '../../tables/instance-reference.ts';
 import { capturedTypesIn, holdsErasedDisposers } from './disposers.ts';
 import {
   entryAt,
   type Node,
   type NodeReference,
+  nodesOf,
   operandsIn,
   partsOf,
   referencesOf,
@@ -52,10 +55,7 @@ interface EntryCalls {
 }
 
 /** The functions a run of a start keyed one of `keys` may execute, by index. */
-export function calledFromStarts(
-  definition: Definition,
-  keys: readonly string[],
-): ReadonlySet<number> {
+function calledFromStarts(definition: Definition, keys: readonly string[]): ReadonlySet<number> {
   const roots = keys.flatMap((key) => calledOf(referencesOf(start, startKeyed(definition, key))));
   const callees = (node: Node) => callsOf(definition, node).callees;
   const joins: readonly Join[] = [
@@ -117,15 +117,23 @@ export function calledExterns(
   );
 }
 
-/** The keys of the externs, among `held`, a run of the start keyed `key` may call, sorted. */
-export function calledHostExterns(
-  definition: Definition,
-  key: string,
-  held: ReadonlySet<string>,
-): string[] {
-  return [...calledExterns(definition, [key])]
-    .filter((each) => held.has(each))
+/** The keys of the host's externs a run of the start keyed `key` may call, sorted. */
+export function calledHostExterns(definition: Definition, key: string): string[] {
+  return [...calledFromStarts(definition, [key])]
+    .flatMap((index) => {
+      const entry = entryAt(definition, 'functions', index);
+      return entry.kind === 'extern' && entry.host !== undefined ? [entry.key] : [];
+    })
     .sort(compareOrdered);
+}
+
+/** The keys of the host's externs `definition` holds. */
+export function heldHostExterns(definition: Definition): ReadonlySet<string> {
+  return new Set(
+    definition.functions.flatMap((entry) =>
+      entry.kind === 'extern' && entry.host !== undefined ? [entry.key] : [],
+    ),
+  );
 }
 
 const namedCaches = new WeakMap<Definition, ReadonlySet<Node>>();
@@ -133,15 +141,12 @@ const namedCaches = new WeakMap<Definition, ReadonlySet<Node>>();
 /** Every instance `definition` names as a function value: what a call of one may run. */
 function namedIn(definition: Definition): ReadonlySet<Node> {
   return memo(namedCaches, definition, () => {
-    const { purpose } = definition;
     const nodes = (Object.keys(entryCalls) as Table[]).flatMap((table) =>
       definition[table].map((_, index) => `${table}:${index}` as const),
     );
     return new Set([
       ...nodes.flatMap((node) => callsOf(definition, node).named),
-      ...(purpose.kind === 'program' && purpose.jobServer !== undefined
-        ? [`functions:${purpose.jobServer}` as const]
-        : []),
+      ...namedOf(referencesOf(purpose, definition.purpose)),
     ]);
   });
 }
@@ -189,20 +194,12 @@ function invokes(entry: FunctionDefinition): boolean {
  */
 function codeCalls(definition: Definition, entry: CodeFunction, index: number): EntryCalls {
   const operands = operandsIn(entry);
-  const instances = (role: 'called' | 'named') =>
-    operands
-      .flatMap((each) => each[role])
-      .flatMap((operand) => referencesOf(instanceOperand, operand));
+  const references = referencesOf(schemas.functions, runOf(entry));
+  // A closure of `own` names no entry the schema walk sees: the operand table tells it.
   const own = operands.some(({ named }) => named.some(({ kind }) => kind === 'own'));
   return {
-    callees: [
-      ...calledOf(referencesOf(schemas.functions, { ...runOf(entry), instructions: [] })),
-      ...entry.instructions.flatMap((each) =>
-        calledOf(referencesOf(instructionSchema, each, ['type', 'constant'])),
-      ),
-      ...calledOf(instances('called')),
-    ],
-    named: [...nodesOf(instances('named')), ...(own ? instancesOf(definition, index) : [])],
+    callees: calledOf(references),
+    named: [...namedOf(references), ...(own ? instancesOf(definition, index) : [])],
     callsValues: operands.some(({ callsValue }) => callsValue),
   };
 }
@@ -264,8 +261,4 @@ function calledOf(references: readonly NodeReference[]): readonly Node[] {
 
 function namedOf(references: readonly NodeReference[]): readonly Node[] {
   return references.flatMap(({ node, naming }) => (naming ? [node] : []));
-}
-
-function nodesOf(references: readonly NodeReference[]): readonly Node[] {
-  return references.map(({ node }) => node);
 }

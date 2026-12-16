@@ -1,6 +1,6 @@
 /**
  * `ista build --interface` writes, beside the module, what a host reads of the program as data
- * (proposal 26 §7): its starts with their signatures, schemas and reach, the host externs the module
+ * (proposal 26 §7): its starts with their signatures, schemas and calls, the host externs the module
  * holds, the packages, the schemas of named types, and each `--const` constant's value as §17.4
  * JSON with every function written as its start key and each part's location.
  */
