@@ -8,7 +8,12 @@
  * - a snippet checked as `main.ista` beside the std is diagnosed by the checker's kit alone
  *   (`diagnosedMain`, `codesOf`), never by a `diagnosedAt` over a `stdProgramOf` of a test's own;
  * - a test builds a test module's tests through the batched primitive alone (the main-runs kit's
- *   `testDefinitionOf`), and the corpus sweep builds a suite project on disk as `ista test` does.
+ *   `testDefinitionOf`), and the corpus sweep builds a suite project on disk as `ista test` does;
+ * - a test's codes reader (a function named for codes) reads them through the one reader,
+ *   `codesIn` (or the checker kit's `codesOf` over it), never mapping diagnostics by hand;
+ * - a corpus sweep check observes a program's run through `observedWith` (../sweep/swept.ts), its
+ *   compile's start and Definition or one lowered again; only the formatting check, which compiles
+ *   the program's formatted text, a program of its own, observes that one itself.
  *
  * Which tests may call `startToEnd` stays a review rule: a test reading what only a host shows
  * (its store's commits, a wake, an instance's logs, a Definition run as given) needs it, and no
@@ -45,8 +50,8 @@ interface Rule {
   readonly found: (text: string) => string | undefined;
   /** Each spelling it bans, which `found` must catch. */
   readonly banned: readonly string[];
-  /** Whether it reads only test code. */
-  readonly testCodeOnly?: boolean;
+  /** The sources it reads, every one unless it says. */
+  readonly reads?: (path: string) => boolean;
 }
 
 /** The first match of any of `patterns` in `text`. */
@@ -61,6 +66,23 @@ function snippetDiagnosis(text: string): string | undefined {
     ([, name]) => new RegExp(String.raw`diagnosedAt\(\s*${name}${mainKey}`, 'u'),
   );
   return firstOf(new RegExp(String.raw`diagnosedAt\(\s*${stdMain}`, 'u'), ...bound)(text);
+}
+
+/** A function named for codes, declared or bound, its body up to its end. */
+const codesReader =
+  /(?:function \w*[Cc]odes\w*\(|const \w*[Cc]odes\w* = (?:\([^)]*\)|\w+)(?::[^=]*)? =>)(?<body>[\s\S]*?)(?:\n\}|;\n)/gu;
+
+/** A body reading a diagnostic's code. */
+const readsCode = /\.code\b|\{ code \}/u;
+
+/** A body reading codes through the one reader. */
+const readsThroughKit = /\bcodes(?:In|Of)\(/u;
+
+/** A codes reader whose body reads codes but not through `codesIn` or `codesOf`. */
+function handRolledCodes(text: string): string | undefined {
+  return [...text.matchAll(codesReader)].find(
+    ({ groups: { body = '' } = {} }) => readsCode.test(body) && !readsThroughKit.test(body),
+  )?.[0];
 }
 
 const rules: Readonly<Record<string, Rule>> = {
@@ -87,11 +109,30 @@ const rules: Readonly<Record<string, Rule>> = {
       "const p = stdProgramOf({ main });\nconst { diagnostics } = diagnosedAt(p, 'main');",
     ],
   },
+  'reads codes through the one codes reader': {
+    allowed: [
+      'src/foundation/diagnostics/diagnostic.test-kit.ts',
+      'src/compiler/checker/check.test-kit.ts',
+    ],
+    found: handRolledCodes,
+    banned: [
+      'function codesOf(text: string): number[] {\n  return diagnoseModule(p, m).diagnostics.map(({ code }) => code);\n}',
+      'const codesIn = (diagnostics: readonly Diagnostic[]) =>\n  diagnostics.map((each) => each.code);\n',
+      'const codesOfMain = (program: Program) =>\n  bindProgram(program).diagnosticsOf(main).map(({ code }) => code);\n',
+    ],
+    reads: isTestCode,
+  },
   "builds a test module's tests through the batched primitive alone": {
     allowed: ['test/conformance/harness/batch.ts', 'test/sweep/swept.ts'],
     found: firstOf(/\bcompileTests\(/u),
     banned: ['const compiled = compileTests(program);'],
-    testCodeOnly: true,
+    reads: isTestCode,
+  },
+  'observes a program in a sweep check through observedWith alone': {
+    allowed: ['test/sweep/checks/formatting.ts'],
+    found: firstOf(/\bobserveCompiled\(/u),
+    banned: ['await observeCompiled(definition, subject, start, observing)'],
+    reads: (path) => path.startsWith('test/sweep/checks/'),
   },
 };
 
@@ -107,7 +148,7 @@ describe.each(Object.entries(rules))('a TS test %s', (_, rule) => {
   it('is kept by every source', () => {
     const breaking = sources
       .filter(({ path }) => !rule.allowed.includes(path))
-      .filter(({ path }) => rule.testCodeOnly !== true || isTestCode(path))
+      .filter(({ path }) => rule.reads?.(path) ?? true)
       .flatMap(({ path, text }) => {
         const found = rule.found(text);
         return found === undefined ? [] : [`${path}: ${found}`];
