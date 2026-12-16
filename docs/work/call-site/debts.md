@@ -27,7 +27,7 @@ tags: [debt, call-site, caller]
   a function is nested where the caller holding it (`holdersOf`) is a function
   (`nestsFunction`). The parser decides from where it stands while no tree exists yet, so there is
   no tree predicate it could share.
-- [ ] **→ none** P1 QA: overloaded statics aren't told apart, a bug older than call-site (same on
+- [x] **→ follow-up task (human, 2026-12-17)** P1 QA: overloaded statics aren't told apart, a bug older than call-site (same on
   `8491610fc`). With `struct Box { n: Int }`, `fn Box.build(n: Int) -> String: "one"` and
   `fn Box.build() -> String: "zero"`, `Box.build()` runs the first, and with
   `fn Box.build(n: String)` as the second, `Box.build("s")` runs `build(n: Int)`, both with no
