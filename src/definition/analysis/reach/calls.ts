@@ -16,14 +16,7 @@
  *   filtering by function type was rejected, since a conversion keeping a value's layout changes
  *   its static type with no wrapper between, which would make the filter unsound.
  * - **Letting go of a function value runs its captures' disposers**, found by their runtime type,
- *   which nothing static names where the value goes. Where a start's code holds a value that may
- *   carry a function reaching a disposable (`reachesDisposable`, at any depth), every type a closure
- *   is made capturing (`capturedTypesIn`) may run there. Read where each closure is made, since a
- *   shared entry's registers hold one member's types (lowering/tables/folding/); a closure a shared
- *   entry makes captures what its frame or its dictionaries name. Rooting them, or every type's
- *   `dispose`, in every start was rejected: the prelude's waits dispose by calling what waits, so
- *   every start would call every value. An `any` value needs none: its type names every variant,
- *   and a constant's closure is never let go.
+ *   which nothing static names where the value goes (./disposers.ts).
  * - **A delegated job is the delegator's**, run by the job server, which `_jobServer` gives live
  *   code as a value, so it is named, and is reached where the delegator's run calls a value.
  */
@@ -31,20 +24,17 @@
 import { compareOrdered } from '../../../foundation/language/values/order.ts';
 import { nodesReachedFrom } from '../../../foundation/structures/graphs/reachable.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
-import {
-  instruction as instructionSchema,
-  type Operands,
-  operandsOf,
-} from '../../instructions/instruction.ts';
+import { instruction as instructionSchema } from '../../instructions/instruction.ts';
 import { type Dictionary, instanceOperand, isSlot } from '../../tables/dictionaries.ts';
 import type { CodeFunction, FunctionDefinition } from '../../tables/functions.ts';
 import { type Definition, start } from '../../tables/index.ts';
 import { instanceReference } from '../../tables/instance-reference.ts';
-import { type TypeDefinition, type TypeReference, typeReference } from '../../tables/types.ts';
+import { capturedTypesIn, holdsErasedDisposers } from './disposers.ts';
 import {
   entryAt,
   type Node,
   type NodeReference,
+  operandsIn,
   partsOf,
   referencesOf,
   runOf,
@@ -136,106 +126,6 @@ export function calledHostExterns(
   return [...calledExterns(definition, [key])]
     .filter((each) => held.has(each))
     .sort(compareOrdered);
-}
-
-const capturedCaches = new WeakMap<Definition, readonly Node[]>();
-
-/** Every type a closure is made capturing a value of, whose disposer letting it go runs (the banner). */
-function capturedTypesIn(definition: Definition): readonly Node[] {
-  return memo(capturedCaches, definition, () => {
-    const shared = new Set(definition.dictionaries.map((each) => each.function));
-    return definition.functions.flatMap((entry, index) => {
-      if (entry.kind !== 'code') {
-        return [];
-      }
-      const captures = operandsIn(entry)
-        .filter(({ named }) => named.length > 0)
-        .flatMap(({ moved }) => moved);
-      if (captures.length === 0) {
-        return [];
-      }
-      const framed = captures.flatMap((register) =>
-        calledOf(referencesOf(typeReference, entry.registers[register]?.type, ['type'])),
-      );
-      const ofDictionaries = shared.has(index)
-        ? definition.dictionaries.flatMap((each) =>
-            each.function === index
-              ? calledOf(referencesOf(schemas.dictionaries, each, ['type']))
-              : [],
-          )
-        : [];
-      return [...framed, ...ofDictionaries];
-    });
-  });
-}
-
-/** Whether `node`'s code holds a value letting go of which may run a disposer no static reference names. */
-function holdsErasedDisposers(definition: Definition, node: Node): boolean {
-  const [table, index] = partsOf(node);
-  const entry = table === 'functions' ? entryAt(definition, table, index) : undefined;
-  return (
-    entry?.kind === 'code' &&
-    entry.registers.some(({ type }) => mayCarryDisposingFunction(definition, type))
-  );
-}
-
-const carryingCaches = new WeakMap<Definition, Map<number, boolean>>();
-
-/**
- * Whether a value of `type` may carry a function value reaching a disposable, at any depth: in a
- * field, a variant, a shared value or a type argument (an `Array`'s items).
- */
-function mayCarryDisposingFunction(definition: Definition, type: TypeReference): boolean {
-  switch (type.kind) {
-    case 'function':
-      return type.reachesDisposable;
-    case 'tuple':
-      return type.elements.some((element) => mayCarryDisposingFunction(definition, element));
-    case 'named': {
-      const cache = memo(carryingCaches, definition, () => new Map<number, boolean>());
-      const known = cache.get(type.type);
-      if (known !== undefined) {
-        return known;
-      }
-      // A type met again on its own path carries nothing more than it does where first met.
-      cache.set(type.type, false);
-      const carries = partsOfType(entryAt(definition, 'types', type.type)).some((part) =>
-        mayCarryDisposingFunction(definition, part),
-      );
-      cache.set(type.type, carries);
-      return carries;
-    }
-    case 'primitive':
-    case 'reference':
-      return false;
-    default: {
-      const unhandled: never = type;
-      return unhandled;
-    }
-  }
-}
-
-/** What a value of `entry`'s type holds: its arguments, and its fields, variants' or shared value. */
-function partsOfType(entry: TypeDefinition): readonly TypeReference[] {
-  const own = ((): readonly TypeReference[] => {
-    switch (entry.kind) {
-      case 'struct':
-        return entry.fields.map(({ type }) => type);
-      case 'enum':
-        return entry.variants.flatMap(({ fields }) => fields.map(({ type }) => type));
-      case 'shared':
-        return [{ kind: 'named', type: entry.value }];
-      case 'alias':
-        return [entry.type];
-      case 'extern':
-        return [];
-      default: {
-        const unhandled: never = entry;
-        return unhandled;
-      }
-    }
-  })();
-  return [...entry.arguments, ...own];
 }
 
 const namedCaches = new WeakMap<Definition, ReadonlySet<Node>>();
@@ -366,13 +256,6 @@ function slotRolesOf(entry: CodeFunction): SlotRoles {
   const slots = (role: 'called' | 'named') =>
     new Set(operands.flatMap((each) => each[role].filter(isSlot).map(({ slot }) => slot)));
   return { called: slots('called'), named: slots('named') };
-}
-
-const operandCaches = new WeakMap<CodeFunction, readonly Operands[]>();
-
-/** What each of `entry`'s instructions refers to, read once. */
-function operandsIn(entry: CodeFunction): readonly Operands[] {
-  return memo(operandCaches, entry, () => entry.instructions.map(operandsOf));
 }
 
 function calledOf(references: readonly NodeReference[]): readonly Node[] {

@@ -5,10 +5,16 @@
  * runs, and a start found by key.
  */
 
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
+import { type Operands, operandsOf } from '../../instructions/instruction.ts';
 import { type ReferenceKind, referencesIn } from '../../references.ts';
 import { dictionary } from '../../tables/dictionaries.ts';
-import { type FunctionDefinition, functionDefinition } from '../../tables/functions.ts';
+import {
+  type CodeFunction,
+  type FunctionDefinition,
+  functionDefinition,
+} from '../../tables/functions.ts';
 import type { Definition, Start } from '../../tables/index.ts';
 import { typeDefinition } from '../../tables/types.ts';
 import { value } from '../../values/on-disk.ts';
@@ -91,3 +97,10 @@ const tableOf = {
   constant: 'constants',
   dictionary: 'dictionaries',
 } as const satisfies Record<Exclude<ReferenceKind, 'module'>, Table>;
+
+const operandCaches = new WeakMap<CodeFunction, readonly Operands[]>();
+
+/** What each of `entry`'s instructions refers to, read once. */
+export function operandsIn(entry: CodeFunction): readonly Operands[] {
+  return memo(operandCaches, entry, () => entry.instructions.map(operandsOf));
+}
