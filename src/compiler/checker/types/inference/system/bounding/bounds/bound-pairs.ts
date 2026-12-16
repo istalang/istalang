@@ -41,3 +41,11 @@ export function weakerOf(first: BoundRole, second: BoundRole): BoundSource {
 export function holdsItself(parameter: OpenKey, type: Type): boolean {
   return !isBareOpen(type) && mentions(type, parameter);
 }
+
+/**
+ * Whether `type` is `parameter` itself, a bound that says nothing of it: what a variable fixed to
+ * one standing for itself hands back once that one is solved as itself.
+ */
+export function isItself(parameter: OpenKey, type: Type): boolean {
+  return isBareOpen(type) && mentions(type, parameter);
+}

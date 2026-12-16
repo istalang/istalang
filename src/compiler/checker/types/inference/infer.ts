@@ -48,7 +48,7 @@ import { noSubstitution, type Substitution, substitute } from '../parts/substitu
 import { openKeysIn } from '../parts/type-parts.ts';
 import type { LiteralValue, OpenKey, Type } from '../type/index.ts';
 import type { InferenceSite, Matching, Written } from './matching.ts';
-import type { Settling, SettlingOf } from './settling/settle.ts';
+import { type Settling, type SettlingOf, settlesFreely } from './settling/settle.ts';
 import {
   type FixingAt,
   fixDefaultsIn,

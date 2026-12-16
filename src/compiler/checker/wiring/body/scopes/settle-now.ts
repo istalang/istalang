@@ -39,7 +39,10 @@ export interface SettlingNow {
   readonly system: Inference;
   /** How each variable the system holds settles, by its own policy. */
   readonly settlingOf: SettlingOf;
-  /** Variables another system settles, which stay open unless the type needs them. */
+  /**
+   * The body's open locals' variables, which stay open unless the type needs them, decided by their
+   * uses; any other the system holds, a lender scope's included, is solved with the type.
+   */
   readonly standing: ReadonlySet<OpenKey>;
   readonly locals: LocalsSettledNow | undefined;
   readonly reporting: VariableReporting;
