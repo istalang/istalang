@@ -1,0 +1,20 @@
+# a field whose type names nothing meets a shape entry binding a variable, which stands for the
+# error there: the name is reported once, and the case reduces to the error type, which takes any
+# value (§4.6, §8.5)
+
+struct Tagged { tag: Nope }
+#~^ 4000 `Nope`
+
+type OpenBinds<T> = match T:
+  case { tag: infer K }: K
+  case _: String
+
+const openBound: OpenBinds<Tagged> = 1
+
+struct Nested { inner: Tagged }
+
+type NestedBinds<T> = match T:
+  case { inner: { tag: infer K } }: K
+  case _: String
+
+const nestedBound: NestedBinds<Nested> = 1

@@ -243,7 +243,7 @@ function alternativeJudged(
       return held;
     }
     const own = ownConditionsJudged(matching, alternative.variables, () =>
-      held.kind === 'yes' ? errorTookPlace(subject, alternative) : 'waits',
+      held.kind === 'yes' ? errorTookPlace(alternative) : 'waits',
     );
     // The first no wins, as `everyAsked` gives it: a variable known to miss its bound fails the
     // alternative, though a part of the subject awaits.
@@ -322,12 +322,15 @@ function conjunctionJudged(
 
 /**
  * What a variable nothing bound stands for, its alternative's relations judged: nothing yet while
- * they wait on the subject, which leaves the question undecided; once they hold, the error type,
- * as only an error, reported where it was made, takes a variable's place in relations that hold
- * (`Nope<Int or None>`, `Box<?>` for `Box<Named>`). The error meets anything, so a bound, a type
- * `match` and a probe make one thing of a question built of it. Whether a bound left unmet beside
- * such an argument is worth reporting is a reporting rule, not this one (../conformance/
- * parameter-bounds.ts).
+ * they wait on the subject, which leaves the question undecided; once they hold, the error type.
+ * An error, reported where it was made, meets anything and stands for what it took the place of,
+ * so a bound, a type `match` and a probe make one thing of a question built of it. An error the
+ * subject holds, at any depth a relation reads (`Box<?>` for `Box<Named>`, a field of the error
+ * type for a shape's entry), is met by that relation, which binds the variables it would have
+ * bound to it (./matching.ts `bindToError`); one in the condition (`Nope<Int or None>`) took the
+ * place of the very types that would have named its variables, so only the alternative knows them.
+ * Whether a bound left unmet beside an error-built argument is worth reporting is a reporting
+ * rule, not this one (../conformance/parameter-bounds.ts).
  *
  * Answering a question that mentions an error before judging it was rejected: its error-free parts
  * would bind nothing, so `(Int, ?)` met against `(infer A, infer B)` would leave `A` unread by the
@@ -336,11 +339,12 @@ function conjunctionJudged(
 type Unbound = 'error' | 'waits';
 
 /**
- * `Unbound` for relations that hold: the error type, which stands in `subject` or in a type
- * `alternative` names; a variable they leave unbound with no error in sight is a broken invariant.
+ * `Unbound` for relations that hold: the error type, which stands in a type `alternative` names;
+ * every other variable they bound, an error in the subject included, so one unbound with no error
+ * in the condition is a broken invariant.
  */
-function errorTookPlace(subject: Type, alternative: Alternative): Unbound {
-  return mentionsError(subject) || typesNamedIn(alternative).some(mentionsError)
+function errorTookPlace(alternative: Alternative): Unbound {
+  return typesNamedIn(alternative).some(mentionsError)
     ? 'error'
     : unreachable('Relations that hold bind every variable no error took the place of.');
 }
