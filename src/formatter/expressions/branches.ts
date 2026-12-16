@@ -8,6 +8,11 @@
  *
  * A braced block is one line, `{ a; b }`, only with two items or more, none opening a body: one
  * item needs no braces on one line (§10.1), and a `;` can't follow a one-line body.
+ *
+ * A braced block whose one item is a bracketed value (an array, a map or a comprehension), with no
+ * comment or annotation between their brackets, hugs it, `{[` and `]}`, broken inside however
+ * short: such a block builds a list of children, as a trailing lambda building a tree does, which
+ * reads as one per line. Other bracketed values keep to one line when they fit.
  */
 
 import { builders } from 'prettier/doc';
@@ -17,7 +22,9 @@ import type { Block } from '../../compiler/syntax/statements/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { body, indentedBody, opensBody } from '../layout/bodies.ts';
 import { compactGroup } from '../layout/compact.ts';
+import { hasComments } from '../layout/item-lines.ts';
 import type { Printer, Printers } from '../printer.ts';
+import { type BracketedValue, collectionPerLine, huggedValue } from './collections.ts';
 
 const { group, hardline, ifBreak, indent, join, line, softline } = builders;
 
@@ -54,8 +61,8 @@ function ifChain(printer: Printer, node: If): builders.Doc {
 
 /**
  * `block` in braces: `{}` empty; several statements on one line, `;` between, where they fit, else
- * one per line; one opening a body on lines of its own; one alone as `alone` prints it after the
- * opening brace.
+ * one per line; one opening a body on lines of its own; one bracketed value hugged, `{[` and `]}`;
+ * any other alone as `alone` prints it after the opening brace.
  */
 export function bracedBlock(
   printer: Printer,
@@ -71,6 +78,10 @@ export function bracedBlock(
   if (statements.some(opensBody)) {
     return onOwnLines(printer, block, opening);
   }
+  const hugged = huggedItem(printer, block);
+  if (hugged !== undefined) {
+    return ['{', collectionPerLine(printer, hugged), '}'];
+  }
   if (statements.length === 1) {
     return alone(opening);
   }
@@ -82,6 +93,23 @@ export function bracedBlock(
     ),
   );
   return compactGroup([opening, indent([line, items]), line, '}']);
+}
+
+/**
+ * `block`'s one item when it is a bracketed value its braces hug: nothing but the value between
+ * them, so printing the value alone leaves out no comment.
+ */
+function huggedItem(printer: Printer, block: Block): BracketedValue | undefined {
+  const [statement, ...rest] = block.statements;
+  if (
+    statement === undefined ||
+    rest.length > 0 ||
+    printer.hasDangling(block) ||
+    hasComments(printer, block)
+  ) {
+    return undefined;
+  }
+  return huggedValue(printer, statement);
 }
 
 /** `block`'s statements between `opening` and `}`, each on a line of its own. */
