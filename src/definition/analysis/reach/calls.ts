@@ -68,31 +68,49 @@ export function calledFromStarts(
 ): ReadonlySet<number> {
   const roots = keys.flatMap((key) => calledOf(referencesOf(start, startKeyed(definition, key))));
   const callees = (node: Node) => callsOf(definition, node).callees;
-  // Each join may reach what makes the other apply: joined until neither adds a node.
-  const joins = [
+  const joins: readonly Join[] = [
     {
-      applies: (node: Node) => callsOf(definition, node).callsValues,
+      applies: (node) => callsOf(definition, node).callsValues,
       nodes: () => namedIn(definition),
     },
     {
-      applies: (node: Node) => holdsErasedDisposers(definition, node),
+      applies: (node) => holdsErasedDisposers(definition, node),
       nodes: () => capturedTypesIn(definition),
     },
   ];
-  let reached = nodesReachedFrom(roots, callees);
-  for (let joined = new Set<(typeof joins)[number]>(); ; ) {
-    const due = joins.filter((join) => !joined.has(join) && [...reached].some(join.applies));
-    if (due.length === 0) {
-      break;
-    }
-    joined = new Set([...joined, ...due]);
-    reached = nodesReachedFrom([...reached, ...due.flatMap((join) => [...join.nodes()])], callees);
-  }
+  const reached = joinedReach(nodesReachedFrom(roots, callees), joins, callees);
   return new Set(
     [...reached].flatMap((node) => {
       const [table, index] = partsOf(node);
       return table === 'functions' ? [index] : [];
     }),
+  );
+}
+
+/** What a run may run beyond its call edges once a node it reaches makes it apply (the banner). */
+interface Join {
+  readonly applies: (node: Node) => boolean;
+  readonly nodes: () => Iterable<Node>;
+}
+
+/** `reached`, and what each of `joins` adds once it applies, which may make another apply. */
+function joinedReach(
+  reached: ReadonlySet<Node>,
+  joins: readonly Join[],
+  callees: (node: Node) => readonly Node[],
+): ReadonlySet<Node> {
+  const due = joins.filter((join) => [...reached].some(join.applies));
+  if (due.length === 0) {
+    return reached;
+  }
+  const joined = nodesReachedFrom(
+    [...reached, ...due.flatMap((join) => [...join.nodes()])],
+    callees,
+  );
+  return joinedReach(
+    joined,
+    joins.filter((join) => !due.includes(join)),
+    callees,
   );
 }
 

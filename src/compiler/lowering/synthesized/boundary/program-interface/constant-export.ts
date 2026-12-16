@@ -7,9 +7,11 @@
  *   "the constant export walk"). The walk follows the value the checker computed (`ConstantForm`)
  *   beside its type, through every part whose codec is derived: a struct or variant by its derived
  *   form's fields (their keys, `@JsonSkip`, the `_type` tag), a tuple or array as an array, a map with
- *   `String` or `Int` keys by its keys' text, an optional's `none` as `null`. Every other part is a
- *   *leaf*, written when the build runs its codec (constant-leaves.ts): a declared codec (a
- *   primitive's, a `Duration`'s, one a module declares), or a field's own (`@JsonBigInt`). A test
+ *   `String` or `Int` keys by its keys' text, an optional's `none` as `null`, a union's member as
+ *   itself where the union has a codec (an optional, literals) and refused where it has none, since
+ *   nothing in the member's JSON would say which it is. Every other part is a *leaf*, written
+ *   when the build runs its codec (constant-leaves.ts): a declared codec (a primitive's, a
+ *   `Duration`'s, one a module declares), or a field's own (`@JsonBigInt`). A test
  *   holds the walk to the encoder: a function-free constant's JSON is exactly what its codec writes.
  * - **A function's key** is its start's (§17.3): the instance a named top-level or static function
  *   is referenced at, its type arguments included, or the lambda a top-level constant holds. A
@@ -33,6 +35,7 @@ import type {
 } from '../../../../checker/surface/declared/constant-form.ts';
 import type { DerivedForm, JsonField } from '../../../../checker/surface/declared/json-form.ts';
 import { variantTagKey } from '../../../../checker/surface/declared/json-form.ts';
+import { noJsonFormText } from '../../../../checker/surface/declared/json-formless.ts';
 import { namedValues } from '../../../../checker/types/type/fields/field-order.ts';
 import type { Type } from '../../../../checker/types/type/index.ts';
 import { arrayElement, wellKnownArguments } from '../../../../checker/types/type/well-known.ts';
@@ -138,6 +141,9 @@ class Walk {
       case 'function':
         return this.#function(form.code, at);
       case 'member':
+        if (!this.#lowering.checker.json.tellsMembersApart(form.union)) {
+          return this.#refuse(at, `this part needs ${noJsonFormText('union')}`);
+        }
         // `none` is an optional's only member without a value of its own (§17.4).
         return form.value.kind === 'primitive' && form.value.value === null
           ? { kind: 'null' }

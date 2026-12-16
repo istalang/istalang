@@ -114,6 +114,11 @@ export interface JsonFormQueries {
    */
   readonly codecOf: (type: Type, direction: JsonDirection) => ResolvedCall | undefined;
   /**
+   * Whether a value of `union` says in its JSON which member it is (§17.4): as an optional of a type
+   * that does, or as a literal. Any other union has no codec.
+   */
+  readonly tellsMembersApart: (union: Type) => boolean;
+  /**
    * Whether `type` crosses as its text (§17.4's table): its reading codec, the witness the program
    * finds, does nothing but call the json module's `decodeText`, as `Decimal.fromJson` does.
    */

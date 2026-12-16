@@ -1,6 +1,7 @@
 /**
  * Values a program interface's JSON Schema of what is read admits (definition/formats/interface.ts),
- * generated, for property tests holding a schema to the codecs it describes. It reads the keywords
+ * generated, for property tests holding a schema to the codecs it describes, and whether a value
+ * meets a schema (`validator`). It reads the keywords
  * the toolchain's read schemas use (compiler
  * lowering/synthesized/boundary/program-interface/json-schemas.ts), and fails on any other, so a new
  * keyword there is generated here too.
@@ -12,7 +13,8 @@
  */
 
 import fc from 'fast-check';
-import type { JsonValue } from '../definition/formats/interface.ts';
+import { z } from 'zod';
+import type { JsonValue, ProgramInterface } from '../definition/formats/interface.ts';
 
 type Schema = Readonly<Record<string, unknown>>;
 
@@ -118,4 +120,31 @@ function objectOf(
     ),
     { requiredKeys: [...required] },
   );
+}
+
+/** Whether a value meets `schema`, its named types `types`, read by zod's JSON Schema reader. */
+export function validator(
+  schema: JsonValue,
+  types: ProgramInterface['types']['read' | 'write'],
+): (value: unknown) => boolean {
+  const read = z.fromJSONSchema({ ...asObject(schema), $defs: types } as Parameters<
+    typeof z.fromJSONSchema
+  >[0]);
+  // zod's integer is a safe one, and an integer past a double's range reads as a `BigInt`; the
+  // schemas bound no integer's size, so a wider one meets them as the widest safe one does.
+  return (value) => read.safeParse(JSON.parse(JSON.stringify(value, safe))).success;
+}
+
+function safe(_key: string, value: unknown): unknown {
+  if (typeof value !== 'bigint' && !Number.isInteger(value)) {
+    return value;
+  }
+  const number = Number(value);
+  return Math.sign(number) * Math.min(Math.abs(number), Number.MAX_SAFE_INTEGER);
+}
+
+function asObject(schema: JsonValue): Readonly<Record<string, unknown>> {
+  return typeof schema === 'object' && schema !== null && !Array.isArray(schema)
+    ? (schema as Readonly<Record<string, unknown>>)
+    : {};
 }
