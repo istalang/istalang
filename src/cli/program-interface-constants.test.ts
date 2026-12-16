@@ -406,6 +406,23 @@ fn other() -> Int: 0
       { '/0': stat },
     ],
     ['a literal', 'const c: any(Stringable) = "x"', { '': { kind: 'primitive', name: 'String' } }],
+    [
+      'a type spelled with a difference',
+      'struct Pair<T> { v: T }\nfn show<T>(self: Pair<T>) -> String: "p"\nconst c: any(Shows) = Pair<Int - 0>{v: 1}',
+      {
+        '': {
+          kind: 'named',
+          name: '/pkg/main.Pair',
+          arguments: [
+            {
+              kind: 'difference',
+              of: { kind: 'primitive', name: 'Int' },
+              minus: { kind: 'literal', text: '0' },
+            },
+          ],
+        },
+      },
+    ],
   ])('is held as the run holds it, from %s', async (_, constant, held) => {
     const written = await built(
       { 'main.ista': `${shows}${constant}\n` },

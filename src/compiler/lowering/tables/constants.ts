@@ -84,10 +84,11 @@ export function constantValue(lowering: Lowering, form: ConstantForm): Value {
     case 'member':
       return unionConstant(lowering, form);
     case 'any': {
+      const holder = concrete(form.holder) as typeof form.holder;
       // Read while the entry reading the constant is written, so it is written again with the
       // variant's final index once the `any` type grows (tables/type-table/index.ts).
-      const { variant } = tables.types.anyVariant(form.holder, form.member);
-      return variantValue(tables.types.anyIndex(form.holder), variant, [
+      const { variant } = tables.types.anyVariant(holder, concrete(form.member));
+      return variantValue(tables.types.anyIndex(holder), variant, [
         constantValue(lowering, form.value),
       ]);
     }

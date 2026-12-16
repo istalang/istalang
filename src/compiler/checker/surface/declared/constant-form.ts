@@ -96,22 +96,24 @@ export type ConstantForm =
  * specialization. The type of a field or function annotation is fixed across instances (§5.5).
  */
 export function typesIn(form: ConstantForm): readonly Type[] {
+  return [...formsIn(form)].flatMap(ownTypesOf);
+}
+
+/** The types `form` names itself, its parts' left to `formsIn`. */
+function ownTypesOf(form: ConstantForm): readonly Type[] {
   switch (form.kind) {
     case 'decimal':
-      return [form.type];
     case 'struct':
     case 'variant':
-      return [form.type, ...form.fields.flatMap(typesIn)];
-    case 'tuple':
-    case 'array':
-      return form.elements.flatMap(typesIn);
-    case 'map':
-      return form.entries.flatMap(([key, value]) => [...typesIn(key), ...typesIn(value)]);
+      return [form.type];
     case 'member':
     case 'any':
-      return [form.holder, form.member, ...typesIn(form.value)];
+      return [form.holder, form.member];
     case 'function':
       return codeTypesIn(form.code);
+    case 'tuple':
+    case 'array':
+    case 'map':
     case 'primitive':
       return [];
     default: {
@@ -138,7 +140,10 @@ export function lambdaRunBy(
   return code.kind === 'lambda' ? code : undefined;
 }
 
-/** The types a function value's code is built of: its instance's, and a conversion's pair. */
+/**
+ * The types a function value's code names: its instance's, and a conversion's pair, whose value
+ * is a part of its own (`partsOf`).
+ */
 function codeTypesIn(code: ConstantCode): readonly Type[] {
   switch (code.kind) {
     case 'lambda':
@@ -146,7 +151,7 @@ function codeTypesIn(code: ConstantCode): readonly Type[] {
     case 'named':
       return code.call.typeArguments;
     case 'converted':
-      return [code.from, code.to, ...typesIn(code.value)];
+      return [code.from, code.to];
     default: {
       const unhandled: never = code;
       return unhandled;
