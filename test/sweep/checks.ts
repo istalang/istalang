@@ -4,6 +4,7 @@
  */
 
 import { acceptedLowers } from './checks/accepted-lowers.ts';
+import { calls } from './checks/calls.ts';
 import { copyEveryWrite } from './checks/copy-every-write.ts';
 import { crashEveryAwait } from './checks/crash-every-await.ts';
 import { exactCatches } from './checks/exact-catches.ts';
@@ -33,7 +34,8 @@ type CheckKind =
   | 'stdReuse'
   | 'folding'
   | 'optimizing'
-  | 'acceptedLowers';
+  | 'acceptedLowers'
+  | 'calls';
 
 export const checks = {
   golden,
@@ -50,4 +52,5 @@ export const checks = {
   folding,
   optimizing,
   acceptedLowers,
+  calls,
 } satisfies Record<CheckKind, Check>;

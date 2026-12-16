@@ -92,8 +92,11 @@ const start = z.strictObject({
   parameters: z.array(parameter),
   result: typed,
   location,
-  /** The keys of the host's externs it may call, at any depth. */
-  reaches: z.array(z.string()),
+  /**
+   * The keys of the host's externs a run of it may call, at any depth, through function values
+   * another start stored included; never those it only names.
+   */
+  calls: z.array(z.string()),
 });
 
 const extern = z.strictObject({

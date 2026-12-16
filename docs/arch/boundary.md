@@ -235,8 +235,11 @@ forms beside the encoder and the decoder (`json-schemas.ts`), named types writte
 and referred to by `$ref` into `$defs`, which a host gives as the interface's `types.read` or
 `types.write`. Lowering's entry runs the whole pass (`describeProgram`, `compiler/lowering/lower.ts`),
 and the compilation assembles the interface (`assemble.ts`) with what
-only the build knows: the module's identity, each start's reach in the optimized Definition
-(`definition/analysis/reached.ts`), the packages, and the JSON of exported values' leaves, which the
+only the build knows: the module's identity, the host externs each start may call in the optimized
+Definition (`definition/analysis/reach/calls.ts`: by origin, what the start's own run executes,
+the instances it spawns and the jobs it delegates included, never another start's resumed in the
+same activation; calls, never names; a function value may run wherever one is called, since state
+carries it between starts, and letting go of one may run its captures' disposers), the packages, and the JSON of exported values' leaves, which the
 CLI's one run gives (`cli/program-interface.ts`).
 
 A constant holding functions has no codec, yet its JSON must be the codecs' to the last tag and
