@@ -44,9 +44,9 @@
       "src/compiler/checker/constructs/declarations/declarations.ts"
     ],
     "contract": [
-      // What a Definition's starts reach: a reading of the Definition, as its validation and
-      // analysis are, which the build's interface and the size tests read.
-      "src/definition/analysis/reached.ts",
+      // What a Definition's starts may call: a reading of the Definition, as its validation and
+      // analysis are, which the build's interface and the corpus sweep read.
+      "src/definition/analysis/calls.ts",
       // Beneath every layer: the language's vocabulary, generic structures and source text.
       "src/foundation/language/**",
       "src/foundation/structures/**",

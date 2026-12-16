@@ -56,6 +56,12 @@ export interface Operands {
   readonly dictionaries: readonly DictionaryId[];
   /** The slots of the running entry's dictionary it reads, each with the item kind it expects. */
   readonly slots: readonly SlotUse[];
+  /** The instances it calls; `functions`, `dictionaries` and `slots` list what they refer to. */
+  readonly called: readonly InstanceOperand[];
+  /** The instances it names as a function value without calling them, a closure's; listed alike. */
+  readonly named: readonly InstanceOperand[];
+  /** Whether it may call a function value no operand names: a value call's, or a rebound call's. */
+  readonly callsValue: boolean;
 }
 
 type DictionaryItemKind = DictionaryItem['kind'];
@@ -84,7 +90,10 @@ function placeUse(place: Place): Partial<Operands> {
   };
 }
 
-const operandTable: Handlers<undefined, Instruction, [], Partial<Operands>> = {
+/** What a kind of instruction lists itself; what its instance operands refer to is derived. */
+type ListedOperands = Partial<Omit<Operands, 'functions' | 'dictionaries'>>;
+
+const operandTable: Handlers<undefined, Instruction, [], ListedOperands> = {
   constant: (_, i) =>
     isSlot(i.constant)
       ? { written: [i.dst], slots: slotUse(i.constant, 'constant') }
@@ -139,7 +148,7 @@ const operandTable: Handlers<undefined, Instruction, [], Partial<Operands>> = {
     written: [i.dst],
     read: i.captures,
     moved: i.captures,
-    ...instanceUse(i.instance),
+    named: [i.instance],
   }),
   currentClosure: (_, i) => ({ written: [i.dst] }),
   tupleItem: (_, i) => ({ written: [i.dst], read: [i.src] }),
@@ -199,11 +208,17 @@ const operandTable: Handlers<undefined, Instruction, [], Partial<Operands>> = {
     moved: i.arguments.flatMap((argument) =>
       argument.kind === 'handed' ? [argument.register] : [],
     ),
-    ...(i.callee.kind === 'value' ? {} : instanceUse(i.callee)),
+    ...(i.callee.kind === 'value' ? { callsValue: true } : { called: [i.callee] }),
   }),
   currentCall: (_, i) => ({ written: [i.dst] }),
   given: (_, i) => ({ read: [i.parameter], labels: [i.target] }),
-  rebound: (_, i) => ({ read: i.arguments, written: [i.dst], labels: [i.landing] }),
+  // It hands the call over to the function a test bound in its stead (calls.ts), a value.
+  rebound: (_, i) => ({
+    read: i.arguments,
+    written: [i.dst],
+    labels: [i.landing],
+    callsValue: true,
+  }),
   park: (_, i) => ({ written: [i.dst], labels: [i.stop] }),
   stopped: () => ({}),
   letGo: (_, i) => ({ read: i.registers }),
@@ -230,7 +245,10 @@ function instanceUse(operand: InstanceOperand): Partial<Operands> {
 /** What an instruction refers to, by table. */
 export function operandsOf(subject: Instruction): Operands {
   const found = handlerOf(operandTable, subject)(undefined, subject);
-  const slots = found.slots ?? [];
+  const called = found.called ?? [];
+  const named = found.named ?? [];
+  const instances = [...called, ...named].map(instanceUse);
+  const slots = [...(found.slots ?? []), ...instances.flatMap((use) => use.slots ?? [])];
   // A slot read by pass reads its counter, a register like any other the instruction reads.
   const counters = slots.flatMap(({ pass }) => (pass === undefined ? [] : [pass]));
   return {
@@ -238,10 +256,13 @@ export function operandsOf(subject: Instruction): Operands {
     written: found.written ?? [],
     moved: found.moved ?? [],
     labels: found.labels ?? [],
-    functions: found.functions ?? [],
+    functions: instances.flatMap((use) => use.functions ?? []),
     constants: found.constants ?? [],
-    dictionaries: found.dictionaries ?? [],
+    dictionaries: instances.flatMap((use) => use.dictionaries ?? []),
     slots,
+    called,
+    named,
+    callsValue: found.callsValue ?? false,
   };
 }
 

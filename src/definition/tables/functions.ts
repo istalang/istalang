@@ -21,7 +21,9 @@
  *   those it uses (runtime/natives/), and holds what it keeps itself (§5.5), as natives are
  *   written per backend; so binding needs nothing more of it. The instances of a generic extern
  *   share one entry as code instances do, a type they differ in read from the dictionary their call
- *   passes (`signatureType`), so its native is bound once per instance it runs as.
+ *   passes (`signatureType`), so its native is bound once per instance it runs as. Which of its
+ *   parameters' functions its native may call (`invoked`) is stated, since no instance's types tell:
+ *   what a program may call through function values (../analysis/calls.ts) reads it.
  */
 
 import { z } from 'zod';
@@ -104,7 +106,16 @@ const external = z.strictObject({
   ...common,
   key: z.string(),
   constant: z.boolean(),
-  parameters: z.array(z.strictObject({ type: signatureType })),
+  parameters: z.array(
+    z.strictObject({
+      type: signatureType,
+      /**
+       * Whether its native may call what it is given here, at the call or later in the run: a
+       * parameter declared a function type, not one a type parameter stands for (`_keyOf<F>`).
+       */
+      invoked: z.literal(true).optional(),
+    }),
+  ),
   result: signatureType,
   /**
    * For an extern a host implements, the type the host provides as declared, spelled as keys spell

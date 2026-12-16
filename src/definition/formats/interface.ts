@@ -91,8 +91,11 @@ const start = z.strictObject({
   parameters: z.array(parameter),
   result: typed,
   location,
-  /** The keys of the host's externs it may call, at any depth. */
-  reaches: z.array(z.string()),
+  /**
+   * The keys of the host's externs a run of it may call, at any depth, through function values
+   * another start stored included; never those it only names.
+   */
+  calls: z.array(z.string()),
 });
 
 const extern = z.strictObject({
@@ -138,4 +141,4 @@ export type InterfaceStart = z.output<typeof start>;
 export type InterfaceExtern = z.output<typeof extern>;
 export type InterfaceAnnotation = z.output<typeof annotation>;
 
-export const interfaceFormat = defineFormat('istalang-interface', 1, programInterface);
+export const interfaceFormat = defineFormat('istalang-interface', 2, programInterface);
