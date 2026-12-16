@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-12-05
+last_updated: 2026-12-16
 tags: [language, spec]
 ---
 
@@ -16,7 +16,19 @@ Blocks are defined by indentation, as in Python. Comments start with `#` and run
 
 - **Indentation** uses spaces only: a tab in a line's leading whitespace is a compile error. Any consistent width works.
 - **Line breaks** are `\n`, `\r\n` or a lone `\r`. A byte order mark at the start of a file is ignored.
-- **Continuation.** A scalar index such as `xs[i / 2]` and a template interpolation each take a single expression. A line break inside that expression is whitespace, so the slash after `i` still divides on the next line. Inside a bracketed list a line break separates two items, as `,` does, where the item before it could end there and the next line's first token can start an item; anywhere else in brackets it is ignored, so an item spans lines. The lists are the items of `(…)`, `[…]` and `<…>`, an import's parenthesized names among them, a struct literal's and a struct pattern's braces, and the braces that list fields or variants, as in `{ sku: String, qty: Int }`. An import's bare names stay on its line (§13.1). Outside brackets the one expression that continues past a line break is an indented value (§3.2), whose block stands on the lines after its opening. There is no backslash continuation.
+- **Continuation.** A scalar index such as `xs[i / 2]` and a template interpolation each take a single expression. A line break inside that expression is whitespace, so the slash after `i` still divides on the next line. Inside a bracketed list a line break separates two items, as `,` does, where the item before it could end there and the next line's first token can start an item; anywhere else in brackets it is ignored, so an item spans lines. The lists are the items of `(…)`, `[…]` and `<…>`, an import's parenthesized names among them, a struct literal's and a struct pattern's braces, and the braces that list fields or variants, as in `{ sku: String, qty: Int }`. An import's bare names stay on its line (§13.1). Outside brackets the one expression that continues past a line break is an indented value (§3.2), whose block stands on the lines after its opening. There is no backslash continuation. Inside brackets too, a body after a header's `:` (`if`, `match`, `select`, `case` and the like) whose next line stands deeper than the header's line is an indented block, as outside them; the block ends at the first line no deeper than its own, or at the closer, and ends its item there, as a block ends a statement outside brackets: that line holds the next item, a `,`, the closer, or the `elif` or `else` continuing an `if`, never an operator or a postfix continuing the item. So a `match` may be an item, an argument or a field. A body whose next line is no deeper is the one line the item spans:
+
+  ```ista
+  enum Status { Waiting, Done }
+
+  fn badges(status: Status) -> Array<String>:
+    [
+      "Leave"
+      match status:
+        case Waiting: "waiting"
+        case Done: "done"
+    ]
+  ```
   - **What starts an item:** a name, a literal, a template, `true`, `false` or `none`; an opening bracket; `fn`, `async`, `if`, `struct`, `new`, `not`, `await`, `for`, `...` or `@`; and `-`, `*`, `**`, `&`, `..` or `..=` glued to its operand (`-1`, `*x`, `**ptr`, `&x`, `..5`), a glued slash literal such as `/x/`, or an operator alone at its line's end (a lone `..`, the range open at both ends), so each line of a broken list reads back as its item. In an import's parentheses `*` always starts an item, so `* as m` may head a line (§13.1).
   - **What continues the item:** a binary operator, `not in` among them; `-`, `*`, `**`, `&`, `..` or `..=` followed by a space (`- 1`), and division with a space after its slash (`/ count`); `.`, `?.`, `->`, `?->`, `!`, `?`; and `else`, `elif`, `in`, `is`, `as`, `by`, `=`, `:`. A leading spaced `-`, `*`, `**`, `&`, `..`, `..=` or `/` must be indented deeper than the line where its list item began. A line also continues when its preceding line ends before its item can end: after an operator, `.`, `:`, `=`, `->`, an opening bracket or a prefix. An optional part after a complete item, a range's end after `a..` or `& B` after a type or a condition, is read only where the next line starts no item: `a..` over `b` is two items.
   - **A postfix bracket stands on its operand's line:** a call's `(`, an index's `[`, a struct literal's `{` and type arguments' `<`, as a tagged template's tag does. On the next line each starts an item, or for `<`, continues as the operator.
