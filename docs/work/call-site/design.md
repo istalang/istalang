@@ -1,5 +1,5 @@
 ---
-description: final state of runtime.callSite — the CallSite type, its text, the hidden site parameter and which calls pass it; read before building or reviewing call-site
+description: final state of runtime.callSite — the CallSite type, its text, the $callSite parameter and which calls pass it; read before building or reviewing call-site
 status: active
 applies_to: stdlib/runtime, compiler/lowering, definition, codegen, runtime/run
 last_updated: 2026-12-16
