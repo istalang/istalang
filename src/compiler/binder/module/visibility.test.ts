@@ -36,6 +36,9 @@ function cleanProgram(files: Readonly<Record<string, string>>): Program {
   return program;
 }
 
+/** What a header ends with before its block: a line break or space, or its `:`. */
+const parting = /[\s:]/u;
+
 /** What `visibleAt` gives in main where `marker` first starts. */
 function visibleAtMarker(program: Program, marker: string): ReadonlyMap<string, Entity> {
   const { text } = moduleAt(program, 'main').tree.source;
@@ -60,13 +63,12 @@ function blocksSeeingMoreThanBefore({ program, modules }: CorpusProgram): readon
   return modules.flatMap((module) => {
     const { tree } = programModule(program, module);
     // A broken parse can start a block right where its header's binding ends (a missing `:`), so
-    // no offset lies between them; the rule is about blocks a header ends.
-    if (tree.diagnostics.length > 0) {
-      return [];
-    }
+    // no offset lies between them to ask: the rule holds where something parts the two.
+    const parted = (block: Block) =>
+      parting.test(tree.source.text[textSpanOf(program, module, block).start - 1] ?? '');
     return nodesUnder(tree, tree.root)
       .filter((node): node is Block => node.kind === 'Block' && node.span.from < node.span.to)
-      .filter((block) => seesMore(module, block))
+      .filter((block) => parted(block) && seesMore(module, block))
       .map((block) => `${module}:${textSpanOf(program, module, block).start}`);
   });
 }
