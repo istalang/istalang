@@ -131,22 +131,23 @@ function callOf({ tree }: MainProgram, access: MemberAccess) {
 }
 
 /**
- * How many arguments besides its receiver each method named `name` takes. One taking another
- * argument by `&` is left out: that argument must be a place of its parameter's type exactly,
- * which no probe can write in general.
+ * How many arguments besides its receiver each method named `name` takes, none when one of them
+ * takes another argument by `&`: that argument must be a place of its parameter's type exactly,
+ * which no probe can write in general, and the name is left out whole, as a probe at another
+ * method's arity may still call the one taking `&` on the site's receiver.
  */
 function aritiesOf(program: Program, name: string): ReadonlySet<number> {
-  return new Set(
-    [...program.modules.values()].flatMap(({ tree }) =>
-      nodesUnder(tree, tree.root).flatMap((node) => {
-        if (node.kind !== 'FunctionDeclaration' || node.name.text !== name || !isMethod(node)) {
-          return [];
-        }
-        const others = node.parameters.slice(1).filter((each) => each.kind === 'Parameter');
-        return others.some(({ type }) => type?.kind === 'ReferenceType') ? [] : [others.length];
-      }),
+  const methods = [...program.modules.values()].flatMap(({ tree }) =>
+    nodesUnder(tree, tree.root).flatMap((node) =>
+      node.kind === 'FunctionDeclaration' && node.name.text === name && isMethod(node)
+        ? [node.parameters.slice(1).filter((each) => each.kind === 'Parameter')]
+        : [],
     ),
   );
+  const takesPlace = methods.some((others) =>
+    others.some(({ type }) => type?.kind === 'ReferenceType'),
+  );
+  return new Set(takesPlace ? [] : methods.map((others) => others.length));
 }
 
 /**
@@ -265,6 +266,7 @@ describe('member completion offers only what resolves there', () => {
     ['10-expressions-and-operators/02-operators/invalid-keyed-members.ista', 'self.m[key].scope'],
     ['05-declarations/04-shared-structs/values-invalid-shared-structs.ista', 'log?->value.push'],
     ['10-expressions-and-operators/02-operators/keyed-reads.ista', 't.size'],
+    ['08-generics-and-traits/02-traits/witness-fitting.ista', 't.put'],
   ])('at %s, %s', (name, written) => {
     expect(unresolvedOffers(corpusSite(name, written))).toEqual([]);
   });
