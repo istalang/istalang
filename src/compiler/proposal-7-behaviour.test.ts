@@ -6,9 +6,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { stdProgramOf } from './binder/bind.test-kit.ts';
+import { diagnosedMain } from './checker/check.test-kit.ts';
 import { checkerDiagnostics } from './checker/diagnostics/index.ts';
-import { diagnosedAt } from './compile.test-kit.ts';
 import { parserDiagnostics } from './parser/diagnostics.ts';
 import { lines } from './parser/parse.test-kit.ts';
 
@@ -23,7 +22,7 @@ const verdict = lines(
 
 /** The messages checking `text` as `main.ista` reports with `code`. */
 function messagesOf(text: string, code: number): readonly string[] {
-  const { diagnostics } = diagnosedAt(stdProgramOf({ 'main.ista': text }), 'main.ista');
+  const { diagnostics } = diagnosedMain(text);
   return diagnostics.filter((each) => each.code === code).map(({ message }) => message);
 }
 

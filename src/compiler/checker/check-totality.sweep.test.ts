@@ -15,7 +15,6 @@ import { subsetSource } from '../../../test/subset.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import {
   codesOf,
-  distinctCodesOf,
   reported,
   reportedAskedBackwards,
   unexplainedErrorTypes,
@@ -276,7 +275,7 @@ describe('checking is total', () => {
       codes: [5137],
     },
   ])('checks a declaration reading itself: $name', ({ text, codes }) => {
-    expect(distinctCodesOf(text)).toEqual(codes);
+    expect(codesOf(text, 'distinct')).toEqual(codes);
   });
 
   describe('a type match inferring one trait among two of an `any` type (B188)', () => {
@@ -292,8 +291,8 @@ describe('checking is total', () => {
 
     // §8.3: an `any` type's traits are a set, so the pattern matches in either order.
     it('matches the same in either order', () => {
-      expect(distinctCodesOf(matching('Flag & Source<infer T>'))).toEqual(
-        distinctCodesOf(matching('Source<infer T> & Flag')),
+      expect(codesOf(matching('Flag & Source<infer T>'), 'distinct')).toEqual(
+        codesOf(matching('Source<infer T> & Flag'), 'distinct'),
       );
     });
   });

@@ -7,8 +7,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { diagnosedAt } from '../../../compile.test-kit.ts';
+import { diagnosedMain } from '../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 
 const helpers = [
@@ -28,7 +27,7 @@ function inferred(value: string, declarations = '') {
   const text = [helpers, declarations, `fn probe(s: String):\n  const y: Never = ${value}`].join(
     '\n',
   );
-  const { diagnostics } = diagnosedAt(stdProgramOf({ 'main.ista': text }), 'main.ista');
+  const { diagnostics } = diagnosedMain(text);
   const probe = diagnostics.find((each) => checkerDiagnostics.typeMismatch.argumentsOf(each));
   return {
     type: probe && checkerDiagnostics.typeMismatch.argumentsOf(probe)?.[1],

@@ -71,9 +71,7 @@ export async function registerCombinations(tier: Tier, slice?: Slice): Promise<v
     const ofGeneration = results[at] ?? [];
     describe(name, () => {
       it('declares each name one way, as its combined modules keep one of each text', () => {
-        expect(codesOf(...declarationsOf(runs)).filter((code) => clashing.includes(code))).toEqual(
-          [],
-        );
+        expect(codesOf(declarationsOf(runs)).filter((code) => clashing.includes(code))).toEqual([]);
       });
       it.each(ofGeneration.filter(({ knownBug }) => knownBug === undefined))(
         '$name',

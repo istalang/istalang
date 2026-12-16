@@ -53,7 +53,7 @@ async function outcomes(
 
 /** The errors `declarations` report, leaving out what code its types rule out is warned of by. */
 function errorsOf(declarations: readonly string[]): readonly number[] {
-  return codesOf(...declarations).filter((code) => !warnings.has(code));
+  return codesOf(declarations).filter((code) => !warnings.has(code));
 }
 
 const fieldsAndTarget = generatedFieldsArbitrary.chain((fields) =>

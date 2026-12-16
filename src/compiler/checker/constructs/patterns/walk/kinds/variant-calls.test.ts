@@ -11,8 +11,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { mainGives } from '../../../../../../../test/main-runs.test-kit.ts';
 import { longTestTimeout } from '../../../../../../../test/timeouts.ts';
-import { stdProgramOf } from '../../../../../binder/bind.test-kit.ts';
-import { diagnosedAt } from '../../../../../compile.test-kit.ts';
+import { diagnosedMain } from '../../../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 
 /** A variant of Int fields, the first `required` without a default, maybe ending in a rest. */
@@ -248,7 +247,7 @@ function matching(subject: string, result: string, cases: readonly string[]): st
 describe("braces after a variant's name in a pattern", () => {
   it('report nothing more, whatever they select, while a call pattern is told apart as a call', () => {
     const called = matching('Opt<Int> | Opt<String>', 'Int', ['case Some(value): 1', 'case _: 0']);
-    const { diagnostics } = diagnosedAt(stdProgramOf({ 'main.ista': called }), 'main.ista');
+    const { diagnostics } = diagnosedMain(called);
     const telling = diagnostics.filter(
       ({ code }) => code === checkerDiagnostics.severalMembers.code,
     );
