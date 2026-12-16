@@ -30,8 +30,10 @@ and architecture.md's syntax-tree contract.
 Criteria:
 - `async fn pause() -> Int: await time.delay(1s); 1` checks, and runs when called from both `ista` and `live`
   code. Its timer takes the caller's kind.
-- A trait requirement `async fn fetch(self: Self) -> Int` is met by both a `live async fn` and an `ista async fn`
-  implementation, and each is called through the trait in its own kind.
+- A trait requirement `async fn fetch(self: Self) -> Int` is met by an unmarked `async fn` implementation, and
+  generic code calls it through the trait from both `ista` and `live` code. A `live` or `ista` implementation is
+  refused, as for a written `K async fn` requirement. The sugar is exact. A requirement's mark binds to the
+  calling generic code's `K`; the pre-existing 5607 on that call is fixed in P1.
 - These stay errors, each a conformance case: `async fn f<T>(x: T)` (5612, new text), `extern async fn f()`, an
   `async fn() -> Int` type, and an unmarked async body calling a `live` function.
 - A local unmarked `async fn` inside `live` code that calls `live` code still checks.
