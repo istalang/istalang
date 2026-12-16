@@ -1,6 +1,0 @@
-import Encodable from '/std/json'
-struct A { a: Int }
-struct B { b: Int }
-fn make<V: Encodable>(x: Int) -> String: "made"
-const a = make<A>
-const b = make<B>
