@@ -48,3 +48,10 @@ tags: [decisions, autopilot]
 - **Decided:** the LSP sweep failures over tree files (completion 42, formatting 8, definition 4, semantic-tokens 2, signature-help 2, hover 1, references 1), unmasked once the OOM was gone, are added to P4d's scope.
 - **Why:** they were hidden failures from before P4c, not P4c regressions, and P4d is the phase for those failures.
 - **Shows in:** `debts.md`, P4d's report.
+
+## Suites report what they mark, like every conformance file
+- **Question:** 13 valid `.test.ista` suites carried unmarked warnings (5421, 5422/5401, 5411, 5138…), right on the constructs their tests exercise. The chapter runner checked markers only in checked modules. Should the suites be rewritten to check clean, or should suites also carry markers?
+- **Decided:** one rule for every file: it reports exactly what it marks. The runner fits suites from the batch it already runs (no extra compile). The 13 suites carry markers, and design §2 now says so.
+- **Why:** a rewrite would drop the runtime checks the suites exist for. One rule replaces two (no double standards).
+- **Alternatives:** rewrite the suites to check clean.
+- **Shows in:** P4d's diff (the chapter runner, 13 suites, `design.md §2`).
