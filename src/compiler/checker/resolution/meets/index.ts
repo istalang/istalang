@@ -57,6 +57,7 @@ import type {
 } from '../../types/type/conditions/conditions.ts';
 import type { AlternativeLack, Shortfall } from '../../types/type/conditions/shortfalls.ts';
 import type { OpenKey, Type } from '../../types/type/index.ts';
+import { errorType } from '../../types/type/primitives.ts';
 import { bindJoined, relatesWithin } from './inclusion.ts';
 import { type Judged, lacking, type Matching, matchingOf, tried } from './matching.ts';
 import { heldApart } from './members.ts';
@@ -179,7 +180,7 @@ function byMembers(
     if (!bindJoined(matching, apart.bindings)) {
       return noAnswer;
     }
-    const own = ownConditionsJudged(matching, apart.variables);
+    const own = ownConditionsJudged(matching, apart.variables, false);
     return own.kind === 'yes' ? traitsJudged(matching, alternative.traits, subject, false) : own;
   });
   return joined.kind === 'yes' ? { ...joined, alternative } : undefined;
@@ -239,7 +240,7 @@ function alternativeJudged(
     if (held.kind === 'no') {
       return held;
     }
-    const own = ownConditionsJudged(matching, alternative.variables);
+    const own = ownConditionsJudged(matching, alternative.variables, held.kind === 'yes');
     // The first no wins, as `everyAsked` gives it: a variable known to miss its bound fails the
     // alternative, though a part of the subject awaits.
     return own.kind === 'yes' || (held.kind === 'notYet' && own.kind === 'notYet') ? held : own;
@@ -318,15 +319,30 @@ function conjunctionJudged(
 /**
  * Whether each of `variables` meets its own condition, the bound ones first, again while judging
  * one binds another (a shape at a nested position binds the `infer` in its entries); one bound by
- * nothing leaves its pattern undecided, which decides the question.
+ * nothing leaves its pattern undecided, which decides the question. Where the relations binding
+ * them are `decided`, nothing binds such a one later: an error, reported already, took its place,
+ * in the subject or in the condition (`Nope<Int or None>`), and it stands for that error, which
+ * meets anything, rather than leave a known type's question undecided.
  */
-function ownConditionsJudged(matching: Matching, variables: readonly ConditionVariable[]): Judged {
+function ownConditionsJudged(
+  matching: Matching,
+  variables: readonly ConditionVariable[],
+  decided: boolean,
+): Judged {
   let waiting = variables;
   let open: Judged | undefined;
   while (waiting.length > 0) {
-    const ready = waiting.filter(({ variable }) => matching.bound.has(variable));
+    let ready: readonly ConditionVariable[] = waiting.filter(({ variable }) =>
+      matching.bound.has(variable),
+    );
     if (ready.length === 0) {
-      return pendingAnswer;
+      if (!decided) {
+        return pendingAnswer;
+      }
+      for (const { variable } of waiting) {
+        matching.bound.set(variable, errorType);
+      }
+      ready = waiting;
     }
     const judged = everyAsked<Judged>(
       ready.map((variable) => () => ownConditionJudged(matching, variable)),

@@ -17,11 +17,10 @@
 import type { Asking } from '../../contexts/goals.ts';
 import { variablesOf } from '../../types/conditions/condition/index.ts';
 import { conditionsWithin } from '../../types/conditions/reading/entry-rows.ts';
-import { typesNamedBy } from '../../types/conditions/reading/guarantees.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { UnfoldingPairs } from '../../types/identity/unfolding-pairs.ts';
 import { isKnown } from '../../types/parts/knowing.ts';
-import { mentionsAnyOf, openKeysIn } from '../../types/parts/type-parts.ts';
+import { mentionsAnyOf } from '../../types/parts/type-parts.ts';
 import {
   type Answer,
   mustHold,
@@ -35,7 +34,6 @@ import {
 import type { Condition } from '../../types/type/conditions/conditions.ts';
 import type { Shortfall } from '../../types/type/conditions/shortfalls.ts';
 import type { OpenKey, Type } from '../../types/type/index.ts';
-import { errorType } from '../../types/type/primitives.ts';
 
 /** A question's variables, and what they have bound so far. */
 export interface Matching {
@@ -115,27 +113,6 @@ export function bindVariable(matching: Matching, variable: OpenKey, type: Type):
     return yesAnswer;
   }
   return isKnown(bound) && isKnown(type) ? noAnswer : pendingAnswer;
-}
-
-/**
- * Each of the question's variables that `types` mention or `conditions` find, bound to the error
- * type where nothing bound it yet: the error, reported already, meets whatever is asked of it, so
- * a relation passing it stands for what that relation would have bound, else the variable is bound
- * to nothing and the question undecided though the type is known.
- */
-export function bindToError(
-  matching: Matching,
-  types: readonly Type[],
-  conditions: readonly Condition[] = [],
-): void {
-  const named = [...types, ...conditions.flatMap(typesNamedBy)]
-    .flatMap(openKeysIn)
-    .filter((key) => matching.variables.has(key));
-  for (const variable of [...named, ...conditions.flatMap(allVariablesOf)]) {
-    if (!matching.bound.has(variable)) {
-      matching.bound.set(variable, errorType);
-    }
-  }
 }
 
 /** A question of `condition` asked through `asking`, nothing bound yet. */
