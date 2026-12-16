@@ -1,0 +1,146 @@
+/**
+ * The starts a build adds to those it is named (§17.3): each function `runtime.keyOf` takes the key
+ * of where lowering knows it, in every build, so a host framework's generic code finds its views'
+ * keys whatever names the build's starts; each instance a top-level constant holds, in a whole
+ * build; and every instance of one generic function apart, folded or not.
+ */
+
+import { describe, expect, it } from 'vitest';
+import { runtimeImport } from '../../test/main-runs.test-kit.ts';
+import { built } from './program-interface.test-kit.ts';
+import { framework, openKey, renderKey, startedGives, startKeys } from './starts.test-kit.ts';
+
+const drawn = { props: { name: 'Sara' }, render: renderKey };
+
+describe("a framework's pages and views in one build", () => {
+  it('lists the page a constant names and the view its code keys, and draws it', async () => {
+    expect(await startKeys({ 'main.ista': framework }, '--const', 'home')).toEqual([
+      renderKey,
+      openKey,
+    ]);
+    expect(await startedGives(framework, { constants: ['home'] }, openKey, ['Sara'])).toEqual(
+      drawn,
+    );
+  });
+
+  it("lists a whole build's constants' instances beside its functions, and runs main", async () => {
+    expect(await startKeys({ 'main.ista': framework })).toEqual(
+      expect.arrayContaining(['/pkg/main.main()', renderKey, openKey]),
+    );
+    expect(await startedGives(framework, {}, '/pkg/main.main()', [])).toEqual(drawn);
+  });
+
+  it('tells a host of a start keyOf adds as of any other', async () => {
+    const written = await built({ 'main.ista': framework }, '--const', 'home');
+    const render =
+      'starts' in written ? written.starts.find(({ key }) => key === renderKey) : undefined;
+    expect(render).toMatchObject({
+      key: renderKey,
+      parameters: [{ name: 'self' }, { name: 's' }],
+      result: { schema: expect.any(Object) },
+      calls: [],
+    });
+  });
+});
+
+const keyed = `${runtimeImport}
+struct Approval { requester: String }
+fn Approval.render(props: Approval) -> String: props.requester
+fn same<T>(t: T) -> T: t
+fn chained<T>(t: T) -> String?: runtime.keyOf(same<T>)
+fn takesAll<T>(f: fn() -> T) -> T: f()
+struct Runner { run: fn(fn() -> Int) -> Int }
+const runner = Runner{run: takesAll<Int>}
+live async fn main() -> Array<String?>: [runtime.keyOf(Approval.render), runtime.keyOf(chained<Int>)]
+`;
+
+describe('the starts keyOf adds', () => {
+  it("adds what a named start's code keys, and what those starts' code keys in turn", async () => {
+    expect(await startKeys({ 'main.ista': keyed }, '--start', 'main')).toEqual([
+      '/pkg/main.Approval.render(/pkg/main.Approval)',
+      '/pkg/main.chained<Int>(Int)',
+      '/pkg/main.main()',
+      '/pkg/main.same<Int>(Int)',
+    ]);
+  });
+
+  it("refuses a build where a start keyOf adds shares another's key", async () => {
+    const files = {
+      'main.ista': `import * as other from '/pkg/main.Approval'\n${keyed}\nfn otherKey() -> String?: runtime.keyOf(other.render)`,
+      'main.Approval.ista':
+        "import Approval from '/pkg/main'\nfn render(props: Approval) -> String: props.requester",
+    };
+    expect(await startKeys(files, '--start', 'Approval.render', '--start', 'otherKey')).toContain(
+      "both keyed '/pkg/main.Approval.render(/pkg/main.Approval)'",
+    );
+  });
+});
+
+describe("a whole build's constants", () => {
+  it('skips a function a constant holds that no host can start, which --const refuses', async () => {
+    const keys = await startKeys({ 'main.ista': keyed });
+    expect(keys).not.toContainEqual(expect.stringContaining('takesAll'));
+    expect(await startKeys({ 'main.ista': keyed }, '--const', 'runner')).toContain(
+      'a function in an exported constant needs a start key',
+    );
+  });
+});
+
+/** Two instances of one generic function as starts, each a program's `page<A>` and `page<B>`. */
+const twoInstances = {
+  encoded: `import * as json, Encodable from '/std/json'
+struct A { a: Int }
+struct B { b: Int }
+fn page<V: Encodable>(v: V) -> json.Json: json.encode(v)
+const a = page<A>
+const b = page<B>
+`,
+  liveEncoded: `import * as json, Encodable from '/std/json'
+struct A { a: Int }
+struct B { b: Int }
+live async fn page<V: Encodable>(v: V) -> json.Json: json.encode(v)
+const a = page<A>
+const b = page<B>
+`,
+  loaded: `import * as json, Encodable from '/std/json'
+struct A { a: Int }
+struct B { b: Int }
+trait Loads:
+  fn Self.load(x: Int) -> Self
+fn A.load(x: Int) -> A: A{a: x}
+fn B.load(x: Int) -> B: B{b: x}
+fn page<V: Loads & Encodable>(x: Int) -> json.Json: json.encode(V.load(x))
+const a = page<A>
+const b = page<B>
+`,
+} as const;
+
+describe('two instances of one generic function as starts', () => {
+  const instance = (letter: string) => `/pkg/main.page</pkg/main.${letter}>(/pkg/main.${letter})`;
+  const builds = { constants: { constants: ['a', 'b'] }, names: { names: ['page<A>', 'page<B>'] } };
+
+  it.each([
+    ['a sync', 'constants', 'encoded'],
+    ['a sync', 'names', 'encoded'],
+    ['a live async', 'names', 'liveEncoded'],
+    ['a live async', 'constants', 'liveEncoded'],
+  ] as const)(
+    'builds each instance of %s one apart, by %s, and runs each as itself',
+    async (_, build, main) => {
+      const given = { source: twoInstances[main], build: builds[build] };
+      expect(await startedGives(given.source, given.build, instance('A'), [{ a: 1n }])).toEqual({
+        a: 1n,
+      });
+      expect(await startedGives(given.source, given.build, instance('B'), [{ b: 2n }])).toEqual({
+        b: 2n,
+      });
+    },
+  );
+
+  it('runs each instance of one calling a static through its type parameter', async () => {
+    const key = (letter: string) => `/pkg/main.page</pkg/main.${letter}>(Int)`;
+    const build = { constants: ['a', 'b'] };
+    expect(await startedGives(twoInstances.loaded, build, key('A'), [1n])).toEqual({ a: 1n });
+    expect(await startedGives(twoInstances.loaded, build, key('B'), [2n])).toEqual({ b: 2n });
+  });
+});

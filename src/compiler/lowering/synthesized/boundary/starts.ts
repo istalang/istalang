@@ -4,6 +4,12 @@
  * it by with the codec encoding its outcome; `main` is started through its own, so what a host
  * reads of any outcome is JSON by the function's declared result.
  *
+ * - A whole build's starts (`startables`): the program's own non-generic functions and constant
+ *   lambdas, and every function a constant holds, found over its form (`functionsIn`), never by a
+ *   codec's walk, so a part a codec of its own writes hides none. A start is listed into the tables
+ *   (`listStart`), their one list of starts, whatever lists it: a build's names, a constant, or a
+ *   `runtime.keyOf` the worklist meets (../../flow/key-of-starts.ts).
+ *
  * - Startable: a top-level function the rule of what a host may start admits
  *   (foundation/language/starts.ts), or a top-level constant holding a lambda, whose parameters can
  *   be read from JSON and whose outcome written; the rule reads both off their types (`shapeOf`),
@@ -31,7 +37,11 @@ import {
   instanceOf,
   substitutionOf,
 } from '../../../checker/surface/calls/witness-closing/index.ts';
-import { type ConstantCode, lambdaRunBy } from '../../../checker/surface/declared/constant-form.ts';
+import {
+  type ConstantCode,
+  functionsIn,
+  lambdaRunBy,
+} from '../../../checker/surface/declared/constant-form.ts';
 import { noSubstitution, substitute } from '../../../checker/types/parts/substitution.ts';
 import { kindType, persistenceOf } from '../../../checker/types/type/functions/code-kinds.ts';
 import { awaitedOf, outcomeOf } from '../../../checker/types/type/functions/futures.ts';
@@ -74,33 +84,38 @@ export interface Startable {
 }
 
 /**
- * Every function of the program's own modules a host may start with no type arguments named: each
- * one declaring no type parameter, in module and source order. A generic one starts only at an
- * instance a host names (`ista build --start`, an exported constant).
+ * Every function of the program's own modules a host may start with no type arguments named, in
+ * module and source order: each one declaring no type parameter, each constant's lambda, and each
+ * function a constant holds anywhere in its value, at the instance written there (§17.3). A
+ * generic function starts at no other instance unless a host names it (`ista build --start`).
  */
 export function startables(lowering: Lowering): readonly Startable[] {
   const { checker } = lowering;
-  return ownItemsIn(checker.program).flatMap(({ item, tree }) => {
-    const target = ownTargetOf(checker, item, tree);
-    const startable = target === undefined ? undefined : startableOf(lowering, target);
-    return startable === undefined ? [] : [startable];
-  });
+  return ownItemsIn(checker.program).flatMap(({ item, tree }) =>
+    ownTargetsOf(lowering, item, tree).flatMap((target) => {
+      const startable = startableOf(lowering, target);
+      return startable === undefined ? [] : [startable];
+    }),
+  );
 }
 
 /** What `item`, of a module whose tree is `tree`, starts as when no type argument is named. */
-function ownTargetOf(
-  checker: LoweringChecker,
+function ownTargetsOf(
+  { checker, tables }: Lowering,
   item: Declaration | Invalid,
   tree: SyntaxTree,
-): StartTarget | undefined {
+): readonly StartTarget[] {
   if (item.kind === 'VariableDeclaration') {
-    return item;
+    const form = tables.declared.writtenConstantOf(item)?.form;
+    const held = form === undefined ? [] : functionsIn(form);
+    // A lambda only starts as a whole constant, which `item` itself is.
+    return [item, ...held.flatMap((code) => startTargetOf(code, undefined) ?? [])];
   }
   if (item.kind !== 'FunctionDeclaration' || declaresTypeParameters(item)) {
-    return undefined;
+    return [];
   }
   const { hasBody } = declaredStartShapeOf(item, (declaration) => bodyOf(tree, declaration));
-  return hasBody ? { kind: 'instance', instance: rootInstance(checker, item) } : undefined;
+  return hasBody ? [{ kind: 'instance', instance: rootInstance(checker, item) }] : [];
 }
 
 /** Each top-level item of the program's own modules, with its module's tree, in source order. */
