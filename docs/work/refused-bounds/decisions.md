@@ -12,3 +12,11 @@ last_updated: 2026-12-17
 - **Why:** each is the same on main, so none is a regression of this task; the tracker is where the project keeps filed debt, and `todo.md` is the human's to edit.
 - **Alternatives:** proposing them in `todo.md` (the human's file, not mine to edit); folding them into P3 (widens a phase already carrying Q248).
 - **Shows in:** tracker.md B905, B906–B908, Q249.
+
+## What completion reads after a joined call fails (P3)
+
+- **Question:** with targets joined, `createAndKeep<Phantom<LiveResource>>().tag` reads `tag` on `Phantom<LiveResource>` (denoted), then the call fails its conformance at settle and is recorded as the error type; completion reads the receiver's recorded error type and offers nothing, while the corpus sweep expects every denoted member offered. Diagnostics are unchanged.
+- **Decided:** (a) the checker records, per member access, the receiver type its lookup ran on (re-recorded when its scope settles); completion reads that, so tools see what the checker read. Completion keeps one source per access: the lookup's type where an access recorded one, the target's type only where none was (text not checked as an access).
+- **Why:** it matches what the checker actually did and gives the better editor answer (members of the declared result even when the call errs, as TypeScript does); it touches no diagnostic convention.
+- **Alternatives:** (b) a failed call keeps its closed settled type as its record: changes the error-cascade convention for every failed call; (c) restrict the sweep to receivers not in error: hides the inconsistency.
+- **Shows in:** P3's member-access records and completion's receiver read.
