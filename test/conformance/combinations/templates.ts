@@ -13,7 +13,7 @@
  *   `none` it can't tell from its own.
  * - Every value of the engine is `Typed`: a case adds its expression and outcome, a kind
  *   (holding.ts) how it is made and read back, and an equivalence set (equivalences.ts) is a case
- *   spelled several ways, each member a case its set holds as written (`asWritten`).
+ *   spelled several ways, each member a case its set holds as written (`heldAsIs`).
  */
 
 import { type GeneratedRun, type Mark, type RunBody, runName } from './generated.ts';
@@ -82,6 +82,6 @@ export function contextRuns(
 }
 
 /** The context named `name` holding a case as it is, its value the body: an equivalence set's. */
-export function asWritten(name: string): Context {
+export function heldAsIs(name: string): Context {
   return { name, holding: ({ value }) => ({ body: [value] }) };
 }
