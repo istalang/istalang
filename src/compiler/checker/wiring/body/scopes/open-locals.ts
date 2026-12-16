@@ -60,7 +60,7 @@ import { openKeyType } from '../../../types/type/index.ts';
 import { baseOf } from '../../../types/type/literals.ts';
 import { neverType } from '../../../types/type/primitives.ts';
 import { apartOnlyPastBudget, conflictingUses } from './conflicting-uses.ts';
-import { settledNow } from './settle-now.ts';
+import { type SettlingNow, settledNow } from './settle-now.ts';
 import { reportUndecided, type VariableReporting, variableReportingOf } from './undecided.ts';
 
 export class OpenLocals {
@@ -155,13 +155,14 @@ export class OpenLocals {
    * `type`, read by a choice made now (Rule 2), with each variable it holds open settled by the uses
    * so far and fixed, in their owner while no scope knows them (settle-now.ts).
    */
-  settleNow(type: Type, site: NodeOf<string>): Type {
+  settleNow(type: Type, site: NodeOf<string>, probing: SettlingNow['probing']): Type {
     return settledNow(type, site, {
       system: this.owner(),
       settlingOf: (variable) => this.settlingOf(variable) ?? settlesFreely,
       standing: new Set(),
       locals: this,
       reporting: this.#reporting,
+      probing,
     });
   }
 
