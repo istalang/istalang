@@ -209,16 +209,6 @@ function matchingWith(rules: ConversionRules): Matching {
   return matching;
 }
 
-/**
- * `fit` where a test sees through it, as `==` converts a side: undefined for one making a value a
- * one-element tuple or taking one's element out, since a one-element tuple is a tuple at run time
- * and no test sees through that conversion (proposal 21, Rule 9): a `(None,)` is never `none`.
- */
-export function testedFit(fit: Fit | undefined): Fit | undefined {
-  const kind = fit?.conversion.kind;
-  return kind === 'tupled' || kind === 'untupled' ? undefined : fit;
-}
-
 /** `matchConversion` inside one match, whose parts share its pairs being related. */
 function matched(found: Type, expected: Type, rules: Matching): Fit | undefined {
   // Unfolding takes a value apart; it names no type (§4.6). So a recursive type fits exactly as

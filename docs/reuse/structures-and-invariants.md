@@ -20,12 +20,12 @@ tags: [reuse, structures, memo, kind-table, invariants]
 - compare results item by item, entry by entry, member by member or property by property → `sameItems`, `sameEntries`, `sameMembers`, `sameProperties`, `Equality` (`src/foundation/structures/equality.ts`)
 - map a list, keeping the very array where nothing changed, so a result rebuilt from unchanged parts is the very result → `mappedItems` (`src/foundation/structures/equality.ts`)
 - leave out the items of a list equal to one before them, by a given equality, bucketed by a key equal items share when the list is long → `distinctItems` (`src/foundation/structures/equality.ts`)
-- push an active item onto a work stack for the duration of a callback and pop in `finally` → `withPushed` (`src/foundation/structures/stack.ts`)
-- push an iterable onto an explicit stack without overflowing the JS call stack → `pushAll` (`src/foundation/structures/stack.ts`)
-- keep a group of items per key, adding them one at a time → `addToGroup` (`src/foundation/structures/groups.ts`); group a whole list by a key every item has → `Map.groupBy`
+- push an active item onto a work stack for the duration of a callback and pop in `finally` → `withPushed` (`src/foundation/structures/collections/stack.ts`)
+- push an iterable onto an explicit stack without overflowing the JS call stack → `pushAll` (`src/foundation/structures/collections/stack.ts`)
+- keep a group of items per key, adding them one at a time → `addToGroup` (`src/foundation/structures/collections/groups.ts`); group a whole list by a key every item has → `Map.groupBy`
 - number keys in the order first met and read a number back to its key, renumbering a table into numbers of its own → `FirstMetNumbering` (`src/foundation/structures/first-met.ts`); never a `Map` and an array of your own
 - spell a graph of parts (a type, an answer) as text equal exactly where the graphs unfold alike, each distinct part once, so sharing never makes it exponential → `spelledWhole` for one root, `SpelledParts` for many (`src/foundation/structures/spelled-parts.ts`); never a key that spells a part whole wherever it is reached
-- find the last of items kept in ascending order whose key is at most a value, by bisection → `lastIndexAtMost` (`src/foundation/structures/sorted.ts`); never a `while (low < high)` loop of your own
+- find the last of items kept in ascending order whose key is at most a value, by bisection → `lastIndexAtMost` (`src/foundation/structures/collections/sorted.ts`); never a `while (low < high)` loop of your own
 - find strongly connected components → `stronglyConnected`, `GraphEdge`; select the labelled edges on cycles in input order and look up their components → `cyclicEdges` (`src/foundation/structures/graphs/strongly-connected.ts`)
 - collect the edges a graph known node by node reaches from some roots, each node's edges once → `edgesReachedFrom`; the nodes it reaches → `nodesReachedFrom` (`src/foundation/structures/graphs/reachable.ts`)
 - order a rooted graph known node by node in reverse postorder, find its dominators (immediate, tree children, `dominates`) or the loops its back edges head and whether it is reducible → `reversePostorder`, `dominatorsOf`, `loopsOf` (`src/foundation/structures/graphs/dominators.ts`); never a walk of your own avoiding a node

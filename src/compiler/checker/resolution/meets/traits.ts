@@ -39,7 +39,7 @@ export function traitsJudged(
       const shortfall: Shortfall =
         found === 'endless'
           ? { kind: 'endless', type: subject, bound }
-          : { kind: 'unmetTrait', bound };
+          : { kind: 'unmetTrait', type: subject, bound };
       return open ? { ...pendingAnswer, shortfall } : lacking(shortfall);
     }
     witnesses.push(found);

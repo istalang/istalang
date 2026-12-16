@@ -7,6 +7,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { collectWhile } from '../../../test/garbage.ts';
+import { longTestTimeout } from '../../../test/timeouts.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { compileProgram } from '../compile.ts';
 import { idOf } from '../program/program.test-kit.ts';
@@ -61,7 +62,11 @@ function checkedAfter(program: Program, previous: Program | undefined): string {
 }
 
 describe('a checker made after an earlier one', () => {
-  it('lets go of revisions before that one, though it took their bodies over', async () => {
+  // Full collections cost as much as the worker's heap holds, which a quick worker shares with
+  // every file it ran before, so a collection here may take seconds: the long limit.
+  it('lets go of revisions before that one, though it took their bodies over', {
+    timeout: longTestTimeout,
+  }, async () => {
     let previous = revision(0, undefined);
     expect(checkedAfter(previous, undefined)).toBe('compiled');
     let released = false;

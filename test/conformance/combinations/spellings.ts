@@ -16,7 +16,7 @@ import type { RunEquivalence } from './equivalences.ts';
 import { capitalized } from './generated.ts';
 
 /** What a head and a body read: each type they name, by the name they read it by. */
-export type Types = Readonly<Record<string, string>>;
+type Types = Readonly<Record<string, string>>;
 
 /** A function head spelled one way. */
 export interface Spelling {

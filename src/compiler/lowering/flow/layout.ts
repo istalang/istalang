@@ -14,11 +14,11 @@
  *   (field-loops/).
  */
 
+import { addToGroup } from '../../../foundation/structures/collections/groups.ts';
 import {
   dominatorsOf,
   reversePostorder,
 } from '../../../foundation/structures/graphs/dominators.ts';
-import { addToGroup } from '../../../foundation/structures/groups.ts';
 import { successorsOf } from '../../checker/surface/flow/flow-graph.ts';
 import type { BlockId, FlowBlock, FlowFunction } from '../../checker/surface/flow/flow-ir.ts';
 import type { FieldLoopHeader } from '../../syntax/expressions/collections.ts';

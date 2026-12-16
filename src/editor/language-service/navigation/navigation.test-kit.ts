@@ -5,6 +5,8 @@
  */
 
 import { stdProgramOf } from '../../../compiler/binder/bind.test-kit.ts';
+import { checkProgram } from '../../../compiler/checker/check.ts';
+import { entityInBody } from '../../../compiler/checker/surface/body/chosen-names.ts';
 
 import { type ModuleId, projectPathOf, stdNameOf } from '../../../compiler/program/module-ids.ts';
 import { programModule } from '../../../compiler/program/modules.ts';
@@ -12,8 +14,7 @@ import { idOf } from '../../../compiler/program/program.test-kit.ts';
 import type { Program } from '../../../compiler/program/program.ts';
 import type { Identifier } from '../../../compiler/syntax/tree/node.ts';
 import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
-import { isSamePlace, type NamePlace, nameAt, spanOfUse } from './declarations.ts';
-import { namesDenoting } from './references.ts';
+import { type NamePlace, spanOfUse } from './declarations.ts';
 import { type NameEdit, renameEdits } from './rename.ts';
 
 /**
@@ -74,18 +75,22 @@ export function renamed(program: Program, use: NamePlace, newName: string) {
 
 /**
  * Whether `use` reaches what `declaring` declares through a renaming import's or re-export's
- * alias, and is among the names denoting that alias: such a use is the alias's, not the export's
- * (§13.1).
+ * alias, as the binder bound it: such a use is the alias's, not the export's (§13.1). Only the
+ * route to `declaring`'s own entity counts, since one name may join several routes. Read of the
+ * binder and checker, never of navigation, so the references a property expects aren't
+ * navigation's own answer.
  */
 export function isAliasUse(program: Program, declaring: NamePlace, use: NamePlace): boolean {
-  const reached = nameAt(program, use.module, spanOfUse(program, use).start)?.declarations ?? [];
-  return reached.some(
-    ({ at, origins }) =>
-      isSamePlace(at, declaring) &&
-      origins.some(
-        (origin) =>
-          origin !== 'declaration' &&
-          namesDenoting(program, origin).some((each) => isSamePlace(each, use)),
-      ),
+  if (declaring.name.kind !== 'Identifier' || use.name.kind !== 'Identifier') {
+    return false;
+  }
+  const checker = checkProgram(program);
+  const { module, name } = declaring;
+  const declared = entityInBody(
+    { checker, module, body: checker.lookup.bodyHolding(module, name) },
+    name,
   );
+  return checker.bindings
+    .originsOf(use.module, use.name)
+    .some(({ entity, spelling }) => entity === declared && spelling !== 'declaration');
 }

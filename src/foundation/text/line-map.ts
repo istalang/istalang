@@ -13,8 +13,8 @@
  * Definition's modules, `positionIn` finds a position from them alone, by the same search.
  */
 
+import { lastIndexAtMost } from '../structures/collections/sorted.ts';
 import { memo } from '../structures/memo/index.ts';
-import { lastIndexAtMost } from '../structures/sorted.ts';
 import type { SourceText } from './source-text.ts';
 import type { Span } from './span.ts';
 

@@ -239,7 +239,12 @@ One way per job (P5, after the moves): the TS tests that remain after P3 compile
 only through the batched primitive and read codes through one `codesOf`. The seven `_main`-wrapper
 helpers, the hand-written wrapper template, the duplicate `codesOf`s and `definitionOf`s, and the
 second project loader and run path the research lists (`research/test-infrastructure.md` §5) are
-deleted or folded in.
+deleted or folded in. Two loaders stay, one per input, both compiling through `compileProgram`
+and running through the goldens' `observeCompiled` with one `Prepare`: a project on disk (golden
+programs and scenarios, sweep subjects, their host modules) loads as `ista` loads it
+(`compiledAt`, `loadProject`); in-memory cases load through `batchOf` (`stdProgramOf`). Reading a
+disk project into memory for `batchOf` would be a second project loader, skipping the layout and
+mounts `loadProject` reads.
 
 Target: `npm test` CPU and wall time ≤ 50% of the base commit's, measured back to back, while
 running strictly more language tests.

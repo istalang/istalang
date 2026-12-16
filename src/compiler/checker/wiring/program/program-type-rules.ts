@@ -21,9 +21,9 @@
  */
 
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
+import { withEmptied } from '../../../../foundation/structures/collections/stack.ts';
 import { sameItems } from '../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
-import { withEmptied } from '../../../../foundation/structures/stack.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import {
   instantiationsOf,

@@ -6,7 +6,7 @@
  * within a segment; the runtime refuses to commit one (runtime/host/instances/snapshot/write.ts).
  */
 
-import { pushAll } from '../../foundation/structures/stack.ts';
+import { pushAll } from '../../foundation/structures/collections/stack.ts';
 import { type CompositeValue, childValues, isComposite, type Value } from './values.ts';
 
 /**

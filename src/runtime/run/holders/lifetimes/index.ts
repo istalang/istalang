@@ -47,7 +47,7 @@ import {
   type Value,
   withChildValues,
 } from '../../../../definition/values/values.ts';
-import { pushAll } from '../../../../foundation/structures/stack.ts';
+import { pushAll } from '../../../../foundation/structures/collections/stack.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { panicOf } from '../../../natives/panic.ts';
 import type { Fuel } from '../../executions/fuel.ts';

@@ -219,7 +219,7 @@ export function bindFields(
  * Checks the names of the fields among a list's `members`, which live in their own namespace: a
  * declared field's, and a braces entry's (a shape's `[_]` names none).
  */
-export function checkFieldNames(binder: LocalBinder, members: readonly FieldListed[]): void {
+function checkFieldNames(binder: LocalBinder, members: readonly FieldListed[]): void {
   binder.checkMemberNames(members.flatMap(fieldNamesOf), 'value');
 }
 
