@@ -89,3 +89,11 @@ phases:
     title: Test paths, one way each
     needs: [p7]
     worktree: own
+  - id: p9a
+    title: Module loading per test file
+    needs: [p7]
+    worktree: own
+  - id: p9b
+    title: One checked workspace for editor sweeps
+    needs: [p7]
+    worktree: own

@@ -7,6 +7,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { namePartsOf } from './generated.ts';
 import { generationsAt } from './generators.ts';
 import { grid } from './grids/holders.ts';
 import { gridRuns, type Row } from './grids.ts';
@@ -58,7 +59,7 @@ describe('the combination engine, seeded', () => {
     const generation = (await generationsAt('slow')).find(({ name }) => name === 'equivalences');
     const membersBySet = Map.groupBy(
       [...(generation?.runs ?? []), ...(generation?.checks ?? [])],
-      ({ name }) => name.split(' · ')[0],
+      ({ name }) => namePartsOf(name)[0],
     );
     expect(membersBySet.size).toBeGreaterThanOrEqual(100);
     for (const [name, members] of membersBySet) {
@@ -99,6 +100,6 @@ describe('the combination engine, seeded', () => {
 
 /** The row a grid run is named for: its values, in the order of the grid's dimensions. */
 function rowOf({ name }: { readonly name: string }): Row<Dimension> {
-  const values = name.split(' · ').slice(1);
+  const values = namePartsOf(name).slice(1);
   return Object.fromEntries(dimensions.map((each, at) => [each, values[at]])) as Row<Dimension>;
 }

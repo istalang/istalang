@@ -4,21 +4,19 @@
  * results is the commonest class of escape (research/bug-history.md, P4), and a set needs no oracle
  * beyond itself and the spec's one value.
  *
- * - A run set's members are expressions of one type giving one value; each runs as a case does.
+ * - A run set is a case spelled several ways (templates.ts): each member is a case, which the set
+ *   holds as written (`heldAsIs`).
  * - A checked set's members are modules reporting the same errors, in order: one rule broken
  *   through each spelling.
  */
 
-import type { GeneratedCheck, GeneratedRun } from './generated.ts';
+import { type GeneratedCheck, type GeneratedRun, runName } from './generated.ts';
+import { heldAsIs, type Case, contextRuns } from './templates.ts';
 
-/** Expressions of `type` meaning the same, each giving `outcome`. */
-export interface RunEquivalence {
-  readonly name: string;
-  readonly type: string;
-  readonly outcome: string;
+/** A case spelled several ways: expressions of its type meaning the same, each giving its outcome. */
+export interface RunEquivalence extends Omit<Case, 'value'> {
   /** Each spelling, by a name of its own. */
   readonly members: Readonly<Record<string, string>>;
-  readonly declarations?: readonly string[];
 }
 
 /** Modules breaking one rule, each a spelling of it, reporting `codes`. */
@@ -32,16 +30,10 @@ export interface CheckedEquivalence {
 
 /** Every member of `sets`, a run named `<set> · <member>`. */
 export function equivalenceRuns(sets: readonly RunEquivalence[]): readonly GeneratedRun[] {
-  return sets.flatMap(({ name, type, outcome, members, declarations = [] }) =>
-    Object.entries(members).map(
-      ([member, value]): GeneratedRun => ({
-        name: `${name} · ${member}`,
-        declarations,
-        body: [value],
-        type,
-        mark: 'ista',
-        expected: { outcome },
-      }),
+  return sets.flatMap(({ members, ...set }) =>
+    contextRuns(
+      Object.entries(members).map(([member, value]) => ({ ...set, name: member, value })),
+      [heldAsIs(set.name)],
     ),
   );
 }
@@ -51,7 +43,7 @@ export function equivalenceChecks(sets: readonly CheckedEquivalence[]): readonly
   return sets.flatMap(({ name, codes, members, declarations = [] }) =>
     Object.entries(members).map(
       ([member, lines]): GeneratedCheck => ({
-        name: `${name} · ${member}`,
+        name: runName(name, member),
         text: [...declarations, ...lines, ''].join('\n'),
         codes,
       }),

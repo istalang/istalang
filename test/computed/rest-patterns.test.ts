@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { formatText } from '../../src/formatter/format.ts';
 import { mainGives } from '../main-runs.test-kit.ts';
 import { longTestTimeout } from '../timeouts.ts';
-import { type GeneratedField, generatedFieldsArbitrary } from './computed.test-kit.ts';
+import { type GeneratedField, generatedFieldsArbitrary } from './generated-fields.test-kit.ts';
 
 /** Runs `lines` as `main`'s body, giving a String. */
 async function runText(

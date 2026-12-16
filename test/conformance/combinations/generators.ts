@@ -5,9 +5,10 @@
  * into all of whose contexts; `equivalences/` files give run and checked sets; `grids/` files give
  * a grid each.
  *
- * A tier asks for its share: quick a fixed sample of the context runs and pairs of each grid, slow
- * every context run and triples of each grid (design.md §4). A sample is drawn from a seed, the
- * same on every run, and named by it.
+ * A tier asks for its share, stated once in `shares` for each generation kind (design.md §4, §7):
+ * quick a sample of the context runs and of the equivalence sets, and pairs of each grid; slow all
+ * of them, and triples of each grid. Every sample is `sampleOf`'s, by the hash of each name, so it
+ * stays put as runs come and go, and an equivalence set is drawn whole, comparing every spelling.
  *
  * Any of these files marks a run or a check a filed bug makes show otherwise (design.md §5) in its
  * `knownBugs`, by the run's name, what it shows today beside it; a mark naming no run of either
@@ -15,7 +16,6 @@
  */
 
 import { readdirSync } from 'node:fs';
-import fc from 'fast-check';
 import { unreachable } from '../../../src/foundation/structures/unreachable.ts';
 import { sampleOf } from '../harness/sample.ts';
 import type { StatedEnding } from '../harness/tree.ts';
@@ -58,59 +58,62 @@ interface GridModule extends Marking {
   readonly grid: Grid<string>;
 }
 
-/** The context runs quick samples. */
-const quickContextRuns = 60;
+/** What a tier runs of each generation kind. */
+interface Share {
+  /** One in how many context runs, by their names (../harness/sample.ts). */
+  readonly contextsOneIn: number;
+  /** One in how many equivalence sets, each drawn whole. */
+  readonly setsOneIn: number;
+  /** Of each grid, the rows covering every combination of this many dimensions' values. */
+  readonly gridStrength: number;
+}
 
-/** The seed quick samples by, and dense programs are drawn from: another draws another sample. */
-export const sampleSeed = 1;
+/** Each tier's share (the banner): quick's samples keep the quick combination file's wall time where a fixed 60 context runs kept it. */
+export const shares = {
+  quick: { contextsOneIn: 11, setsOneIn: 4, gridStrength: 2 },
+  slow: { contextsOneIn: 1, setsOneIn: 1, gridStrength: 3 },
+} satisfies Record<Tier, Share>;
 
 /** Every generation, at `tier`'s share, its runs and checks a filed bug makes show otherwise marked. */
 export async function generationsAt(tier: Tier): Promise<readonly Generation[]> {
   const templates = await modulesIn<TemplatesModule>('templates');
   const equivalences = await modulesIn<EquivalencesModule>('equivalences');
   const grids = await modulesIn<GridModule>('grids');
+  const share: Share = shares[tier];
   const allContextRuns = contextRuns(
     templates.flatMap(({ cases = [] }) => cases),
     templates.flatMap(({ contexts = [] }) => contexts),
   );
   const allRunSets = equivalences.flatMap(({ runSets = [] }) => runSets);
   const allCheckedSets = equivalences.flatMap(({ checkedSets = [] }) => checkedSets);
-  const equivalence = {
-    runs: equivalenceRuns(allRunSets),
-    checks: equivalenceChecks(allCheckedSets),
-  };
-  // Quick draws whole sets, so a drawn set still compares every spelling of it (design §4, §7).
-  const quickEquivalence = {
-    runs: equivalenceRuns(sampledSets(allRunSets)),
-    checks: equivalenceChecks(sampledSets(allCheckedSets)),
-  };
   const gridsAt = (strength: number) =>
-    grids.map(({ grid }) => ({
-      name: `grid ${grid.name}`,
-      runs: gridRuns(grid, strength),
-      checks: [],
-    }));
+    grids.map(({ grid }) => ({ name: `grid ${grid.name}`, runs: gridRuns(grid, strength) }));
   const generations: readonly Generation[] = [
     {
-      name: tier === 'quick' ? `contexts (seed ${sampleSeed})` : 'contexts',
-      runs: tier === 'quick' ? sampled(allContextRuns, quickContextRuns) : allContextRuns,
+      name: sharedName('contexts', share.contextsOneIn),
+      runs: sampled(allContextRuns, share.contextsOneIn),
       checks: [],
     },
-    tier === 'quick'
-      ? { name: 'equivalences (a sample of its sets)', ...quickEquivalence }
-      : { name: 'equivalences', ...equivalence },
-    ...gridsAt(tier === 'quick' ? 2 : 3),
+    {
+      name: sharedName('equivalences', share.setsOneIn),
+      runs: equivalenceRuns(sampled(allRunSets, share.setsOneIn)),
+      checks: equivalenceChecks(sampled(allCheckedSets, share.setsOneIn)),
+    },
+    ...gridsAt(share.gridStrength).map((generation) => ({ ...generation, checks: [] })),
   ];
   const marks = Object.assign(
     {},
     ...[...templates, ...equivalences, ...grids].map(({ knownBugs }) => knownBugs),
   ) as NonNullable<Marking['knownBugs']>;
+  // A mark is stale where no tier's share names its run or check.
   const named = new Set(
     [
       allContextRuns,
-      equivalence.runs,
-      equivalence.checks,
-      ...[2, 3].flatMap((strength) => gridsAt(strength).map(({ runs }) => runs)),
+      equivalenceRuns(allRunSets),
+      equivalenceChecks(allCheckedSets),
+      ...Object.values(shares).flatMap(({ gridStrength }) =>
+        gridsAt(gridStrength).map(({ runs }) => runs),
+      ),
     ]
       .flat()
       .map(({ name }) => name),
@@ -124,6 +127,23 @@ export async function generationsAt(tier: Tier): Promise<readonly Generation[]> 
     runs: runs.map((run) => markedRun(run, marks[run.name])),
     checks: checks.map((check) => markedCheck(check, marks[check.name])),
   }));
+}
+
+/** A generation's name at a share of one in `oneIn` of it. */
+function sharedName(name: string, oneIn: number): string {
+  return oneIn === 1 ? name : `${name} (one in ${String(oneIn)})`;
+}
+
+/** One in `oneIn` of `items`, by their names (../harness/sample.ts), in their order. */
+function sampled<Item extends { readonly name: string }>(
+  items: readonly Item[],
+  oneIn: number,
+): readonly Item[] {
+  const drawn = sampleOf(
+    items.map(({ name }) => name),
+    oneIn,
+  );
+  return items.filter(({ name }) => drawn.has(name));
 }
 
 /** `run`, marked with `knownBug` when one marks it; throws where the mark observes codes. */
@@ -152,22 +172,6 @@ function markedCheck(
   return Array.isArray(observed)
     ? { ...check, knownBug: { bug, observed } }
     : unreachable(`${bug} marks the check ${check.name} with an ending, as a run's`);
-}
-
-/** The sample of `sets` quick runs, by their names (../harness/sample.ts). */
-function sampledSets<Set extends { readonly name: string }>(sets: readonly Set[]): readonly Set[] {
-  const drawn = sampleOf(sets.map(({ name }) => name));
-  return sets.filter(({ name }) => drawn.has(name));
-}
-
-/** `count` of `runs`, drawn from the seed, in their order. */
-function sampled(runs: readonly GeneratedRun[], count: number): readonly GeneratedRun[] {
-  const indexes = runs.map((_, at) => at);
-  const [drawn = indexes] = fc.sample(
-    fc.shuffledSubarray(indexes, { minLength: count, maxLength: count }),
-    { seed: sampleSeed, numRuns: 1 },
-  );
-  return drawn.toSorted((first, second) => first - second).map((at) => runs[at] as GeneratedRun);
 }
 
 /** Each module of `folder`, beside this one, in the order of its file names. */

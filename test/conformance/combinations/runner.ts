@@ -105,13 +105,11 @@ export async function resultsOf({ name, runs, checks }: Generation): Promise<rea
       return given.map((value, index) => [order[index] as GeneratedRun, value] as const);
     }),
   );
-  const heldTogether = (run: GeneratedRun) =>
-    values.has(run) && isDeepStrictEqual({ outcome: values.get(run) }, expectedOf(run.expected));
-  const alone = runs.filter((run) => !heldTogether(run));
+  const alone = runs.filter((run) => !heldIn(values, run));
   const aloneEndings = await endingsOf(folder, alone.map(moduleOf));
   const runResults = runs.map((run): Result => {
-    const shown = heldTogether(run)
-      ? { outcome: values.get(run) }
+    const shown = heldIn(values, run)
+      ? givenIn(values, run)
       : shownOf(aloneEndings[alone.indexOf(run)] ?? '');
     const knownBug = run.knownBug && {
       ...run.knownBug,
@@ -186,14 +184,10 @@ function meetingsBroken(
     const ending = endings[at] ?? '';
     if (typeof ending === 'object' && 'outcome' in ending) {
       return order
-        .filter(
-          (run) =>
-            holds(run) &&
-            !isDeepStrictEqual({ outcome: values.get(run) }, expectedOf(run.expected)),
-        )
+        .filter((run) => holds(run) && !heldIn(values, run))
         .map((run) => ({
           name: `${run.name}, in ${module}`,
-          shown: { outcome: values.get(run) },
+          shown: givenIn(values, run),
           stated: expectedOf(run.expected),
         }));
     }
@@ -207,6 +201,16 @@ function meetingsBroken(
         ]
       : [];
   });
+}
+
+/** What `run` gave in its combined module, of the `values` each run gave there. */
+function givenIn(values: ReadonlyMap<GeneratedRun, unknown>, run: GeneratedRun): unknown {
+  return { outcome: values.get(run) };
+}
+
+/** Whether `run` gave in its combined module what it states. */
+function heldIn(values: ReadonlyMap<GeneratedRun, unknown>, run: GeneratedRun): boolean {
+  return values.has(run) && isDeepStrictEqual(givenIn(values, run), expectedOf(run.expected));
 }
 
 /** `ending`, a module of one run's, as a run states one, or why it couldn't run. */
