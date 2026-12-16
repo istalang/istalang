@@ -7,7 +7,8 @@
 
 import type { GenericDeclaration, TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
-import { memberUnionOf, typesNamedBy } from '../../../types/conditions/reading/guarantees.ts';
+import { memberUnionOf } from '../../../types/conditions/reading/guarantees.ts';
+import { typesNamedBy } from '../../../types/conditions/reading/named-types.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { checkWrittenKeys } from '../../../types/written/keys/key-types.ts';

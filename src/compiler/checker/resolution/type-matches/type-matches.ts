@@ -24,7 +24,7 @@
  *   declaration reports it (constructs/declarations/expansion/type-matches.ts), and its uses are
  *   the error type.
  * - Each reduction is an entry of the checker's, by the use's spelled key
- *   (types/identity/type-keys.ts): what it gives is spelled with the use's own arguments, so
+ *   (types/identity/type-keys/index.ts): what it gives is spelled with the use's own arguments, so
  *   another spelling of the same type is another entry, and no use is answered with a type spelled
  *   at another's nodes. Which uses are under way or recursive is a matter of type identity, so
  *   those are kept by type key. One reaching a use whose reduction is under way repeats it: a
@@ -55,7 +55,7 @@ import { searchSite } from '../../contexts/use-site.ts';
 import { recursiveOf } from '../../types/algebra/recursion/index.ts';
 import { conditionTypesMapped } from '../../types/conditions/condition/index.ts';
 import { admitsUnion } from '../../types/conditions/reading/guarantees.ts';
-import { typeKeys } from '../../types/identity/type-keys.ts';
+import { typeKeys } from '../../types/identity/type-keys/index.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import { type Substitution, substitute, substitutionFor } from '../../types/parts/substitution.ts';
 import { errorIn, mapChildren } from '../../types/parts/type-parts.ts';

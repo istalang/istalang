@@ -8,7 +8,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { typeKeys } from '../../src/compiler/checker/types/identity/type-keys.ts';
+import { typeKeys } from '../../src/compiler/checker/types/identity/type-keys/index.ts';
 import { substitute, substituteKept } from '../../src/compiler/checker/types/parts/substitution.ts';
 import { unfoldRecursive } from '../../src/compiler/checker/types/type/computed-types.ts';
 import { intType } from '../../src/compiler/checker/types/type/primitives.ts';

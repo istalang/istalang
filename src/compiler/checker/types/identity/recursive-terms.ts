@@ -1,9 +1,9 @@
 /**
  * The term graph of types holding recursion (§4.6), minimized: what equi-recursive identity is
  * decided on. Closing a group of alias bodies (../algebra/recursion/closing.ts) and keying a type
- * holding a recursive type (type-keys.ts) both build one here, so a recursive type's graph and its
- * key agree by construction; lowering's table keys key one through the same walk, by names where a
- * key has identities' numbers (lowering/tables/keys/names.ts).
+ * holding a recursive type (type-keys/index.ts) both build one here, so a recursive type's graph
+ * and its key agree by construction; lowering's table keys key one through the same walk, by names
+ * where a key has identities' numbers (lowering/tables/keys/names.ts).
  *
  * - A term is a type holding recursion: a placeholder (a group alias's own use, standing for its
  *   body), a node of a recursive type's graph, reached through that type, or a type built from
@@ -18,8 +18,8 @@
  *   member. Each class's rank orders it by its unfolding to the depth that split it, a canonical
  *   order however the graph was written, so numbering classes from a root in that order spells a
  *   canonical key: two roots have one key exactly when their unfoldings are equal.
- * - Keys are passed in (`TermSource`): this unit sits below type-keys.ts, which keys leaves and
- *   spells a term's own structure around its parts' spellings.
+ * - Keys are passed in (`TermSource`): this unit sits below type-keys/index.ts, which keys leaves
+ *   and spells a term's own structure around its parts' spellings.
  * - Keying a type (`canonicalKey`) takes no program's rules, and neither does minimizing: the core
  *   reads none, and merging by inclusion needs a closed graph (../algebra/recursion/index.ts).
  */

@@ -24,7 +24,7 @@
 import { shapeOnSubject } from '../../types/conditions/condition/index.ts';
 import { shapeGap } from '../../types/conditions/implication.ts';
 import { entryConditionsOf, rowEntries } from '../../types/conditions/reading/entry-rows.ts';
-import { typesNamedBy } from '../../types/conditions/reading/guarantees.ts';
+import { typesNamedBy } from '../../types/conditions/reading/named-types.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import { unaliased } from '../../types/parts/spellings.ts';
 import { implyingThrough } from '../../types/traits/conditions/implying.ts';

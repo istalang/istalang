@@ -10,7 +10,8 @@ import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { TraitBoundRequirement } from '../../surface/calls/call-requirements.ts';
 import type { Part } from '../../surface/flow/flow-ir.ts';
-import { boundKeyOf, typeKeys } from '../../types/identity/type-keys.ts';
+import { typeKeys } from '../../types/identity/type-keys/index.ts';
+import { boundKeyOf } from '../../types/identity/type-keys/structure.ts';
 import type { Type } from '../../types/type/index.ts';
 import { isBehindPart } from '../flow/behind-parts.ts';
 

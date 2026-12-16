@@ -27,7 +27,7 @@
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import { TermGraph } from '../../identity/recursive-terms.ts';
 import type { Slot } from '../../identity/term-signatures.ts';
-import { typeKeys } from '../../identity/type-keys.ts';
+import { typeKeys } from '../../identity/type-keys/index.ts';
 import type { RecursiveLabel } from '../../type/alias-uses.ts';
 import { reducedComputed } from '../../type/computed-reduction.ts';
 import { isComputed, type RecursiveGraph, type RecursiveType } from '../../type/computed-types.ts';

@@ -157,7 +157,7 @@ export function parseLines<Item extends SyntaxNode>(
   rules: ItemRules<Item>,
 ): Lines<Item> {
   return rules.headsSegments === true
-    ? parser.restoringSegment(() => parseLinesOf(parser, rules, true))
+    ? parser.segments.restoring(() => parseLinesOf(parser, rules, true))
     : parseLinesOf(parser, rules, false);
 }
 

@@ -60,8 +60,8 @@ export function parseAs(category: Category, text: string): Parsed {
   return {
     source,
     node,
-    bodies: parser.recordedBodies,
-    bases: parser.bases,
+    bodies: parser.bodies.recorded,
+    bases: parser.segments.bases,
     diagnostics: parser.diagnostics,
     scanDiagnostics: scanned.diagnostics,
     rest,

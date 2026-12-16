@@ -32,9 +32,11 @@ import { substituteCondition, variablesOf } from '../../types/conditions/conditi
 import { alternativeImplies } from '../../types/conditions/implication.ts';
 import { distributedOf } from '../../types/conditions/reading/distributed.ts';
 import { guaranteedBy } from '../../types/conditions/reading/guarantees.ts';
+import { typesNamedIn } from '../../types/conditions/reading/named-types.ts';
 import { isOneMember } from '../../types/fitting/member-arguments.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import { unaliased } from '../../types/parts/spellings.ts';
+import { mentionsError } from '../../types/parts/type-parts.ts';
 import { implyingThrough } from '../../types/traits/conditions/implying.ts';
 import { knownOf } from '../../types/traits/conditions/known.ts';
 import {
@@ -180,7 +182,7 @@ function byMembers(
     if (!bindJoined(matching, apart.bindings)) {
       return noAnswer;
     }
-    const own = ownConditionsJudged(matching, apart.variables, false);
+    const own = ownConditionsJudged(matching, apart.variables, () => 'waits');
     return own.kind === 'yes' ? traitsJudged(matching, alternative.traits, subject, false) : own;
   });
   return joined.kind === 'yes' ? { ...joined, alternative } : undefined;
@@ -240,7 +242,9 @@ function alternativeJudged(
     if (held.kind === 'no') {
       return held;
     }
-    const own = ownConditionsJudged(matching, alternative.variables, held.kind === 'yes');
+    const own = ownConditionsJudged(matching, alternative.variables, () =>
+      held.kind === 'yes' ? errorTookPlace(subject, alternative) : 'waits',
+    );
     // The first no wins, as `everyAsked` gives it: a variable known to miss its bound fails the
     // alternative, though a part of the subject awaits.
     return own.kind === 'yes' || (held.kind === 'notYet' && own.kind === 'notYet') ? held : own;
@@ -317,17 +321,39 @@ function conjunctionJudged(
 }
 
 /**
+ * What a variable nothing bound stands for, its alternative's relations judged: nothing yet while
+ * they wait on the subject, which leaves the question undecided; once they hold, the error type,
+ * as only an error, reported where it was made, takes a variable's place in relations that hold
+ * (`Nope<Int or None>`, `Box<?>` for `Box<Named>`). The error meets anything, so a bound, a type
+ * `match` and a probe make one thing of a question built of it. Whether a bound left unmet beside
+ * such an argument is worth reporting is a reporting rule, not this one (../conformance/
+ * parameter-bounds.ts).
+ *
+ * Answering a question that mentions an error before judging it was rejected: its error-free parts
+ * would bind nothing, so `(Int, ?)` met against `(infer A, infer B)` would leave `A` unread by the
+ * `match` case asking it.
+ */
+type Unbound = 'error' | 'waits';
+
+/**
+ * `Unbound` for relations that hold: the error type, which stands in `subject` or in a type
+ * `alternative` names; a variable they leave unbound with no error in sight is a broken invariant.
+ */
+function errorTookPlace(subject: Type, alternative: Alternative): Unbound {
+  return mentionsError(subject) || typesNamedIn(alternative).some(mentionsError)
+    ? 'error'
+    : unreachable('Relations that hold bind every variable no error took the place of.');
+}
+
+/**
  * Whether each of `variables` meets its own condition, the bound ones first, again while judging
- * one binds another (a shape at a nested position binds the `infer` in its entries); one bound by
- * nothing leaves its pattern undecided, which decides the question. Where the relations binding
- * them are `decided`, nothing binds such a one later: an error, reported already, took its place,
- * in the subject or in the condition (`Nope<Int or None>`), and it stands for that error, which
- * meets anything, rather than leave a known type's question undecided.
+ * one binds another (a shape at a nested position binds the `infer` in its entries); those nothing
+ * binds stand as `unbound` says, asked only then.
  */
 function ownConditionsJudged(
   matching: Matching,
   variables: readonly ConditionVariable[],
-  decided: boolean,
+  unbound: () => Unbound,
 ): Judged {
   let waiting = variables;
   let open: Judged | undefined;
@@ -336,7 +362,7 @@ function ownConditionsJudged(
       matching.bound.has(variable),
     );
     if (ready.length === 0) {
-      if (!decided) {
+      if (unbound() === 'waits') {
         return pendingAnswer;
       }
       for (const { variable } of waiting) {
