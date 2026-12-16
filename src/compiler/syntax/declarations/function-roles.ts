@@ -18,15 +18,14 @@ import { isFieldsFunction } from './field-defaults.ts';
 import type { FunctionDeclaration } from './functions.ts';
 
 /**
- * What the rule reads of `declaration` itself, whatever its types say: whether it has a body, is
- * static, is generic. Lowering reads the rest off its types (lowering/synthesized/boundary/starts.ts).
+ * What the rule reads of `declaration` itself, whatever its types say: whether it has a body and
+ * whether it is generic. Lowering reads the rest off its types (lowering/synthesized/boundary/starts.ts).
  */
 export function declaredStartShapeOf(
   declaration: FunctionDeclaration,
-): Pick<StartShape, 'hasBody' | 'isStatic' | 'isGeneric'> {
+): Pick<StartShape, 'hasBody' | 'isGeneric'> {
   return {
     hasBody: !declaration.isExtern,
-    isStatic: declaration.owner !== undefined,
     isGeneric: typeParametersOf(declaration.typeParameters).length > 0,
   };
 }

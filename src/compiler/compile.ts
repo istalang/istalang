@@ -20,7 +20,7 @@ import {
 import type { DataPath } from '../foundation/language/values/constant-data.ts';
 import { entryFunction } from '../foundation/language/well-known/index.ts';
 import { memo } from '../foundation/structures/memo/index.ts';
-import type { SourceText } from '../foundation/text/source-text.ts';
+import { createSourceText, type SourceText } from '../foundation/text/source-text.ts';
 import type { Span } from '../foundation/text/span.ts';
 import { aliasReplacementsOf } from './alias-rewrites/index.ts';
 import { bindProgram } from './binder/bind.ts';
@@ -32,12 +32,17 @@ import {
   type DescribedModule,
   type DescribedRoots,
   describeProgram,
-  lower,
   lowerStarts,
   lowerTests,
   type Suite,
 } from './lowering/lower.ts';
+import type {
+  StartClash,
+  UnnamedStart,
+  WrittenStartName,
+} from './lowering/synthesized/boundary/start-names.ts';
 import { optimize } from './optimizer/index.ts';
+import { parseTypeArgumentList } from './parser/parse.ts';
 import type { ConstantReading } from './program/constant-checks.ts';
 import type { ModuleId } from './program/module-ids.ts';
 import { programModule } from './program/modules.ts';
@@ -125,7 +130,9 @@ type Compilation =
   /** The entry module declares no `live async fn main()` (§17.1), and no start was named. */
   | { readonly kind: 'noMain' }
   /** Each of `names` names no function a host may start (§17.3). */
-  | { readonly kind: 'unstartable'; readonly names: readonly string[] }
+  | { readonly kind: 'unstartable'; readonly names: readonly UnnamedStart[] }
+  /** Each of `clashes` is a key of starts of several functions, which no host tells apart. */
+  | { readonly kind: 'clashingStarts'; readonly clashes: readonly StartClash[] }
   /** Each of `names` names no top-level constant of the program's own modules. */
   | { readonly kind: 'unconstant'; readonly names: readonly string[] };
 
@@ -177,25 +184,59 @@ function compile(
   if (named === undefined && main === undefined) {
     return { kind: 'noMain' };
   }
+  const written = named === undefined ? undefined : named.map(writtenStartName);
+  const unparsed = (written ?? []).flatMap((name) => ('reasons' in name ? [name] : []));
+  if (unparsed.length > 0) {
+    return { kind: 'unstartable', names: unparsed };
+  }
+  const names =
+    written === undefined
+      ? undefined
+      : { entry, written: written.flatMap((name) => ('reasons' in name ? [] : [name])) };
   if (describe !== undefined) {
-    return compiledDescribed(program, { main, names: named, constants: describe.constants });
+    return compiledDescribed(program, { main, names, constants: describe.constants });
   }
-  if (starts === undefined) {
-    return main === undefined
-      ? { kind: 'noMain' }
-      : { kind: 'compiled', definition: optimize(lower(checkProgram(program), main)) };
+  const { definition, unnamed, clashes } = lowerStarts(checkProgram(program), main, names);
+  return (
+    refusedStarts({ unnamed, clashes }) ?? { kind: 'compiled', definition: optimize(definition) }
+  );
+}
+
+/** Why a build's starts can't be listed: names naming none, then keys naming several. */
+function refusedStarts({
+  unnamed,
+  clashes,
+}: Pick<ReturnType<typeof lowerStarts>, 'unnamed' | 'clashes'>): Compilation | undefined {
+  if (unnamed.length > 0) {
+    return { kind: 'unstartable', names: unnamed };
   }
-  const { definition, unnamed } = lowerStarts(checkProgram(program), main, starts);
-  return unnamed.length === 0
-    ? { kind: 'compiled', definition: optimize(definition) }
-    : { kind: 'unstartable', names: unnamed };
+  return clashes.length > 0 ? { kind: 'clashingStarts', clashes } : undefined;
+}
+
+/**
+ * `text`, a host's name for a start (`ista build --start`), as lowering reads it: a key or a
+ * function's name, and the type arguments written after a name ending in `>`, parsed apart; or why
+ * they don't parse. A key ends in its parameters' `)`, so no key is read so.
+ */
+function writtenStartName(text: string): WrittenStartName | UnnamedStart {
+  const opened = text.indexOf('<');
+  if (!text.endsWith('>') || opened <= 0) {
+    return { text, name: text, typeArguments: undefined };
+  }
+  const { typeArguments, diagnostics } = parseTypeArgumentList(
+    createSourceText(text, text.slice(opened)),
+  );
+  return diagnostics.length > 0
+    ? { text, reasons: diagnostics.map(({ message }) => message) }
+    : { text, name: text.slice(0, opened), typeArguments };
 }
 
 /** `program` compiled from `roots` with its interface described (`compileProgram`). */
 function compiledDescribed(program: Program, roots: DescribedRoots): Compilation {
   const lowered = describeProgram(checkProgram(program), roots);
-  if (lowered.unnamed.length > 0) {
-    return { kind: 'unstartable', names: lowered.unnamed };
+  const refused = refusedStarts(lowered);
+  if (refused !== undefined) {
+    return refused;
   }
   if (lowered.unnamedConstants.length > 0) {
     return { kind: 'unconstant', names: lowered.unnamedConstants };

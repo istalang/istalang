@@ -53,12 +53,11 @@ export function explain(
     case 'packTypeArgument':
       context.report(packReport(request, reason));
       return;
-    case 'typeArgumentCount': {
-      const count = request.typeArguments?.length ?? 0;
-      const expected = count > reason.maximum ? reason.maximum : reason.minimum;
-      context.report(checkerDiagnostics.typeArgumentCount(site.span, name, expected, count));
+    case 'typeArgumentCount':
+      context.report(
+        typeArgumentCountReport(site.span, name, reason, request.typeArguments?.length ?? 0),
+      );
       return;
-    }
     case 'reference': {
       const at = request.arguments[reason.index]?.node.span ?? site.span;
       context.report(checkerDiagnostics.passing(at, name, reason.index + 1, reason.reference));
@@ -257,4 +256,15 @@ function severalMembersReport(
     found,
     several: true,
   });
+}
+
+/** That `name` takes `count` type arguments, outside the range `reason` gives, the bound passed named. */
+export function typeArgumentCountReport(
+  at: AnchoredSpan,
+  name: string,
+  reason: Extract<Inapplicability, { kind: 'typeArgumentCount' }>,
+  count: number,
+) {
+  const expected = count > reason.maximum ? reason.maximum : reason.minimum;
+  return checkerDiagnostics.typeArgumentCount(at, name, expected, count);
 }

@@ -33,8 +33,22 @@ import type { NameParts } from './instances/instance-keys.ts';
 /** An extern a host implements: a function, or a constant. */
 export type HostExternDeclaration = FunctionDeclaration | ExternConstantDeclaration;
 
-/** What a host may start (§17.3): a top-level function, or a constant holding a sendable lambda. */
-export type StartTarget = FunctionDeclaration | ConstantDeclaration;
+/**
+ * What a host may start (§17.3): an instance of a top-level or static function, every type
+ * parameter given an argument, or a constant holding a sendable lambda.
+ */
+export type StartTarget = InstanceEntry | ConstantDeclaration;
+
+/** The entry of a top-level function's instance. */
+export interface InstanceEntry {
+  readonly kind: 'instance';
+  readonly instance: FunctionInstance;
+}
+
+/** The declaration `target` stands for. */
+export function startDeclarationOf(target: StartTarget): FunctionDeclaration | ConstantDeclaration {
+  return target.kind === 'instance' ? target.instance.declaration : target;
+}
 
 /**
  * A function-table entry: a top-level function's instance, the entry of a native extern's
@@ -45,7 +59,7 @@ export type StartTarget = FunctionDeclaration | ConstantDeclaration;
  * parts (functions/fits/), or a closing entry.
  */
 export type LoweredEntry =
-  | { readonly kind: 'instance'; readonly instance: FunctionInstance }
+  | InstanceEntry
   | { readonly kind: 'externDefaults'; readonly instance: FunctionInstance }
   | { readonly kind: 'nested'; readonly nested: NestedInstance }
   | { readonly kind: 'hostNative'; readonly declaration: FunctionDeclaration }

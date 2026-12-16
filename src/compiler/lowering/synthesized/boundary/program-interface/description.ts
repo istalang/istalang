@@ -42,6 +42,7 @@ import type {
 import { writtenPart } from '../../../../syntax/expressions/literals/written-parts.ts';
 import { type AnchoredSpan, spanIn } from '../../../../syntax/tree/positions.ts';
 import type { Lowering } from '../../../context.ts';
+import { type StartTarget, startDeclarationOf } from '../../../tables/entries.ts';
 import { keyOf, keyType } from '../../../tables/keys/extern-keys.ts';
 import { namesDeclaration, qualifiedNameOf } from '../../../tables/keys/names.ts';
 import { type Startable, startableOf } from '../starts.ts';
@@ -79,7 +80,7 @@ export interface DescribedProblem {
 export interface ExportedConstants {
   readonly constants: readonly DescribedConstant[];
   /** The functions they name, each a start to list. */
-  readonly functions: readonly (FunctionDeclaration | ConstantDeclaration)[];
+  readonly functions: readonly StartTarget[];
   readonly problems: readonly DescribedProblem[];
   /** Those of the names naming none. */
   readonly unnamed: readonly string[];
@@ -221,8 +222,8 @@ function describedStart(
   startable: Startable,
   typed: Typed,
 ): Omit<InterfaceStart, 'reaches'> {
-  const { target } = startable;
-  const names = parameterNamesOf(lowering, target);
+  const declaration = startDeclarationOf(startable.target);
+  const names = parameterNamesOf(lowering, declaration);
   return {
     key: startable.key,
     mark: startable.mark ?? null,
@@ -232,7 +233,7 @@ function describedStart(
       ...typed(type, 'read'),
     })),
     result: typed(startable.outcome, 'write'),
-    location: declarationLocation(lowering, target),
+    location: declarationLocation(lowering, declaration),
   };
 }
 
@@ -322,10 +323,7 @@ function annotationsOf(
 }
 
 /** The start key of `target`; none for what no host may start. */
-function keyOfStart(
-  lowering: Lowering,
-  target: FunctionDeclaration | ConstantDeclaration,
-): string | undefined {
+function keyOfStart(lowering: Lowering, target: StartTarget): string | undefined {
   return startableOf(lowering, target)?.key;
 }
 
