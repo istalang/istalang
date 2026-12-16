@@ -25,11 +25,11 @@ import { checkProgram } from '../../../compiler/checker/check.ts';
 import { checkerDiagnostics } from '../../../compiler/checker/diagnostics/index.ts';
 import { importedNames } from '../../../compiler/syntax/declarations/module-directives.ts';
 import { callOfCallee } from '../../../compiler/syntax/expressions/calls/readings.ts';
-import type { SyntaxNode } from '../../../compiler/syntax/tree/index.ts';
 import type { Identifier } from '../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { ancestorsOf, nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
 import {
+  insideMisparsedItem,
   insideReportedError,
   nameSelectedByTypes,
 } from '../../language-service/language-service.test-kit.ts';
@@ -66,14 +66,14 @@ function namesToOffer(document: ProgramDocument): readonly Identifier[] {
   const selectedByTypes = new Set(nodes.flatMap((node) => nameSelectedByTypes(node) ?? []));
   const inError = insideReportedError({ program, module, tree });
   const importedAgain = new Set(namesImportedAgain(tree));
-  const misparsed = misparsedItems(tree);
+  const misparsed = insideMisparsedItem(tree);
   return [...scoped, ...members].filter(
     (name) =>
       !(
         inError(name) ||
         selectedByTypes.has(name) ||
         importedAgain.has(name) ||
-        misparsed(name) ||
+        misparsed(spanIn(tree, name.span)) ||
         isUnaskedBareVariant(document, name)
       ),
   );
@@ -90,23 +90,6 @@ function isUnaskedBareVariant({ module, tree }: ProgramDocument, name: Identifie
   }
   const value = callOfCallee(name, ancestorsOf(tree, name).slice(1)) ?? name;
   return checker.lookup.bodyHolding(module, value)?.expectedOf(value) === undefined;
-}
-
-/**
- * Whether a node lies in a top-level item the parser reported an error in: completion there offers
- * what the grammar admits, which a text it refused needn't write (`fn get Box.size`, a getter on a
- * static, offers no type before the `.`).
- */
-function misparsedItems(tree: ProgramDocument['tree']): (node: SyntaxNode) => boolean {
-  const spans = tree.root.items
-    .map((item) => spanIn(tree, item.span))
-    .filter((item) =>
-      tree.diagnostics.some(({ span }) => item.start <= span.start && span.end <= item.end),
-    );
-  return (node) => {
-    const { start, end } = spanIn(tree, node.span);
-    return spans.some((item) => item.start <= start && end <= item.end);
-  };
 }
 
 /**
