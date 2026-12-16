@@ -35,7 +35,7 @@ import {
 } from '../../types/type/answers.ts';
 import type { Type } from '../../types/type/index.ts';
 import { membersOf } from '../../types/type/index.ts';
-import { bindVariable, type Matching, tried, variableOf } from './matching.ts';
+import { bindToError, bindVariable, type Matching, tried, variableOf } from './matching.ts';
 
 /** Whether `subject` is exactly `pattern`, each variable binding its part (the banner). */
 export function relatesExactly(matching: Matching, pattern: Type, subject: Type): Answer {
@@ -45,6 +45,7 @@ export function relatesExactly(matching: Matching, pattern: Type, subject: Type)
 /** Whether `type` is exactly `pattern`, both written through no alias (the banner). */
 function exactly(matching: Matching, pattern: Type, type: Type): Answer {
   if (type.kind === 'error' || pattern.kind === 'error') {
+    bindToError(matching, [pattern]);
     return yesAnswer;
   }
   if (isKnown(pattern) && isKnown(type)) {
