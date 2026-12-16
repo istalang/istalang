@@ -268,12 +268,12 @@ function callsOf(written: Awaited<ReturnType<typeof built>>): Record<string, str
 }
 
 /** A start naming a function that calls an extern, which it never calls (proposal 28, §5). */
-const named = `import * as runtime from '/std/runtime'
+const named = `import keyOf from '/std/runtime'
 
 extern fn record(x: Int) -> Int
 
 ista fn submit(x: Int) -> Int: record(x)
-ista fn view() -> String?: runtime.keyOf(submit)
+ista fn view() -> String?: keyOf(submit)
 `;
 
 /** One start storing a function value in context state, another calling what it holds. */
@@ -301,10 +301,10 @@ ista fn clear(): handler->value = pure
 `;
 
 /** A start delegating a job that calls a host's extern, and one beside it delegating none. */
-const delegating = `import * as runtime from '/std/runtime'
+const delegating = `import delegate from '/std/runtime'
 
 extern live fn notify(x: Int) -> Int
 
-ista async fn queue() -> Int: await runtime.delegate(live async fn() -> Int: notify(1))
+ista async fn queue() -> Int: await delegate(live async fn() -> Int: notify(1))
 ista fn pure(x: Int) -> Int: x
 `;

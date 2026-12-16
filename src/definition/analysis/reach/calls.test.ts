@@ -25,7 +25,7 @@ function callsOf(source: string, ...starts: string[]): Record<string, string[]> 
 
 const record = '/pkg/main.record(Int)';
 
-const header = `import * as runtime from '/std/runtime'
+const header = `import keyOf from '/std/runtime'
 
 extern fn record(x: Int) -> Int
 `;
@@ -126,8 +126,8 @@ ista fn go() -> Int:
       `${header}
 fn one(x: Int) -> Int: record(x)
 fn two(x: Int) -> Int: x
-ista fn view() -> String?: runtime.keyOf(one)
-ista fn both() -> String?: runtime.keyOf(two) ?? runtime.keyOf(one)
+ista fn view() -> String?: keyOf(one)
+ista fn both() -> String?: keyOf(two) ?? keyOf(one)
 `,
       'view',
       'both',
