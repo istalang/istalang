@@ -107,7 +107,7 @@ function ownConvertedInto(found: Type, expected: Type, rules: Matching): Convers
   if (made !== undefined) {
     return { kind: 'async', to: made };
   }
-  const single = singleConversion(found, expected, rules.exact);
+  const single = rules.atTop ? singleConversion(found, expected, rules.exact) : undefined;
   if (single !== undefined) {
     return { kind: single };
   }
