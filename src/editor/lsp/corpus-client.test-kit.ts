@@ -134,7 +134,7 @@ const corpusWorkspace = new Workspace(projectProgramLoader(corpus.directory));
  */
 export const corpusProgram: Program = corpusWorkspace.program;
 
-/** Whether every corpus module was diagnosed in the workspace, which edits' checkers take over from. */
+/** Whether the workspace diagnosed every corpus module, which edits' checkers take over from. */
 let diagnosedWhole = false;
 
 /**
