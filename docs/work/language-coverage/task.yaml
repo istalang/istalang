@@ -73,3 +73,7 @@ phases:
     title: Tree upkeep
     needs: [p4c, p4d]
     worktree: own
+  - id: p7
+    title: Last debts
+    needs: [p4e, p6]
+    worktree: own

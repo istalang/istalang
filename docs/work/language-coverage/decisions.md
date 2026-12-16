@@ -88,3 +88,14 @@ tags: [decisions, autopilot]
 - **Decided:** `plan.md § P6` now states the decisions above: `assertOk`, inlined logs, and acceptance "no suite declares its own event log or `Result` unwrap". It also folds the 13 `<rule>-cases.ista` + suite pairs into single suites, the same disease as the Format-gap lines.
 - **Why:** QA examined the plan's original letter. Four ch17 whole programs keep an `unwrap` that defaults to `[]`, because they can't import `/std/testing`; a prelude `Result` method for them is a spec question for you.
 - **Shows in:** `plan.md § P6`.
+
+## New phase P7: the debts P4e left, plus cohesion
+- **Question:** P4e left three debts: the `unmetTrait` wording, hover's two deferral mechanisms, and sweep oracles that restate service rules. `npm run cohesion` also fails on the task branch (`testedFit` misplaced, `src/foundation/structures` crowded), and verify runs it. Who pays them?
+- **Decided:** a P7 fork pays all of them, in parallel with P5, since it touches checker, editor and foundation, not P5's harness.
+- **Why:** every debt is paid before the task is done, and verify must pass before the merge review.
+- **Alternatives:** the lead fixes them inline (protects nothing and grows the lead's context); fold them into P5 (mixes layers).
+- **Shows in:** `plan.md § P7`.
+
+## Qp6-1's debt (5 homes for unwrap-or-panic) becomes a todo proposal, not a task change
+- **Decided:** the debt waits for your answer to Qp6-1 (`!` on a `Result`). That is a language change outside this task's scope, so it goes to you as a todo item in the final report, and the debt line points there.
+- **Why:** a language feature is the human's call, and it isn't a test-coverage change.

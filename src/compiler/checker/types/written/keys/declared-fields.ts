@@ -54,7 +54,9 @@ export function declaredFieldOf(
       return declaredBy(declaredMembers(checker, owner));
     case 'Fields': {
       const type = checker.resolvedTypeOf(owner);
-      return declaredBy(type === undefined ? undefined : checker.fieldsOf(type));
+      // A mapped type's keys may be open, so its layout's fields can't be listed; its written
+      // fields can.
+      return declaredBy(type?.kind === 'mapped' ? type.named : type && checker.fieldsOf(type));
     }
     case 'TraitDeclaration': {
       if (node.kind !== 'FieldDeclaration' || !owner.members.includes(node)) {
