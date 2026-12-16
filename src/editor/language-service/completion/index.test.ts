@@ -388,4 +388,10 @@ describe('completion', () => {
     expect(names(time, 'const t: time.', 'fn‸')).toContain('fn');
     expect(names('fn f() -> I‸nt: 1')).toContain('Int');
   });
+
+  it("offers no name an unmarked async head's implicit mark parameter has, which no code spells (§9.2)", () => {
+    const offered = names('async fn pause(x: Int) -> Int:', '  const y: ‸Int = x', '  y');
+    expect(offered).toContain('Int');
+    expect(offered.filter((name) => name.includes("'"))).toEqual([]);
+  });
 });

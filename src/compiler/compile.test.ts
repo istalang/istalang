@@ -205,4 +205,13 @@ describe('compileProgram', () => {
     const unmarked = stdProgramOf({ main: 'async fn main() -> Int: 1' });
     expect(compileProgram(unmarked, idOf('main')).kind).toBe('noMain');
   });
+
+  it("words no message with an unmarked async head's implicit mark parameter, which no code spells (§9.2)", () => {
+    const program = stdProgramOf({
+      main: 'live fn liveOnly() -> Int: 1\nasync fn callsLive() -> Int: liveOnly()',
+    });
+    const messages = diagnosedAt(program, 'main').diagnostics.map(({ message }) => message);
+    expect(messages).not.toEqual([]);
+    expect(messages.filter((message) => message.includes("K'"))).toEqual([]);
+  });
 });
