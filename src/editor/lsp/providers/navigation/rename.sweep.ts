@@ -5,8 +5,7 @@
  * Every rename re-diagnoses the whole corpus, a tenth of a second or more, so the work is split
  * into tests: one per name of the programs of computed types, every one renamed, and a sampled
  * property's runs `runsPerTest` a test, long-limit work (test/timeouts.ts). The tests are
- * dealt round slices, one per `rename-<n>.sweep.test.ts` beside this module (test/slices.ts), each
- * with a server of its own.
+ * dealt round the editor sweeps' slices (editor-corpus.sweep.ts).
  */
 
 import fc from 'fast-check';
@@ -16,7 +15,6 @@ import {
   RenameRequest,
   type WorkspaceEdit,
 } from 'vscode-languageserver/node';
-import { sliceOf } from '../../../../../test/slices.ts';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { checkProgram } from '../../../../compiler/checker/check.ts';
 import { diagnoseModule } from '../../../../compiler/compile.ts';
@@ -38,10 +36,10 @@ import {
 import { namesDenoting } from '../../../language-service/navigation/references.ts';
 import { renamingAt } from '../../../language-service/navigation/rename.ts';
 import {
+  type CorpusSweep,
   corpus,
   corpusDocumentsOf,
   corpusProgram,
-  sharedCorpusClient,
 } from '../../corpus-client.test-kit.ts';
 import { rangeOf } from '../../locations.ts';
 import { projectProgramLoader } from '../../project-loader.ts';
@@ -251,11 +249,8 @@ const computedNames = renamable.flatMap((declaring) =>
     : [],
 );
 
-/** Registers the renames of the slice `file` (its `import.meta.url`), against a server of its own. */
-export function renameSlice(file: string): void {
-  const slice = sliceOf(file);
-  const client = sharedCorpusClient();
-
+/** Registers the renames `slice` runs. */
+export const renameSweep: CorpusSweep = (slice, client) => {
   describe('renaming across the corpus', () => {
     for (const { name, names } of slice.of(sampledTests)) {
       it(name, { timeout: longTestTimeout }, async () => {
@@ -277,4 +272,4 @@ export function renameSlice(file: string): void {
       },
     );
   });
-}
+};

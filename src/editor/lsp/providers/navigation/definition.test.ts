@@ -1,6 +1,6 @@
 /**
  * Going to a definition for a client taking links: each spans the whole declaration, which an
- * editor previews, and lands on its name. Where every name leads is definition.sweep.test.ts's.
+ * editor previews, and lands on its name. Where every name leads is definition.sweep.ts's.
  */
 
 import { join } from 'node:path';

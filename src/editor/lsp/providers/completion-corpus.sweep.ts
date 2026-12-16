@@ -16,13 +16,11 @@
  * not (patterns/pattern.test.ts), an import already listed (imports/import.test.ts), a bare variant
  * nothing asks for (completion-scenarios-et.test.ts, ET-11).
  *
- * It runs in slices, one per `completion-corpus-<n>.sweep.test.ts` beside this module
- * (test/slices.ts), each with a server of its own. The names are dealt round the slices, not the
- * documents, so a module with many names (the prelude) spreads over every slice.
+ * Its names are dealt round the editor sweeps' slices (editor-corpus.sweep.ts), not its documents,
+ * so a module with many names (the prelude) spreads over every slice.
  */
 
 import { describe, expect, it } from 'vitest';
-import { sliceOf } from '../../../../test/slices.ts';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
 import { isLookedUp, resolvedNames } from '../../../compiler/binder/bind.test-kit.ts';
 import { checkProgram } from '../../../compiler/checker/check.ts';
@@ -39,10 +37,10 @@ import {
   nameSelectedByTypes,
 } from '../../language-service/language-service.test-kit.ts';
 import {
+  type CorpusSweep,
   programDocuments as documents,
   type ProgramDocument,
   corpusProgram as program,
-  sharedCorpusClient,
 } from '../corpus-client.test-kit.ts';
 import { rangeOf } from '../locations.ts';
 
@@ -124,10 +122,9 @@ const names = documents.flatMap((document) =>
   namesToOffer(document).map((name) => ({ document, name })),
 );
 
-/** Registers the names of the slice `file` (its `import.meta.url`), against a server of its own. */
-export function completionCorpusSlice(file: string): void {
-  const client = sharedCorpusClient();
-  const dealt = sliceOf(file).of(names);
+/** Registers the names `slice` runs. */
+export const completionSweep: CorpusSweep = (slice, client) => {
+  const dealt = slice.of(names);
   const byDocument = documents.flatMap((document) => {
     const own = dealt.filter((each) => each.document === document).map(({ name }) => name);
     return own.length === 0
@@ -152,4 +149,4 @@ export function completionCorpusSlice(file: string): void {
       longTestTimeout,
     );
   });
-}
+};
