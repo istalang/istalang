@@ -1,0 +1,16 @@
+#@ outcome: "local 3"
+# A local `async fn` lambda takes the kind of the code around it (§6.4), and is no mark-generic
+# declaration (§9.2): inside live code it calls live code, beside an unmarked async declaration, which
+# takes the calling code's kind, in the same body.
+
+import * as time from '/std/time'
+
+live fn liveValue() -> Int: 2
+
+async fn pause(x: Int) -> Int:
+  await time.delay(1ms)
+  x
+
+live async fn main() -> String:
+  const local = async fn() -> Int: await pause(liveValue())
+  `local ${await local() + 1}`

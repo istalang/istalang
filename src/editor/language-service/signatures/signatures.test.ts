@@ -71,3 +71,15 @@ it('prints each type parameter as its binder writes it, with its condition (prop
     'fn f<T: Cmp, S, U exactly S, V in "a" | "b" = "a", W: { x: Int }>(t: T, u: U, v: V, w: W) -> T',
   );
 });
+
+it('prints an unmarked async head as written, its implicit mark left out (§9.2)', () => {
+  const { program } = mainProgram('async fn pause(x: Int) -> Int: x');
+  const checker = checkProgram(program);
+  const declaration = [...program.modules.values()]
+    .filter(({ isStd }) => isStd !== true)
+    .flatMap(({ tree }) => nodesUnder(tree, tree.root))
+    .find((node): node is FunctionDeclaration => node.kind === 'FunctionDeclaration');
+  expect(declaration && signatureOf(checker, declaration).label).toBe(
+    'async fn pause(x: Int) -> Int',
+  );
+});

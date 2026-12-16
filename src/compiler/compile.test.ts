@@ -17,6 +17,7 @@ import { codesIn, reportedIn } from '../foundation/diagnostics/diagnostic.test-k
 import { stdlibLoader, stdRoles } from '../stdlib/stdlib-loader.ts';
 import { stdProgramOf } from './binder/bind.test-kit.ts';
 import { binderDiagnostics } from './binder/diagnostics.ts';
+import { diagnosedMain } from './checker/check.test-kit.ts';
 import { checkerDiagnostics } from './checker/diagnostics/index.ts';
 import { diagnosedAt } from './compile.test-kit.ts';
 import { compileProgram, diagnose, diagnoseModule, type ModuleDiagnostics } from './compile.ts';
@@ -199,5 +200,19 @@ describe('compileProgram', () => {
 
   it('refuses to build a program with no main whole, as a run of it needs one', () => {
     expect(compileProgram(noMain, idOf('main')).kind).toBe('noMain');
+  });
+
+  it("takes no unmarked 'async fn main()' for main: it is generic over its mark (§9.2)", () => {
+    const unmarked = stdProgramOf({ main: 'async fn main() -> Int: 1' });
+    expect(compileProgram(unmarked, idOf('main')).kind).toBe('noMain');
+  });
+
+  it("names an unmarked async head's implicit mark as its code's, `async` (§9.2)", () => {
+    const { diagnostics } = diagnosedMain([
+      'live fn liveOnly() -> Int: 1',
+      'async fn callsLive() -> Int: liveOnly()',
+    ]);
+    const messages = diagnostics.map(({ message }) => message);
+    expect(messages).toEqual(["async code calls nothing live: 'liveOnly' is live (§9.1)."]);
   });
 });

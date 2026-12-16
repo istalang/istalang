@@ -1,14 +1,13 @@
 # Unmarked is simple (§9.1): an unmarked function is simple whatever its signature or body, so a
-# timer, of a kind, is refused in it, and so is a wait on a future of a kind. An unmarked `async fn`,
-# whose future would have no kind, is an error, and so is an unmarked `async fn` type; a written
-# `Future<T>` names no kind. Only a lambda infers its mark: a local function is of its written one.
+# timer, of a kind, is refused in it, and so is a wait on a future of a kind. An unmarked `async fn`
+# type, whose future would have no kind, is an error (an unmarked async head is generic over its
+# mark, §9.2); a written `Future<T>` names no kind. Only a lambda infers its mark: a local function
+# is of its written one.
 
 import * as time from '/std/time'
 
 extern live struct Socket
 
-async fn two(x: Int) -> Int: x * 2
-#~^ 5612 `two`
 fn runsUnkinded(f: async fn() -> Int): ()
 #~^ 5612 `async fn() -> Int`
 type Later = async fn() -> Int
