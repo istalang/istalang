@@ -162,13 +162,13 @@ describe('what a whole build finds of a constant, and only a whole build', () =>
   const held = `${runtimeImport}
 fn w<T>(t: T) -> T: t
 enum Choice { Fn(f: fn(Int) -> Int), Nothing }
-struct Holder:
+struct Wiring:
   list: Array<fn(Int) -> Int>
   byName: Map<String, fn(Bool) -> Bool>
   maybe: (fn(String) -> String)?
   pair: (Int, fn(Float) -> Float)
   choice: Choice
-const holder = Holder{list: [w<Int>], byName: ["k": w<Bool>], maybe: w<String>, pair: (1, w<Float>), choice: Choice.Fn(w<Int>)}
+const wiring = Wiring{list: [w<Int>], byName: ["k": w<Bool>], maybe: w<String>, pair: (1, w<Float>), choice: Choice.Fn(w<Int>)}
 fn mk<T>() -> fn() -> String?: fn() -> String?: runtime.keyOf(w<T>)
 fn byDefault<T>(key: String? = runtime.keyOf(w<T>)) -> String?: key
 live async fn main() -> Array<String?>: [mk<Int>()(), byDefault<Bool>()]
@@ -177,9 +177,7 @@ live async fn main() -> Array<String?>: [mk<Int>()(), byDefault<Bool>()]
 
   it('finds a function in an array, a map, an optional, a tuple and a variant', async () => {
     const keys = await startKeys({ 'main.ista': held });
-    expect(keys).toEqual(
-      expect.arrayContaining(['Bool', 'Float', 'Int', 'String'].map(instance)),
-    );
+    expect(keys).toEqual(expect.arrayContaining(['Bool', 'Float', 'Int', 'String'].map(instance)));
   });
 
   it("adds a constant's functions to no build that names its starts", async () => {
@@ -197,8 +195,13 @@ live async fn main() -> Array<String?>: [mk<Int>()(), byDefault<Bool>()]
     ]);
   });
 
-  it('runs each instance of a live async function over a trait, held by one constant', async () => {
-    const source = `import * as json, Encodable from '/std/json'
+  it.each([
+    ['named by the constant', { constants: ['both'] }],
+    ['in a whole build', {}],
+  ])(
+    'runs each instance of a live async function over a trait, held by one constant, %s',
+    async (_, build) => {
+      const source = `import * as json, Encodable from '/std/json'
 struct A { a: Int }
 struct B { b: Int }
 trait Loads:
@@ -210,10 +213,9 @@ struct Pages { x: live async fn(Int) -> json.Json, y: live async fn(Int) -> json
 const both = Pages{x: page<A>, y: page<B>}
 live async fn main() -> Int: 1
 `;
-    const key = (letter: string) => `/pkg/main.page</pkg/main.${letter}>(Int)`;
-    for (const build of [{ constants: ['both'] }, {}]) {
+      const key = (letter: string) => `/pkg/main.page</pkg/main.${letter}>(Int)`;
       expect(await startedGives(source, build, key('A'), [3n])).toEqual({ a: 3n });
       expect(await startedGives(source, build, key('B'), [4n])).toEqual({ b: 4n });
-    }
-  });
+    },
+  );
 });
