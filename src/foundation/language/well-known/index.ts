@@ -34,12 +34,6 @@ export const languageModules = {
 /** A role, which is also the name of the std module that plays it. */
 export type LanguageModule = keyof typeof languageModules;
 
-/**
- * The std module of runtimes, contexts and jobs (§14, §17.1), which the toolchain knows by name but
- * a program has only where it imports it, so it plays no role.
- */
-export const runtimeModule = 'runtime';
-
 /** A declaration of a language module the toolchain treats specially, by the role of its module. */
 export interface WellKnownDeclaration {
   readonly role: LanguageModule;

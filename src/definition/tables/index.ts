@@ -16,7 +16,7 @@
 
 import { z } from 'zod';
 import { offset } from '../operands.ts';
-import { functionId, namedFunctionId } from '../table-ids.ts';
+import { functionId } from '../table-ids.ts';
 import { value } from '../values/on-disk.ts';
 import { dictionary } from './dictionaries.ts';
 import { functionDefinition } from './functions.ts';
@@ -33,8 +33,9 @@ export const sourceModule = z.strictObject({
 /**
  * A function a host may start: the entry calling it with its arguments decoded from `Json`, which
  * gives what it gives, an async one's future unawaited; the entry encoding its outcome as `Json`,
- * which a runtime calls as the outcome settles, with no wait between; its target, the entry a
- * function value of it runs, by whose body `runtime.keyOf` finds the start (runtime/run/start-keys.ts);
+ * which a runtime calls as the outcome settles, with no wait between; its target, the instance a
+ * function value of it runs, by which `runtime.keyOf` finds the start (runtime/run/start-keys.ts), a
+ * shared entry's instance by its dictionary, so instances whose code folded stay apart;
  * and where it runs (§17.3): live or simple code as a `run` of its own, ista code called into a
  * `context`. Stored, not derived: a plain `ista fn`'s entry is simple code, as an unmarked one's is.
  */
@@ -42,7 +43,7 @@ export const start = z.strictObject({
   key: z.string(),
   function: functionId,
   encode: instanceReference,
-  target: namedFunctionId,
+  target: instanceReference,
   runs: z.enum(['run', 'context']),
 });
 
@@ -50,8 +51,7 @@ const program = z.strictObject({
   kind: z.literal('program'),
   /** The key of the start a host starts naming none: `main`'s, when the program has one. */
   main: z.string().optional(),
-  /** What `_jobServer` gives live code's loops as a function value, which naming it doesn't run. */
-  jobServer: namedFunctionId.optional(),
+  jobServer: functionId.optional(),
 });
 
 const tests = z.strictObject({
@@ -61,7 +61,7 @@ const tests = z.strictObject({
   suites: z.array(z.strictObject({ title: z.string(), function: functionId })),
 });
 
-export const purpose = z.discriminatedUnion('kind', [program, tests]);
+const purpose = z.discriminatedUnion('kind', [program, tests]);
 
 export type Purpose = z.output<typeof purpose>;
 

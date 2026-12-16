@@ -51,6 +51,7 @@ import { noneOf } from '../values/optionals.ts';
 import { structValue, tupleOf } from '../values/struct-values.ts';
 import { variantAt } from '../values/variant-values.ts';
 import { storeFields } from './field-loops/comprehensions.ts';
+import { listKeyOfStart } from './key-of-starts.ts';
 import { passedArguments, rootKindOf, writePlace } from './places/index.ts';
 import { globalRead, partRead } from './places/parts.ts';
 import { awaited, caseResolverOf } from './waits/index.ts';
@@ -362,6 +363,7 @@ function called(writer: FlowWriter, operation: OperationOf<'call'>): void {
   const { context } = writer;
   const { span } = site;
   const closed = context.closed(call);
+  listKeyOfStart(writer, { closed, given });
   const passed = passedArguments(writer, given);
   // A case hands its resolver to what it waits on, which keeps it if it is to decide the wait.
   const done =

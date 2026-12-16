@@ -190,11 +190,11 @@ describe('compileProgram', () => {
     const runs =
       built.kind === 'compiled' ? built.definition.starts.map((s) => [s.key, s.runs]) : [];
     expect(runs).toEqual([
-      ['/pkg/main.deliver(Int)', 'context'],
-      ['/pkg/main.next()', 'context'],
-      ['/pkg/main.later(Int)', 'context'],
-      ['/pkg/main.fetch(Int)', 'run'],
       ['/pkg/main.add(Int, Int)', 'run'],
+      ['/pkg/main.deliver(Int)', 'context'],
+      ['/pkg/main.fetch(Int)', 'run'],
+      ['/pkg/main.later(Int)', 'context'],
+      ['/pkg/main.next()', 'context'],
     ]);
   });
 
