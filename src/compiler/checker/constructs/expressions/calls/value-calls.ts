@@ -147,12 +147,12 @@ export class ValueCalls implements ValueCallRecord {
   }
 }
 
-/** A call of `callee`, whose type, if already checked, is `calleeType`. */
+/** A call of `callee`, a function value whose type, read before the arguments, is `calleeType`. */
 export function checkValueCall(
   context: BodyContext,
   call: WrittenCall,
   callee: Expression,
-  calleeType: Type = context.expression(callee),
+  calleeType: Type,
 ): Type {
   const stopped = stoppedOperation(context, call.node, [{ node: callee, type: calleeType }]);
   if (stopped !== undefined) {

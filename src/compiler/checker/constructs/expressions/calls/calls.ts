@@ -37,7 +37,7 @@
 import { staticName } from '../../../../../foundation/language/names/static-names.ts';
 import { conversionFunction } from '../../../../../foundation/language/well-known/implicit-calls.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import type { Entity } from '../../../../binder/entities/index.ts';
+import { isOptionallyChained } from '../../../../syntax/expressions/access/chains.ts';
 import type { MemberAccess } from '../../../../syntax/expressions/access/index.ts';
 import { misplacedArgument } from '../../../../syntax/expressions/calls/arguments.ts';
 import type { Call } from '../../../../syntax/expressions/calls/index.ts';
@@ -69,7 +69,7 @@ import { keyMissed, missedStatic, readsNothing, recordFieldRead } from '../acces
 import { stoppedOperation } from '../stopped-operations.ts';
 import { checkVariantCall } from '../structs/variants.ts';
 import { writtenArgument } from './call-arguments.ts';
-import { type CalledValue, calledValue } from './callee-reads.ts';
+import { type CalleeRead, calleeRead, type MemberRead, type NamedEntity } from './callee-reads.ts';
 import { methodsFor } from './method-receivers.ts';
 import { checkValueCall, valueParameterTypes } from './value-calls.ts';
 
@@ -79,9 +79,9 @@ import { checkValueCall, valueParameterTypes } from './value-calls.ts';
  * scope of its own, once what it is called on is read.
  */
 export function checkCall(context: BodyContext, node: Call, expected: Type | undefined): Type {
-  const value = calledValue(context, node);
-  const check = () => checkCallMade(context, node, expected, value);
-  return context.chains.continues(node) ? context.scopes.isolated(check) : check();
+  const read = calleeRead(context, node);
+  const check = () => checkCallMade(context, node, expected, read);
+  return isOptionallyChained(node) ? context.scopes.isolated(check) : check();
 }
 
 /**
@@ -92,11 +92,12 @@ function checkCallMade(
   context: BodyContext,
   node: Call,
   expected: Type | undefined,
-  value: CalledValue | undefined,
+  read: CalleeRead,
 ): Type {
   const misplaced = misplacedArgument(node.arguments);
   const typeArguments = callTypeArguments(node)?.map((argument) => context.resolveType(argument));
-  const known = valueParameterTypes(value?.type, node, typeArguments);
+  const calleeType = read.kind === 'named' ? undefined : read.type;
+  const known = valueParameterTypes(calleeType, node, typeArguments);
   const written = writtenArgumentsOf(node).map((argument, index): WrittenArgument => {
     if (argument === misplaced) {
       return { ...writtenArgument(context, argument, undefined), type: errorType };
@@ -104,43 +105,45 @@ function checkCallMade(
     return writtenArgument(context, argument, known[index]);
   });
   const call: WrittenCall = { node, expected, typeArguments, written };
-  const type = calledBy(context, call, value);
+  const type = calledBy(context, call, read);
   if (type.kind === 'error') {
     context.scopes.abandon(call.written.map((argument) => argument.type));
   }
   return type;
 }
 
-/** What `call` calls, by what its callee is, given what was read of its value. */
-function calledBy(context: BodyContext, call: WrittenCall, value: CalledValue | undefined): Type {
-  const { node } = call;
-  const callee = calledName(node);
-  if (node.isOptional) {
-    return checkValueCall(context, call, callee, value?.type ?? errorType);
-  }
-  if (value !== undefined && value.member === undefined) {
-    return checkValueCall(context, call, callee, value.type ?? errorType);
-  }
-  switch (callee.kind) {
-    case 'Identifier':
-      return callEntity(context, call, callee, context.entityOf(callee));
-    case 'MemberAccess': {
-      const nothing = readsNothing(context, call.node, callee);
-      if (nothing !== undefined) {
-        return nothing;
-      }
-      const owner = accessOwner(context, callee);
-      const entity = context.entityOf(callee.member);
-      if (entity !== undefined) {
-        return callEntity(context, call, callee, entity);
-      }
-      return owner === undefined
-        ? callMethod(context, call, callee, value)
-        : callStatic(context, call, owner, callee.member.text);
-    }
+/** What `call` calls, by what was read of its callee. */
+function calledBy(context: BodyContext, call: WrittenCall, read: CalleeRead): Type {
+  switch (read.kind) {
+    case 'value':
+      return checkValueCall(context, call, calledName(call.node), read.type);
+    case 'member':
+      return callMethod(context, call, read);
     default:
-      return checkValueCall(context, call, callee);
+      return callNamed(context, call, read.callee, read.entity);
   }
+}
+
+/** A function named: plain, through a namespace, a type's static function or a variant. */
+function callNamed(
+  context: BodyContext,
+  call: WrittenCall,
+  callee: Identifier | MemberAccess,
+  entity: NamedEntity | undefined,
+): Type {
+  if (callee.kind === 'Identifier') {
+    return callEntity(context, call, callee, entity);
+  }
+  const nothing = readsNothing(context, call.node, callee);
+  if (nothing !== undefined) {
+    return nothing;
+  }
+  if (entity !== undefined) {
+    return callEntity(context, call, callee, entity);
+  }
+  const owner =
+    accessOwner(context, callee) ?? unreachable('A member call named reads a type or a namespace.');
+  return callStatic(context, call, owner, callee.member.text);
 }
 
 /**
@@ -149,20 +152,10 @@ function calledBy(context: BodyContext, call: WrittenCall, value: CalledValue | 
  * of that name gives a function value to call instead (§6.4), read before the arguments
  * (`calledValue`); either beside a method of that name is ambiguous.
  */
-function callMethod(
-  context: BodyContext,
-  call: WrittenCall,
-  callee: MemberAccess,
-  read: CalledValue | undefined,
-): Type {
+function callMethod(context: BodyContext, call: WrittenCall, read: MemberRead): Type {
   const { checker } = context;
+  const { access: callee, receiver: lookedUp, argument, members, clash } = read;
   const receiver = callee.target;
-  const {
-    receiver: lookedUp,
-    argument,
-    members,
-    clash,
-  } = read?.member ?? unreachable('A method call reads its member before its arguments.');
   const receiverType = lookedUp.type;
   const stopped = stoppedOperation(context, call.node, [{ node: receiver, type: receiverType }]);
   if (stopped !== undefined) {
@@ -176,7 +169,7 @@ function callMethod(
     if (members.field !== undefined) {
       recordFieldRead(context, callee, members.field);
     }
-    const value = read?.type ?? errorType;
+    const value = read.type ?? errorType;
     context.recordType(callee, value);
     return checkValueCall(context, call, callee, value);
   }
@@ -215,7 +208,7 @@ function callEntity(
   context: BodyContext,
   call: WrittenCall,
   callee: Identifier | MemberAccess,
-  entity: Entity | undefined,
+  entity: NamedEntity | undefined,
 ): Type {
   const name = callee.kind === 'Identifier' ? callee.text : callee.member.text;
   switch (entity?.kind) {
@@ -230,8 +223,6 @@ function callEntity(
     }
     case undefined:
       return errorType;
-    case 'variable':
-      return checkValueCall(context, call, callee);
     case 'variant':
     case 'variants':
       return checkVariantCall(context, call, callee, entity);

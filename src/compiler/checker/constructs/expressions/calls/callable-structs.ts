@@ -3,8 +3,10 @@
  * Shared structs have identity, while value structs expose their fields through the row model.
  * The overload resolver owns the same call facts and conversions as for an explicit operator.
  */
+
 import { operatorFunctions } from '../../../../../foundation/language/well-known/implicit-calls.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import { isOptionallyChained } from '../../../../syntax/expressions/access/chains.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
@@ -48,7 +50,7 @@ export function callStruct(
   if (!candidates.some(({ declaration }) => declaredFor(context, declaration, type))) {
     return undefined;
   }
-  const through = context.chains.continues(call.node) ? call.node : callee;
+  const through = isOptionallyChained(call.node) ? call.node : callee;
   const callable = callableThrough(context.checker, through, candidates);
   if (callable.length === 0) {
     context.report(checkerDiagnostics.receiverNotPlace(callee.span, name));

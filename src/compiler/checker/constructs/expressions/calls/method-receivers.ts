@@ -7,6 +7,7 @@
  * receiver is no place for.
  */
 
+import { isOptionallyChained } from '../../../../syntax/expressions/access/chains.ts';
 import type { MemberAccess } from '../../../../syntax/expressions/access/index.ts';
 import type { Call } from '../../../../syntax/expressions/calls/index.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
@@ -53,7 +54,7 @@ export function readReceiver(
     const argument = receiverArgument(context, access.target, type);
     return { receiver: { type, numeric: argument.numeric }, argument };
   };
-  const continues = context.chains.continues(link);
+  const continues = isOptionallyChained(link);
   if (!continues && joinsItsCall(access.target)) {
     const type = context.expression(access.target);
     return { ...asGiven(type), members: named({ type }) };

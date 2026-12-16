@@ -7,10 +7,12 @@
  */
 
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
+import type { Entity } from '../../../../binder/entities/index.ts';
+import type { VariableEntity } from '../../../../binder/entities/variables.ts';
 import type { MemberAccess } from '../../../../syntax/expressions/access/index.ts';
 import type { Call } from '../../../../syntax/expressions/calls/index.ts';
 import { calledName } from '../../../../syntax/expressions/calls/readings.ts';
-import { isMissingName } from '../../../../syntax/tree/node.ts';
+import { type Identifier, isMissingName } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import type { WrittenArgument } from '../../../resolution/calls/resolve/index.ts';
@@ -25,85 +27,82 @@ import { readsThroughNamespace } from '../access/member-access.ts';
 import { stops } from '../stopped-operations.ts';
 import { joinsItsCall, readReceiver } from './method-receivers.ts';
 
-function calleeRead(context: BodyContext, node: Call): CalleeRead {
+/**
+ * What `node` reads before its arguments, by its callee, read once here for the call: a function
+ * value's type (a variable, plain or through a namespace, an expression other than a name, an
+ * optional call's target, §6.4); for `x.f(…)` the receiver, what `f` means on it and the type of
+ * the value its field holds or its getter gives, the getter read now as a field is (§5.2), unless
+ * the receiver stops the call or `f` means two things, which the call reports; or nothing, for a
+ * function named: a missing name, a namespace's member, a type's static function, a function or a
+ * variant.
+ */
+export function calleeRead(context: BodyContext, node: Call): CalleeRead {
   if (node.isOptional) {
-    return { kind: 'value' };
+    return { kind: 'value', type: context.chains.target(context, node) };
   }
   const callee = calledName(node);
   switch (callee.kind) {
     case 'Identifier':
-      return { kind: context.entityOf(callee)?.kind === 'variable' ? 'value' : 'named' };
-    case 'MemberAccess':
-      return isMissingName(callee.member) ||
+      return namedRead(context, callee, context.entityOf(callee));
+    case 'MemberAccess': {
+      const entity = context.entityOf(callee.member);
+      return entity !== undefined ||
+        isMissingName(callee.member) ||
         readsThroughNamespace(context, callee) ||
-        context.entityOf(callee.member) !== undefined ||
         accessOwner(context, callee) !== undefined
-        ? { kind: 'named' }
-        : { kind: 'member', access: callee };
-    default:
-      return { kind: 'value' };
-  }
-}
-
-/**
- * What a call reads before its arguments, by its callee: a function value (a variable, an
- * expression other than a name, an optional call's target, §6.4), a member of a receiver, read
- * first (§6.2), or nothing, for a function named: a missing name, a namespace's member, a type's
- * static function, a function or a variant.
- */
-type CalleeRead =
-  | { readonly kind: 'value' }
-  | { readonly kind: 'member'; readonly access: MemberAccess }
-  | { readonly kind: 'named' };
-
-/**
- * What a call calls, when its type is known before its arguments (`calleeRead`): a function
- * value's type, or for `x.f(…)` the receiver's, read once here for the call, with what `f` means
- * on it and the type of the value its field holds or its getter gives, the getter read now as a
- * field is (§5.2), unless the receiver stops the call or `f` means two things, which the call
- * reports.
- */
-export function calledValue(context: BodyContext, node: Call): CalledValue | undefined {
-  const read = calleeRead(context, node);
-  const callee = calledName(node);
-  switch (read.kind) {
-    case 'named':
-      return undefined;
-    case 'member': {
-      const { access } = read;
-      const { receiver, argument, members } = readReceiver(context, node, access);
-      const clash = callClash(access.member, receiver.type, members);
-      const reading = { link: node, access, receiver: receiver.type, expected: undefined };
-      const reads = stops(receiver.type) || clash !== undefined ? undefined : valuedMember(members);
-      return {
-        type: calledMemberType(context, reading, members, reads),
-        member: { receiver, argument, members, clash },
-      };
+        ? namedRead(context, callee, entity)
+        : memberRead(context, node, callee);
     }
     default:
-      if (node.isOptional) {
-        return { type: context.chains.target(context, node) };
-      }
       return {
-        type:
-          callee.kind === 'Identifier' || joinsItsCall(callee)
-            ? context.expression(callee)
-            : context.settled(callee),
+        kind: 'value',
+        type: joinsItsCall(callee) ? context.expression(callee) : context.settled(callee),
       };
   }
 }
 
-/**
- * The type of what a call calls, when it is known before its arguments, and for `x.f(…)` what was
- * read then of its member.
- */
-export interface CalledValue {
-  readonly type: Type | undefined;
-  readonly member?: MemberRead;
+/** What a call reads first of `callee`, a name bound to `entity`: a variable's value, else nothing. */
+function namedRead(
+  context: BodyContext,
+  callee: Identifier | MemberAccess,
+  entity: Entity | undefined,
+): CalleeRead {
+  return entity?.kind === 'variable'
+    ? { kind: 'value', type: context.expression(callee) }
+    : { kind: 'named', callee, entity };
 }
 
-/** What `x.f(…)` reads before its arguments: the receiver's type, what `f` means on it, and why two. */
-interface MemberRead {
+function memberRead(context: BodyContext, node: Call, access: MemberAccess): CalleeRead {
+  const { receiver, argument, members } = readReceiver(context, node, access);
+  const clash = callClash(access.member, receiver.type, members);
+  const reading = { link: node, access, receiver: receiver.type, expected: undefined };
+  const reads = stops(receiver.type) || clash !== undefined ? undefined : valuedMember(members);
+  return {
+    kind: 'member',
+    access,
+    type: calledMemberType(context, reading, members, reads),
+    receiver,
+    argument,
+    members,
+    clash,
+  };
+}
+
+/** What a call reads before its arguments, by its callee (`calleeRead`). */
+export type CalleeRead = ValueRead | MemberRead | NamedRead;
+
+/** A function value, whose type is read before the arguments. */
+interface ValueRead {
+  readonly kind: 'value';
+  readonly type: Type;
+}
+
+/** What `x.f(…)` reads before its arguments: the receiver, what `f` means on it, and why two. */
+export interface MemberRead {
+  readonly kind: 'member';
+  readonly access: MemberAccess;
+  /** The type of the value `f` gives where it is a field, a getter or a keyed index. */
+  readonly type: Type | undefined;
   /** What the receiver is looked up as (method-receivers.ts `readReceiver`). */
   readonly receiver: LookedUpReceiver;
   /** The receiver as the call's argument (method-receivers.ts `readReceiver`). */
@@ -111,6 +110,16 @@ interface MemberRead {
   readonly members: NamedMembers;
   readonly clash: Diagnostic<AnchoredSpan> | undefined;
 }
+
+/** A function named, read by its arguments: `entity` is never a variable, read as a value. */
+interface NamedRead {
+  readonly kind: 'named';
+  readonly callee: Identifier | MemberAccess;
+  readonly entity: NamedEntity | undefined;
+}
+
+/** What a function named binds to: anything but a variable, whose value is read first. */
+export type NamedEntity = Exclude<Entity, VariableEntity>;
 
 /**
  * The type of what `x.f(…)` calls where `f` gives a value (`reads`): its field's, or what its getter
