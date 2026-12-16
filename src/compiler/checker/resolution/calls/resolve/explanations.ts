@@ -158,7 +158,7 @@ function bindingReport(request: ExplainedCall, reason: BindingFailure): Diagnost
     case 'takesNoTrailing': {
       const at = isCalling(site) ? calledName(site).span : site.span;
       return endsInShortForm(site)
-        ? checkerDiagnostics.missingComma(at, name)
+        ? checkerDiagnostics.missingComma(at)
         : checkerDiagnostics.takesNoTrailing(at, name);
     }
     default: {

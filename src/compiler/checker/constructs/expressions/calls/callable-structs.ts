@@ -4,6 +4,7 @@
  * The overload resolver owns the same call facts and conversions as for an explicit operator.
  */
 import { operatorFunctions } from '../../../../../foundation/language/well-known/implicit-calls.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
@@ -44,7 +45,7 @@ export function callStruct(
     name,
     given.map((argument) => argument.type),
   );
-  if (candidates.length === 0) {
+  if (!candidates.some(({ declaration }) => declaredFor(context, declaration, type))) {
     return undefined;
   }
   const through = context.chains.continues(call.node) ? call.node : callee;
@@ -64,4 +65,23 @@ export function callStruct(
     typeArguments: call.typeArguments,
     expected: call.expected,
   });
+}
+
+/**
+ * Whether `declaration`, an `op_call`, is declared for a value of `type`: its `self` names a struct
+ * `type` is laid out as, or is generic. A struct none is declared for is no callable value, even
+ * where another struct's `op_call` is visible: its call reads as calling no function (§6.2), a
+ * short form after it as an item missing its comma (§6.5). One fitting no instantiation of its own
+ * struct's is resolution's to explain.
+ */
+function declaredFor(context: BodyContext, declaration: FunctionDeclaration, type: Type): boolean {
+  const self = context.checker.parametersOf(declaration)[0]?.type;
+  if (self?.kind !== 'nominal') {
+    return true;
+  }
+  return askLaidOut(
+    type,
+    (part) => part.kind === 'nominal' && part.entity === self.entity,
+    (answers) => answers.some(Boolean),
+  );
 }

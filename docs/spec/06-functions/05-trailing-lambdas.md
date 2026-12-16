@@ -80,14 +80,14 @@ retry f(load()?)                   # error: the `?` would return from a lambda n
 - **Why one call.** Go's `defer f(g())` runs `g` now; refusing the nested call keeps a Go reader from guessing wrong. A `?` or an `await` with no braces around it would belong to a lambda nobody sees.
 - **Nesting** reads from the right: `hold onExit cleanup()` is `hold { onExit { cleanup() } }`, a short form counting as one call.
 - **Precedence** is prefix `await`'s (§10.3): `await retry fetch(id)` is `await (retry fetch(id))`, and `(g f()).x` needs its parentheses.
-- **A missing comma.** `[a b(c)]` reads as a short form. Where `a` takes no trailing lambda, the error points at the comma likely missing after it; `[a b]` and `[a 1]` are plain missing commas.
+- **A missing comma.** `[a b(c)]` and `[Stat{…} b(c)]` read as short forms. Where the head takes no trailing lambda, the error points at the comma likely missing after it; `[a b]` and `[a 1]` are plain missing commas.
 - **No call needs a keyword.** `spawn`, `onExit`, `runtime.delegate`, `rt.call` and `runtime.run` are functions called this way (§14, §16, §17.1): `await runtime.delegate fetch(x)` reads `x` inside the job, after the commit. Those sending their lambda to another instance or a job, all but `onExit`, take a sendable one (§7.4).
 
 **Parsing.** The text alone decides, never what a name means.
 
-- **A `{` opens a trailing lambda** on its line right after a camelCase name or member, its type arguments, or a call; after a PascalCase name it builds a struct (§5.2). The last segment decides, whatever comes before it: `math.Point{…}` builds a struct, while `xs.map { … }.filter { … }`, `getUsers().map { … }` and `opt?.map { … }` pass lambdas. Casing is enforced (§5.2), so no name is both.
-- **A call's result takes one too:** after a call that already has a trailing lambda, a `{` calls its result, so `g { a } { b }` is `(g { a }) { b }`, for a `g` giving a function.
-- **A `fn`** right after one of these, on its line, opens a declared trailing lambda.
+- **A `{` opens a trailing lambda** on its line right after any postfix operand: a camelCase name or member, its type arguments, a call, an index, a struct literal, a parenthesized expression, a tuple element, a `!` or a `?`. The one exception is a PascalCase name or path, or its type arguments, after which a `{` builds a struct (§5.2). The last segment decides, whatever comes before it: `math.Point{…}` builds a struct, while `xs.map { … }.filter { … }`, `getUsers().map { … }` and `opt?.map { … }` pass lambdas. Casing is enforced (§5.2), so no name is both. A literal, a tagged template included, a lambda or an operator expression takes none.
+- **A value's head calls the value,** as `head() { … }` would: `Panel{title: "Leave"} {[ … ]}` calls the struct's `op_call` (§6.2), `handlers[0] { … }` the function at the index, and after a call that already has a trailing lambda, `g { a } { b }` is `(g { a }) { b }`, for a `g` giving a function.
+- **A `fn`** right after one of these, on its line, opens a declared trailing lambda, and a name the short form.
 - **A head reads one expression, then its `:`.** After `if`, `elif`, `while`, `for` and `match`, an expression with no `:` after it is a compile error; where it ends in a trailing lambda, the message says that a condition ends with `:`, the habit Go, Rust and Swift bring (§11.1).
 - **`retry:`** followed by an indented block is a compile error suggesting `retry { … }`.
 

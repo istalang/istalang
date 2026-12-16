@@ -3,15 +3,18 @@
  * braces, on one line where it fits; the short form as written, its one call; the declared form as
  * any lambda.
  *
- * A call's `()` holding nothing is left out before its trailing lambda, `g { … }`, where the head
- * reads the same without it: a camelCase name or member, or a call with a trailing lambda of its
- * own, whose result the next one calls. Every other head keeps it: an optional call's, an index's
- * (`arr[0]()`), a call's without one (`f()()`) and a type's, after which a `{` is a struct literal.
+ * A call's `()` holding nothing, and no comment, is left out before its trailing lambda, `g { … }`,
+ * where the head reads the same without it: a head taking one (`canTakeTrailing`), unless a call
+ * taking none yet, which would take the lambda itself (`joinsTrailing`, `f()() { … }`); never an
+ * optional call's.
  */
 
 import { builders } from 'prettier/doc';
 import type { Call } from '../../compiler/syntax/expressions/calls/index.ts';
-import { isCamelHead } from '../../compiler/syntax/expressions/calls/readings.ts';
+import {
+  canTakeTrailing,
+  joinsTrailing,
+} from '../../compiler/syntax/expressions/calls/readings.ts';
 import type { BlockLambda } from '../../compiler/syntax/expressions/closures/lambdas.ts';
 import type { Printer } from '../printer.ts';
 import { bracedBlock } from './branches.ts';
@@ -31,7 +34,8 @@ export function leavesOutParentheses(printer: Printer, node: Call): boolean {
     !node.isOptional &&
     node.arguments.length === 0 &&
     printer.dangling(node) === '' &&
-    (isCamelHead(callee) || (callee.kind === 'Call' && callee.trailing !== undefined))
+    canTakeTrailing(callee) &&
+    !joinsTrailing(callee)
   );
 }
 

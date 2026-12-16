@@ -59,7 +59,7 @@ const scenarios: readonly Scenario[] = [
     id: 'EX-02',
     place: 'grammar',
     title: 'After a complete operand',
-    src: ['  let x = xs[0] ‸', '  let x = "a" ‸', '  if n + 1 ‸'],
+    src: ['  let x = "a" ‸', '  if n + 1 ‸'],
     expect: {
       has: ['and', 'or', 'is', 'in'],
       lacks: ['xs', 'p', 'plus', 'Pair', 'let', 'return', 'true', 'else', 'case'],
@@ -69,7 +69,7 @@ const scenarios: readonly Scenario[] = [
     id: 'EX-02b',
     place: 'grammar',
     title: "After a short form's head",
-    src: ['  let x = n ‸', '  let x = plus(1) ‸', '  if n ‸', '  let x = p.first ‸'],
+    src: ['  let x = n ‸', '  let x = plus(1) ‸', '  if n ‸', '  let x = p.first ‸', '  let x = xs[0] ‸'],
     expect: {
       has: ['and', 'or', 'is', 'in', 'xs', 'p', 'plus', 'Pair'],
       lacks: ['let', 'return', 'true', 'else', 'case', 'if', 'fn'],
