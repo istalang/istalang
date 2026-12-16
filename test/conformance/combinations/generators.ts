@@ -69,7 +69,7 @@ interface Share {
 }
 
 /** Each tier's share (the banner): quick's samples keep the quick combination file's wall time where a fixed 60 context runs kept it. */
-export const shares = {
+const shares = {
   quick: { contextsOneIn: 11, setsOneIn: 4, gridStrength: 2 },
   slow: { contextsOneIn: 1, setsOneIn: 1, gridStrength: 3 },
 } satisfies Record<Tier, Share>;
