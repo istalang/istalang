@@ -15,6 +15,7 @@ import {
   type FunctionInstance,
   substitutionOf,
 } from '../checker/surface/calls/witness-closing/index.ts';
+import { qualifiedNameOf } from '../checker/surface/qualified-names.ts';
 import type { Lowering } from './context.ts';
 import { writtenBodyOf } from './functions/bodies.ts';
 import {
@@ -56,7 +57,6 @@ import {
 } from './tables/instances/instance-keys.ts';
 import { type OwnEntry, ownEntryOf } from './tables/instances/own-entries.ts';
 import { keyOf } from './tables/keys/extern-keys.ts';
-import { qualifiedNameOf } from './tables/keys/names.ts';
 import { parameterTypeOf } from './tables/parameter-types.ts';
 
 /** One kind of entry: how the tables tell two apart, and what lowering makes of one. */

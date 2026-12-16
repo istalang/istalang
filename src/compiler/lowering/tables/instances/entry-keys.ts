@@ -15,6 +15,7 @@
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import { qualifiedNameOf } from '../../../checker/surface/qualified-names.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import { programModule } from '../../../program/modules.ts';
 import { declaredFunctionName } from '../../../syntax/declarations/field-defaults.ts';
@@ -26,7 +27,7 @@ import type {
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { type AnchoredSpan, spanIn } from '../../../syntax/tree/positions.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
-import { namesOnlyStd, qualifiedNameOf, tableKey } from '../keys/names.ts';
+import { namesOnlyStd, tableKey } from '../keys/names.ts';
 import { type BodyOwner, ownerModule } from './index.ts';
 
 /** A declaration an entry's key names. */

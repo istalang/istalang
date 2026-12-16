@@ -59,9 +59,13 @@ fn parse<T: Decodable>(text: String) -> Result<T>:
 # such as `Time` and `Duration`: a type declares its own as one call to each.
 fn encodeText<T: Stringable>(value: T) -> Json: value.toString()
 
-fn decodeText<T: Parsable>(json: Json, path: String) -> Result<T>:
+fn decodeText<T: Parsable>(json: Json, path: String) -> Result<T>: _decodedText(json, path, T.parse)
+
+# `decodeText` through `parse` named: this module's own `parse` would stand in for a prelude type's
+# as `Parsable` asks (5145), so its codecs here name their parse.
+fn _decodedText<T>(json: Json, path: String, parse: fn(String) -> Result<T>) -> Result<T>:
   match json:
-    case String as value: _parsed(T.parse(value), path)
+    case String as value: _parsed(parse(value), path)
     case _: _mismatch(json, path, "a string")
 
 # The two the compiler writes, per type, for a struct, an enum, a tuple or a host type. A host type
@@ -112,6 +116,11 @@ fn toJson(self: Json) -> Json: self
 
 # A function giving `Never` gives no value, so its outcome is never written, yet it has a codec.
 fn toJson(self: Never) -> Json: self
+
+fn toJson(self: Caller) -> Json: encodeText(self)
+
+fn Caller.fromJson(value: Json, path: String) -> Result<Caller>:
+  _decodedText(value, path, Caller.parse)
 
 fn toJson<T: Encodable>(self: Array<T>) -> Json:
   const items: Array<Json> = [for each in self: encode(each)]

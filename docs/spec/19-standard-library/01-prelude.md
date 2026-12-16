@@ -1,10 +1,10 @@
 ---
-description: the prelude's declarations: built-in types, futures, resolvers, slots, weak references, instances, spawn and lifetime helpers; read before changing the prelude
+description: the prelude's declarations: built-in types, futures, resolvers, slots, weak references, instances, callers, spawn and lifetime helpers; read before changing the prelude
 owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-12-12
+last_updated: 2026-12-17
 tags: [language, spec]
 ---
 
@@ -33,6 +33,7 @@ extern struct Fn<
   gives Send: Captures = Captures
 >
 extern sendable struct Instance<T>          # compared by identity, never Encodable (§17.4)
+extern struct Caller                        # the key of a function's caller (§6.1)
 shared struct Shared<T> { value: T }        # not sendable (§5.4)
 
 trait Awaitable<T>:                         # what `await` and a `select` case wait on (§15.2, §15.4)
@@ -55,6 +56,6 @@ extern ista fn disposed<T: Disposable>(self: WeakRef<T>) -> Future<Unit, Ista>
 extern ista fn result<T: Sendable>(self: Instance<T>) -> Future<Result<T>, Ista>   # its first end (§17.1)
 ```
 
-The prelude also contains `type Optional<T> = T?`, whose static functions are every optional's (§4.6), `Result`, `Step` (§8.4), `Error`, the re-exported `try`, `catch` and `Cancelled` (§12), the built-in traits (§8.4, including `Disposable`, `Stringable` and `Parsable`, which `Int`, `Float`, `Bool` and `String` satisfy), the `Warn`, `OnEmpty`, `OnUnmet` and `MustUse` (§5.5) and `Waypoint` (§18) annotations, `panic`, `ista fn spawn<R>(f: sendable ista async fn() -> R) -> Instance<R>`, which starts a new instance running `f` (§17.1), `fn clone<T>(value: T) -> T`, a second holder of its argument made in O(1), sharing it: what it gives equals its argument, and a write through either holder later copies what it changes, as a write to any shared value does (§7.2), and the re-exported `lifetimes` declarations `Holder`, `holder`, `Deferred`, `onExit` and `start` (§16).
+The prelude also contains `type Optional<T> = T?`, whose static functions are every optional's (§4.6), `Result`, `Step` (§8.4), `Error`, the re-exported `try`, `catch` and `Cancelled` (§12), the built-in traits (§8.4, including `Disposable`, `Stringable` and `Parsable`, which `Int`, `Float`, `Bool` and `String` satisfy), the `Warn`, `OnEmpty`, `OnUnmet` and `MustUse` (§5.5) and `Waypoint` (§18) annotations, `panic`, `ista fn spawn<R>(f: sendable ista async fn() -> R) -> Instance<R>`, which starts a new instance running `f` (§17.1), `fn clone<T>(value: T) -> T`, a second holder of its argument made in O(1), sharing it: what it gives equals its argument, and a write through either holder later copies what it changes, as a write to any shared value does (§7.2), and the re-exported `lifetimes` declarations `Holder`, `holder`, `Deferred`, `onExit` and `start` (§16), and what a `Caller` is: its key's text, 16 lowercase hex digits of a digest of how the compiler names the caller (§6.1), which `toString` writes and `Caller.parse` reads back, refusing any other text, so `==`, map keys and JSON (§17.4) compare and carry callers, and no code builds one but by parsing a key.
 
 The prelude declares the collection operators. It re-exports the primitive types from their homes (§4.1) and the previously public overloads of their functions, including the §10.2 operators. For example, the String overload of `length` in `strings` joins the Array overload in the prelude, so `xs.map(length)` works for an `Array<String>`. A bare reference to `trim` needs an import. An explicit call such as `op_add(1, 2)` selects the same declaration as `1 + 2`.

@@ -1,5 +1,5 @@
 /**
- * Diagnostics of binding names, codes 4000–4999 (§4.2, §5.2, §7.1, §11.3, §13.1, §16, §18).
+ * Diagnostics of binding names, codes 4000–4999 (§4.2, §5.2, §6.1, §7.1, §11.3, §13.1, §16, §18).
  *
  * A name that resolves to nothing gets the most specific explanation the binder can give: it was
  * declared later in its block, in a block that has ended, or on one side of an `or`. Only when none
@@ -124,6 +124,16 @@ export const binderDiagnostics = defineDiagnostics('binder', {
     code: 4027,
     message: (module: string, owner: string) =>
       `'${module}' is internal to its package, ${owner}: only that package's modules may import it (§13.1).`,
+  },
+  reservedName: {
+    code: 4028,
+    message: (name: string) =>
+      `'${name}' is reserved: a named function reading it takes it as a parameter (§6.1), so nothing else may be named so.`,
+  },
+  callerOutsideFunction: {
+    code: 4029,
+    message: (name: string) =>
+      `'${name}' is read only in a named function's body, which then takes it as a parameter (§6.1); a constant or a field's default has none.`,
   },
   transientReads: {
     code: 4021,

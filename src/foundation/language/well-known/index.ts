@@ -60,6 +60,8 @@ export const wellKnown = {
   disposing: { role: 'prelude', name: 'Disposing' },
   /** The one function type, every function type's spelling its sugar (§6.4). */
   fn: { role: 'prelude', name: 'Fn' },
+  /** Which function called the running one, the type of its `__caller` (§6.1). */
+  caller: { role: 'prelude', name: 'Caller' },
   /** What `spawn` gives: a handle to the new instance, whose end `result()` waits for (§17.1). */
   instance: { role: 'prelude', name: 'Instance' },
   /** What `T?` stands for (§4.2). */
@@ -173,6 +175,12 @@ export const entryFunction = 'main';
 
 /** What a method's first parameter is named, which makes it one (§6.2). */
 export const receiverParameter = 'self';
+
+/**
+ * The parameter a named function takes when its body reads it, which the parser adds and no code
+ * may declare: the key of the function calling it, where the call knows it (§6.1).
+ */
+export const callerParameter = '__caller';
 
 /** What a trait calls the type meeting it (§8.2). */
 export const selfType = 'Self';

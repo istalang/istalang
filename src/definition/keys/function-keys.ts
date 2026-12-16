@@ -4,17 +4,13 @@
  * of 64 bits, its functions sorted by it, so a function's number is its key's position among the
  * program's keys.
  *
- * A key's number is the first 8 bytes of its spelling's SHA-256, read big-endian: small, and two
- * keys of one program sharing one is refused as the program is numbered.
+ * A key's number is its spelling's digest (digests.ts) read as a number: small, and two keys of
+ * one program sharing one is refused as the program is numbered.
  */
 
-import { sha256 } from '@noble/hashes/sha2.js';
-import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
-
-/** How many bytes of a key's digest its number keeps: 64 bits. */
-const keyBytes = 8;
+import { spellingDigest } from './digests.ts';
 
 /** The number a Definition persists for the function key spelled `spelled`. */
 export function functionKeyOf(spelled: string): bigint {
-  return BigInt(`0x${bytesToHex(sha256(utf8ToBytes(spelled)).subarray(0, keyBytes))}`);
+  return BigInt(`0x${spellingDigest(spelled)}`);
 }

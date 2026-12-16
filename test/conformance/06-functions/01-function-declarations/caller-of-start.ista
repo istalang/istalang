@@ -1,0 +1,3 @@
+#@ outcome: true
+# A host's start passes no caller (§6.1): `main` reads `none`.
+live async fn main() -> Bool: __caller == none
