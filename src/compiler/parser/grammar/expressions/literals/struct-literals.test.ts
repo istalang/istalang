@@ -84,7 +84,7 @@ describe('the type before the braces', () => {
     (text) => {
       const dump = dumpOf(parseAs('expression', text));
       expect(dump).not.toContain('StructLiteral');
-      expect(dump).toMatch(/^\(Call /u);
+      expect(dump.startsWith('(Call ')).toBe(true);
     },
   );
 });
