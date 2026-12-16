@@ -1,0 +1,6 @@
+import * as json, Encodable from '/std/json'
+struct A { a: Int }
+struct B { b: Int }
+fn page<V: Encodable>(v: V) -> json.Json: json.encode(v)
+const a = page<A>
+const b = page<B>
