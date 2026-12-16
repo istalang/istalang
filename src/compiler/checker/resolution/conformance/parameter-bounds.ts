@@ -7,7 +7,8 @@
  * - A mark parameter's argument first: a mark holds one kind at most (proposal 23, Rule 3), so one
  *   holding both, written or inferred, is refused here, every instantiation judged as one. Then
  *   its member union, its shape and its traits, whose witnesses an instantiation calls. The first
- *   unmet ends it, so an argument is reported once; one built of the error type, not at all.
+ *   unmet ends it, so an argument is reported once; one built of the error type meets what the
+ *   judge's one policy says it does (../meets/index.ts `Unbound`), and is never reported again.
  * - The goals are the asker's (`ArgumentGoals`): the program's root goals, or a witness search's,
  *   which also says what an unmet bound with no witness fails as. A witness search's probe of its
  *   candidates' bounds asks its own (conformance.ts `candidateBoundGoals`).
@@ -29,7 +30,6 @@ import { openTypeBoundOf } from '../../types/conditions/reading/open-bounds.ts';
 import { reportNotOneMember } from '../../types/fitting/member-arguments.ts';
 import { holdsBothKinds, isMarkParameter } from '../../types/marks/marks.ts';
 import { type Substitution, traitBoundOn } from '../../types/parts/substitution.ts';
-import { mentionsError } from '../../types/parts/type-parts.ts';
 import { conditionText } from '../../types/text/condition-text.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { budgetReadingOf, mustHold } from '../../types/type/answers.ts';
@@ -80,14 +80,6 @@ export function argumentWitnesses(
   const met = meets(argument, condition, goals.asking);
   if (met.kind === 'yes') {
     return met.witnesses;
-  }
-  // An argument built of the error type was reported where that type was made: what it lacks
-  // follows from it, as a trait searched on the error type alone fails unreported. An error part
-  // binds no variable, so the judge may leave such an argument undecided with nothing lacking
-  // (`Box<?>` for `Box<Named>`). Binding the variables to the error type there instead was
-  // rejected: it changes what every condition, a type `match`'s too, makes of an error.
-  if (mentionsError(argument)) {
-    return 'failed';
   }
   const shortfall = met.shortfall ?? unreachable('A bound names no variable.');
   switch (shortfall.kind) {

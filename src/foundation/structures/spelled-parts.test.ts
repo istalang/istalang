@@ -1,7 +1,7 @@
 /**
  * Spelling graphs by their distinct parts: two graphs spell alike exactly when they unfold alike,
  * whatever objects they share, and a graph sharing a part along every level spells in size linear
- * in its levels.
+ * in its levels, each distinct part spelled once.
  */
 
 import fc from 'fast-check';
@@ -55,4 +55,27 @@ it('spells a part held twice at every level once', () => {
     return node;
   };
   expect(spelled(doubled(16)).length).toBeLessThan(3 * spelled(doubled(8)).length);
+});
+
+it('spells each distinct part once, however many paths reach it', () => {
+  const chain = (depth: number): Node =>
+    depth === 0 ? { label: 'a', children: [] } : { label: 'b', children: [chain(depth - 1)] };
+  const shared = (depth: number): Node => {
+    let node: Node = { label: 'a', children: [] };
+    for (let level = 0; level < depth; level += 1) {
+      node = { label: 'b', children: [node, node] };
+    }
+    return node;
+  };
+  for (const [node, parts] of [
+    [chain(150), 151],
+    [shared(30), 31],
+  ] as const) {
+    let spellings = 0;
+    spelledWhole<Node>((each, refOf) => {
+      spellings += 1;
+      return `${each.label}(${each.children.map(refOf).join(',')})`;
+    }, node);
+    expect(spellings).toBe(parts);
+  }
 });
