@@ -44,4 +44,4 @@ location; no extern list. `interfaceFormat` keeps its version (no programs exist
 - `docs/arch/definition.md`: the extern entry paragraph drops `invoked`; the version history notes
   the removal.
 - `docs/reuse/lowering-and-ir.md`: the `calledExterns` line becomes `heldHostExterns` at its new home.
-- `docs/proposals/28-expressive-trees.md` item 5: marked superseded by drop-start-calls, one line why.
+- `docs/proposals/done/28-expressive-trees.md` item 5 is marked superseded by this task (on main).

@@ -105,7 +105,7 @@ export interface DescribedInterface {
     | FunctionDeclaration
     | ExternConstantDeclaration
     | undefined;
-  readonly starts: readonly Omit<InterfaceStart, 'calls'>[];
+  readonly starts: readonly InterfaceStart[];
   readonly externs: readonly DescribedExtern[];
   readonly constants: readonly ExportedConstant<DescribedValue>[];
   readonly types: ProgramInterface['types'];
@@ -237,11 +237,7 @@ function describedBy(typed: Typed): (walked: WalkedValue) => DescribedValue {
   return ({ type, json }) => ({ ...typed(type, 'write'), json });
 }
 
-function describedStart(
-  lowering: Lowering,
-  startable: Startable,
-  typed: Typed,
-): Omit<InterfaceStart, 'calls'> {
+function describedStart(lowering: Lowering, startable: Startable, typed: Typed): InterfaceStart {
   const declaration = startDeclarationOf(startable.target);
   const names = parameterNamesOf(lowering, declaration);
   return {
