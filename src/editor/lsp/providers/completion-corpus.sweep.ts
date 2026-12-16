@@ -10,7 +10,11 @@
  * union's instances of one enum: a pattern's start offers only what selects alone (§11.3); a bare
  * variant where nothing is expected, which completion leaves to be typed (§5.3); an import's name
  * another import of its module lists too, offered to one of them; and a name of an item the parser
- * refused, where completion offers what the grammar admits.
+ * refused, where completion offers what the grammar admits. Each is read of the syntax, binder or
+ * checker, never of completion, and has no expectation here, since completion may offer it or not
+ * by where it stands; what completion does in each is pinned apart: a variant selecting alone or
+ * not (patterns/pattern.test.ts), an import already listed (imports/import.test.ts), a bare variant
+ * nothing asks for (completion-scenarios-et.test.ts, ET-11).
  *
  * It runs in slices, one per `completion-corpus-<n>.sweep.test.ts` beside this module
  * (test/slices.ts), each with a server of its own. The names are dealt round the slices, not the
