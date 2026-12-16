@@ -10,6 +10,7 @@ import type { Entity } from '../../../compiler/binder/entities/index.ts';
 import { checkProgram } from '../../../compiler/checker/check.ts';
 import { entityInBody } from '../../../compiler/checker/surface/body/chosen-names.ts';
 import type { Program } from '../../../compiler/program/program.ts';
+import { isWrittenName } from '../../../compiler/syntax/tree/node.ts';
 import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
 import { loadProject } from '../../../project/project.ts';
 import { findProjectSources } from '../../../project/sources.ts';
@@ -83,6 +84,17 @@ describe('the references of a declaration', () => {
     );
   });
 
+  it("leave out the names an unmarked async head's implicit mark is given, which no text spells (§9.2)", () => {
+    const { program, named } = navigable({
+      main: 'async fn pause() -> Int: 1\nK async fn wait<K in Persistence>() -> Int: 1\n',
+    });
+    // The first is the bound the parser gives `pause`'s implicit mark.
+    const written = named('main', 'Persistence', 1);
+    const found = referencesAt(program, written.module, spanOfUse(program, written).start);
+    const inMain = found.filter((each) => each.module === written.module);
+    expect(inMain.map((each) => placeOf(program, each))).toEqual([placeOf(program, written)]);
+  });
+
   it('say which name declares it', () => {
     const { program, named } = navigable({ main: 'fn f(x: Int) -> Int: x + x\n' });
     const use = named('main', 'x', 2);
@@ -95,14 +107,14 @@ describe('the references of a declaration', () => {
 });
 
 /**
- * Every name of `program`, by the entity it denotes as binding and checking chose it: checking
+ * Every written name of `program`, by the entity it denotes as binding and checking chose it: checking
  * chooses what binding leaves open, such as `it` in a block (`entityInBody`).
  */
 function namesByEntity(program: Program): ReadonlyMap<Entity | undefined, readonly NamePlace[]> {
   const checker = checkProgram(program);
   const names = [...program.modules].flatMap(([module, { tree }]) =>
     nodesUnder(tree, tree.root).flatMap((name) =>
-      name.kind === 'Identifier' ? [{ module, name }] : [],
+      name.kind === 'Identifier' && isWrittenName(name) ? [{ module, name }] : [],
     ),
   );
   return Map.groupBy(names, ({ module, name }) =>

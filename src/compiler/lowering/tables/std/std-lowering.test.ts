@@ -18,7 +18,7 @@ import { checkProgram } from '../../../checker/check.ts';
 import { diagnose, mainOf, suitesOf } from '../../../compile.ts';
 import { blockUnder } from '../../../parser/parse.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
-import { lower, lowerTests } from '../../lower.ts';
+import { lowerStarts, lowerTests } from '../../lower.ts';
 import { StdLowering } from './std-lowering.ts';
 
 const jsonImport = "import * as json from '/std/json'";
@@ -150,7 +150,7 @@ function loweredHash(subject: Subject, std: StdLowering): string {
   const definition =
     main === undefined
       ? lowerTests(checker, suitesOf(program, checker), { std })
-      : lower(checker, main, { std });
+      : lowerStarts(checker, main, { std }).definition;
   return encodeDefinition(definition).hash;
 }
 

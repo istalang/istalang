@@ -27,25 +27,29 @@ import { isStartable, type StartShape } from '../../../../foundation/language/st
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import type { Persistence } from '../../../../foundation/language/well-known/marks.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import { substitutionOf } from '../../../checker/surface/calls/witness-closing/index.ts';
 import { type ConstantCode, lambdaRunBy } from '../../../checker/surface/declared/constant-form.ts';
-import { noSubstitution } from '../../../checker/types/parts/substitution.ts';
+import { noSubstitution, substitute } from '../../../checker/types/parts/substitution.ts';
 import { kindType, persistenceOf } from '../../../checker/types/type/functions/code-kinds.ts';
 import { awaitedOf, outcomeOf } from '../../../checker/types/type/functions/futures.ts';
 import type { FunctionType, Type } from '../../../checker/types/type/index.ts';
-import { ownItems } from '../../../program/modules.ts';
-import { declaredStartShapeOf } from '../../../syntax/declarations/function-roles.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import { programModule } from '../../../program/modules.ts';
+import type { Program } from '../../../program/program.ts';
+import {
+  declaredStartShapeOf,
+  declaresTypeParameters,
+} from '../../../syntax/declarations/function-roles.ts';
 import type { ConstantDeclaration, Declaration } from '../../../syntax/declarations/index.ts';
+import { bodyOf, type SyntaxTree } from '../../../syntax/tree/index.ts';
 import type { Invalid } from '../../../syntax/tree/node.ts';
 import type { ClosedCall } from '../../calls/closed-calls.ts';
 import { emitCall } from '../../calls/emit-call.ts';
 import type { Lowering } from '../../context.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
 import { constantValue } from '../../tables/constants.ts';
-import type { StartTarget } from '../../tables/entries.ts';
+import { type InstanceEntry, type StartTarget, startDeclarationOf } from '../../tables/entries.ts';
 import { rootInstance } from '../../tables/instances/index.ts';
 import { keyOf } from '../../tables/keys/extern-keys.ts';
-import { namesDeclaration } from '../../tables/keys/names.ts';
 import { SynthesizedCode } from '../index.ts';
 import { outcomeCodecCall } from './codec-calls.ts';
 import { jsonOf } from './host-externs.ts';
@@ -66,47 +70,82 @@ export interface Startable {
   readonly encoder: ClosedCall;
 }
 
-/** Every function of the program's own modules a host may start, in module and source order. */
+/**
+ * Every function of the program's own modules a host may start with no type arguments named: each
+ * one declaring no type parameter, in module and source order. A generic one starts only at an
+ * instance a host names (`ista build --start`, an exported constant).
+ */
 export function startables(lowering: Lowering): readonly Startable[] {
-  return ownItems(lowering.checker.program).flatMap((item) => {
-    const startable = startableOf(lowering, item);
+  const { checker } = lowering;
+  return ownItemsIn(checker.program).flatMap(({ item, tree }) => {
+    const target = ownTargetOf(checker, item, tree);
+    const startable = target === undefined ? undefined : startableOf(lowering, target);
     return startable === undefined ? [] : [startable];
   });
 }
 
-/** `item` as a host would start it; undefined when it isn't startable. */
-export function startableOf(
-  lowering: Lowering,
+/** What `item`, of a module whose tree is `tree`, starts as when no type argument is named. */
+function ownTargetOf(
+  checker: LoweringChecker,
   item: Declaration | Invalid,
-): Startable | undefined {
-  switch (item.kind) {
-    case 'FunctionDeclaration':
-      return functionStartable(lowering, item);
-    case 'VariableDeclaration':
-      return lambdaStartable(lowering, item);
-    default:
-      return undefined;
+  tree: SyntaxTree,
+): StartTarget | undefined {
+  if (item.kind === 'VariableDeclaration') {
+    return item;
   }
+  if (item.kind !== 'FunctionDeclaration' || declaresTypeParameters(item)) {
+    return undefined;
+  }
+  const { hasBody } = declaredStartShapeOf(item, (declaration) => bodyOf(tree, declaration));
+  return hasBody ? { kind: 'instance', instance: rootInstance(checker, item) } : undefined;
 }
 
+/** Each top-level item of the program's own modules, with its module's tree, in source order. */
+export function ownItemsIn(
+  program: Program,
+): readonly { readonly item: Declaration | Invalid; readonly tree: SyntaxTree }[] {
+  return [...program.modules.values()].flatMap(({ isStd, tree }) =>
+    isStd === true ? [] : tree.root.items.map((item) => ({ item, tree })),
+  );
+}
+
+/** `target` as a host would start it; undefined when it isn't startable. */
+export function startableOf(lowering: Lowering, target: StartTarget): Startable | undefined {
+  return target.kind === 'instance'
+    ? functionStartable(lowering, target)
+    : lambdaStartable(lowering, target);
+}
+
+/**
+ * `target` started as its declaration writes its signature, its type parameters substituted: the
+ * written types are those its key spells (lowering/tables/keys/extern-keys.ts).
+ */
 function functionStartable(
   { checker, tables }: Lowering,
-  declaration: FunctionDeclaration,
+  target: InstanceEntry,
 ): Startable | undefined {
-  const { declared } = tables;
-  const outcome = declared.writtenOutcomeOf(declaration);
-  const { parameters, result } = declared.writtenSignatureOf(declaration);
-  const code = codeOf(checker, checker.kindOf(declaration), result);
-  return !isStartable(shapeOf(declaredStartShapeOf(declaration), parameters, code)) ||
-    outcome === undefined
-    ? undefined
-    : crossing(checker, {
-        target: declaration,
-        key: keyOf(checker, declaration, parameters),
-        parameters: parameters.map(({ type }) => type),
-        outcome,
-        ...code,
-      });
+  const { declaration, typeArguments } = target.instance;
+  const substitution = substitutionOf(target.instance);
+  const instantiated = (type: Type) => substitute(type, substitution, checker.typeRules);
+  const written = tables.declared.writtenSignatureOf(declaration);
+  const parameters = written.parameters.map((parameter) => ({
+    ...parameter,
+    type: instantiated(parameter.type),
+  }));
+  const result = instantiated(written.result);
+  const code = codeOf(checker, instantiated(checker.kindOf(declaration)), result);
+  const { tree } = programModule(checker.program, checker.moduleOf(declaration));
+  const declared = declaredStartShapeOf(declaration, (each) => bodyOf(tree, each));
+  if (!isStartable(shapeOf(declared, parameters, code))) {
+    return undefined;
+  }
+  return crossing(checker, {
+    target,
+    key: keyOf(checker, declaration, parameters, typeArguments),
+    parameters: parameters.map(({ type }) => type),
+    outcome: code.awaits ? outcomeOf(checker, result) : result,
+    ...code,
+  });
 }
 
 function lambdaStartable(
@@ -120,8 +159,7 @@ function lambdaStartable(
   }
   const signature: FunctionType = type;
   const code = codeOf(checker, signature.mark, signature.result);
-  const lambda = { hasBody: true, isStatic: false, isGeneric: false };
-  if (!isStartable(shapeOf(lambda, signature.parameters, code))) {
+  if (!isStartable(shapeOf({ hasBody: true }, signature.parameters, code))) {
     return undefined;
   }
   return crossing(checker, {
@@ -138,7 +176,7 @@ function lambdaStartable(
  * declaration is, `declared`, and how its type takes `parameters` and what `code` it is.
  */
 function shapeOf(
-  declared: Pick<StartShape, 'hasBody' | 'isStatic' | 'isGeneric'>,
+  declared: Pick<StartShape, 'hasBody'>,
   parameters: readonly { readonly passing: { readonly kind: string } }[],
   code: Pick<Startable, 'mark' | 'awaits'>,
 ): StartShape {
@@ -172,9 +210,9 @@ function lambdaOf(
  * function's own, or its constant's lambda's.
  */
 function targetEntry(lowering: Lowering, target: StartTarget): FunctionId {
-  const { checker, tables } = lowering;
-  if (target.kind === 'FunctionDeclaration') {
-    return tables.index({ kind: 'instance', instance: rootInstance(checker, target) });
+  const { tables } = lowering;
+  if (target.kind === 'instance') {
+    return tables.index(target);
   }
   const code = lambdaOf(tables, target) ?? unreachable('A startable constant holds a lambda.');
   return tables.index({ kind: 'nested', nested: { owner: code.owner, node: code.lambda } });
@@ -218,12 +256,12 @@ export function startEntry(lowering: Lowering, startable: Startable): CodeFuncti
   const { checker, tables } = lowering;
   const { target, parameters, key, outcome } = startable;
   const json = jsonOf(checker);
-  const header = tables.declarationHeader(target);
+  const header = tables.declarationHeader(startDeclarationOf(target));
   const future = checker.wellKnownType(wellKnown.future, [
     outcome,
     kindType(checker.typeRules, futureKindOf(startable)),
   ]);
-  // A start takes no type parameters: the empty substitution is its one instance's.
+  // A start's types are its instance's, every type parameter substituted already.
   const given = tables.declared.concreteIn(
     noSubstitution,
     startable.awaits ? (future ?? unreachable('The prelude has futures.')) : outcome,
@@ -252,7 +290,7 @@ function calledTarget(
   { values, given }: { readonly values: readonly Register[]; readonly given: Type },
 ): Register {
   const { tables } = code;
-  if (target.kind === 'FunctionDeclaration') {
+  if (target.kind === 'instance') {
     return code.call(targetEntry(code, target), values, given);
   }
   const constant = tables.declared.constantOf(target);
@@ -273,14 +311,5 @@ function calledTarget(
 
 /** Where a start points: its function's or its constant's name. */
 function startSpanOf(target: StartTarget) {
-  return target.kind === 'FunctionDeclaration' ? target.name.span : target.span;
-}
-
-/**
- * Whether `name` names `startable`, as a person names one (`ista build --start`, §17.3): by its
- * key, or as its declaration is named (`namesDeclaration`), so a name without its parameters names
- * every overload.
- */
-export function namesStart(checker: LoweringChecker, name: string, startable: Startable): boolean {
-  return name === startable.key || namesDeclaration(checker, name, startable.target);
+  return target.kind === 'instance' ? target.instance.declaration.name.span : target.span;
 }

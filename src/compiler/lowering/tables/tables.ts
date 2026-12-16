@@ -30,7 +30,10 @@ import { constantPlace, functionPlace } from '../../checker/surface/declared/che
 import type { ModuleId } from '../../program/module-ids.ts';
 import { programModule } from '../../program/modules.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
-import type { ContextConstantDeclaration } from '../../syntax/declarations/index.ts';
+import type {
+  ConstantDeclaration,
+  ContextConstantDeclaration,
+} from '../../syntax/declarations/index.ts';
 import type { SyntaxTree } from '../../syntax/tree/index.ts';
 import { type AnchoredSpan, spanIn } from '../../syntax/tree/positions.ts';
 import { type ClosedCall, leavesOut } from '../calls/closed-calls.ts';
@@ -42,7 +45,6 @@ import {
   type HostExternDeclaration,
   identityOf,
   type LoweredEntry,
-  type StartTarget,
 } from './entries.ts';
 import { type ClassesOf, classesApart, foldClasses } from './folding/classes.ts';
 import { folded } from './folding/index.ts';
@@ -222,7 +224,11 @@ export class DefinitionTables {
    * and a constant's annotations, which tools read off its entries (§5.5).
    */
   declarationHeader(
-    declaration: HostExternDeclaration | StartTarget | ContextConstantDeclaration,
+    declaration:
+      | HostExternDeclaration
+      | FunctionDeclaration
+      | ConstantDeclaration
+      | ContextConstantDeclaration,
   ): EntryHeader {
     const module = this.#checker.moduleOf(declaration);
     const name = qualifiedNameOf(this.#checker, declaration);

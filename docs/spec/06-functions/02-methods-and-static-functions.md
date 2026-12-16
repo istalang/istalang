@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-24
+last_updated: 2026-12-16
 tags: [language, spec]
 ---
 
@@ -38,4 +38,4 @@ fn Duration.zero() -> Duration:
 const nothing = Duration.zero()
 ```
 
-The type before the dot selects the function, so static functions never need overloading by return type. A static function is visible where a function would be: declared in the calling module, in the module of its type, in the prelude, or in a module the caller imports. Several visible static functions of one name on one type are overloads. In generic code, a type parameter takes the type's place: `T.zero()` (§8.2).
+The type before the dot selects the function, so static functions never need overloading by return type. A static function is visible where a function would be: declared in the calling module, in the module of its type, in the prelude, or in a module the caller imports. Several visible static functions of one name on one type are overloads. In generic code, a type parameter takes the type's place: `T.zero()` (§8.2). A host starts a static function as it starts a top-level one (§17.3), by a key naming its type: `/pkg/time.Duration.zero()`.

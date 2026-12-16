@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-12-14
-last_updated: 2026-12-15
+last_updated: 2026-12-16
 tags: [definition, ir, lowering, avro]
 ---
 
@@ -42,7 +42,7 @@ The toolchain's own output is trusted: encoded once, never read back or validate
 | Trait objects | **An enum per `any` type**, one variant per type converted into it; a call through a trait switches to that type's function, on the value a `&` receiver refers to. | A vtable carried with each value. |
 | Calls | **One function table**; an extern is an entry naming its native by key and its signature. Natives speak primitives, get every capability the run has (typed by those they use) and hold what they keep themselves: optionals, `Result`s and enums are built by Istalang wrappers. | Separate extern tables and natives knowing program layouts; capabilities and keeps per extern, which no binding read: a native is written per backend, so its holds and needs are its own. |
 | Defaults | **Computed by the callee's prologue**: a parameter left out arrives absent (`given`). | Caller-computed defaults or a sentinel value. |
-| Starts | **`starts[{key, function, encode, target, runs}]`**: `function` decodes the arguments from `Json` and calls the root, giving an async one's future unawaited; `encode` writes the outcome as `Json`, called the moment it settles, so a run ends when its root returns (spec §18); `target` is the entry a function value of the start runs, so `runtime.keyOf` finds a value's key by its body (§19.2), whatever function type holds it; `runs` says where: live or simple code as a `run` of its own, ista code called into a `context` (spec §17.3), stored since a plain `ista fn`'s entry is simple code. | A start awaiting the root then encoding: readied work would run between. |
+| Starts | **`starts[{key, function, encode, target, runs}]`**: `function` decodes the arguments from `Json` and calls the root, giving an async one's future unawaited; `encode` writes the outcome as `Json`, called the moment it settles, so a run ends when its root returns (spec §18); `target` is the entry a function value of the start runs, so `runtime.keyOf` finds a value's key by the entry it runs, never its body, which a generic function's instances share (§19.2), whatever function type holds it; `runs` says where: live or simple code as a `run` of its own, ista code called into a `context` (spec §17.3), stored since a plain `ista fn`'s entry is simple code. | A start awaiting the root then encoding: readied work would run between. |
 | Encoding | **avsc binary, its type derived from the zod schema's in-memory side**: records in shape order, literals in no bytes, unions by JS type then literal tag, an `Int` its two's complement as bytes (any size), a float a double, an extern payload its canonical JSON. One Definition gives one byte string. | Canonical JSON (lossless-json): larger, and reading it ran zod and a parser over every value; a hand-written Avro schema beside the zod one. |
 
 ## Dictionaries
@@ -202,8 +202,10 @@ deploying a Definition runs the same projection (`keyedTablesOf`), keyed by the 
 A release build (`--release`, spec §17.3) embeds the same tables as the debug build and leaves the
 debug information out, so its traces are empty (spec §12), a location names its module alone, and
 an extern's messages name it by its key. `ista build --start` narrows lowering's roots instead
-(`lowerStarts`): only the starts named (`namesStart`, matching a startable's key, qualified or
-declared name) are listed, so lowering reaches only what they reach.
+(`lowerStarts`): only the starts named (`startsNamed`, matching a startable's key, qualified or
+declared name, or a generic function's instance its type arguments give) are listed, so lowering
+reaches only what they reach. A start is an instance of a top-level or static function, so a
+generic one's key spells its type arguments (`/pkg/m.wrap<Int>(Int)`).
 
 ## Types and locations
 

@@ -11,9 +11,10 @@
  *   *leaf*, written when the build runs its codec (constant-leaves.ts): a declared codec (a
  *   primitive's, a `Duration`'s, one a module declares), or a field's own (`@JsonBigInt`). A test
  *   holds the walk to the encoder: a function-free constant's JSON is exactly what its codec writes.
- * - **A function's key** is its start's (§17.3): a named top-level function's, or the lambda a
- *   top-level constant holds. A lambda anywhere else, or a function no host may start, has none,
- *   which the export refuses at its location.
+ * - **A function's key** is its start's (§17.3): the instance a named top-level or static function
+ *   is referenced at, its type arguments included, or the lambda a top-level constant holds. A
+ *   lambda anywhere else, or a function no host may start, has none, which the export refuses at
+ *   its location.
  * - Each walk returns its JSON, its leaves inside it, and what it met; nothing is kept between walks.
  *   Keys are sorted where the JSON is assembled, as every codec sorts them.
  */
@@ -25,6 +26,7 @@ import type {
 import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { FunctionCall } from '../../../../checker/surface/calls/resolved-call.ts';
+import { instanceOf } from '../../../../checker/surface/calls/witness-closing/index.ts';
 import type {
   ConstantCode,
   ConstantForm,
@@ -34,9 +36,9 @@ import { variantTagKey } from '../../../../checker/surface/declared/json-form.ts
 import { namedValues } from '../../../../checker/types/type/fields/field-order.ts';
 import type { Type } from '../../../../checker/types/type/index.ts';
 import { arrayElement, wellKnownArguments } from '../../../../checker/types/type/well-known.ts';
-import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { ConstantDeclaration } from '../../../../syntax/declarations/index.ts';
 import type { Lowering } from '../../../context.ts';
+import type { StartTarget } from '../../../tables/entries.ts';
 import { startableOf } from '../starts.ts';
 import { pointerToken } from './json-schemas.ts';
 
@@ -77,7 +79,7 @@ export interface ExportedValue {
   readonly parts: readonly ExportedPart[];
   readonly problems: readonly ExportProblem[];
   /** The functions it names, each a start its keys need listed. */
-  readonly functions: readonly (FunctionDeclaration | ConstantDeclaration)[];
+  readonly functions: readonly StartTarget[];
 }
 
 /**
@@ -121,7 +123,7 @@ export function leavesIn(json: ExportedJson): readonly ConstantLeaf[] {
 class Walk {
   readonly parts: ExportedPart[] = [];
   readonly problems: ExportProblem[] = [];
-  readonly functions: (FunctionDeclaration | ConstantDeclaration)[] = [];
+  readonly functions: StartTarget[] = [];
   readonly #lowering: Lowering;
   readonly #own: ConstantDeclaration | undefined;
 
@@ -259,13 +261,10 @@ class Walk {
   }
 
   /** What a host starts to run `code`: the function it names, or the walked constant's own lambda. */
-  #startedBy(
-    code: ConstantCode,
-    at: ExportedPart,
-  ): FunctionDeclaration | ConstantDeclaration | undefined {
+  #startedBy(code: ConstantCode, at: ExportedPart): StartTarget | undefined {
     switch (code.kind) {
       case 'named':
-        return code.call.function;
+        return { kind: 'instance', instance: instanceOf(code.call) };
       case 'lambda':
         return at.path.length === 0 ? this.#own : undefined;
       case 'converted':

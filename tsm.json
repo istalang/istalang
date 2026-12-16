@@ -55,6 +55,10 @@
       "src/foundation/diagnostics/diagnostic.ts",
       // How a Diagnostic reads as terminal text: one home for the CLI and the test harnesses.
       "src/foundation/diagnostics/render.ts",
+      // The tree's node contract: what every phase reads of a node, including whether a name is
+      // written (`isWrittenName`). An implicit node, the parser's sugar, has no text, and every
+      // name-keyed feature must skip it, whichever phase it sits in.
+      "src/compiler/syntax/tree/node.ts",
       // The contexts every check runs in.
       "src/compiler/checker/contexts/**",
       // Checked models and type-model files later phases read, listed here only where the scan

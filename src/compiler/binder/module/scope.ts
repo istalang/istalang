@@ -116,6 +116,18 @@ export class Scope {
     return new Scope(undefined, true);
   }
 
+  /**
+   * The outermost scope around this one, past the module's top level: what a name looks up from it
+   * linking resolves past the module's own declarations and imports, as the prelude's.
+   */
+  universe(): Scope {
+    let scope: Scope = this;
+    while (scope.#parent !== undefined) {
+      scope = scope.#parent;
+    }
+    return scope;
+  }
+
   /** A scope for a block of statements, or for the module's top level. */
   static block(parent: Scope): Scope {
     return new Scope(parent, true);

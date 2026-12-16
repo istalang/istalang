@@ -51,14 +51,21 @@ import {
   exportedJsonsOf,
 } from './synthesized/boundary/program-interface/description.ts';
 import {
+  type StartClash,
+  type StartNames,
+  startsNamed,
+  type UnnamedStart,
+} from './synthesized/boundary/start-names.ts';
+import {
   listStart,
-  namesStart,
   type Startable,
   startableOf,
   startables,
 } from './synthesized/boundary/starts.ts';
+import { startDeclarationOf } from './tables/entries.ts';
 import type { PendingOrder } from './tables/function-table.ts';
 import { rootInstance } from './tables/instances/index.ts';
+import { qualifiedNameOf } from './tables/keys/names.ts';
 import { type StdLowering, stdLoweringOf } from './tables/std/std-lowering.ts';
 import { DefinitionTables } from './tables/tables.ts';
 
@@ -93,43 +100,31 @@ function tablesOf(
 }
 
 /**
- * The Definition of everything `main` and the program's startable functions reach (§17.3): `main` is
- * started through its start entry, as a host starts any of the others.
- */
-export function lower(
-  checker: Checker,
-  main: FunctionDeclaration,
-  options: LoweringOptions = {},
-): Definition {
-  return lowerProgram(checker, { main, names: undefined }, options, preparingNothing).definition;
-}
-
-/**
- * The Definition of everything the startable functions `names` names reach (`namesStart`,
- * `ista build --start`), `main`, where the program has one, among them only if named; and those of
- * `names` naming none.
+ * The Definition of everything the starts `names` names reach (`ista build --start`,
+ * start-names.ts), `main`, where the program has one, among them only if named, or of every start
+ * and `main` with no names; with those of `names` naming none, and the starts whose keys clash.
  */
 export function lowerStarts(
   checker: Checker,
   main: FunctionDeclaration | undefined,
-  names: readonly string[],
-  options: LoweringOptions = {},
-): { readonly definition: Definition; readonly unnamed: readonly string[] } {
+  { names, ...options }: LoweringOptions & { readonly names?: StartNames | undefined } = {},
+): Pick<LoweredProgram<undefined>, 'definition' | 'unnamed' | 'clashes'> {
   return lowerProgram(checker, { main, names }, options, preparingNothing);
 }
 
 /** The functions a program's lowering starts from: `main`, and the starts `names` names. */
 interface ProgramRoots {
   readonly main: FunctionDeclaration | undefined;
-  /** Every start when undefined (`namesStart`, `ista build --start`). */
-  readonly names: readonly string[] | undefined;
+  /** Every start of a whole build when undefined. */
+  readonly names: StartNames | undefined;
 }
 
 /** A program's lowering, its Definition and what it listed, with what `prepare` gave. */
 interface LoweredProgram<Prepared> {
   readonly definition: Definition;
   /** Those of the start names naming none. */
-  readonly unnamed: readonly string[];
+  readonly unnamed: readonly UnnamedStart[];
+  readonly clashes: readonly StartClash[];
   /** The starts listed, in their order. */
   readonly listed: readonly Startable[];
   readonly prepared: Prepared;
@@ -156,19 +151,29 @@ function lowerProgram<Prepared>(
 ): LoweredProgram<Prepared> {
   const tables = tablesOf(checker, false, options);
   const lowering = { checker, tables };
-  const started = main === undefined ? undefined : startableOf(lowering, main);
+  const started =
+    main === undefined
+      ? undefined
+      : startableOf(lowering, { kind: 'instance', instance: rootInstance(checker, main) });
   if (main !== undefined && started === undefined) {
     unreachable("'main' can't be started; the checker should have said why.");
   }
   const every = startables(lowering);
-  const named = (name: string) => (startable: Startable) => namesStart(checker, name, startable);
+  const named = names?.written.map((text) => ({
+    text,
+    ...startsNamed(lowering, { entry: names.entry, every }, text),
+  }));
   const { starts, prepared } = prepare(lowering);
-  const listed = withoutRepeats([
-    ...(names === undefined
+  const wanted = [
+    ...(named === undefined
       ? every
-      : every.filter((startable) => names.some((name) => named(name)(startable)))),
+      : inStartOrder(
+          every,
+          named.flatMap(({ startables: each }) => each),
+        )),
     ...starts,
-  ]);
+  ];
+  const listed = withoutRepeats(wanted);
   const mainKey =
     started !== undefined && listed.some(({ key }) => key === started.key)
       ? listStart(lowering, started)
@@ -182,12 +187,42 @@ function lowerProgram<Prepared>(
     ...(mainKey === undefined ? {} : { main: mainKey }),
     ...(jobServer === undefined ? {} : { jobServer }),
   });
-  const unnamed = (names ?? []).filter((name) => !every.some(named(name)));
-  return { definition, unnamed, listed, prepared };
+  const unnamed = (named ?? []).flatMap(({ text, startables: each, reasons }) =>
+    each.length === 0 ? [{ text, reasons }] : [],
+  );
+  return { definition, unnamed, clashes: clashesIn(checker, wanted), listed, prepared };
 }
 
 /** Nothing added to a program's lowering. */
 const preparingNothing: Preparing<undefined> = () => ({ starts: [], prepared: undefined });
+
+/** `named` in the order of `every` start of a whole build, the instances only names give last. */
+function inStartOrder(
+  every: readonly Startable[],
+  named: readonly Startable[],
+): readonly Startable[] {
+  const order = new Map(every.map(({ key }, index) => [key, index]));
+  const at = ({ key }: Startable) => order.get(key) ?? every.length;
+  return named.toSorted((first, second) => at(first) - at(second));
+}
+
+/** The keys of `wanted` naming starts of different declarations. */
+function clashesIn(checker: Checker, wanted: readonly Startable[]): readonly StartClash[] {
+  const byKey = Map.groupBy(wanted, ({ key }) => key);
+  return [...byKey].flatMap(([key, each]) => {
+    const declarations = new Set(each.map(({ target }) => startDeclarationOf(target)));
+    return declarations.size < 2
+      ? []
+      : [
+          {
+            key,
+            functions: [...declarations].map((declaration) =>
+              qualifiedNameOf(checker, declaration),
+            ),
+          },
+        ];
+  });
+}
 
 /** `listed` once each, by key, in their first order. */
 function withoutRepeats(listed: readonly Startable[]): readonly Startable[] {
@@ -204,7 +239,8 @@ export interface DescribedRoots extends ProgramRoots {
 export interface DescribedProgram {
   readonly definition: Definition;
   /** Those of the start names naming none. */
-  readonly unnamed: readonly string[];
+  readonly unnamed: readonly UnnamedStart[];
+  readonly clashes: readonly StartClash[];
   /** Those of the constant names naming none. */
   readonly unnamedConstants: readonly string[];
   /**
@@ -267,6 +303,7 @@ export function describeProgram(
   return {
     definition: lowered.definition,
     unnamed: lowered.unnamed,
+    clashes: lowered.clashes,
     unnamedConstants: exported.unnamed,
     describedAt,
   };

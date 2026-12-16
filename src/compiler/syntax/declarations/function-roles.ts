@@ -12,32 +12,43 @@
 import { isMainShaped, type StartShape } from '../../../foundation/language/starts.ts';
 import { entryFunction, receiverParameter } from '../../../foundation/language/well-known/index.ts';
 import { writtenByReference } from '../expressions/closures/parameters.ts';
+import type { Block } from '../statements/index.ts';
 import { awaits } from '../tokens/words/qualifiers.ts';
 import { typeParametersOf } from './binders.ts';
 import { isFieldsFunction } from './field-defaults.ts';
 import type { FunctionDeclaration } from './functions.ts';
 
 /**
- * What the rule reads of `declaration` itself, whatever its types say: whether it has a body, is
- * static, is generic. Lowering reads the rest off its types (lowering/synthesized/boundary/starts.ts).
+ * What the rule reads of `declaration` itself, whatever its types say: whether its module's tree
+ * holds a body for it (`bodyOf`, the tree's or the checker's input of it), which neither an extern
+ * nor an alias (`@AliasFor`) has. Lowering reads the rest off its types
+ * (lowering/synthesized/boundary/starts.ts).
  */
 export function declaredStartShapeOf(
   declaration: FunctionDeclaration,
-): Pick<StartShape, 'hasBody' | 'isStatic' | 'isGeneric'> {
-  return {
-    hasBody: !declaration.isExtern,
-    isStatic: declaration.owner !== undefined,
-    isGeneric: typeParametersOf(declaration.typeParameters).length > 0,
-  };
+  bodyOf: (declaration: FunctionDeclaration) => Block | undefined,
+): Pick<StartShape, 'hasBody'> {
+  return { hasBody: bodyOf(declaration) !== undefined };
+}
+
+/**
+ * Whether `declaration` has type parameters, written or a mark's implicit one: a host starts it at
+ * an instance it names, and it is no `main`.
+ */
+export function declaresTypeParameters(declaration: FunctionDeclaration): boolean {
+  return typeParametersOf(declaration.typeParameters).length > 0;
 }
 
 /**
  * What the rule reads of `declaration`, a top-level function, as written: what finds `main`
  * before anything is checked.
  */
-function startShapeOf(declaration: FunctionDeclaration): StartShape {
+function startShapeOf(
+  declaration: FunctionDeclaration,
+  bodyOf: (declaration: FunctionDeclaration) => Block | undefined,
+): StartShape {
   return {
-    ...declaredStartShapeOf(declaration),
+    ...declaredStartShapeOf(declaration, bodyOf),
     parameters: declaration.parameters.map((parameter) => ({
       reference: parameter.kind === 'Parameter' && writtenByReference(parameter),
     })),
@@ -46,9 +57,19 @@ function startShapeOf(declaration: FunctionDeclaration): StartShape {
   };
 }
 
-/** Whether `declaration`, a top-level function of the entry module, is the program's `main`. */
-export function isMain(declaration: FunctionDeclaration): boolean {
-  return declaration.name.text === entryFunction && isMainShaped(startShapeOf(declaration));
+/**
+ * Whether `declaration`, a top-level function of the entry module, whose bodies `bodyOf` reads, is
+ * the program's `main`.
+ */
+export function isMain(
+  declaration: FunctionDeclaration,
+  bodyOf: (declaration: FunctionDeclaration) => Block | undefined,
+): boolean {
+  return (
+    declaration.name.text === entryFunction &&
+    !declaresTypeParameters(declaration) &&
+    isMainShaped(startShapeOf(declaration, bodyOf))
+  );
 }
 
 /**

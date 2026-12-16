@@ -55,6 +55,8 @@ export const wellKnown = {
    * what the wait gives and its kind (proposal 8, Rule 5).
    */
   resolver: { role: 'prelude', name: 'Resolver' },
+  /** The kinds of code a mark parameter stands for one of (§9.2): an unmarked async head's. */
+  persistence: { role: 'prelude', name: 'Persistence' },
   /** The two kinds of code and data (proposal 23, Rule 1), `Persistence`'s members. */
   live: { role: 'prelude', name: 'Live' },
   ista: { role: 'prelude', name: 'Ista' },
