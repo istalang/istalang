@@ -1,110 +1,125 @@
 ---
-description: design of async-sugar-static-starts — an unmarked async fn generic over its mark, and static functions a host may start; read before judging either phase
+description: design of async-sugar-static-starts — an unmarked async fn generic over its mark; static functions and generic instantiations a host may start; read before judging either phase
 owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-12-16
 last_updated: 2026-12-16
-tags: [marks, async, starts, keys, static-functions, host]
+tags: [marks, async, starts, keys, static-functions, generics, host]
 ---
 
 # Design
 
-Two language changes, independent of each other. Neither invalidates a program valid today.
+Two language changes. Neither invalidates a program valid today.
 
 ## 1. An unmarked `async fn` with no type parameters is generic over its mark
 
 ### Rule
 
-`async fn f(params) -> T` is a function generic over its mark, as if `K async fn f<K in Persistence>(params) -> T`
-had been written with a mark parameter that nothing can name. This holds only when the head declares
-**no type parameters of its own** (`<…>` absent). A head with any type parameter keeps today's rule: an unmarked
-`async fn` is a compile error, and the head writes its mark (`K async fn f<T, K in Persistence>`) itself.
+`async fn f(params) -> T` is generic over its mark, as if it were `K async fn f<K in Persistence>(params) -> T`
+with a mark parameter nothing can name. This holds only when the head declares **no type parameters of its own**
+(`<…>` absent). A head with any type parameter keeps today's rule: an unmarked `async fn` is a compile error, and
+the head writes its mark itself (`K async fn f<T, K in Persistence>`). Generic code owns its mark.
 
-It covers every async function head with that shape:
-- top-level, static and nested functions, methods (a receiver `self` is not a type parameter), and trait
-  requirements (`async fn fetch(self: Self) -> Int` in a trait is a requirement generic over its mark; §9.3
-  already says a function generic over its mark meets any requirement, and an implementation meets a
-  generic requirement as a `K async fn` requirement is met today).
+It covers top-level functions, statics, methods (a receiver is not a type parameter) and trait requirements
+(`async fn fetch(self: Self) -> Int`; by §9.3, an implementation meets a mark-generic requirement as it meets a
+`K async fn` one today).
 
-It doesn't change:
-- **Function types.** An unmarked `async fn` *type* (§6.4) stays an error. A type binds no parameter.
-- **Externs.** An unmarked `extern async fn` stays an error. §17.2 forbids externs generic over their mark, and
-  the error says to write `live`.
-- **Lambdas.** They already infer their mark.
-- **Owner type parameters.** A static of a generic type (`fn Box.make…` on `Box<T>`) counts only its *own*
-  written `<…>`.
+Unchanged:
+- **Local functions and lambdas.** They already take the kind of the code around them (`checkNested`). Local
+  functions can't declare type parameters. Making them generic would break valid programs.
+- **Function types.** An unmarked `async fn` type (§6.4) stays an error: a type binds no parameter.
+- **Externs.** An unmarked `extern async fn` stays an error: §17.2 forbids externs generic over their mark.
+- **A static's owner.** Statics never inherit the owner's type parameters (`fn Optional.default<T>()` declares
+  its own), so only the function's own `<…>` counts.
 
-### Consequences, all following from "it is generic"
+### Consequences of "it is generic"
 
-- **Settling.** By §9.2: a call bounds the mark by the caller's, and an async head whose mark nothing bounds
-  takes the calling code's. `async fn pause(): await time.delay(1s)` is an ista timer in ista code and a live
-  one in live code.
-- **No explicit mark argument.** The mark can't be named, so `f<…>` type arguments are refused as they are for
-  any function without type parameters.
-- **Not a start.** A host starts only non-generic code. `isGeneric` in the start shape counts the implicit mark,
-  so `isStartable` and `isMainShaped` (`foundation/language/starts.ts`) refuse it with no rule of their own. An
-  unmarked `async fn main()` is therefore not `main`, and `ista run` says so as it does today.
-- **Body.** The body is checked as a `K async fn` body: it handles simple data and its mark's, and calls
-  unmarked functions and its mark's. It can't call `live` or `ista` code directly. That is the point of being
-  generic.
+- **Settling** (§9.2): an async head's kind that nothing bounds is the calling code's. `async fn pause(): await
+  time.delay(1s)` gets an ista timer in ista code and a live one in live code.
+- **No explicit mark argument.** The mark has no name, so `f<…>` is refused, as for any function without type
+  parameters.
+- **Body.** It is checked as a `K async fn` body: simple data and its mark's, unmarked calls and its mark's. It
+  can't call `live` or `ista` code directly.
+- **Starts.** It is a generic function, so it starts by §2's generic-start rule. A host start settles its mark
+  as a call from live code does, so it runs live. `main` stays `live async fn main()`, non-generic, as written
+  today: an unmarked `async fn main()` is not `main`.
 
-### Construction: one place
+### Construction: the parser
 
-The implicit mark is added where the checker builds a function head's type parameters and mark, so every reader
-(signature, call inference, instantiation, lowering, requirement matching, editor hover and signature help) sees
-an ordinary mark parameter. Nothing downstream asks "was this written?". Exception: printing a head for a person
-(hover, messages) shows the head as written, `async fn f()`. The current "unmarked 'async fn'" diagnostic stays
-only for the two refused forms above (type parameters present; function types; externs keep their own).
+Type parameters and marks are syntax (`TypeBinder` nodes, `declaration.mark`), and every phase reads them off the
+tree (`typeParametersOf(declaration.typeParameters)`, `isMain`, `declaredStartShapeOf`). So the parser does the
+desugaring, in one place. For an unmarked `async` top-level/static/method function or requirement head with no
+`<…>`, it adds a `TypeBinder` bounded `in Persistence` and a `mark` naming it, both flagged **implicit**. Every
+reader (binder, checker, lowering, editor, start shape) then sees an ordinary mark parameter with no rule of its
+own. Only what shows a head as written skips the implicit nodes: the formatter, hover, signature help, messages,
+rename. The implicit binder's name can't be spelled in source, so no code can refer to it. architecture.md's
+syntax-tree contract notes the implicit nodes.
+
+Diagnostic 5612 ("unmarked 'async fn'") stays for the three refused forms: a head with type parameters, a
+function type, an extern. Its text is reworded: with type parameters, "write its mark, `K async fn f<…, K in
+Persistence>`".
 
 ### Spec
 
-§9.1 "Unmarked is simple", §9.2 "Mark parameters", §9.3 requirement marks, §6.4 (types unchanged, cross-reference),
-cheat sheet. Spec headings are test keys and stay unchanged.
+§9.1 "Unmarked is simple", §9.2 "Mark parameters", §9.3 requirement marks, §6.4 (cross-reference only), cheat
+sheet. Spec headings are test keys and stay unchanged.
 
-## 2. Static functions are starts
+## 2. Statics and generic instantiations are starts
 
 ### Rule
 
-A host may start a static function (§6.2, `fn Approval.render(…)`) on the same terms as a top-level one (§17.3):
-a body, not generic, by-value parameters, `Decodable` arguments, an `Encodable` result. "Not generic" covers the
-owner too: a static of a generic type is not a start, since the owner's type parameters make it generic.
+A host starts a function with a body, by-value parameters, `Decodable` arguments and an `Encodable` result
+(§17.3), now including:
+- **Statics** (`fn Approval.render(…)`), on the same terms as top-level functions. `StartShape.isStatic` is
+  deleted.
+- **Generic functions, at one instantiation.** A start is a function together with type arguments for every
+  type parameter it has, marks included. The arguments are given by the host's name, or default:
+  - written type arguments: `--start 'draw<Approval>'`, or in a constant, `Page{load: load<Home>}`;
+  - else each parameter's written default (`<T = Int>`);
+  - else, for a mark parameter, implicit or written, the host's settling: a host start is live code calling, so
+    a mark nothing else fixes settles as a call from live code settles it (§9.2).
+  A type parameter left with none of these fails the start where it is named ("name its type arguments").
+  Arguments that don't meet the parameter's bounds fail the same way, with the checker's own message.
+- **Generic statics** combine both: `--start 'Optional.default<Int>'`.
 
-`StartShape.isStatic` drops out of `isStartable`. `isGeneric` covers the owner's parameters, read where the
-shape is built, so the rule in `starts.ts` stays one predicate. `isMainShaped` keeps `main` a top-level function
-by name (`isMain` already matches the name `main` among the module's top-level functions; a static is never
-found there).
+`StartShape.isGeneric` leaves `isStartable`. Whether a generic function can start becomes a question about the
+named instantiation, answered where the instantiation is closed. `isMainShaped` keeps `main` non-generic.
 
-### Key: the spelling extern keys already use
+### Keys: the extern-key spelling, plus type arguments
 
-A static start's key is `module.Owner.name(params)`, built by the existing `keyOf` → `externKey` with
-`staticName`, exactly as the std's static natives are keyed today (`/std/time.Time.of(/std/time.DateTime, /std/time.Zone)`).
-One key syntax for every function a key names (clean-dev:no-double-standards).
+A start's key is built by the existing `keyOf` → `externKey`, with `staticName` for statics, as the std's static
+natives are keyed today (`/std/time.Time.of(/std/time.DateTime, /std/time.Zone)`). One key syntax
+(clean-dev:no-double-standards). A generic start's key adds its type arguments, every one of them, implicit mark
+last, spelled by `keyTypeText`, before the substituted parameters: `/pkg/views.draw</pkg/views.Approval>(/pkg/views.Approval)`,
+and `/pkg/m.load<Live>()`. A non-generic start's key is unchanged, so every existing key holds.
 
-`::` was considered and rejected. It would only disambiguate a module whose file name holds a `.`
-(`views.Approval.ista` declaring `render`) from type `Approval`'s static in `views.ista`. Extern keys already
-accept that ambiguity, and a second key syntax would split one concept in two. A clash between two starts'
-keys in one build is reported as a build error naming both functions, never left to Definition validation's
-"no two starts share a key".
+`::` was considered and rejected. It only disambiguates a dotted module file name (`views.Approval.ista`) from a
+type's static. Extern keys already live with that ambiguity, and a second syntax would split one concept in two.
+Two starts sharing one key in a build fail it with a message naming both, never left to Definition validation.
 
-### Naming a static
+### Naming a start
 
-- **`ista build --start`** takes `Owner.name`, qualified by the module or not (`/pkg/views.Approval.render`),
-  naming every overload, or the key. It goes through `namesStart`/`namesDeclaration`, which learn the owner.
-- **Whole build** (no `--start`, no `--const`) lists every start, statics included.
-- **`--const`**. A static referenced in an exported constant (`Page{load: Home.load}`) is a start, and its
-  export is written as its key. This goes through the same path a top-level function takes today.
-- **Interface.** Statics are listed among starts with the same fields.
+- **`ista build --start`** takes a key, or a name as a declaration is named (`namesStart`/`namesDeclaration`,
+  which already spell statics through `declaredFunctionName` → `staticName`), optionally followed by type
+  arguments `<…>`, written as the entry module would write them or qualified. Without `<…>` it names every
+  overload, each at its defaults.
+- **Whole build** (no `--start`, no `--const`): every startable function, statics included, and every generic one
+  whose type parameters are all decided by defaults and settling. That includes each unmarked `async fn`, at
+  `Live`.
+- **`--const`**: a function an exported constant references, statics and explicit instantiations
+  (`load<Home>`) included, is a start. Its export is its key.
+- **Interface**: lists each start, with its type arguments in its key, and the same fields as today.
 
-### `runtime.keyOf` through a type parameter
+### `runtime.keyOf`
 
-`runtime.keyOf(V.render)` in generic code, instantiated with `V = Approval`, gives `Approval.render`'s key when
-that static is a start of the build. The function value is the concrete static's entry, the one a call
-`V.render(…)` in that instance runs, never a wrapper. So the run-time lookup (`runtime/run/start-keys.ts`)
-needs no change once the static is listed. If lowering wraps a static named through a type parameter, the
+`runtime.keyOf(f)` gives the key of the start `f`'s value is, when it is one of the build's starts:
+`keyOf(V.render)` in `draw<V>` instantiated at `Approval` gives `Approval.render`'s key, and
+`keyOf(load<Home>)` gives that instantiation's key. P2 first checks how a `V.render` value lowers in an
+instance. It must be the concrete entry the call `V.render(…)` runs. If lowering makes a wrapper there, the
 reference is lowered to the entry itself.
 
 ### Spec
 
-§6.2 (statics may be starts), §17.3 (start rule, `--start` naming), §19.2 (`runtime.keyOf` gives statics
-their keys, also through a type parameter).
+§6.2 (statics may be starts), §8.1 (a generic function's instantiation may be a start), §17.3 (start rule,
+`--start` names with type arguments, whole build, key spelling), §19.2 (`runtime.keyOf`).
