@@ -5,7 +5,14 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { invalidPrograms } from '../../test/conformance/harness/tree.ts';
+import { type Batch, batchOf } from '../../test/conformance/harness/batch.ts';
+import { sampledByChapter } from '../../test/conformance/harness/sample.ts';
+import {
+  conformanceModules,
+  invalidPrograms,
+  moduleKeyOf,
+} from '../../test/conformance/harness/tree.ts';
+import type { Prepare } from '../../test/golden/pipeline/index.ts';
 import { reportedIn } from '../foundation/diagnostics/diagnostic.test-kit.ts';
 import { stdlibLoader, stdRoles } from '../stdlib/stdlib-loader.ts';
 import { stdProgramOf } from './binder/bind.test-kit.ts';
@@ -66,7 +73,7 @@ describe('diagnostics, whatever order modules are asked in', () => {
   const main = "import Box from '/pkg/lib'\nfn first(box: Box<Int>) -> Int: box.first";
 
   /** The codes each module reports, by module key. */
-  function codesByModule(
+  function diagnosticsByModule(
     program: Program,
     keys: readonly string[],
   ): Record<string, readonly number[]> {
@@ -80,9 +87,9 @@ describe('diagnostics, whatever order modules are asked in', () => {
     programOf({ lib, main }, { roots, roles: stdRoles(), loaders: [stdlibLoader()] });
 
   it('reports a constraint where it is written, however the program was entered', () => {
-    const libFirst = codesByModule(enteredFrom(['lib', 'main']), ['lib', 'main']);
-    const mainFirst = codesByModule(enteredFrom(['main', 'lib']), ['main', 'lib']);
-    const libAlone = codesByModule(enteredFrom(['lib']), ['lib']);
+    const libFirst = diagnosticsByModule(enteredFrom(['lib', 'main']), ['lib', 'main']);
+    const mainFirst = diagnosticsByModule(enteredFrom(['main', 'lib']), ['main', 'lib']);
+    const libAlone = diagnosticsByModule(enteredFrom(['lib']), ['lib']);
     expect(libFirst).toEqual(mainFirst);
     expect(libFirst.lib).toEqual(libAlone.lib);
     expect(libAlone.lib).toEqual([checkerDiagnostics.notConforming.code]);
@@ -119,12 +126,27 @@ describe('a cycle growing through defaults of two modules', () => {
 });
 
 describe('one module diagnosed alone', () => {
-  it.each(invalidPrograms)('reports in $name what diagnosing every module does', ({ text }) => {
-    const main = idOf('main.ista');
-    const alone = diagnoseModule(stdProgramOf({ 'main.ista': text }), main);
-    const whole = diagnose(stdProgramOf({ 'main.ista': text })).get(main);
-    expect(alone.diagnostics).toEqual(whole?.diagnostics);
-  });
+  /** Asks each case's module alone, before `diagnose` asks the rest of the program. */
+  const askedOneByOne: Prepare = (program, module) => {
+    diagnoseModule(program, module);
+  };
+  const byChapter = Map.groupBy(sampledByChapter(invalidPrograms), ({ chapter }) => chapter);
+
+  // Each chapter's sample of the corpus is one batch, so the std modules are checked once per
+  // chapter, not per case: what's held is the coordinator's, which any case shows. Asked one by one
+  // from the last case loaded to the first, each case's module is diagnosed before the cases loaded
+  // ahead of it are.
+  it.each([...byChapter])(
+    'reports in each case of %s what diagnosing every module does',
+    (_, files) => {
+      const keys = files.map(({ name }) => moduleKeyOf(name));
+      const whole = batchOf(conformanceModules, keys);
+      const alone = batchOf(conformanceModules, keys.toReversed());
+      const diagnosticsBy = (batch: Batch, prepare?: Prepare) =>
+        Object.fromEntries(keys.map((key) => [key, batch.diagnostics(key, prepare).diagnostics]));
+      expect(diagnosticsBy(alone, askedOneByOne)).toEqual(diagnosticsBy(whole));
+    },
+  );
 });
 
 describe('compileProgram', () => {

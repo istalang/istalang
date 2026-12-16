@@ -9,6 +9,8 @@
  *   it per sweep.
  * - The checker's and parser's edit sweeps edit each chapter's sample (`sampledByChapter`), each
  *   file a property's runs of its own.
+ * - Diagnosing a module alone reports what diagnosing its program does, over each chapter's sample
+ *   (src/compiler/compile.test.ts).
  * - The combination engine's quick tier samples its context runs and equivalence sets, at the share
  *   its table states (../combinations/generators.ts).
  */
