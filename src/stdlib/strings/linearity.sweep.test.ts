@@ -12,7 +12,7 @@
 
 import process from 'node:process';
 import { describe, expect, it } from 'vitest';
-import { programGives, programRunning } from '../../../test/main-runs.test-kit.ts';
+import { programEnding, programRunning } from '../../../test/main-runs.test-kit.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 
 /** Each operation, as the expression giving an Int that runs it over `n` items. */
@@ -60,10 +60,10 @@ function deployedRun(expression: string): () => Promise<Run> {
   const text = program(expression);
   return async () => {
     const before = cpuTime();
-    const gives = await programGives(text);
+    const ending = await programEnding(text);
     return {
       time: cpuTime() - before,
-      ended: typeof gives === 'number' ? 'finished' : 'unfinished',
+      ended: 'outcome' in ending ? 'finished' : 'unfinished',
     };
   };
 }

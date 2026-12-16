@@ -12,14 +12,14 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { programGives, programRunning } from '../../../../test/main-runs.test-kit.ts';
+import { programEnding, programRunning } from '../../../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
 import { startToEnd, testRuntime } from '../../runtime.test-kit.ts';
 import { lentPlaceChanged } from '../holders/lifetimes/lends.ts';
 
 /**
  * How `_main` ends, its `body` written unindented beside `declarations`, run counting the nodes its
- * writes copy: its outcome, or its ending when it doesn't finish, and that count.
+ * writes copy, and that count.
  */
 async function ran(body: string, ...declarations: string[]) {
   let copied = 0;
@@ -28,14 +28,14 @@ async function ran(body: string, ...declarations: string[]) {
       copied += 1;
     },
   };
-  const gives = await programGives(
+  const ending = await programEnding(
     programRunning('Int', body, ...declarations),
     {},
     {
       observing: { holderTestMode },
     },
   );
-  return { gives, copied };
+  return { ending, copied };
 }
 
 describe('an element lent to a call', () => {
@@ -52,11 +52,11 @@ describe('an element lent to a call', () => {
         ].join('\n'),
         'fn grow(row: &Array<Int>): row.push(9)',
       ),
-    ).toEqual({ gives: 22, copied: 0 });
+    ).toEqual({ ending: { outcome: '22' }, copied: 0 });
   });
 
   it('is written in a copy where another holder shares its container, which keeps its own', async () => {
-    const { gives, copied } = await ran(
+    const { ending, copied } = await ran(
       [
         'let rows = [[1], [2], [3]]',
         'const kept = clone(rows)',
@@ -65,7 +65,7 @@ describe('an element lent to a call', () => {
       ].join('\n'),
       'fn grow(row: &Array<Int>): row.push(9)',
     );
-    expect(gives).toBe(21);
+    expect(ending).toEqual({ outcome: '21' });
     expect(copied).toBeGreaterThan(0);
   });
 
@@ -76,7 +76,7 @@ describe('an element lent to a call', () => {
         'fn grow(row: &Array<Int>): row.push(9)',
         'fn growFirst(rows: &Array<Array<Int>>): grow(&rows[0])',
       ),
-    ).toEqual({ gives: 2, copied: 0 });
+    ).toEqual({ ending: { outcome: '2' }, copied: 0 });
   });
 
   it.each([
@@ -87,7 +87,7 @@ describe('an element lent to a call', () => {
     ],
     ['a key the map holds no entry for', '&named["z"]', 'The map holds no such key.'],
   ])('panics on %s, as indexing does', async (_, place, message) => {
-    const { gives } = await ran(
+    const { ending } = await ran(
       [
         'let rows = [[1], [2], [3]]',
         'let named = ["a": [1]]',
@@ -96,11 +96,11 @@ describe('an element lent to a call', () => {
       ].join('\n'),
       'fn grow(row: &Array<Int>): row.push(9)',
     );
-    expect(gives).toMatchObject({ panic: message });
+    expect(ending).toMatchObject({ panic: message });
   });
 
   it("panics where a write the checker can't see replaces what it holds", async () => {
-    const { gives } = await ran(
+    const { ending } = await ran(
       [
         'const store = new Store{rows: [[1], [2]]}',
         'grow(&store->rows[0], Replacer{store: store})',
@@ -115,7 +115,7 @@ describe('an element lent to a call', () => {
       '  row = clone(row)',
       '  row.push(1)',
     );
-    expect(gives).toMatchObject({ panic: lentPlaceChanged });
+    expect(ending).toMatchObject({ panic: lentPlaceChanged });
   });
 });
 
