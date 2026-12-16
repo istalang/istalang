@@ -15,6 +15,7 @@ export function store(rules: Partial<BoundRules> = {}): BoundStore {
     fits: (found, expected) => sameNormalForm(found.type, expected),
     same: sameNormalForm,
     isOpen: () => false,
+    notesRefused: () => false,
     matchedAgainst: () => [],
     takesAnonymousStruct: () => false,
     constrain: (found, expected) => sameNormalForm(found, expected),

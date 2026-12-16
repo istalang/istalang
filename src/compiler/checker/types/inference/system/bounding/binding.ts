@@ -172,19 +172,26 @@ export class VariableBinding {
 
   /** `added`, noting `variable` as the last whose bounds disagreed when it is false. */
   #added(variable: OpenKey, added: boolean, use?: BoundUse): boolean {
-    if (added) {
+    if (added || (use !== undefined && this.notesRefused(variable, use))) {
       return true;
     }
-    const { notes, notesConflictingUses, isHeldOpen } = this.#target;
-    // A use disagreeing with a local's earlier ones is the error at that use once the local
-    // settles, naming the earlier (Rule 3), where this system notes it; never a reason to refuse
-    // it.
-    if (use?.bound.site !== undefined && notesConflictingUses && isHeldOpen(variable)) {
-      notes.refused(variable, use);
-      return true;
-    }
-    notes.disagreed(variable);
+    this.#target.notes.disagreed(variable);
     return false;
+  }
+
+  /**
+   * Whether `use`, which `variable` refused, is noted rather than failing: a use disagreeing with a
+   * local's earlier ones is the error at that use once the local settles, naming the earlier
+   * (Rule 3), where this system notes it, made on the local's variable or handed on to it; never a
+   * reason to refuse it.
+   */
+  notesRefused(variable: OpenKey, use: BoundUse): boolean {
+    const { notes, notesConflictingUses, isHeldOpen } = this.#target;
+    if (use.bound.site === undefined || !notesConflictingUses || !isHeldOpen(variable)) {
+      return false;
+    }
+    notes.refused(variable, use);
+    return true;
   }
 
   /**

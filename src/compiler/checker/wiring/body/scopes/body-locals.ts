@@ -22,6 +22,8 @@ interface LocalSeams {
   readonly module: ModuleId;
   /** Runs work later where it is made now. */
   readonly here: () => Here;
+  /** The open scope owning `held`, the open locals' variables, if any (body-scopes.ts `owning`). */
+  readonly owning: (held: ReadonlySet<OpenKey>) => Inference | undefined;
 }
 
 export class BodyLocals implements Locals {
@@ -41,7 +43,7 @@ export class BodyLocals implements Locals {
 
   /** The body's open locals, made from the first a declaration leaves open. */
   opened(): OpenLocals {
-    this.#locals ??= openLocalsOf(this.#seams.checker, this.#seams.module);
+    this.#locals ??= openLocalsOf(this.#seams.checker, this.#seams.module, this.#seams.owning);
     return this.#locals;
   }
 
