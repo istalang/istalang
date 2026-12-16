@@ -241,14 +241,28 @@ function endInSegment(tree: SyntaxTree, node: Listed): number {
 }
 
 /**
- * Where the text `body`'s parse read ends, from its segment's start: where the next segment starts,
- * or the text's end. Recovery reads past a block's span, as a stray `,` below its last statement
- * makes an empty statement at that statement's end, so the span alone can't tell two bodies apart.
+ * Where the text `body`'s parse read ends, from its segment's start: its last token before the next
+ * segment or the text's end. Recovery reads past a block's span, as a stray `,` below its last
+ * statement makes an empty statement at that statement's end, so the span alone can't tell two
+ * bodies apart; the line breaks and comments after its last token change nothing it parsed.
  */
 function readTo(tree: SyntaxTree, body: Block): number {
   const start = tree.bases.get(body.span.segment) ?? unreachable('A body has no start.');
+  const { text } = tree.source;
   const later = [...tree.bases.values()].filter((base) => base > start);
-  return Math.min(tree.source.text.length, ...later) - start;
+  let end = Math.min(text.length, ...later);
+  const commentEnding = (at: number) => tree.comments.find(({ span }) => span.end === at);
+  while (end > start) {
+    const comment = commentEnding(end);
+    if (comment !== undefined) {
+      end = comment.span.start;
+    } else if (/\s/u.test(text[end - 1] ?? '')) {
+      end -= 1;
+    } else {
+      break;
+    }
+  }
+  return Math.max(end - start, body.span.to);
 }
 
 /** The runs of `trait`'s members heading segments of their own; none when it heads none. */
