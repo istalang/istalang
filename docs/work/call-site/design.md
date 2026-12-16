@@ -1,5 +1,5 @@
 ---
-description: final state of __caller — the implicit caller parameter, CallSite, how callers are keyed (named functions and lambdas) and which calls pass it; read before building or reviewing call-site
+description: final state of __caller — the implicit caller parameter, runtime.Caller, how callers are keyed (named functions and lambdas) and which calls pass it; read before building or reviewing call-site
 status: active
 applies_to: stdlib/runtime, compiler/checker, compiler/lowering, definition, codegen
 last_updated: 2026-12-16
@@ -12,13 +12,16 @@ the caller's name.
 
 ## `__caller`: sugar for a parameter
 
-- A function (declared or lambda) whose own body or defaults name `__caller` gets a parameter
-  `__caller: runtime.CallSite?`, defaulting to `none`. No other function changes.
-- `__caller` is reserved: no user declaration of a variable, parameter, field or function may
-  take the name. It can be read in a function body and passed as a named argument, which is how
-  a site is forwarded: `fn useCounter(): useState(0, __caller: __caller)`.
-- Read in a lambda, it is the lambda's own parameter (lambdas are reached only by value calls,
-  so it is `none` unless passed explicitly).
+- A named function (top-level function, method or static) that names `__caller` in its body,
+  its defaults, or any lambda or local `fn` inside it gets a parameter
+  `__caller: runtime.Caller?`, defaulting to `none`. No other function changes.
+- Lambdas and local `fn`s take no defaulted or named parameters (§6.4), so they never declare
+  it: naming `__caller` inside one reads the enclosing named function's parameter, captured like
+  any other.
+- `__caller` is reserved, as this one name (not a `__` prefix): no user declaration of a
+  variable, parameter, field or function may take it. It is a named argument across modules
+  despite its leading `_`, which is how a caller is forwarded:
+  `fn useCounter(): useState(0, __caller: __caller)`.
 - No `runtime.callSite()`; the parameter is ordinary, so it survives `await`, commits and
   snapshots, and its default is computed by the callee like any default.
 
@@ -31,7 +34,7 @@ the caller's name.
   on `any(X)` values, host starts, natives calling closures, `dispose`, remote context calls.
 - Functions without `__caller` and calls that pass none emit exactly what they emit today.
 
-## `runtime.CallSite`
+## `runtime.Caller`
 
 - An `extern struct` with a text payload, built only by the compiler and the `runtime` module,
   like `time.Zone`: no literal, no fields, no conversion from `String`.
@@ -41,15 +44,17 @@ the caller's name.
   spelling. Digest and hex are the function keys' (`definition/keys/function-keys.ts`,
   generalized to name a digest of any spelling). Same in debug and release builds; leaks no
   location (§17.3).
-- A `CallSite` in a compile-time constant has a constant form (extern payload, as `Decimal`).
+- A `Caller` in a compile-time constant has a constant form (extern payload, as `Decimal`).
 
 ## Keying the caller
 
 The key is the caller's durable identity, never a source position.
 
-- **Named roots:** a top-level function, method or static is keyed by its declaration's key
-  spelling, the one function keys use, without type arguments: every instance of a generic
-  function is one caller. A top-level constant's initializer and a struct field default are
+- **Named roots:** a top-level function, method or static is keyed by its declaration's
+  qualified-name spelling, the one table and function keys use, without type arguments: every
+  instance of a generic function is one caller. An overload is told apart by its parameter
+  types' structure keys, never by its position among same-name overloads, so inserting an
+  overload re-keys none. A top-level constant's initializer and a struct field default are
   roots too, keyed by the constant's and the field's qualified name.
 - **Lambdas**, keyed from their parent, recursively. A lambda's parent is the innermost keyed
   function enclosing it: a named root or another lambda. Its siblings are the other lambdas with
@@ -58,18 +63,26 @@ The key is the caller's durable identity, never a source position.
   2. Else, if no sibling has the same type text and body text, its key is parent key + type text
      + body text.
   3. Else it has no key, nor does any lambda inside it.
-- Type text is the lambda's full inferred function type, spelled in its declaration's terms
-  (type parameters, not an instance's arguments), so all instances agree. Body text is the
-  body's canonical text: insensitive to whitespace and comments.
+- A lambda's key depends on its siblings: adding a sibling of the same type moves it from rule 1
+  to rule 2, re-keying it and every lambda inside it. The spec says so plainly.
+- Type text is the lambda's inferred function type by the canonical structure-key walk
+  (`structureKeyOf`) with the qualified-name identity spelling, never the display printer, so
+  hover changes never re-key. A type parameter is spelled by its declaration and position, so all
+  instances agree. Body text is the body's token texts from the scanner (trivia dropped by
+  construction), never the formatter.
+- The qualified-name spelling has one home the checker reaches: moved down from
+  `lowering/tables/keys/names.ts` into the checker (lowering's keys then use it), or passed in
+  through the existing `IdentitySpelling` seam. No second spelling of a declaration.
 - A call inside a lambda with no key passes no `__caller` to a callee that declares it, and the
   checker warns at that call (a new warning in its catalog) that the caller can't be keyed.
-- Keys are computed once, in one place, as semantics of the checked program; lowering only
-  spells the digest.
-- Spec: sites are stable across edits and upgrades that keep the caller's name and, for a
-  lambda, its keying text; a rename re-keys.
+- One checker unit owns caller keys, computed once as semantics of the checked program; its two
+  consumers are the checker's warning and lowering, which only spells the digest.
+  `docs/arch/architecture.md` says the checker owns caller keys.
+- Spec: a caller's key is stable across edits and upgrades that keep its name and signature
+  and, for a lambda, its keying text and its rule (sibling-dependent, above); a rename re-keys.
 
 ## Spec and docs
 
-§6.1 (the `__caller` parameter and reserved name), §19.2 `runtime` row (`CallSite`), §17.4 row
+§6.1 (the `__caller` parameter and reserved name), §19.2 `runtime` row (`Caller`), §17.4 row
 (its JSON form), the warning's code, `docs/arch/definition.md` and `codegen.md` if their text is
 touched, the reuse index.
