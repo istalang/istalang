@@ -52,6 +52,7 @@ export function closedBounds(
       joined: written?.(bound.type),
     })),
     upper: bounds.upper.map(closed),
+    converting: bounds.converting,
   };
 }
 

@@ -1,6 +1,6 @@
 # A value in a tree of components that meets the trait at no instantiation is the error at that
-# value, against the type its collection goes into (§8.1): a field's, or a chosen call's
-# parameter's, never the first item's, whatever the other children give.
+# value, against the type its collection goes into (§8.1): a field's, a chosen call's parameter's,
+# or an enclosing literal's item, never the first item's, whatever the other children give.
 
 trait Component<E>:
   fn draw(self: Self) -> Array<E>
@@ -49,6 +49,18 @@ fn calledThroughStruct() -> any(Component<Did>):
 
 fn mapped() -> Map<String, any(Component<Did>)>:
   ["days": Stat{label: "Days"}, "bad": Bad{label: "x"}]
+  #~^ 5101 `Bad{label: "x"}`
+
+fn takeNested<E>(rows: Array<Array<any(Component<E>)>>, e: E) -> Int: 0
+
+fn nestedInCall() -> Int:
+  takeNested([[Stat{label: "Days"}, Bad{label: "x"}, Respond{label: "Cancel", value: Did.Cancel}]], Did.Done)
+  #~^ 5101 `Bad{label: "x"}`
+
+struct Grid<E> { rows: Array<Array<any(Component<E>)>> }
+
+fn nestedInField() -> Grid<Did>:
+  Grid{rows: [[Stat{label: "Days"}, Bad{label: "x"}, Respond{label: "Cancel", value: Did.Cancel}]]}
   #~^ 5101 `Bad{label: "x"}`
 
 fn twice<S>(a: any(Component<S>), b: any(Component<S>)) -> Int: 0

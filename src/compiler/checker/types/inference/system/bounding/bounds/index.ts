@@ -30,6 +30,8 @@
  * - A variable may refuse a bound it can't stand under (`admit`): a placeholder's expression can't
  *   be a value of every type (i2-scope.md §3), as a lambda of one parameter can't be a function of
  *   two.
+ * - A type a variable's values convert into, where its upper bound would be refused, is kept apart
+ *   (`convertsInto`): it is checked against nothing and refuses nothing (../../../variable-bounds.ts).
  * - Matching probes: every change is undone past a mark when a probe fails (`rollback`), so a probe
  *   that fails leaves no bound behind, nor a note matching made beside them (`logged`).
  */
@@ -246,6 +248,9 @@ export class BoundStore {
     for (const bound of mine.upper.filter((each) => !known.has(each))) {
       into.add(variable, { role: 'upper', bound: { ...bound, type: mapped(bound.type) } });
     }
+    for (const bound of mine.converting.filter((each) => !theirs.converting.includes(each))) {
+      into.convertsInto(variable, { ...bound, type: mapped(bound.type) });
+    }
     if (mine.equal !== undefined && mine.equal !== theirs.equal) {
       into.add(variable, {
         role: 'equal',
@@ -256,6 +261,17 @@ export class BoundStore {
       if (held.has(upper)) {
         into.relate(variable, upper, made);
       }
+    }
+  }
+
+  /**
+   * Notes that `parameter`'s values convert into `bound`'s type (../../../variable-bounds.ts): kept
+   * as it is, checked against nothing and handed to no relative, so it decides nothing.
+   */
+  convertsInto(parameter: OpenKey, bound: Bound): void {
+    const bounds = this.of(parameter);
+    if (!bounds.converting.some((each) => this.#isSame(each, bound))) {
+      this.#put(this.#bounds, parameter, { ...bounds, converting: [...bounds.converting, bound] });
     }
   }
 

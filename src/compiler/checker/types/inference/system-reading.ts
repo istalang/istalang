@@ -223,6 +223,20 @@ export function expectationOf(
   return undefined;
 }
 
+/**
+ * Where a value of `type`, one of the system's variables, goes (variable-bounds.ts): what is
+ * expected of it (`expectationIn`), else the first type its values convert into, the consumer's;
+ * undefined where neither tells.
+ */
+export function destinationIn(type: Type, reading: SystemReading): Type | undefined {
+  return (
+    expectationIn(type, reading) ??
+    (type.kind === 'variable' && reading.isVariable(type.variable)
+      ? reading.boundsOf(type.variable).converting[0]?.type
+      : undefined)
+  );
+}
+
 /** Where no one sibling already decides the type, try their joint aggregate destinations. */
 function siblingType(variable: OpenKey, reading: SystemReading): Type | undefined {
   const tentative = tentativeOf(variable, reading);
