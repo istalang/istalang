@@ -2,8 +2,8 @@
  * What a call reads before its arguments, by its callee (§6.1, §6.2, §6.4): a function value's type,
  * or for `x.f(…)` the receiver's and what `f` means on it, read once for the call
  * (calls.ts). A function named reads nothing first: its arguments choose it. A callee or receiver
- * written as a struct literal is read in the call's scope, so the call's inference settles its type
- * arguments (§8.1); any other part read first is read settled.
+ * is read in the call's scope, as an argument is, so the call's inference settles its type
+ * arguments (§6.2, §8.1), settled first only where its open type can't answer what the call asks.
  */
 
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
@@ -12,6 +12,7 @@ import type { VariableEntity } from '../../../../binder/entities/variables.ts';
 import type { MemberAccess } from '../../../../syntax/expressions/access/index.ts';
 import type { Call } from '../../../../syntax/expressions/calls/index.ts';
 import { calledName } from '../../../../syntax/expressions/calls/readings.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { type Identifier, isMissingName } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
@@ -20,12 +21,13 @@ import { candidatesOf } from '../../../resolution/choosing/members/keyed-indexes
 import { callClash, valuedMember } from '../../../resolution/choosing/members/member-clashes.ts';
 import type { NamedMembers } from '../../../resolution/choosing/members/member-meaning.ts';
 import type { LookedUpReceiver } from '../../../resolution/choosing/members/receivers.ts';
+import { computedTypesIn } from '../../../types/parts/type-parts.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { accessOwner } from '../../../types/written/names/named-types.ts';
 import { type CalledRead, readGetter, readKeyed } from '../access/getter-reads.ts';
 import { readsThroughNamespace } from '../access/member-access.ts';
 import { stops } from '../stopped-operations.ts';
-import { joinsItsCall, readReceiver } from './method-receivers.ts';
+import { readReceiver } from './method-receivers.ts';
 
 /**
  * What `node` reads before its arguments, by its callee, read once here for the call: a function
@@ -54,11 +56,21 @@ export function calleeRead(context: BodyContext, node: Call): CalleeRead {
         : memberRead(context, node, callee);
     }
     default:
-      return {
-        kind: 'value',
-        type: joinsItsCall(callee) ? context.expression(callee) : context.settled(callee),
-      };
+      return { kind: 'value', type: calledValue(context, callee, node) };
   }
+}
+
+/**
+ * The type of `callee`, an expression other than a name, read open in its call's scope, as an
+ * argument is (§6.2, §8.1): `bag()([1])` gives `bag` its `T` as `op_call(bag(), [1])` does. Where
+ * what it holds open can't be called as it is, a function type's or a computed type its scope
+ * still holds, rather than a type whose head finds its `op_call`, it is settled first, as a choice
+ * made now at `site` (§7.1).
+ */
+function calledValue(context: BodyContext, callee: Expression, site: Call): Type {
+  const value = context.expression(callee);
+  const callable = value.kind === 'nominal' && computedTypesIn(value).length === 0;
+  return callable || !context.scopes.holds(value) ? value : context.scopes.settledNow(value, site);
 }
 
 /** What a call reads first of `callee`, a name bound to `entity`: a variable's value, else nothing. */

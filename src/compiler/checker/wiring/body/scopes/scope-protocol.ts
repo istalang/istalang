@@ -18,9 +18,11 @@
  *   postponed.
  * - An `if` with no `else` gives nothing: its branches' values are dropped, so they settle on their
  *   own, as a statement's do.
- * - A member access, which may read a getter, and an index stand as a call does, whatever they
- *   resolve to, since standing is read before resolving: a plain field read opens a scope nothing
- *   joins, and an index reads its key settled. An operator stays a boundary: its operands would
+ * - A link of a chain, a member access (which may read a getter), an index, a tuple's element and
+ *   a `->`, stands as a call does, whatever it resolves to, since standing is read before resolving:
+ *   its target joins the scope it opens, as a call's argument does (`Chains.target`), so
+ *   `tup().0` expected as an `Int` gives `tup` its `Int`; an index reads its key settled. A prefix
+ *   `*` is an operator. An operator stays a boundary: its operands would
  *   join a call that can't be chosen while a generic one among them is open (`add(twice(x), x)`,
  *   5380), which its operands settling first avoids.
  * - A sugar takes no place of its own: its core, checked in its place, stands as its own kind does
@@ -28,6 +30,7 @@
  */
 
 import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
+import { chainStepOf } from '../../../../syntax/expressions/access/chains.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { type CoreExpression, isSugar } from '../../../surface/body/sugars.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -101,9 +104,9 @@ const standings: Handlers<ScopeHolding, CoreExpression, [Type | undefined], Stan
   Unary: boundary,
   Is: boundary,
   Upcast: boundary,
-  TupleElement: boundary,
+  TupleElement: opens,
   Reference: boundary,
-  Dereference: boundary,
+  Dereference: (_scopes, node) => (chainStepOf(node) === undefined ? 'boundary' : 'opens'),
   Propagate: boundary,
   Await: boundary,
   Comprehension: boundary,

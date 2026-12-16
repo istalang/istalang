@@ -25,7 +25,7 @@ import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnosti
 import { linkOperator } from '../../../../syntax/expressions/access/chains.ts';
 import type { Index, MemberAccess } from '../../../../syntax/expressions/access/index.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
-import { type Identifier, isMissingName } from '../../../../syntax/tree/node.ts';
+import { type Identifier, isMissingName, type NodeOf } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import type { FieldReadRecord } from '../../../contexts/body/unit-records.ts';
@@ -37,10 +37,15 @@ import {
   keyNamesOf,
 } from '../../../resolution/choosing/members/keyed-indexes.ts';
 import { readClash } from '../../../resolution/choosing/members/member-clashes.ts';
-import { membersNamed } from '../../../resolution/choosing/members/member-meaning.ts';
+import {
+  meansSomething,
+  membersOfAccess,
+  type NamedMembers,
+} from '../../../resolution/choosing/members/member-meaning.ts';
 import type { FieldRead, FieldReading, FoundField } from '../../../surface/fields/checked-field.ts';
 import { namedStorage } from '../../../surface/fields/checked-field.ts';
 import { optionalInner } from '../../../types/identity/identity.ts';
+import { computedTypesIn } from '../../../types/parts/type-parts.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { fieldOf } from '../../../types/traits/fields/field-reads.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -79,17 +84,16 @@ export function checkMemberAccess(
     const missed = { node, written: node.target, name: node.member.text, at: node.member.span };
     return missedStatic(context, missed, owner);
   }
-  const type = context.chains.target(context, node);
+  const { type, members } = membersReadNow(
+    context,
+    node,
+    context.chains.target(context, node),
+    node,
+  );
   const stopped = stoppedOperation(context, node, [{ node: node.target, type }]);
   if (stopped !== undefined) {
     return stopped;
   }
-  const variants = context.narrowing.variantsOf(node.target);
-  const producer = context.checker.producerOf(context.module, node.target, type);
-  const members = membersNamed(context.checker, context.module, node.member.text, {
-    ...producer,
-    variants,
-  });
   const clash = readClash(node.member, type, members);
   if (clash !== undefined) {
     context.report(clash);
@@ -120,6 +124,31 @@ export function checkMemberAccess(
       checkerDiagnostics.unknownField(node.member.span, typeText(type), node.member.text),
   );
   return errorType;
+}
+
+/**
+ * What `access`'s member means on its target read open in the scope of what reads it (`read`),
+ * a receiver its tests left some variants of its enum having their shared fields (proposal 19),
+ * and the type it was looked up as: where the open type can't answer, finding nothing or holding
+ * a computed type its scope still holds, what it holds is settled first, as a choice made now at
+ * `site` (§7.1), and it is looked up again, fields, getters and methods alike. The type looked up
+ * on is recorded, as tools offer members of it.
+ */
+export function membersReadNow(
+  context: BodyContext,
+  access: MemberAccess,
+  read: Type,
+  site: NodeOf<string>,
+): { readonly type: Type; readonly members: NamedMembers } {
+  const variants = context.narrowing.variantsOf(access.target);
+  const lookedUp = (type: Type) =>
+    membersOfAccess(context.checker, context.module, access, { type, variants });
+  const found = lookedUp(read);
+  const answers =
+    !context.scopes.holds(read) || (meansSomething(found) && computedTypesIn(read).length === 0);
+  const on = answers ? read : context.scopes.settledNow(read, site);
+  context.recordLookedUpOn(access, on);
+  return { type: on, members: on === read ? found : lookedUp(on) };
 }
 
 /**
@@ -201,6 +230,11 @@ export function recordFieldRead(
   found: FoundField,
 ): void {
   context.fieldReads.record(access, found.read);
+  // A target joining its scope reads on a type it settles later: written again then, through the
+  // scopes, so the table keeps no handler reaching the checker that checked it.
+  context.scopes.recorded(found.read.on, (on) =>
+    context.fieldReads.record(access, { ...found.read, on }),
+  );
   context.recordField(access.member, found.member, namedStorage(found.read.on, access.target));
 }
 

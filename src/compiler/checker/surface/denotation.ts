@@ -190,6 +190,7 @@ export interface LookupQueries {
  */
 export const listedFacts = {
   typeOf: 'typesOf',
+  lookedUpOn: 'lookupTypesOf',
   writtenTypeOf: 'writtenTypesOf',
   resolved: 'callsAt',
   functionValues: 'functionValuesAt',
@@ -199,6 +200,7 @@ export const listedFacts = {
 /** The facts a body answers that tools read as one across passes, as each pass answers them. */
 export const joinedFacts = [
   'typeOf',
+  'lookedUpOn',
   'writtenTypeOf',
   'expectedOf',
   'valueCalls',
@@ -227,6 +229,8 @@ export const joinedFacts = [
 export interface ListedFacts {
   /** The types `expression` has: each distinct one a pass checked it as. */
   readonly typesOf: (expression: Expression) => readonly Type[];
+  /** The types `access`'s member was looked up on: each distinct one a pass read its target as. */
+  readonly lookupTypesOf: (access: MemberAccess) => readonly Type[];
   /** The types the written type `node` denotes: each distinct one a pass resolved it to. */
   readonly writtenTypesOf: (node: WrittenType) => readonly Type[];
   /** The functions `site` calls: each one a pass resolved it to. */

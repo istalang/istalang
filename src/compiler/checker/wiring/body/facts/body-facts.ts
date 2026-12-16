@@ -60,6 +60,15 @@ export const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
     joined: typesJoined,
     listed: (answers) => everyDistinct(answers, sameNormalForm),
   },
+  lookedUpOn: {
+    at:
+      ({ records }, pass) =>
+      (access) =>
+        records.lookedUpOn.get(access, pass),
+    instantiated: (lookedUpOn, by) => readThrough(lookedUpOn, by.concrete),
+    joined: typesJoined,
+    listed: (answers) => everyDistinct(answers, sameNormalForm),
+  },
   writtenTypeOf: {
     at:
       ({ units }, pass) =>

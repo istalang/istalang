@@ -6,6 +6,7 @@
  */
 
 import type { Entity } from '../../../binder/entities/index.ts';
+import type { MemberAccess } from '../../../syntax/expressions/access/index.ts';
 import type { FieldLoopHeader } from '../../../syntax/expressions/collections.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { StringLiteral } from '../../../syntax/expressions/literals/literals.ts';
@@ -25,6 +26,7 @@ export function bodyRecords(passes: Passes) {
   return {
     types: passes.table<Expression, Type>((type, by) => by.type(type)),
     expected: passes.table<ValueSite, Type>((type, by) => by.type(type)),
+    lookedUpOn: passes.table<MemberAccess, Type>((type, by) => by.type(type)),
     givenFields: passes.table<FieldGiver, FieldMember>((field, by) => by.field(field)),
     keyFields: passes.table<StringLiteral, readonly FieldMember[]>((fields, by) =>
       fields.map(by.field),

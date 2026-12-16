@@ -15,6 +15,7 @@
 import type { Entity } from '../../../binder/entities/index.ts';
 import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import type { SharedStructDeclaration } from '../../../syntax/declarations/structs.ts';
+import type { MemberAccess } from '../../../syntax/expressions/access/index.ts';
 import type { FieldLoopHeader } from '../../../syntax/expressions/collections.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { FieldsLiteral } from '../../../syntax/expressions/structs/index.ts';
@@ -105,6 +106,11 @@ export interface BodyContext extends CheckedModule {
    * its own: a method call's callee, the value its field holds or its getter gives.
    */
   readonly recordType: (node: Expression, type: Type) => void;
+  /**
+   * Records the type `access`'s member was looked up on, solved once its scope is: a target joining
+   * its scope is read as it stands then, which tools offer members of (`BodyFacts.lookedUpOn`).
+   */
+  readonly recordLookedUpOn: (access: MemberAccess, type: Type) => void;
   /** Checks `node` and, when a type is expected, reports when its type doesn't fit it. */
   readonly expect: (node: Expression, expected: Type | undefined) => Type;
   /**

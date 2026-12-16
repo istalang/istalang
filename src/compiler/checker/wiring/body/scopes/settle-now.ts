@@ -13,13 +13,16 @@
  *   unless the type needs it.
  * - What is fixed stays fixed, at the choice's node, so a later use disagreeing is reported naming
  *   the choice; one nothing decides yet is reported as undecided (undecided.ts), or for a local as
- *   its uses disagree (open-locals.ts), and read as the error type from then on.
+ *   its uses disagree (open-locals.ts), and read as the error type from then on; one bounded but
+ *   left open by such another is settled with it, unreported.
  */
 
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import type { Settling, SettlingOf } from '../../../types/inference/settling/settle.ts';
+import { settledWith } from '../../../types/inference/system/fixing.ts';
 import { fixedIn, openIn } from '../../../types/inference/system-reading.ts';
+import { hasBounds } from '../../../types/inference/variable-bounds.ts';
 import { type OpenKey, openKeyType, type Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { reportUndecided, type VariableReporting } from './undecided.ts';
@@ -58,13 +61,22 @@ export function settledNow(type: Type, site: NodeOf<string>, now: SettlingNow): 
   locals?.readByChoices(type, system, site);
   const { among = () => true } = now;
   system.fixJointly(type, now.settlingOf, { site, among }, now);
-  for (const variable of openIn(fixedIn(type, system.reading), system.reading).filter(among)) {
+  const { reading } = system;
+  const open = openIn(fixedIn(type, reading), reading).filter(among);
+  // One left open only for waiting on another nothing bounds is settled with it, unreported, as
+  // settling the system would: `id(empty())[0]` asks for `empty`'s type, never `id`'s as well.
+  const unbounded = [...settledWith(type, reading, among)].filter(
+    (variable) => !hasBounds(reading.boundsOf(variable)),
+  );
+  for (const variable of unbounded.length > 0 ? unbounded : open) {
     if (locals !== undefined && locals.settlingOf(variable) !== undefined) {
       locals.reportUnsettled(variable, system);
     } else {
       reportUndecided(now.reporting, variable);
     }
+  }
+  for (const variable of new Set([...open, ...unbounded])) {
     system.settleAs(openKeyType(variable), errorType);
   }
-  return fixedIn(type, system.reading);
+  return fixedIn(type, reading);
 }
