@@ -9,10 +9,10 @@
 import type { PostponedMember } from '../../../../contexts/body/scopes.ts';
 import { expectedFunction } from '../../../../types/fitting/expected.ts';
 import type { Inference } from '../../../../types/inference/infer.ts';
-import type { SettlingOf } from '../../../../types/inference/settling/settle.ts';
+import type { Policy } from '../../../../types/inference/system/fixing.ts';
 import { expectationIn, fixedIn, waitsOn } from '../../../../types/inference/system-reading.ts';
 import { mentionsAnyOf, openKeysIn } from '../../../../types/parts/type-parts.ts';
-import type { OpenKey, Type } from '../../../../types/type/index.ts';
+import type { Type } from '../../../../types/type/index.ts';
 import { membersOf } from '../../../../types/type/index.ts';
 import { waitedOnBy } from './waited-on.ts';
 
@@ -20,9 +20,8 @@ import { waitedOnBy } from './waited-on.ts';
 export interface PlaceholderScope {
   /** The scope's system, which the placeholders' inferences live in. */
   readonly root: () => Inference | undefined;
-  readonly settlingOf: () => SettlingOf;
-  /** The variables another system settles, which fixing here never fixes. */
-  readonly standing: () => ReadonlySet<OpenKey>;
+  /** How the scope settles its own variables; none for those another system settles. */
+  readonly policy: () => Policy;
 }
 
 export class ScopePlaceholders {
@@ -102,8 +101,7 @@ export class ScopePlaceholders {
       ready === undefined &&
       this.#scope.root()?.fixToward(
         waiting.map(({ type }) => type),
-        this.#scope.settlingOf(),
-        { standing: this.#scope.standing() },
+        this.#scope.policy(),
       ) === true;
     return fixed ? waiting.find(isReady) : ready;
   }
@@ -115,7 +113,7 @@ export class ScopePlaceholders {
     const expectation = this.#expectationOf(member);
     const waited = waitedOnBy(expectation);
     if (root !== undefined && waited !== undefined) {
-      root.fixIn(waited, this.#scope.settlingOf(), { standing: this.#scope.standing() });
+      root.fixIn(waited, this.#scope.policy());
     }
     const expected =
       expectation === undefined || root === undefined

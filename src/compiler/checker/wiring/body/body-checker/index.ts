@@ -149,7 +149,7 @@ export class BodyChecker implements BodyContext {
       checker,
       module,
       here,
-      owning: (held) => this.scopes.owning(held),
+      live: () => this.scopes.live,
     });
     this.scopes = new BodyScopes({
       locals: this.locals,

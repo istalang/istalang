@@ -34,6 +34,7 @@
  *   that fails leaves no bound behind, nor a note matching made beside them (`logged`).
  */
 
+import { unreachable } from '../../../../../../../foundation/structures/unreachable.ts';
 import { sameNumberSource } from '../../../../../../syntax/expressions/literals/numbers.ts';
 import type { Admits } from '../../../../fitting/expected.ts';
 import type { TypedProducer } from '../../../../fitting/producer.ts';
@@ -118,9 +119,12 @@ export class BoundStore {
   #revision = 0;
   /** How many bounds deep the check being made relates bounds mentioning parameters (`#agree`). */
   #depth = 0;
+  /** Whether the store is lent to a scope's, which owns its variables until it hands them back. */
+  #lent: boolean;
 
   constructor(rules: BoundRules) {
     this.#rules = rules;
+    this.#lent = false;
   }
 
   /**
@@ -265,8 +269,24 @@ export class BoundStore {
     }
   }
 
+  /**
+   * Lends the store to a copy of it, which owns its variables from then on, so the store takes no
+   * bound until it takes them back (`reclaim`): a use reaching it then went to the wrong system.
+   */
+  lend(): void {
+    this.#lent = true;
+  }
+
+  /** Takes back the variables lent (`lend`), the copy handing back what it learned. */
+  reclaim(): void {
+    this.#lent = false;
+  }
+
   /** Checks a bound in its direction, then propagates it in the order of its variable links. */
   add(parameter: OpenKey, use: BoundUse): boolean {
+    if (this.#lent) {
+      unreachable('A system lent to a scope took a bound: what owns its variables is the scope.');
+    }
     const { role, bound } = use;
     if (holdsItself(parameter, bound.type)) {
       return false;

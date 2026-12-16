@@ -22,19 +22,24 @@ import {
   type SettlingOf,
   type SettlingView,
   settleOne,
+  settlesFreely,
 } from '../settling/settle.ts';
 import { fixedIn, openIn, type SystemReading, settlingViewOf } from '../system-reading.ts';
 import { type Bound, hasBounds, mentionedBy, relativesOf } from '../variable-bounds.ts';
 import { defaultsIn, fixedSubstitution, settledBefore, tentativeSubstitution } from './reading.ts';
 
-/** Where a choice made now fixes: at `site`, if any; the variables `standing` for themselves kept. */
+/** Where a choice made now fixes: at `site`, if any. */
 export interface FixingAt {
   readonly site?: NodeOf<string> | undefined;
-  /** Variables another system settles, which fixing here reads as they stand, never fixing. */
-  readonly standing?: ReadonlySet<OpenKey> | undefined;
   /** Of a type's variables, those to settle, the rest left as they stand; every one if not given. */
   readonly among?: ((variable: OpenKey) => boolean) | undefined;
 }
+
+/**
+ * How a system settles each variable it settles itself; undefined for one another system settles (a
+ * body's local's, a lender scope's), which it reads as standing for itself and never fixes.
+ */
+export type Policy = (variable: OpenKey) => Settling | undefined;
 
 /** What fixing reads of a system, and how it fixes a variable. */
 export interface Fixing {
@@ -55,28 +60,36 @@ export function expectedChoiceIn(
 
 /**
  * Settles `variable` now and fixes it, after what it waits on, in the order settling all of them
- * would (design.md §4, `settledBefore`); each as `settlingOf` says. A variable `standing` for
- * itself, another system's to settle (a local's, a lender's), is read as it stands, never fixed.
+ * would (design.md §4, `settledBefore`); each as `policy` says, one it has none for read as
+ * standing for itself, never fixed.
  */
 export function fixVariable(
   fixing: Fixing,
   variable: OpenKey,
-  settlingOf: SettlingOf,
-  { site, standing, fixed = new Set<OpenKey>() }: FixingAt & { fixed?: Set<OpenKey> } = {},
+  policy: Policy,
+  { site, fixed = new Set<OpenKey>() }: FixingAt & { fixed?: Set<OpenKey> } = {},
 ): void {
   const { reading, view, fixAs } = fixing;
-  if (standing?.has(variable) === true) {
+  const settling = policy(variable);
+  if (settling === undefined) {
     return;
   }
   fixed.add(variable);
-  for (const other of settledBefore(variable, reading)) {
+  const before = settledBefore(variable, reading);
+  for (const other of before) {
     if (!fixed.has(other)) {
-      fixVariable(fixing, other, settlingOf, { site, standing, fixed });
+      fixVariable(fixing, other, policy, { site, fixed });
     }
   }
-  // It reads what is fixed so far, as settling them all reads what it settled before.
-  const known = fixedSubstitution(reading, reading.variables());
-  const settled = settleOne(variable, known, view, settlingOf(variable))?.type;
+  // It reads what is fixed so far, as settling them all reads what it settled before, and one
+  // another system settles as standing for itself, as solving reads what it holds open.
+  const known = new Map(fixedSubstitution(reading, reading.variables()));
+  for (const other of before) {
+    if (policy(other) === undefined && !known.has(other)) {
+      known.set(other, openKeyType(other));
+    }
+  }
+  const settled = settleOne(variable, known, view, settling)?.type;
   if (settled !== undefined) {
     fixAs(variable, settled, site);
   }
@@ -107,17 +120,17 @@ function settledWith(
  * (`settledWith`), to what solving
  * every variable together gives it (`solving`), at `site` if given: as settling would, so a default
  * is never committed before what a later relation brings (a lambda's open agreement) reaches the
- * variable. Those `standing` for themselves and not settled with `type` stay open, as does one
- * whose solution mentions a variable or that none was found for.
+ * variable. `solving` is given what `type` settles with, to solve holding open what else another
+ * system settles; one whose solution mentions a variable or that none was found for stays open.
  */
 export function fixJointlyIn(
   { reading, fixAs }: Fixing,
   type: Type,
-  solving: (open: ReadonlySet<OpenKey>) => (type: Type) => Type,
-  { site, standing = new Set(), among }: FixingAt = {},
+  solving: (settled: ReadonlySet<OpenKey>) => (type: Type) => Type,
+  { site, among }: FixingAt = {},
 ): void {
   const settled = settledWith(type, reading, among);
-  const solved = solving(new Set([...standing].filter((each) => !settled.has(each))));
+  const solved = solving(settled);
   for (const variable of settled) {
     const found = solved(openKeyType(variable));
     if (!(mentionsError(found) || openKeysIn(found).some(reading.isVariable))) {
@@ -128,17 +141,16 @@ export function fixJointlyIn(
 
 /**
  * Fixes what only a default decides of `types` to it (`defaultsIn`): what settling would make of it,
- * nothing else bounding it, but a variable `standing` for itself; whether it fixed any.
+ * nothing else bounding it, each variable `policy` has a settling for; whether it fixed any.
  */
 export function fixDefaultsIn(
   { reading, fixAs }: Fixing,
   types: readonly Type[],
-  settlingOf: SettlingOf,
-  { standing }: FixingAt = {},
+  policy: Policy,
 ): boolean {
   const fixing = types
-    .flatMap((type) => [...defaultsIn(type, reading, settlingOf)])
-    .filter(([variable]) => standing?.has(variable) !== true);
+    .flatMap((type) => [...defaultsIn(type, reading, totalOf(policy))])
+    .filter(([variable]) => policy(variable) !== undefined);
   for (const [variable, type] of fixing) {
     fixAs(variable, type);
   }
@@ -147,23 +159,28 @@ export function fixDefaultsIn(
 
 /**
  * Fixes what the placeholders `waiting`, open, wait on, by what bounds it that mentions no variable
- * (system/fixing.ts `fixingToward`), but a variable `standing` for itself; whether anything was.
+ * (system/fixing.ts `fixingToward`), each variable `policy` has a settling for; whether anything
+ * was.
  */
 export function fixTowardIn(
   { reading, fixAs }: Fixing,
   waiting: readonly Type[],
-  settlingOf: SettlingOf,
-  { standing }: FixingAt = {},
+  policy: Policy,
 ): boolean {
   const variables = waiting.flatMap((type) => (type.kind === 'variable' ? [type.variable] : []));
   const view = settlingViewOf(reading, new Set());
-  const fixing = [...fixingToward(variables, reading, view, settlingOf)].filter(
-    ([variable]) => standing?.has(variable) !== true,
+  const fixing = [...fixingToward(variables, reading, view, totalOf(policy))].filter(
+    ([variable]) => policy(variable) !== undefined,
   );
   for (const [variable, type] of fixing) {
     fixAs(variable, type);
   }
   return fixing.length > 0;
+}
+
+/** `policy`, each variable it has no settling for settling freely, as settling reads it. */
+function totalOf(policy: Policy): SettlingOf {
+  return (variable) => policy(variable) ?? settlesFreely;
 }
 
 /**
