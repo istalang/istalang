@@ -9,6 +9,8 @@
  *   it per sweep.
  * - The checker's and parser's edit sweeps edit each chapter's sample (`sampledByChapter`), each
  *   file a property's runs of its own.
+ * - The combination engine's quick tier samples its context runs and equivalence sets, at the share
+ *   its table states (../combinations/generators.ts).
  */
 
 import { sha256 } from '@noble/hashes/sha2.js';
@@ -17,22 +19,29 @@ import { compareOrdered } from '../../../src/foundation/language/values/order.ts
 import { memo } from '../../../src/foundation/structures/memo/index.ts';
 import { chapterOf } from './tree.ts';
 
-/** One in how many of a group's files a sample takes (the banner). */
+/** One in how many of a group's files a sample takes (the banner), unless its caller says. */
 const sampledOneIn = 4;
 
-const samples = new WeakMap<readonly string[], ReadonlySet<string>>();
+const samples = new WeakMap<readonly string[], Map<number, ReadonlySet<string>>>();
 
-/** Of `names`, a group's, the sample (the banner), taken once however often it is asked. */
-export function sampleOf(names: readonly string[]): ReadonlySet<string> {
-  return memo(samples, names, () => firstByHash(names));
+/**
+ * Of `names`, a group's, the sample (the banner): one in `oneIn` of them, one at least, taken once
+ * however often it is asked.
+ */
+export function sampleOf(names: readonly string[], oneIn = sampledOneIn): ReadonlySet<string> {
+  return memo(
+    memo(samples, names, () => new Map()),
+    oneIn,
+    () => firstByHash(names, oneIn),
+  );
 }
 
-/** Of `names`, the first by hash, as many as the sample takes. */
-function firstByHash(names: readonly string[]): ReadonlySet<string> {
+/** Of `names`, the first by hash, one in `oneIn` of them. */
+function firstByHash(names: readonly string[], oneIn: number): ReadonlySet<string> {
   const byHash = names
     .map((name) => ({ name, hash: hashOf(name) }))
     .toSorted((first, second) => compareOrdered(first.hash, second.hash));
-  return new Set(byHash.slice(0, Math.ceil(byHash.length / sampledOneIn)).map(({ name }) => name));
+  return new Set(byHash.slice(0, Math.ceil(byHash.length / oneIn)).map(({ name }) => name));
 }
 
 /** `text`'s SHA-256, in hex. */

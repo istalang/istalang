@@ -1,11 +1,10 @@
 /**
  * Helpers of the computed-type tests alone (docs/proposals/4-computed-types.md), beside the
  * written-type probes they share with the union tests (../written-types.test-kit.ts): the
- * observation of two identical types, where a name resolves, a format round trip, and random struct
- * shapes for property tests.
+ * observation of two identical types, where a name resolves, and a format round trip. Random struct
+ * shapes for property tests are generated-fields.test-kit.ts's.
  */
 
-import fc from 'fast-check';
 import { parseText } from '../../src/compiler/parser/parse.test-kit.ts';
 import { dump } from '../../src/compiler/syntax/tree/tree.test-kit.ts';
 import { programAt } from '../../src/editor/language-service/language-service.test-kit.ts';
@@ -50,26 +49,3 @@ export function formatRoundTrip(source: string): FormattedRoundTrip {
     dumpAfter: treeAfter === undefined ? undefined : dump(treeAfter, treeAfter.root),
   };
 }
-
-/** A generated struct field with a name, type, initial literal, and alternate literal. */
-export interface GeneratedField {
-  readonly name: string;
-  readonly type: 'Int' | 'String' | 'Bool';
-  readonly value: string;
-  readonly nextValue: string;
-}
-
-const fieldPool: GeneratedField[] = [
-  { name: 'zeta', type: 'Int', value: '10', nextValue: '11' },
-  { name: 'alpha', type: 'String', value: '"a"', nextValue: '"b"' },
-  { name: 'mu', type: 'Bool', value: 'true', nextValue: 'false' },
-  { name: 'beta', type: 'Int', value: '20', nextValue: '21' },
-  { name: 'omega', type: 'String', value: '"z"', nextValue: '"y"' },
-];
-
-/**
- * Arbitrary non-empty subset of fields in arbitrary declaration order (to test name-order rules).
- */
-export const generatedFieldsArbitrary: fc.Arbitrary<readonly GeneratedField[]> = fc
-  .shuffledSubarray(fieldPool, { minLength: 1, maxLength: 5 })
-  .map((items) => [...items]);
