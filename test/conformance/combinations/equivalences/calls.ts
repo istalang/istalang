@@ -149,6 +149,26 @@ export const runSets: readonly RunEquivalence[] = [
     },
   },
   {
+    // A trailing lambda kept and called later reads what it names when it runs, in each form:
+    // the short form, the block and the lambda in parentheses (§6.5, proposal 20).
+    name: 'trailingReadsLater',
+    type: '(Int, Int)',
+    outcome: '[8,2]',
+    declarations: [
+      'fn laterSum(x: Int, y: Int) -> Int: x + y',
+      'fn laterDifference(x: Int, y: Int) -> Int: x - y',
+      'fn keptCall(esc f: fn() -> Int) -> fn() -> Int: f',
+    ],
+    members: {
+      short:
+        '({ let a = 4; const f = keptCall laterSum(a, 3); a = a + 1; f() }, { let a = 4; const f = keptCall laterDifference(a, 3); a = a + 1; f() })',
+      block:
+        '({ let a = 4; const f = keptCall { laterSum(a, 3) }; a = a + 1; f() }, { let a = 4; const f = keptCall { laterDifference(a, 3) }; a = a + 1; f() })',
+      argument:
+        '({ let a = 4; const f = keptCall(fn(): laterSum(a, 3)); a = a + 1; f() }, { let a = 4; const f = keptCall(fn(): laterDifference(a, 3)); a = a + 1; f() })',
+    },
+  },
+  {
     // A local `fn` declaration is a lambda bound to a `const` at that point, captures included
     // (§6.4, B89).
     name: 'localFunctions',

@@ -1,49 +1,13 @@
 /**
- * Inferring type arguments (§8.1) doesn't depend on the order the arguments come in: whatever the
- * order, a call either infers the same type or reports the same thing. A type found where a value
- * must have it exactly is the parameter's own, which a convertible argument can't widen.
+ * Inferring type arguments (§8.1): a type found where a value must have it exactly is the
+ * parameter's own, which a convertible argument can't widen. That inference doesn't depend on the
+ * order of the arguments is a combination set (test/conformance/combinations/equivalences/).
  */
 
-import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { programRunning } from '../../../../../test/main-runs.test-kit.ts';
-import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { diagnosedAt } from '../../../compile.test-kit.ts';
-import { errorCodesOf } from '../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-
-/** Arguments of different types, some fitting each other only by the implicit wrap (§4.1). */
-const argumentTexts = ['1', 'maybe', '2', '"x"', 'none'];
-
-/** The errors a call of `same` with `argumentsText` reports. */
-function errorsOfSame(argumentsText: readonly string[]): readonly number[] {
-  return errorCodesOf(
-    programRunning(
-      undefined,
-      ['const maybe = 3 as Int?', `const result = same(${argumentsText.join(', ')})`].join('\n'),
-      'fn same<T>(a: T, b: T, c: T) -> T: a',
-    ),
-  );
-}
-
-describe('type-argument inference', () => {
-  it('reports the same for every order of the same arguments', {
-    timeout: longTestTimeout,
-  }, () => {
-    fc.assert(
-      fc.property(
-        fc.shuffledSubarray(argumentTexts, { minLength: 3, maxLength: 3 }),
-        fc.nat(5),
-        (chosen, rotation) => {
-          const rotated = [...chosen.slice(rotation % 3), ...chosen.slice(0, rotation % 3)];
-          expect(errorsOfSame(rotated)).toEqual(errorsOfSame(chosen));
-        },
-      ),
-      { numRuns: 60 },
-    );
-  });
-});
 
 describe('a type found where a value must have it exactly', () => {
   it.each([
