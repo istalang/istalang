@@ -13,13 +13,13 @@ tags: [proposal, host, runtime, toolchain, contexts, starts, keys, budgets, chec
 A host runs many small apps written in Istalang for many tenants: a BPMS where a **case** waits days for a
 person, an answer resumes it, and a runner that served it a moment ago may be serving another tenant now. The
 reference app is `examples/bpms-app` (a leave request over a stub host library `bpms`; its
-[WALKTHROUGH](../../examples/bpms-app/WALKTHROUGH.md) follows a request end to end). The host's own design lives
+[WALKTHROUGH](../../../examples/bpms-app/WALKTHROUGH.md) follows a request end to end). The host's own design lives
 in the Chysta repository (`docs/work/ista-apps/`).
 
 Every item here **extends** the language: no program valid today becomes invalid, except where a checker bug
 accepted an unsound program (§10's `select` fix) or chose a witness the spec doesn't give (§10's inference fixes).
 Where an item was already possible, the proposal says how and adds at most sugar. The evidence for every verdict
-(repro programs, spec quotes, code paths) is in `docs/work/hosted-apps/research/`; the spec sections it changes are
+(repro programs, spec quotes, code paths) is in `docs/work/done/hosted-apps/research/`; the spec sections it changes are
 listed at the end.
 
 Terms are the spec's. A **context** is an instance in the store named by a key (§17.1); it has no outcome of its

@@ -10,7 +10,7 @@ tags: [design, host, runtime, starts, keys, interface, budgets, checker]
 
 # Hosted apps — design
 
-The proposal is `docs/proposals/26-hosted-apps.md`; this file fixes the contracts and their owners. Evidence per
+The proposal is `docs/proposals/done/26-hosted-apps.md`; this file fixes the contracts and their owners. Evidence per
 item: `research/` (r1 host boundary, r2 function values, r3 interface/keys/bundles, r4 checker, r5 FormBuilder,
 r6 cross-check). Proposal 10 is not implemented here; nothing below may contradict it (proposal 26 § Interplay).
 
