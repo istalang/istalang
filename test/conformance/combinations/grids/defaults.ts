@@ -143,7 +143,8 @@ type Dimension = 'kind' | 'site' | 'form' | 'host' | 'given';
 export const grid: Grid<Dimension> = {
   name: 'defaults',
   dimensions: {
-    kind: Object.keys(kinds),
+    // A default may be filled in unmarked code, so a kind only ista code makes has none here.
+    kind: Object.keys(kinds).filter((name) => !(kinds[name as keyof typeof kinds] as Kind).ista),
     site: Object.keys(sites),
     form: Object.keys(forms),
     host: Object.keys(hosts),

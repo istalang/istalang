@@ -87,7 +87,8 @@ export const contexts: readonly Context[] = [
       body: [
         `const cell = new Shared<${type}>{value: ${value}}`,
         'await runtime.commit()',
-        'cell->value',
+        // A clone: a value read out of a handle and held on is a second holder (§7.2).
+        'clone(cell->value)',
       ],
     }),
   },

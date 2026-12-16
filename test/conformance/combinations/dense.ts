@@ -14,8 +14,9 @@
  * - A value also passes through a context of templates/holders.ts into a new constant, its body a
  *   block expression (§10.1), so a construct a value passes through is spelled once for cases and
  *   dense programs alike. A context fits a place of `_main` where its body alone reads the value,
- *   it runs in ista code, fresh, and doesn't leave `_main`. It reads as its source did, so the
- *   model holds it as it holds a second holder.
+ *   it runs in ista code, fresh, and doesn't leave `_main`. It takes a clone, constants' too, since a
+ *   context may keep its value behind a handle across a wait, where only a clone causes the copy
+ *   (§7.2). It reads as its source did, so the model holds it as it holds a second holder.
  * - Every second holder of a variable holds its `clone` (§7.2, proposal 25B rule 2), so a write
  *   copying a value another holder shares pays a copy the source asked for, which a run checking
  *   copies' causes demands; a closure captures a constant clone, never the variable a write changes.
@@ -113,7 +114,7 @@ function passedThrough(context: Context, place: Place, name: string) {
   const passed: Case = {
     name,
     type: place.kind.type,
-    value: sourceOf(place),
+    value: `clone(${place.at})`,
     outcome: JSON.stringify(place.shows),
     ...(place.kind.optional ? { optional: true } : {}),
   };

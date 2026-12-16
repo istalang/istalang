@@ -1,0 +1,29 @@
+#@ known-bug: B901
+# A call taking a variable its caller still reads leaves the caller a holder of its own (§6.1,
+# §7.2), so passing `held` to a function that keeps it in a new shared struct needs no `clone`,
+# as for an `Array<Int>`. For an `any(Named)` the checker refuses `keeps(held)` with 5230 in an
+# unmarked function, and accepts the same body in an `ista async fn` (`await keepsLater(held)`).
+# The spec expects no diagnostic in either; the marker below holds the toolchain to the refusal
+# until B901 is fixed, when it goes and this file becomes a run test.
+
+trait Named { fn name(self: Self) -> String }
+struct Tag
+fn name(self: Tag) -> String: "tag"
+shared struct Keeper<T> { item: T }
+
+fn keeps(given: any(Named)) -> Keeper<any(Named)>: new Keeper{item: given}
+
+fn reads() -> String:
+  const held: any(Named) = Tag
+  const kept = keeps(held)
+  #~^ 5230 `held`
+  const item = clone(kept->item)
+  item.name() + "|" + held.name()
+
+ista async fn keepsLater(given: any(Named)) -> Keeper<any(Named)>: new Keeper{item: given}
+
+ista async fn readsLater() -> String:
+  const held: any(Named) = Tag
+  const kept = await keepsLater(held)
+  const item = clone(kept->item)
+  item.name() + "|" + held.name()

@@ -497,3 +497,32 @@ batch is one program.
   std's own calls) counts only at its instances, so importing `/std/testing` changes no verdict.
 
 Recommended: (b): a test must check the program it tests.
+
+# p4a
+
+## Qp4a-1 · §15.4, §16 · Is a winning `select` case's call argument one of the case's holdings?
+
+```ista statements
+const log = new Shared<Int>{value: 0}
+const won = await select:
+  case holds(new Tracked{log}) as v: v    # holds(held: Tracked) waits, then gives "held"
+  case slow() as v: v
+log->value    # 1 if the argument is released with the call, 0 if it lives to the block's end
+```
+
+§15.4 says each case holds "futures, slots and revertible holders created while evaluating a case
+expression", and that "the winner's holdings move to the block enclosing the `select`, so they
+live until it ends". The `Tracked` is created while evaluating the case expression, but it is the
+call's argument, held by the call's parameter, whose execution ends when the call does (§16: a
+holder is a variable "of the executions that are live").
+
+- (a) The argument is the call's, not the case's: released when the winning call ends, as it is
+  when the same call is awaited, and as the toolchain already does for a call started from a
+  closure (`case (fn(): holds(…))() as v: v`). The toolchain keeping it to the block's end is B900.
+- (b) Everything the case expression creates is a holding of the case, the argument included: it
+  lives to the end of the block holding the `select`, and B900 is no bug, though then the closure
+  form releasing it early is one.
+
+Recommended: (a), the list in §15.4 naming the awaitables a case holds, not the values its call
+takes. B900 and its marks (`winner-argument-disposal.ista`, grid `schedules`) follow the answer.
+
