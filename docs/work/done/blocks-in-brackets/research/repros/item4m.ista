@@ -1,0 +1,7 @@
+fn f(x: String, y: String) -> String: x + y
+fn badges(n: Int) -> String:
+  f("Leave", if n > 1:
+      "big"
+    else:
+      "small"
+  )

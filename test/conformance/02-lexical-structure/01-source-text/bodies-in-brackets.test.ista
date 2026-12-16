@@ -1,0 +1,99 @@
+# Inside brackets a body after a header's `:` whose next line stands deeper than the header's line
+# opens an indented block, as outside them: a `match`'s or a `select`'s cases, or an `if` branch of
+# several statements, as an array item, an argument or a struct literal's field. The block ends at
+# the first line no deeper than its own, or at the closer, ending its item: the next item, a `,`
+# or an `else` may follow; a body whose next line is no deeper reads as one line (spec §2.1).
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+enum Status { Waiting, Done }
+
+struct P { a: Int, b: Int }
+
+fn item(status: Status) -> Array<String>:
+  [
+    "Leave"
+    match status:
+      case Waiting: "waiting"
+      case Done: "done"
+    "after"
+  ]
+
+fn joined(x: String, y: String) -> String: x + y
+
+fn argument(status: Status) -> String:
+  joined("Leave ", match status:
+      case Waiting: "waiting"
+      case Done: "done"
+  )
+
+fn field(n: Int) -> P:
+  P{
+    a: match n:
+      case 1: 10
+      case _: 20
+    b: 2
+  }
+
+fn closedOnLastLine(status: Status) -> Array<String>:
+  ["Leave", match status:
+      case Waiting: "waiting"
+      case Done: "done"]
+
+fn commaAfterBlock(status: Status) -> Array<String>:
+  [
+    match status:
+      case Waiting: "waiting"
+      case Done: "done"
+    , "after"
+  ]
+
+fn caseBodyBlock(status: Status) -> Array<String>:
+  [
+    match status:
+      case Waiting:
+        const s = "wait"
+        s + "ing"
+      case _: "done"
+  ]
+
+fn twoStatementBranch(n: Int) -> Array<String>:
+  [
+    "Leave"
+    if n > 1:
+      const s = "big"
+      s + "!"
+    else:
+      "small"
+  ]
+
+fn oneLineBranches(n: Int) -> Array<String>:
+  [
+    if n > 1: "big"
+    else: "small"
+    "after"
+  ]
+
+ista async fn selected() -> Array<Int>:
+  const s = Slot.create<Int>()
+  await s.put(7)
+  const t = Slot.create<Int>()
+  [
+    await select:
+      case s.read() as v: v
+      case t.read() as v: v * 10
+    1
+  ]
+
+@Suite{"bodies in brackets"}
+fn suite() -> Array<Test>: [
+  test("a match as an array item", fn(): assertEq(item(Status.Done), ["Leave", "done", "after"]))
+  test("a match as an argument", fn(): assertEq(argument(Status.Waiting), "Leave waiting"))
+  test("a match as a struct literal's field", fn(): assertEq(field(2), P{a: 20, b: 2}))
+  test("the closer on the last case's line", fn(): assertEq(closedOnLastLine(Status.Done), ["Leave", "done"]))
+  test("a comma after the block", fn(): assertEq(commaAfterBlock(Status.Waiting), ["waiting", "after"]))
+  test("a case body as a block", fn(): assertEq(caseBodyBlock(Status.Waiting), ["waiting"]))
+  test("an if branch of two statements", fn(): assertEq(twoStatementBranch(2), ["Leave", "big!"]))
+  test("one-line branches", fn(): assertEq(oneLineBranches(0), ["small", "after"]))
+  test("a select's cases", async fn(): assertEq(await selected(), [7, 1]))
+]
