@@ -49,7 +49,6 @@ import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import {
   type AnnotationPlace,
   type CheckedAnnotation,
-  canAnnotate,
   declarationPlace,
   type Known,
   known,
@@ -57,11 +56,9 @@ import {
 } from '../../surface/declared/checked-annotation.ts';
 import { type ConstantForm, sameForm } from '../../surface/declared/constant-form.ts';
 import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
-import { typeText } from '../../types/text/type-text.ts';
 import { namedValues } from '../../types/type/fields/field-order.ts';
 import type { FieldMember } from '../../types/type/index.ts';
 import { declaredFieldOf, type FieldOwner } from '../../types/written/keys/declared-fields.ts';
-import { computeConstant, computedValues } from '../computation/index.ts';
 import { isHint, placeholdersOf } from './hints/table.ts';
 import { unknownPlaceholder } from './hints/templates.ts';
 import { annotationTypeHead } from './named.ts';
@@ -72,6 +69,7 @@ import {
   placements,
   placeText,
 } from './placements.ts';
+import { annotationValue } from './value.ts';
 
 /** What ProgramChecker gives the unit: how to check an annotation's value as a value of its own. */
 interface AnnotationSeams {
@@ -105,7 +103,8 @@ export class Annotations implements AnnotationChecks {
     this.#values = seams.checker.entries.table<Annotation, CheckedAnnotation | undefined, ModuleId>(
       {
         name: 'annotation values',
-        compute: (node, module) => this.#value(module, node),
+        compute: (node, module) =>
+          annotationValue(seams.checker, { module, node, checked: this.#bodies.get(node, module) }),
         cyclic: { standIn: () => undefined },
       },
     );
@@ -374,34 +373,6 @@ export class Annotations implements AnnotationChecks {
       }
     }
     return undefined;
-  }
-
-  /** `node`'s value as an annotation; undefined after reporting why it isn't one. */
-  #value(module: ModuleId, node: Annotation): CheckedAnnotation | undefined {
-    const { checker } = this.#seams;
-    const checked = this.#bodies.get(node, module);
-    const type = checked.result;
-    if (type.kind === 'error') {
-      return undefined;
-    }
-    if (type.kind !== 'nominal' || !canAnnotate(type.entity)) {
-      checker.report(module, checkerDiagnostics.notAnnotation(node.value.span, typeText(type)));
-      return undefined;
-    }
-    const outcome = computeConstant(node.value, {
-      checker,
-      owner: { kind: 'annotation', module, annotation: node },
-      body: checked,
-      module,
-      valueNamed: (name) => checker.constantNamed(module, name),
-    });
-    if (outcome.kind === 'refused') {
-      checker.report(
-        module,
-        checkerDiagnostics.annotationNotConstant(outcome.part.span, computedValues),
-      );
-    }
-    return outcome.kind === 'computed' ? { node, type, form: outcome.form } : undefined;
   }
 }
 
